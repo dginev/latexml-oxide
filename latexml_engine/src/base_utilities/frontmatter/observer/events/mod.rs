@@ -284,6 +284,11 @@ pub struct Event {
   /// (`fonts::entry_font`; `Font::default()` for none), which the writer digests it under — `None` when not read. A Name's: the
   /// font of its first character as digested, for the emitter
   pub font:           Option<Rc<Font>>,
+  /// a Name's in an author block whose run's cut opens with switches before its first character: the font in effect where
+  /// the cut starts (`lead_fonts`), which the writer digests the run under — not its first character's, which holds
+  /// them (`{\em Univ X}` again under the italic its `\em` set read upright, 0906.2789); `None` otherwise, or when the
+  /// boxes cannot tell
+  pub lead_font:      Option<Rc<Font>>,
   /// a cut in-block contact entry's: the containers holding it and another entry, which the writer wraps it in again
   /// (`fonts::Wrap`, `emitter::container_wrap`)
   pub wrap:           Option<Rc<Wrap>>,
@@ -403,6 +408,12 @@ impl InkTable {
 }
 
 impl Event {
+  /// The font a Name's run is digested under: its [`Event::lead_font`], else (the boxes could not tell) its first
+  /// character's.
+  pub fn run_font(&self) -> Option<Rc<Font>> {
+    self.lead_font.clone().or_else(|| self.font.clone())
+  }
+
   /// The positions it prints over: its own span, and a mark's whole formula or group (`$^{1}$`, its shifts too).
   pub fn extent(&self) -> Option<(u16, u16)> {
     join_span(self.span, self.formula.and_then(|f| f.span))
@@ -427,6 +438,7 @@ impl Event {
       inkless: false,
       annotate: None,
       font: None,
+      lead_font: None,
       wrap: None,
       formula: None,
       unprinted: None,
@@ -2882,7 +2894,64 @@ fn lex_walked(digested: &Digested, body: bool) -> (Vec<Event>, Vec<Formula>, Ink
       outermost.push(formula);
     }
   }
+  if !body {
+    lead_fonts(digested, &mut events, &outermost);
+  }
   (events, outermost, inks)
+}
+
+/// Each Name's [`Event::lead_font`] in the author block being rehearsed ([`with_block_content`]), read from the block's
+/// digested ink as an in-block entry's font is (`fonts::font_in_effect`), from the font the block starts in: where the
+/// writer's cut of its run starts, its span's first token or the switches opening the group it sits in, which the cut
+/// takes with it (`emitter::Field::group_switches`: `{\em\small Univ M}`), when that is before its own first character.
+/// A decision site of its own that reads tokens through the emitter's shared readers (`group_switches`, `font_in_effect`),
+/// so the token-read floor (`perfect_kernel_batche0`) does not count it.
+fn lead_fonts(digested: &Digested, events: &mut [Event], formulas: &[Formula]) {
+  let Some(root) = lookup_font() else {
+    return;
+  };
+  let fonts: Vec<Option<Rc<Font>>> = BLOCK_CONTENT.with(|block| {
+    let block = block.borrow();
+    let Some((base, tokens)) = block.as_ref() else {
+      return Vec::new();
+    };
+    let scope = FontScope {
+      ink: InkFonts::of(digested),
+      root,
+      start: *base,
+    };
+    let content = tokens.unlist_ref();
+    let environments = field_notes::field_environments();
+    let field = emitter::Field {
+      tokens: content,
+      base: *base,
+      formulas,
+      environments: &environments,
+      held: &[],
+      aligned: true,
+      groups: Default::default(),
+    };
+    let font_at = |from: usize| fonts::font_in_effect(content, *base, from, &scope, events);
+    events
+      .iter()
+      .map(|e| {
+        let (start, _) = e.span.filter(|_| e.kind == EventKind::Name)?;
+        let from = usize::from(start).checked_sub(*base)?;
+        let head = field
+          .group_switches(from, from)
+          .map_or(from, |switches| switches.start);
+        // (only a cut opening with switches before the Name's own first character: else that character's font is the
+        // run's, `\textbf{$^1$Univ A}` cut inside its wrapper, whose ink a mark's span covers)
+        let own = e.marks.map_or(start, |(own, _)| own);
+        (head + *base < usize::from(own))
+          .then(|| font_at(head))
+          .flatten()
+      })
+      .collect()
+  });
+  for (event, font) in events.iter_mut().zip(fonts) {
+    event.lead_font = font;
+  }
 }
 
 /// Each picture of a block in its place (user ruling 2026-11-10, a picture inside `\author` is "a note, kept whole";

@@ -7,12 +7,13 @@
 % engines: rust base 0 errors: each optional ends at its first `]` or the next `]` downstream; perl the same
 %          (KNOWN_PERL_ERRORS #1418)
 % expect:  5 errors (TeX's first per runaway; two at the extra `}`), the text kept: up to the first `]` is the
-%          argument, the rest read again, or with no `]` all of it after the `[` (OD #1265); 2 unparsed_math Warnings
-%          for the unpaired brackets left in the formulas
+%          argument, the rest read again, or with no `]` all of it after the `[` (OD #1265); 1 unparsed_math Warning
+%          for B's unpaired brackets (A's and C's sit in `\exp`'s fenced argument, physics.sty:290, whose content is parsed
+%          non-strict and reports no failure, MathParser.pm:386-388: still unparsed, silently; SMALLREGR)
 % status:  RED -> GREEN (PHYSOPTNEST)
 % row:     errors 5
-% row:     warnings 2
-% row:     has `<p>A <Math class="ltx_math_unparsed" mode="inline" tex="\exp[x\in[0,1[\,]" xml:id="p1.m1">`
+% row:     warnings 1
+% row:     has `<p>A <Math class="ltx_math_unparsed" mode="inline" tex="\exp[x\in[0,1[\,]" text="exponential@(xelement-of[0,1[)" xml:id="p1.m1">`
 % row:     has `</Math> text one.</p>`
 % row:     has `<p>B <Math class="ltx_math_unparsed" mode="inline" tex="\Tr[0,1[x" xml:id="p2.m1">`
 % row:     has `</Math> text two.</p>`

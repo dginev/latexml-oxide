@@ -338,30 +338,39 @@ fn phys_mark_opfunction(document: &mut Document) -> Result<()> {
   Ok(())
 }
 
+/// An `\opbraces` argument and the fences it was read between, none for a `{…}` ([`phys_read_opbraces_arg`]).
+type OpbracesArg = (Tokens, Option<(Token, Token)>);
+
+/// physics.sty:279-298 `\opbraces{ m g o d() }`'s argument: a `{…}` (no fences read: it prints between `\lbrace` and
+/// `\rbrace`), else a `[…]` (`\fbraces{\lbrack}{\rbrack}`, :290), else a `(…)`, with the fences it was read between.
+fn phys_read_opbraces_arg() -> Result<Option<OpbracesArg>> {
+  if let Some(arg) = phys_read_arg_tex()? {
+    return Ok(Some((arg, None)));
+  }
+  if let Some(arg) = phys_read_optional("\\opbraces")? {
+    return Ok(Some((arg, Some((T_OTHER!("["), T_OTHER!("]"))))));
+  }
+  Ok(
+    match phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })? {
+      (Some(arg), Some(o), Some(c)) => Some((arg, Some((o, c)))),
+      _ => None,
+    },
+  )
+}
+
 /// physics.sty:279-298 `\opbraces{ m g o d() }` applied to `op`: a `{…}`, else a `[…]`, else a `(…)` argument is
 /// fenced, what follows it stays in the input; with none, `None`. `rev_head` reverts the command (`\opbraces{#2}`,
 /// or `\tr` for physics.sty:353-355's `\DeclareDocumentCommand\tr{}{\opbraces{\trace}}`).
 fn phys_opbraces(op: Tokens, rev_head: Vec<Token>) -> Result<Option<Tokens>> {
   let a1 = i_arg("1");
-  let (arg, open, close, rev_arg) = if let Some(arg) = phys_read_arg_tex()? {
-    (arg, Tokenize!("\\{"), Tokenize!("\\}"), [
+  let (arg, open, close, rev_arg) = match phys_read_opbraces_arg()? {
+    None => return Ok(None),
+    Some((arg, None)) => (arg, Tokenize!("\\{"), Tokenize!("\\}"), [
       T_BEGIN!(),
       a1,
       T_END!(),
-    ])
-  } else if let Some(arg) = phys_read_optional("\\opbraces")? {
-    (arg, Tokenize!("["), Tokenize!("]"), [
-      T_OTHER!("["),
-      a1,
-      T_OTHER!("]"),
-    ])
-  } else {
-    match phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })? {
-      (Some(arg), Some(o), Some(c)) => {
-        (arg, Tokens::new(vec![o]), Tokens::new(vec![c]), [o, a1, c])
-      },
-      _ => return Ok(None),
-    }
+    ]),
+    Some((arg, Some((o, c)))) => (arg, Tokens::new(vec![o]), Tokens::new(vec![c]), [o, a1, c]),
   };
   let mut rev = rev_head;
   rev.extend(rev_arg);
@@ -796,10 +805,16 @@ LoadDefinitions!({
     let cs_name = cs_tks.to_string();
     let cs_name = cs_name.trim_start_matches('\\');
     let trig = PHYS_TRIGBRACES.contains(&cs_name);
-    let power = phys_read_optional(if trig { "\\trigbraces" } else { "\\opbraces" })?;
-    let (arg, open, close) = phys_read_arg(false, !trig, |s| {
-      if s == "(" { Some(")") } else { None }
-    })?;
+    // `\trigbraces` (:300-305) raises its `[…]` as a power before a `(…)`; `\opbraces` (:279-298) fences it as the
+    // argument (`\fbraces{\lbrack}{\rbrack}`, :290), what follows it printed as written: `\exp[[a]b](y)` is
+    // "exp[[a]b](y)", no power.
+    let (power, (arg, open, close)) = if trig {
+      let power = phys_read_optional("\\trigbraces")?;
+      (power, phys_read_arg(false, false, |s| if s == "(" { Some(")") } else { None })?)
+    } else {
+      let (arg, fences) = phys_read_opbraces_arg()?.map_or((None, None), |(arg, f)| (Some(arg), f));
+      (None, (arg, fences.map(|f| f.0), fences.map(|f| f.1)))
+    };
 
     if arg.is_none() {
       // No argument — return bare operator followed by the (re-bracketed) power.

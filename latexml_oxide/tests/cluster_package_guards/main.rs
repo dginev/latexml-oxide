@@ -1166,6 +1166,8 @@ mod perfect_kernel_batchsiunitprescat;
 mod perfect_kernel_batchsiunitrobust;
 /// SIUNITXFATAL: a siunitx unit whose expansion loops stops the reading, its Fatal propagated as in Perl's binding (R35.A).
 mod perfect_kernel_batchsiunitxfatal;
+/// SMALLREGR: a phantom's width in a script is written in the script's `em` (PHANTOMSCRIPTEM).
+mod perfect_kernel_batchsmallregr;
 /// SNJNLRAGGED: sn-jnl's `\raggedleft`/`\raggedright` let no `\\`, so a ragged last column's `\\` ends its row.
 mod perfect_kernel_batchsnjnlragged;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).
