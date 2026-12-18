@@ -1480,13 +1480,6 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
-    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
-    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:396-415) does not reach widths that enter xy
-    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN), 7 ending in `Fatal:TooManyErrors` (1103.1294, 1104.3607, 1307.0064, 1312.7155,
-    1503.05496, 1507.03634, 2111.02490; pdflatex not run on them), so crash class; not rooted, the tag provisional.
-    Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
   - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
     pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
     cluster (RC_QCIRCUITDIMEN), 5 ending in `Fatal:TooManyErrors` (2008.04356, 2112.06692, 2401.12327, 2602.19673,

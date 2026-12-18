@@ -987,6 +987,8 @@ pub(crate) fn load() -> Result<()> {
       <ltx:XMArg>#1</ltx:XMArg>\
     </ltx:XMApp>",
     reversion => "\\stackrel{#1}{#2}",
+    // latex.ltx:15741 `\mathop{#2}\limits^{#1}`: the wider part's width, not the sum.
+    sizer => crate::tex_math::limits_sizer_of(2, Some(1), None),
     properties => { stored_map!("scriptpos" => s!("mid{}", get_script_level())) }
   );
 
