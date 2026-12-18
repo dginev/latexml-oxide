@@ -1,0 +1,18 @@
+% witness: issue 1393 (an opt-out of the tabular-header guess usable from the document)
+% oracle:  pdflatex 0 errors (LaTeXML's latexml.sty declares the option empty): one 3x3 tabular, rule under row 1
+% engines: rust MAIN1394 under --preload=ar5iv.sty: thead + ltx_guessed_headers (the option's `\ds@` is `\relax`
+%          after the preload's `\ProcessOptions`); plain: no thead. Perl --preload=[ids]latexml.sty: guessed headers
+%          (Info "Option clash for file latexml.sty"; Package.pm:2586-2590)
+% expect:  no thead under the preload, as without it: `\lx@repeat@latexml@noguesstabularheaders` (OD 1334)
+% status:  RED (MAIN1394) -> GREEN (GUESSOPTOUT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[noguesstabularheaders]{latexml}
+\begin{document}
+\begin{tabular}{lrr}
+Method & Precision & Recall\\
+\hline
+Baseline & 0.71 & 0.65\\
+Ours & 0.83 & 0.79\\
+\end{tabular}
+\end{document}

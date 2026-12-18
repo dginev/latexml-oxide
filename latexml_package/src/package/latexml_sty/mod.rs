@@ -118,6 +118,18 @@ LoadDefinitions!({
   DeclareOption!("noguesstabularheaders", {
     AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
   });
+  // The guess is read per tabular (Perl Alignment.pm:390), so these two options still mean something on a repeat load,
+  // the document's `\usepackage[noguesstabularheaders]{latexml}` after a preload (`--preload=ar5iv.sty`) has loaded
+  // latexml.sty: the loader's repeat recovery (`apply_repeat_options`) digests `\lx@repeat@latexml@<opt>` (issue 1393;
+  // beyond Perl, which keeps the first load's options: OXIDIZED_DESIGN_DIVERGENCES 1334) — only after a first load TeX
+  // never saw; after the document's own, its options stand, as in LaTeX.
+  AssignValue!("latexml.sty_repeat_only_after_unseen_load" => true, Scope::Global);
+  DefPrimitive!("\\lx@repeat@latexml@guesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => true, Scope::Global);
+  });
+  DefPrimitive!("\\lx@repeat@latexml@noguesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
+  });
 
   // Styling options (Perl PR #2767)
   DeclareOption!("authorsoneline", {
