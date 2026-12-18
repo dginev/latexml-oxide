@@ -1,0 +1,55 @@
+% witness: ar5iv 49, 2101.11533 (mathdesign charter, `\angle` at mathdesignA "DC, 85 sites): mdbch.sty:490-498
+%          declares mathdesignA/B in the `MDA`/`MDB` encodings, which have no map, so each of its names printed U+FFFD
+% oracle:  pdflatex 0 `!`; the glyphs of md-chrma/md-chrmb (their built-in encodings' names; every family alike)
+% engines: rust MAIN1368 = 0 errors, 139 U+FFFD, Warning:missing_font_encoding "has no font map"
+% expect:  0 errors; each name the character mda_fontmap.rs/mdb_fontmap.rs give its slot; `\notsmallin`,
+%          `\notsmallowns`, `\udtimes`, `\utimes`, `\dtimes` (no single character) U+FFFD under one Warning, and so
+%          the strokes "7D/"7E (mdbch.sty:645-646 overprints them on `h` for `\hslash`/`\hbar`), declared raw here
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[charter]{mathdesign}
+\DeclareMathSymbol{\hslashstroke}{\mathord}{mathdesignA}{"7D}
+\DeclareMathSymbol{\hbarstroke}{\mathord}{mathdesignA}{"7E}
+\begin{document}
+$\smallin$ $\smallowns$ $\notsmallin$ $\notsmallowns$ $\rightangle$ $\diagup$ $\diagdown$ $\divideontimes$ $\varnothing$ $\Join$ $\udtimes$ $\utimes$
+
+$\dtimes$ $\Finv$ $\Game$ $\digammait$ $\digamma$ $\varkappait$ $\varkappa$ $\mho$ $\eth$ $\eqsim$ $\beth$ $\gimel$
+
+$\daleth$ $\lessdot$ $\gtrdot$ $\ltimes$ $\rtimes$ $\shortmid$ $\shortparallel$ $\smallsetminus$ $\thicksim$ $\thickapprox$ $\approxeq$ $\succapprox$
+
+$\precapprox$ $\curvearrowleft$ $\curvearrowright$ $\digammaup$ $\digamma$ $\varkappaup$ $\varkappa$ $\Bbbk$ $\backepsilon$ $\boxdot$ $\boxplus$ $\boxtimes$
+
+$\square$ $\blacksquare$ $\centerdot$ $\lozenge$ $\blacklozenge$ $\circlearrowright$ $\circlearrowleft$ $\rightleftharpoons$ $\leftrightharpoons$ $\boxminus$ $\Vdash$ $\Vvdash$
+
+$\vDash$ $\twoheadrightarrow$ $\twoheadleftarrow$ $\leftleftarrows$ $\rightrightarrows$ $\upuparrows$ $\downdownarrows$ $\upharpoonright$ $\downharpoonright$ $\upharpoonleft$ $\downharpoonleft$ $\rightarrowtail$
+
+$\leftarrowtail$ $\leftrightarrows$ $\rightleftarrows$ $\Lsh$ $\Rsh$ $\rightsquigarrow$ $\leftrightsquigarrow$ $\looparrowleft$ $\looparrowright$ $\circeq$ $\succsim$ $\gtrsim$
+
+$\gtrapprox$ $\multimap$ $\therefore$ $\because$ $\doteqdot$ $\triangleq$ $\precsim$ $\lesssim$ $\lessapprox$ $\eqslantless$ $\eqslantgtr$ $\curlyeqprec$
+
+$\curlyeqsucc$ $\preccurlyeq$ $\leqq$ $\leqslant$ $\lessgtr$ $\backprime$ $\risingdotseq$ $\fallingdotseq$ $\succcurlyeq$ $\geqq$ $\geqslant$ $\gtrless$
+
+$\sqsubset$ $\sqsupset$ $\vartriangleright$ $\vartriangleleft$ $\trianglerighteq$ $\trianglelefteq$ $\bigstar$ $\between$ $\blacktriangledown$ $\blacktriangleright$ $\blacktriangleleft$ $\vartriangle$
+
+$\blacktriangle$ $\triangledown$ $\eqcirc$ $\lesseqgtr$ $\gtreqless$ $\lesseqqgtr$ $\gtreqqless$ $\Rrightarrow$ $\Lleftarrow$ $\veebar$ $\barwedge$ $\doublebarwedge$
+
+$\angle$ $\measuredangle$ $\sphericalangle$ $\varpropto$ $\smallsmile$ $\smallfrown$ $\Subset$ $\Supset$ $\Cup$ $\Cap$ $\curlywedge$ $\curlyvee$
+
+$\leftthreetimes$ $\rightthreetimes$ $\subseteqq$ $\supseteqq$ $\bumpeq$ $\Bumpeq$ $\lll$ $\ggg$ $\pitchfork$ $\dotplus$ $\backsim$ $\backsimeq$
+
+$\complement$ $\intercal$ $\circledcirc$ $\circledast$ $\circleddash$ $\lvertneqq$ $\gvertneqq$ $\nleq$ $\ngeq$ $\nless$ $\ngtr$ $\nprec$
+
+$\nsucc$ $\lneqq$ $\gneqq$ $\nleqslant$ $\ngeqslant$ $\lneq$ $\gneq$ $\npreceq$ $\nsucceq$ $\precnsim$ $\succnsim$ $\lnsim$
+
+$\gnsim$ $\nleqq$ $\ngeqq$ $\precneqq$ $\succneqq$ $\precnapprox$ $\succnapprox$ $\lnapprox$ $\gnapprox$ $\nsim$ $\ncong$ $\varsubsetneq$
+
+$\varsupsetneq$ $\nsubseteqq$ $\nsupseteqq$ $\subsetneqq$ $\supsetneqq$ $\varsubsetneqq$ $\varsupsetneqq$ $\subsetneq$ $\supsetneq$ $\nsubseteq$ $\nsupseteq$ $\nparallel$
+
+$\nmid$ $\nshortmid$ $\nshortparallel$ $\nvdash$ $\nVdash$ $\nvDash$ $\nVDash$ $\ntrianglerighteq$ $\ntrianglelefteq$ $\ntriangleleft$ $\ntriangleright$ $\nleftarrow$
+
+$\nrightarrow$ $\nLeftarrow$ $\nRightarrow$ $\nLeftrightarrow$ $\nleftrightarrow$ $\nexists$ $\intclockwise$ $\ointclockwise$ $\ointctrclockwise$ $\oiint$ $\oiiint$
+
+$\hslashstroke$ $\hbarstroke$
+
+\end{document}

@@ -10,7 +10,11 @@ v0.8.1:
     `\usepackage{amssymb}\edef\square{\mathchar\number\square\noexpand\!}` `$\square x$` ends in
     Fatal:Timeout:Recursion (pdflatex 0 errors, □x). A kernel name redeclared from AMSa keeps the displaced kernel
     number, so `$a\mathchar\number\leq b$` prints the kernel's ≤ (pdflatex 13366, ⩽; main cbb4cba440f Γ⩽ with 2
-    Warnings; OXIDIZED_DESIGN_DIVERGENCES #1292): RED repro `expansion-primitives/mathsym_redeclared_from_other_font_red`. Fix: give each declared symbol
+    Warnings; OXIDIZED_DESIGN_DIVERGENCES #1292): RED repro `expansion-primitives/mathsym_redeclared_from_other_font_red`.
+    The same stub sends a package's `\mathchar"0\hexnumber@\sym<font>NN` to family 0: mathdesign's
+    `\usepackage[charter]{mathdesign}` `$\hbar$` `$\hslash$` print ˜h and ˝h (OT1 "7E/"7D beside `h`; pdflatex ℏ, the
+    MDA stroke overprinted on `h`, mdbch.sty:645-646), and its dash arrows lose their heads ("CB/"CC, `$a\dashrightarrow
+    b$` gives two U+FFFD `\dabar@` bars and no head; pdflatex a ⇢ b); witness 2101.11533. Fix: give each declared symbol
     font a family number as `\new@mathgroup` does, decoded through its font; 3
   - INTOPNUMBER — [expansion] `\int` and `\oint` are primitives here, where LaTeX makes them robust macros
     (`\protect\int `; plain TeX `\intop\nolimits`, fontmath.ltx:261 for `\oint`): `\number\int` is 0 + Warning (pdflatex
