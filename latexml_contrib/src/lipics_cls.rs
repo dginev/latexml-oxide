@@ -212,7 +212,7 @@ LoadDefinitions!({
     }
   }
 
-  // LIPIcs frontmatter: the running heads, copyright, funding and event data as `ltx:note` entries with role markers;
+  // LIPIcs frontmatter: the funding as an `ltx:note` (the copyright and event data are the copyright line's pubnote, below);
   // the related version and the supplement as the pubnotes `\lx@lipics@relatedversion`/`\lx@lipics@supplement` make
   // (below). lipics-v2021.cls L919: \newcommand{\relatedversiondetails}[3][]{...\textit{#2}:
   // \href{#3}{...}...} — a "Related Version" line (type + URL, with optional
@@ -234,19 +234,7 @@ LoadDefinitions!({
     "\\relatedversiondetails[]{} Semiverbatim",
     "\\lx@lipics@relatedversiondetails{#1}{#2}{#3}"
   );
-  DefMacro!(
-    "\\Copyright{}",
-    "\\@add@frontmatter{ltx:note}[role=copyright]{#1}"
-  );
   def_macro_noop("\\CopyrightDetails")?;
-  DefMacro!(
-    "\\authorrunning{}",
-    "\\@add@frontmatter{ltx:note}[role=runningauthor]{#1}"
-  );
-  DefMacro!(
-    "\\titlerunning{}",
-    "\\@add@frontmatter{ltx:note}[role=runningtitle]{#1}"
-  );
   DefMacro!(
     "\\funding{}",
     "\\@add@frontmatter{ltx:note}[role=funding]{#1}"
@@ -393,52 +381,157 @@ LoadDefinitions!({
   });
   DefMacro!("\\keywords{}", "\\lx@lipics@keywords{#1}");
   DefMacro!("\\event{}", "\\@add@frontmatter{ltx:note}[role=event]{#1}");
-  DefMacro!(
-    "\\EventEditors{}",
-    "\\@add@frontmatter{ltx:note}[role=editors]{#1}"
+  // The first page's footer, `\copyrightline` (lipics-v2021.cls:133-160, :727-751, :840-860), as one pubnote composed
+  // as the paper's copy prints it (OXIDIZED_DESIGN_DIVERGENCES #1321; 1912.06110, ar5iv issue 75).
+  let copyright_body = copy.and_then(|text| class_code_argument(text, "\\def\\@Copyright"));
+  // `\Copyright[2][]` (1306.6427's and 1507.05544's lipics.cls:616-627): an optional licence, "© holder" alone without
+  // it; read too with no copy, so a leading `[` is never the holder
+  let optional_licence = copy.is_none_or(|text| class_code_contains(text, "\\Copyright[2][]"));
+  let licence = match &copyright_body {
+    Some(body) if body.contains("CC-BY 4.0") => "CC-BY 4.0",
+    Some(_) => "CC-BY",
+    None if v2021_or_later => "CC-BY 4.0",
+    None => "CC-BY",
+  };
+  // v2021's `\@Copyright` prints "Anonymous author(s)" for a given holder under `anonymous` (:849)
+  let holder = match &copyright_body {
+    Some(body) if anonymous && body.contains("{Anonymous author(s)}") => "Anonymous author(s)",
+    None if anonymous && v2021_or_later => "Anonymous author(s)",
+    _ => "\\@copyrightholder",
+  };
+  let oasics = class.starts_with("oasics")
+    || copy.is_some_and(|text| class_code_contains(text, "OpenAccess Series in Informatics"));
+  let (series, series_url, prefix) = if oasics {
+    ("OpenAccess Series in Informatics", "oasics", "OASIcs")
+  } else {
+    (
+      "Leibniz International Proceedings in Informatics",
+      "lipics",
+      "LIPIcs",
+    )
+  };
+  let scheme = if copy.is_some_and(|text| class_code_contains(text, "{http://www.dagstuhl.de")) {
+    "http"
+  } else {
+    "https"
+  };
+  // The DOI the title block prints after the keywords (lipics-v2021.cls:437-442, `\@lipicsdoi` :751; from
+  // lipics-v2016 on), the existing `doi` pubnote, where its event acronym, year and article number are all set.
+  let event_doi = copy.map_or(class != "lipics", |text| {
+    class_code_contains(text, "\\@EventAcronym.\\@EventYear.\\@ArticleNo")
+  });
+  // The lines the copy's `\copyrightline` prints, each where its body reads the line's source (1705.02257's
+  // lipics-v2016-arxiv.cls:151-161 the holder's alone; lipics.cls:123-147 no article number), none where the copy never
+  // sets it as the foot (1908.06777's lipics_md.cls); with no copy, the version's.
+  let footer = copy.map(|text| {
+    class_code_contains(text, "\\let\\@oddfoot\\copyrightline")
+      .then(|| class_code_argument(text, "\\def\\copyrightline"))
+      .flatten()
+      .unwrap_or_default()
+  });
+  let prints = |sources: &[&str]| {
+    footer.as_deref().is_none_or(|body| {
+      sources
+        .iter()
+        .any(|source| match source.strip_prefix('\\') {
+          // a control sequence, not the start of a longer one (`\@Event` is not `\@EventLogo`)
+          Some(name) => body.match_indices(source).any(|(at, _)| {
+            !body[at + 1 + name.len()..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '@')
+          }),
+          None => body.contains(source),
+        })
+    })
+  };
+  let when = |sources: &[&str], line: String| if prints(sources) { line } else { String::new() };
+  let event_line = when(
+    &["\\@EventLongTitle", "\\@Event"],
+    r"\lx@lipics@ifset{\@EventLongTitle}{\let\lx@lipics@given\relax\lx@lipics@line{\@EventLongTitle.}}{}".into(),
   );
-  DefMacro!(
-    "\\EventLongTitle{}",
-    "\\@add@frontmatter{ltx:note}[role=event-title]{#1}"
+  let article = when(&["\\@ArticleNo"], r"; Article~No.\,\@ArticleNo".into());
+  let editors_line = when(
+    &["\\@EventEditors", "\\@Editors"],
+    format!(
+      r"\lx@lipics@ifset{{\@EventEditors}}{{\let\lx@lipics@given\relax\lx@lipics@ifset{{\@ArticleNo}}{{\lx@lipics@line{{\@Eds: \@EventEditors{article}}}}}{{\lx@lipics@line{{\@Eds: \@EventEditors}}}}}}{{}}"
+    ),
   );
-  DefMacro!(
-    "\\EventShortTitle{}",
-    "\\@add@frontmatter{ltx:note}[role=event-shorttitle]{#1}"
+  let series_line = when(
+    &["Proceedings in Informatics", "OpenAccess Series"],
+    format!(r"\lx@lipics@line{{\href{{{scheme}://www.dagstuhl.de/{series_url}/}}{{{series}}}}}"),
   );
-  DefMacro!(
-    "\\EventAcronym{}",
-    "\\@add@frontmatter{ltx:note}[role=event-acronym]{#1}"
+  let publisher_line = when(
+    &["Schloss Dagstuhl"],
+    format!(
+      r"\lx@lipics@line{{\href{{{scheme}://www.dagstuhl.de}}{{Schloss Dagstuhl -- Leibniz-Zentrum für Informatik, Dagstuhl Publishing, Germany}}}}"
+    ),
   );
-  DefMacro!(
-    "\\EventYear{}",
-    "\\@add@frontmatter{ltx:note}[role=year]{#1}"
+  // `\hideLIPIcs` (`\hideOASIcs`) where the copy defines it: lipics.cls and lipics-v2016.cls define none, and pdflatex
+  // errs and prints the footer (1610.00361's copy); lipics-v2018.cls:682, oasics-v2019.cls:677
+  let hide = if copy.is_none_or(|text| class_code_contains(text, &format!("\\def\\hide{prefix}"))) {
+    format!(r"\def\hide{prefix}{{\let\@hide{prefix}\relax}}")
+  } else {
+    String::new()
+  };
+  let copyright_setter = if optional_licence {
+    r"\def\Copyright{\@ifnextchar[\lx@lipics@Copyright{\lx@lipics@Copyright[]}}\def\lx@lipics@Copyright[#1]#2{\gdef\@copyrightlicence{#1}\gdef\@copyrightholder{#2}}"
+  } else {
+    r"\def\Copyright#1{\gdef\@copyrightholder{#1}}"
+  };
+  // "© holder;" and the licence line (lipics-v2021.cls:850-857; 1209.2229's lipics.cls:616-624); `[2][]`'s with a
+  // licence, "© holder;" and "\MakeUppercase{licence}" (:621-626), without one "© holder" alone (:619)
+  let fixed = format!(
+    r"\lx@lipics@ifset{{\@copyrightholder}}{{\let\lx@lipics@given\relax\lx@lipics@line{{\textcopyright\ {holder};}}}}{{}}\lx@lipics@line{{licensed under Creative Commons License {licence}}}"
   );
-  DefMacro!(
-    "\\EventDate{}",
-    "\\@add@frontmatter{ltx:note}[role=event-date]{#1}"
-  );
-  DefMacro!(
-    "\\EventLocation{}",
-    "\\@add@frontmatter{ltx:note}[role=event-location]{#1}"
-  );
-  // EventLogo wraps \includegraphics or visual content; preserve.
-  DefMacro!(
-    "\\EventLogo{}",
-    "\\@add@frontmatter{ltx:note}[role=event-logo]{#1}"
-  );
-  DefMacro!(
-    "\\SeriesVolume{}",
-    "\\@add@frontmatter{ltx:note}[role=series-volume]{#1}"
-  );
-  DefMacro!(
-    "\\ArticleNo{}",
-    "\\@add@frontmatter{ltx:note}[role=articleno]{#1}"
-  );
-  // LIPIcs L739: \EventNoEds{N} sets editor count.
-  def_macro_noop("\\EventNoEds{}")?;
-  // LIPIcs L860: \hideLIPIcs sets \@hideLIPIcs to suppress the
-  // article-number/page header. No-op in XML. Witness 2502.11299 +6.
-  def_macro_noop("\\hideLIPIcs")?;
+  let holder_licence = if optional_licence {
+    let given = format!(
+      r"\let\lx@lipics@given\relax\lx@lipics@ifset{{\@copyrightholder}}{{\lx@lipics@line{{\textcopyright\ {holder};}}}}{{}}\lx@lipics@line{{licensed under Creative Commons License \MakeUppercase{{\@copyrightlicence}}}}"
+    );
+    let alone = format!(
+      r"\lx@lipics@ifset{{\@copyrightholder}}{{\let\lx@lipics@given\relax\lx@lipics@line{{\textcopyright\ {holder}}}}}{{}}"
+    );
+    format!(
+      r"\lx@lipics@ifset{{\@copyrightlicence}}{{{given}}}{{{}}}",
+      if copy.is_some() { alone } else { fixed }
+    )
+  } else {
+    fixed
+  };
+  let holder_licence = when(&["\\@Copyright"], holder_licence);
+  RawTeX!(&format!(
+    r"\def\EventLongTitle#1{{\gdef\@EventLongTitle{{#1}}}}\EventLongTitle{{}}
+\def\EventShortTitle#1{{\gdef\@EventShortTitle{{#1}}}}\EventShortTitle{{}}
+\def\EventEditors#1{{\gdef\@EventEditors{{#1}}}}\EventEditors{{}}
+\def\EventNoEds#1{{\gdef\@EventNoEds{{#1}}\xdef\@Eds{{Editor\ifnum#1>1s\fi}}}}\EventNoEds{{1}}
+\def\EventAcronym#1{{\gdef\@EventAcronym{{#1}}}}\EventAcronym{{}}
+\def\EventYear#1{{\gdef\@EventYear{{#1}}}}\EventYear{{}}
+\def\EventDate#1{{\gdef\@EventDate{{#1}}}}\EventDate{{}}
+\def\EventLocation#1{{\gdef\@EventLocation{{#1}}}}\EventLocation{{}}
+\def\SeriesVolume#1{{\gdef\@SeriesVolume{{#1}}}}\SeriesVolume{{}}
+\def\ArticleNo#1{{\gdef\@ArticleNo{{#1}}}}\ArticleNo{{}}
+\def\EventLogo#1{{\gdef\@EventLogo{{#1}}}}\EventLogo{{}}
+{hide}\def\titlerunning#1{{}}\def\authorrunning#1{{}}
+{copyright_setter}\let\@copyrightholder\@empty\let\@copyrightlicence\@empty
+\def\lx@lipics@ifset#1{{\protected@edef\lx@lipics@tmp{{#1}}\ifx\lx@lipics@tmp\@empty
+  \expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi}}
+\def\lx@lipics@line#1{{\edef\lx@lipics@lines{{\unexpanded\expandafter{{\lx@lipics@lines}}%
+  \unexpanded\expandafter{{\lx@lipics@sep}}\unexpanded{{#1}}}}\def\lx@lipics@sep{{\\}}}}
+\def\lx@lipics@copyrightline{{\ifx\@hide{prefix}\@undefined\begingroup
+\let\lx@lipics@lines\@empty\let\lx@lipics@sep\@empty\let\lx@lipics@given\@empty
+{holder_licence}{event_line}{editors_line}{series_line}{publisher_line}%
+\ifx\lx@lipics@given\relax
+  \edef\lx@lipics@tmp{{\noexpand\lx@add@pubnote[role=copyright]{{\unexpanded\expandafter{{\lx@lipics@lines}}}}}}%
+\else\let\lx@lipics@tmp\@empty\fi
+\expandafter\endgroup\lx@lipics@tmp\fi}}"
+  ));
+  if event_doi {
+    RawTeX!(&format!(
+      r"\gdef\@DOIPrefix{{10.4230/{prefix}}}
+\def\lx@lipics@eventdoi{{\ifx\@hide{prefix}\@undefined
+\lx@lipics@ifset{{\@DOIPrefix}}{{\lx@lipics@ifset{{\@EventAcronym}}{{\lx@lipics@ifset{{\@EventYear}}{{\lx@lipics@ifset{{\@ArticleNo}}{{%
+\lx@add@pubnote[role=doi,name={{Digital Object Identifier~}}]{{\@DOIPrefix.\@EventAcronym.\@EventYear.\@ArticleNo}}}}{{}}}}{{}}}}{{}}}}{{}}\fi}}"
+    ));
+  } else {
+    RawTeX!(r"\let\lx@lipics@eventdoi\relax");
+  }
   // \headers{left}{right} — LIPIcs running-header alias used by
   // some templates. Round-34 surpass-Perl: preserve as ltx:note so
   // the author-typed text isn't dropped.
@@ -537,10 +630,9 @@ LoadDefinitions!({
   // abstract when set (1507.03682's copy :391-393, `\doiHeading\doi{\@DOI}`; the class itself sets it empty, :643),
   // once, as a pubnote at `\maketitle` labelled as the class prints it, `\doiHeading` "Digital Object Identifier" (:637;
   // FIDELITY_CHARTER §4, user ruling 2026-10-30; OXIDIZED_DESIGN_DIVERGENCES #915); `\volumeinfo{editors}{n}{event}
-  // {volume}{issue}{first page}` the event, the note `\event` makes; the editors, their count and the page numbers the
-  // first page's copyright line prints beside it (1507.03682's copy :123-140, `\copyrightline`) are page furniture
-  // (FIDELITY_CHARTER §2) — the binding's declared drop, which the title-page check wants none of
-  // (OXIDIZED_DESIGN_DIVERGENCES #953 "106t").
+  // {volume}{issue}{first page}` (1209.2229's lipics.cls:529-533) the editors, their count and the event the first
+  // page's copyright line prints (1507.03682's copy :123-140, `\copyrightline`, the block above); the volume and issue
+  // it stores nowhere and the first page are the binding's declared drop (OXIDIZED_DESIGN_DIVERGENCES #953 "106t").
   {
     let _guess = OriginGuard::new(DefinitionOrigin::Fallback);
     RawTeX!(
@@ -551,14 +643,21 @@ LoadDefinitions!({
     );
     DefMacro!(
       "\\volumeinfo{}{}{}{}{}{}",
-      "\\if\\relax\\detokenize{#3}\\relax\\else\\@add@frontmatter{ltx:note}[role=event]{#3}\\fi",
-      drops => [1, 2, 4, 5, 6]
+      "\\EventEditors{#1}\\EventNoEds{#2}\\EventLongTitle{#3}",
+      drops => [4, 5, 6]
     );
   }
   RawTeX!(
-    r"\def\lx@lipics@doi{\@ifundefined{@DOI}{}{\ifx\@DOI\@empty\else\lx@add@pubnote[role=doi,name={Digital Object Identifier~}]{\@DOI}\fi}}"
+    r"\def\lx@lipics@doi{\@ifundefined{@DOI}{\lx@lipics@eventdoi}{\ifx\@DOI\@empty\lx@lipics@eventdoi\else
+\lx@add@pubnote[role=doi,name={Digital Object Identifier~}]{\@DOI}\fi}}"
   );
-  AddToMacro!("\\lx@maketitle@body", "\\lx@lipics@doi");
+  // composed when the document ends, as the class's footer and the abstract's DOI read the fields and `\hideLIPIcs`
+  // when page 1 ships (a `\hideLIPIcs` after `\maketitle` hides them), where a `\maketitle` gave the page its footer
+  AddToMacro!(
+    "\\lx@maketitle@body",
+    "\\global\\let\\lx@lipics@titled\\relax"
+  );
+  RawTeX!(r"\AtEndDocument{\ifx\lx@lipics@titled\relax\lx@lipics@doi\lx@lipics@copyrightline\fi}");
 });
 
 /// The heading the paper's copy of the class prints as `\<name>Heading` (`\def\supplementHeading{…\bfseries Supplement

@@ -1,18 +1,10 @@
 ## Rows
 
-Filed by the LIPICS18AUTHOR batch (lipics-v2018's five-part `\author`); each observed on its branch. v0.8.1's two
+Filed by the LIPICS18AUTHOR batch (lipics-v2018's five-part `\author`); each observed on its branch. v0.8.1's one
 from the ar5iv resync of 2026-12-18, observed on main (MAIN1368).
 
 v0.8.1:
 
-  - LIPICSMETAMARKS — [frontmatter] the lipics binding (`lipics_cls.rs` :237-245, :396-436; Perl has no lipics binding)
-    files `\EventEditors`, `\EventLongTitle`, `\EventShortTitle`, `\EventAcronym`, `\EventYear`, `\EventDate`,
-    `\EventLocation`, `\SeriesVolume`, `\ArticleNo`, `\Copyright` and `\authorrunning` as `ltx:note[role=…]`, which the
-    HTML shows as a row of 11 bare † marks under the funding notes, each a hover popup ("event-shorttitle: ICALP 2021");
-    the PDF prints them in the first page's footer (`\copyrightline`, 1912.06110's lipics-v2021.cls:133-160) and the
-    running heads. Witness 1912.06110 (ar5iv issue 75).
-    Options: one labelled pubnote block (as the related version, #1367), or drop the page furniture; needs DG's
-    ruling; 2
   - AR5IVAUTHNOTE — [css] an author whose notes hold an affiliation and then a note contact
     (`span.ltx_contact.ltx_role_affiliation` + `span.ltx_contact.ltx_role_note`) renders both on one line ("Google See
     Contributions and Acknowledgments section …"): ar5iv.css 0.9.6 hides the contact names in author notes and breaks

@@ -18389,9 +18389,9 @@ flagging): the binding names the arguments on its own definition, `DefMacro!(…
 readers take a declared argument as accounted for (`DocumentArgument::used`). Declared only where the real package or
 class prints nothing of the argument, or prints it as page furniture (FIDELITY_CHARTER §2), each checked against the
 real file: hyperref's `\texorpdfstring` #2 (the PDF bookmark's string; 2306.06741's `{Lg}`, 2306.06006), dmtcs's
-`\publicationdetails` #5 (a link target only), lipics's `\volumeinfo` #1, #2, #4-#6 (the copyright line's editors and
-pages, 1507.03682's `\copyrightline`), lmcs's `\lmcsheading` #1-#4, #7 (#1 unused, the rest the first page's head:
-2306.08266's lmcs.cls:502-521), aomart's `\subject` #2 (printed only under `printscheme`, aomart.cls:64-66, 357-366),
+`\publicationdetails` #5 (a link target only), lipics's `\volumeinfo` #4-#6 (the volume and issue it stores nowhere,
+the first page; its editors and event are the copyright line's, #1321), lmcs's `\lmcsheading` #1-#4, #7 (#1 unused,
+the rest the first page's head: 2306.08266's lmcs.cls:502-521), aomart's `\subject` #2 (printed only under `printscheme`, aomart.cls:64-66, 357-366),
 midl's `\orcid` #1 (a linked logo, midl.cls:106), cas's `\corref` #1 (a key), icml's `\comment` (icml2018.sty:709
 `\long\def\comment#1{}`) and OmniBus's (Perl OmniBus.cls.ltxml:282-284). Left undeclared, since the real class prints
 them: dmtcs's `\publicationdata` #5-#6 (the received and accepted dates, 2309.12265's copy :277-289), ceurart's
