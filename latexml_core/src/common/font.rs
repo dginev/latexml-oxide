@@ -2745,7 +2745,7 @@ pub fn relative_font_size(newsize: f64, oldsize: f64) -> String {
 /// opened into the words around it nor run into them (Perl's flat text groups never nest one,
 /// Font.pm:731-746). Witnesses 2605.28170 (a prompt box: 486pt, pdflatex 570, run into one line
 /// 233), 2605.15377, 2605.01547 (a figure 392.53pt wide as pdflatex; 718.6 before 58b).
-fn is_finished_paragraph(bx: &Digested) -> bool {
+pub fn is_finished_paragraph(bx: &Digested) -> bool {
   matches!(bx.data(), DigestedData::List(_))
     && bx.has_property("width")
     && bx

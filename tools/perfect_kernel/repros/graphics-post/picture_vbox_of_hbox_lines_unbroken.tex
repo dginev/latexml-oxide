@@ -1,0 +1,21 @@
+% witness: synthetic, the PICSVG review's B1 (vhb.tex, vhb2.tex); rows PICVBOXHSIZE, PICVBOXMIXED
+% oracle:  pdflatex 0 errors: "Input layer neurons", "Top aligned label", "two words here" and "V two words" one
+%          line each (an \hbox never breaks; a \vbox of \hbox lines is as wide as its widest, tex.web §668); the
+%          paragraph "Some words in a paragraph here" breaks at its 60pt \hsize into three lines
+% engines: rust PICSVG round 1 = every \vbox counted as measured, its lines `white-space:normal` in a foreignObject
+%          exactly TeX's width, so the browser's wider font broke "Input layer neurons" in two; MAIN1391 = all nowrap
+% expect:  0 errors, 0 warnings; the \vbox/\vtop of \hbox lines and their labels say `white-space:nowrap`; the
+%          paragraph's \vbox records its 60pt `width` and wraps
+% status:  RED (PICSVG round 1) -> GREEN (PICSVG round 2)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(240,120)
+\put(10,80){\vbox{\hbox{Input layer neurons}\hbox{(n=10)}}}
+\put(130,80){\vtop{\hbox{Top aligned label}\hbox{x}}}
+\put(130,30){\makebox(0,0)[l]{\vbox{\hbox{two words here}}}}
+\put(10,30){\vbox{\hsize=60pt Some words in a paragraph here}}
+\put(130,0){V \vbox{\hbox{two words}\hbox{c}}}
+\end{picture}
+\end{document}

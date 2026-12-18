@@ -1,0 +1,23 @@
+% witness: synthetic, p1 of the PICSVG root cause (rows PICDPI, PICSVGDPI); overpic labels drift 4% off their image
+%          (graphics-post/overpic_image_under_its_labels)
+% oracle:  pdflatex 0 errors; at 96 dpi the frame is 265.67 x 132.84 px, the \put(200,0) line on its right edge, "A"
+%          from x=132.84 (100pt)
+% engines: rust MAIN1391 = svg 265.67 wide (96 dpi) but drawn at 100 dpi: the line at 276.74, 11 px outside the svg,
+%          the frame rect `200.0pt` (CSS pt, 266.67 px), "A" at 138.37; perl the same drawing in a 276.74 svg, its rect
+%          266.67 px (KNOWN_PERL_ERRORS #1486)
+% expect:  0 errors, 0 warnings; svg 265.67 x 132.84 with `translate(0,132.84) scale(0.96,-0.96)`: the drawing in its
+%          100-dpi pixels (line 276.74 = 265.67 px), the rect 276.74 x 138.37 (no `pt`), the text `scale(1.041667,
+%          -1.041667)`; the oval and circle (already pixels) unchanged
+% status:  RED (MAIN1391) -> GREEN (PICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(0,0){\framebox(200,100){}}
+\put(200,0){\line(0,1){100}}
+\put(100,50){A}
+\put(20,20){\oval(20,10)[t]}
+\put(150,20){\circle{10}}
+\end{picture}
+\end{document}

@@ -42,11 +42,3 @@ v0.8.1:
     the words not spread across W as pdflatex sets them (`\hbox to W` with the interword glue stretched). Option:
     `textLength`=W with `lengthAdjust="spacing"` on the `svg:text` (stretches letter spacing too in Chrome; browser
     check needed). Synthetic; 1
-  - PICSVGDPI — [post] the picture's `svg` box, a `foreignObject`'s size and an `svg:rect`'s pt `width` are sized at
-    96 dpi (svg.rs `DPI`, `to_px`), its coordinates and group transforms at the engine's 100 (Dimension.pm:102
-    `pxValue`; Perl's SVG.pm:73 `to_px` uses `Image::DPI` = 100 for both): a 200pt picture's `svg` is 265.67 px wide
-    while a `\put(200,0)` sits at 276.74 (Perl's `Image::DPI`, Util/Image.pm:37). The inside-a-picture side of
-    PGFSVGDPI; same on main; a one-constant fix with picture-wide churn (every svg width, every foreignObject). The
-    engine side is not a constant: `px_value` reads `DPI` from the state (numeric_ops.rs:173, `\usepackage[dpi=N]
-    {latexml}`), while svg.rs's `ENGINE_DPI` (the `\makebox[W]` anchor's scale) is hard-coded 100, so the anchors
-    drift under a non-default DPI (suspected, not probed; Perl SVG.pm `to_px` assumes the same). Rust-only; 2

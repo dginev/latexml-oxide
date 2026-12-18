@@ -792,6 +792,12 @@ LoadDefinitions!({
   ] {
     if let Some(v) = lookup_value(&s!("KV@LTXML@{}", kv_name)) {
       let val = v.to_string().trim().to_string();
+      // Perl L89: `dpi=` is also the engine's `DPI`, which `pxValue` reads, so a picture is drawn at it.
+      if *pi_name == "DPI"
+        && let Some(dpi) = val.parse::<f64>().ok().filter(|&dpi| dpi > 0.0)
+      {
+        assign_value("DPI", Stored::Number(Number(dpi.round() as i64)), None);
+      }
       if !val.is_empty() {
         at_begin_document(Invocation!(T_CS!("\\lx@save@parameter"), vec![
           Some(mouth::tokenize_internal(TeXString::assembled(

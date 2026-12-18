@@ -1,0 +1,24 @@
+% witness: synthetic, the PICSVG round-2 review's B1 (mixed.tex, edge.tex); row PICVBOXMIXED
+% oracle:  pdflatex 0 errors: "Input layer neurons", "Output layer values", "(n=10)" and "Hidden units" one line
+%          each (an \hbox on a vertical list never breaks, tex.web §1076; the \vbox is as wide as its widest item,
+%          §668); "Lead boxPara" / "text words here" after \noindent is one paragraph, two lines at its 60pt \hsize
+% engines: rust PICSVG round 2 = a \vbox holding a paragraph recorded its \hsize even when it held an \hbox line
+%          too (Perl's repackHorizontal packs a leading \hbox into the paragraph), so "Input layer neurons" and
+%          "Output layer values" broke in two in the browser; MAIN1391 = all nowrap
+% expect:  0 errors, 0 warnings; the \vtop and \vbox holding an \hbox line before or after a paragraph record no
+%          `width` and keep `white-space:nowrap`; in \vbox{\hbox{…}\vbox{…}} the outer one keeps nowrap, the inner
+%          paragraph box records 60pt; the \noindent paragraph holding an \hbox keeps nowrap too (one line, TeX two:
+%          a paragraph wrapping at 60pt broke "Lead box" in the browser, which TeX never does)
+% status:  RED (PICSVG round 2) -> GREEN (PICSVG round 3)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(300,200)
+\put(0,180){\vtop{\hsize=60pt\hbox{Input layer neurons}Para text here}}
+\put(150,180){\vbox{\hsize=60pt\hbox{Output layer values}\hbox{(n=10)} words}}
+\put(0,100){\vbox{\hsize=60pt Para first words\par\hbox{Hidden units}}}
+\put(150,100){\vbox{\hbox{outer}\vbox{\hsize=60pt inner paragraph text here}}}
+\put(0,20){\vbox{\hsize=60pt\noindent\hbox{Lead box}Para text words here}}
+\end{picture}
+\end{document}

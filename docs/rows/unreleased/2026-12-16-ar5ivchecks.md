@@ -55,7 +55,9 @@ v0.8.1:
     `\begin{overpic}[width=\linewidth]{x}\put(0,-9){Basis}\end{overpic}\vspace{10mm}\caption{c}`. ar5iv issue 361. (Merges
     PUTBELOWSPACE.); 2
   - OVERPICSCALE — [binding] `overpic[scale=s]`: the <object> is natural bp×s as px while the picture frame is in px → labels off
-    (2001.10058 S5.F6, ar5iv issue 307); `width=` agrees; 1
+    (2001.10058 S5.F6, ar5iv issue 307); `width=` agrees. Mechanism (RC_PICSVG): the SVGSIZE row
+    (`latexml_core/src/util/image.rs:1784`, mutool's unitless svg root read as CSS px), not the picture's basis: a
+    320x240 bp PDF at `scale=0.5` is an `<object width="160">` in a 212.54 px svg; PICSVG removed the 4 % drift; 1
   - PICLABELSIZE — [post] LaTeX `picture` SVGs (svg.rs) draw at 1 pt = 1 px while their `svg:text` labels carry no font-size and
     take the page font (~13.9 px in ar5iv), so labels are ~1.6-1.7× too large against the drawing and run past panel edges:
     2003.04321
@@ -63,7 +65,10 @@ v0.8.1:
     matrix lines
     7.7 px apart for 8 pt text). The picture-mode sibling of SVGPXEM (pgf/xy em sizing): size the picture SVG in em of its
     font, or give
-    labels the picture's own font size. ar5iv issues 28, 57, 293; 2
+    labels the picture's own font size. Mechanism (RC_PICSVG, a reduced 2003.04321 in mnras): pdflatex's `\textwidth`
+    508pt and `\f@size` 9 against our 345pt and 10 (row QA14K3's one 345pt page) make the 151 px panel and 1.47× of it;
+    the `svg:text` says no `font-size`; PICSVG removed the 4 % basis drift. Needs QA14K3 and a ruling on em-sizing
+    picture svgs (OD #1300). ar5iv issues 28, 57, 293; 2
   - SCALEBOXFO — [post] after PICFOLABEL (#1325), in script and scriptscript sizes only, suspected (AR5IVCHK5): `\scalebox{.7}`
     around a TikZ node scales the circle but not the foreignObject letter, which sits high (2001.07488 circled L/R in subscripts,
     ar5iv issue 30). Trigger `$X_{\tikz[baseline=(c.base)]\node[circle,draw,inner sep=.3pt](c){\scalebox{.7}{\tiny$\mathsf
