@@ -1,0 +1,18 @@
+% witness: 2507.15382, 2606.10708 (the generic shape of their acro unit)
+% oracle:  pdflatex 0 errors, "A rate of 400 Gbit/s here." "A size of 7 kbit here."
+% engines: rust MAIN1368 = 1 error (`\tmp` undefined: the document command's body read expand-only in the unit's
+%          collapse; then defined as an error); Perl 0 errors
+% expect:  0 errors, 0 warnings; the unit `gbps` ("Gbit", "s"); `kbt` is kilo over the unit `bt`, whose body is the
+%          command
+% status:  GREEN (SIUNITROBUST: the unit's body is expanded partially, Perl siunitx.sty.ltxml:1230 `ExpandPartially`)
+\documentclass{article}
+\usepackage{siunitx}
+\NewDocumentCommand\bitname{m}{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname{bit}/s}
+\DeclareSIUnit\bt{\bitname{bit}}
+\DeclareSIUnit\kbt{\kilo\bt}
+\begin{document}
+A rate of \SI{400}{\gbps} here.
+
+A size of \SI{7}{\kbt} here.
+\end{document}
