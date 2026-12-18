@@ -1,0 +1,19 @@
+% mechanism: as title_run_runaway_caught_in_the_deposit_is_dropped.tex, in the replay of a class's own `\maketitle`
+%   body (`sect05.rs` `\lx@deposit@maketitle`, title fields nulled; Perl never replays, State.pm:502-517)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!` lines, the title and "Text" (the loop needs the emptied title)
+% engines: MAIN1371 and FATALBACKSTOP 943b64bdfe4: Fatal:Timeout:PushbackLimit, the 39-byte document
+% expect:  0 errors, 0 warnings, no Fatal; title "X", author "A", the paragraph "Text"
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_title_page_runs_runaway_is_its_own)
+\begin{filecontents*}[overwrite]{replaymt.cls}
+\LoadClass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\renewcommand\maketitle{\begin{center}\ifx\@title\@empty\loopy\fi{\Large\@title}\end{center}\par}
+\end{filecontents*}
+\documentclass{replaymt}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

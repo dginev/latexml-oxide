@@ -1,0 +1,18 @@
+% mechanism: a resource Fatal a binding catches still stops the reading (DG 2026-12-18; see
+%   caught_loop_fatal_in_a_siunitx_unit_stops_reading.tex); here a primitive's optional argument: color.sty's
+%   `\color[model]{spec}` binding expands the model with `do_expand(m).ok()` (color_sty.rs, BINDINGCATCHFATAL)
+% witness: synthetic (the color sibling of 2507.15382)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: MAIN1368: 0 errors, 1 fatal, no "not recovering"; all three paragraphs kept, "After the loop" among them
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_the_reading)
+\documentclass{article}
+\usepackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before the loop.
+
+{\color[\loopy]{1,0,0}red} middle.
+
+After the loop: this text must not be read.
+\end{document}

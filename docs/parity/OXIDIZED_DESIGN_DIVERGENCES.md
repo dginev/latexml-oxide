@@ -6468,12 +6468,51 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    `TooManyErrors`, `Stomach:Misdefined`, `ParamSpec:Expected`,
    `TargetUnexpected:Endgroup` and a binding's own Fatal keep every level
    (hep-th9308151 and astro-ph0012068, the `Mouth:EoF` witnesses, reach no Fatal
-   since the true-end put-back, OD #304). One helper serves every digestion loop:
-   the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
-   `digest_internal`) and streaming pass 1. It sees only a Fatal whose `Err`
-   reaches the loop: a binding that discards it reads on (row BINDINGCATCHFATAL);
-   siunitx's unit and number readers propagate it, as Perl's `ExpandPartially`/`Expand`
-   do (siunitx.sty.ltxml:1132, :406, :420; 2507.15382).
+   since the true-end put-back, OD #304). One helper decides every digestion loop's
+   salvage: the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
+   `digest_internal`) and streaming pass 1, whose own arm then keeps a resource
+   Fatal's unfinished levels as well (streaming's policy, R35KEEP Root B). A Fatal
+   that a binding catches reaches it only through the backstop below; siunitx's unit
+   and number readers propagate it, as Perl's `ExpandPartially`/`Expand` do
+   (siunitx.sty.ltxml:1132, :406, :420; 2507.15382).
+   **A caught resource Fatal still stops the reading** (DG 2026-12-18): Perl's
+   `Fatal` yanks the input at the raise even inside an `eval` (Error.pm:286 "whether
+   we're in an eval should no longer matter!", :313, :345-348), where a binding that
+   discarded an expansion's or a digestion's `Err` read on in Rust, every later Error
+   muted (siunitx's unit reader: 2507.15382, 2606.10708, 2003.10405, full pages after
+   the loop on run 423; row BINDINGCATCHFATAL's 8 sites). `error::record_last_fatal`
+   stashes each resource Fatal at its raise (`stomach::stash_fatal`, #1028's stash);
+   the next step that reads the input (`digest_body`'s `check_timeout_reading`)
+   raises it and re-arms it, so a second catch reads no further either, until the
+   digestion's end takes it (`stomach::take_stashed_resource_fatal`:
+   `finish_digestion_fatal`, the eager and streaming builds their own, the
+   converter's Timeout arms). A step's stash that no next step raises goes to
+   `finish_digestion_fatal` as the step's Fatal: the eager end's (`digest_adaptive`,
+   `digest_internal`) and, streamed, every step's before its fragment is built — a
+   catch just before a fragment's seam or in the last step, each then stopping as
+   its uncaught loop streams, and (by reading) one in the eager phase's last step
+   before the adaptive seed (`stream_pass1`). The token list, box, `\noalign` or file being read when
+   it is stashed ends there, as if its input ran out (`stomach::stashed_while_read`:
+   an `\mbox`'s loop and a raw package's load, guarded; `digest_tokens`, a redefined
+   `\par`'s body, `raw_tex` and `\noalign`'s loop by reading), as Perl's input ends
+   on the gullet its `Fatal` emptied (Stomach.pm:141 reads a list as the gullet's
+   pushback, Gullet.pm:124-125, which Error.pm:345-348 empties): 20 caught loops in
+   one `\mbox` ran all 20 (83.9 → 5.1 G instructions, as for one loop). A list
+   entered with it already stashed is read whole: the `\aftergroup` tokens of the
+   groups a speculative run unwinds — had they been stopped there, the unwinding
+   would have stopped half-way, the run could not have been undone and its runaway
+   would have ended astro-ph0203021's document. A speculative run's `DiagnosticsHold` drops the run's own stash with a
+   discard, and `unlatch_runaway_fatal` a runaway's. The title-page runs Perl never
+   makes (a locked class command's run, replay or deposit: the `\@maketitle`
+   deposits, the replay of a class's `\maketitle` body or of a refused class setter,
+   a class `\title` in `{titlepage}`, a storing class command after the body sealed
+   the frontmatter, by reading) drop a runaway limit of their own, caught or not,
+   with the run as the title-page check does (`sect05.rs` `TitleRunStart`; user
+   rulings 2026-10-19, 2026-12-18; row DEPOSITRUNAWAY). A sealed class command that
+   stores nothing (`sealed_class_run`) is not one: it has no hold or journal, its
+   output and assignments are the document's whatever it does, and so is its
+   runaway. An ignoring scope's Fatal (Perl dies unformatted without the
+   yank, Error.pm:282) is not stashed.
 2. **`Fatal!` / `fatal!` write their `Fatal:` line at the raise** (Perl L312);
    `Error::log_fatal` at the converter/post sinks is idempotent per fatal.
    Before, only the sink logged, so a binding swallowing the `Err`
@@ -6529,6 +6568,9 @@ where Perl's global `IGNORE_ERRORS` carries into a daemon's next job. Measured o
 counted-but-unlogged Errors or Warnings and zero fatal counters without a `Fatal:` line — the code defects were
 latent; the observed gaps were the continuation (jlreq family) and the panic.
 **Guards**: `perfect_kernel_batch56::a_resource_fatal_rescues_the_digested_bodies_and_reads_no_further_input`,
+`perfect_kernel_batchfatalbackstop::{a_caught_resource_fatal_stops_the_reading,
+a_caught_resource_fatal_stops_a_streamed_reading, a_probe_runs_caught_resource_fatal_is_its_own,
+a_title_page_runs_runaway_is_its_own, a_caught_resource_fatal_ends_what_is_read}`,
 `fatal_salvages_partial_document::{a_digestion_fatal_keeps_the_text_before_it,
 recoverable_fatal_keeps_the_already_digested_document, too_many_errors_keeps_the_already_digested_document,
 a_digestion_fatal_closes_each_unfinished_construct, a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows,
@@ -20442,7 +20484,11 @@ swallow it (`script_bindings/wire.rs` `contain` returns the Fatal `take_raised_f
 conversion from a binding's top level, a body, a hook or a binding another binding loads (probe: `Before \wftopmacro\
 after.` with a body `Fatal()` keeps `<p>Before </p>`, "Conversion failed: 1 fatal error"). A Fatal the script catches with
 `try`/`catch` was printed at its raise; the script and the conversion go on, and a later error stays its own counted
-`Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it. DG 2026-11-14 confirmed both halves: a Rhai Fatal stops
+`Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it.
+A resource Fatal (`Timeout:{TokenLimit,PushbackLimit,Recursion,IfLimit,MemoryBudget,Convert}`) is the exception: the
+script goes on, the reading does not — the next step that reads the input raises it again, as Perl's `Fatal` yanks the input at
+the raise even inside an `eval` (Error.pm:286, :313; DG 2026-12-18, #251's backstop; repros
+`rhai-bindings/caught_loop_fatal_in_a_script_stops_reading.tex`, `…_caught_again_in_a_script_stops_reading.tex`). DG 2026-11-14 confirmed both halves: a Rhai Fatal stops
 processing, and a Fatal the binding deliberately catches may continue, as Perl's `eval` allows. A `DefLigature`
 `fontTest` and a register setter may die as Perl's (Document.pm:1227 `&$fonttest($font)`, Register.pm:66 `&$setter`):
 `FontTestClosure` returns `Result<bool>`, `RegisterSetterClosure` and `Definition::set_value` `Result<()>`, so their

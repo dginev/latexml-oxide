@@ -1,0 +1,20 @@
+% mechanism: as title_run_runaway_caught_in_the_deposit_is_dropped.tex, in the replay of a refused class setter
+%   (`sect05.rs` the class `\author`'s replay, undone by its journal)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape) loops in the class's `\author` (`! TeX capacity exceeded`, no PDF); the
+%   lock refuses that `\author`, whose replay only reads its side effects (user ruling 2026-12-18)
+% engines: MAIN1371 and FATALBACKSTOP 943b64bdfe4: Fatal:Timeout:PushbackLimit, the 39-byte document
+% expect:  0 errors, 0 warnings, no Fatal; title "X", author "A", the paragraph "Text"
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_title_page_runs_runaway_is_its_own)
+\begin{filecontents*}[overwrite]{replayset.cls}
+\LoadClass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\renewcommand\author[1]{\gdef\@author{#1}\loopy}
+\end{filecontents*}
+\documentclass{replayset}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

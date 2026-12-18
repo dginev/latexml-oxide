@@ -1,0 +1,20 @@
+% mechanism: a resource Fatal a Rhai script catches still stops the reading (DG 2026-12-18, reconciling OD #1028: a
+%   Fatal the script catches is the script's to handle, except a resource Fatal, which Perl's `Fatal` yanks the input
+%   for at the raise, eval or not, Common/Error.pm:286, :313, :345-348): `error::record_last_fatal` stashes it,
+%   `stomach::check_timeout` raises it at the next digestion step
+% witness: synthetic (the script sibling of 2507.15382; the binding lxcaughtloop.sty.rhai, lxcaughtloop.sty for
+%   pdflatex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: MAIN1368: 0 errors, 1 fatal, no "not recovering"; "Before the loop. A middle." and "After the loop" kept
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_the_reading)
+\documentclass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\usepackage{lxcaughtloop}
+\begin{document}
+Before the loop.
+
+\lxcaught{} middle.
+
+After the loop: this text must not be read.
+\end{document}

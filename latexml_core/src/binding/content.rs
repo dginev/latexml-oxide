@@ -3765,9 +3765,18 @@ fn load_tex_definitions(
 
   let read = RawReadGuard::enter(own_request.then_some(request));
   gullet::reading_from_mouth(pathname_mouth, move || -> Result<()> {
+    // (a resource Fatal a binding caught while the file is read ends it, as Perl's input ended on the gullet its
+    // `Fatal` emptied: `stomach::fatal_stashed`)
+    let stashed_before = fatal_stashed();
     while let Some(token) = gullet::read_x_token(Some(false), false, None)? {
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
       if token != T_SPACE!() {
         invoke_token(&token)?;
+      }
+      if stashed_while_read(stashed_before)? {
+        break;
       }
     }
     Ok(())

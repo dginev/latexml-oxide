@@ -1,0 +1,22 @@
+% mechanism: as caught_loop_fatal_ends_the_box_being_read.tex, in a package read raw (content.rs
+%   `load_tex_definitions`, Perl Package.pm `loadTeXDefinitions`'s `readingFromMouth` loop)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: FATALBACKSTOP 943b64bdfe4: the package read on: the LXREAD-sty Warning
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning only, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_ends_what_is_read)
+\begin{filecontents*}[overwrite]{lxrawloop.sty}
+\RequirePackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\color[\loopy]{1,0,0}\PackageWarningNoLine{lx}{LXREAD-sty}\color[\loopy]{1,0,0}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{lxrawloop}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before.
+
+
+
+
+\end{document}

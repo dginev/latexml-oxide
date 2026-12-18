@@ -1,0 +1,16 @@
+% mechanism: a resource Fatal a binding catches ends the token list, box or file being read where it is stashed
+%   (`stomach::stashed_while_read`), as Perl's input ends on the gullet its `Fatal` emptied (Stomach.pm:141,
+%   Gullet.pm:124-125, Error.pm:345-348); here an `\mbox`'s own reading loop (boxes_lists.rs)
+% witness: synthetic (review REV_FATALBACKSTOP S1: 20 caught loops in one `\mbox` all ran)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: FATALBACKSTOP 943b64bdfe4: the second loop ran and the LXREAD-mbox Warning between them
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning only, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_ends_what_is_read)
+\documentclass{article}
+\usepackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before.
+
+\mbox{\color[\loopy]{1,0,0}\PackageWarningNoLine{lx}{LXREAD-mbox}\color[\loopy]{1,0,0}r} after.
+\end{document}

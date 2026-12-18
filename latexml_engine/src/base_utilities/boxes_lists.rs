@@ -109,6 +109,7 @@ fn predigest_list_in_mode(
     // (`gullet::NumberScan::suspend`, as `stomach::digest` does): this loop is
     // a stomach entry of its own.
     let _outside_scan = NumberScan::suspend();
+    let stashed_before = fatal_stashed();
     loop {
       let next = match get_pending_comment() {
         Some(comment) => Some(comment),
@@ -121,7 +122,14 @@ fn predigest_list_in_mode(
         break;
       }
       check_timeout()?; // runaway guard (mirrors the canonical group-digest loop)
+      // (a resource Fatal a binding caught in the box ends it, as its input ended in Perl: `fatal_stashed`, OD #251)
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
       extend_box_list(invoke_token(&token)?);
+      if stashed_while_read(stashed_before)? {
+        break;
+      }
     }
     // tex.web §679 `append_to_vlist`: the interline glue between a vertical box's lines follows the
     // `\baselineskip`, `\lineskip` and `\lineskiplimit` in force inside it (`\offinterlineskip` in the box), read
