@@ -1,0 +1,15 @@
+% witness: 2211.02491 (hepunits `\DeclareSIUnit\eVc{\@eVoverc}`, hepunits.sty:112-120: 42 units read "GeVoverc")
+% oracle:  pdflatex 0 errors, "a 1 F/c b kF/c c F/c2" (siunitx v3), the same under `[=v2]`
+% engines: rust MAIN1375 = 0 errors, "1 foo", "kfoo" (the presentation, stored as text, read again with `@` other:
+%          `\@` and letters); Perl keeps the Tokens (siunitx.sty.ltxml:1347-1349)
+% expect:  0 errors, "1 F/c", "kF/c", "F/c²"
+% status:  GREEN (SIUNITPRESCAT)
+\documentclass{article}
+\usepackage{siunitx}
+\makeatletter
+\newcommand\@foo{F/c}
+\DeclareSIUnit\foo{\@foo}
+\makeatother
+\begin{document}
+a \SI{1}{\foo} b \si{\kilo\foo} c \si{\foo\squared}
+\end{document}

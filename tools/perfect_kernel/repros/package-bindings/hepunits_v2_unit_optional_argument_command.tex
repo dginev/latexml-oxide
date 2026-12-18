@@ -6,8 +6,8 @@
 %          unit's collapse), 2 warnings; Perl 20 errors (`\equal` undefined, KNOWN_PERL_ERRORS #1475)
 % expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`, hepunits.sty:36)
 % status:  GREEN (SIUNITDRC): the collapse keeps `\protect\@eVoverc` (siunitx.sty:6600's `\protected@edef`); the
-%          unit is typeset from its body. Residual SIUNITPRESCAT: the units read "GeVoverc", "MeVoverc[^2]" (the
-%          stored presentation is read again with `@` other)
+%          unit is typeset from its body. SIUNITPRESCAT + SIUNITFALLBACKUNITS: "GeV/c", "MeV/c²" (the presentation
+%          kept as Tokens, `\eV` inside `\@eVoverc` a unit under v2)
 \documentclass{article}
 \usepackage{siunitx}[=v2]
 \usepackage[sicmds]{hepunits}

@@ -1,0 +1,16 @@
+% witness: 2003.10405 (`\DeclareSIUnit\cmw{\cm\,\ce{H2O}}`, 30 uses: pdflatex 30 `\cm ->\ERROR`)
+% oracle:  pdflatex 12 errors, "a 1 H2O, 2 H2O and 3 H2O b 1 H2O to 2 H2O c 1 x d": siunitx v3 typesets a unit body
+%          that is not only units after its unit group, where each free unit command is `\ERROR` (siunitx.sty:6668-6676,
+%          :8369-8378) — `\per` too — once per printed unit: `\SIlist` prints it three times (6), `\SIrange` twice (4),
+%          `\pbar` errs on `\per` and `\metre` (2)
+% engines: rust MAIN1375 = 0 errors, "cm H2O" kept; SIUNITPRESCAT r1-r2 raised pdflatex's 12, and false ones on
+%          bodies siunitx parses inline (2305.00635, 2510.24199)
+% expect:  0 errors, the units kept (content first): "cm H2O" each time, "/m x"; the Errors are row SIUNITFREEUNITERR
+% status:  GREEN (SIUNITPRESCAT fail-safe; no-regression)
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareSIUnit\cmw{\centi\metre\,\text{H2O}}
+\DeclareSIUnit\pbar{\per\metre\,x}
+\begin{document}
+a \SIlist{1;2;3}{\cmw} b \SIrange{1}{2}{\cmw} c \SI{1}{\pbar} d
+\end{document}

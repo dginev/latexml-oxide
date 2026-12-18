@@ -3,7 +3,7 @@
 % engines: rust before and after SIUNITDRC = `\ERROR\ERROR` (the literal unit's fallback runs `\kilo` and `\metre`
 %          as `\ERROR`, v3's behaviour)
 % expect:  0 errors; "8 km", "mkm"
-% status:  RED (SIUNITFALLBACKUNITS)
+% status:  GREEN (SIUNITFALLBACKUNITS: `\lx@six@literal@units`)
 \documentclass{article}
 \usepackage{siunitx}[=v2]
 \DeclareRobustCommand\myu{\kilo\metre}

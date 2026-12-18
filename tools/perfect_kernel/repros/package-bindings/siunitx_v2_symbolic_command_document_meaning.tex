@@ -1,0 +1,15 @@
+% witness: none (synthetic; the SIUNITPRESCAT r1 review's P1 under v2)
+% oracle:  pdflatex 0 errors, "a 1 /m x b PER c Hz d 3 m s−1 e": siunitx v2 also makes only a free `\per`/`\highlight`
+%          `\ERROR` at `\begin{document}` (siunitx-v2.sty:4264-4268, :7632-7633), and typesets a unit body with every
+%          unit command its unit (:4839-4840), the document's `\per` too
+% engines: rust MAIN1375 and round 1 of SIUNITPRESCAT = "/", "z" (the binding's meanings defined at load won)
+% expect:  0 errors; "/m x", "PER", "Hz", "m s−1"
+% status:  GREEN (SIUNITPRESCAT r2: `six_symbolic_create`)
+\documentclass{article}
+\usepackage{siunitx}[=v2]
+\newcommand\per{PER}
+\newcommand\highlight[1]{H#1}
+\DeclareSIUnit\pbar{\per\metre\,x}
+\begin{document}
+a \SI{1}{\pbar} b \per\ c \highlight{z} d \SI{3}{\metre\per\second} e
+\end{document}

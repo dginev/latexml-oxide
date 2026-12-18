@@ -4,8 +4,8 @@
 %          SIUNITDRC = 1 error, `\mathrm{\ERROR}`, `\mathrm{k\ERROR}` (the collapse declines, and the literal unit's
 %          fallback runs `\metre` as `\ERROR`, v3's behaviour); Perl 0 errors, "m", "km"
 % expect:  0 errors; "9 m", "3 s", "km"
-% status:  RED (SIUNITFALLBACKUNITS: a literal unit's typeset presentation runs a unit macro as `\ERROR` where
-%          siunitx v2 prints it)
+% status:  GREEN (SIUNITFALLBACKUNITS: a unit command reached through another command in a unit body is its unit,
+%          as siunitx v2 lets every unit command to its literal while it typesets, `\lx@six@literal@units`)
 \documentclass{article}
 \usepackage{siunitx}[=v2]
 \newcommand\myv[1][\metre]{#1}
