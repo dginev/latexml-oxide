@@ -1,0 +1,33 @@
+% witness: none in the census (2401.05841's in-body `\hideLIPIcs` comes before its `\maketitle`); lipics-v2021.cls:137-138
+%          (`\copyrightline` tests `\@hideLIPIcs` as page 1 ships), :441 (the DOI's test at `\end{abstract}`), :860;
+%          oasics-v2021.cls:860 defines `\hideOASIcs` and not `\hideLIPIcs`; row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 2204.14024's lipics-v2021.cls: 0 `!` lines, no footer and no DOI on page 1;
+%          with `\Copyright{Ann Able}` moved after `\maketitle` in place of `\hideLIPIcs`, 0 `!` lines, the footer
+%          "© Ann Able; / licensed under Creative Commons License CC-BY 4.0 / Conf X. / Editor: J. Open; Article No. 7;
+%          pp. 7:1–7:1 / Leibniz International Proceedings in Informatics / Schloss Dagstuhl – …" and the DOI
+%          10.4230/LIPIcs.CX.2020.7; with `\hideOASIcs` in its place, one `!` line (Undefined control sequence), the
+%          same footer and DOI
+% engines: rust LIPICSMETAMARKS (909e3d3c255) = 0 errors; the footer's pubnote and the DOI under `\hideLIPIcs`; Perl
+%          0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; no pubnote; the moved `\Copyright` gives the footer's pubnote and the DOI; `\hideOASIcs`
+%          one Error (undefined) and both
+% status:  RED (LIPICSMETAMARKS 909e3d3c255) -> GREEN (LIPICSMETAMARKS round 1)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish]{lipics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{a@x.org}{}{}
+\Copyright{Ann Able}
+\ccsdesc{Theory}
+\keywords{k}
+\EventEditors{J. Open}
+\EventNoEds{1}
+\EventLongTitle{Conf X}
+\EventAcronym{CX}
+\EventYear{2020}
+\ArticleNo{7}
+\begin{document}
+\maketitle
+\hideLIPIcs
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

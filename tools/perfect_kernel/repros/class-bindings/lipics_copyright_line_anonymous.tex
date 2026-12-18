@@ -1,0 +1,25 @@
+% witness: lipics-v2021.cls:189 (`anonymous`), :849 (`\@Copyright` prints "Anonymous author(s)" for the holder);
+%          row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1912.06110's lipics-v2021.cls: 0 `!` lines; the footer "© Anonymous author(s);
+%          / licensed under Creative Commons License CC-BY 4.0 / Conf X. / Editor: J. Open; Article No. 7; pp. 7:1–7:1 /
+%          Leibniz International Proceedings in Informatics / Schloss Dagstuhl – …"; no "Ann Able" on the page
+% engines: rust MAIN1368 = 0 errors; document notes copyright "Ann Able", event-title, editors, articleno; Perl 0.8.8
+%          has no lipics binding
+% expect:  0 errors, 0 warnings; one `copyright` pubnote with "Anonymous author(s)" for the holder and "Editor" for
+%          one editor; no document note
+% status:  RED (MAIN1368) -> GREEN (LIPICSMETAMARKS)
+% preload: ar5iv.sty
+\documentclass[anonymous]{lipics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\Copyright{Ann Able}
+\EventLongTitle{Conf X}
+\EventEditors{J. Open}
+\ArticleNo{7}
+\begin{document}
+\maketitle
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

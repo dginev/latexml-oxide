@@ -732,6 +732,9 @@ mod perfect_kernel_batchlipics18author;
 /// LIPICSCCS: the LIPIcs/OASIcs title-block metadata as the class prints it — `\ccsdesc` levels joined by "→" under
 /// the class's heading, the related version, category and supplement labelled pubnotes; OD #1315.
 mod perfect_kernel_batchlipicsccs;
+/// LIPICSMETAMARKS: the LIPIcs/OASIcs event, series and copyright setters as the one block the class's
+/// `\copyrightline` prints (a `copyright` pubnote) and the event DOI; the running heads dropped.
+mod perfect_kernel_batchlipicsmetamarks;
 /// LISTINLINE: an inline listing runs the `\lst@Init`/`\lst@DeInit` bracket (2411.07667); realboxes' colour internals.
 mod perfect_kernel_batchlistinline;
 /// LISTSHORT: latex.ltx's `\list`, `\usecounter` and `\@mklab` are not `\long`: a `\par` argument ends the call
