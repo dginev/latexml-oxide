@@ -113,6 +113,8 @@ pub struct Mouth {
   /// separate object and keeps TeX's meanings, which a State-level assignment
   /// could not guarantee.
   bib_data_literals:      bool,
+  /// End no line with `\endlinechar`, whatever the register holds: see [`Self::without_endlinechar`].
+  no_endlinechar:         bool,
   /// See [`MouthOptions::lazy_decode`].
   lazy_decode:            bool,
   /// See [`MouthOptions::file_level`].
@@ -184,6 +186,7 @@ impl Mouth {
       last_token_start: self.last_token_start,
       foodtype: self.foodtype,
       bib_data_literals: self.bib_data_literals,
+      no_endlinechar: self.no_endlinechar,
       lazy_decode: self.lazy_decode,
       file_level: self.file_level,
       saved_at_cc: self.saved_at_cc,
@@ -238,6 +241,7 @@ impl Default for Mouth {
       // handle : None,
       foodtype:               FoodType::File,
       bib_data_literals:      false,
+      no_endlinechar:         false,
       lazy_decode:            false,
       file_level:             false,
       saved_at_cc:            None,
@@ -677,6 +681,26 @@ impl Mouth {
   pub fn with_bib_data_literals(mut self) -> Self {
     self.bib_data_literals = true;
     self
+  }
+
+  /// Read this text as one input of its own with no line ends, as TeX reads a listings escape (its `^^M` is active,
+  /// listings.sty:968; pdflatex "a" and "b" on two lines join as "ab", where Perl's `Tokenize` ends each line with
+  /// "\r", Mouth.pm:299: OXIDIZED_DESIGN_DIVERGENCES #1320): no line gets an `\endlinechar`, and the register is not
+  /// touched. A `\endlinechar=-1` set around the mouth would have to be undone after it, and the undoing can land in
+  /// a group the text opened and leave the rest of the document at -1 (listings' `\lx@lst@escape`, 2303.07142).
+  pub fn without_endlinechar(mut self) -> Self {
+    self.no_endlinechar = true;
+    self
+  }
+
+  /// The character this mouth ends each line with: `\endlinechar`'s ([`endline_char`]), none for a
+  /// [`Self::without_endlinechar`] mouth.
+  fn endline_char(&self) -> Option<char> {
+    if self.no_endlinechar {
+      None
+    } else {
+      endline_char()
+    }
   }
 
   pub fn get_source(&self) -> &str { &self.source }
@@ -1317,7 +1341,7 @@ impl Mouth {
         let line_opt = self.get_next_line();
         // For \read, we have to return something for EOL, and handle implicit final newline
         let read_mode = lookup_int("PRESERVE_NEWLINES") > 1;
-        let eolch = endline_char();
+        let eolch = self.endline_char();
         if line_opt.is_none() {
           // Exhausted the input.
           let eolcc = if let Some(ch) = eolch {
@@ -1550,7 +1574,7 @@ impl Mouth {
   /// columns count from the start of `rest` (the line number is the line's).
   pub fn restore_line_rest(&mut self, rest: &str) {
     let mut line = rest.to_string();
-    if let Some(ch) = endline_char() {
+    if let Some(ch) = self.endline_char() {
       line.push(ch);
     }
     self.chars.clear();
@@ -1579,7 +1603,7 @@ impl Mouth {
     if room == 0 {
       return text;
     }
-    if let Some(eol) = endline_char()
+    if let Some(eol) = self.endline_char()
       && text.ends_with(eol)
     {
       text.pop();

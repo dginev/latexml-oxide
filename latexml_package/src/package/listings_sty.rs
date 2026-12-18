@@ -4823,15 +4823,12 @@ LoadDefinitions!({
     if let Some(text) = lookup_value(&s!("lx@lst@escape@{}", id.to_string())) {
       let text = text.to_string();
       if !text.is_empty() {
-        // The text is one input of its own, not a line of the file: no `\endlinechar` after it, the current one
-        // restored once it is read (the restore waits in the enclosing mouth).
-        let endline = lookup_register("\\endlinechar", Vec::new())?.map_or(13, |value| value.value_of());
-        let mut restore = vec![T_CS!("\\endlinechar")];
-        restore.extend(Explode!(endline));
-        restore.push(T_CS!("\\relax"));
-        unread_vec(restore);
-        assign_register("\\endlinechar", Number::new(-1).into(), Some(Scope::Local), Vec::new())?;
-        open_mouth_with(Mouth::new(&text, None)?, true, BalancedBoundary::Opaque);
+        // The text is one input of its own with no end-of-line character, a property of its mouth: TeX reads it with
+        // listings' `^^M` active (listings.sty:968), so its lines join with no space (pdflatex "ab"; Perl's tokenized
+        // string, listings.sty.ltxml:1399, has "a b": OXIDIZED_DESIGN_DIVERGENCES #1320). Set as a local
+        // `\endlinechar=-1`, its restore ran inside a group the text left open (csquotes' `"`), and the rest of the
+        // document lost its line ends (2303.07142).
+        open_mouth_with(Mouth::new(&text, None)?.without_endlinechar(), true, BalancedBoundary::Opaque);
       }
     }
   });
