@@ -1,0 +1,16 @@
+% shape:   article `\author{A and B \\ in collaboration with Max Planck}`: an organisation that reads as a person's
+%          name after an accepted lead-in (the `reads_as_names` residual; review revFMSHAREDLINEr1 S1 t09)
+% witness: synthetic (no corpus witness)
+% oracle:  pdflatex 0 errors; "Ann Able and Cat Cole / in collaboration with Max Planck"
+% engines: rust MAIN1373: the line both names' affiliation; FMSHAREDLINE r2: a third author "Max Planck", `before` the lead-in
+% expect:  0 errors, 0 warnings; the line both names' affiliation (an organisation, not a person)
+% status:  RED (FMSHAREDLINE r2; row LEADINORG)
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able and Cat Cole \\ in collaboration with Max Planck}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

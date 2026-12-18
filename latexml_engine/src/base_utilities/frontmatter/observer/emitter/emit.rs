@@ -6844,6 +6844,11 @@ pub(in crate::base_utilities) fn emit_commands(commands: &mut Vec<RawFrontmatter
           .flat_map(|(_, tokens)| tokens.iter().copied())
       };
       let mut content: Vec<Token> = step(false).collect();
+      // (a lead-in line printed before the name, its `before` as the PDF prints it between the names: `RCreator::printed_before`)
+      if let Some(lead) = &c.printed_before {
+        let lead: Vec<Token> = ExplodeText!(&s!(" {lead} ")).into_iter().collect();
+        content.extend(cs_group("\\lx@author@printed@before", &[&lead]));
+      }
       let mut name = cs_group("\\lx@author@withinst", &[&item]);
       name.extend(left_marks(&marks_left[i]));
       content.extend(cs_group("\\lx@personname", &[&name]));

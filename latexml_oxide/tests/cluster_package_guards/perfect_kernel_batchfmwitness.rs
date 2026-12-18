@@ -768,4 +768,83 @@ const ROWS: &[Row] = &[
     ],
     rest: "T Text.",
   },
+  Row {
+    repro: repro!("fmw_leadin_affiliation_stays"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able", "affiliation=Institute affiliated with", "affiliation=University of Somewhere", "affiliation=Work supported by", "affiliation=NSF Grant 12345", "affiliation=Communicated by Lee Hall", "affiliation=Currently with Goldman Sachs", "affiliation=Affiliated with", "affiliation=Jane Street", "affiliation=Joint appointment with Morgan Stanley", "affiliation=Jointly affiliated with", "affiliation=Two Sigma", "affiliation=Contributing with Dan Dorn", "affiliation=Cooperating with Eve Emms"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole", "affiliation=Institute affiliated with", "affiliation=University of Somewhere", "affiliation=Work supported by", "affiliation=NSF Grant 12345", "affiliation=Communicated by Lee Hall", "affiliation=Currently with Goldman Sachs", "affiliation=Affiliated with", "affiliation=Jane Street", "affiliation=Joint appointment with Morgan Stanley", "affiliation=Jointly affiliated with", "affiliation=Two Sigma", "affiliation=Contributing with Dan Dorn", "affiliation=Cooperating with Eve Emms"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_amsart_appendix_addresses"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able", "note:footnotemark[†]=", "address=A. Able: Department of Mathematics Univ A", "email=ann@a.edu"],
+      &["@author", "before= with an appendix by ", "Bob Baker", "address=B. Baker: Department of Mathematics Univ B", "email=bob@b.edu"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_amsart_conj_three"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before=, ", "Cat Cole"],
+      &["@author", "before= and ", "Dan Dorn"],
+      &["@author", "before= with an appendix by ", "Bob Baker"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_amsart_conj_two"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before= and ", "Cat Cole"],
+      &["@author", "before= With an Appendix by ", "Bob Baker"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_next_line"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
+      &["@author", "before= in collaboration with ", "Bob Baker"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_next_line_font"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Daniel A. Roberts"],
+      &["@author", "before=\u{2003}\u{2003}", "Sho Yaida"],
+      &["@author", "before= based on research in collaboration with ", "Boris Hanin"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_one_line"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
+      &["@author", "before=\u{2003}\u{2003}", "Dan Dorn"],
+      &["@author", "before= with an appendix by ", "Bob Baker"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_unread_counted"),
+    warnings: 1,
+    creators: &[
+      &["@author", "Ann Able", "affiliation=in collaboration with"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole", "affiliation=in collaboration with"],
+    ],
+    rest: "T Text.",
+  },
 ];

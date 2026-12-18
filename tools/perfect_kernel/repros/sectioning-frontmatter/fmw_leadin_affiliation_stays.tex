@@ -1,0 +1,24 @@
+% shape:   article lines under the names that end in "with"/"by" over an institution or a number, a "by" no
+%          appendix's before a name, and a company or a name after a "with" no lead-in phrase opens ("joint" other
+%          than "joint work" or "jointly", "contribut", "cooperat"), on its line or the next
+% witness: 1009.1929 ("Communicated by"; 1506.06624, 2011.01162: the false-positive side of FMSHAREDLINE's rule;
+%          "Currently with Goldman Sachs", "Affiliated with \\ Jane Street": review revFMSHAREDLINE B1, q03/p18;
+%          "Joint appointment with", "Jointly affiliated with", "Contributing with", "Cooperating with": review
+%          revFMSHAREDLINEr1 B2, t03/t10/t15)
+% oracle:  pdflatex 0 errors; "Ann Able and Cat Cole / Institute affiliated with / University of Somewhere / Work
+%          supported by / NSF Grant 12345 / Communicated by Lee Hall / Currently with Goldman Sachs / Affiliated with /
+%          Jane Street / Joint appointment with Morgan Stanley / Jointly affiliated with / Two Sigma / Contributing
+%          with Dan Dorn / Cooperating with Eve Emms"
+% engines: rust MAIN1373: every line both names' affiliation; FMSHAREDLINE r0: Goldman Sachs and Jane Street authors;
+%          FMSHAREDLINE r1: Morgan Stanley, Two Sigma, Dan Dorn and Eve Emms authors
+% expect:  0 errors, 0 warnings; every line both names' affiliation
+% status:  GREEN (MAIN1373, FMSHAREDLINE r2); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able and Cat Cole \\ Institute affiliated with \\ University of Somewhere \\ Work supported by \\ NSF Grant 12345 \\ Communicated by Lee Hall \\ Currently with Goldman Sachs \\ Affiliated with \\ Jane Street \\ Joint appointment with Morgan Stanley \\ Jointly affiliated with \\ Two Sigma \\ Contributing with Dan Dorn \\ Cooperating with Eve Emms}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

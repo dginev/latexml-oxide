@@ -6,9 +6,6 @@ against their PDFs (agent_reports AR5IVCHK10, AR5IVCHK11, BULKHOLD). Each row be
 
 v0.8.1:
 
-  - FMSHAREDLINE — [frontmatter] `\author{A and B \\ \emph{based on …} \\ C \\ \texttt{a@x, b@y}}` (with `\\~\\` spacers): the
-    italic line is printed twice, as an "Affiliation" under each of A and B, where the PDF prints it once; `b@y` sits under B and
-    `a@x` on a separate nameless creator (2106.10165 preface/title.tex:5-9, ar5iv issue 297; trigger not reproduced minimally); 2
   - FMCOMMAORG — [frontmatter] `\author[*,1]{Gemini Team, Google\footnote{…}}` (googledeepmind.cls) becomes two creators, "Gemini
     Team" and "Google", with the footnote text as Google's affiliation; the PDF prints one line "Gemini Team, Google¹" (2312.11805,
     ar5iv issue 483, kept open for it); the TEAMAUTH family (TEAMGROUP); 2

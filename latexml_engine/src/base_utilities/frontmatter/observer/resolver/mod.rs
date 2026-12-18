@@ -69,30 +69,33 @@ pub struct Assoc {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RCreator {
   /// the name without its marks (ruling 1's fuzzy label)
-  pub name:          String,
+  pub name:           String,
   /// the marks printed on it, each the label it requests and how it printed ([`NameMark`]): its requests, its class's
   /// requests, its footnote marks and its notes' marks are views of them ([`RCreator::requests`])
-  pub marks:         Vec<NameMark>,
+  pub marks:          Vec<NameMark>,
   /// how the name was split out
-  pub rule:          String,
+  pub rule:           String,
   /// the reading's joins of runs a separator parts into this one name, as `rule` tags them ([`NameJoin`]; the separator
   /// check reads them, `net::merged_names`)
-  pub joins:         Vec<NameJoin>,
+  pub joins:          Vec<NameJoin>,
   /// the ledger index of its block (or API call)
-  pub source:        usize,
+  pub source:         usize,
   /// the role of the creator call in its block that printed it, its Name's (`Event::role`: PoS's `\speaker`, `speaker`);
   /// none for a name the block itself printed (an author's)
-  pub role:          Option<String>,
+  pub role:           Option<String>,
   /// that call, its place among its block's (`Event::creator_call`): the keyvals the emitter writes on it
-  pub call:          Option<u16>,
-  pub affiliations:  Vec<Assoc>,
-  pub contacts:      Vec<Assoc>,
-  pub notes:         Vec<Assoc>,
+  pub call:           Option<u16>,
+  pub affiliations:   Vec<Assoc>,
+  pub contacts:       Vec<Assoc>,
+  pub notes:          Vec<Assoc>,
   /// whether the reading marks them the corresponding author, by a note or a legend ([`Resolver::corresponding`]'s one
   /// fact): the emitter writes it on their creator as the transient `_corresponding`, which the Link step of an entry's
   /// addresses reads for the one address left of several carriers (`insert::link_entry_addresses`; dropped at output,
   /// as every `_` attribute is; repro llncs_legend_corresponding_author_takes_the_left_address)
-  pub corresponding: bool,
+  pub corresponding:  bool,
+  /// the lead-in line under the names that the PDF prints before this name ([`lead_in`]: `in collaboration with`,
+  /// `with an appendix by`), which the emitter writes as its `before` (`\lx@author@printed@before`; DG 2026-12-18)
+  pub printed_before: Option<String>,
 }
 
 /// A rule of the reading joining runs a separator parts into one name (`lines.rs`, `blocks.rs`), each its tag in the
@@ -302,6 +305,7 @@ pub use labels::{
 pub(in crate::base_utilities::frontmatter::observer) use labels::{
   contact_parts, glued_request_parts, label_matches, note_shows,
 };
+pub(in crate::base_utilities::frontmatter::observer) use lines::lead_in;
 pub(in crate::base_utilities) use lines::reads_as_names;
 use lines::*;
 // (which name a mark beside spacing goes to, the reading's and the writer's one decision)

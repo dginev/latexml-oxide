@@ -1,0 +1,15 @@
+% shape:   article `\author{A and B \\ in collaboration with}`: a lead-in no names follow
+% witness: none (the counted side of FMSHAREDLINE's lead-in rule)
+% oracle:  pdflatex 0 errors; "Ann Able and Cat Cole / in collaboration with"
+% engines: rust MAIN1368: the line every name's affiliation, silently
+% expect:  0 errors, 1 warning (the lead-in unread); the line both names' affiliation, as before
+% status:  GREEN (FMSHAREDLINE); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able and Cat Cole \\ in collaboration with}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

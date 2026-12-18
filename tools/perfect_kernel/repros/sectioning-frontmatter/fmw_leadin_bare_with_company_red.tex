@@ -1,0 +1,16 @@
+% shape:   article `\author{A \\ Univ A \\ with Goldman Sachs}`: a company after a bare "with" opening a line under an
+%          affiliation reads as a person's name (the `reads_as_names` residual; review revFMSHAREDLINEr1 S1 t11)
+% witness: synthetic (no corpus witness)
+% oracle:  pdflatex 0 errors; "Ann Able / Univ A / with Goldman Sachs"
+% engines: rust MAIN1373: Ann Able's one affiliation; FMSHAREDLINE r2: a second author "Goldman Sachs", `before` " with "
+% expect:  0 errors, 0 warnings; one author, the lines her affiliation (an organisation, not a person)
+% status:  RED (FMSHAREDLINE r2; row LEADINORG)
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able \\ Univ A \\ with Goldman Sachs}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

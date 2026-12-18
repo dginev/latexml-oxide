@@ -652,9 +652,9 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // where it stood.
   DefMacro!("\\lx@author@collaboration[]{}", "#2");
 
-  // Rust-only: the separator a per-author class's names line prints before this name, which the cautious split parted
-  // it at (`split_author_line_cautious`; hep-ph9710228's ", " and " and "), for the creator's `before` in place of the
-  // binding's (`place.rs`; brief 97b part D). Only on a creator.
+  // Rust-only: the lead-in line printed before this name ("with an appendix by"), which the frontmatter emitter
+  // (`emit.rs`) writes for the creator a lead-in under the names introduces, for its `before` in place of the binding's
+  // (`place.rs`; OXIDIZED_DESIGN_DIVERGENCES #1322; once the cautious split's separator, hep-ph9710228). Only on a creator.
   DefPrimitive!("\\lx@author@printed@before{}", sub[(separator)] {
     let separator = separator.to_string();
     with_pending_entry_attr(move |attr| {
