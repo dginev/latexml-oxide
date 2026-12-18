@@ -1416,6 +1416,33 @@ const BOUNDARY: &[Row] = &[
       r#"<tr xml:id="p1.1.1.2"><td align="center" xml:id="p1.1.1.2.1">c</td><td xml:id="p1.1.1.2.2"/></tr>"#,
     )],
   ),
+  // --- under `\documentstyle` a redefinition of a defined command (OD #1319): one whose body would expand into the
+  // command is dropped with a Warning (only TeX errs, Perl loops; the recovery, the command kept, is LaTeX's) ---
+  (
+    "2.09 compatibility: \\newcommand{\\mathbb} through amsfonts' \\Bbb, dropped (LOOP423C1)",
+    "pdflatex 1 `!` (Command \\mathbb already defined), a blackboard R; Perl loops in \\mathbb to the Fatal",
+    "\\documentstyle[amsfonts]{article}\n\\newcommand{\\mathbb}[1]{\\Bbb{#1}}\n\\begin{document}\n$\\mathbb{R}$\n\
+     \\end{document}\n",
+    &[],
+    (0, 1),
+    &[
+      r"Warning:ignore:\mathbb Ignoring redefinition (\newcommand) of \mathbb: through \Bbb it would expand into itself",
+    ],
+    &[(
+      "XMTok",
+      "font=\"blackboard\"",
+      r#"<XMTok font="blackboard" role="UNKNOWN">R</XMTok>"#,
+    )],
+  ),
+  (
+    "2.09 compatibility: \\newcommand{\\fod} that does not loop replaces it, quiet (Perl's bypass; LOOP423C1)",
+    "pdflatex 1 `!` (Command \\fod already defined), \"d4\"; Perl replaces it, \"dy\"",
+    "\\documentstyle{article}\n\\def\\fod{4}\n\\newcommand{\\fod}{y}\n\\begin{document}\nd\\fod\n\\end{document}\n",
+    &[],
+    (0, 0),
+    &[],
+    &[("p", "p1.1", r#"<p xml:id="p1.1">dy</p>"#)],
+  ),
 ];
 
 const UNTIL_STOP: &str = r"Error:expected:Until: Missing argument Until:\stop at end of input";

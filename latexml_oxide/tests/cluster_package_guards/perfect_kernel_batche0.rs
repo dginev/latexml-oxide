@@ -3311,7 +3311,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // compares `\on@line`'s meaning with the kernel's (`x_equals` with `\lx@kernel@on@line`).
   // NUMBERMATHSYM +1: `def_math` reads the meaning it replaces (`math_code_meaning`), a meaning read the count takes for
   // a spelling.
-  ("latexml_core/src/binding/def/dialect.rs", 46),
+  // LOOP423C1 +4, no decision by spelling: `compatibility_redefinition_loops` walks a redefinition's head macros by
+  // meaning (`lookup_meaning`, a `\relax` meaning passed over, a space by catcode) and stops where the walk names the
+  // command being defined, which is what loops (OXIDIZED_DESIGN_DIVERGENCES #1319).
+  ("latexml_core/src/binding/def/dialect.rs", 50),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),
