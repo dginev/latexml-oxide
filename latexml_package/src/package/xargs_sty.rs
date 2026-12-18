@@ -57,6 +57,8 @@ LoadDefinitions!({
   DefPrimitive!("\\newcommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}", sub[(star,cs,nargs_opt,defaults,body)] {
     if !is_definable(&cs) {
       Info!("ignore", cs, &s!("Ignoring redefinition (\\newcommandx) of '{}'", cs));
+    } else if drops_looping_redefinition(&cs, &body, "\\newcommandx") {
+      // dropped (Warning in the helper)
     } else {
       let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
                   else {None};
@@ -74,7 +76,7 @@ LoadDefinitions!({
 
   DefPrimitive!("\\providecommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
     sub[(star,cs,nargs_opt,defaults,body)] {
-    if is_definable(&cs) {
+    if is_definable(&cs) && compatibility_redefinition_loops(&cs, &body).is_none() {
       let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
                   else {None};
       let nargs = xargs_count(nargs_opt, defaults.as_ref())?;

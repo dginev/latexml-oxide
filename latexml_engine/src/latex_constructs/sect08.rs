@@ -69,6 +69,9 @@ pub(crate) fn load() -> Result<()> {
     let definable = definable
       || copy_provides_text_default_yields(&cs_token)
       || copy_provides_environment_yields(&cs_token);
+    if definable && drops_looping_redefinition(&cs_token, &body, "\\newcommand") {
+      return Ok(vec![]);
+    }
     if !definable {
       note_copy_provides_title_page(&cs_token, &body);
       if has_value(&s!("{}:locked", cs_token.to_string())) && copy_provides_refuses_locked(&cs_token) {
@@ -168,7 +171,8 @@ pub(crate) fn load() -> Result<()> {
       Some(name) => !is_defined_token(&name),
       None => is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs),
     };
-    if !locked_guess && definable {
+    // (one that would loop under 2.09 compatibility is dropped silently, as LaTeX keeps a defined command silently)
+    if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {
       let nargs = nargs.value_of();
       let cs_args = optional_command_args(&cs, nargs, opt, &body, star.is_some())?;
       DefMacro!(cs, cs_args, body, tex_declared => { star.is_some() && nargs > 0 });
@@ -1443,6 +1447,9 @@ pub(crate) fn load() -> Result<()> {
     let (definable, _plain_origin) = is_definable_latex(&name_cs)?;
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
     let definable = definable || copy_provides_environment_yields(&name_cs);
+    if definable && drops_looping_redefinition(&name_cs, &begin, "\\newenvironment") {
+      return Ok(vec![]);
+    }
     if !definable {
       let is_locked = lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
        lookup_bool(&s!("\\begin{{{}}}:locked",name));

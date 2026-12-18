@@ -114,6 +114,59 @@ pub fn is_definable(token: &Token) -> bool {
       || lookup_bool("2.09_COMPATIBILITY"))
 }
 
+/// The links a redefinition's loop is looked for through (`compatibility_redefinition_loops`).
+const REDEFINITION_LOOP_STEPS: usize = 32;
+
+/// Under 2.09 compatibility, whether `body` would make the defined `cs` expand into itself, walking heads statically
+/// (`\let` copies included); returns the first link. OXIDIZED_DESIGN_DIVERGENCES #1319 (math0403365, physics0403131,
+/// math0403213); Base_Utility.pool.ltxml:38-39.
+pub fn compatibility_redefinition_loops(cs: &Token, body: &Tokens) -> Option<Token> {
+  if !lookup_bool("2.09_COMPATIBILITY") || !cs.get_catcode().is_active_or_cs() {
+    return None;
+  }
+  let (meaning, relax) = (lookup_meaning(cs), lookup_meaning(&TOKEN_RELAX));
+  if meaning.is_none() || meaning == relax {
+    return None;
+  }
+  // (a space or what means `\relax` — `\protect` as typeset — passes to the next token; a character's meaning is
+  // itself, no macro, so the walk ends there)
+  let head = |tokens: &[Token]| {
+    tokens
+      .iter()
+      .find(|t| t.get_catcode() != Catcode::SPACE && lookup_meaning(t) != relax)
+      .copied()
+  };
+  let first = head(body.unlist_ref())?;
+  let mut link = first;
+  for _ in 0..REDEFINITION_LOOP_STEPS {
+    if link == *cs {
+      return Some(first);
+    }
+    link = match lookup_meaning(&link) {
+      Some(Stored::Expandable(m)) => match &m.expansion {
+        Some(ExpansionBody::Tokens(tokens)) => head(tokens.unlist_ref())?,
+        _ => return None,
+      },
+      _ => return None,
+    };
+  }
+  None
+}
+
+/// A declarator that admits a definition by `is_definable` drops one that would loop under 2.09 compatibility
+/// ([`compatibility_redefinition_loops`]), keeping the defined command, with a Warning: LaTeX's "Command … already
+/// defined" is an error whose recovery, the kept command, is ours too. True when dropped.
+pub fn drops_looping_redefinition(cs: &Token, body: &Tokens, declarator: &str) -> bool {
+  let Some(via) = compatibility_redefinition_loops(cs, body) else {
+    return false;
+  };
+  let message = format!(
+    "Ignoring redefinition ({declarator}) of {cs}: through {via} it would expand into itself"
+  );
+  Warn!("ignore", cs, message);
+  true
+}
+
 //======================================================================
 // Defining Conditional Control Sequences.
 //======================================================================

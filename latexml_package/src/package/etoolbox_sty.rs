@@ -190,6 +190,8 @@ LoadDefinitions!({
     if !lookup_bool(&s!("{cs}:locked")) {
       Info!("ignore", cs,
         &s!("Ignoring redefinition (\\newcommand) of '{cs}'")); }
+  } else if drops_looping_redefinition(&cs, &body, "\\newrobustcmd") {
+    // dropped (Warning in the helper)
   } else {
     let args = convert_latex_args(nargs.value_of(), opt)?;
     DefMacro!(cs, args, body, protected => true, long => true);
@@ -202,7 +204,7 @@ LoadDefinitions!({
   Tokens!() }, peeks_by_futurelet => true, protected => true);
 
   DefMacro!("\\providerobustcmd OptionalMatch:* DefToken [Number][]{}", sub[(_star,cs,nargs,opt,body)] {
-  if is_definable(&cs) {
+  if is_definable(&cs) && compatibility_redefinition_loops(&cs, &body).is_none() {
     let args = convert_latex_args(nargs.value_of(), opt)?;
     DefMacro!(cs, args, body, protected => true, long => true); }
   Tokens!() }, peeks_by_futurelet => true, protected => true);
