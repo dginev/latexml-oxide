@@ -1,9 +1,9 @@
-% witness: PR #1354 review probe p1/fn.tex (footnotes in text, bold, a title, a cell, an equation)
+% witness: PR #1354 review (footnotes in text, bold, a title, a cell, an equation); synthetic
 % oracle: pdflatex 0 errors; marks 1-5 (the cell's text LaTeX loses in a tabular; LaTeXML keeps it)
 % engines: rust (2026-12-18)
 % expect: 0 errors; with --split --splitat=section each page's footnote marks are tabindex="0" and
 %   aria-describedby their content's id (footnoteN.content, role doc-footnote), each id once per page
-% status: GREEN (batch A11YNOTES, OD #1327)
+% status: GREEN (OD #1327)
 \documentclass{article}
 \begin{document}
 \section{One}

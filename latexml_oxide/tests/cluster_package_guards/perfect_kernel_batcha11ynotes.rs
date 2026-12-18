@@ -3,37 +3,9 @@
 //! note, an id collision, a marginpar) are `latexml_post::integration::note_marks_take_the_focus_and_are_described_by_their_content`.
 use std::process::Command;
 
-use crate::perfect_kernel_batch46::{error_count, warning_count};
+use latexml::util::test::assert_element;
 
-/// The whole element that opens with `open` in `html` (the first match, balanced on its tag name).
-fn element_at<'a>(html: &'a str, open: &str) -> &'a str {
-  let start = html
-    .find(open)
-    .unwrap_or_else(|| panic!("no {open} in {html}"));
-  let name = &open[1..open[1..].find([' ', '>']).map_or(open.len(), |i| i + 1)];
-  let (opener, closer) = (format!("<{name}"), format!("</{name}>"));
-  let (mut depth, mut at) = (0usize, start);
-  loop {
-    let next_open = html[at..].find(&opener).map(|i| at + i);
-    let next_close = html[at..]
-      .find(&closer)
-      .map(|i| at + i)
-      .expect("unbalanced element");
-    match next_open {
-      Some(o) if o < next_close => {
-        depth += 1;
-        at = o + opener.len();
-      },
-      _ => {
-        depth -= 1;
-        at = next_close + closer.len();
-        if depth == 0 {
-          return &html[start..at];
-        }
-      },
-    }
-  }
-}
+use crate::perfect_kernel_batch46::{error_count, warning_count};
 
 /// A converted page's note, its mark the focus stop described by the content (`footnoteN.content`, `doc-footnote`);
 /// `body` is the content after its hidden mark.
@@ -101,13 +73,12 @@ fn batcha11ynotes_split_pages_describe_every_note_mark() {
   ] {
     let html = page(name);
     for (n, body) in notes {
-      let open = format!(r#"<span id="footnote{n}" class="ltx_note ltx_role_footnote">"#);
-      // (the content's pretty-printing newlines and indentation folded away)
-      let element: String = element_at(&html, &open)
-        .split('\n')
-        .map(str::trim_start)
-        .collect();
-      assert_eq!(element, note(n, body), "{name}");
+      assert_element(
+        &html,
+        "span",
+        &[&format!(r#"id="footnote{n}""#), "ltx_role_footnote"],
+        &note(n, body),
+      );
       for id in [
         format!(r#" id="footnote{n}""#),
         format!(r#" id="footnote{n}.content""#),

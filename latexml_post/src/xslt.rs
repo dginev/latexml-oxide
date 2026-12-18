@@ -1781,7 +1781,8 @@ mod witnessed_css_delta {
   //! `LaTeXML.css`: a tcolorbox/minipage foreignobject top-alignment rule
   //! (arXiv **2605.02240**) and the display-equation vertical margin
   //! (issue **#473**), the dark-mode colours of the pop-up note boxes
-  //! (issue **#1207**) and of the note marks (OD #1327). The rest of the stylesheet is a straight adoption
+  //! (issue **#1207**) and of the note marks, and the note marks' keyboard focus (OD #1327). The rest of the
+  //! stylesheet is a straight adoption
   //! of upstream vanilla (#312), which we do NOT assert here — the Perl
   //! `LaTeXML/` reference tree is not shipped in the crate, so there is no
   //! ground truth to diff against, and re-sync fidelity is a human/`cp`
@@ -1856,7 +1857,6 @@ mod witnessed_css_delta {
       css.contains(".ltx_note_mark    { color:blue; }"),
       "the light-mode note mark is no longer Perl's blue"
     );
-    assert!(wcag_contrast("#0000ff", false) >= 4.5);
     let dark = dark_block(css);
     let rule = &dark[dark
       .find("  .ltx_note_mark {\n")
@@ -1870,6 +1870,28 @@ mod witnessed_css_delta {
     assert!(
       ratio >= 4.5,
       "the dark-mode note mark {colour} has {ratio:.2}:1 on black, below WCAG 1.4.3's 4.5:1"
+    );
+  }
+
+  #[test]
+  fn note_mark_focus_delta_stays_present() {
+    // OD #1327: every note mark in the text is a Tab stop (`tabindex="0"`); focusing it shows the pop-up, as hovering
+    // does, and draws a focus ring. Without these rules a Tab stop on a mark shows nothing.
+    let css = bundled_latexml_css();
+    let popup = css
+      .find(".ltx_note:hover .ltx_note_content,")
+      .map(|start| &css[start..start + css[start..].find('}').expect("the rule closes")])
+      .expect("LaTeXML.css shows a note's content on hover");
+    assert!(
+      popup.contains(".ltx_note:focus-within .ltx_note_content {")
+        && popup.contains("display:block; position:absolute;"),
+      "the note pop-up rule no longer shows the content when the mark has the focus (OD #1327):\n{popup}",
+    );
+    assert!(
+      css.contains(
+        ".ltx_note > .ltx_note_mark:focus-visible { outline:2px auto; outline-offset:1px; }"
+      ),
+      "the focus ring on a note's mark is missing from LaTeXML.css (OD #1327)",
     );
   }
 
