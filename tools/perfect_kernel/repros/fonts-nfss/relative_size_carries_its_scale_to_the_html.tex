@@ -1,0 +1,29 @@
+% mechanism: a relative font size (`fontsize="70%"`, the size against the enclosing text's) reaches the HTML both as the
+%   inline `font-size:70%` (Perl LaTeXML-common.xsl `base-styling`) and as the custom property `--ltx-font-scale:0.7`,
+%   so a stylesheet can floor a tiny size (`max(calc(var(--ltx-font-scale) * 1em), …)`) where the inline percent alone
+%   compounds unreadably on screen (OXIDIZED_DESIGN_DIVERGENCES #1333; ar5iv issues 163, 268); a size inside a size is
+%   relative to its parent, as the percent is.
+% witness: 2203.07814 (listings, 45 % comments), 1611.02036 (`\tiny` tables)
+% oracle:  pdflatex 0 errors; "a" at 5pt, "b" at 7pt, "c" at 12pt, "d" at 9pt with "e" at 5pt, "h" at 7.5pt, "i" at
+%   24.88pt, "j" a 5pt paragraph, "f" at 5pt in a cell, "g" at 7pt in a listing line
+% engines: rust: `style="font-size:50%;"` alone; perl: the same (no custom property)
+% expect:  each span's style is `font-size:N%;--ltx-font-scale:N/100;`, the nested `\tiny` 56% → 0.56
+% status:  RED (base) -> GREEN (FONTSCALE)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+{\tiny a} {\scriptsize b} {\large c} {\small d {\tiny e}} {\fontsize{7.5}{9}\selectfont h} {\Huge i}
+
+\begin{tiny}
+j
+\end{tiny}
+
+\begin{tabular}{l}
+{\tiny f}\\
+\end{tabular}
+
+\begin{lstlisting}[basicstyle=\scriptsize]
+g
+\end{lstlisting}
+\end{document}

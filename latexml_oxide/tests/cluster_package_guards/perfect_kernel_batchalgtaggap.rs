@@ -14,7 +14,7 @@ fn numbered_algorithm_line_separates_its_number_from_its_code() {
   .expect("HTML");
   let tag = |n: &str| {
     format!(
-      r#"<span class="ltx_tag ltx_tag_listingline"><span class="ltx_text" style="font-size:80%;">{n}:</span></span> "#
+      r#"<span class="ltx_tag ltx_tag_listingline"><span class="ltx_text" style="font-size:80%;--ltx-font-scale:0.8;">{n}:</span></span> "#
     )
   };
   let first = [
