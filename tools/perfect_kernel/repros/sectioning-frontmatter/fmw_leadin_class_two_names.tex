@@ -1,0 +1,15 @@
+% shape:   article `\author{A \\ in collaboration with B and C}`: a lead-in introducing two names
+% witness: 2106.10165 (the lead-in's class, ar5iv issue 297); review LEADINAR5IV sibling: the next name after the lead-in
+% oracle:  pdflatex 0 errors; "Ann Able / in collaboration with Bob Baker and Cat Cole"
+% engines: rust MAIN1384: Bob Baker `before` the lead-in, no class
+% expect:  0 errors, 0 warnings; Bob Baker `class="ltx_author_leadin"`, Cat Cole the binding's separator `before` and no class
+% status:  GREEN (LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able \\ in collaboration with Bob Baker and Cat Cole}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

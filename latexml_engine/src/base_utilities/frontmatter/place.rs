@@ -227,6 +227,10 @@ pub(in crate::base_utilities) fn shared_block_email_labels(
   Ok(out)
 }
 
+/// The class of a creator whose `before` is a lead-in line ("with an appendix by", OD #1322) rather than the binding's
+/// separator, in the `ltx_author_*` family of the author block's HTML (`ltx_author_before`).
+const LEAD_IN_CLASS: &str = "ltx_author_leadin";
+
 /// The queued entry's respelled e-mail being digested, `address\u{2}author:N` ([`shared_block_email_labels`]), or empty.
 pub(in crate::base_utilities) const ENTRY_RESPELL: &str = "lx_frontmatter_entry_respell";
 
@@ -783,9 +787,9 @@ pub fn digest_front_matter() -> Result<()> {
     }
   });
   for (index, use_conjunction) in updates {
-    // (the lead-in line printed before it, `\lx@author@printed@before`, which the emitter (`emit.rs`) writes for a
-    // lead-in under the names, OD #1322 — once the cautious split's separator, hep-ph9710228, brief 97b D — else the
-    // binding's)
+    // (the lead-in line printed before it, `\lx@author@printed@before`, which the emitter (`emit.rs`) writes only for a
+    // lead-in under the names (`resolver::lead_in`), OD #1322 — the deleted driver's cautious split once wrote its
+    // separator there, hep-ph9710228, brief 97b D — else the binding's)
     let printed = with_value("frontmatter", |v| match v {
       Some(Stored::HashTagData(frnt)) => frnt
         .get("ltx:creator")
@@ -793,6 +797,7 @@ pub fn digest_front_matter() -> Result<()> {
         .and_then(|entry| entry.attr.get("_printedbefore").cloned()),
       _ => None,
     });
+    let lead_in = printed.is_some();
     let text = match printed {
       Some(text) => text,
       None => {
@@ -811,6 +816,15 @@ pub fn digest_front_matter() -> Result<()> {
         && let Some(mut entry) = frnt.get_mut("ltx:creator").and_then(|l| l.get_mut(index))
       {
         entry.attr.insert("before".to_string(), text.clone());
+        // (a lead-in, unlike the separator, is words the reader sees: its class lets a stylesheet that hides the
+        // separators, as ar5iv's author grid does, keep it; OD #1322, 2106.10165)
+        if lead_in {
+          let class = match entry.attr.get("class") {
+            Some(class) if !class.is_empty() => s!("{class} {LEAD_IN_CLASS}"),
+            _ => LEAD_IN_CLASS.to_string(),
+          };
+          entry.attr.insert("class".to_string(), class);
+        }
       }
     });
   }
