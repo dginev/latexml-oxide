@@ -1,0 +1,24 @@
+% mechanism: a Fatal whose document is kept and finished takes the latch the math parser reads a resource Fatal from
+%   (core_interface.rs `take_the_latch_of_a_kept_document`, shared by `finish_digestion_fatal` and the eager and
+%   streamed build arms). The cycle guard's `Timeout:Recursion` keeps nothing of its step, but the sections a streamed
+%   reading absorbed before it are finished: left latched, the first formula the parser rejected took it for its own
+%   and the run ended with no document
+% witness: none (review REV_STREAMLOOPFATAL P1, by reading; the shape is synthetic)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `\spin` loops forever (killed at 20 s, no `!` line, no PDF): the
+%   input is invalid on purpose, LaTeXML's cycle guard is the recovery
+% engines: STREAMLOOPFATAL r0 streamed (budget 1): 1 Fatal:Timeout:Recursion, no document (an empty string)
+% expect:  streamed (budget 1): 1 Fatal:Timeout:Recursion, no Error or Warning, status 3; section "One" with
+%   "Before the loop," and both formulas parsed (`a+(b^{1}+(c+` by the kludge); nothing of section "Two"
+% status:  GREEN (STREAMLOOPFATAL r1:
+%   perfect_kernel_batchstreamloopfatal::a_streamed_recursion_fatal_finishes_a_rejected_formula)
+\documentclass{article}
+\def\spin{\spinb}\def\spinb{\spin}
+\begin{document}
+\section{One}
+Before the loop, $a+b=c$ and $a+(b^{1}+(c+$.
+
+\section{Two}
+\spin
+
+After the loop.
+\end{document}

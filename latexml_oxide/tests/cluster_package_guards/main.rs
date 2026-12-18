@@ -1170,6 +1170,9 @@ mod perfect_kernel_batchspconf;
 mod perfect_kernel_batchst1;
 /// ST3: a document converted after others on one thread (a persistent cortex_worker's papers) is the document alone.
 mod perfect_kernel_batchst3;
+/// STREAMLOOPFATAL: streaming on a loop-limit Fatal keeps the absorbed fragments and finishes them; the cheap
+/// partial is the memory stop's (DG 2026-12-18; OD #1326).
+mod perfect_kernel_batchstreamloopfatal;
 /// STRMWARN: a streamed conversion warns once per failing formula, as the eager one does (OD #1132).
 mod perfect_kernel_batchstrmwarn;
 /// SUBFILEGROUP: `\subfile` loads its file in subfiles.sty's `\begingroup … \endgroup` (OD #1288).

@@ -6470,8 +6470,9 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (hep-th9308151 and astro-ph0012068, the `Mouth:EoF` witnesses, reach no Fatal
    since the true-end put-back, OD #304). One helper decides every digestion loop's
    salvage: the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
-   `digest_internal`) and streaming pass 1, whose own arm then keeps a resource
-   Fatal's unfinished levels as well (streaming's policy, R35KEEP Root B). A Fatal
+   `digest_internal`) and streaming pass 1, whose own arm then keeps the unfinished
+   levels of the memory budget's and the deadline's Fatal (the cheap partial) and
+   drops a loop limit's, finishing the fragments already absorbed (OD #1326). A Fatal
    that a binding catches reaches it only through the backstop below; siunitx's unit
    and number readers propagate it, as Perl's `ExpandPartially`/`Expand` do
    (siunitx.sty.ltxml:1132, :406, :420; 2507.15382).

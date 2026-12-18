@@ -1,0 +1,26 @@
+% mechanism: streamed, a loop-limit Fatal (`PushbackLimit`, `TokenLimit`) drops the unfinished levels with what the
+%   step that looped digested, keeps the fragments already absorbed (spilled segments and the spine holding them) and
+%   finishes them as any document: pass 2, rewrites, math parsing, finalize (DG 2026-12-18, OD #1326;
+%   core_interface.rs `stream_pass1`, `takes_the_cheap_partial`). The cheap partial (pass 2 and finalize skipped, the
+%   `_` bookkeeping attributes left) is the memory budget's and the deadline's only.
+% witness: 2611.40339 (CLI `--max-memory=8192` streams it: 111,675 bytes with 1,267 `_` attributes on MAIN1375; the
+%   loop is in its one top-level step, so nothing was absorbed and the 39-byte document of the eager run is written)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: MAIN1375 streamed (budget 1): 0 errors, 1 fatal, 3 warnings; the cheap partial, `_font`/`_autoopened` on
+%   every element, the formulas unparsed (MAIN1380, token limit: 1,936 bytes, 28 `_` attributes); STREAMLOOPFATAL r1,
+%   token limit: 0 bytes (the spent limit tripped again in the finishing phases)
+% expect:  streamed (budget 1): 1 Fatal:Timeout:PushbackLimit, the "not recovering" and "digestion stopped" Warnings,
+%   status 3; section "One" with "Before the loop," and its two formulas parsed (the second after the parser's first
+%   reading rejected it: the finishing phases read tokens, and a spent token limit trips again unless its budget is
+%   given back, core_interface.rs `take_the_latch_of_a_kept_document`); no `_` attribute; nothing after the loop
+% status:  GREEN (STREAMLOOPFATAL: perfect_kernel_batchstreamloopfatal::a_streamed_loop_fatal_finishes_what_was_absorbed)
+\documentclass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+\section{One}
+Before the loop, $a+b=c$ and $a+(b+$.
+
+\loopy
+
+After the loop: this text must not be read.
+\end{document}
