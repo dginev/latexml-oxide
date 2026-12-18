@@ -1,0 +1,27 @@
+% witness: synthetic (the tpic operations eepic never writes: fig2dev -L tpic, gnuplot's tpic terminal)
+% oracle:  dvisvgm 3.4.3: da dasharray 7.2 (= 0.1in), dt "pen 3.6", sp the M L Q T L spline, sp -0.05 dotted, ip with
+%          no shade nothing, sh 0.3 + ip fill #b3b3b3 unstroked, wh #fff, sh + partial ar #808080 closed, ia with no
+%          shade nothing, bk + ia black unstroked, pn 0 nothing; pdflatex 0 `!`, nothing drawn
+% engines: rust MAIN1353 E=0, empty picture, 39 Info:ignored:special
+% expect:  0 errors, 0 warnings, 1 ignored special (tx); the elements as dvisvgm's, but every object after the first
+%          `pn 10` stroked at 10 milli-inches (0.723), as dvips keeps the pen (dvisvgm puts it back to 1 bp)
+% status:  GREEN (guard perfect_kernel_batcheepictpic::raw_tpic_operations)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\special{pn 10}\special{pa 0 0}\special{pa 1000 0}\special{da 0.1}%
+\special{pa 0 100}\special{pa 1000 100}\special{dt 0.05}%
+\special{pn 10}\special{pa 0 200}\special{pa 500 400}\special{pa 1000 200}\special{sp}%
+\special{pa 0 300}\special{pa 500 500}\special{pa 1000 300}\special{sp -0.05}%
+\special{pa 0 600}\special{pa 200 600}\special{pa 200 800}\special{ip}%
+\special{sh 0.3}\special{pa 300 600}\special{pa 500 600}\special{pa 500 800}\special{ip}%
+\special{wh}\special{pa 600 600}\special{pa 800 600}\special{pa 800 800}\special{fp}%
+\special{sh}\special{ar 1500 500 200 100 0 3.1416}%
+\special{ia 2000 500 100 100 0 6.2832}%
+\special{bk}\special{ia 2000 800 100 100 0 6.2832}%
+\special{ar 2500 500 100 100 4 1}%
+\special{pn 0}\special{ar 2500 800 100 100 0 6.2832}%
+\special{tx 0f0f0f0f}%
+\end{picture}
+\end{document}

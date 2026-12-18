@@ -245,6 +245,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     package::doublespace_sty::load_definitions,
   ),
   ("ed", "sty", package::ed_sty::load_definitions),
+  ("eepic", "sty", package::eepic_sty::load_definitions),
   ("elsart", "cls", package::elsart_cls::load_definitions),
   ("elsart1p", "cls", package::elsart_cls::load_definitions),
   ("elsart3p", "cls", package::elsart_cls::load_definitions),

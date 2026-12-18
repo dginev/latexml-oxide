@@ -1,0 +1,21 @@
+% witness: math/0606318 (`\blacken\ellipse`, 42x)
+% oracle:  dvisvgm: shade polygon fill #808080, circle* and blacken ellipse filled black and stroked, the arc and the
+%          first path unfilled, ellipse* after \filltype{shade} #808080, the plain circle after it unfilled, whiten #fff
+% engines: rust MAIN1353 E=0, empty picture, 31 Info:ignored:special
+% expect:  0 errors, 0 warnings, 0 ignored specials; the fills as dvisvgm's
+% status:  GREEN (guards perfect_kernel_batcheepictpic::{eepic_fills_act_where_shipped_out, tpic_drawing_reaches_the_svg})
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\path(0,0)(10,0)
+\shade\path(60,60)(90,60)(90,90)(60,60)
+\put(20,20){\circle*{10}}
+\put(50,50){\blacken\ellipse{20}{10}}
+\put(50,80){\arc{30}{0}{1.5708}}
+\filltype{shade}\put(80,20){\ellipse*{10}{6}}
+\put(80,40){\circle{6}}
+\whiten\path(0,90)(20,90)(10,100)(0,90)
+\end{picture}
+\end{document}

@@ -1,0 +1,22 @@
+% witness: 0811.0075 (\line in eepic diagrams), synthetic
+% oracle:  latex + dvips -R2: a square, its two diagonals meeting at its corners and a circle through its centre;
+%          pdflatex 0 `!` (the sides only, from the line font)
+% engines: rust EEPICTPIC r1 E=0, eepic.sty:311's \line: the sides HTML rules in foreignObjects (about 7 px high and
+%          3.7 % short), the diagonals tpic lines in zero-width boxes, so they did not meet; rust MAIN1348 E=0, the
+%          sides only
+% expect:  0 errors, 0 warnings, 0 ignored specials; six ltx:line (the kernel \line) and one ltx:circle, no rule
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_line_is_the_kernel_line)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\put(0,0){\line(1,0){100}}
+\put(0,100){\line(1,0){100}}
+\put(0,0){\line(0,1){100}}
+\put(100,0){\line(0,1){100}}
+\put(0,0){\line(1,1){100}}
+\put(0,100){\line(1,-1){100}}
+\put(50,50){\circle{40}}
+\end{picture}
+\end{document}

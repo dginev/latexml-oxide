@@ -1,0 +1,40 @@
+% witness: synthetic (review of EEPICTPIC r1: it.tex, v1.tex)
+% oracle:  pdflatex 0 `!` (the drawing dropped); on a vertical list (before the first \item, between paragraphs, a
+%          minipage's list, also in a \put) the special is a whatsit that takes no room, and the paragraphs and items
+%          are as without it
+% engines: rust EEPICTPIC r1 E=0, but each such drawing opened a zero-size picture in a new <item> (before \item) or
+%          at block level in a <para> or the minipage, an empty list row or a strut line in the HTML; rust MAIN1348
+%          E=0, nothing drawn, 27 Info:ignored:special (one per special; MAIN1348)
+% expect:  0 errors, 0 warnings; outside the picture every special an Info (21, as the base: no picture there), the
+%          items, paragraph ids and the minipage as without them; in the \put's minipage the two drawings an Info each
+%          and no paragraph opened for them
+% status:  GREEN (guard perfect_kernel_batcheepictpic::tpic_on_a_vertical_list_opens_nothing)
+\documentclass{article}
+\begin{document}
+\begin{itemize}\special{pa 0 0}\special{pa 300 0}\special{fp}
+\item one
+\end{itemize}
+\begin{description}\special{pa 0 0}\special{pa 300 0}\special{fp}
+\item[a] two
+\end{description}
+
+\special{pa 0 0}\special{pa 300 0}\special{fp}
+
+Between paragraphs.
+
+\special{pa 0 0}\special{pa 300 0}\special{fp}
+Special line, then text.
+
+\begin{minipage}{4cm}\special{pa 0 0}\special{pa 300 0}\special{fp}
+mini text\par\special{pa 0 0}\special{pa 300 0}\special{fp}
+more mini
+\end{minipage}
+
+Last paragraph\special{pa 0 0}\special{pa 300 0}\special{fp} ends.
+
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,40)
+\put(0,0){\begin{minipage}{3cm}\special{pa 0 0}\special{pa 300 0}\special{fp}in put\par
+\special{pa 0 0}\special{pa 300 0}\special{fp}after par\end{minipage}}
+\end{picture}
+\end{document}

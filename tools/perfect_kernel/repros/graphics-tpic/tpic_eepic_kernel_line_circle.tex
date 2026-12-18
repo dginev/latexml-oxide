@@ -1,0 +1,19 @@
+% witness: math0104090 (501 `\circle`s eepic takes over), 0804.2930, 1302.1968
+% oracle:  latex + dvips -R2 / dvisvgm: the sloped line, the circle, the filled and stroked dot (eepic.sty:294 copies
+%          the `\special{bk}` box); pdflatex 0 `!`, only the vector and the oval's rules
+% engines: rust MAIN1353 E=0, line and circles lost (9 Info:ignored:special); `\oval`, `\vector` kept
+% expect:  0 errors, 0 warnings, 0 ignored specials; the kernel's ltx:line (eepic's \line is restored to it), an
+%          ltx:circle and a filled ltx:circle directly in their \put groups; oval and vector unchanged
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_line_and_circles_are_drawn)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\put(0,0){\line(1,1){50}}
+\put(50,50){\circle{20}}
+\put(50,50){\circle*{5}}
+\put(20,20){\oval(30,20)}
+\put(0,0){\vector(1,0){80}}
+\end{picture}
+\end{document}

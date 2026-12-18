@@ -1,0 +1,17 @@
+% witness: synthetic (\unitlength in in, mm, pt)
+% oracle:  dvisvgm: per picture one polyline and one circle; our geometry within 0.01bp
+% engines: rust MAIN1353 E=0, nothing drawn
+% expect:  0 errors, 0 warnings, 0 ignored specials; three pictures of a line and a circle each
+% status:  GREEN (probe; eepic converts to milli-inches itself)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{0.01in}
+\begin{picture}(100,50)\path(0,0)(100,50)\put(50,25){\circle{20}}\end{picture}
+
+\setlength{\unitlength}{1mm}
+\begin{picture}(30,20)\path(0,0)(30,20)\put(15,10){\circle{10}}\end{picture}
+
+\setlength{\unitlength}{2pt}
+\begin{picture}(40,20)\path(0,0)(40,20)\put(20,10){\circle{10}}\end{picture}
+\end{document}

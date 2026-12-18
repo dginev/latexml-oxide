@@ -1,0 +1,17 @@
+% witness: math/0606318 (figs/R2.eepic alternates \thinlines/\thicklines, fig2dev -L eepic)
+% oracle:  pdflatex 0 `!`, [0.39998pt] [0.79999pt]; dvisvgm pens .36, .864, 1.152 bp
+% engines: rust MAIN1353 [0.0pt] [0.0pt] (cmr10's seven parameters), so eepic's pen was 0; perl [0.0pt] [0.0pt]
+%          (KNOWN_PERL_ERRORS #1470)
+% expect:  0 errors, 0 warnings; [0.39998pt] [0.79999pt]; stroke-width 0.361, 0.867, 1.156
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_thinlines_pen_is_line10_rule_width)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+[\the\fontdimen8\tenln] [\the\fontdimen8\tenlnw]
+\setlength{\unitlength}{1pt}
+\begin{picture}(40,20)
+\thinlines\path(0,0)(40,0)
+\thicklines\path(0,10)(40,10)
+\Thicklines\path(0,20)(40,20)
+\end{picture}
+\end{document}

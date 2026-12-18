@@ -1,0 +1,15 @@
+% witness: synthetic (the brief's e0)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1353 and this branch byte-identical
+% expect:  0 errors, 0 warnings; the picture unchanged
+% status:  CONTROL (guard perfect_kernel_batcheepictpic::no_tpic_picture_unchanged)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\put(0,0){\line(1,1){50}}
+\put(50,50){\circle{20}}
+\put(50,50){\circle*{5}}
+\put(20,20){\oval(30,20)}
+\end{picture}
+\end{document}

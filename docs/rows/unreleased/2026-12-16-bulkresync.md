@@ -15,11 +15,6 @@ v0.8.1:
   - ALGXRETURNEND — [binding] algpseudocodex in its noEnd style: `\While{c}\State a\EndWhile\Return b` puts the `\Return` on the last
     `\State`'s line, where the PDF starts a new line after the loop; the `\Require` label's width is not kept, so its text overprints
     it (2405.03553 Algorithm 1, ar5iv issue 513); 2
-  - EEPICTPIC — [post] eepic's `\path`, `\arc`, `\ellipse`, `\dashline` draw through tpic `\special`s (`pa`, `fp`, `ip`, `da`,
-    `dt`, `ar`, `ia`, `sh`, `pn`, `bk`) that we drop with only `Info:ignored:special`, so every eepic drawing is empty — a silent
-    loss that replaced the undefined-macro Errors once picins/epic loaded (math/0606318 S3.fig1, S6.Ex3/Ex4; ar5iv issue 182).
-    Fix: interpret the tpic specials into the picture's SVG, or bind eepic's drawing commands. Suspected minimal
-    `\usepackage{epic,eepic}…\begin{picture}(100,100)\path(0,0)(100,100)\end{picture}` (not yet reproduced); 3
   - MINIPAGECENTERAR5IV — [css] a minipage in a `\centering` figure has its text centred line by line on ar5iv, where LaTeX's
     `\@parboxrestore` justifies it: the `ltx_minipage` inherits `text-align:center` from the `ltx_align_center` paragraph;
     LaTeXML.css resets `.ltx_minipage{text-align:justify}` but ar5iv.css 0.9.6 does not (`.ltx_minipage{max-width:100%;

@@ -1,0 +1,17 @@
+% witness: synthetic (review of EEPICTPIC r0: pen.tex)
+% oracle:  latex + dvips -R2: `24 setlinewidth` once, both lines stroked at it (pn 40); dvisvgm 3.4.3 and 3.6 draw
+%          the second line at the default 1 bp; `pa nan 100` / `pa 1000 inf`: dvisvgm 3.6 stops reading at the word
+%          that is no finite number, the rest 0 (points (0,0) (0,0) (1000,0)), dvips copies it into its PostScript;
+%          pdflatex 0 `!`
+% engines: rust EEPICTPIC r0 E=0, the second line at the default pen; rust MAIN1358 E=0, nothing drawn
+% expect:  0 errors, 0 warnings; all three lines at pen 40 (2.891), the third 0,0 0,0 100,0
+% status:  GREEN (guard perfect_kernel_batcheepictpic::tpic_pen_persists_and_a_non_finite_number_is_zero)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\special{pn 40}\special{pa 0 0}\special{pa 1000 0}\special{fp}%
+\special{pa 0 300}\special{pa 1000 300}\special{fp}%
+\special{pa 0 0}\special{pa nan 100}\special{pa 1000 inf}\special{fp}%
+\end{picture}
+\end{document}
