@@ -3133,6 +3133,147 @@ mod picture_svg_on_the_live_dom {
     );
     assert!(html.contains(expected), "{html}");
   }
+
+  /// xfig's overlay (a `picture(0,0)` drawing, a sized labels picture) is one centred `span.ltx_picture_line` (1104.2983
+  /// S1.F1, 0909.4013, math0410336; 1712.02271 figure2 in a panel row); OXIDIZED_DESIGN_DIVERGENCES #1323.
+  #[test]
+  fn an_overlay_s_pictures_share_one_line() {
+    let html = html_of(
+      "overlay",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_overlay_one_line.tex"),
+    );
+    let svg = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>").unwrap();
+    let figures: Vec<String> = regex::Regex::new(r"(?s)<figure [^>]*>(.*?)<figcaption")
+      .unwrap()
+      .captures_iter(&html)
+      .map(|c| svg.replace_all(&c[1], "$1/>").replace('\n', ""))
+      .collect();
+    let zero = r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
+    let zero_block = r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
+    let box40 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13"/>"##;
+    let box60 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="79.70"/>"##;
+    assert_eq!(figures, [
+      format!(r#"<span class="ltx_picture_line ltx_centering">{zero}<svg {box40}</span>"#),
+      format!(r#"<span class="ltx_picture_line">{zero}<svg {box40}</span>"#),
+      format!(
+        concat!(
+          r#"<div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_1">"#,
+          r#"<span class="ltx_picture_line ltx_centering">{zero}<svg class="ltx_figure_panel" {box40}</span></div>"#,
+          r#"<div class="ltx_flex_break"></div><div class="ltx_flex_cell ltx_flex_size_1">"#,
+          r#"<span class="ltx_picture_line ltx_centering">{zero}<svg class="ltx_figure_panel" {box60}</span></div>"#,
+          r#"</div>"#
+        ),
+        zero = zero,
+        box40 = box40,
+        box60 = box60
+      ),
+      format!(
+        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_centering" {box40}"#
+      ),
+      format!(
+        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {box40}</p>"#
+      ),
+    ]);
+  }
+
+  /// A run is joined only where a `\par` leaves a mark (`ltx:p`, a float's body): in a `{center}`'s `ltx:para` or a
+  /// minipage the pictures stay as before, and a labelled member's svg drops its centring, an empty member's span too.
+  /// In an `ltx:p` a space or a newline between two pictures is TeX's interword glue: the pictures stay apart, the
+  /// space between them (OD #1323).
+  #[test]
+  fn pictures_join_only_where_a_par_shows() {
+    let html = html_of(
+      "scope",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_line_par_scope.tex"),
+    );
+    let body =
+      &html[html.find("Text above.</p>").unwrap() + 15..html.find(r#"<div id="p6""#).unwrap()];
+    let body = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>")
+      .unwrap()
+      .replace_all(body, "$1/>");
+    // The white space between the pictures of `p5` is content: assert it before the layout white space goes.
+    let spaced = body.find(r#"<div id="p5""#).unwrap();
+    let spaced_end = spaced + body[spaced..].find("</div>").unwrap() + 6;
+    let plain = r#"<svg fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" width="53.13"/>"#;
+    assert_eq!(
+      &body[spaced..spaced_end],
+      format!(
+        "<div id=\"p5\" class=\"ltx_para\">\n<p class=\"ltx_p\">Spaced {plain} {plain} and\n{plain}\n{plain} end.</p>\n</div>"
+      )
+    );
+    let body = format!("{}{}", &body[..spaced], &body[spaced_end..]);
+    let body = regex::Regex::new(r"(?s)<figcaption.*?</figcaption>")
+      .unwrap()
+      .replace_all(&body, "");
+    let body = regex::Regex::new(r">\s+<")
+      .unwrap()
+      .replace_all(&body, "><");
+    let svg = |attrs: &str, h: &str, w: &str| {
+      format!(
+        r#"<svg {attrs}fill="none" height="{h}" overflow="visible" stroke="none" version="1.1" width="{w}"/>"#
+      )
+    };
+    let (a, z) = (
+      svg("", "26.57", "53.13"),
+      svg(
+        r#"style="margin-right:-1.00px;margin-top:-1.00px;" "#,
+        "1.00",
+        "1.00",
+      ),
+    );
+    let ca = svg(r#"class="ltx_centering" "#, "26.57", "53.13");
+    let cz = svg(
+      r#"style="margin-top:-1.00px;" class="ltx_centering" "#,
+      "1.00",
+      "1.00",
+    );
+    let mini = r#"<div class="ltx_block ltx_figure_panel ltx_minipage ltx_align_middle" style="--ltx-box-width:138.0pt;">"#;
+    let labelled = svg(r#"id="S0.F3.pic2" "#, "26.57", "53.13");
+    assert_eq!(body.trim(), [
+      format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
+      format!(r#"<div class="ltx_logical-block"><div id="p3" class="ltx_para">{cz}{ca}</div></div>"#),
+      format!(
+        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}{ca}</div></figure>"#
+      ),
+      format!(
+        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div></div></figure>"#
+      ),
+      format!(
+        r#"<div id="p4" class="ltx_para"><p class="ltx_p">In text <span class="ltx_picture_line">{a}{z}{a}</span> end.</p></div>"#
+      ),
+      format!(
+        r#"<figure id="S0.F3" class="ltx_figure"><span class="ltx_picture_line ltx_centering">{z}<span class="ltx_inline-block">{labelled}</span></span></figure>"#
+      ),
+      format!(
+        r#"<figure id="S0.F4" class="ltx_figure"><span class="ltx_picture_line ltx_centering"><span id="S0.F4.pic1" class="ltx_picture" style="--ltx-box-width:0.0pt;--ltx-box-height:0.0pt;"></span>{a}</span></figure>"#
+      ),
+    ]
+    .concat());
+  }
+
+  /// Thousands of adjacent pictures are one line, gathered without recursion: one call per picture had libxslt abort
+  /// the whole HTML ("potential infinite template recursion"; OD #1323).
+  #[test]
+  fn a_run_of_thousands_of_pictures_is_one_line() {
+    let html = html_of(
+      "run",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_line_long_run.tex"),
+    );
+    let picture = regex::Regex::new(
+      r#"<span id="p1\.pic\d+" class="ltx_picture" style="--ltx-box-width:2\.0pt;--ltx-box-height:2\.0pt;"></span>\s*"#,
+    )
+    .unwrap();
+    let open = r#"<p class="ltx_p">Text: <span class="ltx_picture_line">"#;
+    let start = html.find(open).expect("one line") + open.len();
+    let line = &html[start
+      ..start
+        + html[start..]
+          .find("</span> end.</p>")
+          .expect("the line's end")];
+    assert_eq!(picture.find_iter(line).count(), 3000);
+    assert_eq!(picture.replace_all(line, ""), "");
+    assert_eq!(html.matches("ltx_picture_line").count(), 1);
+  }
 }
 
 mod fontawesome_standin {

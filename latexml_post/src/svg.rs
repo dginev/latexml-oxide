@@ -95,12 +95,15 @@ impl SVG {
     // no advance, and auto margins center it, so a `margin-right` would push it to the right edge (1104.2983 S1.F1,
     // 2012.02570, math9906017). A centered one beside a panel, a flex item of the row, is centered on the row's line
     // by its top and bottom auto margins too, which a `margin-top` would lift to the line's top (1011.3705
-    // Ch2.S1.fig1, 1712.02271 figure3, 1805.09284 S1.SS4.SSS8.fig1).
-    let thin = thin.filter(|_| !is_block_picture(doc, node));
+    // Ch2.S1.fig1, 1712.02271 figure3, 1805.09284 S1.SS4.SSS8.fig1). A picture beside another sits on their line
+    // (`picture_line`), text in it, and keeps both.
+    let in_line = in_picture_line(doc, node);
+    let thin = thin.filter(|_| in_line || !is_block_picture(doc, node));
     let flat = flat.filter(|_| {
-      !(is_centered(node)
-        && !node.has_attribute("labels")
-        && panel_row_line(doc, node) == Some(RowLine::Panels))
+      in_line
+        || !(is_centered(node)
+          && !node.has_attribute("labels")
+          && panel_row_line(doc, node) == Some(RowLine::Panels))
     });
     let margins: String = [("margin-right", thin), ("margin-top", flat)]
       .into_iter()
@@ -745,6 +748,40 @@ fn is_block_picture(doc: &PostDocument, node: &Node) -> bool {
     && !node
       .get_parent()
       .is_some_and(|parent| on_break_line(doc, &parent))
+}
+
+/// Whether the HTML sets the picture, no panel, on one line with a picture beside it, nothing but a comment between
+/// (out of an `ltx:p`, white space too), in a paragraph or a float's body (`LaTeXML-picture-xhtml.xsl` `picture_line`;
+/// 1104.2983 S1.F1, 1712.02271 figure2).
+fn in_picture_line(doc: &PostDocument, node: &Node) -> bool {
+  let is_picture =
+    |n: &Node| matches!(doc.get_qname(n).as_deref(), Some("ltx:picture" | "svg:svg"));
+  let Some(parent) = node.get_parent() else {
+    return false;
+  };
+  let in_p = match doc.get_qname(&parent).as_deref() {
+    Some("ltx:p") => true,
+    Some("ltx:figure" | "ltx:table" | "ltx:float") => false,
+    _ => return false,
+  };
+  let beside = |step: fn(&Node) -> Option<Node>| {
+    let mut at = step(node);
+    while let Some(n) = at {
+      match n.get_type() {
+        Some(NodeType::ElementNode) => return is_picture(&n),
+        // In an `ltx:p` a space is TeX's interword glue; XPath's `normalize-space` strips ASCII white space only.
+        Some(NodeType::TextNode) if !in_p && n.get_content().trim_ascii().is_empty() => {},
+        Some(NodeType::TextNode) => return false,
+        _ => {},
+      }
+      at = step(&n);
+    }
+    false
+  };
+  !node
+    .get_attribute("class")
+    .is_some_and(|class| class.contains("ltx_figure_panel"))
+    && (beside(Node::get_prev_sibling) || beside(Node::get_next_sibling))
 }
 
 /// Whether the picture is centered (`ltx_centering`: LaTeXML.css `display:block; margin:auto`).
