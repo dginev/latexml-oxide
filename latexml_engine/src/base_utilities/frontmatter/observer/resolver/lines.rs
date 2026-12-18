@@ -813,6 +813,61 @@ pub(in crate::base_utilities) fn reads_as_names(text: &str) -> bool {
   !text.contains('@') && name_count(text) > 0 && !is_institution(text)
 }
 
+/// The words that end a lead-in under an author block's names (DG 2026-12-18, FMSHAREDLINE), each with the phrases that
+/// stand right before it ("in collaboration with", "joint work with", 2111.02153's author line, "jointly with"), the stems a
+/// word of the lead-in before it starts with ("with an appendix by"), and whether it may open the line alone ("with Dan
+/// Dorn"); else an affiliation's words ("Currently with Goldman Sachs", "Joint appointment with", "Cooperating with";
+/// "Communicated by", 1009.1929, "Translation and notes by", 1506.06624, "Project suggested by", 2011.01162).
+const LEAD_IN_WORDS: [(&str, &[&str], &[&str], bool); 2] = [
+  (
+    "with",
+    &["collaboration", "joint work", "jointly"],
+    &["appendi"],
+    true,
+  ),
+  ("by", &[], &["appendi"], false),
+];
+
+/// A lead-in opening the line `text` under the names ([`LEAD_IN_WORDS`]), seven words at most with no digit, comma,
+/// `@` or name before its last introducing word: that lead and the names after it, which read as names or are
+/// empty, the names on the next line (2106.10165; 1110.1237, 1411.6449, 2208.10034, 2501.03974, math9801080).
+pub(in crate::base_utilities::frontmatter::observer) fn lead_in(
+  text: &str,
+) -> Option<(String, String)> {
+  let words: Vec<&str> = text.split_whitespace().collect();
+  let at = words.iter().take(7).rposition(|w| {
+    LEAD_IN_WORDS
+      .iter()
+      .any(|(lead, ..)| w.eq_ignore_ascii_case(lead))
+  })?;
+  let named = LEAD_IN_WORDS
+    .iter()
+    .find(|(lead, ..)| words[at].eq_ignore_ascii_case(lead))
+    .is_some_and(|(_, phrases, introducers, bare)| {
+      (at == 0 && *bare)
+        || phrases.iter().any(|phrase| {
+          let phrase: Vec<&str> = phrase.split(' ').collect();
+          at >= phrase.len()
+            && words[at - phrase.len()..at]
+              .iter()
+              .zip(&phrase)
+              .all(|(w, p)| w.eq_ignore_ascii_case(p))
+        })
+        || words[..at].iter().any(|w| {
+          let w = w.to_lowercase();
+          introducers.iter().any(|i| w.starts_with(i))
+        })
+    });
+  let lead = words[..=at].join(" ");
+  let head = words[..at].join(" ");
+  let rest = words[at + 1..].join(" ");
+  let plain = !lead
+    .chars()
+    .any(|c| c.is_ascii_digit() || c == ',' || c == '@')
+    && (head.is_empty() || name_count(&head) == 0);
+  (named && plain && (rest.is_empty() || reads_as_names(&rest))).then_some((lead, rest))
+}
+
 /// The lines of a numbered entry (`labelseq=`: one `\institute` with no `\and`) when every line's first ink is a Mark
 /// — at the start, or after a Break event: aa's `\institute{\inst{1} Max-Planck-Institut … \\ \inst{2} University of
 /// Illinois … \\ …}`, each line printed after its mark, 1003.3020 (aa class D of the stage-6 gate study, 5 papers;

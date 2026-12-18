@@ -283,7 +283,20 @@ impl Resolver {
     };
     // the columns a team's name alone holds, an author the enumeration made ([`LISTED_GROUP`]: `\and R Core Team`)
     let mut team_columns: Vec<usize> = Vec::new();
+    // (a lead-in line whose names are on the next line of its column, which their first creator prints before it — the
+    // line offered to the next line, which gives it back as the row's affiliation unless it reads as names: `lead_in`)
+    let mut pending_lead: Option<Lead> = None;
+    let mut offered_lead: Option<Lead> = None;
     for (n, line) in lines.iter().enumerate() {
+      if let Some(lead) = offered_lead.take() {
+        self.lead_unread(index, lead);
+      }
+      if pending_lead
+        .as_ref()
+        .is_some_and(|lead| lead.column == line.column)
+      {
+        offered_lead = pending_lead.take();
+      }
       if n > 0 && n <= skip_to {
         continue;
       }
@@ -490,6 +503,7 @@ impl Resolver {
           // before's e-mail; an undefined command never changes the segmentation, `Event::glued_undef`)
           let address_line =
             prints_only_addresses(&text) && !line.events.iter().any(|e| e.glued_undef);
+          let institution = |text: &str| is_institution(text);
           let names_line = led_names[n]
             || !only_contacts
               && !address_line
@@ -506,16 +520,97 @@ impl Resolver {
                 // reading its `\\` lines as its own split did, `Policy::author_lines`; the kernel's keep their
                 // affiliation reading: an article's "Einstein Drive" (hep-th0212274), "James Clerk Maxwell Building"
                 // (math-ph9903017), "IIIT Delhi" (1910.07154) over an address line are no names)
-                policy.author_lines && {
-                  let institution = |l: &Line<'_>| is_institution(&events_text(&l.events));
-                  !institution(line)
-                    && lines[n + 1..]
-                      .iter()
-                      .find(|below| below.column == line.column)
-                      .is_some_and(institution)
-                },
+                policy.author_lines
+                  && !institution(&events_text(&line.events))
+                  && lines[n + 1..]
+                    .iter()
+                    .find(|below| below.column == line.column)
+                    .is_some_and(|below| institution(&events_text(&below.events))),
               ));
+          // (a lead-in line under the names row prints the next names' `before`, theirs on the line or the next one (DG
+          // 2026-12-18; Perl: the last name's affiliation, Base_Utility.pool.ltxml:719-726): 2106.10165, 1110.1237,
+          // 1411.6449, 2208.10034, 2501.03974, math9801080; OXIDIZED_DESIGN_DIVERGENCES #1322)
+          let lead_events: Vec<&Event>;
+          let lead_line: Line<'_>;
+          let mut line_lead: Option<(String, Source)> = None;
+          let lead_here = first_ink
+            .filter(|e| {
+              e.kind == EventKind::Name
+                && !names_line
+                && !column_first
+                && !led_names[n]
+                && row_above.iter().any(|(c, _)| *c == line.column)
+            })
+            .and_then(|e| lead_in(&e.text).map(|(lead, rest)| (e, lead, rest)));
+          // (what the lead-in's names read as: names, an institution or a number no name prints — no lead-in, "affiliated
+          // with \\ Univ Y", "supported by \\ NSF Grant 12345" — or neither)
+          let names_after = |text: &str| {
+            if reads_as_names(text) && !prints_only_addresses(text) {
+              Some(true)
+            } else if institution(text) || text.chars().any(|c| c.is_ascii_digit()) {
+              Some(false)
+            } else {
+              None
+            }
+          };
+          let (names_line, names_row) = match lead_here {
+            // (its names after it on the line, the Names the lexer parts from it, `events::lexer`'s lead-in)
+            Some((event, lead, rest))
+              if rest.is_empty() && line.events.iter().filter(|e| inked(e)).count() > 1 =>
+            {
+              lead_events = line
+                .events
+                .iter()
+                .copied()
+                .filter(|&e| !std::ptr::eq(e, event))
+                .collect();
+              match names_after(&events_text(&lead_events)) {
+                Some(true) => {
+                  lead_line = Line { events: lead_events, ..*line };
+                  line_lead = Some((lead, (index, event.span)));
+                  (true, &lead_line)
+                },
+                Some(false) => (names_line, line),
+                None => {
+                  warn_lead_in_unread(index, &lead);
+                  (names_line, line)
+                },
+              }
+            },
+            // (its names on the next line of its column, which it opens as a row's "and" does)
+            Some((event, lead, rest)) if rest.is_empty() => {
+              let next = lines[n + 1..]
+                .iter()
+                .find(|l| l.column == line.column)
+                .map(|l| events_text(&l.events));
+              match next.as_deref().and_then(names_after) {
+                Some(true) => {
+                  let drop = (index, event.span, event.text.trim().to_lowercase());
+                  self.out.drops.push(drop.clone());
+                  open_rows.push(line.column);
+                  pending_lead = Some(Lead {
+                    column: line.column,
+                    text: lead,
+                    source: (index, event.span),
+                    run: run.clone(),
+                    drop,
+                  });
+                  continue;
+                },
+                Some(false) => {},
+                None => warn_lead_in_unread(index, &lead),
+              }
+              (names_line, line)
+            },
+            // (names the lexer did not part from it: kept as the line reads, counted)
+            Some((_, lead, _)) => {
+              warn_lead_in_unread(index, &lead);
+              (names_line, line)
+            },
+            None => (names_line, line),
+          };
           if names_line {
+            let line = names_row;
             answered_rows.retain(|c| *c != line.column);
             // (a separator glyph before the line's contact parts the name from it, and ends no row: `Chiara Simeoni --
             // \url{…}`, 2511.07187 — only one the line ends with opens it)
@@ -557,6 +652,25 @@ impl Resolver {
             let made = self.names_line(index, policy, cautious, line, &block_requests, group);
             self.place_under = false;
             self.marks_lead = false;
+            // (the lead-in printed before the row's first name: the line's own, or the line above it, `lead_in`)
+            // (its words the separator's, as a byline's "by": `Resolved::drops`)
+            if let Some((text, (_, span))) = line_lead {
+              match made.creators.first() {
+                Some(&first) => {
+                  let word =
+                    first_ink.map_or_else(|| text.to_lowercase(), |e| e.text.trim().to_lowercase());
+                  self.out.drops.push((index, span, word));
+                  self.lead_before(first, text);
+                },
+                None => warn_lead_in_unread(index, &text),
+              }
+            }
+            if let Some(lead) = offered_lead.take() {
+              match made.creators.first() {
+                Some(&first) => self.lead_before(first, lead.text),
+                None => self.lead_unread(index, lead),
+              }
+            }
             if led_names[n] {
               for &c in &made.creators {
                 self.out.creators[c].rule.push_str(" mark:prefix");
@@ -1028,6 +1142,9 @@ impl Resolver {
     if unread > 0 && self.out.creators.len() == block_creators_start {
       warn_mark_led_names_unread(index, unread);
     }
+    if let Some(lead) = offered_lead.or(pending_lead) {
+      self.lead_unread(index, lead);
+    }
     for (contact, above) in block_links {
       let names = block_creators_start..self.out.creators.len();
       let owners = if above.iter().copied().eq(names) {
@@ -1039,6 +1156,34 @@ impl Resolver {
     }
     self.line_column = None;
     self.block_addresses.clear();
+  }
+
+  /// The lead-in line `text` printed before the creator `first`, as its `before` ([`lead_in`]).
+  fn lead_before(&mut self, first: usize, text: String) {
+    let creator = &mut self.out.creators[first];
+    creator.printed_before = Some(text);
+    creator.rule.push_str(" sep:lead-in");
+  }
+
+  /// A lead-in line whose names the next line did not print: the row's affiliation, as the line read before it was
+  /// offered, its words no separator's, counted.
+  fn lead_unread(&mut self, index: usize, lead: Lead) {
+    self.out.drops.retain(|drop| *drop != lead.drop);
+    for owner in lead.run {
+      self.attach(
+        Some(owner),
+        Assoc {
+          role:   "affiliation".into(),
+          text:   lead.text.clone(),
+          label:  None,
+          rule:   "line:unmarked R12:row-above".into(),
+          source: Some(lead.source),
+          target: None,
+        },
+        false,
+      );
+    }
+    warn_lead_in_unread(index, &lead.text);
   }
 
   /// A labelled line's entries, each pending its requests (ruling 1; ruling 2 for a symbol): an e-mail entry one
@@ -1709,6 +1854,37 @@ fn warn_mark_led_names_unread(index: usize, lines: usize) {
       s!(
         "The frontmatter reading makes no name of an author block whose {lines} line(s) led by marks read as names: \
          they are read as labelled affiliations"
+      )
+    );
+  });
+}
+
+/// A lead-in line under the names, pending the names on the next line of its `column` ([`lead_in`]): its words, its
+/// source, the names row it is the affiliation of where none follow, and the word drop it records.
+struct Lead {
+  column: usize,
+  text:   String,
+  source: Source,
+  run:    Vec<usize>,
+  drop:   RuleDrop,
+}
+
+/// Counts, once a block, a lead-in line (`lead`) under the names that the reading could not give the names after it
+/// (DG 2026-12-18, FMSHAREDLINE): the line stays the names' affiliation.
+fn warn_lead_in_unread(index: usize, lead: &str) {
+  let lead = lead.to_string();
+  reading_log(move || {
+    let once = s!("lead-in:{index}");
+    if lookup_mapping(COUNTED_BLOCKS, &once).is_some() {
+      return;
+    }
+    assign_mapping(COUNTED_BLOCKS, &once, Some(Stored::Bool(true)));
+    Warn!(
+      "unexpected",
+      "frontmatter",
+      s!(
+        "The frontmatter reading finds no names after the lead-in \"{lead}\" under an author block's names: it is \
+         read as their affiliation"
       )
     );
   });

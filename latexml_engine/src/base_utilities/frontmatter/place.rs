@@ -753,23 +753,39 @@ pub fn digest_front_matter() -> Result<()> {
     if let Some(Stored::HashTagData(frnt)) = v
       && let Some(list) = frnt.get("ltx:creator")
     {
-      for (i, item) in list.iter().enumerate() {
-        let role = item.attr.get("role").map(String::as_str).unwrap_or("");
-        let num: i64 = item
+      let num_of = |item: &TagData| -> i64 {
+        item
           .attr
           .get("_num")
           .and_then(|n| n.parse().ok())
-          .unwrap_or(0);
+          .unwrap_or(0)
+      };
+      // (the names row ends before a creator its lead-in line introduces, `_printedbefore` (OD #1322): the
+      // conjunction goes to the last name before it — amsart's "Speicher and Vargas / With an Appendix by", 1110.1237)
+      let lead_ins: Vec<(&str, i64)> = list
+        .iter()
+        .filter(|c| c.attr.contains_key("_printedbefore"))
+        .filter_map(|c| Some((c.attr.get("role")?.as_str(), num_of(c))))
+        .collect();
+      for (i, item) in list.iter().enumerate() {
+        let role = item.attr.get("role").map(String::as_str).unwrap_or("");
+        let num = num_of(item);
         if !role.is_empty() && num > 1 {
           let n = lookup_mapping_int("num_ltx:creator", role);
-          updates.push((i, num >= n));
+          let lead_in = lead_ins
+            .iter()
+            .filter(|&&(r, p)| r == role && p > num)
+            .map(|&(_, p)| p)
+            .min();
+          updates.push((i, num >= lead_in.map_or(n, |p| p - 1)));
         }
       }
     }
   });
   for (index, use_conjunction) in updates {
-    // (the separator the names line printed before it, where a per-author class's line was split there:
-    // `\lx@author@printed@before`, brief 97b part D — else the binding's)
+    // (the lead-in line printed before it, `\lx@author@printed@before`, which the emitter (`emit.rs`) writes for a
+    // lead-in under the names, OD #1322 — once the cautious split's separator, hep-ph9710228, brief 97b D — else the
+    // binding's)
     let printed = with_value("frontmatter", |v| match v {
       Some(Stored::HashTagData(frnt)) => frnt
         .get("ltx:creator")

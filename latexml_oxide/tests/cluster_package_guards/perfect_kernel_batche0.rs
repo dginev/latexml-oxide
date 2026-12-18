@@ -2519,7 +2519,9 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // it writes before an item to step the counter past the items before it — it writes them, no decision reads them;
   // the list's opening and close are the digestion's frames, `Field::environments`; 1212.6367; SBX2F 70 -> 71: `\end`,
   // a cut piece's leading close moved with `Field::whole` from `classify/notes.rs`, whose count falls by it; 2606.27043)
-  ("emitter", 71),
+  // (FMSHAREDLINE 71 -> 72: `\lx@author@printed@before`, the call it writes for `RCreator::printed_before`, a lead-in
+  // line's `before` — it writes it, no decision reads it; 1110.1237, 2106.10165)
+  ("emitter", 72),
   // (the "Knowledge in, driver out, one pass" move: the emitter's vocabulary, moved unchanged from `author_block/`, its literals with it: the API's calls it writes, the
   // mark and note commands it reads; none added)
   ("emitter/calls", 44),
