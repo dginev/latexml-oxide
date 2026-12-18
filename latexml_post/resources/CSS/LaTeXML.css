@@ -638,8 +638,8 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note:focus-within .ltx_note_content {
    display:block; position:absolute; z-index:10; }
 /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note's mark takes the keyboard focus, which shows
-   its pop-up (above) and the browser's own focus ring on the mark (style auto: it contrasts in light and dark mode,
-   where the blue mark's colour would not). */
+   its pop-up (above) and the browser's own two-tone focus ring on the mark (style auto: it contrasts on the light and
+   the dark page alike). */
 .ltx_note > .ltx_note_mark:focus-visible { outline:2px auto; outline-offset:1px; }
 .ltx_note.ltx_marginpar_left { display:none; }
 
@@ -971,6 +971,11 @@ cite                 { font-style: normal; }
   .ltx_document:not(.ltx_authors_multiline) .ltx_author_notes:not(:has(.ltx_contact:not(.ltx_author_line):not(.ltx_role_note):not(.ltx_role_thanks))):has(.ltx_author_line):hover .ltx_contact:not(.ltx_author_line) {
     background-color: black;
     border-color: white;
+  }
+  /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): blue's hue at 80% lightness, 8.4:1 on the black
+     page and note box (WCAG 1.4.3 asks 4.5:1; blue itself gives 2.4:1 there, and 8.6:1 on the light page). */
+  .ltx_note_mark {
+    color: #9999ff;
   }
 
   /* The :root rule does not appear to propagate color: into SVG foreignObject */

@@ -1780,8 +1780,8 @@ mod witnessed_css_delta {
   //! Guards the intentional non-vanilla rules in the bundled default
   //! `LaTeXML.css`: a tcolorbox/minipage foreignobject top-alignment rule
   //! (arXiv **2605.02240**) and the display-equation vertical margin
-  //! (issue **#473**), and the dark-mode colours of the pop-up note boxes
-  //! (issue **#1207**). The rest of the stylesheet is a straight adoption
+  //! (issue **#473**), the dark-mode colours of the pop-up note boxes
+  //! (issue **#1207**) and of the note marks (OD #1327). The rest of the stylesheet is a straight adoption
   //! of upstream vanilla (#312), which we do NOT assert here — the Perl
   //! `LaTeXML/` reference tree is not shipped in the crate, so there is no
   //! ground truth to diff against, and re-sync fidelity is a human/`cp`
@@ -1806,9 +1806,8 @@ mod witnessed_css_delta {
     );
   }
 
-  #[test]
-  fn dark_mode_note_popup_delta_stays_present() {
-    let css = bundled_latexml_css();
+  /// The `@media (prefers-color-scheme: dark)` block of the bundled stylesheet.
+  fn dark_block(css: &str) -> &str {
     let start = css
       .find("@media (prefers-color-scheme: dark) {")
       .expect("LaTeXML.css has a dark-mode block");
@@ -1827,7 +1826,56 @@ mod witnessed_css_delta {
         _ => {},
       }
     }
-    let dark = &css[start..end];
+    &css[start..end]
+  }
+
+  /// WCAG 2.2 contrast ratio of an `#rrggbb` colour against black or white.
+  fn wcag_contrast(hex: &str, on_black: bool) -> f64 {
+    let channel = |i: usize| {
+      let c = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).expect("an #rrggbb colour")) / 255.0;
+      if c <= 0.04045 {
+        c / 12.92
+      } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+      }
+    };
+    let luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+    if on_black {
+      (luminance + 0.05) / 0.05
+    } else {
+      1.05 / (luminance + 0.05)
+    }
+  }
+
+  #[test]
+  fn dark_mode_note_mark_meets_text_contrast() {
+    // OD #1327: the light page keeps Perl's blue mark (8.6:1 on white); on the black dark-mode page and note box
+    // blue gives 2.4:1, below WCAG 1.4.3's 4.5:1, so the dark block recolours the mark.
+    let css = bundled_latexml_css();
+    assert!(
+      css.contains(".ltx_note_mark    { color:blue; }"),
+      "the light-mode note mark is no longer Perl's blue"
+    );
+    assert!(wcag_contrast("#0000ff", false) >= 4.5);
+    let dark = dark_block(css);
+    let rule = &dark[dark
+      .find("  .ltx_note_mark {\n")
+      .expect("the dark block recolours .ltx_note_mark")..];
+    let colour = rule[..rule.find('}').expect("the rule closes")]
+      .split("color: ")
+      .nth(1)
+      .and_then(|v| v.get(..7))
+      .expect("the rule sets an #rrggbb color");
+    let ratio = wcag_contrast(colour, true);
+    assert!(
+      ratio >= 4.5,
+      "the dark-mode note mark {colour} has {ratio:.2}:1 on black, below WCAG 1.4.3's 4.5:1"
+    );
+  }
+
+  #[test]
+  fn dark_mode_note_popup_delta_stays_present() {
+    let dark = dark_block(bundled_latexml_css());
     assert!(
       dark.contains("#1207")
         && dark.contains("  .ltx_note_content,\n")
