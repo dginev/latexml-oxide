@@ -1,0 +1,17 @@
+% witness: 2103.00587 (`[frozencache=true]{minted}`, `_minted-pycg/default.pygstyle`, `listing<N>.pygtex`, `linenos`);
+%          2109.12570, 2212.04408, 2305.15771 (`cachedir=minted-cache`)
+% oracle:  minted2.sty:73-74 `cachedir`, :507 `<cachedir>/<style>.pygstyle`, :907-909 frozencache `listing<N>.pygtex`.
+%          pdflatex (TL 2025, `\usepackage[...]{minted2}`, -no-shell-escape): 0 `!`, "1 def f():" "2 return 1",
+%          the log reading minted-cache/default.pygstyle and minted-cache/listing1.pygtex
+% engines: rust MAIN1368 = numbered listing, no colour (only `_minted/default.style.minted` read)
+% expect:  0 errors, 0 warnings; `def`/`return` #008000 bold, `f` #0000FF, lines numbered 1 and 2
+% status:  RED (MAIN1368) -> GREEN (MINTEDCACHEV2 r1); guard
+%          perfect_kernel_batchmintedcachev2::minted2_cache_in_its_cachedir_colours_the_listing
+\documentclass{article}
+\usepackage[frozencache,cachedir=minted-cache]{minted}
+\begin{document}
+\begin{minted}[linenos]{python}
+def f():
+    return 1
+\end{minted}
+\end{document}

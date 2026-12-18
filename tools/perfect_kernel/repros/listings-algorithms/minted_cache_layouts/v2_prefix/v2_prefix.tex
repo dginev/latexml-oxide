@@ -1,0 +1,16 @@
+% witness: 1604.04591 (minted 2.0 `[cache=true]`, `\PYGdefault{n}{h}` bodies named by MD5), 1807.03757
+% oracle:  before minted 2.6 Pygments ran with `commandprefix=PYG<style>`; minted2.sty:886 `<cachedir>/<md5>.pygtex`.
+%          pdflatex: not checkable on TL 2025 (minted 2.9 without frozencache needs shell escape, and rejects a
+%          pre-2.6 style file as "Outdated style definition"); the cache shape is taken from the witnesses
+% engines: rust MAIN1368 = no colour
+% expect:  0 errors, 0 warnings; `def`/`return` #008000 bold, `f_1` #0000FF
+% status:  RED (MAIN1368) -> GREEN (MINTEDCACHEV2 r1); guard
+%          perfect_kernel_batchmintedcachev2::minted2_pre_2_6_prefixed_cache_colours_the_listing
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}{python}
+def f_1():
+    return 1
+\end{minted}
+\end{document}

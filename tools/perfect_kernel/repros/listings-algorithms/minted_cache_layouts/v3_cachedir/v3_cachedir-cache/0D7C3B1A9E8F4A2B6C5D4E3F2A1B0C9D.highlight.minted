@@ -1,0 +1,4 @@
+\begin{MintedVerbatim}[commandchars=\\\{\}]
+\PYG{k}{def}\PYG{+w}{ }\PYG{n+nf}{f}\PYG{p}{(}\PYG{n}{x\PYGZus{}1}\PYG{p}{)}\PYG{p}{:}
+\PYG{+w}{    }\PYG{k}{return} \PYG{n}{x\PYGZus{}1}
+\end{MintedVerbatim}

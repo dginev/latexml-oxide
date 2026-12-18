@@ -1,0 +1,21 @@
+% witness: 2210.12375 (`\usemintedstyle{trac}`, `_minted-main/trac.pygstyle`), 2308.02944 (`sas`)
+% oracle:  minted2.sty:71 default cachedir `_minted-\minted@jobname`, :1024 `\usemintedstyle` = `\setminted{style=…}`,
+%          :839 the style in force (default `default`). pdflatex (TL 2025, `{minted2}`, -no-shell-escape): 0 `!`,
+%          "def f(): return 1" "def g(): return 2", the log reading trac.pygstyle and default.pygstyle
+% engines: rust MAIN1368 = no colour
+% expect:  0 errors, 0 warnings; the first listing's keywords #990099 (trac), the second's #008000 (default)
+% status:  RED (MAIN1368) -> GREEN (MINTEDCACHEV2 r1); guard
+%          perfect_kernel_batchmintedcachev2::minted2_cache_colours_in_the_style_in_force
+\documentclass{article}
+\usepackage[frozencache]{minted}
+\usemintedstyle{trac}
+\begin{document}
+\begin{minted}{python}
+def f():
+    return 1
+\end{minted}
+\begin{minted}[style=default]{python}
+def g():
+    return 2
+\end{minted}
+\end{document}

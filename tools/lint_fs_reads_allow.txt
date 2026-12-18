@@ -6,9 +6,10 @@
 latexml_contrib/src/bibentry_sty.rs:1:std::fs::read(&path)  # row 9: find_file's judged answer
 latexml_contrib/src/biblatex_sty.rs:1:std::fs::read(&path)  # row 9: find_file's judged answer
 latexml_contrib/src/interspeech_cls.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 9: find_file's judged answer
-latexml_contrib/src/minted_frozencache.rs:1:&& let Ok(text) = std::fs::read_to_string(entry.path())  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
-latexml_contrib/src/minted_frozencache.rs:1:if let Ok(entries) = std::fs::read_dir(&dir) {  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
-latexml_contrib/src/minted_frozencache.rs:1:let styles = std::fs::read_to_string(&style_path)  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:if !meta.is_file() || meta.len() > CACHE_FILE_CAP {  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:let meta = file.metadata().ok()?;  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
+latexml_contrib/src/minted_frozencache.rs:1:let mut options = std::fs::OpenOptions::new();  # row 20: find_file's judged style file, its directory listed, each entry judged (read_allowed) before it is read
 latexml_contrib/src/nicematrix_sty.rs:1:&& let Ok(src) = std::fs::read_to_string(&path)  # row 9: find_file's judged answer
 latexml_contrib/src/script_bindings/api_doc.rs:*:*  # documentation generator (the Rhai API page), never a conversion
 latexml_contrib/src/script_bindings/mod.rs:1:let src = std::fs::read_to_string(path)?;  # row 4: a .rhai binding pathname::find returned (find_rhai_binding)
