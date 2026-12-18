@@ -28,9 +28,6 @@ v0.8.1:
   - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
     ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
     "Example Input/Output"; ar5iv issue 268); 1
-  - LIPICSCCS — [frontmatter] lipics-v2021: `\ccsdesc` entries lose their "→" and the "2012 ACM Subject Classification" heading, and
-    "Related Version" sits behind one of twelve † notes (1912.06110, ar5iv issue 75; the `\acknowledgements` placement is
-    LIPICSACKPOS); 2
 
 ## Notes
 

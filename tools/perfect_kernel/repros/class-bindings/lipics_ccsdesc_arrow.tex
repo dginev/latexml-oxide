@@ -1,0 +1,32 @@
+% witness: 1912.06110 (ar5iv issue 75; lipics-v2021 v3.1.0 `\ccsdesc`, `\relatedversion`), 1805.03253, 2302.06420 (a third
+%          level `A~B~C`); row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 1912.06110's lipics-v2021.cls: 0 `!` lines; after the abstract "2012 ACM Subject
+%          Classification Theory of computation → Logic; Theory of computation → Finite Model Theory; Software and its
+%          engineering → Software notations and tools; Applied computing", "Keywords and phrases word equations, spanners",
+%          "Category Track A", "Related Version Full version: https://arxiv.org/abs/1912.06110", "Supplementary Material
+%          Code: https://example.org/code"; the empty `\funding{}` prints nothing (lipics-v2021.cls:423-462, :864-885)
+% engines: rust MAIN1362 = 0 errors; the levels joined by a tie ("Theory of computation Logic"), named "Classification: "
+%          with scheme "ccs" (the HTML heading "ccs"), the keywords a classification, the related version, category and
+%          supplement document notes behind a dagger; Perl 0.8.8 has no lipics binding (`\ccsdesc` undefined)
+% expect:  0 errors, 0 warnings; one classification per `\ccsdesc`, scheme and name the class's heading "2012 ACM Subject
+%          Classification", its levels joined by " → " (the third level kept, OXIDIZED_DESIGN_DIVERGENCES #1315); the
+%          keywords named "Keywords and phrases"; the category, related version and supplement pubnotes named by their headings
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass[a4paper,USenglish]{lipics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\ccsdesc[500]{Theory of computation~Logic}
+\ccsdesc[300]{Theory of computation~Finite Model Theory}
+\ccsdesc[100]{Software and its engineering~Software notations and tools~Formal language definitions}
+\ccsdesc{Applied computing}
+\keywords{word equations, spanners}
+\category{Track A}
+\relatedversion{Full version: https://arxiv.org/abs/1912.06110}
+\supplement{Code: https://example.org/code}
+\funding{}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body.
+\end{document}

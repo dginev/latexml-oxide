@@ -1,0 +1,19 @@
+% witness: 1508.00510 (lipics-v2016 `\subjclass`), 1209.2229 (lipics.cls); row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 1508.00510's lipics-v2016.cls: 0 `!` lines; after the abstract "1998 ACM Subject
+%          Classification F.4.1 Mathematical Logic", "Keywords and phrases logic" (lipics-v2016.cls:651-656)
+% engines: rust MAIN1362 = 0 errors; `<classification name="Classification: " scheme="AMS">`, the keywords a
+%          classification of scheme "keywords"; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; the classification under "1998 ACM Subject Classification", the keywords named "Keywords
+%          and phrases"
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass{lipics-v2016}
+\title{T}
+\author{Ann Able}
+\subjclass{F.4.1 Mathematical Logic}
+\keywords{logic}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body.
+\end{document}

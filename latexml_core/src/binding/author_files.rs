@@ -297,6 +297,8 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "neus2025.cls",
   "nic-series.cls",
   "nips.sty",
+  "oasics-v2019.cls",
+  "oasics-v2021.cls",
   "ol2.sty",
   "openmoss.cls",
   "opex3.sty",

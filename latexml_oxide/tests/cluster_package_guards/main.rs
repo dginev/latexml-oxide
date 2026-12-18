@@ -716,6 +716,9 @@ mod perfect_kernel_batchkey1;
 mod perfect_kernel_batchkludge1101;
 /// LEQNOCELL: an untagged row of a leqno equation table keeps an empty left tag cell (ar5iv issue 227).
 mod perfect_kernel_batchleqnocell;
+/// LIPICSCCS: the LIPIcs/OASIcs title-block metadata as the class prints it — `\ccsdesc` levels joined by "→" under
+/// the class's heading, the related version, category and supplement labelled pubnotes; OD #1315.
+mod perfect_kernel_batchlipicsccs;
 /// LISTINLINE: an inline listing runs the `\lst@Init`/`\lst@DeInit` bracket (2411.07667); realboxes' colour internals.
 mod perfect_kernel_batchlistinline;
 /// LISTSHORT: latex.ltx's `\list`, `\usecounter` and `\@mklab` are not `\long`: a `\par` argument ends the call
