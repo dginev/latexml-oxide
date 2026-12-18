@@ -382,17 +382,20 @@ pub(crate) fn load() -> Result<()> {
   // A class's one- and two-column regions (REVTeX's and AASTeX's `\onecolumngrid`, `\twocolumngrid`,
   // `\restorecolumngrid`, revtex4_support_sty.rs): the page a float's panels are set in rows against
   // (`declare_panel_page`) is in one or two columns from here on.
-  DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false); });
-  DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true); });
-  DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn(); });
+  DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false)?; });
+  DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true)?; });
+  DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn()?; });
+  // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
+  // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
+  DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {
     push_value("lx@panel@page@stack", Stored::Bool(lookup_bool("lx@panel@page@twocolumn")))?;
-    set_panel_page_twocolumn(false);
+    set_panel_page_twocolumn(false)?;
   });
   DefPrimitive!("\\lx@panel@page@pop", {
     if let Some(Stored::Bool(twocolumn)) = pop_value("lx@panel@page@stack")? {
-      set_panel_page_twocolumn(twocolumn);
+      set_panel_page_twocolumn(twocolumn)?;
     }
   });
 

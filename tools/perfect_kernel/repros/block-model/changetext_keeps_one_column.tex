@@ -4,8 +4,8 @@
 % oracle:  pdflatex 0 errors (two columns: \linewidth half the new \textwidth); LaTeXML sets one column,
 %          `\columnwidth` = `\textwidth`
 % engines: rust 57l first cut: "Width 186.72637pt" (halved)
-% expect:  0 errors, 0 warnings; \linewidth equal to the changed \textwidth (345pt + 1cm)
-% status:  RED (57l first cut) -> GREEN (57l)
+% expect:  0 errors, 0 warnings; \linewidth half the changed \textwidth (469pt + 1cm) less 10pt, 243.72636pt
+% status:  RED (57l first cut) -> GREEN (57l); TWOCOLPAGE: halved as pdflatex halves it, 243.72636pt (OD #1329)
 \documentclass[twocolumn]{article}
 \usepackage{changepage}
 \begin{document}

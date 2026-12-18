@@ -1,0 +1,16 @@
+% mechanism: acmart's teasers are printed by `\maketitle` before the page turns two-column (acmart.cls:2238
+%   `\hsize=\textwidth`, :2899-2905 `\@mkteasers`): their lines are the text's (`set_one_column_block_width`).
+% witness: review REV_TWOCOLPAGE B1 sweep (acmart teaser)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors: teaser=506.295/506.295/506.295 body=241.14749/241.14749/506.295
+% engines: rust TWOCOLPAGE r1: teaser=241.14749/241.14749/506.295; MAIN1390: 345 everywhere
+% expect:  pdflatex's values
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[sigconf]{acmart}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\title{T}\author{A}
+\begin{teaserfigure}Teaser \W{teaser}\caption{C}\end{teaserfigure}
+\maketitle
+Body \W{body}
+\end{document}

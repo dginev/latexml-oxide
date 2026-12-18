@@ -248,7 +248,7 @@ LoadDefinitions!({
     };
     let one_column = last_declared_class_option(&["onecolumn", "twocolumn"]) == Some("onecolumn")
       || matches!(mode, Some("peerreview" | "peerreviewca"));
-    declare_panel_page((text - columnsep) / 2.0, text, !one_column);
+    declare_panel_page((text - columnsep) / 2.0, text, !one_column)?;
   }
 
   // `\@ptsize` as the size options set it (IEEEtran.cls:290-293), which article's own setting replaced.

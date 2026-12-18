@@ -55,7 +55,7 @@ LoadDefinitions!({
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): aa.cls's, as
   // pdflatex gives it — 523.531pt in two 256.075pt columns, one column under `onecolumn`. Witness 1510.07016.
-  declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"));
+  declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"))?;
   // Its column flag: two columns unless `onecolumn` or `referee` (v7.0 :57, :91 `\ExecuteOptions{…twocolumn…}`,
   // :1334-1345 `\if@referee\onecolumn…\else\if@onecolumn\onecolumn\else\twocolumn`; v9.1 :70-77, :170-176, :190
   // geometry's `twocolumn`), which longtable's check reads (OD #1197).

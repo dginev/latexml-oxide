@@ -53,7 +53,7 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   if is_document_class("revtex") {
-    declare_revtex3_page();
+    declare_revtex3_page()?;
   }
   RequirePackage!("natbib", options => vec![String::from("numbers")]);
   RequirePackage!("revtex3_support");
@@ -72,7 +72,7 @@ LoadDefinitions!({
 /// `\documentclass{revtex}` (revtex_cls.rs) or `\documentstyle{revtex}` (revtex_sty.rs). The registers' 345pt read as
 /// the column made a `figure*` twice it (review rev79c2 finding 1; 128 of the census's 668 REVTeX 3 papers are
 /// `twocolumn`).
-pub(crate) fn declare_revtex3_page() {
+pub(crate) fn declare_revtex3_page() -> Result<()> {
   let preprint = lookup_bool("revtex3@preprint");
   let text = if preprint { 468.0 } else { 510.0 };
   let column = if preprint { 229.0 } else { 246.0 };
@@ -80,5 +80,5 @@ pub(crate) fn declare_revtex3_page() {
     column,
     text,
     last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn"),
-  );
+  )
 }

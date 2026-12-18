@@ -106,9 +106,9 @@ LoadDefinitions!({
   // column otherwise; `\onecolumngrid` regions follow (revtex4_support_sty.rs). Witness 2605.22754. The other
   // versions' pages are not known here: their rows follow the registers.
   if ["aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
-    declare_panel_page(242.26653, 513.11743, last_class_option(&["twocolumn", "onecolumn"]) == Some("twocolumn"));
+    declare_panel_page(242.26653, 513.11743, last_class_option(&["twocolumn", "onecolumn"]) == Some("twocolumn"))?;
   } else {
-    withdraw_panel_page();
+    withdraw_panel_page()?;
   }
   // No AASTeX's floats are centred, where REVTeX's are (`declare_panel_floats_centred`, revtex4_cls.rs): 6.x and 7.x
   // `\def\@xfloat@prep` again after revtex4-1, without its `\centering` (aastex6.cls:1042, aastex61.cls:1300,
@@ -138,7 +138,7 @@ LoadDefinitions!({
       "manuscript", "preprint", "preprint2", "aasms4", "aaspp4", "aas2pp4", "aj_pt4", "apjpt4",
     ]);
     let twocolumn = matches!(substyle, Some("preprint2" | "aas2pp4"));
-    declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn);
+    declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn)?;
     if twocolumn {
       RawTeX!(r"\global\@twocolumntrue");
     }

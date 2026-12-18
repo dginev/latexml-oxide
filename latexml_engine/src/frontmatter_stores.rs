@@ -9017,6 +9017,8 @@ LoadDefinitions!({
     // The body is the abstract's, for [`refused_environment_definition`]: the kernel's abstract is no environment
     // frame (`\@currenvir` stays the enclosing one).
     assign_value("lx_in_kernel_abstract", true, Some(Scope::Local));
+    // (set across the page where the class's title block holds it, as REVTeX's: `set_abstract_width`)
+    crate::latex_constructs::set_abstract_width()?;
     if lookup_bool("lx_abstract_begun") {
       assign_value("lx_abstract_begun", false, Some(Scope::Global));
       assign_value("lx@until@begun", "abstract", Some(Scope::Local));

@@ -576,6 +576,8 @@ pub fn digest_front_matter() -> Result<()> {
   // every path out, an `Err` one too)
   let recorder = FlushMeanings::begin();
   bgroup();
+  // (the title block is set across a two-column page, as `\twocolumn[\@maketitle]` sets it: `set_title_block_width`)
+  crate::latex_constructs::set_title_block_width()?;
   // (the `\thefootnote` in force, which a title field's marks are told against: `enter_title_footnotes`)
   crate::latex_constructs::begin_title_footnotes();
   // INTENTIONAL DIVERGENCE from Perl PR #2767 (KNOWN_PERL_ERRORS #30,

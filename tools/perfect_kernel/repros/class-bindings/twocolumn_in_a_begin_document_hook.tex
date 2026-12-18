@@ -1,0 +1,17 @@
+% mechanism: `\onecolumn`/`\twocolumn` in an `\AtBeginDocument` hook set the line registers, as everywhere after
+%   `\begin{document}` set them (latex.ltx:9479-9485 then the hooks; `set_document_column_registers`). The guard swaps
+%   the class line and the hook for `{article}` + `\AtBeginDocument{\twocolumn}`.
+% witness: review REV_TWOCOLPAGE S1 (`b9.tex`, `b1.tex`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors: here body=469/469/469 figs=469/469/469; swapped
+%          body=167.5/167.5/345 figs=345/167.5/345
+% engines: rust TWOCOLPAGE r1: 229.5/229.5/469 here (half width on a one-column page), 345 swapped; MAIN1390: 345
+% expect:  pdflatex's values
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\AtBeginDocument{\onecolumn}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+Body \W{body}
+\begin{figure*}\W{figs}\caption{C}\end{figure*}
+\end{document}

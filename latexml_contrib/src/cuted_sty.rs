@@ -21,6 +21,8 @@ LoadDefinitions!({
       note_aligned_line_end(document, "env")?;
       Ok(())
     },
+    // (set at the text width, `\columnwidth` the column: `\strip`'s `\hsize\textwidth \@parboxrestore`, :219-220)
+    before_digest => { set_text_block_width()?; },
     mode => "internal_vertical"
   );
 });

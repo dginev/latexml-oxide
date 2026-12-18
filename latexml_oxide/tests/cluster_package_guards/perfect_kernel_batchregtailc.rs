@@ -46,7 +46,7 @@ fn unclosed_pdf_switch_around_the_document_is_pdflatex() {
       &xml,
       "graphics",
       &[],
-      "<graphics candidates=\"fig.eps\" graphic=\"fig.eps\" options=\"width=345.0pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S0.F1.g1\"/>",
+      "<graphics candidates=\"fig.eps\" graphic=\"fig.eps\" options=\"width=252.0pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S0.F1.g1\"/>",
     );
   }
   let closed = tex

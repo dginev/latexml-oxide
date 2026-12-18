@@ -1,0 +1,20 @@
+% mechanism: `\twocolumn` in a one-column standard class halves its stated `\textwidth` less article.cls:627's 10pt
+%   `\columnsep` (latex.ltx:20456-20460), the header between at the text width (:20473-20474); `\onecolumn` puts the
+%   text width back (:20430-20434). The binding states its one-column `\textwidth` from its size file
+%   (`declare_standard_class_page`), so 345pt here is the page, not the kernel's placeholder.
+% witness: synthetic (QA14K3 sibling)
+% oracle:  pdflatex 0 errors: body=345/345/345 head=345/167.5/345 two=167.5/167.5/345 fig=167.5/167.5/345 one=345/345/345
+% engines: rust MAIN1390: 345pt everywhere (no register follows `\twocolumn`)
+% expect:  pdflatex's values
+% status:  RED (MAIN1390) -> GREEN (TWOCOLPAGE)
+% preload: ar5iv.sty
+\documentclass{article}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\twocolumn[\W{head}]
+B \W{two}
+\begin{figure}\W{fig}\caption{c}\end{figure}
+\onecolumn
+\W{one}
+\end{document}

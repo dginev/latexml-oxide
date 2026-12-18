@@ -22,7 +22,7 @@ LoadDefinitions!({
     245.26653,
     513.11743,
     last_declared_class_option(&["twocolumn", "onecolumn"]) != Some("onecolumn"),
-  );
+  )?;
   RequireResource!("ltx-apj.css");
   // emulateapj.cls loads no emulateapj.sty (the AASTeX 4/5 `\documentstyle[emulateapj]{aastex}` option, not in TeX Live),
   // so its commands are defined here without that file's load (Perl emulateapj.cls.ltxml:26 `RequirePackage('emulateapj')`,
