@@ -21,9 +21,31 @@
 //! escape outside strings (in a comment only without `mathescape`), `$…$` only in a comment. So `return $ y#$_{1}$#`
 //! (`escapeinside=##,mathescape`) prints a code `$` and a subscript, as arXiv's PDF (2105.01632, 19 Errors).
 //! `texcomments` is listings' `texcl`; an escape runs under minted's fallback `\PYG…` macros (minted.sty:1336-1353;
-//! 2602.03777); `autogobble` dedents the shown lines as Python's `textwrap.dedent` (`minted_autogobble`). Guards
-//! `perfect_kernel_batchmintedkeys::{minted_escapes_as_pygments_reads_them, minted_autogobble_strips_the_common_indent,
-//! minted_autogobble_dedents_the_shown_lines}`.
+//! 2602.03777); `autogobble` dedents as Python's `textwrap.dedent`, as the loaded version cuts (`minted_autogobble`).
+//! Guards `perfect_kernel_batchmintedkeys::{minted_escapes_as_pygments_reads_them,
+//! minted_autogobble_strips_the_common_indent, minted_autogobble_dedents_the_shown_lines}`.
+//!
+//! ## minted 2 and minted 3
+//!
+//! minted 3 (3.0.0, 2024/09/22, the latexminted rewrite) changed two things the binding draws differently: `autogobble`
+//! dedents the whole body before fancyvrb cuts at `firstline`/`lastline` (latexminted command_highlight.py:353-356),
+//! where minted 2 dedents the lines before the cut, the shown ones and those after apart (minted2.sty:950-954, the cut
+//! read as fancyvrb reads it, a number after expansion, fancyvrb.sty:159-182); and a `\newminted` environment reads
+//! `[<options>]` on its `\begin` line (minted.sty:1849-1866), where minted 2's takes no argument and fancyvrb errs on
+//! the text (minted2.sty:1157-1167, fancyvrb.sty:365-376). As the zref-clever binding (BM's design, DG 2026-12-17,
+//! FIDELITY_CHARTER §5), each version has its own internals, `\lx@minted@begin@vII`/`@vIII`,
+//! `\lx@minted@inputminted@…` and `\lx@minted@newminted@…`, and one block at the end of the package, when
+//! `\ver@minted.sty` holds the loaded file's date, makes `\begin{minted}`, `\inputminted` and `\newminted` those of
+//! minted 3 (`\@ifpackagelater{minted}{2024/09/22}`) or of minted 2; the rest is shared. A paper's own copy decides
+//! (12 of the 15 census papers shipping one ship minted 2, e.g. 2401.13772, 2609.21330; 2602.03777 ships 3.6.0); the
+//! TeX tree's otherwise (minted 3 from TeX Live 2025). minted 1.x (to 2011/09/17) is read as minted 2 with one Info,
+//! and no version steps aside: the raw minted needs shell escape, so every listing would be lost. Text after a
+//! `\begin` line's arguments is fancyvrb's to scan in both, an Error naming it (`fancyvrb_read_raw_lines`). Both
+//! versions' displays take the one cache path below (`minted_cached_display`). Guards
+//! `perfect_kernel_batchminteddispatch::{minted_v2_autogobble_dedents_the_shown_lines,
+//! minted_v3_autogobble_dedents_the_whole_body, minted_v2_firstline_macro_dedents_the_shown_lines,
+//! newminted_v2_begin_line_options_err, newminted_v3_reads_options_on_its_begin_line,
+//! minted_begin_line_after_an_open_escape_group_keeps_the_body}`. (OD #157)
 //!
 //! ## Pygments colors from a shipped cache
 //!
@@ -62,7 +84,8 @@
 //! mintinline_reads_an_argument_newline_as_a_space_and_hands_a_miss_to_lstinline}`. (OD #157)
 use latexml_package::{
   package::listings_sty::{
-    listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped, lst_scoped,
+    listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped,
+    lst_process_display_with, lst_scoped,
   },
   prelude::*,
 };
@@ -87,7 +110,7 @@ const MINTED_LST_RESET: &str = "mathescape=false,escapechar={},escapeinside={},t
                                 framesep=3pt,basicstyle=\\lx@minted@setupfont,lx@pygments=true";
 
 /// What a minted key does to the listings substrate. minted's keys are its own (minted.sty v3 :906-1037, minted2.sty
-/// v2.9 :638-731, the union: v2 for TeX Live 2021-2024, v3 from 2025); each is either a listings key of the same name
+/// v2.9 :638-731, the union of minted 2, to 2023/12/18, and minted 3, from 2024/09/22); each is either a listings key of the same name
 /// and output, mapped to the listings key that draws the same thing, or recorded and dropped, as a Pygments or layout
 /// option listings cannot show.
 #[derive(Clone, Copy)]
@@ -576,12 +599,27 @@ fn minted_lst_keys(
   kv
 }
 
+/// The minted version whose behaviour a `\lx@minted@…@v<version>` internal follows; the dispatch at the end of the
+/// package makes the public names those of the loaded version (OXIDIZED_DESIGN_DIVERGENCES #157).
+#[derive(Clone, Copy)]
+enum MintedVersion {
+  /// minted 2.0 to 2.9 (2013/07/30 to 2023/12/18; minted2.sty), and minted 1.x read as 2.
+  V2,
+  /// minted 3 (2024/09/22 on; minted.sty): the latexminted rewrite.
+  V3,
+}
+
 /// A display's code under `autogobble` (the last one given): Python's `textwrap.dedent`, which minted runs on it
-/// before Pygments (latexminted command_highlight.py:353-354; minted2.sty:920 `\minted@autogobble`), on the lines
-/// before `firstline`, the shown ones and those after `lastline` apart, as minted 2 does (minted2.sty:950-954), so the
-/// shown lines lose their own common indent. minted 3 dedents the whole body and fancyvrb cuts after (latexminted
-/// command_highlight.py:354; `VerbatimBuffer` resets the cut, fvextra.sty:1639-1643): row MINTEDAUTOGOBBLEV3.
-fn minted_autogobble(text: String, lang: Option<&Tokens>, own: &[Option<&Tokens>]) -> String {
+/// before Pygments (latexminted command_highlight.py:353-354; minted2.sty:920 `\minted@autogobble`). minted 2 dedents
+/// the lines before `firstline`, the shown ones and those after `lastline` apart (minted2.sty:950-954), so the shown
+/// lines lose their own common indent; minted 3 dedents the whole body and fancyvrb cuts after (latexminted
+/// command_highlight.py:353-356; `VerbatimBuffer` resets the cut, fvextra.sty:1639-1643).
+fn minted_autogobble(
+  text: String,
+  lang: Option<&Tokens>,
+  own: &[Option<&Tokens>],
+  version: MintedVersion,
+) -> Result<String> {
   let items = minted_key_items(&minted_options(lang, false, own));
   let last = |name: &str| items.iter().rfind(|(key, ..)| key == name);
   let on = last("autogobble").is_some_and(|(_, value, _)| {
@@ -590,28 +628,49 @@ fn minted_autogobble(text: String, lang: Option<&Tokens>, own: &[Option<&Tokens>
       .is_none_or(|v| v.to_string().trim() != "false")
   });
   if !on {
-    return text;
+    return Ok(text);
+  }
+  let lines: Vec<&str> = text.split('\n').collect();
+  if let MintedVersion::V3 = version {
+    return Ok(textwrap_dedent(&lines).join("\n"));
   }
   // fancyvrb's `\FancyVerbStartNum`/`\FancyVerbStopNum`, 0 when unset: `s = max(0, start-1)`, `e = max(s, stop)` or
   // the end (minted2.sty:950-951).
-  let number = |name: &str| {
-    last(name)
-      .and_then(|(_, value, _)| value.as_ref()?.to_string().trim().parse::<usize>().ok())
-      .unwrap_or(0)
+  let number = |name: &str| -> Result<usize> {
+    Ok(match last(name).and_then(|(_, value, _)| value.as_ref()) {
+      Some(value) => fancyvrb_line_number(value)?,
+      None => 0,
+    })
   };
-  let lines: Vec<&str> = text.split('\n').collect();
-  let start = number("firstline").saturating_sub(1).min(lines.len());
-  let stop = number("lastline");
+  let start = number("firstline")?.saturating_sub(1).min(lines.len());
+  let stop = number("lastline")?;
   let end = if stop > 0 {
     stop.max(start).min(lines.len())
   } else {
     lines.len()
   };
-  [&lines[..start], &lines[start..end], &lines[end..]]
-    .into_iter()
-    .flat_map(textwrap_dedent)
-    .collect::<Vec<_>>()
-    .join("\n")
+  Ok(
+    [&lines[..start], &lines[start..end], &lines[end..]]
+      .into_iter()
+      .flat_map(textwrap_dedent)
+      .collect::<Vec<_>>()
+      .join("\n"),
+  )
+}
+
+/// A `firstline`/`lastline` value as fancyvrb reads it (fancyvrb.sty:159-182): `\@tempcnta=0<value>\relax`, so the
+/// value expanded (`firstline=\fl`) is a number only when digits and at most one space make all of it; anything else
+/// is fancyvrb's start or stop string, which leaves the number unset (0 here).
+fn fancyvrb_line_number(value: &Tokens) -> Result<usize> {
+  let text = Expand!(value.clone()).to_string();
+  let text = text.trim();
+  let digits = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+  let rest = &text[digits..];
+  Ok(if rest.strip_prefix(' ').unwrap_or(rest).is_empty() {
+    text[..digits].parse().unwrap_or(0)
+  } else {
+    0
+  })
 }
 
 /// Python's `textwrap.dedent` on lines: the longest indent every non-blank line starts with removed, a line of blanks
@@ -749,66 +808,12 @@ LoadDefinitions!({
   // lst_process_display directly with the file contents, mirroring
   // what `\begin{lstlisting}` does internally but with our string in
   // place of the read_raw_lines call.
-  DefMacro!("\\inputminted[]{}{}", sub[(opts, lang, file_arg)] {
-    // The file name is expanded, as minted's `\input` of it does and as
-    // `\lstinputlisting` does: tcolorbox's minted library reads a listing back
-    // from `\minted@outputdir <jobname>.listing` (tcbminted.code.tex:49-55), and
-    // the unexpanded `\minted@outputdir` missed the file, an empty listing
-    // (tkz-grapheur-examples-integrals, 32 manuals of sweep #122; Perl alike).
-    let file_str = Expand!(file_arg).to_string();
-    // Read as `\lstinputlisting` reads (Perl listingsReadRawFile): the
-    // session's virtual file store first (a file written by
-    // `filecontents`/`\VerbatimOut` lives only there, batch 56cv), then
-    // `find_file` — whose extensionless hit may itself be a store key
-    // (tutodoc-en/fr) — and an `I/O` error when the file is nowhere (minted.sty
-    // :1420 `\minted@error{Cannot find input file …}`).
-    let contents = listings_read_raw_file(file_str.trim())?.unwrap_or_default();
-    let contents = minted_autogobble(contents, Some(&lang), &[opts.as_ref()]);
-    // The language and the options apply as `\begin{minted}`'s do (minted.sty `\inputminted` typesets the file as
-    // that environment's body; Perl's binding expands to `\begin{minted}{lang}`): `[firstline=2]` starts at the
-    // file's second line. tcolorbox's minted engine hands every listing minted's own keys (`autogobble`, `fontsize`,
-    // tcbminted.code.tex:114). Guard
-    // `perfect_kernel_batchmintedkeys::inputminted_applies_its_options`.
-    let kv = minted_lst_keys(Some(&lang), false, true, &[opts.as_ref()]);
-    bgroup();
-    let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
-    reset.extend(kv.iter().cloned());
-    reset.push(T_END!());
-    digest(Tokens::new(reset))?;
-    assign_value(
-      "current_environment",
-      Stored::String(pin("lstlisting")),
-      None,
-    );
-    def_macro(
-      T_CS!("\\@currenvir"),
-      None,
-      Tokens!(T_OTHER!("lstlisting")),
-      None,
-    )?;
-    // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
-    // uncolored listings display on a cache miss / no `_minted/`.
-    let result = match minted_cached_display(Some(&lang), &[opts.as_ref()], &contents) {
-      Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
-      None => lst_process_display_scoped(None, &contents),
-    };
-    // The expansion-time `bgroup()` above only scopes the key activation and
-    // is closed HERE; the listing's own group is the `\begingroup` TOKEN +
-    // `\lx@lst@activate` emitted in stream order and closed by `\endgroup`
-    // (`lst_scoped`) — `\begin{lstlisting}`'s 54x/55k contract. The former
-    // align-neutral `\lx@hidden@egroup` closer (a) once got a `}` appended
-    // that closed a tcolorbox/minipage around `\inputminted` (26-doc sweep-37
-    // regression: algxpar-doc, tikzducks-doc, biblatex-oxref ×4, tcolorbox
-    // posters) and (b) in a `p{}` cell hit the VBoxContents mode-switch frame
-    // ("`\lx@hidden@egroup` Attempt to close a group that switched to mode
-    // internal_vertical"). Guards:
-    // `perfect_kernel_batch54::{inputminted_inside_a_minipage_keeps_its_box,
-    // minted_in_a_p_column_keeps_the_cell}`.
-    egroup()?;
-    let mut out = lst_group_opener_keys("lstlisting", kv);
-    out.push(T_CS!("\\minted@styledeffallback"));
-    out.extend(result);
-    Ok(Tokens::new(out))
+  // `\inputminted` of each version (`minted_inputminted`), made the public name by the dispatch below.
+  DefMacro!("\\lx@minted@inputminted@vII[]{}{}", sub[(opts, lang, file_arg)] {
+    minted_inputminted(opts, lang, file_arg, MintedVersion::V2)
+  });
+  DefMacro!("\\lx@minted@inputminted@vIII[]{}{}", sub[(opts, lang, file_arg)] {
+    minted_inputminted(opts, lang, file_arg, MintedVersion::V3)
   });
   def_macro_noop("\\listoflistings")?;
   DefMacro!("\\listingscaption", "Listing");
@@ -844,7 +849,9 @@ LoadDefinitions!({
   // `\name[opts]{file}` (default `\<lang>file`) as `\inputminted[<opts>,<its own>]{lang}{file}` (minted.sty:1897-1909;
   // the former `\let` of the name to `\inputminted` took `[name]` for a control sequence and dropped the language).
   //
-  // A `\newminted` environment is minted's own (minted.sty:1849-1866): `\VerbatimEnvironment`, an optional argument on
+  // A `\newminted` environment is minted's own, of each version. minted 2's (minted2.sty:1157-1167) takes no argument:
+  // `[…]` on its `\begin` line is text fancyvrb discards with an Error (`\lx@minted@nmd@def@vII`). minted 3's
+  // (minted.sty:1849-1866): `\VerbatimEnvironment`, an optional argument on
   // the `\begin` line only (fvextra's `\FVExtraReadOArgBeforeVEnv`, so a first code line opening with `[` is code), then
   // `\begin{minted}[<\newminted options>,<its own>]{lang}` and its active end of line; the `*` form takes its options
   // as an argument. `\begin{minted}` reads to `\end{\FV@EnvironName}`, so a wrapper declaring `\VerbatimEnvironment`
@@ -866,11 +873,16 @@ LoadDefinitions!({
 \def\lx@minted@nmi@noopt#1#2{\lx@minted@nmi@def{#1inline}{#1}{#2}}
 \def\lx@minted@nmi@opt[#1]#2#3{\ifstrempty{#1}{\lx@minted@nmi@def{#2inline}}{\lx@minted@nmi@def{#1}}{#2}{#3}}
 \def\lx@minted@nmi@def#1#2#3{\expandafter\def\csname #1\endcsname{\FVExtraReadOArgBeforeVArg{\lx@minted@mintinline{#2}{#3}}}}
-\def\newminted{\@ifnextchar[\lx@minted@nmd@opt\lx@minted@nmd@noopt}
-\def\lx@minted@nmd@noopt#1#2{\lx@minted@nmd@def{#1code}{#1}{#2}}
-\def\lx@minted@nmd@opt[#1]#2#3{\ifstrempty{#1}{\lx@minted@nmd@def{#2code}}{\lx@minted@nmd@def{#1}}{#2}{#3}}
+\def\lx@minted@newminted#1{\@ifnextchar[{\lx@minted@nmd@opt#1}{\lx@minted@nmd@noopt#1}}
+\def\lx@minted@nmd@noopt#1#2#3{#1{#2code}{#2}{#3}}
+\def\lx@minted@nmd@opt#1[#2]#3#4{\ifstrempty{#2}{#1{#3code}}{#1{#2}}{#3}{#4}}
+\def\lx@minted@newminted@vII{\lx@minted@newminted\lx@minted@nmd@def@vII}
+\def\lx@minted@newminted@vIII{\lx@minted@newminted\lx@minted@nmd@def@vIII}
+\def\lx@minted@nmd@def@vII#1#2#3{%
+  \newenvironment{#1}{\VerbatimEnvironment\begin{minted}[#3]{#2}}{\end{minted}}%
+  \newenvironment{#1*}[1]{\VerbatimEnvironment\begin{minted}[#3,##1]{#2}}{\end{minted}}}
 \begingroup\catcode`\^^M=\active%
-\gdef\lx@minted@nmd@def#1#2#3{%
+\gdef\lx@minted@nmd@def@vIII#1#2#3{%
   \expandafter\def\csname #1@i\endcsname##1{\begin{minted}[#3,##1]{#2}^^M}%
   \newenvironment{#1}{\VerbatimEnvironment\FVExtraReadOArgBeforeVEnv{\csname #1@i\endcsname}}{\end{minted}}%
   \newenvironment{#1*}[1]{\VerbatimEnvironment\begin{minted}[#3,##1]{#2}}{\end{minted}}}%
@@ -1011,11 +1023,14 @@ LoadDefinitions!({
   // `\end{minted}`).
   use latexml_core::stomach::bgroup;
   use latexml_package::package::listings_sty::{
-    listings_read_raw_lines, listings_read_raw_string, lst_process_display_with,
-    settle_verbatim_brace_ledger,
+    fancyvrb_read_raw_lines, listings_read_raw_string, settle_verbatim_brace_ledger,
   };
-  {
-    let cs = T_CS!("\\begin{minted}");
+  // `\begin{minted}` of each version, made the public name by the dispatch below.
+  for (name, version) in [
+    ("\\lx@minted@begin@vII", MintedVersion::V2),
+    ("\\lx@minted@begin@vIII", MintedVersion::V3),
+  ] {
+    let cs = T_CS!(name);
     // `\begin{minted}[opts]{language}`. Previously the `[opts]` were dropped, so
     // `escapeinside=!!` never reached the listings tokenizer: an inline
     // `!$\label{…}$!` was emitted as literal code, its `\label` never ran, and
@@ -1078,9 +1093,10 @@ LoadDefinitions!({
           } else {
             "minted".to_string()
           };
-        let text = minted_autogobble(listings_read_raw_lines(&env_name), lang.as_ref(), &[
-          opts.as_ref()
-        ]);
+        // Text after the `\begin` line's arguments is fancyvrb's to scan (both versions); minted 3's `VerbatimBuffer`
+        // reads a `[` there as options (fancyvrb.sty:93-98), minted 2's `VerbatimOut` errs (minted2.sty:1133).
+        let raw = fancyvrb_read_raw_lines(&env_name, matches!(version, MintedVersion::V3));
+        let text = minted_autogobble(raw, lang.as_ref(), &[opts.as_ref()], version)?;
         // Beyond-Perl: if a `_minted/` frozencache holds this block's Pygments
         // colors (content-match on the normalized body), emit colored listing
         // lines; otherwise keep the exact uncolored listings path.
@@ -1105,9 +1121,9 @@ LoadDefinitions!({
       },
     )));
     def_macro(cs, params, expansion, None)?;
-    DefMacro!(T_CS!("\\end{minted}"), None, Tokens!());
-    DefMacro!(T_CS!("\\endminted"), None, Tokens!());
   }
+  DefMacro!(T_CS!("\\end{minted}"), None, Tokens!());
+  DefMacro!(T_CS!("\\endminted"), None, Tokens!());
   // minted.sty:1931-1944: `listing` is a float type of its own, numbered apart from the figures (within the
   // `section`/`chapter` option's counter): with the `newfloat` option newfloat's `\DeclareFloatingEnvironment
   // [fileext=lol,placement=tbp]{listing}` (2411.16612), else float.sty's `\newfloat{listing}{tbp}{lol}` named
@@ -1131,7 +1147,106 @@ LoadDefinitions!({
       r"\newfloat{{listing}}{{tbp}}{{lol}}{within}\floatname{{listing}}{{\listingscaption}}"
     ));
   }
+  // A minted before 2.0 (1.x, to 2011/09/17), bound as minted 2: one Info naming the version (`\ver@minted.sty`).
+  DefPrimitive!("\\lx@minted@readasvII", sub[()] {
+    let provided = Expand!(Tokens!(T_CS!("\\ver@minted.sty"))).to_string();
+    let version = provided
+      .split_whitespace()
+      .find(|word| {
+        word
+          .strip_prefix('v')
+          .is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+      })
+      .map(|version| s!(" {version}"))
+      .unwrap_or_default();
+    Info!(
+      "bindings",
+      "minted.sty",
+      s!("minted.sty{version} predates minted 2.0 (2013/07/30); its commands are read as minted 2's")
+    );
+  });
+  // The dispatch (BM's design, as zref_clever_sty.rs; OXIDIZED_DESIGN_DIVERGENCES #157): at the end of the package, when
+  // `\ver@minted.sty` holds the date the loaded minted provides, `\@ifpackagelater` makes `\begin{minted}`,
+  // `\inputminted` and `\newminted` the internals of minted 3 (3.0.0, 2024/09/22, on) or of minted 2. The other names
+  // are shared; `\newmintedfile`, `\newminted*` and tcolorbox's minted engine reach the version through the names they
+  // call. No version steps aside: the raw minted needs shell escape, so every listing would be lost.
+  RawTeX!(
+    r"\def\lx@minted@bind#1{%
+  \global\expandafter\let\csname begin{minted}\expandafter\endcsname\csname lx@minted@begin@#1\endcsname
+  \global\expandafter\let\expandafter\inputminted\csname lx@minted@inputminted@#1\endcsname
+  \global\expandafter\let\expandafter\newminted\csname lx@minted@newminted@#1\endcsname}
+\AtEndOfPackage{\@ifpackagelater{minted}{2024/09/22}{\lx@minted@bind{vIII}}%
+  {\@ifpackagelater{minted}{2013/07/30}{}{\lx@minted@readasvII}\lx@minted@bind{vII}}}"
+  );
 });
+
+/// `\inputminted[<opts>]{<lang>}{<file>}` of minted `version`.
+fn minted_inputminted(
+  opts: Option<Tokens>,
+  lang: Tokens,
+  file_arg: Tokens,
+  version: MintedVersion,
+) -> Result<Tokens> {
+  // The file name is expanded, as minted's `\input` of it does and as
+  // `\lstinputlisting` does: tcolorbox's minted library reads a listing back
+  // from `\minted@outputdir <jobname>.listing` (tcbminted.code.tex:49-55), and
+  // the unexpanded `\minted@outputdir` missed the file, an empty listing
+  // (tkz-grapheur-examples-integrals, 32 manuals of sweep #122; Perl alike).
+  let file_str = Expand!(file_arg).to_string();
+  // Read as `\lstinputlisting` reads (Perl listingsReadRawFile): the
+  // session's virtual file store first (a file written by
+  // `filecontents`/`\VerbatimOut` lives only there, batch 56cv), then
+  // `find_file` — whose extensionless hit may itself be a store key
+  // (tutodoc-en/fr) — and an `I/O` error when the file is nowhere (minted.sty
+  // :1420 `\minted@error{Cannot find input file …}`).
+  let contents = listings_read_raw_file(file_str.trim())?.unwrap_or_default();
+  let contents = minted_autogobble(contents, Some(&lang), &[opts.as_ref()], version)?;
+  // The language and the options apply as `\begin{minted}`'s do (minted.sty `\inputminted` typesets the file as
+  // that environment's body; Perl's binding expands to `\begin{minted}{lang}`): `[firstline=2]` starts at the
+  // file's second line. tcolorbox's minted engine hands every listing minted's own keys (`autogobble`, `fontsize`,
+  // tcbminted.code.tex:114). Guard
+  // `perfect_kernel_batchmintedkeys::inputminted_applies_its_options`.
+  let kv = minted_lst_keys(Some(&lang), false, true, &[opts.as_ref()]);
+  bgroup();
+  let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
+  reset.extend(kv.iter().cloned());
+  reset.push(T_END!());
+  digest(Tokens::new(reset))?;
+  assign_value(
+    "current_environment",
+    Stored::String(pin("lstlisting")),
+    None,
+  );
+  def_macro(
+    T_CS!("\\@currenvir"),
+    None,
+    Tokens!(T_OTHER!("lstlisting")),
+    None,
+  )?;
+  // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
+  // uncolored listings display on a cache miss / no `_minted/`.
+  let result = match minted_cached_display(Some(&lang), &[opts.as_ref()], &contents) {
+    Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
+    None => lst_process_display_scoped(None, &contents),
+  };
+  // The expansion-time `bgroup()` above only scopes the key activation and
+  // is closed HERE; the listing's own group is the `\begingroup` TOKEN +
+  // `\lx@lst@activate` emitted in stream order and closed by `\endgroup`
+  // (`lst_scoped`) — `\begin{lstlisting}`'s 54x/55k contract. The former
+  // align-neutral `\lx@hidden@egroup` closer (a) once got a `}` appended
+  // that closed a tcolorbox/minipage around `\inputminted` (26-doc sweep-37
+  // regression: algxpar-doc, tikzducks-doc, biblatex-oxref ×4, tcolorbox
+  // posters) and (b) in a `p{}` cell hit the VBoxContents mode-switch frame
+  // ("`\lx@hidden@egroup` Attempt to close a group that switched to mode
+  // internal_vertical"). Guards:
+  // `perfect_kernel_batch54::{inputminted_inside_a_minipage_keeps_its_box,
+  // minted_in_a_p_column_keeps_the_cell}`.
+  egroup()?;
+  let mut out = lst_group_opener_keys("lstlisting", kv);
+  out.push(T_CS!("\\minted@styledeffallback"));
+  out.extend(result);
+  Ok(Tokens::new(out))
+}
 
 /// minted's float options (minted.sty:155-165, read by `\ProcessPgfOptions{/minted/pkg}`, :282): `newfloat`
 /// (`newfloat/.is if`: alone or `=true`; `=false` turns it off) and the listing counter's `within`, `chapter` or

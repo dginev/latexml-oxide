@@ -5,7 +5,10 @@
 //! `minted_ignores_the_document_listings_layout`.
 use latexml::util::test::{assert_element, check_requirements, convert_with};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batchminteddispatch::{MINTED_2_9, convert_beside},
+};
 
 fn convert(tex: &str) -> (String, String) { convert_with(tex, Some("ar5iv.sty")) }
 
@@ -423,15 +426,17 @@ fn minted_autogobble_strips_the_common_indent() {
 /// `\inputminted` and `{minted}` (review r1 S1, probe q3).
 /// Distinct from `minted_autogobble_strips_the_common_indent`: the cut moves the margin. RED on MINTEDKEYS r1:
 /// "        a = 1", "    a = 1", "    a = 1".
+/// Beside minted 2.9's stand-in (`perfect_kernel_batchminteddispatch`): minted 2's rule, whatever the host's minted.
 #[test]
 fn minted_autogobble_dedents_the_shown_lines() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/minted_autogobble_dedents_the_shown_lines.tex"
+    ),
+    MINTED_2_9,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/minted_autogobble_dedents_the_shown_lines.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,

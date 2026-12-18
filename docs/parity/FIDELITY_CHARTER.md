@@ -299,6 +299,8 @@ missing image, a broken `\ref` or `\cite`, and the like — the fixes are usuall
   read, checks the version loaded and `\let`s or defines each public name to the matching internal. DG 2026-12-17: the
   version is the package's `\Provides…` date, read with LaTeX's `\@ifpackagelater{<pkg>}{<date>}`; no probing for what a
   version happens to define; where no range fits (before the first, or no date) the binding steps aside with one Info.
+  Where the raw package cannot run in LaTeXML, stepping aside would lose the content: the oldest range binds instead,
+  with the Info (minted needs shell escape; 1.x is read as 2, OD #157).
   Worked example: zref-clever (`zref_clever_sty.rs`, OD #1309), its ranges 0.4.0-0.4.9 and 0.5.0 on (0.5.0 renamed the
   variant setting), the `e` variants (which 0.4.0-0.4.2 lack) made for every bound range, stepping aside before 0.4.0
   and for a copy with no date.

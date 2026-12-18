@@ -20,7 +20,7 @@ macro_rules! repro {
 }
 
 /// Each `<p>` and `<listingline>` of `xml`, in document order, as `tag: text` (markup aside, whitespace collapsed).
-fn lines_and_paragraphs(xml: &str) -> Vec<String> {
+pub(super) fn lines_and_paragraphs(xml: &str) -> Vec<String> {
   let mut out = Vec::new();
   let mut rest = xml;
   while let Some(start) = ["<p>", "<p ", "<listingline"]

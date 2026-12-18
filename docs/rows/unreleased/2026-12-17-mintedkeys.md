@@ -68,14 +68,6 @@ v0.8.1:
   - MINTEDFIRSTAFTERLAST — [binding] `firstline` past `lastline`: fancyvrb prints from `firstline` on, listings
     nothing: `\begin{minted}[firstline=3,lastline=2]{python}` over three lines prints none, pdflatex the third.
     Synthetic; 1
-  - MINTEDAUTOGOBBLEV3 — [binding] `autogobble` with `firstline`/`lastline` follows minted 2 (the shown lines dedented
-    apart, minted2.sty:950-954); minted 3 dedents the whole body before fancyvrb cuts (latexminted
-    command_highlight.py:354; `VerbatimBuffer` resets the cut, fvextra.sty:1639-1643), so under TeX Live 2025+ a cut
-    that drops the least-indented lines keeps the shown lines' indent. Fix shape: per-version internals behind one
-    dispatch on the loaded minted version (BM 2026-12-17, as zref-clever). Synthetic, no A/B paper; 1
-  - MINTEDFIRSTLINEMACRO — [binding] `firstline=\fl` (a macro) cuts in listings but `minted_autogobble` reads it as
-    unset (`.parse::<usize>()`), so the shown lines keep their indent where minted 2 (`\numexpr`, fancyvrb.sty:160)
-    dedents them. Fix: expand the value before parsing. Synthetic; 1
 
 ## Closes
 

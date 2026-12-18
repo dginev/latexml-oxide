@@ -807,6 +807,8 @@ mod perfect_kernel_batchmeaningprotect;
 mod perfect_kernel_batchmem1;
 /// MINTEDCACHEV2: minted's cached Pygments colours are read from any cache layout a paper ships.
 mod perfect_kernel_batchmintedcachev2;
+/// MINTEDDISPATCH: minted's version-dependent commands are per-version internals behind one dispatch on its date.
+mod perfect_kernel_batchminteddispatch;
 /// MINTEDKEYS: minted's own keys map to listings' or are dropped, and reach every minted command (`\setminted`,
 /// `\inputminted`, `\mint`, `\mintinline`, `\newmint`).
 mod perfect_kernel_batchmintedkeys;

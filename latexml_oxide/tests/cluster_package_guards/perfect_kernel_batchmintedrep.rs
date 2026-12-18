@@ -1,25 +1,28 @@
 //! Red/green guards for batch MINTEDREP: fvextra's `\FVExtraReadOArgBeforeVEnv` tells a `\newminted` environment's
 //! `\begin` line from its first body line by the input line. Repro under `tools/perfect_kernel/repros/listings-algorithms/`.
-use latexml::util::test::{assert_element, check_requirements, convert_with};
+use latexml::util::test::assert_element;
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
-
-fn convert(tex: &str) -> (String, String) { convert_with(tex, Some("ar5iv.sty")) }
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batchminteddispatch::{MINTED_3_7, convert_beside},
+};
 
 /// fvextra.sty:496-519: after a `\begin` line ending in `%` the text read to the line's end is the body's first line
 /// whatever it holds, kept with a Warning (OD #61 ex-#521), even when it names `\begin{pythoncode}`; text on the
 /// `\begin` line itself, with no `%` after it, keeps fvextra's Error however the `\begin` is spelled
 /// (`\begin {pythoncode}`). RED on MAIN1348:
 /// 2 errors, 1 warning, the lines naming `\begin{pythoncode}` dropped, "\begin {pythoncode} junk" printed as code.
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn newminted_begin_line_is_told_by_its_line() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_begin_line_is_told_by_its_line.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_begin_line_is_told_by_its_line.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (1, 2), "{log}");
   assert_eq!(
     log
