@@ -54,6 +54,7 @@ LoadDefinitions!({
   LoadClass!("book");
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
   ams_support_sty::declare_ams_normal_size()?;
+  ams_support_sty::mark_ams_class_compatibility();
   RequirePackage!("ams_support");
   // amsbook.cls:222-223: the class's own indent, 18pt, after the base class's size file.
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");

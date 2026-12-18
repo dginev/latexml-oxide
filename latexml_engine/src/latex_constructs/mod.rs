@@ -227,7 +227,20 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 ///     mechanism not present in Perl). False when the CS was undefined (no prior locator → no lock
 ///     to bypass).
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
-  if is_definable(cs) {
+  definable_latex(cs, is_definable(cs))
+}
+
+/// [`is_definable_latex`] without the 2.09 compatibility bypass, for `\newenvironment`: Perl's refuses any defined
+/// `\name` by `IsDefined` (latex_constructs.pool.ltxml:2793), under `\documentstyle` too. LaTeX's `\@newenv` refuses
+/// only the `\begin` code ("Command \foo already defined") and takes the new `\end` code (latex.ltx:1324-1331); ours,
+/// as Perl's, refuses both (row NEWENVREFUSEDEND). The admits below stay: an autoload trigger does not block it
+/// (1907.04260), nor does a plain-defined name (`\cases`; Perl and LaTeX refuse it: row NEWENVPLAIN).
+pub fn is_definable_latex_without_compatibility(cs: &Token) -> Result<(bool, bool)> {
+  definable_latex(cs, is_definable_without_compatibility(cs))
+}
+
+fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
+  if definable {
     return Ok((true, false));
   }
   // latex.ltx:1296-1297 `\@ifdefinable` names `#1` by `\expandafter\@gobble\string#1`, empty for an active character,

@@ -1433,23 +1433,21 @@ pub(crate) fn load() -> Result<()> {
   sub[(star, name, nargs, opt, begin, end)] {
     let name = { Expand!(name).to_string() };
     let name_cs = T_CS!(format!("\\{name}"));
-    // Use `is_definable_latex` (not a bare `IsDefined!`) so an autoload TRIGGER
+    // Use `is_definable_latex_without_compatibility` (not a bare `IsDefined!`) so an autoload TRIGGER
     // for `\<name>` (installed by `def_autoload`, e.g. `\align`→amsmath) does NOT
     // block the user's `\newenvironment`. Perl's analogous `DefAutoload` entries
     // live in OmniBus.cls.ltxml (not loaded for typical papers), so there `\align`
-    // is genuinely undefined and `\newenvironment{align}{…}` SUCCEEDS. `\newcommand`
-    // already uses this check; `\newenvironment` must match. Witness 1907.04260
+    // is genuinely undefined and `\newenvironment{align}{…}` SUCCEEDS. Witness 1907.04260
     // (iopart + amssymb): `\newenvironment{align}{\begin{eqnarray}}{\end{eqnarray}}`
     // was silently ignored because amssymb→amsfonts left the `\align` autoload
     // trigger in place; the doc then ran amsmath's `align`, and a following
     // `\cases`-equation desynced math mode → 71-error cascade. Perl: 0 (its `align`
-    // is the author's eqnarray wrapper).
-    let (definable, _plain_origin) = is_definable_latex(&name_cs)?;
+    // is the author's eqnarray wrapper). Without the 2.09 bypass, as Perl's `IsDefined` (:2793): under
+    // `\documentstyle` a defined environment is refused too (row NEWENVCOMPAT; guard
+    // `perfect_kernel_batchnewenvcompat::compat_newenvironment_over_defined_is_refused`).
+    let (definable, _plain_origin) = is_definable_latex_without_compatibility(&name_cs)?;
     // (a paper's longtable copy keeps its own `{longtable}`: `state::copy_provides_environment_yields`)
     let definable = definable || copy_provides_environment_yields(&name_cs);
-    if definable && drops_looping_redefinition(&name_cs, &begin, "\\newenvironment") {
-      return Ok(vec![]);
-    }
     if !definable {
       let is_locked = lock_holds_against(&s!("\\{name}"), || opt.as_ref().is_some_and(|d| !d.is_empty())) ||
        lookup_bool(&s!("\\begin{{{}}}:locked",name));

@@ -3,7 +3,8 @@
 //! is dropped when its body would make the command expand into itself; LaTeX keeps the defined command. Repros
 //! `tools/perfect_kernel/repros/macro-state/compat_*`. Each guard is one code path: the witnesses' binding chain
 //! (`\mathbb`→`\Bbb`), the chain's own links (a macro's head, a `\let` copy, `\protect`), the sibling declarators
-//! (`\providecommand`, `\newenvironment`), the package declarators (xargs, etoolbox).
+//! (`\providecommand`; `\newenvironment`, refused with no bypass since NEWENVCOMPAT), the package declarators (xargs,
+//! etoolbox).
 use latexml::util::test::convert_with;
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
@@ -69,19 +70,26 @@ fn compat_loop_test_follows_heads_and_let_copies() {
   assert!(xml.contains("<p>a1 b2 c3 dy e5z</p>"), "{xml}");
 }
 
-/// The sibling declarators on the bypass: `\providecommand{\mathbb}[1]{\Bbb{#1}}` drops its loop silently (LaTeX
-/// keeps a defined command silently), `\newenvironment{foo}` through `\viafoo`→`\foo` with the Warning. Red on
-/// MAIN1368: `Fatal:Timeout:Recursion`.
+/// The sibling declarators: `\providecommand{\mathbb}[1]{\Bbb{#1}}` on the bypass drops its loop silently (LaTeX
+/// keeps a defined command silently); `\newenvironment{foo}` through `\viafoo`→`\foo` is refused before any loop test,
+/// with Perl's `Info:ignore` (no bypass, latex_constructs.pool.ltxml:2793; NEWENVCOMPAT, where LOOP423C1 dropped it
+/// with a Warning). Red on MAIN1368: `Fatal:Timeout:Recursion`.
 #[test]
-fn compat_provide_and_newenvironment_drop_their_loops() {
+fn compat_provide_drops_its_loop_and_newenvironment_is_refused() {
   let (log, xml) = convert_with(
-    repro!("compat_provide_and_newenvironment_loops_are_dropped"),
+    repro!("compat_provide_loop_dropped_newenvironment_refused"),
     None,
   );
-  assert_eq!(counts(&log), (0, 1), "{log}");
-  assert_eq!(warnings(&log), [
-    "Warning:ignore:\\foo Ignoring redefinition (\\newenvironment) of \\foo: through \\viafoo it would expand into itself"
-  ]);
+  assert_eq!(counts(&log), (0, 0), "{log}");
+  let infos: Vec<&str> = log
+    .lines()
+    .filter(|l| l.starts_with("Info:ignore:"))
+    .collect();
+  assert_eq!(
+    infos,
+    ["Info:ignore:foo Ignoring redefinition (\\newenvironment) of Environment \"foo\""],
+    "{log}"
+  );
   let p = concat!(
     "<p><Math mode=\"inline\" tex=\"\\mathbb{R}\" text=\"R\" xml:id=\"p1.m1\">\n        <XMath>\n",
     "          <XMTok font=\"blackboard\" role=\"UNKNOWN\">R</XMTok>\n        </XMath>\n      </Math> A[x]B</p>"

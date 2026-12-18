@@ -853,6 +853,8 @@ mod perfect_kernel_batchne5;
 mod perfect_kernel_batchne6;
 mod perfect_kernel_batchne7;
 mod perfect_kernel_batchne8;
+/// NEWENVCOMPAT: under `\documentstyle` `\newenvironment` refuses a defined environment, as Perl does.
+mod perfect_kernel_batchnewenvcompat;
 /// NEXT397: `\astroncite` under the locked `\cite`, aipproc's `\affiliationmark`, elsart.sty's switches, `\verb` in an arg.
 mod perfect_kernel_batchnext397;
 mod perfect_kernel_batchnl1;

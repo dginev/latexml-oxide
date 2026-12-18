@@ -1,0 +1,14 @@
+% mechanism: under an AMS class's \documentstyle there is no {proof} (amsart.cls:1917-1921 \let\proof\relax; Perl
+%   amsthm.sty.ltxml:177-192, under any \documentstyle), so a \documentstyle{amsart} paper's own \newenvironment{proof} defines it, now that
+%   \newenvironment refuses a defined environment there (NEWENVCOMPAT) where the bypass used to replace ours.
+% witness: math0001050, math0407426, math0503559, math9409232, math9906198 (\documentstyle{amsart} + own {proof})
+% oracle:  pdflatex: 2 "!" (amstex's \negmedspace, \negthickspace already defined), none for \proof; "A[x]B"
+% engines: rust MAIN1368: "A[x]B" (the bypass); NEWENVCOMPAT without the amsthm port: Info:ignore:proof, amsthm's
+%          proof "x∎"; perl 0.8.8: "A[x]B", no Info
+% expect:  0 errors, 0 warnings, no Info:ignore:proof; "A[x]B"
+% status:  GREEN (MAIN1368, through the bypass) -> RED (the \newenvironment fix alone) -> GREEN (NEWENVCOMPAT)
+\documentstyle{amsart}
+\newenvironment{proof}{[}{]}
+\begin{document}
+A\begin{proof}x\end{proof}B
+\end{document}
