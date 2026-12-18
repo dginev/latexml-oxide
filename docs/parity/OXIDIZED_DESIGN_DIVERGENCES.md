@@ -3340,6 +3340,9 @@ KNOWN_PERL_ERRORS #89.
 stages allow, and recorded as metadata where post-processing needs it — replacing today's per-cite post-pass
 (crossref.rs:2182 `make_bibcite`).
 
+Two shows are exempt from this collapse — biblatex's field cite and a textual numeric show whose entries carry no keytag
+(OD #786, BLXCITEFORMS).
+
 ### 124. Content injected into `\@maketitle` is recovered, not discarded
 
 **Perl** discards `\@maketitle` wholesale. LaTeXML replaces the LaTeX kernel's
@@ -15648,6 +15651,14 @@ Foundations Program [HoTT]", where the link was empty ("Sterling and Harper []")
 bracket (with natbib's `,` between them, where alphabetic's `\multicitedelim` is `; `: row CITEMULTIDELIM). Witnesses
 2202.12012, 1612.02057, 2402.00791, 2503.17572, 1405.2249. Guards
 `perfect_kernel_batchbiblatexcitet::*`.
+
+biblatex field cites (BLXCITEFORMS, 2026-12-18): outside author-year styles `\citeyear`, `\citetitle` and `\citefield`
+carry the brackets as the bibref's two phrases (`biblatex_sty.rs` `blx_field_bibref`), and post shows an entry that
+lacks the field as "[N]" (`crossref.rs` `field_label_show`, `BibciteDatum::lacks`), where Perl's CrossRef.pm:541
+rewrites a nameless entry's show to `refnum` and the field show printed a bare "3"; that field show, and a textual
+numeric show whose entries carry no keytag either, are exempt from #123's numeric collapse. natbib, plain `\cite` and
+revtex citations emit no such phrases and are unchanged. Guard
+`perfect_kernel_batchblxciteforms::numeric_field_cite_without_the_field_keeps_the_label`; KNOWN_PERL_ERRORS #1477.
 
 ### 787. → SYNC_STATUS "Rust Error Fixes" (a port-bug fix: nicematrix's `\Block{i-j}<tokens>{content}` sets the tokens before the content (Perl: no nicematrix binding))
 

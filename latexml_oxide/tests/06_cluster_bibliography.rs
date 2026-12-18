@@ -797,14 +797,19 @@ fn cluster_biblatex_authoryear() {
 
   let x = convert_to_xml_contrib("tests/cluster_regressions/biblatex_ay/num.tex");
   // Numeric style: sequential labels, NO author-year relabeling, and the
-  // fallback \cite path (keys preserved; multicite keys comma-joined).
+  // fallback \cite path (keys preserved). A multicite list sets each group's
+  // label apart by numeric.cbx:6's `\multicitedelim` ", " in one pair of brackets
+  // (numeric.cbx:156), not every key in one `\cite` as Perl's `_joined_keys`
+  // (KNOWN_PERL_ERRORS #1477).
   assert!(
     x.contains(r#"bibrefs="smith2020""#),
     "numeric fallback lost keys:\n{x}"
   );
   assert!(
-    x.contains(r#"bibrefs="smith2020,jones2019""#),
-    "numeric multicite keys not comma-joined:\n{x}"
+    x.contains(
+      r#"Multi: <cite class="ltx_citemacro_cite">[<bibref bibrefs="smith2020" separator="," yyseparator=","/>, <bibref bibrefs="jones2019" separator="," yyseparator=","/>]</cite>."#
+    ),
+    "numeric multicite groups not set apart by the style's delimiter:\n{x}"
   );
   assert!(
     !x.contains("Smith, 2020"),

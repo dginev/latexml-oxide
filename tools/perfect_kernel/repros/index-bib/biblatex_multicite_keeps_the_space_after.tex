@@ -1,0 +1,32 @@
+% witness: 1404.5069 ("Dwork [22, §3, 23, §8]and Griffiths"): the multicite reader (biblatex_sty.rs
+%          `blx_read_multicite_groups`, as Perl's `_read_multicite_groups`: SkipSpaces, then unread the token that ends
+%          the list) dropped the space before the next word; pdflatex keeps it
+% oracle:  pdflatex+biber 0 errors: "A [1, 2] and more." "B [1, p. 3, 2, Thm 2] and more." "C [1, 2] and more."
+%          "D Alpha [1] and Beta [2] and more." "E [1, 2] and more." "F [1, 2]. G [see 1, 2, end] x."
+% engines: rust MAIN1368 = "[1, 2]and more." (A-E) "G (see)(end)alphabeta x."; BLXCITEFORMS 5488e9eb91a =
+%          "[1, 2]and more." "G [see 1, 2, end]x."
+% expect:  0 errors; one space after each list that a space followed, none before "."; the spaces between groups
+%          skipped; `\textcites`' "and" is row BLXCITETMULTI
+% status:  GREEN (BLXCITEFORMS r1)
+\begin{filecontents*}{biblatex_multicite_keeps_the_space_after.bib}
+@article{alpha, author={Ada Alpha}, title={First Things}, journal={J. One}, year={2001}}
+@article{beta, author={Bob Beta}, title={Second Things}, journal={J. Two}, year={2002}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{biblatex_multicite_keeps_the_space_after.bib}
+\begin{document}
+A \cites{alpha}{beta} and more.
+
+B \parencites[p.~3]{alpha}[Thm 2]{beta} and more.
+
+C \cites{alpha} {beta} and more.
+
+D \textcites{alpha}{beta} and more.
+
+E \cites{alpha}{beta}
+and more.
+
+F \cites{alpha}{beta}. G \cites(see)(end){alpha}{beta} x.
+\printbibliography
+\end{document}
