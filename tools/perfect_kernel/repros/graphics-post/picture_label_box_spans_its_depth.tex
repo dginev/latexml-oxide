@@ -1,0 +1,17 @@
+% witness: synthetic, p1 of the PICSVG root cause (row PICFODEPTH)
+% oracle:  pdflatex 0 errors: the \fbox's frame from 5.3pt below the \put point (y=10) to 10.2pt above; the \parbox[t]'s
+%          first line on its \put point (y=30), "gy" below it
+% engines: rust MAIN1391 = each foreignObject h high, its top at h+d above the \put point (the \fbox 7 px, the
+%          \parbox 19 px too high); perl the same (SVG.pm:175-181, KNOWN_PERL_ERRORS #1487)
+% expect:  0 errors, 0 warnings; each foreignObject h+d high, its group at `translate(0,h)` in the drawing's pixels:
+%          the \fbox 20.59 px high from 14.11, the \parbox 27.81 from 8.94
+% status:  RED (MAIN1391) -> GREEN (PICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,60)
+\put(10,10){\fbox{Xg}}
+\put(50,30){\parbox[t]{40pt}{top\\gy}}
+\end{picture}
+\end{document}

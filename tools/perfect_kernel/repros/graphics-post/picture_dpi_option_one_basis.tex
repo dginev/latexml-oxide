@@ -1,0 +1,17 @@
+% witness: synthetic (PICSVG): latexml.sty's `dpi=` is the engine's `DPI` (Perl latexml.sty.ltxml:89) and the page's
+% oracle:  pdflatex 0 errors (latexml.sty ignores `dpi` there): the frame 200 x 100pt, the line on its right edge
+% engines: rust MAIN1391 = svg 265.67 wide (96 dpi), the drawing at 100 dpi (the binding never assigned `DPI`); perl
+%          everything at 150 dpi: svg 415.11 x 207.56, the line at 415.11
+% expect:  0 errors, 0 warnings; svg 415.11 x 207.56, `scale(1,-1)`, the line at 415.11, the rect 415.11 x 207.56
+% status:  RED (MAIN1391) -> GREEN (PICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[dpi=150]{latexml}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(0,0){\framebox(200,100){}}
+\put(200,0){\line(0,1){100}}
+\put(100,50){A}
+\end{picture}
+\end{document}

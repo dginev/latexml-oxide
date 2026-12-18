@@ -5,7 +5,7 @@
 use std::cell::{Cell, RefCell};
 
 use latexml_core::{
-  common::{error::emit_warn, numeric_ops::round_to},
+  common::{error::emit_warn, font::is_finished_paragraph, numeric_ops::round_to},
   stomach::{TEMPLATE_BRACE_OPEN, digest_group_body_in_paragraph, off_save_closer},
   stored_dimension,
 };
@@ -427,6 +427,119 @@ fn hack_vbox_attachment(whatsit: &mut Whatsit, valign: &'static str) {
     // No \halign alignment found — set vattach as property on the box
     content_box.set_property("vattach", valign);
   }
+}
+
+/// An hlist or vlist node, what `\lastbox` takes (tex.web §1080): not a character, a formula, a rule, a penalty,
+/// glue, a kern or a space. `\indent` and the phantoms are hboxes (plain.tex), though flagged as space here.
+fn is_box_node(item: &Digested) -> bool {
+  match item.data() {
+    DigestedData::TBox(_) => false,
+    DigestedData::Whatsit(w) => w.try_borrow().is_ok_and(|w| {
+      let definition = w.get_definition();
+      let cs = definition.get_cs_name();
+      is_space_flagged_box(&w)
+        || !(matches!(cs.as_ref(), "\\hrule" | "\\vrule")
+          || w.is_math()
+          || w
+            .get_property("mode")
+            .is_some_and(|mode| mode.to_string() == "math")
+          || [
+            "isPenalty",
+            "isSkip",
+            "isKern",
+            "isVerticalSpace",
+            "isSpace",
+            "isHorizontalRule",
+            "isVerticalRule",
+          ]
+          .iter()
+          .any(|key| w.get_property_bool(key)))
+    }),
+    _ => ![
+      "isPenalty",
+      "isSkip",
+      "isKern",
+      "isVerticalSpace",
+      "isSpace",
+    ]
+    .iter()
+    .any(|key| item.get_property_bool(key)),
+  }
+}
+
+/// A vertical box is as wide as its widest item (tex.web §668 `vpack`), and a paragraph's lines are `\hsize` wide
+/// (§889): a `\vbox`/`\vtop` whose every box item is a paragraph of text records that width in a picture label, as a
+/// `\parbox` does, so the label wraps at it (`svg.rs` `is_measured_box`). One holding an `\hbox` (or an `\mbox`,
+/// `\makebox`, `\fbox`, `\raisebox`, `\textsuperscript`, `\footnotemark`), beside its paragraphs or in one, records
+/// none and keeps `nowrap`: an `\hbox` never breaks, though TeX still wraps the paragraph around it (row PICVBOXLRBOX).
+/// An environment is a box item here: a `\list`'s lines are `\linewidth` wide (latex.ltx `\list`'s `\parshape`), which
+/// the paragraph does not record. Only in a picture's own drawing (not a pgf `svg:` one), its consumer: elsewhere it
+/// would re-lay out every raw class's `\vbox` (OXIDIZED_DESIGN_DIVERGENCES #1332).
+fn note_paragraph_width(
+  document: &Document,
+  contents: &Digested,
+  attr: &mut HashMap<String, String>,
+) -> Result<()> {
+  // Whether every box item of `item` is a paragraph, counting them in `paragraphs`. An item of no width (an empty
+  // `\hbox`, a `\par`, `\centering`'s markers) cannot widen the box; glue, kerns and penalties are no box
+  // (`is_box_node`).
+  fn only_paragraphs(item: &Digested, paragraphs: &mut usize) -> bool {
+    if is_finished_paragraph(item) {
+      *paragraphs += 1;
+      return !holds_hbox(item);
+    }
+    if matches!(item.data(), DigestedData::List(_)) {
+      return item
+        .unlist_ref()
+        .iter()
+        .all(|bx| only_paragraphs(bx, paragraphs));
+    }
+    !is_widening_box(item)
+  }
+  // An `\hbox` in the paragraph never breaks, where the browser's wider font would break it: on TeX's vertical list
+  // before the paragraph (Perl's `repackHorizontal`, Stomach.pm:452-470, packs it in) or in its line alike.
+  fn holds_hbox(paragraph: &Digested) -> bool {
+    paragraph.unlist_ref().iter().any(|item| {
+      if matches!(item.data(), DigestedData::List(_)) {
+        holds_hbox(item)
+      } else {
+        item.get_property("mode").is_some_and(
+          |mode| !matches!(&*mode, Stored::String(mode) if *mode == pin!("horizontal")),
+        ) && is_widening_box(item)
+      }
+    })
+  }
+  fn is_widening_box(item: &Digested) -> bool {
+    is_box_node(item)
+      && item
+        .get_width(None)
+        .ok()
+        .flatten()
+        .is_some_and(|w| w.value_of() != 0)
+  }
+  let in_picture = || {
+    let mut node = Some(document.get_node().clone());
+    while let Some(current) = node {
+      let qname = document::get_node_qname(&current);
+      if qname == pin!("ltx:picture") {
+        return true;
+      }
+      if with(qname, |q| q.starts_with("svg:")) {
+        return false;
+      }
+      node = current.get_parent();
+    }
+    false
+  };
+  let mut paragraphs = 0;
+  if in_picture()
+    && only_paragraphs(contents, &mut paragraphs)
+    && paragraphs > 0
+    && let Some(width) = contents.get_width(None).ok().flatten()
+  {
+    attr.insert("width".to_string(), width.to_attribute());
+  }
+  Ok(())
 }
 
 /// Walk into a Digested tree to find a \halign Whatsit with an 'alignment' property.
@@ -1517,7 +1630,9 @@ LoadDefinitions!({
         if contents.get_property_bool("is_vbox") {
           document.absorb(contents, None)?;
         } else {
-          insert_block(document, contents, string_map!("vattach" => "bottom"))?;
+          let mut attr = string_map!("vattach" => "bottom");
+          note_paragraph_width(document, contents, &mut attr)?;
+          insert_block(document, contents, attr)?;
         }
       }
     },
@@ -1541,7 +1656,9 @@ LoadDefinitions!({
         if contents.get_property_bool("is_vbox") {
           document.absorb(contents, None)?;
         } else {
-          insert_block(document, contents, string_map!("vattach" => "top"))?;
+          let mut attr = string_map!("vattach" => "top");
+          note_paragraph_width(document, contents, &mut attr)?;
+          insert_block(document, contents, attr)?;
         }
       }
     },
@@ -1583,41 +1700,8 @@ LoadDefinitions!({
   // an empty hbox, and the phantoms are hboxes (plain.tex `\phantom`, `\mathstrut`), though both are flagged as space
   // here. Residual: a group's list in horizontal mode is taken whole. Guard `box_primitives::lastbox`.
   DefPrimitive!("\\lastbox", {
-    let is_box = |item: &Digested| match item.data() {
-      DigestedData::TBox(_) => false,
-      DigestedData::Whatsit(w) => w.try_borrow().is_ok_and(|w| {
-        let definition = w.get_definition();
-        let cs = definition.get_cs_name();
-        is_space_flagged_box(&w)
-          || !(matches!(cs.as_ref(), "\\hrule" | "\\vrule")
-            || w.is_math()
-            || w
-              .get_property("mode")
-              .is_some_and(|mode| mode.to_string() == "math")
-            || [
-              "isPenalty",
-              "isSkip",
-              "isKern",
-              "isVerticalSpace",
-              "isSpace",
-              "isHorizontalRule",
-              "isVerticalRule",
-            ]
-            .iter()
-            .any(|key| w.get_property_bool(key)))
-      }),
-      _ => ![
-        "isPenalty",
-        "isSkip",
-        "isKern",
-        "isVerticalSpace",
-        "isSpace",
-      ]
-      .iter()
-      .any(|key| item.get_property_bool(key)),
-    };
     match peek_own_box() {
-      Some(item) if is_box(&item) => pop_own_box().map(taken_as_box).into_iter().collect(),
+      Some(item) if is_box_node(&item) => pop_own_box().map(taken_as_box).into_iter().collect(),
       Some(_) => Vec::new(),
       // The implicit indent box at a paragraph's start is taken, though void here: TeX's is an empty `\hbox to
       // \parindent` (KNOWN_PERL_ERRORS #432 residual).
