@@ -1,0 +1,22 @@
+% witness: the repro's loop is a genuine TeX loop. 2507.15382 (`\DeclareSIUnit{\gbps}{G\acl{bit}/s}`), 2606.10708 and
+%          2003.10405 looped only in our emulation, from expanding acro's protected `\acl` in full (pdflatex prints them;
+%          fixed by SIUNITROBUST); 2211.02491 (hepunits' `\eVc`, ours too: pdflatex prints it); 1503.05496 (pdflatex
+%          fails as well: siunitx's `\unit` clashes with the paper's); 2611.34113 (Timeout:Recursion), 2207.05816
+% oracle:  pdflatex "! TeX capacity exceeded, sorry [input stack size=10000]" at `\SI{400}{\lps}`, no PDF; Perl loops in
+%          `\loopy` until killed (its Fatal yanks the input, Common/Error.pm:315), no XML
+% engines: rust MAIN1366 = 0 errors, Fatal:Timeout:PushbackLimit, no "not recovering"; the siunitx binding discarded the
+%          Fatal (`six_process_units`) and the 920-byte XML kept "After the loop" and a `\ERROR` in the math
+% expect:  0 errors, one Fatal:Timeout:PushbackLimit, "not recovering", the empty document (OD #251, R35.A)
+% status:  RED (MAIN1366) -> GREEN (SIUNITXFATAL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{siunitx}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\DeclareSIUnit{\lps}{\loopy}
+\begin{document}
+Before the loop.
+
+\SI{400}{\lps} middle.
+
+After the loop: this text must not be read.
+\end{document}

@@ -6467,7 +6467,10 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    (hep-th9308151 and astro-ph0012068, the `Mouth:EoF` witnesses, reach no Fatal
    since the true-end put-back, OD #304). One helper serves every digestion loop:
    the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
-   `digest_internal`) and streaming pass 1.
+   `digest_internal`) and streaming pass 1. It sees only a Fatal whose `Err`
+   reaches the loop: a binding that discards it reads on (row BINDINGCATCHFATAL);
+   siunitx's unit and number readers propagate it, as Perl's `ExpandPartially`/`Expand`
+   do (siunitx.sty.ltxml:1132, :406, :420; 2507.15382).
 2. **`Fatal!` / `fatal!` write their `Fatal:` line at the raise** (Perl L312);
    `Error::log_fatal` at the converter/post sinks is idempotent per fatal.
    Before, only the sink logged, so a binding swallowing the `Err`
