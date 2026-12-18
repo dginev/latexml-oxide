@@ -1,0 +1,19 @@
+% witness: 2403.16341 (`[frozencache,cachedir=.]{minted}`, `gobble=2,escapeinside=||`: the minted 3 body
+%          `ing NonlinearSolve` and the minted 2 `listing1.pygtex` `using NonlinearSolve` side by side)
+% oracle:  latexminted command_highlight.py:355-356 gobbles before Pygments; Pygments' `-F gobble` (minted2.sty:648) is
+%          bypassed under `escapeinside` (pygments cmdline.py:398, :486 `LatexEmbeddedLexer`). Bodies made with
+%          pygmentize 2.19, the minted 3 one renamed (no latexminted here). pdflatex (TL 2025, -no-shell-escape):
+%          `\usepackage[frozencache,cachedir=.]{minted2}` 0 `!`, "import os" from listing1.pygtex; minted 3 reads the
+%          `.highlight.minted` body by its MD5, which a hand-built name does not match
+% engines: rust 30a94bb3e11 = `import os` coloured (the minted 2 body); MAIN1368 = uncoloured `port os`
+% expect:  0 errors, 0 warnings; `port os` from the minted 3 body (uncoloured: the fixture's style defines no `n` class),
+%          the layout of the style file found first
+% status:  RED (30a94bb3e11) -> GREEN (MINTEDCACHEV2 r2); guard
+%          perfect_kernel_batchmintedcachev2::minted_cache_key_drops_the_gobbled_columns
+\documentclass{article}
+\usepackage[frozencache,cachedir=.]{minted}
+\begin{document}
+\begin{minted}[gobble=2,escapeinside=||]{python}
+import os
+\end{minted}
+\end{document}

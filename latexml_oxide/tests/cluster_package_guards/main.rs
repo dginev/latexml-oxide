@@ -805,6 +805,8 @@ mod perfect_kernel_batchmb2;
 mod perfect_kernel_batchmeaningprotect;
 /// MEM1: memoir's (and oblivoir's) `\newlistof` lists are the kernel's list element.
 mod perfect_kernel_batchmem1;
+/// MINTEDCACHEV2: minted's cached Pygments colours are read from any cache layout a paper ships.
+mod perfect_kernel_batchmintedcachev2;
 /// MINTEDKEYS: minted's own keys map to listings' or are dropped, and reach every minted command (`\setminted`,
 /// `\inputminted`, `\mint`, `\mintinline`, `\newmint`).
 mod perfect_kernel_batchmintedkeys;

@@ -46,6 +46,10 @@ rhai = { version = "1", optional = true, features = ["no_module", "no_time"] }
 # `runtime-bindings` so default builds don't pull it (it was previously an
 # always-on dependency that cargo-machete flagged as unused in default builds).
 log = { version = "0.4", optional = true }
+# The cache reader opens a file without waiting for a FIFO's writer (`minted_frozencache.rs` `read_cache_file`); libc
+# is already in the tree through latexml_core, so this adds only a direct edge.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 # Doc/test-only: `metadata` turns on Rhai's reflections API
 # (`Engine::gen_fn_signatures`), which is how `script_bindings/API.md` is
 # generated and kept honest. It pulls serde + serde_json, so it must NEVER reach

@@ -1766,24 +1766,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   }
 
   // Establish line numbering parameters
-  let firstnumber = lst_get_literal("firstnumber");
-  let line0: i64 = match firstnumber.as_str() {
-    "last" => lookup_value("LISTINGS_LAST_NUMBER")
-      .map(|v| v.to_string().parse().unwrap_or(1))
-      .unwrap_or(1),
-    "auto" => {
-      let name = lst_get_literal("name");
-      if !name.is_empty() {
-        let key = s!("LISTINGS_LAST_NUMBER_{name}");
-        lookup_value(&key)
-          .map(|v| v.to_string().parse().unwrap_or(1))
-          .unwrap_or(1)
-      } else {
-        1
-      }
-    },
-    _ => firstnumber.parse().unwrap_or(1),
-  };
+  let line0 = lst_first_number();
 
   let stepnumber = lst_get_number("stepnumber");
   let _numpos = if stepnumber == 0 {
@@ -2042,22 +2025,64 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   Tokens::new(ctx.lsttokens)
 }
 
-fn lst_process_start_line(ctx: &mut LstContext) {
+/// The number of a listing's first line (listings.sty:1516 `\lst@firstnumber`): `firstnumber`, `last` the previous
+/// listing's, `auto` the previous one of the same `name`, else 1.
+pub fn lst_first_number() -> i64 {
+  let firstnumber = lst_get_literal("firstnumber");
+  match firstnumber.as_str() {
+    "last" => lookup_value("LISTINGS_LAST_NUMBER")
+      .map(|v| v.to_string().parse().unwrap_or(1))
+      .unwrap_or(1),
+    "auto" => {
+      let name = lst_get_literal("name");
+      if !name.is_empty() {
+        let key = s!("LISTINGS_LAST_NUMBER_{name}");
+        lookup_value(&key)
+          .map(|v| v.to_string().parse().unwrap_or(1))
+          .unwrap_or(1)
+      } else {
+        1
+      }
+    },
+    _ => firstnumber.parse().unwrap_or(1),
+  }
+}
+
+/// Whether the listing shows each of its first `lines` source lines (`firstline`, `lastline`, `linerange`).
+pub fn lst_shows_lines(lines: i64) -> bool {
+  let intervals = lst_line_intervals();
+  (1..=lines).all(|line| {
+    intervals
+      .iter()
+      .any(|&(first, last)| first <= line && line <= last)
+  })
+}
+
+/// The tags opening the line numbered `number` (`\@lst@startline`'s argument): none without `numbers`, else
+/// `lst_do_number`'s; `is_empty`: the line is blank.
+pub fn lst_line_number_tokens(number: i64, is_empty: bool) -> Vec<Token> {
   let stepnumber = lst_get_number("stepnumber");
   let numpos = if stepnumber == 0 {
     "none".to_string()
   } else {
     lst_get_literal("numbers")
   };
+  if numpos == "none" {
+    Vec::new()
+  } else {
+    lst_do_number(number, is_empty).unlist()
+  }
+}
+
+fn lst_process_start_line(ctx: &mut LstContext) {
   ctx.linestart = Some(ctx.lsttokens.len());
   ctx.flushed = false;
   ctx.lsttokens.push(T_CS!("\\@lst@startline"));
   ctx.lsttokens.push(T_BEGIN!());
-  if numpos != "none" {
-    let is_empty = ctx.listing.starts_with('\n') || ctx.listing.is_empty();
-    let number_tokens = lst_do_number(ctx, is_empty);
-    ctx.lsttokens.extend(number_tokens.unlist());
-  }
+  let is_empty = ctx.listing.starts_with('\n') || ctx.listing.is_empty();
+  ctx
+    .lsttokens
+    .extend(lst_line_number_tokens(ctx.linenum - ctx.merged, is_empty));
   ctx.lsttokens.push(T_END!());
 }
 
@@ -2073,14 +2098,13 @@ fn lst_process_end_line(ctx: &mut LstContext) {
 }
 
 /// Perl: lstDoNumber — generate line number tokens.
-fn lst_do_number(ctx: &LstContext, is_empty: bool) -> Tokens {
+fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
   let stepnumber = lst_get_number("stepnumber");
   let needs_number = lookup_value("LISTINGS_NEEDS_NUMBER")
     .map(|v| v.eq_text("true") || v.eq_text("1"))
     .unwrap_or(false);
 
   let number_blank = lst_get_boolean("numberblanklines");
-  let number = ctx.linenum - ctx.merged;
   if (needs_number || ((number - 1) % stepnumber.max(1)) == 0) && (number_blank || !is_empty) {
     assign_value("LISTINGS_NEEDS_NUMBER", Stored::Bool(false), None);
     Tokens::new(invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(

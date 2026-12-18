@@ -25,30 +25,49 @@
 //! `perfect_kernel_batchmintedkeys::{minted_escapes_as_pygments_reads_them, minted_autogobble_strips_the_common_indent,
 //! minted_autogobble_dedents_the_shown_lines}`.
 //!
-//! ## Pygments colors from a `_minted/` frozencache
+//! ## Pygments colors from a shipped cache
 //!
-//! With `\usepackage[frozencache]{minted}` and a committed `_minted/` beside the main `.tex`, `\begin{minted}`,
-//! `\inputminted` and `\mintinline` re-emit Pygments' colors (green bold keywords, teal italic comments, blue names,
-//! gray operators, purple decorators, …) from the cache, matched by content, not by minted's MD5 keying
-//! (`minted_frozencache.rs` holds the method). The plain-code map is built once per document, memoized by the resolved
-//! `_minted/` directory. Compound classes (`n+nf`, `l+m+mf`) resolve as `\PYG@toks` does: the color of the last
-//! sub-class that sets one, bold and italic accumulating. A block using `escapeinside` (its `@…@` markers absent from
-//! the highlight file) misses and keeps the listings path. Colored lines reuse the listings constructors
-//! (`\@lst@startline{}` … `\@lst@endline`, the special-char table: `<` → `\textless`, `_` → `\textunderscore`, …;
-//! `ltx_lst_space` runs, base64 `data`), through `listings_sty`'s `lst_process_display_with`/`lst_process_block_with`,
-//! which take built body tokens; the re-parsing entry points delegate to them, so the uncolored path is byte-identical.
-//! Active only where `find_file("_minted/default.style.minted")` resolves. Reading `_minted/` is allowed: it is the
-//! host's source tree, like a `.sty`; the self-contained-binary rule bans only reading latexml-oxide's own resources
-//! from disk. `\mintinline` snippets of classes `n`/`p` stay uncolored (as Pygments); `\newmintinline` aliases do
-//! not take the cache path. Witness 2605.03143. Guard
+//! When a paper ships minted's Pygments cache, `\begin{minted}`, `\inputminted` and `\mintinline` re-emit Pygments'
+//! colors (green bold keywords, teal italic comments, blue names, gray operators, purple decorators, …) from the cache,
+//! matched by content, not by minted's MD5 or counter keying (`minted_frozencache.rs` holds the method). The cache is
+//! read in the layout it is in, whichever minted is loaded: minted 3's `<style>.style.minted` and `*.highlight.minted`,
+//! minted 2's `<style>.pygstyle` and `*.pygtex` (before 2.6 under the prefix `\PYG<style>`). Its directory is the
+//! `cachedir` package option, expanded (`\jobname-cache`), else minted 2's `_minted-<jobname>` or minted 3's `_minted`;
+//! its style the one in force (`\usemintedstyle`, `\setminted{style=…}`, the listing's own `style`, else `default`),
+//! and with no style file for it the listing keeps the listings path. The plain-code map is built once per directory.
+//! Compound classes (`n+nf`, `l+m+mf`) resolve as `\PYG@toks` does: the color of the last sub-class that sets one,
+//! bold and italic accumulating. A display whose cached body carries TeX that Pygments passed through unescaped (a
+//! `mathescape` or `texcomments` comment's `$…$`, an `escapeinside` pair) keeps the listings path, which typesets it; a
+//! lone escape character or a string `$`, which Pygments escapes, stays coloured code (2402.14485, 2403.16341). A
+//! `\mintinline` under any escape key keeps it, and so does a block cut by `firstline`/`lastline`. The match drops the
+//! columns each minted drops before Pygments (`Gobble`: minted 2's `gobble` filter is bypassed under `escapeinside`,
+//! 1807.03757, 2109.12570) and prefers the body of the minted whose style file the cache holds (2403.16341 ships both).
+//! Colored lines reuse the listings constructors
+//! (`\@lst@startline{<number tags>}` … `\@lst@endline`, numbered as listings numbers them, the special-char table: `<`
+//! → `\textless`, `_` → `\textunderscore`, …; `ltx_lst_space` runs, base64 `data`), through `listings_sty`'s
+//! `lst_process_display_with`/`lst_process_block_with`, which take built body tokens; the re-parsing entry points
+//! delegate to them, so the uncolored path is byte-identical. Reading the cache is allowed: it is the host's source
+//! tree, like a `.sty`; the self-contained-binary rule bans only reading latexml-oxide's own resources from disk.
+//! A `\mintinline` reads an end of line in a macro's argument as the one space TeX's argument holds (1904.02809), and a
+//! snippet the cache does not hold goes to `\lstinline`, as without a cache. `\mintinline` snippets of classes `n`/`p`
+//! stay uncolored (as Pygments); `\newmintinline` aliases do not take the cache path. Witnesses 2605.03143 (minted 3),
+//! 2103.00587 (minted 2, `linenos`), 2210.12375 (`trac`), 1604.04591 (pre-2.6 prefix), 2602.03777
+//! (`cachedir=\jobname-cache`), 2105.01632 (`mathescape`), 2409.09376 (`texcomments`). Guards
 //! `06_cluster_regressions::minted_frozencache_colors_from_pygments_cache_157` (a hand-built `_minted/`, the
-//! `#008000`/`#0000FF` spans, a no-cache control). (OD #157)
+//! `#008000`/`#0000FF` spans, a no-cache control), `perfect_kernel_batchmintedcachev2::{
+//! minted2_cache_in_its_cachedir_colours_the_listing, minted2_cache_colours_in_the_style_in_force,
+//! minted2_pre_2_6_prefixed_cache_colours_the_listing, minted3_cache_in_its_cachedir_colours_in_its_style,
+//! minted_cache_declines_a_listing_whose_escape_passes_tex,
+//! minted_cache_colours_an_escape_character_pygments_escaped, minted_cache_key_drops_the_gobbled_columns,
+//! mintinline_reads_an_argument_newline_as_a_space_and_hands_a_miss_to_lstinline}`. (OD #157)
 use latexml_package::{
   package::listings_sty::{
     listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped, lst_scoped,
   },
   prelude::*,
 };
+
+use crate::minted_frozencache::Gobble;
 
 /// The listings keys every minted body starts from: minted's own defaults (minted.sty:1005 `mathescape=false`, :1013
 /// `texcl=false`, :1019 `escapeinside=`), fancyvrb's and fvextra's for the keys listings shares with them (fancyvrb.sty
@@ -335,17 +354,83 @@ fn minted_font_style(font: Vec<Token>) -> Vec<Token> {
 /// fvextra's quotes (fvextra.sty:2228-2239 `curlyquotes=false`, upquote.sty) unless a document's `\fvset` curls them.
 fn minted_default_upquote() -> bool { !x_equals(&T_CS!("\\ifFV@CurlyQuotes"), &T_CS!("\\iftrue")) }
 
-/// The font tokens and `upquote` of a minted listing that does not run through listings' keys (the frozencache path).
+/// A minted listing that may take the cache path (`minted_frozencache.rs`): its font tokens, `upquote`, Pygments style
+/// (the last `style` key, `default` without one: minted.sty:1037, minted2.sty:839), whether an escape key may pass TeX
+/// into Pygments' output (`texcomments`, `mathescape`, a non-empty `escapeinside`), and the columns each minted drops
+/// before Pygments lexes the code.
+struct CacheListing {
+  font:    Vec<Token>,
+  upquote: bool,
+  style:   String,
+  escapes: bool,
+  gobble:  Gobble,
+}
+
+/// The cache-path reading of a minted listing that does not run through listings' keys (minted2.sty:640, :648,
+/// :651-653 `-P escapeinside`, `-F gobble:n`, `-P texcomments`, `-P mathescape`; minted.sty:1001-1019, :1181); `None`
+/// when a `gobble` is no count, so its key is unknown.
 fn minted_cache_style(
   lang: Option<&Tokens>,
   inline: bool,
   own: &[Option<&Tokens>],
-) -> (Vec<Token>, bool) {
-  let (font, upquote) = minted_font_keys(&minted_key_items(&minted_options(lang, inline, own)));
-  (
-    minted_font_style(font),
-    upquote.unwrap_or_else(minted_default_upquote),
-  )
+) -> Option<CacheListing> {
+  let items = minted_key_items(&minted_options(lang, inline, own));
+  let (font, upquote) = minted_font_keys(&items);
+  let mut style = s!("default");
+  let (mut texcl, mut mathescape, mut escapeinside) = (false, false, String::new());
+  let (mut gobble, mut gobblefilter) = (Some(0), Some(0));
+  for (key, value, _) in &items {
+    let value = value.as_ref().map(|v| v.to_string().trim().to_string());
+    let switch = || value.as_deref().is_none_or(|v| v != "false");
+    match key.as_str() {
+      "style" => match value.as_deref() {
+        Some(name) if !name.is_empty() => style = name.to_string(),
+        _ => style = s!("default"),
+      },
+      "texcl" | "texcomments" => texcl = switch(),
+      "mathescape" => mathescape = switch(),
+      "escapeinside" => escapeinside = value.clone().unwrap_or_default(),
+      "gobble" => gobble = value.as_deref().and_then(|v| v.parse().ok()),
+      "gobblefilter" => gobblefilter = value.as_deref().and_then(|v| v.parse().ok()),
+      _ => {},
+    }
+  }
+  Some(CacheListing {
+    font: minted_font_style(font),
+    upquote: upquote.unwrap_or_else(minted_default_upquote),
+    style,
+    escapes: texcl || mathescape || !escapeinside.is_empty(),
+    gobble: gobble_columns(gobble?, gobblefilter?, escapeinside.chars().count() == 2),
+  })
+}
+
+/// The columns each minted drops for `gobble` and minted 3's `gobblefilter` ([`Gobble`]): Pygments' filters are
+/// bypassed under an `escapeinside` pair, latexminted's own `gobble` is not.
+fn gobble_columns(gobble: usize, gobblefilter: usize, escape_pair: bool) -> Gobble {
+  let filtered = |columns: usize| if escape_pair { 0 } else { columns };
+  Gobble {
+    minted2: filtered(gobble),
+    minted3: gobble + filtered(gobblefilter),
+  }
+}
+
+/// The cache-path body of a minted display listing of `text`: its font, then Pygments' coloured lines; `None`, the
+/// listings path, when the cache does not hold it or holds it with TeX Pygments passed through (an escape key's
+/// work, typeset there; a lone escape character or a string `$` Pygments escaped stays code: 2402.14485,
+/// 2403.16341).
+fn minted_cached_display(
+  lang: Option<&Tokens>,
+  own: &[Option<&Tokens>],
+  text: &str,
+) -> Option<Vec<Token>> {
+  let listing = minted_cache_style(lang, false, own)?;
+  let body = crate::minted_frozencache::colored_display_body(
+    text,
+    &listing.style,
+    listing.upquote,
+    listing.gobble,
+  )?;
+  Some([listing.font, body].concat())
 }
 
 /// minted's options turned into listings keys: each key by its [`MintedKey`]; a key minted does not declare passes on
@@ -703,9 +788,7 @@ LoadDefinitions!({
     )?;
     // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
     // uncolored listings display on a cache miss / no `_minted/`.
-    let (style, upquote) = minted_cache_style(Some(&lang), false, &[opts.as_ref()]);
-    let colored = crate::minted_frozencache::colored_display_body(&contents, upquote);
-    let result = match colored.map(|body| [style, body].concat()) {
+    let result = match minted_cached_display(Some(&lang), &[opts.as_ref()], &contents) {
       Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
       None => lst_process_display_scoped(None, &contents),
     };
@@ -818,7 +901,15 @@ LoadDefinitions!({
   DefPrimitive!("\\setmintedinline[]{}", sub[(lang, opts)] {
     minted_set_options(lang.as_ref(), &opts, true);
   });
-  def_macro_noop("\\usemintedstyle[]{}")?;
+  // `\usemintedstyle[<lang>]{<style>}` is `\setminted[<lang>]{style=<style>}` (minted.sty:1647, minted2.sty:1024): the
+  // style a cached listing takes its colours from.
+  DefPrimitive!("\\usemintedstyle[]{}", sub[(lang, style)] {
+    let mut opts = Tokenize!("style=").unlist();
+    opts.push(T_BEGIN!());
+    opts.extend(style.unlist());
+    opts.push(T_END!());
+    minted_set_options(lang.as_ref(), &Tokens::new(opts), false);
+  });
   // A document's `\SetupFloatingEnvironment{listing}{…}` is newfloat's (newfloat_sty.rs, newfloat.sty:304), loaded with
   // minted's `newfloat` option above or by the document; minted itself makes none (minted.sty), so on its float.sty
   // route without newfloat it is undefined in pdflatex. The no-op here stands in only then (Perl has no minted binding):
@@ -833,12 +924,11 @@ LoadDefinitions!({
     minted_lstinline(&lang, false, &[opts.as_ref()])
   });
   // `\mintinline[opts]{lang}{code}` — beyond-Perl frozencache color path.
-  // When NO `_minted/` frozencache is present the code arg is left untouched in
-  // the stream for `\lstinline[<the options as listings keys>]` (`minted_lstinline`).
-  // When a frozencache IS present we read the `{code}` verbatim
-  // (mirroring `\lx@lstinline`) and emit a colored inline `ltx_lstlisting` span
-  // on a content-match hit, or the plain code on a miss; of the options only the font
-  // and quotes apply there (`minted_cache_style`). (OXIDIZED_DESIGN_DIVERGENCES #157.)
+  // Without a cache for its style, or under an escape key (`minted_cache_style`), the code is left in the stream for
+  // `\lstinline[<the options as listings keys>]` (`minted_lstinline`). With one we read the code verbatim (mirroring
+  // `\lx@lstinline`) and emit a colored inline `ltx_lstlisting` span on a content-match hit, of the options only the
+  // font and quotes applying; a miss hands the code read back to `\lstinline`, between its own delimiters.
+  // (OXIDIZED_DESIGN_DIVERGENCES #157.)
   {
     let cs = T_CS!("\\mintinline");
     let params = parse_parameters("[]{}", &cs, true)?;
@@ -847,12 +937,15 @@ LoadDefinitions!({
         let mut it = args.into_iter();
         let opts = it.next().and_then(|a| a.owned_tokens());
         let lang = it.next().and_then(|a| a.owned_tokens()).unwrap_or_default();
-        if !crate::minted_frozencache::cache_available() {
+        let listing = minted_cache_style(Some(&lang), true, &[opts.as_ref()]).filter(|listing| {
+          !listing.escapes && crate::minted_frozencache::cache_available(&listing.style)
+        });
+        let Some(listing) = listing else {
           // Delegate to \lstinline, which reads the following {code} verbatim.
           return Ok(minted_lstinline(&lang, true, &[opts.as_ref()]));
-        }
-        // Frozencache present: read the verbatim code ourselves (mirror
-        // \lx@lstinline listings.sty:2076-2108).
+        };
+        // Read the verbatim code ourselves (mirror \lx@lstinline listings.sty:2076-2108), as `\lstinline[<minted's
+        // keys>]` reads it: without listings' `mathescape`, which minted's reset turns off.
         let init = read_token()?;
         let until = init.as_ref().map(|t| {
           if t.get_catcode() == Catcode::BEGIN {
@@ -870,12 +963,28 @@ LoadDefinitions!({
         for c in verbatim_chars {
           assign_catcode(c, Catcode::OTHER, Some(Scope::Local));
         }
+        assign_value("LST@mathescape", Stored::Tokens(Tokenize!("false")), None);
         let (body, close_counted) = listings_read_raw_string(until.as_ref(), &saved);
         pop_frame()?;
         // The `{` delimiter's count, as \lx@lstinline (the `{…}` output below re-counts as a pair).
         settle_verbatim_brace_ledger(init.as_ref(), close_counted);
-        let (style, upquote) = minted_cache_style(Some(&lang), true, &[opts.as_ref()]);
-        let segs = crate::minted_frozencache::inline_body(&body, upquote);
+        // An end of line in the code is the space token TeX read it as, the one space minted hands Pygments: a
+        // macro's argument `\coqin{rank⏎ true}` (1904.02809).
+        let body = body.replace('\n', " ");
+        let Some(segs) = crate::minted_frozencache::inline_body(
+          &body,
+          &listing.style,
+          listing.upquote,
+          listing.gobble,
+        ) else {
+          // A miss: `\lstinline[<keys>]` reads the code back between its delimiters (a `{…}` body is balanced, a
+          // `|…|` one holds no `|`), as it reads it when there is no cache.
+          let mut out = minted_lstinline(&lang, true, &[opts.as_ref()]).unlist();
+          out.extend(init);
+          out.extend(body.chars().map(|c| T_OTHER!(c.encode_utf8(&mut [0; 4]))));
+          out.extend(until);
+          return Ok(Tokens::new(out));
+        };
         // The font in a group of its own: `\@listings@inline` digests its argument ungrouped (2511.15479's footnote
         // size ran to the end of the document).
         let mut out = vec![
@@ -884,7 +993,7 @@ LoadDefinitions!({
           T_BEGIN!(),
           T_BEGIN!(),
         ];
-        out.extend(style);
+        out.extend(listing.font);
         out.extend(segs);
         out.extend([T_END!(), T_END!()]);
         Ok(Tokens::new(out))
@@ -976,9 +1085,7 @@ LoadDefinitions!({
         // colors (content-match on the normalized body), emit colored listing
         // lines; otherwise keep the exact uncolored listings path.
         // (OXIDIZED_DESIGN_DIVERGENCES #157.)
-        let (style, upquote) = minted_cache_style(lang.as_ref(), false, &[opts.as_ref()]);
-        let colored = crate::minted_frozencache::colored_display_body(&text, upquote);
-        let result = match colored.map(|body| [style, body].concat()) {
+        let result = match minted_cached_display(lang.as_ref(), &[opts.as_ref()], &text) {
           Some(body) => lst_scoped(lst_process_display_with(None, &text, body)),
           None => lst_process_display_scoped(None, &text),
         };
