@@ -42,9 +42,6 @@ LONG_TAIL:
     unnumbered section, so "Proofs for Section Unnumbered (Unnumbered)" where pdflatex refers to the counter's last
     value, "Proofs for Section 1 (Unnumbered)" (MAIN1325 had no heading). Repro
     package-bindings/apxproof_section_wrapper_starred_short; 1
-  - CJKENDSPACE — [binding, CJK] under CJKutf8 the space after `\end{CJK}` is lost and a block mixing CJK and Latin text
-    splits into two paragraphs ("定理café", "Appendix" | "附录café – x.") where pdflatex keeps "定理 café" and one line (repro
-    `package-bindings/apxproof_appendix_cjkutf8_text.tex`, the same in the body: "Body" | "中文café."); the same on MAIN1337; 1
   - CODEPOINTCASE — [kernel] the l3text case pipeline over code points (expl3-code.tex:35897-35927 byte collection,
     :36632-36640 a kept character's code point, :36693 `\DeclareUppercaseMapping` fed back, :37019 the `el` locale, a sound
     "set up" test), absorbing CASELOCALE (`\foreignlanguage{greek}{\MakeUppercase{άλφα βήτα}}` under babel greek: pdflatex

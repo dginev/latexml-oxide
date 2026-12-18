@@ -1,0 +1,17 @@
+% CJK.sty:1049-1096 `{CJK}[3][]`/`{CJK*}[3][]` switch fonts and byte meanings and make no box: an `\hbox` around the
+% environment is as wide as its text — `{CJK}`, `{CJK*}`, nested, with the optional font-encoding argument.
+% witness: 1608.00293 (tikz-dependency words in `\begin{CJK}`; graphics-tikz/cjk_env_depedge_words_measure); synthetic.
+% oracle:  pdflatex 0 `!`: W:15.27782pt. S:15.27782pt. N:15.27782pt. O:15.27782pt. R:15.27782pt.
+% ours:    base (MAIN1394) 345.0pt for W, S, N and O (the binding's `internal_vertical` mode, a `\hsize` vbox); head
+%          the pdflatex values.
+% expect:  0 errors, 0 warnings.
+% status:  GREEN (CJKBOX; perfect_kernel_batchcjkbox::batchcjkbox_hbox_is_as_wide_as_its_cjk_text)
+\documentclass{article}
+\usepackage{CJKutf8}
+\begin{document}
+\setbox0\hbox{\begin{CJK}{UTF8}{gbsn}abc\end{CJK}}W:\the\wd0.
+\setbox0\hbox{\begin{CJK*}{UTF8}{gbsn}abc\end{CJK*}}S:\the\wd0.
+\setbox0\hbox{\begin{CJK}{UTF8}{gbsn}\begin{CJK}{UTF8}{bsmi}abc\end{CJK}\end{CJK}}N:\the\wd0.
+\setbox0\hbox{\begin{CJK}[]{UTF8}{gbsn}abc\end{CJK}}O:\the\wd0.
+\setbox0\hbox{abc}R:\the\wd0.
+\end{document}
