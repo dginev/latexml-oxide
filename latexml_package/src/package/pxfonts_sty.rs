@@ -10,4 +10,6 @@ LoadDefinitions!({
   if !txfonts_before {
     assign_meaning(&T_CS!("\\varmathbb"), Stored::None, None);
   }
+  // pxfonts.sty:102, as txfonts.sty's (txfonts_sty.rs).
+  RawTeX!(r"\DeclareSymbolFont{AMSb}{U}{pxsyb}{m}{n}");
 });

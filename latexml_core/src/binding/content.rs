@@ -7324,6 +7324,31 @@ pub fn font_decode(
   (glyph, Some(font))
 }
 
+/// The whole string at `code` in the font (Perl `FontDecode`, Package.pm:2871-2891, returns the map slot's string):
+/// the map's multichar entry where the slot holds more than one character — the family's own table when the family has
+/// a map (`<encoding>_<family>_fontmap_multichar`: symbolsC's `\colonapprox` ":≈", msbm's `\nleqq` ≦̸), else the
+/// encoding's — and otherwise [`font_decode`]'s character. Witness 2206.07470 (kpfonts' `U/jkpsyc`).
+pub fn font_decode_str(
+  code: i32,
+  encoding_opt: Option<&str>,
+  font_opt: Option<Rc<Font>>,
+) -> (Option<String>, Option<Rc<Font>>) {
+  let (glyph, font) = font_decode(code, encoding_opt, font_opt);
+  let Ok(slot) = u8::try_from(code) else {
+    return (glyph.map(String::from), font);
+  };
+  let encoding = encoding_opt.map(str::to_string).or_else(|| {
+    font.as_ref().map(|font| {
+      font
+        .get_encoding()
+        .map_or_else(|| "OT1".to_string(), |e| e.to_string())
+    })
+  });
+  let multichar =
+    encoding.and_then(|encoding| font::multichar_in_font(slot, &encoding, font.as_deref()));
+  (multichar.or_else(|| glyph.map(String::from)), font)
+}
+
 /// Decode a string using the fontmap for a given encoding (Perl: FontDecodeString).
 /// If `implicit` is true, codepoints missing from the map decode to themselves.
 pub fn font_decode_string(string: &str, encoding_opt: Option<&str>, implicit: bool) -> String {

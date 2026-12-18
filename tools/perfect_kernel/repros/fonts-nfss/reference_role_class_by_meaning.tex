@@ -1,0 +1,16 @@
+% witness: none (FONTMAPS2 r2b; latex.ltx:13701-13718 `\mathchar@type` reads the class with `\ifx#1\mathbin 2`)
+% oracle:  pdflatex 0 `!`; ⋖ and ⊤ spaced as binary operators (`\mybin` is `\let` to `\mathbin`)
+% engines: rust FONTMAPS2 42104d370df = ⋖ RELOP, ⊤ ADDOP (the class spelled, `\mybin` no class);
+%          Perl names no role for `\mybin` (`$symboltype_roles->{ToString($type)}`)
+% expect:  0 errors 0 warnings; `\mybin` is class 2, so amssymb's `\lessdot` (`\mathbin`) keeps its RELOP and
+%          `\top` (`\mathord`) redeclared `\mybin` is a BINOP
+% status:  RED (FONTMAPS2 r2) -> GREEN (FONTMAPS2 r2b)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amssymb}
+\let\mybin\mathbin
+\DeclareMathSymbol{\lessdot}{\mybin}{AMSb}{"6C}
+\DeclareMathSymbol{\top}{\mybin}{symbols}{"3E}
+\begin{document}
+$a \lessdot b \top c$
+\end{document}

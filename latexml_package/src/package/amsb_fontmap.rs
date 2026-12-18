@@ -45,6 +45,15 @@ pub fn amsb_table() -> Rc<[Option<char>]> {
   ]
 }
 
+/// The `AMSb` table of kpfonts' (`U/jkp…syb`), txfonts' (`U/txsyb`) and pxfonts' (`U/pxsyb`) fonts: msbm's, but ⪷ at 118
+/// and ⪸ at 119, the other way round from msbm (kpfonts.sty:955-956, txfonts.sty:583-584; pdflatex renders of each family).
+pub fn jkpsyb_table() -> Rc<[Option<char>]> {
+  let mut map = amsb_table().to_vec();
+  map[0x76] = Some('\u{2AB7}'); // \precapprox
+  map[0x77] = Some('\u{2AB8}'); // \succapprox
+  Rc::from(map)
+}
+
 LoadDefinitions!({
   DeclareFontMap!("AMSb", amsb_table());
   // The six negated relations of `msbm`. Perl stores each as a TWO-character
@@ -61,12 +70,26 @@ LoadDefinitions!({
   // affected: `amssymb` binds those directly to explicit Unicode and never
   // reaches the fontmap. Only direct slot access (`\symbol`/`\char` under this
   // encoding) does.
-  DeclareFontMapMultichar!("AMSb", {
-    0x0Au8 => "\u{2A7D}\u{0338}",   // \nleqslant
-    0x0Bu8 => "\u{2A7E}\u{0338}",   // \ngeqslant
-    0x14u8 => "\u{2266}\u{0338}",   // \nleqq
-    0x15u8 => "\u{2267}\u{0338}",   // \ngeqq
-    0x22u8 => "\u{2AC5}\u{0338}",   // \nsubseteqq
-    0x23u8 => "\u{2AC6}\u{0338}",   // \nsupseteqq
-  });
+  declare_multichar("AMSb_fontmap_multichar", &AMSB_MULTICHAR);
 });
+
+/// msbm's six negated relations, each a base glyph and U+0338 (Perl amsb.fontmap.ltxml L20, L21, L23): the `AMSb` map's
+/// multichar entries, and the `U`-encoding `msb` family's and kpfonts' `jkp…syb` families' (u_fontmap.rs).
+pub const AMSB_MULTICHAR: [(u8, &str); 6] = [
+  (0x0A, "\u{2A7D}\u{0338}"), // \nleqslant
+  (0x0B, "\u{2A7E}\u{0338}"), // \ngeqslant
+  (0x14, "\u{2266}\u{0338}"), // \nleqq
+  (0x15, "\u{2267}\u{0338}"), // \ngeqq
+  (0x22, "\u{2AC5}\u{0338}"), // \nsubseteqq
+  (0x23, "\u{2AC6}\u{0338}"), // \nsupseteqq
+];
+
+/// Declare the multichar side table `key` (`<encoding>_fontmap_multichar`, `<encoding>_<family>_fontmap_multichar`):
+/// what `DeclareFontMapMultichar!` assigns, from a shared table.
+pub fn declare_multichar(key: &str, entries: &[(u8, &str)]) {
+  let map: HashMap<String, String> = entries
+    .iter()
+    .map(|(slot, glyphs)| (slot.to_string(), (*glyphs).to_string()))
+    .collect();
+  assign_value(key, map, Some(Scope::Global));
+}

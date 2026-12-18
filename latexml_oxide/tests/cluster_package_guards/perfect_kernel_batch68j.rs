@@ -232,12 +232,13 @@ fn stmaryrd_if_defines_its_cs() {
     return;
   }
   let xml = convert_checked(repro!("stmaryrd_if_old_arrows.tex"), 0);
-  // The whole paragraph: nothing old-arrows ran at its load is typeset.
+  // The whole paragraph: nothing old-arrows ran at its load is typeset. Its `\rightarrow` at fontmath.ltx's slot draws
+  // the kernel's →, so it is the kernel's ARROW token (FONTMAPS2).
   assert_element(
     &xml,
     "p",
     &[r#"xml:id="p1.1""#],
-    r#"<p xml:id="p1.1"><Math mode="inline" tex="a\rightarrow b\llbracket x\rrbracket" text="a rightarrow b * delimited-⟦⟧@(x)" xml:id="p1.m1"><XMath xml:id="p1.m1.2"><XMApp xml:id="p1.m1.2.1"><XMTok name="rightarrow" role="RELOP">→</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMApp xml:id="p1.m1.2.1.3"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok><XMDual xml:id="p1.m1.2.1.3.3"><XMApp xml:id="p1.m1.2.1.3.3.1"><XMTok meaning="delimited-⟦⟧"/><XMRef idref="p1.m1.1" xml:id="p1.m1.2.1.3.3.1.2"/></XMApp><XMWrap xml:id="p1.m1.2.1.3.3.2"><XMTok name="llbracket" role="OPEN">⟦</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="p1.m1.1">x</XMTok><XMTok name="rrbracket" role="CLOSE">⟧</XMTok></XMWrap></XMDual></XMApp></XMApp></XMath></Math></p>"#,
+    r#"<p xml:id="p1.1"><Math mode="inline" tex="a\rightarrow b\llbracket x\rrbracket" text="a rightarrow b * delimited-⟦⟧@(x)" xml:id="p1.m1"><XMath xml:id="p1.m1.2"><XMApp xml:id="p1.m1.2.1"><XMTok name="rightarrow" role="ARROW">→</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMApp xml:id="p1.m1.2.1.3"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok><XMDual xml:id="p1.m1.2.1.3.3"><XMApp xml:id="p1.m1.2.1.3.3.1"><XMTok meaning="delimited-⟦⟧"/><XMRef idref="p1.m1.1" xml:id="p1.m1.2.1.3.3.1.2"/></XMApp><XMWrap xml:id="p1.m1.2.1.3.3.2"><XMTok name="llbracket" role="OPEN">⟦</XMTok><XMTok font="italic" role="UNKNOWN" xml:id="p1.m1.1">x</XMTok><XMTok name="rrbracket" role="CLOSE">⟧</XMTok></XMWrap></XMDual></XMApp></XMApp></XMath></Math></p>"#,
   );
 }
 

@@ -898,31 +898,37 @@ pub(crate) fn load() -> Result<()> {
         .as_ref()
         .and_then(|font| font.get_shape())
         .is_some_and(|shape| matches!(shape.as_ref(), "it" | "sl" | "italic" | "slanted"));
-    let (glyph, _font) = font_decode(code.value_of() as i32, Some(&encoding), decl_font.clone());
+    // The slot's whole string: a glyph the map spells as a pair (symbolsC's `\colonapprox` ":≈") is its multichar
+    // entry (`font_decode_str`; witness 2206.07470).
+    let (glyph, _font) = font_decode_str(code.value_of() as i32, Some(&encoding), decl_font.clone());
     // Undecoded, a symbol at its reference slot is the token LaTeXML's own binding makes of the name: its glyph, and
     // its role, meaning, name and stretchiness where the binding gives them (`reference_symbol`) — but at a slot the
     // font lacks (pdflatex: "Missing character"; `U/eur`'s "3F, where `\star` would be), U+FFFD and the font's
-    // Warning (`symbol_font_lacks_slot`).
-    let reference = if glyph.is_none() && !symbol_font_lacks_slot(&encoding, decl_font.as_ref(), code.value_of()) {
-      reference_symbol(&cs, code.value_of())
-    } else {
-      None
+    // Warning (`symbol_font_lacks_slot`). Decoded to the reference's own glyph, it is that token too, its role kept
+    // in its class (kpfonts' `\Cup` in `U/jkpsya`, 2206.07470; OXIDIZED_DESIGN_DIVERGENCES #1324).
+    let reference = match &glyph {
+      None if !symbol_font_lacks_slot(&encoding, decl_font.as_ref(), code.value_of()) =>
+        reference_symbol(&cs, code.value_of()),
+      Some(glyph) => reference_symbol(&cs, code.value_of())
+        .filter(|reference| reference_glyph(reference).as_ref() == Some(glyph)),
+      None => None,
     };
     let binding = reference.as_ref().and_then(|reference| reference.binding.as_ref());
-    let glyph = glyph.map(String::from).or_else(|| reference.as_ref().and_then(reference_glyph));
-    // latex.ltx `\mathchar@type`: the class is a `\math…` cs OR its number
-    // 0-7 (oz.sty:261 `\DeclareMathDelimiter\ulcorner{4}{AMSa}{"70}…`).
-    let role = match sym_type.to_string().trim() {
-      "\\mathord" | "0" | "\\mathalpha" | "7" => Some("ID"),
-      "\\mathop" | "1" => Some("BIGOP"),
-      "\\mathbin" | "2" => Some("BINOP"),
-      "\\mathrel" | "3" => Some("RELOP"),
-      "\\mathopen" | "4" => Some("OPEN"),
-      "\\mathclose" | "5" => Some("CLOSE"),
-      "\\mathpunct" | "6" => Some("PUNCT"),
-      _ => None,
-    };
-    let role = binding.and_then(|binding| binding.role).or(role);
+    let glyph = glyph.or_else(|| reference.as_ref().and_then(reference_glyph));
+    // latex.ltx `\mathchar@type`: the class is a `\math…` cs by meaning OR its number 0-7 (oz.sty:261
+    // `\DeclareMathDelimiter\ulcorner{4}{AMSa}{"70}…`); Perl's `$symboltype_roles` names the role of each.
+    let class = math_class_number(&sym_type);
+    let role = class.map(|class| ["ID", "BIGOP", "BINOP", "RELOP", "OPEN", "CLOSE", "PUNCT", "ID"][class as usize]);
+    // The reference's role only in the reference's TeX class, as fontmath.ltx/amssymb declare it, not as its role
+    // implies: kpfonts' `\lessdot` `\mathbin` (kpfonts.sty:945, amssymb's class) stays RELOP, a `\rightarrow`
+    // declared `\mathbin` is a BINOP. `\mathalpha` is an ordinary atom (tex.web §1155), so it matches `\mathord`.
+    let ordinary = |class: u8| if class == 7 { 0 } else { class };
+    let role = binding
+      .and_then(|binding| binding.role)
+      .filter(|_| {
+        class.is_none_or(|declared| reference.as_ref().is_some_and(|r| ordinary(r.class) == ordinary(declared)))
+      })
+      .or(role);
     // Perl Package.pm L2761: `DefMathI($cs, undef, $glyph, role => $role)` — called unconditionally, even when
     // FontDecode returns `undef` (no map for the encoding, as for "U"), so the CS is defined. Perl's token is then
     // empty; ours is U+FFFD, and printed, its symbol font says once that it cannot decode (`undecodable_math_slot`,
@@ -949,13 +955,13 @@ pub(crate) fn load() -> Result<()> {
     // capital Greek letter italic as a Latin letter is, as a raw copy of the class or of fixmath.sty does here
     // (witness 1002.2350, fixmath raw).
     if math_italic {
-      opts.letters_class = letters_class(sym_type.to_string().trim());
+      opts.letters_class = class.and_then(letters_class);
     }
     // latex.ltx `\set@mathsymbol` makes it `\mathchardef`'d class·"1000 + fam·"100 + slot, the family `\sym<font>`.
     // Another font's `\sym<font>` is the `\z@` stub below, a `\dimen` the CharDef test rejects, so the symbol keeps
     // the displaced number (`def_math`; row AMSSYMBOLNUMBERS); the names only bound it to fontmath.ltx:59-62's four.
     if matches!(font_name.as_str(), "operators" | "letters" | "symbols" | "largesymbols")
-      && let Some(class) = math_class_number(&sym_type)
+      && let Some(class) = class.map(i64::from)
       && let Some(Stored::Register(family)) = lookup_meaning(&T_CS!(s!("\\sym{}", font_name)))
       && family.register_type == RegisterType::CharDef
       && let Some(family) = family.value.clone().map(NumericOps::value_of)
@@ -1039,15 +1045,28 @@ pub(crate) fn load() -> Result<()> {
       Let!(&sym_cs, "\\z@");
     }
   });
-  // The name is read `Expanded` (latex.ltx:13725 `\csname sym#2\endcsname`; OXIDIZED_DESIGN_DIVERGENCES #910).
+  // latex.ltx:13719-13731: sets its one argument in the symbol font, through its encoding's map (KNOWN_PERL_ERRORS #1481:
+  // Perl finds no font; OXIDIZED_DESIGN_DIVERGENCES #1324). Witnesses 2101.11533 (mathdesign), 2206.07470 (kpfonts).
   DefPrimitive!("\\DeclareSymbolFontAlphabet {Token} Expanded", sub[(cs, name)] {
-    let fontkey = s!("fontdeclarations@{}", nfss_name(&name));
-    let font : Option<Font> = match lookup_value(&fontkey) { Some(Stored::Font(value)) => {
-      Some((*value).clone())
-    } _ => {
-      None
-    }};
-    DefPrimitive!(cs, None, None, font => font);
+    let font = match lookup_value(&s!("fontdeclaration@{}", nfss_name(&name))) {
+      Some(Stored::Font(decl)) => {
+        let code = |value: Option<&Cow<'_, str>>| value.map_or_else(String::new, |code| code.to_string());
+        let mut font = font::lookup_tex_font(
+          &code(decl.get_family()), &code(decl.get_series()), &code(decl.get_shape()));
+        if font.encoding.is_none() {
+          font.encoding = decl.get_encoding().map(|encoding| Cow::Owned(encoding.to_string()));
+        }
+        // An encoding with no map of its own (`U`) decodes nothing, so the alphabet names none: kpfonts' `\mathfrak` in
+        // `U/jkpmia` (kpfonts.sty:470) keeps its letters, in the font's shape (2206.07470).
+        if font.encoding.as_deref().is_none_or(|encoding| load_font_map(encoding).is_none()) {
+          font.encoding = Some(Cow::Borrowed(""));
+        }
+        Some(font)
+      },
+      _ => None,
+    };
+    let params = parse_parameters("{}", &cs, true)?;
+    DefConstructor!(cs, params, "#1", bounded => true, require_math => true, font => font);
   });
 
   // latex.ltx:10307-10315: the command is the font `\usefont` selects at the size, `\the\font` let to it globally, so
@@ -1150,8 +1169,10 @@ pub(crate) fn load() -> Result<()> {
       let message = s!("Ignoring redefinition (\\DeclareMathAlphabet) of '{csname}'");
       Info!("ignore", csname, message);
     } else {
-      let font : Option<Font> = Some(font::lookup_tex_font(
-        &family.to_string(), &series.to_string(), &shape.to_string()));
+      let mut font = font::lookup_tex_font(&family.to_string(), &series.to_string(), &shape.to_string());
+      // The alphabet's encoding replaces the one in force, none included (Font::merge_ref; p/dma `\mathbbb{\mathrm{d}}`).
+      font.encoding.get_or_insert(Cow::Borrowed(""));
+      let font : Option<Font> = Some(font);
       // latex.ltx's `\DeclareMathAlphabet` makes a one-argument alphabet (`\select@group`, latex.ltx:12903-12922, `#1{#4}` through `\use@mathgroup` at :12914:
       // `\mathbb{W}` sets W alone), bound as the stock alphabets are (`\mathrm{}`, sect07.rs; amsfonts' `\mathbb{}`).
       // Perl's parameterless switch (latex_constructs.pool.ltxml:2686) set the rest of the group in the alphabet:
@@ -2673,12 +2694,12 @@ fn symbol_font_lacks_slot(encoding: &str, decl: Option<&Rc<Font>>, code: i64) ->
 
 /// latex.ltx:13701-13718 `\mathchar@type`: a digit is the class itself, a token `\ifx`-equal to `\mathord`…`\mathpunct`
 /// 0-6, anything else 7 (variable ord); `None` for 8 and 9, which make no math code.
-fn math_class_number(sym_type: &Token) -> Option<i64> {
+fn math_class_number(sym_type: &Token) -> Option<u8> {
   if let Some(digit) = char::from_u32(sym_type.get_charcode())
     .and_then(|code| code.to_digit(10))
     .filter(|_| !sym_type.is_executable())
   {
-    return (digit < 8).then_some(i64::from(digit));
+    return u8::try_from(digit).ok().filter(|digit| *digit < 8);
   }
   let classes = [
     "\\mathord",
@@ -2693,16 +2714,16 @@ fn math_class_number(sym_type: &Token) -> Option<i64> {
     classes
       .iter()
       .position(|class| x_equals(sym_type, &T_CS!(*class)))
-      .map_or(7, |class| class as i64),
+      .map_or(7, |class| class as u8),
   )
 }
 
-/// The math-italic class of a `\DeclareMathSymbol` math class (`\mathchar@type`: a `\math…` name or its number):
-/// `\mathalpha` (7) follows a math alphabet, `\mathord` (0) does not; the other classes are no letters.
-fn letters_class(sym_type: &str) -> Option<LettersClass> {
-  match sym_type {
-    "\\mathalpha" | "7" => Some(LettersClass::Variable),
-    "\\mathord" | "0" => Some(LettersClass::Fixed),
+/// The math-italic class of a `\DeclareMathSymbol` math class number (`math_class_number`): a variable ord
+/// (`\mathalpha`, 7) follows a math alphabet, an ord (`\mathord`, 0) does not; the other classes are no letters.
+fn letters_class(class: u8) -> Option<LettersClass> {
+  match class {
+    7 => Some(LettersClass::Variable),
+    0 => Some(LettersClass::Fixed),
     _ => None,
   }
 }

@@ -3,9 +3,10 @@
 % oracle:  pdflatex 0 `!`; the glyphs of jkpsyc (its built-in encoding's names, slot for slot txsyc.afm's); 38/39
 %          drawn as named, `\ngtrless` ≹ and `\nlessgtr` ≸ (txsyc draws them the other way); `\boxbslash` ⧅
 % engines: rust MAIN1368 = 0 errors, 150 U+FFFD, Warning:missing_font_encoding "has no font map"
-% expect:  0 errors; each name the character txsyc_fontmap.rs gives its slot; the 73 glyphs with no single character
-%          U+FFFD under one Warning naming slot "01
-% status:  RED (MAIN1368) -> GREEN (FONTMAPS)
+% expect:  0 errors; each name the character txsyc_fontmap.rs gives its slot, the 51 pairs the txfonts binding spells
+%          (`\colonapprox` :≈, `\nprecsim` ≾̸, `\boxright` □→) those strings; the 22 glyphs without one U+FFFD under one
+%          Warning naming slot "01
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS); the 51 pairs RED (MAIN1375, U+FFFD) -> GREEN (FONTMAPS2)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage[notext]{kpfonts}

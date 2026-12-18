@@ -94,7 +94,8 @@ LoadDefinitions!({
   DefConstructor!("\\operatorname OptionalMatch:* {}",
   "<ltx:XMWrap role='#role' scriptpos='#scriptpos'>#2</ltx:XMWrap>",
   bounded => true, require_math => true,
-  font => { family => "serif", series => "medium", shape => "upright" },
+  // amsopn.sty's `\operator@font`, the operators alphabet: it replaces the encoding in force (sect07.rs `\mathrm`).
+  font => { encoding => "", family => "serif", series => "medium", shape => "upright" },
   properties => sub[args] {
     let starred = args[0].is_some();
     let role = if starred { "OPERATOR" } else { "OPFUNCTION" };
@@ -105,7 +106,7 @@ LoadDefinitions!({
   DefConstructor!("\\operatornamewithlimits {}",
     "<ltx:XMWrap role='OPERATOR' scriptpos='mid'>#1</ltx:XMWrap>",
     bounded => true, require_math => true,
-    font => { family => "serif", series => "medium", shape => "upright" });
+    font => { encoding => "", family => "serif", series => "medium", shape => "upright" });
 
   // Real amsopn.sty L56-89 UNCONDITIONALLY re-asserts every classic log-like
   // operator (`\protected\def\arg{\qopname\relax o{arg}}` …). That matters:

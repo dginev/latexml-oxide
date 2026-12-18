@@ -3,8 +3,8 @@
 %          slot 38 (`notgreaterorless`) is ≸ in txsyc and ≹ in jkplsyc; 106 (`squarebackslash`) is ⧅
 % oracle:  pdflatex 0 `!`; ⩴ ≅ ≠ ⟦ ⟐, `\colonapprox`'s colon-tilde pair, then ≸ ≹ ⧅ (rendered)
 % engines: rust MAIN1368 = 0 errors, 6 U+FFFD, a Warning per symbol font
-% expect:  0 errors; ⩴ ≅ ≠ ⟦ ⟐; `\txcolonapprox` (no single character) U+FFFD under one Warning; ≸ ≹ ⧅
-% status:  RED (MAIN1368) -> GREEN (FONTMAPS)
+% expect:  0 errors 0 warnings; ⩴ ≅ ≠ ⟦ ⟐; `\txcolonapprox` its pair :≈ (the family's multichar table); ≸ ≹ ⧅
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS); `\txcolonapprox` RED (MAIN1375, U+FFFD) -> GREEN (FONTMAPS2)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{amssymb}

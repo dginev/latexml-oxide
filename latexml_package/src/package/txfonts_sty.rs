@@ -40,6 +40,9 @@ pub(crate) fn def_math_upright_greek(cs: &str, present: &str) -> Result<()> {
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("amssymb");
+  // txfonts.sty:102: `AMSb` is txsyb, which draws ⪷/⪸ at 118/119 the other way round from amssymb's msbm, so a raw
+  // `\DeclareMathSymbol{…}{AMSb}{118}` prints what the font draws (u_fontmap.rs).
+  RawTeX!(r"\DeclareSymbolFont{AMSb}{U}{txsyb}{m}{n}");
   // txfonts.sty:920 `\DeclareRobustCommand*{\varmathbb}[1]{…}`: a blackboard alphabet of its
   // own (the txfonts shapes), not a copy of `\mathbb`, which a document may already have
   // `\renewcommand`ed to `\varmathbb`. amsmath's binding used to `\let` it to the `\mathbb`

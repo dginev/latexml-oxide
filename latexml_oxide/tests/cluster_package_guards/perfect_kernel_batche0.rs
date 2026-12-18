@@ -3493,7 +3493,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERMATHSYM, 71 -> 73: `\DeclareMathSymbol` reads `\sym<font>`'s meaning, `lookup_meaning`, and
   // `math_class_number` tests the class token by `\ifx` against `\mathord`…`\mathpunct`, `\mathchar@type`'s own table
   // (latex.ltx:13701), by meaning)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 73),
+  ("latexml_engine/src/latex_constructs/sect08.rs", 62),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

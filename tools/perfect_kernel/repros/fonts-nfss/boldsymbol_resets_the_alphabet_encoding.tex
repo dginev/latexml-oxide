@@ -1,0 +1,13 @@
+% witness: none (FONTMAPS2 r1 review S1, `p/bs.tex`; amsbsy.sty:28-37 sets `\boldsymbol`'s argument in `\hbox{$…$}`)
+% oracle:  pdflatex 0 `!`; rendered: bold italic R, R, x + R
+% engines: rust FONTMAPS2 8edf66be3f0 = bold ℝ, ℝ, ↶ + ℝ; MAIN1375 = R, R, x + R (bold italic)
+% expect:  0 errors 0 warnings; `\boldsymbol` and `\pmb` set bold letters R R x + R, upright: the alphabet's shape
+%          stays where pdflatex resets it to italic (row BOLDSYMFAM, base alike under amsfonts' `\mathbb`)
+% status:  RED (FONTMAPS2 r1) -> GREEN (FONTMAPS2 r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[charter]{mathdesign}
+\begin{document}
+\(\mathbb{\boldsymbol{R}}\) \(\mathbb{\pmb{R}}\) \(\mathbb{\boldsymbol{x}+\boldsymbol{R}}\)
+\end{document}
