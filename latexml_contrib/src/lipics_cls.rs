@@ -1,6 +1,7 @@
 //! Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of
 //! the same releases.
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
+use latexml_engine::base_utilities::MARK_FROM_COUNTER;
 use latexml_package::prelude::*;
 
 use crate::{
@@ -169,14 +170,46 @@ LoadDefinitions!({
   // `anonymous` option (:192) the class prints "Anonymous author" and "Anonymous affiliation" and nothing else of it.
   // The 2016 `lipics.cls` keeps LaTeX's `\author` (17 of the 92 shipped copies). Before, the name alone was the author
   // and the other four arguments were typeset in the body (2607.26691, 2603.11908, 2307.12098, 2608.03845).
-  if v2019_or_later {
-    AssignValue!("lx_lipics_anonymous" => class_option("anonymous"), Some(Scope::Global));
+  // A copy that defines the five-part `\author` has it whatever its name: lipics-v2018.cls:636 and its renamed copies
+  // (lipics-v2018-adapted.cls:639, lipics_arxiv.cls:640; 1712.05513, 1803.04452, 1806.02647), whose `\author` sets the
+  // funding as a footnote on the name (`#1\if!#5!\else\footnote{#5}\fi`) and has no `anonymous` option.
+  let copy_author = copy
+    .as_deref()
+    .and_then(|text| class_code_argument(text, "\\def\\author#1#2#3#4#5"));
+  let funding_footnote = copy_author.as_deref().is_some_and(|body| {
+    let body: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+    body.contains("\\footnote{#5}")
+  });
+  // :191 `\DeclareOption{anonymous}{\let\authoranonymous\relax}`, lipics-v2019's and later by name, or a renamed copy's
+  // that declares it (2010.09096's no-lipics-v2019.cls); lipics-v2018 has none
+  let anonymous = (v2019_or_later
+    || copy
+      .as_deref()
+      .is_some_and(|text| class_code_contains(text, "\\DeclareOption{anonymous}")))
+    && class_option("anonymous");
+  if v2019_or_later || copy_author.is_some() {
+    AssignValue!("lx_lipics_anonymous" => anonymous, Some(Scope::Global));
+    AssignValue!("lx_lipics_funding_footnote" => funding_footnote, Some(Scope::Global));
     DefMacro!(
       "\\author{}{} Semiverbatim Semiverbatim {}",
       sub[(name, affiliations, email, orcid, funding)] {
         lipics_author(name, affiliations, email, orcid, funding)
       }
     );
+    // lipics-v2018.cls:313-314: its `\maketitle` sets the authors with the footnote counter from 0 (when an `\author`
+    // was given), and the body's notes go on from their last
+    if funding_footnote {
+      DefMacro!("\\lx@lipics@authorfootnotes", sub[()] {
+        Ok(match lookup_value(AUTHOR_FOOTNOTES) {
+          Some(_) => mouth::tokenize_internal(TeXString::assembled(s!(
+            "\\setcounter{{footnote}}{{{}}}",
+            lookup_int(AUTHOR_FOOTNOTES)
+          ))),
+          None => Tokens::new(Vec::new()),
+        })
+      });
+      AddToMacro!("\\lx@maketitle@body", "\\lx@lipics@authorfootnotes");
+    }
   }
 
   // LIPIcs frontmatter: the running heads, copyright, funding and event data as `ltx:note` entries with role markers;
@@ -300,7 +333,6 @@ LoadDefinitions!({
       "Supplement Material"
     },
   );
-  let anonymous = v2019_or_later && class_option("anonymous");
   let placeholder = |text: &str| match copy {
     Some(code) => class_code_contains(code, text),
     None => v2021_or_later,
@@ -680,7 +712,11 @@ fn invoke(cs: &str, content: Vec<Token>) -> Vec<Token> {
   tokens
 }
 
-/// The five-part `\author` of lipics-v2019/v2021 (`\author` in `load_definitions`): the creator, its affiliations and
+/// The authors' footnotes lipics-v2018's `\author` has made so far (its funding notes), which its `\maketitle` leaves
+/// the footnote counter at; unset before the first `\author`.
+const AUTHOR_FOOTNOTES: &str = "lx_lipics_author_footnotes";
+
+/// The five-part `\author` of lipics-v2018 to v2024 (`\author` in `load_definitions`): the creator, its affiliations and
 /// homepage, email, ORCID and funding note, through the frontmatter API.
 fn lipics_author(
   name: Tokens,
@@ -702,6 +738,25 @@ fn lipics_author(
     return Ok(Tokens::new(out));
   }
   out.extend(invoke("\\lx@add@creator", name.unlist_ref().to_vec()));
+  // lipics-v2018's funding is the name's footnote (lipics-v2018.cls:645 `#1\if!#5!\else\footnote{#5}\fi`), numbered
+  // from 1 among the authors' (:313-314 `\def\thefootnote{\@arabic\c@footnote}\setcounter{footnote}{0}`): the author's
+  // note so marked
+  let funding_footnote = lookup_bool("lx_lipics_funding_footnote");
+  let footnoted = funding_footnote && !is_blank(&funding);
+  if funding_footnote && lookup_value(AUTHOR_FOOTNOTES).is_none() {
+    assign_value(AUTHOR_FOOTNOTES, Stored::Int(0), Some(Scope::Global));
+  }
+  if footnoted {
+    let number = lookup_int(AUTHOR_FOOTNOTES) + 1;
+    assign_value(AUTHOR_FOOTNOTES, Stored::Int(number), Some(Scope::Global));
+    out.extend(
+      mouth::tokenize_internal(TeXString::assembled(s!(
+        "\\lx@add@thanks[mark={{{number}}},{MARK_FROM_COUNTER}=true]"
+      )))
+      .unlist(),
+    );
+    out.extend(invoke_group(funding.unlist_ref().to_vec()));
+  }
   for part in split_on_and(&affiliations)? {
     let part = trimmed(&part);
     if part.is_empty() {
@@ -765,7 +820,7 @@ fn lipics_author(
       out.extend(invoke_group(link));
     }
   }
-  if !is_blank(&funding) {
+  if !footnoted && !is_blank(&funding) {
     let mut note = vec![
       T_CS!("\\textit"),
       T_BEGIN!(),
