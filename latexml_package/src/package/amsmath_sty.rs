@@ -860,6 +860,8 @@ LoadDefinitions!({
   DefConstructor!(
     "\\lx@long@arrow DefToken {} OptionalInScriptStyle InScriptStyle",
     r###"?#3(<ltx:XMApp role='ARROW'><ltx:XMWrap role='UNDERACCENT'>#3</ltx:XMWrap><ltx:XMApp role='ARROW'><ltx:XMWrap role='OVERACCENT'>#4</ltx:XMWrap>#2</ltx:XMApp></ltx:XMApp>)(<ltx:XMApp role='ARROW'><ltx:XMWrap role='OVERACCENT'>#4</ltx:XMWrap>#2</ltx:XMApp>)"###,
+    // No stacked sizer: TeX's `\ext@arrow` (amsmath.sty:1012-1025) is as wide as the larger of the arrow and each
+    // label plus an `\mkern` pad whose digits differ between amsmath, mathtools and extarrows (row XARROWPAD).
     reversion => sub[_whatsit, args] {
       // Perl: ($cs, ($under ? (T_OTHER('['), Revert($under), T_OTHER(']')) : ()), T_BEGIN, Revert($over), T_END)
       let cs_rev = match &args[0] { Some(inner) => inner.revert()?, None => Tokens!() };
@@ -1000,7 +1002,9 @@ LoadDefinitions!({
   define_ams_setstack_commands()?;
   DefConstructor!(
     "\\overunderset InScriptStyle InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#2</ltx:XMWrap><ltx:XMArg>#3</ltx:XMArg></ltx:XMApp></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#2</ltx:XMWrap><ltx:XMArg>#3</ltx:XMArg></ltx:XMApp></ltx:XMApp>"###,
+    // amsmath.sty:919-920 `\mathop{\kern\z@#3}\limits^{#1}_{#2}`.
+    sizer => latexml_engine::tex_math::limits_sizer_of(3, Some(1), Some(2))
   );
 
   //======================================================================
@@ -3823,11 +3827,15 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   // Perl: amsmath.sty.ltxml Section 4.10 — Affixing symbols to other symbols
   DefConstructor!(
     "\\overset InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    // amsmath.sty:915-918 `\mathop{\kern\z@#2}\limits^{#1}` (`_{#1}`): as wide as the wider part, not their sum
+    // (an `\xymatrix` column past 327.68pt overflows xy's cotangent step, 0810.1785).
+    sizer => latexml_engine::tex_math::limits_sizer_of(2, Some(1), None)
   );
   DefConstructor!(
     "\\underset InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    sizer => latexml_engine::tex_math::limits_sizer_of(2, None, Some(1))
   );
   //======================================================================
   // Perl: amsmath.sty.ltxml lines 1170-1175 — subarray/substack. amsmath.sty:1059 declares `\substack` robust: at an

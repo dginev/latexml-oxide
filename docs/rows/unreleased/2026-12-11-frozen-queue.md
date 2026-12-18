@@ -10,7 +10,9 @@ v0.8.1:
 v0.8.2:
 
   - MATHSCRIPTSIZE — [digestion] script-size boxes measure at text size: `\underset{long}{X}` 140.4pt vs TeX 88.65pt, a
-    `\scriptstyle` run 119.5pt vs 88.65pt; 0810.1785's entry 483.8pt vs 280.5pt (XYWIDECOL's residue); 2
+    `\scriptstyle` run 119.5pt vs 88.65pt; 0810.1785's entry 483.8pt vs 280.5pt. Re-measure first: since XYSTACKSIZER
+    (OD #1328) an `\xymatrix` cell's `\underset{<30 letters>}{X}` and `\scriptstyle` run are TeX's 124.3385pt (the
+    run already was), and 0810.1785 converts with 0 Errors; 2
   - PTPTEXAMSMATH — [binding] OmniBus's fallback loads amsmath under ptptex, so plain `\pmatrix` raises amsmath's
     "Old form" Error (~12 papers); 1
   - CONSTANTSENDJOB — [binding] constants_sty.rs lacks constants.sty:138-164's `\AtEndDocument{…\deadcycles\z@\@@end}`

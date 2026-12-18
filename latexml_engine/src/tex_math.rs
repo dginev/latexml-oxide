@@ -341,6 +341,61 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
   Ok((w, h, d))
 }
 
+/// Size of a nucleus with stacked `\limits` scripts, as tex.web §750-751 `make_op` sets it: the widest of the three,
+/// the base's height plus the stacked superscript, its depth plus the stacked subscript. `big_op_spacing1`-`5` are
+/// cmex10's (0.111112, 0.166667, 0.2, 0.6, 0.1 em) at the base's size; the italic-correction shift and the axis
+/// centring of a one-character nucleus (§749) are not modelled. Perl has no sizer here and sums the parts
+/// (Whatsit.pm:252-255); OXIDIZED_DESIGN_DIVERGENCES #1328 (witness 0810.1785).
+pub fn limits_sizer(
+  base: Option<&Digested>,
+  over: Option<&Digested>,
+  under: Option<&Digested>,
+) -> Result<(Dimension, Dimension, Dimension)> {
+  let size_of = |b: Option<&Digested>| -> Result<Option<(i64, i64, i64)>> {
+    Ok(match b {
+      Some(b) => {
+        let (w, h, d, ..) = b.clone().get_size(None)?;
+        Some((w.value_of(), h.value_of(), d.value_of()))
+      },
+      None => None,
+    })
+  };
+  let (bw, bh, bd) = size_of(base)?.unwrap_or_default();
+  let em = base
+    .and_then(|b| b.get_font().ok().flatten())
+    .and_then(|f| f.get_size())
+    .unwrap_or(10.0)
+    * 65536.0;
+  let spacing = |em_fraction: f64| (em_fraction * em).round() as i64;
+  let (mut w, mut h, mut d) = (bw, bh, bd);
+  if let Some((xw, xh, xd)) = size_of(over)? {
+    // §751: shift_up = max(big_op_spacing3 - depth(x), big_op_spacing1), then big_op_spacing5 above.
+    let shift_up = (spacing(0.2) - xd).max(spacing(0.111112));
+    w = w.max(xw);
+    h += spacing(0.1) + xh + xd + shift_up;
+  }
+  if let Some((zw, zh, zd)) = size_of(under)? {
+    // §751: shift_down = max(big_op_spacing4 - height(z), big_op_spacing2), then big_op_spacing5 below.
+    let shift_down = (spacing(0.6) - zh).max(spacing(0.166667));
+    w = w.max(zw);
+    d += spacing(0.1) + zh + zd + shift_down;
+  }
+  Ok((Dimension(w), Dimension(h), Dimension(d)))
+}
+
+/// A constructor's [`limits_sizer`] over its arguments `base`, `over` and `under` (1-based, as `get_arg`). An empty
+/// script is still a script: `\overset{}{x}`'s `\limits^{}` adds its spacing (tex.web §1186).
+pub fn limits_sizer_of(
+  base: usize,
+  over: Option<usize>,
+  under: Option<usize>,
+) -> Option<definition::SizingClosure> {
+  Some(Rc::new(move |w: &Whatsit| {
+    let arg = |n: Option<usize>| n.and_then(|n| w.get_arg(n));
+    limits_sizer(arg(Some(base)), arg(over), arg(under))
+  }))
+}
+
 fn script_sizer(
   script: &Digested,
   base_opt: Option<&Stored>,
