@@ -528,8 +528,10 @@ LoadDefinitions!({
   def_math_sym("\\boxbot", "\u{22A5}\u{20DE}", Some("ADDOP"), None)?;
   DefMath!("\\boxvoid",  "\u{25A1}");
   //  \Box
-  DefMath!("\\boxslash",      "\u{29C5}");
-  DefMath!("\\boxbackslash",  "\u{29C4}");
+  // mathabx draws \boxslash rising (⧄) and \boxbackslash falling (⧅), mathabx.dcl:702-703, :829-830;
+  // Perl mathabx.sty.ltxml:534-535, :656-658 swaps both pairs (KNOWN_PERL_ERRORS #1480).
+  DefMath!("\\boxslash",      "\u{29C4}");
+  DefMath!("\\boxbackslash",  "\u{29C5}");
   def_math_sym("\\boxtriangleup", "\u{25B3}\u{20DE}", Some("ADDOP"), None)?;
 
   //======================================================================
@@ -632,9 +634,9 @@ LoadDefinitions!({
   DefMath!("\\bigboxvoid", "\u{25A1}",
     font => { scale => 1.2 });
   //  \Box
-  DefMath!("\\bigboxslash", "\u{29C5}",
+  DefMath!("\\bigboxslash", "\u{29C4}",
     font => { scale => 1.2 });
-  DefMath!("\\bigboxbackslash", "\u{29C4}",
+  DefMath!("\\bigboxbackslash", "\u{29C5}",
     font => { scale => 1.2 });
   DefMath!("\\bigboxtriangleup", "\u{25B3}\u{20DE}", role => "ADDOP",
     font => { scale => 1.2 });
