@@ -634,8 +634,13 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note { display:inline-block; text-indent:0; } /* So we establish containing block */
 .ltx_note_content .ltx_note_mark { position:absolute; left:0.2em; top:-0.1em; }
 .ltx_note:hover .ltx_note_content,
-.ltx_note .ltx_note_content:hover {
+.ltx_note .ltx_note_content:hover,
+.ltx_note:focus-within .ltx_note_content {
    display:block; position:absolute; z-index:10; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note's mark takes the keyboard focus, which shows
+   its pop-up (above) and the browser's own focus ring on the mark (style auto: it contrasts in light and dark mode,
+   where the blue mark's colour would not). */
+.ltx_note > .ltx_note_mark:focus-visible { outline:2px auto; outline-offset:1px; }
 .ltx_note.ltx_marginpar_left { display:none; }
 
 .ltx_ERROR        { color:red; }

@@ -442,6 +442,9 @@
         <xsl:when test="$target/@fragid">
           <xsl:element name="a" namespace="{$html_ns}">
             <xsl:attribute name="href">#<xsl:value-of select="$target/@fragid"/></xsl:attribute>
+            <xsl:for-each select="$target[1][node()[not(self::ltx:tags)][normalize-space(.) or self::*]]">
+              <xsl:attribute name="aria-describedby"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+            </xsl:for-each>
             <xsl:value-of select="$glyph"/>
           </xsl:element>
         </xsl:when>
@@ -486,12 +489,19 @@
       <xsl:attribute name="class">ltx_note_outer</xsl:attribute>
       <xsl:element name="span" namespace="{$html_ns}">
         <xsl:attribute name="class">ltx_note_content</xsl:attribute>
+        <xsl:if test="node()[not(self::ltx:tags)][normalize-space(.) or self::*]">
+          <xsl:if test="@fragid">
+            <xsl:attribute name="id"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+          </xsl:if>
+          <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote','doc-footnote','note')"/></xsl:attribute>
+        </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
         </xsl:if>
         <xsl:call-template name="note-mark">
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="glyph" select="$glyph"/>
+          <xsl:with-param name="inner" select="true()"/>
         </xsl:call-template>
         <xsl:if test="not(@role = 'footnote')">
           <xsl:element name="span" namespace="{$html_ns}">
@@ -579,11 +589,31 @@
     </xsl:choose>
   </xsl:template>
 
+  <!-- latexml-oxide OXIDIZED_DESIGN_DIVERGENCES #1327 (DG 2026-12-18): a note is accessible by ARIA attributes on
+       Perl's scaffold, unchanged. The mark in the text takes the keyboard focus (which shows the pop-up, as hovering
+       does) and is described by the note's content; the content's own copy of the mark is hidden from assistive
+       technology, the description having said the note. A mark inside a link takes no focus of its own (HTML: no
+       tabindex inside an a), nor does the mark of a note with no text, whose pop-up has nothing to show. -->
   <xsl:preserve-space elements="ltx:note-mark"/>
   <xsl:template name="note-mark">
     <xsl:param name="glyph" select="''"/>
+    <xsl:param name="inner" select="false()"/>
     <xsl:element name="sup" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
+      <xsl:choose>
+        <xsl:when test="$inner">
+          <xsl:attribute name="aria-hidden">true</xsl:attribute>
+        </xsl:when>
+        <xsl:when test="node()[not(self::ltx:tags)][normalize-space(.) or self::*]">
+          <xsl:if test="not(ancestor::ltx:ref[normalize-space(@href)][not(contains(@class,'ltx_nolink'))]
+                            or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor)">
+            <xsl:attribute name="tabindex">0</xsl:attribute>
+          </xsl:if>
+          <xsl:if test="@fragid">
+            <xsl:attribute name="aria-describedby"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+          </xsl:if>
+        </xsl:when>
+      </xsl:choose>
       <xsl:choose>
         <xsl:when test="$glyph"><xsl:value-of select="$glyph"/></xsl:when>
         <xsl:when test="ltx:tags/ltx:tag[not(@role)]"><xsl:value-of select="f:plain-text(ltx:tags/ltx:tag[not(@role)])"/></xsl:when>
@@ -591,6 +621,21 @@
         <xsl:otherwise>&#x2020;</xsl:otherwise>
       </xsl:choose>
     </xsl:element>
+  </xsl:template>
+
+  <!-- The id of the current note's content box: its @fragid with ".content", prefixed with "ltx-" while that names
+       an element of the document (so as unique on its page as the note's own id). -->
+  <xsl:key name="f:fragid" match="*[@fragid]" use="@fragid"/>
+  <xsl:template name="f:note-content-id">
+    <xsl:param name="candidate" select="concat(@fragid,'.content')"/>
+    <xsl:choose>
+      <xsl:when test="key('f:fragid',$candidate)">
+        <xsl:call-template name="f:note-content-id">
+          <xsl:with-param name="candidate" select="concat('ltx-',$candidate)"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise><xsl:value-of select="$candidate"/></xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- disappears -->
