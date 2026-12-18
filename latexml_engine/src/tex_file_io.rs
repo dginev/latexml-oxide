@@ -349,6 +349,13 @@ LoadDefinitions!({
     } else if !literal && PSFILE_KEY_REGEX.is_match(&special_str) {
       // dvips would include a figure here; a lost figure is counted (Perl: an Info).
       Warn!("expected", "special", s!("A psfile= special without a file name makes no graphic: {arg}"));
+    } else if crate::tpic::tpic_op(&special_str).is_some() {
+      // A tpic drawing special (eepic's `\path`, `\arc`, `\ellipse`, its `\circle`), which a DVI driver draws where it
+      // is shipped out; Perl drops it as below (OXIDIZED_DESIGN_DIVERGENCES #1313).
+      let mut tokens = vec![T_CS!("\\lx@tpic@special"), T_BEGIN!()];
+      tokens.extend(ExplodeText!(&special_str));
+      tokens.push(T_END!());
+      unread_vec(tokens);
     } else {
       // A dvips header (`\special{! …}`) is PostScript run before the page; its numeric constants are recorded as
       // `dvips_header:<name>`, as PostScript drawing commands may name them in their arguments (axodraw's,
@@ -363,6 +370,19 @@ LoadDefinitions!({
       Info!("ignored", "special", s!("Unrecognized TeX Special: {arg}"));
     }
   });
+  // A tpic special, acting where it is shipped out: absorbed, it changes the driver's pen, path or shade, or draws the
+  // object it ends (crate::tpic; OXIDIZED_DESIGN_DIVERGENCES #1313). It takes no room, as a special does not.
+  DefConstructor!("\\lx@tpic@special Undigested", sub[document, _args, props] {
+    let text = |key: &str| props.get(key).map(|v| v.to_string()).unwrap_or_default();
+    crate::tpic::absorb_tpic_special(document, &text("special"), &text("color"))?;
+  },
+    alias      => "\\special",
+    sizer      => 0,
+    properties => sub[args] {
+      let special = args.first().and_then(Option::as_ref);
+      let special = special.map(|a| a.to_string()).unwrap_or_default();
+      Ok(stored_map!("special" => special, "color" => crate::tpic::pic_color()))
+    });
 
   // Adapted from graphicx.sty.ltxml — handles \special{psfile=…} graphics
   DefKeyVal!("SpecialPS", "angle", "");

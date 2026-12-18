@@ -2577,7 +2577,7 @@ fn typeset_text(digested: &Digested, in_formula: bool) -> Option<String> {
 /// The colour a picture line, curve, circle, oval or frame is drawn in: the current colour, as TeX's line-font
 /// characters and rules take the colour special in force; black when none is set. Perl `picProperties` writes `Black`
 /// unless a colour is passed (latex_constructs.pool.ltxml:4935; KNOWN_PERL_ERRORS).
-fn pic_color() -> String {
+pub(crate) fn pic_color() -> String {
   lookup_font()
     .and_then(|f| f.get_color().map(|c| c.to_attribute()))
     .unwrap_or_else(|| s!("#000000"))

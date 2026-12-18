@@ -1,0 +1,20 @@
+% witness: math/0606318 figs/Omega3.eepic (xfig -> fig2dev -L eepic), cut down
+% oracle:  latex + dvips -R2: arc, filled dot, arrow, dotted rule; dvisvgm 2 circle, 3 polyline, 1 arc path (dvisvgm
+%          3.4.3 starts an arc whose start angle is not 0 at minus that angle: dvips draws it from the angle, as here)
+% engines: rust MAIN1353 E=0, 0 drawing elements, 21 Info:ignored:special
+% expect:  0 errors, 0 warnings, 0 ignored specials; the arc, two circles, three polylines
+% status:  GREEN (guard perfect_kernel_batcheepictpic::xfig_eepic_figure_is_drawn)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{0.00083333in}
+\begin{picture}(2500,1760)(0,-10)
+\put(237.000,874.500){\arc{375.000}{0.6435}{2.4981}}
+\put(1737,912){\blacken\ellipse{60}{60}}
+\put(1737,912){\ellipse{60}{60}}
+\path(1062,612)(2412,612)
+\path(2292.000,582.000)(2412.000,612.000)(2292.000,642.000)
+\dottedline{45}(12,1200)(2400,1200)
+\put(762,537){\makebox(0,0)[b]{\smash{$\{-4\}$}}}
+\end{picture}
+\end{document}

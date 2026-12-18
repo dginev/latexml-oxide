@@ -1,0 +1,15 @@
+% witness: synthetic (a \put-nested picture, \multiput, nested \put)
+% oracle:  dvisvgm: 1 polyline, 3 circles, 1 line; our geometry within 0.01bp (geomcmp against dvisvgm)
+% engines: rust MAIN1353 E=0, nothing drawn
+% expect:  0 errors, 0 warnings, 0 ignored specials; five drawing elements at dvisvgm's positions
+% status:  GREEN (probe; same placement path as eepic_line_and_circles_are_drawn)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,60)
+\put(10,10){\begin{picture}(40,40)\path(0,0)(40,0)(40,40)\end{picture}}
+\multiput(0,50)(20,0){3}{\circle{6}}
+\put(60,10){\put(5,5){\line(2,1){20}}}
+\end{picture}
+\end{document}

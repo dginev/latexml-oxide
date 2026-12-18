@@ -155,6 +155,7 @@ pub mod doi_sty;
 pub mod doublespace_sty;
 pub mod dsfont_sty;
 pub mod ed_sty;
+pub mod eepic_sty;
 pub mod ellipsis_sty;
 pub mod elsart_cls;
 pub mod elsart_sty;

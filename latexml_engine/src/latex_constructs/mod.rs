@@ -11088,7 +11088,7 @@ pub(crate) fn process_index_phrases(
 
 /// Convert TeX points to CSS pixels using DPI setting (default 100).
 /// Perl: $$self[0] / 65536 * DPI / 72.27
-fn px_value(pt: f64) -> f64 {
+pub(crate) fn px_value(pt: f64) -> f64 {
   // DPI default is 100 in LaTeXML (state::lookupValue('DPI') || 100)
   let dpi = lookup_value("DPI")
     .and_then(|v| {
@@ -11103,7 +11103,7 @@ fn px_value(pt: f64) -> f64 {
   (pt * dpi / 72.27 * 100.0).round() / 100.0
 }
 /// Format a px value, dropping trailing ".0" for integers
-fn fmt_px(v: f64) -> String {
+pub(crate) fn fmt_px(v: f64) -> String {
   if v == v.round() && v.abs() < 1e10 {
     format!("{}", v as i64)
   } else {
@@ -11279,6 +11279,7 @@ pub use sect11::{
   wait_with_carried_label,
 };
 pub use sect13::nfss_selected_font;
+pub(crate) use sect13::pic_color;
 
 /// amsmath.sty:155-175 declares the spacing commands again — `\,` `\!` `\:` `\;`, `\negmedspace`, `\negthickspace`
 /// (`\let\!\@undefined` …, then `\DeclareRobustCommand\!{\tmspace…}`) — over whatever a package loaded before

@@ -127,6 +127,7 @@ dead ends) — conclusions only, the play-by-play stays in the agent transcript.
 | `index-bib` | bibliographies and citations: `.bib` field formatting, biblatex/biber `.bbl`, bibliography styles |
 | `graphics-tikz` | drawing: picture, pstricks, TikZ/pgf keys and nodes, SVG conversion, graphics inclusion |
 | `graphics-axodraw` | axodraw v1 Feynman diagrams (the native binding of its PostScript procedures) and the picture labels they place |
+| `graphics-tpic` | tpic `\special`s in a picture drawn as picture elements where a DVI driver draws them (eepic, xfig's `fig2dev -L eepic`; `tpic.rs`, OXIDIZED_DESIGN_DIVERGENCES #1313); the oracle is latex + dvips -R2 / dvisvgm, pdflatex draws none |
 | `math-parse` | the math parser: its grammar (signs, bigop operands, fences), cells' punctuation, math ligatures, unparsed-math reporting; green shapes live in `latexml_oxide/tests/parse/` (grouped golden pairs) |
 | `amstex` | AMS-TeX documents (`\input amstex`, `\documentstyle{amsppt}`) read under the LaTeX route: plain's `\end`, amstex.tex's own definitions (oracle: the `amstex` format) |
 | `class-bindings` | names a class (or a package it loads) defines that its binding must own: the K22 census of shipped class copies against run-336 first errors |

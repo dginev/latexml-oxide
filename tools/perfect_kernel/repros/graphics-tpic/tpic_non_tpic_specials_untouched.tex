@@ -1,0 +1,14 @@
+% witness: synthetic (math0104090's emlines `em:` specials stay ignored: row EMLINES)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1353 7 Info:ignored:special, the kernel line kept
+% expect:  0 errors, 0 warnings, 7 ignored specials (em:line, pattern, pager, ps:, color push/pop, tx); output unchanged
+% status:  CONTROL (guard perfect_kernel_batcheepictpic::no_tpic_picture_unchanged)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(20,20)
+\special{em:line 1,2}\special{pattern 1 2}\special{pager}\special{ps: 0 0 moveto}%
+\special{color push gray 0}\special{color pop}\special{tx 0f0f}%
+\put(0,0){\line(1,1){10}}
+\end{picture}
+\end{document}

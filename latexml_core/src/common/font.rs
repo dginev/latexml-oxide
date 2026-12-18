@@ -488,6 +488,13 @@ pub fn get_metric_for_name(name: &str) -> &'static MetricData {
     .expect("STDMETRICS must contain 'cmr'")
 }
 
+/// Whether the font named `name` has a standard metric, its own or its family's at 10pt (the metrics
+/// [`font_parameters_for_name`] takes before it falls back to Computer Modern Roman's).
+pub fn has_standard_metric(name: &str) -> bool {
+  let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
+  STDMETRICS.contains_key(name) || STDMETRICS.contains_key(format!("{base}10").as_str())
+}
+
 /// The TFM parameters `\font` gives a font of this name, per point of its
 /// size — Perl's `getMetricForName` (Common/Font.pm:551-562): the name's own
 /// metric, else its family at 10pt, else Computer Modern Roman at the name's

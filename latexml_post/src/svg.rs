@@ -149,6 +149,14 @@ impl SVG {
       // (`\fbox{F \textbf{B}}`, `\colorbox{yellow}{\textbf{(a)}}`). OXIDIZED_DESIGN_DIVERGENCES #1293, #1299,
       // KNOWN_PERL_ERRORS #1442.
       "ltx:text" if is_label_text(doc, node) => self.convert_text(doc, node),
+      // A box in a picture holding only pictures (`\put(x,y){\hbox{\circle{20}}}`; a `\savebox` of raw tpic specials
+      // used in a `\put`) draws them at its own origin: a group, as a nested picture is. As a `foreignObject` of TeX's
+      // zero size, a browser drew nothing (math/0606318's circles and arcs while eepic boxed them; OD #1313).
+      "ltx:text" if is_picture_box(doc, node) => Some(NodeData::Element {
+        tag:        "svg:g".to_string(),
+        attributes: None,
+        children:   self.convert_children(doc, node),
+      }),
       "ltx:text" => {
         let one_line = keep_label_unbroken(doc, node);
         self.convert_foreign(doc, node, one_line)
@@ -887,6 +895,19 @@ const LABEL_ATTRIBUTES: [&str; 5] = ["x", "y", "fill", "width", "align"];
 /// needs the HTML of `convert_foreign`.
 fn is_label_text(doc: &PostDocument, node: &Node) -> bool {
   says_only(node, &[&RUN_ATTRIBUTES, &LABEL_ATTRIBUTES]) && holds_runs(doc, node)
+}
+
+/// An `ltx:text` that is a bare box of pictures: no attribute but its id and its size, an `ltx:picture` for every element
+/// child, and no text but blanks.
+fn is_picture_box(doc: &PostDocument, node: &Node) -> bool {
+  says_only(node, &[&["id", "fragid", "width", "height", "depth"]])
+    && node.get_attribute("font").is_none()
+    && element_children_iter(node).next().is_some()
+    && element_children_iter(node)
+      .all(|child| doc.get_qname(&child).as_deref() == Some("ltx:picture"))
+    && std::iter::successors(node.get_first_child(), |c| c.get_next_sibling())
+      .filter(|child| child.get_type() == Some(NodeType::TextNode))
+      .all(|child| child.get_content().trim().is_empty())
 }
 
 /// An `ltx:text` carrying only `RUN_ATTRIBUTES` with a font SVG can say, holding characters and font runs: a `tspan`,

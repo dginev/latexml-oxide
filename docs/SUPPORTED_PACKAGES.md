@@ -480,6 +480,7 @@ raw mode.
 | `eaclap` | `.sty` | contributed | *alias of* `aclap.sty` |
 | `ecrc` | `.sty` | contributed | ecrc.sty (Elsevier's journal-head style for elsarticle, v1.0 2009/09/21, v1.2a 2011/05/07): a stub of its setters, as it is in no TeX Live; a shipped copy is read alone. |
 | `ed` | `.sty` | ported, raw + overrides |  |
+| `eepic` | `.sty` | beyond Perl, raw + overrides |  |
 | `ellipsis` | `.sty` | ported |  |
 | `elsart` | `.sty` | ported |  |
 | `elsart_support` | `.sty` | ported |  |

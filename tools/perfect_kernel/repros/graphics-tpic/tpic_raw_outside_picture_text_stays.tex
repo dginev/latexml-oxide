@@ -1,0 +1,27 @@
+% witness: synthetic (review of EEPICTPIC r0: out1.tex, q3.tex)
+% oracle:  pdflatex 0 `!` (the drawing dropped); dvips draws each line over the page from where the special stands,
+%          and the text after it is set as if the special were not there (a whatsit takes no room)
+% engines: rust EEPICTPIC r0 E=0, but the text after the special went into an auto-opened picture: the paragraph's
+%          tail an SVG text line, the note's rest a new <p>, the cell's text and the \put box's "CD" in the picture,
+%          and the \fbox's picture left open (1 Error, malformed); rust MAIN1358 E=0, nothing drawn, 13
+%          Info:ignored:special
+%          EEPICTPIC r2 (9803beb953c): each drawing outside the picture in a zero-size picture the HTML does not paint
+% expect:  0 errors, 0 warnings; outside the picture each special an Info (10), no element, the text where it was; in
+%          the \put box the line drawn after AB in a zero-size picture of its own, CD after it
+% status:  GREEN (guard perfect_kernel_batcheepictpic::tpic_outside_a_picture_is_not_drawn)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+Before \special{pa 0 0}\special{pa 300 0}\special{fp}after the drawing,
+\fbox{B\special{ar 0 0 100 100 0 6.2832}C} framed.
+
+Text\footnote{Note \special{pa 0 0}\special{pa 300 0}\special{fp}the rest of the note.} more.
+
+\begin{tabular}{|c|}\hline
+x\special{pa 0 0}\special{pa 300 0}\special{fp} cell text\\\hline
+\end{tabular}
+
+\begin{picture}(100,40)
+\put(0,0){AB\special{pa 0 0}\special{pa 300 0}\special{fp}CD}
+\end{picture}
+\end{document}

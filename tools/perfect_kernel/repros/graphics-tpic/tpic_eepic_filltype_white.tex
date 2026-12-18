@@ -1,0 +1,16 @@
+% witness: math/0606318 (\filltype, \circle*), synthetic
+% oracle:  latex + dvips -R2: \circle* after \filltype{white} white-filled and stroked, after \filltype{shade} gray
+%          0.5, after \filltype{black} black; pdflatex 0 `!`, nothing drawn
+% engines: rust MAIN1348 E=0, empty picture
+% expect:  0 errors, 0 warnings, 0 ignored specials; three ltx:circle, filled #ffffff, #808080, #000000
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_filltype_fills_the_unboxed_circle)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,40)
+\filltype{white}\put(20,20){\circle*{10}}
+\filltype{shade}\put(50,20){\circle*{10}}
+\filltype{black}\put(80,20){\circle*{10}}
+\end{picture}
+\end{document}
