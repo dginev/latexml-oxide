@@ -1,0 +1,15 @@
+% shape:   a team-led line whose organisation holds an institution word, `\author{R Core Team, R Foundation for Statistical
+%          Computing}`
+% witness: probe (the `classify:institution` reading the team-organisation rule extends, 2312.11805)
+% oracle:  pdflatex 0 errors; "R Core Team, R Foundation for Statistical Computing" on one line
+% engines: rust MAIN1362: one creator, the foundation its affiliation
+% expect:  0 errors, 0 warnings; as MAIN1362 (no-regression guard: the institution reading keeps the piece)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{R Core Team, R Foundation for Statistical Computing}
+\maketitle
+Text.
+\end{document}

@@ -1517,6 +1517,35 @@ pub(super) fn marked_name(events: &[&Event], i: usize, cautious: bool, policy: &
   carried && (!cautious || surname_after_initial(&events[i].text))
 }
 
+/// Whether a creator's name names a team or a collaboration, its last word one's ([`collaboration_word`]: `Gemini Team`,
+/// `The ATLAS Collaboration`, `Speech Group`).
+fn names_a_team(name: &str) -> bool {
+  strip_glued_marks(name)
+    .split_whitespace()
+    .last()
+    .is_some_and(collaboration_word)
+}
+
+/// Whether the piece at `i` of a names line, after a comma of the team at `team` (the line's first piece and only
+/// creator), is the team's organisation (DG 2026-12-17): no person cue ([`has_person_cue`]: an initial, a particle), no
+/// collaboration and no remark of its own, and no mark of its own — but the line's last piece's mark, where the team
+/// carries none, is the line's (`Gemma Team, Google DeepMind$^{1}$`, 2403.08295); a marked piece before another piece
+/// (`Gemini Team, Ann Able$^1$, Bob Baker$^2$`) or after a marked team (`Gemini Team$^1$, Ann Able$^2$`) lists names.
+fn team_organisation(
+  events: &[&Event],
+  team: usize,
+  i: usize,
+  last: bool,
+  policy: &Policy,
+) -> bool {
+  let text = &events[i].text;
+  !has_person_cue(text)
+    && !reads_as_collaboration(text, true)
+    && name_before_remark(text).is_none()
+    && (!marked_name(events, i, false, policy)
+      || (last && !marked_name(events, team, false, policy)))
+}
+
 impl Resolver {
   /// A names line: names split at its separators, marks attached by adjacency, notes and contacts to the name before.
   pub(super) fn names_line(
@@ -1589,6 +1618,9 @@ impl Resolver {
     // the institution a names line read as the affiliation of the name before (`classify:institution`): its creator and
     // place, which the pieces after it continue
     let mut institution: Option<(usize, usize)> = None;
+    // (the line's first piece, when it made the line's first creator and names a team or a collaboration: its event,
+    // whose comma pieces after it may read as its organisation, `team_organisation`)
+    let mut team_led: Option<usize> = None;
     // (the names a collaboration of the line covers start here in `made`, and whether the piece just read was one, whose
     // mark is no name's: OXIDIZED_DESIGN_DIVERGENCES #946)
     let mut uncovered = 0usize;
@@ -2051,6 +2083,44 @@ impl Resolver {
           }
           last_sep = None;
         },
+        // (a piece after a leading team's comma that no person cue marks is the team's organisation, the pieces after it
+        // its address: `\author[*,1]{Gemini Team, Google\footnote{…}}`, one creator printing one line (2312.11805,
+        // 2403.05530, 2507.06261; `Gemma Team, Google DeepMind\authfootnotemark{1}`, 2403.08295, 2408.00118) — DG
+        // 2026-12-17; Perl's `\lx@add@creator` keeps the line one name, OXIDIZED_DESIGN_DIVERGENCES #1316)
+        EventKind::Name
+          if made.len() == 1
+            && last_sep
+              .is_some_and(|s| s.kind == EventKind::Sep(SepKind::Comma) && s.text != ";")
+            && team_led.is_some_and(|team| {
+              let last = !events[i + 1..].iter().any(|e| piece(e));
+              team_organisation(events, team, i, last, policy)
+            }) =>
+        {
+          let c = made[0];
+          match institution {
+            Some((owner, at)) if owner == c => {
+              if let Some(affiliation) = self.out.creators[c].affiliations.get_mut(at) {
+                affiliation.text = s!("{}, {}", affiliation.text, event.text);
+              }
+            },
+            _ => {
+              institution = Some((c, self.out.creators[c].affiliations.len()));
+              self.attach(
+                Some(c),
+                Assoc {
+                  role:   "affiliation".into(),
+                  text:   event.text.clone(),
+                  label:  None,
+                  rule:   "line:names classify:team-organisation".into(),
+                  source: Some((index, event.span)),
+                  target: None,
+                },
+                false,
+              );
+            },
+          }
+          last_sep = None;
+        },
         EventKind::Name => {
           institution = None;
           after_collaboration = false;
@@ -2101,6 +2171,12 @@ impl Resolver {
           self.out.creators[c].role.clone_from(&event.role);
           self.out.creators[c].call = event.creator_call;
           made.push(c);
+          if made.len() == 1
+            && !events[..i].iter().any(|e| piece(e))
+            && names_a_team(&self.out.creators[c].name)
+          {
+            team_led = Some(i);
+          }
           if let Some((_, rest)) = &remark {
             let covered = made[uncovered.min(made.len())..].to_vec();
             self.collaboration(index, event.span, &covered, rest);
