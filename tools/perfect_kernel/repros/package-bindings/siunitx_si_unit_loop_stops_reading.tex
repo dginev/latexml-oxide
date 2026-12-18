@@ -1,0 +1,20 @@
+% witness: the genuine TeX loop of siunitx_unit_loop_stops_reading, read through `\si`; 2507.15382's unit looped only in
+%          our emulation (acro's protected `\acl` expanded in full; pdflatex prints it; fixed by SIUNITROBUST)
+% oracle:  pdflatex "! TeX capacity exceeded, sorry [input stack size=10000]" at `\si{\lps}`, no PDF
+% engines: rust MAIN1366 = 0 errors, Fatal:Timeout:PushbackLimit, no "not recovering"; the 715-byte XML kept
+%          "After the loop"
+% expect:  0 errors, one Fatal:Timeout:PushbackLimit, "not recovering", the empty document (OD #251, R35.A); with no
+%          pushback limit (the in-process guard) the cycle guard's one Fatal:Timeout:Recursion, the empty document
+% status:  RED (MAIN1366) -> GREEN (SIUNITXFATAL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{siunitx}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\DeclareSIUnit{\lps}{\loopy}
+\begin{document}
+Before the loop.
+
+A rate \si{\lps} middle.
+
+After the loop: this text must not be read.
+\end{document}

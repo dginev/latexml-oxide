@@ -1135,6 +1135,8 @@ mod perfect_kernel_batchshrest;
 /// SIUNITROBUST: a declared unit's body is expanded partially, so a protected command in it is typeset, not read
 /// expand-only.
 mod perfect_kernel_batchsiunitrobust;
+/// SIUNITXFATAL: a siunitx unit whose expansion loops stops the reading, its Fatal propagated as in Perl's binding (R35.A).
+mod perfect_kernel_batchsiunitxfatal;
 /// SNJNLRAGGED: sn-jnl's `\raggedleft`/`\raggedright` let no `\\`, so a ragged last column's `\\` ends its row.
 mod perfect_kernel_batchsnjnlragged;
 /// SPANNED: a math array's covered cells are omitted, `\bordermatrix`'s fences too; post skips none (OD #1171).

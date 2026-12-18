@@ -1163,9 +1163,12 @@ enum SixParseResult {
   Empty,
 }
 
-fn six_parse_number(expr: &Tokens) -> SixParseResult {
+/// Perl siunitx.sty.ltxml:402-413. The expansion is partial, where Perl's :406 (and :420) `Expand` is full (the
+/// rows note SIXEXPANDPARTIAL); its `Err` propagates, as Perl has no `eval`: a loop's Fatal stops the reading
+/// (Common/Error.pm:315).
+fn six_parse_number(expr: &Tokens) -> Result<SixParseResult> {
   if six_get_bool_sym(six_pin!("parse-numbers")) {
-    let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+    let expanded = do_expand_partially(expr.clone())?;
     let mut tokens = six_apply_mathligatures(expanded.unlist());
     let result = six_postprocess(six_match_number(&mut tokens));
     if !tokens.is_empty() {
@@ -1179,20 +1182,21 @@ fn six_parse_number(expr: &Tokens) -> SixParseResult {
         "Not matched in \\num: {}",
         leftover
       );
-      return SixParseResult::Raw(expr.clone());
+      return Ok(SixParseResult::Raw(expr.clone()));
     }
-    match result {
+    Ok(match result {
       Some(n) => SixParseResult::Parsed(n),
       None => SixParseResult::Raw(expr.clone()),
-    }
+    })
   } else {
-    SixParseResult::Raw(expr.clone())
+    Ok(SixParseResult::Raw(expr.clone()))
   }
 }
 
-fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
+/// Perl siunitx.sty.ltxml:415-442; the expansion's `Err` propagates, as in [`six_parse_number`].
+fn six_parse_numbers(expr: &Tokens) -> Result<Vec<SixParseResult>> {
   if six_get_bool_sym(six_pin!("parse-numbers")) {
-    let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+    let expanded = do_expand_partially(expr.clone())?;
     let mut tokens = six_apply_mathligatures(expanded.unlist());
     let mut results = Vec::new();
     loop {
@@ -1225,9 +1229,9 @@ fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
         "Not matched in \\num: {}",
         leftover
       );
-      return vec![SixParseResult::Raw(expr.clone())];
+      return Ok(vec![SixParseResult::Raw(expr.clone())]);
     }
-    results
+    Ok(results)
   } else {
     let mut results = Vec::new();
     let mut current = Vec::new();
@@ -1243,7 +1247,7 @@ fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
     if !current.is_empty() {
       results.push(SixParseResult::Raw(Tokens::new(current)));
     }
-    results
+    Ok(results)
   }
 }
 
@@ -2505,18 +2509,22 @@ fn six_parse_literalunits(expr: &Tokens) -> Tokens {
 /// For mixed content (\pi . \mm . \mrad), resolves \lx@six@unitobject tokens
 /// to their \mathrm{presentation} BEFORE falling to literalunits, while the
 /// siunitx_macros mapping is still active.
-fn six_process_units(expr: &Tokens) -> Tokens {
-  let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+///
+/// The expansion's Fatal propagates (Perl siunitx.sty.ltxml:1132 has no `eval`): a unit that loops in TeX,
+/// `\DeclareSIUnit{\lps}{\loopy}`, stops the reading. 2507.15382's `\DeclareSIUnit{\gbps}{G\acl{bit}/s}` looped only
+/// in our emulation, from a full expansion of acro's protected `\acl` (fixed by SIUNITROBUST).
+fn six_process_units(expr: &Tokens) -> Result<Tokens> {
+  let expanded = do_expand_partially(expr.clone())?;
   if let Some(defns) = six_convert_units_from_tokens(&expanded)
     && !defns.is_empty()
   {
     let units = six_parse_units(defns);
-    return six_format_units(&units);
+    return Ok(six_format_units(&units));
   }
   // Fallback: resolve any \lx@six@unitobject tokens to their presentation
   // while the siunitx_macros mapping is still active, then parse as literal.
   let resolved = six_resolve_unit_objects(&expanded);
-  six_parse_literalunits(&resolved)
+  Ok(six_parse_literalunits(&resolved))
 }
 
 /// Replace \lx@six@unitobject{name} tokens with \mathrm{presentation} tokens.
@@ -3616,7 +3624,7 @@ LoadDefinitions!({
   DefMacro!("\\num OptionalKeyVals:SIX {}", sub[(kv, number_arg)] {
     let number_tokens = number_arg;
     six_begin_processing(kv.as_ref());
-    let parsed = six_parse_number(&number_tokens);
+    let parsed = six_parse_number(&number_tokens)?;
     let formatted = six_font_number(six_format_number(&parsed, 0));
     let result = six_wrap(formatted);
     six_end_processing();
@@ -3627,7 +3635,7 @@ LoadDefinitions!({
   DefMacro!("\\numlist OptionalKeyVals:SIX {}", sub[(kv, numbers_arg)] {
     let numbers = numbers_arg;
     six_begin_processing(kv.as_ref());
-    let parsed = six_parse_numbers(&numbers);
+    let parsed = six_parse_numbers(&numbers)?;
     let formatted: Vec<Tokens> = parsed.iter().map(|p| six_format_number(p, 0)).collect();
     let list = six_format_list(false, formatted);
     let result = six_wrap(list);
@@ -3640,8 +3648,8 @@ LoadDefinitions!({
     let first = first_arg;
     let last = last_arg;
     six_begin_processing(kv.as_ref());
-    let f = six_format_number(&six_parse_number(&first), 0);
-    let l = six_format_number(&six_parse_number(&last), 0);
+    let f = six_format_number(&six_parse_number(&first)?, 0);
+    let l = six_format_number(&six_parse_number(&last)?, 0);
     let result = six_wrap(six_format_range(false, f, l));
     six_end_processing();
     Ok(result)
@@ -3652,7 +3660,7 @@ LoadDefinitions!({
     let expr = expr_arg;
     six_begin_processing(kv.as_ref());
 
-    let mut items = six_parse_numbers(&expr);
+    let mut items = six_parse_numbers(&expr)?;
     // Pad to 3 components so degree/minute/second indices are addressable.
     while items.len() < 3 {
       items.push(SixParseResult::Empty);
@@ -3763,7 +3771,7 @@ LoadDefinitions!({
     let units = units_arg;
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     six_enable_unit_macros(true);
-    let funits = six_wrap(six_process_units(&units));
+    let funits = six_wrap(six_process_units(&units)?);
     six_end_processing();
     Ok(funits)
   });
@@ -3793,15 +3801,16 @@ LoadDefinitions!({
     let number = number_arg;
     let units = units_arg;
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
-    let fnumber = six_font_number(six_format_number(&six_parse_number(&number), 0));
+    let fnumber = six_font_number(six_format_number(&six_parse_number(&number)?, 0));
     six_enable_unit_macros(true);
     // An empty pre-unit, `\SI{7}[]{\metre}`, prints nothing (siunitx's `\IfNoValueF` sees a value,
     // but its unit is empty).
     let fpre = pre_arg
       .filter(|pre| pre.unlist_ref().iter().any(|t| t.get_catcode() != Catcode::SPACE))
-      .map(|pre| i_wrap(None, six_process_units(&pre)));
+      .map(|pre| six_process_units(&pre).map(|units| i_wrap(None, units)))
+      .transpose()?;
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
-    let funits = i_wrap(None, six_process_units(&units));
+    let funits = i_wrap(None, six_process_units(&units)?);
     let quantity = six_format_infix(times, None, None, vec![fnumber, funits]);
     let result = six_wrap(match fpre {
       Some(fpre) => Tokens::new(fpre.unlist().into_iter().chain(quantity.unlist()).collect()),
@@ -3818,10 +3827,10 @@ LoadDefinitions!({
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
     let mode = six_get_choice_sym(six_pin!("list-units"));
-    let items: Vec<Tokens> = six_parse_numbers(&numbers).iter()
+    let items: Vec<Tokens> = six_parse_numbers(&numbers)?.iter()
       .map(|p| six_format_number(p, 0)).collect();
     six_enable_unit_macros(true);
-    let funits = six_process_units(&units);
+    let funits = six_process_units(&units)?;
     let result = if mode == "repeat" {
       let items_with_units: Vec<Tokens> = items.iter()
         .map(|item| six_format_infix(times.clone(), None, None, vec![item.clone(), funits.clone()]))
@@ -3844,10 +3853,10 @@ LoadDefinitions!({
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
     let mode = six_get_choice_sym(six_pin!("range-units"));
-    let fnumber = six_format_number(&six_parse_number(&first), 0);
-    let lnumber = six_format_number(&six_parse_number(&last), 0);
+    let fnumber = six_format_number(&six_parse_number(&first)?, 0);
+    let lnumber = six_format_number(&six_parse_number(&last)?, 0);
     six_enable_unit_macros(true);
-    let funits = six_process_units(&units);
+    let funits = six_process_units(&units)?;
     let result = if mode == "repeat" {
       let fn_with = six_format_infix(times.clone(), None, None, vec![fnumber, funits.clone()]);
       let ln_with = six_format_infix(times, None, None, vec![lnumber, funits]);
@@ -4037,7 +4046,7 @@ LoadDefinitions!({
     if tokens.last().map(|t| *t == T_CS!("\\lx@column@trimright")).unwrap_or(false) {
       tokens.pop();
     }
-    let result = six_process_units(&Tokens::new(tokens));
+    let result = six_process_units(&Tokens::new(tokens))?;
     let mut post: Vec<Token> = Vec::new();
     let mut pre_out: Vec<Token> = Vec::new();
     // Perl L1479-1481: color wraps EVERYTHING (`{\color{c}` at the FRONT).
