@@ -960,6 +960,9 @@ mod perfect_kernel_batchpc3;
 mod perfect_kernel_batchpdfprim;
 /// PGF1007: calc `\let`s `\real` and `\ratio` to `\relax` only when undefined, so a document's own stands (OD #1007).
 mod perfect_kernel_batchpgf1007;
+/// PGFFIX: a pgf picture's box carries pgfsys's trim kerns; pgfmath reduces at a `)` with no `(` and goes on
+/// (KNOWN_PERL_ERRORS #1484, #1485).
+mod perfect_kernel_batchpgffix;
 /// PGFMATHSP: pgfmath computes on scaled points as pgf does, its digits pdflatex's (OD #1229).
 mod perfect_kernel_batchpgfmathsp;
 mod perfect_kernel_batchphantom;

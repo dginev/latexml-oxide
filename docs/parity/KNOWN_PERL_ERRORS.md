@@ -24776,3 +24776,30 @@ a crop (TeX_FileIO.pool.ltxml:237-245), where dvips moves the figure: Perl 0.8.8
 vscale=60 hoffset=-130pt voffset=-240pt }` gives `trim=130 240 0 0,clip=true` (and `Argument "-130pt" isn't numeric in
 int`), on `hoffset=-20 voffset=-10 ` `trim=20 10 0 0,clip=true`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1282);
 witnesses astro-ph9601083, gr-qc9505014, cmp-lg9712009, hep-ph0309202 (the offsets).
+
+## 1484. Perl's pgf pictures keep the width `trim left`/`trim right` cut away
+
+pgfsys.code.tex:1582 and :1584 kern `\pgf@trimleft@final` and `\pgf@trimright@final` (pgfcorescopes.code.tex:266-279)
+around the picture box; Perl's `\pgfsys@typesetpicturebox` (pgfsys-latexml.def.ltxml:183-196) omits both, so
+`trim axis left`, `trim axis right` and `trim left/right=<x>` change no width. Trigger, with pgfplots:
+`\setbox0\hbox{\begin{tikzpicture}[trim axis left, trim axis right]\begin{axis}[width=100pt,height=80pt]`
+`\addplot coordinates {(0,1) (1,1.5)};\end{axis}\end{tikzpicture}}\the\wd0`: pdflatex 54.99994pt, Perl 0.8.8
+79.22653pt. tikzscale solves an axis width from that box (tikzscale.sty:455-470), so the labels' width drives the axis
+below pgfplots' minimum and, in a quarter-column subfigure, past `\maxdimen`. Fixed in Rust (`pgfsys_latexml_def.rs`,
+the two kerns; the shading outside a picture sets both to 0pt, as pgfsys-dvisvgm.def:83-84; each kern waits on its
+macro, as a core without trims kerns nothing: pgf 2.00 pgfsys.code.tex:744-754, shipped by 0710.3603). Witness
+2008.04356 (509 Errors and a Fatal → 0). Guards
+`perfect_kernel_batchpgffix::{batchpgffix_trim_kerns_give_the_picture_box_its_width,
+batchpgffix_trim_kerns_wait_on_a_core_that_defines_them, batchpgffix_tikzscale_width_solve_on_a_trimmed_axis}`.
+
+## 1485. Perl's pgfmath stops at a `)` with no `(`
+
+pgf's `)` is a postfix operator (pgfmathparser.code.tex:925): with no `(` on the operator stack it reduces the stack and
+the parse goes on (:757-795), so `\pgfmathparse{2*3)*5}` is 30.0 in pdflatex (0 `!`). Perl's grammar stops at the `)`,
+raises `Error:pgfparse` ("Parse of '2*3)*5' failed", pgfmath.code.tex.ltxml:376-383) and keeps 6; it forgives only a
+trailing run of `)`/`]` (:378). Perl 0.8.8 on
+`tools/perfect_kernel/repros/graphics-tikz/pgfmath_stray_paren_reduces_and_continues.tex`: 9 Errors,
+`[A=6] [B=3] [C=1307.29870255683]`, the last a coordinate past `\maxdimen`. Fixed in Rust
+(OXIDIZED_DESIGN_DIVERGENCES #216, "A stray `)`"). Witness 2401.12327 (sgds.tex:1356,
+`{3*\t*\t/pi)*cos(\t r)/2000}`; Perl 100 pgfparse Errors and a Fatal). Guard
+`perfect_kernel_batchpgffix::batchpgffix_stray_paren_reduces_and_continues`.

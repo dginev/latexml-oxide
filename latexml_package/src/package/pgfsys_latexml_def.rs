@@ -697,8 +697,11 @@ LoadDefinitions!({
   // 1. Beginning and ending a stream
   //===================================================================
 
-  // Perl L178-192: \pgfsys@typesetpicturebox
-  RawTeX!(r"\def\pgfsys@typesetpicturebox#1{\pgf@ya=\pgf@shift@baseline\relax\advance\pgf@ya by-\pgf@picminy\relax\advance\pgf@picmaxy by-\pgf@picminy\relax\advance\pgf@picmaxx by-\pgf@picminx\relax\setbox#1=\hbox{\hskip-\pgf@picminx\lower\pgf@picminy\box#1}\ht#1=\pgf@picmaxy\wd#1=\pgf@picmaxx\dp#1=0pt\leavevmode\lxSVG@insertpicture{\box#1\lxSVG@closescope}}");
+  // Perl L178-192: \pgfsys@typesetpicturebox, with the trim kerns of pgfsys.code.tex:1582/1584 around the picture
+  // (`trim left`/`trim axis left`, set by pgfcorescopes.code.tex:266-279), which Perl omits (KNOWN_PERL_ERRORS #1484):
+  // tikzscale sizes an axis from this box's width (2008.04356). A core with no trims kerns nothing (pgf 2.00
+  // pgfsys.code.tex:744-754, shipped by 0710.3603), so each kern waits on its macro, tested as pgf tests a macro.
+  RawTeX!(r"\def\pgfsys@typesetpicturebox#1{\pgf@ya=\pgf@shift@baseline\relax\advance\pgf@ya by-\pgf@picminy\relax\advance\pgf@picmaxy by-\pgf@picminy\relax\advance\pgf@picmaxx by-\pgf@picminx\relax\setbox#1=\hbox{\hskip-\pgf@picminx\lower\pgf@picminy\box#1}\ht#1=\pgf@picmaxy\wd#1=\pgf@picmaxx\dp#1=0pt\leavevmode\pgfutil@ifundefined{pgf@trimleft@final}{}{\pgf@xa=\pgf@trimleft@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}\lxSVG@insertpicture{\box#1\lxSVG@closescope}\pgfutil@ifundefined{pgf@trimright@final}{}{\pgf@xa=\pgf@trimright@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}}");
 
   def_macro_noop("\\pgfsys@beginpicture")?;
   // The end of a picture is a streaming seam request: its boxes reach the
@@ -2008,8 +2011,8 @@ LoadDefinitions!({
   // Perl L737-746: \pgfsys@shadinginsidepgfpicture
   RawTeX!("\\def\\pgfsys@shadinginsidepgfpicture#1{#1\\lxSVG@sh@defs\\pgf@process{\\lxSVG@pos}\\pgf@x=-.5\\pgf@x\\relax\\pgf@y=-.5\\pgf@y\\relax\\lxSVG@sh@insert{\\pgf@x}{\\pgf@y}{\\lxSVG@sh}}");
 
-  // Perl L748-762: \pgfsys@shadingoutsidepgfpicture
-  RawTeX!("\\def\\pgfsys@shadingoutsidepgfpicture#1{\\begingroup\\lxSVG@installcommands#1\\setbox\\pgfpic=\\hbox to0pt{\\lxSVG@sh@defs\\lxSVG@sh}\\pgf@process{\\lxSVG@pos}\\pgf@picminx=0pt\\pgf@picminy=0pt\\pgf@picmaxx=\\pgf@x\\pgf@picmaxy=\\pgf@y\\def\\pgf@shift@baseline{0pt}\\pgfsys@typesetpicturebox{\\pgfpic}\\endgroup}");
+  // Perl L748-762: \pgfsys@shadingoutsidepgfpicture; no trim, as pgfsys-dvisvgm.def:83-84
+  RawTeX!("\\def\\pgfsys@shadingoutsidepgfpicture#1{\\begingroup\\lxSVG@installcommands#1\\setbox\\pgfpic=\\hbox to0pt{\\lxSVG@sh@defs\\lxSVG@sh}\\pgf@process{\\lxSVG@pos}\\pgf@picminx=0pt\\pgf@picminy=0pt\\pgf@picmaxx=\\pgf@x\\pgf@picmaxy=\\pgf@y\\def\\pgf@trimleft@final{0pt}\\def\\pgf@trimright@final{0pt}\\def\\pgf@shift@baseline{0pt}\\pgfsys@typesetpicturebox{\\pgfpic}\\endgroup}");
 
   // Perl L766-773: \pgfsys@horishading
   DefMacro!("\\pgfsys@horishading{}{}{}", sub[args] {

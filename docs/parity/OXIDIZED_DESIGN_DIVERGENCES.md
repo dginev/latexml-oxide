@@ -5669,6 +5669,19 @@ or a partial value; Rust raises an Error and keeps calc's value).
   2109.14286 (2 → 0; the funnel printed `16,384` for 16,761), TL manuals ddphonism (40 → 0), tikzbrickfigurines-doc (352 → 0).
   Guard `error_boundary::perfect_kernel_error_boundary` (rows `pgfmath_maxdimen_spelling_and_fpu_in_range`, 0 errors;
   `pgfmath_past_maxdimen_errs`, 7 as pdflatex).
+- **A stray `)`** (PGFFIX; KNOWN_PERL_ERRORS #1485). pgf's `)` and `]` are postfix operators
+  (pgfmathparser.code.tex:923, :925); one with no opener reduces the operator stack down to an operator of lower
+  precedence and the parse goes on (:757-795): at the top level `2*3)*5` 30.0, `1?2:3)*5` 10.0, `4)` 4; a `]` (6) stops
+  at a `(` (5), so in a group or a function's first argument (outside an array literal) the group goes on:
+  `2-(1+2]*5)` -13.0, `2-max(1+2]*5,1)` -13.0 (`formula_carrying`, the reduced value carried as the next operand). Where pgf errs, ours is silent (row
+  PGFREMAINDER): a `]` in a later argument reduces pgf's `,` (`2-min(1,1+2]*5)`), a `)` in an array (`{1,2*3)*5}[1]`). Inside an array literal a stray `]` in a function call is still split wrongly by the
+  element pre-pass (row PGFARRAYSPLIT). What follows a
+  stray `)` that no operator reads (`2*3)*`) is left unread, the value kept. Witness 2401.12327 (501 Errors and a
+  Fatal → 0). What the grammar leaves stays silent, the partial value kept (repro
+  `pgfmath_unread_remainder_errs_red`, row PGFREMAINDER: Perl's and pgf's Error waits on the grammar reading
+  pgfplots' FPU numbers, macro operands, named values and collectcell inputs). Guards
+  `perfect_kernel_batchpgffix::batchpgffix_stray_paren_reduces_and_continues`,
+  `pgfmath_golden_tests::golden_pgfmath_corpus`.
 - **`\pgfmathpointintersectionoflineandarc` is closed form** (a WORKAROUND whose value is pgf's limit; pgfmathcalc_code_tex.rs,
   pgfmathcalc.code.tex:366-468). Perl runs pgf's bisection over its float trig and never meets the exact-equality exit
   (KNOWN_PERL_ERRORS #210); the binding solves the ray/ellipse quadratic, returns the root's parametric angle on the arc

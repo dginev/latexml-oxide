@@ -1,0 +1,19 @@
+% Our pgfsys-latexml.def binding serves every pgf core, and a core without trims defines neither
+% `\pgf@trimleft@final` nor `\pgf@trimright@final` and kerns nothing (pgf 2.00 pgfsys.code.tex:744-754, the copy
+% 0710.3603 ships): each trim kern waits on its macro. Emulated here by undefining both after `\endpgfpicture` set them,
+% before the picture box is typeset.
+% witness: 0710.3603 (ships pgf 2.00; 2 undefined-macro Errors and 4 Warnings at the round-1 kerns); synthetic.
+% status:  GREEN (PGFFIX).
+% oracle:  pdflatex TL 2025 6 `!`: invalid input by construction (its own pgfsys.code.tex:1582/1584 kern call site
+%          assumes the trims); the oracle is 0710.3603 under its shipped pgf 2.00. Untrimmed width [W=28.85274pt].
+% ours:    base (MAIN1388, no kerns) 0 errors, [W=28.85274pt]; PGFFIX round 1 2 errors, 2 warnings; head 0/0.
+% expect:  0 errors, 0 warnings, [W=28.85274pt].
+\documentclass{article}
+\usepackage{tikz}
+\makeatletter
+\g@addto@macro\pgf@restore@layerlist@from@global{\global\let\pgf@trimleft@final\undefined
+  \global\let\pgf@trimright@final\undefined}
+\makeatother
+\begin{document}
+\setbox0\hbox{\begin{tikzpicture}\draw (0,0) -- (1,0);\end{tikzpicture}}[W=\the\wd0]
+\end{document}

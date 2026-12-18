@@ -1,0 +1,24 @@
+% A picture's box carries the trim kerns pgfsys.code.tex:1582/1584 put around it (`\pgf@trimleft@final`,
+% `\pgf@trimright@final`, pgfcorescopes.code.tex:266-279): `trim axis left/right`, `trim left/right` to a point inside
+% (negative kerns) or outside the picture (a positive kern), with a baseline, and a trimmed picture in a node's text.
+% witness: 2008.04356 (tikzscale sizes an axis from this width); synthetic.
+% status:  GREEN (PGFFIX).
+% oracle:  pdflatex 0 `!`: [E=54.99994pt] [L=56.24936pt] [T=56.9055pt] [O=57.10548pt] [B=28.65274pt] [S=71.35208pt]
+%          [U=128.65756pt]; Perl 0.8.8 untrimmed, [E=79.22653pt] [L=79.22653pt] [T=117.54436pt] [O=32.18608pt]
+%          [B=60.63884pt] [S=135.32433pt] [U=135.32433pt] (KNOWN_PERL_ERRORS #1484).
+% ours:    base [E=77.55974pt] [L=77.55974pt] [T=114.21097pt] [O=28.85274pt] [B=57.30548pt] [S=128.65756pt]
+%          [U=128.65756pt]; head the pdflatex values.
+% expect:  0 errors, 0 warnings, the pdflatex values.
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.13}
+\begin{document}
+\def\ax{\begin{axis}[width=100pt,height=80pt]\addplot coordinates {(0,1) (1,1.5)};\end{axis}}
+\setbox0\hbox{\begin{tikzpicture}[trim axis left, trim axis right]\ax\end{tikzpicture}}[E=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}[trim axis left]\ax\end{tikzpicture}}[L=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}[trim left=0pt,trim right=2cm]\draw (-1,0) -- (3,0);\end{tikzpicture}}[T=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}[trim left=-1cm]\draw (0,0) -- (1,0);\end{tikzpicture}}[O=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}[baseline,trim left=0pt]\draw (-1,-1) -- (1,1);\end{tikzpicture}}[B=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}\node[draw]{in \begin{tikzpicture}[trim left=0pt,trim right=1cm]\draw (-1,0) -- (2,0);\end{tikzpicture} node};\end{tikzpicture}}[S=\the\wd0]
+\setbox0\hbox{\begin{tikzpicture}\node[draw]{in \begin{tikzpicture}\draw (-1,0) -- (2,0);\end{tikzpicture} node};\end{tikzpicture}}[U=\the\wd0]
+\end{document}
