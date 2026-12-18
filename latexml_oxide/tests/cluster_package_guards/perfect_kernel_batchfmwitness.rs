@@ -119,8 +119,8 @@ fn children(inner: &str) -> Vec<(&str, &str, &str)> {
   out
 }
 
-/// Each creator of `xml`, whole and in order: `@role`, `before=…` when present, the personname's text, then each
-/// contact as `role=text` (an empty one by its `href`) and each note as `note:role[mark]=text`.
+/// Each creator of `xml`, whole and in order: `@role`, `before=…` and `class=…` when present, the personname's text,
+/// then each contact as `role=text` (an empty one by its `href`) and each note as `note:role[mark]=text`.
 fn strict_creators(xml: &str) -> Vec<Vec<String>> {
   let document = &xml[xml.find("<document").expect("a document")..];
   let body = &document[document.find('>').expect("its open tag") + 1..];
@@ -131,6 +131,9 @@ fn strict_creators(xml: &str) -> Vec<Vec<String>> {
       let mut out = vec![format!("@{}", attribute(tag, "role").unwrap_or_default())];
       if let Some(before) = attribute(tag, "before") {
         out.push(format!("before={before}"));
+      }
+      if let Some(class) = attribute(tag, "class") {
+        out.push(format!("class={class}"));
       }
       for (name, tag, content) in children(inner) {
         match name {
@@ -782,7 +785,7 @@ const ROWS: &[Row] = &[
     warnings: 0,
     creators: &[
       &["@author", "Ann Able", "note:footnotemark[†]=", "address=A. Able: Department of Mathematics Univ A", "email=ann@a.edu"],
-      &["@author", "before= with an appendix by ", "Bob Baker", "address=B. Baker: Department of Mathematics Univ B", "email=bob@b.edu"],
+      &["@author", "before= with an appendix by ", "class=ltx_author_leadin", "Bob Baker", "address=B. Baker: Department of Mathematics Univ B", "email=bob@b.edu"],
     ],
     rest: "T Text.",
   },
@@ -793,7 +796,7 @@ const ROWS: &[Row] = &[
       &["@author", "Ann Able"],
       &["@author", "before=, ", "Cat Cole"],
       &["@author", "before= and ", "Dan Dorn"],
-      &["@author", "before= with an appendix by ", "Bob Baker"],
+      &["@author", "before= with an appendix by ", "class=ltx_author_leadin", "Bob Baker"],
     ],
     rest: "T Text.",
   },
@@ -803,7 +806,28 @@ const ROWS: &[Row] = &[
     creators: &[
       &["@author", "Ann Able"],
       &["@author", "before= and ", "Cat Cole"],
-      &["@author", "before= With an Appendix by ", "Bob Baker"],
+      &["@author", "before= With an Appendix by ", "class=ltx_author_leadin", "Bob Baker"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_class_twice"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before= in collaboration with ", "class=ltx_author_leadin", "Bob Baker"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
+      &["@author", "before= with an appendix by ", "class=ltx_author_leadin", "Dan Dorn"],
+    ],
+    rest: "T Text.",
+  },
+  Row {
+    repro: repro!("fmw_leadin_class_two_names"),
+    warnings: 0,
+    creators: &[
+      &["@author", "Ann Able"],
+      &["@author", "before= in collaboration with ", "class=ltx_author_leadin", "Bob Baker"],
+      &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
     ],
     rest: "T Text.",
   },
@@ -813,7 +837,7 @@ const ROWS: &[Row] = &[
     creators: &[
       &["@author", "Ann Able"],
       &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
-      &["@author", "before= in collaboration with ", "Bob Baker"],
+      &["@author", "before= in collaboration with ", "class=ltx_author_leadin", "Bob Baker"],
     ],
     rest: "T Text.",
   },
@@ -823,7 +847,7 @@ const ROWS: &[Row] = &[
     creators: &[
       &["@author", "Daniel A. Roberts"],
       &["@author", "before=\u{2003}\u{2003}", "Sho Yaida"],
-      &["@author", "before= based on research in collaboration with ", "Boris Hanin"],
+      &["@author", "before= based on research in collaboration with ", "class=ltx_author_leadin", "Boris Hanin"],
     ],
     rest: "T Text.",
   },
@@ -834,7 +858,7 @@ const ROWS: &[Row] = &[
       &["@author", "Ann Able"],
       &["@author", "before=\u{2003}\u{2003}", "Cat Cole"],
       &["@author", "before=\u{2003}\u{2003}", "Dan Dorn"],
-      &["@author", "before= with an appendix by ", "Bob Baker"],
+      &["@author", "before= with an appendix by ", "class=ltx_author_leadin", "Bob Baker"],
     ],
     rest: "T Text.",
   },
