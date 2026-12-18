@@ -271,7 +271,8 @@ fn a_caught_resource_fatal_ends_what_is_read() {
 /// a fragment seam, and one in the digestion's last step by no further step: neither has a next read to raise the stash,
 /// so `stream_pass1` hands the step's stash to `finish_digestion_fatal` before the build, as the eager steps and end do
 /// (core_interface.rs). Each row stops as its uncaught `\loopy` at the same spot streams: the same diagnostics, the same
-/// partial document.
+/// partial document (the fragments absorbed before the step that looped, finished, OD #1326: "After it." was still in
+/// the body `\end{document}` was closing).
 #[test]
 fn a_caught_resource_fatal_stops_a_streamed_reading() {
   let rows = [
@@ -287,7 +288,7 @@ fn a_caught_resource_fatal_stops_a_streamed_reading() {
       include_str!(
         "../../../tools/perfect_kernel/repros/expansion-primitives/caught_loop_fatal_in_the_last_streamed_step_stops_the_document.tex"
       ),
-      &["Before the loop.", "After it.\n"][..],
+      &["Before the loop."][..],
     ),
   ];
   let streamed = |tex: &str| {
@@ -321,7 +322,6 @@ fn a_caught_resource_fatal_stops_a_streamed_reading() {
           "Fatal:Timeout:PushbackLimit Pushback limit of 200000 exceeded, infinite loop?",
           "Warning:recovery:digest_internal digest_internal: resource failure (Timeout/PushbackLimit) — not recovering",
           "Warning:internal:core_interface convert_streaming: digestion stopped by a resource fatal (Timeout/PushbackLimit) — keeping the document built so far",
-          "Warning:internal:core_interface convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped to avoid allocating at the memory ceiling)",
         ]
         .map(String::from)[..],
         3,

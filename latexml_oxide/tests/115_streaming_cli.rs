@@ -109,6 +109,13 @@ fn streaming_flag_is_byte_identical_and_fatal_contract_holds() {
     log.contains("Fatal:Timeout:MemoryBudget"),
     "the breach must be named by a Fatal line:\n{log}"
   );
+  // (the memory stop alone keeps the cheap partial: a loop limit's document is finished, OD #1326)
+  assert!(
+    log.contains(
+      "convert_streaming: fatal stop — emitting the cheap partial (pass 2 and the finalize tail skipped to avoid allocating at the memory ceiling)"
+    ),
+    "the memory stop writes the cheap partial:\n{log}"
+  );
   assert!(
     !log.contains("Conversion complete"),
     "an over-budget run must not summarize as complete:\n{log}"
