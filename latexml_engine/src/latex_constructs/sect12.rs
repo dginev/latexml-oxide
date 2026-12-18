@@ -388,6 +388,12 @@ pub(crate) fn load() -> Result<()> {
   // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
   // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
   DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });
+  // The page a page-layout package set, its text width and height (`set_layout_page`: geometry's `\Gm@tw`/`\Gm@th`,
+  // fullpage's), and whether the page is in two columns now, where the flow has it and pictures need none of their own.
+  DefPrimitive!("\\lx@layout@page{Dimension}{Dimension}", sub[(width, height)] {
+    set_layout_page(width, height)?;
+  });
+  DefConditional!("\\iflx@page@twocolumn", { page_is_twocolumn() });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {
     push_value("lx@panel@page@stack", Stored::Bool(lookup_bool("lx@panel@page@twocolumn")))?;

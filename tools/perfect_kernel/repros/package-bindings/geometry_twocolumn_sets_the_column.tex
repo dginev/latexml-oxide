@@ -1,0 +1,29 @@
+% mechanism: in two columns geometry's page is the flow's (geometry.sty:764-765 `\setlength\textwidth{\Gm@width}`),
+%   halved less `\columnsep` at `\begin{document}` (latex.ltx:9479-9485) and by `\newgeometry` (geometry.sty:1118-1128
+%   `\Gm@changelayout`); pictures read the flow's registers (no picture page of their own in two columns,
+%   OXIDIZED_DESIGN #99 keeps one column's); geometry's `columnsep` key sets `\columnsep` (:569). fullpage alike.
+% witness: synthetic (rows GEOMTWOCOLPIC, QA14K3)
+% oracle:  pdflatex 0 errors, sites as linewidth/columnwidth/textwidth: body, pic, fig 236.84843/236.84843/483.69687;
+%          figs, figspic 483.69687/236.84843/483.69687; one, onepic 483.69687 all; under margin=1in 229.8775 of
+%          469.75502, columnsep=20pt 224.8775, \newgeometry{margin=2in} at begin-document 157.6075 of 325.21501,
+%          [11pt,twocolumn] + fullpage 229.8775 of 469.75502
+% engines: rust MAIN1394: the class page in the flow (229.5 of 469), 483.69687 all four in a figure*'s picture
+% expect:  pdflatex's values
+% status:  RED (MAIN1394) -> GREEN (MULTICOLGEOM)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{tikz}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\W{body}
+
+\begin{tikzpicture}\node{\W{pic}};\end{tikzpicture}
+
+\begin{figure}\W{fig}\caption{A}\end{figure}
+\begin{figure*}\W{figs}\begin{tikzpicture}\node{\W{figspic}};\end{tikzpicture}\caption{B}\end{figure*}
+\onecolumn
+\W{one}
+
+\begin{tikzpicture}\node{\W{onepic}};\end{tikzpicture}
+\end{document}

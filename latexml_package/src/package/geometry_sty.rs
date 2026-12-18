@@ -3,7 +3,8 @@
 //! Perl LaTeXML (`geometry.sty.ltxml`) makes every geometry macro a no-op:
 //! page geometry is meaningless for the reflowable HTML body, so `\textwidth`
 //! stays at the class default (345pt in Perl; ours the size file's, 390pt at 12pt, OXIDIZED_DESIGN_DIVERGENCES
-//! #1020). We keep that behaviour for the HTML flow
+//! #1020). We keep that behaviour for the HTML flow in one column (in two the flow has geometry's page,
+//! OXIDIZED_DESIGN_DIVERGENCES #1329)
 //! — a `\rule{0.5\linewidth}`, a text minipage, `\includegraphics[width=
 //! \linewidth]` etc. are all sized from the class default exactly as in Perl.
 //!
@@ -15,7 +16,7 @@
 //! the document's margins). The narrow interior over-wraps the content, roughly
 //! doubling the box height and pushing text through the border
 //! (arXiv:2605.29955, Figure 1). So we DO compute the geometry text width/height
-//! and inject it into `\linewidth`/`\hsize`/`\columnwidth`/`\textwidth` — but
+//! and, in one column, inject it into `\linewidth`/`\hsize`/`\columnwidth`/`\textwidth` — but
 //! ONLY inside SVG-producing pictures, never into the main HTML flow. The guard
 //! `\ifdim\linewidth=\textwidth` applies it only at the top level, leaving a
 //! locally-reduced `\linewidth` (nested minipage/parbox) alone. The injection
@@ -23,31 +24,26 @@
 use crate::prelude::*;
 
 /// The page a page-layout package computed (`width`/`height`: the registers it keeps, geometry's `\Gm@tw`/`\Gm@th`,
-/// fullpage's `\FP@textwidth`/`\FP@textheight`), in force inside SVG-producing pictures only (OXIDIZED_DESIGN #99).
-/// Defines `page` (`\Gm@svgpage`, `\FP@svgpage`) to make it the picture's page and runs it: the last page assignment
-/// sets the page, as the last `\textwidth` assignment does in TeX, so a package's later commands that set its page
-/// again call `page` (geometry's `\geometry`, `\newgeometry`, a repeat load). Under `\if@twocolumn`, `columns` says
-/// whether `\linewidth`/`\columnwidth`/`\hsize` take the page width too (geometry's, which a `figure*` reads) or keep
-/// the column (fullpage, pdflatex's column). The hooks are installed once.
-pub(crate) fn install_svg_page(page: &str, width: &str, height: &str, columns: bool) -> Result<()> {
+/// fullpage's `\FP@textwidth`/`\FP@textheight`). Defines `page` (`\Gm@svgpage`, `\FP@svgpage`), which the package runs
+/// each time it sets its page (geometry's load, `\geometry`, `\newgeometry`, a repeat load): the last page assignment
+/// sets the page, as the last `\textwidth` assignment does in TeX. In two columns the flow takes the page
+/// (`\lx@layout@page`, OXIDIZED_DESIGN_DIVERGENCES #1329); in one column only SVG-producing pictures do (OXIDIZED_DESIGN
+/// #99). The hooks are installed once.
+pub(crate) fn install_svg_page(page: &str, width: &str, height: &str) -> Result<()> {
   if !is_defined("\\lx@svgpage@apply") {
     RawTeX!(SVG_PAGE_HOOKS);
   }
-  let columns = if columns {
-    "\\@firstofone"
-  } else {
-    "\\lx@svgpage@onecolumn"
-  };
   // The class-default `\textwidth` (the full column) as this package found it.
   RawTeX!(&format!(
-    "\\lx@svgpage@doctw=\\textwidth \\def{page}{{\\lx@svgpage@set{{{width}}}{{{height}}}{columns}}}{page}"
+    "\\lx@svgpage@doctw=\\textwidth \\def{page}{{\\lx@svgpage@set{{{width}}}{{{height}}}}}"
   ));
   Ok(())
 }
 
 #[rustfmt::skip]
 const SVG_PAGE_HOOKS: &str = r#"\newdimen\lx@svgpage@doctw
-% Applied at the start of an SVG-producing picture: raise \linewidth (and the
+% Applied at the start of an SVG-producing picture in one column (in two the flow has the package's page,
+% \lx@layout@page): raise \linewidth (and the
 % siblings measured graphics read) to the package's text width, but ONLY when the
 % picture is at the FULL column width — compared against the class-default
 % \textwidth captured at load (\lx@svgpage@doctw), NOT the live \textwidth. A minipage
@@ -56,14 +52,12 @@ const SVG_PAGE_HOOKS: &str = r#"\newdimen\lx@svgpage@doctw
 % minipage/parbox) untouched. Scoped to the picture's group, so the surrounding
 % HTML flow is never touched.
 \def\lx@svgpage@apply{%
-  \ifdim\linewidth=\lx@svgpage@doctw
-    \lx@svgpage@columns{\linewidth=\lx@svgpage@tw \columnwidth=\lx@svgpage@tw \hsize=\lx@svgpage@tw}%
+  \iflx@page@twocolumn\else\ifdim\linewidth=\lx@svgpage@doctw
+    \linewidth=\lx@svgpage@tw \columnwidth=\lx@svgpage@tw \hsize=\lx@svgpage@tw
     \textwidth=\lx@svgpage@tw \textheight=\lx@svgpage@th
-  \fi}
-% The page: its width, its height, and \@firstofone where the column widths follow it, \lx@svgpage@onecolumn where
-% they do only in one-column mode.
-\def\lx@svgpage@set#1#2#3{\def\lx@svgpage@tw{#1}\def\lx@svgpage@th{#2}\let\lx@svgpage@columns#3}
-\def\lx@svgpage@onecolumn{\if@twocolumn\expandafter\@gobble\else\expandafter\@firstofone\fi}
+  \fi\fi}
+% The page: its width and its height, the flow's in two columns.
+\def\lx@svgpage@set#1#2{\def\lx@svgpage@tw{#1}\def\lx@svgpage@th{#2}\lx@layout@page{#1}{#2}}
 % Install the picture hooks after all packages have loaded (tcolorbox/tikz/pgf
 % are raw-loaded and only then defined). Prepend, so the width is in force
 % before the box reads its `width=...\linewidth` key.
@@ -92,7 +86,7 @@ LoadDefinitions!({
   RequirePackage!("ifxetex");
   // Before the options: each setting of the page (\geometry, \newgeometry, \Gm@opt at this load or a repeat one) makes
   // it the picture's page again (geometry.sty:1006, :1113-1116, :1130-1137 \Gm@process).
-  install_svg_page("\\Gm@svgpage", "\\Gm@tw", "\\Gm@th", true)?;
+  install_svg_page("\\Gm@svgpage", "\\Gm@tw", "\\Gm@th")?;
 
   RawTeX!(r#"\makeatletter
 %% ---- state ---------------------------------------------------------------
@@ -180,6 +174,8 @@ LoadDefinitions!({
 \define@key{Gm}{bottom}{\setlength\Gm@b{#1}\Gm@bsettrue}
 \define@key{Gm}{bindingoffset}{\setlength\Gm@bindingoffset{#1}}
 \define@key{Gm}{bmargin}{\setlength\Gm@b{#1}\Gm@bsettrue}
+% The separation of two columns is the kernel's register (geometry.sty:569)
+\define@key{Gm}{columnsep}{\setlength\columnsep{#1}}
 % margin={h,v}: h -> left+right, v -> top+bottom (scalar -> all four)
 \define@key{Gm}{margin}{\Gm@pair{#1}%
   \setlength\Gm@l{\Gm@vA}\Gm@lsettrue \setlength\Gm@r{\Gm@vA}\Gm@rsettrue
@@ -222,9 +218,14 @@ LoadDefinitions!({
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
 \def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
 \def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc\Gm@svgpage}
-\let\restoregeometry\@empty
-\def\savegeometry#1{}
-\def\loadgeometry#1{}
+% geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
+% \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
+\def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
+\AtBeginDocument{\edef\Gm@restore@pkg{\Gm@savepage}}
+\def\restoregeometry{\Gm@restore@pkg}
+\def\savegeometry#1{\expandafter\edef\csname Gm@restore@@#1\endcsname{\Gm@savepage}}
+\def\loadgeometry#1{\@ifundefined{Gm@restore@@#1}{\PackageError{geometry}{\string\loadgeometry : name `#1'
+  undefined}{The name `#1' should be predefined with \string\savegeometry}}{\@nameuse{Gm@restore@@#1}}}
 
 % geometry.sty:976-990, :1003 \ProcessOptionsKV[c]: first the class options that name a geometry key
 % (`\documentclass[a4paper,landscape]{article}`), then the registers if none was a paper (:1004 \Gm@setdefaultpaper).
@@ -244,6 +245,7 @@ LoadDefinitions!({
 \ProcessOptions*\relax
 \Gm@recalc
 \Gm@adjustpaper
+\Gm@svgpage
 
 \makeatother"#);
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a

@@ -839,6 +839,9 @@ mod perfect_kernel_batchmscinfer;
 mod perfect_kernel_batchmtarg;
 /// MTREDUCE: the kernel asks only whether the class's `\maketitle` runs; a package's prints its binding's marks.
 mod perfect_kernel_batchmtreduce;
+/// MULTICOLGEOM: `{multicols}` sets the column; geometry's page is the two-column flow's; `{titlepage}` one column
+/// (OD #1329).
+mod perfect_kernel_batchmulticolgeom;
 mod perfect_kernel_batchn1;
 mod perfect_kernel_batchn2;
 mod perfect_kernel_batchn2r2;
