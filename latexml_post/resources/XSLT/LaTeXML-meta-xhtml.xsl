@@ -493,7 +493,7 @@
           <xsl:if test="@fragid">
             <xsl:attribute name="id"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
           </xsl:if>
-          <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote','doc-footnote','note')"/></xsl:attribute>
+          <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote' or @role = 'footnotetext','doc-footnote','note')"/></xsl:attribute>
         </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
@@ -605,8 +605,15 @@
           <xsl:attribute name="aria-hidden">true</xsl:attribute>
         </xsl:when>
         <xsl:when test="node()[not(self::ltx:tags)][normalize-space(.) or self::*]">
-          <xsl:if test="not(ancestor::ltx:ref[normalize-space(@href)][not(contains(@class,'ltx_nolink'))]
-                            or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor)">
+          <!-- XSLT 1.0 cannot see the output's ancestors: each term is the test of a template that wraps its content in
+               an <a> (inline-xhtml.xsl ltx:ref, ltx:glossaryref, ltx:anchor; structure-xhtml.xsl ltx:personname, the
+               email, orcid and url contacts, the arXiv pubnote). The DOI pubnote links only text, never a note. -->
+          <xsl:if test="not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
+                            or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
+                            or ancestor::ltx:personname[@href]
+                            or ancestor::ltx:contact[@role='email' or @role='url'][not(.//ltx:ref)]
+                            or ancestor::ltx:contact[@role='orcid'][not(ltx:ref)]
+                            or ancestor::ltx:pubnote[@role='arxiv'])">
             <xsl:attribute name="tabindex">0</xsl:attribute>
           </xsl:if>
           <xsl:if test="@fragid">

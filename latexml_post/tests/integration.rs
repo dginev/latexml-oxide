@@ -692,8 +692,8 @@ fn panel_grid_markup_states_only_numbers() {
   ],);
 }
 
-/// Render the HTML5 stylesheet used by the writer, with zero or more CLI-style parameters.
-fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
+/// Render the HTML5 stylesheet used by the writer.
+fn document_html(xml: &str) -> String {
   let stylesheet = [
     "resources/XSLT/LaTeXML-html5.xsl",
     "../resources/XSLT/LaTeXML-html5.xsl",
@@ -703,17 +703,8 @@ fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
   .expect("LaTeXML-html5.xsl");
   use latexml_post::xslt::XSLT;
   let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("parse");
-  let mut xslt = XSLT::new(
-    stylesheet,
-    parameters
-      .iter()
-      .map(|(k, v)| (k.to_string(), v.to_string()))
-      .collect(),
-    false,
-    None,
-    vec![],
-  )
-  .expect("XSLT processor");
+  let mut xslt =
+    XSLT::new(stylesheet, Default::default(), false, None, vec![]).expect("XSLT processor");
   xslt
     .process(doc, vec![])
     .expect("xslt process")
@@ -725,7 +716,7 @@ fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
 
 /// The author blocks' HTML (each `<div class="ltx_authors">…</div>`) `LaTeXML-html5.xsl` makes of `xml`.
 fn authors_html(xml: &str) -> Vec<String> {
-  let html = document_html(xml, &[]);
+  let html = document_html(xml);
   html
     .match_indices("<div class=\"ltx_authors\">")
     .map(|(start, _)| {
@@ -770,19 +761,27 @@ fn element_at<'a>(html: &'a str, open: &str) -> &'a str {
 /// the note's `@fragid` with `.content` (prefixed `ltx-` while another element has that fragid) and whose role is
 /// `doc-footnote` (a footnote) or `note`; the content's own mark is `aria-hidden`. Wherever the note sits (a paragraph,
 /// bold text, a title). No `@fragid` (plain TeX): focusable, no id to describe it by. Inside a link: no focus of its
-/// own (HTML forbids `tabindex` inside `<a>`). A mark-only note with no text: a plain glyph, nothing to show.
+/// own (HTML forbids `tabindex` inside `<a>`), whichever template makes the link (a ref, also with a blank `href`; a
+/// linked name; an e-mail contact; an arXiv pubnote); a DOI pubnote holding a note links nothing, so its mark keeps the
+/// focus. A mark-only note with no text: a plain glyph, nothing to show. A `\footnotetext` is a footnote's text.
 #[test]
 fn note_marks_take_the_focus_and_are_described_by_their_content() {
   const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <creator role="author"><personname href="https://example.org/ann">Ann<note role="footnote" fragid="f9" mark="9">Linked name.</note></personname>
+  <contact role="email">a@b.c<note role="footnote" fragid="f10" mark="10">Email.</note></contact></creator>
+  <pubnote role="doi">10.1/x<note role="footnote" fragid="f11" mark="11">DOI.</note></pubnote>
+  <pubnote role="arxiv">2501.00001<note role="footnote" fragid="f12" mark="12">arXiv.</note></pubnote>
   <section xml:id="S1" fragid="S1"><title>Title<note role="footnote" fragid="f3" mark="3">In a title.</note></title>
   <para><p>A claim<note role="footnote" fragid="f1" mark="1"><tags><tag>1</tag><tag role="typerefnum">footnote 1</tag></tags>Plain note.</note>
   <text font="bold">word<note role="footnote" fragid="f2" mark="2">In bold.</note></text>
   <ref href="#S1">Linked<note role="footnote" fragid="f4" mark="4">In a link.</note></ref>
   <note role="footnote" mark="5">No fragid.</note><note role="footnotemark" fragid="f6" mark="1"/>
   <note role="marginpar" fragid="f7" mark="7">Aside.</note>
-  <note role="footnote" fragid="f8" mark="8">Collides.</note><text fragid="f8.content">x</text></p></para></section>
+  <note role="footnote" fragid="f8" mark="8">Collides.</note><text fragid="f8.content">x</text>
+  <ref href=" ">Blank<note role="footnote" fragid="f13" mark="13">Blank href.</note></ref>
+  <note role="footnotetext" fragid="f14" mark="14">Footnote text.</note></p></para></section>
 </document>"##;
-  let html = document_html(NOTES, &[]);
+  let html = document_html(NOTES);
   assert_eq!(
     [
       r#"<span id="f1" class="ltx_note ltx_role_footnote">"#,
@@ -793,6 +792,12 @@ fn note_marks_take_the_focus_and_are_described_by_their_content() {
       r#"<span id="f6" class="ltx_note ltx_role_footnotemark">"#,
       r#"<span id="f7" class="ltx_note ltx_role_marginpar">"#,
       r#"<span id="f8" class="ltx_note ltx_role_footnote">"#,
+      r#"<a href="https://example.org/ann">"#,
+      r#"<a href="mailto:a@b.c">"#,
+      r#"<span class="ltx_pubnote ltx_role_doi">"#,
+      r#"<a href="https://arxiv.org/abs/2501.00001">"#,
+      r#"<a href=" " title="" class="ltx_ref">"#,
+      r#"<span id="f14" class="ltx_note ltx_role_footnotetext">"#,
     ]
     .map(|open| element_at(&html, open)),
     [
@@ -804,6 +809,12 @@ fn note_marks_take_the_focus_and_are_described_by_their_content() {
       r#"<span id="f6" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark" aria-hidden="true">1</sup><span class="ltx_note_type">footnotemark: </span></span></span></span>"#,
       r#"<span id="f7" class="ltx_note ltx_role_marginpar"><sup class="ltx_note_mark" tabindex="0" aria-describedby="f7.content">7</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f7.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">7</sup><span class="ltx_note_type">marginpar: </span>Aside.</span></span></span>"#,
       r#"<span id="f8" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" tabindex="0" aria-describedby="ltx-f8.content">8</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="ltx-f8.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">8</sup>Collides.</span></span></span>"#,
+      r#"<a href="https://example.org/ann">Ann<span id="f9" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" aria-describedby="f9.content">9</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f9.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">9</sup>Linked name.</span></span></span></a>"#,
+      r#"<a href="mailto:a@b.c">a@b.c<span id="f10" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" aria-describedby="f10.content">10</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f10.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">10</sup>Email.</span></span></span></a>"#,
+      r#"<span class="ltx_pubnote ltx_role_doi">10.1/x<span id="f11" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" tabindex="0" aria-describedby="f11.content">11</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f11.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">11</sup>DOI.</span></span></span></span>"#,
+      r#"<a href="https://arxiv.org/abs/2501.00001">2501.00001<span id="f12" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" aria-describedby="f12.content">12</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f12.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">12</sup>arXiv.</span></span></span></a>"#,
+      r#"<a href=" " title="" class="ltx_ref">Blank<span id="f13" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" aria-describedby="f13.content">13</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f13.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">13</sup>Blank href.</span></span></span></a>"#,
+      r#"<span id="f14" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark" tabindex="0" aria-describedby="f14.content">14</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f14.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">14</sup><span class="ltx_note_type">footnotetext: </span>Footnote text.</span></span></span>"#,
     ],
     "{html}"
   );

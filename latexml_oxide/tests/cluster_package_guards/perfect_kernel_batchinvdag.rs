@@ -276,7 +276,7 @@ fn a_note_in_a_heading_keeps_perls_note() {
   assert!(!html.contains("ltx_note_unmarked"), "{html}");
   assert_eq!(
     folded(html_element(&html, "<h1")),
-    r##"<h1 class="ltx_title ltx_title_document">A Title<span id="footnotex1" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark" tabindex="0" aria-describedby="footnotex1.content">†</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnotex1.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">footnotetext: </span>We thank the referees.</span></span></span></h1>"##
+    r##"<h1 class="ltx_title ltx_title_document">A Title<span id="footnotex1" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark" tabindex="0" aria-describedby="footnotex1.content">†</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnotex1.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">footnotetext: </span>We thank the referees.</span></span></span></h1>"##
   );
   assert_eq!(
     folded(html_element(&html, "<h2")),
