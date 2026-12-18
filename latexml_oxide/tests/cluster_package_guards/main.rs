@@ -1155,6 +1155,7 @@ mod perfect_kernel_batchshrest;
 /// SIUNITDRC: a declared unit's collapse lets `\protect` be `\@unexpandable@protect`, so a robust or
 /// optional-argument command in its body is typeset, not expanded.
 mod perfect_kernel_batchsiunitdrc;
+mod perfect_kernel_batchsiunitprescat;
 /// SIUNITROBUST: a declared unit's body is expanded partially, so a protected command in it is typeset, not read
 /// expand-only.
 mod perfect_kernel_batchsiunitrobust;
