@@ -70,7 +70,6 @@
       <xsl:apply-templates select="." mode="end">
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
-      <xsl:if test="self::ltx:document"><xsl:call-template name="body-endnotes"/></xsl:if>
       <xsl:text>&#x0A;</xsl:text>
     </xsl:element>
   </xsl:template>

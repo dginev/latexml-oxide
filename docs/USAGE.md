@@ -41,27 +41,22 @@ bundled copy. A file of that name next to the `.tex` (or on `--path`) is used in
 over the destination's. So a reused output folder keeps the `LaTeXML.css`/`ar5iv.css` an older version wrote: delete
 the file to get the new one.
 
-## Experimental HTML5 body endnotes
+## Experimental HTML5 footnote dialogs
 
-`--xsltparameter=BODY_ENDNOTES:1` renders ordinary paragraph footnotes as
-a section after the document. The note number links to the note; its return
-link targets that precise number. Author and abstract notes, numbered marks
-with shared bodies, figure captions, and notes nested in a link or note keep
-their usual rendering. With no parameter, the existing HTML is unchanged.
-
-To preview the optional native dialog, use:
+Use `--xsltparameter=BODY_FOOTNOTE_DIALOGS:1` to add links between ordinary
+paragraph footnotes and their exact markers, without moving the notes. The links
+work without JavaScript. A browser with native dialog support can enhance the
+same notes on demand; Escape or “Return to text” returns to the marker.
 
 ```bash
 latexml_oxide paper.tex --destination=out/paper.html \
-  --xsltparameter=BODY_ENDNOTES:1 --xsltparameter=LATEJS:1 \
-  --css=LaTeXML-body-endnotes.css --javascript=LaTeXML-body-endnotes.js
+  --xsltparameter=BODY_FOOTNOTE_DIALOGS:1 --xsltparameter=LATEJS:1 \
+  --css=LaTeXML-body-footnotes.css --javascript=LaTeXML-body-footnotes.js
 ```
 
-`LATEJS` loads the scripts at the end of the document. The dialog is used only
-where the browser supports native invoker commands; otherwise the static
-links remain, including when JavaScript is disabled. Use the matching ar5iv
-stylesheet if replacing the built-in LaTeXML stylesheet. This is experimental;
-it does not change the default transformer or imply an arXiv deployment.
+Keep the footnote stylesheet even if you omit the script. This is opt-in HTML5
+only. Author, abstract, shared and caption notes, or notes already inside a
+link, keep their existing rendering, as do default HTML and other formats.
 
 ## Packages, classes and limits
 

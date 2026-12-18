@@ -1014,11 +1014,3 @@ cite                 { font-style: normal; }
     stroke: var(--fn-stroke-color-to-dark-mode);
   }
 }
-
-/* Native HTML5 document endnotes (BODY_ENDNOTES=1). */
-.ltx_endnote_ref { vertical-align: super; font-size: .75em; line-height: 0; }
-.ltx_endnote_ref + .ltx_endnote_ref { margin-inline-start: .12em; }
-.ltx_endnote_list { list-style: none; padding-inline-start: 0; }
-.ltx_endnote_list > li { margin-block: 1em; }
-.ltx_endnote_list > li > p { margin-block-start: .25em; }
-.ltx_endnote_mark { font-weight: bold; }
