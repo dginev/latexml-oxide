@@ -3,7 +3,10 @@
 //! listings-algorithms}/`.
 use latexml::util::test::{assert_element, check_requirements, convert_with, element_count};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batchminteddispatch::{MINTED_3_7, convert_beside},
+};
 
 fn convert(tex: &str) -> (String, String) { convert_with(tex, Some("ar5iv.sty")) }
 
@@ -197,15 +200,17 @@ fn newminted_wrapper_names_the_end() {
 /// `*` form takes its options as an argument. RED on MAIN1210: "Text dropped after begin of listing" for
 /// `[escapeinside=!!]`, its line's label never set.
 /// RED on ENVTRK2 round 0: the listings lacked their `ltx_lst_language_<lexer>` class (and `cppcode*` its frame).
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn newminted_reads_options_on_its_begin_line() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_reads_options_on_its_begin_line.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_reads_options_on_its_begin_line.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
@@ -261,15 +266,17 @@ fn newmintedfile_defines_a_file_command() {
 /// `{lstlisting}` does (listings_sty.rs `lst_group_opener`), so the `ltx_lst_language_<lexer>` class and the
 /// `frame`/`numbers` hooks reach it (2104.01661's `ltx_lst_language_cpp`). RED on MAIN1210 and ENVTRK2 round 0: no
 /// language class, no frame, no numbers.
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn minted_listing_carries_its_language_and_options() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/minted_listing_carries_its_language_and_options.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/minted_listing_carries_its_language_and_options.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
@@ -337,15 +344,17 @@ fn inputminted_carries_its_language() {
 /// to the line's end: after a `\begin` line ending in `%` that is the body's first line, kept here with a Warning
 /// (content first, OD #61 ex-#521); text on the `\begin` line itself keeps fvextra's Error. RED on ENVTRK2 round 0:
 /// three Errors, "wrapped_after = 1" and "opts_after = 2" lost.
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn newminted_commented_begin_line_keeps_the_next_line() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_commented_begin_line_keeps_the_next_line.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_commented_begin_line_keeps_the_next_line.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (1, 2), "{log}");
   assert_eq!(
     log

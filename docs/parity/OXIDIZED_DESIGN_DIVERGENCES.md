@@ -23183,6 +23183,7 @@ comment, each body ending with its `(OD #N)`.
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
 | minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |
+| minted.sty | `minted_sty.rs` | minted's version-dependent commands are the loaded version's, by one dispatch on its date (no step-aside) | #157 |
 | OmniBus | `omnibus_cls.rs` | OmniBus captures `\orcid` and no-ops the running-head registers `\lefttitle`/`\righttitle` and the journal year `\jyear{…}` | #160 |
 | algpseudocodex.sty | `algpseudocodex_sty.rs` | algpseudocodex.sty package binding | #214 |
 | algorithm2e.sty | `algorithm2e_sty.rs` | algorithm2e's `{procedure}`/`{function}` are bound like `{algorithm}` (Perl: raw, the caption lost) | #279 |

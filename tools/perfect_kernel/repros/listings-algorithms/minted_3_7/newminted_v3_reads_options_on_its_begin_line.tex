@@ -1,0 +1,17 @@
+% witness: none (synthetic; the `\newminted` class of 2104.01661)
+% shape:   minted 3.7.0 (the stand-in beside this file): a `\newminted` environment with `[linenos]` on its begin line
+% oracle:  minted.sty:1849-1866 reads the options with fvextra's `\FVExtraReadOArgBeforeVEnv`: the line numbered.
+%          pdflatex (`[verbatim]{minted}`, -no-shell-escape): 0 `!`, "1 x = 1"
+% engines: rust MAIN1368 = the same (minted 3's environment for every version)
+% expect:  0 errors, 0 warnings; one listing "x = 1", numbered
+% status:  GREEN on MAIN1368 and MINTEDDISPATCH (no-regression, the pair of newminted_v2_begin_line_options_err);
+%          guard perfect_kernel_batchminteddispatch::newminted_v3_reads_options_on_its_begin_line
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{python}{}
+\begin{document}
+\begin{pythoncode}[linenos]
+x = 1
+\end{pythoncode}
+\end{document}

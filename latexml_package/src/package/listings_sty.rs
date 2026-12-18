@@ -117,6 +117,34 @@ pub fn listings_read_raw_lines(environment: &str) -> String {
 }
 
 pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&str>) -> String {
+  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings)
+}
+
+/// Whose scanner reads what is left of the `\begin` line before the body, and so how text found there is reported.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BeginLineScanner {
+  /// listings: dropped with its Warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`); options after a space are
+  /// the environment's (`\@ifnextchar[` skips the space).
+  Listings,
+  /// fancyvrb's `\FV@BeginScanning` (fancyvrb.sty:365-376), under minted: discarded with `\FV@BadBeginError`'s Error.
+  /// `reads_options`: a `[` opening the rest (after spaces) starts options, as `\FV@Environment`'s `\@ifnextchar[`
+  /// reads them for fvextra's `VerbatimBuffer` (fancyvrb.sty:93-98; minted 3); minted 2's `VerbatimOut`, given its
+  /// options already (minted2.sty:1133), scans them as text.
+  FancyVrb { reads_options: bool },
+}
+
+/// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
+pub fn fancyvrb_read_raw_lines(environment: &str, reads_options: bool) -> String {
+  read_raw_lines_scanned(environment, None, BeginLineScanner::FancyVrb {
+    reads_options,
+  })
+}
+
+fn read_raw_lines_scanned(
+  environment: &str,
+  outer_env: Option<&str>,
+  scanner: BeginLineScanner,
+) -> String {
   let mut lines = Vec::new();
   // Ignore the remainder of the `\begin{...}` line — real listings drops it —
   // UNLESS the pushback holds a non-space token. An optional-argument probe
@@ -202,24 +230,44 @@ pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&
     // An optional argument after a space (`\begin{lstlisting} [frame=single]`) is
     // still the options to listings (`\@ifnextchar[` skips the space), so no text
     // is dropped there; this reader leaves them in the line, unread (1606.07935).
-    let options_after_space = leftover
-      .as_deref()
-      .is_some_and(|l| l.starts_with(char::is_whitespace) && l.trim_start().starts_with('['));
+    let options = |l: &str| match scanner {
+      BeginLineScanner::Listings => {
+        l.starts_with(char::is_whitespace) && l.trim_start().starts_with('[')
+      },
+      BeginLineScanner::FancyVrb { reads_options } => {
+        reads_options && l.trim_start().starts_with('[')
+      },
+    };
+    let options_after_space = leftover.as_deref().is_some_and(options);
     // A `%` comment is not dropped text (TeX discards it reading the line): only
     // what precedes it counts (`\begin{lstlisting}[language=C] % note`, review probe
     // lst1). The line after a begin-line comment is KEPT as the listing's first line,
     // where pdflatex drops it with this warning (content first; OXIDIZED_DESIGN #521).
-    if !tcb_line
-      && !options_after_space
-      && leftover
-        .as_deref()
-        .is_some_and(|l| !strip_tex_comment(l).trim().is_empty())
-    {
-      Warn!(
+    // fancyvrb scans the rest of the line with `%` made other (`\FV@CatCodes`, fancyvrb.sty:118-123, run by `\FV@Scan`, :290-294): a comment there is
+    // text too (minted 2 errs naming it, minted 3's `\@ifnextchar[` reads past it and errs naming the next line, which
+    // is kept here, content first).
+    let dropped = leftover
+      .as_deref()
+      .map(|l| match scanner {
+        BeginLineScanner::Listings => strip_tex_comment(l).trim(),
+        BeginLineScanner::FancyVrb { .. } => l.trim(),
+      })
+      .filter(|text| !tcb_line && !options_after_space && !text.is_empty());
+    match (dropped, scanner) {
+      (None, _) => {},
+      (Some(_), BeginLineScanner::Listings) => Warn!(
         "latex",
         "(Listings)",
         "Package Listings Warning: Text dropped after begin of listing"
-      );
+      ),
+      // fancyvrb.sty:367-376: the text is discarded with an Error naming it and the environment (`\FV@EnvironName`).
+      (Some(text), BeginLineScanner::FancyVrb { .. }) => emit_error(
+        "latex",
+        "(FancyVerb)",
+        &latexml_core::generate_message!(s!(
+          "FancyVerb Error: Extraneous input `{text}' between \\begin{{{environment}}}[<key=value>] and line end"
+        )),
+      ),
     }
     None
   };

@@ -1,5 +1,7 @@
 % witness: none (synthetic; review REV_MINTEDKEYS r1 S1, probe q3; tcolorbox's minted listings carry `autogobble` by
 %          default, tcbminted.code.tex:114, and `\inputminted[firstline=…]` excerpts of indented code are common)
+% shape:   the guard runs it beside minted_2_9/minted.sty, minted 2.9's stand-in (the binding follows the loaded minted's
+%          date, OXIDIZED_DESIGN_DIVERGENCES #157)
 % oracle:  minted dedents the lines before `firstline`, the shown ones and those after `lastline` apart
 %          (minted2.sty:950-954; minted 3 dedents the whole body before fancyvrb cuts, command_highlight.py:354, row
 %          MINTEDAUTOGOBBLEV3), so the shown lines
