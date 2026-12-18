@@ -1,0 +1,20 @@
+% A stray `]` reduces pgf's operator stack only down to an open `(`: `]` has precedence 6 and `(` 5
+% (pgfmathparser.code.tex:774, :923-925), so in a group or a function's argument the group goes on: `2-(1+2]*5)` is
+% `2-((1+2)*5)`. A stray `)` (4) reduces to the top; only at the formula's top level does a `)` stray.
+% witness: synthetic (PGFFIX review, the class of 2401.12327's stray `)`).
+% status:  GREEN (PGFFIX).
+% oracle:  pdflatex TL 2025 0 `!`: [C=-13.0] [D=3.0] [B=-13.0] [H=-28.0] [M=-6.0] [E=14.0] [N=4.99994].
+% ours:    base (MAIN1388) [C=-1.0] [D=4.0] [B=-1.0] [H=-1.0] [M=3.0] [E=3.0] [N=3.0]; PGFFIX round 2 [C=-5.0]
+%          [D=5.0] [B=-5.0]; head the pdflatex values.
+% expect:  0 errors, 0 warnings, the pdflatex values (guard `pgfmath_golden_tests::golden_pgfmath_corpus`).
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+[C=\pgfmathparse{2-(1+2]*5)}\pgfmathresult]
+[D=\pgfmathparse{10-(2*3]+1)}\pgfmathresult]
+[B=\pgfmathparse{2-max(1+2]*5,1)}\pgfmathresult]
+[H=\pgfmathparse{2-(1+2]*5]*2)}\pgfmathresult]
+[M=\pgfmathparse{3*(2-(1]*4))}\pgfmathresult]
+[E=\pgfmathparse{(1+2]*5)-1}\pgfmathresult]
+[N=\pgfmathparse{veclen(3]*1,4)}\pgfmathresult]
+\end{document}

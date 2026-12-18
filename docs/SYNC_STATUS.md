@@ -1480,11 +1480,6 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
-    pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN), 5 ending in `Fatal:TooManyErrors` (2008.04356, 2112.06692, 2401.12327, 2602.19673,
-    2604.14869; pdflatex not run on them), so crash class; not rooted, several mechanisms (one probe per witness), the
-    tag provisional; 3
   - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
     16 papers (1306.1593, 1404.7265; math-ph0303049 ends in `Fatal:TooManyErrors`, so crash class), and one modern
     qcircuit inside tikzcd (2203.10018); not rooted, the tag provisional; 3
