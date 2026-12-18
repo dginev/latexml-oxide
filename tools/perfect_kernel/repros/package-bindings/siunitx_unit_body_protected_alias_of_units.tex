@@ -1,0 +1,14 @@
+% witness: none (census 2026-12-18: no paper)
+% oracle:  pdflatex 2 errors (`\kilo ->\ERROR`, `\metre ->\ERROR`: the protected `\myunit` hides the units from
+%          siunitx's symbolic test, siunitx.sty:6596-6613, so they are typeset outside a unit), "A 4 here."
+% engines: rust MAIN1368 = 0 errors, "4 km" (the collapse expanded the protected `\myunit` fully); Perl 1 error
+% expect:  1 error, as Perl's 1 (pdflatex 2; the one intended change of SIUNITROBUST)
+% status:  CONTROL (SIUNITROBUST: a protected command stops the collapse, Perl siunitx.sty.ltxml:1230; ours 1 error,
+%          `\ERROR` undefined, "4 k" and an error element, as Perl's 1)
+\documentclass{article}
+\usepackage{siunitx}
+\protected\def\myunit{\metre}
+\DeclareSIUnit\foo{\kilo\myunit}
+\begin{document}
+A \SI{4}{\foo} here.
+\end{document}

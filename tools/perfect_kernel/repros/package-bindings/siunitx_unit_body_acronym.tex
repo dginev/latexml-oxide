@@ -1,0 +1,16 @@
+% witness: 2507.15382, 2606.10708 (main.tex:63-70 `\DeclareSIUnit{\gbps}{G\acl{bit}/s}`)
+% oracle:  pdflatex 0 errors, "A rate of 10 × 400 Gbit/s here."
+% engines: rust MAIN1368 = 9 errors, 1 warning (acro's `\acl` fully expanded in the unit's collapse: Missing argument,
+%          `\__seq_pop_left:wnwNNN`; the whole papers loop to Fatal:Timeout:PushbackLimit); Perl 0 errors at the unit
+%          (with --includestyles)
+% expect:  0 errors, 0 warnings; the unit `gbps` whose tokens are "Gbit" and "s"
+% status:  GREEN (SIUNITROBUST: the unit's body is expanded partially, Perl siunitx.sty.ltxml:1230 `ExpandPartially`,
+%          siunitx.sty:6600 `\protected@edef`; a protected command stays for typesetting)
+\documentclass{article}
+\usepackage{acro}
+\usepackage{siunitx}
+\DeclareAcronym{bit}{short = b, long = bit}
+\DeclareSIUnit{\gbps}{G\acl{bit}/s}
+\begin{document}
+A rate of $10 \times \SI{400}{\gbps}$ here.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: none (census 2026-12-18: no paper)
+% oracle:  pdflatex 0 errors, "A rate of 400 Gbit/s here."
+% engines: rust = 1 error (`\tmp` undefined); Perl 1 error (the same)
+% expect:  0 errors, 0 warnings
+% status:  RED, SHARED with Perl (KNOWN_PERL_ERRORS): a partial expansion takes `\protect` as `\relax` and expands the
+%          `\bitname␣` behind it; siunitx's `\protected@edef` (siunitx.sty:6600, latex.ltx `\protected@edef`) lets
+%          `\protect` be `\@unexpandable@protect` and keeps `\protect\bitname␣`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareRobustCommand\bitname[1]{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname{bit}/s}
+\begin{document}
+A rate of \SI{400}{\gbps} here.
+\end{document}
