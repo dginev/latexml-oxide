@@ -1,0 +1,24 @@
+% witness: 1910.12966 (ar5iv issue 296): biblatex.def:2541-2556 `\citeyear` prints the year field in every style,
+%          :2519-2528 `\citetitle` the title, blx-natbib.def:41 `\citeyearpar` the year in parentheses; the binding
+%          (biblatex_sty.rs, as Perl's `_cite_fallback` outside author-year styles) printed the label instead
+% oracle:  pdflatex+biber 0 errors: "In 2001, Alpha [1] proved it." "2002, see 2003, p. 3, 2001, 2002."
+%          "“First Things”; (2002); 2003."
+% engines: rust MAIN1368 = "In [1], Alpha [1] proved it." "[2], [3, p. 3], [1, 2]." "[1]; [2]; [3]."
+% expect:  0 errors; the year (the title) in place of the label
+% status:  GREEN (BLXCITEFORMS; pdflatex's quotes around the `\citetitle` are row BLXCITETITLEQUOTE)
+\begin{filecontents*}{biblatex_citeyear_prints_the_year_numeric.bib}
+@article{alpha, author={Ada Alpha}, title={First Things}, journal={J. One}, year={2001}}
+@article{beta, author={Bob Beta}, title={Second Things}, journal={J. Two}, year={2002}}
+@article{gamma, author={Cy Gamma}, title={Third Things}, journal={J. Three}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric,natbib=true]{biblatex}
+\addbibresource{biblatex_citeyear_prints_the_year_numeric.bib}
+\begin{document}
+In \citeyear{alpha}, \textcite{alpha} proved it.
+
+\citeyear*{beta}, \citeyear[see][p.~3]{gamma}, \citeyear{alpha,beta}.
+
+\citetitle{alpha}; \citeyearpar{beta}; \citefield{gamma}{year}.
+\printbibliography
+\end{document}

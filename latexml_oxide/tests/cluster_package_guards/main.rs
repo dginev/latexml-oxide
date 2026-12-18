@@ -480,6 +480,9 @@ mod perfect_kernel_batchblkfence;
 mod perfect_kernel_batchblkfenceunk;
 /// BLOCKPLACE: a note its binding declares printed under the names sits there, before the abstract; OD #1074.
 mod perfect_kernel_batchblockplace;
+/// BLXCITEFORMS: biblatex's multicite commands keep their notes (the list's too); `\citeyear` prints the year in
+/// every style.
+mod perfect_kernel_batchblxciteforms;
 mod perfect_kernel_batchbmcart;
 /// BOXEDEPS: boxedeps.tex's user layer over `\includegraphics`; a shipped copy is read after the binding.
 mod perfect_kernel_batchboxedeps;

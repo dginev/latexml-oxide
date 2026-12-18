@@ -1,0 +1,24 @@
+% witness: 2511.20436: biblatex.sty:12362-12370 `\blx@multiargs` reads a multicite list's `(multipostnote)` or
+%          `(multiprenote)(multipostnote)` before its citations; the binding (biblatex_sty.rs, as Perl's
+%          `_read_multicite_groups`) read none, so the notes and the keys after them were text
+% oracle:  pdflatex+biber 0 errors: "all Alpha 2001, p. 3; Beta 2002, Thm 2, end." "(Alpha 2001; Beta 2002, end)."
+%          "all Alpha (2001, p. 3) and Beta (2002, Thm 2), end."
+% engines: rust MAIN1368 = "(all)(end)[p. 3]alpha[Thm 2]beta." "(end)alphabeta." "(all)(end)[p. 3]alpha[Thm 2]beta."
+% expect:  0 errors; the list's prenote before its citations, its postnote after them
+% status:  GREEN (BLXCITEFORMS; pdflatex's "and" before a `\textcites`' last name is row BLXCITETMULTI, its "Alpha
+%          2001" for our "Alpha, 2001" row BLXAYCITEDELIM)
+\begin{filecontents*}{biblatex_cites_list_notes_authoryear.bib}
+@article{alpha, author={Ada Alpha}, title={First Things}, journal={J. One}, year={2001}}
+@article{beta, author={Bob Beta}, title={Second Things}, journal={J. Two}, year={2002}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=authoryear]{biblatex}
+\addbibresource{biblatex_cites_list_notes_authoryear.bib}
+\begin{document}
+\cites(all)(end)[p.~3]{alpha}[Thm 2]{beta}.
+
+\parencites(end){alpha}{beta}.
+
+\textcites(all)(end)[p.~3]{alpha}[Thm 2]{beta}.
+\printbibliography
+\end{document}

@@ -1,0 +1,25 @@
+% witness: review of BLXCITEFORMS: numeric.cbx:98-107 `\DeclareCiteCommand{\supercite}[\mkbibsuperscript]` ignores
+%          both notes, warning "Ignoring prenote argument" / "Ignoring postnote argument" for each (biblatex.def:2655
+%          `\supercites` runs it per group); the binding set them, as `\cite` does
+% oracle:  pdflatex+biber 0 errors, 5 "Ignoring" warnings: superscript "1" "1,2" "1,2" "2"
+% engines: rust MAIN1368 = "[1, p. 3]." "[1, 2]." "[1, 2]." "[2, p. 3]." (0 warnings); BLXCITEFORMS 5488e9eb91a =
+%          "[see 1, p. 3]." "[1, p. 3, 2, Thm 2]." "[1, 2]." "[2, p. 3]."
+% expect:  0 errors, 5 warnings; no note (the superscript is the TODO at biblatex_sty.rs `\supercite`)
+% status:  GREEN (BLXCITEFORMS r1)
+\begin{filecontents*}{biblatex_supercite_ignores_its_notes.bib}
+@article{alpha, author={Ada Alpha}, title={First Things}, journal={J. One}, year={2001}}
+@article{beta, author={Bob Beta}, title={Second Things}, journal={J. Two}, year={2002}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{biblatex_supercite_ignores_its_notes.bib}
+\begin{document}
+A\supercite[see][p.~3]{alpha}.
+
+B\supercites[p.~3]{alpha}[Thm~2]{beta}.
+
+C\supercite{alpha,beta}.
+
+D\supercite[p.~3]{beta}.
+\printbibliography
+\end{document}

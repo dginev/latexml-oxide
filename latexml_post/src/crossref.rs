@@ -332,6 +332,15 @@ struct BibciteDatum {
 }
 
 impl BibciteDatum {
+  /// Whether the entry has nothing to show for the field citation's `role` ([`field_label_show`]).
+  fn lacks(&self, role: &str) -> bool {
+    match role {
+      "year" => self.year.is_empty(),
+      "title" => self.title.is_empty(),
+      _ => self.nameless,
+    }
+  }
+
   /// The entry's number, which a sorting citation orders by: its `number` (else `refnum`) when that is a whole
   /// number, as natbib's `\NAT@ifcat@num` and cite.sty's `\@cite@posnumtest` take it; none for a missing entry.
   fn entry_number(&self) -> Option<u64> {
@@ -2648,7 +2657,12 @@ impl CrossRef {
     // EVERY cited entry is numeric-only (has a number, no real author/year),
     // collapse to natbib's numeric form. SURPASS-PERL: OXIDIZED_DESIGN #123,
     // KNOWN_PERL_ERRORS #89.
-    let show_wants_ay = show.contains("Author") || show.contains("Year");
+    // A field citation's label form, for an entry without the field ([`field_label_show`]): no frozen author-year show.
+    let field_label = field_label_show(&show, phrases.len());
+    let show_wants_ay = (show.contains("Author") || show.contains("Year")) && field_label.is_none();
+    // A textual numeric show keeps its brackets for an entry with not even a key tag to name it by
+    // ([`nameless_numeric_show`]; natbib's `\bibitem[Knu84]{k}` is collapsed still).
+    let nameless_form = nameless_numeric_show(&show).is_some();
     let force_numeric = show_wants_ay
       && !ids.is_empty()
       && ids.iter().all(|id| {
@@ -2665,6 +2679,7 @@ impl CrossRef {
               && !nonempty("fullauthors")
               && !nonempty("year")
               && (nonempty("number") || nonempty("refnum"))
+              && !(nameless_form && !nonempty("keytag"))
           },
           None => false,
         }
@@ -2720,7 +2735,7 @@ impl CrossRef {
           || authors.is_some()
           || fauthors.is_some()
           || keytag.is_some());
-        if nameless && nameless_numeric_show(&show).is_none() {
+        if nameless && nameless_numeric_show(&show).is_none() && field_label.is_none() {
           show = "refnum".to_string();
         }
         let mut attr = HashMap::default();
@@ -2876,10 +2891,13 @@ impl CrossRef {
       if joint == CiteJoint::Covered {
         continue;
       }
-      let nameless_show = datum
-        .nameless
-        .then(|| nameless_numeric_show(&show))
-        .flatten();
+      let nameless_show = match field_label {
+        Some((role, label)) => datum.lacks(role).then(|| label.to_string()),
+        None => datum
+          .nameless
+          .then(|| nameless_numeric_show(&show))
+          .flatten(),
+      };
       let (stuff, didref, numeric) = bibcite_show_walk(
         nameless_show.as_deref().unwrap_or(&show),
         &datum,
@@ -3208,6 +3226,22 @@ fn append_range_end(refs: &mut Vec<NodeData>, mut item: Vec<NodeData>) {
   }
   refs.push(NodeData::Text("\u{2013}".to_string()));
   refs.extend(item);
+}
+
+/// A field citation's show — one role, `Year`, `Title`, `Authors` or `FullAuthors` — whose bibref carries the
+/// citation's brackets as its two phrases (the biblatex binding's `\citeyear`, `\citetitle`, `\citefield` in a style
+/// that is not author-year): the role and the label form `Phrase1NumberPhrase2`, which an
+/// entry without that field shows ("[3]", the label citation) in place of Perl's bare number (CrossRef.pm:541) or of
+/// nothing. `None` for any other bibref.
+fn field_label_show(show: &str, phrases: usize) -> Option<(&'static str, &'static str)> {
+  let role = match show.trim().to_ascii_lowercase().trim_end_matches('s') {
+    "year" => "year",
+    "title" => "title",
+    "author" => "author",
+    "fullauthor" => "fullauthor",
+    _ => return None,
+  };
+  (phrases == 2).then_some((role, "Phrase1NumberPhrase2"))
 }
 
 /// The phrases-and-number part of a textual numeric `show` (`Authors Phrase1NumberPhrase2`, `FullAuthors …`): what
