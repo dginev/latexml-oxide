@@ -3043,7 +3043,9 @@ fn atom_box_parts(node: &NodeData) -> (String, i64) {
         .filter(|w| w.trim().parse::<f64>().is_ok())
         .cloned()
         .or_else(view_w);
-      *sp += w.map_or(0.0, |w| px_sp(&w));
+      // A picture under 1px wide is drawn 1px, its `margin-right` giving the rest back (svg.rs `process_svg`).
+      let give_back = attr("style").and_then(|s| crate::svg::margin_right(s));
+      *sp += w.map_or(0.0, |w| px_sp(&w)) + give_back.map_or(0.0, px_sp);
     } else if let Some(w) = attr("imagewidth") {
       *sp += px_sp(w);
     } else if tag == "ltx:rule" {
