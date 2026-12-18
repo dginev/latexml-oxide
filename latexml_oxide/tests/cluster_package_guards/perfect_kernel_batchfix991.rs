@@ -175,8 +175,9 @@ fn absent_operand_leaves_no_word_joiner_in_a_string_value() {
     .sum();
   assert_eq!(outside, 0, "{html}");
   let marks: Vec<&str> = html
-    .split("<sup class=\"ltx_note_mark\">")
+    .split("<sup class=\"ltx_note_mark\"")
     .skip(1)
+    .map(|s| s.split_once('>').map_or(s, |(_, rest)| rest))
     .map(|s| s.split_once("</sup>").map_or(s, |(mark, _)| mark))
     .collect();
   assert_eq!(

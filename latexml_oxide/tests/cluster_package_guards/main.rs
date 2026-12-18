@@ -419,6 +419,8 @@ mod perfect_kernel_batch98c;
 mod perfect_kernel_batch98d;
 mod perfect_kernel_batch98e;
 mod perfect_kernel_batch99b;
+/// A11YNOTES: a note's mark takes the focus and is described by its content, on every split page (OD #1327).
+mod perfect_kernel_batcha11ynotes;
 /// AAAILABEL: aaai's `\affiliations` store, a macro delimited by `_`, on the displaced-setter route; OD #767 (formerly
 /// #955). FMNAMELESS: a line no name claims is the document's note (OD #1063).
 mod perfect_kernel_batchaaailabel;

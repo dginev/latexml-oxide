@@ -190,7 +190,7 @@ fn an_unmarked_frontmatter_note_renders_inline_without_a_dagger() {
     .unwrap_or_else(|| panic!("no thanks note in {html}"));
   assert_eq!(
     thanks,
-    r##"<span id="id1" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>Zebra University."##
+    r##"<span id="id1" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark" tabindex="0" aria-describedby="id1.content">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id1.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>Zebra University."##
   );
   // (the page's only marks and hidden content are the thanks': none after the picture either)
   assert_eq!(html.matches("ltx_note_mark").count(), 2, "{html}");
