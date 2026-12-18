@@ -978,7 +978,7 @@ raw mode.
 | `yfonts` | `.sty` | ported |  |
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (119)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (121)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1045,6 +1045,8 @@ raw mode.
 | `ly1` | `.fontmap` | ported |  |
 | `manfnt` | `.fontmap` | beyond Perl |  |
 | `manual` | `.fontmap` | beyond Perl | *alias of* `manfnt.fontmap` |
+| `mda` | `.fontmap` | beyond Perl |  |
+| `mdb` | `.fontmap` | beyond Perl |  |
 | `mssymb` | `.tex` | contributed |  |
 | `newzealand` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `ngerman` | `.ldf` | beyond Perl |  |
