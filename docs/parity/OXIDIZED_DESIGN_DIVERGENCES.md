@@ -27105,9 +27105,14 @@ and `\Residue` is undefined (KNOWN_PERL_ERRORS #1417); its `\trace` reverts as `
 (`\lx@physics@operatorP{\tr}{trace}`, :318, with `reversion => $cs`, :287), so `\trace\rho` reads `\tr\rho`.
 Options are ignored.
 **Why**: physics.sty decides what reads an argument, and `tex=` is what the document wrote (ruling 2026-12-09).
-Not changed: under `notrig` the trig family (`\sin`, `\exp`,
-`\det`, …) stays physics' (row PHYSNOTRIG); `\exp[2](x)`, `\det`, `\Pr` keep `[…]` as a power (PHYSEXPBRACKET).
-**Guards** `perfect_kernel_batchphysopbare::{batchphysopbare_bare_operators_read_no_argument,
+`\exp`, `\det`, `\Pr` are `\opbraces` too (:348-352), where Perl's `\lx@physics@operatorP` (physics.sty.ltxml:277-299)
+reads a `[…]` as a power: here a `{…}`, else a `[…]`, else a `(…)` is their fenced argument (`phys_read_opbraces_arg`,
+the `[…]` fenced by `\fbraces{\lbrack}{\rbrack}`, :290), what follows printed as written — `\exp[[a]b](y)` reads
+"exponential@(delimited-[]@(a) * b) * y", as pdflatex prints "exp[[a]b](y)"; the trig family's `\trigbraces` (:300-305)
+still raises it (`\sin[2](x)`). Not changed: under `notrig` the trig family (`\sin`, `\exp`, `\det`, …) stays physics'
+(row PHYSNOTRIG).
+**Guards** `perfect_kernel_batchsmallregr::batchsmallregr_physics_opbraces_fences_its_bracket_argument`,
+`perfect_kernel_batchphysopbare::{batchphysopbare_bare_operators_read_no_argument,
 batchphysopbare_bare_operators_take_scripts_and_limits, batchphysopbare_tr_is_opbraces_of_trace,
 batchphysopbare_notrig_tr_is_trace, batchphysopbare_renewed_trace_reaches_tr,
 batchphysopbare_bare_tr_reverts_as_written, batchphysopbare_declared_operators_revert_as_written}`; repros

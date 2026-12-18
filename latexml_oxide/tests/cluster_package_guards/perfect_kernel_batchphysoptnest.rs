@@ -67,8 +67,10 @@ fn batchphysoptnest_extra_brace_runaway_keeps_the_formula_whole() {
     ],
     "{log}"
   );
-  // The unpaired brackets left in B, D, H.
-  assert_eq!(warning_count(&log), 3, "{log}");
+  // The unpaired brackets left in H (`\sin`'s power). B's and D's (as F's and G's) now sit inside `\exp`'s fenced
+  // argument (physics.sty:290): still unparsed, but silently, as a fence's content is parsed non-strict and reports no
+  // failure (Perl MathParser.pm:386-388; parser.rs `reports_failures`), as `(…)` and `{…}` arguments already were.
+  assert_eq!(warning_count(&log), 1, "{log}");
   assert_eq!(paragraphs(&xml), [
     r"B $\sqrt{\exp[x\in[0,1[\,]}+y$ two.",
     r"D $x^{\exp[x\in[0,1[\,]}+w$ four.",
