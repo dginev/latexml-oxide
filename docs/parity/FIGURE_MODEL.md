@@ -73,7 +73,7 @@ Predictions:
 | 24 | Display graphics outside floats are decided at batch INTENT-TEXT, with their own corpus slice | D-46 E |
 | 25 | Every box width goes through `--ltx-box-width`; one rule disables all (OXIDIZED_DESIGN_DIVERGENCES #1045) | 2026-11-14 |
 | 26 | A missing image keeps an aspect ratio: with no file and `height:auto` it would collapse to nothing | D-45 |
-| 27 | Wrap `{0pt}`, margin floats, beamer / standalone pages are rows, not this design. TeX's two-column geometry for everything else (QA14K3) lands last | D-46 B; 2026-11-15 |
+| 27 | Wrap `{0pt}`, margin floats, beamer / standalone pages are rows, not this design. TeX's two-column geometry for everything else (QA14K3): the line registers are the page since TWOCOLPAGE (OD #1329; TeX's true sizes, no rescale; fractions unchanged), `{multicols}` and geometry's column follow (MULTICOLGEOM), the one-column declared pages after | D-46 B; 2026-11-15; DG 2026-12-18 |
 
 ### 1.2 Superseded
 
@@ -406,7 +406,7 @@ removed. Batches 2 to 4 only add to the HTML except where a row says "measured".
 | 7 ROTATE | section 3.5; R13; `\rotatebox` in a unit-free form; the OXIDIZED_DESIGN_DIVERGENCES entry for upright page rotations and their classes | measured | `sidewaysfigure`: `figure.ltx_figure.ltx_sideways` with an id, upright, `f` = 0.5, line = `\textheight` / column; a `sidewaystable` and a `landscape` table upright and unsized; a `landscape` around a `\section` valid against the schema; no selector for either class in our sheets; the divergence entry present |
 | 8 INTENT-TEXT | undecided until its own corpus slice (rule 24): display graphics outside floats, `ltx_img_*`, ar5iv's caps | - | first the slice and a baseline, then a ruling |
 | 9 TABLES | floats of text or tabulars alone into the model (rule 8) | - | after batch 0's table slice has a baseline and a design |
-| 10 QA14K3 | last (rule 27) | - | batch 3's fractions unchanged within 0.001 |
+| 10 QA14K3 | moved ahead by DG 2026-12-18 (rule 27): two-column registers TWOCOLPAGE (OD #1329), then MULTICOLGEOM, then the one-column declared pages | - | batch 3's fractions unchanged within 0.001 |
 | rows | wrap `{0pt}`; margin floats; beamer / standalone pages; varwidth; floatrow; a row with an unsized panel; overflow-with-mark for an over-wide graphic (rule 5, with its RED test) | - | one line each in `docs/SYNC_STATUS.md` |
 
 ## 8. Validation (2026-11-30)

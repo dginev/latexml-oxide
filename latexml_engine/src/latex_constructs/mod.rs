@@ -5738,9 +5738,10 @@ const PANEL_BOX_PAGE: &str = "lx@panel@box@page";
 /// The panel grid rule's line (user ruling 2026-10-22, FIDELITY_CHARTER §2 "Float panels"): a float's panels are set in
 /// rows against the class's real line (`panel_page`: a class binding's declared page, else the registers' and the
 /// geometry's) — in two columns a `figure` against the column, a `figure*` (`double`) against the text width. The
-/// registers keep Perl's values (latex_constructs.pool.ltxml:321 `\columnwidth` = `\textwidth`), so where the real
-/// line differs the float keeps the widths its body states as tokens (`KEEP_STATED_LENGTHS`) and evaluates them once
-/// more at the real geometry as its element opens (`note_stated_widths`), for `arrange_panels` alone. Witnesses 1707.00190
+/// registers are the page where a binding declared it or the class set it (`set_column_registers`, #1329); where the real
+/// line still differs (a geometry, a one-column declared page) the float keeps the widths its body states as tokens
+/// (`KEEP_STATED_LENGTHS`) and evaluates them once more at the real geometry as its element opens
+/// (`note_stated_widths`), for `arrange_panels` alone. Witnesses 1707.00190
 /// Fig 2, nucl-ex0511052 Fig 13, 2502.05562 Fig 6, astro-ph0205132 (`0.74\columnwidth` pairs in a two-column
 /// `figure*`, one row in the PDF); 1508.01788 Figs 19-22, 1411.5428 Figs 6-7, 2111.05508 (the geometry's width).
 /// OXIDIZED_DESIGN_DIVERGENCES #885.
@@ -5915,8 +5916,9 @@ fn note_panel_hbox() {
 /// the page: 2211.03584). In two columns — the declared page's setting, else `\if@twocolumn` — the column is the
 /// declared one on the declared page, else `(text − \columnsep)/2` as latex.ltx's `\twocolumn` sets `\columnwidth`, the
 /// declared page's separation between its columns where it has one. A two-column binding that keeps the kernel's 345pt
-/// line and declares no page states no page of its own: that line is the column, the text width two of them and the
-/// column separation (1705.10798's 4cm pairs in a REVTeX column, one row in the PDF).
+/// line, declares no page and states no `\textwidth` (`PAGE_TEXTWIDTH_STATED`) states no page of its own: that line is
+/// the column, the text width two of them and the column separation (1705.10798's 4cm pairs in a REVTeX column, one
+/// row in the PDF).
 fn panel_page(textwidth: i64) -> (i64, i64) {
   let register = |name: &str| lookup_dimension(name).map(|d| d.value_of());
   let declared = match lookup_value(PANEL_PAGE) {
@@ -5950,10 +5952,7 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
   {
     real_text = text;
   }
-  let two_column = match declared {
-    Some(_) => lookup_bool(PANEL_PAGE_TWOCOLUMN),
-    None => if_condition(&T_CS!("\\if@twocolumn")).ok().flatten() == Some(true),
-  };
+  let two_column = page_is_twocolumn();
   // (the declared page's separation while `\columnsep` is still the binding's: a style that sets its own page, as
   // 2008.06630's 3dv.sty over `[twocolumn]{article}`, `\textwidth 6.875in` 0.3125in apart, sets its separation)
   let columnsep_register = register("\\columnsep").unwrap_or(0);
@@ -5969,8 +5968,16 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
     && real_text == text
   {
     (text, column)
-  } else if declared.is_none() && real_text == KERNEL_TEXTWIDTH {
-    (2 * real_text + columnsep, real_text)
+  } else if declared.is_none()
+    && real_text == KERNEL_TEXTWIDTH
+    && !lookup_bool(PAGE_TEXTWIDTH_STATED)
+  {
+    // (separated as before a standard class's 10pt, while `\columnsep` is still that: the 345pt page is not its)
+    let separation = match lookup_value(COLUMNSEP_BEFORE_STANDARD_CLASS) {
+      Some(Stored::Dimension(before)) if columnsep == STANDARD_CLASS_COLUMNSEP => before.value_of(),
+      _ => columnsep,
+    };
+    (2 * real_text + separation, real_text)
   } else {
     (real_text, (real_text - columnsep) / 2)
   }
@@ -5979,11 +5986,34 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
 /// A class binding declares its real page for panel rows (§3 of the panel grid rule, OXIDIZED_DESIGN_DIVERGENCES
 /// #885): the column and text widths of the class's page in points (`column_pt`, `text_pt`, as pdflatex's
 /// `\the\columnwidth`/`\the\textwidth` in a two-column float give them for the options given), and whether the page
-/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). The registers keep
-/// the binding's values; only the rows are set against this page. Without a declaration the rows follow the registers
-/// (`panel_page`).
-pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) {
-  let sp = |pt: f64| Stored::Dimension(Dimension::new((pt * 65536.0).round() as i64));
+/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). A two-column page is
+/// the class's `\textwidth` and `\columnsep` (`text − 2·column`, so latex.ltx's halving gives the column:
+/// `set_column_registers`); a one-column page keeps the binding's registers, and the rows alone are set against it.
+/// Without a declaration the rows follow the registers (`panel_page`).
+pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Result<()> {
+  let to_sp = |pt: f64| (pt * 65536.0).round() as i64;
+  let sp = |pt: f64| Stored::Dimension(Dimension::new(to_sp(pt)));
+  // (the registers the binding had before a two-column page replaced them, which a one-column page or a withdrawal
+  // puts back: `PANEL_PAGE_REGISTERS_BEFORE`)
+  if twocolumn {
+    if lookup_value(PANEL_PAGE_REGISTERS_BEFORE).is_none_or(|v| matches!(v, Stored::None)) {
+      let register = |name: &str| Stored::Dimension(lookup_dimension(name).unwrap_or_default());
+      assign_value(
+        PANEL_PAGE_REGISTERS_BEFORE,
+        Stored::VecDequeStored(VecDeque::from([
+          register("\\textwidth"),
+          register("\\columnsep"),
+        ])),
+        Some(Scope::Global),
+      );
+    }
+    let page: RegisterValue = Dimension::new(to_sp(text_pt)).into();
+    assign_register("\\textwidth", page, Some(Scope::Global), Vec::new())?;
+    let columnsep: RegisterValue = Dimension::new(to_sp(text_pt) - 2 * to_sp(column_pt)).into();
+    assign_register("\\columnsep", columnsep, Some(Scope::Global), Vec::new())?;
+  } else {
+    restore_page_registers()?;
+  }
   // (and the binding's own `\textwidth`, while which the page is the declared one, and `\columnsep`, while which its
   // columns are the declared ones apart: `panel_page`)
   let own = lookup_dimension("\\textwidth").unwrap_or_default();
@@ -5999,12 +6029,45 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) {
     Some(Scope::Global),
   );
   assign_value(PANEL_PAGE_TWOCOLUMN_CLASS, twocolumn, Some(Scope::Global));
-  set_panel_page_twocolumn(twocolumn);
+  set_panel_page_twocolumn(twocolumn)
+}
+
+/// The binding's `\textwidth` and `\columnsep` before a two-column declared page replaced them (`declare_panel_page`).
+const PANEL_PAGE_REGISTERS_BEFORE: &str = "lx@panel@page@registers@before";
+
+/// Puts back the registers a two-column declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), if one did.
+fn restore_page_registers() -> Result<()> {
+  if let Some(Stored::VecDequeStored(before)) = lookup_value(PANEL_PAGE_REGISTERS_BEFORE)
+    && let (Some(Stored::Dimension(text)), Some(Stored::Dimension(columnsep))) =
+      (before.front(), before.get(1))
+  {
+    assign_register(
+      "\\textwidth",
+      (*text).into(),
+      Some(Scope::Global),
+      Vec::new(),
+    )?;
+    assign_register(
+      "\\columnsep",
+      (*columnsep).into(),
+      Some(Scope::Global),
+      Vec::new(),
+    )?;
+    assign_value(
+      PANEL_PAGE_REGISTERS_BEFORE,
+      Stored::None,
+      Some(Scope::Global),
+    );
+  }
+  Ok(())
 }
 
 /// A class binding that loaded another's declaration (`declare_panel_page`; AASTeX over REVTeX's) whose page it does
-/// not know withdraws it: its rows follow the registers.
-pub fn withdraw_panel_page() { assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global)); }
+/// not know withdraws it: its rows follow the registers, which are the binding's again.
+pub fn withdraw_panel_page() -> Result<()> {
+  assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global));
+  restore_page_registers()
+}
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
 pub fn declare_margin_float() { assign_value(PANEL_MARGIN, true, Some(Scope::Local)); }
@@ -6260,21 +6323,42 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
   ))
 }
 
+/// article.cls:627's `\columnsep`, 10pt.
+const STANDARD_CLASS_COLUMNSEP: i64 = 10 * 65536;
+
+/// The `\columnsep` a standard class's 10pt replaced (`declare_standard_class_page`).
+const COLUMNSEP_BEFORE_STANDARD_CLASS: &str = "lx@columnsep@before@standard@class";
+
 /// A standard class (article, report, book) given `twocolumn` (the last declared of `onecolumn`/`twocolumn`) that is
 /// the document's (`is_document_class`) declares its page in two columns (`standard_class_twocolumn_page`): its
 /// `figure` is set against the 229.5pt column, its `figure*` against the 469pt text on letter paper, where the
 /// registers' 345pt read as the column and twice it as the text (`panel_page`; rev79c2: `figure*` `panelline` 2 for
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
-/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55). In
-/// either it sets the size file's `\parindent`, and first the paper's registers (`declare_standard_class_paper`).
+/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55), and as
+/// the document's class marks it stated (`PAGE_TEXTWIDTH_STATED`). In either it sets the size file's `\parindent`,
+/// and first the paper's registers (`declare_standard_class_paper`).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
   declare_standard_class_paper(class)?;
+  // article.cls:627 (report.cls, book.cls alike) `\setlength\columnsep{10\p@}`, which `\twocolumn` halves the text less,
+  // also under a class that loads it (`\LoadClass[twocolumn]{article}`, extarticle); the separation before it stays
+  // the one a two-column page kept at 345pt sets its rows by (`panel_page`).
+  assign_value(
+    COLUMNSEP_BEFORE_STANDARD_CLASS,
+    Stored::Dimension(lookup_dimension("\\columnsep").unwrap_or_default()),
+    Some(Scope::Global),
+  );
+  assign_register(
+    "\\columnsep",
+    Dimension::new(STANDARD_CLASS_COLUMNSEP).into(),
+    None,
+    Vec::new(),
+  )?;
   if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
     == Some("twocolumn")
   {
     if is_document_class(class) {
       let (column, text) = standard_class_twocolumn_page(class);
-      declare_panel_page(column, text, true);
+      declare_panel_page(column, text, true)?;
     }
   } else {
     // size1x.clo:101-126 in one column: the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue
@@ -6292,6 +6376,9 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
       (false, ..) => ((paper_width - 144.54_f64).min(one_column).floor() * 65536.0) as i64,
     };
     assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
+    if is_document_class(class) {
+      assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+    }
   }
   declare_size_file_parindent(["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))])
 }
@@ -6384,17 +6471,133 @@ fn last_declared_option<'a>(given: &[String], options: &[&'a str]) -> Option<&'a
 }
 
 /// The declared page (`declare_panel_page`) is set in two columns from here on, or in one (a class's `onecolumn`, a
-/// one-column region: REVTeX's and AASTeX's `\onecolumngrid`/`\twocolumngrid`).
-pub fn set_panel_page_twocolumn(twocolumn: bool) {
+/// one-column region: REVTeX's and AASTeX's `\onecolumngrid`/`\twocolumngrid`); once `\begin{document}` has set the
+/// line registers (its hooks too: `\AtBeginDocument{\onecolumn}`) they follow, globally, as latex.ltx's `\onecolumn`
+/// (:20430-20434) and `\twocolumn` (:20456-20460) set them.
+pub fn set_panel_page_twocolumn(twocolumn: bool) -> Result<()> {
   assign_value(PANEL_PAGE_TWOCOLUMN, twocolumn, Some(Scope::Global));
+  if lookup_bool("inPreamble") && !lookup_bool(COLUMN_REGISTERS_SET) {
+    Ok(())
+  } else {
+    set_column_registers(Some(Scope::Global))
+  }
+}
+
+/// Set once `\begin{document}` has set the line registers (`set_document_column_registers`).
+const COLUMN_REGISTERS_SET: &str = "lx@column@registers@set";
+
+/// `\begin{document}` sets the line registers (latex.ltx:9479-9485, `set_column_registers`), before its hooks run.
+pub fn set_document_column_registers() -> Result<()> {
+  set_column_registers(None)?;
+  assign_value(COLUMN_REGISTERS_SET, true, Some(Scope::Global));
+  Ok(())
+}
+
+/// Whether the page is set in two columns now: the declared page's setting (`declare_panel_page`), which REVTeX's grid
+/// keeps where its `\if@twocolumn` does not, else `\if@twocolumn` (by meaning: plain TeX defines none).
+fn page_is_twocolumn() -> bool {
+  if matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_))) {
+    lookup_bool(PANEL_PAGE_TWOCOLUMN)
+  } else {
+    let flag = T_CS!("\\if@twocolumn");
+    lookup_definition(&flag).ok().flatten().is_some()
+      && if_condition(&flag).ok().flatten() == Some(true)
+  }
+}
+
+/// A class binding states its real `\textwidth` where it declares no page (`declare_standard_class_page`'s one column),
+/// so a later `\twocolumn` halves it as latex.ltx does.
+const PAGE_TEXTWIDTH_STATED: &str = "lx@page@textwidth@stated";
+
+/// The line registers are the page's column (latex.ltx:9479-9485 at `\begin{document}`, :20430-20434 and :20456-20460 at
+/// `\onecolumn`/`\twocolumn`): `\columnwidth` is `\textwidth`, in two columns halved less `\columnsep`, and `\hsize`
+/// and `\linewidth` are `\columnwidth`. A two-column bound class that declares no page (`declare_panel_page`) and keeps
+/// the kernel's 345pt is not halved: its real page is not known (amsart's is 360pt), so the registers keep the text
+/// width, with one Info line naming the class. geometry's `\Gm@tw` is not read (OXIDIZED_DESIGN_DIVERGENCES #99).
+pub fn set_column_registers(scope: Option<Scope>) -> Result<()> {
+  let text = lookup_dimension("\\textwidth").map_or(0, |d| d.value_of());
+  let column = if !page_is_twocolumn() {
+    text
+  } else if matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
+    || text != KERNEL_TEXTWIDTH
+    || lookup_bool(PAGE_TEXTWIDTH_STATED)
+  {
+    (text - lookup_dimension("\\columnsep").map_or(0, |d| d.value_of())) / 2
+  } else {
+    if !lookup_bool("lx@page@undeclared@noted") {
+      assign_value("lx@page@undeclared@noted", true, Some(Scope::Global));
+      Info!(
+        "page",
+        "twocolumn",
+        s!(
+          "the two-column class {} declares no page: the line registers keep its 345pt text width",
+          lookup_string("lx@document@class")
+        )
+      );
+    }
+    text
+  };
+  let column: RegisterValue = Dimension::new(column).into();
+  assign_register("\\columnwidth", column.clone(), scope, Vec::new())?;
+  assign_register("\\hsize", column.clone(), scope, Vec::new())?;
+  assign_register("\\linewidth", column, scope, Vec::new())
+}
+
+/// The title block is set across the page, as `\@topnewpage` sets the `\twocolumn[…]` header (latex.ltx:20473-20474
+/// `\hsize\textwidth \@parboxrestore`), in two columns: in the group a frontmatter flush digests it in.
+pub fn set_title_block_width() -> Result<()> {
+  if page_is_twocolumn() {
+    set_text_block_width()?;
+  }
+  Ok(())
+}
+
+/// A block set across the page in the current group: `\hsize\textwidth`, then `\linewidth\hsize` (`\@parboxrestore`),
+/// `\columnwidth` left the column — cuted.sty's `{strip}` (:219-220), latex.ltx's `\@topnewpage` (:20473-20474).
+pub fn set_text_block_width() -> Result<()> {
+  if let Some(text) = lookup_dimension("\\textwidth") {
+    let text: RegisterValue = text.into();
+    assign_register("\\hsize", text.clone(), None, Vec::new())?;
+    assign_register("\\linewidth", text, None, Vec::new())?;
+  }
+  Ok(())
+}
+
+/// The state value of a class whose abstract is set across the page (`declare_abstract_across_page`).
+const ABSTRACT_ACROSS_PAGE: &str = "lx@abstract@across@page";
+
+/// A class binding declares that its abstract is set across the page, in the title block: REVTeX's
+/// `{frontmatter@abstract}` (revtex4-2.cls:2548-2553, aastex701.cls:2342-2348 under `modern`) boxes it with
+/// `\columnwidth\textwidth \hsize\columnwidth \@parboxrestore`, in two columns as in one.
+pub fn declare_abstract_across_page() {
+  assign_value(ABSTRACT_ACROSS_PAGE, true, Some(Scope::Global));
+}
+
+/// The abstract's registers in its group where its class sets it across the page (`declare_abstract_across_page`).
+pub fn set_abstract_width() -> Result<()> {
+  if lookup_bool(ABSTRACT_ACROSS_PAGE) {
+    set_one_column_block_width()?;
+  }
+  Ok(())
+}
+
+/// A block set as on a one-column page, in the current group: `\columnwidth\textwidth \hsize\columnwidth
+/// \@parboxrestore` (REVTeX's abstract, revtex4-2.cls:2551-2553; acmart's teasers, printed by `\maketitle` before the
+/// page turns two-column, acmart.cls:2238 `\hsize=\textwidth`).
+pub fn set_one_column_block_width() -> Result<()> {
+  if let Some(text) = lookup_dimension("\\textwidth") {
+    assign_register("\\columnwidth", text.into(), None, Vec::new())?;
+    set_text_block_width()?;
+  }
+  Ok(())
 }
 
 /// The declared page's own column setting (`declare_panel_page`), which a region's end restores (REVTeX's
 /// `\restorecolumngrid`).
 const PANEL_PAGE_TWOCOLUMN_CLASS: &str = "lx@panel@page@twocolumn@class";
 
-pub(crate) fn restore_panel_page_twocolumn() {
-  set_panel_page_twocolumn(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS));
+pub(crate) fn restore_panel_page_twocolumn() -> Result<()> {
+  set_panel_page_twocolumn(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS))
 }
 
 /// The state value naming where a construct's stated width is (`declare_panel_width`), by the construct's control

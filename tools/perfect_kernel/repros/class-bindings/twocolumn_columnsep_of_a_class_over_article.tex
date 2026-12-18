@@ -1,0 +1,15 @@
+% mechanism: article.cls:627's 10pt `\columnsep` is set also under a class built on article (`declare_standard_class_page`),
+%   so its two columns are `(\textwidth - 10pt)/2` (latex.ltx:20456-20460). The panel rows of a page kept at 345pt keep
+%   their separation (`panel_page`).
+% witness: review REV_TWOCOLPAGE S3 (`b4.tex`; `a3.tex`, a raw `\LoadClass[twocolumn]{article}` class, the same 247.94499pt)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors: body=247.94499/247.94499/505.89
+% engines: rust TWOCOLPAGE r1: 252.94499 (`\columnsep` 0); MAIN1390: 505.89 everywhere
+% expect:  pdflatex's values
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{extarticle}
+\setlength{\textwidth}{7in}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+Body \W{body}
+\end{document}

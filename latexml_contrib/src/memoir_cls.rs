@@ -25,7 +25,8 @@ LoadDefinitions!({
   // `perfect_kernel_batch54::memoir_keeps_native_endminipage`.
   InputDefinitions!("memoir", noltxml => true, extension => Some(Cow::Borrowed("cls")));
   // memoir's `\ch@ngetext` (memoir.cls:11237-11245), which its `\changetext`/`\changepage` end
-  // with, halves `\columnwidth` for two columns; LaTeXML sets one (changepage_sty.rs).
+  // with, halves `\columnwidth` for two columns, as the kernel's page rule does where the page is known
+  // (changepage_sty.rs, OD #1329).
   RawTeX!(crate::changepage_sty::ONE_COLUMN_CH_NGETEXT);
   // memoir.cls:7074-7116 `\newlistof`: each list's heading `\@<ext>maketitle` becomes the kernel's list, titled by
   // memoir's default printer (a document's own runs as written, the list untitled: 2505.14933, 2212.04510); the

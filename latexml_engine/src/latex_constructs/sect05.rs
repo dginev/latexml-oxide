@@ -724,7 +724,8 @@ pub(crate) fn load() -> Result<()> {
   // cond-mat0101276, quant-ph9911038) printed "[" and "]" around it (KNOWN_PERL_ERRORS #982). latex.ltx sets the header
   // in a `\vbox` of its own: here a paragraph of its own in a group, as `\twocolumn[…]` below sets it, so its
   // `\Large\centering` stays in it.
-  TeX!(r"\long\def\@topnewpage[#1]{\par{\noindent#1\par}}");
+  // Its width is the text's (:20473-20474 `\hsize\textwidth \@parboxrestore`), in two columns wider than the column.
+  TeX!(r"\long\def\@topnewpage[#1]{\par{\hsize\textwidth\linewidth\hsize\noindent#1\par}}");
   DefMacro!(
     "\\@next{}{}{}{}",
     r"\ifx#2\@empty #4\else\expandafter\@xnext #2\@@#1#2#3\fi"
@@ -883,8 +884,8 @@ pub(crate) fn load() -> Result<()> {
   // (acm_proc_article-sp.cls:1441, vldb.cls, sig-alternate.cls) ends with `\twocolumn`, and its `\keywords` is
   // `\if@twocolumn\section*{Keywords}\else\small\quotation\fi` (vldb.cls:778-782): with the flag false the quotation's
   // list was never closed and held the rest of the document (1212.6177, 1710.00867, 1609.00969, 1407.2279: "<ltx:section>
-  // isn't allowed in <ltx:item>"). The page geometry `\twocolumn` also sets (`\columnwidth`, `\linewidth`,
-  // `\col@number`) is left alone. KNOWN_PERL_ERRORS #901; guard
+  // isn't allowed in <ltx:item>"). The line registers follow (`set_column_registers`, latex.ltx:20456-20460;
+  // `\col@number` is left alone). KNOWN_PERL_ERRORS #901; guard
   // `perfect_kernel_batch69b::twocolumn_sets_the_twocolumn_flag`. A class's declared page (`declare_panel_page`, the
   // panel grid rule) is in two columns from here on, or in one after `\onecolumn` (latex.ltx:20430-20465
   // `\columnwidth\textwidth`): a `[twocolumn]` article's `\onecolumn` appendix sets its floats against the 469pt text.
@@ -893,7 +894,15 @@ pub(crate) fn load() -> Result<()> {
     let mut tokens =
       vec![T_CS!("\\global"), T_CS!("\\@twocolumntrue"), T_CS!("\\lx@panel@page@twocolumn"), T_CS!("\\par")];
     if let Some(header) = header.filter(|header| !header.is_empty()) {
-      tokens.extend([T_BEGIN!(), T_CS!("\\noindent")]);
+      // (set at the text width, as `\@topnewpage` sets it: latex.ltx:20473-20474)
+      tokens.extend([
+        T_BEGIN!(),
+        T_CS!("\\hsize"),
+        T_CS!("\\textwidth"),
+        T_CS!("\\linewidth"),
+        T_CS!("\\hsize"),
+        T_CS!("\\noindent"),
+      ]);
       tokens.extend(header.unlist());
       tokens.extend([T_CS!("\\par"), T_END!(), T_CS!("\\par")]);
     }

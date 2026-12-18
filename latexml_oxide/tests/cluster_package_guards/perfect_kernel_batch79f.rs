@@ -332,8 +332,8 @@ fn a_parbox_states_its_width_against_the_page() {
     "captions-floats/a_parbox_states_its_width_against_the_page.tex"
   ));
   for (id, panelwidth, width, text) in [
-    ("S0.T1", "1", "345.0pt", "A note across the column."),
-    ("S0.T2", "0.5", "172.5pt", "Half."),
+    ("S0.T1", "1", "229.5pt", "A note across the column."),
+    ("S0.T2", "0.5", "114.8pt", "Half."),
   ] {
     assert_element(
       &xml,
@@ -370,7 +370,7 @@ fn an_aastex_plot_is_set_at_the_line() {
       "graphics",
       &[&format!("xml:id=\"S0.F1.g{n}\"")],
       &format!(
-        "<graphics class=\"ltx_figure_panel\" graphic=\"{name}\" options=\"width=345.0pt,keepaspectratio=true\" \
+        "<graphics class=\"ltx_figure_panel\" graphic=\"{name}\" options=\"width=245.26653pt,keepaspectratio=true\" \
          panelwidth=\"1\" xml:id=\"S0.F1.g{n}\"/>"
       ),
     );

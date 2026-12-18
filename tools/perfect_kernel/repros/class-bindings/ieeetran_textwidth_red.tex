@@ -8,8 +8,8 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape): TW=516.0pt CW=252.0pt (inside the figure too); the graphic 258pt wide
 % engines: rust INT081AU and Perl: every register 345.0pt, `options="height=142.26378pt,width=172.5pt"`; 0 errors
 % expect:  `\textwidth` 516pt, `\columnwidth` 252pt; the graphic `width=258.0pt`
-% status:  RED
-% moves:   post-merge (row R QA14K3 / TXWD)
+% status:  RED -> GREEN (TWOCOLPAGE: the declared page is the registers, OD #1329; guard
+%          `perfect_kernel_batchtwocolpage::two_column_class_text_widths_are_the_class_pages`)
 \documentclass[journal]{IEEEtran}
 \usepackage{graphicx}
 \begin{document}

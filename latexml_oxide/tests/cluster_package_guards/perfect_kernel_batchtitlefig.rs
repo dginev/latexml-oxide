@@ -270,7 +270,8 @@ fn rows() -> Vec<(
         TITLE,
         AUTHOR,
         ABSTRACT,
-        r#"<figure align="center" class="ltx_minipage" inlist="lof" labels="LABEL:fig:float" placement="h" vattach="middle" width="155.3pt" xml:id="S0.F1">"#,
+        // (the `figure*`'s line is the 469pt text since the registers are the page, OD #1329: 155.3pt before)
+        r#"<figure align="center" class="ltx_minipage" inlist="lof" labels="LABEL:fig:float" placement="h" vattach="middle" width="211.1pt" xml:id="S0.F1">"#,
         SECTION,
       ],
       None,

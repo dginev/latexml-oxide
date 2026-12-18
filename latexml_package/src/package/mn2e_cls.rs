@@ -38,7 +38,7 @@ LoadDefinitions!({
 
   ProcessOptions!();
   LoadClass!("article");
-  declare_mn_page();
+  declare_mn_page()?;
   RequirePackage!("mn2e_support");
   // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as
   // mnras.cls (mnras_cls.rs).
@@ -237,7 +237,7 @@ fn shipped_journal_abbreviations(text: &str) -> String {
 /// mn.sty:73-79, :895-903), one column under `onecolumn` or `referee` (`\ds@referee`, mn2e.cls:57-60, whose text is
 /// 39pc = 468pt), the options as given. The registers' 345pt read as the page set a `figure` against 345pt and a
 /// `figure*` against the same line (review rev79c2 finding 1).
-pub(crate) fn declare_mn_page() {
+pub(crate) fn declare_mn_page() -> Result<()> {
   let referee = given_class_options()
     .iter()
     .any(|option| option == "referee");
@@ -246,5 +246,5 @@ pub(crate) fn declare_mn_page() {
     last_class_option(&["onecolumn", "twocolumn", "referee"]),
     Some("onecolumn" | "referee")
   );
-  declare_panel_page((text - 24.0) / 2.0, text, twocolumn);
+  declare_panel_page((text - 24.0) / 2.0, text, twocolumn)
 }

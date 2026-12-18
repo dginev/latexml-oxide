@@ -7,8 +7,8 @@
 % oracle:  pdflatex 0 errors: TEXTWIDTH = 469.0pt, COLUMNWIDTH = 229.5pt
 % engines: rust=0 (fix/bindings-batch1 head: TEXTWIDTH = 345.0pt, COLUMNWIDTH = 345.0pt) perl=0 (345pt, the kernel's)
 % expect:  0 errors; TEXTWIDTH = 469.0pt, COLUMNWIDTH = 229.5pt
-% status:  RED
-% moves:   post-merge
+% status:  RED -> GREEN (TWOCOLPAGE: the declared page is the registers, OD #1329; guard
+%          `perfect_kernel_batchtwocolpage::two_column_class_text_widths_are_the_class_pages`)
 \documentclass[twocolumn]{article}
 \begin{document}
 TEXTWIDTH = \the\textwidth, COLUMNWIDTH = \the\columnwidth

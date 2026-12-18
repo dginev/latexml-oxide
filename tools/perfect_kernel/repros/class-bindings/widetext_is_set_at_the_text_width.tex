@@ -1,0 +1,17 @@
+% mechanism: widetext.sty's `{widetext}` and `{strip}` (cuted's, widetext.sty L56-57) set their content at the text
+%   width, as cuted.sty:219-220 sets the strip (`set_text_block_width`).
+% witness: review REV_TWOCOLPAGE B1 (`b10.tex`); widetext_sty.rs's 2503.01409, 2403.05215
+% oracle:  widetext.sty is not in TeX Live; the copy shipped with 2403.05215, compiled by pdflatex, gives these three rows
+%   exactly; cuted's strip (strip_is_set_at_the_text_width) is the oracle for `{strip}` too
+% engines: rust TWOCOLPAGE r1: 229.5/229.5/469 in both; MAIN1390: 345 everywhere
+% expect:  widetext=469/229.5/469 strip=469/229.5/469, the body 229.5/229.5/469
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{widetext}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+Body \W{body}
+\begin{widetext}\W{widetext}\end{widetext}
+\begin{strip}\W{strip}\end{strip}
+\end{document}

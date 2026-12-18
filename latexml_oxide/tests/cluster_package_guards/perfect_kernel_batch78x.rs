@@ -145,8 +145,8 @@ fn glue_between_panels_counts_towards_their_row() {
   assert!(!xml.contains("_panelsep"), "{xml}");
 }
 
-/// A two-column document's `figure` sets its rows against the column, a `figure*` against the text width, while
-/// `\columnwidth` keeps Perl's value (= `\textwidth`, latex_constructs.pool.ltxml:321) for everything else: two
+/// A two-column document's `figure` sets its rows against the column, a `figure*` against the text width, the
+/// registers the page since TWOCOLPAGE (OD #1329; Perl's `\columnwidth` = `\textwidth`, latex_constructs.pool.ltxml:321): two
 /// `0.74\columnwidth` panels share a starred float's row, two `0.45\textwidth` ones do not share a column's, two
 /// `0.45\linewidth` graphics do, and a width key given twice counts its last value (pdflatex). Red (int65a: Figure 1
 /// two rows, Figure 2 one). Witnesses 1707.00190 Fig 2, nucl-ex0511052 Fig 13, 2502.05562 Fig 6, astro-ph0205132,
@@ -168,8 +168,8 @@ fn two_column_floats_set_rows_against_the_column() {
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F1\">{}{}{}{}</figure>",
       figure_tags(1),
-      rule_panel("255.3pt", "0.362"),
-      rule_panel("255.3pt", "0.362"),
+      rule_panel("169.8pt", "0.362"),
+      rule_panel("169.8pt", "0.362"),
       figure_captions(
         1,
         " class=\"ltx_centering\"",
@@ -177,8 +177,8 @@ fn two_column_floats_set_rows_against_the_column() {
       )
     ),
   );
-  // The panels keep Perl's sizes: `0.45\textwidth` is 155.3pt, the register at 345pt; at the real page 211.05pt, 0.92
-  // of the 229.5pt column.
+  // The panels are TeX's sizes: `0.45\textwidth` is 211.05pt of the real page, 0.92 of the 229.5pt column (155.3pt
+  // before TWOCOLPAGE, the register at 345pt; OXIDIZED_DESIGN_DIVERGENCES #1329).
   assert_element(
     &xml,
     "figure",
@@ -186,8 +186,8 @@ fn two_column_floats_set_rows_against_the_column() {
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" xml:id=\"S0.F2\">{}{}<break class=\"ltx_break\"/>{}{}</figure>",
       figure_tags(2),
-      rule_panel("155.3pt", "0.92"),
-      rule_panel("155.3pt", "0.92"),
+      rule_panel("211.1pt", "0.92"),
+      rule_panel("211.1pt", "0.92"),
       figure_captions(
         2,
         " class=\"ltx_centering\"",
@@ -381,10 +381,10 @@ fn a_panel_states_its_width_not_its_height_or_body() {
     assert!(float_breaks(&xml, id).is_empty(), "{xml}");
     assert_eq!(float_panels(&xml, id), panels, "{xml}");
   }
-  // The sizes stay Perl's: the graphics at Perl's 345pt line.
+  // The sizes are TeX's: the graphics at the 229.5pt column (79.35pt at Perl's 345pt line before TWOCOLPAGE, OD #1329).
   assert_eq!(
     xml
-      .matches("options=\"width=79.34853pt,height=79.34853pt\"")
+      .matches("options=\"width=107.868pt,height=107.868pt\"")
       .count(),
     4,
     "{xml}"
@@ -1147,7 +1147,7 @@ fn center_line_ends_at_package_display_environments() {
   assert_eq!(outermost(&xml, "logical-block"), vec![
     "<logical-block xml:id=\"id1\">\n    <para xml:id=\"p1\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g1\"/>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p1.1\">\ncode\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g2\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id2\">\n    <para xml:id=\"p2\">\n      <p align=\"center\" xml:id=\"p2.1\">text before</p>\n      <verbatim class=\"ltx_centering\" font=\"typewriter\" xml:id=\"p2.2\">\ncode\n</verbatim>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g3\"/>\n    </para>\n  </logical-block>",
-    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g4\"/>\n      <p align=\"center\" xml:id=\"p3.1\"><text class=\"ltx_verbatim\" font=\"typewriter\" width=\"345.0pt\" xml:id=\"p3.1.1\">code</text></p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g5\"/>\n    </para>\n  </logical-block>",
+    "<logical-block xml:id=\"id3\">\n    <para xml:id=\"p3\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g4\"/>\n      <p align=\"center\" xml:id=\"p3.1\"><text class=\"ltx_verbatim\" font=\"typewriter\" width=\"229.5pt\" xml:id=\"p3.1.1\">code</text></p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g5\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id4\">\n    <para xml:id=\"p4\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g6\"/>\n      <p align=\"center\" cssstyle=\"padding:9.0pt\" framecolor=\"#000000\" framed=\"rectangle\" xml:id=\"p4.1\">boxed</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g7\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id5\">\n    <para xml:id=\"p5\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g8\"/>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g9\"/>\n    </para>\n  </logical-block>",
     "<logical-block xml:id=\"id6\">\n    <para xml:id=\"p6\">\n      <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g10\"/>\n      <p align=\"center\" framed=\"rectangle\" xml:id=\"p6.1\">boxed</p>\n      <graphics class=\"ltx_centering\" graphic=\"example-image-b\" options=\"width=28.45274pt,keepaspectratio=true\" xml:id=\"g11\"/>\n    </para>\n  </logical-block>",

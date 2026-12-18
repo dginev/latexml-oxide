@@ -12389,10 +12389,11 @@ Mid</p><p>Single.</p><p>End.</p></para>"##,
   );
 }
 
-/// 57l: `\changetext` keeps LaTeXML's one column: `\ch@ngetext` (changepage.sty:80-88) no longer halves
-/// `\columnwidth`, so `\linewidth` follows the changed `\textwidth`.
+/// 57l, TWOCOLPAGE: `\changetext` sets the line registers by the page rule (`\lx@column@registers`, OD #1329): in a
+/// two-column article `\ch@ngetext` (changepage.sty:80-88) halves the changed `\textwidth` less `\columnsep`, as
+/// pdflatex does (243.72636pt; 57l kept LaTeXML's former one column, 373.45274pt of a 345pt page).
 #[test]
-fn changetext_keeps_one_column() {
+fn changetext_halves_the_two_column_line() {
   let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/block-model/changetext_keeps_one_column.tex"
@@ -12405,7 +12406,7 @@ fn changetext_keeps_one_column() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p>Width 373.45274pt and 373.45274pt.</p></para>"##,
+    r##"<para xml:id="p1"><p>Width 243.72636pt and 497.45274pt.</p></para>"##,
   );
 }
 
@@ -12439,12 +12440,12 @@ fn subfloat_reads_a_lone_optional_as_its_caption() {
   );
 }
 
-/// 57l: memoir's own `\changetext` keeps LaTeXML's one column: memoir's `\ch@ngetext`
-/// (memoir.cls:11237-11245) halved `\columnwidth` under `[twocolumn]`; the memoir binding installs the
-/// shared one-column override after the raw class. (One Warning, memoir's `\@iffirstamp`; its two hooks on bound
+/// 57l, TWOCOLPAGE: memoir's own `\changetext` sets the line registers by the page rule: memoir's `\ch@ngetext`
+/// (memoir.cls:11237-11245) halves `\columnwidth` under `[twocolumn]`, and the shared override the memoir binding
+/// installs after the raw class does so too (`\lx@column@registers`, OD #1329; pdflatex 243.72636pt). (One Warning, memoir's `\@iffirstamp`; its two hooks on bound
 /// commands are Infos, memoir.cls:5832-5833; QA47A.)
 #[test]
-fn changetext_under_memoir_keeps_one_column() {
+fn changetext_under_memoir_halves_the_two_column_line() {
   let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/block-model/changetext_under_memoir_keeps_one_column.tex"
@@ -12461,7 +12462,7 @@ fn changetext_under_memoir_keeps_one_column() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p>Width 497.45274pt and 497.45274pt.</p><pagination role="newpage"/></para>"##,
+    r##"<para xml:id="p1"><p>Width 243.72636pt and 497.45274pt.</p><pagination role="newpage"/></para>"##,
   );
 }
 

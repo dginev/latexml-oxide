@@ -422,7 +422,7 @@ LoadDefinitions!({
   // read a lone optional as the list entry, so `\subfloat[Caption]{…}` came out uncaptioned (KPE
   // #323; fixture svg_subfloat_2563). Without an optional subcaption sets a `\phantomcaption`
   // (:293-300), as here (`\lx@subcaption@subfloat@phantom`; Perl printed an empty caption).
-  // `\columnwidth` stands in for the box's natural width (Perl L102-103).
+  // The line stands in for the box's natural width (Perl L102-103 `\columnwidth`, its line).
   // subcaption provides `\subfloat` only at `\begin{document}` (subcaption.sty:262-276
   // `\caption@AtBeginDocument{…\providecommand*\subfloat{\subcaption@subfloat}}`), so a preamble's own
   // `\newcommand{\subfloat}` (2511.09162) or subfig's stays; defined at load, the binding's took the author's away
@@ -495,17 +495,31 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
   // The `{\columnwidth}` is the binding's, not a width the source states: subcaption's `\subfloat` boxes its body
   // at its natural width (subcaption.sty:293-300 `\sbox\subcaption@box`), so the panel grid rule keeps nothing of it
   // (`\lx@panel@unstated`; it made a `figure*`'s first `\subfloat` 0 wide against a two-column class's real column,
-  // review rev78x finding 1: 2602.06569 S4.F1/F2, 1902.05392 S3.F3), and its body's widths are the float's.
+  // review rev78x finding 1: 2602.06569 S4.F1/F2, 1902.05392 S3.F3), and its body's widths are the float's: an `\hbox`
+  // keeps every width register, so the box is the float's line and its `\textwidth` and `\columnwidth` are put back
+  // (in a two-column `figure*` the column is no longer the line: OXIDIZED_DESIGN_DIVERGENCES #1329).
   let mut tokens = vec![
     T_CS!("\\begingroup"),
     T_CS!("\\lx@panel@unstated"),
+    T_CS!("\\edef"),
+    T_CS!("\\lx@subfloat@outer"),
+    T_BEGIN!(),
+    T_CS!("\\textwidth"),
+    T_CS!("\\the"),
+    T_CS!("\\textwidth"),
+    T_CS!("\\columnwidth"),
+    T_CS!("\\the"),
+    T_CS!("\\columnwidth"),
+    T_CS!("\\relax"),
+    T_END!(),
     T_CS!("\\begin"),
   ];
   tokens.extend(env.clone().unlist());
   tokens.extend([
     T_BEGIN!(),
-    T_CS!("\\columnwidth"),
+    T_CS!("\\linewidth"),
     T_END!(),
+    T_CS!("\\lx@subfloat@outer"),
     T_CS!("\\lx@panel@stated"),
   ]);
   tokens.extend(body.unlist());
