@@ -746,6 +746,8 @@ mod perfect_kernel_batchloopfix;
 mod perfect_kernel_batchlostf;
 /// LRDISPLAY: `\[` and `$$` in restricted horizontal mode are an empty formula, as tex.web §1138; OD #1284.
 mod perfect_kernel_batchlrdisplay;
+/// LSTESCAPELEAK: a listings escape's mouth has no line ends; no `\endlinechar=-1` leaks past a group it leaves open.
+mod perfect_kernel_batchlstescapeleak;
 /// LTCHECKFREE: a paper's own longtable keeps its own `{longtable}`, with its column check or without it (OD #731
 /// rule 15).
 mod perfect_kernel_batchltcheckfree;
