@@ -1,0 +1,70 @@
+% witness: the reviews of OD #1323's first two rounds (center, minipage panels; a space between two pictures in
+%          text; an empty member); 1104.2983 S1.F1 and 1712.02271 figure2 stay joined (float bodies)
+% oracle:  pdflatex 0 errors: each {center} sets A over B (and Z over B) on two lines, the blank line ending the
+%          first; the minipage of Figure 1 sets Z over B; each minipage of Figure 2 sets A over B; the running text
+%          sets A, Z and B on its one line; "Spaced" sets A and B, then C and D, one interword space apart (C at x 304.5,
+%          D at 347.5: 40pt box + 3.3pt); Figure 3 sets Z and the labelled box D on one centred line; Figure 4 an
+%          empty picture and A
+% engines: rust, XFIGCENTERSTACK round 0 = every run of adjacent pictures in one `span.ltx_picture_line`, so the two lines of each
+%          {center} and minipage drawn side by side (the `\par` leaves no mark in `ltx:para` or a minipage's
+%          `ltx:block`, Perl's XML the same); round 1 = "Spaced"'s pairs joined, the space written after the line
+%          (B moved one space left), Figure 4's empty picture kept `ltx_centering`; MAIN1375 = each centred picture
+%          a block of its own, as TeX's lines
+% expect:  0 errors, 0 warnings; HTML: the {center} and minipage pictures as on MAIN1375 (no `ltx_picture_line`); the
+%          running text's three pictures and Figure 3's two on one `span.ltx_picture_line`, Figure 3's labelled
+%          picture's svg and Figure 4's empty picture without `ltx_centering` (the line carries it); "Spaced" as on
+%          MAIN1375 (separate pictures, the spaces between them)
+% status:  GREEN
+\documentclass{article}
+\setlength{\unitlength}{1pt}
+\newcounter{diagram}
+\newcommand\PA{\begin{picture}(40,20)\put(0,0){\framebox(40,20){A}}\end{picture}}
+\newcommand\PB{\begin{picture}(40,20)\put(0,0){\framebox(40,20){B}}\end{picture}}
+\newcommand\PZ{\begin{picture}(0,0)\put(0,0){Z}\end{picture}}
+\begin{document}
+Text above.
+
+\begin{center}
+\PA
+
+\PB
+\end{center}
+
+\begin{center}
+\PZ
+
+\PB
+\end{center}
+
+\begin{figure}[h]\centering
+\begin{minipage}{.4\textwidth}\centering
+\PZ
+
+\PB
+\end{minipage}
+\caption{Minipage, blank line}
+\end{figure}
+
+\begin{figure}[h]
+\begin{minipage}{.4\textwidth}\centering\PA\par\PB\end{minipage}%
+\begin{minipage}{.4\textwidth}\centering\PA\par\PB\end{minipage}
+\caption{Two minipages, par}
+\end{figure}
+
+In text \PA\PZ\PB{} end.
+
+Spaced \PA{} \PB{} and
+\begin{picture}(40,20)\put(0,0){\framebox(40,20){C}}\end{picture}
+\begin{picture}(40,20)\put(0,0){\framebox(40,20){D}}\end{picture} end.
+
+\begin{figure}[h]\centering
+\PZ\begin{picture}(40,20)\put(0,0){\refstepcounter{diagram}\label{d}D}\end{picture}
+\caption{Labelled}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\end{picture}\PA
+\caption{Empty member}
+\end{figure}
+See \ref{d}.
+\end{document}
