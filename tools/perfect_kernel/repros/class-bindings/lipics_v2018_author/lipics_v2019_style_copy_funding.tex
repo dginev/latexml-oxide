@@ -1,0 +1,18 @@
+% mechanism: a renamed lipics class copy whose five-part `\author` gathers the funding into the class's Funding
+%   paragraph (lipics-v2019.cls:618-633, 1902.11263's copy) has the binding's five-part `\author` by its copy, not its
+%   name, and its funding is the "name: funding" note, as lipics-v2019's by name
+% witness: none in arXiv seen; the sibling of row LIPICS18AUTHOR's renamed copies (1803.04452, 1806.02647)
+% oracle:  pdflatex -no-shell-escape 0 `!` lines: "Ann Able", "Uni A", "ann@x.org", "Ann Able: Grant A", "Body."
+% engines: rust LIPICS18BASE = 0 errors, 1 Warning (the class has no binding of its own: the lipics binding by prefix);
+%          the creator bare, "Uni Aann@x.orgGrant A" the first paragraph; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 1 warning (missing_file, the prefix fallback); one creator with its affiliation and email, the
+%          funding note "Ann Able: Grant A", the first paragraph "Body."
+% status:  RED (LIPICS18BASE) -> GREEN (LIPICS18AUTHOR)
+% preload: ar5iv.sty
+\documentclass{lipics_v2019_style}
+\title{T}
+\author{Ann Able}{Uni A}{ann@x.org}{}{Grant A}
+\begin{document}
+\maketitle
+Body.
+\end{document}

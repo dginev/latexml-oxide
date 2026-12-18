@@ -1,0 +1,28 @@
+% mechanism: a paper's lipics class copy that defines the five-part `\def\author#1#2#3#4#5` (lipics-v2018.cls:636, its
+%   renamed copies lipics-v2018-adapted.cls:639 and lipics_arxiv.cls:640) has the binding's five-part `\author`, which
+%   was gated on lipics-v2019 and later by name; v2018 sets the funding as the name's footnote, numbered from 1 among
+%   the authors' (:313-314, :645), and the body's footnotes go on from the last of them
+% witness: 1712.05513, 1804.10044, 1807.08242, 1812.11119, 1901.03575, 2102.05736, 1905.06668 (lipics-v2018);
+%          1803.04452 (lipics-v2018-adapted); 1806.02647 (lipics_arxiv); row LIPICS18AUTHOR
+% oracle:  pdflatex -no-shell-escape, 0 `!` lines (with 1712.05513's lipics-v2018.cls too): "Kevin Buchin1", "TU
+%          Eindhoven, Eindhoven, The Netherlands", "k.a.buchin@tue.nl", "0000-0002-3022-7877"; "Georg Moser", "Department
+%          of CS" / "Uni Innsbruck", his email and ORCID; "Cy Cole2", "TU Berlin, Germany"; "Body3"; the footnotes "1
+%          supported by the NWO", "2 Grant C", "3 A body note."
+% engines: rust LIPICS18BASE (origin/main 0c7bc22d6f0) = 0 errors; three bare creators, the affiliations, emails, ORCIDs
+%          and funding run together into the first paragraph ("TU Eindhoven, Eindhoven, The Netherlandsk.a.buchin@tue.nl
+%          0000-0002-3022-7877supported by the NWO …"), the body's footnote 1; Perl 0.8.8 has no lipics binding (OmniBus,
+%          the shipped class raw)
+% expect:  0 errors, 0 warnings; three creators with their affiliations, emails and ORCIDs as contacts, the funding the
+%          author's note marked 1 and 2; the first paragraph "Body" with its footnote marked 3
+% status:  RED (LIPICS18BASE) -> GREEN (LIPICS18AUTHOR)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish]{lipics-v2018}
+\title{T}
+\author{Kevin Buchin}{TU Eindhoven, {Eindhoven, The Netherlands}}{k.a.buchin@tue.nl}{0000-0002-3022-7877}{supported by the NWO}
+\author{Georg Moser}{Department of CS \\ Uni Innsbruck}{georg.moser@uibk.ac.at}{ https://orcid.org/0000-0001-9240-6128
+}{}
+\author{Cy Cole}{TU Berlin, Germany{}}{}{}{Grant C}
+\begin{document}
+\maketitle
+Body\footnote{A body note.}.
+\end{document}

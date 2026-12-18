@@ -716,6 +716,9 @@ mod perfect_kernel_batchkey1;
 mod perfect_kernel_batchkludge1101;
 /// LEQNOCELL: an untagged row of a leqno equation table keeps an empty left tag cell (ar5iv issue 227).
 mod perfect_kernel_batchleqnocell;
+/// LIPICS18AUTHOR: a lipics class copy that defines the five-part `\author` (lipics-v2018 and its renamed copies) has
+/// the binding's five-part `\author`; v2018's funding is the name's numbered footnote.
+mod perfect_kernel_batchlipics18author;
 /// LIPICSCCS: the LIPIcs/OASIcs title-block metadata as the class prints it — `\ccsdesc` levels joined by "→" under
 /// the class's heading, the related version, category and supplement labelled pubnotes; OD #1315.
 mod perfect_kernel_batchlipicsccs;

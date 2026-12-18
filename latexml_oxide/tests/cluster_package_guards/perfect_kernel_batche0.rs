@@ -1004,6 +1004,10 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("[accumulate] package/acmart_cls.rs", 2),
   ("[accumulate] package/ieeetran_cls.rs", 1),
   ("[accumulate] package/ims_support_sty.rs", 1),
+  // (LIPICS18AUTHOR: lipics-v2018's funding footnote on a name, numbered from 1 among the authors' (lipics-v2018.cls
+  // :313-314, :645), the `ltx:note` schema attribute, as acmart's `\authornote`: the binding reads the author at
+  // `\author`, where no title counter steps)
+  ("[mark] lipics_cls.rs", 1),
   ("[mark] lmcs_cls.rs", 1),
   // (acmart's `\authornote` and `\authornotemark[n]`: the note's printed mark, the `ltx:note` schema attribute Perl's
   // `\lx@note` writes too, latex_constructs.pool.ltxml:461 — OD #1053, the mark rule)

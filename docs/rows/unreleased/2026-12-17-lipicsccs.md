@@ -4,14 +4,6 @@ Filed by the LIPICSCCS batch (the lipics/oasics title-block metadata); each obse
 
 v0.8.1:
 
-  - LIPICS18AUTHOR — [binding] the v2018-style five-part `\author{name}{affiliations}{email}{orcid}{funding}`
-    (lipics-v2018.cls:636, as lipics-v2019's :660) is read as LaTeX's one-argument `\author`: the binding's five-part
-    `\author` is gated on lipics-v2019 and later (`lipics_cls.rs` `v2019_or_later`), so the affiliations, emails,
-    ORCIDs and funding run into the first body paragraph ("TU Eindhoven, … k.a.buchin@tue.nl0000-0002-3022-7877supported
-    by the NWO …", 1806.02647). 8 of popLIPICSCCS's 119 papers: lipics-v2018 1712.05513, 1804.10044, 1807.08242,
-    1812.11119, 1901.03575, 2102.05736; lipics-v2018-adapted 1803.04452; lipics_arxiv 1806.02647; 5 of the 30k sample's
-    73 lipics papers, about 470 across arXiv. Fix shape: the gate also where the paper's copy defines
-    `\def\author#1#2#3#4#5` (covers the adapted and arxiv copies); its own PR; 2
   - LIPICSAUTHORLIST — [frontmatter] lipics/oasics `\author{Ann Able, Bob Baker, Cy Cole}{affiliation}{email}{orcid}{}`
     (five names in one call, 1912.06300 oasics-v2019) is one creator holding every name, with the affiliation, email and
     ORCID, and the honest `merged_creators` Error (pdflatex prints the one line with one ORCID icon; the same for
