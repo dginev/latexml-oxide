@@ -1134,6 +1134,9 @@ mod perfect_kernel_batchshmark;
 /// SHOWTHE: `\showthe` reads its operand as `\the` does, shows it in the log or an open `\showstream`, typesets nothing.
 mod perfect_kernel_batchshowthe;
 mod perfect_kernel_batchshrest;
+/// SIUNITDRC: a declared unit's collapse lets `\protect` be `\@unexpandable@protect`, so a robust or
+/// optional-argument command in its body is typeset, not expanded.
+mod perfect_kernel_batchsiunitdrc;
 /// SIUNITROBUST: a declared unit's body is expanded partially, so a protected command in it is typeset, not read
 /// expand-only.
 mod perfect_kernel_batchsiunitrobust;

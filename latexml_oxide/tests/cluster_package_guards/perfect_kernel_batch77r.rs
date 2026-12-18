@@ -116,9 +116,9 @@ fn siunitx_unit_presentation_keeps_control_words() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/package-bindings/siunitx_unit_presentation_keeps_control_words.tex"
   );
-  // (RED residual since OD #1219: a `\T1\b` call in the units' handling meets a `}`, 2 errors pdflatex does not
-  // raise; the units are unchanged)
-  let xml = assert_elements(tex, RAW, (2, 0), &[]);
+  // 0 errors, as pdflatex, since OD #1318: the unit's collapse no longer expands through `\protect`, where a `\T1\b`
+  // call met a `}` (2 errors, the OD #1219 residual)
+  let xml = assert_elements(tex, RAW, (0, 0), &[]);
   assert_element(
     &xml,
     "Math",

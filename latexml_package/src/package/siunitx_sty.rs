@@ -3355,12 +3355,10 @@ LoadDefinitions!({
       fn drop(&mut self) { COLLAPSING_UNITS.with(|units| { units.borrow_mut().pop(); }); }
     }
     let _collapsing = CollapsingGuard;
-    // Expand partially, as Perl siunitx.sty.ltxml:1230 `ExpandPartially` and siunitx.sty:6596-6613's `\protected@edef`
-    // test: the alias chain \meter → \lx@six@meter → collapsible{meter}{m} → unitobject{meter} resolves, while a
-    // protected command (acro's `\acl`, mhchem's `\ce`) stops the collapse and is typeset later; read expand-only, its
-    // internals erred and looped to PushbackLimit (2507.15382, 2606.10708, 2003.10405). A `\DeclareRobustCommand` one
-    // still expands through `\protect`, as in Perl (KNOWN_PERL_ERRORS #1475).
-    let expanded = do_expand_partially(data_toks)?;
+    // Expand partially under `\@unexpandable@protect`, as siunitx.sty:6596-6613's `\protected@edef` test (Perl :1230
+    // `ExpandPartially` keeps `\protect`=`\relax`): a protected, robust or optional-argument command stops the collapse
+    // (2507.15382, 2606.10708, 2003.10405, 2211.02491; KNOWN_PERL_ERRORS #1475, OXIDIZED_DESIGN_DIVERGENCES #1318).
+    let expanded = with_unexpandable_protect(|| do_expand_partially(data_toks))?;
     let toks = expanded.unlist();
     let mut result: Vec<Token> = Vec::new();
     let mut i = 0;
