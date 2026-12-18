@@ -1480,13 +1480,6 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
-    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
-    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:396-415) does not reach widths that enter xy
-    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN), 7 ending in `Fatal:TooManyErrors` (1103.1294, 1104.3607, 1307.0064, 1312.7155,
-    1503.05496, 1507.03634, 2111.02490; pdflatex not run on them), so crash class; not rooted, the tag provisional.
-    Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
   - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
     16 papers (1306.1593, 1404.7265; math-ph0303049 ends in `Fatal:TooManyErrors`, so crash class), and one modern
     qcircuit inside tikzcd (2203.10018); not rooted, the tag provisional; 3

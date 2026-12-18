@@ -1231,6 +1231,9 @@ mod perfect_kernel_batchwrongfix;
 /// XYMEASURE: `\xymatrix@measureit` feeds its sizes through xymatrix.tex's hooks, so `@!`, `@!0`, `@!R`, `@!C`,
 /// `@!=<dim>` take effect.
 mod perfect_kernel_batchxymeasure;
+/// XYSTACKSIZER: `\overset`, `\underset`, `\overunderset` and `\stackrel` measure as `\mathop…\limits` stacks them
+/// (tex.web §750), not as the sum of their parts; the x-arrows keep their summed size (row XARROWPAD).
+mod perfect_kernel_batchxystacksizer;
 mod perfect_kernel_batchz1;
 mod perfect_kernel_batchz14;
 mod perfect_kernel_batchz18c;
