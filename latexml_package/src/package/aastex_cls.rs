@@ -1,7 +1,7 @@
 use crate::{
   engine::latex_constructs::is_document_class,
   prelude::*,
-  shipped_class::{class_code_contains, shipped_class_text},
+  shipped_class::{class_code, class_code_contains, shipped_class_text},
 };
 
 #[rustfmt::skip]
@@ -88,8 +88,8 @@ LoadDefinitions!({
   // and keeps REVTeX's compression: the emulateapj copies before 2009 (`\def\NAT@sort{0}` alone; astro-ph/0310062's
   // :184, 1006.0775's :343), "[1–3]".
   let class_copy = shipped_class_text(if is_document_class("emulateapj") { "emulateapj" } else { &requested })?;
-  let keeps_compress = class_copy.is_some_and(|text| {
-    class_code_contains(&text, "\\def\\NAT@sort{0}") && !class_code_contains(&text, "\\def\\NAT@cmprs{0}")
+  let keeps_compress = class_copy.as_deref().is_some_and(|text| {
+    class_code_contains(text, "\\def\\NAT@sort{0}") && !class_code_contains(text, "\\def\\NAT@cmprs{0}")
   });
   if !keeps_compress {
     assign_value("CITE_COMPRESS", false, Some(Scope::Global));
@@ -114,13 +114,22 @@ LoadDefinitions!({
   //   `twocolumn` (witness 2605.22754);
   // - aastex6.cls (:451-452, :5492, options :136-145): `manuscript`, `preprint`, `preprint2`, `twocolumn`,
   //   `onecolumn`; it has no `modern`.
-  // aastex7.cls is not in TeX Live 2025, and an `aastex.cls` a paper ships as 6.x names no version: their rows follow
-  // the registers.
-  let two_column_options: Option<&[&str]> = if is_document_class("aastex701") {
+  // A 6+ class a paper ships as `aastex.cls` lacks the version only in its file name: its options are those of the
+  // class it declares (`\ProvidesClass{aastex62}`: 1810.04684 and 2010.06977's :84; `aastex63`: 2103.01741's :83),
+  // aastex6's where it declares `aastex` (aastex6.cls:85). aastex7.cls is not in TeX Live 2025: its rows follow the
+  // registers.
+  let declared = (requested == "aastex" && aastex6_plus && !is_document_class("emulateapj"))
+    .then(|| class_copy.as_deref().and_then(provided_class))
+    .flatten();
+  let is_version = |version: &str| {
+    is_document_class(version)
+      || declared.as_deref().is_some_and(|name| name == version || (name == "aastex" && version == "aastex6"))
+  };
+  let two_column_options: Option<&[&str]> = if is_version("aastex701") {
     Some(&["modern", "preprint2", "preprint", "twocolumn"])
-  } else if ["aastex61", "aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
+  } else if ["aastex61", "aastex62", "aastex63", "aastex631"].iter().any(|class| is_version(class)) {
     Some(&["manuscript", "preprint", "preprint2", "modern", "twocolumn"])
-  } else if is_document_class("aastex6") {
+  } else if is_version("aastex6") {
     Some(&["manuscript", "preprint", "preprint2", "twocolumn", "onecolumn"])
   } else {
     None
@@ -152,9 +161,9 @@ LoadDefinitions!({
   // "Table 1" and its `\ref`s, "I" without this.
   RawTeX!(r"\def\thetable{\arabic{table}}");
   // AASTeX 5.x's page (aastex.cls 5.2:597 `\setlength\textwidth{6.5in}`, 0908.0069's copy; :104 `preprint2` sets two
-  // columns, :2035 `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
-  // of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats against a line 0.73
-  // of the PDF's.
+  // columns, :2035 `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2`
+  // (the last declared of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats
+  // against a line 0.73 of the PDF's.
   // Its column flag likewise: `preprint2` (and `aas2pp4`, its alias, :107) sets `\@twocolumntrue` (:104, again in
   // `\aas@preprint2` at the class's end, :2024-2028, after article's `onecolumn`), which longtable's check reads (OD
   // #1197); its `\appendix` is set in one column (:1096-1098).
@@ -393,6 +402,14 @@ fn bundled_aastex_is_6_plus() -> bool {
   )
   .and_then(|path| std::fs::read(path).ok())
   .is_some_and(|bytes| String::from_utf8_lossy(&bytes).contains("\\gridline"))
+}
+
+/// The class `text` (a class file's) declares itself, `\ProvidesClass{name}` outside a comment.
+fn provided_class(text: &str) -> Option<String> {
+  let code = class_code(text);
+  let rest = code[code.find("\\ProvidesClass")? + "\\ProvidesClass".len()..].trim_start();
+  let (name, _) = rest.strip_prefix('{')?.split_once('}')?;
+  Some(name.trim().to_string())
 }
 
 /// The AASTeX 6+ `\fig` family and `\gridline` (aas_support_sty.rs; aastex6.cls:4909), which AASTeX 5.x and emulateapj

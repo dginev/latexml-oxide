@@ -2,7 +2,7 @@
 //! `\textwidth` in one column too (`declare_panel_page`), so the line registers are the class's page wherever they are
 //! read; AMS, REVTeX's type sizes, AASTeX 7.0.1 and extsizes declare theirs. Every value is pdflatex's (TL 2025,
 //! `-no-shell-escape`), read from the repro's `\W{site}` probes, `[site=linewidth/columnwidth/textwidth]`.
-use latexml::util::test::{assert_element, convert_with};
+use latexml::util::test::{assert_element, convert_files_with, convert_with};
 
 use super::{
   perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
@@ -288,6 +288,90 @@ fn pages_without_a_one_column_declaration_keep_their_widths() {
     assert_eq!(
       clean_sites(&with_class(tex, class_line)),
       vec![expected],
+      "{class_line}"
+    );
+  }
+}
+
+/// A 6+ AASTeX class a paper ships as `aastex.cls` declares its page by the class it declares itself: `aastex63`
+/// `[twocolumn]` two columns of 242.267pt in 513.117pt (2103.01741), `aastex62` `[modern]` 433.62pt one column
+/// (2010.06977), `aastex` (aastex6.cls:85) the aastex6 list, so `[twocolumn,onecolumn]` one column of 513.117pt. pdflatex
+/// on the papers' full copies. Red (62432f501aa: 345pt everywhere, the page withdrawn). Repro
+/// class-bindings/aastex_shipped_6x.
+#[test]
+fn a_shipped_aastex6x_page_follows_its_declared_class() {
+  let tex = repro!("class-bindings/aastex_shipped_6x/aastex_shipped_6x.tex");
+  let class = repro!("class-bindings/aastex_shipped_6x/aastex.cls");
+  let cases = [
+    (
+      "aastex63",
+      r"\documentclass[twocolumn]{aastex}",
+      ("242.26653", "513.11743"),
+    ),
+    (
+      "aastex62",
+      r"\documentclass[modern]{aastex}",
+      ("433.62", "433.62"),
+    ),
+    (
+      "aastex",
+      r"\documentclass[twocolumn,onecolumn]{aastex}",
+      ("513.11743", "513.11743"),
+    ),
+  ];
+  for (declared, class_line, (column, text)) in cases {
+    let copy = class.replace(
+      r"\ProvidesClass{aastex63}",
+      &format!(r"\ProvidesClass{{{declared}}}"),
+    );
+    let (log, xml) = convert_files_with(
+      &with_class(tex, class_line),
+      &[("aastex.cls", &copy)],
+      Some(PRELOAD),
+    );
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, 0),
+      "{declared} {class_line}: {log}"
+    );
+    assert_eq!(
+      sites(&xml),
+      vec![
+        row("body", column, column, text),
+        row("sec", column, column, text)
+      ],
+      "{declared} {class_line}"
+    );
+  }
+}
+
+/// `referee` sets the page one column and narrower: mnras 468pt (mnras.cls:83-86, :616-617), two 224pt columns where a
+/// `twocolumn` is given with it (geometry reads it, :117); mnras `landscape` 682pt in two of 331pt; aa 392.648pt one
+/// column with `twocolumn` too (v7.0 :1334-1338, v9.1 :160-180). Red (62432f501aa: mnras 508pt in two of 244pt, aa
+/// 523.531pt in two of 256.075pt). Repro class-bindings/referee_page_is_one_column.
+#[test]
+fn a_referee_page_is_one_column() {
+  let tex = repro!("class-bindings/referee_page_is_one_column.tex");
+  let cases = [
+    (r"\documentclass[referee]{mnras}", ("468.0", "468.0")),
+    (
+      r"\documentclass[twocolumn,referee]{mnras}",
+      ("224.0", "468.0"),
+    ),
+    (r"\documentclass[landscape]{mnras}", ("331.0", "682.0")),
+    (r"\documentclass[referee]{aa}", ("392.64803", "392.64803")),
+    (
+      r"\documentclass[referee,twocolumn]{aa}",
+      ("392.64803", "392.64803"),
+    ),
+  ];
+  for (class_line, (column, text)) in cases {
+    assert_eq!(
+      clean_sites(&with_class(tex, class_line)),
+      vec![
+        row("body", column, column, text),
+        row("sec", column, column, text)
+      ],
       "{class_line}"
     );
   }

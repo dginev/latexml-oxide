@@ -15,12 +15,26 @@ LoadDefinitions!({
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): mnras.cls's, as
   // pdflatex gives it — 508pt in two 244pt columns, one column under `onecolumn` — where the `mn` → article chain
   // keeps article's one-column `\if@twocolumn`, which is mnras.cls's (:46 `\@twocolumntrue`, :49-50 the options).
-  // Witness 1902.04580 Figs.
-  let twocolumn = last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
+  // Witness 1902.04580 Figs. `referee` sets one column 39pc wide (:83-86, :616-617), `landscape` the 682pt text height
+  // (:612-615); a `twocolumn` or `onecolumn` given with them decides the columns, as geometry, loaded after (:117),
+  // reads it from the class options too: `[twocolumn,referee]` is two 224pt columns.
+  let given = given_class_options();
+  let referee = given.iter().any(|option| option == "referee");
+  let twocolumn = match last_class_option(&["onecolumn", "twocolumn"]) {
+    Some(option) => option == "twocolumn",
+    None => !referee,
+  };
   if twocolumn {
     RawTeX!(r"\global\@twocolumntrue");
   }
-  declare_panel_page(244.0, 508.0, twocolumn)?;
+  let text = if referee {
+    468.0
+  } else if given.iter().any(|option| option == "landscape") {
+    682.0
+  } else {
+    508.0
+  };
+  declare_panel_page((text - 20.0) / 2.0, text, twocolumn)?;
   RequirePackage!("hyperref");
   // MNRAS papers often use \color{ForestGreen} / \color{NavyBlue} from the dvipsnames palette (2509.13010, "Can't find
   // color named 'ForestGreen'"). mnras.cls loads no colortbl: the user's later `\usepackage[table, xcdraw]{xcolor}`
