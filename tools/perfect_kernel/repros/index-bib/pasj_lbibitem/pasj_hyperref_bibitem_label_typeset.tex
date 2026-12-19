@@ -1,0 +1,16 @@
+% witness: synthetic (review of PASJBIBLABEL, finding 2, q_hyperref): hyperref.sty:7439-7473 (at load, `\NAT@parse`
+%          and `\hyper@nopatch@bib` undefined) replaces the class's `\@lbibitem` by one that typesets `\@BIBLABEL{#1}`
+% oracle:  pdflatex (2 passes, the stand-in class) 2 errors at the \bibitem (Argument of \add@accent has an extra };
+%          Paragraph ended before \add@accent was complete); with `\def\hyper@nopatch@bib{}` first, 0
+% engines: rust RC2T3H 0 Errors, 1 Warning (the label taken as data); MAIN1403 2 Errors
+% expect:  2 errors, 0 warnings
+% status:  RED (RC2T3H) -> GREEN (PASJBIBLABEL r1: the hyperref binding ends the class's data flag)
+% preload: ar5iv.sty
+\documentclass{pasj01}
+\usepackage{hyperref}
+\begin{document}
+Text.
+\begin{thebibliography}{9}
+\bibitem[{M{\u}ller}(2016)]{a} First.
+\end{thebibliography}
+\end{document}

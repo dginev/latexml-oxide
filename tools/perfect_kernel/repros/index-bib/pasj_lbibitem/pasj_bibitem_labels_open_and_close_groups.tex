@@ -1,0 +1,20 @@
+% witness: synthetic (review of PASJBIBLABEL, finding 1, q_group): entry a's label leaves a group open, b's closes
+%          one, c's is the malformed accent; the body after has it too
+% oracle:  pdflatex (2 passes, the stand-in class) 2 errors, the body's (Argument of \add@accent has an extra };
+%          Paragraph ended before \add@accent was complete): the class never typesets a label
+% engines: rust RC2T3H 8 Errors, 3 Warnings (the body's accent a Warning naming entry 'a'; an Error from the label's
+%          own group); MAIN1403 11 Errors, 1 Warning
+% expect:  9 errors (7 from digesting the labels' `\begingroup`/`\endgroup`, row PASJLABELGDEF; the body's 2),
+%          2 warnings (entry 'c''s extra }, the open group at \end{document})
+% status:  RED (RC2T3H) -> GREEN (PASJBIBLABEL r1)
+% preload: ar5iv.sty
+\documentclass{pasj01}
+\begin{document}
+Text.
+\begin{thebibliography}{9}
+\bibitem[{Sm\begingroup ith}(2000)]{a} First.
+\bibitem[{Jo\endgroup nes}(2001)]{b} Second.
+\bibitem[{K{\u}y}(2002)]{c} Third.
+\end{thebibliography}
+After {M{\u}ller}.
+\end{document}

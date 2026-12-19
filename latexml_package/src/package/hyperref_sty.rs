@@ -13,7 +13,9 @@ use latexml_core::{
   document::{Document, can_contain_qsym, get_node_qname},
 };
 use latexml_engine::{
-  latex_constructs::{external_label_field, external_label_tex, external_ref_properties_with},
+  latex_constructs::{
+    BIBITEM_LABEL_UNTYPESET, external_label_field, external_label_tex, external_ref_properties_with,
+  },
   setup_binding_language::{accent_composite, accent_inner_name},
 };
 use libxml::tree::NodeType;
@@ -166,6 +168,12 @@ LoadDefinitions!({
   }
   // `\hypersetup` and its keys, shared with the ar5iv preload's provide on first use (`define_hypersetup`).
   define_hypersetup()?;
+
+  // hyperref.sty:7439-7473, at load unless `\hyper@nopatch@bib` or natbib's `\NAT@parse` is defined: its `\@lbibitem`
+  // typesets `\@BIBLABEL{#1}`, so a class's untypeset label (pasj00_cls.rs) is typeset text again, with TeX's errors.
+  if !is_defined("\\hyper@nopatch@bib") && !is_defined("\\NAT@parse") {
+    assign_value(BIBITEM_LABEL_UNTYPESET, false, Some(Scope::Global));
+  }
 
   // The PDF info-string macros hyperref keeps beside the keyvals
   // (hyperref.sty:3979-3992): `\pdfstringdef\@pdf<key>{…}` in each metadata

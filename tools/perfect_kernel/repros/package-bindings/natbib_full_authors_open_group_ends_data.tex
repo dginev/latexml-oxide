@@ -1,0 +1,20 @@
+% witness: synthetic (review of PASJBIBLABEL, finding 1's sibling): `\lx@NAT@fullauthors` digests the label's
+%          full-author part as the entry's data; here it leaves a group open (natbib.sty:776 never typesets it unstarred)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, twice): 2 `!`, both the body's `{M{\u}ller}` (Argument of
+%          \add@accent has an extra }; Paragraph ended before \add@accent was complete)
+% engines: rust RC2T3H 3 Errors, 2 Warnings (the `.bib` field leniency stayed bound: the body's accent one Warning
+%          naming entry E); MAIN1403 4 Errors, 1 Warning
+% expect:  4 errors (2 from digesting the `\begingroup`; the body's 2), 1 warning (the open group at \end{document})
+% status:  RED (RC2T3H) -> GREEN (PASJBIBLABEL r1: `digest_bib_field_data` takes the binding back)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 1
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+See \citet{E}.
+\begin{thebibliography}{9}
+\bibitem[{X(2016){Sm\begingroup ith}}]{E} Title.
+\end{thebibliography}
+After {M{\u}ller}.
+\end{document}
