@@ -1,0 +1,22 @@
+% witness: 2502.05244 (pages/solutions.tex:1775-1785, an `{align*}` in an `\intertext` of `{align}`)
+% oracle:  amsmath's `\st@rred` is local (amsmath.sty:1764-1814), so the outer `{align}` numbers its rows again after the inner `{align*}`; pdflatex (TL 2025) 0 `!`, "See (1) and (2)."
+% engines: rust base (MAIN1403): 1 Error ("Multiple \label's: label 'eq:h' will be lost"), eq:h unnumbered and lost; Perl: eq:h unnumbered, eq:k (1) (KNOWN_PERL_ERRORS 1499)
+% expect:  0 errors, 0 warnings; eq:h links S2.E1 "1", eq:k S2.E2 "2"
+% status:  GREEN (pk/INTERTEXTNUM), guard `perfect_kernel_batchintertextnum::intertext_starred_align_keeps_the_numbering`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}
+a &= b \nonumber \\
+&= c \nonumber
+\intertext{Note \begin{align*} x = y. \end{align*} Thus,}
+&\leq d \nonumber \\
+&= e \label{eq:h}
+\end{align}
+\begin{align}
+f &= g \label{eq:k}
+\end{align}
+See \eqref{eq:h} and \eqref{eq:k}.
+\end{document}
