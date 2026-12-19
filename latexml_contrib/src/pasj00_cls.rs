@@ -32,6 +32,13 @@ pub(crate) fn pasj_class(name: &str) -> Result<()> {
     InputDefinitions!(name, noltxml => true, extension => Some(Cow::Borrowed("cls")));
     Let!("\\caption", "\\lx@caption");
     Let!("\\@maketitle", "\\@empty");
+    // The class's `\@lbibitem` parses the label for the `.aux` and calls `\item[]` (pasj00.cls:1536-1559,
+    // pasj01.cls:1620-1645, pasj02.cls:1595-1618): TeX never typesets it, so it is data (`{M{\u}ller}`, 2311.01721).
+    assign_value(
+      latexml_engine::latex_constructs::BIBITEM_LABEL_UNTYPESET,
+      true,
+      Some(Scope::Global),
+    );
     // pasj00.cls:4025-4035, pasj01.cls:4098-4110 ("%%% fleqn"): `\equation` is fleqn.clo's flush-left `\hbox to
     // \linewidth\bgroup $\m@th\displaystyle`, which the raw class cannot give the kernel's `{equation}`, so its hook is
     // set here (latexml_package fleqn_sty.rs `math_displays_in_hbox`): an author's `$` in it is text in the math

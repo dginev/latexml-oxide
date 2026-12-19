@@ -793,7 +793,14 @@ pub(crate) fn load() -> Result<()> {
         } else {
           Ok(Tokens::new(Revert!(tag)))
         };
+        // A class whose `\@lbibitem` never typesets the label ([`BIBITEM_LABEL_UNTYPESET`]): the entry's tags are its
+        // data, digested under the `.bib` field leniency (OXIDIZED_DESIGN_DIVERGENCES #1335); what a `\cite` prints stays
+        // typeset, with TeX's errors.
+        let as_data = lookup_bool(BIBITEM_LABEL_UNTYPESET);
         let mut printed_by_cite = vec![T_CS!("\\begingroup")];
+        if as_data {
+          printed_by_cite.push(T_CS!("\\lx@bibitem@label@typeset"));
+        }
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
@@ -816,8 +823,15 @@ pub(crate) fn load() -> Result<()> {
           tag_tokens.extend(deferred_print_tokens(&cite_list(&key), Tokens::new(printed_by_cite)).unlist());
         }
         tag_tokens.extend([T_END!(), T_END!()]);
-        properties.insert("tags",
-          digest(tag_tokens)?.into());
+        if as_data {
+          bgroup();
+          assign_value(::latexml_core::gullet::BIB_FIELD_DATA, key.clone(), None);
+        }
+        let tags = digest(tag_tokens);
+        if as_data {
+          egroup()?;
+        }
+        properties.insert("tags", tags?.into());
         whatsit.set_properties(properties);
       } else {
         let mut properties = RefStepCounter!("@bibitem")?;
@@ -826,6 +840,11 @@ pub(crate) fn load() -> Result<()> {
       }
     }
   );
+
+  // A `\cite`'s form of the label is typeset whatever the class: the entry's data leniency ends (`BIBITEM_LABEL_UNTYPESET`).
+  DefPrimitive!("\\lx@bibitem@label@typeset", {
+    assign_value(::latexml_core::gullet::BIB_FIELD_DATA, Stored::None, None);
+  });
 
   // Prune a phantom keyless bibitem auto-opened for `.bbl` PREAMBLE content — the macro
   // definitions / blank line an ACM-Reference-Format-style `.bbl` places between
@@ -1793,6 +1812,10 @@ pub(crate) fn load() -> Result<()> {
 
   Ok(())
 }
+
+/// Set by the binding of a class whose `\@lbibitem` never typesets the `\bibitem`'s label (pasj00.cls:1536-1559,
+/// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
+pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
 
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
 const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";

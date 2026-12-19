@@ -978,6 +978,8 @@ mod perfect_kernel_batchpanic397;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 /// PARANOIDIN: a confined conversion (an archive input, `--paranoid-input`) reads only from its roots; OD #1183.
 mod perfect_kernel_batchparanoidin;
+/// PASJBIBLABEL: a class whose `\@lbibitem` never typesets the label (pasj) digests it as the entry's data.
+mod perfect_kernel_batchpasjbiblabel;
 mod perfect_kernel_batchpb;
 /// PC3: two false undefined-command Errors of the frontmatter rehearsal — a title-code command after an e-mail
 /// keeps its argument (pazh), a class's own `\email` reads its argument unexpanded (1802.01191); OD #983.
