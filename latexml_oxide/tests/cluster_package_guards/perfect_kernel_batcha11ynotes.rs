@@ -12,7 +12,7 @@ use crate::perfect_kernel_batch46::{error_count, warning_count};
 /// `body` is the content after its hidden mark.
 fn note(n: &str, body: &str) -> String {
   format!(
-    r#"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote{n}.content" aria-label="Footnote {n}">{n}</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote" popover="auto" tabindex="-1" autofocus="autofocus"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup>{body}</span></span></span>"#
+    r#"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote{n}.content" aria-label="Footnote {n}">{n}</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup>{body}</span></span></span>"#
   )
 }
 

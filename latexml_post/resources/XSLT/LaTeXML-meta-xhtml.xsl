@@ -467,10 +467,10 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
-      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (shown at rest in
-           the author card, its autofocus would take the focus at load), nor one in another note (A&A \tablefoottext: its
-           text shows inline in the open parent), nor one in an <a>: each term tests a template emitting one
-           (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl personname, contacts, pubnote). -->
+      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (the author card
+           shows it at rest), nor one in another note (A&A \tablefoottext: its text shows inline in the parent), nor
+           one in an <a>: each term tests a template emitting one (inline-xhtml.xsl ref, glossaryref, anchor;
+           structure-xhtml.xsl personname, contacts, pubnote). -->
       <xsl:variable name="popover"
                     select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
                             and not(ancestor::ltx:creator) and not(ancestor::ltx:note)
@@ -511,12 +511,10 @@
           </xsl:if>
           <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote' or @role = 'footnotetext','doc-footnote','note')"/></xsl:attribute>
         </xsl:if>
-        <!-- opening it moves the focus into it (HTML popover focusing steps: the popover's own autofocus); light
-             dismiss (Esc) gives it back to the button -->
+        <!-- no autofocus (DG 2026-12-19): opening keeps the focus on the button, whose next Tab enters the open note
+             (HTML popover invoker order); one shown at rest (ar5iv's margin notes) would take it at load -->
         <xsl:if test="$popover">
           <xsl:attribute name="popover">auto</xsl:attribute>
-          <xsl:attribute name="tabindex">-1</xsl:attribute>
-          <xsl:attribute name="autofocus">autofocus</xsl:attribute>
         </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
