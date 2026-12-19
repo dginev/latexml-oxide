@@ -130,9 +130,9 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), as revtex4_cls.rs:
-  // 510pt in two 246pt columns under `twocolumn` or `reprint`, one column of 510pt otherwise; 11pt and 12pt type (`preprint`, `aip`'s default: `revtex4_page`) set 468pt,
-  // in two 229pt columns where `twocolumn` or a `reprint` given before it sets two (review rev78x2 finding 4).
-  // Witnesses 2005.13806 (`reprint`), 1104.5578 (`twocolumn`).
+  // 510pt in two 246pt columns under `twocolumn` or `reprint`, one column of 510pt otherwise; 11pt and 12pt type
+  // (`preprint`, `aip`'s default: `revtex4_page`) set 468pt, in two 229pt columns where `twocolumn` or a `reprint`
+  // given before it sets two (review rev78x2 finding 4). Witnesses 2005.13806 (`reprint`), 1104.5578 (`twocolumn`).
   {
     let preprint = matches!(last_class_option(&["preprint", "manuscript", "reprint"]), Some("preprint" | "manuscript"));
     let twocolumn = matches!(last_class_option(&["twocolumn", "onecolumn", "reprint"]), Some("twocolumn" | "reprint"));

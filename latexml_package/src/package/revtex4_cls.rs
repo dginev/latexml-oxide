@@ -141,12 +141,13 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): REVTeX's, as
-  // pdflatex gives it — 510pt in two 246pt columns under `twocolumn` (and revtex4-2's `reprint`; REVTeX 4.0 has no
-  // such option), one column of 510pt otherwise; 11pt and 12pt type (`preprint`, `manuscript`, `checkin`, `aip`'s default: `revtex4_page`) set 468pt, in two 229pt columns where
-  // `twocolumn` or a `reprint` given before it sets two (`[preprint,twocolumn]`; review rev78x2 finding 4), a later
-  // `reprint` undoing it — the options as given, the last standing; `\onecolumngrid`/`\twocolumngrid` regions follow
-  // (revtex4_support_sty.rs). Witnesses 1702.02527, 2504.07193 (one column), 2308.02289 (absolute widths against the
-  // 246pt column), 2504.20901, 2504.06175 (`\onecolumngrid` regions).
+  // pdflatex gives it — 510pt in two 246pt columns under `twocolumn` (and revtex4-2's `reprint`; REVTeX 4.0 has no such
+  // option), one column of 510pt otherwise; 11pt and 12pt type (`preprint`, `manuscript`, `checkin`, `aip`'s default:
+  // `revtex4_page`) set 468pt, in two 229pt columns where `twocolumn` or a `reprint` given before it sets two
+  // (`[preprint,twocolumn]`; review rev78x2 finding 4), a later `reprint` undoing it — the options as given, the last
+  // standing; `\onecolumngrid`/`\twocolumngrid` regions follow (revtex4_support_sty.rs). Witnesses 1702.02527,
+  // 2504.07193 (one column), 2308.02289 (absolute widths against the 246pt column), 2504.20901, 2504.06175
+  // (`\onecolumngrid` regions).
   {
     let reprint: &[&str] = if is_document_class("revtex4") { &[] } else { &["reprint"] };
     let preprint = matches!(

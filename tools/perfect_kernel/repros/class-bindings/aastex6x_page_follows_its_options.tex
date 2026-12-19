@@ -1,0 +1,22 @@
+% mechanism: AASTeX 6.x's page (aastex631.cls:594-595 `\textwidth=7.1in`, `\columnsep=0.3125in`, :6275
+%   `\advance\columnsep6pt`; `modern` :6886 `\setlength{\textwidth}{6in}`; the same in aastex61/62/63.cls) is declared
+%   (`declare_panel_page`) as aastex701's: 513.117pt, `modern` 433.62pt; two columns (242.267pt, `modern` 202.518pt)
+%   where the last declared of `manuscript`, `preprint`, `preprint2`, `modern`, `twocolumn` (:164-181) is `preprint2` or
+%   `twocolumn`. TeX turns the page two-column at the first `\section` (:1103-1105); ours from the class on (as acmart,
+%   aastex701). The binding declared 513.117pt for every option, so `[modern]` read 513.117pt and `[preprint2]` one
+%   column. The guard swaps the class line for `[modern,twocolumn]` and `[preprint2]`.
+% witness: 2605.22754 (the binding's aastex631 witness; its aastex631.cls is the oracle's class file)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, the paper's aastex631.cls) 0 errors: [modern] body=sec=433.62pt
+%          (\linewidth/\columnwidth/\textwidth); [modern,twocolumn] body 433.62pt, sec 202.5178pt/202.5178pt/433.62pt;
+%          [preprint2] body 513.11743pt, sec 242.26653pt/242.26653pt/513.11743pt
+% engines: rust TXWD r1: 513.11743pt one column at every site, every option
+% expect:  0 errors, 0 warnings; pdflatex's sites after `\section` (the body too, the column set from the class on)
+% status:  RED (TXWD r1) -> GREEN (TXWD r2); guard `perfect_kernel_batchtxwd::an_aastex6x_page_follows_its_options`
+% preload: ar5iv.sty
+\documentclass[modern]{aastex631}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\section{S}
+B \W{sec}
+\end{document}

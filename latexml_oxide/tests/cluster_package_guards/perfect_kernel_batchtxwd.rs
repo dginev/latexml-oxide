@@ -158,6 +158,51 @@ fn an_aastex701_page_is_the_registers() {
   );
 }
 
+/// AASTeX 6.x declares aastex701's page by its own options (aastex631.cls:164-181, :594-595, :6275, :6886): `[modern]`
+/// 433.62pt in one column; `[modern,twocolumn]` 433.62pt in two of 202.518pt; `[preprint2]` 513.117pt in two of
+/// 242.267pt; aastex61's `[twocolumn,modern]` two columns too (`twocolumn` declared after `modern`), and aastex6's
+/// `[twocolumn,onecolumn]` one (its `onecolumn` clears the flag, aastex6.cls:145). pdflatex on the papers' own class
+/// files gives these after the first `\section`; the column is set from the class on (as aastex701), so the body
+/// reads it too. Red (TXWD r1: 513.117pt one column for every option). Repro
+/// class-bindings/aastex6x_page_follows_its_options.
+#[test]
+fn an_aastex6x_page_follows_its_options() {
+  let tex = repro!("class-bindings/aastex6x_page_follows_its_options.tex");
+  let one = |text: &str| vec![row("body", text, text, text), row("sec", text, text, text)];
+  let two = |column: &str, text: &str| {
+    vec![
+      row("body", column, column, text),
+      row("sec", column, column, text),
+    ]
+  };
+  let cases = [
+    (r"\documentclass[modern]{aastex631}", one("433.62")),
+    (
+      r"\documentclass[modern,twocolumn]{aastex631}",
+      two("202.5178", "433.62"),
+    ),
+    (
+      r"\documentclass[preprint2]{aastex631}",
+      two("242.26653", "513.11743"),
+    ),
+    (
+      r"\documentclass[twocolumn,modern]{aastex61}",
+      two("202.5178", "433.62"),
+    ),
+    (
+      r"\documentclass[twocolumn,onecolumn]{aastex6}",
+      one("513.11743"),
+    ),
+  ];
+  for (class_line, expected) in cases {
+    assert_eq!(
+      clean_sites(&with_class(tex, class_line)),
+      expected,
+      "{class_line}"
+    );
+  }
+}
+
 /// An extsizes class sets its size file's page (`declare_extsizes_page`): extarticle `12pt` 390pt, `17pt` the paper's
 /// 469pt, `[twocolumn,12pt]` 469pt in two of 229.5pt (no `Info:page:twocolumn` line now); extreport `14pt` 430pt,
 /// extbook `[a4paper,twocolumn]` 452pt in two of 221pt. Red (MAIN1399: 345pt at every size, two-column undeclared).

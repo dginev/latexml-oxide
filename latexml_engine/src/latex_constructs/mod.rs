@@ -6034,7 +6034,7 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Resu
 /// The binding's `\textwidth` and `\columnsep` before a declared page replaced them (`declare_panel_page`).
 const PANEL_PAGE_REGISTERS_BEFORE: &str = "lx@panel@page@registers@before";
 
-/// Puts back the registers a two-column declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), if one did.
+/// Puts back the registers a declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), in one column or two, if one did.
 fn restore_page_registers() -> Result<()> {
   if let Some(Stored::VecDequeStored(before)) = lookup_value(PANEL_PAGE_REGISTERS_BEFORE)
     && let (Some(Stored::Dimension(text)), Some(Stored::Dimension(columnsep))) =

@@ -101,23 +101,33 @@ LoadDefinitions!({
   // below); this re-assignment at the class's origin is a backstop for the load order (witness 1104.4073's REVTeX shape,
   // KNOWN_PERL_ERRORS #1199).
   Let!("\\affil", "\\affil");
-  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over REVTeX's:
-  // AASTeX 6.x's, as pdflatex gives it for aastex631.cls — 513.117pt in two 242.267pt columns under `twocolumn`, one
-  // column otherwise; `\onecolumngrid` regions follow (revtex4_support_sty.rs). Witness 2605.22754. AASTeX 7.0.1's
-  // (aastex701.cls:7168-7169 `\textwidth=7.1in`, `\columnsep=0.3125in`, :12664 `\advance\columnsep6pt`; `modern`
-  // :13294 `\setlength{\textwidth}{6in}`), as pdflatex gives it: 513.117pt, in two 242.267pt columns under `twocolumn`
-  // or `preprint2`, the later declared of them and `modern`/`preprint` (:5407-5416, :5500); `modern` 433.62pt, in two
-  // of 202.518pt. TeX turns the page two-column at the first `\section` (:7605-7608); the column is set from the class
-  // on, as acmart's. The other versions' pages are not known here (aastex7.cls is not in TeX Live 2025): their rows
-  // follow the registers.
-  if ["aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
-    declare_panel_page(242.26653, 513.11743, last_class_option(&["twocolumn", "onecolumn"]) == Some("twocolumn"))?;
-  } else if is_document_class("aastex701") {
-    let twocolumn = matches!(
-      last_declared_class_option(&["modern", "preprint2", "preprint", "twocolumn"]),
-      Some("preprint2" | "twocolumn")
-    );
-    if given_class_options().iter().any(|option| option == "modern") {
+  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over REVTeX's, as
+  // pdflatex gives it: 513.117pt (`\textwidth=7.1in`), in two 242.267pt columns (`\columnsep=0.3125in`, then
+  // `\advance\columnsep6pt`); `modern` 433.62pt (`\ifmodern \setlength{\textwidth}{6in}`), in two of 202.518pt. Two
+  // columns where the last declared of the options that set `\@two@col` sets it: `preprint2` or `twocolumn`. TeX turns
+  // the page two-column at the first `\section`; the column is set from the class on, as acmart's, and
+  // `\onecolumngrid` regions follow (revtex4_support_sty.rs). Per version, in declaration order:
+  // - aastex701.cls: :7168-7169, :12664, :13294; `modern`, `preprint2`, `preprint`, `twocolumn` (:5407-5416, :5500;
+  //   its `manuscript` and `onecolumn` leave the flag);
+  // - aastex61/62/63/631 (aastex631.cls:594-595, :6275, :6886, options :164-181, the first `\section` :1103-1105; the
+  //   same lines in aastex61.cls, aastex62.cls, aastex63.cls): `manuscript`, `preprint`, `preprint2`, `modern`,
+  //   `twocolumn` (witness 2605.22754);
+  // - aastex6.cls (:451-452, :5492, options :136-145): `manuscript`, `preprint`, `preprint2`, `twocolumn`,
+  //   `onecolumn`; it has no `modern`.
+  // aastex7.cls is not in TeX Live 2025, and an `aastex.cls` a paper ships as 6.x names no version: their rows follow
+  // the registers.
+  let two_column_options: Option<&[&str]> = if is_document_class("aastex701") {
+    Some(&["modern", "preprint2", "preprint", "twocolumn"])
+  } else if ["aastex61", "aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
+    Some(&["manuscript", "preprint", "preprint2", "modern", "twocolumn"])
+  } else if is_document_class("aastex6") {
+    Some(&["manuscript", "preprint", "preprint2", "twocolumn", "onecolumn"])
+  } else {
+    None
+  };
+  if let Some(options) = two_column_options {
+    let twocolumn = matches!(last_declared_class_option(options), Some("preprint2" | "twocolumn"));
+    if options.contains(&"modern") && given_class_options().iter().any(|option| option == "modern") {
       declare_panel_page(202.5178, 433.62, twocolumn)?;
     } else {
       declare_panel_page(242.26653, 513.11743, twocolumn)?;
@@ -141,8 +151,8 @@ LoadDefinitions!({
   // emulateapj.cls:1011), where the REVTeX binding's are Roman (revtex4_support_sty.rs `\thetable`): 0709.1471's
   // "Table 1" and its `\ref`s, "I" without this.
   RawTeX!(r"\def\thetable{\arabic{table}}");
-  // AASTeX 5.x's page (aastex.cls:588 `\textwidth{6.5in}`; :93-95 `preprint2` sets two columns, :2026
-  // `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
+  // AASTeX 5.x's page (aastex.cls 5.2:597 `\setlength\textwidth{6.5in}`, 0908.0069's copy; :104 `preprint2` sets two
+  // columns, :2035 `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
   // of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats against a line 0.73
   // of the PDF's.
   // Its column flag likewise: `preprint2` (and `aas2pp4`, its alias, :107) sets `\@twocolumntrue` (:104, again in
