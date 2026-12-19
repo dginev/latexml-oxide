@@ -1,7 +1,7 @@
 //! Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of
 //! the same releases.
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
-use latexml_engine::base_utilities::MARK_FROM_COUNTER;
+use latexml_engine::base_utilities::{MARK_FROM_COUNTER, written_name_count};
 use latexml_package::prelude::*;
 
 use crate::{
@@ -836,33 +836,77 @@ fn lipics_author(
     }
     return Ok(Tokens::new(out));
   }
-  out.extend(invoke("\\lx@add@creator", name.unlist_ref().to_vec()));
+  // one person per `\author` (the class's sample article: "only 1 author per \author macro"); a comma list of names
+  // there is several, each given the affiliations the class prints under the whole list (1912.06300)
+  let names = name_list(name.unlist_ref()).unwrap_or_else(|| vec![name.unlist_ref().to_vec()]);
   // lipics-v2018's funding is the name's footnote (lipics-v2018.cls:645 `#1\if!#5!\else\footnote{#5}\fi`), numbered
   // from 1 among the authors' (:313-314 `\def\thefootnote{\@arabic\c@footnote}\setcounter{footnote}{0}`): the author's
-  // note so marked
+  // note so marked, the last name's in a list (its mark printed after the list)
   let funding_footnote = lookup_bool("lx_lipics_funding_footnote");
   let footnoted = funding_footnote && !is_blank(&funding);
   if funding_footnote && lookup_value(AUTHOR_FOOTNOTES).is_none() {
     assign_value(AUTHOR_FOOTNOTES, Stored::Int(0), Some(Scope::Global));
   }
-  if footnoted {
-    let number = lookup_int(AUTHOR_FOOTNOTES) + 1;
-    assign_value(AUTHOR_FOOTNOTES, Stored::Int(number), Some(Scope::Global));
-    out.extend(
-      mouth::tokenize_internal(TeXString::assembled(s!(
-        "\\lx@add@thanks[mark={{{number}}},{MARK_FROM_COUNTER}=true]"
-      )))
-      .unlist(),
-    );
-    out.extend(invoke_group(funding.unlist_ref().to_vec()));
+  let last = names.len() - 1;
+  for (at, person) in names.into_iter().enumerate() {
+    out.extend(invoke("\\lx@add@creator", person));
+    if footnoted && at == last {
+      let number = lookup_int(AUTHOR_FOOTNOTES) + 1;
+      assign_value(AUTHOR_FOOTNOTES, Stored::Int(number), Some(Scope::Global));
+      out.extend(
+        mouth::tokenize_internal(TeXString::assembled(s!(
+          "\\lx@add@thanks[mark={{{number}}},{MARK_FROM_COUNTER}=true]"
+        )))
+        .unlist(),
+      );
+      out.extend(invoke_group(funding.unlist_ref().to_vec()));
+    }
+    author_contacts(&mut out, &affiliations, &email, &orcid, at == 0)?;
   }
-  for part in split_on_and(&affiliations)? {
+  if !footnoted && !is_blank(&funding) {
+    let mut note = vec![
+      T_CS!("\\textit"),
+      T_BEGIN!(),
+      T_BEGIN!(),
+      T_CS!("\\let"),
+      T_CS!("\\footnote"),
+      T_CS!("\\@gobble"),
+    ];
+    note.extend(name.unlist_ref().iter().copied());
+    note.extend([T_END!(), T_END!(), T_OTHER!(":"), T_CS!("\\space")]);
+    note.extend(funding.unlist_ref().iter().copied());
+    let mut tokens = vec![T_CS!("\\lx@add@frontmatter"), T_BEGIN!()];
+    tokens.extend(Explode!("ltx:note"));
+    tokens.push(T_END!());
+    tokens.push(T_OTHER!("["));
+    tokens.extend(Explode!("role=funding"));
+    tokens.push(T_OTHER!("]"));
+    tokens.extend(invoke_group(note));
+    out.extend(tokens);
+  }
+  Ok(Tokens::new(out))
+}
+
+/// An author's contacts, the arguments after the name (`lipics_author`): its affiliations, and with `personal` its
+/// homepage, email and ORCID — one person's each, which a list of names gives its first name only (an email copied to
+/// every name would print more often than the class does).
+fn author_contacts(
+  out: &mut Vec<Token>,
+  affiliations: &Tokens,
+  email: &Tokens,
+  orcid: &Tokens,
+  personal: bool,
+) -> Result<()> {
+  for part in split_on_and(affiliations)? {
     let part = trimmed(&part);
     if part.is_empty() {
       continue;
     }
-    // `\and \url{homepage}`: the class's homepage, linked from the author's name (:796)
+    // `\and \url{homepage}`: the class's homepage, linked from the author's name (:796), one person's
     if part[0] == T_CS!("\\url") {
+      if !personal {
+        continue;
+      }
       let rest = trimmed(&part[1..]);
       let url = match (rest.first(), rest.last()) {
         (Some(first), Some(last))
@@ -879,7 +923,10 @@ fn lipics_author(
       out.extend(invoke("\\lx@add@affiliation", part));
     }
   }
-  let email = (!is_blank(&email)).then(|| trimmed(email.unlist_ref()));
+  if !personal {
+    return Ok(());
+  }
+  let email = (!is_blank(email)).then(|| trimmed(email.unlist_ref()));
   if let Some(email) = &email {
     out.extend(invoke("\\lx@add@email", email.clone()));
   }
@@ -888,7 +935,7 @@ fn lipics_author(
   // (`\lx@add@orcid`); an email address (all five authors of 2607.06446, `{}{gerhard@uni-bremen.de}`) is the author's
   // email (`\lx@add@email`, once when the email slot holds it too), which as a link would be a relative one to nowhere;
   // any other address is the class's link to it
-  if !is_blank(&orcid) {
+  if !is_blank(orcid) {
     let orcid = trimmed(orcid.unlist_ref());
     if is_orcid(&orcid) {
       out.extend(invoke("\\lx@add@orcid", orcid));
@@ -919,28 +966,71 @@ fn lipics_author(
       out.extend(invoke_group(link));
     }
   }
-  if !footnoted && !is_blank(&funding) {
-    let mut note = vec![
-      T_CS!("\\textit"),
-      T_BEGIN!(),
-      T_BEGIN!(),
-      T_CS!("\\let"),
-      T_CS!("\\footnote"),
-      T_CS!("\\@gobble"),
-    ];
-    note.extend(name.unlist_ref().iter().copied());
-    note.extend([T_END!(), T_END!(), T_OTHER!(":"), T_CS!("\\space")]);
-    note.extend(funding.unlist_ref().iter().copied());
-    let mut tokens = vec![T_CS!("\\lx@add@frontmatter"), T_BEGIN!()];
-    tokens.extend(Explode!("ltx:note"));
-    tokens.push(T_END!());
-    tokens.push(T_OTHER!("["));
-    tokens.extend(Explode!("role=funding"));
-    tokens.push(T_OTHER!("]"));
-    tokens.extend(invoke_group(note));
-    out.extend(tokens);
+  Ok(())
+}
+
+/// The names of an `\author` name argument written as a comma list of people (`Ann Able, Bob Baker, and Cy Cole`): its
+/// pieces between top-level commas and " and "s, when it has a comma and each of two or more pieces reads as one person
+/// (`written_name_count`). `None` for one name, `Ann Able, Jr.`, a team or a brace-grouped `{Able, Ann}`.
+fn name_list(name: &[Token]) -> Option<Vec<Vec<Token>>> {
+  let and = [T_LETTER!("a"), T_LETTER!("n"), T_LETTER!("d")];
+  let mut pieces: Vec<Vec<Token>> = vec![Vec::new()];
+  let mut depth = 0usize;
+  let mut commas = 0;
+  for (at, token) in name.iter().enumerate() {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      _ => {},
+    }
+    if depth == 0 && *token == T_OTHER!(",") {
+      commas += 1;
+      pieces.push(Vec::new());
+      continue;
+    }
+    // " and " between two names, its letters standing alone at the top level
+    let word_and = depth == 0
+      && name[at..].starts_with(&and)
+      && name
+        .get(at + 3)
+        .is_some_and(|t| t.get_catcode() == Catcode::SPACE)
+      && (at == 0 || name[at - 1].get_catcode() == Catcode::SPACE || name[at - 1] == T_OTHER!(","));
+    if word_and
+      && pieces
+        .last()
+        .is_some_and(|piece| piece.iter().any(|t| t.get_catcode() != Catcode::SPACE))
+    {
+      pieces.push(Vec::new());
+    }
+    if let Some(piece) = pieces.last_mut() {
+      piece.push(*token);
+    }
   }
-  Ok(Tokens::new(out))
+  if commas == 0 {
+    return None;
+  }
+  // (a trailing comma's empty piece is none)
+  if pieces.last().is_some_and(|piece| trimmed(piece).is_empty()) {
+    pieces.pop();
+  }
+  let names: Vec<Vec<Token>> = pieces
+    .iter()
+    .map(|piece| {
+      let piece = trimmed(piece);
+      // the separator's own letters
+      match piece.strip_prefix(&and[..]) {
+        Some(rest)
+          if rest
+            .first()
+            .is_some_and(|t| t.get_catcode() == Catcode::SPACE) =>
+        {
+          trimmed(rest)
+        },
+        _ => piece,
+      }
+    })
+    .collect();
+  (names.len() >= 2 && names.iter().all(|piece| written_name_count(piece) == 1)).then_some(names)
 }
 
 /// `{content}` as tokens.

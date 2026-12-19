@@ -2,14 +2,6 @@
 
 Filed by the LIPICSCCS batch (the lipics/oasics title-block metadata); each observed on its branch, the same on main.
 
-v0.8.1:
-
-  - LIPICSAUTHORLIST — [frontmatter] lipics/oasics `\author{Ann Able, Bob Baker, Cy Cole}{affiliation}{email}{orcid}{}`
-    (five names in one call, 1912.06300 oasics-v2019) is one creator holding every name, with the affiliation, email and
-    ORCID, and the honest `merged_creators` Error (pdflatex prints the one line with one ORCID icon; the same for
-    lipics-v2021 on main). Fix shape: split at the top-level commas, the affiliation shared (FMWITNESS 2026-11-27); who
-    owns the email and the ORCID needs DG's ruling (sharing them invents contacts); 1
-
 v0.8.2:
 
   - ACMCCSARROW — [binding] PERL-ORIGIN: acmart's `\ccsdesc[500]{Theory of computation~Logic}` is
