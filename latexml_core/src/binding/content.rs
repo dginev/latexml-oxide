@@ -260,6 +260,9 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
   // (a raw file's own request — a copy's `\RequirePackage{natbib}`, neurips_2024.sty:71: the load TeX sees, which a
   // binding's early load of the package only anticipated; `apply_new_options_on_reload`)
   let requested_by_file = current_origin() == DefinitionOrigin::File;
+  // (or the document's world, a raw file's or the document's own, made after the preloads)
+  let requested_by_documents_world =
+    !current_origin().is_latexml_owned() && !lookup_bool("InitialPreloads");
   // (a stand-in's copy's own request, read before its provides-mode is suspended for the load below — by the stand-in
   // binding it is read after: `apply_repeat_options`; an elsarticle.cls copy's `\RequirePackage[square,…]{natbib}`,
   // 1811.10063)
@@ -326,6 +329,7 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
     options,
     requested_by_binding,
     requested_by_file,
+    requested_by_documents_world,
     requested_by_copy,
   )
 }
@@ -352,6 +356,7 @@ fn input_definitions_impl(
   mut options: InputDefinitionOptions,
   requested_by_binding: bool,
   requested_by_file: bool,
+  requested_by_documents_world: bool,
   requested_by_copy: String,
 ) -> Result<()> {
   let trimmed = raw_file.trim();
@@ -597,11 +602,13 @@ fn input_definitions_impl(
     );
   }
   let current_options = options.options.join(",");
+  let mut clash_logged = false;
   if !current_options.is_empty()
     && !lookup_bool(&s!("{filename}_unmarks_itself"))
     && let Some(Stored::String(prevoptions)) = lookup_value(&s!("{filename}_loaded_with_options"))
     && arena::with(prevoptions, |prev_str| current_options != prev_str)
   {
+    clash_logged = true;
     let message = s!(
       "Option clash for file {} with options {:?}, previously loaded with {:?}",
       filename,
@@ -783,29 +790,55 @@ fn input_definitions_impl(
       }
       return Ok(());
     }
+    let mut ignored: Vec<&str> = Vec::new();
     for opt in &options.options {
       let opt = opt.trim();
-      if opt.is_empty() || prev.contains(opt) {
+      // (an option given twice is handled once, as `\ProcessOptions` runs each declared option once)
+      if opt.is_empty() || !prev.insert(opt.to_string()) {
         continue;
       }
       // A binding's handler of its own, for a package whose options are keys that outlive its load (xcolor,
-      // `\lx@repeat@xcolor@<opt>`), before the classic `\ds@<opt>`, which `\ProcessOptions` clears and which is any
-      // package's name.
+      // `\lx@repeat@xcolor@<opt>`; latexml.sty's tabular-header guess, read per tabular: issue 1393), before the
+      // classic `\ds@<opt>`, which `\ProcessOptions` clears and which is any package's name. Handlers that recover a
+      // classic option (`<file>_repeat_only_after_unseen_load`, latexml.sty) apply only after a first load TeX never
+      // saw, a binding's or a `--preload`'s; after the document's own its options stand (latex.ltx:18594, as Perl).
       let package = fkey.rsplit_once('.').map_or(fkey, |(stem, _)| stem);
       let own_handler = T_CS!(s!("\\lx@repeat@{package}@{opt}"));
-      let handler = if lookup_definition(&own_handler)?.is_some() {
+      let own_handler_applies = !lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
+        || lookup_bool(&s!("{fkey}:requested_by_binding"))
+        || lookup_bool(&s!("{fkey}:loaded_by_preload"));
+      let handler = if own_handler_applies && lookup_definition(&own_handler)?.is_some() {
         own_handler
       } else {
         T_CS!(s!("\\ds@{}", opt))
       };
-      if lookup_definition(&handler)?.is_some() {
-        Info!(
-          "unexpected",
-          "options",
-          s!("Applying option '{}' from a repeat load of {}", opt, fkey)
-        );
-        digest(Tokens!(handler))?;
+      // A handler `\ProcessOptions` consumed (`\relax`, or `\@empty` while it runs; latex.ltx:18568, :18594), or
+      // none, applies nothing: the first load's options stand, as in LaTeX and Perl.
+      if lookup_definition(&handler)?.is_none()
+        || x_equals(&handler, &T_RELAX!())
+        || x_equals(&handler, &T_CS!("\\@empty"))
+      {
+        ignored.push(opt);
+        continue;
       }
+      Info!(
+        "unexpected",
+        "options",
+        s!("Applying option '{}' from a repeat load of {}", opt, fkey)
+      );
+      digest(Tokens!(handler))?;
+    }
+    // An Info of ours for the options a repeat load drops, in Perl's wording; Perl logs it only after a first load with
+    // options (Package.pm:2586-2590, :2629), which the Info above already covers.
+    if !ignored.is_empty() && !clash_logged {
+      Info!(
+        "unexpected",
+        "options",
+        s!(
+          "Option clash for file {fkey} with options '{}': the options of its first load are kept",
+          ignored.join(",")
+        )
+      );
     }
     Ok(())
   };
@@ -821,8 +854,18 @@ fn input_definitions_impl(
       && requested_by_file
       && lookup_bool(&s!("{fkey}_repeat_clash"))
       && lookup_bool(&s!("{fkey}:requested_by_binding"));
+    // (and of a package whose handlers wait for an unseen first load, `apply_repeat_options`, the document world's
+    // first repeat after a binding's or a preload's load: the first load TeX sees, whose options later repeats keep)
+    let unseen = s!("{fkey}:loaded_by_preload");
+    let first_seen_load = options.handleoptions
+      && requested_by_documents_world
+      && lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
+      && (lookup_bool(&s!("{fkey}:requested_by_binding")) || lookup_bool(&unseen));
     apply_repeat_options(fkey)?;
-    if file_repeat {
+    if first_seen_load {
+      assign_value(&unseen, false, Some(Scope::Global));
+    }
+    if file_repeat || first_seen_load {
       let key = s!("{fkey}_loaded_with_options");
       let mut loaded: Vec<String> = match lookup_value(&key) {
         Some(Stored::String(prev)) => arena::with(prev, |p| {
@@ -1022,6 +1065,12 @@ fn input_definitions_impl(
     assign_value(
       &s!("{filename}:requested_by_binding"),
       requested_by_binding,
+      Some(Scope::Global),
+    );
+    // (and whether a `--preload` made it, before the main source: a load TeX never sees, `apply_repeat_options`)
+    assign_value(
+      &s!("{filename}:loaded_by_preload"),
+      lookup_bool("InitialPreloads"),
       Some(Scope::Global),
     );
     // (and which stand-in binding was loading, the innermost: its copy's own load of the package is that load, and

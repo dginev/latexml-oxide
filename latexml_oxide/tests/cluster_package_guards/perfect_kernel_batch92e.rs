@@ -232,7 +232,7 @@ fn mdpi_corres_label_only_note_is_kept() {
 }
 
 /// `xml` without its `xml:id` attributes, which number every element and so move when a note before them goes.
-fn without_ids(xml: &str) -> String {
+pub(super) fn without_ids(xml: &str) -> String {
   let mut out = String::with_capacity(xml.len());
   let mut rest = xml;
   while let Some(at) = rest.find(" xml:id=\"") {

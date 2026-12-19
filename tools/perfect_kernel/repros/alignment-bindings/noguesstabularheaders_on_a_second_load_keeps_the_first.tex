@@ -1,0 +1,21 @@
+% witness: issue 1393 (the reviewer's r1: the document's own second load of latexml.sty)
+% oracle:  pdflatex 1 error, "LaTeX Error: Option clash for package latexml." (LaTeX keeps the first load's options,
+%          latex.ltx:18594); one 3x3 tabular, rule under row 1
+% engines: rust MAIN1394: thead (the second load's `\ds@noguesstabularheaders` is `\relax`), plain and under
+%          --preload=ar5iv.sty; no thead if the repeat handler ran after the document's own load.
+%          Perl: thead, no Info (Package.pm:2586-2590 logs only after a first load with options)
+% expect:  thead, without a preload and under --preload=ar5iv.sty or --preload=latexml.sty: the document's first
+%          `\usepackage{latexml}` is the first load TeX sees, so its options stand (OD 1334)
+% status:  GREEN (guards the repeat handler's gate, OD 1334)
+% preload: none
+\documentclass{article}
+\usepackage{latexml}
+\usepackage[noguesstabularheaders]{latexml}
+\begin{document}
+\begin{tabular}{lrr}
+Method & Precision & Recall\\
+\hline
+Baseline & 0.71 & 0.65\\
+Ours & 0.83 & 0.79\\
+\end{tabular}
+\end{document}
