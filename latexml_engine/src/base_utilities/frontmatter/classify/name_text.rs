@@ -662,7 +662,7 @@ pub(in crate::base_utilities) fn name_count(text: &str) -> usize {
   }
 }
 
-/// How many names an author argument's tokens read as: [`name_count`] of their [`visible_name_text`] (1 for `Ann Able`
+/// How many names an author argument's tokens read as: `name_count` of their `visible_name_text` (1 for `Ann Able`
 /// and `Ann Able, Jr.`; 0 for a team or an institution). A binding's test that a piece of its argument is one person.
 pub fn written_name_count(tokens: &[Token]) -> usize { name_count(&visible_name_text(tokens)) }
 
