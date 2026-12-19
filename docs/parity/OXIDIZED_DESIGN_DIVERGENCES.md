@@ -4496,11 +4496,14 @@ encoding are installed with the persona. The real LuaTeX-detection names (`\dire
 engines' version primitives are never defined outside their persona: they are the probes by which babel, amsmath,
 mathastext, minted2 et al. pick a code path (claiming `\directlua` measured 26 suite tests red). Under the default
 persona `\RequireXeTeX` still installs XeTeX's inter-character setters (`\XeTeXcharclass`, `\XeTeXinterchartoks`,
-`\XeTeXinterchartokenstate`; `iftex_sty.rs:82`, `:111-125`; ex-#220 below).
+`\XeTeXinterchartokenstate`; `iftex_sty.rs:82`, `:111-125`; ex-#220 below). The XeTeX/LuaTeX math-code primitives
+(`\Umathcode` … `\Umathcodenum`) exist only under a Unicode persona or once unicode-math, which needs one, is loaded:
+amsmath.sty:431 tests `\Umathcharnumdef` (repro `backend-persona/umath_primitives_undefined_under_pdftex`).
 **Perl**: one engine identity; `\batchmode`…`\errorstopmode` no-ops; no TU fontmap; no `\directlua`.
 **Code.** `latexml_package/src/package/latexml_sty/mod.rs` (`:1525 set_l3sys_engine`, `:1467
-install_unicode_format_encoding`), `latexml_core/src/state.rs:5405 unicode_engine_profile`, `iftex_sty.rs`,
-`latexml_engine/src/lua_bridge.rs`, `tex_file_io.rs:139` (the `\read` halt).
+install_unicode_format_encoding`), `latex_constructs_rust_only.rs define_unicode_math_primitives`,
+`latexml_core/src/state.rs:5405 unicode_engine_profile`, `iftex_sty.rs`, `latexml_engine/src/lua_bridge.rs`,
+`tex_file_io.rs:139` (the `\read` halt).
 
 - **`luatex`** (user decision 2026-08-31): iftex-level probes (`\iftutex`/`\ifluatex`/`\ifpdftex`…), `\directlua`/
   `\luaescapestring` under their real names (bridged to texlua), `\luatexversion`, the LuaTeX parameter surface

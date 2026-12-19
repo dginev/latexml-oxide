@@ -275,10 +275,12 @@ TCB-OK
 }
 
 /// `\Umathcodenum` is an internal integer: `\the\Umathcodenum"2F` reads a
-/// number (fixdif.sty:38; physics2, physics2-legacy).
+/// number (fixdif.sty:38; physics2, physics2-legacy). A XeTeX/LuaTeX primitive,
+/// so the document loads unicode-math, as fixdif's branch tests (lualatex: UM:0).
 #[test]
 fn umathcodenum_is_an_internal_integer() {
   let tex = r#"\documentclass{article}
+\usepackage{unicode-math}
 \begin{document}
 \count0=\numexpr(\the\Umathcodenum"2F-"2F)/16777216\relax X\typeout{UM:\the\count0}
 \end{document}
