@@ -1,0 +1,33 @@
+## Rows
+
+Filed from the bulk ar5iv resync of 2026-12-16: every open ar5iv issue's paper regenerated on main 03d2208b811 and synced after an
+automatic gate (status, Errors, Fatals, strict scan, strict render, word loss: none worse), then the most-improved issues checked 1:1
+against their PDFs (agent_reports AR5IVCHK10, AR5IVCHK11, BULKHOLD). Each row below was observed on that main build.
+
+v0.8.1:
+
+  - FMCOMMAORG — [frontmatter] `\author[*,1]{Gemini Team, Google\footnote{…}}` (googledeepmind.cls) becomes two creators, "Gemini
+    Team" and "Google", with the footnote text as Google's affiliation; the PDF prints one line "Gemini Team, Google¹" (2312.11805,
+    ar5iv issue 483, kept open for it); the TEAMAUTH family (TEAMGROUP); 2
+  - ALGXRETURNEND — [binding] algpseudocodex in its noEnd style: `\While{c}\State a\EndWhile\Return b` puts the `\Return` on the last
+    `\State`'s line, where the PDF starts a new line after the loop; the `\Require` label's width is not kept, so its text overprints
+    it (2405.03553 Algorithm 1, ar5iv issue 513); 2
+  - MINIPAGECENTERAR5IV — [css] a minipage in a `\centering` figure has its text centred line by line on ar5iv, where LaTeX's
+    `\@parboxrestore` justifies it: the `ltx_minipage` inherits `text-align:center` from the `ltx_align_center` paragraph;
+    LaTeXML.css resets `.ltx_minipage{text-align:justify}` but ar5iv.css 0.9.6 does not (`.ltx_minipage{max-width:100%;
+    display:inline-block}`). Fix: add the reset to ar5iv.css's `.ltx_minipage`, not overriding `.ltx_minipage.ltx_align_center`
+    until BLOCKCOLLAPSEALIGN (parked I694 branch) lands (2203.07814 S1.F2, A5.F7; A6.F14 judged by its markup; ar5iv issue 268); 2
+  - LISTINGFONTSIZE — [css] a listing whose source sets a small font (`\scriptsize`, 70 %) renders at about 8 px on ar5iv:
+    ar5iv.css `.ltx_listing .ltx_listingline{font-size:.7rem}` compounds the 70 % on the inner `ltx_text` spans (2203.07814
+    "Example Input/Output"; ar5iv issue 268); 1
+
+## Notes
+
+  - BIBLISTRES (docs/SYNC_STATUS.md): AASTeX 7 sets emulateapj's `\def\@biblabel#1{\relax}` too (TL aastex701.cls:7947), and the label
+    is now `(n)` since #1324 (1310.5776 emulateapj, astro-ph/0410239 aastex).
+  - OVERPICSCALE (2026-12-16-ar5ivchecks.md): under `[abs]`, `width=\linewidth` fills a 458-unit frame but `\put(385,…)` lands at
+    532.7 (×1.38) (2406.16860 S2.F2, ar5iv 560).
+  - SCALEBOXTIKZCLIP (2026-12-11-ar5ivaudit.md): also 2402.15332 S2.F1 (ar5iv 461): the box (51.6 px) is shorter than its picture
+    (81.5 px), and ar5iv.css's `overflow:hidden` crops the bottom row.
+  - STAMPWORKTREE (tooling): a dev build's banner revision lags HEAD in any checkout (latexml_oxide/build.rs:36-45, no VCS
+    rerun-if-changed by design); audits that compare builds set `LATEXML_GIT_SHA`.

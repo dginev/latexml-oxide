@@ -19,6 +19,9 @@ LoadDefinitions!({
         }
         return Ok(vec![]);
       }
+      if drops_looping_redefinition(&cs, &body, "\\newcommandtwoopt") {
+        return Ok(vec![]);
+      }
       define_twoopt(&cs, nargs.value_of(), opt1, opt2, body)?;
     });
 
@@ -29,7 +32,7 @@ LoadDefinitions!({
 
   DefPrimitive!("\\providecommandtwoopt OptionalMatch:* DefToken [Number][][]{}",
     sub[(_star, cs, nargs, opt1, opt2, body)] {
-      if !IsDefinable!(&cs) { return Ok(vec![]); }
+      if !IsDefinable!(&cs) || compatibility_redefinition_loops(&cs, &body).is_some() { return Ok(vec![]); }
       define_twoopt(&cs, nargs.value_of(), opt1, opt2, body)?;
     });
 });

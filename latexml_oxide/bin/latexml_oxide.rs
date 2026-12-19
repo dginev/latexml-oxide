@@ -2114,7 +2114,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
 
     // A held warning no log took (an XML input not post-processed) reaches stderr, the status and the `--log` file.
     latexml_core::util::logger::bind_log();
-    latexml_core::common::error::log_session_warnings();
+    latexml_core::common::error::log_session_records();
     post_log.push_str(&latexml_core::util::logger::flush_log());
     // --log: write conversion log to file (skip if already packed into
     // the ZIP by the archive output stage).
@@ -2481,8 +2481,11 @@ impl InputFailure {
       (category, object, message)
     } else if reason.starts_with("No .tex files") {
       ("invalid", "no_tex_source", reason)
-    } else {
+    } else if reason.starts_with("No viable") {
       ("invalid", "no_viable_tex", reason)
+    } else {
+      // A message the finder does not give today: Perl's category for a source with no main file.
+      ("invalid", "empty_input", reason)
     };
     InputFailure {
       category: category.into(),

@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1: a class option `noprefixcmds` reaches 1.1.1's `\ProcessOptions` and not 2.0.0's, whose
+%          `noprefixcmds` branch (:27, `\def\@HEPopt@sicmds\@empty\fi`) `\def`s through its own `\fi`
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "a eV b GeV undefined; mm undefined."; TL 2025 pdflatex
+%          (2.0.0) 1 `!`
+% engines: rust MAIN1348 1 Error (`\ERROR`); HEPUNITS 7d00785f019 0 Errors, Warning "Attempt to end document with
+%          open groups, environments or conditionals"
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass[noprefixcmds]{article}
+\usepackage{hepunits}
+\begin{document}
+a \eV{} b
+\ifdefined\GeV GeV defined\else GeV undefined\fi;
+\ifdefined\mm mm defined\else mm undefined\fi.
+\end{document}

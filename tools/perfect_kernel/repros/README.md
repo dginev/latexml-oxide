@@ -39,6 +39,20 @@ keep producing an error and documents the boundary of the mechanism.
 `RETIRED` marks a RED whose expected output a ruling withdrew (today's output accepted); the file stays while a
 guard row reads it (`include_str!`), and `repros.sh` treats it as informational, as RED.
 
+## Local-only third-party files
+
+A whole or large copy of a third-party package or class is not committed (DG 2026-12-17: a partial copy of an LPPL
+file is a Derived Work, and several state no licence). It stays at its repository path under the gitignored
+`background/vendored-fixtures/` of the main checkout, or under `$LATEXML_VENDORED_FIXTURES`
+(`docs/ENVIRONMENT.md`); a guard reads it through `latexml::util::test::vendored_fixtures` and is skipped visibly
+where neither is here. A repro header's "the class beside it" names such a file; copy it into the repro's folder to
+run the repro with `repros.sh`. The files: `captions-floats/caption3_v18h/caption3.sty`,
+`sectioning-frontmatter/{bmcart2017_copy,bmcart_marks_copy}/bmcart.cls`, `sectioning-frontmatter/svproc_copy/svproc.cls`,
+`index-bib/mn2e_natbib_copy/natbib_vw.sty` (also read by `stand-in-copies/provides_route/`),
+`stand-in-copies/provides_route/{bookcopy,stdderiv}.cls`, `class-bindings/neurips_commented/neurips_2022.sty`,
+`class-bindings/neurips_sub/sub/neurips_2022.sty`, `stand-in-copies/ragslab/ragslab.sty` and
+`stand-in-copies/aas_macros_after_aastex/aas_macros.sty`.
+
 ## Guard rows
 
 A green repro whose guard is one conversion checked by diagnostic counts and XML fragments carries the guard itself,
@@ -113,6 +127,7 @@ dead ends) — conclusions only, the play-by-play stays in the agent transcript.
 | `index-bib` | bibliographies and citations: `.bib` field formatting, biblatex/biber `.bbl`, bibliography styles |
 | `graphics-tikz` | drawing: picture, pstricks, TikZ/pgf keys and nodes, SVG conversion, graphics inclusion |
 | `graphics-axodraw` | axodraw v1 Feynman diagrams (the native binding of its PostScript procedures) and the picture labels they place |
+| `graphics-tpic` | tpic `\special`s in a picture drawn as picture elements where a DVI driver draws them (eepic, xfig's `fig2dev -L eepic`; `tpic.rs`, OXIDIZED_DESIGN_DIVERGENCES #1313); the oracle is latex + dvips -R2 / dvisvgm, pdflatex draws none |
 | `math-parse` | the math parser: its grammar (signs, bigop operands, fences), cells' punctuation, math ligatures, unparsed-math reporting; green shapes live in `latexml_oxide/tests/parse/` (grouped golden pairs) |
 | `amstex` | AMS-TeX documents (`\input amstex`, `\documentstyle{amsppt}`) read under the LaTeX route: plain's `\end`, amstex.tex's own definitions (oracle: the `amstex` format) |
 | `class-bindings` | names a class (or a package it loads) defines that its binding must own: the K22 census of shipped class copies against run-336 first errors |

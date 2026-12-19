@@ -1,0 +1,17 @@
+% shape:   book `\author{A and B \\~\\ \normalsize{\emph{lead-in}} \\~\\ C}`, the lead-in in italics
+% witness: 2106.10165 (preface/title.tex:5-9, ar5iv issue 297; the e-mail line left out: FMNAMELESS-RESIDUAL)
+% oracle:  pdflatex 0 errors; "Daniel A. Roberts and Sho Yaida / based on research in collaboration with / Boris Hanin"
+% engines: Perl 0.8.8: the lead-in Sho Yaida's affiliation; rust MAIN1368: the lead-in every name's affiliation, printed twice
+% expect:  0 errors, 0 warnings; three authors, Boris Hanin's `before` the lead-in (DG 2026-12-18 FMSHAREDLINE)
+% status:  GREEN (FMSHAREDLINE; the lead-in creator's class ltx_author_leadin: LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{book}
+\title{T}
+\author{Daniel A. Roberts
+and Sho Yaida
+ \\~\\ \normalsize{\emph{based on research in collaboration with}} \\~\\ Boris Hanin}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

@@ -1,0 +1,23 @@
+% witness: 2402.14485 (`\setminted{…escapeinside=//}`, `f1 /\ formula_eval`: the `/` dropped), 2403.16341
+%          (`mathescape=true`, Julia's `$(vals[1])`: colours and line numbers lost)
+% oracle:  Pygments LatexFormatter.format_unencoded: only an `escapeinside` PAIR, a `mathescape` comment's `$…$` and a
+%          `texcomments` comment pass TeX through; a lone `/` is `\PYG{err}{/}`, a string `$` is `\PYGZdl{}`. Bodies made
+%          with pygmentize 2.19 (minted2.sty:855-856 command line). pdflatex (TL 2025, `\usepackage[frozencache]{minted2}`,
+%          -no-shell-escape): 0 `!`, "x = a /\ b" "s = "$x$" # cost" "t = 1 # plain words"
+% engines: rust 30a94bb3e11 = all three the uncoloured listings path, p1.1 `x = a \ b`; MAIN1368 = uncoloured
+% expect:  0 errors, 0 warnings; all three coloured from the cache, `/\` and `$` printed as code
+% status:  RED (30a94bb3e11) -> GREEN (MINTEDCACHEV2 r2); guard
+%          perfect_kernel_batchmintedcachev2::minted_cache_colours_an_escape_character_pygments_escaped
+\documentclass{article}
+\usepackage[frozencache]{minted}
+\begin{document}
+\begin{minted}[escapeinside=//]{coq}
+x = a /\ b
+\end{minted}
+\begin{minted}[mathescape]{python}
+s = "$x$" # cost
+\end{minted}
+\begin{minted}[texcomments]{python}
+t = 1 # plain words
+\end{minted}
+\end{document}

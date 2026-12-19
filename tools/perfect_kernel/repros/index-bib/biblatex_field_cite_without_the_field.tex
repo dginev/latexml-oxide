@@ -1,0 +1,27 @@
+% witness: review of BLXCITEFORMS: a field citation (`\citeyear`, `\citetitle`, `\citefield`, the name of a
+%          `\textcite`) of an entry without that field printed a bare "3", Perl's refnum for an entry with no name
+%          (CrossRef.pm:541), or nothing; it keeps the label citation "[3]" (latexml_post crossref.rs `field_label_show`)
+% oracle:  pdflatex+biber 0 errors: "A;; 2005," "B Web Page; Timeless." "C Web Page [3]; Dated [1] and Web Page [3]."
+% engines: rust MAIN1368 = "A [3]; [2]; [1, 3]." "B [3]; [2]." "C 3; [1, 3]."; BLXCITEFORMS 5488e9eb91a =
+%          "A 3; ; 1, 3." "B 3; Timeless." "C 3; Dated [1], 3."
+% expect:  0 errors; the field where the entry has it, else the label citation "[3]"; the title of an entry with no
+%          name; pdflatex's "Web Page" before a nameless `\textcite`'s label is not given (OXIDIZED_DESIGN_DIVERGENCES
+%          #786), nor the "and" of `\textcites` (row BLXCITETMULTI)
+% status:  GREEN (BLXCITEFORMS r1)
+\begin{filecontents*}{biblatex_field_cite_without_the_field.bib}
+@article{dated, author={Dee Dated}, title={Dated Thing}, journal={J}, date={2005-03}}
+@misc{noyear, author={Nora Noyear}, title={Timeless}}
+@online{web, title={Web Page}, url={http://example.org}, urldate={2020-01-01}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{biblatex_field_cite_without_the_field.bib}
+\begin{document}
+A \citeyear{web}; \citeyear{noyear}; \citeyear{dated,web}.
+
+B \citetitle{web}; \citetitle{noyear}.
+
+C \textcite{web}; \textcites{dated}{web}.
+
+\printbibliography
+\end{document}

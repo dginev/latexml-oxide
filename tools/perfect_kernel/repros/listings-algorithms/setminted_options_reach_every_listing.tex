@@ -1,0 +1,32 @@
+% witness: none (synthetic; `\setminted{linenos}` is minted's documented way to number every listing)
+% oracle:  `\setminted[<lexer>]{opts}` and `\setmintedinline` set options in the current group (minted.sty:1633-1646
+%          `\pgfkeys` in `/minted/global` or `/minted/lexer`; minted2.sty:1011-1020); a command's own options win, then
+%          its lexer's, then the global ones (minted2.sty:603-637 `\minted@get@opt`). pdflatex (TL 2025, `[verbatim]`):
+%          0 `!`, "A 1 a = 1 B int b; C D 1 c = 3 E d e F" (the python listings numbered from 1, the C one not;
+%          pdftotext prints fancyvrb's ␣ as a space)
+% engines: rust MAIN1353 = `\setminted`/`\setmintedinline` are no-ops: no numbers, a plain space in "d e"
+% expect:  0 errors, 0 warnings; the python listings numbered 1 (the group's `firstnumber=7` gone), the C listing
+%          unnumbered, the inline "d␣e" with a visible space
+% status:  RED (MAIN1353) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::setminted_options_reach_every_listing
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\setminted{linenos}
+\setminted[c]{linenos=false}
+\setmintedinline{showspaces}
+\begin{document}
+A
+\begin{minted}{python}
+a = 1
+\end{minted}
+B
+\begin{minted}{c}
+int b;
+\end{minted}
+C {\setminted{firstnumber=7}} D
+\begin{minted}{python}
+c = 3
+\end{minted}
+E \mintinline{python}{d e} F
+\end{document}

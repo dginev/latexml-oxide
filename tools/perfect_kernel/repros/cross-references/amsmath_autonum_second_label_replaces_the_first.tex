@@ -1,0 +1,16 @@
+% witness: 2606.31769, 2606.10944
+% oracle:  autonum.sty:257-283: its display `\label` does `\let\df@label\@empty` before amsmath's `\label@in@display`, so no "Multiple \label's" (its own "Two succeeding \label's" sits under `\ifmeasuring@`, never reached); pdflatex (TL 2025) 0 `!` (autonum prints only referenced numbers, on a later run)
+% engines: rust base MAIN1399: 1 Error "Multiple \label's: label 'a' will be lost"; Perl has no autonum binding (raw load)
+% expect:  0 errors, 0 warnings; the binding numbers every equation: `\eqref{b}` links the second row S2.E2 "(2)"
+% status:  GREEN (AMSLABELS)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{autonum}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align} g &= 1 \\ &\leq H. \label{a}
+  \label{b}
+\end{align}
+See \eqref{b}.
+\end{document}

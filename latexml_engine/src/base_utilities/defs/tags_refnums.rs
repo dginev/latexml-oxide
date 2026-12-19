@@ -69,9 +69,66 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   });
 
   // \lx@tag[open][close]{stuff}
+  // An open or close an attribute would hold as its TeX source (`attribute_form_is_source`: caption's
+  // `\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }`, caption3.sty:746-766, printed `Figure 1 $|$`, 2406.16860) is
+  // typeset in the tag, as TeX typesets it; Perl writes the source (Base_Utility.pool.ltxml:994). A stuff that builds
+  // nothing takes the typeset parts with it, as caption3 sets no separator beside a zero-width label
+  // (caption3.sty:1673-1675, `labelformat=empty`). OXIDIZED_DESIGN #1303.
   let remove_empty_element_1 = remove_empty_element.clone();
-  DefConstructor!("\\lx@tag[][][]{}", "<ltx:tag open='#1' close='#2'>#4</ltx:tag>",
+  DefConstructor!("\\lx@tag[][][]{}",
+    // Perl's `<ltx:tag open='#1' close='#2'>#4</ltx:tag>`, a typeset part in place of its attribute
+    sub[document, args, props] {
+      let typeset = [prop_bool!(props, "typesetopen"), prop_bool!(props, "typesetclose")];
+      let mut attrs: HashMap<String, String> = HashMap::default();
+      for (key, arg, typeset) in [("open", &args[0], typeset[0]), ("close", &args[1], typeset[1])] {
+        if !typeset {
+          let value = arg.as_ref().map_or_else(String::new, Digested::to_attribute);
+          attrs.insert(key.to_string(), value);
+        }
+      }
+      let font = match props.get("font") {
+        Some(Stored::Font(f)) => Some(Cow::Borrowed(&**f)),
+        Some(Stored::FontDirective(FontDirective::Asset(fa))) => Some(Cow::Borrowed(&**fa)),
+        Some(Stored::FontDirective(FontDirective::Closure(code))) => Some(Cow::Owned(code(None)?)),
+        _ => None,
+      };
+      let tag = document.open_element("ltx:tag", Some(attrs), font.as_deref())?;
+      if typeset[0] && let Some(open) = &args[0] {
+        document.absorb(open, None)?;
+      }
+      // after a typeset open, what the stuff builds shows as more text or more nodes in the tag's subtree (it may land
+      // inside an element the open left open, `\bfseries($a$` then a `\rule`)
+      fn subtree_size(node: &Node) -> usize {
+        node.get_child_nodes().iter().map(|child| 1 + subtree_size(child)).sum()
+      }
+      let mark = |tag: &Node| (tag.get_content(), subtree_size(tag));
+      let before = typeset[0].then(|| mark(&tag));
+      if let Some(stuff) = &args[3] {
+        document.absorb(stuff, None)?;
+      }
+      let built_nothing = match before {
+        Some(before) => mark(&tag) == before,
+        None => tag.get_first_child().is_none(),
+      };
+      if built_nothing {
+        // left empty, the tag goes (`remove_empty_element`)
+        for part in tag.get_child_nodes() {
+          document.remove_node(part);
+        }
+      } else if typeset[1] && let Some(close) = &args[1] {
+        document.absorb(close, None)?;
+      }
+      document.close_element_if_open("ltx:tag")?;
+    },
     mode => "restricted_horizontal",
+    after_digest => sub[whatsit] {
+      for (arg, property) in [(1, "typesetopen"), (2, "typesetclose")] {
+        if whatsit.get_arg(arg).is_some_and(Digested::attribute_form_is_source) {
+          whatsit.set_property(property, true);
+        }
+      }
+      Ok(Vec::new())
+    },
     after_construct => remove_empty_element_1
   );
 

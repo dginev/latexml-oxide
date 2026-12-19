@@ -54,48 +54,42 @@ LoadDefinitions!({
     None
   );
 
-  DefPrimitive!("\\newcommandx OptionalMatch:* DefToken [] OptionalKeyVals:xargs {}", sub[(star,cs,nargs_opt,defaults,body)] {
+  DefPrimitive!("\\newcommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}", sub[(star,cs,nargs_opt,defaults,body)] {
     if !is_definable(&cs) {
       Info!("ignore", cs, &s!("Ignoring redefinition (\\newcommandx) of '{}'", cs));
+    } else if drops_looping_redefinition(&cs, &body, "\\newcommandx") {
+      // dropped (Warning in the helper)
     } else {
       let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
                   else {None};
-      let nargs = if let Some(nargs_tks) = nargs_opt {
-        nargs_tks.to_string().parse::<usize>()?
-      } else {0};
+      let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
       define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
     }
   });
 
-  DefPrimitive!("\\renewcommandx OptionalMatch:* DefToken [] OptionalKeyVals:xargs {}",
+  DefPrimitive!("\\renewcommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
     sub[(star,cs,nargs_opt,defaults,body)] {
     let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
-    let nargs = if let Some(nargs_tks) = nargs_opt {
-      nargs_tks.to_string().parse::<usize>()?
-    } else {0};
+    let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
   });
 
-  DefPrimitive!("\\providecommandx OptionalMatch:* DefToken [] OptionalKeyVals:xargs {}",
+  DefPrimitive!("\\providecommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
     sub[(star,cs,nargs_opt,defaults,body)] {
-    if is_definable(&cs) {
+    if is_definable(&cs) && compatibility_redefinition_loops(&cs, &body).is_none() {
       let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) }
                   else {None};
-      let nargs = if let Some(nargs_tks) = nargs_opt {
-        nargs_tks.to_string().parse::<usize>()?
-      } else {0};
+      let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
       define_xargs(&cs, nargs, defaults.as_ref(), body, scope)?;
     }
   });
 
-  DefPrimitive!("\\DeclareRobustCommandx OptionalMatch:* DefToken [] OptionalKeyVals:xargs {}",
+  DefPrimitive!("\\DeclareRobustCommandx OptionalMatch:* DefToken [Number] OptionalKeyVals:xargs {}",
   sub[(star, cs, nargs_opt, defaults, body)] {
     let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
     let munged = cs.with_str(|cstr| s!("{cstr} "));
     let mungedcs = T_CS!(munged);
-    let nargs = if let Some(nargs_tks) = nargs_opt {
-      nargs_tks.to_string().parse::<usize>()?
-    } else {0};
+    let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     // xargs.sty:282-300 `\xargs@DRC`: `\cs` is `\protect\cs␣`, and `\cs␣` is made as `\newcommandx` makes a command,
     // its internal `\\cs␣` with it (`define_xargs`); Perl's convertLaTeXArgs takes the key-value list itself for the
     // default, so `\DeclareRobustCommandx\rx[2][1=d]{R#1#2}` prints `\rx{b}` as "R1=db" (KNOWN_PERL_ERRORS #1304).
@@ -103,7 +97,7 @@ LoadDefinitions!({
     DefMacro!(cs, None, Tokens!(T_CS!("\\protect"), mungedcs), scope=>scope);
   });
 
-  DefPrimitive!("\\newenvironmentx OptionalMatch:* {} [] OptionalKeyVals:xargs {}{}",
+  DefPrimitive!("\\newenvironmentx OptionalMatch:* {} [Number] OptionalKeyVals:xargs {}{}",
   sub[(star,cs_tks,nargs_opt,defaults,preamble,postamble)] {
     let cs_str = cs_tks.to_string();
     let cs_full = s!("\\{cs_str}");
@@ -112,20 +106,16 @@ LoadDefinitions!({
       return Ok(Vec::new()); }
     let end_cs_full = s!("\\end{cs_str}");
     let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
-    let nargs = if let Some(nargs_tks) = nargs_opt {
-      nargs_tks.to_string().parse::<usize>()?
-    } else {0};
+    let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     define_xargs(&T_CS!(cs_full), nargs, defaults.as_ref(), preamble, scope)?;
     DefMacro!(T_CS!(end_cs_full), None, postamble, scope => scope);
   });
 
-  DefPrimitive!("\\renewenvironmentx OptionalMatch:* {} [] OptionalKeyVals:xargs {}{}",
+  DefPrimitive!("\\renewenvironmentx OptionalMatch:* {} [Number] OptionalKeyVals:xargs {}{}",
   sub[(star, cs_tks, nargs_opt, defaults, preamble, postamble)] {
     let cs_str = cs_tks.to_string();
     let scope = if get_xargs_is_global(star, defaults.as_ref()) { Some(Scope::Global) } else {None};
-    let nargs = if let Some(nargs_tks) = nargs_opt {
-      nargs_tks.to_string().parse::<usize>()?
-    } else {0};
+    let nargs = xargs_count(nargs_opt, defaults.as_ref())?;
     define_xargs(&T_CS!(s!("\\{cs_str}")), nargs, defaults.as_ref(), preamble, scope)?;
     DefMacro!(T_CS!(s!("\\end{cs_str}")), None, postamble, scope => scope);
   });
@@ -232,6 +222,45 @@ fn convert_xargs_args(nargs: usize, keyval: Option<&KeyVals>) -> Result<Option<P
   } else {
     Some(Parameters::new(paramlist))
   })
+}
+
+/// The argument count `[n]`, read as TeX reads a number (`[Number]`: `[1 ]` is 1, 2207.03859). With defaults it is
+/// `\xargs@max=#2 ` and out of 0..9 xargs's "Illegal number, treated as zero" (xargs.sty:218-228), then a default for
+/// an argument above the count is "Illegal argument label", ignored (:115-124); without, LaTeX's `\@argdef` reads it
+/// ([`latex_arg_count`]).
+fn xargs_count(nargs: Number, defaults: Option<&KeyVals>) -> Result<usize> {
+  let nargs = nargs.value_of();
+  let Some(defaults) = defaults else {
+    return latex_arg_count(nargs);
+  };
+  let count = match usize::try_from(nargs) {
+    Ok(count) if count <= 9 => count,
+    _ => {
+      Error!(
+        "xargs",
+        s!("[{nargs}]"),
+        "Package xargs Error: Illegal number, treated as zero",
+        "The total number of arguments must be in the 0..9 range."
+      );
+      0
+    },
+  };
+  for (key, _) in defaults.get_pairs() {
+    // xargs defines the label keys `1`…`9` only (:137-141); `01` or `10` is no label (`\xargs@check@keys`, :144-155).
+    if let [digit @ b'1'..=b'9'] = key.as_bytes()
+      && usize::from(digit - b'0') > count
+    {
+      Error!(
+        "xargs",
+        key,
+        "Package xargs Error: Illegal argument label in optional arguments description",
+        s!(
+          "You are trying to make optional an argument whose label ({key}) is higher than the total number ({count}) of parameters. This can't be done and your demand will be ignored."
+        )
+      );
+    }
+  }
+  Ok(count)
 }
 
 /// generate command prefix (\global, \long, ...; but not \outer)

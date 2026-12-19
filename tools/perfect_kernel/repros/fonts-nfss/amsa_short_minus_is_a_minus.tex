@@ -1,0 +1,16 @@
+% witness: ar5iv 100, 1911.08251 (183 U+FFFD), ar5iv 235, 236: the `\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}`
+%          recipe; msam's "39 had no character in the AMSa map (Perl amsa.fontmap.ltxml:26 `undef`)
+% oracle:  pdflatex 0 `!`; msam10's "39 is `axisshort` (msam10.afm), a short bar on the math axis: a minus
+% engines: rust MAIN1368 = 0 errors, 4 U+FFFD, one Warning "has no Unicode glyph at slot "39"
+% expect:  0 errors 0 warnings; every use U+2212, in a subscript, a box and under another name
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}
+\makeatletter
+\DeclareMathSymbol{\mydabar}{\mathord}{AMSa}{"39}
+\makeatother
+\begin{document}
+$a \shortminus b$, $x_{i\shortminus 1}$, $\mydabar$, \mbox{$\shortminus 2$}
+\end{document}

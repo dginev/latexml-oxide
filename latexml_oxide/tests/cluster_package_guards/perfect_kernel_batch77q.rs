@@ -400,7 +400,7 @@ After.
     &[(
       "listing",
       "p1.1",
-      r#"<listing class="ltx_lst_language_bash ltx_lstlisting" data="c2VkICJzLyQvIC1hIDEyNy8iIHwgYmFzaA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1"><listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">sed</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_string" xml:id="lstnumberx1.3">”s/$/<text class="ltx_lst_space" xml:id="lstnumberx1.3.1"> </text>-a<text class="ltx_lst_space" xml:id="lstnumberx1.3.2"> </text>127/”</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text>|<text class="ltx_lst_space" xml:id="lstnumberx1.5"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.6">bash</text></listingline></listing>"#,
+      r#"<listing class="ltx_lst_language_bash ltx_lstlisting" data="c2VkICJzLyQvIC1hIDEyNy8iIHwgYmFzaA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1"><listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx1.1">sed</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx1.3">"s/$/<text class="ltx_lst_space" xml:id="lstnumberx1.3.1"> </text>-a<text class="ltx_lst_space" xml:id="lstnumberx1.3.2"> </text>127/"</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">|</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.6"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.7">bash</text></listingline></listing>"#,
     )],
   );
 }

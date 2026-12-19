@@ -1,0 +1,19 @@
+% mechanism: \providecommand on the 2.09-compatibility bypass (Base_Utility.pool.ltxml:38-39) drops a definition
+%   that would loop (DIVERGENCES #1319) silently (latex_constructs.pool.ltxml:2558), as LaTeX keeps a defined command
+%   silently; \newenvironment has no bypass (Perl's :2793 asks IsDefined) and refuses the defined {foo} with
+%   Info:ignore before any loop test (NEWENVCOMPAT; LOOP423C1 dropped it with a Warning).
+% witness: generalises math0403365 / physics0403131 / math0403213
+% oracle:  pdflatex: "! LaTeX Error: Command \foo already defined." (and amstex's two); "R A[x)B" (LaTeX's
+%          \newenvironment defines \endfoo even when \foo is refused; ours keeps both, as on its non-compatibility path)
+% engines: rust MAIN1368: Fatal:Timeout:Recursion, empty document; perl 0.8.8: the \providecommand loop to the 180 s
+%          Fatal (its \newenvironment refuses with Info:ignore)
+% expect:  0 errors, 0 Fatal, 0 warnings, 1 Info:ignore:foo; a blackboard R; "A[x]B"
+% status:  RED (MAIN1368) -> GREEN (LOOP423C1; the Info since NEWENVCOMPAT)
+\documentstyle{amsart}
+\providecommand{\mathbb}[1]{\Bbb{#1}}
+\newenvironment{foo}{[}{]}
+\def\viafoo{\foo}
+\newenvironment{foo}{\viafoo(}{)}
+\begin{document}
+$\mathbb{R}$ A\begin{foo}x\end{foo}B
+\end{document}

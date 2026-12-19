@@ -207,14 +207,15 @@ fn euler_roman_decodes_as_math_italic() {
 }
 
 /// fonts-nfss/mapped_font_glyph_without_a_character_decodes_by_name: oz.sty's and zed-csp's raw `\nleqslant`,
-/// `\ngeqq` and `\nsubseteqq` in `AMSb` (`U/msb`, as amsfonts declares it) at "0A/"15/"22 and amsfonts.sty's
-/// `\dabar@` in `AMSa` (`U/msa`) at "39 — their amssymb slots, where the msbm/msam maps are empty because the glyph has
-/// no single character (a negated pair, a dash bar), not because the font lacks it — are the tokens LaTeXML's own
-/// amssymb binding makes of the names, with 0 Warnings. Distinct from the eur gaps: the empty slot of a mapped font is
+/// `\ngeqq` and `\nsubseteqq` in `AMSb` (`U/msb`, as amsfonts declares it) at "0A/"15/"22 — their amssymb slots,
+/// where the msbm map is empty because the glyph has no single character (a negated pair), not because the font lacks
+/// it — are the tokens LaTeXML's own amssymb binding makes of the names, with 0 Warnings. amsfonts.sty's `\dabar@` in
+/// `AMSa` (`U/msa`) at "39 is the msam map's minus since FONTMAPS (msam10's `axisshort`; OXIDIZED_DESIGN_DIVERGENCES
+/// #1317), no longer the binding's ╌. Distinct from the eur gaps: the empty slot of a mapped font is
 /// a gap only where the font records it (`symbol_font_lacks_slot`); the no-map rule alone printed these U+FFFD.
 #[test]
 fn mapped_font_glyph_without_a_character_decodes_by_name() {
-  let dabar = r#"<XMTok name="dabar@" role="ID">╌</XMTok>"#;
+  let dabar = r#"<XMTok name="dabar@" role="ID">−</XMTok>"#;
   check_everywhere(
     repro!("mapped_font_glyph_without_a_character_decodes_by_name.tex"),
     &[],

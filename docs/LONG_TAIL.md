@@ -1670,12 +1670,6 @@ Rules:
     section, so the next bare `\pf` nests in it (math9807091, math9512221: depth 2); TeX nests its trivlists the same
     way, with no difference on the page. Since ENVTRK2 no environment stays open (KNOWN_PERL_ERRORS #1435). Fix shape:
     none needed unless a reader asks for sibling proofs; 1
-  - NEWMINTEDBEGINPOS — [binding] the content-first override of fvextra's `\FVExtraReadOArgBeforeVEnv@iii`
-    (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body line by matching `\begin{<env>}` in the raw
-    line, so it misfires: `\begin {pythoncode} junk` (a space) prints the `\begin` line as code; `\begin{pythoncode}
-    junk %` drops "junk" under the commented-line Warning where fvextra Errors (the regression shape is
-    NEWMINTEDREPEATBEGIN, v0.8.1). Synthetic. Fix shape: record the mouth's line number in `@i` (still on the `\begin`
-    line) and take "first body line" in `@iii` only when the line advanced; guard the shapes; 1
   - LSTENVNEXTLINEOPT — [binding] `\lstnewenvironment{code}[1][]{\lstset{#1}}{}` then `\begin{code}` with `[a, b] = 4`
     on the next line reads `[a, b]` as keys (two unknown-key Warnings + "Text dropped", the line lost); pdflatex
     prints "[a, b] = 4". The optional-argument probe crosses the line end (OD #162's mechanism). Pre-existing,
@@ -1881,7 +1875,7 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - IJCAINUMSEP: under IJCAI, numeric bibitems' `\cite{a,b}` prints "[1, 2]" where TeX prints "[1; 2]"; an empty note `\cite[]{a}` loses IJCAI's trailing ", ".
 - LSTINLINEGAPS: inline widths the same on base and head but off from pdflatex: `showspaces` 15.0 vs 22.5pt (the visible-space glyph), escapechar content 32.6 vs 86.4pt, `\lstinline!x_1!\lstinline!x_2!` 35.56 vs 27.76pt, `\ttfamily\small` 61.08 vs 66.15pt; probes `scratch_revLSTSIZER/p/a1.tex`-`a3.tex`.
 - XYTXTDEPTH: a multi-line `\txt` in an `\xymatrix` cell has too little depth (146.9 vs 211.7pt, 2410.03560's first diagram, base the same); probe `scratch_revLSTSIZER/wx/xy1.tex`.
-- LSTKEYWORDCLASS: our `\@listingKeyword` lacks Perl's `class` property (listings.sty.ltxml:1502-1506); nothing emits the constructor. minted's frozen cache (`minted_frozencache.rs:351`) also emits `\@listingGroup` and now gets the `#2` sizer.
+- LSTKEYWORDCLASS: our `\@listingKeyword` lacks Perl's `class` property (listings.sty.ltxml:1502-1506); nothing emits the constructor. minted's frozen cache (`minted_frozencache.rs:583`) also emits `\@listingGroup` and now gets the `#2` sizer.
 - XPATCHROBUST: `\xpatchcmd` on a robust binding (unhooked: an Info; after `\xpretocmd`: refused as unscanable) where TeX patches `\N␣`; `\pretocmd\label` fails where TeX succeeds (both pre-existing).
 - MEANINGLETCOPY: after a hook, `\meaning` of an earlier `\let` copy and of `\csname N \endcsname` is the bare name.
 - PATCHNATIVE: 18 of 34 kernel/package `\patchcmd` targets differ from pdflatex on base and head alike (native closures `\@maketitle`, `\thebibliography`, `\@footnotetext`, `\@startsection`; amsthm `\@begintheorem` the other way; `\newcommand[opt]` bodies). Probe `scratch_revMEANINGPROTECT3/t/q1.tex`.
@@ -2067,7 +2061,6 @@ Findings under the admission bar, one line each, folded from the pull requests' 
 - WILEYABSSECTION: a WileyNJD-v2 abstract holding `\section{…}` (no `\@abssection` there) still nests sections, 3 Errors (KNOWN_PERL_ERRORS #979's shape; base the same; no copy for pdflatex).
 - MRMABSLETCOMMENT: a comment line inside a copy's `\let\section … \@abssection` is not read as the `\let` (3 Errors; pdflatex 0), nor `\let\section% …` + `\relax`; RED repro `mrm_let_comment_line/`.
 - MRMABSUSETIME: under a refused copy the class's macros come at `\abstract`: a grouped redefinition leaves `\@@abssection`, no `\abstract` leaves `\abssection` undefined (1 Error each; pdflatex 0).
-- PHYSEXPBRACKET: `\exp[2](x)` (`\det`, `\Pr`) reads `[2]` as a power, physics.sty:290 fences it ("exp[2](x)"); the power reverts as digested tokens (physics_sty.rs:804-815); nested form: PHYSEXPNEST.
 - PHYSLPAREN: physics.sty:31-32 `\lparen`/`\rparen` undefined here: `\fbraces{\lparen}{\rparen}{f}{x}` 2 Errors, pdflatex 0.
 - PSSPANLOOP: `\psspan` in a math array cell leaves an `XMApp` of the cell's letter and an empty or space `XMText` (the `\sp@n` text after the span), base the same for a raw `\sp@n`.
 - PSSPAN209: `\documentclass{article}\newcount\mscount\usepackage{pst-node}`, then `a \psspan 2 & b & c\\` in a 4-column tabular: pdflatex loops to a Fatal, ours spans (OD #1256).

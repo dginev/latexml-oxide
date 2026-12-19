@@ -13,6 +13,8 @@ LoadDefinitions!({
   // `\xspace` call sites are post-expansion text-mode position.
   DefPrimitive!("\\xspace", {
     let next = read_token()?;
+    // No next token (the end of a box's argument, `\text{GeV\xspace}`, where TeX reads the `}`) adds no space
+    // either (Perl xspace.sty.ltxml:29-34; hepunits 1.1.1's units, 1104.2893).
     let is_no_space = next.as_ref().map(|t| {
       let cc = t.get_catcode();
       // T_BEGIN ({) and T_END (}) suppress space (Perl: @XSPACES includes T_BEGIN, T_END)
@@ -40,7 +42,7 @@ LoadDefinitions!({
         "." | "," | ":" | ";" | "!" | "?" | "/" | "'" | ")" | "-" | "~"
         | "\u{00A0}" // non-breaking space
       ))
-    }).unwrap_or(false);
+    }).unwrap_or(true);
     if let Some(tok) = next {
       unread(Tokens!(tok));
     }

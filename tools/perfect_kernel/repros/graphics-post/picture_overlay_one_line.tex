@@ -1,0 +1,55 @@
+% witness: 1104.2983 (S1.F1), 0909.4013 (S2.F3, S2.F4), math0410336 (S3.F3, S4.F6), 1103.0192, 1110.6706, 2103.15292,
+%          2405.05690, astro-ph0009131, hep-th0604065, math0611002: xfig's overlay (`\centering\input{x.pstex_t}`),
+%          the drawing in a `picture(0,0)`, the labels in a second, sized picture; in a panel figure's rows:
+%          1712.02271 (figure2, an overlay on each row)
+% oracle:  pdflatex 0 errors: Figure 1's red line drawn across its 40x30 box's middle, the box centred (the line of
+%          the two pictures starts 20pt left of the middle); Figure 2 the same, not centred (indented); Figure 3 two
+%          rows, each a drawing over its box; Figure 4 the zero picture and the box on two lines (a `\\` between them);
+%          Figure 5 the zero picture, an "x", the box
+% engines: rust 70c77a6edd7 = each centred picture a block of its own (`svg.ltx_centering`, LaTeXML.css
+%          `display:block; margin:auto`; a flex item of ar5iv.css's figure column): the drawing on a line above the
+%          box, starting at the middle, over the text above the figure; in a panel row the zero picture a bare flex
+%          item beside the box's cell, at the row's edge. Perl the same markup (two `svg`s), the same layout
+% expect:  0 errors, 0 warnings; HTML: the run of pictures with nothing between them in one
+%          `span.ltx_picture_line`, carrying the run's `ltx_centering` (the pictures none), the zero picture with its
+%          `margin-right:-1.00px` (no advance); in a panel row the zero picture in the cell of the panel after it;
+%          Figures 4 and 5 unchanged (two lines, text between)
+% status:  GREEN
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\setlength{\unitlength}{1pt}
+Text above the figures.
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){40}}\end{picture}%
+\begin{picture}(40,30)\put(0,0){\framebox(40,30){}}\end{picture}
+\caption{Centred overlay}
+\end{figure}
+
+\begin{figure}[h]
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){40}}\end{picture}%
+\begin{picture}(40,30)\put(0,0){\framebox(40,30){}}\end{picture}
+\caption{Overlay, not centred}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){40}}\end{picture}%
+\begin{picture}(40,30)\put(0,0){\framebox(40,30){}}\end{picture}\\
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){60}}\end{picture}%
+\begin{picture}(60,30)\put(0,0){\framebox(60,30){}}\end{picture}
+\caption{Overlay rows}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){40}}\end{picture}\\
+\begin{picture}(40,30)\put(0,0){\framebox(40,30){}}\end{picture}
+\caption{Two lines}
+\end{figure}
+
+\begin{figure}[h]\centering
+\begin{picture}(0,0)\color{red}\put(0,15){\line(1,0){40}}\end{picture}x%
+\begin{picture}(40,30)\put(0,0){\framebox(40,30){}}\end{picture}
+\caption{Text between}
+\end{figure}
+\end{document}

@@ -5,8 +5,8 @@
 % oracle:  pdflatex 0 errors (two columns: \linewidth half the new \textwidth); LaTeXML sets one column,
 %          `\columnwidth` = `\textwidth`
 % engines: rust 57l first cut: "Width 243.72636pt" (halved)
-% expect:  0 errors; \linewidth equal to the changed \textwidth (memoir's own `\@iffirstamp` warning stays)
-% status:  RED (57l first cut) -> GREEN (57l)
+% expect:  0 errors; \linewidth half the changed \textwidth less \columnsep, 243.72636pt (memoir's own `\@iffirstamp` warning stays)
+% status:  RED (57l first cut) -> GREEN (57l); TWOCOLPAGE: halved as pdflatex halves it, 243.72636pt (OD #1329)
 \documentclass[twocolumn]{memoir}
 \usepackage{changepage}
 \begin{document}

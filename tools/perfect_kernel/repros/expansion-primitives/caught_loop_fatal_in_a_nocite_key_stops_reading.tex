@@ -1,0 +1,17 @@
+% mechanism: a resource Fatal a binding catches still stops the reading (DG 2026-12-18; see
+%   caught_loop_fatal_in_a_siunitx_unit_stops_reading.tex); here `\nocite`'s key, `do_expand_partially(key)
+%   .unwrap_or_default()` (sect11.rs) — the same shape as siunitx's unit reader, so a catalog case with no guard
+% witness: synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: MAIN1368: 0 errors, 1 fatal, no "not recovering"; all three paragraphs kept
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP; catalog, the siunitx row's path)
+\documentclass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before the loop.
+
+\nocite{\loopy} middle.
+
+After the loop: this text must not be read.
+\end{document}

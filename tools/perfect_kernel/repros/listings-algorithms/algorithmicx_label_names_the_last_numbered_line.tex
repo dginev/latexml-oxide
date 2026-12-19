@@ -1,0 +1,33 @@
+% witness: 2405.03553 (the hidden-end lines ALGXRETURNEND opens; a \label on one must not name it)
+% oracle:  pdflatex 0 errors; "See 2, 3 and 1." -- \@currentlabel is the last \ALG@step (algorithmicx.sty:77), so a
+%          \label on an unnumbered line (a hidden end's, a \Statex line's) names the last numbered line before it
+% engines: rust ALGXRETURNEND r0 "See algx1.l2a, algx2.l3a and algx3.l1b" (each label stayed on its unnumbered line);
+%          MAIN1348 "See 2, 3 and algx3.l1b" (no hidden-end line, "return b" joined the numbered one; \Statex as r0)
+% expect:  0 errors; the labels on lines 2, 3 and 1 of their listings; "return b" lines kept, untagged
+% status:  RED (ALGXRETURNEND r0) -> GREEN (ALGXRETURNEND r1)
+\documentclass{article}
+\usepackage[noend]{algpseudocode}
+\begin{document}
+\begin{algorithmic}[1]
+\While{c}
+\State a
+\EndWhile\label{w}
+\Return b
+\end{algorithmic}
+\begin{algorithmic}[1]
+\While{c}
+\While{d}
+\State a
+\EndWhile
+\Return b
+\EndWhile\label{v}
+\State z
+\end{algorithmic}
+\begin{algorithmic}[1]
+\State a
+\Statex b
+\Statex c\label{s}
+\State z
+\end{algorithmic}
+See \ref{w}, \ref{v} and \ref{s}.
+\end{document}

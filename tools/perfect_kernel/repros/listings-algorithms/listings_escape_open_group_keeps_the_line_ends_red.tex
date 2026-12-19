@@ -1,0 +1,24 @@
+% witness: 2303.07142 (the same leak through minted; this is listings' own `{lstlisting}`)
+% oracle:  pdflatex: invalid input (an escape that leaves a group open: "Extra }, or forgotten \endgroup", 100 `!`);
+%          the mechanism only. TeX never touches `\endlinechar` there: `[13]` after the listing
+% engines: rust MAIN1368 = 5 errors, 1 warning, `B[-1]`, "Next onetwo." (`\lx@lst@escape`'s local
+%          `\endlinechar=-1` restored inside the escape's `\begingroup`, the listing's end unwound to -1);
+%          perl = no leak (listings.sty.ltxml:1399 tokenizes the string)
+% expect:  `B[13]`; "Next one two." its own paragraph, the second listing's two lines
+% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: mouth.rs `without_endlinechar`)
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+A[\the\endlinechar]
+\begin{lstlisting}[escapechar=|]
+x |\begingroup| y
+\end{lstlisting}
+B[\the\endlinechar]
+
+Next one
+two.
+\begin{lstlisting}
+first
+second
+\end{lstlisting}
+\end{document}

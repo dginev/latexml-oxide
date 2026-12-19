@@ -1,0 +1,19 @@
+% witness: 2602.03777, 2602.12973 (`cachedir=\jobname-cache`, `friendly.style.minted`, `tangoup.style.minted`)
+% oracle:  minted.sty:177 `cachedir/.estore in`, :1231 `<cachedir>/<style>.style.minted`, :1037 `style=default`.
+%          pdflatex (TL 2025, -no-shell-escape): reads v3_cachedir-cache/friendly.style.minted; 2 `!` "Cannot highlight
+%          code" only because the hand-built highlight files are not named by minted's MD5 (no latexminted here);
+%          `[draft]`: "Inline f(x_1) here." "def f(x_1):" "return x_1"
+% engines: rust MAIN1368 = no colour
+% expect:  0 errors, 0 warnings; friendly's #007021 bold keywords and #05297D name, not default's, display and inline
+% status:  RED (MAIN1368) -> GREEN (MINTEDCACHEV2 r1); guard
+%          perfect_kernel_batchmintedcachev2::minted3_cache_in_its_cachedir_colours_in_its_style
+\documentclass{article}
+\usepackage[frozencache,cachedir=\jobname-cache]{minted}
+\setminted{style=friendly}
+\begin{document}
+Inline \mintinline{python}{f(x_1)} here.
+\begin{minted}{python}
+def f(x_1):
+    return x_1
+\end{minted}
+\end{document}

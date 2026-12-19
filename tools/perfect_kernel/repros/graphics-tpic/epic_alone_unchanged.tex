@@ -1,0 +1,16 @@
+% witness: synthetic (epic without eepic draws with characters and rules, no specials)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1353 and this branch byte-identical
+% expect:  0 errors, 0 warnings; unchanged
+% status:  CONTROL (probe)
+\documentclass{article}
+\usepackage{epic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\drawline(0,0)(100,100)(100,0)
+\dottedline{3}(0,50)(100,50)
+\dashline{5}(0,20)(100,20)
+\put(0,0){\line(1,1){50}}
+\end{picture}
+\end{document}

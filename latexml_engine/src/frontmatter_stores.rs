@@ -8410,18 +8410,13 @@ fn seen_author_tail() -> Result<Option<(Tokens, i64)>> {
 /// (review revFX24 finding 1; 2511.15315's procdoc2.cls:77 does). The title-page reading's answer where its run cannot
 /// give one (`latex_constructs::title_page_reading`), and the answer before `\maketitle`.
 pub(crate) fn own_title_page_prints_author() -> Option<bool> {
-  if let Some(prints) = copy_title_page_prints(&T_CS!("\\@author")) {
+  let author = T_CS!("\\@author");
+  if let Some(prints) = copy_title_page_prints(&author) {
     return Some(prints);
   }
-  let own = |cs: &Token| body_from(cs, &[DefinitionOrigin::File, DefinitionOrigin::Document]);
-  let maketitle = T_CS!("\\@maketitle");
-  // (a `\@maketitle` of the file's or the document's own only where it is the page in force: the `\maketitle` that runs
-  // runs it, `own_maketitle`, TP1b)
-  let root = own(&T_CS!("\\lx@dropped@maketitle"))
-    .or_else(|| own(&maketitle).filter(|_| crate::latex_constructs::own_maketitle()))?;
-  let target = T_CS!("\\@author").get_cs_name();
+  let root = own_title_page()?;
   // (LaTeX's title page, which prints `\@author`: the kernel's `\maketitle` and `\@maketitle`, and a copy of either)
-  let latex_maketitle = T_CS!("\\maketitle");
+  let (latex_maketitle, maketitle) = (T_CS!("\\maketitle"), T_CS!("\\@maketitle"));
   let title_pages: Vec<Stored> = [latex_maketitle, maketitle]
     .iter()
     .filter_map(lookup_meaning)
@@ -8434,6 +8429,38 @@ pub(crate) fn own_title_page_prints_author() -> Option<bool> {
       _ => false,
     })
   };
+  own_title_page_reaches(root, &author, |cs| {
+    if is_title_page(cs) {
+      Some(Some(true))
+    } else if crate::latex_constructs::is_latex_maketitle(cs) {
+      // (LaTeX's own `\@maketitle` or the kernel's marker in it, by identity, reached directly, in an addition to it or
+      // in a `\let` copy: the class's page, which the declaration answers for)
+      Some(fm_author_tail_declared())
+    } else {
+      None
+    }
+  })
+}
+
+/// The title page a raw file or the document defined: the refused `\maketitle` (`\lx@dropped@maketitle`), else a
+/// `\@maketitle` of the file's or the document's own where it is the page in force (the `\maketitle` that runs runs it,
+/// `own_maketitle`, TP1b).
+fn own_title_page() -> Option<Tokens> {
+  let own = |cs: &Token| body_from(cs, &[DefinitionOrigin::File, DefinitionOrigin::Document]);
+  own(&T_CS!("\\lx@dropped@maketitle"))
+    .or_else(|| own(&T_CS!("\\@maketitle")).filter(|_| crate::latex_constructs::own_maketitle()))
+}
+
+/// Does the title page `root` read `target` in its live code (`reads_of_branches`, the switches as they are), or in a
+/// macro of a raw file's or the document's own it reaches? `reached` answers for a name none of them defined, where
+/// it knows (`Some`); else the walk goes on past it.
+fn own_title_page_reaches(
+  root: Tokens,
+  target: &Token,
+  reached: impl Fn(&Token) -> Option<Option<bool>>,
+) -> Option<bool> {
+  let own = |cs: &Token| body_from(cs, &[DefinitionOrigin::File, DefinitionOrigin::Document]);
+  let target = target.get_cs_name();
   let mut seen: FxHashSet<SymStr> = FxHashSet::default();
   let mut work = vec![root];
   while let Some(body) = work.pop() {
@@ -8447,17 +8474,24 @@ pub(crate) fn own_title_page_prints_author() -> Option<bool> {
       }
       match own(&cs) {
         Some(callee) => work.push(callee),
-        None if is_title_page(&cs) => return Some(true),
-        // (LaTeX's own `\@maketitle` or the kernel's marker in it, by identity, reached directly, in an addition to it or
-        // in a `\let` copy: the class's page, which the declaration answers for)
-        None if crate::latex_constructs::is_latex_maketitle(&cs) => {
-          return fm_author_tail_declared();
+        None => {
+          if let Some(answer) = reached(&cs) {
+            return answer;
+          }
         },
-        None => {},
       }
     }
   }
   Some(false)
+}
+
+/// Does the title page of the file's or the document's own lay out `target` itself: ascelike.cls:393/:411 print
+/// authblk's `\AB@authlist` in their `\@maketitle`, the names' labels with it, where authblk's `\@author` does not
+/// without an `\affil` (authblk.sty:168-171).
+pub fn own_title_page_reads(target: &Token) -> bool {
+  own_title_page()
+    .and_then(|root| own_title_page_reaches(root, target, |_| None))
+    .unwrap_or(false)
 }
 
 /// What `\@author` held when the frontmatter last took its authors: the value the kernel's `\author` stored
@@ -8983,6 +9017,8 @@ LoadDefinitions!({
     // The body is the abstract's, for [`refused_environment_definition`]: the kernel's abstract is no environment
     // frame (`\@currenvir` stays the enclosing one).
     assign_value("lx_in_kernel_abstract", true, Some(Scope::Local));
+    // (set across the page where the class's title block holds it, as REVTeX's: `set_abstract_width`)
+    crate::latex_constructs::set_abstract_width()?;
     if lookup_bool("lx_abstract_begun") {
       assign_value("lx_abstract_begun", false, Some(Scope::Global));
       assign_value("lx@until@begun", "abstract", Some(Scope::Local));

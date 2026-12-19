@@ -131,13 +131,7 @@ pub fn utf8_octets(lead: u8, args: &[ArgWrap]) -> Tokens {
     && let Some(ch) = text.chars().next()
     && bytes.len() == args.len() + 1
   {
-    // utf8.def:55-90: a declared `\u8:<bytes>` (`\DeclareUnicodeCharacter`,
-    // the `.dfu` files) wins over the plain character.
-    let u8_name = T_CS!(s!("\\u8:{}", ch));
-    if lookup_definition(&u8_name).ok().flatten().is_some() {
-      return Tokens!(u8_name);
-    }
-    return Tokens!(CharToken!(ch));
+    return utf8_char_tokens(ch);
   }
   let mut out = vec![CharToken!(lead as char)];
   for a in args {
@@ -146,6 +140,16 @@ pub fn utf8_octets(lead: u8, args: &[ArgWrap]) -> Tokens {
     }
   }
   Tokens::new(out)
+}
+
+/// A code point as utf8.def's octet readers yield it: a declared `\u8:<bytes>` (`\DeclareUnicodeCharacter`, the
+/// `.dfu` files; utf8.def:55-90) wins over the plain character.
+pub fn utf8_char_tokens(ch: char) -> Tokens {
+  let u8_name = T_CS!(s!("\\u8:{}", ch));
+  if lookup_definition(&u8_name).ok().flatten().is_some() {
+    return Tokens!(u8_name);
+  }
+  Tokens!(CharToken!(ch))
 }
 
 //**********************************************************************

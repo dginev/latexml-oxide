@@ -1,0 +1,19 @@
+% tufte's `\sidenote[<n>]` sets `\@thefnmark` at <n> in a group and calls `\@footnotetext` after it
+% (tufte-common.def:1065-1070), whose kernel definition prints `\@thefnmark` (latex.ltx:17658-17668): the note is
+% marked <n>, as its in-text mark, though the counter is restored.
+% witness: none in the corpus (the tufte papers 2004.05631, 2007.14442 give the offset only)
+% oracle:  pdflatex 0 `!`: "Aa1 Bb7 Cc2", margin notes "1 One.", "7 Seven.", "2 Two."
+% engines: rust MAIN1348 = 0 errors, marks ".0pt0", ".0pt0", ".45274pt-28"; perl not run
+% expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); marks 1, 7, 2
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<note mark="1" role="footnotetext" xml:id="Ch0.footnotex1">One.</note>`
+% row:     has `<note mark="7" role="footnotetext" xml:id="Ch0.footnotex2">Seven.</note>`
+% row:     has `<note mark="2" role="footnotetext" xml:id="Ch0.footnotex3">Two.</note>`
+% row:     lacks `.45274pt`
+\documentclass{tufte-book}
+\begin{document}
+Aa\sidenote{One.} Bb\sidenote[7]{Seven.} Cc\sidenote[2][-1cm]{Two.}
+\end{document}

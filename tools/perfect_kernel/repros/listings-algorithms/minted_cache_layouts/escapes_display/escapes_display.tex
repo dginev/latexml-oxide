@@ -1,0 +1,29 @@
+% witness: 2105.01632 (`\setminted{…mathescape=true}`: `-- $\otimes$-pairs` shown as code), 2409.09376 (`texcomments`)
+% oracle:  minted2.sty:640, :651-653 (`-P escapeinside`, `-P texcomments`, `-P mathescape`); Pygments copies the escaped
+%          TeX into the body, under `codes={\catcode`\$=3…}`. pdflatex (TL 2025, `\usepackage[frozencache]{minted2}`,
+%          -no-shell-escape): 0 `!`, "x = 1 # α value" "y = 2 # the β value" "z = 3 # γ" "w = 4 # plain" "v = 5 # cost"
+% engines: rust a73a3eae06a = p1.1/p1.2 coloured code `# $\alpha$ value`, `# the $\beta$ value`; MAIN1368 = α, β
+%          uncoloured (no cache read)
+% expect:  0 errors, 0 warnings; p1.1-p1.3 the listings path, α β γ typeset; p1.4, p1.5 (an escape key, no escape
+%          character in the code) coloured from the cache
+% status:  RED (a73a3eae06a) -> GREEN (MINTEDCACHEV2 fix round 1); guard
+%          perfect_kernel_batchmintedcachev2::minted_cache_declines_a_listing_whose_escape_passes_tex
+\documentclass{article}
+\usepackage[frozencache]{minted}
+\begin{document}
+\begin{minted}[mathescape]{python}
+x = 1 # $\alpha$ value
+\end{minted}
+\begin{minted}[texcomments]{python}
+y = 2 # the $\beta$ value
+\end{minted}
+\begin{minted}[escapeinside=||]{python}
+z = 3 # |$\gamma$|
+\end{minted}
+\begin{minted}[escapeinside=||]{python}
+w = 4 # plain
+\end{minted}
+\begin{minted}[mathescape]{python}
+v = 5 # cost
+\end{minted}
+\end{document}

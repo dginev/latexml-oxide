@@ -130,7 +130,9 @@ LoadDefinitions!({
     let mut closing = false;
     let mut found_end = false;
     let mut cell: Vec<Token> = Vec::new();
-    while let Some(t) = read_token()? {
+    // collcell.sty:91-93 looks with `\futurelet`, which reads on past the end of an `\input` file (tex.web §362): a
+    // table whose last cell the end of an `\input{rows}` cuts goes on in the file that input it (2606.22518).
+    while let Some(t) = read_token_across_input_ends()? {
       // One meaning lookup per token for the `\ifx` tests below.
       let named = t.meaning_name();
       let is = |cs: &Token| t.spelled_as(cs) || named.as_ref().is_some_and(|n| n.spelled_as(cs));

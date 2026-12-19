@@ -1,0 +1,16 @@
+% witness: HEPUNITSV1 (1.1.1 :90, :124, :151: `noprefixcmds` leaves the prefixed lengths, times, rates, barns and
+%          energies undefined)
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "Energy 3 eV, inverse eV−1. mm undefined; ns undefined; GeV
+%          undefined; eV defined."; TL 2025 pdflatex (2.0.0) 2 `!`, "mm defined; ns defined; GeV defined"
+% engines: rust MAIN1348 2 Errors (`\ERROR`, `\inveV`), each name defined
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage[noprefixcmds]{hepunits}
+\begin{document}
+Energy 3\,\eV, inverse \inveV.
+\ifdefined\mm mm defined\else mm undefined\fi;
+\ifdefined\ns ns defined\else ns undefined\fi;
+\ifdefined\GeV GeV defined\else GeV undefined\fi;
+\ifdefined\eV eV defined\else eV undefined\fi.
+\end{document}

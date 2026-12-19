@@ -1,0 +1,17 @@
+% shape:   authblk team-led labelled line with an `\affil` in the document, `\author[1,*]{Gemini Team, Google}\affil[1]{…}`
+% witness: 2312.11805 (the team-led line; the `\affil` a probe's)
+% oracle:  pdflatex 0 errors; "Gemini Team, Google1,*" over "1Mountain View": with an `\affil`, authblk prints the labels
+% engines: rust MAIN1362: two creators "Gemini Team" and "Google", each with Mountain View and the "∗" mark
+% expect:  0 errors, 0 warnings; one creator "Gemini Team" with the "∗" mark, affiliations "Google" and "Mountain View"
+%          (DG 2026-12-17 rulings 2-3; OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{authblk}
+\title{T}
+\author[1,*]{Gemini Team, Google}
+\affil[1]{Mountain View}
+\begin{document}
+\maketitle
+Text.
+\end{document}

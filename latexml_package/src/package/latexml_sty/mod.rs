@@ -118,6 +118,18 @@ LoadDefinitions!({
   DeclareOption!("noguesstabularheaders", {
     AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
   });
+  // The guess is read per tabular (Perl Alignment.pm:390), so these two options still mean something on a repeat load,
+  // the document's `\usepackage[noguesstabularheaders]{latexml}` after a preload (`--preload=ar5iv.sty`) has loaded
+  // latexml.sty: the loader's repeat recovery (`apply_repeat_options`) digests `\lx@repeat@latexml@<opt>` (issue 1393;
+  // beyond Perl, which keeps the first load's options: OXIDIZED_DESIGN_DIVERGENCES 1334) — only after a first load TeX
+  // never saw; after the document's own, its options stand, as in LaTeX.
+  AssignValue!("latexml.sty_repeat_only_after_unseen_load" => true, Scope::Global);
+  DefPrimitive!("\\lx@repeat@latexml@guesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => true, Scope::Global);
+  });
+  DefPrimitive!("\\lx@repeat@latexml@noguesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
+  });
 
   // Styling options (Perl PR #2767)
   DeclareOption!("authorsoneline", {
@@ -453,11 +465,11 @@ LoadDefinitions!({
   \def\zh{\ltj@dimen@zh}%
   \def\ltj@zw{\ltj@dimen@zw}%
   \def\ltj@zh{\ltj@dimen@zh}%
-  \def\ltjgetparameter##1{\z@}%
-  \def\ltjsetparameter##1{}%
+  \def\ltjgetparameter#1{\z@}%
+  \def\ltjsetparameter#1{}%
 }
 \AddToHook{package/lltjfont/after}{%
-  \DeclareRobustCommand\fontfamily[1]{\edef\f@family{##1}}%
+  \DeclareRobustCommand\fontfamily[1]{\edef\f@family{#1}}%
   % lltjfont.sty:384's kanji selection reads LuaTeX's font tables, which the bridge has not (kksymbols-doc)
   \RemoveFromHook{selectfont}[luatexja]%
 }
@@ -792,6 +804,12 @@ LoadDefinitions!({
   ] {
     if let Some(v) = lookup_value(&s!("KV@LTXML@{}", kv_name)) {
       let val = v.to_string().trim().to_string();
+      // Perl L89: `dpi=` is also the engine's `DPI`, which `pxValue` reads, so a picture is drawn at it.
+      if *pi_name == "DPI"
+        && let Some(dpi) = val.parse::<f64>().ok().filter(|&dpi| dpi > 0.0)
+      {
+        assign_value("DPI", Stored::Number(Number(dpi.round() as i64)), None);
+      }
       if !val.is_empty() {
         at_begin_document(Invocation!(T_CS!("\\lx@save@parameter"), vec![
           Some(mouth::tokenize_internal(TeXString::assembled(

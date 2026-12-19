@@ -1,0 +1,25 @@
+% witness: 2403.16341, 2109.12570, 1807.03757 (`gobble` under minted 2 and 3)
+% oracle:  minted2.sty:648 `-F gobble:n` (Pygments GobbleFilter: the first n characters of each line), bypassed under
+%          `escapeinside` (pygments cmdline.py:398, :486 `LatexEmbeddedLexer`). Bodies made with pygmentize 2.19;
+%          listing9 is a stale un-gobbled body. pdflatex (TL 2025, `\usepackage[frozencache]{minted2}`,
+%          -no-shell-escape): 0 `!`, "port os" "def f():" "    return 1" "x = 1", reading listing1-3 only
+% engines: rust 30a94bb3e11 = p1.1 the stale `import os` coloured, p1.2 uncoloured, p1.3 coloured; MAIN1368 =
+%          uncoloured, p1.3 `= 1`
+% expect:  0 errors, 0 warnings; p1.1 `port os`, p1.2 `def f():` / `return 1`, p1.3 `x = 1` (un-gobbled, as Pygments
+%          wrote it under `escapeinside`) coloured from listing1-3
+% status:  RED (30a94bb3e11) -> GREEN (MINTEDCACHEV2 r2); guard
+%          perfect_kernel_batchmintedcachev2::minted_cache_key_drops_the_gobbled_columns
+\documentclass{article}
+\usepackage[frozencache]{minted}
+\begin{document}
+\begin{minted}[gobble=2]{python}
+import os
+\end{minted}
+\begin{minted}[gobble=2]{python}
+  def f():
+      return 1
+\end{minted}
+\begin{minted}[gobble=2,escapeinside=||]{python}
+x = 1
+\end{minted}
+\end{document}

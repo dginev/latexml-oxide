@@ -1,0 +1,32 @@
+% witness: 2405.03553 (the hidden-end lines ALGXRETURNEND opens)
+% oracle:  pdflatex 0 errors; "1: while c do", "2: a", "3: while d do", "4: b", "5: while e do", "6: c", "7: z" with
+%          no gap: a \color, a \hspace in a \textcolor, a \tikzmark after a hidden end set no ink; then "1: while c
+%          do", "2: a", a 1em rule on its own line, "3: z"
+% engines: rust ALGXRETURNEND r0: an empty unnumbered line after each of the first three hidden ends; MAIN1348 no
+%          hidden-end line at all (the rule joins line 2)
+% expect:  0 errors; seven numbered listinglines; the rule's line kept, untagged
+% status:  RED (ALGXRETURNEND r0) -> GREEN (ALGXRETURNEND r1)
+\documentclass{article}
+\usepackage[noend]{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{tikzmark}
+\begin{document}
+\begin{algorithmic}[1]
+\While{c}
+\State a
+\EndWhile\color{red}
+\While{d}
+\State b
+\EndWhile\textcolor{blue}{\hspace{1em}}
+\While{e}
+\State c
+\EndWhile\tikzmark{x}
+\State z
+\end{algorithmic}
+\begin{algorithmic}[1]
+\While{c}
+\State a
+\EndWhile\rule{1em}{1pt}
+\State z
+\end{algorithmic}
+\end{document}

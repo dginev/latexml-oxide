@@ -1,0 +1,21 @@
+% witness: none (review probes z3, z8 of ZREFCLEVER r0)
+% oracle:  pdflatex 0 errors (two runs); "See section 1, section 1, section 2."
+% engines: rust ZREFCLEVER r0 = "See 1, 1, problem 2."
+% expect:  0 errors; a label the kernel puts on an object that already has zref-clever's names (here a raw
+%          `\refstepcounter` of an unnamed counter in section 1, and of a named one in section 2) does not replace
+%          them: the object keeps its first label's names
+% status:  RED (ZREFCLEVER r0) -> GREEN (ZREFCLEVER r1)
+\documentclass{article}
+\usepackage{zref-clever}
+\newcounter{foo}
+\newcounter{problem}
+\newenvironment{problem}{\par\refstepcounter{problem}\textbf{Problem \theproblem.}}{\par}
+\zcRefTypeSetup{problem}{Name-sg=Problem,name-sg=problem,Name-pl=Problems,name-pl=problems}
+\begin{document}
+\section{A}\label{sec:a}\label{sec:a2}
+\refstepcounter{foo}\label{foo:a}
+\section{B}\label{sec:b}
+\begin{problem}\label{pr:a}Solve it.\end{problem}
+
+See \zcref{sec:a}, \zcref{sec:a2}, \zcref{sec:b}.
+\end{document}

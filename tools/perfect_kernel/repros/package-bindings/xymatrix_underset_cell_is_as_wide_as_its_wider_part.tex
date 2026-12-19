@@ -1,0 +1,20 @@
+% amsmath.sty:917-918 `\underset` is `\mathop{\kern\z@#2}\limits_{#1}`: TeX stacks the script under the base and the
+% cell is as wide as the wider part (tex.web §750). Measured as the sum of its parts (Perl Whatsit.pm:252-255, no
+% sizer), the column passed 327.68pt and xy's x100 cotangent step (xymatrix.tex:201-202) overflowed.
+% witness: 0810.1785 (an \underset cell in a two-row \xymatrix)
+% oracle:  pdflatex 0 errors; both diagrams the same size (the second is amsmath's own expansion of the first)
+% engines: rust (MAIN1387) = 2 errors "Dimension too large.", pictures 618.59 and 345.68 wide; perl = 0 errors
+%          (it never checks the overflow; it measures the same sum)
+% expect:  0 errors, 0 warnings; both pictures 345.68 wide
+% status:  GREEN (XYSTACKSIZER; guard perfect_kernel_batchxystacksizer::underset_cell_is_as_wide_as_its_wider_part)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{
+\underset{abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij}{abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij} \ar[d] \\
+B }\]
+\[\xymatrix{
+\mathop{\kern0pt abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij}\limits_{abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij} \ar[d] \\
+B }\]
+\end{document}

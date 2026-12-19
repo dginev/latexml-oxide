@@ -799,14 +799,19 @@ pub fn kernel_chapter_with_warning(category: &str, message: &str) -> Result<Toke
 /// `"</ltx:acknowledgements>"`): closes the open `ltx:acknowledgements`. When a sectional unit, a bibliography or a float
 /// closed it already (the element auto-closes; pdflatex prints the environment whole), the end passes and a Warning
 /// names the element that follows it: a `\section*` in `{acks}` (2402.11895), a `\bibliography` in aa's
-/// `{acknowledgements}` (0709.0411). OXIDIZED_DESIGN_DIVERGENCES #1275.
+/// `{acknowledgements}` (0709.0411). OXIDIZED_DESIGN_DIVERGENCES #1275. With none in the document, the begin opened
+/// none — a class redefined it (openjournal.cls:716-717 over revtex4-1) — and the end passes silently, as revtex's `\par`
+/// (revtex4-2.cls:6586-6588); Perl errs (KNOWN_PERL_ERRORS 1491): 2605.05203, 2605.14065, 2606.04578, 2606.06270,
+/// 2606.17270.
 pub fn end_acknowledgements(document: &mut Document, env: &str) -> Result<()> {
   let current = document.get_node().clone();
   if document
     .findnode("ancestor-or-self::ltx:acknowledgements", Some(&current))
     .is_none()
-    && let Some(acks) = document.findnode("(//ltx:acknowledgements)[last()]", None)
   {
+    let Some(acks) = document.findnode("(//ltx:acknowledgements)[last()]", None) else {
+      return Ok(());
+    };
     let after = document
       .findnode("following::*[1]", Some(&acks))
       .map_or_else(|| current.get_name(), |n| n.get_name());

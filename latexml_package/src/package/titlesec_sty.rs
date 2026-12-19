@@ -47,6 +47,103 @@ fn held_by_titlesec(sec: &str, held: Vec<Token>, released: Vec<Token>) -> Tokens
   Tokens::new(tokens)
 }
 
+/// The first `n` undelimited arguments in `tokens`, as TeX reads them (tex.web §392-399: spaces skipped, a group's
+/// contents, else one token), and what follows them; `None` when the list runs out or meets an unbalanced `}`.
+fn undelimited_args(tokens: &[Token], n: usize) -> Option<(Vec<Vec<Token>>, &[Token])> {
+  let (mut args, mut rest) = (Vec::with_capacity(n), tokens);
+  for _ in 0..n {
+    rest = &rest[rest
+      .iter()
+      .take_while(|t| t.get_catcode() == Catcode::SPACE)
+      .count()..];
+    let (first, after) = rest.split_first()?;
+    match first.get_catcode() {
+      Catcode::END => return None,
+      Catcode::BEGIN => {
+        let mut depth = 0usize;
+        let close = after.iter().position(|t| match t.get_catcode() {
+          Catcode::BEGIN => {
+            depth += 1;
+            false
+          },
+          Catcode::END if depth == 0 => true,
+          Catcode::END => {
+            depth -= 1;
+            false
+          },
+          _ => false,
+        })?;
+        args.push(after[..close].to_vec());
+        rest = &after[close + 1..];
+      },
+      _ => {
+        args.push(vec![*first]);
+        rest = after;
+      },
+    }
+  }
+  Some((args, rest))
+}
+
+/// Defines `\ttlf@<key>` = `\ttlh@<shape>{format}{label}{sep}{before}{after}`, the record titlesec keeps of a title
+/// format (titlesec.sty:676-683, :713-723), which a document may read as data (2605.12333, 2606.11041 take its format
+/// with `\@secondofsix`); under `explicit` it takes the title as `#1`. A shape first used makes `\ttlh@<shape>` its
+/// `\ttlhx@<shape>` (:700-712).
+fn define_ttlf(key: &str, shape: &str, items: [&[Token]; 5], takes_title: bool) -> Result<()> {
+  let shape = if shape.is_empty() { "hang" } else { shape };
+  let ttlh = T_CS!(s!("\\ttlh@{shape}"));
+  if lookup_meaning(&ttlh).is_none()
+    && let Some(shared) = lookup_meaning(&T_CS!(s!("\\ttlhx@{shape}")))
+  {
+    assign_meaning(&ttlh, shared, Some(Scope::Global));
+  }
+  let mut body = vec![ttlh];
+  for item in items {
+    body.push(T_BEGIN!());
+    body.extend_from_slice(item);
+    body.push(T_END!());
+  }
+  let params = if takes_title {
+    convert_latex_args(1, None)?
+  } else {
+    None
+  };
+  def_macro(T_CS!(s!("\\ttlf@{key}")), params, Tokens::new(body), None)
+}
+
+/// `\titleformat*`'s record (titlesec.sty:672-683 `\ttl@format@si`): `\ttlf@<sec>` with `format` for its second item,
+/// defined as `\lx@titlesec@star@ttlf`; `false` when there is no five-item record to change (titlesec errs, "Not
+/// allowed in `easy' settings", :674-678).
+fn ttl_format_si(sec: &str, format: &Tokens) -> Result<bool> {
+  let Some(Stored::Expandable(old)) = lookup_meaning(&T_CS!(s!("\\ttlf@{sec}"))) else {
+    return Ok(false);
+  };
+  let Some(ExpansionBody::Tokens(body)) = old.get_expansion() else {
+    return Ok(false);
+  };
+  let Some((shape, rest)) = body.unlist_ref().split_first() else {
+    return Ok(false);
+  };
+  let Some((items, [])) = undelimited_args(rest, 5) else {
+    return Ok(false);
+  };
+  let mut new = vec![*shape, T_BEGIN!()];
+  new.extend(format.unlist_ref().iter().copied());
+  new.push(T_END!());
+  for item in &items[1..] {
+    new.push(T_BEGIN!());
+    new.extend_from_slice(item);
+    new.push(T_END!());
+  }
+  def_macro(
+    T_CS!("\\lx@titlesec@star@ttlf"),
+    old.get_parameters().cloned(),
+    Tokens::new(new),
+    None,
+  )?;
+  Ok(true)
+}
+
 /// The sectioning commands titlesec takes over at its load (titlesec.sty:1640-1677 `\titleclass`).
 const TITLESEC_CLASSED: [&str; 5] = [
   "section",
@@ -125,9 +222,17 @@ LoadDefinitions!({
   DefMacro!("\\lx@titleformat@star {}{}", sub[(cmd, format)] {
     let cs_str = cmd.to_string();
     let sec = cs_str.strip_prefix('\\').unwrap_or(&cs_str).to_string();
+    // The record's second item is the new format, set after the heading's format below (which also writes it).
+    let record = if ttl_format_si(&sec, &format)? {
+      mouth::tokenize_internal(TeXString::assembled(s!(
+        "\\expandafter\\let\\csname ttlf@{sec}\\endcsname\\lx@titlesec@star@ttlf"
+      ))).unlist()
+    } else {
+      vec![]
+    };
     // (titlesec stores a format for a command it no longer holds, which nothing reads)
     if !titlesec_holds(&sec) {
-      return Ok(Tokens!());
+      return Ok(Tokens::new(record));
     }
     let extracted = matches!(
       sec.as_str(),
@@ -171,6 +276,7 @@ LoadDefinitions!({
       tokens.extend(format.unlist());
       tokens.push(T_END!());
     }
+    tokens.extend(record);
     Ok(Tokens::new(tokens))
   });
   // The format alone, with the shape class a `\titleformat` recorded.
@@ -223,6 +329,15 @@ LoadDefinitions!({
       }
       suffix.push_str(if k == "numberless" && swa { "/*" } else { "" });
     }
+    let named = named.trim();
+    let sec = named.strip_prefix('\\').unwrap_or(named);
+    // The record, kept whatever reads it (titlesec.sty:713-723); a parameter reference outside `explicit` is the error
+    // below, after which the title is the author's `#1`.
+    let takes_title = lookup_bool("titlesec_explicit")
+      || [&format, &label, &sep, &before, &after].iter().any(|part| has_parameter_reference(part.unlist_ref()));
+    let items: [&[Token]; 5] =
+      [format.unlist_ref(), label.unlist_ref(), sep.unlist_ref(), before.unlist_ref(), after.unlist_ref()];
+    define_ttlf(&s!("{sec}{suffix}"), shape.to_string().trim(), items, takes_title)?;
     // Only "", `/*`, `/odd` and `/odd/*` are looked up (`\ttl@trylist` :1462-1471); a page has no parity in HTML and
     // one-sided titlesec fetches only `/odd` (`\ttlp@fetch`, :1497): any other suffix is never used.
     let numberless_key = match suffix.strip_prefix("/odd").unwrap_or(&suffix) {
@@ -230,8 +345,6 @@ LoadDefinitions!({
       "/*" => true,
       _ => return Ok(vec![]),
     };
-    let named = named.trim();
-    let sec = named.strip_prefix('\\').unwrap_or(named);
     // (titlesec stores a format for a command it no longer holds, which nothing reads)
     if !titlesec_holds(sec) {
       return Ok(vec![]);
@@ -566,6 +679,48 @@ LoadDefinitions!({
   // format's before-code (read by `\lx@titleformat`).
   if titlesec_opts.split(',').any(|o| o.trim() == "explicit") {
     assign_value("titlesec_explicit", true, Some(Scope::Global));
+  }
+  // The shapes (titlesec.sty:740-1029) set a title from eight items; here a `\ttlf@<sec>` record names one only as data,
+  // the heading being the binding's `\format@title@<sec>`.
+  RawTeX!(r"\def\ttlh@display#1#2#3#4#5#6#7#8{}
+\def\ttlh@hang#1#2#3#4#5#6#7#8{}
+\def\ttlh@runin#1#2#3#4#5#6#7#8{}
+\gdef\ttlhx@block#1#2#3#4#5#6#7#8{}
+\gdef\ttlhx@frame#1#2#3#4#5#6#7#8{}
+\gdef\ttlhx@leftmargin#1#2#3#4#5#6#7#8{}
+\let\ttlhx@margin\ttlhx@leftmargin
+\gdef\ttlhx@rightmargin#1#2#3#4#5#6#7#8{}
+\gdef\ttlhx@wrap#1#2#3#4#5#6#7#8{}
+\gdef\ttlhx@drop#1#2#3#4#5#6#7#8{}");
+  // titlesec's load records each standard command's format from its `\@startsection` call (`\ttl@extract`,
+  // :1541-1572, :1631-1635): `\titleformat\cmd[runin if the after-skip is negative]{<style>}{\@seccntformat{<name>}}
+  // {\z@}\ttl@passexplicit`, without setting the heading (`titlesec_formatted@<sec>` stays unset). The call is the
+  // definition titlesec replaced, else the command's own; the kernel's carries no style or skips (revtex4-2.cls:6628-6670
+  // differs from article.cls:302-321), so its record has an empty style and is run-in for a `\paragraph`, as both are.
+  let takes_title = lookup_bool("titlesec_explicit");
+  for sec in TITLESEC_CLASSED {
+    let call = |cs: String| match lookup_meaning(&T_CS!(cs)) {
+      Some(Stored::Expandable(def)) => match def.get_expansion() {
+        Some(ExpansionBody::Tokens(body)) => {
+          let body = body.unlist_ref();
+          body.iter().position(|t| *t == T_CS!("\\@startsection"))
+            .and_then(|at| undelimited_args(&body[at + 1..], 6)).map(|(args, _)| args)
+        },
+        _ => None,
+      },
+      _ => None,
+    };
+    let args = call(s!("\\lx@dropped@{sec}")).or_else(|| call(s!("\\{sec}")))
+      .unwrap_or_else(|| vec![ExplodeText!(sec), vec![], vec![], vec![], vec![], vec![]]);
+    let runin = match args[4].iter().find(|t| t.get_catcode() != Catcode::SPACE) {
+      Some(first) => *first == T_OTHER!("-"),
+      None => sec.ends_with("paragraph"),
+    };
+    let mut label = vec![T_CS!("\\@seccntformat"), T_BEGIN!()];
+    label.extend_from_slice(&args[0]);
+    label.push(T_END!());
+    let items: [&[Token]; 5] = [&args[5], &label, &[T_CS!("\\z@")], &[T_CS!("\\ttl@passexplicit")], &[]];
+    define_ttlf(sec, if runin { "runin" } else { "hang" }, items, takes_title)?;
   }
 });
 

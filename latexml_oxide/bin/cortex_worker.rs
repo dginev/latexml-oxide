@@ -1159,8 +1159,8 @@ fn parse_address_space(status: &str, limits: &str) -> Option<(u64, u64)> {
 fn unpack_archive(
   archive_path: &Path,
 ) -> Result<(TempDir, latexml_core::watchdog::RemoveOnExit, String), Box<dyn Error>> {
-  // The previous job's held archive warnings, when it failed before its report, are not this paper's.
-  latexml_core::common::error::clear_session_warnings();
+  // The previous job's held archive warnings and Info lines, when it failed before its report, are not this paper's.
+  latexml_core::common::error::clear_session_records();
   let tempdir = TempDir::new()?;
   let on_exit = latexml_core::watchdog::remove_on_exit(tempdir.path());
   let dest = tempdir.path();
@@ -1185,477 +1185,23 @@ fn unpack_archive(
   Ok((tempdir, on_exit, main_tex))
 }
 
-/// Faithful port of Perl Pack.pm detect_source / arXiv::FileGuess. A sibling of `latexml::main_tex::find_main_tex`, not
-/// a copy: it has no `ignore` directive and its own `invalid:` messages; the `00README` entries share its guard.
+/// The main `.tex` in `dir`, by the CLI's chooser `latexml::main_tex::find_main_tex` (Perl Pack.pm `detect_source`; the
+/// copy kept here lacked its `00README` `ignore` lines). Its failures become the `invalid:<what>: <message>` sentinels
+/// the job's error routing reads (0903.3183, 2307.10758: a bare `%auto-ignore` source converts, as Perl's).
 fn find_main_tex(dir: &Path) -> Result<String, Box<dyn Error>> {
-  use std::sync::LazyLock;
-
-  use regex::Regex;
-
-  // Phase I.1: Check 00README.json (2025 arXiv format)
-  if let Some(main_path) =
-    parse_readme_json(dir).and_then(|name| latexml::main_tex::readme_entry(dir, &name))
-  {
-    return Ok(main_path.to_string_lossy().to_string());
-  }
-
-  // Phase I.1.2: Check 00README.XXX (legacy arXiv format)
-  if let Some(content) = latexml::main_tex::readme_text(dir, "00README.XXX", true) {
-    for line in content.lines() {
-      let parts: Vec<&str> = line.split_whitespace().collect();
-      if parts.len() >= 2
-        && parts[1] == "toplevelfile"
-        && let Some(main_path) = latexml::main_tex::readme_entry(dir, parts[0])
-      {
-        return Ok(main_path.to_string_lossy().to_string());
-      }
-    }
-  }
-
-  // Phase I.2: Heuristic detection (ported from arXiv::FileGuess via Pack.pm)
-  // Perl Pack.pm L25 TEX_EXT = qr/\.(?:[tT](:?[eE][xX]|[xX][tT])|ltx|LTX)$/
-  // → .tex, .txt, .ltx (case-insensitive).
-  fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool) {
-    if let Ok(entries) = fs::read_dir(dir) {
-      for entry in entries.flatten() {
-        let path = entry.path();
-        // Real directories only, as Perl's walk does (Util/Pack/Dir.pm:45, File::Find without `follow`): a link to
-        // a directory (an archive's `a -> .`) would cycle without end.
-        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-          collect_tex_files(&path, files, fallback);
-        } else if path.is_dir() {
-          continue;
-        } else if !fallback {
-          if path.extension().is_some_and(|e| {
-            let e = e.to_ascii_lowercase();
-            e == "tex" || e == "txt" || e == "ltx"
-          }) {
-            files.push(path);
-          }
-        } else {
-          // Perl Pack/Dir.pm L47 fallback: `!/\./ || /\.[^.]{4,}$/`
-          //   → files with no extension, or with extension ≥4 chars.
-          // arxiv 0908.4110 ships a bare "birkhoffproofrev1" LaTeX source.
-          let ext_opt = path.extension().and_then(|e| e.to_str());
-          let keep = match ext_opt {
-            None => true,
-            Some(ext) => ext.len() >= 4,
-          };
-          if keep {
-            files.push(path);
-          }
-        }
-      }
-    }
-  }
-
-  // Skip files whose magic bytes identify them as PDF (e.g. arXiv source
-  // archives that contain a PDF mis-named with a `.tex` extension). Perl
-  // Pack.pm doesn't probe for this, but treating a PDF as TeX produces
-  // thousands of spurious parse errors, so emit the Perl-canonical
-  // `Fatal:invalid:not_tex_source` (status 3) and bail.
-  fn is_pdf_magic(path: &Path) -> bool {
-    let mut buf = [0u8; 5];
-    if let Ok(mut f) = File::open(path) {
-      use std::io::Read;
-      if f.read(&mut buf).is_ok_and(|n| n == 5) {
-        return &buf == b"%PDF-";
-      }
-    }
-    false
-  }
-
-  // (a link leading out of the source is no candidate, as `latexml::main_tex`'s collection rules)
-  let inside = |file: &PathBuf| latexml_core::util::pathname::opens_inside(file, dir) == Some(true);
-  let mut tex_files: Vec<PathBuf> = Vec::new();
-  collect_tex_files(dir, &mut tex_files, false);
-  tex_files.retain(inside);
-  let candidates_before_pdf_filter = tex_files.len();
-  tex_files.retain(|p| !is_pdf_magic(p));
-  if tex_files.is_empty() && candidates_before_pdf_filter > 0 {
-    return Err(
+  match latexml::main_tex::find_main_tex(dir, true) {
+    Ok(main) => Ok(main.to_string_lossy().to_string()),
+    Err(reason) if reason.starts_with("Fatal:invalid:not_tex_source") => Err(
       "invalid:not_tex_source: PDF magic detected in source file (no TeX-format files in archive)"
         .into(),
-    );
+    ),
+    Err(reason) if reason.starts_with("No .tex files") => {
+      Err("invalid:no_tex_source: no .tex files found in archive".into())
+    },
+    Err(reason) if reason.starts_with("No viable") => Err("invalid:no_viable_tex: .tex file(s) present but none is convertible LaTeX (PostScript/binary/encrypted source)".into()),
+    // A message the chooser does not give today: Perl's category for a source with no main file (Core.pm:136).
+    Err(reason) => Err(format!("invalid:empty_input: {reason}").into()),
   }
-  if tex_files.is_empty() {
-    collect_tex_files(dir, &mut tex_files, true);
-    tex_files.retain(|p| inside(p) && !is_pdf_magic(p));
-  }
-  if tex_files.is_empty() {
-    return Err("invalid:no_tex_source: no .tex files found in archive".into());
-  }
-
-  // Regexes for content-based detection (Perl Pack.pm L116-166)
-  static RE_AUTOIGNORE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%auto-ignore").unwrap());
-  static RE_TEXINFO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\\input texinfo").unwrap());
-  static RE_AUTOINCLUDE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%auto-include").unwrap());
-  static RE_FORMAT_HINT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\r?%&(\S+)").unwrap());
-  static RE_DOCCLASS: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?:^|\r)\s*\\document(?:style|class)").unwrap());
-  static RE_MAYBE_TEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?:^|\r)\s*\\(?:font|magnification|input|def|special|baselineskip|begin)").unwrap()
-  });
-  static RE_INPUT_INCLUDE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\\(?:input|include)(?:\s+|\{)([^ \}]+)").unwrap());
-  static RE_END_BYE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?:^|\r)\s*\\(?:end|bye)(?:\s|$)").unwrap());
-  static RE_END_BYE2: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\\(?:end|bye)(?:\s|$)").unwrap());
-  static RE_BEGIN_DOCUMENT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\\begin\s*\{document\}").unwrap());
-  static RE_MAC_TEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"\\input *(?:harv|lanl)mac|\\input\s+phyzzx").unwrap());
-  static RE_METAFONT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"beginchar\(").unwrap());
-  static RE_BIBTEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)(?:^|\r)@(?:book|article|inbook|unpublished)\{").unwrap());
-  static RE_UUENCODE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^begin \d{1,4}\s+\S+\r?$").unwrap());
-  static RE_WITHDRAWN: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"paper deliberately replaced by what little").unwrap());
-  static RE_AMSTEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^amstex$").unwrap());
-  // Perl Pack.pm L128: `s/\%[^\r]*//`. Strip a single `%`-comment, stopping at
-  // the next `\r` (or string end). \r-aware so bare-\r-line-ended files (Mac
-  // classic) — which Perl reads as one big <$fh> "line" — still expose any
-  // `\documentclass` that follows a stripped comment. A naive
-  // `raw_line.find('%').map(|p| &raw_line[..p])` truncates everything past
-  // the first `%`, hiding post-comment `\documentclass` on \r-only files.
-  // Witness: cond-mat0002096, 0708.2784 in 100k canvas.
-  static RE_STRIP_COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%[^\r]*").unwrap());
-
-  // Score each file: likelihood 0-3 (Perl: Main_TeX_likelihood)
-  let mut likelihood: rustc_hash::FxHashMap<PathBuf, f32> = rustc_hash::FxHashMap::default();
-  // Each entry is (vetoed_path, vetoer_path). A veto from a low-score
-  // wrapper file (e.g. a 2-line `\input{main}` shim) MUST NOT remove a
-  // high-score documentclass-bearing file from the candidate pool. The
-  // vetoer's score is known only after the scoring loop completes, so
-  // we record the vetoer and apply the veto post-loop with the score
-  // comparison. Witness 2307.13586.
-  let mut vetoed: Vec<(PathBuf, PathBuf)> = Vec::new();
-  // A driver with a `\begin{document}` line vetoes whatever the scores, as Perl's every veto does (Pack.pm:180-182):
-  // its `\input{preamble}` names the `\documentclass` file, which outscores it (1402.3465, 2503.12837, 1505.07539,
-  // hep-th0609123). Kept in step with `latexml::main_tex::find_main_tex` (guard
-  // `main_tex::tests::driver_vetoes_the_preamble_it_inputs`).
-  let mut drivers: std::collections::HashSet<PathBuf> = std::collections::HashSet::new();
-  // Phase D pre-screen: track sentinel reasons so the empty-candidates
-  // branch can return a categorized `Fatal:invalid:<reason>` (per
-  // SYNC_STATUS.md "Phase E asymptote: convert intractable papers to
-  // Fatal:invalid:<reason> via Phase D pre-screen"). Witness:
-  // 0903.3183.tex contains exactly `%auto-ignore` (12 bytes) — Perl
-  // skips, Rust pre-fix returned a generic "No viable .tex files"
-  // error indistinguishable from real failures.
-  let mut had_auto_ignore = false;
-
-  for tex_file in &tex_files {
-    if !tex_file.exists() {
-      continue;
-    }
-    let Ok(raw) = fs::read(tex_file) else {
-      continue;
-    };
-    let content = String::from_utf8_lossy(&raw);
-    let mut maybe_tex = false;
-    let mut maybe_tex_priority = false;
-    let mut maybe_tex_priority2 = false;
-    let mut determined = false;
-
-    for (lineno, raw_line) in content.lines().enumerate() {
-      let lineno1 = lineno + 1;
-      if lineno1 <= 10
-        && (RE_AUTOIGNORE.is_match(raw_line)
-          || RE_TEXINFO.is_match(raw_line)
-          || RE_AUTOINCLUDE.is_match(raw_line))
-      {
-        likelihood.insert(tex_file.clone(), 0.0);
-        if RE_AUTOIGNORE.is_match(raw_line) {
-          had_auto_ignore = true;
-        }
-        determined = true;
-        break;
-      }
-      if lineno1 <= 12
-        && let Some(cap) = RE_FORMAT_HINT.captures(raw_line)
-      {
-        let fmt = &cap[1];
-        if fmt == "latex209" || fmt == "biglatex" || fmt == "latex" || fmt == "LaTeX" {
-          likelihood.insert(tex_file.clone(), 3.0);
-        } else {
-          likelihood.insert(tex_file.clone(), 1.0);
-        }
-        determined = true;
-        break;
-      }
-      // Perl L128: strip ONE `%`-comment up to the next `\r`. `\r`-aware
-      // so bare-`\r` line-ended files (read as one big "line" in Perl
-      // because `$/=\n`) preserve subsequent `\r\documentclass` chunks.
-      let stripped: Cow<str> = RE_STRIP_COMMENT.replacen(raw_line, 1, "");
-      let line: &str = &stripped;
-
-      if RE_DOCCLASS.is_match(line) {
-        likelihood.insert(tex_file.clone(), 3.0);
-        determined = true;
-        break;
-      }
-      if RE_MAYBE_TEX.is_match(line) {
-        maybe_tex = true;
-      }
-      if RE_BEGIN_DOCUMENT.is_match(line) {
-        drivers.insert(tex_file.clone());
-      }
-      if let Some(cap) = RE_INPUT_INCLUDE.captures(line) {
-        maybe_tex = true;
-        let mut vetoed_name = cap[1].to_string();
-        if RE_AMSTEX.is_match(&vetoed_name) {
-          likelihood.insert(tex_file.clone(), 2.0);
-          determined = true;
-          break;
-        }
-        if !vetoed_name.contains('.') {
-          vetoed_name = vetoed_name.trim_end().to_string() + ".tex";
-        }
-        let base_dir = tex_file.parent().unwrap_or(dir);
-        // Tag veto with vetoer's path; we'll only honor the veto when
-        // the vetoer's eventual score >= vetee's score. Prevents a tiny
-        // wrapper file (`\input{main}`) from removing a documentclass-
-        // bearing main.tex from the candidate set. Witness 2307.13586.
-        vetoed.push((base_dir.join(&vetoed_name), tex_file.clone()));
-      }
-      if RE_END_BYE.is_match(line) {
-        maybe_tex_priority = true;
-      }
-      if RE_END_BYE2.is_match(line) {
-        maybe_tex_priority2 = true;
-      }
-      if RE_MAC_TEX.is_match(line) {
-        likelihood.insert(tex_file.clone(), 1.0);
-        determined = true;
-        break;
-      }
-      if RE_METAFONT.is_match(line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-      if RE_BIBTEX.is_match(raw_line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-      if RE_UUENCODE.is_match(raw_line) {
-        if maybe_tex_priority {
-          likelihood.insert(tex_file.clone(), 2.0);
-        } else if maybe_tex {
-          likelihood.insert(tex_file.clone(), 1.0);
-        } else {
-          likelihood.insert(tex_file.clone(), 0.0);
-        }
-        determined = true;
-        break;
-      }
-      if RE_WITHDRAWN.is_match(line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-    }
-    if !determined {
-      let score = if maybe_tex_priority {
-        2.0
-      } else if maybe_tex_priority2 {
-        1.5
-      } else if maybe_tex {
-        1.0
-      } else {
-        0.0
-      };
-      likelihood.insert(tex_file.clone(), score);
-    }
-  }
-
-  // Apply each veto only if the vetoer's score >= vetee's score.
-  // Honors the wrapper-vs-main-doc case (see `vetoed` declaration).
-  for (vetee, vetoer) in &vetoed {
-    let vetee_score = likelihood.get(vetee).copied().unwrap_or(0.0);
-    let vetoer_score = likelihood.get(vetoer).copied().unwrap_or(0.0);
-    if vetoer_score >= vetee_score || drivers.contains(vetoer) {
-      likelihood.remove(vetee);
-    }
-  }
-
-  // Filter to score > 0, sort by score descending
-  let mut candidates: Vec<PathBuf> = likelihood
-    .keys()
-    .filter(|f| likelihood[*f] > 0.0)
-    .cloned()
-    .collect();
-  candidates.sort_by(|a, b| likelihood[b].partial_cmp(&likelihood[a]).unwrap());
-  if candidates.is_empty() {
-    if had_auto_ignore {
-      // Perl-faithful: an arxiv `%auto-ignore` source still gets opened
-      // — the `%` line is a comment, the rest is empty, and Perl
-      // happily reports "Conversion complete: No obvious problems" with
-      // an empty XML body. Witness: 2307.10758 (a 12-byte `%auto-ignore`
-      // .tex). We were emitting `Fatal:invalid:auto-ignore` here, but
-      // that turned 90 wp4 corpus entries into hard failures vs Perl's
-      // OK. Fall through to pick the auto-ignore file and let the
-      // normal pipeline produce an empty document.
-      //
-      // File-pick: prefer the dirname-matching file (arxiv convention is
-      // `<id>/<id>.tex`); else the first listed file.
-      let dir_name = dir.file_name().and_then(|s| s.to_str()).unwrap_or_default();
-      let auto_ignore_main = tex_files
-        .iter()
-        .find(|p| {
-          p.file_stem()
-            .and_then(|s| s.to_str())
-            .is_some_and(|stem| stem == dir_name)
-        })
-        .cloned()
-        .or_else(|| tex_files.first().cloned());
-      if let Some(p) = auto_ignore_main {
-        return Ok(p.to_string_lossy().to_string());
-      }
-    }
-    return Err("invalid:no_viable_tex: .tex file(s) present but none is convertible LaTeX (PostScript/binary/encrypted source)".into());
-  }
-
-  // Keep only max-scoring candidates
-  let max_score = likelihood[&candidates[0]];
-  candidates.retain(|f| (likelihood[f] - max_score).abs() < f32::EPSILON);
-
-  // Heuristic 1: prefer shallowest path
-  if candidates.len() > 1 {
-    let min_depth = candidates
-      .iter()
-      .map(|f| f.strip_prefix(dir).unwrap_or(f).components().count())
-      .min()
-      .unwrap_or(0);
-    candidates.retain(|f| f.strip_prefix(dir).unwrap_or(f).components().count() == min_depth);
-  }
-
-  // NOTE: Perl Pack.pm L196-218 only applies these heuristics in this
-  // exact order: shallowest-path → PDF-like \includegraphics → .bbl →
-  // common-name (`main`/`ms`/`paper`.tex) → lexicographic. A previous
-  // "Heuristic 1.5" filtered candidates by filename keywords (template,
-  // elsdoc, readme) — but Perl doesn't have that filter, and the Perl-
-  // equivalent lexicographic tiebreaker handles the class-self-docs
-  // case correctly (e.g. 2107.07756: `quantum-template.tex` <
-  // `quantumarticle.tex` so the user's paper wins by lex order).
-  // Reverting to strict Perl-parity per feedback_prefer_root_cause
-  // guidance: prefer matching upstream heuristics over a hand-curated
-  // SURPASS-PERL filter that diverges from arXiv::FileGuess.
-
-  // Heuristic 2: prefer files with a matching .bbl file
-  // (.bbl is the strongest "this is the main file" signal — present
-  // only when the user has compiled the doc through bibtex/biber.)
-  // Was H3, swapped before .includegraphics: 2011.11637 ships
-  // arxiv_paper.tex (with arxiv_paper.bbl) AND cvpr.tex (CVPR template
-  // with .includegraphics + .pdf refs). The .pdf-includegraphics
-  // heuristic was eliminating arxiv_paper.tex and leaving the template
-  // cvpr.tex — which doesn't define `\eg` etc., causing R=many.
-  if candidates.len() > 1 {
-    let bbl_candidates: Vec<PathBuf> = candidates
-      .iter()
-      // (a `.bbl` that opens outside the tree is none: its existence there never picks the main file)
-      .filter(|f| inside(&f.with_extension("bbl")))
-      .cloned()
-      .collect();
-    if !bbl_candidates.is_empty() {
-      candidates = bbl_candidates;
-    }
-  }
-
-  // Heuristic 3: prefer files with PDF-like \includegraphics
-  // Perl Pack.pm L222-244 heuristic_check_for_pdftex: requires the
-  // strict form `\includegraphics[^%]*\.(pdf|png|gif|jpg)\s?\}` on a
-  // non-commented line, OR `\pdfoutput=1` in the first 5 such lines.
-  // The previous substring-based check (`contains("\\includegraphics")
-  // && contains(".pdf")`) was too lax: elsdoc.tex (1907.06674) has both
-  // tokens — `\includegraphics` examples in code samples, `.pdf` in
-  // unrelated discussion text — without any actual `\includegraphics
-  // {file.pdf}` invocation. Strict regex eliminates the false positive
-  // and aligns with arXiv::FileGuess.
-  static RE_INCLUDEGRAPHICS_PDF: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?im)^[^%\n\r]*\\includegraphics[^%\n\r]*\.(?:pdf|png|gif|jpg)\s?\}").unwrap()
-  });
-  static RE_PDFOUTPUT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^[^%\n\r]*\\pdfoutput(?:\s+)?=(?:\s+)?1").unwrap());
-  if candidates.len() > 1 {
-    let pdf_candidates: Vec<PathBuf> = candidates
-      .iter()
-      .filter(|f| {
-        fs::read(f).ok().is_some_and(|raw| {
-          let c = String::from_utf8_lossy(&raw);
-          if RE_INCLUDEGRAPHICS_PDF.is_match(&c) {
-            return true;
-          }
-          // Perl: $pdfoutput_checks >= 0 limits to first 5 matching candidate
-          // lines (any line matching `\pdfoutput=1`). Approximate by scanning
-          // the whole file — the regex requires non-commented context already.
-          RE_PDFOUTPUT.is_match(&c)
-        })
-      })
-      .cloned()
-      .collect();
-    if !pdf_candidates.is_empty() {
-      candidates = pdf_candidates;
-    }
-  }
-
-  // Heuristic 4: prefer common main file names
-  if candidates.len() > 1 {
-    let common: Vec<PathBuf> = candidates
-      .iter()
-      .filter(|f| {
-        f.file_name().is_some_and(|n| {
-          let n = n.to_str().unwrap_or("");
-          n == "main.tex" || n == "ms.tex" || n == "paper.tex"
-        })
-      })
-      .cloned()
-      .collect();
-    if !common.is_empty() {
-      candidates = common;
-    }
-  }
-
-  // Final tiebreaker: lexicographic order
-  candidates.sort();
-  Ok(candidates[0].to_string_lossy().to_string())
-}
-
-/// Parse 00README.json for toplevel source filename.
-fn parse_readme_json(dir: &Path) -> Option<String> {
-  let content = latexml::main_tex::readme_text(dir, "00README.json", true)?;
-  let sources_start = content.find("\"sources\"")?;
-  let rest = &content[sources_start..];
-  let arr_start = rest.find('[')?;
-  let arr_end = rest.find(']')?;
-  let arr = &rest[arr_start + 1..arr_end];
-  for obj_str in arr.split('}') {
-    if !obj_str.contains("\"toplevel\"") {
-      continue;
-    }
-    if let Some(fn_pos) = obj_str.find("\"filename\"") {
-      let after_key = &obj_str[fn_pos + 10..];
-      let after_key = after_key.trim_start();
-      let after_key = after_key.strip_prefix(':')?;
-      let after_key = after_key.trim_start();
-      let after_key = after_key.strip_prefix('"')?;
-      let mut result = String::new();
-      for ch in after_key.chars() {
-        match ch {
-          '"' => break,
-          '\\' => continue,
-          c => result.push(c),
-        }
-      }
-      if !result.is_empty() {
-        return Some(result);
-      }
-    }
-  }
-  None
 }
 
 /// A process-unique temp path for a packed result archive. Combines the PID
@@ -2664,6 +2210,92 @@ mod archive_tests {
     );
     let (tempdir, _on_exit, main) = unpack_archive(&tar).unwrap();
     assert_eq!(Path::new(&main), tempdir.path().join("main.tex"));
+  }
+
+  /// The worker picks the main file by the CLI's chooser: a preamble with its own `\documentclass` loses to the document
+  /// beside it (1710.02427), flatex's `main.flt` is a source (1606.05250, ar5iv issue 537), a `00README` `ignore` line
+  /// is honoured, and an archive with no LaTeX document stays `invalid:no_tex_source`.
+  #[test]
+  fn the_worker_picks_the_main_file_by_the_shared_chooser() {
+    let root = tempfile::tempdir().unwrap();
+    let doc = "\\documentclass{article}\n\\begin{document}\nBODY\n\\end{document}\n";
+    let preamble = "\\documentclass{article}\n\\usepackage{amsmath}\n";
+    let body = "\\begin{document}\nBODY\n\\end{document}\n";
+    type Row<'a> = (&'a str, &'a [(&'a str, &'a str)], &'a str);
+    let rows: &[Row<'_>] = &[
+      (
+        "preamble.tar",
+        &[("a-preamble.tex", preamble), ("paper.tex", doc)],
+        "paper.tex",
+      ),
+      (
+        "flatex.tar",
+        &[
+          ("main.flt", doc),
+          ("main.bbl", ""),
+          ("emnlp.sty", "\\def\\x{}\n"),
+        ],
+        "main.flt",
+      ),
+      (
+        "ignore.tar",
+        &[
+          ("main.tex", doc),
+          ("old.tex", doc),
+          ("00README.XXX", "main.tex ignore\n"),
+        ],
+        "old.tex",
+      ),
+      // A main whose `\begin{document}` sits in the file it reads in, named as pdflatex resolves it: `body.sec.tex` for
+      // `body.sec`, a quoted name with a blank, `\include{body.inc}`'s `body.inc.tex` (the MAINPICK r2 review's f5, f8).
+      (
+        "dotted-input.tar",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body.sec}\n"),
+          ("body.sec.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "quoted-input.tar",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{\"my body\"}\n",
+          ),
+          ("my body.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "include.tar",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\include{body.inc}\n",
+          ),
+          ("body.inc", "Preamble.\n"),
+          ("body.inc.tex", body),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+    ];
+    for (name, files, pick) in rows {
+      let tar = write_tar(root.path(), name, files, &[]);
+      let (tempdir, _on_exit, main) = unpack_archive(&tar).unwrap();
+      assert_eq!(Path::new(&main), tempdir.path().join(pick), "{name}");
+    }
+    let tar = write_tar(
+      root.path(),
+      "none.tar",
+      &[("x.sty", "\\def\\x{}\n"), ("main.bbl", "")],
+      &[],
+    );
+    let err = unpack_archive(&tar).err().unwrap().to_string();
+    assert_eq!(err, "invalid:no_tex_source: no .tex files found in archive");
   }
 
   /// A job whose archive unpacked with a held Warning (a link leaving the source) and then failed before its report

@@ -1,0 +1,15 @@
+% shape:   a team after two names and its organisation, `\author{Ann Able, Bob Baker, Gemini Team, Google}`
+% witness: probe (the scope edge of 2312.11805's team-led reading; the comma-joined group of fmw_art_comma_company_group)
+% oracle:  pdflatex 0 errors; "Ann Able, Bob Baker, Gemini Team, Google" on one line
+% engines: rust MAIN1362: two creators, "Gemini Team, Google" Bob Baker's affiliation
+% expect:  0 errors, 0 warnings; as MAIN1362 (no-regression guard: a team not leading the line keeps the comma-joined
+%          group reading, DG ruling 2026-11-27 TEAMAUTH fix1 rule 2)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Ann Able, Bob Baker, Gemini Team, Google}
+\maketitle
+Text.
+\end{document}

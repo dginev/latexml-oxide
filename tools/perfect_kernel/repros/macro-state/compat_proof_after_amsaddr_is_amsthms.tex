@@ -1,0 +1,14 @@
+% mechanism: amsaddr loads ams_support, the binding the AMS classes share, but is no AMS class: it never lets \proof
+%   to \relax, so amsthm after it under \documentstyle keeps its {proof} (amsthm.sty:431). The no-proof flag is set
+%   by the AMS class bindings (ams_support_sty.rs `mark_ams_class_compatibility`), not by ams_support.
+% witness: review of NEWENVCOMPAT round 1 (synthetic; the \newcommand\email only silences amsaddr's \renewcommand)
+% oracle:  pdflatex: 0 "!"; "A Proof. Body. [qed] B"
+% engines: rust MAIN1375: amsthm's proof; NEWENVCOMPAT 14635d3f5f1: Error:undefined:{proof}, no proof;
+%          perl 0.8.8: Error:undefined:{proof}, no proof (KNOWN_PERL_ERRORS #1482)
+% expect:  0 errors, 0 warnings; one <proof> titled "Proof." holding "Body.∎"
+% status:  GREEN (MAIN1375) -> RED (14635d3f5f1) -> GREEN (NEWENVCOMPAT round 2)
+\newcommand\email{}
+\documentstyle[amsaddr,amsthm]{article}
+\begin{document}
+A \begin{proof}Body.\end{proof} B
+\end{document}

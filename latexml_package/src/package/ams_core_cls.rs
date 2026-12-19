@@ -3,6 +3,8 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: ams_core.cls.ltxml — common support for amsart, amsproc, amsbook
+  // The class's `{titlepage}` keeps the page's columns (amsart.cls:866-868, amsproc.cls:803-805: `\clearpage` only).
+  declare_titlepage_keeps_columns();
 
   //======================================================================
   // Document structure.
@@ -19,7 +21,7 @@ LoadDefinitions!({
     "portrait",
     "draft", "final", "e-only",
     "titlepage", "notitlepage",
-    "openright", "openany", "onecolumn", "twocolumn",
+    "openright", "openany",
     "nomath", "noamsfonts", "psamsfonts",
     "centertags", "tbtags",
     "makeidx",
@@ -45,16 +47,28 @@ LoadDefinitions!({
   DeclareOption!("oneside", r"\@twosidefalse\@mparswitchfalse");
   DeclareOption!("twoside", r"\@twosidetrue\@mparswitchtrue");
   RawTeX!(r"\@twosidetrue\@mparswitchtrue");
+  // amsart.cls:151-152 (amsbook.cls:122-123, amsproc.cls:129-130) set the column flag.
+  DeclareOption!("onecolumn", r"\@twocolumnfalse");
+  DeclareOption!("twocolumn", r"\@twocolumntrue");
   // The size options are the class's (ams_support_sty.rs `declare_ams_size_options`).
   ams_support_sty::declare_ams_size_options()?;
   ProcessOptions!();
+  let twocolumn = if_condition(&T_CS!("\\if@twocolumn"))?.unwrap_or(false);
 
   // I think all options are (non)handled above, so don't need to pass any.
   // The size option set `\@ptsize` (amsart.cls:258-296); the article binding resets it (article_cls.rs), the class
   // loading no base class.
   RawTeX!(r"\let\lx@ams@ptsize\@ptsize");
   LoadClass!("article");
+  // The classes' page in two columns (amsart.cls:231-232, amsbook.cls:202-203, amsproc.cls:209-210 `\textwidth=30pc`,
+  // `\columnsep=10pt`; `declare_panel_page`), as pdflatex gives it at every size: 360pt in two 175pt columns.
+  if twocolumn {
+    RawTeX!(r"\global\@twocolumntrue");
+    declare_panel_page(175.0, 360.0, true)?;
+  }
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
+  ams_support_sty::declare_ams_normal_size()?;
+  ams_support_sty::mark_ams_class_compatibility();
   RequirePackage!("ams_support");
   // amsart.cls:251-252: the class's own indent, after the base class's size file (amsproc_cls.rs sets its 18pt).
   RawTeX!(r"\parindent=\normalparindent");

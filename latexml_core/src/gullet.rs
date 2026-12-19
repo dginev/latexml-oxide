@@ -687,7 +687,31 @@ pub fn abandon_argument_at_par(par: Token, inserted: bool) {
 /// §395): a right brace met while a macro's arguments are read, delimited or not.
 #[inline]
 pub fn is_extra_brace_in_argument(token: &Token) -> bool {
-  token.get_catcode() == Catcode::END && scanner_status() == ScannerStatus::Matching
+  token.get_catcode() == Catcode::END
+    && scanner_status() == ScannerStatus::Matching
+    && !brace_taken_in_bib_field()
+}
+
+/// Bound while a `.bib` is digested (latexml_engine bibtex.rs `{bibtex@bibliography}`), to each `{bib@entry}`'s key.
+pub const BIB_FIELD_DATA: &str = "lx@bib@field@data";
+
+/// In a `.bib` field ([`BIB_FIELD_DATA`]) a `}` met by an argument scan is taken as the argument, as Perl's readArg
+/// does (Gullet.pm:732), with a Warning: a field is data arXiv's build never reads (OXIDIZED_DESIGN_DIVERGENCES #1335).
+#[cold]
+fn brace_taken_in_bib_field() -> bool {
+  let Some(key) = lookup_value(BIB_FIELD_DATA) else {
+    return false;
+  };
+  let cs = gullet!().warning_index;
+  let cs = cs.map(|cs| cs.to_string()).unwrap_or_default();
+  Warn!(
+    "malformed",
+    "}",
+    s!(
+      "Argument of {cs} has an extra }} in a field of bibliography entry '{key}'; the }} is taken as the argument"
+    )
+  );
+  true
 }
 
 /// A macro's argument scan met a `}` ([`is_extra_brace_in_argument`]): "Argument of \x has an extra }", the `}` put
@@ -717,6 +741,18 @@ pub fn set_token_limit(limit: Option<u64>) -> (Option<u64>, u64) {
 pub fn fix_token_limit(limit: Option<u64>) {
   set_token_limit(limit);
   gullet_mut!().token_limit_fixed = true;
+}
+
+/// A spent token limit's budget, given back whole for the phases that finish a document kept after the Fatal (its
+/// build, math parsing, rewrites): left spent, their first read raised it again and the run ended with no document. The
+/// limit stays, so a loop they re-enter still ends there. Whether it was spent.
+pub fn renew_spent_token_budget() -> bool {
+  let mut g = gullet_mut!();
+  let spent = g.token_limit.is_some_and(|limit| g.progress > limit);
+  if spent {
+    g.restart_progress();
+  }
+  spent
 }
 
 /// Set the pushback limit (maximum pushback stack size before fatal error).
@@ -1933,6 +1969,15 @@ fn read_budget_error() -> Result<CheckedRead> {
 }
 
 impl Gullet {
+  /// Count reads from 0 again, the limits kept (a failed `reading_from_mouth`, a kept document's spent token limit,
+  /// [`renew_spent_token_budget`]); what a budgeted run has left stays what it has left ([`read_budget`]).
+  fn restart_progress(&mut self) {
+    let progress = self.progress;
+    self.read_budget_at = self.read_budget_at.map(|at| at.saturating_sub(progress));
+    self.progress = 0;
+    self.full_read_at = 0;
+  }
+
   /// The next value of `progress` at which a read has anything to do but pop a token: [`next_due_read`], or 0 under
   /// `LATEXML_DEBUG_FATAL`, whose ring records every token.
   fn next_full_read(&self) -> u64 {
@@ -6315,13 +6360,7 @@ where FnR: FnOnce() -> Result<R> {
         close_mouth(true).ok();
       }
       // Reset progress counter so subsequent processing isn't immediately killed
-      let mut g = gullet_mut!();
-      // (what a budgeted run has left stays what it has left: [`read_budget`])
-      let progress = g.progress;
-      g.read_budget_at = g.read_budget_at.map(|at| at.saturating_sub(progress));
-      g.progress = 0;
-      g.full_read_at = 0;
-      drop(g);
+      gullet_mut!().restart_progress();
       return Err(e);
     },
   };
@@ -6605,6 +6644,32 @@ mod token_limit_tests {
       Ok(())
     })
     .unwrap();
+  }
+
+  /// A spent token limit given back ([`renew_spent_token_budget`], for a document kept after its Fatal) reads its whole
+  /// budget again and still ends there: a loop the finishing phases re-enter fails at the same limit. A limit not
+  /// spent is left as it is.
+  #[test]
+  fn a_renewed_token_limit_reads_its_budget_again_and_ends_there() {
+    let saved = set_token_limit(Some(5));
+    let reads = reading_from_mouth(Mouth::default(), || {
+      unread(Tokens::new(vec![T_LETTER!("a"); 20]));
+      let mut reads = Vec::new();
+      for _ in 0..2 {
+        let mut ok = 0;
+        while read_token().is_ok() {
+          ok += 1;
+        }
+        let fresh = renew_spent_token_budget();
+        reads.push((ok, fresh, token_progress()));
+      }
+      assert!(read_token()?.is_some());
+      reads.push((1, renew_spent_token_budget(), token_progress()));
+      Ok(reads)
+    })
+    .unwrap();
+    restore_token_limit(saved);
+    assert_eq!(reads, vec![(5, true, 0), (5, true, 0), (1, false, 1)]);
   }
 
   /// An input mark reads "unread" until a token it held is read, though the tokens pushed in their place put an equal

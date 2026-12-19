@@ -1,0 +1,16 @@
+% witness: none (synthetic; the SIUNITDRC review's SF1)
+% oracle:  pdflatex 0 errors, "i 9 m j 3 s k km" (siunitx v2 typesets a literal unit with its unit macros defined)
+% engines: rust before SIUNITDRC = 0 errors, "m", "km" (the collapse expanded `\myv` through `\protect`=`\relax`);
+%          SIUNITDRC = 1 error, `\mathrm{\ERROR}`, `\mathrm{k\ERROR}` (the collapse declines, and the literal unit's
+%          fallback runs `\metre` as `\ERROR`, v3's behaviour); Perl 0 errors, "m", "km"
+% expect:  0 errors; "9 m", "3 s", "km"
+% status:  GREEN (SIUNITFALLBACKUNITS: a unit command reached through another command in a unit body is its unit,
+%          as siunitx v2 lets every unit command to its literal while it typesets, `\lx@six@literal@units`)
+\documentclass{article}
+\usepackage{siunitx}[=v2]
+\newcommand\myv[1][\metre]{#1}
+\DeclareSIUnit\ovu{\myv}
+\DeclareSIUnit\ovs{\myv[\second]}
+\begin{document}
+i \SI{9}{\ovu} j \SI{3}{\ovs} k \si{\kilo\ovu}
+\end{document}

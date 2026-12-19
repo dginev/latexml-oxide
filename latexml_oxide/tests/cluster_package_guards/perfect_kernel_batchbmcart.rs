@@ -3,8 +3,9 @@
 //! "Correspondence: ". Each guard converts its repro under `tools/perfect_kernel/repros/sectioning-frontmatter/
 //! bmcart_marks_copy/` beside the unmodified class 2112.10068 ships, and asserts no Error or Warning and every creator
 //! whole (one beside the 2017/07/31 class, `bmcart2017_copy/`); the mark and the name come from that copy alone (its `\bmcsymbol@item@<n>`, its `\corref@text`), so each
-//! assertion also proves the copy is read. Witness 2112.10068 (DG's sandbox review).
-use latexml::util::test::{convert_files_with, normalize_markup, xml_element};
+//! assertion also proves the copy is read. Witness 2112.10068 (DG's sandbox review). The two classes, whole
+//! third-party files, are local only ([`vendored_fixtures`]): without them each guard is skipped visibly.
+use latexml::util::test::{convert_files_with, normalize_markup, vendored_fixtures, xml_element};
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
@@ -18,22 +19,24 @@ macro_rules! repro {
 }
 
 /// The class as 2112.10068 ships it (2014/01/24), unmodified.
-const CLASS: &str = repro!("bmcart.cls");
+const CLASS: &str =
+  "tools/perfect_kernel/repros/sectioning-frontmatter/bmcart_marks_copy/bmcart.cls";
 /// The class as 2212.10682 ships it (2017/07/31), unmodified.
-const CLASS_2017: &str = include_str!(
-  "../../../tools/perfect_kernel/repros/sectioning-frontmatter/bmcart2017_copy/bmcart.cls"
-);
+const CLASS_2017: &str =
+  "tools/perfect_kernel/repros/sectioning-frontmatter/bmcart2017_copy/bmcart.cls";
 
-/// `tex` converted beside the 2014 class, with no Error or Warning; its XML.
+/// `tex` converted beside the 2014 class, with no Error or Warning; its XML (None: the class is not here).
 #[track_caller]
-fn convert(tex: &str) -> String { convert_beside(tex, CLASS) }
+fn convert(tex: &str) -> Option<String> { convert_beside(tex, CLASS) }
 
-/// `tex` converted beside `class`, with no Error or Warning; its XML.
+/// `tex` converted beside the class at repository path `class`, with no Error or Warning; its XML (None: the class
+/// is not here).
 #[track_caller]
-fn convert_beside(tex: &str, class: &str) -> String {
-  let (log, xml) = convert_files_with(tex, &[("bmcart.cls", class)], Some("ar5iv.sty"));
+fn convert_beside(tex: &str, class: &str) -> Option<String> {
+  let [class] = vendored_fixtures([class])?;
+  let (log, xml) = convert_files_with(tex, &[("bmcart.cls", &class)], Some("ar5iv.sty"));
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  xml
+  Some(xml)
 }
 
 /// Every `<creator>` of `xml`, in document order, is EXACTLY the one `expected` lists at its place, and there are no
@@ -54,7 +57,9 @@ fn assert_creators(xml: &str, expected: &[&str]) {
 /// author's e-mail is named as the class prints it. pdflatex: "Ann Able1†, Bob Baker2† and Cy Cole3*".
 #[test]
 fn shared_note_is_one_marked_note() {
-  let xml = convert(repro!("bmcart_shared_note_is_marked.tex"));
+  let Some(xml) = convert(repro!("bmcart_shared_note_is_marked.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\
@@ -79,7 +84,9 @@ fn shared_note_is_one_marked_note() {
 /// contributorˆ Deceased".
 #[test]
 fn note_symbol_is_its_mark_and_steps_nothing() {
-  let xml = convert(repro!("bmcart_note_symbol_takes_no_step.tex"));
+  let Some(xml) = convert(repro!("bmcart_note_symbol_takes_no_step.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\
@@ -112,7 +119,9 @@ fn note_symbol_is_its_mark_and_steps_nothing() {
 /// Baker2*", "* Equal contributor".
 #[test]
 fn note_without_corresponding_author_takes_the_first_mark() {
-  let xml = convert(repro!("bmcart_note_without_corresponding_author.tex"));
+  let Some(xml) = convert(repro!("bmcart_note_without_corresponding_author.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ A, US</contact>\
@@ -132,7 +141,9 @@ fn note_without_corresponding_author_takes_the_first_mark() {
 /// Able1†, Bob Baker2*† and Cy Cole3", "*Correspondence: b@x.org".
 #[test]
 fn first_emailed_author_corresponds_without_corref() {
-  let xml = convert(repro!("bmcart_first_emailed_author_corresponds.tex"));
+  let Some(xml) = convert(repro!("bmcart_first_emailed_author_corresponds.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ A, US</contact>\
@@ -155,7 +166,9 @@ fn first_emailed_author_corresponds_without_corref() {
 /// corresponds, not the `corref` one. pdflatex: "Ann Able*† and Bob Baker†", "*Correspondence: a@x.org".
 #[test]
 fn one_address_ignores_corref() {
-  let xml = convert(repro!("bmcart_one_address_ignores_corref.tex"));
+  let Some(xml) = convert(repro!("bmcart_one_address_ignores_corref.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Correspondence: \" role=\"email\">a@x.org</contact>\
@@ -176,7 +189,9 @@ fn one_address_ignores_corref() {
 /// name's mark is "??"). pdflatex: "Ann Able1??, Bob Baker2*† and Cy Cole3†", "*Correspondence: b@x.org".
 #[test]
 fn last_corref_author_corresponds() {
-  let xml = convert(repro!("bmcart_last_corref_corresponds.tex"));
+  let Some(xml) = convert(repro!("bmcart_last_corref_corresponds.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\
@@ -200,7 +215,9 @@ fn last_corref_author_corresponds() {
 /// (:1458-1463): the corresponding author's e-mail keeps its own name, not none. pdflatex: "* c@x.org".
 #[test]
 fn empty_correspondence_text_names_nothing() {
-  let xml = convert(repro!("bmcart_empty_correspondence_text_names_nothing.tex"));
+  let Some(xml) = convert(repro!("bmcart_empty_correspondence_text_names_nothing.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\
@@ -226,13 +243,15 @@ fn empty_correspondence_text_names_nothing() {
 /// pdflatex: "Ann Able1*†, Bob Baker2*† and Cy Cole3".
 #[test]
 fn every_corref_author_shares_one_correspondence_in_the_2017_class() {
-  let xml = convert_beside(
+  let Some(xml) = convert_beside(
     include_str!(
       "../../../tools/perfect_kernel/repros/sectioning-frontmatter/bmcart2017_copy/\
        bmcart2017_every_corref_author_corresponds.tex"
     ),
     CLASS_2017,
-  );
+  ) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ A, US</contact>\
@@ -258,7 +277,9 @@ fn every_corref_author_shares_one_correspondence_in_the_2017_class() {
 /// with an Error), and may be more than one (`symbol={**}`). pdflatex: "Ann Able1%** and Bob Baker2*%**".
 #[test]
 fn note_symbol_is_the_mark_as_printed() {
-  let xml = convert(repro!("bmcart_note_symbol_as_printed.tex"));
+  let Some(xml) = convert(repro!("bmcart_note_symbol_as_printed.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\
@@ -283,9 +304,12 @@ fn note_symbol_is_the_mark_as_printed() {
 /// note keeps no mark (Ann's alone, its contact). pdflatex: "Ann Able1†ˆ and Bob Baker2*†ˆ".
 #[test]
 fn fourth_mark_past_the_list_errs() {
+  let Some([class]) = vendored_fixtures([CLASS]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("bmcart_fourth_mark_errs.tex"),
-    &[("bmcart.cls", CLASS)],
+    &[("bmcart.cls", &class)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
@@ -316,7 +340,9 @@ fn fourth_mark_past_the_list_errs() {
 /// Bob Baker2????".
 #[test]
 fn own_thanksbox_printing_neither_marks_nothing() {
-  let xml = convert(repro!("bmcart_own_thanksbox_prints_no_marks.tex"));
+  let Some(xml) = convert(repro!("bmcart_own_thanksbox_prints_no_marks.tex")) else {
+    return;
+  };
   assert_creators(&xml, &[
     "<creator role=\"author\"><personname>Ann Able</personname>\
      <contact name=\"Email:\u{a0}\" role=\"email\">a@x.org</contact>\

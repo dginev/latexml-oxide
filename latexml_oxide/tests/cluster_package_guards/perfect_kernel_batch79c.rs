@@ -219,14 +219,53 @@ fn a_tabular_of_panels_is_a_matrix_and_one_panel_no_grid() {
   );
 }
 
-/// A width the float cannot take at the real geometry is never guessed: two `width=\figw` panels, `\figw` assigned
-/// without `\setlength` in a two-column document (its value the registers' geometry's), are a 1 x 2 gallery whose
-/// panels state no `panelwidth`; the same two panels stating `0.45\columnwidth` state 0.45 of the 229.5pt column
-/// (pdflatex: one line each). Red (int71a: no grid markup). Repro captions-floats/panel_grid_markup_of_an_unevaluable_width.
+/// A width register assigned without `\setlength` is the page's where the registers are the page (TWOCOLPAGE, OD #1329):
+/// two `width=\figw` panels, `\figw=0.45\columnwidth` in a two-column article, state 0.45 of the 229.5pt column, as the
+/// same two panels stating `0.45\columnwidth` do (pdflatex: one line each). Red (int71a: no grid markup). Repro
+/// captions-floats/panel_grid_markup_of_an_unevaluable_width.
+#[test]
+fn a_register_width_on_the_registers_page_states_its_panel_width() {
+  let xml = convert_clean(repro!(
+    "captions-floats/panel_grid_markup_of_an_unevaluable_width.tex"
+  ));
+  assert_element(
+    &xml,
+    "figure",
+    &["xml:id=\"S0.F1\""],
+    &format!(
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" \
+       xml:id=\"S0.F1\">{}{}<toccaption class=\"ltx_centering\"><tag close=\" \">1</tag>Two panels whose width is a \
+       register the document assigned without <text font=\"typewriter\" \
+       xml:id=\"S0.F1.1\">\\setlength</text>.</toccaption><caption class=\"ltx_centering\"><tag close=\": \">Figure \
+       1</tag>Two panels whose width is a register the document assigned without <text font=\"typewriter\" \
+       xml:id=\"S0.F1.2\">\\setlength</text>.</caption></figure>",
+      figure_tags(1),
+      rule_panel("103.3pt", " panelwidth=\"0.45\"").repeat(2),
+    ),
+  );
+  assert_element(
+    &xml,
+    "figure",
+    &["xml:id=\"S0.F2\""],
+    &format!(
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F2\">{}{}{}</figure>",
+      figure_tags(2),
+      rule_panel("103.3pt", " panelwidth=\"0.45\"").repeat(2),
+      figure_captions(2, "The same two panels, their width stated.")
+    ),
+  );
+}
+
+/// A width the float cannot take at the real geometry is never guessed: the same two `width=\figw` panels on a page whose
+/// line the registers are not (geometry's 6in text in one column, 433.62pt; the registers keep the class's 345pt, OD
+/// #99) state no `panelwidth`, and the two stating `0.45\columnwidth` state 0.45 (pdflatex: one line each). A
+/// no-regression guard (REV_TWOCOLPAGE S4): the premise the repro above lost when the registers became the page; one
+/// column since MULTICOLGEOM made a two-column geometry page the registers' (its two-column shape now states 0.45, as
+/// TeX evaluates `\figw` at 211.81pt). Repro captions-floats/panel_grid_markup_of_an_unevaluable_width_geometry.
 #[test]
 fn an_unevaluable_width_states_no_panel_width() {
   let xml = convert_clean(repro!(
-    "captions-floats/panel_grid_markup_of_an_unevaluable_width.tex"
+    "captions-floats/panel_grid_markup_of_an_unevaluable_width_geometry.tex"
   ));
   assert_element(
     &xml,
@@ -273,7 +312,7 @@ fn a_label_makes_no_box() {
        fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.1\">({letter})</text></tag><tag role=\"autoref\">1({letter})<text \
        xml:id=\"S0.F1.sf{n}.2\"/></tag><tag role=\"refnum\">1({letter})</tag></tags><p xml:id=\"S0.F1.sf{n}.3\"><text \
        cssstyle=\"padding:0.9pt\" framecolor=\"#000000\" framed=\"rectangle\" xml:id=\"S0.F1.sf{n}.3.1\"><graphics \
-       graphic=\"example-image\" options=\"width=79.34853pt,keepaspectratio=true\" \
+       graphic=\"example-image\" options=\"width=117.29782pt,keepaspectratio=true\" \
        xml:id=\"S0.F1.sf{n}.g1\"/></text></p><toccaption><tag close=\" \">({letter})</tag></toccaption><caption><tag \
        close=\" \"><text fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.4\">({letter})</text></tag></caption></figure>"
     )
@@ -323,7 +362,7 @@ fn a_label_only_sub_float_is_no_panel() {
     &["xml:id=\"S0.F1\""],
     &format!(
       "<figure inlist=\"lof\" panelline=\"1\" placement=\"htb!\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"autoref\">Figure\u{a0}1<text xml:id=\"S0.F1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Figure \
-       1</tag></tags>{}{}{}<graphics class=\"ltx_centering\" graphic=\"example-image\" options=\"width=345.0pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S0.F1.g1\"/>{}</figure>",
+       1</tag></tags>{}{}{}<graphics class=\"ltx_centering\" graphic=\"example-image\" options=\"width=246.0pt,keepaspectratio=true\" panelwidth=\"1\" xml:id=\"S0.F1.g1\"/>{}</figure>",
       anchor(1, 'a'),
       anchor(2, 'b'),
       anchor(3, 'c'),
@@ -512,9 +551,10 @@ fn captions_on_part_of_a_row_make_a_gallery() {
 #[test]
 fn a_float_states_its_line_of_the_column_and_its_fill() {
   let xml = convert_clean(repro!("captions-floats/panel_grid_line_and_fill.tex"));
-  for (n, text) in [
-    (1, "A column figure of two panels."),
-    (2, "A page-wide figure of two panels."),
+  // (the panels at TeX's sizes since TWOCOLPAGE, OD #1329: 0.45 of the 246pt column and of the 510pt text)
+  for (n, width, text) in [
+    (1, "110.7pt", "A column figure of two panels."),
+    (2, "229.5pt", "A page-wide figure of two panels."),
   ] {
     assert_element(
       &xml,
@@ -525,7 +565,7 @@ fn a_float_states_its_line_of_the_column_and_its_fill() {
          xml:id=\"S0.F{n}\"><tags><tag>Figure {n}</tag><tag role=\"autoref\">Figure\u{a0}{n}<text \
          xml:id=\"S0.F{n}.1\"/></tag><tag role=\"refnum\">{n}</tag><tag role=\"typerefnum\">Figure \
          {n}</tag></tags>{}{}</figure>",
-        rule_panel("155.3pt", " panelwidth=\"0.45\"").repeat(2),
+        rule_panel(width, " panelwidth=\"0.45\"").repeat(2),
         figure_captions(n, text)
       ),
     );

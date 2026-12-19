@@ -1,0 +1,23 @@
+% witness: 2401.16970 (imsart: 65+ \tikz{\draw[densely dashed,line width=0.5pt](0,0)--(5mm,0)} in formulas),
+%          2102.08207 (lmcs: 7 \tikz[remember picture,overlay] QED marks); probes lines.tex and overlay.tex of the
+%          SVGPXEM r3 review (B1)
+% oracle:  pdflatex 0 errors; the lines are 0pt high (bounding box of a path ignores its line width), the overlay
+%          picture 0pt x 0pt, the flat one 56.9pt x 0pt; every one draws its ink
+% engines: rust MAIN1325 0 errors, px svgs of at least 1 x 1 (viewBox "0 0 39.92 1", "0 0 1 1"), drawn at 0.865;
+%          SVGPXEM r3 0 errors, em of TeX's unclamped size against the clamped viewBox: 2.89em x 0.04em over
+%          39.92 x 1 (the line drawn 0.55 of its length), 0em x 0em for the overlay (not drawn at all);
+%          perl 0.8.8 latexml the same 0em and 0.04em (KNOWN_PERL_ERRORS #1455)
+% expect:  0 errors; every svg's em is its viewBox's px over the root em's px: 2.885em x 0.072em (39.92 x 1),
+%          1.473em x 0.072em (20.38 x 1), 0.072em x 0.072em (1 x 1), 5.691em x 0.072em (78.74 x 1)
+% status:  RED (SVGPXEM r3) -> GREEN
+\documentclass{article}
+\usepackage{amssymb}
+\usepackage{tikz}
+\begin{document}
+Legend: \tikz\draw[blue] (0,0)--(1,0); solid, \tikz\draw[red,dashed] (0,0)--(1,0); dashed,
+a dash $a \tikz{\draw[densely dashed,line width=0.5pt](0,0)--(5mm,0)} b$.
+
+Done.\tikz[remember picture,overlay]{\node[anchor=base east,inner sep=0pt] at (0,0) {$\blacksquare$};}
+
+Flat \tikz[baseline]{\useasboundingbox (0,0) rectangle (2,0); \draw (0,0) -- (2,0.5);} after.
+\end{document}

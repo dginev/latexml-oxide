@@ -108,6 +108,8 @@ struct BblMeta {
 // (biblatex's own are global macros and lists; bound as they are, a rollback puts these back: `DocumentState`)
 /// The entry the `.bbl` is reading; replaced at every `\entry`, taken at its `\endentry`.
 static BBL_ENTRY: DocumentState<Option<BblEntry>> = DocumentState::new("biblatex_bbl_entry");
+/// The verbatim field the `.bbl` is reading: its name and the value so far, from `\verb{key}` to `\endverb`.
+static BBL_VERB: DocumentState<Option<(String, String)>> = DocumentState::new("biblatex_bbl_verb");
 /// The refsection's datalists; emptied by [`bbl_flush`] and at package load.
 static BBL_DATALISTS: DocumentState<BblDatalists> = DocumentState::new("biblatex_bbl_datalists");
 /// The `.bbl` read of the current `\printbibliography`; emptied by the last flush of the read and at package load.
@@ -1285,6 +1287,42 @@ fn blx_cite_fallback(post: Option<Tokens>, keys: Tokens) -> Tokens {
   Tokens::new(toks)
 }
 
+/// A citation in a style that is not author-year: [`blx_cite_fallback`], or, with a prenote, the bracketed label with
+/// both notes (numeric.cbx:63 `\DeclareCiteCommand{\cite}[\mkbibbrackets]{\usebibmacro{prenote}}`: "[see 1, p. 3]"),
+/// which the core `\cite`'s one optional argument cannot carry (Perl `_cite_fallback` drops the prenote).
+fn blx_cite_label(pre: Option<Tokens>, post: Option<Tokens>, keys: Tokens) -> Result<Tokens> {
+  if pre.is_none() {
+    return Ok(blx_cite_fallback(post, keys));
+  }
+  let mut body = blx_open().unlist();
+  body.extend(blx_label_group(pre, post, keys)?);
+  body.extend(blx_close().unlist());
+  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
+    Tokens::new(Explode!("cite")),
+    Tokens::new(body)
+  ]))
+}
+
+/// A field citation's `\@@bibref` (`\citeyear`, `\citetitle`, `\citefield`): the field alone; outside
+/// author-year styles the citation's brackets ride along as its phrases, so post shows an entry without the field by
+/// its label, "[3]", as the plain `\cite` did (latexml_post crossref.rs `field_label_show`; pdflatex prints nothing).
+fn blx_field_bibref(show: &str, keys: Tokens) -> Result<Tokens> {
+  let (open, close) = if blx_is_authoryear() {
+    (Tokens!(), Tokens!())
+  } else {
+    (
+      Invocation!(T_CS!("\\@@citephrase"), vec![blx_open()]),
+      Invocation!(T_CS!("\\@@citephrase"), vec![blx_close()]),
+    )
+  };
+  Ok(Invocation!(T_CS!("\\@@bibref"), vec![
+    Tokens::new(Explode!(show)),
+    keys,
+    open,
+    close
+  ]))
+}
+
 /// Perl `_cite_parenthetical`: (prenote Author, Year, postnote) — used by
 /// \parencite, \autocite, \citep.
 fn blx_cite_parenthetical(
@@ -1295,7 +1333,7 @@ fn blx_cite_parenthetical(
 ) -> Result<Tokens> {
   let (pre, post) = blx_swap_pre_post(pre, post);
   if !blx_is_authoryear() {
-    return Ok(blx_cite_fallback(post, keys));
+    return blx_cite_label(pre, post, keys);
   }
   let author = if star { "FullAuthors" } else { "Authors" };
   let mut ay_space = blx_ay().unlist();
@@ -1343,35 +1381,29 @@ fn blx_cite_textual(
   keys: Tokens,
 ) -> Result<Tokens> {
   let (pre, post) = blx_swap_pre_post(pre, post);
+  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
+    Tokens::new(Explode!("citet")),
+    blx_textual_bibref(star, pre, post, keys)?
+  ]))
+}
+
+/// One textual citation's `\@@bibref`: "Author (pre Year, post)". In a style that is not author-year, the name, then
+/// the bracketed label: numeric.cbx:23-41 `textcite` prints `labelname` before `\bibopenbracket` (alphabetic.cbx the
+/// same), as natbib's numbers mode (Perl natbib.sty.ltxml:161-171). The fallback to the plain `\cite` printed only
+/// "[1]" (OXIDIZED_DESIGN_DIVERGENCES #786; witnesses 2402.17192, 2410.22329; guard
+/// `perfect_kernel_batch78a::biblatex_citeauthor_and_textcite_print_the_name_in_a_numeric_style`).
+fn blx_textual_bibref(
+  star: bool,
+  pre: Option<Tokens>,
+  post: Option<Tokens>,
+  keys: Tokens,
+) -> Result<Tokens> {
   let author = if star { "FullAuthors" } else { "Authors" };
-  if !blx_is_authoryear() {
-    // The name, then the bracketed label: numeric.cbx:23-41 `textcite` prints `labelname` before
-    // `\bibopenbracket` (alphabetic.cbx the same), as natbib's numbers mode (Perl natbib.sty.ltxml:161-171). The
-    // fallback to the plain `\cite` printed only "[1]" (OXIDIZED_DESIGN_DIVERGENCES #786; witnesses 2402.17192,
-    // 2410.22329; guard `perfect_kernel_batch78a::biblatex_citeauthor_and_textcite_print_the_name_in_a_numeric_style`).
-    let mut p1 = blx_open().unlist();
-    if let Some(p) = pre {
-      p1.extend(p.unlist());
-      p1.push(T_SPACE!());
-    }
-    let mut p2 = Vec::new();
-    if let Some(p) = post {
-      p2.extend(blx_ns().unlist());
-      p2.push(T_SPACE!());
-      p2.extend(p.unlist());
-    }
-    p2.extend(blx_close().unlist());
-    let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-      Tokens::new(Explode!(s!("{author} Phrase1NumberPhrase2"))),
-      keys,
-      Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p1)]),
-      Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p2)])
-    ]);
-    return Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
-      Tokens::new(Explode!("citet")),
-      bibref
-    ]));
-  }
+  let show = if blx_is_authoryear() {
+    s!("{author} Phrase1YearPhrase2")
+  } else {
+    s!("{author} Phrase1NumberPhrase2")
+  };
   let mut p1 = blx_open().unlist();
   if let Some(p) = pre {
     p1.extend(p.unlist());
@@ -1384,17 +1416,11 @@ fn blx_cite_textual(
     p2.extend(p.unlist());
   }
   p2.extend(blx_close().unlist());
-  let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p1)]);
-  let phrase2 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p2)]);
-  let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-    Tokens::new(Explode!(s!("{author} Phrase1YearPhrase2"))),
+  Ok(Invocation!(T_CS!("\\@@bibref"), vec![
+    Tokens::new(Explode!(show)),
     keys,
-    phrase1,
-    phrase2
-  ]);
-  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
-    Tokens::new(Explode!("citet")),
-    bibref
+    Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p1)]),
+    Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p2)])
   ]))
 }
 
@@ -1408,7 +1434,7 @@ fn blx_cite_bare(
 ) -> Result<Tokens> {
   let (pre, post) = blx_swap_pre_post(pre, post);
   if !blx_is_authoryear() {
-    return Ok(blx_cite_fallback(post, keys));
+    return blx_cite_label(pre, post, keys);
   }
   let author = if star { "FullAuthors" } else { "Authors" };
   let mut ay_space = blx_ay().unlist();
@@ -1484,7 +1510,7 @@ fn blx_cite_note(
   }
   let (pre, post) = blx_swap_pre_post(pre, post);
   if !blx_is_labelstyle() {
-    return Ok(blx_cite_fallback(post, keys));
+    return blx_cite_label(pre, post, keys);
   }
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("cite")),
@@ -1561,14 +1587,53 @@ fn blx_unprinted_bibliography() -> Tokens {
 /// One `[pre][post]{keys}` group of a biblatex multicite command.
 type BlxCiteGroup = (Option<Tokens>, Option<Tokens>, Tokens);
 
+/// A multicite command's arguments: the notes of the whole list, `(multipre)(multipost)`, then its groups.
+struct BlxMulticite {
+  pre:    Option<Tokens>,
+  post:   Option<Tokens>,
+  groups: Vec<BlxCiteGroup>,
+}
+
+/// biblatex.sty:12362-12370 `\blx@multiargs`: before its groups a multicite command takes `(multipostnote)` or
+/// `(multiprenote)(multipostnote)`, each found by `\@ifnextchar(`; a blank one is none (:12638-12643). Beyond Perl's
+/// `_read_multicite_groups`, which left them as text and the groups after them unread (2511.20436).
+fn blx_read_multicite_notes() -> Result<(Option<Tokens>, Option<Tokens>)> {
+  let mut notes = Vec::new();
+  while notes.len() < 2 {
+    skip_spaces()?;
+    let Some(next) = read_token()? else { break };
+    if next.get_catcode() != Catcode::OTHER || next.with_str(|s| s != "(") {
+      unread_one(next);
+      break;
+    }
+    notes.push(read_until(&Tokens!(T_OTHER!(")")))?.unwrap_or_default());
+  }
+  let mut notes = notes
+    .into_iter()
+    .map(|note| Some(note).filter(|t| !t.to_string().trim().is_empty()));
+  Ok(match (notes.next(), notes.next()) {
+    (Some(pre), Some(post)) => (pre, post),
+    (Some(post), None) => (None, post),
+    _ => (None, None),
+  })
+}
+
 /// Perl `_read_multicite_groups`: greedily read repeated
 /// `[pre][post]{keys}` groups from the gullet; stop at the first token
-/// that starts neither an optional nor a mandatory group.
+/// that starts neither an optional nor a mandatory group. The spaces before a group are skipped; one before the token
+/// that ends the list is put back, as pdflatex sets it ("[22, §3, 23, §8] and Griffiths", 1404.5069), where Perl's
+/// `SkipSpaces` loses it.
 fn blx_read_multicite_groups() -> Result<Vec<BlxCiteGroup>> {
   let mut groups: Vec<BlxCiteGroup> = Vec::new();
   loop {
-    skip_spaces()?;
-    let Some(next) = read_token()? else { break };
+    let mut space = None;
+    let next = loop {
+      match read_token()? {
+        Some(t) if t.get_catcode() == Catcode::SPACE => space = Some(t),
+        other => break other,
+      }
+    };
+    let Some(next) = next else { break };
     if next.get_catcode() == Catcode::BEGIN {
       // `{keys}` with no optional args.
       unread_one(next);
@@ -1591,76 +1656,134 @@ fn blx_read_multicite_groups() -> Result<Vec<BlxCiteGroup>> {
       ));
     } else {
       unread_one(next); // not ours — put it back
+      if let Some(space) = space.filter(|_| !groups.is_empty()) {
+        unread_one(space);
+      }
       break;
     }
   }
   Ok(groups)
 }
 
-/// Perl `_joined_keys`: comma-join all groups' keys for delegation to a
-/// single \cite in the non-author-year fallback.
-fn blx_joined_keys(groups: &[BlxCiteGroup]) -> Tokens {
-  let mut toks: Vec<Token> = Vec::new();
-  for (_, _, keys) in groups {
-    if !toks.is_empty() {
-      toks.push(T_OTHER!(","));
-    }
-    toks.extend(keys.clone().unlist());
-  }
-  Tokens::new(toks)
+/// A multicite command's arguments, [`blx_read_multicite_notes`] then [`blx_read_multicite_groups`]; `None` when
+/// no group follows.
+fn blx_read_multicite() -> Result<Option<BlxMulticite>> {
+  let (pre, post) = blx_read_multicite_notes()?;
+  let groups = blx_read_multicite_groups()?;
+  Ok((!groups.is_empty()).then_some(BlxMulticite { pre, post, groups }))
 }
 
-/// Join per-group token runs with `sep` and a space: "; " (Perl's multicite group separator), "," for `\textcites`.
-fn blx_join_groups(parts: Vec<Vec<Token>>, sep: &str) -> Vec<Token> {
+/// Join per-group token runs with `sep` and a space: the style's `\multicitedelim` (`CITE_SEPARATOR`,
+/// [`blx_multicite_delim`]) — the delimiter of biblatex.def:2648-2657's and the `.cbx` files' `\DeclareMultiCiteCommand`
+/// (numeric.cbx:6 ", ", biblatex.def:97 "; ") — or `\textcites`' ",". The list's own notes go around the groups:
+/// the prenote and a space before, the postnote after `\postnotedelim` (biblatex.sty:12566-12585 `\blxmcites`, biblatex.def:2712-2722).
+fn blx_join_groups(
+  parts: Vec<Vec<Token>>,
+  sep: &[Token],
+  pre: Option<Tokens>,
+  post: Option<Tokens>,
+) -> Vec<Token> {
   let mut body: Vec<Token> = Vec::new();
+  if let Some(p) = pre {
+    body.extend(p.unlist());
+    body.push(T_SPACE!());
+  }
   for (i, part) in parts.into_iter().enumerate() {
     if i > 0 {
-      body.push(T_OTHER!(sep));
+      body.extend_from_slice(sep);
       body.push(T_SPACE!());
     }
     body.extend(part);
   }
+  if let Some(p) = post {
+    body.extend(blx_ns().unlist());
+    body.push(T_SPACE!());
+    body.extend(p.unlist());
+  }
   body
+}
+
+/// The style's `\multicitedelim` ([`blx_join_groups`]).
+fn blx_current_multicitedelim() -> Vec<Token> {
+  lookup_tokens("CITE_SEPARATOR").unwrap_or_default().unlist()
+}
+
+/// One "pre Author, Year, post" group of an author-year multicite command.
+fn blx_authoryear_group(
+  star: bool,
+  pre: Option<Tokens>,
+  post: Option<Tokens>,
+  keys: Tokens,
+) -> Result<Vec<Token>> {
+  let author = if star { "FullAuthors" } else { "Authors" };
+  let mut ay_space = blx_ay().unlist();
+  ay_space.push(T_SPACE!());
+  let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
+  let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
+    Tokens::new(Explode!(s!("{author}Phrase1Year"))),
+    keys,
+    phrase1,
+    Tokens!()
+  ]);
+  let mut toks = Vec::new();
+  if let Some(p) = pre {
+    toks.extend(p.unlist());
+    toks.push(T_SPACE!());
+  }
+  toks.extend(bibref.unlist());
+  if let Some(p) = post {
+    toks.extend(blx_ns().unlist());
+    toks.push(T_SPACE!());
+    toks.extend(p.unlist());
+  }
+  Ok(toks)
+}
+
+/// A multicite command in a style that is not author-year: each group's label with its own notes, apart by the
+/// style's `\multicitedelim`, in the citation's brackets — numeric.cbx:155-158 `\DeclareMultiCiteCommand{\cites}
+/// [\mkbibbrackets]{\cite}{\multicitedelim}` ("[see 1, p. 3, 2, Thm 2]"; alphabetic.cbx the same). Perl's
+/// `_joined_keys` fallback cited every key in one `\cite` and dropped every note (ar5iv issue 584, 2511.20436).
+fn blx_multicite_labels(mc: BlxMulticite) -> Result<Tokens> {
+  let parts = mc
+    .groups
+    .into_iter()
+    .map(|(pre, post, keys)| blx_label_group(pre, post, keys))
+    .collect::<Result<Vec<_>>>()?;
+  let mut body = blx_open().unlist();
+  body.extend(blx_join_groups(
+    parts,
+    &blx_current_multicitedelim(),
+    mc.pre,
+    mc.post,
+  ));
+  body.extend(blx_close().unlist());
+  Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
+    Tokens::new(Explode!("cite")),
+    Tokens::new(body)
+  ]))
 }
 
 /// Perl `_multicite_parenthetical`: \parencites, \autocites — one pair of
 /// parens around all "pre Author, Year, post" groups.
 fn blx_multicite_parenthetical(star: bool) -> Result<Tokens> {
-  let groups = blx_read_multicite_groups()?;
-  if groups.is_empty() {
+  let Some(mc) = blx_read_multicite()? else {
     return Ok(Tokens::default());
-  }
+  };
   if !blx_is_authoryear() {
-    let keys = blx_joined_keys(&groups);
-    return Ok(blx_cite_fallback(None, keys));
+    return blx_multicite_labels(mc);
   }
-  let author = if star { "FullAuthors" } else { "Authors" };
-  let mut parts: Vec<Vec<Token>> = Vec::new();
-  for (pre, post, keys) in groups {
-    let mut ay_space = blx_ay().unlist();
-    ay_space.push(T_SPACE!());
-    let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
-    let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-      Tokens::new(Explode!(s!("{author}Phrase1Year"))),
-      keys,
-      phrase1,
-      Tokens!()
-    ]);
-    let mut toks = Vec::new();
-    if let Some(p) = pre {
-      toks.extend(p.unlist());
-      toks.push(T_SPACE!());
-    }
-    toks.extend(bibref.unlist());
-    if let Some(p) = post {
-      toks.extend(blx_ns().unlist());
-      toks.push(T_SPACE!());
-      toks.extend(p.unlist());
-    }
-    parts.push(toks);
-  }
+  let parts = mc
+    .groups
+    .into_iter()
+    .map(|(pre, post, keys)| blx_authoryear_group(star, pre, post, keys))
+    .collect::<Result<Vec<_>>>()?;
   let mut body = blx_open().unlist();
-  body.extend(blx_join_groups(parts, ";"));
+  body.extend(blx_join_groups(
+    parts,
+    &blx_current_multicitedelim(),
+    mc.pre,
+    mc.post,
+  ));
   body.extend(blx_close().unlist());
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("citep")),
@@ -1669,50 +1792,27 @@ fn blx_multicite_parenthetical(star: bool) -> Result<Tokens> {
 }
 
 /// Perl `_multicite_textual`: \textcites — "Author (pre Year, post)" per
-/// group, joined with ", " (Perl "; "). Same phrase layout as `blx_cite_textual`.
+/// group, joined with ", " (Perl "; "). Same phrase layout as `blx_cite_textual`;
+/// a style that is not author-year gives "Author [pre label, post]" per group (numeric.cbx:150, as
+/// [`blx_cite_textual`]; Perl cited every key in one `\cite`, dropping the names and notes).
 fn blx_multicite_textual(star: bool) -> Result<Tokens> {
-  let groups = blx_read_multicite_groups()?;
-  if groups.is_empty() {
+  let Some(mc) = blx_read_multicite()? else {
     return Ok(Tokens::default());
-  }
-  if !blx_is_authoryear() {
-    let keys = blx_joined_keys(&groups);
-    return Ok(blx_cite_fallback(None, keys));
-  }
-  let author = if star { "FullAuthors" } else { "Authors" };
-  let mut parts: Vec<Vec<Token>> = Vec::new();
-  for (pre, post, keys) in groups {
-    let mut p1 = blx_open().unlist();
-    if let Some(p) = pre {
-      p1.extend(p.unlist());
-      p1.push(T_SPACE!());
-    }
-    let mut p2 = Vec::new();
-    if let Some(p) = post {
-      p2.extend(blx_ns().unlist());
-      p2.push(T_SPACE!());
-      p2.extend(p.unlist());
-    }
-    p2.extend(blx_close().unlist());
-    let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p1)]);
-    let phrase2 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p2)]);
-    let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-      Tokens::new(Explode!(s!("{author} Phrase1YearPhrase2"))),
-      keys,
-      phrase1,
-      phrase2
-    ]);
-    parts.push(bibref.unlist());
-  }
+  };
+  let parts = mc
+    .groups
+    .into_iter()
+    .map(|(pre, post, keys)| Ok(blx_textual_bibref(star, pre, post, keys)?.unlist()))
+    .collect::<Result<Vec<_>>>()?;
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("citet")),
     // authoryear.cbx:140 `\DeclareMultiCiteCommand{\textcites}{\textcite}{}`: the groups apart by `\textcitedelim`.
-    Tokens::new(blx_join_groups(parts, ","))
+    Tokens::new(blx_join_groups(parts, &[T_OTHER!(",")], mc.pre, mc.post))
   ]))
 }
 
 /// Perl `_multicite_bare`: \cites — "pre Author, Year, post" per group,
-/// joined with "; ", no parens.
+/// joined by the style's `\multicitedelim` ("; "), no parens.
 fn blx_multicite_bare(star: bool) -> Result<Tokens> { blx_multicite(star, false) }
 
 /// `\footcites` (biblatex.def:2650): [`blx_multicite_bare`]'s groups, a label style's labels unbracketed as in
@@ -1720,53 +1820,85 @@ fn blx_multicite_bare(star: bool) -> Result<Tokens> { blx_multicite(star, false)
 fn blx_multicite_note(star: bool) -> Result<Tokens> { blx_multicite(star, true) }
 
 fn blx_multicite(star: bool, note: bool) -> Result<Tokens> {
-  let groups = blx_read_multicite_groups()?;
-  if groups.is_empty() {
+  let Some(mc) = blx_read_multicite()? else {
     return Ok(Tokens::default());
-  }
+  };
   if !blx_is_authoryear() {
     if note && blx_is_labelstyle() {
-      let parts = groups
+      let parts = mc
+        .groups
         .into_iter()
         .map(|(pre, post, keys)| blx_label_group(pre, post, keys))
         .collect::<Result<Vec<_>>>()?;
       return Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
         Tokens::new(Explode!("cite")),
-        Tokens::new(blx_join_groups(parts, ";"))
+        Tokens::new(blx_join_groups(
+          parts,
+          &blx_current_multicitedelim(),
+          mc.pre,
+          mc.post
+        ))
       ]));
     }
-    let keys = blx_joined_keys(&groups);
-    return Ok(blx_cite_fallback(None, keys));
+    return blx_multicite_labels(mc);
   }
-  let author = if star { "FullAuthors" } else { "Authors" };
-  let mut parts: Vec<Vec<Token>> = Vec::new();
-  for (pre, post, keys) in groups {
-    let mut ay_space = blx_ay().unlist();
-    ay_space.push(T_SPACE!());
-    let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
-    let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-      Tokens::new(Explode!(s!("{author}Phrase1Year"))),
-      keys,
-      phrase1,
-      Tokens!()
-    ]);
-    let mut toks = Vec::new();
-    if let Some(p) = pre {
-      toks.extend(p.unlist());
-      toks.push(T_SPACE!());
-    }
-    toks.extend(bibref.unlist());
-    if let Some(p) = post {
-      toks.extend(blx_ns().unlist());
-      toks.push(T_SPACE!());
-      toks.extend(p.unlist());
-    }
-    parts.push(toks);
-  }
+  let parts = mc
+    .groups
+    .into_iter()
+    .map(|(pre, post, keys)| blx_authoryear_group(star, pre, post, keys))
+    .collect::<Result<Vec<_>>>()?;
   Ok(Invocation!(T_CS!("\\lx@@cite"), vec![
     Tokens::new(Explode!("cite")),
-    Tokens::new(blx_join_groups(parts, ";"))
+    Tokens::new(blx_join_groups(
+      parts,
+      &blx_current_multicitedelim(),
+      mc.pre,
+      mc.post
+    ))
   ]))
+}
+
+/// Whether `\supercite` ignores its notes: the citation style declares it (numeric.cbx:98-107, numeric-comp.cbx,
+/// numeric-verb.cbx; ieee-comp.cbx, chem-angew.cbx the same), with the "Ignoring prenote/postnote argument" warnings
+/// ([`blx_ignored_notes`]). A style that does not (authoryear, alphabetic) runs `\cite` in its place
+/// (biblatex.sty:12901 `\blx@warn@citecmd`), notes and all. Set at the style's load ([`blx_cite_style_declares`]).
+fn blx_supercite_ignores_notes() -> bool { !lookup_bool("biblatex@supercite@undeclared") }
+
+/// biblatex's warnings for the notes a `\supercite` ignores (numeric.cbx:99-104 `\BibliographyWarning`, a
+/// `\blx@warning@entry` at the first key's entry).
+fn blx_ignored_notes(pre: bool, post: bool, keys: &Tokens) -> Vec<Token> {
+  let keys = keys.to_string();
+  let entry = keys
+    .split(',')
+    .map(str::trim)
+    .find(|k| !k.is_empty())
+    .unwrap_or_default();
+  [("prenote", pre), ("postnote", post)]
+    .into_iter()
+    .filter(|(_, given)| *given)
+    .flat_map(|(note, _)| blx_warning_tokens(&s!("Ignoring {note} argument at entry '{entry}'")))
+    .collect()
+}
+
+/// `\supercites` (biblatex.def:2655 `\DeclareMultiCiteCommand{\supercites}[\mkbibsuperscript]{\supercite}`): each
+/// group is a `\supercite`, so a style that declares it ignores every group's notes; else [`blx_multicite_bare`].
+fn blx_multicite_super(star: bool) -> Result<Tokens> {
+  if !blx_supercite_ignores_notes() {
+    return blx_multicite_bare(star);
+  }
+  let Some(mut mc) = blx_read_multicite()? else {
+    return Ok(Tokens::default());
+  };
+  let mut warnings = Vec::new();
+  for (pre, post, keys) in &mut mc.groups {
+    warnings.extend(blx_ignored_notes(
+      pre.take().is_some(),
+      post.take().is_some(),
+      keys,
+    ));
+  }
+  warnings.extend(blx_multicite_labels(mc)?.unlist());
+  Ok(Tokens::new(warnings))
 }
 
 /// Destructure the shared `OptionalMatch:* [][] Semiverbatim` arg list of
@@ -2152,9 +2284,10 @@ LoadDefinitions!({
 
   // Cite commands — the three-family architecture from ar5iv-bindings
   // PRs #20/#21 (+ 0911aec repairs). Every command is a code closure over
-  // blx_cite_* / blx_multicite_*; in non-author-year styles they all
-  // delegate to the saved core \cite (blx_cite_fallback), so numeric
-  // documents render exactly as before.
+  // blx_cite_* / blx_multicite_*; in non-author-year styles a citation
+  // without a prenote delegates to the saved core \cite (blx_cite_fallback),
+  // one with a prenote and a multicite list set the bracketed labels with
+  // their notes (blx_cite_label, blx_multicite_labels).
   //
   // Save the core \cite FIRST: \cite itself is redefined below, and the
   // fallback must reach the original, not recurse into our closure.
@@ -2241,7 +2374,8 @@ LoadDefinitions!({
   // numeric.cbx:77-89, biblatex.def:2489 `\footfullcite`); `\footcitetext` in the text of a footnote marked by
   // hand (`\mkbibfootnotetext`). Perl sets them inline (KNOWN_PERL_ERRORS #448). Guards
   // `06_cluster_bibliography::{biblatex_fullcite_prints_the_entry, biblatex_footcite_in_a_footnote_is_parenthesized}`.
-  // TODO: `\supercite` as a superscript number (numeric.cbx:98 `[\mkbibsuperscript]`); bare inline as Perl.
+  // TODO: `\supercite` as a superscript number (numeric.cbx:98 `[\mkbibsuperscript]`); bare inline as Perl, its notes
+  // ignored where the style declares it ([`blx_supercite_ignores_notes`]).
   DefMacro!("\\footcite OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
     Ok(blx_wrap("\\mkbibfootnote", blx_cite_note(star, pre, post, keys)?))
@@ -2260,7 +2394,13 @@ LoadDefinitions!({
   }, locked => true);
   DefMacro!("\\supercite OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
-    blx_cite_bare(star, pre, post, keys)
+    if !blx_supercite_ignores_notes() {
+      return blx_cite_bare(star, pre, post, keys);
+    }
+    let (pre, post) = blx_swap_pre_post(pre, post);
+    let mut toks = blx_ignored_notes(pre.is_some(), post.is_some(), &keys);
+    toks.extend(blx_cite_bare(star, None, None, keys)?.unlist());
+    Ok(Tokens::new(toks))
   }, locked => true);
   DefMacro!("\\citenum OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (star, pre, post, keys) = blx_cite_args(args);
@@ -2293,11 +2433,8 @@ LoadDefinitions!({
   DefMacro!("\\citetitle OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (_star, pre, post, keys) = blx_cite_args(args);
     let (pre, post) = blx_swap_pre_post(pre, post);
-    if !blx_is_authoryear() {
-      return Ok(blx_cite_fallback(post, keys));
-    }
-    let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("Title")), keys, Tokens!(), Tokens!()]);
+    // biblatex.def:2519-2528 prints the title in every style, a numeric one too (Perl `_cite_fallback`: the label).
+    let bibref = blx_field_bibref("Title", keys)?;
     let mut body = Vec::new();
     if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
     body.extend(bibref.unlist());
@@ -2312,11 +2449,9 @@ LoadDefinitions!({
   DefMacro!("\\citeyear OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (_star, pre, post, keys) = blx_cite_args(args);
     let (pre, post) = blx_swap_pre_post(pre, post);
-    if !blx_is_authoryear() {
-      return Ok(blx_cite_fallback(post, keys));
-    }
-    let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("Year")), keys, Tokens!(), Tokens!()]);
+    // biblatex.def:2541-2556 `\citeyear` (starred: with `extradate`) prints the year field in every style, a numeric
+    // one too: "In 2001, Hales [13]" (ar5iv issue 296, 1910.12966; Perl `_cite_fallback`: the label, "In [13]").
+    let bibref = blx_field_bibref("Year", keys)?;
     let mut body = Vec::new();
     if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
     body.extend(bibref.unlist());
@@ -2329,26 +2464,24 @@ LoadDefinitions!({
   DefMacro!("\\citeyearpar OptionalMatch:* [][] Semiverbatim", sub[args] {
     let (_star, pre, post, keys) = blx_cite_args(args);
     let (pre, post) = blx_swap_pre_post(pre, post);
-    if !blx_is_authoryear() {
-      return Ok(blx_cite_fallback(post, keys));
-    }
+    // blx-natbib.def:41 `\DeclareCiteCommand{\citeyearpar}[\mkbibparens]`: the year in parentheses, in every style.
     let bibref = Invocation!(T_CS!("\\@@bibref"),
       vec![Tokens::new(Explode!("Year")), keys, Tokens!(), Tokens!()]);
-    let mut body = blx_open().unlist();
+    let mut body = vec![T_OTHER!("(")];
     if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
     body.extend(bibref.unlist());
     if let Some(p) = post {
       body.extend(blx_ns().unlist()); body.push(T_SPACE!()); body.extend(p.unlist());
     }
-    body.extend(blx_close().unlist());
+    body.push(T_OTHER!(")"));
     Ok(Invocation!(T_CS!("\\lx@@cite"),
       vec![Tokens::new(Explode!("citeyearpar")), Tokens::new(body)]))
   }, locked => true);
   // biblatex.sty:12862 `\citefield` / :12802 `\citename` —
   // `[pre][post]{keys}[format]{field | namelist}`: the field-cite family.
   // The bibref model carries authors, title and year, so those fields map
-  // to its `show` keys; any other field, and every non-authoryear style,
-  // takes the plain-cite fallback `\citetitle` already uses. Style docs
+  // to its `show` keys, in every style (biblatex.sty:12862 prints the field
+  // whatever the style); any other field takes the label citation. Style docs
   // exercise them at top level (oxref manuals ×4, biblatex-german-legal).
   // Guard: `perfect_kernel_batch56::biblatex_field_cites_and_page_strings`.
   for (cs, is_name) in [("\\citefield", false), ("\\citename", true)] {
@@ -2371,11 +2504,14 @@ LoadDefinitions!({
         "year" | "date" | "labelyear" => Some("Year"),
         _ => None,
       };
-      let Some(show) = show.filter(|_| blx_is_authoryear()) else {
-        return Ok(blx_cite_fallback(post, keys));
+      let Some(show) = show else {
+        return if blx_is_authoryear() {
+          Ok(blx_cite_fallback(post, keys))
+        } else {
+          blx_cite_label(pre, post, keys)
+        };
       };
-      let bibref = Invocation!(T_CS!("\\@@bibref"),
-        vec![Tokens::new(Explode!(show)), keys, Tokens!(), Tokens!()]);
+      let bibref = blx_field_bibref(show, keys)?;
       let mut body = Vec::new();
       if let Some(p) = pre { body.extend(p.unlist()); body.push(T_SPACE!()); }
       body.extend(bibref.unlist());
@@ -2418,7 +2554,7 @@ LoadDefinitions!({
   );
 
   // -- Multicite commands: repeated [pre][post]{keys} groups -------------
-  // Greedy gullet reading (blx_read_multicite_groups); groups joined "; ".
+  // Greedy gullet reading (blx_read_multicite); groups joined by the style's `\multicitedelim`.
   DefMacro!("\\cites OptionalMatch:*", sub[(star)] {
     blx_multicite_bare(blx_nonempty(&star))
   }, locked => true);
@@ -2459,7 +2595,7 @@ LoadDefinitions!({
     Ok(blx_wrap("\\mkbibfootnote", blx_multicite_note(blx_nonempty(&star))?))
   }, locked => true);
   DefMacro!("\\supercites OptionalMatch:*", sub[(star)] {
-    blx_multicite_bare(blx_nonempty(&star))
+    blx_multicite_super(blx_nonempty(&star))
   }, locked => true);
   DefMacro!("\\citetexts OptionalMatch:*", sub[(star)] {
     Ok(blx_textual(blx_multicite_textual(blx_nonempty(&star))?))
@@ -3135,99 +3271,35 @@ LoadDefinitions!({
   // (the ar5iv binding also stashed it for the `\thebibliography` it rebuilt).
   DefMacro!("\\biblatex@bbl@preamble{}", "#1");
 
-  // Perl L371-397: \biblatex@verb{key}…\endverb captures a verbatim field
-  // that biblatex's .bbl emits in the form
-  //     \verb{key}
-  //     \verb VALUE
-  //     \endverb
-  // The first `\verb` is `\let`'d to `\biblatex@verb` and reads `{key}`;
-  // the second `\verb` then reads VALUE as a raw line; `\endverb` stores
-  // VALUE under key. Perl uses gullet->readRawLine + dynamic re-bind. Rust
-  // simulates the same effect with a single delimited macro that reads both
-  // `{key}` and "Until:\\endverb" — the captured body is everything between
-  // the first `\verb{key}` line and `\endverb`, including the second
-  // `\verb` token plus the URL chars. We strip the inner `\verb` token and
-  // surrounding whitespace before storing.
-  // Without this, \verb LEAKS the URL into body text — and consumes the
-  // first character (`h` of `http`) as a `{}` arg, producing the
-  // characteristic `ttp://…` corruption on egpaper_final.tex.
-  DefMacro!("\\biblatex@verb{} Until:\\endverb", sub[(key, body)] {
-    let key_str = key.to_string();
-    let body_toks = body.unlist();
-    // Skip leading whitespace + the inner `\verb` token + one space.
-    let mut start = 0usize;
-    while start < body_toks.len() {
-      let cc = body_toks[start].code;
-      if cc == Catcode::SPACE || cc == Catcode::EOL { start += 1; continue; }
-      break;
-    }
-    if start < body_toks.len() && body_toks[start].code == Catcode::CS {
-      // Skip the `\verb` CS token (or whatever CS leads — should be \verb).
-      start += 1;
-      // Skip following space tokens.
-      while start < body_toks.len() {
-        let cc = body_toks[start].code;
-        if cc == Catcode::SPACE || cc == Catcode::EOL { start += 1; continue; }
-        break;
+  // `\verb{key}` … `\endverb` (biblatex.sty:7915-7939, :8302-8304): each inner `\verb` reads the rest of its line raw,
+  // detokenized, so `\{_}` (2605.03828), `%`, `#`, `\href` (1004.4538) and `10.1162/EVCO_a_00133`'s `_` stay characters.
+  // Guard `perfect_kernel_batchebverbcap::bbl_verb_field_is_raw`.
+  DefMacro!("\\biblatex@verb{}", sub[(key)] {
+    let key = key.to_string().trim().to_string();
+    BBL_VERB.update(|field| *field = Some((key, String::new())));
+    Ok(Tokens!(T_CS!("\\begingroup"), T_CS!("\\let"), T_CS!("\\verb"), T_CS!("\\biblatex@verb@add")))
+  }, locked => true);
+  DefMacro!("\\biblatex@verb@add", {
+    let line = read_raw_line_decoded().unwrap_or_default();
+    let line = line.trim_end_matches([' ', '\r']);
+    let piece = line.strip_prefix(' ').unwrap_or(line).to_string();
+    BBL_VERB.update(|field| {
+      if let Some((_, value)) = field.as_mut() {
+        value.push_str(&piece);
       }
-    }
-    // Strip trailing whitespace.
-    let mut end = body_toks.len();
-    while end > start {
-      let cc = body_toks[end - 1].code;
-      if cc == Catcode::SPACE || cc == Catcode::EOL { end -= 1; continue; }
-      break;
-    }
-    // Sanitize: biblatex `\verb` is a verbatim primitive — its body is a
-    // literal string. The mouth tokenized chars with their normal catcodes
-    // (so `_` is SUB, `^` is SUPER, `#` is PARAM, etc.). Reset structural
-    // catcodes to OTHER so the captured string is the field's text, which the
-    // BibTeX reader reads verbatim (`doi`, `url`, `eprint`).
-    //
-    // Also detokenize CS tokens (e.g. `\href`, an inner `\verb`) and
-    // brace tokens to literal OTHER characters: biblatex .bbl files
-    // occasionally include `\verb \href{url}{label}` inside a `\verb`
-    // field (witness arXiv:1004.4538 entry 17, `\verb \href{...}{...}`
-    // wrapped across two `\verb` lines). Without detokenization the
-    // captured tokens later expand inside `\url{<body>}` and `\href`
-    // / `\verb` execute, pushing back tens of thousands of tokens and
-    // tripping the 650K PushbackLimit safety net.
-    //
-    // Witness cluster: ~29 papers/stage in next_warning_papers (Stages
-    // 15-20 v3) hit this on biblatex bbl `\verb 10.1162/EVCO_a_00133`.
-    let mut value_vec: Vec<Token> = Vec::with_capacity(end - start);
-    for tok in &body_toks[start..end] {
-      match tok.code {
-        Catcode::CS => {
-          // Spell out the CS name as OTHER chars, dropping the
-          // backslash: `\href` → `href`. (Matches the visible
-          // rendering of a verbatim URL.)
-          tok.with_str(|s| {
-            let name = s.strip_prefix('\\').unwrap_or(s);
-            for ch in name.chars() {
-              value_vec.push(T_OTHER!(&ch.to_string()));
-            }
-          });
-        },
-        Catcode::BEGIN | Catcode::END |
-        Catcode::SUB | Catcode::SUPER | Catcode::PARAM |
-        Catcode::ALIGN | Catcode::MATH | Catcode::ACTIVE => {
-          value_vec.push(tok.as_other());
-        },
-        _ => value_vec.push(*tok),
-      }
-    }
-    let value = Tokens::new(value_vec);
-    let name = key_str.trim().to_string();
-    if BBL_FIELDS.contains(&name.as_str()) {
-      let value = value.to_string();
-      with_bbl_entry(|entry| entry.fields.push((name, value)));
-    }
+    });
     Ok(Tokens::default())
   }, locked => true);
-  // \biblatex@endverb is consumed by the Until: delimiter on \biblatex@verb,
-  // but if it ever fires standalone (degenerate input), no-op it.
-  DefMacro!("\\biblatex@endverb", "", locked => true);
+  // (`\endverb` without its `\verb{key}` does nothing)
+  DefMacro!("\\biblatex@endverb", {
+    let Some((name, value)) = BBL_VERB.update(Option::take) else {
+      return Ok(Tokens::default());
+    };
+    if BBL_FIELDS.contains(&name.as_str()) {
+      with_bbl_entry(|entry| entry.fields.push((name, value)));
+    }
+    Ok(Tokens!(T_CS!("\\endgroup")))
+  }, locked => true);
 
   // Perl L400-408: \addbibresource{file,...} pushes onto biblatex_resources.
   // Then `\biblatex@saved@bibliography` is bound to whatever `\bibliography`
@@ -5083,6 +5155,7 @@ LoadDefinitions!({
   if let Some(s) = &citestyle_name {
     blx_load_style_file(s, "cbx");
     AssignValue!("biblatex@nonlabelstyle" => !blx_cite_style_labels(s), Some(Scope::Global));
+    AssignValue!("biblatex@supercite@undeclared" => !blx_cite_style_declares(s, "\\supercite"), Some(Scope::Global));
   }
   // The package options apply AFTER the style's `\ExecuteBibliographyOptions`
   // defaults (biblatex.sty:16439-16446: `\RequireBibliographyStyle`, then
@@ -5413,6 +5486,33 @@ fn blx_cite_style_labels(style: &str) -> bool {
     });
   }
   true
+}
+
+/// Whether the citation style's `\RequireCitationStyle` chain declares the cite command `cs` at its top level
+/// (`\DeclareCiteCommand{\supercite}`, numeric.cbx:98); a style whose `.cbx` is not found counts as biblatex's
+/// default, numeric, which declares its commands.
+fn blx_cite_style_declares(style: &str, cs: &str) -> bool {
+  let mut name = style.trim().to_string();
+  for _ in 0..8 {
+    let Some(text) = blx_style_file_text(&name, "cbx") else {
+      return true;
+    };
+    let calls = toplevel_calls(&text, &["DeclareCiteCommand", "RequireCitationStyle"]);
+    if calls
+      .iter()
+      .any(|(name, _, arg, _)| name == "DeclareCiteCommand" && arg.trim() == cs)
+    {
+      return true;
+    }
+    match calls
+      .into_iter()
+      .find(|(name, ..)| name == "RequireCitationStyle")
+    {
+      Some((_, _, parent, _)) => name = parent.trim().to_string(),
+      None => return false,
+    }
+  }
+  false
 }
 
 /// The punctuation a delimiter's body prints: "," for `\addcomma`, ";" for `\addsemicolon`, the first of the two;

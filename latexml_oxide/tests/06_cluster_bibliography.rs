@@ -797,14 +797,19 @@ fn cluster_biblatex_authoryear() {
 
   let x = convert_to_xml_contrib("tests/cluster_regressions/biblatex_ay/num.tex");
   // Numeric style: sequential labels, NO author-year relabeling, and the
-  // fallback \cite path (keys preserved; multicite keys comma-joined).
+  // fallback \cite path (keys preserved). A multicite list sets each group's
+  // label apart by numeric.cbx:6's `\multicitedelim` ", " in one pair of brackets
+  // (numeric.cbx:156), not every key in one `\cite` as Perl's `_joined_keys`
+  // (KNOWN_PERL_ERRORS #1477).
   assert!(
     x.contains(r#"bibrefs="smith2020""#),
     "numeric fallback lost keys:\n{x}"
   );
   assert!(
-    x.contains(r#"bibrefs="smith2020,jones2019""#),
-    "numeric multicite keys not comma-joined:\n{x}"
+    x.contains(
+      r#"Multi: <cite class="ltx_citemacro_cite">[<bibref bibrefs="smith2020" separator="," yyseparator=","/>, <bibref bibrefs="jones2019" separator="," yyseparator=","/>]</cite>."#
+    ),
+    "numeric multicite groups not set apart by the style's delimiter:\n{x}"
   );
   assert!(
     !x.contains("Smith, 2020"),
@@ -5540,4 +5545,135 @@ fn biblatex_bib_route_shorthand_takes_no_number() {
     ])]),
     "{x}"
   );
+}
+
+/// A `.bib` field's `$$` whose display TeX never closes ("Display math should end with $$", tex.web §1197) is read as
+/// Perl's restricted horizontal `{bib@entry}` reads it, an empty formula, with one Warning per entry
+/// (OXIDIZED_DESIGN_DIVERGENCES #1335): a Google Scholar title's `$$$\backslash$Lambda $$` (2605.03831, 2606.15603) and
+/// `$$\backslash$alpha $-magnet` (2605.00125) keep their words as text, not a display swallowing the rest of the field
+/// (2 to 3 errors before). The well-formed `$x^2$` beside them is unchanged.
+#[test]
+fn bib_field_display_dollars_are_an_empty_formula() {
+  let (x, log) =
+    convert_and_post_logging("tests/cluster_regressions/bib_field_data_display_dollars.tex");
+  assert_eq!(latexml::util::test::error_count(&log), 0, "{log}");
+  assert_eq!(latexml::util::test::warning_count(&log), 2, "{log}");
+  for key in ["o", "m"] {
+    assert!(
+      log.contains(&format!(
+        "Display math should end with $$ in a field of bibliography entry '{key}'"
+      )),
+      "{key}: {log}"
+    );
+  }
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"o\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="o" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Kou</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">Sensitivity of \lambda  moments</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E Kou</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Sensitivity of <Math fragid="bib.bib1.m2" mode="inline" tex="\backslash" text="backslash" xml:id="bib.bib1.m2"><XMath><XMTok name="backslash" role="MULOP">\</XMTok></XMath></Math>lambda  moments</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">EPJC</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"w\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="w" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Wu</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">Well x2 formed</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Q Wu</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Well <Math fragid="bib.bib2.m1" mode="inline" tex="x^{2}" text="x ^ 2" xml:id="bib.bib2.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math> formed</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"m\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="m" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Lee</tag><tag class="ltx_bib_year" role="year">2026</tag><tag class="ltx_bib_title" role="title">Bunches enabled by a \⁢alpha-magnet and photoinjector</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">M Lee</text><text class="ltx_bib_year"> (2026)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Bunches enabled by a \<Math fragid="bib.bib3.m2" mode="inline" tex="alpha" text="a * l * p * h * a" xml:id="bib.bib3.m2"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">l</XMTok><XMTok font="italic" role="UNKNOWN">p</XMTok><XMTok font="italic" role="UNKNOWN">h</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok></XMApp></XMath></Math>-magnet and photoinjector</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRAB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+}
+
+/// No-regression guard: a `.bib` field's real display, `$$x^2$$`, `$$\ell_1$$` or `\[a+b=c\]`, which pdflatex sets as
+/// a display (0 `!` lines with bibtex), stays a display with its MathML and no diagnostic: the field rule
+/// (OXIDIZED_DESIGN_DIVERGENCES #1335) reads as an empty formula only the `$$` TeX never closes.
+#[test]
+fn bib_field_real_displays_stay_displays() {
+  let (x, log) =
+    convert_and_post_logging("tests/cluster_regressions/bib_field_data_real_displays.tex");
+  assert_eq!(latexml::util::test::error_count(&log), 0, "{log}");
+  assert_eq!(latexml::util::test::warning_count(&log), 0, "{log}");
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"a1\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="a1" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">On x2things</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Anna Smith</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On <inline-block><equation fragid="S0.Ex1" xml:id="S0.Ex1"><Math fragid="S0.Ex1.m1" mode="display" tex="x^{2}" text="x ^ 2" xml:id="S0.Ex1.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math></equation><p>things</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. One</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"a2\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="a2" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2002</tag><tag class="ltx_bib_title" role="title">The ℓ1norm andα-stable laws</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Bob Smith</text><text class="ltx_bib_year"> (2002)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The <inline-block><equation fragid="S0.Ex2" xml:id="S0.Ex2"><Math fragid="S0.Ex2.m1" mode="display" tex="\ell_{1}" text="ell _ 1" xml:id="S0.Ex2.m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok name="ell" role="UNKNOWN">ℓ</XMTok><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok></XMApp></XMath></Math></equation><p>norm and</p><equation fragid="S0.Ex3" xml:id="S0.Ex3"><Math fragid="S0.Ex3.m1" mode="display" tex="\alpha" text="alpha" xml:id="S0.Ex3.m1"><XMath><XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok></XMath></Math></equation><p>-stable laws</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Two</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"a3\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="a3" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">Plain</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Cy Smith</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Plain</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Three</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Display <inline-block><equation fragid="S0.Ex4" xml:id="S0.Ex4"><Math fragid="S0.Ex4.m1" mode="display" tex="a+b=c" text="a + b = c" xml:id="S0.Ex4.m1"><XMath><XMApp><XMTok meaning="equals" role="RELOP">=</XMTok><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">c</XMTok></XMApp></XMath></Math></equation><p>in a note</p></inline-block></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+}
+
+/// In a `.bib` field an argument scan meeting a `}` takes it as the argument, as Perl's readArg does (Gullet.pm:732),
+/// with a Warning naming the entry, where document text raises tex.web §395's Error and inserts a `\par`
+/// (OXIDIZED_DESIGN_DIVERGENCES #1335; `G{\"}unther` 2605.18416, `{\'}electrons` 2605.08032, a one-argument `\href`
+/// 2605.22989). Every entry keeps its fields and the one after them is whole.
+#[test]
+fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
+  let (x, log) =
+    convert_and_post_logging("tests/cluster_regressions/bib_field_data_extra_brace.tex");
+  assert_eq!(latexml::util::test::error_count(&log), 0, "{log}");
+  assert_eq!(latexml::util::test::warning_count(&log), 3, "{log}");
+  for key in ["g", "e", "h"] {
+    assert!(
+      log.contains(&format!(
+        "has an extra }} in a field of bibliography entry '{key}'"
+      )),
+      "{key}: {log}"
+    );
+  }
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"g\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="g" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Dissertori</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">A title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">G¨unther Dissertori</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"e\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="e" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">4</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2023</tag><tag class="ltx_bib_title" role="title">Hot ´electrons</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">4</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A Smith</text><text class="ltx_bib_year"> (2023)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Hot ´electrons</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRL</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"h\""],
+    r##"<bibitem class="ltx_bib_misc" fragid="bib.bib3" key="h" type="misc" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Roe</tag><tag class="ltx_bib_year" role="year">2022</tag><tag class="ltx_bib_title" role="title">A page</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R Roe</text><text class="ltx_bib_year"> (2022)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A page</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref class="ltx_href" href="http://example.org/a"/></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+  latexml::util::test::assert_element(
+    &x,
+    "bibitem",
+    &["key=\"n\""],
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib4" key="n" type="article" xml:id="bib.bib4"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Günther</tag><tag class="ltx_bib_year" role="year">2021</tag><tag class="ltx_bib_title" role="title">The next entry stays whole</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Z Günther</text><text class="ltx_bib_year"> (2021)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The next entry stays whole</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+  );
+}
+
+/// No-regression guard: a shipped `.bbl` is document text in arXiv's build, and pdflatex errs on its content (8 `!`
+/// lines on this `{thebibliography}`, a `.bbl`'s), so its errors stay: 2 for the `$$` display, 2 for `G{\"}unther`
+/// (tex.web §395 and the inserted `\par`). The field rule (OXIDIZED_DESIGN_DIVERGENCES #1335) is the `.bib`'s alone.
+#[test]
+fn bib_field_shapes_in_thebibliography_keep_their_errors() {
+  cluster::convert_expecting_errors(
+    "tests/cluster_regressions/bib_field_data_in_thebibliography.tex",
+    4,
+  );
+}
+
+/// A biber `.bbl`'s entries reach `{bib@entry}` through biblatex's `\ProcessBibTeXEntry` (biblatex_sty.rs), but the
+/// `.bbl` is document text pdflatex reads and prints (6 `!` lines on this one): its `$$` title and `G{\"}unther` keep
+/// TeX's 4 errors. The field rule (OXIDIZED_DESIGN_DIVERGENCES #1335) holds inside `{bibtex@bibliography}` only.
+#[test]
+fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
+  convert_and_post_contrib_expecting("tests/cluster_regressions/bib_field_data_biber_bbl.tex", 4);
 }

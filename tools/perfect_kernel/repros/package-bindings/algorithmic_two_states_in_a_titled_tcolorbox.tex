@@ -1,0 +1,24 @@
+% witness: 2503.15111, 2510.04507 (several \STATEs in one tcolorbox in an {algorithm} float)
+% oracle:  pdflatex 0 errors; "1: Before box;", the frame titled Extra holding "2: Inside one;" and
+%          "3: Inside two;", then "4: After box;"
+% engines: rust MAIN1337 2 errors (<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>), lines 2 and 3 below
+%          an empty frame; perl 5 errors
+% expect:  0 errors, 0 warnings; lines 2 and 3 in the frame, numbered 2: and 3:, line 4 after it
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\begin{document}
+\begin{algorithm}
+\caption{Alg}
+\begin{algorithmic}[1]
+\STATE Before box;
+\begin{tcolorbox}[title=Extra]
+\STATE Inside one;
+\STATE Inside two;
+\end{tcolorbox}
+\STATE After box;
+\end{algorithmic}
+\end{algorithm}
+\end{document}

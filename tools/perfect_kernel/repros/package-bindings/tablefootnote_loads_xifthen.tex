@@ -1,0 +1,19 @@
+% witness: TABLEFOOTNOTEXIFTHEN: tablefootnote.sty:50-52 requires ltxcmds, letltxmacro and xifthen, so a document using
+%          only tablefootnote has `\ifthenelse`, `\equal`, `\isempty` and `\LetLtxMacro` (2509.20986: 101 Errors, the
+%          TooManyErrors Fatal).
+% oracle:  pdflatex 0 `!`: "Empty: yes. Equal: no. Bold: B.", "Table1", the footnote "1 A note."
+% engines: rust MAIN1344 7 Errors (`\ifthenelse`, `\equal`, `\isempty`, `\LetLtxMacro` undefined and what follows)
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (MAIN1344) -> GREEN (LOADFIX4)
+\documentclass{article}
+\usepackage{tablefootnote}
+\newcommand{\pick}[1]{\ifthenelse{\equal{#1}{}}{yes}{no}}
+\LetLtxMacro{\oldtextbf}{\textbf}
+\begin{document}
+Empty: \ifthenelse{\isempty{}}{yes}{no}. Equal: \pick{x}. Bold: \oldtextbf{B}.
+\begin{table}[h]
+\begin{tabular}{c}
+Table\tablefootnote{A note.}
+\end{tabular}
+\end{table}
+\end{document}

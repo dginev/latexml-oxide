@@ -1,0 +1,15 @@
+% shape:   article `\author{A, B, and C \\with an appendix by D}`: a lead-in and its names on one line
+% witness: 2501.03974; 1110.1237, 1411.6449, 2208.10034, math9801080 (amsart)
+% oracle:  pdflatex 0 errors; "Ann Able, Cat Cole, and Dan Dorn / with an appendix by Bob Baker"
+% engines: Perl 0.8.8: one creator holding the block; rust MAIN1368: the line every name's affiliation, no Bob Baker
+% expect:  0 errors, 0 warnings; four authors, Bob Baker's `before` the lead-in (DG 2026-12-18 FMSHAREDLINE)
+% status:  GREEN (FMSHAREDLINE; the lead-in creator's class ltx_author_leadin: LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able, Cat Cole, and Dan Dorn \\with an appendix by Bob Baker}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

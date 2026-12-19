@@ -1,0 +1,34 @@
+% A stacking constructor measures as tex.web §750-751 `make_op` sets `\mathop{…}\limits`: as wide as its widest
+% part, as tall as the base plus the stacked superscript (big_op_spacing1/3/5) and as deep as the base plus the
+% stacked subscript (big_op_spacing2/4/5). Each line prints the cell's \Wcol@1 and \Hrow@1 (xymatrix.tex:230-231).
+% Shapes: \underset, \overset, \overunderset (amsmath.sty:915-920), \stackrel (latex.ltx:15741), an empty \overset
+% script, a narrow script under a wide base, a nested \underset, two in a row; the x-arrows (amsmath.sty:1012-1025)
+% with two labels, one and none, which keep the summed size (row XARROWPAD).
+% witness: 0810.1785
+% oracle:  pdflatex 0 errors; widths 54.76416pt except xrightarrow 51.81961pt (one label or two), xrightarrowempty
+%          16.00023pt, nested 45.44617pt, twice 14.6753pt; Hrow@1 base 14.88889pt, overset 23.2222pt (+8.33331pt)
+% engines: rust (MAIN1387) = the sum of the parts (underset 94.21033pt, overunderset 133.6565pt, xrightarrow 92.67006pt,
+%          xrightarrowover 53.22389pt, xrightarrowempty 13.77773pt, nested 86.26524pt, twice 23.2586pt); Hrow@1
+%          7.44444pt, the x-arrows 7.64444pt, nested 5.3611pt; perl = sums too
+%          (derived from twice its column half-widths: its x-arrows 2.78pt narrower: 89.89233pt, 50.44616pt, 11.0pt)
+% expect:  0 errors, 0 warnings; TeX's widths for the stacked constructors, the x-arrows MAIN1387's sizes; overset's
+%          Hrow@1 8.33331pt above base's (our \Hrow omits the depth: row XYROWHEIGHT)
+% status:  GREEN (XYSTACKSIZER; guard perfect_kernel_batchxystacksizer::stacked_cells_measure_their_widest_part)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[all]{xy}
+\newcommand\cell[2]{\[\xymatrix{#2}\]\par #1: \csname Wcol@1\endcsname\ \csname Hrow@1\endcsname\par}
+\begin{document}
+\cell{base}{abcdefghij}
+\cell{underset}{\underset{abcdefghij}{abcdefghij}}
+\cell{overset}{\overset{abcdefghij}{abcdefghij}}
+\cell{overunderset}{\overunderset{abcdefghij}{abcdefghij}{abcdefghij}}
+\cell{stackrel}{\stackrel{abcdefghij}{abcdefghij}}
+\cell{xrightarrow}{\xrightarrow[abcdefghij]{abcdefghij}}
+\cell{xrightarrowover}{\xrightarrow{abcdefghij}}
+\cell{xrightarrowempty}{\xrightarrow{}}
+\cell{oversetempty}{\overset{}{abcdefghij}}
+\cell{undersetnarrow}{\underset{x}{abcdefghij}}
+\cell{undersetnested}{\underset{\underset{abcdefghij}{abcdefghij}}{x}}
+\cell{undersettwice}{\underset{a}{b}\underset{a}{b}}
+\end{document}

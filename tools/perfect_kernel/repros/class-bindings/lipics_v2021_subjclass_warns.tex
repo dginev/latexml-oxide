@@ -1,0 +1,20 @@
+% witness: lipics-v2021.cls:893-896 (`\subjclass` is `\ClassError{lipics}{\subjclass deprecated…}` from lipics-v2019 on);
+%          row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 1912.06110's lipics-v2021.cls: 1 `!` line ("Class lipics Error: \subjclass
+%          deprecated"); after the abstract "2012 ACM Subject Classification Theory of computation → Logic" only
+% engines: rust MAIN1362 = 0 errors, 0 warnings; `<classification name="Classification: " scheme="AMS">F.4.1`
+% expect:  0 errors, 1 Warning (deprecated); the `\subjclass` text kept as a classification under "2012 ACM Subject
+%          Classification" beside the `\ccsdesc` one
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass{lipics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\subjclass{F.4.1}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body.
+\end{document}

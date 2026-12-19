@@ -24,7 +24,7 @@ macro_rules! repro {
 }
 
 /// Write `files` (name, body) as a zip at `zip`.
-fn write_zip(zip: &Path, files: &[(&str, &str)]) {
+pub(super) fn write_zip(zip: &Path, files: &[(&str, &str)]) {
   let mut out = zip::ZipWriter::new(fs::File::create(zip).unwrap());
   for &(name, body) in files {
     out

@@ -1,0 +1,16 @@
+% witness: 2606.06757
+% oracle:  empheq.sty:175-187 sets every display it typesets in `{AmSequation*}`, whose `\endmathdisplay` (amsmath.sty:2817) empties `\df@label`: the label a `\notag` row leaves waiting is lost, the next display's `\label` raises nothing; pdflatex (TL 2025) 0 `!`, "See (??), (1)." (a undefined); without empheq 1 `!` (Multiple \label's)
+% engines: rust base MAIN1399: 1 Error "Multiple \label's: label 'a' will be lost"; Perl 0 errors
+% expect:  0 errors; the post's Warning for `a` (no target); `\eqref{b}` links S2.E1 "(1)"
+% status:  GREEN (AMSLABELS)
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[overload]{empheq}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{a} x &= 1 \notag\\ &= 2 \nonumber\end{align}
+\begin{align*} y &= 1 \end{align*}
+\begin{align} z &= 1 \label{b}\end{align}
+See \eqref{a}, \eqref{b}.
+\end{document}

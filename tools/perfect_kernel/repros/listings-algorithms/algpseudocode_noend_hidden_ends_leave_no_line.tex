@@ -1,0 +1,23 @@
+% witness: 2405.03553 (the hidden-end lines the fix opens; two \EndFor in a row there)
+% oracle:  pdflatex 0 errors; "1: while c do", "2: for i do", "3: a", "4: x", "5: while d do", "6: y",
+%          "See 3." -- the hidden ends' empty paragraphs take no space, a \label after one names line 3
+% engines: rust MAIN1348 the same (no line for a hidden end at all); Perl 0.8.8 the same
+% expect:  0 errors; six numbered listinglines, none empty or untagged; line 3 carries the label
+% status:  CONTROL (no-regression: the hidden ends' empty lines are removed when they close)
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\begin{document}
+\begin{algorithmic}[1]
+\While{c}
+\For{i}
+\State a
+\EndFor
+\EndWhile\label{w}
+\State x
+\While{d}
+\State y
+\EndWhile
+\end{algorithmic}
+See \ref{w}.
+\end{document}

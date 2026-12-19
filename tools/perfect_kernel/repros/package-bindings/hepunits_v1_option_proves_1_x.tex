@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1: an option only hepunits 1.1.1 declares (`thinqspace`, :28-32) proves the paper is of 1.x, and
+%          `\unit` is SIunits' own alone (SIunits.sty:113): its second argument need not be braced
+% oracle:  pdflatex with hepunits 1.1.1 beside it 0 `!`: "A 5 GeVend. B √2 TeV and C 1.75 GeV end."; TL 2025 pdflatex
+%          (2.0.0) 4 `!`
+% engines: rust MAIN1348 1 Error (`\ERROR`); HEPUNITS 7d00785f019 1 Error
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the 1.1.1 text
+% status:  RED (MAIN1348, HEPUNITS 7d00785f019) -> GREEN (HEPUNITS round 1); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage[thinqspace]{hepunits}
+\begin{document}
+A \unit{5}\GeV end. B \unit{$\sqrt{2}$}{\TeV} and C $\unit{1.75}{\GeV}$ end.
+\end{document}

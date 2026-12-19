@@ -1,0 +1,15 @@
+% witness: none (si.tex's `\clight`, latexml::80_complex si_test); siunitx-version-1.cfg:707-718
+% oracle:  pdflatex 0 errors, "a c b 1 eV c−1 c g-mol kg-mol lb-mol d m e x f": siunitx declares its units in expl3
+%          files (siunitx.sty:50 `\ProvidesExplPackage`, siunitx-version-1.cfg:16 `\ProvidesExplFile`), where a space
+%          is ignored; a document's own declaration keeps its spaces ("e x f" spaced)
+% engines: rust MAIN1375 = 0 errors, the built-in units right, `\myu` "\text{x}" (the stored string dropped its
+%          spaces); round 0 of SIUNITPRESCAT: `\text{ - }`, `\textsc{ m }`, `\text{ $c$ }`; Perl as round 0
+%          (KNOWN_PERL_ERRORS #1483)
+% expect:  0 errors, "g\text{-}mol", "\textsc{m}", "\text{$c$}" (one c token), `\myu` "\text{ x }"
+% status:  GREEN (SIUNITPRESCAT)
+\documentclass{article}
+\usepackage[alsoload=hep]{siunitx}[=v2]
+\DeclareSIUnit\myu{\text{ x }}
+\begin{document}
+a \si{\clight} b \SI{1}{\eVperc} c \si{\gmol} \si{\kgmol} \si{\lbmol} d \si{\Molar} e \si{\myu} f
+\end{document}

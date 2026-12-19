@@ -123,7 +123,8 @@ pub trait DigestionAPI {
     budget: usize,
   ) -> Result<latexml_core::sxml::FragmentIndex>;
   /// Streaming pass 1 (digest → absorb → spill at legal seams), optionally
-  /// seeded with already-digested bodies; returns whether a fatal stopped it.
+  /// seeded with already-digested bodies; returns whether the memory budget or
+  /// the deadline stopped it (the cheap partial).
   fn stream_pass1(
     &mut self,
     document: &mut Document,
@@ -135,7 +136,7 @@ pub trait DigestionAPI {
     &mut self,
     document: Document,
     index: latexml_core::sxml::FragmentIndex,
-    fatal_stop: bool,
+    cheap_partial: bool,
     phase_clock: std::time::Instant,
   ) -> Result<Document>;
   fn convert_file(&mut self, filepath: String) -> Result<Document>;
@@ -357,6 +358,9 @@ fn digest_step_guarded(boxes: &mut Vec<Digested>) -> Result<bool> {
 /// Shared by every digestion loop: the eager steps, a Fatal stashed in the last step, streaming pass 1.
 fn finish_digestion_fatal(e: Error, boxes: &mut Vec<Digested>) -> Result<()> {
   use latexml_core::common::error::ErrorCategory;
+  // (the digestion's end takes the resource Fatal its raise stashed, `error::record_last_fatal`: handled here, the
+  // build does not raise it again)
+  stomach::take_stashed_resource_fatal();
   // A streaming-restart stop is not a failure: the CLI reruns the document under --streaming (no salvage, no Fatal
   // line). The resource Fatals end the run where they fire (R35.A: a runaway paper fails loudly, never as an empty
   // document): the RSS fuse (`Timeout`-target `MemoryBudget`; the `Stomach`-target box ceilings below free their own
@@ -402,17 +406,9 @@ fn finish_digestion_fatal(e: Error, boxes: &mut Vec<Digested>) -> Result<()> {
     (ErrorTarget::Timeout | ErrorTarget::Mouth, ErrorCategory::Recursion) => None,
     _ => Some(false),
   };
-  // What is kept still has to be built. The Fatal is announced and its document kept, so it leaves the latch the math
-  // parser reads a resource Fatal from (`take_last_resource_fatal`): left there, the first formula a semantic action
-  // rejects took it for its own and dropped the document; `resource_fatal_latched` stays set. A conditional of the
-  // build (a rewrite's, a constructor's) would trip the spent guard again, so the phases after digestion get its
-  // budget afresh, and a loop the build re-enters still ends at the limit.
-  if matches!(e.category, ErrorCategory::IfLimit) {
-    error::take_last_resource_fatal();
-    if state::if_limit() > 0 {
-      state::set_if_limit(state::if_count() + state::if_limit());
-    }
-  }
+  // What is kept still has to be built and finished, the `Timeout:Recursion` that keeps nothing too: the fragments a
+  // streamed reading absorbed before it are finished.
+  take_the_latch_of_a_kept_document(&e);
   if let Some(drop_innermost) = drop_innermost {
     let (salvaged, closed) = stomach::salvage_pending_box_lists(drop_innermost);
     if !salvaged.is_empty() {
@@ -428,6 +424,39 @@ fn finish_digestion_fatal(e: Error, boxes: &mut Vec<Digested>) -> Result<()> {
     }
   }
   Ok(())
+}
+
+/// The Fatal `e` is announced and the document kept is finished (pass 2, rewrites, math parsing), so it leaves the
+/// latch the math parser reads a resource Fatal from (`error::take_last_resource_fatal`): left there, the first formula
+/// a semantic action rejected took it for its own and the run ended with no document (a streamed `Timeout:Recursion`
+/// after an absorbed section). `resource_fatal_latched` stays set. Those phases read tokens and expand conditionals
+/// (math parsing once a formula's first reading is rejected, a rewrite, a constructor), so a spent `IfLimit` or token
+/// limit gets its budget afresh, the limit kept: a loop they re-enter still ends there. (The fuse and the deadline keep
+/// the cheap partial, `takes_the_cheap_partial`; the pushback limit's runaway goes with the input, `gullet::flush`.)
+/// Shared by the digestion's end and the eager and streamed builds.
+fn take_the_latch_of_a_kept_document(e: &Error) {
+  use latexml_core::common::error::ErrorCategory;
+  error::take_last_resource_fatal();
+  if matches!(e.category, ErrorCategory::IfLimit) && state::if_limit() > 0 {
+    state::set_if_limit(state::if_count() + state::if_limit());
+  }
+  // (a spent limit, whichever Fatal kept the document: a binding's own Fatal after it caught the limit's)
+  gullet::renew_spent_token_budget();
+}
+
+/// Whether a Fatal stops streaming with the cheap partial: the RSS fuse, where every further phase allocates at the
+/// ceiling, and the deadline, past which the wall-clock watchdog ends the process within a poll (watchdog.rs `run`)
+/// and a finished document is never written. A loop limit's or a binding's Fatal is finished as any document is
+/// (DG 2026-12-18, OXIDIZED_DESIGN_DIVERGENCES #1326).
+fn takes_the_cheap_partial(e: &Error) -> bool {
+  use latexml_core::common::error::ErrorCategory;
+  matches!(
+    (&e.target, &e.category),
+    (
+      ErrorTarget::Timeout,
+      ErrorCategory::MemoryBudget | ErrorCategory::Convert
+    )
+  )
 }
 
 /// The document head shared by the eager and streaming paths: a fresh
@@ -1457,7 +1486,8 @@ impl DigestionAPI for Core {
 
   /// Streaming pass 1: interleaved digest → absorb → spill, at legal seams only.
   /// `seed` = bodies already digested by the eager loop (the adaptive
-  /// transition), absorbed as fragment 1. Returns whether a fatal stopped it.
+  /// transition), absorbed as fragment 1. Returns whether the memory budget or
+  /// the deadline stopped it: every other Fatal keeps what was built and is finished.
   fn stream_pass1(
     &mut self,
     document: &mut Document,
@@ -1465,6 +1495,7 @@ impl DigestionAPI for Core {
     mut seed: Option<Vec<Digested>>,
   ) -> Result<bool> {
     let mut fatal_stop = false;
+    let mut cheap_partial = false;
     loop {
       let mut boxes = Vec::new();
       // A seeded first iteration (the adaptive eager→streaming transition,
@@ -1486,6 +1517,15 @@ impl DigestionAPI for Core {
         };
         (step, stomach::take_fragment_yielded())
       };
+      // (a Fatal the step stashed is the digestion's, as in `digest_internal`: a binding caught it at the yield seam
+      // before the next read, or the eager phase's last step before the seed; left armed, this build took it)
+      let step = if step.is_ok()
+        && let Some(fatal) = stomach::take_stashed_fatal()
+      {
+        finish_digestion_fatal(fatal, &mut boxes).map(|()| false)
+      } else {
+        step
+      };
       let mut stopped = match step {
         Ok(keep_going) => !keep_going,
         Err(e) => {
@@ -1506,13 +1546,22 @@ impl DigestionAPI for Core {
               e.target, e.category
             ),
           );
-          // Recover what the interrupted step had digested. Unlike the eager
-          // Stomach-target salvage, drop_innermost is FALSE: there is no
-          // runaway construct to excise here — the innermost level IS the
-          // healthy top-level accumulation, and the budget simply ran out.
-          // Safe because everything salvaged is absorbed, spilled and freed
-          // immediately below.
-          boxes.extend(stomach::salvage_pending_box_lists(false).0);
+          if takes_the_cheap_partial(&e) {
+            // Recover what the interrupted step had digested. Unlike the eager
+            // Stomach-target salvage, drop_innermost is FALSE: there is no
+            // runaway construct to excise here — the innermost level IS the
+            // healthy top-level accumulation, and the budget simply ran out.
+            // Safe because everything salvaged is absorbed, spilled and freed
+            // immediately below.
+            boxes.extend(stomach::salvage_pending_box_lists(false).0);
+            cheap_partial = true;
+          } else {
+            // A loop limit: the unfinished levels hold the runaway, so they go with what the step digested, as the
+            // eager rule keeps nothing (R35.A); the fragments already absorbed stay and are finished like any document
+            // (DG 2026-12-18, OXIDIZED_DESIGN_DIVERGENCES #1326; 2611.40339), so the latch goes.
+            boxes.clear();
+            take_the_latch_of_a_kept_document(&e);
+          }
           // (and the stack of tokens being invoked, which the build's digestion pushes onto again: 2410.07647)
           stomach::clear_token_stack();
           fatal_stop = true;
@@ -1525,7 +1574,11 @@ impl DigestionAPI for Core {
         let _g_build = latexml_core::telemetry::phase(latexml_core::telemetry::Phase::Build);
         // Interleaved with digestion: base-level build bindings must not
         // pop with the digestion group open at this seam (`with_build_floor`).
-        if let Err(e) = state::with_build_floor(|| document.absorb(&digested, None)) {
+        let built = state::with_build_floor(|| document.absorb(&digested, None));
+        // (a resource Fatal a build binding caught is taken, as the eager build takes it: the build reads no input,
+        // `error::record_last_fatal`; the digestion's own was taken above)
+        stomach::take_stashed_resource_fatal();
+        if let Err(e) = built {
           // Same Fatal contract as the eager Build: announce, latch, keep the
           // partial document (recovery is a FEATURE of Fatal).
           e.log_fatal();
@@ -1537,6 +1590,12 @@ impl DigestionAPI for Core {
               e.target, e.category
             ),
           );
+          if takes_the_cheap_partial(&e) {
+            cheap_partial = true;
+          } else {
+            // (any build Fatal but the fuse's and the deadline's: the document is finished, OD #1326)
+            take_the_latch_of_a_kept_document(&e);
+          }
           fatal_stop = true;
           stopped = true;
         }
@@ -1695,7 +1754,7 @@ impl DigestionAPI for Core {
         break;
       }
     }
-    Ok(fatal_stop)
+    Ok(cheap_partial)
   }
 
   /// Streaming tail: root hooks, pass 2 over the spilled segments, finalize.
@@ -1703,7 +1762,7 @@ impl DigestionAPI for Core {
     &mut self,
     mut document: Document,
     index: latexml_core::sxml::FragmentIndex,
-    fatal_stop: bool,
+    cheap_partial: bool,
     phase_clock: std::time::Instant,
   ) -> Result<Document> {
     document.set_defer_root_after_open(false);
@@ -1713,7 +1772,7 @@ impl DigestionAPI for Core {
     // ran early).
     latexml_engine::base_utilities::insert_late_frontmatter(&mut document)?;
     document.dispatch_deferred_root_hooks()?;
-    if fatal_stop {
+    if cheap_partial {
       // CHEAP partial (Fatal contract under real memory pressure): every
       // further phase allocates while we are AT the ceiling — the first
       // implementation marched from the 18.8 GB cooperative fuse straight
@@ -1721,7 +1780,8 @@ impl DigestionAPI for Core {
       // the spine tail: spilled segments splice in their raw pre-finalize
       // form — well-formed XML that still carries `_`-bookkeeping attributes,
       // which a salvaged partial is allowed to. The verdict is already
-      // latched Fatal.
+      // latched Fatal. (Past the deadline too: the watchdog ends the process a
+      // poll later, `takes_the_cheap_partial`.)
       emit_warn(
         "internal",
         "core_interface",
@@ -1866,7 +1926,7 @@ impl DigestionAPI for Core {
     let mut index = self.stream_setup(&mut document, budget)?;
     // Phase clock starts after setup (spill store, disk gate), as it always did.
     let phase_clock = std::time::Instant::now();
-    let fatal_stop = self.stream_pass1(&mut document, &mut index, None)?;
+    let cheap_partial = self.stream_pass1(&mut document, &mut index, None)?;
     stomach::set_fragment_yield_budget(None);
     stomach::set_fragment_yield_rss_soft_kb(None);
     gullet::flush();
@@ -1893,7 +1953,7 @@ impl DigestionAPI for Core {
     // a `DOCUMENT_CLASSES` mapping `\maketitle` had not populated yet
     // (dropping `ltx_authors_1line`; gate witness). Dispatch exactly once,
     // now, with digestion finished — the eager timing.
-    self.stream_finish(document, index, fatal_stop, phase_clock)
+    self.stream_finish(document, index, cheap_partial, phase_clock)
   }
 
   fn digest_adaptive(
@@ -1982,7 +2042,7 @@ impl DigestionAPI for Core {
           let phase_clock = std::time::Instant::now();
           let mut document = build_document_head(&this.preload)?;
           let mut index = this.stream_setup(&mut document, transition_budget)?;
-          let fatal_stop = this.stream_pass1(&mut document, &mut index, Some(seed))?;
+          let cheap_partial = this.stream_pass1(&mut document, &mut index, Some(seed))?;
           stomach::set_fragment_yield_budget(None);
           stomach::set_fragment_yield_rss_soft_kb(None);
           gullet::flush();
@@ -1998,8 +2058,8 @@ impl DigestionAPI for Core {
             ),
           );
           this
-            .stream_finish(document, index, fatal_stop, phase_clock)
-            .map(|document| (document, fatal_stop))
+            .stream_finish(document, index, cheap_partial, phase_clock)
+            .map(|document| (document, cheap_partial))
         };
         let outcome = transition(self);
         stomach::set_fragment_yield_budget(None);
@@ -2008,7 +2068,8 @@ impl DigestionAPI for Core {
         return match outcome {
           Ok((document, false)) => {
             // Finished in ONE pass: a restart signal latched along the way
-            // must not make the binary rerun the document from scratch.
+            // must not make the binary rerun the document from scratch (nor a
+            // loop limit's stop, which a rerun reaches again).
             let _ = stomach::take_streaming_restart_signal();
             Ok(AdaptiveOutcome::Streamed(Box::new(document)))
           },
@@ -2062,7 +2123,10 @@ impl DigestionAPI for Core {
     // announce it, keep the partial document, finish the pipeline gracefully.
     // `log_fatal` both emits the `Fatal:` line and latches the status, so the
     // run still reports as failed and never masquerades as clean.
-    if let Err(e) = document.absorb(&digested, None) {
+    let built = document.absorb(&digested, None);
+    // (a resource Fatal a build binding caught is taken: the build reads no input, `error::record_last_fatal`)
+    stomach::take_stashed_resource_fatal();
+    if let Err(e) = built {
       e.log_fatal();
       emit_warn(
         "internal",
@@ -2073,6 +2137,10 @@ impl DigestionAPI for Core {
           e.target, e.category
         ),
       );
+      // (the document is finished; the fuse's and the deadline's latch stays, as in the streamed build's cheap partial)
+      if !takes_the_cheap_partial(&e) {
+        take_the_latch_of_a_kept_document(&e);
+      }
     } else if let Err(e) = close_abandoned_document(&mut document) {
       e.log_fatal();
     }
@@ -2845,6 +2913,75 @@ mod tests {
     std::fs::write(root.join("fig.png"), "x").expect("write");
     assert!(!source_figures_are_postscript_only(root_str));
     assert!(!source_figures_are_postscript_only(""));
+  }
+
+  /// The arms that keep a document and finish it after a Fatal (the digestion's end, the eager build, a streamed
+  /// fragment's build) take the latch the math parser reads (`take_the_latch_of_a_kept_document`): every Fatal but the
+  /// fuse's and the deadline's, which stop a streamed run with the cheap partial and keep it. A spent `IfLimit` gets its
+  /// budget afresh. (No probe raised a loop in a fragment's build: a deferred `\title`'s loop fires in the digestion.)
+  #[test]
+  fn a_kept_document_takes_the_math_parsers_latch() {
+    use latexml_core::{
+      Fatal, Result,
+      common::error::{
+        self, ErrorCategory, ErrorTarget, initialize_report, take_last_resource_fatal,
+      },
+      state, stomach,
+    };
+    fn raise(category: ErrorCategory) -> latexml_core::Error {
+      let raised = || -> Result<()> {
+        match category {
+          ErrorCategory::TokenLimit => Fatal!(Timeout, TokenLimit, "token limit"),
+          ErrorCategory::PushbackLimit => Fatal!(Timeout, PushbackLimit, "pushback limit"),
+          ErrorCategory::Recursion => Fatal!(Timeout, Recursion, "cycle"),
+          ErrorCategory::IfLimit => Fatal!(Timeout, IfLimit, "if limit"),
+          ErrorCategory::MemoryBudget => Fatal!(Timeout, MemoryBudget, "fuse"),
+          _ => Fatal!(Timeout, Convert, "deadline"),
+        }
+      };
+      let e = raised().unwrap_err();
+      stomach::take_stashed_resource_fatal();
+      e
+    }
+    let rows = [
+      (ErrorCategory::TokenLimit, false),
+      (ErrorCategory::PushbackLimit, false),
+      (ErrorCategory::Recursion, false),
+      (ErrorCategory::IfLimit, false),
+      (ErrorCategory::MemoryBudget, true),
+      (ErrorCategory::Convert, true),
+    ];
+    for (category, cheap) in rows {
+      initialize_report();
+      state::set_if_limit(10);
+      state::set_if_count(12);
+      let e = raise(category);
+      assert!(matches!(e.target, ErrorTarget::Timeout));
+      // (the build arms' rule, `convert_document` and `stream_pass1`)
+      let partial = super::takes_the_cheap_partial(&e);
+      if !partial {
+        super::take_the_latch_of_a_kept_document(&e);
+      }
+      let refreshed = if matches!(e.category, ErrorCategory::IfLimit) {
+        22
+      } else {
+        10
+      };
+      assert_eq!(
+        (
+          partial,
+          take_last_resource_fatal().is_some(),
+          error::resource_fatal_latched(),
+          state::if_limit()
+        ),
+        (cheap, cheap, true, refreshed),
+        "{:?}",
+        e.category
+      );
+    }
+    initialize_report();
+    state::set_if_limit(0);
+    state::set_if_count(0);
   }
 
   fn opts(v: &[&str]) -> Vec<String> { v.iter().map(|s| s.to_string()).collect() }

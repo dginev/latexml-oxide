@@ -1,0 +1,12 @@
+% witness: HEPUNITSV1 no-regression row: siunitx loaded before hepunits is a paper of the 2.0 era (siunitx.sty:55-68
+%          errs on the SIunits hepunits 1.1.1 loads), so TL's 2.0.0 is read alone: no 1.x-only `\lumiunits`
+% oracle:  TL 2025 pdflatex 0 `!`: "Quantity 5 GeV and fb−1; lumiunits undefined."
+% engines: rust MAIN1348 0 Errors, the same text
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  GREEN (no-regression; OXIDIZED_DESIGN_DIVERGENCES #1307)
+\documentclass{article}
+\usepackage{siunitx}
+\usepackage{hepunits}
+\begin{document}
+Quantity \SI{5}{\GeV} and \si{\invfb}; \ifdefined\lumiunits lumiunits defined\else lumiunits undefined\fi.
+\end{document}

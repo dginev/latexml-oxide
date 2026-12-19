@@ -1,0 +1,23 @@
+% witness: arXiv 2604.12359 (`\zcref` to a figure of subfigures printed "Section 3"), 2607.04828
+% oracle:  pdflatex 0 errors; in source order "[figure] [table] [section] [footnote] [footnote] [section] [mpfootnote]"
+% engines: rust ZREFCLEVER r0 = "[section]" seven times
+% expect:  0 errors; `\@currentcounter` is the float's type after a caption that follows its sub-floats
+%          (latex.ltx:17391-17396 `\refstepcounter\@captype`), the counter `\@mpfn` names in a footnote's text
+%          (latex.ltx:17664 `\@footnotetext`, :16350 `\@mpfootnotetext`), and the section's again after the note
+% status:  RED (ZREFCLEVER r0) -> GREEN (ZREFCLEVER r1)
+\documentclass{article}
+\usepackage{subcaption}
+\makeatletter
+\newcommand\cc{[\@currentcounter]}
+\makeatother
+\begin{document}
+\section{A}
+\begin{figure}\begin{subfigure}{.4\textwidth}Y\caption{s}\end{subfigure}
+\caption{One}\cc\end{figure}
+\begin{table}\begin{subtable}{.4\textwidth}W\caption{u}\end{subtable}
+\caption{Two}\cc\end{table}
+\begin{table}\caption{Three}\begin{subtable}{.4\textwidth}V\caption{v}\end{subtable}\end{table}
+\cc
+X\footnote{N\cc} Y\footnotemark\footnotetext{T\cc} \cc
+\begin{minipage}{3cm}Z\footnote{M\cc}\end{minipage}
+\end{document}

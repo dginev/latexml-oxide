@@ -780,34 +780,9 @@ impl Graphics {
     paths
   }
 
-  /// Read a named parameter from processing instructions.
-  /// Port of Perl's `Graphics::getParameter`.
-  /// Checks both direct PI (`<?latexml DPI="100"?>`) and
-  /// latexml.sty package options (`<?latexml package="latexml" options="magnify=1.2"?>`).
+  /// Read a named parameter from processing instructions ([`document_parameter`]).
   fn get_parameter(&self, doc: &PostDocument, param: &str) -> Option<f64> {
-    let direct_re = regex::Regex::new(&format!(
-      r#"^\s*{}\s*=\s*[\"']?([\d.]+)[\"']?\s*$"#,
-      regex::escape(param)
-    ))
-    .ok()?;
-    let options_re =
-      regex::Regex::new(r#"package\s*=\s*[\"']latexml[\"'].*options\s*=\s*[\"'](.*?)[\"']"#)
-        .ok()?;
-    let param_in_options_re =
-      regex::Regex::new(&format!(r#"\b{}\s*=\s*([\d.]+)"#, regex::escape(param))).ok()?;
-
-    for pi in doc.findnodes("//processing-instruction('latexml')") {
-      let text = pi.get_content();
-      if let Some(cap) = direct_re.captures(&text) {
-        return cap[1].parse().ok();
-      }
-      if let Some(cap) = options_re.captures(&text) {
-        if let Some(inner) = param_in_options_re.captures(&cap[1]) {
-          return inner[1].parse().ok();
-        }
-      }
-    }
-    None
+    document_parameter(doc, param)
   }
 
   /// The pixels per inch a size is shown at: DPI × magnify / zoomout, each from the document's processing
@@ -4024,6 +3999,33 @@ impl Processor for Graphics {
     self.names = names;
     Ok(vec![doc])
   }
+}
+
+/// A named parameter of the document's processing instructions: a direct one (`<?latexml DPI="100"?>`) or a latexml.sty
+/// package option (`<?latexml package="latexml" options="magnify=1.2"?>`). Port of Perl's `Graphics::getParameter`.
+pub(crate) fn document_parameter(doc: &PostDocument, param: &str) -> Option<f64> {
+  let direct_re = regex::Regex::new(&format!(
+    r#"^\s*{}\s*=\s*[\"']?([\d.]+)[\"']?\s*$"#,
+    regex::escape(param)
+  ))
+  .ok()?;
+  let options_re =
+    regex::Regex::new(r#"package\s*=\s*[\"']latexml[\"'].*options\s*=\s*[\"'](.*?)[\"']"#).ok()?;
+  let param_in_options_re =
+    regex::Regex::new(&format!(r#"\b{}\s*=\s*([\d.]+)"#, regex::escape(param))).ok()?;
+
+  for pi in doc.findnodes("//processing-instruction('latexml')") {
+    let text = pi.get_content();
+    if let Some(cap) = direct_re.captures(&text) {
+      return cap[1].parse().ok();
+    }
+    if let Some(cap) = options_re.captures(&text) {
+      if let Some(inner) = param_in_options_re.captures(&cap[1]) {
+        return inner[1].parse().ok();
+      }
+    }
+  }
+  None
 }
 
 #[cfg(test)]

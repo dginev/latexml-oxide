@@ -1,0 +1,18 @@
+% witness: 2211.02491 (hepunits `[noprefixcmds,sicmds]` + siunitx `[=v2]`, `\SI{1}{\giga\eVc}`: 0-byte output, 60
+%          Errors and a PushbackLimit Fatal on SIUNITROBUST)
+% oracle:  pdflatex 0 errors, "A momentum of 1 GeV/c here." "Masses of 3 GeV/c and 2 MeV/c2 here."
+% engines: rust SIUNITROBUST (#1371) = 11 errors (`\equal` undefined, incomplete `\ifthenelse`: hepunits.sty:112-120's
+%          `\@eVoverc` is a `\newcommand` with an optional argument, read through its `\@protected@testopt` in the
+%          unit's collapse), 2 warnings; Perl 20 errors (`\equal` undefined, KNOWN_PERL_ERRORS #1475)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`, hepunits.sty:36)
+% status:  GREEN (SIUNITDRC): the collapse keeps `\protect\@eVoverc` (siunitx.sty:6600's `\protected@edef`); the
+%          unit is typeset from its body. SIUNITPRESCAT + SIUNITFALLBACKUNITS: "GeV/c", "MeV/c²" (the presentation
+%          kept as Tokens, `\eV` inside `\@eVoverc` a unit under v2)
+\documentclass{article}
+\usepackage{siunitx}[=v2]
+\usepackage[sicmds]{hepunits}
+\begin{document}
+A momentum of \SI{1}{\giga\eVc} here.
+
+Masses of \SI{3}{\GeVc} and \SI{2}{\MeVcsq} here.
+\end{document}

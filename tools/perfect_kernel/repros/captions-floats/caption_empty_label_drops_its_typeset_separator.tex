@@ -1,0 +1,41 @@
+% witness: 2406.16860 (cambrian.cls:325 `\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }`; the typeset separator of
+%          OD #1303), review of CAPSEPMATH round 0 (an empty label printed " | EmptyLabel.")
+% oracle:  pdflatex 0 errors: "C(a x)D" / "AB" / "P(a ■)Q" / "EmptyLabel." / "FigEmpty." / "Table 1 | TabKept." /
+%          "Figure 3† Sup." / "Figure 4:" + line break + "Brk."
+%          (caption3.sty:1673-1675: a zero-width label sets the separator to `none`)
+% engines: rust MAIN1337 = no tag for the empty labels, `close=" $|$ "` and `close="${}^{\dagger}$"` text otherwise;
+%          rust CAPSEPMATH r0 = `<tag> <Math>|</Math> </tag>EmptyLabel.` and `<tag>(<Math>a</Math></tag>` (the
+%          separator printed with no label); Perl 0.8.8 = "Figure 1: " for every caption (KNOWN_PERL_ERRORS #795)
+% expect:  0 errors, 0 warnings; an empty label leaves no tag, typeset open/close included; a typeset part beside a
+%          label stays in the tag (`(<Math>a</Math>x)`, `<sup>†</sup>`, `:<break/>`)
+% status:  RED (CAPSEPMATH r0) -> GREEN (CAPSEPMATH r1: `\lx@tag` drops its typeset parts when the label built nothing)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }
+\DeclareCaptionLabelSeparator{sup}{\textsuperscript{\dag}}
+\DeclareCaptionLabelSeparator{brk}{:\newline}
+\makeatletter
+% pdflatex has no \lx@tag: its stand-in sets nothing for a zero-width label, as caption3 does
+\ifdefined\lx@tag\else
+\def\lx@tag[#1][#2]#3{\setbox0\hbox{#3}\ifdim\wd0=\z@\else#1#3#2\fi}
+\fi
+\makeatother
+\begin{document}
+\makeatletter
+\begin{figure}[h]L\caption*{C\lx@tag[($a$ ][)]{x}D}\end{figure}
+\begin{figure}[h]K\caption*{A\lx@tag[($a$][)]{}B}\end{figure}
+\begin{figure}[h]J\caption*{P\lx@tag[\bfseries($a$][)]{\rule{3pt}{3pt}}Q}\end{figure}
+\makeatother
+
+\captionsetup{labelsep=pipe,labelformat=empty}
+\begin{figure}[h]C\caption{EmptyLabel.}\end{figure}
+\captionsetup{labelformat=simple}
+\captionsetup[figure]{labelformat=empty}
+\begin{figure}[h]D\caption{FigEmpty.}\end{figure}
+\begin{table}[h]E\caption{TabKept.}\end{table}
+\captionsetup[figure]{labelformat=simple,labelsep=sup}
+\begin{figure}[h]F\caption{Sup.}\end{figure}
+\captionsetup[figure]{labelsep=brk}
+\begin{figure}[h]G\caption{Brk.}\end{figure}
+\end{document}

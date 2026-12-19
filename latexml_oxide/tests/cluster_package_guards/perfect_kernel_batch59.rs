@@ -816,7 +816,7 @@ fn maketitle_replay_keeps_its_title_page_content() {
         "../../../tools/perfect_kernel/repros/sectioning-frontmatter/maketitle_replay_reads_an_environment_as_a_unit.tex"
       ),
       r##"<para xml:id="p1"><p>CONFIDENTIAL AND PROPRIETARY.
-<picture height="21.52" width="81.1" xml:id="p1.pic1"><svg:svg height="21.52" overflow="visible" version="1.1" viewBox="0 0 81.1 21.52" width="81.1"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,21.52) matrix(1 0 0 -1 0 0) translate(40.55,0) translate(0,10.76) matrix(1.0 0.0 0.0 1.0 -35.94 -3.46)"><svg:foreignObject height="12.3" overflow="visible" style="--ltx-fo-width:5.14em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="71.11">Subject line</svg:foreignObject></svg:g></svg:svg></picture>Body.</p></para>"##,
+<picture height="21.52" width="81.1" xml:id="p1.pic1"><svg:svg height="1.555em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 81.1 21.52" width="5.861em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,21.52) matrix(1 0 0 -1 0 0) translate(40.55,0) translate(0,10.76) matrix(1.0 0.0 0.0 1.0 -35.94 -3.46)"><svg:foreignObject height="12.3" overflow="visible" style="--ltx-fo-width:5.14em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="71.11">Subject line</svg:foreignObject></svg:g></svg:svg></picture>Body.</p></para>"##,
     ),
     (
       include_str!(
@@ -984,7 +984,7 @@ fn file_names_versions_fonts_and_textblocks_are_kept() {
       (
         "para",
         "p3",
-        r##"<para xml:id="p3"><p>Hello. <picture height="18.83" width="78.49" xml:id="p3.pic1"><svg:svg height="18.83" overflow="visible" version="1.1" viewBox="0 0 78.49 18.83" width="78.49"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,18.83) matrix(1 0 0 -1 0 0) translate(39.24,0) translate(0,9.42) matrix(1.0 0.0 0.0 1.0 -34.63 -4.8)"><svg:foreignObject height="9.61" overflow="visible" style="--ltx-fo-width:4.98em;--ltx-fo-height:0.69em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="68.88">Inside node</svg:foreignObject></svg:g></svg:svg></picture> verdana.<text font="bold">A </text>B<text font="bold">.</text><text font="sansserif">C.</text><text font="italic">D.</text></p></para>"##,
+        r##"<para xml:id="p3"><p>Hello. <picture height="18.83" width="78.49" xml:id="p3.pic1"><svg:svg height="1.361em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 78.49 18.83" width="5.673em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,18.83) matrix(1 0 0 -1 0 0) translate(39.24,0) translate(0,9.42) matrix(1.0 0.0 0.0 1.0 -34.63 -4.8)"><svg:foreignObject height="9.61" overflow="visible" style="--ltx-fo-width:4.98em;--ltx-fo-height:0.69em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="68.88">Inside node</svg:foreignObject></svg:g></svg:svg></picture> verdana.<text font="bold">A </text>B<text font="bold">.</text><text font="sansserif">C.</text><text font="italic">D.</text></p></para>"##,
       ),
       (
         "para",

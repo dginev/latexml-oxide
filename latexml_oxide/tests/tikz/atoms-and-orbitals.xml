@@ -8,7 +8,7 @@
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
     <picture height="281.74" width="281.74" xml:id="p1.pic1">
-      <svg:svg height="281.74" overflow="visible" version="1.1" viewBox="0 0 281.74 281.74" width="281.74">
+      <svg:svg height="20.362em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 281.74 281.74" width="20.362em">
         <svg:g transform="translate(0,281.74) matrix(1 0 0 -1 0 0) translate(62.13,0) translate(0,219.61)">
           <svg:g fill="#0000FF" fill-opacity="0.6" stroke="#0000FF" stroke-width="0.8pt">
             <svg:path d="M -14.33 0 C -42.68 -23.62 -61.58 -23.62 -61.58 0 C -61.58 23.62 -42.68 23.62 -14.33 0"/>
@@ -409,7 +409,7 @@
   </para>
   <para cssstyle="--ltx-skip-before:6.0pt" xml:id="p2">
     <picture height="124.26" width="163.08" xml:id="p2.pic1">
-      <svg:svg height="124.26" overflow="visible" version="1.1" viewBox="0 0 163.08 124.26" width="163.08">
+      <svg:svg height="8.98em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 163.08 124.26" width="11.786em">
         <svg:g transform="translate(0,124.26) matrix(1 0 0 -1 0 0) translate(62.13,0) translate(0,62.13)">
           <svg:g fill="#0000FF" fill-opacity="0.6" stroke="#0000FF" stroke-width="0.8pt">
             <svg:path d="M -14.33 0 C -42.68 -23.62 -61.58 -23.62 -61.58 0 C -61.58 23.62 -42.68 23.62 -14.33 0"/>
@@ -608,7 +608,7 @@
   </para>
   <para cssstyle="--ltx-skip-before:6.0pt" xml:id="p3">
     <picture height="121.6" width="460.18" xml:id="p3.pic1">
-      <svg:svg height="121.6" overflow="visible" version="1.1" viewBox="0 0 460.18 121.6" width="460.18">
+      <svg:svg height="8.788em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 460.18 121.6" width="33.258em">
         <svg:g transform="translate(0,121.6) matrix(1 0 0 -1 0 0) translate(60.8,0) translate(0,60.8)">
           <svg:g fill="#0000FF" fill-opacity="0.6" stroke="#0000FF" stroke-width="0.8pt">
             <svg:path d="M -10.13 10.13 C -46.88 13.48 -60.24 26.84 -43.54 43.54 C -26.84 60.24 -13.48 46.88 -10.13 10.13"/>

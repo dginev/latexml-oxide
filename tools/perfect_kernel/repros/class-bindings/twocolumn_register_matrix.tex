@@ -1,0 +1,44 @@
+% mechanism: the line registers are the page (latex.ltx:9479-9485 at `\begin{document}`, :20430-20434/:20456-20460 at
+%   `\onecolumn`/`\twocolumn`, :20473-20474 the `\twocolumn[…]` header at `\textwidth`; `set_column_registers`,
+%   `set_title_block_width`); a two-column class binding's declared page is its `\textwidth` and `\columnsep`
+%   (`declare_panel_page`). Perl keeps `\columnwidth = \hsize = \linewidth = \textwidth = 345pt` for every class
+%   (latex_constructs.pool.ltxml:320-323). The guard swaps the class line for each row below.
+% witness: synthetic (QA14K3; "Dimension too large" from a 345pt column: 2112.06692, 2602.19673, 2604.14869)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors; sites as linewidth/columnwidth/textwidth:
+%          class                    title / head / body,fig / mp,pcell / figs / one,onefig
+%          [twocolumn]{article}     469/229.5/469 . 469/229.5/469 . 229.5/229.5/469 . 114.75 . 469/229.5/469 . 469/469/469
+%          [twocolumn]{book}        469/469/469 (titlepage) . 469/229.5/469 . 229.5/229.5/469 . 114.75 . ... . 469/469/469
+%          [journal]{IEEEtran}      516/252/516 . 252 body . 126 . 516/252/516 . 516
+%          [5p]{elsarticle}         522/252/522 . 252 body . 126 . 522/252/522 . 522
+%          [twocolumn]{amsart}      (no title line) . 360/175/360 . 175 body . 87.5 . 360/175/360 . 360
+%          raw page (6.875in, 0.3125in over article; cvpr.sty's) 496.85625/237.13594 . 118.56796
+%          [twocolumn]{scrartcl}    418.25555/204.12778 . 102.06389
+%          [twocolumn]{memoir}      469/229.5 . 114.75 (raw-loaded)
+%          {mnras}                  508/244 . 122; `\if@twocolumn` true (mnras.cls:46)
+% engines: rust MAIN1390: 345pt everywhere for the bound classes, the text width for the raw ones; Perl: 345pt
+% expect:  pdflatex's values at every site but book's title page (its `\columnwidth` stays the column: 469/229.5/469)
+% status:  RED (MAIN1390) -> GREEN (TWOCOLPAGE)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\title{Title \W{title}}
+\author{A}
+\begin{document}
+\maketitle
+\twocolumn[\W{head}]
+Body \W{body} [flag=\csname if@twocolumn\endcsname two\else one\fi]
+\begin{figure}\centering \W{fig}
+\begin{minipage}{0.5\linewidth}\W{mp}\end{minipage}
+\caption{C}\end{figure}
+\begin{figure*}\centering \W{figs}\caption{D}\end{figure*}
+\begin{tabular}{p{0.5\columnwidth}}\W{pcell}\end{tabular}
+
+\rule{\linewidth}{1pt}
+
+\resizebox{\columnwidth}{!}{\rule{100pt}{10pt}}
+
+\onecolumn
+\W{one}
+\begin{figure}\centering \W{onefig}\caption{E}\end{figure}
+\end{document}

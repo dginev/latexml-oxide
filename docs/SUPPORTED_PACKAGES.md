@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (231)
+## Classes (237)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -79,6 +79,10 @@ raw mode.
 | `bmvc2k` | `.cls` | contributed | Stub for bmvc2k.cls (BMVC British Machine Vision Conference). |
 | `book` | `.cls` | ported |  |
 | `brief` | `.cls` | contributed, raw + overrides |  |
+| `bxjsarticle` | `.cls` | contributed |  |
+| `bxjsbook` | `.cls` | contributed |  |
+| `bxjsreport` | `.cls` | contributed |  |
+| `bxjsslide` | `.cls` | contributed |  |
 | `bytedance_seed` | `.cls` | contributed | Stub for bytedance_seed.cls (ByteDance Seed paper template). |
 | `cas-dc` | `.cls` | contributed | Stub for Elsevier cas-dc.cls / cas-sc.cls (CAS journals double-column). |
 | `cas-sc` | `.cls` | contributed | *alias of* `cas-dc.cls`; Stub for Elsevier cas-dc.cls / cas-sc.cls (CAS journals double-column). |
@@ -166,10 +170,10 @@ raw mode.
 | `l-aa-ps` | `.cls` | contributed | *alias of* `l-aa.cls` |
 | `l4dc2026` | `.cls` | contributed | *alias of* `colt2024.cls`; Stub for colt2024.cls (COLT 2024 — Conference on Learning Theory); also serves the sibling PMLR proceedings classes via the registry — colt2025, colt2026, l4dc2026 (Learning for Dynamics & Control), … |
 | `laa` | `.cls` | contributed | *alias of* `l-aa.cls` |
-| `lipics` | `.cls` | contributed | Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
-| `lipics-v2024` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings). |
+| `lipics` | `.cls` | contributed | Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `lipics-v2024` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
 | `llncs` | `.cls` | ported |  |
 | `lmcs` | `.cls` | contributed | Stub for lmcs.cls (Logical Methods in Computer Science journal class). |
 | `lni` | `.cls` | contributed, raw + overrides |  |
@@ -190,6 +194,8 @@ raw mode.
 | `nature_mod` | `.cls` | contributed | *alias of* `nature-pre.cls` |
 | `neus2025` | `.cls` | contributed | *alias of* `colt2024.cls`; Stub for colt2024.cls (COLT 2024 — Conference on Learning Theory); also serves the sibling PMLR proceedings classes via the registry — colt2025, colt2026, l4dc2026 (Learning for Dynamics & Control), … |
 | `nic-series` | `.cls` | contributed |  |
+| `oasics-v2019` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
+| `oasics-v2021` | `.cls` | contributed | *alias of* `lipics.cls`; Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of the same releases. |
 | `OmniBus` | `.cls` | ported |  |
 | `openmoss` | `.cls` | contributed |  |
 | `optica-article` | `.cls` | contributed | Stub for optica-article.cls (Optica/OSA journal class). |
@@ -267,7 +273,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (703)
+## Packages (705)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -478,6 +484,7 @@ raw mode.
 | `eaclap` | `.sty` | contributed | *alias of* `aclap.sty` |
 | `ecrc` | `.sty` | contributed | ecrc.sty (Elsevier's journal-head style for elsarticle, v1.0 2009/09/21, v1.2a 2011/05/07): a stub of its setters, as it is in no TeX Live; a shipped copy is read alone. |
 | `ed` | `.sty` | ported, raw + overrides |  |
+| `eepic` | `.sty` | beyond Perl, raw + overrides |  |
 | `ellipsis` | `.sty` | ported |  |
 | `elsart` | `.sty` | ported |  |
 | `elsart_support` | `.sty` | ported |  |
@@ -974,8 +981,9 @@ raw mode.
 | `xy` | `.sty` | ported, raw + overrides |  |
 | `xypic` | `.sty` | ported |  |
 | `yfonts` | `.sty` | ported |  |
+| `zref-clever` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (119)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (121)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1042,6 +1050,8 @@ raw mode.
 | `ly1` | `.fontmap` | ported |  |
 | `manfnt` | `.fontmap` | beyond Perl |  |
 | `manual` | `.fontmap` | beyond Perl | *alias of* `manfnt.fontmap` |
+| `mda` | `.fontmap` | beyond Perl |  |
+| `mdb` | `.fontmap` | beyond Perl |  |
 | `mssymb` | `.tex` | contributed |  |
 | `newzealand` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `ngerman` | `.ldf` | beyond Perl |  |
@@ -1092,7 +1102,7 @@ raw mode.
 | `UKenglish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `USenglish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `utf8` | `.def` | ported |  |
-| `utf8x` | `.def` | ported | *alias of* `utf8.def` |
+| `utf8x` | `.def` | ported |  |
 | `vietnamese` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `x2` | `.fontmap` | beyond Perl |  |
 | `xy` | `.tex` | ported, raw + overrides | *alias of* `xy.sty` |

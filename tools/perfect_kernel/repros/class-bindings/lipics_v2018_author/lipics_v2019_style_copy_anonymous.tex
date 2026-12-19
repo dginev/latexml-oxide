@@ -1,0 +1,23 @@
+% mechanism: a renamed lipics class copy that declares lipics-v2019's `anonymous` option (:191
+%   `\DeclareOption{anonymous}`, 2010.09096's no-lipics-v2019.cls) honours it under `[anonymous]`, as lipics-v2019 by
+%   name: the author "Anonymous author" with "Anonymous affiliation", no email or funding; the related version the
+%   class's placeholder
+% witness: none in arXiv seen (the census's copies that declare it are raw-loaded); the reviewer's probe on
+%   2010.09096's copy renamed
+% oracle:  pdflatex -no-shell-escape 0 `!` lines: "Anonymous author", "Anonymous affiliation",
+%          "Related Version: Anonymous related version(s)", "Body."; no name, email, grant or URL
+% engines: rust LIPICS18AUTHOR (104c7c3a535) = 0 errors, 1 Warning; the creator "Ann Able" with its affiliation and
+%          email, the note "Ann Able: Grant A", the related version's URL; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 1 warning (missing_file, the prefix fallback); one creator "Anonymous author" with the affiliation
+%          "Anonymous affiliation"; no funding note; the related version "Anonymous related version(s)"; the first
+%          paragraph "Body."
+% status:  RED (LIPICS18AUTHOR 104c7c3a535) -> GREEN (LIPICS18AUTHOR r1)
+% preload: ar5iv.sty
+\documentclass[anonymous]{lipics_v2019_style}
+\title{T}
+\author{Ann Able}{Uni A}{ann@x.org}{}{Grant A}
+\relatedversion{https://x.org/a}
+\begin{document}
+\maketitle
+Body.
+\end{document}

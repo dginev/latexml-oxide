@@ -173,6 +173,9 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // C.12.2 Page Breaking
   //======================================================================
+  // Robust, as latex.ltx:9214-9215 `\DeclareRobustCommand\pagebreak`/`\nopagebreak`: one expansion step gives
+  // `\protect\pagebreak␣`, so lineno's `\@tempa\@LN@changevadjust\pagebreak` (lineno.sty:3167-3169, and its renamed
+  // copies linenoaa.sty/linenofb.sty, 2605.29149, 2606.13758) reads no argument while it builds its `\def` body.
   DefMacro!("\\pagebreak[Default:4]", sub[(arg_opt)] {
       let arg : u32 = if let Some(arg_t) = arg_opt {
         arg_t.to_string().parse::<u32>().unwrap_or(0)
@@ -182,8 +185,8 @@ pub(crate) fn load() -> Result<()> {
       else {
         Ok(Tokens::new(vec![T_CS!("\\vadjust"), T_BEGIN!(), T_CS!("\\clearpage"), T_END!()]))
       }
-  });
-  DefPrimitive!("\\nopagebreak[]");
+  }, robust => true);
+  DefPrimitive!("\\nopagebreak[]", None, robust => true, alias => "\\nopagebreak");
   DefPrimitive!("\\columnbreak"); // latex? or multicol?
   DefPrimitive!("\\enlargethispage OptionalMatch:* {}");
 
@@ -382,17 +385,26 @@ pub(crate) fn load() -> Result<()> {
   // A class's one- and two-column regions (REVTeX's and AASTeX's `\onecolumngrid`, `\twocolumngrid`,
   // `\restorecolumngrid`, revtex4_support_sty.rs): the page a float's panels are set in rows against
   // (`declare_panel_page`) is in one or two columns from here on.
-  DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false); });
-  DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true); });
-  DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn(); });
+  DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false)?; });
+  DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true)?; });
+  DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn()?; });
+  // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
+  // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
+  DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });
+  // The page a page-layout package set, its text width and height (`set_layout_page`: geometry's `\Gm@tw`/`\Gm@th`,
+  // fullpage's), and whether the page is in two columns now, where the flow has it and pictures need none of their own.
+  DefPrimitive!("\\lx@layout@page{Dimension}{Dimension}", sub[(width, height)] {
+    set_layout_page(width, height)?;
+  });
+  DefConditional!("\\iflx@page@twocolumn", { page_is_twocolumn() });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {
     push_value("lx@panel@page@stack", Stored::Bool(lookup_bool("lx@panel@page@twocolumn")))?;
-    set_panel_page_twocolumn(false);
+    set_panel_page_twocolumn(false)?;
   });
   DefPrimitive!("\\lx@panel@page@pop", {
     if let Some(Stored::Bool(twocolumn)) = pop_value("lx@panel@page@stack")? {
-      set_panel_page_twocolumn(twocolumn);
+      set_panel_page_twocolumn(twocolumn)?;
     }
   });
 
@@ -410,7 +422,10 @@ pub(crate) fn load() -> Result<()> {
   // `\@vspace`), which breaks no line where a `\vskip` ends the paragraph. Between a float's panels it is no row break
   // (the panel grid rule, `note_panel_separator`); in a paragraph, glue between two paragraphs only when a `\par`
   // follows (tex_glue.rs `note_skip_after_para`).
-  DefMacro!("\\vspace OptionalMatch:* {}", "\\lx@vspace@mark\\vskip #2\\relax");
+  // Robust, as latex.ltx:9361 `\DeclareRobustCommand\vspace`: one expansion step is `\protect\vspace␣`, the argument
+  // read only by the inner `\vspace␣` (lineno's `\@LN@changevadjust`, lineno.sty:3167; 2605.29149, 2606.13758;
+  // KNOWN_PERL_ERRORS 1496).
+  DefMacro!("\\vspace OptionalMatch:* {}", "\\lx@vspace@mark\\vskip #2\\relax", robust => true);
   DefPrimitive!("\\lx@vspace@mark", { assign_value("lx@vspace@mark", true, None); });
   def_primitive_noop("\\addvspace {}")?;
   def_primitive_noop("\\addpenalty {}")?;

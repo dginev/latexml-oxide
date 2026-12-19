@@ -1,0 +1,24 @@
+% witness: lipics-v2021.cls:189, :449-453 (the `anonymous` option prints "Anonymous related version(s)" and "Anonymous
+%          supplementary material" in place of them); lipics-v2019 (1610.07530's copy) has no such test; row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 1912.06110's lipics-v2021.cls: 0 `!` lines; "Related Version Anonymous related
+%          version(s)", "Supplementary Material Anonymous supplemenatary material" (v3.1.0's spelling; v3.1.2's
+%          "supplementary"), once each for the three calls; no URL printed
+% engines: rust MAIN1362 = 0 errors; each call a document note behind a dagger holding the author's URL; Perl 0.8.8 has no
+%          lipics binding
+% expect:  0 errors, 0 warnings; one related-version pubnote "Anonymous related version(s)", one supplement pubnote
+%          "Anonymous supplementary material", no URL of the paper's
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass[anonymous]{lipics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\relatedversion{Full version: https://arxiv.org/abs/1}
+\relatedversiondetails{Conference Version}{https://doi.org/2}
+\supplement{Code: https://example.org/code}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body.
+\end{document}

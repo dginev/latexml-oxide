@@ -1,0 +1,21 @@
+% mechanism: a resource Fatal a binding catches still stops the reading (DG 2026-12-18; see
+%   caught_loop_fatal_in_a_siunitx_unit_stops_reading.tex), streamed: the catch is a whole top-level step in vertical
+%   mode (`\color[model]`, color_sty.rs `do_expand(m).ok()`), so a fragment yields right after it, before the next
+%   read would raise the stash; streaming pass 1 hands the step's stash to `finish_digestion_fatal` before the build
+%   (core_interface.rs `stream_pass1`), as eager's next step does
+% witness: synthetic (the streaming seam of 2507.15382's catch shape; review REV_FATALBACKSTOP_r1 S-1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: FATALBACKSTOP f086f58ffb9 streamed (budget 1): 0 errors, 1 fatal, 0 warnings; "After the loop" kept
+% expect:  streamed as the uncaught `\loopy` at the same spot: 1 Fatal:Timeout:PushbackLimit, the "not recovering"
+%   and the streaming-stop Warning, status 3; only "Before the loop.", finished (OD #1326)
+% status:  GREEN (FATALBACKSTOP r2; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_a_streamed_reading)
+\documentclass{article}
+\usepackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\begin{document}
+Before the loop.
+
+\color[\loopy]{1,0,0}
+
+After the loop: this text must not be read.
+\end{document}

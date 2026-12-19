@@ -70,7 +70,8 @@ fn fullpage_options_set_the_text_width_in_svg_pictures() {
 }
 
 /// A `\textwidth` graphic in a tikzpicture node is fullpage's width, and the svg the PDF's size: 469.75502pt is 650px
-/// at the converter's 100/72.27 px per pt (2211.09760 Fig. 1: the note's anchor and the arrow are placed in cm over
+/// at the converter's 100/72.27 px per pt, the viewBox, and the svg is sized in root em of the 11pt body (650px ×
+/// 72.27/100 / 10.95pt = 42.901em, OD-1300) (2211.09760 Fig. 1: the note's anchor and the arrow are placed in cm over
 /// it). Red (MAIN1323): `width=360.0pt`, the svg 498.13 x 373.6.
 #[test]
 fn fullpage_sizes_a_graphic_in_a_tikzpicture() {
@@ -83,7 +84,7 @@ fn fullpage_sizes_a_graphic_in_a_tikzpicture() {
   assert_eq!(
     svg.find_iter(&xml).map(|m| m.as_str()).collect::<Vec<_>>(),
     vec![
-      r#"<svg:svg height="487.5" overflow="visible" version="1.1" viewBox="0 0 650 487.5" width="650">"#
+      r#"<svg:svg height="32.175em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 650 487.5" width="42.901em">"#
     ],
     "{xml}"
   );
@@ -170,34 +171,37 @@ fn a_later_geometry_command_sets_the_picture_page() {
   }
 }
 
-/// Under `twocolumn`, fullpage's 469.75502pt is the picture's `\textwidth` (pdflatex's) and the column's widths stay the
-/// kernel's 345pt (pdflatex 229.8775pt, a figure*'s `\linewidth` 469.75502pt: row GEOMTWOCOLPIC), in the column, a
-/// figure and a figure*; geometry's page still sets them all (its injection unchanged, so a figure*'s `\linewidth` is
-/// the page's). Red (0e65145aa62): LW=CW=469.75502pt in the fullpage rows.
+/// Under `twocolumn`, in the column, a figure and a figure*: the flow has the package's page (OD #1329, MULTICOLGEOM):
+/// pdflatex's 229.8775pt columns of a 469.75502pt page for both packages, the figure*'s line 469.75502pt, `\columnwidth`
+/// the column. Changed by MULTICOLGEOM (row GEOMTWOCOLPIC), which pinned the class page (229.5pt of 469pt, the
+/// figure*'s picture raised to 469.75502pt all four under geometry) before. Red (0e65145aa62): LW=CW=469.75502pt in
+/// the fullpage rows.
 #[test]
 fn fullpage_in_two_columns_keeps_the_column_widths() {
   let tex = repro!("fullpage_twocolumn_keeps_the_column_widths.tex");
   let fullpage = "\\usepackage{fullpage}\n";
   assert!(tex.contains(fullpage));
   let geometry = tex.replace(fullpage, "\\usepackage[margin=1in]{geometry}\n");
-  for (shape, source, lw) in [
-    ("fullpage", tex.to_string(), "345.0pt"),
-    ("geometry", geometry, "469.75502pt"),
-  ] {
+  for (shape, source) in [("fullpage", tex.to_string()), ("geometry", geometry)] {
     let (log, xml) = convert_with(&source, PRELOAD);
     assert_eq!(
       (error_count(&log), warning_count(&log)),
       (0, 0),
       "{shape}: {log}"
     );
-    let mut want = vec!["OUT=345.0pt".to_string()];
-    for _ in 0..3 {
-      want.extend([
-        "TW=469.75502pt".to_string(),
-        format!("LW={lw}"),
-        format!("CW={lw}"),
-      ]);
-    }
+    let want = [
+      "OUT=469.75502pt",
+      "TW=469.75502pt",
+      "LW=229.8775pt",
+      "CW=229.8775pt",
+      "TW=469.75502pt",
+      "LW=229.8775pt",
+      "CW=229.8775pt",
+      "TW=469.75502pt",
+      "LW=469.75502pt",
+      "CW=229.8775pt",
+    ]
+    .map(String::from);
     assert_eq!(measures(&xml), want, "{shape}: {xml}");
   }
 }

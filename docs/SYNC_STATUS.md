@@ -112,7 +112,7 @@ Rules that keep this file honest and mergeable:
 
   **The worklist — v0.8.1** (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04); DG's patch-release budget is at most 1,000 points (2026-12-11; ≈ 500 under D-30 before) with no separate cap on hard items). Row R (525 items; 1,102 points plus 84 for the 36 items weighted on 2026-11-28 = 1,186) was split in its own order: v0.8.1 keeps the carve-out classes — regressions (12 items, 27 points), silent losses (48, 107), user-reported issues (8, 18), ar5iv open issues (4, 14), and security, crash (the Fatal-salvage family included), performance and infrastructure items (114, 258) — and then row R's first 37 other items (76 points, through QA47R); the other 302 items (686 points) are the ranked [v0.8.2 worklist](#v082-worklist--ranked-untouched-until-v081-ships-dg-2026-11-28) below, untouched until v0.8.1 ships (the per-item classes: `~/data/pk_agents/main/agent_reports/ROWRSPLIT_class_2026-11-28.tsv`). Counted as the `  - ID` bullets from here to the `---` before the v0.8.2 heading, a trailing `; N` the weight; the arXiv long tail — items under 200 articles or synthetic-only — is in [`LONG_TAIL.md`](LONG_TAIL.md), v0.8.2+; residual rule (DG 2026-11-28): a review residual under ~200 articles or
   synthetic-only goes straight to LONG_TAIL.md, while row R keeps at any reach ar5iv open issues, regressions, silent losses and
-  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]` or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
+  approach-breakers, user issues, and security, crash, performance and infrastructure items — a new item of those classes (approach-breakers included) joins v0.8.1, any other the v0.8.2 list. Row inflow (DG 2026-12-09) restates this for review and writer residuals: a residual joins v0.8.1 only as a regression (against the previous main: any visible output, `tex=` included, or an Error count where TeX errs), a silent loss or wrong visible content (words, numbers, labels or references that differ from the PDF's) with a corpus witness, an approach-breaker, a carve-out above or a pick DG names; a synthetic-only silent loss goes to the v0.8.2 list; every other residual goes to the v0.8.2 list, or to LONG_TAIL when synthetic-only or under ~200 articles. An Error/Warning count, markup, attributes, a message's wording or punctuation alone (a caption separator) is not content. Every row added or moved from 2026-12-09 carries one mechanism tag right after its dash, the class of the mechanism that would fix it: `[binding]`, `[expansion]`, `[digestion]`, `[alignment]`, `[math]`, `[frontmatter]`, `[xref]`, `[schema]`, `[post]`, `[diagnostics]`, `[io]`, `[css]` (a stylesheet rule, ours or ar5iv's) or `[perf]`. Before the v0.8.1 publish, a mechanism-analysis pass groups the open rows by their tag, looking for one fix that clears many (DG 2026-12-09). Each item: id — [tag] task; weight — easy 1, medium 3, hard 5):
 
 
   - DIGFATAL-CLOSE — (DIGFATAL residual) a digestion Fatal now closes each pending level as its construct would (OD
@@ -265,10 +265,6 @@ Rules that keep this file honest and mergeable:
   - TOKLOCLINT — under the `token-locators` feature (ar5iv-editor's build; CI never enables it)
     `latexml_core/src/definition/constructor.rs:49` trips `unused-qualifications` (`crate::token::TokenStart`): drop the
     qualification, and add a CI `cargo check --features token-locators`; 1
-  - CORTEXTESTS — cortex_worker's own unit tests (`archive_tests` among them) now run in CI (`--bin cortex_worker`,
-    CORTEXRSS) and in the gates (`gates_pk.sh` CORTEX_TESTS); left:
-    `cortex_worker.rs` keeps its own `find_main_tex`/`collect_tex_files` (:1158, :1190) beside
-    `latexml::main_tex::find_main_tex` — call the library's; 1
   - TESTTMPLEAK — tests leak temp dirs: `latexml_post/src/graphics_cache.rs:807` makes a `gcache-shared-<nanos>` per
     test process (one per test under nextest; 12,427 found on the dev host) and never removes it;
     `latexml_core/src/common/model.rs` `schema_primary_ns_becomes_default_document_namespace` (~:1508) lacks its
@@ -286,7 +282,16 @@ Rules that keep this file honest and mergeable:
   - I777 — issue #777 (the slowdown as a document grows): profile the reporter's document now that #802 is in (#865; ISSTRI, `agent_reports/2026-11-14_report_ISSTRI.md`); 3
   - I802R — #802's follow-ups (#865): ~44 whole-document predicate XPaths in latexml_post (`document.rs:1450/1458/1634`, `math_processor.rs:209`, `crossref.rs:1863,2079`) and frontmatter `insert.rs`/`relocate.rs` each fail past libxml2's 10M node-set cap — reuse `xml::descendant_or_self_elements` / `Document::find_elements`; a no-namespace script XMTok keeps an unreferenced id (`math-parse/unparsed_script_token_outside_ltx_namespace_red`); kit `probe.sh` counts only `^Fatal:` at line start and passes no `--timeout` (a wallclock Fatal after "(Finalizing..." went uncounted); 3
   - I857R — #857's residuals (#864): a real-Safari check of ar5iv-css's WebKit rule; a `\bibitem[Smith et al.(2000)]` label with spaces classed numeric (2003.13016) may be spread by justification in WebKit; a nameless biblatex `\textcite` prints "[2]", classed numeric, where the PDF prints "No Author Misc [2]" (OD #786's open gap); natbib `\citet`'s "(author?)" placeholder lost, uncounted (`index-bib/natbib_citet_unknown_author_red`); lrec's `\protect\citename` bibitem loses its `)` (pre-existing); 1
-  - I694 — tcolorbox: flow-content boxes degraded to a semantic CSS block in HTML, where the fixed-geometry SVG overflows (issue #694) — after the cutoff; 3
+  - I694 — tcolorbox: flow-content boxes degraded to a semantic CSS block in HTML, where the fixed-geometry SVG overflows (issue #694);
+    the largest ar5iv blocker (open issues 330 362 392 432 434 467 483 515 532 536 552 565 568 587 595; AR5IVTALLY 2026-12-12).
+    DG 2026-12-12: v0.8.1 behind the full A/B; labels via a tcolorbox-specific block or an inline label child, not by widening
+    `ltx:block`. Design `agent_reports/ADV_I694_2026-12-12.md`. Batch 1 (plain-frame boxes at default alignment, DG option C)
+    **parked after round 3's NO-SHIP, to be re-attempted as the last item before v0.8.1 ships (DG 2026-12-16)**: branch
+    `parked/I694-r3`; blockers in
+    `agent_reports/REV_I694r3_2026-12-16.md` — a plain box that something measures (`attach boxed title`, a box inside a drawn
+    box, `\resizebox`/`\scalebox`) must stay drawn, and a `\ragged*` body (an alignment class) keeps its frame; the ar5iv-css
+    companion `agent_reports/I694_ar5ivcss_rules_2026-12-16.css` waits with it. The rows of
+    `docs/rows/unreleased/2026-12-12-i694.md` are on the parked branch; 3
   - I783P — #783's post-merge author lines (revI783, revI783F; pre-existing unless noted): aistats address rows — Eve East's "Univ E" unclassed while Ann's "Univ A" is classed (77o), a shared one-column aistats address unclassed while two-column ones are; REDs `author_lines_783_center_first_line_red`, `author_lines_783_list_by_order_email_red`, `author_lines_783_declined_email_red`, `author_lines_783_ieee_authorblock_red` (IEEEtran `\IEEEauthorblockA` lines behind the pop-up); 0708.2995's author block shows the Fax line before the e-mail and drops the word "email:"; math0111266's second author "Moreno-Frías, M.A." stays a contact line, not a creator, and "F.J." loses its final dot (base the same); `cluster_cli::browser_render_author_lines` is opt-in (SKIP unless node + playwright-core + Chrome; `LATEXML_BROWSER_TESTS`), so CI enforces only its CSS-string and XML halves; 3
   - I790P — revI790A (issue #790, PR #876 merged): `keep_point_out_of` + the `text_run_font` walk cost +0.13 % on 0710.4421 — a text-node discard could compare with the point instead of walking (the replace-node coalesce and trailing-whitespace sites); 1
 
@@ -1401,9 +1406,6 @@ Rules that keep this file honest and mergeable:
   - ECRCFURNITURE — [frontmatter] under the ecrc binding the page-head words (`\journalname`, `\runauth`, `\jid`,
     `\jnltitlelogo`) leave with no count (1404.3714: 23 words, 1408.5384: 17, 2003.04565: 16), where the copy path
     counts them (`unclaimed_store`): one Warning per store, as the copy path's, or the page-furniture element; 1
-  - TABLEFOOTNOTEXIFTHEN — [binding] (a Fatal new since IFSTUBRUNOFF) our tablefootnote binding loads no xifthen
-    (tablefootnote.sty:52 `\RequirePackage{xifthen}`); 2509.20986's recovered text errs on it (101 Errors, the
-    TooManyErrors Fatal, once IFSTUBRUNOFF keeps the text); pdflatex 0 `!`; 1
   - AMSTHMCOPYQED — [binding] a raw class routed to the amsthm binding by its code (OD #1279) loses its own end mark:
     the binding loads first, so the class's `\newcommand{\qedsymbol}` (asl.cls:5200 `\mbox{$\dashv$}`: 0705.0395's 27
     proofs end in ⊣ in the PDF and in the previous main, ∎ now) and `\providecommand{\qedsymbol}{QED}` (icmart,
@@ -1418,73 +1420,13 @@ Rules that keep this file honest and mergeable:
     `perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof` then move from ∎ to "QED"; RED
     `perfect_kernel_batchamsthmmarkup::copy_qedsymbol_is_the_copys_red`, repro
     `class-bindings/amsthm_inlined/copy_qedsymbol_is_the_copys.tex`; 1
-  - HEPUNITSV1 — [binding] `\usepackage{hepunits}` written for hepunits 1.x loses every unit: TL 2025's hepunits 2.0.0
-    (2020/04/10) loads siunitx (:33) and declares its units with `\DeclareSIUnit`, free-standing only under its
-    `freestanding` option (:25, :37-39; the prefixed lengths, times and rates under `sicmds`), so siunitx 3.4.14 makes
-    each free unit `\protected` and `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378; ours `siunitx_sty.rs`
-    `six_command_create`): `$m=125\,\GeV$` prints "m=125", a text unit an `<ERROR>`, one in math `\ERROR` in `tex=`. TL
-    2025 pdflatex errs too (17 `!` on the probe); hepunits 1.1.1 (2007/09/27: amsmath, xspace, SIunits at :81-83, each
-    unit SIunits' `\addunit` :18, :88-172) prints "125 GeV". `hepunits_sty.rs` is siunitx plus the raw TL file (Perl
-    hepunits.sty.ltxml the same; assumed to lose the units silently, KPE #1181, not run). 166 run-423 papers (of the 394
-    in the `\ERROR` cluster; 164 dated 2009-2020); witnesses 1104.2893 (31 `<ERROR>`), 1111.2437 (26), 1808.02634 (24),
-    1012.5966, 1510.07658, each 0 Errors with the 1.1.1 copy beside it (shipped in 1908.02179, 1202.1391). Fix, two
-    routes: (a) without a version-2 option define 1.1.1's commands over `siunits_sty.rs`, still loading siunitx
-    (simulated: 5 of 5 clean); (b) version 2 with `freestanding` and `sicmds` forced plus the 1.x-only names
-    (`\lumiunits`, `\invcmsqpersec`), where SIunits' `\unit{5}{\GeV}` meets siunitx's one-argument `\unit`. Guards:
-    `[noprefixcmds]` leaves `\mm`, `\ns`, `\GeV` undefined as 1.1.1 does (:89, :121, :149), `\eV` defined;
-    `[freestanding]` and `\SI{5}{\GeV}` unchanged; a paper's own `\newcommand{\GeV}` errs "already defined" and
-    `\providecommand` keeps the package's; 3
-  - MAINNOBEGIN — [io] main-file detection picks a `\documentclass` file with no `\begin{document}` while the real
-    main sits beside it: `Fatal:Document:Malformed`, 39 bytes of XML. main_tex.rs scores a file 3.0 and stops at its
-    first `\documentclass` (:165), so a preamble file with its own `\documentclass` ties with the main, the main's
-    later `\input{preamble}` is never a veto, and `drivers` (:174, the files with `\begin{document}`) never holds a
-    file that named `\documentclass` first; the tie falls to the `.bbl` filter (:319), the pdf marker, common names and
-    the alphabet (the driver veto at :246, 1402.3465, 2503.12837, covers only a class-less driver). Witnesses, picked →
-    real: 1710.02427 top-apj.tex → w49b_cloudy.tex, 2501.05096 mac.tex → recreationalweb.tex, 1409.3401
-    Header_eng.tex → relative-case-arxiv.tex, 1907.13413 Preamble.tex → Yousef201XCV-I.tex, 1501.01918
-    ArticleSettingsEngl.tex → Ehrenfeucht.tex, 1310.8238 abstract.tex → note2575.tex, 2407.16897
-    EGauthorGuidelines-eurovis24-full.tex → template.tex (7 of run 423's 42 no-root Fatals; the real main named:
-    1710.02427 0 Errors and 8,513 words, 2501.05096 166,019, 1409.3401 18,994, 1907.13413 23,101). Perl assumed the
-    same (Pack.pm's scan stops at `\documentclass` too; not re-read). Fix: among the top-score candidates, after the
-    `.bbl` filter, when one has an uncommented `\begin{document}` drop those with none (an OD entry beside OD #132).
-    Must stay: no candidate with `\begin{document}` (2506.15424, math0507272, alg-geom9606013), a `00README` entry,
-    math0202133 (ConTeXt's m-pictex inlined; e-TeX ends the file at its `\endinput`); guards beside
-    `driver_vetoes_the_preamble_it_inputs`; 1
-  - UTF8XUCS — [binding] `\usepackage[utf8x]{inputenc}` loads no ucs: `\PrerenderUnicode{éÉ}`,
-    `\PreloadUnicodePage{4}` and `\SetUnicodeOption{autogenerated}` err and print their argument as text, and
-    `\unichar{8364}` its digits; with `\usepackage{ucs}` added the document is clean (ucs_sty.rs:56 binds
-    `\PrerenderUnicode` as a no-op). The `utf8x` `.def` entry dispatches to utf8.def's loader
-    (latexml_package/src/lib.rs:721-723, after Perl's utf8x.def.ltxml, "a copy of utf8.def.ltxml for now": shared),
-    where utf8x.def:62 `\ifx\@nodocument\relax\else\AtEndOfPackage{\RequirePackage{ucs}}\fi` loads ucs; TL 2025
-    pdflatex reads no ucs.sty on the probe and errs 4 times (why the hook no longer fires is not rooted). 89 run-423
-    papers (`\PrerenderUnicode` undefined); witnesses 0706.2600, 0908.2125, 1305.0499 (a shared template; the paper's
-    only Error). Fix: the utf8x route requires the ucs binding at the end of inputenc and defines `\unichar`
-    (utf8x.def's own, € for 8364) if ucs does not; a KPE entry. Guards: `[utf8]` loads no ucs; `\usepackage{ucs}`
-    first unchanged; 1
   - NOROOTREST — [expansion] run 423's "no root element" Fatals (empty output) whose main file is right: 18 papers by
     the advisor's count (run 423: 42) once MAINNOBEGIN's 7 are out. Most have `\begin{document}` in the picked main and
     an argument reader that runs to the file's end before it (hep-th9305103, 2611.28383 …); three archives hold no
     complete document; math0202133 ends itself under e-TeX. Classify, then salvage what the reader swallowed; mechanism
     not rooted, the tag provisional; 3
-  - PARAMSPECFATAL — [expansion] a definition whose parameters are "not in order" stops the conversion with a Fatal,
-    where TeX reports "Parameters must be numbered consecutively" and goes on (tex.web §476): 11 run-423 papers;
-    2412.11450 (`\in@@`, after a missing `\@lbibitem` argument: root that first), quant-ph0310101 (`\next`),
-    1711.06297 still Fatal; 2009.05456, 2102.06311 now Errors only; 3
-  - PARSEINTFATAL — [expansion] 2207.03859 ends in `Fatal:Document:Generic(ParseIntError { kind: InvalidDigit })` with
-    0 Errors (2 run-423 papers; 2106.15921 clean now): a `ParseIntError` turned into a Document Fatal
-    (error.rs:1738; gullet.rs:5361-5374 recovers one such site); not rooted, the tag provisional; 1
   - ADDCHILDNULL — [schema] 2401.10137 (1 run-423 paper) ends in a Fatal `add_child encountered NULL pointer` after
     `<ltx:note> isn't allowed in <#BrokenNode>`; not rooted, the tag provisional; 1
-  - BABELFONT — [binding] `\babelfont` raises babel's "only in LuaLaTeX and XeLaTeX" Error (babel.sty:2165, v25.15,
-    `\providecommand\babelfont{\bbl@error{only-lua-xe}{}{}{}}`; the real one is in the LuaTeX/XeTeX branch and we
-    identify as pdfTeX) and prints its arguments as body text: `\babelfont[punjabi]{rm}[Scale=1.1]{TeX Gyre Termes}`
-    starts the body "[punjabi]rm[Scale=1.1]TeX Gyre Termes" (lualatex 0 `!`; Perl 2 Errors and the same text). 110
-    run-423 papers, every one numbered 2512 or later (growing); witnesses 2607.24782, 2607.19201, 2605.26114,
-    2603.27356, 2608.28924, 2606.05678, 2607.23442, 2606.04964, 2609.10758, 2610.31821, 2605.08600, 2604.22517 (the
-    babel Error each one's only Error). Fix: after the raw load `\babelfont[langs]{family}[features]{font}` reads its
-    four arguments and does nothing, as `fontspec_sty.rs` treats `\setmainfont` (simulated: 0 Errors on all 12, 1-38
-    stray words gone); OD and KPE entries; `\babelprehyphenation`, `\babelposthyphenation` (babel.sty:2166) and
-    `\babeladjust{bidi…}` (:3949) not probed; 1
   - LOOP423 — [expansion] run 423's loop Fatals keep an empty document: `Timeout:PushbackLimit` (228 papers; 16 of 23
     sampled still Fatal with a 39-byte document on the 2026-12-10 binary) and `Timeout:Recursion` (106; 6 of 8).
     Sub-clusters: pgfplots "nested axis environments" then the limit (1709.04302, 2410.06382, 2211.11156); a loop right
@@ -1538,48 +1480,9 @@ Rules that keep this file honest and mergeable:
     picture (REV_QBEZIERSEP r1 c04). `\newenvironment{mypic}{\picture(40,20)}{\endpicture}`, `\mypic …
     \qbezier(0,0)(20,10) \endmypic\ B. (3,4) C.`: pdflatex 2 `!`, base 3 Errors, head 0 Errors (r2 e05). Fix route:
     ENDDOCOPENENV's Error (an unexpanded scan cannot see the end). Synthetic; 2
-  - AASREPLACED — [binding] aastex6*'s edit commands print deleted text: aas_support_sty.rs:86-89 gives `\added`,
-    `\replaced`, `\deleted` and `\explain` each `#1`, so `\replaced{old}{new}` prints the old text and then a `{new}`
-    group, and `\deleted{x}` prints x, where the class's non-tracking branch (aastex63.cls:5859-6052; `\iftrack` is
-    false unless the class option `trackchanges`, :253-254) gives `\added[]{}` its #2, `\deleted` nothing,
-    `\replaced[]{}{}` its #3 and `\explain` nothing. Repro scratch_rcNOALIGN/probe2/s1.tex (the paper's aastex63.cls
-    beside it): pdflatex 0 `!`, "Text NEWWORD here; ADDWORD and ." and table rows 5/6, 7/8, 9/10; ours 6 Errors
-    ("Missing } inserted" at stomach.rs:5104 in the deluxetable, then `\noalign cannot be used here`) and "Text
-    OLDWORDNEWWORD here; ADDWORD and DELWORD."; Perl (aas_support.sty.ltxml:52-54: one argument, empty) 6 Errors, "Text
-    NEWWORD here;  and ." (ADDWORD lost: a KNOWN_PERL_ERRORS entry with the fix). Source scan: at least 10 of the
-    census's 421 aastex6* papers write `\replaced` or `\deleted` (1805.08820, 1902.02820, 2104.11118, 2110.00013,
-    2406.14466); 2301.07039 (8 Errors, one of run 423's `\noalign` residuals; RC_NOALIGNREST). aastex 7 errs and stops
-    on them (aastex701.cls:12519-12527): not this fix. Keep
-    `perfect_kernel_batch68a::{aastex63x_table_and_edit_commands, aastex5_newer_commands_yield}` and
-    `80_complex::aastex631_deluxetable_test`; 1
-  - XYMEASURE — [binding] xymatrix's `@!` options (`@!0`, `@!`, `@!R`, `@!C`) are ignored by our `\xymatrix@measureit`
-    (xylatexml_tex.rs:1374-1414, as Perl's xylatexml.tex.ltxml:1068-1090), which writes `\Hrow@N`, `\Wcol@N`,
-    `\H@max`, `\W@max` and `\HW@max` past the hooks the `@!` parser rebinds (xymatrix.tex:236-254, :399-411), so
-    `\R@=\xy@cotabs@@\dimen@` (xymatrix.tex:201) overflows: "Dimension too large" in 0711.3845 (4 Errors, pdflatex 0
-    `!`; repro scratch_rcQCIRCUIT/r4/w6.tex, shrunk from it) and 0809.2627. 15 papers of run 423's "Dimension too
-    large" cluster of 286 (197 with Errors and the 89 TooManyErrors papers that CorTeX's Error report omits;
-    RC_QCIRCUITDIMEN, ADV_NEXTBATCH16 §4), which splits into XYMEASURE, QCIRCLEGACY, XYWIDECOL, PGFDIMEN and
-    PICTEXDIMEN. Fix in #1310; close this row at the fold after it merges; 1
-  - XYWIDECOL — [alignment] xymatrix without `@!` errs "Dimension too large" where pdflatex is clean: our `\Wcol@N`
-    column widths pass 327.68pt where TeX's stay below, so xy's ×100 cotangent step overflows; the
-    `APPROXIMATED_MEASURE` downgrade (latexml_core/src/common/error.rs:396-415) does not reach widths that enter xy
-    through `\Wcol@N` (0810.1785, wide `\underset` entries; 1007.4105, `\young`; 0704.0778). 72 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN), 7 ending in `Fatal:TooManyErrors` (1103.1294, 1104.3607, 1307.0064, 1312.7155,
-    1503.05496, 1507.03634, 2111.02490; pdflatex not run on them), so crash class; not rooted, the tag provisional.
-    Next: compare `\Wcol@N` with TeX's `\wd` per entry; 3
-  - PGFDIMEN — [expansion] TikZ/pgf/pgfplots papers err "Dimension too large" where pdflatex has none: 1506.02515 (a
-    pgfplots axis), 1608.00293 (tikz-dependency `\depedge`), 0801.4037 (decorations.shapes). 70 papers of the 286-paper
-    cluster (RC_QCIRCUITDIMEN), 5 ending in `Fatal:TooManyErrors` (2008.04356, 2112.06692, 2401.12327, 2602.19673,
-    2604.14869; pdflatex not run on them), so crash class; not rooted, several mechanisms (one probe per witness), the
-    tag provisional; 3
   - PICTEXDIMEN — [expansion] PiCTeX and other papers of the 286-paper "Dimension too large" cluster (RC_QCIRCUITDIMEN):
     16 papers (1306.1593, 1404.7265; math-ph0303049 ends in `Fatal:TooManyErrors`, so crash class), and one modern
     qcircuit inside tikzcd (2203.10018); not rooted, the tag provisional; 3
-  - NEWMINTEDREPEATBEGIN — [binding] regression from #1309 (ENVTRK2): a `%`-ended `\begin{pythoncode}` line whose next
-    line repeats `\begin{pythoncode}` drops that code line (main before #1309 kept it): the content-first override of
-    fvextra's `\FVExtraReadOArgBeforeVEnv@iii` (fvextra_sty.rs ~:101-105) tells the `\begin` line from the first body
-    line by matching `\begin{<env>}` in the raw line. Synthetic. Fix shape: NEWMINTEDBEGINPOS's (the mouth's line number
-    recorded in `@i`, compared in `@iii`); 1
   - ARABTEXSETCODE — [expansion] `\begin{arabtext}\\ \setcode{utf8} \begin{center}\textbf{\large …}` (2312.08032
     document.tex:486-489) cascades into 1,001 errors (530 from `\unp@ck@token`, awrite.sty: 265 `unexpected:}` and 265
     `unexpected:\par`; 471 from `\kill@space`: 235 `expected:Match` and 236 `unexpected:\else`) and the TooManyErrors
@@ -1597,11 +1500,6 @@ Rules that keep this file honest and mergeable:
   - CRATESTABLE — (a release step; REV_RELPREP081 P2) the publish table of
     docs/release/CRATES_IO_PUBLISH.md:27-36 still lists the 0.8.0 line: refresh it at the 0.8.1 promotion with the new
     sibling versions; 1
-  - SETMINTEDIGNORED — [binding] `\setminted[<lexer>]{<opts>}` is a no-op (`minted_sty.rs`
-    `def_macro_noop("\\setminted[]{}")`), so its keys never reach a listing: 2104.01661's
-    `\setminted{escapeinside=||}` leaves `|$\label{line:…}$|` printed as code and three `\ref`s dangling (pdflatex:
-    the labels set). Fix shape: `\setminted` stores its keys (per lexer, or for all) and `minted_lst_keys` puts them
-    before a listing's own options, as minted.sty's option levels do; 1
   - MINTEDTTFONT — [binding] a minted listing is typeset in the listings default (roman) font with its curly quotes,
     where minted's fancyvrb uses typewriter (`fontfamily=tt`) and straight quotes (fvextra.sty:2239
     `curlyquotes=false`): in any encoding `x = 'a'` and `` z = `q' `` print `x = ’a’` and `z = ‘q’` (pdflatex `[draft]`
@@ -3470,31 +3368,6 @@ v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8
     `\end{cppcode}`; pdflatex `[draft]`: Fatal "File ended while scanning use of \FancyVerbGetLine"; ours 0 Errors,
     "\end{plain}", "Text." and "\end{document}" as code lines (ENDDOCOPENENV hides it). Fix shape:
     `listings_read_raw_lines` raises an Error when the input ends before its end line. Synthetic; 2
-  - MINTEDKEYSWARN — [binding] minted's own keys (`linenos`, `fontsize`, `bgcolor`, …) in `\begin{minted}[…]`, and
-    since ENVTRK2 in a `\newminted{lang}{opts}`'s options and its `[opts]` and in `\inputminted[…]`/`\newmintedfile`,
-    warn "Encountered unknown KeyVals key 'linenos' … not defined in 'LST'" once per key and document: the binding
-    feeds them to `\lstset`. pdflatex: valid keys. Witnesses: 2103.00587, 2111.00655 (`linenos`). Fix shape: declare
-    minted's keys (minted.sty's option list) as no-ops in the listings substrate; 1
-  - INPUTMINTEDOPTS — [binding] `\inputminted[<opts>]{lexer}{file}` (and a `\newmintedfile` command's options) ignores
-    its options: `\inputminted[firstline=2]{python}{f.py}` prints both lines of `def f(x):`/`return x`, pdflatex
-    `[draft]` only "return x". Passing them to `\lstset` (as `\begin{minted}` does) works for listings keys, but
-    tcolorbox's minted engine hands every listing `autogobble` and a `fontsize`, two unknown-key Warnings per document
-    (MINTEDKEYSWARN). Fix shape: after MINTEDKEYSWARN, `minted_lst_keys(Some(&lang), opts)` in `\inputminted`; 1
-  - NEWMINTOPTS — [binding] a `\newmint`/`\newmintinline` command ignores the definer's `{opts}` and reads a use's
-    `[opts]` as the snippet's delimiter: `\newmint{python}{}` then `A \python[escapeinside=!!]|x = 1| B.` reads to the
-    end of the file ("escapeinside=!!]|x = 1| B.\end{document}" as text); pdflatex `[draft]` "A x = 1 B."
-    (minted.sty:1867- 1886, the use's `[opts]` read by `\FVExtraReadOArgBeforeVArg`). Fix shape: define the command
-    with `[1][]` and pass `<opts>,<its own>` to `\lstinline`, as `\newmintedfile` now does. Synthetic; 1
-  - MINTEDSHOWSPACESLEAK — [binding] a document's `\lstset{showspaces=true}` (or `showtabs`) reaches every minted
-    listing: `a = "a b"` in `{minted}{python}` and `\mintinline{python}{"c d"}` print `a␣=␣"a␣b"` and `"c␣d"`, pdflatex
-    `[draft]` plain spaces (only an `{lstlisting}` shows ␣); `MINTED_LST_RESET` resets `showstringspaces` but not
-    `showspaces`/`showtabs`, minted's two visible-space keys (minted.sty:976-977, fvextra defaults false). Pre-existing.
-    Fix shape: add `showspaces=false,showtabs=false` to the reset and make
-    `minted_ignores_the_document_showstringspaces` use `\lstset{showspaces=true}`; 1
-  - MINTINLINEOPTS — [binding] `\mint[<opts>]{lang}|…|` and `\mintinline[<opts>]{lang}{…}` drop their options
-    (minted_sty.rs ~:267 and ~:283 `_opts`): `\mintinline[showspaces]{python}{"a b"}` prints `"a b"`, pdflatex `"a␣b"`
-    (base printed `"a␣b"` only through listings' default string spaces). Fix shape: pass `minted_lst_keys(Some(&lang),
-    opts)` into the `\lstinline[…]`; depends on MINTEDKEYSWARN (minted-only keys would warn); synthetic; 1
   - ARITHOVERFLOW — [digestion] `\multiply` and `\divide` never raise "Arithmetic overflow" and store the out-of-range
     value (tex_registers.rs:133-170; Perl-origin, TeX_Registers.pool.ltxml:111-125): `\A=10000pt \multiply\A 1024` gives
     10240000.0pt and an integer `\count255` 4000000000, which err only when scanned later ("Dimension too large");

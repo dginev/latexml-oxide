@@ -151,7 +151,7 @@ fn gincltex_tex_graphic_is_read_as_tex() {
     &xml,
     "picture",
     &[r#"xml:id="S0.F1.pic1""#],
-    r##"<picture height="48.99" width="59.52" xml:id="S0.F1.pic1"><svg:svg height="48.99" overflow="visible" version="1.1" viewBox="0 0 59.52 48.99" width="59.52"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,48.99) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 44.26 34.64)"><svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><text xml:id="S0.F1.pic1.1">A</text></svg:foreignObject></svg:g></svg:g></svg:svg></picture>"##,
+    r##"<picture height="48.99" width="59.52" xml:id="S0.F1.pic1"><svg:svg height="3.541em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 59.52 48.99" width="4.302em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,48.99) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)"><svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/><svg:g fill="#000000" stroke="#000000" transform="matrix(1.0 0.0 0.0 1.0 44.26 34.64)"><svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><text xml:id="S0.F1.pic1.1">A</text></svg:foreignObject></svg:g></svg:g></svg:svg></picture>"##,
   );
 }
 

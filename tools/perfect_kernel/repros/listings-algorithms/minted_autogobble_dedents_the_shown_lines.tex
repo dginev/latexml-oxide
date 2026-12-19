@@ -1,0 +1,36 @@
+% witness: none (synthetic; review REV_MINTEDKEYS r1 S1, probe q3; tcolorbox's minted listings carry `autogobble` by
+%          default, tcbminted.code.tex:114, and `\inputminted[firstline=…]` excerpts of indented code are common)
+% shape:   the guard runs it beside minted_2_9/minted.sty, minted 2.9's stand-in (the binding follows the loaded minted's
+%          date, OXIDIZED_DESIGN_DIVERGENCES #157)
+% oracle:  minted dedents the lines before `firstline`, the shown ones and those after `lastline` apart
+%          (minted2.sty:950-954; minted 3 dedents the whole body before fancyvrb cuts, command_highlight.py:354, row
+%          MINTEDAUTOGOBBLEV3), so the shown lines
+%          lose their own common indent: "a = 1" and "b = 2" flush left in each listing (minted2's Python run on the
+%          three bodies). pdflatex (TL 2025, `[verbatim]`): 0 `!`; its fallback drops `autogobble` (minted.sty:683-695
+%          passes only `gobble` and `mathescape` to fancyvrb), so it shows the cut, not the dedent.
+% engines: rust MINTEDKEYS r1 = only the indent the whole body shares removed: "        a = 1", "    a = 1", "    a = 1"
+% expect:  0 errors, 0 warnings
+% status:  RED (MINTEDKEYS r1) -> GREEN (MINTEDKEYS r2); guard
+%          perfect_kernel_batchmintedkeys::minted_autogobble_dedents_the_shown_lines
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{mintedgobble.py}
+class A:
+    def g(self):
+        a = 1
+        b = 2
+\end{filecontents*}
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+\inputminted[firstline=3,autogobble]{python}{mintedgobble.py}
+\begin{minted}[firstline=2,autogobble]{python}
+x = 0
+    a = 1
+    b = 2
+\end{minted}
+\begin{minted}[lastline=2,autogobble]{python}
+    a = 1
+    b = 2
+x = 0
+\end{minted}
+\end{document}

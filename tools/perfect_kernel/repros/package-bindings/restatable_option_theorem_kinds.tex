@@ -1,0 +1,27 @@
+% witness: 2605.07031 (sibling theorem kinds of `restatable_option_keeps_its_braces.tex`)
+% oracle:  TL 2025 pdflatex 0 `!`: "Plain 1 Empty plain." / "Theorem 1 (see [x]) Declared." / "Theorem 2 (Keyed)
+%          Keyed." and the three restatements alike; "See theorem 1."
+% engines: rust MAIN1399: `[]` on a kernel `\newtheorem` a note "()"; `[{see [x]}]` a note "see [x"
+% expect:  a kernel `\newtheorem`, a thmtools `\declaretheorem` and its `restate=` key under cleveref take the option as
+%          thm-restate.sty:153 passes it; 0 errors, 0 warnings
+% status:  RED (MAIN1399) -> GREEN (RESTATEOPT)
+\documentclass{article}
+\usepackage{thmtools,thm-restate}
+\usepackage{cleveref}
+\newtheorem{plainthm}{Plain}
+\declaretheorem{theorem}
+\begin{document}
+\begin{restatable}[]{plainthm}{pA}
+Empty plain.
+\end{restatable}
+\begin{restatable}[{see [x]}]{theorem}{tA}\label{t}
+Declared.
+\end{restatable}
+\begin{theorem}[name=Keyed,restate=tB]
+Keyed.
+\end{theorem}
+\pA*
+\tA*
+\tB*
+See \cref{t}.
+\end{document}

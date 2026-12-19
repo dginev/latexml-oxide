@@ -1,0 +1,32 @@
+% witness: 2303.07142 (promptstudy.tex:209-217: `escapeinside=||` escapes with an odd number of csquotes `"`; the 10
+%          later listings lost their first line, the paragraphs after lost their spaces and breaks)
+% oracle:  pdflatex 0 errors beyond minted's own (no Pygments, a harness limit): "For the given job:", "Answer: x",
+%          "After one two.", "Next." its own paragraph; csquotes.sty:2451-2452 puts `\@verbatimquotes` in
+%          `\FV@CatCodes`, so `"` is harmless in a fancyvrb escape
+% engines: rust MAIN1368 = 6 errors, 3 warnings, "Text dropped after begin of listing": the second listing lost
+%          "For the given job:", `[-1]`, "After onetwo.Next." one paragraph (`\lx@lst@escape`'s local
+%          `\endlinechar=-1` restored inside the group the `"` opened, the group's unwind brought -1 back);
+%          perl = no leak (listings.sty.ltxml:1399 tokenizes the string)
+% expect:  the second listing keeps both lines; `[13]`; "After one two." and "Next." two paragraphs. The csquotes
+%          group errors stay until minted escapes see `\@verbatimquotes` (row MINTEDESCVERBQUOTES)
+% status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: the escape's mouth has no line ends, mouth.rs
+%          `without_endlinechar`)
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage[autostyle]{csquotes}
+\MakeOuterQuote{"}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[escapeinside=||]{text}
+|\textcolor{red}{a = "x}|
+\end{minted}
+
+\begin{minted}{text}
+For the given job:
+Answer: x
+\end{minted}
+After one
+two [\the\endlinechar].
+
+Next.
+\end{document}

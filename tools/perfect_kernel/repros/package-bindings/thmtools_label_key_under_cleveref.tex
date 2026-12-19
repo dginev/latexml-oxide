@@ -1,0 +1,17 @@
+% witness: 1912.06110 (69 dangling refs), 2012.14823 (`label={example:partly_linear_model}`: 2 Error:unexpected:_),
+%          2601.18602: thmtools' `label=` key in a theorem's optional argument under cleveref
+% oracle:  pdflatex 0 errors: Theorem 1. A. | Theorem 2 (Partly linear). B. | See 1, theorem 1, 2. | Theorem 1. A.
+% engines: rust MAIN1353 = 1 Error:unexpected:_ (the key read as cleveref's `\label[type]`, typeset), labels="LABEL:"
+%          on both theorems, every ref dangling; Perl 0.8.8 never sets the key (KNOWN_PERL_ERRORS #857)
+% expect:  0 errors; Theorem 1 labelled `a` and `restatable:b`, Theorem 2 `ex:a_b` with its creftype tags, no empty
+%          label; the `\b*` restatement unlabelled
+% status:  FIXED (RESTATELABEL)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsthm,thmtools,thm-restate,cleveref}
+\declaretheorem{theorem}
+\begin{document}
+\begin{theorem}[label=a,restate=b]A.\end{theorem}
+\begin{theorem}[name={Partly linear},label={ex:a_b}]B.\end{theorem}
+See \ref{a}, \cref{a}, \ref{ex:a_b}. \b*
+\end{document}

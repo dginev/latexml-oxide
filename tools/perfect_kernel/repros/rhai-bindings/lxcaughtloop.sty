@@ -1,0 +1,4 @@
+% pdflatex's stand-in for lxcaughtloop.sty.rhai: TeX has no try/catch, so the loop is expanded as such
+\ProvidesPackage{lxcaughtloop}
+\newcommand\lxcaught{\edef\lxcaughtx{\loopy}A}
+\newcommand\lxcaughttwice{\edef\lxcaughtx{\loopy}{B}}

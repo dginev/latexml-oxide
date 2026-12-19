@@ -1,0 +1,25 @@
+% mechanism: what pgf's parser cannot read errs (pgf "Unknown operator", "Unknown function", "Missing number"; Perl
+%   pgfmath.code.tex.ltxml:376-383 "Parse of ... failed"): a remainder after a value (`2*3;`), a formula read not at
+%   all (`zork(1)`), an operator after a stray `)` with no operand (`2*3)*`). A formula of no operand (`)`, `{}`, empty)
+%   is pgf's empty result and no Error. Ours drops the remainder silently and keeps the value read (Perl's; pgf's is 0).
+% rule:    held (PGFFIX, DG 2026-12-18; row PGFREMAINDER): the Error, tried in PGFFIX, added 72 Errors on 4 of 1,050
+%   pgfmath A/B papers (+1 2409.07148, +48 2011.09192, +8 2208.01735, +15 2101.09075), every one a grammar gap:
+%   pgfplots' FPU numbers `0Y0.0e0]` and `\arrayij{...}` macro operands (2101.09075, 12 of its 15 at `\arrayij`), the
+%   named value `center` (2409.07148), collectcell `max(min(...- C-G)...)` inputs pdflatex's xstring `\IfDecimal` skips
+%   (2011.09192, 2208.01735; 2208.01735 is pdflatex-clean).
+% witness: synthetic
+% oracle:  pdflatex 3 `!`: [1=0] [2=0] [3=0.0] [4=] [5=] [6=]; Perl 0.8.8 2 errors (not `zork(1)`), [1=6.0] [2=0] [3=6].
+% engines: rust PGFFIX: 0 errors, [1=6.0] [2=0.0] [3=6.0] [4=0.0] [5=0.0] [6=0.0]
+% expect:  3 errors (pgfparse), 0 warnings
+% status:  RED (PGFFIX)
+% moves:   once the grammar reads those four shapes as pgf: a guard of 3 pgfparse Errors, one per parse.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+[1=\pgfmathparse{2*3;}\pgfmathresult]
+[2=\pgfmathparse{zork(1)}\pgfmathresult]
+[3=\pgfmathparse{2*3)*}\pgfmathresult]
+[4=\pgfmathparse{)}\pgfmathresult]
+[5=\pgfmathparse{{}}\pgfmathresult]
+[6=\pgfmathparse{}\pgfmathresult]
+\end{document}

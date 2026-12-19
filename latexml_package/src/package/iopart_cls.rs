@@ -23,6 +23,6 @@ LoadDefinitions!({
       Some("11pt" | "12pt") => 446.39996,
       _ => 372.0,
     };
-    declare_panel_page(text, text, false);
+    declare_panel_page(text, text, false)?;
   }
 });

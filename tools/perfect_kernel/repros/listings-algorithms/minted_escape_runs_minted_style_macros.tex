@@ -1,0 +1,18 @@
+% witness: 2602.03777 (`\setminted[neverlang]{escapeinside=``}` over a code file holding pasted Pygments output in an
+%          escape, `\PYG{n+nl}{Op:} … \PYG{l+s}{\PYGZdq{}?\PYGZdq{}}`; its cache shows it typeset as `\PYG{esc}{…}`)
+% oracle:  an escape's TeX runs inside the listing, under the style minted loaded there (minted.sty `\minted@defstyle`;
+%          the fallback style :1336-1353 `\def\PYG##1##2{##2}`, `\PYGZdq` a `"`, …).
+%          pdflatex (TL 2025, `[verbatim]`): 0 `!`; that mode applies no `escapeinside` and prints the line as written,
+%          so the Pygments path the paper's cache records is the oracle
+% engines: rust MINTEDKEYS r0 = Errors undefined `\PYG`, `\PYGZdq`
+% expect:  0 errors, 0 warnings; "x = y "a""
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_escape_runs_minted_style_macros
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+\begin{minted}[escapeinside=``]{python}
+x = `\PYG{n}{y} \PYG{l+s}{\PYGZdq{}a\PYGZdq{}}`
+\end{minted}
+\end{document}

@@ -3887,7 +3887,7 @@
           <tr>
             <td align="left" thead="row"><Math mode="inline" tex="\boxslash" text="boxslash" xml:id="S0.SS0.SSS0.Px22.p2.m14">
                 <XMath>
-                  <XMTok name="boxslash" role="UNKNOWN">⧅</XMTok>
+                  <XMTok name="boxslash" role="UNKNOWN">⧄</XMTok>
                 </XMath>
               </Math></td>
             <td align="left"><text font="typewriter">\boxslash</text></td>
@@ -3895,7 +3895,7 @@
           <tr>
             <td align="left" thead="row"><Math mode="inline" tex="\boxbackslash" text="boxbackslash" xml:id="S0.SS0.SSS0.Px22.p2.m15">
                 <XMath>
-                  <XMTok name="boxbackslash" role="UNKNOWN">⧄</XMTok>
+                  <XMTok name="boxbackslash" role="UNKNOWN">⧅</XMTok>
                 </XMath>
               </Math></td>
             <td align="left"><text font="typewriter">\boxbackslash</text></td>
@@ -4335,7 +4335,7 @@
           <tr>
             <td align="left" thead="row"><Math mode="inline" tex="\bigboxslash" text="bigboxslash" xml:id="S0.SS0.SSS0.Px25.p2.m13">
                 <XMath>
-                  <XMTok fontsize="120%" name="bigboxslash" role="UNKNOWN">⧅</XMTok>
+                  <XMTok fontsize="120%" name="bigboxslash" role="UNKNOWN">⧄</XMTok>
                 </XMath>
               </Math></td>
             <td align="left"><text font="typewriter">\bigboxslash</text></td>
@@ -4343,7 +4343,7 @@
           <tr>
             <td align="left" thead="row"><Math mode="inline" tex="\bigboxbackslash" text="bigboxbackslash" xml:id="S0.SS0.SSS0.Px25.p2.m14">
                 <XMath>
-                  <XMTok fontsize="120%" name="bigboxbackslash" role="UNKNOWN">⧄</XMTok>
+                  <XMTok fontsize="120%" name="bigboxbackslash" role="UNKNOWN">⧅</XMTok>
                 </XMath>
               </Math></td>
             <td align="left"><text font="typewriter">\bigboxbackslash</text></td>

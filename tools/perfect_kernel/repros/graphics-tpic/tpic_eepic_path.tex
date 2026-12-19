@@ -1,0 +1,15 @@
+% witness: math/0606318 (xfig `\path` strokes; 472 in the paper), 1611.00763 (4,854 `\path` strokes)
+% oracle:  latex + dvips -R2 / dvisvgm 3.4.3: one polyline (0,0)-(100,100)-(100,0), pen .36bp; pdflatex 0 `!`, draws
+%          nothing ("Non-PDF special ignored!" x5)
+% engines: rust MAIN1353 E=0, empty picture, 6 Info:ignored:special; perl --includestyles the same
+% expect:  0 errors, 0 warnings, 0 ignored specials; one ltx:line points="0,0 138.4,138.4 138.4,0"
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_path_is_one_polyline)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\path(0,0)(100,100)(100,0)
+\put(10,80){A}
+\end{picture}
+\end{document}

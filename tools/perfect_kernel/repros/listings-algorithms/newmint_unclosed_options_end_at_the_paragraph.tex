@@ -1,0 +1,22 @@
+% witness: none (synthetic; review REV_MINTEDKEYS N1, probe p7)
+% oracle:  a `\newmint` command reads its `[options]` with fvextra's `\FVExtraReadOArgBeforeVArg` (minted.sty:1867-1886),
+%          whose `\FV@ReadOArgContinue#1[#2]` is not `\long`: an unclosed `[` ends at the paragraph and the call is
+%          dropped (tex.web §396).
+%          pdflatex (TL 2025, `[verbatim]`): 1 `!` "Paragraph ended before \FV@ReadOArgContinue was complete";
+%          "A", "Next paragraph text.", "Last paragraph."
+% engines: rust MINTEDKEYS r0 = 0 Errors; the code "= 1[ B\parNe" (`x` taken as its delimiter), then
+%          "t paragraph text."
+% expect:  1 error (that one), 0 warnings; the two paragraphs whole
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::newmint_unclosed_options_end_at_the_paragraph
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\newmint{python}{}
+\begin{document}
+A \python[x = 1[ B
+
+Next paragraph text.
+
+Last paragraph.
+\end{document}

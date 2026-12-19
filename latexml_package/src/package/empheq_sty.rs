@@ -85,6 +85,13 @@ LoadDefinitions!({
     assign_frame_value("MODE", lookup_mode());
   });
 
+  // Every display empheq typesets is set in `{AmSequation*}` (empheq.sty:175-187), whose end empties `\df@label`: a
+  // label it leaves waiting is lost (pdflatex `??`), not carried to the next display (2606.06757). Run in the
+  // environment's group, before the display starts. (`{equation}`, `{equation*}` empty it themselves.)
+  DefPrimitive!("\\lx@empheq@display", sub[_args] {
+    assign_value(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL, true, Some(Scope::Local));
+  });
+
   // The AMS environments as amsmath left them, which `{empheq}` runs (and, under `overload`, the environments of the
   // same name): `\lx@empheq@AmS@<env>`/`\lx@empheq@AmS@end<env>`, after `\<env>`/`\end<env>`.
   let overload = lookup_bool("empheq_overload");
@@ -107,10 +114,12 @@ LoadDefinitions!({
       } else {
         (begin, env.to_string())
       };
+      // (in a constructor's call `\begin` opens no group: the marker would outlive the display)
+      let display = if constructor { "" } else { "\\lx@empheq@display" };
       let peek = if env.starts_with("alignat") {
-        s!("\\lx@empheq@peekarg{{{target}}}")
+        s!("{display}\\lx@empheq@peekarg{{{target}}}")
       } else {
-        s!("\\lx@empheq@peek{{{target}}}{{}}")
+        s!("{display}\\lx@empheq@peek{{{target}}}{{}}")
       };
       let lock = |cs: &str| Some(ExpandableOptions { locked: lookup_bool(&s!("{cs}:locked")), ..Default::default() });
       let begin_lock = lock(&begin);
@@ -129,7 +138,7 @@ LoadDefinitions!({
   // but note specialcase: \begin{empheq}{alignat=2} ==> \begin{alignat}{2} !!!
   // The options' `left` opens the environment's first cell (`\lx@empheq@lead`), `right` closes its last (above).
   DefMacro!("\\empheq[]{}",
-    "\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
+    "\\lx@empheq@display\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
 
   RawTeX!(r"\def\lx@empheq #1=#2=#3\end{%
     \expandafter\def\expandafter\endempheq\expandafter{\expandafter\lx@empheq@rightbox

@@ -383,6 +383,13 @@ li.ltx_item > .ltx_tag {
     display:inline-block; vertical-align:top;}
 .ltx_item .ltx_tag + .ltx_para .ltx_p  {
     display:inline; }
+/* latexml-oxide local delta (issue 1209): the tag sits on the first baseline of the paragraph it labels, under any
+   line-height a site gives .ltx_p. A first .ltx_p that makes no line keeps the top: an empty one (\mbox{} before a
+   display), or one holding only an empty anchor (\hypertarget{x}{}) before a display; a selector cannot see text after
+   that anchor. Browsers without baseline-source (which would align the last line) keep the top. */
+@supports (baseline-source:first) {
+  .ltx_item .ltx_tag + .ltx_para:has(> .ltx_p:first-child:not(:empty)):not(:has(> .ltx_p:first-child > .ltx_anchor:empty:last-child):has(> .ltx_p:first-child + :is(.ltx_equation, .ltx_equationgroup))) {
+    vertical-align:baseline; baseline-source:first; } }
 .ltx_item > .ltx_para > .ltx_p:first-child {
     text-indent:0em; }
 

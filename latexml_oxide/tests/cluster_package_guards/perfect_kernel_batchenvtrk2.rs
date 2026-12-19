@@ -3,7 +3,10 @@
 //! listings-algorithms}/`.
 use latexml::util::test::{assert_element, check_requirements, convert_with, element_count};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batchminteddispatch::{MINTED_3_7, convert_beside},
+};
 
 fn convert(tex: &str) -> (String, String) { convert_with(tex, Some("ar5iv.sty")) }
 
@@ -185,7 +188,7 @@ fn newminted_wrapper_names_the_end() {
     &["xml:id=\"p1\""],
     r##"<para xml:id="p1">
     <listing class="ltx_lst_language_cpp ltx_lstlisting" data="aW50IHggPSAxOw==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.3">x</text><text class="ltx_lst_space" xml:id="lstnumberx1.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.5"> </text>1;</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.3">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.6"> </text><text font="typewriter" xml:id="lstnumberx1.7">1;</text></listingline>
     </listing>
     <p xml:id="p1.2">Text after the code.</p>
   </para>"##,
@@ -197,15 +200,17 @@ fn newminted_wrapper_names_the_end() {
 /// `*` form takes its options as an argument. RED on MAIN1210: "Text dropped after begin of listing" for
 /// `[escapeinside=!!]`, its line's label never set.
 /// RED on ENVTRK2 round 0: the listings lacked their `ltx_lst_language_<lexer>` class (and `cppcode*` its frame).
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn newminted_reads_options_on_its_begin_line() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_reads_options_on_its_begin_line.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_reads_options_on_its_begin_line.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
@@ -213,14 +218,14 @@ fn newminted_reads_options_on_its_begin_line() {
     &["xml:id=\"p1\""],
     r##"<para xml:id="p1">
     <listing class="ltx_lst_language_python ltx_lstlisting" data="WzEsIDIsIDNdCnByaW50KHgp" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1">[1,<text class="ltx_lst_space" xml:id="lstnumberx1.1"> </text>2,<text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>3]</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx2.1">print</text>(<text class="ltx_lst_identifier" xml:id="lstnumberx2.2">x</text>)</listingline>
+      <listingline xml:id="lstnumberx1"><text font="typewriter" xml:id="lstnumberx1.1">[1,</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">2,</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">3]</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx2.1">print</text><text font="typewriter" xml:id="lstnumberx2.2">(</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.3">x</text><text font="typewriter" xml:id="lstnumberx2.4">)</text></listingline>
     </listing>
     <listing class="ltx_lst_language_cpp ltx_lstlisting" data="aW50IHkgPSAyOyAhXGxhYmVse2xuOnl9IQ==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline labels="LABEL:ln:y" xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx3.3">y</text><text class="ltx_lst_space" xml:id="lstnumberx3.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.5"> </text>2;<text class="ltx_lst_space" xml:id="lstnumberx3.6"> </text><text xml:id="lstnumberx3.7"/></listingline>
+      <listingline labels="LABEL:ln:y" xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.3">y</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.6"> </text><text font="typewriter" xml:id="lstnumberx3.7">2;</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.8"> </text><text xml:id="lstnumberx3.9"/></listingline>
     </listing>
     <listing class="ltx_lst_language_cpp ltx_lstlisting" cssstyle="padding:3.0pt" data="aW50IHogPSAzOyB8XGxhYmVse2xuOnp9fA==" dataencoding="base64" datamimetype="text/plain" framecolor="#000000" framed="rectangle" xml:id="p1.3">
-      <listingline labels="LABEL:ln:z" xml:id="lstnumberx4"><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx4.3">z</text><text class="ltx_lst_space" xml:id="lstnumberx4.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.5"> </text>3;<text class="ltx_lst_space" xml:id="lstnumberx4.6"> </text><text xml:id="lstnumberx4.7"/></listingline>
+      <listingline labels="LABEL:ln:z" xml:id="lstnumberx4"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.3">z</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.6"> </text><text font="typewriter" xml:id="lstnumberx4.7">3;</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.8"> </text><text xml:id="lstnumberx4.9"/></listingline>
     </listing>
     <p xml:id="p1.4">Text after the code.</p>
   </para>"##,
@@ -247,10 +252,10 @@ fn newmintedfile_defines_a_file_command() {
     &["xml:id=\"p1\""],
     r##"<para xml:id="p1">
     <listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9IDE=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.1">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
     </listing>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9IDE=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">1</text></listingline>
     </listing>
     <p xml:id="p1.3">Text after the code.</p>
   </para>"##,
@@ -261,15 +266,17 @@ fn newmintedfile_defines_a_file_command() {
 /// `{lstlisting}` does (listings_sty.rs `lst_group_opener`), so the `ltx_lst_language_<lexer>` class and the
 /// `frame`/`numbers` hooks reach it (2104.01661's `ltx_lst_language_cpp`). RED on MAIN1210 and ENVTRK2 round 0: no
 /// language class, no frame, no numbers.
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn minted_listing_carries_its_language_and_options() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/minted_listing_carries_its_language_and_options.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/minted_listing_carries_its_language_and_options.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
@@ -278,15 +285,15 @@ fn minted_listing_carries_its_language_and_options() {
     r##"<para xml:id="p1">
     <p xml:id="p1.1">A</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="cGxhaW4gPSAx" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">plain</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">plain</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
     </listing>
     <p xml:id="p1.3">B</p>
     <listing class="ltx_lst_language_c ltx_lstlisting" cssstyle="padding:3.0pt" data="aW50IGMgPSAyOw==" dataencoding="base64" datamimetype="text/plain" framecolor="#000000" framed="rectangle" xml:id="p1.4">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx2.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.3">c</text><text class="ltx_lst_space" xml:id="lstnumberx2.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.5"> </text>2;</listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx2.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.3">c</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.6"> </text><text font="typewriter" xml:id="lstnumberx2.7">2;</text></listingline>
     </listing>
     <p xml:id="p1.5">C</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" cssstyle="padding:3.0pt" data="bGluZXMgPSAz" dataencoding="base64" datamimetype="text/plain" framecolor="#000000" framed="topbottom" xml:id="p1.6">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">lines</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>3</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">lines</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">3</text></listingline>
     </listing>
     <p xml:id="p1.7">D</p>
     <listing class="ltx_lst_language_cpp ltx_lst_numbers_left ltx_lstlisting" data="aW50IG4gPSA0Ow==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.8">
@@ -294,7 +301,7 @@ fn minted_listing_carries_its_language_and_options() {
           <tag>1</tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">line 1</tag>
-        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">int</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx4.3">n</text><text class="ltx_lst_space" xml:id="lstnumberx4.4"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx4.5"> </text>4;</listingline>
+        </tags><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.1">int</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.3">n</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.4"> </text><text font="typewriter" xml:id="lstnumberx4.5">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.6"> </text><text font="typewriter" xml:id="lstnumberx4.7">4;</text></listingline>
     </listing>
     <p xml:id="p1.9">E</p>
   </para>"##,
@@ -320,13 +327,13 @@ fn inputminted_carries_its_language() {
     r##"<para xml:id="p1">
     <p xml:id="p1.1">A</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="ZGVmIGYoeCk6CiAgICByZXR1cm4geA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">def</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx1.3">f</text>(<text class="ltx_lst_identifier" xml:id="lstnumberx1.4">x</text>):</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_space" xml:id="lstnumberx2.1">    </text><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx2.2">return</text><text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.4">x</text></listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx1.1">def</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.3">f</text><text font="typewriter" xml:id="lstnumberx1.4">(</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.5">x</text><text font="typewriter" xml:id="lstnumberx1.6">):</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.1">    </text><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx2.2">return</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.4">x</text></listingline>
     </listing>
     <p xml:id="p1.3">B</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="ZGVmIGYoeCk6CiAgICByZXR1cm4geA==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx3.1">def</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx3.3">f</text>(<text class="ltx_lst_identifier" xml:id="lstnumberx3.4">x</text>):</listingline>
-      <listingline xml:id="lstnumberx4"><text class="ltx_lst_space" xml:id="lstnumberx4.1">    </text><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx4.2">return</text><text class="ltx_lst_space" xml:id="lstnumberx4.3"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx4.4">x</text></listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx3.1">def</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.3">f</text><text font="typewriter" xml:id="lstnumberx3.4">(</text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.5">x</text><text font="typewriter" xml:id="lstnumberx3.6">):</text></listingline>
+      <listingline xml:id="lstnumberx4"><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.1">    </text><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx4.2">return</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx4.3"> </text><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx4.4">x</text></listingline>
     </listing>
     <p xml:id="p1.5">C</p>
   </para>"##,
@@ -337,15 +344,17 @@ fn inputminted_carries_its_language() {
 /// to the line's end: after a `\begin` line ending in `%` that is the body's first line, kept here with a Warning
 /// (content first, OD #61 ex-#521); text on the `\begin` line itself keeps fvextra's Error. RED on ENVTRK2 round 0:
 /// three Errors, "wrapped_after = 1" and "opts_after = 2" lost.
+/// Beside minted 3.7.0's stand-in (`perfect_kernel_batchminteddispatch`): minted 3's behaviour, whatever the host's minted.
 #[test]
 fn newminted_commented_begin_line_keeps_the_next_line() {
-  if !check_requirements(&["minted.sty", "fvextra.sty"]) {
+  let Some((log, xml)) = convert_beside(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_commented_begin_line_keeps_the_next_line.tex"
+    ),
+    MINTED_3_7,
+  ) else {
     return;
-  }
-  let tex = include_str!(
-    "../../../tools/perfect_kernel/repros/listings-algorithms/newminted_commented_begin_line_keeps_the_next_line.tex"
-  );
-  let (log, xml) = convert(tex);
+  };
   assert_eq!((error_count(&log), warning_count(&log)), (1, 2), "{log}");
   assert_eq!(
     log
@@ -361,15 +370,15 @@ fn newminted_commented_begin_line_keeps_the_next_line() {
     r##"<para xml:id="p1">
     <p xml:id="p1.1">A</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="d3JhcHBlZF9hZnRlciA9IDE=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">wrapped_after</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text>1</listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">wrapped_after</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text font="typewriter" xml:id="lstnumberx1.5">1</text></listingline>
     </listing>
     <p xml:id="p1.3">B</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="b3B0c19hZnRlciA9IDI=" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">opts_after</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text>2</listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx2.1">opts_after</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.2"> </text><text font="typewriter" xml:id="lstnumberx2.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx2.4"> </text><text font="typewriter" xml:id="lstnumberx2.5">2</text></listingline>
     </listing>
     <p xml:id="p1.5">C</p>
     <listing class="ltx_lst_language_python ltx_lstlisting" data="a2VwdF9saW5lID0gMw==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.6">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">kept_line</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3"> </text>3</listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">kept_line</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2"> </text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4"> </text><text font="typewriter" xml:id="lstnumberx3.5">3</text></listingline>
     </listing>
     <p xml:id="p1.7">D</p>
   </para>"##,
@@ -420,29 +429,30 @@ fn minted_strings_show_no_visible_spaces() {
     "listing",
     &["xml:id=\"p1.2\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="cHJpbnQoImEgYiBjIikKIiIiZG9jIHN0cmluZyIiIg==" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="bold" xml:id="lstnumberx1.1">print</text>(<text class="ltx_lst_string" xml:id="lstnumberx1.2">"a<text class="ltx_lst_space" xml:id="lstnumberx1.2.1"> </text>b<text class="ltx_lst_space" xml:id="lstnumberx1.2.2"> </text>c"</text>)</listingline>
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_string" xml:id="lstnumberx2.1">""</text><text class="ltx_lst_string" xml:id="lstnumberx2.2">"doc<text class="ltx_lst_space" xml:id="lstnumberx2.2.1"> </text>string"</text><text class="ltx_lst_string" xml:id="lstnumberx2.3">""</text></listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_keyword" font="typewriter bold" xml:id="lstnumberx1.1">print</text><text font="typewriter" xml:id="lstnumberx1.2">(</text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx1.3">"a<text class="ltx_lst_space" xml:id="lstnumberx1.3.1"> </text>b<text class="ltx_lst_space" xml:id="lstnumberx1.3.2"> </text>c"</text><text font="typewriter" xml:id="lstnumberx1.4">)</text></listingline>
+      <listingline xml:id="lstnumberx2"><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx2.1">""</text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx2.2">"doc<text class="ltx_lst_space" xml:id="lstnumberx2.2.1"> </text>string"</text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx2.3">""</text></listingline>
     </listing>"##,
   );
   assert_element(
     &xml,
     "p",
     &["xml:id=\"p1.3\""],
-    r##"<p xml:id="p1.3">B <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" xml:id="p1.3.1">"a<text class="ltx_lst_space" xml:id="p1.3.1.1"> </text>b"</text> C</p>"##,
+    r##"<p xml:id="p1.3">B <text class="ltx_lst_language_python ltx_lst_string ltx_lstlisting" font="typewriter" xml:id="p1.3.1">"a<text class="ltx_lst_space" xml:id="p1.3.1.1"> </text>b"</text> C</p>"##,
   );
   assert_element(
     &xml,
     "listing",
     &["xml:id=\"p1.4\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="eCA9ICJwIHEi" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">x</text><text class="ltx_lst_space" xml:id="lstnumberx3.2">␣</text>=<text class="ltx_lst_space" xml:id="lstnumberx3.3">␣</text><text class="ltx_lst_string" xml:id="lstnumberx3.4">"p<text class="ltx_lst_space" xml:id="lstnumberx3.4.1">␣</text>q"</text></listingline>
+      <listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx3.1">x</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.2">␣</text><text font="typewriter" xml:id="lstnumberx3.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx3.4">␣</text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx3.5">"p<text class="ltx_lst_space" xml:id="lstnumberx3.5.1">␣</text>q"</text></listingline>
     </listing>"##,
   );
 }
 
-/// A document's `\lstset{showstringspaces=true}` for its `{lstlisting}`s does not reach a minted body (minted's
-/// options are its own, minted.sty:976-977), while an `{lstlisting}` keeps listings' default and shows ␣ in its strings.
-/// RED on ENVTRK2 round 1: ␣ in the minted string.
+/// A document's `\lstset{showstringspaces=true,showspaces=true,numbers=left,frame=single}` for its `{lstlisting}`s does
+/// not reach a minted body (minted's options are its own, minted.sty:976-977), while the `{lstlisting}` shows ␣ for its
+/// spaces, a number and a frame. RED on ENVTRK2 round 1: ␣ in the minted string; on MAIN1353 (batch MINTEDKEYS, row
+/// MINTEDSHOWSPACESLEAK): ␣ for every minted space, a number and a frame.
 #[test]
 fn minted_ignores_the_document_showstringspaces() {
   if !check_requirements(&["minted.sty", "fvextra.sty"]) {
@@ -458,15 +468,19 @@ fn minted_ignores_the_document_showstringspaces() {
     "listing",
     &["xml:id=\"p1.2\""],
     r##"<listing class="ltx_lst_language_python ltx_lstlisting" data="cyA9ICJ1IHYi" dataencoding="base64" datamimetype="text/plain" xml:id="p1.2">
-      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">s</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx1.3"> </text><text class="ltx_lst_string" xml:id="lstnumberx1.4">"u<text class="ltx_lst_space" xml:id="lstnumberx1.4.1"> </text>v"</text></listingline>
+      <listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">s</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.2"> </text><text font="typewriter" xml:id="lstnumberx1.3">=</text><text class="ltx_lst_space" font="typewriter" xml:id="lstnumberx1.4"> </text><text class="ltx_lst_string" font="typewriter" xml:id="lstnumberx1.5">"u<text class="ltx_lst_space" xml:id="lstnumberx1.5.1"> </text>v"</text></listingline>
     </listing>"##,
   );
   assert_element(
     &xml,
     "listing",
     &["xml:id=\"p1.4\""],
-    r##"<listing class="ltx_lst_language_Python ltx_lstlisting" data="dCA9ICJ3IHgi" dataencoding="base64" datamimetype="text/plain" xml:id="p1.4">
-      <listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">t</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3"> </text><text class="ltx_lst_string" xml:id="lstnumberx2.4">"w<text class="ltx_lst_space" xml:id="lstnumberx2.4.1">␣</text>x"</text></listingline>
+    r##"<listing class="ltx_lst_language_Python ltx_lst_numbers_left ltx_lstlisting" cssstyle="padding:3.0pt" data="dCA9ICJ3IHgi" dataencoding="base64" datamimetype="text/plain" framecolor="#000000" framed="rectangle" xml:id="p1.4">
+      <listingline xml:id="lstnumberx2"><tags>
+          <tag>1</tag>
+          <tag role="refnum">1</tag>
+          <tag role="typerefnum">line 1</tag>
+        </tags><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">t</text><text class="ltx_lst_space" xml:id="lstnumberx2.2">␣</text>=<text class="ltx_lst_space" xml:id="lstnumberx2.3">␣</text><text class="ltx_lst_string" xml:id="lstnumberx2.4">"w<text class="ltx_lst_space" xml:id="lstnumberx2.4.1">␣</text>x"</text></listingline>
     </listing>"##,
   );
 }

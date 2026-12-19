@@ -30,6 +30,8 @@ pub struct MathCharProps {
   pub mathstyle:      Option<String>,
   pub reversion:      Option<crate::tokens::Tokens>,
   pub font:           Option<crate::common::font::Font>,
+  /// The once-per-font Warning of a letter its alphabet's font cannot decode (`document::absorb_warning`).
+  pub absorb_warning: Option<Stored>,
 }
 
 impl MathCharProps {
@@ -67,6 +69,9 @@ impl MathCharProps {
     }
     if let Some(mathstyle) = self.mathstyle {
       props.insert("mathstyle", Stored::String(arena::pin(mathstyle)));
+    }
+    if let Some(warning) = self.absorb_warning {
+      props.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
     }
     props
   }
@@ -708,6 +713,7 @@ pub fn unicode_math_properties(c: char) -> Option<MathCharProps> {
     mathstyle: None,
     reversion: None,
     font: None,
+    absorb_warning: None,
   })
 }
 
@@ -854,9 +860,26 @@ pub fn decode_math_char(
 
   let d = f.relative_to(&curfont);
 
+  let mut absorb_warning = None;
   let glyph = if use_current_font {
     if let Some(ref data) = curfont.encoding {
-      crate::common::font::decode_in_font(n as u8, data, &f, false)
+      // A slot the alphabet's encoding has no character for prints U+FFFD and says so once per encoding (kpfonts'
+      // `AMSb` and mathalpha's `U/msb` share one map), as a symbol font does (sect08.rs `undecodable_math_slot`;
+      // mathdesign's `\mdmathbb{d}`). OD #27, #1324.
+      crate::common::font::decode_in_font(n as u8, data, &f, false).or_else(|| {
+        let layout = data.to_string();
+        let message = crate::s!(
+          "Math alphabet encoding {layout} has no Unicode glyph at slot \"{n:02X}: the character {c} prints U+FFFD, \
+           as will any other character this encoding cannot decode"
+        );
+        absorb_warning = Some(crate::document::absorb_warning(
+          &crate::s!("unmapped_math_alphabet_encoding_{layout}"),
+          "missing_font_encoding",
+          &layout,
+          &message,
+        ));
+        Some('\u{FFFD}')
+      })
     } else {
       Some(c)
     }
@@ -941,6 +964,7 @@ pub fn decode_math_char(
   }
 
   props.font = Some(f);
+  props.absorb_warning = absorb_warning;
 
   Ok(props)
 }
@@ -975,6 +999,9 @@ pub fn decode_math_char_for_stomach(mathcode: u16, meaning: Token) -> Result<Opt
   }
   if let Some(ref mathstyle) = props.mathstyle {
     properties.insert("mathstyle", Stored::String(arena::pin(mathstyle)));
+  }
+  if let Some(warning) = props.absorb_warning.clone() {
+    properties.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
   }
 
   let glyph_sym = arena::pin_char(glyph);
@@ -1091,6 +1118,7 @@ mod tests {
       reversion:      None,
       font:           None,
       glyph:          None,
+      absorb_warning: None,
     };
     let m = p.into_props_map();
     assert_eq!(m.len(), 2, "only role and meaning should populate");

@@ -1,0 +1,24 @@
+% tikzscale's width solve (tikzscale.sty:455-470: width := width - (\wd - target)) on a picture trimmed to its axis:
+% the trimmed box is the axis alone, so the solve keeps the target width. Untrimmed (labels in the box) it drove the
+% width down until pgfplots erred "Plot width ... is too small", and in 2008.04356's quarter-column subfigure past
+% \maxdimen into 501 errors and a Fatal.
+% witness: 2008.04356; synthetic.
+% status:  GREEN (PGFFIX).
+% oracle:  pdflatex 0 `!`: [W=86.2503pt]. Perl untrimmed (KNOWN_PERL_ERRORS #1484).
+% ours:    base 2 errors, 20 warnings ("Plot width `32.88937pt' is too small", "`44.66837pt'"), [W=21.11038pt]; head [W=86.2503pt].
+% expect:  0 errors, 0 warnings, [W=86.2503pt].
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.13}
+\newcommand\plot[1]{\begin{tikzpicture}[trim axis left,trim axis right]\begin{axis}[width=#1,height=80pt,
+  ylabel={Pressure coefficient},xlabel={Dimensionless surface position},xmin=0,xmax=1,ymin=1,ymax=1.75]
+  \addplot coordinates {(0,1) (1,1.5)};\end{axis}\end{tikzpicture}}
+\begin{document}
+\def\target{86.25pt}\def\w{86.25pt}
+\foreach \l in {1,...,3}{%
+  \setbox0\hbox{\plot{\w}}%
+  \pgfmathsetmacro{\d}{\wd0 - \target}%
+  \pgfmathsetmacro{\nw}{\w - \d}%
+  \xdef\w{\nw pt}}%
+\setbox0\hbox{\plot{\w}}[W=\the\wd0]
+\end{document}

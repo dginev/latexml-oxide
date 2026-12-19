@@ -1,13 +1,15 @@
-% witness: 1604.04618, 2008.13643 (kpfonts.sty:568 `\DeclareSymbolFont{symbolsC}{U}{jkpsyc}`, :1001/:1028/:1031
+% witness: 1604.04618, 2008.13643 (kpfonts' shape, re-declared in stmaryrd's unmapped `U/stmry` since `U/jkpsyc`
+%          decodes, txsyc_fontmap.rs: kpfonts.sty:568 `\DeclareSymbolFont{symbolsC}{U}{jkpsyc}`, :1001/:1028/:1031
 %          `\re@DeclareMathSymbol{\doteq}…{17}`, `{\neq}…{44}`, `{\nequiv}…{46}`), 2307.11186 (heppennames2.sty:117-151,
 %          `U/fsy` on zplmr7t: Ω at "0A); a TS1 slot with no glyph (tcrm1000 "41); oz.sty's `U/msa` (decodes);
 %          euler.sty:62-74 `U/euf` character symbols
-% oracle:  pdflatex: "x ≠ y ≐ z ≢ w, Ω + Λ, ℧ and □(v), v"." (checked visually; pdftotext reads ≠ ≢ as "," and "."), 0 errors;
+% oracle:  pdflatex: "x ◯ y ⦶ z ⋎↓ w, Ω + Λ, ℧ and □(v), v"." (checked visually: stmry's `\varbigcirc`, `\varobar`,
+%          `\curlyveedownarrow` at "2C "11 "2E; pdftotext reads "x , y  z . w"), 0 errors;
 %          the log's "Missing character: There is no A in font tcrm1000!"
 % engines: rust 89a = 0 errors, 0 warnings: neq ",", doteq U+FFFD, nequiv ".", Upomega a line break, Uplambda U+FFFD,
 %          tcnone "A" (raw slots: OXIDIZED_DESIGN_DIVERGENCES #27 as it was); perl 0.8.8 = 0 errors, every symbol but
 %          tcmho dropped silently (Perl has no `U/msa` map either)
-% expect:  0 errors, 3 warnings, one per symbol font that cannot decode (`missing_font_encoding`: U/jkpsyc naming \neq,
+% expect:  0 errors, 3 warnings, one per symbol font that cannot decode (`missing_font_encoding`: U/stmry naming \neq,
 %          U/fsy naming \Upomega, TS1/cmr naming \tcnone); neq, doteq, nequiv, Upomega, Uplambda and tcnone U+FFFD;
 %          tcmho ℧ and mysquare □ as decoded; euler.sty's character symbols in U/euf print themselves and warn nothing,
 %          `(` `)` at their own codes with no name, `"` at "7D keeping `name="&quot;"` as 89a; `\nsim` and cmll's
@@ -15,7 +17,7 @@
 % status:  RED (89a) -> GREEN (89b)
 % preload: ar5iv.sty
 \documentclass{article}
-\DeclareSymbolFont{symbolsC}{U}{jkpsyc}{m}{n}
+\DeclareSymbolFont{symbolsC}{U}{stmry}{m}{n}
 \let\neq\undefined\DeclareMathSymbol{\neq}{\mathrel}{symbolsC}{44}
 \let\doteq\undefined\DeclareMathSymbol{\doteq}{\mathrel}{symbolsC}{17}
 \DeclareMathSymbol{\nequiv}{\mathrel}{symbolsC}{46}

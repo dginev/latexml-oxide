@@ -1,0 +1,25 @@
+% witness: 1306.6427 (`\Copyright[by]{…}`), 1507.05544 (`\Copyright{…}`): their lipics.cls:616-627, `\Copyright[2][]`
+%          (an optional licence; without it "© holder" alone, with it "© holder;" and "licensed under Creative Commons
+%          License \MakeUppercase{licence}"); 1209.2229's lipics.cls:616-624, `\Copyright[1]` (";" and a fixed CC-BY
+%          line); row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1306.6427's lipics.cls, 0 `!` lines each, the footer: "© Ann Able; / licensed
+%          under Creative Commons License BY / Conf Y. / Editor: J. Open; pp. 1–1 / Leibniz International Proceedings
+%          in Informatics / Schloss Dagstuhl – …"; `\Copyright{Ann Able}` "© Ann Able / Conf Y. / …";
+%          `\Copyright[by-nd]{}` "licensed under Creative Commons License BY-ND / Conf Y. / …"; with 1209.2229's
+%          lipics.cls `\Copyright{Ann Able}` "© Ann Able; / licensed under Creative Commons License CC-BY / Conf Y. / …"
+% engines: rust LIPICSMETAMARKS (909e3d3c255) = 0 errors; "© [;" and a CC-BY line for `[by]`, "© Ann Able;" and a
+%          CC-BY line for the plain holder; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; the footer's pubnote with the copy's holder line and licence, as pdflatex prints them
+% status:  RED (LIPICSMETAMARKS 909e3d3c255) -> GREEN (LIPICSMETAMARKS round 1)
+% preload: ar5iv.sty
+\documentclass{lipics}
+\title{T}
+\author{Ann Able}
+\affil{Uni X}
+\Copyright[by]{Ann Able}
+\volumeinfo{J. Open}{1}{Conf Y}{1}{1}{1}
+\begin{document}
+\maketitle
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

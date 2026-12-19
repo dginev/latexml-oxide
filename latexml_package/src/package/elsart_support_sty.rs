@@ -78,7 +78,7 @@ LoadDefinitions!({
   // role='OPFUNCTION' instead of 'OPERATOR'. Restore the override.
   DefConstructor!("\\operatorname OptionalMatch:* {}",
     "<ltx:XMWrap role='OPERATOR' scriptpos='#scriptpos'>#2</ltx:XMWrap>",
-    bounded => true, require_math => true, font => { family => "serif" },
+    bounded => true, require_math => true, font => { encoding => "", family => "serif" },
     properties => sub[args] {
       let scriptpos = if args[0].is_some() { "mid" } else { "post" };
       Ok(stored_map!("scriptpos" => scriptpos))

@@ -1,0 +1,20 @@
+% mechanism: a resource Fatal a binding catches still stops the reading (DG 2026-12-18; see
+%   caught_loop_fatal_at_a_streaming_seam_stops_reading.tex), streamed, in the digestion's last step (`\end{document}`'s
+%   `\AtEndDocument` hook): no next step raises the stash, so streaming pass 1 hands it to `finish_digestion_fatal`
+%   (core_interface.rs `stream_pass1`), as the eager end does (`digest_adaptive`, `digest_internal`)
+% witness: synthetic (review REV_FATALBACKSTOP_r1 S-1, its sibling at the document's end)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: FATALBACKSTOP f086f58ffb9 streamed (budget 1): 0 errors, 1 fatal, 0 warnings; pass 2 and the finalize ran
+% expect:  streamed as the uncaught `\AtEndDocument{\loopy}`: 1 Fatal:Timeout:PushbackLimit, the "not recovering" and
+%   the streaming-stop Warning, status 3; "Before the loop." finished (STREAMLOOPFATAL, OD #1326: "After it." is in the
+%   body the looping step was closing, which goes)
+% status:  GREEN (FATALBACKSTOP r2; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_a_streamed_reading)
+\documentclass{article}
+\usepackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\AtEndDocument{\color[\loopy]{1,0,0}}
+\begin{document}
+Before the loop.
+
+After it.
+\end{document}

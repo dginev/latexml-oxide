@@ -66,15 +66,15 @@ fn warning_locations(log: &str) -> Vec<String> {
     .collect()
 }
 
-/// fonts-nfss/undecodable_math_slot_is_fffd_and_warns: kpfonts' `\neq`, `\doteq`, `\nequiv` in `U/jkpsyc` (1604.04618,
-/// 2008.13643), heppennames2's shape `U/fsy` with Ω at "0A and Λ at "03 (2307.11186), a TS1 slot with no glyph (`"41`):
-/// each U+FFFD, and one Warning per symbol font naming its encoding, family and first printed symbol — three fonts, three
-/// Warnings, however many slots each loses; `\nsim` and cmll's `\invamp` (2402.09138), declared and never used, say
-/// nothing. `\tcmho` (TS1 "4D) and `\mysquare` (`U/msa` "03) decode as before, and
-/// euler.sty's character symbols in `U/euf` print themselves and warn nothing: `(` `)` at their own codes with no name,
-/// `"` at "7D keeping its `name` as 89a did (euler.sty:67-74; 89b round 1 dropped the name of newtxsf's digits).
-/// 89a printed `,`, U+FFFD, `.`, a line break, U+FFFD and an italic `A`, with 0 warnings. The same in process and from
-/// the binary, eager and `--streaming`.
+/// fonts-nfss/undecodable_math_slot_is_fffd_and_warns: kpfonts' `\neq`, `\doteq`, `\nequiv` shape (1604.04618,
+/// 2008.13643; their `U/jkpsyc` decodes since FONTMAPS, so the fixture declares them in stmaryrd's unmapped `U/stmry`),
+/// heppennames2's shape `U/fsy` with Ω at "0A and Λ at "03 (2307.11186), a TS1 slot with no glyph (`"41`): each U+FFFD,
+/// and one Warning per symbol font naming its encoding, family and first printed symbol — three fonts, three Warnings,
+/// however many slots each loses; `\nsim` and cmll's `\invamp` (2402.09138), declared and never used, say nothing.
+/// `\tcmho` (TS1 "4D) and `\mysquare` (`U/msa` "03) decode as before, and euler.sty's character symbols in `U/euf`
+/// print themselves and warn nothing: `(` `)` at their own codes with no name, `"` at "7D keeping its `name` as 89a did
+/// (euler.sty:67-74; 89b round 1 dropped the name of newtxsf's digits). 89a printed `,`, U+FFFD, `.`, a line break,
+/// U+FFFD and an italic `A`, with 0 warnings. The same in process and from the binary, eager and `--streaming`.
 #[test]
 fn undecodable_math_slot_is_fffd_and_warns() {
   let tex = repro!("undecodable_math_slot_is_fffd_and_warns.tex");
@@ -90,7 +90,7 @@ fn undecodable_math_slot_is_fffd_and_warns() {
     r#"<XMTok name="&quot;" role="ID">"</XMTok>"#,
   ];
   let expected_warnings = [
-    "Warning:missing_font_encoding:U/jkpsyc Symbol font symbolsC (U/jkpsyc) has no font map: the math symbol \\neq \
+    "Warning:missing_font_encoding:U/stmry Symbol font symbolsC (U/stmry) has no font map: the math symbol \\neq \
      (slot \"2C) prints U+FFFD, as will any other symbol of this font it cannot decode",
     "Warning:missing_font_encoding:U/fsy Symbol font ugrfr (U/fsy) has no font map: the math symbol \\Upomega (slot \
      \"0A) prints U+FFFD, as will any other symbol of this font it cannot decode",
@@ -102,7 +102,7 @@ fn undecodable_math_slot_is_fffd_and_warns() {
     r#"<XMTok role="CLOSE" stretchy="false">)</XMTok>"#,
   ];
   // Each simple symbol's Warning is at its first print, the position its box carries (89b round 2 kept it).
-  let expected_locations = ["line 40 col 7", "line 40 col 38", "line 40 col 59"]
+  let expected_locations = ["line 42 col 7", "line 42 col 38", "line 42 col 59"]
     .map(|at| format!("at t.tex; {at} - {at}"));
   let (log, xml) = convert_with(tex, Some(PRELOAD));
   assert_eq!((error_count(&log), warning_count(&log)), (0, 3), "{log}");
@@ -237,7 +237,7 @@ fn undecodable_math_accent_is_fffd_and_warns() {
 /// `--streaming` from the binary, alike.
 #[test]
 fn undecodable_math_symbol_warns_where_printed() {
-  let neq = "Warning:missing_font_encoding:U/jkpsyc Symbol font symbolsC (U/jkpsyc) has no font map: the math symbol \
+  let neq = "Warning:missing_font_encoding:U/stmry Symbol font symbolsC (U/stmry) has no font map: the math symbol \
              \\neq (slot \"2C) prints U+FFFD, as will any other symbol of this font it cannot decode";
   let upomega = "Warning:missing_font_encoding:U/fsy Symbol font ugrfr (U/fsy) has no font map: the math symbol \
                  \\Upomega (slot \"0A) prints U+FFFD, as will any other symbol of this font it cannot decode";

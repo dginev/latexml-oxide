@@ -1,0 +1,32 @@
+% witness: 2412.11450 (`\in@@`), quant-ph0310101 (`\next`), 1711.06297 (`\expandafter`), 2009.05456, 2102.06311
+% oracle:  pdflatex 15 errors (14 "! Parameters must be numbered consecutively.", 1 "! You already have nine
+%          parameters."); "A[]x B[u—v]w C[u—]v D[z]y E[q]F[9 ]G [s—t] H[c] I[]J [s—]K L[m] M[u] N[a] O[s—t] P[q]";
+%          \meaning as tex.web §476 builds it: PA=macro:#12->[#1], PK=macro:#1#2{->[#1]{; a `#` made by \let is read
+%          by meaning: PL=macro:#1#21->[#1], PM=macro:#1#2#32->[#1]
+% engines: perl Fatal:expected:#1 "Parameters for '\pa' not in order" (TeX_Macro.pool.ltxml:117); rust MAIN1344
+%          Fatal:ParamSpec:Expected at \pa, 0 words; FATALSOFT ea86a5633f1 0 errors at \pl and \pm (\P\P halved to
+%          one `#`), PL=macro:#1->[#1], PM=macro:#1#2->[#1]
+% expect:  15 errors (14 Error:expected:#n "Parameters must be numbered consecutively", 1 "You already have nine
+%          parameters"), 0 warnings, 0 fatals; the PDF's text and every \meaning as pdflatex's
+% status:  GREEN (FATALSOFT)
+\documentclass{article}
+\begin{document}
+\def\pa#2{[#1]}\typeout{PA=\meaning\pa}
+\def\pb#1#3{[#1|#2]}\typeout{PB=\meaning\pb}
+\def\pc#1#1{[#1|#2]}\typeout{PC=\meaning\pc}
+\def\pd#a{[#1]}\typeout{PD=\meaning\pd}
+\def\pe#\relax{[#1]}\typeout{PE=\meaning\pe}
+\def\pf#1#2#3#4#5#6#7#8#9#10{[#9]}\typeout{PF=\meaning\pf}
+\def\pg#1#2{[#1|#2]}\typeout{PG=\meaning\pg}
+\def\ph#0{[#1]}\typeout{PH=\meaning\ph}
+\edef\pi#2{[#1]}\typeout{PI=\meaning\pi}
+\long\gdef\pj#1#3#{[#1|#2]}\typeout{PJ=\meaning\pj}
+\def\pk#1##{[#1]}\typeout{PK=\meaning\pk}
+\let\P=#
+\def\pl\P\P1{[#1]}\typeout{PL=\meaning\pl}
+\def\pm#1\P\P2{[#1]}\typeout{PM=\meaning\pm}
+\def\pn\P1\P2{[#1|#2]}\typeout{PN=\meaning\pn}
+\def\po\P\relax{[#1]}\typeout{PO=\meaning\po}
+A\pa 2x B\pb uv3w C\pc u1v D\pd zay E\pe q\relax F\pf123456789 0G \pg st H\ph c0 I\pi 2J \pj s3{K} L\pk m{}
+M\pl uv1 N\pm abc2 O\pn st P\po q\relax
+\end{document}

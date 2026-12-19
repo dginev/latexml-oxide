@@ -10,9 +10,9 @@ use crate::core_interface::DigestionAPI;
 
 mod requirements;
 pub use requirements::{
-  GoldenVariant, JING, RequirementTable, Requirements, check_all_requirements, check_requirements,
-  check_table, current_test_name, file_available, fixtures, loads, skip, skip_log_path,
-  texlive_version,
+  GoldenVariant, JING, RequirementTable, Requirements, VENDORED_FIXTURES_VAR,
+  check_all_requirements, check_requirements, check_table, current_test_name, doc_fixtures,
+  file_available, fixtures, loads, skip, skip_log_path, texlive_version, vendored_fixtures,
 };
 
 // Process-once cached env vars (see WISDOM #56 — getenv hot-path race).
@@ -1394,8 +1394,8 @@ pub fn convert_with_setup_then<R: Send + 'static>(
     tex.as_bytes(),
     &[],
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
     setup,
     move |xml, _| inspect(xml),
   );
@@ -1410,8 +1410,8 @@ pub fn convert_with_status(tex: &str, preload: Option<&str>) -> (String, String,
     tex.as_bytes(),
     &[],
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
     || {},
     |_, _| (),
   );
@@ -1433,8 +1433,8 @@ pub fn convert_files_with(
     tex.as_bytes(),
     &files,
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
     || {},
     |_, _| (),
   );
@@ -1456,8 +1456,35 @@ pub fn convert_files_with_status(
     tex.as_bytes(),
     &files,
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
+    || {},
+    |_, _| (),
+  );
+  (run.log, run.xml, run.status, run.status_code)
+}
+
+/// [`convert_files_with_status`] streamed: `budget` top-level bodies a fragment (`Config::streaming`), each fragment
+/// built and spilled at the seam where it yields, before the next is digested.
+pub fn convert_files_with_status_streamed(
+  tex: &str,
+  files: &[(&str, &str)],
+  preload: Option<&str>,
+  budget: usize,
+) -> (String, String, String, usize) {
+  let files: Vec<(&str, &[u8])> = files
+    .iter()
+    .map(|(name, content)| (*name, content.as_bytes()))
+    .collect();
+  let run = convert_in_process(
+    tex.as_bytes(),
+    &files,
+    preload,
+    GUARD_TIMEOUT_SECS,
+    GuardRun {
+      streaming: Some(budget),
+      ..GuardRun::default()
+    },
     || {},
     |_, _| (),
   );
@@ -1478,8 +1505,8 @@ pub fn convert_bytes_files_then<R: Send + 'static>(
     tex,
     files,
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
     || {},
     inspect,
   );
@@ -1504,8 +1531,8 @@ pub fn convert_files_with_setup_then<R: Send + 'static>(
     tex.as_bytes(),
     &files,
     preload,
-    None,
     GUARD_TIMEOUT_SECS,
+    GuardRun::default(),
     setup,
     move |xml, _| inspect(xml),
   );
@@ -1528,8 +1555,11 @@ pub fn convert_dated_files_with(
     tex.as_bytes(),
     &files,
     preload,
-    Some(source_date_epoch),
     GUARD_TIMEOUT_SECS,
+    GuardRun {
+      source_date_epoch: Some(source_date_epoch),
+      ..GuardRun::default()
+    },
     || {},
     |_, _| (),
   );
@@ -1538,8 +1568,24 @@ pub fn convert_dated_files_with(
 
 /// [`convert_with`] under a `secs` deadline instead of [`GUARD_TIMEOUT_SECS`] — for a guard of a heavy document.
 pub fn convert_with_timeout(tex: &str, preload: Option<&str>, secs: u64) -> (String, String) {
-  let run = convert_in_process(tex.as_bytes(), &[], preload, None, secs, || {}, |_, _| ());
+  let run = convert_in_process(
+    tex.as_bytes(),
+    &[],
+    preload,
+    secs,
+    GuardRun::default(),
+    || {},
+    |_, _| (),
+  );
   (run.log, run.xml)
+}
+
+/// The `Config` fields a guard sets on [`convert_in_process`]: the source's date (`source_date_epoch`) and a fragment
+/// budget (`streaming`, `--streaming`: the document digested, built and spilled in fragments).
+#[derive(Clone, Copy, Default)]
+struct GuardRun {
+  source_date_epoch: Option<i64>,
+  streaming:         Option<usize>,
 }
 
 /// What [`convert_in_process`] returns: the response's log, XML, verdict, and the `inspect` result.
@@ -1564,8 +1610,8 @@ fn convert_in_process<R: Send + 'static>(
   tex: &[u8],
   files: &[(&str, &[u8])],
   preload: Option<&str>,
-  source_date_epoch: Option<i64>,
   timeout_secs: u64,
+  guard: GuardRun,
   setup: impl FnOnce() + Send + 'static,
   inspect: impl FnOnce(&str, &std::path::Path) -> R + Send + 'static,
 ) -> InProcessRun<R> {
@@ -1598,7 +1644,8 @@ fn convert_in_process<R: Send + 'static>(
         preload: preload.map(|p| vec![p]),
         bindings_dispatch: Some(std::rc::Rc::new(latexml_package::dispatch)),
         extra_bindings_dispatch: Some(std::rc::Rc::new(latexml_contrib::dispatch)),
-        source_date_epoch,
+        source_date_epoch: guard.source_date_epoch,
+        streaming: guard.streaming,
         ..latexml_core::common::Config::default()
       };
       let mut converter = crate::converter::Converter::from_config(opts.clone());

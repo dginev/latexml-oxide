@@ -1,0 +1,13 @@
+% witness: HEPUNITSV1 no-regression row: a paper loading siunitx after hepunits (2608.25790, `\numrange{60}{5e4}`
+%          in its tables) keeps siunitx's number parsing in the 1.x reading
+% oracle:  TL 2025 pdflatex (2.0.0) 0 `!`: "A 5 × 10^4 B 2.5 × 10−3 m C 1 × 10^10."
+% engines: rust MAIN1348 0 Errors, the same text; HEPUNITS 7d00785f019 0 Errors, "5e4", "2.5e-3 m", "1e10" (its
+%          `\numrange` loses the range phrase on both sides: row NUMRANGEPHRASE)
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  GREEN (no-regression on MAIN1348; RED on HEPUNITS 7d00785f019; OXIDIZED_DESIGN_DIVERGENCES #1307)
+\documentclass{article}
+\usepackage{hepunits}
+\usepackage{siunitx}
+\begin{document}
+A \num{5e4} B \SI{2.5e-3}{\metre} C $\num{1e10}$.
+\end{document}

@@ -1,0 +1,14 @@
+% witness: arXiv 2607.04828 (`\zcRefTypeSetup{errormodel}{cap=true,...}`, `\zcsetup{abbrev=false}`)
+% oracle:  pdflatex 0 errors (two runs); "See sec. 1, Sec. 1, fig. 1 and Figure 1."
+% engines: rust MAIN1348 = "See ??, ??, ?? and ??."; Perl 0.8.8 Error:undefined:\zcref
+% expect:  0 errors; a type's own names (`\zcRefTypeSetup`) before the language's; `abbrev` the `-ab` name, `S`
+%          (`noabbrevfirst`) the full capitalised one (zref-clever.sty:4938-5110)
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER)
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\zcRefTypeSetup{section}{Name-sg=Sec.,name-sg=sec.}
+\zcRefTypeSetup{figure}{abbrev}
+\begin{document}
+\section{A}\label{sec:a}
+\begin{figure}X\caption{C}\label{fig:c}\end{figure}
+See \zcref{sec:a}, \zcref[S]{sec:a}, \zcref{fig:c} and \zcref[S]{fig:c}.
+\end{document}

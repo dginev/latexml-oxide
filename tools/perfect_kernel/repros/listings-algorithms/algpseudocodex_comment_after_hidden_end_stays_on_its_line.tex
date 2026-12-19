@@ -1,0 +1,35 @@
+% witness: none in the census (row ALGXENDCOMMENT); the shape of 2405.03553's hidden ends with a right comment
+% oracle:  pdflatex 0 errors; "4: b ▷ tail", "5: z"; "3: a" with "▷ morex" set flush right after it (1 Overfull
+%          \hbox), "4: z"; "return b ▷ kept" on its own line -- tabto's display (\abovedisplayskip=-\baselineskip,
+%          tabto.sty:101-143) sets algpseudocodex's right \Comment (algpseudocodex.sty:896-909) on the line above when
+%          the hidden end's line is still empty; the right-floated comment renders "x" before "▷ more" (row
+%          ALGXCOMMENTTAIL, the float model, not this repro's mechanism)
+% engines: rust ALGXRETURNEND r0: "▷ tail" and "▷ more x" on unnumbered lines of their own; MAIN1348 as pdflatex
+%          (no hidden-end line, but "return b ▷ kept" on line 2)
+% expect:  0 errors; the comments continue lines 4 and 3; "return b ▷ kept" on its own untagged line
+% status:  RED (ALGXRETURNEND r0) -> GREEN (ALGXRETURNEND r1)
+\documentclass{article}
+\usepackage{algpseudocodex}
+\usepackage{xcolor}
+\begin{document}
+\begin{algorithmic}[1]
+\If{c}
+\State a
+\Else
+\State b
+\EndIf\Comment{tail}
+\State z
+\end{algorithmic}
+\begin{algorithmic}[1]
+\While{c}
+\For{i}
+\State a
+\EndFor\EndWhile\color{red}\Comment{more} x
+\State z
+\end{algorithmic}
+\begin{algorithmic}[1]
+\If{c}
+\State a
+\EndIf\Return b\Comment{kept}
+\end{algorithmic}
+\end{document}

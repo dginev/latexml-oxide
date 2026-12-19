@@ -1,0 +1,16 @@
+% mechanism: REVTeX sets its abstract across the page, in the title block (revtex4-2.cls:2548-2553 `\columnwidth\textwidth
+%   \hsize\columnwidth \@parboxrestore`; `declare_abstract_across_page`, `set_abstract_width`); the body is the column.
+% witness: review REV_TWOCOLPAGE S2 (`a5.tex`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors: abstract=510/510/510 body=246/246/510
+% engines: rust TWOCOLPAGE r1: abstract=246/246/510; MAIN1390: 345 everywhere
+% expect:  abstract=510/510/510 body=246/246/510
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[reprint]{revtex4-2}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\title{T}\author{A}
+\begin{abstract}Abstract \W{abstract}\end{abstract}
+\maketitle
+Body \W{body}
+\end{document}

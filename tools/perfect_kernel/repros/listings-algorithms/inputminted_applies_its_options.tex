@@ -1,0 +1,34 @@
+% witness: none (synthetic; the options sibling of inputminted_carries_its_language)
+% oracle:  `\inputminted[opts]{lexer}{file}` typesets the file as a `{minted}` body under its options (minted.sty
+%          `\RobustInputMintedProcess`), a `\newmintedfile` command under `<the definer's>,<its own>` (minted.sty:
+%          1897-1909); tcolorbox's minted engine reads its listing back with `\inputminted[<minted options>]`
+%          (tcbminted.code.tex:36-55, the defaults `tabsize=2,fontsize=\small,breaklines,autogobble`, :110). pdflatex
+%          (TL 2025, `[verbatim]`): 0 `!`, "A 2 b = 2 3 c = 3 B 2 b = 2 3 c = 3 4 d = 4 C 1 e = 5 D"
+% engines: rust MAIN1353 = the options dropped: all four lines, no numbers
+% expect:  0 errors, 0 warnings; lines 2-3 numbered 2 and 3; the file command's lines 2-4 numbered; the tcolorbox
+%          listing numbered 1
+% status:  RED (MAIN1353) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::inputminted_applies_its_options
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{\jobname-code.py}
+a = 1
+b = 2
+c = 3
+d = 4
+\end{filecontents*}
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\usepackage{tcolorbox}
+\tcbuselibrary{minted}
+\newmintedfile[pyfile]{python}{linenos}
+\begin{document}
+A
+\inputminted[firstline=2,lastline=3,linenos]{python}{\jobname-code.py}
+B
+\pyfile[firstline=2]{\jobname-code.py}
+C
+\begin{tcblisting}{listing engine=minted,minted language=python,minted options={linenos},listing only}
+e = 5
+\end{tcblisting}
+D
+\end{document}

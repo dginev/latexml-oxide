@@ -2,9 +2,14 @@
 //! `\start@gather` keeps its own end (text after the display, a group it closes), and a sub-caption label under a
 //! shipped caption3 v1.8h takes the format caption3 v1's option lists hold. Each guard converts its repro under
 //! `tools/perfect_kernel/repros/` (pdflatex 0 errors) and asserts no Error or Warning and the content in whole elements.
-use latexml::util::test::{check_all_requirements, convert_files_with, convert_with, xml_element};
+use latexml::util::test::{
+  check_all_requirements, convert_files_with, convert_with, vendored_fixtures, xml_element,
+};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batchregfixr::CAPTION3_V18H,
+};
 
 const PRELOAD: &str = "ar5iv.sty";
 
@@ -111,12 +116,12 @@ fn subfig_label_from_caption3_v1_options() {
   if !check_all_requirements(&[&["floatrow.sty"]]) {
     return;
   }
+  let Some([caption3]) = vendored_fixtures([CAPTION3_V18H]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("captions-floats/caption3_v18h/subfig_v1_option_labelformat.tex"),
-    &[(
-      "caption3.sty",
-      repro!("captions-floats/caption3_v18h/caption3.sty"),
-    )],
+    &[("caption3.sty", &caption3)],
     Some(PRELOAD),
   );
   assert_eq!(counts(&log), (0, 0), "{log}");

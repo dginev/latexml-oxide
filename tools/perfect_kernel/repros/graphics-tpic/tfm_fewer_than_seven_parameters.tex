@@ -1,0 +1,15 @@
+% witness: synthetic (review of EEPICTPIC r0: a TFM with np = 0 fell back to cmr10's parameters)
+% oracle:  pdflatex 0 `!`: Zero [0.0pt] x7 (venturisadf t1-yv1r, np = 0); Two [0.0pt][9.0pt] and five [0.0pt]
+%          (dice3d, np = 2); tex.web §575 pads the parameters to seven with zeros
+% engines: rust EEPICTPIC r0 Zero cmr10's [0.0pt][3.33334pt][1.66667pt][1.11111pt][4.30556pt][10.00003pt][1.11111pt],
+%          Two as pdflatex; rust MAIN1358 both cmr10's
+% expect:  0 errors, 0 warnings; pdflatex's values
+% status:  GREEN (guard perfect_kernel_batcheepictpic::a_tfm_with_fewer_than_seven_parameters_pads_zeros)
+\documentclass{article}
+\begin{document}
+\font\fzero=t1-yv1r at 10pt
+\font\ftwo=dice3d
+Zero: [\the\fontdimen1\fzero][\the\fontdimen2\fzero][\the\fontdimen3\fzero][\the\fontdimen4\fzero][\the\fontdimen5\fzero][\the\fontdimen6\fzero][\the\fontdimen7\fzero]
+
+Two: [\the\fontdimen1\ftwo][\the\fontdimen2\ftwo][\the\fontdimen3\ftwo][\the\fontdimen4\ftwo][\the\fontdimen5\ftwo][\the\fontdimen6\ftwo][\the\fontdimen7\ftwo]
+\end{document}

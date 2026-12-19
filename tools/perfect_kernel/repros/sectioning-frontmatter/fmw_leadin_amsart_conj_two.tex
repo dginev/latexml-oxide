@@ -1,0 +1,15 @@
+% shape:   amsart `\author{A and B\\ With an Appendix by C}`: the names row's "and" before a lead-in creator
+% witness: 1110.1237 ("ROLAND SPEICHER AND CARLOS VARGAS / WITH AN APPENDIX BY TOBIAS MAI"); review revFMSHAREDLINEr1 B1 u01
+% oracle:  pdflatex 0 errors; "ANN ABLE AND CAT COLE / WITH AN APPENDIX BY BOB BAKER"
+% engines: rust MAIN1373: Cat Cole `before=" and "`, no Bob Baker; FMSHAREDLINE r1: Cat Cole `before=", "`
+% expect:  0 errors, 0 warnings; Cat Cole `before=" and "`, Bob Baker `before=" With an Appendix by "`
+% status:  GREEN (FMSHAREDLINE r2; the lead-in creator's class ltx_author_leadin: LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{amsart}
+\title{T}
+\author{Ann Able and Cat Cole\\ With an Appendix by Bob Baker}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

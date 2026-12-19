@@ -1,0 +1,18 @@
+% shape:   authblk team-led line `\author[*,1]{Gemini Team, Google\footnote{…}}`, no `\affil` in the document
+% witness: 2312.11805, 2403.05530 (googledeepmind.cls on authblk); 2507.06261
+% oracle:  pdflatex 0 errors; "Gemini Team, Google∗" on one line, the footnote below; no "∗,1" label (authblk.sty:168-171:
+%          with no `\affil`, `\@author` is `\AB@author`, the names without their labels)
+% engines: perl: one creator "Gemini Team, Google", the note its contact; rust MAIN1362: two creators "Gemini Team" and
+%          "Google", each with a "∗,1" footnotemark, the footnote Google's
+% expect:  0 errors, 0 warnings; one creator "Gemini Team", affiliation "Google", the footnote its note, no mark (DG
+%          2026-12-17 rulings 1-3; OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{authblk}
+\title{T}
+\author[*,1]{Gemini Team, Google\footnote{See Contributions for the full author list.}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

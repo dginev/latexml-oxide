@@ -1,0 +1,20 @@
+% witness: 2605.05056 (bxjsarticle.cls:2497 \def\!#1#2#3{\noexpand#1\noexpand#2\noexpand#3}, the pdfTeX branch's
+%          octets of 年 月 日; bxjsbook.cls:2604, bxjsreport.cls:2627, bxjsslide.cls:2495 the same); RC_EXTRABRACE M7
+% oracle:  pdflatex 0 errors; \meaning\bxjs@today = \bxjs@if@use@seireki {2026~年~12~月~19~日}{令和~8~年~12~月~19~日};
+%          prints "ab YES SAME" (\today itself errs 3x "Unicode character 年 not set up" without a ja driver)
+% expect:  0 errors; "YES SAME": the Western (seireki) date is pdflatex's; \! after the class is the kernel's (the
+%          era branch, bxwareki's \warekitoday, is built from octets too: row BXWAREKIOCTETS)
+% status:  GREEN (batch BXJSOCTETS, perfect_kernel_batchbxjsoctets::bxjs_classes_build_today_as_pdflatex); before
+%          2 Errors "Argument of \! has an extra }" and "Paragraph ended before \! was complete"
+\year=2026 \month=12 \day=19
+\let\kernelbang\!
+\documentclass{bxjsarticle}
+\makeatletter
+\def\expected{2026~年~12~月~19~日}
+\def\seireki\bxjs@if@use@seireki#1#2{\def\western{#1}}
+\expandafter\seireki\bxjs@today
+\edef\verdict{\ifx\western\expected YES\else NO\fi\space\ifx\kernelbang\! SAME\else DIFF\fi}
+\makeatother
+\begin{document}
+$a\!b$ \verdict
+\end{document}

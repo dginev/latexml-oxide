@@ -1,0 +1,17 @@
+% witness: synthetic (the kernel's sibling of eepic's boxed specials: root cause r/h1_hboxcircle.tex)
+% oracle:  pdflatex 0 `!`: the circle at (50,50), the small circle at (20,20), the line from (70,20)
+% engines: rust MAIN1353: the `\hbox` set to zero width around the `\line` is a zero-size `foreignObject` (1 in the HTML),
+%          which Chrome draws nothing of
+% expect:  0 errors, 0 warnings; in the HTML the circles and the line are SVG in groups, no `foreignObject`
+% status:  GREEN (guard perfect_kernel_batcheepictpic::boxed_kernel_pictures_reach_the_svg)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,100)
+\put(50,50){\hbox{\circle{20}}}
+\newsavebox\mybox
+\savebox\mybox{\circle{10}}
+\put(20,20){\usebox\mybox}
+\put(70,20){\setbox0\hbox{\line(1,1){20}}\wd0=0pt \box0}
+\end{picture}
+\end{document}

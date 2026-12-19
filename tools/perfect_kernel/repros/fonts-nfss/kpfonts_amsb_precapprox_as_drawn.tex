@@ -1,0 +1,14 @@
+% witness: 2206.07470 (kpfonts; kpfonts.sty:955-956 `\re@DeclareMathSymbol{\succapprox}{\mathrel}{AMSb}{119}`, `{\precapprox}…{118}`)
+% oracle:  pdflatex 0 `!`; a ⪷ b ⪸ c, and the raw slots 118/119 ⪷ ⪸: jkpsyb draws them the other way round from msbm
+%          (rendered with jkplsyb, jkpsssyb and the `w` fonts)
+% engines: rust FONTMAPS2 eec00dd9a06 = ⪸ ⪷ (msbm's map); MAIN1375 = U+FFFD and a Warning
+% expect:  0 errors 0 warnings; ⪷ ⪸ ⪷ ⪸
+% status:  RED (FONTMAPS2 r0) -> GREEN (FONTMAPS2 r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[notext]{kpfonts}
+\DeclareMathSymbol{\myprec}{\mathrel}{AMSb}{118}
+\DeclareMathSymbol{\mysucc}{\mathrel}{AMSb}{119}
+\begin{document}
+\(a\precapprox b\succapprox c\) \(a\myprec b\mysucc c\)
+\end{document}

@@ -1,0 +1,22 @@
+% witness: reviewer probe a12w (SVGPXEM r1 review, B1); 2005.06257, 2605.14706 (amsart 12pt); mnras [12pt] (SVGPXEM
+%          r2 review, S1: real \normalsize 9pt, mnras.cls:146-161); probe g_art12 (SVGPXEM r3 review, B2: a
+%          \g@addto@macro\normalsize under a 12pt binding class)
+% oracle:  pdflatex 0 errors, \wd 28.85274pt; \normalsize 10pt ({article}), 10.95pt ([11pt]), 9pt ([9pt]{amsart}), 12pt
+%          ([12pt]{amsart}, [12pt]{scrartcl}, [12pt]{article} with \g@addto@macro\normalsize{...}), 10pt ([12pt]{article}
+%          with \renewcommand\normalsize{\@setfontsize\normalsize\@xpt\@xiipt})
+% engines: rust MAIN1325 0 errors, px 39.92 in every class; SVGPXEM r2 0 errors, 2.4em for [12pt]{amsart} and
+%          [12pt]{mnras} (the size option article was passed); SVGPXEM r3 0 errors, 2.89em for every amended
+%          \normalsize (the binding's 10pt taken as real: 1.20 of the PDF at 12pt); perl 0.8.8 latexml 0 errors, 2.89em
+%          (the binding's 10pt)
+% expect:  0 errors; the svg in em of the root em's points: 2.885em ({article}), 2.635em ([11pt], also amended),
+%          3.206em ([9pt]{amsart}), 2.404em ([12pt]{scrartcl}, raw: its \normalsize is the real one), 2.885em (a
+%          \@setfontsize\normalsize at 10pt over [12pt]{article}); px (main's) where the binding's size is unknown or
+%          outside 8.65-11.56pt: [12pt]{amsart}, [12pt]{article} amended by \g@addto@macro, [12pt]{mnras},
+%          {revtex4-2}, [sigconf]{acmart}, a missing class (guard rows swap the class line)
+% status:  RED (SVGPXEM r3) -> GREEN
+\documentclass[12pt]{amsart}
+\usepackage{tikz}
+\newcommand{\pt}{\tikz{\draw (0,0)--(1,0.3);}}
+\begin{document}
+A \pt\ text.
+\end{document}

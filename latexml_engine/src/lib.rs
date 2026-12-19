@@ -57,6 +57,7 @@ mod tex_debugging; // Perl: TeX_Debugging.pool.ltxml
 pub use tex_debugging::robust_binding_inner;
 mod tex_file_io; // Perl: TeX_FileIO.pool.ltxml
 mod tex_fonts; // Perl: TeX_Fonts.pool.ltxml
+mod tpic; // Rust-only: the tpic specials `\special` draws (OXIDIZED_DESIGN_DIVERGENCES #1313)
 pub use tex_fonts::{nfss_codes_denote_font, pickup_font, read_font_ident};
 mod tex_glue; // Perl: TeX_Glue.pool.ltxml
 mod tex_hyphenation; // Perl: TeX_Hyphenation.pool.ltxml

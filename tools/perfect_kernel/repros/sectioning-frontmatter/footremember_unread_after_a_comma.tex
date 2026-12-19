@@ -4,7 +4,7 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape) 0 `!`: "Ann Able∗ ,∗ Bob Baker, Carl Cole†", "Univ X"; ∗ Corresponding author.
 % engines: rust e6a6c93a18 as expected (1 warning: the note's plain text); FNR1 declined: the note on Bob Baker,
 %   "Univ X" in Carl Cole's name
-% expect:  0 errors, 1 warning; Ann Able∗ with the note, each author "Univ X"
+% expect:  0 errors, 1 warning; Ann Able∗ with the note, each author "Univ X", italic (SMALLREGR EMIT)
 % status:  RED (FNR1) -> GREEN (perfect_kernel_batchcr7::a_definition_its_call_prints_takes_effect_in_order)
 \documentclass{article}
 \newcommand{\footremember}[2]{%

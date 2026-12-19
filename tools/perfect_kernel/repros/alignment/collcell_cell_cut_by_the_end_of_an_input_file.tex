@@ -1,0 +1,32 @@
+% witness: 2606.22518 (iaw/columns.sty:239 F column; rows `\input` from cells/tc-trends-Amain.tex, no `\\` at its end)
+% oracle:  TL 2025 pdflatex 0 `!`: "A [1] [2] / B [3] [4]" three times (the last cell of the second table finished
+%          after the `\input`, the third table's `\end{tabular}` right after it)
+% engines: rust MAIN1399 Error:expected:\endcollectcell per cut table (the scan stopped at the file's end; 0.8.0
+%          silently dropped the cell); Perl 4 errors, cells lost
+% expect:  collcell.sty:91-93's `\futurelet` reads on past the file's end (tex.web §362): 6 cells `[…]` per table,
+%          0 errors, 0 warnings
+% status:  RED (MAIN1399) -> GREEN (RESTATEOPT)
+\begin{filecontents*}[force]{collcell-rows-cut.tex}
+A & 1 & 2 \\
+B & 3 & 4
+\end{filecontents*}
+\begin{filecontents*}[force]{collcell-rows-mid.tex}
+A & 1 & 2 \\
+B & 3
+\end{filecontents*}
+\documentclass{article}
+\usepackage{array,collcell}
+\newcommand\X[1]{[#1]}
+\newcolumntype{F}{>{\collectcell\X}r<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{lFF}
+\input{collcell-rows-cut} \\
+\end{tabular}
+
+\begin{tabular}{lFF}
+\input{collcell-rows-mid} & 4 \\
+\end{tabular}
+
+\begin{tabular}{lFF}
+\input{collcell-rows-cut}\end{tabular}
+\end{document}

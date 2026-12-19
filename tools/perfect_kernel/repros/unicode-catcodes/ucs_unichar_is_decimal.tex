@@ -1,0 +1,14 @@
+% witness: UTF8XUCS: ucs.sty:627 `\let\unichar\uni@char`, :254-256 `\number#1`: `\unichar` takes a decimal code (a TeX
+%          number), and ucs.sty:591-592 `\PrerenderUnicode` a star.
+% oracle:  pdflatex 0 `!`: "Euro €, é, A. End."
+% engines: rust MAIN1344 1 Error (`"E9` "is not a hexadecimal number"), `\unichar` read as hex: "Euro 荤, , e. End."
+%          (U+8364, U+0065), and the starred `\PrerenderUnicode` printing "ȳ" (`*` its argument, U+0233 typeset)
+% expect:  0 errors, 0 warnings; the pdflatex text
+% status:  RED (MAIN1344) -> GREEN (LOADFIX4)
+\documentclass{article}
+\usepackage{ucs}
+\usepackage[utf8x]{inputenc}
+\PrerenderUnicode*{\unichar{233}}
+\begin{document}
+Euro \unichar{8364}, \unichar{"E9}, \unichar{65}. End.
+\end{document}

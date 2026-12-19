@@ -4,7 +4,7 @@
 //! natbib_vw.sty, `\ProvidesClass{revtex4}` in qm2008_abs.cls, `\ProvidesPackage{aistats2023}` in a renamed aistats
 //! style) loads that binding with the request's options, then is read after it as the stand-in's copy: its own commands
 //! are added, the binding's kept. Repros `tools/perfect_kernel/repros/stand-in-copies/provides_route/`.
-use latexml::util::test::{assert_element, convert_files_with};
+use latexml::util::test::{assert_element, convert_files_with, vendored_fixtures};
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
@@ -17,17 +17,24 @@ macro_rules! repro {
   };
 }
 
-const NATBIB_VW: &str =
-  include_str!("../../../tools/perfect_kernel/repros/index-bib/mn2e_natbib_copy/natbib_vw.sty");
+/// The repository paths of the local-only third-party files these guards read ([`vendored_fixtures`]): the MNRAS
+/// natbib 6.9 copy, LaTeX's book.cls with comment lines added, article.cls with three lines changed.
+const NATBIB_VW: &str = "tools/perfect_kernel/repros/index-bib/mn2e_natbib_copy/natbib_vw.sty";
+const BOOKCOPY: &str = "tools/perfect_kernel/repros/stand-in-copies/provides_route/bookcopy.cls";
+pub(super) const STDDERIV: &str =
+  "tools/perfect_kernel/repros/stand-in-copies/provides_route/stdderiv.cls";
 
 /// A renamed natbib copy (`\ProvidesPackage{natbib}`, natbib_vw.sty; 0802.4100, 1003.3017, astro-ph0512042) is the
 /// natbib binding: author-year citations with their label text, where the copy read raw printed "?" with a "Citation
 /// undefined" Warning per citation. pdflatex: "Schneider et al. (2010), Smith (2001), (Smith, 2001)."
 #[test]
 fn natbib_copy_is_natbib() {
+  let Some([natbib_vw]) = vendored_fixtures([NATBIB_VW]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("natbib_copy_is_natbib.tex"),
-    &[("natbib_vw.sty", NATBIB_VW)],
+    &[("natbib_vw.sty", &natbib_vw)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
@@ -63,11 +70,14 @@ fn natbib_copy_is_natbib() {
 /// The witnesses' own shape: mn2e with the natbib_vw.sty copy (index-bib/mn2e_natbib_copy; SYNC 77s row).
 #[test]
 fn natbib_renamed_copy_citations_resolve() {
+  let Some([natbib_vw]) = vendored_fixtures([NATBIB_VW]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/index-bib/mn2e_natbib_copy/natbib_renamed_copy_citations_resolve.tex"
     ),
-    &[("natbib_vw.sty", NATBIB_VW)],
+    &[("natbib_vw.sty", &natbib_vw)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
@@ -461,9 +471,12 @@ fn standard_class_derivative_keeps_every_author() {
 /// pdflatex: "FIGURE 1: A caption.", "REFERENCES".
 #[test]
 fn standard_class_derivative_patches_stand() {
+  let Some([stdderiv]) = vendored_fixtures([STDDERIV]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("standard_class_derivative_patches.tex"),
-    &[("stdderiv.cls", repro!("stdderiv.cls"))],
+    &[("stdderiv.cls", &stdderiv)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
@@ -510,9 +523,12 @@ fn standard_class_derivative_patches_stand() {
 /// chapter level unnumbered since 78a (KNOWN_PERL_ERRORS #1016; Perl book.cls.ltxml:121 numbered it "Appendix B").
 #[test]
 fn standard_class_derivative_keeps_book_structure() {
+  let Some([bookcopy]) = vendored_fixtures([BOOKCOPY]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("standard_class_derivative_book.tex"),
-    &[("bookcopy.cls", repro!("bookcopy.cls"))],
+    &[("bookcopy.cls", &bookcopy)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
@@ -649,11 +665,14 @@ fn tex_stand_in_names_its_package_loads() {
 /// keeps rule 13's route (its Info, its "REFERENCES").
 #[test]
 fn standard_class_derivative_beside_a_self_named_article() {
+  let Some([stdderiv]) = vendored_fixtures([STDDERIV]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("standard_class_derivative_beside_article.tex"),
     &[
       ("aipcopy.cls", repro!("aipcopy.cls")),
-      ("article.cls", repro!("stdderiv.cls")),
+      ("article.cls", &stdderiv),
     ],
     Some("ar5iv.sty"),
   );
@@ -674,10 +693,7 @@ fn standard_class_derivative_beside_a_self_named_article() {
   assert_eq!(xml.matches("<creator ").count(), 2, "{xml}");
   let (log, xml) = convert_files_with(
     repro!("standard_class_derivative_patches.tex"),
-    &[
-      ("stdderiv.cls", repro!("stdderiv.cls")),
-      ("article.cls", repro!("stdderiv.cls")),
-    ],
+    &[("stdderiv.cls", &stdderiv), ("article.cls", &stdderiv)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");

@@ -1,0 +1,20 @@
+% witness: none (synthetic; the `\newminted` class of 2104.01661; note NEWMINTEDBEGINTAIL's sibling)
+% shape:   minted 2.9 (the stand-in beside this file): a `\newminted` environment with `[linenos]` on its begin line
+% oracle:  minted2.sty:1157-1167: the environment takes no argument, `\begin{minted}[]{python}` hands fancyvrb its
+%          options (`VerbatimOut`, minted2.sty:1133), so `[linenos]` is begin-line text: fancyvrb.sty:365-376
+%          `\FV@BadBeginError`, "FancyVerb Error: Extraneous input `[linenos]' between \begin{pythoncode}[<key=value>]
+%          and line end", the text discarded. pdflatex (`[frozencache]{minted2}`, -no-shell-escape): that `!` first
+%          (the rest for the absent cache); the line "x = 1" unnumbered
+% engines: rust MAIN1368 = 0 errors, the line numbered (minted 3's environment for every version)
+% expect:  1 error (fancyvrb's), 0 warnings; one listing "x = 1", not numbered
+% status:  RED (MAIN1368) -> GREEN (MINTEDDISPATCH); guard
+%          perfect_kernel_batchminteddispatch::newminted_v2_begin_line_options_err
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{python}{}
+\begin{document}
+\begin{pythoncode}[linenos]
+x = 1
+\end{pythoncode}
+\end{document}

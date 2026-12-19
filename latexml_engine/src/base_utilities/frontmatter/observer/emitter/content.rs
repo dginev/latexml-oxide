@@ -355,6 +355,25 @@ impl Field<'_> {
     self.groups.open(self.tokens, from, to)
   }
 
+  /// The switches opening the group a cut from `start` sits in, read up to `first` (the run's own start), which
+  /// [`Self::content_cut`] takes with the cut: past the group's opening brace, when only commands and spaces stand
+  /// there (`{\em\small Univ M}`'s `\em\small`); the reading's `events::lead_fonts` reads the font where they start.
+  pub(in crate::base_utilities::frontmatter::observer) fn group_switches(
+    &self,
+    start: usize,
+    first: usize,
+  ) -> Option<std::ops::Range<usize>> {
+    let group = *self.open_groups(0, start).last()?;
+    let switches = group + 1..first.min(start);
+    (group < first
+      && self
+        .tokens
+        .get(switches.clone())?
+        .iter()
+        .all(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::SPACE)))
+    .then_some(switches)
+  }
+
   /// The formula holding `tokens[index]`: its indices, opening shift to past its closing shift.
   fn formula_at(&self, index: usize) -> Option<(usize, usize)> {
     let pos = u16::try_from(self.base + index).ok()?;
@@ -452,16 +471,8 @@ impl Field<'_> {
     let end = past_closing_fis(content, start, end);
     // (the group the pieces sit in: its opening brace, and the switches before the first piece in it)
     let mut tokens = Vec::new();
-    if let Some(&group) = self.open_groups(0, start).last()
-      && group < first
-    {
-      let switches = &content[group + 1..first.min(start)];
-      if switches
-        .iter()
-        .all(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::SPACE))
-      {
-        tokens.extend_from_slice(switches);
-      }
+    if let Some(switches) = self.group_switches(start, first) {
+      tokens.extend_from_slice(&content[switches]);
     }
     if cuts
       .iter()

@@ -1,0 +1,12 @@
+% witness: none (the negative row of `collcell_cell_cut_by_the_end_of_an_input_file.tex`)
+% oracle:  TL 2025 pdflatex: "! Emergency stop. *** (job aborted, no legal \end found)"
+% engines: rust MAIN1399 Error:expected:\endcollectcell
+% expect:  the main file's end is no `\input` end: the scan stops there and errs, Error:expected:\endcollectcell
+% status:  GREEN (MAIN1399, RESTATEOPT): a catalog row, no guard
+\documentclass{article}
+\usepackage{array,collcell}
+\newcommand\X[1]{[#1]}
+\newcolumntype{F}{>{\collectcell\X}r<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{lFF}
+A & 1 & 2

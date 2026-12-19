@@ -5,12 +5,16 @@
 //! `tools/perfect_kernel/repros/` (pdflatex 0 errors) and asserts no Error or Warning and the content in whole elements.
 use latexml::util::test::{
   assert_element, check_all_requirements, convert_files_with, convert_with, normalize_markup,
-  xml_element,
+  vendored_fixtures, xml_element,
 };
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
 const PRELOAD: &str = "ar5iv.sty";
+
+/// caption3.sty v1.8h as the witnesses ship it, unmodified ([`vendored_fixtures`]).
+pub(super) const CAPTION3_V18H: &str =
+  "tools/perfect_kernel/repros/captions-floats/caption3_v18h/caption3.sty";
 
 macro_rules! repro {
   ($path:literal) => {
@@ -77,12 +81,13 @@ fn subfig_label_under_an_old_caption3() {
   if !check_all_requirements(&[&["floatrow.sty"]]) {
     return;
   }
+  // (the shipped caption3.sty v1.8h, a whole third-party file, is local only)
+  let Some([caption3]) = vendored_fixtures([CAPTION3_V18H]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("captions-floats/caption3_v18h/subfig_label_under_old_caption3.tex"),
-    &[(
-      "caption3.sty",
-      repro!("captions-floats/caption3_v18h/caption3.sty"),
-    )],
+    &[("caption3.sty", &caption3)],
     Some(PRELOAD),
   );
   assert_eq!(counts(&log), (0, 0), "{log}");

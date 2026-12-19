@@ -1,0 +1,13 @@
+% witness: the txfonts binding (Perl txfonts.sty.ltxml:36-37) gave `\boxbslash` ⧄ and `\boxslash` ⧅, where
+%          txfonts.sty:723,725 declares them at symbolsC 106 `squarebackslash` and 108 `squareslash` (KNOWN_PERL_ERRORS
+%          #1476); `\ngtrless`/`\nlessgtr` keep ≸/≹, what txsyc draws at 38/39 against its glyph names
+% oracle:  pdflatex 0 `!`; rendered ⧅ ⧄ ≸ ≹ (pdftotext, by glyph name, gives the names' reading)
+% engines: rust a480a5399be = 0 errors, ⧄ ⧅ ≸ ≹; perl = 0 errors, ⧄ ⧅ ≸ ≹
+% expect:  0 errors, 0 warnings; ⧅ ⧄ ≸ ≹
+% status:  RED (a480a5399be) -> GREEN (FONTMAPS r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{txfonts}
+\begin{document}
+$a\boxbslash b$ $a\boxslash b$ $a\ngtrless b$ $a\nlessgtr b$
+\end{document}

@@ -1,0 +1,15 @@
+% mechanism: under \documentstyle, Perl's isDefinable (Base_Utility.pool.ltxml:38-39) lets \newcommand redefine the
+%   defined \mathbb; its body \Bbb{#1} is amsfonts' \Bbb{} -> \mathbb{#1}, so \mathbb expands into itself. LaTeX keeps
+%   the defined command (amstex.sty:1979-1982); the redefinition that would loop is dropped (DIVERGENCES #1319).
+% witness: math0403365, physics0403131, math0403213 (the AMS-LaTeX 1.1 header; run 423 Recursion Fatals)
+% oracle:  pdflatex: "! LaTeX Error: Command \mathbb already defined." (and amstex's \negmedspace, \negthickspace);
+%          a blackboard R
+% engines: rust MAIN1368: Fatal:Timeout:Recursion, empty document; perl 0.8.8: loops in \mathbb until the 180 s
+%          Fatal:terminate
+% expect:  0 errors, 0 Fatal, 1 Warning:ignore:\mathbb; the R an XMTok font="blackboard"
+% status:  RED (MAIN1368) -> GREEN (LOOP423C1)
+\documentstyle{amsart}
+\newcommand{\mathbb}[1]{\Bbb{#1}}
+\begin{document}
+$\mathbb{R}$
+\end{document}

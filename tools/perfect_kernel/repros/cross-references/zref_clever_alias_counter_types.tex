@@ -1,0 +1,42 @@
+% witness: arXiv 2604.09135 (thmtools loaded before jmlr2e's `\newtheorem{definition}[theorem]` and the paper's
+%          `\declaretheorem[numberlike=theorem]{Assumption}`: pdflatex "Definition 3", "Assumption 8"); review probes
+%          z31, z32 of ZREFCLEVER r1
+% oracle:  pdflatex 0 errors (three runs): Rthm "1 — Theorem 1 — theorem 1 — theorem 1"; Rdefn "2 — Definition 2 —
+%          definition 2 — definition 2"; Rrem "3 — Remark 3 — remark 3 — remark 3"; Rasm "4 — Assumption 4 —
+%          Assumption 4 — ?? 4"; Rclm "5 — Claim 5 — Claim 5 — ?? 5"; Rmix "theorem 1, definition 2, remark 3, and ??
+%          5" (aux: `\zc@counter{definition}\zc@type{definition}`: thm-autoref.sty:31-42 makes the theorem step its
+%          own alias of the sibling counter, aliasctr.sty:54-79)
+% engines: rust ZREFCLEVER r1 = every `\zcref` "theorem"; MAIN1348 = "??"
+% expect:  0 errors; as pdflatex, but a type zref-clever has no name for prints its number alone ("4", "5", "and 5";
+%          OXIDIZED_DESIGN_DIVERGENCES #1309)
+% status:  RED (ZREFCLEVER r1) -> GREEN (ZREFCLEVER r2)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{thmtools}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{zref-clever}
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}[theorem]{Definition}
+\declaretheorem[sibling=theorem]{remark}
+\declaretheorem[numberlike=theorem,style=definition]{Assumption}
+\declaretheorem[sharenumber=theorem]{claim}
+\begin{document}
+\begin{theorem}\label{thm}T\end{theorem}
+\begin{definition}\label{defn}D\end{definition}
+\begin{remark}\label{rem}R\end{remark}
+\begin{Assumption}\label{asm}A\end{Assumption}
+\begin{claim}\label{clm}C\end{claim}
+
+Rthm: \ref{thm} | \autoref{thm} | \cref{thm} | \zcref{thm}.
+
+Rdefn: \ref{defn} | \autoref{defn} | \cref{defn} | \zcref{defn}.
+
+Rrem: \ref{rem} | \autoref{rem} | \cref{rem} | \zcref{rem}.
+
+Rasm: \ref{asm} | \autoref{asm} | \cref{asm} | \zcref{asm}.
+
+Rclm: \ref{clm} | \autoref{clm} | \cref{clm} | \zcref{clm}.
+
+Rmix: \zcref[nosort]{thm,defn,rem,clm}.
+\end{document}

@@ -673,7 +673,7 @@ LoadDefinitions!({
   // panel grid rule, `set_panel_page_twocolumn`; 2605.22754 A1.F6, two `0.48\textwidth` panels on a one-column page).
   DefPrimitive!("\\lx@aas@appendix@columns", {
     if !crate::shipped_class::class_option_given("twocolappendix")? {
-      set_panel_page_twocolumn(false);
+      set_panel_page_twocolumn(false)?;
     }
   });
   DefMacro!("\\appendix", "\\lx@aas@appendix@columns\\@appendix");

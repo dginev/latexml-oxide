@@ -1,0 +1,28 @@
+% witness: none (synthetic; minted's documented `\newmint` options form)
+% oracle:  a `\newmint`/`\newmintinline` command reads an optional `[opts]` before its code and runs under
+%          `<the definer's options>,<its own>` (minted.sty:1867-1886, `\FVExtraReadOArgBeforeVArg`); an empty `[name]`
+%          is the default name (`\ifstrempty{#1}`). pdflatex (TL 2025, `[verbatim]`): 0 `!`,
+%          "A x = !1! B y = 2 C c d D e f E z F and more text." (verbatim mode prints
+%          the `!1!` escape as typed, Pygments sets it as TeX; pdftotext prints fancyvrb's ␣ as a space)
+% engines: rust MAIN1353 = `[escapeinside=!!]` read as the code's delimiter, the rest of the file as code; the empty
+%          name defines `\csname\endcsname`, an Error for `\pyth`
+% expect:  0 errors, 0 warnings; "x = 1" with `!…!` escaped, "y␣=␣2", "c␣d", "e f" plain, "z" from the empty name's
+%          command, "and more text." in the paragraph
+% status:  RED (MAIN1353) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::newmint_command_reads_its_options
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\newmint{python}{}
+\newmint[pyshow]{python}{showspaces}
+\newmintinline{python}{showspaces}
+\newmint[]{pyth}{}
+\begin{document}
+A
+\python[escapeinside=!!]|x = !1!|
+B
+\pyshow|y = 2|
+C \pythoninline{c d} D \pythoninline[showspaces=false]{e f} E
+\pyth|z|
+F and more text.
+\end{document}

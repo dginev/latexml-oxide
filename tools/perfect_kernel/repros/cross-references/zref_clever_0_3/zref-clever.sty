@@ -1,0 +1,12 @@
+%% A stand-in for zref-clever 0.3.6 (2023-02-21), the last version before 0.4.0's `labelhook`: its name and version
+%% as 0.3.6 provides them (zref-clever.sty:56-57) and a `\zcref` that, as 0.3.6's does for a label zref never recorded
+%% (:3433-3434, :3900, :4736-4738), prints zref's "??" with its undefined-reference Warning. Nothing the binding calls
+%% is defined (no `\l__zrefclever_labelhook_bool`), so the binding steps aside (OXIDIZED_DESIGN_DIVERGENCES #1309).
+%% Written for latexml-oxide's guards, not part of the zref-clever package.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesExplPackage {zref-clever} {2023-02-21} {0.3.6}
+  {Clever LaTeX cross-references based on zref}
+\RequirePackage { zref-base }
+\RequirePackage { zref-user }
+\NewDocumentCommand \zcref { s O { } m }
+  { \clist_map_inline:nn {#3} { \zref@refused {##1} \zref@default } }

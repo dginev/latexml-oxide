@@ -813,6 +813,61 @@ pub(in crate::base_utilities) fn reads_as_names(text: &str) -> bool {
   !text.contains('@') && name_count(text) > 0 && !is_institution(text)
 }
 
+/// The words that end a lead-in under an author block's names (DG 2026-12-18, FMSHAREDLINE), each with the phrases that
+/// stand right before it ("in collaboration with", "joint work with", 2111.02153's author line, "jointly with"), the stems a
+/// word of the lead-in before it starts with ("with an appendix by"), and whether it may open the line alone ("with Dan
+/// Dorn"); else an affiliation's words ("Currently with Goldman Sachs", "Joint appointment with", "Cooperating with";
+/// "Communicated by", 1009.1929, "Translation and notes by", 1506.06624, "Project suggested by", 2011.01162).
+const LEAD_IN_WORDS: [(&str, &[&str], &[&str], bool); 2] = [
+  (
+    "with",
+    &["collaboration", "joint work", "jointly"],
+    &["appendi"],
+    true,
+  ),
+  ("by", &[], &["appendi"], false),
+];
+
+/// A lead-in opening the line `text` under the names ([`LEAD_IN_WORDS`]), seven words at most with no digit, comma,
+/// `@` or name before its last introducing word: that lead and the names after it, which read as names or are
+/// empty, the names on the next line (2106.10165; 1110.1237, 1411.6449, 2208.10034, 2501.03974, math9801080).
+pub(in crate::base_utilities::frontmatter::observer) fn lead_in(
+  text: &str,
+) -> Option<(String, String)> {
+  let words: Vec<&str> = text.split_whitespace().collect();
+  let at = words.iter().take(7).rposition(|w| {
+    LEAD_IN_WORDS
+      .iter()
+      .any(|(lead, ..)| w.eq_ignore_ascii_case(lead))
+  })?;
+  let named = LEAD_IN_WORDS
+    .iter()
+    .find(|(lead, ..)| words[at].eq_ignore_ascii_case(lead))
+    .is_some_and(|(_, phrases, introducers, bare)| {
+      (at == 0 && *bare)
+        || phrases.iter().any(|phrase| {
+          let phrase: Vec<&str> = phrase.split(' ').collect();
+          at >= phrase.len()
+            && words[at - phrase.len()..at]
+              .iter()
+              .zip(&phrase)
+              .all(|(w, p)| w.eq_ignore_ascii_case(p))
+        })
+        || words[..at].iter().any(|w| {
+          let w = w.to_lowercase();
+          introducers.iter().any(|i| w.starts_with(i))
+        })
+    });
+  let lead = words[..=at].join(" ");
+  let head = words[..at].join(" ");
+  let rest = words[at + 1..].join(" ");
+  let plain = !lead
+    .chars()
+    .any(|c| c.is_ascii_digit() || c == ',' || c == '@')
+    && (head.is_empty() || name_count(&head) == 0);
+  (named && plain && (rest.is_empty() || reads_as_names(&rest))).then_some((lead, rest))
+}
+
 /// The lines of a numbered entry (`labelseq=`: one `\institute` with no `\and`) when every line's first ink is a Mark
 /// — at the start, or after a Break event: aa's `\institute{\inst{1} Max-Planck-Institut … \\ \inst{2} University of
 /// Illinois … \\ …}`, each line printed after its mark, 1003.3020 (aa class D of the stage-6 gate study, 5 papers;
@@ -1517,6 +1572,35 @@ pub(super) fn marked_name(events: &[&Event], i: usize, cautious: bool, policy: &
   carried && (!cautious || surname_after_initial(&events[i].text))
 }
 
+/// Whether a creator's name names a team or a collaboration, its last word one's ([`collaboration_word`]: `Gemini Team`,
+/// `The ATLAS Collaboration`, `Speech Group`).
+fn names_a_team(name: &str) -> bool {
+  strip_glued_marks(name)
+    .split_whitespace()
+    .last()
+    .is_some_and(collaboration_word)
+}
+
+/// Whether the piece at `i` of a names line, after a comma of the team at `team` (the line's first piece and only
+/// creator), is the team's organisation (DG 2026-12-17): no person cue ([`has_person_cue`]: an initial, a particle), no
+/// collaboration and no remark of its own, and no mark of its own — but the line's last piece's mark, where the team
+/// carries none, is the line's (`Gemma Team, Google DeepMind$^{1}$`, 2403.08295); a marked piece before another piece
+/// (`Gemini Team, Ann Able$^1$, Bob Baker$^2$`) or after a marked team (`Gemini Team$^1$, Ann Able$^2$`) lists names.
+fn team_organisation(
+  events: &[&Event],
+  team: usize,
+  i: usize,
+  last: bool,
+  policy: &Policy,
+) -> bool {
+  let text = &events[i].text;
+  !has_person_cue(text)
+    && !reads_as_collaboration(text, true)
+    && name_before_remark(text).is_none()
+    && (!marked_name(events, i, false, policy)
+      || (last && !marked_name(events, team, false, policy)))
+}
+
 impl Resolver {
   /// A names line: names split at its separators, marks attached by adjacency, notes and contacts to the name before.
   pub(super) fn names_line(
@@ -1589,6 +1673,9 @@ impl Resolver {
     // the institution a names line read as the affiliation of the name before (`classify:institution`): its creator and
     // place, which the pieces after it continue
     let mut institution: Option<(usize, usize)> = None;
+    // (the line's first piece, when it made the line's first creator and names a team or a collaboration: its event,
+    // whose comma pieces after it may read as its organisation, `team_organisation`)
+    let mut team_led: Option<usize> = None;
     // (the names a collaboration of the line covers start here in `made`, and whether the piece just read was one, whose
     // mark is no name's: OXIDIZED_DESIGN_DIVERGENCES #946)
     let mut uncovered = 0usize;
@@ -2051,6 +2138,44 @@ impl Resolver {
           }
           last_sep = None;
         },
+        // (a piece after a leading team's comma that no person cue marks is the team's organisation, the pieces after it
+        // its address: `\author[*,1]{Gemini Team, Google\footnote{…}}`, one creator printing one line (2312.11805,
+        // 2403.05530, 2507.06261; `Gemma Team, Google DeepMind\authfootnotemark{1}`, 2403.08295, 2408.00118) — DG
+        // 2026-12-17; Perl's `\lx@add@creator` keeps the line one name, OXIDIZED_DESIGN_DIVERGENCES #1316)
+        EventKind::Name
+          if made.len() == 1
+            && last_sep
+              .is_some_and(|s| s.kind == EventKind::Sep(SepKind::Comma) && s.text != ";")
+            && team_led.is_some_and(|team| {
+              let last = !events[i + 1..].iter().any(|e| piece(e));
+              team_organisation(events, team, i, last, policy)
+            }) =>
+        {
+          let c = made[0];
+          match institution {
+            Some((owner, at)) if owner == c => {
+              if let Some(affiliation) = self.out.creators[c].affiliations.get_mut(at) {
+                affiliation.text = s!("{}, {}", affiliation.text, event.text);
+              }
+            },
+            _ => {
+              institution = Some((c, self.out.creators[c].affiliations.len()));
+              self.attach(
+                Some(c),
+                Assoc {
+                  role:   "affiliation".into(),
+                  text:   event.text.clone(),
+                  label:  None,
+                  rule:   "line:names classify:team-organisation".into(),
+                  source: Some((index, event.span)),
+                  target: None,
+                },
+                false,
+              );
+            },
+          }
+          last_sep = None;
+        },
         EventKind::Name => {
           institution = None;
           after_collaboration = false;
@@ -2101,6 +2226,12 @@ impl Resolver {
           self.out.creators[c].role.clone_from(&event.role);
           self.out.creators[c].call = event.creator_call;
           made.push(c);
+          if made.len() == 1
+            && !events[..i].iter().any(|e| piece(e))
+            && names_a_team(&self.out.creators[c].name)
+          {
+            team_led = Some(i);
+          }
           if let Some((_, rest)) = &remark {
             let covered = made[uncovered.min(made.len())..].to_vec();
             self.collaboration(index, event.span, &covered, rest);

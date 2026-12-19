@@ -227,7 +227,20 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 ///     mechanism not present in Perl). False when the CS was undefined (no prior locator → no lock
 ///     to bypass).
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
-  if is_definable(cs) {
+  definable_latex(cs, is_definable(cs))
+}
+
+/// [`is_definable_latex`] without the 2.09 compatibility bypass, for `\newenvironment`: Perl's refuses any defined
+/// `\name` by `IsDefined` (latex_constructs.pool.ltxml:2793), under `\documentstyle` too. LaTeX's `\@newenv` refuses
+/// only the `\begin` code ("Command \foo already defined") and takes the new `\end` code (latex.ltx:1324-1331); ours,
+/// as Perl's, refuses both (row NEWENVREFUSEDEND). The admits below stay: an autoload trigger does not block it
+/// (1907.04260), nor does a plain-defined name (`\cases`; Perl and LaTeX refuse it: row NEWENVPLAIN).
+pub fn is_definable_latex_without_compatibility(cs: &Token) -> Result<(bool, bool)> {
+  definable_latex(cs, is_definable_without_compatibility(cs))
+}
+
+fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
+  if definable {
     return Ok((true, false));
   }
   // latex.ltx:1296-1297 `\@ifdefinable` names `#1` by `\expandafter\@gobble\string#1`, empty for an active character,
@@ -1774,9 +1787,10 @@ pub(crate) fn given_footnote_number(
 }
 
 /// A `[<n>]` read as `\c@footnote #1\relax` reads it (latex.ltx:17678-17682), by the `\setcounter` siblings' reader,
-/// when what the scan leaves prints nothing: `\relax`, `\value` of a counter not yet defined (latex.ltx:10127). Then the
-/// mark is TeX's, its "Missing number, treated as zero" reported once (2407.13730, 2606.19583). A blank `[]` stays as
-/// given, as text marks do: arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
+/// when what the scan leaves prints nothing: `\relax`, `\value` of a counter not yet defined (latex.ltx:10127), a token
+/// register (put back, an assignment: tex.web §415, review probe toks1). Then the mark is TeX's, its "Missing number,
+/// treated as zero" reported once (2407.13730, 2606.19583). A blank `[]` stays as given, as text marks do:
+/// arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
 fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
   let given = given.revert()?;
   if given
@@ -1791,6 +1805,7 @@ fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
   let relax = lookup_meaning(&T_RELAX!());
   let prints_nothing = tail
     .iter()
+    .filter(|t| !is_token_register(t))
     .all(|t| t.get_catcode() == Catcode::SPACE || (relax.is_some() && lookup_meaning(t) == relax));
   if !prints_nothing {
     hold.discard();
@@ -1815,15 +1830,25 @@ fn footnote_number_digits(given: &Digested) -> Result<Option<Tokens>> {
     return Ok(Some(Tokens::new(ExplodeText!(text))));
   }
   // (`\c@footnote #1\relax` reads `#1` as TeX's scan_int does, tex.web §440-§445: its leading spaces skipped, as in
-  // `[ \numexpr…]`, and an internal integer read whole)
+  // `[ \numexpr…]`, and an internal quantity read whole, a dimen or glue as its sp value, §429 — `\number`, not `\the`:
+  // tufte's `\@footnotetext[\@tufte@sidenote@vertical@offset]` was marked ".22636pt14", 2004.05631)
   let toks = expanded.unlist_ref();
   let lead = toks
     .iter()
     .take_while(|t| t.get_catcode() == Catcode::SPACE)
     .count();
   Ok(match &toks[lead..] {
-    [register] if lookup_definition(register)?.is_some_and(|d| d.is_register()) => {
-      Some(Expand!(Tokens!(T_CS!("\\the"), *register)))
+    // (a numeric one: a token register is no number, `tex_footnote_number`'s "Missing number", review probe toks1)
+    [register]
+      if lookup_definition(register)?.is_some_and(|d| {
+        use RegisterType::*;
+        matches!(
+          d.register_type(),
+          Some(Number | CharDef | Dimension | Glue | MuDimension | MuGlue)
+        )
+      }) =>
+    {
+      Some(Expand!(Tokens!(T_CS!("\\number"), *register)))
     },
     // (an e-TeX integer expression, which `\c@footnote #1\relax` reads whole: `\footnotetext[\numexpr\value{footnote}-1]`,
     // 2210.14698; Perl and int59a "Missing number, treated as zero", the mark lost, KNOWN_PERL_ERRORS #1135. The
@@ -1872,6 +1897,37 @@ pub(crate) fn take_note_series() -> Result<()> {
     Let!(cs, T_CS!("\\@empty"), Scope::Global);
   }
   assign_value(NOTE_SERIES, Stored::String(pin(series)), None);
+  Ok(())
+}
+
+/// A footnote's text is set under `\@currentcounter` the counter `\@mpfn` names (latex.ltx:17664 `\@footnotetext`,
+/// :16350 `\@mpfootnotetext`), which a `label` hook reads (zref-clever's `zc@type`); the note's `{<type>}` is read
+/// ahead and put back, as the note's own group is open but its arguments are not yet read.
+pub(crate) fn set_footnote_current_counter() -> Result<()> {
+  // (only a braced one, read with no side effect; a note type is a name, as Perl's `ToString($_[2])`,
+  // latex_constructs.pool.ltxml:470)
+  if !matches!(peek_token()?, Some(token) if token.get_catcode() == Catcode::BEGIN) {
+    return Ok(());
+  }
+  let note_type = read_arg(ExpansionLevel::Off)?;
+  let footnote = note_type.to_string() == "footnote";
+  let mut ahead = vec![T_BEGIN!()];
+  ahead.extend(note_type.unlist());
+  ahead.push(T_END!());
+  unread_vec(ahead);
+  if footnote {
+    let counter = if minipage_footnotes()? {
+      Expand!(Tokens!(T_CS!("\\@mpfn"))).to_string()
+    } else {
+      "footnote".to_string()
+    };
+    def_macro(
+      T_CS!("\\@currentcounter"),
+      None,
+      Tokens::new(ExplodeText!(&counter)),
+      None,
+    )?;
+  }
   Ok(())
 }
 
@@ -2109,7 +2165,8 @@ pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()>
 }
 
 /// `relocate_footnote`'s partners of a note: those of its series (`NOTE_SERIES`), or of none — a manyfoot series' text
-/// is not the text of the main `\footnotemark` printing the same number (review probe hijack).
+/// is not the text of the main `\footnotemark` printing the same number (review probe hijack), nor is a class's sidenote,
+/// which printed its own mark (sect03.rs `\lx@footnotetext@classopt`).
 fn same_series(node: &Node) -> String {
   match node.get_attribute("_fnseries") {
     Some(series) => s!("[@_fnseries='{series}']"),
@@ -4849,10 +4906,12 @@ pub fn define_new_theorem(
       digest_str,
     )))?];
     // …and thm-kv's local post-head hook, last (thm-patch.sty:60 `\thmt@local@postheadhook`): the `label=` key's
-    // `\label` (thm-kv.sty:485-487, `thmtools_use_keys`)
+    // `\label` (thm-kv.sty:485-487, `thmtools_use_keys`), its literal `\label{<key>}` read by the current `\label`: an
+    // `Invocation!` put the key in cleveref's `[type]` (KNOWN_PERL_ERRORS #285; 1912.06110, 2012.14823, 2601.18602)
     if let Some(Stored::Tokens(label)) = lookup_value("thmt_local_label") {
       assign_value("thmt_local_label", Stored::None, None);
-      digested.push(digest(Invocation!(T_CS!("\\label"), vec![label]))?);
+      let call = typed_label(T_CS!("\\label"), None, label);
+      digested.push(digest(Tokens::new(call))?);
     }
     // …and thm-restate's `restate=<name>` (thm-restate.sty:198-215, the same hook): the theorem is stored for
     // `\<name>` as `{restatable}` stores it (thm_restate_sty.rs `\lx@thm@restate@store`, with the theorem's other
@@ -5679,9 +5738,10 @@ const PANEL_BOX_PAGE: &str = "lx@panel@box@page";
 /// The panel grid rule's line (user ruling 2026-10-22, FIDELITY_CHARTER §2 "Float panels"): a float's panels are set in
 /// rows against the class's real line (`panel_page`: a class binding's declared page, else the registers' and the
 /// geometry's) — in two columns a `figure` against the column, a `figure*` (`double`) against the text width. The
-/// registers keep Perl's values (latex_constructs.pool.ltxml:321 `\columnwidth` = `\textwidth`), so where the real
-/// line differs the float keeps the widths its body states as tokens (`KEEP_STATED_LENGTHS`) and evaluates them once
-/// more at the real geometry as its element opens (`note_stated_widths`), for `arrange_panels` alone. Witnesses 1707.00190
+/// registers are the page where a binding declared it or the class set it (`set_column_registers`, #1329); where the real
+/// line still differs (a geometry, a one-column declared page) the float keeps the widths its body states as tokens
+/// (`KEEP_STATED_LENGTHS`) and evaluates them once more at the real geometry as its element opens
+/// (`note_stated_widths`), for `arrange_panels` alone. Witnesses 1707.00190
 /// Fig 2, nucl-ex0511052 Fig 13, 2502.05562 Fig 6, astro-ph0205132 (`0.74\columnwidth` pairs in a two-column
 /// `figure*`, one row in the PDF); 1508.01788 Figs 19-22, 1411.5428 Figs 6-7, 2111.05508 (the geometry's width).
 /// OXIDIZED_DESIGN_DIVERGENCES #885.
@@ -5856,8 +5916,9 @@ fn note_panel_hbox() {
 /// the page: 2211.03584). In two columns — the declared page's setting, else `\if@twocolumn` — the column is the
 /// declared one on the declared page, else `(text − \columnsep)/2` as latex.ltx's `\twocolumn` sets `\columnwidth`, the
 /// declared page's separation between its columns where it has one. A two-column binding that keeps the kernel's 345pt
-/// line and declares no page states no page of its own: that line is the column, the text width two of them and the
-/// column separation (1705.10798's 4cm pairs in a REVTeX column, one row in the PDF).
+/// line, declares no page and states no `\textwidth` (`PAGE_TEXTWIDTH_STATED`) states no page of its own: that line is
+/// the column, the text width two of them and the column separation (1705.10798's 4cm pairs in a REVTeX column, one
+/// row in the PDF).
 fn panel_page(textwidth: i64) -> (i64, i64) {
   let register = |name: &str| lookup_dimension(name).map(|d| d.value_of());
   let declared = match lookup_value(PANEL_PAGE) {
@@ -5891,10 +5952,7 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
   {
     real_text = text;
   }
-  let two_column = match declared {
-    Some(_) => lookup_bool(PANEL_PAGE_TWOCOLUMN),
-    None => if_condition(&T_CS!("\\if@twocolumn")).ok().flatten() == Some(true),
-  };
+  let two_column = page_is_twocolumn();
   // (the declared page's separation while `\columnsep` is still the binding's: a style that sets its own page, as
   // 2008.06630's 3dv.sty over `[twocolumn]{article}`, `\textwidth 6.875in` 0.3125in apart, sets its separation)
   let columnsep_register = register("\\columnsep").unwrap_or(0);
@@ -5910,8 +5968,16 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
     && real_text == text
   {
     (text, column)
-  } else if declared.is_none() && real_text == KERNEL_TEXTWIDTH {
-    (2 * real_text + columnsep, real_text)
+  } else if declared.is_none()
+    && real_text == KERNEL_TEXTWIDTH
+    && !lookup_bool(PAGE_TEXTWIDTH_STATED)
+  {
+    // (separated as before a standard class's 10pt, while `\columnsep` is still that: the 345pt page is not its)
+    let separation = match lookup_value(COLUMNSEP_BEFORE_STANDARD_CLASS) {
+      Some(Stored::Dimension(before)) if columnsep == STANDARD_CLASS_COLUMNSEP => before.value_of(),
+      _ => columnsep,
+    };
+    (2 * real_text + separation, real_text)
   } else {
     (real_text, (real_text - columnsep) / 2)
   }
@@ -5920,11 +5986,34 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
 /// A class binding declares its real page for panel rows (§3 of the panel grid rule, OXIDIZED_DESIGN_DIVERGENCES
 /// #885): the column and text widths of the class's page in points (`column_pt`, `text_pt`, as pdflatex's
 /// `\the\columnwidth`/`\the\textwidth` in a two-column float give them for the options given), and whether the page
-/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). The registers keep
-/// the binding's values; only the rows are set against this page. Without a declaration the rows follow the registers
-/// (`panel_page`).
-pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) {
-  let sp = |pt: f64| Stored::Dimension(Dimension::new((pt * 65536.0).round() as i64));
+/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). A two-column page is
+/// the class's `\textwidth` and `\columnsep` (`text − 2·column`, so latex.ltx's halving gives the column:
+/// `set_column_registers`); a one-column page keeps the binding's registers, and the rows alone are set against it.
+/// Without a declaration the rows follow the registers (`panel_page`).
+pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Result<()> {
+  let to_sp = |pt: f64| (pt * 65536.0).round() as i64;
+  let sp = |pt: f64| Stored::Dimension(Dimension::new(to_sp(pt)));
+  // (the registers the binding had before a two-column page replaced them, which a one-column page or a withdrawal
+  // puts back: `PANEL_PAGE_REGISTERS_BEFORE`)
+  if twocolumn {
+    if lookup_value(PANEL_PAGE_REGISTERS_BEFORE).is_none_or(|v| matches!(v, Stored::None)) {
+      let register = |name: &str| Stored::Dimension(lookup_dimension(name).unwrap_or_default());
+      assign_value(
+        PANEL_PAGE_REGISTERS_BEFORE,
+        Stored::VecDequeStored(VecDeque::from([
+          register("\\textwidth"),
+          register("\\columnsep"),
+        ])),
+        Some(Scope::Global),
+      );
+    }
+    let page: RegisterValue = Dimension::new(to_sp(text_pt)).into();
+    assign_register("\\textwidth", page, Some(Scope::Global), Vec::new())?;
+    let columnsep: RegisterValue = Dimension::new(to_sp(text_pt) - 2 * to_sp(column_pt)).into();
+    assign_register("\\columnsep", columnsep, Some(Scope::Global), Vec::new())?;
+  } else {
+    restore_page_registers()?;
+  }
   // (and the binding's own `\textwidth`, while which the page is the declared one, and `\columnsep`, while which its
   // columns are the declared ones apart: `panel_page`)
   let own = lookup_dimension("\\textwidth").unwrap_or_default();
@@ -5940,12 +6029,45 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) {
     Some(Scope::Global),
   );
   assign_value(PANEL_PAGE_TWOCOLUMN_CLASS, twocolumn, Some(Scope::Global));
-  set_panel_page_twocolumn(twocolumn);
+  set_panel_page_twocolumn(twocolumn)
+}
+
+/// The binding's `\textwidth` and `\columnsep` before a two-column declared page replaced them (`declare_panel_page`).
+const PANEL_PAGE_REGISTERS_BEFORE: &str = "lx@panel@page@registers@before";
+
+/// Puts back the registers a two-column declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), if one did.
+fn restore_page_registers() -> Result<()> {
+  if let Some(Stored::VecDequeStored(before)) = lookup_value(PANEL_PAGE_REGISTERS_BEFORE)
+    && let (Some(Stored::Dimension(text)), Some(Stored::Dimension(columnsep))) =
+      (before.front(), before.get(1))
+  {
+    assign_register(
+      "\\textwidth",
+      (*text).into(),
+      Some(Scope::Global),
+      Vec::new(),
+    )?;
+    assign_register(
+      "\\columnsep",
+      (*columnsep).into(),
+      Some(Scope::Global),
+      Vec::new(),
+    )?;
+    assign_value(
+      PANEL_PAGE_REGISTERS_BEFORE,
+      Stored::None,
+      Some(Scope::Global),
+    );
+  }
+  Ok(())
 }
 
 /// A class binding that loaded another's declaration (`declare_panel_page`; AASTeX over REVTeX's) whose page it does
-/// not know withdraws it: its rows follow the registers.
-pub fn withdraw_panel_page() { assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global)); }
+/// not know withdraws it: its rows follow the registers, which are the binding's again.
+pub fn withdraw_panel_page() -> Result<()> {
+  assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global));
+  restore_page_registers()
+}
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
 pub fn declare_margin_float() { assign_value(PANEL_MARGIN, true, Some(Scope::Local)); }
@@ -6089,6 +6211,101 @@ fn standard_class_one_column(ptsize: u8) -> f64 {
   }
 }
 
+/// The real class's `\normalsize` in points, which the binding's own `\normalsize` (always 10pt, Perl
+/// article.cls.ltxml:21-28) stands for: the size the HTML's body em draws. Set by a class binding that knows it
+/// ([`declare_class_normal_size`]); unset, an em-sized picture keeps its px size ([`root_em`]).
+pub const CLASS_NORMAL_SIZE: &str = "lx@class@normalsize";
+
+/// Declares (or, with `None`, withdraws) the real class's `\normalsize` ([`CLASS_NORMAL_SIZE`]).
+pub fn declare_class_normal_size(points: Option<f64>) {
+  match points {
+    Some(points) => assign_value(
+      CLASS_NORMAL_SIZE,
+      Stored::Float(Float::new_f64(points)),
+      Some(Scope::Global),
+    ),
+    None => assign_value(CLASS_NORMAL_SIZE, Stored::None, Some(Scope::Global)),
+  }
+}
+
+/// Declares the real `\normalsize` of `class` from the last of its size `options` (`(option, points)`) it was given, else
+/// its `default` (IEEEtran.cls:627-696, the `\CLASSOPTIONpt` the options set).
+pub fn declare_class_normal_size_from_options(class: &str, options: &[(&str, f64)], default: f64) {
+  let names: Vec<&str> = options.iter().map(|(name, _)| *name).collect();
+  let chosen = last_declared_option(&standard_class_options(class), &names);
+  declare_class_normal_size(Some(
+    options
+      .iter()
+      .find(|(name, _)| Some(*name) == chosen)
+      .map_or(default, |(_, points)| *points),
+  ));
+}
+
+/// A standard class's real `\normalsize` (size10.clo, size11.clo's `\@xipt`, size12.clo's `\@xiipt`), declared only
+/// where its binding is the document's class: a loading class's real size is its own (mnras.cls:146-161 sets 9pt
+/// whatever size option it passes on), which it declares itself or leaves unknown; so is an unknown class OmniBus
+/// answers with article.
+pub fn declare_standard_class_normal_size(class: &str) {
+  if serves_document_class(class) {
+    declare_class_normal_size(Some(
+      [10.0, 10.95, 12.0][usize::from(standard_class_ptsize(class).min(2))],
+    ));
+  }
+}
+
+/// Set by a class's `\@setfontsize\normalsize` in the preamble (`\lx@nominal@fontsize`): the nominal size is then the
+/// class's own, real one.
+pub const CLASS_SET_NORMALSIZE: &str = "lx@class@set@normalsize";
+
+/// The TeX points one root em stands for, which an em-sized pgf or xy `svg:svg` is measured in
+/// (OXIDIZED_DESIGN_DIVERGENCES #1300): the real class's `\normalsize`, the size the browser's root font draws. The
+/// binding's `\normalsize` (its body still reaches the size switch, or the body size is still its 10pt and no class
+/// `\@setfontsize\normalsize` ran) stands for the size its class declares ([`declare_class_normal_size`]), kept only
+/// between 8.65pt and 11.56pt, where a label-dominated picture, which the binding draws at 10pt, is no worse than in px
+/// (KNOWN_PERL_ERRORS #1454). Otherwise (a raw class's `\@setfontsize`, a changed size, plain TeX) the nominal size is
+/// the real one. `None`: unknown, the svg keeps its px size.
+fn root_em_points() -> Option<f64> {
+  // The binding's `\normalsize` is the size switch's macro for its primitive (dialect.rs `def_switch_alias`); a
+  // `\g@addto@macro\normalsize{…}` keeps it in front.
+  let switch = T_CS!("\\lx@size@normalsize");
+  let reaches_switch = match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
+    Some(definition) if definition.is_expandable() => matches!(definition.get_expansion(),
+      Some(ExpansionBody::Tokens(body)) if body.unlist_ref().contains(&switch)),
+    Some(_) => true,
+    None => return Some(font::defsize()),
+  };
+  let changed = lookup_bool(CLASS_SET_NORMALSIZE) || font::defsize() != 10.0;
+  if !reaches_switch && changed {
+    return Some(font::defsize());
+  }
+  match lookup_value(CLASS_NORMAL_SIZE) {
+    Some(Stored::Float(points)) if (8.65..=11.56).contains(&points.0) => Some(points.0),
+    _ => None,
+  }
+}
+
+/// `root_em_points` as `\begin{document}` leaves it, frozen there beside `NOMINAL_FONT_SIZE` (0: unknown).
+const ROOT_EM_POINTS: &str = "lx@root@em@points";
+
+/// Freezes `root_em_points` at `\begin{document}`.
+pub fn freeze_root_em_points() {
+  assign_value(
+    ROOT_EM_POINTS,
+    Stored::Float(Float::new_f64(root_em_points().unwrap_or(0.0))),
+    Some(Scope::Global),
+  );
+}
+
+/// The TeX points per root em for an em-sized svg: frozen at `\begin{document}`, else (plain TeX, no document
+/// environment) as it stands.
+pub fn root_em() -> Option<f64> {
+  match lookup_value(ROOT_EM_POINTS) {
+    Some(Stored::Float(points)) => Some(points.0).filter(|points| *points > 0.0),
+    _ if lookup_bool("inPreamble") => None,
+    _ => root_em_points(),
+  }
+}
+
 /// The standard classes' list margins (article.cls:322-339, report.cls:397-415, book.cls:424-442 alike), what
 /// `\@list<depth>` gives `\leftmargin` and the kernel `\list` narrows `\linewidth` by (sect06.rs): in ems of the size
 /// file's `\normalsize` (10pt, 10.95pt, cmr12's 12pt, `standard_class_ptsize`), which the binding's own `\normalsize`
@@ -6106,21 +6323,42 @@ pub fn declare_standard_class_lists(class: &str) -> Result<()> {
   ))
 }
 
+/// article.cls:627's `\columnsep`, 10pt.
+const STANDARD_CLASS_COLUMNSEP: i64 = 10 * 65536;
+
+/// The `\columnsep` a standard class's 10pt replaced (`declare_standard_class_page`).
+const COLUMNSEP_BEFORE_STANDARD_CLASS: &str = "lx@columnsep@before@standard@class";
+
 /// A standard class (article, report, book) given `twocolumn` (the last declared of `onecolumn`/`twocolumn`) that is
 /// the document's (`is_document_class`) declares its page in two columns (`standard_class_twocolumn_page`): its
 /// `figure` is set against the 229.5pt column, its `figure*` against the 469pt text on letter paper, where the
 /// registers' 345pt read as the column and twice it as the text (`panel_page`; rev79c2: `figure*` `panelline` 2 for
 /// the PDF's 2.044). A class loading it (OmniBus, elsarticle, REVTeX) declares its own page. In one column it sets
-/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55). In
-/// either it sets the size file's `\parindent`, and first the paper's registers (`declare_standard_class_paper`).
+/// `\textwidth` from the options it was given, a loading class's own setting after it standing (llncs.cls:55), and as
+/// the document's class marks it stated (`PAGE_TEXTWIDTH_STATED`). In either it sets the size file's `\parindent`,
+/// and first the paper's registers (`declare_standard_class_paper`).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
   declare_standard_class_paper(class)?;
+  // article.cls:627 (report.cls, book.cls alike) `\setlength\columnsep{10\p@}`, which `\twocolumn` halves the text less,
+  // also under a class that loads it (`\LoadClass[twocolumn]{article}`, extarticle); the separation before it stays
+  // the one a two-column page kept at 345pt sets its rows by (`panel_page`).
+  assign_value(
+    COLUMNSEP_BEFORE_STANDARD_CLASS,
+    Stored::Dimension(lookup_dimension("\\columnsep").unwrap_or_default()),
+    Some(Scope::Global),
+  );
+  assign_register(
+    "\\columnsep",
+    Dimension::new(STANDARD_CLASS_COLUMNSEP).into(),
+    None,
+    Vec::new(),
+  )?;
   if last_declared_option(&standard_class_options(class), &["onecolumn", "twocolumn"])
     == Some("twocolumn")
   {
     if is_document_class(class) {
       let (column, text) = standard_class_twocolumn_page(class);
-      declare_panel_page(column, text, true);
+      declare_panel_page(column, text, true)?;
     }
   } else {
     // size1x.clo:101-126 in one column: the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue
@@ -6138,6 +6376,9 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
       (false, ..) => ((paper_width - 144.54_f64).min(one_column).floor() * 65536.0) as i64,
     };
     assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
+    if is_document_class(class) {
+      assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+    }
   }
   declare_size_file_parindent(["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))])
 }
@@ -6230,17 +6471,181 @@ fn last_declared_option<'a>(given: &[String], options: &[&'a str]) -> Option<&'a
 }
 
 /// The declared page (`declare_panel_page`) is set in two columns from here on, or in one (a class's `onecolumn`, a
-/// one-column region: REVTeX's and AASTeX's `\onecolumngrid`/`\twocolumngrid`).
-pub fn set_panel_page_twocolumn(twocolumn: bool) {
+/// one-column region: REVTeX's and AASTeX's `\onecolumngrid`/`\twocolumngrid`); once `\begin{document}` has set the
+/// line registers (its hooks too: `\AtBeginDocument{\onecolumn}`) they follow, globally, as latex.ltx's `\onecolumn`
+/// (:20430-20434) and `\twocolumn` (:20456-20460) set them.
+pub fn set_panel_page_twocolumn(twocolumn: bool) -> Result<()> {
   assign_value(PANEL_PAGE_TWOCOLUMN, twocolumn, Some(Scope::Global));
+  if lookup_bool("inPreamble") && !lookup_bool(COLUMN_REGISTERS_SET) {
+    Ok(())
+  } else {
+    set_column_registers(Some(Scope::Global))
+  }
+}
+
+/// Set once `\begin{document}` has set the line registers (`set_document_column_registers`).
+const COLUMN_REGISTERS_SET: &str = "lx@column@registers@set";
+
+/// `\begin{document}` sets the line registers (latex.ltx:9479-9485, `set_column_registers`), before its hooks run.
+pub fn set_document_column_registers() -> Result<()> {
+  set_column_registers(None)?;
+  assign_value(COLUMN_REGISTERS_SET, true, Some(Scope::Global));
+  Ok(())
+}
+
+/// Whether the page is set in two columns now: the declared page's setting (`declare_panel_page`), which REVTeX's grid
+/// keeps where its `\if@twocolumn` does not, else `\if@twocolumn` (by meaning: plain TeX defines none).
+fn page_is_twocolumn() -> bool {
+  if matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_))) {
+    lookup_bool(PANEL_PAGE_TWOCOLUMN)
+  } else {
+    let flag = T_CS!("\\if@twocolumn");
+    lookup_definition(&flag).ok().flatten().is_some()
+      && if_condition(&flag).ok().flatten() == Some(true)
+  }
+}
+
+/// A class binding states its real `\textwidth` where it declares no page (`declare_standard_class_page`'s one column),
+/// so a later `\twocolumn` halves it as latex.ltx does.
+const PAGE_TEXTWIDTH_STATED: &str = "lx@page@textwidth@stated";
+
+/// The page a page-layout package set (`set_layout_page`): its text width and height, and the class's `\textwidth` it
+/// found.
+const LAYOUT_PAGE: &str = "lx@page@layout";
+
+/// A page-layout package sets the page (geometry.sty:764-765 `\setlength\textwidth{\Gm@width}`, fullpage.sty:63-72):
+/// in two columns the flow takes it, and once the document has begun its line registers follow (geometry.sty:1118-1128
+/// `\Gm@changelayout`, `set_column_registers`); in one column the flow keeps the class's page and only pictures take it
+/// (OXIDIZED_DESIGN_DIVERGENCES #99), until a `\twocolumn` (`set_column_registers`).
+pub fn set_layout_page(width: Dimension, height: Dimension) -> Result<()> {
+  let class = match lookup_value(LAYOUT_PAGE) {
+    Some(Stored::VecDequeStored(page)) => page.get(2).cloned(),
+    _ => None,
+  }
+  .unwrap_or_else(|| Stored::Dimension(lookup_dimension("\\textwidth").unwrap_or_default()));
+  assign_value(
+    LAYOUT_PAGE,
+    Stored::VecDequeStored(VecDeque::from([
+      Stored::Dimension(width),
+      Stored::Dimension(height),
+      class,
+    ])),
+    Some(Scope::Global),
+  );
+  if page_is_twocolumn() {
+    assign_register("\\textwidth", width.into(), None, Vec::new())?;
+    assign_register("\\textheight", height.into(), None, Vec::new())?;
+    if lookup_bool(COLUMN_REGISTERS_SET) {
+      set_column_registers(None)?;
+    }
+  }
+  Ok(())
+}
+
+/// The line registers are the page's column (latex.ltx:9479-9485 at `\begin{document}`, :20430-20434 and :20456-20460 at
+/// `\onecolumn`/`\twocolumn`): `\columnwidth` is `\textwidth`, in two columns halved less `\columnsep`, and `\hsize`
+/// and `\linewidth` are `\columnwidth`. A two-column bound class that declares no page (`declare_panel_page`) and keeps
+/// the kernel's 345pt is not halved: its real page is not known (amsart's is 360pt), so the registers keep the text
+/// width, with one Info line naming the class. In two columns the page a page-layout package set (`set_layout_page`)
+/// replaces the class's `\textwidth` and `\textheight` still standing (a one-column page's `\twocolumn`).
+pub fn set_column_registers(scope: Option<Scope>) -> Result<()> {
+  let mut text = lookup_dimension("\\textwidth").map_or(0, |d| d.value_of());
+  if page_is_twocolumn()
+    && let Some(Stored::VecDequeStored(page)) = lookup_value(LAYOUT_PAGE)
+    && let (
+      Some(Stored::Dimension(width)),
+      Some(Stored::Dimension(height)),
+      Some(Stored::Dimension(class)),
+    ) = (page.front(), page.get(1), page.get(2))
+    && text == class.value_of()
+    && width.value_of() != text
+  {
+    text = width.value_of();
+    assign_register("\\textwidth", (*width).into(), scope, Vec::new())?;
+    assign_register("\\textheight", (*height).into(), scope, Vec::new())?;
+  }
+  let column = if !page_is_twocolumn() {
+    text
+  } else if matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
+    || text != KERNEL_TEXTWIDTH
+    || lookup_bool(PAGE_TEXTWIDTH_STATED)
+  {
+    (text - lookup_dimension("\\columnsep").map_or(0, |d| d.value_of())) / 2
+  } else {
+    if !lookup_bool("lx@page@undeclared@noted") {
+      assign_value("lx@page@undeclared@noted", true, Some(Scope::Global));
+      Info!(
+        "page",
+        "twocolumn",
+        s!(
+          "the two-column class {} declares no page: the line registers keep its 345pt text width",
+          lookup_string("lx@document@class")
+        )
+      );
+    }
+    text
+  };
+  let column: RegisterValue = Dimension::new(column).into();
+  assign_register("\\columnwidth", column.clone(), scope, Vec::new())?;
+  assign_register("\\hsize", column.clone(), scope, Vec::new())?;
+  assign_register("\\linewidth", column, scope, Vec::new())
+}
+
+/// The title block is set across the page, as `\@topnewpage` sets the `\twocolumn[…]` header (latex.ltx:20473-20474
+/// `\hsize\textwidth \@parboxrestore`), in two columns: in the group a frontmatter flush digests it in.
+pub fn set_title_block_width() -> Result<()> {
+  if page_is_twocolumn() {
+    set_text_block_width()?;
+  }
+  Ok(())
+}
+
+/// A block set across the page in the current group: `\hsize\textwidth`, then `\linewidth\hsize` (`\@parboxrestore`),
+/// `\columnwidth` left the column — cuted.sty's `{strip}` (:219-220), latex.ltx's `\@topnewpage` (:20473-20474).
+pub fn set_text_block_width() -> Result<()> {
+  if let Some(text) = lookup_dimension("\\textwidth") {
+    let text: RegisterValue = text.into();
+    assign_register("\\hsize", text.clone(), None, Vec::new())?;
+    assign_register("\\linewidth", text, None, Vec::new())?;
+  }
+  Ok(())
+}
+
+/// The state value of a class whose abstract is set across the page (`declare_abstract_across_page`).
+const ABSTRACT_ACROSS_PAGE: &str = "lx@abstract@across@page";
+
+/// A class binding declares that its abstract is set across the page, in the title block: REVTeX's
+/// `{frontmatter@abstract}` (revtex4-2.cls:2548-2553, aastex701.cls:2342-2348 under `modern`) boxes it with
+/// `\columnwidth\textwidth \hsize\columnwidth \@parboxrestore`, in two columns as in one.
+pub fn declare_abstract_across_page() {
+  assign_value(ABSTRACT_ACROSS_PAGE, true, Some(Scope::Global));
+}
+
+/// The abstract's registers in its group where its class sets it across the page (`declare_abstract_across_page`).
+pub fn set_abstract_width() -> Result<()> {
+  if lookup_bool(ABSTRACT_ACROSS_PAGE) {
+    set_one_column_block_width()?;
+  }
+  Ok(())
+}
+
+/// A block set as on a one-column page, in the current group: `\columnwidth\textwidth \hsize\columnwidth
+/// \@parboxrestore` (REVTeX's abstract, revtex4-2.cls:2551-2553; acmart's teasers, printed by `\maketitle` before the
+/// page turns two-column, acmart.cls:2238 `\hsize=\textwidth`).
+pub fn set_one_column_block_width() -> Result<()> {
+  if let Some(text) = lookup_dimension("\\textwidth") {
+    assign_register("\\columnwidth", text.into(), None, Vec::new())?;
+    set_text_block_width()?;
+  }
+  Ok(())
 }
 
 /// The declared page's own column setting (`declare_panel_page`), which a region's end restores (REVTeX's
 /// `\restorecolumngrid`).
 const PANEL_PAGE_TWOCOLUMN_CLASS: &str = "lx@panel@page@twocolumn@class";
 
-pub(crate) fn restore_panel_page_twocolumn() {
-  set_panel_page_twocolumn(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS));
+pub(crate) fn restore_panel_page_twocolumn() -> Result<()> {
+  set_panel_page_twocolumn(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS))
 }
 
 /// The state value naming where a construct's stated width is (`declare_panel_width`), by the construct's control
@@ -7497,6 +7902,59 @@ pub fn is_panel_break_name(qname: SymStr) -> bool {
   })
 }
 
+/// A `{multicols}` column marker: the `ltx:pagination` multicol_sty.rs `construct_multicols` makes at the environment's
+/// start and end (`role="start_2_columns"`, `"end_2_columns"`).
+fn is_column_marker(node: &Node) -> bool {
+  with(document::get_node_qname(node), |q| q == "ltx:pagination")
+    && node.get_attribute("role").is_some_and(|role| {
+      (role.starts_with("start_") || role.starts_with("end_")) && role.ends_with("_columns")
+    })
+}
+
+/// Whether the panels of the `{multicols}` a start marker opens are set in its columns side by side: no more of them
+/// (a nested `{multicols}` one) than the marker's `start_<n>_columns` (multicol.sty's 2 to 20) states. With more,
+/// multicol fills its columns top to bottom, which rows cannot show in reading order; the source's breaks stand.
+fn columns_hold_their_panels(start: &Node) -> bool {
+  let Some(columns) = start.get_attribute("role").and_then(|role| {
+    role
+      .strip_prefix("start_")?
+      .strip_suffix("_columns")?
+      .parse::<usize>()
+      .ok()
+  }) else {
+    return false;
+  };
+  let (mut panels, mut depth) = (0, 0_usize);
+  let mut next = start.get_next_sibling();
+  while let Some(node) = next {
+    next = node.get_next_sibling();
+    if node.get_type() != Some(NodeType::ElementNode) {
+      continue;
+    }
+    if is_column_marker(&node) {
+      if node
+        .get_attribute("role")
+        .is_some_and(|role| role.starts_with("start_"))
+      {
+        panels += usize::from(depth == 0);
+        depth += 1;
+      } else if depth == 0 {
+        break;
+      } else {
+        depth -= 1;
+      }
+    } else if depth == 0
+      && node.get_attribute(PANEL_SEPARATOR).is_none()
+      && !is_panel_break_name(document::get_node_qname(&node))
+      && document::get_node_qname(&node) != pin!("ltx:note")
+      && !holds_only_its_number(&node)
+    {
+      panels += 1;
+    }
+  }
+  panels <= columns.clamp(2, 20)
+}
+
 /// Perl `%standalone_panel_names` (L3227-3229): block-level elements expected to
 /// sit alone on their own row within a figure.
 fn is_standalone_panel_name(qname: SymStr) -> bool {
@@ -7631,8 +8089,9 @@ fn insert_break_before(document: &Document, child: &mut Node) -> Result<Node> {
 }
 
 /// Perl L3334-3342: a standalone panel as the sole row content flushes the row and forces a break before the next
-/// sibling (unless that sibling is itself a break/caption/meta), so subsequent content starts a new row.
-fn break_after_standalone(document: &Document, child: &Node) -> Result<()> {
+/// sibling (unless that sibling is itself a break/caption/meta), so subsequent content starts a new row. Returns the
+/// break it made before a `{multicols}` column marker, which `arrange_panels` keeps only in a grid of panels.
+fn break_after_standalone(document: &Document, child: &Node) -> Result<Option<Node>> {
   if let Some(mut trailer) = child.get_next_sibling() {
     // (a row separator the source states is passed over: what follows it decides)
     let mut next = Some(trailer.clone());
@@ -7646,10 +8105,14 @@ fn break_after_standalone(document: &Document, child: &Node) -> Result<()> {
       .as_ref()
       .map_or(pin!("ltx:caption"), document::get_node_qname);
     if !is_panel_break_name(trailer_name) {
-      insert_break_before(document, &mut trailer)?;
+      let made = insert_break_before(document, &mut trailer)?;
+      // (2007.00596 S5.F6: a paragraph, the one panel of its float, before the `{multicols}`'s end)
+      if next.as_ref().is_some_and(is_column_marker) {
+        return Ok(Some(made));
+      }
     }
   }
-  Ok(())
+  Ok(None)
 }
 
 /// The `ltx:rule` a `\leaders` with a rule filler makes (tex_box.rs: classed `ltx_leader`, or `ltx_filled_leader`).
@@ -8112,6 +8575,12 @@ fn arrange_panels(
   };
   let mut paragraph_start = true;
   let mut leading_glue: f64 = 0.0;
+  // The open `{multicols}`s (between their column markers), each whether its panels share its columns' row
+  // (`columns_hold_their_panels`); whether the next panel begins a row after a marker, and the breaks the markers
+  // made, which stand only where the float is a grid of panels.
+  let mut columns: Vec<bool> = Vec::new();
+  let mut marker_break = false;
+  let mut marker_breaks: Vec<Node> = Vec::new();
   // The width each panel was set at, and whether the source states it (`panel_width_is_stated`), for the grid's
   // markup (`annotate_panel_grid`); a merged block's, its parts'.
   let mut widths: Vec<(Node, f64, bool)> = Vec::new();
@@ -8149,10 +8618,47 @@ fn arrange_panels(
       continue;
     }
 
+    // A `{multicols}`'s column marker (multicol_sty.rs `construct_multicols`) is page layout, no panel: it is a row of
+    // its own, and the panels between the two, no more than its columns (`columns_hold_their_panels`), are set in its
+    // columns, which multicol balances side by side (1909.13493 Fig. 1, 2111.02395 Fig. 8). Perl lists no
+    // `ltx:pagination` among the breaks (latex_constructs.pool.ltxml:3248-3258).
+    // A nested `{multicols}` in the columns of one whose panels share a row is set in one of those columns: its
+    // markers end no row.
+    if is_column_marker(&child) {
+      if child
+        .get_attribute("role")
+        .is_some_and(|role| role.starts_with("start_"))
+      {
+        let enclosed = columns.last() == Some(&true);
+        columns.push(columns_hold_their_panels(&child));
+        if enclosed {
+          continue;
+        }
+      } else {
+        columns.pop();
+        if columns.last() == Some(&true) {
+          continue;
+        }
+      }
+      if pending_break.take().is_none() && !row.is_empty() {
+        marker_breaks.push(insert_break_before(document, &mut child)?);
+      }
+      marker_break = true;
+      pending_glue = 0.0;
+      leading_glue = 0.0;
+      paragraph_start = true;
+      current_width = 0.0;
+      row.clear();
+      continue;
+    }
+
     // A separator the source states between panels: glue counts towards the row's width, a break ends the row
-    // before the next panel; one before the row's first panel or after its last is dropped.
+    // before the next panel; one before the row's first panel or after its last is dropped. In a `{multicols}` whose
+    // panels share a row a paragraph's break is a column's.
     if let Some(kind) = child.get_attribute(PANEL_SEPARATOR) {
-      if kind == "glue" || kind == "glue*" {
+      if columns.last() == Some(&true) && kind != "glue" && kind != "glue*" {
+        document.remove_node(child);
+      } else if kind == "glue" || kind == "glue*" {
         let width = child
           .get_attribute(PANEL_GLUE)
           .and_then(|w| w.parse::<f64>().ok())
@@ -8190,6 +8696,7 @@ fn arrange_panels(
       // (a caption is a paragraph of its own; a justified `\\` ends a line of the paragraph, a centred one the
       // paragraph)
       paragraph_start = child_name != pin!("ltx:break") || centred_break(&child);
+      marker_break = false;
       current_width = 0.0;
       row.clear();
       continue;
@@ -8199,13 +8706,17 @@ fn arrange_panels(
     if holds_only_its_number(&child) {
       continue;
     }
+    // (the first panel after a column marker begins a row)
+    if std::mem::take(&mut marker_break) {
+      marker_breaks.push(insert_break_before(document, &mut child)?);
+    }
     // A leader rule (`\hrulefill`; tex_box.rs's `\leaders`) is no panel: set at the line's width, it is a row of its
     // own between breaks, as a standalone panel is (2302.11635: between two rows of two minipages; #805).
     if is_leader_rule(&child) {
       if pending_break.take().is_none() && !row.is_empty() {
         insert_break_before(document, &mut child)?;
       }
-      break_after_standalone(document, &child)?;
+      marker_breaks.extend(break_after_standalone(document, &child)?);
       pending_glue = 0.0;
       leading_glue = 0.0;
       paragraph_start = false;
@@ -8366,7 +8877,7 @@ fn arrange_panels(
         all_panels.push(child.clone());
       }
       if is_standalone_panel_name(child_name) && box_panel_width(&child).is_none() {
-        break_after_standalone(document, &child)?;
+        marker_breaks.extend(break_after_standalone(document, &child)?);
         // The standalone panel is a row of its own, so the next row starts
         // empty. Perl resets `$current_width` here and then adds the panel's
         // width to it (L3341-3343), so the next row starts that full: with
@@ -8389,6 +8900,12 @@ fn arrange_panels(
     document.remove_node(stated);
   }
   // Perl L3346-3348: only mark panels when the figure is complex (>1 panel).
+  // (a float of one panel is no grid: its column markers end no row; 2310.04687, 2112.15253 S2.F1, 2007.00596 S5.F6)
+  if all_panels.len() <= 1 {
+    for marker_break in marker_breaks {
+      document.remove_node(marker_break);
+    }
+  }
   if all_panels.len() > 1 {
     for panel in &mut all_panels {
       document.add_class(panel, "ltx_figure_panel")?;
@@ -10947,7 +11464,7 @@ pub(crate) fn process_index_phrases(
 
 /// Convert TeX points to CSS pixels using DPI setting (default 100).
 /// Perl: $$self[0] / 65536 * DPI / 72.27
-fn px_value(pt: f64) -> f64 {
+pub(crate) fn px_value(pt: f64) -> f64 {
   // DPI default is 100 in LaTeXML (state::lookupValue('DPI') || 100)
   let dpi = lookup_value("DPI")
     .and_then(|v| {
@@ -10962,7 +11479,7 @@ fn px_value(pt: f64) -> f64 {
   (pt * dpi / 72.27 * 100.0).round() / 100.0
 }
 /// Format a px value, dropping trailing ".0" for integers
-fn fmt_px(v: f64) -> String {
+pub(crate) fn fmt_px(v: f64) -> String {
   if v == v.round() && v.abs() < 1e10 {
     format!("{}", v as i64)
   } else {
@@ -11103,7 +11620,6 @@ pub use sect04::{
   toc_select_with_units,
 };
 mod sect05;
-pub use sect05::note_title_page_part;
 pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,
   keep_class_author_reader, no_argument_delimiters, no_argument_value, own_maketitle,
@@ -11111,6 +11627,7 @@ pub(crate) use sect05::{
   tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
   title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
 };
+pub use sect05::{declare_titlepage_keeps_columns, note_title_page_part};
 mod reference_math_slots;
 mod sect06;
 mod sect07;
@@ -11130,13 +11647,17 @@ pub use sect08::{
 };
 pub use sect10::{array_bindings, math_array_bindings};
 pub use sect11::{
-  LABELS_WAIT_ATTRIBUTE, ROW_TAGGED_ATTRIBUTE, brace_groups, carry_waiting_label,
-  clear_carried_label, external_label_field, external_label_tex, external_ref_properties,
-  external_ref_properties_with, label_type, make_waiting_label, multline_takes_carried_label,
-  read_back_aux_text, record_external_cref, record_external_label, record_newlabel,
-  settle_cref_lists, settle_held_tags, typed_label, wait_with_carried_label,
+  DISPLAY_EMPTIES_DF_LABEL, EMPTIES_DF_LABEL_ATTRIBUTE, LABELS_SILENT_ATTRIBUTE,
+  LABELS_WAIT_ATTRIBUTE, MULTIPLE_LABELS_SILENT, ROW_TAGGED_ATTRIBUTE, brace_groups,
+  carry_waiting_label, clear_carried_label, display_empties_df_label, external_label_field,
+  external_label_tex, external_ref_properties, external_ref_properties_with,
+  label_tags_into_object, label_tags_properties, label_type, make_waiting_label,
+  multiple_labels_silent, multline_takes_carried_label, read_back_aux_text, record_external_cref,
+  record_external_label, record_newlabel, settle_cref_lists, settle_held_tags, typed_label,
+  wait_with_carried_label,
 };
 pub use sect13::nfss_selected_font;
+pub(crate) use sect13::pic_color;
 
 /// amsmath.sty:155-175 declares the spacing commands again — `\,` `\!` `\:` `\;`, `\negmedspace`, `\negthickspace`
 /// (`\let\!\@undefined` …, then `\DeclareRobustCommand\!{\tmspace…}`) — over whatever a package loaded before

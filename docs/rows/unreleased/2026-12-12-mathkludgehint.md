@@ -13,7 +13,9 @@ v0.8.2:
     formula that does not parse, with Perl's Info "No place to set spacing" (Post/MathML.pm:1278-1284, the same):
     `\[\Sigma\vdash\Gamma\hskip9pt\Gamma;\Sigma\vdash\tau::\star\]` (R4 of the repro above) runs "ΓΓ" together; the
     pages served before #1337 (1808.02010 S8.F6.m13 T-TyApp, a 9.25pt mathpartir gap after an `<mi>`). Candidates: an
-    `<mspace>` for the padding where neither side can carry it, or `<mpadded>` on the item; 1
+    `<mspace>` for the padding where neither side can carry it, or `<mpadded>` on the item. Also ar5iv issue 372
+    (2210.00758 Fig. 1: `\mathbf{unpack}~u~\mathbf{as}` shows "unpackuas"); that issue's row is MATHTILDE
+    (v0.8.1), and UNPARSEDSPACE is merged into it; 1
   - SCRIPTQQUADPARSE — [math, parked] `\[x_{\Sigma\vdash\Gamma\qquad\Gamma;\Sigma\vdash\tau::\star}\]` does not parse
     here (Warning unparsed_math), Perl parses it (the subscript a list, a 1.64em `<mspace>`); the gap now shows on both
     (repro `math-parse/wide_space_in_a_failed_argument.tex` A); 1

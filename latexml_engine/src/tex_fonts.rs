@@ -660,13 +660,29 @@ fn install_font_def(
     // #303). An unrecognized name is at the nominal size (Perl DEFSIZE).
     // Guards: `a_font_has_its_tfm_parameters`, `an_unset_intarray_item_is_zero`.
     let size_pt = at_sp.map_or_else(font::defsize, |sp| sp as f64 / 65536.0);
-    assign_font_parameters(
-      &s!("fontdimen_{shared_key}"),
+    // A font with no standard metric, its own or its family's, has its TFM's parameters, at its size or its design
+    // size, as TeX loads them (tex.web §575), where cmr10's were taken: eepic's `\thinlines` is
+    // `\@wholewidth\fontdimen8\tenln` (eepic.sty:66-68), line10's 0.39998pt, where cmr10's seven parameters gave 0pt
+    // and an invisible pen (math/0606318's xfig figures). A Computer Modern size with no metric (`cmr11`, whose TFM
+    // only a host's mktextfm cache holds) keeps its family's.
+    let tfm = (!font::has_standard_metric(name))
+      .then(|| font::tfm::tfm_for(name))
+      .flatten()
+      .and_then(|tfm| {
+        let size = at_sp.or_else(|| {
+          tfm
+            .design_size
+            .map(|d| common::numeric_ops::kround(d * 65536.0))
+        })?;
+        Some(tfm.parameters_at(size))
+      });
+    let parameters = tfm.unwrap_or_else(|| {
       font::font_parameters_for_name(name)
         .iter()
         .map(|param| common::numeric_ops::kround(size_pt * param))
-        .collect(),
-    );
+        .collect()
+    });
+    assign_font_parameters(&s!("fontdimen_{shared_key}"), parameters);
     let default_hyphen = lookup_int("\\defaulthyphenchar");
     assign_value(
       &hc_key,

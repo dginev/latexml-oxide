@@ -1,0 +1,14 @@
+% witness: none (synthetic: the `\PassOptionsToPackage` after the load that latex.ltx:18517 adds to `\opt@<file>`,
+%          space-zapped; OD 1103 (2))
+% oracle:  pdflatex 0 errors, "Passed after the load."
+% engines: Perl clean; rust MAIN1399 1 Error "Option clash for package geometry: options 'margin=1in' of a repeat
+%          load dropped"
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1399) -> GREEN (GEOMZAP)
+\documentclass{article}
+\usepackage[letterpaper]{geometry}
+\PassOptionsToPackage{margin=1 in}{geometry}
+\usepackage[margin=1in]{geometry}
+\begin{document}
+Passed after the load.
+\end{document}

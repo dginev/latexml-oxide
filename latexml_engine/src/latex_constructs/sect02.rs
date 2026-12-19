@@ -140,16 +140,17 @@ pub(crate) fn load() -> Result<()> {
       {
         AssignValue!("NOMINAL_FONT_SIZE", Float(points));
       }
+      // The points an em-sized picture's root em stands for, from the class as the body starts
+      // (OXIDIZED_DESIGN_DIVERGENCES #1300).
+      freeze_root_em_points();
     }
-    // Perl #2798: at \begin{document}, make the fill widths consistent —
-    //   \columnwidth = \hsize = \linewidth = \textwidth
-    // (\columnwidth/\linewidth otherwise keep their 6in=433.62pt DefRegister
-    // default, which is wrong for the default 345pt article \textwidth).
-    if let Some(textwidth) = lookup_register("\\textwidth", Vec::new())? {
-      assign_register("\\columnwidth", textwidth.clone(), None, Vec::new())?;
-      assign_register("\\hsize", textwidth.clone(), None, Vec::new())?;
-      assign_register("\\linewidth", textwidth, None, Vec::new())?;
-    }
+    // latex.ltx:9479-9485: `\columnwidth\textwidth`, halved less `\columnsep` under `\if@twocolumn`, then `\hsize` and
+    // `\linewidth` the column (`set_column_registers`). Perl (#2798, latex_constructs.pool.ltxml:320-323) keeps the
+    // text width, undoing article.cls.ltxml:32-33's halving: every two-column page's line was 345pt where pdflatex's
+    // is 229.5pt (article), 252pt (IEEEtran), 244pt (mnras). OXIDIZED_DESIGN_DIVERGENCES #1329; guards
+    // `perfect_kernel_batchtwocolpage`. Witnesses 1506.02515, 2112.06692, 2602.19673 ("Dimension too large").
+    // (its hooks' `\twocolumn`/`\onecolumn` set them again: `set_document_column_registers`)
+    set_document_column_registers()?;
     // latex.ltx:9477-9478 `\@colht\textheight \@colroom\textheight \vsize\textheight`; the format's `\vsize = 1000pt`
     // (:22065) stays the preamble's (Perl keeps it in the body too, KNOWN_PERL_ERRORS #1401).
     if let Some(textheight) = lookup_register("\\textheight", Vec::new())? {

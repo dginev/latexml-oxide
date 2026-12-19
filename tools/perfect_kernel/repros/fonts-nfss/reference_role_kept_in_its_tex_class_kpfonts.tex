@@ -1,0 +1,13 @@
+% witness: none (FONTMAPS2 r1 review B1, `p/c_kpfonts.tex`; kpfonts.sty:945-946 redeclares `\lessdot`/`\gtrdot`
+%          `\mathbin` in `AMSb`, amssymb's class)
+% oracle:  pdflatex 0 `!`; ⋖ ⋗ as amssymb draws and spaces them
+% engines: rust FONTMAPS2 8edf66be3f0 = ⋖ ⋗ BINOP; MAIN1375 = RELOP; Perl = BINOP (the declared class)
+% expect:  0 errors 0 warnings; ⋖ ⋗ RELOP, as in a document without kpfonts
+% status:  RED (FONTMAPS2 r1) -> GREEN (FONTMAPS2 r2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage{kpfonts}
+\begin{document}
+\(a\lessdot b\gtrdot c\)
+\end{document}

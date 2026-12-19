@@ -92,8 +92,13 @@ fn lipics_class_commands_are_defined() {
     ">(a)</tag>",
     "Case 1",
     "\u{231F}",
-    r#"role="event""#,
-    "A Conference",
+    // `\volumeinfo`'s event and editors, the copyright line's (lipics.cls:123-147; batch LIPICSMETAMARKS, OD #1321)
+    concat!(
+      r#"<pubnote role="copyright">licensed under Creative Commons License CC-BY 4.0<break/>A Conference.<break/>"#,
+      r#"Editors: Editors<break/><ref class="ltx_href" href="https://www.dagstuhl.de/lipics/">Leibniz International "#,
+      r#"Proceedings in Informatics</ref><break/><ref class="ltx_href" href="https://www.dagstuhl.de">Schloss Dagstuhl "#,
+      r#"– Leibniz-Zentrum für Informatik, Dagstuhl Publishing, Germany</ref></pubnote>"#
+    ),
     // (the class's label, lipics.cls:637 `\doiHeading`: batch 92e, OD #915)
     r#"<pubnote name="Digital Object Identifier " role="doi">10.4230/LIPIcs.SAMPLE.2016.1</pubnote>"#,
   ]);

@@ -157,6 +157,8 @@ fn a_lone_inner_float_is_annotated_once_and_a_matrix_keeps_its_columns() {
       "id=S0.F1",
       "inlist=lof",
       "panelcols=2",
+      // (the lone sub-figure's 0.9 of the column, exact since the registers are the page: OD #1329)
+      "panelfill=0.9",
       "panelline=1"
     ],
     vec![

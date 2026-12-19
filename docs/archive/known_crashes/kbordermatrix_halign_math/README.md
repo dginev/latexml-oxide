@@ -90,11 +90,14 @@ which cascades into `Fatal:Timeout:IfLimit` (16M conditional cap) after ~25–10
 
 ## Reproducer (this directory)
 
-`kbordermatrix.sty` is **not in TeX Live** (the arXiv author bundled it), so it is
-committed here alongside the 9-line driver.
+`kbordermatrix.sty` is **not in TeX Live** (the arXiv author bundled it; CTAN's 2011/09/21 release). It is not in
+the repository either (a third-party file, DG 2026-12-17): a local copy sits at
+`background/vendored-fixtures/docs/archive/known_crashes/kbordermatrix_halign_math/kbordermatrix.sty`; put it beside
+the 9-line driver `kbm.tex`.
 
 ```bash
 cd docs/archive/known_crashes/kbordermatrix_halign_math
+cp ../../../../background/vendored-fixtures/docs/archive/known_crashes/kbordermatrix_halign_math/kbordermatrix.sty .
 # Rust — loops → Fatal:Timeout:IfLimit (bounded here by --timeout):
 latexml_oxide --includestyles --path=. --timeout=25 --log=rust.log kbm.tex
 sed 's/\x1b\[[0-9;]*m//g' rust.log | grep -E '^(Error|Fatal):'

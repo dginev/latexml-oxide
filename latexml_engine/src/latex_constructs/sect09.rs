@@ -178,7 +178,8 @@ pub(crate) fn load() -> Result<()> {
   // label formats, separators and fonts (caption_sty.rs, caption3.sty:1661-1715), as latex.ltx's `\@makecaption` is
   // what caption.sty replaces (caption.sty:206). longtable's caption takes it too (caption.sty:1167).
   // The text's last macro reads `\color@endgroup` (article.cls:482 `\sbox`, latex.ltx:16143), not a `}` (tex.web §395):
-  // `\lx@empty` stands in; the list entry meets its `}`, as LaTeX's .lof write does.
+  // `\lx@empty` stands in; the list entry, which LaTeX only writes, takes it where the write leaves its last command
+  // (`\lx@toc@copy@text`).
   DefMacro!("\\lx@format@caption@@{}{}", r"\lx@format@title@@{#1}{#2\lx@empty}");
   // A starred caption (`\caption*`, caption.sty:210-227; longtable's, longtable.sty:471-474) is its text alone, which
   // the kernel leaves as written; caption formats it with the caption's fonts and text format, the label suppressed
@@ -207,7 +208,17 @@ pub(crate) fn load() -> Result<()> {
     let captype = do_expand(T_CS!("\\@captype"))?.to_string();
     let prekey = s!("PREINCREMENTED_{captype}");
     let props = match remove_value(&prekey) {
-      Some(Stored::HashStored(pre)) => pre,
+      // (a sub-float stepped the counter in its own group, where its `\@currentcounter` ended: the caption is where
+      // latex.ltx:17391-17396 `\refstepcounter\@captype` sets it, :14961; 2604.12359's figure of subfigures)
+      Some(Stored::HashStored(pre)) => {
+        def_macro(
+          T_CS!("\\@currentcounter"),
+          None,
+          Tokens::new(ExplodeText!(&captype)),
+          None,
+        )?;
+        pre
+      },
       _ => step_float_counter(&captype)?,
     };
     // The list's extension, read as `\@captype` is above: digested, its letters began a paragraph in the float's

@@ -3159,7 +3159,7 @@ fn contact_link_from_whole_text() {
   let at = html.find("<a href=\"mailto:").expect("the email link");
   assert_eq!(
     &html[at..at + html[at..].find("</a>").unwrap() + 4],
-    "<a href=\"mailto:ab@x.org\"><span class=\"ltx_text ltx_font_typewriter\" style=\"font-size:90%;\">ab@x.org</span></a>",
+    "<a href=\"mailto:ab@x.org\"><span class=\"ltx_text ltx_font_typewriter\" style=\"font-size:90%;--ltx-font-scale:0.9;\">ab@x.org</span></a>",
     "{html}"
   );
   // an address that is the contact's own text links to that text alone, not the marks after it; a contact that is

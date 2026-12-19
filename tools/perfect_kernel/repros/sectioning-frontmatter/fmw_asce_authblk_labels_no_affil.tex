@@ -1,0 +1,17 @@
+% shape:   ascelike (on authblk) `\author[1]{Ann Able}\author[2]{Bob Baker}` with no `\affil`: the class's own
+%          `\@maketitle` lays out `\AB@authlist`, the names' labels with it (ascelike.cls:393/:411), where authblk's
+%          `\@author` prints none without an `\affil` (authblk.sty:168-171)
+% witness: none in the census (ascelike, 0 papers); the class-side sibling of 2312.11805's `\author[*,1]{…}` (ruling 3)
+% oracle:  pdflatex 0 errors; "Ann Able1 and Bob Baker2"
+% engines: perl: two creators, no labels (Perl 2026-12-17, 0 errors); rust MAIN1362: labels 1 and 2 shown as marks;
+%          rust adf071faf3e: no marks
+% expect:  0 errors, 0 warnings; Ann Able with mark 1, Bob Baker with mark 2 (OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{ascelike}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}\author[2]{Bob Baker}
+\maketitle
+Text.
+\end{document}

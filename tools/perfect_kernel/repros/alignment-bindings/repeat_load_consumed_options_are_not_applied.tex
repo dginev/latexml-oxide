@@ -1,0 +1,18 @@
+% witness: issue 1393 (the log claimed a repeat load's option applied where `\ProcessOptions` had consumed it)
+% oracle:  pdflatex 1 error, "Option clash for package relaxpkg" (the repeat load of a document's own package);
+%          "Val: none." — LaTeX keeps the first load's options. latexml.sty's repeat is no clash in pdflatex (no preload)
+% engines: rust MAIN1394 under --preload=ar5iv.sty: Info "Applying option 'mathparserspeculate' …", "… 'alpha' …"
+%          (their `\ds@` is `\relax`), nothing for foobarbaz; Perl --preload=[ids]latexml.sty: Info "Option clash for
+%          file latexml.sty with options 'mathparserspeculate'" (Package.pm:2586-2590), "Val: none."
+% expect:  Info "Option clash for file latexml.sty with options 'mathparserspeculate,foobarbaz': …" and
+%          "… relaxpkg.sty with options 'alpha': …"; no "Applying"; "Val: none."; guessed headers stay
+% status:  RED (MAIN1394) -> GREEN (GUESSOPTOUT)
+% preload: ar5iv.sty
+% files:   relaxpkg.sty = alignment-bindings/repeat_load_relaxpkg.sty
+\documentclass{article}
+\usepackage[mathparserspeculate,foobarbaz]{latexml}
+\usepackage{relaxpkg}
+\usepackage[alpha]{relaxpkg}
+\begin{document}
+Val: \rpval.
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: cuted.sty's `{strip}` sets its content at the text width, `\columnwidth` left the column (cuted.sty:219-220
+%   `\hsize\textwidth \@parboxrestore`; `set_text_block_width`); widetext.sty's `{strip}`/`{widetext}` likewise
+%   (widetext_is_set_at_the_text_width). A minipage and a list in it are against that width.
+% witness: review REV_TWOCOLPAGE B1 (`b3.tex`); cuted_sty.rs's 2406.06521 (`0.99\linewidth` teaser), 2502.12371
+%   (`1.0\linewidth`), 2609.22546 (minipages)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors: body=229.5/229.5/469 strip=469/229.5/469 mp=234.5/234.5/234.5
+%          item=448.99997/229.5/469 after=229.5/229.5/469 strip2=469/229.5/469; under `{article}` 345 everywhere
+% engines: rust TWOCOLPAGE r1: the strip at the column (229.5/229.5/469, mp 114.75); MAIN1390: 345 everywhere
+% expect:  pdflatex's values
+% status:  RED (TWOCOLPAGE r1) -> GREEN (TWOCOLPAGE r2)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{cuted}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+Body \W{body}
+\begin{strip}\W{strip}
+\begin{minipage}{0.5\linewidth}\W{mp}\end{minipage}
+\begin{itemize}\item \W{item}\end{itemize}
+\end{strip}
+After \W{after}
+\begin{strip}\W{strip2}\end{strip}
+\end{document}

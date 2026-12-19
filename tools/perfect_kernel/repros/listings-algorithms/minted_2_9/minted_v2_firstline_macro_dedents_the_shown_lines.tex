@@ -1,0 +1,20 @@
+% witness: none (synthetic; row MINTEDFIRSTLINEMACRO)
+% shape:   minted 2.9 (the stand-in beside this file); `firstline=\fl`, `lastline=\ll`, macros fancyvrb reads as numbers
+% oracle:  fancyvrb.sty:159-182 reads `firstline`/`lastline` as `\@tempcnta=0#1\relax`, a number after expansion;
+%          minted2.sty:948-954 dedents the shown lines apart (`\numexpr\FancyVerbStartNum`): "x = 1", "y = 2" flush
+%          left. pdflatex (`[draft]{minted2}`, -no-shell-escape): 0 `!`, the cut lines "x = 1", "y = 2" (no dedent)
+% engines: rust MAIN1368 = "    x = 1", "    y = 2" (the macro read as no cut)
+% expect:  0 errors, 0 warnings; one listing "x = 1", "y = 2"
+% status:  RED (MAIN1368) -> GREEN (MINTEDDISPATCH); guard
+%          perfect_kernel_batchminteddispatch::minted_v2_firstline_macro_dedents_the_shown_lines
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\def\fl{2}\def\ll{3}
+\begin{document}
+\begin{minted}[autogobble,firstline=\fl,lastline=\ll]{python}
+def f():
+    x = 1
+    y = 2
+\end{minted}
+\end{document}

@@ -26,6 +26,8 @@ pub(super) struct Lexer {
   gap_char:            Option<char>,
   /// the line has shown ink (a name, a mark, a contact) since its last break
   line_inked:          bool,
+  /// the line is one a `\\` opened, under another line of its column (no `\and` or cell since)
+  under_break:         bool,
   /// the font of the last name run
   last_font:           Option<FontKey>,
   /// the symbol mark being read (consecutive footnote-symbol characters and mark glyphs)
@@ -192,7 +194,41 @@ impl Lexer {
     // (`Resolver::names_line`): `\author{by David Harari and Tam\'as Szamuely}`, 0808.2556; an affiliation line's `By
     // Lee Hall, \textit{Univ X}` keeps it, review revG1 1)
     let byline = !self.line_inked && words.len() > 1 && words[0].0.eq_ignore_ascii_case("by");
+    // (so is a lead-in opening a line under another before names, its words to its last introducing one: `With an Appendix
+    // by Tobias Mai`, 1110.1237 — whether it is the next creator's printed separator is the reading's to say, under a names row,
+    // `resolver::lead_in`, DG 2026-12-18; a line reading so nowhere is the one text it was)
+    let lead_words = (self.under_break && !self.line_inked && !byline)
+      .then(|| {
+        let text = words
+          .iter()
+          .map(|(w, _)| w.as_str())
+          .collect::<Vec<_>>()
+          .join(" ");
+        resolver::lead_in(&text)
+      })
+      .flatten()
+      .filter(|(_, rest)| !rest.is_empty())
+      .map_or(0, |(lead, _)| lead.split_whitespace().count());
+    let mut lead: Option<Event> = None;
     for (at, (word, span)) in words.into_iter().enumerate() {
+      if at < lead_words {
+        let event = lead.get_or_insert_with(|| {
+          let mut event = Event::new(EventKind::Name);
+          event.nest = self.run_nest;
+          event.font.clone_from(&ink_font);
+          event
+        });
+        if !event.text.is_empty() {
+          event.text.push(' ');
+        }
+        event.text.push_str(&word);
+        event.span = join_span(event.span, span);
+        event.marks = join_span(event.marks, owns[at]);
+        if at + 1 == lead_words {
+          self.events.extend(lead.take());
+        }
+        continue;
+      }
       if at == 0 && byline {
         let mut by = Event::new(EventKind::Name);
         by.nest = self.run_nest;
@@ -269,6 +305,7 @@ impl Lexer {
         self.clear_gap();
         self.line += 1;
         self.line_inked = false;
+        self.under_break = true;
         self.open = 0;
         event.braces = self.braces;
       },
@@ -291,6 +328,7 @@ impl Lexer {
       },
       EventKind::Sep(SepKind::And(_) | SepKind::Column(_)) => {
         self.clear_gap();
+        self.under_break = false;
         self.open = 0;
         self.braces = 0;
       },

@@ -91,7 +91,7 @@ const ROWS: &[Row] = &[
     elements: &[(
       "para",
       "xml:id=\"p1\"",
-      r##"<para xml:id="p1"><p xml:id="p1.1">[-4.0]<picture height="213.15" width="62.26" xml:id="p1.pic1"><svg:svg height="213.15" overflow="visible" version="1.1" viewBox="0 0 62.26 213.15" width="62.26"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,213.15) matrix(1 0 0 -1 0 0) translate(0.23,0) translate(0,106.58)"><svg:path d="M 0.04 -106.3 L 0.18 -95.11 L 0.67 -83.92 L 2.07 -72.73 L 5.47 -61.54 L 12.27 -50.35 L 23.42 -39.16 L 38.03 -27.97 L 52.54 -16.78 L 61.75 -5.59 L 61.75 5.59 L 52.54 16.78 L 38.03 27.97 L 23.42 39.16 L 12.27 50.35 L 5.47 61.54 L 2.07 72.73 L 0.67 83.92 L 0.18 95.11 L 0.04 106.3" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
+      r##"<para xml:id="p1"><p xml:id="p1.1">[-4.0]<picture height="213.15" width="62.26" xml:id="p1.pic1"><svg:svg height="15.405em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 62.26 213.15" width="4.5em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,213.15) matrix(1 0 0 -1 0 0) translate(0.23,0) translate(0,106.58)"><svg:path d="M 0.04 -106.3 L 0.18 -95.11 L 0.67 -83.92 L 2.07 -72.73 L 5.47 -61.54 L 12.27 -50.35 L 23.42 -39.16 L 38.03 -27.97 L 52.54 -16.78 L 61.75 -5.59 L 61.75 5.59 L 52.54 16.78 L 38.03 27.97 L 23.42 39.16 L 12.27 50.35 L 5.47 61.54 L 2.07 72.73 L 0.67 83.92 L 0.18 95.11 L 0.04 106.3" style="fill:none"/></svg:g></svg:svg></picture></p></para>"##,
     )],
     holds:    &[],
   },

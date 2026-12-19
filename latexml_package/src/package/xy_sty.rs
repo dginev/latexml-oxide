@@ -265,15 +265,19 @@ LoadDefinitions!({
       };
       let pxwidth = get_s("pxwidth");
       let pxheight = get_s("pxheight");
+      // Perl L101-104: width and height in em; in root em of the viewBox's px here, as pgf's
+      // (`pgfsys_latexml_def::root_em_svg`).
+      let px = |key: &str| get_s(key).parse::<f64>().unwrap_or(0.0);
+      let root_em = pgfsys_latexml_def::root_em_svg(document, px("pxwidth"), px("pxheight"), px("pxshift"));
       let pic_attrs = string_map!("width" => pxwidth, "height" => pxheight);
       document.open_element("ltx:picture", Some(pic_attrs), None)?;
 
+      let [width, height, style] = root_em.unwrap_or_else(|| [pxwidth.clone(), pxheight.clone(), get_s("style")]);
       let mut svg_attrs = string_map!(
         "version" => "1.1", "overflow" => "visible",
-        "width" => pxwidth, "height" => pxheight,
+        "width" => width, "height" => height,
         "viewBox" => get_s("viewBox")
       );
-      let style = get_s("style");
       if !style.is_empty() { svg_attrs.insert(String::from("style"), style); }
       document.open_element("svg:svg", Some(svg_attrs), None)?;
 
@@ -322,6 +326,8 @@ LoadDefinitions!({
         whatsit.set_property("style", Stored::from(
           s!("vertical-align:{}px", -miny)));
       }
+      // The baseline shift's px, for the svg's root em (`pgfsys_latexml_def::root_em_svg`).
+      whatsit.set_property("pxshift", Stored::from(s!("{}", -miny)));
     }
   );
 

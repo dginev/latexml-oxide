@@ -958,6 +958,8 @@ impl Converter {
             // handles the common digestion crossing).
             emit_info("streaming", "restart_watermark", &e.message);
           } else if matches!(e.target, ErrorTarget::Timeout) {
+            // (handled here: post does not raise its stash again, `error::record_last_fatal`)
+            latexml_core::stomach::take_stashed_resource_fatal();
             e.log_fatal();
           } else {
             let message = s!("{:?}", e);
@@ -1087,6 +1089,8 @@ impl Converter {
               // Not a failure: the CLI reruns this document under --streaming.
               emit_info("streaming", "restart_watermark", &e.message);
             } else if matches!(e.target, ErrorTarget::Timeout) {
+              // (handled here: post does not raise its stash again, `error::record_last_fatal`)
+              latexml_core::stomach::take_stashed_resource_fatal();
               e.log_fatal();
             } else {
               let message = s!("{:?}", e);
@@ -1339,6 +1343,8 @@ impl Converter {
             // handles the common digestion crossing).
             emit_info("streaming", "restart_watermark", &e.message);
           } else if matches!(e.target, ErrorTarget::Timeout) {
+            // (handled here: post does not raise its stash again, `error::record_last_fatal`)
+            latexml_core::stomach::take_stashed_resource_fatal();
             e.log_fatal();
           } else {
             let message = s!("{:?}", e);

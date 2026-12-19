@@ -52,6 +52,9 @@ LoadDefinitions!({
   // L51-193 and 266; `\no@qsk`
   // (L117) removes the quantity skip of SIunits' own `\unit`, which is siunitx's here; `\SI@square` (L162) is
   // `\squaren` or the `\square` SIunits defines, both `\power{#1}{2}`. Beyond Perl's shim: OXIDIZED_DESIGN_DIVERGENCES #565.
+  // SIunits' own `\unit` (L113-114) is `\lx@siunits@quantity`, with its quantity skip `\@qsk` (L99, L102, L108-110)
+  // and active period (L111-112; mathcode 32768 is its `"8000`), for hepunits 1.x (OXIDIZED_DESIGN_DIVERGENCES #1307);
+  // `\unit` itself stays `\SI`.
   RawTeX!(r"\providecommand\SI@fstyle[1]{\mathrm{#1}}
 \providecommand{\addunit}[2]{\newcommand{#1}{\ensuremath{\SI@fstyle{#2}}}}
 \providecommand{\addprefix}[2]{\newcommand{#1}{\ensuremath{\SI@fstyle{#2}}}}
@@ -79,7 +82,11 @@ LoadDefinitions!({
 \providecommand*{\deka}{\deca}
 \providecommand*{\dekad}{\decad}
 \providecommand*{\NoAMS}{\def\micro{\ensuremath{\SI@fstyle{\mbox{\SImu}}}}}
-\providecommand*{\quantityskip}[1]{}
+\providecommand*{\@qsk}{\ensuremath{\;}}
+\providecommand*{\quantityskip}[1]{\renewcommand{\@qsk}{\ensuremath{#1}}}
+{\catcode`\.=13\gdef.{\usk}}
+\providecommand{\period@active}[1]{\begingroup\mathcode`\.=32768 \ensuremath{#1}\endgroup}
+\DeclareRobustCommand{\lx@siunits@quantity}[2]{\ensuremath{\SI@fstyle{#1\@qsk\period@active{#2}}}}
 \def\SI@square#1{\power{#1}{2}}
 \newif\if@redefsquare \newif\if@defsquaren \newif\if@redefGray \newif\if@defGray \newif\if@optionbinary
 \newif\if@optionNoAMS
@@ -91,9 +98,9 @@ LoadDefinitions!({
 \providecommand*\SIunits@opt@thickspace{\renewcommand*{\usk}{\ensuremath{\;}}}
 \providecommand*\SIunits@opt@mediumspace{\renewcommand*{\usk}{\ensuremath{\:}}}
 \providecommand*\SIunits@opt@thinspace{\renewcommand*{\usk}{\ensuremath{\,}}}
-\providecommand*\SIunits@opt@thickqspace{}
-\providecommand*\SIunits@opt@mediumqspace{}
-\providecommand*\SIunits@opt@thinqspace{}");
+\providecommand*\SIunits@opt@thickqspace{\renewcommand*{\@qsk}{\ensuremath{\;}}}
+\providecommand*\SIunits@opt@mediumqspace{\renewcommand*{\@qsk}{\ensuremath{\:}}}
+\providecommand*\SIunits@opt@thinqspace{\renewcommand*{\@qsk}{\ensuremath{\,}}}");
   // `\degreecelsius` (L266, `\degree\Celsius`: a raised ring before an upright C) as the one glyph ℃, as gensymb's
   // `\celsius`, so a number before it parses as the quantity it is.
   DefMath!("\\lx@siunits@degreecelsius", None, "\u{2103}", alias => "\\degreecelsius");

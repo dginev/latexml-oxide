@@ -13,23 +13,23 @@
 //! binding loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. `\ch@ngetext`, which
 //! `\changetext`/`\changepage` end with (changepage.sty:80-88, chngpage.sty:79-88, memoir.cls:11237-11245), halves
 //! `\columnwidth` under `\if@twocolumn`; one shared override (`ONE_COLUMN_CH_NGETEXT`, installed by the changepage,
-//! chngpage and memoir bindings) keeps LaTeXML's one column, so `\linewidth` follows the changed `\textwidth`.
+//! chngpage and memoir bindings) sets the line registers by the kernel's page rule (`\lx@column@registers`, OD #1329),
+//! so a two-column class whose page is not known keeps its one line.
 //! Witnesses 2605.02723 (a `width=\linewidth` figure, 0pt before), 2305.09826 (`$$` inside), 2006.09676
 //! (`{adjustwidth*}`). Guards `perfect_kernel_batch56::{adjustwidth_ends_its_paragraph,
 //! adjustwidth_margins_are_read_not_typeset, changepage_page_checks_are_the_packages,
-//! changepage_under_memoir_keeps_memoirs, chngpage_is_its_own_package, changetext_keeps_one_column,
-//! changetext_under_memoir_keeps_one_column}`. (OD #341)
+//! changepage_under_memoir_keeps_memoirs, chngpage_is_its_own_package, changetext_halves_the_two_column_line,
+//! changetext_under_memoir_halves_the_two_column_line}`. (OD #341)
 use latexml_package::prelude::*;
 
-/// `\ch@ngetext` in LaTeXML's one column. changepage's (changepage.sty:80-88), chngpage's
+/// `\ch@ngetext` by the kernel's page rule. changepage's (changepage.sty:80-88), chngpage's
 /// (chngpage.sty:79-88) and memoir's (memoir.cls:11237-11245), which `\changetext`/`\changepage`
-/// end with, halve `\columnwidth` under `\if@twocolumn`; LaTeXML sets one column, so
-/// `\columnwidth` is the changed `\textwidth` and `\linewidth` follows it (every later
-/// `width=\linewidth` graphic at half width otherwise). OXIDIZED_DESIGN_DIVERGENCES #341.
+/// end with, halve `\columnwidth` under `\if@twocolumn`, as `\lx@column@registers` does where the page is
+/// known (OXIDIZED_DESIGN_DIVERGENCES #1329; it kept one column before, #341): a two-column class whose page is not
+/// known keeps the changed `\textwidth` as its line.
 pub const ONE_COLUMN_CH_NGETEXT: &str = r"\DeclareRobustCommand{\ch@ngetext}{%
   \setlength{\@colht}{\textheight}\setlength{\@colroom}{\textheight}%
-  \setlength{\vsize}{\textheight}\setlength{\columnwidth}{\textwidth}%
-  \setlength{\hsize}{\columnwidth}\setlength{\linewidth}{\hsize}}";
+  \setlength{\vsize}{\textheight}\lx@column@registers}";
 
 LoadDefinitions!({
   // memoir provides changepage's commands itself (memoir.cls:12216 `\EmulatedPackage{changepage}`,

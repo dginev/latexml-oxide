@@ -21,7 +21,9 @@ v0.8.1:
     `@layer components{.ltx_listing.ltx_lst_breaklines .ltx_listingline{white-space:pre-wrap!important;overflow-wrap:anywhere}
     .ltx_listing.ltx_lst_breaklines .ltx_lst_space{white-space:pre-wrap!important}}` (without the second rule the
     `.ltx_text{overflow-wrap:break-word}` spans keep the min-content wide and a `p{}` table of listings stays 1690 px);
-    ar5iv issues 341 (2302.04761), 130 (2203.13474); 1
+    ar5iv issues 341 (2302.04761), 130 (2203.13474). Also ar5iv issues 490, 539 and 552 (`breaklines` + `numbers` listings) and 569 and 570 (2507.00833: 6
+    `breaklines` prompt listings; the served 0.8.0 page
+    predates OVERFLOWWRAP); 1
 
 v0.8.2:
 

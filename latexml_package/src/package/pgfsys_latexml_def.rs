@@ -22,6 +22,8 @@
 //! "this CS doesn't produce local XML, but has post-digest state effects".
 //! Do NOT kind-flip these to DefConstructor — the Perl empty-template
 //! idiom doesn't map cleanly to Rust's DefConstructor! macro semantics.
+use latexml_core::common::numeric_ops::round_to;
+
 use crate::prelude::*;
 
 /// Helper: convert dimension to px value, rounded to 2 decimal places
@@ -32,6 +34,51 @@ fn dim_to_px(d: Dimension) -> f64 {
   let raw = (d.value_of() as f64 / 65536.0) * (dpi / 72.27);
   // Perl roundto(n, 2): round to 2 decimal places
   (raw * 100.0).round() / 100.0
+}
+
+/// A top-level pgf or xy-pic `svg:svg`'s `width`, `height` and `style` in root em (OXIDIZED_DESIGN_DIVERGENCES #1300):
+/// the px written into its viewBox (at least 1, so a flat or overlay picture still draws) over the px a root em stands
+/// for (`root_em`, the class's real `\normalsize`), pinned to it by `font-size:1rem`, so the browser draws the viewBox at
+/// the PDF's scale wherever the picture sits (ar5iv issues 369-373: 2210.05420, 2202.07329, 2210.04202). The baseline
+/// `shift` in the same em (Perl's px shift in an em svg, KNOWN_PERL_ERRORS #1449). Perl's em is the picture font's quad
+/// of TeX's unclamped size (pgfsys-latexml.def.ltxml:91-92, KNOWN_PERL_ERRORS #1452, #1455), which the browser resolves
+/// against whatever size its stylesheet applies there. `None` inside a picture, where the outer svg already scales it
+/// (2609.10941 `S4.Ex86`), or where the root em is unknown: px.
+pub fn root_em_svg(
+  document: &Document,
+  pxwidth: f64,
+  pxheight: f64,
+  pxshift: f64,
+) -> Option<[String; 3]> {
+  if in_a_picture(document) {
+    return None;
+  }
+  let points = engine::latex_constructs::root_em()?;
+  let dpi = lookup_int("DPI");
+  let dpi = if dpi > 0 { dpi as f64 } else { 100.0 };
+  // 3 decimals: a 1px side stays within 1 % of the viewBox's aspect for a root em up to ~17pt (2401.16970's dashes);
+  // a raw class's nominal size is not range-checked, so a larger one can exceed that.
+  let em = |px: f64| {
+    let em = round_to(px * 72.27 / dpi / points, Some(3));
+    if em == 0.0 { 0.0 } else { em }
+  };
+  let shift = em(pxshift);
+  let style = if shift == 0.0 {
+    s!("font-size:1rem")
+  } else {
+    s!("font-size:1rem;vertical-align:{shift}em")
+  };
+  Some([s!("{}em", em(pxwidth)), s!("{}em", em(pxheight)), style])
+}
+
+/// Is the document inside a picture (a LaTeX picture, or a pgf picture's `svg:foreignObject`)? There a picture is
+/// drawn in the outer picture's user space, which the outer svg already scales to the text: it keeps its px size.
+pub fn in_a_picture(document: &Document) -> bool {
+  std::iter::successors(Some(document.get_node().clone()), Node::get_parent).any(|node| {
+    with(document::get_node_qname(&node), |qname| {
+      qname == "ltx:picture" || qname.starts_with("svg:")
+    })
+  })
 }
 
 /// Perl: sub SVGNextObject — global counter for clip paths etc.
@@ -500,6 +547,11 @@ LoadDefinitions!({
           "height" => format!("{}", pxheight),
           "width" => format!("{}", pxwidth)
         );
+        // (asked before the picture opens: inside it, `in_a_picture`)
+        let pxbase = match props.get("pxbase") {
+          Some(Stored::Float(f)) => f.0, _ => 0.0
+        };
+        let root_em = root_em_svg(document, pxwidth, pxheight, pxbase);
         document.open_element("ltx:picture", Some(pic_attrs), None)?;
 
         let minx = match props.get("minx") {
@@ -508,17 +560,24 @@ LoadDefinitions!({
         let miny = match props.get("miny") {
           Some(Stored::Float(f)) => f.0, _ => 0.0
         };
-        // Perl L88: viewBox => "$props{minx} $props{miny} $props{pxwidth} $props{pxheight}"
+        // Perl L88: viewBox => "$props{minx} $props{miny} $props{pxwidth} $props{pxheight}"; L91-92 width and height
+        // in em (in root em here, `root_em_svg`)
+        let (width, height) = match &root_em {
+          Some([width, height, _]) => (width.clone(), height.clone()),
+          None => (pxwidth.to_string(), pxheight.to_string()),
+        };
         let svg_attrs = string_map!(
           "version" => "1.1".to_string(),
-          "width" => format!("{}", pxwidth),
-          "height" => format!("{}", pxheight),
+          "width" => width,
+          "height" => height,
           "viewBox" => format!("{} {} {} {}", minx, miny, pxwidth, pxheight),
           "overflow" => "visible".to_string()
         );
         document.open_element("svg:svg", Some(svg_attrs), None)?;
         // Perl L89: style => $props{style} (baseline vertical-align)
-        if let Some(Stored::String(style)) = props.get("style") {
+        if let Some([_, _, style]) = &root_em {
+          let _ = document.get_node_mut().set_attribute("style", style);
+        } else if let Some(Stored::String(style)) = props.get("style") {
           with(*style, |s| {
             if !s.is_empty() {
               let svg_node = document.get_node_mut();
@@ -621,6 +680,7 @@ LoadDefinitions!({
       // Store raw dimensions for reversion (tex= attribute)
       whatsit.set_property("width_dim", Stored::Dimension(width));
       whatsit.set_property("height_dim", Stored::Dimension(height));
+      whatsit.set_property("pxbase", Stored::Float(Float::new_f64(base)));
       // Store the content box for construction time
       let content_opt = whatsit.get_arg(1).cloned();
       if let Some(content) = content_opt {
@@ -637,8 +697,11 @@ LoadDefinitions!({
   // 1. Beginning and ending a stream
   //===================================================================
 
-  // Perl L178-192: \pgfsys@typesetpicturebox
-  RawTeX!(r"\def\pgfsys@typesetpicturebox#1{\pgf@ya=\pgf@shift@baseline\relax\advance\pgf@ya by-\pgf@picminy\relax\advance\pgf@picmaxy by-\pgf@picminy\relax\advance\pgf@picmaxx by-\pgf@picminx\relax\setbox#1=\hbox{\hskip-\pgf@picminx\lower\pgf@picminy\box#1}\ht#1=\pgf@picmaxy\wd#1=\pgf@picmaxx\dp#1=0pt\leavevmode\lxSVG@insertpicture{\box#1\lxSVG@closescope}}");
+  // Perl L178-192: \pgfsys@typesetpicturebox, with the trim kerns of pgfsys.code.tex:1582/1584 around the picture
+  // (`trim left`/`trim axis left`, set by pgfcorescopes.code.tex:266-279), which Perl omits (KNOWN_PERL_ERRORS #1484):
+  // tikzscale sizes an axis from this box's width (2008.04356). A core with no trims kerns nothing (pgf 2.00
+  // pgfsys.code.tex:744-754, shipped by 0710.3603), so each kern waits on its macro, tested as pgf tests a macro.
+  RawTeX!(r"\def\pgfsys@typesetpicturebox#1{\pgf@ya=\pgf@shift@baseline\relax\advance\pgf@ya by-\pgf@picminy\relax\advance\pgf@picmaxy by-\pgf@picminy\relax\advance\pgf@picmaxx by-\pgf@picminx\relax\setbox#1=\hbox{\hskip-\pgf@picminx\lower\pgf@picminy\box#1}\ht#1=\pgf@picmaxy\wd#1=\pgf@picmaxx\dp#1=0pt\leavevmode\pgfutil@ifundefined{pgf@trimleft@final}{}{\pgf@xa=\pgf@trimleft@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}\lxSVG@insertpicture{\box#1\lxSVG@closescope}\pgfutil@ifundefined{pgf@trimright@final}{}{\pgf@xa=\pgf@trimright@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}}");
 
   def_macro_noop("\\pgfsys@beginpicture")?;
   // The end of a picture is a streaming seam request: its boxes reach the
@@ -1948,8 +2011,8 @@ LoadDefinitions!({
   // Perl L737-746: \pgfsys@shadinginsidepgfpicture
   RawTeX!("\\def\\pgfsys@shadinginsidepgfpicture#1{#1\\lxSVG@sh@defs\\pgf@process{\\lxSVG@pos}\\pgf@x=-.5\\pgf@x\\relax\\pgf@y=-.5\\pgf@y\\relax\\lxSVG@sh@insert{\\pgf@x}{\\pgf@y}{\\lxSVG@sh}}");
 
-  // Perl L748-762: \pgfsys@shadingoutsidepgfpicture
-  RawTeX!("\\def\\pgfsys@shadingoutsidepgfpicture#1{\\begingroup\\lxSVG@installcommands#1\\setbox\\pgfpic=\\hbox to0pt{\\lxSVG@sh@defs\\lxSVG@sh}\\pgf@process{\\lxSVG@pos}\\pgf@picminx=0pt\\pgf@picminy=0pt\\pgf@picmaxx=\\pgf@x\\pgf@picmaxy=\\pgf@y\\def\\pgf@shift@baseline{0pt}\\pgfsys@typesetpicturebox{\\pgfpic}\\endgroup}");
+  // Perl L748-762: \pgfsys@shadingoutsidepgfpicture; no trim, as pgfsys-dvisvgm.def:83-84
+  RawTeX!("\\def\\pgfsys@shadingoutsidepgfpicture#1{\\begingroup\\lxSVG@installcommands#1\\setbox\\pgfpic=\\hbox to0pt{\\lxSVG@sh@defs\\lxSVG@sh}\\pgf@process{\\lxSVG@pos}\\pgf@picminx=0pt\\pgf@picminy=0pt\\pgf@picmaxx=\\pgf@x\\pgf@picmaxy=\\pgf@y\\def\\pgf@trimleft@final{0pt}\\def\\pgf@trimright@final{0pt}\\def\\pgf@shift@baseline{0pt}\\pgfsys@typesetpicturebox{\\pgfpic}\\endgroup}");
 
   // Perl L766-773: \pgfsys@horishading
   DefMacro!("\\pgfsys@horishading{}{}{}", sub[args] {

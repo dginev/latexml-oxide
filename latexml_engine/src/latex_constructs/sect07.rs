@@ -987,6 +987,8 @@ pub(crate) fn load() -> Result<()> {
       <ltx:XMArg>#1</ltx:XMArg>\
     </ltx:XMApp>",
     reversion => "\\stackrel{#1}{#2}",
+    // latex.ltx:15741 `\mathop{#2}\limits^{#1}`: the wider part's width, not the sum.
+    sizer => crate::tex_math::limits_sizer_of(2, Some(1), None),
     properties => { stored_map!("scriptpos" => s!("mid{}", get_script_level())) }
   );
 
@@ -1038,36 +1040,38 @@ pub(crate) fn load() -> Result<()> {
     }
   );
 
+  // Each alphabet replaces the encoding in force, none being its own (fontmath.ltx's are OT1/OMS/OML, whose letters are
+  // themselves here): `\mathbb{\mathrm{d}}` under kpfonts is d, not a slot of msbm (Font::merge_ref; OD #1324).
   DefConstructor!("\\mathrm{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "serif", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "serif", series => "medium", shape => "upright"});
   DefConstructor!("\\mathit{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {shape => "italic", family => "serif", series => "medium"});
+    font => {encoding => "", shape => "italic", family => "serif", series => "medium"});
   DefConstructor!("\\mathbf{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {series => "bold", family => "serif", shape => "upright"});
+    font => {encoding => "", series => "bold", family => "serif", shape => "upright"});
   DefConstructor!("\\mathsf{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "sansserif", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "sansserif", series => "medium", shape => "upright"});
   DefConstructor!("\\mathtt{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "typewriter", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "typewriter", series => "medium", shape => "upright"});
   DefConstructor!("\\mathcal{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "caligraphic", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "caligraphic", series => "medium", shape => "upright"});
   DefConstructor!("\\mathscr{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "script", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "script", series => "medium", shape => "upright"});
   DefConstructor!("\\mathnormal{}", "#1", bounded => true, require_math => true,
     locked => true,
-    font => {family => "math", shape => "italic", series => "medium"});
+    font => {encoding => "", family => "math", shape => "italic", series => "medium"});
 
   DefMacro!("\\fontsubfuzz", ".4pt");
   def_macro_noop("\\oldstylenums")?;
 
   DefPrimitive!("\\operator@font", None,
-    font => {family => "serif", series => "medium", shape => "upright"});
+    font => {encoding => "", family => "serif", series => "medium", shape => "upright"});
 
   Ok(())
 }

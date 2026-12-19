@@ -6,10 +6,15 @@
 //! realboxes.sty:299-302 calls (2010.14413, 2010.15742, 2011.08018). One test per binding; each row converts a repro or
 //! an inline variant and asserts the exact Error and Warning counts and the whole result.
 
-use latexml::util::test::{convert_files_with, error_count, kpse_has, warning_count};
+use latexml::util::test::{
+  convert_files_with, error_count, kpse_has, vendored_fixtures, warning_count,
+};
 use regex::Regex;
 
-use super::{perfect_kernel_batch84b::text, perfect_kernel_batchz4::run};
+use super::{
+  perfect_kernel_batch84b::text, perfect_kernel_batchmtreduce::NEURIPS_COMMENTED,
+  perfect_kernel_batchz4::run,
+};
 
 macro_rules! repro {
   ($path:literal) => {
@@ -199,8 +204,8 @@ fn bindgaps3_paper_options_set_the_paper_registers() {
   assert_eq!(
     svg.find(&xml).map(|m| m.as_str()),
     Some(
-      "<svg:svg height=\"39.92\" overflow=\"visible\" version=\"1.1\" viewBox=\"0 0 943.07 39.92\" \
-       width=\"943.07\">"
+      "<svg:svg height=\"2.885em\" overflow=\"visible\" style=\"font-size:1rem\" version=\"1.1\" viewBox=\"0 0 943.07 39.92\" \
+       width=\"68.156em\">"
     ),
     "{xml}"
   );
@@ -246,25 +251,37 @@ fn bindgaps3_paper_options_set_the_paper_registers() {
 /// (quantumarticle.cls:256-286) skips it silently.
 #[test]
 fn bindgaps3_geometry_repeat_load_options() {
-  let sty = repro!("class-bindings/neurips_commented/neurips_2022.sty");
-  let (log, xml) = convert_files_with(
-    repro!("class-bindings/neurips_commented/bindgaps3_neurips_copy_geometry_letterpaper.tex"),
-    &[("neurips_2022.sty", sty)],
-    Some("ar5iv.sty"),
-  );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert_eq!(text(&xml), "Paper PW=614.295pt PH=794.96999pt.", "{xml}");
-  let clash = "Option clash for package geometry: options 'a5paper' of a repeat load dropped";
-  for (preamble, files, expected, errors) in [
-    (
+  // (the paper's neurips_2022.sty, a whole third-party file, is local only: without it its two conversions are
+  // skipped visibly, the others run)
+  let copy: Vec<(&str, String)> = vendored_fixtures([NEURIPS_COMMENTED])
+    .into_iter()
+    .map(|[sty]| ("neurips_2022.sty", sty))
+    .collect();
+  let copy: Vec<(&str, &str)> = copy
+    .iter()
+    .map(|(name, sty)| (*name, sty.as_str()))
+    .collect();
+  let mut rows = vec![];
+  if !copy.is_empty() {
+    let (log, xml) = convert_files_with(
+      repro!("class-bindings/neurips_commented/bindgaps3_neurips_copy_geometry_letterpaper.tex"),
+      &copy,
+      Some("ar5iv.sty"),
+    );
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(text(&xml), "Paper PW=614.295pt PH=794.96999pt.", "{xml}");
+    rows.push((
       "\\documentclass[a4paper]{article}\n\\usepackage{neurips_2022}\n\\usepackage[a5paper]{geometry}",
-      &[("neurips_2022.sty", sty)][..],
+      &copy[..],
       LETTER,
       1,
-    ),
+    ));
+  }
+  let clash = "Option clash for package geometry: options 'a5paper' of a repeat load dropped";
+  rows.extend([
     (
       "\\documentclass{article}\n\\usepackage{geometry}\n\\usepackage[a5paper]{geometry}",
-      &[],
+      &[][..],
       LETTER,
       1,
     ),
@@ -286,7 +303,8 @@ fn bindgaps3_geometry_repeat_load_options() {
       A4,
       0,
     ),
-  ] {
+  ]);
+  for (preamble, files, expected, errors) in rows {
     let tex = format!(
       "{preamble}\n\\begin{{document}}\nPaper PW=\\the\\paperwidth\\ PH=\\the\\paperheight. \
        After.\n\\end{{document}}\n"

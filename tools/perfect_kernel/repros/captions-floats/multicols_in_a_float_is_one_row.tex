@@ -1,0 +1,61 @@
+% mechanism: a `{multicols}` in a float sets its panels in its columns side by side (multicol.sty balances them):
+%   its column markers (`ltx:pagination`) are rows of their own, no panels, and a paragraph break between the panels
+%   is a column's, no row break (arrange_panels; Perl latex_constructs.pool.ltxml:3248-3258 lists no pagination)
+% witness: 1909.13493 Fig. 1 (two `subfigure{\linewidth}` in `{multicols}{2}`), 2111.02395 Fig. 8 (a `figure*`,
+%   two `{multicols}{2}` of two `\includegraphics[width=\linewidth]\par`)
+% oracle:  pdflatex 0 errors; each float's panels one row (F1 (a) (b), F2 A B over A B, F3 three rules, F4 two rules
+%          across `\columnbreak`), F5 a rule, the two columns' rules, a rule: three rows
+% engines: rust MULTICOLGEOM round 1: the markers panels, rows [start, a] [b, end]; MAIN1394: one panel a row
+%          (the column the line); Perl: one panel a row
+% expect:  pdflatex's rows
+% status:  RED (MULTICOLGEOM 8dcd47b0968) -> GREEN
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{multicol}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{multicols}{2}
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{A}\end{subfigure}
+\begin{subfigure}{\linewidth}\rule{\linewidth}{1cm}\caption{B}\end{subfigure}
+\end{multicols}
+\caption{Two sub-figures in two columns.}
+\end{figure}
+\begin{figure*}
+\begin{multicols}{2}
+\includegraphics[width=\linewidth]{example-image-a}\par
+\includegraphics[width=\linewidth]{example-image-b}\par
+\end{multicols}
+\begin{multicols}{2}
+\includegraphics[width=\linewidth]{example-image-a}\par
+\includegraphics[width=\linewidth]{example-image-b}\par
+\end{multicols}
+\caption{Two graphics in two columns, twice.}
+\end{figure*}
+\begin{figure}
+\begin{multicols}{3}
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\caption{Three columns.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{2}
+\rule{\linewidth}{1cm}\par
+\columnbreak
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\caption{A column break.}
+\end{figure}
+\begin{figure}
+\rule{0.4\linewidth}{1cm}
+\begin{multicols}{2}
+\rule{\linewidth}{1cm}\par
+\rule{\linewidth}{1cm}\par
+\end{multicols}
+\rule{0.4\linewidth}{1cm}
+\caption{A panel before and after.}
+\end{figure}
+\end{document}

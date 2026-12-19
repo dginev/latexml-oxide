@@ -51,6 +51,15 @@ strip() { sed 's/\x1b\[[0-9;]*m//g'; }
 errs() { strip <"$1" | grep -cE '(Error|Fatal):[A-Za-z_/]+:' ; }
 first() { strip <"$1" | grep -E '(Error|Fatal):[A-Za-z_/]+:' | head -1 | cut -c1-90; }
 
+# Third-party files the repository does not hold (docs/ENVIRONMENT.md, LATEXML_VENDORED_FIXTURES) are found first
+# on TEXINPUTS when a local copy of this topic's folder exists, as the guards find them.
+root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || true)
+vdir=""
+if [[ -n $root ]]; then
+  vdir="${LATEXML_VENDORED_FIXTURES:-$root/background/vendored-fixtures}/$(realpath --relative-to="$root" "$dir")"
+  [[ -d $vdir ]] || vdir=""
+fi
+
 rc=0
 printf '%-8s %-8s %5s' status expect rust
 [[ $PERL == 1 ]] && printf ' %5s' perl
@@ -73,7 +82,8 @@ for tex in "$dir"/*.tex; do
   preload_args=(--preload="$preload")
   rust_args=("${preload_args[@]}")
   [[ $preload == none ]] && preload_args=() && rust_args=(--noincludestyles)
-  ( cd "$dir" && timeout 120 "$BIN" --nocomments --timeout=100 "${rust_args[@]}" \
+  ( cd "$dir" && { [[ -z $vdir ]] || export TEXINPUTS="$vdir//:${TEXINPUTS:-}"; } &&
+    timeout 120 "$BIN" --nocomments --timeout=100 "${rust_args[@]}" \
       --dest="$OUT/$name.xml" "$name.tex" >"$OUT/$name.stderr" 2>&1 )
   rust=$(errs "$OUT/$name.stderr")
   # No XML is a failure, never a clean pass (fail toward flagging).

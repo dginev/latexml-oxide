@@ -1,0 +1,15 @@
+% witness: arXiv 2601.16039 (47 multi-label `\zcref`), 2604.09135 (12)
+% oracle:  pdflatex 0 errors (two runs); "A sections 1 and 2. B sections 1 to 3. C section 1 and equation (1)."
+% engines: rust ZREFCLEVER r0 = "A sections 2 and 1. B sections 1, 2 and 3. C sections 1 and (1)."; r1 = "… C section 1
+%          and equation (1)." (each run of one type named)
+% expect:  0 errors; zref-clever's `sort` and `comp` (zref-clever.sty:3517-3800) — not modelled (row ZREFSORT,
+%          OXIDIZED_DESIGN_DIVERGENCES #1309)
+% status:  RED
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+A \zcref{sec:b,sec:a}. B \zcref{sec:a,sec:b,sec:c}. C \zcref{sec:a,eq:x}.
+\section{A}\label{sec:a}
+\begin{equation}x\label{eq:x}\end{equation}
+\section{B}\label{sec:b}
+\section{C}\label{sec:c}
+\end{document}
