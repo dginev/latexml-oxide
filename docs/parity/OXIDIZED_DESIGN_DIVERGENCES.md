@@ -12957,8 +12957,8 @@ begin and end code still run for their effects around the binding's proof, their
 `perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects`). Unlike an `{abstract}`'s, the begin code
 may take optional parameters alone, given the call's `[opt]` or its default (repro
 `abstract_class_begin_code_with_optional_parameter_stays_out.tex`). The end code first reopens the groups the begin
-code left open, `\begingroup` or `{`, bottom first; an environment's `\end` then finds no `\@currenvir` and is undone
-(repro `amsthm_proof_copy_end_code_closes_its_begin_groups.tex`). The lock covers the
+code left open, `\begingroup` or `{`, bottom first; an environment it opened other than `{trivlist}` finds no `\@currenvir`
+at its `\end`, and that end code is undone (row REPLAYENDENV; repro `amsthm_proof_copy_end_code_closes_its_begin_groups.tex`). The lock covers the
 names `\proof`/`\endproof` only: a file's `\newtheorem{proof}` after amsthm still defines the `\begin{proof}` that
 `\begin` looks up first and makes a `<theorem>`. Under the raw-class lever 86 papers had lost every proof (smfart 72,
 ijmart 11, smfbook 3; witnesses 1711.11547, 1902.02049, 2108.12000); without the lever the copies in papers' own classes
