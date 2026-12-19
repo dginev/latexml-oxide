@@ -4,7 +4,7 @@
 %   defined for every profile, so a raw-loaded amsmath copy took the Unicode branch, whose
 %   `\Umathch@#1#2#3#4"#5"#6\Umathch@` finds no `"` in our `\meaning` and reads on (EOFPUTBACK, DG 2026-11-26).
 %   Fix: latex_constructs_rust_only.rs `define_unicode_math_primitives`, called under a Unicode-engine profile or
-%   by unicode-math only. Was luatex-profile/umath_primitives_undefined_under_pdftex_red.tex.
+%   by unicode-math or fontspec only. Was luatex-profile/umath_primitives_undefined_under_pdftex_red.tex.
 % witness: 2302.01695 (amsmath_iop.sty:432-447); amsmath copies in 1504.03674, 1605.09748, 1801.10603
 % oracle:  pdflatex -no-shell-escape 0 `!`, "[U][U] [pdfTeX branch] []"; Perl 0 errors
 % engines: rust=0 errors, "[D][D] [macro:->] [\Umathcode … \Umathcodenum ]" (EOFPUTBACK 2026-11-26, MAIN1403)

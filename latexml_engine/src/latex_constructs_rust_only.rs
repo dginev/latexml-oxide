@@ -471,8 +471,9 @@ LoadDefinitions!({
     }
     allocate_ptex_format_registers()?;
   });
-  // XeTeX/LuaTeX math-code primitives: pdfTeX has none, so only a Unicode-engine profile defines them
-  // (`define_unicode_math_primitives`); `\ifx\Umathcharnumdef\@undefined` takes its pdfTeX branch (amsmath.sty:431).
+  // XeTeX/LuaTeX math-code primitives: pdfTeX has none, so only a Unicode-engine profile (or unicode-math, fontspec)
+  // defines them (`define_unicode_math_primitives`); `\ifx\Umathcharnumdef\@undefined` takes its pdfTeX branch
+  // (amsmath.sty:431).
   if unicode_engine_profile() {
     define_unicode_math_primitives()?;
   }
@@ -1786,8 +1787,8 @@ pub(crate) fn allocate_ptex_format_registers() -> Result<()> {
 }
 
 /// The XeTeX/LuaTeX math-code primitives (LuaTeX manual §7.3), which pdfTeX lacks and packages probe
-/// (amsmath.sty:431): defined only by a Unicode-engine profile, unicode-math or fontspec (OD #168). Post-dump,
-/// never in pdftex.rs: latex.ltx:14662 probes `\Umathcode` too (greek_test).
+/// (amsmath.sty:431; its copy in 2302.01695): defined only by a Unicode-engine profile, unicode-math or fontspec
+/// (OD #168). Post-dump, never in pdftex.rs: latex.ltx:14662 probes `\Umathcode` too (greek_test).
 pub fn define_unicode_math_primitives() -> Result<()> {
   DefPrimitive!("\\Umathcode Number SkipKeyword:= Number Number Number", sub[(_a,_b,_c,_d)] {});
   DefPrimitive!("\\Umathchardef DefToken SkipSpaces SkipKeyword:= Number Number Number", sub[(cs,_c,_f,_u)] {

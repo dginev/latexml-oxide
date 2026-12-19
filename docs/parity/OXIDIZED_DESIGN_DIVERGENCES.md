@@ -4499,8 +4499,8 @@ persona `\RequireXeTeX` still installs XeTeX's inter-character setters (`\XeTeXc
 `\XeTeXinterchartokenstate`; `iftex_sty.rs:82`, `:111-125`; ex-#220 below). The XeTeX/LuaTeX math-code primitives
 (`\Umathcode` … `\Umathcodenum`) exist only under a Unicode persona or once unicode-math or fontspec, which need one,
 is loaded: amsmath.sty:431,688 tests `\Umathcharnumdef`, and its copy amsmath_iop.sty:432-447 (2302.01695) took the
-Unicode branch under pdfTeX, its `\Umathch@` reading on for a `"` our `\meaning` lacks. A raw amsmath copy loaded after
-fontspec still takes that branch. Their assignments, font-table bookkeeping, are absorbed with their full syntax
+Unicode branch under pdfTeX, its `\Umathch@` reading on for a `"` our `\meaning` lacks. After fontspec a raw package's
+Unicode branch (amsmath copies, rmathbr) is taken, as before (row UMATHSIBLINGS). Their assignments, font-table bookkeeping, are absorbed with their full syntax
 (fspdefault.tex:386+, physics2.sty:76-79, fixdif.sty:38-39; repros `backend-persona/umath_primitives_*`).
 **Perl**: one engine identity; `\batchmode`…`\errorstopmode` no-ops; no TU fontmap; no `\directlua`.
 **Code.** `latexml_package/src/package/latexml_sty/mod.rs` (`:1525 set_l3sys_engine`, `:1467
