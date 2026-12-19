@@ -469,11 +469,9 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
-      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (the author card
-           shows it at rest), nor one in another note's content box (A&A \tablefoottext: its text shows inline in the
-           parent; an unmarked note, f:field-note-shown, f:document-note-shown, has no box), nor one in an <a>: each
-           term tests a template emitting one (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl
-           personname, contacts, pubnote). -->
+      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's, nor one in another
+           note's content box (its text inline there; an unmarked note has none), nor one in an <a> (each term tests a
+           template emitting one). -->
       <xsl:variable name="popover"
                     select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
                             and not(ancestor::ltx:creator)
