@@ -1,0 +1,22 @@
+% mechanism: fontspec needs XeTeX or LuaTeX, as unicode-math does, so a fontspec document may set the math-code
+%   primitives directly; fontspec_sty.rs calls `define_unicode_math_primitives` after its tuenc.def identity window,
+%   as unicode_math_sty.rs does. Sibling of umath_primitives_undefined_under_pdftex (no fontspec: undefined).
+% witness: synthetic (review RC2T3 K probe u5)
+% oracle:  xelatex -no-shell-escape 0 `!`, "Text + x done [Unicode branch]." (pdflatex: fontspec refuses the engine)
+% engines: rust 2dd1d374eb1 = 4 errors, junk `=”7 ”1 ”03B1` in the paragraph, "[pdfTeX branch]"; MAIN1403 0 errors
+% expect:  0 errors; the Unicode branch; no junk
+% status:  RED (2dd1d374eb1) -> GREEN (pk/UMATHPDFTEX round 2)
+% row:     errors 0
+% row:     has `done [Unicode branch].</p>`
+% row:     lacks `03B1`
+\documentclass{article}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\Umathchardef\myalpha="7 "1 "03B1
+\Umathcode`\x="7 "1 `\x
+\makeatletter
+\ifx\Umathcharnumdef\@undefined \def\y{pdfTeX branch}\else \def\y{Unicode branch}\fi
+\makeatother
+\begin{document}
+Text $\myalpha + x$ done [\y].
+\end{document}
