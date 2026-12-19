@@ -64,12 +64,15 @@ LoadDefinitions!({
   // `left` set in its box (empheq.sty:147-149 `\savebox…{$\EQ_left_side:…$}`), digested on its own at `align_state` as
   // outside the alignment (tex.web §309, 1000000) plus the box's brace (§357): no tab or `\cr` of `left` ends the cell,
   // a bare tab is the stray-`&` Error (§1128 "Misplaced"), an alignment of `left`'s own (`pmatrix`) takes its tabs.
-  // `\\` and `\tabularnewline` break a line there, as `\multicolumn` lets them in a `p` cell (tex_tables.rs).
+  // `\\` and `\tabularnewline` break a line there, as `\multicolumn` lets them in a `p` cell (tex_tables.rs). The box's
+  // math is a `$…$` of its own: an author's `$` there sets text between formulas (tex_math.rs `\lx@math@in@hbox`;
+  // `left={H(u)$=$\empheqlbrace}`, 2111.01827).
   DefPrimitive!("\\lx@empheq@box{}", sub[(left)] {
     let newline = T_CS!("\\lx@newline");
     let tokens = Tokens!(
       T_CS!("\\begingroup"),
       T_CS!("\\lx@empheq@formula"),
+      T_CS!("\\lx@math@in@hbox"),
       Tokens!(T_CS!("\\let"), T_CS!("\\\\"), newline, T_CS!("\\let"), T_CS!("\\tabularnewline"), newline),
       left,
       T_CS!("\\endgroup")
