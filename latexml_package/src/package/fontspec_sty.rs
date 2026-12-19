@@ -57,6 +57,11 @@ LoadDefinitions!({
     }
     RawTeX!(r"\let\@fontenc@load@list\lx@saved@fontenc@load@list\let\lx@saved@fontenc@load@list\@undefined");
   }
+  // fontspec needs XeTeX or LuaTeX, as unicode-math does, so its documents set the math-code primitives directly
+  // (`\Umathchardef`, `\Umathcode`; xelatex 0 errors). A raw amsmath copy loaded later takes its Unicode branch.
+  if !is_defined("\\Umathcode") {
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?;
+  }
   RawTeX!(r"\renewcommand\encodingdefault{TU}\fontencoding{TU}%
 \begingroup\let\@elt\relax\xdef\@fontenc@load@list{\@fontenc@load@list\@elt{TU}}\endgroup");
   // fontspec-luatex.sty:3980 `\DeclareTextFontCommand{\strong}{\strongenv}`;

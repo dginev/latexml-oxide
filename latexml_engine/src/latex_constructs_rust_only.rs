@@ -1785,14 +1785,9 @@ pub(crate) fn allocate_ptex_format_registers() -> Result<()> {
   Ok(())
 }
 
-/// The XeTeX/LuaTeX math-code primitives (LuaTeX manual §7.3): `\Umathcode`, `\Umathchardef`, `\Umathcharnumdef`,
-/// `\Udelcode`, `\Udelimiter`, `\Uradical`, `\Umathcodenum`. pdfTeX has none, and packages probe them to pick an
-/// engine branch (amsmath.sty:431,688 `\ifx\Umathcharnumdef\@undefined`; its copy amsmath_iop.sty:432-447 in
-/// 2302.01695, which took the Unicode branch under the pdfTeX persona), so only a Unicode-engine profile (latex.rs
-/// load, latexml.sty `luatex`/`xetex`) or unicode-math, which needs that engine, defines them. Their assignments are
-/// font-table bookkeeping with no XML meaning, absorbed with their full syntax (fontsetup's fspdefault.tex:386+,
-/// physics2.sty:76-79, fixdif.sty:38-39 under unicode-math; keytheorems/elpres manuals). Post-dump, never in
-/// pdftex.rs: latex.ltx:14662 probes `\Umathcode` too, and a pre-format definition built a TU format (greek_test).
+/// The XeTeX/LuaTeX math-code primitives (LuaTeX manual §7.3), which pdfTeX lacks and packages probe
+/// (amsmath.sty:431): defined only by a Unicode-engine profile, unicode-math or fontspec (OD #168). Post-dump,
+/// never in pdftex.rs: latex.ltx:14662 probes `\Umathcode` too (greek_test).
 pub fn define_unicode_math_primitives() -> Result<()> {
   DefPrimitive!("\\Umathcode Number SkipKeyword:= Number Number Number", sub[(_a,_b,_c,_d)] {});
   DefPrimitive!("\\Umathchardef DefToken SkipSpaces SkipKeyword:= Number Number Number", sub[(cs,_c,_f,_u)] {
