@@ -1,0 +1,47 @@
+% The trivlist of a refused class proof's begin code, replayed for its effects (OD #596), numbers no list ids: the
+% list-id counters (`\c@@itemize<r>`, Perl latex_constructs.pool.ltxml:1327-1359) go back after the replay, and a
+% level the replay first reached is left unstepped (the proof in an item, then a list nested in it).
+% witness: 1410.0062, 0705.0395 (lists after a proof); review RC2T3 part C S1
+% oracle:  pdflatex 0 errors; Perl (no lock, the class's own trivlist proof) numbers the lists as base does (the
+%          review's run of the first five)
+% engines: rust base 7f4882e6ca0 (no replay) S1.I1-I3, S1.I4 (enumerate), S1.I5, S1.I5.i1.I1, S2.I1;
+%          round 1 (69c63ffd78c) S1.I1, S1.I3, S1.I4, S1.I6 (enumerate), S1.I7, S1.I7.i1.I2, S2.I1
+% expect:  0 errors, 0 warnings; base's ids
+% status:  RED (69c63ffd78c) -> GREEN (AMSTHMCOPYQED r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<itemize xml:id="S1.I2"> <item xml:id="S1.I2.i1"`
+% row:     has `<itemize xml:id="S1.I3"> <item xml:id="S1.I3.i1"`
+% row:     has `<enumerate xml:id="S1.I4"> <item xml:id="S1.I4.i1"`
+% row:     has `<itemize xml:id="S1.I5.i1.I1"> <item xml:id="S1.I5.i1.I1.i1"`
+% row:     has `<itemize xml:id="S2.I1"> <item xml:id="S2.I1.i1"`
+\begin{filecontents*}[overwrite]{aslcopy.cls}
+\ProvidesClass{aslcopy}
+\LoadClass{article}
+\providecommand\@addpunct[1]{#1}
+\newcommand{\qedsymbol}{QED}
+\newcommand{\proofname}{Proof}
+\DeclareRobustCommand{\qed}{\ifmmode\else\leavevmode\unskip\penalty9999 \hbox{}\nobreak\hfill\fi\quad\hbox{\qedsymbol}}
+\newenvironment{proof}[1][\proofname]{\par\let\oldqedsymbol\qedsymbol\normalfont
+  \trivlist\item[\hskip\labelsep\scshape #1\@addpunct{.}]\ignorespaces
+}{\qed\endtrivlist\global\let\qedsymbol\oldqedsymbol}
+\end{filecontents*}
+\documentclass{aslcopy}
+\begin{document}
+\section{A}
+\begin{itemize}\item a\end{itemize}
+\begin{proof}
+Body with a list:
+\begin{itemize}\item b\end{itemize}
+end.
+\end{proof}
+\begin{itemize}\item d\end{itemize}
+\begin{proof}Plain.\end{proof}
+\begin{enumerate}\item e\end{enumerate}
+\begin{itemize}\item g \begin{proof}In an item.\end{proof}
+\begin{itemize}\item n\end{itemize}
+\end{itemize}
+\section{B}
+\begin{itemize}\item f\end{itemize}
+\end{document}
