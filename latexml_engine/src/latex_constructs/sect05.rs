@@ -3751,7 +3751,7 @@ fn replay_dropped_class_code(
       journal.keep();
     }
   }
-  restore_list_id_counters(&list_ids)?;
+  let list_ids_restored = restore_list_id_counters(&list_ids);
   // groups left open, or groups of the document the body closed (a stray `\egroup` closing the replay's group
   // early, whose own `}` then closed the document's `{frontmatter}`)
   let unbalanced = get_frame_depth() as isize - depth as isize;
@@ -3780,6 +3780,8 @@ fn replay_dropped_class_code(
       assign_value(key, value, Some(Scope::Global));
     }
   }
+  // propagated only once the replay flag and the locks are back, so a failed restore cannot leave later replays skipped
+  list_ids_restored?;
   if let Some(meaning) = dropped_meaning
     && !same_meaning(lookup_meaning(&dropped).as_ref(), Some(&meaning))
   {
