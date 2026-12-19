@@ -197,6 +197,8 @@ LoadDefinitions!({
     // `perfect_kernel_batch55::uchar_primitive_and_expl3_alias` (luatex),
     // `perfect_kernel_batch56::unicode_engine_primitives_stay_undefined_under_pdftex`.
     define_uchar()?;
+    // The format's load defines them only when the profile precedes it (a preload); this covers a later option.
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?;
     DefMacro!("\\primitive Token", sub[(token)] { Ok(Tokens::new(vec![token])) });
     // LuaTeX manual §2.8.3 `\csstring`: like `\string` but without the escape
     // character (`\csstring\\` is a lone catcode-12 `\`; abntexto-uece.tex:49
@@ -682,6 +684,7 @@ LoadDefinitions!({
     );
     RawTeX!(r"\let\UseRawInputEncoding\relax"); // latex.ltx:22256, as under `luatex`
     define_uchar()?;
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?; // as under `luatex`
     // XeTeX's version primitives (xetex.web: `\XeTeXversion` an integer, `\XeTeXrevision`
     // expanding to the revision string); l3sys and iftex probe them.
     DefRegister!("\\XeTeXversion" => Number::new(0), readonly => true);

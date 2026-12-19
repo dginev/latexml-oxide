@@ -390,6 +390,7 @@ macro_rules! concerns {
 concerns! {
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
+  backend_persona => "backend-persona",
   boxes_groups => "boxes-groups",
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",

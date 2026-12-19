@@ -1,0 +1,25 @@
+% mechanism: the XeTeX/LuaTeX math-code primitives \Umathcode, \Umathchardef, \Umathcharnumdef, \Udelcode,
+%   \Udelimiter, \Uradical, \Umathcodenum (LuaTeX manual §7.3) are undefined under pdfTeX, and packages test for
+%   them: amsmath.sty:431 (and :688) picks its `\dots` look-ahead by `\ifx\Umathcharnumdef\@undefined`. They were
+%   defined for every profile, so a raw-loaded amsmath copy took the Unicode branch, whose
+%   `\Umathch@#1#2#3#4"#5"#6\Umathch@` finds no `"` in our `\meaning` and reads on (EOFPUTBACK, DG 2026-11-26).
+%   Fix: latex_constructs_rust_only.rs `define_unicode_math_primitives`, called under a Unicode-engine profile or
+%   by unicode-math only. Was luatex-profile/umath_primitives_undefined_under_pdftex_red.tex.
+% witness: 2302.01695 (amsmath_iop.sty:432-447); amsmath copies in 1504.03674, 1605.09748, 1801.10603
+% oracle:  pdflatex -no-shell-escape 0 `!`, "[U][U] [pdfTeX branch] []"; Perl 0 errors
+% engines: rust=0 errors, "[D][D] [macro:->] [\Umathcode … \Umathcodenum ]" (EOFPUTBACK 2026-11-26, MAIN1403)
+% expect:  0 errors; "[U][U] [pdfTeX branch] []"
+% status:  RED (MAIN1403) -> GREEN (pk/UMATHPDFTEX)
+% row:     errors 0
+% row:     has `<p>[U][U] [pdfTeX branch] []</p>`
+\documentclass{article}
+\makeatletter
+\ifx\Umathcharnumdef\@undefined \def\x{pdfTeX branch}\else
+  \Umathcharnumdef\@tempa\Umathcodenum`1\relax
+  \edef\x{\meaning\@tempa}\fi
+\def\t#1{\ifdefined#1\string#1\space\fi}
+\makeatother
+\begin{document}
+[\ifx\Umathcharnumdef\undefined U\else D\fi][\ifx\Umathcodenum\undefined U\else D\fi]
+[\x] [\t\Umathcode\t\Umathchardef\t\Umathcharnumdef\t\Udelcode\t\Udelimiter\t\Uradical\t\Umathcodenum]
+\end{document}

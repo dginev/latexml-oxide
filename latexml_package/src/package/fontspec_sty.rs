@@ -44,7 +44,9 @@ LoadDefinitions!({
         (token, meaning)
       })
       .collect();
-    RawTeX!(r"\def\XeTeXrevision{}\chardef\XeTeXversion=0 \expandafter\let\csname tex_Umathcode:D\endcsname\Umathcode
+    // The persona has no `\Umathcode` (`define_unicode_math_primitives`): `\mathcode` stands in, defined, for the gate.
+    RawTeX!(r"\def\XeTeXrevision{}\chardef\XeTeXversion=0
+\expandafter\let\csname tex_Umathcode:D\expandafter\endcsname\ifdefined\Umathcode\Umathcode\else\mathcode\fi
 \let\lx@saved@fontenc@load@list\@fontenc@load@list");
     latexml_sty::install_unicode_format_encoding()?;
     for (token, meaning) in identity {
