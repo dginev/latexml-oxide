@@ -82,3 +82,22 @@ fn batchcjkbox_depedge_over_cjk_words_measures() {
     r#"<p xml:id="p1.1">W:51.66678pt.</p>"#,
   );
 }
+
+/// An authblk minipage name with a `{CJK*}` part keeps it whole, as pdflatex prints "Ann Able (张嘉)" (base: the name cut
+/// at "(", the CJK part dropped with 1 Warning, when the environment's `\par` split the minipage's line).
+#[test]
+fn batchcjkbox_authblk_minipage_cjk_name_is_whole() {
+  let (log, xml) = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/class-bindings/author_one_block/authblk_minipage_cjk_name_cut_at_the_parenthesis_red.tex"
+  ));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    super::perfect_kernel_batch84b::creators(&xml),
+    vec![vec![
+      "Ann Able (张嘉)".to_string(),
+      "email=ann@x.org".to_string(),
+      "affiliation=Univ X".to_string(),
+    ]],
+    "{xml}"
+  );
+}

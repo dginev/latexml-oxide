@@ -184,7 +184,8 @@ fn apxproof_wrapper_ends_with_the_block() {
 
 /// No-regression guard (the brief's control row): under CJKutf8's byte mouth the file's loop already covers every
 /// byte and the wrapper does nothing. pdflatex prints "Theorem 1. 定理 café. / Proof. 证明 naïve – done. / Appendix
-/// 附录 café – x."; CJKBOX made the appendix line one paragraph with its spaces. A paragraph `{CJK}` starts still loses
+/// 附录 café – x."; CJKBOX made the appendix line one paragraph with its spaces and the proof line "证明 naïve" (was
+/// "证明naïve"), both = pdflatex. A paragraph `{CJK}` starts still loses
 /// the space after it ("定理café"; row CJKPARSTART, KNOWN_PERL_ERRORS 1489).
 #[test]
 fn apxproof_cjkutf8_appendix_text_unchanged() {

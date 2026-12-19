@@ -1,5 +1,5 @@
 //! Guards for batch P21e (OD #993 P2-1c, scoped): the events' walker reads a paragraph's list as no group only at the
-//! block's own level — the `{CJK*}` repack of 2608.21138 (`perfect_kernel_batchp21c`). A paragraph inside a box's body
+//! block's own level (P21c's no-group branch, 2608.21138). A paragraph inside a box's body
 //! (a minipage, a `\parbox`) stays a group, as before P21c: read as no group, the mark's group became the box, whose span
 //! reaches the box's unshown arguments and whose run took a contact's markup (`events/mod.rs` `paragraph_is_no_group`).
 //! The repros compile clean with pdflatex (TL 2025); the guards assert every creator's name and contacts, in order, the
