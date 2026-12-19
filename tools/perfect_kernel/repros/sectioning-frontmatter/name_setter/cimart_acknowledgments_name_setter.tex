@@ -1,0 +1,11 @@
+% witness: 2606.20584 (a cimart.cls copy routed to OmniBus; :194 \acknowledgmentsname a one-argument setter)
+% oracle:  pdflatex 0 errors
+% engines: MAIN1399 6 errors "Argument of \abstractname / \acknowledgmentsname has an extra }"
+% expect:  0 errors; the acknowledgements "We thank X." kept, no heading word read from the setter
+% status:  GREEN (EBAMSNAME)
+\documentclass{cimart}
+\abstract{Our abstract.}
+\begin{document}
+\acknowledgments{We thank X.}
+Body.
+\end{document}

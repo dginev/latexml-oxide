@@ -1,0 +1,12 @@
+% witness: 2605.07806 (main.tex:22 `\usepackage[letterpaper, margin=1in]{geometry}`, :77 `\usepackage[margin=1 in]{geometry}`)
+% oracle:  pdflatex 0 errors (latex.ltx:18431 `\@if@pti@ns` zaps the repeat's list: `margin=1in`, already loaded)
+% engines: Perl clean (an Info "Option clash for file geometry.sty"); rust MAIN1399 1 Error "Option clash for package
+%          geometry: options 'margin=1 in' of a repeat load dropped"
+% expect:  0 errors, 0 warnings; "Geometry twice."
+% status:  RED (MAIN1399) -> GREEN (GEOMZAP: repeat-load options compared space-zapped)
+\documentclass{article}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage[margin=1 in]{geometry}
+\begin{document}
+Geometry twice.
+\end{document}

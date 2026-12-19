@@ -687,7 +687,31 @@ pub fn abandon_argument_at_par(par: Token, inserted: bool) {
 /// §395): a right brace met while a macro's arguments are read, delimited or not.
 #[inline]
 pub fn is_extra_brace_in_argument(token: &Token) -> bool {
-  token.get_catcode() == Catcode::END && scanner_status() == ScannerStatus::Matching
+  token.get_catcode() == Catcode::END
+    && scanner_status() == ScannerStatus::Matching
+    && !brace_taken_in_bib_field()
+}
+
+/// Bound while a `.bib` is digested (latexml_engine bibtex.rs `{bibtex@bibliography}`), to each `{bib@entry}`'s key.
+pub const BIB_FIELD_DATA: &str = "lx@bib@field@data";
+
+/// In a `.bib` field ([`BIB_FIELD_DATA`]) a `}` met by an argument scan is taken as the argument, as Perl's readArg
+/// does (Gullet.pm:732), with a Warning: a field is data arXiv's build never reads (OXIDIZED_DESIGN_DIVERGENCES #1335).
+#[cold]
+fn brace_taken_in_bib_field() -> bool {
+  let Some(key) = lookup_value(BIB_FIELD_DATA) else {
+    return false;
+  };
+  let cs = gullet!().warning_index;
+  let cs = cs.map(|cs| cs.to_string()).unwrap_or_default();
+  Warn!(
+    "malformed",
+    "}",
+    s!(
+      "Argument of {cs} has an extra }} in a field of bibliography entry '{key}'; the }} is taken as the argument"
+    )
+  );
+  true
 }
 
 /// A macro's argument scan met a `}` ([`is_extra_brace_in_argument`]): "Argument of \x has an extra }", the `}` put

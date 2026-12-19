@@ -1,0 +1,13 @@
+% witness: synthetic (review RC2REGR B1); the siblings of 2606.20584's cimart.cls:133-143 one-argument setter
+% oracle:  pdflatex 0 errors "Abstrakt Our abstract. Body [1]. Lit [1] K. Item."
+% engines: MAIN1399 name="Abstrakt", "Lit"; EBAMSNAME r1 name="Abstract" (an optional-only name taken for a setter)
+% expect:  0 errors; the abstract named "Abstrakt", the bibliography titled "Lit"
+% status:  GREEN (EBAMSNAME r2)
+\documentclass{article}
+\renewcommand\abstractname[1][Abstrakt]{#1}
+\renewcommand\refname[1][Lit]{#1}
+\begin{document}
+\begin{abstract}Our abstract.\end{abstract}
+Body \cite{k}.
+\begin{thebibliography}{9}\bibitem{k} K. Item.\end{thebibliography}
+\end{document}

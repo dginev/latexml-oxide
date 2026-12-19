@@ -1,0 +1,6 @@
+\ProvidesPackage{zpopt}
+\def\zpopt@seen{no}
+\DeclareOption{a4paper}{\def\zpopt@seen{yes}}
+\DeclareOption*{}
+\ProcessOptions\relax
+\newcommand\zpseen{\zpopt@seen}

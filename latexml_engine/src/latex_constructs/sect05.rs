@@ -1945,10 +1945,19 @@ pub(crate) fn load() -> Result<()> {
   // list, whose end the lock refused, left open over the whole paper (cond-mat0105361).
   AssignValue!("\\endabstract:locked@files" => true, Some(Scope::Global));
   DefMacro!("\\maybe@end@abstract", "\\lx@end@abstract");
-  DefMacro!(
-    "\\lx@abstract@name",
-    "\\format@title@abstract{\\abstractname}"
-  ); // Redefine
+  // Perl `\format@title@abstract{\abstractname}` (latex_constructs.pool.ltxml:1153); a class's field setter
+  // `\abstractname` (`name_reads_arguments`, cimart.cls:185, 2606.20584) is not read: the kernel's name instead.
+  // A closure (so `\meaning` differs from Perl's body): the test is on `\abstractname`'s parameters, no TeX conditional.
+  DefMacro!("\\lx@abstract@name", sub[_args] {
+    let mut tokens = vec![T_CS!("\\format@title@abstract"), T_BEGIN!()];
+    if name_reads_arguments(&T_CS!("\\abstractname")) {
+      tokens.extend(Explode!("Abstract"));
+    } else {
+      tokens.push(T_CS!("\\abstractname"));
+    }
+    tokens.push(T_END!());
+    Ok(Tokens::new(tokens))
+  }); // Redefine
   DefMacro!("\\abstractname", "Abstract");
   // Perl: `\format@title@abstract{}` -> `#1` (identity). SURPASS (html_feedback#6870,
   // OXIDIZED_DESIGN_DIVERGENCES #121): this hook is the designated place to format the
@@ -5875,7 +5884,8 @@ fn speculative_run_read(
 }
 
 /// Runs a title-page deposit (`tokens`, [`title_page_deposit_tokens`]) as `\lx@deposit@maketitle` keeps it: what it
-/// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error.
+/// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error (the groups,
+/// conditionals and box lists it left open then closed).
 fn run_title_page_deposit(
   tokens: Tokens,
   out: &mut Vec<Digested>,
@@ -5896,7 +5906,11 @@ fn run_title_page_deposit(
   let deposit = digest(tokens);
   AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
   let mut deposit_inserts = take_deposit_inserts();
-  let ran_away = start.ran_away(deposit.is_err())?;
+  // (a deposit dropped for its errors closes the groups and conditionals it left open, as a runaway's does: psta.cls
+  // :1009's `\@maketitle#1` reads its `{}` as the language of `\selectlanguage`, whose garbled `\languagename` and
+  // open group spoilt every later caption, 2605.25168)
+  let dropped = deposit.is_ok() && hold.errors_raised() > 0;
+  let ran_away = start.ends(deposit.is_err(), dropped)?;
   let deposit = match deposit {
     Ok(deposit) => deposit,
     Err(_) if ran_away => Digested::default(),
@@ -5963,10 +5977,13 @@ impl TitleRunStart {
   /// Whether the run raised a runaway limit: then unlatched with its stash (`unlatch_runaway_fatal`) and, when its
   /// `Err` unwound the run (`erred`), the groups, box lists and conditionals it left open closed. Called before the
   /// run's `DiagnosticsHold` is resolved, which must then discard.
-  fn ran_away(self, erred: bool) -> Result<bool> {
+  fn ran_away(self, erred: bool) -> Result<bool> { self.ends(erred, false) }
+
+  /// [`TitleRunStart::ran_away`], with what the run left open closed also when it is `dropped` for its errors.
+  fn ends(self, erred: bool, dropped: bool) -> Result<bool> {
     let runaway =
       !self.resource_fatal_before && resource_fatal_latched() && unlatch_runaway_fatal();
-    if !(runaway && erred) {
+    if !(runaway && erred) && !dropped {
       self.stomach.keep();
       return Ok(runaway);
     }
@@ -5985,7 +6002,7 @@ impl TitleRunStart {
     });
     self.stomach.restore();
     unwind_box_lists_to(self.boxes);
-    unwound.map(|()| true)
+    unwound.map(|()| runaway)
   }
 }
 

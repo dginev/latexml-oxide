@@ -1,0 +1,13 @@
+% witness: 2606.01986 (form row: the order of a row head's labels)
+% oracle:  amsmath.sty:1230-1236 `\label@in@display`: each later `\label` errs on the waiting one, "label 'a' will be lost" then "label 'c' will be lost", `d` made on the row; pdflatex (TL 2025) 2 `!` in that order, "See (1)." (newlabel d {1})
+% engines: rust base MAIN1399: 2 Errors naming `d` then `c` (the head reversed), `a` on the row; Perl the head in order
+% expect:  2 Errors (a, then c lost); `\eqref{d}` links S2.E1 "(1)"
+% status:  GREEN (AMSLABELS)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{a}\label{c}\label{d} x &= 1 , \\ y &= 2 . \end{align}
+See \eqref{d}.
+\end{document}

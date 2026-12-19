@@ -108,6 +108,8 @@ struct BblMeta {
 // (biblatex's own are global macros and lists; bound as they are, a rollback puts these back: `DocumentState`)
 /// The entry the `.bbl` is reading; replaced at every `\entry`, taken at its `\endentry`.
 static BBL_ENTRY: DocumentState<Option<BblEntry>> = DocumentState::new("biblatex_bbl_entry");
+/// The verbatim field the `.bbl` is reading: its name and the value so far, from `\verb{key}` to `\endverb`.
+static BBL_VERB: DocumentState<Option<(String, String)>> = DocumentState::new("biblatex_bbl_verb");
 /// The refsection's datalists; emptied by [`bbl_flush`] and at package load.
 static BBL_DATALISTS: DocumentState<BblDatalists> = DocumentState::new("biblatex_bbl_datalists");
 /// The `.bbl` read of the current `\printbibliography`; emptied by the last flush of the read and at package load.
@@ -3269,99 +3271,35 @@ LoadDefinitions!({
   // (the ar5iv binding also stashed it for the `\thebibliography` it rebuilt).
   DefMacro!("\\biblatex@bbl@preamble{}", "#1");
 
-  // Perl L371-397: \biblatex@verb{key}…\endverb captures a verbatim field
-  // that biblatex's .bbl emits in the form
-  //     \verb{key}
-  //     \verb VALUE
-  //     \endverb
-  // The first `\verb` is `\let`'d to `\biblatex@verb` and reads `{key}`;
-  // the second `\verb` then reads VALUE as a raw line; `\endverb` stores
-  // VALUE under key. Perl uses gullet->readRawLine + dynamic re-bind. Rust
-  // simulates the same effect with a single delimited macro that reads both
-  // `{key}` and "Until:\\endverb" — the captured body is everything between
-  // the first `\verb{key}` line and `\endverb`, including the second
-  // `\verb` token plus the URL chars. We strip the inner `\verb` token and
-  // surrounding whitespace before storing.
-  // Without this, \verb LEAKS the URL into body text — and consumes the
-  // first character (`h` of `http`) as a `{}` arg, producing the
-  // characteristic `ttp://…` corruption on egpaper_final.tex.
-  DefMacro!("\\biblatex@verb{} Until:\\endverb", sub[(key, body)] {
-    let key_str = key.to_string();
-    let body_toks = body.unlist();
-    // Skip leading whitespace + the inner `\verb` token + one space.
-    let mut start = 0usize;
-    while start < body_toks.len() {
-      let cc = body_toks[start].code;
-      if cc == Catcode::SPACE || cc == Catcode::EOL { start += 1; continue; }
-      break;
-    }
-    if start < body_toks.len() && body_toks[start].code == Catcode::CS {
-      // Skip the `\verb` CS token (or whatever CS leads — should be \verb).
-      start += 1;
-      // Skip following space tokens.
-      while start < body_toks.len() {
-        let cc = body_toks[start].code;
-        if cc == Catcode::SPACE || cc == Catcode::EOL { start += 1; continue; }
-        break;
+  // `\verb{key}` … `\endverb` (biblatex.sty:7915-7939, :8302-8304): each inner `\verb` reads the rest of its line raw,
+  // detokenized, so `\{_}` (2605.03828), `%`, `#`, `\href` (1004.4538) and `10.1162/EVCO_a_00133`'s `_` stay characters.
+  // Guard `perfect_kernel_batchebverbcap::bbl_verb_field_is_raw`.
+  DefMacro!("\\biblatex@verb{}", sub[(key)] {
+    let key = key.to_string().trim().to_string();
+    BBL_VERB.update(|field| *field = Some((key, String::new())));
+    Ok(Tokens!(T_CS!("\\begingroup"), T_CS!("\\let"), T_CS!("\\verb"), T_CS!("\\biblatex@verb@add")))
+  }, locked => true);
+  DefMacro!("\\biblatex@verb@add", {
+    let line = read_raw_line_decoded().unwrap_or_default();
+    let line = line.trim_end_matches([' ', '\r']);
+    let piece = line.strip_prefix(' ').unwrap_or(line).to_string();
+    BBL_VERB.update(|field| {
+      if let Some((_, value)) = field.as_mut() {
+        value.push_str(&piece);
       }
-    }
-    // Strip trailing whitespace.
-    let mut end = body_toks.len();
-    while end > start {
-      let cc = body_toks[end - 1].code;
-      if cc == Catcode::SPACE || cc == Catcode::EOL { end -= 1; continue; }
-      break;
-    }
-    // Sanitize: biblatex `\verb` is a verbatim primitive — its body is a
-    // literal string. The mouth tokenized chars with their normal catcodes
-    // (so `_` is SUB, `^` is SUPER, `#` is PARAM, etc.). Reset structural
-    // catcodes to OTHER so the captured string is the field's text, which the
-    // BibTeX reader reads verbatim (`doi`, `url`, `eprint`).
-    //
-    // Also detokenize CS tokens (e.g. `\href`, an inner `\verb`) and
-    // brace tokens to literal OTHER characters: biblatex .bbl files
-    // occasionally include `\verb \href{url}{label}` inside a `\verb`
-    // field (witness arXiv:1004.4538 entry 17, `\verb \href{...}{...}`
-    // wrapped across two `\verb` lines). Without detokenization the
-    // captured tokens later expand inside `\url{<body>}` and `\href`
-    // / `\verb` execute, pushing back tens of thousands of tokens and
-    // tripping the 650K PushbackLimit safety net.
-    //
-    // Witness cluster: ~29 papers/stage in next_warning_papers (Stages
-    // 15-20 v3) hit this on biblatex bbl `\verb 10.1162/EVCO_a_00133`.
-    let mut value_vec: Vec<Token> = Vec::with_capacity(end - start);
-    for tok in &body_toks[start..end] {
-      match tok.code {
-        Catcode::CS => {
-          // Spell out the CS name as OTHER chars, dropping the
-          // backslash: `\href` → `href`. (Matches the visible
-          // rendering of a verbatim URL.)
-          tok.with_str(|s| {
-            let name = s.strip_prefix('\\').unwrap_or(s);
-            for ch in name.chars() {
-              value_vec.push(T_OTHER!(&ch.to_string()));
-            }
-          });
-        },
-        Catcode::BEGIN | Catcode::END |
-        Catcode::SUB | Catcode::SUPER | Catcode::PARAM |
-        Catcode::ALIGN | Catcode::MATH | Catcode::ACTIVE => {
-          value_vec.push(tok.as_other());
-        },
-        _ => value_vec.push(*tok),
-      }
-    }
-    let value = Tokens::new(value_vec);
-    let name = key_str.trim().to_string();
-    if BBL_FIELDS.contains(&name.as_str()) {
-      let value = value.to_string();
-      with_bbl_entry(|entry| entry.fields.push((name, value)));
-    }
+    });
     Ok(Tokens::default())
   }, locked => true);
-  // \biblatex@endverb is consumed by the Until: delimiter on \biblatex@verb,
-  // but if it ever fires standalone (degenerate input), no-op it.
-  DefMacro!("\\biblatex@endverb", "", locked => true);
+  // (`\endverb` without its `\verb{key}` does nothing)
+  DefMacro!("\\biblatex@endverb", {
+    let Some((name, value)) = BBL_VERB.update(Option::take) else {
+      return Ok(Tokens::default());
+    };
+    if BBL_FIELDS.contains(&name.as_str()) {
+      with_bbl_entry(|entry| entry.fields.push((name, value)));
+    }
+    Ok(Tokens!(T_CS!("\\endgroup")))
+  }, locked => true);
 
   // Perl L400-408: \addbibresource{file,...} pushes onto biblatex_resources.
   // Then `\biblatex@saved@bibliography` is bound to whatever `\bibliography`

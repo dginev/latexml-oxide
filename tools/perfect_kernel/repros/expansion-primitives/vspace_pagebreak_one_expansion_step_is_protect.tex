@@ -1,0 +1,18 @@
+% witness: 2606.13758 (lineno copy's \vspace*{-10pt} printed "*-10pt"); synthetic one-step expansions
+% oracle:  pdflatex 0 `!`, "Above.Middle.Below." (latex.ltx:9214-9215, :9361: one step of \vspace, \vspace*,
+%   \pagebreak, \nopagebreak is \protect\X<space>; the argument stays in the text for the inner command)
+% engines: Perl 0 errors, prints "1cm[2]Middle." and "1ptBelow." (the step read the argument); rust base
+%   (aedcd547639) 4 errors, "1cm[2]Middle." + a page break, "1ptBelow."
+% expect:  0 errors, 0 warnings; "Above.", "Middle.", "Below." and no page break ([2] asks for none)
+% mechanism: \vspace, \pagebreak, \nopagebreak robust (sect12.rs, robust => true)
+% status:  RED (aedcd547639) -> GREEN (EBVSPACE)
+% guard:   perfect_kernel_batchebvspace::vspace_pagebreak_expand_once_to_protect_and_read_no_argument
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\expandafter\def\expandafter\c\expandafter{\vspace}%
+\expandafter\def\expandafter\d\expandafter{\pagebreak}%
+\expandafter\def\expandafter\e\expandafter{\nopagebreak}%
+\expandafter\def\expandafter\f\expandafter{\vspace*}%
+Above.\c{1cm}\d[2]\e Middle.\f{1pt}Below.
+\end{document}

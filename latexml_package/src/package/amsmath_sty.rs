@@ -109,6 +109,8 @@ fn ams_rearrangeable_bindings(
   if redirect_label {
     display_labels_wait_for_a_tag();
   }
+  let labels_silent = engine::latex_constructs::multiple_labels_silent();
+  let empties_df_label = engine::latex_constructs::display_empties_df_label();
   // ntheorem's `[amsmath,thmmarks]` `\endalign` tags the last row (ntheorem_sty.rs): the waiting label is made there.
   let last_row_tagged = redirect_label
     && lookup_bool("ntheorem_amsmath_option")
@@ -149,6 +151,18 @@ fn ams_rearrangeable_bindings(
       if redirect_label {
         props.insert(
           String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
+      if labels_silent {
+        props.insert(
+          String::from(engine::latex_constructs::LABELS_SILENT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
+      if empties_df_label {
+        props.insert(
+          String::from(engine::latex_constructs::EMPTIES_DF_LABEL_ATTRIBUTE),
           String::from("true"),
         );
       }
@@ -1687,6 +1701,12 @@ LoadDefinitions!({
     // #2835: snapshot the \shove* row overrides accumulated during THIS body's
     // digestion onto the whatsit — afterConstruct is deferred past sibling
     // multlines, so the shared global map cannot be read there.
+    use engine::latex_constructs::{
+      DISPLAY_EMPTIES_DF_LABEL, MULTIPLE_LABELS_SILENT, display_empties_df_label,
+      multiple_labels_silent,
+    };
+    whatsit.set_property(MULTIPLE_LABELS_SILENT, Stored::Bool(multiple_labels_silent()));
+    whatsit.set_property(DISPLAY_EMPTIES_DF_LABEL, Stored::Bool(display_empties_df_label()));
     let shoves = take_ams_shove_rows();
     if !shoves.is_empty() {
       whatsit
@@ -1701,7 +1721,10 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline}#1\\end{multline}",
   after_construct => sub[document, whatsit] {
-    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
+    let silent = whatsit.get_property_bool(engine::latex_constructs::MULTIPLE_LABELS_SILENT);
+    let empties = whatsit.get_property_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL);
+    let tagged = whatsit.get_property("tags").is_some();
+    engine::latex_constructs::multline_takes_carried_label(document, tagged, silent, empties)?;
     // Perl: lastChild->lastChild->lastChild->lastChild
     // equation > Math > XMath > XMArray
     let node = document.get_node();
@@ -1744,6 +1767,12 @@ LoadDefinitions!({
     // #2835: snapshot the \shove* row overrides accumulated during THIS body's
     // digestion onto the whatsit — afterConstruct is deferred past sibling
     // multlines, so the shared global map cannot be read there.
+    use engine::latex_constructs::{
+      DISPLAY_EMPTIES_DF_LABEL, MULTIPLE_LABELS_SILENT, display_empties_df_label,
+      multiple_labels_silent,
+    };
+    whatsit.set_property(MULTIPLE_LABELS_SILENT, Stored::Bool(multiple_labels_silent()));
+    whatsit.set_property(DISPLAY_EMPTIES_DF_LABEL, Stored::Bool(display_empties_df_label()));
     let shoves = take_ams_shove_rows();
     if !shoves.is_empty() {
       whatsit
@@ -1757,7 +1786,10 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline*}#1\\end{multline*}",
   after_construct => sub[document, whatsit] {
-    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
+    let silent = whatsit.get_property_bool(engine::latex_constructs::MULTIPLE_LABELS_SILENT);
+    let empties = whatsit.get_property_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL);
+    let tagged = whatsit.get_property("tags").is_some();
+    engine::latex_constructs::multline_takes_carried_label(document, tagged, silent, empties)?;
     let node = document.get_node();
     if let Some(array) = node.get_last_child()
       .and_then(|n| n.get_last_child())

@@ -1803,6 +1803,19 @@ pub const LABELS_WAIT_ATTRIBUTE: &str = "_labels_wait_for_a_tag";
 pub const ROW_TAGGED_ATTRIBUTE: &str = "_makes_display_tag";
 /// The label waiting on such a group, amsmath's `\df@label` (internal, removed by the row that takes it or the close).
 const WAITING_LABEL_ATTRIBUTE: &str = "_waiting_label";
+/// An align-family or `{gather}` group whose "Multiple \label's" error is silent
+/// ([`MULTIPLE_LABELS_SILENT`]); internal, removed as the group closes.
+pub const LABELS_SILENT_ATTRIBUTE: &str = "_multiple_labels_silent";
+/// amsmath's "Multiple \label's" is never raised, the later `\label` taking `\df@label`: autonum's `\label` empties
+/// `\df@label` first (autonum.sty:270; witnesses 2606.31769, 2606.10944). Global, set as autonum loads.
+pub const MULTIPLE_LABELS_SILENT: &str = "ams_multiple_labels_silent";
+/// An align-family or `{gather}` group set in empheq's `{AmSequation*}` ([`DISPLAY_EMPTIES_DF_LABEL`]); internal,
+/// removed as the group closes.
+pub const EMPTIES_DF_LABEL_ATTRIBUTE: &str = "_display_empties_df_label";
+/// The display is empheq's: every display empheq typesets is set in amsmath's `{equation*}` (`\begin{AmSequation*}`,
+/// empheq.sty:175-187), whose `\endmathdisplay` empties `\df@label` (amsmath.sty:2817), so a label still waiting at
+/// its end is lost (pdflatex `??`), never carried to the next display (witness 2606.06757). Local to the display.
+pub const DISPLAY_EMPTIES_DF_LABEL: &str = "ams_display_empties_df_label";
 /// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left.
 const CARRIED_LABEL: &str = "ams_carried_df_label";
 
@@ -1840,8 +1853,18 @@ fn label_node(document: &mut Document, mut node: Node, label: Option<String>) ->
   Ok(())
 }
 
-/// amsmath's "Multiple \label's" (amsmath.sty:1230-1236): a `\label` in a display while `\df@label` holds `lost`.
-fn multiple_labels_error(lost: &str) -> Result<()> {
+/// The display starting now takes its "Multiple \label's" silence ([`MULTIPLE_LABELS_SILENT`]) with it.
+pub fn multiple_labels_silent() -> bool { lookup_bool(MULTIPLE_LABELS_SILENT) }
+
+/// The display starting now is empheq's ([`DISPLAY_EMPTIES_DF_LABEL`]).
+pub fn display_empties_df_label() -> bool { lookup_bool(DISPLAY_EMPTIES_DF_LABEL) }
+
+/// amsmath's "Multiple \label's" (amsmath.sty:1230-1236): a `\label` in a display while `\df@label` holds `lost`;
+/// none where the display is `silent` ([`multiple_labels_silent`]).
+fn multiple_labels_error(lost: &str, silent: bool) -> Result<()> {
+  if silent {
+    return Ok(());
+  }
   let lost = lost.strip_prefix("LABEL:").unwrap_or(lost);
   Error!(
     "latex",
@@ -1880,7 +1903,10 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
         return Ok(false);
       }
       if let Some(lost) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) {
-        multiple_labels_error(&lost)?;
+        multiple_labels_error(
+          &lost,
+          group.get_attribute(LABELS_SILENT_ATTRIBUTE).is_some(),
+        )?;
       }
       // (`\label{}` stores an empty `\df@label`, which is `\@empty`: no label waits; 1508.05984)
       if label.strip_prefix("LABEL:").unwrap_or(label).is_empty() {
@@ -1929,7 +1955,10 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
   };
   let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
   if every_row && row.get_attribute("labels").is_some() {
-    multiple_labels_error(&label)?;
+    multiple_labels_error(
+      &label,
+      group.get_attribute(LABELS_SILENT_ATTRIBUTE).is_some(),
+    )?;
     return Ok(());
   }
   label_current_node(document, Some(label))
@@ -1947,6 +1976,9 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
 pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Result<()> {
   let mut group = document.get_node().clone();
   let _ = group.remove_attribute(LABELS_WAIT_ATTRIBUTE);
+  let _ = group.remove_attribute(LABELS_SILENT_ATTRIBUTE);
+  let empties_df_label = group.get_attribute(EMPTIES_DF_LABEL_ATTRIBUTE).is_some();
+  let _ = group.remove_attribute(EMPTIES_DF_LABEL_ATTRIBUTE);
   let mut rows = group.get_child_elements();
   rows.retain(|row| row.get_name() == "equation");
   // A marked row is the last real one: an `\intertext`/`\noalign` row after it is an `ltx:equation` here too.
@@ -1973,6 +2005,7 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
   });
   match last_row {
     Some(row) => label_node(document, row, Some(label)),
+    None if empties_df_label => Ok(()),
     None => {
       assign_value(CARRIED_LABEL, label, Some(Scope::Global));
       Ok(())
@@ -1982,20 +2015,28 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
 
 /// A `{multline}` or `{multline*}` built (its `ltx:equation` the current node's last child): its one tag (`tagged`,
 /// `\iftag@`) makes the label an earlier display left (`\rendmultline@`'s `\make@display@tag`, amsmath.sty:2631-2648),
-/// which its own `\label` meets with "Multiple \label's" instead. Untagged, it keeps the label for a later display.
-pub fn multline_takes_carried_label(document: &mut Document, tagged: bool) -> Result<()> {
-  if lookup_string(CARRIED_LABEL).is_empty() {
-    return Ok(());
-  }
-  let Some(equation) = document.get_node().get_last_child() else {
-    return Ok(());
-  };
-  if equation.get_attribute("labels").is_some() {
-    if let Some(label) = take_carried_label() {
-      multiple_labels_error(&label)?;
+/// which its own `\label` meets with "Multiple \label's" instead (none if `silent`, [`multiple_labels_silent`]).
+/// Untagged, it keeps the label for a later display, unless the display `empties_df_label`
+/// ([`display_empties_df_label`]).
+pub fn multline_takes_carried_label(
+  document: &mut Document,
+  tagged: bool,
+  silent: bool,
+  empties_df_label: bool,
+) -> Result<()> {
+  if !lookup_string(CARRIED_LABEL).is_empty()
+    && let Some(equation) = document.get_node().get_last_child()
+  {
+    if equation.get_attribute("labels").is_some() {
+      if let Some(label) = take_carried_label() {
+        multiple_labels_error(&label, silent)?;
+      }
+    } else if tagged {
+      label_node(document, equation, take_carried_label())?;
     }
-  } else if tagged {
-    label_node(document, equation, take_carried_label())?;
+  }
+  if empties_df_label {
+    clear_carried_label();
   }
   Ok(())
 }

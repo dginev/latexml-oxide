@@ -1,0 +1,57 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{anyt/global//global/global/global}
+    \entry{balbes}{book}{}{}
+      \name{author}{2}{}{%
+        {{hash=89f521ffaae69d71f8ce6aef5f7514a9}{%
+           family={Balbes},
+           familyi={B\bibinitperiod},
+           given={Raymond},
+           giveni={R\bibinitperiod}}}%
+        {{hash=686588d1d61111e922b3c08778fa9386}{%
+           family={Dwinger},
+           familyi={D\bibinitperiod},
+           given={Philip},
+           giveni={P\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {UMP}%
+      }
+      \strng{namehash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{fullhash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{fullhashraw}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{bibnamehash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{authorbibnamehash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{authornamehash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{authorfullhash}{092711524aec77ef07b34f2dbbe732d3}
+      \strng{authorfullhashraw}{092711524aec77ef07b34f2dbbe732d3}
+      \field{labelalpha}{Balbes \& Dwinger}
+      \field{sortinit}{B}
+      \field{sortinithash}{d7095fff47cda75ca2589920aae98399}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{shorthand}{Balbes \& Dwinger}
+      \field{title}{Distributive G{\"}unther $$$\backslash$Lambda $$ Lattices}
+      \field{year}{1974}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput

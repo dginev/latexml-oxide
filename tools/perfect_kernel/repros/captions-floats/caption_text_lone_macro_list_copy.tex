@@ -1,0 +1,19 @@
+% witness: 2605.24621 (main.tex:442 `\caption\textbf{{…} …}`: the caption's argument is the lone token `\textbf`)
+% oracle:  pdflatex 0 errors (caption.sty; caption3.sty:719 `#1#2#3\par`, :1712 `\caption@textend` gives `\textbf` its
+%          `\par`); "Table 1: Robustness to perturbations. The relative comparison. After."; the list entry is only
+%          written to the .lot (latex.ltx:17403), never read without \listoftables; a robust last command (`\rob`, `\protect\rob␣`) is only
+%          written too: "Figure 1: Robust ()"
+% engines: rust MAIN1399 = 4 errors ("Argument of \textbf has an extra }" and of \rob, from the list copies); EBVERBCAP 0
+% expect:  0 errors; caption "Table 1: " + text, paragraph "After." kept
+% status:  GREEN (perfect_kernel_batchebverbcap::caption_lone_macro_list_copy)
+\documentclass{article}
+\usepackage{caption}
+\DeclareRobustCommand\rob[1]{(#1)}
+\begin{document}
+\begin{table}
+\caption\textbf{{Robustness to perturbations.} The relative comparison.}
+\label{t}
+\end{table}
+\begin{figure}\caption{Robust \rob}\end{figure}
+After.
+\end{document}
