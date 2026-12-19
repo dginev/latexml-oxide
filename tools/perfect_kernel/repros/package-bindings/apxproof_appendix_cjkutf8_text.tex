@@ -3,7 +3,8 @@
 % oracle:  pdflatex 0 errors; "Body 中文 café. / A Proofs for Section 1 (Intro) / Theorem 1. 定理 café. / Proof. 证明
 %          naïve – done. / Appendix 附录 café – x."
 % engines: rust=MAIN1337, ISSUE1328 r1 and r3 the same as head; to CJKBOX "定理café" and "Appendix" | "附录café"
-%          (row CJKENDSPACE); since CJKBOX "Appendix 附录 café – x.", "定理café" left (row CJKPARSTART)
+%          (row CJKENDSPACE); since CJKBOX "Appendix 附录 café – x.", and "定理 café."
+%          (row CJKPARSTART)
 % expect:  0 errors, 0 warnings; the CJK and Latin-1 text in body and appendix
 % status:  GREEN (no-regression; perfect_kernel_batchissue1328::apxproof_cjkutf8_appendix_text_unchanged)
 \documentclass{article}

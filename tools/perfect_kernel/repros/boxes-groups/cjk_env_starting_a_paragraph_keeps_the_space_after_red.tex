@@ -1,19 +1,30 @@
-% A paragraph `{CJK}` starts goes on after it: the space after `\end{CJK}` is the paragraph's. The binding's environment
-% (ar5iv CJK.sty.ltxml:17-18, a `DefEnvironment` whose body Perl digests in restricted horizontal mode, Package.pm:1902)
-% ends the paragraph's mode with its group, so the space falls in vertical mode and is lost; CJK.sty:1084-1096 is a
-% plain group, no mode.
-% witness: synthetic (the apxproof theorem shape, package-bindings/apxproof_appendix_cjkutf8_text: "定理café").
-% oracle:  pdflatex 0 `!`: "首 first." / "Lead 中 and." / "A and." (a `\newenvironment`) .
-% perl:    with ar5iv-bindings "中and" (KNOWN_PERL_ERRORS 1489).
-% ours:    base and head "首first."; the second and third lines as pdflatex.
-% expect:  0 errors, 0 warnings; "首 first."
-% status:  RED (row CJKPARSTART; a `\newenvironment` binding fixes it and breaks the frontmatter replay of a macro
-%          `\begin` around `{CJK*}`, perfect_kernel_batchaut1::a_declaration_is_replayed_as_far_as_its_call_read)
+% A paragraph `{CJK}` starts goes on after it: the space after `\end{CJK}` is the paragraph's. CJK.sty:1084-1096 is a
+% plain group, and a group keeps no mode (tex.web §1091 new_graf); the binding's environment (ar5iv CJK.sty.ltxml:17-18,
+% a `DefEnvironment` whose body is digested in restricted horizontal mode, Package.pm:1902) ended the paragraph's mode
+% with its group, so the space fell in vertical mode and was lost. Shapes: paragraph start, `{CJK*}`, an `\item`, a
+% footnote, the `\CJK…\endCJK` form, `{center}`; a mid-sentence `{CJK}` and a `\newenvironment` as controls.
+% witness: synthetic (the apxproof theorem shape, package-bindings/apxproof_appendix_cjkutf8_text: "定理 café").
+% oracle:  pdflatex 0 `!`: "首 first." / "星 star." / "项 item." / "注 note." / "名 csname." / "中 center." /
+%          "Lead 中 and." / "A and.".
+% perl:    with ar5iv-bindings "首first." (KNOWN_PERL_ERRORS 1489); with `enterHorizontal => 1` as pdflatex.
+% ours:    base (bbbeee2c299) drops the space after the first six; head as pdflatex (`enter_horizontal`, cjk_sty.rs).
+% expect:  0 errors, 0 warnings.
+% status:  GREEN (row CJKPARSTART; perfect_kernel_batchcjkbox::batchcjkbox_cjk_starting_a_paragraph_keeps_it_open)
 \documentclass{article}
 \usepackage{CJKutf8}
 \newenvironment{foo}{}{}
 \begin{document}
 \begin{CJK}{UTF8}{gbsn}首\end{CJK} first.
+
+\begin{CJK*}{UTF8}{gbsn}星\end{CJK*} star.
+
+\begin{itemize}\item \begin{CJK}{UTF8}{gbsn}项\end{CJK} item.\end{itemize}
+
+Foot\footnote{\begin{CJK}{UTF8}{gbsn}注\end{CJK} note.} x.
+
+\CJK{UTF8}{gbsn}名\endCJK{} csname.
+
+\begin{center}\begin{CJK}{UTF8}{gbsn}中\end{CJK} center.\end{center}
 
 Lead \begin{CJK}{UTF8}{gbsn}中\end{CJK} and.
 

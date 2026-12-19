@@ -101,3 +101,29 @@ fn batchcjkbox_authblk_minipage_cjk_name_is_whole() {
     "{xml}"
   );
 }
+
+/// A paragraph the environment starts goes on after it (a group keeps no mode, tex.web §1091), so the space after
+/// `\end{CJK}` stays: paragraph start, `{CJK*}`, an `\item`, a footnote, `\CJK…\endCJK`, `{center}`, as pdflatex's
+/// "首 first." … "中 center." (base: "首first.", the space dropped in vertical mode), with two controls.
+#[test]
+fn batchcjkbox_cjk_starting_a_paragraph_keeps_it_open() {
+  let (log, xml) = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/boxes-groups/cjk_env_starting_a_paragraph_keeps_the_space_after_red.tex"
+  ));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  for (id, para) in [
+    ("p1.1", r#"<p xml:id="p1.1">首 first.</p>"#),
+    ("p2.1", r#"<p xml:id="p2.1">星 star.</p>"#),
+    ("S0.I1.i1.p1.1", r#"<p xml:id="S0.I1.i1.p1.1">项 item.</p>"#),
+    (
+      "p4.1",
+      r#"<p xml:id="p4.1">Foot<note mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags>注 note.</note> x.</p>"#,
+    ),
+    ("p5.1", r#"<p xml:id="p5.1">名 csname.</p>"#),
+    ("p6.1", r#"<p align="center" xml:id="p6.1">中 center.</p>"#),
+    ("p7.1", r#"<p xml:id="p7.1">Lead 中 and.</p>"#),
+    ("p8.1", r#"<p xml:id="p8.1">A and.</p>"#),
+  ] {
+    assert_element(&xml, "p", &[&format!(r#"xml:id="{id}""#)], para);
+  }
+}

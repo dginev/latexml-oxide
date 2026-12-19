@@ -196,8 +196,10 @@ LoadDefinitions!({
   // ar5iv-bindings CJK.sty.ltxml L17-18 (1705.06031): the body passes through. CJK.sty:1084-1096 `{CJK}[3][]` switches
   // fonts and byte meanings, no box: inline the body stays in the line (an `\hbox` is its text's width; 1608.00293's
   // `\depedge` over CJK words), its `\par`s make paragraphs; the optional encoding is read (KNOWN_PERL_ERRORS 1489).
-  DefEnvironment!("{CJK}[]{}{}", "#body");
-  DefEnvironment!("{CJK*}[]{}{}", "#body");
+  // A paragraph it starts goes on after it (tex.web §1091: a group keeps no mode): `enter_horizontal` (Perl
+  // `enterHorizontal`, Package.pm:1882, :1922) starts it at `\begin`, TeX at the body's first material.
+  DefEnvironment!("{CJK}[]{}{}", "#body", enter_horizontal => true);
+  DefEnvironment!("{CJK*}[]{}{}", "#body", enter_horizontal => true);
   // CJK.sty `\CJKfamily{fam}` selects the CJK font family — a font switch
   // with no XML meaning. (ar5iv-bindings CJK.sty.ltxml:24 expands it to
   // `#1`, which prints the family NAME as body text: kotex's
