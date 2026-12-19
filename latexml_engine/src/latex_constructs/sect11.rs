@@ -1916,7 +1916,17 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
       }
       return Ok(true);
     }
-    node = group.get_parent();
+    // (a display of its own in the group, an `\intertext`'s `{equation}`: `\endmathdisplay@a` makes its label,
+    // amsmath.sty:2821-2830)
+    let parent = group.get_parent();
+    if group.get_name() == "equation"
+      && parent
+        .as_ref()
+        .is_none_or(|p| p.get_name() != "equationgroup")
+    {
+      return Ok(false);
+    }
+    node = parent;
   }
   Ok(false)
 }

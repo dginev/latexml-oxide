@@ -713,6 +713,8 @@ mod perfect_kernel_batchinputhline;
 mod perfect_kernel_batchint19;
 mod perfect_kernel_batchint20;
 mod perfect_kernel_batchint23;
+/// INTERTEXTNUM: a display inside an equation group numbers in its own group and leaves `\@eqnsw` to the next row.
+mod perfect_kernel_batchintertextnum;
 mod perfect_kernel_batchinvdag;
 mod perfect_kernel_batchio1;
 mod perfect_kernel_batchio3b;

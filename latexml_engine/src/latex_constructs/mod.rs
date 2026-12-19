@@ -3334,7 +3334,102 @@ fn after_digest_verbatim(starred: bool, whatsit: &mut Whatsit) -> Result<()> {
 // #   preset => boolean
 // #   postset => boolean
 // #   deferretract=>boolean
+
+/// Set, in its own group, by an equation group's numbering (`grouped`): a display numbered inside it saves the
+/// group's numbering ([`EQUATION_GROUP_STACK`]) and restores it after its own group.
+const EQUATION_GROUP_OPEN: &str = "equation_group_open";
+/// The `EQUATION_NUMBERING` and `EQUATIONROW_TAGS` of the equation groups a display inside them replaced.
+const EQUATION_GROUP_STACK: &str = "equation_group_stack";
+/// In the restored numbering of an amsmath group: the display inside it left `\@eqnsw` false, so the row end that
+/// follows prints no number (`\math@cr@@@align`, amsmath.sty:1833-1844).
+const EQNSW_CLEARED: &str = "eqnsw_cleared";
+
+/// `\lx@equation@numbering@restore`, after the group of a display that [`prepare_equation_counter`] found inside an
+/// equation group: the group's numbering back, and the global `\@eqnsw` the display left — false after an amsmath
+/// `{equation}`, `{equation*}`, `\[` (`\endmathdisplay`, amsmath.sty:2819) or a starred group, true after a numbered
+/// one (`\ifst@rred\else\global\@eqnswtrue\fi`, :1844; latex.ltx:15795 for eqnarray) — for its next row end.
+pub fn restore_group_equation_numbering() -> Result<()> {
+  let (grouped, numbered) = with_value("EQUATION_NUMBERING", |v| match v {
+    Some(Stored::HashStored(n)) => (
+      matches!(n.get("grouped"), Some(&Stored::Bool(true))),
+      matches!(n.get("numbered"), Some(&Stored::Bool(true))),
+    ),
+    _ => (false, false),
+  });
+  let eqnsw = if !grouped {
+    x_equals(&T_CS!("\\if@eqnsw"), &T_CS!("\\iftrue"))
+  } else if eqnarray_eqncr_numbering() {
+    !matches!(lookup_value(EQNARRAY_EQNSW), Some(Stored::Bool(false)))
+  } else {
+    numbered
+  };
+  let Some(Stored::HashStored(saved)) = pop_value(EQUATION_GROUP_STACK)? else {
+    return Ok(());
+  };
+  match saved.get("numbering").cloned() {
+    Some(Stored::HashStored(mut numbering)) => {
+      if numbering.get("eqncr") == Some(&Stored::Bool(true)) {
+        assign_value(EQNARRAY_EQNSW, Stored::Bool(eqnsw), Some(Scope::Global));
+      } else if !eqnsw && numbering.get("numbered") == Some(&Stored::Bool(true)) {
+        numbering.insert(EQNSW_CLEARED, Stored::Bool(true));
+      }
+      assign_value(
+        "EQUATION_NUMBERING",
+        Stored::HashStored(numbering),
+        Some(Scope::Global),
+      );
+    },
+    Some(Stored::None) | None => {
+      remove_value("EQUATION_NUMBERING");
+    },
+    Some(other) => assign_value("EQUATION_NUMBERING", other, Some(Scope::Global)),
+  }
+  match saved.get("tags").cloned() {
+    Some(Stored::None) | None => {
+      remove_value("EQUATIONROW_TAGS");
+    },
+    Some(tags) => assign_value("EQUATIONROW_TAGS", tags, Some(Scope::Global)),
+  }
+  Ok(())
+}
+
+/// The row ending now prints no number when a display inside it, or the `\intertext` before it, left amsmath's
+/// `\@eqnsw` false ([`EQNSW_CLEARED`]); a row its own `\nonumber` or `\tag` already settled keeps that.
+pub(crate) fn row_takes_cleared_eqnsw() {
+  let cleared = with_value_mut("EQUATION_NUMBERING", |v| {
+    let Some(Stored::HashStored(n)) = v else {
+      return false;
+    };
+    let cleared = n.contains_key(EQNSW_CLEARED);
+    n.remove(EQNSW_CLEARED);
+    cleared
+  });
+  if cleared {
+    with_value_mut("EQUATIONROW_TAGS", |tags_opt| {
+      if let Some(Stored::HashStored(tags)) = tags_opt
+        && !tags.contains_key("reset")
+      {
+        tags.insert("retract", true.into());
+      }
+    });
+  }
+}
+
 pub fn prepare_equation_counter(options: SymHashMap<Stored>) {
+  // A display inside an open equation group (an `\intertext`'s `{align*}`) numbers in its own group, as amsmath's
+  // local `\st@rred` (amsmath.sty:1764-1814); Perl's global numbering left the rest of the group unnumbered
+  // (KNOWN_PERL_ERRORS 1499; witness 2502.05244). `\lx@equation@numbering@restore` gives the group its own back.
+  if lookup_bool(EQUATION_GROUP_OPEN) {
+    let saved = stored_map!(
+      "numbering" => lookup_value("EQUATION_NUMBERING").unwrap_or(Stored::None),
+      "tags" => lookup_value("EQUATIONROW_TAGS").unwrap_or(Stored::None)
+    );
+    let _ = push_value(EQUATION_GROUP_STACK, Stored::HashStored(saved));
+    let _ = push_value("afterGroup", T_CS!("\\lx@equation@numbering@restore"));
+  }
+  if matches!(options.get("grouped"), Some(&Stored::Bool(true))) {
+    assign_value(EQUATION_GROUP_OPEN, Stored::Bool(true), Some(Scope::Local));
+  }
   // Guard: ensure the equation counter exists — normally created by article.cls,
   // but standalone classes (jpsj2, appolb, etc.) may not define it.
   if lookup_definition(&T_CS!("\\theequation@ID"))

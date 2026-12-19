@@ -1,0 +1,27 @@
+% witness: 2502.05244 (chapters/04_gaussian_processes.tex:545-565: an `{align*}` in a `\margintag` (`\marginnote`) of an `{align}` row, the three rows after it numbered, as pdflatex numbers the same shape; the row right after an `\intertext` holding no `\nonumber` is a sibling shape)
+% oracle:  the inner display leaves the global `\@eqnsw` false (`{align*}`'s rows `\nonumber`, amsmath.sty:1834; `\endmathdisplay`, :2819), so the outer's next row end prints no number (`\math@cr@@@align`, :1833-1844; in a `\parbox`, the row holding it) and an unnumbered row's `\label` waits in `\df@label`, never made; pdflatex (TL 2025) 0 `!`, "See (1), (2) and (??)."
+% engines: rust base (MAIN1403): 2 Errors ("Multiple \label's": eq:h, eq:d), every label lost
+% expect:  0 errors, 1 warning (Missing Target for eq:w, pdflatex's undefined reference); eq:h links S2.E1 "1", eq:d S2.E2 "2"
+% status:  GREEN (pk/INTERTEXTNUM), guard `perfect_kernel_batchintertextnum::intertext_display_leaves_the_next_row_unnumbered`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}
+a &= b \nonumber
+\intertext{Note \begin{align*} x = y. \end{align*} Thus,}
+&\leq d \\
+&= e \label{eq:h}
+\end{align}
+\begin{align}
+m &= n \parbox{3cm}{\begin{align*} x = y. \end{align*}} \nonumber \\
+&= d \label{eq:d}
+\end{align}
+\begin{align}
+u &= v \nonumber
+\intertext{Note \begin{equation*} x = y. \end{equation*} Thus,}
+&= w \label{eq:w}
+\end{align}
+See \eqref{eq:h}, \eqref{eq:d} and \eqref{eq:w}.
+\end{document}
