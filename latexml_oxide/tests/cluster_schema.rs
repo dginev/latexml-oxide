@@ -316,7 +316,7 @@ fn footnote_in_display_math_renders_in_html() {
       "span",
       &[&format!("id=\"footnote{n}\"")],
       &format!(
-        r##"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">{n}</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">{n}</sup><span class="ltx_tag ltx_tag_note">{n}</span>{text}</span></span></span>"##
+        r##"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote{n}.content" aria-label="Footnote {n}">{n}</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote" popover="auto" tabindex="-1" autofocus="autofocus"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup><span class="ltx_tag ltx_tag_note">{n}</span>{text}</span></span></span>"##
       ),
     );
     let t = latexml::util::test::xml_element(&html, "table", &[&format!("id=\"{table}\"")])

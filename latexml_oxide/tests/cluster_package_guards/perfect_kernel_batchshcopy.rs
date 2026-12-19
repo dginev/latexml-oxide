@@ -46,7 +46,7 @@ fn notes_and_copies(tex: &str) -> (Vec<String>, Vec<String>) {
 /// its note `target` (OD #1075).
 fn copy(target: &str, sup: &str, mark: &str, text: &str) -> String {
   format!(
-    r#"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-{target}"><span class="ltx_note_content"><sup class="{sup}">{mark}</sup><span class="ltx_note_type">thanks: </span>{text}</span></span>"#
+    r#"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-{target}"><span class="ltx_note_content" role="note"><sup class="{sup}" aria-hidden="true">{mark}</sup><span class="ltx_note_type">thanks: </span>{text}</span></span>"#
   )
 }
 
