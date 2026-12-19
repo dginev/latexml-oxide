@@ -1,22 +1,23 @@
-//! A11YNOTES: a note is accessible by ARIA attributes on Perl's note scaffold, for every document
-//! (OXIDIZED_DESIGN_DIVERGENCES #1327, DG 2026-12-18). The XSLT-level rows (no `@fragid`, a note in a link, a mark-only
-//! note, an id collision, a marginpar) are `latexml_post::integration::note_marks_take_the_focus_and_are_described_by_their_content`.
+//! A11YNOTES: a note is accessible on Perl's note scaffold without script, for every document: its mark's button opens
+//! it as a native popover (OXIDIZED_DESIGN_DIVERGENCES #1327, DG 2026-12-18, 2026-12-19). The XSLT-level rows (no
+//! `@fragid`, a note in a link, a mark-only note, an id collision, a marginpar) are
+//! `latexml_post::integration::note_marks_open_their_content_as_a_popover`.
 use std::process::Command;
 
 use latexml::util::test::assert_element;
 
 use crate::perfect_kernel_batch46::{error_count, warning_count};
 
-/// A converted page's note, its mark the focus stop described by the content (`footnoteN.content`, `doc-footnote`);
+/// A converted page's note, its mark's button opening the content (`footnoteN.content`, `doc-footnote`) as a popover;
 /// `body` is the content after its hidden mark.
 fn note(n: &str, body: &str) -> String {
   format!(
-    r#"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark" tabindex="0" aria-describedby="footnote{n}.content">{n}</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup>{body}</span></span></span>"#
+    r#"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote{n}.content" aria-label="Footnote {n}">{n}</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote" popover="auto" tabindex="-1" autofocus="autofocus"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup>{body}</span></span></span>"#
   )
 }
 
 /// Footnotes in text, in bold, in a tabular cell, in a section title and in an equation, split one section per page:
-/// every mark is a focus stop described by its note's content, on its own page, each id once per page (repro
+/// every mark's button opens its note's content, on its own page, each id once per page (repro
 /// split-navigation/note_marks_described_on_each_page; PR #1354's review probe).
 #[test]
 fn batcha11ynotes_split_pages_describe_every_note_mark() {

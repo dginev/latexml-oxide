@@ -467,14 +467,28 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
+      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (shown at rest in
+           the author card, its autofocus would take the focus at load), nor one in an <a>: each term tests a template
+           emitting one (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl personname, contacts, pubnote). -->
+      <xsl:variable name="popover"
+                    select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
+                            and not(ancestor::ltx:creator)
+                            and not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
+                                    or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
+                                    or ancestor::ltx:personname[@href]
+                                    or ancestor::ltx:contact[@role='email' or @role='url'][not(.//ltx:ref)]
+                                    or ancestor::ltx:contact[@role='orcid'][not(ltx:ref)]
+                                    or ancestor::ltx:pubnote[@role='arxiv'])"/>
       <xsl:call-template name="note-mark">
         <xsl:with-param name="context" select="$innercontext"/>
         <xsl:with-param name="glyph" select="$glyph"/>
+        <xsl:with-param name="popover" select="$popover"/>
       </xsl:call-template>
       <xsl:call-template name="note-outer">
         <xsl:with-param name="context" select="$innercontext"/>
         <xsl:with-param name="glyph" select="$glyph"/>
         <xsl:with-param name="anchor" select="$anchor"/>
+        <xsl:with-param name="popover" select="$popover"/>
       </xsl:call-template>
     </xsl:element>
   </xsl:template>
@@ -485,6 +499,7 @@
     <xsl:param name="context"/>
     <xsl:param name="glyph" select="''"/>
     <xsl:param name="anchor" select="false()"/>
+    <xsl:param name="popover" select="false()"/>
     <xsl:element name="span" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_note_outer</xsl:attribute>
       <xsl:element name="span" namespace="{$html_ns}">
@@ -494,6 +509,13 @@
             <xsl:attribute name="id"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
           </xsl:if>
           <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote' or @role = 'footnotetext','doc-footnote','note')"/></xsl:attribute>
+        </xsl:if>
+        <!-- opening it moves the focus into it (HTML popover focusing steps: the popover's own autofocus); light
+             dismiss (Esc) gives it back to the button -->
+        <xsl:if test="$popover">
+          <xsl:attribute name="popover">auto</xsl:attribute>
+          <xsl:attribute name="tabindex">-1</xsl:attribute>
+          <xsl:attribute name="autofocus">autofocus</xsl:attribute>
         </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
@@ -589,43 +611,40 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- latexml-oxide OXIDIZED_DESIGN_DIVERGENCES #1327 (DG 2026-12-18): a note is accessible by ARIA attributes on
-       Perl's scaffold, unchanged. The mark in the text takes the keyboard focus (which shows the pop-up, as hovering
-       does) and is described by the note's content; the content's own copy of the mark is hidden from assistive
-       technology, the description having said the note. A mark inside a link takes no focus of its own (HTML: no
-       tabindex inside an a), nor does the mark of a note with no text, whose pop-up has nothing to show. -->
+  <!-- latexml-oxide OXIDIZED_DESIGN_DIVERGENCES #1327 (DG 2026-12-18, 2026-12-19): the mark in the text holds a button
+       opening the note's content as a native popover ($popover, from the note template), no script; the content's
+       own mark is hidden from assistive technology, the button's label having said it. -->
   <xsl:preserve-space elements="ltx:note-mark"/>
   <xsl:template name="note-mark">
     <xsl:param name="glyph" select="''"/>
     <xsl:param name="inner" select="false()"/>
-    <xsl:element name="sup" namespace="{$html_ns}">
-      <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
-      <xsl:choose>
-        <xsl:when test="$inner">
-          <xsl:attribute name="aria-hidden">true</xsl:attribute>
-        </xsl:when>
-        <xsl:when test="node()[not(self::ltx:tags)][normalize-space(.) or self::*]">
-          <!-- XSLT 1.0 cannot see the output's ancestors: each term is the test of a template that wraps its content in
-               an <a> (inline-xhtml.xsl ltx:ref, ltx:glossaryref, ltx:anchor; structure-xhtml.xsl ltx:personname, the
-               email, orcid and url contacts, the arXiv pubnote). The DOI pubnote links only text, never a note. -->
-          <xsl:if test="not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
-                            or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
-                            or ancestor::ltx:personname[@href]
-                            or ancestor::ltx:contact[@role='email' or @role='url'][not(.//ltx:ref)]
-                            or ancestor::ltx:contact[@role='orcid'][not(ltx:ref)]
-                            or ancestor::ltx:pubnote[@role='arxiv'])">
-            <xsl:attribute name="tabindex">0</xsl:attribute>
-          </xsl:if>
-          <xsl:if test="@fragid">
-            <xsl:attribute name="aria-describedby"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
-          </xsl:if>
-        </xsl:when>
-      </xsl:choose>
+    <xsl:param name="popover" select="false()"/>
+    <xsl:variable name="text">
       <xsl:choose>
         <xsl:when test="$glyph"><xsl:value-of select="$glyph"/></xsl:when>
         <xsl:when test="ltx:tags/ltx:tag[not(@role)]"><xsl:value-of select="f:plain-text(ltx:tags/ltx:tag[not(@role)])"/></xsl:when>
         <xsl:when test="@mark"><xsl:value-of select="@mark"/></xsl:when>
         <xsl:otherwise>&#x2020;</xsl:otherwise>
+      </xsl:choose>
+    </xsl:variable>
+    <xsl:element name="sup" namespace="{$html_ns}">
+      <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
+      <xsl:choose>
+        <xsl:when test="$inner">
+          <xsl:attribute name="aria-hidden">true</xsl:attribute>
+          <xsl:value-of select="$text"/>
+        </xsl:when>
+        <xsl:when test="$popover">
+          <xsl:element name="button" namespace="{$html_ns}">
+            <xsl:attribute name="type">button</xsl:attribute>
+            <xsl:attribute name="popovertarget"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+            <xsl:attribute name="aria-label">
+              <xsl:value-of select="concat(f:if(@role = 'footnote' or @role = 'footnotetext','Footnote','Note'),' ',normalize-space($text))"/>
+            </xsl:attribute>
+            <xsl:value-of select="$text"/>
+          </xsl:element>
+        </xsl:when>
+        <xsl:otherwise><xsl:value-of select="$text"/></xsl:otherwise>
       </xsl:choose>
     </xsl:element>
   </xsl:template>

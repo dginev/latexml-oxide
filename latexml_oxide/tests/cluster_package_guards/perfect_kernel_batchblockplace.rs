@@ -106,8 +106,7 @@ const HTML_BYTEDANCE: &str = "<div class=\"ltx_authors\">\n<span class=\"ltx_cre
                               ltx_role_contribution ltx_note_unmarked\">Work done at Q</div>\n";
 const HTML_SNJNL: &str = "<div class=\"ltx_authors\">\n<span class=\"ltx_creator ltx_role_author\"><span \
                           class=\"ltx_annotated_personname\">\n<span class=\"ltx_personname\">Ann Able</span><span id=\"id1\" \
-                          class=\"ltx_note ltx_role_equal-contributors\"><sup class=\"ltx_note_mark\" \
-                          tabindex=\"0\" aria-describedby=\"id1.content\">†</sup><span \
+                          class=\"ltx_note ltx_role_equal-contributors\"><sup class=\"ltx_note_mark\">†</sup><span \
                           class=\"ltx_note_outer\"><span class=\"ltx_note_content\" id=\"id1.content\" \
                           role=\"note\"><sup class=\"ltx_note_mark\" aria-hidden=\"true\">†</sup><span \
                           class=\"ltx_note_type\">equal-contributors: \

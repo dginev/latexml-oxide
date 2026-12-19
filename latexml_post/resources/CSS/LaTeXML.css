@@ -622,6 +622,10 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 /*======================================================================
  Meta stuff, footnotes */
 .ltx_note_content { display:none; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note's content is a popover; undo the UA's [popover]
+   box so the hover pop-up below keeps Perl's layout (zero specificity: the rules below win). */
+:where(.ltx_note_content[popover]) {
+     position:static; inset:auto; margin:0; width:auto; height:auto; overflow:visible; color:inherit; }
 /*right:5%;  */
 .ltx_note_content {
      max-width: 70%; font-size:90%; left:15%;
@@ -634,13 +638,18 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note { display:inline-block; text-indent:0; } /* So we establish containing block */
 .ltx_note_content .ltx_note_mark { position:absolute; left:0.2em; top:-0.1em; }
 .ltx_note:hover .ltx_note_content,
-.ltx_note .ltx_note_content:hover,
-.ltx_note:focus-within .ltx_note_content {
+.ltx_note .ltx_note_content:hover {
    display:block; position:absolute; z-index:10; }
-/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note's mark takes the keyboard focus, which shows
-   its pop-up (above) and the browser's own two-tone focus ring on the mark (style auto: it contrasts on the light and
-   the dark page alike). */
-.ltx_note > .ltx_note_mark:focus-visible { outline:2px auto; outline-offset:1px; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): the mark's button looks like the mark; it opens the
+   note as a popover, a box centred on the screen, whose focus ring and the button's are the browser's own two-tone
+   ring (style auto: it contrasts on the light and the dark page alike). */
+.ltx_note_mark > button {
+   font:inherit; color:inherit; background:none; border:0; margin:0; padding:0; cursor:pointer; }
+.ltx_note_mark > button:focus-visible,
+.ltx_note .ltx_note_content:popover-open:focus-visible { outline:2px auto; outline-offset:1px; }
+.ltx_note .ltx_note_content:popover-open {
+   display:block; position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; box-sizing:border-box;
+   max-width:min(40em, 90vw); max-height:80vh; overflow:auto; }
 .ltx_note.ltx_marginpar_left { display:none; }
 
 .ltx_ERROR        { color:red; }
