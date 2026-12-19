@@ -889,6 +889,9 @@ mod perfect_kernel_batchnotcancel;
 mod perfect_kernel_batchnulldelim;
 /// NUMBERMATHSYM: a math symbol keeps the `\mathchardef` number it displaces, read where TeX reads an integer (OD #1292).
 mod perfect_kernel_batchnumbermathsym;
+/// OASICSAUTHOR: the lipics/oasics five-part `\author` whose first argument is a comma list of names is a creator per
+/// name, each with the call's affiliations (DG 2026-12-19; 1912.06300).
+mod perfect_kernel_batchoasicsauthor;
 /// OC1: an author call parts at the `\and` its spelling hides (a macro, a wrapper, a `\csname`), the reading cutting
 /// the rehearsed block at its `Sep(And)` events, on each class route (Option C's P1, green before OC1).
 mod perfect_kernel_batchoc1;

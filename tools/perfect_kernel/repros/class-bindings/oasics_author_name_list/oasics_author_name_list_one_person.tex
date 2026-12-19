@@ -1,0 +1,21 @@
+% mechanism: the negative rows of oasics_author_name_list.tex: a first argument that names one person stays one creator
+%   — a name and its suffix (`Ann Able, Jr.`), a team (`The Kilo Collaboration, Bob Baker`), a brace-grouped
+%   `{Able, Ann}`, a name with no comma; and an Oxford-comma list `Fay Fox, Gil Gray, and Hal Hart` is three people
+% witness: none in arXiv seen; the siblings of 1912.06300's comma list
+% oracle:  pdflatex -no-shell-escape 0 `!` lines: each first argument printed as written over its affiliation
+% engines: rust MAIN1403 = 0 errors for the first four, the list kept whole (1 merged_creators error: 3 names)
+% expect:  0 errors, 0 warnings; creators "Ann Able, Jr.", "The Kilo Collaboration, Bob Baker" (as written, Perl's
+%          reading), "Able, Ann", "Ian Ivy", then "Fay Fox", "Gil Gray", "Hal Hart" each with "Uni C"
+% status:  RED (MAIN1403, the Oxford list) -> GREEN (OASICSAUTHOR)
+% preload: ar5iv.sty
+\documentclass{oasics-v2019}
+\title{T}
+\author{Ann Able, Jr.}{Uni A}{}{}{}
+\author{The Kilo Collaboration, Bob Baker}{Uni B}{}{}{}
+\author{{Able, Ann}}{Uni B}{}{}{}
+\author{Ian Ivy}{Uni B}{}{}{}
+\author{Fay Fox, Gil Gray, and Hal Hart}{Uni C}{}{}{}
+\begin{document}
+\maketitle
+Body.
+\end{document}
