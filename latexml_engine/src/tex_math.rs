@@ -839,7 +839,8 @@ LoadDefinitions!({
   // proof.sty's label, conclusion and premises (proof.sty:160-166 `\hbox{$#1$}`, the `$##$` cells; proof_sty.rs),
   // accents.sty's under-accent (accents.sty:206-213 `\cc@uaccentset`, `\hbox{$…#1$}`; accents_sty.rs), fleqn.clo's,
   // iopart's and pasj's `{equation}` (fleqn.clo:92-103; fleqn_sty.rs `math_displays_in_hbox`), amsbsy's `\boldsymbol`
-  // (amsbsy.sty:28-36; bm_sty.rs `bold_math`; 73b: cond-mat0202518, 1905.11073, 2311.01721, 2508.01295). Here the
+  // (amsbsy.sty:28-36; bm_sty.rs `bold_math`; 73b: cond-mat0202518, 1905.11073, 2311.01721, 2508.01295), empheq's
+  // `left`/`right` box (empheq.sty:147-149 `\savebox…{$…$}`; empheq_sty.rs `\lx@empheq@box`; 2111.01827). Here the
   // math is the enclosing formula's, so `$` takes the meaning it has in a math alignment cell, which balances the
   // cell's hidden `$` the same way: the first opens in-math text, the next ends it (`\lx@dollar@in@mathmode`), and a
   // `$…$` inside a text box of that math (`\mbox{$x$}`) is still a formula. Local to the group of the math.
