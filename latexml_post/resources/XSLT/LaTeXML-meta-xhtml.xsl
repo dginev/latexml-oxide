@@ -468,11 +468,12 @@
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
       <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (shown at rest in
-           the author card, its autofocus would take the focus at load), nor one in an <a>: each term tests a template
-           emitting one (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl personname, contacts, pubnote). -->
+           the author card, its autofocus would take the focus at load), nor one in another note (A&A \tablefoottext: its
+           text shows inline in the open parent), nor one in an <a>: each term tests a template emitting one
+           (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl personname, contacts, pubnote). -->
       <xsl:variable name="popover"
                     select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
-                            and not(ancestor::ltx:creator)
+                            and not(ancestor::ltx:creator) and not(ancestor::ltx:note)
                             and not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
                                     or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
                                     or ancestor::ltx:personname[@href]
