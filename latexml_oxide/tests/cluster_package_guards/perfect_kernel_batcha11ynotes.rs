@@ -95,7 +95,9 @@ fn batcha11ynotes_split_pages_describe_every_note_mark() {
 /// Perl's plain `sup`, its text inside the outer content, which LaTeXML.css runs inline in the open note. Two paths
 /// to the nesting: a `\footnotetext` (and a `\footnote` below it) in a `\footnote`, and A&A's `\tablefoot` (a footnote,
 /// Perl aa_support.sty.ltxml:228-230) holding `\tablefoottext`s (repros split-navigation/note_in_a_note_is_no_popover,
-/// note_in_an_aa_tablefoot_is_no_popover; aa.cls is no TeX Live file, the binding runs without it).
+/// note_in_an_aa_tablefoot_is_no_popover; aa.cls is no TeX Live file, the binding runs without it). A markless note
+/// (OD #1063: before `\maketitle`, in the abstract) has no content box, so a footnote inside it is a popover of its own
+/// (repro split-navigation/note_in_an_unmarked_note_is_a_popover; review A11YPOP r3+4 finding 2).
 #[test]
 fn batcha11ynotes_a_note_in_a_note_is_no_popover() {
   let convert = |tex: &str| {
@@ -173,4 +175,31 @@ fn batcha11ynotes_a_note_in_a_note_is_no_popover() {
     ),
   );
   assert_eq!(html.matches("popover=\"auto\"").count(), 1, "{html}");
+  let html = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/split-navigation/note_in_an_unmarked_note_is_a_popover.tex"
+  ));
+  for (id, element, text, n, body) in [
+    ("footnotex1", "div", "Notice", "1", "In the notice."),
+    (
+      "footnotex2",
+      "span",
+      "Unmarked",
+      "2",
+      "In the unmarked note.",
+    ),
+  ] {
+    assert_element(
+      &html,
+      element,
+      &[&format!(r#"id="{id}""#)],
+      &format!(
+        r#"<{element} id="{id}" class="ltx_note ltx_role_footnotetext ltx_note_unmarked">{text}{}</{element}>"#,
+        note(
+          n,
+          &format!(r#"<span class="ltx_tag ltx_tag_note">{n}</span>{body}"#)
+        )
+      ),
+    );
+  }
+  assert_eq!(html.matches("popover=\"auto\"").count(), 3, "{html}");
 }

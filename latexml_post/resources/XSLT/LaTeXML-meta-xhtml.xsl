@@ -125,10 +125,12 @@
        the keywords, the classification, a publication note, a creator's entry, shows its text, inline in a paragraph (a
        markless \footnotetext in the abstract, 2506.06941). Not in a title: ltx:title is also a section's, a theorem's or a
        float's, whose notes keep Perl's dagger (body notes, numbered by the counter). -->
-  <xsl:template match="ltx:note[not(normalize-space(@mark)) and not(ltx:tags/ltx:tag[not(@role)])]
-                               [ancestor::ltx:date or ancestor::ltx:abstract or ancestor::ltx:keywords
-                                or ancestor::ltx:classification or ancestor::ltx:pubnote or ancestor::ltx:creator]"
-                priority="0.5">
+  <xsl:key name="f:field-note-shown"
+           match="ltx:note[not(normalize-space(@mark)) and not(ltx:tags/ltx:tag[not(@role)])]
+                          [ancestor::ltx:date or ancestor::ltx:abstract or ancestor::ltx:keywords
+                           or ancestor::ltx:classification or ancestor::ltx:pubnote or ancestor::ltx:creator]"
+           use="generate-id()"/>
+  <xsl:template match="ltx:note[key('f:field-note-shown',generate-id())]" priority="0.5">
     <xsl:param name="context"/>
     <xsl:call-template name="unmarked-note">
       <xsl:with-param name="context" select="$context"/>
@@ -468,12 +470,16 @@
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
       <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's (the author card
-           shows it at rest), nor one in another note (A&A \tablefoottext: its text shows inline in the parent), nor
-           one in an <a>: each term tests a template emitting one (inline-xhtml.xsl ref, glossaryref, anchor;
-           structure-xhtml.xsl personname, contacts, pubnote). -->
+           shows it at rest), nor one in another note's content box (A&A \tablefoottext: its text shows inline in the
+           parent; an unmarked note, f:field-note-shown, f:document-note-shown, has no box), nor one in an <a>: each
+           term tests a template emitting one (inline-xhtml.xsl ref, glossaryref, anchor; structure-xhtml.xsl
+           personname, contacts, pubnote). -->
       <xsl:variable name="popover"
                     select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
-                            and not(ancestor::ltx:creator) and not(ancestor::ltx:note)
+                            and not(ancestor::ltx:creator)
+                            and not(ancestor::ltx:note[not(key('f:field-note-shown',generate-id()))]
+                                    [count(.|key('f:document-note-shown',concat(@role,'&#x9;',normalize-space(.))))
+                                     != count(key('f:document-note-shown',concat(@role,'&#x9;',normalize-space(.))))])
                             and not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
                                     or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
                                     or ancestor::ltx:personname[@href]
