@@ -543,13 +543,19 @@ pub fn read_raw(spec: &RawRead) -> Result<bool> {
   for cs in spec.held.iter().map(|(cs, _)| cs).chain(spec.restored) {
     Let!(T_CS!(&kept(cs)), T_CS!(*cs));
   }
+  // (a lock the name had before the read is its again after it)
+  let was_locked: Vec<bool> = spec
+    .held
+    .iter()
+    .map(|(cs, _)| lookup_bool(&s!("{cs}:locked")))
+    .collect();
   for (cs, definition) in spec.held {
     RawTeX!(*definition);
     AssignValue!(&s!("{cs}:locked") => true, Some(Scope::Global));
   }
   InputDefinitions!(&file, noltxml => true, extension => Some(Cow::Owned(spec.ext.to_string())));
-  for (cs, _) in spec.held {
-    AssignValue!(&s!("{cs}:locked") => false, Some(Scope::Global));
+  for ((cs, _), locked) in spec.held.iter().zip(was_locked) {
+    AssignValue!(&s!("{cs}:locked") => locked, Some(Scope::Global));
   }
   for cs in spec.held.iter().map(|(cs, _)| cs).chain(spec.restored) {
     Let!(T_CS!(*cs), T_CS!(&kept(cs)), Scope::Global);

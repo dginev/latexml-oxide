@@ -23252,6 +23252,7 @@ comment, each body ending with its `(OD #N)`.
 | achemso.cls | `achemso_cls.rs` | achemso's affiliations, e-mails, phones, faxes and alternative affiliations are under the authors the class numbers them for (Perl: no binding; OmniBus) | #1065 |
 | sn-jnl.cls | `sn_jnl_cls.rs` | sn-jnl's `\author*` star and its author notes' glyphs mark one note each, which every name carrying the mark shares (Perl: no binding; OmniBus) | #1066 |
 | ragslab.sty | `ragslab_sty.rs` | ragslab.sty is read raw, then its fairmeta-style title API is the frontmatter: marks link authors to affiliations, the metadata band is the date and labelled notes (Perl: no binding; the copy raw, the marks lost) | #1070 |
+| bxjsarticle.cls, bxjsbook.cls, bxjsreport.cls, bxjsslide.cls | `bxjsarticle_cls.rs`, `bxjsbook_cls.rs`, `bxjsreport_cls.rs`, `bxjsslide_cls.rs` | The bxjs classes are read raw with their octet macro `\!` taking one character, so the Western date in their pdfTeX `\bxjs@today` is pdflatex's (Perl: no binding) | #1497 |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 

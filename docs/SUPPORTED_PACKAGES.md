@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (233)
+## Classes (237)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -79,6 +79,10 @@ raw mode.
 | `bmvc2k` | `.cls` | contributed | Stub for bmvc2k.cls (BMVC British Machine Vision Conference). |
 | `book` | `.cls` | ported |  |
 | `brief` | `.cls` | contributed, raw + overrides |  |
+| `bxjsarticle` | `.cls` | contributed |  |
+| `bxjsbook` | `.cls` | contributed |  |
+| `bxjsreport` | `.cls` | contributed |  |
+| `bxjsslide` | `.cls` | contributed |  |
 | `bytedance_seed` | `.cls` | contributed | Stub for bytedance_seed.cls (ByteDance Seed paper template). |
 | `cas-dc` | `.cls` | contributed | Stub for Elsevier cas-dc.cls / cas-sc.cls (CAS journals double-column). |
 | `cas-sc` | `.cls` | contributed | *alias of* `cas-dc.cls`; Stub for Elsevier cas-dc.cls / cas-sc.cls (CAS journals double-column). |

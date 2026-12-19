@@ -486,6 +486,8 @@ mod perfect_kernel_batchblxciteforms;
 mod perfect_kernel_batchbmcart;
 /// BOXEDEPS: boxedeps.tex's user layer over `\includegraphics`; a shipped copy is read after the binding.
 mod perfect_kernel_batchboxedeps;
+/// BXJSOCTETS: the bxjs classes read with `\!` a one-character `\noexpand` (pdfTeX reads three octets; OD 1497).
+mod perfect_kernel_batchbxjsoctets;
 mod perfect_kernel_batchc1;
 /// C1BYTEACTIVE: a C1 byte under `[utf8]` that the document took over (`\catcode`, its own meaning) stays active,
 /// so its `\def` names and prints it (2205.07691; OD #481, OD #1230).
