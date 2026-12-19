@@ -794,8 +794,8 @@ pub(crate) fn load() -> Result<()> {
           Ok(Tokens::new(Revert!(tag)))
         };
         // A class whose `\@lbibitem` never typesets the label ([`BIBITEM_LABEL_UNTYPESET`]): the entry's tags are its
-        // data, digested under the `.bib` field leniency (OXIDIZED_DESIGN_DIVERGENCES #1335); what a `\cite` prints stays
-        // typeset, with TeX's errors.
+        // data, digested under the `.bib` field leniency (OXIDIZED_DESIGN_DIVERGENCES #1335; 2311.01721); what a `\cite`
+        // prints stays typeset, with TeX's errors.
         let as_data = lookup_bool(BIBITEM_LABEL_UNTYPESET);
         let mut printed_by_cite = vec![T_CS!("\\begingroup")];
         if as_data {
@@ -823,14 +823,7 @@ pub(crate) fn load() -> Result<()> {
           tag_tokens.extend(deferred_print_tokens(&cite_list(&key), Tokens::new(printed_by_cite)).unlist());
         }
         tag_tokens.extend([T_END!(), T_END!()]);
-        if as_data {
-          bgroup();
-          assign_value(::latexml_core::gullet::BIB_FIELD_DATA, key.clone(), None);
-        }
-        let tags = digest(tag_tokens);
-        if as_data {
-          egroup()?;
-        }
+        let tags = if as_data { digest_bib_field_data(&key, tag_tokens) } else { digest(tag_tokens) };
         properties.insert("tags", tags?.into());
         whatsit.set_properties(properties);
       } else {

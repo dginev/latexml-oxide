@@ -3822,6 +3822,28 @@ pub fn digest<T: Into<Tokens>>(tokens: T) -> Result<Digested> {
   digest_tokens::<true>(tokens.into())
 }
 
+/// [`digest`] bibliography entry `key`'s data under the `.bib` field leniency ([`gullet::BIB_FIELD_DATA`],
+/// OXIDIZED_DESIGN_DIVERGENCES #1335), bound in the current group and taken back after it — also when the data leaves a
+/// group open (`\bibitem[{Sm\begingroup ith}(2000)]{a}`) — so the leniency ends with the data and no group is added.
+pub fn digest_bib_field_data<T: Into<Tokens>>(key: &str, tokens: T) -> Result<Digested> {
+  const DATA: &str = gullet::BIB_FIELD_DATA;
+  let depth = get_frame_depth();
+  let shadowed = is_value_bound(DATA, Some(0))
+    .then(|| value_in_frame(DATA, 0))
+    .flatten();
+  assign_value(DATA, key.to_string(), Some(Scope::Local));
+  let digested = digest(tokens);
+  // Unless the data closed the binding's group, it is `open` frames down: frames the data opened above it lose theirs.
+  if let Some(open) = get_frame_depth().checked_sub(depth) {
+    (0..open).for_each(|frame| unbind_value_in_frame(DATA, frame));
+    match shadowed {
+      Some(value) => bind_value_in_frame(DATA, open, value),
+      None => unbind_value_in_frame(DATA, open),
+    }
+  }
+  digested
+}
+
 /// [`digest`] a hook's code as the plain input it is in TeX: a group it closes that was opened before it (an end
 /// hook's `\egroup` closing its begin hook's `\bgroup`) does not end the digestion; the rest of the code is digested
 /// in the enclosing group (Perl's `digest` stops there, Stomach.pm:150; OD #1248).
