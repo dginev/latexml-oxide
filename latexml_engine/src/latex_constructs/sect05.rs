@@ -3322,7 +3322,7 @@ pub(crate) fn replay_class_begin_code(name: &str, keep_out: &[SymStr]) -> Result
 
 /// A locked binding's environment that a class's refused copy redefined (`\lx@dropped@<name>`,
 /// `\lx@dropped@end<name>`): the copy's begin code, given the call's optional argument (`opt`; none: the copy's
-/// default), and its end code run for their effects as [`replay_class_begin_code`] does, so what the begin code saves
+/// default), and its end code run for their effects as `replay_class_begin_code` does, so what the begin code saves
 /// the end code restores (asl.cls:5261-5274 `\let\oldqedsymbol\qedsymbol` … `\global\let\qedsymbol\oldqedsymbol`,
 /// 2108.03574); a `\gdef` either makes stays, as in TeX (no frontmatter store here to put back).
 pub fn replay_class_environment_begin(name: &str, opt: Option<Tokens>) -> Result<()> {
