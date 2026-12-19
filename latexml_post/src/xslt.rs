@@ -1913,6 +1913,30 @@ mod witnessed_css_delta {
        width:fit-content; height:fit-content; box-sizing:border-box; max-width:min(40em, 90vw); max-height:80vh; \
        overflow:auto; }"
     );
+    // A note in a note (A&A `\tablefoottext`) is no popover: in the open note its text runs inline, without the
+    // content's copy of its mark or a "footnotetext:" label; the hover pop-up rule would set it absolute.
+    assert_eq!(
+      squash(rule(
+        ".ltx_note_content:popover-open .ltx_note > .ltx_note_mark {"
+      )),
+      ".ltx_note_content:popover-open .ltx_note > .ltx_note_mark { position:static; }",
+      "a mark in a note's content is absolute (Perl's rule for the content's own mark), so the inner marks would pile up"
+    );
+    assert_eq!(
+      squash(rule(
+        ".ltx_note_content:popover-open .ltx_note .ltx_note_outer,"
+      )),
+      ".ltx_note_content:popover-open .ltx_note .ltx_note_outer, .ltx_note_content:popover-open .ltx_note \
+       .ltx_note_content { display:inline; position:static; max-width:none; font-size:inherit; margin:0; padding:0 0 \
+       0 0.2em; border:0; box-shadow:none; background:none; }"
+    );
+    assert_eq!(
+      squash(rule(
+        ".ltx_note_content:popover-open .ltx_note .ltx_note_content > .ltx_note_mark,"
+      )),
+      ".ltx_note_content:popover-open .ltx_note .ltx_note_content > .ltx_note_mark, .ltx_note_content:popover-open \
+       .ltx_note.ltx_role_footnotetext .ltx_note_type { display:none; }"
+    );
   }
 
   #[test]

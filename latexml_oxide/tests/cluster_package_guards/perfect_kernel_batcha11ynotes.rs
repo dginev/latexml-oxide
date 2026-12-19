@@ -89,3 +89,88 @@ fn batcha11ynotes_split_pages_describe_every_note_mark() {
     }
   }
 }
+
+/// A note inside another note's content gets no button and no popover (DG 2026-12-19: each inner note became its own
+/// popover, its content hidden by the UA's `[popover]` rule, a click stacking a popover in a popover); its mark is
+/// Perl's plain `sup`, its text inside the outer content, which LaTeXML.css runs inline in the open note. Two paths
+/// to the nesting: a `\footnotetext` (and a `\footnote` below it) in a `\footnote`, and A&A's `\tablefoot` (a footnote,
+/// Perl aa_support.sty.ltxml:228-230) holding `\tablefoottext`s (repros split-navigation/note_in_a_note_is_no_popover,
+/// note_in_an_aa_tablefoot_is_no_popover; aa.cls is no TeX Live file, the binding runs without it).
+#[test]
+fn batcha11ynotes_a_note_in_a_note_is_no_popover() {
+  let convert = |tex: &str| {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("index.tex"), tex).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args([
+        "--dest=index.html",
+        "--nocomments",
+        "--timeout=110",
+        "index.tex",
+      ])
+      .current_dir(dir.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let log = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    std::fs::read_to_string(dir.path().join("index.html"))
+      .unwrap_or_else(|e| panic!("index.html: {e}\n{log}"))
+  };
+  let inner = |id: &str, mark: &str, role: &str, label: &str, body: &str| {
+    format!(
+      r#"<span id="{id}" class="ltx_note ltx_role_{role}"><sup class="ltx_note_mark">{mark}</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="{id}.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">{mark}</sup>{label}{body}</span></span></span>"#
+    )
+  };
+  let footnotetext = r#"<span class="ltx_note_type">footnotetext: </span>"#;
+  let html = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/split-navigation/note_in_a_note_is_no_popover.tex"
+  ));
+  let deeper = inner(
+    "footnote1",
+    "1",
+    "footnote",
+    "",
+    r#"<span class="ltx_tag ltx_tag_note">1</span>Deeper."#,
+  );
+  assert_element(
+    &html,
+    "span",
+    &[r#"id="footnote2""#],
+    &note(
+      "2",
+      &format!(
+        r#"<span class="ltx_tag ltx_tag_note">2</span><span class="ltx_text ltx_font_bold">Notes.</span> {}"#,
+        inner(
+          "footnotex1",
+          "1",
+          "footnotetext",
+          footnotetext,
+          &format!("Inner text{deeper}")
+        )
+      ),
+    ),
+  );
+  let html = convert(include_str!(
+    "../../../tools/perfect_kernel/repros/split-navigation/note_in_an_aa_tablefoot_is_no_popover.tex"
+  ));
+  assert_element(
+    &html,
+    "span",
+    &[r#"id="footnote1""#],
+    &note(
+      "1",
+      &format!(
+        "<span class=\"ltx_tag ltx_tag_note\">1</span><span class=\"ltx_text ltx_font_bold\">Notes.</span> {}\n{}",
+        inner(
+          "footnotex1",
+          "a",
+          "footnotetext",
+          footnotetext,
+          "Sky frames."
+        ),
+        inner("footnotex2", "b", "footnotetext", footnotetext, "Mode.")
+      ),
+    ),
+  );
+  assert_eq!(html.matches("popover=\"auto\"").count(), 1, "{html}");
+}

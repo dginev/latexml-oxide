@@ -650,6 +650,17 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note .ltx_note_content:popover-open {
    display:block; position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; box-sizing:border-box;
    max-width:min(40em, 90vw); max-height:80vh; overflow:auto; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note in a note (A&A \tablefoottext) is no popover; in
+   the open note its text runs inline after its mark, without the content's copy of the mark or a footnotetext label. */
+.ltx_note_content:popover-open .ltx_note { display:inline; }
+.ltx_note_content:popover-open .ltx_note > .ltx_note_mark { position:static; }
+.ltx_note_content:popover-open .ltx_note .ltx_note_outer,
+.ltx_note_content:popover-open .ltx_note .ltx_note_content {
+   display:inline; position:static; max-width:none; font-size:inherit; margin:0; padding:0 0 0 0.2em;
+   border:0; box-shadow:none; background:none; }
+.ltx_note_content:popover-open .ltx_note .ltx_note_outer { padding:0; }
+.ltx_note_content:popover-open .ltx_note .ltx_note_content > .ltx_note_mark,
+.ltx_note_content:popover-open .ltx_note.ltx_role_footnotetext .ltx_note_type { display:none; }
 .ltx_note.ltx_marginpar_left { display:none; }
 
 .ltx_ERROR        { color:red; }

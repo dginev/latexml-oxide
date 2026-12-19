@@ -765,7 +765,8 @@ fn element_at<'a>(html: &'a str, open: &str) -> &'a str {
 /// template makes the link (a ref, also with a blank `href`; a linked name; an e-mail contact; an arXiv pubnote); a DOI
 /// pubnote holding a note links nothing, so its mark keeps the button. A mark-only note with no text: a plain glyph,
 /// nothing to show. An author's note: no button (the author card shows it at rest, where the popover's `autofocus`
-/// would take the focus when the page loads). A `\footnotetext` is a footnote's text.
+/// would take the focus when the page loads). A `\footnotetext` is a footnote's text. A note inside another note (A&A's
+/// `\tablefoottext` in a `\tablefoot`): no button and no popover, its text inline in the open parent (LaTeXML.css).
 #[test]
 fn note_marks_open_their_content_as_a_popover() {
   const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
@@ -782,7 +783,8 @@ fn note_marks_open_their_content_as_a_popover() {
   <note role="marginpar" fragid="f7" mark="7">Aside.</note>
   <note role="footnote" fragid="f8" mark="8">Collides.</note><text fragid="f8.content">x</text>
   <ref href=" ">Blank<note role="footnote" fragid="f13" mark="13">Blank href.</note></ref>
-  <note role="footnotetext" fragid="f14" mark="14">Footnote text.</note></p></para></section>
+  <note role="footnotetext" fragid="f14" mark="14">Footnote text.</note>
+  <note role="footnote" fragid="f16" mark="16"><text font="bold">Notes.</text> <note role="footnotetext" fragid="f17" mark="a">Inner <note role="footnote" fragid="f18" mark="b">deeper.</note></note></note></p></para></section>
 </document>"##;
   let html = document_html(NOTES);
   assert_eq!(
@@ -802,6 +804,7 @@ fn note_marks_open_their_content_as_a_popover() {
       r#"<a href=" " title="" class="ltx_ref">"#,
       r#"<span id="f14" class="ltx_note ltx_role_footnotetext">"#,
       r#"<span id="f15" class="ltx_note ltx_role_footnote">"#,
+      r#"<span id="f16" class="ltx_note ltx_role_footnote">"#,
     ]
     .map(|open| element_at(&html, open)),
     [
@@ -820,6 +823,7 @@ fn note_marks_open_their_content_as_a_popover() {
       r#"<a href=" " title="" class="ltx_ref">Blank<span id="f13" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">13</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f13.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">13</sup>Blank href.</span></span></span></a>"#,
       r#"<span id="f14" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark"><button type="button" popovertarget="f14.content" aria-label="Footnote 14">14</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f14.content" role="doc-footnote" popover="auto" tabindex="-1" autofocus="autofocus"><sup class="ltx_note_mark" aria-hidden="true">14</sup><span class="ltx_note_type">footnotetext: </span>Footnote text.</span></span></span>"#,
       r#"<span id="f15" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">15</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f15.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">15</sup>Author's.</span></span></span>"#,
+      r#"<span id="f16" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f16.content" aria-label="Footnote 16">16</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f16.content" role="doc-footnote" popover="auto" tabindex="-1" autofocus="autofocus"><sup class="ltx_note_mark" aria-hidden="true">16</sup><span class="ltx_text ltx_font_bold">Notes.</span> <span id="f17" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark">a</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f17.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">a</sup><span class="ltx_note_type">footnotetext: </span>Inner <span id="f18" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">b</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f18.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">b</sup>deeper.</span></span></span></span></span></span></span></span></span>"#,
     ],
     "{html}"
   );

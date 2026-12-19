@@ -1,0 +1,12 @@
+% witness: DG 2026-12-19 (A&A table notes: a \tablefoot holding \tablefoottext); synthetic
+% oracle: pdflatex 0 errors; footnote 1 "Notes."; TeX sets no text for the notes inside it (an insertion in an
+%   insertion); LaTeXML keeps them
+% engines: rust (2026-12-19)
+% expect: 0 errors; the footnote's mark holds a button opening its content as a popover; the \footnotetext[1] note
+%   inside that content (and a \footnote inside it) has a plain mark, no button, no popover attribute, its text in
+%   the outer content
+% status: GREEN (OD #1327)
+\documentclass{article}
+\begin{document}
+Text.\footnote{\textbf{Notes.} \footnotetext[1]{Inner text\footnote{Deeper.}}}
+\end{document}
