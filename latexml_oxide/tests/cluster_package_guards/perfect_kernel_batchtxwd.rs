@@ -1,0 +1,249 @@
+//! Red/green guards for batch TXWD (row TXWD; OXIDIZED_DESIGN_DIVERGENCES #1329): a class's declared page is its
+//! `\textwidth` in one column too (`declare_panel_page`), so the line registers are the class's page wherever they are
+//! read; AMS, REVTeX's type sizes, AASTeX 7.0.1 and extsizes declare theirs. Every value is pdflatex's (TL 2025,
+//! `-no-shell-escape`), read from the repro's `\W{site}` probes, `[site=linewidth/columnwidth/textwidth]`.
+use latexml::util::test::{assert_element, convert_with};
+
+use super::{
+  perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count},
+  perfect_kernel_batchtwocolpage::{clean_sites, row, sites, undeclared_page_notes},
+};
+
+const PRELOAD: &str = "ar5iv.sty";
+
+macro_rules! repro {
+  ($path:literal) => {
+    include_str!(concat!("../../../tools/perfect_kernel/repros/", $path))
+  };
+}
+
+/// `tex` with its `\documentclass` line replaced by `class_line`.
+fn with_class(tex: &str, class_line: &str) -> String {
+  let start = tex.find("\\documentclass").unwrap();
+  let end = start + tex[start..].find('\n').unwrap();
+  format!("{}{}{}", &tex[..start], class_line, &tex[end..])
+}
+
+/// The one-column matrix's sites for a page of `text` with a two-column column of `column` (`half` = half the text).
+fn one_column_sites(text: &str, half: &str, column: &str) -> Vec<String> {
+  vec![
+    row("body", text, text, text),
+    row("fig", text, text, text),
+    row("figs", text, text, text),
+    row("mp", half, half, half),
+    row("pcell", half, text, text),
+    row("fn", text, text, text),
+    row("mc", column, column, text),
+    row("two", column, column, text),
+    row("one", text, text, text),
+  ]
+}
+
+/// A one-column declared page is the registers: IEEEtran `onecolumn` sets 516pt at every site — a figure, a `figure*`,
+/// a `0.5\linewidth` minipage and `p` cell, a footnote, `{multicols}` and a body `\twocolumn` halve it less the class's
+/// 12pt — and a `.5\linewidth` graphic is 258pt; mnras `onecolumn` 508pt, amsart and amsbook 360pt (amsbook's page was
+/// book's 345pt, amsart's the kernel's). Red (MAIN1399: 345pt everywhere, the graphic 172.5pt). Repro
+/// class-bindings/one_column_declared_page_is_the_registers.
+#[test]
+fn a_one_column_declared_page_is_the_registers() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
+  let tex = repro!("class-bindings/one_column_declared_page_is_the_registers.tex");
+  let cases = [
+    (
+      r"\documentclass[onecolumn]{IEEEtran}",
+      one_column_sites("516.0", "258.0", "252.0"),
+      "258.0",
+    ),
+    (
+      r"\documentclass[onecolumn]{mnras}",
+      one_column_sites("508.0", "254.0", "244.0"),
+      "254.0",
+    ),
+    (
+      r"\documentclass{amsart}",
+      one_column_sites("360.0", "180.0", "175.0"),
+      "180.0",
+    ),
+    (
+      r"\documentclass{amsbook}",
+      one_column_sites("360.0", "180.0", "175.0"),
+      "180.0",
+    ),
+  ];
+  // (the tree's mwe directory, as `perfect_kernel_batch64qa` normalizes it)
+  let texmf = regex::Regex::new(r#"candidates="[^"]*/(example-image\.pdf)""#).unwrap();
+  for (class_line, expected, graphic) in cases {
+    let (log, xml) = convert_with(&with_class(tex, class_line), Some(PRELOAD));
+    assert_eq!(
+      (
+        error_count(&log),
+        warning_count(&log),
+        undeclared_page_notes(&log)
+      ),
+      (0, 0, 0),
+      "{class_line}: {log}"
+    );
+    assert_eq!(sites(&xml), expected, "{class_line}");
+    assert_element(
+      &texmf.replace_all(&xml, r#"candidates="TEXMF/$1""#),
+      "graphics",
+      &["xml:id=\"g1\""],
+      &format!(
+        "<graphics candidates=\"TEXMF/example-image.pdf\" graphic=\"example-image\" \
+         options=\"width={graphic}pt,keepaspectratio=true\" xml:id=\"g1\"/>"
+      ),
+    );
+  }
+}
+
+/// REVTeX's type size sets its page (`revtex4_page`): 468pt at 11pt and 12pt (`preprint` and `aip` are 12pt), 510pt at
+/// 10pt; revtex4-1 and revtex4-2 read the options as given, revtex4 in their declaration order; in two columns 229pt.
+/// Red (MAIN1399: `[12pt]` 390pt, article's size file; `preprint` and `aip` 345pt). Repro
+/// class-bindings/revtex_size_option_textwidth_red.
+#[test]
+fn a_revtex_page_follows_its_type_size() {
+  let tex = repro!("class-bindings/revtex_size_option_textwidth_red.tex");
+  let cases = [
+    (r"\documentclass[12pt]{revtex4-2}", "468.0pt"),
+    (r"\documentclass[preprint]{revtex4-2}", "468.0pt"),
+    (r"\documentclass[aip]{revtex4-2}", "468.0pt"),
+    (r"\documentclass[aip]{revtex4-1}", "468.0pt"),
+    (r"\documentclass[preprint,10pt]{revtex4-1}", "510.0pt"),
+    (r"\documentclass[10pt,preprint]{revtex4}", "510.0pt"),
+    (r"\documentclass[12pt,10pt]{revtex4}", "468.0pt"),
+    (r"\documentclass[twocolumn,12pt]{revtex4-2}", "468.0pt"),
+  ];
+  for (class_line, width) in cases {
+    let (log, xml) = convert_with(&with_class(tex, class_line), Some(PRELOAD));
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, 0),
+      "{class_line}: {log}"
+    );
+    assert_element(
+      &xml,
+      "p",
+      &["xml:id=\"p1.1\""],
+      &format!("<p xml:id=\"p1.1\">TEXTWIDTH = {width}</p>"),
+    );
+  }
+  // (the column of a 12pt two-column page: aps12pt4-2.rtx:120's 10pt apart)
+  let twelve = with_class(tex, r"\documentclass[twocolumn,12pt]{revtex4-2}").replace(
+    "TEXTWIDTH = \\the\\textwidth",
+    "[body=\\the\\linewidth/\\the\\columnwidth/\\the\\textwidth]",
+  );
+  assert_eq!(clean_sites(&twelve), vec![row(
+    "body", "229.0", "229.0", "468.0"
+  )]);
+}
+
+/// AASTeX 7.0.1 declares its page: 513.117pt, two columns of 242.267pt after `\twocolumngrid`; `modern` 433.62pt in two
+/// of 202.518pt. Red (MAIN1399: 345pt, the AASTeX binding withdrew REVTeX's page). Repro
+/// class-bindings/aastex701_page_is_the_registers.
+#[test]
+fn an_aastex701_page_is_the_registers() {
+  let tex = repro!("class-bindings/aastex701_page_is_the_registers.tex");
+  assert_eq!(clean_sites(tex), vec![
+    row("body", "513.11743", "513.11743", "513.11743"),
+    row("grid", "242.26653", "242.26653", "513.11743"),
+  ]);
+  assert_eq!(
+    clean_sites(&with_class(tex, r"\documentclass[modern]{aastex701}")),
+    vec![
+      row("body", "433.62", "433.62", "433.62"),
+      row("grid", "202.5178", "202.5178", "433.62"),
+    ]
+  );
+}
+
+/// An extsizes class sets its size file's page (`declare_extsizes_page`): extarticle `12pt` 390pt, `17pt` the paper's
+/// 469pt, `[twocolumn,12pt]` 469pt in two of 229.5pt (no `Info:page:twocolumn` line now); extreport `14pt` 430pt,
+/// extbook `[a4paper,twocolumn]` 452pt in two of 221pt. Red (MAIN1399: 345pt at every size, two-column undeclared).
+/// Repro class-bindings/extsizes_class_page_is_its_size_files.
+#[test]
+fn an_extsizes_class_page_is_its_size_files() {
+  let tex = repro!("class-bindings/extsizes_class_page_is_its_size_files.tex");
+  let cases = [
+    (
+      r"\documentclass[12pt]{extarticle}",
+      row("body", "390.0", "390.0", "390.0"),
+    ),
+    (
+      r"\documentclass[17pt]{extarticle}",
+      row("body", "469.0", "469.0", "469.0"),
+    ),
+    (
+      r"\documentclass[twocolumn,12pt]{extarticle}",
+      row("body", "229.5", "229.5", "469.0"),
+    ),
+    (
+      r"\documentclass[14pt]{extreport}",
+      row("body", "430.0", "430.0", "430.0"),
+    ),
+    (
+      r"\documentclass[a4paper,twocolumn]{extbook}",
+      row("body", "221.0", "221.0", "452.0"),
+    ),
+  ];
+  for (class_line, expected) in cases {
+    let (log, xml) = convert_with(&with_class(tex, class_line), Some(PRELOAD));
+    assert_eq!(
+      (
+        error_count(&log),
+        warning_count(&log),
+        undeclared_page_notes(&log)
+      ),
+      (0, 0, 0),
+      "{class_line}: {log}"
+    );
+    assert_eq!(sites(&xml), vec![expected], "{class_line}");
+  }
+}
+
+/// No-regression guard (the brief's negatives): a class that declares no page keeps its own (article at 10/11/12pt,
+/// llncs's 347.12354pt, an article under `geometry`), and two-column declared pages keep TWOCOLPAGE's (IEEEtran 516pt
+/// in two of 252pt, revtex4-2 `reprint` 510pt in two of 246pt). pdflatex gives every value but the geometry row's
+/// 469.75502pt, where the one-column flow keeps the class's page (OXIDIZED_DESIGN_DIVERGENCES #99).
+#[test]
+fn pages_without_a_one_column_declaration_keep_their_widths() {
+  let tex = repro!("class-bindings/extsizes_class_page_is_its_size_files.tex");
+  let cases = [
+    (
+      r"\documentclass{article}",
+      row("body", "345.0", "345.0", "345.0"),
+    ),
+    (
+      r"\documentclass[11pt]{article}",
+      row("body", "360.0", "360.0", "360.0"),
+    ),
+    (
+      r"\documentclass[12pt]{article}",
+      row("body", "390.0", "390.0", "390.0"),
+    ),
+    (
+      r"\documentclass{llncs}",
+      row("body", "347.12354", "347.12354", "347.12354"),
+    ),
+    (
+      "\\documentclass{article}\n\\usepackage[margin=1in]{geometry}",
+      row("body", "345.0", "345.0", "345.0"),
+    ),
+    (
+      r"\documentclass{IEEEtran}",
+      row("body", "252.0", "252.0", "516.0"),
+    ),
+    (
+      r"\documentclass[reprint]{revtex4-2}",
+      row("body", "246.0", "246.0", "510.0"),
+    ),
+  ];
+  for (class_line, expected) in cases {
+    assert_eq!(
+      clean_sites(&with_class(tex, class_line)),
+      vec![expected],
+      "{class_line}"
+    );
+  }
+}

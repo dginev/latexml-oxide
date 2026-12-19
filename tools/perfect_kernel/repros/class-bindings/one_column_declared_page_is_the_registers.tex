@@ -1,0 +1,36 @@
+% mechanism: a class binding's declared page (`declare_panel_page`) is its `\textwidth` (and `\columnsep`) in one column
+%   as in two; the line registers follow it at `\begin{document}` (latex.ltx:9479-9485), `\twocolumn`/`\onecolumn`
+%   (:20456-20460, :20430-20434) and in every box and region that reads them. IEEEtran.cls:1734-1811 sets 43pc in one
+%   column as in two (`onecolumn` IEEEtran.cls:328); the guard swaps the class line for mnras `onecolumn` (mnras.cls:617
+%   39pc = 508pt; :619 `\columnsep` 20pt), amsart (amsart.cls:231-232 30pc) and amsbook (amsbook.cls:202-203).
+%   OXIDIZED_DESIGN_DIVERGENCES #1329 (TXWD)
+% witness: synthetic (row TXWD; IEEEtran `onecolumn` 2103.06618)
+% oracle:  pdflatex (TL 2025, -no-shell-escape), 0 errors; sites linewidth/columnwidth/textwidth:
+%          body,fig,figs,fn,one 516/516/516; mp 258; pcell 258/516/516; mc 252; two 252/252/516; graphic width 258pt
+%          [onecolumn]{mnras} 508 (two 244); {amsart} 360 (two 175); {amsbook} 360 (two 175)
+% engines: rust MAIN1399: every register 345pt (mp 172.5, mc 167.5, two 167.5), the graphic 172.5pt
+% expect:  0 errors, 0 warnings; pdflatex's sites
+% status:  RED (MAIN1399) -> GREEN (TXWD); guard `perfect_kernel_batchtxwd::a_one_column_declared_page_is_the_registers`
+% preload: ar5iv.sty
+\documentclass[onecolumn]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{multicol}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\begin{figure}[h]\W{fig}
+\includegraphics[width=.5\linewidth]{example-image}
+\end{figure}
+\begin{figure*}\W{figs}\end{figure*}
+
+\noindent\begin{minipage}{0.5\linewidth}\W{mp}\end{minipage}
+
+\begin{tabular}{p{0.5\linewidth}}\W{pcell}\end{tabular}
+
+B\footnote{\W{fn}}
+\begin{multicols}{2}\W{mc}\end{multicols}
+\twocolumn
+C \W{two}
+\onecolumn
+D \W{one}
+\end{document}

@@ -60,12 +60,12 @@ LoadDefinitions!({
   // loading no base class.
   RawTeX!(r"\let\lx@ams@ptsize\@ptsize");
   LoadClass!("article");
-  // The classes' page in two columns (amsart.cls:231-232, amsbook.cls:202-203, amsproc.cls:209-210 `\textwidth=30pc`,
-  // `\columnsep=10pt`; `declare_panel_page`), as pdflatex gives it at every size: 360pt in two 175pt columns.
+  // The classes' page (amsart.cls:231-232, amsproc.cls:209-210 `\textwidth=30pc`, `\columnsep=10pt`;
+  // `declare_panel_page`), as pdflatex gives it at every size and paper: 360pt, in two 175pt columns under `twocolumn`.
   if twocolumn {
     RawTeX!(r"\global\@twocolumntrue");
-    declare_panel_page(175.0, 360.0, true)?;
   }
+  declare_panel_page(175.0, 360.0, twocolumn)?;
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
   ams_support_sty::declare_ams_normal_size()?;
   ams_support_sty::mark_ams_class_compatibility();

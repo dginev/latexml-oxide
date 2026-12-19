@@ -103,10 +103,25 @@ LoadDefinitions!({
   Let!("\\affil", "\\affil");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over REVTeX's:
   // AASTeX 6.x's, as pdflatex gives it for aastex631.cls — 513.117pt in two 242.267pt columns under `twocolumn`, one
-  // column otherwise; `\onecolumngrid` regions follow (revtex4_support_sty.rs). Witness 2605.22754. The other
-  // versions' pages are not known here: their rows follow the registers.
+  // column otherwise; `\onecolumngrid` regions follow (revtex4_support_sty.rs). Witness 2605.22754. AASTeX 7.0.1's
+  // (aastex701.cls:7168-7169 `\textwidth=7.1in`, `\columnsep=0.3125in`, :12664 `\advance\columnsep6pt`; `modern`
+  // :13294 `\setlength{\textwidth}{6in}`), as pdflatex gives it: 513.117pt, in two 242.267pt columns under `twocolumn`
+  // or `preprint2`, the later declared of them and `modern`/`preprint` (:5407-5416, :5500); `modern` 433.62pt, in two
+  // of 202.518pt. TeX turns the page two-column at the first `\section` (:7605-7608); the column is set from the class
+  // on, as acmart's. The other versions' pages are not known here (aastex7.cls is not in TeX Live 2025): their rows
+  // follow the registers.
   if ["aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
     declare_panel_page(242.26653, 513.11743, last_class_option(&["twocolumn", "onecolumn"]) == Some("twocolumn"))?;
+  } else if is_document_class("aastex701") {
+    let twocolumn = matches!(
+      last_declared_class_option(&["modern", "preprint2", "preprint", "twocolumn"]),
+      Some("preprint2" | "twocolumn")
+    );
+    if given_class_options().iter().any(|option| option == "modern") {
+      declare_panel_page(202.5178, 433.62, twocolumn)?;
+    } else {
+      declare_panel_page(242.26653, 513.11743, twocolumn)?;
+    }
   } else {
     withdraw_panel_page()?;
   }

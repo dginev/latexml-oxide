@@ -26,4 +26,8 @@ LoadDefinitions!({
   Let!("\\@ptsize", "\\lx@extsizes@ptsize");
   // The size file's `\parindent` (size8/9/14/17/20.clo, size1x.clo), the class's own size, not report's 10pt.
   engine::latex_constructs::declare_extsizes_parindent("extreport")?;
+  // Its page, the size file's for the class's size, not report's 10pt (`declare_extsizes_page`).
+  if is_document_class("extreport") {
+    engine::latex_constructs::declare_extsizes_page("extreport", "report")?;
+  }
 });

@@ -1217,6 +1217,7 @@ mod perfect_kernel_batchtitlesec;
 /// TWOCOLPAGE: the line registers are the page — `\columnwidth`/`\hsize`/`\linewidth` as latex.ltx sets them at
 /// `\begin{document}` and `\twocolumn`/`\onecolumn`, a two-column class's declared page its `\textwidth` (OD #1329).
 mod perfect_kernel_batchtwocolpage;
+mod perfect_kernel_batchtxwd;
 mod perfect_kernel_batchunc;
 /// UPS1: the upstream LaTeXML master commits since #2833 (frames padded as TeX draws them, #2820).
 mod perfect_kernel_batchups1;

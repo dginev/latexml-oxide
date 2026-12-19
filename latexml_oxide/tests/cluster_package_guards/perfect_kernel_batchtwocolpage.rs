@@ -33,7 +33,7 @@ pub(super) fn sites(xml: &str) -> Vec<String> {
 }
 
 /// The `Info:page:twocolumn` lines of a log.
-fn undeclared_page_notes(log: &str) -> usize {
+pub(super) fn undeclared_page_notes(log: &str) -> usize {
   log
     .lines()
     .filter(|l| l.starts_with("Info:page:twocolumn"))
@@ -209,8 +209,9 @@ fn twocolumn_in_a_one_column_article_halves_its_text_width() {
   ]);
 }
 
-/// A two-column bound class that declares no page keeps the 345pt text width as its line (pdflatex's extarticle page,
-/// 469pt in two of 229.5pt, is not known to its binding), and says so once. Repro
+/// A two-column bound class that declares no page keeps the 345pt text width as its line (quantumarticle's page, its
+/// geometry's, is not known to its binding: TeX Live 2025's pdflatex cannot set the class), and says so once.
+/// extarticle, the repro's class until TXWD, declares its page (`perfect_kernel_batchtxwd`). Repro
 /// class-bindings/twocolumn_undeclared_class_keeps_its_width.
 #[test]
 fn an_undeclared_two_column_class_keeps_its_width_and_says_so() {
@@ -228,7 +229,7 @@ fn an_undeclared_two_column_class_keeps_its_width_and_says_so() {
     "{log}"
   );
   assert!(log.contains(
-    "Info:page:twocolumn the two-column class extarticle declares no page: the line registers keep its 345pt text \
+    "Info:page:twocolumn the two-column class quantumarticle declares no page: the line registers keep its 345pt text \
      width"
   ));
   assert_eq!(sites(&xml), vec![row("body", "345.0", "345.0", "345.0")]);

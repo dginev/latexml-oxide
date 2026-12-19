@@ -1,0 +1,17 @@
+% mechanism: an extsizes class (extarticle, extreport, extbook) sets its page as its size file does (size14.clo:61-78,
+%   size8/9/17/20.clo and size1x.clo alike: the paper's width less 2in, at most 330/345/360/390/430/480pt, twice that in
+%   two columns, `\@settopoint`; extarticle.cls:51-58 the sizes, never passed to article; `declare_extsizes_page`).
+%   The binding loads article with the other options, which set 345pt; in two columns it declared no page and kept 345pt
+%   with an `Info:page:twocolumn` line. The guard swaps the class line for `[twocolumn,12pt]{extarticle}` (469/229.5),
+%   `[14pt]{extreport}` (430), `[a4paper,twocolumn]{extbook}` (452/221) and `[17pt]{extarticle}` (469, the paper's).
+% witness: synthetic (row TXWD; QA14K3's undeclared extarticle)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: body=390.0pt/390.0pt/390.0pt
+% engines: rust MAIN1399: 345/345/345
+% expect:  0 errors, 0 warnings; body=390.0pt/390.0pt/390.0pt
+% status:  RED (MAIN1399) -> GREEN (TXWD); guard `perfect_kernel_batchtxwd::an_extsizes_class_page_is_its_size_files`
+% preload: ar5iv.sty
+\documentclass[12pt]{extarticle}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\end{document}

@@ -1,12 +1,14 @@
 % revtex4-2.cls is no article: its own page sets `\textwidth` (468pt here). The binding loads article and passes it the
-% options it does not declare, so `[12pt]` reaches article's size file (OXIDIZED_DESIGN_DIVERGENCES #1020): 390pt
-% (345pt before W2F2), neither the class's; `[12pt]{aa}` and `[12pt]{svjour3}` stay 345pt.
-% witness: synthetic (review revW2b sibling, W2F2)
+% options it does not declare, so `[12pt]` reached article's size file (OXIDIZED_DESIGN_DIVERGENCES #1020): 390pt
+% (345pt before W2F2), neither the class's. REVTeX's type size sets its page (`revtex4_page`: aps12pt4-2.rtx:119-120
+% `\textwidth 468pt`, `\columnsep 10pt`; revtex4-2.cls:6355-6363), the declared page the registers (TXWD); the guard swaps
+% the class line for `preprint`, `aip` (12pt by default, aip4-2.rtx:643), revtex4-1's options as given and revtex4's in
+% their declaration order (`[10pt,preprint]` 510pt).
+% witness: synthetic (review revW2b sibling, W2F2; row TXWD)
 % oracle:  pdflatex 0 errors: TEXTWIDTH = 468.0pt
-% engines: rust=0 (W2F2: 390.0pt; head 0102466f6d: 345.0pt)
+% engines: rust=0 (W2F2: 390.0pt; head 0102466f6d: 345.0pt); MAIN1399 390.0pt
 % expect:  0 errors; TEXTWIDTH = 468.0pt
-% status:  RED
-% moves:   post-merge
+% status:  RED -> GREEN (TXWD); guard `perfect_kernel_batchtxwd::a_revtex_page_follows_its_type_size`
 \documentclass[12pt]{revtex4-2}
 \begin{document}
 TEXTWIDTH = \the\textwidth
