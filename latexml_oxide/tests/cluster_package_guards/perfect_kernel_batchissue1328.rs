@@ -183,10 +183,10 @@ fn apxproof_wrapper_ends_with_the_block() {
 }
 
 /// No-regression guard (the brief's control row): under CJKutf8's byte mouth the file's loop already covers every
-/// byte and the wrapper does nothing, so the output equals MAIN1337's. It pins a pre-existing CJK residual, row
-/// CJKENDSPACE: the space after `\end{CJK}` is lost and the block splits into two paragraphs ("定理café",
-/// "Appendix" | "附录café"), where pdflatex prints "Theorem 1. 定理 café. / Proof. 证明 naïve – done. / Appendix 附录
-/// café – x." on one line each.
+/// byte and the wrapper does nothing. pdflatex prints "Theorem 1. 定理 café. / Proof. 证明 naïve – done. / Appendix
+/// 附录 café – x."; CJKBOX made the appendix line one paragraph with its spaces and the proof line "证明 naïve" (was
+/// "证明naïve"), both = pdflatex. A paragraph `{CJK}` starts still loses
+/// the space after it ("定理café"; row CJKPARSTART, KNOWN_PERL_ERRORS 1489).
 #[test]
 fn apxproof_cjkutf8_appendix_text_unchanged() {
   let xml = convert(include_str!(
@@ -196,6 +196,6 @@ fn apxproof_cjkutf8_appendix_text_unchanged() {
     &xml,
     "section",
     &[r#"xml:id="A1""#],
-    r#"<section inlist="toc" xml:id="A1"><tags><tag>A</tag><tag role="refnum">A</tag><tag role="typerefnum">§A</tag></tags><title><tag close=" ">A</tag>Proofs for Section <ref labelref="LABEL:axp@si"/> (Intro)</title><theorem class="ltx_theorem_axptheoremrp" inlist="thm theorem:axp@theoremrp" xml:id="Thmaxptheoremrpx1"><tags><tag>Theorem</tag><tag role="typerefnum">Theorem</tag></tags><title class="ltx_runin"><tag><text font="bold" xml:id="Thmaxptheoremrpx1.1">Theorem</text></tag><text font="bold" xml:id="Thmaxptheoremrpx1.2"> </text>(<ref labelref="LABEL:axp@ri"/>)<text font="bold" xml:id="Thmaxptheoremrpx1.3">.</text></title><para xml:id="Thmaxptheoremrpx1.p1"><p xml:id="Thmaxptheoremrpx1.p1.1"><text font="italic" xml:id="Thmaxptheoremrpx1.p1.1.1">定理café.</text></p></para></theorem><proof xml:id="A1.1"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="A1.p1"><p xml:id="A1.p1.1"><text xml:id="A1.p1.1.1">证明naïve – done. ∎</text></p></para></proof><para xml:id="A1.p2"><p xml:id="A1.p2.1">Appendix</p><p xml:id="A1.p2.2">附录café – x.</p></para></section>"#,
+    r#"<section inlist="toc" xml:id="A1"><tags><tag>A</tag><tag role="refnum">A</tag><tag role="typerefnum">§A</tag></tags><title><tag close=" ">A</tag>Proofs for Section <ref labelref="LABEL:axp@si"/> (Intro)</title><theorem class="ltx_theorem_axptheoremrp" inlist="thm theorem:axp@theoremrp" xml:id="Thmaxptheoremrpx1"><tags><tag>Theorem</tag><tag role="typerefnum">Theorem</tag></tags><title class="ltx_runin"><tag><text font="bold" xml:id="Thmaxptheoremrpx1.1">Theorem</text></tag><text font="bold" xml:id="Thmaxptheoremrpx1.2"> </text>(<ref labelref="LABEL:axp@ri"/>)<text font="bold" xml:id="Thmaxptheoremrpx1.3">.</text></title><para xml:id="Thmaxptheoremrpx1.p1"><p xml:id="Thmaxptheoremrpx1.p1.1"><text font="italic" xml:id="Thmaxptheoremrpx1.p1.1.1">定理café.</text></p></para></theorem><proof xml:id="A1.1"><title class="ltx_runin" font="italic">Proof.</title><para xml:id="A1.p1"><p xml:id="A1.p1.1"><text xml:id="A1.p1.1.1">证明 naïve – done. ∎</text></p></para></proof><para xml:id="A1.p2"><p xml:id="A1.p2.1">Appendix 附录 café – x.</p></para></section>"#,
   );
 }

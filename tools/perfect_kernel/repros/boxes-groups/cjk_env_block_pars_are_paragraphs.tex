@@ -1,0 +1,33 @@
+% `{CJK}` around paragraphs at paragraph level: its `\par`s make paragraphs, a paragraph open before it continues
+% into its first line and its last line continues after it (CJK.sty:1049-1096 adds no `\par`); lists and floats
+% inside are block content as outside; `{CJK*}` around a `\small` quote (1705.06031's shape, issue 220).
+% witness: 1705.06031 (Clickbait_Detecting.tex:96-98, 132-161); synthetic.
+% oracle:  pdflatex 0 `!`: "Before. 第一段。" / "第二段。" / "第三段。 After." / "甲段。" / "乙段。" / "• 一" / "• 二" /
+%          figure "图", "Figure 1: 标题".
+% ours:    base (MAIN1394) "Before." | "第一段。" and "第三段。" | "After." split; head the pdflatex paragraphs.
+% expect:  0 errors, 0 warnings.
+% status:  GREEN (CJKBOX; perfect_kernel_batchcjkbox::batchcjkbox_block_cjk_pars_are_paragraphs)
+\documentclass{article}
+\usepackage{CJKutf8}
+\begin{document}
+Before.
+\begin{CJK}{UTF8}{gbsn}
+第一段。
+
+第二段。
+
+第三段。
+\end{CJK}
+After.
+
+\begin{CJK*}{UTF8}{gbsn}
+\small 甲段。
+
+乙段。
+\end{CJK*}
+
+\begin{CJK}{UTF8}{gbsn}
+\begin{itemize}\item 一 \item 二\end{itemize}
+\begin{figure}[h]\centering 图\caption{标题}\end{figure}
+\end{CJK}
+\end{document}
