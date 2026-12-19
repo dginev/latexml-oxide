@@ -14,9 +14,9 @@ in the first table.
 |---|---|---|---|
 | `latexml_core` | `Core.pm`'s machinery, `Core/*`, `Common/*`, most of `Util/*`, `Package.pm`'s definers and loaders | Mouth, Gullet, Stomach, State, Document, tokens, boxes, definitions, the model and schema, the dump reader and writer | 105 |
 | `latexml_codegen` | — (does at compile time what `Core/Definition/Constructor/Compiler.pm` does at run time) | proc macros: constructor templates, the compiled model, parameters, tokens, test harnesses | 6 |
-| `latexml_engine` | `Engine/*.pool.ltxml`, `Pre/BibTeX*.pm` | the TeX/LaTeX pools, the binding DSL macros (`DefMacro!` & co), the dump loaders, frontmatter | 165 |
-| `latexml_package` | `Package/*.ltxml` | the bindings Perl ships (`*_sty.rs`, `*_cls.rs`, …) and their dispatch table | 552 |
-| `latexml_contrib` | — | bindings Perl does not ship; the Rhai runtime bindings | 348 |
+| `latexml_engine` | `Engine/*.pool.ltxml`, `Pre/BibTeX*.pm` | the TeX/LaTeX pools, the binding DSL macros (`DefMacro!` & co), the dump loaders, frontmatter | 173 |
+| `latexml_package` | `Package/*.ltxml` | the bindings Perl ships (`*_sty.rs`, `*_cls.rs`, …) and their dispatch table | 574 |
+| `latexml_contrib` | — | bindings Perl does not ship; the Rhai runtime bindings | 370 |
 | `latexml_math_parser` | `MathParser.pm`, `MathGrammar` | the Marpa math grammar and its semantics | 15 |
 | `latexml_post` | `Post.pm`, `Post/*`, `Util/Pack*`, `Util/ObjectDB*` | the post-processors, XSLT, CSS, JavaScript | 40 |
 | `latexml_oxide` | `LaTeXML.pm`, `Core.pm`'s session, `bin/*` | the converter, iniTeX and dump building, the CLI binaries, the library API, the LSP server | 33 (+ 15 in `bin/`) |
@@ -75,7 +75,7 @@ in the first table.
 | `Package.pm` counters (`NewCounter`, `RefStepCounter`, …) | `latexml_core/src/binding/counter/dialect.rs` (`new_counter`, `ref_step_counter`), `latexml_core/src/binding/counter.rs` |
 | `Package/<name>.<ext>.ltxml` (455: 365 sty, 43 cls, 17 fontmap, 14 tex, 11 def, 3 ldf, 1 ltx, 1 lua) | `latexml_package/src/package/<name>_<ext>.rs`, lowercased, with non-alphanumerics → `_` (`IEEEtran.cls` → `ieeetran_cls.rs`; 544 files). 450 of the 455 have a file of that name. The other 5 dispatch to a sibling: `epsf.tex` → `epsf_sty.rs`, `psfig.tex` → `epsfig_sty.rs`, `xy.tex` → `xy_sty.rs`, `utf8x.def` → `utf8_def.rs`, `latexml.sty` → the module `latexml_package/src/package/latexml_sty/` |
 | `FindFile` of a binding (`<name>.<ext>.ltxml` on the path) | the table `BINDINGS` (509 entries) and `dispatch` in `latexml_package/src/lib.rs`; the modules are declared in `latexml_package/src/package.rs` |
-| — (bindings Perl does not ship) | `latexml_contrib/src/<name>_<ext>.rs` (342 files: 196 sty, 130 cls, 7 tex, and 9 others: `lib.rs` and shared modules); table `BINDINGS` (363 entries) and `dispatch` in `latexml_contrib/src/lib.rs`, passed to the converter as `extra_bindings_dispatch` (`latexml_oxide/src/api.rs`); catalogued in `docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md` "Bindings beyond Perl's tree" |
+| — (bindings Perl does not ship) | `latexml_contrib/src/<name>_<ext>.rs` (364 files: 209 sty, 139 cls, 7 tex, and 9 others: `lib.rs` and shared modules); table `BINDINGS` (400 entries) and `dispatch` in `latexml_contrib/src/lib.rs`, passed to the converter as `extra_bindings_dispatch` (`latexml_oxide/src/api.rs`); catalogued in `docs/parity/OXIDIZED_DESIGN_DIVERGENCES.md` "Bindings beyond Perl's tree" |
 | a user's `.ltxml` (Perl code loaded at run time) | `<name>.<ext>.rhai`, loaded by `latexml_oxide/src/converter.rs` through `latexml_contrib/src/script_bindings/` (the only module that embeds Rhai; API: `latexml_contrib/src/script_bindings/API.md`; guide: `docs/parity/RHAI_BINDINGS_GUIDE.md`; examples: `docs/examples/`) |
 
 ## The dump
