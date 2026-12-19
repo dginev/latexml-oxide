@@ -466,10 +466,15 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
         }
       }
     }
-    // Copy all of XMText's attributes (incl. xml:id) onto the table.
+    // Copy all of XMText's attributes (incl. xml:id) onto the table, by qualified name as Perl's `nodeName`
+    // (TeX_Math.pool.ltxml:308-309): by local name `xml:id` landed as a plain `id`, the split's XMRef to it dangled
+    // and post erred (2606.17525). The raw setter: `Document::set_attribute` would dedupe the id the XMText holds.
     let id_opt = text_node.get_attribute_ns("id", "http://www.w3.org/XML/1998/namespace");
-    for (key, value) in text_node.get_attributes() {
-      table.set_attribute(&key, &value)?;
+    for ((name, ns), value) in text_node.get_properties_ns() {
+      match ns.map(|ns| ns.get_prefix()).filter(|p| !p.is_empty()) {
+        Some(prefix) => table.set_attribute(&format!("{prefix}:{name}"), &value)?,
+        None => table.set_attribute(&name, &value)?,
+      }
     }
     // Unwrap the XMText (its only child is now `table`).
     document.unwrap_nodes(text_node)?;

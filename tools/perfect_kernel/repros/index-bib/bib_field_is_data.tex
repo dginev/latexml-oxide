@@ -1,0 +1,14 @@
+% witness: BIBLENIENT: a `.bib` field read without a `.bbl` is data (OD 1335): 2605.03831 (`$$$\backslash$Lambda $$`
+%          title), 2605.18416 (`G{\"}unther`), 2606.09704 (`$\stackrel{P\vec}{k}$`, 32 Errors).
+% oracle:  pdflatex 0 errors as arXiv builds it (no bibtex); with bibtex the .bbl errs 9 times (`! Display math should
+%          end with $$.`, `! Missing $ inserted.`, `! Argument of \OT1\" has an extra }.`, …), Perl 0 errors.
+% engines: rust (before) 4 Errors, the entry split at `G`; rust (after) 0 Errors, 1 Warning (entry g), "G¨unther",
+%          title "Sensitivity of \ lambda moments".
+% expect:  0 errors, 1 warning; both entries whole
+% status:  RED -> GREEN (BIBLENIENT)
+\documentclass{article}
+\begin{document}
+See \cite{o,g}.
+\bibliographystyle{plain}
+\bibliography{bib_field_is_data}
+\end{document}

@@ -22,6 +22,13 @@ LoadDefinitions!({
   RequirePackage!("amsmath");
   RequirePackage!("textpos", options => vec![String::from("absolute")]);
   RequirePackage!("letltxmacro");
+  // autonum.sty:257-283: its display `\label` empties `\df@label` before amsmath's `\label@in@display`, so a second
+  // label replaces the first with no "Multiple \label's" (2606.31769, 2606.10944).
+  assign_value(
+    latexml_engine::latex_constructs::MULTIPLE_LABELS_SILENT,
+    true,
+    Some(Scope::Global),
+  );
   // autonum.sty:127-133, 176-183: each display environment it renews is kept as `<env>+`, the environment as amsmath
   // left it (`\newenvironment{#1+}[#2]{\csuse{autonum@#1Old}}{\csuse{autonum@end#1Old}}`): 1405.2249's `{align+}`.
   // A constructor (`\begin{equation}`) is aliased as one, a macro pair (`\align`/`\endalign`) as a pair.

@@ -1,0 +1,11 @@
+% witness: 2606.20584 (cimart.cls:133-143 \newfield@CiM makes \abstractname a one-argument setter, :185 \abstractname{Abstract})
+% oracle:  pdflatex 0 errors (the class prints its fields; nothing reads \abstractname as a name)
+% engines: MAIN1399 2 errors "Argument of \abstractname has an extra }" (the kernel's abstract name read the setter)
+% expect:  0 errors; body "Body." kept
+% status:  GREEN (EBAMSNAME)
+\documentclass{cimini}
+\abstract{Our abstract.}
+\begin{document}
+\acknowledgments{We thank X.}
+Body.
+\end{document}

@@ -1,0 +1,40 @@
+% witness: 2605.07031, 2605.09006, 2606.30405 (`[{\cite[Theorem 13]{k}}]` on a `{restatable}`)
+% oracle:  TL 2025 pdflatex 0 `!`: "Lemma 1 ([1, Theorem 13]). Body text." / "Lemma 6 ([1, Lemma 2]). Star body." /
+%          "Lemma 2. Empty." / "Lemma 3. None." / "Lemma 4 (Named ). Labelled." / the restatements "Lemma 5 ([1,
+%          Theorem 13])" twice (`\lemA`, `\lemA*`), "Lemma 6 ([1, Lemma 2])", "Lemma 2. Empty.", "Lemma 3. None.",
+%          "Lemma 4 (Named )"; "See 4."
+% engines: rust MAIN1399 2 Errors per `[{…]…}]` option ("Argument of \cite  has an extra }"), the note lost, `[]` a
+%          note "()"; Perl thm-restate.sty.ltxml:19 `\begin{#2}[#1]` cites key "T" (KNOWN_PERL_ERRORS 1490)
+% expect:  thm-restate.sty:153 `\ifx\@nx#1\@nx\else[{#1}]\fi`: the option braced (its `]` kept), none when empty;
+%          0 errors, 0 warnings
+% status:  RED (MAIN1399) -> GREEN (RESTATEOPT)
+\documentclass{article}
+\usepackage{amsthm,thm-restate}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\begin{restatable}[{\cite[Theorem 13]{k}}]{lemma}{lemA}
+Body text.
+\end{restatable}
+\begin{restatable*}[{\cite[Lemma 2]{k}}]{lemma}{lemB}
+Star body.
+\end{restatable*}
+\begin{restatable}[]{lemma}{lemC}
+Empty.
+\end{restatable}
+\begin{restatable}{lemma}{lemD}
+None.
+\end{restatable}
+\begin{restatable}[Named \label{n}]{lemma}{lemE}
+Labelled.
+\end{restatable}
+\lemA
+\lemA*
+\lemB
+\lemC*
+\lemD*
+\lemE*
+See \ref{n}.
+\begin{thebibliography}{1}
+\bibitem{k} K.
+\end{thebibliography}
+\end{document}

@@ -134,6 +134,10 @@ const EXCLUDED_FIXTURES: &[&str] = &[
   "ptptex_inst_store_frontmatter.tex",
   // tests/cluster_regressions: biblatex's own errors on purpose, pinned by 06_cluster_bibliography's
   // biblatex_category_declaration_errors and biblatex_repeated_filter_keys_and
+  // tests/cluster_regressions: a biber `.bbl` and a `{thebibliography}` keep TeX's errors on purpose (only a `.bib`
+  // field is lenient, OD 1335), counted by 06_cluster_bibliography's bib_field_* guards
+  "bib_field_data_biber_bbl.tex",
+  "bib_field_data_in_thebibliography.tex",
   "biblatex_category_errors.tex",
   "biblatex_filter_repeated_keys.tex",
   // tests/cluster_regressions: `\PackageError`s in `.bbl` titles on purpose, counted by 06_cluster_bibliography's

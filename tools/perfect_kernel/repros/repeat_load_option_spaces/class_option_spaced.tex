@@ -1,0 +1,12 @@
+% witness: none (synthetic: latex.ltx:18717 stores `\@classoptionslist` space-zapped, so a package declaring
+%          `a4paper` sees the class option `a4 paper`)
+% oracle:  pdflatex 0 errors, "Seen: yes." (LaTeX Warning "Unused global option(s): [a4paper]" is absent: article
+%          declares a4paper)
+% engines: Perl "Seen: no." (Package.pm:2580-2581, the list as given); rust MAIN1399 "Seen: no."
+% expect:  0 errors, 0 warnings; "Seen: yes."
+% status:  RED (MAIN1399) -> GREEN (GEOMZAP)
+\documentclass[11pt, a4 paper]{article}
+\usepackage{zpopt}
+\begin{document}
+Seen: \zpseen.
+\end{document}

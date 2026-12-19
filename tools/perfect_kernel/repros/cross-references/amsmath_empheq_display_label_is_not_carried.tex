@@ -1,0 +1,15 @@
+% witness: 2606.06757 (form row: `{empheq}` itself, no `overload`)
+% oracle:  empheq.sty:175-187 `{AmSequation*}` empties `\df@label` at its end (amsmath.sty:2817): the label the `{align}` before it left waiting, which `{empheq}{align*}` tags no row to take, is lost; the next `{align}` does not take it; pdflatex (TL 2025) 0 `!`, "See (??)."
+% engines: rust base MAIN1399: `a` carried past the empheq display to the last `{align}`'s row ("(1)"); Perl drops `{empheq}`'s display labels
+% expect:  0 errors; the post's Warning for `a` (no target)
+% status:  GREEN (AMSLABELS)
+\documentclass{article}
+\usepackage{empheq}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{a} x &= 1 \notag\end{align}
+\begin{empheq}{align*} z &= 1\end{empheq}
+\begin{align} w &= 1\end{align}
+See \eqref{a}.
+\end{document}

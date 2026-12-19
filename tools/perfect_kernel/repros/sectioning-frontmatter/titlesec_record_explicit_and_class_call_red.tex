@@ -1,0 +1,26 @@
+% titlesec's `\ttlf@<sec>` record under the `explicit` option takes the title as #1 (titlesec.sty:713-718), and the
+% load-time record follows the class's own \@startsection call when one was given before titlesec's load (\ttl@extract,
+% :1541-1572: its style, its name, run-in for its negative after-skip); a full \titleformat names the title #1.
+% witness: 2605.12333, 2606.11041 (the record read as data)
+% oracle:  pdflatex 0 errors; every row "y"
+% engines: perl and rust (MAIN1399-rel): no record (\relax), every row "n"
+% expect:  0 errors; one paragraph "yy"
+% status:  RED -> GREEN (EBTITLESEC)
+% preload: ar5iv.sty
+% row:     errors 0
+\documentclass{article}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1ex}{-1em}{\normalfont\sffamily\large}}
+\makeatother
+\usepackage[explicit]{titlesec}
+\makeatletter
+\def\row#1#2{\expandafter\ifx\csname ttlf@#1\endcsname#2y\else n\fi}
+\def\a#1{\ttlh@runin{\normalfont\sffamily\large}{\@seccntformat{section}}{\z@}{\ttl@passexplicit}{}}
+\def\c#1{\ttlh@hang{\itshape}{\thesubsection}{1em}{\textsc{#1}}{}}
+\edef\rows{\row{section}\a}
+\titleformat{\subsection}{\itshape}{\thesubsection}{1em}{\textsc{#1}}
+\edef\rows{\rows\row{subsection}\c}
+\makeatother
+\begin{document}
+\rows
+\end{document}

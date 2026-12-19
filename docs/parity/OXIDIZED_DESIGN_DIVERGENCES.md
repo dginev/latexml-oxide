@@ -17491,8 +17491,12 @@ the environments, for `equation`, `gather`, `multline`, `flalign`, `align`, `ali
 1904.08614: `{align+}`, undefined without them). Its `\[`, redefined as an `{equation}` numbered only when referenced,
 stays unnumbered. Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
 which a document may call for its own reference commands (2211.09537's `{autoref}`), are no-ops: there is nothing to
-mark. Repro cross-references/autonum_split_in_align_keeps_later_labels; guard
-`perfect_kernel_batch80a::autonum_leaves_the_displays_their_labels`.
+mark. Its display `\label` empties `\df@label` before amsmath's `\label@in@display` (autonum.sty:257-283), so a
+second label replaces the first with no "Multiple \label's" (2606.31769, 2606.10944): the binding sets
+`MULTIPLE_LABELS_SILENT` (sect11.rs). Repros cross-references/autonum_split_in_align_keeps_later_labels,
+amsmath_autonum_second_label_replaces_the_first; guards
+`perfect_kernel_batch80a::autonum_leaves_the_displays_their_labels`,
+`perfect_kernel_batchamslabels::autonum_second_label_replaces_the_first`.
 
 ### 896. A `\newlabel` record names its label; a record written to the `.aux` is read back as written (Perl: stubs)
 
@@ -23277,7 +23281,13 @@ natbib otherwise or not at all leaves the load early, and the document's options
 `\@biboptions` before its natbib load, as elsarticle.cls:1240-1243 does (2406.18569, 2503.23289 ship it); Perl's
 binding keeps `@biboptions` as a value and never reads the file. Open: natbib loaded before `\documentclass{elsarticle}`
 (repro `natbib_before_elsarticle.tex`, RED, synthetic) is item (1)'s binding repeat, an Info, where pdflatex reports the
-clash.
+clash. (5) Option lists are stored and compared space-zapped (`content.rs` `option_key`), as latex.ltx stores
+`\opt@<file>` (:18517), tests a repeat's list (`\@if@pti@ns` :18431) and stores `\@classoptionslist` (:18717): geometry's
+`margin=1 in` after `margin=1in` is no clash (2605.07806), and a repeat's new options reach the binding's setter in the
+zapped form a first load's `\ProcessOptions` reads. Perl compares the list as given and logs an Info only
+(Package.pm:2580-2590). Guards `perfect_kernel_batchgeomzap::{a_repeat_load_compares_options_space_zapped,
+an_option_passed_after_the_load_is_stored_space_zapped, the_class_option_list_is_space_zapped}` (repros
+`repeat_load_option_spaces/`).
 **Guards**: `perfect_kernel_batchregfixc::{elsarticle_reads_its_spl, a_binding_repeat_load_does_not_clash,
 a_pass_after_the_load_extends_the_option_list, a_shipped_class_copy_keeps_the_binding_load_early,
 an_unmodified_class_copy_keeps_the_clash, a_pass_after_the_load_leaves_a_key_value_repeat}` (repros
@@ -26285,8 +26295,13 @@ dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `in
 `\lx@empty` stands for the token TeX sets after the argument (latex.ltx:16085-16087, :16253, :17259, :17310;
 plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
-drop a last glue (§816). Where TeX errs (run-in headings, :17268-17270, :17313; no-width boxes) the text is kept, no
-error (row BOX395). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461.
+drop a last glue (§816). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
+`\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
+parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
+`\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
+(run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
+`\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
+the `}` is taken as the argument with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 
 ### 1220. A table of its own environment name nested in a collcell-collected cell keeps the cell (COLLCELLEND)
 
@@ -27463,9 +27478,14 @@ acknowledgements before their end; it and what follows stand after them"): no wo
 loss the Warning counts. revtex, quantumarticle and OmniBus passed silently before (2202.04803); the DefEnvironment
 `#body` bindings (sagej, ejpecp, imsart, aipproc, …) still pass silently (row ACKBODYSILENT). Witnesses 2402.11895
 (`\section*`), 0709.0411 (`\bibliography`), 1904.01687 (figures). Perl: KNOWN_PERL_ERRORS #1427.
+With no `ltx:acknowledgements` in the document the begin opened none — a class redefined it, openjournal.cls:716-717
+`\def\acknowledgments{\vskip …}` over revtex4-1 — and the end passes silently, as revtex's end is `\par`
+(revtex4-2.cls:6586-6588): 2605.05203, 2605.14065, 2606.04578, 2606.06270, 2606.17270; Perl errs, KNOWN_PERL_ERRORS
+#1491 (ACKREDEF).
 **Guards** `perfect_kernel_batchackblock::{acks_holds_quote_list_and_display,
 acks_end_passes_after_a_unit_that_closed_it, acknowledgements_bindings_keep_blocks_and_report_their_end,
-frontmatter_acknowledgements_item_holds_blocks}`; repros `sectioning-frontmatter/acknowledgements/`.
+frontmatter_acknowledgements_item_holds_blocks}`, `perfect_kernel_batchackredef::redefined_acknowledgments_begin_end_passes`;
+repros `sectioning-frontmatter/acknowledgements/`.
 
 ### 1276. `\[` carries the `$$` latex.ltx keeps for amsthm's patch (AMSTHMEMBED, legacy-TL)
 

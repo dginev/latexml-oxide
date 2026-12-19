@@ -432,6 +432,8 @@ mod perfect_kernel_batchabsfix;
 mod perfect_kernel_batchabsname;
 /// ACKBLOCK: an acknowledgements environment keeps its blocks; its end passes, reported, when a unit closed it.
 mod perfect_kernel_batchackblock;
+/// ACKREDEF: an acknowledgements end whose begin a class redefined (opening nothing) passes, as revtex's `\par` end.
+mod perfect_kernel_batchackredef;
 /// ACLAP: one binding for the 1994-2000 ACL and COLING styles (aclap, colacl, eaclap, colap) and fullname.sty.
 mod perfect_kernel_batchaclap;
 mod perfect_kernel_batchacmteaser;
@@ -442,6 +444,8 @@ mod perfect_kernel_batchalgo397;
 mod perfect_kernel_batchalgtaggap;
 /// ALGXRETURNEND: in algorithmicx's noEnd style the text after a hidden `\End…` starts its own line.
 mod perfect_kernel_batchalgxreturnend;
+/// AMSLABELS: amsmath's "Multiple \label's" errs only where TeX does (row-head order, autonum, empheq displays).
+mod perfect_kernel_batchamslabels;
 /// AMSNONUMLABEL: a `\label` on an amsmath align-family untagged row names the next tagged row (`\df@label`).
 mod perfect_kernel_batchamsnonumlabel;
 mod perfect_kernel_batchamsppt;
@@ -568,6 +572,14 @@ mod perfect_kernel_batchdigfatalmute;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;
 mod perfect_kernel_batche1x;
+/// EBAMSNAME: amsart's `\shorttitle` is the stored text; a heading reads no name from a class's field setter.
+mod perfect_kernel_batchebamsname;
+/// EBTITLESEC: titlesec's `\ttlf@<sec>` format record, kept as titlesec.sty keeps it and read back as data (KPE 1495).
+mod perfect_kernel_batchebtitlesec;
+/// EBVERBCAP: a `.bbl` verbatim field reads the rest of its `\verb` line raw; a caption's list copy, which TeX only
+/// writes, reads the `\lx@empty` stand-in.
+mod perfect_kernel_batchebverbcap;
+mod perfect_kernel_batchebvspace;
 mod perfect_kernel_batchecrcstub;
 /// QBEZIERSEP: `\qbezier`/`\bezier`/`\cbezier` discard what stands between their pairs, as latex.ltx's delimited
 /// parameters do (`SkipToPair`), unless no whole pair follows.
@@ -658,6 +670,8 @@ mod perfect_kernel_batchfx5;
 mod perfect_kernel_batchga1;
 mod perfect_kernel_batchga2;
 mod perfect_kernel_batchga5;
+/// GEOMZAP: option lists stored and compared space-zapped, as latex.ltx stores them (a repeat load, a pass, class options).
+mod perfect_kernel_batchgeomzap;
 mod perfect_kernel_batchgl1;
 /// GLSPOSTDOT: a glossary's descriptions end with its `\glspostdescription` (the period); OD #1180.
 mod perfect_kernel_batchglspostdot;
@@ -1037,6 +1051,9 @@ mod perfect_kernel_batchrawdefw;
 /// `\author` on (revtex4_cls.rs `switch_off_author_block_after_maketitle`).
 mod perfect_kernel_batchrb1;
 mod perfect_kernel_batchrc1;
+/// RC2MISCFIX: a title-page deposit dropped for its errors closes the groups it left open; math ids survive the parse
+/// kludge's script rebuild and an XMText's rewrite into a table.
+mod perfect_kernel_batchrc2miscfix;
 /// REFSTEPCAT: the kernel's steps hand on the counter's name in letters, so cleveref's prefix and `\ifx` readers match.
 mod perfect_kernel_batchrefstepcat;
 /// REG423A: run 423's binding regressions: revtex3 `\]`, a natbib label's control character, manyfoot's series
@@ -1135,6 +1152,9 @@ mod perfect_kernel_batchregtaild;
 mod perfect_kernel_batchrelwf0;
 /// RESTATELABEL: thmtools' `label=` theorem key keeps its label under cleveref's `\label[type]`.
 mod perfect_kernel_batchrestatelabel;
+/// RESTATEOPT: a `{restatable}` theorem's option passed braced (thm-restate.sty:153); a collcell cell read past the end
+/// of an `\input` file (tex.web §362).
+mod perfect_kernel_batchrestateopt;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 mod perfect_kernel_batchrg1;
 /// RHAIHOOK: a Rhai hook body takes Perl's arguments (`|stomach, whatsit|`, `properties: |stomach, x|`).

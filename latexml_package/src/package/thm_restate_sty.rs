@@ -195,11 +195,11 @@ LoadDefinitions!({
       tokens.extend([T_CS!("\\begin"), T_BEGIN!()]);
       tokens.extend(env.iter().copied());
       tokens.push(T_END!());
-      // thm-restate.sty:153 `\ifx\@nx#1\@nx\else[{#1}]\fi`
+      // thm-restate.sty:153 `\ifx\@nx#1\@nx\else[{#1}]\fi`: braced, so a `]` in it stays in it (`\lx@thm@restate@begin`)
       if !opt.is_empty() {
-        tokens.push(T_OTHER!("["));
+        tokens.extend([T_OTHER!("["), T_BEGIN!()]);
         tokens.extend(opt.iter().copied());
-        tokens.push(T_OTHER!("]"));
+        tokens.extend([T_END!(), T_OTHER!("]")]);
       }
     };
     let mut tokens = vec![T_CS!("\\begingroup")];
@@ -243,6 +243,11 @@ LoadDefinitions!({
   // thm-restate.sty:186-191: a label in a restated theorem is gobbled, cleveref's `\label[<type>]{…}` too.
   RawTeX!(r"\let\thmt@gobble@label\@gobble
 \AtBeginDocument{\@ifpackageloaded{cleveref}{\renewcommand*\thmt@gobble@label[2][]{}}{}}");
+  // thm-restate.sty:153 begins the theorem with `\csname #2\@xa\endcsname\ifx\@nx#1\@nx\else[{#1}]\fi`: the option
+  // braced, so `[{\cite[Theorem 13]{k}}]` keeps its `]` (2605.07031, 2605.09006, 2606.30405), and none when empty.
+  // Perl thm-restate.sty.ltxml:19 writes `\begin{#2}[#1]` (KNOWN_PERL_ERRORS 1490).
+  RawTeX!(r"\def\lx@thm@restate@begin#1#2{\ifx\noexpand#2\noexpand\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+{\begin{#1}}{\begin{#1}[{#2}]}}");
   // The body ends at the `\end` of the environment current at `{restatable}`'s start (thm-restate.sty:34-47 compares
   // `\@currenvir`): an environment of the document's that calls `\restatable…\endrestatable` (2609.31596
   // `{formalrestatable}`) is ended by its own `\end`. Guard `perfect_kernel_batchregfixo::restatable_in_a_wrapper_environment`.
@@ -251,7 +256,7 @@ LoadDefinitions!({
   // restatable open to `\end{document}` (1911.08418, 2410.24104, 2503.21951; in `{restatable*}` every later `\label`
   // gobbled; KNOWN_PERL_ERRORS #1048).
   RawTeX!(r"\newenvironment{restatable}[3][]{\edef\lx@thm@restate@env{#2}\edef\lx@thm@restate@end{\@currenvir}%
-\begin{#2}[#1]\expandafter\lx@thm@restate@store\expandafter{\lx@thm@restate@end}{#2}{#3}{#1}}%
+\lx@thm@restate@begin{#2}{#1}\expandafter\lx@thm@restate@store\expandafter{\lx@thm@restate@end}{#2}{#3}{#1}}%
 {\expandafter\end\expandafter{\lx@thm@restate@env}}");
   // thm-restate.sty:207-213 `{restatable*}` is `\thmt@thisistheonefalse`: its theorem printed as a starred restatement
   // is (:130-152) — numbered as the later `\<name>` that is the one (a reference to that instance's label, resolved
@@ -263,7 +268,7 @@ LoadDefinitions!({
   RawTeX!(r"\newenvironment{restatable*}[3][]{\let\label\thmt@gobble@label\let\ltx@label\@gobble
 \edef\lx@thm@restate@eq{\the\c@equation}%
 \ifcsname the\lx@counterfor{#2}\endcsname\lx@thm@restate@number{\ref{restatable:#3}}\fi%
-\edef\lx@thm@restate@env{#2}\edef\lx@thm@restate@end{\@currenvir}\begin{#2}[#1]%
+\edef\lx@thm@restate@env{#2}\edef\lx@thm@restate@end{\@currenvir}\lx@thm@restate@begin{#2}{#1}%
 \expandafter\lx@thm@restate@store@star\expandafter{\lx@thm@restate@end}{#2}{#3}{#1}}%
 {\expandafter\end\expandafter{\lx@thm@restate@env}\setcounter{equation}{\lx@thm@restate@eq}}");
 });

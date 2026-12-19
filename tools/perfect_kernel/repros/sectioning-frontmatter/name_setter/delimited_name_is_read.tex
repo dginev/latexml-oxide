@@ -1,0 +1,11 @@
+% witness: synthetic (review RC2REGR B1); a delimited first argument, sibling of cimart.cls:133-143's setter (2606.20584)
+% oracle:  pdflatex 2 errors "Argument of \abstractname has an extra }", "Paragraph ended before \abstractname"
+% engines: MAIN1399 reads it (errors); EBAMSNAME r1 0 errors, name="Abstract" (taken for a setter)
+% expect:  the name is read, as TeX reads it: errors, the abstract text kept
+% status:  GREEN (EBAMSNAME r2)
+\documentclass{article}
+\def\abstractname#1.{Sum#1}
+\begin{document}
+\begin{abstract}Our abstract.\end{abstract}
+Body.
+\end{document}

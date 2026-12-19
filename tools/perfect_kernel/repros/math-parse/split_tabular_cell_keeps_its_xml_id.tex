@@ -1,0 +1,15 @@
+% mechanism: a tabular inside `split` math (an XMText holding the table) becomes an XMArray marked as math; its
+%   attributes are copied by qualified name (TeX_Math.pool.ltxml:308-309), so the XMText's xml:id stays an xml:id and
+%   the split's XMRef to it resolves (copied by local name it became a plain `id`, the parser minted ".4b")
+% witness: 2606.17525 (ytableau `\hbox{$\vbox{\halign...}$}` boxes in split, S6.E3.m1.8 and 17 more)
+% oracle:  pdflatex 0 errors: "x=( 1 2 , y) (1)"
+% engines: rust MAIN1399: Error:expected:id in post (html5); Perl 0 errors; rust 0.8.0: 0 errors
+% expect:  0 errors 0 Warnings (html5); `<XMArray class="ltx_markedasmath" ... xml:id="S0.E1.m1.4">`, no plain `id`;
+%          every XMRef idref names an element
+% status:  RED (MAIN1399) -> GREEN (perfect_kernel_batchrc2miscfix::a_split_table_keeps_its_id)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\begin{split}x &= (\begin{tabular}{c}$1$\\$2$\end{tabular}, y)\end{split}\end{equation}
+\end{document}
