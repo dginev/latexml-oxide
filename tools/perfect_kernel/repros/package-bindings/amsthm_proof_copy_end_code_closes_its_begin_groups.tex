@@ -1,0 +1,30 @@
+% A refused class proof's end code, replayed for its effects (OD #596), closes the groups its begin code left open: the
+% begin replay records them (`\begingroup`, then `{`) and the end replay reopens them, bottom first, before the end
+% code's `\egroup\endgroup` (tex.web §1063-1064), so its `\gdef` after them stays.
+% witness: review RC2T3 part C S2 (p2/bgrp.tex)
+% oracle:  pdflatex 0 errors: "In: open", "QED (L)", "After: closed; macro:->QED", "After two: closed"
+% engines: rust round 1 (69c63ffd78c) "After: open" and Info "The refused \proof's replay raised 1 error(s)…undone"
+%          per proof; base 7f4882e6ca0 "After: open" (no end code run)
+% expect:  0 errors, 0 warnings; "After: closed" after each proof (our \qedsymbol stays the binding's, DG 2026-12-19)
+% status:  RED (69c63ffd78c) -> GREEN (AMSTHMCOPYQED r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `After: closed; <text font="typewriter" xml:id="p2.1.1">macro:-&gt;\ltx@qed </text>.`
+% row:     has `After two: closed.`
+\begin{filecontents*}[overwrite]{grpcopy.cls}
+\ProvidesClass{grpcopy}
+\LoadClass{article}
+\newcommand{\qedsymbol}{QED}
+\newcommand{\proofname}{Proof}
+\newenvironment{proof}[1][\proofname]{\par\let\oldqedsymbol\qedsymbol\begingroup\bgroup\gdef\pstate{open}%
+  \trivlist\item[\hskip\labelsep\scshape #1.]\ignorespaces
+}{\hfill\qedsymbol\endtrivlist\egroup\endgroup\gdef\pstate{closed}\global\let\qedsymbol\oldqedsymbol}
+\end{filecontents*}
+\documentclass{grpcopy}
+\begin{document}
+\begin{proof}\renewcommand\qedsymbol{\oldqedsymbol~(L)}Body. In: \pstate.\end{proof}
+After: \pstate; \texttt{\meaning\qedsymbol}.
+\begin{proof}[Sketch]Two.\end{proof}
+After two: \pstate.
+\end{document}

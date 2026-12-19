@@ -1,0 +1,27 @@
+% A refused class `{abstract}` whose begin code takes an optional parameter is not replayed (OD #482: an abstract's
+% begin code of no parameters alone; the call's `[opt]` is never handed to it): the optional-only admission is the
+% locked proof's (OD #596). Known gap, row ABSOPTREPLAY: its `\gdef\absname{#1}` never runs, so the document's
+% `\absname` is undefined (1 Error); pdflatex prints "Summary". Reach (review): TL sapthesis, yathesis, hepthesis.
+% witness: review RC2T3 part C B1 (p2/absopt.tex)
+% oracle:  pdflatex 0 errors: "Summary. Abs text called Summary.", "After: Summary."
+% engines: rust base 7f4882e6ca0 1 Error:undefined:\absname; round 1 (69c63ffd78c) 0 errors, "called ." (the default
+%          handed to a replay whose store is put back: silent loss) and the list S0.I2
+% expect:  base's: 1 error (undefined:\absname), the list S0.I1
+% status:  RED (69c63ffd78c) -> GREEN (AMSTHMCOPYQED r2)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"`
+\begin{filecontents*}[overwrite]{absopt.cls}
+\ProvidesClass{absopt}
+\LoadClass{article}
+\renewenvironment{abstract}[1][Summary]{\gdef\absname{#1}\small\trivlist\item[\hskip\labelsep\bfseries #1.]}{\endtrivlist}
+\end{filecontents*}
+\documentclass{absopt}
+\begin{document}
+\begin{abstract}
+Abs text called \absname.
+\end{abstract}
+\begin{itemize}\item a\end{itemize}
+After: \absname.
+\end{document}
