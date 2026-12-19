@@ -12942,7 +12942,12 @@ read back as `\begin{axp@oldproof}`) are not copies and go through, so apxproof_
 (witness 2502.18805, whose 53 proofs otherwise stayed in the body). Residuals of a kept copy: its head layout, font,
 case and punctuation do not carry (smfart's ` — ` after the head, ijmart's slanted head, isamms's small caps;
 theoretics.cls:418's `\MakeTextUppercase{#1}`, so 1609.05867's "PROOF SKETCH." is "Proof Sketch."), and its end mark is
-the binding's ∎ (theoretics's red `\blacksquare` `\qedsymbol`; a copy that prints no QED gets one). The lock covers the
+the binding's ∎ (theoretics's red `\blacksquare` `\qedsymbol`; a copy that prints no QED gets one). The refused copy's
+begin and end code still run for their effects around the binding's proof, their output and font state discarded
+(`replay_class_environment_begin`/`_end`, sect05.rs, the begin-code replay of #482): asl.cls:5261-5274's
+`\let\oldqedsymbol\qedsymbol` … `\global\let\qedsymbol\oldqedsymbol`, which a proof's
+`\renewcommand\qedsymbol{\oldqedsymbol~(Lemma 2)}` reads (2108.03574; guard
+`perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects`). The lock covers the
 names `\proof`/`\endproof` only: a file's `\newtheorem{proof}` after amsthm still defines the `\begin{proof}` that
 `\begin` looks up first and makes a `<theorem>`. Under the raw-class lever 86 papers had lost every proof (smfart 72,
 ijmart 11, smfbook 3; witnesses 1711.11547, 1902.02049, 2108.12000); without the lever the copies in papers' own classes

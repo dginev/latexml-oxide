@@ -11627,7 +11627,10 @@ pub(crate) use sect05::{
   tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
   title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
 };
-pub use sect05::{declare_titlepage_keeps_columns, note_title_page_part};
+pub use sect05::{
+  declare_titlepage_keeps_columns, note_title_page_part, replay_class_environment_begin,
+  replay_class_environment_end,
+};
 mod reference_math_slots;
 mod sect06;
 mod sect07;

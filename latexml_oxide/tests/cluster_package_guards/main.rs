@@ -454,6 +454,9 @@ mod perfect_kernel_batchamspptmat;
 /// of `\split`.
 mod perfect_kernel_batchamssplitrelet;
 mod perfect_kernel_batchamstexw;
+/// AMSTHMCOPYQED: a refused class copy of amsthm's `{proof}` runs its begin and end code for their effects
+/// around the binding's proof (asl.cls's `\oldqedsymbol` save and restore).
+mod perfect_kernel_batchamsthmcopyqed;
 /// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
 /// read; OD #1276.
 mod perfect_kernel_batchamsthmembed;

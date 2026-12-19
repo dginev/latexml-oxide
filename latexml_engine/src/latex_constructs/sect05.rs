@@ -3250,7 +3250,7 @@ pub(super) fn reset_conversion_caches() {
 /// state (jsty3-author.sty:542's xparse `\author`, whose expl3 author list its printer then looped over 991 times:
 /// 2607.24171). Perl never runs a refused definition (State.pm:502-517).
 fn replay_class_setter(name: &str, opt: Tokens, arg: Tokens) -> Result<()> {
-  replay_dropped_class_code(name, Some((opt, arg)), &[])
+  replay_dropped_class_code(name, ReplayOf::Setter(opt, arg), &[]).map(drop)
 }
 
 /// The records of the class's refused `\<name>` (`\lx@dropped@<name>` and `\<name>:redefined<suffix>`, state.rs
@@ -3317,7 +3317,39 @@ impl Drop for HiddenRefusal {
 /// opened (a `\quotation`, `\begin{center}`) keeps the kernel's own machinery and is not kept. `keep_out`: names
 /// the caller defines for the body itself (`\lx@abstract@class@setters`'s keywords setters). OXIDIZED_DESIGN #482.
 pub(crate) fn replay_class_begin_code(name: &str, keep_out: &[SymStr]) -> Result<()> {
-  replay_dropped_class_code(name, None, keep_out)
+  replay_dropped_class_code(name, ReplayOf::BeginCode, keep_out).map(drop)
+}
+
+/// A locked binding's environment that a class's refused copy redefined (`\lx@dropped@<name>`,
+/// `\lx@dropped@end<name>`): the copy's begin code, given the call's optional argument (`opt`; none: the copy's
+/// default), and its end code run for their effects as [`replay_class_begin_code`] does, so what the begin code saves
+/// the end code restores (asl.cls:5261-5274 `\let\oldqedsymbol\qedsymbol` … `\global\let\qedsymbol\oldqedsymbol`,
+/// 2108.03574); a `\gdef` either makes stays, as in TeX (no frontmatter store here to put back).
+pub fn replay_class_environment_begin(name: &str, opt: Option<Tokens>) -> Result<()> {
+  let ran = replay_dropped_class_code(name, ReplayOf::EnvironmentBegin(opt), &[])?;
+  push_value(&s!("lx_class_begin_code_ran:{name}"), Stored::Bool(ran))
+}
+
+/// [`replay_class_environment_begin`]'s end code, run where the binding's environment ends, inside its group, when its
+/// begin code ran clean: an end code alone would restore what no begin code saved (`\oldqedsymbol` undefined).
+pub fn replay_class_environment_end(name: &str) -> Result<()> {
+  if matches!(
+    pop_value(&s!("lx_class_begin_code_ran:{name}"))?,
+    Some(Stored::Bool(true))
+  ) {
+    replay_dropped_class_code(name, ReplayOf::EnvironmentEnd, &[])?;
+  }
+  Ok(())
+}
+
+/// What [`replay_dropped_class_code`] replays: a refused setter given the call's `[opt]{arg}`, a refused `{abstract}`'s
+/// begin code, or a locked binding environment's refused begin code (with the call's optional argument, if any) or end
+/// code.
+enum ReplayOf {
+  Setter(Tokens, Tokens),
+  BeginCode,
+  EnvironmentBegin(Option<Tokens>),
+  EnvironmentEnd,
 }
 
 /// NFSS's record of the current font (latex.ltx:10519-10535 `\f@family`…, `\fontsize`'s `\f@size`, the size
@@ -3511,53 +3543,63 @@ pub(crate) fn assigned_parts_holding(
   parts
 }
 
-/// [`replay_class_setter`] (`call` = the call's `[opt]{arg}`) and [`replay_class_begin_code`] (`call` = `None`).
-fn replay_dropped_class_code(
-  name: &str,
-  call: Option<(Tokens, Tokens)>,
-  keep_out: &[SymStr],
-) -> Result<()> {
+/// [`replay_class_setter`], [`replay_class_begin_code`] and the class environment code of
+/// [`replay_class_environment_begin`] and [`replay_class_environment_end`] (`of`). Whether it ran and was kept whole.
+fn replay_dropped_class_code(name: &str, of: ReplayOf, keep_out: &[SymStr]) -> Result<bool> {
+  let setter = matches!(of, ReplayOf::Setter(..));
   // (a refused `\newenvironment`/`\renewenvironment` keeps its code without marking the command redefined:
   // the record is enough for a begin code)
-  if (call.is_some() && !lookup_bool(&s!("\\{name}:redefined")))
-    || lookup_bool("lx_replaying_class_setter")
+  if (setter && !lookup_bool(&s!("\\{name}:redefined"))) || lookup_bool("lx_replaying_class_setter")
   {
-    return Ok(());
+    return Ok(false);
   }
   // the kernel's part of a `{titlepage}` call whose class `\title` just ran on the cover (`titlepage_class_run`)
-  if call.is_some() && name == "title" && lookup_bool("lx_titlepage_class_ran") {
+  if setter && name == "title" && lookup_bool("lx_titlepage_class_ran") {
     AssignValue!("lx_titlepage_class_ran" => false, Some(Scope::Global));
-    return Ok(());
+    return Ok(false);
   }
   // …or whose class command just ran in place after the document body began (`sealed_storing_run`)
-  if call.is_some() && lookup_string("lx_sealed_class_ran") == name {
+  if setter && lookup_string("lx_sealed_class_ran") == name {
     assign_value(
       "lx_sealed_class_ran",
       Stored::String(pin("")),
       Some(Scope::Global),
     );
-    return Ok(());
+    return Ok(false);
   }
-  let dropped = T_CS!(s!("\\lx@dropped@{name}"));
-  let Some((takes_opt, stores)) = dropped_class_setter(name) else {
-    return Ok(());
+  let begin_code = !setter;
+  let dropped_name = if matches!(of, ReplayOf::EnvironmentEnd) {
+    s!("\\lx@dropped@end{name}")
+  } else {
+    s!("\\lx@dropped@{name}")
   };
-  let begin_code = call.is_none();
-  // a begin code is read with no arguments: one with parameters would take the environment's body
+  let dropped = T_CS!(&dropped_name);
+  let Some((takes_opt, mut stores)) = dropped_class_code(&dropped_name, name, begin_code) else {
+    return Ok(false);
+  };
+  if matches!(of, ReplayOf::EnvironmentBegin(_) | ReplayOf::EnvironmentEnd) {
+    stores.clear();
+  }
+  // a begin code is read with no arguments, or optional ones alone, each its default unless the call's own is handed
+  // to it (below): a mandatory one would take the environment's body
   if begin_code
     && !matches!(lookup_meaning(&dropped), Some(Stored::Expandable(d))
-      if d.get_parameters().is_none_or(|p| p.get_parameters().is_empty()))
+      if d.get_parameters().is_none_or(|p| p.get_parameters().iter().all(|q| q.name == pin!("Optional"))))
   {
-    return Ok(());
+    return Ok(false);
   }
   if begin_code
     && let Some(Stored::Expandable(d)) = lookup_meaning(&dropped)
     && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
     && (tail_reads_ahead(body.unlist_ref()) || delimiter_reads_ahead(body.unlist_ref()))
   {
-    return Ok(());
+    return Ok(false);
   }
-  let (opt, arg) = call.unwrap_or_default();
+  let (opt, arg, environment_opt) = match of {
+    ReplayOf::Setter(opt, arg) => (opt, arg, None),
+    ReplayOf::EnvironmentBegin(opt) if takes_opt => (Tokens::default(), Tokens::default(), opt),
+    _ => Default::default(),
+  };
   // A class `\abstract` keeps nothing of its text the kernel needs (JINST.cls:819-823 sets `\@abstracttrue`; the store
   // is restored below), and a body that typesets it would step its counters (uwthesis.cls:805-839): it gets none.
   let arg = if name == "abstract" {
@@ -3580,6 +3622,12 @@ fn replay_dropped_class_code(
   replay.push(T_BEGIN!());
   replay.push(dropped);
   if begin_code {
+    // (the call's optional argument, braced as TeX's `[…]` reading strips: tex.web §400)
+    if let Some(opt) = environment_opt {
+      replay.extend([T_OTHER!("["), T_BEGIN!()]);
+      replay.extend(opt.unlist());
+      replay.extend([T_END!(), T_OTHER!("]")]);
+    }
     // A begin code may leave its own groups open for the end code to close (frontiersFPHY.cls:520 `\begingroup`): the
     // replay's braces are not read after it, where they would meet that group (TeX's "Extra }"); its frames, the
     // replay's two with them, are closed below as a body's unclosed groups are, and the counters put back after.
@@ -3820,7 +3868,7 @@ fn replay_dropped_class_code(
       current_frame_message()
     );
   }
-  Ok(())
+  Ok(!ran_away && errors == 0 && unbalanced == 0)
 }
 
 /// A raw class's `\@<name>` taking parameters is its refused setter's helper, not LaTeX's store (latex.ltx
@@ -3851,7 +3899,13 @@ fn class_store_helper(name: &str) -> Option<(Token, Stored)> {
 /// `[opt]{arg}`), with its vocabulary defined (`body_vocabulary_is_defined`). Whether it takes the optional argument,
 /// and the stores its body defines.
 fn dropped_class_setter(name: &str) -> Option<(bool, Vec<Token>)> {
-  let Some(Stored::Expandable(d)) = lookup_meaning(&T_CS!(s!("\\lx@dropped@{name}"))) else {
+  dropped_class_code(&s!("\\lx@dropped@{name}"), name, false)
+}
+
+/// [`dropped_class_setter`] of the refused code `dropped` (a begin or end code of the environment `name` when
+/// `environment`, whose begin code may take optional arguments alone).
+fn dropped_class_code(dropped: &str, name: &str, environment: bool) -> Option<(bool, Vec<Token>)> {
+  let Some(Stored::Expandable(d)) = lookup_meaning(&T_CS!(dropped)) else {
     return None;
   };
   let shape: Vec<SymStr> = d
@@ -3864,6 +3918,7 @@ fn dropped_class_setter(name: &str) -> Option<(bool, Vec<Token>)> {
     [] => true,
     [p] if *p == pin!("Plain") => false,
     [o, p] if *o == pin!("Optional") && *p == pin!("Plain") => true,
+    [o] if environment && *o == pin!("Optional") => true,
     _ => return None,
   };
   match d.get_expansion() {
