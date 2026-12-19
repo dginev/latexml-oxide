@@ -514,8 +514,6 @@
              dismiss (Esc) gives it back to the button -->
         <xsl:if test="$popover">
           <xsl:attribute name="popover">auto</xsl:attribute>
-          <xsl:attribute name="tabindex">-1</xsl:attribute>
-          <xsl:attribute name="autofocus">autofocus</xsl:attribute>
         </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
