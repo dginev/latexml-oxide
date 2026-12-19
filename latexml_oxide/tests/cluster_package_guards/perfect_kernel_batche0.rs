@@ -3478,7 +3478,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // pattern counts)
   // (MTARG, 269 -> 270: `maketitle_parameters` reads `\@maketitle`'s meaning, its parameter list, which the pattern
   // counts)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 270),
+  // (AMSTHMCOPYQED, 270 -> 272: the class-code replay saves and puts back `\@@itemize<r>@ID`'s meaning by name, a
+  // restore of what the replay stepped, not a decision on a spelling)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 272),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
