@@ -1,0 +1,36 @@
+% tikz-dependency words wrapped in `\begin{CJK}` (1608.00293's `\Ja`, dissertation.tex:168-169, 2770-2792): each word
+% is as wide as its text (CJK.sty:1049-1096 makes no box), so the edges `\depedge` draws between them measure.
+% witness: 1608.00293 (dissertation.tex:2780, 2782).
+% oracle:  pdflatex 0 `!`, W:51.66678pt.
+% ours:    base (MAIN1394) 2 Errors "Dimension too large" at `\depedge{9}{3}` and `\depedge{9}{5}` (every word a
+%          345pt vbox), W:345.0pt; head 0 Errors, W:51.66678pt.
+% expect:  0 errors, 0 warnings.
+% status:  GREEN (CJKBOX; perfect_kernel_batchcjkbox::batchcjkbox_depedge_over_cjk_words_measures)
+\documentclass{article}
+\usepackage{CJKutf8}
+\usepackage{tikz-dependency}
+\newcommand*{\Ja}[1]{\begin{CJK}{UTF8}{min}#1\end{CJK}}
+\begin{document}
+{\small
+ \begin{dependency} [theme=simple]
+  \begin{deptext}[column sep=0.3cm]
+   \Ja{直接} \& \Ja{の} \& \Ja{取りやめ} \& \Ja{は} \& \Ja{今回} \& \Ja{が} \& \Ja{事実} \& \Ja{上} \& \Ja{初めて} \& \Ja{と} \& \Ja{いう} \\
+   \textsc{noun} \& \textsc{adp} \& \textsc{noun} \& \textsc{adp} \& \textsc{noun} \& \textsc{adp} \& \textsc{noun} \& \textsc{noun} \& \textsc{adv} \& \textsc{adp} \& \textsc{verb} \\
+   \Ja{direct} \& \Ja{POS} \& \Ja{cancellation} \& \Ja{NOM} \& \Ja{this} \& \Ja{NOM} \& \Ja{fact} \& \Ja{in} \& \Ja{first} \& \Ja{was} \& \Ja{heard} \\
+  \end{deptext}
+  \depedge{3}{1}{}
+  \depedge{1}{2}{}
+  \depedge{9}{3}{}
+  \depedge{3}{4}{}
+  \depedge{9}{5}{}
+  \depedge{5}{6}{}
+  \depedge{8}{7}{}
+  \depedge{9}{8}{}
+  \depedge{11}{9}{}
+  \depedge{9}{10}{}
+  % \depedge{11}{10}{}
+  \deproot[edge unit distance=3ex]{11}{}
+ \end{dependency}
+ }
+\setbox0\hbox{\Ja{cancellation}}W:\the\wd0.
+\end{document}

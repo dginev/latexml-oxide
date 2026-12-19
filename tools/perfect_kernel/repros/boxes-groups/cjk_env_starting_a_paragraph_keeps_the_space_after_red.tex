@@ -1,0 +1,21 @@
+% A paragraph `{CJK}` starts goes on after it: the space after `\end{CJK}` is the paragraph's. The binding's environment
+% (ar5iv CJK.sty.ltxml:17-18, a `DefEnvironment` whose body Perl digests in restricted horizontal mode, Package.pm:1902)
+% ends the paragraph's mode with its group, so the space falls in vertical mode and is lost; CJK.sty:1084-1096 is a
+% plain group, no mode.
+% witness: synthetic (the apxproof theorem shape, package-bindings/apxproof_appendix_cjkutf8_text: "定理café").
+% oracle:  pdflatex 0 `!`: "首 first." / "Lead 中 and." / "A and." (a `\newenvironment`) .
+% perl:    with ar5iv-bindings "中and" (KNOWN_PERL_ERRORS 1489).
+% ours:    base and head "首first."; the second and third lines as pdflatex.
+% expect:  0 errors, 0 warnings; "首 first."
+% status:  RED (row CJKPARSTART; a `\newenvironment` binding fixes it and breaks the frontmatter replay of a macro
+%          `\begin` around `{CJK*}`, perfect_kernel_batchaut1::a_declaration_is_replayed_as_far_as_its_call_read)
+\documentclass{article}
+\usepackage{CJKutf8}
+\newenvironment{foo}{}{}
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}首\end{CJK} first.
+
+Lead \begin{CJK}{UTF8}{gbsn}中\end{CJK} and.
+
+\begin{foo}A\end{foo} and.
+\end{document}
