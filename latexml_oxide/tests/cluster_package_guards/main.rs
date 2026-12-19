@@ -982,6 +982,9 @@ mod perfect_kernel_batchpc3;
 mod perfect_kernel_batchpdfprim;
 /// PGF1007: calc `\let`s `\real` and `\ratio` to `\relax` only when undefined, so a document's own stands (OD #1007).
 mod perfect_kernel_batchpgf1007;
+/// PGFATFNPT: pgf's `@`-functions scan an operand as `#1pt\relax`, so a `\@gobbletwo` ending it takes the `pt`
+/// (KNOWN_PERL_ERRORS 1500).
+mod perfect_kernel_batchpgfatfnpt;
 /// PGFFIX: a pgf picture's box carries pgfsys's trim kerns; pgfmath reduces at a `)` with no `(` and goes on
 /// (KNOWN_PERL_ERRORS #1484, #1485).
 mod perfect_kernel_batchpgffix;
