@@ -1913,6 +1913,13 @@ mod witnessed_css_delta {
        width:fit-content; height:fit-content; box-sizing:border-box; max-width:min(40em, 90vw); max-height:80vh; \
        overflow:auto; }"
     );
+    // PR 1354 (Edge + Narrator): Esc gives the focus back to the mark; a pointer still over it must not show the hover
+    // preview, which the screen reader read again. Child combinators: a note in a note's content keeps its inline text.
+    assert_eq!(
+      squash(rule("@media screen {\n  .ltx_note:has(")),
+      "@media screen { .ltx_note:has(> .ltx_note_mark > button:focus-visible) > .ltx_note_outer > \
+       .ltx_note_content[popover]:not(:popover-open) { display:none; }"
+    );
     // A note in a note (A&A `\tablefoottext`) is no popover: wherever its parent shows (hover pop-up, open popover),
     // its text runs inline, without the content's copy of its mark or a "footnotetext:" label. The hover rule matches
     // the inner content too, at equal specificity, so these rules must follow it.

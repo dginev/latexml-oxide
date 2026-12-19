@@ -657,6 +657,11 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note .ltx_note_content:popover-open {
    display:block; position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; box-sizing:border-box;
    max-width:min(40em, 90vw); max-height:80vh; overflow:auto; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): Esc gives the focus back to the mark; while it shows
+   there, a pointer still over the mark shows no hover preview, which a screen reader would read again (PR 1354). */
+@media screen {
+  .ltx_note:has(> .ltx_note_mark > button:focus-visible)
+    > .ltx_note_outer > .ltx_note_content[popover]:not(:popover-open) { display:none; } }
 /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note in a note (A&A \tablefoottext) is no popover;
    wherever its parent shows (hover pop-up, open popover) its text runs inline after its mark, without the content's
    copy of the mark or a footnotetext label. */
