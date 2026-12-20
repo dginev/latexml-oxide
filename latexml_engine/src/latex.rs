@@ -184,13 +184,12 @@ LoadDefinitions!({
   // Retract the inherited definition here, at the "latex kernel layer
   // complete" seam (covers both the dump and raw-base branches; skipped in
   // `dump_paths::ini_mode()` by the early return above, so dump generation is unaffected).
-  // Guarded on the body still being plain's bare `\tabalign`, so a user's
-  // own pre-\documentclass `\def\+` survives the lazy pool load. Not for an
-  // AMS-TeX document read on this format (`\input amstex`, amsppt's own
-  // `\documentstyle`), whose `\+` is plain's: skipped once it is one, and
-  // undone when it becomes one after this ran (amstex.rs
-  // `enter_amstex_format`; math0103164). Nor for a plain TeX document (AutoTeX's
-  // test, as tex.rs's triggers) whose braced `\input{…}` loads this pool.
+  // Guarded on the body still being plain's bare `\tabalign`, so a user's own
+  // pre-\documentclass `\def\+` with another body survives the lazy pool load
+  // (one of exactly `\tabalign` does not: row PLUSORIGIN). Not for an AMS-TeX
+  // document (`\input amstex`, amsppt's `\documentstyle`), whose `\+` is plain's:
+  // skipped, or undone by amstex.rs `enter_amstex_format` (math0103164); nor for
+  // a plain TeX document (AutoTeX's test) whose braced `\input{…}` loads this pool.
   if !lookup_bool("lx@amstex@format")
     && !plain_tex_document()
     && let Ok(Some(defn)) = lookup_definition(&T_CS!("\\+"))

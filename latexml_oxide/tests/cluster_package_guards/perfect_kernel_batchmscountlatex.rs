@@ -52,7 +52,8 @@ fn plain_braced_input_keeps_mscount_and_tabalign() {
 }
 
 /// With no preload, a LaTeX document whose pool loads inside a group — `\makeatletter`'s trigger, a braced `\input{x}`
-/// beside a local `\def\+{\tabalign}` or `\countdef\mscount=25` — converts without a panic (pdflatex 0 `!`, "Text.").
+/// beside a local `\def\+{\tabalign}` or inside a group holding a local `\mscount` — converts without a panic, and
+/// plain's `\mscount` is gone (pdflatex 0 `!`, "Text. Undefined.").
 /// The retraction of a name bound in the open group left its undo count, and the group's end panicked. The 11 errors are
 /// the open row of a LaTeX pool loaded in a group losing its local definitions at the group's end (`\@@input`,
 /// `\define@newfont`, the `\lx@enddocument@…` hooks), the same on the base.
@@ -61,11 +62,11 @@ fn latex_pool_loaded_in_a_group_does_not_panic() {
   for opening in [
     "\\begingroup\\makeatletter\\endgroup",
     "{\\def\\+{\\tabalign}\\input{x}}",
-    "{\\countdef\\mscount=25 \\input{x}}",
+    "\\begingroup\\let\\mscount\\mscount {\\input{x}}\\endgroup",
   ] {
     let (log, xml) = convert_files_with(
       &format!(
-        "{opening}\n\\documentclass{{article}}\n\\begin{{document}}\nText.\n\\end{{document}}\n"
+        "{opening}\n\\documentclass{{article}}\n\\begin{{document}}\nText. \\ifx\\mscount\\undefined Undefined.\\else Defined.\\fi\n\\end{{document}}\n"
       ),
       &[("x.tex", "%\n")],
       None,
@@ -76,6 +77,6 @@ fn latex_pool_loaded_in_a_group_does_not_panic() {
       (11, 0),
       "{opening}: {log}"
     );
-    assert!(xml.contains("Text."), "{opening}: {xml}");
+    assert!(xml.contains("Text. Undefined."), "{opening}: {xml}");
   }
 }

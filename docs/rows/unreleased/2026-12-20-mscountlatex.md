@@ -10,11 +10,21 @@ v0.8.2:
     \endgroup\documentclass{article}\begin{document}Text.\end{document}` E=11 where pdflatex has 0 `!`; a plain document
     with the ar5iv preload, `{\input{inc} one.}{\input{inc} two.}\bye`, E=1 (`\@@input`) where pdftex has 0. The eager
     load (tex.rs's triggers, tex_file_io.rs's braced `\input`) runs in the open group and nothing hoists it to global;
-    guard `perfect_kernel_batchmscountlatex::latex_pool_loaded_in_a_group_does_not_panic` pins the 11; 3
+    guard `perfect_kernel_batchmscountlatex::latex_pool_loaded_in_a_group_does_not_panic` pins the 11. The seam also
+    reads a group-local value: `{\countdef\mscount=26 \input{x}}\documentclass{article}` leaves `\mscount` =
+    `\count25` (pdflatex: undefined), `{\let\+\relax \input{x}}\documentclass{article}` leaves `\+` = `\tabalign`; 3
   - CHARDEFMATHCHARDEF — [kernel] `\chardef\a=5 \mathchardef\b=5 \ifx\a\b` is true (TeX: false, a char_given and a
     math_given differ by command code): both are `RegisterType::CharDef`, compared by value; Perl alike (CharDef.pm:77,
     a KNOWN_PERL_ERRORS candidate). Trigger (pdflatex 0 `!`, "N"): `\chardef\a=5 \mathchardef\b=5
     \ifx\a\b Y\else N\fi`; 1
+  - PLUSORIGIN — [kernel] the seam's `\+` retraction has no origin test (`\mscount`'s has): with no preload,
+    `\def\+{\tabalign}\documentclass{article}\begin{document}\ifdefined\+ D\else U\fi\end{document}` prints U where
+    pdflatex prints D. Fix: the same plain-layer origin test as `\mscount`; 1
+  - LAZYPOOLREG — [kernel] a lazy pool load resets registers set before it: `\input plaindefs` (`\countdef\mscount=25
+    \advance\count25 by 3`) before `\documentclass`, no preload, prints "Defined 0." where pdflatex prints "Defined
+    3.": the latex dump's global value record overwrites `\count25` (with the ar5iv preload it is right); 2
+  - NODUMPMSCOUNT — [kernel] under `LATEXML_NODUMP=1` the raw base branch never defines plain's `\mscount`:
+    `Text. \ifx\mscount\undefined Undefined.\else Defined.\fi \bye` prints Undefined where pdftex prints Defined; 1
 
 ## Closes
 

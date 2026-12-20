@@ -27043,12 +27043,11 @@ tab"): a LaTeX 2.09 document (`\documentstyle[pst-node]`, latex209.def:236 `\new
 so as not to turn a paper into a Fatal.
 **Kernel** (MSCOUNTLATEX): latex.rs retracts plain's `\mscount` (our `\count25`, also expl3's `\l_tmpa_int`) at the
 LaTeX format seam, as it does `\+`, so pst-node.tex raw-input without the binding (pst-circ.tex:25) spans as in
-pdflatex; Perl keeps it (KNOWN_PERL_ERRORS #1413). The seam runs where the LaTeX pool loads (a preload, a LaTeX
-trigger, a braced `\input{…}`), never in `--init` (the dumps are unchanged), and not for a plain TeX document (AutoTeX's
-test, `state::plain_tex_document`), whose `\mscount` and `\+` stay; it retracts `\mscount` only when it is `\ifx`-equal
-to `\count25` and made by the plain layer, so a document's own `\countdef\mscount=25` read before the pool loads stays.
-A 2.09 document gets an `\mscount` from latex209.def:236 (tex_job.rs), an AMS-TeX one back from amstex.rs
-`enter_amstex_format`.
+pdflatex; Perl keeps it (KNOWN_PERL_ERRORS #1413). The seam runs where the LaTeX pool loads (a preload, a LaTeX trigger,
+a braced `\input{…}`), never in `--init` (dumps unchanged), and not for a plain TeX document (AutoTeX's test,
+`state::plain_tex_document`), whose `\mscount` and `\+` stay; `\mscount` goes only when `\ifx`-equal to `\count25` and
+made by the plain layer, so a document's own `\countdef\mscount=25` read before the pool stays. A 2.09 document gets
+`\mscount` from latex209.def:236 (tex_job.rs), an AMS-TeX one from amstex.rs `enter_amstex_format`.
 **Guards**: the `package-bindings/` rows `psspan_counts_on_multicnt_pst_all_array`, `psspan_spans_pst_node_cells`,
 `psspan_raw_pst_node_tex_loops_red`; the `macro-state/` rows `mscount_undefined_in_latex_red`,
 `mscount_kept_in_plain_tex`, `mscount_kept_in_documentstyle`, `mscount_own_countdef_kept_before_the_pool`;
