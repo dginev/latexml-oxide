@@ -1,3 +1,5 @@
+use latexml_core::tokens::is_parameter_token;
+
 use crate::prelude::*;
 
 LoadDefinitions!({
@@ -31,25 +33,8 @@ LoadDefinitions!({
       // Guards: `00_tokenize::comment_test` (golden), `06_cluster_bibliography::
       // comment_midline_end_runs_to_eof_like_pdflatex`,
       // `perfect_kernel_gemini::comment_self_terminating_hands_to_end`.
-      let end_line = format!("\\end{{{name_clone}}}");
-      let mut nlines = 0;
-      let mut ended = false;
       read_raw_line();    // IGNORE 1st line (after the \begin{$name} !!!
-      while let Some(line) = read_raw_line() {
-        if line.trim() == end_line {
-          let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
-          end_tokens.extend(ExplodeText!(&name_clone));
-          end_tokens.push(T_END!());
-          unread_expansion(Tokens::new(end_tokens));
-          ended = true;
-          break;
-        }
-        nlines += 1;
-      }
-      if !ended {
-        Error!("unexpected", "EOF",
-          s!("File ended while scanning use of \\next (no whole-line \\end{{{name_clone}}} closes this {name_clone})"));
-      }
+      let nlines = read_comment_lines(&name_clone)?.len();
       note_progress(&s!("[Skipped {name_clone} ({nlines} lines)]"));
       Ok(Vec::new())
     });
@@ -85,13 +70,16 @@ LoadDefinitions!({
       .owned_tokens()
       .expect("expecting a Tokens argument")
       .to_string();
+    // comment.sty:249-258 stores the before and after code through `\csarg\def` (Perl's binding copies it raw)
     let mut before_tokens = match args.pop() {
-      Some(arg) => arg.unlist(),
+      Some(arg) => as_def_body(arg.unlist()),
       None => Vec::new(),
     };
-    before_tokens.push(T_CS!("\\ignorespaces"));
+    before_tokens.extend([T_CS!("\\lx@comment@lines"), T_BEGIN!()]);
+    before_tokens.extend(ExplodeText!(&name));
+    before_tokens.push(T_END!());
     let mut after_tokens = match args.pop() {
-      Some(arg) => arg.unlist(),
+      Some(arg) => as_def_body(arg.unlist()),
       None => Vec::new(),
     };
     after_tokens.push(T_CS!("\\ignorespaces"));
@@ -124,6 +112,23 @@ LoadDefinitions!({
   }));
 
   define_excluded(vec![ArgWrap::Tokens(Tokenize!("comment"))])?;
+
+  // comment.sty:186-215: an included comment's lines go to `\ThisComment`, by default `\WriteCommentLine` into the cut
+  // file `\CloseAndInputCutFile` reads back (the body in place, the binding's route); a `\ThisComment` of the
+  // document's gets each line (comm_test.tex's `countedcomment`, `\WriteCommentLine{\underline{##1}\par}`).
+  DefMacro!("\\lx@comment@lines{}", sub[(name)] {
+    if x_equals(&T_CS!("\\ThisComment"), &T_CS!("\\WriteCommentLine")) {
+      return Ok(Tokens!(T_CS!("\\ignorespaces")));
+    }
+    let mut tokens = vec![T_CS!("\\SetUpCutFile")];
+    for line in read_comment_lines(&name.to_string())? {
+      tokens.extend([T_CS!("\\ThisComment"), T_BEGIN!()]);
+      tokens.extend(ExplodeText!(&line));
+      tokens.push(T_END!());
+    }
+    tokens.push(T_CS!("\\CloseAndInputCutFile"));
+    Ok(Tokens::new(tokens))
+  });
 
   DefPrimitive!("\\includecomment{}", Some(define_included.clone()));
   DefPrimitive!(
@@ -180,3 +185,41 @@ LoadDefinitions!({
   \csarg\xdef{End#1Test}{\string\\end\string\{#1\string\}}}}"
   );
 });
+
+/// The lines of a comment up to a whole line `\end{name}` (the end rule at `define_excluded`), that end handed back to
+/// `\end`; at the end of the file TeX's error.
+fn read_comment_lines(name: &str) -> Result<Vec<String>> {
+  let end_line = format!("\\end{{{name}}}");
+  let mut lines = Vec::new();
+  while let Some(line) = read_raw_line() {
+    if line.trim() == end_line {
+      let mut end_tokens = vec![T_CS!("\\end"), T_BEGIN!()];
+      end_tokens.extend(ExplodeText!(name));
+      end_tokens.push(T_END!());
+      unread_expansion(Tokens::new(end_tokens));
+      return Ok(lines);
+    }
+    lines.push(line);
+  }
+  Error!(
+    "unexpected",
+    "EOF",
+    s!(
+      "File ended while scanning use of \\next (no whole-line \\end{{{name}}} closes this {name})"
+    )
+  );
+  Ok(lines)
+}
+
+/// Tokens as a `\def` body stores them: `##` is one `#` (tex.web §476; a `\let` copy of `#` by meaning).
+fn as_def_body(tokens: Vec<Token>) -> Vec<Token> {
+  let mut body = Vec::with_capacity(tokens.len());
+  let mut tokens = tokens.into_iter().peekable();
+  while let Some(token) = tokens.next() {
+    match tokens.next_if(|next| is_parameter_token(&token) && is_parameter_token(next)) {
+      Some(second) => body.push(second),
+      None => body.push(token),
+    }
+  }
+  body
+}

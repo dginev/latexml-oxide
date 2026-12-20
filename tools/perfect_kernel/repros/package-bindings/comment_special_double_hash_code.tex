@@ -1,0 +1,18 @@
+% witness: TL manual comment/comm_test.tex (6 errors); comment.sty:249-258 stores the code through \csarg\def
+% oracle:  pdflatex 0 `!`, "[p/q]Body. End." (`##` is one `#` in a \def body, tex.web §476)
+% engines: rust (134f9007fed) = 8 Error:expected "Parameters must be numbered consecutively": the binding ran the
+%          code as written, `##1##2`; Perl's binding (comment.sty.ltxml defineIncluded) copies it raw too
+% expect:  0 E, [p/q]Body. End.
+% status:  RED (134f9007fed) -> GREEN (TLMANREG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>[p/q]Body. End.</p> </para>`
+\documentclass{article}
+\usepackage{comment}
+\specialcomment{two}{\def\a##1##2{[##1/##2]}\a pq}{}
+\begin{document}
+\begin{two}
+Body.
+\end{two}
+End.
+\end{document}

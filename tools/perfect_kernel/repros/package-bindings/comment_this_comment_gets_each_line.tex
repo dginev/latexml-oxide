@@ -1,0 +1,33 @@
+% witness: TL manual comment/comm_test.tex (countedcomment, the underline example of comment.sty:113-120)
+% oracle:  pdflatex 0 `!`, "(2) u: Alpha u: Beta (3) End." (comment.sty:186-215: each line goes to \ThisComment,
+%          by default \WriteCommentLine into the cut file read back; the document's own gets the lines)
+% engines: rust (134f9007fed) = 4 errors, "One line Two line (0) Alpha Beta A B C (0)": the body was typeset in place
+% expect:  0 E, (2) u: Alpha u: Beta (3) End.
+% status:  RED (134f9007fed) -> GREEN (TLMANREG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<para xml:id="p1"> <p>(2)</p> </para> <para xml:id="p2"> <p>u: <text class="ltx_underline">Alpha</text></p> </para> <para xml:id="p3"> <p>u: <text class="ltx_underline">Beta</text></p> </para> <para xml:id="p4"> <p>(3) End.</p> </para>`
+\documentclass{article}
+\usepackage{comment}
+\newcount\comlines
+\specialcomment{counted}{\comlines=0\relax\def\ThisComment##1{\global\advance\comlines1\relax}}{(\number\comlines)}
+\specialcomment{under}{\def\ThisComment##1{\WriteCommentLine{u: \underline{##1}\par}}\par}{\par}
+\includecomment{inc}
+\begin{document}
+\begin{counted}
+One line
+Two line
+\end{counted}
+\begin{under}
+Alpha
+Beta
+\end{under}
+\def\ThisComment#1{\global\advance\comlines1\relax}\comlines=0
+\begin{inc}
+A
+B
+C
+\end{inc}
+(\number\comlines)
+End.
+\end{document}
