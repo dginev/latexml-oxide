@@ -1,0 +1,31 @@
+% witness: 2109.10302, 1709.04302, 2010.06992 (LOOP423 C4: an axis whose plots are all empty, after a failed table read)
+% oracle:  pgfplots draws the legend `\matrix` with no rows; `\pgfmatrix` leaves `\bgroup` + `\hbox\bgroup\vbox\bgroup`
+%          open (pgfmodulematrix.code.tex:160, :191-193), closed only by a row-ending `\\` (:212-215), and
+%          `\endpgfplotsonlayer`'s `\endgroup` meets them: tex.web §1064-1065 `off_save` inserts the three `}`s ("Missing }
+%          inserted") and reads it again. pdflatex: 4 `!` (3 "Missing } inserted", tikz "Giving up on this path"), A B C
+%          and both plots
+% engines: rust main 134f9007fed: 19 `\endgroup` Errors, the axis never closes, the next one is "nested", Fatal
+%          Timeout:PushbackLimit, a 39-byte XML; Perl (Stomach.pm:363-376) reports and pops nothing alike
+% expect:  4 errors, 3 pgfplots warnings, no Fatal; A, B, C and two pictures
+% status:  RED (main 134f9007fed) -> GREEN (LOOP423C4)
+% preload: ar5iv.sty
+% requires: pgfplots.sty
+% row:     errors 4
+% row:     warnings 3
+% row:     fatals 0
+% row:     count 2 `<picture `
+% row:     has `</picture> B <picture `
+% row:     has `</picture> C</p>`
+\documentclass{article}
+\usepackage{pgfplots}
+\begin{document}
+A
+\begin{tikzpicture}\begin{axis}[legend entries={one}]
+\addplot coordinates {};
+\end{axis}\end{tikzpicture}
+B
+\begin{tikzpicture}\begin{axis}
+\addplot coordinates {(0,0) (1,1)};
+\end{axis}\end{tikzpicture}
+C
+\end{document}

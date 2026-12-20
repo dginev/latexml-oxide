@@ -1,0 +1,33 @@
+% witness: 2109.10302 (`\addplot table [x = $x$, …]`: pgfplots cannot retrieve a `$x$` column, so the plot is empty;
+%          TL 2025 pdflatex fails alike), sibling of loop423c4_empty_legend_matrix through the table reader
+% oracle:  pdflatex: 10 `!` (2 "could not retrieve column", 4 "requested column number ''", 3 "Missing } inserted",
+%          tikz "Giving up on this path"), 4 pgfplots warnings, A B C and both plots
+% engines: rust main 134f9007fed: 30 errors, Fatal Timeout:PushbackLimit
+% expect:  10 errors, 4 warnings, no Fatal; A, B, C and two pictures
+% status:  RED (main 134f9007fed) -> GREEN (LOOP423C4)
+% preload: ar5iv.sty
+% requires: pgfplots.sty
+% row:     errors 10
+% row:     warnings 4
+% row:     fatals 0
+% row:     count 2 `<picture `
+% row:     has `</picture> B <picture `
+% row:     has `</picture> C</p>`
+\begin{filecontents*}{loop423c4_heads.dat}
+$x$	$y$
+0.1	0
+0.2	0.5
+\end{filecontents*}
+\documentclass{article}
+\usepackage{pgfplots}
+\begin{document}
+A
+\begin{tikzpicture}\begin{axis}[legend entries={one}]
+\addplot table [x = $x$, y = $y$]{loop423c4_heads.dat};
+\end{axis}\end{tikzpicture}
+B
+\begin{tikzpicture}\begin{axis}
+\addplot coordinates {(0,0) (1,1)};
+\end{axis}\end{tikzpicture}
+C
+\end{document}

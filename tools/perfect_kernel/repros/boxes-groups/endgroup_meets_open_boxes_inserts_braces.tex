@@ -1,0 +1,15 @@
+% witness: synthetic (LOOP423C4), the box path of loop423c4_empty_legend_matrix without pgf
+% oracle:  tex.web §1064-1065 `off_save`: an `\endgroup` meeting an `\hbox`/`\vbox` group inserts its `}` ("Missing }
+%          inserted"), which packages the box (§1086), and is read again; the `\setbox0` made inside the `\begingroup`
+%          is undone by it, so `\box0` is void. pdflatex: 3 `!` "Missing } inserted", "A x B C" (y lost)
+% engines: rust main 134f9007fed: 8 errors, "B" inside the box, "C" lost
+% expect:  3 errors "Missing } inserted"; x in the box, B and C after it
+% status:  RED (main 134f9007fed) -> GREEN (LOOP423C4)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     has `<p xml:id="p1.1">A <text xml:id="p1.1.1"><inline-block vattach="bottom" xml:id="p1.1.1.1"> <p xml:id="p1.1.1.1.1">x</p> </inline-block></text>B C</p>`
+\documentclass{article}
+\begin{document}
+A \begingroup\hbox\bgroup\vbox\bgroup x\endgroup B
+\begingroup\setbox0\hbox\bgroup y\endgroup\box0{} C
+\end{document}

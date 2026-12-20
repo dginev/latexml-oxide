@@ -553,9 +553,11 @@ fn lstlisting_read_ahead_as_an_argument_is_an_error() {
   );
 }
 
-/// A raw-loaded file's `\endgroup` against an `\hbox` frame is Perl's one Error at that line (Stomach.pm:363-372), the
-/// frame kept, so the file's own `\egroup`/`\endgroup` close what they opened. Was: popped silently, three Errors at
-/// the file's end. Repro boxes-groups/raw_sty_endgroup_against_hbox.
+/// A raw-loaded file's `\endgroup` against an `\hbox` frame is reported at its line, as any file's: since LOOP423C4
+/// TeX's off_save (OXIDIZED_DESIGN_DIVERGENCES #195), "Missing } inserted" at :2, then the file's `\egroup` and last
+/// `\endgroup` have nothing left to close (pdflatex 3: "Too many }'s", "Extra \endgroup"). 64zf had Perl's one Error
+/// at :2; the band-aid before it popped silently, three Errors at the file's end. Repro
+/// boxes-groups/raw_sty_endgroup_against_hbox.
 #[test]
 fn raw_sty_endgroup_against_hbox_is_one_error() {
   let (log, xml) = super::perfect_kernel_batch46::convert_files(
@@ -569,7 +571,12 @@ fn raw_sty_endgroup_against_hbox_is_one_error() {
       ),
     )],
   );
-  assert_eq!(error_count(&log), 1, "{log}");
+  assert_eq!(error_count(&log), 3, "{log}");
+  assert_eq!(
+    lines_with(&log, "Error:expected:} Missing } inserted").len(),
+    1,
+    "{log}"
+  );
   let error = lines_with(
     &log,
     "Error:unexpected:\\endgroup Attempt to close a group that switched to mode",

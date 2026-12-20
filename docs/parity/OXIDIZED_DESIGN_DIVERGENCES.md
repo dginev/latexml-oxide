@@ -5176,8 +5176,14 @@ when the top frame is an inline or display math switch, it reports "Missing $
 inserted", pushes `$` (or `$$`) and the closer back onto the input, and returns;
 the `$` closes the math through the ordinary `\lx@dollar@default` path and the
 `\endgroup` then matches its group. `}`/`\egroup` keep TeX's §1069 shape (the
-brace is dropped, math stays open) and every non-math mode switch keeps Perl's
-behaviour.
+brace is dropped, math stays open).
+**`}` too** (LOOP423C4): an `\endgroup` read where every group down to a `\begingroup` group is a `{`/`\bgroup` group
+or a box whose reader is reading (frame mark `stomach::BOX_GROUP`, the innermost box's reader the one that invoked it)
+gets "Missing } inserted" and `}` `\endgroup` read again, once per frame; the box is packaged (§1086). Perl pops
+nothing, so pgfplots' empty legend `\matrix` (2109.10302, 1709.04302, 2010.06992) left the axis open to a Fatal loop.
+Any other frame in the way (a nested consumer, the K9 dead end; a binding's own group; an alignment cell, K9 Stage 3; no
+`\begingroup` left, where TeX then says "Extra \endgroup") keeps Perl's one Error. Guards: the `boxes-groups` rows
+`loop423c4_empty_legend_matrix`, `endgroup_meets_open_boxes_inserts_braces`, `endgroup_meets_brace_group_inserts_brace`.
 **Why**: kernel-quality; TeX's own recovery, one diagnostic instead of a cascade,
 and the document tree stays well-formed.
 **Witnesses**: `tools/perfect_kernel/repros/boxes-groups/endgroup_open_math_off_save.tex`,

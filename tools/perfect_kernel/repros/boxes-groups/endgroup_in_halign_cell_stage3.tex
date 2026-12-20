@@ -1,0 +1,14 @@
+% witness: synthetic (LOOP423C4), the alignment-cell sibling of endgroup_meets_open_boxes_inserts_braces (out of scope:
+%          K9 Stage 3, docs/perfect_kernel/KERNEL_CAPABILITIES.md)
+% oracle:  tex.web §1064-1065: an `\endgroup` meeting the cell's `align_group` gets a `}`, which §1132 answers with
+%          "Missing \cr inserted"; pdflatex: 4 `!` ("Missing } inserted", "Missing \cr inserted", "Misplaced \cr",
+%          "Too many }'s"), "A a B"
+% engines: rust main 134f9007fed and LOOP423C4: 1 error "Attempt to close non-boxing group", 1 warning (the
+%          `\begingroup` open at the end), "A a B": the cell's frame carries no box mark, so nothing is inserted
+% expect:  TeX's recovery (open, K9 Stage 3)
+% status:  OPEN (unchanged by LOOP423C4; no guard)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+A \begingroup\halign{#\cr a\endgroup\cr} B
+\end{document}
