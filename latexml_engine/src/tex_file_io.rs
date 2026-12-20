@@ -526,6 +526,7 @@ LoadDefinitions!({
       let span = |size: Option<f64>, lo: Option<f64>, hi: Option<f64>| Some(size? / (hi? - lo?));
       let fit_w = span(fit_size.0, special_box[0], special_box[2]);
       let fit_h = span(fit_size.1, special_box[1], special_box[3]);
+      // A fit that collapses the figure (`rwi=0`: dvips draws nothing) or lacks its box keeps it whole.
       let positive = |&(x, y): &(f64, f64)| x > 0.0 && y > 0.0 && (x * y).is_finite();
       let fit = fit_w.or(fit_h).zip(fit_h.or(fit_w)).filter(positive);
       let fit = fit.zip(special_box[0].zip(special_box[1]));
