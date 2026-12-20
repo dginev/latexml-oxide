@@ -16,7 +16,7 @@ LONG_TAIL:
     braced/blank-padded name handling (KNOWN_PERL_ERRORS 1151): `\usepackage{chapterbib}` + `\include{{./chap}}` →
     `Error:missing_file:{./chap}`, the chapter dropped; pdflatex prints "Chapter words.". chapterbib.sty:27-29 wraps
     the kernel's (`\cb@include`), so its preamble branch (sect11.rs) is missed too; 1
-  - IFPDFELSEOPEN — [backend] `\begin{document}` in the open `\else` of an `\ifpdf` with no `\fi` (1204.1104,
+  - IFPDFELSEOPEN — [expansion] `\begin{document}` in the open `\else` of an `\ifpdf` with no `\fi` (1204.1104,
     1311.5023, 1801.03637): arXiv built them with `latex` (DVI), pdflatex skips the document, our PDF default does
     too (Fatal); Perl converts them. DG 2026-12-20: no lexical DVI switch (arXiv's mode is not knowable in advance;
     normal documents must not break) until a reliable signal of arXiv's mode exists; 3
@@ -38,3 +38,7 @@ LONG_TAIL:
   - NOROOTSINGLES — [expansion] unrooted "no root element" Fatals: hep-ph0211222 (raw pst-text/pst-3d, conditional
     imbalance in pgfmath), 2304.03810 (`\pgfsyssoftpath@coord` undefined), 2412.03588 (`\iffalse` from a `figure` and
     `\caption*` inside `\title`); provisional; 3
+  - OUPKWHEAD — [post] a `scheme="keywords"` classification shows its heading from `@scheme`, lowercase "keywords"
+    (LaTeXML-structure-xhtml.xsl:238-240), and its XML `name` is the generic "Classification: " (author_macros.rs:710),
+    where the oup class prints "Keywords" (bare `\keywords` and `[Keywords]` alike; Perl the same);
+    `class-bindings/oup_keywords_heading_option.tex`; 1
