@@ -823,9 +823,6 @@ pub(crate) fn load() -> Result<()> {
       Ok(Tokens::new(begin_environment_by_macro(&name, env)?))
     }
   }, protected => true);
-  // The kernel's `\begin`, which records each environment it opens (`\lx@setcurrenvir`); a class's own `\begin`
-  // (rcdcom.sty:289-295, 2.09's) is told from it by meaning (frontmatter_stores.rs `refused_environment_definition`).
-  Let!("\\lx@kernel@begin", "\\begin");
 
   // latex.ltx:15384-15393 `\end` ends with the epilogue
   // `\if@ignore\@ignorefalse\ignorespaces\fi` AFTER the `env/#1/after` hook.

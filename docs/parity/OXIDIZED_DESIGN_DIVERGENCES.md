@@ -13441,9 +13441,9 @@ each and the commands it hands control to (frontmatter_stores.rs `handed_to`), o
 document made, at most 64 per environment, for a `\def`/`\gdef`/`\edef`/`\xdef` of exactly that name outside any
 `\if…\fi` (whether the body makes it depends on a test not run here) whose text reads none of the outer call's
 arguments; it is made where the call stands (in the call's group) and the call retried. Only a command that would otherwise be an Error is ever
-defined this way. Under a class's own `\begin` (not the kernel's, `\lx@kernel@begin`, by meaning), which never runs
-`\lx@setcurrenvir` (rcdcom.sty:289-295, LaTeX 2.09's), the open environments are also read from TeX's own record, each
-open group's `\@currenvir`; a name only that record gives is searched through its `\lx@dropped@X` alone, as that `\begin`
+defined this way. Under a `\begin` that is a macro whose own raw code, or what it hands control to, defines
+`\@currenvir` (rcdcom.sty:289-295, LaTeX 2.09's, also under a user's wrapper; not the kernel's constructor, a wrapper of
+it or `\relax`), the open environments are also read from TeX's own record, each open group's `\@currenvir`; a name only that record gives is searched through its `\lx@dropped@X` alone, as that `\begin`
 ran its `\X` (rcdj.cls:676-692's bibliography `\volume`: nlin0503018, nlin0302062; repro
 class-bindings/rcdj_bibliography_fields_under_a_209_begin, refused_environment_innermost_definition_wins).
 Perl leaves them undefined (KNOWN_PERL_ERRORS #851). Repro
