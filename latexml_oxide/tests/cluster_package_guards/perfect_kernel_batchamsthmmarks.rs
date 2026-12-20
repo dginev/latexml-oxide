@@ -1,6 +1,6 @@
 //! Red/green guards for batch AMSTHMMARKS: a class the amsthm binding's signature routed (OXIDIZED_DESIGN_DIVERGENCES
 //! #1279) defines its own proof end marks while it is read (`state::SignatureRoutedRead`, DG 2026-12-20): its
-//! `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`, `\openbox`, `\textsquare` define them, unless the mark takes
+//! `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`, `\mathqed`, `\textsquare` define them, unless the mark takes
 //! parameters or holds a `\par`. Our own amsthm `\qed` keeps Perl's ∎. Repros
 //! `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`, `package-bindings/amsthm_document_qedsymbol_*`.
 use latexml::util::test::{assert_element, convert_files_with};
@@ -19,9 +19,11 @@ macro_rules! repro {
 }
 
 /// The class's `\providecommand{\qedsymbol}` defines it: nyjm.cls:1822's `\textsquare` (1410.0062, univzil.cls:1286
-/// math0511496; pdflatex "Proof. Clear from the axioms. □", 0 `!`), the preamble's `\providecommand` keeping it; under
-/// `noamsfonts` (nyjm.cls:1819; icmart.cls:1361, math0512035) the class's own `\openbox`, its rules (pdflatex: the drawn
-/// box, 0 `!`). MAIN1407: both ∎.
+/// math0511496; pdflatex "Proof. Clear from the axioms. □", 0 `!`), the preamble's `\providecommand` keeping it; its
+/// `\newcommand{\mathqed}` (nyjm.cls:1697, icmart.cls:1195) a math `\qed`'s □ (pdflatex "x = 1 □ and text. □", 0 `!`;
+/// c85c2264753: ∎). MAIN1407: ∎. No-regression: under `noamsfonts` (nyjm.cls:1819; icmart.cls:1361, math0512035) its
+/// `\qedsymbol` is amsthm's own `\openbox`, which the binding owns: ∎ (Perl amsthm.sty.ltxml:133; pdflatex the drawn
+/// box, row RULEBOX).
 #[test]
 fn routed_class_marks_are_its_own() {
   for (tex, proof) in [
@@ -29,6 +31,7 @@ fn routed_class_marks_are_its_own() {
       repro!("copy_qedsymbol_textsquare_is_the_copys.tex"),
       TEXTSQUARE,
     ),
+    (repro!("copy_mathqed_is_the_copys.tex"), MATHQED),
     (repro!("copy_qedsymbol_openbox_is_the_copys.tex"), OPENBOX),
   ] {
     let (log, xml) = convert_files_with(
@@ -48,13 +51,37 @@ const TEXTSQUARE: &str = r#"<proof xml:id="id1">
     </para>
   </proof>"#;
 
+const MATHQED: &str = r#"<proof xml:id="id1">
+    <title class="ltx_runin" font="italic">Proof.</title>
+    <para xml:id="p1">
+      <p xml:id="p1.1"><text xml:id="p1.1.1">Inline <Math mode="inline" tex="x=1\quad\hbox{\char 3\relax}" text="fragments@(x = 1, [□])" xml:id="p1.m1">
+            <XMath xml:id="p1.m1.3">
+              <XMDual xml:id="p1.m1.3.1">
+                <XMApp xml:id="p1.m1.3.1.1">
+                  <XMTok meaning="fragments"/>
+                  <XMRef idref="p1.m1.1" xml:id="p1.m1.3.1.1.2"/>
+                  <XMRef idref="p1.m1.2" xml:id="p1.m1.3.1.1.3"/>
+                </XMApp>
+                <XMWrap xml:id="p1.m1.3.1.2">
+                  <XMApp xml:id="p1.m1.1">
+                    <XMTok meaning="equals" role="RELOP">=</XMTok>
+                    <XMTok font="italic" role="UNKNOWN">x</XMTok>
+                    <XMTok meaning="1" role="NUMBER">1</XMTok>
+                  </XMApp>
+                  <XMHint name="quad" role="PUNCT" width="10pt" xml:id="p1.m1.3.1.2.1"/>
+                  <XMText xml:id="p1.m1.2">□</XMText>
+                </XMWrap>
+              </XMDual>
+            </XMath>
+          </Math> and text.
+<text xml:id="p1.1.1.1"/>  <text xml:id="p1.1.1.2">□</text></text></p>
+    </para>
+  </proof>"#;
+
 const OPENBOX: &str = r#"<proof xml:id="id1">
     <title class="ltx_runin" font="italic">Proof.</title>
     <para xml:id="p1">
-      <p xml:id="p1.1"><text xml:id="p1.1.1">Clear from the axioms. <text xml:id="p1.1.1.1"/>  <text width="7.8pt" xml:id="p1.1.1.2"> <rule/><inline-block vattach="bottom" xml:id="p1.1.1.2.1">
-              <rule height="1px" width="6.0pt"/>
-              <rule height="1px" width="100%"/>
-            </inline-block><rule/></text></text></p>
+      <p xml:id="p1.1"><text xml:id="p1.1.1">Clear from the axioms. <text xml:id="p1.1.1.1"/>  <text xml:id="p1.1.1.2">∎</text></text></p>
     </para>
   </proof>"#;
 

@@ -3144,6 +3144,10 @@ impl SignatureRoutedRead {
 
 impl Drop for SignatureRoutedRead {
   fn drop(&mut self) {
+    // (unwinding, the state may be borrowed: restore nothing, as `RawClassRead`)
+    if std::thread::panicking() {
+      return;
+    }
     let Some(frame) = state_mut!().signature_routed_reads.pop() else {
       return;
     };
