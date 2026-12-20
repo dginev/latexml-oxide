@@ -10,7 +10,11 @@ and each release preparation folds those files in here as a counted `### 0.8.1-r
 ## Changes
 
 ### 0.8.1-rc2
-<!-- 126 entries -->
+<!-- 127 entries -->
+
+  - **Text in a `{CJK}` environment stays in its line.** A CJK word inside a sentence no longer splits its paragraph
+    or loses the space after it, a box around it is as wide as its text (tikz-dependency trees over CJK words convert
+    without "Dimension too large"), and the optional font encoding is read. Guards `perfect_kernel_batchcjkbox::*`.
 
   - **A refused class environment's own commands work under a LaTeX 2.09 `\begin`.** A class that replaces `\begin`
     with 2.09's (rcdcom.sty) left its bibliography's `\volume`, `\page` and `\no` undefined; the open environments

@@ -25904,6 +25904,23 @@ $\exp[2](x)$ $\Pr[A](B)$ $\sin[2](x)$
 \end{document}
 ```
 
+## 1489. The ar5iv binding's `{CJK}` reads no optional argument and ends a paragraph it starts
+
+ar5iv-bindings `CJK.sty.ltxml:17-18` defines `{CJK}{}{}` (and `{CJK*}`), where CJK.sty:1084 and :1090 take `[3][]`, an
+optional font encoding first (CJK.txt:28-36): `\begin{CJK}[]{UTF8}{gbsn}字\end{CJK}` prints "UTF8gbsn字". Perl digests a
+`DefEnvironment` body in restricted horizontal mode (Package.pm:1902), so a paragraph the environment starts ends with
+its group and the space after `\end{CJK}` is lost, where CJK.sty's environment is a plain group, which keeps no mode
+(tex.web §1091). Ours reads `[]{}{}` and gives the environment `enter_horizontal` (Package.pm:1882); guards
+`perfect_kernel_batchcjkbox::batchcjkbox_inline_cjk_stays_in_its_paragraph`, `…_cjk_starting_a_paragraph_keeps_it_open`.
+Trigger (pdflatex "中 and. 字"; Perl with ar5iv-bindings "中and. UTF8gbsn字"; ours as pdflatex):
+```latex
+\documentclass{article}
+\usepackage{CJK}
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}中\end{CJK} and. \begin{CJK}[]{UTF8}{gbsn}字\end{CJK}
+\end{document}
+```
+
 ## 1490. Perl's `{restatable}` passes its optional argument unbraced
 
 thm-restate.sty (TL 2025) begins the stored theorem with `\csname #2\@xa\endcsname\ifx\@nx#1\@nx\else[{#1}]\fi`
