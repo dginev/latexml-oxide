@@ -1,10 +1,13 @@
 % witness: TL manual comment/comm_test.tex (countedcomment, the underline example of comment.sty:113-120)
 % oracle:  pdflatex 0 `!`, "(2) u: Alpha u: Beta (3) End. Line: first words. Line: second. !B [undefined|10|F]After
-%          [undefined|10|F]" (comment.sty:181-193: each line goes to \ThisComment inside \ProcessComment's group,
-%          by default \WriteCommentLine into the cut file read back; the document's own gets the lines)
+%          [undefined|10|F]", a new paragraph at "!B" (comment.sty:181-193: each line goes to \ThisComment inside
+%          \ProcessComment's group, by default \WriteCommentLine into the cut file read back; the document's own
+%          gets the lines)
 % engines: rust (134f9007fed) = 4 errors, "One line Two line (0) Alpha Beta A B C (0)": the body was typeset in place;
 %          rust (f361452c6fb) = 1 error, "first words. Line: second." (\openout's name scan expanded the first
-%          \ThisComment) and "[macro:->alpha|9|T]" (its local settings leaked past the comment)
+%          \ThisComment) and "[macro:->alpha|9|T]" (its local settings leaked past the comment);
+%          rust (TLMANREG) = the text above, but "!B" stays in p5 where pdflatex starts a paragraph: the empty
+%          comment.cut read back is one empty line, a \par (tex.web §538); row EMPTYINPUTPAR (Perl alike)
 % expect:  0 E, (2) u: Alpha u: Beta (3) End. Line: first words. Line: second. !B [undefined|10|F]After [undefined|10|F]
 % status:  RED (134f9007fed, f361452c6fb) -> GREEN (TLMANREG)
 % row:     errors 0
