@@ -125,10 +125,12 @@
        the keywords, the classification, a publication note, a creator's entry, shows its text, inline in a paragraph (a
        markless \footnotetext in the abstract, 2506.06941). Not in a title: ltx:title is also a section's, a theorem's or a
        float's, whose notes keep Perl's dagger (body notes, numbered by the counter). -->
-  <xsl:template match="ltx:note[not(normalize-space(@mark)) and not(ltx:tags/ltx:tag[not(@role)])]
-                               [ancestor::ltx:date or ancestor::ltx:abstract or ancestor::ltx:keywords
-                                or ancestor::ltx:classification or ancestor::ltx:pubnote or ancestor::ltx:creator]"
-                priority="0.5">
+  <xsl:key name="f:field-note-shown"
+           match="ltx:note[not(normalize-space(@mark)) and not(ltx:tags/ltx:tag[not(@role)])]
+                          [ancestor::ltx:date or ancestor::ltx:abstract or ancestor::ltx:keywords
+                           or ancestor::ltx:classification or ancestor::ltx:pubnote or ancestor::ltx:creator]"
+           use="generate-id()"/>
+  <xsl:template match="ltx:note[key('f:field-note-shown',generate-id())]" priority="0.5">
     <xsl:param name="context"/>
     <xsl:call-template name="unmarked-note">
       <xsl:with-param name="context" select="$context"/>
@@ -442,6 +444,9 @@
         <xsl:when test="$target/@fragid">
           <xsl:element name="a" namespace="{$html_ns}">
             <xsl:attribute name="href">#<xsl:value-of select="$target/@fragid"/></xsl:attribute>
+            <xsl:for-each select="$target[1][node()[not(self::ltx:tags)][normalize-space(.) or self::*]]">
+              <xsl:attribute name="aria-describedby"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+            </xsl:for-each>
             <xsl:value-of select="$glyph"/>
           </xsl:element>
         </xsl:when>
@@ -464,14 +469,31 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$innercontext"/>
       </xsl:apply-templates>
+      <!-- A note with text and an id is a popover its mark's button opens (OD #1327); not an author's, nor one in another
+           note's content box (its text inline there; an unmarked note has none), nor one in an <a> (each term tests a
+           template emitting one). -->
+      <xsl:variable name="popover"
+                    select="@fragid and node()[not(self::ltx:tags)][normalize-space(.) or self::*]
+                            and not(ancestor::ltx:creator)
+                            and not(ancestor::ltx:note[not(key('f:field-note-shown',generate-id()))]
+                                    [count(.|key('f:document-note-shown',concat(@role,'&#x9;',normalize-space(.))))
+                                     != count(key('f:document-note-shown',concat(@role,'&#x9;',normalize-space(.))))])
+                            and not(ancestor::ltx:ref[@href != ''][not(contains(@class,'ltx_nolink'))][not(ancestor::ltx:ref)]
+                                    or ancestor::ltx:glossaryref[@href] or ancestor::ltx:anchor
+                                    or ancestor::ltx:personname[@href]
+                                    or ancestor::ltx:contact[@role='email' or @role='url'][not(.//ltx:ref)]
+                                    or ancestor::ltx:contact[@role='orcid'][not(ltx:ref)]
+                                    or ancestor::ltx:pubnote[@role='arxiv'])"/>
       <xsl:call-template name="note-mark">
         <xsl:with-param name="context" select="$innercontext"/>
         <xsl:with-param name="glyph" select="$glyph"/>
+        <xsl:with-param name="popover" select="$popover"/>
       </xsl:call-template>
       <xsl:call-template name="note-outer">
         <xsl:with-param name="context" select="$innercontext"/>
         <xsl:with-param name="glyph" select="$glyph"/>
         <xsl:with-param name="anchor" select="$anchor"/>
+        <xsl:with-param name="popover" select="$popover"/>
       </xsl:call-template>
     </xsl:element>
   </xsl:template>
@@ -482,16 +504,29 @@
     <xsl:param name="context"/>
     <xsl:param name="glyph" select="''"/>
     <xsl:param name="anchor" select="false()"/>
+    <xsl:param name="popover" select="false()"/>
     <xsl:element name="span" namespace="{$html_ns}">
       <xsl:attribute name="class">ltx_note_outer</xsl:attribute>
       <xsl:element name="span" namespace="{$html_ns}">
         <xsl:attribute name="class">ltx_note_content</xsl:attribute>
+        <xsl:if test="node()[not(self::ltx:tags)][normalize-space(.) or self::*]">
+          <xsl:if test="@fragid">
+            <xsl:attribute name="id"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+          </xsl:if>
+          <xsl:attribute name="role"><xsl:value-of select="f:if(@role = 'footnote' or @role = 'footnotetext','doc-footnote','note')"/></xsl:attribute>
+        </xsl:if>
+        <!-- no autofocus (DG 2026-12-19): opening keeps the focus on the button, whose next Tab enters the open note
+             (HTML popover invoker order); one shown at rest (ar5iv's margin notes) would take it at load -->
+        <xsl:if test="$popover">
+          <xsl:attribute name="popover">auto</xsl:attribute>
+        </xsl:if>
         <xsl:if test="$anchor and @fragid">
           <xsl:attribute name="style">anchor-name:<xsl:call-template name="f:note-anchor"/></xsl:attribute>
         </xsl:if>
         <xsl:call-template name="note-mark">
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="glyph" select="$glyph"/>
+          <xsl:with-param name="inner" select="true()"/>
         </xsl:call-template>
         <xsl:if test="not(@role = 'footnote')">
           <xsl:element name="span" namespace="{$html_ns}">
@@ -579,18 +614,57 @@
     </xsl:choose>
   </xsl:template>
 
+  <!-- latexml-oxide OXIDIZED_DESIGN_DIVERGENCES #1327 (DG 2026-12-18, 2026-12-19): the mark in the text holds a button
+       opening the note's content as a native popover ($popover, from the note template), no script; the content's
+       own mark is hidden from assistive technology, the button's label having said it. -->
   <xsl:preserve-space elements="ltx:note-mark"/>
   <xsl:template name="note-mark">
     <xsl:param name="glyph" select="''"/>
-    <xsl:element name="sup" namespace="{$html_ns}">
-      <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
+    <xsl:param name="inner" select="false()"/>
+    <xsl:param name="popover" select="false()"/>
+    <xsl:variable name="text">
       <xsl:choose>
         <xsl:when test="$glyph"><xsl:value-of select="$glyph"/></xsl:when>
         <xsl:when test="ltx:tags/ltx:tag[not(@role)]"><xsl:value-of select="f:plain-text(ltx:tags/ltx:tag[not(@role)])"/></xsl:when>
         <xsl:when test="@mark"><xsl:value-of select="@mark"/></xsl:when>
         <xsl:otherwise>&#x2020;</xsl:otherwise>
       </xsl:choose>
+    </xsl:variable>
+    <xsl:element name="sup" namespace="{$html_ns}">
+      <xsl:attribute name="class">ltx_note_mark<xsl:if test="$glyph"> ltx_mark_generated</xsl:if></xsl:attribute>
+      <xsl:choose>
+        <xsl:when test="$inner">
+          <xsl:attribute name="aria-hidden">true</xsl:attribute>
+          <xsl:value-of select="$text"/>
+        </xsl:when>
+        <xsl:when test="$popover">
+          <xsl:element name="button" namespace="{$html_ns}">
+            <xsl:attribute name="type">button</xsl:attribute>
+            <xsl:attribute name="popovertarget"><xsl:call-template name="f:note-content-id"/></xsl:attribute>
+            <xsl:attribute name="aria-label">
+              <xsl:value-of select="concat(f:if(@role = 'footnote' or @role = 'footnotetext','Footnote','Note'),' ',normalize-space($text))"/>
+            </xsl:attribute>
+            <xsl:value-of select="$text"/>
+          </xsl:element>
+        </xsl:when>
+        <xsl:otherwise><xsl:value-of select="$text"/></xsl:otherwise>
+      </xsl:choose>
     </xsl:element>
+  </xsl:template>
+
+  <!-- The id of the current note's content box: its @fragid with ".content", prefixed with "ltx-" while that names
+       an element of the document (so as unique on its page as the note's own id). -->
+  <xsl:key name="f:fragid" match="*[@fragid]" use="@fragid"/>
+  <xsl:template name="f:note-content-id">
+    <xsl:param name="candidate" select="concat(@fragid,'.content')"/>
+    <xsl:choose>
+      <xsl:when test="key('f:fragid',$candidate)">
+        <xsl:call-template name="f:note-content-id">
+          <xsl:with-param name="candidate" select="concat('ltx-',$candidate)"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise><xsl:value-of select="$candidate"/></xsl:otherwise>
+    </xsl:choose>
   </xsl:template>
 
   <!-- disappears -->

@@ -107,8 +107,9 @@ const HTML_BYTEDANCE: &str = "<div class=\"ltx_authors\">\n<span class=\"ltx_cre
 const HTML_SNJNL: &str = "<div class=\"ltx_authors\">\n<span class=\"ltx_creator ltx_role_author\"><span \
                           class=\"ltx_annotated_personname\">\n<span class=\"ltx_personname\">Ann Able</span><span id=\"id1\" \
                           class=\"ltx_note ltx_role_equal-contributors\"><sup class=\"ltx_note_mark\">†</sup><span \
-                          class=\"ltx_note_outer\"><span class=\"ltx_note_content\"><sup \
-                          class=\"ltx_note_mark\">†</sup><span class=\"ltx_note_type\">equal-contributors: \
+                          class=\"ltx_note_outer\"><span class=\"ltx_note_content\" id=\"id1.content\" \
+                          role=\"note\"><sup class=\"ltx_note_mark\" aria-hidden=\"true\">†</sup><span \
+                          class=\"ltx_note_type\">equal-contributors: \
                           </span>These authors contributed equally to this work.</span></span></span></span><span \
                           class=\"ltx_author_notes\"><span class=\"ltx_author_notes_content\">\n<span \
                           class=\"ltx_contact ltx_role_affiliation\"><span class=\"ltx_contact_name\">Affiliation:\u{a0}\
