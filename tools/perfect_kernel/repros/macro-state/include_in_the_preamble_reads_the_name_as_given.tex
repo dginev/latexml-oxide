@@ -1,0 +1,27 @@
+% witness: 2506.15424 (`\include{PSM13.lhs}` in the preamble: a literate-Haskell file of definitions)
+% oracle:  pdflatex 0 `!`; "\include should only be used after \begin{document}" once; "Defined in the preamble
+%          include." then "Body chapter text." (pages apart); "No file incpre.lhs.tex." (latex.ltx:9590-9633: before
+%          `\begin{document}` `\include` inputs the name as given, after it `#1.tex`)
+% engines: rust MAIN1407 = 1 error (undefined `\preambledefined`: "No file incpre.lhs.tex." in the preamble too);
+%          on 2506.15424 the whole paper lost (Fatal: no root element); Perl 0.8.8 `Input` finds `incpre.lhs`
+% expect:  1 warning (LaTeX's), 0 errors; the preamble include's definition used, the body include read
+% status:  RED (MAIN1407) -> GREEN (NOROOTEASY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<para xml:id="p1"> <p xml:id="p1.1">Defined in the preamble include.</p> </para>`
+% row:     has `<para xml:id="p2"> <p xml:id="p2.1">Body chapter text.</p> </para>`
+\begin{filecontents*}[overwrite]{incpre.lhs}
+\newcommand\preambledefined{Defined in the preamble include.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{incprebody.tex}
+Body chapter text.
+\end{filecontents*}
+\documentclass{article}
+\include{incpre.lhs}
+\begin{document}
+\preambledefined
+
+\include{incprebody}
+\include{incpre.lhs}
+\end{document}
