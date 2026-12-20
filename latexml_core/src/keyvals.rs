@@ -39,6 +39,19 @@ thread_local! {
     std::cell::RefCell::default();
 }
 
+/// A key list whose input ran out before `until`: at the end of an `\input` file read as a macro's argument it is TeX's
+/// runaway, reported once by the call it abandons (tex.web §338, §392; OD #304); elsewhere Perl's Error (KeyVals.pm:226).
+fn fell_off_end(until: Token, startloc: &crate::common::locator::Locator) -> Result<()> {
+  if !gullet::argument_runaway() && !gullet::argument_ran_off_a_file()? {
+    let message = s!(
+      "Fell off end expecting {} while reading KeyVal key",
+      until.stringify()
+    );
+    Error!("expected", until, message, s!("key started at {startloc}"));
+  }
+  Ok(())
+}
+
 /// Forget the unknown keys reported: a conversion reports its own (`initialize_report`, as Perl's `$$state{status} = {}`
 /// per conversion, LaTeXML.pm:232), not only those a persistent worker's earlier paper did not (ST3).
 pub fn reset_unknown_keys_reported() { SEEN_MISSING.with_borrow_mut(|seen| seen.clear()); }
@@ -1143,12 +1156,7 @@ impl KeyVals {
 
       // if there was no delimiter at the end, we throw an error
       if delim_opt.is_none() {
-        let message = s!(
-          "Fell off end expecting {} while reading KeyVal key",
-          until.stringify()
-        );
-        let message2 = s!("key started at {}", startloc.to_string());
-        Error!("expected", until, message, message2);
+        fell_off_end(until, &startloc)?;
       }
 
       // turn the key tokens into a string and trim whitespace
@@ -1191,6 +1199,9 @@ impl KeyVals {
             } else {
               break;
             }
+          }
+          if delim_opt.is_none() {
+            fell_off_end(until, &startloc)?;
           }
           // reparse (and expand) the tokens representing the value
           let mut raw_value_tks: Option<Tokens> = None;
@@ -1262,8 +1273,9 @@ impl KeyVals {
         }
       }
 
-      // we finish if we have the last element
-      if delim_opt.as_ref() == Some(&until) {
+      // we finish if we have the last element, or where the input ran out (Perl's next `equals` dies on the
+      // undefined delimiter, KeyVals.pm:261; this loop met the same end 100 times)
+      if delim_opt.is_none() || delim_opt.as_ref() == Some(&until) {
         break;
       }
     }

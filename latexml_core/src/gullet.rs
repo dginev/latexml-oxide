@@ -1556,6 +1556,25 @@ pub fn abandon_runaway_call(
   Ok(())
 }
 
+/// Read the arguments of a call of `cs` with `read`, as tex.web §389-391 `macro_call` reads a macro's (`is_long`,
+/// `checks_par` as [`abandon_runaway_call`] takes them): `None` when the call is abandoned there, or `read` gave none.
+pub fn read_call_arguments_of<T>(
+  cs: Token,
+  is_long: bool,
+  checks_par: bool,
+  read: impl FnOnce() -> Result<Option<T>>,
+) -> Result<Option<T>> {
+  let matching = set_scanner_status_checking_par(ScannerStatus::Matching, Some(cs), checks_par);
+  let args = read()?;
+  match matching.end_taking_runaway_argument() {
+    None => Ok(args),
+    Some(runaway) => {
+      abandon_runaway_call(cs, is_long, checks_par, runaway)?;
+      Ok(None)
+    },
+  }
+}
+
 /// This flushes a mouth so that it will be automatically closed, next time it's read
 /// Corresponds to TeX's \endinput
 pub fn flush_mouth() {

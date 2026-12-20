@@ -6,7 +6,14 @@
 %          reading KeyVal key), `Fatal:TooManyErrors`, "After words." lost; the same for `\lstset{…`,
 %          `\lstinputlisting[…` and a top-level `\begin{lstlisting}[…`
 % expect:  the key list ends at the end of its file with one Error, as TeX's runaway; no Fatal; "After words." kept
-% status:  RED (LSTKVEOF)
+%          (`keyvals.rs` `fell_off_end`, the listings readers read as a call: `gullet::read_call_arguments_of`)
+% status:  RED (LSTKVEOF) -> GREEN (LSTKVEOF): 1 error "File ended while scanning use of \begin{lstlisting}", the
+%          call abandoned (no listing: pdflatex's second `!`, the environment left open, is not reproduced)
+% row:     errors 1
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `>Before words. In words. After words.</p>`
+% row:     lacks `ltx_lstlisting`
 \documentclass{article}
 \usepackage{listings}
 \begin{filecontents*}[overwrite]{lstkveof-in.tex}

@@ -3344,7 +3344,10 @@ LoadDefinitions!({
   // \lstset — set various Listings keys, read under `\lst@setcatcodes` (listings.sty:402)
   let lstset_keys = lst_setcatcodes_params("RequiredKeyVals:LST", &T_CS!("\\lstset"))?;
   DefPrimitive!("\\lstset", sub[_args] {
-    let kv: Option<KeyVals> = lst_read_under_setcatcodes(&lstset_keys)?.into_iter().next().unwrap_or_default().into();
+    let Some(args) = lst_read_under_setcatcodes(T_CS!("\\lstset"), false, &lstset_keys)? else {
+      return Ok(Vec::new());
+    };
+    let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
     lst_activate(kv.as_ref());
   });
 
@@ -3536,7 +3539,10 @@ LoadDefinitions!({
     let keys = lst_setcatcodes_params("OptionalKeyVals:LST", &cs)?;
     let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
       move |_args: Vec<ArgWrap>| {
-        let kv: Option<KeyVals> = lst_read_under_setcatcodes(&keys)?.into_iter().next().unwrap_or_default().into();
+        let Some(args) = lst_read_under_setcatcodes(cs, false, &keys)? else {
+          return Ok(Tokens!());
+        };
+        let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
         // The keys are activated in a frame of the EXPANSION only (they steer
         // how the raw lines are processed), popped before the expansion
         // returns; the digested listing re-activates them inside its own
@@ -3589,7 +3595,10 @@ LoadDefinitions!({
   // Both arguments are read under `\lst@setcatcodes` (listings.sty:2069).
   let input_args = lst_setcatcodes_params("OptionalKeyVals:LST Semiverbatim", &T_CS!("\\lstinputlisting"))?;
   DefMacro!("\\lstinputlisting", sub[_args] {
-    let mut args = lst_read_under_setcatcodes(&input_args)?.into_iter();
+    let Some(args) = lst_read_under_setcatcodes(T_CS!("\\lstinputlisting"), true, &input_args)? else {
+      return Ok(Tokens!());
+    };
+    let mut args = args.into_iter();
     let kv: Option<KeyVals> = args.next().unwrap_or_default().into();
     let file: Tokens = args.next().unwrap_or_default().into();
     let filename = Expand!(file).to_string();
@@ -3802,7 +3811,10 @@ LoadDefinitions!({
     let end_code = end_code.clone();
     Some(ExpansionBody::Closure(Rc::new(
       move |_args: Vec<ArgWrap>| {
-        let args = lst_read_under_setcatcodes(&params)?;
+        let cs = get_current_token().unwrap_or(T_CS!("\\lstnewenvironment"));
+        let Some(args) = lst_read_under_setcatcodes(cs, false, &params)? else {
+          return Ok(Tokens!());
+        };
         let sub_args: Vec<Option<Cow<Tokens>>> = args.iter()
           .map(|a| match a {
             ArgWrap::None => None,
@@ -4389,7 +4401,10 @@ LoadDefinitions!({
   let style_keys = lst_setcatcodes_params("RequiredKeyVals:LST", &T_CS!("\\lstdefinestyle"))?;
   DefPrimitive!("\\lstdefinestyle{}", sub[args] {
     let style = args.into_iter().next().unwrap_or_default().to_string();
-    let kv: Option<KeyVals> = lst_read_under_setcatcodes(&style_keys)?.into_iter().next().unwrap_or_default().into();
+    let Some(args) = lst_read_under_setcatcodes(T_CS!("\\lstdefinestyle"), false, &style_keys)? else {
+      return Ok(Vec::new());
+    };
+    let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
     let style_name = style.to_uppercase().replace(char::is_whitespace, "");
     let key = s!("LST@STYLE@{style_name}");
     assign_value(&key, Stored::from(kv.unwrap_or_default()), None);
@@ -4408,7 +4423,10 @@ LoadDefinitions!({
     let mut args = args.into_iter();
     let dialect: Option<Tokens> = args.next().unwrap_or_default().into();
     let language = args.next().unwrap_or_default().to_string();
-    let mut args = lst_read_under_setcatcodes(&language_args)?.into_iter();
+    let Some(args) = lst_read_under_setcatcodes(T_CS!("\\lstdefinelanguage"), false, &language_args)? else {
+      return Ok(Vec::new());
+    };
+    let mut args = args.into_iter();
     let base_dialect: Option<Tokens> = args.next().unwrap_or_default().into();
     let base_language = args.next().unwrap_or_default().to_string();
     let kv: KeyVals = Option::<KeyVals>::from(args.next().unwrap_or_default()).unwrap_or_default();
@@ -5183,11 +5201,17 @@ LoadDefinitions!({
 /// environment, `lstlisting` among them (:2206). So `\lstset{basicstyle=\lst@ifdisplaystyle\small\fi}` names one
 /// control sequence without `\makeatletter` (2004.10655, 2604.14038, 2406.07700). Tokens already read keep their
 /// catcodes, as do `\lstinline`'s options (:1941). Perl reads all of them under the document's (KPE #1416).
-fn lst_read_under_setcatcodes(params: &Parameters) -> Result<Vec<ArgWrap>> {
+/// Read as the call of `cs` reading them (`is_long`): `None` when it is abandoned, a key list cut off by the end of its
+/// file (`\lstset@`, `\lstenv@testopt@`; tex.web §392).
+fn lst_read_under_setcatcodes(
+  cs: Token,
+  is_long: bool,
+  params: &Parameters,
+) -> Result<Option<Vec<ArgWrap>>> {
   push_frame();
   assign_catcode('@', Catcode::LETTER, Some(Scope::Local));
   assign_catcode('=', Catcode::OTHER, Some(Scope::Local));
-  let args = params.read_arguments(None);
+  let args = read_call_arguments_of(cs, is_long, false, || params.read_arguments(None).map(Some));
   pop_frame()?;
   args
 }

@@ -1,0 +1,42 @@
+% witness: synthetic (row LSTKVEOF: non-listings key lists and optional arguments cut off by a file's end)
+% oracle:  pdflatex (TL 2025) 4 `!`: "File ended while scanning use of" \setkeys, \Gin@ii, \\foo and \myset; every
+%          paragraph's text kept, no key set
+% engines: rust base MAIN1407: `\setkeys{my}{a=1,` 101 errors and `Fatal:TooManyErrors`; the other three 1 each
+% expect:  one Error per cut call, each call abandoned (no "A=1."); no Fatal; the text after each `\input` kept
+% status:  GREEN (LSTKVEOF)
+% row:     errors 4
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `>Before words. One. Two. Three. Four. After words.</p>`
+% row:     lacks `A=1.`
+\documentclass{article}
+\usepackage{graphicx,keyval}
+\makeatletter
+\define@key{my}{a}{A=#1.}
+\newcommand\myset[1]{\setkeys{my}{#1}}
+\makeatother
+\newcommand\foo[2][d]{(#1/#2)}
+\begin{filecontents*}[overwrite]{kveof-a.tex}
+One.
+\setkeys{my}{a=1,
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{kveof-b.tex}
+Two.
+\includegraphics[width=
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{kveof-c.tex}
+Three.
+\foo[abc
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{kveof-d.tex}
+Four.
+\myset{a=1,
+\end{filecontents*}
+\begin{document}
+Before words.
+\input{kveof-a}
+\input{kveof-b}
+\input{kveof-c}
+\input{kveof-d}
+After words.
+\end{document}
