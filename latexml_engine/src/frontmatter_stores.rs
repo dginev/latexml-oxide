@@ -7278,10 +7278,9 @@ pub fn refused_environment_definition(token: &Token) -> bool {
   class_body_definition(token, &envs)
 }
 
-/// Whether `\begin` is now a macro whose own code, or the raw code it hands control to, defines `\@currenvir`: 2.09's
-/// `\begin` (rcdcom.sty:289-295), also under a user's wrapper. The kernel's `\begin`, a constructor, records each
-/// environment it opens in `current_environment` instead; under it, a wrapper of it or a `\relax` one, a hand-set
-/// `\@currenvir` defines nothing, as in pdflatex.
+/// Whether `\begin` is a macro whose code, or the raw code it hands control to, defines `\@currenvir` (2.09's,
+/// rcdcom.sty:289-295, also wrapped). Under the kernel's `\begin` (a constructor recording `current_environment`), or a
+/// wrapper or `\relax` that defines none, a hand-set `\@currenvir` defines nothing, as in pdflatex.
 fn begin_records_currenvir() -> bool {
   let target = T_CS!("\\@currenvir");
   in_class_code(vec![T_CS!("\\begin")], |body| {

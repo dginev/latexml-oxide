@@ -6024,6 +6024,13 @@ pub fn meaning_key(token: &Token) -> SymStr {
   }
 }
 
+/// Whether `token` has a meaning of its own to look up: a control sequence or active character with a name; any other
+/// token means itself ([`lookup_meaning`], [`with_stacked_meanings`]).
+#[inline]
+fn has_meaning_entry(token: &Token) -> bool {
+  token.get_catcode().is_active_or_cs() && token.text != pin!("")
+}
+
 /// Get the "Meaning" of a token.
 ///
 /// For active control sequences this may give the definition object (if
@@ -6032,13 +6039,6 @@ pub fn meaning_key(token: &Token) -> SymStr {
 /// sequence and a character token work.
 ///
 /// Clones the stored meaning; use [`with_meaning`] when inspecting it is enough.
-/// Whether `token` has a meaning of its own to look up: a control sequence or active character with a name; any other
-/// token means itself ([`lookup_meaning`], [`with_stacked_meanings`]).
-#[inline]
-fn has_meaning_entry(token: &Token) -> bool {
-  token.get_catcode().is_active_or_cs() && token.text != pin!("")
-}
-
 pub fn lookup_meaning(token: &Token) -> Option<Stored> {
   if has_meaning_entry(token) {
     match state!().meaning.get(&meaning_key(token)) {

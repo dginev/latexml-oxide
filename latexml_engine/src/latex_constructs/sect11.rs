@@ -1815,10 +1815,9 @@ pub(crate) fn load() -> Result<()> {
 /// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
 pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
 
-/// The tokens a `\cite` typesets right after the label, set by a `\bibcite` that adds them: hyperref's link text ends
-/// `#3\Hy@xspace@end` (hyperref.sty:7439-7448, hpdftex.def:396-405), which a label's last `\c` reads (1611.08415).
-/// Appended only where `\bibcite` meant [`BIBCITE_LABEL_END_BIBCITE`], the `\bibcite` that set them, when the `.aux`
-/// file is read (the flag `lx@bibcite@label@end@at@aux`).
+/// The tokens a `\cite` typesets after the label: hyperref's link text ends `#3\Hy@xspace@end` (hyperref.sty:7439-7448,
+/// hpdftex.def:396-405), which a label's last `\c` reads (1611.08415); appended only while `\bibcite` meant
+/// [`BIBCITE_LABEL_END_BIBCITE`] when the `.aux` file was read (the flag `lx@bibcite@label@end@at@aux`).
 pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
 /// The `\bibcite` that set [`BIBCITE_LABEL_END`]; a later `\bibcite` (a user's, apacite's) prints the bare label.
 pub const BIBCITE_LABEL_END_BIBCITE: &str = "\\lx@bibcite@label@end@bibcite";

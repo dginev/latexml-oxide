@@ -177,11 +177,9 @@ LoadDefinitions!({
 \def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}}}{%
 \def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}"
   );
-  // hyperref.sty:7439-7473, at load unless `\hyper@nopatch@bib` or natbib's `\NAT@parse` is defined: its `\@lbibitem`
-  // typesets `\@BIBLABEL{#1}`, so a class's untypeset label (pasj00_cls.rs) is typeset text again, with TeX's errors;
-  // its `\bibcite` links a `\cite`'s label, which the driver ends `\Hy@xspace@end` (hpdftex.def:403; 1611.08415)
-  // while `\bibcite` is still hyperref's when the `.aux` is read (`\Hy@bibcite`, kept through babel's choice; review
-  // probe q09). Its body is its own, as no other `\bibcite` is `\ifx`-equal to hyperref's (`\@gobbletwo`).
+  // hyperref.sty:7439-7473 unless `\hyper@nopatch@bib` or `\NAT@parse`: `\@lbibitem` typesets labels (pasj00_cls.rs);
+  // `\bibcite`, a body of its own so `\@gobbletwo` is not `\ifx`-equal, ends a `\cite`'s label `\Hy@xspace@end`
+  // (hpdftex.def:403; 1611.08415) while it is `\bibcite` when the `.aux` is read (`\Hy@bibcite`, babel's choice).
   if !is_defined("\\hyper@nopatch@bib") && !is_defined("\\NAT@parse") {
     assign_value(BIBITEM_LABEL_UNTYPESET, false, Some(Scope::Global));
     RawTeX!(
