@@ -1,0 +1,19 @@
+% witness: synthetic (LOOP423C4 review r3, B-B: u01, u03), the math sibling of endgroup_brace_debt_keeps_binding_tail
+% oracle:  tex.web §1069 + \showbox: after `\right`'s inserted `}`, the author's `}` closes the \sqrt / accent's math
+%          field, so `y` follows the radical / accent; pdflatex 6 `!`, "[x]y + z"
+% engines: rust main 134f9007fed: \sqrt{\left[{x}\right]}y, \tilde{\left({x}\right)}y; LOOP423C4 r3: the owed `}`
+%          deleted at the constructor's argument, `y` under the radical / accent
+% expect:  0 errors, 4 warnings; `y` outside both
+% status:  RED (LOOP423C4 r3) -> GREEN (LOOP423C4 r4)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 4
+% row:     has `<Math mode="inline" tex="\sqrt{\left[{x}\right]}y+z" text="square-root@(delimited-[]@(x)) * y + z" xml:id="p1.m1">`
+% row:     has `<Math mode="inline" tex="\tilde{\left({x}\right)}y" text="tilde@(x) * y" xml:id="p2.m1">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\sqrt{\left[ {x \right]} y}+z$
+
+$\tilde{\left( {x \right)} y}$
+\end{document}

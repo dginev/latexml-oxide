@@ -4309,7 +4309,9 @@ fn endgroup_inserts_brace() -> bool {
         (reader, exact) = (below, true);
       },
       Some(closer) if closer.defined_as(&T_CS!("\\endgroup")) => {
-        reaches = reads_here(below, reader, exact);
+        // Not across math: the author's own `\endgroup` would then meet the math shift, where it closed the
+        // `\begingroup` before (`x\begingroup{a\endgroup b}c\endgroup` in a formula); a box in math still reaches.
+        reaches = reads_here(below, reader, exact) && !mode_outside_is_math(n);
         break;
       },
       _ => break,
@@ -4320,6 +4322,16 @@ fn endgroup_inserts_brace() -> bool {
     assign_frame_value(OFF_SAVE_BRACE_INSERTED, true);
   }
   reaches
+}
+
+/// Whether the innermost frame outside frame `n` that binds a mode binds math or display math.
+fn mode_outside_is_math(n: usize) -> bool {
+  (n + 1..get_frame_depth())
+    .find(|m| is_value_bound("BOUND_MODE", Some(*m)))
+    .is_some_and(|m| {
+      matches!(value_in_frame("BOUND_MODE", m),
+        Some(Stored::String(mode)) if arena::with(mode, |mode| mode.ends_with("math")))
+    })
 }
 
 /// tex.web §1064-1065 `off_save`: an `\endgroup` that meets a group `}` closes gets that `}` first ("Missing }
@@ -4798,12 +4810,14 @@ fn delete_put_back_brace() -> Result<bool> {
   Ok(true)
 }
 
-/// Whether a `}` read now would close a frame its reader did not open — a binding's (`\emph`'s, the frontmatter adder's,
-/// an alignment cell's) or a `{` group another reader opened — which would end that binding's argument early. A mode
-/// frame is egroup's to report, an open template `{` is the cell's ([`close_template_brace`]).
+/// Whether a `}` read now would close a frame its reader did not open — a binding's (`\emph`'s, the frontmatter
+/// adder's) or a `{` group another reader opened — which would end that binding's argument early. A mode frame is
+/// egroup's to report, an open template `{` is the cell's ([`close_template_brace`]); in math a constructor's argument
+/// is a TeX math field, which the `}` closes (`$\sqrt{\left[ {x \right]} y}$`).
 fn brace_meets_foreign_frame() -> bool {
   if is_value_bound("BOUND_MODE", Some(0))
     || (is_value_bound(TEMPLATE_BRACE_OPEN, Some(0)) && lookup_bool(TEMPLATE_BRACE_OPEN))
+    || arena::with(lookup_mode(), |mode| mode.ends_with("math"))
   {
     return false;
   }
