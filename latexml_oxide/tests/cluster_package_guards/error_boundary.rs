@@ -50,7 +50,7 @@ const SEE_PDF: &str = r#"<p xml:id="p1.1">See [pdf x].</p>"#;
 const REFS: &str =
   include_str!("../../../tools/perfect_kernel/repros/index-bib/bibunits_chapterbib/refs.bib");
 
-const CALC_WIDTHOF: &str = "Error:unexpected:\\widthof PGF Math Error: pgf's parser cannot read calc's `\\widthof'; calc's value is used";
+const CALC_WIDTHOF: &str = "Warning:unexpected:\\widthof pgf's parser (TL 2025) rejects calc's `\\widthof'; calc's value is used, as pgf before 3.0.1 computed it";
 
 const TCB_TITLE: &str =
   r##"<p xml:id="p1.pic1.1.1"><text color="#FFFFFF" xml:id="p1.pic1.1.1.1">Prompt</text></p>"##;
@@ -559,21 +559,21 @@ const BOUNDARY: &[Row] = &[
     )],
   ),
   // --- pgfmath: calc's names, which pgf `\let`s for a parse (pgfmathparser.code.tex:124-130) after its edef expanded
-  // the argument (:54), and TL 2025's pgf errs on: pgf's Error per parse, calc's value kept (OD #1007, PGF1007, DG
-  // 2026-11-30); a user's `\ratio` is a safe twin in `batchdtl1_pgfmath_rows` (pgfmath_expands_before_calc_lets) ---
+  // the argument (:54), and TL 2025's pgf errs on: a Warning per parse, calc's value kept (OD #1007, DG 2026-12-20,
+  // 1411.2639); a user's `\ratio` is a safe twin in `batchdtl1_pgfmath_rows` (pgfmath_expands_before_calc_lets) ---
   (
     "pgfmath calc names (repro graphics-tikz/pgfmath_calc_names_err)",
     "pdflatex each paragraph alone [0][0] (9 `!`), [0.0pt] (4), [0][0] (9); Perl 0 errors 0 warnings, [10.56][21.12] \
      [10.56pt] [6.0][5.0]",
     include_str!("../../../tools/perfect_kernel/repros/graphics-tikz/pgfmath_calc_names_err.tex"),
     &[],
-    (5, 0),
+    (0, 5),
     &[
       CALC_WIDTHOF,
       CALC_WIDTHOF,
       CALC_WIDTHOF,
-      "Error:unexpected:\\maxof PGF Math Error: pgf's parser cannot read calc's `\\maxof'; calc's value is used",
-      "Error:unexpected:\\real PGF Math Error: pgf's parser cannot read calc's `\\real'; calc's value is used",
+      "Warning:unexpected:\\maxof pgf's parser (TL 2025) rejects calc's `\\maxof'; calc's value is used, as pgf before 3.0.1 computed it",
+      "Warning:unexpected:\\real pgf's parser (TL 2025) rejects calc's `\\real'; calc's value is used, as pgf before 3.0.1 computed it",
     ],
     &[
       ("p", "p1.1", r#"<p xml:id="p1.1">[21.1112][21.1112]</p>"#),
@@ -582,14 +582,14 @@ const BOUNDARY: &[Row] = &[
     ],
   ),
   (
-    "pgfmath calc name without calc: undefined, then pgf's error and calc's value (repro \
+    "pgfmath calc name without calc: undefined, then the Warning and calc's value (repro \
      graphics-tikz/pgfmath_calc_names_without_calc_err)",
     "pdflatex 4 `!` (2 Undefined control sequence, 2 Unknown function), [0] [0]; Perl 0 errors 0 warnings, [10.56] [10.56]",
     include_str!(
       "../../../tools/perfect_kernel/repros/graphics-tikz/pgfmath_calc_names_without_calc_err.tex"
     ),
     &[],
-    (3, 0),
+    (1, 2),
     &[
       "Error:undefined:\\widthof The token T_CS[\\widthof] is not defined.",
       CALC_WIDTHOF,

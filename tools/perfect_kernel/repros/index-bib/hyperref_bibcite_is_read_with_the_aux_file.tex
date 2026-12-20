@@ -1,0 +1,24 @@
+% witness: synthetic (review of XYREGR r2, probe n05babd), a sibling of
+%          index-bib/hyperref_cite_label_end_needs_hyperrefs_bibcite: the `.aux` file's `\bibcite`s are read before
+%          the `begindocument` hook (latex.ltx:9489 vs :9509), so a `\bibcite` the hook defines comes too late
+% oracle:  pdflatex (TL 2025, 2 passes) 0 errors, "See [K¸] here. N."
+% engines: rust XYREGR r5 2 errors, refnum "K" (`\bibcite` read at `\bibitem`); r4 0 errors, "K¸"
+% expect:  0 errors, 0 warnings; the refnum "K¸"; hyperref's `\bibcite` is not `\@gobbletwo`
+% status:  RED (XYREGR r5) -> GREEN (XYREGR r6)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">K¸</tag>`
+% row:     has `<p xml:id="p2.1">N.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\AtBeginDocument{\def\bibcite#1#2{\relax}}
+\begin{document}
+See \cite{Ked} here.
+
+\ifx\Hy@bibcite\@gobbletwo Y\else N\fi.
+\begin{thebibliography}{K}
+\bibitem[K\c]{Ked} M.~K. Title.
+\end{thebibliography}
+\end{document}

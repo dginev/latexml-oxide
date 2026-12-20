@@ -316,6 +316,10 @@ pub(crate) fn load() -> Result<()> {
     {
       boxes.push(digest(Tokens!(T_CS!("\\@expl@sys@load@backend@@")))?);
     }
+    // latex.ltx:9489 reads the `.aux` file here, after `begindocument/before` and before the `begindocument` hook.
+    if first_begin {
+      sect11::sample_bibcite_at_aux_read();
+    }
     // latex.ltx:9511 `\@kernel@before@begindocument` (since 2020-10, :1076-1081), before the `begindocument` hook; its
     // sibling after it, below.
     if first_begin && lookup_definition(&T_CS!("\\@kernel@before@begindocument"))?.is_some() {

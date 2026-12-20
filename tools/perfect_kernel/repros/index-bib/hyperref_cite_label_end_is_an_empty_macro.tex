@@ -1,0 +1,22 @@
+% witness: synthetic (review of XYREGR, probe q02), a sibling of index-bib/hyperref_cite_label_ends_before_xspace_end
+%          (1611.08415): a label's last `\@ifnextchar\relax` reads hyperref's `\Hy@xspace@end`
+% oracle:  pdflatex (TL 2025, 2 passes) 0 errors, "See [SN] here.": `\def\Hy@xspace@end{}` (hyperref.sty:4067) is a
+%          macro, not `\relax`
+% engines: rust XYREGR r1-r4 "[SR]" (`\Hy@xspace@end` let to `\relax`); RC2T3 and Perl "SN" (no end token)
+% expect:  0 errors, 0 warnings; the refnum "SN"
+% status:  RED (XYREGR r4) -> GREEN (XYREGR r5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">SN</tag>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\DeclareRobustCommand\tst{\@ifnextchar\relax{R}{N}}
+\makeatother
+\begin{document}
+See \cite{s} here.
+\begin{thebibliography}{K}
+\bibitem[S\tst]{s} J. Smith. Title.
+\end{thebibliography}
+\end{document}

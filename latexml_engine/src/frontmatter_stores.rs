@@ -7139,6 +7139,11 @@ fn handed_to(body: &[Token], out: &mut Vec<Token>) {
   }
 }
 
+/// Whether `t`, in a body not yet run, is a macro definer: `\def`, `\gdef`, `\edef` or `\xdef`.
+fn is_definer(t: &Token) -> bool {
+  t.with_str(|s| matches!(s, "\\def" | "\\gdef" | "\\edef" | "\\xdef"))
+}
+
 /// The definition of `target` a body makes with `\def`, `\gdef`, `\edef` or `\xdef` (a `\long`/`\global`/
 /// `\protected` prefix kept): the tokens from the prefix through the definition's closing brace, its parameters as
 /// stored (a doubled `##1` is a parameter token and `1`), so digesting them defines `target` as the body would. `None`
@@ -7162,9 +7167,7 @@ fn nested_definition_of(body: &[Token], target: Token) -> Option<Vec<Token>> {
       },
       _ => {},
     }
-    if conditional_depth > 0
-      || !t.with_str(|s| matches!(s, "\\def" | "\\gdef" | "\\edef" | "\\xdef"))
-    {
+    if conditional_depth > 0 || !is_definer(t) {
       continue;
     }
     let j = skip_spaces(body, i + 1);
@@ -7217,21 +7220,51 @@ fn conditional_kind(t: &Token) -> Option<ConditionalType> {
 /// \def\parttitle##1{…}` (its structured abstract's headings, 2007.07886, 1907.07303, 2106.01700): the definition
 /// is made where the call stands, as the class's environment would have made it, and the call retried
 /// ([`latexml_core::binding::kernel_autoload::try_refused_environment_definition`]). Searched: the open environments
-/// innermost first (the kernel's abstract, no environment frame, first inside its body; a frontmatter field's own
-/// setter before them) whose class code never ran (refused, or shadowed by a constructor), each one's definitions and
-/// the commands they hand control to (`handed_to`), only definitions a raw file or the document made, outside any
-/// conditional, at most 64 per environment. An environment whose begin code ran is not searched:
+/// innermost first, as TeX's innermost definition wins (the kernel's abstract, no environment frame, first inside its
+/// body; a frontmatter field's own setter before them), and, when `\begin` is a macro that defines `\@currenvir`
+/// itself or through what it hands control to (`begin_records_currenvir`), also those only `\@currenvir` records
+/// (their refused code only), whose class code never ran (refused, or shadowed by a constructor), each one's
+/// definitions and the commands they hand control to (`handed_to`), only definitions a raw file or the document made,
+/// outside any conditional, at most 64 per environment. An environment whose begin code ran is not searched:
 /// `\newenvironment{myenv}{\ifshowfoo\def\foo{…}\fi}{}` leaves `\foo` undefined in its body, as in pdflatex. Guard:
 /// `perfect_kernel_batch68v::an_environment_whose_code_ran_is_not_searched`. OXIDIZED_DESIGN_DIVERGENCES #647.
 pub fn refused_environment_definition(token: &Token) -> bool {
   if token.get_catcode() != Catcode::CS || lookup_bool("lx_refused_environment_search") {
     return false;
   }
-  let mut envs: Vec<String> = with_stacked_values_sym(pin("current_environment"), |vals| {
-    vals.iter().rev().map(|v| v.to_string()).collect()
+  // (name, may_search_macro: whether `\<name>` may be searched too; not for a name only `\@currenvir` gives, whose
+  // `\<name>` a class's `\begin` did run)
+  let mut envs: Vec<(String, bool)> = with_stacked_values_sym(pin("current_environment"), |vals| {
+    vals.iter().map(|v| (v.to_string(), true)).collect()
   });
+  // TeX's own record of them, `\@currenvir` as each `\begin` set it in its group (latex.ltx:15346-15350), read only
+  // under a `\begin` that records it itself (rcdcom.sty:289-295, 2.09's: nlin0503018, nlin0302062).
+  if begin_records_currenvir() {
+    let open: Vec<String> = with_stacked_meanings(&T_CS!("\\@currenvir"), |meanings| {
+      meanings
+        .iter()
+        .filter_map(|meaning| match meaning {
+          Stored::Expandable(defn) => match defn.get_expansion() {
+            Some(ExpansionBody::Tokens(body)) => Some(body.to_string()),
+            _ => None,
+          },
+          _ => None,
+        })
+        .collect()
+    });
+    let mut at = 0;
+    for env in open {
+      match envs[at..].iter().position(|(e, _)| *e == env) {
+        Some(i) => at += i + 1,
+        None => {
+          envs.insert(at, (env, false));
+          at += 1;
+        },
+      }
+    }
+  }
   if lookup_bool("lx_in_kernel_abstract") {
-    envs.insert(0, "abstract".to_string());
+    envs.insert(0, ("abstract".to_string(), true));
   }
   // A frontmatter field's content is typeset by the class where its setter put it: the commands the class's own
   // setter (refused: `\lx@dropped@author`) and what it hands control to define for the field's text — vmsta.cls:278-283
@@ -7239,61 +7272,81 @@ pub fn refused_environment_definition(token: &Token) -> bool {
   // (`\author{\inits{Yu.}\fnm{Yuliya}\snm{Mishura}}`: 1508.02842, 1411.4499, 1601.01109).
   let item = lookup_string("lx_frontmatter_item");
   if let Some(field) = item.strip_prefix("ltx:") {
-    envs.insert(
-      0,
-      if field == "creator" {
-        "author".to_string()
-      } else {
-        field.to_string()
-      },
-    );
+    let name = if field == "creator" { "author" } else { field };
+    envs.insert(0, (name.to_string(), true));
   }
   class_body_definition(token, &envs)
 }
 
-/// Define `token` as the first of `envs` (environment or command names) defines it for its body in the class's own
-/// code (`\lx@dropped@<name>` or `\<name>`, and what they hand control to): [`refused_environment_definition`].
-fn class_body_definition(token: &Token, envs: &[String]) -> bool {
+/// Whether `\begin` is a macro whose code, or the raw code it hands control to, defines `\@currenvir` (2.09's,
+/// rcdcom.sty:289-295, also wrapped). Under the kernel's `\begin` (a constructor recording `current_environment`), or a
+/// wrapper or `\relax` that defines none, a hand-set `\@currenvir` defines nothing, as in pdflatex.
+fn begin_records_currenvir() -> bool {
+  let target = T_CS!("\\@currenvir");
+  in_class_code(vec![T_CS!("\\begin")], |body| {
+    body
+      .iter()
+      .enumerate()
+      .any(|(i, t)| is_definer(t) && body.get(skip_spaces(body, i + 1)) == Some(&target))
+      .then_some(())
+  })
+  .is_some()
+}
+
+/// The first `found` gives for the body of `roots` or of what they hand control to ([`handed_to`]), breadth first:
+/// only macros a raw file or the document made, at most 64.
+fn in_class_code<R>(roots: Vec<Token>, mut found: impl FnMut(&[Token]) -> Option<R>) -> Option<R> {
+  let mut queue: VecDeque<Token> = roots.into();
+  let mut seen: Vec<Token> = Vec::new();
+  let mut next: Vec<Token> = Vec::new();
+  while let Some(cs) = queue.pop_front() {
+    if seen.contains(&cs) || seen.len() >= 64 {
+      continue;
+    }
+    seen.push(cs);
+    let Some(Stored::Expandable(defn)) = lookup_meaning(&cs) else {
+      continue;
+    };
+    if !matches!(
+      defn.get_origin(),
+      DefinitionOrigin::File | DefinitionOrigin::Document
+    ) {
+      continue;
+    }
+    let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+      continue;
+    };
+    let body = body.unlist_ref();
+    if let Some(result) = found(body) {
+      return Some(result);
+    }
+    next.clear();
+    handed_to(body, &mut next);
+    queue.extend(next.iter().copied());
+  }
+  None
+}
+
+/// Define `token` as the first of `envs` (environment or command names, each with whether its `\<name>` may be
+/// searched) defines it for its body in the class's own code (`\lx@dropped@<name>` or `\<name>`, and what they hand
+/// control to): [`refused_environment_definition`].
+fn class_body_definition(token: &Token, envs: &[(String, bool)]) -> bool {
   let mut definition: Option<Vec<Token>> = None;
-  'envs: for env in envs.iter().filter(|e| !e.is_empty()) {
+  for (env, may_search_macro) in envs.iter().filter(|(e, _)| !e.is_empty()) {
     // Only code that never ran: the class's definition the kernel's lock refused (`\lx@dropped@<name>`), and its
     // `\<name>` when a constructor `\begin{<name>}` shadows it (`\begin`, sect01.rs). An environment whose own
     // `\<name>` began it has made what its body defines; a command it did not make stays undefined, as in pdflatex.
-    let mut queue: VecDeque<Token> = VecDeque::new();
+    let mut roots: Vec<Token> = Vec::new();
     let dropped = T_CS!(&s!("\\lx@dropped@{env}"));
     if lookup_meaning(&dropped).is_some() {
-      queue.push_back(dropped);
+      roots.push(dropped);
     }
-    if lookup_meaning(&T_CS!(&s!("\\begin{{{env}}}"))).is_some() {
-      queue.push_back(T_CS!(&s!("\\{env}")));
+    if *may_search_macro && lookup_meaning(&T_CS!(&s!("\\begin{{{env}}}"))).is_some() {
+      roots.push(T_CS!(&s!("\\{env}")));
     }
-    let mut seen: Vec<Token> = Vec::new();
-    let mut next: Vec<Token> = Vec::new();
-    while let Some(cs) = queue.pop_front() {
-      if seen.contains(&cs) || seen.len() >= 64 {
-        continue;
-      }
-      seen.push(cs);
-      let Some(Stored::Expandable(defn)) = lookup_meaning(&cs) else {
-        continue;
-      };
-      if !matches!(
-        defn.get_origin(),
-        DefinitionOrigin::File | DefinitionOrigin::Document
-      ) {
-        continue;
-      }
-      let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
-        continue;
-      };
-      let body = body.unlist_ref();
-      if let Some(found) = nested_definition_of(body, *token) {
-        definition = Some(found);
-        break 'envs;
-      }
-      next.clear();
-      handed_to(body, &mut next);
-      queue.extend(next.iter().copied());
+    definition = in_class_code(roots, |body| nested_definition_of(body, *token));
+    if definition.is_some() {
+      break;
     }
   }
   let Some(definition) = definition else {

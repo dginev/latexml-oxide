@@ -1,0 +1,17 @@
+% witness: synthetic; `\xspaceaddexceptions` callers: hyperref.sty:4068-4081, cas-common.sty:2629 (`]`),
+%          xpunctuate.sty:27, hep-text.sty:48, onedown.sty:58
+% oracle:  pdflatex (TL 2025) 0 errors, "[Foo ] [Foo] (Foo) Foo bar.": xspace.sty:57-59 appends to
+%          `\@xspace@exceptions@tlp`, which `\@xspace@check@token` `\ifx`es (:114-123)
+% engines: rust XYREGR r4 "[Foo ] [Foo ]" (`\xspaceaddexceptions` a no-op); Perl lacks the command
+% expect:  0 errors, 0 warnings; no space before the second `]`
+% status:  RED (XYREGR r4) -> GREEN (XYREGR r5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">[Foo ] [Foo] (Foo) Foo bar.</p>`
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\foo{Foo\xspace}
+\begin{document}
+[\foo] \xspaceaddexceptions{]}[\foo] (\foo) \foo bar.
+\end{document}

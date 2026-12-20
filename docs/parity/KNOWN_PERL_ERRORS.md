@@ -20748,7 +20748,7 @@ on any LaTeX document. Upstream fix: `exists $LaTeXML::Debuggable{$feature}`.
 (pgfmathparser.code.tex:54) and lets them only in `\pgfmathparse@@` (:124-130), so a user's `\ratio` or `\real`
 reads as the user defined it. Perl gives `[0][1][0.0pt][0][0]` and 4 Errors (pgfparse "Parse of '*/10' failed");
 pdflatex `[5.0][4.0][5.0pt][5][5.0]`, 0 `!`. PERL-ORIGIN. Rust: `pgfmath_code_tex::calc_compat_expand` expands
-without them, as pgf; a calc name the expansion leaves raises pgf's Error and keeps calc's value (OXIDIZED_DESIGN #1007).
+without them, as pgf; a calc name the expansion leaves raises a Warning and keeps calc's value (OXIDIZED_DESIGN #1007).
 Guard `perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows` row `pgfmath_expands_before_calc_lets`. Minimal trigger:
 
 ```latex

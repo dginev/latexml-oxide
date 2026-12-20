@@ -1,0 +1,24 @@
+% mechanism: a document `\renewcommand{\subsection}[1][]{…\@startsection…}` is refused by the locked binding (Perl
+%   latex_constructs.pool.ltxml:567 `locked => 1`, State.pm:502-517; ours sect04.rs:71, OD #500 "absolutely
+%   locked"), so `\subsection\label{et}` reads `\label` as the title; the toc copy (sect04.rs:350-358) then makes
+%   `\label` meet `}`: TeX's 2 errors for that reading (#1201, tex.web §395; latex.ltx:17356-17362 errs alike).
+%   The label is lost. Fix after rc2 (DG 2026-12-20): OD #500 accepts a redefinition whose parameters differ from
+%   the binding's and whose body reaches `\@startsection`. Row LOCKEDSECTREDEF.
+% witness: math0701479 (l.105-110 the `[1][]` wrapper, l.8066 `\subsection\label{et} {\bf\'etale ...}`)
+% oracle:  pdflatex 0 `!`, `\newlabel{et}{{1.1}…}`; Perl 0 E 0 W, labels="LABEL:", "et" as text
+% engines: rust MAIN080: 0 E, 1 W (open group), label lost; RC2T3: 2 E ("Argument of \label has an extra }",
+%          "Paragraph ended before \label was complete"), label lost
+% expect:  0 errors; `<subsection … labels="LABEL:et">`, `\ref{et}` -> 1.1
+% status:  RED (catalog repro, no guard)
+\documentclass{article}
+\makeatletter
+\def\presubsection{\@startsection{subsection}{2}{0mm}{-\baselineskip}{-0.5ex}{\bfseries}}
+\def\tmpa{}\def\tmpb{}
+\newcommand{\addspaceifnonempty}[1]{\def\tmpa{}\def\tmpb{#1}%
+  \ifx\tmpa\tmpb{}\else{\hspace{0.5ex}#1\hspace{1ex}}\fi}
+\renewcommand{\subsection}[1][]{\presubsection{\addspaceifnonempty{#1}}}
+\makeatother
+\begin{document}
+\section{One}
+\subsection\label{et} {\bf Galois modules.} Text. See \ref{et}.
+\end{document}

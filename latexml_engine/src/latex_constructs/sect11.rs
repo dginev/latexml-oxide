@@ -804,6 +804,11 @@ pub(crate) fn load() -> Result<()> {
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
+        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END)
+          && lookup_bool(BIBCITE_LABEL_END_AT_AUX)
+        {
+          printed_by_cite.extend(end.unlist());
+        }
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
         for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")), label_can_act(&Revert!(tag)))? {
@@ -1809,6 +1814,24 @@ pub(crate) fn load() -> Result<()> {
 /// Set by the binding of a class whose `\@lbibitem` never typesets the `\bibitem`'s label (pasj00.cls:1536-1559,
 /// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
 pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
+
+/// The tokens a `\cite` typesets after the label: hyperref's link text ends `#3\Hy@xspace@end` (hyperref.sty:7439-7448,
+/// hpdftex.def:396-405), which a label's last `\c` reads (1611.08415); appended only while `\bibcite` meant
+/// [`BIBCITE_LABEL_END_BIBCITE`] when the `.aux` file was read (the flag `lx@bibcite@label@end@at@aux`).
+pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
+/// The `\bibcite` that set [`BIBCITE_LABEL_END`]; a later `\bibcite` (a user's, apacite's) prints the bare label.
+pub const BIBCITE_LABEL_END_BIBCITE: &str = "\\lx@bibcite@label@end@bibcite";
+/// Whether `\bibcite` was [`BIBCITE_LABEL_END_BIBCITE`] where `\begin{document}` reads the `.aux` file
+/// ([`sample_bibcite_at_aux_read`]).
+pub(crate) const BIBCITE_LABEL_END_AT_AUX: &str = "lx@bibcite@label@end@at@aux";
+
+/// latex.ltx:9489 reads the `.aux` file's `\bibcite`s before the `begindocument` hook (:9509-9512), so the
+/// `\bibcite` defined then decides what every `\cite` prints, whatever an `\AtBeginDocument` does to it later.
+pub(crate) fn sample_bibcite_at_aux_read() {
+  let ends = lookup_tokens(BIBCITE_LABEL_END).is_some()
+    && x_equals(&T_CS!("\\bibcite"), &T_CS!(BIBCITE_LABEL_END_BIBCITE));
+  assign_value(BIBCITE_LABEL_END_AT_AUX, ends, Some(Scope::Global));
+}
 
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
 const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";
