@@ -787,6 +787,11 @@ pub fn enter_amstex_format() -> Result<()> {
     RawTeX!(r"\outer\def\+{\tabalign}");
   }
   AssignValue!("lx@plain@tabalign@retracted" => false, Some(Scope::Global));
+  // plain.tex:593's `\mscount`, which amstex.tex:547 `\multispan@` reads, retracted at the same seam (latex.rs).
+  if lookup_bool("lx@plain@mscount@retracted") && !IsDefined!(&T_CS!("\\mscount")) {
+    RawTeX!(r"\newcount\mscount");
+  }
+  AssignValue!("lx@plain@mscount@retracted" => false, Some(Scope::Global));
   Ok(())
 }
 

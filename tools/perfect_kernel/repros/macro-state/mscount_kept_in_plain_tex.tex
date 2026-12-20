@@ -1,0 +1,16 @@
+% witness: none (the plain side of MSCOUNTLATEX's seam; no-regression guard)
+% oracle:  pdftex 0 `!`: "Defined.", the `\multispan3` cell over 3 columns, "Count 4."
+% engines: rust MAIN1407 the same
+% mechanism: plain.tex:593 `\newcount\mscount`, :634 `\multispan`; the LaTeX seam (latex.rs) leaves plain mode alone.
+% expect:  0 errors; as the oracle
+% status:  GREEN (no-regression)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<p xml:id="id1.1">Defined.</p>`
+% row:     has `<td align="center" class="ltx_nopad_l ltx_nopad_r" colspan="3" xml:id="id1.2.2.1">x</td>`
+% row:     has `<p xml:id="id1.3">Count 4.</p>`
+\catcode`\@=11
+\ifx\mscount\undefined Undefined.\else Defined.\fi
+\halign{#&#&#\cr a&b&c\cr\multispan3\hfil x\hfil\cr}
+\mscount=4 Count \the\mscount.
+\bye

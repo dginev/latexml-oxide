@@ -24478,8 +24478,8 @@ nowhere, so `\begin{split}` calls the document's macro, which calls `\begin{spli
 pdflatex: "Undefined." (latex.ltx defines no `\mscount`; plain.tex:593 `\newcount\mscount`). Perl (same host):
 "Defined.": LaTeX.pool.ltxml:28-29 loads `TeX` (TeX.pool.ltxml:23 `LoadFormat('plain')`) before the latex format, so
 plain's `\mscount` (`\count25`, plain_dump.pool.ltxml:448) stays. pst-node.tex:1161 tests exactly this, so its
-`\psspan` sets `\count25` while latex.ltx:16753 `\sp@n` steps `\@multicnt`: a raw `\psspan` loops. Ours the same; the
-pst-node binding states pst-node.tex's outcome (OXIDIZED_DESIGN_DIVERGENCES #1256). Repro
+`\psspan` sets `\count25` while latex.ltx:16753 `\sp@n` steps `\@multicnt`: a raw `\psspan` loops. Ours follows
+latex.ltx: latex.rs retracts plain's `\mscount` at the LaTeX format seam (OXIDIZED_DESIGN_DIVERGENCES #1256). Repro
 `macro-state/mscount_undefined_in_latex_red`.
 
 ## 1414. Perl's `\csname` and `\ifcsname` read on past a non-character token, and `\unless` reads its test after it

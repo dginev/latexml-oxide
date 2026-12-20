@@ -1,11 +1,28 @@
 % witness: none (the root of 2503.06763's `\psspan` loop)
-% oracle:  pdflatex 0 `!`: "Undefined." (latex.ltx defines no `\mscount`; plain.tex:593 `\newcount\mscount`)
+% oracle:  pdflatex 0 `!`: "Undefined." (latex.ltx defines no `\mscount`; plain.tex:593 `\newcount\mscount`); the
+%          table's `\multispan{3}`, `\multicolumn{3}{c}` and `\halign` `\multispan3` span 3 columns, `\multispan2` 2
 % engines: rust PSSPANLOOP = "Defined."; Perl "Defined." (LaTeX.pool.ltxml:28-29 loads the plain format under latex)
-% mechanism: KNOWN_PERL_ERRORS #1413; pst-node.tex:1161 tests exactly this.
-% expect:  0 errors; "Undefined."
-% status:  RED
+% mechanism: KNOWN_PERL_ERRORS #1413; pst-node.tex:1161 tests exactly this. latex.ltx:16749-16753 `\multispan`
+%          counts on `\@multicnt`, not `\mscount`, so the spans are unchanged.
+% expect:  0 errors; "Undefined."; the four spans
+% status:  RED (PSSPANLOOP) -> GREEN (MSCOUNTLATEX: latex.rs retracts plain's `\mscount` at the format seam)
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<p xml:id="p1.1">Undefined.</p>`
+% row:     has `<td align="center" colspan="3" xml:id="p2.1.2.1">x</td>`
+% row:     has `<td align="center" colspan="3" xml:id="p2.1.3.1">y</td>`
+% row:     has `<td align="center" colspan="2" xml:id="p2.1.4.1">z</td>`
+% row:     has `<td align="center" class="ltx_nopad_l ltx_nopad_r" colspan="3" xml:id="p2.2.2.1">v</td>`
+% row:     count 4 `colspan=`
 \documentclass{article}
 \begin{document}
 \makeatletter\ifx\mscount\@undefined Undefined.\else Defined.\fi\makeatother
+
+\begin{tabular}{ccc}
+a&b&c\\
+\multispan{3}\hfil x\hfil\\
+\multicolumn{3}{c}{y}\\
+\multispan2\hfil z\hfil&w\\
+\end{tabular}
+\halign{#&#&#\cr a&b&c\cr\multispan3\hfil v\hfil\cr}
 \end{document}
