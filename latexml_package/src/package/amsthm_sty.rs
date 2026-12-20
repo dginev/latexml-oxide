@@ -12,9 +12,8 @@ pub const COPY_SIGNATURE: &str = concat!(
 /// A literal of each alternative of [`COPY_SIGNATURE`], one of which a class's text must contain to match it.
 pub const COPY_NEEDLES: &[&str] = &["\\@xnthm", "\\newtheoremstyle", "\\proofname"];
 /// The proof end marks a routed class defines for itself while it is read (`state::SignatureRoutedRead`): `\qedsymbol`
-/// (asl.cls:5200 ⊣, 0705.0395; nyjm.cls:1822 `\textsquare`, 1410.0062), `\qed`. Not amsthm's own `\openbox` (Perl lets it
-/// to `\qed`, amsthm.sty.ltxml:133; icmart.cls:1361, math0512035), nor `\mathqed` (nyjm.cls:1697, 1404.5236: its
-/// `\quad\hbox{…}` costs the math parse; row AMSTHMMATHQED).
+/// (asl.cls:5200 ⊣, 0705.0395; nyjm.cls:1822 `\textsquare`, 1410.0062), `\qed`; not amsthm's `\openbox` (Perl's Let,
+/// icmart.cls:1361, math0512035) nor `\mathqed` (icmart.cls:1195, 1404.5236: costs the math parse; row AMSTHMMATHQED).
 pub const COPY_MARKS: &[&str] = &["\\qedsymbol", "\\qed", "\\textsquare"];
 #[rustfmt::skip]
 LoadDefinitions!({

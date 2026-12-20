@@ -32,7 +32,10 @@ fn routed_class_marks_are_its_own() {
       TEXTSQUARE,
     ),
     (repro!("copy_mathqed_is_the_bindings.tex"), MATHQED),
-    (repro!("copy_qedsymbol_openbox_is_the_copys.tex"), OPENBOX),
+    (
+      repro!("copy_qedsymbol_openbox_is_the_bindings.tex"),
+      OPENBOX,
+    ),
   ] {
     let (log, xml) = convert_files_with(
       tex,

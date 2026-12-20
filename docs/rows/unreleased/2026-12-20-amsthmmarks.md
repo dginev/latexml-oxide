@@ -18,7 +18,10 @@ LONG_TAIL:
     to the binding's `\mathqed` (∎) while the proof end prints the class's mark; admitting the class's `\mathqed`
     (`\quad\hbox{\qedsymbol}`) costs a math parse (a trailing `\quad\hbox{…}` → `fragments`, 1404.5236): needs the math
     parser to read a trailing spaced box mark as punctuation first (math parked). Repro
-    `class-bindings/amsthm_inlined/copy_mathqed_is_the_bindings.tex` (pdflatex □ □; ours ∎ □). 1410.0062, 1404.5236; 2
+    `class-bindings/amsthm_inlined/copy_mathqed_is_the_bindings.tex` (pdflatex □ □; ours ∎ □). Likewise a class's text
+    mark the document puts at a display's end (asl `\qedsymbol` = `\mbox{$\dashv$}` after `\hspace*`, 2108.03574
+    oldchap4.tex:2917): ⊣ as in the PDF, but the formula goes unparsed where main's ∎ parsed (`\documentclass{asl}`
+    `\[ a=b.\hspace*{.6cm}\qedsymbol \]`). 1410.0062, 1404.5236, 2108.03574; 2
 
 ## Closes
 
