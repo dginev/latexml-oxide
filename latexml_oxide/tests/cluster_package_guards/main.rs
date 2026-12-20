@@ -509,6 +509,9 @@ mod perfect_kernel_batchcapsepmath;
 mod perfect_kernel_batchcau1;
 /// CHARNONBMP: a character code above 255 keeps its character, with a Warning under the pdfTeX persona (D-42).
 mod perfect_kernel_batchcharnonbmp;
+/// CJKBOX: CJK.sty's `{CJK}`/`{CJK*}` make no box; the body sits in the line or the paragraphs it is used in
+/// (KNOWN_PERL_ERRORS 1489).
+mod perfect_kernel_batchcjkbox;
 mod perfect_kernel_batchck2b;
 mod perfect_kernel_batchcl1;
 mod perfect_kernel_batchcl2;

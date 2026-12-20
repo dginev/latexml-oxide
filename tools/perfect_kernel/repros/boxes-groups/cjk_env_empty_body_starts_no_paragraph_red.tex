@@ -1,0 +1,25 @@
+% mechanism: `{CJK}` takes `enter_horizontal` (cjk_sty.rs; Perl `enterHorizontal`, Package.pm:1882) so a paragraph it
+%   starts goes on after it (CJK.sty:1084-1096 is a plain group, tex.web §1091); but TeX starts the paragraph at the
+%   body's first material, ours at `\begin`: an empty body, or one starting with a float or `\section`, starts a
+%   paragraph and runs `\everypar` where TeX starts none. Row CJKEVERYPAR.
+% witness: synthetic (review REV_CJKBOX_r3, p/counter.tex).
+% oracle:  pdflatex 0 `!`: "Count: 0."
+% engines: rust MAIN1406 (before CJKBOX r3): "Count: 0."; CJKBOX r3 (59d9b5a11d2): "Count: 2."
+% expect:  0 errors; "Count: 0."
+% status:  RED (catalog repro, no guard)
+\documentclass{article}
+\usepackage{CJKutf8}
+\newcounter{pc}
+\begin{document}
+\section{A}
+\begin{CJK}{UTF8}{gbsn}\end{CJK}
+
+Text one.
+
+\everypar{\stepcounter{pc}}
+\begin{CJK}{UTF8}{gbsn}\end{CJK}
+
+\begin{CJK}{UTF8}{gbsn}\begin{figure}[h]X\caption{C}\end{figure}\end{CJK}
+
+\everypar{}Count: \thepc.
+\end{document}

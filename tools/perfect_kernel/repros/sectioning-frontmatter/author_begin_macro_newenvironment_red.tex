@@ -1,0 +1,20 @@
+% mechanism: `\begin` redefined as a macro (atbeginend's and openjournal.cls's shape) around a `\newenvironment` inside
+%   `\author`: the frontmatter declaration replay (emit.rs `declaration_cuts`) counts brace groups only, not latex.ltx
+%   `\begin`'s `\begingroup`, and the macro environment's body is digested after the call returned
+%   (field_notes.rs `field_invocation`). Row FMMACROENV.
+% witness: synthetic (RC_CJKPARSTART_2026-12-19, r/fmfoo3.tex).
+% oracle:  pdflatex 0 `!`: "Bonny Y. Wang (Wang)1"; Perl 0 E.
+% engines: rust 59d9b5a11d2: `Error:unexpected:\lx@frontmatterhere Attempt to close boxing group`, an open-group
+%          Warning at `\end{document}`; without the `\begin` redefinition clean.
+% expect:  0 errors, 0 warnings; the creator "Bonny Y. Wang (Wang)".
+% status:  RED (catalog repro, no guard)
+\documentclass{article}
+\newenvironment{foo}{}{}
+\let\BeginEnvironment=\begin
+\def\begin#1{\let\SaveBegEnd=\BeginEnvironment\SaveBegEnd{#1}}
+\begin{document}
+\title{T}
+\author{Bonny Y.~Wang ({\begin{foo}Wang\end{foo}})$^{1}$ \and Leander Thiele$^{2}$}
+\maketitle
+Hi.
+\end{document}

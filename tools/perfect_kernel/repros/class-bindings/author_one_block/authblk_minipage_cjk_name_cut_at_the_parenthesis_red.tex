@@ -7,7 +7,9 @@
 % engines: int158a (`latexml_oxide.int158a-rel`): 0 errors, 1 warning ("1 words the author blocks print are missing
 %   from the placed frontmatter: 张嘉"); creator "Ann Able (" with e-mail ann@x.org and Univ X; perl not run
 % expect:  0 errors, 0 warnings; creator "Ann Able (张嘉)" with e-mail ann@x.org and Univ X
-% status:  RED (int158a; RR1 gap 11)
+%          CJKBOX: 0 warnings, "Ann Able (张嘉)" with e-mail ann@x.org and Univ X; the e-mail lost `class="ltx_author_line"`
+%          (pdflatex prints it on a line under the name: row CJKBOXLINE)
+% status:  RED (int158a; RR1 gap 11) -> GREEN (CJKBOX; perfect_kernel_batchcjkbox::batchcjkbox_authblk_minipage_cjk_name_is_whole)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{CJKutf8}
