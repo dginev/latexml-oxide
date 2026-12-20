@@ -5,8 +5,10 @@
 % engines: rust 7f4882e6ca0 = 1 Error:undefined:\oldqedsymbol (the lock refused the copy's code, none of it ran);
 %          perl = no lock, the class's own trivlist proof
 % expect:  0 errors, 0 warnings; the copy's begin and end code run for their effects around the binding's <proof>:
-%          "∎ (Lemma 2)" (the binding's mark, ∎, is Perl's), the second proof's mark "∎", `\qedsymbol` restored
-% status:  RED (7f4882e6ca0) -> GREEN (AMSTHMCOPYQED); guard perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects
+%          "QED (Lemma 2)", the second proof's mark "QED" (the routed class's own `\qedsymbol`, AMSTHMMARKS; MAIN1407 ∎),
+%          `\qedsymbol` restored
+% status:  RED (7f4882e6ca0) -> GREEN (AMSTHMCOPYQED, ∎) -> GREEN (AMSTHMMARKS, QED); guard
+%          perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects
 \begin{filecontents*}[overwrite]{aslcopy.cls}
 \ProvidesClass{aslcopy}
 \LoadClass{article}

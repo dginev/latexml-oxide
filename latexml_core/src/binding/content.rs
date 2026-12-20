@@ -1542,9 +1542,14 @@ fn input_definitions_impl(
       // The title-page setters the file defines are its own, even when a binding reads it
       // (`store_setters::mark_raw`).
       // (a class read raw for want of a binding, which carries a binding's interface: the binding first)
-      if as_type == "cls" && !options.noltxml {
-        route_inlined_bindings(&filename, &file)?;
-      }
+      let routed_marks = if as_type == "cls" && !options.noltxml {
+        route_inlined_bindings(&filename, &file)?
+      } else {
+        Vec::new()
+      };
+      // (the class's own marks of a binding it was routed to are its own while it is read: `SignatureRoutedRead`)
+      let routed_read =
+        (!routed_marks.is_empty()).then(|| SignatureRoutedRead::begin(&file, &routed_marks));
       let setters_before = crate::binding::store_setters::snapshot()?;
       let class_read = (as_type == "cls").then(crate::binding::store_setters::RawClassRead::begin);
       // (a binding's own raw read of a file is a request of its own, which TeX's `\RequirePackage` would make)
@@ -1560,6 +1565,7 @@ fn input_definitions_impl(
         own_request,
       )?;
       drop(class_read);
+      drop(routed_read);
       crate::binding::store_setters::mark_raw(&setters_before)?;
       if as_type == "cls" && !options.handleoptions {
         UNCLAIMED_RAW_CLASS_READS.set(UNCLAIMED_RAW_CLASS_READS.get() + 1);
@@ -3442,14 +3448,15 @@ fn binding_base_class_stands_for(name: &str) -> Result<bool> {
 /// (1209.0223), each with its own declaration commented out. The copy is routed to the binding whose command set it
 /// defines (FIDELITY_CHARTER §5), whose locks then keep its markup against the copy's definitions. Perl never reads
 /// such a class (OmniBus, Package.pm:2702-2733); `\@ifpackageloaded{<binding>}` holds where LaTeX's does not
-/// (OXIDIZED_DESIGN_DIVERGENCES #1279).
-fn route_inlined_bindings(request: &str, path: &str) -> Result<()> {
+/// (OXIDIZED_DESIGN_DIVERGENCES #1279). Returns the marks of the bindings loaded (`CopySignature::marks`).
+fn route_inlined_bindings(request: &str, path: &str) -> Result<Vec<&'static str>> {
+  let mut marks = Vec::new();
   let signatures = get_copy_signatures();
   if signatures.is_empty() || pathname::is_literaldata(path) {
-    return Ok(());
+    return Ok(marks);
   }
   let Some(text) = source_text(path) else {
-    return Ok(());
+    return Ok(marks);
   };
   for signature in signatures {
     let binding = signature.binding;
@@ -3473,8 +3480,9 @@ fn route_inlined_bindings(request: &str, path: &str) -> Result<()> {
       notex: Some(true),
       ..RequireOptions::default()
     })?;
+    marks.extend_from_slice(signature.marks);
   }
-  Ok(())
+  Ok(marks)
 }
 
 /// The text of the file at `path`: a `{filecontents}` virtual file, else the file on disk, each byte a character.

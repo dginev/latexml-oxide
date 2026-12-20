@@ -66,9 +66,11 @@ pub(crate) fn load() -> Result<()> {
     // (a stand-in's copy declares a text default LaTeXML predefined, which the real class defines itself:
     // `state::copy_provides_text_default_yields`)
     // (or the environment its binding lets it keep: `state::copy_provides_environment_yields`)
+    // (or a signature-routed class's own mark: `state::SignatureRoutedRead`)
     let definable = definable
       || copy_provides_text_default_yields(&cs_token)
-      || copy_provides_environment_yields(&cs_token);
+      || copy_provides_environment_yields(&cs_token)
+      || signature_routed_mark_yields(&cs_token);
     if definable && drops_looping_redefinition(&cs_token, &body, "\\newcommand") {
       return Ok(vec![]);
     }
@@ -169,7 +171,9 @@ pub(crate) fn load() -> Result<()> {
     // `\~` is defined, and `\providecommand<8E>` defines the byte)
     let definable = match active_character_latex_name(&cs) {
       Some(name) => !is_defined_token(&name),
-      None => is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs),
+      None => {
+        is_definable_latex(&cs)?.0 || copy_provides_environment_yields(&cs) || signature_routed_mark_yields(&cs)
+      },
     };
     // (one that would loop under 2.09 compatibility is dropped silently, as LaTeX keeps a defined command silently)
     if !locked_guess && definable && compatibility_redefinition_loops(&cs, &body).is_none() {

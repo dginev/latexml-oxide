@@ -1,0 +1,12 @@
+% witness: none (DG 2026-12-20: our amsthm `\qed` keeps Perl's ∎ and does not read `\qedsymbol`)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. QED"
+% engines: rust MAIN1407 = 0 errors, a <proof> ending ∎; perl = the same (amsthm.sty.ltxml:125-133)
+% expect:  0 errors 0 warnings; one <proof> ending in ∎, byte-identical to MAIN1407
+% status:  GREEN (no-regression, AMSTHMMARKS: a routed class's marks are its own only while it is read); guard
+%   perfect_kernel_batchamsthmmarks::document_qedsymbol_keeps_perls_mark
+\documentclass{article}
+\usepackage{amsthm}
+\renewcommand{\qedsymbol}{QED}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}

@@ -9,9 +9,8 @@ use latexml::util::test::assert_element;
 use super::perfect_kernel_batch46::{convert_with, error_count, warning_count};
 
 /// pdflatex: "QED~(Lemma 2)" at the first proof's end (after `\qed`'s `\quad`), "QED" at the second's,
-/// `\qedsymbol` restored after each.
-/// Ours keeps the binding's mark ∎ (Perl's; the class's own mark is a later row) and the copy's save and restore
-/// (7f4882e6ca0: Error:undefined:\oldqedsymbol).
+/// `\qedsymbol` restored after each: the copy's save and restore (7f4882e6ca0: Error:undefined:\oldqedsymbol) and,
+/// the class being signature-routed, its own `\qedsymbol` (batch AMSTHMMARKS; MAIN1407: the binding's ∎).
 #[test]
 fn proof_copy_code_runs_for_its_effects() {
   let (log, xml) = convert_with(
@@ -28,7 +27,7 @@ fn proof_copy_code_runs_for_its_effects() {
     &["xml:id=\"id1\""],
     "<proof xml:id=\"id1\"><title class=\"ltx_runin\" font=\"italic\">Proof.</title><para xml:id=\"p1\"><p \
      xml:id=\"p1.1\"><text xml:id=\"p1.1.1\">Body one.<text xml:id=\"p1.1.1.1\"/> \u{2003}<text \
-     xml:id=\"p1.1.1.2\">∎\u{a0}(Lemma 2)</text></text></p></para></proof>",
+     xml:id=\"p1.1.1.2\">QED\u{a0}(Lemma 2)</text></text></p></para></proof>",
   );
   assert_element(
     &xml,
@@ -36,7 +35,7 @@ fn proof_copy_code_runs_for_its_effects() {
     &["xml:id=\"id2\""],
     "<proof xml:id=\"id2\"><title class=\"ltx_runin\" font=\"italic\">Proof.</title><para xml:id=\"p3\"><p \
      xml:id=\"p3.1\"><text xml:id=\"p3.1.1\">Body two.<text xml:id=\"p3.1.1.1\"/> \u{2003}<text \
-     xml:id=\"p3.1.1.2\">∎</text></text></p></para></proof>",
+     xml:id=\"p3.1.1.2\">QED</text></text></p></para></proof>",
   );
   for (id, label) in [("p2.1", "After one"), ("p4.1", "After two")] {
     assert_element(
@@ -44,7 +43,7 @@ fn proof_copy_code_runs_for_its_effects() {
       "p",
       &[&format!("xml:id=\"{id}\"")],
       &format!(
-        r#"<p xml:id="{id}">{label}: <text font="typewriter" xml:id="{id}.1">macro:-&gt;\ltx@qed </text>.</p>"#
+        r#"<p xml:id="{id}">{label}: <text font="typewriter" xml:id="{id}.1">macro:-&gt;QED</text>.</p>"#
       ),
     );
   }

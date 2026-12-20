@@ -3397,7 +3397,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // stock meanings the binding declared, two `lookup_meaning`s, for an `\ifx`-equality test; no spelling is read)
   // (IJCAICITENAME, 182 -> 183: `owned_by_the_semantic_layer` asks `is_fallback_meaning` whether a borrowed meaning
   // was claimed, its standing, not its spelling; the `meaning(` pattern counts it)
-  ("latexml_core/src/state.rs", 183),
+  // (AMSTHMMARKS, 183 -> 185: a signature-routed class's read compares a mark's meaning with the binding's,
+  // `same_meaning`, which the over-approximate count takes for a spelling)
+  ("latexml_core/src/state.rs", 185),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,

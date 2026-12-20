@@ -1,0 +1,14 @@
+% witness: math0512035 (icmart.cls:1352-1361 `\newcommand{\openbox}{…}`, `\providecommand{\qedsymbol}{\openbox}`: 2
+%   proofs), 1209.0223 (ap-jnmp.cls:1101-1109, the same; its document's own `\def\qed` prints $\Box$), and nyjm.cls:1819
+%   under its `noamsfonts` option
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. " and amsthm's rule-drawn open box
+% engines: rust MAIN1407 = 0 errors, a <proof> ending ∎; c85c2264753 = the class's `\openbox` admitted, drawn as stray
+%   strokes (row RULEBOX); perl = amsthm.sty.ltxml:133 `Let('\openbox','\qed')`, ∎
+% expect:  0 errors 0 warnings; one <proof> ending ∎: `\openbox` is amsthm's own, which the binding owns (Perl's ∎),
+%   so the class's `\qedsymbol` (admitted) resolves to it; the class's □ drawing waits on RULEBOX
+% status:  no-regression (B1 of the AMSTHMMARKS review); guard
+%   perfect_kernel_batchamsthmmarks::routed_class_marks_are_its_own
+\documentclass[noamsfonts]{nyjmqed}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}

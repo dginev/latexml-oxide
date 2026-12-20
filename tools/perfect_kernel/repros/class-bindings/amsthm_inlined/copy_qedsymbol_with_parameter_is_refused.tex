@@ -1,0 +1,12 @@
+% witness: none (synthetic: the A1 body check, DG 2026-12-20, of a routed class's mark; asl.cls:5200, 0705.0395, is the
+%   admitted shape)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. QED" (the optional argument's default)
+% engines: rust MAIN1407 = 0 errors, a <proof> ending ∎
+% expect:  0 errors 0 warnings; one <proof> ending in the binding's ∎ (a mark taking parameters keeps LaTeXML's: an
+%   Info:provide), the same with the class's `par` form (`\newcommand{\qedsymbol}{\par QED}`)
+% status:  GREEN (no-regression of the refusal, AMSTHMMARKS); guard
+%   perfect_kernel_batchamsthmmarks::routed_class_mark_with_parameter_or_par_is_refused
+\documentclass[param]{refusedqed}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}

@@ -1337,6 +1337,7 @@ static COPY_SIGNATURES: [CopySignature; 1] = [CopySignature::new(
   "amsthm",
   package::amsthm_sty::COPY_NEEDLES,
   package::amsthm_sty::COPY_SIGNATURE,
+  package::amsthm_sty::COPY_MARKS,
 )];
 
 /// All registered (name, extension) pairs across the BINDINGS table.

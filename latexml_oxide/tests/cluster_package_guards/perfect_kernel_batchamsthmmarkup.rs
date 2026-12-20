@@ -283,13 +283,11 @@ fn document_wrapper_goes_through() {
   );
 }
 
-/// RED (row AMSTHMCOPYQED): a routed class's own end mark (asl.cls:5200 `\newcommand{\qedsymbol}{\mbox{$\dashv$}}`,
-/// 0705.0395) is the binding's ∎, as the binding loads first; pdflatex "Proof. Clear from the axioms. ⊣", 0 `!`. The
-/// copy may supply it once the amsthm binding declares `\qedsymbol` a text name a signature-routed copy may supply
-/// (FIDELITY_CHARTER §5).
+/// A routed class's own end mark (asl.cls:5200 `\newcommand{\qedsymbol}{\mbox{$\dashv$}}`, 0705.0395, 2312.05929) is
+/// its own: its `\newcommand` defines it while the class is read (`state::SignatureRoutedRead`, batch AMSTHMMARKS);
+/// pdflatex "Proof. Clear from the axioms. ⊣", 0 `!`. MAIN1407: the binding's ∎ (row AMSTHMCOPYQED).
 #[test]
-#[ignore = "RED: row AMSTHMCOPYQED (a routed copy's \\qedsymbol is the binding's)"]
-fn copy_qedsymbol_is_the_copys_red() {
+fn copy_qedsymbol_is_the_copys() {
   let (log, xml) = convert_files_with(
     repro!("copy_qedsymbol_is_the_copys.tex"),
     &[("aslqed.cls", repro!("aslqed.cls"))],
@@ -303,7 +301,7 @@ fn copy_qedsymbol_is_the_copys_red() {
     r#"<proof xml:id="id1">
     <title class="ltx_runin" font="italic">Proof.</title>
     <para xml:id="p1">
-      <p xml:id="p1.1"><text xml:id="p1.1.1">Clear from the axioms. <text xml:id="p1.1.1.1"/>  <text xml:id="p1.1.1.2"><Math mode="inline" tex="\dashv" text="does-not-prove" xml:id="p1.m1">
+      <p xml:id="p1.1"><text xml:id="p1.1.1">Clear from the axioms. <text xml:id="p1.1.1.1"/>  <text xml:id="p1.1.1.2"><Math mode="inline" tex="\dashv" text="does-not-prove" xml:id="p1.m1">
               <XMath xml:id="p1.m1.1">
                 <XMTok meaning="does-not-prove" name="dashv" role="METARELOP">⊣</XMTok>
               </XMath>

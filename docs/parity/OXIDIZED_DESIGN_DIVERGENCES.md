@@ -27580,7 +27580,7 @@ but only against a copy of amsthm's: a definition whose body calls `\@xnthm` (`\
 read by name). A class's own `\newtheorem` goes through (IEEEtran.cls:5612, 1911.01952; asme2ej, 2210.14434), and so
 does the document's. The proof is kept by #596's lock. The copy's other `\newcommand`s over the binding's names
 (`\newtheoremstyle`, `\pushQED`, `\popQED`, `\qedhere`, `\mathqed`, `\openbox`) are ignored with an `Info:ignore`, as
-Perl's `\newcommand` ignores a defined name.
+Perl's `\newcommand` ignores a defined name (the marks below aside).
 **Perl behavior**: never reads such a class (`Package.pm:2702-2733`, `notex` without INCLUDE_CLASSES): OmniBus stands
 in, the kernel `\newtheorem` stays, and `\theoremstyle` or `\begin{proof}` autoloads amsthm (OmniBus.cls.ltxml:200-213).
 Read raw without the route, the copy's `\newtheorem` built amsthm's raw `\@thm`/`\@begintheorem` trivlists, whose
@@ -27598,14 +27598,19 @@ ws-rv9x6-nocrop and compositio; a copy in a `.sty` (ws-rv-thm.sty,
 slthm.sty), read raw by Perl's arXiv profile too, is not routed.
 **Divergence**: `\@ifpackageloaded{amsthm}` holds for these classes, where LaTeX's does not (the copies comment out
 `\ProvidesPackage{amsthm}`, icmart.cls:977); none of the 317 witness papers of the A/B population tests it (their
-`.tex`, `.sty` and `.cls`). The copy's end mark is lost: its `\qedsymbol` (`\providecommand`, icmart's and ap-jnmp's
-"QED"; `\newcommand`, asl.cls:5200's ⊣, 0705.0395) leaves the binding's ∎ (row AMSTHMCOPYQED). The copy's theorem typography is
-lost (charter §5): its `\theoremstyle` (amsthm.sty:59, a `\newcommand` over the `\theoremstyle` autoload trigger, which
-admits it) and `\th@definition` replace the binding's, so a definition-style body stays italic.
+`.tex`, `.sty` and `.cls`). While the class itself is read (`state::SignatureRoutedRead`, DG 2026-12-20), its
+`\newcommand`/`\providecommand` of the binding's marks (`amsthm_sty::COPY_MARKS`: `\qedsymbol`, `\qed`, `\textsquare`)
+defines them, as LaTeX's first definition: asl.cls:5200's ⊣ (0705.0395, 2312.05929), nyjm.cls:1822's □
+(1410.0062); one taking parameters or holding a `\par` takes the binding's back (Info). amsthm's own `\openbox` stays
+the binding's (Perl amsthm.sty.ltxml:133), so icmart.cls:1361's `\qedsymbol` is ∎; so does `\mathqed` (nyjm.cls:1697), so a
+math `\qed` prints ∎ (row AMSTHMMATHQED). Our amsthm `\qed` stays Perl's ∎.
+The copy's theorem typography is lost (charter §5): its `\theoremstyle` (amsthm.sty:59, a `\newcommand` over the
+`\theoremstyle` autoload trigger, which admits it) and `\th@definition` replace the binding's, so a definition-style
+body stays italic.
 **Guards** `perfect_kernel_batchamsthmmarkup::{copy_newtheorem_is_the_bindings, copy_newtheorem_takes_every_form,
 copy_proof_is_the_bindings, class_own_newtheorem_goes_through, sty_copy_after_amsthm_is_refused,
-let_copy_is_refused, sty_wrapper_goes_through, document_wrapper_goes_through}` (RED: `copy_qedsymbol_is_the_copys_red`),
-`perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof`; repros
+let_copy_is_refused, sty_wrapper_goes_through, document_wrapper_goes_through, copy_qedsymbol_is_the_copys}`,
+`perfect_kernel_batchamsthmmarks::*`, `perfect_kernel_batchamsthmembed::class_copy_inlining_amsthm_defines_proof`; repros
 `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`.
 
 ### 1280. A file name's case-insensitive fallback folds ASCII letters only; Perl's `/i` folds Unicode (`amßymb.sty` finds amssymb)

@@ -462,6 +462,8 @@ mod perfect_kernel_batchamsthmcopyqed;
 /// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
 /// read; OD #1276.
 mod perfect_kernel_batchamsthmembed;
+/// AMSTHMMARKS: a class the amsthm binding's signature routed defines its own proof end marks while it is read.
+mod perfect_kernel_batchamsthmmarks;
 /// AMSTHMMARKUP: a raw class that inlines amsthm loads the amsthm binding first, whose locks refuse the copy's
 /// `\newtheorem` and `{proof}`.
 mod perfect_kernel_batchamsthmmarkup;

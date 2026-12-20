@@ -1,0 +1,13 @@
+% witness: 1410.0062 (nyjm.cls:1816-1822 `\providecommand{\qedsymbol}{\textsquare}`, its own robust `\textsquare`, amsthm's
+%   msam □: 10 proofs), math0511496 (univzil.cls:1280-1286, the same)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. □" (msam10 char 3); the preamble's
+%   `\providecommand{\qedsymbol}` keeps the class's
+% engines: rust MAINDEC10a (0.8.0) = 0 errors, a trivlist item ending □; MAIN1407 = 0 errors, a <proof> ending ∎ (the
+%   routed binding kept its \qedsymbol: Info:ignore); perl = OmniBus, the binding's ∎
+% expect:  0 errors 0 warnings; one <proof> ending in the class's □
+% status:  RED (MAIN1407) -> GREEN (AMSTHMMARKS); guard perfect_kernel_batchamsthmmarks::routed_class_marks_are_its_own
+\documentclass{nyjmqed}
+\providecommand{\qedsymbol}{QED}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}
