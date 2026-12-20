@@ -184,13 +184,14 @@ LoadDefinitions!({
   // Retract the inherited definition here, at the "latex kernel layer
   // complete" seam (covers both the dump and raw-base branches; skipped in
   // `dump_paths::ini_mode()` by the early return above, so dump generation is unaffected).
-  // Guarded on the body still being plain's bare `\tabalign`, so a user's
-  // own pre-\documentclass `\def\+` survives the lazy pool load. Not for an
-  // AMS-TeX document read on this format (`\input amstex`, amsppt's own
-  // `\documentstyle`), whose `\+` is plain's: skipped once it is one, and
-  // undone when it becomes one after this ran (amstex.rs
-  // `enter_amstex_format`; math0103164).
+  // Guarded on the body still being plain's bare `\tabalign`, so a user's own
+  // pre-\documentclass `\def\+` with another body survives the lazy pool load
+  // (one of exactly `\tabalign` does not: row PLUSORIGIN). Not for an AMS-TeX
+  // document (`\input amstex`, amsppt's `\documentstyle`), whose `\+` is plain's:
+  // skipped, or undone by amstex.rs `enter_amstex_format` (math0103164); nor for
+  // a plain TeX document (AutoTeX's test) whose braced `\input{…}` loads this pool.
   if !lookup_bool("lx@amstex@format")
+    && !plain_tex_document()
     && let Ok(Some(defn)) = lookup_definition(&T_CS!("\\+"))
     && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
     && body.len() == 1
@@ -201,6 +202,27 @@ LoadDefinitions!({
   {
     remove_meaning_global(&T_CS!("\\+"));
     assign_value("lx@plain@tabalign@retracted", true, Some(Scope::Global));
+  }
+  // plain.tex:593's `\mscount` likewise: latex.ltx has none; pst-node.tex:1161 lets it to `\@multicnt` only when undefined
+  // (2503.06763; KNOWN_PERL_ERRORS #1413, OXIDIZED_DESIGN_DIVERGENCES #1256). Retracted when it is the plain layer's
+  // `\count25` (`\ifx` against a register built here: no assignment digested); AMS-TeX gets it back (amstex.rs).
+  if !lookup_bool("lx@amstex@format") && !plain_tex_document() {
+    use definition::origin::DefinitionOrigin;
+    let mscount = T_CS!("\\mscount");
+    let mut plain_mscount = Register::default();
+    plain_mscount.cs = mscount;
+    plain_mscount.address = String::from("\\count25");
+    let plain_layer = lookup_register_definition(&mscount).is_some_and(|register| {
+      *register == plain_mscount
+        && matches!(
+          register.origin,
+          DefinitionOrigin::Plain | DefinitionOrigin::Format
+        )
+    });
+    if plain_layer {
+      remove_meaning_global(&mscount);
+      assign_value("lx@plain@mscount@retracted", true, Some(Scope::Global));
+    }
   }
 
   InnerPool!(latex_constructs);

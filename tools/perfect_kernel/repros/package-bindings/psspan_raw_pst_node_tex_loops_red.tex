@@ -1,12 +1,18 @@
-% witness: none (sibling path of 2503.06763's `\psspan`; pst-circ.tex:25 tests the misspelt `\PSTnodeLoaded`, so it
-%          always raw-inputs pst-node.tex, and the pst-node binding never loads)
+% witness: 2503.06763 (pst-circ; pst-circ.tex:25 tests the misspelt `\PSTnodeLoaded`, so it always raw-inputs
+%          pst-node.tex, and the pst-node binding never loads)
 % oracle:  pdflatex 0 `!`: "a" over two columns, then "After."
 % engines: rust PSSPANLOOP = 101 errors "Extra alignment tab" + Fatal:TooManyErrors; Perl 1 error (`\psspan` undefined)
-% mechanism: pst-node.tex:1161 keeps plain's `\mscount` (defined in our LaTeX mode, KNOWN_PERL_ERRORS #1413), so
-%          `\psspan` sets `\count25` while `\sp@n` steps `\@multicnt`; only a LaTeX mode without `\mscount` fixes it.
+% mechanism: pst-node.tex:1161 lets `\mscount` to `\@multicnt` only when undefined, as in LaTeX; with plain's
+%          `\mscount` (KNOWN_PERL_ERRORS #1413) `\psspan` set `\count25` while `\sp@n` steps `\@multicnt`, and looped.
 % expect:  0 errors, 0 fatals; one cell with colspan="2"
-% status:  RED
+% status:  RED (PSSPANLOOP) -> GREEN (MSCOUNTLATEX: no `\mscount` in LaTeX mode)
+% requires: pst-circ.sty pst-circ.tex pstricks.sty pstricks.tex pst-node.tex
 % preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     has `<td align="center" colspan="2" thead="column" xml:id="p1.1.1.1">a</td>`
+% row:     count 1 `colspan=`
+% row:     has `<p xml:id="p1.2">After.</p>`
 \documentclass{article}
 \usepackage{pst-circ}
 \begin{document}

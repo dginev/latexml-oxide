@@ -137,8 +137,8 @@ LoadDefinitions!({
 \def\lx@psm@endcell{\unskip\lx@psm@em\egroup\hfil}");
   // `\psspan{n}` spans n columns of a psmatrix or any alignment (pst-node.tex:1235-1238), counting on `\mscount`, which
   // pst-node.tex:1161 lets to `\@multicnt`, the register latex.ltx's `\sp@n` steps (:16753), when `\mscount` is
-  // undefined, as in LaTeX. Ours keeps plain's `\mscount` in LaTeX mode (KNOWN_PERL_ERRORS #1413), so the binding
-  // states the outcome; else the span loops to "Too many errors" (2503.06763). OXIDIZED_DESIGN_DIVERGENCES #1256.
+  // undefined, as in LaTeX. The binding states that outcome unconditionally, so a 2.09 document's `\mscount`
+  // (latex209.def:236), where pdflatex loops, spans too (2503.06763). OXIDIZED_DESIGN_DIVERGENCES #1256.
   RawTeX!(r"\let\mscount\@multicnt
 \def\psspan#1{\global\mscount#1\relax\pstloop\ifnum\mscount>\@ne\sp@n\repeat}
 \def\pstloop#1\repeat{\gdef\pstiterate{#1\relax\expandafter\pstiterate\fi}\pstiterate\let\pstiterate\relax}");

@@ -1,0 +1,17 @@
+% witness: none (the AMS-TeX side of MSCOUNTLATEX's seam)
+% oracle:  pdftex 0 `!`: "Defined.Count 4." (amstex.ini: plain.tex:593 `\newcount\mscount`; amstex.tex:547 reads it)
+% engines: rust MAIN1407 the same; with the seam's retraction and no restore, `\mscount` undefined
+% mechanism: the arXiv preload's LaTeX pool retracts plain's `\mscount` (latex.rs); amstex.rs `enter_amstex_format`
+%          gives an AMS-TeX document one back, as it does `\+`.
+% expect:  0 errors; as the oracle
+% status:  GREEN (MSCOUNTLATEX)
+% requires: amstex.tex amsppt.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<p xml:id="p1.1">Defined.Count 4.</p>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\ifx\mscount\undefined Undefined.\else Defined.\fi
+\mscount=4 Count \the\mscount.
+\enddocument

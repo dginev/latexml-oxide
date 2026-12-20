@@ -27039,13 +27039,20 @@ plain_dump.pool.ltxml:448) in LaTeX mode (KNOWN_PERL_ERRORS #1413), so a raw pst
 alignment tab" until Fatal:TooManyErrors, 2503.06763).
 **Beyond TeX**: where pst-node.tex:1161's test takes its other branch, pdflatex loops to a Fatal (100 "Extra alignment
 tab"): a LaTeX 2.09 document (`\documentstyle[pst-node]`, latex209.def:236 `\newcount\mscount`) or a
-`\newcount\mscount` before pst-node. Ours spans, as the author wrote: the binding's `\let` is unconditional because our
-LaTeX mode always has plain's `\mscount` (KNOWN_PERL_ERRORS #1413). An `\if@compatibility` guard (true in our
-`\documentstyle` preamble) would make the 2.09 shape loop too; it is not taken, so as not to turn a paper into a Fatal.
-**Why**: the binding states the package's own outcome and changes nothing outside pst-node; the kernel change (no
-`\mscount` in LaTeX mode) also reaches pst-node.tex raw-input without the binding (pst-circ.tex:25), and is a row.
-**Guards**: the `package-bindings/` rows `psspan_counts_on_multicnt_pst_all_array`, `psspan_spans_pst_node_cells`;
-RED repros `package-bindings/psspan_raw_pst_node_tex_loops_red`, `macro-state/mscount_undefined_in_latex_red`.
+`\newcount\mscount` before pst-node. Ours spans, as the author wrote: the binding's `\let` is unconditional. An
+`\if@compatibility` guard (true in our `\documentstyle` preamble) would make the 2.09 shape loop too; it is not taken,
+so as not to turn a paper into a Fatal.
+**Kernel** (MSCOUNTLATEX): latex.rs retracts plain's `\mscount` (our `\count25`, also expl3's `\l_tmpa_int`) at the
+LaTeX format seam, as it does `\+`, so pst-node.tex raw-input without the binding (pst-circ.tex:25) spans as in
+pdflatex; Perl keeps it (KNOWN_PERL_ERRORS #1413). The seam runs where the LaTeX pool loads (a preload, a LaTeX trigger,
+a braced `\input{…}`), never in `--init` (dumps unchanged), and not for a plain TeX document (AutoTeX's test,
+`state::plain_tex_document`), whose `\mscount` and `\+` stay; `\mscount` goes only when `\ifx`-equal to `\count25` and
+made by the plain layer, so a document's own `\countdef\mscount=25` read before the pool stays. A 2.09 document gets
+`\mscount` from latex209.def:236 (tex_job.rs), an AMS-TeX one from amstex.rs `enter_amstex_format`.
+**Guards**: the `package-bindings/` rows `psspan_counts_on_multicnt_pst_all_array`, `psspan_spans_pst_node_cells`,
+`psspan_raw_pst_node_tex_loops_red`; the `macro-state/` rows `mscount_undefined_in_latex_red`,
+`mscount_kept_in_plain_tex`, `mscount_kept_in_documentstyle`, `mscount_own_countdef_kept_before_the_pool`;
+`amstex/amstex_keeps_plain_mscount`; `perfect_kernel_batchmscountlatex`.
 
 ### 1257. MRM's abstract sets its `\section` as a run-in bold label and takes its heading as its name (MRMABSSECTION)
 

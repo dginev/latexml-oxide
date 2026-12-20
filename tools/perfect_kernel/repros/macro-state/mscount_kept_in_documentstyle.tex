@@ -1,0 +1,17 @@
+% witness: none (2.09 side of MSCOUNTLATEX's seam; no-regression guard)
+% oracle:  pdflatex 0 `!`: "Defined.Count 4." and the `\multispan3` cell over 3 columns
+% engines: rust MAIN1407 the same (then plain's `\count25`)
+% mechanism: latex209.def:236 `\newcount\mscount`, as tex_job.rs's `\lx@latex@ix@definitions` does once the LaTeX
+%          seam (latex.rs) has retracted plain's.
+% expect:  0 errors; as the oracle
+% status:  GREEN (no-regression)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `Defined.Count 4.`
+% row:     has `<td align="center" colspan="3" xml:id="p1.1.1.2.1">x</td>`
+\documentstyle{article}
+\begin{document}
+\makeatletter\ifx\mscount\@undefined Undefined.\else Defined.\fi\makeatother
+\mscount=4 Count \the\mscount.
+\begin{tabular}{ccc}a&b&c\\\multispan3\hfil x\hfil\\\end{tabular}
+\end{document}

@@ -6982,15 +6982,22 @@ pub fn rebind_let_copies(cs: &Token, new: &Stored) -> usize {
 
 /// Remove a token's meaning entirely — the token becomes undefined, as if it
 /// had never been defined, so a later use takes the normal undefined-CS error
-/// path naming the token itself. Bypasses the group-undo journal: intended
-/// ONLY for format-bootstrap time (no user groups open), where a format layer
-/// retracts a definition inherited from a lower layer that the emulated
-/// format must not expose (e.g. plain.tex's `\+` in a LaTeX session — real
-/// LaTeX is INITEX-based and never defines it).
+/// path naming the token itself. For a format layer retracting a definition
+/// inherited from a lower layer that the emulated format must not expose
+/// (e.g. plain.tex's `\+` in a LaTeX session — real LaTeX is INITEX-based and
+/// never defines it). The format may load inside a group (a braced `\input`):
+/// every open frame's count of the name goes too, as a `\global` assignment's
+/// does (State.pm:156-168), so no group end pops a binding that is gone.
 pub fn remove_meaning_global(token: &Token) {
   let key = meaning_key(token);
   let mut state = state_mut!();
   state.journal_touch(TableName::Meaning, key);
+  for frame in state.undo.iter_mut() {
+    let counts = frame.table_mut(TableName::Meaning);
+    if counts.may_hold(key) {
+      counts.remove(&key);
+    }
+  }
   state.meaning.remove(&key);
 }
 
