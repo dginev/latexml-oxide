@@ -4230,7 +4230,7 @@ pub fn off_save_closer() -> Option<Token> {
 }
 
 /// Marks a box's own frame, opened by the box reader (latexml_engine base_utilities boxes_lists.rs), with the depth of
-/// the stack of tokens being invoked there, the depth of the box's reader ([`endgroup_inserts_brace`]).
+/// the stack of tokens being invoked there, the depth of the box's reader, for the `}` an `\endgroup` gets ([`endgroup`]).
 pub const BOX_GROUP: &str = "lx@box@group";
 /// The depth of the stack of tokens being invoked when a `{`/`\bgroup` or `\begingroup` group opened, the token itself
 /// on top ([`endgroup_inserts_brace`]).
