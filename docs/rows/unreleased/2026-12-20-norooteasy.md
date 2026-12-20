@@ -20,7 +20,7 @@ LONG_TAIL:
     1311.5023, 1801.03637): arXiv built them with `latex` (DVI), pdflatex skips the document, our PDF default does
     too (Fatal); Perl converts them. DG 2026-12-20: no lexical DVI switch (arXiv's mode is not knowable in advance;
     normal documents must not break) until a reliable signal of arXiv's mode exists; 3
-  - DOCINPKG — [kernel] the document body inside the paper's own `.sty`/`.cls` (2509.23811, 2607.25359; pdflatex 0
+  - DOCINPKG — [digestion] the document body inside the paper's own `.sty`/`.cls` (2509.23811, 2607.25359; pdflatex 0
     `!`): Perl's `loadTeXDefinitions` drops what the load digests (Package.pm:2382-2390) and `\end{document}`'s
     gullet flush leaves "Mouth is unexpectedly already closed" (Gullet.pm:93-102); ours the same (content.rs
     `load_tex_definitions`, gullet.rs). SHARED, HARD; 2
@@ -35,6 +35,6 @@ LONG_TAIL:
     2611.36393 (`\iflatexml…\else`, no `\fi`), 2605.19748 (`\ifXeTeX`, a xelatex paper), q-bio0602019 (fails under
     modern `latex` too); pdflatex ends the same way. Faithful; an arXiv-mode emulation is out of scope (DG 2026-12-20,
     the IFPDFELSEOPEN ruling); 1
-  - NOROOTSINGLES — [kernel] unrooted "no root element" Fatals: hep-ph0211222 (raw pst-text/pst-3d, conditional
+  - NOROOTSINGLES — [expansion] unrooted "no root element" Fatals: hep-ph0211222 (raw pst-text/pst-3d, conditional
     imbalance in pgfmath), 2304.03810 (`\pgfsyssoftpath@coord` undefined), 2412.03588 (`\iffalse` from a `figure` and
     `\caption*` inside `\title`); provisional; 3
