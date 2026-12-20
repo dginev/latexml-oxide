@@ -202,15 +202,16 @@ LoadDefinitions!({
     remove_meaning_global(&T_CS!("\\+"));
     assign_value("lx@plain@tabalign@retracted", true, Some(Scope::Global));
   }
-  // Likewise plain.tex:593's `\mscount` (our `\count25`, expl3's `\l_tmpa_int`): latex.ltx has none, and
-  // pst-node.tex:1161 lets it to `\@multicnt` only when undefined (2503.06763's `\psspan` loop; KNOWN_PERL_ERRORS
-  // #1413, OXIDIZED_DESIGN_DIVERGENCES #1256). Plain's register only; an AMS-TeX document gets one back (amstex.rs).
-  if !lookup_bool("lx@amstex@format")
-    && let Some(Stored::Register(register)) = lookup_meaning(&T_CS!("\\mscount"))
-    && register.get_address() == "\\count25"
-  {
-    remove_meaning_global(&T_CS!("\\mscount"));
-    assign_value("lx@plain@mscount@retracted", true, Some(Scope::Global));
+  // Likewise plain.tex:593's `\mscount` (`\ifx` with its `\count25`, also expl3's `\l_tmpa_int`): latex.ltx has
+  // none, and pst-node.tex:1161 lets it to `\@multicnt` only when undefined (2503.06763's `\psspan` loop;
+  // KNOWN_PERL_ERRORS #1413, OXIDIZED_DESIGN_DIVERGENCES #1256). AMS-TeX gets one back (amstex.rs).
+  if !lookup_bool("lx@amstex@format") {
+    RawTeX!(r"\countdef\lx@plain@mscount=25\relax");
+    if x_equals(&T_CS!("\\mscount"), &T_CS!("\\lx@plain@mscount")) {
+      remove_meaning_global(&T_CS!("\\mscount"));
+      assign_value("lx@plain@mscount@retracted", true, Some(Scope::Global));
+    }
+    remove_meaning_global(&T_CS!("\\lx@plain@mscount"));
   }
 
   InnerPool!(latex_constructs);

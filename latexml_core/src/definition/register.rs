@@ -554,11 +554,14 @@ impl Default for Register {
     }
   }
 }
+// `\ifx` of registers: Perl's Register.pm:117 compares parameters and address, CharDef.pm:77 the
+// value; a dump-loaded `\mscount` holds a `value` that a `\countdef\x=25` twin lacks (TeX: same).
 impl PartialEq for Register {
   fn eq(&self, other: &Register) -> bool {
+    let chardef = |r: &Register| matches!(r.register_type, RegisterType::CharDef);
     self.register_type == other.register_type
       && self.parameters == other.parameters
-      && self.value == other.value
+      && (self.value == other.value || !(chardef(self) || chardef(other)))
       && self.address == other.address
   }
 }
