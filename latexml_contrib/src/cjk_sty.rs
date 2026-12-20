@@ -193,11 +193,9 @@ LoadDefinitions!({
 \def\CJK@nameppppdef#1{\CJK@active\def#1{\CJK@@@\ifx\protect\@typeset@protect
   \expandafter\expandafter\expandafter\CJK@XXXX\expandafter\string\expandafter#1\else\noexpand #1\fi}}"
   );
-  // ar5iv-bindings CJK.sty.ltxml L17-18 (1705.06031): the body passes through. CJK.sty:1084-1096 `{CJK}[3][]` switches
-  // fonts and byte meanings, no box: inline the body stays in the line (an `\hbox` is its text's width; 1608.00293's
-  // `\depedge` over CJK words), its `\par`s make paragraphs; the optional encoding is read (KNOWN_PERL_ERRORS 1489).
-  // A paragraph it starts goes on after it (tex.web §1091: a group keeps no mode): `enter_horizontal` (Perl
-  // `enterHorizontal`, Package.pm:1882, :1922) starts it at `\begin`, TeX at the body's first material.
+  // CJK.sty:1084-1096 `{CJK}[3][]`: a font switch in a plain group, no box (ar5iv CJK.sty.ltxml:17-18; 1705.06031;
+  // 1608.00293's `\depedge`); the encoding is read (KNOWN_PERL_ERRORS 1489). `enter_horizontal` keeps a paragraph it
+  // starts open after it (tex.web §1091) but starts it, and `\everypar`, at `\begin` (row CJKEVERYPAR).
   DefEnvironment!("{CJK}[]{}{}", "#body", enter_horizontal => true);
   DefEnvironment!("{CJK*}[]{}{}", "#body", enter_horizontal => true);
   // CJK.sty `\CJKfamily{fam}` selects the CJK font family — a font switch
