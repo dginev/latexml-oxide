@@ -1,0 +1,20 @@
+% mechanism: a 6+ AASTeX class a paper ships as `aastex.cls` lacks the version only in its file name: the aastex binding
+%   declares the page (`declare_panel_page`) by the options of the class the copy declares (`\ProvidesClass{aastex63}`,
+%   2103.01741's :83; `aastex62`, 1810.04684 and 2010.06977's :84; `aastex`, aastex6.cls:85, the aastex6 list), read
+%   from the copy's code outside comments. The binding withdrew the page for every shipped copy (345pt).
+% witness: 2103.01741, 1810.04684, 2010.06977 ([twocolumn]{aastex}, [manuscript]{aastex}, the papers' own copies)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) on the papers' full copies renamed aastex.cls: 2103.01741's [twocolumn]
+%          body 513.11743pt, sec 242.26653pt/242.26653pt/513.11743pt (0 !); 1810.04684's the same (0 !); 2010.06977's
+%          [modern] body=sec 433.62pt (1 !: its hyperref `dvipdfmx` driver option, a copy defect); aastex6.cls renamed
+%          aastex.cls, [twocolumn,onecolumn] body=sec 513.11743pt (0 !)
+% engines: rust TXWD r2 (62432f501aa): 345pt at every site, every option
+% expect:  0 errors, 0 warnings; pdflatex's sites after `\section` (the body too, the column set from the class on)
+% status:  RED (62432f501aa) -> GREEN (TXWD r3); guard `perfect_kernel_batchtxwd::a_shipped_aastex6x_page_follows_its_declared_class`
+% preload: ar5iv.sty
+\documentclass[twocolumn]{aastex}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\section{S}
+B \W{sec}
+\end{document}

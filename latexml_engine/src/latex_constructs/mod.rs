@@ -5834,7 +5834,7 @@ const PANEL_BOX_PAGE: &str = "lx@panel@box@page";
 /// rows against the class's real line (`panel_page`: a class binding's declared page, else the registers' and the
 /// geometry's) — in two columns a `figure` against the column, a `figure*` (`double`) against the text width. The
 /// registers are the page where a binding declared it or the class set it (`set_column_registers`, #1329); where the real
-/// line still differs (a geometry, a one-column declared page) the float keeps the widths its body states as tokens
+/// line still differs (a geometry in one column) the float keeps the widths its body states as tokens
 /// (`KEEP_STATED_LENGTHS`) and evaluates them once more at the real geometry as its element opens
 /// (`note_stated_widths`), for `arrange_panels` alone. Witnesses 1707.00190
 /// Fig 2, nucl-ex0511052 Fig 13, 2502.05562 Fig 6, astro-ph0205132 (`0.74\columnwidth` pairs in a two-column
@@ -6081,33 +6081,32 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
 /// A class binding declares its real page for panel rows (§3 of the panel grid rule, OXIDIZED_DESIGN_DIVERGENCES
 /// #885): the column and text widths of the class's page in points (`column_pt`, `text_pt`, as pdflatex's
 /// `\the\columnwidth`/`\the\textwidth` in a two-column float give them for the options given), and whether the page
-/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). A two-column page is
-/// the class's `\textwidth` and `\columnsep` (`text − 2·column`, so latex.ltx's halving gives the column:
-/// `set_column_registers`); a one-column page keeps the binding's registers, and the rows alone are set against it.
+/// is set in two columns now (`twocolumn`; `set_panel_page_twocolumn` follows a one-column region). The page is the
+/// class's `\textwidth`, in one column as in two, and its `\columnsep` (`text − 2·column`, so latex.ltx's halving gives
+/// the column: `set_column_registers`) where the page has columns narrower than its text (iopart's has none).
 /// Without a declaration the rows follow the registers (`panel_page`).
 pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Result<()> {
   let to_sp = |pt: f64| (pt * 65536.0).round() as i64;
   let sp = |pt: f64| Stored::Dimension(Dimension::new(to_sp(pt)));
-  // (the registers the binding had before a two-column page replaced them, which a one-column page or a withdrawal
-  // puts back: `PANEL_PAGE_REGISTERS_BEFORE`)
-  if twocolumn {
-    if lookup_value(PANEL_PAGE_REGISTERS_BEFORE).is_none_or(|v| matches!(v, Stored::None)) {
-      let register = |name: &str| Stored::Dimension(lookup_dimension(name).unwrap_or_default());
-      assign_value(
-        PANEL_PAGE_REGISTERS_BEFORE,
-        Stored::VecDequeStored(VecDeque::from([
-          register("\\textwidth"),
-          register("\\columnsep"),
-        ])),
-        Some(Scope::Global),
-      );
-    }
-    let page: RegisterValue = Dimension::new(to_sp(text_pt)).into();
-    assign_register("\\textwidth", page, Some(Scope::Global), Vec::new())?;
-    let columnsep: RegisterValue = Dimension::new(to_sp(text_pt) - 2 * to_sp(column_pt)).into();
+  // (the registers the binding had before a declared page replaced them, which a withdrawal puts back:
+  // `PANEL_PAGE_REGISTERS_BEFORE`)
+  if lookup_value(PANEL_PAGE_REGISTERS_BEFORE).is_none_or(|v| matches!(v, Stored::None)) {
+    let register = |name: &str| Stored::Dimension(lookup_dimension(name).unwrap_or_default());
+    assign_value(
+      PANEL_PAGE_REGISTERS_BEFORE,
+      Stored::VecDequeStored(VecDeque::from([
+        register("\\textwidth"),
+        register("\\columnsep"),
+      ])),
+      Some(Scope::Global),
+    );
+  }
+  let page: RegisterValue = Dimension::new(to_sp(text_pt)).into();
+  assign_register("\\textwidth", page, Some(Scope::Global), Vec::new())?;
+  let separation = to_sp(text_pt) - 2 * to_sp(column_pt);
+  if separation > 0 {
+    let columnsep: RegisterValue = Dimension::new(separation).into();
     assign_register("\\columnsep", columnsep, Some(Scope::Global), Vec::new())?;
-  } else {
-    restore_page_registers()?;
   }
   // (and the binding's own `\textwidth`, while which the page is the declared one, and `\columnsep`, while which its
   // columns are the declared ones apart: `panel_page`)
@@ -6127,10 +6126,10 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Resu
   set_panel_page_twocolumn(twocolumn)
 }
 
-/// The binding's `\textwidth` and `\columnsep` before a two-column declared page replaced them (`declare_panel_page`).
+/// The binding's `\textwidth` and `\columnsep` before a declared page replaced them (`declare_panel_page`).
 const PANEL_PAGE_REGISTERS_BEFORE: &str = "lx@panel@page@registers@before";
 
-/// Puts back the registers a two-column declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), if one did.
+/// Puts back the registers a declared page replaced (`PANEL_PAGE_REGISTERS_BEFORE`), in one column or two, if one did.
 fn restore_page_registers() -> Result<()> {
   if let Some(Stored::VecDequeStored(before)) = lookup_value(PANEL_PAGE_REGISTERS_BEFORE)
     && let (Some(Stored::Dimension(text)), Some(Stored::Dimension(columnsep))) =
@@ -6508,6 +6507,40 @@ pub fn declare_extsizes_parindent(class: &str) -> Result<()> {
   declare_size_file_parindent(size.trim_end_matches("pt"))
 }
 
+/// An extsizes class (extarticle) sets its page as its size file does (size8.clo … size20.clo:61-78, size1x.clo
+/// alike; `declare_standard_class_page`): the paper's width less 2in (the base class's paper options, which it is
+/// passed), at most the size's one-column 330pt (8pt, 9pt), 345/360/390pt (10-12pt), 430pt (14pt) or 480pt (17pt, 20pt)
+/// — twice that in two columns, then 10pt apart — `\@settopoint`ed. pdflatex: `[12pt]` 390pt, `[17pt]` 469pt,
+/// `[twocolumn,12pt]` 469pt in two of 229.5pt on letter paper.
+pub fn declare_extsizes_page(class: &str, base: &str) -> Result<()> {
+  let sizes = ["8pt", "9pt", "10pt", "11pt", "12pt", "14pt", "17pt", "20pt"];
+  let one_column = match last_declared_option(&standard_class_options(class), &sizes) {
+    Some("8pt" | "9pt") => 330.0,
+    Some("11pt") => 360.0,
+    Some("12pt") => 390.0,
+    Some("14pt") => 430.0,
+    Some("17pt" | "20pt") => 480.0,
+    _ => 345.0,
+  };
+  let paper_width = standard_class_paper(base).0 as f64 / 65536.0;
+  if last_declared_option(&standard_class_options(base), &["onecolumn", "twocolumn"])
+    == Some("twocolumn")
+  {
+    let text = (paper_width - 144.54_f64).min(2.0 * one_column).floor();
+    declare_panel_page((text - 10.0) / 2.0, text, true)
+  } else {
+    let text = (paper_width - 144.54_f64).min(one_column).floor();
+    assign_register(
+      "\\textwidth",
+      Dimension::new((text * 65536.0) as i64).into(),
+      None,
+      Vec::new(),
+    )?;
+    assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+    Ok(())
+  }
+}
+
 /// The state value of a class whose floats are centred (`declare_panel_floats_centred`).
 const PANEL_FLOATS_CENTRED: &str = "lx@panel@floats@centred";
 
@@ -6640,7 +6673,7 @@ pub fn set_layout_page(width: Dimension, height: Dimension) -> Result<()> {
 /// The line registers are the page's column (latex.ltx:9479-9485 at `\begin{document}`, :20430-20434 and :20456-20460 at
 /// `\onecolumn`/`\twocolumn`): `\columnwidth` is `\textwidth`, in two columns halved less `\columnsep`, and `\hsize`
 /// and `\linewidth` are `\columnwidth`. A two-column bound class that declares no page (`declare_panel_page`) and keeps
-/// the kernel's 345pt is not halved: its real page is not known (amsart's is 360pt), so the registers keep the text
+/// the kernel's 345pt is not halved: its real page is not known (quantumarticle's), so the registers keep the text
 /// width, with one Info line naming the class. In two columns the page a page-layout package set (`set_layout_page`)
 /// replaces the class's `\textwidth` and `\textheight` still standing (a one-column page's `\twocolumn`).
 pub fn set_column_registers(scope: Option<Scope>) -> Result<()> {

@@ -1,7 +1,7 @@
 use crate::{
   engine::latex_constructs::is_document_class,
   prelude::*,
-  shipped_class::{class_code_contains, shipped_class_text},
+  shipped_class::{class_code, class_code_contains, shipped_class_text},
 };
 
 #[rustfmt::skip]
@@ -88,8 +88,8 @@ LoadDefinitions!({
   // and keeps REVTeX's compression: the emulateapj copies before 2009 (`\def\NAT@sort{0}` alone; astro-ph/0310062's
   // :184, 1006.0775's :343), "[1–3]".
   let class_copy = shipped_class_text(if is_document_class("emulateapj") { "emulateapj" } else { &requested })?;
-  let keeps_compress = class_copy.is_some_and(|text| {
-    class_code_contains(&text, "\\def\\NAT@sort{0}") && !class_code_contains(&text, "\\def\\NAT@cmprs{0}")
+  let keeps_compress = class_copy.as_deref().is_some_and(|text| {
+    class_code_contains(text, "\\def\\NAT@sort{0}") && !class_code_contains(text, "\\def\\NAT@cmprs{0}")
   });
   if !keeps_compress {
     assign_value("CITE_COMPRESS", false, Some(Scope::Global));
@@ -101,12 +101,45 @@ LoadDefinitions!({
   // below); this re-assignment at the class's origin is a backstop for the load order (witness 1104.4073's REVTeX shape,
   // KNOWN_PERL_ERRORS #1199).
   Let!("\\affil", "\\affil");
-  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over REVTeX's:
-  // AASTeX 6.x's, as pdflatex gives it for aastex631.cls — 513.117pt in two 242.267pt columns under `twocolumn`, one
-  // column otherwise; `\onecolumngrid` regions follow (revtex4_support_sty.rs). Witness 2605.22754. The other
-  // versions' pages are not known here: their rows follow the registers.
-  if ["aastex62", "aastex63", "aastex631"].iter().any(|class| is_document_class(class)) {
-    declare_panel_page(242.26653, 513.11743, last_class_option(&["twocolumn", "onecolumn"]) == Some("twocolumn"))?;
+  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), over REVTeX's, as
+  // pdflatex gives it: 513.117pt (`\textwidth=7.1in`), in two 242.267pt columns (`\columnsep=0.3125in`, then
+  // `\advance\columnsep6pt`); `modern` 433.62pt (`\ifmodern \setlength{\textwidth}{6in}`), in two of 202.518pt. Two
+  // columns where the last declared of the options that set `\@two@col` sets it: `preprint2` or `twocolumn`. TeX turns
+  // the page two-column at the first `\section`; the column is set from the class on, as acmart's, and
+  // `\onecolumngrid` regions follow (revtex4_support_sty.rs). Per version, in declaration order:
+  // - aastex701.cls: :7168-7169, :12664, :13294; `modern`, `preprint2`, `preprint`, `twocolumn` (:5407-5416, :5500;
+  //   its `manuscript` and `onecolumn` leave the flag);
+  // - aastex61/62/63/631 (aastex631.cls:594-595, :6275, :6886, options :164-181, the first `\section` :1103-1105; the
+  //   same lines in aastex61.cls, aastex62.cls, aastex63.cls): `manuscript`, `preprint`, `preprint2`, `modern`,
+  //   `twocolumn` (witness 2605.22754);
+  // - aastex6.cls (:451-452, :5492, options :136-145): `manuscript`, `preprint`, `preprint2`, `twocolumn`,
+  //   `onecolumn`; it has no `modern`.
+  // A 6+ copy shipped as `aastex.cls` takes the options of the class it declares (`\ProvidesClass{aastex62}`:
+  // 1810.04684 and 2010.06977's :84; `aastex63`: 2103.01741's :83), aastex6's for `aastex` (aastex6.cls:85).
+  // aastex7.cls, not in TeX Live 2025, keeps the registers.
+  let declared = (requested == "aastex" && aastex6_plus && !is_document_class("emulateapj"))
+    .then(|| class_copy.as_deref().and_then(provided_class))
+    .flatten();
+  let is_version = |version: &str| {
+    is_document_class(version)
+      || declared.as_deref().is_some_and(|name| name == version || (name == "aastex" && version == "aastex6"))
+  };
+  let two_column_options: Option<&[&str]> = if is_version("aastex701") {
+    Some(&["modern", "preprint2", "preprint", "twocolumn"])
+  } else if ["aastex61", "aastex62", "aastex63", "aastex631"].iter().any(|class| is_version(class)) {
+    Some(&["manuscript", "preprint", "preprint2", "modern", "twocolumn"])
+  } else if is_version("aastex6") {
+    Some(&["manuscript", "preprint", "preprint2", "twocolumn", "onecolumn"])
+  } else {
+    None
+  };
+  if let Some(options) = two_column_options {
+    let twocolumn = matches!(last_declared_class_option(options), Some("preprint2" | "twocolumn"));
+    if options.contains(&"modern") && given_class_options().iter().any(|option| option == "modern") {
+      declare_panel_page(202.5178, 433.62, twocolumn)?;
+    } else {
+      declare_panel_page(242.26653, 513.11743, twocolumn)?;
+    }
   } else {
     withdraw_panel_page()?;
   }
@@ -126,19 +159,17 @@ LoadDefinitions!({
   // emulateapj.cls:1011), where the REVTeX binding's are Roman (revtex4_support_sty.rs `\thetable`): 0709.1471's
   // "Table 1" and its `\ref`s, "I" without this.
   RawTeX!(r"\def\thetable{\arabic{table}}");
-  // AASTeX 5.x's page (aastex.cls:588 `\textwidth{6.5in}`; :93-95 `preprint2` sets two columns, :2026
-  // `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2` (the last declared
-  // of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats against a line 0.73
-  // of the PDF's.
-  // Its column flag likewise: `preprint2` (and `aas2pp4`, its alias, :107) sets `\@twocolumntrue` (:104, again in
-  // `\aas@preprint2` at the class's end, :2024-2028, after article's `onecolumn`), which longtable's check reads (OD
-  // #1197); its `\appendix` is set in one column (:1096-1098).
+  // AASTeX 5.x's page, pdflatex's (aastex.cls 5.2:597 `6.5in`, 0908.0069's copy): 469.755pt, in two of 216.81pt under
+  // `preprint2` or `aas2pp4` (:104, :107, :2024-2035 `\columnsep{0.5in}`), else of 229.877pt under a `twocolumn`, which
+  // :115-116 pass to article after its `onecolumn`. The column flag too, which longtable's check reads (OD #1197).
   if aastex5 {
     let substyle = last_declared_class_option(&[
       "manuscript", "preprint", "preprint2", "aasms4", "aaspp4", "aas2pp4", "aj_pt4", "apjpt4",
     ]);
-    let twocolumn = matches!(substyle, Some("preprint2" | "aas2pp4"));
-    declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn)?;
+    let preprint2 = matches!(substyle, Some("preprint2" | "aas2pp4"));
+    let twocolumn = preprint2 || given_class_options().iter().any(|option| option == "twocolumn");
+    let column = if preprint2 { 216.81 } else if twocolumn { 229.87749 } else { 469.75499 };
+    declare_panel_page(column, 469.75499, twocolumn)?;
     if twocolumn {
       RawTeX!(r"\global\@twocolumntrue");
     }
@@ -368,6 +399,14 @@ fn bundled_aastex_is_6_plus() -> bool {
   )
   .and_then(|path| std::fs::read(path).ok())
   .is_some_and(|bytes| String::from_utf8_lossy(&bytes).contains("\\gridline"))
+}
+
+/// The class `text` (a class file's) declares itself, `\ProvidesClass{name}` outside a comment.
+fn provided_class(text: &str) -> Option<String> {
+  let code = class_code(text);
+  let rest = code[code.find("\\ProvidesClass")? + "\\ProvidesClass".len()..].trim_start();
+  let (name, _) = rest.strip_prefix('{')?.split_once('}')?;
+  Some(name.trim().to_string())
 }
 
 /// The AASTeX 6+ `\fig` family and `\gridline` (aas_support_sty.rs; aastex6.cls:4909), which AASTeX 5.x and emulateapj

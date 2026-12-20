@@ -8,15 +8,3 @@
   - TXWD (two-column part): `class-bindings/{standard_class_twocolumn,elsarticle_twocolumn,ieeetran}_textwidth_red`
     GREEN (guard `perfect_kernel_batchtwocolpage::two_column_class_text_widths_are_the_class_pages`)
   - FLTW (its twocolumn `figure*` part): a two-column `figure*` reads `\textwidth` 469pt, not 345pt
-
-## Rows
-
-v0.8.1:
-
-  - TXWD — [binding] the one-column declared pages (DG 2026-12-18, a separate batch in v0.8.1): REVTeX's size options
-    (`class-bindings/revtex_size_option_textwidth_red`), IEEEtran `onecolumn` (516pt, ours 345), amsart one column
-    (360pt), mnras `onecolumn` (508pt), aastex701 (513.117pt in one column); the undeclared two-column bound classes
-    that say `Info:page:twocolumn`: extarticle (469/229.5 at 12pt), quantumarticle; REVTeX `preprint` (468pt, ours
-    345) and the AASTeX classic abstract (aastex631.cls:897-902, aastex701.cls:2342-2348: `\hsize = 478pt` outside
-    `modern`; `[twocolumn]{aastex631}` pdflatex 478.0/513.117/478.0 for `\linewidth`/`\columnwidth`/`\hsize`, ours
-    513.117 since REVTeX's abstract declaration is inherited, 345 before); 3

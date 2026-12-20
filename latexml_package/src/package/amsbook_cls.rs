@@ -54,6 +54,15 @@ LoadDefinitions!({
   // The size option set `\@ptsize` (amsbook.cls:258-296 as amsart.cls); the book binding resets it (book_cls.rs).
   RawTeX!(r"\let\lx@ams@ptsize\@ptsize");
   LoadClass!("book");
+  // amsbook.cls:202-203's page (`\textwidth=30pc`, `\columnsep=10pt`; `declare_panel_page`), as amsart's
+  // (ams_core_cls.rs): 360pt, in two 175pt columns under `twocolumn` (:122-123 the flag, the later declared of the two).
+  {
+    let twocolumn = last_declared_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn");
+    if twocolumn {
+      RawTeX!(r"\global\@twocolumntrue");
+    }
+    declare_panel_page(175.0, 360.0, twocolumn)?;
+  }
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
   ams_support_sty::declare_ams_normal_size()?;
   ams_support_sty::mark_ams_class_compatibility();

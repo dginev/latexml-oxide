@@ -141,12 +141,13 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): REVTeX's, as
-  // pdflatex gives it — 510pt in two 246pt columns under `twocolumn` (and revtex4-2's `reprint`; REVTeX 4.0 has no
-  // such option), one column of 510pt otherwise; `preprint` (`manuscript`) sets 468pt, in two 229pt columns where
-  // `twocolumn` or a `reprint` given before it sets two (`[preprint,twocolumn]`; review rev78x2 finding 4), a later
-  // `reprint` undoing it — the options as given, the last standing; `\onecolumngrid`/`\twocolumngrid` regions follow
-  // (revtex4_support_sty.rs). Witnesses 1702.02527, 2504.07193 (one column), 2308.02289 (absolute widths against the
-  // 246pt column), 2504.20901, 2504.06175 (`\onecolumngrid` regions).
+  // pdflatex gives it — 510pt in two 246pt columns under `twocolumn` (and revtex4-2's `reprint`; REVTeX 4.0 has no such
+  // option), one column of 510pt otherwise; 11pt and 12pt type (`preprint`, `manuscript`, `checkin`, `aip`'s default:
+  // `revtex4_page`) set 468pt, in two 229pt columns where `twocolumn` or a `reprint` given before it sets two
+  // (`[preprint,twocolumn]`; review rev78x2 finding 4), a later `reprint` undoing it — the options as given, the last
+  // standing; `\onecolumngrid`/`\twocolumngrid` regions follow (revtex4_support_sty.rs). Witnesses 1702.02527,
+  // 2504.07193 (one column), 2308.02289 (absolute widths against the 246pt column), 2504.20901, 2504.06175
+  // (`\onecolumngrid` regions).
   {
     let reprint: &[&str] = if is_document_class("revtex4") { &[] } else { &["reprint"] };
     let preprint = matches!(
@@ -157,7 +158,7 @@ LoadDefinitions!({
       last_class_option(&[&["twocolumn", "onecolumn"], reprint].concat()),
       Some("twocolumn" | "reprint")
     );
-    let (column, text) = if preprint { (229.0, 468.0) } else { (246.0, 510.0) };
+    let (column, text) = revtex4_page(preprint);
     declare_panel_page(column, text, twocolumn)?;
   }
   // REVTeX's floats are centred (revtex4-2.cls:6770-6772, revtex4.cls:5355-5357
@@ -310,4 +311,52 @@ pub(crate) fn switch_off_author_block_after_maketitle() -> Result<()> {
   });
   AddToMacro!("\\lx@maketitle@body", "\\lx@revtex@maketitle@setters");
   Ok(())
+}
+
+/// REVTeX 4.x's page (column, text) in points for the document's options: the type size's file sets it (revtex4-2.cls
+/// :6355-6363 `\@process@pointsize` reads `<society><size>pt.rtx`) — aps10pt4-2.rtx:114-115 `\textwidth42.5pc`
+/// `\columnsep 1.5pc`, 510pt in two 246pt columns; aps11pt4-2.rtx/aps12pt4-2.rtx:119-120 `468pt`, `10pt`, 468pt in two
+/// 229pt (aip4-2.rtx:614-630 reads the aps files; revtex4's 10pt.rtx:94, 11pt.rtx/12pt.rtx:98, revtex4-1's alike), as
+/// pdflatex gives them. The size is the last of `10pt`/`11pt`/`12pt`, `preprint`/`manuscript`/`checkin` (12pt) and
+/// `reprint` (10pt): revtex4-1 and revtex4-2 run the options as given (`\@parse@class@options`, :6255-6270), revtex4 in
+/// their declaration order (revtex4.cls:3845-3898); none sets the society's default, 12pt for `aip` (aip4-2.rtx:643;
+/// revtex4-2's `sor`, `aapm` too), else aps's 10pt (aps4-2.rtx:551). `preprint` alone is what a binding reads where the
+/// size option is not known (`preprint`).
+pub(crate) fn revtex4_page(preprint: bool) -> (f64, f64) {
+  let large = if is_document_class("revtex4") {
+    matches!(
+      last_declared_class_option(&["checkin", "preprint", "manuscript", "10pt", "11pt", "12pt"]),
+      Some("checkin" | "preprint" | "manuscript" | "11pt" | "12pt")
+    )
+  } else if is_document_class("revtex4-1") || is_document_class("revtex4-2") {
+    let sizes = [
+      "10pt",
+      "11pt",
+      "12pt",
+      "preprint",
+      "manuscript",
+      "checkin",
+      "reprint",
+    ];
+    match last_class_option(&sizes) {
+      Some(size) => !matches!(size, "10pt" | "reprint"),
+      None => {
+        let societies: &[&str] = if is_document_class("revtex4-2") {
+          &["aip", "sor", "aapm"]
+        } else {
+          &["aip"]
+        };
+        given_class_options()
+          .iter()
+          .any(|option| societies.contains(&option.as_str()))
+      },
+    }
+  } else {
+    preprint
+  };
+  if large {
+    (229.0, 468.0)
+  } else {
+    (246.0, 510.0)
+  }
 }

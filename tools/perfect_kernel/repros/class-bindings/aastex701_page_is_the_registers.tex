@@ -1,0 +1,19 @@
+% mechanism: AASTeX 7.0.1's page (aastex701.cls:7168-7169 `\textwidth=7.1in`, `\columnsep=0.3125in`, :12664
+%   `\advance\columnsep6pt`; `modern` :13294 `\setlength{\textwidth}{6in}`) is declared (`declare_panel_page`): 513.117pt,
+%   in two 242.267pt columns where the grid turns two-column (`\twocolumngrid`, :4177; the first `\section` under
+%   `twocolumn`, :7605-7608); `modern` 433.62pt, in two of 202.518pt. The AASTeX binding withdrew REVTeX's page, so the
+%   registers were the kernel's 345pt. The guard swaps the class line for `[modern]{aastex701}`.
+% witness: synthetic (row TXWD; TWOCOLPAGE r2's `[twocolumn]{aastex701}` 345pt)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: body=513.11743pt/513.11743pt/513.11743pt
+%          grid=242.26653pt/242.26653pt/513.11743pt; modern 433.62pt, grid 202.5178pt
+% engines: rust MAIN1399: 345/345/345 at every site
+% expect:  0 errors, 0 warnings; pdflatex's sites
+% status:  RED (MAIN1399) -> GREEN (TXWD); guard `perfect_kernel_batchtxwd::an_aastex701_page_is_the_registers`
+% preload: ar5iv.sty
+\documentclass{aastex701}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\twocolumngrid
+B \W{grid}
+\end{document}

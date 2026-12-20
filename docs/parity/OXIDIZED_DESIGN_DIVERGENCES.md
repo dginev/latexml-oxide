@@ -25959,7 +25959,8 @@ row, `border="b l r t"`; mid-row `a & \input{rows_mid}\hline`, `\cline{1-2}`, bo
   article (:136, the copy 0908.0069 ships) and keeps longtable's check, so `aastex_cls.rs` sets
   `lx@revtex@longtable@by@class` before it loads the REVTeX binding, and `switch_longtable` returns.
 - aa.cls is two-column unless `onecolumn` or `referee` (v7.0 :57, :91, :1334-1345, 1402.5526's copy; v9.1 :70-77,
-  :170-176, :190, 2509.20613's), and sets every long table in one column, `\onecolumn#2\twocolumn`: v5-v7's
+  :170-176, :190, 2509.20613's; v8+ `referee` with a last `twocolumn` is two-column, TXWD), and sets every long table
+  in one column, `\onecolumn#2\twocolumn`: v5-v7's
   `\longtab{N}{…}`/`\longtabL{N}{…}` in place and `\onllongtab{N}{…}`/`\onllongtabL{N}{…}` at the document's end
   (v6.1 :931-940, 0801.4139's; v7.0 :958-965), v8.1's `\onllongtab{…}` (`\onllongfloat`) and `{longtab}` environment
   (`{Longtab}`, 1403.1122's :1372-1414), v9.1's `\longtab[…]{…}` (`\aalongfloat`, :1280-1299). The bindings do the
@@ -29411,9 +29412,9 @@ where pdflatex's is 229.5pt (article), 252pt (IEEEtran), 244pt (mnras). Since th
 axes sized `width=\columnwidth` raised "Dimension too large" at the 345pt line: 2112.06692, 2602.19673 and 2604.14869
 went from 501 errors and a Fatal to none, 1506.02515 (E=4), 2604.08953 (E=2) and 2412.03297 (E=3) to none.
 
-Two-column class bindings write their declared page (`declare_panel_page`, OD #885) into the registers: `\textwidth`
-the page and `\columnsep` = text − 2·column, so latex.ltx's halving gives the declared column exactly; a one-column
-declaration or a withdrawal (AASTeX over REVTeX) puts the binding's registers back. amsart, amsproc and amsbook under
+Class bindings write their declared page (`declare_panel_page`, OD #885) into the registers, in one column as in two
+(TXWD, below): `\textwidth` the page and `\columnsep` = text − 2·column, so latex.ltx's halving gives the declared
+column exactly; a withdrawal (AASTeX over REVTeX) puts the binding's registers back. amsart, amsproc and amsbook under
 `twocolumn` declare 360pt in two of 175pt (amsart.cls:231-232) and set `\@twocolumntrue` (:151-152); mnras sets
 `\@twocolumntrue` (mnras.cls:46). The standard classes set article.cls:627's 10pt `\columnsep`, also under a class
 that loads them (a raw `\LoadClass[twocolumn]{article}`, extarticle: 247.94499pt at a 7in text); a two-column page
@@ -29428,8 +29429,17 @@ register, subcaption.sty:293-300), where its `{\columnwidth}` placeholder made a
 the column.
 
 A two-column bound class that declares no page and keeps the kernel's 345pt is not halved: its real page is not
-known (extarticle's is 469pt), so the registers keep the text width and one `Info:page:twocolumn` line names the
-class; such classes are declared one by one from pdflatex's values.
+known (quantumarticle's: TeX Live 2025's pdflatex cannot set the 2022 class), so the registers keep the text width and
+one `Info:page:twocolumn` line names the class; such classes are declared one by one from pdflatex's values.
+
+TXWD (DG 2026-12-18): a one-column declared page is the registers too, each pdflatex's: IEEEtran `onecolumn` 516pt
+(IEEEtran.cls:1734-1811); mnras 508pt (:606-610), `referee` 468pt (:83-86, :616-617; with `twocolumn` two of 224pt,
+geometry :117), `landscape` 682pt in two of 331pt (:612-615); amsart/amsproc/amsbook 360pt (amsart.cls:231-232,
+amsbook.cls:202-203); REVTeX by type size (`revtex4_page`: 510pt at 10pt, 468pt at 11/12pt, `preprint`, `aip`); AASTeX
+7.0.1 and 6.x 513.117pt, `modern` 433.62pt (aastex701.cls:7168-7169, :13294; aastex631.cls:594-595, :6886), two columns
+by the last declared column option (:164-181; aastex6.cls:145), a shipped `aastex.cls` by its `\ProvidesClass`; AASTeX
+5.x `twocolumn` two of 229.877pt (aastex.cls 5.2:115-116); aa `referee` 392.648pt (v7.0 :1334-1338; v8+ or no copy with
+a last `twocolumn` two of 190.633pt); extsizes by size file (size14.clo:61-78). Guards `perfect_kernel_batchtxwd::*`.
 
 MULTICOLGEOM: `{multicols}{n}` sets `\hsize`, `\linewidth` and `\columnwidth` to its column in the environment's group
 (multicol.sty:286-291: the line less (n-1)`\columnsep`, divided by n; pdflatex 109.75pt in a two-column article), its
