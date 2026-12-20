@@ -783,19 +783,9 @@ impl Expandable {
   /// Guards: `scanner_status::*`.
   fn read_call_arguments(&self, parms: &Parameters) -> Result<Option<Vec<ArgWrap>>> {
     let cs = get_current_token().unwrap_or(self.cs);
-    let matching = crate::gullet::set_scanner_status_checking_par(
-      crate::gullet::ScannerStatus::Matching,
-      Some(cs),
-      self.checks_par,
-    );
-    let args = parms.read_macro_arguments(Some(self))?;
-    match matching.end_taking_runaway_argument() {
-      None => Ok(args),
-      Some(runaway) => {
-        crate::gullet::abandon_runaway_call(cs, self.is_long, self.checks_par, runaway)?;
-        Ok(None)
-      },
-    }
+    crate::gullet::read_call_arguments_of(cs, self.is_long, self.checks_par, || {
+      parms.read_macro_arguments(Some(self))
+    })
   }
 
   pub fn new(

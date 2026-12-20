@@ -792,6 +792,8 @@ mod perfect_kernel_batchlostf;
 mod perfect_kernel_batchlrdisplay;
 /// LSTESCAPELEAK: a listings escape's mouth has no line ends; no `\endlinechar=-1` leaks past a group it leaves open.
 mod perfect_kernel_batchlstescapeleak;
+/// LSTKVEOF: a key list cut off by the end of a file ends as the user's call's runaway, `\lstinline` named.
+mod perfect_kernel_batchlstkveof;
 /// LTCHECKFREE: a paper's own longtable keeps its own `{longtable}`, with its column check or without it (OD #731
 /// rule 15).
 mod perfect_kernel_batchltcheckfree;

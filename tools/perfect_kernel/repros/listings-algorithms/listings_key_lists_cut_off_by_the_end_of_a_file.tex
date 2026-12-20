@@ -1,0 +1,34 @@
+% witness: synthetic (row LSTKVEOF; the siblings of lstlisting_options_cut_off_by_the_end_of_a_file.tex)
+% oracle:  pdflatex (TL 2025) 4 `!`: "File ended while scanning use of" \lstset@ (a value cut inside its braces),
+%          \\lst@inputlisting, \lstenv@testopt@ (a `\lstnewenvironment`; then "\begin{code} … ended by
+%          \end{document}"); every paragraph's text kept
+% engines: rust base MAIN1407: 101 errors, `Fatal:TooManyErrors` at the first file, the rest of the document lost
+% expect:  one Error per cut list, each call abandoned; no Fatal; the text after each `\input` kept
+% status:  GREEN (LSTKVEOF)
+% row:     errors 3
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `>Before words. One. Two. Three. After words.</p>`
+% row:     lacks `ltx_lstlisting`
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{code}[1][]{\lstset{#1}}{}
+\begin{filecontents*}[overwrite]{lstkveof-a.tex}
+One.
+\lstset{basicstyle={\ttfamily
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lstkveof-b.tex}
+Two.
+\lstinputlisting[caption=x,
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lstkveof-c.tex}
+Three.
+\begin{code}[caption=x,
+\end{filecontents*}
+\begin{document}
+Before words.
+\input{lstkveof-a}
+\input{lstkveof-b}
+\input{lstkveof-c}
+After words.
+\end{document}

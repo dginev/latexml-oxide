@@ -53,8 +53,9 @@ LoadDefinitions!({
       skip_missing,
       hook_missing: None,
     });
-    keyvals.read_from(T_END!(), false)?;
-    Ok(keyvals.set_keys_expansion())
+    // keyval.sty's `\setkeys#1#2` reads the list as its argument: cut off by the end of a file, the call is abandoned.
+    let read = read_call_arguments_of(T_CS!("\\setkeys"), false, false, || keyvals.read_from(T_END!(), false).map(Some))?;
+    Ok(if read.is_some() { keyvals.set_keys_expansion() } else { Tokens!() })
   }
 
   DefMacro!("\\ltx@setkeys@warn{}", sub[(keyset_tks)] {
