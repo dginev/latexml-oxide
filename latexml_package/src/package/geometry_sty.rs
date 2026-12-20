@@ -221,7 +221,6 @@ LoadDefinitions!({
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
 \def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
-\AtBeginDocument{\edef\Gm@restore@pkg{\Gm@savepage}}
 \def\restoregeometry{\Gm@restore@pkg}
 \def\savegeometry#1{\expandafter\edef\csname Gm@restore@@#1\endcsname{\Gm@savepage}}
 \def\loadgeometry#1{\@ifundefined{Gm@restore@@#1}{\PackageError{geometry}{\string\loadgeometry : name `#1'
@@ -246,6 +245,9 @@ LoadDefinitions!({
 \Gm@recalc
 \Gm@adjustpaper
 \Gm@svgpage
+% geometry.sty:1006-1007: the page is set (\Gm@process) before the hook that saves it, which runs at once when the
+% package loads in the begin-document hook or the body (pdfreview.sty:545-548).
+\AtBeginDocument{\edef\Gm@restore@pkg{\Gm@savepage}}
 
 \makeatother"#);
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a

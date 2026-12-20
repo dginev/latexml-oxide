@@ -1,0 +1,18 @@
+% witness: synthetic sibling of picture_sty_braced_dimension_coordinate_header_graph.tex (the kernel, no picture.sty)
+% oracle:  pdflatex 0 `!`; each braced item is `\dimexpr<item>\unitlength\relax` (latex.ltx:16766-16767, :16793):
+%          `{10pt}` 10pt, `{1em}` 10pt, `{2\unitlength}` 2 units, `{}` 1 unit, `{-1.5}` -1.5 units
+% engines: rust (134f9007fed) = 8 errors, the first and third \multiput lost
+% expect:  0 E; at \unitlength=2pt: (10pt,10pt) (20pt,10pt) (-3pt,5pt) (4pt,2pt)
+% status:  RED (134f9007fed) -> GREEN (TLMANREG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<picture fill="none" height="40.0pt" stroke="none" unitlength="2.0pt" width="100.0pt" xml:id="p1.pic1"> <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(13.84,13.84)"> <line points="0,0 13.84,0" stroke="#000000" stroke-width="0.4"/> </g> <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(27.67,13.84)"> <line points="0,0 13.84,0" stroke="#000000" stroke-width="0.4"/> </g> <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(-4.15,6.92)"> <line points="0,0 0,11.07" stroke="#000000" stroke-width="0.4"/> </g> <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(5.53,2.77)"> <circle fill="none" r="2.77" stroke="#000000" stroke-width="0.4" x="0" y="0"/> </g> </picture>`
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{2pt}
+\begin{picture}(50,20)
+\multiput({10pt},{5})({1em},{0}){2}{\line(1,0){5}}
+\multiput({-1.5},{2.5})(1,0){1}{\line(0,1){4}}
+\multiput({2\unitlength},{})(0,0){1}{\circle{2}}
+\end{picture}
+\end{document}
