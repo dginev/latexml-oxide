@@ -1,0 +1,19 @@
+% witness: synthetic, the sibling of index-bib/hyperref_cite_label_end_is_an_xspace_exception with xspace loaded
+%          after hyperref: hyperref adds its exceptions at `\begin{document}` (hyperref.sty:4068-4076)
+% oracle:  pdflatex (TL 2025, 2 passes) 0 errors, "See [Lee] here."
+% engines: rust XYREGR r1-r4 refnum "Lee "
+% expect:  0 errors, 0 warnings; the refnum "Lee"
+% status:  RED (XYREGR r4) -> GREEN (XYREGR r5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">Lee</tag>`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{xspace}
+\begin{document}
+See \cite{t} here.
+\begin{thebibliography}{K}
+\bibitem[Lee\xspace]{t} J. Lee. Title.
+\end{thebibliography}
+\end{document}

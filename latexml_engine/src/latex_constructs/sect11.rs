@@ -804,7 +804,9 @@ pub(crate) fn load() -> Result<()> {
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
-        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END) {
+        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END)
+          && x_equals(&T_CS!("\\bibcite"), &T_CS!(BIBCITE_LABEL_END_BIBCITE))
+        {
           printed_by_cite.extend(end.unlist());
         }
         printed_by_cite.push(T_END!());
@@ -1815,7 +1817,10 @@ pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
 
 /// The tokens a `\cite` typesets right after the label, set by a `\bibcite` that adds them: hyperref's link text ends
 /// `#3\Hy@xspace@end` (hyperref.sty:7439-7448, hpdftex.def:396-405), which a label's last `\c` reads (1611.08415).
+/// Appended only while `\bibcite` means [`BIBCITE_LABEL_END_BIBCITE`], the `\bibcite` that set them.
 pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
+/// The `\bibcite` that set [`BIBCITE_LABEL_END`]; a later `\bibcite` (a user's, apacite's) prints the bare label.
+pub const BIBCITE_LABEL_END_BIBCITE: &str = "\\lx@bibcite@label@end@bibcite";
 
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
 const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";
