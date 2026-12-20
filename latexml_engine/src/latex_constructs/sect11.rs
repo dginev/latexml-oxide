@@ -804,6 +804,9 @@ pub(crate) fn load() -> Result<()> {
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
+        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END) {
+          printed_by_cite.extend(end.unlist());
+        }
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
         for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")), label_can_act(&Revert!(tag)))? {
@@ -1809,6 +1812,10 @@ pub(crate) fn load() -> Result<()> {
 /// Set by the binding of a class whose `\@lbibitem` never typesets the `\bibitem`'s label (pasj00.cls:1536-1559,
 /// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
 pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
+
+/// The tokens a `\cite` typesets right after the label, set by a `\bibcite` that adds them: hyperref's link text ends
+/// `#3\Hy@xspace@end` (hyperref.sty:7439-7448, hpdftex.def:396-405), which a label's last `\c` reads (1611.08415).
+pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
 
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
 const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";

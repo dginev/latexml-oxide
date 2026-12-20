@@ -14,7 +14,8 @@ use latexml_core::{
 };
 use latexml_engine::{
   latex_constructs::{
-    BIBITEM_LABEL_UNTYPESET, external_label_field, external_label_tex, external_ref_properties_with,
+    BIBCITE_LABEL_END, BIBITEM_LABEL_UNTYPESET, external_label_field, external_label_tex,
+    external_ref_properties_with,
   },
   setup_binding_language::{accent_composite, accent_inner_name},
 };
@@ -170,9 +171,15 @@ LoadDefinitions!({
   define_hypersetup()?;
 
   // hyperref.sty:7439-7473, at load unless `\hyper@nopatch@bib` or natbib's `\NAT@parse` is defined: its `\@lbibitem`
-  // typesets `\@BIBLABEL{#1}`, so a class's untypeset label (pasj00_cls.rs) is typeset text again, with TeX's errors.
+  // typesets `\@BIBLABEL{#1}`, so a class's untypeset label (pasj00_cls.rs) is typeset text again, with TeX's errors;
+  // its `\bibcite` links a `\cite`'s label, which the driver ends `\Hy@xspace@end` (hpdftex.def:404; 1611.08415).
   if !is_defined("\\hyper@nopatch@bib") && !is_defined("\\NAT@parse") {
     assign_value(BIBITEM_LABEL_UNTYPESET, false, Some(Scope::Global));
+    assign_value(
+      BIBCITE_LABEL_END,
+      Tokens!(T_CS!("\\Hy@xspace@end")),
+      Some(Scope::Global),
+    );
   }
 
   // The PDF info-string macros hyperref keeps beside the keyvals
