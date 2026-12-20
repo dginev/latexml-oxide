@@ -1275,6 +1275,8 @@ mod perfect_kernel_batchups1;
 mod perfect_kernel_batchurldoiprovb;
 /// VARW: a varwidth box measures its widest line (algxpar-doc, 2401.12710); KNOWN_PERL_ERRORS #1234.
 mod perfect_kernel_batchvarw;
+/// VERBSTYTAB: a tab in verbatim.sty's readers is an obeyed space, `␣` under `{verbatim*}` (1605.07330).
+mod perfect_kernel_batchverbstytab;
 /// VREFCLEV: after varioref, cleveref's `\vref` family are the binding's page-less `\cref` forms (OD #1144).
 mod perfect_kernel_batchvrefclev;
 mod perfect_kernel_batchw3ra;

@@ -6358,6 +6358,8 @@ touches `^^I`, so a tab is a space in verbatim. Trigger:
 `\begin{verbatim}\nx\n\end{verbatim} same \verb|z| y.`. Rust: the remainder
 is re-read from a lazy raw mouth; tabs become spaces. Guard:
 `perfect_kernel_batch54::verb_on_the_endverbatim_line_scans_raw`.
+Perl's verbatim.sty binding (`verbatim.sty.ltxml:102`, `ExplodeText`) prints a tab as `Ψ` too, and its `{verbatim*}`
+shows no `␣`; Rust: `verbatim_sty.rs` `explode_verbatim_line`, guards `perfect_kernel_batchverbstytab` (1605.07330).
 
 ## 166. `\marginnote` is one macro-argument layer short (Rust fixes)
 

@@ -83,8 +83,39 @@ LoadDefinitions!({
   DefMacro!(
     T_CS!("\\verbatim*"),
     None,
-    TokenizeInternal!("\\begingroup\\@verbatim\\lx@verbatim@\\verbatim@start")
+    TokenizeInternal!(
+      "\\begingroup\\@verbatim\\@setupverbvisiblespace\\@vobeyspaces\\lx@verbatim@\\verbatim@start"
+    )
   );
+  // verbatim.sty:48-52 (a format with latex.ltx:15430-15434's `\@vobeytabs`, LaTeX >= 2023-11): the obeyed space also
+  // makes the tab active, its meaning `\@xobeytab` (`\dospecials` made it other); the kernel's one keeps its breaks.
+  // Saved once, as verbatim.sty:43 loads once: a second load (`\input{verbatim.sty}`) would save the wrapper itself.
+  if lookup_meaning(&T_CS!("\\@vobeytabs")).is_some()
+    && lookup_meaning(&T_CS!("\\lx@verbatim@kernel@vobeyspaces")).is_none()
+  {
+    Let!("\\lx@verbatim@kernel@vobeyspaces", "\\@vobeyspaces");
+    DefMacro!(
+      "\\@vobeyspaces",
+      "\\lx@verbatim@kernel@vobeyspaces\\@vobeytabs"
+    );
+  }
+  // verbatim.sty:86 `\@setupverbvisiblespace\@vobeyspaces` (latex.ltx:15474-15485): the lines read in this group
+  // print a space or tab as `␣` (`explode_verbatim_line`).
+  DefPrimitive!("\\lx@verbatim@visiblespace", {
+    AssignValue!("verbatim@visiblespace" => true, Some(Scope::Local));
+  });
+  // A class's copy of verbatim.sty:85-87 runs `\@setupverbvisiblespace`: it sets the flag too, as this binding reads a
+  // line's spaces as space tokens, not the active space whose `\@xobeysp` it lets to `\asciispace` (else U+00A0).
+  if lookup_meaning(&T_CS!("\\lx@verbatim@kernel@setupverbvisiblespace")).is_none() {
+    Let!(
+      "\\lx@verbatim@kernel@setupverbvisiblespace",
+      "\\@setupverbvisiblespace"
+    );
+    DefMacro!(
+      "\\@setupverbvisiblespace",
+      "\\lx@verbatim@visiblespace\\lx@verbatim@kernel@setupverbvisiblespace"
+    );
+  }
   DefMacro!("\\endverbatim", "\\lx@end@verbatim@\\endgroup");
   DefMacro!(
     T_CS!("\\endverbatim*"),
@@ -153,6 +184,7 @@ LoadDefinitions!({
   DefMacro!("\\verbatim@readfile {}", sub[(file)] {
     let name = do_expand(file)?.to_string();
     let trimmed = name.trim().trim_matches('"');
+    let visible = lookup_bool("verbatim@visiblespace");
     if let Some(content) = read_virtual_file(trimmed) {
       let mut tokens = Vec::new();
       tokens.push(T_CS!("\\verbatim@startline"));
@@ -160,7 +192,7 @@ LoadDefinitions!({
         tokens.extend(
           Invocation!(
             T_CS!("\\verbatim@addtoline"),
-            vec![Tokens::new(ExplodeText!(line.to_string()))]
+            vec![Tokens::new(explode_verbatim_line(line, visible))]
           )
           .unlist(),
         );
@@ -188,7 +220,7 @@ LoadDefinitions!({
             tokens.extend(
               Invocation!(
                 T_CS!("\\verbatim@addtoline"),
-                vec![Tokens::new(ExplodeText!(line))]
+                vec![Tokens::new(explode_verbatim_line(&line, visible))]
               )
               .unlist(),
             );
@@ -206,47 +238,23 @@ LoadDefinitions!({
     }
   });
 
-  DefMacro!("\\verbatiminput {}", sub[(file)] {
+  // verbatim.sty:207-217: `\verbatiminput` runs its setup (`*`: `\@setupverbvisiblespace`), then `\verbatim@readfile`,
+  // so a line's tab is read under the setup's catcode, not the caller's (`\verbatim@readfile` explodes when expanded).
+  DefMacro!("\\verbatiminput OptionalMatch:* {}", sub[(star, file)] {
     // Expand the argument (`\verbatiminput{\jobname.tmp}`) and serve
     // in-memory filecontents/VerbatimOut captures before touching disk.
-    let name = do_expand(file)?.to_string();
+    let name = do_expand(file.clone())?.to_string();
     let trimmed = name.trim().trim_matches('"');
-    if let Some(content) = read_virtual_file(trimmed) {
-      let mut tokens = Vec::new();
-      for line in content.lines() {
-        tokens.push(T_CS!("\\verbatim@startline"));
-        tokens.extend(Invocation!(T_CS!("\\verbatim@addtoline"),
-          vec![Tokens::new(ExplodeText!(line.to_string()))]).unlist());
-        tokens.push(T_CS!("\\verbatim@processline"));
-      }
-      return Ok(Tokens!(
-        T_CS!("\\begingroup"), T_CS!("\\@verbatim"),
-        T_CS!("\\frenchspacing"), T_CS!("\\@vobeyspaces"),
-        T_CS!("\\lx@verbatim@"), Tokens::new(tokens), T_CS!("\\lx@end@verbatim@"), T_CS!("\\endgroup")));
-    }
-    if let Some(path) = find_file(trimmed, None) {
-      reading_from_mouth(Mouth::create(&path, MouthOptions::default())?,
-            || -> Result<Tokens> {
-          let mut lines = Vec::new();
-          with_mouth_mut(|mouth_opt| if let Some(mouth) = mouth_opt {
-            while let Some(line) = mouth.read_raw_line(false) {
-              lines.push(line);
-            }
-          });
-          let mut tokens = Vec::new();
-          for line in lines.into_iter() {
-            tokens.push(T_CS!("\\verbatim@startline"));
-            tokens.extend(Invocation!(T_CS!("\\verbatim@addtoline"),
-              vec![Tokens::new(ExplodeText!(line))]).unlist());
-            tokens.push(T_CS!("\\verbatim@processline"));
-          }
-          Ok(Tokens!(
-            T_CS!("\\begingroup"), T_CS!("\\@verbatim"),
-            T_CS!("\\frenchspacing"), T_CS!("\\@vobeyspaces"),
-            T_CS!("\\lx@verbatim@"), tokens, T_CS!("\\lx@end@verbatim@"), T_CS!("\\endgroup"))
-          )
-        },
-      )
+    if read_virtual_file(trimmed).is_some() || find_file(trimmed, None).is_some() {
+      let setup = if star.is_some() {
+        Tokens!(T_CS!("\\@setupverbvisiblespace"), T_CS!("\\@vobeyspaces"))
+      } else {
+        Tokens!(T_CS!("\\frenchspacing"), T_CS!("\\@vobeyspaces"))
+      };
+      let read = Invocation!(T_CS!("\\verbatim@readfile"), vec![file]);
+      Ok(Tokens!(
+        T_CS!("\\begingroup"), T_CS!("\\@verbatim"), setup,
+        T_CS!("\\lx@verbatim@"), read, T_CS!("\\lx@end@verbatim@"), T_CS!("\\endgroup")))
     } else {
       // verbatim.sty:210-217 `\verbatim@input` = `\IfFileExists{#2}{…}{\typeout
       // {No file #2.}}`: a missing file is a message, not an error (msc.tex:287
@@ -328,16 +336,38 @@ fn read_verbatim_lines(first: Vec<Token>) -> Result<Tokens> {
     lines.pop();
   }
   let mut tokens = Vec::new();
+  let visible = lookup_bool("verbatim@visiblespace");
   if !first.is_empty() && lines.is_empty() {
     lines.push(String::new());
   }
   for (n, line) in lines.iter().enumerate() {
     let mut content = if n == 0 { first.clone() } else { Vec::new() };
-    content.extend(ExplodeText!(line));
+    content.extend(explode_verbatim_line(line, visible));
     tokens.push(T_CS!("\\verbatim@startline"));
     tokens.extend(Invocation!(T_CS!("\\verbatim@addtoline"), vec![Tokens::new(content)]).unlist());
     tokens.push(T_CS!("\\verbatim@processline"));
   }
   tokens.extend(Invocation!(T_CS!("\\end"), vec![T_OTHER!(env)]).unlist());
   Ok(Tokens::new(tokens))
+}
+
+/// A verbatim line's tokens; a tab follows its catcode as TeX's: other (`\dospecials`, moreverb.sty:26) keeps it, active
+/// runs its meaning (latex.ltx:15430-15434, moreverb.sty:42-60) unless it is the obeyed space's (`␣` under the flag), else
+/// a space. Never OT1 slot 9 `Ψ` (1605.07330, 1307.1223; Perl alike, KNOWN_PERL_ERRORS #165).
+fn explode_verbatim_line(line: &str, visible: bool) -> Vec<Token> {
+  let space = if visible { "\u{2423}" } else { " " };
+  let as_space = if visible { T_OTHER!(space) } else { T_SPACE!() };
+  let tab = match lookup_catcode('\t') {
+    Some(Catcode::OTHER) => T_OTHER!("\t"),
+    Some(Catcode::ACTIVE) if !x_equals(&T_ACTIVE!('\t'), &T_CS!("\\@xobeysp")) => T_ACTIVE!('\t'),
+    _ => as_space,
+  };
+  let mut tokens = Vec::with_capacity(line.len());
+  for (n, piece) in line.split('\t').enumerate() {
+    if n > 0 {
+      tokens.push(tab);
+    }
+    tokens.extend(ExplodeText!(piece.replace(' ', space)));
+  }
+  tokens
 }

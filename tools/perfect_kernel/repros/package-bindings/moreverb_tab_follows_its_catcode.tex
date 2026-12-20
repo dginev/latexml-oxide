@@ -1,0 +1,37 @@
+% A verbatim line's tab follows its catcode, as TeX reads it (latex.ltx:318-319 `\dospecials` makes it other,
+% :15430-15434 `\@vobeytabs` active): moreverb.sty:26's `\verbatimwrite` writes it (other), `\verbatimtabinput` and
+% `\listinginput` indent 8/16 columns; moreverb.sty:42-60's active tab stops set `{listing}` and `{verbatimtab}`;
+% `{listing*}` (no `\@vobeyspaces`) prints the other tab, OT1 slot 9 `Ψ`; with moreverb loaded a `{verbatim}` tab
+% only fills `\toks@`: nothing.
+% witness: synthetic (review of VERBSTYTAB, B1 and S2)
+% oracle:  pdflatex 0 errors: "        if x:", "                return 1" twice (numbered 1-2 the second time);
+%          "1 x       y", "2 ab              c"; "a   b", "abc d"; "1 pΨq"; "mn"
+% engines: rust MAIN1407 0/0/0: every tab `Ψ` except the read-back file's; VERBSTYTAB round 0: every tab one space,
+%          the written file's too, the tab stops dropped; Perl not run (no moreverb binding)
+% expect:  0 errors, 0 warnings; the tab stops as pdflatex (U+00A0 each); `{listing}`'s extra empty line 1 stays
+% mechanism: verbatim_sty.rs `explode_verbatim_line`, `\@vobeyspaces`
+% status:  RED (VERBSTYTAB round 0) -> GREEN (VERBSTYTAB round 1)
+\documentclass{article}
+\usepackage{moreverb}
+\begin{document}
+\begin{verbatimwrite}{\jobname-w.txt}
+	if x:
+		return 1
+\end{verbatimwrite}
+\verbatimtabinput{\jobname-w.txt}
+\listinginput{1}{\jobname-w.txt}
+\begin{listing}{1}
+x	y
+ab		c
+\end{listing}
+\begin{verbatimtab}[4]
+a	b
+abc	d
+\end{verbatimtab}
+\begin{listing*}{1}
+p	q
+\end{listing*}
+\begin{verbatim}
+m	n
+\end{verbatim}
+\end{document}

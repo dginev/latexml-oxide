@@ -1,0 +1,25 @@
+% A second load of verbatim.sty (`\input{verbatim.sty}`, `\InputIfFileExists{verbatim.sty}`, as a class or a
+% document does after `\usepackage{verbatim}`) changes nothing: verbatim.sty:43 `\@ifundefined{verbatim@@@}{}{\endinput}`.
+% The binding's wrappers of `\@vobeyspaces` and `\@setupverbvisiblespace` saved themselves on the reload and recursed.
+% witness: VERBSTYTAB round 2 review (q9, q10, q14)
+% oracle:  pdflatex 0 errors: "a␣b␣c", then "d e"
+% engines: rust VERBSTYTAB r2 Fatal:Timeout (PushbackLimit/Recursion), an empty document; MAIN1407 0/0 with Ψ for the tabs;
+%          Perl loads a binding once (Package.pm:2328-2330)
+% expect:  0 errors, 0 warnings; the verbatim lines as pdflatex prints them
+% mechanism: verbatim_sty.rs, the saved `\lx@verbatim@kernel@…` names set once
+% status:  RED (VERBSTYTAB r2) -> GREEN (VERBSTYTAB r3)
+\documentclass{article}
+\usepackage{verbatim}
+\makeatletter
+\input{verbatim.sty}
+\InputIfFileExists{verbatim.sty}{}{}
+\makeatother
+\RequirePackage{verbatim}
+\begin{document}
+\begin{verbatim*}
+a	b c
+\end{verbatim*}
+\begin{verbatim}
+d	e
+\end{verbatim}
+\end{document}

@@ -1,0 +1,19 @@
+% verbatim.sty:207-217 `\verbatiminput` runs its setup (`\frenchspacing\@vobeyspaces`; `*`: `\@setupverbvisiblespace
+% \@vobeyspaces`) and then reads the file, so a line's tab is the setup's obeyed space, not a user's active tab.
+% witness: VERBSTYTAB round 2 review (q17); moreverb's tab under `\verbatiminput` (row VERBINPUTEARLY)
+% oracle:  pdflatex 0 errors: "X[TAB]Y", then "p␣q", then "p q"
+% engines: rust VERBSTYTAB r2 "p[TAB]q" twice (the lines exploded before the setup ran); MAIN1407 "pΨq"
+% expect:  0 errors, 0 warnings; the verbatim lines as pdflatex prints them
+% mechanism: verbatim_sty.rs `\verbatiminput` = setup, then `\verbatim@readfile`
+% status:  RED (VERBSTYTAB r2) -> GREEN (VERBSTYTAB r3)
+\documentclass{article}
+\usepackage{verbatim}
+\begin{filecontents*}[overwrite]{\jobname-tab.txt}
+p	q
+\end{filecontents*}
+\begin{document}
+\catcode`\^^I=13 \def^^I{[TAB]}
+X	Y
+\verbatiminput*{\jobname-tab.txt}
+\verbatiminput{\jobname-tab.txt}
+\end{document}
