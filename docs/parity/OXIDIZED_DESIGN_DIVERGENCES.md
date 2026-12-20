@@ -29434,7 +29434,7 @@ amsbook.cls:202-203); REVTeX by type size (`revtex4_page`: 510pt at 10pt, 468pt 
 7.0.1 and 6.x 513.117pt, `modern` 433.62pt (aastex701.cls:7168-7169, :13294; aastex631.cls:594-595, :6886), two columns
 by the last declared column option (:164-181; aastex6.cls:145), a shipped `aastex.cls` by its `\ProvidesClass`; AASTeX
 5.x `twocolumn` two of 229.877pt (aastex.cls 5.2:115-116); aa `referee` 392.648pt (v7.0 :1334-1338; v8+ or no copy with
-`twocolumn` two of 190.633pt); extsizes by size file (size14.clo:61-78). Guards `perfect_kernel_batchtxwd::*`.
+a last `twocolumn` two of 190.633pt); extsizes by size file (size14.clo:61-78). Guards `perfect_kernel_batchtxwd::*`.
 
 MULTICOLGEOM: `{multicols}{n}` sets `\hsize`, `\linewidth` and `\columnwidth` to its column in the environment's group
 (multicol.sty:286-291: the line less (n-1)`\columnsep`, divided by n; pdflatex 109.75pt in a two-column article), its

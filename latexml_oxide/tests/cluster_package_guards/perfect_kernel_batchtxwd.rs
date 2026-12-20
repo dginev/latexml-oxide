@@ -345,11 +345,9 @@ fn a_shipped_aastex6x_page_follows_its_declared_class() {
   }
 }
 
-/// `referee` sets the page one column and narrower: mnras 468pt (mnras.cls:83-86, :616-617), two 224pt columns where a
-/// `twocolumn` is given with it (geometry reads it, :117); mnras `landscape` 682pt in two of 331pt; aa 392.648pt, where a
-/// v8+ aa.cls (or none) with a last `twocolumn` is two columns of 190.633pt (v8.3 :160-180, :193) and a v7 one stays one
-/// column (v7.0 :1334-1338). Red (62432f501aa: mnras 508pt in two of 244pt, aa 523.531pt in two of 256.075pt; e96d238feae:
-/// aa `[referee,twocolumn]` one column of 392.648pt). Repro class-bindings/referee_page_is_one_column.
+/// `referee` is one column: mnras 468pt (mnras.cls:83-86, :616-617; two of 224pt with `twocolumn`, :117; `landscape`
+/// 682pt), aa 392.648pt, a v8+ aa.cls (or none) with a last `twocolumn` two of 190.633pt (v8.3 :160-180, :193), v7 one.
+/// Red 62432f501aa (mnras 508pt, aa 523.531pt), e96d238feae (aa one). Repro class-bindings/referee_page_is_one_column.
 #[test]
 fn a_referee_page_is_one_column() {
   let tex = repro!("class-bindings/referee_page_is_one_column.tex");
@@ -417,10 +415,9 @@ fn a_referee_page_is_one_column() {
   }
 }
 
-/// AASTeX 5.x passes a `twocolumn` to article after its `onecolumn` (aastex.cls 5.2:115-116, 0908.0069's copy): two
-/// columns of 229.877pt (article's 10pt `\columnsep`) in 469.755pt, in either order; `preprint2` keeps its 216.81pt
-/// (:2035 `\columnsep{0.5in}`). A shipped 5.x copy (abridged, no `\gridline`); pdflatex on the paper's. Red
-/// (e96d238feae: one column of 469.755pt).
+/// AASTeX 5.x passes `twocolumn` to article after `onecolumn` (aastex.cls 5.2:115-116, 0908.0069's copy): two of
+/// 229.877pt in 469.755pt in either order; `preprint2` keeps 216.81pt (:2035). An abridged 5.x copy; pdflatex on the
+/// paper's. Red (e96d238feae: one column of 469.755pt).
 #[test]
 fn an_aastex5_twocolumn_page_is_two_columns() {
   let tex = repro!("class-bindings/referee_page_is_one_column.tex");
