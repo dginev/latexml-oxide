@@ -1,0 +1,14 @@
+% witness: synthetic (LOOP423C4 review r2, c03), the amsmath cell sibling of endgroup_brace_debt_keeps_binding_tail
+% oracle:  tex.web §1064-1065: after the inserted `}` the author's second `\endgroup` meets the cell's math shift
+%          group and gets "Missing $ inserted"; pdflatex 47 `!`, the alignment in pieces
+% engines: rust main 134f9007fed: 1 error, both rows whole; LOOP423C4 r2-r3: 15 errors, 6 warnings, "y" lost and
+%          "z = w" as text; LOOP423C4 r4: main's (no `}` inserted for a `\begingroup` inside math)
+% expect:  main's rows whole
+% status:  RED (LOOP423C4 r2) -> GREEN (LOOP423C4 r4; no guard of its own: the align row of
+%          endgroup_in_math_closes_its_begingroup takes the same path)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align}x\begingroup{a\endgroup b}c\endgroup &= y\\ z&=w\end{align}F
+\end{document}

@@ -5176,8 +5176,16 @@ when the top frame is an inline or display math switch, it reports "Missing $
 inserted", pushes `$` (or `$$`) and the closer back onto the input, and returns;
 the `$` closes the math through the ordinary `\lx@dollar@default` path and the
 `\endgroup` then matches its group. `}`/`\egroup` keep TeX's §1069 shape (the
-brace is dropped, math stays open) and every non-math mode switch keeps Perl's
-behaviour.
+brace is dropped, math stays open).
+**`}` too** (LOOP423C4): an `\endgroup` read where every group down to a `\begingroup` group is a `{`/`\bgroup` group
+or a box command's box (`stomach::BOX_GROUP`), each closing back to the next one's reader (recorded token-stack depths),
+gets "Missing } inserted" and `}` `\endgroup` read again, once per frame (Perl pops nothing: pgfplots' empty legend
+`\matrix` in 2109.10302, 1709.04302, 2010.06992 looped to a Fatal); a binding's reader between, a nested consumer (K9),
+a cell, a `\begingroup` inside math (its own `\endgroup` would meet the math shift) or no `\begingroup` keeps Perl's
+one Error. The author's `}` is then owed (#530): outside math, met at a frame its reader did not open (`\emph`'s,
+`\title`'s), it is deleted, a Warning, and the binding keeps its argument's tail. Guards: `boxes-groups` rows
+`endgroup_meets_*`, `endgroup_brace_debt_*`, `endgroup_in_{caption,section_title}_keeps_one_error`,
+`endgroup_in_math_closes_its_begingroup`, `right_debt_brace_closes_a_math_field`.
 **Why**: kernel-quality; TeX's own recovery, one diagnostic instead of a cascade,
 and the document tree stays well-formed.
 **Witnesses**: `tools/perfect_kernel/repros/boxes-groups/endgroup_open_math_off_save.tex`,

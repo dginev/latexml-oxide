@@ -1,0 +1,24 @@
+% witness: synthetic (LOOP423C4 review r3, B-A: s01, s02, s09), the formula sibling of endgroup_meets_brace_group_inserts_brace
+% oracle:  tex.web §1064-1065: TeX inserts the `}`, then the author's second `\endgroup` meets the math shift group
+%          ("Missing $ inserted", §1065), the formula in pieces; pdflatex 60 `!`, "A xabcdE", "xabc d(1)", "z=w".
+%          Ours keeps Perl's one Error: a `}` inserted there would leave that `\endgroup` to break the formula
+% engines: rust main 134f9007fed: 1 error each, formulas whole; LOOP423C4 r3: 23 errors, 8 warnings, "d", "E" and
+%          the equation number lost from the formulas
+% expect:  3 errors, 0 warnings; the three formulas whole
+% status:  RED (LOOP423C4 r3) -> GREEN (LOOP423C4 r4)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="x{ab}cd" text="x * a * b * c * d" xml:id="p1.m1">`
+% row:     has `<Math mode="display" tex="x{ab}cd" text="x * a * b * c * d" xml:id="S0.E1.m1">`
+% row:     has `<Math tex="\displaystyle x={ab}cy" text="x = a * b * c * y" xml:id="S0.E2.m3">`
+% row:     has `<Math tex="\displaystyle z=w" text="z = w" xml:id="S0.E3.m3">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $x\begingroup{a\endgroup b}c\endgroup d$ E
+
+\begin{equation}x\begingroup{a\endgroup b}c\endgroup d\end{equation}E
+
+\begin{align}x&=\begingroup{a\endgroup b}c\endgroup y\\ z&=w\end{align}F
+\end{document}

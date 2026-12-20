@@ -104,6 +104,8 @@ fn predigest_list_in_mode(
     // instead: `egroup` reports and drops it (tex.web §1069
     // `extra_right_brace`) and the box goes on to its own `}`.
     let own_frame = current_frame_id();
+    // An `\endgroup` this loop invokes in the box's own frame gets the box's `}` (stomach.rs `BOX_GROUP`).
+    assign_frame_value(BOX_GROUP, Stored::Int(token_stack_depth() as i64));
     new_local_box_list(); // Perl: local @LaTeXML::LIST = ()
     // The box's contents are digested outside any number scan in progress
     // (`gullet::NumberScan::suspend`, as `stomach::digest` does): this loop is

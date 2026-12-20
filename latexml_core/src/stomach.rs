@@ -1646,6 +1646,7 @@ pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<()> {
 
 pub fn bgroup() {
   push_stack_frame(false);
+  record_group_depth();
   // Perl's bgroup does NOT touch $ALIGN_STATE — it's tracked only at the scan level
   // (in read_token/read_x_token). The scan-level tracking in gullet.rs is sufficient.
 }
@@ -1729,6 +1730,7 @@ pub fn begingroup() {
     eprintln!("[trace] begingroup pre-depth={depth} tok={tok} at {}", loc);
   }
   push_stack_frame(true);
+  record_group_depth();
 }
 /// End a level of binding by popping the last stack frame,
 /// undoing whatever bindings appeared there.
@@ -1828,12 +1830,13 @@ pub fn endgroup() -> Result<()> {
       gullet::unread(Tokens::new(toks));
       return Ok(());
     }
+    // tex.web §1064-1065: a box whose reader invoked this `\endgroup` gets its `}` where only read boxes and `{`
+    // groups stand above a `\begingroup` (2109.10302, 1709.04302, 2010.06992: pgf's empty legend `\matrix`); for a
+    // nested consumer it doubled the count (modernposter, dsptricks; msc's root was `\globaldefs`, state.rs).
+    if insert_missing_brace_before_endgroup()? {
+      return Ok(());
+    }
     // Don't pop if there's an error; maybe we'll recover?
-    // Settled dead end (K9): inserting the box's `}` here (tex.web §1064
-    // `off_save`) reaches whichever nested consumer is reading, not the box
-    // reader that owns the frame, and only doubled the count (modernposter,
-    // dsptricks); the `\globaldefs` bookkeeping exemption was the real msc
-    // root (state.rs `assign_local_unconditional`).
     // Perl Stomach.pm:367-369: currentFrameMessage is a SEPARATE detail.
     Error!(
       "unexpected",
@@ -1850,6 +1853,10 @@ pub fn endgroup() -> Result<()> {
     if let Some(closer) = get_current_token()
       && close_environment_frame(closer, true)?
     {
+      return Ok(());
+    }
+    // A `{`/`\bgroup` group the document opened: its `}` first (tex.web §1064-1065).
+    if insert_missing_brace_before_endgroup()? {
       return Ok(());
     }
     // or group was opened with \bgroup
@@ -4102,9 +4109,10 @@ pub fn end_inside_groups() { ENDS_INSIDE_GROUPS.with(|count| count.set(count.get
 pub fn ends_inside_groups() -> u64 { ENDS_INSIDE_GROUPS.with(Cell::get) }
 
 /// The closers a frame owes: `off_save` (tex.web §1064-1065, latexml_engine tex_math.rs `left_right_group`) inserted
-/// a `}` or `\endgroup` for a `\right`/`\middle` that met this group, so the author's own closer, when it comes, has
-/// already been used. The debt is a frame value; at every pop it moves to the frame then innermost
-/// ([`pop_stack_frame`]), so it follows the stack to wherever that closer arrives. OXIDIZED_DESIGN #530.
+/// a `}` or `\endgroup` for a `\right`/`\middle` (or a `}` for an `\endgroup`, [`endgroup`]) that met this group, so
+/// the author's own closer, when it comes, has already been used. The debt is a frame value; at every pop it moves to
+/// the frame then innermost ([`pop_stack_frame`]), so it follows the stack to wherever that closer arrives.
+/// OXIDIZED_DESIGN #530.
 pub const OWED_BRACES: &str = "lx@owed@braces";
 /// Bound in an alignment cell's frame while its template's `{` (`$\displaystyle{##}$`) is open — latexml_engine
 /// tex_box.rs `\lx@template@bgroup`/`\lx@template@egroup`; a `}` that would close the frame closes it
@@ -4220,6 +4228,133 @@ fn off_save_closer_at(n: usize) -> Option<Token> {
 /// has its own callers, `insert_missing_right_before`). OXIDIZED_DESIGN #553.
 pub fn off_save_closer() -> Option<Token> {
   off_save_closer_at(0).filter(|closer| *closer != T_CS!("\\right"))
+}
+
+/// Marks a box's own frame, opened by the box reader (latexml_engine base_utilities boxes_lists.rs), with the depth of
+/// the stack of tokens being invoked there, the depth of the box's reader, for the `}` an `\endgroup` gets ([`endgroup`]).
+pub const BOX_GROUP: &str = "lx@box@group";
+/// The depth of the stack of tokens being invoked when a `{`/`\bgroup` or `\begingroup` group opened, the token itself
+/// on top ([`endgroup_inserts_brace`]).
+const GROUP_DEPTH: &str = "lx@group@depth";
+/// Bound on a frame for which an `\endgroup` has had its `}` inserted ([`endgroup`]): one insertion per group.
+const OFF_SAVE_BRACE_INSERTED: &str = "lx@off@save@brace";
+
+fn record_group_depth() {
+  // GROUP_DEPTH, pinned.
+  assign_frame_value_sym(
+    crate::pin!("lx@group@depth"),
+    Stored::Int(token_stack_depth() as i64),
+  );
+}
+
+/// The depth a frame's group recorded under `key` ([`BOX_GROUP`], [`GROUP_DEPTH`]).
+fn frame_depth(key: &str, n: usize) -> Option<usize> {
+  if !is_value_bound(key, Some(n)) {
+    return None;
+  }
+  match value_in_frame(key, n) {
+    Some(Stored::Int(depth)) => usize::try_from(depth).ok(),
+    _ => None,
+  }
+}
+
+/// Whether an `\endgroup` met now gets the `}` tex.web §1064-1065 `off_save` inserts (once per frame): from the
+/// innermost frame out, `{` groups and boxes ([`BOX_GROUP`]) whose `}` returns to the reader of the next frame, down to
+/// the `\begingroup` group. Otherwise Perl's Error: a frame LaTeXML's machinery opened, or a binding's reader, is between.
+fn endgroup_inserts_brace() -> bool {
+  if is_value_bound(OFF_SAVE_BRACE_INSERTED, Some(0)) {
+    return false;
+  }
+  // The depth of the reader that met the `\endgroup`, then of the one each closed group returns to; past a box only
+  // an upper bound (the box command's own reader is below its box's, `\setbox0\hbox{…}`).
+  let Some(mut reader) = token_stack_depth().checked_sub(1) else {
+    return false;
+  };
+  let mut exact = true;
+  let reads_here = |depth: usize, reader: usize, exact: bool| {
+    if exact {
+      depth == reader
+    } else {
+      depth <= reader
+    }
+  };
+  let mut reaches = false;
+  let mut n = 0;
+  while n < get_frame_depth() {
+    if is_value_bound("BOUND_MODE", Some(n)) {
+      // A box the reader reads, inside its box command's own mode frame; a constructor's box argument (`\caption`'s
+      // `\@@toccaption`) has none: TeX reads it as a macro's, which no `}` ends (endgroup_in_caption_keeps_one_error).
+      let Some(depth) = frame_depth(BOX_GROUP, n).filter(|d| reads_here(*d, reader, exact)) else {
+        break;
+      };
+      let initiator = value_in_frame("groupInitiator", n);
+      if initiator.is_none()
+        || n + 1 >= get_frame_depth()
+        || !is_value_bound("BOUND_MODE", Some(n + 1))
+        || is_value_bound(BOX_GROUP, Some(n + 1))
+        || value_in_frame("groupInitiator", n + 1) != initiator
+      {
+        break;
+      }
+      (reader, exact) = (depth.saturating_sub(1), false);
+      n += 2;
+      continue;
+    }
+    // A `{` group reads its material at its own depth; a `\begingroup` group's is read by the reader below it.
+    let Some(below) = frame_depth(GROUP_DEPTH, n).and_then(|depth| depth.checked_sub(1)) else {
+      break;
+    };
+    match off_save_closer_at(n) {
+      Some(closer) if gullet::is_right_brace(&closer) && reads_here(below + 1, reader, exact) => {
+        (reader, exact) = (below, true);
+      },
+      Some(closer) if closer.defined_as(&T_CS!("\\endgroup")) => {
+        // Not across math: the author's own `\endgroup` would then meet the math shift, where it closed the
+        // `\begingroup` before (`x\begingroup{a\endgroup b}c\endgroup` in a formula); a box in math still reaches.
+        reaches = reads_here(below, reader, exact) && !mode_outside_is_math(n);
+        break;
+      },
+      _ => break,
+    }
+    n += 1;
+  }
+  if reaches {
+    assign_frame_value(OFF_SAVE_BRACE_INSERTED, true);
+  }
+  reaches
+}
+
+/// Whether the innermost frame outside frame `n` that binds a mode binds math or display math.
+fn mode_outside_is_math(n: usize) -> bool {
+  (n + 1..get_frame_depth())
+    .find(|m| is_value_bound("BOUND_MODE", Some(*m)))
+    .is_some_and(|m| {
+      matches!(value_in_frame("BOUND_MODE", m),
+        Some(Stored::String(mode)) if arena::with(mode, |mode| mode.ends_with("math")))
+    })
+}
+
+/// tex.web §1064-1065 `off_save`: an `\endgroup` that meets a group `}` closes gets that `}` first ("Missing }
+/// inserted", an Error as TeX's) and is read again (Perl Stomach.pm:363-376 reports and pops nothing). OXIDIZED_DESIGN
+/// #195.
+fn insert_missing_brace_before_endgroup() -> Result<bool> {
+  // Only the `\endgroup` read itself: a binding calling `endgroup()` from its own code keeps the Error.
+  let Some(closer) = get_current_token().filter(|t| t.defined_as(&T_CS!("\\endgroup"))) else {
+    return Ok(false);
+  };
+  if !endgroup_inserts_brace() {
+    return Ok(false);
+  }
+  Error!(
+    "expected",
+    "}",
+    "Missing } inserted",
+    s!("I've inserted a }} to close the group {closer} met.")
+  );
+  gullet::unread(Tokens::new(vec![T_END!(), closer]));
+  // The author's own `}` is now surplus: where it meets a binding's frame it is deleted ([`delete_extra_brace`]).
+  owe_inserted_closer(&T_END!());
+  Ok(true)
 }
 
 /// Record that an inserted `closer` (`}` or `\endgroup`) took the place of the author's own: the innermost group owes
@@ -4675,10 +4810,24 @@ fn delete_put_back_brace() -> Result<bool> {
   Ok(true)
 }
 
+/// Whether a `}` would close a frame its reader did not open (a binding's argument, another reader's `{`); a mode
+/// frame is egroup's, an open template `{` the cell's ([`close_template_brace`]), and in math the `}` closes the TeX
+/// math field (`$\sqrt{\left[ {x \right]} y}$`).
+fn brace_meets_foreign_frame() -> bool {
+  if is_value_bound("BOUND_MODE", Some(0))
+    || (is_value_bound(TEMPLATE_BRACE_OPEN, Some(0)) && lookup_bool(TEMPLATE_BRACE_OPEN))
+    || arena::with(lookup_mode(), |mode| mode.ends_with("math"))
+  {
+    return false;
+  }
+  off_save_closer_at(0).is_none_or(|closer| !gullet::is_right_brace(&closer))
+    || frame_depth(GROUP_DEPTH, 0) != Some(token_stack_depth())
+}
+
 /// An author's `}` that tex.web §1069 `extra_right_brace` deletes:
 /// * one whose place an inserted one took (frame debt [`OWED_BRACES`]) meeting a group `}` cannot close — "Extra },
-///   or forgotten $" / "\right." / "\endgroup", a Warning (user ruling 2026-10-11: TeX-only, and the deletion is TeX's
-///   recovery for our own insertion);
+///   or forgotten $" / "\right." / "\endgroup" — or a frame its reader did not open ("Too many }'s"), a Warning
+///   (user ruling 2026-10-11: TeX-only, and the deletion is TeX's recovery for our own insertion);
 /// * the `}` a delimiter scan put back ([`PUT_BACK_BRACE`]: `$\left\{ x \right}$`, `\mbox{$\left\{ x \right}$}`)
 ///   meeting the formula's own math shift — "Extra }, or forgotten $", an Error, as TeX and Perl err there.
 ///
@@ -4691,13 +4840,15 @@ fn delete_extra_brace(token: &Token) -> Result<bool> {
   }
   let put_back = take_put_back_mark(token);
   if owed_closers(OWED_BRACES) > 0
-    && let Some(forgotten) = brace_cannot_close()
+    && let Some(message) = brace_cannot_close()
+      .map(|forgotten| s!("Extra }}, or forgotten {forgotten}"))
+      .or_else(|| brace_meets_foreign_frame().then(|| s!("Too many }}'s")))
   {
     assign_frame_value(OWED_BRACES, Stored::Int(owed_closers(OWED_BRACES) - 1));
     Warn!(
       "unexpected",
       "}",
-      s!("Extra }}, or forgotten {forgotten}"),
+      message,
       "The } of a group closed earlier by an inserted } is deleted."
     );
     return Ok(true);

@@ -1,0 +1,14 @@
+% witness: synthetic (LOOP423C4), no-regression control for endgroup_meets_open_boxes_inserts_braces: an `\endgroup`
+%          that closes its own `\begingroup` inside a box, or after a balanced `{…}`, inserts nothing
+% oracle:  pdflatex: 0 `!`, "AxBy z C"
+% engines: rust main 134f9007fed: 0 errors (unchanged)
+% expect:  0 errors, 0 warnings
+% status:  GREEN (no-regression row, LOOP423C4)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A <text xml:id="p1.1.1">x</text> B y<inline-block vattach="bottom" xml:id="p1.1.2"> <p xml:id="p1.1.2.1">z</p> </inline-block> C</p>`
+\documentclass{article}
+\begin{document}
+A \hbox{\begingroup x\endgroup} B \begingroup{y}\endgroup\vbox{\begingroup z\endgroup} C
+\end{document}

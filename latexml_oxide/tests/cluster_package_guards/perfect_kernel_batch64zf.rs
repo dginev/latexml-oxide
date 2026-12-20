@@ -553,11 +553,11 @@ fn lstlisting_read_ahead_as_an_argument_is_an_error() {
   );
 }
 
-/// A raw-loaded file's `\endgroup` against an `\hbox` frame is Perl's one Error at that line (Stomach.pm:363-372), the
-/// frame kept, so the file's own `\egroup`/`\endgroup` close what they opened. Was: popped silently, three Errors at
-/// the file's end. Repro boxes-groups/raw_sty_endgroup_against_hbox.
+/// A raw-loaded file's `\endgroup` against an `\hbox` gets TeX's off_save `}` at its line (OXIDIZED_DESIGN_DIVERGENCES
+/// #195), its `\egroup` and last `\endgroup` then err as pdflatex's 3; 64zf had Perl's one Error. Repro
+/// boxes-groups/raw_sty_endgroup_against_hbox.
 #[test]
-fn raw_sty_endgroup_against_hbox_is_one_error() {
+fn raw_sty_endgroup_against_hbox_gets_its_brace_at_its_line() {
   let (log, xml) = super::perfect_kernel_batch46::convert_files(
     include_str!(
       "../../../tools/perfect_kernel/repros/boxes-groups/raw_sty_endgroup_against_hbox.tex"
@@ -569,7 +569,12 @@ fn raw_sty_endgroup_against_hbox_is_one_error() {
       ),
     )],
   );
-  assert_eq!(error_count(&log), 1, "{log}");
+  assert_eq!(error_count(&log), 3, "{log}");
+  assert_eq!(
+    lines_with(&log, "Error:expected:} Missing } inserted").len(),
+    1,
+    "{log}"
+  );
   let error = lines_with(
     &log,
     "Error:unexpected:\\endgroup Attempt to close a group that switched to mode",

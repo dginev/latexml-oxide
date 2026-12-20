@@ -1,0 +1,17 @@
+% witness: synthetic (LOOP423C4), the `{`-group path of loop423c4_empty_legend_matrix (`\pgfmatrix`'s `\bgroup`)
+% oracle:  tex.web §1064-1065 `off_save`: an `\endgroup` meeting a `{` group inserts its `}` and is read again; the
+%          author's `}` then meets the bottom level ("Too many }'s") or the math shift ("Extra }, or forgotten $",
+%          §1069). pdflatex: 4 `!` (2 "Missing } inserted", "Too many }'s", "Extra }, or forgotten $"), "A x B y+z C"
+% engines: rust main 134f9007fed: 3 errors, the `\begingroup` left open to the end of the document
+% expect:  4 errors, 0 warnings: the text `\begingroup` gets the `}` (its author's `}` then errs); the one in math keeps
+%          Perl's Error, the `$` closing it ("Missing \endgroup inserted"), as a `}` is never inserted for a
+%          `\begingroup` inside math (endgroup_in_math_closes_its_begingroup); LOOP423C4 r1-r3: 3 errors, 1 warning
+% status:  RED (main 134f9007fed) -> GREEN (LOOP423C4)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A x B <Math mode="inline" tex="{y}+z" text="y + z" xml:id="p1.m1">`
+\documentclass{article}
+\begin{document}
+A \begingroup{x\endgroup} B $\begingroup{y\endgroup}+z$ C
+\end{document}

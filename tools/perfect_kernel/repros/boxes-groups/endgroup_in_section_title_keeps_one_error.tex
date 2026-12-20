@@ -1,0 +1,21 @@
+% witness: synthetic (LOOP423C4 review, t07/u06/u07), a sibling of endgroup_meets_brace_group_inserts_brace
+% oracle:  tex.web §1064-1065 `off_save`: pdflatex 6 `!` (2 "Missing } inserted", 2 "Extra }, or forgotten
+%          \endgroup", 2 "Extra \endgroup"), "1 ab CD 1.1 ef GH". The title's `{` groups are read by the sectioning
+%          binding's own reader, not the one below the `\begingroup`: a `}` there would end the title early, so Perl's
+%          one Error per `\endgroup` holds.
+% engines: rust main 134f9007fed: 3 errors; LOOP423C4 round 0: 15 errors ("Attempt to close a group" from the `}`s)
+% expect:  3 errors; titles and text whole
+% status:  RED (LOOP423C4 round 0) -> GREEN (LOOP423C4 round 1)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     has `<title><tag close=" ">1</tag>ab</title>`
+% row:     has `<p xml:id="S1.p1.1">CD</p>`
+% row:     has `<title><tag close=" ">1.1</tag>ef</title>`
+% row:     has `<toctitle><tag close=" ">1.1</tag>t</toctitle>`
+% row:     has `<p xml:id="S1.SS1.p1.1">GH</p>`
+\documentclass{article}
+\begin{document}
+\begingroup\section{a\endgroup b}C\endgroup D
+
+\begingroup\subsection[t]{e\endgroup f}G\endgroup H
+\end{document}

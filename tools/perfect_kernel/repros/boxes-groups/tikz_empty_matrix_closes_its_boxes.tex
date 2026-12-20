@@ -1,0 +1,14 @@
+% witness: synthetic (LOOP423C4), the pgfplots-free shape of loop423c4_empty_legend_matrix: a TikZ `\matrix` with no row
+% oracle:  `\pgfmatrix` leaves `\bgroup` + `\hbox\bgroup\vbox\bgroup` open (pgfmodulematrix.code.tex:160, :191-193)
+%          when no row ends; the path's `\endgroup` gets the three `}`s (tex.web §1064-1065). pdflatex: 4 `!` (3 "Missing
+%          } inserted", tikz "Giving up on this path"), "A B"
+% engines: rust main 134f9007fed: 21 errors, "B" lost; LOOP423C4: 4 errors, the picture, then "B"
+% expect:  4 errors, 0 warnings, "B" after the picture
+% status:  GREEN (LOOP423C4); no guard rows: the same path as loop423c4_empty_legend_matrix and
+%          endgroup_meets_open_boxes_inserts_braces, which carry them
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A \begin{tikzpicture}\matrix{};\end{tikzpicture} B
+\end{document}

@@ -43,7 +43,7 @@ dedicated sessions once a large goal completes, not inside the batch that found 
 | K6 | A consistent font-selection model for Unicode engines | 5 | polyglossia 136 lines, fontspec queries, `\mathitalicsmode` ×4, most lualatex manuals | 5 | persona LANDED (56id, DIVERGENCES #285: `\ifpdf` follows `\pdfoutput`, 1 unless the source ships EPS/PS) and the font-file record (56x); OPEN — the polyglossia TRUE stub (56i) is the anti-pattern to replace |
 | K7 | One in-memory file model | 6 | VFS `./` (56i), `\jobname` round trips, `\IfFileExists`/`\openin`/`\file_full_name:n` gaps | 6 | half-landed (b42/b47/b50/55m/56i) |
 | K8 | Runaway cap that degrades instead of discarding | — | csvsimple-l3, forest-doc (pre-56i), euclideangeometry: 500 same-errors → 39-byte XML | 7 | OPEN — no in-scope witness (canaries only); deferred |
-| K9 | Group codes on every frame; closers dispatch on the group code | 1 | the fused mode-frame family (DIFFICULT_CASES D12: msc, modernposter, dsptricks/psmatrix) | staged | Stage 0 LANDED (56ac: frame serials, the box reader ends on its own frame; msc 21 → 0); stage 3 retired for psmatrix (56af); no in-scope witness needs the rest (kaytannollista-latexia was the floatrow seam, 59h) |
+| K9 | Group codes on every frame; closers dispatch on the group code | 1 | the fused mode-frame family (DIFFICULT_CASES D12: msc, modernposter, dsptricks/psmatrix) | staged | Stage 0 LANDED (56ac: frame serials, the box reader ends on its own frame; msc 21 → 0); stage 3 retired for psmatrix (56af); Stage 2 for `\endgroup`'s `}` LANDED (LOOP423C4, pgfplots' empty legend `\matrix`); no other in-scope witness needs the rest (kaytannollista-latexia was the floatrow seam, 59h) |
 | K13 | Binding-conformance detector: the real macros' signatures and prologues against the bindings | 7, 2b | arydshln `\hdashline[..]`/`;{..}` (56jx), `\makebox`/`\raisebox` enterHorizontal lost (54n→56kb), the "arity long tail" | after the current goal, first | Stages 0-2 LANDED (57b, 57c, 57h); the 60 complete HIGH findings landed or verified in 57i/57j/57ah/57aj; stage 3 DEFERRED (re-steer 2026-10-01; resumes with the post-goal generalization audit) |
 | K14 | Two-phase typed parameters: read the macro's argument, then parse the type inside it | 7 | 56jm, 56jr/56ju (and 56jr's three sweep-#126 regressions), 56jw A-D, 56jz, 56kf's first cut (every `{Dimension}` read as a `\setlength` operand; now the declared `SetlengthDimension`) | after K13 | OPEN, deferred (re-steer 2026-10-01) |
 | K15 | A typed tail of the horizontal list (glue, kern, penalty, char, box) | 8 | 56jy trim, babel-french `;`, the paragraph text-node split, `\@bsphack`/`\xspace` spacing | after K13 | OPEN, deferred (re-steer 2026-10-01); french highpunct fixed at its site (gemini-13 Q6, c393accb65, guard `perfect_kernel_gemini::french_high_punctuation_unskips_the_space`) |
@@ -267,6 +267,9 @@ matching closer with "Missing } inserted". Perl fuses the two
 `push_stack_frame(false)` + `BOUND_MODE` bound in that frame (stomach.rs `begin_mode`); `end_mode` demands the top
 frame be the mode frame; `egroup`/`endgroup` gate on `BOUND_MODE`-on-top + `groupNonBoxing`; the box reader's
 terminal is the raw frame depth (base_utilities/boxes_lists.rs). Batch 56z added `lx@group@code` for `bounded` environments only.
+`\endgroup` has Stage 2's `off_save` for `}` (LOOP423C4, OD #195) where only `{` groups and box commands' boxes, each
+closing back to the next one's reader, stand above a `\begingroup` group outside math; `}`/`\egroup` and alignment
+cells do not.
 
 **Abstraction (staged; each stage = guard + control).**
 - Stage 0, no behaviour change: every opener writes its group code

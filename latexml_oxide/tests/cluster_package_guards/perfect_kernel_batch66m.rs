@@ -186,18 +186,24 @@ fn emulateapj_starred_deluxetable_without_enddata() {
   assert_eq!(xml.matches("<tr ").count(), 3, "{xml}");
 }
 
-/// E5's recovery is a bare environment's only: an `\endgroup` meeting an ordinary box group keeps its one Error.
+/// An `\endgroup` meeting a box group keeps its one Error with no `\begingroup` below (pdflatex 3); with one below it
+/// gets TeX's off_save `}` (LOOP423C4, OXIDIZED_DESIGN_DIVERGENCES #195; pdflatex 3).
 #[test]
 fn endgroup_in_a_box_keeps_its_error() {
-  for body in [
-    "\\hbox{a\\endgroup}",
-    "\\begingroup\\hbox{\\endgroup}\\endgroup",
+  for (body, errors, inserted) in [
+    ("\\hbox{a\\endgroup}", 1, 0),
+    ("\\begingroup\\hbox{\\endgroup}\\endgroup", 3, 1),
   ] {
     let tex = format!(
       "\\documentclass{{article}}\n\\begin{{document}}\n{body}\nAFTERWORDS survive.\n\\end{{document}}\n"
     );
     let (log, xml) = convert_counted(&tex);
-    assert_eq!(error_count(&log), 1, "{body}: {log}");
+    assert_eq!(error_count(&log), errors, "{body}: {log}");
+    assert_eq!(
+      log.matches("Error:expected:} Missing } inserted").count(),
+      inserted,
+      "{body}: {log}"
+    );
     assert_eq!(
       log
         .matches("Error:unexpected:\\endgroup Attempt to close")
