@@ -97,6 +97,12 @@ LoadDefinitions!({
   // oup-authoring-template.cls:1137-1142 `\address` collects `\@address`, :1494 prints it under the names (2512.03760):
   // OD #1074.
   DefMacro!("\\address[]{}", "\\lx@names@note{address}{#2}");
+  // 2611.28383's copy :1229 `\newcommand\keywords[2][Keywords]`: each call prints its list under its heading (TL 2025's
+  // :1091 `\def\keywords#1`, under "Key words:"); OmniBus's took the `[` for a bare {keywords} environment (a Fatal).
+  RawTeX!(
+    r"\def\keywords{\@ifnextchar[\lx@oup@keywords{\lx@add@classification[scheme=keywords]}}
+\def\lx@oup@keywords[#1]#2{\lx@add@classification[name={#1}]{#2}}"
+  );
   // oup-authoring-template.cls:39 `\newif\if@numbib \@numbibtrue` (2407.13283's copy; TL 2025's :39 the same), the
   // numbered-references switch a paper sets (3 papers of the inventory).
   RawTeX!(r"\newif\if@numbib\@numbibtrue");

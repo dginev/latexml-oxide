@@ -1,0 +1,29 @@
+% witness: 2611.28383 (`\keywords{…}` then `\keywords[Classification]{…}`, `\keywords[Abbreviations]{…}`)
+% oracle:  pdflatex 0 `!` with 2611.28383's oup-authoring-template.cls (:1229 `\newcommand\keywords[2][Keywords]`) and the
+%          distro's TL 2025/Debian copy; it prints "Keywords one, two", "Classification Social Sciences; Computer
+%          Sciences", "Abbreviations LLM, large language model" (TL 2025's vendor copy :1091 `\def\keywords#1` has no heading)
+% engines: rust MAIN1407 = 1 error ("\endkeywords Attempt to end mode restricted_horizontal": OmniBus's `\keywords` took
+%          the `[` for a bare {keywords} environment) + Fatal (no root element)
+% expect:  0 errors, 0 warnings; three classifications in order, each headed one named by its heading
+% status:  RED (MAIN1407) -> GREEN (NOROOTEASY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<classification name="Classification: " scheme="keywords">one, two</classification> <classification name="Classification">Social Sciences; Computer Sciences</classification> <classification name="Abbreviations">LLM, large language model</classification>`
+\documentclass[unnumsec,webpdf,modern,large]{oup-authoring-template}
+\providecommand{\societylogo}{}
+\journaltitle{PNAS Nexus}
+\copyrightyear{2026}
+\pubyear{2026}
+\appnotes{Research Report}
+\title[Short]{A Title}
+\author[1]{Ann Author}
+\address[1]{\orgname{Some University}}
+\abstract{The abstract.}
+\keywords{one, two}
+\keywords[Classification]{Social Sciences; Computer Sciences}
+\keywords[Abbreviations]{LLM, large language model}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
