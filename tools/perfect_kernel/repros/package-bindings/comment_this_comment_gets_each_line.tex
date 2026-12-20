@@ -1,18 +1,27 @@
 % witness: TL manual comment/comm_test.tex (countedcomment, the underline example of comment.sty:113-120)
-% oracle:  pdflatex 0 `!`, "(2) u: Alpha u: Beta (3) End." (comment.sty:186-215: each line goes to \ThisComment,
+% oracle:  pdflatex 0 `!`, "(2) u: Alpha u: Beta (3) End. Line: first words. Line: second. !B [undefined|10|F]After
+%          [undefined|10|F]" (comment.sty:181-193: each line goes to \ThisComment inside \ProcessComment's group,
 %          by default \WriteCommentLine into the cut file read back; the document's own gets the lines)
-% engines: rust (134f9007fed) = 4 errors, "One line Two line (0) Alpha Beta A B C (0)": the body was typeset in place
-% expect:  0 E, (2) u: Alpha u: Beta (3) End.
-% status:  RED (134f9007fed) -> GREEN (TLMANREG)
+% engines: rust (134f9007fed) = 4 errors, "One line Two line (0) Alpha Beta A B C (0)": the body was typeset in place;
+%          rust (f361452c6fb) = 1 error, "first words. Line: second." (\openout's name scan expanded the first
+%          \ThisComment) and "[macro:->alpha|9|T]" (its local settings leaked past the comment)
+% expect:  0 E, (2) u: Alpha u: Beta (3) End. Line: first words. Line: second. !B [undefined|10|F]After [undefined|10|F]
+% status:  RED (134f9007fed, f361452c6fb) -> GREEN (TLMANREG)
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<para xml:id="p1"> <p>(2)</p> </para> <para xml:id="p2"> <p>u: <text class="ltx_underline">Alpha</text></p> </para> <para xml:id="p3"> <p>u: <text class="ltx_underline">Beta</text></p> </para> <para xml:id="p4"> <p>(3) End.</p> </para>`
+% row:     has `<para xml:id="p5"> <p>Line: first words. Line: second. !B</p> </para>`
+% row:     has `<para xml:id="p6"> <p>[undefined—10—F]After [undefined—10—F]</p> </para>`
 \documentclass{article}
 \usepackage{comment}
 \newcount\comlines
 \specialcomment{counted}{\comlines=0\relax\def\ThisComment##1{\global\advance\comlines1\relax}}{(\number\comlines)}
 \specialcomment{under}{\def\ThisComment##1{\WriteCommentLine{u: \underline{##1}\par}}\par}{\par}
 \includecomment{inc}
+\specialcomment{direct}{\def\ThisComment##1{Line: ##1. }}{!}
+\makeatletter
+\newif\ifflag
+\specialcomment{local}{\def\ThisComment##1{\def\last{##1}\small\flagtrue}}{[\meaning\last|\f@size|\ifflag T\else F\fi]}
 \begin{document}
 \begin{counted}
 One line
@@ -30,4 +39,15 @@ C
 \end{inc}
 (\number\comlines)
 End.
+
+\begin{direct}
+first words
+second
+\end{direct}
+B
+
+\begin{local}
+alpha
+\end{local}
+After [\meaning\last|\f@size|\ifflag T\else F\fi]
 \end{document}

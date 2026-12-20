@@ -70,7 +70,8 @@ LoadDefinitions!({
       .owned_tokens()
       .expect("expecting a Tokens argument")
       .to_string();
-    // comment.sty:249-258 stores the before and after code through `\csarg\def` (Perl's binding copies it raw)
+    // comment.sty:249-258 stores the before and after code through `\csarg\def` (Perl's binding copies it raw,
+    // KNOWN_PERL_ERRORS #1504)
     let mut before_tokens = match args.pop() {
       Some(arg) => as_def_body(arg.unlist()),
       None => Vec::new(),
@@ -113,20 +114,20 @@ LoadDefinitions!({
 
   define_excluded(vec![ArgWrap::Tokens(Tokenize!("comment"))])?;
 
-  // comment.sty:186-215: an included comment's lines go to `\ThisComment`, by default `\WriteCommentLine` into the cut
-  // file `\CloseAndInputCutFile` reads back (the body in place, the binding's route); a `\ThisComment` of the
-  // document's gets each line (comm_test.tex's `countedcomment`, `\WriteCommentLine{\underline{##1}\par}`).
+  // comment.sty:186-215: an included comment's lines go to `\ThisComment`, by default `\WriteCommentLine` (the body in
+  // place, the binding's route); a document's `\ThisComment` (comm_test.tex's `countedcomment`) gets each line inside
+  // `\ProcessComment`'s group (:183), closed before the cut file is read back (:191).
   DefMacro!("\\lx@comment@lines{}", sub[(name)] {
     if x_equals(&T_CS!("\\ThisComment"), &T_CS!("\\WriteCommentLine")) {
       return Ok(Tokens!(T_CS!("\\ignorespaces")));
     }
-    let mut tokens = vec![T_CS!("\\SetUpCutFile")];
+    let mut tokens = vec![T_CS!("\\SetUpCutFile"), T_CS!("\\begingroup")];
     for line in read_comment_lines(&name.to_string())? {
       tokens.extend([T_CS!("\\ThisComment"), T_BEGIN!()]);
       tokens.extend(ExplodeText!(&line));
       tokens.push(T_END!());
     }
-    tokens.push(T_CS!("\\CloseAndInputCutFile"));
+    tokens.extend([T_CS!("\\endgroup"), T_CS!("\\CloseAndInputCutFile")]);
     Ok(Tokens::new(tokens))
   });
 
