@@ -52,7 +52,7 @@ Every change, with its guard tests and design references, is listed in
 - **Pages in browsers:** a list label shares its item's first baseline under a site's `.ltx_p` line-height (issue
   1209); content wider than its figure stays in scroll reach (issue 1135); note pop-ups are readable in dark mode
   (issue 1207); enumitem's `nextline` descriptions are laid out (issue 1210); long `spverbatim` and `breaklines`
-  listings wrap as in the PDF. Release builds bundle ar5iv.css 0.9.8.
+  listings wrap as in the PDF. Release builds bundle ar5iv.css 0.9.9.
 - **Stable Rust and the library:** the `maxperf` binary built on stable is as fast as nightly's or faster.
   `latexml::api` reuses a bounded pool of worker threads, so a long-lived host no longer grows per call. `unsafe`
   keywords fall from 83 to 70 (issue 937). `latexml_core` compiles for 32-bit targets again (issue 1326).

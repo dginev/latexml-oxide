@@ -972,7 +972,7 @@ and each release preparation folds those files in here as a counted `### 0.8.1-r
     raise an Error instead of a Warning. TeX Live 2025's pgf errs there too (a TeX "Missing number", usually a PGF
     Math "Unknown operator/function") and computes 0 or a partial value; the value here stays calc's, so the figure
     keeps the geometry its author saw. A document's own `\ratio` or `\real` macro still reads as the document
-    defines it. Guards: the `error_boundary` rows.
+    defines it. Guards: the `error_boundary` rows. 0.8.1-rc2 makes it a Warning again, as in 0.8.0.
   - **A document's own `\real` or `\ratio` stands beside calc.** calc now `\let`s `\real` and `\ratio` to `\relax`
     only when they are undefined, as calc.sty does. A later `\newcommand\real{\mathbb{R}}` or `\newcommand\ratio{0.2}`
     therefore takes effect instead of being ignored, and calc still reads `*\real{…}` and `*\ratio{…}{…}` in
