@@ -1,0 +1,19 @@
+% witness: synthetic (LOOP423C4 review, v04/u03), a sibling of endgroup_meets_open_boxes_inserts_braces
+% oracle:  tex.web §1064-1065 `off_save` inserts `}` into the caption's box (pdflatex 8 `!`: 3 "Missing } inserted", 2
+%          "Extra }, or forgotten \endgroup", "Too many }'s", "Extra \endgroup", \end{figure} ending the document; the
+%          first figure's text lost). Our `\@@toccaption` box argument has no box command's own mode frame: TeX reads
+%          the argument as a macro's, so the `}` stays out of it and Perl's one Error per `\endgroup` holds.
+% engines: rust main 134f9007fed: 5 errors, "xabc", "de"; LOOP423C4 round 0: 15 errors, "xa", "d"
+% expect:  5 errors, 1 warning (the first figure's \begingroup open at the end, as pdflatex's); both captions whole
+% status:  RED (LOOP423C4 round 0) -> GREEN (LOOP423C4 round 1)
+% preload: ar5iv.sty
+% row:     errors 5
+% row:     warnings 1
+% row:     has `<caption><tag close=": ">Figure 1</tag>xabc</caption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>de</caption>`
+% row:     has `<p xml:id="S0.F2.1">FG</p>`
+\documentclass{article}
+\begin{document}
+\begin{figure}\begingroup\caption{x{a\endgroup b}c}\end{figure}
+\begin{figure}\begingroup\caption{d\endgroup e}F\endgroup G\end{figure}
+\end{document}

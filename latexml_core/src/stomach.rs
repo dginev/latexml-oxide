@@ -1646,6 +1646,7 @@ pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<()> {
 
 pub fn bgroup() {
   push_stack_frame(false);
+  record_group_depth();
   // Perl's bgroup does NOT touch $ALIGN_STATE — it's tracked only at the scan level
   // (in read_token/read_x_token). The scan-level tracking in gullet.rs is sufficient.
 }
@@ -1729,6 +1730,7 @@ pub fn begingroup() {
     eprintln!("[trace] begingroup pre-depth={depth} tok={tok} at {}", loc);
   }
   push_stack_frame(true);
+  record_group_depth();
 }
 /// End a level of binding by popping the last stack frame,
 /// undoing whatever bindings appeared there.
@@ -4228,55 +4230,90 @@ pub fn off_save_closer() -> Option<Token> {
 }
 
 /// Marks a box's own frame, opened by the box reader (latexml_engine base_utilities boxes_lists.rs), with the depth of
-/// the stack of tokens being invoked there: the `}` tex.web §1064-1065 `off_save` inserts for an `\endgroup` that meets
-/// the box ([`endgroup`]) reaches that reader only when the reader itself invoked the `\endgroup`.
+/// the stack of tokens being invoked there, the depth of the box's reader ([`endgroup_inserts_brace`]).
 pub const BOX_GROUP: &str = "lx@box@group";
+/// The depth of the stack of tokens being invoked when a `{`/`\bgroup` or `\begingroup` group opened, the token itself
+/// on top ([`endgroup_inserts_brace`]).
+const GROUP_DEPTH: &str = "lx@group@depth";
 /// Bound on a frame for which an `\endgroup` has had its `}` inserted ([`endgroup`]): one insertion per group.
 const OFF_SAVE_BRACE_INSERTED: &str = "lx@off@save@brace";
 
-/// Whether an `\endgroup` met now at the innermost frame gets the `}` tex.web §1064-1065 `off_save` inserts, once per
-/// frame: the groups from the innermost out are ones `}` closes — `{`/`\bgroup` groups ([`off_save_closer_at`]) and
-/// boxes their readers are reading ([`BOX_GROUP`]; the innermost one's reader invoked the `\endgroup`) — down to the
-/// `\begingroup` group it closes then. Otherwise Perl's Error: a frame LaTeXML's machinery opened is in the way.
+fn record_group_depth() {
+  // GROUP_DEPTH, pinned.
+  assign_frame_value_sym(
+    crate::pin!("lx@group@depth"),
+    Stored::Int(token_stack_depth() as i64),
+  );
+}
+
+/// The depth a frame's group recorded under `key` ([`BOX_GROUP`], [`GROUP_DEPTH`]).
+fn frame_depth(key: &str, n: usize) -> Option<usize> {
+  if !is_value_bound(key, Some(n)) {
+    return None;
+  }
+  match value_in_frame(key, n) {
+    Some(Stored::Int(depth)) => usize::try_from(depth).ok(),
+    _ => None,
+  }
+}
+
+/// Whether an `\endgroup` met now gets the `}` tex.web §1064-1065 `off_save` inserts (once per frame): from the
+/// innermost frame out, `{` groups and boxes ([`BOX_GROUP`]) whose `}` returns to the reader of the next frame, down to
+/// the `\begingroup` group. Otherwise Perl's Error: a frame LaTeXML's machinery opened, or a binding's reader, is between.
 fn endgroup_inserts_brace() -> bool {
   if is_value_bound(OFF_SAVE_BRACE_INSERTED, Some(0)) {
     return false;
   }
-  let mut reader_depth = token_stack_depth();
-  let mut box_initiator = None;
-  let mut reaches = false;
-  for n in 0..get_frame_depth() {
-    if is_value_bound("BOUND_MODE", Some(n)) {
-      let initiator = value_in_frame("groupInitiator", n);
-      if is_value_bound(BOX_GROUP, Some(n)) {
-        let Some(Stored::Int(depth)) = value_in_frame(BOX_GROUP, n) else {
-          break;
-        };
-        match usize::try_from(depth) {
-          Ok(depth) if depth + 1 == reader_depth || (n > 0 && depth < reader_depth) => {
-            reader_depth = depth;
-          },
-          _ => break,
-        }
-        box_initiator = initiator;
-        continue;
-      }
-      // The box command's own mode frame around its reader's, which it closes when the reader returns.
-      if box_initiator.is_some() && initiator == box_initiator {
-        box_initiator = None;
-        continue;
-      }
-      break;
+  // The depth of the reader that met the `\endgroup`, then of the one each closed group returns to; past a box only
+  // an upper bound (the box command's own reader is below its box's, `\setbox0\hbox{…}`).
+  let Some(mut reader) = token_stack_depth().checked_sub(1) else {
+    return false;
+  };
+  let mut exact = true;
+  let reads_here = |depth: usize, reader: usize, exact: bool| {
+    if exact {
+      depth == reader
+    } else {
+      depth <= reader
     }
-    box_initiator = None;
+  };
+  let mut reaches = false;
+  let mut n = 0;
+  while n < get_frame_depth() {
+    if is_value_bound("BOUND_MODE", Some(n)) {
+      // A box the reader reads, inside its box command's own mode frame; a constructor's box argument (`\caption`'s
+      // `\@@toccaption`) has none: TeX reads it as a macro's, which no `}` ends (endgroup_in_caption_keeps_one_error).
+      let Some(depth) = frame_depth(BOX_GROUP, n).filter(|d| reads_here(*d, reader, exact)) else {
+        break;
+      };
+      let initiator = value_in_frame("groupInitiator", n);
+      if initiator.is_none()
+        || n + 1 >= get_frame_depth()
+        || !is_value_bound("BOUND_MODE", Some(n + 1))
+        || is_value_bound(BOX_GROUP, Some(n + 1))
+        || value_in_frame("groupInitiator", n + 1) != initiator
+      {
+        break;
+      }
+      (reader, exact) = (depth.saturating_sub(1), false);
+      n += 2;
+      continue;
+    }
+    // A `{` group reads its material at its own depth; a `\begingroup` group's is read by the reader below it.
+    let Some(below) = frame_depth(GROUP_DEPTH, n).and_then(|depth| depth.checked_sub(1)) else {
+      break;
+    };
     match off_save_closer_at(n) {
-      Some(closer) if gullet::is_right_brace(&closer) => {},
-      Some(closer) => {
-        reaches = closer.defined_as(&T_CS!("\\endgroup"));
+      Some(closer) if gullet::is_right_brace(&closer) && reads_here(below + 1, reader, exact) => {
+        (reader, exact) = (below, true);
+      },
+      Some(closer) if closer.defined_as(&T_CS!("\\endgroup")) => {
+        reaches = reads_here(below, reader, exact);
         break;
       },
-      None => break,
+      _ => break,
     }
+    n += 1;
   }
   if reaches {
     assign_frame_value(OFF_SAVE_BRACE_INSERTED, true);

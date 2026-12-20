@@ -559,7 +559,7 @@ fn lstlisting_read_ahead_as_an_argument_is_an_error() {
 /// at :2; the band-aid before it popped silently, three Errors at the file's end. Repro
 /// boxes-groups/raw_sty_endgroup_against_hbox.
 #[test]
-fn raw_sty_endgroup_against_hbox_is_one_error() {
+fn raw_sty_endgroup_against_hbox_gets_its_brace_at_its_line() {
   let (log, xml) = super::perfect_kernel_batch46::convert_files(
     include_str!(
       "../../../tools/perfect_kernel/repros/boxes-groups/raw_sty_endgroup_against_hbox.tex"

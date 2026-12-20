@@ -267,8 +267,8 @@ matching closer with "Missing } inserted". Perl fuses the two
 `push_stack_frame(false)` + `BOUND_MODE` bound in that frame (stomach.rs `begin_mode`); `end_mode` demands the top
 frame be the mode frame; `egroup`/`endgroup` gate on `BOUND_MODE`-on-top + `groupNonBoxing`; the box reader's
 terminal is the raw frame depth (base_utilities/boxes_lists.rs). Batch 56z added `lx@group@code` for `bounded` environments only.
-`\endgroup` has Stage 2's `off_save` for `}` (LOOP423C4, OD #195) where only `{` groups and boxes their readers are
-reading (`stomach::BOX_GROUP`) stand between it and a `\begingroup` group; `}`/`\egroup` and alignment cells do not.
+`\endgroup` has Stage 2's `off_save` for `}` (LOOP423C4, OD #195) where only `{` groups and box commands' boxes, each
+closing back to the next one's reader, stand above a `\begingroup` group; `}`/`\egroup` and alignment cells do not.
 
 **Abstraction (staged; each stage = guard + control).**
 - Stage 0, no behaviour change: every opener writes its group code

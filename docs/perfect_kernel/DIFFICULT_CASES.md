@@ -138,7 +138,8 @@ treating the pgfplots `scatter` `\aftergroup` frame leak as gone; pgfplots scatt
 regeneration, not isolated; `~/data/pk_agents/w22/pgf-pair/NOTES.md`). elzcards: D13.
 Settled dead end: inserting the missing `}` at `\endgroup` (tex.web §1064 off_save) reaches the nested consumer, not the
 owning box reader — doubles the count. LOOP423C4 inserts it only where the box reader itself invoked the `\endgroup`
-and nothing but `{` groups and read boxes stand above its `\begingroup` (`stomach::BOX_GROUP`; OD #195).
+and only `{` groups and box commands' boxes, each closing back to the next one's reader, stand above its
+`\begingroup` (`stomach::BOX_GROUP`; OD #195).
 
 ## D13. Manuals broken by their own class on TL2025 (SHARED with pdflatex)
 
