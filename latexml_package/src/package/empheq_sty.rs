@@ -64,12 +64,15 @@ LoadDefinitions!({
   // `left` set in its box (empheq.sty:147-149 `\savebox…{$\EQ_left_side:…$}`), digested on its own at `align_state` as
   // outside the alignment (tex.web §309, 1000000) plus the box's brace (§357): no tab or `\cr` of `left` ends the cell,
   // a bare tab is the stray-`&` Error (§1128 "Misplaced"), an alignment of `left`'s own (`pmatrix`) takes its tabs.
-  // `\\` and `\tabularnewline` break a line there, as `\multicolumn` lets them in a `p` cell (tex_tables.rs).
+  // `\\` and `\tabularnewline` break a line there, as `\multicolumn` lets them in a `p` cell (tex_tables.rs). The box's
+  // math is a `$…$` of its own: an author's `$` there sets text between formulas (tex_math.rs `\lx@math@in@hbox`;
+  // `left={H(u)$=$\empheqlbrace}`, 2111.01827).
   DefPrimitive!("\\lx@empheq@box{}", sub[(left)] {
     let newline = T_CS!("\\lx@newline");
     let tokens = Tokens!(
       T_CS!("\\begingroup"),
       T_CS!("\\lx@empheq@formula"),
+      T_CS!("\\lx@math@in@hbox"),
       Tokens!(T_CS!("\\let"), T_CS!("\\\\"), newline, T_CS!("\\let"), T_CS!("\\tabularnewline"), newline),
       left,
       T_CS!("\\endgroup")
@@ -83,6 +86,13 @@ LoadDefinitions!({
   // group, as it checks BOUND_MODE.
   DefPrimitive!("\\lx@empheq@formula", sub[_args] {
     assign_frame_value("MODE", lookup_mode());
+  });
+
+  // Every display empheq typesets is set in `{AmSequation*}` (empheq.sty:175-187), whose end empties `\df@label`: a
+  // label it leaves waiting is lost (pdflatex `??`), not carried to the next display (2606.06757). Run in the
+  // environment's group, before the display starts. (`{equation}`, `{equation*}` empty it themselves.)
+  DefPrimitive!("\\lx@empheq@display", sub[_args] {
+    assign_value(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL, true, Some(Scope::Local));
   });
 
   // The AMS environments as amsmath left them, which `{empheq}` runs (and, under `overload`, the environments of the
@@ -107,10 +117,12 @@ LoadDefinitions!({
       } else {
         (begin, env.to_string())
       };
+      // (in a constructor's call `\begin` opens no group: the marker would outlive the display)
+      let display = if constructor { "" } else { "\\lx@empheq@display" };
       let peek = if env.starts_with("alignat") {
-        s!("\\lx@empheq@peekarg{{{target}}}")
+        s!("{display}\\lx@empheq@peekarg{{{target}}}")
       } else {
-        s!("\\lx@empheq@peek{{{target}}}{{}}")
+        s!("{display}\\lx@empheq@peek{{{target}}}{{}}")
       };
       let lock = |cs: &str| Some(ExpandableOptions { locked: lookup_bool(&s!("{cs}:locked")), ..Default::default() });
       let begin_lock = lock(&begin);
@@ -129,7 +141,7 @@ LoadDefinitions!({
   // but note specialcase: \begin{empheq}{alignat=2} ==> \begin{alignat}{2} !!!
   // The options' `left` opens the environment's first cell (`\lx@empheq@lead`), `right` closes its last (above).
   DefMacro!("\\empheq[]{}",
-    "\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
+    "\\lx@empheq@display\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
 
   RawTeX!(r"\def\lx@empheq #1=#2=#3\end{%
     \expandafter\def\expandafter\endempheq\expandafter{\expandafter\lx@empheq@rightbox

@@ -1,0 +1,29 @@
+% The trivlist of a refused class `{abstract}`'s begin code, replayed for its effects (OD #482), numbers no list ids:
+% the list-id counters (`\c@@itemize<r>`, Perl latex_constructs.pool.ltxml:1327-1359) go back after the replay.
+% witness: review RC2T3 part C P2 (p2/abslist.tex)
+% oracle:  pdflatex 0 errors: "Abstract. Abs text.", then the three lists; Perl (no lock) has no replay to number
+% engines: rust base 7f4882e6ca0 and round 1 (69c63ffd78c) S0.I2, Sx1.I3, S1.I1
+% expect:  0 errors, 0 warnings; S0.I1, Sx1.I2, S1.I1
+% status:  RED (7f4882e6ca0) -> GREEN (AMSTHMCOPYQED r2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<itemize xml:id="S0.I1"> <item xml:id="S0.I1.i1"`
+% row:     has `<itemize xml:id="Sx1.I2"> <item xml:id="Sx1.I2.i1"`
+% row:     has `<itemize xml:id="S1.I1"> <item xml:id="S1.I1.i1"`
+\begin{filecontents*}[overwrite]{abscopy.cls}
+\ProvidesClass{abscopy}
+\LoadClass{article}
+\renewenvironment{abstract}{\small\trivlist\item[\hskip\labelsep\bfseries Abstract.]}{\endtrivlist}
+\end{filecontents*}
+\documentclass{abscopy}
+\begin{document}
+\begin{abstract}
+Abs text.
+\end{abstract}
+\begin{itemize}\item a\end{itemize}
+\section*{Intro}
+\begin{itemize}\item b\end{itemize}
+\section{One}
+\begin{itemize}\item c\end{itemize}
+\end{document}

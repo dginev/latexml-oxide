@@ -29,7 +29,7 @@ fn html_of(tex: &str, errors: usize, warnings: usize) -> String {
 }
 
 /// [`html_of`], with the conversion's log.
-fn html_and_log_of(tex: &str, errors: usize, warnings: usize) -> (String, String) {
+pub(super) fn html_and_log_of(tex: &str, errors: usize, warnings: usize) -> (String, String) {
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), tex).expect("write t.tex");
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
@@ -55,7 +55,7 @@ fn html_and_log_of(tex: &str, errors: usize, warnings: usize) -> (String, String
 }
 
 /// The log's Error and Warning lines (each its first line, whole), in order, are exactly `expected`.
-fn assert_diagnostics(log: &str, expected: &[&str]) {
+pub(super) fn assert_diagnostics(log: &str, expected: &[&str]) {
   let found: Vec<&str> = log
     .lines()
     .filter(|line| line.starts_with("Error:") || line.starts_with("Warning:"))
@@ -82,21 +82,21 @@ fn assert_link_targets(html: &str, targets: &[&str]) {
 }
 
 /// The amsmath Error a display's second waiting `\label` raises, whole.
-fn multiple_labels(lost: &str) -> String {
+pub(super) fn multiple_labels(lost: &str) -> String {
   format!(
     "Error:latex:amsmath Package amsmath Error: Multiple \\label's: label '{lost}' will be lost"
   )
 }
 
 /// A reference `<a>` to `#target` printing `text`, with its tooltip `title`.
-fn link(target: &str, title: &str, text: &str) -> String {
+pub(super) fn link(target: &str, title: &str, text: &str) -> String {
   format!(
     r##"<a href="#{target}" title="{title}" class="ltx_ref"><span class="ltx_text ltx_ref_tag">{text}</span></a>"##
   )
 }
 
 /// The paragraph `S2.p1.1` holding the references, whole.
-fn assert_see(html: &str, body: &str) {
+pub(super) fn assert_see(html: &str, body: &str) {
   assert_element(
     html,
     "p",

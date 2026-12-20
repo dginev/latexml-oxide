@@ -17,7 +17,7 @@ macro_rules! repro {
 }
 
 /// Every `[site=…]` probe of a converted repro, in document order.
-fn sites(xml: &str) -> Vec<String> {
+pub(super) fn sites(xml: &str) -> Vec<String> {
   let mut found = Vec::new();
   let mut rest = xml;
   while let Some(at) = rest.find('[') {
@@ -41,7 +41,7 @@ fn undeclared_page_notes(log: &str) -> usize {
 }
 
 /// A probe line: `site=line/column/text`, each in points as `\the` prints it.
-fn row(site: &str, line: &str, column: &str, text: &str) -> String {
+pub(super) fn row(site: &str, line: &str, column: &str, text: &str) -> String {
   format!("{site}={line}pt/{column}pt/{text}pt")
 }
 
@@ -280,7 +280,7 @@ fn two_column_class_text_widths_are_the_class_pages() {
 }
 
 /// A clean conversion's `[site=…]` probes (0 errors, 0 warnings).
-fn clean_sites(tex: &str) -> Vec<String> {
+pub(super) fn clean_sites(tex: &str) -> Vec<String> {
   let (log, xml) = convert_with(tex, Some(PRELOAD));
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   sites(&xml)

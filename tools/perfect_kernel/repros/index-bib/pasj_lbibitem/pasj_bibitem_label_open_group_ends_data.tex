@@ -1,0 +1,18 @@
+% witness: synthetic (review of PASJBIBLABEL, finding 1, q_leak): a label whose data leaves a group open
+%          (`\begingroup`, never run by TeX: pasj01.cls:1620-1645 only parses the label)
+% oracle:  pdflatex (2 passes, the stand-in class) 2 errors, both the body's `{M{\u}ller}` (Argument of \add@accent
+%          has an extra }; Paragraph ended before \add@accent was complete)
+% engines: rust RC2T3H (int/rc2t3 79a40bfcc50) 7 Errors, 2 Warnings: the `.bib` field leniency stayed bound past the
+%          entry, so the body's accent was one Warning naming entry 'a'; MAIN1403 8 Errors, 1 Warning
+% expect:  8 errors (6 from digesting the label's `\begingroup`, row PASJLABELGDEF; the body's 2), 1 warning (the
+%          open group at \end{document})
+% status:  RED (RC2T3H) -> GREEN (PASJBIBLABEL r1: `digest_bib_field_data` takes the binding back)
+% preload: ar5iv.sty
+\documentclass{pasj01}
+\begin{document}
+Text.
+\begin{thebibliography}{9}
+\bibitem[{Sm\begingroup ith}(2000)]{a} First.
+\end{thebibliography}
+After {M{\u}ller}.
+\end{document}

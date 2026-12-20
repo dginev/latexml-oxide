@@ -390,11 +390,13 @@ macro_rules! concerns {
 concerns! {
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
+  backend_persona => "backend-persona",
   boxes_groups => "boxes-groups",
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",
   cross_references => "cross-references",
   expansion_primitives => "expansion-primitives",
+  graphics_tikz => "graphics-tikz",
   index_bib => "index-bib",
   list_structure => "list-structure",
   listings_algorithms => "listings-algorithms",

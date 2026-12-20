@@ -1,0 +1,24 @@
+% latex.ltx:15250 `\def\@currenvir{document}`; ours (and Perl latex_constructs.pool.ltxml:186) defined it empty, so a
+%   pre-2020 class's `\document`, which ends `\begin`'s group, left it empty and the class's `\enddocument` erred at
+%   `\@checkend{document}` ("\begin{} ended by \end{document}"). Fix: sect01.rs, OXIDIZED_DESIGN_DIVERGENCES 1498.
+% witness: 1904.09632 (biometrika.cls:1720/1791; also tMOP2e, cJAS2e, tPHM2e, tMAA2e, gGAF2e, jfp1, notnws, clv3),
+%   2512.18461 (latexrelease 2018-12-01)
+% status:  GREEN (ENDCURRENVIR; RED before: 1 Error, "Hello [][]")
+% oracle:  pdflatex 0 errors; "Hello [document][document]. Class end ran."
+% engines: rust MAIN1403: 1 Error; 0.8.0: 1 Warning (the class's \enddocument skipped); Perl: \@currenvir empty
+% expect:  0 errors, 0 warnings; the paragraph below, the class's \enddocument's text in it
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Hello [document][document]. Class end ran.</p>`
+\RequirePackage[2018-12-01]{latexrelease}
+\documentclass{article}
+\makeatletter
+\edef\pre{[\@currenvir]}\def\cur{[\@currenvir]}
+\def\document{\endgroup\let\AtBeginDocument\@firstofone\@begindocumenthook
+  \global\let\@begindocumenthook\@undefined\gdef\do##1{\global\let##1\@notprerr}%
+  \@preamblecmds\global\let\@nodocument\relax\global\let\do\noexpand\ignorespaces}
+\def\enddocument{\@enddocumenthook\@checkend{document}Class end ran.\clearpage\deadcycles\z@\@@end}
+\makeatother
+\begin{document}
+Hello \pre\cur.
+\end{document}

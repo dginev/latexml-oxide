@@ -1,0 +1,20 @@
+% witness: 1611.08415 (l.1507 `\bibitem[K\c]{KedziorekExceptional}`, amsart + hyperref, cited 8 times)
+% oracle:  pdflatex (TL 2025, 2 passes) 0 errors, "See [K¸] and [K¸, Prop. 4.5]": hyperref's `\bibcite` stores the
+%          label as `\hyper@@link[cite]{}{cite.#1}{#2}` (hyperref.sty:7439-7448), typeset `#3\Hy@xspace@end`
+%          (hpdftex.def:403), so the label's last `\c` takes `\Hy@xspace@end` (hyperref.sty:4067)
+% engines: rust RC2T3 2 Errors (Argument of \lxaccentc has an extra }; Paragraph ended before \lxaccentc was
+%          complete), refnum "K"; Perl 2 Errors (Missing argument {} for \c, the label digested alone)
+% expect:  0 errors, 0 warnings; the refnum "K¸"
+% status:  RED -> GREEN (XYREGR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">K¸</tag>`
+\documentclass{amsart}
+\usepackage{hyperref}
+\begin{document}
+See \cite{Ked} and \cite[Prop. 4.5]{Ked}.
+\begin{thebibliography}{K}
+\bibitem[K\c]{Ked} M.~K\c{e}dziorek. Title.
+\end{thebibliography}
+\end{document}

@@ -60,8 +60,8 @@ pub(crate) fn post_html(xml: &str) -> String {
 /// `<inline-block>` (an LR-box), so the inner foreignObject holds
 /// `<span class="ltx_inline-block">` (was the schema-invalid `<div class="ltx_block">`);
 /// the box width (56.9pt, its `--ltx-box-width` since QAB57b, OD #1045) is unchanged (render-faithful). The foreignObject is
-/// 15.81×75.58: its height comes from the `\makebox` inner height, rendered at
-/// 0.1pt since 56kn as Perl renders it (15.83 before).
+/// 24.97×75.58: its height is the `\makebox`'s inner height and depth, rendered at
+/// 0.1pt since 56kn as Perl renders them; the box spans its depth since PICSVG (15.81, the height alone, before).
 #[test]
 fn picture_nested_in_a_scaled_box_is_converted() {
   let xml = convert_to_xml("tests/cluster_regressions/picture_scaled_nested.tex");
@@ -70,6 +70,6 @@ fn picture_nested_in_a_scaled_box_is_converted() {
     &html,
     "foreignObject",
     &[r#"width="75.58""#],
-    r##"<foreignObject height="15.81" overflow="visible" width="75.58"><span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content"><span class="ltx_inline-block ltx_parbox ltx_align_middle" style="--ltx-box-width:56.9pt;"><span class="ltx_p ltx_align_center">SCALEDTEXTWORD box</span></span></span></span></foreignObject>"##,
+    r##"<foreignObject height="24.97" overflow="visible" width="75.58"><span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content"><span class="ltx_inline-block ltx_parbox ltx_align_middle" style="--ltx-box-width:56.9pt;"><span class="ltx_p ltx_align_center">SCALEDTEXTWORD box</span></span></span></span></foreignObject>"##,
   );
 }

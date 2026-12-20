@@ -7,7 +7,8 @@
 //!
 //! The coordinate system is mirrored: LaTeXML uses a bottom-left origin
 //! with y increasing upward; SVG uses top-left with y increasing downward.
-//! The top-level picture gets `transform="translate(0,h) scale(1,-1)"`.
+//! The top-level picture gets `transform="translate(0,h) scale(s,-s)"`: the `svg` is sized at the page's DPI (96, the
+//! CSS inch) and drawn in the engine's pixels (100 dpi), `s` their ratio (OXIDIZED_DESIGN_DIVERGENCES #1332).
 
 use std::f64::consts::PI;
 
@@ -20,6 +21,7 @@ use crate::{
 };
 
 const SVG_URI: &str = "http://www.w3.org/2000/svg";
+/// The page's pixels per inch, the CSS inch's 96 (OXIDIZED_DESIGN_DIVERGENCES #1189), as images are sized.
 const DPI: f64 = 96.0;
 /// The resolution of the engine's picture coordinates (Perl `Dimension.pm:102` `pxValue`, `DPI` unset: 100).
 const ENGINE_DPI: f64 = 100.0;
@@ -28,7 +30,13 @@ const ENGINE_DPI: f64 = 100.0;
 ///
 /// Port of `LaTeXML::Post::SVG`.
 pub struct SVG {
-  name: String,
+  name:       String,
+  /// The pixels per inch the `svg` and each `foreignObject` are sized at: a latexml.sty `dpi=` (its `DPI` processing
+  /// instruction, the resolution `graphics.rs` `effective_dpi` starts from), else [`DPI`].
+  dpi:        f64,
+  /// The pixels per inch the engine wrote the drawing's coordinates at: the same `dpi=`, rounded (Perl
+  /// latexml.sty.ltxml:89 assigns `DPI`, which `pxValue` reads), else [`ENGINE_DPI`].
+  engine_dpi: f64,
 }
 
 impl Default for SVG {
@@ -36,14 +44,37 @@ impl Default for SVG {
 }
 
 impl SVG {
-  pub fn new() -> Self { SVG { name: "SVG".to_string() } }
+  pub fn new() -> Self {
+    SVG {
+      name:       "SVG".to_string(),
+      dpi:        DPI,
+      engine_dpi: ENGINE_DPI,
+    }
+  }
+
+  /// The drawing's scale: one engine pixel in the `svg`'s.
+  fn scale(&self) -> f64 { self.dpi / self.engine_dpi }
+
+  /// A length in the `svg`'s pixels, at the page's DPI: the `svg`'s and each `foreignObject`'s size.
+  fn page_px(&self, s: &str) -> f64 { to_px(s, self.dpi) }
+
+  /// A length in the drawing's own units, the engine's pixels: what a coordinate, a transform or a shape's size says.
+  fn user_px(&self, s: &str) -> f64 { self.page_px(s) / self.scale() }
+
+  /// A shape's length attribute in the drawing's units: one in TeX points converted, any other kept.
+  fn user_length(&self, value: &str) -> String {
+    match value.trim().strip_suffix("pt") {
+      Some(pt) if pt.trim().parse::<f64>().is_ok() => fmt_coord(self.user_px(value)),
+      _ => value.to_string(),
+    }
+  }
 
   /// Convert a single ltx:picture node to SVG.
   ///
   /// Port of `SVG::ProcessSVG`.
   fn process_svg(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
-    let width = node.get_attribute("width").map(|s| to_px(&s));
-    let height = node.get_attribute("height").map(|s| to_px(&s));
+    let width = node.get_attribute("width").map(|s| self.page_px(&s));
+    let height = node.get_attribute("height").map(|s| self.page_px(&s));
     let clip = node.with_attribute(c"clip", |v| v == "true") == Some(true);
     // Chrome does not paint an outer svg it snaps to zero size, overflow and all (Firefox does): xfig's overlay
     // `picture(0,0)` lost its drawing and kept its labels (2207.04521, 1102.4738, 1109.1761, 1805.09284). So a
@@ -57,10 +88,12 @@ impl SVG {
       height.unwrap_or(0.0)
     };
 
-    // Build a group with the y-flip transform
+    // Build a group with the y-flip transform. The engine writes the drawing at 100 dpi (`pxValue`) and the `svg` is
+    // sized at 96, as images are (OD #1189): a scale group brings the drawing to the `svg`'s pixels, so a `\put` at the
+    // picture's width lands on its edge (Perl draws both at 100, SVG.pm:71-73). A `viewBox` would undo the 1px floor.
     let children = self.convert_children(doc, node);
 
-    let g_transform = format!("translate(0,{:.2}) scale(1,-1)", h);
+    let g_transform = format!("translate(0,{:.2}) {}", h, flip(self.scale()));
     let g = NodeData::Element {
       tag: "svg:g".to_string(),
       attributes: Some(HashMap::from_iter([("transform".to_string(), g_transform)])),
@@ -199,9 +232,10 @@ impl SVG {
         children:   self.convert_children(doc, node),
       });
     }
+    // A rendered picture's size is the engine's pixels already (pgf's `height="58.6"`), as its `svg`'s is.
     let h = node
       .get_attribute("height")
-      .map(|s| to_px(&s))
+      .map(|s| parse_dim(&self.user_length(&s)))
       .unwrap_or(0.0);
     Some(NodeData::Element {
       tag:        "svg:g".to_string(),
@@ -275,11 +309,9 @@ impl SVG {
     let attrs = self.copy_valid_attrs(node);
     if let Some(part) = node.get_attribute("part") {
       // Partial rect (rounded corner subset) → path
-      let x = parse_dim(&node.get_attribute("x").unwrap_or_default());
-      let y = parse_dim(&node.get_attribute("y").unwrap_or_default());
-      let w = parse_dim(&node.get_attribute("width").unwrap_or_default());
-      let h = parse_dim(&node.get_attribute("height").unwrap_or_default());
-      let rx = parse_dim(&node.get_attribute("rx").unwrap_or_default());
+      let dim =
+        |name: &str| parse_dim(&self.user_length(&node.get_attribute(name).unwrap_or_default()));
+      let (x, y, w, h, rx) = (dim("x"), dim("y"), dim("width"), dim("height"), dim("rx"));
       let d = oval_path(&part, x, y, w, h, rx);
       let mut path_attrs = attrs;
       path_attrs.insert("d".to_string(), d);
@@ -300,10 +332,10 @@ impl SVG {
   fn convert_circle(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
     let mut attrs = self.copy_valid_attrs(node);
     if let Some(x) = node.get_attribute("x") {
-      attrs.insert("cx".to_string(), x);
+      attrs.insert("cx".to_string(), self.user_length(&x));
     }
     if let Some(y) = node.get_attribute("y") {
-      attrs.insert("cy".to_string(), y);
+      attrs.insert("cy".to_string(), self.user_length(&y));
     }
     Some(NodeData::Element {
       tag:        "svg:circle".to_string(),
@@ -315,10 +347,10 @@ impl SVG {
   fn convert_ellipse(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
     let mut attrs = self.copy_valid_attrs(node);
     if let Some(x) = node.get_attribute("x") {
-      attrs.insert("cx".to_string(), x);
+      attrs.insert("cx".to_string(), self.user_length(&x));
     }
     if let Some(y) = node.get_attribute("y") {
-      attrs.insert("cy".to_string(), y);
+      attrs.insert("cy".to_string(), self.user_length(&y));
     }
     Some(NodeData::Element {
       tag:        "svg:ellipse".to_string(),
@@ -480,14 +512,22 @@ impl SVG {
     // `\makebox[W][c|r]{…}` is `\hbox to W{\hss …\hss}` (latex.ltx:16083-16106 `\@imakebox`): the text is centred
     // on W/2 (ends at W), whatever the browser's font makes its width. Synthetic; 2003.04321's own hold formulas
     // (foreign, row PICMAKEBOXMATH).
-    let (x, anchor) = makebox_anchor(node, &x);
+    // Text needs to be un-flipped, and drawn in the page's pixels, as the HTML around the picture is: its `x` and `y`
+    // too.
+    let (x, anchor) = makebox_anchor(
+      node,
+      self.scale() * x.parse::<f64>().unwrap_or(0.0),
+      self.dpi,
+    );
     attrs.insert("x".to_string(), x);
-    attrs.insert("y".to_string(), y);
+    attrs.insert(
+      "y".to_string(),
+      fmt_coord(self.scale() * y.parse::<f64>().unwrap_or(0.0)),
+    );
     if let Some(anchor) = anchor {
       attrs.insert("text-anchor".to_string(), anchor.to_string());
     }
-    // Text needs to be un-flipped
-    attrs.insert("transform".to_string(), "scale(1,-1)".to_string());
+    attrs.insert("transform".to_string(), flip(1.0 / self.scale()));
     // The label's own id (`tspan_of`'s rule): the one its `foreignObject` had, or its own where main drew a bare
     // `svg:text`. `\put(…){\small\textbf{(1)} Hashing}` keeps `p1.pic1.1` (the guard repro; 2201.05989 Fig. 8's
     // labels `S5.F8.pic1.2`-`.7`, while Fig. 3's joined runs keep theirs on the `tspan`s). Beyond Perl, whose
@@ -542,6 +582,10 @@ impl SVG {
   ///
   /// `one_line`: a `\\` was dropped from the label's own `\hbox` (`keep_label_unbroken`), so the group's
   /// `innerdepth`, which counts the lines it broke into, is not the one line's: depth 0, the line on the `\put` point.
+  ///
+  /// The `foreignObject` spans TeX's box, its top at the height above the `\put` point and its bottom at the depth
+  /// below; Perl (L175-181) puts its top at height + depth and its bottom on the point (KNOWN_PERL_ERRORS #1487). Its
+  /// group scales the page's pixels back, so its HTML is set at the page's size, as the images in it are sized.
   fn convert_foreign(&self, doc: &PostDocument, node: &Node, one_line: bool) -> Option<NodeData> {
     // Only a `\put` group's size is its content's: stray content in a picture sits at the origin (TeX's current
     // point there), where Perl (L162-170) also reads the picture's own size and draws it at the top-left.
@@ -568,15 +612,14 @@ impl SVG {
       .filter(|_| !one_line)
       .unwrap_or_else(|| "0pt".to_string());
 
-    let h_px = to_px(&height);
-    let d_px = to_px(&depth);
-    let y = h_px + d_px;
-
     let fo = NodeData::Element {
       tag:        "svg:foreignObject".to_string(),
       attributes: Some(HashMap::from_iter([
-        ("width".to_string(), format!("{:.2}", to_px(&width))),
-        ("height".to_string(), format!("{:.2}", h_px)),
+        ("width".to_string(), format!("{:.2}", self.page_px(&width))),
+        (
+          "height".to_string(),
+          format!("{:.2}", self.page_px(&height) + self.page_px(&depth)),
+        ),
         ("overflow".to_string(), "visible".to_string()),
       ])),
       children:   vec![NodeData::XmlNode(node.clone())],
@@ -586,7 +629,11 @@ impl SVG {
       tag:        "svg:g".to_string(),
       attributes: Some(HashMap::from_iter([(
         "transform".to_string(),
-        format!("translate(0,{:.2}) scale(1,-1)", y),
+        format!(
+          "translate(0,{:.2}) {}",
+          self.user_px(&height),
+          flip(1.0 / self.scale())
+        ),
       )])),
       children:   vec![fo],
     })
@@ -621,7 +668,7 @@ impl SVG {
         let attrs = HashMap::from_iter([
           ("x".to_string(), "0".to_string()),
           ("y".to_string(), "0".to_string()),
-          ("transform".to_string(), "scale(1,-1)".to_string()),
+          ("transform".to_string(), flip(1.0 / self.scale())),
           ("fill".to_string(), "black".to_string()),
         ]);
         let children = run.iter().map(|text| tspan_of(doc, text)).collect();
@@ -635,16 +682,21 @@ impl SVG {
     run.clear();
   }
 
-  /// Copy valid SVG attributes from a LaTeXML node.
+  /// Copy valid SVG attributes from a LaTeXML node. A shape's size in TeX points (`\framebox(200,100)`'s frame,
+  /// `width="200.0pt"`) is in the drawing's own units, the engine's pixels: SVG reads a `pt` as the CSS point, 1/72 in,
+  /// at the `svg`'s scale (Perl copies it, KNOWN_PERL_ERRORS #1486).
   fn copy_valid_attrs(&self, node: &Node) -> HashMap<String, String> {
     let mut attrs = HashMap::default();
     let props = node.get_properties();
     for (key, value) in &props {
       match key.as_str() {
-        "d" | "r" | "rx" | "ry" | "x" | "y" | "width" | "height" | "cx" | "cy" | "x1" | "y1"
-        | "x2" | "y2" | "fill" | "stroke" | "stroke-width" | "stroke-dasharray"
-        | "stroke-linecap" | "stroke-linejoin" | "opacity" | "fill-opacity" | "stroke-opacity"
-        | "transform" | "style" | "class" => {
+        "r" | "rx" | "ry" | "x" | "y" | "width" | "height" | "cx" | "cy" | "x1" | "y1" | "x2"
+        | "y2" => {
+          attrs.insert(key.clone(), self.user_length(value));
+        },
+        "d" | "fill" | "stroke" | "stroke-width" | "stroke-dasharray" | "stroke-linecap"
+        | "stroke-linejoin" | "opacity" | "fill-opacity" | "stroke-opacity" | "transform"
+        | "style" | "class" => {
           attrs.insert(key.clone(), value.clone());
         },
         "xml:id" => {},                // Skip: IDs handled separately
@@ -667,6 +719,10 @@ impl Processor for SVG {
     if !nodes.is_empty() {
       doc.add_namespace("svg", SVG_URI);
     }
+    let dpi = crate::graphics::document_parameter(&doc, "DPI").filter(|&dpi| dpi > 0.0);
+    self.dpi = dpi.unwrap_or(DPI);
+    // The engine's `DPI` is the option rounded (latexml_sty `Number`), the basis its coordinates are in.
+    self.engine_dpi = dpi.map_or(ENGINE_DPI, f64::round);
     // Every `ltx:picture` gets converted, as Perl's SVG.pm does: its
     // `convertNode` MOVES a foreign subtree into the `svg:foreignObject`
     // (SVG.pm:155-182), so a picture NESTED in that subtree — the
@@ -903,12 +959,14 @@ fn keep_label_unbroken(doc: &PostDocument, label: &Node) -> bool {
   dropped
 }
 
-/// A box TeX set at a measure: a `\parbox`, `minipage` or `p{}` cell records its `width` and `vattach` (on an
-/// `inline-block`, or on the `ltx:p` a `\parbox` alone in a box becomes). A `\scalebox`, `\resizebox` or `\rotatebox`
+/// A box TeX set at a measure: a `\parbox`, `minipage` or `p{}` cell, and in a picture a `\vbox`/`\vtop` of paragraphs
+/// of text (their lines `\hsize` wide), record their `width` and `vattach` (on an `inline-block`, or on the `ltx:p` a
+/// box alone in another becomes). A `\vbox` holding an `\hbox`, beside its paragraphs or in one, records no width
+/// (`tex_box.rs` `note_paragraph_width`): an `\hbox` never breaks. A `\scalebox`, `\resizebox` or `\rotatebox`
 /// records a `width` too, but its content is an `\hbox`, transformed (the schema's `Transformable.attributes`).
 fn is_measured_box(node: &Node) -> bool {
-  node.get_attribute("width").is_some()
-    && node.get_attribute("vattach").is_some()
+  node.get_attribute("vattach").is_some()
+    && node.get_attribute("width").is_some()
     && !is_transformed(node)
 }
 
@@ -1040,22 +1098,26 @@ fn font_words(font: &str) -> Option<Vec<(&'static str, &'static str)>> {
 }
 
 /// A text set at a width `W` by `\makebox[W][pos]` (`width` and `align`): the `x` and `text-anchor` that put it
-/// where TeX's `\hbox to W` does: `center` at W/2 (`middle`), `right` ending at W (`end`), else from 0.
-fn makebox_anchor(node: &Node, x: &str) -> (String, Option<&'static str>) {
+/// where TeX's `\hbox to W` does: `center` at W/2 (`middle`), `right` ending at W (`end`), else from 0. `x` and the
+/// shift are in the text's own pixels, the page's (at `dpi`).
+fn makebox_anchor(node: &Node, x: f64, dpi: f64) -> (String, Option<&'static str>) {
   let (Some(width), Some(align)) = (node.get_attribute("width"), node.get_attribute("align"))
   else {
-    return (x.to_string(), None);
+    return (fmt_coord(x), None);
   };
   let (fraction, anchor) = match align.as_str() {
     "center" => (0.5, "middle"),
     "right" => (1.0, "end"),
-    _ => return (x.to_string(), None),
+    _ => return (fmt_coord(x), None),
   };
-  // In the picture's own pixels: the engine writes its coordinates and transforms at 100 dpi (Dimension.pm:102
-  // `pxValue`), where `to_px` sizes the `svg` at 96.
-  let x0 = x.parse::<f64>().unwrap_or(0.0);
-  let shift = x0 + fraction * to_px(&width) * ENGINE_DPI / DPI;
-  (fmt_coord(shift), Some(anchor))
+  (fmt_coord(x + fraction * to_px(&width, dpi)), Some(anchor))
+}
+
+/// The y-flip at a scale: `scale(k,-k)`, six decimals at most.
+fn flip(k: f64) -> String {
+  let k = format!("{k:.6}");
+  let k = k.trim_end_matches('0').trim_end_matches('.');
+  format!("scale({k},-{k})")
 }
 
 /// A coordinate as `svg.rs` writes one: two decimals, trailing zeros dropped ("0", "51.03").
@@ -1090,13 +1152,13 @@ pub(crate) fn margin_right(style: &str) -> Option<&str> {
   })
 }
 
-/// Convert a TeX dimension string to SVG pixels.
+/// Convert a TeX dimension string to SVG pixels at `dpi` pixels per inch.
 ///
 /// Port of `to_px`.
-fn to_px(s: &str) -> f64 {
+fn to_px(s: &str, dpi: f64) -> f64 {
   let trimmed = s.trim();
   if let Some(pt) = trimmed.strip_suffix("pt") {
-    pt.trim().parse::<f64>().unwrap_or(0.0) * DPI / 72.27
+    pt.trim().parse::<f64>().unwrap_or(0.0) * dpi / 72.27
   } else if let Some(px) = trimmed.strip_suffix("px") {
     px.trim().parse::<f64>().unwrap_or(0.0)
   } else if let Some(em) = trimmed.strip_suffix("em") {
@@ -1180,32 +1242,32 @@ mod tests {
   #[test]
   fn to_px_pt_scales_by_dpi_over_72_27() {
     // 72.27pt = 1 inch = DPI pixels.
-    assert!(approx(to_px("72.27pt"), DPI));
-    assert!(approx(to_px("0pt"), 0.0));
+    assert!(approx(to_px("72.27pt", DPI), DPI));
+    assert!(approx(to_px("0pt", DPI), 0.0));
   }
 
   #[test]
   fn to_px_px_is_identity() {
-    assert!(approx(to_px("42px"), 42.0));
-    assert!(approx(to_px("  3.5px "), 3.5));
+    assert!(approx(to_px("42px", DPI), 42.0));
+    assert!(approx(to_px("  3.5px ", DPI), 3.5));
   }
 
   #[test]
   fn to_px_em_rough_x10() {
     // Rough approximation per the code comment; lock it in.
-    assert!(approx(to_px("2em"), 20.0));
+    assert!(approx(to_px("2em", DPI), 20.0));
   }
 
   #[test]
   fn to_px_bare_number_is_f64() {
-    assert!(approx(to_px("7"), 7.0));
-    assert!(approx(to_px("  -1.5 "), -1.5));
+    assert!(approx(to_px("7", DPI), 7.0));
+    assert!(approx(to_px("  -1.5 ", DPI), -1.5));
   }
 
   #[test]
   fn to_px_unknown_unit_is_zero() {
     // No known suffix and no leading number → parse fails → 0.0.
-    assert!(approx(to_px("xyz"), 0.0));
+    assert!(approx(to_px("xyz", DPI), 0.0));
   }
 
   #[test]

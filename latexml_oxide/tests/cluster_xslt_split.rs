@@ -2958,13 +2958,13 @@ mod picture_svg_on_the_live_dom {
     );
     let expected = concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
-      r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
+      r##"<g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g>"##,
       r##"<g transform="translate(0,0)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4"></path>"##,
       r##"</g></g></g>"##,
       r##"<g transform="translate(138.37,69.19)"><g class="makebox" transform="translate(-71.3,-4.73)">"##,
-      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1,-1)" x="0" y="0">VISIBLETEXTLABEL</text>"##,
+      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1.041667,-1.041667)" x="0" y="0">VISIBLETEXTLABEL</text>"##,
       r##"</g></g></g></svg>"##,
     );
     assert!(html.contains(expected), "{html}");
@@ -2973,8 +2973,10 @@ mod picture_svg_on_the_live_dom {
   /// A `\parbox` inside a picture is wrapped in `<foreignObject>` with the
   /// XSLT's container spans (`SVG.pm:148-183` `convertNode` else-branch), and
   /// sized from the containing `<g>`'s `innerheight`/`innerdepth` (the parbox
-  /// carries no height of its own): height 17.14 px, y-offset 27.63 = height +
-  /// depth — Perl's 17.85 / 28.78 at its 100 dpi basis. Since 56eq (#243) the
+  /// carries no height of its own). It spans the box (PICSVG, OD #1332): its
+  /// height and depth, 27.63 px at the page's 96 dpi, its top 17.85 of the
+  /// drawing's 100-dpi pixels above the point; Perl's is the height alone (17.85)
+  /// at a y-offset of height and depth (28.78), KNOWN_PERL_ERRORS #1487. Since 56eq (#243) the
   /// `\parbox` capture in the picture `<g>` is a schema-valid `<inline-block>`
   /// (an LR-box), so the foreignObject holds `<span class="ltx_inline-block">`
   /// (was Perl's schema-invalid `<block>`/`<div class="ltx_block">`); the
@@ -2991,9 +2993,9 @@ mod picture_svg_on_the_live_dom {
     );
     let expected = concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
-      r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(0,0)">"##,
-      r##"<g transform="translate(0,27.63) scale(1,-1)">"##,
-      r##"<foreignObject height="17.14" overflow="visible" width="132.84">"##,
+      r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,17.85) scale(1.041667,-1.041667)">"##,
+      r##"<foreignObject height="27.63" overflow="visible" width="132.84">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
       "\n",
       r##"<span class="ltx_inline-block ltx_parbox ltx_align_middle" style="--ltx-box-width:100.0pt;">"##,
@@ -3024,7 +3026,7 @@ mod picture_svg_on_the_live_dom {
       r##"<g transform="translate(0,0)"><g><g transform="translate(0,0)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4"></path></g>"##,
       r##"<g transform="translate(0,55.35)">"##,
-      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1,-1)" x="0" y="0">HIGH</text></g></g></g>"##,
+      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1.041667,-1.041667)" x="0" y="0">HIGH</text></g></g></g>"##,
       r##"<g transform="translate(138.37,0)"><g transform="translate(0,58.60) scale(1,-1)">"##,
       r##"<svg height="58.6" overflow="visible" version="1.1" viewBox="0 0 80.04 58.6" width="80.04">"##,
     );
@@ -3055,61 +3057,61 @@ mod picture_svg_on_the_live_dom {
     assert_eq!(tags, [
       concat!(
         r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-right:-1.00px;" fill="none" height="13.28" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,13.28) scale(1,-1)">"##
+        r##"<g transform="translate(0,13.28) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="13.28">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-right:-14.28px;margin-top:-0.34px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13">"##,
-        r##"<g transform="translate(0,39.85) scale(1,-1)">"##
+        r##"<g transform="translate(0,39.85) scale(0.96,-0.96)">"##
       ),
       // Centered (a `\centering` figure, a `{center}`) and alone in its paragraph: a block, no `margin-right`.
       concat!(
         r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       // A flex item of a panel row on a row break's line (labels under panels, an overlay row): the advance.
       concat!(
         r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
         r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       // Beside a panel on its line: neither margin, its auto margins centering it on the line, both ways, as before
       // the floor.
       concat!(
         r##"<svg class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       // A table's row, before a break at the run's start: the advance.
       concat!(
         r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       // Past the caption, in a run with no panel: no flex item, a centered block.
       concat!(
         r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-        r##"<g transform="translate(0,1.00) scale(1,-1)">"##
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
     ]);
   }
@@ -3127,7 +3129,7 @@ mod picture_svg_on_the_live_dom {
     let expected = concat!(
       r##"<mpadded style="width:0em;" width="0em"><mtext>"##,
       r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
-      r##"<g transform="translate(0,1.00) scale(1,-1)"><g transform="translate(0,6.92)">"##,
+      r##"<g transform="translate(0,1.00) scale(0.96,-0.96)"><g transform="translate(0,6.92)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 27.67,0" stroke="#000000" stroke-width="0.4"></path>"##,
       r##"</g></g></svg></mtext></mpadded>"##,
     );
@@ -3930,7 +3932,7 @@ mod anchor_in_a_link {
         "I {} J.\n",
         styled(
           "l1",
-          r#"<span class="ltx_text" style="font-size:120%;">"#,
+          r#"<span class="ltx_text" style="font-size:120%;--ltx-font-scale:1.2;">"#,
           "large see"
         )
       ),

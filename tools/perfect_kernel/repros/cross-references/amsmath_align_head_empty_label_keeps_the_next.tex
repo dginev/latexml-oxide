@@ -1,0 +1,16 @@
+% witness: 2606.01986 (`\formula[]{…}` expands to `\begin{align}\label{}…`), 2606.10944
+% oracle:  amsmath.sty:1230-1236 `\label@in@display`: `\label{}` stores an empty `\df@label`, the next `\label` replaces it; Perl TeX_Tables.pool.ltxml:504 keeps a cell head's skippable boxes in order (`push(@saveleft, …)`); pdflatex (TL 2025) 0 `!`, "See (1) and (2)."
+% engines: rust base MAIN1399: 1 Error "Multiple \label's: label 'a' will be lost" (the head's labels reversed, `\label{}` last), `a` undefined; Perl 0 errors
+% expect:  0 errors, 0 warnings; `\eqref{a}` links S2.E1 "(1)", `\eqref{b}` S2.E2 "(2)"
+% status:  GREEN (AMSLABELS)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}\label{}
+\label{a} x &= 1 , \\
+\label{b} y &= 2 .
+\end{align}
+See \eqref{a} and \eqref{b}.
+\end{document}

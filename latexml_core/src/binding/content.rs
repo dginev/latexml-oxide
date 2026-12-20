@@ -260,6 +260,9 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
   // (a raw file's own request — a copy's `\RequirePackage{natbib}`, neurips_2024.sty:71: the load TeX sees, which a
   // binding's early load of the package only anticipated; `apply_new_options_on_reload`)
   let requested_by_file = current_origin() == DefinitionOrigin::File;
+  // (or the document's world, a raw file's or the document's own, made after the preloads)
+  let requested_by_documents_world =
+    !current_origin().is_latexml_owned() && !lookup_bool("InitialPreloads");
   // (a stand-in's copy's own request, read before its provides-mode is suspended for the load below — by the stand-in
   // binding it is read after: `apply_repeat_options`; an elsarticle.cls copy's `\RequirePackage[square,…]{natbib}`,
   // 1811.10063)
@@ -326,6 +329,7 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
     options,
     requested_by_binding,
     requested_by_file,
+    requested_by_documents_world,
     requested_by_copy,
   )
 }
@@ -352,6 +356,7 @@ fn input_definitions_impl(
   mut options: InputDefinitionOptions,
   requested_by_binding: bool,
   requested_by_file: bool,
+  requested_by_documents_world: bool,
   requested_by_copy: String,
 ) -> Result<()> {
   let trimmed = raw_file.trim();
@@ -532,10 +537,13 @@ fn input_definitions_impl(
   // (an unbound class's alternate, a class after a `--preload`ed one) from
   // emptying a populated list.
   if as_type == "cls" && !options.nested_class {
-    for opt in &options.options {
+    // (stored space-zapped, latex.ltx:18717 `\protected@xdef\@classoptionslist{\zap@space#2 \@empty}`; the raw list
+    // is `\@raw@classoptionslist`, below)
+    let zapped: Vec<String> = options.options.iter().map(|opt| option_key(opt)).collect();
+    for opt in &zapped {
       push_value("class_options", arena::pin(opt))?;
     }
-    let class_opts_str = options.options.join(",");
+    let class_opts_str = zapped.join(",");
     let have_recorded_opts = lookup_vecdeque("class_options")
       .map(|v| !v.is_empty())
       .unwrap_or(false);
@@ -574,7 +582,7 @@ fn input_definitions_impl(
       def_macro(
         T_CS!("\\@raw@classoptionslist"),
         None,
-        crate::mouth::tokenize_internal(TeXString::assembled(class_opts_str.clone())),
+        crate::mouth::tokenize_internal(TeXString::assembled(options.options.join(","))),
         Some(ExpandableOptions {
           scope: Some(Scope::Global),
           ..ExpandableOptions::default()
@@ -596,12 +604,20 @@ fn input_definitions_impl(
       Some(Scope::Global),
     );
   }
-  let current_options = options.options.join(",");
+  // (the options as LaTeX stores and compares them, space-zapped: `option_key`)
+  let current_options = options
+    .options
+    .iter()
+    .map(|opt| option_key(opt))
+    .collect::<Vec<_>>()
+    .join(",");
+  let mut clash_logged = false;
   if !current_options.is_empty()
     && !lookup_bool(&s!("{filename}_unmarks_itself"))
     && let Some(Stored::String(prevoptions)) = lookup_value(&s!("{filename}_loaded_with_options"))
     && arena::with(prevoptions, |prev_str| current_options != prev_str)
   {
+    clash_logged = true;
     let message = s!(
       "Option clash for file {} with options {:?}, previously loaded with {:?}",
       filename,
@@ -677,9 +693,7 @@ fn input_definitions_impl(
     }
     let mut prev: HashSet<String> =
       if let Some(Stored::String(prevoptions)) = lookup_value(&s!("{fkey}_loaded_with_options")) {
-        arena::with(prevoptions, |p| {
-          p.split(',').map(|o| o.trim().to_string()).collect()
-        })
+        arena::with(prevoptions, |p| p.split(',').map(option_key).collect())
       } else {
         HashSet::default()
       };
@@ -691,7 +705,7 @@ fn input_definitions_impl(
       prev.extend(
         lookup_string(&s!("{fkey}_passed_after_load"))
           .split(',')
-          .map(|o| o.trim().to_string())
+          .map(option_key)
           .filter(|o| !o.is_empty()),
       );
     }
@@ -705,15 +719,18 @@ fn input_definitions_impl(
         body
           .to_string()
           .split(',')
-          .map(|o| o.trim().to_string())
+          .map(option_key)
           .filter(|o| !o.is_empty()),
       );
     }
+    // A repeat load's options are compared and taken space-zapped, as latex.ltx's clash test reads them
+    // (`\@if@pti@ns` :18431) and as a first load's `\ProcessOptions` reads `\opt@<file>` (:18517): `margin=1 in` is
+    // the `margin=1in` of the first load (geometry loaded twice, 2605.07806).
+    let new_options: Vec<String> = options.options.iter().map(|opt| option_key(opt)).collect();
     if let Some(Stored::String(setter)) = lookup_value(&s!("{fkey}_keyval_setter")) {
-      let new_options: Vec<&str> = options
-        .options
+      let new_options: Vec<&str> = new_options
         .iter()
-        .map(|opt| opt.trim())
+        .map(String::as_str)
         .filter(|opt| !opt.is_empty() && !prev.contains(*opt))
         .collect();
       // A package with classic options whose binding opts in (`<file>_repeat_clash`, natbib) takes a repeat load's
@@ -783,29 +800,55 @@ fn input_definitions_impl(
       }
       return Ok(());
     }
-    for opt in &options.options {
-      let opt = opt.trim();
-      if opt.is_empty() || prev.contains(opt) {
+    let mut ignored: Vec<&str> = Vec::new();
+    for opt in &new_options {
+      let opt = opt.as_str();
+      // (an option given twice is handled once, as `\ProcessOptions` runs each declared option once)
+      if opt.is_empty() || !prev.insert(opt.to_string()) {
         continue;
       }
       // A binding's handler of its own, for a package whose options are keys that outlive its load (xcolor,
-      // `\lx@repeat@xcolor@<opt>`), before the classic `\ds@<opt>`, which `\ProcessOptions` clears and which is any
-      // package's name.
+      // `\lx@repeat@xcolor@<opt>`; latexml.sty's tabular-header guess, read per tabular: issue 1393), before the
+      // classic `\ds@<opt>`, which `\ProcessOptions` clears and which is any package's name. Handlers that recover a
+      // classic option (`<file>_repeat_only_after_unseen_load`, latexml.sty) apply only after a first load TeX never
+      // saw, a binding's or a `--preload`'s; after the document's own its options stand (latex.ltx:18594, as Perl).
       let package = fkey.rsplit_once('.').map_or(fkey, |(stem, _)| stem);
       let own_handler = T_CS!(s!("\\lx@repeat@{package}@{opt}"));
-      let handler = if lookup_definition(&own_handler)?.is_some() {
+      let own_handler_applies = !lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
+        || lookup_bool(&s!("{fkey}:requested_by_binding"))
+        || lookup_bool(&s!("{fkey}:loaded_by_preload"));
+      let handler = if own_handler_applies && lookup_definition(&own_handler)?.is_some() {
         own_handler
       } else {
         T_CS!(s!("\\ds@{}", opt))
       };
-      if lookup_definition(&handler)?.is_some() {
-        Info!(
-          "unexpected",
-          "options",
-          s!("Applying option '{}' from a repeat load of {}", opt, fkey)
-        );
-        digest(Tokens!(handler))?;
+      // A handler `\ProcessOptions` consumed (`\relax`, or `\@empty` while it runs; latex.ltx:18568, :18594), or
+      // none, applies nothing: the first load's options stand, as in LaTeX and Perl.
+      if lookup_definition(&handler)?.is_none()
+        || x_equals(&handler, &T_RELAX!())
+        || x_equals(&handler, &T_CS!("\\@empty"))
+      {
+        ignored.push(opt);
+        continue;
       }
+      Info!(
+        "unexpected",
+        "options",
+        s!("Applying option '{}' from a repeat load of {}", opt, fkey)
+      );
+      digest(Tokens!(handler))?;
+    }
+    // An Info of ours for the options a repeat load drops, in Perl's wording; Perl logs it only after a first load with
+    // options (Package.pm:2586-2590, :2629), which the Info above already covers.
+    if !ignored.is_empty() && !clash_logged {
+      Info!(
+        "unexpected",
+        "options",
+        s!(
+          "Option clash for file {fkey} with options '{}': the options of its first load are kept",
+          ignored.join(",")
+        )
+      );
     }
     Ok(())
   };
@@ -821,22 +864,31 @@ fn input_definitions_impl(
       && requested_by_file
       && lookup_bool(&s!("{fkey}_repeat_clash"))
       && lookup_bool(&s!("{fkey}:requested_by_binding"));
+    // (and of a package whose handlers wait for an unseen first load, `apply_repeat_options`, the document world's
+    // first repeat after a binding's or a preload's load: the first load TeX sees, whose options later repeats keep)
+    let unseen = s!("{fkey}:loaded_by_preload");
+    let first_seen_load = options.handleoptions
+      && requested_by_documents_world
+      && lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
+      && (lookup_bool(&s!("{fkey}:requested_by_binding")) || lookup_bool(&unseen));
     apply_repeat_options(fkey)?;
-    if file_repeat {
+    if first_seen_load {
+      assign_value(&unseen, false, Some(Scope::Global));
+    }
+    if file_repeat || first_seen_load {
       let key = s!("{fkey}_loaded_with_options");
       let mut loaded: Vec<String> = match lookup_value(&key) {
         Some(Stored::String(prev)) => arena::with(prev, |p| {
           p.split(',')
-            .map(|o| o.trim().to_string())
+            .map(option_key)
             .filter(|o| !o.is_empty())
             .collect()
         }),
         _ => Vec::new(),
       };
-      for opt in &options.options {
-        let opt = opt.trim();
-        if !opt.is_empty() && !loaded.iter().any(|o| o == opt) {
-          loaded.push(opt.to_string());
+      for opt in options.options.iter().map(|opt| option_key(opt)) {
+        if !opt.is_empty() && !loaded.contains(&opt) {
+          loaded.push(opt);
         }
       }
       if !loaded.is_empty() {
@@ -1022,6 +1074,12 @@ fn input_definitions_impl(
     assign_value(
       &s!("{filename}:requested_by_binding"),
       requested_by_binding,
+      Some(Scope::Global),
+    );
+    // (and whether a `--preload` made it, before the main source: a load TeX never sees, `apply_repeat_options`)
+    assign_value(
+      &s!("{filename}:loaded_by_preload"),
+      lookup_bool("InitialPreloads"),
       Some(Scope::Global),
     );
     // (and which stand-in binding was loading, the innermost: its copy's own load of the package is that load, and
@@ -2159,6 +2217,12 @@ fn zap_space(options: &str) -> String {
   }
   zapped
 }
+
+/// One option as latex.ltx stores and compares it: space-zapped ([`zap_space`]), as `\@pass@ptions` stores
+/// `\opt@<file>` (latex.ltx:18517), `\@if@pti@ns` reads a repeat load's list (:18431) and `\documentclass` stores
+/// `\@classoptionslist` (:18717). Perl compares the text as given (Package.pm:2580-2590). Guard
+/// `perfect_kernel_batchgeomzap::a_repeat_load_compares_options_space_zapped`.
+fn option_key(option: &str) -> String { zap_space(option.trim()) }
 
 /// configuration for input of a TeX source (content files mostly)
 #[derive(Debug, Default, Clone)]
@@ -4048,7 +4112,7 @@ pub fn pass_options_with_raw(
       if !passed.is_empty() {
         passed.push(',');
       }
-      passed.push_str(opt);
+      passed.push_str(&option_key(opt));
     }
     assign_value(&passed_key, passed, Some(Scope::Global));
   }
@@ -6806,17 +6870,30 @@ pub fn digest_if(token: Token) -> Result<Option<Digested>> {
 /// mode frame that scopes the font but drops the `\centering`; the port's bare digest leaked, Rust-only) and
 /// `\refname`/`\bibname`/`\indexname` bare (`DigestIf`, :3885, :4523), which leaks the font in Perl too.
 /// OXIDIZED_DESIGN #528, KNOWN_PERL_ERRORS #606.
+/// A name a class made a one-argument field setter ([`name_reads_arguments`]) is not read: the heading has no name.
 pub fn digest_in_group(token: Token) -> Result<Digested> {
+  if name_reads_arguments(&token) {
+    return digest(Tokens::new(vec![T_BEGIN!(), T_END!()]));
+  }
   digest(Tokens::new(vec![T_BEGIN!(), token, T_END!()]))
 }
 
-/// [`digest_in_group`] for a name that may be undefined (Perl's `DigestIf`).
+/// [`digest_in_group`] for a name that may be undefined (Perl's `DigestIf`), or a field setter: the caller's default.
 pub fn digest_in_group_if(token: Token) -> Result<Option<Digested>> {
-  if lookup_definition(&token)?.is_some() {
+  if lookup_definition(&token)?.is_some() && !name_reads_arguments(&token) {
     digest_in_group(token).map(Some)
   } else {
     Ok(None)
   }
+}
+
+/// Does the name macro `token` read an undelimited argument (`#1`, `#1#{`) after its optional ones, which a heading
+/// set from it would take from the `}` after it? cimart.cls:133-143 `\def\abstractname#1{\@namedef{…}{#1}}`
+/// (2606.20584). An optional-only name is read; a delimited or matched first argument errs in TeX too, so it is read.
+pub fn name_reads_arguments(token: &Token) -> bool {
+  matches!(lookup_definition_stored(token), Ok(Some(Stored::Expandable(defn)))
+    if defn.get_parameters().is_some_and(|ps| ps.get_parameters().iter().find(|p| !p.optional)
+      .is_some_and(|p| p.name == pin!("Plain") || p.name == pin!("UntilBrace"))))
 }
 
 /// Test a conditional `\ifXXX` and return its boolean result (Perl: IfCondition).

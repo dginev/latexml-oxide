@@ -1,0 +1,51 @@
+% mechanism: a `{multicols}` in a float of one panel (or none) is no panel grid: its column markers end no row, so the
+%   float gets no `ltx:break` from them (arrange_panels `marker_breaks`, break_after_standalone before a marker)
+% witness: 2310.04687 alg1, 2112.15253 S2.F1.sf2 and sf4, 2007.00596 S5.F6 (F4's shape: one paragraph of `\\` lines)
+% oracle:  pdflatex 0 errors; F1 the graphic at the column (109.75pt), T1 the tabular, F2 the two paragraphs in the
+%          columns, F3 nothing, F4 "PCA" over A beside "SCA" over B (one paragraph balanced over the columns)
+% engines: rust MULTICOLGEOM r2: two `ltx:break`s in F1, T1, F4 (HTML `<br class="ltx_break ltx_break">`); MAIN1394: a
+%          panel gallery with the markers as panels; Perl: the markers as panels
+% expect:  F1, T1, F3, F4 no `ltx:break` from the markers and no grid; F2 a grid of its two paragraphs
+% status:  RED (MULTICOLGEOM e7e832cae52) -> GREEN
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{multicol}
+\usepackage{graphicx}
+\begin{document}
+Text before.
+\begin{figure}
+\begin{multicols}{2}
+\centering\includegraphics[width=\linewidth]{example-image-a}
+\end{multicols}
+\caption{One panel in two columns.}
+\end{figure}
+\begin{table}
+\caption{A table in columns.}
+\begin{multicols}{2}
+\begin{tabular}{cc}a&b\\c&d\end{tabular}
+\end{multicols}
+\end{table}
+\begin{figure}
+\begin{multicols}{2}
+First paragraph of the figure's text.
+
+Second paragraph of the figure's text.
+\end{multicols}
+\caption{Text in two columns.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{2}
+\end{multicols}
+\caption{No columns' content.}
+\end{figure}
+\begin{figure}
+\begin{multicols}{2}
+\textbf{PCA} \\
+\includegraphics[width=.75\linewidth]{example-image-a}\\
+\textbf{SCA} \\
+\includegraphics[width=.75\linewidth]{example-image-b}
+\end{multicols}
+\caption{One paragraph balanced over two columns.}
+\end{figure}
+Text after.
+\end{document}

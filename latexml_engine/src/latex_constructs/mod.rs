@@ -3334,7 +3334,102 @@ fn after_digest_verbatim(starred: bool, whatsit: &mut Whatsit) -> Result<()> {
 // #   preset => boolean
 // #   postset => boolean
 // #   deferretract=>boolean
+
+/// Set, in its own group, by an equation group's numbering (`grouped`): a display numbered inside it saves the
+/// group's numbering ([`EQUATION_GROUP_STACK`]) and restores it after its own group.
+const EQUATION_GROUP_OPEN: &str = "equation_group_open";
+/// The `EQUATION_NUMBERING` and `EQUATIONROW_TAGS` of the equation groups a display inside them replaced.
+const EQUATION_GROUP_STACK: &str = "equation_group_stack";
+/// In the restored numbering of an amsmath group: the display inside it left `\@eqnsw` false, so the row end that
+/// follows prints no number (`\math@cr@@@align`, amsmath.sty:1833-1844).
+const EQNSW_CLEARED: &str = "eqnsw_cleared";
+
+/// `\lx@equation@numbering@restore`, after the group of a display that [`prepare_equation_counter`] found inside an
+/// equation group: the group's numbering back, and the global `\@eqnsw` the display left — false after an amsmath
+/// `{equation}`, `{equation*}`, `\[` (`\endmathdisplay`, amsmath.sty:2819) or a starred group, true after a numbered
+/// one (`\ifst@rred\else\global\@eqnswtrue\fi`, :1844; latex.ltx:15795 for eqnarray) — for its next row end.
+pub fn restore_group_equation_numbering() -> Result<()> {
+  let (grouped, numbered) = with_value("EQUATION_NUMBERING", |v| match v {
+    Some(Stored::HashStored(n)) => (
+      matches!(n.get("grouped"), Some(&Stored::Bool(true))),
+      matches!(n.get("numbered"), Some(&Stored::Bool(true))),
+    ),
+    _ => (false, false),
+  });
+  let eqnsw = if !grouped {
+    x_equals(&T_CS!("\\if@eqnsw"), &T_CS!("\\iftrue"))
+  } else if eqnarray_eqncr_numbering() {
+    !matches!(lookup_value(EQNARRAY_EQNSW), Some(Stored::Bool(false)))
+  } else {
+    numbered
+  };
+  let Some(Stored::HashStored(saved)) = pop_value(EQUATION_GROUP_STACK)? else {
+    return Ok(());
+  };
+  match saved.get("numbering").cloned() {
+    Some(Stored::HashStored(mut numbering)) => {
+      if numbering.get("eqncr") == Some(&Stored::Bool(true)) {
+        assign_value(EQNARRAY_EQNSW, Stored::Bool(eqnsw), Some(Scope::Global));
+      } else if !eqnsw && numbering.get("numbered") == Some(&Stored::Bool(true)) {
+        numbering.insert(EQNSW_CLEARED, Stored::Bool(true));
+      }
+      assign_value(
+        "EQUATION_NUMBERING",
+        Stored::HashStored(numbering),
+        Some(Scope::Global),
+      );
+    },
+    Some(Stored::None) | None => {
+      remove_value("EQUATION_NUMBERING");
+    },
+    Some(other) => assign_value("EQUATION_NUMBERING", other, Some(Scope::Global)),
+  }
+  match saved.get("tags").cloned() {
+    Some(Stored::None) | None => {
+      remove_value("EQUATIONROW_TAGS");
+    },
+    Some(tags) => assign_value("EQUATIONROW_TAGS", tags, Some(Scope::Global)),
+  }
+  Ok(())
+}
+
+/// The row ending now prints no number when a display inside it, or the `\intertext` before it, left amsmath's
+/// `\@eqnsw` false ([`EQNSW_CLEARED`]); a row its own `\nonumber` or `\tag` already settled keeps that.
+pub(crate) fn row_takes_cleared_eqnsw() {
+  let cleared = with_value_mut("EQUATION_NUMBERING", |v| {
+    let Some(Stored::HashStored(n)) = v else {
+      return false;
+    };
+    let cleared = n.contains_key(EQNSW_CLEARED);
+    n.remove(EQNSW_CLEARED);
+    cleared
+  });
+  if cleared {
+    with_value_mut("EQUATIONROW_TAGS", |tags_opt| {
+      if let Some(Stored::HashStored(tags)) = tags_opt
+        && !tags.contains_key("reset")
+      {
+        tags.insert("retract", true.into());
+      }
+    });
+  }
+}
+
 pub fn prepare_equation_counter(options: SymHashMap<Stored>) {
+  // A display inside an open equation group (an `\intertext`'s `{align*}`) numbers in its own group, as amsmath's
+  // local `\st@rred` (amsmath.sty:1764-1814); Perl's global numbering left the rest of the group unnumbered
+  // (KNOWN_PERL_ERRORS 1499; witness 2502.05244). `\lx@equation@numbering@restore` gives the group its own back.
+  if lookup_bool(EQUATION_GROUP_OPEN) {
+    let saved = stored_map!(
+      "numbering" => lookup_value("EQUATION_NUMBERING").unwrap_or(Stored::None),
+      "tags" => lookup_value("EQUATIONROW_TAGS").unwrap_or(Stored::None)
+    );
+    let _ = push_value(EQUATION_GROUP_STACK, Stored::HashStored(saved));
+    let _ = push_value("afterGroup", T_CS!("\\lx@equation@numbering@restore"));
+  }
+  if matches!(options.get("grouped"), Some(&Stored::Bool(true))) {
+    assign_value(EQUATION_GROUP_OPEN, Stored::Bool(true), Some(Scope::Local));
+  }
   // Guard: ensure the equation counter exists — normally created by article.cls,
   // but standalone classes (jpsj2, appolb, etc.) may not define it.
   if lookup_definition(&T_CS!("\\theequation@ID"))
@@ -6509,13 +6604,61 @@ fn page_is_twocolumn() -> bool {
 /// so a later `\twocolumn` halves it as latex.ltx does.
 const PAGE_TEXTWIDTH_STATED: &str = "lx@page@textwidth@stated";
 
+/// The page a page-layout package set (`set_layout_page`): its text width and height, and the class's `\textwidth` it
+/// found.
+const LAYOUT_PAGE: &str = "lx@page@layout";
+
+/// A page-layout package sets the page (geometry.sty:764-765 `\setlength\textwidth{\Gm@width}`, fullpage.sty:63-72):
+/// in two columns the flow takes it, and once the document has begun its line registers follow (geometry.sty:1118-1128
+/// `\Gm@changelayout`, `set_column_registers`); in one column the flow keeps the class's page and only pictures take it
+/// (OXIDIZED_DESIGN_DIVERGENCES #99), until a `\twocolumn` (`set_column_registers`).
+pub fn set_layout_page(width: Dimension, height: Dimension) -> Result<()> {
+  let class = match lookup_value(LAYOUT_PAGE) {
+    Some(Stored::VecDequeStored(page)) => page.get(2).cloned(),
+    _ => None,
+  }
+  .unwrap_or_else(|| Stored::Dimension(lookup_dimension("\\textwidth").unwrap_or_default()));
+  assign_value(
+    LAYOUT_PAGE,
+    Stored::VecDequeStored(VecDeque::from([
+      Stored::Dimension(width),
+      Stored::Dimension(height),
+      class,
+    ])),
+    Some(Scope::Global),
+  );
+  if page_is_twocolumn() {
+    assign_register("\\textwidth", width.into(), None, Vec::new())?;
+    assign_register("\\textheight", height.into(), None, Vec::new())?;
+    if lookup_bool(COLUMN_REGISTERS_SET) {
+      set_column_registers(None)?;
+    }
+  }
+  Ok(())
+}
+
 /// The line registers are the page's column (latex.ltx:9479-9485 at `\begin{document}`, :20430-20434 and :20456-20460 at
 /// `\onecolumn`/`\twocolumn`): `\columnwidth` is `\textwidth`, in two columns halved less `\columnsep`, and `\hsize`
 /// and `\linewidth` are `\columnwidth`. A two-column bound class that declares no page (`declare_panel_page`) and keeps
 /// the kernel's 345pt is not halved: its real page is not known (amsart's is 360pt), so the registers keep the text
-/// width, with one Info line naming the class. geometry's `\Gm@tw` is not read (OXIDIZED_DESIGN_DIVERGENCES #99).
+/// width, with one Info line naming the class. In two columns the page a page-layout package set (`set_layout_page`)
+/// replaces the class's `\textwidth` and `\textheight` still standing (a one-column page's `\twocolumn`).
 pub fn set_column_registers(scope: Option<Scope>) -> Result<()> {
-  let text = lookup_dimension("\\textwidth").map_or(0, |d| d.value_of());
+  let mut text = lookup_dimension("\\textwidth").map_or(0, |d| d.value_of());
+  if page_is_twocolumn()
+    && let Some(Stored::VecDequeStored(page)) = lookup_value(LAYOUT_PAGE)
+    && let (
+      Some(Stored::Dimension(width)),
+      Some(Stored::Dimension(height)),
+      Some(Stored::Dimension(class)),
+    ) = (page.front(), page.get(1), page.get(2))
+    && text == class.value_of()
+    && width.value_of() != text
+  {
+    text = width.value_of();
+    assign_register("\\textwidth", (*width).into(), scope, Vec::new())?;
+    assign_register("\\textheight", (*height).into(), scope, Vec::new())?;
+  }
   let column = if !page_is_twocolumn() {
     text
   } else if matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
@@ -7854,6 +7997,59 @@ pub fn is_panel_break_name(qname: SymStr) -> bool {
   })
 }
 
+/// A `{multicols}` column marker: the `ltx:pagination` multicol_sty.rs `construct_multicols` makes at the environment's
+/// start and end (`role="start_2_columns"`, `"end_2_columns"`).
+fn is_column_marker(node: &Node) -> bool {
+  with(document::get_node_qname(node), |q| q == "ltx:pagination")
+    && node.get_attribute("role").is_some_and(|role| {
+      (role.starts_with("start_") || role.starts_with("end_")) && role.ends_with("_columns")
+    })
+}
+
+/// Whether the panels of the `{multicols}` a start marker opens are set in its columns side by side: no more of them
+/// (a nested `{multicols}` one) than the marker's `start_<n>_columns` (multicol.sty's 2 to 20) states. With more,
+/// multicol fills its columns top to bottom, which rows cannot show in reading order; the source's breaks stand.
+fn columns_hold_their_panels(start: &Node) -> bool {
+  let Some(columns) = start.get_attribute("role").and_then(|role| {
+    role
+      .strip_prefix("start_")?
+      .strip_suffix("_columns")?
+      .parse::<usize>()
+      .ok()
+  }) else {
+    return false;
+  };
+  let (mut panels, mut depth) = (0, 0_usize);
+  let mut next = start.get_next_sibling();
+  while let Some(node) = next {
+    next = node.get_next_sibling();
+    if node.get_type() != Some(NodeType::ElementNode) {
+      continue;
+    }
+    if is_column_marker(&node) {
+      if node
+        .get_attribute("role")
+        .is_some_and(|role| role.starts_with("start_"))
+      {
+        panels += usize::from(depth == 0);
+        depth += 1;
+      } else if depth == 0 {
+        break;
+      } else {
+        depth -= 1;
+      }
+    } else if depth == 0
+      && node.get_attribute(PANEL_SEPARATOR).is_none()
+      && !is_panel_break_name(document::get_node_qname(&node))
+      && document::get_node_qname(&node) != pin!("ltx:note")
+      && !holds_only_its_number(&node)
+    {
+      panels += 1;
+    }
+  }
+  panels <= columns.clamp(2, 20)
+}
+
 /// Perl `%standalone_panel_names` (L3227-3229): block-level elements expected to
 /// sit alone on their own row within a figure.
 fn is_standalone_panel_name(qname: SymStr) -> bool {
@@ -7988,8 +8184,9 @@ fn insert_break_before(document: &Document, child: &mut Node) -> Result<Node> {
 }
 
 /// Perl L3334-3342: a standalone panel as the sole row content flushes the row and forces a break before the next
-/// sibling (unless that sibling is itself a break/caption/meta), so subsequent content starts a new row.
-fn break_after_standalone(document: &Document, child: &Node) -> Result<()> {
+/// sibling (unless that sibling is itself a break/caption/meta), so subsequent content starts a new row. Returns the
+/// break it made before a `{multicols}` column marker, which `arrange_panels` keeps only in a grid of panels.
+fn break_after_standalone(document: &Document, child: &Node) -> Result<Option<Node>> {
   if let Some(mut trailer) = child.get_next_sibling() {
     // (a row separator the source states is passed over: what follows it decides)
     let mut next = Some(trailer.clone());
@@ -8003,10 +8200,14 @@ fn break_after_standalone(document: &Document, child: &Node) -> Result<()> {
       .as_ref()
       .map_or(pin!("ltx:caption"), document::get_node_qname);
     if !is_panel_break_name(trailer_name) {
-      insert_break_before(document, &mut trailer)?;
+      let made = insert_break_before(document, &mut trailer)?;
+      // (2007.00596 S5.F6: a paragraph, the one panel of its float, before the `{multicols}`'s end)
+      if next.as_ref().is_some_and(is_column_marker) {
+        return Ok(Some(made));
+      }
     }
   }
-  Ok(())
+  Ok(None)
 }
 
 /// The `ltx:rule` a `\leaders` with a rule filler makes (tex_box.rs: classed `ltx_leader`, or `ltx_filled_leader`).
@@ -8469,6 +8670,12 @@ fn arrange_panels(
   };
   let mut paragraph_start = true;
   let mut leading_glue: f64 = 0.0;
+  // The open `{multicols}`s (between their column markers), each whether its panels share its columns' row
+  // (`columns_hold_their_panels`); whether the next panel begins a row after a marker, and the breaks the markers
+  // made, which stand only where the float is a grid of panels.
+  let mut columns: Vec<bool> = Vec::new();
+  let mut marker_break = false;
+  let mut marker_breaks: Vec<Node> = Vec::new();
   // The width each panel was set at, and whether the source states it (`panel_width_is_stated`), for the grid's
   // markup (`annotate_panel_grid`); a merged block's, its parts'.
   let mut widths: Vec<(Node, f64, bool)> = Vec::new();
@@ -8506,10 +8713,47 @@ fn arrange_panels(
       continue;
     }
 
+    // A `{multicols}`'s column marker (multicol_sty.rs `construct_multicols`) is page layout, no panel: it is a row of
+    // its own, and the panels between the two, no more than its columns (`columns_hold_their_panels`), are set in its
+    // columns, which multicol balances side by side (1909.13493 Fig. 1, 2111.02395 Fig. 8). Perl lists no
+    // `ltx:pagination` among the breaks (latex_constructs.pool.ltxml:3248-3258).
+    // A nested `{multicols}` in the columns of one whose panels share a row is set in one of those columns: its
+    // markers end no row.
+    if is_column_marker(&child) {
+      if child
+        .get_attribute("role")
+        .is_some_and(|role| role.starts_with("start_"))
+      {
+        let enclosed = columns.last() == Some(&true);
+        columns.push(columns_hold_their_panels(&child));
+        if enclosed {
+          continue;
+        }
+      } else {
+        columns.pop();
+        if columns.last() == Some(&true) {
+          continue;
+        }
+      }
+      if pending_break.take().is_none() && !row.is_empty() {
+        marker_breaks.push(insert_break_before(document, &mut child)?);
+      }
+      marker_break = true;
+      pending_glue = 0.0;
+      leading_glue = 0.0;
+      paragraph_start = true;
+      current_width = 0.0;
+      row.clear();
+      continue;
+    }
+
     // A separator the source states between panels: glue counts towards the row's width, a break ends the row
-    // before the next panel; one before the row's first panel or after its last is dropped.
+    // before the next panel; one before the row's first panel or after its last is dropped. In a `{multicols}` whose
+    // panels share a row a paragraph's break is a column's.
     if let Some(kind) = child.get_attribute(PANEL_SEPARATOR) {
-      if kind == "glue" || kind == "glue*" {
+      if columns.last() == Some(&true) && kind != "glue" && kind != "glue*" {
+        document.remove_node(child);
+      } else if kind == "glue" || kind == "glue*" {
         let width = child
           .get_attribute(PANEL_GLUE)
           .and_then(|w| w.parse::<f64>().ok())
@@ -8547,6 +8791,7 @@ fn arrange_panels(
       // (a caption is a paragraph of its own; a justified `\\` ends a line of the paragraph, a centred one the
       // paragraph)
       paragraph_start = child_name != pin!("ltx:break") || centred_break(&child);
+      marker_break = false;
       current_width = 0.0;
       row.clear();
       continue;
@@ -8556,13 +8801,17 @@ fn arrange_panels(
     if holds_only_its_number(&child) {
       continue;
     }
+    // (the first panel after a column marker begins a row)
+    if std::mem::take(&mut marker_break) {
+      marker_breaks.push(insert_break_before(document, &mut child)?);
+    }
     // A leader rule (`\hrulefill`; tex_box.rs's `\leaders`) is no panel: set at the line's width, it is a row of its
     // own between breaks, as a standalone panel is (2302.11635: between two rows of two minipages; #805).
     if is_leader_rule(&child) {
       if pending_break.take().is_none() && !row.is_empty() {
         insert_break_before(document, &mut child)?;
       }
-      break_after_standalone(document, &child)?;
+      marker_breaks.extend(break_after_standalone(document, &child)?);
       pending_glue = 0.0;
       leading_glue = 0.0;
       paragraph_start = false;
@@ -8723,7 +8972,7 @@ fn arrange_panels(
         all_panels.push(child.clone());
       }
       if is_standalone_panel_name(child_name) && box_panel_width(&child).is_none() {
-        break_after_standalone(document, &child)?;
+        marker_breaks.extend(break_after_standalone(document, &child)?);
         // The standalone panel is a row of its own, so the next row starts
         // empty. Perl resets `$current_width` here and then adds the panel's
         // width to it (L3341-3343), so the next row starts that full: with
@@ -8746,6 +8995,12 @@ fn arrange_panels(
     document.remove_node(stated);
   }
   // Perl L3346-3348: only mark panels when the figure is complex (>1 panel).
+  // (a float of one panel is no grid: its column markers end no row; 2310.04687, 2112.15253 S2.F1, 2007.00596 S5.F6)
+  if all_panels.len() <= 1 {
+    for marker_break in marker_breaks {
+      document.remove_node(marker_break);
+    }
+  }
   if all_panels.len() > 1 {
     for panel in &mut all_panels {
       document.add_class(panel, "ltx_figure_panel")?;
@@ -11460,13 +11715,16 @@ pub use sect04::{
   toc_select_with_units,
 };
 mod sect05;
-pub use sect05::note_title_page_part;
 pub(crate) use sect05::{
   SpeculativeRun, assigned_parts_holding, class_author_reader_body, is_latex_maketitle,
   keep_class_author_reader, no_argument_delimiters, no_argument_value, own_maketitle,
   replay_class_begin_code, replays_class_maketitle, speculative_text_run, speculative_word_run,
   tail_reads_ahead, title_page_deposit_tokens, title_page_deposits, title_page_mark,
   title_page_print_tokens, title_page_probe_run, title_page_reading, title_page_replay_tokens,
+};
+pub use sect05::{
+  declare_titlepage_keeps_columns, note_title_page_part, replay_class_environment_begin,
+  replay_class_environment_end,
 };
 mod reference_math_slots;
 mod sect06;
@@ -11487,12 +11745,14 @@ pub use sect08::{
 };
 pub use sect10::{array_bindings, math_array_bindings};
 pub use sect11::{
-  LABELS_WAIT_ATTRIBUTE, ROW_TAGGED_ATTRIBUTE, brace_groups, carry_waiting_label,
-  clear_carried_label, external_label_field, external_label_tex, external_ref_properties,
-  external_ref_properties_with, label_tags_into_object, label_tags_properties, label_type,
-  make_waiting_label, multline_takes_carried_label, read_back_aux_text, record_external_cref,
-  record_external_label, record_newlabel, settle_cref_lists, settle_held_tags, typed_label,
-  wait_with_carried_label,
+  BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, DISPLAY_EMPTIES_DF_LABEL,
+  EMPTIES_DF_LABEL_ATTRIBUTE, LABELS_SILENT_ATTRIBUTE, LABELS_WAIT_ATTRIBUTE,
+  MULTIPLE_LABELS_SILENT, ROW_TAGGED_ATTRIBUTE, brace_groups, carry_waiting_label,
+  clear_carried_label, display_empties_df_label, external_label_field, external_label_tex,
+  external_ref_properties, external_ref_properties_with, label_tags_into_object,
+  label_tags_properties, label_type, make_waiting_label, multiple_labels_silent,
+  multline_takes_carried_label, read_back_aux_text, record_external_cref, record_external_label,
+  record_newlabel, settle_cref_lists, settle_held_tags, typed_label, wait_with_carried_label,
 };
 pub use sect13::nfss_selected_font;
 pub(crate) use sect13::pic_color;

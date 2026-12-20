@@ -942,8 +942,15 @@ fn event_run_at(
   if other_name {
     return None;
   }
+  // (a run cut from its span's start digested in the font in effect there, which its switches change once,
+  // `Event::lead_font`: `{\em\small Univ M}`; one cut from inside a wider cover in its first character's)
+  let font = if wider {
+    first.font.clone()
+  } else {
+    first.run_font()
+  };
   let tokens = if wider || first_own <= start {
-    in_its_font(first.font.clone(), tokens.unlist()).unlist()
+    in_its_font(font, tokens.unlist()).unlist()
   } else {
     tokens.unlist()
   };
@@ -2976,7 +2983,7 @@ fn item_call(
             index,
             span,
             |e| e.kind != EventKind::Layout,
-            |e| e.font.clone(),
+            Event::run_font,
           );
           return Ok(wrap(
             in_its_font(font.flatten(), spaced(index, cut, tokens.unlist())).unlist_ref(),
@@ -3050,7 +3057,7 @@ fn item_call(
             tokens
           },
         };
-        Some((tokens, first.font.clone(), mark.map(|e| e.text.clone())))
+        Some((tokens, first.run_font(), mark.map(|e| e.text.clone())))
       });
       let Some((tokens, font, mark)) = run else {
         return Ok(wrap(&by_text(Some("span no balanced run"), &assoc.text)));

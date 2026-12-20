@@ -605,6 +605,16 @@
   <xsl:template match="*" mode="base-styling">
     <xsl:if test="@fontsize">
       <xsl:value-of select="concat('font-size:',@fontsize,';')"/>
+      <!-- (latexml-oxide) a relative size N% is also the CSS custom property ltx-font-scale, N/100, so a stylesheet
+           can floor a tiny size that the percent alone compounds unreadably (OXIDIZED_DESIGN_DIVERGENCES #1333;
+           ar5iv issues 163, 268; 2203.07814's listings, 1611.02036's \tiny tables); only a numeric percent with no
+           space, written as the number in its shortest decimal form (format-number: libxml2's own conversion of
+           8.2 is 8.199999999999999). -->
+      <xsl:variable name="percent" select="substring-before(@fontsize,'%')"/>
+      <xsl:if test="substring-after(@fontsize,'%') = '' and number($percent) = number($percent)
+                    and translate($percent,' ','') = $percent">
+        <xsl:value-of select="concat('--ltx-font-scale:',format-number(number($percent) div 100,'0.##########'),';')"/>
+      </xsl:if>
     </xsl:if>
     <!-- (latexml-oxide) a LaTeXML box's width, height and depth are the CSS custom properties ltx-box-width,
          ltx-box-height and ltx-box-depth, TeX's own values, from which LaTeXML.css derives width, height and

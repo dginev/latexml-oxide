@@ -1,0 +1,22 @@
+% witness: synthetic (review of XYREGR, probe q09): a `\bibcite` defined after hyperref's, before the `.aux` file
+%          is read (as apacite.sty:1173 does), stores the bare label, so the label's last `\c` reads `}` again
+% oracle:  pdflatex (TL 2025, 2 passes) 2 errors (Argument of \OT1\c has an extra }; Paragraph ended before \OT1\c
+%          was complete), "See [K] here."
+% engines: rust XYREGR r1-r4 0 errors, refnum "K¸"; RC2T3 2 Errors, refnum "K"
+% expect:  2 errors, 0 warnings; the refnum "K"
+% status:  RED (XYREGR r4) -> GREEN (XYREGR r5; the `\bibcite` read with the `.aux` file since r6)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<tag role="refnum">K</tag>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\def\bibcite#1#2{\global\@namedef{b@#1}{#2}}
+\makeatother
+\begin{document}
+See \cite{Ked} here.
+\begin{thebibliography}{K}
+\bibitem[K\c]{Ked} M.~K. Title.
+\end{thebibliography}
+\end{document}

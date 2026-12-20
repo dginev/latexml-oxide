@@ -793,10 +793,22 @@ pub(crate) fn load() -> Result<()> {
         } else {
           Ok(Tokens::new(Revert!(tag)))
         };
+        // A class whose `\@lbibitem` never typesets the label ([`BIBITEM_LABEL_UNTYPESET`]): the entry's tags are its
+        // data, digested under the `.bib` field leniency (OXIDIZED_DESIGN_DIVERGENCES #1335; 2311.01721); what a `\cite`
+        // prints stays typeset, with TeX's errors.
+        let as_data = lookup_bool(BIBITEM_LABEL_UNTYPESET);
         let mut printed_by_cite = vec![T_CS!("\\begingroup")];
+        if as_data {
+          printed_by_cite.push(T_CS!("\\lx@bibitem@label@typeset"));
+        }
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
         printed_by_cite.extend(written?.unlist());
+        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END)
+          && lookup_bool(BIBCITE_LABEL_END_AT_AUX)
+        {
+          printed_by_cite.extend(end.unlist());
+        }
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
         for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")), label_can_act(&Revert!(tag)))? {
@@ -816,8 +828,8 @@ pub(crate) fn load() -> Result<()> {
           tag_tokens.extend(deferred_print_tokens(&cite_list(&key), Tokens::new(printed_by_cite)).unlist());
         }
         tag_tokens.extend([T_END!(), T_END!()]);
-        properties.insert("tags",
-          digest(tag_tokens)?.into());
+        let tags = if as_data { digest_bib_field_data(&key, tag_tokens) } else { digest(tag_tokens) };
+        properties.insert("tags", tags?.into());
         whatsit.set_properties(properties);
       } else {
         let mut properties = RefStepCounter!("@bibitem")?;
@@ -826,6 +838,11 @@ pub(crate) fn load() -> Result<()> {
       }
     }
   );
+
+  // A `\cite`'s form of the label is typeset whatever the class: the entry's data leniency ends (`BIBITEM_LABEL_UNTYPESET`).
+  DefPrimitive!("\\lx@bibitem@label@typeset", {
+    assign_value(::latexml_core::gullet::BIB_FIELD_DATA, Stored::None, None);
+  });
 
   // Prune a phantom keyless bibitem auto-opened for `.bbl` PREAMBLE content — the macro
   // definitions / blank line an ACM-Reference-Format-style `.bbl` places between
@@ -1794,6 +1811,28 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
+/// Set by the binding of a class whose `\@lbibitem` never typesets the `\bibitem`'s label (pasj00.cls:1536-1559,
+/// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
+pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
+
+/// The tokens a `\cite` typesets after the label: hyperref's link text ends `#3\Hy@xspace@end` (hyperref.sty:7439-7448,
+/// hpdftex.def:396-405), which a label's last `\c` reads (1611.08415); appended only while `\bibcite` meant
+/// [`BIBCITE_LABEL_END_BIBCITE`] when the `.aux` file was read (the flag `lx@bibcite@label@end@at@aux`).
+pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
+/// The `\bibcite` that set [`BIBCITE_LABEL_END`]; a later `\bibcite` (a user's, apacite's) prints the bare label.
+pub const BIBCITE_LABEL_END_BIBCITE: &str = "\\lx@bibcite@label@end@bibcite";
+/// Whether `\bibcite` was [`BIBCITE_LABEL_END_BIBCITE`] where `\begin{document}` reads the `.aux` file
+/// ([`sample_bibcite_at_aux_read`]).
+pub(crate) const BIBCITE_LABEL_END_AT_AUX: &str = "lx@bibcite@label@end@at@aux";
+
+/// latex.ltx:9489 reads the `.aux` file's `\bibcite`s before the `begindocument` hook (:9509-9512), so the
+/// `\bibcite` defined then decides what every `\cite` prints, whatever an `\AtBeginDocument` does to it later.
+pub(crate) fn sample_bibcite_at_aux_read() {
+  let ends = lookup_tokens(BIBCITE_LABEL_END).is_some()
+    && x_equals(&T_CS!("\\bibcite"), &T_CS!(BIBCITE_LABEL_END_BIBCITE));
+  assign_value(BIBCITE_LABEL_END_AT_AUX, ends, Some(Scope::Global));
+}
+
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
 const WAITS_FOR_A_TAG: &str = "waits_for_a_tag";
 /// An align-family `ltx:equationgroup` whose rows' labels wait for a tagged row (internal, removed at its close).
@@ -1803,6 +1842,19 @@ pub const LABELS_WAIT_ATTRIBUTE: &str = "_labels_wait_for_a_tag";
 pub const ROW_TAGGED_ATTRIBUTE: &str = "_makes_display_tag";
 /// The label waiting on such a group, amsmath's `\df@label` (internal, removed by the row that takes it or the close).
 const WAITING_LABEL_ATTRIBUTE: &str = "_waiting_label";
+/// An align-family or `{gather}` group whose "Multiple \label's" error is silent
+/// ([`MULTIPLE_LABELS_SILENT`]); internal, removed as the group closes.
+pub const LABELS_SILENT_ATTRIBUTE: &str = "_multiple_labels_silent";
+/// amsmath's "Multiple \label's" is never raised, the later `\label` taking `\df@label`: autonum's `\label` empties
+/// `\df@label` first (autonum.sty:270; witnesses 2606.31769, 2606.10944). Global, set as autonum loads.
+pub const MULTIPLE_LABELS_SILENT: &str = "ams_multiple_labels_silent";
+/// An align-family or `{gather}` group set in empheq's `{AmSequation*}` ([`DISPLAY_EMPTIES_DF_LABEL`]); internal,
+/// removed as the group closes.
+pub const EMPTIES_DF_LABEL_ATTRIBUTE: &str = "_display_empties_df_label";
+/// The display is empheq's: every display empheq typesets is set in amsmath's `{equation*}` (`\begin{AmSequation*}`,
+/// empheq.sty:175-187), whose `\endmathdisplay` empties `\df@label` (amsmath.sty:2817), so a label still waiting at
+/// its end is lost (pdflatex `??`), never carried to the next display (witness 2606.06757). Local to the display.
+pub const DISPLAY_EMPTIES_DF_LABEL: &str = "ams_display_empties_df_label";
 /// amsmath's `\df@label` between displays (a state value, global as `\gdef\df@label` is): the label a display left.
 const CARRIED_LABEL: &str = "ams_carried_df_label";
 
@@ -1840,8 +1892,18 @@ fn label_node(document: &mut Document, mut node: Node, label: Option<String>) ->
   Ok(())
 }
 
-/// amsmath's "Multiple \label's" (amsmath.sty:1230-1236): a `\label` in a display while `\df@label` holds `lost`.
-fn multiple_labels_error(lost: &str) -> Result<()> {
+/// The display starting now takes its "Multiple \label's" silence ([`MULTIPLE_LABELS_SILENT`]) with it.
+pub fn multiple_labels_silent() -> bool { lookup_bool(MULTIPLE_LABELS_SILENT) }
+
+/// The display starting now is empheq's ([`DISPLAY_EMPTIES_DF_LABEL`]).
+pub fn display_empties_df_label() -> bool { lookup_bool(DISPLAY_EMPTIES_DF_LABEL) }
+
+/// amsmath's "Multiple \label's" (amsmath.sty:1230-1236): a `\label` in a display while `\df@label` holds `lost`;
+/// none where the display is `silent` ([`multiple_labels_silent`]).
+fn multiple_labels_error(lost: &str, silent: bool) -> Result<()> {
+  if silent {
+    return Ok(());
+  }
   let lost = lost.strip_prefix("LABEL:").unwrap_or(lost);
   Error!(
     "latex",
@@ -1880,7 +1942,10 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
         return Ok(false);
       }
       if let Some(lost) = group.get_attribute(WAITING_LABEL_ATTRIBUTE) {
-        multiple_labels_error(&lost)?;
+        multiple_labels_error(
+          &lost,
+          group.get_attribute(LABELS_SILENT_ATTRIBUTE).is_some(),
+        )?;
       }
       // (`\label{}` stores an empty `\df@label`, which is `\@empty`: no label waits; 1508.05984)
       if label.strip_prefix("LABEL:").unwrap_or(label).is_empty() {
@@ -1890,7 +1955,17 @@ fn wait_for_a_tag(document: &mut Document, label: &str) -> Result<bool> {
       }
       return Ok(true);
     }
-    node = group.get_parent();
+    // (a display of its own in the group, an `\intertext`'s `{equation}`: `\endmathdisplay@a` makes its label,
+    // amsmath.sty:2821-2830)
+    let parent = group.get_parent();
+    if group.get_name() == "equation"
+      && parent
+        .as_ref()
+        .is_none_or(|p| p.get_name() != "equationgroup")
+    {
+      return Ok(false);
+    }
+    node = parent;
   }
   Ok(false)
 }
@@ -1929,7 +2004,10 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
   };
   let _ = group.remove_attribute(WAITING_LABEL_ATTRIBUTE);
   if every_row && row.get_attribute("labels").is_some() {
-    multiple_labels_error(&label)?;
+    multiple_labels_error(
+      &label,
+      group.get_attribute(LABELS_SILENT_ATTRIBUTE).is_some(),
+    )?;
     return Ok(());
   }
   label_current_node(document, Some(label))
@@ -1947,6 +2025,9 @@ pub fn make_waiting_label(document: &mut Document, every_row: bool) -> Result<()
 pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Result<()> {
   let mut group = document.get_node().clone();
   let _ = group.remove_attribute(LABELS_WAIT_ATTRIBUTE);
+  let _ = group.remove_attribute(LABELS_SILENT_ATTRIBUTE);
+  let empties_df_label = group.get_attribute(EMPTIES_DF_LABEL_ATTRIBUTE).is_some();
+  let _ = group.remove_attribute(EMPTIES_DF_LABEL_ATTRIBUTE);
   let mut rows = group.get_child_elements();
   rows.retain(|row| row.get_name() == "equation");
   // A marked row is the last real one: an `\intertext`/`\noalign` row after it is an `ltx:equation` here too.
@@ -1973,6 +2054,7 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
   });
   match last_row {
     Some(row) => label_node(document, row, Some(label)),
+    None if empties_df_label => Ok(()),
     None => {
       assign_value(CARRIED_LABEL, label, Some(Scope::Global));
       Ok(())
@@ -1982,20 +2064,28 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
 
 /// A `{multline}` or `{multline*}` built (its `ltx:equation` the current node's last child): its one tag (`tagged`,
 /// `\iftag@`) makes the label an earlier display left (`\rendmultline@`'s `\make@display@tag`, amsmath.sty:2631-2648),
-/// which its own `\label` meets with "Multiple \label's" instead. Untagged, it keeps the label for a later display.
-pub fn multline_takes_carried_label(document: &mut Document, tagged: bool) -> Result<()> {
-  if lookup_string(CARRIED_LABEL).is_empty() {
-    return Ok(());
-  }
-  let Some(equation) = document.get_node().get_last_child() else {
-    return Ok(());
-  };
-  if equation.get_attribute("labels").is_some() {
-    if let Some(label) = take_carried_label() {
-      multiple_labels_error(&label)?;
+/// which its own `\label` meets with "Multiple \label's" instead (none if `silent`, [`multiple_labels_silent`]).
+/// Untagged, it keeps the label for a later display, unless the display `empties_df_label`
+/// ([`display_empties_df_label`]).
+pub fn multline_takes_carried_label(
+  document: &mut Document,
+  tagged: bool,
+  silent: bool,
+  empties_df_label: bool,
+) -> Result<()> {
+  if !lookup_string(CARRIED_LABEL).is_empty()
+    && let Some(equation) = document.get_node().get_last_child()
+  {
+    if equation.get_attribute("labels").is_some() {
+      if let Some(label) = take_carried_label() {
+        multiple_labels_error(&label, silent)?;
+      }
+    } else if tagged {
+      label_node(document, equation, take_carried_label())?;
     }
-  } else if tagged {
-    label_node(document, equation, take_carried_label())?;
+  }
+  if empties_df_label {
+    clear_carried_label();
   }
   Ok(())
 }

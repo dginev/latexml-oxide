@@ -113,7 +113,7 @@ fn an_unmarked_note_in_a_field_is_inline() {
   let body_note = folded(html_element(&html, "<span id=\"footnote1\""));
   assert_eq!(
     body_note,
-    r#"<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">1</sup><span class="ltx_tag ltx_tag_note">1</span>A body note.</span></span></span>"#
+    r#"<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote1.content" aria-label="Footnote 1">1</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote1.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">1</sup><span class="ltx_tag ltx_tag_note">1</span>A body note.</span></span></span>"#
   );
   assert!(!html.contains('\u{2020}'), "{html}");
 }
@@ -223,7 +223,7 @@ Text.
     assert_eq!(
       html_element(&html, &format!("<span id=\"{id}\"")),
       format!(
-        r##"<span id="{id}" class="ltx_note ltx_note_label ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id4">†</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">thanks: </span>Contributed equally to this work.</span></span></span>"##
+        r##"<span id="{id}" class="ltx_note ltx_note_label ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id4" aria-describedby="id4.content">†</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">thanks: </span>Contributed equally to this work.</span></span></span>"##
       )
     );
   }
@@ -244,11 +244,11 @@ fn a_document_level_note_shows_once_where_the_pdf_prints_it() {
   assert!(!html.contains("ltx_note_unmarked"), "{html}");
   assert_eq!(
     folded(html_element(&html, "<span id=\"id1\"")),
-    r##"<span id="id1" class="ltx_note ltx_role_lefthead"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">lefthead: </span>Able and Baker</span></span></span>"##
+    r##"<span id="id1" class="ltx_note ltx_role_lefthead"><sup class="ltx_note_mark"><button type="button" popovertarget="id1.content" aria-label="Note †">†</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id1.content" role="note" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">lefthead: </span>Able and Baker</span></span></span>"##
   );
   assert_eq!(
     folded(html_element(&html, "<span id=\"id2\"")),
-    r##"<span id="id2" class="ltx_note ltx_role_righthead"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">righthead: </span>A Short Title</span></span></span>"##
+    r##"<span id="id2" class="ltx_note ltx_role_righthead"><sup class="ltx_note_mark"><button type="button" popovertarget="id2.content" aria-label="Note †">†</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id2.content" role="note" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">righthead: </span>A Short Title</span></span></span>"##
   );
   let xml = convert_clean(repro!("fm_document_level_repeated_note_shows_once"));
   assert_eq!(xml.matches("Equal contribution.").count(), 2, "{xml}");
@@ -276,15 +276,15 @@ fn a_note_in_a_heading_keeps_perls_note() {
   assert!(!html.contains("ltx_note_unmarked"), "{html}");
   assert_eq!(
     folded(html_element(&html, "<h1")),
-    r##"<h1 class="ltx_title ltx_title_document">A Title<span id="footnotex1" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">footnotetext: </span>We thank the referees.</span></span></span></h1>"##
+    r##"<h1 class="ltx_title ltx_title_document">A Title<span id="footnotex1" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark"><button type="button" popovertarget="footnotex1.content" aria-label="Footnote †">†</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnotex1.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">footnotetext: </span>We thank the referees.</span></span></span></h1>"##
   );
   assert_eq!(
     folded(html_element(&html, "<h2")),
-    r##"<h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">1 </span>Results<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup>Joint work with C. Doe.</span></span></span></h2>"##
+    r##"<h2 class="ltx_title ltx_title_section"><span class="ltx_tag ltx_tag_section">1 </span>Results<span id="footnote1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote1.content" aria-label="Footnote †">†</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote1.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">†</sup>Joint work with C. Doe.</span></span></span></h2>"##
   );
   assert_eq!(
     folded(html_element(&html, "<h6")),
-    r##"<h6 class="ltx_title ltx_runin ltx_title_theorem"><span class="ltx_tag ltx_tag_theorem"><span id="Thmthm1.1" class="ltx_text ltx_font_bold">Theorem 1</span></span><span id="Thmthm1.2" class="ltx_text ltx_font_bold">(Main<span id="footnote0a" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span id="footnote0a.2" class="ltx_text ltx_font_medium">Due to Euler.</span></span></span></span>)</span></h6>"##
+    r##"<h6 class="ltx_title ltx_runin ltx_title_theorem"><span class="ltx_tag ltx_tag_theorem"><span id="Thmthm1.1" class="ltx_text ltx_font_bold">Theorem 1</span></span><span id="Thmthm1.2" class="ltx_text ltx_font_bold">(Main<span id="footnote0a" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote0a.content" aria-label="Footnote †">†</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote0a.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span id="footnote0a.2" class="ltx_text ltx_font_medium">Due to Euler.</span></span></span></span>)</span></h6>"##
   );
 }
 

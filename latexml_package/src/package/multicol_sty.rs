@@ -62,8 +62,8 @@ pub fn construct_multicols(
 }
 
 /// multicol.sty:145-159 `\col@number#1\relax`, raised to 2 and capped at 20 with the package's Warning and Error, in
-/// the environment's group, so code that reads it sees the columns (longtable.sty:95-99's one-column check). Perl's
-/// binding leaves it 1.
+/// the environment's group, so code that reads it sees the columns (longtable.sty:95-99's one-column check), and the
+/// line registers its column (`set_multicol_column`). Perl's binding leaves it 1 and the line the page's.
 fn set_col_number(whatsit: &mut Whatsit) -> Result<()> {
   let Some(columns) = whatsit.get_arg(1).map(|arg| arg.value_of()) else {
     return Ok(());
@@ -80,13 +80,35 @@ fn set_col_number(whatsit: &mut Whatsit) -> Result<()> {
         .to_string()
     )))?;
   }
-  let columns = Number::new(columns.clamp(2, 20));
+  let columns = columns.clamp(2, 20);
   assign_register(
     "\\col@number",
-    columns.into(),
+    Number::new(columns).into(),
     Some(Scope::Local),
     Vec::new(),
   )?;
+  set_multicol_column(columns)
+}
+
+/// multicol.sty:286-291 (`\prepare@multicols`): the column is the line less the separations between `columns`
+/// columns, divided among them, and `\hsize`, `\linewidth` and `\columnwidth` are it in the environment's group
+/// (pdflatex 109.75pt in a two-column article's 229.5pt line); the heading (`#1` of `\mult@@cols`, :187, set before
+/// :200) keeps the line.
+fn set_multicol_column(columns: i64) -> Result<()> {
+  let register = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
+  let separation = register("\\columnsep");
+  // (`\divide` truncates, as TeX's does)
+  let column = (register("\\linewidth") + separation - columns * separation) / columns;
+  let column: RegisterValue = Dimension::new(column).into();
+  for name in ["\\hsize", "\\linewidth", "\\columnwidth"] {
+    assign_register(name, column.clone(), Some(Scope::Local), Vec::new())?;
+  }
+  // (a footnote's line is the text width: multicol.sty:160-168 `\mult@footnotetext`, `\columnwidth\textwidth`)
+  digest(Tokens!(
+    T_CS!("\\let"),
+    T_CS!("\\lx@note@line"),
+    T_CS!("\\lx@mult@note@line")
+  ))?;
   Ok(())
 }
 
@@ -138,6 +160,9 @@ LoadDefinitions!({
     after_digest_begin => sub[whatsit] { set_col_number(whatsit)?; },
     // The begin code opens a `\begingroup` (a semi_simple_group) of its own: multicol.sty:145-199 `\mult@cols` `\begingroup`.
     tex_group => { TexGroup::SemiSimple });
+
+  RawTeX!(r"\let\lx@mult@orig@note@line\lx@note@line
+\def\lx@mult@note@line{\columnwidth\textwidth\lx@mult@orig@note@line}");
 
   def_macro_noop("\\botmark")?;
   def_macro_noop("\\topmark")?;

@@ -1,0 +1,19 @@
+% witness: synthetic, the companion of index-bib/hyperref_cite_label_ends_before_xspace_end_1611.08415 without
+%          hyperref: the kernel's `\bibcite` stores the bare label and `\@citex` sets `\hbox{K\c }`, so `\c` reads `}`
+% oracle:  pdflatex (TL 2025, 2 passes) 4 errors, two per `\cite` (Argument of \OT1\c has an extra }; Paragraph
+%          ended before \OT1\c was complete), "See [K] and [K, Prop. 4.5]"
+% engines: rust RC2T3 2 Errors, the same two once (the label's cite form is digested once, OXIDIZED_DESIGN_DIVERGENCES
+%          #738); Perl 2 Errors (Missing argument {} for \c)
+% expect:  2 errors, 0 warnings
+% status:  GREEN (no-regression row of XYREGR)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<tag role="refnum">K</tag>`
+\documentclass{amsart}
+\begin{document}
+See \cite{Ked} and \cite[Prop. 4.5]{Ked}.
+\begin{thebibliography}{K}
+\bibitem[K\c]{Ked} M.~K\c{e}dziorek. Title.
+\end{thebibliography}
+\end{document}

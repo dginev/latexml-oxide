@@ -257,10 +257,11 @@ fn a_register_width_on_the_registers_page_states_its_panel_width() {
 }
 
 /// A width the float cannot take at the real geometry is never guessed: the same two `width=\figw` panels on a page whose
-/// line the registers are not (geometry's 6in text, its column 211.81pt; the registers' column is the class's 229.5pt)
-/// state no `panelwidth`, and the two stating `0.45\columnwidth` state 0.45 (pdflatex: one line each). A no-regression
-/// guard (REV_TWOCOLPAGE S4): the premise the repro above lost when the registers became the page. Repro
-/// captions-floats/panel_grid_markup_of_an_unevaluable_width_geometry.
+/// line the registers are not (geometry's 6in text in one column, 433.62pt; the registers keep the class's 345pt, OD
+/// #99) state no `panelwidth`, and the two stating `0.45\columnwidth` state 0.45 (pdflatex: one line each). A
+/// no-regression guard (REV_TWOCOLPAGE S4): the premise the repro above lost when the registers became the page; one
+/// column since MULTICOLGEOM made a two-column geometry page the registers' (its two-column shape now states 0.45, as
+/// TeX evaluates `\figw` at 211.81pt). Repro captions-floats/panel_grid_markup_of_an_unevaluable_width_geometry.
 #[test]
 fn an_unevaluable_width_states_no_panel_width() {
   let xml = convert_clean(repro!(
@@ -278,7 +279,7 @@ fn an_unevaluable_width_states_no_panel_width() {
        1</tag>Two panels whose width is a register the document assigned without <text font=\"typewriter\" \
        xml:id=\"S0.F1.2\">\\setlength</text>.</caption></figure>",
       figure_tags(1),
-      rule_panel("103.3pt", "").repeat(2),
+      rule_panel("155.3pt", "").repeat(2),
     ),
   );
   assert_element(
@@ -288,7 +289,7 @@ fn an_unevaluable_width_states_no_panel_width() {
     &format!(
       "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F2\">{}{}{}</figure>",
       figure_tags(2),
-      rule_panel("103.3pt", " panelwidth=\"0.45\"").repeat(2),
+      rule_panel("155.3pt", " panelwidth=\"0.45\"").repeat(2),
       figure_captions(2, "The same two panels, their width stated.")
     ),
   );

@@ -1,0 +1,17 @@
+% witness: synthetic, the PICSVG round-2 review's S1 (env.tex); row PICVBOXLISTENV
+% oracle:  pdflatex 0 errors: "Centered" / "words in a" / "box" — center is a \trivlist (latex.ltx), no box, its
+%          lines \hsize (60pt) wide; "Quoted words in a box" one line — quote is a \list, whose \parshape takes
+%          \linewidth (345pt, unchanged by \hsize) less its margins
+% engines: rust PICSVG round 3 and MAIN1391 = both labels `white-space:nowrap`, one line each: an environment is a box
+%          item of the \vbox, and the paragraph records \hsize, not the \list's \parshape width
+% expect:  0 errors, 0 warnings; center's \vbox records its 60pt `width` and wraps in three lines; quote's stays one
+% status:  RED (catalog repro, no guard)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(300,100)
+\put(0,80){\vbox{\hsize=60pt\begin{center}Centered words in a box\end{center}}}
+\put(150,80){\vbox{\hsize=60pt\begin{quote}Quoted words in a box\end{quote}}}
+\end{picture}
+\end{document}

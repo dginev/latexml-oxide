@@ -20748,7 +20748,7 @@ on any LaTeX document. Upstream fix: `exists $LaTeXML::Debuggable{$feature}`.
 (pgfmathparser.code.tex:54) and lets them only in `\pgfmathparse@@` (:124-130), so a user's `\ratio` or `\real`
 reads as the user defined it. Perl gives `[0][1][0.0pt][0][0]` and 4 Errors (pgfparse "Parse of '*/10' failed");
 pdflatex `[5.0][4.0][5.0pt][5][5.0]`, 0 `!`. PERL-ORIGIN. Rust: `pgfmath_code_tex::calc_compat_expand` expands
-without them, as pgf; a calc name the expansion leaves raises pgf's Error and keeps calc's value (OXIDIZED_DESIGN #1007).
+without them, as pgf; a calc name the expansion leaves raises a Warning and keeps calc's value (OXIDIZED_DESIGN #1007).
 Guard `perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows` row `pgfmath_expands_before_calc_lets`. Minimal trigger:
 
 ```latex
@@ -24803,3 +24803,1290 @@ trailing run of `)`/`]` (:378). Perl 0.8.8 on
 (OXIDIZED_DESIGN_DIVERGENCES #216, "A stray `)`"). Witness 2401.12327 (sgds.tex:1356,
 `{3*\t*\t/pi)*cos(\t r)/2000}`; Perl 100 pgfparse Errors and a Fatal). Guard
 `perfect_kernel_batchpgffix::batchpgffix_stray_paren_reduces_and_continues`.
+
+## 1432. `\[` opens a display in restricted horizontal mode
+
+latex_constructs.pool.ltxml:2077 defines `\[` as `\lx@begin@display@math`, which opens display math in every mode.
+latex.ltx:15708-15719's `\[` is `$$`, and tex.web §1138 opens a display only when `mode>0`: in an `l`/`c`/`r` cell or
+an LR box `$$` is an empty formula and what follows stays text (Perl's own primitive `$`, TeX_Math.pool.ltxml:65, checks
+`BOUND_MODE` and does this). Minimal trigger (the astronomers' `\[[O iii]` row label, which keeps `\\` from reading
+"[O iii]" as its length):
+
+```latex
+\documentclass{article}
+\begin{document}
+\begin{tabular}{lc}
+Species & Flux \\
+\[[O iii] & 2 \\
+\end{tabular}
+
+After the table.
+\end{document}
+```
+
+pdflatex: 0 `!`, the cell "[O iii]". Perl 0.8.8 on the batch's repro (two such rows and an `\mbox{A \[[N ii] B}`): 51
+Errors, the labels lost and the rest of the document set as math. Rust gives the shifts back to the primitive there
+(OXIDIZED_DESIGN_DIVERGENCES #1284). Guard `perfect_kernel_batchlrdisplay::bracket_row_label_in_a_cell_is_text`.
+
+## 1433. `\qbezier` and `\bezier` read nothing between their pairs
+
+Perl reads `\qbezier [Number] Pair Pair Pair` and `\lx@pic@bezier {Number} Pair Pair Pair`
+(latex_constructs.pool.ltxml:5034-5045), each `Pair` through `ReadPair` (:4846-4870), which skips spaces and then needs
+a `(`. LaTeX reads the pairs through delimited parameters, `\def\bezier#1)#2(#3)#4({\@bezier#1)(#3)(}`
+(latex.ltx:17101-17102), whose `#2` and `#4` discard whatever stands between the pairs. So a separator, common in arXiv
+pictures, leaves Perl's second and third pairs missing: four errors per call (two `expected:Pair`, two
+`undefined:dimension` "Undefined picture dimension"), and the rest of the pairs printed as text. Trigger:
+
+    \documentclass{article}
+    \begin{document}
+    \setlength{\unitlength}{1mm}
+    A \begin{picture}(40,20)
+    \qbezier(0,0)(20,20)(40,0)
+    \qbezier[20](0,0),(20,10),(40,0)
+    \qbezier[12](5,0), (10, 5), (17,3)
+    \bezier{30}(0,5),(20,15),(40,5)
+    \put(0,0){\line(1,0){40}}
+    \end{picture} B.
+    \end{document}
+
+pdflatex: 0 errors, four curves, "A B."; Perl: 12 errors (6 `expected:Pair`, 6 `undefined:dimension`), with
+",(20,10),(40,0)", ", (10, 5), (17,3)" and ",(20,15),(40,5)" in the picture as text. Rust puts a `SkipToPair`
+parameter before the second and third pairs (base_parameter_types.rs `skip_to_pair`), which discards what stands before
+the next `(` as the delimited parameters do, and before pict2e's `\cbezier`'s (pict2e.sty:794). Witnesses math0210428,
+math0502385, quant-ph0509019. Guards: `perfect_kernel_batchqbeziersep::*`.
+
+## 1434. Perl keeps a beamer `\mode<handout>` block in beamer mode
+
+beamer.cls.ltxml:432-437 `matchesMode` answers true for a `handout` spec in every mode but article, and the mode is
+always `beamer` (:421). So without the `handout` option, a `\mode<handout>` block (line switch or braced body) keeps its
+material in a presentation. beamerbasedecode.sty:112-130 matches a mode only to the current one (`\beamer@currentmode`,
+`beamer` unless the class option `handout` or `trans` sets it, beamer.cls:127-129), `all`, `presentation` outside
+article, and `beamer` in second. Trigger (pdflatex 0 `!`, "QPQ"; Perl 0.8.8 "QHQ"):
+```latex
+\documentclass{beamer}
+\def\X{P}
+\mode<handout>
+\def\X{H}
+\mode
+<all>
+\begin{document}\begin{frame}Q\X Q\end{frame}\end{document}
+```
+Ours "QPQ" (OXIDIZED_DESIGN_DIVERGENCES #1286). With `\mode<trans>` instead, Perl skips the block too ("QPQ").
+
+## 1435. amsart compat's `pf` opens a group, so a bare `\pf` leaves the proof environment open
+
+ams_support.sty.ltxml:188-189 defines the 2.09 `pf` as `\newenvironment{pf}{\begin{@proof}}{\end{@proof}}` (`pf*` the
+same with `[#1]`). amsart.cls:1921-1923 (amsbook.cls:1870-1872, amsproc.cls:1857-1859) has `\let\@newpf\proof` and
+`\newenvironment{pf}{\@newpf[\proofname]}{\popQED\endtrivlist}`: the proof's code with no group of its own, and the
+title passed explicitly. So a bare `\pf` never `\endpf`ed, the common 2.09 use, opens one `@proof` group per proof in
+Perl, `\@currenvir` stays `@proof` and the document ends with open environments; and `\begin{pf}[Sketch]` titles the proof
+"Sketch." where amsart prints "Proof. [Sketch]". Perl 0.8.8 (same host, 2026-12-10) on
+`tools/perfect_kernel/repros/class-bindings/amsart_compat_bare_pf_leaves_no_environment_open.tex`: "Env: @proof" and 1
+warning; on `…/amsart_compat_pf_environments_read_as_amsart.tex`: the first proof titled "Sketch.". Fixed in Rust
+(`ams_support_sty.rs`: `{\@proof[\proofname]}{\end@proof}`, `pf*` `{\@proof[#1]}`); witnesses math9807091, math9512221.
+Guards `perfect_kernel_batchenvtrk2::{amsart_compat_bare_pf_leaves_no_environment_open,
+amsart_compat_pf_environments_read_as_amsart}`.
+
+## 1436. Perl reads AASTeX 6's `\added`, `\deleted`, `\replaced`, `\explain` with one argument and drops it
+
+aas_support.sty.ltxml:52-55 defines each as `DefMacro('\added{}', '')`. The class (aastex63.cls:5859-6052, the same in
+aastex6/61/62/631) gives each an optional `[id]`, and `\replaced` two arguments; with `\iftrack` false (no class option
+`trackchanges`, :253-254) `\added` prints its text, `\replaced{old}{new}` the new text, `\deleted` and `\explain`
+nothing. So Perl drops every added text (a whole `\added{\section{…}…}` section with it), prints `\replaced`'s new text
+only because its group is left behind (in a deluxetable, `\replaced{1 & 2 \\}{5 & 6 \\}` errs "Missing } inserted"), and
+prints an `[id]` as "id]". Trigger (pdflatex with a paper's aastex63.cls, 0 `!`: "R NEWR NEWS R. A ADDA ADDB A."; Perl
+0.8.8, 0 Errors: "R NEWR r1]OLDSNEWS R. A a1]ADDB A."):
+```latex
+\documentclass{aastex63}
+\begin{document}
+R \replaced{OLDR}{NEWR} \replaced[r1]{OLDS}{NEWS} R.
+
+A \added{ADDA} \added[a1]{ADDB} A.
+\end{document}
+```
+Ours reads them as the class does (repros class-bindings/aastex63_edit_marks_read_as_the_class.tex,
+aastex63_added_spans_sections.tex; guards `perfect_kernel_batchaasreplaced`).
+
+## 1437. Perl's `\xymatrix@measureit` ignores xymatrix's `@!` spacing options
+
+xylatexml.tex.ltxml:1068-1090 reads the alignment's row heights and column widths and assigns them straight to
+`\Hrow@<i>`, `\Wcol@<j>`, `\H@max`, `\W@max` and `\HW@max`. xymatrix.tex:240-254 records the same sizes through the
+hooks `\mkHrow@`, `\mkWcol@`, `\mkHmax@`, `\mkWmax@` and `\mkHWmax@`, and the `@!` parser (:399-414) rebinds them: `@!`
+spaces rows and columns equally (the larger of the widest column and the tallest row), `@!R`/`@!C` one axis, `@!0`
+makes every size 0pt and `@!=<dim>` sets every size to `<dim>`. Perl ignores all five, and lays the diagram out as without
+the option. With `@!0` over a wide entry, a size the hook would have zeroed reaches `\R@=\xy@cotabs@@\dimen@` (100 times
+the size, xymatrix.tex:201) and overflows TeX's dimension limit. Perl does not check for that overflow; pdflatex never
+meets it. Trigger (pdflatex 0 `!`, rows 2pc apart; Perl 0 Errors, rows 31.3pt apart):
+```latex
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\[ \xymatrix@!0{ AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA \ar[d] \\ BBBBBBBBBBBBBBBBBBBBBBBB } \]
+\end{document}
+```
+Ours passes the measured sizes through the hooks, as xymatrix.tex does: rows 2pc apart, 0 Errors (guards
+`perfect_kernel_batchxymeasure`).
+
+## 1438. A self-naming `\<type>autorefname` runs out of memory at the first target of its type
+
+hyperref.sty.ltxml:373-382 `\lx@autorefnum@@` is the `autoref` tag formatter (`type_tag_formatter`), which
+Base_Utility.pool.ltxml:974-982 (`\lx@make@tags`) runs at every numbered target: it expands `\<type>autorefname`
+there. hyperref expands the name only where an `\autoref` prints it (hyperref.sty:8211-8268). A name whose definition
+names itself, a template's slip, loops in Perl at the first target, where pdflatex, with no `\autoref` to that type,
+finishes. Minimal trigger:
+
+```latex
+\documentclass{amsart}
+\usepackage{hyperref}
+\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}
+\begin{document}
+\section{One} Text one.
+\subsection{Sub}\label{ss} More text.
+\section{Two} See \ref{ss}. Last words.
+\end{document}
+```
+
+pdflatex: 0 `!`, "1. One Text one. 1.1. Sub. More text. 2. Two See 1.1. Last words." Perl: `Out of memory in
+perl:util:safesysmalloc` after 65 s at 8.9 GB; without the `\renewcommand` it converts cleanly in 1.8 s, and so it does
+without the `\subsection`. Rust does not run such a name in the tag and errs once where a
+reference prints it (OXIDIZED_DESIGN_DIVERGENCES #1289). Guard
+`perfect_kernel_batchautorefself::self_named_autoref_name_is_not_run_at_its_targets`.
+
+## 1439. Perl's `\moveleft` and `\moveright` start a paragraph, so a `\vbox` holding one is `\hsize` wide
+
+TeX_Kern.pool.ltxml:122-131 defines both with `enterHorizontal => 1`. In TeX they are vertical-mode commands
+(tex.web §1073 `vmode+hmove`): the box is appended to the vertical list, shifted (§1076), and no paragraph starts; the
+enclosing `\vbox` is `width(p)+s` wide (§670 `vpack`). In horizontal and math mode they are forbidden (§1048
+`hmode+hmove, mmode+hmove`): "You can't use `\moveright' in horizontal mode", the command ignored. Perl sets the
+moved box in a paragraph, so the `\vbox` measures `\hsize`, and accepts the command in a paragraph, where it shifts the
+box. Trigger (pdflatex 0 `!`, `15.55559pt`; Perl 0.8.8 `345.0pt`):
+```latex
+\documentclass{article}
+\begin{document}
+\setbox0\vbox{\moveright 5pt\hbox{ab}}\the\wd0
+\end{document}
+```
+youngtab's `enableskew` moves every row of a tableau so (youngtab.sty:114-116): a skew tableau measured 345pt, and in
+an xy-pic matrix the cotangent step (100 times half the column width, xymatrix.tex:201) overflowed: "Dimension too
+large" in 13 arXiv papers (1007.4105, 1307.8289, 1802.09253, …). Ours follows tex.web in a vertical box, a box
+and math, and keeps Perl's markup in the main vertical list and in a paragraph (OXIDIZED_DESIGN_DIVERGENCES #1291;
+guards `perfect_kernel_batchmoverightvmode`).
+
+## 1440. Perl's `\number` of a math symbol is 0, and the `\mathchar\number\partial` idiom loops
+
+TeX's `\partial`, `\alpha`, `\sum`, `\leq` and the other plain/LaTeX math symbols are `\mathchardef` tokens, which are
+integers wherever TeX scans one (tex.web §413). Perl defines them with `DefMath` (TeX_Math.pool.ltxml), whose primitive
+or constructor has no value (Package.pm:1617-1669). Perl's `readNumber` reads only a register (Gullet.pm:793-820,
+896-906), so `\number\partial` is 0 with a "Missing number, treated as zero" Warning, and `\partial` is left unread.
+The papers' `\edef\partial{\mathchar\number\partial\noexpand\!}` then defines `\partial` as
+`\mathchar0\partial\!`, which expands itself until memory runs out. `\mathchar\sim` and `\mathcode`l=\ell` print Γ
+(`\mathchar0`). Trigger (pdflatex 0 `!`, "∂f/∂x"; Perl: "Out of memory" under an 8.5 GB limit):
+```latex
+\documentclass{article}
+\edef\partial{\mathchar\number\partial\noexpand\!}
+\begin{document}
+$\partial f/\partial x$
+\end{document}
+```
+Ours gives each symbol the number of the `\mathchardef` it replaces, and the number scanner returns it (OXIDIZED_DESIGN_DIVERGENCES
+#1292; guards `perfect_kernel_batchnumbermathsym`).
+
+## 1441. Perl leaves a `\label` on an amsmath align-family untagged row on that row
+
+Perl's amsmath binding (amsmath.sty.ltxml:121-147, `amsRearrangeableBindings`) gives `{align}`, `{flalign}` and
+`{alignat}` no `\label@in@display`: a row's `\label` floats to the row's `ltx:equation` (Document.pm:1098-1127
+`floatToLabel`), tagged or not, and two labels before a tag raise nothing. amsmath keeps the key in `\df@label`
+(amsmath.sty:1230-1236), makes it in the next row `\math@cr@@@align` tags (:1240-1252, :1833-1843) and errs
+"Multiple \label's" on a second. Trigger (pdflatex "See 1 and Equation 1."; Perl 0.8.8 "See 1.1 and subsection 1.1."):
+```latex
+\documentclass{amsart}\usepackage{hyperref}
+\begin{document}\section{One}\subsection{Sub} Text.
+\begin{align}\label{a} x &= 1 \nonumber \\ y &= 2 \end{align}
+See \ref{a} and \autoref{a}.
+\end{document}
+```
+A second Perl defect on the same rows: `\nonumber`/`\notag` after a `\tag` in an `{align}` row drops the tag. Perl's
+`\lx@equation@nonumber` calls `retractEquation` again (latex_constructs.pool.ltxml:1987-1995), which replaces
+`EQUATIONROW_TAGS` with `{RefStepID, reset}` (:1972-1982) and so loses the `tags` `\tag` stored; amsmath's `\nonumber`
+is only `\global\@eqnswfalse` (latex.ltx:15775) and `\tag@in@align` already set `\iftag@` (amsmath.sty:1253-1263).
+Trigger (pdflatex "See B."; ours before round 2 of AMSNONUMLABEL, which follows Perl here: no (B), "See 1.", linking the next row):
+```latex
+\documentclass{article}\usepackage{amsmath}
+\begin{document}\section{One}\section{Two}
+\begin{align} x &= 1 \tag{B} \notag \label{a} \\ y &= 2 \end{align}
+See \ref{a}.
+\end{document}
+```
+Ours: OXIDIZED_DESIGN_DIVERGENCES #813 (AMSNONUMLABEL); guards `perfect_kernel_batchamsnonumlabel`.
+
+## 1442. Perl's picture SVG puts a label's elements inside its `svg:text` and draws a coloured label black
+
+`SVG.pm::convertText` (L213-263) appends a text child of an `ltx:text` as characters and an element child through
+`convertNode`: a nested `ltx:text` becomes an `svg:text` inside the `svg:text`, a graphic or formula a
+`foreignObject` (L155-182) inside it. SVG text content admits neither, so a browser draws neither: the bold "B" and the
+framed graphic below are missing. The text's `color` is copied, but its `fill` is set black from the font stack
+(L82, L251-254), and `fill` paints the glyphs: "R" is black. Trigger (pdflatex 0 `!`; Perl's HTML:
+`<text …>A <text … font-weight="bold">B</text></text>`, `<text … color="#FF0000" … fill="black">R</text>`, the
+`\fbox`'s `foreignObject` inside an `svg:text`):
+```latex
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{color}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(10,50){A \textbf{B}}
+\put(10,20){\color{red}R}
+\put(100,20){\fbox{\includegraphics[width=40pt]{quadrants}}}
+\end{picture}
+\end{document}
+```
+Sibling texts of one `\put` (`\put(…){\textbf{(1)} Hashing}`, two `ltx:text`s in the `ltx:g`) are each converted
+alone, an `svg:text` at the group's origin, so they are drawn over each other where TeX sets them one after the other
+in the `\put`'s `\hbox` (2201.05989 Fig. 3).
+Ours converts a text holding an element other than a font run, or carrying its own frame, background or class, as one
+`foreignObject`, makes a font run (nested or sibling) a `tspan` of one `svg:text`, and fills a text with its colour (OXIDIZED_DESIGN_DIVERGENCES #1293, #1299; guards
+`perfect_kernel_batchoverpicsvg`, `perfect_kernel_batchpiclabels`).
+
+## 1443. Perl's cell and paragraph trims reach into a formula and strip spaces inside it
+
+Perl's `trimNodeLeftWhitespace`/`trimNodeRightWhitespace` (TeX_Paragraph.pool.ltxml:168-194), run after every `ltx:td`
+(TeX_Tables.pool.ltxml:51) and `ltx:p` (TeX_Paragraph.pool.ltxml:196), descend into the first/last element whatever it
+is, including a formula, and strip the leading/trailing whitespace of its first/last token. TeX's `\unskip` at a
+cell's end and the paragraph's end remove only a trailing glue node (tex.web §1105, §816), never a space inside a
+formula. So `\bordermatrix`'s closing `)`, drawn with a strut token holding one space
+(plain_constructs.pool.ltxml:259-268), loses that space in a text cell or at a paragraph's end
+(`<XMTok depth="6.0pt" height="6.0pt"/>`, MathML an empty `<mi></mi>` inside the same `mpadded`); `$x\text{ if }$` in
+a cell gives `<XMText> if</XMText>`; and `$\ \ 2$` in a cell gives `<mn>2</mn>`, dropping the two control spaces TeX
+typesets. Trigger (pdflatex 0 `!`):
+```latex
+\documentclass{article}\begin{document}
+\begin{tabular}{c} $\bordermatrix{ & x & y \cr a & 1 & 2 \cr}$ \end{tabular}
+\end{document}
+```
+Ours stops the trim at a formula (OXIDIZED_DESIGN_DIVERGENCES #1294; guards `perfect_kernel_batchblkfenceunk`).
+
+## 1444. Perl's `latexmlpost` turns a file's indentation into NBSPs inside a picture or box in a formula
+
+`latexml` writes its XML indented: newline plus spaces between the children of an element whose model holds no
+`#PCDATA`. `latexmlpost` reads that file, and `convertXMTextContent` (Post.pm:456-489), copying a picture inside a
+formula into an `m:mtext`, makes the edge whitespace of every text node an NBSP (Post.pm:463), the indentation runs
+too. Inside a node label's `\scalebox` the label's paragraph then sits between two NBSP lines, and the label renders
+~25 px above the centre of its shape (Chrome, LaTeXML.css; `latexmlc`'s: 5 px). Trigger (pdflatex 0 `!`, the + centred
+in its circle; Perl 0.8.8 `latexml` then `latexmlpost --format=html5`: 4 NBSP-only text nodes in the foreignObjects,
+`latexmlc` none):
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+$a\mathbin{\tikz[baseline=-0.6ex]{\node[draw,circle,inner sep=0.5pt]{\scalebox{0.7}{$+$}};}}b$
+and $a\mathbin{\tikz[baseline=-0.6ex]{\node[draw]{\parbox{1cm}{p q}};}}b$
+\end{document}
+```
+Perl's single-process `latexmlc` passes the tree in memory (LaTeXML.pm:445) and has no such node. Ours keeps an
+indentation run as whitespace (OXIDIZED_DESIGN_DIVERGENCES #1295; guards `perfect_kernel_batchinlinetikzbase`).
+
+## 1445. Perl's `\natexlab` prints the same-author-year letter in natbib's numbers mode
+
+natbib's `\NAT@set@cites` (natbib.sty:645-674) defines `\natexlab##1{}` under `\ifNAT@numbers` (the `numbers` and
+`super` options, `\setcitestyle{numbers}`, `\bibpunct`'s `n`/`s`) and `\natexlab##1{##1}` otherwise, at begin document
+(:674) and again through `\NAT@@setcites` after each later `\setcitestyle`, `\bibpunct` or `\citestyle` (:301, :342,
+:346-347). A numbered document's plainnat-style `.bbl` (`2025{\natexlab{a}}`) therefore prints "2025" in the list and
+in `\citeyear`. Perl defines `\natexlab{}` as `#1` in every mode (natbib.sty.ltxml:672) and has no `\NAT@set@cites`, so
+it prints "2025a"; its MakeBibliography, building the list from a `.bib` database, also adds the letter to the year tag
+`\citeyear` prints whatever the citation style (MakeBibliography.pm:464-465). Trigger (pdflatex 0 `!`, "See [1] and
+[2]. … First, 2025."; Perl 0.8.8 "First, 2025a."):
+```latex
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \cite{a1} and \cite{a2}.
+\begin{thebibliography}{2}
+\providecommand{\natexlab}[1]{#1}
+\bibitem[Ahmad et~al.(2025{\natexlab{a}})]{a1} A. Ahmad. First, 2025{\natexlab{a}}.
+\bibitem[Ahmad et~al.(2025{\natexlab{b}})]{a2} A. Ahmad. Second, 2025{\natexlab{b}}.
+\end{thebibliography}
+\end{document}
+```
+Witnesses 2511.18538, 2405.19536 (revtex4-1 + multibib; multibib.sty:49 calls `\NAT@set@cites`). Ours: the binding's
+`\NAT@set@cites` carries natbib's rule, run by natbib.sty:674's `\AtBeginDocument` as the binding's last statement;
+`\setcitestyle` and `\bibpunct` end with `\NAT@@setcites`; the post stage drops the letter from the year tag when the
+bibliography's `citestyle` is `numbers`. Repros index-bib/natexlab_*; guards `perfect_kernel_batchnatbib::natexlab_*`.
+
+## 1446. Perl sizes the `m:mpadded` after a picture followed by negative space from the svg's markup
+
+`adjust_pair` (Post/MathML.pm:1256-1260, its own comment "BAD & Wrong!") rewraps an atom followed by negative space in
+an `m:mpadded` of width `compute_size($prev)/10 + target`; `compute_size` (:1135-1148) measures the string of the
+atom's first child in the math font. For a picture in a formula the atom is an `m:mtext` whose first child is the
+svg element, and the string measured is that element stringified. Trigger (pdflatex 0 `!`, `\showthe\wd0` = 16.66699pt; Perl 0.8.8
+`latexmlc --format=html5`: `<mpadded width="882.794em">`):
+```latex
+\documentclass{article}
+\begin{document}
+\[ \begin{picture}(30,30)\put(0,0){\line(1,0){30}}
+\put(5,5){$x$}
+\put(5,15){$y$}
+\end{picture}\!\!\!\!\!\!\!\!\otimes z \]
+\setbox0\hbox{$\begin{picture}(30,30)\put(0,0){\line(1,0){30}}\end{picture}\!\!\!\!\!\!\!\!$}
+\showthe\wd0
+\end{document}
+```
+Ours measures the svg by its declared width (1.862em; OXIDIZED_DESIGN_DIVERGENCES #1296).
+
+## 1447. Perl draws every picture line, curve, circle, oval and frame black, whatever the current colour
+
+`picProperties` (latex_constructs.pool.ltxml:4929-4936) sets `color => Black` unless the caller passes one, and no
+caller does: `\line`, `\vector`, `\oval`, `\qbezier`/`\bezier` and the `\framebox`/`\dashbox` frame write
+`stroke='#color'` black, and `\circle`/`\circle*` write `Black` directly (:5013-5014). In TeX these are characters of
+the line and circle fonts or rules, set in the colour in force (the colour special), so `\put(…){\color{red}\line(1,0){60}}`
+is red in the PDF. Trigger (pdflatex 0 `!`, the line red; Perl 0.8.8 `latexmlc --format=html5`: `stroke="#000000"`):
+```latex
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,20)
+\put(20,10){\color{red}\line(1,0){60}}
+\end{picture}
+\end{document}
+```
+Ours strokes (and `\circle*` fills) in the font's colour, black when none is set (OXIDIZED_DESIGN_DIVERGENCES #1299;
+guard `perfect_kernel_batchpiclabels::picture_lines_take_the_current_colour`).
+
+## 1448. Perl's locked `\section` refuses apxproof's wrapper: no "Proofs for Section N" headings
+
+`\section` is locked (latex_constructs.pool.ltxml:566 `locked => 1`; Core/State.pm:508-515 refuses a redefinition while
+`UNLOCKED` is off, and a raw `.sty` is read locked, Package.pm:2381). apxproof.sty:476-477 keeps the kernel's command
+(`\let\axp@oldsection\section`) and wraps it (`\def\section{\@ifstar\@section\@@section}`), the wrapper setting the
+title `\axp@writesection` (:493-513) writes to `\jobname.axp` before a section's first deferred proof. Refused, the
+title stays empty and the appendix has no "Proofs for Section N (title)" heading: its proofs follow the last body
+section. Trigger (pdflatex 0 `!`: "A Proofs for Section 1 (A section) / Theorem 1. A theorem. / Proof. …"; Perl 0.8.8
+`latexml --includestyles`: one section, no heading, `\meaning\section` still `\@startsection {section}{1}{}{}{}{}`
+after `\begin{document}`, and 5 Errors on the way: catchfile.sty:195 ×3, kvoptions #44, a boxing group):
+```latex
+\documentclass{article}
+\usepackage{apxproof}
+\newtheoremrep{theorem}{Theorem}
+\begin{document}
+\section{A section}
+\begin{theoremrep}
+A theorem.
+\end{theoremrep}
+\begin{proof}
+A proof for a theorem.
+\end{proof}
+\end{document}
+```
+Ours re-issues the file's definition from apxproof_sty.rs, which runs unlocked as a binding does (Package.pm:2335), in
+the deferring branch only (issue 1328; guards `perfect_kernel_batchissue1328`).
+
+## 1449. Perl writes a px baseline shift on a pgf or xy-pic svg sized in em
+
+pgfsys-latexml.def.ltxml:91-92 sizes the `svg:svg` in em of the picture's font and :139 writes its baseline shift as
+`vertical-align:${base}px`, `$base` a `pxValue` at 100 dpi; xy.tex.ltxml:97-104 and :130 do the same. The browser
+draws the em-sized svg at the text's scale (1.6 px per pt in ar5iv), the px shift at 1.3837 px per pt: the shift lowers
+the picture by only 0.865 of the depth it draws. Trigger (pdflatex 0 `!`, `\dp` = 20.40479pt = 2.04em; Perl 0.8.8 `latexml`:
+`height="3.06em" style="vertical-align:-28.23px"`, 1.76em):
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+Text \tikz[baseline=(Y.base)]{\node (X) at (0,0) {$X$}; \node (Y) at (1,0.6) {$Y$}; \draw[->] (X) -- (Y);} here.
+\end{document}
+```
+Ours writes the shift in the svg's root em, `style="font-size:1rem;vertical-align:-2.04em"` (OXIDIZED_DESIGN_DIVERGENCES
+#1300).
+
+## 1450. Perl's xy-pic svg reads a font its properties never set
+
+`\lx@xy@svg` (xy.tex.ltxml:97-102) sizes the `svg:svg` as `$props{width}->emValue(2, $props{_font})`, but its
+`properties` (:114-139) return no `_font`, so `emValue` (Dimension.pm:108-111) falls back to the font in force at
+construction, not the picture's. Trigger (pdflatex 0 `!`; Perl 0.8.8 `latexml`: the `\Large` diagram
+`width="5.84em" height="1.58em"`, 1.44 times its 58.4pt drawn in the `\Large` em):
+```latex
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+Text {\Large $\xymatrix{A\ar[r]&B}$}.
+\end{document}
+```
+Ours reads no font: the svg is its viewBox's px over the root em's, `width="5.845em" height="1.584em"` against the
+10pt root font, the PDF's size (OXIDIZED_DESIGN_DIVERGENCES #1300).
+
+## 1451. Perl's `\DeclareUnicodeCharacter` character expands in `\edef` and `\write`
+
+`\DeclareUnicodeCharacter` (latex_constructs.pool.ltxml:5878-5886) makes the character active and defines it as a plain
+macro. In pdfTeX the character is its UTF-8 bytes, whose lead byte utf8.def:180-188 defines `\protected`, so `\edef`
+and `\write` keep it and the declaration means it only when typeset. Perl's expands there: a written file holds the
+declaration's expansion, which reads back wrong where its names differ from what was meant (`\protect\@makebox` read
+after `\makeatother`: `\@` and the letters "makebox"). Trigger (pdflatex 0 `!`, the page "Out (V, a) and a...b."; Perl
+0.8.8: "macro:->a\protect \@makebox [0.6em][c]{.\hfil .\hfil .}b", "Out (V, a) and amakebox[0.6em][c]. . .b."; Rust
+the same, and `({}ensuremath{\mathbf{V}},a)` from its `\@ensuremath`):
+```latex
+\documentclass{article}
+\newcommand\mydots{\makebox[0.6em][c]{.\hfil.\hfil.}}
+\DeclareUnicodeCharacter{2026}{\mydots}
+\DeclareUnicodeCharacter{1D54D}{\ensuremath{\mathbf{V}}}
+\begin{document}
+\edef\x{a…b}\texttt{\meaning\x}
+
+\newwrite\f\immediate\openout\f=\jobname.tmpw
+\immediate\write\f{\noexpand\makeatother Out $(𝕍,a)$ and a…b.}
+\immediate\closeout\f
+\input{\jobname.tmpw}
+\end{document}
+```
+Not fixed in the kernel (row DECLCHARPROT). apxproof's appendix (issue 1328; 2504.12846, 2410.10627, 2410.10643,
+2507.18238) is not this case in pdfTeX: its `.axp` write runs inside `\axp@unactivateeightbit` (apxproof.sty:215-226),
+which makes every byte catcode 12, so apxproof_sty.rs extends that loop to the native mouth's active characters above
+U+00FF. Guards `perfect_kernel_batchissue1328::{apxproof_appendix_keeps_declared_unicode_characters,
+apxproof_deferred_proof_keeps_declared_characters, apxproof_wrapper_ends_with_the_block}`.
+
+## 1452. Perl's em is the font's quad, not the font size CSS's em is
+
+`Dimension::emValue` (Dimension.pm:108-111) divides by `$font->getEMWidth` (Font.pm:568-572, `size * emwidth`): the
+font's quad, 10pt for cmr10 but 11.5pt for cmbx10, 10.5pt for cmtt10, 9.25pt for cmr9, 8.2pt for a 7pt cmmi7 script. CSS
+draws 1em at the font's size, so an em-sized pgf picture (pgfsys-latexml.def.ltxml:91-92) in bold text is drawn 0.87 of
+its size, in typewriter 0.95, in `\small` 0.97. Trigger (pdflatex 0 `!`, the picture 28.85274pt wide in each; Perl 0.8.8
+`latexml`: `width="2.89em"`, `"2.51em"`, `"2.75em"`):
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\newcommand{\pt}{\tikz{\draw (0,0)--(1,0.3);}}
+\begin{document}
+A \pt\ and \textbf{bold \pt} and \texttt{tt \pt}.
+\end{document}
+```
+Ours divides by the root em, whatever the font: 2.885em in each (OXIDIZED_DESIGN_DIVERGENCES #1300).
+
+## 1453. Perl sets a space before every pgf picture
+
+Perl's `\pgfsys@typesetpicturebox` (pgfsys-latexml.def.ltxml:183-197) ends its `\setbox#1=\hbox{…}` line (:189) with no
+`%`, where pgfsys.code.tex:1577 has one: the end of line is a space, set before every pgf picture in horizontal mode.
+pdflatex sets none. The space also opens the font wrapper of a size group, so `{\small \tikz{…}}` is
+`<text fontsize="90%"> <picture>`. Trigger (pdflatex 0 `!`, no space between A and the picture; Perl 0.8.8 `latexml`:
+`<p>A <picture …>…</picture>B</p>`):
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A\tikz{\draw (0,0)--(1,0);}B
+\end{document}
+```
+Ours sets no space and makes no font switch for the picture, whose size does not depend on it (OXIDIZED_DESIGN_DIVERGENCES
+#1300).
+
+## 1454. Perl's `\normalsize` is 10pt in every class, so its em-sized pictures are drawn at the wrong scale in other sizes
+
+Perl's `article.cls.ltxml:21-28` declares the `10pt`/`11pt`/`12pt` options as no-ops, so `\normalsize` is 10pt in every
+class whose binding loads it (amsart's too, the trigger below). An em-sized pgf picture (pgfsys-latexml.def.ltxml:91-92) is
+sized against that 10pt scale. The browser's body em, however, stands for the class's real `\normalsize`. So in a 12pt
+class a picture whose size is its coordinates is drawn 1.2 times its size against the text, and in an 11pt class 1.095
+times. Trigger (pdflatex 0 `!`, `\wd` 28.85274pt, 2.40 body ems at 12pt; Perl 0.8.8 `latexml`: `width="2.89em"`):
+```latex
+\documentclass[12pt]{amsart}
+\usepackage{tikz}
+\begin{document}
+A \tikz{\draw (0,0)--(1,0.3);} text.
+\end{document}
+```
+The binding's 10pt world reaches the picture's box too: its labels are set at 10pt, so a label-dominated picture is
+smaller than pdflatex's at 12pt, and its right divisor is 10, not 12 (`[12pt]{amsart}`, pdflatex 0 `!`; ours = our box):
+
+| Picture | pdflatex at 12pt | Ours | main's px vs PDF | ÷ 12pt vs PDF |
+|---|---|---|---|---|
+| `\draw (0,0)--(1,0.3)` | 28.85pt | 28.85pt | 1.038 | 1.000 |
+| tikzcd, 3 nodes | 67.21pt | 57.11pt | 0.882 | 0.850 |
+| `\node[draw]{some label text}` | 86.63pt | 73.79pt | 0.884 | 0.852 |
+| `\xymatrix`, 3 nodes | 59.41pt | 54.69pt | 0.955 | 0.921 |
+
+Ours divides the picture's size by the real `\normalsize` where a binding that is the document's class declares it and it lies
+between 8.65pt and 11.56pt: there 10/N stays within main's own error, so neither kind of picture is drawn worse than in
+px. A 12pt binding class, or one whose size is unknown (REVTeX), keeps main's px (OXIDIZED_DESIGN_DIVERGENCES #1300).
+
+## 1455. Perl's em size of a pgf or xy-pic svg disagrees with its own viewBox
+
+pgfsys-latexml.def.ltxml:117-118 clamps the viewBox to at least 1px (`max($width->pxValue, 1)`, used at :94) but sizes
+the `svg:svg` from TeX's unclamped size (`$props{width}->emValue(2, $font)`, :91-92); xy.tex.ltxml:131-132 and :101-104
+do the same. A picture TeX sizes below 0.72pt (a line: the path's box has no height; an overlay: no box at all) gets an
+em box whose aspect is not the viewBox's, so the browser shrinks the drawing to fit (`preserveAspectRatio` meet), or a
+`0em` box it does not paint. Trigger (pdflatex 0 `!`, every picture inked; Perl 0.8.8 `latexml` on the same host:
+`width="2.89em" height="0.04em"` over `viewBox="0 0 39.92 1"`, a line Chrome draws at 0.55 of its length in the SVGPXEM
+round-3 review's render, and `width="0em" height="0em"` over `0 0 1 1` for the overlay, not painted):
+```latex
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A \tikz\draw (0,0)--(1,0); line and a mark.\tikz[overlay]{\node at (0,0) {$\bullet$};}
+\end{document}
+```
+Ours computes the em from the px written into the viewBox, three decimals: `2.885em` x `0.072em` over 39.92 x 1, and
+`0.072em` square for the overlay, drawn as at px at the root em's scale (OXIDIZED_DESIGN_DIVERGENCES #1300; guards
+`perfect_kernel_batchsvgpxem::{pgf_thin_or_flat_svg_em_is_its_viewbox, xy_empty_range_svg_em_is_its_viewbox}`).
+
+## 1456. Perl's algorithmic `\STATE` inside a box in the listing opens its line in the box
+
+algorithmic.sty.ltxml:57-64's `\lx@algorithmic@item@@` closes the open `ltx:listingline` and opens the next one. Inside
+a box within the listing (a minipage, `\parbox`, a tcolorbox, a `p{}` cell) the box stops the close, and the new line
+opens in the box, where the schema has no place for it; TeX sets the item there as a numbered line of the list still in
+force. Trigger (pdflatex 0 `!`: "1: Before box;", then the frame holding "2: Inside one;"; Perl 3 Errors; Rust
+MAIN1337 1, `<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>`):
+```latex
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\begin{document}
+\begin{algorithmic}[1]
+\STATE Before box;
+\begin{tcolorbox}
+\STATE Inside one;
+\end{tcolorbox}
+\end{algorithmic}
+\end{document}
+```
+Surpassed (algorithmic_sty.rs `close_or_nest_algorithmic_line`): the line opens in a listing of its own in the box,
+the counter running on; the listing and its lines auto-close with what holds them. A `{quote}`, which is no box, takes
+the same path without the Errors, but there TeX's trivlist prints no label where the line is still tagged (row
+ALGQUOTELABEL). Witnesses 2503.15111, 2504.11903, 2510.04507, 2409.16392, 2503.10630
+(3 / 20 / 27 / 50 / 25 Errors on MAIN1337, 0 / 0 / 0 / 0 / 0 after; 2409.16392 keeps one unrelated `<ltx:text> isn't
+allowed in <ltx:listing>`). Guards `perfect_kernel_batchalgboxlist::{algorithmic_state_in_a_tcolorbox_opens_a_listing_in_it,
+algorithmic_states_in_nested_minipages, algorithmic_two_states_in_a_titled_tcolorbox, algorithmic_require_in_a_minipage,
+algorithmic_state_in_a_quote}`.
+
+## 1457. Perl's tablefootnote binding loads none of the packages tablefootnote.sty requires
+
+tablefootnote.sty:50-52 requires ltxcmds, letltxmacro and xifthen (and etoolbox, :331-332); tablefootnote.sty.ltxml
+only `Let`s `\tablefootnote` to `\footnote`. A document that uses `\ifthenelse`, `\equal`, `\isempty` or
+`\LetLtxMacro` through tablefootnote alone errs on each. Trigger (pdflatex 0 `!`: "Empty: yes. Equal: no. Bold: B.";
+Perl 5 Errors, the paragraph lost after `\ifthenelse`):
+```latex
+\documentclass{article}
+\usepackage{tablefootnote}
+\newcommand{\pick}[1]{\ifthenelse{\equal{#1}{}}{yes}{no}}
+\LetLtxMacro{\oldtextbf}{\textbf}
+\begin{document}
+Empty: \ifthenelse{\isempty{}}{yes}{no}. Equal: \pick{x}. Bold: \oldtextbf{B}.
+\end{document}
+```
+Fixed (tablefootnote_sty.rs requires the four). Witness 2509.20986 (101 Errors and the TooManyErrors Fatal on MAIN1344;
+62 after, all from `\feat[\hat]` under amsmath, row EQUALHATAMS, since fixed: OD #1310, 0 Errors). Guard
+`perfect_kernel_batchloadfix4::tablefootnote_loads_xifthen`.
+
+## 1458. Perl errs on `\babelfont` and typesets its arguments
+
+Perl reads the tree's babel.sty as pdfTeX does, whose `\babelfont` is babel.sty:2165's
+`\providecommand\babelfont{\bbl@error{only-lua-xe}{}{}{}}`; the real one is xebabel.def's and luababel.def's. A
+document written for XeLaTeX (`\babelfont{rm}[Scale=0.95]{TeX Gyre Termes}`, a family `\babelfont{kai}{…}` then
+`\textkai`) gets an Error per `\babelfont`, its arguments as body text ("rm[Scale=0.95]TeX Gyre Termes") and
+`\textkai`/`\kaifamily` undefined. Trigger: repro `babel-lang/babelfont_reads_its_arguments` (xelatex 0 `!`, "One two.
+Kai: Three four. End."; pdflatex 7 `!`; Perl 6 Errors). Surpassed: OXIDIZED_DESIGN_DIVERGENCES #1304. Witnesses
+2607.24782, 2607.19201, 2605.26114, 2603.27356, 2608.28924, 2606.05678, 2607.23442, 2606.04964, 2609.10758,
+2610.31821, 2605.08600, 2604.22517 (every one's 00README asks for xelatex). Guard
+`perfect_kernel_batchloadfix4::babelfont_reads_its_arguments`.
+
+## 1459. Perl's `[utf8x]{inputenc}` loads no ucs, and Perl has no ucs binding
+
+utf8x.def.ltxml is "a copy of utf8.def.ltxml" and never reads utf8x.def, whose :62
+`\AtEndOfPackage{\RequirePackage{ucs}}` loaded ucs at the end of inputenc; Perl has no ucs.sty.ltxml ("Can't find
+binding for package ucs") and does not read ucs.sty either. So `\SetUnicodeOption`, `\PrerenderUnicode`,
+`\PreloadUnicodePage` and `\unichar` are undefined and their arguments typeset. Trigger (Perl 3 Errors: `\SetUnicodeOption`, `\PrerenderUnicode`, `\unichar`; pdflatex with
+ucs loaded 0 `!`, "Café: €, A, é. End."):
+```latex
+\documentclass{article}
+\usepackage[utf8x]{inputenc}
+\SetUnicodeOption[100]{mathletters}
+\PrerenderUnicode{éÉ}
+\begin{document}
+Café: \unichar{8364}, \unichar{65}, \unichar{"E9}. End.
+\end{document}
+```
+Fixed: OXIDIZED_DESIGN_DIVERGENCES #1305 (utf8x_def.rs; ucs's commands from the contrib ucs binding, whose `\unichar` is
+now decimal as ucs.sty:254-256 and whose `\PrerenderUnicode` takes ucs.sty:591's star). Witnesses 0706.2600, 0908.2125,
+1305.0499 (each one Error, `\PrerenderUnicode`; 0 after). Guards `perfect_kernel_batchloadfix4::{utf8x_requires_ucs,
+ucs_unichar_is_decimal}`.
+
+## 1460. Perl converts a preamble with its own `\documentclass` instead of the document beside it
+
+`Util/Pack.pm` `detect_source` scores a file 3 at its first `\documentclass` and stops reading (:128-130), so a
+preamble file holding `\documentclass` and packages ties with the real document; the alphabetical tie-break (:213-215)
+picks an earlier-sorting preamble, converted to an empty document with "No obvious problems" (Perl 2026-12-16; ours
+before OXIDIZED_DESIGN_DIVERGENCES #1306: Fatal `Document:Malformed`). Witnesses 1710.02427, 2501.05096, 1409.3401,
+1907.13413, 1501.01918, 1310.8238; in 2407.16897 the earlier-sorting tied file is no preamble but a guide whose
+`\input` body does not compile under pdflatex (ours before: Fatal `Document:Malformed`). Trigger, an archive of two files (`latexmlc --whatsin=archive`):
+```latex
+% a-preamble.tex
+\documentclass{article}
+\usepackage{amsmath}
+% document.tex
+\documentclass{article}
+\begin{document}
+CHOSE-DOCUMENT
+\end{document}
+```
+
+## 1461. Perl finds no source in an archive whose only LaTeX document is flatex's `main.flt`
+
+`Util/Pack.pm` takes candidates by name only: `TEX_EXT` (:25), else no extension or one of four or more characters
+(`Pack/Dir.pm:44-48`, `Pack/Zip.pm:60-63`). A three-letter `.flt` is neither, so an archive of `main.flt`, `main.bbl`
+and a style file is `Fatal:invalid:empty_input No TeX input file was specified` (Perl 2026-12-16), where arXiv,
+which guesses types from content, compiled it (1606.05250, ar5iv issue 537). Ours since OXIDIZED_DESIGN_DIVERGENCES
+#1306 converts it. Trigger: an archive of `main.flt` holding
+```latex
+% flatex input: [main.tex]
+\documentclass{article}
+\begin{document}
+CHOSE-FLT
+\end{document}
+```
+beside an empty `main.bbl`.
+
+## 1462. Perl stops with a Fatal at a definition whose parameters are not numbered in order
+
+TeX_Macro.pool.ltxml:117 `parseDefParameters` raises `Fatal('expected', "#$n", …, "Parameters for '\cs' not in order")`
+at the first `#` not followed by the next digit. TeX (tex.web §476) reports "Parameters must be numbered consecutively",
+inserts the digit it expected and reads the token again, as a delimiter or the next `#`; a tenth `#` is "You already
+have nine parameters", dropped with the token after it. Trigger (pdflatex 1 `!`, "A[]x B", `\meaning\pa` is
+`macro:#12->[#1]`; Perl `Fatal:expected:#1 Parameters for '\pa' not in order in #2`, no output):
+```latex
+\documentclass{article}
+\begin{document}
+\def\pa#2{[#1]}
+A\pa 2x B
+\end{document}
+```
+Surpassed (fonts_defs.rs `number_def_parameters`): tex.web §476's numbering, an Error per bad `#`, every `\meaning` as
+pdflatex's, the recovery BM Q&A Q4.3 asks for ("TeX's own recovery, as tex.web specifies"). Witnesses 2412.11450 (`\in@@`, with #1463), quant-ph0310101 (`\next`), 1711.06297 (`\expandafter`), each a
+`Fatal:ParamSpec:Expected` on MAIN1344. Guard
+`perfect_kernel_batchfatalsoft::def_parameters_are_numbered_as_tex_numbers_them` (repro
+`expansion-primitives/def_parameters_numbered_consecutively`).
+
+## 1463. Perl's `\in@` is the pre-2011 kernel's, whose `\in@@` errs on a `#` searched for
+
+latex_constructs.pool.ltxml:5692 defines `\in@` as `\def\in@@##1#1##2##3\in@@{…}`; the kernel's since 2011
+(ltfssdcl.dtx v3.0n, latex.ltx:12880) is `\def\in@@##1#1{}`, read with a `\toks@` in a group. Searching for a `#2`
+makes Perl's parameter text `#1#2#2#3`, a Fatal there (#1462), where the kernel's `#1#2` is valid. Trigger (pdflatex 0
+`!`, "AY CY"; Perl `Fatal:expected:#3 Parameters for '\in@@' not in order in #1#2#2#3\in@@`):
+```latex
+\documentclass{article}
+\makeatletter
+\def\test#1{\in@{#1}{abc}\ifin@ Y\else N\fi}
+\makeatother
+\begin{document}
+A\test{b} C\test{#2}
+\end{document}
+```
+Surpassed (sect13.rs): the kernel's definition. Witness 2412.11450, whose `\xpatchcmd\@lbibitem{\item}{\changeBibColor{#2}\item}`
+(the success and failure arguments missing) runs its replacement as text, `\in@{#2}{…}` (MAIN1344 Fatal, no output; 15,517
+words and 1 Error after). Guard `perfect_kernel_batchfatalsoft::in_at_reads_one_parameter_after_the_searched_text`
+(repro `expansion-primitives/in_at_searches_for_a_parameter_token`).
+
+## 1464. Perl's hepunits.sty.ltxml reads TL's hepunits 2.0.0 for a paper written for 1.x: every free unit is empty
+
+hepunits.sty.ltxml requires siunitx and inputs the installed hepunits.sty raw. From TL 2020 on that is hepunits 2.0.0,
+which declares its units for siunitx's arguments only (`\DeclareSIUnit`, free-standing under its `freestanding`
+option, :37-39), and siunitx.sty.ltxml:1352 lets each declared unit's command `\relax` (#1181), so a paper written for
+hepunits 1.x (which defined every unit as a command through SIunits' `\addunit`) loses each unit silently, and the
+1.x-only `\lumiunits`, `\GeVoverc`, `\GeVovercsq`, `\inveV` are undefined. Trigger (Perl, TL 2.0.0: 3 Errors, "Mass m
+= 125 , text 13 and 3 , , …"; pdflatex with hepunits 1.1.1 beside it 0 `!`, "Mass m = 125 GeV, text 13 TeV and 3 MeV"):
+```latex
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+Mass $m=125\,\GeV$, text 13\,\TeV{} and 3\,\MeV, \eV, \keV; length 5\,\mm, time 2\,\ns, rate 4\,\GHz.
+Luminosity 1\,\lumiunits, also \invcmsqpersec; data 20\,\invfb, \picobarn, \invpb; momentum 1\,\GeVoverc, \GeVovercsq.
+\end{document}
+```
+Fixed: OXIDIZED_DESIGN_DIVERGENCES #1307 (hepunits_sty.rs reads 1.1.1 beside 2.0.0 without a 2.0-only option).
+Witnesses 1104.2893, 1111.2437, 1808.02634, 1012.5966, 1510.07658. Guard
+`perfect_kernel_batchhepunits::hepunits_without_a_version_2_option_reads_1_1_1`.
+
+## 1467. Perl's locked `\@footnotetext` reads a class's layout argument as the note's mark
+
+latex_constructs.pool.ltxml:497 makes `\@footnotetext` `\lx@notetext{footnote}`, whose `[]` (:487) is the mark,
+digested. latex.ltx:17658's `\@footnotetext` takes no `[…]`; tufte-common.def:1063/1070 pass `\@footnotetext` the
+vertical offset of the class's own definition (:1001), which the lock displaces. Perl digests the offset register as
+an assignment and the note loses its mark. Trigger
+(pdflatex 0 `!`, margin notes "1 First note." and "2 Second note."; Perl `--includestyles`: both notes
+`<note role="footnotetext">` with no mark, and 2 hardwrap errors of its own):
+```latex
+\documentclass{tufte-handout}
+\begin{document}
+Plain\sidenote{First note.} and offset\sidenote[][.5cm]{Second note.} text.
+\end{document}
+```
+The kernel face, `\footnotetext[\myoff]` with `\newlength{\myoff}\setlength{\myoff}{.5cm}`, gives Perl 0 errors and a
+Warning "Missing number (Dimension), treated as zero" per `[…]`, every mark dropped, where pdflatex marks it 932339 (the sp value). Surpassed: OXIDIZED_DESIGN_DIVERGENCES
+#1311. Witness 2004.05631 (ar5iv issue 333).
+
+## 1468. Perl looks up `\input{ {f}}` as the name ` {f}`, where LaTeX opens `f.tex`
+
+latex.ltx reads a file name through `\@firstofone` (`\set@curr@file`, latex.ltx:9654-9660), and an undelimited argument
+skips the blanks before it (tex.web §392-393), so `\input{ {body}}` and `\InputIfFileExists{ {body}}{}{}` open
+`body.tex` (pdflatex TL 2025, 0 `!`). Perl's `\input` strips only the outer braces (`TeX_FileIO.pool.ltxml:161-169`) and
+`\lx@latex@input` (`latex_constructs.pool.ltxml:4233`) passes the name on unchanged: `Error:missing_file: {body}`, and
+`\InputIfFileExists` takes its false branch (Perl 2026-12-17). Ours strips a leading group's braces
+(`gullet.rs` `expand_as_file_name`) but not after a blank, so it errs the same (row INPUTBLANKGROUP). Trigger
+(repro `loader/braced_file_name_after_a_blank`):
+```latex
+\documentclass{article}
+\begin{filecontents*}{tfbsone.tex}
+One.
+\end{filecontents*}
+\begin{document}
+\input{ {tfbsone}}
+\end{document}
+```
+
+## 1470. Perl's `\font` gives a font it has no metric for cmr10's parameters, so `\fontdimen8\tenln` is 0pt
+
+Perl's `\font` fills a new font's parameters from `getMetricForName` (Common/Font.pm:551-562), which falls back to the
+family at 10pt and then cmr10; a font outside its standard metrics, such as LaTeX's picture fonts line10 and linew10,
+gets cmr10's seven parameters, and `\fontdimen8` reads 0pt. TeX reads the parameters from the font's TFM (tex.web §575):
+line10's eighth is the rule thickness, 0.39998pt. eepic's `\thinlines` and `\thicklines` set the line width from it
+(eepic.sty:66-73), so in Perl eepic's pen is 0. Trigger (pdflatex `[0.39998pt][0.79999pt]`; Perl 0.8.8
+`[0.0pt][0.0pt]`):
+```latex
+\documentclass{article}
+\begin{document}
+\message{[\the\fontdimen8\tenln][\the\fontdimen8\tenlnw]}
+\end{document}
+```
+Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1313): a font with no standard metric, its own or its family's, has its
+TFM's parameters. Guard `perfect_kernel_batcheepictpic::eepic_thinlines_pen_is_line10_rule_width`.
+
+## 1471. Perl opens no line for a hidden `\End…`, so the text after it joins the block's last line
+
+In algorithmicx's noEnd style (algpseudocode `[noend]`, algpseudocodex's default, any `\algtext*{End…}`) a hidden block
+end is `\item[]\nointerlineskip` (`\ALG@doentity`, algorithmicx.sty:193-198): a new list paragraph at the enclosing
+block's indentation, empty unless text follows it. pdflatex sets `\EndWhile\Return b` as "return b" on its own
+unnumbered line under the loop (TL 2025, 0 `!`). Perl's binding opens no line there (`\lx@algorithmicx@item []`,
+algorithmicx.sty.ltxml:48-52: `\@ifnextchar\nointerlineskip{}{…}`), so the previous `ltx:listingline` stays open and
+"return b" is appended to it: "2: a return b" (Perl 0.8.8, 0 errors; algpseudocodex the same under `--includestyles`).
+Ours opens the line, marked internal `_algx_hidden`, and removes it when it closes with no text and no ink, its
+marks (an empty anchor, an index mark, a picture drawing nothing in no height) joining the line above, where Perl
+leaves them (`algorithmicx_sty.rs` `close_algorithmicx_line`, `fold_into_previous_line`). An anchor weighs what it
+holds and a framed box is ink: `\hypertarget{t}{more}` and `\fbox{}` keep their line, as in pdflatex,
+where Perl appends them to the line above. A right `\Comment` after a hidden end whose line still sets no ink is
+set on the line above, as tabto's display does (`\abovedisplayskip=-\baselineskip`, tabto.sty:101-143). A `\label`
+on a hidden end's line, or on any unnumbered line, moves to the last numbered line before it, as `\@currentlabel` is
+the last `\ALG@step` (algorithmicx.sty:77). Witness 2405.03553
+(Algorithms 1 and 2). Trigger (repro `listings-algorithms/algorithmicx_hidden_end_text_starts_its_own_line`; guards
+`perfect_kernel_batchalgxreturnend::*`):
+```latex
+\documentclass{article}
+\usepackage[noend]{algpseudocode}
+\begin{document}
+\begin{algorithmic}[1]
+\While{c}
+\State a
+\EndWhile
+\Return b
+\end{algorithmic}
+\end{document}
+```
+
+## 1472. Perl's LaTeXML.css raises an item's label above its text under a site line-height on `.ltx_p`
+
+Perl's stylesheet sets an item's paragraph (`.ltx_item .ltx_tag + .ltx_para`, an inline-block beside the label's) at the
+top of the line (`vertical-align:top`, `LaTeXML/lib/LaTeXML/resources/CSS/LaTeXML.css:278-279`). A site stylesheet's
+line-height on `.ltx_p` lowers the paragraph's first baseline inside that box but not the label: under the issue #1209
+reporter's `.ltx_p{line-height:1.5em}` every enumerate number of Perl's HTML5 output sits 3 px above its text in Chrome
+(Perl 2026-12-17, `kit/css_measure.mjs` `ITEMS=1`), as ours did. Ours aligns the paragraph by its first baseline
+(`baseline-source:first`) when it opens with a non-empty `.ltx_p`, not one holding only an empty anchor before a
+display (row ITEMTAGLINEHEIGHT; guard
+`cluster_cli::browser_render_item_tags`). Trigger (the site stylesheet `.ltx_p{line-height:1.5em}`):
+```latex
+\documentclass{article}
+\begin{document}
+\begin{enumerate}
+\item Relevance
+\item Faithful representation
+\end{enumerate}
+\end{document}
+```
+
+## 1473. Perl's zero-size picture is not painted in Chrome
+
+`Post/SVG.pm:103-112` (`makeViewBox`) writes the outer svg's size unfloored: `\begin{picture}(0,0)` is `<svg width="0"
+height="0" overflow="visible">`, and Chrome paints nothing of an outer svg snapped to zero width or height (Firefox
+paints the overflow). Perl's `latexmlc` on the trigger (2026-12-17): `Status:conversion:0`, `<svg … height="0" …
+width="0" overflow="visible">` and `height="13.837…" … width="0"`; Chrome paints only the E-F line, Firefox all three.
+xfig overlay figures lose their drawing and keep their labels (2207.04521 S3.F1). Fixed in ours,
+OXIDIZED_DESIGN_DIVERGENCES #1314. Trigger (repro `graphics-post/picture_zero_size_paints`):
+```latex
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\setlength{\unitlength}{1pt}
+A\begin{picture}(0,0)\color{red}\put(0,20){\line(1,0){40}}\end{picture}B
+
+C\begin{picture}(0,10)\color{red}\put(0,20){\line(1,0){40}}\end{picture}D
+
+E\begin{picture}(40,30)\color{red}\put(0,20){\line(1,0){40}}\end{picture}F
+\end{document}
+```
+
+## 1474. Perl reads a team's organisation after the comma of an article `\author` as a second author
+
+Perl's article `\author` splits its argument at every comma (`@authorsplits`,
+`LaTeXML/lib/LaTeXML/Engine/Base_Utility.pool.ltxml:679`). So `\author{Gemini Team, Google}` gives two creators, "Gemini
+Team" and "Google", where the PDF prints one line, and the company becomes a person (Perl 2026-12-17, 0 errors). The
+mark after `\author{Gemma Team, Google DeepMind$^{1}$}` is dropped as well. Under authblk, Perl keeps the line whole as
+one creator, "Gemini Team, Google" (authblk.sty.ltxml:48-55). Ours gives one creator "Gemini Team" with affiliation
+"Google" (OXIDIZED_DESIGN_DIVERGENCES #1316; guard `perfect_kernel_batchfmwitness::author_segmentation_witnesses`, row
+`fmw_art_team_comma_org_line_mark`). Trigger:
+```latex
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Gemini Team, Google}
+\maketitle
+Text.
+\end{document}
+```
+
+## 1475. Perl expands a `\DeclareRobustCommand` command in a siunitx unit's body
+
+Perl collapses a declared unit by expanding its body with `ExpandPartially`
+(`LaTeXML/lib/LaTeXML/Package/siunitx.sty.ltxml:1226-1230`). A partial expansion meets a robust command as
+`\protect\bitname␣`; outside a `\protected@edef`, `\protect` is `\@typeset@protect`, which is `\relax`, so the
+expansion goes on into the inner `\bitname␣`. siunitx tests the body with `\protected@edef` (siunitx.sty:6596-6613),
+where `\protect` is `\@unexpandable@protect` (latex.ltx `\protected@edef`), so `\protect\bitname␣` stays and is typeset
+later. A robust command whose body is not expandable therefore errors in Perl (1 error, `\tmp` undefined); pdflatex
+prints "A rate of 400 Gbit/s here." with no error. A `\newcommand` with an optional argument does the same through
+latex.ltx's `\@protected@testopt` (1 error; hepunits' `\@eVoverc` in `\eVc`, hepunits.sty:112-120: 20 errors,
+2211.02491). A `\NewDocumentCommand` or `\protected\def` command is kept by both (guards
+`perfect_kernel_batchsiunitrobust::*`). Ours keeps all of them since SIUNITDRC, OXIDIZED_DESIGN_DIVERGENCES #1318
+(guards `perfect_kernel_batchsiunitdrc::*`; repros `package-bindings/siunitx_unit_body_robust_command`,
+`siunitx_unit_body_optional_argument`, `hepunits_v2_unit_optional_argument_command`).
+Trigger:
+```latex
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareRobustCommand\bitname[1]{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname{bit}/s}
+\begin{document}
+A rate of \SI{400}{\gbps} here.
+\end{document}
+```
+
+## 1476. Perl's txfonts binding swaps `\boxbslash` and `\boxslash`
+
+Perl `txfonts.sty.ltxml:36-37` gives `\boxbslash` U+29C4 ⧄ (squared rising diagonal) and `\boxslash` U+29C5 ⧅
+(squared falling diagonal). txfonts.sty:723,725 declares them at symbolsC 106 and 108, whose glyphs (txsyc.afm) are
+`squarebackslash` and `squareslash`. pdflatex draws `\boxbslash` with the falling diagonal and `\boxslash` with the
+rising one, under txfonts, pxfonts, newtxmath, newpxmath and kpfonts alike. unicode-math-table.tex:1072-1073 has
+U+29C5 as `\boxbslash`. pxfonts' binding loads txfonts', so it has the swap too. Perl 0.8.8 gives ⧄ ⧅ with 0 errors.
+Ours swaps the pair back in `txfonts_sty.rs`, and the symbolsC map (`txsyc_fontmap.rs`) agrees. Guard:
+`perfect_kernel_batchfontmaps::txfonts_box_slashes_are_their_drawings`. Trigger:
+```latex
+\documentclass{article}
+\usepackage{txfonts}
+\begin{document}
+$a\boxbslash b$ $a\boxslash b$
+\end{document}
+```
+`\ngtrless`/`\nlessgtr` (txfonts.sty.ltxml:228,234, U+2278 ≸/U+2279 ≹) are the reverse of unicode-math's reading of the
+names. They are what txfonts, pxfonts and newtx draw at symbolsC 38/39, so they are not a defect for those fonts.
+
+## 1477. biblatex's multicite commands drop their notes and `\citeyear` prints the label outside author-year styles
+
+The ar5iv binding handles a style that is not author-year by its plain-`\cite` fallback (ar5iv-bindings
+biblatex.sty.ltxml:248-254 `_joined_keys`, :289-380 `_multicite_*`, :214-226 `\citeyear`, :201-212 `\citetitle`,
+`_cite_fallback`). So in a numeric or alphabetic style a multicite command cites all its keys in one `\cite` and drops
+every note, `\citeyear` and `\citetitle` print the label, and a single `\cite[pre][post]{k}` drops its prenote. Its
+multicite reader (:256-287 `_read_multicite_groups`) also leaves a list's `(multipre)(multipost)` as text, in every
+style, together with the keys after it. biblatex sets each citation of a multicite list with its own notes, apart by the
+style's `\multicitedelim` (numeric.cbx:6, :155-158; biblatex.def:97, :2648-2657), with the list's notes around them
+(biblatex.sty:12362-12370 `\blx@multiargs`). `\citeyear` prints the year field in every style (biblatex.def:2541-2556),
+and `\citetitle` the title (:2519-2528). Minimal trigger (pdflatex + biber: "[see 1, p. 3, 2, Thm 2]. In 2001.";
+Perl: "[1, 2]. In [1]."):
+
+```latex
+\usepackage[style=numeric]{biblatex}\addbibresource{refs.bib}
+\begin{document}\cites[see][p.~3]{a}[Thm 2]{b}. In \citeyear{a}.\end{document}
+```
+
+Rust (BLXCITEFORMS): outside author-year styles a multicite command sets each group's label with its notes, apart by
+`CITE_SEPARATOR` (the style's `\multicitedelim`), in the citation's brackets (biblatex_sty.rs `blx_multicite_labels`);
+`\textcites` names each entry as `\textcite` does (`blx_textual_bibref`); a single citation with a prenote is the
+bracketed label with both notes (`blx_cite_label`); `blx_read_multicite_notes` reads the list's notes in every style.
+`\citeyear`, `\citeyearpar` (in parentheses, blx-natbib.def:41), `\citetitle` and `\citefield` print their field in
+every style; outside author-year styles their bibref carries the citation's brackets as its phrases, so an entry
+without the field shows its label citation "[3]" (pdflatex prints nothing) and a title citation of an entry with no
+name its title, where Perl's CrossRef.pm:541 turns any show of a nameless entry into its bare number (latexml_post
+crossref.rs `field_label_show`; a textual numeric citation of entries with no year and no name, not even a key tag, likewise keeps its
+brackets, as OXIDIZED_DESIGN_DIVERGENCES #786's rule for one such entry). Guard
+`perfect_kernel_batchblxciteforms::numeric_field_cite_without_the_field_keeps_the_label`. Witnesses 2511.20436 (ar5iv issue 584), 1910.12966 (ar5iv issue 296). Guards
+`perfect_kernel_batchblxciteforms::{numeric_cites_keep_every_citation_s_notes, authoryear_cites_read_the_list_s_notes,
+numeric_citeyear_prints_the_year}`.
+
+Two more of the same binding. Its `\supercite` (:180-182, `_cite_bare`) keeps the postnote, where a style that declares
+`\supercite` ignores both notes with a warning each (numeric.cbx:98-107; biblatex.def:2655 `\supercites` per group):
+`\supercite[see][p.~3]{a}` is "[1, p. 3]", pdflatex a superscript "1". Its multicite reader skips the spaces before
+the token that ends the list (:260-261 `skipSpaces`, :284 `unread`), so `\cites{a}{b} and more` is "[1, 2]and more",
+pdflatex "[1, 2] and more" (1404.5069). Rust: `\supercite`/`\supercites` drop the notes and warn where the style's
+`.cbx` chain declares `\supercite` (`blx_supercite_ignores_notes`), and the reader puts one space back before the token
+that ends a list it read (`blx_read_multicite_groups`). Guards
+`perfect_kernel_batchblxciteforms::{numeric_supercite_ignores_its_notes, numeric_multicite_keeps_the_space_after}`.
+
+## 1478. Under `\documentstyle` Perl's `\newcommand` replaces a defined command, which can make it expand into itself
+
+`isDefinable` (`LaTeXML/lib/LaTeXML/Engine/Base_Utility.pool.ltxml:38-39`) returns true for any defined command while
+`2.09_COMPATIBILITY` is set ("Let redefinitions happen in compatibility mode"), so `isDefinableLaTeX`
+(latex_constructs.pool.ltxml:2519-2521) lets `\newcommand` (:2526-2533) and `\providecommand` (:2558) replace
+it; so do xargs', etoolbox's and twoopt's declarators, which call `isDefinable` (xargs.sty.ltxml:97/:109,
+etoolbox.sty.ltxml:41/:56, twoopt.sty.ltxml:38/:51). LaTeX keeps the defined command in compatibility mode too ("LaTeX Error: Command
+\mathbb already defined", latex.ltx `\@ifdefinable`). Where the new body reaches the command again, Perl loops: on the
+trigger below `/usr/local/bin/latexml` expands `\mathbb {}` from line 2 until `Fatal:terminate:terminated` at 180 s,
+with no document; pdflatex prints a blackboard R. Ours drops a redefinition whose body would loop through the
+meanings in force at the definition (OXIDIZED_DESIGN_DIVERGENCES #1319); any other replaces the command, as in Perl.
+Witnesses math0403365, physics0403131, math0403213. Repro
+`tools/perfect_kernel/repros/macro-state/compat_newcommand_looping_through_amsfonts_bbb_is_dropped.tex`.
+Trigger:
+```latex
+\documentstyle{amsart}
+\newcommand{\mathbb}[1]{\Bbb{#1}}
+\begin{document}
+$\mathbb{R}$
+\end{document}
+```
+
+## 1479. Perl reads a lead-in line under the authors, and the author it introduces, as the last author's affiliations
+
+`\lx@add@authors` splits a block at " and " and gives each `\\` line to the piece above it as an
+`\lx@add@affiliation` (`Base_Utility.pool.ltxml:678-683, 719-726`). A line printing "in collaboration with" or "with an
+appendix by" between the names, and the name after it, become affiliations of the last author, and the introduced
+author is lost. Perl 0.8.8 (verbose) converts the trigger with 0 errors: two creators, Cat Cole holding "in
+collaboration with" and "Bob Baker" as affiliations. Ours makes Bob Baker a third author whose `before` is the lead-in
+(OXIDIZED_DESIGN_DIVERGENCES #1322). Guard: `perfect_kernel_batchfmwitness::author_segmentation_witnesses`
+(`fmw_leadin_next_line`). Trigger:
+```latex
+\documentclass{article}
+\title{T}
+\author{Ann Able and Cat Cole \\ in collaboration with \\ Bob Baker}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}
+```
+
+## 1480. Perl's mathabx binding swaps `\boxslash` and `\boxbackslash`, and their big forms
+
+Perl `mathabx.sty.ltxml:534-535` gives `\boxslash` U+29C5 ⧅ (squared falling diagonal) and `\boxbackslash` U+29C4 ⧄
+(squared rising diagonal), and `:656-658` does the same for `\bigboxslash`/`\bigboxbackslash`. mathabx.dcl:702-703
+declares the pair at mathb "6D/"6E and :829-830 the big forms at mathx "DD/"DE; pdflatex draws the slash forms with
+the rising diagonal and the backslash forms with the falling one. unicode-math-table.tex:1072-1073 has U+29C4 as the
+rising diagonal and U+29C5 as the falling one. Perl 0.8.8 gives ⧅ ⧄ ⧅ ⧄ with 0 errors. Ours swaps both pairs back in
+`mathabx_sty.rs`; the circled `\oslash` ⊘ and `\obackslash` ⦸ were already right. Guard: the `fonts/abxtest` golden
+(`22_fonts`). Trigger:
+```latex
+\documentclass{article}
+\usepackage{mathabx}
+\begin{document}
+$a\boxslash b$ $a\boxbackslash b$ $a\bigboxslash b$ $a\bigboxbackslash b$
+\end{document}
+```
+The txfonts binding has the same swap of `\boxbslash`/`\boxslash` (#1476).
+
+## 1481. Perl's `\DeclareSymbolFontAlphabet` never finds the symbol font, so the alphabet changes nothing
+
+Perl `latex_constructs.pool.ltxml:2680` looks the declaration up as `fontdeclarations@<name>`, where
+`\DeclareSymbolFont` (:2673) stores `fontdeclaration@<name>`; the lookup finds nothing and the command is a font switch
+with an empty font. mathdesign's `\mathbb` (mdbch.sty:492 `\DeclareSymbolFontAlphabet{\mdmathbb}{mathdesignA}`, :518)
+then prints italic R N Z where pdflatex prints ℝ ℕ ℤ (Perl 0.8.8, 2 errors from other mathdesign code). Ours reads the
+declaration and sets the argument in its font (OXIDIZED_DESIGN_DIVERGENCES #1324). Guard:
+`perfect_kernel_batchfontmaps2::symbol_font_alphabet_sets_the_fonts_letters`. Trigger:
+```latex
+\documentclass{article}
+\usepackage[charter]{mathdesign}
+\begin{document}
+$\mathbb{R}$ $\mathbb{N}x$ $\mdmathbb{Z}$
+\end{document}
+```
+
+## 1482. Perl's amsthm drops `{proof}` under any `\documentstyle`, where only the AMS classes do
+
+`LaTeXML/lib/LaTeXML/Package/amsthm.sty.ltxml:177-192` lets `\proof`, `\endproof`, `\begin{proof}` and `\end{proof}`
+to amsthm's `\@proof` only when `2.09_COMPATIBILITY` is unset, so under any `\documentstyle` amsthm defines no
+`{proof}`. amsthm.sty:431 defines it unconditionally; the no-proof rule is the AMS classes' own compatibility tail
+(amsart.cls:1917-1921 `\if@compatibility … \let\proof\relax`, amsproc.cls:1857, amsbook.cls:1870). On the trigger
+below pdflatex prints "A Proof. Body. □ B" with no error; `/usr/local/bin/latexml` gives `Error:undefined:{proof}`
+and no proof; so do `\documentstyle[theorem]{article}`, whose binding borrows amsthm's, and
+`\documentstyle[amsaddr,amsthm]{article}`. Ours keeps the rule for the AMS classes only: the AMS class bindings
+(ams_core_cls.rs for amsart and amsproc, amsbook_cls.rs; the classes loading them inherit it) set
+`amsthm.sty:ams_class_compatibility` before they load ams_support, which amsaddr loads too. Repros
+`tools/perfect_kernel/repros/macro-state/compat_proof_under_amsthm_option_is_amsthms.tex`,
+`compat_proof_borrowed_by_theorem_option.tex`, `compat_proof_after_amsaddr_is_amsthms.tex`; guards
+`perfect_kernel_batchnewenvcompat::{compat_proof_under_amsthm_option_is_amsthms, compat_proof_borrowed_by_theorem_option,
+compat_proof_after_amsaddr_is_amsthms}`.
+Trigger:
+```latex
+\documentstyle[amsthm]{article}
+\begin{document}
+A \begin{proof}Body.\end{proof} B
+\end{document}
+```
+
+## 1483. Perl reads siunitx's built-in unit declarations with their spaces
+
+Perl's siunitx binding declares the units of siunitx's version-1 and hep sets in `RawTeX` blocks read under the
+document's catcodes (`LaTeXML/lib/LaTeXML/Package/siunitx.sty.ltxml:1789-1800`, `\DeclareSIUnit \gmol { g \text { - }
+mol }`), so the presentations keep the spaces: `\gmol` is "g - mol", `\Molar` " m ", `\clight` " c " (its `t/complex/si.xml`
+has `\text{ $c_{0}$ }`). siunitx itself reads the same declarations in expl3 files, where a space is ignored
+(siunitx-version-1.cfg:16 `\ProvidesExplFile`, :707-718; siunitx.sty:50 `\ProvidesExplPackage`): pdflatex prints
+"g-mol", "m", "c". Ours reads its copies with spaces and line ends ignored (`six_raw_declarations`,
+OXIDIZED_DESIGN_DIVERGENCES #1325; guard `perfect_kernel_batchsiunitprescat::batchsiunitprescat_builtin_units_read_without_spaces`,
+repro `package-bindings/siunitx_builtin_units_read_without_spaces`).
+Trigger:
+```latex
+\documentclass{article}
+\usepackage[alsoload=hep]{siunitx}[=v2]
+\begin{document}
+a \si{\clight} b \si{\gmol} c \si{\Molar} d
+\end{document}
+```
+
+## 1486. Perl draws a picture's frame in CSS points
+
+Perl's `\framebox(w,h)` in a picture writes its `rect` with TeX-point sides (`latex_constructs.pool.ltxml:5049`,
+`width='#fwidth'`, a Dimension: `width="200.0pt"`), and `Post/SVG.pm` copies them (`copy_valid_attributes`). SVG reads
+a `pt` as the CSS point, 1/72 in at 96 px, so the frame is 266.67 px wide. The rest of the drawing is in 100-dpi
+pixels (`pxValue`), where the frame should be 276.74. In Perl's 276.74 px `svg`, the `\put(200,0)` line stands 10 px
+right of the frame. Ours writes the sides in the drawing's pixels (OXIDIZED_DESIGN_DIVERGENCES #1332; guard
+`perfect_kernel_batchpicsvg::picture_is_drawn_in_one_basis`).
+Trigger:
+```latex
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(0,0){\framebox(200,100){}}
+\put(200,0){\line(0,1){100}}
+\end{picture}
+\end{document}
+```
+
+## 1487. Perl raises a picture label's box by its depth
+
+`Post/SVG.pm:175-181` (`convertNode`'s `foreignObject` branch) places a label's `foreignObject` at `translate(0,h+d)`,
+with height `h`. The box's top is then at h+d above the `\put` point and its bottom on the point, where TeX sets the
+top at h above and the bottom at d below. A `\parbox[t]{40pt}{top\\gy}` (h 6.15pt, d 13.94pt) is drawn 19 px above its
+place (Perl: `translate(0,27.81)`, `height="8.58"`). An `\fbox{Xg}` is drawn 7 px too high. Ours spans the box:
+`translate(0,h)`, height h+d (OXIDIZED_DESIGN_DIVERGENCES #1332; guard
+`perfect_kernel_batchpicsvg::picture_label_box_spans_its_depth`).
+Trigger:
+```latex
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(100,60)
+\put(10,30){\parbox[t]{40pt}{top\\gy}}
+\end{picture}
+\end{document}
+```
+
+## 1488. Perl reads physics' `\exp[…]` as a power
+
+physics.sty (TL 2025) gives `\exp`, `\det` and `\Pr` the `\opbraces` reading (physics.sty:279-298, `\opbraces{ m g o d() }`): with no
+`{…}`, a `[…]` is the operator's argument, fenced by `\left[ … \right]` (`\fbraces{\lbrack}{\rbrack}`, :290, `\argopen` = `\left`,
+:138), and a `(…)` after it is plain text. Only the `\trigbraces` family (`\sin`, `\ln`, …; :300-305) takes `[…]` as a power.
+Perl's binding (`physics.sty.ltxml:277-299`) reads the `[…]` of `\exp`, `\det` and `\Pr` as a power too, so `\exp[2](x)` is
+"exp squared applied to x" where physics prints "exp[2](x)". Ours fences it (OXIDIZED_DESIGN_DIVERGENCES #1263; guard
+`perfect_kernel_batchsmallregr::batchsmallregr_physics_opbraces_fences_its_bracket_argument`).
+Trigger:
+```latex
+\documentclass{article}
+\usepackage{physics}
+\begin{document}
+$\exp[2](x)$ $\Pr[A](B)$ $\sin[2](x)$
+\end{document}
+```
+
+## 1490. Perl's `{restatable}` passes its optional argument unbraced
+
+thm-restate.sty (TL 2025) begins the stored theorem with `\csname #2\@xa\endcsname\ifx\@nx#1\@nx\else[{#1}]\fi`
+(thm-restate.sty:153): the option is braced, so a `]` inside it stays inside it, and an empty option passes none.
+Perl's binding writes `\begin{#2}[#1]` (`thm-restate.sty.ltxml:19`): `[{\cite[Theorem 13]{k}}]` reaches the theorem
+as `[\cite[Theorem 13]`, so `\cite` reads "Theorem 13" as its note and the key "T" (pdflatex "Lemma 1 ([1, Theorem
+13]). Body text."). Ours follows thm-restate.sty:153 for `{restatable}`, `{restatable*}` and every `\<name>` /
+`\<name>*` restatement (`thm_restate_sty.rs` `\lx@thm@restate@begin`; witnesses 2605.07031, 2605.09006, 2606.30405;
+guards `perfect_kernel_batchrestateopt::restatable_option_keeps_its_braces`,
+`perfect_kernel_batchrestateopt::restatable_option_theorem_kinds`).
+Trigger:
+```latex
+\documentclass{article}
+\usepackage{amsthm,thm-restate}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\begin{restatable}[{\cite[Theorem 13]{k}}]{lemma}{lemA}
+Body text.
+\end{restatable}
+\lemA*
+\begin{thebibliography}{1}\bibitem{k} K.\end{thebibliography}
+\end{document}
+```
+
+## 1491. Perl's revtex `\end{acknowledgments}` errs when a class redefined the begin to open nothing
+
+revtex4_support.sty.ltxml:102-106 makes `\acknowledgments` open `ltx:acknowledgements` (auto-closing) and
+`\endacknowledgments` close it bare (`"</ltx:acknowledgements>"`, :104). A class built on REVTeX that redefines the
+begin to a skip — openjournal.cls:716-717 `\def\acknowledgments{\vskip 5.8mm plus 1mm minus 1mm}`,
+`\let\acknowledgements=\acknowledgments`, after loading revtex4-1 at :125-142 — keeps revtex's end, which is `\par`
+(revtex4-2.cls:6586-6588, revtex4-1.cls alike): pdflatex prints the thanks as a plain paragraph after the skip. Perl's
+begin opens nothing, so its end reports `Error:malformed:ltx:acknowledgements Attempt to close
+</ltx:acknowledgements>, which isn't open` (Document.pm `closeElement`), once per environment. Minimal trigger:
+
+```latex
+\documentclass{revtex4-1}
+\def\acknowledgments{\vskip 5.8mm plus 1mm minus 1mm}
+\let\acknowledgements=\acknowledgments
+\begin{document}
+\section{Intro}
+Body text.
+\begin{acknowledgements}
+We thank Anton for useful discussions.
+\end{acknowledgements}
+\end{document}
+```
+
+Perl 0.8.8: 1 Error; two such environments under revtex4-2, 2 Errors. Rust: the end passes silently when the document
+holds no `ltx:acknowledgements` (latex_constructs sect04.rs `end_acknowledgements`; OXIDIZED_DESIGN_DIVERGENCES #1275),
+0 Errors, the thanks a paragraph of the section. Witnesses 2605.05203, 2605.14065, 2606.04578, 2606.06270, 2606.17270.
+Guard `perfect_kernel_batchackredef::redefined_acknowledgments_begin_end_passes`.
+
+## 1492. Perl reads amsart's `\shorttitle` as a setter
+
+amsart.cls:457-459 (amsproc.cls:435-437, amsbook.cls:436) `\renewcommand*{\title}[2][]{\gdef\shorttitle{#1}…}`, `\@dblarg`'d:
+`\shorttitle` is the stored short title (the title when none is given, empty for `[]`), text a running head expands. Perl's
+`ams_support.sty.ltxml:79` `DefMacro('\shorttitle{}', '\lx@add@toctitle{#1}')` makes it a one-argument setter, so
+`\markboth{\shorttitle}{\shorttitle}` reads the `}` after it: "Argument of \shorttitle has an extra }" and "Paragraph ended"
+(2605.00173, 2605.00190). Under an AMS class ours stores the text (`ams_support_sty::amsart_author_storage`,
+`\lx@ams@set@shorttitle`); ams_support without one keeps Perl's setter. Guard
+`perfect_kernel_batchebamsname::ams_shorttitle_is_the_stored_text`.
+Trigger:
+```latex
+\documentclass{amsart}
+\title[Short]{Long Title}
+\markboth{\shorttitle}{\shorttitle}
+\begin{document}
+\maketitle
+Text.
+\end{document}
+```
+
+## 1494. Perl's parse kludge drops a script's xml:id an XMRef refers to
+
+MathParser.pm's `parse_kludge` (:530-566) rebuilds the scripts of a formula that failed to parse with `NewScript`
+(:1597-1644), which keeps only the script's content (`Arg($script, 0)`, :1640) and drops the script node with its
+`xml:id`. braket.sty.ltxml (:57, :90) splits `\braket{|\lambda_0|^2}` into an XMDual whose content refers to the `^2`
+script; its presentation `⟨|λ₀|{}^2⟩` fails to parse, so the XMRef dangles: latexmlc reports "Cannot find a node with
+xml:id='p1.m1.2'" twice. Ours keeps the id on the script's content (OXIDIZED_DESIGN_DIVERGENCES #1493).
+Trigger:
+```latex
+\documentclass{article}
+\usepackage{braket}
+\begin{document}
+$-\frac{1}{3}\braket{|\lambda_0|^2}$
+\end{document}
+```
+
+## 1495. Perl's titlesec keeps no `\ttlf@<sec>` format record
+
+titlesec keeps each title format as `\ttlf@<sec>` = `\ttlh@<shape>{format}{label}{sep}{before}{after}` (titlesec.sty:713-723),
+filled at its load for `\section`…`\subparagraph` from their `\@startsection` calls (`\ttl@extract`, :1541-1635) and changed
+in its format alone by `\titleformat*` (`\ttl@format@si`, :672-683). Documents read it as data: 2605.12333 and 2606.11041
+take the format with `\@secondofsix` and hand it back to `\titleformat*` with `\MakeUppercase`. Perl's binding
+(`titlesec.sty.ltxml:30-57`) defines no record, so the read meets `\relax`: Perl's argument reader takes the `}` after it
+silently and the format is lost ("1 Intro" where titlesec prints "1 INTRO"); ours, reading as tex.web §395 does, errs
+"Argument of \@secondofsix has an extra }" and "Paragraph ended before \@secondofsix was complete". Ours keeps the record
+as titlesec does (`titlesec_sty.rs` `define_ttlf`, `ttl_format_si`); the kernel's own `\section` carries no style, so its
+load-time record's format is empty. Guards `perfect_kernel_batchebtitlesec::titlesec_record_is_read_as_data` and
+`titlesec_record_is_kept_as_titlesec_keeps_it`.
+Trigger (pdflatex "Intro Text."; Perl "I Text.", `\@secondofsix` taking the title's letters after `\relax`):
+```latex
+\documentclass{article}
+\usepackage{titlesec}
+\makeatletter
+\newcommand*\@secondofsix[6]{#2}
+\newcommand\fmt{\expandafter\expandafter\expandafter\@secondofsix\csname ttlf@section\endcsname}
+\makeatother
+\begin{document}
+{\fmt Intro} Text.
+\end{document}
+```
+
+## 1496. Perl's `\vspace`, `\pagebreak` and `\nopagebreak` are not robust
+
+latex.ltx declares all three robust (:9214-9215, :9361): one expansion step gives `\protect\vspace␣` and reads no argument. Perl
+makes them plain macros and a primitive (`latex_constructs.pool.ltxml:4575`, :4581, :4643), so lineno's self-wrap by one
+`\expandafter` step (lineno.sty:3167-3169; 2605.29149, 2606.13758) reads the argument from the text after it, and the wrapped
+`\nopagebreak` loops until Perl's timeout. Below, Perl prints "1cm[2]Middle.Below." where pdflatex prints "Above.Middle.Below.". Ours
+makes the three robust (sect12.rs; guard `perfect_kernel_batchebvspace`).
+```latex
+\documentclass{article}\begin{document}
+\expandafter\def\expandafter\c\expandafter{\vspace}\expandafter\def\expandafter\d\expandafter{\pagebreak}%
+Above.\c{1cm}\d[2]Middle.Below.
+\end{document}
+```
+
+## 1499. A display in an `\intertext` leaves the rest of Perl's `{align}` unnumbered
+
+Perl's `prepareEquationCounter` (latex_constructs.pool.ltxml:1927-1930) assigns `EQUATION_NUMBERING` globally, so an
+`{align*}`, `{equation*}` or `\[` in an `\intertext` replaces the enclosing `{align}`'s numbering for its remaining rows.
+amsmath's `\st@rred` is local (amsmath.sty:1764-1814); only the global `\@eqnsw` reaches the next row end (:1833-1844).
+Below, pdflatex prints (1) on `e` and (2) on `g`; Perl numbers no row of the first `{align}`. Ours restores the group's
+numbering after the inner display (`restore_group_equation_numbering`; guards `perfect_kernel_batchintertextnum`).
+```latex
+\documentclass{article}\usepackage{amsmath}\begin{document}
+\begin{align} a &= b \nonumber \intertext{Note \begin{align*} x = y \end{align*} thus} &\leq d \nonumber \\ &= e \end{align}
+\begin{align} f &= g \end{align}
+\end{document}
+```
+
+## 1500. Perl's pgfmath natives expand an operand alone, where pgf scans it as `#1pt\relax`
+
+pgf's `@`-functions read an operand as `\pgfmath@x=#1pt\relax` (pgfmathfunctions.basic.code.tex:562-564), so yquant ends
+one with `\@gobbletwo` to take the `pt` (yquant-shapes.tex:240; 2504.06175). Perl's `pgfNumber` expands the operand alone
+(pgfmath.code.tex.ltxml:108-113): `\@gobbletwo` runs out of input: 4 Errors below, where pdflatex has none.
+Ours scans an operand that is no plain number from the input (`pgfmath_operand`; guard `perfect_kernel_batchpgfatfnpt`).
+```latex
+\documentclass{article}\usepackage{tikz}\begin{document}\makeatletter
+\pgfmathsqrt@{\the\dimexpr1pt+0.5pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathreciprocal@{\the\dimexpr2pt\relax\@gobbletwo}[\pgfmathresult]
+\end{document}
+```
+
+## 1501. Perl ends a listings escape at the first close character, even one a control sequence holds
+
+listings.sty.ltxml:1395 takes an eval-class body (`mathescape`, `escapechar`, `escapeinside`) up to the first match of
+its close. lstmisc.sty:310-330, :349-352 make the close active and TeX reads the body, so a control sequence
+(`\$`, `\\`, `\|`) or a `%` comment hides it.
+Trigger (pdflatex 0 `!`, "cd $HOME/x"; Perl 0.8.8 17 Errors, the listing split at `\$`):
+```latex
+\documentclass{article}\usepackage{listings}\lstset{mathescape}\begin{document}
+\begin{lstlisting}
+cd $\$$HOME/x
+\end{lstlisting}
+\end{document}
+```
+Ours ends the body at the first close outside a control sequence or comment (listings_sty.rs `lst_escape_close`).
+
+## 1502. Perl digests a `\bibitem` label alone, so a label's last `\c` errs under hyperref
+
+latex_constructs.pool.ltxml:4084 digests the `[K\c]` label alone: 2 Errors (`Missing argument {} for \c`). pdflatex
+prints "[K¸]": hyperref's cite link ends with `\Hy@xspace@end` (hyperref.sty:7439-7448, hpdftex.def:396-405).
+```latex
+\documentclass{amsart}\usepackage{hyperref}\begin{document}See \cite{Ked}.
+\begin{thebibliography}{K}\bibitem[K\c]{Ked} Title.\end{thebibliography}\end{document}
+```
+
+## 1503. Perl's `\ifx` ignores `\long`: two macros differing only in `\long` test equal
+
+Expandable.pm:116-120 `equals` compares parameters and expansion, not the `\long`/`\outer`/`\protected` flags, which
+`\ifx` compares (tex.web §507). Perl and Rust (`x_equals`) print "L:Y."; pdflatex "L:N." (row XEQUALSLONG).
+```latex
+\documentclass{article}\long\def\a#1{x}\def\b#1{x}
+\begin{document}L:\ifx\a\b Y\else N\fi.\end{document}
+```

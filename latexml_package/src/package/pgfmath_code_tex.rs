@@ -200,10 +200,23 @@ impl std::ops::Neg for Sp {
   fn neg(self) -> Sp { Sp(-self.0) }
 }
 
-/// A primitive's operand (`\pgfmathadd@{#1}{#2}`): a value past TeX's largest dimension is clamped to it, as TeX's
-/// `arith_error` clamps a scanned `#1pt` (§460).
-fn pgfmath_sp(text: &Tokens) -> Sp {
-  Sp::of(parse_pgf_number(text).clamp(-MAX_PGF_NUMBER, MAX_PGF_NUMBER))
+/// A primitive's operand (`\pgfmathadd@{#1}{#2}`), read as pgf's `\pgfmath@x=#1pt\relax` reads it
+/// (pgfmathfunctions.basic.code.tex:562-564): a plain number directly, clamped as TeX's `arith_error` clamps (§460); any
+/// other scanned from the input, so a `\@gobbletwo` ending it takes the `pt` (yquant-shapes.tex:240, 2504.06175).
+fn pgfmath_operand(text: &Tokens) -> Result<Sp> {
+  if let Some(value) = plain_pgf_number(text) {
+    return Ok(Sp::of(value.clamp(-MAX_PGF_NUMBER, MAX_PGF_NUMBER)));
+  }
+  let mut scanned = text.clone().unlist();
+  scanned.extend([T_LETTER!("p"), T_LETTER!("t"), T_RELAX!()]);
+  unread_vec(scanned);
+  let dimension = read_dimension()?;
+  match read_token()? {
+    Some(token) if token == T_RELAX!() => {},
+    Some(token) => unread_one(token),
+    None => {},
+  }
+  Ok(Sp(dimension.value_of()))
 }
 
 /// pgf's `\pgfmath@small@number`, 0.00002pt: where its long division stops (pgfmathfunctions.basic.code.tex:102).
@@ -973,7 +986,16 @@ fn set_pgfmath_sp_result(sp: Sp) -> Result<()> { def_pgfmath_result(Explode!(sp.
 /// `\pgfmathresult` of a native `\pgfmath<name>@{#1}…`: its operands scanned as `#1pt`, its result held to TeX's
 /// largest dimension and printed as `\pgfmath@returnone` prints it, or as the text `sqrt`, `pi` and `e` write.
 fn set_pgfmath_fn_result(function: PgfFn, args: &[Tokens]) -> Result<()> {
-  let operand = |k: usize| args.get(k).map_or(Sp::ZERO, pgfmath_sp);
+  let operands = args
+    .iter()
+    .map(pgfmath_operand)
+    .collect::<Result<Vec<Sp>>>()?;
+  set_pgfmath_fn_sp_result(function, &operands)
+}
+
+/// [`set_pgfmath_fn_result`] of operands already read.
+fn set_pgfmath_fn_sp_result(function: PgfFn, operands: &[Sp]) -> Result<()> {
+  let operand = |k: usize| operands.get(k).copied().unwrap_or(Sp::ZERO);
   let (a, b) = (operand(0), operand(1));
   if matches!(function, PgfFn::Sqrt | PgfFn::Pi | PgfFn::E)
     && let Some((_, text)) = pgfmath_written(function.name(), &[a.points()], None)
@@ -984,10 +1006,10 @@ fn set_pgfmath_fn_result(function: PgfFn, args: &[Tokens]) -> Result<()> {
     return set_pgfmath_sp_result(result);
   }
   // (an operand where pgf errs: Perl's float)
-  let operands = &[a.points(), b.points()][..args.len().min(2)];
+  let points = &[a.points(), b.points()][..operands.len().min(2)];
   let max = MAX_DIMEN_POINTS;
   set_pgfmath_sp_result(Sp::of(
-    pgfmath_apply_fn(function.name(), operands, false).clamp(-max, max),
+    pgfmath_apply_fn(function.name(), points, false).clamp(-max, max),
   ))
 }
 
@@ -1156,13 +1178,7 @@ fn pgfmath_factorial(n: i64) -> f64 {
 /// Parse a pgfNumber argument: expand macros, then convert to f64
 /// Perl: pgfNumber parameter type reads and evaluates the number
 fn parse_pgf_number(arg: &Tokens) -> f64 {
-  // First try direct string (avoids expansion overhead for literal numbers)
-  let s = arg.to_string();
-  let s = strip_leading_double_negation(s.trim());
-  if s == "." {
-    return 0.0;
-  }
-  if let Ok(v) = s.parse::<f64>() {
+  if let Some(v) = plain_pgf_number(arg) {
     return v;
   }
   // If direct parse fails (e.g. unexpanded macro), expand and retry
@@ -1177,6 +1193,16 @@ fn parse_pgf_number(arg: &Tokens) -> f64 {
     },
     _ => 0.0,
   }
+}
+
+/// A pgfNumber written as a plain number, read without expansion (Perl's `pgfNumber`, pgfmath.code.tex.ltxml:108-113).
+fn plain_pgf_number(arg: &Tokens) -> Option<f64> {
+  let s = arg.to_string();
+  let s = strip_leading_double_negation(s.trim());
+  if s == "." {
+    return Some(0.0);
+  }
+  s.parse::<f64>().ok()
 }
 
 // Perl #2711 uses `s/^\-\-//g`, which strips every leading `--` pair
@@ -3343,8 +3369,8 @@ const CALC_COMPAT: [(&str, &str); 7] = [
 /// pgf `\let`s the calc names in `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the
 /// argument (:54): a user's `\newcommand\ratio{0.5}` reads as 0.5, and only a calc name the edef left reads as pgf's.
 /// Perl lets them first (KNOWN_PERL_ERRORS #1225). Per parse, never for the document: `\real` as ℝ (1608.06741).
-/// TL 2025's pgf errs on such a name ("Missing number", usually "Unknown operator" or "Unknown function" by its
-/// position) and computes 0 or a partial value: one neutral Error, with calc's value kept (OXIDIZED_DESIGN #1007).
+/// TL 2025's pgf errs on such a name and computes 0; pgf before 3.0.1 (CHANGELOG.md:1389) read calc's value: one
+/// Warning per parse, calc's value kept (OXIDIZED_DESIGN #1007, DG 2026-12-20; 1411.2639's `y=\heightof{\strut}`).
 fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
   let names: [Token; 7] = CALC_COMPAT.map(|(cs, ..)| T_CS!(cs));
   let Some(i) = expanded
@@ -3355,10 +3381,12 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
     return Ok(expanded);
   };
   let (name, _) = CALC_COMPAT[i];
-  Error!(
+  Warn!(
     "unexpected",
     name,
-    s!("PGF Math Error: pgf's parser cannot read calc's `{name}'; calc's value is used")
+    s!(
+      "pgf's parser (TL 2025) rejects calc's `{name}'; calc's value is used, as pgf before 3.0.1 computed it"
+    )
   );
   let saved: Vec<(Token, Stored)> = names
     .iter()
@@ -3681,10 +3709,11 @@ LoadDefinitions!({
 
   // `reciprocal(0)` is 1, pgf's `\divide` by 0 leaving its 1pt ([`pgfmath_divide`] warns).
   DefPrimitive!("\\pgfmathreciprocal@ {}", sub[(a)] {
-    if pgfmath_sp(&a) == Sp::ZERO {
+    let a = pgfmath_operand(&a)?;
+    if a == Sp::ZERO {
       set_pgfmath_result(pgfmath_divide(1.0, 0.0))?;
     } else {
-      set_pgfmath_fn_result(PgfFn::Reciprocal, &[a])?;
+      set_pgfmath_fn_sp_result(PgfFn::Reciprocal, &[a])?;
     }
   });
   DefPrimitive!("\\pgfmathmod@ {} {}", sub[(a, b)] { set_pgfmath_fn_result(PgfFn::Mod, &[a, b])?; });
@@ -3711,7 +3740,7 @@ LoadDefinitions!({
   DefMacro!("\\pgfmath@calc@depthof{}", "depth(\"#1\")");
 
   // Perl `Let`s the calc names to these per parse (pgfmath.code.tex.ltxml:320-327); `calc_compat_expand` lets them
-  // only for a parse whose expansion left one, as pgf, and raises pgf's Error.
+  // only for a parse whose expansion left one, as pgf, and warns that TL 2025's pgf rejects it.
 
   // ==================== pgfmathparse override ====================
   // Perl L401-403: DefMacro('\lx@pgfmath@parse{}', sub { ... }), a primitive here (`def_pgfmath_result`); pgf's

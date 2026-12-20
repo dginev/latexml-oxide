@@ -1,0 +1,24 @@
+% witness: 2105.06361 (cvpr.cls:447 `\def\@maketitle` + a line end: its body opens with a space; the paper's
+%          `\patchcmd{\@maketitle}` took the failure branch, 6 errors at main 7f4882e6ca0, 2 at 0.8.0)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`, "OK" three times; `\meaning` after: `\x` "macro:-> \relax B",
+%          `\y` "macro:->B ", `\z` "macro:-> B" (etoolbox rescans `\def\etb@resrvda{<body>}`, :1219-1234, :1358-1382,
+%          so a space after `{` or before `}` is kept), `\w` "macro:->ab " (a blank search with only spaces after it
+%          misses, :1238-1246 `\etb@ifpattern`: the failure branch, "MISS")
+% engines: rust 7f4882e6ca0 2 errors (the body read back alone lost its edge space: failure branch for `\x`, `\y`) and
+%          `\z` "macro:->B"; Perl (0.8.8) 1 error: no readback check nor blank rule, it patches all four, losing the
+%          edge spaces (`\x` "macro:->\relax B", `\y` "macro:->B", `\z` "macro:->B", `\w` "macro:->abC")
+% expect:  0 errors; the four meanings above; "MISS" printed once
+% status:  RED (RC2T3, row PATCHCMDSPACE) -> GREEN (RC2T3SMALL: `etb_rescan_body`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">[macro:-¿ “relax B] [macro:-¿B ] [macro:-¿ B] [macro:-¿ab ] [MISS]</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\def\x{ \relax A}\patchcmd{\x}{A}{B}{\typeout{OK}}{\GenericError{}{failed}{}{}}
+\def\y{A }\patchcmd{\y}{A}{B}{\typeout{OK}}{\GenericError{}{failed}{}{}}
+\def\z{A}\patchcmd{\z}{A}{ B}{\typeout{OK}}{\GenericError{}{failed}{}{}}
+\def\w{ab }\patchcmd{\w}{ }{C}{\typeout{OK}}{\def\miss{MISS}}
+\begin{document}
+[\meaning\x] [\meaning\y] [\meaning\z] [\meaning\w] [\miss]
+\end{document}

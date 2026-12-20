@@ -3,6 +3,8 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: ams_core.cls.ltxml — common support for amsart, amsproc, amsbook
+  // The class's `{titlepage}` keeps the page's columns (amsart.cls:866-868, amsproc.cls:803-805: `\clearpage` only).
+  declare_titlepage_keeps_columns();
 
   //======================================================================
   // Document structure.

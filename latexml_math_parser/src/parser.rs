@@ -4232,6 +4232,16 @@ fn new_script_node(
   if let Some(mut content) = script_content {
     content.unlink_node();
     app_node.add_child(&mut content).ok();
+    // The script's id goes with the content it keeps, where an XMDual's XMRef to it still resolves: braket.sty
+    // .ltxml:57 `\braket{|\lambda_0|^2}` refers to its `^2` (2606.16622). Perl's NewScript drops the script node
+    // with its id (MathParser.pm:1640): the XMRef dangles. OXIDIZED_DESIGN_DIVERGENCES #1493.
+    if let Some(id) = script_node.get_attribute_ns("id", XML_NS)
+      && !content.has_attribute_ns("id", XML_NS)
+    {
+      document.unrecord_id(&id);
+      content.set_attribute("xml:id", &id).ok();
+      document.record_node_ids(&content)?;
+    }
   }
   // Perl NewScript L1624-1643: carry the script node's padding onto the new
   // combined XMApp. A pre-script donates its lpadding; a post/mid script its

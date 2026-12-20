@@ -44,7 +44,9 @@ LoadDefinitions!({
         (token, meaning)
       })
       .collect();
-    RawTeX!(r"\def\XeTeXrevision{}\chardef\XeTeXversion=0 \expandafter\let\csname tex_Umathcode:D\endcsname\Umathcode
+    // The persona has no `\Umathcode` (`define_unicode_math_primitives`): `\mathcode` stands in, defined, for the gate.
+    RawTeX!(r"\def\XeTeXrevision{}\chardef\XeTeXversion=0
+\expandafter\let\csname tex_Umathcode:D\expandafter\endcsname\ifdefined\Umathcode\Umathcode\else\mathcode\fi
 \let\lx@saved@fontenc@load@list\@fontenc@load@list");
     latexml_sty::install_unicode_format_encoding()?;
     for (token, meaning) in identity {
@@ -54,6 +56,11 @@ LoadDefinitions!({
       }
     }
     RawTeX!(r"\let\@fontenc@load@list\lx@saved@fontenc@load@list\let\lx@saved@fontenc@load@list\@undefined");
+  }
+  // fontspec needs XeTeX or LuaTeX, as unicode-math does, so its documents set the math-code primitives directly
+  // (`\Umathchardef`, `\Umathcode`; xelatex 0 errors). A raw amsmath copy loaded later takes its Unicode branch.
+  if !is_defined("\\Umathcode") {
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?;
   }
   RawTeX!(r"\renewcommand\encodingdefault{TU}\fontencoding{TU}%
 \begingroup\let\@elt\relax\xdef\@fontenc@load@list{\@fontenc@load@list\@elt{TU}}\endgroup");

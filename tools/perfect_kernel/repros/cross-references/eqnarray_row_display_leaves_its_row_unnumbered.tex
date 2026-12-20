@@ -1,0 +1,19 @@
+% witness: none (the eqnarray form of 2502.05244's shape: a display in a box in an eqnarray row)
+% oracle:  amsmath's `{equation*}` leaves the global `\@eqnsw` false (amsmath.sty:2819), which latex.ltx's `\@@eqncr` reads (:15795): the row holding it prints no number; pdflatex (TL 2025) 0 `!`, "See (1) and (2)."
+% engines: rust base (MAIN1403): 0 errors, eq:h links the group S2.EGx1 "2" (the inner display replaced the eqnarray's numbering)
+% expect:  0 errors, 0 warnings; eq:h links S2.E1 "1", eq:k S2.E2 "2"
+% status:  GREEN (pk/INTERTEXTNUM), guard `perfect_kernel_batchintertextnum::eqnarray_row_display_leaves_its_row_unnumbered`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{eqnarray}
+c &=& \parbox{3cm}{\begin{equation*} x = y. \end{equation*}} \\
+d &=& e \label{eq:h}
+\end{eqnarray}
+\begin{eqnarray}
+f &=& g \label{eq:k}
+\end{eqnarray}
+See \eqref{eq:h} and \eqref{eq:k}.
+\end{document}

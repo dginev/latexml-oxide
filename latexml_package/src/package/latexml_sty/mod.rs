@@ -118,6 +118,18 @@ LoadDefinitions!({
   DeclareOption!("noguesstabularheaders", {
     AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
   });
+  // The guess is read per tabular (Perl Alignment.pm:390), so these two options still mean something on a repeat load,
+  // the document's `\usepackage[noguesstabularheaders]{latexml}` after a preload (`--preload=ar5iv.sty`) has loaded
+  // latexml.sty: the loader's repeat recovery (`apply_repeat_options`) digests `\lx@repeat@latexml@<opt>` (issue 1393;
+  // beyond Perl, which keeps the first load's options: OXIDIZED_DESIGN_DIVERGENCES 1334) — only after a first load TeX
+  // never saw; after the document's own, its options stand, as in LaTeX.
+  AssignValue!("latexml.sty_repeat_only_after_unseen_load" => true, Scope::Global);
+  DefPrimitive!("\\lx@repeat@latexml@guesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => true, Scope::Global);
+  });
+  DefPrimitive!("\\lx@repeat@latexml@noguesstabularheaders", {
+    AssignValue!("GUESS_TABULAR_HEADERS" => false, Scope::Global);
+  });
 
   // Styling options (Perl PR #2767)
   DeclareOption!("authorsoneline", {
@@ -185,6 +197,8 @@ LoadDefinitions!({
     // `perfect_kernel_batch55::uchar_primitive_and_expl3_alias` (luatex),
     // `perfect_kernel_batch56::unicode_engine_primitives_stay_undefined_under_pdftex`.
     define_uchar()?;
+    // The format's load defines them only when the profile precedes it (a preload); this covers a later option.
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?;
     DefMacro!("\\primitive Token", sub[(token)] { Ok(Tokens::new(vec![token])) });
     // LuaTeX manual §2.8.3 `\csstring`: like `\string` but without the escape
     // character (`\csstring\\` is a lone catcode-12 `\`; abntexto-uece.tex:49
@@ -670,6 +684,7 @@ LoadDefinitions!({
     );
     RawTeX!(r"\let\UseRawInputEncoding\relax"); // latex.ltx:22256, as under `luatex`
     define_uchar()?;
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?; // as under `luatex`
     // XeTeX's version primitives (xetex.web: `\XeTeXversion` an integer, `\XeTeXrevision`
     // expanding to the revision string); l3sys and iftex probe them.
     DefRegister!("\\XeTeXversion" => Number::new(0), readonly => true);
@@ -792,6 +807,12 @@ LoadDefinitions!({
   ] {
     if let Some(v) = lookup_value(&s!("KV@LTXML@{}", kv_name)) {
       let val = v.to_string().trim().to_string();
+      // Perl L89: `dpi=` is also the engine's `DPI`, which `pxValue` reads, so a picture is drawn at it.
+      if *pi_name == "DPI"
+        && let Some(dpi) = val.parse::<f64>().ok().filter(|&dpi| dpi > 0.0)
+      {
+        assign_value("DPI", Stored::Number(Number(dpi.round() as i64)), None);
+      }
       if !val.is_empty() {
         at_begin_document(Invocation!(T_CS!("\\lx@save@parameter"), vec![
           Some(mouth::tokenize_internal(TeXString::assembled(

@@ -1,0 +1,23 @@
+% mechanism: calc's `\heightof` in a TikZ key (`y=\heightof{\strut}`: tikz.code.tex:307,314 -> \pgfsetyvec ->
+%   \pgfmathsetlength -> \pgfmathparse) and in `\pgfmathsetlength` survives pgf's edef (pgfmathparser.code.tex:54);
+%   pgf binds calc's names only after it (:124-130). TL 2025's pgf rejects the name; pgf before 3.0.1 (2015-08-07)
+%   read calc's value. OD #1007 (DG 2026-12-20): one Warning per parse, calc's value kept.
+% witness: 1411.2639 (`\noarrow`/`\yesarrow` = `\tikz[x=0.65cm, y=\heightof{\strut}, ->, baseline]`)
+% oracle:  pdflatex TL 2025 errs: 19 `!` ("Missing number", "Undefined control sequence", a runaway
+%          \pgfmath@dimen@@), no PDF; with a blank line before \pgfmathsetlength 18 `!`, [0.0pt]; with
+%          `y=8.39996pt` 0 `!` (1411.2639 likewise: 101 `!` and no PDF); Perl 0 E, 0 W, [0.0pt]
+% engines: rust MAIN080: 0 E, 2 W; RC2T3: 2 E, 0 W; both [8.39996pt], the arrow path `M 0 3.49 L 24.95 3.49`
+% expect:  0 errors, a Warning per parse (2), [8.39996pt] (pgf's own height("\strut")), the arrow at that unit
+% status:  RED (RC2T3) -> GREEN (XYREGR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     has `</Math> [8.39996pt]</p>`
+% row:     has `d="M 0 3.49 L 24.95 3.49"`
+\documentclass{article}
+\usepackage{calc,tikz}
+\newdimen\myl
+\begin{document}
+$a\mathrel{\tikz[x=0.65cm, y=\heightof{\strut}, ->, baseline] \draw (0,0.3) -- (1,0.3);} b$
+\pgfmathsetlength\myl{\heightof{\strut}}[\the\myl]
+\end{document}

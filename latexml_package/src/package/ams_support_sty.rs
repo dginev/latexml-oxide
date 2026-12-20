@@ -203,6 +203,9 @@ LoadDefinitions!({
   // The AMS classes replace these setters with amsart's storage (`amsart_author_storage`);
   // without an AMS class (the `\curraddr`/`\subjclass` autoloads) `\author` stores nothing.
   RawTeX!(r"\def\lx@ams@addto@authors#1#2{}");
+  // Perl's `\shorttitle{}` setter above stays without an AMS class; amsart.cls:457's `\title` stores the short title
+  // in `\shorttitle` itself (`amsart_author_storage`).
+  RawTeX!(r"\def\lx@ams@set@shorttitle#1{}");
   DefMacro!("\\publname{}",
     "\\lx@add@frontmatter{ltx:note}[role=publication]{#1}");
 
@@ -216,9 +219,17 @@ LoadDefinitions!({
   // after it stay the document's. A `\subjclass{…: 65N12, 74G65` whose `}` never comes took the rest of the document
   // into the classification, every `\label` with it (2212.11488, 81 of 153 references dangling). Guard
   // `perfect_kernel_batch79m::an_unclosed_subjclass_ends_at_the_paragraph`.
-  DefMacro!("\\title[]{}",
-    "\\lx@titlepage@class@call{title}{#1}{#2}{\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}}",
-    short => true);
+  // amsart.cls:458-459 `\@dblarg`s it, as `\author`: the stored short title (`\lx@ams@set@shorttitle`) is the title
+  // when none is given, empty for an explicit `[]`.
+  DefMacro!("\\title[]{}", sub[(short, title)] {
+    let stored = short.clone().unwrap_or_else(|| title.clone());
+    Ok(Invocation!(
+      T_CS!("\\lx@ams@title"),
+      vec![Some(short.unwrap_or_default()), Some(title), Some(stored)]
+    ))
+  }, short => true);
+  DefMacro!("\\lx@ams@title{}{}{}",
+    "\\lx@titlepage@class@call{title}{#1}{#2}{\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\lx@ams@set@shorttitle{#3}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}}");
 
   DefMacro!("\\lx@author@sep", ",\\ ");
   DefMacro!("\\lx@author@conj", "\\ and\\ ");   // \@@and
@@ -524,6 +535,10 @@ LoadDefinitions!({
 /// empty, amsart.cls:604-606).
 pub fn amsart_author_storage() -> Result<()> {
   RequirePackage!("amsgen");
+  // amsart.cls:457 (amsbook.cls:436, amsproc.cls:435) `\title[#1]{#2}` does `\gdef\shorttitle{#1}`: `\shorttitle` is
+  // the stored text, never a setter, so a `\markboth{\shorttitle}{…}` reads no argument (2605.00173, 2605.00190).
+  Let!("\\shorttitle", "\\@empty");
+  RawTeX!(r"\def\lx@ams@set@shorttitle#1{\gdef\shorttitle{#1}}");
   Let!("\\authors", "\\@empty");
   Let!("\\shortauthors", "\\@empty");
   Let!("\\addresses", "\\@empty");

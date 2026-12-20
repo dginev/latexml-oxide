@@ -1,0 +1,26 @@
+% witness: 2111.01827 (`left={H(u)$=$\empheqlbrace\,}`, 57 errors at main 7f4882e6ca0, 0 at 0.8.0)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "H(u) = {" before both displays, the "=" upright text (TeX
+%          sets `left` as `$<left>…$` in a box of its own, empheq.sty:147-149: `$` there ends that math and the next
+%          begins it again); "if x > 0 {" before the third
+% engines: rust 7f4882e6ca0 14 errors ("Attempt to end mode math", "Missing $ inserted"); Perl 0 (drops `left`)
+% expect:  0 errors; "=" an XMText in each display's left; `\text{if $x>0$}` keeps its inline formula
+% status:  RED (RC2T3, row EMPHEQDOLLAR) -> GREEN (RC2T3SMALL: `\lx@empheq@box` runs `\lx@math@in@hbox`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 5
+% row:     count 3 `">=</XMText>`
+% row:     has `>if <Math mode="inline" tex="x&gt;0" text="x &gt; 0"`
+\documentclass{article}
+\usepackage{amsmath,empheq}
+\begin{document}
+\begin{empheq}[left={H(u)$=$\empheqlbrace\,}]{align}
+&a = b \\
+&c = d
+\end{empheq}
+\begin{empheq}[left={H(u)$=$\empheqlbrace\,}]{equation}
+e = f
+\end{empheq}
+\begin{empheq}[left={\text{if $x>0$}\quad\empheqlbrace}]{align}
+&g = h
+\end{empheq}
+\end{document}

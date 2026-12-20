@@ -1,0 +1,18 @@
+% mechanism: a standard class's `{titlepage}` on a two-column page is one column, two after it (book.cls:493, :500,
+%   article.cls:413, :420, report.cls:488, :495 `\if@twocolumn \@restonecoltrue\onecolumn`, `\if@restonecol\twocolumn`)
+% witness: synthetic (QA14K3, MULTICOLGEOM item 4)
+% oracle:  pdflatex 0 errors, linewidth/columnwidth/textwidth: title 469 all, mp 234.5 all, after 229.5/229.5/469 (book,
+%          article, report alike); in a one-column book after `\twocolumn`: title 345 all, after 167.5/167.5/345
+% engines: rust MAIN1394: the column in the title page (229.5/229.5/469, mp 114.75)
+% expect:  pdflatex's values
+% status:  RED (MAIN1394) -> GREEN (MULTICOLGEOM)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{book}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\begin{titlepage}
+\W{title}
+\begin{minipage}{0.5\linewidth}\W{mp}\end{minipage}
+\end{titlepage}
+\W{after}
+\end{document}

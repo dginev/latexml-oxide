@@ -1449,6 +1449,10 @@ LoadDefinitions!({
     let authors: Option<Tokens> = piece();
     let fullauthors: Option<Tokens> = piece();
     let key: Option<Tokens> = it.next().unwrap().into();
+    let fullauthors = fullauthors.map(|full| if full.is_empty() { full } else {
+      Tokens!(T_CS!("\\lx@NAT@fullauthors"), T_BEGIN!(), key.clone().unwrap_or_default(), T_END!(),
+        T_BEGIN!(), full, T_END!())
+    });
 
     let style = cite_style();
     let open = cite_open();
@@ -1488,6 +1492,14 @@ LoadDefinitions!({
     Ok(Invocation!(T_CS!("\\NAT@@wrout"),
       vec![number, year, authors, fullauthors, refnum, key]))
   }, locked => true);
+
+  // The label's full-author part, which natbib typesets only in a starred or `longnamesfirst` citation (natbib.sty:390-394, :776
+  // `\NAT@all@names`):
+  // in a tag it is the entry's data, digested as a `.bib`'s field (gullet.rs `BIB_FIELD_DATA`, OD #1335), so
+  // `{M{\u}ller}` warns and keeps its text (synthetic repro package-bindings/natbib_full_authors_are_entry_data).
+  DefPrimitive!("\\lx@NAT@fullauthors Semiverbatim {}", sub[(key, full)] {
+    Ok(vec![digest_bib_field_data(&key.to_string(), full)?])
+  });
 
   // NAT@@wrout — constructor to produce the ltx:tags
   //

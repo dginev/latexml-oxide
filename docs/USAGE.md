@@ -60,6 +60,13 @@ Runaway input stops at these limits:
 `iflimit=0,absorblimit=0` lifts the two limits Perl leaves unset
 ([OXIDIZED_DESIGN_DIVERGENCES #1080](parity/OXIDIZED_DESIGN_DIVERGENCES.md)).
 
+**Table headers.** A tabular's header rows and columns are guessed (`<thead>`, `thead=` on the cells).
+`\usepackage[noguesstabularheaders]{latexml}` in the document or its class turns the guess off, also when a preload
+(`--preload=ar5iv.sty`) has already loaded latexml.sty; `\usepackage[guesstabularheaders]{latexml}` turns it back on
+(makecell turns it off). The document's option also wins over a preload's own
+(`--preload=[noguesstabularheaders]latexml.sty`); a second `\usepackage{latexml}` of the document's keeps its first
+one's options, as LaTeX does. `\lxTableColumnHead` and `\lxTableRowHead` mark header cells by hand.
+
 The first conversion on a TeX tree the binary has no precompiled format for builds the format once (about 10 s) and
 caches it; see [INSTALL.md](INSTALL.md#prebuilt-binaries).
 

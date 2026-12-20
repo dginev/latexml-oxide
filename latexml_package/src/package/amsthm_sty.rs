@@ -278,6 +278,10 @@ LoadDefinitions!({
       digest(Tokens::new(vec![T_CS!("\\lx@amsthm@proof@style")]))?;
     },
     after_digest => sub[whatsit] {
+      // A class copy's refused begin code runs for its effects, and its end code in `\end@proof`: asl.cls:5261-5274
+      // saves `\qedsymbol` as `\oldqedsymbol`, which a proof's `\renewcommand\qedsymbol` reads (2108.03574).
+      let opt = whatsit.get_arg(1).map(Digested::revert).transpose()?;
+      replay_class_environment_begin("proof", opt)?;
       let _ = push_value("QED@stack", Stored::Tokens(Tokens!(T_CS!("\\qed"))));
       digest(mouth::tokenize_internal("\\the\\thm@bodyfont"))?;
       // thm-patch.sty:191-197 (thmtools): the `[proof]` head hooks, after the head (thmtools_sty.rs).
@@ -346,6 +350,7 @@ LoadDefinitions!({
       && !qed.is_empty() {
         boxes.push(digest(qed)?);
       }
+    replay_class_environment_end("proof")?;
     Ok(boxes)
   },
   after_digest => { proof_hooks(&["postfoothook"]) });

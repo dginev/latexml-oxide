@@ -1,0 +1,22 @@
+% witness: synthetic (review of XYREGR, probes q01, q06): a label ending in `\xspace` under xspace, then hyperref
+% oracle:  pdflatex (TL 2025, 2 passes) 0 errors, "See [Smith et al.] and [Lee] here.": hyperref adds
+%          `\Hy@xspace@end`, `\hyper@linkend`, `\hyper@anchorend` to xspace's exceptions (hyperref.sty:4068-4081)
+% engines: rust XYREGR r1-r4 refnums "Smith et al. " and "Lee " (xspace's added exceptions not modeled)
+% expect:  0 errors, 0 warnings; the refnums without a trailing space
+% status:  RED (XYREGR r4) -> GREEN (XYREGR r5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">Smith et al.</tag>`
+% row:     has `<tag role="refnum">Lee</tag>`
+\documentclass{article}
+\usepackage{xspace}
+\usepackage{hyperref}
+\newcommand\etal{et~al.\xspace}
+\begin{document}
+See \cite{s} and \cite{t} here.
+\begin{thebibliography}{K}
+\bibitem[Smith \etal]{s} J. Smith. Title.
+\bibitem[Lee\xspace]{t} J. Lee. Title.
+\end{thebibliography}
+\end{document}
