@@ -5,12 +5,14 @@
 % oracle:  pdflatex 0 errors: "In: open", "QED (L)", "After: closed; macro:->QED", "After two: closed"
 % engines: rust round 1 (69c63ffd78c) "After: open" and Info "The refused \proof's replay raised 1 error(s)…undone"
 %          per proof; base 7f4882e6ca0 "After: open" (no end code run)
-% expect:  0 errors, 0 warnings; "After: closed" after each proof (our \qedsymbol stays the binding's, DG 2026-12-19)
-% status:  RED (69c63ffd78c) -> GREEN (AMSTHMCOPYQED r2)
+% expect:  0 errors, 0 warnings; "After: closed" after each proof, `\qedsymbol` the class's "QED" again (the routed class's
+%          own mark, AMSTHMMARKS; MAIN1407 `\ltx@qed`); the proof ends in ∎ (row AMSTHMDIRECTMARK: its end code prints
+%          `\qedsymbol` itself)
+% status:  RED (69c63ffd78c) -> GREEN (AMSTHMCOPYQED r2) -> GREEN (AMSTHMMARKS, `macro:->QED`)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `After: closed; <text font="typewriter" xml:id="p2.1.1">macro:-&gt;\ltx@qed </text>.`
+% row:     has `After: closed; <text font="typewriter" xml:id="p2.1.1">macro:-&gt;QED</text>.`
 % row:     has `After two: closed.`
 \begin{filecontents*}[overwrite]{grpcopy.cls}
 \ProvidesClass{grpcopy}

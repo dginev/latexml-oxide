@@ -1,0 +1,9 @@
+% witness: none (synthetic: the A1 body check, DG 2026-12-20; the `\par` form)
+% oracle:  pdflatex TL 2025: 0 `!`, "Proof. Clear from the axioms. QED" (`\par` in the `\hbox` does nothing)
+% engines: rust MAIN1407 = 0 errors, a <proof> ending ∎
+% expect:  0 errors 0 warnings; one <proof> ending in the binding's ∎ (an Info:provide)
+% status:  GREEN (AMSTHMMARKS); guard perfect_kernel_batchamsthmmarks::routed_class_mark_with_parameter_or_par_is_refused
+\documentclass{refusedqed}
+\begin{document}
+\begin{proof} Clear from the axioms. \end{proof}
+\end{document}

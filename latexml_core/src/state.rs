@@ -436,6 +436,8 @@ pub struct State {
   /// one carries that binding's interface and loads the binding first (`binding::content::route_inlined_bindings`).
   /// Registered per crate, as `binding_names`.
   pub copy_signatures:         Vec<&'static [CopySignature]>,
+  /// The signature-routed class reads in progress, innermost last ([`SignatureRoutedRead`]).
+  pub signature_routed_reads:  Vec<SignatureRoutedFrame>,
   /// Perl: LABEL_MAPPING_HOOK — closure mapping (label, counter, norefnum) -> (refnum, id)
   pub label_mapping_hook:      Option<LabelMappingHook>,
   /// The names whose current meaning a fallback class installed (`DefinitionOrigin::Fallback`, OmniBus), a kernel stub
@@ -627,6 +629,7 @@ impl State {
       local_binding_finder:    None,
       binding_names:           Vec::new(),
       copy_signatures:         Vec::new(),
+      signature_routed_reads:  Vec::new(),
       label_mapping_hook:      None,
       fallback_meanings:       rustc_hash::FxHashMap::default(),
       provide_only_assigned:   rustc_hash::FxHashSet::default(),
@@ -3099,6 +3102,126 @@ fn copy_text_names_stand(frame: &mut CopyProvidesFrame) {
   frame.kept.retain(|(key, _)| !standing.contains(key));
   for key in standing {
     frame.kept_keys.remove(&key);
+  }
+}
+
+/// One signature-routed class read ([`SignatureRoutedRead`]): the class file, the routed bindings' marks with the
+/// meanings they had when the read began, and those its declarations defined ([`signature_routed_mark_yields`]).
+#[derive(Debug)]
+pub struct SignatureRoutedFrame {
+  file:     String,
+  kept:     Vec<(SymStr, Stored)>,
+  admitted: Vec<SymStr>,
+}
+
+/// RAII frame of reading a class the bindings' signatures routed (OXIDIZED_DESIGN_DIVERGENCES #1279): its own
+/// `\newcommand`/`\providecommand` of a binding's mark (`CopySignature::marks`) defines it, as LaTeX's first definition;
+/// one taking parameters or holding a `\par` takes the binding's back when the read ends. asl.cls:5200 (0705.0395).
+pub struct SignatureRoutedRead;
+
+impl SignatureRoutedRead {
+  /// Begin the read of the class at `path`, routed to the bindings whose `marks` are given.
+  #[must_use]
+  pub fn begin(path: &str, marks: &[&str]) -> Self {
+    let file = path.rsplit(['/', '\\']).next().unwrap_or(path).to_string();
+    let kept = marks
+      .iter()
+      .map(|name| {
+        let key = meaning_key(&T_CS!(*name));
+        (key, meaning_by_key(key))
+      })
+      .collect();
+    state_mut!()
+      .signature_routed_reads
+      .push(SignatureRoutedFrame {
+        file,
+        kept,
+        admitted: Vec::new(),
+      });
+    SignatureRoutedRead
+  }
+}
+
+impl Drop for SignatureRoutedRead {
+  fn drop(&mut self) {
+    let Some(frame) = state_mut!().signature_routed_reads.pop() else {
+      return;
+    };
+    for (key, binding) in frame.kept {
+      let class = meaning_by_key(key);
+      if !frame.admitted.contains(&key) || same_meaning(&class, &binding) {
+        continue;
+      }
+      let name = arena::to_string(key);
+      let file = &frame.file;
+      match routed_mark_refusal(&class) {
+        None => Info!(
+          "provide",
+          name,
+          s!("{name} takes the paper's {file} definition: its own mark, as in LaTeX")
+        ),
+        Some(refused) => {
+          state_mut!().assign_internal(TableName::Meaning, key, binding, Some(Scope::Global));
+          Info!(
+            "provide",
+            name,
+            s!(
+              "{name} keeps LaTeXML's definition: the paper's {file} defines this mark with {refused}"
+            )
+          );
+        },
+      }
+    }
+  }
+}
+
+/// Does the signature-routed class read now ([`SignatureRoutedRead`]) define, in its own code, the mark `token` whose
+/// meaning is still the routed binding's? Then its `\newcommand` or `\providecommand` defines it.
+pub fn signature_routed_mark_yields(token: &Token) -> bool {
+  let key = meaning_key(token);
+  let (file, binding) = {
+    let state = state!();
+    let Some(frame) = state.signature_routed_reads.last() else {
+      return false;
+    };
+    let Some((_, binding)) = frame.kept.iter().find(|(k, _)| *k == key) else {
+      return false;
+    };
+    (frame.file.clone(), binding.clone())
+  };
+  // (a file the class loads defines nothing here)
+  let source = arena::to_string(gullet::get_input_locator().source);
+  let yields = source.rsplit(['/', '\\']).next() == Some(file.as_str())
+    && same_meaning(&meaning_by_key(key), &binding);
+  if yields && let Some(frame) = state_mut!().signature_routed_reads.last_mut() {
+    frame.admitted.push(key);
+  }
+  yields
+}
+
+/// Why does a signature-routed class's meaning of a mark not stand ([`SignatureRoutedRead`])? A macro reading
+/// parameters or whose body holds `\par` (by meaning, as `\ifx`: `\endgraf` too; DG 2026-12-20); `None`: it stands.
+fn routed_mark_refusal(meaning: &Stored) -> Option<&'static str> {
+  let Stored::Expandable(defn) = meaning else {
+    return None;
+  };
+  if defn
+    .paramlist
+    .as_ref()
+    .is_some_and(|params| !params.get_parameters().is_empty())
+  {
+    return Some("parameters");
+  }
+  match &defn.expansion {
+    Some(ExpansionBody::Tokens(body))
+      if body
+        .unlist_ref()
+        .iter()
+        .any(|t| x_equals(t, &T_CS!("\\par"))) =>
+    {
+      Some("a \\par")
+    },
+    _ => None,
   }
 }
 
@@ -8908,6 +9031,9 @@ pub struct CopySignature {
   pub binding: &'static str,
   pub needles: &'static [&'static str],
   pub pattern: &'static str,
+  /// The binding's names a routed class's own definition replaces while the class is read ([`SignatureRoutedRead`]):
+  /// amsthm's proof end mark family.
+  pub marks:   &'static [&'static str],
   regex:       std::sync::OnceLock<Option<Regex>>,
 }
 
@@ -8916,11 +9042,13 @@ impl CopySignature {
     binding: &'static str,
     needles: &'static [&'static str],
     pattern: &'static str,
+    marks: &'static [&'static str],
   ) -> Self {
     CopySignature {
       binding,
       needles,
       pattern,
+      marks,
       regex: std::sync::OnceLock::new(),
     }
   }
