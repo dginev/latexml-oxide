@@ -1,0 +1,28 @@
+% witness: nlin0503018, nlin0302062 (rcdj.cls:676-692 `\newenvironment{thebibliography}` defines `\volume`, `\page`,
+%          `\no`, `\publisher`, `\translation` for its body; rcdcom.sty:289-295 replaces `\begin` with LaTeX 2.09's,
+%          which sets `\@currenvir` but never runs `\lx@setcurrenvir`; RC_XYNLINVOL_2026-12-20)
+% oracle:  pdflatex: 0 `!`; "References", "V. 134." and "[V. 2. ]"
+% engines: rust RC2T3 = 1 error (undefined `\volume`, `<ERROR class="undefined">\volume</ERROR>134`), as 0.8.0 on
+%          this cut; Perl --includestyles the same
+% expect:  0 errors; the class's `\volume` in the bibliography and in an environment nested in it
+% status:  RED (RC2T3) -> GREEN (XYREGR r3)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<bibblock> V. 134. </bibblock>`
+% row:     has `<bibblock> [V. 2. ] </bibblock>`
+% row:     lacks `class="undefined"`
+\begin{filecontents*}[overwrite]{rcdjcut.cls}
+\LoadClass{article}
+\def\begin#1{\@ifundefined{#1}{\def\reserved@a{\@latex@error{Environment #1 undefined}\@eha}}%
+  {\def\reserved@a{\def\@currenvir{#1}\edef\@currenvline{\on@line}\csname #1\endcsname}}%
+  \@ignorefalse\begingroup\@endpefalse\reserved@a}
+\renewenvironment{thebibliography}[1]{\section*{\refname}\def\volume##1{V.~##1. }\list{}{\usecounter{enumiv}}}{\endlist}
+\newenvironment{inner}{[}{]}
+\end{filecontents*}
+\documentclass{rcdjcut}
+\begin{document}
+\begin{thebibliography}{9}
+\bibitem{a} \volume{134}
+\bibitem{b} \begin{inner}\volume{2}\end{inner}
+\end{thebibliography}
+\end{document}

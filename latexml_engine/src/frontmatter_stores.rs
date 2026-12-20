@@ -7230,6 +7230,30 @@ pub fn refused_environment_definition(token: &Token) -> bool {
   let mut envs: Vec<String> = with_stacked_values_sym(pin("current_environment"), |vals| {
     vals.iter().rev().map(|v| v.to_string()).collect()
   });
+  // TeX's own record of them, `\@currenvir` as each `\begin` set it in its group (latex.ltx:15346-15350), also by a
+  // `\begin` that never runs `\lx@setcurrenvir` (rcdcom.sty:289-295, 2.09's: nlin0503018, nlin0302062), in its order.
+  let open: Vec<String> = with_stacked_meanings(&T_CS!("\\@currenvir"), |meanings| {
+    meanings
+      .iter()
+      .filter_map(|meaning| match meaning {
+        Stored::Expandable(defn) => match defn.get_expansion() {
+          Some(ExpansionBody::Tokens(body)) => Some(body.to_string()),
+          _ => None,
+        },
+        _ => None,
+      })
+      .collect()
+  });
+  let mut at = 0;
+  for env in open {
+    match envs[at..].iter().position(|e| *e == env) {
+      Some(i) => at += i + 1,
+      None => {
+        envs.insert(at, env);
+        at += 1;
+      },
+    }
+  }
   if lookup_bool("lx_in_kernel_abstract") {
     envs.insert(0, "abstract".to_string());
   }

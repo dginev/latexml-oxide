@@ -13441,7 +13441,10 @@ each and the commands it hands control to (frontmatter_stores.rs `handed_to`), o
 document made, at most 64 per environment, for a `\def`/`\gdef`/`\edef`/`\xdef` of exactly that name outside any
 `\if…\fi` (whether the body makes it depends on a test not run here) whose text reads none of the outer call's
 arguments; it is made where the call stands (in the call's group) and the call retried. Only a command that would otherwise be an Error is ever
-defined this way. Perl leaves them undefined (KNOWN_PERL_ERRORS #851). Repro
+defined this way. The open environments are also read from TeX's own record, each open group's `\@currenvir`, in
+their order, for a `\begin` that never runs `\lx@setcurrenvir` (rcdcom.sty:289-295, LaTeX 2.09's; rcdj.cls:676-692's
+bibliography `\volume`: nlin0503018, nlin0302062; repro class-bindings/rcdj_bibliography_fields_under_a_209_begin).
+Perl leaves them undefined (KNOWN_PERL_ERRORS #851). Repro
 class-bindings/bmcart/{bmcart_environment_body_commands, environment_code_ran_not_searched}; guards
 `perfect_kernel_batch68v::{batch68v_bmcart_environment_body_commands, batch68v_an_environment_whose_code_ran_is_not_searched}`. A frontmatter field's text is set by the class
 where its setter put it, so while one is digested (`digest_frontmatter_item`, base_utilities/frontmatter/queue_digest.rs, marks the field:

@@ -9174,6 +9174,18 @@ pub fn with_stacked_values_sym<R, FnR>(key: SymStr, caller: FnR) -> R
 where FnR: FnOnce(Vec<&Stored>) -> R {
   caller(state!().lookup_stacked_values_sym(key))
 }
+/// The meanings of `token` that `with_stacked_values` gives for a value: the current one first, then each one an open
+/// group's end restores, innermost first.
+pub fn with_stacked_meanings<R>(token: &Token, caller: impl FnOnce(Vec<&Stored>) -> R) -> R {
+  let state = state!();
+  caller(
+    state
+      .meaning
+      .get(&meaning_key(token))
+      .map(|stack| stack.iter().collect())
+      .unwrap_or_default(),
+  )
+}
 
 pub fn set_state(incoming_state: State) {
   // Reset state rotation to Main to prevent stale Sty/Std state from previous runs
