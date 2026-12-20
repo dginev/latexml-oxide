@@ -1353,7 +1353,10 @@ pub(crate) fn load() -> Result<()> {
     // latex.ltx:9591,9630-9633: before `\begin{document}` (`\@nodocument` not `\relax`; ours turns `\relax` before the
     // begindocument hooks, `inPreamble` after them) `\include` warns and inputs the name as given, no `.tex`, no
     // `\includeonly`, no hooks: `\include{PSM13.lhs}` reads `PSM13.lhs` (2506.15424; was "No file PSM13.lhs.tex.").
-    if lookup_bool("inPreamble") || !x_equals(&T_CS!("\\@nodocument"), &T_CS!("\\relax")) {
+    // A subfile's preamble (`lx@subpreamble@skipped`), which pdflatex skips, takes the document branch, silent; a
+    // standalone `subpreambles` one pdflatex runs at `\begin{document}` next run (standalone.sty:558-567): it warns.
+    let in_preamble = lookup_bool("inPreamble") && !lookup_bool("lx@subpreamble@skipped");
+    if in_preamble || !x_equals(&T_CS!("\\@nodocument"), &T_CS!("\\relax")) {
       unread(mouth::tokenize_internal(TeXString::assembled(format!(
         "\\@latex@warning{{\\noexpand\\include should only be used after \\string\\begin{{document}}}}\\@input@{{{path_str}}}"
       ))));

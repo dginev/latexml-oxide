@@ -137,6 +137,7 @@ pub fn end_subfile_preamble() {
   if close_subfile_preamble() {
     assign_value("inPreamble", false, None);
     assign_value("lx@subpreamble@begindocument", false, None);
+    assign_value("lx@subpreamble@skipped", false, None);
   }
 }
 

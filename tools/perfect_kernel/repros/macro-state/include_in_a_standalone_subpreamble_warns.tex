@@ -1,0 +1,31 @@
+% witness: none (the standalone sub-preamble sibling of include_in_the_preamble_reads_the_name_as_given.tex, 2506.15424)
+% oracle:  pdflatex 0 `!`; standalone.sty `subpreambles` writes the sub-file's preamble to `\jobname.sta` and inputs it
+%          from `\AtBeginDocument` on the next run (:558-575), before `\@nodocument` is `\relax` (latex.ltx:9523):
+%          run 2 "\include should only be used after \begin{document}" and "Main start. Standalone body SADEFS RAN."
+% engines: rust MAIN1407 0 warnings (ours runs the sub-file's preamble in place, `inPreamble` set, standalone_sty.rs
+%          `\@standalone@documentclass`, OXIDIZED_DESIGN_DIVERGENCES #65); NOROOTEASY 1 warning, as pdflatex: the
+%          preamble branch (a subfile's preamble, which pdflatex never runs, is silent:
+%          include_in_a_subfile_preamble_is_silent.tex)
+% expect:  0 errors, 1 warning; the sub-preamble's definition used
+% status:  RED (MAIN1407) -> GREEN (NOROOTEASY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p xml:id="p1.1">Main start. Standalone body SADEFS RAN.</p>`
+\begin{filecontents*}[overwrite]{incsa.tex}
+\documentclass{standalone}
+\include{incsadefs}
+\begin{document}
+Standalone body \sadefsran.
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{incsadefs.tex}
+\renewcommand\sadefsran{SADEFS RAN}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[subpreambles]{standalone}
+\newcommand\sadefsran{not run}
+\begin{document}
+Main start.
+\input{incsa}
+\end{document}

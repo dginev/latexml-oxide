@@ -4,12 +4,16 @@
 %          Sciences", "Abbreviations LLM, large language model" (TL 2025's vendor copy :1091 `\def\keywords#1` has no heading)
 % engines: rust MAIN1407 = 1 error ("\endkeywords Attempt to end mode restricted_horizontal": OmniBus's `\keywords` took
 %          the `[` for a bare {keywords} environment) + Fatal (no root element)
-% expect:  0 errors, 0 warnings; three classifications in order, each headed one named by its heading
+% expect:  0 errors, 0 warnings; three classifications in order, each headed one named by its heading; the class
+%          default written out, `[Keywords]`, the bare form (scheme=keywords)
 % status:  RED (MAIN1407) -> GREEN (NOROOTEASY)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<classification name="Classification: " scheme="keywords">one, two</classification> <classification name="Classification">Social Sciences; Computer Sciences</classification> <classification name="Abbreviations">LLM, large language model</classification>`
+% row:     has `scheme="keywords">one, two</classification> <classification name="Classification">Social Sciences; Computer Sciences</classification> <classification name="Abbreviations">LLM, large language model</classification>`
+% row:     has `scheme="keywords">explicit, kw</classification>`
+% row:     lacks `name="Keywords"`
+% row:     count 2 `scheme="keywords"`
 \documentclass[unnumsec,webpdf,modern,large]{oup-authoring-template}
 \providecommand{\societylogo}{}
 \journaltitle{PNAS Nexus}
@@ -23,6 +27,7 @@
 \keywords{one, two}
 \keywords[Classification]{Social Sciences; Computer Sciences}
 \keywords[Abbreviations]{LLM, large language model}
+\keywords[Keywords]{explicit, kw}
 \begin{document}
 \maketitle
 Body text.
