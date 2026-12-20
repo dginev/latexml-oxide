@@ -72,6 +72,7 @@ use latexml_core::{
   },
   definition::origin::{DefinitionOrigin, with_origin},
   document::tag::TagContent,
+  token::field_prov_field,
 };
 use rustc_hash::FxHashSet;
 
@@ -5492,6 +5493,7 @@ pub fn before_title_page_runs() -> Result<()> {
   }
   assign_value("lx_sentinel_ran", false, Some(Scope::Global));
   assign_value("lx_net_ran", false, Some(Scope::Global));
+  note_raw_author()?;
   let rerouted = rerouted_names();
   let offtable = if lookup_bool("lx_offtable_handed") {
     Vec::new()
@@ -6689,10 +6691,167 @@ fn part_to_the_line_end(
   (Tokens::new(body[at..k].to_vec()), nth(&body[at..k]))
 }
 
-/// K11's part of [`hand_untypeset_stores`]: its off-table stores.
+/// The raw `\@author` [`note_raw_author`] kept at this `\maketitle`, taken.
+fn take_raw_author() -> Option<Tokens> {
+  let value = match lookup_value(RAW_AUTHOR) {
+    Some(Stored::Tokens(value)) => Some(value),
+    _ => None,
+  };
+  if value.is_some() {
+    assign_value(RAW_AUTHOR, Stored::None, Some(Scope::Global));
+  }
+  value
+}
+
+/// Where [`note_raw_author`] keeps the value, until [`hand_offtable_stores`] hands it on.
+const RAW_AUTHOR: &str = "lx_raw_author_value";
+
+/// AUTHGDEF: `\author{X}` is `\gdef\@author{X}` (latex.ltx:17213), so a `\@author` filled raw and printed names the authors
+/// (ismir.sty:213-260, 2110.09127 2205.05448 1805.11526 2608.05442; 2503.11896, 1204.4734, 2604.28011). Kept before the
+/// deposit (ismir.sty:146 empties it); Perl empties it unread (latex_constructs.pool.ltxml:1106-1112).
+fn note_raw_author() -> Result<()> {
+  take_raw_author();
+  // (a kernel `\author{}` leaves a creator of no name, which the output drops)
+  if !creator_name_words().is_empty() || !lookup_string("lx_offtable_author_reads").is_empty() {
+    return Ok(());
+  }
+  let author = T_CS!("\\@author");
+  let Some(value) = parameterless_body(&author) else {
+    return Ok(());
+  };
+  let latex_default =
+    mouth::tokenize_internal(r"\@latex@warning@no@line{No \noexpand\author given}");
+  if !holds_text(&value)
+    || value.unlist_ref() == latex_default.unlist_ref()
+    || value
+      .unlist_ref()
+      .iter()
+      .any(|t| field_prov_field(t.prov) == 2)
+  {
+    return Ok(());
+  }
+  if crate::latex_constructs::class_author_reader_body()
+    .is_some_and(|r| r.unlist_ref() == value.unlist_ref())
+  {
+    return Ok(());
+  }
+  let reading = crate::latex_constructs::title_page_reading::title_page_reading()?;
+  if reading.outcome != crate::latex_constructs::title_page_reading::RunOutcome::Printed
+    || !reading.author.printed
+  {
+    return Ok(());
+  }
+  assign_value(
+    RAW_AUTHOR,
+    Stored::Tokens(split_side_by_side_tabulars(&value)),
+    Some(Scope::Global),
+  );
+  Ok(())
+}
+
+/// `\@author` with `\and` between two top-level tabulars only horizontal space parts: `\and` is that shape
+/// (latex.ltx:17219-17222), ismir.sty:233-260's `\twoauthors` `\makebox[\textwidth]{\hfill tabular \hfill tabular \hfill}`.
+fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
+  let body = value.unlist_ref();
+  // (`\begin{tabular}` or `\end{tabular}` at `i`: whether it ends one, and the index past it)
+  let tabular_at = |i: usize| -> Option<(bool, usize)> {
+    let t = body.get(i)?;
+    let end = if *t == T_CS!("\\end") {
+      true
+    } else if *t == T_CS!("\\begin") {
+      false
+    } else {
+      return None;
+    };
+    let past = skip_spaces(body, i + 1);
+    if body.get(past)?.get_catcode() != Catcode::BEGIN {
+      return None;
+    }
+    let close = (past + 1..body.len()).find(|&k| body[k].get_catcode() == Catcode::END)?;
+    let name: String = body[past + 1..close]
+      .iter()
+      .map(ToString::to_string)
+      .collect();
+    (name == "tabular").then_some((end, close + 1))
+  };
+  let mut out: Vec<Token> = Vec::with_capacity(body.len() + 2);
+  let (mut i, mut nested) = (0, 0usize);
+  while i < body.len() {
+    if let Some((end, past)) = tabular_at(i) {
+      out.extend_from_slice(&body[i..past]);
+      i = past;
+      if !end {
+        nested += 1;
+        continue;
+      }
+      nested = nested.saturating_sub(1);
+      if nested == 0 {
+        let gap = horizontal_gap_end(body, i);
+        if tabular_at(gap).is_some_and(|(end, _)| !end) {
+          out.push(T_CS!("\\and"));
+        }
+      }
+      continue;
+    }
+    out.push(body[i]);
+    i += 1;
+  }
+  Tokens::new(out)
+}
+
+/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`SPACING`], `\hspace` with its `*` and length,
+/// `\hskip`/`\kern` with their glue (`\@plus`, `\@minus`).
+fn horizontal_gap_end(body: &[Token], mut i: usize) -> usize {
+  let mut in_glue = false;
+  while let Some(t) = body.get(i) {
+    match t.get_catcode() {
+      Catcode::SPACE => i += 1,
+      Catcode::LETTER | Catcode::OTHER if in_glue => i += 1,
+      Catcode::CS if means_one_of(t, &["\\hspace"]) => {
+        i = skip_spaces(body, i + 1);
+        if body.get(i) == Some(&T_OTHER!("*")) {
+          i += 1;
+        }
+        let open = skip_spaces(body, i);
+        i = tokens_group_end(body, open).unwrap_or(open);
+        in_glue = false;
+      },
+      Catcode::CS if means_one_of(t, &["\\hskip", "\\kern", "\\@plus", "\\@minus"]) => {
+        in_glue = true;
+        i += 1;
+      },
+      Catcode::CS if cs_in(t, &["\\relax"]) || means_one_of(t, SPACING) => {
+        in_glue = false;
+        i += 1;
+      },
+      _ => break,
+    }
+  }
+  i
+}
+
+/// K11's part of [`hand_untypeset_stores`]: its off-table stores, after the raw `\@author` ([`note_raw_author`]).
 fn hand_offtable_stores() -> Result<Vec<Digested>> {
+  // (not where a binding's `\maketitle` queued its own creators since: Interspeech's late `\author[keys]{First}{Last}`)
+  let queued_creator = with_value(
+    "frontmatter_raw",
+    |v| matches!(v, Some(Stored::FrontmatterRaw(queue)) if queue.iter().any(|entry| entry.0 == "ltx:creator")),
+  );
+  let raw_author = take_raw_author().filter(|_| creator_name_words().is_empty() && !queued_creator);
+  let mut calls: Vec<Token> = Vec::new();
+  if let Some(value) = &raw_author {
+    calls.extend(mouth::tokenize_internal(r"\lx@add@authors@adaptive").unlist());
+    calls.push(T_BEGIN!());
+    calls.extend(value.unlist_ref().iter().copied());
+    calls.push(T_END!());
+    Info!(
+      "frontmatter",
+      "\\@author",
+      "The title page prints \\@author, which no \\author call set: it is handed on as the document's authors"
+    );
+  }
   if lookup_string("lx_offtable_stores").is_empty() || lookup_bool("lx_offtable_handed") {
-    return Ok(Vec::new());
+    return finish_store_calls(calls);
   }
   assign_value("lx_offtable_handed", true, Some(Scope::Global));
   let mut candidates = offtable_candidates();
@@ -6706,7 +6865,7 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
     }
   }
   if candidates.is_empty() {
-    return Ok(Vec::new());
+    return finish_store_calls(calls);
   }
   let (printed, typeset) = if lookup_bool("lx_sentinel_ran") {
     let mut typeset: FxHashSet<SymStr> = FxHashSet::default();
@@ -6752,9 +6911,8 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
           .map(|(name, ..)| name.as_str())
       })
     });
-  let mut has_creator = has_front_matter("ltx:creator");
+  let mut has_creator = has_front_matter("ltx:creator") || raw_author.is_some();
   let creator_words = creator_name_words();
-  let mut calls: Vec<Token> = Vec::new();
   let mut rows: Vec<Token> = Vec::new();
   for (_, (name, store, value)) in handed {
     let in_author = store.with_str(|cs| author_reads.contains(&cs));
@@ -6856,6 +7014,11 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
     );
   }
   calls.extend(rows);
+  finish_store_calls(calls)
+}
+
+/// The store calls [`hand_offtable_stores`] made, digested (none: nothing).
+fn finish_store_calls(calls: Vec<Token>) -> Result<Vec<Digested>> {
   if calls.is_empty() {
     return Ok(Vec::new());
   }
