@@ -1818,13 +1818,13 @@ pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
 /// The tokens a `\cite` typesets right after the label, set by a `\bibcite` that adds them: hyperref's link text ends
 /// `#3\Hy@xspace@end` (hyperref.sty:7439-7448, hpdftex.def:396-405), which a label's last `\c` reads (1611.08415).
 /// Appended only where `\bibcite` meant [`BIBCITE_LABEL_END_BIBCITE`], the `\bibcite` that set them, when the `.aux`
-/// file is read ([`BIBCITE_LABEL_END_AT_AUX`]).
+/// file is read (the flag `lx@bibcite@label@end@at@aux`).
 pub const BIBCITE_LABEL_END: &str = "lx@bibcite@label@end";
 /// The `\bibcite` that set [`BIBCITE_LABEL_END`]; a later `\bibcite` (a user's, apacite's) prints the bare label.
 pub const BIBCITE_LABEL_END_BIBCITE: &str = "\\lx@bibcite@label@end@bibcite";
 /// Whether `\bibcite` was [`BIBCITE_LABEL_END_BIBCITE`] where `\begin{document}` reads the `.aux` file
 /// ([`sample_bibcite_at_aux_read`]).
-pub const BIBCITE_LABEL_END_AT_AUX: &str = "lx@bibcite@label@end@at@aux";
+pub(crate) const BIBCITE_LABEL_END_AT_AUX: &str = "lx@bibcite@label@end@at@aux";
 
 /// latex.ltx:9489 reads the `.aux` file's `\bibcite`s before the `begindocument` hook (:9509-9512), so the
 /// `\bibcite` defined then decides what every `\cite` prints, whatever an `\AtBeginDocument` does to it later.
