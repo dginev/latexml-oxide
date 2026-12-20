@@ -1,0 +1,15 @@
+% witness: 2211.02491 (hepunits' `\@eVoverc`, a `\newcommand` with an optional argument, in `\eVc`'s body)
+% oracle:  pdflatex 0 errors, "A rate of 400 Gbit/s and 3 Gbyte/s here."
+% engines: rust SIUNITROBUST (#1371) = 1 error (`\tmp` undefined: `\@protected@testopt` read with `\protect` =
+%          `\relax` goes on into `\@testopt`); Perl 1 error (the same, KNOWN_PERL_ERRORS #1475)
+% expect:  0 errors, 0 warnings; the units `gbps` ("Gbit", "s") and `gbyps` ("Gbyte", "s")
+% status:  GREEN (SIUNITDRC): under `\@unexpandable@protect`, `\@protected@testopt` (latex.ltx) gives
+%          `\protect\bitname`, kept for typesetting
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand\bitname[1][bit]{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname/s}
+\DeclareSIUnit\gbyps{G\bitname[byte]/s}
+\begin{document}
+A rate of \SI{400}{\gbps} and \SI{3}{\gbyps} here.
+\end{document}

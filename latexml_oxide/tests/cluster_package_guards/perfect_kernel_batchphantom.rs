@@ -16,7 +16,7 @@ const REPRO: &str = include_str!(
 fn html() -> String { html_of(REPRO) }
 
 /// `source` converted to HTML as `html` does.
-fn html_of(source: &str) -> String {
+pub(super) fn html_of(source: &str) -> String {
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), source).expect("write t.tex");
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
@@ -36,7 +36,7 @@ fn html_of(source: &str) -> String {
   std::fs::read_to_string(workdir.path().join("t.html")).expect("read t.html")
 }
 
-fn assert_math(html: &str, id: &str, alttext: &str, body: &str) {
+pub(super) fn assert_math(html: &str, id: &str, alttext: &str, body: &str) {
   assert_element(
     html,
     "math",

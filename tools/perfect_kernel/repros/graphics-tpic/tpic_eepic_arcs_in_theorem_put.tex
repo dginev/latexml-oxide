@@ -1,0 +1,27 @@
+% witness: 0811.0075 (Diagram Dov-Is-1: arcs and circles of a display picture in a \newtheorem body)
+% oracle:  latex + dvips -R2: the arc, the circles, the filled dot, the ellipse and the sloped line, each where its
+%          \put places it; pdflatex 0 `!`, nothing drawn
+% engines: rust EEPICTPIC r1 E=0, eepic's \@arc set each `ar` special in a zero-width \hbox, an ltx:text with the
+%          theorem's font="italic" holding a zero-size picture, which the HTML does not paint (9 zero-size SVGs);
+%          rust MAIN1348 E=0, empty picture
+% expect:  0 errors, 0 warnings, 0 ignored specials; each circle, ellipse and arc directly in its \put's ltx:g; no
+%          zero-size svg in the HTML
+% status:  GREEN (guard perfect_kernel_batcheepictpic::eepic_arcs_in_a_theorem_draw_in_their_put)
+\documentclass{article}
+\usepackage{epic,eepic}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{theorem}
+A diagram follows.
+
+{\centering
+\begin{picture}(100,60)
+\put(20,10){\arc{16}{3.1416}{6.2832}}
+\put(50,30){\circle{10}}
+\put(70,30){\circle*{6}}
+\put(50,50){\ellipse{30}{10}}
+\put(0,0){\line(2,1){40}}
+\end{picture}\par}
+\end{theorem}
+\end{document}

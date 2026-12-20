@@ -1,0 +1,19 @@
+% witness: none (census 2026-12-18: no paper; the robust-command sibling of 2211.02491's optional-argument unit body)
+% oracle:  pdflatex 0 errors, "A rate of 400 Gbit/s here." "A size of 7 kbit here."
+% engines: rust SIUNITROBUST (#1371) = 1 error (`\tmp` undefined); Perl 1 error (the same, KNOWN_PERL_ERRORS #1475)
+% expect:  0 errors, 0 warnings; the unit `gbps` ("Gbit", "s"); `kbt` is kilo over the unit `bt`, whose body is the
+%          command
+% status:  GREEN (SIUNITDRC): the collapse's partial expansion lets `\protect` be `\@unexpandable@protect`, as
+%          siunitx's `\protected@edef` (siunitx.sty:6600, latex.ltx `\protected@edef`), so `\protect\bitname␣` stays
+%          for typesetting (OXIDIZED_DESIGN_DIVERGENCES #1318; Perl: KNOWN_PERL_ERRORS #1475)
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareRobustCommand\bitname[1]{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname{bit}/s}
+\DeclareSIUnit\bt{\bitname{bit}}
+\DeclareSIUnit\kbt{\kilo\bt}
+\begin{document}
+A rate of \SI{400}{\gbps} here.
+
+A size of \SI{7}{\kbt} here.
+\end{document}

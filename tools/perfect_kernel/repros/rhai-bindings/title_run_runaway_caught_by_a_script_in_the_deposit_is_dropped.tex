@@ -1,0 +1,20 @@
+% mechanism: as sectioning-frontmatter/title_run_runaway_caught_in_the_deposit_is_dropped.tex, the loop caught by a
+%   Rhai script's `try`/`catch` (lxcaughtloop.sty.rhai `\lxcaught`; lxcaughtloop.sty is pdflatex's stand-in)
+% witness: synthetic (review REV_FATALBACKSTOP B1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!` lines, "Text" (the loop needs the emptied title)
+% engines: MAIN1370: 0/0/0, title, author, "Text"; FATALBACKSTOP 943b64bdfe4: Fatal:Timeout:PushbackLimit, 39 bytes
+% expect:  0 errors, 0 warnings, no Fatal; title "X", author "A", the paragraph "Text"
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_title_page_runs_runaway_is_its_own)
+\begin{filecontents*}[overwrite]{dephealthyr.cls}
+\LoadClass{article}
+\RequirePackage{lxcaughtloop}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\def\@maketitle{\newpage\ifx\@title\@empty\lxcaught\fi\par}
+\end{filecontents*}
+\documentclass{dephealthyr}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

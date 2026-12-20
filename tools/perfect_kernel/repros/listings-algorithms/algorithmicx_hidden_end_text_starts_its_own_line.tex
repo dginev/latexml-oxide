@@ -1,0 +1,18 @@
+% witness: 2405.03553 (Algorithm 1 and 2: "return Top-1 of C" after a hidden \EndFor; ar5iv issue 513)
+% oracle:  pdflatex 0 errors; "Require: data", "1: while c do", "2: a", then "return b" on its own unnumbered line
+% engines: rust MAIN1348 0 errors, "return b" appended to line 2 ("2: a return b"); Perl 0.8.8 (--includestyles) the
+%          same (algorithmicx.sty.ltxml:48-52 opens no line for the hidden end's \item[]; KNOWN_PERL_ERRORS #1471)
+% expect:  0 errors; four listinglines, the last untagged and holding "return b", line 2 only "a"
+% status:  RED (MAIN1348) -> GREEN (ALGXRETURNEND)
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algpseudocodex}
+\begin{document}
+\begin{algorithmic}[1]
+\Require data
+\While{c}
+\State a
+\EndWhile
+\Return b
+\end{algorithmic}
+\end{document}

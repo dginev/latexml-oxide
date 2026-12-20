@@ -2,7 +2,9 @@
 """Generate latexml_engine/src/latex_constructs/reference_math_slots.rs: every symbol fontmath.ltx and
 amsfonts.sty/amssymb.sty declare, with the symbol font's encoding and the slot (`\\DeclareMathSymbol`, and the small
 variant of a control-sequence `\\DeclareMathDelimiter`, which `\\DeclareMathSymbol` defines; sect08.rs), and the token
-LaTeXML's own kernel/amssymb binding makes of the name: its glyph, role, meaning, name and stretchiness. Also every math
+LaTeXML's own kernel/amssymb binding makes of the name: its glyph, role, meaning, name and stretchiness; and the TeX
+class the declaration gives it (`\\mathrel`, 3; latex.ltx `\\mathchar@type`), which a package redeclaring the name in that
+class keeps the binding's role by (sect08.rs). Also every math
 accent fontmath.ltx declares (`\\DeclareMathAccent`), with the token the binding makes of it (`reference_math_accent`):
 an accent's name is its meaning, so a package's redeclaration at another slot of a font with no map takes it whatever
 the slot (sect08.rs). And every accent name LaTeXML's own package bindings define as an over accent (`DefMath!` with
@@ -69,6 +71,15 @@ def tl_year():
     return match.group(1)
 
 
+# The math classes by their `\DeclareMathSymbol` name (latex.ltx `\mathchar@type`; a class is also given as its number).
+CLASSES = {"\\mathord": 0, "\\mathop": 1, "\\mathbin": 2, "\\mathrel": 3, "\\mathopen": 4, "\\mathclose": 5,
+           "\\mathpunct": 6, "\\mathalpha": 7}
+
+
+def math_class(text):
+    return int(text) if text.isdigit() else CLASSES[text]
+
+
 def slot(text):
     text = text.strip()
     if text.startswith('"'):
@@ -91,11 +102,11 @@ def declarations(paths):
         raw = open(path, encoding="latin-1").read()
         versions.append(version(raw))
         text = "\n".join(line.split("%")[0] for line in raw.splitlines())
-        for kind, name, _class, font, code in DECL.findall(text):
+        for kind, name, klass, font, code in DECL.findall(text):
             # A character delimiter (`<`, `|`) sets only a delcode; a character's math symbol is its mathcode.
             if font not in ENCODINGS or (kind == "Delimiter" and not name.startswith("\\")):
                 continue
-            entry = (ENCODINGS[font], slot(code))
+            entry = (ENCODINGS[font], slot(code), math_class(klass))
             if table.get(name, entry) != entry:
                 sys.exit(f"{name} declared twice: {table[name]} and {entry}")
             table[name] = entry
@@ -354,10 +365,12 @@ def main():
            "",
            "/// A math symbol's reference: the encoding of the symbol font fontmath.ltx or amsfonts/amssymb declares it",
            "/// in (`operators` OT1, `letters` OML, `symbols` OMS, `largesymbols` OMX, `AMSa`/`AMSb` msam/msbm), its slot",
-           "/// there, and the token LaTeXML's own kernel/amssymb binding makes of the name, when one does.",
+           "/// there, its TeX class there (0-7, `\\mathord` to `\\mathalpha`; latex.ltx `\\mathchar@type`), and the token",
+           "/// LaTeXML's own kernel/amssymb binding makes of the name, when one does.",
            "pub(crate) struct ReferenceSymbol {",
            "  pub(crate) encoding: &'static str,",
            "  pub(crate) slot:     u8,",
+           "  pub(crate) class:    u8,",
            "  pub(crate) binding:  Option<BindingToken>,",
            "}",
            "",
@@ -371,14 +384,20 @@ def main():
            "  pub(crate) stretchy: Option<bool>,",
            "}",
            "",
-           "const fn r(encoding: &'static str, slot: u8) -> ReferenceSymbol {",
-           "  ReferenceSymbol { encoding, slot, binding: None }",
+           "const fn r(encoding: &'static str, slot: u8, class: u8) -> ReferenceSymbol {",
+           "  ReferenceSymbol {",
+           "    encoding,",
+           "    slot,",
+           "    class,",
+           "    binding: None,",
+           "  }",
            "}",
            "",
            "#[allow(clippy::too_many_arguments)]",
            "const fn b(",
            "  encoding: &'static str,",
            "  slot: u8,",
+           "  class: u8,",
            "  glyph: &'static str,",
            "  role: Option<&'static str>,",
            "  meaning: Option<&'static str>,",
@@ -388,6 +407,7 @@ def main():
            "  ReferenceSymbol {",
            "    encoding,",
            "    slot,",
+           "    class,",
            "    binding: Some(BindingToken {",
            "      glyph,",
            "      role,",
@@ -420,15 +440,15 @@ def main():
            "  Some(match name {"]
     unbound = []
     for name in names:
-        enc, code = table[name]
+        enc, code, klass = table[name]
         key = rust_str(name)
         if name in tokens:
             glyph, role, meaning, tname, stretchy = tokens[name]
-            out.append(f'    {key} => b("{enc}", 0x{code:02X}, {rust_str(glyph)}, {rust_opt(role)}, {rust_opt(meaning)}, '
+            out.append(f'    {key} => b("{enc}", 0x{code:02X}, {klass}, {rust_str(glyph)}, {rust_opt(role)}, {rust_opt(meaning)}, '
                        f'{rust_str(tname)}, {rust_opt(stretchy)}),')
         else:
             unbound.append(name)
-            out.append(f'    {key} => r("{enc}", 0x{code:02X}),')
+            out.append(f'    {key} => r("{enc}", 0x{code:02X}, {klass}),')
     out += ["    _ => return None,", "  })", "}", "",
             "/// The token LaTeXML's own kernel binding makes of the math accent `name` (`\\hat`), one fontmath.ltx declares",
             "/// (its symbol font and slot there in the comment), as the accent's operator; or of an accent name LaTeXML's",

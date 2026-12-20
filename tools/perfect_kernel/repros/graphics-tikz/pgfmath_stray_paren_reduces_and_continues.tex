@@ -1,0 +1,24 @@
+% A `)` with no `(` reduces what pgf's parser has read and the parse goes on (pgfmathparser.code.tex:757-795, `)` the
+% postfix operator of :925): `2*3)*5` is 30.0, as `(2*3)*5`; a coordinate's `{3*37*37/pi)*cos(37 r)/2000}` stays small.
+% Perl and base stopped at the `)` (`[6.0]`), base silently, and the coordinate overflowed.
+% witness: 2401.12327 (sgds.tex:1356); synthetic.
+% status:  GREEN (PGFFIX).
+% oracle:  pdflatex 0 `!`: [A=30.0] [B=15.0] [C=0.50029] [F=40.0] [G=18.0] [K=10.0] [L=4]; Perl 0.8.8 9 errors (pgfparse,
+%          the overflow), [A=6] [B=3] [C=1307.29870255683] [F=8] [G=3] [K=1] [L=4.0] (KNOWN_PERL_ERRORS #1485).
+% ours:    base [A=6.0] [B=3.0] [C=1307.30133] [F=8.0] [G=3.0] [K=2] [L=4], 2 errors ("Dimension too large" at the
+%          coordinate); head the pdflatex values.
+% expect:  0 errors, 0 warnings, the pdflatex values.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\def\t{37}
+[A=\pgfmathparse{2*3)*5}\pgfmathresult]
+[B=\pgfmathparse{1+2)*5}\pgfmathresult]
+[C=\pgfmathparse{3 * \t *\t/ pi) * cos(\t r)/2000}\pgfmathresult]
+[F=\pgfmathparse{2*(3+1))*5}\pgfmathresult]
+[G=\pgfmathparse{1+2)*3)*2}\pgfmathresult]
+[K=\pgfmathparse{1?2:3)*5}\pgfmathresult]
+[L=\pgfmathparse{4)}\pgfmathresult]
+
+\begin{tikzpicture}\draw (0,0) -- ({3*37*37/pi)*cos(37 r)/2000},0);\end{tikzpicture}
+\end{document}

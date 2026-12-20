@@ -1,0 +1,19 @@
+% mechanism: as title_run_runaway_caught_in_the_deposit_is_dropped.tex, the loop uncaught (row DEPOSITRUNAWAY)
+% witness: synthetic (row DEPOSITRUNAWAY)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) loops in the class's `\@maketitle` too (`! TeX capacity exceeded, sorry
+%   [input stack size=10000]`, no PDF); the real `\maketitle` never runs this code (user rulings 2026-10-19, 2026-12-18)
+% engines: MAIN1371 and FATALBACKSTOP 943b64bdfe4: Fatal:Timeout:PushbackLimit, the 39-byte document
+% expect:  0 errors, 0 warnings, no Fatal; title "X", author "A", the paragraph "Text"
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_title_page_runs_runaway_is_its_own)
+\begin{filecontents*}[overwrite]{depuncaught.cls}
+\LoadClass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\def\@maketitle{\newpage\loopy\par}
+\end{filecontents*}
+\documentclass{depuncaught}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

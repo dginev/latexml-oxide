@@ -102,16 +102,31 @@ fn newsymbol_in_the_body() {
     2,
     "{log}"
   );
-  for (id, name, glyph, a, b) in [
-    ("p1.m1.1.1", "rtimes", "⋊", "a", "b"),
-    ("p1.m2.1.1", "ltimes", "⋉", "c", "d"),
+  // msbm's ⋊ ⋉ at amssymb's slots are amssymb's tokens, role and meaning (FONTMAPS2)
+  for (id, name, meaning, glyph, a, b) in [
+    (
+      "p1.m1.1.1",
+      "rtimes",
+      "right-normal-factor-semidirect-product",
+      "⋊",
+      "a",
+      "b",
+    ),
+    (
+      "p1.m2.1.1",
+      "ltimes",
+      "left-normal-factor-semidirect-product",
+      "⋉",
+      "c",
+      "d",
+    ),
   ] {
     assert_element(
       &xml,
       "XMApp",
       &[&format!("xml:id=\"{id}\"")],
       &format!(
-        "<XMApp xml:id=\"{id}\"><XMTok name=\"{name}\" role=\"BINOP\">{glyph}</XMTok><XMTok font=\"italic\" \
+        "<XMApp xml:id=\"{id}\"><XMTok meaning=\"{meaning}\" name=\"{name}\" role=\"MULOP\">{glyph}</XMTok><XMTok font=\"italic\" \
          role=\"UNKNOWN\">{a}</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\">{b}</XMTok></XMApp>"
       ),
     );

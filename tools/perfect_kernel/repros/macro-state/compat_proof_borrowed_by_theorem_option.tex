@@ -1,0 +1,13 @@
+% mechanism: theorem.sty borrows amsthm's binding (amsthm_sty.rs `amsthm.sty:borrowing`), its proof included, under
+%   \documentstyle as under \documentclass: the AMS classes' no-proof tail (amsart.cls:1921) is not reached here.
+% witness: review of NEWENVCOMPAT (synthetic)
+% oracle:  pdflatex: 2 "!" ("Environment proof undefined"; theorem.sty has no proof, which the borrow supplies, as
+%          under \documentclass{article}\usepackage{theorem})
+% engines: rust MAIN1375: the borrowed proof, 0 errors; NEWENVCOMPAT 0c8fcd1d59e: Error:undefined:{proof};
+%          perl 0.8.8: Error:undefined:{proof} (its broader condition, KNOWN_PERL_ERRORS #1482)
+% expect:  0 errors, 0 warnings; one <proof> titled "Proof." holding "Body.∎"
+% status:  GREEN (MAIN1375) -> RED (0c8fcd1d59e) -> GREEN (NEWENVCOMPAT round 1)
+\documentstyle[theorem]{article}
+\begin{document}
+A \begin{proof}Body.\end{proof} B
+\end{document}

@@ -13,7 +13,10 @@ LoadDefinitions!({
   // there (`\boldsymbol{\left\langle} x \boldsymbol{\right\rangle}`) is TeX's error at the box's end: since 65d
   // `\left` opens a group the bounded argument would close (OXIDIZED_DESIGN #530), so it is set at the outer level,
   // as bm.sty's `\bm` sets it, with a Warning (bm_sty.rs `bold_math`, OXIDIZED_DESIGN #544).
-  DefConstructor!("\\lx@boldsymbol@bold{}", "#1", bounded => true, font => { forcebold => true },
+  // Each `\hbox{$…$}` is a new math list, so `\fam` resets (tex.web §1139): inside `\mathbb` its letters are the
+  // math letters again, not the alphabet's encoding (pdflatex: `\mathbb{\boldsymbol{R}}` a bold italic R; bm's `\bm`
+  // keeps `\fam`). `\pmb` follows (the `Let!` below).
+  DefConstructor!("\\lx@boldsymbol@bold{}", "#1", bounded => true, font => { forcebold => true, encoding => "" },
     alias => "\\boldsymbol");
   DefMacro!("\\boldsymbol{}", sub[(arg)] {
     Ok(bold_math("\\boldsymbol", T_CS!("\\lx@boldsymbol@bold"), arg, BoldArgument::Grouped))

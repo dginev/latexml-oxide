@@ -1,0 +1,18 @@
+% witness: synthetic
+% oracle:  dvisvgm: the triangle and the ellipse; pdflatex 0 `!`
+% engines: rust MAIN1353 E=0, empty picture in the figure
+% expect:  0 errors, 0 warnings, 0 ignored specials; the figure holds the drawing and its caption
+% status:  GREEN (probe)
+\documentclass{article}
+\usepackage{epic,eepic}
+\begin{document}
+\begin{figure}
+\centering
+\setlength{\unitlength}{1pt}
+\begin{picture}(60,40)
+\path(0,0)(60,0)(30,40)(0,0)
+\put(30,15){\ellipse{20}{10}}
+\end{picture}
+\caption{A triangle.}
+\end{figure}
+\end{document}

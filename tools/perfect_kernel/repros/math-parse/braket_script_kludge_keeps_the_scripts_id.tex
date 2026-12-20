@@ -1,0 +1,15 @@
+% mechanism: braket.sty.ltxml splits `\braket{|\lambda_0|^2}` into an XMDual whose content refers (XMRef) to the `^2`
+%   script; its presentation fails to parse, and the parse kludge rebuilds the script (NewScript), dropping the script
+%   node with its xml:id. The id now goes with the content the kludge keeps, so the XMRef resolves
+% witness: 2606.16622 (A3.T2.m17.2 and 5 more)
+% oracle:  pdflatex 0 errors: "-1/3 <|lambda_0|^2>"
+% engines: rust MAIN1399: Error:expected:id in post (html5); Perl: Cannot find a node with xml:id='p1.m1.2' (x2,
+%          KNOWN_PERL_ERRORS 1494); rust 0.8.0: 0 (no kludge)
+% expect:  0 errors 0 Warnings (html5); every XMRef idref names an element, the `^2` one the XMTok `2`
+% status:  RED (MAIN1399) -> GREEN (perfect_kernel_batchrc2miscfix::a_kludged_script_keeps_its_id)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{braket}
+\begin{document}
+$-\frac{1}{3}\braket{|\lambda_0|^2}$
+\end{document}

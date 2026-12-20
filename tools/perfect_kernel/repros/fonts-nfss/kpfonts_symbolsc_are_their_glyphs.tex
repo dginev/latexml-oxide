@@ -1,0 +1,40 @@
+% witness: ar5iv 309, 2206.07470 (kpfonts `\cong`, `\neq`, `\notin`, 41 sites): kpfonts.sty:568-577 declares symbolsC in
+%          `U/jkpsyc`, a font with no map, so each of its 150 names printed U+FFFD
+% oracle:  pdflatex 0 `!`; the glyphs of jkpsyc (its built-in encoding's names, slot for slot txsyc.afm's); 38/39
+%          drawn as named, `\ngtrless` ≹ and `\nlessgtr` ≸ (txsyc draws them the other way); `\boxbslash` ⧅
+% engines: rust MAIN1368 = 0 errors, 150 U+FFFD, Warning:missing_font_encoding "has no font map"
+% expect:  0 errors; each name the character txsyc_fontmap.rs gives its slot, the 51 pairs the txfonts binding spells
+%          (`\colonapprox` :≈, `\nprecsim` ≾̸, `\boxright` □→) those strings; the 22 glyphs without one U+FFFD under one
+%          Warning naming slot "01
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS); the 51 pairs RED (MAIN1375, U+FFFD) -> GREEN (FONTMAPS2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[notext]{kpfonts}
+\begin{document}
+$\mappedfromchar$ $\Mapstochar$ $\Mappedfromchar$ $\mmapstochar$ $\mmappedfromchar$ $\Mmapstochar$ $\Mmappedfromchar$ $\medcirc$ $\medbullet$ $\varparallel$ $\varparallelinv$ $\nvarparallel$
+
+$\nvarparallelinv$ $\colonapprox$ $\colonsim$ $\Colonapprox$ $\Colonsim$ $\doteq$ $\multimapinv$ $\multimapboth$ $\multimapdot$ $\multimapdotinv$ $\multimapdotboth$ $\multimapdotbothA$
+
+$\multimapdotbothB$ $\VDash$ $\VvDash$ $\cong$ $\preceqq$ $\succeqq$ $\nprecsim$ $\nsuccsim$ $\nlesssim$ $\ngtrsim$ $\nlessapprox$ $\ngtrapprox$
+
+$\npreccurlyeq$ $\nsucccurlyeq$ $\ngtrless$ $\nlessgtr$ $\nbumpeq$ $\nBumpeq$ $\nbacksim$ $\nbacksimeq$ $\neq$ $\nasymp$ $\nequiv$ $\nsim$
+
+$\napprox$ $\nsubset$ $\nsupset$ $\nll$ $\ngg$ $\nthickapprox$ $\napproxeq$ $\nprecapprox$ $\nsuccapprox$ $\npreceqq$ $\nsucceqq$ $\nsimeq$
+
+$\notin$ $\notni$ $\nSubset$ $\nSupset$ $\nsqsubseteq$ $\nsqsupseteq$ $\coloneqq$ $\eqqcolon$ $\coloneq$ $\eqcolon$ $\Coloneqq$ $\Eqqcolon$
+
+$\Coloneq$ $\Eqcolon$ $\strictif$ $\strictfi$ $\strictiff$ $\invamp$ $\Lbag$ $\Rbag$ $\circledless$ $\circledgtr$ $\circledwedge$ $\circledvee$
+
+$\circledbar$ $\circledbslash$ $\lJoin$ $\rJoin$ $\Join$ $\openJoin$ $\lrtimes$ $\opentimes$ $\Diamond$ $\Diamondblack$ $\nplus$ $\nsqsubset$
+
+$\nsqsupset$ $\dashleftarrow$ $\dashrightarrow$ $\dashleftrightarrow$ $\leftsquigarrow$ $\ntwoheadrightarrow$ $\ntwoheadleftarrow$ $\boxast$ $\boxbslash$ $\boxbar$ $\boxslash$ $\Wr$
+
+$\lambdaslash$ $\lambdabar$ $\varclubsuit$ $\vardiamondsuit$ $\varheartsuit$ $\varspadesuit$ $\Nearrow$ $\Searrow$ $\Nwarrow$ $\Swarrow$ $\Top$ $\Bot$
+
+$\Perp$ $\leadstoext$ $\leadsto$ $\sqcupplus$ $\sqcapplus$ $\boxright$ $\boxleft$ $\boxdotright$ $\boxdotleft$ $\Diamondright$ $\Diamondleft$ $\Diamonddotright$
+
+$\Diamonddotleft$ $\boxRight$ $\boxLeft$ $\boxdotRight$ $\boxdotLeft$ $\DiamondRight$ $\DiamondLeft$ $\DiamonddotRight$ $\DiamonddotLeft$ $\Diamonddot$ $\circleright$ $\circleleft$
+
+$\circleddotright$ $\circleddotleft$ $\multimapbothvert$ $\multimapdotbothvert$ $\multimapdotbothBvert$ $\multimapdotbothAvert$
+
+\end{document}

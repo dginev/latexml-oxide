@@ -23,6 +23,8 @@ pub struct Tfm {
   widths:          Vec<[u8; 4]>,
   heights:         Vec<[u8; 4]>,
   depths:          Vec<[u8; 4]>,
+  /// The `np` parameters (tex.web §545), `\fontdimen1` first.
+  parameters:      Vec<[u8; 4]>,
 }
 
 thread_local! {
@@ -77,6 +79,8 @@ impl Tfm {
     let width_start = char_start + 4 * nc;
     let height_start = width_start + 4 * nw;
     let depth_start = height_start + 4 * nh;
+    let (ni, nl, nk, ne, np) = (hw(7), hw(8), hw(9), hw(10), hw(11));
+    let param_start = depth_start + 4 * (nd + ni + nl + nk + ne);
     let design = (lh >= 2)
       .then(|| {
         b.get(28..32)
@@ -91,7 +95,29 @@ impl Tfm {
       widths: words(width_start, nw)?,
       heights: words(height_start, nh)?,
       depths: words(depth_start, nd)?,
+      parameters: words(param_start, np).unwrap_or_default(),
     })
+  }
+
+  /// The font's parameters at size `at` (sp), in sp, as `\font` loads them (tex.web §575): the slant
+  /// unscaled, the others scaled by the size, and zeros up to the seventh when the TFM has fewer.
+  pub fn parameters_at(&self, at: i64) -> Vec<i64> {
+    let mut parameters: Vec<i64> = self
+      .parameters
+      .iter()
+      .enumerate()
+      .map(|(k, fix)| {
+        if k == 0 {
+          i64::from(i32::from_be_bytes(*fix)) >> 4
+        } else {
+          store_scaled(*fix, at)
+        }
+      })
+      .collect();
+    if parameters.len() < 7 {
+      parameters.resize(7, 0);
+    }
+    parameters
   }
 
   /// Width, height and depth in scaled points of character `code` at size `at` (sp), or `None`

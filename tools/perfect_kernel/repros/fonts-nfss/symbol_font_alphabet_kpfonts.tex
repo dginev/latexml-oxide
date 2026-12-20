@@ -1,0 +1,15 @@
+% witness: 2206.07470 (kpfonts `\mathbb`, kpfonts.sty:562 `\DeclareSymbolFontAlphabet{\mathbb}{AMSb}`)
+% oracle:  pdflatex 0 `!`; ℝ^ℕ_ℤ, x, 𝔸𝔹, ⊮ ℸ (msbm's "31 and "6B, as jkpsyb draws them), ℚ/2, ℂ in a box; `\mathcal`
+%          and `\mathrm` redeclared from their symbol fonts stay calligraphic and upright
+% engines: rust MAIN1375 = 0 errors, every letter italic
+% expect:  0 errors 0 warnings; the glyphs above
+% status:  RED (MAIN1375) -> GREEN (FONTMAPS2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[notext]{kpfonts}
+\DeclareSymbolFontAlphabet{\mathcal}{symbols}
+\DeclareSymbolFontAlphabet{\mathrm}{operators}
+\begin{document}
+$\mathbb{R}^{\mathbb{N}}_{\mathbb{Z}}$ $\mathbb{}x$ $\mathbb{AB}$ $\mathbb{1}$ $\mathbb{k}$ $\frac{\mathbb{Q}}{2}$ \mbox{$\mathbb{C}$}
+$\mathcal{A}\mathrm{d}$
+\end{document}

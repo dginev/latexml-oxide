@@ -105,9 +105,8 @@ LoadDefinitions!({
         vec![Some(Tokens!(T_OTHER!("ALC@line")))]))?);
       Ok(stored_map!("id" => id, "tags" => tags))
     },
-    before_construct => sub[document] {
-      document.maybe_close_element("ltx:listingline")?;
-    });
+    before_construct => sub[document] { close_or_nest_algorithmic_line(document)?; },
+    after_construct => sub[document] { mark_nested_algorithmic_line(document); });
   DefConstructor!("\\lx@algorithmic@item@label Undigested",
     "<ltx:listingline xml:id='#id' itemsep='#itemsep'>#tags",
     properties => sub[args] {
@@ -122,9 +121,8 @@ LoadDefinitions!({
         None => stored_map!("id" => id),
       })
     },
-    before_construct => sub[document] {
-      document.maybe_close_element("ltx:listingline")?;
-    });
+    before_construct => sub[document] { close_or_nest_algorithmic_line(document)?; },
+    after_construct => sub[document] { mark_nested_algorithmic_line(document); });
 
   NewCounter!("algorithm", "", idprefix => "alg");
   NewCounter!("ALC@line", "algorithm", idprefix => "l");
@@ -133,3 +131,42 @@ LoadDefinitions!({
   DefConstructor!("\\lx@algorithmic@hfill",
     "<ltx:text cssstyle='float:right'>");
 });
+
+/// `\item` closes the open line (Perl algorithmic.sty.ltxml:57-64). Inside a box within the listing (a minipage,
+/// `\parbox`, a tcolorbox, a `p{}` cell) the box stops that walk, and TeX sets the item there as a numbered line of the
+/// list still in force; Perl opens the line in the box, where the schema has no place for it (KNOWN_PERL_ERRORS
+/// #1456). The line opens in a listing of its own there; the counter runs on (2503.15111, 2504.11903,
+/// 2510.04507, 2409.16392, 2503.10630).
+fn close_or_nest_algorithmic_line(document: &mut Document) -> Result<()> {
+  if document.maybe_close_element("ltx:listingline")?.is_none()
+    && document
+      .get_element()
+      .is_some_and(|node| !document::can_contain(&node, "ltx:listingline"))
+  {
+    document.maybe_close_element("ltx:p")?;
+    if document
+      .get_element()
+      .is_some_and(|node| document::can_contain(&node, "ltx:listing"))
+    {
+      document.open_element(
+        "ltx:listing",
+        Some(string_map!("_autoclose" => "true")),
+        None,
+      )?;
+    }
+  }
+  Ok(())
+}
+
+/// The nested listing and its lines end with whatever holds them (a box, or a `{quote}`, which is no box), as the
+/// list items they are in TeX end with their environment.
+fn mark_nested_algorithmic_line(document: &Document) {
+  if let Some(mut line) = document.get_element()
+    && document::get_node_qname(&line) == pin!("ltx:listingline")
+    && line
+      .get_parent()
+      .is_some_and(|listing| listing.has_attribute("_autoclose"))
+  {
+    let _ = line.set_attribute("_autoclose", "true");
+  }
+}

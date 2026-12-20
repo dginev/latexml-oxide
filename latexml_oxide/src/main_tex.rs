@@ -11,16 +11,19 @@
 //!  2. `00README.XXX` line tagged `toplevelfile` (legacy arXiv). Lines tagged `ignore` exclude the
 //!     named file from later heuristic scanning (Perl `Pack.pm::detect_source` `unlink`s them; we
 //!     filter the candidate list instead — safer if the directory isn't a sandbox).
-//!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx` (and, as a
-//!     fallback, every long-extensioned or extension-less file). Files vetoed by `\input` /
-//!     `\include` references are excluded; `\documentclass` / `\documentstyle` and Mac-classic
-//!     markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels disqualify.
+//!  3. Pack.pm-derived likelihood scoring across every `.tex` / `.txt` / `.ltx` (else, as Perl's
+//!     fallback, every long-extensioned or extension-less file; when these give no candidate, any file holding a
+//!     `\documentclass` in its first 64 KiB). Each file is read line by line up to the line that decides.
+//!     Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
+//!     and Mac-classic markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels
+//!     disqualify. Ties go by depth, `.bbl`, `\begin{document}`, pdf markers, common names, the alphabet.
 //!
 //! Returns the absolute path of the chosen entry as a `PathBuf`. The
 //! `Err` arm carries a Perl-canonical `Fatal:invalid:not_tex_source`
 //! style message (matching what the binary printed before this lift).
 
 use std::{
+  ops::ControlFlow,
   path::{Path, PathBuf},
   sync::LazyLock,
 };
@@ -41,6 +44,17 @@ pub fn find_main_tex(dir: &Path, confined: bool) -> Result<PathBuf, String> {
 /// [`find_main_tex`]; `report` warns of a `00README` entry outside `dir` ([`readme_entry`]) — the language server's
 /// detection passes false, as its warnings would only pile up unreported.
 pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, String> {
+  choose_main(dir, report, report, confined)
+}
+
+/// [`main_tex_in`]; `report` as there, and `report_follow` logs an `Info:archive:input` where [`follow_inputs`] stops
+/// at its cap: [`find_top_level_texs`] has warned of the `00README` entries already, not of that.
+fn choose_main(
+  dir: &Path,
+  report: bool,
+  report_follow: bool,
+  confined: bool,
+) -> Result<PathBuf, String> {
   // Phase I.1: Check 00README.json (2025 arXiv format)
   // Format: { "sources": [{"filename": "main.tex", "usage": "toplevel"}, ...] }
   if let Some(main_path) =
@@ -80,7 +94,7 @@ pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, 
 
   // Phase I.2: Heuristic detection (ported from arXiv::FileGuess via Pack.pm)
   let mut tex_files: Vec<PathBuf> = Vec::new();
-  collect_tex_files(dir, &mut tex_files, false, confined);
+  collect_tex_files(dir, &mut tex_files, Names::Tex, confined);
   if !ignored_names.is_empty() {
     tex_files.retain(|p| !ignored_names.contains(p));
   }
@@ -91,179 +105,48 @@ pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, 
       "Fatal:invalid:not_tex_source PDF magic detected in source file (no TeX-format files in archive)",
     ));
   }
-  if tex_files.is_empty() {
-    collect_tex_files(dir, &mut tex_files, true, confined);
-    tex_files.retain(|p| !is_pdf_magic(p));
-    if !ignored_names.is_empty() {
-      tex_files.retain(|p| !ignored_names.contains(p));
-    }
+  let fallback = tex_files.is_empty();
+  if fallback {
+    // Perl's fallback names: no extension or a long one (Pack/Dir.pm:47, Pack/Zip.pm:60-63; 0908.4110's bare
+    // `birkhoffproofrev1`).
+    collect_tex_files(dir, &mut tex_files, Names::Fallback, confined);
+    tex_files.retain(|p| !is_pdf_magic(p) && !ignored_names.contains(p));
+  }
+  let mut scores = Scores::default();
+  scores.score(&tex_files, dir, u64::MAX);
+  let (mut likelihood, mut candidates) = scores.viable();
+  if fallback && candidates.is_empty() {
+    // arXiv guesses a file's type from its content whatever its name (Perl's passes, Pack.pm:25, Pack/Dir.pm:47, look at
+    // names only): when Perl's named passes find no candidate, a LaTeX document under another name is one, as flatex's
+    // `main.flt` beside its `main.bbl` (1606.05250, ar5iv issue 537); OXIDIZED_DESIGN_DIVERGENCES #1306. The type guess
+    // reads the first `GUESS_CAP` bytes, of a file the mouth would read (a tar holding a `.tex` is none).
+    // Guard `tests::a_latex_document_of_any_name_is_a_candidate`.
+    let mut documents = Vec::new();
+    collect_tex_files(dir, &mut documents, Names::Any, confined);
+    documents.retain(|p| {
+      !tex_files.contains(p)
+        && !ignored_names.contains(p)
+        && !is_pdf_magic(p)
+        && !latexml_core::mouth::appears_binary(p)
+        && file_has_documentclass(p, GUESS_CAP)
+    });
+    scores.score(&documents, dir, GUESS_CAP);
+    tex_files.extend(documents);
+    (likelihood, candidates) = scores.viable();
   }
   if tex_files.is_empty() {
     return Err(s("No .tex files found in directory"));
   }
 
-  // Score each file: likelihood 0-3 (Perl: Main_TeX_likelihood)
-  let mut likelihood: rustc_hash::FxHashMap<PathBuf, f32> = rustc_hash::FxHashMap::default();
-  // (vetoed_path, vetoer_path) — the veto is honored at filtering
-  // time only when the vetoer's score >= the vetee's. Prevents a
-  // 2-line wrapper file (e.g. `\input{main}`) from removing the
-  // documentclass-bearing main.tex. Witness 2307.13586.
-  let mut vetoed: Vec<(PathBuf, PathBuf)> = Vec::new();
-  // The files with a `\begin{document}` line: a driver whose veto holds whatever the scores, as Perl's every veto does
-  // (Pack.pm:180-182) — its `\input{preamble}` names the `\documentclass` file, which outscores it (1402.3465,
-  // 2503.12837, 1505.07539, hep-th0609123: the preamble was converted, Fatal `Document:Malformed`). The wrapper of
-  // 2307.13586 has none. Guard `tests::driver_vetoes_the_preamble_it_inputs`.
-  let mut drivers: rustc_hash::FxHashSet<PathBuf> = rustc_hash::FxHashSet::default();
-  let mut had_auto_ignore = false;
-
-  for tex_file in &tex_files {
-    if !tex_file.exists() {
-      continue;
-    }
-    let Ok(raw) = std::fs::read(tex_file) else {
-      continue;
-    };
-    let content = String::from_utf8_lossy(&raw);
-    let mut maybe_tex = false;
-    let mut maybe_tex_priority = false;
-    let mut maybe_tex_priority2 = false;
-    let mut determined = false;
-
-    for (lineno, raw_line) in content.lines().enumerate() {
-      let lineno1 = lineno + 1;
-      // Perl L117-120: early-line checks (first 10-12 lines)
-      if lineno1 <= 10
-        && (RE_AUTOIGNORE.is_match(raw_line)
-          || RE_TEXINFO.is_match(raw_line)
-          || RE_AUTOINCLUDE.is_match(raw_line))
-      {
-        likelihood.insert(tex_file.clone(), 0.0);
-        if RE_AUTOIGNORE.is_match(raw_line) {
-          had_auto_ignore = true;
-        }
-        determined = true;
-        break;
-      }
-      if lineno1 <= 12
-        && let Some(cap) = RE_FORMAT_HINT.captures(raw_line)
-      {
-        let fmt = &cap[1];
-        if fmt == "latex209" || fmt == "biglatex" || fmt == "latex" || fmt == "LaTeX" {
-          likelihood.insert(tex_file.clone(), 3.0);
-        } else {
-          likelihood.insert(tex_file.clone(), 1.0);
-        }
-        determined = true;
-        break;
-      }
-      // Perl L128: strip ONE `%`-comment up to the next `\r`. `\r`-aware
-      // so bare-`\r` line-ended files (read as one big "line" in Perl
-      // because `$/=\n`) preserve subsequent `\r\documentclass` chunks.
-      let stripped: std::borrow::Cow<str> = RE_STRIP_COMMENT.replacen(raw_line, 1, "");
-      let line: &str = &stripped;
-
-      if RE_DOCCLASS.is_match(line) {
-        likelihood.insert(tex_file.clone(), 3.0);
-        determined = true;
-        break;
-      }
-      if RE_MAYBE_TEX.is_match(line) {
-        maybe_tex = true;
-      }
-      if RE_BEGIN_DOCUMENT.is_match(line) {
-        drivers.insert(tex_file.clone());
-      }
-      // Perl L133-148: \input/\include → veto the included file
-      if let Some(cap) = RE_INPUT_INCLUDE.captures(line) {
-        maybe_tex = true;
-        let mut vetoed_name = cap[1].to_string();
-        if RE_AMSTEX.is_match(&vetoed_name) {
-          likelihood.insert(tex_file.clone(), 2.0);
-          determined = true;
-          break;
-        }
-        if !vetoed_name.contains('.') {
-          vetoed_name = vetoed_name.trim_end().to_string() + ".tex";
-        }
-        let base_dir = tex_file.parent().unwrap_or(dir);
-        vetoed.push((base_dir.join(&vetoed_name), tex_file.clone()));
-      }
-      if RE_END_BYE.is_match(line) {
-        maybe_tex_priority = true;
-      }
-      if RE_END_BYE2.is_match(line) {
-        maybe_tex_priority2 = true;
-      }
-      if RE_MAC_TEX.is_match(line) {
-        likelihood.insert(tex_file.clone(), 1.0);
-        determined = true;
-        break;
-      }
-      if RE_METAFONT.is_match(line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-      if RE_BIBTEX.is_match(raw_line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-      if RE_UUENCODE.is_match(raw_line) {
-        if maybe_tex_priority {
-          likelihood.insert(tex_file.clone(), 2.0);
-        } else if maybe_tex {
-          likelihood.insert(tex_file.clone(), 1.0);
-        } else {
-          likelihood.insert(tex_file.clone(), 0.0);
-        }
-        determined = true;
-        break;
-      }
-      if RE_WITHDRAWN.is_match(line) {
-        likelihood.insert(tex_file.clone(), 0.0);
-        determined = true;
-        break;
-      }
-    }
-    if !determined {
-      let score = if maybe_tex_priority {
-        2.0
-      } else if maybe_tex_priority2 {
-        1.5
-      } else if maybe_tex {
-        1.0
-      } else {
-        0.0
-      };
-      likelihood.insert(tex_file.clone(), score);
-    }
-  }
-
-  for (vetee, vetoer) in &vetoed {
-    let vetee_score = likelihood.get(vetee).copied().unwrap_or(0.0);
-    let vetoer_score = likelihood.get(vetoer).copied().unwrap_or(0.0);
-    if vetoer_score >= vetee_score || drivers.contains(vetoer) {
-      likelihood.remove(vetee);
-    }
-  }
-
-  let mut candidates: Vec<PathBuf> = likelihood
-    .keys()
-    .filter(|f| likelihood[*f] > 0.0)
-    .cloned()
-    .collect();
-  candidates.sort_by(|a, b| likelihood[b].partial_cmp(&likelihood[a]).unwrap());
-
   if candidates.is_empty() {
-    if had_auto_ignore {
+    if scores.had_auto_ignore {
       // Perl-faithful: process %auto-ignore sources as normal (the
       // `%` is a comment, the rest is empty → empty XML output, no
       // Fatal). Witness: 2307.10758 (12-byte `%auto-ignore` source) —
       // Perl reports "Conversion complete: No obvious problems"; the
       // old Rust path turned 90 wp4 corpus entries into hard
-      // failures. Cortex_worker has a sibling fix; both must stay in
-      // sync. Prefer the dirname-matching .tex (arxiv convention
+      // failures (cortex_worker reads this chooser too: 0903.3183, a bare
+      // `%auto-ignore`). Prefer the dirname-matching .tex (arxiv convention
       // `<id>/<id>.tex`), else the first available.
       let dir_name = dir.file_name().and_then(|s| s.to_str()).unwrap_or_default();
       let auto_ignore_main = tex_files
@@ -313,6 +196,8 @@ pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, 
   // 2403.17719 (#859, rebuttal.tex). When >1 candidate carries a `.bbl` (e.g.
   // 2506.05564, 2401.07129) the set survives and the later heuristics
   // (pdf-include, common-name, alphabetical) still discriminate as before.
+  // 2011.11637: arxiv_paper.tex (with its .bbl) beside the CVPR template
+  // cvpr.tex, whose `\includegraphics{….pdf}` the pdf filter kept.
   if candidates.len() > 1 {
     let bbl_candidates: Vec<PathBuf> = candidates
       .iter()
@@ -321,6 +206,36 @@ pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, 
       .collect();
     if !bbl_candidates.is_empty() {
       candidates = bbl_candidates;
+    }
+  }
+
+  // A file with a `\documentclass` and no `\begin{document}` loses to a tied candidate with one (1710.02427,
+  // 2501.05096, 1409.3401, 1907.13413, 1501.01918, 1310.8238: a preamble was converted, Fatal `Document:Malformed`;
+  // 2407.16897: a guide whose `\input` body pdflatex cannot compile). Without a `.bbl`, a file it reads in may hold
+  // the line; with one, only its own (an empirical tie-break). Perl never asks (Pack.pm:128-130); OD #1306.
+  if candidates.len() > 1 {
+    let bbl_backed = candidates.iter().any(|f| has_bbl(f, dir, confined));
+    let documents: Vec<PathBuf> = candidates
+      .iter()
+      .filter(|f| {
+        let follow = follow_inputs(f, dir, confined, !bbl_backed);
+        if follow.capped && !follow.opens && report_follow {
+          latexml_core::common::error::info_at_session_start(
+            "archive",
+            "input",
+            format!(
+              "stopped following the files {} reads in at {FOLLOW_CAP} files or {NAME_CAP} names; it stays a \
+               candidate",
+              f.display()
+            ),
+          );
+        }
+        follow.opens || follow.capped
+      })
+      .cloned()
+      .collect();
+    if !documents.is_empty() {
+      candidates = documents;
     }
   }
 
@@ -351,6 +266,8 @@ pub fn main_tex_in(dir: &Path, report: bool, confined: bool) -> Result<PathBuf, 
     }
   }
 
+  // The alphabet, as Perl's final tie-break, not a filter on names such as `template`: 2107.07756's
+  // `quantum-template.tex` sorts before `quantumarticle.tex`, the paper.
   candidates.sort();
   Ok(
     candidates
@@ -388,7 +305,7 @@ pub fn find_top_level_texs(dir: &Path, confined: bool) -> Result<Vec<PathBuf>, S
     return Ok(order_main_first(explicit, dir));
   }
   // `explicit_top_levels` has warned of every `00README` entry outside `dir` already.
-  let main = main_tex_in(dir, false, confined)?;
+  let main = choose_main(dir, false, true, confined)?;
   // The set of `.bbl`-backed top-level documents at the main's depth — arXiv's
   // multi-top-level fingerprint. Include `main` even if it ships no `.bbl`
   // (inline bibliography) so a `.bbl`-backed supplement can still attach to it.
@@ -418,6 +335,198 @@ pub fn find_top_level_texs(dir: &Path, confined: bool) -> Result<Vec<PathBuf>, S
 // ---------------------------------------------------------------------------
 
 fn s(msg: &str) -> String { msg.to_string() }
+
+/// Perl `detect_source`'s likelihood scores (`%Main_TeX_likelihood`, Util/Pack.pm:101-176) and its `\input` vetoes.
+#[derive(Default)]
+struct Scores {
+  /// Score 0-3 of each file read.
+  likelihood:      rustc_hash::FxHashMap<PathBuf, f32>,
+  /// (vetoed_path, vetoer_path) — the veto is honored at filtering time only when the vetoer's score >= the vetee's.
+  /// Prevents a 2-line wrapper file (e.g. `\input{main}`) from removing the documentclass-bearing main.tex. Witness
+  /// 2307.13586.
+  vetoed:          Vec<(PathBuf, PathBuf)>,
+  /// The files with a `\begin{document}` line: a driver whose veto holds whatever the scores, as Perl's every veto
+  /// does (Pack.pm:180-182) — its `\input{preamble}` names the `\documentclass` file, which outscores it (1402.3465,
+  /// 2503.12837, 1505.07539, hep-th0609123: the preamble was converted, Fatal `Document:Malformed`). The wrapper of
+  /// 2307.13586 has none. Guard `tests::driver_vetoes_the_preamble_it_inputs`.
+  drivers:         rustc_hash::FxHashSet<PathBuf>,
+  had_auto_ignore: bool,
+}
+
+impl Scores {
+  /// Score `files`, each read line by line up to its first decisive line (Perl's `while (<$FH>) … last`) and at most
+  /// `limit` bytes.
+  fn score(&mut self, files: &[PathBuf], dir: &Path, limit: u64) {
+    for tex_file in files {
+      let mut maybe_tex = false;
+      let mut maybe_tex_priority = false;
+      let mut maybe_tex_priority2 = false;
+      let mut score: Option<f32> = None;
+      let opened = scan_lines(tex_file, limit, |lineno1, raw_line| {
+        let mut decide = |value: f32| {
+          score = Some(value);
+          ControlFlow::Break(())
+        };
+        // Perl L117-120: early-line checks (first 10-12 lines)
+        if lineno1 <= 10
+          && (RE_AUTOIGNORE.is_match(raw_line)
+            || RE_TEXINFO.is_match(raw_line)
+            || RE_AUTOINCLUDE.is_match(raw_line))
+        {
+          if RE_AUTOIGNORE.is_match(raw_line) {
+            self.had_auto_ignore = true;
+          }
+          return decide(0.0);
+        }
+        if lineno1 <= 12
+          && let Some(cap) = RE_FORMAT_HINT.captures(raw_line)
+        {
+          let fmt = &cap[1];
+          let latex = matches!(fmt, "latex209" | "biglatex" | "latex" | "LaTeX");
+          return decide(if latex { 3.0 } else { 1.0 });
+        }
+        // Perl L128: strip ONE `%`-comment up to the next `\r`. `\r`-aware
+        // so bare-`\r` line-ended files (read as one big "line" in Perl
+        // because `$/=\n`) preserve subsequent `\r\documentclass` chunks.
+        let stripped: std::borrow::Cow<str> = RE_STRIP_COMMENT.replacen(raw_line, 1, "");
+        let line: &str = &stripped;
+
+        if RE_DOCCLASS.is_match(line) {
+          return decide(3.0);
+        }
+        if RE_MAYBE_TEX.is_match(line) {
+          maybe_tex = true;
+        }
+        if RE_BEGIN_DOCUMENT.is_match(line) {
+          self.drivers.insert(tex_file.clone());
+        }
+        // Perl L133-148: \input/\include → veto the included file
+        if let Some(cap) = RE_INPUT_INCLUDE.captures(line) {
+          maybe_tex = true;
+          if RE_AMSTEX.is_match(&cap[1]) {
+            return decide(2.0);
+          }
+          self
+            .vetoed
+            .push((input_path(tex_file, dir, &cap[1]), tex_file.clone()));
+        }
+        if RE_END_BYE.is_match(line) {
+          maybe_tex_priority = true;
+        }
+        if RE_END_BYE2.is_match(line) {
+          maybe_tex_priority2 = true;
+        }
+        if RE_MAC_TEX.is_match(line) {
+          return decide(1.0);
+        }
+        if RE_METAFONT.is_match(line) || RE_BIBTEX.is_match(raw_line) {
+          return decide(0.0);
+        }
+        if RE_UUENCODE.is_match(raw_line) {
+          return decide(if maybe_tex_priority {
+            2.0
+          } else if maybe_tex {
+            1.0
+          } else {
+            0.0
+          });
+        }
+        if RE_WITHDRAWN.is_match(line) {
+          return decide(0.0);
+        }
+        ControlFlow::Continue(())
+      });
+      if !opened {
+        continue;
+      }
+      let score = score.unwrap_or(if maybe_tex_priority {
+        2.0
+      } else if maybe_tex_priority2 {
+        1.5
+      } else if maybe_tex {
+        1.0
+      } else {
+        0.0
+      });
+      self.likelihood.insert(tex_file.clone(), score);
+    }
+  }
+
+  /// The scores once the vetoes hold (Pack.pm:180-182), and the files scoring above 0, best first.
+  fn viable(&self) -> (rustc_hash::FxHashMap<PathBuf, f32>, Vec<PathBuf>) {
+    let mut likelihood = self.likelihood.clone();
+    for (vetee, vetoer) in &self.vetoed {
+      let vetee_score = likelihood.get(vetee).copied().unwrap_or(0.0);
+      let vetoer_score = likelihood.get(vetoer).copied().unwrap_or(0.0);
+      if vetoer_score >= vetee_score || self.drivers.contains(vetoer) {
+        likelihood.remove(vetee);
+      }
+    }
+    let mut candidates: Vec<PathBuf> = likelihood
+      .keys()
+      .filter(|f| likelihood[*f] > 0.0)
+      .cloned()
+      .collect();
+    candidates.sort_by(|a, b| likelihood[b].partial_cmp(&likelihood[a]).unwrap());
+    (likelihood, candidates)
+  }
+}
+
+/// The file an `\input{name}` in `tex_file` names, as Perl's veto resolves it (Pack.pm:141-147): `.tex` added to a
+/// name with no dot, beside `tex_file`.
+fn input_path(tex_file: &Path, dir: &Path, name: &str) -> PathBuf {
+  let name = if name.contains('.') {
+    name.to_string()
+  } else {
+    name.trim_end().to_string() + ".tex"
+  };
+  tex_file.parent().unwrap_or(dir).join(name)
+}
+
+/// The most of one line a content test holds: a longer line (a binary file with no newline) is read on and cut there.
+const LINE_CAP: usize = 4 << 20;
+/// The bytes the any-name pass reads of a file to guess its type, as arXiv's type guess reads a file's head.
+const GUESS_CAP: u64 = 64 << 10;
+
+/// Read the file `path` line by line (`\n`, a `\r\n` taken whole, as `str::lines`), lossily decoded, up to `limit`
+/// bytes, until `visit` breaks, as Perl's `while (<$FH>) { … last }`; the memory held is one line of at most
+/// `LINE_CAP` bytes. False when the file does not open.
+fn scan_lines(
+  path: &Path,
+  limit: u64,
+  mut visit: impl FnMut(usize, &str) -> ControlFlow<()>,
+) -> bool {
+  use std::io::{BufRead, Read};
+  let Ok(file) = std::fs::File::open(path) else {
+    return false;
+  };
+  let mut reader = std::io::BufReader::new(file.take(limit));
+  let mut line: Vec<u8> = Vec::new();
+  let mut lineno = 0;
+  loop {
+    line.clear();
+    match (&mut reader)
+      .take(LINE_CAP as u64 + 1)
+      .read_until(b'\n', &mut line)
+    {
+      Ok(0) | Err(_) => return true,
+      Ok(_) => {},
+    }
+    if line.last() == Some(&b'\n') {
+      line.pop();
+      if line.last() == Some(&b'\r') {
+        line.pop();
+      }
+    } else if line.len() > LINE_CAP {
+      line.truncate(LINE_CAP);
+      let _ = reader.skip_until(b'\n');
+    }
+    lineno += 1;
+    if visit(lineno, &String::from_utf8_lossy(&line)).is_break() {
+      return true;
+    }
+  }
+}
 
 /// The file `name` a `00README` marks top-level, inside `dir`; `None` when it is not a file (`.`, a folder), or, with a
 /// `Warning:archive:path`, when `name` is absolute, has a `..` or resolves outside `dir` (Perl `Util/Pack.pm`
@@ -488,14 +597,14 @@ fn top_level_bbl_docs(dir: &Path, main: &Path, confined: bool) -> Vec<PathBuf> {
   let main_depth = main.strip_prefix(dir).unwrap_or(main).components().count();
   let ignored = readme_ignored(dir, confined);
   let mut tex_files: Vec<PathBuf> = Vec::new();
-  collect_tex_files(dir, &mut tex_files, false, confined);
+  collect_tex_files(dir, &mut tex_files, Names::Tex, confined);
   tex_files
     .into_iter()
     .filter(|f| f.strip_prefix(dir).unwrap_or(f).components().count() == main_depth)
     .filter(|f| !ignored.contains(f))
     .filter(|f| !has_auto_ignore(f))
     .filter(|f| has_bbl(f, dir, confined))
-    .filter(|f| file_has_documentclass(f))
+    .filter(|f| file_has_documentclass(f, u64::MAX))
     .collect()
 }
 
@@ -517,13 +626,25 @@ fn readme_ignored(dir: &Path, confined: bool) -> rustc_hash::FxHashSet<PathBuf> 
 /// Whether one of the file's first 10 lines carries the `%auto-ignore` marker
 /// (arXiv: keep in the bundle, do not process — `submit_legacy_differences`).
 fn has_auto_ignore(path: &Path) -> bool {
-  let Ok(raw) = std::fs::read(path) else {
-    return false;
-  };
-  String::from_utf8_lossy(&raw)
-    .lines()
-    .take(10)
-    .any(|l| RE_AUTOIGNORE.is_match(l))
+  any_line(path, u64::MAX, |lineno, line| {
+    (lineno > 10)
+      .then_some(false)
+      .or(RE_AUTOIGNORE.is_match(line).then_some(true))
+  })
+}
+
+/// Whether `test` says yes of a line of the file, read as [`scan_lines`] does up to `limit` bytes; `test` answers
+/// `Some` to stop there.
+fn any_line(path: &Path, limit: u64, mut test: impl FnMut(usize, &str) -> Option<bool>) -> bool {
+  let mut found = false;
+  scan_lines(path, limit, |lineno, line| match test(lineno, line) {
+    Some(answer) => {
+      found = answer;
+      ControlFlow::Break(())
+    },
+    None => ControlFlow::Continue(()),
+  });
+  found
 }
 
 /// Order a set of top-level files main-first: any file that looks like a
@@ -571,30 +692,266 @@ fn is_supplement(path: &Path) -> bool {
 }
 
 /// True when the file defines a `\documentclass`/`\documentstyle` (i.e. is a
-/// top-level document, not an `\input`-ed fragment).
-fn file_has_documentclass(path: &Path) -> bool {
-  let Ok(raw) = std::fs::read(path) else {
-    return false;
-  };
-  let content = String::from_utf8_lossy(&raw);
-  content.lines().any(|l| {
-    let stripped = RE_STRIP_COMMENT.replacen(l, 1, "");
-    RE_DOCCLASS.is_match(&stripped)
+/// top-level document, not an `\input`-ed fragment) in its first `limit` bytes.
+fn file_has_documentclass(path: &Path, limit: u64) -> bool {
+  any_line(path, limit, |_, l| {
+    RE_DOCCLASS
+      .is_match(&RE_STRIP_COMMENT.replacen(l, 1, ""))
+      .then_some(true)
   })
+}
+
+/// What [`follow_inputs`] found of a candidate.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Follow {
+  /// An uncommented line opens `\begin{document}`.
+  opens:  bool,
+  /// The files read, the candidate included.
+  read:   usize,
+  /// [`FOLLOW_CAP`] files were read and more were left to read, or [`NAME_CAP`] names and more were left to look
+  /// up: the files read so far are followed, and the candidate is undecided unless `opens`.
+  capped: bool,
+}
+
+/// Whether an uncommented line of the file opens `\begin{document}`, or, `through_inputs`, a line of a file it reads in
+/// by `\input`, `\include`, `\InputIfFileExists`, `\@input`, `\import`, `\subimport` or `\subfile`, followed
+/// `INPUT_DEPTH` files deep and resolved as pdflatex opens it ([`tex_input`]); `confined`, only a file that opens
+/// inside `dir` is read. The files are read in TeX's order, a file's inputs before the lines after it; each once,
+/// however its path is spelled (`a/../x`, `./x`, a link: its canonical path), its inputs followed from the shallowest
+/// depth it is met; at most [`FOLLOW_CAP`] files and [`NAME_CAP`] names.
+fn follow_inputs(path: &Path, dir: &Path, confined: bool, through_inputs: bool) -> Follow {
+  // TeX resolves an `\input` name from the folder it runs in, the candidate's own.
+  let root = path.parent().unwrap_or(dir);
+  let mut follow = Follow::default();
+  // Each file read: the shallowest depth it is met at, and the names it reads in (`lists`). A file met higher up than
+  // before is not read again; its names are queued again, for the files below it the depth cap stopped
+  // (`\input{a}` reaching `d` four deep, then `\input{d}`).
+  let mut read_at: rustc_hash::FxHashMap<PathBuf, (usize, usize)> =
+    rustc_hash::FxHashMap::default();
+  let mut lists: Vec<Vec<ReadIn>> = Vec::new();
+  let read_above =
+    |read_at: &rustc_hash::FxHashMap<PathBuf, (usize, usize)>, key: &Path, depth: usize| {
+      read_at.get(key).is_some_and(|&(seen, _)| seen <= depth)
+    };
+  let mut names = 0;
+  let mut pending = vec![(
+    canonical_key(path),
+    path.to_path_buf(),
+    root.to_path_buf(),
+    0,
+  )];
+  while let Some((key, file, base, depth)) = pending.pop() {
+    let list = match read_at.get_mut(&key) {
+      Some((seen, _)) if *seen <= depth => continue,
+      Some((seen, list)) => {
+        *seen = depth;
+        *list
+      },
+      None => {
+        if follow.read == FOLLOW_CAP {
+          follow.capped = true;
+          break;
+        }
+        follow.read += 1;
+        // The file's names, each once, in TeX's order, at every depth (a file met again higher up follows them); a
+        // line repeated costs no lookup. Past `NAME_CAP` names, those collected are still followed.
+        let mut inputs: Vec<ReadIn> = Vec::new();
+        let mut named = rustc_hash::FxHashSet::default();
+        follow.opens = any_line(&file, u64::MAX, |_, line| {
+          let line = RE_STRIP_COMMENT.replacen(line, 1, "");
+          if through_inputs && !follow.capped {
+            for read_in in read_ins(&line) {
+              if named.contains(&read_in) {
+                continue;
+              }
+              if names == NAME_CAP {
+                follow.capped = true;
+                break;
+              }
+              names += 1;
+              named.insert(read_in.clone());
+              inputs.push(read_in);
+            }
+          }
+          RE_BEGIN_DOCUMENT.is_match(&line).then_some(true)
+        });
+        lists.push(inputs);
+        read_at.insert(key, (depth, lists.len() - 1));
+        lists.len() - 1
+      },
+    };
+    if follow.opens {
+      break;
+    }
+    if depth >= INPUT_DEPTH {
+      continue;
+    }
+    let mut queued = rustc_hash::FxHashSet::default();
+    let mut next = Vec::new();
+    for read_in in &lists[list] {
+      let (bases, name, from) = read_in.lookup(&base, root);
+      if let Some(input) = tex_input(&bases, &name, dir, confined) {
+        let key = canonical_key(&input);
+        if !read_above(&read_at, &key, depth + 1) && queued.insert(key.clone()) {
+          next.push((key, input, from, depth + 1));
+        }
+      }
+    }
+    pending.extend(next.into_iter().rev());
+  }
+  follow
+}
+
+/// The path that names a file however it is spelled (`a/../x`, `./x`, a link), else the path as given.
+fn canonical_key(file: &Path) -> PathBuf {
+  std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf())
+}
+
+/// How many files deep [`follow_inputs`] follows the files a candidate reads in.
+const INPUT_DEPTH: usize = 4;
+/// The most distinct files [`follow_inputs`] reads for one candidate; a candidate it stops at is undecided and stays
+/// one, with an `Info:archive:input`.
+const FOLLOW_CAP: usize = 256;
+/// The most names [`follow_inputs`] collects for one candidate, each distinct name of a file once; past it the names
+/// collected are still followed, and the candidate is undecided unless a file read opens the document.
+const NAME_CAP: usize = 65_536;
+
+/// A file a line reads in, as written.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum ReadIn {
+  /// `\input`, `\include`, `\InputIfFileExists`, `\@input`: the name.
+  Input(String),
+  /// `\import{d}{f}`, or with `sub`, `\subimport{d}{f}`: the folder and the name.
+  Import {
+    sub:    bool,
+    folder: String,
+    name:   String,
+  },
+  /// `\subfile{f}`: the name.
+  Subfile(String),
+}
+
+impl ReadIn {
+  /// The folders to look the name up in, the name, and the folder the file's own reads resolve from: `\input` and its
+  /// kin from `base`, then `root`; `\import{d}{f}` from `root`/d, `\subimport{d}{f}` from `base`/d and `\subfile{f}`
+  /// from `base`, each then reading from the folder it names (`\import@path`, import.sty:82-93).
+  fn lookup(&self, base: &Path, root: &Path) -> (Vec<PathBuf>, String, PathBuf) {
+    match self {
+      ReadIn::Input(name) => {
+        let bases = if base == root {
+          vec![root.to_path_buf()]
+        } else {
+          vec![base.to_path_buf(), root.to_path_buf()]
+        };
+        (bases, name.clone(), base.to_path_buf())
+      },
+      ReadIn::Import { sub, folder, name } => {
+        let from = if *sub { base } else { root }.join(folder);
+        (vec![from.clone()], name.clone(), from)
+      },
+      ReadIn::Subfile(name) => {
+        let from = base.join(name).parent().unwrap_or(base).to_path_buf();
+        (vec![base.to_path_buf()], name.clone(), from)
+      },
+    }
+  }
+}
+
+/// The files `line` reads in, in the order it reads them.
+fn read_ins(line: &str) -> Vec<ReadIn> {
+  let mut found: Vec<(usize, ReadIn)> = Vec::new();
+  for cap in RE_READ_IN.captures_iter(line) {
+    let name = match cap.get(2) {
+      // `\input{{f}}` opens `f`: `\set@curr@file` reads the name through `\@firstofone` (latex.ltx:9654-9660).
+      Some(braced) => tex_file_name(&first_of_one(braced.as_str())),
+      None => tex_file_name(cap.get(3).map_or("", |m| m.as_str())),
+    };
+    // `\include{f}` drops a `.tex` from `f` (`\@strip@tex@ext`); before `\begin{document}`, where the follower meets
+    // it, it then reads `f` as `\input` does (latex.ltx `\@include`'s `\@nodocument` branch, `\@input@{#1}`).
+    let name = match name.strip_suffix(".tex") {
+      Some(stem) if cap.get(1).is_some() => stem.to_string(),
+      _ => name,
+    };
+    found.push((cap.get(0).map_or(0, |m| m.start()), ReadIn::Input(name)));
+  }
+  for cap in RE_IMPORT.captures_iter(line) {
+    found.push((cap.get(0).map_or(0, |m| m.start()), ReadIn::Import {
+      sub:    cap.get(1).is_some(),
+      folder: tex_file_name(&cap[2]),
+      name:   tex_file_name(&cap[3]),
+    }));
+  }
+  for cap in RE_SUBFILE.captures_iter(line) {
+    found.push((
+      cap.get(0).map_or(0, |m| m.start()),
+      ReadIn::Subfile(tex_file_name(&cap[1])),
+    ));
+  }
+  found.sort_by_key(|(start, _)| *start);
+  found.into_iter().map(|(_, read_in)| read_in).collect()
+}
+
+/// A braced name as `\@firstofone` reads it: a leading group loses its braces (`{body}.sec` is `body.sec`).
+fn first_of_one(name: &str) -> String {
+  let trimmed = name.trim_start();
+  if let Some(group) = trimmed.strip_prefix('{')
+    && let Some(close) = group.find('}')
+  {
+    format!("{}{}", &group[..close], &group[close + 1..])
+  } else {
+    name.to_string()
+  }
+}
+
+/// The name TeX opens for a file name as written: its quotes dropped and the blanks around it (latex.ltx
+/// `\set@curr@file`'s `\unquote@name`; tex.web §526 skips the leading blanks), the blanks inside kept.
+fn tex_file_name(written: &str) -> String { written.replace('"', "").trim().to_string() }
+
+/// kpathsea's suffixes of the `tex` format, its `.tex` and the alternates (the table the `kpathsea` crate dumped from
+/// TeX Live 2025's libkpathsea, `kpathsea-0.3.6/src/lib.rs:550-551`, format 26): a name ending in one is opened as it
+/// is, any other first with `.tex` added (texmf.cnf `try_std_extension_first`). Case matters: `x.TEX` opens
+/// `x.TEX.tex` first.
+const KPSE_TEX_SUFFIXES: [&str; 9] = [
+  ".tex", ".sty", ".cls", ".fd", ".aux", ".bbl", ".def", ".clo", ".ldf",
+];
+
+/// The file pdflatex opens for `\input{name}` from the folders `bases`: `name` when it ends in a suffix of
+/// [`KPSE_TEX_SUFFIXES`], else `name.tex` before `name`, the first that is a file; `confined`, one that opens inside
+/// `dir`.
+fn tex_input(bases: &[PathBuf], name: &str, dir: &Path, confined: bool) -> Option<PathBuf> {
+  if name.is_empty() {
+    return None;
+  }
+  let names: &[String] = if KPSE_TEX_SUFFIXES
+    .iter()
+    .any(|suffix| name.ends_with(suffix))
+  {
+    &[name.to_string()]
+  } else {
+    &[format!("{name}.tex"), name.to_string()]
+  };
+  bases
+    .iter()
+    .flat_map(|base| names.iter().map(move |name| base.join(name)))
+    .find(|input| opens_in(input, dir, confined) && input.is_file())
 }
 
 /// The text of the first non-commented `\title{…}` / `\icmltitle{…}` in the
 /// file (up to ~120 chars), for supplement classification.
 fn first_title(path: &Path) -> Option<String> {
-  let raw = std::fs::read(path).ok()?;
-  let content = String::from_utf8_lossy(&raw);
   // Strip `%`-comments line-by-line so a commented template placeholder title
   // (`%% \title{Title}`) does not count. Witness 2402.13498 (elsarticle).
-  let stripped: String = content
-    .lines()
-    .map(|l| RE_STRIP_COMMENT.replacen(l, 1, "").into_owned())
-    .collect::<Vec<_>>()
-    .join("\n");
+  // A `.bbl`-backed top-level document, which the conversion reads whole too.
+  let mut stripped = String::new();
+  if !scan_lines(path, u64::MAX, |lineno, line| {
+    if lineno > 1 {
+      stripped.push('\n');
+    }
+    stripped.push_str(&RE_STRIP_COMMENT.replacen(line, 1, ""));
+    ControlFlow::Continue(())
+  }) {
+    return None;
+  }
   RE_TITLE_ARG
     .captures(&stripped)
     .map(|c| c[1].chars().take(120).collect())
@@ -646,9 +1003,9 @@ fn parse_readme_json_all(dir: &Path, confined: bool) -> Vec<String> {
 // ≥4 chars, used when nothing TeX-shaped surfaces in the strict pass.
 /// The candidate files under `dir`; `confined`, those that open inside it: a link leading out of the source directory
 /// is no candidate, as a `00README` entry outside it is none ([`entry_in`]), so a top-level guess never reads outside.
-fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool, confined: bool) {
+fn collect_tex_files(dir: &Path, files: &mut Vec<PathBuf>, names: Names, confined: bool) {
   let mut found = Vec::new();
-  collect_tex_files_under(dir, &mut found, fallback);
+  collect_tex_files_under(dir, &mut found, names);
   files.extend(
     found
       .into_iter()
@@ -675,34 +1032,61 @@ fn has_bbl(file: &Path, dir: &Path, confined: bool) -> bool {
 /// The text of the `00README` file `name` in `dir`; `confined`, only when it opens inside it (as `collect_tex_files`
 /// keeps a file).
 pub fn readme_text(dir: &Path, name: &str, confined: bool) -> Option<String> {
+  use std::io::Read;
   let path = dir.join(name);
-  opens_in(&path, dir, confined)
-    .then(|| std::fs::read_to_string(&path).ok())
-    .flatten()
+  // A file only: reading a FIFO waits for a writer without end. Its first `LINE_CAP` bytes, as any content test holds.
+  if !(opens_in(&path, dir, confined) && path.is_file()) {
+    return None;
+  }
+  let mut bytes = Vec::new();
+  std::fs::File::open(&path)
+    .and_then(|file| file.take(LINE_CAP as u64).read_to_end(&mut bytes))
+    .ok()?;
+  match String::from_utf8(bytes) {
+    Ok(text) => Some(text),
+    // A character cut by the cap is dropped; a file that is not UTF-8 is none, as `read_to_string` gave.
+    Err(cut) if cut.utf8_error().error_len().is_none() => {
+      let valid = cut.utf8_error().valid_up_to();
+      let mut bytes = cut.into_bytes();
+      bytes.truncate(valid);
+      String::from_utf8(bytes).ok()
+    },
+    Err(_) => None,
+  }
 }
 
-fn collect_tex_files_under(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool) {
+/// The file names a collection pass takes: TeX's extensions (Perl `TEX_EXT`), Perl's fallback (no extension or a long
+/// one) or any.
+#[derive(Clone, Copy)]
+enum Names {
+  Tex,
+  Fallback,
+  Any,
+}
+
+fn collect_tex_files_under(dir: &Path, files: &mut Vec<PathBuf>, names: Names) {
   if let Ok(entries) = std::fs::read_dir(dir) {
     for entry in entries.flatten() {
       let path = entry.path();
       // Recurse into real directories only, as Perl's walk does (Util/Pack/Dir.pm:45, File::Find without `follow`):
       // a link to a directory (an archive's `a -> .`) would cycle without end.
       if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-        collect_tex_files_under(&path, files, fallback);
-      } else if path.is_dir() {
+        collect_tex_files_under(&path, files, names);
+      } else if !path.is_file() {
+        // A candidate is a file or a link to one: reading a FIFO (`mkfifo x.tex`, or any name in the any-name pass)
+        // waits for a writer without end; a link to a directory, a device or a dangling link is none.
         continue;
-      } else if !fallback {
-        if path.extension().is_some_and(|e| {
-          let e = e.to_ascii_lowercase();
-          e == "tex" || e == "txt" || e == "ltx"
-        }) {
-          files.push(path);
-        }
       } else {
-        let ext_opt = path.extension().and_then(|e| e.to_str());
-        let keep = match ext_opt {
-          None => true,
-          Some(ext) => ext.len() >= 4,
+        let keep = match names {
+          Names::Tex => path.extension().is_some_and(|e| {
+            let e = e.to_ascii_lowercase();
+            e == "tex" || e == "txt" || e == "ltx"
+          }),
+          Names::Fallback => path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_none_or(|ext| ext.len() >= 4),
+          Names::Any => true,
         };
         if keep {
           files.push(path);
@@ -730,13 +1114,9 @@ fn collect_tex_files_under(dir: &Path, files: &mut Vec<PathBuf>, fallback: bool)
 // 2403.17719 (#859, rebuttal.tex) were mis-picked by Rust though Perl picks
 // their `main.tex`. Argument-anchoring restores parity.
 fn has_pdftex_marker(path: &Path) -> bool {
-  let Ok(raw) = std::fs::read(path) else {
-    return false;
-  };
-  let content = String::from_utf8_lossy(&raw);
-  content
-    .lines()
-    .any(|line| RE_PDF_INCLUDE.is_match(line) || RE_PDFOUTPUT.is_match(line))
+  any_line(path, u64::MAX, |_, line| {
+    (RE_PDF_INCLUDE.is_match(line) || RE_PDFOUTPUT.is_match(line)).then_some(true)
+  })
 }
 
 // Skip files whose magic bytes identify them as PDF (e.g. arXiv source
@@ -777,6 +1157,24 @@ static RE_MAYBE_TEX: LazyLock<Regex> = LazyLock::new(|| {
 });
 static RE_INPUT_INCLUDE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\\(?:input|include)(?:\s+|\{)([^ \}]+)").unwrap());
+// The files a line reads in as LaTeX reads it: `\input{f}` and `\input f` (`\@iinput`, `\@@input`), `\@input{f}`,
+// `\InputIfFileExists{f}` and `\include{f}` (group 1), the braced name, a group inside it kept, group 2, the unbraced
+// one, which a blank or a control sequence ends outside quotes, group 3 (latex.ltx `\input`, `\@input`,
+// `\InputIfFileExists`, `\include`).
+static RE_READ_IN: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(concat!(
+    r"\\(?:(include)|input|@@input|@input|InputIfFileExists)\s*\{((?:[^{}]|\{[^{}]*\})*)\}",
+    r#"|\\(?:@@)?input\s+((?:"[^"]*"|[^\s"\\{}])+)"#
+  ))
+  .unwrap()
+});
+// import.sty's `\import{dir}{file}`, `\subimport{dir}{file}` and their `from` and starred forms (import.sty:49-58).
+static RE_IMPORT: LazyLock<Regex> = LazyLock::new(|| {
+  Regex::new(r"\\(sub)?(?:import|inputfrom|includefrom)\*?\s*\{([^}]*)\}\s*\{([^}]*)\}").unwrap()
+});
+// subfiles.sty's `\subfile{file}` and `\subfileinclude{file}`, a `\subimport` of the file's folder (subfiles.sty:118-131).
+static RE_SUBFILE: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"\\subfile(?:include)?\s*\{([^}]*)\}").unwrap());
 static RE_END_BYE: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"(?:^|\r)\s*\\(?:end|bye)(?:\s|$)").unwrap());
 static RE_END_BYE2: LazyLock<Regex> =
@@ -794,7 +1192,8 @@ static RE_WITHDRAWN: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"paper deliberately replaced by what little").unwrap());
 static RE_AMSTEX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^amstex$").unwrap());
 // Perl `heuristic_check_for_pdftex` pdf-include probe: an `\includegraphics`
-// whose argument names a raster/pdf image (case-insensitive), not behind a `%`.
+// whose argument names a raster/pdf image (case-insensitive), not behind a `%`;
+// 1907.06674's elsdoc.tex has `\includegraphics` and `.pdf` on separate lines.
 static RE_PDF_INCLUDE: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"(?i)^[^%]*\\includegraphics[^%]*\.(?:pdf|png|gif|jpg)\s?\}").unwrap()
 });
@@ -817,7 +1216,8 @@ static RE_SUPP_TITLE: LazyLock<Regex> = LazyLock::new(|| {
 static RE_TITLE_ARG: LazyLock<Regex> =
   LazyLock::new(|| Regex::new(r"\\(?:icml)?title\s*(?:\[[^\]]*\])?\s*\{([^}]*)").unwrap());
 // Strip a single `%`-comment, stopping at the next `\r` so bare-`\r`
-// line-ended files (Mac classic) preserve post-comment `\documentclass`.
+// line-ended files (Mac classic) preserve post-comment `\documentclass`
+// (cond-mat0002096, 0708.2784).
 static RE_STRIP_COMMENT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%[^\r]*").unwrap());
 
 #[cfg(test)]
@@ -827,6 +1227,9 @@ mod tests {
   use super::*;
 
   fn write(dir: &Path, name: &str, body: &str) { std::fs::write(dir.join(name), body).unwrap(); }
+
+  /// A probe row: its name, the files (name, body) and the expected pick or error.
+  type Row<'a, B> = (&'a str, &'a [(&'a str, B)], &'a str);
 
   #[test]
   fn picks_documentclass_over_input_only_file() {
@@ -859,6 +1262,968 @@ mod tests {
     );
     let pick = find_main_tex(d.path(), false).unwrap();
     assert_eq!(pick.file_name().unwrap(), "paper.tex");
+  }
+
+  // A `\documentclass` file with no `\begin{document}` loses a tie to one with it (1710.02427 top-apj.tex,
+  // 1907.13413 Preamble.tex; 2407.16897 EGauthorGuidelines-…-full.tex, whose `\input` body pdflatex cannot compile),
+  // after the `.bbl` filter; with none, the pick stands (2506.15424, math0507272).
+  #[test]
+  fn a_preamble_with_its_own_documentclass_is_not_the_main() {
+    let doc = "\\documentclass{article}\n\\begin{document}\nBody.\n\\end{document}\n";
+    let preamble = "\\documentclass{article}\n\\usepackage{amsmath}\n\\newcommand\\R{x}\n";
+    let rows: &[Row<'_, &str>] = &[
+      (
+        "preamble first",
+        &[("a-preamble.tex", preamble), ("z.tex", doc)],
+        "z.tex",
+      ),
+      (
+        "preamble named main",
+        &[("main.tex", preamble), ("paper2.tex", doc)],
+        "paper2.tex",
+      ),
+      (
+        "commented begin",
+        &[
+          ("a.tex", &format!("{preamble}% \\begin{{document}}\n")),
+          ("b.tex", doc),
+        ],
+        "b.tex",
+      ),
+      (
+        "spaced begin",
+        &[
+          ("a.tex", preamble),
+          (
+            "b.tex",
+            "\\documentclass{article}\n\\begin {document}x\\end{document}\n",
+          ),
+        ],
+        "b.tex",
+      ),
+      (
+        "template's .bbl beside the paper's",
+        &[
+          ("EGguide.tex", "\\documentclass{egpubl}\n\\input{body}\n"),
+          ("body.tex", "\\begin{document}\nGuide.\n\\end{document}\n"),
+          (
+            "template.tex",
+            "\\documentclass{egpubl}\n\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("EGguide.bbl", ""),
+          ("template.bbl", ""),
+        ],
+        "template.tex",
+      ),
+      (
+        "the .bbl keeps a main whose body is input",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("aa-template.tex", doc),
+          ("main.bbl", ""),
+        ],
+        "main.tex",
+      ),
+      // Without a `.bbl`, a `\begin{document}` in an `\input` or `\include` file makes a document; the common name
+      // then decides (repro main-file/begin_document_in_an_input_file).
+      (
+        "an input file holds it",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      // `\include{f}` in the preamble reads `f`, a `.tex` dropped, as `\input` does (latex.ltx `\@include`).
+      (
+        "an included file with its extension",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\include{body.inc}\n",
+          ),
+          ("body.inc", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an included file, .tex added",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\include{body.inc}\n",
+          ),
+          ("body.inc", "Preamble.\n"),
+          (
+            "body.inc.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an included file named with .tex",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\include{body.tex}\n",
+          ),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("body.tex.tex", "Preamble.\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      // pdflatex's names: kpathsea adds `.tex` first to a name with no suffix of the `tex` format, and opens one with
+      // such a suffix as it is; LaTeX drops the quotes and the blanks around a name.
+      (
+        "a dotted name, .tex added",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body.sec}\n"),
+          ("body.sec", "Preamble.\n"),
+          (
+            "body.sec.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a dotted name, .tex added, unbraced",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input body.sec \n"),
+          (
+            "body.sec.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a tex-format suffix, opened as it is",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body.sty}\n"),
+          ("body.sty", "Preamble.\n"),
+          (
+            "body.sty.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "a quoted name with a blank",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{\"my body\"}\n",
+          ),
+          (
+            "my body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a name with a blank",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{my body}\n"),
+          (
+            "my body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a quoted name, unbraced",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input \"my body\" \n",
+          ),
+          (
+            "my body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "blanks around the name",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{ body }\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "InputIfFileExists",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\InputIfFileExists{body}{}{}\n",
+          ),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an @input",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\makeatletter\\@input{body}\\makeatother\n",
+          ),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      // TeX resolves a name as it opens a file: `name.tex` first, from the folder TeX runs in, through import.sty's
+      // and subfiles.sty's folders, files read in by files read in (the delta review's r1, r3, r6).
+      (
+        "a ./ name (r1)",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{./body}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an import (r3)",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\usepackage{import}\n\\import{sec/}{body}\n",
+          ),
+          (
+            "sec/body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an input chain (r6)",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{setup}\n"),
+          ("setup.tex", "\\usepackage{amsmath}\n\\input{body}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "an input from the import folder, then a subimport",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\usepackage{import}\n\\import{sec/}{part}\n",
+          ),
+          (
+            "sec/part.tex",
+            "\\input{front}\n\\subimport{inner/}{body}\n",
+          ),
+          ("sec/front.tex", "\\usepackage{amsmath}\n"),
+          (
+            "sec/inner/body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a subfile",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\usepackage{subfiles}\n\\subfile{sec/body}\n",
+          ),
+          (
+            "sec/body.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "four files deep",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{a1}\n"),
+          ("a1.tex", "\\input{a2}\n"),
+          ("a2.tex", "\\input{a3}\n"),
+          ("a3.tex", "\\input{a4}\n"),
+          ("a4.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "five files deep, past the cap",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{a1}\n"),
+          ("a1.tex", "\\input{a2}\n"),
+          ("a2.tex", "\\input{a3}\n"),
+          ("a3.tex", "\\input{a4}\n"),
+          ("a4.tex", "\\input{a5}\n"),
+          ("a5.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "a file met four deep, then read in from the main",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{a}\n\\input{d}\n",
+          ),
+          ("a.tex", "\\input{b}\n"),
+          ("b.tex", "\\input{c}\n"),
+          ("c.tex", "\\input{d}\n"),
+          ("d.tex", "\\input{e}\n"),
+          ("e.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a file read in from the main, then met four deep",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{d}\n\\input{a}\n",
+          ),
+          ("a.tex", "\\input{b}\n"),
+          ("b.tex", "\\input{c}\n"),
+          ("c.tex", "\\input{d}\n"),
+          ("d.tex", "\\input{e}\n"),
+          ("e.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a braced name in braces",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{{body}}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a braced name led by a group",
+        &[
+          (
+            "main.tex",
+            "\\documentclass{article}\n\\input{{body}.sec}\n",
+          ),
+          (
+            "body.sec.tex",
+            "\\begin{document}\nPaper.\n\\end{document}\n",
+          ),
+          ("body.tex", "% A fragment.\n"),
+          ("template.tex", doc),
+        ],
+        "main.tex",
+      ),
+      (
+        "a cycle of inputs",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{a}\n"),
+          ("a.tex", "\\input{b}\n"),
+          ("b.tex", "\\input{a}\n\\input{main}\n"),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "the input file is missing",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body}\n"),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "the input file has it in a comment",
+        &[
+          ("main.tex", "\\documentclass{article}\n\\input{body}\n"),
+          ("body.tex", "% \\begin{document}\nPaper.\n"),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "a commented input",
+        &[
+          ("main.tex", "\\documentclass{article}\n% \\input{body}\n"),
+          ("body.tex", "\\begin{document}\nPaper.\n\\end{document}\n"),
+          ("template.tex", doc),
+        ],
+        "template.tex",
+      ),
+      (
+        "none has one",
+        &[("b.tex", preamble), ("a.tex", preamble)],
+        "a.tex",
+      ),
+      (
+        "three, one document",
+        &[("a.tex", preamble), ("b.tex", preamble), ("c.tex", doc)],
+        "c.tex",
+      ),
+      (
+        "two documents",
+        &[("b.tex", doc), ("a.tex", preamble), ("c.tex", doc)],
+        "b.tex",
+      ),
+    ];
+    for (row, files, pick) in rows {
+      let d = tempdir().unwrap();
+      for (name, body) in *files {
+        let path = d.path().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, body).unwrap();
+      }
+      for confined in [false, true] {
+        assert_eq!(
+          find_main_tex(d.path(), confined).unwrap(),
+          d.path().join(pick),
+          "{row}"
+        );
+      }
+    }
+  }
+
+  // The follower reads each file once, however its path is spelled, and at most `FOLLOW_CAP` distinct files (K lines
+  // `\subimport{dNN/../}{x}` in `x.tex` read it K³ times, 330 lines past the 180 s timeout).
+  #[test]
+  fn the_follower_reads_each_file_once_and_at_most_its_cap() {
+    let doc = "\\documentclass{article}\n\\begin{document}\nT.\n\\end{document}\n";
+    let d = tempdir().unwrap();
+    write(
+      d.path(),
+      "main.tex",
+      "\\documentclass{article}\n\\usepackage{import}\n\\import{./}{x}\n",
+    );
+    let mut x = String::new();
+    for k in 0..40 {
+      std::fs::create_dir(d.path().join(format!("d{k:02}"))).unwrap();
+      x.push_str(&format!(
+        "\\subimport{{d{k:02}/../}}{{x}}\n\\input{{./d{k:02}/../x}}\n"
+      ));
+    }
+    write(d.path(), "x.tex", &x);
+    write(d.path(), "template.tex", doc);
+    let main = d.path().join("main.tex");
+    for confined in [false, true] {
+      assert_eq!(follow_inputs(&main, d.path(), confined, true), Follow {
+        opens:  false,
+        read:   2,
+        capped: false,
+      });
+      assert_eq!(
+        find_main_tex(d.path(), confined).unwrap(),
+        d.path().join("template.tex")
+      );
+    }
+    // A link to a file is that file.
+    #[cfg(unix)]
+    {
+      let d = tempdir().unwrap();
+      write(
+        d.path(),
+        "main.tex",
+        "\\documentclass{article}\n\\input{a}\n",
+      );
+      write(d.path(), "a.tex", "\\input{b}\n\\input{main}\n");
+      std::os::unix::fs::symlink(d.path().join("a.tex"), d.path().join("b.tex")).unwrap();
+      assert_eq!(
+        follow_inputs(&d.path().join("main.tex"), d.path(), true, true),
+        Follow {
+          opens:  false,
+          read:   2,
+          capped: false,
+        }
+      );
+    }
+    // A preamble whose 140 definition files are met four deep, then read in from the main: each file counts once
+    // toward the cap (144 files, not 285 reads), so the preamble is decided and the template is the document.
+    let d = tempdir().unwrap();
+    write(
+      d.path(),
+      "main.tex",
+      "\\documentclass{article}\n\\input{setup}\n\\input{defs}\n",
+    );
+    write(d.path(), "setup.tex", "\\input{s1}\n");
+    write(d.path(), "s1.tex", "\\input{defs}\n");
+    let mut defs = String::new();
+    for k in 0..140 {
+      defs.push_str(&format!("\\input{{x{k:03}}}\n"));
+      write(
+        d.path(),
+        &format!("x{k:03}.tex"),
+        &format!("\\def\\x{k}{{}}\n"),
+      );
+    }
+    write(d.path(), "defs.tex", &defs);
+    write(d.path(), "template.tex", doc);
+    for confined in [false, true] {
+      assert_eq!(
+        follow_inputs(&d.path().join("main.tex"), d.path(), confined, true),
+        Follow {
+          opens:  false,
+          read:   144,
+          capped: false,
+        }
+      );
+      assert_eq!(
+        find_main_tex(d.path(), confined).unwrap(),
+        d.path().join("template.tex")
+      );
+    }
+    // 300 files read in, in TeX's order: the follower stops at its cap before the last, which opens the document; the
+    // main, undecided, stays a candidate, and its common name keeps it.
+    let d = tempdir().unwrap();
+    let mut main = String::from("\\documentclass{article}\n");
+    for k in 0..300 {
+      main.push_str(&format!("\\input{{f{k:03}}}\n"));
+      write(d.path(), &format!("f{k:03}.tex"), "Text.\n");
+    }
+    write(
+      d.path(),
+      "f299.tex",
+      "\\begin{document}\nPaper.\n\\end{document}\n",
+    );
+    write(d.path(), "main.tex", &main);
+    write(d.path(), "template.tex", doc);
+    assert_eq!(
+      follow_inputs(&d.path().join("main.tex"), d.path(), true, true),
+      Follow {
+        opens:  false,
+        read:   FOLLOW_CAP,
+        capped: true,
+      }
+    );
+    assert_eq!(
+      find_main_tex(d.path(), true).unwrap(),
+      d.path().join("main.tex")
+    );
+    // The first file read in opens it: two files read.
+    write(
+      d.path(),
+      "f000.tex",
+      "\\begin{document}\nPaper.\n\\end{document}\n",
+    );
+    assert_eq!(
+      follow_inputs(&d.path().join("main.tex"), d.path(), true, true),
+      Follow {
+        opens:  true,
+        read:   2,
+        capped: false,
+      }
+    );
+  }
+
+  // The names a file reads in are looked up each once, at most `NAME_CAP` for a candidate, in the order a line reads
+  // them (2,000,000 lines `\input{y}` were 2,000,000 lookups queued; `\import` before `\input` on one line).
+  #[test]
+  fn the_follower_looks_each_name_up_once_and_at_most_its_cap() {
+    let d = tempdir().unwrap();
+    let main = d.path().join("main.tex");
+    write(
+      d.path(),
+      "main.tex",
+      "\\documentclass{article}\n\\input{x}\n",
+    );
+    write(d.path(), "x.tex", &"\\input{y}\n".repeat(NAME_CAP + 10));
+    write(d.path(), "y.tex", "% A fragment.\n");
+    assert_eq!(follow_inputs(&main, d.path(), true, true), Follow {
+      opens:  false,
+      read:   3,
+      capped: false,
+    });
+    // As many distinct names as the cap allows, and one more: undecided.
+    let names = |n: usize| {
+      (0..n)
+        .map(|k| format!("\\input{{y{k}}}\n"))
+        .collect::<String>()
+    };
+    write(d.path(), "x.tex", &names(NAME_CAP - 1));
+    assert_eq!(follow_inputs(&main, d.path(), true, true), Follow {
+      opens:  false,
+      read:   2,
+      capped: false,
+    });
+    write(d.path(), "x.tex", &names(NAME_CAP));
+    assert_eq!(follow_inputs(&main, d.path(), true, true), Follow {
+      opens:  false,
+      read:   2,
+      capped: true,
+    });
+    // Past the cap the names collected are still followed: the first one opens the document, so the main is decided.
+    let m = tempdir().unwrap();
+    write(
+      m.path(),
+      "main.tex",
+      &format!(
+        "\\documentclass{{article}}\n\\input{{head}}\nPaper.\n\\end{{document}}\n{}",
+        names(NAME_CAP + 10)
+      ),
+    );
+    write(m.path(), "head.tex", "\\begin{document}\n");
+    write(
+      m.path(),
+      "template.tex",
+      "\\documentclass{article}\n\\begin{document}\nT.\n\\end{document}\n",
+    );
+    assert_eq!(
+      follow_inputs(&m.path().join("main.tex"), m.path(), true, true),
+      Follow {
+        opens:  true,
+        read:   2,
+        capped: true,
+      }
+    );
+    assert_eq!(
+      find_main_tex(m.path(), true).unwrap(),
+      m.path().join("main.tex")
+    );
+    // One line, `\import` first: the imported file is read first and opens the document.
+    write(
+      d.path(),
+      "b.tex",
+      "\\begin{document}\nPaper.\n\\end{document}\n",
+    );
+    write(d.path(), "c.tex", "% A fragment.\n");
+    for (line, read) in [
+      ("\\import{./}{b}\\input{c}", 2),
+      ("\\input{c}\\import{./}{b}", 3),
+    ] {
+      write(
+        d.path(),
+        "main.tex",
+        &format!("\\documentclass{{article}}\n{line}\n"),
+      );
+      assert_eq!(
+        follow_inputs(&main, d.path(), true, true),
+        Follow {
+          opens: true,
+          read,
+          capped: false,
+        },
+        "{line}"
+      );
+    }
+  }
+
+  // Confined, a file read in from outside the source folder (`..`) is not read: the template keeps the tie.
+  #[test]
+  fn an_input_file_outside_the_source_is_read_only_unconfined() {
+    let root = tempdir().unwrap();
+    let src = root.path().join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    write(
+      &src,
+      "main.tex",
+      "\\documentclass{article}\n\\input{../body}\n",
+    );
+    write(
+      &src,
+      "template.tex",
+      "\\documentclass{article}\n\\begin{document}\nT.\n\\end{document}\n",
+    );
+    write(
+      root.path(),
+      "body.tex",
+      "\\begin{document}\nPaper.\n\\end{document}\n",
+    );
+    assert_eq!(find_main_tex(&src, true).unwrap(), src.join("template.tex"));
+    assert_eq!(find_main_tex(&src, false).unwrap(), src.join("main.tex"));
+  }
+
+  // A LaTeX document under a name no TeX extension covers is a candidate when no file has one: flatex's `main.flt`
+  // (1606.05250, ar5iv issue 537); a file without `\documentclass` stays none.
+  #[test]
+  fn a_latex_document_of_any_name_is_a_candidate() {
+    let doc = "% flatex input: [main.tex]\n\\documentclass{article}\n\\begin{document}\nBody.\n\\end{document}\n";
+    let sty = "\\def\\x{1}\n% \\documentclass{article} in a comment\n\\endinput\n";
+    // A tar of a `main.tex`: a 512-byte header, its name and NULs, then the file, whose second line opens the class.
+    let mut tar = b"main.tex".to_vec();
+    tar.resize(512, 0);
+    tar.extend_from_slice(
+      b"% main.tex\n\\documentclass{article}\n\\begin{document}\nT.\n\\end{document}\n",
+    );
+    let ok: &[Row<'_, &[u8]>] = &[
+      (
+        "flatex's output",
+        &[
+          ("main.flt", doc.as_bytes()),
+          (
+            "main.bbl",
+            b"\\begin{thebibliography}{1}\\end{thebibliography}\n",
+          ),
+          ("x.sty", sty.as_bytes()),
+          ("fig.png", b"\x89PNG\r\n"),
+        ],
+        "main.flt",
+      ),
+      (
+        "beside a README",
+        &[
+          ("main.flt", doc.as_bytes()),
+          ("README", b"Compile with pdflatex.\n"),
+        ],
+        "main.flt",
+      ),
+      (
+        "in a folder",
+        &[("src/paper.flt", doc.as_bytes())],
+        "src/paper.flt",
+      ),
+      (
+        "a .tex is taken first",
+        &[("main.flt", doc.as_bytes()), ("paper.tex", doc.as_bytes())],
+        "paper.tex",
+      ),
+      // Perl's fallback names come first: any other name joins only when they give no candidate.
+      (
+        "a long extension, Perl's fallback",
+        &[("paper.latex", doc.as_bytes()), ("b.flt", doc.as_bytes())],
+        "paper.latex",
+      ),
+      (
+        "no extension, Perl's fallback (0908.4110)",
+        &[("paper", doc.as_bytes()), ("a.old", doc.as_bytes())],
+        "paper",
+      ),
+      (
+        "Perl's fallback gives none",
+        &[("notes", b"Some notes.\n"), ("main.flt", doc.as_bytes())],
+        "main.flt",
+      ),
+      // A file the mouth refuses as binary is none, whatever it holds (the delta review's q5).
+      (
+        "a tar beside it (q5)",
+        &[("archive.tar", &tar), ("main.flt", doc.as_bytes())],
+        "main.flt",
+      ),
+    ];
+    for (row, files, pick) in ok {
+      let d = tempdir().unwrap();
+      for (name, body) in *files {
+        let path = d.path().join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, body).unwrap();
+      }
+      assert_eq!(
+        find_main_tex(d.path(), true).unwrap(),
+        d.path().join(pick),
+        "{row}"
+      );
+    }
+    let none: &[Row<'_, &[u8]>] = &[
+      (
+        "a style file",
+        &[("x.sty", sty.as_bytes()), ("main.bbl", b"")],
+        "No .tex files",
+      ),
+      (
+        "a PDF",
+        &[("main.flt", b"%PDF-1.4\n\\documentclass{article}\n")],
+        "No .tex files",
+      ),
+      (
+        "ignored",
+        &[
+          ("main.flt", doc.as_bytes()),
+          ("00README.XXX", b"main.flt ignore\n"),
+        ],
+        "No .tex files",
+      ),
+      ("a tar only", &[("archive.tar", &tar)], "No .tex files"),
+    ];
+    for (row, files, err) in none {
+      let d = tempdir().unwrap();
+      for (name, body) in *files {
+        std::fs::write(d.path().join(name), body).unwrap();
+      }
+      assert!(
+        find_main_tex(d.path(), true).unwrap_err().starts_with(err),
+        "{row}"
+      );
+    }
+    // A FIFO is no candidate, whatever its name: reading it would wait for a writer without end.
+    #[cfg(unix)]
+    {
+      let d = tempdir().unwrap();
+      for name in ["x.flt", "y.tex"] {
+        let made = std::process::Command::new("mkfifo")
+          .arg(d.path().join(name))
+          .status();
+        assert!(made.is_ok_and(|status| status.success()), "mkfifo {name}");
+      }
+      assert!(
+        find_main_tex(d.path(), true)
+          .unwrap_err()
+          .starts_with("No .tex files")
+      );
+      write(d.path(), "main.flt", doc);
+      assert_eq!(
+        find_main_tex(d.path(), false).unwrap(),
+        d.path().join("main.flt")
+      );
+      write(d.path(), "paper.tex", doc);
+      assert_eq!(
+        find_main_tex(d.path(), true).unwrap(),
+        d.path().join("paper.tex")
+      );
+    }
+    // Confined, a link leading out of the source is none, as for a `.tex`; unconfined it is followed.
+    #[cfg(unix)]
+    {
+      let root = tempdir().unwrap();
+      let (src, out) = (root.path().join("src"), root.path().join("out"));
+      std::fs::create_dir_all(&src).unwrap();
+      std::fs::create_dir_all(&out).unwrap();
+      write(&out, "main.flt", doc);
+      std::os::unix::fs::symlink(out.join("main.flt"), src.join("main.flt")).unwrap();
+      assert!(
+        find_main_tex(&src, true)
+          .unwrap_err()
+          .starts_with("No .tex files")
+      );
+      assert_eq!(find_main_tex(&src, false).unwrap(), src.join("main.flt"));
+    }
+  }
+
+  // A content test reads a file line by line to its decisive line, one line held at most `LINE_CAP` bytes, and the
+  // any-name pass reads `GUESS_CAP` bytes: a large non-TeX file beside the source (a sparse 384 MiB file, 4 KiB of text
+  // then zeros, one line) costs no memory of its size. Each row runs in its own child process, this test binary filtered to this test,
+  // whose peak RSS (`VmHWM`) no other test shares. Without `/proc` (no `current_exe`, no `VmHWM`) the test prints a
+  // `SKIP` line, the parent echoing each child's, and passes.
+  #[cfg(target_os = "linux")]
+  #[test]
+  fn content_tests_read_a_bounded_stream() {
+    const ROW: &str = "LATEXML_TEST_BOUNDED_STREAM_ROW";
+    const NAME: &str = "main_tex::tests::content_tests_read_a_bounded_stream";
+    let doc = "\\documentclass{article}\n\\begin{document}\nBody.\n\\end{document}\n";
+    let rows: &[(Row<'_, &str>, &str)] = &[
+      (
+        (
+          "an extension-less main, data under any name",
+          &[("paper", doc)],
+          "paper",
+        ),
+        "data.bin",
+      ),
+      (
+        (
+          "flatex's output, data under any name",
+          &[("main.flt", doc)],
+          "main.flt",
+        ),
+        "data.bin",
+      ),
+      (
+        (
+          "an extension-less main, data under no extension",
+          &[("paper", doc)],
+          "paper",
+        ),
+        "data",
+      ),
+      (
+        (
+          "a .tex main, data under .tex",
+          &[("paper.tex", doc)],
+          "paper.tex",
+        ),
+        "data.tex",
+      ),
+    ];
+    let Ok(index) = std::env::var(ROW) else {
+      let Ok(exe) = std::env::current_exe() else {
+        eprintln!(
+          "SKIP {NAME}: no current_exe (Linux reads it from /proc/self/exe); the rows are not run"
+        );
+        return;
+      };
+      for (index, ((row, ..), _)) in rows.iter().enumerate() {
+        let run = std::process::Command::new(&exe)
+          .args([NAME, "--exact", "--nocapture", "--test-threads=1"])
+          .env(ROW, index.to_string())
+          .output()
+          .unwrap();
+        let (out, err) = (
+          String::from_utf8_lossy(&run.stdout),
+          String::from_utf8_lossy(&run.stderr),
+        );
+        assert!(run.status.success(), "{row}: {out}{err}");
+        assert!(
+          out.contains("1 passed"),
+          "{row}: the child ran no test: {out}{err}"
+        );
+        for skip in err.lines().filter(|line| line.starts_with("SKIP ")) {
+          eprintln!("{skip}");
+        }
+      }
+      return;
+    };
+    let ((row, files, pick), data) = rows[index.parse::<usize>().unwrap()];
+    let peak_kib = || {
+      let status = std::fs::read_to_string("/proc/self/status").ok()?;
+      let line = status.lines().find(|l| l.starts_with("VmHWM:"))?;
+      line.split_whitespace().nth(1)?.parse::<u64>().ok()
+    };
+    let d = tempdir().unwrap();
+    for (name, body) in files {
+      write(d.path(), name, body);
+    }
+    // Text for its first block, so the any-name pass's binary test passes it to the type guess.
+    std::fs::write(d.path().join(data), "x".repeat(4096)).unwrap();
+    let big = std::fs::OpenOptions::new()
+      .write(true)
+      .open(d.path().join(data))
+      .unwrap();
+    big.set_len(384 << 20).unwrap();
+    drop(big);
+    // Reset the peak to the current RSS where Linux allows it (`clear_refs` 5); a fresh process's peak is near it anyway.
+    let _ = std::fs::write("/proc/self/clear_refs", "5");
+    let (before, start) = (peak_kib(), std::time::Instant::now());
+    let main = find_main_tex(d.path(), true).unwrap();
+    assert_eq!(main, d.path().join(pick), "{row}");
+    let (Some(before), Some(after)) = (before, peak_kib()) else {
+      eprintln!("SKIP {row}: /proc/self/status gives no VmHWM; the peak RSS is not measured");
+      return;
+    };
+    let grown = after.saturating_sub(before);
+    assert!(grown < 64 << 10, "{row}: the peak RSS grew {grown} KiB");
+    assert!(
+      start.elapsed().as_secs() < 60,
+      "{row}: {:?}",
+      start.elapsed()
+    );
   }
 
   #[test]
@@ -1160,7 +2525,7 @@ mod tests {
   /// `Warning:archive:path` and the heuristic picks the archive's own main; an entry inside it is kept, unwarned.
   #[test]
   fn readme_entries_outside_the_source_directory_are_ignored() {
-    use latexml_core::common::error::{LogStatus, get_status, log_session_warnings};
+    use latexml_core::common::error::{LogStatus, get_status, log_session_records};
     let root = tempdir().unwrap();
     let (src, out) = (root.path().join("src"), root.path().join("x"));
     std::fs::create_dir_all(src.join("sub")).unwrap();
@@ -1235,7 +2600,7 @@ mod tests {
       let main = find_main_tex(&src, true).unwrap();
       // `find_top_level_texs` reads the entries twice and warns once.
       let tops = find_top_level_texs(&src, true).unwrap();
-      log_session_warnings();
+      log_session_records();
       assert_eq!(main, src.join(pick), "{readme}: {body}");
       assert_eq!(tops, vec![main], "{readme}: {body}");
       assert_eq!(

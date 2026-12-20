@@ -1,0 +1,13 @@
+% mechanism: as split_tabular_cell_keeps_its_xml_id.tex, the box a raw `\hbox{$\vbox{\halign...}$}` makes (ytableau's
+%   shape) in `split` math
+% witness: 2606.17525
+% oracle:  pdflatex 0 errors: "x = (1, y) (1)"
+% engines: rust MAIN1399: Error:expected:id in post (html5); Perl 0 errors
+% expect:  0 errors 0 Warnings (html5); every XMRef idref names an element
+% status:  RED (MAIN1399) -> GREEN (perfect_kernel_batchrc2miscfix::a_split_table_keeps_its_id)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\begin{split}&x = (\hbox{$\vbox{\halign{#\cr $1$\cr}}$}, y)\end{split}\end{equation}
+\end{document}

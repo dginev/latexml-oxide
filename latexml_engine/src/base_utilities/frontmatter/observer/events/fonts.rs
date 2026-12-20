@@ -147,6 +147,19 @@ pub(in crate::base_utilities) fn entry_font(
   scope: &FontScope,
   events: &[Event],
 ) -> Option<Rc<Font>> {
+  let found = font_in_effect(content, base, from, scope, events)?;
+  Some(Rc::new(font_changes(&scope.root, &found)))
+}
+
+/// The font in effect at `content[from]`, whole, as [`entry_font`] reads it: a Name's run digested in it takes the
+/// switches heading the run once (`Event::lead_font`).
+pub(in crate::base_utilities) fn font_in_effect(
+  content: &[Token],
+  base: usize,
+  from: usize,
+  scope: &FontScope,
+  events: &[Event],
+) -> Option<Rc<Font>> {
   let pos = |i: usize| u16::try_from(base + i).ok();
   let printed = |p: u16| printed_by_event(events, p);
   // (a character box made from the token itself)
@@ -171,42 +184,39 @@ pub(in crate::base_utilities) fn entry_font(
       .then(|| scope.ink.whatsits.get(&p).cloned())
       .flatten()
   };
-  let found = (|| {
-    let mut depth = 0i32;
-    for (i, t) in content.iter().enumerate().skip(from) {
-      if let Some(font) = ink(i) {
-        return Some(font);
-      }
-      match t.get_catcode() {
-        Catcode::BEGIN => depth += 1,
-        Catcode::END if depth > 0 => depth -= 1,
-        _ if neutral(i) => {},
-        _ => break,
-      }
+  let mut depth = 0i32;
+  for (i, t) in content.iter().enumerate().skip(from) {
+    if let Some(font) = ink(i) {
+      return Some(font);
     }
-    // (a group closed before it sets nothing after it: passed whole; a line break prints in the font in effect there,
-    // which nothing between it and the entry switches — `\textbf{Univ A}\\ $^2$…`, `Town~\\ $^2$…`: read from its box,
-    // review rev94b r4 B1)
-    let mut depth = 0i32;
-    let start = scope.start.saturating_sub(base);
-    for i in (start..from.min(content.len())).rev() {
-      match content[i].get_catcode() {
-        Catcode::END => depth += 1,
-        Catcode::BEGIN if depth > 0 => depth -= 1,
-        _ if depth > 0 => {},
-        _ => {
-          if let Some(font) = ink(i).or_else(|| break_font(i)) {
-            return Some(font);
-          }
-          if !(content[i].get_catcode() == Catcode::BEGIN || neutral(i)) {
-            return None;
-          }
-        },
-      }
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END if depth > 0 => depth -= 1,
+      _ if neutral(i) => {},
+      _ => break,
     }
-    Some(scope.root.clone())
-  })()?;
-  Some(Rc::new(font_changes(&scope.root, &found)))
+  }
+  // (a group closed before it sets nothing after it: passed whole; a line break prints in the font in effect there,
+  // which nothing between it and the entry switches — `\textbf{Univ A}\\ $^2$…`, `Town~\\ $^2$…`: read from its box,
+  // review rev94b r4 B1)
+  let mut depth = 0i32;
+  let start = scope.start.saturating_sub(base);
+  for i in (start..from.min(content.len())).rev() {
+    match content[i].get_catcode() {
+      Catcode::END => depth += 1,
+      Catcode::BEGIN if depth > 0 => depth -= 1,
+      _ if depth > 0 => {},
+      _ => {
+        if let Some(font) = ink(i).or_else(|| break_font(i)) {
+          return Some(font);
+        }
+        if !(content[i].get_catcode() == Catcode::BEGIN || neutral(i)) {
+          return None;
+        }
+      },
+    }
+  }
+  Some(scope.root.clone())
 }
 
 /// Whether the content position `p` is printed by a mark, a line break or a separator of `events` — no switch.

@@ -1,0 +1,25 @@
+% witness: synthetic
+% oracle:  latex 0 `!`; dvips draws a box's specials each time the box is shipped out, never for one only set
+%          (tex.web §1354, §1368); dvisvgm keeps the path and shade per page (here per outermost picture)
+% engines: rust MAIN1353 E=0, nothing drawn, 14 Info:ignored:special; rust EEPICTPIC r0 E=0, "a picture." inside the
+%          picture auto-opened for the line outside
+% expect:  0 errors, 0 warnings; picture 1 empty, picture 2 one unfilled line and the triangle twice; the line outside
+%          any picture 3 Info:ignored:special, "a picture." in the paragraph
+% status:  GREEN (guard perfect_kernel_batcheepictpic::tpic_state_per_picture_and_per_copy)
+\documentclass{article}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\newsavebox\tri
+\savebox\tri{\special{pa 0 0}\special{pa 100 0}\special{pa 0 100}\special{fp}}
+\setbox0\hbox{\special{bk}}
+\begin{picture}(20,20)
+\special{sh 0.5}\special{pa 0 0}\special{pa 200 0}
+\end{picture}
+
+\begin{picture}(20,20)
+\special{pa 0 0}\special{pa 0 200}\special{fp}%
+\put(10,0){\usebox\tri}\put(0,10){\usebox\tri}
+\end{picture}
+
+Outside \special{pa 0 0}\special{pa 300 0}\special{fp}a picture.
+\end{document}

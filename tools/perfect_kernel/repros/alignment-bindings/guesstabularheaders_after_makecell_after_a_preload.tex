@@ -1,0 +1,18 @@
+% witness: issue 1393 (guessing switched back on from the document)
+% oracle:  pdflatex 0 errors: one 3x3 tabular, rule under row 1
+% engines: rust MAIN1394 under --preload=ar5iv.sty: no thead (makecell_sty.rs:57 sets GUESS_TABULAR_HEADERS false;
+%          the repeat load's `\ds@guesstabularheaders` is `\relax`); plain: thead (the option's first load)
+% expect:  thead + ltx_guessed_headers in both modes: `\lx@repeat@latexml@guesstabularheaders` (OD 1334)
+% status:  RED (MAIN1394) -> GREEN (GUESSOPTOUT)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{makecell}
+\usepackage[guesstabularheaders]{latexml}
+\begin{document}
+\begin{tabular}{lrr}
+Method & Precision & Recall\\
+\hline
+Baseline & 0.71 & 0.65\\
+Ours & 0.83 & 0.79\\
+\end{tabular}
+\end{document}

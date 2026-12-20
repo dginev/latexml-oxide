@@ -1,0 +1,14 @@
+% oracle:  pdflatex 0 errors, "x y z." with the hat and tilde under x, y: accents.sty's `\underaccent` takes amsmath's
+%          robust `\hat` (`\protect\hat␣`, amsmath.sty:758) for an accent
+% engines: rust MAIN1348 = 0 errors, the hat UNDERACCENT; with amsmath's accents robust and `\lx@if@isaccent` testing
+%          `\hat`'s own argument count, an accent over an empty nucleus under x; Perl 0.8.8 the UNDERACCENT hat
+%          (accents.sty.ltxml:39-47, its `\hat` a one-argument DefMath)
+% expect:  0 errors; <XMTok name="hat" role="UNDERACCENT"> and the tilde under the XMApp over x, y; the `.` an
+%          `\lx@underaccentset`
+% status:  GREEN (MAIN1348) -> GREEN (EQUALHATAMS); no-regression guard for the `\lx@if@isaccent` co-change
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath,accents}
+\begin{document}
+$\underaccent{\hat}{x}$ $\underaccent{\tilde}{y}$ $\underaccent{.}{z}$
+\end{document}

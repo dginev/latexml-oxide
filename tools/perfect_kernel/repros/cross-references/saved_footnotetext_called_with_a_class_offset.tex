@@ -1,0 +1,21 @@
+% A copy of the class's `\@footnotetext` (`\let`, as hyperref's `\H@@footnotetext` and footnotebackref save it) called
+% with the class's offset is the locked kernel macro: the `[…]` is dropped, the note marked `\@thefnmark`.
+% witness: none (the copy face of 2004.05631's sidenotes)
+% oracle:  pdflatex 0 `!`: "A1 B2", margin notes "1 First." and "2 Saved."
+% engines: rust MAIN1348 = 0 errors, the saved note marked "1cm"; perl not run
+% expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); marks 1 and 2
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<note mark="1" role="footnotetext" xml:id="footnotex1">First.</note>`
+% row:     has `<note mark="2" role="footnotetext" xml:id="footnotex2">Saved.</note>`
+% row:     lacks `1cm`
+\documentclass{tufte-handout}
+\makeatletter
+\let\my@footnotetext\@footnotetext
+\newcommand\mynote[1]{\stepcounter\@mpfn\protected@xdef\@thefnmark{\thempfn}\@footnotemark\my@footnotetext[1cm]{#1}}
+\makeatother
+\begin{document}
+A\sidenote{First.} B\mynote{Saved.}
+\end{document}

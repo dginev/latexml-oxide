@@ -1,0 +1,39 @@
+% witness: lipics-v2021.cls:133-160 (`\copyrightline`, the first page's footer), :727-751, :840-852 (the setters and
+%          `\@Copyright`), :437-442 (the DOI after the keywords); 1912.06110's setters (ar5iv issue 75); row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1912.06110's lipics-v2021.cls: 0 `!` lines; the footer "© Ann Able; / licensed
+%          under Creative Commons License CC-BY 4.0 / 42nd Conference on Very Important Topics (CVIT 2016). / Editors:
+%          John Q. Open and Joan R. Access; Article No. 23; pp. 23:1–23:1 / Leibniz International Proceedings in
+%          Informatics / Schloss Dagstuhl – Leibniz-Zentrum für Informatik, Dagstuhl Publishing, Germany"; "Digital Object
+%          Identifier 10.4230/LIPIcs.CVIT.2016.23" after the keywords; the short title, date, location and volume nowhere
+%          on the page; the running title and author in the page heads
+% engines: rust MAIN1368 = 0 errors; 13 document notes (runningtitle, runningauthor, copyright, editors, event-title,
+%          event-shorttitle, event-acronym, year, event-date, event-location, series-volume, articleno), a row of
+%          daggers in the HTML; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; one `copyright` pubnote holding the footer's lines as the class prints them (the page
+%          range left out), the DOI pubnote, no document note
+% status:  RED (MAIN1368) -> GREEN (LIPICSMETAMARKS)
+% preload: ar5iv.sty
+\documentclass{lipics-v2021}
+\title{T}
+\titlerunning{Short T}
+\author{Ann Able}{Uni X}{}{}{}
+\authorrunning{A. Able}
+\Copyright{Ann Able}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\EventEditors{John Q. Open and Joan R. Access}
+\EventNoEds{2}
+\EventLongTitle{42nd Conference on Very Important Topics (CVIT 2016)}
+\EventShortTitle{CVIT 2016}
+\EventAcronym{CVIT}
+\EventYear{2016}
+\EventDate{December 24--27, 2016}
+\EventLocation{Little Whinging, United Kingdom}
+\EventLogo{}
+\SeriesVolume{42}
+\ArticleNo{23}
+\begin{document}
+\maketitle
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

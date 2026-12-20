@@ -1,7 +1,10 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{atletter_group_input_catcode_leak_coverpage}
 % Mirrors CoverPage.sty:60-70 : read a @-keyword file with @ made an escape,
-% scoped inside \bgroup ... \egroup.
+% scoped inside \bgroup ... \egroup, in \IfFileExists's argument (whose
+% \def\reserved@a makes the `##1` a `#1`; at the top level it is TeX's
+% "Parameters must be numbered consecutively", tex.web §476).
+\IfFileExists{atletter_group_input_catcode_leak_coverpage.txt}{%
 \bgroup
   \catcode`\@0
   \bgroup
@@ -9,6 +12,7 @@
     \input{atletter_group_input_catcode_leak_coverpage.txt}%
   \egroup
 \egroup
+}{}
 % CoverPage.sty:77 : @ must be a letter again here.
 \define@key{cover}{title}{\gdef\CP@Title{#1}}
 \endinput

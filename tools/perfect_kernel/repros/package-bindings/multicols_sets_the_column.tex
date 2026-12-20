@@ -1,0 +1,28 @@
+% mechanism: `{multicols}{n}` sets the column (multicol.sty:286-291 `\prepare@multicols`: the line less (n-1)
+%   `\columnsep`, divided by n, is `\hsize`, `\linewidth` and `\columnwidth` in the environment's group); its heading
+%   (`#1`, :187) keeps the line; a footnote's line is the text width (:160-168 `\mult@footnotetext`). A count below 2
+%   is 2 with the package's Warning (:146-151): `\begin{multicols}{1}\W{one}\end{multicols}` at the end, the
+%   guard `multicols_of_one_column_are_two` (one 109.75 / 167.5, 1 Warning).
+% witness: synthetic (QA14K3, MULTICOLGEOM item 1)
+% oracle:  pdflatex 0 errors (multicol's "May not work with the twocolumn option" Warning, not ours), sites as
+%          linewidth/columnwidth/textwidth: body 229.5/229.5/469
+%          heading 229.5 two 109.75 note 469/469/469 nested 49.875 three 69.83333 sep 56.5 after 229.5;
+%          in a one-column article body 345 heading 345 two 167.5 note 345 nested 78.75 three 108.33333 sep 95
+%          after 345
+% engines: rust MAIN1394: the page's line everywhere (229.5 / 345); Perl: 345 everywhere
+% expect:  pdflatex's values
+% status:  RED (MAIN1394) -> GREEN (MULTICOLGEOM)
+% preload: ar5iv.sty
+\documentclass[twocolumn]{article}
+\usepackage{multicol}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+\W{body}
+\begin{multicols}{2}[\W{heading}]
+\W{two}\footnote{\W{note}}
+\begin{multicols}{2}\W{nested}\end{multicols}
+\end{multicols}
+\begin{multicols*}{3}\W{three}\end{multicols*}
+{\setlength\columnsep{30pt}\begin{multicols}{3}\W{sep}\end{multicols}}
+\W{after}
+\end{document}

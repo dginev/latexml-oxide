@@ -1,0 +1,28 @@
+% witness: none in the census; the shape of 2405.03553's hidden ends, with ink inside a mark or a box after one
+% oracle:  pdflatex 0 errors; "1: if c then", "2: a", "more" on a line of its own, "3: z", "4: if d then", "5: b",
+%          "x ▷ tail" on a line of its own, "6: while e do", "7: c", an empty frame on a line of its own, "8: y";
+%          "See there and here." -- an anchor's text and a frame are ink, so the hidden end's line keeps them
+% engines: rust ALGXRETURNEND r2: "more" and "x ▷ tail" at the end of lines 2 and 5, the empty frame deleted;
+%          MAIN1359 "more", "x ▷ tail" and the frame at the end of lines 2, 5 and 7 (no hidden-end line)
+% expect:  0 errors; the anchor holding "more", the anchor holding "x" with "▷ tail", and the framed box each on an
+%          untagged line of its own; both \hyperlink refs resolve
+% status:  RED (ALGXRETURNEND r2) -> GREEN (ALGXRETURNEND r3)
+\documentclass{article}
+\usepackage{algpseudocodex}
+\usepackage{hyperref}
+\begin{document}
+\begin{algorithmic}[1]
+\If{c}
+\State a
+\EndIf\hypertarget{t}{more}
+\State z
+\If{d}
+\State b
+\EndIf\hypertarget{u}{x}\Comment{tail}
+\While{e}
+\State c
+\EndWhile\fbox{}
+\State y
+\end{algorithmic}
+See \hyperlink{t}{there} and \hyperlink{u}{here}.
+\end{document}

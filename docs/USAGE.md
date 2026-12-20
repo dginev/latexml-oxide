@@ -41,23 +41,6 @@ bundled copy. A file of that name next to the `.tex` (or on `--path`) is used in
 over the destination's. So a reused output folder keeps the `LaTeXML.css`/`ar5iv.css` an older version wrote: delete
 the file to get the new one.
 
-## Experimental HTML5 footnote dialogs
-
-Use `--xsltparameter=BODY_FOOTNOTE_DIALOGS:1` to add links between ordinary
-paragraph footnotes and their exact markers, without moving the notes. The links
-work without JavaScript. A browser with native dialog support can enhance the
-same notes on demand; Escape or “Return to text” returns to the marker.
-
-```bash
-latexml_oxide paper.tex --destination=out/paper.html \
-  --xsltparameter=BODY_FOOTNOTE_DIALOGS:1 --xsltparameter=LATEJS:1 \
-  --css=LaTeXML-body-footnotes.css --javascript=LaTeXML-body-footnotes.js
-```
-
-Keep the footnote stylesheet even if you omit the script. This is opt-in HTML5
-only. Author, abstract, shared and caption notes, or notes already inside a
-link, keep their existing rendering, as do default HTML and other formats.
-
 ## Packages, classes and limits
 
 **Packages and classes without a LaTeXML binding are read raw** from the TeX tree (and the document's directory), as
@@ -76,6 +59,13 @@ Runaway input stops at these limits:
 
 `iflimit=0,absorblimit=0` lifts the two limits Perl leaves unset
 ([OXIDIZED_DESIGN_DIVERGENCES #1080](parity/OXIDIZED_DESIGN_DIVERGENCES.md)).
+
+**Table headers.** A tabular's header rows and columns are guessed (`<thead>`, `thead=` on the cells).
+`\usepackage[noguesstabularheaders]{latexml}` in the document or its class turns the guess off, also when a preload
+(`--preload=ar5iv.sty`) has already loaded latexml.sty; `\usepackage[guesstabularheaders]{latexml}` turns it back on
+(makecell turns it off). The document's option also wins over a preload's own
+(`--preload=[noguesstabularheaders]latexml.sty`); a second `\usepackage{latexml}` of the document's keeps its first
+one's options, as LaTeX does. `\lxTableColumnHead` and `\lxTableRowHead` mark header cells by hand.
 
 The first conversion on a TeX tree the binary has no precompiled format for builds the format once (about 10 s) and
 caches it; see [INSTALL.md](INSTALL.md#prebuilt-binaries).

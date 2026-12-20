@@ -1,0 +1,4 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PYGdefault{k}{def} \PYGdefault{n+nf}{f\PYGdefaultZus{}1}\PYGdefault{p}{():}
+    \PYGdefault{k}{return} \PYGdefault{l+m+mi}{1}
+\end{Verbatim}

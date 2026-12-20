@@ -20,8 +20,10 @@ pub fn amsa_table() -> Rc<[Option<char>]> {
     '\u{22B8}', '\u{2234}', '\u{2235}', '\u{2251}', '\u{225C}', '\u{227E}', '\u{2272}', '\u{2A85}',
     // 0x30-0x37
     '\u{2A95}', '\u{2A96}', '\u{22DE}', '\u{22DF}', '\u{227C}', '\u{2266}', '\u{2A7D}', '\u{2276}',
-    // 0x38-0x3F
-    '\u{2035}', None,       '\u{2253}', '\u{2252}', '\u{227D}', '\u{2267}', '\u{2A7E}', '\u{2277}',
+    // 0x38-0x3F: 0x39 is msam's short bar on the math axis (msam10.afm `axisshort`), the `\shortminus` of the
+    // `\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}` recipe and amsfonts' `\dabar@`: a minus, where Perl has
+    // none (OXIDIZED_DESIGN_DIVERGENCES #1317; witness 1911.08251)
+    '\u{2035}', '\u{2212}', '\u{2253}', '\u{2252}', '\u{227D}', '\u{2267}', '\u{2A7E}', '\u{2277}',
     // 0x40-0x47
     '\u{228F}', '\u{2290}', '\u{22B3}', '\u{22B2}', '\u{22B5}', '\u{22B4}', '\u{2605}', '\u{226C}',
     // 0x48-0x4F

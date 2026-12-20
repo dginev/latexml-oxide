@@ -1,0 +1,18 @@
+% witness: HEPUNITSV1 (review r1 S2): a shipped hepunits copy that loads SIunits and defines its own `\unit` keeps it,
+%          as TeX reads the copy; SIunits' own `\unit` replaces only the SIunits binding's `\let\unit\SI`
+% oracle:  TL 2025 pdflatex 0 `!` (the copy read from the document's directory): "A 5 [GeV] end."
+% engines: rust MAIN1348 the same text; HEPUNITS 8dd4ce54388 0 Errors, "5 GeV" as SIunits' quantity, the copy's
+%          `\unit` overridden
+% expect:  0 errors, 0 warnings
+% status:  RED (HEPUNITS 8dd4ce54388) -> GREEN (HEPUNITS round 2); OXIDIZED_DESIGN_DIVERGENCES #1307
+\begin{filecontents*}[force]{hepunits.sty}
+\ProvidesPackage{hepunits}[2007/09/27 a 1.x copy with its own unit]
+\RequirePackage{SIunits}
+\addunit{\GeV}{GeV}
+\DeclareRobustCommand{\unit}[2]{#1~[#2]}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+A \unit{5}{\GeV} end.
+\end{document}

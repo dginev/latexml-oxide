@@ -3,6 +3,8 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: amsbook.cls.ltxml
+  // The class's `{titlepage}` keeps the page's columns (amsbook.cls:645-647: `\clearpage` only).
+  declare_titlepage_keeps_columns();
   // amsbook.cls:58-60 (amsart.cls alike): `\@classname` is the file that loaded this class, the top of
   // `\@currnamestack` (`\@pushfilename` prepends the loader, latex.ltx); loaded by `\documentclass` that entry is
   // empty and the class names itself. Read here, in the class's own load, not in a file it loads.
@@ -53,6 +55,8 @@ LoadDefinitions!({
   RawTeX!(r"\let\lx@ams@ptsize\@ptsize");
   LoadClass!("book");
   RawTeX!(r"\let\@ptsize\lx@ams@ptsize");
+  ams_support_sty::declare_ams_normal_size()?;
+  ams_support_sty::mark_ams_class_compatibility();
   RequirePackage!("ams_support");
   // amsbook.cls:222-223: the class's own indent, 18pt, after the base class's size file.
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");

@@ -3758,6 +3758,71 @@ mod browser_render_eqn_tags {
   }
 }
 
+mod browser_render_item_tags {
+  //! Issue 1209 rendered at 1280/375 px under site stylesheets setting a line-height on `.ltx_p` (the reporter's
+  //! 1.5em, 2em, and 2em in RTL), `.ltx_para` and the page: each itemize/enumerate label (nested, custom, a tall
+  //! formula in the first line) shares its text's first baseline; a label before a display, or before a first
+  //! paragraph that makes no line and a display (`\item \mbox{} \[…\]`, `\item \hypertarget{ht}{} \begin{align}`),
+  //! keeps a line of its own, as pdflatex sets it. Opt-in and LOCAL like the guards above (Firefox too with
+  //! `LATEXML_FIREFOX`); the CI half is
+  //! `witnessed_css_delta::item_tag_first_baseline_delta_stays_present`.
+
+  const DOC: &str =
+    include_str!("../../tools/perfect_kernel/repros/lists/item_tag_first_baseline_1209.tex");
+
+  #[test]
+  fn item_tags_share_the_first_baseline() {
+    let Some(stdout) =
+      super::browser_harness::render_and_measure("1209", DOC, "measure_item_tags.js")
+    else {
+      return;
+    };
+    let v: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse JSON");
+    // Before (main 430465b5dde), Chrome: every label 3 px above its text under `.ltx_p{line-height:1.5em}`, 7 px
+    // under 2em, and the `\frac` item's 3.8 px with no site stylesheet (Firefox 0.5, 4.5 and 5.8 px).
+    for (key, run) in v.as_object().expect("engines x widths x sites") {
+      let items: Vec<(&str, Option<f64>, &str)> = run
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter(|i| i["kind"] == "li")
+        .map(|i| {
+          (
+            i["label"].as_str().unwrap(),
+            i["diff"].as_f64(),
+            i["body"].as_str().unwrap_or(""),
+          )
+        })
+        .collect();
+      let labels: Vec<&str> = items.iter().map(|i| i.0).collect();
+      assert_eq!(
+        labels,
+        [
+          "•", "•", "•", "1.", "2.", "(a)", "(b)", "•", "3.", "4.", "5.", "6.", "7.", "(x)"
+        ],
+        "the itemize/enumerate labels ({key}): {stdout}"
+      );
+      for (label, diff, body) in &items {
+        match (*label, diff) {
+          // \item \[…\], \item \mbox{} \[…\] and \item \hypertarget{ht}{} \begin{align} (a first paragraph making no
+          // line): the label a full line above the display (-17 px, Chrome and Firefox); aligned by a first baseline
+          // it slid down beside it (`4.` -7.5; `5.` 0, level with the align's row)
+          ("3." | "4." | "5.", Some(d)) => {
+            assert!(*d < -12.0, "`{label}` beside its display ({key}): {stdout}")
+          },
+          // an empty \item: a label and no body
+          ("7.", d) => assert!(d.is_none(), "the empty item has a body ({key}): {stdout}"),
+          (_, Some(d)) => assert!(
+            d.abs() <= 1.0,
+            "`{label}` is {d} px off the baseline of `{body}` ({key}): {stdout}"
+          ),
+          (_, None) => panic!("`{label}` has no body ({key}): {stdout}"),
+        }
+      }
+    }
+  }
+}
+
 mod browser_render_eqn_rows_in_cells {
   //! Issue #972 rendered at 1280/768/375 px (reporter nasser1's longtable `p{}` MWE and its siblings: a tabular `p{}`,
   //! `m{}`/`b{}` cells, `align*`/`gather*`/`eqnarray*` in a cell, a `\parbox`): a display in an inline context is written
@@ -3929,6 +3994,152 @@ mod browser_render_eqn_rows_in_cells {
         assert!(
           i.len() == 1 && o.len() == 1 && as_tall(i[0]),
           "{id}: intertext height {i:?}, outside {o:?} ({key})"
+        );
+      }
+    }
+  }
+}
+
+mod browser_render_zero_size_picture {
+  //! A picture with a zero (or sub-pixel, or negative) width or height paints: Chrome skips an outer svg it snaps to
+  //! zero size, so xfig's overlay `picture(0,0)` lost its drawing and kept the labels (2207.04521 S3.F1, 1102.4738,
+  //! 1109.1761, 1805.09284; Firefox painted it). Each of the repro's pictures draws one red 40pt line; each is drawn
+  //! and the text beside it keeps TeX's advance ("AB", "CD" touching, "G H" 10pt apart, "JI" backed up 10pt), on the
+  //! same baseline, the paragraph no taller; a centered one (a `\centering` figure, a `{center}`: 1104.2983 S1.F1,
+  //! 2012.02570, math9906017) starts its line at the middle and one alone in its paragraph at the left edge, as
+  //! before the floor; one set straight into a panel row on a row break's line keeps its zero advance, so the panel
+  //! after it stays where TeX sets it (1712.02271, 1011.3705, 1710.06074, hep-ph0106212), and one beside a panel
+  //! stays on the panel's middle (1011.3705 Ch2.S1.fig1, 1712.02271 figure3, 1805.09284). Opt-in and LOCAL like the
+  //! guards above (Firefox too with `LATEXML_FIREFOX`); the CI half is `cluster_xslt_split`
+  //! `a_zero_size_picture_is_drawn_one_pixel_wide_with_a_negative_margin`.
+
+  const DOC: &str =
+    include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_zero_size_paints.tex");
+
+  #[test]
+  fn every_picture_paints_and_keeps_its_advance() {
+    let Some(stdout) =
+      super::browser_harness::render_and_measure("ZEROPICPAINT", DOC, "measure_picture_paint.js")
+    else {
+      return;
+    };
+    let v: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse JSON");
+    let num =
+      |v: &serde_json::Value, k: &str| v[k].as_f64().unwrap_or_else(|| panic!("{k}: {stdout}"));
+    for (engine, run) in v.as_object().expect("engines") {
+      let svgs = run["svgs"].as_array().expect("svgs");
+      assert_eq!(svgs.len(), 13, "{engine}: {stdout}");
+      let around: Vec<String> = svgs[..5]
+        .iter()
+        .map(|s| {
+          format!(
+            "{}{}",
+            s["before"].as_str().unwrap(),
+            s["after"].as_str().unwrap()
+          )
+        })
+        .collect();
+      assert_eq!(around, ["AB", "CD", "GH", "IJ", "EF"], "{engine}: {stdout}");
+      // The sized 40x30 picture draws the same line: its ink is the measure.
+      let full = num(&svgs[4], "ink");
+      assert!(full > 50.0, "{engine}: the sized picture paints: {stdout}");
+      // TeX's widths 0, 0, 10pt, -10pt and 40pt at 96/72.27 px per pt.
+      for (s, want) in svgs.iter().zip([0.0, 0.0, 13.28, -13.28, 53.13]) {
+        let pair = format!(
+          "{}{}",
+          s["before"].as_str().unwrap(),
+          s["after"].as_str().unwrap()
+        );
+        assert!(
+          num(s, "ink") >= 0.8 * full,
+          "{engine} {pair}: the picture is not drawn: {stdout}"
+        );
+        assert!(
+          (num(s, "gap") - want).abs() <= 0.5,
+          "{engine} {pair}: the advance is to be {want}px: {stdout}"
+        );
+        assert_eq!(
+          num(s, "dy"),
+          0.0,
+          "{engine} {pair}: the baseline moved: {stdout}"
+        );
+      }
+      // A block picture is centered by auto margins, which a `margin-right` turns into a right alignment; the floor's
+      // 1px block sits 0.5px left of TeX's point. The drawing starts at the svg's origin (Firefox's box of a stroked
+      // line reaches a little further left).
+      for (at, row, side) in [
+        (5, "figure", "mid"),
+        (6, "center", "mid"),
+        (7, "alone", "left"),
+        (12, "past the caption", "mid"),
+      ] {
+        let s = &svgs[at];
+        assert!(
+          num(s, "ink") >= 0.8 * full,
+          "{engine} {row}: the picture is not drawn: {stdout}"
+        );
+        assert!(
+          (num(s, "svgx") - num(s, side)).abs() <= 1.0
+            && (num(s, "x") - num(s, "svgx")).abs() <= 1.0,
+          "{engine} {row}: the drawing is to start at the {side} of its block: {stdout}"
+        );
+      }
+      // A picture set straight into a panel row (a flex item) is drawn, and one on a row break's line adds nothing to
+      // its row: the 200pt panel after the overlay starts 100pt left of the middle, where TeX sets it (cd459d5e5dc's
+      // 1px wrapped it 133px right: 1712.02271 figure2's labels).
+      for (s, row) in svgs[8..12].iter().zip([
+        "labels under panels",
+        "overlay row",
+        "beside a panel",
+        "table row",
+      ]) {
+        assert!(
+          num(s, "ink") >= 0.8 * full,
+          "{engine} {row}: the picture is not drawn: {stdout}"
+        );
+      }
+      let panels = run["panels"].as_array().expect("panels");
+      assert_eq!(panels.len(), 11, "{engine}: {stdout}");
+      let wide = &panels[4];
+      assert!(
+        (num(wide, "width") - 266.67).abs() <= 0.5
+          && (num(wide, "x") - (num(wide, "mid") - 133.33)).abs() <= 1.0,
+        "{engine} overlay row: the 200pt panel is to start 100pt left of the middle: {stdout}"
+      );
+      // Beside a panel, the row's auto margins center the picture on the 40pt panel's middle, TeX's baseline: its
+      // origin there and the drawing's line 20pt (27.67px at the svg's 100dpi) above it. A `margin-top` replaces the
+      // top auto margin and lifts it to the row's top (26.65px here; 1011.3705 Ch2.S1.fig1, 1712.02271
+      // figure3, 1805.09284 S1.SS4.SSS8.fig1).
+      let (beside, panel) = (&svgs[10], &panels[5]);
+      assert!(
+        (num(beside, "origin") - num(panel, "vmid")).abs() <= 1.0
+          && (num(panel, "vmid") - num(beside, "y") - 27.67).abs() <= 1.0,
+        "{engine} beside a panel: the picture's origin is to sit at the panel's middle: {stdout}"
+      );
+      // No-regression: on a row break's (zero-height) line, after the break or before one at the run's start, the
+      // origin sits at the top of the next row's panel, as before the floor.
+      for (s, panel, row) in [
+        (&svgs[9], &panels[4], "overlay row"),
+        (&svgs[11], &panels[7], "table row"),
+      ] {
+        assert!(
+          (num(s, "origin") - num(panel, "top")).abs() <= 1.0,
+          "{engine} {row}: the picture's origin is to sit at the next panel's top: {stdout}"
+        );
+      }
+      let paras = run["paras"].as_array().expect("paras");
+      let height = |text: &str| {
+        paras
+          .iter()
+          .find(|p| p["text"] == text)
+          .map(|p| num(p, "height"))
+          .unwrap_or_else(|| panic!("{engine}: no paragraph {text}: {stdout}"))
+      };
+      for text in ["CD", "GH", "IJ"] {
+        assert_eq!(
+          height(text),
+          height("AB"),
+          "{engine} {text}: the line grew: {stdout}"
         );
       }
     }

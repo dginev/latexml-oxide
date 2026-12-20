@@ -1,0 +1,18 @@
+% witness: none (synthetic; row MINTEDAUTOGOBBLEV3; the 12 arXiv papers shipping a minted 2 copy, e.g. 2401.13772)
+% shape:   minted 2.9: the stand-in `minted.sty` beside this file, minted2.sty's name and date only
+% oracle:  minted2.sty:950-954 dedents the lines before `firstline`, the shown ones and those after `lastline` apart:
+%          "x = 1", "y = 2" flush left. pdflatex -no-shell-escape cannot run it (`[draft]{minted2}`: 0 `!`, no dedent)
+% engines: rust MAIN1368 = "x = 1", "y = 2" (minted 2's rule for every version); Perl 0.8.8: no minted binding (1 Error)
+% expect:  0 errors, 0 warnings; one listing "x = 1", "y = 2"
+% status:  GREEN on MAIN1368 and MINTEDDISPATCH (no-regression, the pair of minted_v3_autogobble_dedents_the_whole_body);
+%          guard perfect_kernel_batchminteddispatch::minted_v2_autogobble_dedents_the_shown_lines
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[autogobble,firstline=2]{python}
+def f():
+    x = 1
+    y = 2
+\end{minted}
+\end{document}

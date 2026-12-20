@@ -8,7 +8,7 @@
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
     <picture height="38.10" width="81.86" xml:id="p1.pic1">
-      <svg:svg height="38.10" overflow="visible" style="vertical-align:-4.727627638218659px" version="1.1" viewBox="-6.62 4.73 81.86 38.10" width="81.86">
+      <svg:svg height="2.754em" overflow="visible" style="font-size:1rem;vertical-align:-0.342em" version="1.1" viewBox="-6.62 4.73 81.86 38.10" width="5.916em">
         <svg:g transform="matrix(1 0 0 -1 -6.6220864263893215 38.09551884561583) translate(-6.62,0)">
           <svg:g transform="translate(6.62,0) translate(0,-4.73)">
             <svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><Math mode="inline" tex="\textstyle{A}" text="A" xml:id="p1.pic1.m1">
@@ -34,7 +34,7 @@
   </para>
   <para xml:id="p2">
     <picture height="104.47" width="161.23" xml:id="p2.pic1">
-      <svg:svg height="104.47" overflow="visible" style="vertical-align:-94.32216130699115px" version="1.1" viewBox="9.63 94.32 161.23 104.47" width="161.23">
+      <svg:svg height="7.55em" overflow="visible" style="font-size:1rem;vertical-align:-6.817em" version="1.1" viewBox="9.63 94.32 161.23 104.47" width="11.652em">
         <svg:g transform="matrix(1 0 0 -1 9.629189003152241 104.46926659034696) translate(9.63,0)">
           <svg:g transform="translate(-9.63,0) translate(4.15,0) translate(0,-3.46)">
             <svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.79em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.96"><Math mode="inline" tex="\textstyle{U}" text="U" xml:id="p2.pic1.m1">
@@ -179,7 +179,7 @@
             <XMTok meaning="equals" role="RELOP">=</XMTok>
             <XMTok font="italic" role="UNKNOWN">x</XMTok>
             <XMText><picture height="62.06" width="73.11" xml:id="S0.Ex1.m1.1">
-                <svg:svg height="62.06" overflow="visible" style="vertical-align:-51.91178544190838px" version="1.1" viewBox="9.59 51.91 73.11 62.06" width="73.11">
+                <svg:svg height="4.485em" overflow="visible" style="font-size:1rem;vertical-align:-3.752em" version="1.1" viewBox="9.59 51.91 73.11 62.06" width="5.284em">
                   <svg:g transform="matrix(1 0 0 -1 9.590762275473052 62.0588907252642) translate(0,3.46) translate(9.59,0)">
                     <svg:g transform="translate(-9.34,0) translate(4.15,0) translate(0,-3.46)">
                       <svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.75em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="10.38"><Math mode="inline" tex="\textstyle{A}" text="A" xml:id="S0.Ex1.m1.pic1.m1">

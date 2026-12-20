@@ -1,0 +1,28 @@
+% witness: none in the census; the shape of 2405.03553's hidden ends, with a mark after one
+% oracle:  pdflatex 0 errors; "1: if c then", "2: a", "3: z", "4: if d then", "5: b ▷ tail", "6: while e do", "7: c",
+%          a 30pt gap, "8: y"; "See there and here." -- a \hypertarget sets no ink, so the hidden end's line takes
+%          no space and a right \Comment after it still sets on the line above; picture(10,30) sets a 30pt line
+% engines: rust ALGXRETURNEND r1: an empty unnumbered line holding each anchor (u's with "▷ tail"), the picture
+%          deleted; MAIN1359 the anchors and the picture on the line above (no hidden-end line)
+% expect:  0 errors; anchor t ends line 2, anchor u and "▷ tail" end line 5, the picture on an untagged line of its own;
+%          both \hyperlink refs resolve
+% status:  RED (ALGXRETURNEND r1) -> GREEN (ALGXRETURNEND r2)
+\documentclass{article}
+\usepackage{algpseudocodex}
+\usepackage{hyperref}
+\begin{document}
+\begin{algorithmic}[1]
+\If{c}
+\State a
+\EndIf\hypertarget{t}{}
+\State z
+\If{d}
+\State b
+\EndIf\hypertarget{u}{}\Comment{tail}
+\While{e}
+\State c
+\EndWhile\begin{picture}(10,30)\end{picture}
+\State y
+\end{algorithmic}
+See \hyperlink{t}{there} and \hyperlink{u}{here}.
+\end{document}

@@ -1,0 +1,53 @@
+% witness: issue 1209 (the reporter's enumerate under a site `.ltx_p{line-height:1.5em}`); synthetic siblings for the other shapes
+% mechanism: an item's tag is an inline-block beside its paragraph's inline-block, which LaTeXML.css set at the top of
+%   the line; a line-height on .ltx_p (or a tall formula in the first line) moves the paragraph's first baseline down
+%   inside it but not the tag, which rode above the text (3 px under 1.5em, 7 px under 2em; 3.8 px beside \frac).
+%   The paragraph now aligns by its first baseline (baseline-source:first), the tag on it; one whose first .ltx_p
+%   makes no line keeps the top, else the display's row would be the first baseline: an empty .ltx_p (\mbox{} before
+%   a display) or one holding only an empty anchor (\hypertarget{ht}{} before an align).
+% oracle:  pdflatex 0 errors; every label on its item's first baseline; the labels of the display, of the \mbox{}
+%          and of the \hypertarget{ht}{} before a display on a line of their own
+% engines: rust (Chrome, Firefox) before: the labels 3 px / 7 px above under .ltx_p{line-height:1.5em / 2em}; after: 0;
+%          the \hypertarget{ht}{} label 0 px (Chrome, Firefox) beside the align's row under the first-baseline rule, -17 now;
+%          the description labels (dt floats) stay above under a line-height on .ltx_p alone (ITEMTAGDESC)
+% expect:  0 errors, 0 warnings; each itemize/enumerate label within 1 px of its text's first baseline under any
+%          site line-height (cluster_cli::browser_render_item_tags)
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\begin{document}
+Itemize:
+\begin{itemize}
+\item Relevance of the first item
+\item A long item whose text runs over several lines so that the first line and the later lines can be told apart in
+  the rendering of this page, and wraps more than once in a narrow window.
+\item First paragraph of a two-paragraph item.
+
+Second paragraph of it.
+\end{itemize}
+Enumerate:
+\begin{enumerate}
+\item Relevance
+\item Outer item with a nested list
+  \begin{enumerate}
+  \item Inner first
+  \item Inner second
+    \begin{itemize}
+    \item Innermost
+    \end{itemize}
+  \end{enumerate}
+\item \[ E = mc^2 \]
+  after a display
+\item \mbox{} \[ a = b \]
+\item \hypertarget{ht}{} \begin{align} x &= y \end{align}
+\item Tall math first $\displaystyle\frac{a}{b}$ in the line
+\item
+\item[(x)] Custom label
+\end{enumerate}
+Description:
+\begin{description}
+\item[Alpha] The first term
+\item[A much longer label] Its body text runs on
+\end{description}
+\end{document}

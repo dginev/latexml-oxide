@@ -245,6 +245,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     package::doublespace_sty::load_definitions,
   ),
   ("ed", "sty", package::ed_sty::load_definitions),
+  ("eepic", "sty", package::eepic_sty::load_definitions),
   ("elsart", "cls", package::elsart_cls::load_definitions),
   ("elsart1p", "cls", package::elsart_cls::load_definitions),
   ("elsart3p", "cls", package::elsart_cls::load_definitions),
@@ -665,6 +666,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("amsa", "fontmap", package::amsa_fontmap::load_definitions),
   ("amsb", "fontmap", package::amsb_fontmap::load_definitions),
   ("u", "fontmap", package::u_fontmap::load_definitions),
+  ("mda", "fontmap", package::mda_fontmap::load_definitions),
+  ("mdb", "fontmap", package::mdb_fontmap::load_definitions),
   ("ding", "fontmap", package::ding_fontmap::load_definitions),
   (
     "dingbat",
@@ -725,8 +728,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("picins", "sty", package::picins_sty::load_definitions),
   ("utf8", "def", package::utf8_def::load_definitions),
   // Perl utf8x.def.ltxml L18: "Note: this is a copy of utf8.def.ltxml
-  // for now" — dispatch utf8x to the same loader.
-  ("utf8x", "def", package::utf8_def::load_definitions),
+  // for now" — the utf8 loader, then utf8x.def's own additions.
+  ("utf8x", "def", package::utf8x_def::load_definitions),
   ("tcilatex", "tex", package::tcilatex_tex::load_definitions),
   ("textcase", "sty", package::textcase_sty::load_definitions),
   ("citesort", "sty", package::citesort_sty::load_definitions),

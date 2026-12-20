@@ -1,0 +1,37 @@
+% witness: none (synthetic; the `\newminted` class of 2104.01661, row NEWMINTEDREPEATBEGIN)
+% shape:   the guard runs it beside minted_3_7/minted.sty, minted 3.7.0's stand-in (the binding follows the loaded minted's
+%          date, OXIDIZED_DESIGN_DIVERGENCES #157)
+% oracle:  fvextra.sty:496-519 `\FVExtraReadOArgBeforeVEnv` reads a verbatim environment's optional argument, then the
+%          rest of the line, and discards that rest with "Package fvextra Error: Discarded invalid text …"; after a
+%          `\begin` line ending in `%` the rest is the body's first line, whatever it holds. pdflatex -no-shell-escape
+%          with `\usepackage[verbatim]{minted}`: three such Errors; "x = 1", "y = 2", "kept = 3" printed, the two body
+%          lines naming `\begin{pythoncode}` and "junk" dropped
+% engines: rust MAIN1348 = 2 errors, 1 warning: both lines naming `\begin{pythoncode}` dropped as `\begin` lines, the
+%          spaced `\begin {pythoncode} junk` line printed as code; Perl 0.8.8: no minted binding (2 errors, `\newminted`
+%          and `{pythoncode}` undefined)
+% expect:  1 error (fvextra's, for "junk" on the `\begin` line), 2 warnings (a commented `\begin` line's next line is
+%          kept); listings "\begin{pythoncode}" + "x = 1", "# opens with \begin{pythoncode}" + "y = 2",
+%          "kept = 3" (content first, OD #61 ex-#521)
+% status:  RED (MAIN1348) -> GREEN (MINTEDREP); guard
+%          perfect_kernel_batchmintedrep::newminted_begin_line_is_told_by_its_line
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\newminted{python}{}
+\begin{document}
+A
+\begin{pythoncode}%
+\begin{pythoncode}
+x = 1
+\end{pythoncode}
+B
+\begin{pythoncode}[escapeinside=||]% note
+# opens with \begin{pythoncode}
+y = 2
+\end{pythoncode}
+C
+\begin {pythoncode} junk
+kept = 3
+\end{pythoncode}
+D
+\end{document}

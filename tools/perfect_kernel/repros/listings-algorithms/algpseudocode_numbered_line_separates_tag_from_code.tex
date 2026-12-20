@@ -1,0 +1,21 @@
+% witness: 2203.07814 ("1:for each problem p" in the HTML; the PDF reads "1: for each")
+% oracle:  pdflatex 0 errors; "1: return x", "2: y <- 2", then "x", "2: y" (every second
+%          line numbered)
+% engines: rust MAIN1337 = the line's number runs into its code ("1:return x"): the XSLT drops the tags' whitespace
+%          (OXIDIZED_DESIGN_DIVERGENCES #1298) and nothing else separates them; Perl and 0.8.0 keep the whitespace,
+%          one space under the stylesheet's white-space:nowrap
+% expect:  0 errors; each numbered ltx_listingline div holds its number span, one space, then the code; an
+%          unnumbered line has no number span and no space
+% status:  RED (MAIN1337) -> GREEN (ALGTAGGAP r1)
+\documentclass{article}
+\usepackage{algpseudocode}
+\begin{document}
+\begin{algorithmic}[1]
+\State return x
+\State $y\gets 2$
+\end{algorithmic}
+\begin{algorithmic}[2]
+\State x
+\State y
+\end{algorithmic}
+\end{document}

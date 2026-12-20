@@ -1,0 +1,10 @@
+% witness: none in the census (german zref-clever); the language path of zref-clever.sty:874-975, 5110-5150
+% oracle:  pdflatex 0 errors (two runs); "Siehe Abschnitt 1 und Abschnitte 1 und 2."
+% engines: rust MAIN1348 = "Siehe ?? und ?? und ??."; Perl 0.8.8 Error:undefined:\zcref
+% expect:  0 errors; german's names are per declension variant (`N-Name-sg`) and capitalised (`allcaps`)
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER)
+\documentclass{article}\usepackage[ngerman]{babel}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}\section{B}\label{sec:b}
+Siehe \zcref{sec:a} und \zcref{sec:a,sec:b}.
+\end{document}

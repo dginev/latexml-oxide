@@ -1,0 +1,20 @@
+% witness: HEPUNITSV1 (review r2 S1; DG 2026-12-17): in the era-unknown reading SIunits' `\unit{<number>}{<unit>}`
+%          is taken only where the first argument holds a digit token, so a unit with no digit followed by a braced
+%          text group is siunitx 3's one-argument `\unit` and the group stays text: a literal unit, `\mathrm`, `\,`, a
+%          paper's macro; a digit in a unit's exponent (`\metre^{2}`) or a `{}` after one stays siunitx's too
+% oracle:  TL 2025 pdflatex 1 `!` (siunitx's `\mathrm` in text, D): "A km/s for x > 0 B km/s see Ref. [1] C km/s bold
+%          text D GeV x E GeV x F GeV x G cm−2 s−1 here H m2 see, end."; pdflatex with hepunits 1.1.1 beside it 85 `!`:
+%          each a quantity ("f orx¿0", "seeRef", "boldtext"), the errors from G on
+% engines: rust MAIN1348 the TL 2025 text; HEPUNITS round 2 0 Errors, 2 Warnings, "km/s [for]x¿0" (the formula lost),
+%          the cite and `\textbf` in math, D-F "GeV [x]" without the unit's meaning
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`); the TL 2025 text
+% status:  RED (HEPUNITS round 2) -> GREEN (HEPUNITS round 3); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\newcommand\myGeV{\GeV}
+\newcommand\lumi{\unit{cm^{-2}s^{-1}}}
+\begin{document}
+A \unit{km/s} {for $x>0$} B \unit{km/s} {see Ref.~\cite{k}} C \unit{km/s} {\textbf{bold} text}
+D \unit{\mathrm{GeV}} {x} E \unit{\,GeV} {x} F \unit{\myGeV} {x} G \lumi{} here H \unit{\metre^{2}} {see}, end.
+\begin{thebibliography}{9}\bibitem{k} K. Ref.\end{thebibliography}
+\end{document}

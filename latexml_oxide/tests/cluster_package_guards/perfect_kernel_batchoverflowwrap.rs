@@ -85,7 +85,7 @@ fn lstlisting_breaklines_marks_the_listing() {
 
 /// The raw markup of the first `<div>` whose start tag begins `<div{start}`, nested divs included, unnormalized: the
 /// whitespace between its children is what the test reads.
-fn raw_div<'a>(html: &'a str, start: &str) -> &'a str {
+pub(super) fn raw_div<'a>(html: &'a str, start: &str) -> &'a str {
   let begin = html.find(&format!("<div{start}")).expect(start);
   let mut depth = 0;
   let mut at = begin;

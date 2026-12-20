@@ -1,0 +1,24 @@
+% mechanism: a document's argument-taking `\@maketitle` under article's `\maketitle` (nothing replays it) is deposited
+%   with an empty argument; there it errs and leaves a group open. The deposit is dropped for its error, and now so are
+%   the groups and the local definitions it left open
+% witness: 2605.25168 (the class shape: maketitle_argument_deposit_dropped_for_an_error_leaves_no_group_open.tex)
+% oracle:  pdflatex 0 errors: "T A Subtitle Written Here Hi"; BEFORE=[1][undefined] AFTER=[1][undefined] (article's
+%          `\maketitle` hands `\fi` to the argument; "(\end occurred when \iffalse on line 10 was incomplete)")
+% engines: rust MAIN1399: Warning "Attempt to end document with open groups", AFTER=[2][macro:->]; Perl never deposits
+% expect:  0 errors, 1 Warning (frontmatter:unclaimed: the subtitle, lost with the deposit); AFTER=[1][undefined];
+%          the title once; the body paragraph "Hi"
+% status:  RED (MAIN1399) -> GREEN (perfect_kernel_batchrc2miscfix::a_dropped_title_page_deposit_closes_what_it_opened)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\@maketitle#1{\begingroup\def\mtarg@lang{#1}\def\mtarglang{#1}%
+  \ifx\mtarg@lang\@empty\@latex@error{No language}\@ehc\else\endgroup\fi
+  \par{\centering\@title\par}\textit{A Subtitle Written Here}\par}
+\makeatother
+\title{T}\author{A}
+\begin{document}
+\makeatletter\typeout{BEFORE=[\the\currentgrouplevel][\meaning\mtarglang]}\makeatother
+\maketitle
+\makeatletter\typeout{AFTER=[\the\currentgrouplevel][\meaning\mtarglang]}\makeatother
+Hi
+\end{document}

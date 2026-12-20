@@ -1,0 +1,22 @@
+% mechanism: a runaway limit raised in a title-page run the real document never makes (here the `\@maketitle`
+%   deposit, `sect05.rs` `run_title_page_deposit`, title fields nulled; Perl never runs it) is the run's, caught by
+%   a binding or not: dropped with the run (`TitleRunStart::ran_away`), as the title-page check drops its own (user
+%   rulings 2026-10-19, 2026-12-18). Here color.sty's binding catches the loop of `\color[\loopy]` (color_sty.rs).
+% witness: synthetic (review REV_FATALBACKSTOP B1)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!` lines, "Text" (the loop needs the emptied title)
+% engines: MAIN1370: 0/0/0, title, author, "Text"; FATALBACKSTOP 943b64bdfe4: Fatal:Timeout:PushbackLimit, 39 bytes
+% expect:  0 errors, 0 warnings, no Fatal; title "X", author "A", the paragraph "Text"
+% status:  GREEN (FATALBACKSTOP r1; guard perfect_kernel_batchfatalbackstop::a_title_page_runs_runaway_is_its_own)
+\begin{filecontents*}[overwrite]{dephealthy.cls}
+\LoadClass{article}
+\RequirePackage{color}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\def\@maketitle{\newpage\ifx\@title\@empty\color[\loopy]{1,0,0}\fi\par}
+\end{filecontents*}
+\documentclass{dephealthy}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

@@ -1,0 +1,21 @@
+% witness: none (a {quote}, an element but no box, holding a \STATE inside {algorithmic})
+% oracle:  pdflatex 0 errors; "1: Before quote;", the indented "Inside one;" (the quote's list prints no label; the
+%          counter steps), "3: After quote;"
+% engines: rust MAIN1337 2 errors (<ltx:listingline> isn't allowed in <ltx:quote>; Closing tag ltx:quote whose open
+%          descendents do not auto-close); perl not run
+% expect:  0 errors, 0 warnings; line 2 in a listing of its own inside the quote (tagged 2:, where TeX prints none:
+%          row ALGQUOTELABEL)
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\begin{document}
+\begin{algorithmic}[1]
+\STATE Before quote;
+\begin{quote}
+\STATE Inside one;
+\end{quote}
+\STATE After quote;
+\end{algorithmic}
+\end{document}

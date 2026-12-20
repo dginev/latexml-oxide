@@ -1,0 +1,26 @@
+% witness: ar5iv 117, 2105.02156 (`\DeclareSymbolFont{pxfontssymbolsC}{U}{pxsyc}{m}{n}`, `\Coloneqq` at 70, 6 grammar
+%          displays); the families of txfonts (`txsyc`) and kpfonts' light option (`jkplsyc`) share the layout, but
+%          slot 38 (`notgreaterorless`) is ≸ in txsyc and ≹ in jkplsyc; 106 (`squarebackslash`) is ⧅
+% oracle:  pdflatex 0 `!`; ⩴ ≅ ≠ ⟦ ⟐, `\colonapprox`'s colon-tilde pair, then ≸ ≹ ⧅ (rendered)
+% engines: rust MAIN1368 = 0 errors, 6 U+FFFD, a Warning per symbol font
+% expect:  0 errors 0 warnings; ⩴ ≅ ≠ ⟦ ⟐; `\txcolonapprox` its pair :≈ (the family's multichar table); ≸ ≹ ⧅
+% status:  RED (MAIN1368) -> GREEN (FONTMAPS); `\txcolonapprox` RED (MAIN1375, U+FFFD) -> GREEN (FONTMAPS2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareSymbolFont{pxfontssymbolsC}{U}{pxsyc}{m}{n}
+\DeclareMathSymbol{\Coloneqq}{\mathrel}{pxfontssymbolsC}{70}
+\DeclareSymbolFont{txC}{U}{txsyc}{m}{n}
+\DeclareMathSymbol{\txcong}{\mathrel}{txC}{27}
+\DeclareMathSymbol{\txllbracket}{\mathopen}{txC}{126}
+\DeclareMathSymbol{\txcolonapprox}{\mathrel}{txC}{13}
+\DeclareMathSymbol{\txngtrless}{\mathrel}{txC}{38}
+\DeclareMathSymbol{\txboxbslash}{\mathbin}{txC}{106}
+\DeclareSymbolFont{kpC}{U}{jkplsyc}{m}{n}
+\DeclareMathSymbol{\kpneq}{\mathrel}{kpC}{44}
+\DeclareMathSymbol{\kpDiamonddot}{\mathord}{kpC}{144}
+\DeclareMathSymbol{\kpngtrless}{\mathrel}{kpC}{38}
+\begin{document}
+$e \Coloneqq x \mid e\,e$ and $a \txcong b \kpneq c$, $\txllbracket$ $\kpDiamonddot$, $x \txcolonapprox y$
+$a \txngtrless b$ $a \kpngtrless b$ $a \txboxbslash b$
+\end{document}

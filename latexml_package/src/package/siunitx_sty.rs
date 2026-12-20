@@ -39,12 +39,31 @@ fn read_si_declare_cs() -> Result<Token> {
 macro_rules! six_log_error {
   ($category:expr_2021, $object:expr_2021, $msg:expr_2021) => {
     emit_error(
-      &format!("{}", $category), &format!("{}", $object), &format!("{}", $msg))
+      &format!("{}", $category), &format!("{}", $object),
+      &format!("{}{}", $msg, ::latexml_core::common::error::location_line()))
   };
   ($category:expr_2021, $object:expr_2021, $fmt:expr_2021, $($arg:tt)+) => {
     emit_error(
-      &format!("{}", $category), &format!("{}", $object), &format!($fmt, $($arg)+))
+      &format!("{}", $category), &format!("{}", $object),
+      &format!("{}{}", format!($fmt, $($arg)+), ::latexml_core::common::error::location_line()))
   };
+}
+
+/// Run the binding's copy of siunitx's own unit declarations as siunitx reads them, in expl3 files where a space or
+/// line end is ignored (`siunitx.sty:50` `\ProvidesExplPackage`, `siunitx-version-1.cfg:16` `\ProvidesExplFile`):
+/// `\gmol` is "g-mol", not "g - mol" (KNOWN_PERL_ERRORS #1483). A document's declarations keep their spaces.
+fn six_raw_declarations(text: &str) -> Result<()> {
+  let saved = [' ', '\r'].map(|c| (c, lookup_catcode(c)));
+  for (c, _) in saved {
+    assign_catcode(c, Catcode::IGNORE, None);
+  }
+  let result = raw_tex(text);
+  for (c, catcode) in saved {
+    if let Some(catcode) = catcode {
+      assign_catcode(c, catcode, None);
+    }
+  }
+  result
 }
 
 //======================================================================
@@ -1163,9 +1182,12 @@ enum SixParseResult {
   Empty,
 }
 
-fn six_parse_number(expr: &Tokens) -> SixParseResult {
+/// Perl siunitx.sty.ltxml:402-413. The expansion is partial, where Perl's :406 (and :420) `Expand` is full (the
+/// rows note SIXEXPANDPARTIAL); its `Err` propagates, as Perl has no `eval`: a loop's Fatal stops the reading
+/// (Common/Error.pm:315).
+fn six_parse_number(expr: &Tokens) -> Result<SixParseResult> {
   if six_get_bool_sym(six_pin!("parse-numbers")) {
-    let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+    let expanded = do_expand_partially(expr.clone())?;
     let mut tokens = six_apply_mathligatures(expanded.unlist());
     let result = six_postprocess(six_match_number(&mut tokens));
     if !tokens.is_empty() {
@@ -1179,20 +1201,21 @@ fn six_parse_number(expr: &Tokens) -> SixParseResult {
         "Not matched in \\num: {}",
         leftover
       );
-      return SixParseResult::Raw(expr.clone());
+      return Ok(SixParseResult::Raw(expr.clone()));
     }
-    match result {
+    Ok(match result {
       Some(n) => SixParseResult::Parsed(n),
       None => SixParseResult::Raw(expr.clone()),
-    }
+    })
   } else {
-    SixParseResult::Raw(expr.clone())
+    Ok(SixParseResult::Raw(expr.clone()))
   }
 }
 
-fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
+/// Perl siunitx.sty.ltxml:415-442; the expansion's `Err` propagates, as in [`six_parse_number`].
+fn six_parse_numbers(expr: &Tokens) -> Result<Vec<SixParseResult>> {
   if six_get_bool_sym(six_pin!("parse-numbers")) {
-    let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+    let expanded = do_expand_partially(expr.clone())?;
     let mut tokens = six_apply_mathligatures(expanded.unlist());
     let mut results = Vec::new();
     loop {
@@ -1225,9 +1248,9 @@ fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
         "Not matched in \\num: {}",
         leftover
       );
-      return vec![SixParseResult::Raw(expr.clone())];
+      return Ok(vec![SixParseResult::Raw(expr.clone())]);
     }
-    results
+    Ok(results)
   } else {
     let mut results = Vec::new();
     let mut current = Vec::new();
@@ -1243,7 +1266,7 @@ fn six_parse_numbers(expr: &Tokens) -> Vec<SixParseResult> {
     if !current.is_empty() {
       results.push(SixParseResult::Raw(Tokens::new(current)));
     }
-    results
+    Ok(results)
   }
 }
 
@@ -2104,15 +2127,6 @@ fn six_parse_units(defns: Vec<SixUnitDefn>) -> Vec<SixUnit> {
 
 /// Format a single unit
 fn six_format_1unit(unit: &SixUnit) -> Tokens {
-  // Resolve presentations: replace unit/prefix CS references with their final text
-  let pre_resolved = unit
-    .prefix
-    .as_ref()
-    .map(|p| resolve_unit_presentation(&p.presentation));
-  let u_resolved = unit
-    .unit
-    .as_ref()
-    .map(|u| resolve_unit_presentation(&u.presentation));
   let mut p = unit
     .prepower
     .as_ref()
@@ -2132,18 +2146,17 @@ fn six_format_1unit(unit: &SixUnit) -> Tokens {
   // Perl siunitx.sty.ltxml:976-1000: the qualifier by `qualifier-mode` — a subscript, brackets
   // or text beside the unit, or (`phrase`/`space`) folded into the unit's presentation with the
   // prefix, bracketed when the unit carries a power. The binding dropped it (RUST-ONLY).
-  let tokenize_pres = |txt: &str| mouth::tokenize(TeXString::assembled(txt.to_string())).unlist();
   let mathrm = |inner: Vec<Token>| {
     let mut t = vec![T_CS!("\\mathrm"), T_BEGIN!()];
     t.extend(inner);
     t.push(T_END!());
     t
   };
-  let mut prefix_pres: Option<Vec<Token>> = pre_resolved.as_deref().map(tokenize_pres);
-  let mut unit_pres: Option<Vec<Token>> = u_resolved.as_deref().map(tokenize_pres);
+  let mut prefix_pres: Option<Vec<Token>> = unit.prefix.as_ref().map(six_parsed_presentation);
+  let mut unit_pres: Option<Vec<Token>> = unit.unit.as_ref().map(six_parsed_presentation);
   let mut qualifier: Option<Vec<Token>> = None;
   if let Some(q) = unit.qualifier.as_ref() {
-    let q_pres = tokenize_pres(&resolve_unit_presentation(&q.presentation));
+    let q_pres = six_parsed_presentation(q);
     match six_get_choice_sym(six_pin!("qualifier-mode")).as_str() {
       "subscript" => {
         let mut t = vec![T_SUB!(), T_BEGIN!()];
@@ -2200,22 +2213,8 @@ fn six_format_1unit(unit: &SixUnit) -> Tokens {
     },
   );
 
-  // Build presentation: \mathrm{resolved prefix + resolved unit}.
-  //
-  // Use `mouth::tokenize` (re-parses through the std catcode table)
-  // rather than `ExplodeText!` (turns every char into an OTHER token).
-  // For a prefix like `\micro` whose `resolve_unit_presentation` returns
-  // the string "\SIUnitSymbolMicro", `ExplodeText!` would produce 17
-  // literal OTHER tokens (\, S, I, U, n, i, t, S, y, m, b, o, l, M,
-  // i, c, r, o), losing CS-ness and rendering as the literal text
-  // `\SIUnitSymbolMicro` in the math output. With `mouth::tokenize`
-  // we get a single CS token that downstream digestion can re-expand
-  // to the µ glyph. Witness: 1410.8171 used to render `\SI{0,1}{\micro
-  // \kelvin}` as the literal text `\SIUnitSymbolMicroK` in math.
-  // Prefix and unit are tokenized separately (same as pre_resolved /
-  // u_resolved are computed separately), so the prefix→unit boundary
-  // is preserved at the Token level even though both strings happen
-  // to be ASCII.
+  // Build presentation: \mathrm{prefix + unit}, each its Tokens (`six_parsed_presentation`): `\micro`'s
+  // `\SIUnitSymbolMicro` stays a control sequence, µ (1410.8171 once printed `\SIUnitSymbolMicroK`).
   let mut pres_inner = Vec::new();
   pres_inner.extend(prefix_pres.unwrap_or_default());
   pres_inner.extend(unit_pres.unwrap_or_default());
@@ -2505,18 +2504,22 @@ fn six_parse_literalunits(expr: &Tokens) -> Tokens {
 /// For mixed content (\pi . \mm . \mrad), resolves \lx@six@unitobject tokens
 /// to their \mathrm{presentation} BEFORE falling to literalunits, while the
 /// siunitx_macros mapping is still active.
-fn six_process_units(expr: &Tokens) -> Tokens {
-  let expanded = do_expand_partially(expr.clone()).unwrap_or_else(|_| expr.clone());
+///
+/// The expansion's Fatal propagates (Perl siunitx.sty.ltxml:1132 has no `eval`): a unit that loops in TeX,
+/// `\DeclareSIUnit{\lps}{\loopy}`, stops the reading. 2507.15382's `\DeclareSIUnit{\gbps}{G\acl{bit}/s}` looped only
+/// in our emulation, from a full expansion of acro's protected `\acl` (fixed by SIUNITROBUST).
+fn six_process_units(expr: &Tokens) -> Result<Tokens> {
+  let expanded = do_expand_partially(expr.clone())?;
   if let Some(defns) = six_convert_units_from_tokens(&expanded)
     && !defns.is_empty()
   {
     let units = six_parse_units(defns);
-    return six_format_units(&units);
+    return Ok(six_format_units(&units));
   }
   // Fallback: resolve any \lx@six@unitobject tokens to their presentation
   // while the siunitx_macros mapping is still active, then parse as literal.
   let resolved = six_resolve_unit_objects(&expanded);
-  six_parse_literalunits(&resolved)
+  Ok(six_parse_literalunits(&resolved))
 }
 
 /// Replace \lx@six@unitobject{name} tokens with \mathrm{presentation} tokens.
@@ -2593,8 +2596,9 @@ fn six_resolve_unit_objects(tokens: &Tokens) -> Tokens {
               // prepower/postpower presentations like `^{3}` (from `\cubic`)
               // bare, which the math digester then sees as a second
               // superscript on the preceding atom (driver: 2304.12803).
+              // The unit commands in it are units, as siunitx's literal path reads them (`six_literal_presentation`).
               let mut item = vec![T_CS!("\\mathrm"), T_BEGIN!()];
-              item.extend(pres.unlist());
+              item.extend(six_literal_presentation(&pres));
               item.push(T_END!());
               push_item(&mut result, &mut pending_power, item);
             }
@@ -2812,9 +2816,17 @@ fn decode_unit_defn_from_encoded_sym(
   encoded_sym: ::latexml_core::common::arena::SymStr,
 ) -> Option<SixUnitDefn> {
   // Fast path: cache hit by the encoded string's SymStr.
+  // The declaration's Tokens, where it kept them (`assign_unit_mapping`), stand for the encoded text.
+  let declared = match lookup_mapping_sym(pin!("siunitx_presentations"), name) {
+    Some(Stored::Tokens(tokens)) => Some(tokens),
+    _ => None,
+  };
   if let Some(cached) = UNIT_DEFN_CACHE.with(|c| c.borrow().get(&encoded_sym).cloned()) {
     let mut defn = cached;
     defn.name = name.to_string();
+    if let Some(tokens) = declared {
+      defn.presentation = tokens;
+    }
     return Some(defn);
   }
 
@@ -2842,6 +2854,10 @@ fn decode_unit_defn_from_encoded_sym(
     })
   })?;
   UNIT_DEFN_CACHE.with(|c| c.borrow_mut().insert(encoded_sym, defn.clone()));
+  let mut defn = defn;
+  if let Some(tokens) = declared {
+    defn.presentation = tokens;
+  }
   Some(defn)
 }
 
@@ -2895,6 +2911,33 @@ fn register_unit_macro_name(name: &str) {
   }
 }
 
+/// Record a declared unit, prefix, power or qualifier: its encoded string, and its presentation as the declaration read
+/// it, Tokens, as Perl keeps it (siunitx.sty.ltxml:1347-1349). The string's copy, read again under the document's
+/// catcodes, took a package's `@` command for `\@` and letters: hepunits' `\eVc{\@eVoverc}` (hepunits.sty:112-120)
+/// printed "GeVoverc" (2211.02491).
+fn assign_unit_mapping(name: &str, encoded: String, presentation: Option<&Tokens>) {
+  assign_mapping("siunitx_macros", name, Some(Stored::from(encoded)));
+  assign_mapping(
+    "siunitx_presentations",
+    name,
+    presentation.map(|p| Stored::Tokens(p.clone())),
+  );
+}
+
+/// The presentation of the declared unit `name` (encoded as `encoded`): its declaration's Tokens, or, for a builtin
+/// declared by its encoding alone, the encoding's text.
+fn unit_presentation_tokens(name: &str, encoded: &str) -> Tokens {
+  match lookup_mapping_sym(pin!("siunitx_presentations"), name) {
+    Some(Stored::Tokens(tokens)) => tokens,
+    _ => Tokenize!(TeXString::assembled(
+      encoded.split('|').nth(1).unwrap_or("").to_string()
+    )),
+  }
+}
+
+/// Is siunitx loaded as its v2 release (`six_v2_release_requested`)?
+fn six_v2() -> bool { lookup_bool("lx@six@v2") }
+
 fn append_name_list(key: &str, name: &str) {
   let existing = with_value(key, |v| v.map(|s| s.to_string()).unwrap_or_default());
   let new = if existing.is_empty() {
@@ -2922,6 +2965,10 @@ fn six_command_create() -> Result<()> {
   for name in names.split(',').filter(|name| !name.is_empty()) {
     let cs = T_CS!(&format!("\\{name}"));
     if has_meaning(&cs) && !x_equals(&cs, &relax) {
+      // the binding's own outside-a-unit `\per`, `\of`, … stands where siunitx leaves the command free
+      if x_equals(&cs, &T_CS!(&format!("\\lx@six@outside@{name}"))) {
+        assign_mapping("siunitx_free_units", name, Some(true));
+      }
       continue;
     }
     let mut error = Expandable::new(
@@ -2932,8 +2979,25 @@ fn six_command_create() -> Result<()> {
     )?;
     error.is_protected = true;
     install_definition(error, None);
+    // a unit command `six_parsed_presentation` resolves
+    assign_mapping("siunitx_free_units", name, Some(true));
   }
   Ok(())
+}
+
+/// siunitx leaves its symbolic unit commands `\per`, `\of`, `\highlight`, `\tothe`, `\raiseto` undefined in the
+/// preamble and makes each one still free (`\cs_if_free:N`) `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378,
+/// siunitx-v2.sty:4264-4268, :7632-7633), so a preamble `\newcommand\per` is the document's everywhere. A free one
+/// gets the binding's meaning outside a unit (content first) and counts as free in a v3 unit body
+/// (`six_command_create`).
+fn six_symbolic_create() {
+  let relax = T_CS!("\\relax");
+  for name in ["highlight", "of", "tothe", "raiseto", "per"] {
+    let cs = T_CS!(&format!("\\{name}"));
+    if !has_meaning(&cs) || x_equals(&cs, &relax) {
+      let_i(&cs, &T_CS!(&format!("\\lx@six@outside@{name}")), None);
+    }
+  }
 }
 
 /// Define a macro dynamically (CS, no params, expansion tokens)
@@ -2943,99 +3007,146 @@ fn define_macro_simple(cs: Token, expansion: Tokens) -> Result<()> {
   Ok(())
 }
 
-/// Resolve unit presentation: if the presentation contains CS tokens that are
-/// known unit macros, replace them with their stored presentation text.
-/// E.g., \DeclareSIUnit \metre { \meter } → resolve \meter → "m"
-fn resolve_unit_presentation(pres: &Tokens) -> String {
-  resolve_unit_presentation_within(pres, &mut Vec::new())
+/// Resolve unit presentation: each control sequence that is a declared unit is replaced by its own presentation,
+/// resolved in turn. E.g., \DeclareSIUnit \metre { \meter } → resolve \meter → "m".
+fn resolve_unit_presentation(pres: &Tokens) -> Tokens {
+  resolve_unit_presentation_within(pres, &mut Vec::new(), false)
 }
 
-/// [`resolve_unit_presentation`] inside the units being resolved (`within`). A control sequence after a backquote is
-/// a character code, which TeX reads unexpanded (tex.web §442), and a unit inside its own presentation is itself:
-/// both stay as written (atlaspackage.sty:225-227 `\DeclareSIUnit[number-unit-product={}]\%{\char`\%}`, which
-/// recursed until the stack overflowed; 2504.05919). The text is read again as TeX (`six_format_1unit`), so a
-/// control word kept as written is ended by a space where a letter follows (tex.web §356: a letter would continue
-/// its name): `\char`\a b` is "ab", not `\char`\ab`, and `\textmu m` (`\DeclareSIUnit\um{\textmu m}`, or a
-/// unit `m` resolved after it) is µm, not an undefined `\textmum`.
-fn resolve_unit_presentation_within(pres: &Tokens, within: &mut Vec<String>) -> String {
-  // Append `text`, separated by a space from a control word it would otherwise continue.
-  fn push_text(
-    result: &mut String,
-    ends_control_word: &mut bool,
-    text: &str,
-    is_control_word: bool,
-  ) {
-    if *ends_control_word && text.starts_with(|c: char| c.is_ascii_alphabetic()) {
-      result.push(' ');
-    }
-    result.push_str(text);
-    *ends_control_word = is_control_word || (*ends_control_word && text.is_empty());
-  }
-  let mut result = String::new();
-  let mut ends_control_word = false;
+/// [`resolve_unit_presentation`] inside the units being resolved (`within`); a character code (tex.web §442) and a unit
+/// inside its own body stay as written (atlaspackage.sty:225-227 recursed until the stack overflowed; 2504.05919).
+/// `after_group`: a v3 unit body typeset after its unit group, where a unit command the document defined is its own
+/// (OXIDIZED_DESIGN_DIVERGENCES #1325).
+fn resolve_unit_presentation_within(
+  pres: &Tokens,
+  within: &mut Vec<String>,
+  after_group: bool,
+) -> Tokens {
+  let mut result = Vec::new();
   let mut after_backquote = false;
-  for tok in pres.unlist_ref() {
+  for &tok in pres.unlist_ref() {
     let char_code = std::mem::replace(
       &mut after_backquote,
-      tok.get_catcode() == Catcode::OTHER && tok.to_string() == "`",
+      tok.get_catcode() == Catcode::OTHER && tok.text == pin!("`"),
     );
-    if tok.get_catcode() == Catcode::CS {
+    if tok.get_catcode() == Catcode::CS && !char_code {
       let cs_name = tok.to_string();
       let unit_name = cs_name.trim_start_matches('\\');
-      // Look up in siunitx_macros mapping
-      if !char_code
-        && !within.iter().any(|name| name == unit_name)
+      // one the document left free is kept as its unit, with no Error: pdflatex's Error needs siunitx's symbolic
+      // test on the body as written and nested unit arguments skipped (row SIUNITFREEUNITERR; 2305.00635, 2510.24199)
+      let defined =
+        after_group && lookup_mapping_sym(pin!("siunitx_free_units"), unit_name).is_none();
+      if !within.iter().any(|name| name == unit_name)
+        && !defined
         && let Some(Stored::String(encoded)) = lookup_mapping_sym(pin!("siunitx_macros"), unit_name)
       {
-        let encoded_str = with(encoded, |s| s.to_string());
-        let parts: Vec<&str> = encoded_str.splitn(4, '|').collect();
-        if parts.len() >= 2 {
-          let pres = parts[1];
-          // If the presentation itself contains backslashes, try to resolve recursively
-          let resolved = if pres.contains('\\') {
-            let sub = Tokenize!(TeXString::assembled(pres.to_string()));
-            within.push(unit_name.to_string());
-            let sub_resolved = resolve_unit_presentation_within(&sub, within);
-            within.pop();
-            sub_resolved
-          } else {
-            pres.to_string()
-          };
-          let is_control_word = ends_with_control_word(&resolved);
-          push_text(
-            &mut result,
-            &mut ends_control_word,
-            &resolved,
-            is_control_word,
-          );
-          continue;
-        }
+        let sub = with(encoded, |encoded| {
+          unit_presentation_tokens(unit_name, encoded)
+        });
+        within.push(unit_name.to_string());
+        result.extend(resolve_unit_presentation_within(&sub, within, false).unlist());
+        within.pop();
+        continue;
       }
-      // Not a unit macro — keep as-is
-      let is_control_word =
-        unit_name.chars().all(|c| c.is_ascii_alphabetic()) && !unit_name.is_empty();
-      push_text(
-        &mut result,
-        &mut ends_control_word,
-        &cs_name,
-        is_control_word,
-      );
-    } else if tok.get_catcode() != Catcode::SPACE {
-      push_text(&mut result, &mut ends_control_word, &tok.to_string(), false);
     }
+    result.push(tok);
   }
-  result
+  Tokens::new(result)
 }
 
-/// Does `text` (TeX source) end with a control word — a backslash and one or more letters?
-fn ends_with_control_word(text: &str) -> bool {
-  let letters = text.len()
-    - text
-      .trim_end_matches(|c: char| c.is_ascii_alphabetic())
-      .len();
-  letters > 0
-    && text[..text.len() - letters].ends_with('\\')
-    && !text[..text.len() - letters - 1].ends_with('\\')
+/// The presentation of `unit` as siunitx's parsed path typesets it ([`six_format_1unit`]); its body is not only units
+/// (the collapse declined). v3 stores such a body as written and typesets it after the unit group
+/// (siunitx.sty:6668-6676 `\__siunitx_unit_parse_unit:Nn`, :6768-6799), where a unit command means what the document
+/// gives it: pdflatex errs on `\DeclareSIUnit\cmw{\centi\metre\,\ce{H2O}}` and drops "cm" (2003.10405); here the
+/// unit is kept, with no Error (row SIUNITFREEUNITERR). v2 typesets with every unit command let to its literal
+/// (siunitx-v2.sty:4839-4840, :4864-4865): "cm H2O", 0 errors.
+fn six_parsed_presentation(unit: &SixUnitDefn) -> Vec<Token> {
+  if six_v2() {
+    six_literal_presentation(&unit.presentation)
+  } else {
+    resolve_unit_presentation_within(&unit.presentation, &mut Vec::new(), true).unlist()
+  }
+}
+
+/// A presentation as siunitx's literal path typesets it: each unit command in it is its literal, as v3's
+/// `\protected@edef` with the units mapped reads it (siunitx.sty:6771-6772, :6805-6836) and v2's lets (above). Under
+/// v2 a unit command reached through another command is a unit too (`\lx@six@literal@units`): hepunits'
+/// `\eVc{\@eVoverc}`, whose `\@eVoverc` uses `\eV` (hepunits.sty:112-120), is "GeV/c" (2211.02491).
+fn six_literal_presentation(pres: &Tokens) -> Vec<Token> {
+  let resolved = resolve_unit_presentation(pres).unlist();
+  let reached = if six_v2() {
+    six_units_reached(&resolved)
+  } else {
+    Some(Vec::new())
+  };
+  if reached.as_ref().is_some_and(Vec::is_empty) {
+    return resolved;
+  }
+  let mut scoped = vec![
+    T_CS!("\\begingroup"),
+    T_CS!("\\lx@six@literal@units"),
+    T_BEGIN!(),
+  ];
+  // `*`: every unit
+  scoped.extend(Explode!(
+    &reached.map_or_else(|| "*".to_string(), |names| names.join(","))
+  ));
+  scoped.push(T_END!());
+  scoped.extend(resolved);
+  scoped.push(T_CS!("\\endgroup"));
+  scoped
+}
+
+/// The unit commands that the commands left in a v2 unit's presentation reach through their macro bodies and argument
+/// defaults, and the units those reach in turn: `\lx@six@literal@units` lets only these (letting every unit cost 4.9 %
+/// on 406 `\micro` uses); `None`, every unit, past a macro whose body is code.
+fn six_units_reached(tokens: &[Token]) -> Option<Vec<String>> {
+  // the control sequences of `list`, but a character code's (tex.web §442)
+  fn commands(list: &[Token], pending: &mut Vec<Token>) {
+    let backquote = |t: &Token| t.get_catcode() == Catcode::OTHER && t.text == pin!("`");
+    let mut after_backquote = false;
+    for tok in list {
+      if tok.get_catcode() == Catcode::CS && !after_backquote {
+        pending.push(*tok);
+      }
+      after_backquote = backquote(tok);
+    }
+  }
+  let mut reached = Vec::new();
+  let mut seen: Vec<Token> = Vec::new();
+  let mut pending: Vec<Token> = Vec::new();
+  commands(tokens, &mut pending);
+  while let Some(tok) = pending.pop() {
+    if seen.contains(&tok) {
+      continue;
+    }
+    if seen.len() > 256 {
+      return None;
+    }
+    seen.push(tok);
+    let name = tok.to_string();
+    let name = name.trim_start_matches('\\');
+    if let Some(Stored::String(encoded)) = lookup_mapping_sym(pin!("siunitx_macros"), name) {
+      reached.push(name.to_string());
+      let presentation = with(encoded, |encoded| unit_presentation_tokens(name, encoded));
+      commands(presentation.unlist_ref(), &mut pending);
+    } else if let Some(Stored::Expandable(defn)) = lookup_meaning(&tok) {
+      match defn.get_expansion() {
+        Some(ExpansionBody::Tokens(body)) => commands(body.unlist_ref(), &mut pending),
+        Some(ExpansionBody::Closure(_)) => return None,
+        None => {},
+      }
+      for parameter in defn
+        .get_parameters()
+        .map_or(&[][..], |p| p.get_parameters())
+      {
+        for default in &parameter.extra {
+          commands(default.unlist_ref(), &mut pending);
+        }
+      }
+    }
+  }
+  Some(reached)
 }
 
 /// Build expansion tokens: \lx@six@unitobject{name}
@@ -3054,7 +3165,7 @@ fn make_unitobject_expansion(name: &str) -> Tokens {
 fn declare_si_power(cs: &Token, power: &Tokens, kind: &str) -> Result<()> {
   let name = cs.to_string().trim_start_matches('\\').to_string();
   let encoded = format!("{kind}|^{{{power}}}|{power}");
-  assign_mapping("siunitx_macros", &name, Some(Stored::from(encoded)));
+  assign_unit_mapping(&name, encoded, None);
   register_unit_macro_name(&name);
 
   define_macro_simple(
@@ -3097,6 +3208,7 @@ LoadDefinitions!({
   key_options_processed()?;
   // Read before the loads below: a `\RequirePackage` in them records its own (empty) release request.
   let v2_release = six_v2_release_requested();
+  assign_value("lx@six@v2", v2_release, Some(Scope::Global));
   RequirePackage!("expl3");
   RequirePackage!("xcolor");
   RequirePackage!("amstext");
@@ -3306,10 +3418,17 @@ LoadDefinitions!({
       .map(|s| !s.to_string().trim().is_empty())
       .unwrap_or(false);
     if v1_compat || alsoload {
-      RawTeX!(SIX_LOAD_COMPAT1);
+      six_raw_declarations(SIX_LOAD_COMPAT1)?;
     }
+    six_symbolic_create();
     if six_get_bool_sym(six_pin!("free-standing-units")) {
       six_enable_unit_macros(six_get_bool_sym(six_pin!("overwrite-functions")));
+      // a free-standing unit is its unit wherever it is typeset (`six_parsed_presentation`)
+      for_each_unit_macro_name(|name| {
+        if x_equals(&T_CS!(&format!("\\{name}")), &T_CS!(&format!("\\lx@six@{name}"))) {
+          assign_mapping("siunitx_free_units", name, Some(false));
+        }
+      });
     }
     six_command_create()?;
   });
@@ -3327,6 +3446,48 @@ LoadDefinitions!({
   // control flow. Structural adaptation — audit flags last-binding-wins.
   DefPrimitive!("\\lx@six@unitobject{}", "");
   DefPrimitive!("\\lx@six@unitobject@arg{}{}", "");
+  // Perl's fallback (siunitx.sty.ltxml:1212-1223, `protected`): a unit object typeset prints its presentation, or "??".
+  // Bound to `\lx@six@unitobject` only inside `\lx@six@literal@units`.
+  DefMacro!("\\lx@six@unitobject@typeset{}", sub[(name)] {
+    let name = name.to_string();
+    Ok(match lookup_mapping_sym(pin!("siunitx_macros"), &name) {
+      Some(Stored::String(encoded)) => {
+        let pres = with(encoded, |encoded| unit_presentation_tokens(&name, encoded));
+        let mut tks = vec![T_CS!("\\mathrm"), T_BEGIN!()];
+        tks.extend(pres.unlist());
+        tks.push(T_END!());
+        Tokens::new(tks)
+      },
+      _ => Tokens!(T_OTHER!("??")),
+    })
+  }, protected => true);
+  DefMacro!("\\lx@six@unitobject@arg@typeset{}{}", sub[(name, data)] {
+    let name = name.to_string();
+    Ok(match lookup_mapping_sym(pin!("siunitx_macros"), &name) {
+      Some(Stored::String(encoded)) => {
+        let mut tks = with(encoded, |encoded| unit_presentation_tokens(&name, encoded)).unlist();
+        tks.push(T_BEGIN!());
+        tks.extend(data.unlist());
+        tks.push(T_END!());
+        Tokens::new(tks)
+      },
+      _ => Tokens!(T_OTHER!("??")),
+    })
+  }, protected => true);
+  // siunitx v2 typesets a unit with each unit command let to its literal (siunitx-v2.sty:4839-4840, :4864-4865), so a
+  // unit command inside another command in a unit's body prints its unit (`six_literal_presentation`), in this group;
+  // the units it reaches (`six_units_reached`) are let.
+  DefPrimitive!("\\lx@six@literal@units{}", sub[(names)] {
+    let names = names.to_string();
+    if names == "*" {
+      six_enable_unit_macros(true);
+    }
+    for name in names.split(',').filter(|name| !name.is_empty() && *name != "*") {
+      let_i(&T_CS!(&format!("\\{name}")), &T_CS!(&format!("\\lx@six@{name}")), None);
+    }
+    let_i(&T_CS!("\\lx@six@unitobject"), &T_CS!("\\lx@six@unitobject@typeset"), None);
+    let_i(&T_CS!("\\lx@six@unitobject@arg"), &T_CS!("\\lx@six@unitobject@arg@typeset"), None);
+  });
 
   // Collapsible unit object: if presentation expands to unit objects, pass them through.
   // Otherwise fall back to \lx@six@unitobject{name}.
@@ -3347,9 +3508,10 @@ LoadDefinitions!({
       fn drop(&mut self) { COLLAPSING_UNITS.with(|units| { units.borrow_mut().pop(); }); }
     }
     let _collapsing = CollapsingGuard;
-    // Fully expand the presentation data (not just partially)
-    // This resolves the chain: \meter → \lx@six@meter → collapsible{meter}{m} → unitobject{meter}
-    let expanded = do_expand(data_toks)?;
+    // Expand partially under `\@unexpandable@protect`, as siunitx.sty:6596-6613's `\protected@edef` test (Perl :1230
+    // `ExpandPartially` keeps `\protect`=`\relax`): a protected, robust or optional-argument command stops the collapse
+    // (2507.15382, 2606.10708, 2003.10405, 2211.02491; KNOWN_PERL_ERRORS #1475, OXIDIZED_DESIGN_DIVERGENCES #1318).
+    let expanded = with_unexpandable_protect(|| do_expand_partially(data_toks))?;
     let toks = expanded.unlist();
     let mut result: Vec<Token> = Vec::new();
     let mut i = 0;
@@ -3420,7 +3582,7 @@ LoadDefinitions!({
     // not an undefined `\textmum`; `\char`\a b` is "ab").
     let pres_str = presentation.clone().untex();
     let encoded = format!("unit|{}", pres_str);
-    assign_mapping("siunitx_macros", &name, Some(Stored::from(encoded)));
+    assign_unit_mapping(&name, encoded, Some(&presentation));
     register_unit_macro_name(&name);
 
     // Define \lx@six@<name> → expands to \lx@six@unitobject@collapsible{name}{presentation}
@@ -3449,7 +3611,7 @@ LoadDefinitions!({
 
     let pres_str = presentation.clone().untex();
     let encoded = format!("prefix|{}|{}|10", pres_str, power);
-    assign_mapping("siunitx_macros", &name, Some(Stored::from(encoded)));
+    assign_unit_mapping(&name, encoded, Some(&presentation));
     register_unit_macro_name(&name);
 
     // Perl L1264: Uses collapsible form for prefix declarations
@@ -3507,7 +3669,7 @@ LoadDefinitions!({
     let newcs_name = format!("\\lx@six@{name}");
 
     let encoded = format!("qualifier|{}", qualifier.clone().untex());
-    assign_mapping("siunitx_macros", &name, Some(Stored::from(encoded)));
+    assign_unit_mapping(&name, encoded, Some(&qualifier));
     register_unit_macro_name(&name);
 
     define_macro_simple(T_CS!(&newcs_name), make_unitobject_expansion(&name))?;
@@ -3525,7 +3687,7 @@ LoadDefinitions!({
     let newcs_name = format!("\\lx@six@{name}");
 
     let encoded = format!("prefix|{}|{}|2", presentation.clone().untex(), power);
-    assign_mapping("siunitx_macros", &name, Some(Stored::from(encoded)));
+    assign_unit_mapping(&name, encoded, Some(&presentation));
     register_unit_macro_name(&name);
 
     define_macro_simple(T_CS!(&newcs_name), make_unitobject_expansion(&name))?;
@@ -3554,7 +3716,7 @@ LoadDefinitions!({
       ("of", "qualifier|\\mathrm"),
     ];
     for (name, encoded) in &builtins {
-      assign_mapping("siunitx_macros", name, Some(Stored::from(encoded.to_string())));
+      assign_unit_mapping(name, encoded.to_string(), None);
       register_unit_macro_name(name);
     }
   });
@@ -3613,7 +3775,7 @@ LoadDefinitions!({
   DefMacro!("\\num OptionalKeyVals:SIX {}", sub[(kv, number_arg)] {
     let number_tokens = number_arg;
     six_begin_processing(kv.as_ref());
-    let parsed = six_parse_number(&number_tokens);
+    let parsed = six_parse_number(&number_tokens)?;
     let formatted = six_font_number(six_format_number(&parsed, 0));
     let result = six_wrap(formatted);
     six_end_processing();
@@ -3624,7 +3786,7 @@ LoadDefinitions!({
   DefMacro!("\\numlist OptionalKeyVals:SIX {}", sub[(kv, numbers_arg)] {
     let numbers = numbers_arg;
     six_begin_processing(kv.as_ref());
-    let parsed = six_parse_numbers(&numbers);
+    let parsed = six_parse_numbers(&numbers)?;
     let formatted: Vec<Tokens> = parsed.iter().map(|p| six_format_number(p, 0)).collect();
     let list = six_format_list(false, formatted);
     let result = six_wrap(list);
@@ -3637,8 +3799,8 @@ LoadDefinitions!({
     let first = first_arg;
     let last = last_arg;
     six_begin_processing(kv.as_ref());
-    let f = six_format_number(&six_parse_number(&first), 0);
-    let l = six_format_number(&six_parse_number(&last), 0);
+    let f = six_format_number(&six_parse_number(&first)?, 0);
+    let l = six_format_number(&six_parse_number(&last)?, 0);
     let result = six_wrap(six_format_range(false, f, l));
     six_end_processing();
     Ok(result)
@@ -3649,7 +3811,7 @@ LoadDefinitions!({
     let expr = expr_arg;
     six_begin_processing(kv.as_ref());
 
-    let mut items = six_parse_numbers(&expr);
+    let mut items = six_parse_numbers(&expr)?;
     // Pad to 3 components so degree/minute/second indices are addressable.
     while items.len() < 3 {
       items.push(SixParseResult::Empty);
@@ -3760,7 +3922,7 @@ LoadDefinitions!({
     let units = units_arg;
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     six_enable_unit_macros(true);
-    let funits = six_wrap(six_process_units(&units));
+    let funits = six_wrap(six_process_units(&units)?);
     six_end_processing();
     Ok(funits)
   });
@@ -3790,15 +3952,16 @@ LoadDefinitions!({
     let number = number_arg;
     let units = units_arg;
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
-    let fnumber = six_font_number(six_format_number(&six_parse_number(&number), 0));
+    let fnumber = six_font_number(six_format_number(&six_parse_number(&number)?, 0));
     six_enable_unit_macros(true);
     // An empty pre-unit, `\SI{7}[]{\metre}`, prints nothing (siunitx's `\IfNoValueF` sees a value,
     // but its unit is empty).
     let fpre = pre_arg
       .filter(|pre| pre.unlist_ref().iter().any(|t| t.get_catcode() != Catcode::SPACE))
-      .map(|pre| i_wrap(None, six_process_units(&pre)));
+      .map(|pre| six_process_units(&pre).map(|units| i_wrap(None, units)))
+      .transpose()?;
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
-    let funits = i_wrap(None, six_process_units(&units));
+    let funits = i_wrap(None, six_process_units(&units)?);
     let quantity = six_format_infix(times, None, None, vec![fnumber, funits]);
     let result = six_wrap(match fpre {
       Some(fpre) => Tokens::new(fpre.unlist().into_iter().chain(quantity.unlist()).collect()),
@@ -3815,10 +3978,10 @@ LoadDefinitions!({
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
     let mode = six_get_choice_sym(six_pin!("list-units"));
-    let items: Vec<Tokens> = six_parse_numbers(&numbers).iter()
+    let items: Vec<Tokens> = six_parse_numbers(&numbers)?.iter()
       .map(|p| six_format_number(p, 0)).collect();
     six_enable_unit_macros(true);
-    let funits = six_process_units(&units);
+    let funits = six_process_units(&units)?;
     let result = if mode == "repeat" {
       let items_with_units: Vec<Tokens> = items.iter()
         .map(|item| six_format_infix(times.clone(), None, None, vec![item.clone(), funits.clone()]))
@@ -3841,10 +4004,10 @@ LoadDefinitions!({
     six_begin_processing_for_units(kv.as_ref(), Some(&units));
     let times = six_get_op_sym(&[("role", Tokenize!("MULOP")), ("meaning", Tokenize!("times"))], six_pin!("number-unit-product"));
     let mode = six_get_choice_sym(six_pin!("range-units"));
-    let fnumber = six_format_number(&six_parse_number(&first), 0);
-    let lnumber = six_format_number(&six_parse_number(&last), 0);
+    let fnumber = six_format_number(&six_parse_number(&first)?, 0);
+    let lnumber = six_format_number(&six_parse_number(&last)?, 0);
     six_enable_unit_macros(true);
-    let funits = six_process_units(&units);
+    let funits = six_process_units(&units)?;
     let result = if mode == "repeat" {
       let fn_with = six_format_infix(times.clone(), None, None, vec![fnumber, funits.clone()]);
       let ln_with = six_format_infix(times, None, None, vec![lnumber, funits]);
@@ -4034,7 +4197,7 @@ LoadDefinitions!({
     if tokens.last().map(|t| *t == T_CS!("\\lx@column@trimright")).unwrap_or(false) {
       tokens.pop();
     }
-    let result = six_process_units(&Tokens::new(tokens));
+    let result = six_process_units(&Tokens::new(tokens))?;
     let mut post: Vec<Token> = Vec::new();
     let mut pre_out: Vec<Token> = Vec::new();
     // Perl L1479-1481: color wraps EVERYTHING (`{\color{c}` at the FRONT).
@@ -4261,7 +4424,7 @@ LoadDefinitions!({
   //======================================================================
   // Unit declarations
   //======================================================================
-  RawTeX!(r#"
+  six_raw_declarations(r#"
 \DeclareSIUnit \kilogram { \kilo \gram }
 \DeclareSIUnit \meter    { m }
 \DeclareSIUnit \metre    { \meter }
@@ -4353,11 +4516,11 @@ LoadDefinitions!({
 \DeclareSIPostPower \cubed   { 3 }
 \DeclareSIPrePower  \Square  { 2 }
 \DeclareSIPrePower  \ssquare { 2 }
-"#);
+"#)?;
 
   //======================================================================
   // Abbreviation units (from siunitx-abbreviations.cfg)
-  RawTeX!(r#"
+  six_raw_declarations(r#"
 \DeclareSIUnit \A  { \ampere }
 \DeclareSIUnit \pA { \pico \ampere }
 \DeclareSIUnit \nA { \nano \ampere }
@@ -4457,7 +4620,7 @@ LoadDefinitions!({
 \DeclareBinaryPrefix \yobi { Yi } { 80 }
 \DeclareSIUnit \bit  { bit }
 \DeclareSIUnit \byte { B }
-"#);
+"#)?;
 
   // Version-1 compatibility units (siunitx-version-1.cfg). Activated by
   // the `version-1-compatibility` package option. The v1.cfg file
@@ -4468,7 +4631,7 @@ LoadDefinitions!({
   // DeclareSIUnit set above, so the cost is just a few extra entries.
   // Driver: 2007.02084 \cubiccentimetre R=1 → R=0. Their commands are not siunitx's (`six_command_create`).
   assign_value("lx@six@surplus@units", true, None);
-  RawTeX!(r#"
+  six_raw_declarations(r#"
 \DeclareSIUnit \BAR        { \bar }
 \DeclareSIUnit \bbar       { \bar }
 \DeclareSIUnit \Day        { \day }
@@ -4528,14 +4691,16 @@ LoadDefinitions!({
 \DeclareSIUnit \attobarn   { \atto \barn }
 \DeclareSIUnit \zeptobarn  { \zepto \barn }
 \DeclareSIUnit \yoctobarn  { \yocto \barn }
-"#);
+"#)?;
   assign_value("lx@six@surplus@units", false, None);
 
-  DefMacro!("\\highlight{}", "#1");
-  DefMacro!("\\of{}", "(#1)");
-  DefMacro!("\\tothe{}", "\\textsuperscript{#1}");
-  DefMacro!("\\raiseto{}", "\\textsuperscript{#1}");
-  DefMacro!("\\per", "/");
+  // The meanings outside a unit `six_symbolic_create` gives `\highlight`, `\of`, `\tothe`, `\raiseto`, `\per` where the
+  // document leaves them free at `\begin{document}`.
+  DefMacro!("\\lx@six@outside@highlight{}", "#1");
+  DefMacro!("\\lx@six@outside@of{}", "(#1)");
+  DefMacro!("\\lx@six@outside@tothe{}", "\\textsuperscript{#1}");
+  DefMacro!("\\lx@six@outside@raiseto{}", "\\textsuperscript{#1}");
+  DefMacro!("\\lx@six@outside@per", "/");
 
   // Restore `~` to its normal ACTIVE (13) catcode after the expl3-backed
   // load. siunitx is an expl3 package; `\RequirePackage{expl3}` (above) plus

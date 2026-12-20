@@ -40,6 +40,9 @@ pub(crate) fn def_math_upright_greek(cs: &str, present: &str) -> Result<()> {
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("amssymb");
+  // txfonts.sty:102: `AMSb` is txsyb, which draws ⪷/⪸ at 118/119 the other way round from amssymb's msbm, so a raw
+  // `\DeclareMathSymbol{…}{AMSb}{118}` prints what the font draws (u_fontmap.rs).
+  RawTeX!(r"\DeclareSymbolFont{AMSb}{U}{txsyb}{m}{n}");
   // txfonts.sty:920 `\DeclareRobustCommand*{\varmathbb}[1]{…}`: a blackboard alphabet of its
   // own (the txfonts shapes), not a copy of `\mathbb`, which a document may already have
   // `\renewcommand`ed to `\varmathbb`. amsmath's binding used to `\let` it to the `\mathbb`
@@ -73,8 +76,10 @@ pub fn def_txfonts_symbols() -> Result<()> {
   def_math_sym("\\medbullet", "\u{26AB}\u{FE0E}", Some("BINOP"), None)?;
   def_math_sym("\\boxast", "\u{29C6}", None, None)?;
   def_math_sym("\\boxbar", "\u{25EB}", None, None)?;
-  def_math_sym("\\boxbslash", "\u{29C4}", None, None)?;
-  def_math_sym("\\boxslash", "\u{29C5}", None, None)?;
+  // txfonts.sty:723,725 `squarebackslash` at 106, `squareslash` at 108 (as newtx and pxfonts draw them); Perl swaps
+  // the pair (KNOWN_PERL_ERRORS #1476).
+  def_math_sym("\\boxbslash", "\u{29C5}", None, None)?;
+  def_math_sym("\\boxslash", "\u{29C4}", None, None)?;
   def_math_sym("\\circleddot", "\u{2299}", None, None)?;
   def_math_sym("\\circledminus", "\u{2296}", None, None)?;
   def_math_sym("\\circledplus", "\u{2295}", None, None)?;
@@ -191,6 +196,8 @@ pub fn def_txfonts_symbols() -> Result<()> {
   def_math_sym("\\ngg", "\u{226B}\u{0338}", Some("RELOP"), None)?;
   DefMath!("\\ngtrapprox", "\u{2A86}\u{0338}",
     meaning => "not-greater-than-nor-approximately-equals", role => "RELOP");
+  // ≸ and ≹ swapped against the names (unicode-math-table.tex:448-449) are what txfonts, pxfonts and newtx draw
+  // at symbolsC 38/39 (txsyc_fontmap.rs).
   DefMath!("\\ngtrless", "\u{2278}",
     meaning => "not-greater-than-nor-less-than", role => "RELOP");
   DefMath!("\\ngtrsim", "\u{2275}",

@@ -332,6 +332,15 @@ struct BibciteDatum {
 }
 
 impl BibciteDatum {
+  /// Whether the entry has nothing to show for the field citation's `role` ([`field_label_show`]).
+  fn lacks(&self, role: &str) -> bool {
+    match role {
+      "year" => self.year.is_empty(),
+      "title" => self.title.is_empty(),
+      _ => self.nameless,
+    }
+  }
+
   /// The entry's number, which a sorting citation orders by: its `number` (else `refnum`) when that is a whole
   /// number, as natbib's `\NAT@ifcat@num` and cite.sty's `\@cite@posnumtest` take it; none for a missing entry.
   fn entry_number(&self) -> Option<u64> {
@@ -481,7 +490,8 @@ fn child_nodes_data(node: &Node) -> Vec<NodeData> {
 /// Whether a stored title holds what Perl `CrossRef::fillInTitle` (CrossRef.pm:882-904) replaces before the title
 /// is reused: an `ltx:ref` never filled — Scan stored the title before CrossRef ran, so a `\ref`, `\eqref`,
 /// `\autoref`, `\cref` or `\nameref` in a section title is still empty there (1011.3492, 1111.3672) — or an
-/// `ltx:break`. Math is not entered: its copy keeps the ids its own references point to.
+/// `ltx:break`, or a zref-clever list to settle. Math is not entered: its copy keeps the ids its own references point
+/// to.
 fn needs_fill_in(node: &Node) -> bool {
   let mut child = node.get_first_child();
   while let Some(c) = child {
@@ -489,6 +499,7 @@ fn needs_fill_in(node: &Node) -> bool {
       match c.get_name().as_str() {
         "ref" if is_unfilled_ref(&c) => return true,
         "break" => return true,
+        "text" if is_zcref_list(&c) => return true,
         "Math" => {},
         _ if needs_fill_in(&c) => return true,
         _ => {},
@@ -520,6 +531,40 @@ fn value_reads_page(val: &Value) -> bool {
     },
     _ => false,
   }
+}
+
+/// A zref-clever list not yet settled (zref_clever_sty.rs `\lx@zcref@runs`).
+fn is_zcref_list(node: &Node) -> bool {
+  node
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_zcref_list"))
+}
+
+/// A zref-clever list's references and the slots between them (`\lx@zcref@slot`), its own children.
+fn zcref_list_parts(list: &Node) -> (Vec<Node>, Vec<Node>) {
+  let (mut refs, mut slots) = (Vec::new(), Vec::new());
+  for child in list.get_child_elements() {
+    if name_is(&child, "ref") {
+      refs.push(child);
+    } else if child
+      .get_attribute("class")
+      .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_zcref_sep"))
+    {
+      slots.push(child);
+    }
+  }
+  (refs, slots)
+}
+
+/// What [`CrossRef::zcref_plan`] does with one reference of a zref-clever list.
+#[derive(Clone)]
+enum ZcrefFate {
+  /// As it is.
+  Keep,
+  /// Shown so.
+  Show(String),
+  /// Gone with the separator before it (`noref` after the first of its run).
+  Drop,
 }
 
 /// An `ltx:ref` naming its target (`idref`/`labelref`) whose text is still to be generated (Perl `next if
@@ -1097,16 +1142,7 @@ impl CrossRef {
       .is_some_and(|ns| ns.get_href() == crate::document::LTX_NSURI);
     match node.get_name().as_str() {
       "ref" if in_ltx && is_unfilled_ref(node) => {
-        let target = match node.get_attribute("idref") {
-          Some(id) => Some(id),
-          None => node.get_attribute("labelref").and_then(|label| {
-            self
-              .db
-              .lookup(&label)
-              .and_then(|entry| entry.get_string("id").map(String::from))
-          }),
-        };
-        match target.filter(|id| self.db.lookup(&format!("ID:{id}")).is_some()) {
+        match self.filled_ref_target(node) {
           Some(id) => {
             let show = node
               .get_attribute("show")
@@ -1128,6 +1164,7 @@ impl CrossRef {
         children:   vec![NodeData::Text(" ".to_string())],
       }],
       "Math" => vec![NodeData::XmlNode(node.clone())],
+      "text" if in_ltx && is_zcref_list(node) => self.filled_zcref_list(node),
       name if in_ltx && needs_fill_in(node) => {
         // (its `xml:` attributes keep their namespace — `get_properties` names them bare — and a display copy carries
         // no `labels`, as `append_clone` drops them)
@@ -1150,6 +1187,20 @@ impl CrossRef {
       },
       _ => vec![NodeData::XmlNode(node.clone())],
     }
+  }
+
+  /// The entry a nested ref of a stored value names, by its `idref` or its `labelref`, if the ObjectDB holds it.
+  fn filled_ref_target(&self, reference: &Node) -> Option<String> {
+    let target = match reference.get_attribute("idref") {
+      Some(id) => Some(id),
+      None => reference.get_attribute("labelref").and_then(|label| {
+        self
+          .db
+          .lookup(&label)
+          .and_then(|entry| entry.get_string("id").map(String::from))
+      }),
+    };
+    target.filter(|id| self.db.lookup(&format!("ID:{id}")).is_some())
   }
 
   /// Perl `getTextContent($doc, fillInTitle($title))` (CrossRef.pm:846): the string form of a value of the entry `id`, nested refs filled, whitespace collapsed as [`value_text`] does.
@@ -2132,6 +2183,196 @@ impl CrossRef {
     }
   }
 
+  /// A zref-clever list (zref_clever_sty.rs `\lx@zcref@runs`) names each run of references to one type once, on its
+  /// first, in the plural for several (DG 2026-12-17; zref-clever sorts first, which is not modelled), and takes the
+  /// separators zref-clever puts within a type and between types (zref-clever.sty:4380-4470). A copy of one (a title's
+  /// in the TOC, a `\nameref`) is settled where it is filled ([`Self::filled_zcref_list`]). OXIDIZED_DESIGN_DIVERGENCES
+  /// #1309.
+  fn settle_zcref_runs(&mut self, doc: &mut PostDocument) {
+    for list in doc.findnodes("//ltx:text[contains(concat(' ', @class, ' '), ' ltx_zcref_list ')]")
+    {
+      let (refs, slots) = zcref_list_parts(&list);
+      let targets: Vec<(Option<String>, String)> = refs
+        .iter()
+        .map(|reference| {
+          let show = reference.get_attribute("show").unwrap_or_default();
+          (reference.get_attribute("idref"), show)
+        })
+        .collect();
+      let (fates, separators) = self.zcref_plan(&targets, slots.len());
+      for (index, mut reference) in refs.iter().cloned().enumerate() {
+        let ZcrefFate::Show(new_show) = &fates[index] else {
+          continue;
+        };
+        reference.set_attribute("show", new_show).ok();
+        if let Some(id) = reference.get_attribute("idref") {
+          let children = reference.get_child_nodes();
+          doc.remove_nodes(&children);
+          let content = self.generate_ref(doc, &id, new_show, false);
+          doc.add_nodes(&mut reference, &content);
+        }
+      }
+      for (index, slot) in slots.iter().enumerate() {
+        let wanted = format!("ltx_zcref_{}", separators[index]);
+        for alternative in slot.get_child_elements() {
+          if alternative.get_attribute("class").as_deref() == Some(wanted.as_str()) {
+            doc.unwrap_node(&alternative);
+          } else {
+            doc.remove_nodes(&[alternative]);
+          }
+        }
+      }
+      // (a reference that only named its type, `noref`, goes with the separator before it)
+      for (index, fate) in fates.iter().enumerate() {
+        if matches!(fate, ZcrefFate::Drop) {
+          doc.remove_nodes(&[refs[index].clone(), slots[index - 1].clone()]);
+        }
+      }
+      for slot in slots.iter().filter(|slot| slot.get_parent().is_some()) {
+        doc.unwrap_node(slot);
+      }
+      doc.unwrap_node(&list);
+    }
+  }
+
+  /// How one zref-clever list is settled, from its references' targets and `show`s and its slot count: each reference's
+  /// fate and each slot's separator. A target's type is its `zctype` tag (its names where it has none); a missing
+  /// target is a run of its own. A list whose slots do not fall between its references keeps each slot's separator by
+  /// position alone.
+  fn zcref_plan(
+    &self,
+    refs: &[(Option<String>, String)],
+    slot_count: usize,
+  ) -> (Vec<ZcrefFate>, Vec<&'static str>) {
+    let by_position = |index: usize, count: usize| match count {
+      2 => "pairsep",
+      _ if index + 2 == count => "lastsep",
+      _ => "listsep",
+    };
+    if refs.is_empty() || slot_count + 1 != refs.len() {
+      let separators = (0..slot_count)
+        .map(|index| by_position(index, slot_count + 1))
+        .collect();
+      return (vec![ZcrefFate::Keep; refs.len()], separators);
+    }
+    let types: Vec<Option<String>> = refs
+      .iter()
+      .map(|(id, _)| {
+        let id = id.as_deref()?;
+        let kind = text_content(&self.generate_ref_aux(id, "zctype", false));
+        if !kind.is_empty() {
+          return Some(kind);
+        }
+        let names = self.generate_ref_aux(id, "zcname", false);
+        let plural = self.generate_ref_aux(id, "zcnames", false);
+        Some(format!(
+          "\u{0}{}\u{0}{}",
+          text_content(&names),
+          text_content(&plural)
+        ))
+      })
+      .collect();
+    // Each reference's run and its place in it.
+    let mut runs: Vec<usize> = Vec::with_capacity(refs.len());
+    for (index, kind) in types.iter().enumerate() {
+      let same = index > 0 && kind.is_some() && types[index - 1] == *kind;
+      runs.push(match runs.last() {
+        Some(&run) if same => run,
+        Some(&run) => run + 1,
+        None => 0,
+      });
+    }
+    let run_count = runs.last().map_or(0, |run| run + 1);
+    let run_start = |run: usize| runs.iter().position(|&r| r == run).unwrap_or(0);
+    let run_len = |run: usize| runs.iter().filter(|&&r| r == run).count();
+    let fates = refs
+      .iter()
+      .enumerate()
+      .map(|(index, (_, show))| {
+        let run = runs[index];
+        let Some((name, rest)) = show.strip_prefix("zcname").map(|form| {
+          form
+            .split_once('~')
+            .map_or((form, None), |(f, r)| (f, Some(r)))
+        }) else {
+          return ZcrefFate::Keep;
+        };
+        match (run_start(run) == index, rest) {
+          (true, _) if run_len(run) == 1 => ZcrefFate::Keep,
+          // (the plural of each form: zcname → zcnames, zcnamecap → zcnamescap, zcnamelc → zcnameslc)
+          (true, Some(rest)) => ZcrefFate::Show(format!("zcnames{name}~{rest}")),
+          (true, None) => ZcrefFate::Show(format!("zcnames{name}")),
+          (false, Some(rest)) => ZcrefFate::Show(rest.to_string()),
+          (false, None) => ZcrefFate::Drop,
+        }
+      })
+      .collect();
+    let separators = (0..slot_count)
+      .map(|index| {
+        let (before, after) = (runs[index], runs[index + 1]);
+        if before != after {
+          match run_count {
+            2 => "tpairsep",
+            _ if after + 1 == run_count => "tlastsep",
+            _ => "tlistsep",
+          }
+        } else {
+          by_position(index - run_start(after), run_len(after))
+        }
+      })
+      .collect();
+    (fates, separators)
+  }
+
+  /// A copy of a zref-clever list ([`Self::filled_children`]: a title or caption in the TOC, a `\nameref`, a
+  /// tooltip), settled as [`Self::settle_zcref_runs`] settles the list itself, while its references still name their
+  /// targets: each filled with its run's `show`, each slot its one separator, the wrappers gone.
+  fn filled_zcref_list(&self, list: &Node) -> Vec<NodeData> {
+    let (refs, slots) = zcref_list_parts(list);
+    let targets: Vec<(Option<String>, String)> = refs
+      .iter()
+      .map(|reference| {
+        let show = reference.get_attribute("show").unwrap_or_default();
+        (self.filled_ref_target(reference), show)
+      })
+      .collect();
+    let (fates, separators) = self.zcref_plan(&targets, slots.len());
+    let dropped_slots: Vec<&Node> = fates
+      .iter()
+      .enumerate()
+      .filter(|(_, fate)| matches!(fate, ZcrefFate::Drop))
+      .map(|(index, _)| &slots[index - 1])
+      .collect();
+    let mut out = Vec::new();
+    let mut child = list.get_first_child();
+    while let Some(c) = child {
+      if let Some(index) = refs.iter().position(|reference| *reference == c) {
+        match (&fates[index], &targets[index].0) {
+          (ZcrefFate::Drop, _) => {},
+          (ZcrefFate::Show(show), Some(id)) => out.extend(self.generate_ref_aux(id, show, false)),
+          _ => out.extend(self.filled_node(&c)),
+        }
+      } else if let Some(index) = slots.iter().position(|slot| *slot == c) {
+        if !dropped_slots.contains(&&c) {
+          let wanted = format!("ltx_zcref_{}", separators[index]);
+          if let Some(alternative) = c.get_child_elements().into_iter().find(|alternative| {
+            alternative.get_attribute("class").as_deref() == Some(wanted.as_str())
+          }) {
+            out.extend(self.filled_children(&alternative));
+          }
+        }
+      } else {
+        match c.get_type() {
+          Some(NodeType::TextNode) => out.push(NodeData::Text(c.get_content())),
+          Some(NodeType::ElementNode) => out.extend(self.filled_node(&c)),
+          _ => {},
+        }
+      }
+      child = c.get_next_sibling();
+    }
+    out
+  }
+
   fn fill_in_glossaryrefs(&mut self, doc: &mut PostDocument) {
     // Port of Perl CrossRef.pm:454-482 fill_in_glossaryrefs: resolve each
     // `<ltx:glossaryref key=… inlist=… show=…>` against the GLOSSARY:list:key
@@ -2416,7 +2657,12 @@ impl CrossRef {
     // EVERY cited entry is numeric-only (has a number, no real author/year),
     // collapse to natbib's numeric form. SURPASS-PERL: OXIDIZED_DESIGN #123,
     // KNOWN_PERL_ERRORS #89.
-    let show_wants_ay = show.contains("Author") || show.contains("Year");
+    // A field citation's label form, for an entry without the field ([`field_label_show`]): no frozen author-year show.
+    let field_label = field_label_show(&show, phrases.len());
+    let show_wants_ay = (show.contains("Author") || show.contains("Year")) && field_label.is_none();
+    // A textual numeric show keeps its brackets for an entry with not even a key tag to name it by
+    // ([`nameless_numeric_show`]; natbib's `\bibitem[Knu84]{k}` is collapsed still).
+    let nameless_form = nameless_numeric_show(&show).is_some();
     let force_numeric = show_wants_ay
       && !ids.is_empty()
       && ids.iter().all(|id| {
@@ -2433,6 +2679,7 @@ impl CrossRef {
               && !nonempty("fullauthors")
               && !nonempty("year")
               && (nonempty("number") || nonempty("refnum"))
+              && !(nameless_form && !nonempty("keytag"))
           },
           None => false,
         }
@@ -2488,7 +2735,7 @@ impl CrossRef {
           || authors.is_some()
           || fauthors.is_some()
           || keytag.is_some());
-        if nameless && nameless_numeric_show(&show).is_none() {
+        if nameless && nameless_numeric_show(&show).is_none() && field_label.is_none() {
           show = "refnum".to_string();
         }
         let mut attr = HashMap::default();
@@ -2644,10 +2891,13 @@ impl CrossRef {
       if joint == CiteJoint::Covered {
         continue;
       }
-      let nameless_show = datum
-        .nameless
-        .then(|| nameless_numeric_show(&show))
-        .flatten();
+      let nameless_show = match field_label {
+        Some((role, label)) => datum.lacks(role).then(|| label.to_string()),
+        None => datum
+          .nameless
+          .then(|| nameless_numeric_show(&show))
+          .flatten(),
+      };
       let (stuff, didref, numeric) = bibcite_show_walk(
         nameless_show.as_deref().unwrap_or(&show),
         &datum,
@@ -2801,6 +3051,7 @@ impl Processor for CrossRef {
     self.fill_in_glossaryrefs(&mut doc);
     self.fill_in_refs(&mut doc);
     self.settle_cref_conjunctions(&mut doc);
+    self.settle_zcref_runs(&mut doc);
     self.fill_in_rdfa_refs(&mut doc);
     self.fill_in_bibrefs(&mut doc);
     self.fill_in_mathlinks(&doc);
@@ -2975,6 +3226,22 @@ fn append_range_end(refs: &mut Vec<NodeData>, mut item: Vec<NodeData>) {
   }
   refs.push(NodeData::Text("\u{2013}".to_string()));
   refs.extend(item);
+}
+
+/// A field citation's show — one role, `Year`, `Title`, `Authors` or `FullAuthors` — whose bibref carries the
+/// citation's brackets as its two phrases (the biblatex binding's `\citeyear`, `\citetitle`, `\citefield` in a style
+/// that is not author-year): the role and the label form `Phrase1NumberPhrase2`, which an
+/// entry without that field shows ("[3]", the label citation) in place of Perl's bare number (CrossRef.pm:541) or of
+/// nothing. `None` for any other bibref.
+fn field_label_show(show: &str, phrases: usize) -> Option<(&'static str, &'static str)> {
+  let role = match show.trim().to_ascii_lowercase().trim_end_matches('s') {
+    "year" => "year",
+    "title" => "title",
+    "author" => "author",
+    "fullauthor" => "fullauthor",
+    _ => return None,
+  };
+  (phrases == 2).then_some((role, "Phrase1NumberPhrase2"))
 }
 
 /// The phrases-and-number part of a textual numeric `show` (`Authors Phrase1NumberPhrase2`, `FullAuthors …`): what

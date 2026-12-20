@@ -1,0 +1,21 @@
+% witness: 0906.2789 (`\author{… \\ \vspace{6pt} {\em Toru\'n Centre for Astronomy, …}}`)
+% oracle:  pdflatex 0 errors; each affiliation line as its `\em` sets it: "Some University, Town", "Third", "Inst",
+%          "Univ J" (small), "Univ M" (small), "Univ H, eve@x.org", "Univ D" italic; "Second University" (`\itshape\em`)
+%          and the nested "Place" upright
+% engines: rust MAIN1390 the lines A, C, J, H, D upright, silently: the run `\em Some University` digested under the
+%          italic its own `\em` set, toggled back; M upright too (`\small` after the `\em` again)
+% expect:  0 Errors, 0 Warnings; each line in TeX's font, e-mail kept
+% mechanism: frontmatter reading `events::lead_fonts` (`Event::lead_font`, the font where the writer's cut of a Name's
+%          run starts, `fonts::font_in_effect`), applied by the emitter (`Event::run_font`)
+% guard:   perfect_kernel_batchsmallregr::batchsmallregr_author_line_em_affiliation_keeps_its_italic
+% status:  RED -> GREEN (SMALLREGR)
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Ann Smith\\ {\em Some University, Town}\\ {\itshape\em Second University}\\ {\em Third {\em Place} Inst}
+\and Cy Cole\\ {\small\em Univ J}\\ {\em\small Univ M}
+\and Eve Ernst\\ {\em Univ H, eve@x.org}
+\and Bob Baker\\ \em Univ D}
+\maketitle
+Body.
+\end{document}

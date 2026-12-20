@@ -1,0 +1,20 @@
+% witness: none (synthetic; the SIUNITPRESCAT r1 review's B1 and P1)
+% oracle:  pdflatex 2 errors (`\metre ->\ERROR` in `\pbar` and `\obar`), "a 1 PER x b 2 OF y c PER d OFz e Tw f 3 m2
+%          g 4 m s−1 h": siunitx v3 leaves `\per`, `\of`, `\tothe` undefined in the preamble and makes only a free one
+%          `\ERROR` at `\begin{document}` (siunitx.sty:8369-8378), so the document's own meaning stands, inside a unit
+%          body typeset after its unit group too; a unit argument still reads them as units
+% engines: rust MAIN1375 = 0 errors, "/m x", "m y", "/", "(z)" (the binding's meanings defined at load won); round 1
+%          of SIUNITPRESCAT: 4 errors (`\per`, `\of` also called free)
+% expect:  0 errors (`\metre` kept as its unit: content first; pdflatex's 2 are row SIUNITFREEUNITERR); "PERm x",
+%          "OFm y", "PER", "OFz", "Tw", "m2", "m s−1"
+% status:  GREEN (SIUNITPRESCAT r2: `six_symbolic_create`)
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand\per{PER}
+\newcommand\of[1]{OF#1}
+\def\tothe#1{T#1}
+\DeclareSIUnit\pbar{\per\metre\,x}
+\DeclareSIUnit\obar{\of{\metre}\,y}
+\begin{document}
+a \SI{1}{\pbar} b \SI{2}{\obar} c \per\ d \of{z} e \tothe{w} f \SI{3}{\metre\tothe{2}} g \SI{4}{\metre\per\second} h
+\end{document}

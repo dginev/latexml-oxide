@@ -1,0 +1,18 @@
+% witness: none (the \item[label] constructor's sibling of 2409.16392)
+% oracle:  pdflatex 0 errors; "1: Before box;", then in the box "Require: Inside input" and "2: Inside one;"
+% engines: rust MAIN1337 2 errors (<ltx:listingline> isn't allowed in <ltx:_CaptureBlock_>); perl not run
+% expect:  0 errors, 0 warnings; the Require: line and line 2 in a listing of their own inside the box
+% status:  GREEN (ALGBOXLIST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{algorithm,algorithmic}
+\usepackage{tcolorbox}
+\begin{document}
+\begin{algorithmic}[1]
+\STATE Before box;
+\begin{minipage}{\linewidth}
+\REQUIRE Inside input
+\STATE Inside one;
+\end{minipage}
+\end{algorithmic}
+\end{document}

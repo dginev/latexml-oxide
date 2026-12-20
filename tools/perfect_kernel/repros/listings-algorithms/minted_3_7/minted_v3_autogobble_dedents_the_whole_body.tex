@@ -1,0 +1,19 @@
+% witness: none (synthetic; row MINTEDAUTOGOBBLEV3; minted 3 is TeX Live 2025's)
+% shape:   minted 3.7.0: the stand-in `minted.sty` beside this file, minted.sty's name and date only
+% oracle:  latexminted command_highlight.py:353-356 dedents the whole body, then fancyvrb cuts (`VerbatimBuffer` resets
+%          the cut, fvextra.sty:1639-1643): "    x = 1", "    y = 2" keep the indent "def f():" set. pdflatex
+%          -no-shell-escape cannot run it (`[verbatim]`: 0 `!`, no dedent)
+% engines: rust MAIN1368 = "x = 1", "y = 2" (minted 2's rule); Perl 0.8.8: no minted binding (1 Error)
+% expect:  0 errors, 0 warnings; one listing "    x = 1", "    y = 2"
+% status:  RED (MAIN1368) -> GREEN (MINTEDDISPATCH); guard
+%          perfect_kernel_batchminteddispatch::minted_v3_autogobble_dedents_the_whole_body
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[autogobble,firstline=2]{python}
+def f():
+    x = 1
+    y = 2
+\end{minted}
+\end{document}

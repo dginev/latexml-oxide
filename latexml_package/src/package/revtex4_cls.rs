@@ -158,12 +158,15 @@ LoadDefinitions!({
       Some("twocolumn" | "reprint")
     );
     let (column, text) = if preprint { (229.0, 468.0) } else { (246.0, 510.0) };
-    declare_panel_page(column, text, twocolumn);
+    declare_panel_page(column, text, twocolumn)?;
   }
   // REVTeX's floats are centred (revtex4-2.cls:6770-6772, revtex4.cls:5355-5357
   // `\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`): a `\\` in them is `\@centercr`
   // (`declare_panel_floats_centred`).
   declare_panel_floats_centred();
+  // Its abstract is set across the page, in the title block (revtex4-2.cls:2548-2553, revtex4.cls alike:
+  // `\columnwidth\textwidth \hsize\columnwidth \@parboxrestore`; `declare_abstract_across_page`).
+  declare_abstract_across_page();
   // Queue the citation style onto natbib rather than pre-loading natbib here.
   // `numbers` gives the numeric `[N]` refnum + square/comma inline; `author-year`
   // leaves natbib's own author-year (round/semicolon) default. `\PassOptionsToPackage`

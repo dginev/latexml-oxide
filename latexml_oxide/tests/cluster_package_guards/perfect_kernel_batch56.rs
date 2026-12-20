@@ -1402,13 +1402,15 @@ fn raw_tcblisting_minted_engine_reads_its_listing_file() {
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
-  // base64 of `\DrawZorp[Colors=blue]{h(x)}`
+  // base64 of `\DrawZorp[Colors=blue]{h(x)}`; tcolorbox's default minted options (tcbminted.code.tex:114) reach
+  // `\inputminted`, `breaklines` among them (batch MINTEDKEYS)
   assert!(
-    xml.contains(r#"<listing class="ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
+    xml.contains(r#"<listing class="ltx_lst_breaklines ltx_lst_language_latex ltx_lstlisting" data="XERyYXdab3JwW0NvbG9ycz1ibHVlXXtoKHgpfQ==" dataencoding="base64" datamimetype="text/plain">"#),
     "{xml}"
   );
+  // minted's typewriter at tcolorbox's `fontsize=\small` (batch MINTEDTTFONT)
   assert!(
-    xml.contains(r##"<text class="ltx_lst_identifier" color="#000000">DrawZorp</text>"##),
+    xml.contains(r##"<text class="ltx_lst_identifier" color="#000000" font="typewriter" fontsize="90%">DrawZorp</text>"##),
     "{xml}"
   );
 }
@@ -3093,11 +3095,13 @@ Text.
 /// catcode LOCALLY, so a package that `\input`s a file inside
 /// `\bgroup\catcode`\@0 … \egroup` (CoverPage.sty:60-70) gets `@` back as a
 /// letter after the group. Repro
-/// `macro-state/atletter_group_input_catcode_leak_coverpage.tex`.
+/// `macro-state/atletter_group_input_catcode_leak_coverpage.tex`. (In `\IfFileExists`'s argument as there: at the top
+/// level `\def\article##1` is tex.web §476's "Parameters must be numbered consecutively".)
 #[test]
 fn at_letter_mouth_keeps_group_catcode_undo() {
   let sty = r"\NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{lxcatleak}
+\IfFileExists{lxcatleak.txt}{%
 \bgroup
   \catcode`\@0
   \bgroup
@@ -3105,6 +3109,7 @@ fn at_letter_mouth_keeps_group_catcode_undo() {
     \input{lxcatleak.txt}%
   \egroup
 \egroup
+}{}
 \define@key{cover}{title}{\gdef\CP@Title{#1}}
 \endinput
 ";
@@ -4027,7 +4032,7 @@ fn inputminted_reads_extensionless_vfs_file() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert_eq!(warning_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains(r#"<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier">hello</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">world</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">listing</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">content</text></listingline>"#),
+    xml.contains(r#"<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" font="typewriter">hello</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">world</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">listing</text><text class="ltx_lst_space" font="typewriter"> </text><text class="ltx_lst_identifier" font="typewriter">content</text></listingline>"#),
     "{xml}"
   );
 }
@@ -7555,8 +7560,10 @@ Hello.
     !bare.is_match(&flat),
     "no <p> directly under <document>:\n{flat}"
   );
+  // (`\texttt` keeps its font since FATALSOFT: the lltjfont hook's `\fontfamily` sets the family it is given)
   assert!(
-    xml.contains("<title>KKsymbols Package Documentation</title>"),
+    xml
+      .contains(r#"<title><text font="typewriter">KKsymbols</text> Package Documentation</title>"#),
     "{xml}"
   );
   assert!(xml.contains("<p>Hello.</p>"), "{xml}");
@@ -8269,14 +8276,23 @@ fn newif_with_an_empty_name_lets_if_to_iffalse() {
 /// documents. The glosmathtools sample (TeX Live doc, two files) is the
 /// smallest of them and reproduces only on the raw-styles path; the
 /// synthetic nested-`\text` fixture below does not, so this is the guard.
+/// The sample is read from the TeX tree's documentation, else the local
+/// copy (`doc_fixtures`), else the guard is skipped visibly.
 #[test]
 fn glosmathtools_sample_is_not_emptied_by_the_math_rebuild() {
   if !check_all_requirements(&[loads::GLOSSARIES, &["glosmathtools.sty", "ulthese.cls"]]) {
     return;
   }
-  let tex = include_str!("../cluster_regressions/glosmathtools/sample_glosmathtools_en.tex");
-  let glos = include_str!("../cluster_regressions/glosmathtools/sample_glosmathtools_glos.tex");
-  let (stderr, xml) = convert_files(tex, &[("sample_glosmathtools_glos.tex", glos)]);
+  let Some([tex, glos]) = latexml::util::test::doc_fixtures(
+    [
+      "sample_glosmathtools_en.tex",
+      "sample_glosmathtools_glos.tex",
+    ],
+    "latexml_oxide/tests/cluster_regressions/glosmathtools",
+  ) else {
+    return;
+  };
+  let (stderr, xml) = convert_files(&tex, &[("sample_glosmathtools_glos.tex", &glos)]);
   assert_eq!(stderr.matches("Fatal:").count(), 0, "{stderr}");
   assert!(
     !stderr.contains("detached before it could be parsed"),
@@ -12373,10 +12389,11 @@ Mid</p><p>Single.</p><p>End.</p></para>"##,
   );
 }
 
-/// 57l: `\changetext` keeps LaTeXML's one column: `\ch@ngetext` (changepage.sty:80-88) no longer halves
-/// `\columnwidth`, so `\linewidth` follows the changed `\textwidth`.
+/// 57l, TWOCOLPAGE: `\changetext` sets the line registers by the page rule (`\lx@column@registers`, OD #1329): in a
+/// two-column article `\ch@ngetext` (changepage.sty:80-88) halves the changed `\textwidth` less `\columnsep`, as
+/// pdflatex does (243.72636pt; 57l kept LaTeXML's former one column, 373.45274pt of a 345pt page).
 #[test]
-fn changetext_keeps_one_column() {
+fn changetext_halves_the_two_column_line() {
   let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/block-model/changetext_keeps_one_column.tex"
@@ -12389,7 +12406,7 @@ fn changetext_keeps_one_column() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p>Width 373.45274pt and 373.45274pt.</p></para>"##,
+    r##"<para xml:id="p1"><p>Width 243.72636pt and 497.45274pt.</p></para>"##,
   );
 }
 
@@ -12423,12 +12440,12 @@ fn subfloat_reads_a_lone_optional_as_its_caption() {
   );
 }
 
-/// 57l: memoir's own `\changetext` keeps LaTeXML's one column: memoir's `\ch@ngetext`
-/// (memoir.cls:11237-11245) halved `\columnwidth` under `[twocolumn]`; the memoir binding installs the
-/// shared one-column override after the raw class. (One Warning, memoir's `\@iffirstamp`; its two hooks on bound
+/// 57l, TWOCOLPAGE: memoir's own `\changetext` sets the line registers by the page rule: memoir's `\ch@ngetext`
+/// (memoir.cls:11237-11245) halves `\columnwidth` under `[twocolumn]`, and the shared override the memoir binding
+/// installs after the raw class does so too (`\lx@column@registers`, OD #1329; pdflatex 243.72636pt). (One Warning, memoir's `\@iffirstamp`; its two hooks on bound
 /// commands are Infos, memoir.cls:5832-5833; QA47A.)
 #[test]
-fn changetext_under_memoir_keeps_one_column() {
+fn changetext_under_memoir_halves_the_two_column_line() {
   let (stderr, xml) = convert_with(
     include_str!(
       "../../../tools/perfect_kernel/repros/block-model/changetext_under_memoir_keeps_one_column.tex"
@@ -12445,7 +12462,7 @@ fn changetext_under_memoir_keeps_one_column() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r##"<para xml:id="p1"><p>Width 497.45274pt and 497.45274pt.</p><pagination role="newpage"/></para>"##,
+    r##"<para xml:id="p1"><p>Width 243.72636pt and 497.45274pt.</p><pagination role="newpage"/></para>"##,
   );
 }
 
@@ -14464,7 +14481,7 @@ fn itemize_label_is_used_as_written() {
     &xml,
     "item",
     &[r#"xml:id="S0.I1.i1""#],
-    r##"<item xml:id="S0.I1.i1"><tags><tag><picture height="6.09" width="6.09" xml:id="S0.I1.i1.pic1"><svg:svg height="6.09" overflow="visible" version="1.1" viewBox="0 0 6.09 6.09" width="6.09"><svg:g fill="#FF0000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.09) matrix(1 0 0 -1 0 0) translate(3.04,0) translate(0,3.04)"><svg:path d="M 0 0 M 2.77 0 C 2.77 1.53 1.53 2.77 0 2.77 C -1.53 2.77 -2.77 1.53 -2.77 0 C -2.77 -1.53 -1.53 -2.77 0 -2.77 C 1.53 -2.77 2.77 -1.53 2.77 0 Z M 0 0"/></svg:g></svg:svg></picture></tag><tag role="refnum"><picture height="6.09" width="6.09" xml:id="S0.I1.i1.pic2"><svg:svg height="6.09" overflow="visible" version="1.1" viewBox="0 0 6.09 6.09" width="6.09"><svg:g fill="#FF0000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.09) matrix(1 0 0 -1 0 0) translate(3.04,0) translate(0,3.04)"><svg:path d="M 0 0 M 2.77 0 C 2.77 1.53 1.53 2.77 0 2.77 C -1.53 2.77 -2.77 1.53 -2.77 0 C -2.77 -1.53 -1.53 -2.77 0 -2.77 C 1.53 -2.77 2.77 -1.53 2.77 0 Z M 0 0"/></svg:g></svg:svg></picture></tag><tag role="typerefnum">1st item</tag></tags><para xml:id="S0.I1.i1.p1"><p>tikzlabel</p></para></item>"##,
+    r##"<item xml:id="S0.I1.i1"><tags><tag><picture height="6.09" width="6.09" xml:id="S0.I1.i1.pic1"><svg:svg height="0.44em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 6.09 6.09" width="0.44em"><svg:g fill="#FF0000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.09) matrix(1 0 0 -1 0 0) translate(3.04,0) translate(0,3.04)"><svg:path d="M 0 0 M 2.77 0 C 2.77 1.53 1.53 2.77 0 2.77 C -1.53 2.77 -2.77 1.53 -2.77 0 C -2.77 -1.53 -1.53 -2.77 0 -2.77 C 1.53 -2.77 2.77 -1.53 2.77 0 Z M 0 0"/></svg:g></svg:svg></picture></tag><tag role="refnum"><picture height="6.09" width="6.09" xml:id="S0.I1.i1.pic2"><svg:svg height="0.44em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 6.09 6.09" width="0.44em"><svg:g fill="#FF0000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,6.09) matrix(1 0 0 -1 0 0) translate(3.04,0) translate(0,3.04)"><svg:path d="M 0 0 M 2.77 0 C 2.77 1.53 1.53 2.77 0 2.77 C -1.53 2.77 -2.77 1.53 -2.77 0 C -2.77 -1.53 -1.53 -2.77 0 -2.77 C 1.53 -2.77 2.77 -1.53 2.77 0 Z M 0 0"/></svg:g></svg:svg></picture></tag><tag role="typerefnum">1st item</tag></tags><para xml:id="S0.I1.i1.p1"><p>tikzlabel</p></para></item>"##,
   );
 }
 

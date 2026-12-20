@@ -476,11 +476,12 @@ fn a_definition_its_call_prints_takes_effect_in_order() {
        X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup \
        xml:id=\"id10\"><text font=\"italic\" xml:id=\"id10.1\">2</text></sup> Univ Y</contact></creator>",
     ])),
+    // (`{\em Univ X}` italic, as pdflatex prints it: SMALLREGR's EMIT, the run digested in the font before its `\em`)
     (repro!("footremember_unread_after_a_comma"), 1, false, &row(&[
-      "<creator role=\"author\"><personname>Ann Able</personname><note mark=\"\u{2217}\" role=\"footnotemark\" xml:id=\"id1\"/><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" mark=\"*\" role=\"thanks\" xml:id=\"id2\">Corresponding author.</note><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ X</contact></creator>",
+      "<creator role=\"author\"><personname>Ann Able</personname><note mark=\"\u{2217}\" role=\"footnotemark\" xml:id=\"id1\"/><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" mark=\"*\" role=\"thanks\" xml:id=\"id2\">Corresponding author.</note><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text font=\"italic\" xml:id=\"id3\">Univ X</text></contact></creator>",
       "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Bob Baker</personname><contact class=\"ltx_author_line\" \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ X</contact></creator>",
-      "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Carl Cole</personname><note mark=\"\u{2020}\" role=\"footnotemark\" xml:id=\"id3\"/><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\">Univ X</contact></creator>",
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text font=\"italic\" xml:id=\"id4\">Univ X</text></contact></creator>",
+      "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Carl Cole</personname><note mark=\"\u{2020}\" role=\"footnotemark\" xml:id=\"id5\"/><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text font=\"italic\" xml:id=\"id6\">Univ X</text></contact></creator>",
     ])),
     (repro!("author_note_macro_local_def_ends_with_its_cell"), 1, false, &row(&[
       "<creator role=\"author\"><personname>Ann One</personname><note class=\"ltx_note_frontmatter ltx_thanks_note\" \

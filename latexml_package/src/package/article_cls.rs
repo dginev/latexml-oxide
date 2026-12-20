@@ -57,6 +57,7 @@ LoadDefinitions!( {
   // finding 1: a `figure*` stated 2 columns where the PDF gives 2.044). One column is the registers' page.
   declare_standard_class_page("article")?;
   engine::latex_constructs::declare_standard_class_lists("article")?;
+  engine::latex_constructs::declare_standard_class_normal_size("article");
 
   //**********************************************************************
   // Document structure.

@@ -1,11 +1,5 @@
 use std::{
-  borrow::Cow,
-  cell::RefCell,
-  error::Error as ErrorTrait,
-  fmt, io,
-  num::{ParseFloatError, ParseIntError},
-  result,
-  sync::LazyLock,
+  borrow::Cow, cell::RefCell, error::Error as ErrorTrait, fmt, io, result, sync::LazyLock,
 };
 
 use rustc_hash::FxHashSet;
@@ -657,34 +651,50 @@ pub fn initialize_report() {
   // next conversion.
   IGNORE_DIAGNOSTICS.set(false);
   drop(report);
-  log_session_warnings();
+  log_session_records();
 }
 
-/// Logs and counts the warnings held for the session ([`warn_at_session_start`]), into the log now bound. The
-/// report's reset does it; a run that never resets it (an XML input's post-processing) calls it once its log is bound.
-pub fn log_session_warnings() {
-  for (target, message) in SESSION_WARNINGS.with(|held| std::mem::take(&mut *held.borrow_mut())) {
-    emit_record(LogStatus::Warning, &target, &message);
+/// Logs and counts the warnings held for the session ([`warn_at_session_start`]), and logs its held Info lines
+/// ([`info_at_session_start`]), into the log now bound, in the order raised. The report's reset does it; a run that
+/// never resets it (an XML input's post-processing) calls it once its log is bound.
+pub fn log_session_records() {
+  for (status, target, message) in
+    SESSION_RECORDS.with(|held| std::mem::take(&mut *held.borrow_mut()))
+  {
+    emit_record(status, &target, &message);
   }
 }
 
+/// A record held for the session: its status, its `category:object` and its message.
+type HeldRecord = (LogStatus, String, String);
+
 thread_local! {
-  /// Warnings raised on this thread before its conversion's report starts.
-  static SESSION_WARNINGS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+  /// Warnings and Info lines raised on this thread before its conversion's report starts.
+  static SESSION_RECORDS: RefCell<Vec<HeldRecord>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Drop the warnings held for a source that never reached its report (its archive unpacked, then its job failed before
+/// Drop the records held for a source that never reached its report (its archive unpacked, then its job failed before
 /// the session): a persistent worker's next paper must not log them as its own. Called as each archive is unpacked.
-pub fn clear_session_warnings() { SESSION_WARNINGS.with(|held| held.borrow_mut().clear()) }
+pub fn clear_session_records() { SESSION_RECORDS.with(|held| held.borrow_mut().clear()) }
 
 /// A Warning raised before its conversion's report starts (a source archive is unpacked, a command-line option is
 /// checked, before the session): held, then logged and counted by the next [`initialize_report`] on this thread, or
-/// by [`log_session_warnings`] where post-processing opens the log of a run that has no report reset.
+/// by [`log_session_records`] where post-processing opens the log of a run that has no report reset.
 pub fn warn_at_session_start(category: &str, object: &str, message: String) {
-  SESSION_WARNINGS.with(|held| {
+  hold_for_session(LogStatus::Warning, category, object, message);
+}
+
+/// An Info line raised before its conversion's report starts (the main-file detection stopped following a candidate's
+/// inputs): held and logged as [`warn_at_session_start`]'s Warnings are.
+pub fn info_at_session_start(category: &str, object: &str, message: String) {
+  hold_for_session(LogStatus::Info, category, object, message);
+}
+
+fn hold_for_session(status: LogStatus, category: &str, object: &str, message: String) {
+  SESSION_RECORDS.with(|held| {
     held
       .borrow_mut()
-      .push((format!("{category}:{object}"), message))
+      .push((status, format!("{category}:{object}"), message))
   });
 }
 
@@ -796,14 +806,12 @@ pub fn unmute_errors_after_caught_fatal(e: &Error) {
   });
 }
 
-/// Record a fatal into the resource-fatal latch — only Timeout-target fatals
-/// with payload-free categories are kept (the latch exists for resource
-/// fatals; payload-carrying `ErrorCategory` variants are not cloneable and
-/// are never resource-class).
-pub fn record_last_fatal(e: &Error) {
+/// A copy of `e` when it is a resource-class Fatal — Timeout-target with a payload-free category (payload-carrying
+/// `ErrorCategory` variants are not cloneable and are never resource-class).
+pub fn resource_fatal_copy(e: &Error) -> Option<Error> {
   use ErrorCategory as C;
   if !matches!(e.target, ErrorTarget::Timeout) {
-    return;
+    return None;
   }
   let category = match &e.category {
     C::TokenLimit => C::TokenLimit,
@@ -812,15 +820,32 @@ pub fn record_last_fatal(e: &Error) {
     C::IfLimit => C::IfLimit,
     C::MemoryBudget => C::MemoryBudget,
     C::Convert => C::Convert,
-    _ => return,
+    _ => return None,
   };
-  LAST_RESOURCE_FATAL.with(|c| {
-    *c.borrow_mut() = Some(Error::from(ErrorData {
-      target: ErrorTarget::Timeout,
-      category,
-      message: e.message.clone(),
-    }));
-  });
+  Some(Error::from(ErrorData {
+    target: ErrorTarget::Timeout,
+    category,
+    message: e.message.clone(),
+  }))
+}
+
+/// Record a fatal into the resource-fatal latch (resource-class Fatals only, [`resource_fatal_copy`]), and stash it
+/// (`stomach::stash_fatal`): a binding that catches the `Err` does not read on, as Perl's `Fatal` yanks the input at
+/// the raise, eval or not (Common/Error.pm:286, :313, :345-348; DG 2026-12-18; 2507.15382). The token list being read
+/// ends there (`stomach::fatal_stashed`) and the next step that reads the document raises it. An ignoring scope's
+/// Fatal dies unformatted without the yank (Error.pm:282). (A demoted Fatal is not stashed either, but nothing
+/// demotes now: `set_demote_fatals` has no caller.)
+pub fn record_last_fatal(e: &Error) {
+  let Some(latched) = resource_fatal_copy(e) else {
+    return;
+  };
+  if !diagnostics_ignored()
+    && !is_demote_fatals()
+    && let Some(stashed) = resource_fatal_copy(e)
+  {
+    crate::stomach::stash_fatal(stashed);
+  }
+  LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = Some(latched));
   RESOURCE_FATAL_SEEN.with(|c| c.set(true));
 }
 
@@ -837,6 +862,8 @@ pub fn unlatch_runaway_fatal() -> bool {
   if runaway {
     LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
     RESOURCE_FATAL_SEEN.with(|c| c.set(false));
+    // (and its stash: the run's own, not the document's)
+    crate::stomach::set_aside_stashed_fatal();
   }
   runaway
 }
@@ -1731,26 +1758,6 @@ impl From<()> for Error {
       target:   ErrorTarget::Document,
       category: ErrorCategory::Libxml,
       message:  s!("LibXML error"),
-    })
-  }
-}
-
-impl From<ParseIntError> for Error {
-  fn from(err: ParseIntError) -> Error {
-    Error::from(ErrorData {
-      target:   ErrorTarget::Document,
-      message:  err.to_string(),
-      category: ErrorCategory::Generic(Box::new(err)),
-    })
-  }
-}
-
-impl From<ParseFloatError> for Error {
-  fn from(err: ParseFloatError) -> Error {
-    Error::from(ErrorData {
-      target:   ErrorTarget::Document,
-      message:  err.to_string(),
-      category: ErrorCategory::Generic(Box::new(err)),
     })
   }
 }

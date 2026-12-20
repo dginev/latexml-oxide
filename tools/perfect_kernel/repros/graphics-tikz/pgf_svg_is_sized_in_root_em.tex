@@ -1,0 +1,51 @@
+% witness: 2605.24139 S4.F3.sf1 (subfigure in a \footnotesize figure), 2502.16249 A2.T4.m16 (a \footnotesize formula
+%          in a table), 1307.0445 S3.F2, 1411.7210 A9.F9, 1602.06284 S1.p9; ar5iv issues 369-373 (2210.05420,
+%          2202.07329, 2210.04202); probes of the SVGPXEM r2 review (sub1, note1, m1, tab1) and its advisor (q1)
+% oracle:  pdflatex 0 errors; every picture is 28.85pt x 8.94pt, the same in every context (it draws no text)
+% engines: rust MAIN1325 0 errors, width="39.92" height="12.36" (px: 0.865 of the PDF at ar5iv's 1.6px per pt);
+%          SVGPXEM r2 0 errors, em of the font it guessed the HTML applies there: 3.61em in a \section title (1.40x),
+%          2.02em for $\scriptstyle\tikz$ (0.70x), 3.61em in a subfigure of a \footnotesize figure (1.25x);
+%          perl 0.8.8 latexml em of the picture font's quad (3.12em under \small)
+% expect:  0 errors; every svg width="2.89em" height="0.89em" style="font-size:1rem" (TeX size over the 10pt root em,
+%          pinned to the root font), with no ltx:text wrapper around a lone picture
+% status:  RED (SVGPXEM r2) -> GREEN
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\DeclareRobustCommand\pt{\tikz{\draw (0,0)--(1,0.3);}}
+\begin{document}
+\section{Title \pt{} and $x\pt$}
+A {\footnotesize $x\pt$} B {\Large $x\pt$} C {\Large $\pt$} D {\small\pt} E {\footnotesize x \pt\ y} F.
+
+A \resizebox{3cm}{!}{\pt} B \scalebox{2}{\pt} C \textbf{\pt} D \texttt{tt \pt} E \textsuperscript{\pt} F.
+
+A $\scriptstyle\pt$ B $x_{\pt}$ C $\displaystyle\pt$ D {\footnotesize $\pt$} E.
+
+\[ \frac{\pt}{x^{\pt}} \qquad \sum_{\pt} \]
+
+Text\footnote{\pt{} note.}
+
+\begin{description}\item[Item \pt] text\end{description}
+
+\begin{itemize}\small\item \pt{} x\end{itemize}
+
+\begin{quote}\small Quote \pt\end{quote}
+
+\begin{figure}\footnotesize\centering
+\begin{subfigure}{0.4\textwidth}\centering\pt\caption{A}\end{subfigure}
+\begin{minipage}{0.4\textwidth}\centering\pt\end{minipage}
+\fbox{\pt}
+\caption{Cap \pt{} and $y\pt$}
+\end{figure}
+
+\begin{figure}\small
+\begin{center}\pt\end{center}
+\caption{D}
+\end{figure}
+
+\begin{table}\footnotesize
+\begin{tabular}{cc}\pt & text\\ a & $\pt$\end{tabular}
+\caption{T}
+\end{table}
+\end{document}

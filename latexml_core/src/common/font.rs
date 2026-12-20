@@ -149,6 +149,13 @@ static FONT_FAMILY: LazyLock<HashMap<&'static str, Font>> = LazyLock::new(|| {
     "txsya" => fontmap!(encoding => "AMSa"),     "txsyb" => fontmap!(encoding => "AMSb"),
     "pxr"   => fontmap!(family => "serif"),
     "pxsya" => fontmap!(encoding => "AMSa"),     "pxsyb" => fontmap!(encoding => "AMSb"),
+    // kpfonts' AMS fonts (kpfonts.sty:498, :511-556) draw msam's and msbm's layouts (u_fontmap.rs), so its
+    // `\mathbb` (:562 `\DeclareSymbolFontAlphabet{\mathbb}{AMSb}`) is blackboard; witness 2206.07470.
+    "jkpsya" => fontmap!(encoding => "AMSa"),
+    "jkpsyb" => fontmap!(encoding => "AMSb"),    "jkpsybw" => fontmap!(encoding => "AMSb"),
+    "jkplsyb" => fontmap!(encoding => "AMSb"),   "jkplsybw" => fontmap!(encoding => "AMSb"),
+    "jkpsssyb" => fontmap!(encoding => "AMSb"),  "jkpsssybw" => fontmap!(encoding => "AMSb"),
+    "jkpsslsyb" => fontmap!(encoding => "AMSb"), "jkpsslsybw" => fontmap!(encoding => "AMSb"),
     "futs"  => fontmap!(family => "serif"),
     "uaq"   => fontmap!(family => "serif"),      "ugq"   => fontmap!(family => "sansserif"),
     // Pretend to recognize plain & latex's extra fonts
@@ -486,6 +493,13 @@ pub fn get_metric_for_name(name: &str) -> &'static MetricData {
   STDMETRICS
     .get("cmr")
     .expect("STDMETRICS must contain 'cmr'")
+}
+
+/// Whether the font named `name` has a standard metric, its own or its family's at 10pt (the metrics
+/// [`font_parameters_for_name`] takes before it falls back to Computer Modern Roman's).
+pub fn has_standard_metric(name: &str) -> bool {
+  let base = name.trim_end_matches(|c: char| c.is_ascii_digit());
+  STDMETRICS.contains_key(name) || STDMETRICS.contains_key(format!("{base}10").as_str())
 }
 
 /// The TFM parameters `\font` gives a font of this name, per point of its
@@ -1127,7 +1141,13 @@ impl Font {
       self.bg
     };
     let opacity = other.opacity.clone().or_else(|| self.opacity.clone());
-    let encoding = other.encoding.clone().or_else(|| self.encoding.clone());
+    // An empty encoding is none: a math alphabet names its font's encoding, none included, and replaces the one in force
+    // as TeX's `\fam` replaces the font (sect07.rs `\mathrm`…, sect08.rs `\DeclareMathAlphabet`). OD #1324.
+    let encoding = match other.encoding.as_deref() {
+      Some("") => None,
+      Some(_) => other.encoding.clone(),
+      None => self.encoding.clone(),
+    };
     let language = other.language.clone().or_else(|| self.language.clone());
     let mut mathstyle = other.mathstyle.clone().or_else(|| self.mathstyle.clone());
     flags |= self.flags.unwrap_or(0);
@@ -2497,6 +2517,19 @@ fn lookup_multichar_override(code: u8, encoding_opt: Option<&str>) -> Option<Str
   })
 }
 
+/// The multichar entry at `code` of the map `font` decodes through in `encoding` (`decoding_map`): the string a slot
+/// holds that one character cannot (`content::font_decode_str`).
+pub fn multichar_in_font(code: u8, encoding: &str, font: Option<&Font>) -> Option<String> {
+  let _ = preload_font_map(encoding);
+  with_value_sym(decoding_map(encoding, font).1, |val_opt| {
+    if let Some(Stored::HashString(map)) = val_opt {
+      map.get(&code.to_string()).cloned()
+    } else {
+      None
+    }
+  })
+}
+
 /// The map a font decodes through, and the key of the multichar table that goes with it (Perl `FontDecode`,
 /// Package.pm:2878-2882): its family's own map (`<encoding>_<family>_fontmap`, `OT1_typewriter`, `U_msa`), when one is
 /// declared, with that map's multichar entries (`<encoding>_<family>_fontmap_multichar`), else its encoding's. In Perl a
@@ -2712,7 +2745,7 @@ pub fn relative_font_size(newsize: f64, oldsize: f64) -> String {
 /// opened into the words around it nor run into them (Perl's flat text groups never nest one,
 /// Font.pm:731-746). Witnesses 2605.28170 (a prompt box: 486pt, pdflatex 570, run into one line
 /// 233), 2605.15377, 2605.01547 (a figure 392.53pt wide as pdflatex; 718.6 before 58b).
-fn is_finished_paragraph(bx: &Digested) -> bool {
+pub fn is_finished_paragraph(bx: &Digested) -> bool {
   matches!(bx.data(), DigestedData::List(_))
     && bx.has_property("width")
     && bx

@@ -692,8 +692,8 @@ fn panel_grid_markup_states_only_numbers() {
   ],);
 }
 
-/// Render the HTML5 stylesheet used by the writer, with zero or more CLI-style parameters.
-fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
+/// Render the HTML5 stylesheet used by the writer.
+fn document_html(xml: &str) -> String {
   let stylesheet = [
     "resources/XSLT/LaTeXML-html5.xsl",
     "../resources/XSLT/LaTeXML-html5.xsl",
@@ -703,14 +703,8 @@ fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
   .expect("LaTeXML-html5.xsl");
   use latexml_post::xslt::XSLT;
   let doc = PostDocument::new_from_string(xml, PostDocumentOptions::default()).expect("parse");
-  let mut xslt = XSLT::new(
-    stylesheet,
-    parameters.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
-    false,
-    None,
-    vec![],
-  )
-  .expect("XSLT processor");
+  let mut xslt =
+    XSLT::new(stylesheet, Default::default(), false, None, vec![]).expect("XSLT processor");
   xslt
     .process(doc, vec![])
     .expect("xslt process")
@@ -722,10 +716,7 @@ fn document_html(xml: &str, parameters: &[(&str, &str)]) -> String {
 
 /// The author blocks' HTML (each `<div class="ltx_authors">…</div>`) `LaTeXML-html5.xsl` makes of `xml`.
 fn authors_html(xml: &str) -> Vec<String> {
-  let html = document_html(xml, &[]);
-  // These fixtures have author notes, not paragraph footnotes. Enabling body footnote dialogs must
-  // leave shared marks, institution marks, anchors, and hidden narrow-screen copies byte-identical.
-  assert_eq!(html, document_html(xml, &[("BODY_FOOTNOTE_DIALOGS", "1")]));
+  let html = document_html(xml);
   html
     .match_indices("<div class=\"ltx_authors\">")
     .map(|(start, _)| {
@@ -735,45 +726,111 @@ fn authors_html(xml: &str) -> Vec<String> {
     .collect()
 }
 
-/// The opt-in adds exact links but keeps the notes in their original paragraph.
-#[test]
-fn html5_inline_footnotes_are_an_opt_in_with_exact_backlinks() {
-  const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
-  <title>Demo</title>
-  <creator role="author"><personname>Author</personname><note role="thanks" fragid="author" mark="*">Thanks.</note></creator>
-  <abstract><para><p>Abstract.<note role="footnote" fragid="nAbstract" mark="0">Abstract note.</note></p></para></abstract>
-  <section fragid="target"><title>Title</title><para><p>A claim<note role="footnote" fragid="f1" mark="1"><tags><tag>1</tag><tag role="typerefnum">Note 1</tag></tags>Plain note.</note><note
-    role="footnote" fragid="f2" mark="2">Linked note with <ref href="#target">details</ref>.</note> continues.
-    <ref href="#target">Already linked<note role="footnote" fragid="f3" mark="3">Linked ancestor.</note></ref>
-    <note role="marginpar" fragid="aside" mark="5">Other.</note></p></para></section>
-</document>"##;
-  let default = document_html(NOTES, &[]);
-  assert_eq!(default, document_html(NOTES, &[("BODY_FOOTNOTE_DIALOGS", "0")]));
-  assert!(!default.contains(r#"role="doc-noteref""#), "{default}");
-  let html = document_html(NOTES, &[("BODY_FOOTNOTE_DIALOGS", "1")]);
-  assert!(!html.contains(r#"role="doc-endnotes""#), "{html}");
-  assert_eq!(html.matches(r#"role="doc-noteref""#).count(), 2, "{html}");
-  assert_eq!(html.matches(r#"role="doc-backlink""#).count(), 2, "{html}");
-  let mut paragraph = html.split_once("A claim").expect("body").1;
-  for (original, label, text) in [
-    ("f1", "Note 1", "Plain note."),
-    ("f2", "Footnote 2", "Linked note with"),
-  ] {
-    assert!(paragraph.contains(&format!(r#"id="{original}" class="ltx_note"#)), "{paragraph}");
-    let ref_tag = paragraph.split_once("ltx-footnote-ref.").expect("reference").1;
-    let ref_tail = ref_tag.split_once('"').expect("reference ID").0;
-    let body_tag = ref_tag.split_once("ltx-footnote-body.").expect("target").1;
-    let body_tail = body_tag.split_once('"').expect("body ID").0;
-    let (note, following) = body_tag.split_once(r#"role="doc-backlink""#).expect("backlink");
-    assert!(note.contains(&format!(r#"aria-label="{label}""#)), "{note}");
-    assert!(note.contains(&format!(r#"id="ltx-footnote-body.{body_tail}" tabindex="-1""#)), "{note}");
-    assert!(note.contains(&format!(r##"href="#ltx-footnote-ref.{ref_tail}""##)), "{note}");
-    assert!(note.contains(text), "{note}");
-    assert_eq!(html.matches(text).count(), 1, "{html}");
-    paragraph = following;
+/// The whole element that opens with `open` in `html` (the first match, balanced on its tag name).
+fn element_at<'a>(html: &'a str, open: &str) -> &'a str {
+  let start = html
+    .find(open)
+    .unwrap_or_else(|| panic!("no {open} in {html}"));
+  let name = &open[1..open[1..].find([' ', '>']).map_or(open.len(), |i| i + 1)];
+  let (opener, closer) = (format!("<{name}"), format!("</{name}>"));
+  let (mut depth, mut at) = (0usize, start);
+  loop {
+    let next_open = html[at..].find(&opener).map(|i| at + i);
+    let next_close = html[at..]
+      .find(&closer)
+      .map(|i| at + i)
+      .expect("unbalanced element");
+    match next_open {
+      Some(o) if o < next_close => {
+        depth += 1;
+        at = o + opener.len();
+      },
+      _ => {
+        depth -= 1;
+        at = next_close + closer.len();
+        if depth == 0 {
+          return &html[start..at];
+        }
+      },
+    }
   }
-  assert!(paragraph.contains("continues.") && paragraph.contains("Linked ancestor."), "{paragraph}");
-  assert!(html.contains("Thanks.") && html.contains("Abstract note.") && html.contains(">details</a>."), "{html}");
+}
+
+/// A note is accessible on Perl's scaffold without script (OXIDIZED_DESIGN_DIVERGENCES #1327, DG 2026-12-18,
+/// 2026-12-19): the mark in the text holds a button (`aria-label` "Footnote N", else "Note N") that opens the content
+/// as a native popover (`popover="auto"`; no `autofocus`: opening keeps the focus on the button), whose id is the
+/// note's `@fragid` with `.content` (prefixed `ltx-` while another element has that fragid) and whose role is
+/// `doc-footnote` (a footnote) or `note`; the content's own mark is `aria-hidden`. Wherever the note sits (a
+/// paragraph, bold text, a title). No `@fragid` (plain TeX): no id to open, a plain mark. Inside a link: no button
+/// (HTML forbids one inside `<a>`), whichever template makes the link (a ref, also with a blank `href`; a linked
+/// name; an e-mail contact; an arXiv pubnote); a DOI pubnote holding a note links nothing, so its mark keeps the
+/// button. A mark-only note with no text: a plain glyph, nothing to show. An author's note: no button (the author
+/// card shows it at rest). A `\footnotetext` is a footnote's text. A note inside another note (A&A's `\tablefoottext`
+/// in a `\tablefoot`): no button and no popover, its text inline wherever the parent shows (LaTeXML.css).
+#[test]
+fn note_marks_open_their_content_as_a_popover() {
+  const NOTES: &str = r##"<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <creator role="author"><personname href="https://example.org/ann">Ann<note role="footnote" fragid="f9" mark="9">Linked name.</note></personname>
+  <contact role="email">a@b.c<note role="footnote" fragid="f10" mark="10">Email.</note></contact></creator>
+  <creator role="author"><personname>Bo</personname><note role="footnote" fragid="f15" mark="15">Author's.</note></creator>
+  <pubnote role="doi">10.1/x<note role="footnote" fragid="f11" mark="11">DOI.</note></pubnote>
+  <pubnote role="arxiv">2501.00001<note role="footnote" fragid="f12" mark="12">arXiv.</note></pubnote>
+  <section xml:id="S1" fragid="S1"><title>Title<note role="footnote" fragid="f3" mark="3">In a title.</note></title>
+  <para><p>A claim<note role="footnote" fragid="f1" mark="1"><tags><tag>1</tag><tag role="typerefnum">footnote 1</tag></tags>Plain note.</note>
+  <text font="bold">word<note role="footnote" fragid="f2" mark="2">In bold.</note></text>
+  <ref href="#S1">Linked<note role="footnote" fragid="f4" mark="4">In a link.</note></ref>
+  <note role="footnote" mark="5">No fragid.</note><note role="footnotemark" fragid="f6" mark="1"/>
+  <note role="marginpar" fragid="f7" mark="7">Aside.</note>
+  <note role="footnote" fragid="f8" mark="8">Collides.</note><text fragid="f8.content">x</text>
+  <ref href=" ">Blank<note role="footnote" fragid="f13" mark="13">Blank href.</note></ref>
+  <note role="footnotetext" fragid="f14" mark="14">Footnote text.</note>
+  <note role="footnote" fragid="f16" mark="16"><text font="bold">Notes.</text> <note role="footnotetext" fragid="f17" mark="a">Inner <note role="footnote" fragid="f18" mark="b">deeper.</note></note></note></p></para></section>
+</document>"##;
+  let html = document_html(NOTES);
+  assert_eq!(
+    [
+      r#"<span id="f1" class="ltx_note ltx_role_footnote">"#,
+      r#"<span id="f2" class="ltx_note ltx_role_footnote">"#,
+      r#"<span id="f3" class="ltx_note ltx_role_footnote">"#,
+      r#"<span id="f4" class="ltx_note ltx_role_footnote">"#,
+      r#"<span class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">5"#,
+      r#"<span id="f6" class="ltx_note ltx_role_footnotemark">"#,
+      r#"<span id="f7" class="ltx_note ltx_role_marginpar">"#,
+      r#"<span id="f8" class="ltx_note ltx_role_footnote">"#,
+      r#"<a href="https://example.org/ann">"#,
+      r#"<a href="mailto:a@b.c">"#,
+      r#"<span class="ltx_pubnote ltx_role_doi">"#,
+      r#"<a href="https://arxiv.org/abs/2501.00001">"#,
+      r#"<a href=" " title="" class="ltx_ref">"#,
+      r#"<span id="f14" class="ltx_note ltx_role_footnotetext">"#,
+      r#"<span id="f15" class="ltx_note ltx_role_footnote">"#,
+      r#"<span id="f16" class="ltx_note ltx_role_footnote">"#,
+    ]
+    .map(|open| element_at(&html, open)),
+    [
+      r#"<span id="f1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f1.content" aria-label="Footnote 1">1</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f1.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">1</sup><span class="ltx_tag ltx_tag_note">1</span>Plain note.</span></span></span>"#,
+      r#"<span id="f2" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f2.content" aria-label="Footnote 2">2</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f2.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">2</sup>In bold.</span></span></span>"#,
+      r#"<span id="f3" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f3.content" aria-label="Footnote 3">3</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f3.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">3</sup>In a title.</span></span></span>"#,
+      r#"<span id="f4" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">4</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f4.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">4</sup>In a link.</span></span></span>"#,
+      r#"<span class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">5</sup><span class="ltx_note_outer"><span class="ltx_note_content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">5</sup>No fragid.</span></span></span>"#,
+      r#"<span id="f6" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark" aria-hidden="true">1</sup><span class="ltx_note_type">footnotemark: </span></span></span></span>"#,
+      r#"<span id="f7" class="ltx_note ltx_role_marginpar"><sup class="ltx_note_mark"><button type="button" popovertarget="f7.content" aria-label="Note 7">7</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f7.content" role="note" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">7</sup><span class="ltx_note_type">marginpar: </span>Aside.</span></span></span>"#,
+      r#"<span id="f8" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="ltx-f8.content" aria-label="Footnote 8">8</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="ltx-f8.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">8</sup>Collides.</span></span></span>"#,
+      r#"<a href="https://example.org/ann">Ann<span id="f9" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">9</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f9.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">9</sup>Linked name.</span></span></span></a>"#,
+      r#"<a href="mailto:a@b.c">a@b.c<span id="f10" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">10</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f10.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">10</sup>Email.</span></span></span></a>"#,
+      r#"<span class="ltx_pubnote ltx_role_doi">10.1/x<span id="f11" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f11.content" aria-label="Footnote 11">11</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f11.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">11</sup>DOI.</span></span></span></span>"#,
+      r#"<a href="https://arxiv.org/abs/2501.00001">2501.00001<span id="f12" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">12</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f12.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">12</sup>arXiv.</span></span></span></a>"#,
+      r#"<a href=" " title="" class="ltx_ref">Blank<span id="f13" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">13</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f13.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">13</sup>Blank href.</span></span></span></a>"#,
+      r#"<span id="f14" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark"><button type="button" popovertarget="f14.content" aria-label="Footnote 14">14</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f14.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">14</sup><span class="ltx_note_type">footnotetext: </span>Footnote text.</span></span></span>"#,
+      r#"<span id="f15" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">15</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f15.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">15</sup>Author's.</span></span></span>"#,
+      r#"<span id="f16" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="f16.content" aria-label="Footnote 16">16</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f16.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">16</sup><span class="ltx_text ltx_font_bold">Notes.</span> <span id="f17" class="ltx_note ltx_role_footnotetext"><sup class="ltx_note_mark">a</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f17.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">a</sup><span class="ltx_note_type">footnotetext: </span>Inner <span id="f18" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">b</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="f18.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">b</sup>deeper.</span></span></span></span></span></span></span></span></span>"#,
+    ],
+    "{html}"
+  );
+  assert!(
+    html.contains(r#"<span id="f8.content" class="ltx_text">x</span>"#),
+    "{html}"
+  );
 }
 
 /// A note several authors share prints once (OXIDIZED_DESIGN_DIVERGENCES #1052; DG's rulings of 2026-11-16). The XML
@@ -870,7 +927,7 @@ fn a_shared_author_note_prints_once_and_its_repeats_are_linked_marks() {
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Ann Able</span><span id="id1" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id1"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
+      r##"<span class="ltx_personname">Ann Able</span><span id="id1" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id1.content" role="note" style="anchor-name:--ltx-note-id1"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
       "\n",
       r##"<span class="ltx_contact ltx_role_affiliation">Univ. of A"##,
       "\n",
@@ -882,27 +939,27 @@ fn a_shared_author_note_prints_once_and_its_repeats_are_linked_marks() {
       "\n",
       r##"<span class="ltx_contact ltx_role_orcid"><a href="https://orcid.org/0000-0002-7315-0515" title="" class="ltx_ref ltx_orcid">iD</a>"##,
       "\n",
-      r##"</span><span id="id2" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id1">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span><span id="id3" class="ltx_note ltx_note_frontmatter ltx_thanks_correspondence ltx_role_thanks"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">thanks: </span>Corresponding author.</span></span></span></span></span>"##,
+      r##"</span><span id="id2" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id1" aria-describedby="id1.content">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span><span id="id3" class="ltx_note ltx_note_frontmatter ltx_thanks_correspondence ltx_role_thanks"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id3.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">thanks: </span>Corresponding author.</span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Cy Cole</span><span id="id4" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id1">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span><span id="id5" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id5"><sup class="ltx_note_mark">*</sup>These authors contributed equally.</span></span></span><span id="id6" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">*</sup></span></span><span id="id7" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks ltx_note_unmarked">An unmarked note.</span></span>"##,
+      r##"<span class="ltx_personname">Cy Cole</span><span id="id4" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id1" aria-describedby="id1.content">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span><span id="id5" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id5.content" role="doc-footnote" style="anchor-name:--ltx-note-id5"><sup class="ltx_note_mark" aria-hidden="true">*</sup>These authors contributed equally.</span></span></span><span id="id6" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">*</sup></span></span><span id="id7" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks ltx_note_unmarked">An unmarked note.</span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Dee Dunn</span><span id="id8" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id8"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed to the theory.</span></span></span></span></span>"##,
+      r##"<span class="ltx_personname">Dee Dunn</span><span id="id8" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id8.content" role="note" style="anchor-name:--ltx-note-id8"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed to the theory.</span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Gus Grant</span><span id="id12" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_type">thanks: </span>On leave from Univ. of B.</span></span></span></span></span>"##,
+      r##"<span class="ltx_personname">Gus Grant</span><span id="id12" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id12.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">‡</sup><span class="ltx_note_type">thanks: </span>On leave from Univ. of B.</span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Hal Hart</span><span id="id14" class="ltx_note ltx_role_note"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">§</sup><span class="ltx_note_type">note: </span><img src="c.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span></span></span><span id="id13" class="ltx_note ltx_role_note ltx_note_unmarked"><img src="a.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span>"##,
+      r##"<span class="ltx_personname">Hal Hart</span><span id="id14" class="ltx_note ltx_role_note"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id14.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">§</sup><span class="ltx_note_type">note: </span><img src="c.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span></span></span><span id="id13" class="ltx_note ltx_role_note ltx_note_unmarked"><img src="a.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Ivy Irwin</span><span id="id16" class="ltx_note ltx_role_note"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">§</sup><span class="ltx_note_type">note: </span><img src="d.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span></span></span><span id="id15" class="ltx_note ltx_role_note ltx_note_unmarked"><img src="b.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span>"##,
+      r##"<span class="ltx_personname">Ivy Irwin</span><span id="id16" class="ltx_note ltx_role_note"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id16.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">§</sup><span class="ltx_note_type">note: </span><img src="d.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span></span></span><span id="id15" class="ltx_note ltx_role_note ltx_note_unmarked"><img src="b.png" class="ltx_graphics" width="9" height="9" alt="[Uncaptioned image]"></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author">"##,
       "\n",
@@ -912,22 +969,22 @@ fn a_shared_author_note_prints_once_and_its_repeats_are_linked_marks() {
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Max Moss</span><span id="id18" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id18"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;">Equal contribution</span></span></span></span></span></span>"##,
+      r##"<span class="ltx_personname">Max Moss</span><span id="id18" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id18.content" role="note" style="anchor-name:--ltx-note-id18"><sup class="ltx_note_mark" aria-hidden="true">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;--ltx-font-scale:0.9;">Equal contribution</span></span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Ned Nash</span><span id="id19" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id18">∗</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id18"><span class="ltx_note_content"><sup class="ltx_note_mark">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;">Equal contribution</span></span></span></span></span></span></div>"##,
+      r##"<span class="ltx_personname">Ned Nash</span><span id="id19" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id18" aria-describedby="id18.content">∗</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id18"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">∗</sup><span class="ltx_note_type">thanks: </span><span class="ltx_text" style="font-size:90%;--ltx-font-scale:0.9;">Equal contribution</span></span></span></span></span></span></div>"##,
     ),
     concat!(
       r##"<div class="ltx_authors">"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Eve Ennis</span><span id="id9" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id9"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span></span>"##,
+      r##"<span class="ltx_personname">Eve Ennis</span><span id="id9" class="ltx_note ltx_note_frontmatter ltx_thanks_contribution ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id9.content" role="note" style="anchor-name:--ltx-note-id9"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span></span>"##,
       "\n",
       r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
       "\n",
-      r##"<span class="ltx_personname">Fay Ford</span><span id="id10" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id9">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id9"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span></span></div>"##,
+      r##"<span class="ltx_personname">Fay Ford</span><span id="id10" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id9" aria-describedby="id9.content">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id9"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>These authors contributed equally.</span></span></span></span></span></div>"##,
     ),
   ]);
 }
@@ -1004,7 +1061,7 @@ fn a_pure_name_carries_every_mark_after_it_in_order() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">František Kardoš</span><span id="id1" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">a</sup></span><span id="id2" class="ltx_note ltx_note_frontmatter ltx_thanks_funding ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id2"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>Supported by grant APVT-20-004104.</span></span></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
+    r##"<span class="ltx_personname">František Kardoš</span><span id="id1" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">a</sup></span><span id="id2" class="ltx_note ltx_note_frontmatter ltx_thanks_funding ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id2.content" role="note" style="anchor-name:--ltx-note-id2"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>Supported by grant APVT-20-004104.</span></span></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
     "\n",
     r##"<span class="ltx_contact ltx_role_affiliation">Institute of Mathematics, Košice"##,
     "\n",
@@ -1012,15 +1069,15 @@ fn a_pure_name_carries_every_mark_after_it_in_order() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Jozef Miškuf</span><span id="id3" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">a</sup></span><span id="id4" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id2">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id2"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>Supported by grant APVT-20-004104.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Jozef Miškuf</span><span id="id3" class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">a</sup></span><span id="id4" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id2" aria-describedby="id2.content">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id2"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>Supported by grant APVT-20-004104.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Jean-Sébastien Sereni</span><span class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">c</sup></span><span id="id5" class="ltx_note ltx_note_frontmatter ltx_thanks_funding ltx_role_thanks"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_type">thanks: </span>Supported by the European project Aeolus.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Jean-Sébastien Sereni</span><span class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">c</sup></span><span id="id5" class="ltx_note ltx_note_frontmatter ltx_thanks_funding ltx_role_thanks"><sup class="ltx_note_mark">‡</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id5.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">‡</sup><span class="ltx_note_type">thanks: </span>Supported by the European project Aeolus.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Pat Price</span><span id="id6" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">§</sup><span class="ltx_note_type">thanks: </span>On leave from Univ. of B.</span></span></span><span class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">b</sup></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
+    r##"<span class="ltx_personname">Pat Price</span><span id="id6" class="ltx_note ltx_note_frontmatter ltx_thanks_note ltx_role_thanks"><sup class="ltx_note_mark">§</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id6.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">§</sup><span class="ltx_note_type">thanks: </span>On leave from Univ. of B.</span></span></span><span class="ltx_note ltx_role_footnotemark"><sup class="ltx_note_mark">b</sup></span></span><span class="ltx_author_notes"><span class="ltx_author_notes_content">"##,
     "\n",
     r##"<span class="ltx_contact ltx_author_line ltx_role_affiliation">Univ. of P"##,
     "\n",
@@ -1028,11 +1085,11 @@ fn a_pure_name_carries_every_mark_after_it_in_order() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Quinn Quist</span><span id="id7" class="ltx_note ltx_note_frontmatter ltx_thanks_correspondence ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">¶</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id7"><sup class="ltx_note_mark">¶</sup><span class="ltx_note_type">thanks: </span>Corresponding authors.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Quinn Quist</span><span id="id7" class="ltx_note ltx_note_frontmatter ltx_thanks_correspondence ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">¶</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id7.content" role="note" style="anchor-name:--ltx-note-id7"><sup class="ltx_note_mark" aria-hidden="true">¶</sup><span class="ltx_note_type">thanks: </span>Corresponding authors.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Rae Reed</span><span id="footnotex1" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id7">¶</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id7"><span class="ltx_note_content"><sup class="ltx_note_mark">¶</sup><span class="ltx_note_type">thanks: </span>Corresponding authors.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Rae Reed</span><span id="footnotex1" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id7" aria-describedby="id7.content">¶</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id7"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">¶</sup><span class="ltx_note_type">thanks: </span>Corresponding authors.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
@@ -1111,7 +1168,7 @@ fn a_letter_or_digit_mark_names_no_other_authors_note() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Ann Able</span><span id="id1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">1</sup>Ann's own numbered footnote.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Ann Able</span><span id="id1" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">1</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id1.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">1</sup>Ann's own numbered footnote.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
@@ -1119,7 +1176,7 @@ fn a_letter_or_digit_mark_names_no_other_authors_note() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Cy Cole</span><span id="id3" class="ltx_note ltx_role_thanks"><sup class="ltx_note_mark">a</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">a</sup><span class="ltx_note_type">thanks: </span>Cy's own lettered thanks.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Cy Cole</span><span id="id3" class="ltx_note ltx_role_thanks"><sup class="ltx_note_mark">a</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id3.content" role="note"><sup class="ltx_note_mark" aria-hidden="true">a</sup><span class="ltx_note_type">thanks: </span>Cy's own lettered thanks.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
@@ -1127,15 +1184,15 @@ fn a_letter_or_digit_mark_names_no_other_authors_note() {
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Eve Ennis</span><span id="id4" class="ltx_note ltx_role_footnote ltx_note_shared"><sup class="ltx_note_mark">2</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-id4"><sup class="ltx_note_mark">2</sup>Eve's footnote, which Fay's mark repeats.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Eve Ennis</span><span id="id4" class="ltx_note ltx_role_footnote ltx_note_shared"><sup class="ltx_note_mark">2</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id4.content" role="doc-footnote" style="anchor-name:--ltx-note-id4"><sup class="ltx_note_mark" aria-hidden="true">2</sup>Eve's footnote, which Fay's mark repeats.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Fay Ford</span><span id="footnotex1" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id4">2</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content"><sup class="ltx_note_mark">2</sup>Eve's footnote, which Fay's mark repeats.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Fay Ford</span><span id="footnotex1" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#id4" aria-describedby="id4.content">2</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">2</sup>Eve's footnote, which Fay's mark repeats.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
-    r##"<span class="ltx_personname">Gil Gray</span><span id="id5" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">α</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">α</sup>Gil's own Greek-lettered footnote.</span></span></span></span></span>"##,
+    r##"<span class="ltx_personname">Gil Gray</span><span id="id5" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">α</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="id5.content" role="doc-footnote"><sup class="ltx_note_mark" aria-hidden="true">α</sup>Gil's own Greek-lettered footnote.</span></span></span></span></span>"##,
     "\n",
     r##"<span class="ltx_creator ltx_role_author"><span class="ltx_annotated_personname">"##,
     "\n",
@@ -1188,16 +1245,16 @@ fn a_shared_notes_other_marks_carry_its_hidden_copy() {
     })
     .collect();
   assert_eq!(copies, [
-    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content"><sup class="ltx_note_mark">*</sup><span class="ltx_note_type">thanks: </span>Equal, <span class="ltx_text ltx_font_italic">see</span> <math class="ltx_Math" display="inline" alttext="x"><mi>x</mi></math>.</span></span>"##,
-    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id2"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">thanks: </span>Mail <a href="mailto:ann@a.edu" title="" class="ltx_ref" tabindex="-1">ann@a.edu</a>.</span></span>"##,
-    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content"><sup class="ltx_note_mark ltx_mark_generated">[a]</sup><span class="ltx_note_type">thanks: </span>Funded by <a href="https://x.org/" title="" class="ltx_ref" tabindex="-1">X</a>.</span></span>"##,
+    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id1"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">*</sup><span class="ltx_note_type">thanks: </span>Equal, <span class="ltx_text ltx_font_italic">see</span> <math class="ltx_Math" display="inline" alttext="x"><mi>x</mi></math>.</span></span>"##,
+    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id2"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark" aria-hidden="true">†</sup><span class="ltx_note_type">thanks: </span>Mail <a href="mailto:ann@a.edu" title="" class="ltx_ref" tabindex="-1">ann@a.edu</a>.</span></span>"##,
+    r##"<span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-id4"><span class="ltx_note_content" role="note"><sup class="ltx_note_mark ltx_mark_generated" aria-hidden="true">[a]</sup><span class="ltx_note_type">thanks: </span>Funded by <a href="https://x.org/" title="" class="ltx_ref" tabindex="-1">X</a>.</span></span>"##,
   ]);
-  // Each mark keeps its link to the note; every id is once, the copies' content holding none (Ann's math and text keep
-  // theirs).
+  // Each mark keeps its link to the note, described by its content; every id is once (a note's content id too, OD
+  // #1327), the copies' content holding none (Ann's math and text keep theirs).
   for (mark, target) in [("*", "id1"), ("†", "id2"), ("[a]", "id4")] {
     assert!(
       html.contains(&format!(
-        r##"<a href="#{target}">{mark}</a></sup><span class="ltx_note_outer ltx_note_copy""##
+        r##"<a href="#{target}" aria-describedby="{target}.content">{mark}</a></sup><span class="ltx_note_outer ltx_note_copy""##
       )),
       "{mark}'s copy lost its link to #{target}: {html}"
     );
@@ -1211,11 +1268,14 @@ fn a_shared_notes_other_marks_carry_its_hidden_copy() {
   assert_eq!(ids, [
     "footnotex1",
     "id1",
+    "id1.content",
     "id1.m1.m",
     "id1.t1",
     "id2",
+    "id2.content",
     "id3",
     "id4",
+    "id4.content",
     "id5"
   ]);
 }
@@ -1258,21 +1318,21 @@ fn a_shared_notes_copies_anchor_at_the_note_alone() {
   ]);
   assert!(
     html.contains(
-      r##"<span id="S1.n1" class="ltx_note ltx_note_frontmatter ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" style="anchor-name:--ltx-note-S1\.n1">"##
+      r##"<span id="S1.n1" class="ltx_note ltx_note_frontmatter ltx_role_thanks ltx_note_shared"><sup class="ltx_note_mark">*</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="S1.n1.content" role="note" style="anchor-name:--ltx-note-S1\.n1">"##
     ),
     "the shared note's content box lost its anchor: {html}"
   );
   for id in ["S1.n3", "S1.n4"] {
     assert!(
       html.contains(&format!(
-        r##"<span id="{id}" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#S1.n1">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-S1\.n1"><span class="ltx_note_content">"##
+        r##"<span id="{id}" class="ltx_note ltx_role_footnotemark ltx_note_shared"><sup class="ltx_note_mark"><a href="#S1.n1" aria-describedby="S1.n1.content">*</a></sup><span class="ltx_note_outer ltx_note_copy" aria-hidden="true" style="position-anchor:--ltx-note-S1\.n1"><span class="ltx_note_content" role="note">"##
       )),
       "{id}'s copy lost its anchor: {html}"
     );
   }
   assert!(
     html.contains(
-      r##"<span id="S1.n2" class="ltx_note ltx_note_frontmatter ltx_role_thanks"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup"##
+      r##"<span id="S1.n2" class="ltx_note ltx_note_frontmatter ltx_role_thanks"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content" id="S1.n2.content" role="note"><sup"##
     ),
     "a one-author note names no anchor: {html}"
   );
@@ -1393,5 +1453,34 @@ fn document_notes_are_author_notes_not_body_text() {
   assert!(
     body.contains("Body.") && !body.contains("tuslkkk") && !body.contains("meeting"),
     "{tei}"
+  );
+}
+
+/// Only a numeric percent size gets `--ltx-font-scale` (OXIDIZED_DESIGN_DIVERGENCES #1333): the number over 100, never
+/// the attribute's text, so a fractional percent is exact (62.5 % → 0.625) and a length (`8pt`, `0.9em`) or a
+/// non-number (`x%`) keeps its inline `font-size` alone, as Perl's `base-styling` writes it. The engine writes only
+/// whole percents (`relative_font_size`); these are a crafted document's. Distinct: the stylesheet's test of the value,
+/// which no conversion reaches (guard `perfect_kernel_batchfontscale` is the conversion side).
+#[test]
+fn only_a_percent_font_size_gets_its_scale() {
+  let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<document xmlns="http://dlmf.nist.gov/LaTeXML" xml:id="Document">
+  <para xml:id="p1"><p><text fontsize="62.5%">a</text><text fontsize="8pt">b</text><text fontsize="0.9em">c</text><text fontsize="x%">d</text><text fontsize="5%">e</text><text fontsize="820%">f</text><text fontsize="50 %">g</text></p></para>
+</document>"#;
+  let html = transformed(xml, "LaTeXML-html5.xsl");
+  assert_eq!(
+    element(&html, "<p class=\"ltx_p\">", "</p>"),
+    [
+      r#"<p class="ltx_p">"#,
+      r#"<span class="ltx_text" style="font-size:62.5%;--ltx-font-scale:0.625;">a</span>"#,
+      r#"<span class="ltx_text" style="font-size:8pt;">b</span>"#,
+      r#"<span class="ltx_text" style="font-size:0.9em;">c</span>"#,
+      r#"<span class="ltx_text" style="font-size:x%;">d</span>"#,
+      r#"<span class="ltx_text" style="font-size:5%;--ltx-font-scale:0.05;">e</span>"#,
+      r#"<span class="ltx_text" style="font-size:820%;--ltx-font-scale:8.2;">f</span>"#,
+      r#"<span class="ltx_text" style="font-size:50 %;">g</span>"#,
+    ]
+    .concat(),
+    "{html}"
   );
 }

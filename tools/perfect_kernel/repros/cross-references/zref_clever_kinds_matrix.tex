@@ -1,0 +1,131 @@
+% witness: DG 2026-12-17 (one matrix of reference targets, so a wrong type name is caught in one place); 2604.12359,
+%          2607.04828 (figures of subfigures), 2601.16039 (footnotes)
+% oracle:  pdflatex 0 errors (three runs). Each row prints `\ref | \autoref | \cref | \zcref` (OT1 prints `|` as an
+%          em dash): Rsec "1 — section 1 — section 1 — section 1"; Rsubsec "1.1 — subsection 1.1 — section 1.1 —
+%          section 1.1"; Rpar "1.1 — section 1.1 — section 1.1 — section 1.1"; Rapp "A — Appendix A — section A —
+%          appendix A"; Rfn "1 — footnote 1 — footnote 1 — footnote 1"; Rmpfn "a — section a — ?? a — footnote a";
+%          Rfntext "2 — footnote 2 — footnote 2 — footnote 2"; Req "1 — Equation 1 — eq. (1) — equation (1)"; Ral
+%          "3 — Equation 3 — eq. (3) — equation (3)"; Rsubeq "4b — Equation 4b — eq. (4b) — equation (4b)"; Rsubeqp
+%          "4 — Equation 4 — eq. (4) — equation (4)"; Rga "6 — Equation 6 — eq. (6) — equation (6)"; Rfig "1 —
+%          Figure 1 — fig. 1 — figure 1"; Rsubfig "2a — Figure 2a — fig. 2a — figure 2a"; Rparfig "2 — Figure 2 —
+%          fig. 2 — figure 2"; Rtab "1 — Table 1 — table 1 — table 1"; Rsubtab "2a — Table 2a — table 2a — table
+%          2a"; Rpartab "2 — Table 2 — table 2 — table 2"; Rcof "3 — Figure 3 — fig. 3 — figure 3"; Ritem "1a — item
+%          1a — item 1a — item 1a"; Rthm "1 — Theorem 1 — theorem 1 — theorem 1"; Rlem "2 — Theorem 2 — theorem 2 —
+%          theorem 2"; Rprob "1 — 1 — ?? 1 — problem 1"; Rlst "1 — Listing 1 — listing 1 — listing 1"; Ralg "1 — 1 —
+%          algorithm 1 — algorithm 1"; Rlof "Parent after section 1 and equation (1)"; Rmix "sections 1 and 1.1,
+%          equations (1) and (3), figures 1 and 2a, table 1, footnote 1, theorems 1 and 2, and algorithm 1"; the LoF
+%          entry "Parent after section 1 and equation (1)"
+% engines: rust MAIN1348 = every `\zcref` "??"; rust ZREFCLEVER r2 = pdflatex's, except the RED cells below
+% expect:  0 errors; every cell as pdflatex prints it, except these RED cells, each a named row (none is this batch's
+%          mechanism; all but Rfntext, Rlst and the zcref of Rprob are MAIN1348's too):
+%          - Rpar `\autoref` "subsection 1.1" (an unnumbered `\paragraph`'s label: hyperref's anchor; AUTOREFUNNUM)
+%          - Rapp `\cref` "appendix A" (CREFAPPENDIX)
+%          - Rmpfn `\autoref` and `\cref` "footnote a" (pdflatex's hyperref and cleveref have no mpfootnote name;
+%            MPFNNAME)
+%          - Rfntext `\zcref` "2" (ZCFNTEXT)
+%          - Rlem `\cref` "lemma 2" (cleveref types a shared-counter theorem by its counter; CREFSHARED)
+%          - Rprob all four "1.1 — subsection 1.1 — section 1.1 — section 1.1" (a raw `\refstepcounter`'s label names
+%            the section; ZCRAWSTEP)
+%          - Rlst `\zcref` "section 1" (the listing's `label=` is set before its counter steps; ZCLSTLABEL)
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER r2) but for the RED cells
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{zref-clever}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcounter{problem}
+\newenvironment{problem}{\par\refstepcounter{problem}Problem \theproblem.}{\par}
+\zcRefTypeSetup{problem}{Name-sg=Problem,name-sg=problem,name-pl=problems}
+\begin{document}
+\tableofcontents
+\listoffigures
+\section{Sec}\label{sec}
+\subsection{Sub}\label{subsec}
+\paragraph{Par}\label{par}
+X\footnote{N\label{fn}}
+\begin{minipage}{5cm}Z\footnote{M\label{mpfn}}\end{minipage}
+Y\footnotemark\footnotetext{T\label{fntext}}
+\begin{equation}a\label{eq}\end{equation}
+\begin{align}b&=c\label{al1}\\ d&=e\label{al2}\end{align}
+\begin{subequations}\label{subeqp}\begin{align}f&=g\label{subeq1}\\ h&=i\label{subeq2}\end{align}\end{subequations}
+\begin{gather}j\label{ga1}\\ k\label{ga2}\end{gather}
+\begin{figure}\centering F\caption{Fig}\label{fig}\end{figure}
+\begin{figure}\centering
+\begin{subfigure}{.4\textwidth}A\caption{SubA}\label{subfig}\end{subfigure}
+\caption{Parent after \zcref{sec,eq}}\label{parfig}\end{figure}
+\begin{table}\centering\caption{Tab}\label{tab}T\end{table}
+\begin{table}\centering
+\begin{subtable}{.4\textwidth}\caption{SubT}\label{subtab}B\end{subtable}
+\caption{TabP}\label{partab}\end{table}
+\noindent\begin{minipage}{5cm}\captionof{figure}{Cof}\label{cof}\end{minipage}
+\begin{enumerate}\item A\begin{enumerate}\item B\label{item2}\end{enumerate}\end{enumerate}
+\begin{theorem}\label{thm}T\end{theorem}
+\begin{lemma}\label{lem}L\end{lemma}
+\begin{problem}\label{prob}P\end{problem}
+\begin{lstlisting}[caption={Lst},label={lst}]
+x
+\end{lstlisting}
+\begin{algorithm}\caption{Alg}\label{alg}A\end{algorithm}
+\appendix
+\section{App}\label{app}
+
+Rsec: \ref{sec} | \autoref{sec} | \cref{sec} | \zcref{sec}.
+
+Rsubsec: \ref{subsec} | \autoref{subsec} | \cref{subsec} | \zcref{subsec}.
+
+Rpar: \ref{par} | \autoref{par} | \cref{par} | \zcref{par}.
+
+Rapp: \ref{app} | \autoref{app} | \cref{app} | \zcref{app}.
+
+Rfn: \ref{fn} | \autoref{fn} | \cref{fn} | \zcref{fn}.
+
+Rmpfn: \ref{mpfn} | \autoref{mpfn} | \cref{mpfn} | \zcref{mpfn}.
+
+Rfntext: \ref{fntext} | \autoref{fntext} | \cref{fntext} | \zcref{fntext}.
+
+Req: \ref{eq} | \autoref{eq} | \cref{eq} | \zcref{eq}.
+
+Ral: \ref{al2} | \autoref{al2} | \cref{al2} | \zcref{al2}.
+
+Rsubeq: \ref{subeq2} | \autoref{subeq2} | \cref{subeq2} | \zcref{subeq2}.
+
+Rsubeqp: \ref{subeqp} | \autoref{subeqp} | \cref{subeqp} | \zcref{subeqp}.
+
+Rga: \ref{ga2} | \autoref{ga2} | \cref{ga2} | \zcref{ga2}.
+
+Rfig: \ref{fig} | \autoref{fig} | \cref{fig} | \zcref{fig}.
+
+Rsubfig: \ref{subfig} | \autoref{subfig} | \cref{subfig} | \zcref{subfig}.
+
+Rparfig: \ref{parfig} | \autoref{parfig} | \cref{parfig} | \zcref{parfig}.
+
+Rtab: \ref{tab} | \autoref{tab} | \cref{tab} | \zcref{tab}.
+
+Rsubtab: \ref{subtab} | \autoref{subtab} | \cref{subtab} | \zcref{subtab}.
+
+Rpartab: \ref{partab} | \autoref{partab} | \cref{partab} | \zcref{partab}.
+
+Rcof: \ref{cof} | \autoref{cof} | \cref{cof} | \zcref{cof}.
+
+Ritem: \ref{item2} | \autoref{item2} | \cref{item2} | \zcref{item2}.
+
+Rthm: \ref{thm} | \autoref{thm} | \cref{thm} | \zcref{thm}.
+
+Rlem: \ref{lem} | \autoref{lem} | \cref{lem} | \zcref{lem}.
+
+Rprob: \ref{prob} | \autoref{prob} | \cref{prob} | \zcref{prob}.
+
+Rlst: \ref{lst} | \autoref{lst} | \cref{lst} | \zcref{lst}.
+
+Ralg: \ref{alg} | \autoref{alg} | \cref{alg} | \zcref{alg}.
+
+Rlof: \nameref{parfig}.
+
+Rmix: \zcref[nosort]{sec,subsec,eq,al2,fig,subfig,tab,fn,thm,lem,alg}.
+\end{document}

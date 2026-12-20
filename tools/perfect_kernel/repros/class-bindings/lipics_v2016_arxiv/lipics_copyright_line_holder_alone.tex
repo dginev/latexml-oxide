@@ -1,0 +1,19 @@
+% witness: 1705.02257 (its lipics-v2016-arxiv.cls:151-161: `\copyrightline` prints `\@Copyright{}` alone, no event,
+%          editors, series or publisher line); 1908.06777's lipics_md.cls never sets `\copyrightline` as the foot (no
+%          `\let\@oddfoot\copyrightline`); row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1705.02257's lipics-v2016-arxiv.cls: 0 `!` lines, the footer "© Ann Able; /
+%          licensed under Creative Commons License CC-BY" and nothing else; the DOI "10.4230/LIPIcs..." of empty parts
+%          (the binding's declared drop, OXIDIZED_DESIGN_DIVERGENCES #1321)
+% engines: rust LIPICSMETAMARKS (febc286fd1c) = 0 errors, the pubnote adds "Conf Y.", "Editor: J. Open" and the series
+%          and publisher lines; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; the footer's pubnote with the holder's and the licence lines alone; with the copy's
+%          foot unset, no pubnote
+% status:  RED (LIPICSMETAMARKS febc286fd1c) -> GREEN (LIPICSMETAMARKS round 2)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish]{lipics-v2016-arxiv}
+\title{T}\author{Ann Able}\affil{Uni X}
+\Copyright{Ann Able}
+\EventEditors{J. Open}\EventLongTitle{Conf Y}
+\begin{document}\maketitle
+\begin{abstract}A.\end{abstract}
+Body.\end{document}

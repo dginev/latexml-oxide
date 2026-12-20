@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1 (review r1 B3, S1): in the era-unknown reading a first argument that opens with a siunitx unit
+%          or prefix is siunitx 3's one-argument `\unit` though a `{` group follows (a number is never `\GeV`), and an
+%          empty `{}` after any first argument is put back (`\newcommand{\gev}{\unit{\GeV}}` … `\gev{} is`)
+% oracle:  TL 2025 pdflatex 0 `!`: "A GeV see Table 1. B km x, C GeV is, D km/s and E km/s spaced, end."
+% engines: rust MAIN1348 the same text; HEPUNITS 8dd4ce54388 2 Warnings (`\em` invalid in math), "[seeTable1>]",
+%          "km [x]", C a text "GeV" without the unit's meaning
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (HEPUNITS 8dd4ce54388) -> GREEN (HEPUNITS round 2); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\newcommand{\gev}{\unit{\GeV}}
+\begin{document}
+A \unit{\GeV} {\em see Table 1.} B \unit{\kilo\metre} {x}, C \gev{} is,
+D \unit{km/s}{} and E \unit{km/s} {} spaced, end.
+\end{document}

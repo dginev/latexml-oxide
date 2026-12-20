@@ -109,6 +109,8 @@ fn ams_rearrangeable_bindings(
   if redirect_label {
     display_labels_wait_for_a_tag();
   }
+  let labels_silent = engine::latex_constructs::multiple_labels_silent();
+  let empties_df_label = engine::latex_constructs::display_empties_df_label();
   // ntheorem's `[amsmath,thmmarks]` `\endalign` tags the last row (ntheorem_sty.rs): the waiting label is made there.
   let last_row_tagged = redirect_label
     && lookup_bool("ntheorem_amsmath_option")
@@ -149,6 +151,18 @@ fn ams_rearrangeable_bindings(
       if redirect_label {
         props.insert(
           String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
+      if labels_silent {
+        props.insert(
+          String::from(engine::latex_constructs::LABELS_SILENT_ATTRIBUTE),
+          String::from("true"),
+        );
+      }
+      if empties_df_label {
+        props.insert(
+          String::from(engine::latex_constructs::EMPTIES_DF_LABEL_ATTRIBUTE),
           String::from("true"),
         );
       }
@@ -860,6 +874,8 @@ LoadDefinitions!({
   DefConstructor!(
     "\\lx@long@arrow DefToken {} OptionalInScriptStyle InScriptStyle",
     r###"?#3(<ltx:XMApp role='ARROW'><ltx:XMWrap role='UNDERACCENT'>#3</ltx:XMWrap><ltx:XMApp role='ARROW'><ltx:XMWrap role='OVERACCENT'>#4</ltx:XMWrap>#2</ltx:XMApp></ltx:XMApp>)(<ltx:XMApp role='ARROW'><ltx:XMWrap role='OVERACCENT'>#4</ltx:XMWrap>#2</ltx:XMApp>)"###,
+    // No stacked sizer: TeX's `\ext@arrow` (amsmath.sty:1012-1025) is as wide as the larger of the arrow and each
+    // label plus an `\mkern` pad whose digits differ between amsmath, mathtools and extarrows (row XARROWPAD).
     reversion => sub[_whatsit, args] {
       // Perl: ($cs, ($under ? (T_OTHER('['), Revert($under), T_OTHER(']')) : ()), T_BEGIN, Revert($over), T_END)
       let cs_rev = match &args[0] { Some(inner) => inner.revert()?, None => Tokens!() };
@@ -1000,7 +1016,9 @@ LoadDefinitions!({
   define_ams_setstack_commands()?;
   DefConstructor!(
     "\\overunderset InScriptStyle InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#2</ltx:XMWrap><ltx:XMArg>#3</ltx:XMArg></ltx:XMApp></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#2</ltx:XMWrap><ltx:XMArg>#3</ltx:XMArg></ltx:XMApp></ltx:XMApp>"###,
+    // amsmath.sty:919-920 `\mathop{\kern\z@#3}\limits^{#1}_{#2}`.
+    sizer => latexml_engine::tex_math::limits_sizer_of(3, Some(1), Some(2))
   );
 
   //======================================================================
@@ -1683,6 +1701,12 @@ LoadDefinitions!({
     // #2835: snapshot the \shove* row overrides accumulated during THIS body's
     // digestion onto the whatsit — afterConstruct is deferred past sibling
     // multlines, so the shared global map cannot be read there.
+    use engine::latex_constructs::{
+      DISPLAY_EMPTIES_DF_LABEL, MULTIPLE_LABELS_SILENT, display_empties_df_label,
+      multiple_labels_silent,
+    };
+    whatsit.set_property(MULTIPLE_LABELS_SILENT, Stored::Bool(multiple_labels_silent()));
+    whatsit.set_property(DISPLAY_EMPTIES_DF_LABEL, Stored::Bool(display_empties_df_label()));
     let shoves = take_ams_shove_rows();
     if !shoves.is_empty() {
       whatsit
@@ -1697,7 +1721,10 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline}#1\\end{multline}",
   after_construct => sub[document, whatsit] {
-    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
+    let silent = whatsit.get_property_bool(engine::latex_constructs::MULTIPLE_LABELS_SILENT);
+    let empties = whatsit.get_property_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL);
+    let tagged = whatsit.get_property("tags").is_some();
+    engine::latex_constructs::multline_takes_carried_label(document, tagged, silent, empties)?;
     // Perl: lastChild->lastChild->lastChild->lastChild
     // equation > Math > XMath > XMArray
     let node = document.get_node();
@@ -1740,6 +1767,12 @@ LoadDefinitions!({
     // #2835: snapshot the \shove* row overrides accumulated during THIS body's
     // digestion onto the whatsit — afterConstruct is deferred past sibling
     // multlines, so the shared global map cannot be read there.
+    use engine::latex_constructs::{
+      DISPLAY_EMPTIES_DF_LABEL, MULTIPLE_LABELS_SILENT, display_empties_df_label,
+      multiple_labels_silent,
+    };
+    whatsit.set_property(MULTIPLE_LABELS_SILENT, Stored::Bool(multiple_labels_silent()));
+    whatsit.set_property(DISPLAY_EMPTIES_DF_LABEL, Stored::Bool(display_empties_df_label()));
     let shoves = take_ams_shove_rows();
     if !shoves.is_empty() {
       whatsit
@@ -1753,7 +1786,10 @@ LoadDefinitions!({
   },
   reversion => "\\begin{multline*}#1\\end{multline*}",
   after_construct => sub[document, whatsit] {
-    engine::latex_constructs::multline_takes_carried_label(document, whatsit.get_property("tags").is_some())?;
+    let silent = whatsit.get_property_bool(engine::latex_constructs::MULTIPLE_LABELS_SILENT);
+    let empties = whatsit.get_property_bool(engine::latex_constructs::DISPLAY_EMPTIES_DF_LABEL);
+    let tagged = whatsit.get_property("tags").is_some();
+    engine::latex_constructs::multline_takes_carried_label(document, tagged, silent, empties)?;
     let node = document.get_node();
     if let Some(array) = node.get_last_child()
       .and_then(|n| n.get_last_child())
@@ -2513,19 +2549,20 @@ Extra braces must be added to prevent wrong output}\@ehc}
   );
 });
 
-/// amsmath's macro accent `\<name>#1` over LaTeXML's own `\<name>` accent, kept as `\lx@ams@kernel@<name>`.
+/// amsmath's robust macro accent `\<name>` = `\protect \<name>␣`, `\<name>␣#1` over LaTeXML's own `\<name>` accent,
+/// kept as `\lx@ams@kernel@<name>`.
 ///
 /// amsmath's accent is `\mathaccentV{<name>}<family><slot>` (amsmath.sty:754-758), parameterless, its `\mathaccentV`
-/// reading the accentee as its fifth, undelimited argument (:811). The binding's accent is a macro of one argument, so
-/// accents.sty's `\underaccent{\dot}{…}` (`\lx@if@isaccent`) takes it for an accent, whose argument goes to the accent
-/// through `\lx@ams@mathaccentV`, the binding's `\mathaccentV`: an accent as the accentee of another is amsmath's
-/// nested accent ([`define_undelimited_argument`]).
+/// reading the accentee as its fifth, undelimited argument (:811). The binding's `\<name>␣` is a macro of one argument,
+/// so accents.sty's `\underaccent{\dot}{…}` (`\lx@if@isaccent`, through the robust wrapper) takes it for an accent,
+/// whose argument goes to the accent through `\lx@ams@mathaccentV`, the binding's `\mathaccentV`: an accent as the
+/// accentee of another is amsmath's nested accent ([`define_undelimited_argument`]) (OXIDIZED_DESIGN_DIVERGENCES #1310).
 ///
 /// Only an accent is redefined, as amsmath's `\@tempa` test of the accent's `\meaning` (amsmath.sty:760-775) leaves
 /// a name that is not a `\mathaccent` alone: one a document undefined for a later package to declare
 /// (`\let\vec\undefined` before MnSymbol, 2210.15345) or made a macro of its own.
 pub fn define_ams_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@ams@mathaccentV")
+  define_macro_accent(name, r"\lx@ams@mathaccentV", true)
 }
 
 /// amsfonts' `\widehat#1`, `\widetilde#1` (amsfonts.sty:78-87, unless stix is loaded): macros of one argument over
@@ -2533,10 +2570,10 @@ pub fn define_ams_macro_accent(name: &str) -> Result<()> {
 /// Unlike amsmath's accents these take a mandatory argument of their own (`\hat\widehat x` errs in TeX), and an
 /// amsmath accent is no nested accent under them (`\widehat\hat z` errs: `\mathaccent` has no `\macc@nested`).
 pub fn define_amsfonts_macro_accent(name: &str) -> Result<()> {
-  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}")
+  define_macro_accent(name, r"\lx@undelimited@argument{amsfonts}", false)
 }
 
-fn define_macro_accent(name: &str, reader: &str) -> Result<()> {
+fn define_macro_accent(name: &str, reader: &str, robust: bool) -> Result<()> {
   if lookup_definition(&T_CS!(format!("\\lx@ams@kernel@{name}")))?.is_some()
     || !lookup_definition(&T_CS!(format!("\\{name}")))?
       .is_some_and(|definition| !definition.is_expandable())
@@ -2547,7 +2584,41 @@ fn define_macro_accent(name: &str, reader: &str) -> Result<()> {
   RawTeX!(&format!(
     r"\let\lx@ams@kernel@{name}\{name}\def\{name}#1{{{reader}{{\{name}}}\lx@ams@kernel@{name}{{#1}}}}"
   ));
+  // amsmath's accents are robust (amsmath.sty:777 undefines the kernel's `\hat␣`, :758 `\MakeRobust\hat`), so a bare
+  // `\hat` survives ifthen's `\equal` and `\protected@edef` (2509.20986); amsfonts' `\widehat#1` is not
+  // (amsfonts.sty:78-87), nor AMS-TeX's `\def\hat{\mathaccent"\accentclass@05E }` (amstex.tex:1533-1543) where its
+  // format (amstex.rs) loads this binding without LaTeX's `\MakeRobust`; read with the LaTeX pool
+  // (`\documentstyle{amsppt}`), an AMS-TeX document gets the robust form (OD #1310).
+  if robust && lookup_meaning(&T_CS!("\\MakeRobust")).is_some() {
+    RawTeX!(&format!(
+      r"\expandafter\let\csname {name}\space\endcsname\@undefined\MakeRobust\{name}"
+    ));
+  }
   Ok(())
+}
+
+/// The command a robust wrapper stands for: `definition`'s parameterless body `\protect <cs>` (a robust command's
+/// `\protect \cs␣`, an amsmath accent's `\protect \hat␣`, the binding's `\ensuremath` = `\protect\@ensuremath`,
+/// sect07.rs), `<cs>`, what TeX expands it to where `\protect` is `\relax` or `\@typeset@protect`.
+pub fn robust_wrapper_target(definition: &dyn Definition) -> Option<Token> {
+  if !definition.is_expandable() || definition.get_conditional_type().is_some() {
+    return None;
+  }
+  let Some(ExpansionBody::Tokens(body)) = definition.get_expansion() else {
+    return None;
+  };
+  match body.unlist_ref().as_slice() {
+    [protect, inner]
+      if protect.with_str(|name| name == "\\protect")
+        && matches!(inner.get_catcode(), Catcode::CS | Catcode::ACTIVE)
+        && definition
+          .get_parameters()
+          .is_none_or(|parameters| parameters.get_num_args() == 0) =>
+    {
+      Some(*inner)
+    },
+    _ => None,
+  }
 }
 
 /// How [`define_undelimited_argument`] passes a TeX macro's undelimited argument that is a single command to the
@@ -2596,13 +2667,16 @@ fn classify_undelimited_argument(
 ) -> Result<UndelimitedArgument> {
   let ams_mathaccent = T_CS!(r"\lx@ams@mathaccentV");
   let mut command = *argument;
-  // A robust wrapper's parameterless `\protect <cs>` (a robust command's `\protect \cs␣`, the binding's `\ensuremath`
-  // = `\protect\@ensuremath`, sect07.rs) and an alias's one-token body (amsmath.sty:892 `\def\Hat{\hat}`) are what
-  // TeX's braced form expands to; a bounded chase, as an alias may name itself.
+  // A robust wrapper's `\protect <cs>` ([`robust_wrapper_target`]) and an alias's one-token body (amsmath.sty:892
+  // `\def\Hat{\hat}`) are what TeX's braced form expands to; a bounded chase, as an alias may name itself.
   for _ in 0..8 {
     let Some(definition) = lookup_definition(&command)? else {
       return Ok(UndelimitedArgument::Braced);
     };
+    if let Some(inner) = robust_wrapper_target(&*definition) {
+      command = inner;
+      continue;
+    }
     let mandatory = reads_a_mandatory_argument(definition.get_parameters());
     let call = |command: Token| UndelimitedArgument::Call {
       command,
@@ -2635,16 +2709,6 @@ fn classify_undelimited_argument(
         });
       },
     };
-    if let [protect, inner] = body.as_slice()
-      && protect.with_str(|name| name == "\\protect")
-      && matches!(inner.get_catcode(), Catcode::CS | Catcode::ACTIVE)
-      && definition
-        .get_parameters()
-        .is_none_or(|parameters| parameters.get_num_args() == 0)
-    {
-      command = *inner;
-      continue;
-    }
     if nests_accents && body.first() == Some(&ams_mathaccent) {
       return Ok(UndelimitedArgument::NestedAccent);
     }
@@ -3795,11 +3859,15 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   // Perl: amsmath.sty.ltxml Section 4.10 — Affixing symbols to other symbols
   DefConstructor!(
     "\\overset InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='OVERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    // amsmath.sty:915-918 `\mathop{\kern\z@#2}\limits^{#1}` (`_{#1}`): as wide as the wider part, not their sum
+    // (an `\xymatrix` column past 327.68pt overflows xy's cotangent step, 0810.1785).
+    sizer => latexml_engine::tex_math::limits_sizer_of(2, Some(1), None)
   );
   DefConstructor!(
     "\\underset InScriptStyle {}",
-    r###"<ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMWrap role='UNDERACCENT'>#1</ltx:XMWrap><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    sizer => latexml_engine::tex_math::limits_sizer_of(2, None, Some(1))
   );
   //======================================================================
   // Perl: amsmath.sty.ltxml lines 1170-1175 — subarray/substack. amsmath.sty:1059 declares `\substack` robust: at an

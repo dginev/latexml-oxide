@@ -442,7 +442,7 @@ fn a_label_between_spaces_counts_one() {
     format!(
       "<figure align=\"center\" class=\"ltx_figure_panel\" labels=\"LABEL:a{n}\" panelwidth=\"0.475\" \
        xml:id=\"S0.F1.sf{n}\">{}\
-       <rule height=\"28.5pt\" width=\"163.9pt\"/><toccaption><tag close=\" \">({letter})</tag>{text}</toccaption>\
+       <rule height=\"28.5pt\" width=\"222.8pt\"/><toccaption><tag close=\" \">({letter})</tag>{text}</toccaption>\
        <caption><tag close=\" \"><text fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.2\">({letter})</text></tag>\
        <text fontsize=\"80%\" xml:id=\"S0.F1.sf{n}.3\">{text}</text></caption></figure>",
       panel_tags(&format!("S0.F1.sf{n}"), letter, &format!("1({letter})"))

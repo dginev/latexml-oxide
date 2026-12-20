@@ -1,0 +1,16 @@
+% witness: synthetic (rows PHYSEXPNEST, PHYSEXPBRACKET)
+% oracle:  pdflatex 0 errors, "exp[[a]b](y) and exp[2](x) and det[M] and Pr[A](B) and exp[exp[a](b)](c) and sin2(x)":
+%          physics.sty:279-298 `\opbraces{ m g o d() }` fences its `o` argument (`\fbraces{\lbrack}{\rbrack}`, :290),
+%          the `(…)` after it printed as written; `\trigbraces` (:300-305) raises it as a power
+% engines: rust MAIN1390 `\exp[[a]b](y)`, `\exp[2](x)`, `\Pr[A](B)` and both `\exp` of the nested one a power
+%          (`role="SUPERSCRIPTOP"`, "power@(exponential, 2)");
+%          Perl reads every `[…]` as a power (physics.sty.ltxml operatorP)
+% expect:  0 Errors, 0 warnings; `\exp`, `\det`, `\Pr` fence `[…]` as their argument, `\sin[2](x)` keeps its power
+% mechanism: latexml_package physics_sty.rs `\lx@physics@operatorP`, `phys_read_opbraces_arg`
+% guard:   perfect_kernel_batchsmallregr::batchsmallregr_physics_opbraces_fences_its_bracket_argument
+% status:  RED -> GREEN (SMALLREGR)
+\documentclass{article}
+\usepackage{physics}
+\begin{document}
+$\exp[[a]b](y)$ and $\exp[2](x)$ and $\det[M]$ and $\Pr[A](B)$ and $\exp[\exp[a](b)](c)$ and $\sin[2](x)$
+\end{document}

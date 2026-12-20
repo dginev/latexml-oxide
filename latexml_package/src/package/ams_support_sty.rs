@@ -25,6 +25,26 @@ pub fn declare_ams_size_options() -> Result<()> {
   Ok(())
 }
 
+/// Under `\documentstyle` an AMS class's compatibility tail lets `\proof` to `\relax` (amsart.cls:1917-1921,
+/// amsproc.cls:1857, amsbook.cls:1870), so amsthm's binding defines no `{proof}` (amsthm_sty.rs). Called by the AMS
+/// class bindings before they load ams_support, which amsaddr and the `\curraddr`/`\subjclass` autoloads load too.
+pub fn mark_ams_class_compatibility() {
+  if lookup_bool("2.09_COMPATIBILITY") {
+    AssignValue!("amsthm.sty:ams_class_compatibility" => true, Some(Scope::Global));
+  }
+}
+
+/// The class's real `\normalsize` (`declare_class_normal_size`), from the size option's `\@mainsize`
+/// (amsart.cls:258-296): 8, 9, 10, `\@xipt` 10.95 for 11, `\@xiipt` 12. Called after the base class's own.
+pub fn declare_ams_normal_size() -> Result<()> {
+  let main = Expand!(T_CS!("\\@mainsize")).to_string();
+  engine::latex_constructs::declare_class_normal_size(match main.trim() {
+    "11" => Some(10.95),
+    size => size.parse().ok(),
+  });
+  Ok(())
+}
+
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
 /// amsart: `\and` prints "and", in an `\address` too (`\address{Einstein Institute … \and Rutgers}`, 1712.02568).
@@ -144,6 +164,8 @@ LoadDefinitions!({
   // (`\expandafter\let\csname ver@amsthm.sty\endcsname\relax`, then `\let\proof\relax…\usepackage{amsthm}`), which
   // the loader honours as LaTeX's `\@ifl@aded` does for this mark only (`amsthm.sty:class_marked`,
   // `state::unmarked_by_document`; user ruling 2026-10-14: no general loader `\ver@` rule; 1510.08833, 2106.07418).
+  // Under an AMS class's `\documentstyle` the binding standing for its amsthm defines no `{proof}`
+  // (`mark_ams_class_compatibility`, set by the AMS class bindings, not here: amsaddr loads this too).
   RequirePackage!("amsthm");
   AssignValue!("amsthm.sty:class_marked" => true, Some(Scope::Global));
   RequirePackage!("amsfonts");
@@ -181,6 +203,9 @@ LoadDefinitions!({
   // The AMS classes replace these setters with amsart's storage (`amsart_author_storage`);
   // without an AMS class (the `\curraddr`/`\subjclass` autoloads) `\author` stores nothing.
   RawTeX!(r"\def\lx@ams@addto@authors#1#2{}");
+  // Perl's `\shorttitle{}` setter above stays without an AMS class; amsart.cls:457's `\title` stores the short title
+  // in `\shorttitle` itself (`amsart_author_storage`).
+  RawTeX!(r"\def\lx@ams@set@shorttitle#1{}");
   DefMacro!("\\publname{}",
     "\\lx@add@frontmatter{ltx:note}[role=publication]{#1}");
 
@@ -194,9 +219,17 @@ LoadDefinitions!({
   // after it stay the document's. A `\subjclass{…: 65N12, 74G65` whose `}` never comes took the rest of the document
   // into the classification, every `\label` with it (2212.11488, 81 of 153 references dangling). Guard
   // `perfect_kernel_batch79m::an_unclosed_subjclass_ends_at_the_paragraph`.
-  DefMacro!("\\title[]{}",
-    "\\lx@titlepage@class@call{title}{#1}{#2}{\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}}",
-    short => true);
+  // amsart.cls:458-459 `\@dblarg`s it, as `\author`: the stored short title (`\lx@ams@set@shorttitle`) is the title
+  // when none is given, empty for an explicit `[]`.
+  DefMacro!("\\title[]{}", sub[(short, title)] {
+    let stored = short.clone().unwrap_or_else(|| title.clone());
+    Ok(Invocation!(
+      T_CS!("\\lx@ams@title"),
+      vec![Some(short.unwrap_or_default()), Some(title), Some(stored)]
+    ))
+  }, short => true);
+  DefMacro!("\\lx@ams@title{}{}{}",
+    "\\lx@titlepage@class@call{title}{#1}{#2}{\\lx@replay@class@setter{title}{#1}{#2}\\gdef\\@shorttitle{#1}\\lx@ams@set@shorttitle{#3}\\gdef\\@title{#2}\\ifx.#1.\\else\\lx@add@toctitle{#1}\\fi\\lx@add@title{#2}}");
 
   DefMacro!("\\lx@author@sep", ",\\ ");
   DefMacro!("\\lx@author@conj", "\\ and\\ ");   // \@@and
@@ -502,6 +535,10 @@ LoadDefinitions!({
 /// empty, amsart.cls:604-606).
 pub fn amsart_author_storage() -> Result<()> {
   RequirePackage!("amsgen");
+  // amsart.cls:457 (amsbook.cls:436, amsproc.cls:435) `\title[#1]{#2}` does `\gdef\shorttitle{#1}`: `\shorttitle` is
+  // the stored text, never a setter, so a `\markboth{\shorttitle}{…}` reads no argument (2605.00173, 2605.00190).
+  Let!("\\shorttitle", "\\@empty");
+  RawTeX!(r"\def\lx@ams@set@shorttitle#1{\gdef\shorttitle{#1}}");
   Let!("\\authors", "\\@empty");
   Let!("\\shortauthors", "\\@empty");
   Let!("\\addresses", "\\@empty");

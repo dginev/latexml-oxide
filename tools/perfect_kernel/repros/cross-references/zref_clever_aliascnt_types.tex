@@ -1,0 +1,26 @@
+% witness: aliascnt's `\newaliascnt{lemma}{theorem}` (the counter-sharing idiom of hyperref-era preambles; 2605.20695)
+% oracle:  pdflatex 0 errors (three runs): Rthm "1 — Theorem 1 — theorem 1 — theorem 1"; Rlem "2 — 2 — lemma 2 —
+%          lemma 2"; Rmix "theorem 1 and lemma 2"
+% engines: rust ZREFCLEVER r1 = Rlem's `\zcref` "theorem 2", Rmix "theorems 1 and 2"; MAIN1348 = "??"
+% expect:  0 errors; every cell as pdflatex prints it: the lemma steps its alias, `\@currentcounter` "lemma"
+% status:  RED (ZREFCLEVER r1) -> GREEN (ZREFCLEVER r2)
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{aliascnt}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{zref-clever}
+\newtheorem{theorem}{Theorem}
+\newaliascnt{lemma}{theorem}
+\newtheorem{lemma}[lemma]{Lemma}
+\aliascntresetthe{lemma}
+\begin{document}
+\begin{theorem}\label{thm}T\end{theorem}
+\begin{lemma}\label{lem}L\end{lemma}
+
+Rthm: \ref{thm} | \autoref{thm} | \cref{thm} | \zcref{thm}.
+
+Rlem: \ref{lem} | \autoref{lem} | \cref{lem} | \zcref{lem}.
+
+Rmix: \zcref{thm,lem}.
+\end{document}

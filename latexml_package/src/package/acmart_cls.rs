@@ -45,6 +45,8 @@ LoadDefinitions!({
   // default is the left (DIVERGENCES #336, KPE #306; 2605.02222, 2605.24417).
   Digest!("\\PassOptionsToClass{reqno}{amsart}")?;
   LoadClass!("amsart", withoptions => true);
+  // acmart.cls's size is its format's (9pt for sigconf, 10pt for acmsmall), not the amsart option it passed: unknown.
+  engine::latex_constructs::declare_class_normal_size(None);
 
   // Beyond-Perl fidelity (OXIDIZED_DESIGN "acmart establishes T1 font
   // encoding"): real acmart.cls loads libertine + `\RequirePackage[T1]{fontenc}`
@@ -452,7 +454,13 @@ yysep={,},notesep={, }}}
     "<ltx:figure xml:id='#id' inlist='#inlist' class='ltx_teaserfigure' ?#1(placement='#1')>#tags#body</ltx:figure>",
     // A plain closer runs away in TeX: `\Collect@Body` collects the body up to `\end{X}` (acmart.cls:991-1003, :2201-2202).
     tex_group => { TexGroup::Box },
-    before_digest => { before_xfloat("figure", false)?; declare_float_across_columns(); },
+    // (its lines the text's: `\maketitle` prints it before the page turns two-column, acmart.cls:2238, pdflatex 506.295pt
+    // in sigconf)
+    before_digest => {
+      before_xfloat("figure", false)?;
+      set_one_column_block_width()?;
+      declare_float_across_columns();
+    },
     after_digest => sub[whatsit] { after_float(whatsit); },
     mode => "internal_vertical"
   );
@@ -980,9 +988,9 @@ yysep={,},notesep={, }}}
     // apart). The registers' 345pt read as the page made a sigconf `figure*` one column wide where the PDF sets it 2.100
     // (review rev79c2 finding 1). The one-column formats are the registers' page.
     match format.as_str() {
-      "sigconf" | "siggraph" | "sigchi" | "acmengage" => declare_panel_page(241.14749, 506.295, true),
-      "sigplan" => declare_panel_page(240.94499, 505.89, true),
-      "acmtog" => declare_panel_page(243.14749, 510.295, true),
+      "sigconf" | "siggraph" | "sigchi" | "acmengage" => declare_panel_page(241.14749, 506.295, true)?,
+      "sigplan" => declare_panel_page(240.94499, 505.89, true)?,
+      "acmtog" => declare_panel_page(243.14749, 510.295, true)?,
       _ => {},
     }
     // sigchi-a sets `\@ACM@sigchiamodetrue` (acmart.cls:238-240) and with it a sans body (:888-890

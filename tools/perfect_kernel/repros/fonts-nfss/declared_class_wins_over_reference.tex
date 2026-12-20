@@ -1,0 +1,12 @@
+% witness: none (the reviewer's role probe; fontmath.ltx declares `\rightarrow` `\mathrel` at `symbols` "21)
+% oracle:  pdflatex 0 `!`; → spaced as a binary operator, the class the author declared
+% engines: rust FONTMAPS2 eec00dd9a06 = → ARROW (the reference token's role); MAIN1375 = BINOP
+% expect:  0 errors 0 warnings; → BINOP, and `\to` at its reference class keeps ARROW
+% status:  RED (FONTMAPS2 r0) -> GREEN (FONTMAPS2 r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\DeclareMathSymbol{\rightarrow}{\mathbin}{symbols}{"21}
+\DeclareMathSymbol{\to}{\mathrel}{symbols}{"21}
+\begin{document}
+\(a\rightarrow b\to c\)
+\end{document}

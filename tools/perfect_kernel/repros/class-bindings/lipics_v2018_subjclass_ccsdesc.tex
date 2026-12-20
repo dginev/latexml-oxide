@@ -1,0 +1,27 @@
+% witness: 1712.05513, 1803.04452 (lipics-v2018 `\subjclass{\ccsdesc[100]{A~B~C}}`); row LIPICSCCS
+% oracle:  pdflatex -no-shell-escape with 1712.05513's lipics-v2018.cls: 0 `!` lines; after the abstract "2012 ACM Subject
+%          Classification Theory of computation → Logic → Logic and verification; Theory of computation → Formal languages
+%          and automata theory", "Keywords and phrases synthesis", "Related Version Full version:
+%          https://arxiv.org/abs/1712.05513", "Supplement Material Code: https://example.org/code"; the empty `\category{}`
+%          prints nothing (lipics-v2018.cls:390-432, :602 `\StrSubstitute{#2}{~}{ $\rightarrow$ }`, :688-710)
+% engines: rust MAIN1362 = 0 errors; an empty `<classification scheme="AMS"/>`, then each `\ccsdesc` its own classification
+%          with its levels joined by a tie, the related version, the category and the supplement document notes behind a
+%          dagger; Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; one classification, the `\subjclass`, scheme and name "2012 ACM Subject Classification", its
+%          two entries with every level joined by " → "; the related version and supplement pubnotes named as printed; no
+%          category
+% status:  RED (MAIN1362) -> GREEN (LIPICSCCS)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish]{lipics-v2018}
+\title{T}
+\author{Ann Able}{}{}{}{}
+\subjclass{\ccsdesc[100]{Theory of computation~Logic~Logic and verification}; \ccsdesc[100]{Theory of computation~Formal languages and automata theory}}
+\keywords{synthesis}
+\category{}
+\relatedversion{Full version: https://arxiv.org/abs/1712.05513}
+\supplement{Code: https://example.org/code}
+\begin{document}
+\maketitle
+\begin{abstract}Abs.\end{abstract}
+Body.
+\end{document}

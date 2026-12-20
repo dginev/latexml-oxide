@@ -9,6 +9,19 @@ use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
 
 use super::*;
 
+/// Set while a `{titlepage}` begun on a two-column page holds (`\@restonecoltrue`), whose end sets two columns again.
+const TITLEPAGE_RESTORES_TWO_COLUMNS: &str = "lx@titlepage@restonecol";
+
+/// Set by a class whose own `\titlepage` keeps the page's columns (`declare_titlepage_keeps_columns`).
+const TITLEPAGE_KEEPS_COLUMNS: &str = "lx@titlepage@keeps@columns";
+
+/// A class binding declares that its `{titlepage}` keeps the page's columns: amsart's, amsproc's and amsbook's
+/// `\titlepage` only clears the page (amsart.cls:866-868, amsproc.cls:803-805, amsbook.cls:645-647), where article's,
+/// book's and report's go one column.
+pub fn declare_titlepage_keeps_columns() {
+  assign_value(TITLEPAGE_KEEPS_COLUMNS, true, Some(Scope::Global));
+}
+
 #[path = "title_page_reading.rs"]
 pub(crate) mod title_page_reading;
 
@@ -724,7 +737,8 @@ pub(crate) fn load() -> Result<()> {
   // cond-mat0101276, quant-ph9911038) printed "[" and "]" around it (KNOWN_PERL_ERRORS #982). latex.ltx sets the header
   // in a `\vbox` of its own: here a paragraph of its own in a group, as `\twocolumn[…]` below sets it, so its
   // `\Large\centering` stays in it.
-  TeX!(r"\long\def\@topnewpage[#1]{\par{\noindent#1\par}}");
+  // Its width is the text's (:20473-20474 `\hsize\textwidth \@parboxrestore`), in two columns wider than the column.
+  TeX!(r"\long\def\@topnewpage[#1]{\par{\hsize\textwidth\linewidth\hsize\noindent#1\par}}");
   DefMacro!(
     "\\@next{}{}{}{}",
     r"\ifx#2\@empty #4\else\expandafter\@xnext #2\@@#1#2#3\fi"
@@ -883,8 +897,8 @@ pub(crate) fn load() -> Result<()> {
   // (acm_proc_article-sp.cls:1441, vldb.cls, sig-alternate.cls) ends with `\twocolumn`, and its `\keywords` is
   // `\if@twocolumn\section*{Keywords}\else\small\quotation\fi` (vldb.cls:778-782): with the flag false the quotation's
   // list was never closed and held the rest of the document (1212.6177, 1710.00867, 1609.00969, 1407.2279: "<ltx:section>
-  // isn't allowed in <ltx:item>"). The page geometry `\twocolumn` also sets (`\columnwidth`, `\linewidth`,
-  // `\col@number`) is left alone. KNOWN_PERL_ERRORS #901; guard
+  // isn't allowed in <ltx:item>"). The line registers follow (`set_column_registers`, latex.ltx:20456-20460;
+  // `\col@number` is left alone). KNOWN_PERL_ERRORS #901; guard
   // `perfect_kernel_batch69b::twocolumn_sets_the_twocolumn_flag`. A class's declared page (`declare_panel_page`, the
   // panel grid rule) is in two columns from here on, or in one after `\onecolumn` (latex.ltx:20430-20465
   // `\columnwidth\textwidth`): a `[twocolumn]` article's `\onecolumn` appendix sets its floats against the 469pt text.
@@ -893,7 +907,15 @@ pub(crate) fn load() -> Result<()> {
     let mut tokens =
       vec![T_CS!("\\global"), T_CS!("\\@twocolumntrue"), T_CS!("\\lx@panel@page@twocolumn"), T_CS!("\\par")];
     if let Some(header) = header.filter(|header| !header.is_empty()) {
-      tokens.extend([T_BEGIN!(), T_CS!("\\noindent")]);
+      // (set at the text width, as `\@topnewpage` sets it: latex.ltx:20473-20474)
+      tokens.extend([
+        T_BEGIN!(),
+        T_CS!("\\hsize"),
+        T_CS!("\\textwidth"),
+        T_CS!("\\linewidth"),
+        T_CS!("\\hsize"),
+        T_CS!("\\noindent"),
+      ]);
       tokens.extend(header.unlist());
       tokens.extend([T_CS!("\\par"), T_END!(), T_CS!("\\par")]);
     }
@@ -1513,6 +1535,7 @@ pub(crate) fn load() -> Result<()> {
       // itself!" ×2 in 20 papers of arXiv 2605 (2605.02049) and 154 of 2606
       // (aaskaiid.sty too). Perl never replays (State.pm:502-517).
       let hold = util::logger::DiagnosticsHold::begin();
+      let start = TitleRunStart::take();
       // The class's code, read as the class's: a `\def` of a locked name it makes stays refused (state.rs
       // `install_definition`), not a document override.
       AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
@@ -1520,19 +1543,21 @@ pub(crate) fn load() -> Result<()> {
       let body_inserts = take_deposit_inserts();
       // Reset before propagating an error, so a failed deposit does not disable
       // every later one. A hard error still propagates on purpose (Fatal stays
-      // Fatal): only a recursion/resource Fatal gets here — an undefined internal
-      // is a soft `Error:undefined` inside the digest.
+      // Fatal): only a resource Fatal of the conversion or a binding's own gets here — an undefined internal
+      // is a soft `Error:undefined` inside the digest, a runaway limit is the replay's (`TitleRunStart`).
       AssignValue!("lx_depositing_class_maketitle" => false, Some(Scope::Global));
       AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
+      let ran_away = start.ran_away(body.is_err())?;
       let body = match body {
         Ok(body) => body,
+        Err(_) if ran_away => Digested::default(),
         Err(err) => {
           hold.commit();
           return Err(err);
         },
       };
       let errors = hold.errors_raised();
-      if errors > 0 {
+      if errors > 0 || ran_away {
         // Its errors go, with the stubs standing in for them. The groups an error left open stay: a class
         // may leave one open on purpose (oegatb.cls:160-176 `spacing`, closed by its `\AtEndDocument`).
         hold.discard();
@@ -1540,7 +1565,11 @@ pub(crate) fn load() -> Result<()> {
         Info!(
           "ignore",
           "\\maketitle",
-          s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
+          if ran_away {
+            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it ran away")
+          } else {
+            s!("The \\maketitle body was not replayed: with its title fields in the frontmatter it raised {errors} error(s)")
+          }
         );
       } else {
         hold.commit();
@@ -1916,10 +1945,19 @@ pub(crate) fn load() -> Result<()> {
   // list, whose end the lock refused, left open over the whole paper (cond-mat0105361).
   AssignValue!("\\endabstract:locked@files" => true, Some(Scope::Global));
   DefMacro!("\\maybe@end@abstract", "\\lx@end@abstract");
-  DefMacro!(
-    "\\lx@abstract@name",
-    "\\format@title@abstract{\\abstractname}"
-  ); // Redefine
+  // Perl `\format@title@abstract{\abstractname}` (latex_constructs.pool.ltxml:1153); a class's field setter
+  // `\abstractname` (`name_reads_arguments`, cimart.cls:185, 2606.20584) is not read: the kernel's name instead.
+  // A closure (so `\meaning` differs from Perl's body): the test is on `\abstractname`'s parameters, no TeX conditional.
+  DefMacro!("\\lx@abstract@name", sub[_args] {
+    let mut tokens = vec![T_CS!("\\format@title@abstract"), T_BEGIN!()];
+    if name_reads_arguments(&T_CS!("\\abstractname")) {
+      tokens.extend(Explode!("Abstract"));
+    } else {
+      tokens.push(T_CS!("\\abstractname"));
+    }
+    tokens.push(T_END!());
+    Ok(Tokens::new(tokens))
+  }); // Redefine
   DefMacro!("\\abstractname", "Abstract");
   // Perl: `\format@title@abstract{}` -> `#1` (identity). SURPASS (html_feedback#6870,
   // OXIDIZED_DESIGN_DIVERGENCES #121): this hook is the designated place to format the
@@ -1990,6 +2028,12 @@ pub(crate) fn load() -> Result<()> {
       }
       assign_value("frontmatter_deferred", true, Some(Scope::Global));
       AddToMacro!("\\lx@maketitle@body", "\\unwind@titlepage");
+      // A two-column page's title page is set in one column, two again after it (article.cls:413, :420, book.cls:493,
+      // :500, report.cls:488, :495 `\if@twocolumn \@restonecoltrue\onecolumn`): the line registers are the text width.
+      if x_equals(&T_CS!("\\if@twocolumn"), &T_CS!("\\iftrue")) && !lookup_bool(TITLEPAGE_KEEPS_COLUMNS) {
+        assign_value(TITLEPAGE_RESTORES_TWO_COLUMNS, true, Some(Scope::Global));
+        digest(TokenizeInternal!(r"\global\@twocolumnfalse\lx@panel@page@onecolumn"))?;
+      }
       // In titlepage, abstract is simpler: direct body. The
       // surrounding titlepage is internal_vertical, but if we leave
       // this redefinition without an explicit mode, paragraph entry
@@ -2008,6 +2052,10 @@ pub(crate) fn load() -> Result<()> {
       DefConstructor!("\\abstract{}", "<ltx:abstract>#1</ltx:abstract>");
     },
     before_digest_end => {
+      if lookup_bool(TITLEPAGE_RESTORES_TWO_COLUMNS) {
+        assign_value(TITLEPAGE_RESTORES_TWO_COLUMNS, false, Some(Scope::Global));
+        digest(TokenizeInternal!(r"\global\@twocolumntrue\lx@panel@page@twocolumn"))?;
+      }
       digest(Tokens!(T_CS!("\\maybe@end@titlepage")))?
     },
     after_construct => sub[doc, _whatsit] {
@@ -3598,9 +3646,11 @@ fn replay_dropped_class_code(
   AssignValue!("lx_replaying_class_setter" => true, Some(Scope::Global));
   let hold = util::logger::DiagnosticsHold::begin();
   let journal = begin_assignment_journal();
+  let start = TitleRunStart::take();
   // The class's code, read as the class's: a `\def\author…` the body makes stays refused (state.rs
   // `install_definition`), not a document override.
   let result = with_origin(DefinitionOrigin::File, || digest(Tokens::new(replay)));
+  let ran_away = start.ran_away(result.is_err())?;
   // A body that read past the replay's closing brace, or opened a `\begingroup`, an environment or a mode switch
   // (minipage) it does not close, leaves groups open: each is closed whatever its kind (a setter has no reason to
   // leave one), and with the replay's own group its bindings end (`\lx@replay@inert`, the gobbled notes). Closed in a
@@ -3628,7 +3678,7 @@ fn replay_dropped_class_code(
   let mut undone = false;
   let mut assigned: Vec<(SymStr, Option<Stored>)> = Vec::new();
   if let Some(journal) = journal {
-    if result.is_ok() && hold.errors_raised() > 0 {
+    if ran_away || (result.is_ok() && hold.errors_raised() > 0) {
       undone = journal.rollback();
     } else {
       assigned = journal.assigned(TableName::Meaning);
@@ -3714,12 +3764,28 @@ fn replay_dropped_class_code(
     });
     assign_meaning(cs, meaning.unwrap_or(Stored::None), Some(Scope::Global));
   }
-  if let Err(err) = result {
+  if let Err(err) = result
+    && !ran_away
+  {
     hold.commit();
     return Err(err);
   }
   let errors = hold.errors_raised();
-  if errors > 0 && undone {
+  if ran_away {
+    hold.discard();
+    Info!(
+      "ignore",
+      s!("\\{name}"),
+      s!(
+        "The refused \\{name}'s replay ran away: its diagnostics were dropped, its assignments {}",
+        if undone {
+          "undone"
+        } else {
+          "could not be undone"
+        }
+      )
+    );
+  } else if errors > 0 && undone {
     hold.discard();
     Info!(
       "ignore",
@@ -3887,8 +3953,10 @@ fn sealed_storing_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digest
   let saved: Vec<Option<Stored>> = owned.iter().map(lookup_meaning).collect();
   let journal = begin_assignment_journal();
   let hold = util::logger::DiagnosticsHold::begin();
+  let start = TitleRunStart::take();
   let run = run_dropped_class_command(name, &opt, &arg);
-  let printed = matches!(&run, Ok(Some(digested)) if typesets_content(digested));
+  let ran_away = start.ran_away(run.is_err())?;
+  let printed = !ran_away && matches!(&run, Ok(Some(digested)) if typesets_content(digested));
   // The frontmatter's own stores as they were — a store that was undefined is undefined again, as `\@ifundefined` then
   // reads it.
   let put_back = |saved: Vec<Option<Stored>>| {
@@ -3900,21 +3968,30 @@ fn sealed_storing_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digest
   };
   if !printed {
     // An error of the run itself propagates with its diagnostics: a Fatal stays Fatal, its record and the status with
-    // it (discarding the hold would restore the report's counts too).
-    if run.is_err() {
+    // it (discarding the hold would restore the report's counts too). Not a runaway limit, the run's own
+    // (`TitleRunStart`).
+    if run.is_err() && !ran_away {
       hold.commit();
       return run.map(|_| Vec::new());
     }
     let journaled = journal.is_some();
     let undone = journal.is_some_and(|journal| journal.rollback());
-    if undone {
+    if undone || ran_away {
       hold.discard();
     } else {
       hold.commit();
+    }
+    if !undone {
       // (not undone: its other assignments stay, but not over the paper's frontmatter)
       put_back(saved);
     }
-    if undone {
+    if ran_away {
+      Info!(
+        "frontmatter",
+        "sealed",
+        s!("\\{name} after the document body began is dropped: the class's own \\{name} ran away")
+      );
+    } else if undone {
       Info!(
         "frontmatter",
         "sealed",
@@ -4123,9 +4200,27 @@ fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Diges
   for (cs, to) in COVER_PRINT_GOBBLED {
     let_definition(&T_CS!(cs), &T_CS!(to), None);
   }
+  let start = TitleRunStart::take();
   let run = run_dropped_class_command(name, &opt, &arg);
+  // (the gobbled meanings are restored before an `Err` of the unwinding propagates)
+  let ran_away = start.ran_away(run.is_err());
   for (cs, meaning) in gobbled {
     assign_meaning(&cs, meaning.unwrap_or(Stored::None), None);
+  }
+  let ran_away = ran_away?;
+  if ran_away {
+    let undone = journal.is_some_and(|journal| journal.rollback());
+    AssignValue!("lx_sealed_class_call_reached_kernel" => false, Some(Scope::Global));
+    hold.discard();
+    Info!(
+      "frontmatter",
+      "titlepage",
+      s!(
+        "\\{name} inside {{titlepage}} prints nothing: the class's own \\{name} ran away{}",
+        if undone { "" } else { ", its assignments kept" }
+      )
+    );
+    return Ok(Vec::new());
   }
   let digested = match run {
     Ok(Some(digested)) => digested,
@@ -5789,7 +5884,8 @@ fn speculative_run_read(
 }
 
 /// Runs a title-page deposit (`tokens`, [`title_page_deposit_tokens`]) as `\lx@deposit@maketitle` keeps it: what it
-/// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error.
+/// typesets onto `out` and what its `\insert`s set onto `inserts`, or nothing when it raises an error (the groups,
+/// conditionals and box lists it left open then closed).
 fn run_title_page_deposit(
   tokens: Tokens,
   out: &mut Vec<Digested>,
@@ -5804,28 +5900,41 @@ fn run_title_page_deposit(
   // `\copyrightholders`, which its `\maketitle` (:73-89) provides just before calling it, so alone it raised
   // "undefined" for page furniture (1309.1271, 1405.5596, 1109.2657).
   let hold = util::logger::DiagnosticsHold::begin();
+  let start = TitleRunStart::take();
   // (what an `\insert` in it sets, after it: tex_inserts.rs)
   AssignValue!("lx_deposit_inserts" => Stored::VecDigested(Vec::new()), Some(Scope::Global));
   let deposit = digest(tokens);
   AssignValue!("lx_depositing_frontmatter_fields" => false, Some(Scope::Global));
   let mut deposit_inserts = take_deposit_inserts();
+  // (a deposit dropped for its errors closes the groups and conditionals it left open, as a runaway's does: psta.cls
+  // :1009's `\@maketitle#1` reads its `{}` as the language of `\selectlanguage`, whose garbled `\languagename` and
+  // open group spoilt every later caption, 2605.25168)
+  let dropped = deposit.is_ok() && hold.errors_raised() > 0;
+  let ran_away = start.ends(deposit.is_err(), dropped)?;
   let deposit = match deposit {
     Ok(deposit) => deposit,
+    Err(_) if ran_away => Digested::default(),
     Err(err) => {
       hold.commit();
       return Err(err);
     },
   };
   let errors = hold.errors_raised();
-  if errors > 0 {
+  if errors > 0 || ran_away {
     hold.discard();
     deposit_inserts.clear();
     Info!(
       "ignore",
       "\\@maketitle",
-      s!(
-        "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s)"
-      )
+      if ran_away {
+        s!(
+          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it ran away"
+        )
+      } else {
+        s!(
+          "The \\@maketitle deposit was dropped: with its title fields in the frontmatter it raised {errors} error(s)"
+        )
+      }
     );
   } else {
     hold.commit();
@@ -5840,6 +5949,61 @@ fn run_title_page_deposit(
   }
   inserts.extend(deposit_inserts);
   Ok(())
+}
+
+/// Where a title-page run Perl never makes began (a locked class command's run, replay or deposit: the `\maketitle`
+/// deposits, a refused class command's replay, a class `\title` in `{titlepage}`, a storing class command after the
+/// seal) — to drop a runaway limit of its own (the pushback, a recursion), caught by a binding or not, with the run, as
+/// the title-page check drops its own (`speculative_run_read`; user rulings 2026-10-19, 2026-12-18): the document goes
+/// on. [`sealed_class_run`] is not one: with no hold or journal its output and assignments are the document's whatever
+/// it does, and so is its runaway.
+struct TitleRunStart {
+  resource_fatal_before: bool,
+  depth:                 usize,
+  boxes:                 (usize, usize),
+  stomach:               StomachMark,
+}
+
+impl TitleRunStart {
+  fn take() -> Self {
+    TitleRunStart {
+      resource_fatal_before: resource_fatal_latched(),
+      depth:                 get_frame_depth(),
+      boxes:                 box_lists_mark(),
+      stomach:               StomachMark::take(),
+    }
+  }
+
+  /// Whether the run raised a runaway limit: then unlatched with its stash (`unlatch_runaway_fatal`) and, when its
+  /// `Err` unwound the run (`erred`), the groups, box lists and conditionals it left open closed. Called before the
+  /// run's `DiagnosticsHold` is resolved, which must then discard.
+  fn ran_away(self, erred: bool) -> Result<bool> { self.ends(erred, false) }
+
+  /// [`TitleRunStart::ran_away`], with what the run left open closed also when it is `dropped` for its errors.
+  fn ends(self, erred: bool, dropped: bool) -> Result<bool> {
+    let runaway =
+      !self.resource_fatal_before && resource_fatal_latched() && unlatch_runaway_fatal();
+    if !(runaway && erred) && !dropped {
+      self.stomach.keep();
+      return Ok(runaway);
+    }
+    let depth = self.depth;
+    let unwound = reading_from_mouth(Mouth::default(), || {
+      new_local_box_list();
+      while get_frame_depth() > depth {
+        let before = get_frame_depth();
+        let nobox = lookup_bool("groupNonBoxing");
+        if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
+          break;
+        }
+      }
+      expire_local_box_list();
+      Ok(())
+    });
+    self.stomach.restore();
+    unwind_box_lists_to(self.boxes);
+    unwound.map(|()| runaway)
+  }
 }
 
 /// The material the `\insert`s of a title-page run set (`lx_deposit_inserts`, tex_inserts.rs), taken from the state.

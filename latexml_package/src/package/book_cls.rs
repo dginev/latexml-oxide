@@ -80,6 +80,7 @@ LoadDefinitions!({
   // finding 1: a `figure*` stated 2 columns where the PDF gives 2.044). One column is the registers' page.
   declare_standard_class_page("book")?;
   engine::latex_constructs::declare_standard_class_lists("book")?;
+  engine::latex_constructs::declare_standard_class_normal_size("book");
   // book.cls L339-348: \@endpart, called by \@part/\@spart — raw classes built on
   // this class invoke it directly (toptesi.sty L448; witness toptesi-example
   // L265 \part). The two-sided blank verso (`\null\thispagestyle{empty}\newpage`)

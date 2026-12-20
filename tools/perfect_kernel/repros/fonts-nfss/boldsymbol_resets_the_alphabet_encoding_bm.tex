@@ -1,0 +1,13 @@
+% witness: none (FONTMAPS2 r1 review S1, the `\bm` sibling; bm.sty:468 `\let\boldsymbol\bm`)
+% oracle:  pdflatex 0 `!`; rendered: ℝ ℝ ↶ + ℝ — bm's `\bm` keeps `\fam`, and so `\boldsymbol` with bm loaded
+% engines: rust FONTMAPS2 8edf66be3f0 = bold ℝ, ℝ, ↶ + ℝ; MAIN1375 = R, R, x + R (bold italic)
+% expect:  0 errors 0 warnings; bold ℝ, ℝ, ↶ + ℝ: the alphabet's encoding stays
+% status:  GREEN (FONTMAPS2 r1; the contrast row of boldsymbol_resets_the_alphabet_encoding)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[charter]{mathdesign}
+\usepackage{bm}
+\begin{document}
+\(\mathbb{\bm{R}}\) \(\mathbb{\boldsymbol{R}}\) \(\mathbb{\bm{x}+\bm{R}}\)
+\end{document}

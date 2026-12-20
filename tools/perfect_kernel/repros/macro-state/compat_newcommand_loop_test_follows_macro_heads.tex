@@ -1,0 +1,22 @@
+% mechanism: the loop test of a 2.09-compatibility redefinition (DIVERGENCES #1319) follows the new body's head control
+%   sequence through each macro's own head, \let copies included, passing what means \relax (\protect as typeset);
+%   a \let copy of the old command keeps the old meaning, so no loop; a redefinition that does not loop still
+%   redefines (Perl's bypass, Base_Utility.pool.ltxml:38-39, kept).
+% witness: generalises math0403365 / physics0403131 / math0403213
+% oracle:  pdflatex: five "! LaTeX Error: Command \fo? already defined."; "a1 b2 c3 d4 e5"
+% engines: rust MAIN1368: Fatal:Timeout:Recursion, empty document; perl: the same loop (\foa, \fob, \foc)
+% expect:  0 errors, 0 Fatal, 3 Warning:ignore (\foa, \fob, \foc); "a1 b2 c3 dy e5z"
+% status:  RED (MAIN1368) -> GREEN (LOOP423C1)
+\documentstyle{article}
+\def\foa{1}\def\fob{2}\def\foc{3}\def\fod{4}\def\foe{5}
+\def\viab{\fob}\let\letb\viab
+\def\viac{\protect\foc}
+\let\olde\foe
+\newcommand{\foa}{\foa x}
+\newcommand{\fob}{\letb x}
+\newcommand{\foc}{\protect\viac x}
+\newcommand{\fod}{y}
+\newcommand{\foe}{\olde z}
+\begin{document}
+a\foa{} b\fob{} c\foc{} d\fod{} e\foe
+\end{document}

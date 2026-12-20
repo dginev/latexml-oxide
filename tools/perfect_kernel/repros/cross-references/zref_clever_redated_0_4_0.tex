@@ -1,0 +1,16 @@
+% witness: none (a copy whose `\ProvidesExplPackage` date names a later version range than its code)
+% shape:   zref-clever 0.4.0's `zref-clever.sty` and `zref-clever-english.lang` beside this file, its date changed from
+%          2023-06-14 to 2023-12-01 (0.4.3's range, whose code has the `e` variants 0.4.0 lacks); the guard makes the
+%          change in memory, the files as for zref_clever_0_4_x_variants.tex (not in the repo; skipped without them)
+% oracle:  pdflatex 0 errors (two runs, the log reads "Package: zref-clever 2023-12-01 v0.4.0"); "See section 1,
+%          sections 1 and 2, and Equation (1)."
+% engines: MAIN1359 as pdflatex (it probed the names); ZCVERSIONDISPATCH r0 4 Errors (`\__zrefclever_get_rf_opt_bool:
+%          nneeN`, `…_seq:neeN`, `\__zrefclever_provide_langfile:e` undefined, the last's name printed in the text)
+% expect:  0 errors; as pdflatex (the binding makes the `e` variants it calls for every range it binds, DG 2026-12-17)
+% status:  GREEN (ZCVERSIONDISPATCH r1, OXIDIZED_DESIGN_DIVERGENCES #1309)
+\documentclass{article}\usepackage{hyperref}\usepackage{zref-clever}
+\begin{document}
+\section{A}\label{sec:a}\section{B}\label{sec:b}
+\begin{equation}x\label{eq:a}\end{equation}
+See \zcref{sec:a}, \zcref{sec:a,sec:b}, and \zcref[S]{eq:a}.
+\end{document}

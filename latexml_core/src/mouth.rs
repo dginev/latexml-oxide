@@ -8,6 +8,7 @@ use std::{
   fs::File,
   io,
   io::{BufReader, prelude::*},
+  path::Path,
   rc::Rc,
   str,
   sync::LazyLock,
@@ -112,6 +113,8 @@ pub struct Mouth {
   /// separate object and keeps TeX's meanings, which a State-level assignment
   /// could not guarantee.
   bib_data_literals:      bool,
+  /// End no line with `\endlinechar`, whatever the register holds: see [`Self::without_endlinechar`].
+  no_endlinechar:         bool,
   /// See [`MouthOptions::lazy_decode`].
   lazy_decode:            bool,
   /// See [`MouthOptions::file_level`].
@@ -183,6 +186,7 @@ impl Mouth {
       last_token_start: self.last_token_start,
       foodtype: self.foodtype,
       bib_data_literals: self.bib_data_literals,
+      no_endlinechar: self.no_endlinechar,
       lazy_decode: self.lazy_decode,
       file_level: self.file_level,
       saved_at_cc: self.saved_at_cc,
@@ -237,6 +241,7 @@ impl Default for Mouth {
       // handle : None,
       foodtype:               FoodType::File,
       bib_data_literals:      false,
+      no_endlinechar:         false,
       lazy_decode:            false,
       file_level:             false,
       saved_at_cc:            None,
@@ -335,6 +340,23 @@ pub fn decode_byte_mouth_runs(s: &str) -> std::borrow::Cow<'_, str> {
   }
   decode_byte_run(&mut run, &mut out);
   std::borrow::Cow::Owned(out)
+}
+
+/// Whether the file `path` reads as binary: more than a third of its first 512 bytes are NUL or control bytes other
+/// than tab, newline, return and escape. False for an empty or unreadable file. It stands in for Perl's `-B`
+/// (Mouth/file.pm:37), which differs (perl `pp_fttext`): there one NUL makes a file binary, backspace and form feed
+/// count as text, and a high byte counts against the file unless the block is valid UTF-8. Shared by the mouth, which
+/// refuses such a file, and the main-file detection, whose any-name pass skips one.
+pub fn appears_binary(path: &Path) -> bool {
+  let mut buf = [0u8; 512];
+  let Ok(n) = File::open(path).and_then(|mut f| f.read(&mut buf)) else {
+    return false;
+  };
+  let non_text = buf[..n]
+    .iter()
+    .filter(|&&b| b == 0 || (b < 0x20 && b != b'\n' && b != b'\r' && b != b'\t' && b != 0x1b))
+    .count();
+  n > 0 && non_text * 3 > n
 }
 
 /// The value holding utf8.def's undeclared-character error installed for `ch` (utf8_def.rs), which only that
@@ -661,6 +683,26 @@ impl Mouth {
     self
   }
 
+  /// Read this text as one input of its own with no line ends, as TeX reads a listings escape (its `^^M` is active,
+  /// listings.sty:968; pdflatex "a" and "b" on two lines join as "ab", where Perl's `Tokenize` ends each line with
+  /// "\r", Mouth.pm:299: OXIDIZED_DESIGN_DIVERGENCES #1320): no line gets an `\endlinechar`, and the register is not
+  /// touched. A `\endlinechar=-1` set around the mouth would have to be undone after it, and the undoing can land in
+  /// a group the text opened and leave the rest of the document at -1 (listings' `\lx@lst@escape`, 2303.07142).
+  pub fn without_endlinechar(mut self) -> Self {
+    self.no_endlinechar = true;
+    self
+  }
+
+  /// The character this mouth ends each line with: `\endlinechar`'s ([`endline_char`]), none for a
+  /// [`Self::without_endlinechar`] mouth.
+  fn endline_char(&self) -> Option<char> {
+    if self.no_endlinechar {
+      None
+    } else {
+      endline_char()
+    }
+  }
+
   pub fn get_source(&self) -> &str { &self.source }
 
   pub fn open(&mut self, content: &str) -> Result<()> {
@@ -728,34 +770,17 @@ impl Mouth {
           // Every opened source file raises the runaway-token backstop in
           // proportion (see `gullet::scale_token_limit_to_source`).
           crate::gullet::scale_token_limit_to_source(meta.len());
-          // Check for binary file (non-empty and appears binary)
-          // Perl's -B heuristic: check first block for high proportion of non-text bytes
-          if meta.len() > 0
-            && let Ok(mut f) = File::open(pathname)
-          {
-            let mut buf = [0u8; 512];
-            if let Ok(n) = f.read(&mut buf)
-              && n > 0
-            {
-              let non_text = buf[..n]
-                .iter()
-                .filter(|&&b| {
-                  b == 0 || (b < 0x20 && b != b'\n' && b != b'\r' && b != b'\t' && b != 0x1b)
-                })
-                .count();
-              if non_text * 3 > n {
-                // High ratio of non-text bytes — likely binary
-                Error!(
-                  "invalid",
-                  "binary",
-                  s!("Input file {} appears to be binary. Ignoring.", pathname),
-                  "",
-                  "",
-                  self.get_location()
-                );
-                return Ok(());
-              }
-            }
+          // Perl Mouth/file.pm:37 `(!-z $pathname) && (-B $pathname)`.
+          if meta.len() > 0 && appears_binary(Path::new(pathname)) {
+            Error!(
+              "invalid",
+              "binary",
+              s!("Input file {} appears to be binary. Ignoring.", pathname),
+              "",
+              "",
+              self.get_location()
+            );
+            return Ok(());
           }
         },
       }
@@ -1316,7 +1341,7 @@ impl Mouth {
         let line_opt = self.get_next_line();
         // For \read, we have to return something for EOL, and handle implicit final newline
         let read_mode = lookup_int("PRESERVE_NEWLINES") > 1;
-        let eolch = endline_char();
+        let eolch = self.endline_char();
         if line_opt.is_none() {
           // Exhausted the input.
           let eolcc = if let Some(ch) = eolch {
@@ -1549,7 +1574,7 @@ impl Mouth {
   /// columns count from the start of `rest` (the line number is the line's).
   pub fn restore_line_rest(&mut self, rest: &str) {
     let mut line = rest.to_string();
-    if let Some(ch) = endline_char() {
+    if let Some(ch) = self.endline_char() {
       line.push(ch);
     }
     self.chars.clear();
@@ -1578,7 +1603,7 @@ impl Mouth {
     if room == 0 {
       return text;
     }
-    if let Some(eol) = endline_char()
+    if let Some(eol) = self.endline_char()
       && text.ends_with(eol)
     {
       text.pop();

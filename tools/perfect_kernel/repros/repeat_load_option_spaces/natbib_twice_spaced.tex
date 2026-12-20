@@ -1,0 +1,16 @@
+% witness: none (synthetic sibling of 2605.07806's geometry repeat: natbib's repeat path, `natbib.sty_repeat_clash`)
+% oracle:  pdflatex 0 errors, "Text [1, 2]." (`sort & compress` zaps to `sort&compress`, latex.ltx:18431)
+% engines: Perl clean (an Info); rust MAIN1399 1 Error "Option clash for package natbib: options 'sort & compress'
+%          of a repeat load dropped"
+% expect:  0 errors, 0 warnings; numeric citations "[1, 2]"
+% status:  RED (MAIN1399) -> GREEN (GEOMZAP)
+\documentclass{article}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[sort & compress]{natbib}
+\begin{document}
+Text \citep{a,b}.
+\begin{thebibliography}{2}
+\bibitem{a} A. Author. Title one.
+\bibitem{b} B. Author. Title two.
+\end{thebibliography}
+\end{document}

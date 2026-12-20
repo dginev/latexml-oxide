@@ -103,10 +103,11 @@ escalates to SIGABRT via the watchdog thread. Changing the default
 watchdog timeout does not help — the underlying post-proc crash is
 deterministic.
 
-**Reproducer steps:**
+**Reproducer steps** (the paper's source is not in the repository, DG 2026-12-17: a local copy sits at
+`background/vendored-fixtures/docs/known_crashes/0705_0790.tex`, else take arXiv:0705.0790's own):
 ```sh
 cd /tmp && mkdir -p repro && cd repro
-cp ~/git/latexml-oxide/docs/known_crashes/0705_0790.tex .
+cp ~/git/latexml-oxide/background/vendored-fixtures/docs/known_crashes/0705_0790.tex .
 cd ~/git/latexml-oxide
 target/release/latexml_oxide \
     --preload=ar5iv.sty \

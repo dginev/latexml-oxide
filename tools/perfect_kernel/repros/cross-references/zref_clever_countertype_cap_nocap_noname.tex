@@ -1,0 +1,14 @@
+% witness: arXiv 2607.04828 (`\AddToHook{env/lemma/begin}{\zcsetup{countertype={theorem=lemma}}}`)
+% oracle:  pdflatex 0 errors (two runs); "By Lemma 2, lemma 2, 2."
+% engines: rust MAIN1348 = "By ??, ??, ??."; Perl 0.8.8 Error:undefined:\zcref
+% expect:  0 errors; the type an environment hook sets is the label's (`zc@type` at the label); the type's `cap`, the
+%          reference's `nocap` and `noname`
+% status:  RED (MAIN1348) -> GREEN (ZREFCLEVER)
+\documentclass{article}\usepackage{amsthm}\usepackage{hyperref}\usepackage{zref-clever}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\AddToHook{env/lemma/begin}{\zcsetup{countertype={theorem=lemma}}}
+\zcRefTypeSetup{lemma}{cap=true}
+\begin{document}
+\begin{theorem}T\end{theorem}\begin{lemma}L\label{lem:l}\end{lemma}
+By \zcref{lem:l}, \zcref[nocap]{lem:l}, \zcref[noname]{lem:l}.
+\end{document}

@@ -158,8 +158,8 @@ fn symbol_font_name_expands() {
 /// `operators` slots, raw newtxsf's `\lfloor`/`\rfloor` in `LMS/ntxsy` at the `symbols` slots, `\leqslant` and `\Bbbk`
 /// in `AMSa`/`AMSb` redeclared as `U/jkpsya`/`U/jkpsyb` at amssymb's slots: the binding's tokens (`\leqslant`'s
 /// meaning and the floors' `stretchy="false"` too, since 89a round 2). amssymb's own `\square` (its binding) is as
-/// before; kpfonts' `\neq` in `U/jkpsyc` at 44 has no reference slot there: U+FFFD and its font's one Warning since
-/// 89b (OXIDIZED_DESIGN_DIVERGENCES #27; 89a kept the raw slot, `,`). Was U+FFFD, a newline, `6`, `b`, `c` and `|`.
+/// before; kpfonts' `\neq` in `U/jkpsyc` at 44 is ≠ through that font's own map since FONTMAPS (txsyc_fontmap.rs; 89b
+/// printed U+FFFD with a Warning, 89a the raw slot `,`). Was U+FFFD, a newline, `6`, `b`, `c` and `|`.
 #[test]
 fn kernel_and_ams_names_at_their_reference_slots() {
   assert_tokens_on_both_builds(
@@ -168,13 +168,13 @@ fn kernel_and_ams_names_at_their_reference_slots() {
       r#"<XMTok name="Delta" role="ID">Δ</XMTok>"#,
       r#"<XMTok name="Omega" role="ID">Ω</XMTok>"#,
       r#"<XMTok meaning="less-than-or-equals" name="leqslant" role="RELOP">⩽</XMTok>"#,
-      "<XMTok name=\"neq\" role=\"RELOP\">\u{FFFD}</XMTok>",
+      r#"<XMTok name="neq" role="RELOP">≠</XMTok>"#,
       r#"<XMTok name="lfloor" role="OPEN" stretchy="false">⌊</XMTok>"#,
       r#"<XMTok name="rfloor" role="CLOSE" stretchy="false">⌋</XMTok>"#,
       r#"<XMTok name="square" role="UNKNOWN">□</XMTok>"#,
       r#"<XMTok name="Bbbk" role="ID">𝕜</XMTok>"#,
     ],
-    1,
+    0,
   );
 }
 

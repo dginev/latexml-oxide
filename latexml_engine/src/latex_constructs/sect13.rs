@@ -1792,12 +1792,23 @@ pub(crate) fn load() -> Result<()> {
     r"\@ifstar{\let\l@ngrel@x\relax#1}{\let\l@ngrel@x\long#1}"
   );
 
+  // The kernel's `\in@` since 2011 (ltfssdcl.dtx v3.0n, latex.ltx:12880), whose `\in@@` reads one parameter after
+  // `#1`. Perl's (latex_constructs.pool.ltxml:5692) is the older `\def\in@@##1#1##2##3\in@@`, whose parameter text
+  // for a `#2` searched for is `#1#2#2#3`, "Parameters must be numbered consecutively" where TeX's is valid: an
+  // `\xpatchcmd` replacement run as text, `\in@{#2}{…}` (witness 2412.11450).
   TeX!(
     r"
   \def\in@#1#2{%
-  \def\in@@##1#1##2##3\in@@{%
-    \ifx\in@##2\in@false\else\in@true\fi}%
-  \in@@#2#1\in@\in@@}
+    \begingroup
+      \def\in@@##1#1{}%
+      \toks@\expandafter{\in@@#2{}{}#1}%
+      \edef\in@@{\the\toks@}%
+    \expandafter\endgroup
+    \ifx\in@@\@empty
+      \in@false
+    \else
+      \in@true
+    \fi}
   \newif\ifin@"
   );
 
@@ -2566,7 +2577,7 @@ fn typeset_text(digested: &Digested, in_formula: bool) -> Option<String> {
 /// The colour a picture line, curve, circle, oval or frame is drawn in: the current colour, as TeX's line-font
 /// characters and rules take the colour special in force; black when none is set. Perl `picProperties` writes `Black`
 /// unless a colour is passed (latex_constructs.pool.ltxml:4935; KNOWN_PERL_ERRORS).
-fn pic_color() -> String {
+pub(crate) fn pic_color() -> String {
   lookup_font()
     .and_then(|f| f.get_color().map(|c| c.to_attribute()))
     .unwrap_or_else(|| s!("#000000"))

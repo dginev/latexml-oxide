@@ -1,0 +1,19 @@
+% shape:   a team-led line listing marked persons, `\author{Gemini Team, Ann Able$^{1}$, Bob Baker$^{2}$}`: a marked
+%          piece before another piece is a person, not the team's organisation
+% witness: sibling of 2403.08295, 2408.00118 (`Gemma Team, Google DeepMind$^{1}$`, the mark on the line's last piece)
+% oracle:  pdflatex 0 errors; "Gemini Team, Ann Able1 , Bob Baker2" on one line
+% engines: perl: three creators "Gemini Team", "Ann Able", "Bob Baker", the marks dropped (Perl 2026-12-17, 0 errors);
+%          rust MAIN1362: the same three, marks 1 and 2 on Ann and Bob; rust adf071faf3e: one creator "Gemini Team" with
+%          marks 1,2 and affiliation "Ann Able, Bob Baker", 1 Warning
+% expect:  0 errors, 0 warnings; three creators, marks 1 and 2 on Ann and Bob (DG 2026-12-17 ruling 2: a mark is a
+%          person cue; OXIDIZED_DESIGN_DIVERGENCES #1316)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses (no-regression row against
+%          the round-0 reading)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Gemini Team, Ann Able$^{1}$, Bob Baker$^{2}$}
+\maketitle
+Text.
+\end{document}

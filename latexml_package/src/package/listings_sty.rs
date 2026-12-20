@@ -20,7 +20,7 @@ fn invoke(cs: Token, args: Vec<Tokens>) -> Vec<Token> {
 //======================================================================
 
 /// Perl: $lst_charmapping — maps special chars to TeX control sequences.
-fn lst_char_mapping(ch: &str, upquote: bool) -> Option<&'static str> {
+pub fn lst_char_mapping(ch: &str, upquote: bool) -> Option<&'static str> {
   match ch {
     "#" => Some("\\#"),
     "$" => Some("\\textdollar"),
@@ -91,6 +91,10 @@ fn tcb_begin_line_arguments(environment: &str, rest: Option<&str>) {
   }
 }
 
+/// The input line a verbatim environment's `\begin` was read on, recorded (locally, `Stored::Int`) by a binding that
+/// reads past that line before the body reader runs: fvextra's `\FVExtraReadOArgBeforeVEnv` (fvextra_sty.rs).
+pub const VERBATIM_BEGIN_LINE: &str = "verbatim_begin_line";
+
 /// Perl: listingsReadRawLines — read raw lines until \end{$environment}
 ///
 /// OXIDIZED_DESIGN #61: the terminator is matched ANYWHERE in the line, not
@@ -113,6 +117,34 @@ pub fn listings_read_raw_lines(environment: &str) -> String {
 }
 
 pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&str>) -> String {
+  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings)
+}
+
+/// Whose scanner reads what is left of the `\begin` line before the body, and so how text found there is reported.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BeginLineScanner {
+  /// listings: dropped with its Warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`); options after a space are
+  /// the environment's (`\@ifnextchar[` skips the space).
+  Listings,
+  /// fancyvrb's `\FV@BeginScanning` (fancyvrb.sty:365-376), under minted: discarded with `\FV@BadBeginError`'s Error.
+  /// `reads_options`: a `[` opening the rest (after spaces) starts options, as `\FV@Environment`'s `\@ifnextchar[`
+  /// reads them for fvextra's `VerbatimBuffer` (fancyvrb.sty:93-98; minted 3); minted 2's `VerbatimOut`, given its
+  /// options already (minted2.sty:1133), scans them as text.
+  FancyVrb { reads_options: bool },
+}
+
+/// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
+pub fn fancyvrb_read_raw_lines(environment: &str, reads_options: bool) -> String {
+  read_raw_lines_scanned(environment, None, BeginLineScanner::FancyVrb {
+    reads_options,
+  })
+}
+
+fn read_raw_lines_scanned(
+  environment: &str,
+  outer_env: Option<&str>,
+  scanner: BeginLineScanner,
+) -> String {
   let mut lines = Vec::new();
   // Ignore the remainder of the `\begin{...}` line — real listings drops it —
   // UNLESS the pushback holds a non-space token. An optional-argument probe
@@ -175,7 +207,14 @@ pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&
       .as_deref()
       .and_then(|l| l.trim_start().strip_prefix(begin.as_str()));
     tcb_begin_line_arguments(environment, rest);
-    line.filter(|l| !l.trim_start().starts_with(&begin))
+    // Where fvextra recorded the `\begin` line's number (fvextra_sty.rs), a later line is the body's first, whatever
+    // it holds (`\begin{pythoncode}%` then a line `\begin{pythoncode}`); otherwise the line's text decides.
+    match lookup_value(VERBATIM_BEGIN_LINE) {
+      Some(Stored::Int(begin_line)) => {
+        line.filter(|_| i64::from(get_input_locator().from_line) > begin_line)
+      },
+      _ => line.filter(|l| !l.trim_start().starts_with(&begin)),
+    }
   } else {
     // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
     // box's arguments written after `\begin{env}`.
@@ -191,24 +230,44 @@ pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&
     // An optional argument after a space (`\begin{lstlisting} [frame=single]`) is
     // still the options to listings (`\@ifnextchar[` skips the space), so no text
     // is dropped there; this reader leaves them in the line, unread (1606.07935).
-    let options_after_space = leftover
-      .as_deref()
-      .is_some_and(|l| l.starts_with(char::is_whitespace) && l.trim_start().starts_with('['));
+    let options = |l: &str| match scanner {
+      BeginLineScanner::Listings => {
+        l.starts_with(char::is_whitespace) && l.trim_start().starts_with('[')
+      },
+      BeginLineScanner::FancyVrb { reads_options } => {
+        reads_options && l.trim_start().starts_with('[')
+      },
+    };
+    let options_after_space = leftover.as_deref().is_some_and(options);
     // A `%` comment is not dropped text (TeX discards it reading the line): only
     // what precedes it counts (`\begin{lstlisting}[language=C] % note`, review probe
     // lst1). The line after a begin-line comment is KEPT as the listing's first line,
     // where pdflatex drops it with this warning (content first; OXIDIZED_DESIGN #521).
-    if !tcb_line
-      && !options_after_space
-      && leftover
-        .as_deref()
-        .is_some_and(|l| !strip_tex_comment(l).trim().is_empty())
-    {
-      Warn!(
+    // fancyvrb scans the rest of the line with `%` made other (`\FV@CatCodes`, fancyvrb.sty:118-123, run by `\FV@Scan`, :290-294): a comment there is
+    // text too (minted 2 errs naming it, minted 3's `\@ifnextchar[` reads past it and errs naming the next line, which
+    // is kept here, content first).
+    let dropped = leftover
+      .as_deref()
+      .map(|l| match scanner {
+        BeginLineScanner::Listings => strip_tex_comment(l).trim(),
+        BeginLineScanner::FancyVrb { .. } => l.trim(),
+      })
+      .filter(|text| !tcb_line && !options_after_space && !text.is_empty());
+    match (dropped, scanner) {
+      (None, _) => {},
+      (Some(_), BeginLineScanner::Listings) => Warn!(
         "latex",
         "(Listings)",
         "Package Listings Warning: Text dropped after begin of listing"
-      );
+      ),
+      // fancyvrb.sty:367-376: the text is discarded with an Error naming it and the environment (`\FV@EnvironName`).
+      (Some(text), BeginLineScanner::FancyVrb { .. }) => emit_error(
+        "latex",
+        "(FancyVerb)",
+        &latexml_core::generate_message!(s!(
+          "FancyVerb Error: Extraneous input `{text}' between \\begin{{{environment}}}[<key=value>] and line end"
+        )),
+      ),
     }
     None
   };
@@ -1657,6 +1716,9 @@ struct LstContext {
   id_re:          Option<Regex>,
   delim_re:       Option<Regex>,
   escape_re:      Option<Regex>,
+  /// The escapes inside a comment and inside a string: `escape_re`'s, except under `lx@pygments` (`lst_process`).
+  comment_esc_re: Option<Regex>,
+  string_esc_re:  Option<Regex>,
   quoted_re:      Regex,
   space_token:    Token,
   case_sensitive: bool,
@@ -1752,24 +1814,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   }
 
   // Establish line numbering parameters
-  let firstnumber = lst_get_literal("firstnumber");
-  let line0: i64 = match firstnumber.as_str() {
-    "last" => lookup_value("LISTINGS_LAST_NUMBER")
-      .map(|v| v.to_string().parse().unwrap_or(1))
-      .unwrap_or(1),
-    "auto" => {
-      let name = lst_get_literal("name");
-      if !name.is_empty() {
-        let key = s!("LISTINGS_LAST_NUMBER_{name}");
-        lookup_value(&key)
-          .map(|v| v.to_string().parse().unwrap_or(1))
-          .unwrap_or(1)
-      } else {
-        1
-      }
-    },
-    _ => firstnumber.parse().unwrap_or(1),
-  };
+  let line0 = lst_first_number();
 
   let stepnumber = lst_get_number("stepnumber");
   let _numpos = if stepnumber == 0 {
@@ -1814,20 +1859,49 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   // before `<!--` (XML comment) so a stray `<!--` is classified as a tag.
   all_delim_keys.sort();
 
+  // minted's listings (`lx@pygments`) read the escapes as Pygments' LaTeX formatter does (pygments/formatters/latex.py
+  // `LatexEmbeddedLexer`, `format_unencoded`): `escapeinside` outside strings and comments, `mathescape` only in
+  // comments, where it takes `escapeinside`'s place; listings reads both everywhere. A Haskell `$` stays code (2105.01632).
+  let pygments = lst_get_boolean("lx@pygments");
   let mut delim_opens: Vec<String> = Vec::new();
   let mut escape_opens: Vec<String> = Vec::new();
+  let mut math_opens: Vec<String> = Vec::new();
   for key in &all_delim_keys {
     let open_key = s!("LST_DELIM@{key}@open");
     if let Some(Stored::String(open_sym)) = lookup_value(&open_key) {
       let open_re = with(open_sym, |s| s.to_string());
       let escape_key = s!("LST_DELIM@{key}@escape");
       if matches!(lookup_value(&escape_key), Some(Stored::Bool(true))) {
-        escape_opens.push(open_re);
+        let math = with_value(&s!("LST_DELIM@{key}@class"), |class| {
+          class.is_some_and(|class| class.eq_text("mathescape"))
+        });
+        if pygments && math {
+          math_opens.push(open_re);
+        } else {
+          escape_opens.push(open_re);
+        }
       } else {
         delim_opens.push(open_re);
       }
     }
   }
+  let opens_re = |opens: &[String]| {
+    if opens.is_empty() {
+      None
+    } else {
+      Regex::new(&format!("^({})", opens.join("|"))).ok()
+    }
+  };
+  let (comment_esc_re, string_esc_re) = if pygments {
+    let comment = if math_opens.is_empty() {
+      &escape_opens
+    } else {
+      &math_opens
+    };
+    (opens_re(comment), None)
+  } else {
+    (opens_re(&escape_opens), opens_re(&escape_opens))
+  };
   // An escape is tried before the other delimiters: listings chains each delimiter onto the meaning its first character
   // had (lstmisc.sty `\lst@DefDelimB`), and the escape (`\lst@DefEsc`, installed last) is tested first, so
   // `escapeinside={\#*}{*}` under Python's `#` comments escapes `#*\label{line:degree}*` (2104.08012; pdflatex resolves
@@ -1838,11 +1912,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   } else {
     Regex::new(&format!("^({})", delim_opens.join("|"))).ok()
   };
-  let escape_re = if escape_opens.is_empty() {
-    None
-  } else {
-    Regex::new(&format!("^({})", escape_opens.join("|"))).ok()
-  };
+  let escape_re = opens_re(&escape_opens);
 
   let space_token = if lst_get_boolean("showspaces") {
     T_CS!("\\@lst@visible@space")
@@ -1883,6 +1953,8 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     id_re,
     delim_re,
     escape_re,
+    comment_esc_re,
+    string_esc_re,
     quoted_re: Regex::new(r"^\\\\").unwrap(),
     space_token,
     case_sensitive,
@@ -2001,22 +2073,64 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   Tokens::new(ctx.lsttokens)
 }
 
-fn lst_process_start_line(ctx: &mut LstContext) {
+/// The number of a listing's first line (listings.sty:1516 `\lst@firstnumber`): `firstnumber`, `last` the previous
+/// listing's, `auto` the previous one of the same `name`, else 1.
+pub fn lst_first_number() -> i64 {
+  let firstnumber = lst_get_literal("firstnumber");
+  match firstnumber.as_str() {
+    "last" => lookup_value("LISTINGS_LAST_NUMBER")
+      .map(|v| v.to_string().parse().unwrap_or(1))
+      .unwrap_or(1),
+    "auto" => {
+      let name = lst_get_literal("name");
+      if !name.is_empty() {
+        let key = s!("LISTINGS_LAST_NUMBER_{name}");
+        lookup_value(&key)
+          .map(|v| v.to_string().parse().unwrap_or(1))
+          .unwrap_or(1)
+      } else {
+        1
+      }
+    },
+    _ => firstnumber.parse().unwrap_or(1),
+  }
+}
+
+/// Whether the listing shows each of its first `lines` source lines (`firstline`, `lastline`, `linerange`).
+pub fn lst_shows_lines(lines: i64) -> bool {
+  let intervals = lst_line_intervals();
+  (1..=lines).all(|line| {
+    intervals
+      .iter()
+      .any(|&(first, last)| first <= line && line <= last)
+  })
+}
+
+/// The tags opening the line numbered `number` (`\@lst@startline`'s argument): none without `numbers`, else
+/// `lst_do_number`'s; `is_empty`: the line is blank.
+pub fn lst_line_number_tokens(number: i64, is_empty: bool) -> Vec<Token> {
   let stepnumber = lst_get_number("stepnumber");
   let numpos = if stepnumber == 0 {
     "none".to_string()
   } else {
     lst_get_literal("numbers")
   };
+  if numpos == "none" {
+    Vec::new()
+  } else {
+    lst_do_number(number, is_empty).unlist()
+  }
+}
+
+fn lst_process_start_line(ctx: &mut LstContext) {
   ctx.linestart = Some(ctx.lsttokens.len());
   ctx.flushed = false;
   ctx.lsttokens.push(T_CS!("\\@lst@startline"));
   ctx.lsttokens.push(T_BEGIN!());
-  if numpos != "none" {
-    let is_empty = ctx.listing.starts_with('\n') || ctx.listing.is_empty();
-    let number_tokens = lst_do_number(ctx, is_empty);
-    ctx.lsttokens.extend(number_tokens.unlist());
-  }
+  let is_empty = ctx.listing.starts_with('\n') || ctx.listing.is_empty();
+  ctx
+    .lsttokens
+    .extend(lst_line_number_tokens(ctx.linenum - ctx.merged, is_empty));
   ctx.lsttokens.push(T_END!());
 }
 
@@ -2032,14 +2146,13 @@ fn lst_process_end_line(ctx: &mut LstContext) {
 }
 
 /// Perl: lstDoNumber — generate line number tokens.
-fn lst_do_number(ctx: &LstContext, is_empty: bool) -> Tokens {
+fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
   let stepnumber = lst_get_number("stepnumber");
   let needs_number = lookup_value("LISTINGS_NEEDS_NUMBER")
     .map(|v| v.eq_text("true") || v.eq_text("1"))
     .unwrap_or(false);
 
   let number_blank = lst_get_boolean("numberblanklines");
-  let number = ctx.linenum - ctx.merged;
   if (needs_number || ((number - 1) % stepnumber.max(1)) == 0) && (number_blank || !is_empty) {
     assign_value("LISTINGS_NEEDS_NUMBER", Stored::Bool(false), None);
     Tokens::new(invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(
@@ -2289,7 +2402,12 @@ fn lst_process_internal(
               let nested_key = s!("LST_DELIM@{open}@nested");
               let is_nested = matches!(lookup_value(&nested_key), Some(Stored::Bool(true)));
               let mut alternatives: Vec<String> = Vec::new();
-              if let Some(ref er) = ctx.escape_re {
+              let escapes = with_value(&s!("LST_DELIM@{open}@kind"), |kind| match kind {
+                Some(kind) if kind.eq_text("comment") => &ctx.comment_esc_re,
+                Some(kind) if kind.eq_text("string") => &ctx.string_esc_re,
+                _ => &ctx.escape_re,
+              });
+              if let Some(er) = escapes {
                 let s = er.as_str().trim_start_matches("^(").trim_end_matches(')');
                 if !s.is_empty() {
                   alternatives.push(s.to_string());
@@ -3004,9 +3122,7 @@ pub fn lst_process_display_with(
   // KNOWN_PERL_ERRORS #285. Guard:
   // `sweep125_roots::listings_label_under_cleveref`.
   if !label_tokens.is_empty() {
-    let mut new_body = vec![T_CS!("\\label"), T_BEGIN!()];
-    new_body.extend(label_tokens.unlist());
-    new_body.push(T_END!());
+    let mut new_body = engine::latex_constructs::typed_label(T_CS!("\\label"), None, label_tokens);
     new_body.extend(body);
     body = new_body;
   }
@@ -4187,6 +4303,8 @@ LoadDefinitions!({
   DefKeyVal!("LST", "escapechar", "");
   DefKeyVal!("LST", "escapeinside", "");
   DefKeyVal!("LST", "escapebegin", "");
+  // Not listings': minted's listings read their escapes as Pygments does (`lst_process`; minted_sty.rs).
+  DefKeyVal!("LST", "lx@pygments", "", "true");
   DefKeyVal!("LST", "escapeend", "");
 
   // 4.15 Interface to fancyvrb
@@ -4777,15 +4895,12 @@ LoadDefinitions!({
     if let Some(text) = lookup_value(&s!("lx@lst@escape@{}", id.to_string())) {
       let text = text.to_string();
       if !text.is_empty() {
-        // The text is one input of its own, not a line of the file: no `\endlinechar` after it, the current one
-        // restored once it is read (the restore waits in the enclosing mouth).
-        let endline = lookup_register("\\endlinechar", Vec::new())?.map_or(13, |value| value.value_of());
-        let mut restore = vec![T_CS!("\\endlinechar")];
-        restore.extend(Explode!(endline));
-        restore.push(T_CS!("\\relax"));
-        unread_vec(restore);
-        assign_register("\\endlinechar", Number::new(-1).into(), Some(Scope::Local), Vec::new())?;
-        open_mouth_with(Mouth::new(&text, None)?, true, BalancedBoundary::Opaque);
+        // The text is one input of its own with no end-of-line character, a property of its mouth: TeX reads it with
+        // listings' `^^M` active (listings.sty:968), so its lines join with no space (pdflatex "ab"; Perl's tokenized
+        // string, listings.sty.ltxml:1399, has "a b": OXIDIZED_DESIGN_DIVERGENCES #1320). Set as a local
+        // `\endlinechar=-1`, its restore ran inside a group the text left open (csquotes' `"`), and the rest of the
+        // document lost its line ends (2303.07142).
+        open_mouth_with(Mouth::new(&text, None)?.without_endlinechar(), true, BalancedBoundary::Opaque);
       }
     }
   });

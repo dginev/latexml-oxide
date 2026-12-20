@@ -1,0 +1,28 @@
+% witness: 2107.00761's oasics-v2021.cls:133-160 (`\copyrightline`: "OpenAccess Series in Informatics"), :860
+%          (`\hideOASIcs`), :756-757 (the DOI prefix 10.4230/OASIcs); row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 2107.00761's oasics-v2021.cls: 0 `!` lines; "Digital Object Identifier
+%          10.4230/OASIcs.WX.2021.3"; the footer "© Ann Able; / licensed under Creative Commons License CC-BY 4.0 / Wkshp
+%          X. / Editor: J. Open; Article No. 3; pp. 3:1–3:1 / OpenAccess Series in Informatics / Schloss Dagstuhl – …";
+%          with `\hideOASIcs` neither
+% engines: rust MAIN1368 = 0 errors; document notes copyright, event-title, editors, event-acronym, year, articleno;
+%          Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; the DOI pubnote and one `copyright` pubnote naming the OASIcs series; with
+%          `\hideOASIcs`, no pubnote; no document note
+% status:  RED (MAIN1368) -> GREEN (LIPICSMETAMARKS)
+% preload: ar5iv.sty
+\documentclass{oasics-v2021}
+\title{T}
+\author{Ann Able}{Uni X}{}{}{}
+\ccsdesc[500]{Theory of computation~Logic}
+\keywords{k}
+\Copyright{Ann Able}
+\EventLongTitle{Wkshp X}
+\EventEditors{J. Open}
+\EventAcronym{WX}
+\EventYear{2021}
+\ArticleNo{3}
+\begin{document}
+\maketitle
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

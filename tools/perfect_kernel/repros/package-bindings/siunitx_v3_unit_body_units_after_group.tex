@@ -1,0 +1,20 @@
+% witness: 2003.10405 (`\DeclareSIUnit\cmw{\cm\,\ce{H2O}}`, 30 uses: pdflatex 30 `\cm ->\ERROR`)
+% oracle:  pdflatex 3 errors (`\centi` in a, `\milli` in c and d), "a 5 M H2 O b cm H2 O x c 7 Jy d Jy s−1 e 2 M H2 O":
+%          siunitx v3 typesets a unit body that is not only units after its unit group, where a unit command it left
+%          free is `\ERROR` and the document's own `\metre` is "M" (siunitx.sty:6668-6676, :6768-6799); the literal
+%          path, b, maps every unit first (:6805-6836)
+% engines: rust MAIN1375 = 1 error, "a 5 cm H2O", b `\ERROR`M (the literal path typeset the body as written),
+%          "7 mJy", e "2 m H2O" (the document's `\metre` resolved as the unit); Perl errs on `\centi` (undefined)
+% expect:  0 errors, each free unit command kept as its unit (content first; pdflatex's Errors are row
+%          SIUNITFREEUNITERR): "a 5 cM H2O b cm H2O x c 7 mJy d mJy/s e 2 M H2O"
+% status:  GREEN (SIUNITFALLBACKUNITS)
+\documentclass{article}
+\usepackage[version=4]{mhchem}
+\usepackage{siunitx}
+\DeclareSIUnit\cmw{\centi\metre\,\ce{H2O}}
+\DeclareSIUnit\mJy{\milli Jy}
+\newcommand\metre{M}
+\DeclareSIUnit\mw{\metre\,\ce{H2O}}
+\begin{document}
+a \SI{5}{\cmw} b \si{\cmw\,x} c \SI{7}{\mJy} d \si{\mJy\per\second} e \SI{2}{\mw}
+\end{document}

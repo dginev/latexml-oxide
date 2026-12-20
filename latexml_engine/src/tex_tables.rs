@@ -1559,6 +1559,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
           assign_frame_value_sym(pin!("MODE"), "internal_vertical");
           let level = get_frame_depth();
           new_local_box_list();
+          let stashed_before = fatal_stashed();
           loop {
             let next = match get_pending_comment() {
               Some(comment) => Some(comment),
@@ -1569,7 +1570,14 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
               break;
             }
             check_timeout()?;
+            // (a resource Fatal a binding caught ends it, as its input ended in Perl: `fatal_stashed`)
+            if stashed_while_read(stashed_before)? {
+              break;
+            }
             extend_box_list(invoke_token(&token)?);
+            if stashed_while_read(stashed_before)? {
+              break;
+            }
           }
           body = expire_local_box_list();
           egroup()?;
@@ -1940,7 +1948,9 @@ pub fn extract_alignment_column(
           || front_box.is_empty()?
           || front_box.is_strut() =>
       {
-        saveleft.push_front(front_box)
+        // in source order, as Perl's `push(@saveleft, …)` (TeX_Tables.pool.ltxml:504): a row head's
+        // `\label{}\label{a}` keeps `a` last (2606.01986, 2606.10944)
+        saveleft.push_back(front_box)
       },
       _ => {
         boxes.push_front(front_box);

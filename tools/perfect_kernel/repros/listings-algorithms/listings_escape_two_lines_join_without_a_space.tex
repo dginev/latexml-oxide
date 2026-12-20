@@ -1,0 +1,20 @@
+% mechanism: a listings escape's text has no line ends of its own (mouth.rs `Mouth::without_endlinechar`): listings
+%   reads the listing with `^^M` active (listings.sty:968, `\lst@SelectCharTable`), so a line end inside an escape
+%   makes no space in TeX. Perl tokenizes the escape's string (listings.sty.ltxml:1399), whose mouth ends each line
+%   with "\r" (Mouth.pm:299), a space (OXIDIZED_DESIGN_DIVERGENCES #1320). Catalog repro, no guard (TeX's reading
+%   since batch 73b, d571f3a12a6; no failure to guard).
+% oracle:  pdflatex 0 `!`: "code ab end", "After [13] next line."
+% engines: rust MAIN1368 and LSTESCAPELEAK = 0 errors, "code ab end", `[13]`; perl 0.8.8 = "code a b end"
+% expect:  "code ab end"; "After [13] next line."
+% status:  GREEN (MAIN1368, LSTESCAPELEAK)
+\documentclass{article}
+\usepackage{listings}
+\lstset{escapeinside={(*}{*)}}
+\begin{document}
+\begin{lstlisting}
+code (*\textbf{a}
+\textbf{b}*) end
+\end{lstlisting}
+After [\the\endlinechar]
+next line.
+\end{document}

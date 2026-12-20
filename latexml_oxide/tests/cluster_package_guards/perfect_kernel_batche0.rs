@@ -1004,6 +1004,10 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("[accumulate] package/acmart_cls.rs", 2),
   ("[accumulate] package/ieeetran_cls.rs", 1),
   ("[accumulate] package/ims_support_sty.rs", 1),
+  // (LIPICS18AUTHOR: lipics-v2018's funding footnote on a name, numbered from 1 among the authors' (lipics-v2018.cls
+  // :313-314, :645), the `ltx:note` schema attribute, as acmart's `\authornote`: the binding reads the author at
+  // `\author`, where no title counter steps)
+  ("[mark] lipics_cls.rs", 1),
   ("[mark] lmcs_cls.rs", 1),
   // (acmart's `\authornote` and `\authornotemark[n]`: the note's printed mark, the `ltx:note` schema attribute Perl's
   // `\lx@note` writes too, latex_constructs.pool.ltxml:461 — OD #1053, the mark rule)
@@ -1359,6 +1363,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
     "declared command_form base_utilities/defs/frontmatter_api.rs",
     1,
   ),
+  // (ALGXRETURNEND, 0 -> 1: no frontmatter key; the line of a hidden algorithmicx `\End…`, removed when it closes empty)
+  ("insert _algx_hidden package/algorithmicx_sty.rs", 1),
   ("insert _bymark base_utilities/defs/author_macros.rs", 1),
   ("insert _font base_utilities/frontmatter/insert.rs", 2),
   ("insert _for base_utilities/defs/frontmatter_api.rs", 1),
@@ -2162,7 +2168,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   ("rest /defs/tags_refnums.rs", 0),
   // (CRASH397B +2: `defined_cs` skips space tokens and takes a CS or active character, by catcode: tex.web §1215's
   // `get_r_token`, a kernel scan, not a frontmatter decision)
-  ("rest /fonts_defs.rs", 14),
+  // (FATALSOFT 14 -> 22: `def_parameters_in_order` and `number_def_parameters` read a definition's parameter text by
+  // catcode, tex.web §476's numbering of its `#`s, a kernel scan, not a frontmatter decision)
+  ("rest /fonts_defs.rs", 22),
   ("rest /math_cleanup.rs", 0),
   ("rest /misc.rs", 14),
   ("rest /mod.rs", 0),
@@ -2511,7 +2519,9 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // it writes before an item to step the counter past the items before it — it writes them, no decision reads them;
   // the list's opening and close are the digestion's frames, `Field::environments`; 1212.6367; SBX2F 70 -> 71: `\end`,
   // a cut piece's leading close moved with `Field::whole` from `classify/notes.rs`, whose count falls by it; 2606.27043)
-  ("emitter", 71),
+  // (FMSHAREDLINE 71 -> 72: `\lx@author@printed@before`, the call it writes for `RCreator::printed_before`, a lead-in
+  // line's `before` — it writes it, no decision reads it; 1110.1237, 2106.10165)
+  ("emitter", 72),
   // (the "Knowledge in, driver out, one pass" move: the emitter's vocabulary, moved unchanged from `author_block/`, its literals with it: the API's calls it writes, the
   // mark and note commands it reads; none added)
   ("emitter/calls", 44),
@@ -3303,7 +3313,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // compares `\on@line`'s meaning with the kernel's (`x_equals` with `\lx@kernel@on@line`).
   // NUMBERMATHSYM +1: `def_math` reads the meaning it replaces (`math_code_meaning`), a meaning read the count takes for
   // a spelling.
-  ("latexml_core/src/binding/def/dialect.rs", 46),
+  // LOOP423C1 +4, no decision by spelling: `compatibility_redefinition_loops` walks a redefinition's head macros by
+  // meaning (`lookup_meaning`, a `\relax` meaning passed over, a space by catcode) and stops where the walk names the
+  // command being defined, which is what loops (OXIDIZED_DESIGN_DIVERGENCES #1319).
+  ("latexml_core/src/binding/def/dialect.rs", 50),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),
@@ -3413,7 +3426,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (`\@currenvir` or a bare frame's record), by name as the `\end` stop was)
   ("latexml_engine/src/base_parameter_types.rs", 66),
   ("latexml_engine/src/base_xmath.rs", 13),
-  ("latexml_engine/src/bibtex.rs", 9),
+  // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
+  ("latexml_engine/src/bibtex.rs", 10),
   ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),
@@ -3449,7 +3463,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
   // (C1BYTEACTIVE r1, 224 -> 225: `active_character_latex_name` is latex.ltx's `\string#1` under `\escapechar=-1`,
   // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
-  ("latexml_engine/src/latex_constructs/mod.rs", 225),
+  // (ZREFCLEVER r1, 225 -> 227: `set_footnote_current_counter` reads the note's braced `{<type>}` ahead, its catcode
+  // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
+  ("latexml_engine/src/latex_constructs/mod.rs", 227),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
@@ -3478,7 +3494,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERMATHSYM, 71 -> 73: `\DeclareMathSymbol` reads `\sym<font>`'s meaning, `lookup_meaning`, and
   // `math_class_number` tests the class token by `\ifx` against `\mathord`…`\mathpunct`, `\mathchar@type`'s own table
   // (latex.ltx:13701), by meaning)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 73),
+  ("latexml_engine/src/latex_constructs/sect08.rs", 62),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
@@ -3492,7 +3508,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
     "latexml_engine/src/latex_constructs/title_page_reading.rs",
     6,
   ),
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 17),
+  // (EBVERBCAP, 17 -> 20: `write_leaves_last_command` finds the copy's last non-space token and asks whether it is a
+  // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
+  // rebinds by name, latex.ltx `\DeclareRobustCommand`)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 11),
   ("latexml_engine/src/pdftex.rs", 3),

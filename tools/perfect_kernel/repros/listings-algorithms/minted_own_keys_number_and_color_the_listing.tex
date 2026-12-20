@@ -1,0 +1,28 @@
+% witness: 2112.05682 (ar5iv issue 193: `[xleftmargin=1em,linenos]`, the text's "lines 54-55"), 2103.00587, 2111.00655
+%          (`fontsize`/`bgcolor` warned as unknown listings keys)
+% oracle:  minted's keys are its own (minted.sty v3 :906-1037, minted2.sty :638-731): fvextra's `linenos` is
+%          `numbers=left` (fvextra.sty:2156), `bgcolor` a background colour (:2443), `rulecolor` a colour name; `style`,
+%          `autogobble` style the Pygments output, `fontsize` fancyvrb's font (fancyvrb.sty:478); `texcomments` is minted's `texcl` (minted2.sty:651-652);
+%          the later of `numbers=left,linenos=false` wins. pdflatex (TL 2025, `[verbatim]`, no shell escape): 0 `!`,
+%          "A 5 a = 1 # $x$ 6 b = 2 B c = 3 C" (verbatim mode prints the comment as typed; Pygments would set it as TeX)
+% engines: rust MAIN1353 = no numbers, no background, red rule black, 4 Warnings "unknown KeyVals key … 'LST'"
+% expect:  0 errors, 0 warnings; lines numbered 5 and 6 in typewriter at 90 % (MINTEDTTFONT) with a #F2F2F2
+%          background and top/bottom rules, the comment's
+%          `$x$` as math; the second listing unnumbered in a red single frame
+% status:  RED (MAIN1353) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_own_keys_number_and_color_the_listing
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+A
+\begin{minted}[linenos,firstnumber=5,frame=lines,fontsize=\small,bgcolor=gray!10,autogobble,style=friendly,texcomments]{python}
+a = 1 # $x$
+b = 2
+\end{minted}
+B
+\begin{minted}[numbers=left,linenos=false,frame=single,rulecolor=red,bgcolor=none]{python}
+c = 3
+\end{minted}
+C
+\end{document}

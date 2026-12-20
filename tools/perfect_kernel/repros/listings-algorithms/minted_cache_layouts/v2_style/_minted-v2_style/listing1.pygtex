@@ -1,0 +1,4 @@
+\begin{Verbatim}[commandchars=\\\{\}]
+\PYG{k}{def} \PYG{n+nf}{f}\PYG{p}{():}
+    \PYG{k}{return} \PYG{l+m+mi}{1}
+\end{Verbatim}

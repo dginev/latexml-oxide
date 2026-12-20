@@ -8280,7 +8280,8 @@ Trigger: `\usepackage{listings}\usepackage{cleveref}` + `\begin{lstlisting}[capt
 How,label=lst:T] x = 1 \end{lstlisting}` — Perl `labels="LABEL:"`, pdflatex "Listing 1: Example of
 How" referable as `lst:T`. In Rust the real `\label` then read the caption's expansion as its
 argument: 4 "cannot be a definition's name" errors and no `<caption>`. Rust (batch 56jw): literal
-`\label{<label>}` tokens (`listings_sty.rs` `lst_process_display_with`). ualberta 16 → 0 errors
+`\label{<label>}` tokens (`listings_sty.rs` `lst_process_display_with`; latex_constructs `typed_label`, which
+thmtools' `label=` theorem key shares, #857). ualberta 16 → 0 errors
 (recall 83.9 → 95.7 %), unbtex-example 22 → 2; empty listing labels restored in regulatory-en/-nl
 (5 each, zref-clever), elteiktdk_en/_hu and elteikthesis_en/_hu (2 each). Repro
 `tools/perfect_kernel/repros/captions-floats/listings_label_under_cleveref.tex`; guard
@@ -10634,8 +10635,7 @@ style's `\RequireCitationStyle` chain (ieee → numeric-verb, phys/nature → nu
 there is the style's rendering (ruling 7b). `\mkbibfootnote` in a note's text sets
 `(…)` with biblatex's "Nested notes" warning (biblatex.sty:13227-13238; the toggle set where a note's text begins,
 `\lx@note@reset`, which setspace now appends to as well). Residuals: the toggle is set in every LaTeXML note (todonotes'
-`\todo`, aipproc `\source`), not only footnotes, and not in `\thanks`; an inline numeric `\cite` still drops a prenote
-(`blx_cite_fallback`); MakeBibliography lists a crossref'd parent that biber's `mincrossrefs=2` leaves out, which can
+`\todo`, aipproc `\source`), not only footnotes, and not in `\thanks`; MakeBibliography lists a crossref'd parent that biber's `mincrossrefs=2` leaves out, which can
 shift numbers; a plain citation into the hidden bibliography links to a hidden entry; the year put back into an
 author-year full citation has no disambiguation suffix ("2022", biblatex "2022a"; as the numeric body, #67);
 an author-year style whose name lacks "authoryear"/"apa" (chicago-authordate, bath, ascelike, oxyear, unified, nwejm,
@@ -15728,10 +15728,14 @@ Trigger: `\usepackage{amsthm,thmtools}\newtheorem{example}{Example}` … `\begin
 
 Rust (68w, latex_constructs `thmtools_use_keys`, the native theorem's properties under thmtools'
 `thmtools_thmuse_keys`): the three keys in order as `\kvsetkeys` reads them; the label digested after the head hooks
-(thm-patch.sty:60's local post-head hook); `continues=` numbers the theorem by `\ref` to the label it continues, in its
-tags and title, without stepping the counter, and `\thmcontinues` is the package's. thm-restate's `restate=` key is not
-handled (3 papers in the cluster). Witnesses 2002.09876, 2409.14881, 2103.08319, 2201.10483, 2212.00936; repro
-package-bindings/thmtools_keyval_optional_argument; guard
+(thm-patch.sty:60's local post-head hook) as the literal `\label{<key>}` thm-kv.sty:486 writes, so cleveref's
+`\label[type]` reads it as TeX does (an `Invocation` put the key in the type, the theorem labelled `LABEL:` — #285's
+trap; RESTATELABEL, 1912.06110, 2012.14823, 2601.18602, guard
+`perfect_kernel_batchrestatelabel::thmtools_label_key_under_cleveref_labels_the_theorem`); `continues=` numbers the
+theorem by `\ref` to the label it continues, in its tags and title, without stepping the counter, and `\thmcontinues` is
+the package's. thm-restate's `restate=` key stores the theorem as `{restatable}` does (77v, guard
+`perfect_kernel_batch77v::thmtools_restate_key`). Witnesses 2002.09876, 2409.14881, 2103.08319, 2201.10483, 2212.00936;
+repro package-bindings/thmtools_keyval_optional_argument; guard
 `perfect_kernel_batch68w::thmtools_keyval_optional_argument_sets_label_name_continues`.
 
 ## 858. `\DeclareGraphicsRule` digests its arguments, so a rule's extension is typeset
@@ -16521,8 +16525,10 @@ argument, as amsmath's, over LaTeXML's own accent (kept as `\lx@ams@kernel@<name
 `\lx@ams@mathaccentV` (amsfonts': `\lx@undelimited@argument`) — braced, unless it is a command that reads a mandatory
 argument, which is read with its own arguments, the call the author wrote, with a Warning that TeX errs there
 (OXIDIZED_DESIGN_DIVERGENCES #721). Only a name that is an accent is redefined, as amsmath's `\meaning` test leaves any other (amsmath.sty:760-775):
-`\let\vec\undefined` before MnSymbol keeps `\vec` for MnSymbol to declare (2210.15345). One argument, so accents.sty's
-`\underaccent{\dot}{…}` (`\lx@if@isaccent`) still takes it for an accent. Repros
+`\let\vec\undefined` before MnSymbol keeps `\vec` for MnSymbol to declare (2210.15345). amsmath's are robust, as
+amsmath makes them (`\protect \hat␣` over that macro, OXIDIZED_DESIGN_DIVERGENCES #1310), and accents.sty's
+`\underaccent{\dot}{…}` (`\lx@if@isaccent`) reads the argument count through the wrapper, so it still takes one for an
+accent. Repros
 ams-internals/amsmath_accent_macro_argument, ams-internals/amsfonts_widehat_macro_argument; guards
 `perfect_kernel_batch71a::{amsmath_accent_macro_argument, amsfonts_widehat_macro_argument}`.
 
@@ -17575,7 +17581,7 @@ every citation prints a bold "?" with "Citation `<key>' on page 1 undefined", an
 undefined (an Error). By default Perl reads no raw style: it warns the file missing and its dependency scan loads the
 natbib binding, so the citations resolve and the copy's own commands are lost. Minimal trigger:
 `tools/perfect_kernel/repros/stand-in-copies/provides_route/natbib_copy_is_natbib.tex` with
-`index-bib/mn2e_natbib_copy/natbib_vw.sty` — `latexml --includestyles`: "4 warnings; 1 error" (`\@listi` undefined; three
+`index-bib/mn2e_natbib_copy/natbib_vw.sty` (local only: `background/vendored-fixtures/`) — `latexml --includestyles`: "4 warnings; 1 error" (`\@listi` undefined; three
 "Citation `<key>' on page 1 undefined" and natbib's "There were undefined citations"), "?), ?), (?)."; default
 `latexml`: "1 warning; 1 missing file[natbib_vw.sty]", the citations natbib's; pdflatex
 "Schneider et al. (2010), Smith (2001), (Smith, 2001)." Witnesses 0802.4100 (142 "Citation undefined"), 1003.3017 (62),
@@ -24770,3 +24776,30 @@ a crop (TeX_FileIO.pool.ltxml:237-245), where dvips moves the figure: Perl 0.8.8
 vscale=60 hoffset=-130pt voffset=-240pt }` gives `trim=130 240 0 0,clip=true` (and `Argument "-130pt" isn't numeric in
 int`), on `hoffset=-20 voffset=-10 ` `trim=20 10 0 0,clip=true`. Fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #1282);
 witnesses astro-ph9601083, gr-qc9505014, cmp-lg9712009, hep-ph0309202 (the offsets).
+
+## 1484. Perl's pgf pictures keep the width `trim left`/`trim right` cut away
+
+pgfsys.code.tex:1582 and :1584 kern `\pgf@trimleft@final` and `\pgf@trimright@final` (pgfcorescopes.code.tex:266-279)
+around the picture box; Perl's `\pgfsys@typesetpicturebox` (pgfsys-latexml.def.ltxml:183-196) omits both, so
+`trim axis left`, `trim axis right` and `trim left/right=<x>` change no width. Trigger, with pgfplots:
+`\setbox0\hbox{\begin{tikzpicture}[trim axis left, trim axis right]\begin{axis}[width=100pt,height=80pt]`
+`\addplot coordinates {(0,1) (1,1.5)};\end{axis}\end{tikzpicture}}\the\wd0`: pdflatex 54.99994pt, Perl 0.8.8
+79.22653pt. tikzscale solves an axis width from that box (tikzscale.sty:455-470), so the labels' width drives the axis
+below pgfplots' minimum and, in a quarter-column subfigure, past `\maxdimen`. Fixed in Rust (`pgfsys_latexml_def.rs`,
+the two kerns; the shading outside a picture sets both to 0pt, as pgfsys-dvisvgm.def:83-84; each kern waits on its
+macro, as a core without trims kerns nothing: pgf 2.00 pgfsys.code.tex:744-754, shipped by 0710.3603). Witness
+2008.04356 (509 Errors and a Fatal → 0). Guards
+`perfect_kernel_batchpgffix::{batchpgffix_trim_kerns_give_the_picture_box_its_width,
+batchpgffix_trim_kerns_wait_on_a_core_that_defines_them, batchpgffix_tikzscale_width_solve_on_a_trimmed_axis}`.
+
+## 1485. Perl's pgfmath stops at a `)` with no `(`
+
+pgf's `)` is a postfix operator (pgfmathparser.code.tex:925): with no `(` on the operator stack it reduces the stack and
+the parse goes on (:757-795), so `\pgfmathparse{2*3)*5}` is 30.0 in pdflatex (0 `!`). Perl's grammar stops at the `)`,
+raises `Error:pgfparse` ("Parse of '2*3)*5' failed", pgfmath.code.tex.ltxml:376-383) and keeps 6; it forgives only a
+trailing run of `)`/`]` (:378). Perl 0.8.8 on
+`tools/perfect_kernel/repros/graphics-tikz/pgfmath_stray_paren_reduces_and_continues.tex`: 9 Errors,
+`[A=6] [B=3] [C=1307.29870255683]`, the last a coordinate past `\maxdimen`. Fixed in Rust
+(OXIDIZED_DESIGN_DIVERGENCES #216, "A stray `)`"). Witness 2401.12327 (sgds.tex:1356,
+`{3*\t*\t/pi)*cos(\t r)/2000}`; Perl 100 pgfparse Errors and a Fatal). Guard
+`perfect_kernel_batchpgffix::batchpgffix_stray_paren_reduces_and_continues`.

@@ -30,7 +30,10 @@
 //! (`cluster_package_guards`) `algpseudocodex_produces_clean_comments_and_boxes`, `statex_continues_the_open_line_box`.
 //! (OD #214)
 
-use latexml_package::prelude::*;
+use latexml_package::{
+  package::algorithmicx_sty::{close_algorithmicx_line, resume_line_before_empty_hidden_end},
+  prelude::*,
+};
 use rustc_hash::FxHashMap;
 
 fn parse_box_options(raw: &str) -> (String, String) {
@@ -278,10 +281,14 @@ LoadDefinitions!({
   );
 
   // Clean comment rendering:
-  // Right-flushed comments wrap in `<ltx:text class='ltx_algpx_comment' cssstyle='float:right'>`.
+  // Right-flushed comments wrap in `<ltx:text class='ltx_algpx_comment' cssstyle='float:right'>`. Right after a hidden
+  // block end, with its line still empty, tabto sets the comment on the line above (`\EndIf\Comment{tail}`).
   DefConstructor!(
     "\\lx@algpx@comment{}",
-    "<ltx:text class='ltx_algpx_comment' cssstyle='float:right'>#1</ltx:text>"
+    "<ltx:text class='ltx_algpx_comment' cssstyle='float:right'>#1</ltx:text>",
+    before_construct => sub [document] {
+      resume_line_before_empty_hidden_end(document)?;
+    }
   );
 
   RawTeX!(
@@ -527,7 +534,7 @@ LoadDefinitions!({
     "</ltx:listing>",
     before_construct => sub [document] {
       unwind_all_boxes(document)?;
-      document.maybe_close_element("ltx:listingline")?;
+      close_algorithmicx_line(document)?;
     }
   );
 

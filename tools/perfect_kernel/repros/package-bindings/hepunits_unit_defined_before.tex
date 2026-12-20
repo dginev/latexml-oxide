@@ -1,0 +1,20 @@
+% witness: HEPUNITSV1 (review r1 B1): a `\unit` defined before hepunits (units.sty) is kept for the one-argument calls
+%          in the era-unknown reading, as TL 2025's siunitx refuses to replace it (siunitx.sty:9189); only a second
+%          `{` group makes it SIunits' quantity (SIunits.sty:113)
+% oracle:  TL 2025 pdflatex (2.0.0) on A, B, F and the first row: "A 5 GeV B m … F km/s more", "2m km/s" (its 8 `!`:
+%          siunitx's refusals, "Command '\unit' already defined", "'units' incompatible", and 2.0's non-free `\GeV`,
+%          `\TeV`); pdflatex with hepunits 1.1.1 beside it on D and the second row: "D 3 GeV", "4 GeV"
+% engines: rust MAIN1348 1 Error (`\ERROR`; C, D, E lose the unit); HEPUNITS 8dd4ce54388 0 Errors, 4 Warnings
+%          (unknown KeyVals key '5', '3', '2'), "A GeV", "C GeV", the numbers lost
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (MAIN1348, HEPUNITS 8dd4ce54388) -> GREEN (HEPUNITS round 2); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{units}
+\usepackage{hepunits}
+\begin{document}
+A \unit[5]{GeV} B \unit{m} C \unit[3]{\GeV} D \unit{3}{\GeV} E \unit{\TeV} {x} F \unit{km/s} more.
+\begin{tabular}{ll}
+\unit[2]{m} & \unit{km/s}\\
+\unit{4}{\GeV} & \unit{\GeV}
+\end{tabular}
+\end{document}

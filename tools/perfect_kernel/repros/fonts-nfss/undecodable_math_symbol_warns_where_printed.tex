@@ -1,17 +1,20 @@
-% witness: 1604.04618, 2008.13643 (kpfonts.sty:568 `\DeclareSymbolFont{symbolsC}{U}{jkpsyc}`, :1028 `{\neq}…{44}`);
+% witness: 1604.04618, 2008.13643 (kpfonts' shape, re-declared in `U/stmry`: kpfonts.sty:568
+%          `\DeclareSymbolFont{symbolsC}{U}{jkpsyc}`, :1028 `{\neq}…{44}`);
 %          2307.11186 (heppennames2.sty `U/fsy` on zplmr7t: Ω at "0A); program.sty:834-838 (a symbol in a savebox,
 %          printed through `\usebox`); review 89b r1 probe p1 (title, `\mathchoice`, a tabular cell, `\settowidth`)
-% oracle:  pdflatex: "On a ≠ b / A. Author / Text ≠ and width 6.68999pt, ≠ a ≢ b and Ω." (pdftotext reads
-%          ≠ ≢ as "," and "."), 0 errors
+% oracle:  pdflatex (two runs): "On a ◯ b / A. Author / Text ◯ and width 7.7778pt, ◯ a ⋎↓ b and Ω." (stmry "2C
+%          `\varbigcirc`, "2E `\curlyveedownarrow`; pdftotext reads them "," and "."), 0 errors
 % engines: rust 89b r1 = 0 errors, 2 warnings, the first naming the symbol first digested; rust 89a = 0 warnings, `,`
 %          `.` and a line break for the raw slots; perl 0.8.8 = 0 warnings, every undecodable symbol dropped silently
-% expect:  0 errors, 2 warnings, one per symbol font, raised where a box holding its symbol is printed (absorbed): U/jkpsyc
+% expect:  0 errors, 2 warnings, one per symbol font, raised where a box holding its symbol is printed (absorbed): U/stmry
 %          naming \neq (the title's, printed first), U/fsy naming \Upomega (printed by \usebox); the same eager and
 %          `--streaming`; the `\settowidth`'s \doteq is measured, never printed (OXIDIZED_DESIGN_DIVERGENCES #27)
 % status:  GREEN (89b round 2)
 % preload: ar5iv.sty
+% note:    FONTMAPS: kpfonts' `U/jkpsyc` now has a map (txsyc_fontmap.rs), so the undecodable symbol font here is
+%          stmaryrd's `U/stmry` (no map), declared under the same name at the same slots
 \documentclass{article}
-\DeclareSymbolFont{symbolsC}{U}{jkpsyc}{m}{n}
+\DeclareSymbolFont{symbolsC}{U}{stmry}{m}{n}
 \let\neq\undefined\DeclareMathSymbol{\neq}{\mathrel}{symbolsC}{44}
 \let\doteq\undefined\DeclareMathSymbol{\doteq}{\mathrel}{symbolsC}{17}
 \DeclareMathSymbol{\nequiv}{\mathrel}{symbolsC}{46}

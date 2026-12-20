@@ -1,0 +1,13 @@
+% witness: HEPUNITSV1 no-regression row: without a 2.0-only option 2.0.0's units stay declared for siunitx's
+%          arguments (`\SI{5}{\GeV}`, `\si{\invfb}`) beside 1.1.1's free ones (a paper of the 2.0 era), and siunitx
+%          parses its numbers: SIunits' binding, loaded by the 1.x reading, turns parsing off (round 0 of HEPUNITS
+%          printed "2.5e-3", "12345.678")
+% oracle:  TL 2025 pdflatex (2.0.0) 0 `!`: "Quantity 5 GeV and fb−1; 2.5 × 10−3 GeV, 12 345.678."
+% engines: rust MAIN1348 0 Errors, the same text; HEPUNITS 7d00785f019 0 Errors, "2.5e-3 GeV", "12345.678"
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  GREEN (no-regression on MAIN1348; RED on HEPUNITS 7d00785f019; OXIDIZED_DESIGN_DIVERGENCES #1307)
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+Quantity \SI{5}{\GeV} and \si{\invfb}; \SI{2.5e-3}{\GeV}, \num{12345.678}.
+\end{document}

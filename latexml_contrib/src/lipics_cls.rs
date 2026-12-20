@@ -1,28 +1,44 @@
-//! Stub for LIPIcs class (Dagstuhl Leibniz International Proceedings).
+//! Stub for the LIPIcs classes (Dagstuhl Leibniz International Proceedings in Informatics) and the OASIcs classes of
+//! the same releases.
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
+use latexml_engine::base_utilities::MARK_FROM_COUNTER;
 use latexml_package::prelude::*;
 
 use crate::{
   and_by_meaning::and_runs,
-  shipped_class::{class_code_contains, shipped_copy_text},
+  shipped_class::{class_code_argument, class_code_contains, shipped_copy_text, stand_in_request},
 };
 
 LoadDefinitions!({
-  // The class the binding stands in for is lipics-v2019 or later (its options list, `\opt@<class>.cls`, is defined).
+  // The class the binding stands in for is lipics-v2019 or later, or OASIcs' class of the same release, which is
+  // lipics-v2021's with the series renamed (its options list, `\opt@<class>.cls`, is defined).
   let v2019_or_later = [
     "\\opt@lipics-v2019.cls",
     "\\opt@lipics-v2021.cls",
     "\\opt@lipics-v2024.cls",
+    "\\opt@oasics-v2019.cls",
+    "\\opt@oasics-v2021.cls",
   ]
   .iter()
   .any(|list| has_meaning(&T_CS!(list)));
+  let v2021_or_later = [
+    "\\opt@lipics-v2021.cls",
+    "\\opt@lipics-v2024.cls",
+    "\\opt@oasics-v2021.cls",
+  ]
+  .iter()
+  .any(|list| has_meaning(&T_CS!(list)));
+  // The class the paper asks for (`lipics-v2018` comes here by its name's prefix, as `\opt@lipics.cls`) and the
+  // paper's copy of it, which the version-dependent parts read.
+  let class = stand_in_request()?;
+  let copy = shipped_copy_text("cls")?;
   LoadClass!("OmniBus");
   // lipics-v2021.cls:514-1098 loads these packages, in this order. The binding stands in for the class, so they load
   // here or not at all: `\newcolumntype` (array, 2609.13401), `{subfigure}` (subcaption, 2609.10114), the `{CCSXML}`
   // block the class excludes (comment, :861-862, from v2019 on, below; its `_`s were math errors, 2609.13485),
   // `\multirow`, `tabularx`, `threeparttable`, `listings`, soul with the class's `\textsolittle` (:540-541)… Font, PDF
   // and page-layout packages (microtype, lmodern, fontawesome5, hyperxmp, totpages, colorprofiles) are left out, and so
-  // are the class's MnSymbol block (:534-538) and its options to amsmath (`tbtags,fleqn`).
+  // is the class's MnSymbol block (:534-538).
   // Not xcolor at class time: the class loads `color` and takes xcolor at the document's start only when the paper
   // has not (:543-546, below), so a paper's own `\usepackage[table]{xcolor}` decides its options (colortbl's
   // `\rowcolor`, array `m{}` columns). (Perl has no lipics binding: OmniBus with `maybeRequireDependencies`,
@@ -37,12 +53,27 @@ LoadDefinitions!({
   );
   RequirePackage!("color");
   // :542-553: at the document's start, xcolor if the paper has not loaded it (so a paper's own `[table]` stands) and the
-  // class's named colours, which papers use (`lipicsYellow`, 2609.13401).
-  RawTeX!(
-    r"\AtBeginDocument{\@ifpackageloaded{xcolor}{}{\RequirePackage{xcolor}}\definecolor{darkgray}{rgb}{0.31,0.31,0.33}\definecolor[named]{lipicsGray}{rgb}{0.31,0.31,0.33}\definecolor[named]{lipicsBulletGray}{rgb}{0.60,0.60,0.61}\definecolor[named]{lipicsLineGray}{rgb}{0.51,0.50,0.52}\definecolor[named]{lipicsLightGray}{rgb}{0.85,0.85,0.86}\definecolor[named]{lipicsYellow}{rgb}{0.99,0.78,0.07}}"
-  );
+  // class's named colours, which papers use (`lipicsYellow`, 2609.13401), and so does the class's own `\lstset` read
+  // from the paper's copy (`backgroundcolor=\color{oasicsLightGray}`, oasics-v2021.cls:555-559, :595; 2107.00761):
+  // OASIcs' are named for its series, beside the lipics names the binding's own code uses.
+  let mut colours = String::new();
+  let series: &[&str] = if class.starts_with("oasics") {
+    &["lipics", "oasics"]
+  } else {
+    &["lipics"]
+  };
+  for series in series {
+    colours.push_str(&format!(
+      r"\definecolor[named]{{{series}Gray}}{{rgb}}{{0.31,0.31,0.33}}\definecolor[named]{{{series}BulletGray}}{{rgb}}{{0.60,0.60,0.61}}\definecolor[named]{{{series}LineGray}}{{rgb}}{{0.51,0.50,0.52}}\definecolor[named]{{{series}LightGray}}{{rgb}}{{0.85,0.85,0.86}}\definecolor[named]{{{series}Yellow}}{{rgb}}{{0.99,0.78,0.07}}"
+    ));
+  }
+  RawTeX!(&format!(
+    r"\AtBeginDocument{{\@ifpackageloaded{{xcolor}}{{}}{{\RequirePackage{{xcolor}}}}\definecolor{{darkgray}}{{rgb}}{{0.31,0.31,0.33}}{colours}}}"
+  ));
   RequirePackage!("babel");
-  RequirePackage!("amsmath");
+  // lipics-v2021.cls:562 (every version's, lipics.cls's too): amsmath's `fleqn` sets the displays flush left
+  // (`ltx_fleqn`), as the class's `\LoadClass[…,fleqn]{article}` (:201).
+  RequirePackage!("amsmath", options => vec![s!("tbtags"), s!("fleqn")]);
   RequirePackage!("enumerate");
   RequirePackage!("graphicx");
   RequirePackage!("array");
@@ -94,6 +125,8 @@ LoadDefinitions!({
     "\\opt@lipics-v2024.cls",
     "\\opt@lipics-v2021.cls",
     "\\opt@lipics-v2019.cls",
+    "\\opt@oasics-v2021.cls",
+    "\\opt@oasics-v2019.cls",
     "\\opt@lipics.cls",
     "\\@classoptionslist",
   ]
@@ -116,8 +149,8 @@ LoadDefinitions!({
   // :1015-1016: the `thm-restate` option loads thm-restate, its `restatable` (2211.04601; then thmtools refuses keytheorems,
   // 2604.22493) — where the paper's copy declares it (lipics-v2019 from v2.2, 2007.09340; not v2.0, 1811.04136), and
   // without a copy as the document asks.
-  let declares_thm_restate = match shipped_copy_text("cls")? {
-    Some(text) => class_code_contains(&text, "\\DeclareOption{thm-restate}"),
+  let declares_thm_restate = match &copy {
+    Some(text) => class_code_contains(text, "\\DeclareOption{thm-restate}"),
     None => true,
   };
   let thm_restate = declares_thm_restate && class_option("thm-restate");
@@ -137,22 +170,53 @@ LoadDefinitions!({
   // `anonymous` option (:192) the class prints "Anonymous author" and "Anonymous affiliation" and nothing else of it.
   // The 2016 `lipics.cls` keeps LaTeX's `\author` (17 of the 92 shipped copies). Before, the name alone was the author
   // and the other four arguments were typeset in the body (2607.26691, 2603.11908, 2307.12098, 2608.03845).
-  if v2019_or_later {
-    AssignValue!("lx_lipics_anonymous" => class_option("anonymous"), Some(Scope::Global));
+  // A copy that defines the five-part `\author` has it whatever its name: lipics-v2018.cls:636 and its renamed copies
+  // (lipics-v2018-adapted.cls:639, lipics_arxiv.cls:640; 1712.05513, 1803.04452, 1806.02647), whose `\author` sets the
+  // funding as a footnote on the name (`#1\if!#5!\else\footnote{#5}\fi`) and has no `anonymous` option.
+  let copy_author = copy
+    .as_deref()
+    .and_then(|text| class_code_argument(text, "\\def\\author#1#2#3#4#5"));
+  let funding_footnote = copy_author.as_deref().is_some_and(|body| {
+    let body: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+    body.contains("\\footnote{#5}")
+  });
+  // :191 `\DeclareOption{anonymous}{\let\authoranonymous\relax}`, lipics-v2019's and later by name, or a renamed copy's
+  // that declares it (2010.09096's no-lipics-v2019.cls); lipics-v2018 has none
+  let anonymous = (v2019_or_later
+    || copy
+      .as_deref()
+      .is_some_and(|text| class_code_contains(text, "\\DeclareOption{anonymous}")))
+    && class_option("anonymous");
+  if v2019_or_later || copy_author.is_some() {
+    AssignValue!("lx_lipics_anonymous" => anonymous, Some(Scope::Global));
+    AssignValue!("lx_lipics_funding_footnote" => funding_footnote, Some(Scope::Global));
     DefMacro!(
       "\\author{}{} Semiverbatim Semiverbatim {}",
       sub[(name, affiliations, email, orcid, funding)] {
         lipics_author(name, affiliations, email, orcid, funding)
       }
     );
+    // lipics-v2018.cls:313-314: its `\maketitle` sets the authors with the footnote counter from 0 (when an `\author`
+    // was given), and the body's notes go on from their last
+    if funding_footnote {
+      DefMacro!("\\lx@lipics@authorfootnotes", sub[()] {
+        Ok(match lookup_value(AUTHOR_FOOTNOTES) {
+          Some(_) => mouth::tokenize_internal(TeXString::assembled(s!(
+            "\\setcounter{{footnote}}{{{}}}",
+            lookup_int(AUTHOR_FOOTNOTES)
+          ))),
+          None => Tokens::new(Vec::new()),
+        })
+      });
+      AddToMacro!("\\lx@maketitle@body", "\\lx@lipics@authorfootnotes");
+    }
   }
 
-  // LIPIcs frontmatter — preserve author content as ltx:note
-  // frontmatter entries with role markers.
-  // lipics-v2021.cls L919: \newcommand{\relatedversiondetails}[3][]{...\textit{#2}:
+  // LIPIcs frontmatter: the funding as an `ltx:note` (the copyright and event data are the copyright line's pubnote, below);
+  // the related version and the supplement as the pubnotes `\lx@lipics@relatedversion`/`\lx@lipics@supplement` make
+  // (below). lipics-v2021.cls L919: \newcommand{\relatedversiondetails}[3][]{...\textit{#2}:
   // \href{#3}{...}...} — a "Related Version" line (type + URL, with optional
-  // linktext=/cite= keyval). Was undefined (Perl defines it). Preserve the core
-  // (type + linked URL); the optional keyval is dropped. Witness 2311.17226.
+  // linktext=/cite= keyval). Was undefined (Perl defines it). Witness 2311.17226.
   // …with its keys (`linktext=`, `cite=`, :910-911, :919-935) and its URL read as one (Semiverbatim): an `_` in it was a
   // math error (2603.11908).
   RawTeX!(
@@ -164,26 +228,13 @@ LoadDefinitions!({
 \protected@edef\tmp{\noexpand\textit{#2}:\space{\noexpand\href{#3}{\noexpand\texttt{\relatedversiondetails@linktext}}}}\fi
 \ifx\relatedversiondetails@cite\@empty\else
 \protected@edef\tmp{\tmp\noexpand\nobreakspace\noexpand\cite{\relatedversiondetails@cite}}\fi
-\expandafter\lx@lipics@note\expandafter{\tmp}{related-version}\endgroup}
-\def\lx@lipics@note#1#2{\lx@add@frontmatter{ltx:note}[role=#2]{#1}}"
+\expandafter\lx@lipics@relatedversion\expandafter{\tmp}\endgroup}"
   );
   DefMacro!(
     "\\relatedversiondetails[]{} Semiverbatim",
     "\\lx@lipics@relatedversiondetails{#1}{#2}{#3}"
   );
-  DefMacro!(
-    "\\Copyright{}",
-    "\\@add@frontmatter{ltx:note}[role=copyright]{#1}"
-  );
   def_macro_noop("\\CopyrightDetails")?;
-  DefMacro!(
-    "\\authorrunning{}",
-    "\\@add@frontmatter{ltx:note}[role=runningauthor]{#1}"
-  );
-  DefMacro!(
-    "\\titlerunning{}",
-    "\\@add@frontmatter{ltx:note}[role=runningtitle]{#1}"
-  );
   DefMacro!(
     "\\funding{}",
     "\\@add@frontmatter{ltx:note}[role=funding]{#1}"
@@ -197,22 +248,13 @@ LoadDefinitions!({
     "\\@add@frontmatter{ltx:note}[role=authorcredit]{#1}"
   );
   def_macro_noop("\\nolinenumbers")?;
-  DefMacro!(
-    "\\category{}",
-    "\\@add@frontmatter{ltx:note}[role=category]{#1}"
-  );
+  DefMacro!("\\category{}", "\\lx@lipics@category{#1}");
   DefMacro!(
     "\\related{}",
     "\\@add@frontmatter{ltx:note}[role=related]{#1}"
   );
-  DefMacro!(
-    "\\relatedversion{}",
-    "\\@add@frontmatter{ltx:note}[role=relatedversion]{#1}"
-  );
-  DefMacro!(
-    "\\supplement{}",
-    "\\@add@frontmatter{ltx:note}[role=supplement]{#1}"
-  );
+  DefMacro!("\\relatedversion{}", "\\lx@lipics@relatedversion{#1}");
+  DefMacro!("\\supplement{}", "\\lx@lipics@supplement{#1}");
   // :941-985 `\supplementdetails[keys]{type}{url}`: "type (subcategory): url" (or the `linktext=` linked to it), the
   // `cite=` citation, the Software Heritage archive link (`swhid=`, `swhlinktext=` defaulting to the id before its `;`),
   // its URL read as one (Semiverbatim): typeset as text, an `_` in it was a math error (2607.26691, 2307.12098).
@@ -238,7 +280,7 @@ LoadDefinitions!({
 \edef\supplementdetails@swhlinktext{\expandafter\lx@lipics@swhname\supplementdetails@swhid;\@nil}\fi
 \protected@edef\tmp{\tmp\noexpand\supplementdetails@swhdelimiter{} archived at
 \noexpand\href{https://archive.softwareheritage.org/\supplementdetails@swhid}{\noexpand\nolinkurl{\supplementdetails@swhlinktext}}}\fi
-\expandafter\lx@lipics@note\expandafter{\tmp}{supplement}\endgroup}"
+\expandafter\lx@lipics@supplement\expandafter{\tmp}\endgroup}"
   );
   DefMacro!(
     "\\supplementdetails[]{} Semiverbatim",
@@ -250,65 +292,246 @@ LoadDefinitions!({
     "\\acknowledgements{}",
     "<ltx:acknowledgements>#1</ltx:acknowledgements>"
   );
-  DefMacro!(
-    "\\ccsdesc[]{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=ccs]{#2}"
+  // The metadata the class prints after the abstract under the copy's headings (lipics-v2021.cls:423-462, :858-998;
+  // lipics-v2018.cls:390-432, :683-710; OXIDIZED_DESIGN_DIVERGENCES #1315); 1912.06110, 1712.05513, 2107.00761.
+  let ccs_entries = v2019_or_later
+    || copy
+      .as_deref()
+      .is_some_and(|text| class_code_contains(text, "\\ccsdescEnd"));
+  let old_subject = class == "lipics" || class.starts_with("lipics-v2016");
+  let copy = copy.as_deref();
+  let subject = copy_heading(
+    copy,
+    "subjclass",
+    if old_subject && !ccs_entries {
+      "1998 ACM Subject Classification"
+    } else {
+      "2012 ACM Subject Classification"
+    },
   );
-  DefMacro!(
-    "\\subjclass[]{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#2}"
+  let keywords = copy_heading(copy, "keywords", "Keywords and phrases");
+  let category = copy_heading(copy, "category", "Category");
+  let related = copy_heading(copy, "relatedversion", "Related Version");
+  let supplement = copy_heading(
+    copy,
+    "supplement",
+    if v2021_or_later {
+      "Supplementary Material"
+    } else {
+      "Supplement Material"
+    },
   );
-  DefMacro!(
-    "\\keywords{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+  let placeholder = |text: &str| match copy {
+    Some(code) => class_code_contains(code, text),
+    None => v2021_or_later,
+  };
+  let mut metadata = format!(
+    r"\def\lx@lipics@classification#1{{\if\relax\detokenize{{#1}}\relax\else
+\lx@add@classification[scheme={{{subject}}},name={{{subject}~}}]{{#1}}\fi}}
+\def\lx@lipics@keywords#1{{\if\relax\detokenize{{#1}}\relax\else\lx@add@keywords[name={{{keywords}~}}]{{#1}}\fi}}
+\def\lx@lipics@pubnote#1#2#3{{\if\relax\detokenize{{#3}}\relax\else\lx@add@pubnote[role=#1,name={{#2~}}]{{#3}}\fi}}
+\def\lx@lipics@category#1{{\lx@lipics@pubnote{{category}}{{{category}}}{{#1}}}}"
   );
+  // the copy's test (`\ifx\authoranonymous\relax\textcolor{red}{Anonymous …}`), read up to v3.1.0's misspelling
+  for (role, name, hidden, printed) in [
+    (
+      "relatedversion",
+      &related,
+      "Anonymous related version(s)",
+      "{Anonymous related version",
+    ),
+    (
+      "supplement",
+      &supplement,
+      "Anonymous supplementary material",
+      "{Anonymous supplemen",
+    ),
+  ] {
+    metadata.push_str(&if anonymous && placeholder(printed) {
+      format!(
+        r"
+\def\lx@lipics@{role}#1{{\if\relax\detokenize{{#1}}\relax\else\ifx\lx@lipics@{role}@shown\@empty\else
+\gdef\lx@lipics@{role}@shown{{}}\lx@lipics@pubnote{{{role}}}{{{name}}}{{{hidden}}}\fi\fi}}"
+      )
+    } else {
+      format!(r"
+\def\lx@lipics@{role}#1{{\lx@lipics@pubnote{{{role}}}{{{name}}}{{#1}}}}")
+    });
+  }
+  RawTeX!(&metadata);
+  DefMacro!("\\ccsdesc[]{}", sub[(_weight, description)] {
+    let levels = ccs_levels(&description);
+    Ok(Tokens::new(if ccs_entries {
+      invoke("\\lx@lipics@classification", levels)
+    } else {
+      levels
+    }))
+  });
+  // From lipics-v2019 on `\subjclass` is the class's Error, "deprecated", which prints nothing (:893-896): its text is
+  // kept as the ACM classification, with a Warning.
+  DefMacro!("\\subjclass[]{}", sub[(_scheme, text)] {
+    if ccs_entries {
+      Warn!(
+        "deprecated",
+        "\\subjclass",
+        "The class makes \\subjclass an Error since lipics-v2019 (\\ccsdesc replaces it); its text is kept as the ACM classification"
+      );
+    }
+    Ok(Tokens::new(invoke("\\lx@lipics@classification", text.unlist())))
+  });
+  DefMacro!("\\keywords{}", "\\lx@lipics@keywords{#1}");
   DefMacro!("\\event{}", "\\@add@frontmatter{ltx:note}[role=event]{#1}");
-  DefMacro!(
-    "\\EventEditors{}",
-    "\\@add@frontmatter{ltx:note}[role=editors]{#1}"
+  // The first page's footer, `\copyrightline` (lipics-v2021.cls:133-160, :727-751, :840-860), as one pubnote composed
+  // as the paper's copy prints it (OXIDIZED_DESIGN_DIVERGENCES #1321; 1912.06110, ar5iv issue 75).
+  let copyright_body = copy.and_then(|text| class_code_argument(text, "\\def\\@Copyright"));
+  // `\Copyright[2][]` (1306.6427's and 1507.05544's lipics.cls:616-627): an optional licence, "© holder" alone without
+  // it; read too with no copy, so a leading `[` is never the holder
+  let optional_licence = copy.is_none_or(|text| class_code_contains(text, "\\Copyright[2][]"));
+  let licence = match &copyright_body {
+    Some(body) if body.contains("CC-BY 4.0") => "CC-BY 4.0",
+    Some(_) => "CC-BY",
+    None if v2021_or_later => "CC-BY 4.0",
+    None => "CC-BY",
+  };
+  // v2021's `\@Copyright` prints "Anonymous author(s)" for a given holder under `anonymous` (:849)
+  let holder = match &copyright_body {
+    Some(body) if anonymous && body.contains("{Anonymous author(s)}") => "Anonymous author(s)",
+    None if anonymous && v2021_or_later => "Anonymous author(s)",
+    _ => "\\@copyrightholder",
+  };
+  let oasics = class.starts_with("oasics")
+    || copy.is_some_and(|text| class_code_contains(text, "OpenAccess Series in Informatics"));
+  let (series, series_url, prefix) = if oasics {
+    ("OpenAccess Series in Informatics", "oasics", "OASIcs")
+  } else {
+    (
+      "Leibniz International Proceedings in Informatics",
+      "lipics",
+      "LIPIcs",
+    )
+  };
+  let scheme = if copy.is_some_and(|text| class_code_contains(text, "{http://www.dagstuhl.de")) {
+    "http"
+  } else {
+    "https"
+  };
+  // The DOI the title block prints after the keywords (lipics-v2021.cls:437-442, `\@lipicsdoi` :751; from
+  // lipics-v2016 on), the existing `doi` pubnote, where its event acronym, year and article number are all set.
+  let event_doi = copy.map_or(class != "lipics", |text| {
+    class_code_contains(text, "\\@EventAcronym.\\@EventYear.\\@ArticleNo")
+  });
+  // The lines the copy's `\copyrightline` prints, each where its body reads the line's source (1705.02257's
+  // lipics-v2016-arxiv.cls:151-161 the holder's alone; lipics.cls:123-147 no article number), none where the copy never
+  // sets it as the foot (1908.06777's lipics_md.cls); with no copy, the version's.
+  let footer = copy.map(|text| {
+    class_code_contains(text, "\\let\\@oddfoot\\copyrightline")
+      .then(|| class_code_argument(text, "\\def\\copyrightline"))
+      .flatten()
+      .unwrap_or_default()
+  });
+  let prints = |sources: &[&str]| {
+    footer.as_deref().is_none_or(|body| {
+      sources
+        .iter()
+        .any(|source| match source.strip_prefix('\\') {
+          // a control sequence, not the start of a longer one (`\@Event` is not `\@EventLogo`)
+          Some(name) => body.match_indices(source).any(|(at, _)| {
+            !body[at + 1 + name.len()..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '@')
+          }),
+          None => body.contains(source),
+        })
+    })
+  };
+  let when = |sources: &[&str], line: String| if prints(sources) { line } else { String::new() };
+  let event_line = when(
+    &["\\@EventLongTitle", "\\@Event"],
+    r"\lx@lipics@ifset{\@EventLongTitle}{\let\lx@lipics@given\relax\lx@lipics@line{\@EventLongTitle.}}{}".into(),
   );
-  DefMacro!(
-    "\\EventLongTitle{}",
-    "\\@add@frontmatter{ltx:note}[role=event-title]{#1}"
+  let article = when(&["\\@ArticleNo"], r"; Article~No.\,\@ArticleNo".into());
+  let editors_line = when(
+    &["\\@EventEditors", "\\@Editors"],
+    format!(
+      r"\lx@lipics@ifset{{\@EventEditors}}{{\let\lx@lipics@given\relax\lx@lipics@ifset{{\@ArticleNo}}{{\lx@lipics@line{{\@Eds: \@EventEditors{article}}}}}{{\lx@lipics@line{{\@Eds: \@EventEditors}}}}}}{{}}"
+    ),
   );
-  DefMacro!(
-    "\\EventShortTitle{}",
-    "\\@add@frontmatter{ltx:note}[role=event-shorttitle]{#1}"
+  let series_line = when(
+    &["Proceedings in Informatics", "OpenAccess Series"],
+    format!(r"\lx@lipics@line{{\href{{{scheme}://www.dagstuhl.de/{series_url}/}}{{{series}}}}}"),
   );
-  DefMacro!(
-    "\\EventAcronym{}",
-    "\\@add@frontmatter{ltx:note}[role=event-acronym]{#1}"
+  let publisher_line = when(
+    &["Schloss Dagstuhl"],
+    format!(
+      r"\lx@lipics@line{{\href{{{scheme}://www.dagstuhl.de}}{{Schloss Dagstuhl -- Leibniz-Zentrum für Informatik, Dagstuhl Publishing, Germany}}}}"
+    ),
   );
-  DefMacro!(
-    "\\EventYear{}",
-    "\\@add@frontmatter{ltx:note}[role=year]{#1}"
+  // `\hideLIPIcs` (`\hideOASIcs`) where the copy defines it: lipics.cls and lipics-v2016.cls define none, and pdflatex
+  // errs and prints the footer (1610.00361's copy); lipics-v2018.cls:682, oasics-v2019.cls:677
+  let hide = if copy.is_none_or(|text| class_code_contains(text, &format!("\\def\\hide{prefix}"))) {
+    format!(r"\def\hide{prefix}{{\let\@hide{prefix}\relax}}")
+  } else {
+    String::new()
+  };
+  let copyright_setter = if optional_licence {
+    r"\def\Copyright{\@ifnextchar[\lx@lipics@Copyright{\lx@lipics@Copyright[]}}\def\lx@lipics@Copyright[#1]#2{\gdef\@copyrightlicence{#1}\gdef\@copyrightholder{#2}}"
+  } else {
+    r"\def\Copyright#1{\gdef\@copyrightholder{#1}}"
+  };
+  // "© holder;" and the licence line (lipics-v2021.cls:850-857; 1209.2229's lipics.cls:616-624); `[2][]`'s with a
+  // licence, "© holder;" and "\MakeUppercase{licence}" (:621-626), without one "© holder" alone (:619)
+  let fixed = format!(
+    r"\lx@lipics@ifset{{\@copyrightholder}}{{\let\lx@lipics@given\relax\lx@lipics@line{{\textcopyright\ {holder};}}}}{{}}\lx@lipics@line{{licensed under Creative Commons License {licence}}}"
   );
-  DefMacro!(
-    "\\EventDate{}",
-    "\\@add@frontmatter{ltx:note}[role=event-date]{#1}"
-  );
-  DefMacro!(
-    "\\EventLocation{}",
-    "\\@add@frontmatter{ltx:note}[role=event-location]{#1}"
-  );
-  // EventLogo wraps \includegraphics or visual content; preserve.
-  DefMacro!(
-    "\\EventLogo{}",
-    "\\@add@frontmatter{ltx:note}[role=event-logo]{#1}"
-  );
-  DefMacro!(
-    "\\SeriesVolume{}",
-    "\\@add@frontmatter{ltx:note}[role=series-volume]{#1}"
-  );
-  DefMacro!(
-    "\\ArticleNo{}",
-    "\\@add@frontmatter{ltx:note}[role=articleno]{#1}"
-  );
-  // LIPIcs L739: \EventNoEds{N} sets editor count.
-  def_macro_noop("\\EventNoEds{}")?;
-  // LIPIcs L860: \hideLIPIcs sets \@hideLIPIcs to suppress the
-  // article-number/page header. No-op in XML. Witness 2502.11299 +6.
-  def_macro_noop("\\hideLIPIcs")?;
+  let holder_licence = if optional_licence {
+    let given = format!(
+      r"\let\lx@lipics@given\relax\lx@lipics@ifset{{\@copyrightholder}}{{\lx@lipics@line{{\textcopyright\ {holder};}}}}{{}}\lx@lipics@line{{licensed under Creative Commons License \MakeUppercase{{\@copyrightlicence}}}}"
+    );
+    let alone = format!(
+      r"\lx@lipics@ifset{{\@copyrightholder}}{{\let\lx@lipics@given\relax\lx@lipics@line{{\textcopyright\ {holder}}}}}{{}}"
+    );
+    format!(
+      r"\lx@lipics@ifset{{\@copyrightlicence}}{{{given}}}{{{}}}",
+      if copy.is_some() { alone } else { fixed }
+    )
+  } else {
+    fixed
+  };
+  let holder_licence = when(&["\\@Copyright"], holder_licence);
+  RawTeX!(&format!(
+    r"\def\EventLongTitle#1{{\gdef\@EventLongTitle{{#1}}}}\EventLongTitle{{}}
+\def\EventShortTitle#1{{\gdef\@EventShortTitle{{#1}}}}\EventShortTitle{{}}
+\def\EventEditors#1{{\gdef\@EventEditors{{#1}}}}\EventEditors{{}}
+\def\EventNoEds#1{{\gdef\@EventNoEds{{#1}}\xdef\@Eds{{Editor\ifnum#1>1s\fi}}}}\EventNoEds{{1}}
+\def\EventAcronym#1{{\gdef\@EventAcronym{{#1}}}}\EventAcronym{{}}
+\def\EventYear#1{{\gdef\@EventYear{{#1}}}}\EventYear{{}}
+\def\EventDate#1{{\gdef\@EventDate{{#1}}}}\EventDate{{}}
+\def\EventLocation#1{{\gdef\@EventLocation{{#1}}}}\EventLocation{{}}
+\def\SeriesVolume#1{{\gdef\@SeriesVolume{{#1}}}}\SeriesVolume{{}}
+\def\ArticleNo#1{{\gdef\@ArticleNo{{#1}}}}\ArticleNo{{}}
+\def\EventLogo#1{{\gdef\@EventLogo{{#1}}}}\EventLogo{{}}
+{hide}\def\titlerunning#1{{}}\def\authorrunning#1{{}}
+{copyright_setter}\let\@copyrightholder\@empty\let\@copyrightlicence\@empty
+\def\lx@lipics@ifset#1{{\protected@edef\lx@lipics@tmp{{#1}}\ifx\lx@lipics@tmp\@empty
+  \expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi}}
+\def\lx@lipics@line#1{{\edef\lx@lipics@lines{{\unexpanded\expandafter{{\lx@lipics@lines}}%
+  \unexpanded\expandafter{{\lx@lipics@sep}}\unexpanded{{#1}}}}\def\lx@lipics@sep{{\\}}}}
+\def\lx@lipics@copyrightline{{\ifx\@hide{prefix}\@undefined\begingroup
+\let\lx@lipics@lines\@empty\let\lx@lipics@sep\@empty\let\lx@lipics@given\@empty
+{holder_licence}{event_line}{editors_line}{series_line}{publisher_line}%
+\ifx\lx@lipics@given\relax
+  \edef\lx@lipics@tmp{{\noexpand\lx@add@pubnote[role=copyright]{{\unexpanded\expandafter{{\lx@lipics@lines}}}}}}%
+\else\let\lx@lipics@tmp\@empty\fi
+\expandafter\endgroup\lx@lipics@tmp\fi}}"
+  ));
+  if event_doi {
+    RawTeX!(&format!(
+      r"\gdef\@DOIPrefix{{10.4230/{prefix}}}
+\def\lx@lipics@eventdoi{{\ifx\@hide{prefix}\@undefined
+\lx@lipics@ifset{{\@DOIPrefix}}{{\lx@lipics@ifset{{\@EventAcronym}}{{\lx@lipics@ifset{{\@EventYear}}{{\lx@lipics@ifset{{\@ArticleNo}}{{%
+\lx@add@pubnote[role=doi,name={{Digital Object Identifier~}}]{{\@DOIPrefix.\@EventAcronym.\@EventYear.\@ArticleNo}}}}{{}}}}{{}}}}{{}}}}{{}}\fi}}"
+    ));
+  } else {
+    RawTeX!(r"\let\lx@lipics@eventdoi\relax");
+  }
   // \headers{left}{right} — LIPIcs running-header alias used by
   // some templates. Round-34 surpass-Perl: preserve as ltx:note so
   // the author-typed text isn't dropped.
@@ -329,6 +552,21 @@ LoadDefinitions!({
   let alias_counters = autoref && !thm_restate;
   if autoref {
     RequirePackage!("aliascnt");
+  }
+  // lipics-v2021.cls v3.1.3:1129-1152 (from lipics-v2019 v2.2): the sectioning levels' English autoref names
+  // capitalised ("Section 1", hyperref's "section 1"); :1107-1108 `\algorithmautorefname` (2102.12842, 2604.23171,
+  // 2606.28066).
+  let declares = |code: &str| copy.map_or(v2021_or_later, |text| class_code_contains(text, code));
+  if autoref && declares("\\def\\sectionautorefname{Section}") {
+    let names = "{\\def\\chapterautorefname{Chapter}\\def\\sectionautorefname{Section}\
+                 \\def\\subsectionautorefname{Subsection}\\def\\subsubsectionautorefname{Subsubsection}\
+                 \\def\\paragraphautorefname{Paragraph}\\def\\subparagraphautorefname{Subparagraph}}";
+    RawTeX!(&format!(
+      "\\addto\\extrasenglish{names}\\addto\\extrasUKenglish{names}\\addto\\extrasUSenglish{names}"
+    ));
+  }
+  if autoref && declares("{\\algorithmautorefname}{Algorithm}") {
+    RawTeX!(r"\AtBeginDocument{\def\algorithmautorefname{Algorithm}}");
   }
   let mut theorems = String::from("\\newtheorem{theorem}{Theorem}");
   if numberwithinsect {
@@ -392,10 +630,9 @@ LoadDefinitions!({
   // abstract when set (1507.03682's copy :391-393, `\doiHeading\doi{\@DOI}`; the class itself sets it empty, :643),
   // once, as a pubnote at `\maketitle` labelled as the class prints it, `\doiHeading` "Digital Object Identifier" (:637;
   // FIDELITY_CHARTER §4, user ruling 2026-10-30; OXIDIZED_DESIGN_DIVERGENCES #915); `\volumeinfo{editors}{n}{event}
-  // {volume}{issue}{first page}` the event, the note `\event` makes; the editors, their count and the page numbers the
-  // first page's copyright line prints beside it (1507.03682's copy :123-140, `\copyrightline`) are page furniture
-  // (FIDELITY_CHARTER §2) — the binding's declared drop, which the title-page check wants none of
-  // (OXIDIZED_DESIGN_DIVERGENCES #953 "106t").
+  // {volume}{issue}{first page}` (1209.2229's lipics.cls:529-533) the editors, their count and the event the first
+  // page's copyright line prints (1507.03682's copy :123-140, `\copyrightline`, the block above); the volume and issue
+  // it stores nowhere and the first page are the binding's declared drop (OXIDIZED_DESIGN_DIVERGENCES #953 "106t").
   {
     let _guess = OriginGuard::new(DefinitionOrigin::Fallback);
     RawTeX!(
@@ -406,15 +643,76 @@ LoadDefinitions!({
     );
     DefMacro!(
       "\\volumeinfo{}{}{}{}{}{}",
-      "\\if\\relax\\detokenize{#3}\\relax\\else\\@add@frontmatter{ltx:note}[role=event]{#3}\\fi",
-      drops => [1, 2, 4, 5, 6]
+      "\\EventEditors{#1}\\EventNoEds{#2}\\EventLongTitle{#3}",
+      drops => [4, 5, 6]
     );
   }
   RawTeX!(
-    r"\def\lx@lipics@doi{\@ifundefined{@DOI}{}{\ifx\@DOI\@empty\else\lx@add@pubnote[role=doi,name={Digital Object Identifier~}]{\@DOI}\fi}}"
+    r"\def\lx@lipics@doi{\@ifundefined{@DOI}{\lx@lipics@eventdoi}{\ifx\@DOI\@empty\lx@lipics@eventdoi\else
+\lx@add@pubnote[role=doi,name={Digital Object Identifier~}]{\@DOI}\fi}}"
   );
-  AddToMacro!("\\lx@maketitle@body", "\\lx@lipics@doi");
+  // composed when the document ends, as the class's footer and the abstract's DOI read the fields and `\hideLIPIcs`
+  // when page 1 ships (a `\hideLIPIcs` after `\maketitle` hides them), where a `\maketitle` gave the page its footer
+  AddToMacro!(
+    "\\lx@maketitle@body",
+    "\\global\\let\\lx@lipics@titled\\relax"
+  );
+  RawTeX!(r"\AtEndDocument{\ifx\lx@lipics@titled\relax\lx@lipics@doi\lx@lipics@copyrightline\fi}");
 });
+
+/// The heading the paper's copy of the class prints as `\<name>Heading` (`\def\supplementHeading{…\bfseries Supplement
+/// Material\enskip}}`, lipics-v2018.cls:708-710; "Supplementary Material" from some lipics-v2019 copies on), or `default`
+/// where the source has no copy or the copy another form.
+fn copy_heading(copy: Option<&str>, name: &str, default: &str) -> String {
+  copy
+    .and_then(|text| class_code_argument(text, &format!("\\def\\{name}Heading")))
+    .and_then(|body| {
+      let text = body.rsplit("\\bfseries").next()?.split("\\enskip").next()?;
+      let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+      (!text.is_empty()
+        && text
+          .chars()
+          .all(|c| c.is_alphanumeric() || " .,:;()'-".contains(c)))
+      .then_some(text)
+    })
+    .unwrap_or_else(|| default.to_string())
+}
+
+/// An ACM CCS description's levels, `A~B~C`, split at its top-level ties and joined as the class prints them,
+/// `{A} \textrightarrow {B}` (lipics-v2021.cls:864-885 `{#2} $\rightarrow$ {#3}`, lipics-v2018.cls:602
+/// `\StrSubstitute{#2}{~}{ $\rightarrow$ }`), each level without its outer spaces and an empty one left out. Every level
+/// is kept: lipics-v2019 on prints two (OXIDIZED_DESIGN_DIVERGENCES #1315; 2302.06420).
+fn ccs_levels(description: &Tokens) -> Vec<Token> {
+  let tie = T_ACTIVE!('~');
+  let mut levels: Vec<Vec<Token>> = vec![Vec::new()];
+  let mut depth = 0usize;
+  for &token in description.unlist_ref() {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      _ if depth == 0 && token == tie => {
+        levels.push(Vec::new());
+        continue;
+      },
+      _ => {},
+    }
+    if let Some(level) = levels.last_mut() {
+      level.push(token);
+    }
+  }
+  let mut out = Vec::new();
+  for level in levels
+    .iter()
+    .map(|level| trimmed(level))
+    .filter(|level| !level.is_empty())
+  {
+    if !out.is_empty() {
+      out.extend([T_SPACE!(), T_CS!("\\textrightarrow"), T_SPACE!()]);
+    }
+    out.extend(invoke_group(level));
+  }
+  out
+}
 
 /// Whether `tokens` holds nothing but spaces (the class's `\if!#n!` test).
 fn is_blank(tokens: &Tokens) -> bool {
@@ -513,7 +811,11 @@ fn invoke(cs: &str, content: Vec<Token>) -> Vec<Token> {
   tokens
 }
 
-/// The five-part `\author` of lipics-v2019/v2021 (`\author` in `load_definitions`): the creator, its affiliations and
+/// The authors' footnotes lipics-v2018's `\author` has made so far (its funding notes), which its `\maketitle` leaves
+/// the footnote counter at; unset before the first `\author`.
+const AUTHOR_FOOTNOTES: &str = "lx_lipics_author_footnotes";
+
+/// The five-part `\author` of lipics-v2018 to v2024 (`\author` in `load_definitions`): the creator, its affiliations and
 /// homepage, email, ORCID and funding note, through the frontmatter API.
 fn lipics_author(
   name: Tokens,
@@ -535,6 +837,25 @@ fn lipics_author(
     return Ok(Tokens::new(out));
   }
   out.extend(invoke("\\lx@add@creator", name.unlist_ref().to_vec()));
+  // lipics-v2018's funding is the name's footnote (lipics-v2018.cls:645 `#1\if!#5!\else\footnote{#5}\fi`), numbered
+  // from 1 among the authors' (:313-314 `\def\thefootnote{\@arabic\c@footnote}\setcounter{footnote}{0}`): the author's
+  // note so marked
+  let funding_footnote = lookup_bool("lx_lipics_funding_footnote");
+  let footnoted = funding_footnote && !is_blank(&funding);
+  if funding_footnote && lookup_value(AUTHOR_FOOTNOTES).is_none() {
+    assign_value(AUTHOR_FOOTNOTES, Stored::Int(0), Some(Scope::Global));
+  }
+  if footnoted {
+    let number = lookup_int(AUTHOR_FOOTNOTES) + 1;
+    assign_value(AUTHOR_FOOTNOTES, Stored::Int(number), Some(Scope::Global));
+    out.extend(
+      mouth::tokenize_internal(TeXString::assembled(s!(
+        "\\lx@add@thanks[mark={{{number}}},{MARK_FROM_COUNTER}=true]"
+      )))
+      .unlist(),
+    );
+    out.extend(invoke_group(funding.unlist_ref().to_vec()));
+  }
   for part in split_on_and(&affiliations)? {
     let part = trimmed(&part);
     if part.is_empty() {
@@ -598,7 +919,7 @@ fn lipics_author(
       out.extend(invoke_group(link));
     }
   }
-  if !is_blank(&funding) {
+  if !footnoted && !is_blank(&funding) {
     let mut note = vec![
       T_CS!("\\textit"),
       T_BEGIN!(),

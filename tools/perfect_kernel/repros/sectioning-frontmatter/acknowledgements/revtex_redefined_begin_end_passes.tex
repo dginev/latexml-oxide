@@ -1,0 +1,19 @@
+% A class that redefines revtex's \acknowledgments begin to a skip (openjournal.cls:716-717 over revtex4-1) opens no
+% `ltx:acknowledgements`; TeX's end is still revtex's `\par` (revtex4-2.cls:6586-6588), so the binding's end passes
+% silently and the thanks stay a plain paragraph of the section (KNOWN_PERL_ERRORS 1491).
+% witness: 2605.05203, 2605.14065, 2606.04578, 2606.06270, 2606.17270 (openjournal.cls)
+% oracle:  pdflatex 0 errors, "We thank Anton" after a skip in section 1
+% engines: rust base 1 error, head 0 errors 0 warnings; perl 1 error
+% expect:  0 errors, 0 warnings; no acknowledgements element; the thanks in a para of S1
+% status:  RED -> GREEN (ACKREDEF)
+\documentclass{revtex4-1}
+\def\acknowledgments{\vskip 5.8mm plus 1mm minus 1mm}
+\let\acknowledgements=\acknowledgments
+\begin{document}
+\section{Intro}
+Body text.
+\begin{acknowledgements}
+We thank Anton for useful discussions.
+\end{acknowledgements}
+After the acknowledgements.
+\end{document}

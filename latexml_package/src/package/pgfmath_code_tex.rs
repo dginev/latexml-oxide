@@ -1998,6 +1998,8 @@ mod pgfmath_grammar {
     pub text_result:    Option<String>,
     /// pgf computes on scaled points (`super::Sp`): not in its fpu.
     pub exact:          bool,
+    /// The value a stray `)` or `]` reduced (see `formula_carrying`), the next operand's: value, integer flag, text.
+    carried:            Option<(f64, bool, Option<String>)>,
   }
 
   /// The literal [`try_number`] read: digits and points, a base prefix's digits, or an exponent's.
@@ -2351,7 +2353,8 @@ mod pgfmath_grammar {
       ..Flags::default()
     };
     let mut stream = winnow::Stateful { input, state };
-    let result = formula(&mut stream);
+    // At the top level a stray `)` or `]` reduces the whole operator stack (2401.12327).
+    let result = formula_carrying(&mut stream, b")]");
     if stream.state.group_open {
       // The parse's own units flag (each user body reset the global one before it ran).
       let units = if stream.state.units_declared {
@@ -2363,6 +2366,35 @@ mod pgfmath_grammar {
       let _ = digest(Tokens::from(vec![T_CS!(units)]));
     }
     (result, stream.state)
+  }
+
+  /// A formula, and its continuation past each stray closer in `closers`. pgf's `)` and `]` are postfix operators that
+  /// reduce the operator stack down to an operator of lower precedence (pgfmathparser.code.tex:757-795, :923-925): with
+  /// no `(` or `[` open, `2*3)*5` is `(2*3)*5`, 30.0. `]` (6) stops at a `(` (5), so inside a group or a function's
+  /// argument only a `]` is stray and the group goes on: `2-(1+2]*5)` is -13.0, as `2-((1+2)*5)`.
+  fn formula_carrying(i: &mut In, closers: &[u8]) -> ModalResult<f64> {
+    let mut result = formula(i);
+    while let Ok(value) = result {
+      sb(i);
+      let cp = i.checkpoint();
+      if !first(i).is_some_and(|byte| closers.contains(&byte)) {
+        break;
+      }
+      bump(i, 1);
+      let (int, text) = (i.state.int_result, i.state.text_result.take());
+      let units = i.state.units_declared;
+      i.state.carried = Some((value, int, text.clone()));
+      result = formula(i);
+      if result.is_err() {
+        // What follows is no operator's operand: the value stands, the rest is left unread.
+        i.reset(&cp);
+        (i.state.int_result, i.state.text_result) = (int, text);
+        i.state.units_declared = units;
+        i.state.carried = None;
+        return Ok(value);
+      }
+    }
+    result
   }
 
   /// The grammar-wide skip: `[\s\{\}]*`, but for the brace of an array.
@@ -2617,6 +2649,10 @@ mod pgfmath_grammar {
   /// simplefactor — the atom: parens, prefix ops, numbers (with unit/register
   /// suffix), registers, identifiers (functions/constants), lone dot.
   fn simplefactor(i: &mut In) -> ModalResult<f64> {
+    if let Some((value, int, text)) = i.state.carried.take() {
+      (i.state.int_result, i.state.text_result) = (int, text);
+      return Ok(value);
+    }
     sb(i);
     // A value is a real unless it is an integer literal, a comparison, or an integer function
     // (pgf keeps `7` and `(7)` as typed; `-7`, `\pgf@x`, `2pt`, `max(1,2)` print `.0`).
@@ -2626,7 +2662,7 @@ mod pgfmath_grammar {
       Some(b'{') => return array_primary(i),
       Some(b'(') => {
         bump(i, 1);
-        let val = formula(i)?;
+        let val = formula_carrying(i, b"]")?;
         sb(i);
         eat(i, b')'); // forgive unclosed at end (Perl)
         return Ok(val);
@@ -2868,7 +2904,7 @@ mod pgfmath_grammar {
     }
     if first(i) == Some(b'(') {
       bump(i, 1);
-      let mut args = vec![formula(i)?];
+      let mut args = vec![formula_carrying(i, b"]")?];
       // Each argument's text and integer form: pgf hands a function its operands' `\pgfmathresult` (`f(sqrt(2))`'s
       // `#1` is 1.41421), and `ifthenelse` returns its chosen argument as it is
       // (pgfmathfunctions.comparison.code.tex:77-86), text too, so its branches want no number.
@@ -2877,7 +2913,7 @@ mod pgfmath_grammar {
       loop {
         sb(i);
         if eat(i, b',') {
-          match formula(i) {
+          match formula_carrying(i, b"]") {
             Ok(arg) => {
               arg_texts.push(if name == "ifthenelse" {
                 i.state.text_result.take()
@@ -3994,6 +4030,32 @@ mod pgfmath_golden_tests {
       ("1 e2", "100.0@-"),
       ("1 0pt", "10.0@u"),
       ("2 p t", "2.0@u"),
+      // A `)` or `]` with no opener reduces what was read and the parse goes on (pgfmathparser.code.tex:757-795,
+      // :923, :925; pdflatex TL 2025, 2026-12-18, `graphics-tikz/pgfmath_stray_paren_reduces_and_continues.tex`).
+      ("2*3)*5", "30.0@-"),
+      ("1+2)*5", "15.0@-"),
+      ("2*(3+1))*5", "40.0@-"),
+      ("1+2)*3)*2", "18.0@-"),
+      ("2-1)-1", "0.0@-"),
+      ("1<2)+1", "2.0@-"),
+      ("1?2:3)*5", "10.0@-"),
+      ("4)", "4@-"),
+      ("2*3)", "6.0@-"),
+      ("2*3]*5", "30.0@-"),
+      ("2*3) )*5", "30.0@-"),
+      ("-2)*3", "-6.0@-"),
+      ("2)^2", "4.0@-"),
+      ("3)!", "6.0@-"),
+      ("2)r", "114.59155@-"),
+      ("sin(30))*2", "1.0@-"),
+      ("{1,2}[1])*3", "6.0@-"),
+      // A `]` (precedence 6) stops at a `(` (5): in a group or a function's argument the group goes on (:774, :923-925;
+      // pdflatex TL 2025, 2026-12-18, `graphics-tikz/pgfmath_stray_bracket_stops_at_its_group.tex`).
+      ("2-(1+2]*5)", "-13.0@-"),
+      ("10-(2*3]+1)", "3.0@-"),
+      ("2-max(1+2]*5,1)", "-13.0@-"),
+      ("2-(1+2]*5]*2)", "-28.0@-"),
+      ("3*(2-(1]*4))", "-6.0@-"),
     ];
     for (expr, expected) in golden {
       assert_eq!(&describe(expr), expected, "pgfmath diverged on {expr:?}");

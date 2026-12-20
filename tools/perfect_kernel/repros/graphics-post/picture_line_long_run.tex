@@ -1,0 +1,12 @@
+% witness: the review of OD #1323's first round (its q9/q10: 400 or more adjacent pictures)
+% oracle:  pdflatex 0 errors: "Text:", 3000 empty 2x2pt pictures side by side over the lines, "end."
+% engines: rust 216547ffda3 = Fatal:post:convert, libxslt's "potential infinite template recursion" (the run gathered
+%          one recursive call per picture), no HTML; MAIN1375 = 0 errors, each picture an svg of its own
+% expect:  0 errors, 0 warnings, the HTML written: the 3000 pictures in one `span.ltx_picture_line`
+% status:  GREEN
+\documentclass{article}
+\setlength{\unitlength}{1pt}
+\newcount\n
+\begin{document}
+Text: \n=0 \loop\begin{picture}(2,2)\end{picture}\advance\n by 1 \ifnum\n<3000 \repeat{} end.
+\end{document}

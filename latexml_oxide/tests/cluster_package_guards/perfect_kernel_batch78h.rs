@@ -7,9 +7,12 @@
 //! under the binding's own name supplies none (rule 1). Rule 13's standard-class derivatives `\newcommand` the declared
 //! names only. Witnesses 1402.7103 (proto.cls, `\ProvidesClass{aastex}`), 1106.2565 (the doubled caption separator of
 //! r1), 1803.06644 (r1's "Theorem 51"). Repros `tools/perfect_kernel/repros/stand-in-copies/provides_route/`.
-use latexml::util::test::{assert_element, convert_files_with};
+use latexml::util::test::{assert_element, convert_files_with, vendored_fixtures};
 
-use super::perfect_kernel_batch46::{error_count, warning_count};
+use super::{
+  perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch77w::STDDERIV,
+};
 
 macro_rules! repro {
   ($path:literal) => {
@@ -202,9 +205,12 @@ fn self_named_copy_supplies_no_text_names() {
 /// binding's `<appendix>`).
 #[test]
 fn standard_class_derivative_newcommands_only_declared_text_names() {
+  let Some([stdderiv]) = vendored_fixtures([STDDERIV]) else {
+    return;
+  };
   let (log, xml) = convert_files_with(
     repro!("standard_class_derivative_text_names.tex"),
-    &[("stdderiv.cls", repro!("stdderiv.cls"))],
+    &[("stdderiv.cls", &stdderiv)],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");

@@ -1,0 +1,31 @@
+% witness: review rev78x3 findings 1-2 (`p2.tex` F2-F4); REV_TWOCOLPAGE S4 (the premise kept on a page whose line the
+%          registers are not: geometry's 6in text in one column, where the registers keep the class's 345pt, OD #99;
+%          MULTICOLGEOM made a two-column geometry page the registers', the shape this repro had)
+% oracle:  pdflatex 0 errors: both floats one line of two (`\figw` 195.12767pt, `\columnwidth` 433.62pt)
+% engines: rust TWOCOLPAGE r1 = as expected (a no-regression guard restoring the premise
+%          panel_grid_markup_of_an_unevaluable_width lost under TWOCOLPAGE)
+% expect:  0 errors, 0 warnings; both `ltx_panels_gallery` 1x2; F1's panels no `panelwidth` (`\figw` assigned without
+%          `\setlength`: unevaluable at the real geometry, never a guess), F2's 0.45
+% status:  GREEN (no-regression; one column since MULTICOLGEOM)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[textwidth=6in]{geometry}
+\usepackage{graphicx}
+\newlength\figw
+\begin{document}
+\figw=0.45\columnwidth
+Some text.
+
+\begin{figure}
+  \centering
+  \rule{\figw}{1cm}
+  \rule{\figw}{1cm}
+  \caption{Two panels whose width is a register the document assigned without \texttt{\textbackslash setlength}.}
+\end{figure}
+\begin{figure}
+  \centering
+  \rule{0.45\columnwidth}{1cm}
+  \rule{0.45\columnwidth}{1cm}
+  \caption{The same two panels, their width stated.}
+\end{figure}
+\end{document}

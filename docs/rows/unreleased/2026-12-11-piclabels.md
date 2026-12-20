@@ -26,7 +26,9 @@ v0.8.1:
     `display:flex; justify-content:center` round an overflowing span (browser check needed). Repro
     `scratch_OVERPICLABELS/r4/r4.tex`. The same for a decorated label in `\makebox[0pt]`: `\makebox[0pt]{\fbox{Fbx}}`
     is a framed `foreignObject` 0 px wide that starts at its point, where pdflatex centres it (main: an unframed bare
-    `<text>Fbx</text>` at the point; repro `graphics-post/picture_decorated_label_is_one_foreign_object.tex`); 1
+    `<text>Fbx</text>` at the point; repro `graphics-post/picture_decorated_label_is_one_foreign_object.tex`).
+    Also coloured text in the same 0-wide box (2003.04321 Figs. 21, 22: the label starts at its point, the rest white on
+    white; ar5iv issue 28); 1
   - PICSIBLINGSPACE — [core] the space between two font runs of one `\put` (`\put(…){\textbf{(1)} Hashing}`) is dropped
     by the document (Document.pm:747-749 `openText` drops whitespace where the `ltx:g` takes no text), so the joined
     runs read "(1)Hashing" where pdflatex sets "(1) Hashing" (2201.05989 Fig. 3, five labels). A leading space
@@ -40,11 +42,3 @@ v0.8.1:
     the words not spread across W as pdflatex sets them (`\hbox to W` with the interword glue stretched). Option:
     `textLength`=W with `lengthAdjust="spacing"` on the `svg:text` (stretches letter spacing too in Chrome; browser
     check needed). Synthetic; 1
-  - PICSVGDPI — [post] the picture's `svg` box, a `foreignObject`'s size and an `svg:rect`'s pt `width` are sized at
-    96 dpi (svg.rs `DPI`, `to_px`), its coordinates and group transforms at the engine's 100 (Dimension.pm:102
-    `pxValue`; Perl's SVG.pm:73 `to_px` uses `Image::DPI` = 100 for both): a 200pt picture's `svg` is 265.67 px wide
-    while a `\put(200,0)` sits at 276.74 (Perl's `Image::DPI`, Util/Image.pm:37). The inside-a-picture side of
-    PGFSVGDPI; same on main; a one-constant fix with picture-wide churn (every svg width, every foreignObject). The
-    engine side is not a constant: `px_value` reads `DPI` from the state (numeric_ops.rs:173, `\usepackage[dpi=N]
-    {latexml}`), while svg.rs's `ENGINE_DPI` (the `\makebox[W]` anchor's scale) is hard-coded 100, so the anchors
-    drift under a non-default DPI (suspected, not probed; Perl SVG.pm `to_px` assumes the same). Rust-only; 2

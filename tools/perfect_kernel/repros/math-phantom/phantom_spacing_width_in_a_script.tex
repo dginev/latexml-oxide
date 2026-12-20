@@ -1,0 +1,10 @@
+% witness: synthetic (row PHANTOMSCRIPTEM; Gemini PHANTOMMID.9 §5a, reviewer r1 N3)
+% oracle:  pdflatex 0 errors; \wd of `b\,c`: text 10.29pt, script 8.46pt, scriptscript 7.64pt
+% engines: rust MAIN1390 `<mpadded width="0.830em">` in the subscript: the box's width at script size written as text-size
+%          em, which MathML scales again by the script level (≈5.8pt); Perl draws no width
+% expect:  0 Errors, 0 warnings; the phantom's `<mpadded>` width divided by the script scale (0.7, scriptscript 0.5)
+% mechanism: latexml_post mathml/presentation.rs `phantom_spacing_as_width`
+\documentclass{article}
+\begin{document}
+$a\phantom{b\,c}d$ and $x_{\phantom{b\,c}d}$ and $x_{y_{\phantom{b\,c}d}}$
+\end{document}

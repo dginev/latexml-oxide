@@ -3,14 +3,6 @@
 Residuals found by AUTOREFSELF's two rounds and their review (REV_AUTOREFSELF probes q01-q20); each is the same on main
 (main cbb4cba440f) or a residual of OXIDIZED_DESIGN_DIVERGENCES #1289's check.
 
-v0.8.1:
-
-  - AMSNONUMLABEL — [kernel] a `\label` on an amsmath `\nonumber` row (`\begin{align}\label{a} x &= 1 \nonumber \\ y &=
-    2\end{align}`) stays on that unnumbered row, which has no tag of its own: `tie_held_tags` gives its references the
-    enclosing subsection's tag (with a self-naming `\subsectionautorefname`, " 1.1" and its held Error:recursion),
-    where pdflatex (0 `!`) prints "See 1 and Equation 1": amsmath carries the label to the next numbered row. Wrong
-    visible content: 2208.01343 (its second Error). Review probe q18_nn; 2
-
 v0.8.2:
 
   - AUTOREFCYCLE — [binding] the autoref name check (`names_itself`, an alias walk) does not see two loops that

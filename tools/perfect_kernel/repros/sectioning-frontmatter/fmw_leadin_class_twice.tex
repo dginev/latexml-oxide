@@ -1,0 +1,15 @@
+% shape:   article `\author{A \\ in collaboration with B \and C \\ with an appendix by D}`: two lead-ins, one per column
+% witness: 2106.10165, 2501.03974 (the two lead-in words); LEADINAR5IV: each lead-in's creator classed, no other
+% oracle:  pdflatex 0 errors; "Ann Able / in collaboration with Bob Baker" above "Cat Cole / with an appendix by Dan Dorn" (the columns do not fit one line)
+% engines: rust MAIN1384: Bob Baker and Dan Dorn `before` their lead-ins, no class
+% expect:  0 errors, 0 warnings; Bob Baker and Dan Dorn `class="ltx_author_leadin"`, Cat Cole no class
+% status:  GREEN (LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able \\ in collaboration with Bob Baker \and Cat Cole \\ with an appendix by Dan Dorn}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

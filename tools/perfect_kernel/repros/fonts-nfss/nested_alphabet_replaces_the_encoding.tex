@@ -1,0 +1,16 @@
+% witness: 2206.07470 (kpfonts `\mathbb`, kpfonts.sty:562); the reviewer's kpbb3 rows
+% oracle:  pdflatex 0 `!`; d, bold C, d, Re, calligraphic A: an alphabet inside `\mathbb` sets the letters in its own
+%          font (TeX's `\fam`), so nothing of msbm's map; `\DeclareMathAlphabet{\mathbbb}{U}{msb}{m}{n}` the same
+% engines: rust FONTMAPS2 eec00dd9a06 = nothing for d, ℂ, 𝔸, ℝ for Re; MAIN1375 = kpfonts' letters italic, and the
+%          `\mathbbb` rows lost (nothing for d, ℂ)
+% expect:  0 errors 0 warnings; d C d Re A, ℝ d C
+% status:  RED (FONTMAPS2 r0, MAIN1375) -> GREEN (FONTMAPS2 r1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[notext]{kpfonts}
+\usepackage{amsmath}
+\DeclareMathAlphabet{\mathbbb}{U}{msb}{m}{n}
+\begin{document}
+\(\mathbb{\mathrm{d}}\ \mathbb{\mathbf{C}}\ \mathbb{\operatorname{d}}\ \mathbb{\mathrm{Re}}\ \mathbb{\mathcal{A}}\)
+\(\mathbbb{R}\ \mathbbb{\mathrm{d}}\ \mathbbb{\mathbf{C}}\)
+\end{document}

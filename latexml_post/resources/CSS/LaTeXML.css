@@ -383,6 +383,13 @@ li.ltx_item > .ltx_tag {
     display:inline-block; vertical-align:top;}
 .ltx_item .ltx_tag + .ltx_para .ltx_p  {
     display:inline; }
+/* latexml-oxide local delta (issue 1209): the tag sits on the first baseline of the paragraph it labels, under any
+   line-height a site gives .ltx_p. A first .ltx_p that makes no line keeps the top: an empty one (\mbox{} before a
+   display), or one holding only an empty anchor (\hypertarget{x}{}) before a display; a selector cannot see text after
+   that anchor. Browsers without baseline-source (which would align the last line) keep the top. */
+@supports (baseline-source:first) {
+  .ltx_item .ltx_tag + .ltx_para:has(> .ltx_p:first-child:not(:empty)):not(:has(> .ltx_p:first-child > .ltx_anchor:empty:last-child):has(> .ltx_p:first-child + :is(.ltx_equation, .ltx_equationgroup))) {
+    vertical-align:baseline; baseline-source:first; } }
 .ltx_item > .ltx_para > .ltx_p:first-child {
     text-indent:0em; }
 
@@ -622,6 +629,10 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 /*======================================================================
  Meta stuff, footnotes */
 .ltx_note_content { display:none; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note's content is a popover; undo the UA's [popover]
+   box so the hover pop-up below keeps Perl's layout (zero specificity: the rules below win). */
+:where(.ltx_note_content[popover]) {
+     position:static; inset:auto; margin:0; width:auto; height:auto; overflow:visible; color:inherit; }
 /*right:5%;  */
 .ltx_note_content {
      max-width: 70%; font-size:90%; left:15%;
@@ -636,6 +647,47 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 .ltx_note:hover .ltx_note_content,
 .ltx_note .ltx_note_content:hover {
    display:block; position:absolute; z-index:10; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): the mark's button looks like the mark; it opens the
+   note as a popover, a box centred on the screen, whose focus ring and the button's are the browser's own two-tone
+   ring (style auto: it contrasts on the light and the dark page alike). */
+.ltx_note_mark > button {
+   font:inherit; color:inherit; background:none; border:0; margin:0; padding:0; cursor:pointer; }
+.ltx_note_mark > button:focus-visible,
+.ltx_note .ltx_note_content:popover-open:focus-visible { outline:2px auto; outline-offset:1px; }
+.ltx_note .ltx_note_content:popover-open {
+   display:block; position:fixed; inset:0; margin:auto; width:fit-content; height:fit-content; box-sizing:border-box;
+   max-width:min(40em, 90vw); max-height:80vh; overflow:auto; }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): Esc gives the focus back to the mark; while it shows
+   there, a pointer still over the mark shows no hover preview, which a screen reader would read again (PR 1354). */
+@media screen {
+  .ltx_note:has(> .ltx_note_mark > button:focus-visible)
+    > .ltx_note_outer > .ltx_note_content[popover]:not(:popover-open) { display:none; } }
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327, PR 1354's print rules): a footnote prints its text in
+   brackets after its mark, as ar5iv-css's print.css does; the content's mark copy, number tag and type label stay out. */
+@media print {
+  :is(.ltx_role_footnote, .ltx_role_footnotetext):has(> .ltx_note_outer > .ltx_note_content[popover]) { display:inline; }
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] {
+    display:inline; position:static; max-width:none; max-height:none; overflow:visible;
+    font-size:inherit; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] > .ltx_note_mark,
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] .ltx_tag_note,
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] > .ltx_note_type {
+    display:none; }
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]::before { content:" ["; }
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]::after { content:"]"; }
+}
+/* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): a note in a note (A&A \tablefoottext) is no popover;
+   wherever its parent shows (hover pop-up, open popover) its text runs inline after its mark, without the content's
+   copy of the mark or a footnotetext label. */
+.ltx_note_content .ltx_note { display:inline; }
+.ltx_note_content .ltx_note > .ltx_note_mark { position:static; }
+.ltx_note_content .ltx_note .ltx_note_outer,
+.ltx_note_content .ltx_note .ltx_note_content {
+   display:inline; position:static; max-width:none; font-size:inherit; margin:0; padding:0 0 0 0.2em;
+   border:0; box-shadow:none; background:none; }
+.ltx_note_content .ltx_note .ltx_note_outer { padding:0; }
+.ltx_note_content .ltx_note .ltx_note_content > .ltx_note_mark,
+.ltx_note_content .ltx_note.ltx_role_footnotetext .ltx_note_type { display:none; }
 .ltx_note.ltx_marginpar_left { display:none; }
 
 .ltx_ERROR        { color:red; }
@@ -966,6 +1018,11 @@ cite                 { font-style: normal; }
   .ltx_document:not(.ltx_authors_multiline) .ltx_author_notes:not(:has(.ltx_contact:not(.ltx_author_line):not(.ltx_role_note):not(.ltx_role_thanks))):has(.ltx_author_line):hover .ltx_contact:not(.ltx_author_line) {
     background-color: black;
     border-color: white;
+  }
+  /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327): blue's hue at 80% lightness, 8.4:1 on the black
+     page and note box (WCAG 1.4.3 asks 4.5:1; blue itself gives 2.4:1 there, and 8.6:1 on the light page). */
+  .ltx_note_mark {
+    color: #9999ff;
   }
 
   /* The :root rule does not appear to propagate color: into SVG foreignObject */

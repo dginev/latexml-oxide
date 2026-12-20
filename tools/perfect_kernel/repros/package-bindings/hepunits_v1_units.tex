@@ -1,0 +1,15 @@
+% witness: HEPUNITSV1: 1104.2893 (31 `<ERROR>`), 1111.2437 (26), 1808.02634 (24), 1012.5966, 1510.07658 — papers
+%          written for hepunits 1.x; TL 2025's hepunits 2.0.0 declares its units for siunitx's arguments only
+% oracle:  pdflatex with hepunits 1.1.1 beside it (1908.02179's copy) 0 `!`: "Mass m = 125 GeV, text 13 TeV and 3 MeV,
+%          eV, keV; length 5 mm, time 2 ns, rate 4 GHz. Luminosity 1 cm−2 s−1, also cm−2 s−1; data 20 fb−1, pb, pb−1;
+%          momentum 1 GeV/c, GeV/c2"; TL 2025 pdflatex (hepunits 2.0.0) 15 `!`, every unit lost
+% engines: Perl (TL 2.0.0) 3 Errors (`\lumiunits`, `\GeVoverc`, `\GeVovercsq`), every other unit silently empty;
+%          rust MAIN1348 4 Errors, `\ERROR` for each unit
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`, as pdflatex); the 1.1.1 text
+% status:  RED (MAIN1348) -> GREEN (HEPUNITS); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{hepunits}
+\begin{document}
+Mass $m=125\,\GeV$, text 13\,\TeV{} and 3\,\MeV, \eV, \keV; length 5\,\mm, time 2\,\ns, rate 4\,\GHz.
+Luminosity 1\,\lumiunits, also \invcmsqpersec; data 20\,\invfb, \picobarn, \invpb; momentum 1\,\GeVoverc, \GeVovercsq.
+\end{document}

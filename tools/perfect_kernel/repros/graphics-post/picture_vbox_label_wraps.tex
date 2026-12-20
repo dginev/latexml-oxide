@@ -1,0 +1,20 @@
+% witness: synthetic, p1 of the PICSVG root cause (row PICVBOXHSIZE; the row's census: 7 of 3,516 `\put` papers)
+% oracle:  pdflatex 0 errors: the first \vbox breaks into three lines at 60pt ("a long vbox/text that TeX/breaks"),
+%          the second at 50pt beside "V", its last line on V's baseline; the \scalebox'd \vbox "short" one line
+% engines: rust MAIN1391 = both vboxes one line `white-space:nowrap` running past their foreignObject (a \vbox records
+%          no width, so it did not count as measured); perl a `ltx_block` in an 83.02 px foreignObject, wrapped
+% expect:  0 errors, 0 warnings; each \vbox holds a paragraph, so it records its \hsize as `width`: alone it wraps
+%          at 60pt (no `nowrap`), beside "V" at its own 50pt (`white-space:normal` in the nowrap label; PICSVG round
+%          1 took the label's width, row PICVBOXMIXED), in the \scalebox at its 60pt, scaled
+% status:  RED (MAIN1391) -> GREEN (PICSVG)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setlength{\unitlength}{1pt}
+\begin{picture}(200,100)
+\put(10,10){\vbox{\hsize=60pt a long vbox text that TeX breaks}}
+\put(0,80){V \vbox{\hsize=50pt a long vbox text that TeX breaks}}
+\put(100,10){\scalebox{0.8}{\vbox{\hsize=60pt short}}}
+\end{picture}
+\end{document}

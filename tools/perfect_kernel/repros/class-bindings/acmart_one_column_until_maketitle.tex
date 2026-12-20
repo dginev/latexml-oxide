@@ -1,0 +1,24 @@
+% mechanism: acmart's two-column formats are one column until `\maketitle`'s `\twocolumn[\box\mktitle@bx]`
+%   (acmart.cls:2464-2486); the abstract, which `\maketitle` prints after it (:2331 `\@mkabstract`), is in the column;
+%   the teaser at the text width (:2238).
+% witness: synthetic (QA14K3, MULTICOLGEOM item 3)
+% oracle:  pdflatex 0 errors (sigconf), linewidth/columnwidth/textwidth: hook, before, teaser 506.295 all;
+%          abs and body 241.14749/241.14749/506.295; figs 506.295/241.14749/506.295. sigplan: 505.89, column 240.94499
+% engines: rust MAIN1394: the column from the class on (hook, before 241.14749)
+% expect:  pdflatex's values
+% status:  RED (MAIN1394, MULTICOLGEOM: left open, row QA14K3 — switching the page at `\maketitle` moves the panel
+%          model's teaser line and the declared-page floats before it; no guard)
+% preload: ar5iv.sty
+\documentclass[sigconf]{acmart}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\AtBeginDocument{\W{hook}}
+\begin{document}
+\title{T}
+\author{A}
+\begin{abstract}Abstract \W{abs}\end{abstract}
+\begin{teaserfigure}\W{teaser}\caption{T}\end{teaserfigure}
+Before \W{before}
+\maketitle
+Body \W{body}
+\begin{figure*}\W{figs}\caption{C}\end{figure*}
+\end{document}

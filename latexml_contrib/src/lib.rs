@@ -108,6 +108,10 @@ pub mod bmcart_cls;
 pub mod bmvc2k_cls;
 pub mod breqn_sty;
 pub mod bussproofs_sty;
+pub mod bxjsarticle_cls;
+pub mod bxjsbook_cls;
+pub mod bxjsreport_cls;
+pub mod bxjsslide_cls;
 pub mod bytedance_seed_cls;
 pub mod capt_of_sty;
 pub mod caption2_sty;
@@ -417,6 +421,7 @@ pub mod xkeymask_sty;
 pub mod xltabular_sty;
 pub mod xr_sty;
 pub mod xwatermark_sty;
+pub mod zref_clever_sty;
 
 /// Type of a binding loader fn — matches the return type of every
 /// `*::load_definitions` in this crate.
@@ -659,6 +664,10 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("jhrs", "cls", jhrs_cls::load_definitions),
   ("jcm", "cls", jcm_cls::load_definitions),
   ("pasa", "cls", pasa_cls::load_definitions),
+  ("bxjsarticle", "cls", bxjsarticle_cls::load_definitions),
+  ("bxjsbook", "cls", bxjsbook_cls::load_definitions),
+  ("bxjsreport", "cls", bxjsreport_cls::load_definitions),
+  ("bxjsslide", "cls", bxjsslide_cls::load_definitions),
   ("jpconf", "cls", jpconf_cls::load_definitions),
   ("bmcart", "cls", bmcart_cls::load_definitions),
   ("pasj00", "cls", pasj00_cls::load_definitions),
@@ -905,6 +914,9 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("lipics-v2019", "cls", lipics_cls::load_definitions),
   ("lipics-v2021", "cls", lipics_cls::load_definitions),
   ("lipics-v2024", "cls", lipics_cls::load_definitions),
+  // OASIcs' classes are lipics-v2019's and lipics-v2021's with the series renamed (oasics-v2021.cls, 2107.00761).
+  ("oasics-v2019", "cls", lipics_cls::load_definitions),
+  ("oasics-v2021", "cls", lipics_cls::load_definitions),
   ("ltnews", "cls", ltnews_cls::load_definitions),
   (
     "resphilosophica",
@@ -995,6 +1007,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("ws-rv9x6", "cls", ws_procs_cls::load_definitions),
   ("ws-procs9x6", "cls", ws_procs_cls::load_definitions),
   ("ws-procs961x669", "cls", ws_procs_cls::load_definitions),
+  ("zref-clever", "sty", zref_clever_sty::load_definitions),
 ];
 
 /// Runtime lookup: route `filename` (e.g. `"MnSymbol.sty"`) through its

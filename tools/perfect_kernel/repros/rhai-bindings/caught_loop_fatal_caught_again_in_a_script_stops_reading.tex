@@ -1,0 +1,20 @@
+% mechanism: a resource Fatal stays armed until the digestion's end takes it: a script that catches it at the raise and
+%   again where the next step reading input raises it (`Digest("{B}")`: the group's body, `digest_body`'s
+%   `check_timeout_reading`) still reads no further (`stomach::check_timeout_on` stashes it again; DG 2026-12-18; see
+%   caught_loop_fatal_in_a_script_stops_reading.tex)
+% witness: synthetic (a binding with two catches, as the bindings' `let _ = digest(..)` chains are)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): `! TeX capacity exceeded, sorry [input stack size=10000]`, no PDF
+% engines: MAIN1368: 0 errors, 1 fatal, no "not recovering"; "After the loop" kept
+%          FATALBACKSTOP without the re-stash: the same (the second catch took the Fatal)
+% expect:  0 errors, 1 Fatal:Timeout:PushbackLimit, the "not recovering" Warning, status 3; no paragraph
+% status:  GREEN (FATALBACKSTOP; guard perfect_kernel_batchfatalbackstop::a_caught_resource_fatal_stops_the_reading)
+\documentclass{article}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\usepackage{lxcaughtloop}
+\begin{document}
+Before the loop.
+
+\lxcaughttwice{} middle.
+
+After the loop: this text must not be read.
+\end{document}

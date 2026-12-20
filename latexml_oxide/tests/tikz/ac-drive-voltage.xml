@@ -10,7 +10,7 @@
   <resource src="ltx-article.css" type="text/css"/>
   <para xml:id="p1">
     <picture height="191.5" width="309.92" xml:id="p1.pic1">
-      <svg:svg height="191.5" overflow="visible" version="1.1" viewBox="0 0 309.92 191.5" width="309.92">
+      <svg:svg height="13.84em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 309.92 191.5" width="22.398em">
         <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,191.5) matrix(1 0 0 -1 0 0) translate(49.04,0) translate(0,23.34)">
           <svg:path d="M 0 0 L 235.58 0" style="fill:none"/>
           <svg:g stroke-dasharray="none" stroke-dashoffset="0.0pt" stroke-linecap="round" stroke-linejoin="round" stroke-width="0.31999pt" transform="matrix(1.0 0.0 0.0 1.0 235.58 0)">

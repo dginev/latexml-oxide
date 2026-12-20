@@ -1,0 +1,15 @@
+% shape:   a person-led line `\author{Ann Able, Google}`: no team leads it, so the team-organisation reading does not apply
+% witness: probe (the scope edge of 2312.11805's team-led reading)
+% oracle:  pdflatex 0 errors; "Ann Able, Google" on one line
+% engines: perl: two creators; rust MAIN1362: two creators "Ann Able" and "Google"
+% expect:  0 errors, 0 warnings; as MAIN1362 (no-regression guard of the rule's scope, DG 2026-12-17 ruling 2: a leading
+%          team only; "Google" read as a name is the generic comma split's, not this rule's)
+% status:  GREEN; guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+\title{T}
+\author{Ann Able, Google}
+\maketitle
+Text.
+\end{document}

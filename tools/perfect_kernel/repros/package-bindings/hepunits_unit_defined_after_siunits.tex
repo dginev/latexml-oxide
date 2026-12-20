@@ -1,0 +1,16 @@
+% witness: HEPUNITSV1 (review r1 B1, its sibling): SIunits, then units, then hepunits: units' `\unit` is kept in both
+%          eras (1.1.1's `\RequirePackage{SIunits}` finds it loaded; 2.0's siunitx refuses), so no reader replaces it
+% oracle:  TL 2025 pdflatex "A 5 GeV B m C 3GeV end." (its 5 `!`: siunitx's refusals, "'SIunits' incompatible",
+%          "'units' incompatible", "Command '\unit' already defined"); pdflatex with hepunits 1.1.1 beside it 0 `!`, the
+%          same text
+% engines: rust MAIN1348 0 Errors, the same text; HEPUNITS 8dd4ce54388 2 Warnings (unknown KeyVals key '5'), "A GeV",
+%          "C 3 GeV" as a math quantity
+% expect:  0 errors, 1 warning (siunitx's removed `detect-display-math`)
+% status:  RED (HEPUNITS 8dd4ce54388) -> GREEN (HEPUNITS round 2); OXIDIZED_DESIGN_DIVERGENCES #1307
+\documentclass{article}
+\usepackage{SIunits}
+\usepackage{units}
+\usepackage{hepunits}
+\begin{document}
+A \unit[5]{GeV} B \unit{m} C \unit{3}{GeV} end.
+\end{document}

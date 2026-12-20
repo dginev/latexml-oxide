@@ -1202,12 +1202,19 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str) -> Result<HashMap<Stored>> 
   // And install the scope (if any) for this reference number.
   assign_value("current_counter", ctr.clone(), Some(Scope::Local));
   // latex.ltx:14958-14962 `\let\@currentcounter\reserved@a` (local; not for `*`, the current counter's alias): a
-  // `label` hook reads it (unbtex.cls:485-493 `\cref@updatelabeldata{\@currentcounter}`, unbtex-example).
+  // `label` hook reads it (unbtex.cls:485-493 `\cref@updatelabeldata{\@currentcounter}`, unbtex-example). A type
+  // that is an alias counter was stepped by its own name (aliasctr.sty:54-79, thm-autoref.sty:31-42 `\thmt@sibling` the
+  // theorem itself; aliascnt's `\newaliascnt`): zref-clever's type is "definition", 2604.09135.
   if ctr != "*" {
+    let current = if is_counter_alias(ctype) {
+      ctype
+    } else {
+      ctr.as_str()
+    };
     def_macro(
       T_CS!("\\@currentcounter"),
       None,
-      Tokens::new(ExplodeText!(&ctr)),
+      Tokens::new(ExplodeText!(current)),
       Some(ExpandableOptions {
         scope: Some(Scope::Local),
         ..ExpandableOptions::default()

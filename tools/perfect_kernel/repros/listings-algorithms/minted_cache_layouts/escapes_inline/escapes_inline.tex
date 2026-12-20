@@ -1,0 +1,19 @@
+% witness: 1904.02809 (`\def\coqin#1{\mintinline{ssr}{#1}}`, `\coqin{rank⏎ true}`: `rank˙true`), 2105.01632
+%          (`(&$\forall$& s'. …)`, an inline escape shown as code)
+% oracle:  minted2.sty:1059 `\FVExtraDetokenizeVArg`: Pygments gets the argument as TeX holds it, detokenized, an end
+%          of line the one space token it was read as.
+%          pdflatex (TL 2025, minted2, -no-shell-escape): 0 `!`; `[frozencache]` "A def f B β y C # x2 D gone E a F."
+%          (listing4/5 are stale bodies, so the last two miss); `[draft]` "A def f B |$\beta$| y C # $x^2$ D gone here
+%          E a}b F."
+% engines: rust a73a3eae06a = `defΩf`, `|$\beta$| y`, coloured `# $x^2$`, `goneΩhere`; MAIN1368 = `deff`, `gonehere`
+% expect:  0 errors, 0 warnings; `def f` coloured; β and x² typeset by \lstinline; `gone here` and `a}b` by \lstinline
+% status:  RED (a73a3eae06a) -> GREEN (MINTEDCACHEV2 fix round 1); guard
+%          perfect_kernel_batchmintedcachev2::mintinline_reads_an_argument_newline_as_a_space_and_hands_a_miss_to_lstinline
+\documentclass{article}
+\usepackage[frozencache]{minted}
+\def\coqin#1{\mintinline{python}{#1}}
+\begin{document}
+A \coqin{def
+  f} B \mintinline[escapeinside=||]{python}{|$\beta$| y} C \mintinline[mathescape]{python}{# $x^2$} D \coqin{gone
+  here} E \mintinline{python}|a}b| F.
+\end{document}

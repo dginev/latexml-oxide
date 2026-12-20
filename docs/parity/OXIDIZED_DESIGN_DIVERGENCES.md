@@ -1176,9 +1176,12 @@ never looks at the token after `\verbatim@start`, and drops begin-line text with
   lstlisting_begin_line_percent_that_is_no_comment_is_dropped_text}`. A minted `\newminted` environment, direct or
   in a `\VerbatimEnvironment` wrapper, keeps the line after a `%`-ended `\begin` line the same way: fvextra.sty:512-519
   (`\FVExtraReadOArgBeforeVEnv`, minted.sty:1855-1857) discards it with an Error, ours keeps it with a Warning
-  (`fvextra_sty.rs`); text on the `\begin` line itself keeps fvextra's Error in the canonical shape
-  (`\begin{<env>code} text`), decided today by matching the line's text (row NEWMINTEDBEGINPOS). Guard
-  `perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line`.
+  (`fvextra_sty.rs`), whatever the line holds (a line `\begin{pythoncode}` too); text on the `\begin` line itself,
+  with no `%` after it, keeps fvextra's Error however the `\begin` is spelled (text before a `%` is dropped without
+  the Error: note NEWMINTEDBEGINTAIL). The two are told apart by the input line, recorded as
+  `\FVExtraReadOArgBeforeVEnv` is entered and read again by the listings body reader. Guards
+  `perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line`,
+  `perfect_kernel_batchmintedrep::newminted_begin_line_is_told_by_its_line`.
 - **`\verbatim@start` heads line 1 with a pending command** (ex-#274, 56hc). Perl's `\verbatim@start` =
   `\lx@verbatim@\verbatim@` (verbatim.sty.ltxml:76) never inspects the next token, so verbatimbox's
   `\verbatim\verbbox@inner` captured `\begin{verbbox}[\footnotesize]`'s bracket as text (6 errors, empty boxes). As
@@ -3336,6 +3339,9 @@ KNOWN_PERL_ERRORS #89.
 **Target (DG 2026-11-15, post-cutoff; SYNC row R line NATBIB):** the citation mode decided once, as early as our
 stages allow, and recorded as metadata where post-processing needs it — replacing today's per-cite post-pass
 (crossref.rs:2182 `make_bibcite`).
+
+Two shows are exempt from this collapse — biblatex's field cite and a textual numeric show whose entries carry no keytag
+(OD #786, BLXCITEFORMS).
 
 ### 124. Content injected into `\@maketitle` is recovered, not discarded
 
@@ -5663,6 +5669,19 @@ or a partial value; Rust raises an Error and keeps calc's value).
   2109.14286 (2 → 0; the funnel printed `16,384` for 16,761), TL manuals ddphonism (40 → 0), tikzbrickfigurines-doc (352 → 0).
   Guard `error_boundary::perfect_kernel_error_boundary` (rows `pgfmath_maxdimen_spelling_and_fpu_in_range`, 0 errors;
   `pgfmath_past_maxdimen_errs`, 7 as pdflatex).
+- **A stray `)`** (PGFFIX; KNOWN_PERL_ERRORS #1485). pgf's `)` and `]` are postfix operators
+  (pgfmathparser.code.tex:923, :925); one with no opener reduces the operator stack down to an operator of lower
+  precedence and the parse goes on (:757-795): at the top level `2*3)*5` 30.0, `1?2:3)*5` 10.0, `4)` 4; a `]` (6) stops
+  at a `(` (5), so in a group or a function's first argument (outside an array literal) the group goes on:
+  `2-(1+2]*5)` -13.0, `2-max(1+2]*5,1)` -13.0 (`formula_carrying`, the reduced value carried as the next operand). Where pgf errs, ours is silent (row
+  PGFREMAINDER): a `]` in a later argument reduces pgf's `,` (`2-min(1,1+2]*5)`), a `)` in an array (`{1,2*3)*5}[1]`). Inside an array literal a stray `]` in a function call is still split wrongly by the
+  element pre-pass (row PGFARRAYSPLIT). What follows a
+  stray `)` that no operator reads (`2*3)*`) is left unread, the value kept. Witness 2401.12327 (501 Errors and a
+  Fatal → 0). What the grammar leaves stays silent, the partial value kept (repro
+  `pgfmath_unread_remainder_errs_red`, row PGFREMAINDER: Perl's and pgf's Error waits on the grammar reading
+  pgfplots' FPU numbers, macro operands, named values and collectcell inputs). Guards
+  `perfect_kernel_batchpgffix::batchpgffix_stray_paren_reduces_and_continues`,
+  `pgfmath_golden_tests::golden_pgfmath_corpus`.
 - **`\pgfmathpointintersectionoflineandarc` is closed form** (a WORKAROUND whose value is pgf's limit; pgfmathcalc_code_tex.rs,
   pgfmathcalc.code.tex:366-468). Perl runs pgf's bisection over its float trig and never meets the exact-equality exit
   (KNOWN_PERL_ERRORS #210); the binding solves the ray/ellipse quadratic, returns the root's parametric angle on the arc
@@ -6462,9 +6481,52 @@ the pipeline Perl-shaped rather than by admitting more post-Fatal messages:
    `TooManyErrors`, `Stomach:Misdefined`, `ParamSpec:Expected`,
    `TargetUnexpected:Endgroup` and a binding's own Fatal keep every level
    (hep-th9308151 and astro-ph0012068, the `Mouth:EoF` witnesses, reach no Fatal
-   since the true-end put-back, OD #304). One helper serves every digestion loop:
-   the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
-   `digest_internal`) and streaming pass 1.
+   since the true-end put-back, OD #304). One helper decides every digestion loop's
+   salvage: the eager steps, a Fatal stashed in the last step (`digest_adaptive`,
+   `digest_internal`) and streaming pass 1, whose own arm then keeps the unfinished
+   levels of the memory budget's and the deadline's Fatal (the cheap partial) and
+   drops a loop limit's, finishing the fragments already absorbed (OD #1326). A Fatal
+   that a binding catches reaches it only through the backstop below; siunitx's unit
+   and number readers propagate it, as Perl's `ExpandPartially`/`Expand` do
+   (siunitx.sty.ltxml:1132, :406, :420; 2507.15382).
+   **A caught resource Fatal still stops the reading** (DG 2026-12-18): Perl's
+   `Fatal` yanks the input at the raise even inside an `eval` (Error.pm:286 "whether
+   we're in an eval should no longer matter!", :313, :345-348), where a binding that
+   discarded an expansion's or a digestion's `Err` read on in Rust, every later Error
+   muted (siunitx's unit reader: 2507.15382, 2606.10708, 2003.10405, full pages after
+   the loop on run 423; row BINDINGCATCHFATAL's 8 sites). `error::record_last_fatal`
+   stashes each resource Fatal at its raise (`stomach::stash_fatal`, #1028's stash);
+   the next step that reads the input (`digest_body`'s `check_timeout_reading`)
+   raises it and re-arms it, so a second catch reads no further either, until the
+   digestion's end takes it (`stomach::take_stashed_resource_fatal`:
+   `finish_digestion_fatal`, the eager and streaming builds their own, the
+   converter's Timeout arms). A step's stash that no next step raises goes to
+   `finish_digestion_fatal` as the step's Fatal: the eager end's (`digest_adaptive`,
+   `digest_internal`) and, streamed, every step's before its fragment is built — a
+   catch just before a fragment's seam or in the last step, each then stopping as
+   its uncaught loop streams, and (by reading) one in the eager phase's last step
+   before the adaptive seed (`stream_pass1`). The token list, box, `\noalign` or file being read when
+   it is stashed ends there, as if its input ran out (`stomach::stashed_while_read`:
+   an `\mbox`'s loop and a raw package's load, guarded; `digest_tokens`, a redefined
+   `\par`'s body, `raw_tex` and `\noalign`'s loop by reading), as Perl's input ends
+   on the gullet its `Fatal` emptied (Stomach.pm:141 reads a list as the gullet's
+   pushback, Gullet.pm:124-125, which Error.pm:345-348 empties): 20 caught loops in
+   one `\mbox` ran all 20 (83.9 → 5.1 G instructions, as for one loop). A list
+   entered with it already stashed is read whole: the `\aftergroup` tokens of the
+   groups a speculative run unwinds — had they been stopped there, the unwinding
+   would have stopped half-way, the run could not have been undone and its runaway
+   would have ended astro-ph0203021's document. A speculative run's `DiagnosticsHold` drops the run's own stash with a
+   discard, and `unlatch_runaway_fatal` a runaway's. The title-page runs Perl never
+   makes (a locked class command's run, replay or deposit: the `\@maketitle`
+   deposits, the replay of a class's `\maketitle` body or of a refused class setter,
+   a class `\title` in `{titlepage}`, a storing class command after the body sealed
+   the frontmatter, by reading) drop a runaway limit of their own, caught or not,
+   with the run as the title-page check does (`sect05.rs` `TitleRunStart`; user
+   rulings 2026-10-19, 2026-12-18; row DEPOSITRUNAWAY). A sealed class command that
+   stores nothing (`sealed_class_run`) is not one: it has no hold or journal, its
+   output and assignments are the document's whatever it does, and so is its
+   runaway. An ignoring scope's Fatal (Perl dies unformatted without the
+   yank, Error.pm:282) is not stashed.
 2. **`Fatal!` / `fatal!` write their `Fatal:` line at the raise** (Perl L312);
    `Error::log_fatal` at the converter/post sinks is idempotent per fatal.
    Before, only the sink logged, so a binding swallowing the `Err`
@@ -6520,6 +6582,9 @@ where Perl's global `IGNORE_ERRORS` carries into a daemon's next job. Measured o
 counted-but-unlogged Errors or Warnings and zero fatal counters without a `Fatal:` line — the code defects were
 latent; the observed gaps were the continuation (jlreq family) and the panic.
 **Guards**: `perfect_kernel_batch56::a_resource_fatal_rescues_the_digested_bodies_and_reads_no_further_input`,
+`perfect_kernel_batchfatalbackstop::{a_caught_resource_fatal_stops_the_reading,
+a_caught_resource_fatal_stops_a_streamed_reading, a_probe_runs_caught_resource_fatal_is_its_own,
+a_title_page_runs_runaway_is_its_own, a_caught_resource_fatal_ends_what_is_read}`,
 `fatal_salvages_partial_document::{a_digestion_fatal_keeps_the_text_before_it,
 recoverable_fatal_keeps_the_already_digested_document, too_many_errors_keeps_the_already_digested_document,
 a_digestion_fatal_closes_each_unfinished_construct, a_too_many_errors_fatal_in_unfinished_math_keeps_what_follows,
@@ -12532,7 +12597,7 @@ only when the vetoer scored at least the vetee's score (a 2-line `\input{main}` 
 2307.13586). A driver that `\input{preamble}`s its `\documentclass` file scores lower than the preamble, so the preamble
 was converted alone (Fatal `Document:Malformed`: 1402.3465, 2503.12837, 1505.07539, hep-th0609123).
 
-**Rust** (batch 66d, main_tex.rs `find_main_tex` and its cortex_worker.rs copy): a vetoer with a `\begin{document}` line
+**Rust** (batch 66d, main_tex.rs `find_main_tex`, which cortex_worker calls): a vetoer with a `\begin{document}` line
 vetoes unconditionally, as Perl; one without keeps the score gate. Guards
 `main_tex::tests::{driver_vetoes_the_preamble_it_inputs, wrapper_without_begin_document_keeps_its_main}`.
 
@@ -15643,6 +15708,14 @@ bracket (with natbib's `,` between them, where alphabetic's `\multicitedelim` is
 2202.12012, 1612.02057, 2402.00791, 2503.17572, 1405.2249. Guards
 `perfect_kernel_batchbiblatexcitet::*`.
 
+biblatex field cites (BLXCITEFORMS, 2026-12-18): outside author-year styles `\citeyear`, `\citetitle` and `\citefield`
+carry the brackets as the bibref's two phrases (`biblatex_sty.rs` `blx_field_bibref`), and post shows an entry that
+lacks the field as "[N]" (`crossref.rs` `field_label_show`, `BibciteDatum::lacks`), where Perl's CrossRef.pm:541
+rewrites a nameless entry's show to `refnum` and the field show printed a bare "3"; that field show, and a textual
+numeric show whose entries carry no keytag either, are exempt from #123's numeric collapse. natbib, plain `\cite` and
+revtex citations emit no such phrases and are unchanged. Guard
+`perfect_kernel_batchblxciteforms::numeric_field_cite_without_the_field_keeps_the_label`; KNOWN_PERL_ERRORS #1477.
+
 ### 787. → SYNC_STATUS "Rust Error Fixes" (a port-bug fix: nicematrix's `\Block{i-j}<tokens>{content}` sets the tokens before the content (Perl: no nicematrix binding))
 
 ### 788. `\pdfxform` keeps its box as the form, `\pdfrefxform` places it (Perl: `\pdfxformname` only)
@@ -16364,8 +16437,8 @@ default `\labelcref` format for a type whose `\crefmultiformat` the document set
 {#2#1#3}`: "1"), 2312.00252 (`#2Equation~#1#3`), 2406.15983 (formats in a `.sty`: "Equation 2").
 
 Under `\label[<type>]` (`\lx@cleverref@labeltype`, placed on the object the label names as the kernel's `\lx@label`
-places it, `Document::float_to_label_scoped`: after a closed float, an inner equation or a `\footnote`, the object
-whose step is in scope) the label type's forms replace the object's (names, `creflabel`, the
+places it, `Document::float_to_label_scoped`, by sect11.rs `label_tags_into_object`, which zref-clever's binding
+shares: after a closed float, an inner equation or a `\footnote`, the object whose step is in scope) the label type's forms replace the object's (names, `creflabel`, the
 document's formats; an empty one, a plain label format or no format of the document's, removes the object's), with the
 object's own number (`\@currentlabel`, `cleveref_label_number`: cleveref.sty:82-96 changes the type of the label it
 writes, not its number): an equation labelled `[lemma]` under `\crefformat{lemma}{Lem.~#2#1#3}` is "Lem. 1".
@@ -16376,7 +16449,9 @@ for that target: the format in force at the target prints, where pdflatex prints
 (rev78j2's t1, a `\crefformat` redefined mid-document: ours "C2", "B1", pdflatex "B2", "C1"). Not modelled: `\crefrangeformat`/`\Crefrangeformat` (a range's format holds both numbers,
 `\crefstripprefix{#1}{#2}` in 1409.7964 and 1603.08012, which a tag form at one target cannot carry: `\crefrange` keeps
 `creftypeplural~creflabel` to `creflabel`), `\labelcrefmultiformat`, cleveref's grouping of a `\cref` list by type and
-its range compression (`\cref{e3,e1,e2}`: pdflatex "eqs. (1) to (3)", ours in the order given). The forms are copies
+its range compression (`\cref{e3,e1,e2}`: pdflatex "eqs. (1) to (3)", ours in the order given); zref-clever's `\zcref`,
+which shares this model (#1309), likewise models no `sort`, `comp`, `range` (a list's runs of one type it does name
+once each), `ref=title`, `note=` or `nameinlink`. The forms are copies
 at every target (an `\ensuremath{(#2#1#3)}` format's math in each equation's `ltx:tags`, which takes the first math ids:
 1905.03839's `Ch1.E1.m1` is `m8`); a stored tag with markup is its copy (latexml_post scan.rs `has_markup`, Perl
 Scan.pm:269 `cleanNode`), so a reference prints the tag's math as a formula ("(P1)" for `\tag{$\mathrm{P_1}$}`, where its
@@ -17416,8 +17491,12 @@ the environments, for `equation`, `gather`, `multline`, `flalign`, `align`, `ali
 1904.08614: `{align+}`, undefined without them). Its `\[`, redefined as an `{equation}` numbered only when referenced,
 stays unnumbered. Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
 which a document may call for its own reference commands (2211.09537's `{autoref}`), are no-ops: there is nothing to
-mark. Repro cross-references/autonum_split_in_align_keeps_later_labels; guard
-`perfect_kernel_batch80a::autonum_leaves_the_displays_their_labels`.
+mark. Its display `\label` empties `\df@label` before amsmath's `\label@in@display` (autonum.sty:257-283), so a
+second label replaces the first with no "Multiple \label's" (2606.31769, 2606.10944): the binding sets
+`MULTIPLE_LABELS_SILENT` (sect11.rs). Repros cross-references/autonum_split_in_align_keeps_later_labels,
+amsmath_autonum_second_label_replaces_the_first; guards
+`perfect_kernel_batch80a::autonum_leaves_the_displays_their_labels`,
+`perfect_kernel_batchamslabels::autonum_second_label_replaces_the_first`.
 
 ### 896. A `\newlabel` record names its label; a record written to the `.aux` is read back as written (Perl: stubs)
 
@@ -17637,8 +17716,7 @@ the line end it came from as its text, so 1501.05180's `\DeclareSymbolFont{latex
 latex.ltx selects (`\mddefault`, `\updefault`: mathtext.sty:103, euler.sty:225): an OML font declared with shape
 `{\itdefault}` records `it` and is a math italic font (`math_italic`, its letters italic as their class says;
 `Font::specialize_letters`, KNOWN_PERL_ERRORS #1147).
-(`\DeclareSymbolFontAlphabet` looks up `fontdeclarations@`, plural, as Perl's pool:2673 does, so it finds no font
-either way; left as it is.)
+(`\DeclareSymbolFontAlphabet` reads the declaration and sets its argument in the symbol font: #1324.)
 
 A math-font package that redeclares a symbol font as `U` (or `LMS`, `MDA`…) has no map for it (#645): its symbols stayed
 undecoded. When the declared font decodes nothing, `\DeclareMathSymbol` now looks the symbol up in the reference slots —
@@ -17667,10 +17745,10 @@ in `U/zeur` at 124 (eulerpx.sty:276), raw newtxsf's `\lfloor`, `\mid` and `\lgro
 1604.04618, 2008.13643 (kpfonts), 2506.22450 (newtxsf through wiley-article.cls:130), 2501.18458 (eulerpx). The
 exception is arev: its bold `mathdesignA` (`mdbchbma`) draws ∟ at `\nless`'s slot 04 and lacks 0x24, 0x26 and 0x36
 (pdflatex logs "Missing character"); we print what the author named (≮). Another slot is another glyph and stays
-undecoded: a variant swap (`\epsilon` at "22, where fontmath.ltx has `\varepsilon`), and jkpsyb's and txsyb's
-`\precapprox`/`\succapprox` at 118/119 (kpfonts.sty, txfonts.sty), where msbm has them the other way round (checked by
-rendering) — so the symbol-font name alone (`AMSa`) is no slot contract, and a name no reference declares in an
-`AMSa`/`AMSb` font stays undecoded too. A name no reference declares (shuffle's `\shuffle`, stmaryrd's `\boxslash`,
+undecoded: a variant swap (`\epsilon` at "22, where fontmath.ltx has `\varepsilon`) — so the symbol-font name alone
+(`AMSa`) is no slot contract, and a name no reference declares in an `AMSa`/`AMSb` font stays undecoded too. jkpsyb's,
+txsyb's and pxsyb's `\precapprox`/`\succapprox` at 118/119 (kpfonts.sty:955-956, txfonts.sty:583-584), where msbm has
+them the other way round (rendered), decode through those fonts' own map (`jkpsyb_table`, #1324). A name no reference declares (shuffle's `\shuffle`, stmaryrd's `\boxslash`,
 #645; kpfonts' `\neq` in `U/jkpsyc` at 44) stays undecoded too: U+FFFD, with its font's one Warning (#27). A font with a map decodes through it, not the binding (oz.sty's
 `U/msa` `\Cap` ⋒ BINOP through `U_msa`), and at a slot its map records as a gap of the font (`U/eur`'s 17, `U/msb`'s
 5, generated by tftopl; pdflatex "Missing character") a kernel or AMS name is U+FFFD with the font's Warning too
@@ -18328,9 +18406,9 @@ flagging): the binding names the arguments on its own definition, `DefMacro!(…
 readers take a declared argument as accounted for (`DocumentArgument::used`). Declared only where the real package or
 class prints nothing of the argument, or prints it as page furniture (FIDELITY_CHARTER §2), each checked against the
 real file: hyperref's `\texorpdfstring` #2 (the PDF bookmark's string; 2306.06741's `{Lg}`, 2306.06006), dmtcs's
-`\publicationdetails` #5 (a link target only), lipics's `\volumeinfo` #1, #2, #4-#6 (the copyright line's editors and
-pages, 1507.03682's `\copyrightline`), lmcs's `\lmcsheading` #1-#4, #7 (#1 unused, the rest the first page's head:
-2306.08266's lmcs.cls:502-521), aomart's `\subject` #2 (printed only under `printscheme`, aomart.cls:64-66, 357-366),
+`\publicationdetails` #5 (a link target only), lipics's `\volumeinfo` #4-#6 (the volume and issue it stores nowhere,
+the first page; its editors and event are the copyright line's, #1321), lmcs's `\lmcsheading` #1-#4, #7 (#1 unused,
+the rest the first page's head: 2306.08266's lmcs.cls:502-521), aomart's `\subject` #2 (printed only under `printscheme`, aomart.cls:64-66, 357-366),
 midl's `\orcid` #1 (a linked logo, midl.cls:106), cas's `\corref` #1 (a key), icml's `\comment` (icml2018.sty:709
 `\long\def\comment#1{}`) and OmniBus's (Perl OmniBus.cls.ltxml:282-284). Left undeclared, since the real class prints
 them: dmtcs's `\publicationdata` #5-#6 (the received and accepted dates, 2309.12265's copy :277-289), ceurart's
@@ -20423,7 +20501,11 @@ swallow it (`script_bindings/wire.rs` `contain` returns the Fatal `take_raised_f
 conversion from a binding's top level, a body, a hook or a binding another binding loads (probe: `Before \wftopmacro\
 after.` with a body `Fatal()` keeps `<p>Before </p>`, "Conversion failed: 1 fatal error"). A Fatal the script catches with
 `try`/`catch` was printed at its raise; the script and the conversion go on, and a later error stays its own counted
-`Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it. DG 2026-11-14 confirmed both halves: a Rhai Fatal stops
+`Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it.
+A resource Fatal (`Timeout:{TokenLimit,PushbackLimit,Recursion,IfLimit,MemoryBudget,Convert}`) is the exception: the
+script goes on, the reading does not — the next step that reads the input raises it again, as Perl's `Fatal` yanks the input at
+the raise even inside an `eval` (Error.pm:286, :313; DG 2026-12-18, #251's backstop; repros
+`rhai-bindings/caught_loop_fatal_in_a_script_stops_reading.tex`, `…_caught_again_in_a_script_stops_reading.tex`). DG 2026-11-14 confirmed both halves: a Rhai Fatal stops
 processing, and a Fatal the binding deliberately catches may continue, as Perl's `eval` allows. A `DefLigature`
 `fontTest` and a register setter may die as Perl's (Document.pm:1227 `&$fonttest($font)`, Register.pm:66 `&$setter`):
 `FontTestClosure` returns `Result<bool>`, `RegisterSetterClosure` and `Definition::set_value` `Result<()>`, so their
@@ -23117,7 +23199,8 @@ comment, each body ending with its `(OD #N)`.
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
-| minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from a committed `_minted/` frozencache | #157 |
+| minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |
+| minted.sty | `minted_sty.rs` | minted's version-dependent commands are the loaded version's, by one dispatch on its date (no step-aside) | #157 |
 | OmniBus | `omnibus_cls.rs` | OmniBus captures `\orcid` and no-ops the running-head registers `\lefttitle`/`\righttitle` and the journal year `\jyear{…}` | #160 |
 | algpseudocodex.sty | `algpseudocodex_sty.rs` | algpseudocodex.sty package binding | #214 |
 | algorithm2e.sty | `algorithm2e_sty.rs` | algorithm2e's `{procedure}`/`{function}` are bound like `{algorithm}` (Perl: raw, the caption lost) | #279 |
@@ -23173,6 +23256,7 @@ comment, each body ending with its `(OD #N)`.
 | achemso.cls | `achemso_cls.rs` | achemso's affiliations, e-mails, phones, faxes and alternative affiliations are under the authors the class numbers them for (Perl: no binding; OmniBus) | #1065 |
 | sn-jnl.cls | `sn_jnl_cls.rs` | sn-jnl's `\author*` star and its author notes' glyphs mark one note each, which every name carrying the mark shares (Perl: no binding; OmniBus) | #1066 |
 | ragslab.sty | `ragslab_sty.rs` | ragslab.sty is read raw, then its fairmeta-style title API is the frontmatter: marks link authors to affiliations, the metadata band is the date and labelled notes (Perl: no binding; the copy raw, the marks lost) | #1070 |
+| bxjsarticle.cls, bxjsbook.cls, bxjsreport.cls, bxjsslide.cls | `bxjsarticle_cls.rs`, `bxjsbook_cls.rs`, `bxjsreport_cls.rs`, `bxjsslide_cls.rs` | The bxjs classes are read raw with their octet macro `\!` taking one character, so the Western date in their pdfTeX `\bxjs@today` is pdflatex's (Perl: no binding) | #1497 |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 
@@ -23197,7 +23281,13 @@ natbib otherwise or not at all leaves the load early, and the document's options
 `\@biboptions` before its natbib load, as elsarticle.cls:1240-1243 does (2406.18569, 2503.23289 ship it); Perl's
 binding keeps `@biboptions` as a value and never reads the file. Open: natbib loaded before `\documentclass{elsarticle}`
 (repro `natbib_before_elsarticle.tex`, RED, synthetic) is item (1)'s binding repeat, an Info, where pdflatex reports the
-clash.
+clash. (5) Option lists are stored and compared space-zapped (`content.rs` `option_key`), as latex.ltx stores
+`\opt@<file>` (:18517), tests a repeat's list (`\@if@pti@ns` :18431) and stores `\@classoptionslist` (:18717): geometry's
+`margin=1 in` after `margin=1in` is no clash (2605.07806), and a repeat's new options reach the binding's setter in the
+zapped form a first load's `\ProcessOptions` reads. Perl compares the list as given and logs an Info only
+(Package.pm:2580-2590). Guards `perfect_kernel_batchgeomzap::{a_repeat_load_compares_options_space_zapped,
+an_option_passed_after_the_load_is_stored_space_zapped, the_class_option_list_is_space_zapped}` (repros
+`repeat_load_option_spaces/`).
 **Guards**: `perfect_kernel_batchregfixc::{elsarticle_reads_its_spl, a_binding_repeat_load_does_not_clash,
 a_pass_after_the_load_extends_the_option_list, a_shipped_class_copy_keeps_the_binding_load_early,
 an_unmodified_class_copy_keeps_the_clash, a_pass_after_the_load_leaves_a_key_value_repeat}` (repros
@@ -26205,8 +26295,13 @@ dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `in
 `\lx@empty` stands for the token TeX sets after the argument (latex.ltx:16085-16087, :16253, :17259, :17310;
 plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
 captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
-drop a last glue (§816). Where TeX errs (run-in headings, :17268-17270, :17313; no-width boxes) the text is kept, no
-error (row BOX395). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461.
+drop a last glue (§816). A caption's list copy (`\lx@toc@copy@text`) is only written (latex.ltx:17403, a
+`\protected@write`): a last macro the write expands reads its `}` there (TeX's error, kept), a robust-by-body one with
+parameters too; one it leaves — robust (no parameters, body opening with `\protect`), `\protected` or unexpandable,
+`\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
+(run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
+`\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
+the `}` is taken as the argument with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 
 ### 1220. A table of its own environment name nested in a collcell-collected cell keeps the cell (COLLCELLEND)
 
@@ -27026,9 +27121,14 @@ and `\Residue` is undefined (KNOWN_PERL_ERRORS #1417); its `\trace` reverts as `
 (`\lx@physics@operatorP{\tr}{trace}`, :318, with `reversion => $cs`, :287), so `\trace\rho` reads `\tr\rho`.
 Options are ignored.
 **Why**: physics.sty decides what reads an argument, and `tex=` is what the document wrote (ruling 2026-12-09).
-Not changed: under `notrig` the trig family (`\sin`, `\exp`,
-`\det`, …) stays physics' (row PHYSNOTRIG); `\exp[2](x)`, `\det`, `\Pr` keep `[…]` as a power (PHYSEXPBRACKET).
-**Guards** `perfect_kernel_batchphysopbare::{batchphysopbare_bare_operators_read_no_argument,
+`\exp`, `\det`, `\Pr` are `\opbraces` too (:348-352), where Perl's `\lx@physics@operatorP` (physics.sty.ltxml:277-299)
+reads a `[…]` as a power: here a `{…}`, else a `[…]`, else a `(…)` is their fenced argument (`phys_read_opbraces_arg`,
+the `[…]` fenced by `\fbraces{\lbrack}{\rbrack}`, :290), what follows printed as written — `\exp[[a]b](y)` reads
+"exponential@(delimited-[]@(a) * b) * y", as pdflatex prints "exp[[a]b](y)"; the trig family's `\trigbraces` (:300-305)
+still raises it (`\sin[2](x)`). Not changed: under `notrig` the trig family (`\sin`, `\exp`, `\det`, …) stays physics'
+(row PHYSNOTRIG).
+**Guards** `perfect_kernel_batchsmallregr::batchsmallregr_physics_opbraces_fences_its_bracket_argument`,
+`perfect_kernel_batchphysopbare::{batchphysopbare_bare_operators_read_no_argument,
 batchphysopbare_bare_operators_take_scripts_and_limits, batchphysopbare_tr_is_opbraces_of_trace,
 batchphysopbare_notrig_tr_is_trace, batchphysopbare_renewed_trace_reaches_tr,
 batchphysopbare_bare_tr_reverts_as_written, batchphysopbare_declared_operators_revert_as_written}`; repros
@@ -27378,9 +27478,14 @@ acknowledgements before their end; it and what follows stand after them"): no wo
 loss the Warning counts. revtex, quantumarticle and OmniBus passed silently before (2202.04803); the DefEnvironment
 `#body` bindings (sagej, ejpecp, imsart, aipproc, …) still pass silently (row ACKBODYSILENT). Witnesses 2402.11895
 (`\section*`), 0709.0411 (`\bibliography`), 1904.01687 (figures). Perl: KNOWN_PERL_ERRORS #1427.
+With no `ltx:acknowledgements` in the document the begin opened none — a class redefined it, openjournal.cls:716-717
+`\def\acknowledgments{\vskip …}` over revtex4-1 — and the end passes silently, as revtex's end is `\par`
+(revtex4-2.cls:6586-6588): 2605.05203, 2605.14065, 2606.04578, 2606.06270, 2606.17270; Perl errs, KNOWN_PERL_ERRORS
+#1491 (ACKREDEF).
 **Guards** `perfect_kernel_batchackblock::{acks_holds_quote_list_and_display,
 acks_end_passes_after_a_unit_that_closed_it, acknowledgements_bindings_keep_blocks_and_report_their_end,
-frontmatter_acknowledgements_item_holds_blocks}`; repros `sectioning-frontmatter/acknowledgements/`.
+frontmatter_acknowledgements_item_holds_blocks}`, `perfect_kernel_batchackredef::redefined_acknowledgments_begin_end_passes`;
+repros `sectioning-frontmatter/acknowledgements/`.
 
 ### 1276. `\[` carries the `$$` latex.ltx keeps for amsthm's patch (AMSTHMEMBED, legacy-TL)
 

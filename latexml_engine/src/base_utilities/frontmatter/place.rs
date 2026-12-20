@@ -227,6 +227,10 @@ pub(in crate::base_utilities) fn shared_block_email_labels(
   Ok(out)
 }
 
+/// The class of a creator whose `before` is a lead-in line ("with an appendix by", OD #1322) rather than the binding's
+/// separator, in the `ltx_author_*` family of the author block's HTML (`ltx_author_before`).
+const LEAD_IN_CLASS: &str = "ltx_author_leadin";
+
 /// The queued entry's respelled e-mail being digested, `address\u{2}author:N` ([`shared_block_email_labels`]), or empty.
 pub(in crate::base_utilities) const ENTRY_RESPELL: &str = "lx_frontmatter_entry_respell";
 
@@ -572,6 +576,8 @@ pub fn digest_front_matter() -> Result<()> {
   // every path out, an `Err` one too)
   let recorder = FlushMeanings::begin();
   bgroup();
+  // (the title block is set across a two-column page, as `\twocolumn[\@maketitle]` sets it: `set_title_block_width`)
+  crate::latex_constructs::set_title_block_width()?;
   // (the `\thefootnote` in force, which a title field's marks are told against: `enter_title_footnotes`)
   crate::latex_constructs::begin_title_footnotes();
   // INTENTIONAL DIVERGENCE from Perl PR #2767 (KNOWN_PERL_ERRORS #30,
@@ -753,23 +759,39 @@ pub fn digest_front_matter() -> Result<()> {
     if let Some(Stored::HashTagData(frnt)) = v
       && let Some(list) = frnt.get("ltx:creator")
     {
-      for (i, item) in list.iter().enumerate() {
-        let role = item.attr.get("role").map(String::as_str).unwrap_or("");
-        let num: i64 = item
+      let num_of = |item: &TagData| -> i64 {
+        item
           .attr
           .get("_num")
           .and_then(|n| n.parse().ok())
-          .unwrap_or(0);
+          .unwrap_or(0)
+      };
+      // (the names row ends before a creator its lead-in line introduces, `_printedbefore` (OD #1322): the
+      // conjunction goes to the last name before it — amsart's "Speicher and Vargas / With an Appendix by", 1110.1237)
+      let lead_ins: Vec<(&str, i64)> = list
+        .iter()
+        .filter(|c| c.attr.contains_key("_printedbefore"))
+        .filter_map(|c| Some((c.attr.get("role")?.as_str(), num_of(c))))
+        .collect();
+      for (i, item) in list.iter().enumerate() {
+        let role = item.attr.get("role").map(String::as_str).unwrap_or("");
+        let num = num_of(item);
         if !role.is_empty() && num > 1 {
           let n = lookup_mapping_int("num_ltx:creator", role);
-          updates.push((i, num >= n));
+          let lead_in = lead_ins
+            .iter()
+            .filter(|&&(r, p)| r == role && p > num)
+            .map(|&(_, p)| p)
+            .min();
+          updates.push((i, num >= lead_in.map_or(n, |p| p - 1)));
         }
       }
     }
   });
   for (index, use_conjunction) in updates {
-    // (the separator the names line printed before it, where a per-author class's line was split there:
-    // `\lx@author@printed@before`, brief 97b part D — else the binding's)
+    // (the lead-in line printed before it, `\lx@author@printed@before`, which the emitter (`emit.rs`) writes only for a
+    // lead-in under the names (`resolver::lead_in`), OD #1322 — the deleted driver's cautious split once wrote its
+    // separator there, hep-ph9710228, brief 97b D — else the binding's)
     let printed = with_value("frontmatter", |v| match v {
       Some(Stored::HashTagData(frnt)) => frnt
         .get("ltx:creator")
@@ -777,6 +799,7 @@ pub fn digest_front_matter() -> Result<()> {
         .and_then(|entry| entry.attr.get("_printedbefore").cloned()),
       _ => None,
     });
+    let lead_in = printed.is_some();
     let text = match printed {
       Some(text) => text,
       None => {
@@ -795,6 +818,15 @@ pub fn digest_front_matter() -> Result<()> {
         && let Some(mut entry) = frnt.get_mut("ltx:creator").and_then(|l| l.get_mut(index))
       {
         entry.attr.insert("before".to_string(), text.clone());
+        // (a lead-in, unlike the separator, is words the reader sees: its class lets a stylesheet that hides the
+        // separators, as ar5iv's author grid does, keep it; OD #1322, 2106.10165)
+        if lead_in {
+          let class = match entry.attr.get("class") {
+            Some(class) if !class.is_empty() => s!("{class} {LEAD_IN_CLASS}"),
+            _ => LEAD_IN_CLASS.to_string(),
+          };
+          entry.attr.insert("class".to_string(), class);
+        }
       }
     });
   }

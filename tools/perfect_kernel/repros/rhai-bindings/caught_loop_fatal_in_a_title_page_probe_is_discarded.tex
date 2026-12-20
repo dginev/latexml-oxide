@@ -1,0 +1,25 @@
+% mechanism: the stash of a resource Fatal a binding catches (`error::record_last_fatal`, DG 2026-12-18) is the
+%   speculative run's when it is raised there: the title-page check (`sect05.rs` `title_page_probe_run`) runs the
+%   class's `\@maketitle` under a `DiagnosticsHold`, which sets the document's stash aside and drops the run's with
+%   its discard (`error::unlatch_runaway_fatal` drops a runaway's too): the document converts whole. The loop needs the
+%   title, so the deposit run (`run_title_page_deposit`, title fields nulled) does not reach it.
+% witness: synthetic (the caught sibling of speculative_title_run_runaway_is_discarded.tex, astro-ph0203021)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) loops in the class's `\@maketitle` (`! TeX capacity exceeded, sorry
+%   [input stack size=10000]`, no PDF); the real `\maketitle` never runs this code (user ruling 2026-10-19)
+% engines: MAIN1368: 0 errors, 0 warnings, the title, the author and "Text" (the caught Fatal never raised)
+%          FATALBACKSTOP: the same, the Fatal raised in the run and discarded with it (an Info line says so)
+% expect:  0 errors, 0 warnings; title "X", author "A", the paragraph "Text"
+% status:  GREEN (no-regression; guard perfect_kernel_batchfatalbackstop::a_probe_runs_caught_resource_fatal_is_its_own)
+\begin{filecontents*}[overwrite]{titlecaught.cls}
+\LoadClass{article}
+\RequirePackage{lxcaughtloop}
+\def\loopy{\loopb x}\def\loopb{\loopy y}
+\def\@maketitle{\newpage\ifx\@title\@empty\else\lxcaught\fi\par}
+\end{filecontents*}
+\documentclass{titlecaught}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

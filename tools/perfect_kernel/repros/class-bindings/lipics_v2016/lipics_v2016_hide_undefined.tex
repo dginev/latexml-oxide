@@ -1,0 +1,19 @@
+% witness: 1610.00361's lipics-v2016.cls (and lipics.cls, 1504.08100's) defines no `\hideLIPIcs`; lipics-v2018.cls:682
+%          is the first to; row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1610.00361's lipics-v2016.cls: one `!` line (Undefined control sequence,
+%          l.16 \hideLIPIcs), the DOI 10.4230/LIPIcs.CY.2016.3 and the footer "© Ann Able; / licensed under Creative
+%          Commons License CC-BY / Conf Y. / Editor: J. Open; Article No. 3; pp. 3:1–3:1 / Leibniz International
+%          Proceedings in Informatics / Schloss Dagstuhl – …"
+% engines: rust LIPICSMETAMARKS (febc286fd1c) = 0 errors, no pubnote and no DOI; Perl 0.8.8 has no lipics binding
+% expect:  1 error (undefined `\hideLIPIcs`), 0 warnings; the DOI and the footer's pubnote
+% status:  RED (LIPICSMETAMARKS febc286fd1c) -> GREEN (LIPICSMETAMARKS round 2)
+% preload: ar5iv.sty
+\documentclass[a4paper,UKenglish]{lipics-v2016}
+\title{T}\author{Ann Able}\affil{Uni X}
+\Copyright{Ann Able}
+\EventEditors{J. Open}\EventNoEds{1}\EventLongTitle{Conf Y}\EventShortTitle{CY 2016}
+\EventAcronym{CY}\EventYear{2016}\ArticleNo{3}\SeriesVolume{1}
+\hideLIPIcs
+\begin{document}\maketitle
+\begin{abstract}A.\end{abstract}
+Body.\end{document}

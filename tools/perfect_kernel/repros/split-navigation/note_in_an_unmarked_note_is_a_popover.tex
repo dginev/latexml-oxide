@@ -1,0 +1,17 @@
+% witness: review of A11YPOP rounds 3+4 (2026-12-19): a footnote inside a markless \footnotetext; synthetic
+% oracle: pdflatex 0 errors; "Notice1", "Unmarked2" (the inner marks shown, their text not set: an insertion in an
+%   insertion); LaTeXML keeps both inner notes
+% engines: rust (2026-12-19)
+% expect: 0 errors; the markless notes show their text inline (OD #1063, class ltx_note_unmarked, no content box);
+%   the footnote inside each (the notice before \maketitle, the abstract's) gets its own button and popover
+% status: GREEN (OD #1327)
+\documentclass{article}
+\title{T}\author{A}
+\begin{document}
+{\renewcommand\thefootnote{}\footnotetext{Notice{\renewcommand\thefootnote{\arabic{footnote}}\footnote{In the notice.}}}}
+\begin{abstract}
+Abstract{\renewcommand\thefootnote{}\footnotetext{Unmarked{\renewcommand\thefootnote{\arabic{footnote}}\footnote{In the unmarked note.}}}}.
+\end{abstract}
+\maketitle
+Body.\footnote{Body note.}
+\end{document}

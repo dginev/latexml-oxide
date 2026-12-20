@@ -292,6 +292,18 @@ missing image, a broken `\ref` or `\cite`, and the like — the fixes are usuall
   binding's, default ": " as in Perl).
 - **One binding per class or package family** supports the union of its versions' features; a feature is validated
   against the version that defines it (2026-10-09).
+- **A package version that clearly marks breakage with the public interface for users of the package gets its own
+  internals, behind one dispatch** (BM's design, relayed by DG 2026-12-17): each version range whose behaviour differs
+  has its own internal (`\lx@<pkg>@…`: the `\lx@` prefix LaTeXML's convention, the `@v<range>` suffix ours), calling
+  that version's own names directly, or variants generated from them; a single block, run once after the package is
+  read, checks the version loaded and `\let`s or defines each public name to the matching internal. DG 2026-12-17: the
+  version is the package's `\Provides…` date, read with LaTeX's `\@ifpackagelater{<pkg>}{<date>}`; no probing for what a
+  version happens to define; where no range fits (before the first, or no date) the binding steps aside with one Info.
+  Where the raw package cannot run in LaTeXML, stepping aside would lose the content: the oldest range binds instead,
+  with the Info (minted needs shell escape; 1.x is read as 2, OD #157).
+  Worked example: zref-clever (`zref_clever_sty.rs`, OD #1309), its ranges 0.4.0-0.4.9 and 0.5.0 on (0.5.0 renamed the
+  variant setting), the `e` variants (which 0.4.0-0.4.2 lack) made for every bound range, stepping aside before 0.4.0
+  and for a copy with no date.
 - **A stub loads the real dependencies** its original `\RequirePackage`s (2026-10-12).
 - **A shipped copy is routed to the binding whose command set it defines** (2026-11-01): a renamed copy of a binding's style (`arxiv2025.sty`, `icml2021_oppo.sty` defining the icml binding's `\icmlauthor`/`\icmlaffiliation`) is read through that binding, not raw — the binding owns markup and typography (dev census M9; 2502.01411, 2209.13569).
 

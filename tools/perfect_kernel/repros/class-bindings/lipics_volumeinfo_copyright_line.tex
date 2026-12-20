@@ -1,0 +1,22 @@
+% witness: 1209.2229's lipics.cls:123-147 (`\copyrightline` from `\@Event`, `\@Editors`), :529-534 (`\volumeinfo`),
+%          :616-624 (`\Copyright`, empty by default); 1507.03682's copy :123-140; row LIPICSMETAMARKS
+% oracle:  pdflatex -no-shell-escape with 1209.2229's lipics.cls: 0 `!` lines; the footer "© Ann Able; / licensed under
+%          Creative Commons License CC-BY / Conf Y. / Editors: J. Open, K. Shut; pp. 1–1 / Leibniz International
+%          Proceedings in Informatics / Schloss Dagstuhl – …"; no DOI
+% engines: rust MAIN1368 = 0 errors; document notes copyright and event, the editors dropped; Perl 0.8.8 has no lipics
+%          binding
+% expect:  0 errors, 0 warnings; one `copyright` pubnote with the event, "Editors" and the licence without "4.0"; no DOI
+%          pubnote, no document note
+% status:  RED (MAIN1368) -> GREEN (LIPICSMETAMARKS)
+% preload: ar5iv.sty
+\documentclass{lipics}
+\title{T}
+\author{Ann Able}
+\affil{Uni X}
+\Copyright{Ann Able}
+\volumeinfo{J. Open, K. Shut}{2}{Conf Y}{1}{1}{1}
+\begin{document}
+\maketitle
+\begin{abstract}A.\end{abstract}
+Body.
+\end{document}

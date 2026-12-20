@@ -10,7 +10,8 @@
 %          before the fix (round 0) 24 errors: the salvage read the argument's rest ahead of the inserted `\par`,
 %          which cut B, D, F, H at the `}` and left a `\par` in G's and I's formula
 % expect:  12 errors, TeX's first two per formula; the inserted `\par` dropped with the salvage (OD #1265), each
-%          formula whole up to its `$`, "two.", "four.", … text; 3 unparsed_math Warnings for the unpaired brackets.
+%          formula whole up to its `$`, "two.", "four.", … text; 1 unparsed_math Warning for H's unpaired
+%          brackets (B's and D's sit in `\exp`'s fenced argument, physics.sty:290; SMALLREGR).
 %          I's `{\sqrt{\derivative[a[b]{}}{f}}` is base's reading of `\dv[…]}` (row PHYSDVBRACE).
 %          Guard `perfect_kernel_batchphysoptnest::batchphysoptnest_extra_brace_runaway_keeps_the_formula_whole`
 % status:  RED -> GREEN (PHYSOPTNEST r1, r2)

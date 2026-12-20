@@ -1,0 +1,37 @@
+% witness: 2511.20436 (ar5iv issue 584): numeric.cbx:155-158 `\DeclareMultiCiteCommand{\cites}[\mkbibbrackets]{\cite}
+%          {\multicitedelim}` sets each citation with its own notes; the binding (biblatex_sty.rs, as Perl's
+%          `_joined_keys` fallback) cited every key in one `\cite` and dropped every note, and left a list's
+%          `(multipre)(multipost)` (biblatex.sty:12362-12370) as text with the keys after it
+% oracle:  pdflatex+biber 0 errors: "[see 1, p. 3, 2, Thm 2]." "[1, p. 3, 2]." "[1, 2, 3]." "[all 1, p. 3, 2, Thm 2, end]."
+%          "[1, 2, end]." "[see 1, p. 3]." "Alpha [1, p. 3] and Beta [2, Thm 2]." footnote "1, p. 3, 2, Thm 2"
+% engines: rust MAIN1368 = "[1, 2]." "[1, 2]." "[1, 2, 3]." "(all)(end)[p. 3]alpha[Thm 2]beta." "(end)alphabeta."
+%          "[1, p. 3]." "[1, 2]." footnote "1, p. 3; 2, Thm 2"
+% expect:  0 errors; every citation's notes, the list's notes, the numeric style's ", " between citations
+% status:  GREEN (BLXCITEFORMS; pdflatex's "and" before a `\textcites`' last name is row BLXCITETMULTI)
+\begin{filecontents*}{biblatex_cites_keep_their_notes.bib}
+@article{alpha, author={Ada Alpha}, title={First Things}, journal={J. One}, year={2001}}
+@article{beta, author={Bob Beta}, title={Second Things}, journal={J. Two}, year={2002}}
+@article{gamma, author={Cy Gamma}, title={Third Things}, journal={J. Three}, year={2003}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[style=numeric]{biblatex}
+\addbibresource{biblatex_cites_keep_their_notes.bib}
+\begin{document}
+\cites[see][p.~3]{alpha}[Thm 2]{beta}.
+
+\cites[p.~3]{alpha}{beta}.
+
+\cites{alpha}{beta}{gamma}.
+
+\parencites(all)(end)[p.~3]{alpha}[Thm 2]{beta}.
+
+\cites(end){alpha}{beta}.
+
+\cite[see][p.~3]{alpha}.
+
+\textcites[p.~3]{alpha}[Thm 2]{beta}.
+
+\footcites[p.~3]{alpha}[Thm 2]{beta}
+
+\printbibliography
+\end{document}

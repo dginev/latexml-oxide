@@ -36,6 +36,34 @@ use crate::{
   prelude::*,
 };
 
+/// Whether `copy` ends (spaces aside) in a command a `\protected@write` leaves as written: unexpandable, `\protected`,
+/// or robust — LaTeX's `\x` → `\protect\x␣` (latex.ltx `\DeclareRobustCommand`), which `\@unexpandable@protect`
+/// writes as is. A macro with parameters reads them before its `\protect` acts, so it errs as in TeX.
+fn write_leaves_last_command(copy: &[Token]) -> Result<bool> {
+  let Some(last) = copy
+    .iter()
+    .rev()
+    .find(|t| t.get_catcode() != Catcode::SPACE)
+  else {
+    return Ok(false);
+  };
+  if !matches!(last.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
+    return Ok(false);
+  }
+  let Some(defn) = lookup_expandable(last, Some(false))? else {
+    return Ok(true);
+  };
+  Ok(match defn.get_expansion() {
+    Some(ExpansionBody::Tokens(body)) => {
+      defn
+        .get_parameters()
+        .is_none_or(|ps| ps.get_parameters().is_empty())
+        && body.unlist_ref().first() == Some(&T_CS!("\\protect"))
+    },
+    _ => false,
+  })
+}
+
 /// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
 pub const TOC_COPY_OF_CAPTION: &str = "lx@toc@copy@caption";
 /// The property of `\lx@toc@copy@caption`'s mark: the `\label` the caption's text begins with, which the copy drops.
@@ -168,17 +196,26 @@ LoadDefinitions!({
     let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_BEGIN!()];
     tokens.extend_from_slice(label);
     tokens.push(T_END!());
-    if short.is_empty() || short == caption {
+    let mut copy = if short.is_empty() || short == caption {
       tokens.push(T_CS!("\\lx@reread@copy"));
       tokens.extend(caption.unlist());
-      Tokens::new(tokens)
+      tokens
     } else if short.unlist_ref() == text {
       // (the caption's text, but the `\label` `\@caption@postlabel` put before it alone: read as is, marked, OD #1185)
       tokens.extend(short.unlist());
-      Tokens::new(tokens)
+      tokens
     } else {
-      short
+      short.unlist()
+    };
+    // TeX writes the copy (latex.ltx:17403 `\addcontentsline`, a `\protected@write`): an expandable last macro reads
+    // its `}` there (TeX's error, kept); a robust or unexpandable one is only written, and reads nothing
+    // (`\caption\textbf{…}`, 2605.24621): `\lx@empty` stands in, as for the caption (sect09.rs). The `}` the list
+    // then reads adds no space after an `\xspace` (xspace.sty:49): `\unskip` drops the one the stand-in let it add.
+    if write_leaves_last_command(&copy)? {
+      copy.push(T_CS!("\\lx@empty"));
+      copy.push(T_CS!("\\unskip"));
     }
+    Ok(Tokens::new(copy))
   });
   // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, with its `\label`, OD
   // #1185, #1237)
@@ -1342,6 +1379,8 @@ LoadDefinitions!({
       {
         AssignValue!("NOMINAL_FONT_SIZE", Float(points));
       }
+      // The class sized its own body: an em-sized picture's root em (latex_constructs `root_em_points`).
+      assign_value(crate::latex_constructs::CLASS_SET_NORMALSIZE, true, Some(Scope::Global));
     }
   });
 

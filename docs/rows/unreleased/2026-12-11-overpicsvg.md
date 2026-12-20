@@ -16,22 +16,6 @@ Residuals found by OVERPICSVG's probes; each is the same on main (MAIN1211).
 
 v0.8.1:
 
-  - PICDPI — [post] a picture's coordinates are px at the engine's 100 dpi (`pxValue`, the `\put` translates, line
-    points) while svg.rs sizes the SVG root and each `foreignObject` at CSS 96 dpi (svg.rs `DPI`; OD #1189), a rect's
-    `pt` sides are CSS pt, and an image's hints are at 96: every label sits 4.2 % farther from the picture's origin than over its
-    image (overpic `\put(60,40)` on a 200pt image: x 166 px, pdflatex 159; `\put(80,5)` 221 against 212). Fix site:
-    svg.rs, one basis for the drawing (the top group `scale(0.96)` with the inner `to_px` at the engine's DPI and the
-    `foreignObject`/`svg:text` counter-scaled), golden SVG strings move in `cluster_xslt_split`; 2
-  - PICFODEPTH — [post] a `foreignObject` in a picture sits at `translate(0,h+d)` with height `h` (Perl
-    `convertNode` L176-181), so content with depth is raised by its depth: `\put(120,60){\fbox{…}}` 4.5 px above
-    pdflatex's. OVERPICSVG moved the mixed labels (`A \textbf{B}`, `y = $x$`) into this class, 3-6 px higher than
-    their former `svg:text` (Perl's h+d placement); a `\parbox[t]` label rises by its whole depth; in its 1pt box, stray
-    text straddles the picture's bottom edge under LaTeXML.css (`align-items:center`) and sits on it under ar5iv.css,
-    while a lone stray formula straddles it under ar5iv.css too (its `:has(>…>math:only-child)` rule centres it). Repros `graphics-post/picture_boxed_graphic_in_put.tex` (shot beside pdflatex),
-    `picture_label_stays_on_one_line.tex`; 2
-  - PICOVERLAY — [post] not cured by OVERPICSVG: xfig's `\begin{picture}(0,0)\includegraphics{…}\end{picture}`
-    overlay gives a 0x0 `svg` root, and Chrome paints nothing of it, `overflow="visible"` or not (the image's box is
-    laid out, no pixels); 1
   - OVERPICRASTER — [post/css] an overpic image that is a raster (PNG/JPEG) shows at its render's own pixel size under
     ar5iv.css's `width:auto;height:auto`, not at the picture's: 2405.00666 Figure 10's panels 113x85 px in 81x61 px
     pictures, so neighbouring panels overlap. The general raster row: repro
@@ -46,7 +30,9 @@ v0.8.1:
   - PSRPUTSIZE — [post] a pstricks `\rput`/`\uput` group carries no `innerwidth`/`innerheight`, so its label's
     `foreignObject` takes the 1pt fallback: the label starts at the point instead of centring on it (`\rput(2.5,1.5){A
     \textbf{B} $x^2$ tail}`); the no-wrap span keeps it on one line. Fix site: pstricks_support's `\rput` box records its
-    size; 1
+    size; mechanism (RC_PICSVG): `\lx@ps@put` opens the `<ltx:g>` before its body is digested and `\lx@ps@put@end`
+    records no size and drops the refpoint (default centre), so the label starts at the point; Perl the same
+    (pstricks_support.sty.ltxml:884-891, a 1.38 px `foreignObject`); a fix goes beyond Perl (OD entry); 1
   - PICMATHTEXTOVERLAP — [post] sibling text and formula in one group each go to the group's origin: `\makebox(0,0){$x$
     text}`'s `Math` and `ltx:text`, `\put(…){$x$ math first}`, pstricks `\uput[0](3,0.5){\emph{up} put}` (the `emph`
     and "put" drawn on one another). Repro `graphics-axodraw/picture_label_mixed_text_and_math.tex`; fix site: svg.rs,
@@ -55,16 +41,6 @@ v0.8.1:
     when the browser font is wider than TeX's box, as the picture labels did: 2003.04321 S3.F8 "Lagrangian coordinates
     (z=∞)", "Variants 1-5 (z)" on two lines (main the same). Fix: the same inline `white-space:nowrap` on a node
     without `text width`; 1
-  - PICVBOXHSIZE — [engine/post] a `\vbox` with its own `\hsize` in a picture label (`\put(0,0){V \vbox{\hsize=50pt
-    a long vbox text that TeX breaks}}`, also put alone) records `vattach` but no `width` (only the `\put` group's
-    `innerwidth` has it), so svg.rs cannot tell it from an unmeasured box and keeps it on one line where pdflatex
-    breaks it at 50pt (three lines). Put ALONE (`\put(10,10){\vbox{\hsize=60pt …}}`, also `\vtop`) this is a
-    REGRESSION against main and round 1, which wrapped it at its width (69 px inside the 79.7 px foreignObject; now
-    one 166 px line past the box): OVERPICSVG's put-alone-is-a-label rule marks the unmeasured `ltx:inline-block`
-    nowrap. No corpus witness: 7 of 3,516 census `\put` papers put a `\vbox`/`\vtop` alone, all unaffected
-    (review probes scratch_revOVERPICSVG2/tex/p1.tex P6, P10). Cheapest fix (post): `is_measured_box` counts an
-    untransformed `ltx:inline-block`/`ltx:inline-logical-block` with `vattach` as measured (a vertical box is set at
-    `\hsize`; `ltx:tabular` is another element); else the `\vbox` constructor records its width; 1
   - PICBREAKHFIL — [post] a `\\` in a label's `\hbox` is `\@gnewline` (`\unskip … \nobreak\hfil\break`,
     latex.ltx:9262): its `\hfil` stretches in a box set wider than its text, `\framebox(100,20){Line1\\Line2}` and
     `\makebox[100pt][l]{mL\\mR}` spread the two words across the box in pdflatex; we drop the break and print them

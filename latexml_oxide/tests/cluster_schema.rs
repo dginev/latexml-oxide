@@ -60,7 +60,7 @@ fn lowered_hbox_in_a_tikz_node_is_a_sibling_of_the_foreign_object() {
     &xml,
     "svg:svg",
     &[],
-    r##"<svg:svg height="20.06" overflow="visible" version="1.1" viewBox="0 0 27.29 20.06" width="27.29"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,20.06) matrix(1 0 0 -1 0 0) translate(13.64,0) translate(0,10.03) matrix(1.0 0.0 0.0 1.0 -9.03 -2.65)"><svg:foreignObject height="9.22" overflow="visible" style="--ltx-fo-width:0.78em;--ltx-fo-height:0.58em;--ltx-fo-depth:0.08em;font-size:10pt;" transform="matrix(1 0 0 -1 0 8.07)" width="10.76"><Math mode="inline" tex="\otimes" text="tensor-product" xml:id="p1.pic1.m1"><XMath><XMTok meaning="tensor-product" name="otimes" role="MULOP">⊗</XMTok></XMath></Math></svg:foreignObject><svg:g transform="translate(0,-2.77)"><svg:foreignObject height="5.96" overflow="visible" style="--ltx-fo-width:0.53em;--ltx-fo-height:0.43em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 5.96)" width="7.3">x</svg:foreignObject></svg:g></svg:g></svg:svg>"##,
+    r##"<svg:svg height="1.45em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 27.29 20.06" width="1.972em"><svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,20.06) matrix(1 0 0 -1 0 0) translate(13.64,0) translate(0,10.03) matrix(1.0 0.0 0.0 1.0 -9.03 -2.65)"><svg:foreignObject height="9.22" overflow="visible" style="--ltx-fo-width:0.78em;--ltx-fo-height:0.58em;--ltx-fo-depth:0.08em;font-size:10pt;" transform="matrix(1 0 0 -1 0 8.07)" width="10.76"><Math mode="inline" tex="\otimes" text="tensor-product" xml:id="p1.pic1.m1"><XMath><XMTok meaning="tensor-product" name="otimes" role="MULOP">⊗</XMTok></XMath></Math></svg:foreignObject><svg:g transform="translate(0,-2.77)"><svg:foreignObject height="5.96" overflow="visible" style="--ltx-fo-width:0.53em;--ltx-fo-height:0.43em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 5.96)" width="7.3">x</svg:foreignObject></svg:g></svg:g></svg:svg>"##,
   );
   assert_valid(&xml);
 }
@@ -316,7 +316,7 @@ fn footnote_in_display_math_renders_in_html() {
       "span",
       &[&format!("id=\"footnote{n}\"")],
       &format!(
-        r##"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark">{n}</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">{n}</sup><span class="ltx_tag ltx_tag_note">{n}</span>{text}</span></span></span>"##
+        r##"<span id="footnote{n}" class="ltx_note ltx_role_footnote"><sup class="ltx_note_mark"><button type="button" popovertarget="footnote{n}.content" aria-label="Footnote {n}">{n}</button></sup><span class="ltx_note_outer"><span class="ltx_note_content" id="footnote{n}.content" role="doc-footnote" popover="auto"><sup class="ltx_note_mark" aria-hidden="true">{n}</sup><span class="ltx_tag ltx_tag_note">{n}</span>{text}</span></span></span>"##
       ),
     );
     let t = latexml::util::test::xml_element(&html, "table", &[&format!("id=\"{table}\"")])

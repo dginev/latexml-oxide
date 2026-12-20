@@ -1,0 +1,15 @@
+% shape:   article `\author{A and B \\ in collaboration with \\ C}`: a lead-in line, the names on the next line
+% witness: 2106.10165 (the shape without its italic font switch)
+% oracle:  pdflatex 0 errors; "Ann Able and Cat Cole / in collaboration with / Bob Baker"
+% engines: Perl 0.8.8: the two lines Cat Cole's affiliations; rust MAIN1368: both lines every name's affiliations, no Bob Baker
+% expect:  0 errors, 0 warnings; three authors, Bob Baker's `before` the lead-in (DG 2026-12-18 FMSHAREDLINE)
+% status:  GREEN (FMSHAREDLINE; the lead-in creator's class ltx_author_leadin: LEADINAR5IV); guard perfect_kernel_batchfmwitness::author_segmentation_witnesses
+% preload: ar5iv.sty
+\documentclass{article}
+\title{T}
+\author{Ann Able and Cat Cole \\ in collaboration with \\ Bob Baker}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

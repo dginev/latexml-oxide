@@ -1,0 +1,13 @@
+% witness: 2605.00173, 2605.00190 (\markboth{\shorttitle}{\shorttitle} after an amsart \title[Short]{...})
+% oracle:  pdflatex 0 errors (amsart.cls:457 \renewcommand*{\title}[2][]{\gdef\shorttitle{#1}...}: \shorttitle is text)
+% engines: Perl ams_support.sty.ltxml:79 DefMacro('\shorttitle{}', ...) reads the `}` after it (KPE 1492);
+%          MAIN1399 6 errors "Argument of \shorttitle has an extra }"
+% expect:  0 errors; one toctitle "Short"
+% status:  GREEN (EBAMSNAME)
+\documentclass{amsart}
+\title[Short]{Long Title}
+\markboth{\shorttitle}{\shorttitle}
+\begin{document}
+\maketitle
+Text.
+\end{document}

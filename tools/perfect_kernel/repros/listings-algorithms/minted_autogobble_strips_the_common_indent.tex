@@ -1,0 +1,28 @@
+% witness: none (synthetic; review REV_MINTEDKEYS S3, probe p15; tcolorbox's minted listings carry `autogobble` by
+%          default, tcbminted.code.tex:114)
+% oracle:  minted runs Python's `textwrap.dedent` on the code (latexminted command_highlight.py:353-354; minted2.sty:920):
+%          the longest indent every non-blank line shares is removed: "def f(x):" flush left, "return x" indented 4;
+%          the third listing keeps its indent. pdflatex (TL 2025, `[verbatim]`): 0 `!`; its fallback drops
+%          `autogobble` (minted.sty:683-695 passes only `gobble` and `mathescape` to fancyvrb)
+% engines: rust MINTEDKEYS r0 = the indent kept: "    def f(x):", "        return x"
+% expect:  0 errors, 0 warnings
+% status:  RED (MINTEDKEYS r0) -> GREEN (MINTEDKEYS r1); guard
+%          perfect_kernel_batchmintedkeys::minted_autogobble_strips_the_common_indent
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+\begin{minted}[autogobble]{python}
+    def f(x):
+        return x
+\end{minted}
+\setminted{autogobble}
+\begin{minted}{python}
+  a = 1
+
+  b = 2
+\end{minted}
+\begin{minted}[autogobble=false]{python}
+  c = 3
+\end{minted}
+\end{document}

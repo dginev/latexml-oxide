@@ -1,0 +1,20 @@
+% witness: 2206.07470 (kpfonts with the `\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}` recipe): kpfonts.sty:498
+%          and :511-556 declare `AMSa`/`AMSb` in `U/jkpsya` and `U/jkp…syb`, fonts with no map, so a raw slot printed U+FFFD
+% oracle:  pdflatex 0 `!`; a − b, ⊡, ≰, ≇, ≦̸ (jkpsya/jkpsyb draw msam's/msbm's glyphs slot for slot, rendered; "1D
+%          is named `notsimequal` but drawn ≇), and in the light font (`jkplsyb`) ≰ again
+% engines: rust MAIN1375 = 0 errors, 6 U+FFFD, a Warning per symbol font "has no font map"
+% expect:  0 errors 0 warnings; − ⊡ ≰ ≇ ≦̸ ≰
+% status:  RED (MAIN1375) -> GREEN (FONTMAPS2)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage[notext]{kpfonts}
+\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}
+\DeclareMathSymbol{\myboxdot}{\mathbin}{AMSa}{"00}
+\DeclareMathSymbol{\mynleq}{\mathrel}{AMSb}{"02}
+\DeclareMathSymbol{\myncong}{\mathrel}{AMSb}{"1D}
+\DeclareMathSymbol{\mynleqq}{\mathrel}{AMSb}{"14}
+\DeclareSymbolFont{lightAMSb}{U}{jkplsyb}{m}{n}
+\DeclareMathSymbol{\lightnleq}{\mathrel}{lightAMSb}{"02}
+\begin{document}
+$a\shortminus b$ $a\myboxdot b$ $a\mynleq b$ $a\myncong b$ $a\mynleqq b$ $a\lightnleq b$
+\end{document}

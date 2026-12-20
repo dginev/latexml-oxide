@@ -409,6 +409,7 @@ pub fn define_author_and_affil() -> Result<()> {
   // own `\affil` loads unlocked and keeps it (lni_cls.rs). OXIDIZED_DESIGN_DIVERGENCES #959.
   DefMacro!("\\affil OptionalSemiverbatim {}", sub[(label, affil)] {
     let label = label.unwrap_or_default();
+    assign_value(LINE_GIVEN, true, Some(Scope::Global));
     if label.is_empty() {
       assign_value(LINE_UNLABELLED, true, Some(Scope::Global));
     } else {
@@ -477,6 +478,8 @@ const NAME_LABELS: &str = "lx_AB_name_labels";
 const NAME_LABEL_MARKS: &str = "lx_AB_name_label_marks";
 const LINE_LABELS: &str = "lx_AB_line_labels";
 const LINE_UNLABELLED: &str = "lx_AB_line_unlabelled";
+/// Whether an `\affil` was given, which makes authblk's `\@author` print the names' labels (authblk.sty:168-171).
+const LINE_GIVEN: &str = "lx_AB_line_given";
 
 /// Note each comma piece of `label` under `key` ([`NAME_LABELS`], [`LINE_LABELS`]) by the text it prints, both sides read
 /// alike (`printed_label_pieces`: `\author[\affA]` with `\newcommand\affA{1}` is `\affil[1]`'s 1, `$\dag$` and `\dag`
@@ -510,13 +513,19 @@ fn note_labels(key: &str, label: &Tokens) -> Result<()> {
 /// name (`declare_unexplained_name_labels`, `Policy::labels_print`: 2606.00446's `\author[1,*,\S]`, whose `§` only the
 /// `\date` line explains, "Ann Able1,*,§"), but one no piece prints alone (`$^{1,2}$`'s, a piece printing two marks) the
 /// frontmatter places nowhere, counted (FIDELITY_CHARTER: no silent loss). Not where an `\affil` is unlabelled, as its
-/// number (`\AB@thenote`) may answer one; read at `\maketitle`, before the flush, then cleared.
+/// number (`\AB@thenote`) may answer one, nor where no `\affil` was given and authblk's `\@author` prints the page's
+/// names (no label then); read at `\maketitle`, before the flush, then cleared.
 fn count_lost_labels() {
   let names = lookup_string(NAME_LABELS);
   let lines = lookup_string(LINE_LABELS);
   let marks = lookup_string(NAME_LABEL_MARKS);
   let mut shown: Vec<(String, String)> = Vec::new();
-  if !names.is_empty() && !lookup_bool(LINE_UNLABELLED) {
+  // (with no `\affil` given, `\AB@affillist` is empty and `\@author` prints `\AB@author`, the names without their labels
+  // (authblk.sty:168-171): none is shown, none lost — 2312.11805's `\author[*,1]{Gemini Team, Google…}`, DG 2026-12-17;
+  // unless the class's own title page lays out `\AB@authlist`, labels and all, ascelike.cls:393/:411)
+  let printed = lookup_bool(LINE_GIVEN)
+    || latexml_engine::frontmatter_stores::own_title_page_reads(&T_CS!("\\AB@authlist"));
+  if !names.is_empty() && printed && !lookup_bool(LINE_UNLABELLED) {
     let mut lost: Vec<&str> = Vec::new();
     for label in names
       .split('\u{1}')
@@ -550,6 +559,7 @@ fn count_lost_labels() {
     assign_value(key, Stored::String(pin("")), Some(Scope::Global));
   }
   assign_value(LINE_UNLABELLED, false, Some(Scope::Global));
+  assign_value(LINE_GIVEN, false, Some(Scope::Global));
 }
 
 /// The number of creators an unlabelled `\affil` is printed under at most: the ones queued since the last `\affil`

@@ -2,9 +2,10 @@
 %          geometry, arranged as before the grid rule)
 % oracle:  pdflatex 0 errors (`\showbox` of the float boxes): both floats one line of two (\hsize 229.5pt)
 % engines: rust int71a = one row each, no grid markup; Perl 0.8.8 = one row each, no grid markup
-% expect:  0 errors, 0 warnings; both `ltx_panels_gallery` 1x2; F1's panels no `panelwidth` (`\figw` assigned without
-%          `\setlength`: unevaluable, never a guess), F2's 0.45 (of the 229.5pt column)
-% status:  RED (int71a) -> GREEN (79c, OXIDIZED_DESIGN_DIVERGENCES #887)
+% expect:  0 errors, 0 warnings; both `ltx_panels_gallery` 1x2, both floats' panels 0.45 (of the 229.5pt column): since
+%          TWOCOLPAGE the registers are the page, so `\figw` evaluates (the unevaluable shape is
+%          panel_grid_markup_of_an_unevaluable_width_geometry)
+% status:  RED (int71a) -> GREEN (79c, OXIDIZED_DESIGN_DIVERGENCES #887; TWOCOLPAGE, OD #1329)
 % preload: ar5iv.sty
 \documentclass[twocolumn]{article}
 \usepackage{graphicx}

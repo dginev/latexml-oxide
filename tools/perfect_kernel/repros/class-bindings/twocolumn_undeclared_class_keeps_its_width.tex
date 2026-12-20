@@ -1,0 +1,14 @@
+% mechanism: a two-column bound class that declares no page (`declare_panel_page`) and keeps the kernel's 345pt is not
+%   halved (`set_column_registers`): its real page is not known, so the registers keep the text width and one Info line
+%   names the class (DG 2026-12-18: bound classes are declared one by one from pdflatex's values).
+% witness: synthetic (QA14K3; extarticle's binding passes `twocolumn` to article and states no page)
+% oracle:  pdflatex 0 errors: body=229.5pt/229.5pt/469.0pt (extsizes' size12 page)
+% engines: rust MAIN1390: 345/345/345, no Info line
+% expect:  0 errors, 0 warnings; 345/345/345; one `Info:page:twocolumn` line naming extarticle
+% status:  RED (MAIN1390: no Info line) -> GREEN (TWOCOLPAGE); the page itself is the next batch's (declared pages)
+% preload: ar5iv.sty
+\documentclass[twocolumn,12pt]{extarticle}
+\newcommand\W[1]{\typeout{#1=\the\linewidth/\the\columnwidth/\the\textwidth}[#1=\the\linewidth/\the\columnwidth/\the\textwidth]}
+\begin{document}
+A \W{body}
+\end{document}

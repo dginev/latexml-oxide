@@ -2958,13 +2958,13 @@ mod picture_svg_on_the_live_dom {
     );
     let expected = concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
-      r##"<g transform="translate(0,132.84) scale(1,-1)">"##,
+      r##"<g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g>"##,
       r##"<g transform="translate(0,0)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4"></path>"##,
       r##"</g></g></g>"##,
       r##"<g transform="translate(138.37,69.19)"><g class="makebox" transform="translate(-71.3,-4.73)">"##,
-      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1,-1)" x="0" y="0">VISIBLETEXTLABEL</text>"##,
+      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1.041667,-1.041667)" x="0" y="0">VISIBLETEXTLABEL</text>"##,
       r##"</g></g></g></svg>"##,
     );
     assert!(html.contains(expected), "{html}");
@@ -2973,8 +2973,10 @@ mod picture_svg_on_the_live_dom {
   /// A `\parbox` inside a picture is wrapped in `<foreignObject>` with the
   /// XSLT's container spans (`SVG.pm:148-183` `convertNode` else-branch), and
   /// sized from the containing `<g>`'s `innerheight`/`innerdepth` (the parbox
-  /// carries no height of its own): height 17.14 px, y-offset 27.63 = height +
-  /// depth — Perl's 17.85 / 28.78 at its 100 dpi basis. Since 56eq (#243) the
+  /// carries no height of its own). It spans the box (PICSVG, OD #1332): its
+  /// height and depth, 27.63 px at the page's 96 dpi, its top 17.85 of the
+  /// drawing's 100-dpi pixels above the point; Perl's is the height alone (17.85)
+  /// at a y-offset of height and depth (28.78), KNOWN_PERL_ERRORS #1487. Since 56eq (#243) the
   /// `\parbox` capture in the picture `<g>` is a schema-valid `<inline-block>`
   /// (an LR-box), so the foreignObject holds `<span class="ltx_inline-block">`
   /// (was Perl's schema-invalid `<block>`/`<div class="ltx_block">`); the
@@ -2991,9 +2993,9 @@ mod picture_svg_on_the_live_dom {
     );
     let expected = concat!(
       r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
-      r##"<g transform="translate(0,132.84) scale(1,-1)"><g transform="translate(0,0)">"##,
-      r##"<g transform="translate(0,27.63) scale(1,-1)">"##,
-      r##"<foreignObject height="17.14" overflow="visible" width="132.84">"##,
+      r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
+      r##"<g transform="translate(0,17.85) scale(1.041667,-1.041667)">"##,
+      r##"<foreignObject height="27.63" overflow="visible" width="132.84">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
       "\n",
       r##"<span class="ltx_inline-block ltx_parbox ltx_align_middle" style="--ltx-box-width:100.0pt;">"##,
@@ -3024,11 +3026,255 @@ mod picture_svg_on_the_live_dom {
       r##"<g transform="translate(0,0)"><g><g transform="translate(0,0)">"##,
       r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 69.19,0" stroke="#000000" stroke-width="0.4"></path></g>"##,
       r##"<g transform="translate(0,55.35)">"##,
-      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1,-1)" x="0" y="0">HIGH</text></g></g></g>"##,
+      r##"<text style="--ltx-fill-color:black;" fill="black" transform="scale(1.041667,-1.041667)" x="0" y="0">HIGH</text></g></g></g>"##,
       r##"<g transform="translate(138.37,0)"><g transform="translate(0,58.60) scale(1,-1)">"##,
       r##"<svg height="58.6" overflow="visible" version="1.1" viewBox="0 0 80.04 58.6" width="80.04">"##,
     );
     assert!(html.contains(expected), "{html}");
+  }
+
+  /// A picture less than a pixel wide or tall is drawn at 1px with a negative margin making up the difference, so
+  /// Chrome paints it (it skips an outer svg it snaps to zero size; Firefox paints the overflow) and the text
+  /// around it keeps TeX's box: `margin-right` the width's, `margin-top` the height's, the y-flip from the floored
+  /// height so the origin stays on the baseline. A centered picture, or one alone in its paragraph, is a block that
+  /// auto margins center: no `margin-right`, unless the HTML sets it straight into a panel row on a row break's line
+  /// (a flex item of a figure or table, after a break or alone before one), where it adds nothing to its row; a
+  /// centered flex item on a line of panels has no `margin-top` either, the row's auto margins centering it. A sized
+  /// picture is unchanged. Perl writes the raw size
+  /// (SVG.pm:103-112); KNOWN_PERL_ERRORS #1473, OXIDIZED_DESIGN_DIVERGENCES #1314. The paint itself: `cluster_cli`
+  /// `browser_render_zero_size_picture`.
+  #[test]
+  fn a_zero_size_picture_is_drawn_one_pixel_wide_with_a_negative_margin() {
+    let html = html_of(
+      "zeropic",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_zero_size_paints.tex"),
+    );
+    let tags: Vec<&str> = regex::Regex::new(r"<svg [^>]*><g [^>]*>")
+      .unwrap()
+      .find_iter(&html)
+      .map(|m| m.as_str())
+      .collect();
+    assert_eq!(tags, [
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-1.00px;" fill="none" height="13.28" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,13.28) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="13.28">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-14.28px;margin-top:-0.34px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13">"##,
+        r##"<g transform="translate(0,39.85) scale(0.96,-0.96)">"##
+      ),
+      // Centered (a `\centering` figure, a `{center}`) and alone in its paragraph: a block, no `margin-right`.
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      // A flex item of a panel row on a row break's line (labels under panels, an overlay row): the advance.
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      // Beside a panel on its line: neither margin, its auto margins centering it on the line, both ways, as before
+      // the floor.
+      concat!(
+        r##"<svg class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      // A table's row, before a break at the run's start: the advance.
+      concat!(
+        r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+      // Past the caption, in a run with no panel: no flex item, a centered block.
+      concat!(
+        r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+        r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
+      ),
+    ]);
+  }
+
+  /// No-regression guard for the floor's one consumer: a negative space after a picture in a formula rewraps it in an
+  /// `mpadded` of the picture's declared width less the space (`presentation.rs` `atom_box_parts`), which is the svg's
+  /// width plus the `margin-right` it gives back, so a zero picture stays 0 wide, not the floor's 1px (0.045em).
+  #[test]
+  fn a_zero_size_picture_before_negative_space_in_math_keeps_no_width() {
+    let html = html_of(
+      "zeropicmath",
+      "\\documentclass{article}\n\\begin{document}\n\\setlength{\\unitlength}{1pt}\n\
+       $a\\begin{picture}(0,0)\\put(0,5){\\line(1,0){20}}\\end{picture}\\mkern-0.5mu b$\n\\end{document}\n",
+    );
+    let expected = concat!(
+      r##"<mpadded style="width:0em;" width="0em"><mtext>"##,
+      r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00">"##,
+      r##"<g transform="translate(0,1.00) scale(0.96,-0.96)"><g transform="translate(0,6.92)">"##,
+      r##"<path style="--ltx-stroke-color:#000000;" d="M 0,0 27.67,0" stroke="#000000" stroke-width="0.4"></path>"##,
+      r##"</g></g></svg></mtext></mpadded>"##,
+    );
+    assert!(html.contains(expected), "{html}");
+  }
+
+  /// xfig's overlay (a `picture(0,0)` drawing, a sized labels picture) is one centred `span.ltx_picture_line` (1104.2983
+  /// S1.F1, 0909.4013, math0410336; 1712.02271 figure2 in a panel row); OXIDIZED_DESIGN_DIVERGENCES #1323.
+  #[test]
+  fn an_overlay_s_pictures_share_one_line() {
+    let html = html_of(
+      "overlay",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_overlay_one_line.tex"),
+    );
+    let svg = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>").unwrap();
+    let figures: Vec<String> = regex::Regex::new(r"(?s)<figure [^>]*>(.*?)<figcaption")
+      .unwrap()
+      .captures_iter(&html)
+      .map(|c| svg.replace_all(&c[1], "$1/>").replace('\n', ""))
+      .collect();
+    let zero = r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
+    let zero_block = r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
+    let box40 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13"/>"##;
+    let box60 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="79.70"/>"##;
+    assert_eq!(figures, [
+      format!(r#"<span class="ltx_picture_line ltx_centering">{zero}<svg {box40}</span>"#),
+      format!(r#"<span class="ltx_picture_line">{zero}<svg {box40}</span>"#),
+      format!(
+        concat!(
+          r#"<div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_1">"#,
+          r#"<span class="ltx_picture_line ltx_centering">{zero}<svg class="ltx_figure_panel" {box40}</span></div>"#,
+          r#"<div class="ltx_flex_break"></div><div class="ltx_flex_cell ltx_flex_size_1">"#,
+          r#"<span class="ltx_picture_line ltx_centering">{zero}<svg class="ltx_figure_panel" {box60}</span></div>"#,
+          r#"</div>"#
+        ),
+        zero = zero,
+        box40 = box40,
+        box60 = box60
+      ),
+      format!(
+        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_centering" {box40}"#
+      ),
+      format!(
+        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {box40}</p>"#
+      ),
+    ]);
+  }
+
+  /// A run is joined only where a `\par` leaves a mark (`ltx:p`, a float's body): in a `{center}`'s `ltx:para` or a
+  /// minipage the pictures stay as before, and a labelled member's svg drops its centring, an empty member's span too.
+  /// In an `ltx:p` a space or a newline between two pictures is TeX's interword glue: the pictures stay apart, the
+  /// space between them (OD #1323).
+  #[test]
+  fn pictures_join_only_where_a_par_shows() {
+    let html = html_of(
+      "scope",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_line_par_scope.tex"),
+    );
+    let body =
+      &html[html.find("Text above.</p>").unwrap() + 15..html.find(r#"<div id="p6""#).unwrap()];
+    let body = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>")
+      .unwrap()
+      .replace_all(body, "$1/>");
+    // The white space between the pictures of `p5` is content: assert it before the layout white space goes.
+    let spaced = body.find(r#"<div id="p5""#).unwrap();
+    let spaced_end = spaced + body[spaced..].find("</div>").unwrap() + 6;
+    let plain = r#"<svg fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" width="53.13"/>"#;
+    assert_eq!(
+      &body[spaced..spaced_end],
+      format!(
+        "<div id=\"p5\" class=\"ltx_para\">\n<p class=\"ltx_p\">Spaced {plain} {plain} and\n{plain}\n{plain} end.</p>\n</div>"
+      )
+    );
+    let body = format!("{}{}", &body[..spaced], &body[spaced_end..]);
+    let body = regex::Regex::new(r"(?s)<figcaption.*?</figcaption>")
+      .unwrap()
+      .replace_all(&body, "");
+    let body = regex::Regex::new(r">\s+<")
+      .unwrap()
+      .replace_all(&body, "><");
+    let svg = |attrs: &str, h: &str, w: &str| {
+      format!(
+        r#"<svg {attrs}fill="none" height="{h}" overflow="visible" stroke="none" version="1.1" width="{w}"/>"#
+      )
+    };
+    let (a, z) = (
+      svg("", "26.57", "53.13"),
+      svg(
+        r#"style="margin-right:-1.00px;margin-top:-1.00px;" "#,
+        "1.00",
+        "1.00",
+      ),
+    );
+    let ca = svg(r#"class="ltx_centering" "#, "26.57", "53.13");
+    let cz = svg(
+      r#"style="margin-top:-1.00px;" class="ltx_centering" "#,
+      "1.00",
+      "1.00",
+    );
+    let mini = r#"<div class="ltx_block ltx_figure_panel ltx_minipage ltx_align_middle" style="--ltx-box-width:138.0pt;">"#;
+    let labelled = svg(r#"id="S0.F3.pic2" "#, "26.57", "53.13");
+    assert_eq!(body.trim(), [
+      format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
+      format!(r#"<div class="ltx_logical-block"><div id="p3" class="ltx_para">{cz}{ca}</div></div>"#),
+      format!(
+        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}{ca}</div></figure>"#
+      ),
+      format!(
+        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div></div></figure>"#
+      ),
+      format!(
+        r#"<div id="p4" class="ltx_para"><p class="ltx_p">In text <span class="ltx_picture_line">{a}{z}{a}</span> end.</p></div>"#
+      ),
+      format!(
+        r#"<figure id="S0.F3" class="ltx_figure"><span class="ltx_picture_line ltx_centering">{z}<span class="ltx_inline-block">{labelled}</span></span></figure>"#
+      ),
+      format!(
+        r#"<figure id="S0.F4" class="ltx_figure"><span class="ltx_picture_line ltx_centering"><span id="S0.F4.pic1" class="ltx_picture" style="--ltx-box-width:0.0pt;--ltx-box-height:0.0pt;"></span>{a}</span></figure>"#
+      ),
+    ]
+    .concat());
+  }
+
+  /// Thousands of adjacent pictures are one line, gathered without recursion: one call per picture had libxslt abort
+  /// the whole HTML ("potential infinite template recursion"; OD #1323).
+  #[test]
+  fn a_run_of_thousands_of_pictures_is_one_line() {
+    let html = html_of(
+      "run",
+      include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_line_long_run.tex"),
+    );
+    let picture = regex::Regex::new(
+      r#"<span id="p1\.pic\d+" class="ltx_picture" style="--ltx-box-width:2\.0pt;--ltx-box-height:2\.0pt;"></span>\s*"#,
+    )
+    .unwrap();
+    let open = r#"<p class="ltx_p">Text: <span class="ltx_picture_line">"#;
+    let start = html.find(open).expect("one line") + open.len();
+    let line = &html[start
+      ..start
+        + html[start..]
+          .find("</span> end.</p>")
+          .expect("the line's end")];
+    assert_eq!(picture.find_iter(line).count(), 3000);
+    assert_eq!(picture.replace_all(line, ""), "");
+    assert_eq!(html.matches("ltx_picture_line").count(), 1);
   }
 }
 
@@ -3686,7 +3932,7 @@ mod anchor_in_a_link {
         "I {} J.\n",
         styled(
           "l1",
-          r#"<span class="ltx_text" style="font-size:120%;">"#,
+          r#"<span class="ltx_text" style="font-size:120%;--ltx-font-scale:1.2;">"#,
           "large see"
         )
       ),

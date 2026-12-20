@@ -1,0 +1,12 @@
+% witness: none (the `\protected\def` sibling of siunitx_unit_body_document_command; same path, no guard)
+% oracle:  pdflatex 0 errors, "A rate of 400 Gbit/s here."
+% engines: rust MAIN1368 = 1 error (`\tmp` undefined); Perl 0 errors
+% expect:  0 errors, 0 warnings; the unit `gbps` ("Gbit", "s")
+% status:  GREEN (SIUNITROBUST)
+\documentclass{article}
+\usepackage{siunitx}
+\protected\def\bitname#1{\def\tmp{#1}\tmp}
+\DeclareSIUnit\gbps{G\bitname{bit}/s}
+\begin{document}
+A rate of \SI{400}{\gbps} here.
+\end{document}

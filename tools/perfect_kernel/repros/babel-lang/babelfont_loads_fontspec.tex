@@ -1,0 +1,15 @@
+% witness: BABELFONT: xebabel.def:106-109 `\bbl@bblfont@o` loads fontspec where `\fontspec` is undefined, so a XeLaTeX
+%          paper's `\newfontfamily` and `\setmonofont` after `\babelfont` need no `\usepackage{fontspec}` of its own.
+% oracle:  xelatex 0 `!`: "One two three. End."
+% engines: rust MAIN1344 4 Errors (babel.sty:2165, `\newfontfamily`, `\heros`, `\setmonofont` undefined);
+%          LOADFIX4 d9cbb1ae716 3 Errors, "TeX Gyre Heros" and "TeX Gyre Cursor" typeset
+% expect:  0 errors, 0 warnings; the xelatex text
+% status:  RED (LOADFIX4 d9cbb1ae716) -> GREEN (LOADFIX4 round 1); OXIDIZED_DESIGN_DIVERGENCES #1304
+\documentclass{article}
+\usepackage[english]{babel}
+\babelfont{rm}{TeX Gyre Termes}
+\newfontfamily\heros{TeX Gyre Heros}
+\setmonofont{TeX Gyre Cursor}
+\begin{document}
+One {\heros two} \texttt{three}. End.
+\end{document}

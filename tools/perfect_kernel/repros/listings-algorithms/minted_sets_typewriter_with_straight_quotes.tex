@@ -1,0 +1,36 @@
+% witness: 2105.06361 (14 `’` in code strings), 2401.13034 (12 `”`), 2405.21060 (2 `’`), 2112.05682 (ar5iv issue 193:
+%          Section 4's listing set serif)
+% oracle:  minted's code is fancyvrb's: `fontfamily=tt` (fancyvrb.sty:529, `\FV@SetupFont` :466-476), straight quotes
+%          (fvextra.sty:2228-2239 `curlyquotes=false`, upquote.sty); the listing's own `fontfamily`/`fontsize`/
+%          `curlyquotes` and a document's `\fvset` set them otherwise. pdflatex (TL 2025, `[verbatim]`, no shell escape):
+%          0 `!`, cmtt10 "x = 'a'", "y = `q'", "z = "a b"", inline the same; cmss9 "s = …" (OT1 sans has no straight
+%          quote: pdflatex prints its slot 13, "fl"); "c = ’d’"; cmtt8 "o = ’x’" after `\fvset`; the Verbatim cmtt10.
+% engines: rust MAIN1362 = no font (roman), every `'` a ’ and `"` a ” (OT1 roman), the sans/small/curly options dropped
+% expect:  0 errors, 0 warnings; typewriter code with straight quotes, display and inline; sans 90 % for
+%          `fontfamily=helvetica,fontsize=\small`; ’ under `curlyquotes`; typewriter 80 % and ’ after
+%          `\fvset{curlyquotes=true,fontsize=\footnotesize}`; the Verbatim after the sans listing still typewriter
+% status:  RED (MAIN1362) -> GREEN (MINTEDTTFONT r1); guard
+%          perfect_kernel_batchmintedttfont::minted_sets_typewriter_with_straight_quotes
+\documentclass{article}
+\usepackage[verbatim]{minted}
+\begin{document}
+\begin{minted}{python}
+x = 'a'
+y = `q'
+z = "a b"
+\end{minted}
+Inline \mintinline{python}{x = 'a' + "b"} after.
+\begin{minted}[fontfamily=helvetica,fontsize=\small]{python}
+s = 'c'
+\end{minted}
+\begin{minted}[curlyquotes]{python}
+c = 'd'
+\end{minted}
+\begin{Verbatim}
+v = 'e'
+\end{Verbatim}
+\fvset{curlyquotes=true,fontsize=\footnotesize}
+\begin{minted}{python}
+o = 'x'
+\end{minted}
+\end{document}
