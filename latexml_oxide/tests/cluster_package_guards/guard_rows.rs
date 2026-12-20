@@ -396,6 +396,7 @@ concerns! {
   class_bindings => "class-bindings",
   cross_references => "cross-references",
   expansion_primitives => "expansion-primitives",
+  graphics_tikz => "graphics-tikz",
   index_bib => "index-bib",
   list_structure => "list-structure",
   listings_algorithms => "listings-algorithms",

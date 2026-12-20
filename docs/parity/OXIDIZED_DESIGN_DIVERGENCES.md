@@ -5605,7 +5605,7 @@ no space in a number, no `\dimexpr`, multiplies by any register and declares uni
 because the code departs from pgf there: #259 (a zero divisor leaves the dividend, as pgf's `\divide` does, but with Perl's
 Warning where pgf errs) and
 #1007 (calc's names: pgf errs, a TeX "Missing number", usually a PGF Math "Unknown operator/function", and computes 0
-or a partial value; Rust raises an Error and keeps calc's value).
+or a partial value; Rust warns and keeps calc's value).
 
 - **Precedence and result form** (ex-#404; pgfmathparser.code.tex:898-916): `?:` binds looser than `&&`/`||`, which bind
   looser than comparisons; chained ternaries group left (`1?2:3?4:5` is 4). An integer literal (`7`, `(7)`, `0x1F` 31), a
@@ -19964,7 +19964,7 @@ either way, where Perl's `Debug` prints unconditionally. Guards
 `cluster_cli::debug_feature_scope::debug_feature_prints_only_its_feature`,
 `script_bindings::tests::diagnostics_surface_info_notes_progress_and_fatal`.
 
-### 1007. calc's names inside a pgfmath expression: an Error, and calc's value (EB1, PGF1007)
+### 1007. calc's names inside a pgfmath expression: a Warning, and calc's value (EB1, PGF1007, XYREGR)
 
 **TeX.** pgf `\let`s calc's `\widthof`, `\heightof`, `\depthof`, `\maxof`, `\minof`, `\real`, `\ratio` to its own in
 `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the argument (:54), yet TL 2025's pgf errs
@@ -19972,18 +19972,18 @@ on such a name (a TeX "Missing number", usually a PGF Math "Unknown operator/fun
 position: `\widthof{xx}` first gives "Unknown operator", `2*\widthof{xx}` "Unknown function `xx'"; `2*\real{2.5}` gives
 only "Missing number" and "Illegal unit"), 2 to 5 `!` per parse, and computes 0 or a partial value (2.5 for
 `2*\real{2.5}`); a TikZ key (`text width=\widthof{…}`) gives 13 to 19 `!`. **Perl.** Binds the seven names before
-expanding and returns calc's value silently (KNOWN_PERL_ERRORS #1225). **Rust** (DG 2026-11-30, D-41): a calc name
-left by the expansion raises one `Error:unexpected` per parse with one neutral text ("PGF Math Error: pgf's parser cannot
-read calc's `\widthof'; calc's value is used"), and the parse keeps calc's value
-(`pgfmath_code_tex::calc_compat_expand`), so the figure stays as its author saw it: pgf's 0 shrank 8 of 118 census
-papers' figures (a vertex of radius 0, a 1×1 picture) and kept every word. A user's `\newcommand\ratio{0.5}`,
-or `\real` as ℝ (1608.06741), is expanded first and reads as the user wrote it (pgf's order, DTL1g). calc itself `\let`s
-`\real` and `\ratio` to `\relax` only when undefined (calc.sty:170-171), so a document's own `\real` or `\ratio` stands
-(1805.06061, 2501.13830; Perl defines both as primitives, KNOWN_PERL_ERRORS #1225), and calc reads them after `*` and `/`
-by name, unexpanded (calc.sty:174-187). **Guards** `error_boundary::perfect_kernel_error_boundary` (rows `pgfmath calc
-names`, `pgfmath calc name without calc`, the safe twin `pgfmath's own width() and max()`),
+expanding and returns calc's value silently (KNOWN_PERL_ERRORS #1225). **Rust** (DG 2026-12-20, "Warning, as 0.8.0",
+superseding D-41's Error): a calc name the expansion leaves raises one `Warning:unexpected` per parse and keeps calc's
+value, as pgf before 3.0.1 (CHANGELOG.md:1389) computed it (`calc_compat_expand`; 1411.2639's `y=\heightof{\strut}`);
+pgf's 0 shrank 8 of 118 census papers' figures. Without calc, TeX's undefined `\widthof` stays an Error. A user's
+`\newcommand\ratio{0.5}`, or `\real` as ℝ (1608.06741), is expanded first and reads as the user wrote it (pgf's
+order, DTL1g). calc itself `\let`s `\real` and `\ratio` to `\relax` only when undefined (calc.sty:170-171), so a
+document's own `\real` or `\ratio` stands (1805.06061, 2501.13830; Perl defines both as primitives, KNOWN_PERL_ERRORS
+#1225), and calc reads them after `*` and `/` by name, unexpanded (calc.sty:174-187). **Guards**
+`error_boundary::perfect_kernel_error_boundary` (rows `pgfmath calc names`, `pgfmath calc name without calc`, the safe
+twin `pgfmath's own width() and max()`),
 `perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows` row `pgfmath_expands_before_calc_lets`,
-`perfect_kernel_batchpgf1007::batchpgf1007_calc_real_ratio_yield`.
+`perfect_kernel_batchpgf1007::batchpgf1007_calc_real_ratio_yield`, row `pgfmath_calc_heightof_tikz_key`.
 
 ### 1008. A `cmd/<name>/<hook>` hook on a command LaTeXML binds does not run: a Warning for the document's code, an Info for a class's or package's (QA47A)
 

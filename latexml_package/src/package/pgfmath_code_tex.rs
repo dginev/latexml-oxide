@@ -3369,8 +3369,8 @@ const CALC_COMPAT: [(&str, &str); 7] = [
 /// pgf `\let`s the calc names in `\pgfmathparse@@` (pgfmathparser.code.tex:124-130), after its edef expanded the
 /// argument (:54): a user's `\newcommand\ratio{0.5}` reads as 0.5, and only a calc name the edef left reads as pgf's.
 /// Perl lets them first (KNOWN_PERL_ERRORS #1225). Per parse, never for the document: `\real` as ℝ (1608.06741).
-/// TL 2025's pgf errs on such a name ("Missing number", usually "Unknown operator" or "Unknown function" by its
-/// position) and computes 0 or a partial value: one neutral Error, with calc's value kept (OXIDIZED_DESIGN #1007).
+/// TL 2025's pgf errs on such a name and computes 0; pgf before 3.0.1 (CHANGELOG.md:1389) read calc's value: one
+/// Warning per parse, calc's value kept (OXIDIZED_DESIGN #1007, DG 2026-12-20; 1411.2639's `y=\heightof{\strut}`).
 fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
   let names: [Token; 7] = CALC_COMPAT.map(|(cs, ..)| T_CS!(cs));
   let Some(i) = expanded
@@ -3381,10 +3381,12 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
     return Ok(expanded);
   };
   let (name, _) = CALC_COMPAT[i];
-  Error!(
+  Warn!(
     "unexpected",
     name,
-    s!("PGF Math Error: pgf's parser cannot read calc's `{name}'; calc's value is used")
+    s!(
+      "pgf's parser (TL 2025) rejects calc's `{name}'; calc's value is used, as pgf before 3.0.1 computed it"
+    )
   );
   let saved: Vec<(Token, Stored)> = names
     .iter()
@@ -3738,7 +3740,7 @@ LoadDefinitions!({
   DefMacro!("\\pgfmath@calc@depthof{}", "depth(\"#1\")");
 
   // Perl `Let`s the calc names to these per parse (pgfmath.code.tex.ltxml:320-327); `calc_compat_expand` lets them
-  // only for a parse whose expansion left one, as pgf, and raises pgf's Error.
+  // only for a parse whose expansion left one, as pgf, and warns that TL 2025's pgf rejects it.
 
   // ==================== pgfmathparse override ====================
   // Perl L401-403: DefMacro('\lx@pgfmath@parse{}', sub { ... }), a primitive here (`def_pgfmath_result`); pgf's
