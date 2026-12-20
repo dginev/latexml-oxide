@@ -1,0 +1,28 @@
+% verbatim.sty:50 runs latex.ltx:15430-15434 `\@vobeytabs` (LaTeX >= 2023-11): a TAB is an active obeyed space, so
+% each tab prints one space (leading and doubled ones too), and `␣` under `\@setupverbvisiblespace` (:15474-15485,
+% `{verbatim*}`, `\verbatiminput*`). The binding exploded it as character 9: OT1 slot 9 `Ψ` (Perl alike, KPE #165).
+% witness: 1605.07330 (its Maple appendix)
+% oracle:  pdflatex 0 errors: "a b c", " lead", "x  y"; then "a␣b␣c"; then "p q", " r"; "p␣q", "␣r"
+% engines: rust MAIN1407 0/0/0 with Ψ for every tab, no ␣ under {verbatim*}, `\verbatiminput*` read `*` as the file
+%          (1 Warning); Perl Ψ alike
+% expect:  0 errors, 0 warnings; no Ψ; the verbatim lines as pdflatex prints them
+% mechanism: verbatim_sty.rs `explode_verbatim_line`
+% status:  RED (MAIN1407) -> GREEN (VERBSTYTAB)
+\documentclass{article}
+\usepackage{verbatim}
+\begin{filecontents*}[overwrite]{\jobname-tab.txt}
+p	q
+	r
+\end{filecontents*}
+\begin{document}
+\begin{verbatim}
+a	b c
+	lead
+x		y
+\end{verbatim}
+\begin{verbatim*}
+a	b c
+\end{verbatim*}
+\verbatiminput{\jobname-tab.txt}
+\verbatiminput*{\jobname-tab.txt}
+\end{document}
