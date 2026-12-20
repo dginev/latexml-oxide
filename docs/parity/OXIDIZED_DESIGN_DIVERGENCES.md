@@ -4496,11 +4496,17 @@ encoding are installed with the persona. The real LuaTeX-detection names (`\dire
 engines' version primitives are never defined outside their persona: they are the probes by which babel, amsmath,
 mathastext, minted2 et al. pick a code path (claiming `\directlua` measured 26 suite tests red). Under the default
 persona `\RequireXeTeX` still installs XeTeX's inter-character setters (`\XeTeXcharclass`, `\XeTeXinterchartoks`,
-`\XeTeXinterchartokenstate`; `iftex_sty.rs:82`, `:111-125`; ex-#220 below).
+`\XeTeXinterchartokenstate`; `iftex_sty.rs:82`, `:111-125`; ex-#220 below). The XeTeX/LuaTeX math-code primitives
+(`\Umathcode` … `\Umathcodenum`) exist only under a Unicode persona or once unicode-math or fontspec, which need one,
+is loaded: amsmath.sty:431,688 tests `\Umathcharnumdef`, and its copy amsmath_iop.sty:432-447 (2302.01695) took the
+Unicode branch under pdfTeX, its `\Umathch@` reading on for a `"` our `\meaning` lacks. After fontspec a raw package's
+Unicode branch (amsmath copies, rmathbr) is taken, as before (row UMATHSIBLINGS). Their assignments, font-table bookkeeping, are absorbed with their full syntax
+(fspdefault.tex:386+, physics2.sty:76-79, fixdif.sty:38-39; repros `backend-persona/umath_primitives_*`).
 **Perl**: one engine identity; `\batchmode`…`\errorstopmode` no-ops; no TU fontmap; no `\directlua`.
 **Code.** `latexml_package/src/package/latexml_sty/mod.rs` (`:1525 set_l3sys_engine`, `:1467
-install_unicode_format_encoding`), `latexml_core/src/state.rs:5405 unicode_engine_profile`, `iftex_sty.rs`,
-`latexml_engine/src/lua_bridge.rs`, `tex_file_io.rs:139` (the `\read` halt).
+install_unicode_format_encoding`), `latex_constructs_rust_only.rs define_unicode_math_primitives`,
+`latexml_core/src/state.rs:5405 unicode_engine_profile`, `iftex_sty.rs`, `latexml_engine/src/lua_bridge.rs`,
+`tex_file_io.rs:139` (the `\read` halt).
 
 - **`luatex`** (user decision 2026-08-31): iftex-level probes (`\iftutex`/`\ifluatex`/`\ifpdftex`…), `\directlua`/
   `\luaescapestring` under their real names (bridged to texlua), `\luatexversion`, the LuaTeX parameter surface
@@ -10589,7 +10595,8 @@ given the call's `[opt]{arg}`; an absent optional argument takes the class's def
 `\lx@annotate@frontmatter*`, `\lx@request@frontmatter@annotation`, `\lx@add@authors*`, `\lx@author@flush/handed/trailing`,
 `\lx@add@creator@rdf`) are inert — each reads its arguments and adds nothing (`\lx@replay@inert`), so a body that calls a
 saved kernel `\author` (authoraftertitle.sty:11-15 `\let\Originalauthor\author`) adds no second author — with `\thanks`,
-`\footnote`, `\footnotemark`, `\label` gobbled, the footnote and equation counters reset after it, no frontmatter
+`\footnote`, `\footnotemark`, `\label` gobbled, the footnote, equation and list-id (`\c@@itemize<r>`: its discarded
+trivlists number no list) counters reset after it, no frontmatter
 sealed by a sectioning command it typesets, the frontmatter queue frozen while it runs (`frontmatter_frozen_for_replay`:
 nothing queued, annotated or removed — a saved kernel `\date` clears before it adds), the `\abstract` given an empty
 argument (its text is the kernel's; a body that typesets it would step counters, uwthesis.cls:805-839), not
@@ -12942,7 +12949,16 @@ read back as `\begin{axp@oldproof}`) are not copies and go through, so apxproof_
 (witness 2502.18805, whose 53 proofs otherwise stayed in the body). Residuals of a kept copy: its head layout, font,
 case and punctuation do not carry (smfart's ` — ` after the head, ijmart's slanted head, isamms's small caps;
 theoretics.cls:418's `\MakeTextUppercase{#1}`, so 1609.05867's "PROOF SKETCH." is "Proof Sketch."), and its end mark is
-the binding's ∎ (theoretics's red `\blacksquare` `\qedsymbol`; a copy that prints no QED gets one). The lock covers the
+the binding's ∎ (theoretics's red `\blacksquare` `\qedsymbol`; a copy that prints no QED gets one). The refused copy's
+begin and end code still run for their effects around the binding's proof, their output and font state discarded
+(`replay_class_environment_begin`/`_end`, sect05.rs, the begin-code replay of #482): asl.cls:5261-5274's
+`\let\oldqedsymbol\qedsymbol` … `\global\let\qedsymbol\oldqedsymbol`, which a proof's
+`\renewcommand\qedsymbol{\oldqedsymbol~(Lemma 2)}` reads (2108.03574; guard
+`perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects`). Unlike an `{abstract}`'s, the begin code
+may take optional parameters alone, given the call's `[opt]` or its default (repro
+`abstract_class_begin_code_with_optional_parameter_stays_out.tex`). The end code first reopens the groups the begin
+code left open, `\begingroup` or `{`, bottom first; an environment it opened other than `{trivlist}` finds no `\@currenvir`
+at its `\end`, and that end code is undone (row REPLAYENDENV; repro `amsthm_proof_copy_end_code_closes_its_begin_groups.tex`). The lock covers the
 names `\proof`/`\endproof` only: a file's `\newtheorem{proof}` after amsthm still defines the `\begin{proof}` that
 `\begin` looks up first and makes a `<theorem>`. Under the raw-class lever 86 papers had lost every proof (smfart 72,
 ijmart 11, smfbook 3; witnesses 1711.11547, 1902.02049, 2108.12000); without the lever the copies in papers' own classes

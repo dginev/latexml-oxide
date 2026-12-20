@@ -1,0 +1,22 @@
+% mechanism: latexml_sty/mod.rs `xetex`/`luatex` options call `define_unicode_math_primitives`: the format's load
+%   defines them only when the profile precedes it (a preload); an option given after the format (here mid-preamble)
+%   must define them itself. Sibling: unicode-catcodes/raw_input_encoding_xetex_option_after_format.tex.
+% witness: synthetic (UMATHPDFTEX)
+% oracle:  xelatex -no-shell-escape, the `\usepackage[xetex]{latexml}` line dropped (latexml.sty is not in TeX Live):
+%          0 errors, "[Unicode branch] [\Umathcode \Umathchardef \Umathcharnumdef \Udelcode \Udelimiter \Uradical
+%          \Umathcodenum ]"
+% engines: rust MAIN1403 = same (defined unconditionally); no-regression guard of the option's call (2026-12-19)
+% expect:  0 errors; the seven primitives defined
+% status:  GREEN (pk/UMATHPDFTEX)
+% preload: none
+% row:     errors 0
+% row:     has `<p>[Unicode branch] [\Umathcode \Umathchardef \Umathcharnumdef \Udelcode \Udelimiter \Uradical \Umathcodenum ]</p>`
+\documentclass{article}
+\usepackage[xetex]{latexml}
+\makeatletter
+\ifx\Umathcharnumdef\@undefined \def\x{pdfTeX branch}\else \def\x{Unicode branch}\fi
+\def\t#1{\ifdefined#1\string#1\space\fi}
+\makeatother
+\begin{document}
+[\x] [\t\Umathcode\t\Umathchardef\t\Umathcharnumdef\t\Udelcode\t\Udelimiter\t\Uradical\t\Umathcodenum]
+\end{document}

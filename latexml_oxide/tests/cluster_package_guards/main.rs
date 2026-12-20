@@ -454,6 +454,9 @@ mod perfect_kernel_batchamspptmat;
 /// of `\split`.
 mod perfect_kernel_batchamssplitrelet;
 mod perfect_kernel_batchamstexw;
+/// AMSTHMCOPYQED: a refused class copy of amsthm's `{proof}` runs its begin and end code for their effects
+/// around the binding's proof (asl.cls's `\oldqedsymbol` save and restore).
+mod perfect_kernel_batchamsthmcopyqed;
 /// AMSTHMEMBED: `\[` carries the `$$` latex.ltx keeps for amsthm's patch, which class copies inlining amsthm 2.20
 /// read; OD #1276.
 mod perfect_kernel_batchamsthmembed;
@@ -713,6 +716,8 @@ mod perfect_kernel_batchinputhline;
 mod perfect_kernel_batchint19;
 mod perfect_kernel_batchint20;
 mod perfect_kernel_batchint23;
+/// INTERTEXTNUM: a display inside an equation group numbers in its own group and leaves `\@eqnsw` to the next row.
+mod perfect_kernel_batchintertextnum;
 mod perfect_kernel_batchinvdag;
 mod perfect_kernel_batchio1;
 mod perfect_kernel_batchio3b;
@@ -887,6 +892,9 @@ mod perfect_kernel_batchnotcancel;
 mod perfect_kernel_batchnulldelim;
 /// NUMBERMATHSYM: a math symbol keeps the `\mathchardef` number it displaces, read where TeX reads an integer (OD #1292).
 mod perfect_kernel_batchnumbermathsym;
+/// OASICSAUTHOR: the lipics/oasics five-part `\author` whose first argument is a comma list of names is a creator per
+/// name, each with the call's affiliations (DG 2026-12-19; 1912.06300).
+mod perfect_kernel_batchoasicsauthor;
 /// OC1: an author call parts at the `\and` its spelling hides (a macro, a wrapper, a `\csname`), the reading cutting
 /// the rehearsed block at its `Sep(And)` events, on each class route (Option C's P1, green before OC1).
 mod perfect_kernel_batchoc1;
@@ -973,6 +981,8 @@ mod perfect_kernel_batchpanic397;
 /// RG1: a `\par` in a text group opened mid-paragraph keeps the paragraph, as Perl's open-brace box.
 /// PARANOIDIN: a confined conversion (an archive input, `--paranoid-input`) reads only from its roots; OD #1183.
 mod perfect_kernel_batchparanoidin;
+/// PASJBIBLABEL: a class whose `\@lbibitem` never typesets the label (pasj) digests it as the entry's data.
+mod perfect_kernel_batchpasjbiblabel;
 mod perfect_kernel_batchpb;
 /// PC3: two false undefined-command Errors of the frontmatter rehearsal — a title-code command after an e-mail
 /// keeps its argument (pazh), a class's own `\email` reads its argument unexpanded (1802.01191); OD #983.
@@ -982,6 +992,9 @@ mod perfect_kernel_batchpc3;
 mod perfect_kernel_batchpdfprim;
 /// PGF1007: calc `\let`s `\real` and `\ratio` to `\relax` only when undefined, so a document's own stands (OD #1007).
 mod perfect_kernel_batchpgf1007;
+/// PGFATFNPT: pgf's `@`-functions scan an operand as `#1pt\relax`, so a `\@gobbletwo` ending it takes the `pt`
+/// (KNOWN_PERL_ERRORS 1500).
+mod perfect_kernel_batchpgfatfnpt;
 /// PGFFIX: a pgf picture's box carries pgfsys's trim kerns; pgfmath reduces at a `)` with no `(` and goes on
 /// (KNOWN_PERL_ERRORS #1484, #1485).
 mod perfect_kernel_batchpgffix;

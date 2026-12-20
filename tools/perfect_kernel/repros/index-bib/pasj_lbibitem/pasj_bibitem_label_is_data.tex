@@ -1,0 +1,16 @@
+% witness: 2311.01721 (pasj01.cls:1620-1645): the class's `\@lbibitem` parses the label for the `.aux` and calls
+%          `\item[]`, so TeX never typesets `{M{\u}ller}` (an accent whose argument is the `}`); pasj01.cls beside is a
+%          stand-in of the class's `\bibitem`
+% oracle:  pdflatex (2 passes, the stand-in class) 0 errors; the entry prints no label
+% engines: rust MAIN1403 2 Errors (Argument of \lxaccentu has an extra }; Paragraph ended before \lxaccentu was
+%          complete): sect11.rs `\lx@bibitem` typesets the kernel's `\@biblabel` form of the label; 0.8.0 0 Errors
+% expect:  0 errors, 1 warning (the extra } taken as the argument, naming the entry); the label kept as the entry's tag
+% status:  RED (MAIN1403) -> GREEN (PASJBIBLABEL)
+% preload: ar5iv.sty
+\documentclass{pasj01}
+\begin{document}
+Text.
+\begin{thebibliography}{9}
+\bibitem[{{Endres} {et~al.}(2016){Endres}, \& {M{\u}ller}}]{Endres16} {Endres}, C.~P., 2016, J.
+\end{thebibliography}
+\end{document}

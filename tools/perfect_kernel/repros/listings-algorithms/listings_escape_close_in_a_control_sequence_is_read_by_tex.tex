@@ -1,0 +1,56 @@
+% witness: 2107.07104 (`$\$$` under mathescape: base 44 Errors; also 1807.06702, 1907.04898, 2102.08207)
+% oracle:  pdflatex 0 errors: "cd $HOME/x", "a 5$ b", "n ‖v‖ m", "p a q {c} r", "s t{u} w", "y = 1; // cost $5 z",
+%          "calculate 50%x", "p ar s", "w \a b", "Inline k $ l end." — the close is active while TeX reads the escape
+%          (lstmisc.sty:310-330, :349-352), so a control sequence (`\$`, `\|`, `\\`, `\%`) or a `%` comment holding it
+%          does not end it
+% engines: rust base (MAIN1403) = 8 errors, the escapes split at `\$`, `\|`; Perl 0.8.8 splits at the first close
+%          (listings.sty.ltxml:1395; KPE 1501): 17 errors on the first listing alone
+% expect:  0 errors, 0 warnings; each listing one whole line; the last (`\$` outside an escape is code) is out of scope
+% status:  RED (MAIN1403) -> GREEN (LSTMATHESCDOLLAR: listings_sty.rs `lst_escape_close`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<listingline `
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_identifier" xml:id="lstnumberx1.1">cd</text><text class="ltx_lst_space" xml:id="lstnumberx1.2"> </text><text xml:id="lstnumberx1.3"><Math mode="inline" tex="\mathdollar" text="$" xml:id="lstnumberx1.m1"> <XMath xml:id="lstnumberx1.m1.1"> <XMTok role="UNKNOWN">$</XMTok> </XMath> </Math></text><text class="ltx_lst_identifier" xml:id="lstnumberx1.4">HOME</text>/<text class="ltx_lst_identifier" xml:id="lstnumberx1.5">x</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx2"><text class="ltx_lst_identifier" xml:id="lstnumberx2.1">a</text><text class="ltx_lst_space" xml:id="lstnumberx2.2"> </text><text font="bold" xml:id="lstnumberx2.3">5$</text><text class="ltx_lst_space" xml:id="lstnumberx2.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx2.5">b</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx3"><text class="ltx_lst_identifier" xml:id="lstnumberx3.1">n</text><text class="ltx_lst_space" xml:id="lstnumberx3.2"> </text><text xml:id="lstnumberx3.3"><Math mode="inline" tex="\|v\|" text="norm@(v)" xml:id="lstnumberx3.m1"> <XMath xml:id="lstnumberx3.m1.2"> <XMDual xml:id="lstnumberx3.m1.2.1"> <XMApp xml:id="lstnumberx3.m1.2.1.1"> <XMTok meaning="norm"/> <XMRef idref="lstnumberx3.m1.1" xml:id="lstnumberx3.m1.2.1.1.2"/> </XMApp> <XMWrap xml:id="lstnumberx3.m1.2.1.2"> <XMTok name="||" role="OPEN">‖</XMTok> <XMTok font="italic" role="UNKNOWN" xml:id="lstnumberx3.m1.1">v</XMTok> <XMTok name="||" role="CLOSE">‖</XMTok> </XMWrap> </XMDual> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx3.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx3.5">m</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx4"><text class="ltx_lst_identifier" xml:id="lstnumberx4.1">p</text><text class="ltx_lst_space" xml:id="lstnumberx4.2"> </text><text xml:id="lstnumberx4.3"><Math mode="inline" tex="a\\&#10;" text="a" xml:id="lstnumberx4.m1"> <XMath xml:id="lstnumberx4.m1.1"> <XMTok font="italic" role="UNKNOWN">a</XMTok> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx4.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx4.5">q</text><text class="ltx_lst_space" xml:id="lstnumberx4.6"> </text><text xml:id="lstnumberx4.7"><Math mode="inline" tex="\{c\}" text="set@(c)" xml:id="lstnumberx4.m2"> <XMath xml:id="lstnumberx4.m2.2"> <XMDual xml:id="lstnumberx4.m2.2.1"> <XMApp xml:id="lstnumberx4.m2.2.1.1"> <XMTok meaning="set"/> <XMRef idref="lstnumberx4.m2.1" xml:id="lstnumberx4.m2.2.1.1.2"/> </XMApp> <XMWrap xml:id="lstnumberx4.m2.2.1.2"> <XMTok role="OPEN" stretchy="false">{</XMTok> <XMTok font="italic" role="UNKNOWN" xml:id="lstnumberx4.m2.1">c</XMTok> <XMTok role="CLOSE" stretchy="false">}</XMTok> </XMWrap> </XMDual> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx4.8"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx4.9">r</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx5"><text class="ltx_lst_identifier" xml:id="lstnumberx5.1">s</text><text class="ltx_lst_space" xml:id="lstnumberx5.2"> </text><text xml:id="lstnumberx5.3"><text font="italic" xml:id="lstnumberx5.3.1">t</text>{<text font="italic" xml:id="lstnumberx5.3.2">u</text>}</text><text class="ltx_lst_space" xml:id="lstnumberx5.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx5.5">w</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx6"><text class="ltx_lst_identifier" xml:id="lstnumberx6.1">y</text><text class="ltx_lst_space" xml:id="lstnumberx6.2"> </text>=<text class="ltx_lst_space" xml:id="lstnumberx6.3"> </text>1;<text class="ltx_lst_space" xml:id="lstnumberx6.4"> </text><text class="ltx_lst_comment" font="italic" xml:id="lstnumberx6.5">//<text class="ltx_lst_space" xml:id="lstnumberx6.5.1"> </text>cost<text class="ltx_lst_space" xml:id="lstnumberx6.5.2"> </text><text xml:id="lstnumberx6.5.3"><Math mode="inline" tex="\mathdollar 5" text="$ * 5" xml:id="lstnumberx6.m1"> <XMath xml:id="lstnumberx6.m1.1"> <XMApp xml:id="lstnumberx6.m1.1.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok role="UNKNOWN">$</XMTok> <XMTok meaning="5" role="NUMBER">5</XMTok> </XMApp> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx6.5.4"> </text>z</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx7"><text class="ltx_lst_identifier" xml:id="lstnumberx7.1">calc</text><text xml:id="lstnumberx7.2">ulate 50%</text><text class="ltx_lst_identifier" xml:id="lstnumberx7.3">x</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx8"><text class="ltx_lst_identifier" xml:id="lstnumberx8.1">p</text><text class="ltx_lst_space" xml:id="lstnumberx8.2"> </text><text xml:id="lstnumberx8.3"><Math mode="inline" tex="ar" text="a * r" xml:id="lstnumberx8.m1"> <XMath xml:id="lstnumberx8.m1.1"> <XMApp xml:id="lstnumberx8.m1.1.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok font="italic" role="UNKNOWN">r</XMTok> </XMApp> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx8.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx8.5">s</text></listingline>`
+% row:     has `<listingline xml:id="lstnumberx9"><text class="ltx_lst_identifier" xml:id="lstnumberx9.1">w</text><text class="ltx_lst_space" xml:id="lstnumberx9.2"> </text>\<text xml:id="lstnumberx9.3"><Math mode="inline" tex="a" text="a" xml:id="lstnumberx9.m1"> <XMath xml:id="lstnumberx9.m1.1"> <XMTok font="italic" role="UNKNOWN">a</XMTok> </XMath> </Math></text><text class="ltx_lst_space" xml:id="lstnumberx9.4"> </text><text class="ltx_lst_identifier" xml:id="lstnumberx9.5">b</text></listingline>`
+% row:     has `<text class="ltx_lstlisting" xml:id="p1.10.1"><text class="ltx_lst_identifier" xml:id="p1.10.1.1">k</text><text class="ltx_lst_space" xml:id="p1.10.1.2"> </text><text xml:id="p1.10.1.3"><Math mode="inline" tex="\mathdollar" text="$" xml:id="p1.m1"> <XMath xml:id="p1.m1.1"> <XMTok role="UNKNOWN">$</XMTok> </XMath> </Math></text><text class="ltx_lst_space" xml:id="p1.10.1.4"> </text><text class="ltx_lst_identifier" xml:id="p1.10.1.5">l</text></text>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[mathescape]
+cd $\$$HOME/x
+\end{lstlisting}
+\begin{lstlisting}[escapechar=\$]
+a $\textbf{5\$}$ b
+\end{lstlisting}
+\begin{lstlisting}[escapechar=|]
+n |$\|v\|$| m
+\end{lstlisting}
+\begin{lstlisting}[mathescape]
+p $a\\$ q $\{c\}$ r
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={(*}{*)}]
+s (*\textit{t\{u\}}*) w
+\end{lstlisting}
+\begin{lstlisting}[language=C,mathescape]
+y = 1; // cost $\$5$ z
+\end{lstlisting}
+\begin{lstlisting}[escapechar=\%]
+calc%ulate 50\%%x
+\end{lstlisting}
+\begin{lstlisting}[mathescape]
+p $a % $ q
+r$ s
+\end{lstlisting}
+\begin{lstlisting}[mathescape]
+w \$a$ b
+\end{lstlisting}
+Inline \lstinline[mathescape]|k $\$$ l| end.
+\end{document}
