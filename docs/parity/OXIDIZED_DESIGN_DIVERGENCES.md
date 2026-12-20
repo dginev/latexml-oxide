@@ -25959,7 +25959,8 @@ row, `border="b l r t"`; mid-row `a & \input{rows_mid}\hline`, `\cline{1-2}`, bo
   article (:136, the copy 0908.0069 ships) and keeps longtable's check, so `aastex_cls.rs` sets
   `lx@revtex@longtable@by@class` before it loads the REVTeX binding, and `switch_longtable` returns.
 - aa.cls is two-column unless `onecolumn` or `referee` (v7.0 :57, :91, :1334-1345, 1402.5526's copy; v9.1 :70-77,
-  :170-176, :190, 2509.20613's), and sets every long table in one column, `\onecolumn#2\twocolumn`: v5-v7's
+  :170-176, :190, 2509.20613's; v8+ `referee` with a last `twocolumn` is two-column, TXWD), and sets every long table
+  in one column, `\onecolumn#2\twocolumn`: v5-v7's
   `\longtab{N}{…}`/`\longtabL{N}{…}` in place and `\onllongtab{N}{…}`/`\onllongtabL{N}{…}` at the document's end
   (v6.1 :931-940, 0801.4139's; v7.0 :958-965), v8.1's `\onllongtab{…}` (`\onllongfloat`) and `{longtab}` environment
   (`{Longtab}`, 1403.1122's :1372-1414), v9.1's `\longtab[…]{…}` (`\aalongfloat`, :1280-1299). The bindings do the
@@ -29426,30 +29427,14 @@ A two-column bound class that declares no page and keeps the kernel's 345pt is n
 known (quantumarticle's: TeX Live 2025's pdflatex cannot set the 2022 class), so the registers keep the text width and
 one `Info:page:twocolumn` line names the class; such classes are declared one by one from pdflatex's values.
 
-TXWD (DG 2026-12-18): a one-column declared page is the registers too, so every box and region reads the class's page:
-IEEEtran `onecolumn` 516pt (IEEEtran.cls:1734-1811, a draft option the paper less 2in), mnras `onecolumn` 508pt
-(mnras.cls:606-610 `\SFB@measure 508pt`), and the classes that now declare one: amsart, amsproc and amsbook 360pt
-(amsart.cls:231-232, amsbook.cls:202-203; amsbook's `twocolumn` 175pt columns too, :122-123); REVTeX's type size
-(`revtex4_page`: aps10pt4-2.rtx:114-115 510pt in two of 246pt, aps11pt/aps12pt4-2.rtx:119-120 468pt in two of 229pt,
-`preprint`, `manuscript`, `checkin` and `aip`'s default 12pt, `reprint` 10pt; revtex4-1/4-2 read the options as given,
-revtex4 in their declaration order), where `[12pt]` read article's 390pt; AASTeX 7.0.1 (aastex701.cls:7168-7169, :12664,
-`modern` :13294) 513.117pt in two of 242.267pt, `modern` 433.62pt in two of 202.518pt — two-column from the class on
-under `twocolumn`/`preprint2` (TeX from the first `\section`, :7605-7608), as acmart; AASTeX 6.x the same page
-(aastex61/62/63/631.cls: aastex631.cls:594-595, :6275, `modern` :6886), two-column where the last declared of
-`manuscript`, `preprint`, `preprint2`, `modern`, `twocolumn` (:164-181) is `preprint2` or `twocolumn`, and aastex6.cls
-(:451-452, :5492) without `modern`, its `onecolumn` (:145) last — a 6+ class a paper ships as `aastex.cls` by the
-class its `\ProvidesClass` declares (`aastex62`, `aastex63`; `aastex` is aastex6.cls:85), only its file name lacking
-the version; mnras `referee` 468pt in one column (mnras.cls:83-86, :616-617 `39pc`) unless a `twocolumn` given with it
-(geometry, :117, reads it from the class options: two of 224pt), `landscape` 682pt in two of 331pt (:612-615); aa
-`referee` 392.64803pt in one column whatever the other options (aa.cls v7.0 :1334-1338, v9.1 :160-180); extarticle, extreport and extbook their size file's
-(`declare_extsizes_page`, size14.clo:61-78: 390pt at 12pt, 430pt at 14pt, 469pt in two of 229.5pt under `twocolumn`).
-The one-column pages declared before are the registers too: emulateapj `onecolumn` 513.117pt (pdflatex), AASTeX 5.x
-469.755pt (aastex.cls 5.2:597; `perfect_kernel_batch64::aastex5_*`), aa, mn2e, iopart, ieeeconf and REVTeX 3 as their
-bindings cite them (their class files are not in TeX Live 2025). Under geometry in one column the flow is now the
-class's page (OD #99; pdflatex geometry's: `[onecolumn]{IEEEtran}` with `margin=1in` 516pt here, 469.75502pt in TeX).
-Not declared: aastex7.cls (not in TeX Live 2025), quantumarticle (above). Kept difference: aa v9.1's
-`[referee,twocolumn]` is two columns of 190.63347pt in pdflatex (its geometry reads `twocolumn`), v7.0's one column;
-the binding declares one column for every version. Guards `perfect_kernel_batchtxwd::*`.
+TXWD (DG 2026-12-18): a one-column declared page is the registers too, each pdflatex's: IEEEtran `onecolumn` 516pt
+(IEEEtran.cls:1734-1811); mnras 508pt (:606-610), `referee` 468pt (:83-86, :616-617; with `twocolumn` two of 224pt,
+geometry :117), `landscape` 682pt in two of 331pt (:612-615); amsart/amsproc/amsbook 360pt (amsart.cls:231-232,
+amsbook.cls:202-203); REVTeX by type size (`revtex4_page`: 510pt at 10pt, 468pt at 11/12pt, `preprint`, `aip`); AASTeX
+7.0.1 and 6.x 513.117pt, `modern` 433.62pt (aastex701.cls:7168-7169, :13294; aastex631.cls:594-595, :6886), two columns
+by the last declared column option (:164-181; aastex6.cls:145), a shipped `aastex.cls` by its `\ProvidesClass`; AASTeX
+5.x `twocolumn` two of 229.877pt (aastex.cls 5.2:115-116); aa `referee` 392.648pt (v7.0 :1334-1338; v8+ or no copy with
+`twocolumn` two of 190.633pt); extsizes by size file (size14.clo:61-78). Guards `perfect_kernel_batchtxwd::*`.
 
 MULTICOLGEOM: `{multicols}{n}` sets `\hsize`, `\linewidth` and `\columnwidth` to its column in the environment's group
 (multicol.sty:286-291: the line less (n-1)`\columnsep`, divided by n; pdflatex 109.75pt in a two-column article), its

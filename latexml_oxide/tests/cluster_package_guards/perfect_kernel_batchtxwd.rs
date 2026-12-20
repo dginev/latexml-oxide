@@ -346,9 +346,10 @@ fn a_shipped_aastex6x_page_follows_its_declared_class() {
 }
 
 /// `referee` sets the page one column and narrower: mnras 468pt (mnras.cls:83-86, :616-617), two 224pt columns where a
-/// `twocolumn` is given with it (geometry reads it, :117); mnras `landscape` 682pt in two of 331pt; aa 392.648pt one
-/// column with `twocolumn` too (v7.0 :1334-1338, v9.1 :160-180). Red (62432f501aa: mnras 508pt in two of 244pt, aa
-/// 523.531pt in two of 256.075pt). Repro class-bindings/referee_page_is_one_column.
+/// `twocolumn` is given with it (geometry reads it, :117); mnras `landscape` 682pt in two of 331pt; aa 392.648pt, where a
+/// v8+ aa.cls (or none) with a last `twocolumn` is two columns of 190.633pt (v8.3 :160-180, :193) and a v7 one stays one
+/// column (v7.0 :1334-1338). Red (62432f501aa: mnras 508pt in two of 244pt, aa 523.531pt in two of 256.075pt; e96d238feae:
+/// aa `[referee,twocolumn]` one column of 392.648pt). Repro class-bindings/referee_page_is_one_column.
 #[test]
 fn a_referee_page_is_one_column() {
   let tex = repro!("class-bindings/referee_page_is_one_column.tex");
@@ -362,7 +363,7 @@ fn a_referee_page_is_one_column() {
     (r"\documentclass[referee]{aa}", ("392.64803", "392.64803")),
     (
       r"\documentclass[referee,twocolumn]{aa}",
-      ("392.64803", "392.64803"),
+      ("190.63347", "392.64803"),
     ),
   ];
   for (class_line, (column, text)) in cases {
@@ -371,6 +372,80 @@ fn a_referee_page_is_one_column() {
       vec![
         row("body", column, column, text),
         row("sec", column, column, text)
+      ],
+      "{class_line}"
+    );
+  }
+  // A shipped aa.cls decides by its version: v8+ names the flag `\ifaa@referee`, v5-v7 `\if@referee` (abridged
+  // copies; pdflatex on 1201.4282's v7.0, 1510.07016's v8.3 and 2609.02726's v9.4).
+  let copy = |flag: &str| {
+    format!(
+      "\\NeedsTeXFormat{{LaTeX2e}}\n\\ProvidesClass{{aa}}\n\\newif\\if{flag}\n\\DeclareOption{{referee}}{{\\{flag}true}}\n\
+       \\DeclareOption{{twocolumn}}{{}}\n\\DeclareOption{{onecolumn}}{{}}\n\\ProcessOptions\n\\LoadClass{{article}}\n"
+    )
+  };
+  for (flag, class_line, (column, text)) in [
+    (
+      "@referee",
+      r"\documentclass[referee,twocolumn]{aa}",
+      ("392.64803", "392.64803"),
+    ),
+    (
+      "aa@referee",
+      r"\documentclass[twocolumn,referee]{aa}",
+      ("190.63347", "392.64803"),
+    ),
+  ] {
+    let (log, xml) = convert_files_with(
+      &with_class(tex, class_line),
+      &[("aa.cls", &copy(flag))],
+      Some(PRELOAD),
+    );
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, 0),
+      "{flag} {class_line}: {log}"
+    );
+    assert_eq!(
+      sites(&xml),
+      vec![
+        row("body", column, column, text),
+        row("sec", column, column, text)
+      ],
+      "{flag} {class_line}"
+    );
+  }
+}
+
+/// AASTeX 5.x passes a `twocolumn` to article after its `onecolumn` (aastex.cls 5.2:115-116, 0908.0069's copy): two
+/// columns of 229.877pt (article's 10pt `\columnsep`) in 469.755pt, in either order; `preprint2` keeps its 216.81pt
+/// (:2035 `\columnsep{0.5in}`). A shipped 5.x copy (abridged, no `\gridline`); pdflatex on the paper's. Red
+/// (e96d238feae: one column of 469.755pt).
+#[test]
+fn an_aastex5_twocolumn_page_is_two_columns() {
+  let tex = repro!("class-bindings/referee_page_is_one_column.tex");
+  let copy = "\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesClass{aastex}\n\\DeclareOption{preprint2}{\\@twocolumntrue}\n\
+              \\DeclareOption*{\\PassOptionsToClass{\\CurrentOption}{article}}\n\\ProcessOptions\\relax\n\
+              \\LoadClass{article}\n";
+  for (class_line, column) in [
+    (r"\documentclass[onecolumn,twocolumn]{aastex}", "229.87749"),
+    (r"\documentclass[twocolumn,preprint2]{aastex}", "216.81"),
+  ] {
+    let (log, xml) = convert_files_with(
+      &with_class(tex, class_line),
+      &[("aastex.cls", copy)],
+      Some(PRELOAD),
+    );
+    assert_eq!(
+      (error_count(&log), warning_count(&log)),
+      (0, 0),
+      "{class_line}: {log}"
+    );
+    assert_eq!(
+      sites(&xml),
+      vec![
+        row("body", column, column, "469.75499"),
+        row("sec", column, column, "469.75499")
       ],
       "{class_line}"
     );

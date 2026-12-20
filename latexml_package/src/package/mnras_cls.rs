@@ -12,12 +12,9 @@ LoadDefinitions!({
   // mnras.cls is no stand-in (author_files.rs), so no copy is read either way.
   note_stand_in_file("mn");
   mn_cls::load_definitions()?;
-  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): mnras.cls's, as
-  // pdflatex gives it — 508pt in two 244pt columns, one column under `onecolumn` — where the `mn` → article chain
-  // keeps article's one-column `\if@twocolumn`, which is mnras.cls's (:46 `\@twocolumntrue`, :49-50 the options).
-  // Witness 1902.04580 Figs. `referee` sets one column 39pc wide (:83-86, :616-617), `landscape` the 682pt text height
-  // (:612-615); a `twocolumn` or `onecolumn` given with them decides the columns, as geometry, loaded after (:117),
-  // reads it from the class options too: `[twocolumn,referee]` is two 224pt columns.
+  // The panel page (`declare_panel_page`), pdflatex's: 508pt in two of 244pt (:46, :49-50; 1902.04580), `referee` one of
+  // 39pc (:83-86, :616-617), `landscape` 682pt (:612-615); a last `twocolumn`/`onecolumn` decides the columns, as
+  // geometry (:117) reads it: `[twocolumn,referee]` is two of 224pt. The flag is set here: `mn` → article leaves it off.
   let given = given_class_options();
   let referee = given.iter().any(|option| option == "referee");
   let twocolumn = match last_class_option(&["onecolumn", "twocolumn"]) {

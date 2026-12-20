@@ -2,7 +2,9 @@ use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
 use crate::{
   prelude::*,
-  shipped_class::{class_text_loads, shipped_class_loads_or, shipped_class_text},
+  shipped_class::{
+    class_code_contains, class_text_loads, shipped_class_loads_or, shipped_class_text,
+  },
 };
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
@@ -53,20 +55,26 @@ LoadDefinitions!({
   });
   ProcessOptions!();
   LoadClass!("article");
-  // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): aa.cls's, as
-  // pdflatex gives it — 523.531pt in two 256.075pt columns, one column under `onecolumn`. Witness 1510.07016.
-  // `referee` sets one column three quarters as wide, 392.648pt, whatever the other options (v9.1 :160-180
-  // `\aa@twocolumnfalse`, `0.75\aa@fullwidth`; v7.0 :1334-1338 `0.75\textwidth`, `\onecolumn`), as the flag below.
-  if given_class_options().iter().any(|option| option == "referee") {
+  // The panel page (`declare_panel_page`), pdflatex's: 523.531pt in two columns of 256.075pt,
+  // one column under `onecolumn` (1510.07016). `referee`: 392.648pt (v7.0 :1334-1338 `0.75\textwidth`); a v8+ copy, or
+  // none, with a last `twocolumn` in two of 190.633pt (v8.3 :160-180, :193 geometry reads it; 2609.02726's v9.4).
+  let referee = given_class_options().iter().any(|option| option == "referee");
+  let v8_plus = shipped_class_text("aa")?.is_none_or(|text| class_code_contains(&text, "\\ifaa@referee"));
+  let referee_twocolumn = referee && v8_plus && last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn");
+  if referee_twocolumn {
+    declare_panel_page(190.63347, 392.64803, true)?;
+  } else if referee {
     declare_panel_page(392.64803, 392.64803, false)?;
   } else {
     declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"))?;
   }
-  // Its column flag: two columns unless `onecolumn` or `referee` (v7.0 :57, :91 `\ExecuteOptions{…twocolumn…}`,
-  // :1334-1345 `\if@referee\onecolumn…\else\if@onecolumn\onecolumn\else\twocolumn`; v9.1 :70-77, :170-176, :190
-  // geometry's `twocolumn`), which longtable's check reads (OD #1197).
+  // Its column flag, which longtable's check reads (OD #1197): v7.0 :57, :91, :1334-1345 `\if@referee\onecolumn…\else
+  // \if@onecolumn\onecolumn\else\twocolumn`; v8.3 :75-82, :179, geometry's `twocolumn` (:193).
   RawTeX!(r"\if@referee\global\@twocolumnfalse\else\if@onecolumn\global\@twocolumnfalse
 \else\global\@twocolumntrue\fi\fi");
+  if referee_twocolumn {
+    RawTeX!(r"\global\@twocolumntrue");
+  }
   // (amsmath's packages loaded before aa_support's amsmath: `amsmath_sty::amsmath_loaded_beyond_original` below)
   let ams_not_loaded_before = amsmath_sty::amsmath_packages_not_loaded();
   RequirePackage!("aa_support");

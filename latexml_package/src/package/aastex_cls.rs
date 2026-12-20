@@ -114,10 +114,9 @@ LoadDefinitions!({
   //   `twocolumn` (witness 2605.22754);
   // - aastex6.cls (:451-452, :5492, options :136-145): `manuscript`, `preprint`, `preprint2`, `twocolumn`,
   //   `onecolumn`; it has no `modern`.
-  // A 6+ class a paper ships as `aastex.cls` lacks the version only in its file name: its options are those of the
-  // class it declares (`\ProvidesClass{aastex62}`: 1810.04684 and 2010.06977's :84; `aastex63`: 2103.01741's :83),
-  // aastex6's where it declares `aastex` (aastex6.cls:85). aastex7.cls is not in TeX Live 2025: its rows follow the
-  // registers.
+  // A 6+ copy shipped as `aastex.cls` takes the options of the class it declares (`\ProvidesClass{aastex62}`:
+  // 1810.04684 and 2010.06977's :84; `aastex63`: 2103.01741's :83), aastex6's for `aastex` (aastex6.cls:85).
+  // aastex7.cls, not in TeX Live 2025, keeps the registers.
   let declared = (requested == "aastex" && aastex6_plus && !is_document_class("emulateapj"))
     .then(|| class_copy.as_deref().and_then(provided_class))
     .flatten();
@@ -160,19 +159,17 @@ LoadDefinitions!({
   // emulateapj.cls:1011), where the REVTeX binding's are Roman (revtex4_support_sty.rs `\thetable`): 0709.1471's
   // "Table 1" and its `\ref`s, "I" without this.
   RawTeX!(r"\def\thetable{\arabic{table}}");
-  // AASTeX 5.x's page (aastex.cls 5.2:597 `\setlength\textwidth{6.5in}`, 0908.0069's copy; :104 `preprint2` sets two
-  // columns, :2035 `\columnsep{0.5in}`), as pdflatex gives it: 469.755pt, in two 216.81pt columns under `preprint2`
-  // (the last declared of `manuscript`, `preprint`, `preprint2`). The registers' 345pt read as the page set its floats
-  // against a line 0.73 of the PDF's.
-  // Its column flag likewise: `preprint2` (and `aas2pp4`, its alias, :107) sets `\@twocolumntrue` (:104, again in
-  // `\aas@preprint2` at the class's end, :2024-2028, after article's `onecolumn`), which longtable's check reads (OD
-  // #1197); its `\appendix` is set in one column (:1096-1098).
+  // AASTeX 5.x's page, pdflatex's (aastex.cls 5.2:597 `6.5in`, 0908.0069's copy): 469.755pt, in two of 216.81pt under
+  // `preprint2` or `aas2pp4` (:104, :107, :2024-2035 `\columnsep{0.5in}`), else of 229.877pt under a `twocolumn`, which
+  // :115-116 pass to article after its `onecolumn`. The column flag too, which longtable's check reads (OD #1197).
   if aastex5 {
     let substyle = last_declared_class_option(&[
       "manuscript", "preprint", "preprint2", "aasms4", "aaspp4", "aas2pp4", "aj_pt4", "apjpt4",
     ]);
-    let twocolumn = matches!(substyle, Some("preprint2" | "aas2pp4"));
-    declare_panel_page(if twocolumn { 216.81 } else { 469.75499 }, 469.75499, twocolumn)?;
+    let preprint2 = matches!(substyle, Some("preprint2" | "aas2pp4"));
+    let twocolumn = preprint2 || given_class_options().iter().any(|option| option == "twocolumn");
+    let column = if preprint2 { 216.81 } else if twocolumn { 229.87749 } else { 469.75499 };
+    declare_panel_page(column, 469.75499, twocolumn)?;
     if twocolumn {
       RawTeX!(r"\global\@twocolumntrue");
     }
