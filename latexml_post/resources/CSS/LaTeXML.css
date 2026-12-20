@@ -663,14 +663,15 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
   .ltx_note:has(> .ltx_note_mark > button:focus-visible)
     > .ltx_note_outer > .ltx_note_content[popover]:not(:popover-open) { display:none; } }
 /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1327, PR 1354's print rules): a footnote prints its text in
-   brackets after its mark, as ar5iv-css's print.css does; the content's copy of the mark and its number tag stay out. */
+   brackets after its mark, as ar5iv-css's print.css does; the content's mark copy, number tag and type label stay out. */
 @media print {
   :is(.ltx_role_footnote, .ltx_role_footnotetext):has(> .ltx_note_outer > .ltx_note_content[popover]) { display:inline; }
   :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] {
     display:inline; position:static; max-width:none; max-height:none; overflow:visible;
     font-size:inherit; margin:0; padding:0; border:0; background:none; box-shadow:none; }
   :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] > .ltx_note_mark,
-  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] .ltx_tag_note {
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] .ltx_tag_note,
+  :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover] > .ltx_note_type {
     display:none; }
   :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]::before { content:" ["; }
   :is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]::after { content:"]"; }
