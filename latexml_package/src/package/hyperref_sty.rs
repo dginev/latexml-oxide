@@ -2641,9 +2641,10 @@ pub fn define_hypersetup() -> Result<()> {
 pub fn define_hyper_links() -> Result<()> {
   DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv");
   // Perl L211-215: 2 argument form \hyperref[label]{text}
+  // `sizer => '#2'` (Perl L216, L234 for `\hyperlink`): the link is as wide as its text, not text plus label.
   DefConstructor!("\\hyperref@@ii OptionalSemiverbatim {}",
   "<ltx:ref labelref='#label'>#2</ltx:ref>",
-  bounded => true, enter_horizontal => true,
+  bounded => true, enter_horizontal => true, sizer => "#2",
   properties => sub[args] {
     let label = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     Ok(stored_map!("label" => clean_label(&label, None).into_owned()))
@@ -2681,6 +2682,7 @@ pub fn define_hyper_links() -> Result<()> {
   "<ltx:ref idref='#id'>#2</ltx:ref>",
   enter_horizontal => true,
   bounded => true,
+  sizer => "#2",
   properties => sub[args] {
     let name = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     Ok(stored_map!("id" => clean_id(&name)))

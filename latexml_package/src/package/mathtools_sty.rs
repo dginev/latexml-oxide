@@ -199,7 +199,8 @@ LoadDefinitions!({
   // cycle 88 acmart affiliation fields, etc.). Match Perl on the flag.
   DefConstructor!("\\mathmbox{}", "#1", enter_horizontal => true);
 
-  // \mathllap — zero-width math overlap (left): xoffset = -width
+  // \mathllap — zero-width math overlap (left): xoffset = -width. The width is a Dimension, as Perl
+  // mathtools.sty.ltxml:80-94 `setWidth(Dimension(0))`: a String "0pt" is no width to the sizer (an xymatrix column).
   DefConstructor!("\\mathllap[]{}",
     "<ltx:XMArg width='0pt' ?#xoffset(xoffset='#xoffset')>#2</ltx:XMArg>",
     after_digest => sub[whatsit] {
@@ -207,13 +208,13 @@ LoadDefinitions!({
         let neg = w.negate();
         whatsit.set_property("xoffset", Stored::String(pin(neg.to_attribute())));
       }
-      whatsit.set_width(Stored::String(pin!("0pt")));
+      whatsit.set_width(Dimension(0));
     });
   // \mathrlap — zero-width math overlap (right): no xoffset needed
   DefConstructor!("\\mathrlap[]{}",
     "<ltx:XMArg width='0pt' ?#xoffset(xoffset='#xoffset')>#2</ltx:XMArg>",
     after_digest => sub[whatsit] {
-      whatsit.set_width(Stored::String(pin!("0pt")));
+      whatsit.set_width(Dimension(0));
     });
   // \mathclap — zero-width math overlap (center): xoffset = -0.5 * width
   DefConstructor!("\\mathclap[]{}",
@@ -223,7 +224,7 @@ LoadDefinitions!({
         let half_neg = w.multiply(Float::new_f64(-0.5));
         whatsit.set_property("xoffset", Stored::String(pin(half_neg.to_attribute())));
       }
-      whatsit.set_width(Stored::String(pin!("0pt")));
+      whatsit.set_width(Dimension(0));
     });
 
   // latex.ltx:16409 `\DeclareRobustCommand\clap[1]{\hb@xt@\z@{\hss#1\hss}}`, which mathtools.sty:1539

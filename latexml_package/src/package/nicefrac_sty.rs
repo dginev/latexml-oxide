@@ -49,6 +49,7 @@ LoadDefinitions!({
        <ltx:XMArg>#2</ltx:XMArg>\
      </ltx:XMApp>",
     alias => "\\nicefrac",
+    sizer => latexml_engine::tex_math::frac_sizer_of(1, 2), // Perl nicefrac.sty.ltxml:52
     after_digest => sub[whatsit] {
       let style = lookup_font()
         .and_then(|f| f.get_mathstyle().map(|s| s.to_string()))

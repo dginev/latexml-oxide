@@ -341,6 +341,32 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
   Ok((w, h, d))
 }
 
+/// [`frac_sizer`] over a constructor's arguments `num` and `den` (1-based, as `get_arg`): Perl's
+/// `sizer => sub { fracSizer($_[0]->getArg(1), $_[0]->getArg(2)); }` (latex_constructs.pool.ltxml:2411).
+pub fn frac_sizer_of(num: usize, den: usize) -> Option<definition::SizingClosure> {
+  Some(Rc::new(move |w: &Whatsit| {
+    match (w.get_arg(num), w.get_arg(den)) {
+      (Some(top), Some(bottom)) => frac_sizer(top, bottom),
+      _ => Ok(Default::default()),
+    }
+  }))
+}
+
+/// [`frac_sizer`] over the digested `top` and `bottom` properties an `afterDigest` attaches: Perl's
+/// `fracSizer($_[0]->getProperty('top'), $_[0]->getProperty('bottom'))` (TeX_Math.pool.ltxml:1126).
+pub fn frac_sizer_of_properties() -> Option<definition::SizingClosure> {
+  Some(Rc::new(|w: &Whatsit| {
+    let part = |key: &str| match w.get_property(key).as_deref() {
+      Some(Stored::Digested(d)) => Some(d.clone()),
+      _ => None,
+    };
+    match (part("top"), part("bottom")) {
+      (Some(top), Some(bottom)) => frac_sizer(&top, &bottom),
+      _ => Ok(Default::default()),
+    }
+  }))
+}
+
 /// Size of a nucleus with stacked `\limits` scripts, as tex.web §750-751 `make_op` sets it: the widest of the three,
 /// the base's height plus the stacked superscript, its depth plus the stacked subscript. `big_op_spacing1`-`5` are
 /// cmex10's (0.111112, 0.166667, 0.2, 0.6, 0.1 em) at the base's size; the italic-correction shift and the axis
@@ -1780,28 +1806,8 @@ LoadDefinitions!({
         }
       Ok(Tokens::new(result))
     },
-    // Perl fracSizer (TeX_Math.pool.ltxml L1054-1059): width is max of
-    // top/bottom widths; depth is half of denominator's total height;
-    // height is numerator total height + depth. Reads `top` and `bottom`
-    // properties that the after_digest above already attaches.
-    sizer => sub[w] {
-      use latexml_core::state::Stored;
-      let top = match w.get_property("top") {
-        Some(p) => match &*p {
-          Stored::Digested(d) => d.clone(),
-          _ => return Ok((Dimension::default(), Dimension::default(), Dimension::default())),
-        },
-        None => return Ok((Dimension::default(), Dimension::default(), Dimension::default())),
-      };
-      let bottom = match w.get_property("bottom") {
-        Some(p) => match &*p {
-          Stored::Digested(d) => d.clone(),
-          _ => return Ok((Dimension::default(), Dimension::default(), Dimension::default())),
-        },
-        None => return Ok((Dimension::default(), Dimension::default(), Dimension::default())),
-      };
-      frac_sizer(&top, &bottom)
-    }
+    // Perl fracSizer (TeX_Math.pool.ltxml:1059-1064) over the `top`/`bottom` the after_digest above attaches.
+    sizer => frac_sizer_of_properties()
   );
 
   // In real TeX, `\atop`, `\over`, `\above`, `\abovewithdelims`,
