@@ -1920,6 +1920,23 @@ mod witnessed_css_delta {
       "@media screen { .ltx_note:has(> .ltx_note_mark > button:focus-visible) > .ltx_note_outer > \
        .ltx_note_content[popover]:not(:popover-open) { display:none; }"
     );
+    // PR 1354 (Edge print to PDF): a closed popover is display:none, so without these rules no footnote prints. Its text
+    // follows its mark in brackets, as ar5iv-css's print.css; the content's mark copy and number tag stay out.
+    let print = &css[css
+      .find("@media print {")
+      .expect("LaTeXML.css prints its footnotes (OD #1327)")..];
+    let print = &print[..=print.find("\n}").expect("the print block closes") + 1];
+    let sel = ":is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]";
+    assert_eq!(
+      squash(print),
+      squash(&format!(
+        "@media print {{ :is(.ltx_role_footnote, .ltx_role_footnotetext):has(> .ltx_note_outer > \
+         .ltx_note_content[popover]) {{ display:inline; }} {sel} {{ display:inline; position:static; max-width:none; \
+         max-height:none; overflow:visible; font-size:inherit; margin:0; padding:0; border:0; background:none; \
+         box-shadow:none; }} {sel} > .ltx_note_mark, {sel} .ltx_tag_note {{ display:none; }} {sel}::before {{ \
+         content:\" [\"; }} {sel}::after {{ content:\"]\"; }} }}"
+      ))
+    );
     // A note in a note (A&A `\tablefoottext`) is no popover: wherever its parent shows (hover pop-up, open popover),
     // its text runs inline, without the content's copy of its mark or a "footnotetext:" label. The hover rule matches
     // the inner content too, at equal specificity, so these rules must follow it.
