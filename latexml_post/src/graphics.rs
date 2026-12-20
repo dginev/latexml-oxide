@@ -872,8 +872,8 @@ impl Graphics {
     dpi: u32,
   ) -> (u32, u32) {
     let dpi = dpi as f64;
-    // A negative factor shows the image reflected at its size, as the raster is (Perl's `ceil($w * $a1)`,
-    // Util/Image.pm:230, keeps the sign: a 1 px image here).
+    // A negative factor is sized by its magnitude; the reflection is not drawn (row GRAPHICXNEGREFLECT). Perl's
+    // `ceil($w * $a1)` (Util/Image.pm:230) keeps the sign: a 1 px image.
     let ops: Vec<GraphicxOp> = ops
       .iter()
       .map(|op| match *op {
