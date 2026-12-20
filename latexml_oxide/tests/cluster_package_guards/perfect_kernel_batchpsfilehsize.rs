@@ -82,3 +82,40 @@ fn psfile_window_is_laid_before_the_offset_and_the_angle() {
     ),
   );
 }
+
+/// dvips's `CLIP` is the last of `hsize`/`vsize` (the window) and `clip` (the special's `llx`..`ury` box): a `clip`
+/// after the window clips to the box (C, the figure whole; B, cut to 36..108), a window after `clip` is the window (K).
+/// Were `width=50,height=50`, none and `width=50,height=50`; round 0 cut C to the window.
+#[test]
+fn psfile_clip_key_after_the_window_clips_to_the_special_box() {
+  assert_clean_paragraph(
+    concat!(
+      r"C \special{psfile=plain.eps hsize=50 vsize=50 llx=0 lly=0 urx=144 ury=72 clip}",
+      r" B \special{psfile=plain.eps llx=36 lly=0 urx=108 ury=72 clip} K \special{psfile=plain.eps clip hsize=50 vsize=50}"
+    ),
+    concat!(
+      r#"<p>C <graphics candidates="plain.eps" graphic="plain.eps" xml:id="p1.g1"/>"#,
+      r#" B <graphics candidates="plain.eps" graphic="plain.eps" options="viewport=36 0 108 72,clip=true" xml:id="p1.g2"/>"#,
+      r#" K <graphics candidates="plain.eps" graphic="plain.eps" options="viewport=0 0 50 50,clip=true" xml:id="p1.g3"/></p>"#
+    ),
+  );
+}
+
+/// `rwi`/`rhi` fit the special's box to a width/height in tenths of bp, then `llx neg lly neg TR`, before the window
+/// (`@setspecial`): a fit the window does not cut (R, dvips 198 x 198.5 bp), one it cuts (G, 0..36 x 0..18.3) and `rwi`
+/// with `rhi` (H, 72 x 144 cut at 100). Were `width=300,height=300`, `width=36`, `height=100`.
+#[test]
+fn psfile_rwi_rhi_fit_the_figure_before_the_window() {
+  assert_clean_paragraph(
+    concat!(
+      r"R \special{psfile=offset.eps llx=108 lly=197 urx=504 ury=594 rwi=1980 hsize=300 vsize=300}",
+      r" G \special{psfile=plain.eps llx=0 lly=0 urx=144 ury=72 rwi=720 hsize=36}",
+      r" H \special{psfile=plain.eps llx=0 lly=0 urx=144 ury=72 rwi=720 rhi=1440 vsize=100}"
+    ),
+    concat!(
+      r#"<p>R <graphics candidates="offset.eps" graphic="offset.eps" options="xscale=0.5,yscale=0.5" xml:id="p1.g1"/>"#,
+      r#" G <graphics candidates="plain.eps" graphic="plain.eps" options="xscale=0.5,yscale=0.5,viewport=0 0 72 72,clip=true" xml:id="p1.g2"/>"#,
+      r#" H <graphics candidates="plain.eps" graphic="plain.eps" options="xscale=0.5,yscale=2,viewport=0 0 144 50,clip=true" xml:id="p1.g3"/></p>"#
+    ),
+  );
+}
