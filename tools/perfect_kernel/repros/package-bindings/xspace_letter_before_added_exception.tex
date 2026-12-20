@@ -1,0 +1,18 @@
+% witness: synthetic (review of XYREGR r2, probes n01, n08: onedown.sty:58 adds `T J Q K A` as exceptions)
+% oracle:  pdflatex (TL 2025) 0 errors, "[Foo] Foo X Foo X end.": xspace.sty:97 spaces before a letter, implicit
+%          ones too (`\ifcat\noexpand\@let@token @`), before it reads the exceptions (:114-123)
+% engines: rust XYREGR r5 "[Foo] FooX FooX end." (the added exceptions tested first); r4 "[Foo ] Foo X Foo X end."
+% expect:  0 errors, 0 warnings; a space before the letters, none before `]`
+% status:  RED (XYREGR r5) -> GREEN (XYREGR r6)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">[Foo] Foo X Foo X end.</p>`
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\foo{Foo\xspace}
+\let\myX=X
+\xspaceaddexceptions{X]\myX}
+\begin{document}
+[\foo] \foo X \foo\myX{} end.
+\end{document}

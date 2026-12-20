@@ -180,11 +180,12 @@ LoadDefinitions!({
   // hyperref.sty:7439-7473, at load unless `\hyper@nopatch@bib` or natbib's `\NAT@parse` is defined: its `\@lbibitem`
   // typesets `\@BIBLABEL{#1}`, so a class's untypeset label (pasj00_cls.rs) is typeset text again, with TeX's errors;
   // its `\bibcite` links a `\cite`'s label, which the driver ends `\Hy@xspace@end` (hpdftex.def:403; 1611.08415)
-  // while `\bibcite` is still hyperref's (`\Hy@bibcite`, kept through babel's choice; review probe q09).
+  // while `\bibcite` is still hyperref's when the `.aux` is read (`\Hy@bibcite`, kept through babel's choice; review
+  // probe q09). Its body is its own, as no other `\bibcite` is `\ifx`-equal to hyperref's (`\@gobbletwo`).
   if !is_defined("\\hyper@nopatch@bib") && !is_defined("\\NAT@parse") {
     assign_value(BIBITEM_LABEL_UNTYPESET, false, Some(Scope::Global));
     RawTeX!(
-      r"\def\bibcite#1#2{}\let\Hy@bibcite\bibcite
+      r"\def\bibcite#1#2{\@gobble{hyperref's bibcite}}\let\Hy@bibcite\bibcite
 \@ifundefined{bbl@cite@choice}{}{\g@addto@macro\bbl@cite@choice{\let\bibcite\Hy@bibcite}}"
     );
     let_i(
