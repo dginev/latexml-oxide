@@ -14,10 +14,15 @@ LONG_TAIL:
   - AMSTHMTEXTSQUARE — [binding] a routed class whose amsthm copy lacks `\textsquare` (asl.cls; amsthm.sty:427 has it):
     the document's `\newcommand{\textsquare}{TS}` is refused by the routed binding's `Let!(\textsquare, \qed)` where
     pdflatex prints "TS": `\documentclass{asl}` + that `\newcommand` + `\textsquare`. Synthetic; 1
+  - AMSTHMMATHQED — [math] in a routed class (nyjm.cls:1665/1697, icmart.cls:1163/1195, univzil) a math `\qed` goes
+    to the binding's `\mathqed` (∎) while the proof end prints the class's mark; admitting the class's `\mathqed`
+    (`\quad\hbox{\qedsymbol}`) costs a math parse (a trailing `\quad\hbox{…}` → `fragments`, 1404.5236): needs the math
+    parser to read a trailing spaced box mark as punctuation first (math parked). Repro
+    `class-bindings/amsthm_inlined/copy_mathqed_is_the_bindings.tex` (pdflatex □ □; ours ∎ □). 1410.0062, 1404.5236; 2
 
 ## Closes
 
-  - AMSTHMCOPYQED — a signature-routed class's own `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`, `\mathqed`,
+  - AMSTHMCOPYQED — a signature-routed class's own `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`,
     `\textsquare` defines it while the class is read (`state::SignatureRoutedRead`), unless the mark takes parameters or
     holds a `\par`: 0705.0395 and 2312.05929 end in ⊣, 1410.0062 and math0511496 in □ (1209.0223 keeps its
     document's own `\def\qed`, □). Guards `perfect_kernel_batchamsthmmarks::*`,

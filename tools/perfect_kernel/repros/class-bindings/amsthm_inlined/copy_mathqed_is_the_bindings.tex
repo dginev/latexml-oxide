@@ -1,0 +1,13 @@
+% witness: 1410.0062 (nyjm.cls:1664-1697: `\qed` is `\ifmmode \mathqed`, `\newcommand{\mathqed}{\quad\hbox{\qedsymbol}}`),
+%   icmart.cls:1162-1195 the same (1404.5236)
+% oracle:  pdflatex TL 2025 (real nyjm.cls): 0 `!`, "Proof. Inline x = 1 □ and text. □"
+% engines: rust c85c2264753 = 0 errors, the math `\qed` ∎ (the binding's `\mathqed`, a `Let` of its `\qed`), the proof end □;
+%   cac01970a80 admitted the class's `\mathqed`: □, but its `\quad\hbox{…}` parses as `fragments` (1404.5236)
+% expect:  0 errors 0 warnings; the math `\qed` the binding's ∎ (row AMSTHMMATHQED), the proof end the class's □
+% status:  no-regression; guard perfect_kernel_batchamsthmmarks::routed_class_marks_are_its_own
+\documentclass{nyjmqed}
+\begin{document}
+\begin{proof}
+Inline $x=1\qed$ and text.
+\end{proof}
+\end{document}

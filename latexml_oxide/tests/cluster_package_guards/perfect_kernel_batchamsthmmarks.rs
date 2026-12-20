@@ -1,6 +1,6 @@
 //! Red/green guards for batch AMSTHMMARKS: a class the amsthm binding's signature routed (OXIDIZED_DESIGN_DIVERGENCES
 //! #1279) defines its own proof end marks while it is read (`state::SignatureRoutedRead`, DG 2026-12-20): its
-//! `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`, `\mathqed`, `\textsquare` define them, unless the mark takes
+//! `\newcommand`/`\providecommand` of `\qedsymbol`, `\qed`, `\textsquare` define them, unless the mark takes
 //! parameters or holds a `\par`. Our own amsthm `\qed` keeps Perl's ∎. Repros
 //! `tools/perfect_kernel/repros/class-bindings/amsthm_inlined/`, `package-bindings/amsthm_document_qedsymbol_*`.
 use latexml::util::test::{assert_element, convert_files_with};
@@ -19,11 +19,11 @@ macro_rules! repro {
 }
 
 /// The class's `\providecommand{\qedsymbol}` defines it: nyjm.cls:1822's `\textsquare` (1410.0062, univzil.cls:1286
-/// math0511496; pdflatex "Proof. Clear from the axioms. □", 0 `!`), the preamble's `\providecommand` keeping it; its
-/// `\newcommand{\mathqed}` (nyjm.cls:1697, icmart.cls:1195) a math `\qed`'s □ (pdflatex "x = 1 □ and text. □", 0 `!`;
-/// c85c2264753: ∎). MAIN1407: ∎. No-regression: under `noamsfonts` (nyjm.cls:1819; icmart.cls:1361, math0512035) its
-/// `\qedsymbol` is amsthm's own `\openbox`, which the binding owns: ∎ (Perl amsthm.sty.ltxml:133; pdflatex the drawn
-/// box, row RULEBOX).
+/// math0511496; pdflatex "Proof. Clear from the axioms. □", 0 `!`), the preamble's `\providecommand` keeping it.
+/// MAIN1407: ∎. No-regression: its `\newcommand{\mathqed}` (nyjm.cls:1697, icmart.cls:1195, 1404.5236) stays the
+/// binding's, so a math `\qed` is ∎ before the proof end's □ (pdflatex □ □, row AMSTHMMATHQED); under `noamsfonts`
+/// (nyjm.cls:1819; icmart.cls:1361, math0512035) its `\qedsymbol` is amsthm's own `\openbox`, which the binding owns:
+/// ∎ (Perl amsthm.sty.ltxml:133; pdflatex the drawn box, row RULEBOX).
 #[test]
 fn routed_class_marks_are_its_own() {
   for (tex, proof) in [
@@ -31,7 +31,7 @@ fn routed_class_marks_are_its_own() {
       repro!("copy_qedsymbol_textsquare_is_the_copys.tex"),
       TEXTSQUARE,
     ),
-    (repro!("copy_mathqed_is_the_copys.tex"), MATHQED),
+    (repro!("copy_mathqed_is_the_bindings.tex"), MATHQED),
     (repro!("copy_qedsymbol_openbox_is_the_copys.tex"), OPENBOX),
   ] {
     let (log, xml) = convert_files_with(
@@ -54,22 +54,17 @@ const TEXTSQUARE: &str = r#"<proof xml:id="id1">
 const MATHQED: &str = r#"<proof xml:id="id1">
     <title class="ltx_runin" font="italic">Proof.</title>
     <para xml:id="p1">
-      <p xml:id="p1.1"><text xml:id="p1.1.1">Inline <Math mode="inline" tex="x=1\quad\hbox{\char 3\relax}" text="fragments@(x = 1, [□])" xml:id="p1.m1">
-            <XMath xml:id="p1.m1.3">
-              <XMDual xml:id="p1.m1.3.1">
-                <XMApp xml:id="p1.m1.3.1.1">
-                  <XMTok meaning="fragments"/>
-                  <XMRef idref="p1.m1.1" xml:id="p1.m1.3.1.1.2"/>
-                  <XMRef idref="p1.m1.2" xml:id="p1.m1.3.1.1.3"/>
-                </XMApp>
-                <XMWrap xml:id="p1.m1.3.1.2">
+      <p xml:id="p1.1"><text xml:id="p1.1.1">Inline <Math mode="inline" tex="x=1\qed" text="x = 1" xml:id="p1.m1">
+            <XMath xml:id="p1.m1.2">
+              <XMDual xml:id="p1.m1.2.1">
+                <XMRef idref="p1.m1.1" xml:id="p1.m1.2.1.1"/>
+                <XMWrap xml:id="p1.m1.2.1.2">
                   <XMApp xml:id="p1.m1.1">
                     <XMTok meaning="equals" role="RELOP">=</XMTok>
                     <XMTok font="italic" role="UNKNOWN">x</XMTok>
                     <XMTok meaning="1" role="NUMBER">1</XMTok>
                   </XMApp>
-                  <XMHint name="quad" role="PUNCT" width="10pt" xml:id="p1.m1.3.1.2.1"/>
-                  <XMText xml:id="p1.m1.2">□</XMText>
+                  <XMTok role="PUNCT">∎</XMTok>
                 </XMWrap>
               </XMDual>
             </XMath>

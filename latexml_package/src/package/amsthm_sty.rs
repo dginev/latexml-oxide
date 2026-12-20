@@ -12,9 +12,10 @@ pub const COPY_SIGNATURE: &str = concat!(
 /// A literal of each alternative of [`COPY_SIGNATURE`], one of which a class's text must contain to match it.
 pub const COPY_NEEDLES: &[&str] = &["\\@xnthm", "\\newtheoremstyle", "\\proofname"];
 /// The proof end marks a routed class defines for itself while it is read (`state::SignatureRoutedRead`): `\qedsymbol`
-/// (asl.cls:5200 ⊣, 0705.0395; nyjm.cls:1822 `\textsquare`, 1410.0062), `\qed`, `\mathqed` (nyjm.cls:1697). Not
-/// amsthm's own `\openbox`, which Perl lets to `\qed` (amsthm.sty.ltxml:133; icmart.cls:1361, math0512035).
-pub const COPY_MARKS: &[&str] = &["\\qedsymbol", "\\qed", "\\mathqed", "\\textsquare"];
+/// (asl.cls:5200 ⊣, 0705.0395; nyjm.cls:1822 `\textsquare`, 1410.0062), `\qed`. Not amsthm's own `\openbox` (Perl lets it
+/// to `\qed`, amsthm.sty.ltxml:133; icmart.cls:1361, math0512035), nor `\mathqed` (nyjm.cls:1697, 1404.5236: its
+/// `\quad\hbox{…}` costs the math parse; row AMSTHMMATHQED).
+pub const COPY_MARKS: &[&str] = &["\\qedsymbol", "\\qed", "\\textsquare"];
 #[rustfmt::skip]
 LoadDefinitions!({
   // A borrow (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) loads amsthm where LaTeX has none, so it
