@@ -1,0 +1,18 @@
+% witness: synthetic (LOOP423C4 review r2, c15/d11), the binding-frame sibling of endgroup_meets_brace_group_inserts_brace
+% oracle:  tex.web §1064-1065 then §1069: after the inserted `}`, the author's own `}` closes `\emph`'s `\bgroup` (TeX
+%          reads on, "Too many }'s" at the last `}`); pdflatex 8 `!`, "AabcdE AxabcdeF". Ours has no such group: the
+%          `}` would end the binding's argument, so the owed `}` is deleted there (Warning) and passes a `{` of its reader
+% engines: rust main 134f9007fed: 2 errors, same text; LOOP423C4 r1: 5 errors, "AabE", "AxabcdF"
+% expect:  4 errors, 2 warnings; both arguments whole
+% status:  RED (LOOP423C4 r1) -> GREEN (LOOP423C4 r2)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 2
+% row:     has `<p xml:id="p1.1">A<emph font="italic" xml:id="p1.1.1">abcd</emph>E</p>`
+% row:     has `<p xml:id="p2.1">A<emph font="italic" xml:id="p2.1.1">xabcde</emph>F</p>`
+\documentclass{article}
+\begin{document}
+A\emph{\begingroup{a\endgroup b}c\endgroup d}E
+
+A\emph{x{\begingroup{a\endgroup b}c\endgroup d}e}F
+\end{document}

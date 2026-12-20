@@ -5179,11 +5179,11 @@ the `$` closes the math through the ordinary `\lx@dollar@default` path and the
 brace is dropped, math stays open).
 **`}` too** (LOOP423C4): an `\endgroup` read where every group down to a `\begingroup` group is a `{`/`\bgroup` group
 or a box command's box (`stomach::BOX_GROUP`), each closing back to the next one's reader (recorded token-stack depths),
-gets "Missing } inserted" and `}` `\endgroup` read again, once per frame; the box is packaged (§1086). Perl pops
-nothing, so pgfplots' empty legend `\matrix` (2109.10302, 1709.04302, 2010.06992) left the axis open to a Fatal loop.
-A binding's reader in between (`\caption`'s box argument, a `\section` title's groups), a nested consumer (K9), a cell
-or no `\begingroup` left keeps Perl's one Error. Guards: the `boxes-groups` rows `endgroup_meets_open_boxes_*`,
-`endgroup_meets_brace_group_inserts_brace` and `endgroup_in_{caption,section_title}_keeps_one_error`.
+gets "Missing } inserted" and `}` `\endgroup` read again, once per frame (Perl pops nothing: pgfplots' empty legend
+`\matrix` in 2109.10302, 1709.04302, 2010.06992 looped to a Fatal); a binding's reader between, a nested consumer (K9),
+a cell or no `\begingroup` keeps Perl's one Error. The author's `}` is then owed (#530): met at a frame its reader did
+not open (`\emph`'s, `\title`'s, a cell's) it is deleted, a Warning, and the binding keeps its argument's tail. Guards:
+`boxes-groups` rows `endgroup_meets_*`, `endgroup_brace_debt_*`, `endgroup_in_{caption,section_title}_keeps_one_error`.
 **Why**: kernel-quality; TeX's own recovery, one diagnostic instead of a cascade,
 and the document tree stays well-formed.
 **Witnesses**: `tools/perfect_kernel/repros/boxes-groups/endgroup_open_math_off_save.tex`,

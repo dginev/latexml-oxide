@@ -186,10 +186,8 @@ fn emulateapj_starred_deluxetable_without_enddata() {
   assert_eq!(xml.matches("<tr ").count(), 3, "{xml}");
 }
 
-/// E5's recovery is a bare environment's only: an `\endgroup` meeting an ordinary box group with no `\begingroup` below
-/// keeps its one Error (pdflatex 3: "Missing } inserted", "Extra \endgroup", "Too many }'s"); with the `\begingroup`
-/// below it gets TeX's off_save `}` (LOOP423C4, OXIDIZED_DESIGN_DIVERGENCES #195; pdflatex 3: "Missing } inserted",
-/// "Too many }'s", "Extra \endgroup").
+/// An `\endgroup` meeting a box group keeps its one Error with no `\begingroup` below (pdflatex 3); with one below it
+/// gets TeX's off_save `}` (LOOP423C4, OXIDIZED_DESIGN_DIVERGENCES #195; pdflatex 3).
 #[test]
 fn endgroup_in_a_box_keeps_its_error() {
   for (body, errors, inserted) in [

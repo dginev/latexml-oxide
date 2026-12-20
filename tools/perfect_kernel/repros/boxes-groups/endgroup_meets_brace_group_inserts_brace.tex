@@ -3,11 +3,11 @@
 %          author's `}` then meets the bottom level ("Too many }'s") or the math shift ("Extra }, or forgotten $",
 %          §1069). pdflatex: 4 `!` (2 "Missing } inserted", "Too many }'s", "Extra }, or forgotten $"), "A x B y+z C"
 % engines: rust main 134f9007fed: 3 errors, the `\begingroup` left open to the end of the document
-% expect:  4 errors, 0 warnings
+% expect:  3 errors, 1 warning: the math shift's "Extra }" deletes a `}` our inserted one owes (OD #530's Warning)
 % status:  RED (main 134f9007fed) -> GREEN (LOOP423C4)
 % preload: ar5iv.sty
-% row:     errors 4
-% row:     warnings 0
+% row:     errors 3
+% row:     warnings 1
 % row:     has `<p xml:id="p1.1">A x B <Math mode="inline" tex="{y}+z" text="y + z" xml:id="p1.m1">`
 \documentclass{article}
 \begin{document}

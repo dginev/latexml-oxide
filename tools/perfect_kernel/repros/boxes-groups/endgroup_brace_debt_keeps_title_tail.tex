@@ -1,0 +1,15 @@
+% witness: synthetic (LOOP423C4 review r2, f12), the frontmatter-adder sibling of endgroup_brace_debt_keeps_binding_tail
+% oracle:  tex.web §1064-1065: the `\hbox` gets the inserted `}`, the author's `}` then has no group in the title's
+%          argument; pdflatex 2 `!` ("Missing } inserted", "Extra }, or forgotten \endgroup"), title "a bc"
+% engines: rust main 134f9007fed: 1 error, <title>abc</title>; LOOP423C4 r1: 1 error, <title>ab</title>
+% expect:  1 error, 1 warning; the title whole
+% status:  RED (LOOP423C4 r1) -> GREEN (LOOP423C4 r2)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 1
+% row:     has `<title><text xml:id="id1">a</text>bc</title>`
+% row:     has `<p xml:id="p1.1">E</p>`
+\documentclass{article}
+\begin{document}
+\title{\begingroup\hbox{a\endgroup b}c}\author{X}\maketitle E
+\end{document}

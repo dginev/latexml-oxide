@@ -4109,9 +4109,10 @@ pub fn end_inside_groups() { ENDS_INSIDE_GROUPS.with(|count| count.set(count.get
 pub fn ends_inside_groups() -> u64 { ENDS_INSIDE_GROUPS.with(Cell::get) }
 
 /// The closers a frame owes: `off_save` (tex.web §1064-1065, latexml_engine tex_math.rs `left_right_group`) inserted
-/// a `}` or `\endgroup` for a `\right`/`\middle` that met this group, so the author's own closer, when it comes, has
-/// already been used. The debt is a frame value; at every pop it moves to the frame then innermost
-/// ([`pop_stack_frame`]), so it follows the stack to wherever that closer arrives. OXIDIZED_DESIGN #530.
+/// a `}` or `\endgroup` for a `\right`/`\middle` (or a `}` for an `\endgroup`, [`endgroup`]) that met this group, so
+/// the author's own closer, when it comes, has already been used. The debt is a frame value; at every pop it moves to
+/// the frame then innermost ([`pop_stack_frame`]), so it follows the stack to wherever that closer arrives.
+/// OXIDIZED_DESIGN #530.
 pub const OWED_BRACES: &str = "lx@owed@braces";
 /// Bound in an alignment cell's frame while its template's `{` (`$\displaystyle{##}$`) is open — latexml_engine
 /// tex_box.rs `\lx@template@bgroup`/`\lx@template@egroup`; a `}` that would close the frame closes it
@@ -4339,6 +4340,8 @@ fn insert_missing_brace_before_endgroup() -> Result<bool> {
     s!("I've inserted a }} to close the group {closer} met.")
   );
   gullet::unread(Tokens::new(vec![T_END!(), closer]));
+  // The author's own `}` is now surplus: where it meets a binding's frame it is deleted ([`delete_extra_brace`]).
+  owe_inserted_closer(&T_END!());
   Ok(true)
 }
 
@@ -4795,10 +4798,23 @@ fn delete_put_back_brace() -> Result<bool> {
   Ok(true)
 }
 
+/// Whether a `}` read now would close a frame its reader did not open — a binding's (`\emph`'s, the frontmatter adder's,
+/// an alignment cell's) or a `{` group another reader opened — which would end that binding's argument early. A mode
+/// frame is egroup's to report, an open template `{` is the cell's ([`close_template_brace`]).
+fn brace_meets_foreign_frame() -> bool {
+  if is_value_bound("BOUND_MODE", Some(0))
+    || (is_value_bound(TEMPLATE_BRACE_OPEN, Some(0)) && lookup_bool(TEMPLATE_BRACE_OPEN))
+  {
+    return false;
+  }
+  off_save_closer_at(0).is_none_or(|closer| !gullet::is_right_brace(&closer))
+    || frame_depth(GROUP_DEPTH, 0) != Some(token_stack_depth())
+}
+
 /// An author's `}` that tex.web §1069 `extra_right_brace` deletes:
 /// * one whose place an inserted one took (frame debt [`OWED_BRACES`]) meeting a group `}` cannot close — "Extra },
-///   or forgotten $" / "\right." / "\endgroup", a Warning (user ruling 2026-10-11: TeX-only, and the deletion is TeX's
-///   recovery for our own insertion);
+///   or forgotten $" / "\right." / "\endgroup" — or a frame its reader did not open ("Too many }'s"), a Warning
+///   (user ruling 2026-10-11: TeX-only, and the deletion is TeX's recovery for our own insertion);
 /// * the `}` a delimiter scan put back ([`PUT_BACK_BRACE`]: `$\left\{ x \right}$`, `\mbox{$\left\{ x \right}$}`)
 ///   meeting the formula's own math shift — "Extra }, or forgotten $", an Error, as TeX and Perl err there.
 ///
@@ -4811,13 +4827,15 @@ fn delete_extra_brace(token: &Token) -> Result<bool> {
   }
   let put_back = take_put_back_mark(token);
   if owed_closers(OWED_BRACES) > 0
-    && let Some(forgotten) = brace_cannot_close()
+    && let Some(message) = brace_cannot_close()
+      .map(|forgotten| s!("Extra }}, or forgotten {forgotten}"))
+      .or_else(|| brace_meets_foreign_frame().then(|| s!("Too many }}'s")))
   {
     assign_frame_value(OWED_BRACES, Stored::Int(owed_closers(OWED_BRACES) - 1));
     Warn!(
       "unexpected",
       "}",
-      s!("Extra }}, or forgotten {forgotten}"),
+      message,
       "The } of a group closed earlier by an inserted } is deleted."
     );
     return Ok(true);

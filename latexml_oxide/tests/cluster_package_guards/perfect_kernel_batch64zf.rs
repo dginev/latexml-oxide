@@ -553,10 +553,8 @@ fn lstlisting_read_ahead_as_an_argument_is_an_error() {
   );
 }
 
-/// A raw-loaded file's `\endgroup` against an `\hbox` frame is reported at its line, as any file's: since LOOP423C4
-/// TeX's off_save (OXIDIZED_DESIGN_DIVERGENCES #195), "Missing } inserted" at :2, then the file's `\egroup` and last
-/// `\endgroup` have nothing left to close (pdflatex 3: "Too many }'s", "Extra \endgroup"). 64zf had Perl's one Error
-/// at :2; the band-aid before it popped silently, three Errors at the file's end. Repro
+/// A raw-loaded file's `\endgroup` against an `\hbox` gets TeX's off_save `}` at its line (OXIDIZED_DESIGN_DIVERGENCES
+/// #195), its `\egroup` and last `\endgroup` then err as pdflatex's 3; 64zf had Perl's one Error. Repro
 /// boxes-groups/raw_sty_endgroup_against_hbox.
 #[test]
 fn raw_sty_endgroup_against_hbox_gets_its_brace_at_its_line() {
