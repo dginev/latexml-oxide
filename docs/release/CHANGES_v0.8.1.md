@@ -9,6 +9,913 @@ and each release preparation folds those files in here as a counted `### 0.8.1-r
 
 ## Changes
 
+### 0.8.1-rc2
+<!-- 126 entries -->
+
+  - **A refused class environment's own commands work under a LaTeX 2.09 `\begin`.** A class that replaces `\begin`
+    with 2.09's (rcdcom.sty) left its bibliography's `\volume`, `\page` and `\no` undefined; the open environments
+    are now read from TeX's `\@currenvir` too, and the innermost one's definition wins, as in TeX.
+
+  - **calc's `\heightof` or `\widthof` in a pgf expression is a Warning again, as in 0.8.0.** TeX Live 2025's pgf
+    rejects the name; calc's value is used, as pgf before 3.0.1 computed it (a TikZ `y=\heightof{\strut}`). Without
+    calc, the undefined `\widthof` stays an error.
+
+  - **A cited label ending in an accent no longer errs under hyperref.** hyperref's citation link ends the label
+    with `\Hy@xspace@end`, which a label's last `\c` reads ("K¸" as in pdflatex); without hyperref's `\bibcite` at
+    `\begin{document}`, TeX's errors stay. xspace's `\xspaceaddexceptions` takes effect.
+
+  - **pdfTeX's engine probes no longer find XeTeX's math-code primitives.** `\Umathcode` and its siblings exist only
+    under the `luatex`/`xetex` persona or once unicode-math or fontspec is loaded, so amsmath and its copies take
+    their pdfTeX branch, as pdflatex does.
+
+  - **A restatable theorem's optional argument keeps its braces, and a collected cell reads past an `\input` end.**
+    `{restatable}`, `{restatable*}` and their restatements pass the theorem's note braced, as thm-restate does, so
+    a note holding a `]` (`[{\cite[Theorem 13]{k}}]`) is no longer cut at it with "Argument of \cite has an extra }",
+    and an empty `[]` passes no note. A collcell column whose last cell is cut by the end of an `\input` file goes on
+    reading in the file that input it, as TeX's `\futurelet` does, instead of erring "expected \endcollectcell".
+    Guards in `perfect_kernel_batchrestateopt`.
+
+  - **A `$` in empheq's `left` or `right` sets text between formulas.** `left={H(u)$=$\empheqlbrace}` prints its "="
+    as text, as empheq's box of its own does, where every display holding one erred "Attempt to end mode math".
+    Guard: the repro `package-bindings/empheq_left_dollar_sets_text.tex`.
+  - **`\patchcmd` patches a macro whose body begins or ends with a space.** etoolbox reads the body back inside
+    `\def…{…}`, so its edge spaces survive; a class's `\def\@maketitle` followed by a line end no longer takes the
+    failure branch, and a replacement's leading space is kept. Guard: `etoolbox_patchcmd_keeps_leading_space.tex`.
+  - **A natbib label's full-author part is entry data.** `\bibitem[{X(2016){M{\u}ller}}]` keeps "M˘ller" in its tag
+    with a Warning naming the entry, as a `.bib` field does, where it erred although pdflatex never typesets it.
+    Guard: the repro `package-bindings/natbib_full_authors_are_entry_data.tex`.
+
+  - **pgf's math functions read an operand as pgf does.** An operand of `\pgfmathsqrt@` and its siblings that is not a
+    plain number is scanned as `#1pt\relax`, so yquant's swap and other gates no longer err "Argument of \@gobbletwo
+    has an extra }" and draw with pdflatex's geometry. Guards in `perfect_kernel_batchpgfatfnpt`.
+
+  - **A PASJ reference's label is no longer read as typeset text.** The PASJ classes write a `\bibitem`'s label only
+    to the `.aux`, so a malformed accent in it (`{M{\u}ller}`) is now a Warning naming the entry, not two Errors;
+    the label stays the entry's tag. Guards in `perfect_kernel_batchpasjbiblabel`.
+
+  - **A LIPIcs or OASIcs `\author` naming several people is one author per name**: `\author{Ann Able, Bob Baker, and
+    Cy Cole}{Univ}{email}{orcid}{funding}` gives three authors, each with the affiliation, the email and ORCID on the
+    first; a single name such as "Ann Able, Jr." stays whole. Guards: `perfect_kernel_batchoasicsauthor`.
+
+  - **A listings escape ends where TeX reads its close.** A `mathescape`, `escapechar` or `escapeinside` escape
+    holding the close character in a control sequence or a `%` comment (`$\$$`, `|$\|v\|$|`, `$a\\$`) no longer
+    ends there, which split the listing and left math or groups open with Errors.
+
+  - **A display in an `\intertext` no longer unnumbers the rest of its `{align}`.** An `{align*}`, `{equation*}` or `\[`
+    there numbers in its own group, so the later rows number as in pdflatex and an `{equation}` there keeps its
+    `\label`. Guards in `perfect_kernel_batchintertextnum`.
+
+  - **An older class's own `\enddocument` no longer errs.** `\@currenvir` reads `document` at the top level, as in
+    LaTeX, so a class whose `\document` ends `\begin`'s group no longer reports "\begin{} ended by \end{document}".
+    Guard rows in `macro-state/currenvir_is_document_at_top_level`.
+
+  - **titlesec keeps its format record.** `\ttlf@section` and its siblings hold each title format as titlesec.sty
+    keeps it: filled at titlesec's load from the sectioning command's `\@startsection` call, replaced by each
+    `\titleformat`, and changed in its format alone by `\titleformat*`. A document that reads the format back (to
+    add `\MakeUppercase` to it) no longer errs "Argument of \@secondofsix has an extra }". Guards in
+    `perfect_kernel_batchebtitlesec`.
+
+  - **The bxjs classes load without errors.** bxjsarticle, bxjsbook, bxjsreport and bxjsslide set up the Western date in
+    their `\today` as pdflatex does, where loading the class gave two errors. Guards `perfect_kernel_batchbxjsoctets::*`.
+
+  - **Bundled ar5iv.css 0.9.9** (was 0.9.6), for `--css=ar5iv.css` in release builds: a footnote's mark opens its note
+    as a native popover and a note inside a note runs inline in it; an author's lead-in line ("With an
+    appendix by") is shown in the text font, an author's note starts its own line after a contact, a `\makebox` row of
+    panels stays one row, text nested in a typewriter or sans-serif run keeps its family, and `\underline` is
+    underlined. `tools/ar5iv-css.pin`.
+
+  - **A class's own proof code runs for its effects under amsthm's proof.** A class copy of `{proof}` the binding keeps
+    out still runs its begin and end code (asl.cls's `\oldqedsymbol` is defined, not an error); the lists these
+    replays open, and a class abstract's, no longer shift the document's list ids.
+
+  - **`\overset`, `\underset`, `\overunderset` and `\stackrel` are measured stacked**: their width is the widest of
+    the base and the scripts, as in TeX, not their sum, and their height and depth take in the stacked scripts. An
+    `\xymatrix` with such an entry no longer errs "Dimension too large" where pdflatex is clean, and its diagram is
+    as wide as with amsmath's own `\mathop…\limits` form of the entry. Guards in `perfect_kernel_batchxystacksizer`.
+
+  - **An xfig overlay draws its drawing over its labels**: the pictures of `\centering\input{x.pstex_t}` (the drawing
+    in a zero-size picture, the labels in a second picture) share one centred line in a figure or a paragraph, as in
+    TeX; the drawing hung over the text above the figure before, starting at its middle. Under ar5iv.css the drawing
+    now covers its labels exactly; under LaTeXML.css it starts at their left edge but is drawn 1.1 to 1.2 times their
+    size, as before. In a figure of panels the drawing goes into its labels' cell. Guards in
+    `cluster_xslt_split::picture_svg_on_the_live_dom`.
+
+  - **Two-column documents use their real column width.** `\columnwidth`, `\linewidth` and `\hsize` now follow the
+    page as LaTeX sets them: half the text width less the column separation in a two-column document, the full text
+    width after `\onecolumn`, in a `\twocolumn[…]` header, in the title block, in cuted's `{strip}`, widetext's
+    `{widetext}`, REVTeX's abstract and acmart's teasers. The two-column classes LaTeXML
+    knows (article, book, IEEEtran, elsarticle, amsart, mnras, REVTeX, acmart and others) also give their real
+    `\textwidth`. Images, rules, boxes and pgfplots axes sized from these widths now come out at the PDF's size, and
+    pgfplots papers that failed with "Dimension too large" convert cleanly. Guards
+    `perfect_kernel_batchtwocolpage::*`.
+
+  - **A `--streaming` conversion that hits a loop limit writes a finished document**: when the pushback or token limit
+    stops a streamed conversion, what was already converted is finished like any document (formulas parsed, no
+    internal `_` attributes), and the unfinished part with the loop is dropped, as a normal conversion drops it. The
+    raw partial output stays for the memory budget and the deadline, where finishing cannot complete. Guard
+    `perfect_kernel_batchstreamloopfatal::a_streamed_loop_fatal_finishes_what_was_absorbed`.
+  - **A conversion stopped by an infinite expansion loop keeps what it finished**: a streamed conversion that the
+    loop guard stopped after a section with a formula the parser's first reading rejected wrote no
+    document at all; it now writes the finished sections. Guard
+    `perfect_kernel_batchstreamloopfatal::a_streamed_recursion_fatal_finishes_a_rejected_formula`.
+
+  - **A phantom's width inside a subscript or superscript is drawn at TeX's size**: a phantom holding spacing
+    (`x_{\phantom{b\,c}d}`) was drawn about 30 % narrower in a script, 50 % in a second-level script.
+  - **physics' `\exp[…]`, `\det[…]`, `\Pr[…]` read the bracket as their argument**: `\exp[2](x)` was read as
+    exp squared applied to x; physics prints `exp[2](x)`, the bracket fencing the argument (`\sin[2](x)` is still sin
+    squared).
+  - **An author's affiliation line written `{\em …}` keeps its italic**: `\author{Ann Smith\\ {\em Some University}}`
+    gave an upright affiliation, the `\em` applied twice.
+
+  - **A declared unit built from other commands prints as LaTeX prints it**: a `\DeclareSIUnit` body naming a
+    package's internal command, as hepunits' `\eVc` and `\MeVcsq` do, prints "GeV/c" and "MeV/c²" instead of
+    "GeVoverc"; under siunitx v2, a unit command inside such a body prints its unit ("9 m" for a command whose default
+    argument is `\metre`), and under siunitx v3 a unit command left undefined there keeps its unit. siunitx's own
+    units with a text part print as LaTeX prints them ("g-mol", "c"), without spaces. A document's own `\per`, `\of`,
+    `\highlight`, `\tothe` or `\raiseto`, defined in the preamble, is kept, inside a unit body and outside units, as
+    siunitx keeps it. Guards `perfect_kernel_batchsiunitprescat::*`.
+
+  - **A robust or optional-argument command in a declared unit is kept for typesetting**: a `\DeclareSIUnit` body
+    holding a `\DeclareRobustCommand` command or a `\newcommand` with an optional argument, as in
+    `\DeclareSIUnit\gbps{G\bitname{bit}/s}`, is typeset when the unit is used ("400 Gbit/s"), as LaTeX does, instead
+    of being expanded into its internals, which raised errors and could loop a whole paper to a Fatal (hepunits'
+    `\eVc` and `\MeVcsq` with siunitx v2). Guards `perfect_kernel_batchsiunitdrc::*`.
+
+  - **A title page that fails is dropped whole; math cross-references stay resolvable.** A class whose
+    argument-taking `\@maketitle` errs on the empty argument the title-page deposit gives it (psta.cls's
+    `\selectlanguage{#1}`) no longer leaves the deposit's group and its garbled language name open to the end of
+    the document, where every later figure caption failed: the deposit is dropped with the groups and local
+    definitions it left open. A script the math parser's fallback rebuilds (braket's `\braket{|x|^2}`) and a table
+    in `split` math (ytableau's boxes, a `{tabular}`) keep their ids, so the references to them resolve and HTML
+    conversion raises no "expected:id" errors. Guards in `perfect_kernel_batchrc2miscfix`.
+
+  - **A LaTeX picture's drawing fits its box.** The drawing, its labels and its images are now on one scale. A
+    `\put` at the picture's width lands on its frame, not 4 % past it, and an overpic label lands on its image where
+    pdflatex puts it. A label's box spans its depth, so a framed or top-aligned label is no longer drawn too high.
+    A `\vbox` label holding a paragraph wraps at its width; one holding an `\hbox` keeps each line unbroken.
+    latexml.sty's `dpi=` sets the drawing's resolution as well as the images'.
+    Guards in `perfect_kernel_batchpicsvg`.
+
+  - **TikZ pictures trimmed with `trim left`/`trim right` and pgfmath's unmatched `)`**: a picture's box now carries
+    the trim kerns pgf puts around it (`trim axis left`, `trim axis right`, `trim left=…`), so its width is pdflatex's
+    and tikzscale sizes a trimmed pgfplots axis as TeX does, where the labels' width had driven it into "Plot width too
+    small" and "Dimension too large" errors. pgfmath reads a `)` with no `(` as pgf does: it closes what was read and
+    the formula goes on (`2*3)*5` is 30), where the rest was dropped silently; outside an array literal, a stray `]`
+    inside parentheses or a function's first argument closes only what they hold (`2-(1+2]*5)` is -13). Guards in
+    `cluster_package_guards::perfect_kernel_batchpgffix`.
+
+  - **Under `\documentstyle`, `\newenvironment` no longer replaces an environment that is already defined**: it is
+    refused with an Info, as under `\documentclass` and as in Perl LaTeXML. (LaTeX also refuses the `\begin` code, with
+    "Command … already defined", but takes the new `\end` code; LaTeXML keeps both old ones.) The 2.09 compatibility
+    mode still lets `\newcommand` replace a defined command, as Perl does. An environment name taken only by LaTeXML's
+    autoload of a package (`{align}` before amsmath is loaded), or by a plain TeX command (`cases`), is still the
+    author's. Under an AMS class's `\documentstyle` (amsart, amsproc, amsbook) there is no `{proof}`, as the class's own
+    compatibility code removes it, so the paper's own `\newenvironment{proof}` is its proof; amsthm loaded under any
+    other `\documentstyle` keeps its proof, as in LaTeX, also after amsaddr. Guards
+    `perfect_kernel_batchnewenvcompat::*`.
+
+  - **Multi-column text, geometry and title pages use LaTeX's column widths.** Inside `{multicols}` the line is
+    the multicol column, as multicol sets it, and in a figure its panels, when no more than its columns, sit side by
+    side in one row, as in the PDF (with more, one a row in reading order; a single panel gets no row breaks); in a
+    two-column document laid out with geometry or fullpage the column is half that package's text width less the
+    column separation, in the text and in pictures alike, and `\restoregeometry` and `\loadgeometry` bring back the
+    saved page; a `{titlepage}` in a two-column article, book or report is set across the page, while an AMS class's
+    keeps its columns. Widths sized from these registers come out at the PDF's size. Guards
+    `perfect_kernel_batchmulticolgeom::*`.
+
+  - **An old `\documentstyle` paper no longer loops on a redefinition of a command it already has**: under
+    `\documentstyle` LaTeXML lets a `\newcommand` replace a defined command (LaTeX keeps it, with an error). One whose
+    new body would expand into the command itself is now dropped with a Warning, and `\providecommand` drops it
+    silently. The AMS-LaTeX 1.1 header `\newcommand{\mathbb}[1]{\Bbb{#1}}` under
+    `\documentstyle{amsart}` (where `\Bbb` means `\mathbb`) ended in a Recursion Fatal with an empty document; it now
+    converts, with a blackboard `\mathbb`. Guards `perfect_kernel_batchloop423c1::*`.
+
+  - **LIPIcs and OASIcs papers show their copyright, event and series as one block, as the first page's footer prints
+    them.** The copyright holder, the licence, the event's long title, the editors with the article number, the series
+    and the publisher are one publication note at the title, in place of a row of eleven hover notes
+    ("event-shorttitle: ICALP 2021"); the event's DOI is the "Digital Object Identifier" note the title block prints.
+    Each line shows only where the paper sets its field, and the holder and licence lines read as the paper's copy of
+    the class prints them: the older `lipics.cls` with an optional licence prints "© holder" alone without one, and
+    "licensed under Creative Commons License BY" for `\Copyright[by]{…}`; a copy whose footer prints only the holder
+    and licence lines (`lipics-v2016-arxiv.cls`) keeps only those. Under `\hideLIPIcs` (or `\hideOASIcs`), even one
+    given after `\maketitle`, the PDF prints neither, and neither is kept; where the paper's copy defines no
+    `\hideLIPIcs` (`lipics.cls`, `lipics-v2016.cls`) it is an undefined command, as in pdflatex, and both are kept.
+    The running title and author, the footer's short title and the event's date, location and volume, which the page
+    prints only in its heads, footer box or PDF metadata, are no longer notes. Guards
+    `perfect_kernel_batchlipicsmetamarks::{lipics_copyright_line_is_one_pubnote,
+    lipics_hidden_copyright_line_prints_nothing, lipics_anonymous_copyright_holder,
+    lipics_copyright_line_unset_fields_print_nothing, lipics_volumeinfo_copyright_line,
+    oasics_copyright_line_names_its_series, lipics_copyright_reads_the_copys_shape,
+    lipics_hide_after_maketitle_and_per_series, lipics_copyright_line_follows_the_copys_footer,
+    lipics_hide_only_where_the_copy_defines_it}`.
+
+  - **A lead-in author carries a class of its own**: the creator whose `before` is a lead-in line under the names
+    ("with an appendix by", "in collaboration with") now has `class="ltx_author_leadin"`, which the HTML carries on
+    its `ltx_creator` span, right after the `ltx_author_before` span holding the lead-in. A stylesheet that hides the
+    binding's separators between the names (ar5iv's author grid hides every `ltx_author_before`) can now show the
+    lead-in, whose words are no separator: `.ltx_author_before:has(+ .ltx_author_leadin)`. Guards:
+    `perfect_kernel_batchfmwitness::author_segmentation_witnesses` (the `fmw_leadin_*` rows, every other row now
+    asserting no class).
+
+  - **The tabular-header opt-out works under a preload.** `\usepackage[noguesstabularheaders]{latexml}` in a
+    document turned off the guessing of a tabular's header rows and columns only when nothing had loaded latexml.sty
+    before it; with `--preload=ar5iv.sty` the headers were still guessed, and the log said the option was applied. Now
+    the option, and `guesstabularheaders` (which turns the guess back on, for instance after makecell), take effect
+    with or without the preload. A repeat load's option that changes nothing is logged as an option clash instead.
+    Guards: `perfect_kernel_batchguessoptout` (issue 1393).
+
+  - **Options that differ only by spaces no longer clash.** A package loaded twice, the second time with an option
+    that the first load already had but spelled with a space inside (`\usepackage[margin=1in]{geometry}`, then
+    `\usepackage[margin=1 in]{geometry}`; natbib's `sort & compress` after `sort&compress`), reported an option clash
+    error that LaTeX does not raise: LaTeX removes every space from an option list before storing and comparing it.
+    The same now holds for an option passed with `\PassOptionsToPackage` after the load, and for the class options a
+    package reads (`\documentclass[a4 paper]{article}` reaches a package that declares `a4paper`). Guards:
+    `perfect_kernel_batchgeomzap`.
+
+  - **A relative font size is also a CSS custom property.** An element set in a smaller or larger size keeps its
+    inline `font-size:70%` and also carries `--ltx-font-scale:0.7`, so a stylesheet can set a minimum size for tiny
+    tables and listings, which the inline percent alone does not allow. Pages without a stylesheet look as before.
+    Guards in `perfect_kernel_batchfontscale` and `only_a_percent_font_size_gets_its_scale`.
+
+  - **kpfonts' AMS symbols, symbolsC pairs and blackboard letters print their glyphs**: a symbol declared at a raw
+    slot of kpfonts' own `AMSa`/`AMSb` fonts (`\DeclareMathSymbol{\shortminus}{\mathbin}{AMSa}{"39}`) decodes as msam
+    and msbm draw it; the symbolsC glyphs of txfonts, pxfonts and kpfonts that are a pair of characters
+    (`\colonapprox` :≈, `\nprecsim` ≾̸, `\boxright` □→) print that pair; and a symbol-font alphabet sets its argument
+    in its font, so mathdesign's and kpfonts' `\mathbb{R}` print ℝ, not an italic R. Each printed U+FFFD or an italic
+    letter before. kpfonts', txfonts' and pxfonts' `\precapprox`/`\succapprox` slots print ⪷/⪸ as the fonts draw
+    them; an alphabet inside another (`\mathbb{\mathrm{d}}`) sets its letters in its own font; a letter an alphabet's
+    font cannot draw prints U+FFFD with one Warning per encoding instead of vanishing; `\boldsymbol` and `\pmb`
+    inside such an alphabet set bold letters, not the alphabet's glyphs; and a symbol redeclared in another class than
+    fontmath.ltx's or amssymb's takes that class's role. Guards `perfect_kernel_batchfontmaps2::*`.
+
+  - **Symbols of kpfonts, pxfonts, txfonts and mathdesign print their glyphs**: kpfonts' `\cong`, `\neq`, `\notin` and
+    the rest of its symbolsC, a raw pxfonts/txfonts symbolsC declaration (`\Coloneqq` ⩴), and mathdesign's symbol
+    fonts (`\angle` ∠ and over 200 more) decode through maps read from the fonts, and msam's slot "39 (the common
+    `\shortminus` recipe) is a minus. Each printed U+FFFD before. Glyphs Unicode has no single character for still
+    print U+FFFD, with a Warning. Under txfonts, pxfonts and newtx, `\boxbslash` and `\boxslash` are no longer
+    swapped: they print ⧅ and ⧄, as in the PDF. Guards `perfect_kernel_batchfontmaps::*`.
+
+  - **A lead-in line under the authors introduces the next author**: in `\author{A and B \\ in collaboration with \\ C}`
+    and `\author{A and B \\ with an appendix by C}`, C is now an author whose `before` prints the lead-in, as the PDF
+    prints it between the names. Before, the line and C's name were an affiliation of every author above it, printed
+    under each. A "with" is a lead-in only right after "collaboration", "joint work" or "jointly", after an appendix
+    word, or alone at the line's start, and a "by" only after an appendix word, so "Currently with Goldman Sachs",
+    "Joint appointment with B" or "Communicated by B" stays the authors' affiliation. On classes whose conjunction is
+    "and" (amsart), the printed "and" stays before the last name of the row, not before the introduced author
+    ("A and B / With an Appendix by C"). A
+    lead-in followed by neither names nor an institution or a number stays the authors' affiliation, with one Warning
+    for the author block. Guards: `perfect_kernel_batchfmwitness::author_segmentation_witnesses` (the `fmw_leadin_*`
+    rows).
+
+  - **A loop that a package catches still stops the conversion**: when an expansion or digestion inside a package
+    binding hits a resource limit (the pushback, token, conditional or loop limit, the memory budget or the deadline)
+    and the binding goes on, the reading stops at the next step, as Perl's `Fatal` stops it inside an `eval`. siunitx's
+    `\DeclareSIUnit` with a looping unit body, `\color[model]`, listings' `backgroundcolor` and a Rhai script's
+    `try`/`catch` read on past the loop and wrote the rest of the document with every later Error muted; they now end as
+    an uncaught loop does: one Fatal, the "not recovering" Warning, status 3; a `--streaming` conversion too, where
+    the loop is caught just before a fragment ends or in the document's last step. Guards
+    `perfect_kernel_batchfatalbackstop::{a_caught_resource_fatal_stops_the_reading,
+    a_caught_resource_fatal_stops_a_streamed_reading, a_probe_runs_caught_resource_fatal_is_its_own}`.
+  - **A loop in a class's title page that only LaTeXML runs no longer stops the conversion**: the runs that print what a
+    class's own `\maketitle`, `\@maketitle`, refused `\author` or `{titlepage}` `\title` would print, which LaTeXML
+    makes with the title fields already in the frontmatter, drop a loop raised in them, caught by a package or not, as
+    the title-page check already did; the document converts whole. And a caught loop ends the box, list or package
+    being read at once, rather than running every later loop in it first. Guards
+    `perfect_kernel_batchfatalbackstop::{a_title_page_runs_runaway_is_its_own, a_caught_resource_fatal_ends_what_is_read}`.
+
+  - **`\vspace`, `\pagebreak` and `\nopagebreak` are robust, as in LaTeX:** a package that wraps them by one expansion step
+    (lineno's renamed copies) no longer errs "Argument of `\vspace` has an extra }", loops, or prints a wrapped
+    `\vspace*{…}`'s star and length as text.
+
+  - **A biblatex `.bbl` verbatim field is read raw, as biblatex reads it, and a caption's list copy reads nothing after
+    it.** A doi holding `\{_}` no longer errs, a url keeps what follows a `%`, a split url is joined; and
+    `\caption\textbf{…}` under caption.sty no longer errs from its list copy, which LaTeX only writes.
+
+  - **amsart's `\shorttitle` and a class's name setters read no argument.** Under amsart, amsproc and amsbook,
+    `\shorttitle` is the short title `\title` stored (the title itself when no short one is given), so a
+    `\markboth{\shorttitle}{\shorttitle}` converts without errors. A class that turns `\abstractname` or
+    `\acknowledgmentsname` into a one-argument setter no longer has the abstract or acknowledgements heading read the
+    text after it: the abstract keeps the name "Abstract", the acknowledgements no name. Guards in
+    `perfect_kernel_batchebamsname`.
+
+  - **biblatex's multicite commands keep their notes; `\citeyear` prints the year.** In a numeric or alphabetic
+    style, `\cites[see][p.~3]{a}[Thm 2]{b}` printed "[1, 2]"; it now prints "[see 1, p. 3, 2, Thm 2]" as biblatex
+    does, and `\parencites`, `\footcites` and `\textcites` keep their notes too (we print "Alpha [1, p. 3], Beta
+    [2, Thm 2]", without biblatex's "and" before the last name).
+    A list's own notes, `\cites(see)(and others)…`, were printed as text with the keys after them; they now go around
+    the citations in every style. A single `\cite[see][p.~3]{a}` keeps its prenote. `\citeyear`, `\citetitle`,
+    `\citeyearpar` and `\citefield` print their field in every style ("In 2001, Hales [13]" where "In [13], Hales
+    [13]" was printed); an entry without that field keeps its label citation, "[3]", and `\citetitle` of an entry with no
+    author shows its title. `\supercite` and `\supercites` drop their notes with biblatex's "Ignoring prenote/postnote argument"
+    warnings, in the numeric styles that define them. A multicite command followed by a word keeps the space before it
+    ("[1, 2] and more", not "[1, 2]and more"). Guards: `perfect_kernel_batchblxciteforms`.
+
+  - **A malformed `.bib` field no longer raises TeX errors**: a document whose `.bib` we read without a `.bbl` gets its
+    bibliography with no Error from the fields' contents. A Google Scholar title's `$$` that TeX never closes
+    (`$$$\backslash$Lambda $$`) is an empty formula and text, not a display, while a real `$$x^2$$` stays a display, and
+    a field such as `G{\"}unther` or a one-argument `\href{url}}` keeps its entry whole and logs a Warning naming the
+    entry. The same text in the document or in a shipped `.bbl` still errs, as pdflatex does. Guards in
+    `06_cluster_bibliography` (`bib_field_*`).
+
+  - **amsmath's "Multiple \label's" errs only where TeX does**: a row head's `\label`s keep their source order, so a
+    `\begin{align}\label{}\label{a}` no longer loses `a`; under autonum a second `\label` replaces the first quietly, as
+    autonum's `\label` does; and a label left waiting at the end of a display empheq typesets (`{empheq}`, or an AMS
+    environment under `[overload]`) is dropped there, as TeX drops it, instead of meeting the next display's `\label`.
+    Guards in `perfect_kernel_batchamslabels`.
+
+  - **An acknowledgements environment whose class redefined its start converts without error.** A class built on
+    REVTeX that turns `\acknowledgments` into a plain skip (as openjournal.cls does) opens no acknowledgements
+    element; the environment's end now passes silently, as REVTeX's `\par` end does, and the thanks stay a paragraph
+    of the section. Before, each such environment raised "Attempt to close </ltx:acknowledgements>, which isn't open".
+    Guard `perfect_kernel_batchackredef::redefined_acknowledgments_begin_end_passes`.
+
+  - **mathabx's square slashes print the glyphs mathabx draws**: `\boxslash` and `\bigboxslash` print ⧄ (the rising
+    diagonal) and `\boxbackslash` and `\bigboxbackslash` print ⧅ (the falling one). They were swapped, as in Perl
+    LaTeXML. The `fonts/abxtest` golden now pins the drawn glyphs.
+
+  - **Footnotes open by keyboard, mouse and screen reader, without script**: a note's mark is a button opening the note
+    as a native popover (Esc closes it and returns to the mark); hover still shows the note, a note in a note reads
+    inline, a footnote prints in brackets after its mark, the dark-mode mark is a lighter blue (OD #1327).
+
+  - **xfig and other zero-size pictures now show in Chrome**: a `picture` with no width or no height (xfig's
+    `.pstex_t`/`.pdf_t` overlays draw the figure in a `picture(0,0)` and put its labels in a second one) was not
+    painted in Chrome, which showed the labels floating with no drawing; Firefox showed it. Such a picture is now
+    drawn at least 1px each way, with a negative margin so the text beside it stays where TeX put it; a centered
+    picture, or one alone in its paragraph, stays where it was, and so do a figure's panels beside one, unless
+    a zero picture shares a panel's cell with no room for the extra pixel. Chrome
+    now shows a centered overlay's drawing above its labels, over the paragraph before the figure, as Firefox did
+    before. Guards:
+    `cluster_xslt_split` `a_zero_size_picture_is_drawn_one_pixel_wide_with_a_negative_margin`, `cluster_cli`
+    `browser_render_zero_size_picture`.
+
+  - **Third-party package copies left the test fixtures**: whole or large copies of other authors' packages and
+    classes (caption3.sty v1.8h, two bmcart.cls releases, svproc.cls, an MNRAS natbib copy, copies of book.cls and
+    article.cls, two neurips_2022.sty copies, ragslab.sty, aas_macros.sty, kbordermatrix.sty), TeX Live's glosmathtools
+    samples and a full arXiv paper source are no longer in the repository. The guards that read them take them from a
+    local directory, `LATEXML_VENDORED_FIXTURES` or `background/vendored-fixtures/` (the glosmathtools samples first
+    from the TeX tree's documentation), and are skipped visibly, with a `Skip:` line and a skip-log entry, where it is
+    absent. Helpers: `latexml::util::test::{vendored_fixtures, doc_fixtures}`.
+
+  - **A siunitx unit whose expansion loops stops the conversion**: `\DeclareSIUnit{\lps}{\loopy}` with a looping
+    `\loopy`, read by `\SI` or `\si`, raises the loop's Fatal and keeps nothing, as the same loop outside siunitx does.
+    The binding discarded the Fatal, so the conversion read on past the loop with its Errors muted, kept a page that
+    looked complete, and logged no "not recovering". A number that loops (`\num`, `\numlist`) now stops at its first
+    loop instead of running it twice. In published documents this changes only the log of conversions that already kept
+    nothing; a unit whose body the emulation still reads wrongly, where LaTeX prints it, can loop and stop the
+    conversion. Guards `perfect_kernel_batchsiunitxfatal::siunitx_unit_loop_stops_reading`,
+    `perfect_kernel_batchsiunitxfatal::siunitx_si_unit_loop_stops_reading`.
+
+  - **A unit declared with a protected command prints as in LaTeX**: a `\DeclareSIUnit` body holding a protected command
+    (acro's `\acl`, a `\NewDocumentCommand`, a `\protected\def`), as in `\DeclareSIUnit\gbps{G\acl{bit}/s}`, is kept for
+    typesetting when the unit is used ("400 Gbit/s"), instead of being read expand-only, which raised errors and could
+    loop a whole paper to a Fatal. A protected command that only names other units (`\protected\def\myunit{\metre}`
+    then `\DeclareSIUnit\foo{\kilo\myunit}`) now errors, as it does in pdflatex. Guards
+    `perfect_kernel_batchsiunitrobust::*`.
+
+  - **A theorem's thmtools `label=` key keeps its label under cleveref**: `\begin{theorem}[label=a]` (with `name=`,
+    `restate=`, under `\newtheorem` or `\declaretheorem`) writes thm-kv's literal `\label{a}`, which cleveref's
+    `\label[type]` reads as TeX does. The theorem was labelled `LABEL:` and every reference to it dangled; a key with `_`
+    was also an Error. lipics-v2021 with `thm-restate` is covered too. Guard
+    `perfect_kernel_batchrestatelabel::thmtools_label_key_under_cleveref_labels_the_theorem`.
+
+  - **minted listings are set in typewriter with straight quotes, as minted sets them.** A minted listing, a
+    `\mintinline` snippet and a `\mint` line print their code in the typewriter font with straight `'`, `` ` `` and
+    `"`, where they were set in the roman font with curly quotes (`x = 'a'` printed `x = ’a’`). The listing's own
+    `fontfamily`, `fontsize`, `fontseries`, `fontshape` and `curlyquotes` options, `\setminted`'s and a document's
+    `\fvset` apply, so `[fontfamily=helvetica,fontsize=\small]` sets a smaller sans listing and `curlyquotes` curls its
+    quotes.
+
+  - **minted's own options take effect.** `linenos` numbers a minted listing's lines (from `firstnumber`), `bgcolor`
+    colours its background and `rulecolor` its frame, `autogobble` removes the indent its shown lines share (as minted 2
+    does); `fontsize`, `style` and minted's other options are accepted without a Warning. `\setminted` and
+    `\setmintedinline` (globally or for one language), `\inputminted`, a `\newmintedfile` command, `\mint`,
+    `\mintinline` (when the document ships no `_minted` cache), tcolorbox's minted listings and
+    `\newmint`/`\newmintinline` commands all apply their options; a `\newmint` command's `[options]` are no longer read
+    as the start of its code, which ran to the end of the document. `escapeinside` and `mathescape` act as Pygments
+    applies them, as in the PDF: an escape outside strings (and in a comment when `mathescape` and `texcomments` are
+    off), `$…$` only in a comment, so a code `$` (Haskell's, a shell variable) stays code. The layout keys of a
+    document's `\lstset` for its listings (`showspaces`, `numbers`, `frame`, `gobble`, `firstnumber`, …) no longer reach
+    its minted listings, and an inline snippet's background no longer colours the next listing.
+
+  - **minted listings follow the minted version a paper loads.** Where minted 2 and minted 3 behave differently, a
+    listing now behaves as the loaded version does, read from its date: with `autogobble` and a `firstline` cut, minted
+    3 keeps the indent the whole code shares (minted 2 removes the shown lines' own), and a minted 2 `\newminted`
+    environment reports options written on its `\begin` line as an error, as minted 2 does, where minted 3 applies them.
+    `firstline=\fl` given by a macro now cuts where the macro says. Text after a minted environment's `\begin` line is
+    reported as fancyvrb reports it, an error, not listings' warning.
+
+  - **A main file's input is found as pdflatex finds it**: when the main-file detection looks for the
+    `\begin{document}` of a main file in the files it reads in, it resolves each name as pdflatex opens it, so
+    `\input{body.sec}` (read as `body.sec.tex`), `\input{"my body"}`, `\input{my body}`, `\input{ body }`,
+    `\InputIfFileExists{body}{}{}`, `\@input{body}` and `\input{{body}}` no longer lose the main file to a template
+    beside it. Each file is read once however its path is spelled, and the files it reads in are followed from the
+    shallowest depth it is met (a file first met four inputs deep has its inputs followed again when the main reads
+    it in), so a source whose files `\subimport` each other through `d/../` folders no longer runs into the timeout;
+    a name a file repeats is looked up once, and at most 256 distinct files and 65,536 names are read per candidate,
+    with an Info line when a limit leaves a candidate undecided. Guards
+    `main_tex::tests::{a_preamble_with_its_own_documentclass_is_not_the_main,
+    the_follower_reads_each_file_once_and_at_most_its_cap,
+    the_follower_looks_each_name_up_once_and_at_most_its_cap}`,
+    `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`,
+    `perfect_kernel_batchmainpickfollow::{batchmainpickfollow_a_directory_input_logs_the_follower_cap,
+    batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`.
+
+  - **A listings or minted escape that leaves a group open no longer takes the line ends and paragraph breaks from
+    the rest of the document; the colour and the csquotes errors remain (MINTEDESCVERBQUOTES)**: the escape's
+    text is read with no line ends of its own instead of under a temporary `\endlinechar=-1`, which an open group
+    (a csquotes `"` in an `escapeinside` escape) kept for the rest of the document. Line ends made no spaces, blank
+    lines made no paragraph break, and every later minted listing lost its first line. Guards
+    `perfect_kernel_batchlstescapeleak::*`.
+
+  - **LIPIcs and OASIcs papers keep their ACM classification, related version and supplement as the class prints
+    them.** Each `\ccsdesc` entry reads "Theory of computation → Logic" under the heading "2012 ACM Subject
+    Classification", where the arrow was lost and the heading read "ccs"; a third level is kept. A lipics-v2018
+    `\subjclass{\ccsdesc{…}}` is one classification with every level's arrow, no longer an empty "AMS" one beside it;
+    lipics.cls and lipics-v2016 head theirs "1998 ACM Subject Classification". The keywords are labelled "Keywords and
+    phrases". The related version, category and supplementary material are shown in plain view, labelled with the
+    class's headings ("Related Version", "Category", "Supplementary Material"), instead of behind a dagger; under the
+    `anonymous` option they read "Anonymous related version(s)" and "Anonymous supplementary material", as in the PDF.
+    The OASIcs classes are read by the LIPIcs binding: their classification is no longer lost, and their named colours
+    are defined. Displayed equations are flush left, as the classes set them, and in an English document under
+    the `autoref` option `\autoref` reads "Section 1" and "Algorithm 1", as in the PDF, instead of "section 1" and "1".
+
+  - **lipics-v2018 papers keep their authors' affiliations, emails, ORCIDs and funding in the title block.** A paper
+    whose shipped class defines the five-part `\author{name}{affiliations}{email}{orcid}{funding}` (lipics-v2018 and
+    its renamed copies, such as `lipics_arxiv` and `lipics-v2018-adapted`, and renamed lipics-v2019-style copies, such
+    as `mylipics2019`) is read as lipics-v2019 and later are: each author with their affiliations, email and ORCID,
+    where these ran together into the first paragraph. lipics-v2018's funding is the author's footnote, numbered from 1
+    as in the PDF, and the body's footnotes go on from the last of them. A renamed copy that declares lipics-v2019's
+    `anonymous` option honours it, as lipics-v2019 does: "Anonymous author", "Anonymous affiliation". Guards
+    `perfect_kernel_batchlipics18author::{lipics_v2018_copy_author_reads_five_parts,
+    lipics_v2019_style_copy_author_funding_note, lipics_v2019_style_copy_anonymous_option}`.
+
+  - **List labels on their item's first line**: an itemize or enumerate label now shares the baseline of its item's
+    first line when a site stylesheet sets a line-height on `.ltx_p` (issue #1209: the reporter's
+    `.ltx_p{line-height:1.5em}` raised every number 3 px above its text), and, with no site stylesheet, when that first
+    line is taller than the text (a formula, a footnote mark, a framed box, a larger font, an inline box: the label
+    moves down about 2-10 px, toward where TeX sets it; nothing else moves). Nested lists, custom labels and
+    right-to-left pages too; a label before a display, or before an empty box or an empty hyperref anchor and a display
+    (`\item \mbox{} \[…\]`, `\item \hypertarget{x}{} \begin{align}`), keeps a line of its own. Browsers without CSS
+    `baseline-source` (Safari and other WebKit browsers at this writing) keep the previous layout. Guards
+    `cluster_cli::browser_render_item_tags` (Chrome and Firefox) and
+    `witnessed_css_delta::item_tag_first_baseline_delta_stays_present`.
+
+  - **A tufte sidenote is marked by its number**: `\sidenote[][<offset>]` and `\sidenote` (tufte-book, tufte-handout and
+    renamed copies of the class) marked each margin note with the offset's text, such as ".22636pt14" or ".0pt0" (ar5iv
+    issue 333); the offset, an argument of the class's own `\@footnotetext`, is now dropped and the note marked 1, 2, 3
+    as its in-text mark, and `\sidenote[7]` marks its note 7; a `\footnotemark` of the same number leaves the sidenote's
+    text where it is. A footnote `[<n>]` naming a length or skip register is its value in sp, as pdflatex reads it, with
+    no unit left in the text; one naming a token register is "Missing number". Guard rows `cross-references/`
+    `tufte_sidenote_vertical_offset_is_no_mark`, `tufte_sidenote_given_number_marks_its_note`,
+    `saved_footnotetext_called_with_a_class_offset`, `tufte_sidenote_is_no_footnotemark_text`,
+    `footnotetext_dimen_and_glue_register_marks_are_their_sp_value`, `footnotemark_toks_register_is_missing_number`.
+
+  - **A team that leads an author line keeps its organisation**: `\author{Gemini Team, Google}` gives one author,
+    "Gemini Team", with the affiliation "Google", and a footnote or mark after the organisation belongs to the team.
+    Before, "Google" became a second author and took the footnote. Comma pieces after the organisation extend it
+    (`Gemini Team, Google, Mountain View`). A piece with an initial or a particle, or one that carries its own mark,
+    still reads as a person; only the last piece's mark, where the team has none, is the line's (`Gemma Team, Google
+    DeepMind$^{1}$`). With authblk, a name's label (`\author[*,1]{…}`) no longer shows as a mark when the document has
+    no `\affil`: authblk's own title page prints no labels then. A class that lays out authblk's name list itself
+    (ascelike) still shows them. Guards
+    `perfect_kernel_batchfmwitness::author_segmentation_witnesses`.
+
+  - **amsmath accents in `\ifthenelse` and `\protected@edef`**: under amsmath, `\hat`, `\tilde`, `\bar`, `\vec` and
+    their siblings (and `\Hat`, `\Tilde`, …) are robust, as amsmath makes them, so an accent passed bare to a macro and
+    tested with ifthen's `\equal{#1}{}`, or kept by `\protected@edef`, no longer errs "Argument of \hat has an extra }"
+    and keeps its formula (`\hat{F}`); `\meaning\hat` reads `\protect \hat` as in LaTeX; accents' `\underaccent{\hat}{x}`
+    is unchanged. Guards `perfect_kernel_batchequalhatams::*`.
+
+  - **eepic drawings are drawn**: tpic `\special`s (`pn pa fp ip da dt sp ar ia sh wh bk`) in a picture, through which
+    eepic draws its `\path`, `\arc`, `\ellipse`, `\spline`, `\dottedline`, fills and `\circle`, and through which
+    WinTpic writes its figures, become picture lines, circles and ellipses where a DVI driver (dvips, dvisvgm) draws
+    them; before, every eepic picture (xfig's `fig2dev -L eepic` figures among them) came out empty with only an Info
+    line per special. eepic's arcs and circles are drawn in their `\put` even in a theorem's display, and its `\line`
+    is the kernel's picture line, so a figure's lines meet. `\dashline` is one dashed line; a dotted line's dots are
+    spaced as dvips spaces them. A font with no standard metric of its own or its family's has its TFM's parameters,
+    so eepic's `\thinlines` and `\thicklines` draw 0.4pt and 0.8pt lines, not none. Other specials (`em:`, `color`,
+    `ps:`) are as before, and so is a tpic special outside a picture: an Info, nothing drawn. A box in a picture holding
+    only drawings (`\put(50,50){\hbox{\circle{20}}}`) is drawn in the HTML, where it showed nothing. The pen a `pn`
+    sets stays until the next, as dvips keeps it. Guards `perfect_kernel_batcheepictpic::{eepic_path_is_one_polyline,
+    eepic_line_and_circles_are_drawn, eepic_fills_act_where_shipped_out, eepic_arc_ellipse_dashes_dots_spline,
+    eepic_thinlines_pen_is_line10_rule_width, xfig_eepic_figure_is_drawn, raw_tpic_operations,
+    tpic_state_per_picture_and_per_copy, no_tpic_picture_unchanged, tpic_drawing_reaches_the_svg,
+    boxed_kernel_pictures_reach_the_svg, tpic_outside_a_picture_is_not_drawn,
+    tpic_pen_persists_and_a_non_finite_number_is_zero, a_tfm_with_fewer_than_seven_parameters_pads_zeros,
+    tpic_on_a_vertical_list_opens_nothing, eepic_arcs_in_a_theorem_draw_in_their_put, eepic_line_is_the_kernel_line,
+    eepic_filltype_fills_the_unboxed_circle}`.
+
+  - **Text after a hidden block end starts its own line in algorithmicx listings**: in the noEnd style (algpseudocode
+    `[noend]`, algpseudocodex's default, `\algtext*{EndWhile}`) `\EndWhile\Return b` puts "return b" on an unnumbered
+    line of its own, as the PDF does; it was appended to the loop's last line. A hidden end followed only by a
+    `\color`, an `\hspace` in a `\textcolor`, a `\tikzmark`, an empty `\hypertarget{t}{}` or an `\index` mark still
+    leaves no line: the marks join the line above (a `\hyperlink` to the anchor still resolves), and algpseudocodex's
+    right-aligned `\Comment` right after one stays on the line above, as tabto sets it. A `\hypertarget` holding
+    text, a formula or a rule, a framed box (`\fbox{}`), a rule and a `picture` with a height keep their own line,
+    as in the PDF. A `\label` on a line without a number (after a hidden end, or on a `\Statex` line) now refers to
+    the last numbered line before it, so `\ref` prints that number instead of an internal id. Guards
+    `perfect_kernel_batchalgxreturnend::*`.
+
+  - **zref-clever references resolve**: `\zcref` printed `??` for every reference, since zref's label data comes only
+    from a second LaTeX run; it now prints the target's type and number ("section 1", "Equation (1)", "Table 3 and
+    Figures 3, 4 and 5"), forward references included, honouring `\zcsetup`, `\zcRefTypeSetup`, the language files
+    and the `S`, `cap`, `nocap`, `noname`, `noref` options; a list names each run of one type once; `\zcpageref` prints
+    the same as `\zcref` (no pages). A label after a float's caption that follows its subfigures, or in a footnote, is
+    the float's or the footnote's, as `\@currentcounter` is set there now; a theorem sharing another's counter through
+    thmtools or aliascnt is named by its own type ("definition 2"). A list copied into the table of contents, the list
+    of figures or a `\nameref` reads as it does in the text. Sorting and range compression are not done
+    yet (OD #1309; issue 1343). This needs zref-clever 0.4.0 or later (an updated TeX Live 2023, or newer); with
+    an older one, or a copy that provides no date, the output is as before, `??`, with an Info. Guards `perfect_kernel_batchzrefclever`.
+
+  - **A `\newminted` environment keeps a first code line that names its own `\begin`**: after `\begin{pythoncode}%`, a
+    next line `\begin{pythoncode}` (or any line holding it) is the code's first line, kept with the commented-line
+    Warning, where it was dropped with fvextra's Error; text on the `\begin` line itself, with no `%` after it, gets
+    fvextra's Error however the `\begin` is spelled (`\begin {pythoncode} junk` no longer prints the `\begin` line as code). Guard
+    `perfect_kernel_batchmintedrep::newminted_begin_line_is_told_by_its_line`.
+
+  - **minted listings keep their colours from the cache a paper ships, in either minted layout.** A paper that ships
+    minted 2's Pygments cache (`_minted-<jobname>/`, `<style>.pygstyle`, `listing<N>.pygtex`), a cache in its own
+    `cachedir`, or one written for a style named with `\usemintedstyle` or `style=`, now shows its code listings and
+    `\mintinline` snippets in the colours the PDF has, where only minted 3's `_minted/default.style.minted` was read
+    before. Numbered (`linenos`) listings keep their line numbers when coloured. A listing whose `mathescape`,
+    `texcomments` or `escapeinside` puts TeX in the code is typeset as before, its math shown as math, without colours;
+    an escape character or a `$` that Pygments printed as code stays coloured code. A listing under `gobble` now finds
+    its cached body, so it is coloured with the columns minted removed.
+
+  - **An archive's main file is its document**: a preamble file with its own `\documentclass` and no
+    `\begin{document}` no longer wins the main-file choice over the document beside it (a Fatal with an empty output
+    before), and when no file has a TeX extension, a LaTeX document of any name, such as flatex's `main.flt`, is the
+    source instead of "no .tex files" (ar5iv issue 537), unless a file of Perl's own fallback names (no extension, or a
+    long one) is a document; a binary file, such as an uncompressed tar holding a `.tex`, is none. A main file whose
+    `\begin{document}` sits in a file it reads in (`\input`, `\include`, `\import`, `\subimport`, `\subfile`, or a chain
+    of them, each name resolved as TeX opens it) keeps its tie with a full template beside it when no `.bbl` tells them
+    apart. The detection reads each file line by line up to the line that decides, so a large data
+    file beside the source no longer costs its size in memory. The cortex worker uses the command line's main-file
+    chooser, so it also honours a `00README.XXX` `ignore` line and finds a `\pdfoutput=1` on any line of a candidate,
+    not only its first. Guards `perfect_kernel_batchmainpick::*`,
+    `main_tex::tests::{a_preamble_with_its_own_documentclass_is_not_the_main, a_latex_document_of_any_name_is_a_candidate,
+    an_input_file_outside_the_source_is_read_only_unconfined, content_tests_read_a_bounded_stream}`.
+
+  - **Packages load what they require**: tablefootnote brings ltxcmds, letltxmacro, xifthen and etoolbox, as
+    tablefootnote.sty does, so `\ifthenelse` and `\LetLtxMacro` work through it alone; `\usepackage[utf8x]{inputenc}`
+    loads ucs, as utf8x.def did before its "utf8x disabled" branch, so `\PrerenderUnicode`, `\PreloadUnicodePage` and
+    `\SetUnicodeOption` no longer err and print their arguments, and `\unichar` takes a decimal code ("€" for 8364)
+    with or without ucs; ucs's `\unichar` gives the ASCII character ("<" for 60, not the OT1 glyph "¡") and errs on a
+    control or negative code once, warning on a repeat of it, as ucs does. Guards `perfect_kernel_batchloadfix4::*`.
+  - **XeLaTeX's `\babelfont`**: under babel's pdfTeX path `\babelfont[…]{rm}[…]{font}` reads its arguments and selects
+    no font, as `\setmainfont` does, instead of babel's "only in LuaLaTeX and XeLaTeX" Error with the arguments
+    printed as text; a new family (`\babelfont{kai}{…}`) defines `\kaifamily` and `\textkai`, and fontspec is loaded
+    as XeLaTeX's babel loads it, so `\newfontfamily` and `\setmonofont` follow without `\usepackage{fontspec}`.
+
+  - **Papers written for hepunits 1.x keep their units**: TeX Live's hepunits 2.0 declares its units for siunitx's `\SI`
+    and `\si` only, so `$m=125\,\GeV$` in a paper of 2007-2020 printed "m=125" and a unit in text an error. A
+    `\usepackage{hepunits}` with no option only version 2 has (`sicmds`, `freestanding`), and no siunitx loaded before
+    it, now reads hepunits 1.1.1 as well: its options, SIunits and each unit as a command ("125 GeV", `\lumiunits`,
+    `\GeVoverc`), while `\SI{5}{\GeV}`, siunitx's `\unit{\GeV}` and siunitx's number formatting (`\SI{2.5e-3}{\GeV}`)
+    read as before. `\unit` is SIunits' own where a first argument holding a digit, and no `^` or `_` (or a control
+    sequence `\let` to them, `\sp`, `\sb`) outside math, is followed by a second, non-empty braced one
+    (`\unit{$\sqrt{2}$}{\GeV}` keeps its number), and alone where an option given to hepunits that only 1.x has, or the
+    paper's own 1.x copy, shows the paper's era; otherwise siunitx's, with a braced group after it left as text
+    (`\unit{km/s} and more`, `\unit{km/s} {for $x>0$}`), or the `\unit` of a package loaded before (units:
+    `\unit[5]{GeV}`; SIunits loaded first keeps its own). A quantity with no digit (`\unit{x}{\metre}`), or with a bare
+    `^` in its number where 1.x's `notextstyle` comes as a class option (`\unit{10^{3}}{\GeV}`), is read as a unit
+    followed by text, as is `\unit{km/s^2} {for $x>0$}`. Guards `perfect_kernel_batchhepunits::*`.
+  - **`\xspace` at the end of a box adds no space**: `\text{GeV\xspace}` (and `\ensuremath`, math) no longer ends in a
+    space before the next word or comma, as TeX reads the box's closing brace there (Perl's xspace binding the same).
+
+  - **A definition whose parameters are out of order no longer stops the conversion**: `\def\a#2{…}`, `#1#1`, `#a` or a
+    tenth parameter is an Error, "Parameters must be numbered consecutively" or "You already have nine parameters", and
+    the definition is the one TeX makes (the digit TeX expected, the token read again), instead of a Fatal that lost the
+    document (shared with Perl, KNOWN_PERL_ERRORS #1462; TeX's own recovery, as BM Q&A Q4.3 asks). LaTeX's `\in@` is the kernel's since 2011, so searching for a
+    text holding a `#` no longer makes an invalid definition (KNOWN_PERL_ERRORS #1463). Guards
+    `perfect_kernel_batchfatalsoft::{def_parameters_are_numbered_as_tex_numbers_them, in_at_reads_one_parameter_after_the_searched_text}`.
+  - **`\newcommandx[1 ]` no longer stops the conversion**: xargs's argument count is read as TeX reads a number, so a
+    space after it is no Fatal (`ParseIntError`), and a count out of 0..9 is xargs's or LaTeX's Error; a default for an
+    argument above the count (a label is a digit `1`…`9`) is xargs's "Illegal argument label" Error, the default
+    ignored. Guard `perfect_kernel_batchfatalsoft::xargs_count_is_read_as_a_tex_number`.
+  - **A `#` made by `\let` in a parameter text counts as a `#`**: `\let\P=# \def\q\P\P1{…}` is TeX's two parameters
+    and an Error each, where the two were halved into one silent `#1`. Guard
+    `perfect_kernel_batchfatalsoft::def_parameters_are_numbered_as_tex_numbers_them`.
+  - **`\fontfamily` keeps its family under the lltjfont hook** (luatex preload, jlreq/ctex): the hook's
+    `\edef\f@family{##1}` made the family the literal `#1`, so `\fontfamily{cmtt}\selectfont` lost the typewriter font.
+    Guard `perfect_kernel_batchfatalsoft::lltjfont_hook_fontfamily_keeps_its_family`.
+
+  - **A caption separator holding math is typeset**: caption's `\DeclareCaptionLabelSeparator{pipe}{ $\vert$ }` with
+    `labelsep=pipe` gives "Figure 1 |" with the bar as math, where the tag read "Figure 1 $|$" (likewise `\(…\)`,
+    `{\boldmath$…$}`, `\ensuremath`, and any separator part with no attribute form: `\emph`, `\textsuperscript`,
+    `\newline`, `\rule`, `\cite`, `\footnote` …; a `\label` in the separator now labels the float, as in TeX); a text
+    separator (`colon`, `quad`, `\textbar`) is unchanged, and an empty label (`labelformat=empty`) still has no tag and
+    no separator (OD #1303). Guards `perfect_kernel_batchcapsepmath::{caption_separator_holding_math_is_typeset_in_the_tag,
+    caption_empty_label_drops_its_typeset_separator}`.
+
+  - **A numbered algorithm line's number is separated from its code again in the HTML**: an algpseudocode or
+    algpseudocodex line read "1:return x" (on the page, when copied and to a screen reader) since numbered listing
+    lines dropped their tags' whitespace; such a line now keeps one space after its number ("1: return x"), as the PDF
+    shows it (an algorithmic or algorithm2e line, already apart on the page, gains the space in its text only). A
+    `listings` line, whose spaces the page keeps, still starts its code at its number. Guard:
+    `perfect_kernel_batchalgtaggap`.
+
+  - **An algorithm line in a box stays in its box**: an algorithmic `\STATE` inside a minipage, `\parbox` or tcolorbox
+    within the listing is a numbered line of a listing inside that box, instead of an Error (`<ltx:listingline> isn't
+    allowed in <ltx:_CaptureBlock_>`, shared with Perl) with the line moved out of the box; a `\STATE` in a `{quote}`
+    within the listing no longer raises its Errors. Guards `perfect_kernel_batchalgboxlist::*`.
+
+  - **A listings group closes only its own text**: an HTML or XML listing whose styled string runs across a line break
+    inside a tag (`<img src="a/` … `b">` under a `stringstyle`) no longer gives "Attempt to close </ltx:text>", and the
+    same listing in a box under a bold text (`\textbf{… \usebox{…} …}` round a minipage) is no longer torn, its later
+    lines moved out of the box (KPE #1357, shared with Perl). Guards
+    `listings_group_closes_its_own_text::{a_tag_group_after_a_string_across_lines_closes_nothing,
+    a_listing_in_a_box_under_a_text_stays_whole}`.
+
+  - **A wide space stays in a formula that does not parse.** A space of 10pt or more between two items (a `\quad`,
+    a `\qquad`, mathpartir's `\hskip` between premises) is read as punctuation; when the formula then failed to parse,
+    that space was lost and its two sides ran together ("Σ⊢ΓΓ;Σ⊢τ::⋆x∉Γ" in an inference rule's premises). It now
+    stays where it stood, a `<mspace>` on the page, in the formula and in a failed argument (a subscript, a numerator),
+    as Perl LaTeXML keeps it. Guards: `perfect_kernel_batchmathkludgehint`.
+
+  - **latexml_core compiles for 32-bit targets again** (issue #1326, wasm32; checked for i686): tokens are counted in
+    64 bits everywhere, so the runaway-token limit (`--token-limit`, `LATEXML_TOKEN_LIMIT`, latexml.sty's `tokenlimit`)
+    and its 20G default keep their full range where `usize` is 32 bits, and the box-memory budget no longer wraps
+    to near zero there; 64-bit builds behave as before. For an outside caller of `latexml_core`, the token-limit
+    functions (`set_token_limit`, `token_progress`, …) and the `Gullet` counters now take and return `u64`. Guard:
+    `gullet::token_limit_tests::token_limits_and_counts_past_u32_max_are_exact`.
+
+  - **Theorems in a Theory and Applications of Categories (`tac`) paper are numbered as the journal's PDF numbers
+    them**: tac.cls sets each theorem, definition or remark as a subsection heading, so it takes the next subsection
+    number ("1.2. Definition."), and the subsections after it count it; after `\thirdleveltheorems` theorems are
+    subsubsections ("1.1.2"), after `\firstleveltheorems` theorems are sections and remarks subsubsections. A paper's
+    own `\newtheorem` follows the same rule, its shared-counter and numbered-within arguments ignored as tac.cls ignores
+    them, and a switch re-numbers the theorems declared before it. Theorems were numbered on their own counters
+    ("Definition 2"), so every theorem number, every reference to one and every later subsection number differed from
+    the PDF. `\firstleveltheorems` is now defined. Guards: `perfect_kernel_batchtacthmnum`.
+
+  - **TikZ, pgf and xy-pic pictures are drawn at their printed size against the text**: a picture's width and height
+    are written in em of the page's root font, the class's body size (10pt in `article`, 10.95pt at `[11pt]`, a raw
+    class's own size), pinned to that font, so a browser draws the picture, labels included, at the scale of the body
+    text wherever it sits: a section title, a footnote, a caption, a subfigure after `\footnotesize`, a formula. They
+    were pixels at 100 per inch, which drew every picture at 0.865 of its size in ar5iv's 16-pixel body. A picture's
+    depth below the baseline is in the same em, so an inline diagram sits where TeX puts it. A picture thinner than a
+    pixel, such as a line or an overlay mark, keeps its one-pixel box, scaled the same way, so it is drawn whole. A
+    picture inside another picture's label, and one in a class whose body size is unknown (REVTeX, mnras, acmart) or
+    12pt, keeps its pixel size. Guards: `perfect_kernel_batchsvgpxem`.
+
+  - **Picture lines and labels drawn as in the PDF**: a `picture`'s lines, arrows, circles, ovals, curves and frames
+    are drawn in the colour in force (`\put(…){\color{white}\line(1,0){20}}` is white, not black). A label mixing
+    font changes (`\put(…){\small \textbf{(1)} Hashing}`, `\textbf{A}\textit{B}`) is one line of text with its bold,
+    italic, typewriter or sans-serif and colour parts, no longer drawn over itself, its size kept under the ar5iv
+    stylesheet; a framed, coloured-background or underlined label keeps its frame, background and underline. A `\makebox[0pt]{label}` is centred on its point (and
+    `\makebox[W][r]` ends at W), as LaTeX sets it. A TikZ `draw opacity=0.` frame is invisible again instead of
+    drawn grey. Guards: `perfect_kernel_batchpiclabels`.
+
+  - **A boxed label in a picture inside a formula sits in its shape**: a TikZ node whose label is scaled, resized,
+    rotated, a `\parbox` or a tabular, drawn inside a formula (an operator such as a circled plus), shows its label
+    inside the circle or frame instead of a line above it with the shape empty; a tabular label is no longer pushed
+    out beside its frame. A `minipage` boxed in a formula no longer gains blank space around its paragraphs. Guards:
+    `perfect_kernel_batchinlinetikzbase`.
+  - **A picture followed by negative space in a formula keeps its width**: a picture, TikZ drawing, image or rule
+    pulled closer to what follows with `\!` now leaves its own width less that space, instead of no room at all or a
+    blank of tens of ems after it. Guards: `perfect_kernel_batchinlinetikzbase`.
+
+  - **An overpic figure shows its image under its labels**: the image of an `overpic` environment, and any graphic
+    put in a picture inside a box (`\put(…){\mbox{\includegraphics…}}`, `\fbox`, `\usebox`), is drawn in the HTML.
+    Before, the browser drew only the labels. A picture label mixing text with bold text or a formula
+    (`\put(…){A \textbf{B}}`, `\put(…){y = $x$}`) now shows all its parts on one line, as in the PDF (a `\parbox` in
+    it still breaks at its width), scaled, rotated and stacked labels included, and a `\\` inside a label no longer
+    breaks it, as in the PDF, and a coloured label (`\color{white}`) keeps its colour instead of turning black.
+    Text typed in a picture outside any `\put` appears at the picture's lower-left corner, not at its top.
+    `\usepackage[abs]{overpic}` (and `permil`) now sets how every overpic reads its coordinates, and `\setOverpic` is
+    available (it reports a key it does not know); before, labels of an `abs` document landed far from their image.
+    The overpic keys `percent`, `abs`, `unit=` and the like in an environment's options no longer raise "unknown
+    KeyVals key" warnings. Guards: `perfect_kernel_batchoverpicsvg`.
+
+  - **Long verbatim and listing lines wrap where the PDF wraps them**: a `spverbatim` line breaks at its spaces, as
+    spverbatim's breakable spaces let pdflatex break it (the verbatim is marked `ltx_verbatim_breakspaces`, and its
+    spaces are plain spaces, no longer no-break spaces), and a `listings` listing set with `breaklines` (directly, by
+    `\lstset`, by a style, or tcolorbox's `tcblatex` style) is marked `ltx_lst_breaklines`; LaTeXML.css wraps both. A
+    numbered listing's lines no longer show blank rows before their code where the page keeps their spaces. An
+    ACM `\showeprint` in an acmart bibliography is a link to the arXiv abstract (`arXiv:` + the eprint), and
+    `\showeprint[hal]{…}` prints `hal:…`, as acmart sets them, instead of the bibliography file's plain-text fallback.
+    Guards: `perfect_kernel_batchoverflowwrap`.
+
+  - **A math symbol is a number where TeX reads one**: `\number\partial` gives 320, `\the\alpha` 267, and
+    `\count0=\partial`, `\mathchar\sim`, `\mathcode`l=\ell` and `\mathchardef\myphi=\varphi` read the symbol's number, as
+    in TeX. A paper that writes `\edef\partial{\mathchar\number\partial\noexpand\!}` no longer stops on a runaway
+    definition: it prints ∂ with the negative thin space it asked for. `\mathchar\sim` prints ∼ instead of a stray Γ.
+    A `\DeclareMathSymbol` in the operators, letters, symbols or largesymbols font gets its number too. Guards:
+    `perfect_kernel_batchnumbermathsym`.
+
+  - **natbib's numbered citations print no year letter**: with `\usepackage[numbers]{natbib}` or `[super]`, a class
+    that loads natbib numbered (elsarticle), or a `\setcitestyle{numbers}` or `\bibpunct{…}{n}…` before or after
+    `\begin{document}`, a bibliography entry written `2025{\natexlab{a}}` prints "2025", as LaTeX does, and
+    `\citeyear` prints "2025"; with `[numbers]` also when the bibliography is built from a `.bib` database. Before, the
+    letter that only author-year citations need was printed ("2025a"). Author-year citations keep it, and a
+    document's own `\AtBeginDocument` definition of `\natexlab` still wins, and an author-year style that a paper's own
+    copy of a conference style selects (ICML's `\setcitestyle{authoryear,…}`) keeps the letter. Guards:
+    `perfect_kernel_batchnatbib::natexlab_*`.
+  - **AAS journals cite author-year again**: AASTeX and emulateapj papers print "Ahmad et al. (2025a)" and "(Ahmad et
+    al. 2025b)", as the classes' `\@citestyle{aas}` makes them, where they printed REVTeX's numbers "[1]". Guard:
+    `perfect_kernel_batchnatbib::natexlab_aas_class_authoryear`.
+
+  - **Inference rules look as mathpartir sets them**: every `\inferrule` is set in display style, also in inline math,
+    in an array cell or under `\scriptsize`, its `\\`-separated premises 2em apart, so premises no longer run together
+    or shrink to script size. A named rule shows its name above the rule at its left edge instead of beside it, and
+    the name goes through mathpartir's own hooks, so a document's `\renewcommand\TirNameStyle`, the `lab` key's
+    `\LabTirName` and the `style`, `leftstyle`, `rightstyle` and `sep` keys of `\inferrule*` and of `\mprset` take
+    effect (`\mprset`'s `andskip` too, when set before the `{mathpar}`). In a `{mathpar}`, a `\par` in an `\mbox` of a named rule or of stacked premise
+    rows is the 2em break mathpartir makes of it, as in any other rule. Guards: `perfect_kernel_batchmprlayout`.
+
+  - **Inference rules in a `mathpar` wrap at the column's width, as in the PDF**: mathpartir's `{mathpar}` and
+    `{mathparpagebreakable}` are now a centred paragraph with one formula per rule, so a long run of rules breaks into
+    lines instead of making the page scroll sideways. `\and` and a blank line separate the rules with space, `\\` starts
+    a new line, and no stray word "and" is printed between them. Inside `\inferrule`, `\\\\` stacks the premises (or the
+    conclusion) in rows, and an `\and` among the premises is a wide space, as mathpartir sets them. As in mathpartir,
+    the whole `mathpar` is one formula and one group: a `\newcommand`, `\def` or setting between two rules holds for
+    the rules after it, and a blank line inside an environment in the `mathpar` separates rules too, while in a
+    tabular, `\parbox` or `minipage` within a rule it keeps its usual meaning.
+    Guards: `perfect_kernel_batchmprbreaks`.
+
+  - **`\moveleft` and `\moveright` inside a vertical box stay in vertical mode, as in TeX**: a `\vbox` that moves
+    its lines with them is as wide as its widest moved line, where it used to take the whole text width. Young tableaux
+    drawn with youngtab's `enableskew` option now have their real width, so xy-pic diagrams built from them no longer
+    fail with "Dimension too large" errors, and their columns are spaced as LaTeX spaces them. Inside a box such as
+    `\mbox` and in math, where TeX does not allow these commands, each use is now reported as an error, as LaTeX
+    reports it, and the box is set where it stands. In running text they are still accepted silently.
+    Guards: `perfect_kernel_batchmoverightvmode`.
+
+  - **An unnumbered row of a left-numbered display stays in its columns**: where equation numbers sit on the left (the
+    AMS classes, or the `leqno` option), an `align`, `gather`, `eqnarray`, `alignat` or `flalign` row without a number
+    (`\nonumber`, `\notag`, or a row of an `align*` with a `\tag` elsewhere) now keeps an empty number cell in the HTML,
+    so its parts line up under the numbered rows' instead of shifting one column left. A long unnumbered row no longer
+    widens the display past the page and makes the page scroll sideways. Guard: `perfect_kernel_batchleqnocell`.
+
+  - **A TikZ picture inside a formula sits on the text line**: an inline `\tikz` or `tikzcd` diagram written between
+    other symbols of a formula, such as `$f:\tikz{…}$`, no longer drops below the line it belongs to, and the formulas
+    in its node labels render as math (italic letters, real subscripts) instead of plain upright text. The same holds
+    for a formula labelling a LaTeX `picture` inside a formula. A displayed equation inside a `\parbox` inside a
+    formula is no longer lost. Guards: `perfect_kernel_batchinlinetikzbase`.
+
+  - **Pictures in a document that loads `fullpage` are drawn at fullpage's text width**: inside a `tikzpicture`,
+    `pgfpicture` or `tcolorbox`, `\textwidth` and `\linewidth` are the page less fullpage's margins (1in, or 1.5cm with
+    the `cm` option; 469.75pt for an 11pt article on letter paper), as `geometry`'s already were. An image sized
+    `width=\textwidth` in a TikZ node now has the PDF's size, so notes and arrows placed over it in centimetres land
+    where the PDF draws them. The running text keeps the class's width. When both `geometry` and `fullpage` are loaded,
+    the last page assignment sets the page: the package loaded last, or a later `\geometry` or `\newgeometry`. In two
+    columns, fullpage sets the picture's `\textwidth` and leaves the column's widths as they were.
+
+  - **Photos inside small PDF figures keep their colours in the SVG.** A PDF figure holding a CMYK JPEG (a photo
+    placed in an Illustrator drawing, or a CMYK `.jpg` that pdfLaTeX turned into a PDF) came out of mutool with a CMYK
+    JPEG inside its SVG, which browsers paint inverted, near black. Such a figure is now drawn by pdftocairo, which
+    writes the photo as an RGB PNG and keeps the vectors, at the size an RGB figure gets; where pdftocairo fails, the figure becomes a PNG, with an
+    Info. Figures with RGB or gray JPEGs are unchanged, and SVGs cached by earlier versions are redrawn once
+    (OXIDIZED_DESIGN_DIVERGENCES #1034).
+
+  - **AAS journals cite in the order written**: AASTeX and emulateapj papers print `\citep{z,a1,bg}` as "(Zed 2020;
+    Ahmad et al. 2025a; Brown & Green 2019)", and numbered citations as "[3, 1]", with natbib's sorting off as the
+    classes set it; before, the citations were sorted into the bibliography's order. An emulateapj copy from before
+    2009 still compresses a run of numbers, "[1–3]", as it does in LaTeX. Guards:
+    `perfect_kernel_batchclasscitestyle::{aas_citations_keep_source_order, aas_old_emulateapj_copy_keeps_compression}`.
+  - **JFM papers cite author-year**: a Journal of Fluid Mechanics paper (`jfm` class) that loads
+    `\usepackage[numbers]{natbib}` cites "Han et al. (2022a)", as the class makes it at the start of the document,
+    where it cited by number and lost the year letter. Guard:
+    `perfect_kernel_batchclasscitestyle::jfm_class_cites_authoryear_over_numbers`.
+  - **mn2e citations print no comma before the year**: `\documentclass[usenatbib]{mn2e}` cites "(Han et al. 2022a)",
+    as the class sets it, where it printed natbib's default "(Han et al., 2022a)"; an mn2e bibliography is headed
+    "REFERENCES", as the class heads it, with or without `usenatbib`. Guard:
+    `perfect_kernel_batchclasscitestyle::mn2e_usenatbib_citation_punctuation`.
+
+  - **No stray "UNKNOWN" after a matrix's closing bracket**: a `blockarray` with a bracketed `block` inside an `align`,
+    `align*`, `alignat`, `flalign`, `eqnarray` or `aligned`, and a `\bordermatrix` in a table cell or at the end of a
+    paragraph, printed the word "UNKNOWN" after the closing bracket; the bracket now stands alone. Spaces inside a
+    formula at the edge of a table cell or of a paragraph, as in `$x\text{ if }$`, are kept as TeX keeps them. Guards: `perfect_kernel_batchblkfenceunk`.
+
+  - **A textual biblatex citation prints its label**: under an alphabetic style, `\textcite{k}` and natbib=true's
+    `\citet{k}` print "Sterling and Harper [SH21]" instead of "Sterling and Harper []", and an entry with a
+    `shorthand` prints it under a numeric style too, "Univalent Foundations Program [HoTT]". A numbered entry and an
+    author-year citation are unchanged. Guards: `perfect_kernel_batchbiblatexcitet`.
+
+  - **apxproof's appendix titles each group of deferred proofs "Proofs for Section N (title)"**, as the PDF does; the
+    headings were missing and every deferred proof followed the last section of the body (issue 1328).
+  - **apxproof's appendix keeps characters declared with `\DeclareUnicodeCharacter`** as written, so a deferred proof
+    or a `toappendix` block no longer shows "ensuremath" as text, loses the space after a character such as `→`, or
+    loses its body to errors (issue 1328).
+
+  - **A label on an unnumbered `align` row names the next numbered row**: in `align`, `flalign` and `alignat`, a
+    `\label` on a row with `\nonumber` or `\notag` now names the next numbered row of the display, as amsmath does, so
+    `\ref`, `\eqref` and `\autoref` print that row's number (or its `\tag`) and link to it. Before, the reference linked
+    the unnumbered row and `\autoref` named the section. A label no row of its display takes (such as one in `align*`)
+    goes, as in LaTeX, to the next display's first numbered row (`align`, `gather`, `multline`), unless an `equation`,
+    `equation*` or `\[` comes first: then it is undefined. Two labels waiting for the same row give amsmath's
+    "Multiple \label's" error and the first is lost. A `\tag` followed by `\notag` or `\nonumber` on the same row now keeps
+    the tag, as in LaTeX; before, the tag was dropped. Guards: `perfect_kernel_batchamsnonumlabel`.
+
+  - **xy-pic's `\xymatrix@!` spacing options take effect**: `\xymatrix@!{…}` spaces rows and columns equally,
+    `@!R` and `@!C` equalize only the rows or only the columns, `@!0` spaces the entries as if each had zero size and `@!=<dim>`
+    sets every size to `<dim>`, as xy-pic lays them out. Before, these options were ignored. With `@!0`, a very wide
+    entry also failed with "Dimension too large" errors, where LaTeX lays the diagram out cleanly. Guards:
+    `perfect_kernel_batchxymeasure`.
+
+  - **A bibliography's `\doi` no longer errs under the ar5iv preload when the paper never loaded the url package.**
+    Some bibliography styles define `\doi` one way when the url package is loaded and another way when it is not. The
+    ar5iv preload loads the url package to stand in for the hyperref package arXiv's build tried first, so each `\doi`
+    took the url-package form, which cannot find the end of its DOI: one error per `\doi`, and past a hundred of them
+    the rest of the document was lost. arXiv's build dropped hyperref on such an error and built the paper without it,
+    so this is now a warning when the url package is only the preload's, and every entry is kept. When the paper loads
+    the url package or hyperref itself, it stays an error, as in LaTeX. Guards: `perfect_kernel_batchurldoiprovb`.
+
+  - **`\subfile` loads its file inside a group, as subfiles.sty does**: a `\newcommand` made in a subfile no longer
+    outlives it (used after the subfile it is undefined, an error, as in LaTeX), while `\gdef`, `\global`, new counters,
+    theorems and labels stay. A list or other environment a subfile leaves open now ends where the subfile ends, so the
+    rest of the document is no longer set inside it. A subfile whose `\begin{document}` has no `\end{document}` ends
+    there too, and `\subfix` is defined. The group covers the subfile's text, not its own preamble: a package that
+    preamble loads stays defined for the rest of the document, as before. A `\subfile` in the main preamble used to load
+    a file of definitions no longer makes them available to the document, as in LaTeX: load such a file with `\input`.
+    A `\section` after `\appendix` that lands inside a list item is a section of the appendix there, where it was an
+    error (OXIDIZED_DESIGN_DIVERGENCES #1288). Guards: `perfect_kernel_batchsubfilegroup`.
+
+  - **`\qbezier`, `\bezier` and pict2e's `\cbezier` skip what stands between their pairs, as LaTeX does**:
+    `\qbezier[20](0,0),(0,30),(0,60)` draws its curve where it drew nothing and printed ",(0,30),(0,60)" as text with two
+    errors; a comma, spaces, a comment, a tie or a braced group between the pairs is discarded, and the first pair is read
+    as before. When no whole pair follows, the pair is reported missing, an error as before, and nothing is discarded:
+    this happens when the scan for the next `(` meets a paragraph end, an extra `}`, the end of the input, a table's
+    column end, an `\end` or the picture's own `\endpicture` (an environment begun and ended between two pairs is
+    discarded whole, as LaTeX does), or when what follows is no `(x,y)` of numbers. LaTeX swallows the text there and
+    errs later; the text is kept (OXIDIZED_DESIGN_DIVERGENCES #1285). Guards: `perfect_kernel_batchqbeziersep`.
+
+  - **`\BeforeBeginEnvironment` code on `align`, `subequations`, `split` and `deluxetable` runs once under a class
+    without a binding**: where the document's class has no binding and its first `align`, `subequations`, `split` or
+    `deluxetable` loads the package on demand, the code given with `\BeforeBeginEnvironment` or
+    `\AddToHook{env/align/before}` no longer runs twice, so a `\BeforeBeginEnvironment{align}{\begin{linenomath}}` no
+    longer leaves a `linenomath` open at the end of the document. The package now loads before the environment's
+    hooks, so an `\AtBeginEnvironment{align}{\text{…}}` whose first align sits inside a group finds `\text`. The same
+    holds for a class binding built on the generic fallback that loads amsmath itself (agujournal2019). Guards:
+    `perfect_kernel_batchomnihook`.
+  - **`\providecommand` no longer replaces a command its package already defined**: after `\usepackage{amssymb}`,
+    `\providecommand{\mathbb}{\mathbf}` and `\providecommand{\Bbb}{…}` keep the blackboard bold, after
+    `\usepackage{amsthm}` a `\providecommand{\theoremstyle}{…}` keeps amsthm's, and after `\usepackage{html}` a
+    `\providecommand{\htmlref}{…}` keeps html's, as in LaTeX; a `\newcommand` of such a name is ignored with an Info
+    instead of replacing it. Before the package loads, the document's own definition still wins. Guards:
+    `perfect_kernel_batchomnihook`.
+
+  - **A `\[` inside a table cell or a box no longer turns the rest of the paper into math.** In an `l`, `c` or `r`
+    column, an `\mbox` or an `\hbox`, `\[` is an empty formula, as in LaTeX, so table rows that start `\[[O iii]` keep
+    their label as text and papers that used the idiom no longer stop at the error limit; displays in paragraphs,
+    paragraph columns, `\parbox`, `minipage` and footnotes are unchanged. Inside environments that have no mode of
+    their own, such as setspace's `onehalfspace` or `doublespace`, `\[` and `$$` open a display when the
+    environment is in a paragraph, as in LaTeX (`$$` there used to give no display).
+
+  - **Three packages no longer leave an environment open to the end of the paper.** With MnSymbol, a paper's own
+    `\newcommand` of `\eth`, `\mho`, `\Finv`, `\Game`, `\Bbbk`, `\digamma`, `\varkappa` or `\backepsilon` (names the
+    package leaves undefined) now takes effect, so a `\newcommand{\eth}{\end{theorem}}` closes its theorem; a paper that
+    uses the names unchanged still gets their symbols. In LaTeX 2.09 papers under `\documentstyle{amsart}`, a bare `\pf`
+    no longer leaves a proof environment open, and `\begin{pf}[…]` prints its bracket as text, as amsart does. A minted
+    `\newminted` environment, used directly or inside a wrapper declaring `\VerbatimEnvironment`, ends where the wrapper
+    ends, so the text after it is no longer read as code; its options on the `\begin` line apply, and the line after a
+    `\begin` line ending in a `%` comment is kept, with a Warning. `\newmintedfile` commands work. Every minted listing
+    (`\begin{minted}`, `\inputminted`, `\newminted`, `\newmintedfile`) carries its language's class, a `{minted}` or
+    `\newminted` listing the frame and line numbering its listings options ask for, and `\inputminted` highlights its
+    language; as in minted, a minted listing's strings show no visible spaces.
+
+  - **A `\url` or `\path` written with a delimiter other than braces ends where LaTeX ends it**: the delimiter is taken
+    as written, so `\url https://example.org/a.html` ends at the next letter `h`, as url.sty reads it, and `\url|…|`,
+    `\path!…!` and the commands made by `\DeclareUrlCommand` read the same way. Before, a letter delimiter never
+    matched, and the rest of the file, `\end{document}` and the bibliography's end included, was printed as raw text
+    with no diagnostic. A delimiter that never comes again now gives one error, worded as LaTeX words it ("File ended
+    while scanning use of \url", or "Argument of \url has an extra }" inside another command's argument), and the text
+    after it is read as the document's (LaTeX consumes it to the end of the file; OXIDIZED_DESIGN_DIVERGENCES #1287).
+    Guards: `perfect_kernel_batchenvtrk1`.
+
+  - **beamer skips another mode's lines, and the `handout` and `trans` options set the mode**: a `\mode<article>`
+    without a braced body (also with its `<article>` on the next line, and the old `\article`, `\presentation` and
+    `\common` switches) now skips the source lines up to a line that is just `\mode` (or `\mode*`, one of those
+    switches, or `\begin{document}`/`\end{document}`), as beamer does. A theme's block for another mode no longer runs
+    in a presentation: beamer-theme-albi 2.0 no longer gives "Command '\Albiotherlogoslist' already defined". The class
+    options `handout` and `trans` set the mode that `\mode<…>`, `\only<…>` and `\alt<…>` are read for, as beamer reads
+    them. Under `[handout]`, a `\mode<handout>` block is kept and a `\mode<beamer>` one skipped, and
+    `\alt<handout>{a}{b}` gives `a`. `\only<handout:0>{…}` now hides its text only under `[handout]`, and `\only<0>{…}`
+    hides it in a presentation. An unknown theme option is dropped without a warning, as in beamer.
+
+  - **A reference name that refers to itself no longer stops the conversion**: a document that redefines a hyperref
+    name in terms of itself, such as `\renewcommand{\subsectionautorefname}{\sf \subsectionautorefname}`, converted only
+    up to its first subsection, where the conversion ran out of memory; LaTeX never uses that name unless an
+    `\autoref` prints it. The same held for a name that stands for such a name (`\renewcommand{\subsectionautorefname}
+    {\sectionautorefname}`, a `\let` copy of such a name while the name it copies is unchanged, and an enumerate item's name, which stands for
+    `\itemautorefname`), and for two names that stand for each other, followed up to 32 names deep. Now the whole document converts, and each target whose name an
+    `\autoref` prints, on which LaTeX never finishes, prints the number alone with one error. A name whose mention of
+    itself TeX reads without expanding it (right after `\noexpand`, `\string` or `\meaning`, or as the name a `\def`,
+    `\gdef`, `\edef`, `\xdef` or `\let` defines) is printed as before; a mention inside a `\def` body or as `\let`'s
+    second operand still counts as naming itself. A caption or title name that names itself (`\figurename`,
+    `\chaptername`) is left out of the caption or title with one error where each prints it, and with none for a
+    counter that has no caption or title. Guards: `perfect_kernel_batchautorefself`.
+
+  - **AASTeX 6's `\added`, `\deleted`, `\replaced` and `\explain` print what the class prints**: `\replaced{old}{new}`
+    gives the new text only, `\deleted` and `\explain` print nothing, and `\added` gives its text, each with its optional
+    `[id]` read and not printed. A `\replaced` holding table rows in a deluxetable no longer errs "Missing } inserted"
+    and keeps the new rows. An `\added` around whole sections keeps them. With the class option `trackchanges`, the marks
+    are printed in aastex631.cls's wording ("(Added: …)", "(Deleted: …)" with the old text struck out, "(Replaced: …
+    replaced with: …)", "[Explanation of change: …]"), and AASTeX 7's `\added` as its class prints it, the text in bold;
+    the list of changes is not typeset. Under emulateapj and AASTeX 5, whose classes define none of these commands, a
+    paper's own definitions of them are used.
+
 ### 0.8.1-rc1
 <!-- 200 entries -->
 
