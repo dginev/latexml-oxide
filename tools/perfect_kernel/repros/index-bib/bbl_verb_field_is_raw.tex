@@ -1,0 +1,13 @@
+% witness: 2605.03828 (09ClosedRainbow.bbl:779-782, a `\verb` doi line holding `\{_}`); 1004.4538 (a `\verb` url)
+% oracle:  pdflatex 0 errors (TL 2025, the .bbl beside it as bbl_verb_field_is_raw.bbl): "doi:
+%          10.1142/9789814602648\{_}0002", "url: http://example.org/a%20b#frag", the split url joined
+%          "http://example.org/a_very/long/path" (biblatex.sty:7934-7939 `\blx@bbl@verbadd`, :8302-8304 `\detokenize`)
+% engines: rust MAIN1399 = 3 errors ("Argument of \verb has an extra }"); EBVERBCAP 0 (2026-12-18)
+% expect:  0 errors; bibentry Jen14 has doi 10.1142/9789814602648\{_}0002, Url15 url http://example.org/a%20b#frag
+% status:  GREEN (perfect_kernel_batchebverbcap::bbl_verb_field_is_raw)
+\documentclass{article}
+\usepackage[backend=bibtex]{biblatex}
+\begin{document}
+See \cite{Jen14,Url15,Multi16}.
+\printbibliography
+\end{document}

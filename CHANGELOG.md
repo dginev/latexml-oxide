@@ -1,17 +1,20 @@
 # Change Log
 
-## [0.8.1] (text kept past a Fatal; confined reads with `--paranoid-input`; figures at the size pdflatex sets; new and closer bindings; builds on stable Rust)
+## [0.8.1] (text kept past a Fatal; confined reads with `--paranoid-input`; figures, pictures and columns at the size pdflatex sets; new and closer bindings; builds on stable Rust)
 
-Two weeks of fixes on top of 0.8.0, driven by its full arXiv run and by user reports. In short:
+Fixes on top of 0.8.0, driven by its full arXiv run and by user reports. In short:
 
 - **A Fatal during digestion no longer empties the document:** the text read before it is kept, and each unfinished
   float, caption and formula is closed as its own.
 - **Confined input:** an archive conversion reads only from its own roots, and the new `--paranoid-input` confines a
   `.tex` file or a source directory the same way.
-- **Figures at the size pdflatex sets them,** cropped at the density they are rendered at.
-- **New bindings** (manyfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex, the 1990s ACL and COLING styles
-  and more), and listings, longtable, nicematrix, cleveref, physics, theapa and AMS-TeX follow their sources closer.
-- **Frontmatter:** affiliations and notices go to the authors the PDF gives them to, and a title page shows its notes.
+- **Figures, pictures and columns at the size pdflatex sets them:** graphics at their file's resolution, TikZ, pgf
+  and xy-pic pictures at the body text's scale, and the column widths of two-column and multicol pages.
+- **New bindings** (manyfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex, eepic, the 1990s ACL and COLING
+  styles and more), and listings, minted, longtable, nicematrix, cleveref, physics, siunitx, mathpartir, theapa and
+  AMS-TeX follow their sources closer.
+- **Frontmatter:** affiliations and notices go to the authors the PDF gives them to, a title page shows its notes,
+  and a lead-in line ("with an appendix by") introduces the next author.
 - **Builds on stable Rust** (MSRV 1.100); `cargo install latexml` installs the two user binaries.
 
 Every change, with its guard tests and design references, is listed in
@@ -20,44 +23,44 @@ Every change, with its guard tests and design references, is listed in
 <details>
 <summary><b>Highlights</b></summary>
 
-- **Text kept past a Fatal:** a Fatal during digestion (an argument running off the end of the file, an unbalanced
-  definition, a binding's own Fatal) wrote a 39-byte document; the text digested before it is now kept, with each
-  float's number, label and list entry, and the run stays Fatal. After a Fatal, later Errors are dropped, as in
-  Perl, and a Fatal raised in a loop prints once.
+- **Text kept past a Fatal:** the text digested before a Fatal is kept, with each float's number, label and list
+  entry, and the run stays Fatal; later Errors are dropped, as in Perl. A loop that a package catches (siunitx's
+  `\DeclareSIUnit`, `\color[model]`, a Rhai `try`/`catch`) ends the run with one Fatal.
 - **Fewer runs end early:** several bindings and AMS-TeX macro files no longer read to the end of the file or loop,
-  an undefined `\if…` no longer swallows the rest of its file, and a file name with a non-ASCII character no longer
-  stops the conversion.
-- **Confined reads** ([`docs/release/SAFETY.md`](docs/release/SAFETY.md)): a confined conversion reads its source
-  directory, the destination and site directories, the `--path` directories and the TeX installation. A file named
-  outside them is refused with `Error:refused_file`; a test of whether it exists takes its not-found branch with a
-  Warning. Document Lua and the resources post copies are held to the same roots.
-- **Graphics:** a PNG or JPEG at its natural size takes the resolution its file states, or 72 dpi, as pdflatex
-  does; it was read at 100 dpi, so a 200-pixel PNG with no resolution came out at 72 % of its printed width. A
-  `trim` of a rasterised PDF cut at 72 pixels per inch, so at the default 120 dpi it removed 60 % of what it asked
-  for; it is now cut at the render density. A PDF figure converted to SVG shows at the author's size under any
-  stylesheet, and a dvips `\special{psfile=…}` reads its last key, so its figure shows, uncropped by its offsets.
-- **Bindings:** new for manyfoot, nccfoots, bigfoot, picins, kapproc, tabularht, BoxedEPS, epsbox, arabtex,
-  Elsevier's ecrc.sty, equations.sty, Scientific Word's tcilatex.tex and the 1994-2000 ACL and COLING styles.
-  dingbat, ccicons, manfnt, cmll and tipa's extIPA print their glyphs, and FontAwesome icons render. listings reads
-  strings and comments per language (issue 1133); longtable keeps its later captions; nicematrix, blkarray, empheq
-  and physics read their options as their packages do; amsrefs prints its entries in their written order, and
-  apacite and theapa citations keep their years. cleveref's counter prefix is computed natively: 8 % fewer
-  instructions on a cleveref paper, output identical.
-- **Frontmatter:** an affiliation under a line of several authors belongs to each of them, AAAI's affiliation lines
-  and ICML's notices go to the names that carry their marks, a title page shows the title's notes, and an author
-  name keeps its accents and formulas.
-- **Pages in browsers:** content wider than its figure stays in scroll reach (issue 1135), note pop-ups are readable
-  in dark mode (issue 1207), enumitem's `nextline` and `multiline` descriptions are laid out (issue 1210), small
-  matrices set their rows close to TeX's in Chrome (issue 1254), and an unresolved `\ref` shows its label key.
-- **Stable Rust and the library:** the `maxperf` binary built on stable is as fast as nightly's or faster (−5 %
-  cycles, −1.4 % instructions on pst-calendar, median of interleaved runs). `latexml::api` reuses a bounded pool of
-  worker threads: a long-lived host no longer grows by 36.4 MB of heap per call (flat over 300 calls). `unsafe`
-  keywords fall from 83 to 70 (issue 937), the stable allocator wrapper's five included.
+  an undefined `\if…` no longer swallows the rest of its file, a non-ASCII file name no longer stops the conversion,
+  and a `\url` with a non-brace delimiter, a `\[` in a table cell or an environment left open in a `\subfile` no
+  longer takes in the rest of the paper. An archive's preamble file no longer wins the main-file choice, and a LaTeX
+  source of any name is found when no file ends in `.tex` (ar5iv issue 537).
+- **Confined reads** ([`docs/release/SAFETY.md`](docs/release/SAFETY.md)): a file named outside the source,
+  destination, site and `--path` directories and the TeX installation is refused with `Error:refused_file`.
+- **Graphics:** a PNG or JPEG at its natural size takes the resolution its file states, or 72 dpi, as pdflatex does;
+  a `trim` of a rasterised PDF is cut at the render density; a PDF figure converted to SVG shows at the author's size
+  under any stylesheet; a dvips `\special{psfile=…}` reads its last key; a CMYK photo in a PDF keeps its colours.
+- **Sizes:** `\columnwidth`, `\linewidth` and `\hsize` follow the page and its columns as LaTeX sets them, and TikZ,
+  pgf and xy-pic pictures are drawn at the body text's scale (see Upgrading).
+- **Bindings and packages:** new for manyfoot, nccfoots, bigfoot, picins, kapproc, tabularht, BoxedEPS, epsbox,
+  arabtex, ecrc.sty, equations.sty, tcilatex.tex and the 1994-2000 ACL and COLING styles. hepunits 1.x units are
+  kept, siunitx units declared with protected commands print, zref-clever's `\zcref` prints its reference (issue
+  1343), apxproof heads its deferred proofs by section (issue 1328), minted follows its options and version, and
+  `\usepackage[noguesstabularheaders]{latexml}` works under `--preload=ar5iv.sty` (issue 1393).
+- **Citations:** AASTeX and emulateapj cite author-year in the order written, JFM and mn2e as their classes do,
+  natbib's numbered styles print no year letter, and biblatex's textual and multicite commands keep their labels
+  and notes.
+- **Frontmatter:** an affiliation under a line of several authors belongs to each of them, AAAI's and ICML's marks
+  are honoured, an author name keeps its accents and formulas, a team author keeps its organisation, and LIPIcs and
+  OASIcs title blocks show affiliations, ACM classification and copyright as the class prints them.
+- **Pages in browsers:** a list label shares its item's first baseline under a site's `.ltx_p` line-height (issue
+  1209); content wider than its figure stays in scroll reach (issue 1135); note pop-ups are readable in dark mode
+  (issue 1207); enumitem's `nextline` descriptions are laid out (issue 1210); long `spverbatim` and `breaklines`
+  listings wrap as in the PDF. Release builds bundle ar5iv.css 0.9.9.
+- **Stable Rust and the library:** the `maxperf` binary built on stable is as fast as nightly's or faster.
+  `latexml::api` reuses a bounded pool of worker threads, so a long-lived host no longer grows per call. `unsafe`
+  keywords fall from 83 to 70 (issue 937). `latexml_core` compiles for 32-bit targets again (issue 1326).
 
 </details>
 
 <details>
-<summary><b>Upgrading from 0.8.0</b>: stable Rust, confined archives, graphic sizes, Fatal logs, split names</summary>
+<summary><b>Upgrading from 0.8.0</b>: stable Rust, confined archives, graphic, column and picture sizes, Fatal logs, split names, subfile groups, redefinitions, stylesheet hooks</summary>
 
 - **Install:** stable Rust 1.100 or later builds it; `cargo install latexml` needs no `+nightly`. It installs
   `latexml_oxide` and `latexmlmath_oxide` only; `genschema_oxide`, `cortex_worker`, `ab_audit` and `binding_audit`
@@ -67,14 +70,17 @@ Every change, with its guard tests and design references, is listed in
   them is dropped with a Warning. Pass `--paranoid-input` to confine an untrusted `.tex` file or folder too, and give it
   a `--dest` in an empty folder, since a confined document may read every file of the destination's folder.
 - **Graphic sizes change:** HTML pixel sizes use the CSS inch (96 px, was 100), so a graphic given a width is about
-  4 % smaller; natural-size rasters follow their file's resolution. `latexml.sty`'s `dpi=` still sets another
-  basis. A float states `panelline`/`panelwidth` only where its widths are exact; `panelrows`, `panelspan` and the
-  `--ltx-panel-rows`/`--ltx-panel-span` properties are gone from the schema and the XSLT, so drop them from a
-  custom stylesheet.
+  4 % smaller; natural-size rasters follow their file's resolution. In two-column and `{multicols}` text,
+  `\columnwidth`, `\linewidth` and `\hsize` are the column's width, so a graphic sized from them is its column's share
+  of its 0.8.0 width (half in two columns), as in the PDF. `latexml.sty`'s `dpi=` still sets another basis. A float
+  states `panelline`/`panelwidth` only where its widths are exact; `panelrows`, `panelspan` and the
+  `--ltx-panel-rows`/`--ltx-panel-span` properties are gone from the schema and the XSLT, so drop them from a custom
+  stylesheet.
 - **Fatal runs:** a Fatal during digestion now writes the text before it, and the run stays Fatal; Errors after the
   first Fatal are no longer printed, so their Error counts fall. A `--timeout` run mostly ends in
   `Fatal:Timeout:Convert` with exit 1, where it almost always exited 124; 124 remains when engine startup outlasts the
-  watchdog's poll.
+  watchdog's poll. A `\def` with misnumbered parameters or a bad `\newcommandx` count is an Error (status 2), not a
+  Fatal; a loop that a package catches now ends the run Fatal (status 3).
 - **Format builds:** `--init` stops at the error cap of 100, as Perl does; a build that ends in a fatal error writes
   no format, and a build with errors still writes its format and exits nonzero.
 - **HTML:** an unresolved reference prints its label key, marked `broken="1"` in the XML. A FontAwesome document
@@ -92,7 +98,18 @@ Every change, with its guard tests and design references, is listed in
   and `shrink_thread_engine` is new; `NO_PROPERTIES` is a `const` reference; `KeyvalConfig.choices` is `Vec<String>`;
   `latexml::main_tex::find_main_tex`, `main_tex_in` and `find_top_level_texs` take a `confined: bool`. The global
   allocator is a wrapper (`alloc_hook::HookedAlloc`), so a failed allocation, a fallible one such as `fs::read`'s
-  included, ends in `Fatal:oom:alloc_failed` (exit 137).
+  included, ends in `Fatal:oom:alloc_failed` (exit 137). The token-limit functions (`set_token_limit`,
+  `token_progress`, …) and the `Gullet` counters take and return `u64`.
+- **Pictures:** TikZ, pgf and xy-pic widths and heights are in em of the root font (they were pixels at 100 per inch);
+  a picture in another picture's label, or in a class whose body size is unknown (REVTeX, mnras, acmart) or 12pt,
+  keeps its pixel size.
+- **`\subfile`:** a subfile is a group, as in LaTeX, so a local definition (`\newcommand`, `\def`) made in it is gone
+  after it; load a file of shared definitions with `\input`.
+- **Redefinitions:** after a package defines a command, `\providecommand` keeps it and `\newcommand` is ignored with an
+  Info; under `\documentstyle`, `\newenvironment` no longer replaces a defined environment.
+- **Stylesheets:** new hooks `--ltx-font-scale`, `ltx_author_leadin`, `ltx_verbatim_breakspaces` and
+  `ltx_lst_breaklines`.
+- **zref-clever:** references need zref-clever 0.4.0 or later; an older copy prints `??` with an Info.
 
 </details>
 

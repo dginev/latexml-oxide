@@ -75,11 +75,10 @@ LoadDefinitions!({
   // `\lx@add@author@split` call, which cuts it at its `\and`s (Option C P2-1c, OXIDIZED_DESIGN_DIVERGENCES #993; it split
   // by spelling at `\and`/`\And` before, as inst_support, OD #53; its `[marks]` are dropped either way) — the class's
   // own, said with the API's primitives (OXIDIZED_DESIGN #920, #922; Perl inst_support.sty.ltxml:33-35 clears on every
-  // call). A `{CJK*}` name in the list closes a paragraph of the block, which is no group (2608.21138, events/mod.rs
-  // `paragraph_is_no_group`). inst_support's own `\author` keeps stacking, for the classes
-  // that reach it through OmniBus. Defining it here makes this binding the owner of aa's `\author`, so its blocks are
-  // keyed `aa.cls` and read by this binding's conventions (`ledger::note_binding_load`). The 16 aa census papers with
-  // two calls (pop92b6: their second calls in comments or conditionals) change nothing.
+  // call); a `{CJK*}` name in the list stays in the block's line (2608.21138). inst_support's own `\author` keeps
+  // stacking, for the classes that reach it through OmniBus. Defining it here makes this binding the owner of aa's
+  // `\author`, so its blocks are keyed `aa.cls` and read by this binding's conventions (`ledger::note_binding_load`).
+  // The 16 aa census papers with two calls (pop92b6: their second calls in comments or conditionals) change nothing.
   DefMacro!("\\author[]{}",
     "\\lx@clear@creators[role=author]\\lx@add@author@split{#2}\\lx@author@trailing");
   // aa.cls:736-757 counts the `\institute`'s pieces at its `\and`s (`\aa@nbinstitutes`), and `\aainstitutename`

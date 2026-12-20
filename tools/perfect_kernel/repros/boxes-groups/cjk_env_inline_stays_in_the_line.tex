@@ -1,0 +1,22 @@
+% `{CJK}` used inside a line sets its body in the line (CJK.sty:1049-1096: no box, no mode, no `\par`): the sentence
+% stays one paragraph and keeps its spaces, in running text, `\mbox`, `\textbf`, with `{CJK*}` and with the optional
+% argument; the environment is a group (a `\def` and `\small` inside do not leak).
+% witness: 1705.06031 (`\begin{CJK*}` mid-sentence, Clickbait_Detecting.tex:202); synthetic.
+% oracle:  pdflatex 0 `!`: "Alpha 中文 omega." / "A 中文 B 粗体 C [out,10] 文字[in,9] D [out,10] E." /
+%          "Second 字 para." — one line per paragraph.
+% ours:    base (MAIN1394) splits each paragraph before every `\begin{CJK}` ("Alpha" | "中文omega.") and drops the
+%          space after `\end{CJK}`; the optional argument printed "UTF8gbsn" (KNOWN_PERL_ERRORS 1489). Head: the
+%          pdflatex text. A paragraph the environment starts: cjk_env_starting_a_paragraph_keeps_the_space_after_red.
+% expect:  0 errors, 0 warnings.
+% status:  GREEN (CJKBOX; perfect_kernel_batchcjkbox::batchcjkbox_inline_cjk_stays_in_its_paragraph)
+\documentclass{article}
+\usepackage{CJKutf8}
+\begin{document}
+\def\flag{out}
+Alpha \begin{CJK}{UTF8}{gbsn}中文\end{CJK} omega.
+
+A \mbox{\begin{CJK}{UTF8}{gbsn}中文\end{CJK}} B \textbf{\begin{CJK}{UTF8}{gbsn}粗体\end{CJK}} C
+[\flag,\csname f@size\endcsname] \begin{CJK*}{UTF8}{gbsn}\def\flag{in}\small 文字[\flag,\csname f@size\endcsname]\end{CJK*} D [\flag,\csname f@size\endcsname] E.
+
+Second \begin{CJK}[]{UTF8}{gbsn}字\end{CJK} para.
+\end{document}

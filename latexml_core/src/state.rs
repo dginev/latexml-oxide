@@ -6024,6 +6024,13 @@ pub fn meaning_key(token: &Token) -> SymStr {
   }
 }
 
+/// Whether `token` has a meaning of its own to look up: a control sequence or active character with a name; any other
+/// token means itself ([`lookup_meaning`], [`with_stacked_meanings`]).
+#[inline]
+fn has_meaning_entry(token: &Token) -> bool {
+  token.get_catcode().is_active_or_cs() && token.text != pin!("")
+}
+
 /// Get the "Meaning" of a token.
 ///
 /// For active control sequences this may give the definition object (if
@@ -6033,7 +6040,7 @@ pub fn meaning_key(token: &Token) -> SymStr {
 ///
 /// Clones the stored meaning; use [`with_meaning`] when inspecting it is enough.
 pub fn lookup_meaning(token: &Token) -> Option<Stored> {
-  if token.get_catcode().is_active_or_cs() && token.text != pin!("") {
+  if has_meaning_entry(token) {
     match state!().meaning.get(&meaning_key(token)) {
       Some(entry) => match entry.front() {
         None | Some(Stored::None) => None,
@@ -9173,6 +9180,27 @@ where FnR: FnOnce(Vec<&Stored>) -> R {
 pub fn with_stacked_values_sym<R, FnR>(key: SymStr, caller: FnR) -> R
 where FnR: FnOnce(Vec<&Stored>) -> R {
   caller(state!().lookup_stacked_values_sym(key))
+}
+/// Each meaning of `token`, innermost first: the current one, then the one each open group's end restores, read as
+/// [`lookup_meaning`] reads one (an undefined level is skipped; a character, or the empty-named control sequence, is
+/// itself).
+pub fn with_stacked_meanings<R>(token: &Token, caller: impl FnOnce(Vec<&Stored>) -> R) -> R {
+  if !has_meaning_entry(token) {
+    return caller(vec![&Stored::Token(*token)]);
+  }
+  let state = state!();
+  caller(
+    state
+      .meaning
+      .get(&meaning_key(token))
+      .map(|stack| {
+        stack
+          .iter()
+          .filter(|meaning| !matches!(meaning, Stored::None))
+          .collect()
+      })
+      .unwrap_or_default(),
+  )
 }
 
 pub fn set_state(incoming_state: State) {

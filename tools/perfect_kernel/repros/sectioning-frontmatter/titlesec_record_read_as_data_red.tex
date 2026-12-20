@@ -1,0 +1,29 @@
+% titlesec keeps each format as `\ttlf@<sec>` = `\ttlh@<shape>{format}{label}{sep}{before}{after}` (titlesec.sty:713-723),
+% filled at its load for \section..\subparagraph from the class's \@startsection calls (\ttl@extract, :1541-1635); a
+% document reads the format back with \@secondofsix and prepends it to a `\titleformat*` (main.tex:47-65).
+% witness: 2605.12333, 2606.11041
+% oracle:  pdflatex 0 errors; "1 INTRO" (bold, \Large), run-in "INTRO" (bold)
+% engines: perl: no \ttlf@section (\relax), 0 errors, the format lost ("1 Intro", "Intro"); rust (MAIN1399-rel):
+%          "Argument of \@secondofsix has an extra }", "Paragraph ended before \@secondofsix was complete" per call
+% expect:  0 errors; titles "1 INTRO" and run-in "INTRO" (the kernel's \section carries no style: the record's is empty)
+% status:  RED -> GREEN (EBTITLESEC)
+% preload: ar5iv.sty
+% row:     errors 0
+\documentclass{article}
+\usepackage{titlesec}
+\makeatletter
+\newcommand*\@secondofsix[6]{#2}
+\def\addfmt#1#2{\expandafter\expandafter\expandafter\expandafter
+  \expandafter\expandafter\expandafter\def\expandafter\expandafter\expandafter\expandafter
+  \expandafter\expandafter\expandafter\@currentsection@font
+  \expandafter\expandafter\expandafter\expandafter\expandafter\expandafter\expandafter{%
+  \expandafter\expandafter\expandafter\@secondofsix\csname ttlf@\expandafter\@gobble\string#1\endcsname}%
+  \titleformat*{#1}{\@currentsection@font#2}}
+\addfmt\section\MakeUppercase
+\addfmt\paragraph\MakeUppercase
+\makeatother
+\begin{document}
+\section{Intro}Text.
+
+\paragraph{Intro}Run.
+\end{document}

@@ -1036,8 +1036,9 @@ struct Walker {
 /// `predigest_box_contents` would (its `mode` from the open paragraph), and nothing calls it; a caller added there must
 /// keep its group's list off `horizontal`, or a braced argument would be walked as no group (revP21c finding 1).
 ///
-/// The walker reads it as no group only at the block's own level: a paragraph of the block's own list (`lists` one, the
-/// `{CJK*}` repack, 2608.21138), in a walk of the block, not of a note's body ([`Walker::body`]). A paragraph inside a
+/// The walker reads it as no group only at the block's own level: a paragraph of the block's own list (`lists` one; an
+/// amsart `\@setauthors` or elsarticle block makes one; 2608.21138's `{CJK*}` did until CJKBOX made `{CJK}` a plain
+/// environment), in a walk of the block, not of a note's body ([`Walker::body`]). A paragraph inside a
 /// box's body (a minipage, a varwidth, a `\parbox`: its body one list deeper), inside a braced group, or inside a
 /// note's body stays a group: there the box, not the paragraph, would become a mark's group, whose span reaches the
 /// box's unshown arguments (the `[t]{0.47\linewidth}` of 2608.17538's minipages read into a contact) and whose run
@@ -1151,12 +1152,9 @@ impl Walker {
           });
         }
       },
-      // (a paragraph, the line a `\par` packs — an explicit one, or the one a vertical command or an environment that leaves
-      // horizontal mode inserts, `stomach::leave_horizontal`: CJK's `{CJK*}` — is no group: TeX's `\par` closes none, so what it
-      // holds stands at the level around it. Read as a group, the paragraph a later name's `\begin{CJK*}` closed made the first
-      // name's `\inst` a mark whose group held the `\corrauth` after it, which was then written by its text, its `name` lost
-      // (2608.21138, `paragraph_is_no_group`) — at the block's own level alone: a paragraph in a box's or a note's body stays a
-      // group (2608.17538, 2402.02104, 2601.03873)
+      // (a paragraph, the line a `\par` packs, is no group: TeX's `\par` closes none, so what it holds stands at the level
+      // around it (2608.21138, `paragraph_is_no_group`); at the block's own level alone: a paragraph in a box's or a note's
+      // body stays a group (2608.17538, 2402.02104, 2601.03873)
       DigestedData::List(l) if self.lists == 1 && !self.body && paragraph_is_no_group(d) => {
         for child in l.borrow().boxes.iter() {
           self.walk(child, nest);

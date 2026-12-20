@@ -700,7 +700,8 @@ mod dingbat_family_maps {
   }
 
   /// ccicons' icons are their Unicode 13 CC symbols, no longer OT1 Greek with a Warning (2602.07369's captions,
-  /// 2203.09493's and 2210.04484's lni.cls title pages). `\kern0.1em` between two icons is a hair space.
+  /// 2203.09493's and 2210.04484's lni.cls title pages). `\kern0.1em` between two icons is a hair space; a ccicons
+  /// without that kern (TeX Live 2026's rev 81610, the Windows release runner) sets them side by side.
   #[test]
   fn ccicons_symbols_decode_through_their_family_map() {
     if !check_requirements(&["ccicons.sty"]) {
@@ -730,14 +731,22 @@ mod dingbat_family_maps {
       "<p xml:id=\"p1.1\">Icons: \u{1F16D} \u{1F16F} \u{1F10E} \u{229C} \u{1F10F} \u{1F10F} \u{1F10F} \u{1F16E} \
        \u{1F10D} m s r \u{A9} \u{1F16E}</p>",
     );
+    let kerned = latexml_core::util::pathname::kpsewhich(&["ccicons.sty"])
+      .and_then(|path| std::fs::read_to_string(path).ok())
+      .is_some_and(|sty| sty.contains("\\ccicons@logo\\kern0.1em"));
+    let icons = |codes: &[&str]| codes.join(if kerned { "\u{200A}" } else { "" });
     assert_element(
       &xml,
       "p",
       &["xml:id=\"p2.1\""],
-      "<p xml:id=\"p2.1\">Licenses: <text xml:id=\"p2.1.1\">\u{1F16D}\u{200A}\u{1F16F}</text>, <text \
-       xml:id=\"p2.1.2\">\u{1F16D}\u{200A}\u{1F16F}\u{200A}\u{1F10F}\u{200A}\u{1F10E}</text>, <text \
-       xml:id=\"p2.1.3\">\u{1F16D}\u{200A}\u{1F10D}</text>, <text \
-       xml:id=\"p2.1.4\">\u{1F16D}\u{200A}\u{1F16F}\u{200A}\u{1F10E}</text>.</p>",
+      &format!(
+        "<p xml:id=\"p2.1\">Licenses: <text xml:id=\"p2.1.1\">{}</text>, <text xml:id=\"p2.1.2\">{}</text>, <text \
+         xml:id=\"p2.1.3\">{}</text>, <text xml:id=\"p2.1.4\">{}</text>.</p>",
+        icons(&["\u{1F16D}", "\u{1F16F}"]),
+        icons(&["\u{1F16D}", "\u{1F16F}", "\u{1F10F}", "\u{1F10E}"]),
+        icons(&["\u{1F16D}", "\u{1F10D}"]),
+        icons(&["\u{1F16D}", "\u{1F16F}", "\u{1F10E}"]),
+      ),
     );
   }
 

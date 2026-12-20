@@ -2163,6 +2163,38 @@ fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
   }
 }
 
+/// The first match of an escape's `close` in `body` that TeX reads as the character itself: the close is active
+/// while TeX reads the escape (lstmisc.sty:310-330, :349-352), so a control sequence (`\$`, `\\`, `\|`) or a `%`
+/// comment hides it. Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
+fn lst_escape_close(body: &str, close: &Regex) -> Option<(usize, usize)> {
+  let mut from = 0;
+  'candidates: while let Some(m) = close.find_at(body, from) {
+    let mut at = from;
+    while let Some(offset) = body[at..m.start()].find(['\\', '%']) {
+      let next = at + offset + 1;
+      let rest = &body[next..];
+      let end = if body.as_bytes()[next - 1] == b'%' {
+        rest.find('\n').map_or(body.len(), |len| next + len + 1)
+      } else {
+        match rest.chars().next() {
+          Some(c) if c.is_ascii_alphabetic() => rest
+            .find(|c: char| !c.is_ascii_alphabetic())
+            .map_or(body.len(), |len| next + len),
+          Some(c) => next + c.len_utf8(),
+          None => next,
+        }
+      };
+      if end > m.start() {
+        from = end;
+        continue 'candidates;
+      }
+      at = end;
+    }
+    return Some((m.start(), m.end()));
+  }
+  None
+}
+
 /// Whether the delimiter `open`, read at `column`, opens its span: an `[m]` string not after a letter or one of
 /// `)].0123456789}` (`m_blocked`; lstmisc.sty:117-125), an `[f]` comment only in its column (lstmisc.sty:194-200,
 /// `\lst@CalcColumn`). Otherwise its characters are read as code.
@@ -2358,10 +2390,10 @@ fn lst_process_internal(
           ctx.lsttokens.extend(content_tokens);
         } else {
           if let Ok(close_re) = Regex::new(&close_re_str)
-            && let Some(cm) = close_re.find(&ctx.listing)
+            && let Some((start, end)) = lst_escape_close(&ctx.listing, &close_re)
           {
-            let content = ctx.listing[..cm.start()].to_string();
-            ctx.listing = ctx.listing[cm.end()..].to_string();
+            let content = ctx.listing[..start].to_string();
+            ctx.listing = ctx.listing[end..].to_string();
             // Tokenize the content as real TeX (not raw listing)
             let content_tokens = tokenize_balanced(&content);
             ctx.lsttokens.extend(content_tokens);

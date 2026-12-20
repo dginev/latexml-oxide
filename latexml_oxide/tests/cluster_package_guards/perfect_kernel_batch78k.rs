@@ -405,12 +405,15 @@ fn footmisc_symbol_marks_footnotes_with_symbols() {
     "p",
     &["id=\"p1.1\""],
     "<p class=\"ltx_p\" id=\"p1.1\">A<span class=\"ltx_note ltx_role_footnote\" \
-     id=\"footnote1\"><sup class=\"ltx_note_mark\">*</sup><span class=\"ltx_note_outer\"><span \
-     class=\"ltx_note_content\"><sup class=\"ltx_note_mark\">*</sup><span class=\"ltx_tag \
+     id=\"footnote1\"><sup class=\"ltx_note_mark\"><button type=\"button\" \
+     popovertarget=\"footnote1.content\" aria-label=\"Footnote *\">*</button></sup><span class=\"ltx_note_outer\"><span \
+     class=\"ltx_note_content\" id=\"footnote1.content\" role=\"doc-footnote\" popover=\"auto\"><sup class=\"ltx_note_mark\" \
+     aria-hidden=\"true\">*</sup><span class=\"ltx_tag \
      ltx_tag_note\">*</span>First note.</span></span></span> B<span class=\"ltx_note \
-     ltx_role_footnote\" id=\"footnote2\"><sup class=\"ltx_note_mark\">†</sup><span \
-     class=\"ltx_note_outer\"><span class=\"ltx_note_content\"><sup \
-     class=\"ltx_note_mark\">†</sup><span class=\"ltx_tag ltx_tag_note\">†</span>Second \
+     ltx_role_footnote\" id=\"footnote2\"><sup class=\"ltx_note_mark\"><button type=\"button\" \
+     popovertarget=\"footnote2.content\" aria-label=\"Footnote †\">†</button></sup><span \
+     class=\"ltx_note_outer\"><span class=\"ltx_note_content\" id=\"footnote2.content\" role=\"doc-footnote\" popover=\"auto\"><sup \
+     class=\"ltx_note_mark\" aria-hidden=\"true\">†</sup><span class=\"ltx_tag ltx_tag_note\">†</span>Second \
      note.</span></span></span> again<span class=\"ltx_text\" id=\"p1.1.1\"><sup class=\"ltx_sup\" \
      id=\"p1.1.1.1\"><a class=\"ltx_ref\" href=\"#footnote1\" title=\"footnote *\"><span class=\"ltx_text \
      ltx_ref_tag\">*</span></a></sup></span>.</p>",

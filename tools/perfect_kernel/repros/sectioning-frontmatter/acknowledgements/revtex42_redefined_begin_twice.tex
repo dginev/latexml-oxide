@@ -1,0 +1,22 @@
+% revtex4-2 with \acknowledgments redefined to a skip, used twice under both spellings: neither begin opens an
+% `ltx:acknowledgements`, and each end passes silently, as revtex's `\par` end does (revtex4-2.cls:6578-6588).
+% witness: none (the openjournal.cls:716-717 shape of 2605.05203 on revtex4-2, two environments)
+% oracle:  pdflatex 0 errors, both thanks as plain paragraphs
+% engines: rust base 2 errors, head 0 errors 0 warnings; perl 2 errors
+% expect:  0 errors, 0 warnings; no acknowledgements element; both thanks in paras of S1
+% status:  RED -> GREEN (ACKREDEF)
+\documentclass{revtex4-2}
+\def\acknowledgments{\vskip 5.8mm plus 1mm minus 1mm}
+\let\acknowledgements=\acknowledgments
+\begin{document}
+\section{Intro}
+Body text.
+\begin{acknowledgments}
+We thank Bea.
+\end{acknowledgments}
+Middle text.
+\begin{acknowledgements}
+We thank Cid.
+\end{acknowledgements}
+After both.
+\end{document}

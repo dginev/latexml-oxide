@@ -1,0 +1,18 @@
+% witness: none (sibling of 2502.05244's shape: a numbered `{equation}` with a `\label` in the `\intertext`)
+% oracle:  amsmath's `{equation}` makes its own `\label` at its end (`\endmathdisplay@a`, amsmath.sty:2821-2830), and leaves `\@eqnsw` false (:2819); pdflatex (TL 2025) 0 `!`, "See (1) and (2)."
+% engines: rust base (MAIN1403): 1 Error ("Multiple \label's: label 'eq:in' will be lost": the label waited on the outer group), both labels lost
+% expect:  0 errors, 0 warnings; eq:in links S2.E1 "1", eq:h S2.E2 "2"
+% status:  GREEN (pk/INTERTEXTNUM), guard `perfect_kernel_batchintertextnum::intertext_equation_keeps_its_label`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{align}
+a &= b \nonumber
+\intertext{Note \begin{equation} x = y. \label{eq:in} \end{equation} Thus,}
+&\leq d \nonumber \\
+&= e \label{eq:h}
+\end{align}
+See \eqref{eq:in} and \eqref{eq:h}.
+\end{document}

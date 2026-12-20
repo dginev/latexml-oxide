@@ -1,0 +1,15 @@
+% witness: 2605.00173 (amsart \shorttitle as text); siblings amsproc.cls:435-437, amsbook.cls:436 (\@dblarg'd \title)
+% oracle:  pdflatex 0 errors; "Short: Sh. Long: [Other Title]. Empty: []." (no optional argument: the title; `[]`: empty)
+% engines: MAIN1399 errors "Argument of \shorttitle has an extra }"
+% expect:  0 errors; the paragraph "Short: Sh. Long: [Other Title]. Empty: []."
+% status:  GREEN (EBAMSNAME)
+\documentclass{amsproc}
+\title[Sh]{Long Title}
+\edef\x{\shorttitle}
+\title{Other Title}
+\edef\y{[\shorttitle]}
+\title[]{Third Title}
+\edef\z{[\shorttitle]}
+\begin{document}
+Short: \x. Long: \y. Empty: \z.
+\end{document}

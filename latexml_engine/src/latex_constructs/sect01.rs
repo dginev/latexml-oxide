@@ -635,7 +635,9 @@ pub(crate) fn load() -> Result<()> {
   // surfaces downstream Errors today).
 
   AssignValue!("current_environment", String::new(), Some(Scope::Global));
-  def_macro_noop("\\@currenvir")?;
+  // latex.ltx:15250 `\def\@currenvir{document}` (Perl: empty, OD 1498): a pre-2020 class's `\document` ends `\begin`'s
+  // group, and its `\enddocument`'s `\@checkend{document}` reads this (biometrika.cls:1720/1791; 1904.09632, 2512.18461).
+  DefMacro!("\\@currenvir", "document");
   // Note: LaTeX kernel defines \def\f#1{\def\@currenvir{#1}} but this is just
   // a kernel internal that gets overridden by user \newcommand{\f}{...}.
   // We do NOT define \f here — use \lx@setcurrenvir instead (matching Perl).

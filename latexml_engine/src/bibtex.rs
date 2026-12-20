@@ -342,9 +342,8 @@ const BIB_DATA_CARET: &str = "\\textasciicircum{}";
 /// `06_cluster_bibliography::bib_field_specials_are_data_not_tex`:
 ///
 /// * **Math.** `_`/`^` inside `$…$` are a real subscript and superscript, so
-///   math spans are skipped. Every `$` toggles — a bib entry is
-///   `restricted_horizontal`, where `$$` is never a display shift; `\(`/`\[`
-///   open and `\)`/`\]` close.
+///   math spans are skipped. `$` toggles, `$$` opening a display that a `$$`
+///   closes ([`display_closes`]); `\(`/`\[` open and `\)`/`\]` close.
 /// * **Idempotency.** Most `.bib` files already write `\&`, `\%`, `\_`,
 ///   `\textasciicircum`. A backslash therefore consumes the next character as a
 ///   pair and neither is re-examined, so `\&` stays `\&` and `\^{}` stays
@@ -358,9 +357,42 @@ fn escape_bib_data_specials(value: &str) -> String {
   // Pass 1 measures the `$` toggles; pass 2 emits, demoting the ones that
   // cannot be math delimiters. Running the same scanner twice, rather than
   // writing a second one, is what keeps the (subtle) skip rules in one place.
-  let toggles = scan_bib_data_specials(value, &[]).1;
+  // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading.
+  let lenient = lookup_value(BIB_FIELD_DATA).is_some();
+  let toggles = scan_bib_data_specials(value, &[], lenient).1;
   let demote = demote_unmatched_dollars(&toggles);
-  scan_bib_data_specials(value, &demote).0
+  let (out, _, undisplayed) = scan_bib_data_specials(value, &demote, lenient);
+  // Once per entry and value: `\bib@@title` escapes the raw title again after `\ProcessBibTeXEntry` did.
+  let key = current_bib_key().unwrap_or_default();
+  let seen = s!("lx@bib@undisplayed {key} {value}");
+  if undisplayed && lookup_value(&seen).is_none() {
+    assign_value(&seen, true, Scope::Global);
+    Warn!(
+      "expected",
+      "$$",
+      s!(
+        "Display math should end with $$ in a field of bibliography entry '{key}'; the $$ is read as an empty formula"
+      )
+    );
+  }
+  out
+}
+
+/// Does the `$$` just read (`chars` after it) open a display TeX closes, its next `$` doubled? A Google Scholar title's
+/// `$$$\backslash$Lambda $$` or `$$\backslash$alpha $` does not: TeX errs "Display math should end with $$" (tex.web
+/// §1197) and the display swallows the field (2605.03831, 2605.00125; OXIDIZED_DESIGN_DIVERGENCES #1335).
+fn display_closes(chars: &std::iter::Peekable<std::str::Chars>) -> bool {
+  let mut rest = chars.clone();
+  while let Some(c) = rest.next() {
+    match c {
+      '\\' => {
+        rest.next();
+      },
+      '$' => return rest.peek() == Some(&'$'),
+      _ => {},
+    }
+  }
+  false
 }
 
 /// A `$` that never finds its partner cannot be a math shift — it is a currency
@@ -420,7 +452,12 @@ fn demote_unmatched_dollars(toggles: &[bool]) -> Vec<usize> {
 /// Returns the escaped text plus, per `$`-toggle in order, whether it is
 /// immediately followed by an ASCII digit. Toggles whose ordinal is in `demote`
 /// are emitted as the literal `\$` and do NOT flip math mode.
-fn scan_bib_data_specials(value: &str, demote: &[usize]) -> (String, Vec<bool>) {
+fn scan_bib_data_specials(
+  value: &str,
+  demote: &[usize],
+  lenient: bool,
+) -> (String, Vec<bool>, bool) {
+  let mut undisplayed = false;
   let mut out = String::with_capacity(value.len() + 8);
   let mut toggles: Vec<bool> = Vec::new();
   let mut chars = value.chars().peekable();
@@ -474,11 +511,9 @@ fn scan_bib_data_specials(value: &str, demote: &[usize]) -> (String, Vec<bool>) 
         // carrying it renders "a xy b" with no error — and only a pair that
         // opened as a display is closed by a pair.
         //
-        // BALANCE, though, is counted per `$` CHARACTER, because that is what
-        // digestion sees: `bib@entry` is `restricted_horizontal`, where
-        // `\lx@dollar@default` never reads a second `$` as a display shift
-        // (`TeX_Math.pool.ltxml` L64-67 → `tex_math.rs`), so every character
-        // toggles. Counting a display pair as ONE toggle made `$x$$y$` look
+        // BALANCE, though, is counted per `$` CHARACTER, as Perl's restricted
+        // horizontal `bib@entry` digests it (`TeX_Math.pool.ltxml` L64-67), where
+        // every character toggles; a display pair is two. Counting a display pair as ONE toggle made `$x$$y$` look
         // odd, and the odd-count balancer then demoted a REAL math shift to
         // `\$`, leaving math open to the end of the entry. That leak crosses
         // `\end{bib@entry}`, lands every later element in `<ltx:XMath>` and
@@ -492,6 +527,16 @@ fn scan_bib_data_specials(value: &str, demote: &[usize]) -> (String, Vec<bool>) 
           math_is_display && chars.peek() == Some(&'$')
         } else {
           chars.peek() == Some(&'$')
+        };
+        // A `$$` whose display TeX never closes is read as Perl's restricted horizontal reads it, two toggles: an
+        // empty formula, its `{}` keeping the `$$` from opening a display when digested ([`display_closes`]).
+        let doubled = doubled && {
+          let mut after = chars.clone();
+          after.next();
+          in_math || !lenient || display_closes(&after) || {
+            undisplayed = true;
+            false
+          }
         };
         if doubled {
           chars.next();
@@ -515,6 +560,9 @@ fn scan_bib_data_specials(value: &str, demote: &[usize]) -> (String, Vec<bool>) 
             "$"
           });
         }
+        if !in_math && !doubled && chars.peek() == Some(&'$') && !demote.contains(&first) {
+          out.push_str("{}");
+        }
         // A live pair is one display shift; otherwise each live character is
         // its own toggle, so an even number of them cancels out.
         if if doubled { live == 2 } else { live == 1 } {
@@ -535,7 +583,7 @@ fn scan_bib_data_specials(value: &str, demote: &[usize]) -> (String, Vec<bool>) 
       _ => out.push(c),
     }
   }
-  (out, toggles)
+  (out, toggles, undisplayed)
 }
 
 /// Control words that read their own next argument as DATA, so the escaper must
@@ -3012,6 +3060,10 @@ LoadDefinitions!({
   after_digest_begin => sub[whatsit] {
     let key_arg = whatsit.get_arg(2).map(|a| a.to_string()).unwrap_or_default();
     set_current_entry(&key_arg);
+    // An entry of a `.bib` (`{bibtex@bibliography}`), not of a biber `.bbl`: its fields are data (OD 1335).
+    if lookup_value(BIB_FIELD_DATA).is_some() {
+      assign_value(BIB_FIELD_DATA, key_arg.clone(), None);
+    }
     whatsit.set_property("key", Stored::String(pin(&key_arg)));
     // An entry read from an amsrefs database by `\bibselect` (amsrefs_sty.rs) is a library entry: the
     // bibliography prints it when cited, as an entry of a `.bib` (latexml_post make_bibliography).
@@ -3046,6 +3098,12 @@ LoadDefinitions!({
   // every later entry nests inside the dangling `<ltx:surname>` /
   // `<ltx:bib-title>` / `<ltx:bib-note>`.
   // Witnesses: 2605.03313 (7 errors), 2605.03693 (7), 2605.11080 (1).
+  //
+  // A `.bib` is data arXiv's build never reads (pdflatex, no bibtex; DG 2026-12-19), so digesting its fields adds no TeX
+  // error (OXIDIZED_DESIGN_DIVERGENCES #1335). While `BIB_FIELD_DATA` is bound, an argument scan meeting a `}` takes it
+  // with a Warning (gullet.rs; `G{\"}unther`, 2605.18416); a field's `$$x^2$$` stays a display (#1284), and a `$$` TeX
+  // never closes is an empty formula (`display_closes`; `$$$\backslash$Lambda $$`, 2605.03831). A biber `.bbl`'s entries
+  // (biblatex_sty.rs) are document text pdflatex reads, and keep TeX's errors.
   DefEnvironment!("{bibtex@bibliography}",
   "<ltx:bibliography xml:id='#id' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\
@@ -3058,6 +3116,7 @@ LoadDefinitions!({
   },
   after_digest_begin => sub[whatsit] {
     crate::latex_constructs::begin_bibliography_clean(whatsit)?;
+    assign_value(BIB_FIELD_DATA, String::new(), None);
   });
 });
 

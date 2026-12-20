@@ -1,0 +1,22 @@
+% witness: synthetic (the natbib shape `\bibitem[{X(2016){M{\u}ller and {\v}Sm}}]`; 2311.01721 loads no natbib)
+% oracle:  pdflatex (TL 2025, -no-shell-escape, twice): 2 `!`, both from the body's `M{\u}ller` ("Argument of
+%          \add@accent has an extra }"); the labels' full-author parts (`\NAT@all@names`, natbib.sty:776) are typeset
+%          only by a starred or `longnamesfirst` citation (:390-394), so the unstarred `\citet` and `\citep` err nowhere
+% engines: rust 7f4882e6ca0 8 errors (6 from the tags' full authors); Perl (0.8.8) 0 (its readArg takes the `}`, in
+%          the body too)
+% expect:  2 errors (the body's); 3 warnings naming entry E or F; the tags keep "M˘ller and ˇSm" and "Y¨ves"
+% status:  RED (RC2T3, row NATFULLAUTH) -> GREEN (RC2T3SMALL: `\lx@NAT@fullauthors`, the `.bib` field leniency)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 3
+% row:     has `<tag role="fullauthors">M˘ller and ˇSm</tag>`
+% row:     has `<tag role="fullauthors">Y¨ves</tag>`
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+See \citet{E}, \citep{F} and M{\u}ller.
+\begin{thebibliography}{9}
+\bibitem[{X(2016){M{\u}ller and {\v}Sm}}]{E} Title.
+\bibitem[\protect\citeauthoryear{Y{\"}ves}{Y}{2017}]{F} Title2.
+\end{thebibliography}
+\end{document}

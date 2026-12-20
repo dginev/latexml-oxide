@@ -1,0 +1,14 @@
+% witness: PR #1354 review (footnotes in text, bold, a title, a cell, an equation); synthetic
+% oracle: pdflatex 0 errors; marks 1-5 (the cell's text LaTeX loses in a tabular; LaTeXML keeps it)
+% engines: rust (2026-12-18, 2026-12-19)
+% expect: 0 errors; with --split --splitat=section each page's footnote mark holds a button whose popovertarget is
+%   its content's id (footnoteN.content, role doc-footnote, popover="auto"), each id once per page
+% status: GREEN (OD #1327)
+\documentclass{article}
+\begin{document}
+\section{One}
+Plain text.\footnote{First note.} Bold \textbf{word\footnote{In bold.}} here.
+\begin{tabular}{l}cell\footnote{In a cell.}\\\end{tabular}
+\section{Two\protect\footnote{In a title.}}
+\begin{equation}x=1\footnote{In an equation.}\end{equation}
+\end{document}

@@ -1948,7 +1948,9 @@ pub fn extract_alignment_column(
           || front_box.is_empty()?
           || front_box.is_strut() =>
       {
-        saveleft.push_front(front_box)
+        // in source order, as Perl's `push(@saveleft, …)` (TeX_Tables.pool.ltxml:504): a row head's
+        // `\label{}\label{a}` keeps `a` last (2606.01986, 2606.10944)
+        saveleft.push_back(front_box)
       },
       _ => {
         boxes.push_front(front_box);

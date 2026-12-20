@@ -1,0 +1,22 @@
+% mechanism: oasics-v2019's five-part `\author{name}{affiliation}{email}{orcid}{funding}` is one person per call (the
+%   class's sample article: "only 1 author per \author macro"); a first argument written as a comma list of names is
+%   several authors, each given the call's affiliation, the email and ORCID (one person's) the first name's
+%   (DG ruling OASICSAUTHOR 2026-12-19; the one printed email/ORCID go to the first name, DG confirmed the same day)
+% witness: 1912.06300 (`\author{Ananya Christman, Nicholas Jaczko, Tianzhi Li, Scott Westvold, Xinyue Xu}{Middlebury
+%   VT 05753, USA}{achristman@middlebury.edu}{https://orcid.org/0000-0001-9445-1475}{}`)
+% oracle:  pdflatex -no-shell-escape 0 `!` lines: the five names on one line over "Uni A" and the email, then
+%   "Dan Dole" over "Uni B"; "Ann Able, Bob Baker, Cy Cole, Di Dee, Eve Ess : Grant A", "Body."
+% engines: rust MAIN1403 = 1 error (merged_creators: "One author holds 5 names"), one creator holding the list;
+%          Perl 0.8.8 has no lipics binding
+% expect:  0 errors, 0 warnings; six creators, the first five each with affiliation "Uni A", the first also email
+%          "ann@x.org" and the ORCID, the sixth "Dan Dole" with "Uni B"; one funding note "Ann Able, …, Eve Ess : Grant A"
+% status:  RED (MAIN1403) -> GREEN (OASICSAUTHOR)
+% preload: ar5iv.sty
+\documentclass{oasics-v2019}
+\title{T}
+\author{Ann Able, Bob Baker, Cy Cole, Di Dee, Eve Ess }{Uni A}{ann@x.org}{https://orcid.org/0000-0002-1825-0097}{Grant A}
+\author{Dan Dole}{Uni B}{}{}{}
+\begin{document}
+\maketitle
+Body.
+\end{document}

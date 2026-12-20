@@ -1,0 +1,15 @@
+% witness: synthetic, the sibling of index-bib/pasj_lbibitem/pasj_bibitem_label_is_data: the kernel's `\@lbibitem`
+%          typesets its label, `\item[\@biblabel{#1}\hfill]` (latex.ltx:17746)
+% oracle:  pdflatex (2 passes) 2 errors (Argument of \add@accent has an extra }; Paragraph ended before \add@accent
+%          was complete)
+% engines: rust MAIN1403 2 Errors, the same two
+% expect:  2 errors, 0 warnings
+% status:  GREEN (no-regression row of PASJBIBLABEL)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{document}
+Text.
+\begin{thebibliography}{9}
+\bibitem[{{Endres} {et~al.}(2016){Endres}, \& {M{\u}ller}}]{Endres16} {Endres}, C.~P., 2016, J.
+\end{thebibliography}
+\end{document}

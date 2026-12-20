@@ -16,6 +16,15 @@ LoadDefinitions!({
     // No next token (the end of a box's argument, `\text{GeV\xspace}`, where TeX reads the `}`) adds no space
     // either (Perl xspace.sty.ltxml:29-34; hepunits 1.1.1's units, 1104.2893).
     let is_no_space = next.as_ref().map(|t| {
+      // xspace.sty:97 spaces before a letter, implicit ones too (`\ifcat\noexpand\@let@token @`), before it
+      // `\ifx`s the next token against each added exception (:114-123; hyperref.sty:4068-4081's
+      // `\Hy@xspace@end,\hyper@linkend,\hyper@anchorend`; onedown.sty:58's `T J Q K A` never match).
+      if is_letter_meaning(t) {
+        return false;
+      }
+      if added_exceptions().iter().any(|e| x_equals(t, e)) {
+        return true;
+      }
       let cc = t.get_catcode();
       // T_BEGIN ({) and T_END (}) suppress space (Perl: @XSPACES includes T_BEGIN, T_END)
       if matches!(cc, Catcode::BEGIN | Catcode::END) {
@@ -52,13 +61,32 @@ LoadDefinitions!({
     }
   });
 
-  // xspace.sty L57-60 `\xspaceaddexceptions{chars}` adds chars to the
-  // dynamic exception list. Our `\xspace` primitive above uses a
-  // hardcoded suppress-list; the dynamic list mechanism isn't modeled.
-  // Stub as no-op so raw-loaded sibling packages that call this don't
-  // emit undefined-CS errors. Author's added exceptions silently
-  // won't take effect (cosmetic — potential extra space, never
-  // missing-space). Companion `\xspaceremoveexception` too.
-  def_macro_noop("\\xspaceaddexceptions{}")?;
+  // xspace.sty:57-59: `\xspaceaddexceptions` appends to `\@xspace@exceptions@tlp`, which here holds only the added
+  // exceptions (the sty's own list is the primitive's above, Perl's @XSPACES). Removing one is not modeled. Definers,
+  // not RawTeX: a subfile's preamble loads xspace mid-paragraph (repro loader/subfile_preamble).
+  DefMacro!("\\@xspace@exceptions@tlp", "");
+  DefMacro!("\\xspaceaddexceptions", "\\g@addto@macro\\@xspace@exceptions@tlp");
   def_macro_noop("\\xspaceremoveexception{}")?;
 });
+
+/// A catcode-11 token, or a control sequence `\let` to one: what `\ifcat\noexpand\@let@token @` calls a letter.
+fn is_letter_meaning(t: &Token) -> bool {
+  match t.get_catcode() {
+    Catcode::LETTER => true,
+    cc if cc.is_active_or_cs() => {
+      matches!(lookup_meaning(t), Some(Stored::Token(ref m)) if m.get_catcode() == Catcode::LETTER)
+    },
+    _ => false,
+  }
+}
+
+/// The tokens `\xspaceaddexceptions` added (`\@xspace@exceptions@tlp`'s body).
+fn added_exceptions() -> Vec<Token> {
+  match lookup_definition(&T_CS!("\\@xspace@exceptions@tlp")) {
+    Ok(Some(defn)) => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => body.unlist_ref().to_vec(),
+      _ => Vec::new(),
+    },
+    _ => Vec::new(),
+  }
+}

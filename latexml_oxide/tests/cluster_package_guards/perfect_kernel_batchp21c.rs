@@ -1,10 +1,9 @@
 //! Guards for batch P21c (Option C step P2-1c, OD #993): aa's `\author` hands its whole name list to the reading in one
-//! `\lx@add@author@split` call, where it split it by spelling first (`\lx@splitting`). A `{CJK*}` environment in a later
-//! name leaves horizontal mode, whose `\par` packs the block's line so far into a paragraph list; the events' walker
-//! reads that list as no group (`events/mod.rs` `paragraph_is_no_group`), so an earlier name's `\inst` stays a mark at the
-//! block's level and the contact after it keeps its own call. The repros compile clean with pdflatex (TL 2025,
-//! 2608.21138's aa.cls); the guard asserts every creator's name and contacts, in order, the contact's whole element, and
-//! the exact Error and Warning counts.
+//! `\lx@add@author@split` call, where it split it by spelling first (`\lx@splitting`): the contact after an earlier
+//! name's `\inst` keeps its own call beside a later `{CJK*}` name. No-regression pins since CJKBOX: `{CJK*}` makes no
+//! paragraph, so these rows no longer reach `events/mod.rs` `paragraph_is_no_group`'s no-group branch. The repros
+//! compile clean with pdflatex (TL 2025, 2608.21138's aa.cls); the guard asserts every creator's name and contacts, in
+//! order, the contact's whole element, and the exact Error and Warning counts.
 
 use super::{
   perfect_kernel_batch46::{error_count, warning_count},
@@ -21,11 +20,9 @@ macro_rules! repro {
   };
 }
 
-/// A contact after a name's `\inst`, in the block a later name's `{CJK*}` closes a paragraph of, keeps its own call
-/// (2608.21138: `\corrauth` kept `name="Corresponding author: "`; read as a group's mark, the paragraph made it a plain
-/// contact written by its text, with aa's split removed). Three rows: `\corrauth` (the emitter's call path), aa_support's
-/// `\email` (its e-mail branch, the address's typewriter font from its events, which the text path lost) and the other
-/// order, the `{CJK*}` name before the `\corrauth` author (a pin: the paragraph never holds the contact).
+/// No-regression pin: a contact after a name's `\inst`, in a block with a later `{CJK*}` name, keeps its own call
+/// (2608.21138: `\corrauth` kept `name="Corresponding author: "`). Three rows: `\corrauth` (the emitter's call path),
+/// aa_support's `\email` (its e-mail branch, the address's typewriter font) and the other order, the `{CJK*}` name first.
 #[test]
 fn a_contact_keeps_its_call_beside_a_cjk_name() {
   let rows = |rows: &[&[&str]]| -> Vec<Vec<String>> {

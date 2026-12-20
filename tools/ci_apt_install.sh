@@ -63,6 +63,20 @@ ensure_ubuntu_index() {
   sudo timeout -k 10 "$secs" "${APT[@]}" update
 }
 
+# drop_unused_sources: the runner images also list packages.microsoft.com, from which nothing here installs; when it
+# answers 403 the `apt-get update` fails and the whole step with it (main's runs for PRs 1318 and 1325, 2026-12-11/12,
+# "install dependencies"). Its source files are set aside (renamed, not deleted) before the first update.
+drop_unused_sources() {
+  local f
+  for f in /etc/apt/sources.list.d/*; do
+    [[ -f $f ]] || continue
+    if grep -qs 'packages\.microsoft\.com' "$f"; then
+      echo "apt: setting aside ${f} (packages.microsoft.com; nothing installed from it)"
+      sudo mv "$f" "$f.ci-disabled"
+    fi
+  done
+}
+
 # fetch <seconds> <package>...: refresh the indexes and download every archive the install needs, each
 # within <seconds>.
 fetch() {
@@ -74,6 +88,7 @@ fetch() {
 }
 
 show_mirrors
+drop_unused_sources
 if ! fetch "$ATTEMPT_SECS" "$@"; then
   echo "::warning::apt download did not finish in ${ATTEMPT_SECS}s; retrying without the first mirror"
   if [[ -f $LIST ]] && (($(grep -cE '^[a-z]+://' "$LIST") > 1)); then

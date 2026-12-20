@@ -1780,8 +1780,9 @@ mod witnessed_css_delta {
   //! Guards the intentional non-vanilla rules in the bundled default
   //! `LaTeXML.css`: a tcolorbox/minipage foreignobject top-alignment rule
   //! (arXiv **2605.02240**) and the display-equation vertical margin
-  //! (issue **#473**), and the dark-mode colours of the pop-up note boxes
-  //! (issue **#1207**). The rest of the stylesheet is a straight adoption
+  //! (issue **#473**), the dark-mode colours of the pop-up note boxes
+  //! (issue **#1207**) and of the note marks, and the note popovers (OD #1327). The rest of the
+  //! stylesheet is a straight adoption
   //! of upstream vanilla (#312), which we do NOT assert here — the Perl
   //! `LaTeXML/` reference tree is not shipped in the crate, so there is no
   //! ground truth to diff against, and re-sync fidelity is a human/`cp`
@@ -1806,9 +1807,8 @@ mod witnessed_css_delta {
     );
   }
 
-  #[test]
-  fn dark_mode_note_popup_delta_stays_present() {
-    let css = bundled_latexml_css();
+  /// The `@media (prefers-color-scheme: dark)` block of the bundled stylesheet.
+  fn dark_block(css: &str) -> &str {
     let start = css
       .find("@media (prefers-color-scheme: dark) {")
       .expect("LaTeXML.css has a dark-mode block");
@@ -1827,7 +1827,151 @@ mod witnessed_css_delta {
         _ => {},
       }
     }
-    let dark = &css[start..end];
+    &css[start..end]
+  }
+
+  /// WCAG 2.2 contrast ratio of an `#rrggbb` colour against black or white.
+  fn wcag_contrast(hex: &str, on_black: bool) -> f64 {
+    let channel = |i: usize| {
+      let c = f64::from(u8::from_str_radix(&hex[i..i + 2], 16).expect("an #rrggbb colour")) / 255.0;
+      if c <= 0.04045 {
+        c / 12.92
+      } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+      }
+    };
+    let luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+    if on_black {
+      (luminance + 0.05) / 0.05
+    } else {
+      1.05 / (luminance + 0.05)
+    }
+  }
+
+  #[test]
+  fn dark_mode_note_mark_meets_text_contrast() {
+    // OD #1327: the light page keeps Perl's blue mark (8.6:1 on white); on the black dark-mode page and note box
+    // blue gives 2.4:1, below WCAG 1.4.3's 4.5:1, so the dark block recolours the mark.
+    let css = bundled_latexml_css();
+    assert!(
+      css.contains(".ltx_note_mark    { color:blue; }"),
+      "the light-mode note mark is no longer Perl's blue"
+    );
+    let dark = dark_block(css);
+    let rule = &dark[dark
+      .find("  .ltx_note_mark {\n")
+      .expect("the dark block recolours .ltx_note_mark")..];
+    let colour = rule[..rule.find('}').expect("the rule closes")]
+      .split("color: ")
+      .nth(1)
+      .and_then(|v| v.get(..7))
+      .expect("the rule sets an #rrggbb color");
+    let ratio = wcag_contrast(colour, true);
+    assert!(
+      ratio >= 4.5,
+      "the dark-mode note mark {colour} has {ratio:.2}:1 on black, below WCAG 1.4.3's 4.5:1"
+    );
+  }
+
+  #[test]
+  fn note_popover_delta_stays_present() {
+    // OD #1327: a note's mark holds a button that opens its content as a native popover. Each rule is asserted whole:
+    // without the reset the UA's `[popover]` box moves the hover pop-up; without the open rule the note is the UA's
+    // small centred box; without the button rule the mark looks like a form button.
+    let css = bundled_latexml_css();
+    let rule = |selector: &str| -> &str {
+      let start = css
+        .find(selector)
+        .unwrap_or_else(|| panic!("LaTeXML.css lacks `{selector}` (OD #1327)"));
+      &css[start..=start + css[start..].find('}').expect("the rule closes")]
+    };
+    let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert_eq!(
+      squash(rule(":where(.ltx_note_content[popover]) {")),
+      ":where(.ltx_note_content[popover]) { position:static; inset:auto; margin:0; width:auto; height:auto; overflow:visible; \
+       color:inherit; }"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note:hover .ltx_note_content,")),
+      ".ltx_note:hover .ltx_note_content, .ltx_note .ltx_note_content:hover { display:block; position:absolute; \
+       z-index:10; }",
+      "the hover pop-up rule must not also match an open popover's focus (`:focus-within` would make it absolute)"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note_mark > button {")),
+      ".ltx_note_mark > button { font:inherit; color:inherit; background:none; border:0; margin:0; padding:0; \
+       cursor:pointer; }"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note_mark > button:focus-visible,")),
+      ".ltx_note_mark > button:focus-visible, .ltx_note .ltx_note_content:popover-open:focus-visible { outline:2px \
+       auto; outline-offset:1px; }"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note .ltx_note_content:popover-open {")),
+      ".ltx_note .ltx_note_content:popover-open { display:block; position:fixed; inset:0; margin:auto; \
+       width:fit-content; height:fit-content; box-sizing:border-box; max-width:min(40em, 90vw); max-height:80vh; \
+       overflow:auto; }"
+    );
+    // PR 1354 (Edge + Narrator): Esc gives the focus back to the mark; a pointer still over it must not show the hover
+    // preview, which the screen reader read again. Child combinators: a note in a note's content keeps its inline text.
+    assert_eq!(
+      squash(rule("@media screen {\n  .ltx_note:has(")),
+      "@media screen { .ltx_note:has(> .ltx_note_mark > button:focus-visible) > .ltx_note_outer > \
+       .ltx_note_content[popover]:not(:popover-open) { display:none; }"
+    );
+    // PR 1354 (Edge print to PDF): a closed popover is display:none, so without these rules no footnote prints. The
+    // text follows its mark in brackets, as ar5iv-css's print.css; its mark copy, tag and "footnotetext:" stay out.
+    let print = &css[css
+      .find("@media print {")
+      .expect("LaTeXML.css prints its footnotes (OD #1327)")..];
+    let print = &print[..=print.find("\n}").expect("the print block closes") + 1];
+    let sel = ":is(.ltx_role_footnote, .ltx_role_footnotetext) > .ltx_note_outer > .ltx_note_content[popover]";
+    assert_eq!(
+      squash(print),
+      squash(&format!(
+        "@media print {{ :is(.ltx_role_footnote, .ltx_role_footnotetext):has(> .ltx_note_outer > \
+         .ltx_note_content[popover]) {{ display:inline; }} {sel} {{ display:inline; position:static; max-width:none; \
+         max-height:none; overflow:visible; font-size:inherit; margin:0; padding:0; border:0; background:none; \
+         box-shadow:none; }} {sel} > .ltx_note_mark, {sel} .ltx_tag_note, {sel} > .ltx_note_type {{ display:none; }} \
+         {sel}::before {{ content:\" [\"; }} {sel}::after {{ content:\"]\"; }} }}"
+      ))
+    );
+    // A note in a note (A&A `\tablefoottext`) is no popover: wherever its parent shows (hover pop-up, open popover),
+    // its text runs inline, without the content's copy of its mark or a "footnotetext:" label. The hover rule matches
+    // the inner content too, at equal specificity, so these rules must follow it.
+    assert_eq!(
+      squash(rule(".ltx_note_content .ltx_note {")),
+      ".ltx_note_content .ltx_note { display:inline; }"
+    );
+    assert!(
+      css.find(".ltx_note_content .ltx_note .ltx_note_outer,")
+        > css.find(".ltx_note:hover .ltx_note_content,"),
+      "the nested-note rules must come after the hover pop-up rule, which would set the inner content absolute"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note_content .ltx_note > .ltx_note_mark {")),
+      ".ltx_note_content .ltx_note > .ltx_note_mark { position:static; }",
+      "a mark in a note's content is absolute (Perl's rule for the content's own mark), so the inner marks would pile up"
+    );
+    assert_eq!(
+      squash(rule(".ltx_note_content .ltx_note .ltx_note_outer,")),
+      ".ltx_note_content .ltx_note .ltx_note_outer, .ltx_note_content .ltx_note \
+       .ltx_note_content { display:inline; position:static; max-width:none; font-size:inherit; margin:0; padding:0 0 \
+       0 0.2em; border:0; box-shadow:none; background:none; }"
+    );
+    assert_eq!(
+      squash(rule(
+        ".ltx_note_content .ltx_note .ltx_note_content > .ltx_note_mark,"
+      )),
+      ".ltx_note_content .ltx_note .ltx_note_content > .ltx_note_mark, .ltx_note_content \
+       .ltx_note.ltx_role_footnotetext .ltx_note_type { display:none; }"
+    );
+  }
+
+  #[test]
+  fn dark_mode_note_popup_delta_stays_present() {
+    let dark = dark_block(bundled_latexml_css());
     assert!(
       dark.contains("#1207")
         && dark.contains("  .ltx_note_content,\n")

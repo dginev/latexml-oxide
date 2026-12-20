@@ -1,0 +1,20 @@
+% mechanism: yquant's swap gate (yquant-shapes.tex:240) calls `\pgfmathsqrt@{\the\dimexpr1pt+\dimen0\relax\@gobbletwo}`,
+%   relying on pgf's `\pgfmath@x#1pt\relax` to give `\@gobbletwo` its `pt`; the native expanded the operand alone.
+% witness: 2504.06175 (2 Errors), the yquant swap gate
+% oracle:  pdflatex 0 `!`, the picture 30.73575pt x 17.18721pt (42.53 x 23.78 px)
+% engines: rust MAIN1403: 2 Errors ("Argument of \@gobbletwo has an extra }", "Paragraph ended before \@gobbletwo")
+%          and a "divisor should never be zero" Warning; the crosses' clip 0.2pt wide (sqrt 0, reciprocal 1)
+% expect:  0 errors, 0 warnings; the clip around each cross .5\pgflinewidth/sqrt(2) wide
+% status:  GREEN (PGFATFNPT)
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[compat=newest]{yquant}
+\begin{document}
+\begin{tikzpicture}
+\begin{yquant}
+qubit {$a$} a;
+qubit {$b$} b;
+swap (a, b);
+\end{yquant}
+\end{tikzpicture}
+\end{document}

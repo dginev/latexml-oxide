@@ -1,0 +1,19 @@
+% witness: none (review of 2605.24621's fix: the last command of a caption's list copy)
+% oracle:  pdflatex 2 errors, both on Figure 1's list copy ("Argument of \x has an extra }", "Paragraph ended before \x
+%          was complete"): `\x` has a parameter, so `\protected@write` expands it before its `\protect` acts
+%          (latex.ltx:17403); `\protected\z` is left unexpanded in the write, `\y` (no parameter) leaves `\protect\textbf`;
+%          "Figure 1: Params", "Figure 2: Protected []", "Figure 3: Bare", "After."
+% engines: rust MAIN1399 = 6 errors (also from \z and \y); EBVERBCAP round 1 = 0; EBVERBCAP round 2 = 2
+% expect:  2 errors, both of \x; the three captions and "After." kept
+% status:  GREEN (perfect_kernel_batchebverbcap::caption_list_copy_macro_with_parameters)
+\documentclass{article}
+\usepackage{caption}
+\long\def\x#1{\protect\textbf{#1}}
+\protected\def\z#1{[#1]}
+\def\y{\protect\textbf}
+\begin{document}
+\begin{figure}\caption{Params \x}\end{figure}
+\begin{figure}\caption{Protected \z}\end{figure}
+\begin{figure}\caption{Bare \y}\end{figure}
+After.
+\end{document}

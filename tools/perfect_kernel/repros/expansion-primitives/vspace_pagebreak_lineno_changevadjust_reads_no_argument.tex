@@ -1,0 +1,23 @@
+% witness: 2605.29149 (linenoaa.sty:3005-3037), 2606.13758 (linenofb.sty:3134): renamed lineno copies, loaded raw, wrap
+%   \vspace, \pagebreak, \nopagebreak with lineno's \@tempa\@LN@changevadjust (lineno.sty:3167-3169)
+% oracle:  pdflatex 0 `!`, "Above.Below." (latex.ltx:9214-9215, :9361 \DeclareRobustCommand: one expansion step is
+%   \protect\X<space>, no argument read)
+% engines: Perl hangs (Timeout); rust base (aedcd547639) 2 errors ("Argument of \vspace has an extra }") + 1 Fatal
+%   (recursion through the self-wrapped \nopagebreak primitive), no output
+% expect:  0 errors, 0 warnings; "Above." and "Below." kept
+% mechanism: \vspace, \pagebreak, \nopagebreak robust (sect12.rs, robust => true)
+% status:  RED (aedcd547639) -> GREEN (EBVSPACE)
+% guard:   perfect_kernel_batchebvspace::vspace_pagebreak_expand_once_to_protect_and_read_no_argument
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\newif\ifLineNumbers
+\def\@tempa#1#2{\expandafter\def\expandafter#2\expandafter{\expandafter
+  \ifLineNumbers\expandafter#1\expandafter\fi#2}}
+\@tempa\relax\vspace
+\@tempa\relax\pagebreak
+\@tempa\relax\nopagebreak
+\makeatother
+\begin{document}
+Above.\vspace{1cm}\pagebreak[2]\nopagebreak Below.
+\end{document}

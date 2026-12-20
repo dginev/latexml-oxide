@@ -21,6 +21,11 @@ LoadDefinitions!({
     T_CS!("\\active@math@prime")
   ))?;
   RequirePackage!("amsmath");
+  // unicode-math needs XeTeX or LuaTeX, whose math-code primitives the packages testing its `\symrm`/`\symbf` then
+  // set (physics2.sty:75-79, fixdif.sty:34-39, fontsetup's fspdefault.tex:386+); the pdfTeX persona lacks them.
+  if !is_defined("\\Umathcode") {
+    latexml_engine::latex_constructs_rust_only::define_unicode_math_primitives()?;
+  }
   RequirePackage!("fontspec");
   // unicode-math-luatex.sty:1585-1592: the `version=<name>` key declares the
   // math version the font is set for (`\DeclareMathVersion`), in either option

@@ -36,6 +36,34 @@ use crate::{
   prelude::*,
 };
 
+/// Whether `copy` ends (spaces aside) in a command a `\protected@write` leaves as written: unexpandable, `\protected`,
+/// or robust — LaTeX's `\x` → `\protect\x␣` (latex.ltx `\DeclareRobustCommand`), which `\@unexpandable@protect`
+/// writes as is. A macro with parameters reads them before its `\protect` acts, so it errs as in TeX.
+fn write_leaves_last_command(copy: &[Token]) -> Result<bool> {
+  let Some(last) = copy
+    .iter()
+    .rev()
+    .find(|t| t.get_catcode() != Catcode::SPACE)
+  else {
+    return Ok(false);
+  };
+  if !matches!(last.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
+    return Ok(false);
+  }
+  let Some(defn) = lookup_expandable(last, Some(false))? else {
+    return Ok(true);
+  };
+  Ok(match defn.get_expansion() {
+    Some(ExpansionBody::Tokens(body)) => {
+      defn
+        .get_parameters()
+        .is_none_or(|ps| ps.get_parameters().is_empty())
+        && body.unlist_ref().first() == Some(&T_CS!("\\protect"))
+    },
+    _ => false,
+  })
+}
+
 /// The property of `\lx@toc@copy@caption`'s mark: the list entry is the caption's own text.
 pub const TOC_COPY_OF_CAPTION: &str = "lx@toc@copy@caption";
 /// The property of `\lx@toc@copy@caption`'s mark: the `\label` the caption's text begins with, which the copy drops.
@@ -168,17 +196,26 @@ LoadDefinitions!({
     let mut tokens = vec![T_CS!("\\lx@toc@copy@caption"), T_BEGIN!()];
     tokens.extend_from_slice(label);
     tokens.push(T_END!());
-    if short.is_empty() || short == caption {
+    let mut copy = if short.is_empty() || short == caption {
       tokens.push(T_CS!("\\lx@reread@copy"));
       tokens.extend(caption.unlist());
-      Tokens::new(tokens)
+      tokens
     } else if short.unlist_ref() == text {
       // (the caption's text, but the `\label` `\@caption@postlabel` put before it alone: read as is, marked, OD #1185)
       tokens.extend(short.unlist());
-      Tokens::new(tokens)
+      tokens
     } else {
-      short
+      short.unlist()
+    };
+    // TeX writes the copy (latex.ltx:17403 `\addcontentsline`, a `\protected@write`): an expandable last macro reads
+    // its `}` there (TeX's error, kept); a robust or unexpandable one is only written, and reads nothing
+    // (`\caption\textbf{…}`, 2605.24621): `\lx@empty` stands in, as for the caption (sect09.rs). The `}` the list
+    // then reads adds no space after an `\xspace` (xspace.sty:49): `\unskip` drops the one the stand-in let it add.
+    if write_leaves_last_command(&copy)? {
+      copy.push(T_CS!("\\lx@empty"));
+      copy.push(T_CS!("\\unskip"));
     }
+    Ok(Tokens::new(copy))
   });
   // (an empty box marks the copy the caption's own text: a salvage makes the caption from it, with its `\label`, OD
   // #1185, #1237)
@@ -414,21 +451,6 @@ LoadDefinitions!({
   }
   def_macro_noop("\\__pdf_backend_object_ref:n{}")?;
 
-  // Unicode-engine math-code primitives (LuaTeX/XeTeX; LuaTeX manual §7.3).
-  // Raw font-setup files probe-and-set them when the engine claims Unicode
-  // support (fontsetup's fspdefault.tex under unicode-math; keytheorems/
-  // elpres manuals — sweep-16 tail, 4 bundles). Assignments are engine
-  // font-table bookkeeping with no XML meaning: absorb the full assignment
-  // syntax faithfully so the token stream stays balanced.
-  //
-  // Defined HERE (post-dump), NOT in pdftex.rs (pre-format): latex.ltx
-  // PROBES `\ifx\Umathcode\@undefined` to pick the TU/Unicode branch
-  // (L14662), so a pre-format definition makes the FORMAT BUILD masquerade
-  // as a Unicode engine — the dump then bakes `\UnicodeEncodingName`=TU and
-  // babel-greek raw-loads tuenc-greek.def instead of LGR (greek_test).
-  // Same probe-safety class as the \directlua prohibition
-  // (project_lua_bridge_directive).
-  //   \Umathcode <num>[=]<class><fam><ucode>  /  \Umathchardef <cs>[=]<c><f><u>
   // (e-)pTeX's input-encoding primitive (`\epTeXinputencoding utf8`, ptex
   // manual §e-pTeX: reads a file-name-like keyword — `utf8`/`euc`/`sjis`/
   // `jis`/`ascii`). It exists ONLY under the pTeX input processor, so a class
@@ -449,67 +471,14 @@ LoadDefinitions!({
     }
     allocate_ptex_format_registers()?;
   });
-  DefPrimitive!("\\Umathcode Number SkipKeyword:= Number Number Number", sub[(_a,_b,_c,_d)] {});
-  DefPrimitive!("\\Umathchardef DefToken SkipSpaces SkipKeyword:= Number Number Number", sub[(cs,_c,_f,_u)] {
-    let _ = def_macro(cs, None, ExpansionBody::Tokens(Tokens!()), None);
-  });
-  DefPrimitive!("\\Umathcharnumdef DefToken SkipSpaces SkipKeyword:= Number", sub[(cs,_n)] {
-    let _ = def_macro(cs, None, ExpansionBody::Tokens(Tokens!()), None);
-  });
-  DefPrimitive!("\\Udelcode Number SkipKeyword:= Number Number", sub[(_a,_b,_c)] {});
-  // The siblings mathfont.sty reaches under the luatex profile (LuaTeX manual
-  // §7.3; mathfont-symbol-list, the mathfont examples):
-  //   \Udelimiter <class><fam><char>  — typesets the char (:2818-2838)
-  //   \Uradical <fam><char>{radicand}  — a radical (:2857) → `\sqrt`
-  //   \Umathcodenum <char>             — internal integer (:2924) → `0`
-  //   \mathnolimitsmode=<int>          — parameter (:1405)
-  //   \scantextokens                    — `\scantokens` variant (:670)
-  DefConstructor!(
-    "\\Udelimiter Number Number Number",
-    "?#glyph(?#isMath(<ltx:XMTok role='#role' ?#name(name='#name') \
-     ?#stretchy(stretchy='#stretchy')>#glyph</ltx:XMTok>)(#glyph))",
-    sizer => "#glyph",
-    after_digest => sub[whatsit] {
-      let class = whatsit.get_arg(1).unwrap().value_of();
-      let _fam = whatsit.get_arg(2).unwrap().value_of();
-      let code = whatsit.get_arg(3).unwrap().value_of();
-      if let Some(ch) = char::from_u32(code as u32) {
-        whatsit.set_property("glyph", ch);
-        if let Some(f) = lookup_font() {
-          whatsit.set_property("font", f.specialize(&ch.to_string()));
-        }
-        let role = match class {
-          0 => if ch == '|' || ch == '\u{2016}' { "VERTBAR" } else { "ORD" },
-          1 => "OP",
-          2 => "BINOP",
-          3 => "RELOP",
-          4 => "OPEN",
-          5 => "CLOSE",
-          6 => "PUNCT",
-          _ => "ORD",
-        };
-        whatsit.set_property("role", role);
-        whatsit.set_property("stretchy", "true");
-      }
-      Ok(Vec::new())
-    }
-  );
-  DefMacro!("\\Uradical Number Number", "\\sqrt");
-  // `\Umathcodenum <char>` is an internal integer (LuaTeX manual §7.3), so
-  // `\the\Umathcodenum"2F` must read it as a register, not expand it to a
-  // literal `0` that leaves `\the0` behind (fixdif.sty:38 under unicode-math;
-  // physics2, physics2-legacy). Mirrors `\mathcode` (tex_math.rs); the value
-  // is 0 (no Unicode math classes here) and assignments are absorbed. Guard:
-  // `perfect_kernel_batch56::umathcodenum_is_an_internal_integer`.
-  DefRegister!("\\Umathcodenum Number", Number::new(0),
-    getter => sub[args] {
-      let _ = args;
-      Number::new(0)
-    },
-    setter => sub[value, scope, args] {
-      let _ = (value, scope, args);
-    }
-  );
+  // XeTeX/LuaTeX math-code primitives: pdfTeX has none, so only a Unicode-engine profile (or unicode-math, fontspec)
+  // defines them (`define_unicode_math_primitives`); `\ifx\Umathcharnumdef\@undefined` takes its pdfTeX branch
+  // (amsmath.sty:431).
+  if unicode_engine_profile() {
+    define_unicode_math_primitives()?;
+  }
+  // LuaTeX parameters mathfont.sty reaches under the luatex profile (LuaTeX manual §7.3):
+  //   \mathnolimitsmode=<int> (:1405); \scantextokens, a `\scantokens` variant (:670)
   DefRegister!("\\mathnolimitsmode" => Number::new(0));
   // `\mathitalicsmode` is likewise a LuaTeX integer parameter (LuaTeX manual
   // §7.3; expl3-code.tex:996 `\__kernel_primitive:NN \mathitalicsmode`), set
@@ -1814,6 +1783,71 @@ pub(crate) fn allocate_ptex_format_registers() -> Result<()> {
       DefRegister!(cs, None, Dimension::new(0), allocate => "\\dimen");
     }
   }
+  Ok(())
+}
+
+/// The XeTeX/LuaTeX math-code primitives (LuaTeX manual §7.3), which pdfTeX lacks and packages probe
+/// (amsmath.sty:431; its copy in 2302.01695): defined only by a Unicode-engine profile, unicode-math or fontspec
+/// (OD #168). Post-dump, never in pdftex.rs: latex.ltx:14662 probes `\Umathcode` too (greek_test).
+pub fn define_unicode_math_primitives() -> Result<()> {
+  DefPrimitive!("\\Umathcode Number SkipKeyword:= Number Number Number", sub[(_a,_b,_c,_d)] {});
+  DefPrimitive!("\\Umathchardef DefToken SkipSpaces SkipKeyword:= Number Number Number", sub[(cs,_c,_f,_u)] {
+    let _ = def_macro(cs, None, ExpansionBody::Tokens(Tokens!()), None);
+  });
+  DefPrimitive!("\\Umathcharnumdef DefToken SkipSpaces SkipKeyword:= Number", sub[(cs,_n)] {
+    let _ = def_macro(cs, None, ExpansionBody::Tokens(Tokens!()), None);
+  });
+  DefPrimitive!("\\Udelcode Number SkipKeyword:= Number Number", sub[(_a,_b,_c)] {});
+  // The siblings mathfont.sty reaches (LuaTeX manual §7.3; mathfont-symbol-list, the mathfont examples):
+  //   \Udelimiter <class><fam><char>  — typesets the char (:2818-2838)
+  //   \Uradical <fam><char>{radicand}  — a radical (:2857) → `\sqrt`
+  //   \Umathcodenum <char>             — internal integer (:2924) → `0`
+  DefConstructor!(
+    "\\Udelimiter Number Number Number",
+    "?#glyph(?#isMath(<ltx:XMTok role='#role' ?#name(name='#name') \
+     ?#stretchy(stretchy='#stretchy')>#glyph</ltx:XMTok>)(#glyph))",
+    sizer => "#glyph",
+    after_digest => sub[whatsit] {
+      let class = whatsit.get_arg(1).unwrap().value_of();
+      let _fam = whatsit.get_arg(2).unwrap().value_of();
+      let code = whatsit.get_arg(3).unwrap().value_of();
+      if let Some(ch) = char::from_u32(code as u32) {
+        whatsit.set_property("glyph", ch);
+        if let Some(f) = lookup_font() {
+          whatsit.set_property("font", f.specialize(&ch.to_string()));
+        }
+        let role = match class {
+          0 => if ch == '|' || ch == '\u{2016}' { "VERTBAR" } else { "ORD" },
+          1 => "OP",
+          2 => "BINOP",
+          3 => "RELOP",
+          4 => "OPEN",
+          5 => "CLOSE",
+          6 => "PUNCT",
+          _ => "ORD",
+        };
+        whatsit.set_property("role", role);
+        whatsit.set_property("stretchy", "true");
+      }
+      Ok(Vec::new())
+    }
+  );
+  DefMacro!("\\Uradical Number Number", "\\sqrt");
+  // `\Umathcodenum <char>` is an internal integer (LuaTeX manual §7.3), so
+  // `\the\Umathcodenum"2F` must read it as a register, not expand it to a
+  // literal `0` that leaves `\the0` behind (fixdif.sty:38 under unicode-math;
+  // physics2, physics2-legacy). Mirrors `\mathcode` (tex_math.rs); the value
+  // is 0 (no Unicode math classes here) and assignments are absorbed. Guard:
+  // `perfect_kernel_batch56::umathcodenum_is_an_internal_integer`.
+  DefRegister!("\\Umathcodenum Number", Number::new(0),
+    getter => sub[args] {
+      let _ = args;
+      Number::new(0)
+    },
+    setter => sub[value, scope, args] {
+      let _ = (value, scope, args);
+    }
+  );
   Ok(())
 }
 

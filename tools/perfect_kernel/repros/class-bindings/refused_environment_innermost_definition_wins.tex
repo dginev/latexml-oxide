@@ -1,0 +1,36 @@
+% witness: review XYREGR REFUSEDENVCURRENVIR r1/r1b/r5, re-review r2 s1/s5 (OD #647 under a `\begin` that does
+%          not record `\@currenvir`: the kernel's, a user's wrapper of it, `\relax`)
+% oracle:  pdflatex: 3 `!` (Undefined control sequence `\volume`, `\pages`, `\issue`, each under a hand-set
+%          `\@currenvir`); "qc:CC.",
+%          "cq:QQ." (the innermost environment's `\foo`), "Text 7 end.", "Wrapped 8 end.", "Relaxed 9 end."
+% engines: rust XYREGR r3: "qc:QQ." / "cq:CC." (the outermost won) and 0 errors ("Text V. 7. end.", a
+%          `\@currenvir` set by hand read as an open environment); r4: 1 error, "Wrapped P. 8. end." and
+%          "Relaxed N. 9. end." (any non-kernel `\begin` read `\@currenvir`)
+% expect:  3 errors; the innermost shadowed environment's definition wins; under a `\begin` that does not define
+%          `\@currenvir` only the environments the kernel opened are searched
+% status:  RED (XYREGR r3) -> GREEN (r4); the Wrapped/Relaxed rows RED (r4) -> GREEN (r7)
+% preload: ar5iv.sty
+% row:     errors 3
+% row:     has `qc:CC.`
+% row:     has `cq:QQ.`
+% row:     has `>\volume</ERROR>`
+% row:     has `>\pages</ERROR>`
+% row:     has `>\issue</ERROR>`
+\begin{filecontents*}[overwrite]{rvinner.cls}
+\LoadClass{article}
+\renewenvironment{quote}{\def\foo{QQ}\list{}{}\item\relax}{\endlist}
+\renewenvironment{center}{\def\foo{CC}\trivlist\centering\item\relax}{\endtrivlist}
+\renewenvironment{thebibliography}[1]{\section*{\refname}\def\volume##1{V.~##1. }\def\pages##1{P.~##1. }%
+  \def\issue##1{N.~##1. }\list{}{\usecounter{enumiv}}}{\endlist}
+\end{filecontents*}
+\documentclass{rvinner}
+\begin{document}
+\begin{quote}\begin{center}qc:\foo.\end{center}\end{quote}
+\begin{center}\begin{quote}cq:\foo.\end{quote}\end{center}
+\makeatletter
+{\def\@currenvir{thebibliography}Text \volume{7} end.}
+\let\oldbegin\begin
+\renewcommand\begin[1]{\oldbegin{#1}}
+{\def\@currenvir{thebibliography}Wrapped \pages{8} end.}
+{\let\begin\relax \def\@currenvir{thebibliography}Relaxed \issue{9} end.}
+\end{document}

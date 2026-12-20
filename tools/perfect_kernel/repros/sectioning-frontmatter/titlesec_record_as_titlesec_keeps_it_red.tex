@@ -1,0 +1,39 @@
+% titlesec's `\ttlf@<sec>` record (titlesec.sty:713-723) as titlesec.sty keeps it, each compared with \ifx: the load-time
+% record of a command defined by \@startsection before titlesec's load (\ttl@extract, :1541-1635: run-in for a negative
+% after-skip), `\titleformat*` replacing the format only (\ttl@format@si, :672-683, on a load-time record, after a full
+% \titleformat and twice), a full `\titleformat[block]` with its after-code, and the `numberless` key's `\ttlf@<sec>/*`
+% (:1446-1456). (A kernel command's load-time record has an empty style: the kernel's \section carries none.)
+% witness: 2605.12333, 2606.11041 (the record read as data)
+% oracle:  pdflatex 0 errors; every row "y"
+% engines: perl and rust (MAIN1399-rel): no record (\relax), every row "n"
+% expect:  0 errors; one paragraph "yyyyy"
+% status:  RED -> GREEN (EBTITLESEC)
+% preload: ar5iv.sty
+% row:     errors 0
+\documentclass{article}
+\makeatletter
+\renewcommand\subparagraph{\@startsection{subparagraph}{5}{\parindent}{3.25ex \@plus1ex \@minus .2ex}{-1em}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+\usepackage{titlesec}
+\makeatletter
+\def\row#1#2{\expandafter\ifx\csname ttlf@#1\endcsname#2y\else n\fi}
+\def\b{\ttlh@runin{\normalfont\normalsize\bfseries}{\@seccntformat{subparagraph}}{\z@}{\ttl@passexplicit}{}}
+\def\c{\ttlh@hang{\itshape}{\@seccntformat{subsection}}{\z@}{\ttl@passexplicit}{}}
+\def\d{\ttlh@block{\Large}{\thesection}{1em}{\textsc}{\hrule}}
+\def\e{\ttlh@block{\bfseries}{\thesection}{1em}{\textsc}{\hrule}}
+\def\f{\ttlh@hang{\large}{}{0pt}{}{}}
+\edef\rows{\row{subparagraph}\b}
+\titleformat*{\subsection}{\itshape}
+\edef\rows{\rows\row{subsection}\c}
+\titleformat{\section}[block]{\Large}{\thesection}{1em}{\textsc}[\hrule]
+\edef\rows{\rows\row{section}\d}
+\titleformat*{\section}{\small}
+\titleformat*{\section}{\bfseries}
+\edef\rows{\rows\row{section}\e}
+\titleformat{name=\subsubsection,numberless}{\large}{}{0pt}{}
+\edef\rows{\rows\row{subsubsection/*}\f}
+\makeatother
+\begin{document}
+\rows
+\end{document}

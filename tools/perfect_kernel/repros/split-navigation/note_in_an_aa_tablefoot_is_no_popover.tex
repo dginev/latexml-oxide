@@ -1,0 +1,20 @@
+% witness: DG 2026-12-19 (2605.00988's table notes); synthetic, the A&A shape (aa.cls v9.3 :1724 \tablefoot, :1740
+%   \tablefoottext; our binding sets \tablefoot as a footnote, Perl aa_support.sty.ltxml:228-230)
+% oracle: pdflatex with the paper's aa.cls 0 errors; "Notes. (a) Sky frames. (b) Mode." under the table
+% engines: rust (2026-12-19)
+% expect: 0 errors; the caption's footnote opens as a popover; its \tablefoottext notes a, b have plain marks, no
+%   button, no popover attribute, their text inside the footnote's content (the paper's marks are math superscripts;
+%   a \tablefootmark would take its \tablefoottext's text to the cell's note instead, no nesting)
+% status: GREEN (OD #1327)
+\documentclass{aa}
+\begin{document}
+\begin{table}
+\caption{Observations.}
+\begin{tabular}{ll}
+Sky$^a$ & Mode$^b$\\
+yes & AO\\
+\end{tabular}
+\tablefoot{\tablefoottext{a}{Sky frames.}
+\tablefoottext{b}{Mode.}}
+\end{table}
+\end{document}

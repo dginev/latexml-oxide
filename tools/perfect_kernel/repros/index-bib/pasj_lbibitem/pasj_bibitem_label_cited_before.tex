@@ -1,0 +1,15 @@
+% witness: synthetic, the sibling of pasj_bibitem_label_is_data: the entry cited before the bibliography, the
+%          malformed accent in the author part the class's `\bibcite{key}{{author}{year}}` keeps (pasj01.cls:1626-1645)
+% oracle:  pdflatex (2 passes, the stand-in class) 2 errors at the `\cite` (Argument of \add@accent has an extra };
+%          Paragraph ended before \add@accent was complete); the same 2 with the `\cite` after the bibliography
+% engines: rust MAIN1403 4 Errors (the entry's label and the cite form, at the \bibitem)
+% expect:  2 errors, 1 warning (the entry's own label is data; the cite form is typeset)
+% status:  RED (MAIN1403) -> GREEN (PASJBIBLABEL)
+% preload: ar5iv.sty
+\documentclass{pasj01}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}
+\bibitem[{M{\u}ller}(2016)]{a} First.
+\end{thebibliography}
+\end{document}

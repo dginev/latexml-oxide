@@ -173,6 +173,9 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   // C.12.2 Page Breaking
   //======================================================================
+  // Robust, as latex.ltx:9214-9215 `\DeclareRobustCommand\pagebreak`/`\nopagebreak`: one expansion step gives
+  // `\protect\pagebreak␣`, so lineno's `\@tempa\@LN@changevadjust\pagebreak` (lineno.sty:3167-3169, and its renamed
+  // copies linenoaa.sty/linenofb.sty, 2605.29149, 2606.13758) reads no argument while it builds its `\def` body.
   DefMacro!("\\pagebreak[Default:4]", sub[(arg_opt)] {
       let arg : u32 = if let Some(arg_t) = arg_opt {
         arg_t.to_string().parse::<u32>().unwrap_or(0)
@@ -182,8 +185,8 @@ pub(crate) fn load() -> Result<()> {
       else {
         Ok(Tokens::new(vec![T_CS!("\\vadjust"), T_BEGIN!(), T_CS!("\\clearpage"), T_END!()]))
       }
-  });
-  DefPrimitive!("\\nopagebreak[]");
+  }, robust => true);
+  DefPrimitive!("\\nopagebreak[]", None, robust => true, alias => "\\nopagebreak");
   DefPrimitive!("\\columnbreak"); // latex? or multicol?
   DefPrimitive!("\\enlargethispage OptionalMatch:* {}");
 
@@ -419,7 +422,10 @@ pub(crate) fn load() -> Result<()> {
   // `\@vspace`), which breaks no line where a `\vskip` ends the paragraph. Between a float's panels it is no row break
   // (the panel grid rule, `note_panel_separator`); in a paragraph, glue between two paragraphs only when a `\par`
   // follows (tex_glue.rs `note_skip_after_para`).
-  DefMacro!("\\vspace OptionalMatch:* {}", "\\lx@vspace@mark\\vskip #2\\relax");
+  // Robust, as latex.ltx:9361 `\DeclareRobustCommand\vspace`: one expansion step is `\protect\vspace␣`, the argument
+  // read only by the inner `\vspace␣` (lineno's `\@LN@changevadjust`, lineno.sty:3167; 2605.29149, 2606.13758;
+  // KNOWN_PERL_ERRORS 1496).
+  DefMacro!("\\vspace OptionalMatch:* {}", "\\lx@vspace@mark\\vskip #2\\relax", robust => true);
   DefPrimitive!("\\lx@vspace@mark", { assign_value("lx@vspace@mark", true, None); });
   def_primitive_noop("\\addvspace {}")?;
   def_primitive_noop("\\addpenalty {}")?;

@@ -58,6 +58,13 @@ Rules that keep this file honest and mergeable:
 
 - **The campaign (DG 2026-11-14), in order:** (1) finish latexml-oxide's open PRs and issues and ALL the Bruce Q&A residuals (the QA lines below); (2) a cutoff commit — output-changing merges freeze; (3) rerun the 2605/2606 cortex sandboxes and review regressions against runs 375/376; (4) reconvert the whole arXiv corpus in cortex (ARXIV); (5) sync to ar5iv.
 - **The goal now (DG 2026-11-23): [`GOAL_v_0_8_1.md`](GOAL_v_0_8_1.md).** Two timelines: v0.8.0 final on `main` by 2026-11-30 (small reviewed fixes only: regressions, crashes, rc2 and rc3 tester reports); everything else in this list landed on `int/towards_v0_8_1`, which merged into `main` 2026-11-28; from there each task is its own PR against `main`. Each task ends fixed, ruled or moved (the goal page defines each).
+- **Where it stands (2026-12-20):** **0.8.1-rc2** is cut from main after #1401 (a `{CJK}` environment's text stays in its line, with
+  its own A/B); its first tag failed one Windows guard on TeX Live 2026's newer ccicons, made portable before the re-tag. Before it, every cortex sandbox
+  was reconverted and the all-years A/B against the published 0.8.0 (popT3) was run; each regression they showed is fixed
+  (#1403, #1404, #1405) or ruled (a document's `\subsection` redefinition that reaches `\@startsection` stays locked:
+  row LOCKEDSECTREDEF, after rc2). Footnote marks open their notes as native popovers, without script (#1354, a
+  contributor's pull request), and release builds bundle ar5iv.css 0.9.9. The release-prep pull request folds 109
+  changelog entry files and 114 OD/KPE entry files; the full gates and the popT3 health A/B run on its head.
 - **Where it stands (2026-12-10):** **0.8.1-rc1** is cut from main `74901217f1d` (frozen for the tag, DG 2026-12-10) so
   that external applications can use this cycle's fixes before 0.8.1 final. Its release-prep pull request folds the 178
   changelog entry files (200 entries) and 158 OD/KPE entry files and sets `latexml` 0.8.1-rc1 and the sibling crates'

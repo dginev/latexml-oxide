@@ -42,6 +42,29 @@ fn etb_patch_text(tokens: &Tokens, params_doubled: bool) -> String {
   out
 }
 
+/// A macro's body rescanned as etoolbox rescans it, in `\def\etb@resrvda<params>{<body>}` (etoolbox.sty:1219-1234
+/// `\etb@ifscanable`, :1358-1382 the rebuild): read after the `{`, a leading or trailing space stays a space token.
+/// `None` when the text does not read back inside its braces (a `%` of the body comments out the `}`).
+fn etb_rescan_body(text: &str) -> Option<Tokens> {
+  let wrapped = mouth::tokenize_internal(TeXString::assembled(s!("{{{text}}}")));
+  let tokens = wrapped.unlist_ref();
+  let mut depth = 0usize;
+  for (i, t) in tokens.iter().enumerate() {
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth = depth.checked_sub(1)?;
+        if depth == 0 && i + 1 < tokens.len() {
+          return None;
+        }
+      },
+      _ if depth == 0 => return None,
+      _ => {},
+    }
+  }
+  (depth == 0 && tokens.len() >= 2).then(|| Tokens::new(tokens[1..tokens.len() - 1].to_vec()))
+}
+
 /// The `\N␣` holding a robust command's binding once a hook has made `cs` a macro over it, `…\protect \N␣…`
 /// (`\lx@etb@robustmacro`, OXIDIZED_DESIGN_DIVERGENCES #1221).
 pub(crate) fn hooked_robust_inner(cs: &Token) -> Option<Token> {
@@ -1632,14 +1655,19 @@ LoadDefinitions!({
     let string = etb_patch_text(&expansion_tokens, true);
     // etoolbox.sty:1219-1234 `\etb@ifscanable`, before the search (:1310-1328, :1359): the body must read back as
     // itself, `\ifx`-equal, or the patch fails. A robust binding hooked as `\protect \N␣` (OD #1221) holds `\N␣`, which
-    // reads back as `\N`, a self-call.
-    let rescanned = mouth::tokenize_internal(TeXString::assembled(string.clone())).pack_parameters();
-    if !rescanned.is_ok_and(|rescanned| rescanned.equals(expansion_tokens.clone())) {
+    // reads back as `\N`, a self-call. A body's leading space reads back (cvpr.cls:447, 2105.06361).
+    let rescanned = etb_rescan_body(&string).map(Tokens::pack_parameters);
+    if !rescanned.is_some_and(|rescanned| rescanned.is_ok_and(|rescanned| rescanned.equals(expansion_tokens.clone()))) {
       Info!("unexpected", "patchcmd", s!("Patchcmd: the body of {cs} does not read back as itself, will not patch"));
       return Ok(missed);
     }
     let search_string = etb_patch_text(&search, false);
-    if string.contains(&search_string) {
+    // etoolbox.sty:1238-1246 `\etb@ifpattern`: found when what follows the first match, the search appended, is not
+    // blank (`\ifblank`), so a blank search with only spaces after it misses (`\patchcmd{\x}{ }{C}` on `ab␣`).
+    let found = string.find(&search_string).is_some_and(|at| {
+      !string[at + search_string.len()..].chars().chain(search_string.chars()).all(|c| c == ' ')
+    });
+    if found {
       // Should the token substitution happen on the actual data structure?
       // string replacement is a quick&dirty way out...
       let replace_string = etb_patch_text(&replace, false);
@@ -1672,8 +1700,9 @@ LoadDefinitions!({
       };
       let options = ExpandableOptions { protected, long, outer, tex_declared, ..Default::default() };
       // New definition in local scope
+      let patched = etb_rescan_body(&patched).map_or_else(|| patched.into(), ExpansionBody::from);
       install_definition(Expandable::new(cs, definition.unwrap().get_parameters().cloned(),
-          Some(patched.into()), Some(options))?, None);
+          Some(patched), Some(options))?, None);
       Ok(success)
     } else {
       Ok(missed)

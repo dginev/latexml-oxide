@@ -13,7 +13,10 @@ use latexml_core::{
   document::{Document, can_contain_qsym, get_node_qname},
 };
 use latexml_engine::{
-  latex_constructs::{external_label_field, external_label_tex, external_ref_properties_with},
+  latex_constructs::{
+    BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, external_label_field,
+    external_label_tex, external_ref_properties_with,
+  },
   setup_binding_language::{accent_composite, accent_inner_name},
 };
 use libxml::tree::NodeType;
@@ -166,6 +169,34 @@ LoadDefinitions!({
   }
   // `\hypersetup` and its keys, shared with the ar5iv preload's provide on first use (`define_hypersetup`).
   define_hypersetup()?;
+
+  // hyperref.sty:4067-4083: `\Hy@xspace@end` is an empty macro, or `\@gobble{end for xspace}` and an exception of
+  // xspace's, loaded before hyperref or by `\begin{document}` (`\Hy@AtBeginDocument`'s hook; repro index-bib rows).
+  RawTeX!(
+    r"\def\Hy@xspace@end{}\@ifundefined{xspaceaddexceptions}{\AtBeginDocument{\@ifundefined{xspaceaddexceptions}{}{%
+\def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}}}{%
+\def\Hy@xspace@end{\@gobble{end for xspace}}\xspaceaddexceptions{\Hy@xspace@end,\hyper@linkend,\hyper@anchorend}}"
+  );
+  // hyperref.sty:7439-7473 unless `\hyper@nopatch@bib` or `\NAT@parse`: `\@lbibitem` typesets labels (pasj00_cls.rs);
+  // `\bibcite`, a body of its own so `\@gobbletwo` is not `\ifx`-equal, ends a `\cite`'s label `\Hy@xspace@end`
+  // (hpdftex.def:403; 1611.08415) while it is `\bibcite` when the `.aux` is read (`\Hy@bibcite`, babel's choice).
+  if !is_defined("\\hyper@nopatch@bib") && !is_defined("\\NAT@parse") {
+    assign_value(BIBITEM_LABEL_UNTYPESET, false, Some(Scope::Global));
+    RawTeX!(
+      r"\def\bibcite#1#2{\@gobble{hyperref's bibcite}}\let\Hy@bibcite\bibcite
+\@ifundefined{bbl@cite@choice}{}{\g@addto@macro\bbl@cite@choice{\let\bibcite\Hy@bibcite}}"
+    );
+    let_i(
+      &T_CS!(BIBCITE_LABEL_END_BIBCITE),
+      &T_CS!("\\Hy@bibcite"),
+      None,
+    );
+    assign_value(
+      BIBCITE_LABEL_END,
+      Tokens!(T_CS!("\\Hy@xspace@end")),
+      Some(Scope::Global),
+    );
+  }
 
   // The PDF info-string macros hyperref keeps beside the keyvals
   // (hyperref.sty:3979-3992): `\pdfstringdef\@pdf<key>{…}` in each metadata
@@ -1980,7 +2011,7 @@ pub fn define_texorpdfstring() -> Result<()> {
 
 /// hyperref's no-op anchor layer, which packages call directly once they see hyperref loaded:
 /// - the anchors as `\NoHyper` sets them (hyperref.sty 7.01o :6152-6154): `\hyper@anchor` and `\hyper@anchorstart`
-///   gobble the name, `\hyper@anchorend` is `\Hy@xspace@end` (`\relax` unless xspace's patch set it);
+///   gobble the name, `\hyper@anchorend` is `\Hy@xspace@end` (hyperref's own empty macro, `\relax` for the preload);
 /// - `\Hy@raisedlink`: hyperref.sty:2100-2118 typesets its argument (raised, outside vertical mode), and the non-PDF
 ///   drivers `\let\Hy@raisedlink\@empty` (hdvips.def:40), which leaves the braced argument to run. Either way the
 ///   argument — an anchor (`\hyper@@anchor`, `\hypertarget`) — is kept; a no-op swallowing it lost the target of every

@@ -3426,7 +3426,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (`\@currenvir` or a bare frame's record), by name as the `\end` stop was)
   ("latexml_engine/src/base_parameter_types.rs", 66),
   ("latexml_engine/src/base_xmath.rs", 13),
-  ("latexml_engine/src/bibtex.rs", 9),
+  // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
+  ("latexml_engine/src/bibtex.rs", 10),
   ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),
@@ -3477,7 +3478,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // pattern counts)
   // (MTARG, 269 -> 270: `maketitle_parameters` reads `\@maketitle`'s meaning, its parameter list, which the pattern
   // counts)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 270),
+  // (AMSTHMCOPYQED, 270 -> 272: the class-code replay saves and puts back `\@@itemize<r>@ID`'s meaning by name, a
+  // restore of what the replay stepped, not a decision on a spelling)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 272),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
@@ -3507,7 +3510,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
     "latexml_engine/src/latex_constructs/title_page_reading.rs",
     6,
   ),
-  ("latexml_engine/src/latex_constructs_rust_only.rs", 17),
+  // (EBVERBCAP, 17 -> 20: `write_leaves_last_command` finds the copy's last non-space token and asks whether it is a
+  // command (catcodes), and whether a parameterless body opens with the token `\protect`, which TeX's `\protected@write`
+  // rebinds by name, latex.ltx `\DeclareRobustCommand`)
+  ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 11),
   ("latexml_engine/src/pdftex.rs", 3),

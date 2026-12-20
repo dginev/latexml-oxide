@@ -1,0 +1,32 @@
+% witness: 2108.03574 (asl.cls:5261-5274: the copy's begin code `\let\oldqedsymbol\qedsymbol`, its end code
+%          `\global\let\qedsymbol\oldqedsymbol`; oldchap4.tex:3174 `\renewcommand\qedsymbol{\oldqedsymbol~(Lemma 2)}`)
+% oracle:  pdflatex 0 errors: "QED (Lemma 2)" at the first proof's end, "QED" at the second's; `\qedsymbol` is
+%          `macro:->QED` again after each proof
+% engines: rust 7f4882e6ca0 = 1 Error:undefined:\oldqedsymbol (the lock refused the copy's code, none of it ran);
+%          perl = no lock, the class's own trivlist proof
+% expect:  0 errors, 0 warnings; the copy's begin and end code run for their effects around the binding's <proof>:
+%          "∎ (Lemma 2)" (the binding's mark, ∎, is Perl's), the second proof's mark "∎", `\qedsymbol` restored
+% status:  RED (7f4882e6ca0) -> GREEN (AMSTHMCOPYQED); guard perfect_kernel_batchamsthmcopyqed::proof_copy_code_runs_for_its_effects
+\begin{filecontents*}[overwrite]{aslcopy.cls}
+\ProvidesClass{aslcopy}
+\LoadClass{article}
+\providecommand\@addpunct[1]{#1}
+\newcommand{\qedsymbol}{QED}
+\newcommand{\proofname}{Proof}
+\DeclareRobustCommand{\qed}{\ifmmode\else\leavevmode\unskip\penalty9999 \hbox{}\nobreak\hfill\fi\quad\hbox{\qedsymbol}}
+\newenvironment{proof}[1][\proofname]{\par\let\oldqedsymbol\qedsymbol\normalfont
+  \trivlist\item[\hskip\labelsep\scshape #1\@addpunct{.}]\ignorespaces
+}{\qed\endtrivlist\global\let\qedsymbol\oldqedsymbol}
+\end{filecontents*}
+\documentclass{aslcopy}
+\begin{document}
+\begin{proof}[\it Proof]
+\renewcommand\qedsymbol{\oldqedsymbol~(Lemma 2)}
+Body one.
+\end{proof}
+After one: \texttt{\meaning\qedsymbol}.
+\begin{proof}
+Body two.
+\end{proof}
+After two: \texttt{\meaning\qedsymbol}.
+\end{document}

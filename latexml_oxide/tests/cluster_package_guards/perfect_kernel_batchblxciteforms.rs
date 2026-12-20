@@ -84,7 +84,7 @@ fn numeric_cites_keep_every_citation_s_notes() {
     (
       "span",
       "footnote1",
-      "<span id=\"footnote1\" class=\"ltx_note ltx_role_footnote\"><sup class=\"ltx_note_mark\">1</sup><span class=\"ltx_note_outer\"><span class=\"ltx_note_content\"><sup class=\"ltx_note_mark\">1</sup><span class=\"ltx_tag ltx_tag_note\">1</span><cite class=\"ltx_cite ltx_cite_numeric ltx_citemacro_cite\"><a href=\"#bib.bib1\" title=\"First Things\" class=\"ltx_ref\">1</a>, p.\u{a0}3, <a href=\"#bib.bib2\" title=\"Second Things\" class=\"ltx_ref\">2</a>, Thm 2</cite></span></span></span>",
+      "<span id=\"footnote1\" class=\"ltx_note ltx_role_footnote\"><sup class=\"ltx_note_mark\"><button type=\"button\" popovertarget=\"footnote1.content\" aria-label=\"Footnote 1\">1</button></sup><span class=\"ltx_note_outer\"><span class=\"ltx_note_content\" id=\"footnote1.content\" role=\"doc-footnote\" popover=\"auto\"><sup class=\"ltx_note_mark\" aria-hidden=\"true\">1</sup><span class=\"ltx_tag ltx_tag_note\">1</span><cite class=\"ltx_cite ltx_cite_numeric ltx_citemacro_cite\"><a href=\"#bib.bib1\" title=\"First Things\" class=\"ltx_ref\">1</a>, p.\u{a0}3, <a href=\"#bib.bib2\" title=\"Second Things\" class=\"ltx_ref\">2</a>, Thm 2</cite></span></span></span>",
     ),
   ]);
 }

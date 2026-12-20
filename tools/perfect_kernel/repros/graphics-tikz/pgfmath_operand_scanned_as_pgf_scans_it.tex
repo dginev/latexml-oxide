@@ -1,0 +1,38 @@
+% mechanism: pgf's `@`-functions read an operand as `\pgfmath@x=#1pt\relax` (pgfmathfunctions.basic.code.tex:562-564),
+%   so an operand ending in `\@gobbletwo` takes the `pt` (yquant-shapes.tex:240, yquant-tools.tex:622-704). The native
+%   `\pgfmath<fn>@` expanded the operand alone: `\@gobbletwo` ran out of input (2 Errors per call) and the value was 0.
+%   Covered: `\the\dimexpr…\@gobbletwo` and `\dimexpr…\@gobbletwo` operands of sqrt, pow (no `\relax` after its scan),
+%   reciprocal, both operands of add and subtract, cos; plain numbers, a leading space, a macro, `\the\count@`,
+%   `\pgfmath@tonumber`, `--5`, `\number`, and `int` (pgf splits its text, no scan). Second paragraph: a dimen register
+%   and `\the` of one end the scan themselves, so pgf's `pt` is typeset.
+% witness: 2504.06175 (yquant swap gates; 2 Errors), yquant-shapes.tex:240,290,338,830
+% oracle:  pdflatex 0 `!`: [1.22474] [2.00000] [1.49992] [0.5] [3.0] [0.5] [2.00000] [3.00000] [3.0] [10.0] [2.50000]
+%          [5.0] [9] [8103.07903] [1.0] / Bpt[1.50000] Cpt[1.50000]
+% engines: rust MAIN1403: 16 Errors, [0.00000] [0.00000] [0.0] [1.0] [0.0] [1.0] … / B[0.00000] C[0.00000];
+%          Perl expands the operand alone too (pgfNumber, pgfmath.code.tex.ltxml:108-113)
+% expect:  the pdflatex values, 0 errors, 0 warnings
+% status:  GREEN (PGFATFNPT)
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\makeatletter
+\dimen@=2.25pt \count@=9 \def\r{1.5}\def\n{--5}
+\pgfmathsqrt@{\the\dimexpr1pt+0.5pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathsqrt@{\dimexpr 4pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathpow@{\the\dimen@\@gobbletwo}{.5}[\pgfmathresult]
+\pgfmathreciprocal@{\the\dimexpr2pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathadd@{\the\dimexpr1pt\relax\@gobbletwo}{\the\dimexpr2pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathcos@{\the\dimexpr60pt\relax\@gobbletwo}[\pgfmathresult]
+\pgfmathsqrt@{4}[\pgfmathresult]
+\pgfmathsqrt@{ 9}[\pgfmathresult]
+\pgfmathmultiply@{\r}{2}[\pgfmathresult]
+\pgfmathadd@{\the\count@}{1}[\pgfmathresult]
+\pgfmath@x=6.25pt \pgfmathsqrt@{\pgfmath@tonumber\pgfmath@x}[\pgfmathresult]
+\pgfmathabs@{\n}[\pgfmathresult]
+\pgfmathint@{\the\count@}[\pgfmathresult]
+\pgfmathexp@{\number\count@}[\pgfmathresult]
+\pgfmathsubtract@{\r}{\the\dimexpr.5pt\relax\@gobbletwo}[\pgfmathresult]
+
+B\pgfmathsqrt@{\dimen@}[\pgfmathresult]
+C\pgfmathsqrt@{\the\dimen@}[\pgfmathresult]
+\end{document}

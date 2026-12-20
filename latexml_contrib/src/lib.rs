@@ -108,6 +108,10 @@ pub mod bmcart_cls;
 pub mod bmvc2k_cls;
 pub mod breqn_sty;
 pub mod bussproofs_sty;
+pub mod bxjsarticle_cls;
+pub mod bxjsbook_cls;
+pub mod bxjsreport_cls;
+pub mod bxjsslide_cls;
 pub mod bytedance_seed_cls;
 pub mod capt_of_sty;
 pub mod caption2_sty;
@@ -660,6 +664,10 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("jhrs", "cls", jhrs_cls::load_definitions),
   ("jcm", "cls", jcm_cls::load_definitions),
   ("pasa", "cls", pasa_cls::load_definitions),
+  ("bxjsarticle", "cls", bxjsarticle_cls::load_definitions),
+  ("bxjsbook", "cls", bxjsbook_cls::load_definitions),
+  ("bxjsreport", "cls", bxjsreport_cls::load_definitions),
+  ("bxjsslide", "cls", bxjsslide_cls::load_definitions),
   ("jpconf", "cls", jpconf_cls::load_definitions),
   ("bmcart", "cls", bmcart_cls::load_definitions),
   ("pasj00", "cls", pasj00_cls::load_definitions),

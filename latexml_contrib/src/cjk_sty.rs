@@ -193,19 +193,11 @@ LoadDefinitions!({
 \def\CJK@nameppppdef#1{\CJK@active\def#1{\CJK@@@\ifx\protect\@typeset@protect
   \expandafter\expandafter\expandafter\CJK@XXXX\expandafter\string\expandafter#1\else\noexpand #1\fi}}"
   );
-  // ar5iv-bindings/bindings/CJK.sty.ltxml L17-24: CJK environment is a
-  // transparent wrapper that passes body through. `leaveHorizontal` +
-  // `internal_vertical` mode ensures paragraph breaks inside CJK blocks
-  // feed the line-wrapping / height-estimation code correctly instead of
-  // accumulating inside an implicit horizontal list.
-  DefEnvironment!("{CJK}{}{}", "#body",
-    before_digest => { leave_horizontal()?; },
-    mode => "internal_vertical"
-  );
-  DefEnvironment!("{CJK*}{}{}", "#body",
-    before_digest => { leave_horizontal()?; },
-    mode => "internal_vertical"
-  );
+  // CJK.sty:1084-1096 `{CJK}[3][]`: a font switch in a plain group, no box (ar5iv CJK.sty.ltxml:17-18; 1705.06031;
+  // 1608.00293's `\depedge`); the encoding is read (KNOWN_PERL_ERRORS 1489). `enter_horizontal` keeps a paragraph it
+  // starts open after it (tex.web §1091) but starts it, and `\everypar`, at `\begin` (row CJKEVERYPAR).
+  DefEnvironment!("{CJK}[]{}{}", "#body", enter_horizontal => true);
+  DefEnvironment!("{CJK*}[]{}{}", "#body", enter_horizontal => true);
   // CJK.sty `\CJKfamily{fam}` selects the CJK font family — a font switch
   // with no XML meaning. (ar5iv-bindings CJK.sty.ltxml:24 expands it to
   // `#1`, which prints the family NAME as body text: kotex's

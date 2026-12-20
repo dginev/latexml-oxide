@@ -444,6 +444,9 @@ pub(crate) fn load() -> Result<()> {
   // (Rust split of Perl's unified \ensuremath; not separately defined in
   // any Perl latex_*.pool.ltxml).
 
+  DefPrimitive!("\\lx@equation@numbering@restore", {
+    restore_group_equation_numbering()?;
+  });
   // Perl: latex_constructs.pool.ltxml lines 2237-2239
   // \@equationgroup@numbering{numbered=1,postset=1,...}
   DefPrimitive!("\\@equationgroup@numbering{}", sub[(kv_arg)] {
@@ -544,6 +547,7 @@ pub(crate) fn load() -> Result<()> {
   // eqnarray*, equations.sty's eqalignno and eqalignno*; plain-style `\eqnalign` rows all end in `\cr`). Witnesses 1011.0523, nucl-th9903062, 0708.0012,
   // nucl-th9807024, 2112.13115, 1206.6051; Rust-only (OXIDIZED_DESIGN_DIVERGENCES #847).
   DefPrimitive!("\\eqnarray@row@after@", {
+    row_takes_cleared_eqnsw();
     let eqncr = eqnarray_eqncr_numbering();
     let label_next = eqnarray_label_names_next_number();
     let numbered = !eqncr || matches!(remove_value(EQNARRAY_EQNNUM), Some(Stored::Bool(true)));
