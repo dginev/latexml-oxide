@@ -189,8 +189,10 @@ LoadDefinitions!({
   // AMS-TeX document read on this format (`\input amstex`, amsppt's own
   // `\documentstyle`), whose `\+` is plain's: skipped once it is one, and
   // undone when it becomes one after this ran (amstex.rs
-  // `enter_amstex_format`; math0103164).
+  // `enter_amstex_format`; math0103164). Nor for a plain TeX document (AutoTeX's
+  // test, as tex.rs's triggers) whose braced `\input{…}` loads this pool.
   if !lookup_bool("lx@amstex@format")
+    && !plain_tex_document()
     && let Ok(Some(defn)) = lookup_definition(&T_CS!("\\+"))
     && let Some(ExpansionBody::Tokens(body)) = defn.get_expansion()
     && body.len() == 1
@@ -202,16 +204,26 @@ LoadDefinitions!({
     remove_meaning_global(&T_CS!("\\+"));
     assign_value("lx@plain@tabalign@retracted", true, Some(Scope::Global));
   }
-  // Likewise plain.tex:593's `\mscount` (`\ifx` with its `\count25`, also expl3's `\l_tmpa_int`): latex.ltx has
-  // none, and pst-node.tex:1161 lets it to `\@multicnt` only when undefined (2503.06763's `\psspan` loop;
-  // KNOWN_PERL_ERRORS #1413, OXIDIZED_DESIGN_DIVERGENCES #1256). AMS-TeX gets one back (amstex.rs).
-  if !lookup_bool("lx@amstex@format") {
-    RawTeX!(r"\countdef\lx@plain@mscount=25\relax");
-    if x_equals(&T_CS!("\\mscount"), &T_CS!("\\lx@plain@mscount")) {
-      remove_meaning_global(&T_CS!("\\mscount"));
+  // plain.tex:593's `\mscount` likewise: latex.ltx has none; pst-node.tex:1161 lets it to `\@multicnt` only when undefined
+  // (2503.06763; KNOWN_PERL_ERRORS #1413, OXIDIZED_DESIGN_DIVERGENCES #1256). Retracted when it is the plain layer's
+  // `\count25` (`\ifx` against a register built here: no assignment digested); AMS-TeX gets it back (amstex.rs).
+  if !lookup_bool("lx@amstex@format") && !plain_tex_document() {
+    use definition::origin::DefinitionOrigin;
+    let mscount = T_CS!("\\mscount");
+    let mut plain_mscount = Register::default();
+    plain_mscount.cs = mscount;
+    plain_mscount.address = String::from("\\count25");
+    let plain_layer = lookup_register_definition(&mscount).is_some_and(|register| {
+      *register == plain_mscount
+        && matches!(
+          register.origin,
+          DefinitionOrigin::Plain | DefinitionOrigin::Format
+        )
+    });
+    if plain_layer {
+      remove_meaning_global(&mscount);
       assign_value("lx@plain@mscount@retracted", true, Some(Scope::Global));
     }
-    remove_meaning_global(&T_CS!("\\lx@plain@mscount"));
   }
 
   InnerPool!(latex_constructs);

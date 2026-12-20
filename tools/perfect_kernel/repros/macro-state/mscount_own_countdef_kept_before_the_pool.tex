@@ -1,0 +1,16 @@
+% witness: none (MSCOUNTLATEX round 3: the seam retracts only plain's layer)
+% oracle:  pdflatex 0 `!`: "Defined." (the document's own `\countdef\mscount=25`; latex.ltx defines none)
+% engines: rust MAIN1407 the same; MSCOUNTLATEX round 2 "Undefined." (the seam, run when `\documentclass` loads the
+%          pool, took the document's register for plain's: `\ifx`-equal, both `\count25`)
+% mechanism: latex.rs retracts `\mscount` only when it is plain's (`\ifx` with `\count25`, made by the plain layer);
+%          with no preload the pool loads after the document's first lines.
+% expect:  0 errors; as the oracle
+% status:  GREEN (MSCOUNTLATEX round 3)
+% preload: none
+% row:     errors 0
+% row:     has `<p>Defined.</p>`
+\countdef\mscount=25
+\documentclass{article}
+\begin{document}
+\makeatletter\ifx\mscount\@undefined Undefined.\else Defined.\fi\makeatother
+\end{document}

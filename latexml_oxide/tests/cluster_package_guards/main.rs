@@ -863,6 +863,9 @@ mod perfect_kernel_batchmprlayout;
 mod perfect_kernel_batchmrmabssection;
 /// MSCINFER: the MSC edition a classification is stamped with follows its codes (OD #1168).
 mod perfect_kernel_batchmscinfer;
+/// MSCOUNTLATEX round 3: the LaTeX seam spares a plain document's `\mscount` and `\+`; a pool loaded in a group no
+/// longer panics at the group's end.
+mod perfect_kernel_batchmscountlatex;
 /// MTARG: an `\@maketitle` taking an argument stays live in the replay, else is deposited with `{}` (0801.1806, iaus.cls).
 mod perfect_kernel_batchmtarg;
 /// MTREDUCE: the kernel asks only whether the class's `\maketitle` runs; a package's prints its binding's marks.
