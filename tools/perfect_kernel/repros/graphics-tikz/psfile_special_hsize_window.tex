@@ -1,0 +1,28 @@
+% mechanism: a `\special{psfile=…}`'s bare `hsize`/`vsize` are dvips's clip window (special.pro `@hsize`: `/hs X/CLIP
+%   1 N`; `@setspecial` clips to `0 0 hs vs` at the reference point, then `ho vo TR hsc vsc scale ang rotate`), no
+%   scaling size: W the witness shape (astro-ph0112082, all 35 figures), X a cut, Y offsets (the window laid before
+%   them), Z a box not at the origin, V one size (the other 612/792), A `angle=-90`, N a window at the ink's edge, M no
+%   file. Perl TeX_FileIO.pool.ltxml:225-232 makes them `width`/`height`. Row PSFILEHSIZECLIP.
+% oracle:  a DVI special, so pdflatex cannot judge it: latex 0 `!` + dvips -R2 + gs bbox (ink from the reference
+%   point, bp): W 1.5..80.9 x 89.3..168.9 (whole, 79.4 x 79.6); X 0..50 x 0..25.6 (the line cut at x=50); Y 0..51 x
+%   34.4..60; Z 107.5..300 x 196.5..300; V 0..81 x 0..40; A 0..50 x 42.9..144; N 0..72 x 0..36 (whole); M "Could not
+%   find figure file nosuch.eps" (graphicx `viewport` is from the box's lower-left corner, graphics.sty:407-419)
+% engines: rust MAIN1407: W `xscale=0.2,yscale=0.2,width=500,height=800,angle=0`, X `width=50,height=50`, Y
+%   `width=100,height=60`, Z `width=300,height=300`, V `height=40`, A `width=50,height=144,angle=-90`, N
+%   `xscale=0.5,yscale=0.5,width=72,height=36`, M `width=50`; Perl 0.8.8 maps them alike (X `width=50`, Z
+%   `width=300`; a last value lost, KNOWN_PERL_ERRORS #1431: W no graphic, V no option)
+% expect:  0 errors, 0 warnings; W `xscale=0.2,yscale=0.2,angle=0`; X `viewport=0 0 50 50,clip=true`; Y `viewport=30
+%   0 130 40,clip=true`; Z `viewport=0 0 192 103,clip=true`; V `viewport=0 0 144 40,clip=true`; A `angle=-90,viewport=0
+%   0 144 50,clip=true`; N `xscale=0.5,yscale=0.5`; M no option
+% status:  RED (MAIN1407) -> GREEN (PSFILEHSIZE); guard perfect_kernel_batchpsfilehsize (the files beside it)
+\documentclass{article}
+\begin{document}
+W \special{hscale=20 vscale=20 hoffset=-20 voffset=50 hsize=500 vsize=800 angle=0 psfile="psfile_window_bbox.eps"}
+X \special{psfile=eps_bbox_plain.eps hsize=50 vsize=50}
+Y \special{psfile=eps_bbox_plain.eps hoffset=-30 voffset=20 hsize=100 vsize=60}
+Z \special{psfile=psfile_window_bbox.eps hsize=300 vsize=300}
+V \special{psfile=eps_bbox_plain.eps vsize=40}
+A \special{psfile=eps_bbox_plain.eps angle=-90 voffset=144 hsize=50 vsize=144}
+N \special{psfile=eps_bbox_plain.eps hscale=50 vscale=50 hsize=72 vsize=36}
+M \special{psfile=nosuch.eps hsize=50}
+\end{document}

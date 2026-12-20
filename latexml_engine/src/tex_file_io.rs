@@ -34,20 +34,62 @@ fn dvips_number(value: &str) -> Option<f64> {
     .find(value)
     .and_then(|m| m.as_str().trim().parse().ok())
 }
-/// An `hsize`/`vsize` value: its leading number, with the unit written after it (`3in`) as Perl copies the string;
-/// dvips reads 3 bp of a clip window, Perl a scaling width (row PSFILEHSIZECLIP).
-fn dvips_size(value: &str) -> Option<String> {
+/// An `hsize`/`vsize` value written with a unit (`3in`): its leading number and the unit, copied as Perl copies the
+/// string to a scaling size; dvips reads 3 bp of its clip window. `None` for a bare number, dvips's own form.
+fn dvips_size_with_unit(value: &str) -> Option<String> {
   let number = DVIPS_NUMBER_REGEX.find(value)?;
-  let n: f64 = number.as_str().trim().parse().ok()?;
   let rest = &value[number.end()..];
   let unit = &rest[..rest
     .find(|c: char| !c.is_ascii_alphabetic())
     .unwrap_or(rest.len())];
-  Some(if unit.is_empty() {
-    n.to_string()
-  } else {
-    format!("{}{unit}", number.as_str().trim())
-  })
+  (!unit.is_empty()).then(|| format!("{}{unit}", number.as_str().trim()))
+}
+
+/// The `viewport` (bp from the box's lower-left corner) that cuts a PostScript figure of bounding box `bbox` to the
+/// window dvips clips to when a `psfile=` special has `hsize`/`vsize` (`window`, else 612 and 792 bp). special.pro
+/// `@setspecial` clips to `0 0 hs vs` at the reference point, then translates by `ho vo`, scales and rotates
+/// (`offset`, `scale`, `angle`). `None` when the window cuts no ink, or when the cut part is no axis-parallel
+/// rectangle of the figure (an angle not a multiple of 90) or is empty (dvips draws nothing): the figure is kept whole.
+fn dvips_clip_viewport(
+  bbox: (f64, f64, f64, f64),
+  window: (Option<f64>, Option<f64>),
+  scale: (f64, f64),
+  offset: (f64, f64),
+  angle: f64,
+) -> Option<[f64; 4]> {
+  let (llx, lly, urx, ury) = bbox;
+  let (hs, vs) = (window.0.unwrap_or(612.0), window.1.unwrap_or(792.0));
+  let (hsc, vsc) = scale;
+  if hsc == 0.0 || vsc == 0.0 {
+    return None;
+  }
+  let (sin, cos) = angle.to_radians().sin_cos();
+  let to_page = |(x, y): (f64, f64)| {
+    (
+      offset.0 + hsc * (x * cos - y * sin),
+      offset.1 + vsc * (x * sin + y * cos),
+    )
+  };
+  const EPS: f64 = 1e-6;
+  let inside = |(x, y): (f64, f64)| x >= -EPS && x <= hs + EPS && y >= -EPS && y <= vs + EPS;
+  let corners = [(llx, lly), (urx, lly), (urx, ury), (llx, ury)];
+  if corners.into_iter().map(to_page).all(inside) || angle.rem_euclid(90.0) != 0.0 {
+    return None;
+  }
+  // The window's corners in the figure's own coordinates.
+  let to_figure = |(x, y): (f64, f64)| {
+    let (u, v) = ((x - offset.0) / hsc, (y - offset.1) / vsc);
+    (u * cos + v * sin, v * cos - u * sin)
+  };
+  let window = [(0.0, 0.0), (hs, 0.0), (hs, vs), (0.0, vs)].map(to_figure);
+  let fold = |pick: fn(f64, f64) -> f64, coord: fn(&(f64, f64)) -> f64| {
+    window.iter().map(coord).reduce(pick).unwrap_or_default()
+  };
+  let x0 = fold(f64::min, |p| p.0).max(llx);
+  let y0 = fold(f64::min, |p| p.1).max(lly);
+  let x1 = fold(f64::max, |p| p.0).min(urx);
+  let y1 = fold(f64::max, |p| p.1).min(ury);
+  (x1 > x0 + EPS && y1 > y0 + EPS).then_some([x0 - llx, y0 - lly, x1 - llx, y1 - lly])
 }
 /// A numeric constant a dvips header special defines: `/Ldensity {0.25} def`, `/Tdensity {0.10}def`, `/x 3 def`.
 static PS_HEADER_NUMBER_REGEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -417,6 +459,8 @@ LoadDefinitions!({
       let candidates = util::image::image_candidates(&path_trimmed);
       // Map psfile-style options to graphicx-style. Perl L282-311.
       let mut options_vec: Vec<String> = Vec::new();
+      let (mut window, mut scale) = ((None, None), (1.0, 1.0));
+      let (mut offset, mut angle) = ((0.0, 0.0), 0.0);
       if let Some(ref kv_digested) = args[0]
         && let DigestedData::KeyVals(kv) = kv_digested.data() {
           for (key, value) in kv.get_pairs() {
@@ -424,18 +468,46 @@ LoadDefinitions!({
             // dvips reads every key as a number (Perl `int` for the scales and offsets, a string for the rest).
             let Some(n) = dvips_number(&s) else { continue };
             match key.as_str() {
-              "hscale" => options_vec.push(format!("xscale={}", n / 100.0)),
-              "vscale" => options_vec.push(format!("yscale={}", n / 100.0)),
-              // A size with a unit (`hsize=3in`) is copied as Perl copies it (row PSFILEHSIZECLIP).
-              "hsize" => options_vec.extend(dvips_size(&s).map(|v| format!("width={v}"))),
-              "vsize" => options_vec.extend(dvips_size(&s).map(|v| format!("height={v}"))),
-              "angle" => options_vec.push(format!("angle={n}")),
+              "hscale" => {
+                scale.0 = n / 100.0;
+                options_vec.push(format!("xscale={}", scale.0));
+              },
+              "vscale" => {
+                scale.1 = n / 100.0;
+                options_vec.push(format!("yscale={}", scale.1));
+              },
+              // A bare `hsize`/`vsize` is dvips's clip window (special.pro `@hsize`: `/hs X/CLIP 1 N`), no scaling
+              // size (Perl :225-232 makes it `width`/`height`; astro-ph0112082, row PSFILEHSIZECLIP); one with a unit
+              // (`hsize=3in`, dvips's `3 @hsize`) is copied as Perl copies it.
+              "hsize" => match dvips_size_with_unit(&s) {
+                Some(v) => options_vec.push(format!("width={v}")),
+                None => window.0 = Some(n),
+              },
+              "vsize" => match dvips_size_with_unit(&s) {
+                Some(v) => options_vec.push(format!("height={v}")),
+                None => window.1 = Some(n),
+              },
+              "angle" => {
+                angle = n;
+                options_vec.push(format!("angle={n}"));
+              },
               // dvips only moves the figure by its offsets (special.pro `@setspecial`: `ho vo TR`); an offset
               // alone clips nothing, so they make no `trim`/`clip` (Perl :237-245 crops; hep-ph0309202, OD #1282).
+              "hoffset" => offset.0 = n,
+              "voffset" => offset.1 = n,
               _ => {},
             }
           }
         }
+      // The window, laid at the reference point before the offset moves the figure, is a clip where it cuts ink.
+      if (window.0.is_some() || window.1.is_some())
+        && let Some(bbox) = util::image::postscript_bbox_of_candidates(&candidates)
+        && let Some(viewport) = dvips_clip_viewport(bbox, window, scale, offset, angle)
+      {
+        let viewport = viewport.map(|v| ((v * 1e4).round() / 1e4).to_string()).join(" ");
+        options_vec.push(format!("viewport={viewport}"));
+        options_vec.push("clip=true".to_string());
+      }
       let options = options_vec.join(",");
       Ok(stored_map!("path" => path_trimmed, "candidates" => candidates, "options" => options))
     },
