@@ -3424,7 +3424,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // scan stops at the control sequence `\end`, tested by name as §392 tests `\par`)
   // (QBEZIERSEP r2, 65 -> 66: the scan pairs `\begin` with `\end`, and the current environment's own `\X` with `\endX`
   // (`\@currenvir` or a bare frame's record), by name as the `\end` stop was)
-  ("latexml_engine/src/base_parameter_types.rs", 66),
+  // (TLMANREG, 66 -> 65: a braced coordinate is read as one balanced group, no closing-brace test by catcode)
+  ("latexml_engine/src/base_parameter_types.rs", 65),
   ("latexml_engine/src/base_xmath.rs", 13),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
   ("latexml_engine/src/bibtex.rs", 10),

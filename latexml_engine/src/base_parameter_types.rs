@@ -209,22 +209,34 @@ fn whole_pair_follows(read: &mut Vec<Token>, environments: &[(Token, Token)]) ->
 fn read_pair() -> Result<ArgWrap> {
   use latexml_core::{common::pair::Pair, token::Catcode};
   // A coordinate may be braced (`{36.5}`): authors brace one to keep a negative number or a `\multiput`/`\put` pair
-  // together. Witness: hep-th/9610147 — `\multiput(-89,{36.5})(-6,-1){6}{…}`.
+  // together. Witness: hep-th/9610147 — `\multiput(-89,{36.5})(-6,-1){6}{…}`. The whole group is the coordinate, read
+  // as latex.ltx:16766-16767 `\@defaultunitsset` does: a dimension stays one (picture.sty:135-145's `{35.0pt\@gobble}`).
   fn read_pair_float() -> Result<Float> {
     skip_spaces()?;
-    // If next is BEGIN brace, consume to matching END brace and read float inside.
     if let Some(tok) = read_token()? {
       if tok.get_catcode() == Catcode::BEGIN {
-        skip_spaces()?;
-        let f = read_float()?;
-        skip_spaces()?;
-        // Consume matching close brace
-        if let Some(close) = read_token()?
-          && close.get_catcode() != Catcode::END
-        {
-          unread_one(close);
+        let group = read_balanced(ExpansionLevel::Off, false, false)?;
+        if let Some(value) = plain_decimal(group.unlist_ref()) {
+          return Ok(Float::new_f64(value));
         }
-        return Ok(f);
+        // `\dimexpr#2\unitlength\relax\relax\@nnil`, the rest to `\@nnil` dropped (latex.ltx `\remove@to@nnil`)
+        let mut tokens = vec![T_CS!("\\dimexpr")];
+        tokens.extend(group.unlist());
+        tokens.extend([
+          T_CS!("\\unitlength"),
+          T_CS!("\\relax"),
+          T_CS!("\\relax"),
+          T_CS!("\\@nnil"),
+        ]);
+        unread(Tokens::new(tokens));
+        let length = read_dimension()?;
+        read_until(&Tokens!(T_CS!("\\@nnil")))?;
+        let unit = unitlength_sp()?;
+        return Ok(Float::new_f64(if unit == 0 {
+          0.0
+        } else {
+          length.value_of() as f64 / unit as f64
+        }));
       }
       unread_one(tok);
     }

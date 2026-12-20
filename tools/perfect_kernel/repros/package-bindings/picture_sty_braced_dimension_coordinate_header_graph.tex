@@ -1,0 +1,19 @@
+% witness: TL manual latex-refsheet/header-graph.tex (84 errors); hep-th/9610147's `\multiput(-89,{36.5})` unchanged
+% oracle:  pdflatex 0 `!`; picture.sty:135-145 hands `(3.5em,0)` on as `({35.0pt\@gobble},{0})`, read as
+%          latex.ltx:16766-16767 \@defaultunitsset: `\dimexpr#2\unitlength\relax`, a dimension staying one
+% engines: rust (134f9007fed) = 4 errors, ",0)(.25em,0)5" as text: the Pair reader took the `{`, read 35.0 and left
+%          `pt\@gobble}`; Perl's ReadPair never takes the `{` (latex_constructs.pool.ltxml:4846-4868)
+% expect:  0 E, five lines from x = 35pt, no text in the picture
+% status:  RED (134f9007fed) -> GREEN (TLMANREG)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(48.43,0)"> <line points="0,0 1.73,0" stroke="#000000" stroke-width="0.4"/> </g>`
+% row:     count 5 `<line points="0,0 1.73,0"`
+% row:     lacks `<p>`
+\documentclass{article}
+\usepackage{picture}
+\begin{document}
+\begin{picture}(100,30)
+\multiput(3.5em,0)(.25em,0){5}{\line(1,0){.125em}}
+\end{picture}
+\end{document}
