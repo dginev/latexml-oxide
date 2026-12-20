@@ -7222,7 +7222,7 @@ fn conditional_kind(t: &Token) -> Option<ConditionalType> {
 /// ([`latexml_core::binding::kernel_autoload::try_refused_environment_definition`]). Searched: the open environments
 /// innermost first, as TeX's innermost definition wins (the kernel's abstract, no environment frame, first inside its
 /// body; a frontmatter field's own setter before them), and, when `\begin` is a macro that defines `\@currenvir`
-/// itself or through what it hands control to ([`begin_records_currenvir`]), also those only `\@currenvir` records
+/// itself or through what it hands control to (`begin_records_currenvir`), also those only `\@currenvir` records
 /// (their refused code only), whose class code never ran (refused, or shadowed by a constructor), each one's
 /// definitions and the commands they hand control to (`handed_to`), only definitions a raw file or the document made,
 /// outside any conditional, at most 64 per environment. An environment whose begin code ran is not searched:
