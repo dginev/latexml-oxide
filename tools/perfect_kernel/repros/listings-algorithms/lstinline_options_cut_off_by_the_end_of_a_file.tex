@@ -1,0 +1,14 @@
+% witness: synthetic (row LSTKVEOF; the `\lstinline` sibling of lstlisting_options_cut_off_by_the_end_of_a_file.tex)
+% oracle:  pdflatex (TL 2025) 1 `!` "File ended while scanning use of \\lstinline." (the `\newcommand` optional
+%          argument's reader); the call dropped, "Before. Inline —a+b— after text." kept
+% engines: rust base MAIN1407: 101 errors, `Fatal:TooManyErrors`; round 1 (LSTKVEOF): 1 Error naming \lx@lstinline
+% expect:  one Error "File ended while scanning use of \lstinline", the call abandoned, the text kept
+% status:  GREEN (perfect_kernel_batchlstkveof::lstinline_runaway_names_lstinline)
+\documentclass{article}
+\usepackage{listings}
+\begin{filecontents*}[overwrite]{lstkveof-inline.tex}
+Inline \lstinline[language=C,
+\end{filecontents*}
+\begin{document}
+Before. \input{lstkveof-inline}|a+b| after text.
+\end{document}

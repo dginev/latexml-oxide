@@ -4,12 +4,16 @@
 % engines: rust base MAIN1407: 101 errors, `Fatal:TooManyErrors`; Perl: 1 Error, then `Fatal:misdefined` (an
 %          undefined delimiter, KeyVals.pm:261)
 % expect:  Perl's one Error "Fell off end expecting ] while reading KeyVal key" (no file encloses the read: the true end
-%          of input, OD #304), the list ended there; no Fatal; "Before words." kept
+%          of input, OD #304), the list ended there and the read run on: no Fatal; "Before words." kept, then the
+%          float with caption "x" around an empty listing, which pdflatex (no PDF) never sets (OD #304's true-end run-on)
 % status:  GREEN (LSTKVEOF)
 % row:     errors 1
 % row:     warnings 0
 % row:     fatals 0
 % row:     has `>Before words.</p>`
+% row:     has `<caption><tag close=": ">Listing 1</tag>x</caption>`
+% row:     has `<listing class="ltx_lstlisting" dataencoding="base64" datamimetype="text/plain"/>`
+% row:     count 1 `<float class="ltx_lstlisting"`
 \documentclass{article}
 \usepackage{listings}
 \begin{document}

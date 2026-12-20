@@ -7706,13 +7706,19 @@ reset per conversion; `\long` survives the dump.
 |---|---|---|---|
 | defining | `\def`/`\edef` bodies (`read_definition_body`) | "File ended while scanning definition" | insert `}` (§338-339 `ins_list`) |
 | absorbing | `GeneralText`/`XGeneralText`, `\toks=`/`\everyX=`, the pdfTeX text reads (`\pdfescapehex`…`\pdffiledump`, `scan_pdf_ext_toks`), and since 56jj (#313) `\message`, `\errmessage`, `\mark`, `\marks`, `\special` and a primitive's own token reads | "…scanning text of \X" | insert `}` |
-| matching | macro arguments (`Expandable::read_call_arguments`) | "…scanning use of \X"; a non-`\long` call whose runaway holds a `\par`: "Paragraph ended before \X was complete" (§396) | the call is dropped (§392); after a `\par` the text from it on is kept; the ended file is closed |
+| matching | macro arguments (`Expandable::read_call_arguments`); a binding's call read in a closure (`gullet::read_call_arguments_of`: the listings readers, `\lstinline`, keyval's `\setkeys`) | "…scanning use of \X"; a non-`\long` call whose runaway holds a `\par`: "Paragraph ended before \X was complete" (§396) | the call is dropped (§392); after a `\par` the text from it on is kept; the ended file is closed |
 | aligning | the `\halign` preamble | "…scanning preamble of \halign" | insert `\cr}` |
 
 - **Scope**: an autoclose file level with an enclosing input — an `\input` file, a filecontents or `\openout` file,
   catchfile's opener. A package or class read through `reading_from_mouth` (not autoclose) and the main document keep
   Perl's stop. `\scantokens` stays crossable (cprotect wraps text in it without `\protect`, cprotect.sty:180-185), as does
   any `\everyeof{\noexpand}` read (56ix). A runaway argument now loses what Perl kept, as pdfTeX does.
+- **Key lists** (`keyvals.rs` `fell_off_end`): a list cut off by an `\input` file's end inside such a call is the
+  call's runaway. At the true end or a package file's end it ends with Perl's one Error ("Fell off end expecting …
+  while reading KeyVal key", KeyVals.pm:226) and the read runs on (the listing set, the keys applied), where Perl then
+  dies on the undefined delimiter (`Fatal:misdefined`, KeyVals.pm:238/:261) and pdflatex runs away (true end: Emergency
+  stop; package: the call dropped, row LSTKVEOF-PKG). Guard rows `listings-algorithms/*cut_off_by_the_end_of*`,
+  `package-bindings/keyval_and_optional_arguments_cut_off_by_the_end_of_a_file.tex`; `perfect_kernel_batchlstkveof`.
 - **The true end of all input** (`gullet::at_end_of_all_input`: no mouth beneath, no `reading_from_mouth`; DG
   2026-11-26): an `Until:` argument that misses there follows Perl's put-back, not TeX's §338/§392 drop and §360 job
   abort — the tokens go back (Gullet.pm:686-688), "Missing argument" is an Error (Parameter.pm:93-97) and the call

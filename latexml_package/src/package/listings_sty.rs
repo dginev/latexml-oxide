@@ -3358,7 +3358,15 @@ LoadDefinitions!({
   // after it met that group (witnesses 1406.5453, 1605.05104). Perl's is an expandable macro
   // (listings.sty.ltxml:54).
   DefMacro!("\\lstinline", "\\leavevmode\\lx@lstinline", protected => true);
-  DefMacro!("\\lx@lstinline OptionalKeyVals:LST", sub[(kv)] {
+  // The options are `\lstinline`'s own argument (listings.sty:1941 `\newcommand\lstinline[1][]`, `\long`): a list
+  // cut off by the end of its file abandons that call, named `\lstinline` (pdflatex: its reader `\\lstinline`; §392).
+  let inline_keys = lst_setcatcodes_params("OptionalKeyVals:LST", &T_CS!("\\lx@lstinline"))?;
+  DefMacro!("\\lx@lstinline", sub[_args] {
+    let read = || inline_keys.read_arguments(None).map(Some);
+    let Some(args) = read_call_arguments_of(T_CS!("\\lstinline"), true, false, read)? else {
+      return Ok(Tokens!());
+    };
+    let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
     bgroup();
     lst_activate(kv.as_ref());
     // Perl #2824: mark this as an inline listing (local to the bgroup) so the
