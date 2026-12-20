@@ -1,0 +1,26 @@
+% witness: review XYREGR REFUSEDENVCURRENVIR r1/r1b/r5 (OD #647 under the kernel's `\begin`)
+% oracle:  pdflatex: 1 `!` (Undefined control sequence `\volume`, the hand-set `\@currenvir`); "qc:CC.",
+%          "cq:QQ." (the innermost environment's `\foo`), "Text 7 end."
+% engines: rust XYREGR r3: "qc:QQ." / "cq:CC." (the outermost won) and 0 errors ("Text V. 7. end.", a
+%          `\@currenvir` set by hand read as an open environment)
+% expect:  1 error; the innermost shadowed environment's definition wins; under the kernel's `\begin` only the
+%          environments it opened are searched
+% status:  RED (XYREGR r3) -> GREEN (r4)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     has `qc:CC.`
+% row:     has `cq:QQ.`
+% row:     has `>\volume</ERROR>`
+\begin{filecontents*}[overwrite]{rvinner.cls}
+\LoadClass{article}
+\renewenvironment{quote}{\def\foo{QQ}\list{}{}\item\relax}{\endlist}
+\renewenvironment{center}{\def\foo{CC}\trivlist\centering\item\relax}{\endtrivlist}
+\renewenvironment{thebibliography}[1]{\section*{\refname}\def\volume##1{V.~##1. }\list{}{\usecounter{enumiv}}}{\endlist}
+\end{filecontents*}
+\documentclass{rvinner}
+\begin{document}
+\begin{quote}\begin{center}qc:\foo.\end{center}\end{quote}
+\begin{center}\begin{quote}cq:\foo.\end{quote}\end{center}
+\makeatletter
+{\def\@currenvir{thebibliography}Text \volume{7} end.}
+\end{document}

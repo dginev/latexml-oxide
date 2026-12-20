@@ -9174,15 +9174,24 @@ pub fn with_stacked_values_sym<R, FnR>(key: SymStr, caller: FnR) -> R
 where FnR: FnOnce(Vec<&Stored>) -> R {
   caller(state!().lookup_stacked_values_sym(key))
 }
-/// The meanings of `token` that `with_stacked_values` gives for a value: the current one first, then each one an open
-/// group's end restores, innermost first.
+/// Each meaning of `token`, innermost first: the current one, then the one each open group's end restores, read as
+/// [`lookup_meaning`] reads one (an undefined level is skipped; a character, or the empty-named control sequence, is
+/// itself).
 pub fn with_stacked_meanings<R>(token: &Token, caller: impl FnOnce(Vec<&Stored>) -> R) -> R {
+  if !token.get_catcode().is_active_or_cs() || token.text == pin!("") {
+    return caller(vec![&Stored::Token(*token)]);
+  }
   let state = state!();
   caller(
     state
       .meaning
       .get(&meaning_key(token))
-      .map(|stack| stack.iter().collect())
+      .map(|stack| {
+        stack
+          .iter()
+          .filter(|meaning| !matches!(meaning, Stored::None))
+          .collect()
+      })
       .unwrap_or_default(),
   )
 }
