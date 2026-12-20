@@ -1034,7 +1034,8 @@ pub(crate) fn load() -> Result<()> {
       <ltx:XMTok meaning='divide' role='FRACOP' mathstyle='#mathstyle'/>\
       <ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg>\
       </ltx:XMApp>",
-    // Perl latex_constructs.pool.ltxml:2411 fracSizer: the wider part, not the default sum of both (an xymatrix column).
+    // Perl latex_constructs.pool.ltxml:2411 fracSizer: the wider part, not the default sum of both (an xymatrix column,
+    // 1304.3687), plus the null delimiters TeX sets beside it (OD 1508).
     sizer => crate::tex_math::frac_sizer_of(1, 2),
     properties => {
       let ms = lookup_font()

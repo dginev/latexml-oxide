@@ -1028,7 +1028,7 @@ LoadDefinitions!({
   DefConstructor!(
     "\\tfrac ScriptStyle ScriptStyle",
     r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='text'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
-    // Perl amsmath.sty.ltxml:997, 1003 (`\dfrac`), 1072 (`\lx@@genfrac`): fracSizer.
+    // Perl amsmath.sty.ltxml:997, 1003 (`\dfrac`), 1072 (`\lx@@genfrac`): fracSizer, plus TeX's delimiters (OD 1508).
     sizer => latexml_engine::tex_math::frac_sizer_of(1, 2)
   );
   DefConstructor!(
@@ -1112,7 +1112,7 @@ LoadDefinitions!({
     // The false branch of both conditionals is empty "()" — NOT a duplicate fraction.
     r###"?#needXMDual(<ltx:XMDual><ltx:XMApp><ltx:XMRef _xmkey='#xmkey0'/><ltx:XMRef _xmkey='#xmkey1'/><ltx:XMRef _xmkey='#xmkey2'/></ltx:XMApp><ltx:XMWrap>#open)()<ltx:XMApp><ltx:XMTok _xmkey='#xmkey0' role='#role' meaning='#meaning' mathstyle='#mathstyle' thickness='#thickness'/><ltx:XMArg _xmkey='#xmkey1'>#top</ltx:XMArg><ltx:XMArg _xmkey='#xmkey2'>#bottom</ltx:XMArg></ltx:XMApp>?#needXMDual(#close</ltx:XMWrap></ltx:XMDual>)()"###,
     alias => "\\genfrac",
-    sizer => latexml_engine::tex_math::frac_sizer_of_properties(),
+    sizer => latexml_engine::tex_math::frac_sizer_of_properties("open", "close"),
     after_digest => sub[whatsit] {
       // Clone args upfront to avoid borrow conflicts with set_property
       let open = whatsit.get_arg(1).cloned();

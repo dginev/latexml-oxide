@@ -383,8 +383,8 @@ fn phantom_between_items_in_a_row_is_its_sibling() {
       r#"<math id="p6.m3" class="ltx_Math" alttext="\Bigl(\vphantom{\int}x\Bigr)" display="inline" intent=":literal"><semantics><mrow><mo maxsize="1.600em" minsize="1.600em">(</mo><mpadded style="width:0pt;" width="0pt"><mphantom><mo lspace="0em" rspace="0em">∫</mo></mphantom></mpadded><mi>x</mi><mo maxsize="1.600em" minsize="1.600em">)</mo></mrow><annotation-xml encoding="MathML-Content"><ci>𝑥</ci></annotation-xml></semantics></math>"#,
     ),
   ]);
-  // A `\frac` phantom's size is Perl's fracSizer, 3.98613pt x 6.76666pt + 2.25555pt as Perl (TeX 6.38612pt x 8.44843pt
-  // + 3.44841pt; its 2.4pt more width is the two null delimiters).
+  // A `\frac` phantom is TeX's width, 6.38612pt with a null delimiter each side (OD 1508; Perl 3.98613pt), and Perl's
+  // fracSizer height and depth, 6.76666pt + 2.25555pt (TeX 8.44843pt + 3.44841pt).
   let xml = between_items_xml();
   assert_elements(&xml, "Math", "xml:id", &[
     (
@@ -393,7 +393,7 @@ fn phantom_between_items_in_a_row_is_its_sibling() {
     ),
     (
       "p3.m1",
-      r#"<Math mode="inline" tex="\left(\phantom{\frac{1}{2}}\right)" text="list@()" xml:id="p3.m1"><XMath xml:id="p3.m1.1"><XMDual xml:id="p3.m1.1.1"><XMApp xml:id="p3.m1.1.1.1"><XMTok meaning="list"/></XMApp><XMWrap xml:id="p3.m1.1.1.2"><XMTok role="OPEN" stretchy="true">(</XMTok><XMHint depth="2.3pt" height="6.8pt" name="phantom" width="4.0pt" xml:id="p3.m1.1.1.2.2"><XMApp xml:id="p3.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint><XMTok role="CLOSE" stretchy="true">)</XMTok></XMWrap></XMDual></XMath></Math>"#,
+      r#"<Math mode="inline" tex="\left(\phantom{\frac{1}{2}}\right)" text="list@()" xml:id="p3.m1"><XMath xml:id="p3.m1.1"><XMDual xml:id="p3.m1.1.1"><XMApp xml:id="p3.m1.1.1.1"><XMTok meaning="list"/></XMApp><XMWrap xml:id="p3.m1.1.1.2"><XMTok role="OPEN" stretchy="true">(</XMTok><XMHint depth="2.3pt" height="6.8pt" name="phantom" width="6.4pt" xml:id="p3.m1.1.1.2.2"><XMApp xml:id="p3.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint><XMTok role="CLOSE" stretchy="true">)</XMTok></XMWrap></XMDual></XMath></Math>"#,
     ),
     (
       "p6.m1",

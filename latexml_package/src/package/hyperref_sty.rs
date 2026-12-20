@@ -2641,7 +2641,7 @@ pub fn define_hypersetup() -> Result<()> {
 pub fn define_hyper_links() -> Result<()> {
   DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv");
   // Perl L211-215: 2 argument form \hyperref[label]{text}
-  // `sizer => '#2'` (Perl L216, L234 for `\hyperlink`): the link is as wide as its text, not text plus label.
+  // `sizer => '#2'` (Perl L216, L234 for `\hyperlink`): the link is as wide as its text, not text plus label (2401.04242).
   DefConstructor!("\\hyperref@@ii OptionalSemiverbatim {}",
   "<ltx:ref labelref='#label'>#2</ltx:ref>",
   bounded => true, enter_horizontal => true, sizer => "#2",

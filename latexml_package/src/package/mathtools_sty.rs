@@ -200,7 +200,8 @@ LoadDefinitions!({
   DefConstructor!("\\mathmbox{}", "#1", enter_horizontal => true);
 
   // \mathllap — zero-width math overlap (left): xoffset = -width. The width is a Dimension, as Perl
-  // mathtools.sty.ltxml:80-94 `setWidth(Dimension(0))`: a String "0pt" is no width to the sizer (an xymatrix column).
+  // mathtools.sty.ltxml:80-94 `setWidth(Dimension(0))`: a String "0pt" is no width to the sizer (an xymatrix column,
+  // 1908.00042).
   DefConstructor!("\\mathllap[]{}",
     "<ltx:XMArg width='0pt' ?#xoffset(xoffset='#xoffset')>#2</ltx:XMArg>",
     after_digest => sub[whatsit] {

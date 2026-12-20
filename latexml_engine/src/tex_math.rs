@@ -318,50 +318,65 @@ pub fn revert_script(script: &Digested) -> Result<Vec<Token>> {
   }
 }
 
-/// Fraction sizer — TeX-style width/height/depth for a fraction whose
-/// numerator and denominator are `top` and `bottom` digested boxes.
-///
-/// Perl: `fracSizer` in TeX_Math.pool.ltxml L1054-1059:
-///   w = max(numerator.width, denominator.width)
-///   d = denominator.total_height * 0.5
-///   h = numerator.total_height + d
-///
-/// Used by `\lx@generalized@over`, `\over`, `\atop`, `\above*` etc.
+/// Perl's `fracSizer` (TeX_Math.pool.ltxml:1059-1064): the wider part's width, the denominator's half total
+/// height as depth, the numerator's total height above it. nicefrac's bevelled form keeps it (Perl nicefrac.sty.ltxml:52).
 pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimension, Dimension)> {
   let (tw, th, td, ..) = top.clone().get_size(None)?;
   let (bw, bh, bd, ..) = bottom.clone().get_size(None)?;
-  // width: max of top and bottom widths
   let w = Dimension(tw.value_of().max(bw.value_of()));
-  // depth: half of denominator's total height (height + depth)
-  let bot_total = bh.value_of() + bd.value_of();
-  let d = Dimension(bot_total / 2);
-  // height: numerator total height + depth
-  let top_total = th.value_of() + td.value_of();
-  let h = Dimension(top_total + d.value_of());
+  let d = Dimension((bh.value_of() + bd.value_of()) / 2);
+  let h = Dimension(th.value_of() + td.value_of() + d.value_of());
   Ok((w, h, d))
 }
 
-/// [`frac_sizer`] over a constructor's arguments `num` and `den` (1-based, as `get_arg`): Perl's
-/// `sizer => sub { fracSizer($_[0]->getArg(1), $_[0]->getArg(2)); }` (latex_constructs.pool.ltxml:2411).
+/// A generalized fraction's size: [`frac_sizer`] plus a delimiter on each side, as tex.web §748 packs
+/// `var_delimiter(left) + fraction + var_delimiter(right)`; an absent delimiter is `\nulldelimiterspace` wide (§706).
+pub fn generalized_frac_sizer(
+  top: &Digested,
+  bottom: &Digested,
+  left: Option<&Digested>,
+  right: Option<&Digested>,
+) -> Result<(Dimension, Dimension, Dimension)> {
+  let (w, h, d) = frac_sizer(top, bottom)?;
+  let mut width = w.value_of();
+  for delim in [left, right] {
+    width += match delim {
+      Some(delim) => delim.clone().get_size(None)?.0.value_of(),
+      None => match lookup_register("\\nulldelimiterspace", Vec::new())? {
+        Some(RegisterValue::Dimension(space)) => space.value_of(),
+        _ => 0,
+      },
+    };
+  }
+  Ok((Dimension(width), h, d))
+}
+
+/// [`generalized_frac_sizer`] over a constructor's arguments `num` and `den` (1-based, as `get_arg`), no delimiters:
+/// Perl's `sizer => sub { fracSizer($_[0]->getArg(1), $_[0]->getArg(2)); }` (latex_constructs.pool.ltxml:2411).
 pub fn frac_sizer_of(num: usize, den: usize) -> Option<definition::SizingClosure> {
   Some(Rc::new(move |w: &Whatsit| {
     match (w.get_arg(num), w.get_arg(den)) {
-      (Some(top), Some(bottom)) => frac_sizer(top, bottom),
+      (Some(top), Some(bottom)) => generalized_frac_sizer(top, bottom, None, None),
       _ => Ok(Default::default()),
     }
   }))
 }
 
-/// [`frac_sizer`] over the digested `top` and `bottom` properties an `afterDigest` attaches: Perl's
-/// `fracSizer($_[0]->getProperty('top'), $_[0]->getProperty('bottom'))` (TeX_Math.pool.ltxml:1126).
-pub fn frac_sizer_of_properties() -> Option<definition::SizingClosure> {
-  Some(Rc::new(|w: &Whatsit| {
+/// [`generalized_frac_sizer`] over the digested `top`, `bottom` and delimiter properties (`left`/`right` or
+/// `open`/`close`) an `afterDigest` attaches: Perl's `fracSizer` of `top`/`bottom` (TeX_Math.pool.ltxml:1126).
+pub fn frac_sizer_of_properties(
+  left: &'static str,
+  right: &'static str,
+) -> Option<definition::SizingClosure> {
+  Some(Rc::new(move |w: &Whatsit| {
     let part = |key: &str| match w.get_property(key).as_deref() {
       Some(Stored::Digested(d)) => Some(d.clone()),
       _ => None,
     };
     match (part("top"), part("bottom")) {
-      (Some(top), Some(bottom)) => frac_sizer(&top, &bottom),
+      (Some(top), Some(bottom)) => {
+        generalized_frac_sizer(&top, &bottom, part(left).as_ref(), part(right).as_ref())
+      },
       _ => Ok(Default::default()),
     }
   }))
@@ -1807,7 +1822,7 @@ LoadDefinitions!({
       Ok(Tokens::new(result))
     },
     // Perl fracSizer (TeX_Math.pool.ltxml:1059-1064) over the `top`/`bottom` the after_digest above attaches.
-    sizer => frac_sizer_of_properties()
+    sizer => frac_sizer_of_properties("left", "right")
   );
 
   // In real TeX, `\atop`, `\over`, `\above`, `\abovewithdelims`,

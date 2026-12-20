@@ -1,18 +1,19 @@
-% witness: 1304.3687 (2 E), 1908.00042, 1912.10425: a wide fraction in an xymatrix entry over two rows; xymatrix.tex:177
-%          steps rows by 100 * W@max/2, so a column over 327.68pt overflows a dimen
+% witness: 1304.3687 (2 E): a wide fraction in an xymatrix entry over two rows; xymatrix.tex:177 steps rows by
+%          100 * W@max/2, so a column over 327.68pt overflows a dimen
 % oracle:  pdflatex (TL 2025) 0 errors; widths 26.46912pt (frac, tfrac, genfrac), 32.13849pt (dfrac)
 % engines: rust base = 2 `Error:expected:<dimen>`, widths the sum of both parts (genfrac 0pt); Perl 0 errors, fracSizer
 %          (TeX_Math.pool.ltxml:1059-1064) the wider part: 24.06912pt, 29.7385pt (dfrac)
-% expect:  0 errors; each fraction as wide as its wider part, as Perl (no null delimiter space, TeX's +2.4pt)
+% expect:  0 errors; each fraction as wide as its wider part plus a \nulldelimiterspace on each side, as TeX (tex.web
+%          §748, §706; OD 1508)
 % status:  RED -> GREEN (XYSIZERS)
 % preload: ar5iv.sty
 % requires: xy.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `frac=24.06912pt.`
-% row:     has `tfrac=24.06912pt.`
-% row:     has `dfrac=29.7385pt.`
-% row:     has `genfrac=24.06912pt.`
+% row:     has `frac=26.46912pt.`
+% row:     has `tfrac=26.46912pt.`
+% row:     has `dfrac=32.13849pt.`
+% row:     has `genfrac=26.46912pt.`
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage[all]{xy}
