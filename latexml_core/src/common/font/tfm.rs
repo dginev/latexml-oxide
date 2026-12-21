@@ -23,6 +23,9 @@ pub struct Tfm {
   widths:          Vec<[u8; 4]>,
   heights:         Vec<[u8; 4]>,
   depths:          Vec<[u8; 4]>,
+  /// The italic corrections and the extensible recipes (tex.web §543, §546), for delimiters (§706-714).
+  italics:         Vec<[u8; 4]>,
+  extens:          Vec<[u8; 4]>,
   /// The `np` parameters (tex.web §545), `\fontdimen1` first.
   parameters:      Vec<[u8; 4]>,
 }
@@ -80,7 +83,9 @@ impl Tfm {
     let height_start = width_start + 4 * nw;
     let depth_start = height_start + 4 * nh;
     let (ni, nl, nk, ne, np) = (hw(7), hw(8), hw(9), hw(10), hw(11));
-    let param_start = depth_start + 4 * (nd + ni + nl + nk + ne);
+    let italic_start = depth_start + 4 * nd;
+    let exten_start = italic_start + 4 * (ni + nl + nk);
+    let param_start = exten_start + 4 * ne;
     let design = (lh >= 2)
       .then(|| {
         b.get(28..32)
@@ -95,6 +100,8 @@ impl Tfm {
       widths: words(width_start, nw)?,
       heights: words(height_start, nh)?,
       depths: words(depth_start, nd)?,
+      italics: words(italic_start, ni)?,
+      extens: words(exten_start, ne)?,
       parameters: words(param_start, np).unwrap_or_default(),
     })
   }
@@ -138,6 +145,33 @@ impl Tfm {
       scaled(&self.heights, hi),
       scaled(&self.depths, di),
     ))
+  }
+
+  /// The italic correction of character `code` at size `at` (sp), 0 when it has none (tex.web §554).
+  pub fn char_italic(&self, code: u32, at: i64) -> i64 {
+    self
+      .info(code)
+      .and_then(|info| self.italics.get(usize::from(info[2] >> 2)))
+      .map_or(0, |fix| store_scaled(*fix, at))
+  }
+
+  /// The tag and remainder of character `code` (tex.web §544): 2 = the next larger in a charlist,
+  /// 3 = an extensible recipe.
+  pub fn char_tag_rem(&self, code: u32) -> Option<(u8, u8)> {
+    self.info(code).map(|info| (info[2] & 3, info[3]))
+  }
+
+  /// The extensible recipe `rem` (tex.web §546): top, middle, bottom and repeater characters, 0 for an absent piece.
+  pub fn extensible(&self, rem: u8) -> Option<[u8; 4]> {
+    self.extens.get(usize::from(rem)).copied()
+  }
+
+  /// Whether the font has character `code` (a nonzero width index, tex.web §554).
+  pub fn has_char(&self, code: u32) -> bool { self.info(code).is_some() }
+
+  fn info(&self, code: u32) -> Option<&[u8; 4]> {
+    let info = self.char_info.get((code as usize).checked_sub(self.bc)?)?;
+    (info[0] != 0).then_some(info)
   }
 }
 

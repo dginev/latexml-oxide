@@ -30,6 +30,7 @@ use crate::{
 };
 
 pub mod coverage;
+pub mod delimiter;
 pub mod standard_metrics;
 pub mod tfm;
 

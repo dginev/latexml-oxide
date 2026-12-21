@@ -1036,7 +1036,7 @@ pub(crate) fn load() -> Result<()> {
       </ltx:XMApp>",
     // Perl latex_constructs.pool.ltxml:2411 fracSizer: the wider part, not the default sum of both (an xymatrix column,
     // 1304.3687), plus the null delimiters TeX sets beside it (OD 1508).
-    sizer => crate::tex_math::frac_sizer_of(1, 2),
+    sizer => crate::tex_math::frac_sizer_of(1, 2, None),
     properties => {
       let ms = lookup_font()
         .and_then(|f| f.get_mathstyle().map(|s| s.to_string()));

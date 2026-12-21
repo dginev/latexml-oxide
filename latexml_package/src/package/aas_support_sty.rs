@@ -1236,7 +1236,7 @@ LoadDefinitions!({
   DefMacro!("\\case{}{}", "\\ensuremath{\\text@frac{#1}{#2}}");
   DefConstructor!("\\text@frac ScriptStyle ScriptStyle",
     "<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='text'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>",
-    sizer => latexml_engine::tex_math::frac_sizer_of(1, 2)); // Perl L447
+    sizer => latexml_engine::tex_math::frac_sizer_of(1, 2, None)); // Perl L447
   Let!("\\slantfrac", "\\case");
 
   // 2.17.4 Astronomical Symbols

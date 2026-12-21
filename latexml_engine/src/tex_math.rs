@@ -2,7 +2,10 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
-use latexml_core::common::{font::standard_metrics::STDMETRICS, mathchar::decode_math_char};
+use latexml_core::common::{
+  font::{delimiter, standard_metrics::STDMETRICS},
+  mathchar::decode_math_char,
+};
 
 use crate::{prelude::*, tex_character, tex_fonts::font_state_key};
 
@@ -330,26 +333,72 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
 }
 
 /// A generalized fraction's size: [`frac_sizer`] plus a delimiter on each side, as tex.web §748 packs
-/// `var_delimiter(left) + fraction + var_delimiter(right)`; an absent or null (`.`) delimiter is
-/// `\nulldelimiterspace` wide (§706).
+/// `var_delimiter(left) + fraction + var_delimiter(right)` with the delimiters grown to `delim1` in display style,
+/// `delim2` else; an absent or null (`.`) delimiter is `\nulldelimiterspace` wide (§706). `style` is the fraction's
+/// (`\tfrac`'s text), else its `mathstyle` property or font's.
 pub fn generalized_frac_sizer(
+  w: &Whatsit,
+  style: Option<&str>,
   top: &Digested,
   bottom: &Digested,
   left: Option<&Digested>,
   right: Option<&Digested>,
 ) -> Result<(Dimension, Dimension, Dimension)> {
-  let (w, h, d) = frac_sizer(top, bottom)?;
-  let mut width = w.value_of();
+  let (fw, fh, fd) = frac_sizer(top, bottom)?;
+  let (mut width, mut height, mut depth) = (fw.value_of(), fh.value_of(), fd.value_of());
+  let font = w.get_font()?;
+  let font_style = font
+    .as_deref()
+    .and_then(Font::get_mathstyle)
+    .map(ToString::to_string);
+  let style = style
+    .map(ToString::to_string)
+    .or_else(|| Some(w.get_property_string("mathstyle")).filter(|style| !style.is_empty()))
+    .or_else(|| font_style.clone())
+    .unwrap_or_else(|| "text".to_string());
+  let size = delimiter::math_size_of_style(&style);
+  let k = delimiter::design_scale(
+    font.as_deref().and_then(Font::get_size).unwrap_or(10.0),
+    font_style.as_deref().unwrap_or("text"),
+  );
+  let v = delimiter::mathsy(if style == "display" { 20 } else { 21 }, size, k);
   for delim in [left, right] {
-    width += match delim.filter(|delim| !is_null_delimiter(delim)) {
-      Some(delim) => delim.clone().get_size(None)?.0.value_of(),
-      None => match lookup_register("\\nulldelimiterspace", Vec::new())? {
-        Some(RegisterValue::Dimension(space)) => space.value_of(),
-        _ => 0,
+    let (dw, dh, dd) = match delim.filter(|delim| !is_null_delimiter(delim)) {
+      Some(delim) => {
+        match delimiter_code_of(delim).and_then(|code| delimiter::var_delimiter(code, size, v, k)) {
+          Some(sized) => sized,
+          // (one with no delimiter code: its glyph)
+          None => (delim.clone().get_size(None)?.0.value_of(), 0, 0),
+        }
+      },
+      None => {
+        let axis = delimiter::mathsy(22, size, k);
+        match lookup_register("\\nulldelimiterspace", Vec::new())? {
+          Some(RegisterValue::Dimension(space)) => (space.value_of(), axis, -axis),
+          _ => (0, axis, -axis),
+        }
       },
     };
+    width += dw;
+    height = height.max(dh);
+    depth = depth.max(dd);
   }
-  Ok((Dimension(width), h, d))
+  Ok((Dimension(width), Dimension(height), Dimension(depth)))
+}
+
+/// The delimiter code [`decorate_delimiter`] gave a fraction's delimiter.
+fn delimiter_code_of(delim: &Digested) -> Option<u32> {
+  match delim.data() {
+    DigestedData::List(list) => match list.borrow().boxes.as_slice() {
+      [only] => delimiter_code_of(only),
+      _ => None,
+    },
+    DigestedData::Whatsit(whatsit) => match whatsit.borrow().get_property("delcode").as_deref() {
+      Some(Stored::Int(code)) => Some(*code as u32),
+      _ => None,
+    },
+    _ => None,
+  }
 }
 
 /// Whether a fraction's delimiter is TeX's null delimiter `.`: the `hint` [`decorate_delimiter`] sets on
@@ -367,10 +416,15 @@ fn is_null_delimiter(delim: &Digested) -> bool {
 
 /// [`generalized_frac_sizer`] over a constructor's arguments `num` and `den` (1-based, as `get_arg`), no delimiters:
 /// TeX's size of Perl's `fracSizer` callers (latex_constructs.pool.ltxml:2411), OXIDIZED_DESIGN_DIVERGENCES 1508.
-pub fn frac_sizer_of(num: usize, den: usize) -> Option<definition::SizingClosure> {
+/// `style` is the fraction's own when the command sets one (`\tfrac`, `\dfrac`).
+pub fn frac_sizer_of(
+  num: usize,
+  den: usize,
+  style: Option<&'static str>,
+) -> Option<definition::SizingClosure> {
   Some(Rc::new(move |w: &Whatsit| {
     match (w.get_arg(num), w.get_arg(den)) {
-      (Some(top), Some(bottom)) => generalized_frac_sizer(top, bottom, None, None),
+      (Some(top), Some(bottom)) => generalized_frac_sizer(w, style, top, bottom, None, None),
       _ => Ok(Default::default()),
     }
   }))
@@ -389,9 +443,14 @@ pub fn frac_sizer_of_properties(
       _ => None,
     };
     match (part("top"), part("bottom")) {
-      (Some(top), Some(bottom)) => {
-        generalized_frac_sizer(&top, &bottom, part(left).as_ref(), part(right).as_ref())
-      },
+      (Some(top), Some(bottom)) => generalized_frac_sizer(
+        w,
+        None,
+        &top,
+        &bottom,
+        part(left).as_ref(),
+        part(right).as_ref(),
+      ),
       _ => Ok(Default::default()),
     }
   }))
@@ -2339,6 +2398,17 @@ pub fn decorate_delimiter(whatsit: &mut Whatsit, side: DelimiterSide) -> Result<
     .get_arg(1)
     .map(ToString::to_string)
     .unwrap_or_default();
+  let scanned = SCANNED_DELIMITER_CODE.take();
+  // tex.web §1160's delimiter code, for its size (`Font::left_right_sizes`, `generalized_frac_sizer`).
+  if delim != "."
+    && let Some(code) = scanned.or_else(|| {
+      DELIMITER_MAP
+        .get(delim.as_str())
+        .and_then(|entry| delimiter::delimiter_code(entry.char))
+    })
+  {
+    whatsit.set_property("delcode", code as i64);
+  }
   if delim == "." {
     whatsit.set_property("hint", true);
   } else if let Some(entry) = DELIMITER_MAP.get(delim.as_str()) {
@@ -2404,6 +2474,11 @@ pub fn decorate_delimiter(whatsit: &mut Whatsit, side: DelimiterSide) -> Result<
     }
   }
   Ok(())
+}
+
+thread_local! {
+  /// The delimiter code a `\delimiter` read (tex.web §1160), for the `\left`/`\right` that reads it.
+  static SCANNED_DELIMITER_CODE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
 }
 
 /// Perl `augmentDelimiterProperties`' `stretchy` (TeX_Math.pool.ltxml:810-811) for a delimiter outside
@@ -2553,6 +2628,7 @@ fn scan_command(cs: &Token, nargs: usize, token: Token) -> DelimiterScan {
 /// delimiter", the brace read again). In text mode (a `\left` TeX would have refused, reached where a
 /// beamer frame stripped the `$`) every token is taken, as Perl takes it. OXIDIZED_DESIGN #530.
 pub fn scan_delimiter() -> Result<Token> {
+  SCANNED_DELIMITER_CODE.set(None);
   let token = loop {
     match read_x_token(None, false, None)? {
       None => {
@@ -2590,7 +2666,9 @@ pub fn scan_delimiter() -> Result<Token> {
     DelimiterScan::Token(t) => Ok(t),
     DelimiterScan::Delimiter => {
       // `\delimiter` <27-bit number>: its small variant (the upper 15 bits after the class) is a math char.
-      let code = read_number()?.value_of() >> 12;
+      let number = read_number()?.value_of();
+      SCANNED_DELIMITER_CODE.set(Some((number & 0xFF_FFFF) as u32));
+      let code = number >> 12;
       Ok(delimiter_glyph_token(
         decode_math_char(code as u16, None)?.glyph,
       ))
@@ -2728,10 +2806,10 @@ pub fn close_open_left(again: Tokens) -> bool {
 
 /// A shorthand data structure for delimiter metadata
 pub struct DelimiterMeta {
-  char:       char,
-  left_role:  &'static str,
-  right_role: &'static str,
-  name:       Option<&'static str>,
+  pub(crate) char: char,
+  left_role:       &'static str,
+  right_role:      &'static str,
+  name:            Option<&'static str>,
 }
 /// This duplicates in slightly different way what DefMath has put together.
 pub static DELIMITER_MAP: LazyLock<HashMap<&'static str, DelimiterMeta>> = LazyLock::new(|| {
