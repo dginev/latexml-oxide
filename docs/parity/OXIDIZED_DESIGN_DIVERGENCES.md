@@ -13471,7 +13471,13 @@ the identity gives "YuliyaMishura", and the initials glue on: 1508.02842's creat
 67int15 had "Yu.<ERROR>YuliyaMishura"). The kernel's own author markup for a refused `\author` (OmniBus's `\inits`,
 `\snm`, … : #444) is defined before and stands. Repro class-bindings/vmsta/vmsta_name_parts; guard
 `perfect_kernel_batch68v::batch68v_vmsta_author_name_parts`. The vmsta paragraph's name parts are now #789's (vmsta's
-`\fnm`/`\snm`/`\inits` as its title page prints them).
+`\fnm`/`\snm`/`\inits` as its title page prints them). A contact line that a rerouted setter (#936) writes to a
+store is printed by the class code that prints the store, so while a creator or contact is digested or read (`reading_author_fields`)
+the macros printing the store — one reading it, or the definition nested in one that holds it — and their callers are
+searched upward too, each body before that read or call, at most 64 (`store_printer_definition`): cccconf.cls:119-122,
+:129-150, :165-168, whose `\keywords` defines `\email` before it calls `\saved@title` (1504.04240, 1505.00430,
+2506.09623, 1905.10118). Repros sectioning-frontmatter/contact_store_printer_{caller_defines_the_command,
+lacking_the_command_leaves_it_undefined}.
 
 ### 648. A refused class setter's replay keeps what it defines locally, as the setter would where it is called
 
