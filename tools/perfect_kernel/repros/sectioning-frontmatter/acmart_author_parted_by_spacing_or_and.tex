@@ -1,0 +1,36 @@
+% acmart wants one `\author` per person (acmart.cls:1620 warns on a comma; manual §2.3 "Do not use the LaTeX \and macro
+% or commas, or \\ between the authors") but prints a name list as written: names an argument parts as the kernel's list
+% reader parts them — a `\quad`, a spacing run (also a macro holding only one), the word "and" — are authors of their
+% own, as a comma's are.
+% witness: 2208.13436 (`\quad`), 2106.11445 (`\autspace`, a macro of `~` runs)
+% oracle:  pdflatex 0 errors: "Ann Able1 Bob Baker1 Cy Cole2 Di Dee2", "Ed Eve and Flo Fay", "Gus Gale3 Hu Hill3",
+%          each over "Univ A"; Perl 0 errors, 3 creators, one per `\author` (acmart.cls.ltxml:89)
+% engines: rust base 24cb901038d 4 creators, 4 Error:frontmatter:merged_creators
+% expect:  0 errors, 0 warnings; 8 creators, each with "Univ A"
+% status:  RED (24cb901038d) -> GREEN (REGTAILFM)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<creator `
+% row:     count 8 `<contact name="Affiliation: " role="affiliation">`
+% row:     has `<personname>Ann Able</personname> <note mark="1" role="footnotemark"`
+% row:     has `<personname>Bob Baker</personname>`
+% row:     has `<personname>Di Dee</personname> <note mark="2" role="footnotemark"`
+% row:     has `<personname>Ed Eve</personname>`
+% row:     has `<creator before=" and " role="author"> <personname>Flo Fay</personname>`
+% row:     has `<personname>Hu Hill</personname> <note mark="3" role="footnotemark"`
+\documentclass[sigconf,nonacm]{acmart}
+\newcommand{\autspace}{~~~~~~~~~~}
+\author{Ann Able$^{1}$ \quad Bob Baker$^{1}$ \and Cy Cole$^{2}$ \autspace Di Dee$^{2}$}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Ed Eve and Flo Fay}
+\affiliation{\institution{Univ A}\country{China}}
+\author{
+  Gus Gale$^{3}$ \autspace Hu Hill$^{3}$
+}
+\affiliation{\institution{Univ A}\country{China}}
+\begin{document}
+\title{T}
+\maketitle
+Text.
+\end{document}
