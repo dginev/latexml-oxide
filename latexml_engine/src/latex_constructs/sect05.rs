@@ -2528,12 +2528,14 @@ fn vocabulary_is_defined(
         };
         continue;
       }
-      definees.push(BodyDefinee {
-        cs:          definee,
-        replacement: None,
-        params:      None,
-        checked:     true,
-      });
+      for cs in std::iter::once(definee).chain(newif_switches(t, &definee)) {
+        definees.push(BodyDefinee {
+          cs,
+          replacement: None,
+          params: None,
+          checked: true,
+        });
+      }
     }
     if let Some(k) = definees.iter().rposition(|d| d.cs == *t) {
       if let Some(params) = definees[k].params.clone() {
@@ -2961,11 +2963,12 @@ fn callee_definees(callee: &[Token]) -> Vec<Token> {
     } else {
       matches!(callee[at].get_catcode(), Catcode::CS | Catcode::ACTIVE).then_some(at)
     };
-    if let Some(d) = definee
-      && lookup_meaning(&callee[d]).is_none()
-      && !out.contains(&callee[d])
-    {
-      out.push(callee[d]);
+    if let Some(d) = definee {
+      for n in std::iter::once(callee[d]).chain(newif_switches(&c, &callee[d])) {
+        if lookup_meaning(&n).is_none() && !out.contains(&n) {
+          out.push(n);
+        }
+      }
     }
     // a stored replacement text is not run here
     if let Some(stored) = stored_definition(&callee, &c, at)
@@ -2975,6 +2978,20 @@ fn callee_definees(callee: &[Token]) -> Vec<Token> {
     }
   }
   out
+}
+
+/// The switches `\<x>true` and `\<x>false` that `definer` `\newif` also defines with `\if<x>` (latex.ltx:1332-1341;
+/// snapshotmfo.cls:346-355's `\author`, 2404.01190); none for another definer.
+fn newif_switches(definer: &Token, definee: &Token) -> Vec<Token> {
+  if *definer != T_CS!("\\newif") {
+    return Vec::new();
+  }
+  match definee.with_str(conditional_switch_name) {
+    (Some(name), _) if name != "case" => {
+      vec![T_CS!(s!("\\{name}true")), T_CS!(s!("\\{name}false"))]
+    },
+    _ => Vec::new(),
+  }
 }
 
 /// The definition commands whose next control sequence the body defines (`*`, `{` and spaces skipped).

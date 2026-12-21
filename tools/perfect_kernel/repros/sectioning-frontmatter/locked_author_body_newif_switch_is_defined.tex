@@ -1,0 +1,29 @@
+% A class `\author` the kernel's lock refuses is replayed for its effects only when the body's vocabulary is defined;
+% a `\newif\if<x>` it makes also defines `\<x>true`/`\<x>false` (latex.ltx:1332-1341), so the body that sets the switch
+% is replayed and its `\let\@metaauthor\@author` made. snapshotmfo.cls:346-355 and :543-546.
+% witness: 2404.01190, 2403.06344, 2407.16648, 2405.13709, 2408.09294
+% oracle:  pdflatex 0 errors: "Ann Able", "Bob Baker", then "Authors: Ann Able, Bob Baker."; Perl 1 error (the class is
+%          not read, OmniBus: \metaline undefined)
+% engines: rust base 24cb901038d Error:undefined:\@metaauthor (the body refused: \snapshot@removespacestrue undefined)
+% expect:  0 errors, 0 warnings; the metadata line holds both names
+% status:  RED (24cb901038d) -> GREEN (REGTAILFM)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Authors: Ann Able, Bob Baker.`
+\begin{filecontents*}[overwrite]{snapmini.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{snapmini}
+\LoadClass{article}\RequirePackage{etoolbox}
+\renewcommand\author[1]{\gdef\@author{#1}\let\@metaauthor\@author
+  \newif\ifsnapshot@removespaces\snapshot@removespacestrue
+  \loop\patchcmd\@metaauthor{ \and}{\and}{}{\snapshot@removespacesfalse}%
+  \ifsnapshot@removespaces\repeat}
+\AtBeginDocument{\begingroup\def\and{, }\xdef\metaline{\@metaauthor}\endgroup}
+\end{filecontents*}
+\documentclass{snapmini}
+\author{Ann Able \and Bob Baker}
+\title{T}
+\begin{document}
+\maketitle
+Authors: \metaline.
+\end{document}

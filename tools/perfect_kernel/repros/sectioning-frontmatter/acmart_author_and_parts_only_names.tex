@@ -1,0 +1,35 @@
+% acmart's `\author` parts names at the word "and" only where the argument reads as two or more names (the
+% merged-creators reading, `written_name_count`): an organisation or a firm whose name holds "and" stays one creator.
+% oracle:  pdflatex 0 errors: each argument as written over "Univ A"; Perl 0 errors, 5 creators (one per `\author`)
+% engines: rust base 24cb901038d 5 creators, 1 Error:frontmatter:merged_creators ("Ann Able and Bob Baker");
+%          REGTAILFM de229957c00 6 creators, 3 Warning:unexpected: "The Climate" + collaboration "Energy Group",
+%          "Smith" + affiliation "Sons Ltd.", "X" + collaboration "Y Group"
+% expect:  0 errors, 0 warnings; 6 creators: "Ann Able and Bob Baker" two, every other argument one
+% status:  RED (de229957c00) -> GREEN (REGTAILFM r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<creator `
+% row:     has `<personname>The Climate and Energy Group</personname>`
+% row:     has `<personname>Smith and Sons Ltd</personname>`
+% row:     has `<personname>Ann Able and Co</personname>`
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Baker</personname>`
+% row:     has `<personname>X and Y Group</personname>`
+% row:     lacks `role="collaboration"`
+\documentclass[sigconf,nonacm]{acmart}
+\author{The Climate and Energy Group}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Smith and Sons Ltd.}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Ann Able and Co.}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Ann Able and Bob Baker}
+\affiliation{\institution{Univ A}\country{China}}
+\author{\textbf{X and Y Group}}
+\affiliation{\institution{Univ A}\country{China}}
+\begin{document}
+\title{T}
+\maketitle
+Text.
+\end{document}
