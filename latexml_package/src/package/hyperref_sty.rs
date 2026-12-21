@@ -803,8 +803,9 @@ LoadDefinitions!({
   // macro GLOBALLY (`\begingroup…\xdef#1`), so a definition made inside a
   // box survives: pdfcomment.sty:2566/2820-2833 runs `\pdfstringdef` in a
   // `\setbox\hbox{…}` and reads `\pc@pdfenc@author` afterwards (math
-  // tooltips). The string is kept unexpanded, as before.
-  DefMacro!("\\pdfstringdef{Token}{}", "\\gdef#1{#2}");
+  // tooltips). Expanded as hyperref does (`\lx@pdfstringdef`, below), `\texorpdfstring`'s PDF branch
+  // taken: accsupp.sty:319-325 `\edef`s the result, which met a robust `\BeginAccSupp` (2611.18145 looped).
+  DefMacro!("\\pdfstringdef{Token}{}", "\\lx@pdfstringdef#1{#2}");
   // hyperref.sty:790-798: `\pdfstringdefDisableCommands{…}` reads its argument with `@` a letter
   // and appends it to `\pdfstringdefPreHook` for bookmark strings; it is never typeset. Perl's
   // 0-argument no-op (hyperref.sty.ltxml:403) left the group to run in place: without
@@ -2501,9 +2502,9 @@ pub fn define_hypersetup() -> Result<()> {
   // `\lx@pdfstringdef\cs{<text>}`: hyperref's `\pdfstringdef` (hyperref.sty:386-560) in brief, OXIDIZED_DESIGN #824 —
   // `\protect` left as it is (:386-570; 0812.2921 1104.1704 1201.4321 1303.2471 1405.1922 1510.06427), the digit
   // commands their PDF escapes (:388-396; fnlineno:44), `\{ \} \# \$ \% \& \_` their characters (:405-413), the fonts,
-  // sizes, spaces, `\texorpdfstring`, labels, notes and errors made harmless (:550-552, `\Hy@UseMaketitleString`), the
-  // text glyphs and symbols their characters, `\string`'d (puenc.def, latex.ltx:564, :416-418; bibleref-german's active
-  // ß), `\pdfstringdefPreHook`; then
+  // sizes, spaces, `\texorpdfstring` (with `\Hy@pdfstringtrue`, :530), labels, notes and errors made harmless (:550-552,
+  // `\Hy@UseMaketitleString`), the text glyphs and symbols their characters, `\string`'d (puenc.def, latex.ltx:564,
+  // :416-418; bibleref-german's active ß), `\pdfstringdefPreHook`; then
   // :545-549's `\@ifnextchar`, `\@ifstar` (latex.ltx:1775) and `\@protected@testopt` gobbling (`Expandable::testopt_call`),
   // the arrows' `\lx@long@arrow` (KPE #1302), and :555-565's `\HyPsd@DefCommand`/`\HyPsd@LetCommand` (2001.10451).
   // [`pdf_string`] keeps the result's characters; the `\pdfstringdefWarn` tokens ("Token not allowed") drop unreported.
@@ -2513,7 +2514,7 @@ pub fn define_hypersetup() -> Result<()> {
 \escapechar`\\\edef\0{\string\0}\edef\1{\string\1}\edef\2{\string\2}\edef\3{\string\3}\edef\8{\string\8}\edef\9{\string\9}%
 \let\thanks\@gobble\let\footnote\@gobble\let\footnotemark\@empty\let\footnotetext\@gobble
 \lx@pdfstringdef@setters
-\let\label\@gobble\let\index\@gobble\let\glossary\@gobble\long\def\texorpdfstring##1##2{##2}%
+\let\label\@gobble\let\index\@gobble\let\glossary\@gobble\long\def\texorpdfstring##1##2{##2}\csname Hy@pdfstringtrue\endcsname
 \edef\{{\expandafter\@gobble\string\{}\edef\}{\expandafter\@gobble\string\}}\edef\#{\expandafter\@gobble\string\#}%
 \edef\${\expandafter\@gobble\string\$}\edef\%{\expandafter\@gobble\string\%}\edef\&{\expandafter\@gobble\string\&}%
 \edef\_{\expandafter\@gobble\string\_}\def\\{ }\def\newline{ }\def~{ }\def\nobreakspace{ }\def\ { }\def\,{ }\def\quad{ }%

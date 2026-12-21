@@ -16218,6 +16218,11 @@ the group lets them unlocked, the lock restored when the primitive returns. Resi
 `pdftitle={\title}` ("Argument of \author has an extra }": 15 in all for both under article, 15 for `pdftitle` alone
 under authblk) and this is silent, as Perl and 0.8.0 were. Guard
 `perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
+The public `\pdfstringdef\cs{…}` is `\lx@pdfstringdef` too (LOOP423REST; Perl `\def#1{#2}`, hyperref.sty.ltxml:401, ours
+before `\gdef`), its group setting `\Hy@pdfstringtrue` (:530): accsupp.sty:319-325 `\edef`s an `ActualText` so made, and
+met the robust `\BeginAccSupp` of `\texorpdfstring`'s TeX branch, a loop to `Timeout:PushbackLimit` (2611.18145; Perl
+out of memory). Printed, the result is the expanded string without its markup, as pdflatex prints it (less hyperref's
+PDF encoding). Repro `package-bindings/accsupp_pdfstringdef_takes_the_pdf_branch`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
 
