@@ -1,8 +1,8 @@
 % witness: amsmath's `\binom{abcdef}{b}` measured ~20pt wider than its own `\left(…\atop…\right)` presentation
 % oracle:  pdflatex (TL 2025) 0 errors; `\left({abcdef\atop b}\right)` 38.41357pt, `\left({n\atop k}\right)` 16.51004pt,
 %          display 20.3468pt; TeX's `\binom` (amsmath's `\genfrac`) is 33.23584pt / 14.11005pt (row BINOMWIDTH)
-% engines: rust base = the `\lx@xmarg` wrappers measured with their `_xmkey` id text (binom 57.87822pt, binomnk
-%          38.75243pt, growing with the id count); Perl alike (Whatsit.pm:252-255 sums every argument)
+% engines: rust 9c2e0a8ed35 = the `\lx@xmarg` wrappers measured with their `_xmkey` id text (binom 57.87822pt, binomnk
+%          38.75243pt, growing with the id count); Perl 31.84692pt for `binom` (row BINOMWIDTH)
 % expect:  0 errors; each `\binom` form as wide as the `\left…\right` presentation Perl's binding gives it
 % status:  RED -> GREEN (XYSIZERS)
 % preload: ar5iv.sty
