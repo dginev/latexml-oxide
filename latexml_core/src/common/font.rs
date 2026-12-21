@@ -1178,6 +1178,13 @@ impl Font {
   pub fn get_encoding(&self) -> Option<&Cow<'_, str>> { self.encoding.as_ref() }
   pub fn get_language(&self) -> Option<&Cow<'_, str>> { self.language.as_ref() }
   pub fn get_mathstyle(&self) -> Option<&Cow<'_, str>> { self.mathstyle.as_ref() }
+  /// The text-style size a math font's size is scaled from (`merge`'s `style_scale`): 10 for a script's 7 at 10pt.
+  pub fn text_style_size(&self) -> Option<f64> {
+    let style = self.mathstyle.as_deref().unwrap_or("display");
+    self
+      .size
+      .map(|size| size * 10.0 / *STYLE_SIZE.get(style).unwrap_or(&10) as f64)
+  }
   pub fn get_flags(&self) -> Option<u8> { self.flags }
 
   // NOTE: In math, NORMALLY, setting any one of

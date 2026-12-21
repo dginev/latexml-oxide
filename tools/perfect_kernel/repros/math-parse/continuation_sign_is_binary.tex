@@ -9,8 +9,10 @@
 %          own, or a left cell ending in an operand; a multline line after the first) is binary, its left operand the
 %          absent placeholder: `plus(absent, c)`, `<mrow><mphantom><mi>U+2060</mi></mphantom><mo>+</mo>…`, the `\quad`
 %          the `−`'s lspace; `B =& -C`, `&-\Delta u = f`, the first multline line, gather and eqnarray stay unary;
-%          `&= b`, `&\times c` unchanged; a sign taking no operand (`& + \ \ {\rm complex\ conj.}`, cond-mat/0505096)
-%          reads as before, a fragment; a sign that is the first atom of a `\left.`'s list (`&\quad\left. + c + d\right)`,
+%          `&= b`, `&\times c` unchanged; a sign taking no operand (`& + \ \ {\rm complex\ conj.}`, cond-mat/0505096,
+%          or `& + \quad …`: a quad is punctuation, MathParser.pm:415, two control spaces weighed at Perl's 0.5em each,
+%          OD 1513) reads as before, a fragment;
+%          a sign that is the first atom of a `\left.`'s list (`&\quad\left. + c + d\right)`,
 %          0910.4696, 2003.01925) or follows a `\bigl.` stays unary (tex.web §728: a Bin after a left delimiter or an Open
 %          is an Ord; pdflatex: no \medmuskip around the `+` of `${}\left.+c\right)$` and `${}\bigl.+c$`), a `\big(`
 %          opened in the cell before is no fence of the cell (`&+ c \big)` binary), nor is a sign after `\left.\vphantom{X}`
@@ -34,4 +36,5 @@
 \begin{align} a &= b \\ & + \ \ {\rm complex\  conj.} \end{align}
 \begin{align} a &= \left( b \right. \\ &\quad\left. + c + d \right) \\ &= \big( b \\ &+ c \big) \\ &\bigl. + c \\ &\left. \vphantom{X} - c \right) \end{align}
 \begin{align} a &= b \\ &\big. + c \\ &\Big. - c \\ &\bigm. + c \end{align}
+\begin{align} a &= b \\ & + \quad {\rm complex\  conj.} \end{align}
 \end{document}

@@ -1516,7 +1516,7 @@
                           <XMTok font="italic" role="UNKNOWN">g</XMTok>
                           <XMTok font="italic" fontsize="70%" role="UNKNOWN">k</XMTok>
                         </XMApp>
-                        <XMTok role="VERTBAR" role_side="right" rpadding="5.0pt" stretchy="true">|</XMTok>
+                        <XMTok role="VERTBAR" role_side="right" rpadding="3.3pt" stretchy="true">|</XMTok>
                         <XMApp xml:id="S8.p1.m1.4">
                           <XMTok role="SUBSCRIPTOP" scriptpos="post2"/>
                           <XMTok font="italic" role="UNKNOWN">F</XMTok>
@@ -4276,7 +4276,7 @@
                   </XMApp>
                   <XMTok font="italic" role="UNKNOWN">N</XMTok>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S11.p1.m8.2">
                   <XMTok meaning="similar-to" name="sim" role="RELOP">∼</XMTok>
                   <XMApp>

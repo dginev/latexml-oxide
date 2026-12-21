@@ -1,0 +1,43 @@
+% witness: 2410.23965 (an xymatrix entry with `\ `: 4 Errors, pdflatex 0): `\ ` in math was Perl's 0.5em
+% oracle:  pdflatex (TL 2025) 0 errors; widths as the rows say: `\ ` appends cur_font's interword space in math too
+%          (tex.web §1041-1045 `append_normal_space`), the text font of the formula at its text size, which no
+%          script style scales (cmr10 3.33333pt, cmr12 3.91663pt, cmtt10 5.25pt)
+% engines: rust 5d517f71757 = 0.5em of the math font (math10 14.57755pt, large 17.03868pt, sub 18.16681pt,
+%          tt 14.57755pt, rpadding 5.0pt); Perl 0.5em (TeX_Character.pool.ltxml:27-30)
+% expect:  0 errors; each box as wide as pdflatex's, the space kept as the token's padding (OD 1513); the parser's
+%          10pt quad rule (MathParser.pm:415) still weighs each `\ ` at Perl's 0.5em, so `a\ \ b` and eight `\ ` read
+%          as Perl's punctuation (`quad`, `qqqquad`), as wide as TeX sets them to the attribute's 0.1pt, the width in
+%          Perl's %.15g; so does every reading that asks whether a space follows (`\sin x\ \!\!y` sine@(x)·y, its
+%          script, the tt reverse), and a `\ ` of no TeX width (`\nullfont`) still counts
+% status:  RED -> GREEN (CTRLSPACEMATH; the quad rows red on 1aa6125735f: `a * b`, `qquad` 26.400000000000002pt;
+%          the sine and nullfont rows red on d5678625b8c)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `math10=12.91087pt.`
+% row:     has `large=15.08037pt.`
+% row:     has `sub=17.40291pt.`
+% row:     has `tt=14.8275pt.`
+% row:     has `text=13.88892pt.`
+% row:     has `<XMTok font="italic" role="UNKNOWN" rpadding="3.3pt">a</XMTok>`
+% row:     has `<XMTok font="italic" fontsize="70%" role="UNKNOWN" rpadding="3.3pt">c</XMTok>`
+% row:     has `text="fragments@(e, f)"`
+% row:     has `<XMHint name="quad" role="PUNCT" width="6.6pt"`
+% row:     has `<XMHint name="qqqquad" role="PUNCT" width="26.4pt"`
+% row:     has `tex="\sin x\!\!\ y" text="sine@(x) * y"`
+% row:     has `tex="\sin x\ \!\!y" text="sine@(x) * y"`
+% row:     has `tex="\sin x^{2}\ \!\!y" text="sine@(x ^ 2) * y"`
+% row:     has `tex="\sin x\ \!\!\!y" text="sine@(x * y)"`
+% row:     has `tex="k\ \ l" text="fragments@(k, l)"`
+% row:     has `tex="x=1\ \ \ y=2" text="formulae@(x = 1, y = 2)"`
+\documentclass{article}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+$a\ b$ $x_{c\ d}$ $e\ \ f$ $g\ \ \ \ \ \ \ \ h$
+$\sin x\!\!\ y$ $\sin x\ \!\!y$ $\sin x^2\ \!\!y$ {\ttfamily $\sin x\ \!\!\!y$}
+{\nullfont $k\ \ l$} \hbox{\nullfont $x=1\ \ \ y=2$}
+\W{math10}{$a\ b$}
+\W{large}{\large $a\ b$}
+\W{sub}{$x_{a\ b}$}
+\W{tt}{\ttfamily $a\ b$}
+\W{text}{a\ b}
+\end{document}

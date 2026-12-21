@@ -700,7 +700,7 @@ LoadDefinitions!({
       None,
       None,
       Tokens!(T_CS!("\\\t")),
-      stored_map!("isSpace" => true, "isSkip" => true, "width" => crate::tex_character::control_space_width()?),
+      crate::tex_character::control_space_properties()?,
     )
   });
 

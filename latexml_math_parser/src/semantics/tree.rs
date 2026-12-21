@@ -119,6 +119,8 @@ pub struct XProps {
   /// lpadding/rpadding from alignment spacing
   pub lpadding:          Option<Cow<'static, str>>,
   pub rpadding:          Option<Cow<'static, str>>,
+  /// `rpadding` as the parse weighs it, where it differs (`crate::util::PARSE_RPADDING`, OD 1513)
+  pub parse_rpadding:    Option<Cow<'static, str>>,
 }
 /// Custom PartialEq: ignores `xmkey`, `id`, `idref`, and `scriptpos` which are
 /// bookkeeping/layout fields. Structurally identical parse trees that differ only
@@ -145,6 +147,7 @@ impl PartialEq for XProps {
       && self.decl_id == other.decl_id
       && self.lpadding == other.lpadding
       && self.rpadding == other.rpadding
+      && self.parse_rpadding == other.parse_rpadding
   }
 }
 impl Eq for XProps {}
@@ -165,6 +168,7 @@ impl std::hash::Hash for XProps {
     self.decl_id.hash(state);
     self.lpadding.hash(state);
     self.rpadding.hash(state);
+    self.parse_rpadding.hash(state);
   }
 }
 
@@ -181,6 +185,11 @@ type XAttributes = (
   Option<HashMap<String, String>>,
 );
 impl XProps {
+  /// The space after this item as the parse weighs it (`crate::util::parse_rpadding`).
+  pub fn parse_rpadding(&self) -> Option<&str> {
+    self.parse_rpadding.as_deref().or(self.rpadding.as_deref())
+  }
+
   /// Consumes the `XProps` and returns the (content, font, attributes) in an arrangement suitable
   /// for using the `Document` methods
   pub fn into_attributes(mut self) -> XAttributes {
@@ -229,6 +238,9 @@ impl XProps {
     }
     if let Some(rp) = self.rpadding.take() {
       attrs.insert(String::from("rpadding"), rp.into_owned());
+    }
+    if let Some(rp) = self.parse_rpadding.take() {
+      attrs.insert(String::from(crate::util::PARSE_RPADDING), rp.into_owned());
     }
     let attrs_opt = if attrs.is_empty() { None } else { Some(attrs) };
     (
@@ -2510,6 +2522,7 @@ impl From<&Node> for XProps {
     let decl_id = attrs.remove("decl_id").map(Cow::Owned);
     let lpadding = attrs.remove("lpadding").map(Cow::Owned);
     let rpadding = attrs.remove("rpadding").map(Cow::Owned);
+    let parse_rpadding = attrs.remove(crate::util::PARSE_RPADDING).map(Cow::Owned);
     XProps {
       content,
       role,
@@ -2526,6 +2539,7 @@ impl From<&Node> for XProps {
       decl_id,
       lpadding,
       rpadding,
+      parse_rpadding,
       ..Default::default()
     }
   }

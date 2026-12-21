@@ -642,13 +642,15 @@ fn is_absent(node: &Node) -> bool {
 /// `\vphantom{\int}a`; witness 2603.21852), and between items a strut no fence grew to (`\left(\vphantom{\int}x\right)`).
 #[derive(Default)]
 struct EdgePhantoms {
-  leading:        Vec<Node>,
-  trailing:       Vec<Node>,
-  between:        Vec<BetweenPhantom>,
+  leading:              Vec<Node>,
+  trailing:             Vec<Node>,
+  between:              Vec<BetweenPhantom>,
   /// The widths, in points, of every hint before the first item and after the last: the padding `filter_hints` gives
   /// those items with the phantoms still among the hints, which a failed parse keeps (astro-ph0111392).
-  leading_width:  f64,
-  trailing_width: f64,
+  leading_width:        f64,
+  trailing_width:       f64,
+  /// `trailing_width` as the parse weighs it (`crate::util::PARSE_WIDTH`, OD 1513).
+  trailing_parse_width: f64,
 }
 
 impl EdgePhantoms {
@@ -675,16 +677,26 @@ impl EdgePhantoms {
         .collect()
     };
     // Summed in order, as `filter_hints` does.
-    let width = |range: &[Node]| -> f64 {
+    let width_of = |range: &[Node], parse: bool| -> f64 {
       range
         .iter()
-        .filter_map(|node| node.get_attribute("width"))
+        .filter_map(|node| {
+          parse
+            .then(|| node.get_attribute(crate::util::PARSE_WIDTH))
+            .flatten()
+            .or_else(|| node.get_attribute("width"))
+        })
         .fold(0.0, |sum, width| sum + get_xmhint_spacing(&width))
     };
-    let (trailing, trailing_width) = if last > first {
-      (phantoms(&items[last..]), width(&items[last..]))
+    let width = |range: &[Node]| width_of(range, false);
+    let (trailing, trailing_width, trailing_parse_width) = if last > first {
+      (
+        phantoms(&items[last..]),
+        width(&items[last..]),
+        width_of(&items[last..], true),
+      )
     } else {
-      (Vec::new(), 0.0)
+      (Vec::new(), 0.0, 0.0)
     };
     let mut between = Vec::new();
     if last > first {
@@ -732,6 +744,7 @@ impl EdgePhantoms {
       between,
       leading_width: width(&items[..first]),
       trailing_width,
+      trailing_parse_width,
     }
   }
 
@@ -757,11 +770,16 @@ impl EdgePhantoms {
       let _ = first.set_attribute("lpadding", &format!("{:.1}pt", self.leading_width));
     }
     if !self.trailing.is_empty()
-      && self.trailing_width != 0.0
+      && (self.trailing_width != 0.0 || self.trailing_parse_width != 0.0)
       && let Some(mut last) = items.last().cloned()
       && crate::data::get_grammatical_role(&last) != "OPEN"
     {
-      let _ = last.set_attribute("rpadding", &format!("{:.1}pt", self.trailing_width));
+      if self.trailing_width != 0.0 {
+        let _ = last.set_attribute("rpadding", &format!("{:.1}pt", self.trailing_width));
+      }
+      let parse = (self.trailing_parse_width != self.trailing_width)
+        .then(|| format!("{:.1}pt", self.trailing_parse_width));
+      crate::util::set_parse_rpadding(&mut last, parse.as_deref());
     }
     for phantom in self.leading.into_iter().chain(self.trailing) {
       if !phantom.has_attribute_ns("id", XML_NS) {
@@ -2506,13 +2524,31 @@ impl MathParser {
       });
       if share != 0.0
         && let Some(mut padded) = padded
-        && let Some(padding) = padded.get_attribute(side)
       {
-        let left = get_xmhint_spacing(&padding) - share;
-        if left.abs() < 0.05 {
-          let _ = padded.remove_attribute(side);
-        } else if left > 0.0 {
-          let _ = padded.set_attribute(side, &format!("{left:.1}pt"));
+        let left_of = |padding: &str| {
+          let left = get_xmhint_spacing(padding) - share;
+          if left.abs() < 0.05 {
+            Some(None)
+          } else {
+            (left > 0.0).then(|| Some(format!("{left:.1}pt")))
+          }
+        };
+        // (and the Perl-weighed padding, `crate::util::PARSE_RPADDING`, a 0pt one kept while `rpadding` stays)
+        let parse = (side == "rpadding")
+          .then(|| padded.get_attribute(crate::util::PARSE_RPADDING))
+          .flatten()
+          .and_then(|padding| left_of(&padding));
+        if let Some(padding) = padded.get_attribute(side)
+          && let Some(left) = left_of(&padding)
+        {
+          match left {
+            None => padded.remove_attribute(side).ok(),
+            Some(left) => padded.set_attribute(side, &left).ok(),
+          };
+        }
+        if let Some(parse) = parse {
+          let parse = parse.or_else(|| padded.has_attribute(side).then(|| String::from("0.0pt")));
+          crate::util::set_parse_rpadding(&mut padded, parse.as_deref());
         }
       }
       if place == PhantomPlace::Wrap {
@@ -2535,9 +2571,12 @@ impl MathParser {
       } else {
         (item.clone(), "lpadding")
       };
-      if let Some(padding) = facing.get_attribute(side) {
-        let _ = facing.remove_attribute(side);
-        let _ = hint.set_attribute(side, &padding);
+      let parse_side = (side == "rpadding").then_some(crate::util::PARSE_RPADDING);
+      for side in [Some(side), parse_side].into_iter().flatten() {
+        if let Some(padding) = facing.get_attribute(side) {
+          let _ = facing.remove_attribute(side);
+          let _ = hint.set_attribute(side, &padding);
+        }
       }
       if is_prev {
         facing.add_next_sibling(&mut hint).ok();
@@ -4256,11 +4295,20 @@ fn new_script_node(
     {
       app_node.set_attribute("lpadding", &lpad).ok();
     }
-  } else if let Some(rpad) = script_node.get_attribute("rpadding")
-    && !rpad.is_empty()
-    && !app_node.has_attribute("rpadding")
-  {
-    app_node.set_attribute("rpadding", &rpad).ok();
+  } else {
+    // (and its Perl-weighed padding, where the application has none so weighed)
+    let parse = script_node
+      .get_attribute(crate::util::PARSE_RPADDING)
+      .filter(|_| crate::util::parse_rpadding(&app_node).is_none());
+    if let Some(rpad) = script_node.get_attribute("rpadding")
+      && !rpad.is_empty()
+      && !app_node.has_attribute("rpadding")
+    {
+      app_node.set_attribute("rpadding", &rpad).ok();
+    }
+    if parse.is_some() {
+      crate::util::set_parse_rpadding(&mut app_node, parse.as_deref());
+    }
   }
   Ok(app_node)
 }

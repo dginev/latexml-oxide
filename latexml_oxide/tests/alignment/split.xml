@@ -931,7 +931,7 @@ Notice that the split acts like a column pair in the align.</p>
           <Math tex="\displaystyle A=\ B" text="A = B" xml:id="Ch0.E19.m3">
             <XMath>
               <XMApp>
-                <XMTok meaning="equals" role="RELOP" rpadding="5.0pt">=</XMTok>
+                <XMTok meaning="equals" role="RELOP" rpadding="3.3pt">=</XMTok>
                 <XMTok font="italic" role="UNKNOWN">A</XMTok>
                 <XMTok font="italic" role="UNKNOWN">B</XMTok>
               </XMApp>
@@ -949,7 +949,7 @@ Notice that the split acts like a column pair in the align.</p>
               </Math></td>
             <td align="left"><Math mode="inline" tex="\displaystyle\ B" text="B" xml:id="Ch0.E19.m2">
                 <XMath>
-                  <XMTok font="italic" lpadding="5.0pt" role="UNKNOWN">B</XMTok>
+                  <XMTok font="italic" lpadding="3.3pt" role="UNKNOWN">B</XMTok>
                 </XMath>
               </Math></td>
           </MathBranch>

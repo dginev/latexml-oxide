@@ -12,7 +12,7 @@
 
 use std::cell::Cell;
 
-use latexml_core::common::xml::name_is;
+use latexml_core::common::{float::perl_g15, xml::name_is};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
@@ -1681,7 +1681,7 @@ fn pmml_hint(doc: &PostDocument, node: &Node) -> NodeData {
   let attrs = if w != 0.0 {
     // Perl appends 'em' to the raw number ($w . 'em'), NOT fmt_em — emulate
     // Perl's default %.15g stringification.
-    HashMap::from_iter([("width".to_string(), format!("{}em", perl_num(w)))])
+    HashMap::from_iter([("width".to_string(), format!("{}em", perl_g15(w)))])
   } else {
     HashMap::from_iter([("_ignorable".to_string(), "1".to_string())])
   };
@@ -1840,23 +1840,6 @@ fn quiet_phantom_operator(node: &mut NodeData) {
       operator,
     ],
   };
-}
-
-/// Format a float the way Perl stringifies numbers (%.15g): 15 SIGNIFICANT
-/// digits, no trailing zeros. (The previous {v:.15} was 15 DECIMALS — wrong
-/// for |v| < 0.1 or >= 10; PR_READINESS batch-14 fix.)
-fn perl_num(v: f64) -> String {
-  if v == 0.0 {
-    return "0".to_string();
-  }
-  let magnitude = v.abs().log10().floor() as i32;
-  let decimals = (14 - magnitude).clamp(0, 17) as usize;
-  let s = format!("{v:.decimals$}");
-  if s.contains('.') {
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
-  } else {
-    s
-  }
 }
 
 /// Convert an XMArray to an mtable.
@@ -3494,14 +3477,14 @@ fn adjust_pair(
           set_node_attr(
             node_at_mut(root, prev),
             "rspace",
-            &format!("{}em", perl_num(rem)),
+            &format!("{}em", perl_g15(rem)),
           );
         }
         if rem != n {
           set_node_attr(
             node_at_mut(root, next),
             "lspace",
-            &format!("{}em", perl_num(rem)),
+            &format!("{}em", perl_g15(rem)),
           );
         }
       }

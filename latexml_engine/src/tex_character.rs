@@ -20,16 +20,35 @@ static SPACE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s").unwrap());
 #[inline]
 fn charcode_to_char(n: i64) -> char { char::from_u32(n as u32).unwrap_or((n as u8) as char) }
 
-/// The width of `\ `: the font's interword space (tex.web §1041-1043 `ex_space`), measured as a typed space is. In
-/// math it stays Perl's 0.5em, the padding the math serializer writes: TeX takes the text font's space there too, but
-/// a math font measures a space as nothing.
-pub(crate) fn control_space_width() -> Result<Dimension> {
+/// The box of `\ ` and `\<TAB>`, as wide as the interword space of TeX's `cur_font` (tex.web §1041-1045
+/// `append_normal_space`). In math `_parse_width` keeps Perl's 0.5em for the parser's 10pt quad rule (MathParser.pm:415),
+/// so the formula reads as in Perl (OD 1513; witness 2410.23965's xymatrix).
+pub(crate) fn control_space_properties() -> Result<SymHashMap<Stored>> {
+  let mut properties =
+    stored_map!("isSpace" => true, "isSkip" => true, "width" => control_space_width()?);
   if lookup_bool_sym(pin!("IN_MATH")) {
-    return Dimension::from_str("0.5em");
+    properties.insert("_parse_width", Dimension::from_str("0.5em")?.into());
   }
-  Ok(lookup_font().map_or_else(Dimension::default, |font| {
-    font.compute_string_size(" ", SymHashMap::default()).0
-  }))
+  Ok(properties)
+}
+
+/// The interword space of `cur_font`, measured as a typed space is: in math the text font the formula began in
+/// (`savedfont`) at the text-style size, which no script style scales.
+fn control_space_width() -> Result<Dimension> {
+  let Some(font) = lookup_font() else {
+    return Ok(Dimension::default());
+  };
+  let font = if lookup_bool_sym(pin!("IN_MATH"))
+    && let Some(Stored::Font(text_font)) = lookup_value("savedfont")
+  {
+    Rc::new(text_font.merge(Font {
+      size: font.text_style_size(),
+      ..Font::default()
+    }))
+  } else {
+    font
+  };
+  Ok(font.compute_string_size(" ", SymHashMap::default()).0)
 }
 
 LoadDefinitions!({
@@ -47,13 +66,11 @@ LoadDefinitions!({
   // `a\ \the\lastskip` gives 3.33333pt at 10pt (guard `box_primitives::unskip_horizontal_glue`, DIVERGENCES #422).
   DefPrimitive!("\\ ", {
     enter_horizontal();
-    Tbox::new(
-      pin!(" "),
-      None,
-      None,
-      Tokens!(T_CS!("\\ ")),
-      stored_map!("name" => "space", "isSpace" => true, "isSkip" => true, "width" => control_space_width()?),
-    )
+    Tbox::new(pin!(" "), None, None, Tokens!(T_CS!("\\ ")), {
+      let mut properties = control_space_properties()?;
+      properties.insert("name", "space".into());
+      properties
+    })
   });
 
   // Perl: $stomach->enterHorizontal; Box($glyph, $adjfont, ...)

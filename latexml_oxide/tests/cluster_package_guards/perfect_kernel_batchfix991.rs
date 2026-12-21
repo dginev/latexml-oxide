@@ -207,8 +207,8 @@ fn absent_operand_leaves_no_word_joiner_in_a_string_value() {
 /// f`), the first multline line, gather and eqnarray cells (no `{}`) stay unary; `&= b`, `&\times c` were already
 /// binary. The lexer paths: an `{align}` cell and its row's MathFork formula, a lifted `\[\begin{aligned}…\]` cell, an
 /// XMArray cell (`{split}`), a multline line; and the prefix retry of a sign taking no operand (`& + \ \ {\rm complex\
-/// conj.}`, cond-mat/0505096, an extra unparsed Warning without it). Red on bc12e3e8991: every one of these signs a
-/// prefix (`+ c`).
+/// conj.}`, cond-mat/0505096, and `& + \quad …`; an extra unparsed Warning without it). Red on bc12e3e8991: every one of
+/// these signs a prefix (`+ c`).
 #[test]
 fn continuation_sign_after_amsmath_s_empty_ord_is_binary() {
   let tex =
@@ -243,8 +243,10 @@ fn continuation_sign_after_amsmath_s_empty_ord_is_binary() {
     ("S0.E18.m3", "- 1 &lt; x &lt; 0"),
     ("S0.E19.m1", "absent + c"),
     ("S0.E19.m2", "absent - d"),
-    // a sign taking no operand, which no continuation reading parses, is the prefix sign it was (cond-mat/0505096)
+    // a sign taking no operand, which no continuation reading parses, is the prefix sign it was (cond-mat/0505096);
+    // two control spaces weigh Perl's quad (OD 1513), as a `\quad` does
     ("S0.E21.m1", "fragments@(+, complex * conj)"),
+    ("S0.E33.m1", "fragments@(+, complex * conj)"),
     // the first atom of a `\left.`'s list, or after a `\bigl.` (an Open), is unary in TeX (tex.web §728; 0910.4696,
     // 2003.01925); a `\big(` in the cell before opens no list of this one
     ("S0.E23.m1", "delimited-)@(+ c + d)"),

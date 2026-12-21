@@ -97,6 +97,47 @@ pub fn custom_float_format(n: f64, tight: bool) -> String {
   s
 }
 
+/// A float as Perl stringifies a non-integer NV, its default `%.15g`: up to 15 significant digits, trailing zeros and
+/// '.' stripped, where Rust's `{}` gives the shortest round-trip form (`4.26790654311135` for Rust's
+/// `4.267906543111354`, `26.4` for `26.400000000000002`). Used where Perl writes a computed number into the output.
+pub fn perl_g15(v: f64) -> String {
+  if v == 0.0 {
+    return "0".to_string();
+  }
+  if !v.is_finite() {
+    return format!("{v}");
+  }
+  const PREC: i32 = 15;
+  let exp = v.abs().log10().floor() as i32;
+  // %g uses %e when exp < -4 or exp >= PREC, else %f.
+  if !(-4..PREC).contains(&exp) {
+    let s = format!("{:.*e}", (PREC - 1) as usize, v);
+    match s.split_once('e') {
+      Some((mant, ex)) => {
+        let mant = if mant.contains('.') {
+          mant.trim_end_matches('0').trim_end_matches('.')
+        } else {
+          mant
+        };
+        // C's exponent: a sign and at least two digits (`1.5e-05`)
+        let (sign, digits) = ex
+          .strip_prefix('-')
+          .map_or(("+", ex), |digits| ("-", digits));
+        format!("{mant}e{sign}{digits:0>2}")
+      },
+      None => s,
+    }
+  } else {
+    let decimals = (PREC - 1 - exp).max(0) as usize;
+    let s = format!("{:.*}", decimals, v);
+    if s.contains('.') {
+      s.trim_end_matches('0').trim_end_matches('.').to_string()
+    } else {
+      s
+    }
+  }
+}
+
 impl From<&str> for Float {
   /// Non-numeric input silently becomes 0.0 (Perl parity — see the
   /// `From<String>` impl).
@@ -112,6 +153,16 @@ impl From<String> for Float {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn perl_g15_is_percent_15g() {
+    assert_eq!(perl_g15(26.400000000000002), "26.4");
+    assert_eq!(perl_g15(4.267906543111354), "4.26790654311135");
+    assert_eq!(perl_g15(10.0), "10");
+    assert_eq!(perl_g15(-0.5), "-0.5");
+    assert_eq!(perl_g15(0.0000152), "1.52e-05");
+    assert_eq!(perl_g15(1.5e20), "1.5e+20");
+  }
 
   #[test]
   fn floatformat_integer_gets_dot_zero() {

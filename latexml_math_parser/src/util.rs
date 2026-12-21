@@ -2,7 +2,7 @@ use std::{borrow::Cow, error::Error};
 
 use latexml_core::{
   binding::def::dialect::get_xmarg_id,
-  common::{font::Font, xml::name_is},
+  common::{float::perl_g15, font::Font, xml::name_is},
   document::Document,
 };
 use libxml::tree::{Node, NodeType};
@@ -986,9 +986,7 @@ fn is_a_letter(node: &Node) -> bool {
 
 /// An explicit space after `node` (`filter_hints` folds `\,`, `\;`, `\ ` onto the token or script before it).
 fn has_trailing_space(node: &Node) -> bool {
-  resolve_xmref(node)
-    .unwrap_or_else(|| node.clone())
-    .get_attribute("rpadding")
+  parse_rpadding(&resolve_xmref(node).unwrap_or_else(|| node.clone()))
     .is_some_and(|width| get_xmhint_spacing(&width) > 0.0)
 }
 
@@ -2343,7 +2341,7 @@ pub(crate) fn get_xmhint_spacing(width: &str) -> f64 {
 /// Used by `node_to_grammar_lexemes_ctx` to emit a `WIDE_PUNCT` token
 /// the grammar can route through `formulae_apply` unambiguously.
 fn punct_followed_by_wide_space(node: &Node) -> bool {
-  match node.get_attribute("rpadding") {
+  match parse_rpadding(node) {
     Some(s) => get_xmhint_spacing(&s) >= 10.0,
     None => false,
   }
@@ -2358,6 +2356,34 @@ pub(crate) const AFTER_NULL_DELIMITER: &str = "_after_null_delimiter";
 
 /// The `\left` null delimiter's hint (`\lx@delim@left`, tex_math.rs).
 const LEFT_DELIMITER: &str = "_left_delimiter";
+
+/// A hint's width as Perl weighs it against the quad rule, where it differs from its `width` (`\ `'s 0.5em in math,
+/// tex_character.rs; OD 1513), and a token's `rpadding` so weighed. Internal, never serialized.
+pub(crate) const PARSE_WIDTH: &str = "_parse_width";
+pub(crate) const PARSE_RPADDING: &str = "_parse_rpadding";
+
+thread_local! {
+  /// Whether any `PARSE_RPADDING` was set on this thread: before one is, none can be stale.
+  static PARSE_PADDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The space after `node` as the parse weighs it (Perl's widths: `PARSE_RPADDING`, else `rpadding`). Every reader
+/// that decides a reading on padding reads it here (OD 1513).
+pub(crate) fn parse_rpadding(node: &Node) -> Option<String> {
+  node
+    .get_attribute(PARSE_RPADDING)
+    .or_else(|| node.get_attribute("rpadding"))
+}
+
+/// Sets `node`'s `PARSE_RPADDING` to the Perl-weighed `parse` where it differs from its `rpadding`, else drops a stale one.
+pub(crate) fn set_parse_rpadding(node: &mut Node, parse: Option<&str>) {
+  if let Some(parse) = parse {
+    PARSE_PADDED.set(true);
+    let _ = node.set_attribute(PARSE_RPADDING, parse);
+  } else if PARSE_PADDED.get() {
+    let _ = node.remove_attribute(PARSE_RPADDING);
+  }
+}
 
 /// Filter XMHint nodes from a list of child nodes, transferring their spacing
 /// info to adjacent tokens as `lpadding`/`rpadding` attributes (Perl MathParser.pm
@@ -2392,6 +2418,8 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
   let mut last_hint_for: Vec<Option<usize>> = Vec::new(); // parallel to prefiltered
   // Perl's `_phantom`, parallel to prefiltered
   let mut phantom: Vec<bool> = Vec::new();
+  // What the quad rule weighs beyond `_space` (each `PARSE_WIDTH` less its `width`), parallel to prefiltered
+  let mut parse_extra: Vec<f64> = Vec::new();
   // (a null delimiter before the list's first node, `AFTER_NULL_DELIMITER`)
   let mut null_delimiter_first = false;
 
@@ -2416,8 +2444,12 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
       {
         null_delimiter_first = true;
       }
-      if let Some(width_str) = node.get_attribute("width") {
-        let pts = get_xmhint_spacing(&width_str);
+      let width = node.get_attribute("width");
+      let parse_width = node.get_attribute(PARSE_WIDTH);
+      if width.is_some() || parse_width.is_some() {
+        let pts = width.map_or(0.0, |width| get_xmhint_spacing(&width));
+        // The space as Perl weighs it decides whether there is one (a `\ ` in `\nullfont` is 0pt wide, Perl's 5pt)
+        let parse_pts = parse_width.map_or(pts, |width| get_xmhint_spacing(&width));
         if pts != 0.0 && aside.contains(&node) {
           match prev {
             Some(idx) if get_grammatical_role(&prefiltered[idx]) != "OPEN" => phantom[idx] = true,
@@ -2426,19 +2458,24 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
               pending_aside = true;
             },
           }
-        } else if pts != 0.0 {
+        } else if parse_pts != 0.0 {
           let ph = node
             .get_attribute("name")
             .is_some_and(|name| name.ends_with("phantom"));
+          let extra = parse_pts - pts;
           match prev {
             Some(idx) if get_grammatical_role(&prefiltered[idx]) != "OPEN" => {
               let prev = &mut prefiltered[idx];
-              let s: f64 = prev
-                .get_attribute("_space")
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0.0);
-              let _ = prev.set_attribute("_space", &format!("{}", s + pts));
+              // (a space of no TeX width pads nothing; Perl's weight of it is in `parse_extra`)
+              if pts != 0.0 {
+                let s: f64 = prev
+                  .get_attribute("_space")
+                  .and_then(|v| v.parse().ok())
+                  .unwrap_or(0.0);
+                let _ = prev.set_attribute("_space", &format!("{}", s + pts));
+              }
               phantom[idx] |= ph;
+              parse_extra[idx] += extra;
               // Save this hint node for potential PUNCT reuse
               last_hint_for[idx] = Some(hints.len());
             },
@@ -2464,6 +2501,7 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
       prefiltered.push(node);
       last_hint_for.push(None);
       phantom.push(false);
+      parse_extra.push(0.0);
     } else {
       if null_delimiter_first && prefiltered.is_empty() {
         let _ = node.set_attribute(AFTER_NULL_DELIMITER, "1");
@@ -2481,6 +2519,7 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
       prefiltered.push(node);
       last_hint_for.push(None);
       phantom.push(ph);
+      parse_extra.push(0.0);
     }
   }
 
@@ -2488,10 +2527,15 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
   let mut filtered: Vec<Node> = Vec::new();
   for (i, mut node) in prefiltered.into_iter().enumerate() {
     filtered.push(node.clone());
-    if let Some(s_str) = node.get_attribute("_space") {
-      let _ = node.remove_attribute("_space");
-      let s: f64 = s_str.parse().unwrap_or(0.0);
-      if !phantom[i] && s >= HINT_PUNCT_THRESHOLD && get_grammatical_role(&node) != "PUNCT" {
+    let space = node.get_attribute("_space");
+    if space.is_some() || parse_extra[i] != 0.0 {
+      let s: f64 = space.as_ref().map_or(0.0, |s_str| {
+        let _ = node.remove_attribute("_space");
+        s_str.parse().unwrap_or(0.0)
+      });
+      // The quad rule weighs Perl's widths; the PUNCT's width and the padding are TeX's
+      let parse_s = s + parse_extra[i];
+      if !phantom[i] && parse_s >= HINT_PUNCT_THRESHOLD && get_grammatical_role(&node) != "PUNCT" {
         // Perl MathParser.pm L487: create virtual PUNCT XMHint
         // Reuse the saved hint node, setting role="PUNCT"
         if let Some(&Some(h)) = last_hint_for.get(i) {
@@ -2500,22 +2544,38 @@ pub(crate) fn filter_hints_beside(nodes: Vec<Node>, aside: &[Node], kept: &[Node
           let mut hint = hint.clone();
           let _ = hint.set_attribute("role", "PUNCT");
           // Clean width: round to integer if close, matching Perl format
-          let s_rounded = if (s - s.round()).abs() < 0.01 {
-            s.round()
-          } else {
-            s
+          let rounded = |s: f64| {
+            if (s - s.round()).abs() < 0.01 {
+              s.round()
+            } else {
+              s
+            }
           };
-          let width = format!("{}pt", s_rounded);
+          let width = format!("{}pt", perl_g15(rounded(s)));
           let _ = hint.set_attribute("width", &width);
+          // (weighed again as it was, should `parse_kludge` filter the list once more)
+          if parse_extra[i] == 0.0 {
+            let _ = hint.remove_attribute(PARSE_WIDTH);
+          } else {
+            let _ = hint.set_attribute(PARSE_WIDTH, &format!("{}pt", perl_g15(rounded(parse_s))));
+          }
           // Remove extraneous attributes from the reused hint node
           let _ = hint.remove_attribute("depth");
           let _ = hint.remove_attribute("height");
-          let quads = "q".repeat((s / 10.0) as usize);
+          let quads = "q".repeat((parse_s / 10.0) as usize);
           let _ = hint.set_attribute("name", &format!("{quads}uad"));
           filtered.push(hint);
         }
       } else {
-        let _ = node.set_attribute("rpadding", &format!("{:.1}pt", s));
+        if space.is_some() {
+          let _ = node.set_attribute("rpadding", &format!("{:.1}pt", s));
+        }
+        set_parse_rpadding(
+          &mut node,
+          (parse_extra[i] != 0.0)
+            .then(|| format!("{parse_s:.1}pt"))
+            .as_deref(),
+        );
       }
     }
   }
