@@ -1652,11 +1652,20 @@ fn document_source_words() -> HashSet<String> {
 pub(crate) fn document_writes_a_word_of(tex: &str) -> bool {
   let mut words = HashSet::default();
   source_words(tex, false, &mut words);
+  if words.is_empty() {
+    return false;
+  }
   let content = content_files();
   let mut class_words = HashSet::default();
   for file in raw_read_paths() {
+    // (a regular file only, as `document_source_words` reads one: a FIFO read again would block)
     if !content.contains(&file)
-      && let Some(text) = vfs_read(&file).or_else(|| read_source(&file))
+      && let Some(text) = vfs_read(&file).or_else(|| {
+        std::path::Path::new(&file)
+          .is_file()
+          .then(|| read_source(&file))
+          .flatten()
+      })
     {
       source_words(&text, false, &mut class_words);
     }
