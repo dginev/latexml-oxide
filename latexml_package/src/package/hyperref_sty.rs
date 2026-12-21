@@ -169,7 +169,6 @@ LoadDefinitions!({
   }
   // `\hypersetup` and its keys, shared with the ar5iv preload's provide on first use (`define_hypersetup`).
   define_hypersetup()?;
-  redeclare_document_text_commands()?;
 
   // hyperref.sty:4067-4083: `\Hy@xspace@end` is an empty macro, or `\@gobble{end for xspace}` and an exception of
   // xspace's, loaded before hyperref or by `\begin{document}` (`\Hy@AtBeginDocument`'s hook; repro index-bib rows).
@@ -1602,43 +1601,6 @@ fn hyperref_driver_tex() -> String {
   s!(
     "\\ifpdf\\ifluatex\\def\\Hy@driver{{hluatex}}\\else\\def\\Hy@driver{{hpdftex}}\\fi\\else\\ifxetex\\def\\Hy@driver{{hxetex}}\\else\\def\\Hy@driver{{{dvi_driver}}}\\fi\\fi"
   )
-}
-
-/// hyperref.sty:2471 loads puenc.def (:751-763), whose `\DeclareTextCommand{\i}{PU}` (puenc.def:336) redefines `\i` as
-/// `\PU-cmd\i\PU\i` (latex.ltx `\@dec@text@cmd`): a document's earlier `\def\i…` is gone (2102.02847). Done for the
-/// names the document or its files defined and the current encoding's text layer reaches; ours are kept.
-fn redeclare_document_text_commands() -> Result<()> {
-  let Some(text) = find_file("puenc.def", None).and_then(|path| std::fs::read_to_string(path).ok())
-  else {
-    return Ok(());
-  };
-  let mut seen = rustc_hash::FxHashSet::default();
-  let mut tex = String::new();
-  for name in text
-    .split("\\DeclareTextCommand{")
-    .skip(1)
-    .filter_map(|rest| rest.split_once("}{PU}"))
-  {
-    let name = name.0;
-    if !name.starts_with('\\') || !seen.insert(name) {
-      continue;
-    }
-    let documents =
-      lookup_definition(&T_CS!(name))?.is_some_and(|d| !d.get_origin().is_latexml_owned());
-    if documents {
-      tex.push_str(&s!(
-        "\\ifcsname\\cf@encoding\\string{name}\\endcsname\\lx@pu@redeclare{name}\\else\\ifcsname ?\\string{name}\\endcsname\\lx@pu@redeclare{name}\\fi\\fi"
-      ));
-    }
-  }
-  if !tex.is_empty() {
-    // (puenc.def:38 `\DeclareFontEncoding{PU}{}{}` lets `\PU-cmd` to `\@changed@cmd`, latex.ltx `\DeclareFontEncoding@`;
-    // ours, sect08.rs, would load puenc.dfu)
-    raw_tex(&s!(
-      "\\def\\lx@pu@redeclare#1{{\\expandafter\\ifx\\csname PU-cmd\\endcsname\\relax\\expandafter\\let\\csname PU-cmd\\endcsname\\@changed@cmd\\fi\\expandafter\\def\\expandafter#1\\expandafter{{\\csname PU-cmd\\expandafter\\endcsname\\expandafter#1\\csname PU\\string#1\\endcsname}}}}{tex}"
-    ))?;
-  }
-  Ok(())
 }
 
 /// The text accents of a PDF string and their combining characters (puenc.def's `\DeclareTextAccent`s).
