@@ -349,6 +349,23 @@ static MATH_BEARINGS: [[i8; 8]; 8] = [
 // List's `\baselineskip` property (recorded by S4 in repack_horizontal),
 // which is the faithful #2798 source — not a static font-size→baseline map.)
 
+/// The `MATH_BEARINGS` row of a box's math role (`ID`, an Ord, without one).
+fn math_atom_type(bx: &Digested) -> usize {
+  match bx.get_property("role").as_deref() {
+    Some(Stored::String(sym)) => arena::with(*sym, |role| *MATH_ATOM_TYPE.get(role).unwrap_or(&0)),
+    _ => 0,
+  }
+}
+
+/// Whether a box is a math atom spacing applies to: a construct with a math role or text (`\mathcal{U}`), where a
+/// style change (`\displaystyle`, an empty box) is none (tex.web §764 spaces noads only).
+fn is_atom(bx: &Digested) -> bool {
+  bx.has_property("role") || bx.get_string().is_ok_and(|text| !text.trim().is_empty())
+}
+
+/// The Inner row of `MATH_BEARINGS`: tex.web §762 makes a `\left…\right` an inner noad.
+const INNER_ATOM: usize = 7;
+
 /// Global auxiliary for font family lookup
 pub fn lookup_font_family(code: &str) -> Option<&'static Font> { FONT_FAMILY.get(code) }
 
@@ -994,22 +1011,12 @@ impl Font {
   /// Compute math bearing (inter-atom spacing) between two boxes.
   /// Perl: math_bearing
   pub fn math_bearing(&self, thisbox: &Digested, prevbox: &Digested) -> f64 {
-    let r0 = prevbox
-      .get_property("role")
-      .and_then(|s| match s.into_owned() {
-        Stored::String(sym) => Some(arena::with(sym, |s| s.to_string())),
-        _ => None,
-      })
-      .unwrap_or_else(|| "ID".to_string());
-    let r1 = thisbox
-      .get_property("role")
-      .and_then(|s| match s.into_owned() {
-        Stored::String(sym) => Some(arena::with(sym, |s| s.to_string())),
-        _ => None,
-      })
-      .unwrap_or_else(|| "ID".to_string());
-    let t0 = *MATH_ATOM_TYPE.get(r0.as_str()).unwrap_or(&0);
-    let t1 = *MATH_ATOM_TYPE.get(r1.as_str()).unwrap_or(&0);
+    self.math_bearing_of_types(math_atom_type(prevbox), math_atom_type(thisbox), thisbox)
+  }
+
+  /// [`Self::math_bearing`] between atoms of types `t0` and `t1` (the rows of `MATH_BEARINGS`; 7 is Inner), in the
+  /// style of `thisbox`.
+  fn math_bearing_of_types(&self, t0: usize, t1: usize, thisbox: &Digested) -> f64 {
     let bearing = MATH_BEARINGS[t0][t1];
     // The style and mu of the atoms themselves, where the list's font may be the formula's (tex.web §764 leaves the
     // medium and thick spaces out of `$\scriptstyle j-1$`; 1409.1881).
@@ -2178,6 +2185,18 @@ impl Font {
       // Perl L729-741: Else accumulate into "word"
       else {
         wd += w as f64;
+        // A `\left…\right` is spaced as an inner atom from its neighbours (tex.web §764; 1409.1881's `\arcsin\left(`).
+        if let Some(pb) = prevbox
+          && self.get_family().is_some_and(|family| family == "math")
+        {
+          let after_right =
+            i > 0 && left_right.get(i - 1).copied().flatten().is_some() && is_side(pb, "right");
+          if left_right.get(i).copied().flatten().is_some() && is_side(bx, "left") && is_atom(pb) {
+            wd += self.math_bearing_of_types(math_atom_type(pb), INNER_ATOM, bx);
+          } else if after_right && is_atom(bx) {
+            wd += self.math_bearing_of_types(INNER_ATOM, math_atom_type(bx), bx);
+          }
+        }
         ht = max(ht, h);
         dp = max(dp, d);
         // Perl L734-741: Kern HACK for lists of individual Box's
@@ -2371,6 +2390,9 @@ impl Font {
     (wd, ht, dp)
   }
 }
+
+/// Whether `bx` is a `\left`, `\middle` or `\right` (`side`) in math.
+fn is_side(bx: &Digested, side: &str) -> bool { bx.get_property_string("left_right") == side }
 
 /// A `\left`/`\middle`/`\right` delimiter `bx` around a subformula `max_h` high and `max_d` deep, as tex.web §762
 /// sizes it: its `delcode` (see [`delimiter::delimiter_code`]) at the target height, `\nulldelimiterspace` wide for
