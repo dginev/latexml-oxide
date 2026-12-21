@@ -570,6 +570,9 @@ mod perfect_kernel_batchcyclewin;
 mod perfect_kernel_batchd4fracrel;
 /// D4LINE: a sized float states its line only where it is wholly relative to it (batch 2a LINE-REL); OD #1190.
 mod perfect_kernel_batchd4line;
+/// D4LINEPAGE2: on TeX's page a starred float states its line, an absolute width its fraction and the float its column
+/// in em; every page that is not TeX's states nothing, counted (batch 2b LINE-PAGE).
+mod perfect_kernel_batchd4linepage2;
 /// D4UNITS: a raster graphic's box is its pixels at their own density, else 72 dpi (OD #1188).
 mod perfect_kernel_batchd4units;
 /// INVDAG: the frontmatter invents no glyph — an unmarked note outside the creators shows its content with none, an authblk

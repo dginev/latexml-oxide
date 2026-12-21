@@ -7,8 +7,8 @@
 %          against the 229.5pt column); Perl 0.8.8 = no grid markup
 % expect:  0 errors, 0 warnings; F1 graphic 0.8; F2 sub-figures 0.48, graphics 0.432; F3 box 0.4, graphic 0.4, words
 %          box 0.55; F4 sub-figure owning a row line 0.48 fill 0.9, graphics 0.45, the other 0.48 and its graphic 0.48;
-%          F5 one row (`panelcols` 2), no line (4cm is absolute), its two graphics counted: Info 1 sized float, 2 sized
-%          things
+%          F5 one row (`panelcols` 2), `panelline` 1 on TeX's page (D4LINEPAGE2), its graphics 0.45 and 0.496 (4cm of
+%          229.5pt); no Info line
 % status:  GREEN (D4FRACREL; F5 D4FRACREL round 2)
 % preload: ar5iv.sty
 \documentclass[twocolumn]{article}

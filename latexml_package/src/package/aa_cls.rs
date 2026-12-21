@@ -68,6 +68,8 @@ LoadDefinitions!({
   } else {
     declare_panel_page(256.0748, 523.5307, last_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn"))?;
   }
+  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
+  declare_page_unknown(true);
   // Its column flag, which longtable's check reads (OD #1197): v7.0 :57, :91, :1334-1345 `\if@referee\onecolumn…\else
   // \if@onecolumn\onecolumn\else\twocolumn`; v8.3 :75-82, :179, geometry's `twocolumn` (:193).
   RawTeX!(r"\if@referee\global\@twocolumnfalse\else\if@onecolumn\global\@twocolumnfalse

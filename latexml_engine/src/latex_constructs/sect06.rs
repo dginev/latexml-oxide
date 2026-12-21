@@ -730,6 +730,7 @@ pub(crate) fn load() -> Result<()> {
     let margin = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
     if margin("\\leftmargin") + margin("\\rightmargin") != 0 {
       panel_line_moved();
+      count_untracked_list(1);
     }
   });
   // (`list_sets_the_panel_line`)
@@ -738,6 +739,7 @@ pub(crate) fn load() -> Result<()> {
       panel_line_moved();
     }
     assign_value(PANEL_LINE, Stored::Dimension(line), Some(Scope::Local));
+    panel_line_tracked();
   });
   DefMacro!(
     r"\lx@trivlist@margins",

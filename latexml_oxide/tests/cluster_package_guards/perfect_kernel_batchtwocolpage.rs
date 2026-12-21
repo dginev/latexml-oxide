@@ -276,7 +276,7 @@ fn two_column_class_text_widths_are_the_class_pages() {
     "graphics",
     &["xml:id=\"S0.F1.g1\""],
     "<graphics candidates=\"TEXMF/example-image.pdf\" class=\"ltx_centering\" graphic=\"example-image\" options=\"height=142.26378pt,width=258.0pt\" \
-     xml:id=\"S0.F1.g1\"/>",
+     panelwidth=\"1.024\" xml:id=\"S0.F1.g1\"/>",
   );
 }
 

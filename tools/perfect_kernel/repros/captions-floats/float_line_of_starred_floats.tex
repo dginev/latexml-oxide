@@ -6,8 +6,9 @@
 %          345pt)
 % engines: rust main APAYEAR0 = none (one panel each); D4LINE eb89f26a525 = F1-F4 `panelline` 1 (F1 wrong); Perl 0.8.8 =
 %          no grid markup
-% expect:  0 errors, 0 warnings; F1 (`figure*` in multicols) and F3 (`figure*` in one column) no `panelline`,
-%          `Info:figure:panelline 2 sized float(s)`; F2 (`[H]` in multicols) and F4 (a `figure`) `panelline` 1
+% expect:  0 errors, 0 warnings; F1 (`figure*` in multicols) no `panelline`, `Info:figure:panelline 1 sized float(s)`;
+%          F2 (`[H]` in multicols) `panelline` 1; F3 (`figure*` in one column, article's page TeX's: D4LINEPAGE2) and
+%          F4 (a `figure`) `panelline` 1, `panelcolumn` 34.5
 % status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
 % preload: ar5iv.sty
 \documentclass{article}

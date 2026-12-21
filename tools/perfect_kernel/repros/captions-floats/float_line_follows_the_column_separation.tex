@@ -1,0 +1,21 @@
+% witness: FIGURE_MODEL.md §7 row 2b; ADV_D4LINE §4 (a declared page read with the class's 10pt
+%          `\columnsep` after an author's 1cm one claimed 22.95/2.044)
+% oracle:  pdflatex 0 errors: TW 469.0pt CW 220.27362pt; F1 LW 220.274pt, F2 469.0pt (2.129); 22.027em
+% engines: rust MAIN1417 = no line, `Info:figure:panelline 2`; D4LINEPAGE2 = TeX's (the declared page's columns follow
+%          `\columnsep`, `panel_page`)
+% expect:  0 errors, 0 warnings; F1 line 1, F2 2.129, each column 22.027
+% status:  RED (MAIN1417) -> GREEN (D4LINEPAGE2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="22.027" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="22.027" panelfill="0.9" panelline="2.129" xml:id="S0.F2">`
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\setlength\columnsep{1cm}
+\begin{document}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\begin{figure}\centering\includegraphics[width=3cm]{example-image}\caption{Absolute.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F2 LW=\the\linewidth}\end{figure*}
+\end{document}

@@ -133,8 +133,9 @@ LoadDefinitions!({
   } else {
     None
   };
+  let mut twocolumn = false;
   if let Some(options) = two_column_options {
-    let twocolumn = matches!(last_declared_class_option(options), Some("preprint2" | "twocolumn"));
+    twocolumn = matches!(last_declared_class_option(options), Some("preprint2" | "twocolumn"));
     if options.contains(&"modern") && given_class_options().iter().any(|option| option == "modern") {
       declare_panel_page(202.5178, 433.62, twocolumn)?;
     } else {
@@ -142,6 +143,11 @@ LoadDefinitions!({
     }
   } else {
     withdraw_panel_page()?;
+  }
+  // (no line or width is stated from a page with no pdflatex oracle on TeX Live 2025, only aastex701.cls has one, nor
+  // from its two columns, which TeX sets from the first `\section` on, FIGURE_MODEL.md §7 row 2b)
+  if !is_version("aastex701") || twocolumn {
+    declare_page_unknown(true);
   }
   // No AASTeX's floats are centred, where REVTeX's are (`declare_panel_floats_centred`, revtex4_cls.rs): 6.x and 7.x
   // `\def\@xfloat@prep` again after revtex4-1, without its `\centering` (aastex6.cls:1042, aastex61.cls:1300,

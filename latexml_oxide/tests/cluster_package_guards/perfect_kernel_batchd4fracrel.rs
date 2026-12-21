@@ -118,51 +118,51 @@ fn each_sized_thing_states_its_fraction_of_its_line_box() {
   }
   let (log, xml) = convert_clean(repro!("panel_width_of_sized_things.tex"));
   assert_eq!(fractions(&xml), vec![
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.8",
-    "figure panelcols=2 panelfill=0.96 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
-    "figure panelcols=2 panelfill=0.96 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelcols=2 panelfill=0.9 panelline=0.48 panelwidth=0.48 ltx_panels_gallery",
     "graphics panelwidth=0.45",
     "graphics panelwidth=0.45",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.48",
-    "figure panelcols=2 panelfill=0.95 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.95 panelline=1 ltx_panels_gallery",
     "block panelwidth=0.4",
     "graphics panelwidth=0.4",
     "p panelwidth=0.55",
-    "figure panelcols=2 panelfill=0.9 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.9 panelline=1 ltx_panels_gallery",
     "block panelwidth=0.45",
     "graphics panelwidth=0.45",
     "tabular panelwidth=0.45",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.6",
     "caption>graphics",
     "caption>graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.5",
     "figure panelcols=2 ltx_panels_gallery",
     "p panelwidth=0.45",
     "p panelwidth=0.45",
-    "figure panelline=0.5",
+    "figure panelcolumn=34.5 panelline=0.5",
     "graphics panelwidth=0.8",
-    "table panelline=0.4",
+    "table panelcolumn=34.5 panelline=0.4",
   ]);
   assert!(counted(&log).is_empty(), "{log}");
 }
 
-/// A sized thing whose width is no fraction of a relative chain states none, and the document counts it (rule 14): an
-/// absolute width, a natural size, a `\psfig` of `width=5cm` (its keys now declared) and an `\epsfbox` at
-/// `\epsfxsize` (a register's value, whatever length set it) leave their floats without a line; a picture and a
-/// `\resizebox`'s graphic (batch 3b's) too; a matrix of absolute widths keeps its class and `panelcols` and loses its
-/// widths and fill; a `tabular` of panels in a sub-figure states nothing. A `\psfig` of `0.5\linewidth` is exact, and
-/// one of `totalheight=0.3\linewidth` (F11 0.4; red on D4FRACREL 93999eb0373, an untyped key that lost its length).
-/// Red (main 31b1d854284: F3, F4, F6 `panelline` 1, F9 `panelwidth` 0.33 and `panelfill` 0.66, no
-/// `Info:figure:panelwidth` line; F5's graphic none).
+/// A sized thing whose width is no fraction of a relative chain states one only on TeX's page (batch 2b; article's
+/// 345pt, pdflatex): an absolute width (0.412), a natural size (0.931), a `\psfig` of `width=5cm` (its keys now
+/// declared); an `\epsfbox` at `\epsfxsize`, whose box no image sizer measured (ours 64.9pt, pdflatex 142.26pt), and a
+/// picture leave their floats without a line, counted; a `\resizebox`'s graphic (batch 3b's) states none; a matrix of
+/// absolute widths keeps its class and `panelcols` and loses its widths and fill; a `tabular` of panels in a sub-figure
+/// states nothing. A `\psfig` of `0.5\linewidth` is exact, and one of `totalheight=0.3\linewidth` (F11 0.4; red on
+/// D4FRACREL 93999eb0373, an untyped key that lost its length). Red (main 31b1d854284: F3, F4, F6 `panelline` 1, F9
+/// `panelwidth` 0.33 and `panelfill` 0.66, no `Info:figure:panelwidth` line; F5's graphic none).
 #[test]
 fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
   if skip_without_mwe(&["example-image.pdf", "example-image-a.pdf"]) {
@@ -170,35 +170,35 @@ fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
   }
   let (log, xml) = convert_clean(repro!("panel_width_withheld_and_counted.tex"));
   assert_eq!(fractions(&xml), vec![
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=0.412",
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=0.931",
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=0.412",
     "figure",
     "graphics",
-    "figure",
-    "graphics",
-    "figure",
-    "graphics",
-    "figure",
-    "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.5",
     "figure",
     "graphics",
     "figure",
     "picture",
-    "figure",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.66 panelline=1 ltx_panels_matrix",
+    "graphics panelwidth=0.33",
+    "graphics panelwidth=0.33",
+    "graphics panelwidth=0.33",
+    "graphics panelwidth=0.33",
+    "figure panelcolumn=34.5 panelline=1",
     "figure panelcols=2 ltx_panels_matrix",
     "graphics",
     "graphics",
-    "graphics",
-    "graphics",
-    "figure",
-    "figure panelcols=2 ltx_panels_matrix",
-    "graphics",
-    "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
   ]);
-  assert_eq!(counted(&log), counted_lines(9, 11), "{log}");
+  assert_eq!(counted(&log), counted_lines(3, 4), "{log}");
 }
 
 /// On a declared page whose column the registers are not (`[twocolumn]{article}`: 229.5pt, the registers 345pt) the
@@ -215,28 +215,28 @@ fn a_declared_page_gives_the_same_fractions() {
   }
   let (log, xml) = convert_clean(repro!("panel_width_on_a_declared_page.tex"));
   assert_eq!(fractions(&xml), vec![
-    "figure panelline=1",
+    "figure panelcolumn=22.95 panelline=1",
     "graphics panelwidth=0.8",
-    "figure panelcols=2 panelfill=0.96 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=22.95 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
-    "figure panelcols=2 panelfill=0.95 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=22.95 panelfill=0.95 panelline=1 ltx_panels_gallery",
     "block panelwidth=0.4",
     "graphics panelwidth=0.4",
     "p panelwidth=0.55",
-    "figure panelcols=2 panelfill=0.96 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=22.95 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelcols=2 panelfill=0.9 panelline=0.48 panelwidth=0.48 ltx_panels_gallery",
     "graphics panelwidth=0.45",
     "graphics panelwidth=0.45",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.48",
-    "figure panelcols=2 ltx_panels_gallery",
-    "graphics",
-    "graphics",
+    "figure panelcols=2 panelcolumn=22.95 panelfill=0.946 panelline=1 ltx_panels_gallery",
+    "graphics panelwidth=0.45",
+    "graphics panelwidth=0.496",
   ]);
-  assert_eq!(counted(&log), counted_lines(1, 2), "{log}");
+  assert!(counted(&log).is_empty(), "{log}");
 }
 
 /// What a scale, a resize or a rotation sets states no fraction, nor anything in it, each sized thing counted (§3.3:
@@ -254,34 +254,34 @@ fn what_a_transform_sets_states_no_fraction_and_is_counted() {
   }
   let (log, xml) = convert_clean(repro!("panel_width_under_a_transform.tex"));
   assert_eq!(fractions(&xml), vec![
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "block",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
-    "figure panelcols=2 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelline=1 ltx_panels_gallery",
     "graphics panelwidth=0.45",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.375",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
-    "figure panelcols=2 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelline=1 ltx_panels_gallery",
     "graphics panelwidth=0.5",
-    "figure panelcols=2 panelfill=0.96 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelwidth=0.48",
     "graphics",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "figure panelcols=2 panelline=0.6 panelwidth=0.6 ltx_panels_gallery",
     "graphics panelwidth=0.45",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics",
     "figure panelcols=2 ltx_panels_gallery",
   ]);
@@ -306,13 +306,13 @@ fn a_graphic_beside_words_or_math_is_inline() {
     "graphics",
     "figure",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.5",
     "figure",
     "graphics",
-    "figure panelcols=2 panelfill=0.95 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.95 panelline=1 ltx_panels_gallery",
     "graphics panelwidth=0.4",
     "p panelwidth=0.55",
     "figure",
@@ -320,18 +320,18 @@ fn a_graphic_beside_words_or_math_is_inline() {
     "graphics",
     "figure",
     "graphics",
-    "figure panelcols=2 panelfill=0.8 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.8 panelline=1 ltx_panels_gallery",
     "graphics panelwidth=0.4",
     "graphics panelwidth=0.4",
     "figure",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
     "figure",
     "graphics",
-    "figure panelline=1",
+    "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
   ]);
   assert!(counted(&log).is_empty(), "{log}");
@@ -352,7 +352,9 @@ fn a_box_holding_only_a_transform_states_its_declared_width() {
   let (log, xml) = convert_clean(repro!("panel_width_of_a_box_holding_a_transform.tex"));
   let row = |graphic: &str, fill: &str, merged: &str| {
     vec![
-      format!("figure panelcols=2 panelfill={fill} panelline=1 ltx_panels_gallery"),
+      format!(
+        "figure panelcols=2 panelcolumn=34.5 panelfill={fill} panelline=1 ltx_panels_gallery"
+      ),
       format!("graphics panelwidth={graphic}"),
       format!("inline-block panelwidth={merged}"),
     ]
@@ -364,13 +366,20 @@ fn a_box_holding_only_a_transform_states_its_declared_width() {
   }
   expected.extend(
     [
-      "figure panelline=1",
+      "figure panelcolumn=34.5 panelline=1",
       "inline-block panelwidth=0.5",
       "graphics",
     ]
     .map(String::from),
   );
-  expected.extend(["figure panelline=1", "inline-block", "graphics"].map(String::from));
+  expected.extend(
+    [
+      "figure panelcolumn=34.5 panelline=1",
+      "inline-block",
+      "graphics",
+    ]
+    .map(String::from),
+  );
   expected.extend(row("0.45", "0.95", "0.5"));
   expected.push("graphics".to_string());
   expected.extend(row("0.35", "0.95", "0.6"));

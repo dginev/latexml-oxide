@@ -86,13 +86,13 @@ as well as some figures <ref labelref="LABEL:First.Sunset"/>, <ref labelref="LAB
       <para xml:id="First.Second.p1">
         <p>A subsection with a figure.</p>
       </para>
-      <figure inlist="lof" labels="LABEL:First.Sunset" xml:id="First.Sunset">
+      <figure inlist="lof" labels="LABEL:First.Sunset" panelcolumn="34.5" panelline="1" xml:id="First.Sunset">
         <tags>
           <tag>Figure Sunset</tag>
           <tag role="refnum">Sunset</tag>
           <tag role="typerefnum">Figure Sunset</tag>
         </tags>
-        <graphics candidates="sunset.jpg" graphic="sunset" xml:id="First.Sunset.g1"/>
+        <graphics candidates="sunset.jpg" graphic="sunset" panelwidth="1.164" xml:id="First.Sunset.g1"/>
         <toccaption><tag close=" ">Sunset</tag>A beautiful sunset</toccaption>
         <caption><tag close=": ">Figure Sunset</tag>A beautiful sunset</caption>
       </figure>
@@ -152,13 +152,13 @@ as well as some figures <ref labelref="LABEL:First.Sunset"/>, <ref labelref="LAB
       <para xml:id="Second.Second.p1">
         <p>Another subsection with a figure.</p>
       </para>
-      <figure inlist="lof" labels="LABEL:Second.Sunset" xml:id="Second.Sunset">
+      <figure inlist="lof" labels="LABEL:Second.Sunset" panelcolumn="34.5" panelline="1" xml:id="Second.Sunset">
         <tags>
           <tag>Figure Sunset</tag>
           <tag role="refnum">Sunset</tag>
           <tag role="typerefnum">Figure Sunset</tag>
         </tags>
-        <graphics candidates="sunset.jpg" graphic="sunset" xml:id="Second.Sunset.g1"/>
+        <graphics candidates="sunset.jpg" graphic="sunset" panelwidth="1.164" xml:id="Second.Sunset.g1"/>
         <toccaption><tag close=" ">Sunset</tag>The same beautiful sunset</toccaption>
         <caption><tag close=": ">Figure Sunset</tag>The same beautiful sunset</caption>
       </figure>

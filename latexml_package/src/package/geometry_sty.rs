@@ -197,6 +197,19 @@ LoadDefinitions!({
 \define@key{Gm}{scale}{\Gm@pair{#1}%
   \Gm@tw=\Gm@vA\Gm@pw\Gm@twsettrue \Gm@th=\Gm@vB\Gm@ph\Gm@thsettrue}
 
+% geometry.sty's other keys that set the text width or the columns (its manual §5.2-5.5), which this binding does not
+% compute: no line or width is stated from the page they set
+% (\lx@page@unknown, FIGURE_MODEL.md §7 row 2b; `total={6.5in,9in}` is pdflatex's 469.755pt, ours the class's 345pt).
+\@for\Gm@k:=total,body,text,hscale,hdivide,divide,hmarginratio,marginratio,hcentering,centering,includemp,%
+includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
+  \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@unknown}}\@tempa}
+% `twocolumn`/`onecolumn` (geometry.sty:576-579) turn the class's columns, which the binding keeps: unknown where they
+% differ from the class's (`[twocolumn]{geometry}` under article: 430/210pt in TeX).
+\def\lx@Gm@cols#1#2{\def\lx@Gm@a{#1}\def\lx@Gm@b{#2}%
+  \ifx\lx@Gm@a\lx@Gm@b\if@twocolumn\else\lx@page@unknown\fi\else\if@twocolumn\lx@page@unknown\fi\fi}
+\define@key{Gm}{twocolumn}[true]{\lx@Gm@cols{#1}{true}}
+\define@key{Gm}{onecolumn}[true]{\lx@Gm@cols{#1}{false}}
+
 %% ---- recompute the text box from the collected keys ----------------------
 \def\Gm@recalc{%
   \ifGm@twset\else
@@ -221,10 +234,12 @@ LoadDefinitions!({
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
 \def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
-\def\restoregeometry{\Gm@restore@pkg}
+% Neither puts back the column flag and \columnsep geometry.sty:107, :114 save (row GEOMRESTORECOLS): no line or width
+% is stated from the page after them (\lx@page@unknown, FIGURE_MODEL.md §7 row 2b).
+\def\restoregeometry{\Gm@restore@pkg\lx@page@unknown}
 \def\savegeometry#1{\expandafter\edef\csname Gm@restore@@#1\endcsname{\Gm@savepage}}
 \def\loadgeometry#1{\@ifundefined{Gm@restore@@#1}{\PackageError{geometry}{\string\loadgeometry : name `#1'
-  undefined}{The name `#1' should be predefined with \string\savegeometry}}{\@nameuse{Gm@restore@@#1}}}
+  undefined}{The name `#1' should be predefined with \string\savegeometry}}{\@nameuse{Gm@restore@@#1}\lx@page@unknown}}
 
 % geometry.sty:976-990, :1003 \ProcessOptionsKV[c]: first the class options that name a geometry key
 % (`\documentclass[a4paper,landscape]{article}`), then the registers if none was a paper (:1004 \Gm@setdefaultpaper).
@@ -248,6 +263,9 @@ LoadDefinitions!({
 % geometry.sty:1006-1007: the page is set (\Gm@process) before the hook that saves it, which runs at once when the
 % package loads in the begin-document hook or the body (pdfreview.sty:545-548).
 \AtBeginDocument{\edef\Gm@restore@pkg{\Gm@savepage}}
+% With no width and not both side margins the text width is geometry's ratio (geometry.sty:70, :270-295, `hscale` 0.7 by
+% default), which the binding keeps the class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
+\AtBeginDocument{\ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi}
 
 \makeatother"#);
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a

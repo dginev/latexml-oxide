@@ -91,7 +91,7 @@ fn a_wrap_float_panel_is_set_at_its_own_registers() {
                 graphic: &str,
                 share: &str| {
     format!(
-      "<figure float=\"{float}\" inlist=\"lof\" panelline=\"{line}\" width=\"{width}\" xml:id=\"{id}\">\
+      "<figure float=\"{float}\" inlist=\"lof\" panelcolumn=\"34.5\" panelline=\"{line}\" width=\"{width}\" xml:id=\"{id}\">\
        <tags><tag>Figure {n}</tag><tag role=\"refnum\">{n}</tag><tag role=\"typerefnum\">Figure {n}</tag></tags>\
        <graphics graphic=\"a.png\" options=\"width={graphic},keepaspectratio=true\" panelwidth=\"{share}\" \
        xml:id=\"{id}.g1\"/>\

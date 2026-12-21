@@ -63,11 +63,12 @@ fn gallery(id: &str, cols: u32) -> String {
 
 /// Each class's page as pdflatex gives it (`\the\columnwidth`, `\the\textwidth` in a float; the class's own file, TL
 /// 2025's or the copy papers ship): the class line put in the repro's place, the column and the text width in points,
-/// observed through the rows (absolute widths state no fraction until batch 2b, OXIDIZED_DESIGN_DIVERGENCES #1190): two
-/// panels of half the column plus 3pt break, minus 3pt do not; a `figure*`'s the same against the text. No-regression
-/// guard (green on main 31b1d854284, whose rows the page drives since 79f): it replaces the pin of two 100pt panels'
-/// `panelwidth`, which 3a's absolute-width rule made vacuous (REV_D4FRACREL S2). Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers / 90 floats,
-/// article `[twocolumn]` 21 / 84, of popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_page_rows.
+/// observed through the rows (an absolute width states its float's line only on TeX's page, pdflatex's ratio, batch 2b,
+/// OXIDIZED_DESIGN_DIVERGENCES #1190): two panels of half the column plus 3pt break, minus 3pt do not; a `figure*`'s
+/// the same against the text. No-regression guard (green on main 31b1d854284, whose rows the page drives since 79f): it
+/// replaces the pin of two 100pt panels' `panelwidth`, which 3a's absolute-width rule made vacuous (REV_D4FRACREL S2).
+/// Witnesses: review rev79c2 finding 1 (acmart `[sigconf]` 30 papers / 90 floats, article `[twocolumn]` 21 / 84, of
+/// popint70a), 2109.08525 (iopart). Repro captions-floats/declared_class_page_rows.
 #[test]
 fn each_class_declares_its_page() {
   if skip_without_mwe(&["example-image.pdf"]) {
@@ -166,9 +167,12 @@ fn each_class_declares_its_page() {
         "{class} {id}: two panels of half the {line}pt line {} 3pt in {rows} row(s)\n{figure}",
         if rows == 2 { "plus" } else { "minus" }
       );
+      // (batch 2b: an absolute width states its line only where the page is TeX's, and then pdflatex's ratio)
+      let ratio = format!("{:.3}", line / column);
+      let ratio = ratio.trim_end_matches('0').trim_end_matches('.');
       assert!(
-        !start.contains(" panelline="),
-        "{class} {id}: no line\n{figure}"
+        !start.contains(" panelline=") || start.contains(&format!(" panelline=\"{ratio}\"")),
+        "{class} {id}: no line or {ratio}\n{figure}"
       );
     }
   }

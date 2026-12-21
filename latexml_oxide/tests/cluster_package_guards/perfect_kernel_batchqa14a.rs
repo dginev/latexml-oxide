@@ -86,7 +86,7 @@ fn parbox_sets_only_the_line_width() {
         (
           "figure",
           "S0.F1",
-          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.96\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Fig. 1</tag><tag role=\"refnum\">1</tag>\
+          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelcolumn=\"25.2\" panelfill=\"0.96\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Fig. 1</tag><tag role=\"refnum\">1</tag>\
            <tag role=\"typerefnum\">Fig. 1</tag></tags>\
            <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.48\" vattach=\"middle\" width=\"121.0pt\" \
            xml:id=\"S0.F1.1\"><graphics graphic=\"a.png\" options=\"width=113.39923pt,keepaspectratio=true\" panelwidth=\"0.45\" xml:id=\"S0.F1.g1\"/></block>\
@@ -98,13 +98,13 @@ fn parbox_sets_only_the_line_width() {
         (
           "figure",
           "S0.F2",
-          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" xml:id=\"S0.F2\"><tags><tag>Fig. 2</tag><tag role=\"refnum\">2</tag>\
+          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"3\" panelcolumn=\"25.2\" panelfill=\"0.9\" panelline=\"2.048\" xml:id=\"S0.F2\"><tags><tag>Fig. 2</tag><tag role=\"refnum\">2</tag>\
            <tag role=\"typerefnum\">Fig. 2</tag></tags>\
-           <block class=\"ltx_figure_panel ltx_parbox\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.1\"><graphics graphic=\"a.png\" options=\"width=154.80157pt,keepaspectratio=true\" \
+           <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.3\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.1\"><graphics graphic=\"a.png\" options=\"width=154.80157pt,keepaspectratio=true\" panelwidth=\"0.3\" \
            xml:id=\"S0.F2.g1\"/></block>\
-           <block class=\"ltx_figure_panel ltx_parbox\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.2\"><graphics graphic=\"b.png\" options=\"width=154.80157pt,keepaspectratio=true\" \
+           <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.3\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.2\"><graphics graphic=\"b.png\" options=\"width=154.80157pt,keepaspectratio=true\" panelwidth=\"0.3\" \
            xml:id=\"S0.F2.g2\"/></block>\
-           <block class=\"ltx_figure_panel ltx_parbox\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.3\"><graphics graphic=\"c.png\" options=\"width=154.80157pt,keepaspectratio=true\" \
+           <block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.3\" vattach=\"middle\" width=\"154.8pt\" xml:id=\"S0.F2.3\"><graphics graphic=\"c.png\" options=\"width=154.80157pt,keepaspectratio=true\" panelwidth=\"0.3\" \
            xml:id=\"S0.F2.g3\"/></block>\
            <toccaption><tag close=\" \">2</tag>Three.</toccaption><caption><tag close=\". \">Fig. 2</tag>Three.</caption>\
            </figure>",
@@ -117,7 +117,7 @@ fn parbox_sets_only_the_line_width() {
         (
           "figure",
           "S0.F1",
-          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelfill=\"0.77\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
+          "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelcolumn=\"34.5\" panelfill=\"0.77\" panelline=\"1\" xml:id=\"S0.F1\"><tags><tag>Figure 1</tag><tag role=\"refnum\">1</tag>\
            <tag role=\"typerefnum\">Figure 1</tag></tags>\
            <figure class=\"ltx_figure_panel ltx_parbox\" inlist=\"lof\" panelwidth=\"0.23\" vattach=\"bottom\" \
            width=\"79.3pt\" xml:id=\"S0.F1.sf1\"><tags><tag><text fontsize=\"90%\" xml:id=\"S0.F1.sf1.1\">(a)</text>\

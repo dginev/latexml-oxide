@@ -25779,12 +25779,17 @@ The outermost sized float's line is exact only through **a wholly relative chain
   nothing (pdflatex 0.395, the registers' 0.412; 2109.08655's `{5.5cm}`, 1201.0130's `{8.8cm}`). A wrap float whose
   binding keeps no width tokens (floatflt's, which sets `\hsize` alone, #1236; floatfig's) states none.
 
-An absolute width (`width=5cm`, `100pt`), a natural size and a starred float state no line on any page, a
-class's declared page (`declare_panel_page`, #885) included: the engine's page is not TeX's by design (the registers
-keep Perl's values, a bound class's `\normalsize` is 10pt), so a number taken from it is exact only while nothing has
-changed the page since the class (`\columnsep`, `\normalsize`, a page package, a multicol column), which the engine
-does not yet record; that page record, `panelcolumn` (the column in em) and a two-column `figure*`'s line are batch 2b
-LINE-PAGE's (FIGURE_MODEL.md §7), as is the exact line of a starred float or of one a list moved. Where the line is not exact, nothing is written — the float's `panelline` and its
+An absolute width (`width=5cm`, `100pt`), a natural size and a starred float state their line only on TeX's page
+(batch 2b LINE-PAGE, `page_is_tex`): a page a class binding declared (`declare_panel_page`, #885) or the standard
+class's own, whose registers are pdflatex's, with no page package, no geometry key the binding does not compute, no
+class without a TL pdflatex oracle (`\lx@page@unknown`), no class loaded by another class's binding or shipped by the
+paper as its own copy (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt). A starred float's line is the text width over the
+column; an absolute width, a natural size and a line a binding's list moved (`{adjustwidth}`) are stated only where the
+class's `\normalsize` is the engine's 10pt and every sized thing's box is TeX's size (an image sizer's graphic, no
+picture, no `\epsfbox`; a wrap float's width stated); the float writes `panelcolumn`, its column in em of the class's
+body size. Elsewhere — multicols, a list the engine does not track (`{addmargin}`, an itemize), a page package, a
+12pt class's absolute width — nothing is stated, as before. The gate is the kit's `page_matrix.sh` (each class x option
+row against pdflatex: equal within 0.001 or withheld). Where the line is not exact, nothing is written — the float's `panelline` and its
 sub-floats' are removed, with every `panelfill` and `panelwidth` in it (batch 3a) — and the document counts it: one `Info:figure:panelline N sized float(s)
 state no exact line and keep today's sizing` line at its end (`report_inexact_panel_lines`); an exact float writes its
 line, panels of no stated width beside it or not, and is not counted. A `\captionof` figure, which gets no grid
@@ -25830,10 +25835,12 @@ the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attr
 **Guards** `perfect_kernel_batchd4fracrel::*` (repros `captions-floats/panel_width_*`: the exact things, the withheld
 and counted ones, a declared page with a `\psfig` row, what a transform sets, a graphic beside words),
 `perfect_kernel_batchd4line::*` (repros `captions-floats/float_line_*`; the starred floats
-`a_starred_float_states_no_line`, the moved lines `a_line_a_list_moves_is_no_relative_chain`, the chain kept
-`a_float_at_the_column_keeps_its_relative_line`),
+`a_starred_float_off_texs_page_states_no_line`, the moved lines `a_line_a_list_moves_is_no_relative_chain`, the chain
+kept `a_float_at_the_column_keeps_its_relative_line`), the page rows of the batch 2b repros (`float_line_on_the_class_page`,
+`float_line_not_*`) and `perfect_kernel_batchd4linepage2::{a_page_that_is_not_texs_counts_the_floats_it_states_nothing_for,
+a_class_the_paper_ships_its_own_copy_of_states_no_page}`,
 `perfect_kernel_batch79f::each_class_declares_its_page` (each class's column and text through its rows: two panels of
-half plus 3pt break, minus 3pt do not; no line).
+half plus 3pt break, minus 3pt do not; no line, or pdflatex's ratio).
 **Upstream**: Rust-only (#887).
 
 ### 1191. A character code above 255 keeps its character under the pdfTeX persona, with a Warning

@@ -1,0 +1,22 @@
+% witness: FIGURE_MODEL.md §7 row 2b: a two-column class whose binding declares no page (quantumarticle's
+%          shape; KOMA here) states no line from it, counted
+% oracle:  pdflatex 0 errors: TW 418.25555pt CW 204.12778pt; F1, F3 LW 204.128pt, F2 418.256pt
+% engines: rust MAIN1417 = F3 line 1, `Info:figure:panelline 2`; D4LINEPAGE2 the same
+% expect:  0 errors, 0 warnings; F1 and F2 nothing, F3 line 1 without a column; `Info:figure:panelline 2`
+% status:  GREEN (no-regression guard the brief asks for)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F2">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelfill="0.9" panelline="1" xml:id="S0.F3">`
+\documentclass[twocolumn]{scrartcl}
+\usepackage{graphicx}
+\begin{document}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\begin{figure}\centering\includegraphics[width=3cm]{example-image}\caption{Absolute.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F2 LW=\the\linewidth}\end{figure*}
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill
+\includegraphics[width=0.45\linewidth]{example-image}\caption{Relative.}\typeout{F3 LW=\the\linewidth}\end{figure}
+\end{document}

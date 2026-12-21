@@ -6,7 +6,9 @@
 %          column, out of the panel list (no `ltx_figure_panel`); int69b and 78x r4 = Figure 2 one row of two (r4: the
 %          `{subfigure}`'s binding-given width unevaluable, the base's line; review rev78x4 finding 3); Perl 0.8.8 one
 %          panel per row
-% expect:  0 errors, 0 warnings; five `ltx_figure_panel` sub-figures; no `ltx:break` in Figure 1, one in Figure 2
+% expect:  0 errors, 0 warnings; five `ltx_figure_panel` sub-figures; no `ltx:break` in Figure 1, one in Figure 2;
+%          on TeX's page (D4LINEPAGE2) Figure 1's sub-figures `panelwidth` 0.23 of its 504pt line, Figure 2's 0.518 of
+%          the 247pt column
 % status:  RED (78x r1; Figure 2 78x r4) -> GREEN (78x r2, OXIDIZED_DESIGN_DIVERGENCES #885: the binding's
 %          `{\columnwidth}` is no width the source states, `\lx@panel@unstated`; Figure 2 78x r5: nor an unknown one,
 %          `STATED_LENGTHS_WITHHELD`)

@@ -411,19 +411,19 @@ fn a_subfloat_states_no_width() {
     ["<break class=\"ltx_break\"/>"],
     "{xml}"
   );
-  // (each set at the width of its one graphic, `sole_graphic_width`; a `4.5cm` is no fraction of a relative chain, so
-  // none states its width: batch 3a FRACTION-REL; 79c stated 0.23 and 0.518 of the 247pt column)
-  for (float, n, label) in [
-    (1, 1, "a"),
-    (1, 2, "b"),
-    (1, 3, "c"),
-    (2, 1, "d"),
-    (2, 2, "e"),
+  // (each set at the width of its one graphic, `sole_graphic_width`; on TeX's page a `4.5cm` states its share of the
+  // 247pt column, 0.518, as `0.23\textwidth` of the 504pt line: D4LINEPAGE2, pdflatex's registers)
+  for (float, n, label, share) in [
+    (1, 1, "a", "0.23"),
+    (1, 2, "b", "0.23"),
+    (1, 3, "c", "0.23"),
+    (2, 1, "d", "0.518"),
+    (2, 2, "e", "0.518"),
   ] {
     assert!(
       xml.contains(&format!(
         "<figure align=\"center\" class=\"ltx_figure_panel\" inlist=\"lof\" labels=\"LABEL:fig:{label}\" \
-         xml:id=\"S0.F{float}.sf{n}\">"
+         panelwidth=\"{share}\" xml:id=\"S0.F{float}.sf{n}\">"
       )),
       "{xml}"
     );
@@ -1096,7 +1096,7 @@ fn center_lines_hold_their_boxes_and_text() {
     "<para xml:id=\"p22\">\n    <graphics class=\"ltx_centering\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"g35\"/>\n  </para>",
     "<para xml:id=\"p23\">\n    <tabular class=\"ltx_centering\" vattach=\"middle\" xml:id=\"p23.1\">\n      <tbody>\n        <tr xml:id=\"p23.1.1\">\n          <td align=\"center\" xml:id=\"p23.1.1.1\">a</td>\n        </tr>\n      </tbody>\n    </tabular>\n  </para>",
     "<para xml:id=\"p24\">\n    <p align=\"center\" xml:id=\"p24.1\"><inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"85.4pt\" xml:id=\"p24.1.1\">\n        <p xml:id=\"p24.1.1.1\">left box</p>\n      </inline-block> <inline-block class=\"ltx_minipage\" vattach=\"middle\" width=\"85.4pt\" xml:id=\"p24.1.2\">\n        <p xml:id=\"p24.1.2.1\">right box</p>\n      </inline-block></p>\n  </para>",
-    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F1\">\n    <tags>\n      <tag>Figure 1</tag>\n      <tag role=\"refnum\">1</tag>\n      <tag role=\"typerefnum\">Figure 1</tag>\n    </tags>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"S0.F1.g1\"/>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" xml:id=\"S0.F1.g2\"/>\n    <toccaption><tag close=\" \">1</tag>Two</toccaption>\n    <caption><tag close=\": \">Figure 1</tag>Two</caption>\n  </figure>",
+    "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"2\" panelcolumn=\"34.5\" panelfill=\"0.33\" panelline=\"1\" xml:id=\"S0.F1\">\n    <tags>\n      <tag>Figure 1</tag>\n      <tag role=\"refnum\">1</tag>\n      <tag role=\"typerefnum\">Figure 1</tag>\n    </tags>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-a\" options=\"width=56.9055pt,keepaspectratio=true\" panelwidth=\"0.165\" xml:id=\"S0.F1.g1\"/>\n    <graphics class=\"ltx_centering ltx_figure_panel\" graphic=\"example-image-b\" options=\"width=56.9055pt,keepaspectratio=true\" panelwidth=\"0.165\" xml:id=\"S0.F1.g2\"/>\n    <toccaption><tag close=\" \">1</tag>Two</toccaption>\n    <caption><tag close=\": \">Figure 1</tag>Two</caption>\n  </figure>",
     "<table class=\"ltx_panels_gallery\" inlist=\"lot\" panelcols=\"2\" xml:id=\"S0.T1\">\n    <tags>\n      <tag>Table 1</tag>\n      <tag role=\"refnum\">1</tag>\n      <tag role=\"typerefnum\">Table 1</tag>\n    </tags>\n    <tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.1\">\n      <tbody>\n        <tr xml:id=\"S0.T1.1.1\">\n          <td align=\"center\" xml:id=\"S0.T1.1.1.1\">a</td>\n        </tr>\n      </tbody>\n    </tabular>\n    <tabular class=\"ltx_centering ltx_figure_panel\" vattach=\"middle\" xml:id=\"S0.T1.2\">\n      <tbody>\n        <tr xml:id=\"S0.T1.2.1\">\n          <td align=\"center\" xml:id=\"S0.T1.2.1.1\">b</td>\n        </tr>\n      </tbody>\n    </tabular>\n    <toccaption><tag close=\" \">1</tag>T</toccaption>\n    <caption><tag close=\": \">Table 1</tag>T</caption>\n  </table>",
   ]);
 }

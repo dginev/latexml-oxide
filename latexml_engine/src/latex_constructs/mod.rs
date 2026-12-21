@@ -5807,6 +5807,17 @@ const PANEL_GEOMETRY: &str = "lx@panel@geometry";
 const PANEL_LINE_RELATIVE: &str = "lx@panel@line@relative";
 const PANEL_RELATIVE: &str = "panel_relative";
 const PANEL_MARGIN: &str = "panel_margin";
+/// The state values (and whatsit properties) of a float set on TeX's page (`page_is_tex`, FIGURE_MODEL.md §7 row 2b):
+/// its line is TeX's whatever it is a multiple of (`PANEL_LINE_PAGE`, a starred float's text width); its widths are
+/// TeX's in any unit, a list's moved line too, where the em is also TeX's (`PANEL_LINE_ABSOLUTE`).
+const PANEL_LINE_PAGE: &str = "lx@panel@line@page";
+const PANEL_LINE_ABSOLUTE: &str = "lx@panel@line@absolute";
+/// Whether the class's em is ours on TeX's page (`install_panel_line`), and the lists in the float whose moved line the
+/// engine does not track (`\lx@panel@list`; `{adjustwidth}` does, `list_sets_the_panel_line`).
+const PANEL_LINE_EM: &str = "lx@panel@line@em";
+const PANEL_LINE_UNTRACKED: &str = "lx@panel@line@untracked";
+const PANEL_PAGE_EXACT: &str = "panel_page_exact";
+const PANEL_PAGE_ABSOLUTE: &str = "panel_page_absolute";
 const PANEL_OWN_LINE: &str = "panel_own_line";
 /// The whatsit property of a float whose panels' widths are the real ones though it has no real line of its own
 /// (`after_float`): the registers are the real geometry where it is set.
@@ -5850,6 +5861,9 @@ pub fn list_sets_the_panel_line() -> Result<()> {
   {
     let margin = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
     let moved = line.value_of() - margin("\\leftmargin") - margin("\\rightmargin");
+    if moved != line.value_of() {
+      count_untracked_list(-1);
+    }
     let mut tokens = vec![T_CS!("\\lx@panel@line")];
     tokens.extend(Explode!(&s!("{moved}sp")));
     tokens.push(T_CS!("\\relax"));
@@ -5863,10 +5877,31 @@ pub fn list_sets_the_panel_line() -> Result<()> {
 /// is no longer the column, so no relative chain states it (FIGURE_MODEL.md rule 14): amsart's
 /// `{adjustwidth}{-1cm}{-1cm}` is 416.9/360pt in TeX, 401.9/345pt in the engine.
 fn panel_line_moved() {
-  if lookup_bool(PANEL_LINE_RELATIVE)
-    && let Some(frame) = frame_of_binding(PANEL_LINE_RELATIVE, 0)
+  for name in [PANEL_LINE_RELATIVE, PANEL_LINE_PAGE, PANEL_LINE_ABSOLUTE] {
+    if lookup_bool(name)
+      && let Some(frame) = frame_of_binding(name, 0)
+    {
+      replace_value_in_frame(name, frame, Stored::Bool(false));
+    }
+  }
+}
+
+/// A list moved the float's line by its margins (`\lx@panel@list`, +1) or a binding tracked that move (-1).
+fn count_untracked_list(step: i64) {
+  if let Some(frame) = frame_of_binding(PANEL_LINE_UNTRACKED, 0) {
+    let n = lookup_int(PANEL_LINE_UNTRACKED) + step;
+    replace_value_in_frame(PANEL_LINE_UNTRACKED, frame, Stored::Int(n));
+  }
+}
+
+/// A binding put the line its list moved on the float (`\lx@panel@line`): an absolute width states its fraction of
+/// that line where the em is TeX's and no list the engine does not track moved it too (float_line_moved_by_a_list.tex).
+fn panel_line_tracked() {
+  if lookup_bool(PANEL_LINE_EM)
+    && lookup_int(PANEL_LINE_UNTRACKED) == 0
+    && let Some(frame) = frame_of_binding(PANEL_LINE_ABSOLUTE, 0)
   {
-    replace_value_in_frame(PANEL_LINE_RELATIVE, frame, Stored::Bool(false));
+    replace_value_in_frame(PANEL_LINE_ABSOLUTE, frame, Stored::Bool(true));
   }
 }
 
@@ -5937,10 +5972,20 @@ fn install_panel_line(double: bool) {
     Some(Scope::Local),
   );
   // (a float at the column keeps its widths, to tell whether they are all relative to its line: FIGURE_MODEL.md §3.2;
-  // never a starred one, whose columns the engine cannot tell from TeX's — multicol, `[twocolumn]{geometry}`, tufte's
-  // wide `figure*`, 1505.01270 S2.F1 — until the page record of FIGURE_MODEL.md §7 row 2b)
+  // a starred one only on TeX's page, `page_is_tex` — multicol, `[twocolumn]{geometry}`, tufte's wide `figure*`,
+  // 1505.01270 S2.F1, are not)
   let relative = !double && real_line == page_column;
+  let page = box_page.is_none() && page_is_tex(textwidth, columnwidth);
   assign_value(PANEL_LINE_RELATIVE, relative, Some(Scope::Local));
+  assign_value(PANEL_LINE_PAGE, page, Some(Scope::Local));
+  // (the em of an absolute width, a list's margin, is TeX's only where the class's `\normalsize` is ours)
+  let em = root_em().is_some_and(|em| (em - font::defsize()).abs() < 0.001);
+  assign_value(PANEL_LINE_ABSOLUTE, page && em, Some(Scope::Local));
+  assign_value(PANEL_LINE_EM, page && em, Some(Scope::Local));
+  assign_value(PANEL_LINE_UNTRACKED, Stored::Int(0), Some(Scope::Local));
+  if page && !relative {
+    assign_value(KEEP_STATED_LENGTHS, true, Some(Scope::Local));
+  }
   // Where every register is already the real one, the stated widths add nothing.
   if !relative
     && [textwidth, columnwidth, linewidth, hsize] == [real_text, real_column, real_line, real_line]
@@ -6059,10 +6104,10 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
   };
   if !two_column {
     (real_text, real_text)
-  } else if let Some((column, text, ..)) = declared
+  } else if let Some((_, text, ..)) = declared
     && real_text == text
   {
-    (text, column)
+    (text, (text - columnsep) / 2)
   } else if declared.is_none()
     && real_text == KERNEL_TEXTWIDTH
     && !lookup_bool(PAGE_TEXTWIDTH_STATED)
@@ -6088,6 +6133,11 @@ fn panel_page(textwidth: i64) -> (i64, i64) {
 pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Result<()> {
   let to_sp = |pt: f64| (pt * 65536.0).round() as i64;
   let sp = |pt: f64| Stored::Dimension(Dimension::new(to_sp(pt)));
+  // (a page declared by a class another class binding loads is that class's, not the document's: ieeeaccess.cls's
+  // 505.13pt text over IEEEtran's 516pt, 1803.04935; nor is it a copy's the paper ships, 2107.09731's mnras.cls)
+  declare_page_unknown(binding_class_is_derived() || binding_class_is_papers_copy());
+  // (a page package's page before it, acmart's `\geometry{paperwidth=…}`, is not the page: `page_is_tex`)
+  assign_value(PANEL_PAGE_OVER_LAYOUT, true, Some(Scope::Global));
   // (the registers the binding had before a declared page replaced them, which a withdrawal puts back:
   // `PANEL_PAGE_REGISTERS_BEFORE`)
   if lookup_value(PANEL_PAGE_REGISTERS_BEFORE).is_none_or(|v| matches!(v, Stored::None)) {
@@ -6161,6 +6211,33 @@ fn restore_page_registers() -> Result<()> {
 pub fn withdraw_panel_page() -> Result<()> {
   assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global));
   restore_page_registers()
+}
+
+/// A binding whose page is not TeX's at this point marks it (`page_is_tex`), and unmarks it where it is again: a page
+/// package it does not reproduce (a4, a4wide, vmargin), options its declared page lacks, a class without a pdflatex
+/// oracle on a supported TeX Live, acmart's two-column formats before `\maketitle` (acmart.cls:2464-2486).
+pub fn declare_page_unknown(unknown: bool) {
+  assign_value(PAGE_UNKNOWN, unknown, Some(Scope::Global));
+}
+const PAGE_UNKNOWN: &str = "lx@page@unknown";
+/// Set by a class's page declared after a page package set one (`declare_panel_page`), cleared by the next
+/// (`set_layout_page`).
+const PANEL_PAGE_OVER_LAYOUT: &str = "lx@panel@page@over@layout";
+
+/// The line registers are TeX's page (FIGURE_MODEL.md §7 row 2b, OXIDIZED_DESIGN_DIVERGENCES #1329): a class binding
+/// declared it or a standard class is the document's, no binding marked it unknown, no page package set another
+/// (`LAYOUT_PAGE`), and `\textwidth`/`\columnwidth` are what it gives (`panel_page`; a `{multicols}` column, a
+/// one-column `\textwidth` changed after `\begin{document}`, differ).
+fn page_is_tex(textwidth: i64, columnwidth: i64) -> bool {
+  let known = matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
+    || lookup_bool(PAGE_TEXTWIDTH_STATED);
+  let layout_moved = !lookup_bool(PANEL_PAGE_OVER_LAYOUT)
+    && matches!(lookup_value(LAYOUT_PAGE), Some(Stored::VecDequeStored(page))
+      if !matches!(page.front(), Some(Stored::Dimension(width)) if width.value_of() == textwidth));
+  known
+    && !lookup_bool(PAGE_UNKNOWN)
+    && !layout_moved
+    && panel_page(textwidth) == (textwidth, columnwidth)
 }
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
@@ -6646,6 +6723,7 @@ const LAYOUT_PAGE: &str = "lx@page@layout";
 /// `\Gm@changelayout`, `set_column_registers`); in one column the flow keeps the class's page and only pictures take it
 /// (OXIDIZED_DESIGN_DIVERGENCES #99), until a `\twocolumn` (`set_column_registers`).
 pub fn set_layout_page(width: Dimension, height: Dimension) -> Result<()> {
+  assign_value(PANEL_PAGE_OVER_LAYOUT, false, Some(Scope::Global));
   let class = match lookup_value(LAYOUT_PAGE) {
     Some(Stored::VecDequeStored(page)) => page.get(2).cloned(),
     _ => None,
@@ -7267,6 +7345,19 @@ pub fn note_panel_own_width(whatsit: &Whatsit) {
 
 /// Does a float's own stated width (`note_panel_own_width`), evaluated at the registers' geometry, double with the line
 /// (`stated_widths_relative`).
+/// Whether a wrap float's width is a stated length (`PANEL_OWN_WIDTH`) of a nonzero value at the registers.
+fn own_width_stated() -> bool {
+  let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
+    return false;
+  };
+  width_registers().is_some_and(|set| {
+    evaluate_stated_length(&tokens, set, false)
+      .ok()
+      .flatten()
+      .is_some_and(|width| width != 0)
+  })
+}
+
 fn own_width_relative(ours: [i64; 4], text_is_line: bool) -> bool {
   let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
     return false;
@@ -7819,6 +7910,9 @@ pub fn after_float(whatsit: &mut Whatsit) {
   if own_line {
     whatsit.set_property(PANEL_OWN_LINE, true);
   }
+  // (on TeX's page a wrap float's line is TeX's only where its width is stated, not its body's natural width:
+  // `{wrapfigure}{r}{0pt}`, floatflt's `{floatingtable}`)
+  let own_stated = !own_line || own_width_stated();
   if lookup_bool(PANEL_LINE_RELATIVE)
     && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
     && let Some((ours, real)) = panel_geometry()
@@ -7834,6 +7928,25 @@ pub fn after_float(whatsit: &mut Whatsit) {
       stated_widths_relative(&body, ours, text_is_line)
     };
     whatsit.set_property(PANEL_RELATIVE, relative);
+  } else if lookup_bool(PANEL_LINE_PAGE)
+    && own_stated
+    && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame")
+    && let Some(set) = width_registers()
+  {
+    // (a starred float on TeX's page, its registers TeX's: relative where its widths double with them)
+    let body = with_box_list(<[Digested]>::to_vec);
+    let relative = stated_widths_relative(&body, set, set[0] == set[2]);
+    whatsit.set_property(PANEL_RELATIVE, relative);
+  }
+  if own_stated && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame") {
+    for (state, property) in [
+      (PANEL_LINE_PAGE, PANEL_PAGE_EXACT),
+      (PANEL_LINE_ABSOLUTE, PANEL_PAGE_ABSOLUTE),
+    ] {
+      if lookup_bool(state) {
+        whatsit.set_property(property, true);
+      }
+    }
   }
   if lookup_bool(PANEL_MARGIN) {
     whatsit.set_property(PANEL_MARGIN, true);
@@ -9052,16 +9165,19 @@ fn arrange_panels(
     evaluated,
     real: real_line.is_some(),
     relative: property(PANEL_RELATIVE),
+    page: property(PANEL_PAGE_EXACT),
+    absolute: property(PANEL_PAGE_ABSOLUTE),
     margin: property(PANEL_MARGIN),
     own_line: property(PANEL_OWN_LINE),
   })
 }
 /// What `arrange_panels` decided a float's panels are set at, for its grid's markup (`annotate_panel_grid`): each
 /// panel's width (scaled points; a merged block's its parts'), the line its rows were set against, the real
-/// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are
-/// the real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they
-/// are exact (all `relative` to the line), whether it is a `margin` float and whether it set its `own_line` (a wrap
-/// float's width). `real`: the line is the real one, so the widths are the registers' plus what the real geometry adds
+/// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are the
+/// real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they are
+/// exact (all `relative` to the line), whether it is set on TeX's `page` (its line exact, and with the em TeX's,
+/// `absolute`, every width), whether it is a `margin` float and whether it set its `own_line` (a wrap float's width).
+/// `real`: the line is the real one, so the widths are the registers' plus what the real geometry adds
 /// (`panel_width_delta`).
 pub(crate) struct PanelLayout {
   widths:    Vec<(Node, f64, bool)>,
@@ -9070,6 +9186,8 @@ pub(crate) struct PanelLayout {
   evaluated: bool,
   real:      bool,
   relative:  bool,
+  page:      bool,
+  absolute:  bool,
   margin:    bool,
   own_line:  bool,
 }
@@ -9091,7 +9209,7 @@ fn holds_only_its_number(node: &Node) -> bool {
 }
 
 /// The panel grid's attributes on a float (`annotate_panel_grid`).
-const PANEL_GRID_ATTRIBUTES: [&str; 3] = ["panelcols", "panelline", "panelfill"];
+const PANEL_GRID_ATTRIBUTES: [&str; 4] = ["panelcols", "panelline", "panelfill", "panelcolumn"];
 
 /// The state value counting the document's sized floats left on today's rules (`annotate_panel_grid`), reported once
 /// at its end.
@@ -9244,7 +9362,9 @@ fn annotate_float_line(
     // (a float of text or tabulars alone is not sized: today's row widths, FIGURE_MODEL.md §3.3, rule 7)
     return Ok(());
   }
-  let exact = layout.relative && sized.all_stated && (!wrap || layout.own_line);
+  // (an absolute width on TeX's page is exact where every sized thing's box is TeX's: no picture, no `\epsfbox`)
+  let exact = (layout.relative && sized.all_stated || layout.absolute && sized.measured)
+    && (!wrap || layout.own_line);
   if let Some(column) = layout.column.filter(|c| *c > 0.0)
     && (fill.is_some() || outer && exact)
   {
@@ -9252,14 +9372,24 @@ fn annotate_float_line(
     if let Some(fill) = fill {
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }
+    // (the print column in em on TeX's page, rules 3, 15, 20: its column over the class's `\normalsize`)
+    if outer
+      && exact
+      && (layout.page || layout.absolute)
+      && let Some(em) = root_em()
+    {
+      let column_em = column / 65536.0 / em;
+      document.set_attribute(node, "panelcolumn", &panel_fraction(column_em))?;
+    }
   }
   if !outer {
     return Ok(());
   }
   let line_box = (exact && node.get_attribute("panelline").is_some()).then(|| LineBox {
-    line:   layout.line,
-    real:   layout.real,
-    column: layout.column.unwrap_or(0.0),
+    line:     layout.line,
+    real:     layout.real,
+    column:   layout.column.unwrap_or(0.0),
+    relative: layout.relative && sized.all_stated,
   });
   if line_box.is_none() {
     withhold_panel_fractions(node);
@@ -9286,7 +9416,7 @@ fn annotate_float_line(
 }
 
 /// The fractions a float's rows and sized things carry (`annotate_panel_rows`, `annotate_float_line`).
-const PANEL_FRACTIONS: [&str; 3] = ["panelline", "panelfill", "panelwidth"];
+const PANEL_FRACTIONS: [&str; 4] = ["panelline", "panelfill", "panelwidth", "panelcolumn"];
 
 /// The state value counting the document's sized things that state no exact `panelwidth` (`annotate_sized_things`).
 const PANEL_WITHHELD_COUNT: &str = "lx@panel@withheld@count";
@@ -9308,9 +9438,11 @@ fn withhold_panel_fractions(node: &Node) {
 /// and the running-text column of its outermost float.
 #[derive(Clone, Copy)]
 struct LineBox {
-  line:   f64,
-  real:   bool,
-  column: f64,
+  line:     f64,
+  real:     bool,
+  column:   f64,
+  /// whether its widths are a relative chain (else TeX's page states them, `graphic_unsized`)
+  relative: bool,
 }
 
 /// Each sized thing of an outermost float (FIGURE_MODEL.md §3.3, rules 2, 9, 11, 14; OXIDIZED_DESIGN_DIVERGENCES
@@ -9392,7 +9524,8 @@ fn annotate_sized_things(
           0.0
         };
         let width = (panel_width(document, &child) + delta) * graphic_rounding(document, &child);
-        (width > 0.0 && b.line > 0.0).then_some(width / b.line)
+        let sized = b.relative || !graphic_unsized(document, &child);
+        (sized && width > 0.0 && b.line > 0.0).then_some(width / b.line)
       });
       match width {
         Some(width) => document.set_attribute(&mut child, "panelwidth", &panel_fraction(width))?,
@@ -9408,7 +9541,7 @@ fn annotate_sized_things(
       (None, hsize)
     } else if kind == Kind::Float {
       let inner = if owner {
-        line_box.and_then(|b| sub_float_line(document, &child, b.column))
+        line_box.and_then(|b| sub_float_line(document, &child, b.column, b.relative))
       } else {
         line_box
       };
@@ -9467,7 +9600,12 @@ fn complete_row_owner(document: &mut Document, node: &mut Node, line_box: LineBo
 
 /// A sub-float's line as `arrange_panels` set its rows against it, where those widths are the real geometry's
 /// (`PanelLayout::evaluated`).
-fn sub_float_line(document: &Document, node: &Node, column: f64) -> Option<LineBox> {
+fn sub_float_line(
+  document: &Document,
+  node: &Node,
+  column: f64,
+  relative: bool,
+) -> Option<LineBox> {
   let whatsit = document.get_node_box(node);
   let whatsit = whatsit.as_ref();
   let real_line = panel_line_of(whatsit);
@@ -9481,6 +9619,7 @@ fn sub_float_line(document: &Document, node: &Node, column: f64) -> Option<LineB
     line,
     real: real_line.is_some(),
     column,
+    relative,
   })
 }
 
@@ -9558,6 +9697,8 @@ pub(crate) fn report_inexact_panel_lines() {
 struct SizedThings {
   any:        bool,
   all_stated: bool,
+  /// whether every one's box is TeX's size: an image sizer's graphic (`graphic_unsized`), no picture
+  measured:   bool,
 }
 
 fn sized_things(document: &Document, node: &Node) -> SizedThings {
@@ -9565,6 +9706,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
     SizedThings {
       any:        false,
       all_stated: true,
+      measured:   true,
     },
     |sized, child| {
       let inner = with(document::get_node_qname(child), |q| match q {
@@ -9572,6 +9714,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
         "ltx:graphics" if in_running_text(child) => SizedThings {
           any:        false,
           all_stated: true,
+          measured:   true,
         },
         "ltx:graphics" => SizedThings {
           any:        true,
@@ -9581,14 +9724,17 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
               matches!(key, "width" | "height" | "totalheight")
             })
           }),
+          measured:   !graphic_unsized(document, child),
         },
         "ltx:picture" => SizedThings {
           any:        true,
           all_stated: false,
+          measured:   false,
         },
         "ltx:caption" | "ltx:toccaption" => SizedThings {
           any:        false,
           all_stated: true,
+          measured:   true,
         },
         // (a data table sizes nothing, so a `{wraptable}{r}{0.4\textwidth}` of one keeps its line; a grid of panels
         // states no relative size)
@@ -9597,6 +9743,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
           SizedThings {
             any:        grid,
             all_stated: !grid,
+            measured:   true,
           }
         },
         _ => sized_things(document, child),
@@ -9604,6 +9751,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
       SizedThings {
         any:        sized.any || inner.any,
         all_stated: sized.all_stated && inner.all_stated,
+        measured:   sized.measured && inner.measured,
       }
     },
   )
@@ -9615,6 +9763,15 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
 /// (KNOWN_PERL_ERRORS #1142: a raster image's box is 72/72.27 of the stated width rounded up to a whole pixel, so
 /// 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4); 1 for any other panel, or a graphic
 /// its options size otherwise (a height, a scale, an angle).
+/// Whether no image sizer measured a graphic's box (`IMAGE_SIZED`): `\epsfbox`'s box is the size of its arguments
+/// (epsf.sty.ltxml:47-48), not TeX's 142.26pt (panel_width_withheld_and_counted.tex F4, F6).
+fn graphic_unsized(document: &Document, panel: &Node) -> bool {
+  document::get_node_qname(panel) == pin!("ltx:graphics")
+    && document
+      .get_node_box(panel)
+      .is_none_or(|b| !b.get_property_bool(util::image::IMAGE_SIZED))
+}
+
 fn graphic_rounding(document: &Document, panel: &Node) -> f64 {
   if document::get_node_qname(panel) != pin!("ltx:graphics") {
     return 1.0;

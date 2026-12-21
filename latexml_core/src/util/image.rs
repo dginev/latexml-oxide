@@ -1139,6 +1139,10 @@ pub fn postscript_bbox_of_candidates(candidates: &str) -> Option<(f64, f64, f64,
   })
 }
 
+/// The property `image_graphicx_sizer` marks a graphic's box with: its size is the image's under its keys, as
+/// pdfTeX's, not a box of its arguments (an `\epsfbox`, epsf.sty.ltxml:47-48).
+pub const IMAGE_SIZED: &str = "image_sized";
+
 /// Perl: `image_graphicx_sizer($whatsit)` (Util::Image L259-272).
 ///
 /// Reads image dimensions from `candidates`, applies the `options` string
@@ -1235,6 +1239,7 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
       whatsit.set_property("cached_width", Stored::Dimension(ew.unwrap_or_default()));
       whatsit.set_property("cached_height", Stored::Dimension(eh.unwrap_or_default()));
       whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
+      whatsit.set_property(IMAGE_SIZED, Stored::Bool(true));
       return;
     },
   };
@@ -1244,6 +1249,7 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
   whatsit.set_property("cached_width", Stored::Dimension(bw));
   whatsit.set_property("cached_height", Stored::Dimension(bh));
   whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
+  whatsit.set_property(IMAGE_SIZED, Stored::Bool(true));
 }
 
 /// Run a fallible I/O op, retrying on a *transient* lock. On Windows a

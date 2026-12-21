@@ -2014,6 +2014,45 @@ pub fn binding_request() -> Option<String> {
   BINDING_REQUESTS.with(|requests| requests.borrow().last().cloned())
 }
 
+/// Whether a class binding now loads under another class's binding (`LoadClass`: ieeeaccess.cls's binding loading
+/// IEEEtran's): the innermost `.cls` request is a TeX class file other than the outermost (a binding's own helper
+/// class, `ams_core`, is no file).
+pub fn binding_class_is_derived() -> bool {
+  let (first, last) = BINDING_REQUESTS.with(|requests| {
+    let requests = requests.borrow();
+    let mut classes = requests.iter().filter(|request| request.ends_with(".cls"));
+    (classes.next().cloned(), classes.next_back().cloned())
+  });
+  first.is_some()
+    && last.is_some_and(|last| Some(&last) != first.as_ref() && find_file(&last, None).is_some())
+}
+
+/// Whether the class binding now loading stands for a class file the paper ships (`papers_own_copy`): its page may be
+/// another than the tree's the binding states (2107.09731's mnras.cls of 2015, 504pt in two of 240pt; TL's 508/244).
+pub fn binding_class_is_papers_copy() -> bool {
+  let last = BINDING_REQUESTS.with(|requests| {
+    let requests = requests.borrow();
+    requests
+      .iter()
+      .rev()
+      .find(|request| request.ends_with(".cls"))
+      .cloned()
+  });
+  last.is_some_and(|class| {
+    papers_own_copy(&class).is_some_and(|copy| !same_as_the_trees(&class, &copy))
+  })
+}
+
+/// Is the paper's `copy` of `name` byte-identical to the tree's file (2308.00113's IEEEtran.cls v1.8b)? Then it is the
+/// tree's. Without a tree file outside the paper's source (`kpsewhich`), it is not.
+fn same_as_the_trees(name: &str, copy: &str) -> bool {
+  pathname::kpsewhich(&[name])
+    .filter(|tree| !shipped_with_paper(tree))
+    .is_some_and(
+      |tree| matches!((std::fs::read(tree), std::fs::read(copy)), (Ok(a), Ok(b)) if a == b),
+    )
+}
+
 // Factor out handling and passing loading options from input_content,
 // to simplify main routine
 fn before_input_handle_options(
