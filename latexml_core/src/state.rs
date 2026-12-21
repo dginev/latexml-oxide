@@ -870,7 +870,7 @@ impl State {
       state.assign_internal(
         TableName::Mathcode,
         arena::pin_char(c as char),
-        Stored::Charcode(0x7000 + c as u16),
+        Stored::Charcode(0x7000 + u32::from(c)),
         None,
       );
     }
@@ -879,25 +879,25 @@ impl State {
       state.assign_internal(
         TableName::Mathcode,
         arena::pin_char(c as char),
-        Stored::Charcode(0x7100 + c as u16),
+        Stored::Charcode(0x7100 + u32::from(c)),
         None,
       );
       state.assign_internal(
         TableName::Mathcode,
         arena::pin_char(big as char),
-        Stored::Charcode(0x7100 + big as u16),
+        Stored::Charcode(0x7100 + u32::from(big)),
         None,
       );
       state.assign_internal(
         TableName::Uccode,
         arena::pin_char(c as char),
-        Stored::Charcode(big as u16),
+        Stored::Charcode(u32::from(big)),
         None,
       );
       state.assign_internal(
         TableName::Lccode,
         arena::pin_char(big as char),
-        Stored::Charcode(c as u16),
+        Stored::Charcode(u32::from(c)),
         None,
       );
       state.assign_internal(
@@ -6033,7 +6033,7 @@ pub fn lookup_mathcode(key: &str) -> Option<u16> {
   let key_sym = arena::pin(key);
   match state!().mathcode.get(&key_sym) {
     Some(c) => match c.front() {
-      Some(Stored::Charcode(codeval)) => Some(*codeval),
+      Some(Stored::Charcode(codeval)) => Some(*codeval as u16),
       _ => None,
     },
     None => None,
@@ -6042,7 +6042,7 @@ pub fn lookup_mathcode(key: &str) -> Option<u16> {
 pub fn lookup_mathcode_sym(key_sym: SymStr) -> Option<u16> {
   match state!().mathcode.get(&key_sym) {
     Some(c) => match c.front() {
-      Some(Stored::Charcode(codeval)) => Some(*codeval),
+      Some(Stored::Charcode(codeval)) => Some(*codeval as u16),
       _ => None,
     },
     None => None,
@@ -6053,7 +6053,7 @@ pub fn assign_mathcode<T: Into<u16>>(key: char, value: T, scope: Option<Scope>) 
   state_mut!().assign_internal(
     TableName::Mathcode,
     arena::pin_char(key),
-    Stored::Charcode(value.into()),
+    Stored::Charcode(u32::from(value.into())),
     scope,
   );
 }
@@ -6061,7 +6061,7 @@ pub fn assign_mathcode<T: Into<u16>>(key: char, value: T, scope: Option<Scope>) 
 pub fn lookup_sfcode(key: char) -> Option<u16> {
   match state!().sfcode.get(&arena::pin_char(key)) {
     Some(c) => match c.front() {
-      Some(Stored::Charcode(codeval)) => Some(*codeval),
+      Some(Stored::Charcode(codeval)) => Some(*codeval as u16),
       _ => None,
     },
     None => None,
@@ -6072,7 +6072,7 @@ pub fn assign_sfcode<T: Into<u16>>(key: char, value: T, scope: Option<Scope>) {
   state_mut!().assign_internal(
     TableName::Sfcode,
     arena::pin_char(key),
-    Stored::Charcode(value.into()),
+    Stored::Charcode(u32::from(value.into())),
     scope,
   );
 }
@@ -6080,7 +6080,7 @@ pub fn assign_sfcode<T: Into<u16>>(key: char, value: T, scope: Option<Scope>) {
 pub fn lookup_lccode(key: char) -> Option<u16> {
   match state!().lccode.get(&arena::pin_char(key)) {
     Some(c) => match c.front() {
-      Some(Stored::Charcode(codeval)) => Some(*codeval),
+      Some(Stored::Charcode(codeval)) => Some(*codeval as u16),
       _ => None,
     },
     None => None,
@@ -6092,7 +6092,7 @@ pub fn assign_lccode<T: Into<u16>, C: Into<char>>(key: C, value: T, scope: Optio
   state_mut!().assign_internal(
     TableName::Lccode,
     arena::pin_char(c),
-    Stored::Charcode(value.into()),
+    Stored::Charcode(u32::from(value.into())),
     scope,
   );
 }
@@ -6102,7 +6102,7 @@ pub fn lookup_uccode(key: char) -> Option<u16> {
   let s = arena::pin(key.encode_utf8(&mut tmp));
   match state!().uccode.get(&s) {
     Some(c) => match c.front() {
-      Some(Stored::Charcode(codeval)) => Some(*codeval),
+      Some(Stored::Charcode(codeval)) => Some(*codeval as u16),
       _ => None,
     },
     None => None,
@@ -6113,10 +6113,15 @@ pub fn assign_uccode<T: Into<u16>, C: Into<char>>(key: C, value: T, scope: Optio
   let c: char = key.into();
   let mut tmp = [0u8; 4];
   let s = arena::pin(c.encode_utf8(&mut tmp));
-  state_mut!().assign_internal(TableName::Uccode, s, Stored::Charcode(value.into()), scope);
+  state_mut!().assign_internal(
+    TableName::Uccode,
+    s,
+    Stored::Charcode(u32::from(value.into())),
+    scope,
+  );
 }
 /// like `lookup_catcode` but targets Delcode and its table
-pub fn lookup_delcode(key: char) -> Option<u16> {
+pub fn lookup_delcode(key: char) -> Option<u32> {
   let mut tmp = [0u8; 4];
   let s = arena::pin(key.encode_utf8(&mut tmp));
   match state!().delcode.get(&s) {
@@ -6127,8 +6132,9 @@ pub fn lookup_delcode(key: char) -> Option<u16> {
     None => None,
   }
 }
-/// like `assign_catcode` but targets Delcode and its table
-pub fn assign_delcode<T: Into<u16>>(key: char, value: T, scope: Option<Scope>) {
+/// like `assign_catcode` but targets Delcode and its table: a 24-bit delimiter code (tex.web §1160), a negative
+/// value (not a delimiter) as `u32::MAX`
+pub fn assign_delcode<T: Into<u32>>(key: char, value: T, scope: Option<Scope>) {
   let mut tmp = [0u8; 4];
   let s = arena::pin(key.encode_utf8(&mut tmp));
   state_mut!().assign_internal(TableName::Delcode, s, Stored::Charcode(value.into()), scope);

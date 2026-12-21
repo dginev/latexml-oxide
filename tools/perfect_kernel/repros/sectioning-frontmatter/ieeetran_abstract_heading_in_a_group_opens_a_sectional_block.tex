@@ -1,0 +1,19 @@
+% IEEEtran's abstract with its heading in a group (`{\bfseries\section*{Abstract}}`): the class's `{abstract}` holds
+% it in an ltx:inline-sectional-block (document.rs `AUTO_OPEN_BRIDGES`, OD #189); the keywords and section I follow.
+% oracle:  pdflatex 0 errors: "Abstract" heading and "Abs text." in the abstract, "Index Terms—kw", "I. Intro", "Body text."
+% engines: rust base fb25df859f2 1 error and no ltx:abstract; REGTAILST r0 0 errors with ltx:section directly in
+%          ltx:abstract (schema-invalid, silent)
+% expect:  0 errors, 0 warnings; the section in a block in the abstract; keywords and section I after it
+% status:  RED (fb25df859f2) -> GREEN (REGTAILST)
+% preload: ar5iv.sty
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <inline-sectional-block xml:id="abstract1.1"> <section xml:id="Sx1"> <title font="smallcaps">Abstract</title> <para xml:id="Sx1.p1"> <p xml:id="Sx1.p1.1"><text xml:id="Sx1.p1.1.1">Abs text.</text></p> </para> </section> </inline-sectional-block> </abstract> <keywords name="Index Terms: ">kw</keywords> <section inlist="toc" xml:id="S1">`
+\documentclass{IEEEtran}
+\begin{document}
+\title{T}\maketitle
+\begin{abstract}{\bfseries\section*{Abstract}}Abs text.\end{abstract}
+\begin{IEEEkeywords}kw\end{IEEEkeywords}
+\section{Intro}Body text.
+\end{document}

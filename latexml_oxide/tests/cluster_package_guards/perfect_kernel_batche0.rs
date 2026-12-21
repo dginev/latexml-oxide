@@ -1848,7 +1848,8 @@ fn positional_keyval_sets(source: &RustSource) -> Vec<String> {
 const TOKEN_READS: &[(&str, usize)] = &[
   ("aa_cls.rs", 5),
   ("aas_support_sty.rs", 17),
-  ("acmart_cls.rs", 20),
+  // (REGTAILFM, 20 -> 8: the comma test `separates_names` moved to fallback's `parts_author_names`)
+  ("acmart_cls.rs", 8),
   ("address_lists", 0),
   ("aistats_sty.rs", 53),
   ("ams_support_sty.rs", 16),
@@ -1973,7 +1974,11 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (PBb, 153 -> 159: +2 the title code's tabular juggle read by its `\def` and body group, moved from `names.rs` with
   // the shared body test `tabular_close_rest_of_body` (2205.14141; review revPB S3); +4 `without_optional_line_breaks`, a
   // `\linebreak[n<4]` between a juggle's columns no row break (latex.ltx:9235-9270; review revPB S2))
-  ("fallback", 157),
+  // (REGTAILFM, 157 -> 176: +12 acmart's comma test moved here as `parts_author_names`; +7 the list reader's other
+  // separators it now reads — `\quad`, `\qquad`, the word "and", a macro holding only spacing — so acmart's `\author`
+  // parts names where `\lx@add@authors@append` parts them, the shared test, not a copy; 2208.13436, 2106.11445)
+  // (REGTAILFM r1, 176 -> 175: the spacing macro's body read as one horizontal space run, `horizontal_space_run`)
+  ("fallback", 175),
   // (raised from none: moved out of core `token.rs`, unwatched there, for the hot path; a rehearsal's own reads)
   // (Z4a, 4 -> 8: an environment step by its meaning, a CS whose definition is `\begin` or `\end`, a `\let` copy too, what no frame
   // says for a raw environment; the definition's name, not the token's spelling)
@@ -2051,7 +2056,15 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // counted for, `store_structure_setters` — the raw file's own definition, jaums.cls:450-470, not the document's —, and
   // `api_branch`'s test for the call of an `[optional]{mandatory}` setter, `\lx@class@contact@optional`, our own macro,
   // whose decision adds the class's empty-line call instead)
-  ("frontmatter_stores", 545),
+  // (AUTHGDEF, 545 -> 558: a raw `\@author` handed to the author reader reads the class code's shape before the reader
+  // runs — top-level `\begin{tabular}`/`\end{tabular}` parted only by horizontal space are LaTeX's `\and`, latex.ltx:17219-17222,
+  // ismir.sty `\twoauthors` — `split_side_by_side_tabulars`, `horizontal_gap_end`; a debt, row AUTHANDREADER)
+  // (REGTAILFM, 558 -> 567: `store_printer_definition` reads the raw class's own code, as `class_body_definition`
+  // does: where its title-page code reads a rerouted contact store and calls the macro printing it, and the token
+  // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
+  // (REGTAILFM r1, 567 -> 572: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
+  // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214)
+  ("frontmatter_stores", 572),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,
@@ -3323,6 +3336,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/binding/virtual_files.rs", 1),
   ("latexml_core/src/common/def_parser.rs", 1),
   ("latexml_core/src/common/font.rs", 3),
+  // (LRDELIMFRAC, 0 -> 1: `delimiter_code`'s `'\\'` row is the backslash glyph's delimiter code, plain.tex's `\delcode`,
+  // a character's, no token read; it goes when the codes are read from `\delcode`, row DELCODEREAD)
+  ("latexml_core/src/common/font/delimiter.rs", 1),
   ("latexml_core/src/common/font/standard_metrics.rs", 18),
   ("latexml_core/src/common/glue.rs", 1),
   ("latexml_core/src/common/mathchar.rs", 2),
@@ -3483,7 +3499,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // counts)
   // (AMSTHMCOPYQED, 270 -> 272: the class-code replay saves and puts back `\@@itemize<r>@ID`'s meaning by name, a
   // restore of what the replay stepped, not a decision on a spelling)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 272),
+  // (REGTAILFM, 272 -> 274: the replay gate's `newif_switches` — `\newif`, a definer of its table read as the table
+  // is, and the `\<x>true`/`\<x>false` names it makes, latex.ltx:1338 `\@if` — snapshotmfo.cls:346-355)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 274),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,

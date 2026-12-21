@@ -1,0 +1,24 @@
+% A heading in a group the author opened inside the abstract (`{center}`, a `{…}` group, a minipage) stays in the
+% abstract: a heading ends an abstract only at the abstract's own level (`frontmatter_body_nested`, sect05.rs; the
+% 2026-10-18 ruling's `\section` directly in the abstract still closes it, abstract_section_closes_the_abstract.tex).
+% witness: 2509.16361 (`\begin{abstract}\begin{center}\section*{\large Abstract}\end{center}`), 2102.07045
+% oracle:  pdflatex 0 errors: "Abstract / Text of abstract." in the abstract, then "Body."
+% engines: rust base fb25df859f2 2 errors (`\end{center}` after the heading ended the abstract, its group abandoned);
+%          Perl 0 errors, the centred heading in a sectional-block inside ltx:abstract
+% expect:  0 errors, 0 warnings; one ltx:abstract holding the centred heading and "Text of abstract."
+% status:  RED (fb25df859f2) -> GREEN (REGTAILST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract `
+% row:     has `<section class="ltx_centering" xml:id="Sx1"> <title>Abstract</title> </section> </inline-sectional-block> <p xml:id="abstract1.2">Text of abstract.</p> </abstract> <para xml:id="p1"> <p xml:id="p1.1">Body.</p>`
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+\begin{center}
+\section*{Abstract}
+\end{center}
+Text of abstract.
+\end{abstract}
+Body.
+\end{document}

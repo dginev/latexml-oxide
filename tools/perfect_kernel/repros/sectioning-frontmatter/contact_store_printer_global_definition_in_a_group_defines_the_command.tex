@@ -1,0 +1,27 @@
+% Positive of `contact_store_printer_definition_in_a_closed_group_leaves_it_undefined.tex`: a `\global` definition
+% inside the closed group stays in force where the store prints (tex.web §1214), so the line's `\email` is the class's.
+% oracle:  pdflatex 0 errors: "Univ A, Town", "E-mail: ann@a.org"; Perl 0 errors (the class is not read)
+% engines: rust base 24cb901038d Error:undefined:\email; REGTAILFM de229957c00 0 errors
+% expect:  0 errors, 0 warnings; the e-mail a contact of its own
+% status:  RED (24cb901038d) -> GREEN (REGTAILFM)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<contact name="E-mail: " role="email">ann@a.org</contact>`
+\begin{filecontents*}[overwrite]{cccglb.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{cccglb}
+\LoadClass{article}
+\newtoks\@afflist
+\newcommand\affiliation[2][]{\@afflist=\expandafter{\the\@afflist\par #2\par}}
+\def\maketitle{\def\saved@title{\begin{center}\@title\par\@author\par\the\@afflist\end{center}}}
+\def\keywords#1{{\global\def\email##1{\unskip\\E-mail: {##1}}}\saved@title\par Key Words: #1\par}
+\end{filecontents*}
+\documentclass{cccglb}
+\title{T}
+\author{Ann Author, Bob Brown}
+\affiliation{Univ A, Town\email{ann@a.org}}
+\begin{document}
+\maketitle
+\keywords{alpha, beta}
+Text.
+\end{document}

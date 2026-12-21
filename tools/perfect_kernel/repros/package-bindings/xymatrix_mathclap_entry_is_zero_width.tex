@@ -1,0 +1,26 @@
+% witness: 1908.00042, 1912.10425, 2106.02986, 2311.16007: `\mathclap{\mbox{...}}` in an xymatrix entry; xymatrix.tex:177
+%          steps rows by 100 * W@max/2, so a column over 327.68pt overflows a dimen
+% oracle:  pdflatex (TL 2025) 0 errors; `\mathclap`, `\mathllap`, `\mathrlap` 0.0pt wide
+% engines: rust base = 2 `Error:expected:<dimen>`, each the width of its argument (the "0pt" was a String, no width);
+%          Perl mathtools.sty.ltxml:80-95 `setWidth(Dimension(0))`: 0 errors, 0.0pt
+% expect:  0 errors; each overlap 0.0pt wide, and a formula around one as wide as without it
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `clap=0.0pt.`
+% row:     has `llap=0.0pt.`
+% row:     has `rlap=0.0pt.`
+% row:     has `around=9.57755pt.`
+\documentclass{article}
+\usepackage{mathtools}
+\usepackage[all]{xy}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+\[\xymatrix{\mathclap{\mbox{abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz}} \\ B}\]
+\W{clap}{$\mathclap{\mbox{abcdefghijklm}}$}
+\W{llap}{$\mathllap{x}$}
+\W{rlap}{$\mathrlap[\scriptstyle]{xyz}$}
+\W{around}{$a\mathclap{xyz}b$}
+\end{document}

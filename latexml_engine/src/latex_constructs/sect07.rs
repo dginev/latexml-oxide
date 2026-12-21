@@ -829,7 +829,12 @@ pub(crate) fn load() -> Result<()> {
 
   // Perl: latex_constructs.pool.ltxml L1971-1973
   NewCounter!("subequation", "equation", idprefix => "E", idwithin => "equation");
-  DefMacro!("\\thesubequation", "\\theequation\\alph{subequation}");
+  // A kernel stub (`DefinitionOrigin::Stub`): latex.ltx has no `\thesubequation`, so a document's or a raw file's
+  // `\newcommand` defines it (gr-qc0309110's inlined subeqn.sty; refused, `\theequation` looped through it).
+  definition::origin::with_origin(definition::origin::DefinitionOrigin::Stub, || -> Result<()> {
+    DefMacro!("\\thesubequation", "\\theequation\\alph{subequation}");
+    Ok(())
+  })?;
   DefMacro!("\\fnum@subequation", "(\\thesubequation)");
 
   // Perl: latex_constructs.pool.ltxml L2174-2191
@@ -1034,6 +1039,9 @@ pub(crate) fn load() -> Result<()> {
       <ltx:XMTok meaning='divide' role='FRACOP' mathstyle='#mathstyle'/>\
       <ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg>\
       </ltx:XMApp>",
+    // Perl latex_constructs.pool.ltxml:2411 fracSizer: the wider part, not the default sum of both (an xymatrix column,
+    // 1304.3687), plus the null delimiters TeX sets beside it (OD 1508).
+    sizer => crate::tex_math::frac_sizer_of(1, 2, None),
     properties => {
       let ms = lookup_font()
         .and_then(|f| f.get_mathstyle().map(|s| s.to_string()));

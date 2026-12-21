@@ -1,0 +1,27 @@
+% acmart's `\author` reads a parameterless macro holding only horizontal space as that space (as
+% `acmart_author_parted_by_spacing_or_and.tex`'s `\autspace`): an `\hspace` or a `\quad` in a separator macro parts
+% names as written out would.
+% oracle:  pdflatex 0 errors: "Ann Able Bob Baker", "Cy Cole Di Dee", each over "Univ A"; Perl 0 errors, 2 creators
+% engines: rust base 24cb901038d and REGTAILFM de229957c00: 2 creators "Ann Able Bob Baker", "Cy Cole Di Dee", 0 errors
+% expect:  0 errors, 0 warnings; 4 creators
+% status:  RED (de229957c00) -> GREEN (REGTAILFM r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Baker</personname>`
+% row:     has `<personname>Cy Cole</personname>`
+% row:     has `<personname>Di Dee</personname>`
+\documentclass[sigconf,nonacm]{acmart}
+\newcommand{\authsep}{\hspace{2em}}
+\newcommand{\authquad}{\quad}
+\author{Ann Able\authsep Bob Baker}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Cy Cole\authquad Di Dee}
+\affiliation{\institution{Univ A}\country{China}}
+\begin{document}
+\title{T}
+\maketitle
+Text.
+\end{document}

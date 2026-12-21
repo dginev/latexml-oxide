@@ -252,6 +252,111 @@ pub(in crate::base_utilities) struct PerlCalls {
   pub cut:   Vec<(Option<usize>, Vec<Token>)>,
 }
 
+/// Does an author argument part names as the kernel's list reader (`\lx@add@authors@append`) parts them: a comma,
+/// the word "and" standing alone (lowercase: an "AND" it keeps), or a `\quad`/`\qquad` (a spacing run or an `\hspace`
+/// too, `normalize_hspace_separators`), outside math and outside groups, or inside the one group that wraps the
+/// whole argument (`{\bf A, B}`, `\textbf{A \quad B}`), as the author-line parse reads a wrapped line; a macro of no
+/// parameters that holds only horizontal space (`horizontal_space_run`) is read as that space (2106.11445's
+/// `\newcommand{\autspace}{~~~~~~~~~~}`, `\newcommand{\authsep}{\hspace{2em}}`). "and" parts only names
+/// (`written_name_count`, the merged-creators reading).
+/// acmart's `\author` (2208.13436).
+pub fn parts_author_names(tokens: &[Token]) -> bool {
+  // (`Smith and Sons Ltd.`, `The Climate and Energy Group` stay one creator)
+  let and_parts = written_name_count(tokens) >= 2;
+  let mut spelled: Vec<Token> = Vec::with_capacity(tokens.len());
+  for t in tokens {
+    let spacing = match lookup_meaning(t) {
+      Some(Stored::Expandable(defn))
+        if defn
+          .get_parameters()
+          .is_none_or(|p| p.get_parameters().is_empty()) =>
+      {
+        match defn.get_expansion() {
+          Some(ExpansionBody::Tokens(body)) => {
+            let body = body.unlist_ref();
+            let (end, commands, separating) = horizontal_space_run(body);
+            (end == body.len() && (commands > 0 || separating)).then(|| body.to_vec())
+          },
+          _ => None,
+        }
+      },
+      _ => None,
+    };
+    match spacing {
+      Some(body) => spelled.extend(body),
+      None => spelled.push(*t),
+    }
+  }
+  let normalized = normalize_hspace_separators(Tokens::new(spelled));
+  let tokens = normalized.unlist_ref();
+  let start = tokens
+    .iter()
+    .position(|t| *t != T_SPACE!())
+    .unwrap_or(tokens.len());
+  let end = tokens
+    .iter()
+    .rposition(|t| *t != T_SPACE!())
+    .map_or(start, |i| i + 1);
+  let mut open = start
+    + usize::from(
+      tokens
+        .get(start)
+        .is_some_and(|t| t.get_catcode() == Catcode::CS),
+    );
+  let mut wrapped = false;
+  if tokens
+    .get(open)
+    .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
+  {
+    let mut depth = 0usize;
+    for (i, t) in tokens.iter().enumerate().take(end).skip(open) {
+      match t.get_catcode() {
+        Catcode::BEGIN => depth += 1,
+        Catcode::END => depth = depth.saturating_sub(1),
+        _ => {},
+      }
+      if depth == 0 {
+        wrapped = i + 1 == end;
+        break;
+      }
+    }
+  }
+  if !wrapped {
+    open = start;
+  }
+  let level = usize::from(wrapped);
+  let line = &tokens[open..end];
+  // (the word "and" between spaces: the letters of `line[i..i + 3]`)
+  let and_word = |i: usize| {
+    and_parts
+      && i > 0
+      && line[i - 1].get_catcode() == Catcode::SPACE
+      && line
+        .get(i + 3)
+        .is_some_and(|t| t.get_catcode() == Catcode::SPACE)
+      && line[i..i + 3]
+        .iter()
+        .all(|t| t.get_catcode() == Catcode::LETTER)
+      && word_letters(line[i..i + 3].iter()) == "and"
+  };
+  let (mut depth, mut math) = (0usize, false);
+  (0..line.len()).any(|i| {
+    let t = &line[i];
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      Catcode::MATH => math = !math,
+      _ => {},
+    }
+    depth == level
+      && !math
+      && (*t == T_OTHER!(",")
+        || *t == T_CS!("\\quad")
+        || *t == T_CS!("\\qquad")
+        || (i + 3 < line.len() && and_word(i)))
+  })
+}
+
 /// Does an author block mark its names (`$^{a}$`, `\textsuperscript{1}`)? A superscript inside a `\footnote` or
 /// `\thanks` is the note's own text, not a mark: 0911.0568's `LPT Orsay (CNRS)~\footnote{$^a$Laboratoire …}` line
 /// made its PoS author block a marked list, its affiliation and email line read as a person (63k).

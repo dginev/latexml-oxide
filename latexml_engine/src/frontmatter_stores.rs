@@ -72,6 +72,7 @@ use latexml_core::{
   },
   definition::origin::{DefinitionOrigin, with_origin},
   document::tag::TagContent,
+  token::field_prov_field,
 };
 use rustc_hash::FxHashSet;
 
@@ -5492,6 +5493,7 @@ pub fn before_title_page_runs() -> Result<()> {
   }
   assign_value("lx_sentinel_ran", false, Some(Scope::Global));
   assign_value("lx_net_ran", false, Some(Scope::Global));
+  note_raw_author()?;
   let rerouted = rerouted_names();
   let offtable = if lookup_bool("lx_offtable_handed") {
     Vec::new()
@@ -6689,10 +6691,192 @@ fn part_to_the_line_end(
   (Tokens::new(body[at..k].to_vec()), nth(&body[at..k]))
 }
 
-/// K11's part of [`hand_untypeset_stores`]: its off-table stores.
+/// The raw `\@author` [`note_raw_author`] kept at this `\maketitle`, taken.
+fn take_raw_author() -> Option<Tokens> {
+  let value = match lookup_value(RAW_AUTHOR) {
+    Some(Stored::Tokens(value)) => Some(value),
+    _ => None,
+  };
+  if value.is_some() {
+    assign_value(RAW_AUTHOR, Stored::None, Some(Scope::Global));
+  }
+  value
+}
+
+/// Where [`note_raw_author`] keeps the value, until [`hand_offtable_stores`] hands it on.
+const RAW_AUTHOR: &str = "lx_raw_author_value";
+
+/// AUTHGDEF: `\author{X}` is `\gdef\@author{X}` (latex.ltx:17213), so a `\@author` filled raw and printed names the authors
+/// (ismir.sty:213-260, 2110.09127 2205.05448 1805.11526 2608.05442; 2503.11896, 1204.4734, 2604.28011). Kept before the
+/// deposit (ismir.sty:146 empties it); Perl empties it unread (latex_constructs.pool.ltxml:1106-1112).
+fn note_raw_author() -> Result<()> {
+  take_raw_author();
+  // (a kernel `\author{}` leaves a creator of no name, which the output drops)
+  if !creator_name_words().is_empty() || !lookup_string("lx_offtable_author_reads").is_empty() {
+    return Ok(());
+  }
+  let author = T_CS!("\\@author");
+  let Some(value) = parameterless_body(&author) else {
+    return Ok(());
+  };
+  let latex_default =
+    mouth::tokenize_internal(r"\@latex@warning@no@line{No \noexpand\author given}");
+  if !holds_text(&value)
+    || value.unlist_ref() == latex_default.unlist_ref()
+    || value
+      .unlist_ref()
+      .iter()
+      .any(|t| field_prov_field(t.prov) == 2)
+  {
+    return Ok(());
+  }
+  if crate::latex_constructs::class_author_reader_body()
+    .is_some_and(|r| r.unlist_ref() == value.unlist_ref())
+  {
+    return Ok(());
+  }
+  let reading = crate::latex_constructs::title_page_reading::title_page_reading()?;
+  if reading.outcome != crate::latex_constructs::title_page_reading::RunOutcome::Printed
+    || !reading.author.printed
+  {
+    return Ok(());
+  }
+  // (a value with no word of the document's that no loaded class or package writes is a placeholder, kept out as
+  // before, the ruling pending: tokens carry no source file outside the `token-locators` build, token.rs:317)
+  if !document_writes_a_word_of(&value.clone().untex()) {
+    return Ok(());
+  }
+  assign_value(
+    RAW_AUTHOR,
+    Stored::Tokens(split_side_by_side_tabulars(&value)),
+    Some(Scope::Global),
+  );
+  Ok(())
+}
+
+/// `\@author` with `\and` between two top-level tabulars only horizontal space parts: `\and` is that shape
+/// (latex.ltx:17219-17222), ismir.sty:233-260's `\twoauthors` `\makebox[\textwidth]{\hfill tabular \hfill tabular \hfill}`.
+fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
+  let body = value.unlist_ref();
+  // (`\begin{tabular}` or `\end{tabular}` at `i`: whether it ends one, and the index past it)
+  let tabular_at = |i: usize| -> Option<(bool, usize)> {
+    let t = body.get(i)?;
+    let end = if *t == T_CS!("\\end") {
+      true
+    } else if *t == T_CS!("\\begin") {
+      false
+    } else {
+      return None;
+    };
+    let past = skip_spaces(body, i + 1);
+    if body.get(past)?.get_catcode() != Catcode::BEGIN {
+      return None;
+    }
+    let close = (past + 1..body.len()).find(|&k| body[k].get_catcode() == Catcode::END)?;
+    let name: String = body[past + 1..close]
+      .iter()
+      .map(ToString::to_string)
+      .collect();
+    (name == "tabular").then_some((end, close + 1))
+  };
+  let mut out: Vec<Token> = Vec::with_capacity(body.len() + 2);
+  let (mut i, mut nested) = (0, 0usize);
+  while i < body.len() {
+    if let Some((end, past)) = tabular_at(i) {
+      out.extend_from_slice(&body[i..past]);
+      i = past;
+      if !end {
+        nested += 1;
+        continue;
+      }
+      nested = nested.saturating_sub(1);
+      if nested == 0 {
+        let gap = horizontal_gap_end(body, i);
+        let begins = |at: usize| tabular_at(at).is_some_and(|(end, _)| !end);
+        if begins(gap) {
+          out.push(T_CS!("\\and"));
+        } else if body
+          .get(gap)
+          .is_some_and(|t| means_one_of(t, &["\\break", "\\newline"]))
+          && begins(horizontal_gap_end(body, gap + 1))
+        {
+          // (a forced line break sets the second below the first: one author's lines, as `\\` writes them)
+          out.extend_from_slice(&body[i..gap]);
+          out.push(T_CS!("\\\\"));
+          i = gap + 1;
+        }
+      }
+      continue;
+    }
+    out.push(body[i]);
+    i += 1;
+  }
+  Tokens::new(out)
+}
+
+/// Horizontal space that prints nothing and takes no argument, the gap [`horizontal_gap_end`] reads between two tabulars
+/// (no vertical space or break: a `\break` or `\cr` there sets the second tabular below the first).
+const HORIZONTAL_SPACE: &[&str] = &[
+  "\\hfil",
+  "\\hfill",
+  "\\hss",
+  "\\quad",
+  "\\qquad",
+  "\\enskip",
+  "\\enspace",
+  "\\thinspace",
+  "\\,",
+  "\\ ",
+  "\\protect",
+];
+
+/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`HORIZONTAL_SPACE`], `\hspace` (and `\vspace`, after a
+/// tabular a `\vadjust`: latex.ltx:9361-9373) with its `*` and length, `\hskip`/`\kern` with their glue ([`glue_end`]:
+/// tex.web §461 scan_glue, so a word after it ends the gap).
+fn horizontal_gap_end(body: &[Token], mut i: usize) -> usize {
+  while let Some(t) = body.get(i) {
+    match t.get_catcode() {
+      Catcode::SPACE => i += 1,
+      Catcode::CS if means_one_of(t, &["\\hspace", "\\vspace"]) => {
+        i = skip_spaces(body, i + 1);
+        if body.get(i) == Some(&T_OTHER!("*")) {
+          i += 1;
+        }
+        let open = skip_spaces(body, i);
+        i = tokens_group_end(body, open).unwrap_or(open);
+      },
+      Catcode::CS if means_one_of(t, &["\\hskip", "\\kern"]) => {
+        i = glue_end(body, i + 1).unwrap_or(i + 1);
+      },
+      Catcode::CS if cs_in(t, &["\\relax"]) || means_one_of(t, HORIZONTAL_SPACE) => i += 1,
+      _ => break,
+    }
+  }
+  i
+}
+
+/// K11's part of [`hand_untypeset_stores`]: its off-table stores, after the raw `\@author` ([`note_raw_author`]).
 fn hand_offtable_stores() -> Result<Vec<Digested>> {
+  // (not where a binding's `\maketitle` queued its own creators since: Interspeech's late `\author[keys]{First}{Last}`)
+  let queued_creator = with_value(
+    "frontmatter_raw",
+    |v| matches!(v, Some(Stored::FrontmatterRaw(queue)) if queue.iter().any(|entry| entry.0 == "ltx:creator")),
+  );
+  let raw_author = take_raw_author().filter(|_| creator_name_words().is_empty() && !queued_creator);
+  let mut calls: Vec<Token> = Vec::new();
+  if let Some(value) = &raw_author {
+    calls.extend(mouth::tokenize_internal(r"\lx@add@authors@adaptive").unlist());
+    calls.push(T_BEGIN!());
+    calls.extend(value.unlist_ref().iter().copied());
+    calls.push(T_END!());
+    Info!(
+      "frontmatter",
+      "\\@author",
+      "The title page prints \\@author, which no \\author call set: it is handed on as the document's authors"
+    );
+  }
   if lookup_string("lx_offtable_stores").is_empty() || lookup_bool("lx_offtable_handed") {
-    return Ok(Vec::new());
+    return finish_store_calls(calls);
   }
   assign_value("lx_offtable_handed", true, Some(Scope::Global));
   let mut candidates = offtable_candidates();
@@ -6706,7 +6890,7 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
     }
   }
   if candidates.is_empty() {
-    return Ok(Vec::new());
+    return finish_store_calls(calls);
   }
   let (printed, typeset) = if lookup_bool("lx_sentinel_ran") {
     let mut typeset: FxHashSet<SymStr> = FxHashSet::default();
@@ -6752,9 +6936,8 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
           .map(|(name, ..)| name.as_str())
       })
     });
-  let mut has_creator = has_front_matter("ltx:creator");
+  let mut has_creator = has_front_matter("ltx:creator") || raw_author.is_some();
   let creator_words = creator_name_words();
-  let mut calls: Vec<Token> = Vec::new();
   let mut rows: Vec<Token> = Vec::new();
   for (_, (name, store, value)) in handed {
     let in_author = store.with_str(|cs| author_reads.contains(&cs));
@@ -6856,6 +7039,11 @@ fn hand_offtable_stores() -> Result<Vec<Digested>> {
     );
   }
   calls.extend(rows);
+  finish_store_calls(calls)
+}
+
+/// The store calls [`hand_offtable_stores`] made, digested (none: nothing).
+fn finish_store_calls(calls: Vec<Token>) -> Result<Vec<Digested>> {
   if calls.is_empty() {
     return Ok(Vec::new());
   }
@@ -7151,6 +7339,15 @@ fn is_definer(t: &Token) -> bool {
 /// inside a conditional (`\ifshowfoo\def\foo{…}\fi`: whether the body makes it depends on a test that is not run
 /// here — pdflatex leaves `\foo` undefined when the test is false).
 fn nested_definition_of(body: &[Token], target: Token) -> Option<Vec<Token>> {
+  nested_definitions_of(body, target)
+    .first()
+    .map(|&(from, _, past)| body[from..past].to_vec())
+}
+
+/// Every definition of `target` [`nested_definition_of`] reads in `body`, in order: where its prefix starts, where its
+/// definer stands and where it ends.
+fn nested_definitions_of(body: &[Token], target: Token) -> Vec<(usize, usize, usize)> {
+  let mut found = Vec::new();
   let mut conditional_depth = 0usize;
   for (i, t) in body.iter().enumerate() {
     if t.get_catcode() != Catcode::CS {
@@ -7196,9 +7393,31 @@ fn nested_definition_of(body: &[Token], target: Token) -> Option<Vec<Token>> {
     {
       from -= 1;
     }
-    return Some(body[from..past].to_vec());
+    found.push((from, i, past));
   }
-  None
+  found
+}
+
+/// The last definition of `target` in `body` before `at` still in force there (tex.web §1214, §282): a local one only
+/// where no group it stands in closes before `at` (`{\def\email{…}}\saved@title` leaves `\email` undefined there).
+fn scoped_definition_of(body: &[Token], at: usize, target: Token) -> Option<Vec<Token>> {
+  nested_definitions_of(&body[..at], target)
+    .into_iter()
+    .rfind(|&(from, i, past)| {
+      let global = body[from..i].contains(&T_CS!("\\global"))
+        || body[i].with_str(|s| matches!(s, "\\gdef" | "\\xdef"));
+      let mut depth = 0isize;
+      global
+        || body[past..at].iter().all(|t| {
+          match t.get_catcode() {
+            Catcode::BEGIN => depth += 1,
+            Catcode::END => depth -= 1,
+            _ => {},
+          }
+          depth >= 0
+        })
+    })
+    .map(|(from, _, past)| body[from..past].to_vec())
 }
 
 /// Whether `t` opens (`\if…`) or closes (`\fi`) a conditional: by its meaning, or, undefined, by an `\if` name (a
@@ -7275,7 +7494,11 @@ pub fn refused_environment_definition(token: &Token) -> bool {
     let name = if field == "creator" { "author" } else { field };
     envs.insert(0, (name.to_string(), true));
   }
+  // (a contact's line, as the API digests it or the frontmatter reads it, is printed by the class code that prints
+  // its store)
   class_body_definition(token, &envs)
+    || ((matches!(item.as_str(), "ltx:creator" | "ltx:contact") || reading_author_fields())
+      && store_printer_definition(token))
 }
 
 /// Whether `\begin` is a macro whose code, or the raw code it hands control to, defines `\@currenvir` (2.09's,
@@ -7349,13 +7572,172 @@ fn class_body_definition(token: &Token, envs: &[(String, bool)]) -> bool {
       break;
     }
   }
-  let Some(definition) = definition else {
-    return false;
-  };
+  definition.is_some_and(|definition| make_class_definition(token, definition))
+}
+
+/// Make `definition`, the class's own of `token`, where the call stands, and say whether `token` is now defined.
+fn make_class_definition(token: &Token, definition: Vec<Token>) -> bool {
   assign_value("lx_refused_environment_search", true, Some(Scope::Global));
   let made = with_origin(DefinitionOrigin::File, || digest(Tokens::new(definition)));
   assign_value("lx_refused_environment_search", false, Some(Scope::Global));
   made.is_ok() && lookup_meaning(token).is_some()
+}
+
+/// Define `token` as the class code that prints a rerouted contact setter's store defines it before the line prints:
+/// cccconf.cls:119-122's `\affiliation` fills `\@afflist`, which only its `\maketitle`'s `\saved@title` prints, and
+/// only `\keywords` calls that, after its own `\def\email` (:165-168; 1504.04240, 1505.00430, 2506.09623, 1905.10118).
+/// Searched upward from the store, at most 64 macros a raw file or the document made: each macro (or the definition
+/// nested in one) that reads it, then each macro calling one of those: each that prints the line must define it first,
+/// in scope ([`scoped_definition_of`]).
+fn store_printer_definition(token: &Token) -> bool {
+  let stores: Vec<Token> = IN_PLACE_CONTACT_SETTERS
+    .iter()
+    .flat_map(|(name, _)| contact_line_stores(&T_CS!(&s!("\\lx@class@contact@{name}"))))
+    .collect();
+  if stores.is_empty() {
+    return false;
+  }
+  let bodies: Vec<(Token, Tokens)> = current_meanings_where(|stored| match stored {
+    Stored::Expandable(defn) => matches!(
+      defn.get_origin(),
+      DefinitionOrigin::File | DefinitionOrigin::Document
+    ),
+    _ => false,
+  })
+  .into_iter()
+  .filter_map(|(key, stored)| match stored {
+    Stored::Expandable(defn) if with(key, |k| k.starts_with('\\')) => match defn.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => {
+        Some((T_CS!(&with(key, ToString::to_string)), body.clone()))
+      },
+      _ => None,
+    },
+    _ => None,
+  })
+  .collect();
+  // (what prints the line — a store, a definition nested in a macro, or a macro printing it, which the document calls
+  // when no macro does — and the macros searched so far; every printer that runs must define `token` first)
+  let mut printed: VecDeque<(Token, bool)> = stores.into_iter().map(|t| (t, false)).collect();
+  let mut seen: Vec<Token> = Vec::new();
+  let mut definition = None;
+  while let Some((read, document_called)) = printed.pop_front() {
+    let mut called = false;
+    for (cs, body) in &bodies {
+      if seen.len() >= 64 {
+        return false;
+      }
+      let body = body.unlist_ref();
+      let Some(at) = body.iter().position(|t| *t == read) else {
+        continue;
+      };
+      // (a writer of the store, the setter's own append, prints nothing)
+      if written_texts(body)
+        .iter()
+        .any(|(target, _)| *target == read)
+        || assigns_register(body, &read)
+      {
+        continue;
+      }
+      called = true;
+      // (a definition the macro makes that holds the read prints it where that definition is called)
+      if let Some(nested) = nested_definee_holding(body, at) {
+        if !seen.contains(&nested) {
+          seen.push(nested);
+          printed.push_back((nested, false));
+        }
+        continue;
+      }
+      if seen.contains(cs) {
+        continue;
+      }
+      seen.push(*cs);
+      match scoped_definition_of(body, at, *token) {
+        Some(made) => {
+          definition.get_or_insert(made);
+        },
+        None => printed.push_back((*cs, true)),
+      }
+    }
+    // (a printer no macro calls is the document's own call: it prints the line with `token` undefined)
+    if document_called && !called {
+      return false;
+    }
+  }
+  definition.is_some_and(|made| make_class_definition(token, made))
+}
+
+/// The stores a rerouted contact setter's class copy (`\lx@class@contact@<name>`) writes its line to: the macros and
+/// the token registers whose written text holds its last argument (cccconf.cls:119 `\@afflist=\expandafter{… #2 …}`).
+fn contact_line_stores(class_copy: &Token) -> Vec<Token> {
+  let Some(Stored::Expandable(defn)) = lookup_meaning(class_copy) else {
+    return Vec::new();
+  };
+  let (Some(ExpansionBody::Tokens(body)), Some(params)) =
+    (defn.get_expansion(), defn.get_parameters())
+  else {
+    return Vec::new();
+  };
+  let arg = params.get_parameters().len();
+  let body = body.unlist_ref();
+  let holds_arg = |text: &[Token]| {
+    text
+      .iter()
+      .any(|t| t.get_catcode() == Catcode::ARG && t.with_str(|s| s == arg.to_string()))
+  };
+  let mut stores: Vec<Token> = written_stores(body, Some(arg))
+    .into_iter()
+    .filter_map(|(store, holds)| holds.then_some(store))
+    .collect();
+  for (i, t) in body.iter().enumerate() {
+    if let Some(open) = register_assignment_text(body, i)
+      && tokens_group_end(body, open).is_some_and(|past| holds_arg(&body[open..past]))
+      && !stores.contains(t)
+    {
+      stores.push(*t);
+    }
+  }
+  stores
+}
+
+/// Where `body[i]`, a token register, is assigned (`\X=`, `\X{`, past `\expandafter`s): the index of the text's open
+/// brace (tex.web §1226).
+fn register_assignment_text(body: &[Token], i: usize) -> Option<usize> {
+  let toks = matches!(lookup_meaning(&body[i]), Some(Stored::Register(ref r))
+    if matches!(r.register_type, RegisterType::Tokens));
+  if !toks {
+    return None;
+  }
+  let mut k = skip_spaces(body, i + 1);
+  if body.get(k) == Some(&T_OTHER!("=")) {
+    k = skip_spaces(body, k + 1);
+  }
+  while body.get(k) == Some(&T_CS!("\\expandafter")) {
+    k = skip_spaces(body, k + 1);
+  }
+  body
+    .get(k)
+    .is_some_and(|t| t.get_catcode() == Catcode::BEGIN)
+    .then_some(k)
+}
+
+/// Does `body` assign the token register `register` ([`register_assignment_text`])?
+fn assigns_register(body: &[Token], register: &Token) -> bool {
+  (0..body.len()).any(|i| body[i] == *register && register_assignment_text(body, i).is_some())
+}
+
+/// The control sequence a definition in `body` defines (`\def\X{…}`, any [`is_definer`]) whose replacement text holds
+/// position `at`.
+fn nested_definee_holding(body: &[Token], at: usize) -> Option<Token> {
+  body[..at].iter().enumerate().rev().find_map(|(i, t)| {
+    if !is_definer(t) {
+      return None;
+    }
+    let j = skip_spaces(body, i + 1);
+    let definee = body.get(j).filter(|d| d.get_catcode() == Catcode::CS)?;
+    let open = (j + 1..body.len()).find(|&k| body[k].get_catcode() == Catcode::BEGIN)?;
+    let past = tokens_group_end(body, open)?;
+    (open < at && at < past).then_some(*definee)
+  })
 }
 
 /// The table's keywords setters that the class's (or the document's) abstract defines for its body and the kernel's
@@ -7556,6 +7938,7 @@ fn glue_end(body: &[Token], i: usize) -> Option<usize> {
       .get(k)
       .filter(|t| matches!(t.get_catcode(), Catcode::OTHER | Catcode::LETTER))
       .and_then(|t| t.with_str(|s| s.chars().next()))
+      .map(|c| c.to_ascii_lowercase())
   };
   let dimen = |mut k: usize, fil: bool| -> Option<usize> {
     k = skip_spaces(body, k);
@@ -7599,11 +7982,14 @@ fn glue_end(body: &[Token], i: usize) -> Option<usize> {
     k += 1;
   }
   k = dimen(k, false)?;
-  for keyword in ["plus", "minus"] {
+  // (the keywords in either case, tex.web §407 scan_keyword, or latex.ltx's macros for them, `\@plus`)
+  for (keyword, spelled) in [("plus", "\\@plus"), ("minus", "\\@minus")] {
     let j = skip_spaces(body, k);
     let word: String = (j..j + keyword.len()).filter_map(ch).collect();
     if word == keyword {
       k = dimen(j + keyword.len(), true)?;
+    } else if body.get(j).is_some_and(|t| means_one_of(t, &[spelled])) {
+      k = dimen(j + 1, true)?;
     }
   }
   Some(k)

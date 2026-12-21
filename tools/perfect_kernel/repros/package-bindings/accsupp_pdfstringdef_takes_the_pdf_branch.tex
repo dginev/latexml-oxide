@@ -1,0 +1,21 @@
+% witness: 2611.18145 (main.tex:137-139,162-164: an ActualText whose TeX branch is a robust `\BeginAccSupp` command)
+% oracle:  pdflatex 0 errors; "Obaleth: a title" (hyperref.sty:386-570 `\pdfstringdef` expands under `\Hy@pdfstringtrue`,
+%          `\texorpdfstring` its PDF branch, :777-782; accsupp.sty:319-325 `\edef`s the result)
+% engines: rust MAIN1417 = Fatal:Timeout:PushbackLimit, empty document (hyperref_sty.rs `\pdfstringdef` was `\gdef#1{#2}`:
+%          accsupp's `\edef` met `\BeginAccSupp` inside `\BeginAccSupp`); Perl 0.8.8 out of memory (hyperref.sty.ltxml:401 `\def`)
+% expect:  0 errors, 0 warnings; the text once, in small caps
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST: `\pdfstringdef` is `\lx@pdfstringdef`, OXIDIZED_DESIGN_DIVERGENCES #824)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<p><text font="smallcaps">Obaleth</text>: a title</p>`
+% row:     count 1 `Obaleth`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{accsupp}
+\DeclareRobustCommand{\toolnamesc}{\BeginAccSupp{method=escape,ActualText=Obaleth}\textsc{Obaleth}\EndAccSupp{}}
+\newcommand{\toolname}{\texorpdfstring{\toolnamesc}{Obaleth}}
+\DeclareRobustCommand{\abactual}[1]{\BeginAccSupp{method=pdfstringdef,unicode,ActualText={#1}}{#1}\EndAccSupp{}}
+\begin{document}
+\abactual{\toolname: a title}
+\end{document}

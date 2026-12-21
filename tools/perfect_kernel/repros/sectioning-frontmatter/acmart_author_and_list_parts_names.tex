@@ -1,0 +1,15 @@
+% witness: the run-336 fidelity audit's 16 merged-author papers (1010.1318, 2401.14196, 0908.0757, cs9810005, ...):
+%          a creator holding several people was a silent loss — status OK, nothing logged
+% oracle:  pdflatex 0 errors: "ANN ABLE AND BOB BAKER, Univ A, Country" (acmart wants one \author per author but
+%          prints the list as written); Perl 0 errors, one creator "Ann Able and Bob Baker" (acmart.cls.ltxml:89)
+% engines: rust (63d) one creator, 0 errors (silent); 63e-24cb901038d one creator + Error:frontmatter:merged_creators
+% expect:  two creators, each with the Univ A affiliation, 0 errors: the word "and" parts names as the kernel's list
+%          reader parts them (REGTAILFM; formerly `author_merged_names_are_an_error.tex`)
+% status:  RED (63d) -> GREEN (63e: the Error) -> GREEN (REGTAILFM: two creators)
+\documentclass{acmart}
+\begin{document}
+\title{T}
+\author{Ann Able and Bob Baker}
+\affiliation{\institution{Univ A}\country{Country}}
+\maketitle
+\end{document}

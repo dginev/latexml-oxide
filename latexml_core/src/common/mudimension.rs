@@ -39,7 +39,17 @@ impl fmt::Display for MuDimension {
     write!(f, "{}", fixedformat(self.0, self.unit()))
   }
 }
-impl Object for MuDimension {}
+/// Perl `Common/Number.pm` `revert` (`ExplodeText($self->toString)`) and `beDigested` (itself): `\mspace{1.5mu}`.
+impl Object for MuDimension {
+  fn revert(&self) -> crate::Result<crate::tokens::Tokens> {
+    Ok(crate::tokens::Tokens::new(crate::ExplodeText!(
+      &self.to_string()
+    )))
+  }
+  fn be_digested(self) -> crate::Result<crate::Digested> {
+    Ok(crate::definition::register::RegisterValue::MuDimension(self).into())
+  }
+}
 
 impl MuDimension {
   pub fn new_spec(spec: &str) -> Self {

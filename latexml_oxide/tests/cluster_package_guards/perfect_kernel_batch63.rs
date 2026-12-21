@@ -529,35 +529,30 @@ fn author_authblk_labelled_list_splits() {
   );
 }
 
-/// 63e: an author holding two names is a loss the document cannot show — LaTeX typesets two people, the XML has one —
-/// so it is an error (`Error:frontmatter:merged_creators`), once per such author. acmart's `\author` is one author by
-/// the class's contract, so the list stays as written and is reported (the run-336 fidelity audit's 16 silent
-/// merged-author papers). Repro sectioning-frontmatter/author_merged_names_are_an_error.
+/// 63e, revised by REGTAILFM: acmart's `\author{Ann Able and Bob Baker}` prints two people on one line (acmart wants
+/// one `\author` per author, but prints the list as written), so the word "and" parts names as the kernel's list
+/// reader parts them: two creators, each with the affiliation, and no `merged_creators` Error (63e kept one creator
+/// and reported it; the run-336 fidelity audit's 16 silent merged-author papers). Repro
+/// sectioning-frontmatter/acmart_author_and_list_parts_names.
 #[test]
-fn author_merged_names_are_an_error() {
+fn acmart_author_and_list_parts_names() {
   let (log, xml) = latexml::util::test::convert_with(
     include_str!(
-      "../../../tools/perfect_kernel/repros/sectioning-frontmatter/author_merged_names_are_an_error.tex"
+      "../../../tools/perfect_kernel/repros/sectioning-frontmatter/acmart_author_and_list_parts_names.tex"
     ),
     Some("ar5iv.sty"),
   );
-  assert_eq!(super::perfect_kernel_batch46::error_count(&log), 1, "{log}");
+  assert_eq!(super::perfect_kernel_batch46::error_count(&log), 0, "{log}");
   assert_eq!(
     super::perfect_kernel_batch46::warning_count(&log),
     0,
     "{log}"
   );
-  assert!(
-    log
-      .lines()
-      .any(|l| l.starts_with("Error:frontmatter:merged_creators")
-        && l.contains("Ann Able and Bob Baker")),
-    "{log}"
-  );
   assert_eq!(
     super::perfect_kernel_batch61::creators_of(&xml),
     [
-      "<creator role=\"author\"><personname>Ann Able and Bob Baker</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text class=\"ltx_affiliation_institution\" xml:id=\"id1\">Univ A</text>, <text class=\"ltx_affiliation_country\" xml:id=\"id2\">Country</text></contact></creator>"
+      "<creator role=\"author\"><personname>Ann Able</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text class=\"ltx_affiliation_institution\" xml:id=\"id1\">Univ A</text>, <text class=\"ltx_affiliation_country\" xml:id=\"id2\">Country</text></contact></creator>",
+      "<creator before=\" and \" role=\"author\"><personname>Bob Baker</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><text class=\"ltx_affiliation_institution\" xml:id=\"id3\">Univ A</text>, <text class=\"ltx_affiliation_country\" xml:id=\"id4\">Country</text></contact></creator>"
     ],
     "{xml}"
   );

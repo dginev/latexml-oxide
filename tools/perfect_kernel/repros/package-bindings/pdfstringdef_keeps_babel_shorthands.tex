@@ -1,0 +1,21 @@
+% witness: none (synthetic; LOOP423REST review r1, probe hsde2.tex)
+% requires: ngerman.ldf
+% oracle:  pdflatex 0 errors; "[Größe „x“ a b] [Straße]": hyperref.sty:1440-1445 `\string`s an active character
+%          left unexpanded, and its PD1/PU encoding of babel's `"` shorthands prints them as babel typesets them
+% engines: rust LOOP423RESTr1 = `[Gr"o"se "‘x"’ a b] [Stra"se]` (the string made text); MAIN1417 = pdflatex's
+% expect:  0 errors, 0 warnings; `\pdfstringdef` keeps an active character as its token, which babel typesets
+% status:  RED (LOOP423RESTr1) -> GREEN (LOOP423REST r2: `pdf_string_tokens`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<p>[Größe „x“ a b]</p>`
+% row:     has `<p>[Straße]</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{hyperref}
+\begin{document}
+\pdfstringdef\x{Gr"o"se "`x"' a~b}[\x]
+
+\pdfstringdef\y{Stra"se}[\y]
+\end{document}

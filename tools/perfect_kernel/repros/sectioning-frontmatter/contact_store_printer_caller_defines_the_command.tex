@@ -1,0 +1,31 @@
+% A rerouted contact setter's line is printed where the class prints its store: cccconf.cls:119-122 fills `\@afflist`,
+% which only its `\maketitle`'s `\saved@title` prints, called by `\keywords` after its own `\def\email` (:165-168), so
+% the line's `\email` is the class's there (OD #647's class-local search, the store's printers and their callers).
+% witness: 1504.04240, 1505.00430, 2506.09623, 1905.10118
+% oracle:  pdflatex 0 errors: "Univ A, Town", "E-mail: ann@a.org"; Perl 0 errors (the class is not
+%          read: OmniBus's own `\email`, `\keywords`)
+% engines: rust base 24cb901038d Error:undefined:\email (the contact "Univ A, Town\email ann@a.org")
+% expect:  0 errors, 0 warnings; the e-mail a contact of its own
+% status:  RED (24cb901038d) -> GREEN (REGTAILFM)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<contact name="Affiliation: " role="affiliation">Univ A, Town</contact>`
+% row:     has `<contact name="E-mail: " role="email">ann@a.org</contact>`
+\begin{filecontents*}[overwrite]{cccmini.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{cccmini}
+\LoadClass{article}
+\newtoks\@afflist
+\newcommand\affiliation[2][]{\@afflist=\expandafter{\the\@afflist\par #2\par}}
+\def\maketitle{\def\saved@title{\begin{center}\@title\par\@author\par\the\@afflist\end{center}}}
+\def\keywords#1{\def\email##1{\unskip\\E-mail: {##1}}\saved@title\par Key Words: #1\par}
+\end{filecontents*}
+\documentclass{cccmini}
+\title{T}
+\author{Ann Author, Bob Brown}
+\affiliation{Univ A, Town\email{ann@a.org}}
+\begin{document}
+\maketitle
+\keywords{alpha, beta}
+Text.
+\end{document}

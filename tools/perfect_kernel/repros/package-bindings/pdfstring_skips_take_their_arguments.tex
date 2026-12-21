@@ -1,0 +1,27 @@
+% witness: none (synthetic; LOOP423REST review r1, probes sp2.tex and hsp.tex)
+% oracle:  pdflatex 0 errors; the PDF strings (pdfinfo, the `\376\377` string typeset) "a b c de1cmfg hij", "a b c de",
+%          "abc d e": hyperref.sty:1416-1437 `\HyPsd@CheckCatcodes` reads a `\kern`'s, `\hskip`'s, `\penalty`'s
+%          argument as TeX does and (:1486-1509) puts one space for a kern or skip over 1ex once the string has begun,
+%          nothing for a penalty or a smaller one ("Token not allowed … replaced by space" / "removed")
+% engines: rust LOOP423RESTr1 = the arguments leak as text ("[a2emb.5em c1em d2pt e1cmf-100 g hij]", pdftitle
+%          "a2emb.5em c1em d2pt e"); MAIN1417 typeset the spacing in `\pdfstringdef`'s, leaked them in `\hypersetup`'s
+% expect:  0 errors, 0 warnings; the strings as pdflatex's
+% status:  RED (LOOP423RESTr1) -> GREEN (LOOP423REST r2: `pdf_string_skip`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<p>S[a b c de1cmfg hij]</p>`
+% row:     has `<p>R[a b]</p>`
+% row:     has `<rdf about="" content="a b c de" property="dcterms:title"/>`
+% row:     has `<rdf about="" content="abc d e" property="dcterms:subject"/>`
+\documentclass{article}
+\usepackage{hyperref}
+\hypersetup{pdftitle={a\qquad b\enspace c\hskip 1em d\kern2pt e},
+  pdfsubject={a\penalty-100 b\kern 3pt c\quad d\hskip 1em plus 1fil e}}
+\newdimen\mydim \mydim=1cm
+\let\mykern\kern
+\begin{document}
+\pdfstringdef\xs{a\qquad b\enspace c\hskip 1em d\kern2pt e\vspace{1cm}f\penalty-100 g\hspace*{3pt}h\thinspace i\hfill j}S[\xs]
+
+\pdfstringdef\xr{\quad a\mykern\mydim b\kern 1ex}R[\xr]
+\end{document}

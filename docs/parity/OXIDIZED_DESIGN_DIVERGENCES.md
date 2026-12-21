@@ -5066,6 +5066,16 @@ next_sectioning_unit_in_an_item_is_a_sibling}`, `perfect_kernel_batch64::{sectio
 section_in_margin_list_keeps_bibliography}`; repros sectioning-frontmatter/section_in_list_item_inline_block,
 section_in_margin_list_keeps_bibliography.
 
+**In an abstract (REGTAILST).** A `\section`, `\subsection` or `\subsubsection` that meets `ltx:abstract` — from a
+`{…}` group, which does not end the abstract (`{\bfseries\section*{Abstract}}`, IEEEtran's shape), or a level-2/3 unit,
+which no heading gate closes — opens the block in the abstract, as a `{center}` there already did; one after a run-in
+`\paragraph` in the abstract first closes it. Perl errs `<ltx:section> isn't allowed in <ltx:abstract>` and nests it. The
+`\paragraph` itself still goes in as it is (2311.06870). A starred `\section*` that is the first content of a
+`\begin{abstract}` or of a document's one `\abstract{…}` stays there too, in the block, instead of closing the abstract
+(DG 2026-12-20, ABSSTARHEAD; 1507.08575; after an earlier `\abstract`, row ABSMULTIHOOK). Repros sectioning-frontmatter/abstract_heading_in_a_group_opens_a_sectional_block,
+ieeetran_abstract_heading_in_a_group_opens_a_sectional_block, abstract_heading_after_a_paragraph_heading_closes_it,
+abstract_starred_first_heading_stays_in_the_abstract.
+
 ### 190. Math content in a ref-family element auto-opens an inline `ltx:Math` (Perl: schema error)
 
 **Perl behavior**: `TeX_Math.pool.ltxml:42` autoOpens only `ltx:XMText`, so a
@@ -9284,6 +9294,14 @@ assigns the name; a group-local reassignment clears it for good); the origins `d
   `\title[\shorttitle]{…}` alias `\@shorttitle` to itself (Fatal `Timeout:Recursion`: 1105.4905, 0909.2464; pdflatex and
   Perl 0). Guard `perfect_kernel_batch66d::shorttitle_is_the_documents_own`; repro
   `sectioning-frontmatter/shorttitle_newcommand_by_document`.
+  sect07.rs's `\thesubequation` (Perl latex_constructs.pool.ltxml:1919; latex.ltx has none) is a `Stub` too
+  (LOOP423REST): subeqn.sty's `\newcommand{\thesubequation}{\themainequation\alph{equation}}`, inlined by gr-qc0309110,
+  defines it, where the refusal left its `\let\theequation\thesubequation` a loop (`Timeout:PushbackLimit`; Perl out of
+  memory). amsmath's, subeqn's and RevTeX's sub-numbering renumber `equation` and never read it; the IEEEeqnarray
+  binding steps the kernel's counter but formats it through `\theIEEEsubequation` (IEEEtrantools.sty:1322-1325,
+  `\c@IEEEsubequation` that register). Repros `cross-references/thesubequation_newcommand_defines_it`,
+  `cross-references/thesubequation_newcommand_beside_amsmath_subequations`,
+  `cross-references/ieeeeqnarray_subnumbers_ignore_the_documents_thesubequation`.
 - **mn2e's journal abbreviations** (ex-#513, Perl: none). Two mn2e.cls copies stamped "2001/02/06 v2.2" differ (the
   1574-line copy defines none; a 1695-line copy plain `\def`s; the 1696-line copy on `\ref@jnl`; another on `\reff@jnl`):
   the binding reads the shipped copy's one-line definitions and their `@` helpers (Latin-1, `\iffalse` blocks skipped); no
@@ -13471,7 +13489,14 @@ the identity gives "YuliyaMishura", and the initials glue on: 1508.02842's creat
 67int15 had "Yu.<ERROR>YuliyaMishura"). The kernel's own author markup for a refused `\author` (OmniBus's `\inits`,
 `\snm`, … : #444) is defined before and stands. Repro class-bindings/vmsta/vmsta_name_parts; guard
 `perfect_kernel_batch68v::batch68v_vmsta_author_name_parts`. The vmsta paragraph's name parts are now #789's (vmsta's
-`\fnm`/`\snm`/`\inits` as its title page prints them).
+`\fnm`/`\snm`/`\inits` as its title page prints them). A contact line that a rerouted setter (#936) writes to a
+store is printed by the class code that prints the store, so while a creator or contact is digested or read (`reading_author_fields`)
+the macros printing the store — one reading it, or the definition nested in one that holds it — and their callers are
+searched upward too, at most 64 (`store_printer_definition`); the command is defined only when every printer that runs (a
+caller, else the macro itself, the document's call) defines it before that read or call, in scope there
+(`scoped_definition_of`: not in a brace group closed before it, unless `\global`): cccconf.cls:119-122, :129-150, :165-168,
+whose `\keywords` defines `\email` before it calls `\saved@title` (1504.04240, 1505.00430, 2506.09623, 1905.10118).
+Repros sectioning-frontmatter/contact_store_printer_*.
 
 ### 648. A refused class setter's replay keeps what it defines locally, as the setter would where it is called
 
@@ -15201,6 +15226,14 @@ bypassed under raw loading; the class's `\@maketitle` never runs under the locke
   (`store_lines_among`; the other readers of `store_lines` keep the innermost group). The class
   prints its title and names bare, so an unlabelled store stays where the deposit typesets it (SelfArx `\PaperTitle`,
   2011.01685), as one glued to its text (fundam `FI-\@publyear`, 2006.07415) or read by its `\title`/`\author`/`\@author`.
+- *A raw `\@author`* (AUTHGDEF): `\author{X}` is `\gdef\@author{X}` (latex.ltx:17213), so a `\@author` a class or the
+  document fills itself, at a `\maketitle` whose creators have no name, unstamped by the kernel `\author`, neither blank
+  nor LaTeX's default, printed by the title-page reading and holding a word the document writes and no loaded class or
+  package file does (else a placeholder, kept out, the ruling pending), is handed to the adaptive author reader with
+  the off-table stores (`note_raw_author`); top-level tabulars only horizontal space parts (`\hskip`'s glue read as
+  tex.web §461 does, `\vspace` a `\vadjust` there) read as LaTeX's `\and` (latex.ltx:17219-17222; ismir.sty
+  `\twoauthors`, 2211.08141), a `\break` between them as a line (latex.ltx:9264-9268). Perl empties it unread. Guard
+  `perfect_kernel_batchauthgdef::raw_author_rows`.
 - *Page furniture* (FURN): a one-shot eso-pic overlay is the title page's picture (`eso_pic_sty.rs`; formerly #413);
   textpos blocks are placed where written (`textpos_sty.rs`; formerly #416); a copyright line only a page foot prints
   is a frontmatter note (formerly #432).
@@ -16213,6 +16246,20 @@ the group lets them unlocked, the lock restored when the primitive returns. Resi
 `pdftitle={\title}` ("Argument of \author has an extra }": 15 in all for both under article, 15 for `pdftitle` alone
 under authblk) and this is silent, as Perl and 0.8.0 were. Guard
 `perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
+The public `\pdfstringdef\cs{…}` is `\lx@pdfstringdef` too (LOOP423REST; Perl `\def#1{#2}`, hyperref.sty.ltxml:401, ours
+before `\gdef`), its group setting `\Hy@pdfstringtrue` (:530): accsupp.sty:319-325 `\edef`s an `ActualText` so made, and
+met the robust `\BeginAccSupp` of `\texorpdfstring`'s TeX branch, a loop to `Timeout:PushbackLimit` (2611.18145; Perl
+out of memory). Then only the string's characters and spaces are kept, as `\HyPsd@CheckCatcodes` keeps them (:571-576,
+:1411-1527; the filter `\hypersetup`'s strings share), unreported where hyperref warns "Token not allowed":
+`\pdfstringdef\x{$x^2+\alpha$}` prints "x2+", as pdflatex does less hyperref's PDF encoding; the group makes
+`\textcolor` and `\href` their text and a positive `\hspace` a space (:484, :513, :517); a `\kern`, `\hskip` or
+`\penalty` takes its argument as TeX reads it, a kern or skip over 1ex once the string has begun one space (:1416-1437,
+:1486-1509; `a\qquad b\kern2pt c\penalty-100 d` "a bcd"). `\pdfstringdef` keeps an active character as its token, so
+babel's shorthands typeset (`Gr"o"se` "Größe"); the cost: an active character `\let` to a letter, or a `\protected`
+active macro, prints its meaning where hyperref `\string`s it (`\let Y=b`: "b", pdflatex "Y"); `\hypersetup` takes the
+character. Repros `package-bindings/accsupp_pdfstringdef_takes_the_pdf_branch`,
+`package-bindings/pdfstringdef_keeps_only_characters`, `package-bindings/pdfstring_skips_take_their_arguments`,
+`package-bindings/pdfstringdef_keeps_babel_shorthands`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
 

@@ -1,0 +1,29 @@
+% Sibling of `contact_store_printer_caller_defines_the_command.tex`: the class's title-page macro defines `\email`
+% itself before it prints the rerouted setter's store (`\def\saved@title{\def\email####1{…}…\the\@afflist}`). Not
+% this search's shape: the frontmatter reads the title page's own e-mail command (`own_email_properties`), and the
+% line splits at its comma, "Town" glued to the address. Catalog only, no guard (REGTAILFM SYNC note).
+% witness: 1504.04240 (the caller form)
+% oracle:  pdflatex 0 errors: "Univ A, Town", "E-mail: ann@a.org"; Perl 0 errors (the class is not
+%          read: OmniBus's own `\email`)
+% engines: rust base 24cb901038d and REGTAILFM 0 errors: affiliation "Univ A", e-mail "Townann@a.org"
+% expect:  0 errors, 0 warnings; affiliation "Univ A, Town", e-mail "ann@a.org"
+% status:  RED (24cb901038d, REGTAILFM)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{cccself.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{cccself}
+\LoadClass{article}
+\newtoks\@afflist
+\newcommand\affiliation[2][]{\@afflist=\expandafter{\the\@afflist\par #2\par}}
+\def\maketitle{\def\saved@title{\def\email####1{\unskip\\E-mail: {####1}}%
+  \begin{center}\@title\par\@author\par\the\@afflist\end{center}}}
+\def\keywords#1{\saved@title\par Key Words: #1\par}
+\end{filecontents*}
+\documentclass{cccself}
+\title{T}
+\author{Ann Author, Bob Brown}
+\affiliation{Univ A, Town\email{ann@a.org}}
+\begin{document}
+\maketitle
+\keywords{alpha, beta}
+Text.
+\end{document}

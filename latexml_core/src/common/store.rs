@@ -68,7 +68,7 @@ pub enum Stored {
   /// atomic data (Clone)
   String(SymStr),
   /// atomic data (Copy)
-  Charcode(u16),
+  Charcode(u32),
   /// atomic data (Copy)
   /// note that we currently work with 64-bit integers
   Int(i64),

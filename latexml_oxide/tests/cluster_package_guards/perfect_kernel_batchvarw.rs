@@ -143,7 +143,7 @@ fn varwidth_html_follows_its_content() {
     t1.contains("scale(0.746886650944443,0.746886650944443)"),
     "{t1}"
   );
-  for (cell, width) in [(1, "64.5pt"), (2, "40.5pt"), (3, "53.1pt"), (4, "187.4pt")] {
+  for (cell, width) in [(1, "64.5pt"), (2, "43.3pt"), (3, "53.1pt"), (4, "187.4pt")] {
     let style = format!(r#"style="--ltx-box-width:{width};width:max-content;max-width:345.0pt;""#);
     assert!(
       t1.contains(&format!(

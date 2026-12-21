@@ -1,0 +1,18 @@
+% witness: synthetic (MSPACEWIDTH): a constructor's mu argument (`\lx@padded[MuDimension]{MuDimension}{}`,
+%          Base_XMath.pool.ltxml:197) is digested as its value
+% oracle:  Perl 0 errors, `x` lpadding 1.0mu rpadding 2.0mu, `y` rpadding 3.0mu (getArg(1), getArg(2)); pdflatex n/a
+%          (`\lx@padded` is LaTeXML's own)
+% engines: rust 6ee4deea28d = Fatal "Was it really intended to digest? … MuDimension(65536)"; with digesting alone,
+%          get_arg(0)/get_arg(1) put the optional 1mu as the rpadding and lost the lpadding
+% expect:  0 errors; each padding in pt (1mu = 0.55554pt at 10pt, the binding's conversion)
+% status:  RED -> GREEN (MSPACEWIDTH)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="italic" lpadding="0.55554pt" role="UNKNOWN" rpadding="1.11108pt">x</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN" rpadding="1.66663pt">y</XMTok>`
+\documentclass{article}
+\begin{document}
+\makeatletter
+$a\lx@padded[1mu]{2mu}{x}b$ $a\lx@padded{3mu}{y}b$
+\end{document}

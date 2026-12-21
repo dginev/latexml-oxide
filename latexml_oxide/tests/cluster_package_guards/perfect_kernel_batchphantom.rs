@@ -171,9 +171,9 @@ const BESIDE_A_QUAD: &str = include_str!(
 );
 
 /// A phantom beside a `\quad` (`filter_hints_beside`), witness astro-ph0111392: a failed parse keeps the phantoms as
-/// padding, the quad's width with theirs (A lpadding 17.8pt, B rpadding 15.7pt, as INT081C); a parsed one keeps the
-/// quad its neighbour's padding, never a PUNCT (C). Red (PHANTOM round 2): A 7.8pt, B and C a PUNCT quad. The two
-/// warnings are A's and B's unparsed math (the lone `\biggr]`).
+/// padding, the quad's width with theirs (A lpadding 23.3pt, its `{}={}` TeX's 13.33pt; B rpadding 15.7pt, as INT081C);
+/// a parsed one keeps the quad its neighbour's padding, never a PUNCT (C). Red (PHANTOM round 2): A 7.8pt, B and C a
+/// PUNCT quad. The two warnings are A's and B's unparsed math (the lone `\biggr]`).
 #[test]
 fn phantom_beside_a_quad_is_padding() {
   let (log, xml) = convert_with(BESIDE_A_QUAD, Some("ar5iv.sty"));
@@ -182,7 +182,7 @@ fn phantom_beside_a_quad_is_padding() {
     &xml,
     "Math",
     &["xml:id=\"p1.m1\""],
-    r#"<Math class="ltx_math_unparsed" mode="inline" tex="\phantom{{}={}}\quad{}+c\biggr]" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMTok lpadding="17.8pt" meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">c</XMTok><XMTok fontsize="210%" role="CLOSE" stretchy="false">]</XMTok></XMath></Math>"#,
+    r#"<Math class="ltx_math_unparsed" mode="inline" tex="\phantom{{}={}}\quad{}+c\biggr]" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMTok lpadding="23.3pt" meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">c</XMTok><XMTok fontsize="210%" role="CLOSE" stretchy="false">]</XMTok></XMath></Math>"#,
   );
   assert_element(
     &xml,
@@ -383,6 +383,8 @@ fn phantom_between_items_in_a_row_is_its_sibling() {
       r#"<math id="p6.m3" class="ltx_Math" alttext="\Bigl(\vphantom{\int}x\Bigr)" display="inline" intent=":literal"><semantics><mrow><mo maxsize="1.600em" minsize="1.600em">(</mo><mpadded style="width:0pt;" width="0pt"><mphantom><mo lspace="0em" rspace="0em">∫</mo></mphantom></mpadded><mi>x</mi><mo maxsize="1.600em" minsize="1.600em">)</mo></mrow><annotation-xml encoding="MathML-Content"><ci>𝑥</ci></annotation-xml></semantics></math>"#,
     ),
   ]);
+  // A `\frac` phantom is TeX's width, 6.38612pt with a null delimiter each side (OD 1508; Perl 3.98613pt), and Perl's
+  // fracSizer height and depth, 6.76666pt + 2.25555pt (TeX 8.44843pt + 3.44841pt).
   let xml = between_items_xml();
   assert_elements(&xml, "Math", "xml:id", &[
     (
@@ -391,7 +393,7 @@ fn phantom_between_items_in_a_row_is_its_sibling() {
     ),
     (
       "p3.m1",
-      r#"<Math mode="inline" tex="\left(\phantom{\frac{1}{2}}\right)" text="list@()" xml:id="p3.m1"><XMath xml:id="p3.m1.1"><XMDual xml:id="p3.m1.1.1"><XMApp xml:id="p3.m1.1.1.1"><XMTok meaning="list"/></XMApp><XMWrap xml:id="p3.m1.1.1.2"><XMTok role="OPEN" stretchy="true">(</XMTok><XMHint depth="0.0pt" height="4.5pt" name="phantom" width="8.0pt" xml:id="p3.m1.1.1.2.2"><XMApp xml:id="p3.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint><XMTok role="CLOSE" stretchy="true">)</XMTok></XMWrap></XMDual></XMath></Math>"#,
+      r#"<Math mode="inline" tex="\left(\phantom{\frac{1}{2}}\right)" text="list@()" xml:id="p3.m1"><XMath xml:id="p3.m1.1"><XMDual xml:id="p3.m1.1.1"><XMApp xml:id="p3.m1.1.1.1"><XMTok meaning="list"/></XMApp><XMWrap xml:id="p3.m1.1.1.2"><XMTok role="OPEN" stretchy="true">(</XMTok><XMHint depth="3.4pt" height="8.4pt" name="phantom" width="6.4pt" xml:id="p3.m1.1.1.2.2"><XMApp xml:id="p3.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint><XMTok role="CLOSE" stretchy="true">)</XMTok></XMWrap></XMDual></XMath></Math>"#,
     ),
     (
       "p6.m1",
@@ -450,7 +452,7 @@ fn phantom_beside_an_operand_joins_it_in_an_xmarg() {
   assert_elements(&xml, "Math", "xml:id", &[
     (
       "p7.m1",
-      r#"<Math mode="inline" tex="a\vphantom{\frac{1}{2}}b" text="a * b" xml:id="p7.m1"><XMath xml:id="p7.m1.1"><XMApp xml:id="p7.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMArg xml:id="p7.m1.1.1.2"><XMTok font="italic" role="UNKNOWN">a</XMTok><XMHint depth="0.0pt" height="4.5pt" name="vphantom" xml:id="p7.m1.1.1.2.2"><XMApp xml:id="p7.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint></XMArg><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
+      r#"<Math mode="inline" tex="a\vphantom{\frac{1}{2}}b" text="a * b" xml:id="p7.m1"><XMath xml:id="p7.m1.1"><XMApp xml:id="p7.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMArg xml:id="p7.m1.1.1.2"><XMTok font="italic" role="UNKNOWN">a</XMTok><XMHint depth="3.4pt" height="8.4pt" name="vphantom" xml:id="p7.m1.1.1.2.2"><XMApp xml:id="p7.m1.1.1.2.2.1"><XMTok mathstyle="text" meaning="divide" role="FRACOP"/><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMHint></XMArg><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
     ),
     (
       "p8.m1",
@@ -672,7 +674,7 @@ fn phantom_of_an_operator_between_empty_groups_keeps_its_spacing() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_elements(&xml, "Math", "xml:id", &[(
     "p1.m1",
-    r#"<Math mode="inline" tex="a\phantom{{}={}}b" text="a * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMArg xml:id="p1.m1.1.1.2"><XMTok font="italic" role="UNKNOWN">a</XMTok><XMHint depth="0.0pt" height="3.7pt" name="phantom" width="7.8pt" xml:id="p1.m1.1.1.2.2"><XMArg xml:id="p1.m1.1.1.2.2.1"><XMTok meaning="absent"/><XMTok meaning="equals" role="RELOP">=</XMTok><XMTok meaning="absent"/></XMArg></XMHint></XMArg><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
+    r#"<Math mode="inline" tex="a\phantom{{}={}}b" text="a * b" xml:id="p1.m1"><XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="times" role="MULOP">⁢</XMTok><XMArg xml:id="p1.m1.1.1.2"><XMTok font="italic" role="UNKNOWN">a</XMTok><XMHint depth="0.0pt" height="3.7pt" name="phantom" width="13.3pt" xml:id="p1.m1.1.1.2.2"><XMArg xml:id="p1.m1.1.1.2.2.1"><XMTok meaning="absent"/><XMTok meaning="equals" role="RELOP">=</XMTok><XMTok meaning="absent"/></XMArg></XMHint></XMArg><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp></XMath></Math>"#,
   )]);
 }
 

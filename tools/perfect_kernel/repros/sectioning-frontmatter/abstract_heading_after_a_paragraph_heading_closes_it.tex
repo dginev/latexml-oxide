@@ -1,0 +1,17 @@
+% A display unit after a run-in `\paragraph` in an abstract ends that paragraph, as `\@startsection` does, and opens
+% the abstract's ltx:inline-sectional-block (document.rs `run_in_unit_in_abstract`, `AUTO_OPEN_BRIDGES`); the
+% `\paragraph` itself still goes into the abstract as it is (2311.06870).
+% oracle:  pdflatex 0 errors: "Text one.", "Keywords. a, b", heading "S", "After." in the abstract, then "Body."
+% engines: rust base fb25df859f2 1 error (`}` after the heading ended the abstract); REGTAILST r0 0 errors with
+%          ltx:section nested in ltx:paragraph (schema-invalid, silent); Perl 2 errors (`<ltx:paragraph> isn't allowed
+%          in <ltx:abstract>`, `<ltx:section> isn't allowed in <ltx:paragraph>`)
+% expect:  0 errors, 0 warnings; the paragraph closed, then the section in a block in the abstract; Body after it
+% status:  RED (fb25df859f2) -> GREEN (REGTAILST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<paragraph inlist="toc" xml:id="S0.SS0.SSS0.Px1"> <title>Keywords.</title> <para xml:id="S0.SS0.SSS0.Px1.p1"> <p xml:id="S0.SS0.SSS0.Px1.p1.1">a, b</p> </para> </paragraph> <inline-sectional-block xml:id="abstract1.2"> <section xml:id="Sx1"> <title>S</title> <para xml:id="Sx1.p1"> <p xml:id="Sx1.p1.1">After.</p> </para> </section> </inline-sectional-block> </abstract> <para xml:id="p1"> <p xml:id="p1.1">Body.</p> </para>`
+\documentclass{article}
+\begin{document}
+\begin{abstract}Text one.\paragraph{Keywords.} a, b {\section*{S}}After.\end{abstract}Body.
+\end{document}

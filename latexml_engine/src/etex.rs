@@ -588,6 +588,13 @@ LoadDefinitions!({
   });
   DefConstructor!("\\lx@delim@middle DelimiterToken", "#1",
   alias => "\\middle",
+  // Sized as tex.web §762 sizes it, by its subformula (`Font::left_right_sizes`).
+  after_digest => sub[whatsit] {
+    whatsit.set_property("inmath", lookup_bool("IN_MATH"));
+    crate::tex_math::note_delimiter_code(whatsit);
+    crate::tex_math::mark_left_right(whatsit, "middle");
+    Ok(Vec::new())
+  },
   after_construct => sub[document, _whatsit] {
     let current = document.get_node().clone();
     let delim_opt = current.get_child_nodes()

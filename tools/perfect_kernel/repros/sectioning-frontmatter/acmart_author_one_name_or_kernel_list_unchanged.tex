@@ -1,0 +1,32 @@
+% Negatives of `acmart_author_parted_by_spacing_or_and.tex`: a `\quad` inside a group, one tie, the word "and" inside a
+% group, and an initial's tie part no names (one creator each); a comma list and an `\and` read as before.
+% oracle:  pdflatex 0 errors (acmart warns on the comma): each name as written over "Univ A"; Perl 0 errors, 5 creators
+%          (one per `\author`)
+% engines: rust base 24cb901038d and REGTAILFM alike
+% expect:  0 errors, 0 warnings
+% status:  GREEN (no-regression negative)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<creator `
+% row:     has `<personname>Gil Gray</personname>`
+% row:     has `Smith Jones</personname>`
+% row:     has `<personname>Hal and Ivy Ito</personname>`
+% row:     has `<personname>Kim Kay</personname>`
+% row:     has `<creator before=" and " role="author"> <personname>Ned Ng</personname>`
+\documentclass[sigconf,nonacm]{acmart}
+\author{Gil {\quad} Gray}
+\affiliation{\institution{Univ A}\country{China}}
+\author{J.~Smith Jones}
+\affiliation{\institution{Univ A}\country{China}}
+\author{{Hal and Ivy} Ito}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Kim Kay, Lu Lee}
+\affiliation{\institution{Univ A}\country{China}}
+\author{Mo Moe \and Ned Ng}
+\affiliation{\institution{Univ A}\country{China}}
+\begin{document}
+\title{T}
+\maketitle
+Text.
+\end{document}

@@ -1,0 +1,25 @@
+% Negative of `locked_author_body_newif_switch_is_defined.tex`: the switches a `\newif` defines admit no other
+% undefined control sequence — a body that also calls `\snapundefined` is still refused, as on base, and the class's
+% `\@metaauthor` stays undefined (pdflatex errs once, at `\snapundefined`, and prints the line).
+% oracle:  pdflatex 1 error (! Undefined control sequence, \snapundefined); "Authors: Ann Able."; Perl 1 error
+%          (\@metaauthor undefined: the class is not read, OmniBus)
+% engines: rust base 24cb901038d and REGTAILFM: Error:undefined:\@metaauthor, the line without the name
+% expect:  1 error (the refused body's \@metaauthor), 0 warnings
+% status:  GREEN (no-regression negative)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     lacks `Authors: Ann Able.`
+\begin{filecontents*}[overwrite]{snapminineg.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{snapminineg}
+\LoadClass{article}
+\renewcommand\author[1]{\gdef\@author{#1}\let\@metaauthor\@author
+  \newif\ifsnap@rm\snap@rmtrue\snapundefined}
+\end{filecontents*}
+\documentclass{snapminineg}
+\author{Ann Able}
+\title{T}
+\begin{document}
+\maketitle
+\makeatletter Authors: \@metaauthor.\makeatother
+\end{document}

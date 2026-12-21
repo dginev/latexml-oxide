@@ -1,0 +1,21 @@
+% mechanism: NEGATIVE: a kernel `\author{X}` printed by the class's own `\@maketitle`: the creators are the kernel's, the raw
+%   hand-off stays out (`\@author` carries the kernel stamp, `\lx@field@mark`)
+% witness: controls 0712.1312, 1401.4706 (copernicus), 1709.00722 (oasics)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author / Gamma University"
+% engines: rust MAIN1407: 0 errors, one creator; Perl 0.8.8: one creator Beta Author
+% expect:  0 errors, 0 warnings; one creator Beta Author, affiliation Gamma University (as base)
+% status:  GREEN (no-regression row the AUTHGDEF brief asks for)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+
+\makeatother
+\title{Alpha Title}
+\author{Beta Author\\Gamma University}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

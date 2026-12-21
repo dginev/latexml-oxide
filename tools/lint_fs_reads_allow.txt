@@ -96,6 +96,7 @@ latexml_engine/src/amstex.rs:1:let Ok(bytes) = std::fs::read(path) else {  # row
 latexml_engine/src/amstex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer
 latexml_engine/src/base_utilities/defs/author_macros/ijcai.rs:1:let text = mouth::decode_input_bytes(&std::fs::read(&path).ok()?);  # row 9: find_file's judged answer
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:&& path.is_file()  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
+latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:.is_file()  # row 9: raw_read_paths (files already read, find_file-judged), a regular-file test before reading one again
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:.then(|| std::fs::canonicalize(&source_directory).ok())  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:std::fs::canonicalize(file).is_ok_and(|path| path.starts_with(directory))  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment

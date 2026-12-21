@@ -63,8 +63,8 @@ fn axodraw_v1_feynman_vertex() {
       <g innerdepth="0.0pt" innerheight="0.0pt" transform="translate(0,0)">
         <circle fill="#000000" r="2.77" stroke="none" x="83.02" y="69.19"/>
       </g>
-      <g innerdepth="0.0pt" innerheight="6.6pt" innerwidth="7.9pt" transform="translate(6.92,69.19)">
-        <g class="makebox" innerdepth="0.0pt" innerheight="6.6pt" innerwidth="7.9pt" transform="translate(-10.86,-4.6)">
+      <g innerdepth="0.0pt" innerheight="8.0pt" innerwidth="11.4pt" transform="translate(6.92,69.19)">
+        <g class="makebox" innerdepth="0.0pt" innerheight="8.0pt" innerwidth="11.4pt" transform="translate(-15.78,-5.51)">
           <Math mode="inline" tex="e^{-}" text="e ^ -" xml:id="p1.pic1.m1">
             <XMath xml:id="p1.pic1.m1.1">
               <XMApp xml:id="p1.pic1.m1.1.1">

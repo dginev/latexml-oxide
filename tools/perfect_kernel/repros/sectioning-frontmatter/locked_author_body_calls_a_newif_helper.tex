@@ -1,0 +1,26 @@
+% A class `\author` the kernel's lock refuses is replayed when a macro its body calls makes a `\newif\if<x>` whose
+% `\<x>true` the body then sets: what the called macro defines is defined after the call (`callee_definees`), the
+% switches with the conditional (latex.ltx:1332-1341). Sibling of `locked_author_body_newif_switch_is_defined.tex`.
+% witness: 2404.01190 (the in-body form)
+% oracle:  pdflatex 0 errors: "Authors: Ann Able."; Perl 1 error (\@metaauthor undefined: the class is not read, OmniBus)
+% engines: rust base 24cb901038d Error:undefined:\@metaauthor (the body refused: \snap@twotrue undefined)
+% expect:  0 errors, 0 warnings
+% status:  RED (24cb901038d) -> GREEN (REGTAILFM)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Authors: Ann Able.`
+\begin{filecontents*}[overwrite]{snapcallee.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{snapcallee}
+\LoadClass{article}
+\def\snap@init{\newif\ifsnap@two}
+\renewcommand\author[1]{\gdef\@author{#1}\let\@metaauthor\@author
+  \snap@init\snap@twotrue}
+\end{filecontents*}
+\documentclass{snapcallee}
+\author{Ann Able}
+\title{T}
+\begin{document}
+\maketitle
+\makeatletter Authors: \@metaauthor.\makeatother
+\end{document}

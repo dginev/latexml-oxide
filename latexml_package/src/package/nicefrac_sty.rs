@@ -49,6 +49,13 @@ LoadDefinitions!({
        <ltx:XMArg>#2</ltx:XMArg>\
      </ltx:XMApp>",
     alias => "\\nicefrac",
+    // Perl nicefrac.sty.ltxml:52 fracSizer; no null delimiters: nicefrac.sty:35 sets it with \raisebox, no fraction.
+    sizer => sub[w] {
+      match (w.get_arg(1), w.get_arg(2)) {
+        (Some(top), Some(bottom)) => latexml_engine::tex_math::frac_sizer(top, bottom),
+        _ => Ok(Default::default()),
+      }
+    },
     after_digest => sub[whatsit] {
       let style = lookup_font()
         .and_then(|f| f.get_mathstyle().map(|s| s.to_string()))

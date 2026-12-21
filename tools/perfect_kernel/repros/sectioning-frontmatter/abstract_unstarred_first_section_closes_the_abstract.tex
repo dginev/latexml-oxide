@@ -1,0 +1,21 @@
+% An unstarred `\section` that is an abstract's first content still closes it (user ruling 2026-10-18, kept by DG
+% 2026-12-20 for unstarred headings, ABSSTARHEAD): the heading and its text are the body's section 1, and no empty
+% ltx:abstract is left; only a starred first heading stays (abstract_starred_first_heading_stays_in_the_abstract).
+% oracle:  pdflatex 0 errors: "Abstract" title, "1 Abstract / Text of abstract.", then "Body."
+% engines: rust base fb25df859f2 the same (0 errors); Perl 1 error (`<ltx:section> isn't allowed in <ltx:abstract>`)
+% expect:  0 errors, 0 warnings; no ltx:abstract; section 1 "Abstract" holding "Text of abstract."
+% status:  GREEN (no-regression guard for the ABSSTARHEAD boundary)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<abstract`
+% row:     has `<title><tag close=" ">1</tag>Abstract</title>`
+% row:     has `<p xml:id="S1.p1.1">Text of abstract.`
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+\section{Abstract}
+Text of abstract.
+\end{abstract}
+Body.
+\end{document}

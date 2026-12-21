@@ -1,0 +1,25 @@
+% witness: 2401.04242, 1912.10425: `\hyperref[label]{\partial}` in an xymatrix entry; xymatrix.tex:177 steps rows by
+%          100 * W@max/2, so a column over 327.68pt overflows a dimen
+% oracle:  pdflatex (TL 2025) 0 errors; a link as wide as its text (`\partial` 5.86458pt, abc 15.27782pt)
+% engines: rust base = 2 `Error:expected:<dimen>`, the label measured too (17.38539pt, 26.38896pt); Perl
+%          hyperref.sty.ltxml:216, 234 `sizer => '#2'`: 0 dimen errors, as wide as the text (5.30904pt, 15.27782pt)
+% expect:  0 errors; `\hyperref[...]{...}` and `\hyperlink{...}{...}` as wide as their text
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `hyperref=5.30904pt.`
+% row:     has `hyperreftext=15.27782pt.`
+% row:     has `hyperlink=15.27782pt.`
+\documentclass{article}
+\usepackage[all]{xy}
+\usepackage{hyperref}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+\section{S}\label{averyveryveryveryveryveryverylonglabelname}
+\[\xymatrix{\hyperref[averyveryveryveryveryveryverylonglabelname]{\partial}\hyperref[averyveryveryveryveryveryverylonglabelname]{\partial}\hyperref[averyveryveryveryveryveryverylonglabelname]{\partial} \\ B}\]
+\W{hyperref}{$\hyperref[averyveryveryveryveryveryverylonglabelname]{\partial}$}
+\W{hyperreftext}{\hyperref[averyveryveryveryveryveryverylonglabelname]{abc}}
+\W{hyperlink}{\hyperlink{averyveryveryveryveryveryverylonglabelname}{abc}}
+\end{document}
