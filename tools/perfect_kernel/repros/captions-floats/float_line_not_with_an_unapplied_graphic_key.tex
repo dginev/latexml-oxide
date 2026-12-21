@@ -1,0 +1,19 @@
+% witness: row ADJBOXEXPORT: adjustbox's `export` keys on `\includegraphics` (`max width=5cm`)
+%          size the graphic in TeX, not in the engine's image sizer: no width or line is stated from it
+% oracle:  pdflatex 0 errors: F1 graphic 142.26pt (5cm) of LW 345pt (0.412; ours 1); F2 the same at 8cm (0.412; ours
+%          0.66)
+% engines: rust D4LINEPAGE2 r0 = F1 `panelwidth="1"`, F2 `panelwidth="0.66"` (WRONG); r1 = nothing, counted
+% expect:  0 errors, 0 warnings; F1 and F2 nothing; `Info:figure:panelline 2`
+% status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
+% preload: ar5iv.sty
+% requires: adjustbox.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" xml:id="S0.F2">`
+\documentclass{article}
+\usepackage{graphicx}\usepackage[export]{adjustbox}
+\begin{document}
+\begin{figure}\centering\sbox0{\includegraphics[width=\linewidth,max width=5cm]{example-image}}\typeout{F1 G=\the\wd0}\usebox0\caption{Relative.}\end{figure}
+\begin{figure}\centering\sbox0{\includegraphics[width=8cm,max width=5cm]{example-image}}\typeout{F2 G=\the\wd0}\usebox0\caption{Absolute.}\end{figure}
+\end{document}

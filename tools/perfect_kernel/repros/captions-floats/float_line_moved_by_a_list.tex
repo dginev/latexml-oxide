@@ -8,8 +8,8 @@
 % engines: rust main APAYEAR0 = F2 `panelline` 1.165 (wrong), F9 1, the rest none (a float of one panel); D4LINE
 %          eb89f26a525 = F1 and F2 1.165 (wrong), F3-F5 1 (the rows are set at the list's line); Perl 0.8.8 = no grid
 %          markup
-% expect:  0 errors, 0 warnings; F1-F5 no `panelline` (F2 keeps `panelcols` 2, `panelfill` 0.772),
-%          `Info:figure:panelline 5 sized float(s)`; F6 (`{adjustwidth}{}{}`), F7 (`{1cm}{-1cm}`), F8 (a center), F10
+% expect:  0 errors, 0 warnings; F1-F2 (`{adjustwidth}`) `panelline` 1.158 (pdflatex 416.9/360pt, D4LINEPAGE2; F2
+%          `panelfill` 0.778); F3-F5 no `panelline`, `Info:figure:panelline 3 sized float(s)`; F6 (`{adjustwidth}{}{}`), F7 (`{1cm}{-1cm}`), F8 (a center), F10
 %          (`[H]` in a quote) `panelline` 1, F9 (`[H]` in an itemize) 1 with `panelcols` 2
 % status:  RED (D4LINE eb89f26a525) -> GREEN (D4LINE round 2a fix round 1)
 % preload: ar5iv.sty

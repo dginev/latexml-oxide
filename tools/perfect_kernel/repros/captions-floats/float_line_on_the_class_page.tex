@@ -1,0 +1,22 @@
+% witness: FIGURE_MODEL.md §7 row 2b (LINE-PAGE): on TeX's page a starred float states its line and an absolute
+%          width its fraction, beside the column in em (rule 3, `panelcolumn`)
+% oracle:  pdflatex 0 errors: TW 469.0pt CW 229.5pt; F1 LW 229.5pt, F2 and F3 469.0pt (2.044); 3cm = 85.358pt (0.372 of
+%          the column), 8cm = 227.622pt (0.485 of the text); `\normalsize` 10pt (22.95em)
+% engines: rust MAIN1417 = no line on any float, `Info:figure:panelline 3`; D4LINEPAGE2 = TeX's
+% expect:  0 errors, 0 warnings; F1 line 1, F2 and F3 2.044, each column 22.95; no Info line
+% status:  RED (MAIN1417) -> GREEN (D4LINEPAGE2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="22.95" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="22.95" panelfill="0.9" panelline="2.044" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" panelcolumn="22.95" panelline="2.044" xml:id="S0.F3">`
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}
+\begin{document}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\begin{figure}\centering\includegraphics[width=3cm]{example-image}\caption{Absolute.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F2 LW=\the\linewidth}\end{figure*}
+\begin{figure*}\centering\includegraphics[width=8cm]{example-image}\caption{Starred, absolute.}\typeout{F3 LW=\the\linewidth}\end{figure*}
+\end{document}

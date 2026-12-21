@@ -297,7 +297,7 @@ fn multicols_in_a_float_is_one_row() {
   let graphic = |n: u32, name: &str| {
     format!(
       "<graphics class=\"ltx_figure_panel\" graphic=\"example-image-{name}\" \
-       options=\"width=229.5pt,keepaspectratio=true\" xml:id=\"S0.F2.g{n}\"/>"
+       options=\"width=229.5pt,keepaspectratio=true\" panelwidth=\"0.489\" xml:id=\"S0.F2.g{n}\"/>"
     )
   };
   let columns = |first: u32| {
@@ -314,7 +314,7 @@ fn multicols_in_a_float_is_one_row() {
     "figure",
     &["xml:id=\"S0.F2\""],
     &format!(
-      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" xml:id=\"S0.F2\">{}{}{}{}</figure>",
+      "<figure class=\"ltx_panels_matrix\" inlist=\"lof\" panelcols=\"2\" panelcolumn=\"22.95\" panelfill=\"0.978\" panelline=\"2.044\" xml:id=\"S0.F2\">{}{}{}{}</figure>",
       figure_tags(2),
       columns(1),
       columns(3),
@@ -388,8 +388,8 @@ fn multicols_of_one_panel_in_a_float_ends_no_row() {
     "figure",
     &["xml:id=\"S0.F1\""],
     &format!(
-      "<figure inlist=\"lof\" xml:id=\"S0.F1\">{}{start}<graphics class=\"ltx_centering\" \
-       graphic=\"example-image-a\" options=\"width=109.75pt,keepaspectratio=true\" xml:id=\"S0.F1.g1\"/>{end}{}\
+      "<figure inlist=\"lof\" panelcolumn=\"22.95\" panelline=\"1\" xml:id=\"S0.F1\">{}{start}<graphics class=\"ltx_centering\" \
+       graphic=\"example-image-a\" options=\"width=109.75pt,keepaspectratio=true\" panelwidth=\"0.478\" xml:id=\"S0.F1.g1\"/>{end}{}\
        </figure>",
       figure_tags(1),
       figure_captions(1, "One panel in two columns.")

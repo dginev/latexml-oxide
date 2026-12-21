@@ -124,15 +124,16 @@ fn elsarticle_3p_loads_geometry() {
   );
 }
 
-/// The class's one-column text width reaches geometry (1p 384pt, 3p 468pt); the two-column layouts keep the class
-/// default (elsarticle.cls:1252-1300; OXIDIZED_DESIGN_DIVERGENCES #561).
+/// The class's text width reaches geometry in every layout (elsarticle.cls:1252-1300, pdflatex `\textwidth`: 1p 384pt,
+/// 3p 468pt, 5p 522pt; KNOWN_PERL_ERRORS #629): the two-column ones too since D4LINEPAGE2, whose A4 paper a document's
+/// `\geometry` recomputes from.
 #[test]
 fn elsarticle_layouts_set_geometry_text_width() {
   for (options, width) in [
     ("1p", "384.0pt"),
     ("3p", "468.0pt"),
-    ("5p", "345.0pt"),
-    ("3p,twocolumn", "345.0pt"),
+    ("5p", "522.0pt"),
+    ("3p,twocolumn", "468.0pt"),
   ] {
     let tex = format!(
       "\\documentclass[{options}]{{elsarticle}}\n\\begin{{document}}\n\\makeatletter W\\the\\Gm@tw.\\makeatother\n\\end{{document}}\n"

@@ -376,18 +376,19 @@ fn a_panel_merged_into_a_block_keeps_its_place() {
   let line = r#"<p class="ltx_figure_panel">A long line of text that spans most of the line width in the figure, filling it up.</p><break class="ltx_break"/>"#;
   let figure = |n: usize, lead: &str, class: &str, body: &str, cap: &str| {
     // A figure of one panel marks none (Perl L3346-3348), and states no grid (batch 79c: two rows, the text's and
-    // the merged block's, its stated width 0.514 of the line, the text's none); the float holds a graphic of an
-    // absolute width, so it states no line (OXIDIZED_DESIGN_DIVERGENCES #1190).
+    // the merged block's, its stated width 0.514 of the line, the text's none); on article's page, TeX's, its graphic
+    // of an absolute width states its line and fractions (batch 2b, OXIDIZED_DESIGN_DIVERGENCES #1190: pdflatex 5pt
+    // and 172.5pt of 345pt, no space between them).
     let (grid, panel) = if lead.is_empty() {
       ("", "")
     } else {
       (
         r#" class="ltx_panels_gallery" panelcols="1""#,
-        r#" class="ltx_figure_panel""#,
+        r#" class="ltx_figure_panel" panelwidth="0.514""#,
       )
     };
     format!(
-      r#"<figure{grid} inlist="lof" xml:id="S0.F{n}"><tags><tag>Figure {n}</tag><tag role="refnum">{n}</tag><tag role="typerefnum">Figure {n}</tag></tags>{lead}<block{panel}><graphics graphic="none.png" options="width=5.0pt,keepaspectratio=true" xml:id="S0.F{n}.g1"/><block class="{class}" vattach="middle" width="172.5pt">{body}</block></block><toccaption><tag close=" ">{n}</tag>{cap}</toccaption><caption><tag close=": ">Figure {n}</tag>{cap}</caption></figure>"#
+      r#"<figure{grid} inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F{n}"><tags><tag>Figure {n}</tag><tag role="refnum">{n}</tag><tag role="typerefnum">Figure {n}</tag></tags>{lead}<block{panel}><graphics graphic="none.png" options="width=5.0pt,keepaspectratio=true" panelwidth="0.014" xml:id="S0.F{n}.g1"/><block class="{class}" panelwidth="0.5" vattach="middle" width="172.5pt">{body}</block></block><toccaption><tag close=" ">{n}</tag>{cap}</toccaption><caption><tag close=": ">Figure {n}</tag>{cap}</caption></figure>"#
     )
   };
   let one_two = "<p>ONE</p><p>TWO</p>";

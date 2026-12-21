@@ -114,6 +114,10 @@ LoadDefinitions!({
 \Gm@setpaper
 \Gm@tw=\textwidth  \Gm@th=\textheight
 \Gm@doctw=\textwidth
+% What \newgeometry puts back (geometry.sty:999-1000 \Gm@save, :1010 again at \begin{document}): the columns of this
+% load (a boolean saved as it stands, :85-90, :114), \columnsep as it stands then and at \begin{document} (:82-84, :107).
+\edef\lx@Gm@org@columnsep{\the\columnsep}\edef\lx@Gm@org@twocolumn{\iflx@page@twocolumn1\else0\fi}
+\AtBeginDocument{\edef\lx@Gm@org@columnsep{\the\columnsep}}
 
 %% ---- helpers -------------------------------------------------------------
 % Split a value that is either scalar `v` or a pair `{a,b}` into \Gm@vA/\Gm@vB.
@@ -197,19 +201,37 @@ LoadDefinitions!({
 \define@key{Gm}{scale}{\Gm@pair{#1}%
   \Gm@tw=\Gm@vA\Gm@pw\Gm@twsettrue \Gm@th=\Gm@vB\Gm@ph\Gm@thsettrue}
 
+% geometry.sty's other keys that set the text width or the columns (its manual §5.2-5.5), which this binding does not
+% compute: no line or width is stated from the page they set
+% (\lx@page@unknown, FIGURE_MODEL.md §7 row 2b; `total={6.5in,9in}` is pdflatex's 469.755pt, ours the class's 345pt).
+\@for\Gm@k:=total,body,text,hscale,hdivide,divide,includemp,%
+includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
+  \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@unknown}}\@tempa}
+% A margin ratio places the text block; it sets the width only where no width nor both side margins do (geometry.sty
+% :248-312 \Gm@detall), as at elsarticle.cls:1253-1296's `textwidth=…,centering` it does not (\Gm@recalc).
+\newif\iflx@Gm@ratio
+\@for\Gm@k:=hmarginratio,marginratio,hcentering,centering\do{%
+  \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@Gm@ratiotrue}}\@tempa}
+% `twocolumn`/`onecolumn` (geometry.sty:576-579) turn the class's columns, which the binding keeps: unknown where they
+% differ from the class's (`[twocolumn]{geometry}` under article: 430/210pt in TeX).
+\def\lx@Gm@cols#1#2{\def\lx@Gm@a{#1}\def\lx@Gm@b{#2}%
+  \ifx\lx@Gm@a\lx@Gm@b\if@twocolumn\else\lx@page@unknown\fi\else\if@twocolumn\lx@page@unknown\fi\fi}
+\define@key{Gm}{twocolumn}[true]{\lx@Gm@cols{#1}{true}}
+\define@key{Gm}{onecolumn}[true]{\lx@Gm@cols{#1}{false}}
+
 %% ---- recompute the text box from the collected keys ----------------------
+% Both margins set the width, a width given too (geometry.sty:309-311 "Over-specification … is ignored"): a class's
+% `textwidth=522pt` under a document's `\geometry{margin=1in}` (elsarticle 5p, pdflatex 452.968pt).
 \def\Gm@recalc{%
-  \ifGm@twset\else
-    \ifGm@lset\ifGm@rset
-      \Gm@tw=\Gm@pw \advance\Gm@tw-\Gm@l \advance\Gm@tw-\Gm@r
-      \advance\Gm@tw-\Gm@bindingoffset
-    \fi\fi
-  \fi
-  \ifGm@thset\else
-    \ifGm@tset\ifGm@bset
-      \Gm@th=\Gm@ph \advance\Gm@th-\Gm@t \advance\Gm@th-\Gm@b
-    \fi\fi
-  \fi}
+  \ifGm@lset\ifGm@rset
+    \Gm@tw=\Gm@pw \advance\Gm@tw-\Gm@l \advance\Gm@tw-\Gm@r
+    \advance\Gm@tw-\Gm@bindingoffset
+  \fi\fi
+  \ifGm@tset\ifGm@bset
+    \Gm@th=\Gm@ph \advance\Gm@th-\Gm@t \advance\Gm@th-\Gm@b
+  \fi\fi
+  \iflx@Gm@ratio\ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\fi
+  \lx@Gm@ratiofalse}
 
 % geometry.sty:625-645 \Gm@adjustpaper: the paper is the kernel's registers, set at the package's load (:1006
 % \Gm@process) and by each preamble \geometry (:1113-1116), which a package read after tests (layaureo.sty:35,
@@ -217,14 +239,26 @@ LoadDefinitions!({
 \def\Gm@adjustpaper{\paperwidth=\Gm@pw \paperheight=\Gm@ph}
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
 \def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
-\def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc\Gm@svgpage}
+% \newgeometry sets the page from its own keys alone (geometry.sty:1130-1133, :118-144; `margin=1in` then textwidth=5in
+% is 5in). A width left to the ratio, or columns other than those of geometry's load (:114) the binding keeps the
+% class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
+\def\Gm@restore@org{\columnsep\lx@Gm@org@columnsep
+  \edef\@tempa{\iflx@page@twocolumn1\else0\fi}\ifx\@tempa\lx@Gm@org@twocolumn\else\lx@page@unknown\fi}
+% The vertical flags stay set: geometry.sty resets them too, but the binding computes no vertical ratio (\Gm@detall,
+% :248-312), so a lone `top=` would keep the preamble's height; the old opposite margin is nearer TeX (GEOMNEWVRATIO).
+\def\Gm@initnewgm{\Gm@lsetfalse\Gm@rsetfalse\Gm@twsetfalse\Gm@thsetfalse
+  \lx@Gm@ratiofalse\Gm@bindingoffset\z@}
+\def\newgeometry#1{\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
+  \ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\Gm@svgpage}
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
 \def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
-\def\restoregeometry{\Gm@restore@pkg}
+% Neither puts back the column flag and \columnsep geometry.sty:107, :114 save (row GEOMRESTORECOLS): no line or width
+% is stated from the page after them (\lx@page@unknown, FIGURE_MODEL.md §7 row 2b).
+\def\restoregeometry{\Gm@restore@pkg\lx@page@unknown}
 \def\savegeometry#1{\expandafter\edef\csname Gm@restore@@#1\endcsname{\Gm@savepage}}
 \def\loadgeometry#1{\@ifundefined{Gm@restore@@#1}{\PackageError{geometry}{\string\loadgeometry : name `#1'
-  undefined}{The name `#1' should be predefined with \string\savegeometry}}{\@nameuse{Gm@restore@@#1}}}
+  undefined}{The name `#1' should be predefined with \string\savegeometry}}{\@nameuse{Gm@restore@@#1}\lx@page@unknown}}
 
 % geometry.sty:976-990, :1003 \ProcessOptionsKV[c]: first the class options that name a geometry key
 % (`\documentclass[a4paper,landscape]{article}`), then the registers if none was a paper (:1004 \Gm@setdefaultpaper).
@@ -248,6 +282,10 @@ LoadDefinitions!({
 % geometry.sty:1006-1007: the page is set (\Gm@process) before the hook that saves it, which runs at once when the
 % package loads in the begin-document hook or the body (pdfreview.sty:545-548).
 \AtBeginDocument{\edef\Gm@restore@pkg{\Gm@savepage}}
+% With no width and not both side margins the text width is geometry's ratio (geometry.sty:70, :270-295, `hscale` 0.7 by
+% default), which the binding keeps the class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b),
+% unless a class's declared page stands over it (\lx@page@layout@ratio: acmart's paper-only \geometry).
+\AtBeginDocument{\ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@layout@ratio\fi\else\lx@page@layout@ratio\fi\fi}
 
 \makeatother"#);
   // A repeat load's new options are geometry's keys, set as at its first load, where TeX sees that load: after a

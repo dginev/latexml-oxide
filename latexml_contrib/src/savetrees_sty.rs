@@ -161,6 +161,9 @@ LoadDefinitions!({
   // not set. titlesec `[tiny,compact]` (`sections`, :182-184) and geometry (`margins`, :185-192)
   // are not loaded: their options restyle the headings and the page, and a default-options
   // document that writes `\titleformat` without loading titlesec itself is not served (open).
+  // (without geometry the page is not TeX's under `margins=tight`, 528.937pt in pdflatex where ours stays the class's:
+  // no line or width is stated from it, FIGURE_MODEL.md §7 row 2b)
+  RawTeX!(r"\if@st@tight@margins\lx@page@unknown\fi");
   RawTeX!(
     r"\if@st@tight@lists\RequirePackage{calc}\fi
 \if@st@tight@charwidths\ifpdf\RequirePackage{microtype}\fi\fi

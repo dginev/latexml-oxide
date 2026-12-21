@@ -1,0 +1,21 @@
+% witness: row ELS2CGEOM: elsarticle's `5p` sets its A4 page with geometry (elsarticle.cls
+%          :1282-1296), which a document's `\geometry{margin=1in}` recomputes: 452.968pt in two of 217.484pt, not
+%          letter's 469.755pt; both margins over the class's `textwidth` (geometry.sty:309-311)
+% oracle:  pdflatex 0 errors: TW 452.96788pt CW 217.48394pt; F1 LW TW (2.083)
+% engines: rust D4LINEPAGE2 r0 = `panelline="2.08"` (letter paper, WRONG); r1 = TeX's
+% expect:  0 errors, 0 warnings; F1 line 2.083
+% status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
+% preload: ar5iv.sty
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelfill="0.9" panelline="2.083" xml:id="S0.F1">`
+\documentclass[5p]{elsarticle}
+\usepackage{graphicx}
+\geometry{margin=1in}
+\begin{document}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+Some words.
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F1 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure*}
+\end{document}

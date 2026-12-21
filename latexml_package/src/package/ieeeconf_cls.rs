@@ -23,6 +23,8 @@ LoadDefinitions!({
     let twocolumn = last_declared_class_option(&["onecolumn", "twocolumn"]) != Some("onecolumn");
     declare_panel_page((text - 14.454) / 2.0, text, twocolumn)?;
   }
+  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
+  declare_page_unverified();
   // ieeeconf.cls:4096-4118: the switch between "Appendix I" (the default) and "Appendix A" numbering, which
   // documents set (2609.16300), read by its own `\appendices` in place of IEEEtran's `romanappendices` option. Perl
   // only loads IEEEtran (KNOWN_PERL_ERRORS #491). Guard

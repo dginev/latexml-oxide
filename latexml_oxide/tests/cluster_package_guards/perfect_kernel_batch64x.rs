@@ -398,7 +398,8 @@ Able, A. 1990, ApJ, 1
     Some("ar5iv.sty"),
   );
   // The second diagnostic is latex209.def's trap on the 2.09 document's `\usepackage` (pdflatex the same; user ruling
-  // 2026-10-17, OXIDIZED_DESIGN_DIVERGENCES #725); graphicx still loads.
+  // 2026-10-17, OXIDIZED_DESIGN_DIVERGENCES #725); graphicx still loads. A preamble that erred states no page (no
+  // `panelline`: `note_preamble_errors`).
   assert_diagnostics(&log, 2, &[
     "<ltx:bibitem> isn't allowed in <ltx:figure>",
     "LaTeX2e command \\usepackage in LaTeX 2.09 document",

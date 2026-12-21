@@ -260,6 +260,12 @@ OXIDIZED_DESIGN_DIVERGENCES #887.</a:documentation>
       </attribute>
     </optional>
     <optional>
+      <attribute name="panelcolumn">
+        <a:documentation>the running-text column at the float in em of the class's body size (where the page is TeX's).</a:documentation>
+        <data type="decimal"/>
+      </attribute>
+    </optional>
+    <optional>
       <attribute name="panelfill">
         <a:documentation>the widest row's sum of its panels' panelwidth (where every panel states its width).</a:documentation>
         <data type="decimal"/>

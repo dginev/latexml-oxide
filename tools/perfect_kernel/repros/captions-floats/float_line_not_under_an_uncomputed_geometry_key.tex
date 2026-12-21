@@ -1,0 +1,18 @@
+% witness: FIGURE_MODEL.md §7 row 2b; REV_D4LINE_r1 B3 (`total=` claimed the class's page)
+% oracle:  pdflatex 0 errors: TW 469.75499pt CW 229.87749pt (ours 469/229.5pt: the binding computes no `total`)
+% engines: rust MAIN1417 = no line, `Info:figure:panelline 2`; D4LINEPAGE2 the same (geometry_sty.rs marks the page)
+% expect:  0 errors, 0 warnings; no line; `Info:figure:panelline 2`
+% status:  GREEN (no-regression guard the brief asks for)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F2">`
+\documentclass[twocolumn]{article}
+\usepackage{graphicx}\usepackage[letterpaper,total={6.5in,9in}]{geometry}
+\begin{document}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+\begin{figure}\centering\includegraphics[width=3cm]{example-image}\caption{Absolute.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F2 LW=\the\linewidth}\end{figure*}
+\end{document}

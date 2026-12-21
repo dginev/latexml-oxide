@@ -11,5 +11,7 @@ LoadDefinitions!({
   // (empty elements that are normally ignored) at beginning and end
   DefEnvironment!("{landscape}", "#body",
     // The begin code opens a `\begingroup` (a semi_simple_group) of its own: lscape.sty:38-42 `\begingroup`.
-    tex_group => { TexGroup::SemiSimple });
+    tex_group => { TexGroup::SemiSimple },
+    // (its line is the page's height, lscape.sty:43-48, which the registers here are not: no float in it states a line)
+    before_digest => { declare_page_unknown_here(); });
 });

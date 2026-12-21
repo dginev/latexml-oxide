@@ -125,8 +125,10 @@ pub use crate::{
   latex_constructs::{
     EQUATIONROW_HOLDS, SUBEQUATION_ROLLBACK, begin_appendices, declare_abstract_across_page,
     declare_bound_text_symbols, declare_capital_greek, declare_capital_greek_named,
-    declare_float_across_columns, declare_margin_float, declare_panel_floats_centred,
-    declare_panel_page, declare_panel_parbox_line, declare_panel_parbox_width, declare_panel_width,
+    declare_float_across_columns, declare_margin_float, declare_page_before_title,
+    declare_page_unknown, declare_page_unknown_here, declare_page_unverified,
+    declare_panel_floats_centred, declare_panel_page, declare_panel_paper,
+    declare_panel_parbox_line, declare_panel_parbox_width, declare_panel_width,
     declare_standard_class_page, declare_titlepage_keeps_columns, end_appendices,
     given_class_options, has_chapter_counter, is_document_class, keep_pending_next_numbers,
     kernel_chapter_with_warning, last_class_option, last_declared_class_option, make_note_tags,

@@ -4,9 +4,9 @@
 %          column); amsart declares no page
 % engines: rust main 4934fd91618 = F1, F2 `panelline` 1, `panelfill` 0.9; D4LINE 7e936977118 = the same, F1 counted
 %          exact; Perl 0.8.8 = no grid markup
-% expect:  0 errors, 0 warnings; F1 (two `0.45\textwidth`) no `panelline`, counted; F2 (two `0.45\columnwidth`)
-%          `panelline` 1, `panelfill` 0.9, no `panelcolumn`; F3 (`\dimexpr\linewidth-2cm\relax`) no `panelline`, counted; the Info
-%          line counts 2
+% expect:  0 errors, 0 warnings; amsart's page TeX's (175/360pt, D4LINEPAGE2): F1 (two `0.45\textwidth`) `panelline` 1,
+%          `panelfill` 0.926; F2 (two `0.45\columnwidth`) `panelline` 1, `panelfill` 0.9; F3
+%          (`\dimexpr\linewidth-2cm\relax`) `panelline` 1; each `panelcolumn` 17.5; no Info line
 % status:  RED (D4LINE 7e936977118) -> GREEN (D4LINE round 1)
 % preload: ar5iv.sty
 \documentclass[twocolumn]{amsart}

@@ -985,11 +985,21 @@ yysep={,},notesep={, }}}
     // 241.147pt columns 2pc apart, sigplan 505.89pt in two of 240.945pt, acmtog 510.295pt in two of 243.147pt (24pt
     // apart). The registers' 345pt read as the page made a sigconf `figure*` one column wide where the PDF sets it 2.100
     // (review rev79c2 finding 1). The one-column formats are the registers' page.
-    match format.as_str() {
-      "sigconf" | "siggraph" | "sigchi" | "acmengage" => declare_panel_page(241.14749, 506.295, true)?,
-      "sigplan" => declare_panel_page(240.94499, 505.89, true)?,
-      "acmtog" => declare_panel_page(243.14749, 510.295, true)?,
-      _ => {},
+    let declared = match format.as_str() {
+      "sigconf" | "siggraph" | "sigchi" | "acmengage" => Some((241.14749, 506.295)),
+      "sigplan" => Some((240.94499, 505.89)),
+      "acmtog" => Some((243.14749, 510.295)),
+      _ => None,
+    };
+    // (no line or width is stated from the page before `\maketitle` turns it two-column — TeX's is one 506.295pt column
+    // there in sigconf — nor from a one-column format's, which amsart's declaration is not, FIGURE_MODEL.md §7 row 2b)
+    if let Some((column, text)) = declared {
+      declare_panel_page(column, text, true)?;
+      declare_panel_paper();
+      declare_page_before_title(true);
+      AddToMacro!("\\lx@maketitle@body", r"\lx@page@known");
+    } else {
+      declare_page_unverified();
     }
     // sigchi-a sets `\@ACM@sigchiamodetrue` (acmart.cls:238-240) and with it a sans body (:888-890
     // `\renewcommand{\familydefault}{\sfdefault}`; OXIDIZED_DESIGN_DIVERGENCES #779); aamas.cls passes its format on.

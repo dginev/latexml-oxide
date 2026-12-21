@@ -4,7 +4,8 @@
 % oracle:  pdflatex 0 errors
 % engines: rust main 4934fd91618 = `panelrows`/`panelcols` 1x2 gallery, the matrix `panelrows` 2; Perl 0.8.8 = none
 % expect:  0 errors, 0 warnings; no `panelrows`/`panelspan`; F1 gallery `panelcols` 2, `panelline` 1 (a wholly
-%          relative chain); the matrix `panelcols` 2, no `panelline`; `Info:figure:panelline 1 sized float(s)`
+%          relative chain); the matrix `panelcols` 2, `panelline` 1 (TeX's page, D4LINEPAGE2); each `panelcolumn` 22.95;
+%          no Info line
 % status:  RED (main) -> GREEN (D4LINE, OXIDIZED_DESIGN_DIVERGENCES #1190)
 % preload: ar5iv.sty
 \documentclass[twocolumn]{article}

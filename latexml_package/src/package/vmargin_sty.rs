@@ -2,6 +2,9 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // (vmargin.sty:162-177 sets A4 paper and its margins at load, which this binding does not: no line or width is stated
+  // from the page, FIGURE_MODEL.md §7 row 2b)
+  declare_page_unknown();
   DefRegister!("\\PaperWidth" =>  Dimension::new(0));
   DefRegister!("\\PaperHeight" => Dimension::new(0));
   DefConditional!("\\ifLandscape");
