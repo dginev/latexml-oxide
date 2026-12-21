@@ -330,7 +330,8 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
 }
 
 /// A generalized fraction's size: [`frac_sizer`] plus a delimiter on each side, as tex.web §748 packs
-/// `var_delimiter(left) + fraction + var_delimiter(right)`; an absent delimiter is `\nulldelimiterspace` wide (§706).
+/// `var_delimiter(left) + fraction + var_delimiter(right)`; an absent or null (`.`) delimiter is
+/// `\nulldelimiterspace` wide (§706).
 pub fn generalized_frac_sizer(
   top: &Digested,
   bottom: &Digested,
@@ -340,7 +341,7 @@ pub fn generalized_frac_sizer(
   let (w, h, d) = frac_sizer(top, bottom)?;
   let mut width = w.value_of();
   for delim in [left, right] {
-    width += match delim {
+    width += match delim.filter(|delim| !is_null_delimiter(delim)) {
       Some(delim) => delim.clone().get_size(None)?.0.value_of(),
       None => match lookup_register("\\nulldelimiterspace", Vec::new())? {
         Some(RegisterValue::Dimension(space)) => space.value_of(),
@@ -351,8 +352,21 @@ pub fn generalized_frac_sizer(
   Ok((Dimension(width), h, d))
 }
 
+/// Whether a fraction's delimiter is TeX's null delimiter `.`: the `hint` [`decorate_delimiter`] sets on
+/// `\lx@left.`, or the bare `.` that `\genfrac`'s `\if.#1.` test passes on (amsmath.sty.ltxml:1035).
+fn is_null_delimiter(delim: &Digested) -> bool {
+  match delim.data() {
+    DigestedData::List(list) => {
+      matches!(list.borrow().boxes.as_slice(), [only] if is_null_delimiter(only))
+    },
+    DigestedData::Whatsit(whatsit) => whatsit.borrow().get_property_bool("hint"),
+    DigestedData::TBox(tbox) => tbox.borrow().text == pin!("."),
+    _ => false,
+  }
+}
+
 /// [`generalized_frac_sizer`] over a constructor's arguments `num` and `den` (1-based, as `get_arg`), no delimiters:
-/// Perl's `sizer => sub { fracSizer($_[0]->getArg(1), $_[0]->getArg(2)); }` (latex_constructs.pool.ltxml:2411).
+/// TeX's size of Perl's `fracSizer` callers (latex_constructs.pool.ltxml:2411), OXIDIZED_DESIGN_DIVERGENCES 1508.
 pub fn frac_sizer_of(num: usize, den: usize) -> Option<definition::SizingClosure> {
   Some(Rc::new(move |w: &Whatsit| {
     match (w.get_arg(num), w.get_arg(den)) {
@@ -363,7 +377,8 @@ pub fn frac_sizer_of(num: usize, den: usize) -> Option<definition::SizingClosure
 }
 
 /// [`generalized_frac_sizer`] over the digested `top`, `bottom` and delimiter properties (`left`/`right` or
-/// `open`/`close`) an `afterDigest` attaches: Perl's `fracSizer` of `top`/`bottom` (TeX_Math.pool.ltxml:1126).
+/// `open`/`close`) an `afterDigest` attaches: Perl's `fracSizer` of `top`/`bottom` (TeX_Math.pool.ltxml:1126) with
+/// TeX's delimiters added (OD 1508).
 pub fn frac_sizer_of_properties(
   left: &'static str,
   right: &'static str,
@@ -1821,7 +1836,8 @@ LoadDefinitions!({
         }
       Ok(Tokens::new(result))
     },
-    // Perl fracSizer (TeX_Math.pool.ltxml:1059-1064) over the `top`/`bottom` the after_digest above attaches.
+    // Perl fracSizer (TeX_Math.pool.ltxml:1059-1064) over the `top`/`bottom` the after_digest above attaches,
+    // and its delimiters (OD 1508).
     sizer => frac_sizer_of_properties("left", "right")
   );
 
