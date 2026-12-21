@@ -1646,11 +1646,22 @@ fn document_source_words() -> HashSet<String> {
   words
 }
 
-/// Whether the document's own source writes a word of `tex` ([`document_source_words`]): none is the class's own text,
-/// [`check_title_page_words`]' `class_text` split (a placeholder at its class default, the ruling pending).
+/// Whether `tex` holds a word the document's own source writes ([`document_source_words`]) and no class or package file
+/// it loaded does (`raw_read_paths` but its content files, definitions included): else it is a placeholder at its class
+/// default, [`check_title_page_words`]' `class_text` split, the ruling pending ("review" in the body is the class's too).
 pub(crate) fn document_writes_a_word_of(tex: &str) -> bool {
   let mut words = HashSet::default();
   source_words(tex, false, &mut words);
+  let content = content_files();
+  let mut class_words = HashSet::default();
+  for file in raw_read_paths() {
+    if !content.contains(&file)
+      && let Some(text) = vfs_read(&file).or_else(|| read_source(&file))
+    {
+      source_words(&text, false, &mut class_words);
+    }
+  }
+  words.retain(|word| !class_words.contains(word));
   if words.is_empty() {
     return false;
   }

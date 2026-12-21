@@ -15189,11 +15189,12 @@ bypassed under raw loading; the class's `\@maketitle` never runs under the locke
   2011.01685), as one glued to its text (fundam `FI-\@publyear`, 2006.07415) or read by its `\title`/`\author`/`\@author`.
 - *A raw `\@author`* (AUTHGDEF): `\author{X}` is `\gdef\@author{X}` (latex.ltx:17213), so a `\@author` a class or the
   document fills itself, at a `\maketitle` whose creators have no name, unstamped by the kernel `\author`, neither blank
-  nor LaTeX's default, printed by the title-page reading and written (a word of it) by the document, not the class
-  alone (a placeholder stays out, the ruling pending), is handed to the adaptive author reader with the off-table
-  stores (`note_raw_author`); top-level tabulars only horizontal space parts (`\hskip`'s glue read as tex.web §461 does)
-  read as LaTeX's `\and` (latex.ltx:17219-17222; ismir.sty `\twoauthors`, 2211.08141), a `\break` between them as a line
-  (latex.ltx:9264-9268). Perl empties it unread. Guard `perfect_kernel_batchauthgdef::raw_author_rows`.
+  nor LaTeX's default, printed by the title-page reading and holding a word the document writes and no loaded class or
+  package file does (else a placeholder, kept out, the ruling pending), is handed to the adaptive author reader with
+  the off-table stores (`note_raw_author`); top-level tabulars only horizontal space parts (`\hskip`'s glue read as
+  tex.web §461 does, `\vspace` a `\vadjust` there) read as LaTeX's `\and` (latex.ltx:17219-17222; ismir.sty
+  `\twoauthors`, 2211.08141), a `\break` between them as a line (latex.ltx:9264-9268). Perl empties it unread. Guard
+  `perfect_kernel_batchauthgdef::raw_author_rows`.
 - *Page furniture* (FURN): a one-shot eso-pic overlay is the title page's picture (`eso_pic_sty.rs`; formerly #413);
   textpos blocks are placed where written (`textpos_sty.rs`; formerly #416); a copyright line only a page foot prints
   is a frontmatter note (formerly #432).

@@ -131,6 +131,16 @@ const ROWS: &[Row] = &[
       "email=beta@gamma.edu",
     ]],
   },
+  // (`\vspace` after a tabular is a `\vadjust`, latex.ltx:9361-9373: the next tabular sits beside it)
+  Row {
+    repro:      repro!("author_gdef_vspace_between_tabulars_is_and"),
+    warnings:   0,
+    class_text: 0,
+    creators:   &[&["Beta Author", "affiliation=Gamma University"], &[
+      "Delta Writer",
+      "affiliation=Epsilon Institute",
+    ]],
+  },
   // (no-regression rows: the kernel's creator unchanged; a raw value the title page never prints is no author)
   Row {
     repro:      repro!("author_gdef_kernel_author_unchanged"),
@@ -144,9 +154,28 @@ const ROWS: &[Row] = &[
     class_text: 0,
     creators:   &[],
   },
-  // (a class's own placeholder is left out, as on main: the ruling pending)
+  // (a class's own placeholder is left out, as on main, the ruling pending: also where the document writes one of its
+  // words, in its body, title or abstract, since the loaded package writes each)
   Row {
     repro:      repro!("author_gdef_class_placeholder_is_not_handed"),
+    warnings:   0,
+    class_text: 1,
+    creators:   &[],
+  },
+  Row {
+    repro:      repro!("author_gdef_class_placeholder_word_in_body"),
+    warnings:   0,
+    class_text: 1,
+    creators:   &[],
+  },
+  Row {
+    repro:      repro!("author_gdef_class_placeholder_word_in_title"),
+    warnings:   0,
+    class_text: 1,
+    creators:   &[],
+  },
+  Row {
+    repro:      repro!("author_gdef_class_placeholder_word_in_abstract"),
     warnings:   0,
     class_text: 1,
     creators:   &[],

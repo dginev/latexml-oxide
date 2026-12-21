@@ -6741,7 +6741,8 @@ fn note_raw_author() -> Result<()> {
   {
     return Ok(());
   }
-  // (a value whose words are all the class's own is its placeholder, kept out as before: the ruling pending)
+  // (a value with no word of the document's that no loaded class or package writes is a placeholder, kept out as
+  // before, the ruling pending: tokens carry no source file outside the `token-locators` build, token.rs:317)
   if !document_writes_a_word_of(&value.clone().untex()) {
     return Ok(());
   }
@@ -6760,10 +6761,13 @@ fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
   // (`\begin{tabular}` or `\end{tabular}` at `i`: whether it ends one, and the index past it)
   let tabular_at = |i: usize| -> Option<(bool, usize)> {
     let t = body.get(i)?;
-    let end = [T_CS!("\\end"), T_CS!("\\begin")]
-      .iter()
-      .position(|cs| cs == t)?
-      == 0;
+    let end = if *t == T_CS!("\\end") {
+      true
+    } else if *t == T_CS!("\\begin") {
+      false
+    } else {
+      return None;
+    };
     let past = skip_spaces(body, i + 1);
     if body.get(past)?.get_catcode() != Catcode::BEGIN {
       return None;
@@ -6826,13 +6830,14 @@ const HORIZONTAL_SPACE: &[&str] = &[
   "\\protect",
 ];
 
-/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`HORIZONTAL_SPACE`], `\hspace` with its `*` and
-/// length, `\hskip`/`\kern` with their glue ([`glue_end`]: tex.web §461 scan_glue, so a word after it ends the gap).
+/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`HORIZONTAL_SPACE`], `\hspace` (and `\vspace`, after a
+/// tabular a `\vadjust`: latex.ltx:9361-9373) with its `*` and length, `\hskip`/`\kern` with their glue ([`glue_end`]:
+/// tex.web §461 scan_glue, so a word after it ends the gap).
 fn horizontal_gap_end(body: &[Token], mut i: usize) -> usize {
   while let Some(t) = body.get(i) {
     match t.get_catcode() {
       Catcode::SPACE => i += 1,
-      Catcode::CS if means_one_of(t, &["\\hspace"]) => {
+      Catcode::CS if means_one_of(t, &["\\hspace", "\\vspace"]) => {
         i = skip_spaces(body, i + 1);
         if body.get(i) == Some(&T_OTHER!("*")) {
           i += 1;

@@ -1,0 +1,21 @@
+% mechanism: `\vspace` between two author tabulars is a `\vadjust` in horizontal mode (latex.ltx:9361-9373): the second
+%   tabular still sits beside the first, so two authors as LaTeX's `\and` (`horizontal_gap_end`)
+% witness: synthetic (review of AUTHGDEF r1, p/gap_vspace.tex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author Delta Writer / Gamma University Epsilon Institute" side by side
+% engines: rust MAIN1407: no creator; AUTHGDEF r1 31b44762581: one creator, "Delta Writer" in its affiliation
+% expect:  0 errors, 0 warnings; Beta Author (Gamma University) and Delta Writer (Epsilon Institute)
+% status:  RED (AUTHGDEF r1) -> GREEN (AUTHGDEF r2: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\@author\par}\end{center}\par\vskip 2em}
+\def\setauthor#1#2{\gdef\@author{\begin{tabular}{c}{\bf #1}\\ Gamma University\end{tabular}\vspace{1em}\begin{tabular}{c}{\bf #2}\\ Epsilon Institute\end{tabular}}}
+\makeatother
+\title{Alpha Title}
+\setauthor{Beta Author}{Delta Writer}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
