@@ -16227,8 +16227,14 @@ met the robust `\BeginAccSupp` of `\texorpdfstring`'s TeX branch, a loop to `Tim
 out of memory). Then only the string's characters and spaces are kept, as `\HyPsd@CheckCatcodes` keeps them (:571-576,
 :1411-1527; the filter `\hypersetup`'s strings share), unreported where hyperref warns "Token not allowed":
 `\pdfstringdef\x{$x^2+\alpha$}` prints "x2+", as pdflatex does less hyperref's PDF encoding; the group makes
-`\textcolor` and `\href` their text and a positive `\hspace` a space (:484, :513, :517). Repros
-`package-bindings/accsupp_pdfstringdef_takes_the_pdf_branch`, `package-bindings/pdfstringdef_keeps_only_characters`.
+`\textcolor` and `\href` their text and a positive `\hspace` a space (:484, :513, :517); a `\kern`, `\hskip` or
+`\penalty` takes its argument as TeX reads it, a kern or skip over 1ex once the string has begun one space (:1416-1437,
+:1486-1509; `a\qquad b\kern2pt c\penalty-100 d` "a bcd"). `\pdfstringdef` keeps an active character as its token, so
+babel's shorthands typeset (`Gr"o"se` "Größe"); the cost: an active character `\let` to a letter, or a `\protected`
+active macro, prints its meaning where hyperref `\string`s it (`\let Y=b`: "b", pdflatex "Y"); `\hypersetup` takes the
+character. Repros `package-bindings/accsupp_pdfstringdef_takes_the_pdf_branch`,
+`package-bindings/pdfstringdef_keeps_only_characters`, `package-bindings/pdfstring_skips_take_their_arguments`,
+`package-bindings/pdfstringdef_keeps_babel_shorthands`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
 
