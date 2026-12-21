@@ -212,6 +212,7 @@ latexml_package/src/package/aastex_cls.rs:1:.and_then(|path| std::fs::read(path)
 latexml_package/src/package/amsrefs_sty.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 9: find_file's judged answer
 latexml_package/src/package/datatool_sty.rs:1:let Ok(text) = std::fs::read_to_string(&path) else {  # row 9: find_file's judged answer
 latexml_package/src/package/fontspec_sty.rs:1:if let Ok(text) = std::fs::read_to_string(format!("{dist}/ls-R")) {  # own behalf: fontspec's $TEXMFDIST/ls-R index of the installation
+latexml_package/src/package/hyperref_sty.rs:1:let Some(text) = find_file("puenc.def", None).and_then(|path| std::fs::read_to_string(path).ok())  # row 9: find_file's judged answer
 latexml_package/src/package/latex_lab_testphase_block_sty.rs:1:.and_then(|path| std::fs::read_to_string(path).ok())  # row 9: find_file's judged answer
 latexml_package/src/package/listings_sty.rs:1:match std::fs::read(&path) {  # row 9: find_file's judged answer
 latexml_package/src/package/mathenv_sty.rs:1:.and_then(|p| std::fs::read_to_string(&p).ok())  # row 9: find_file's judged answer
