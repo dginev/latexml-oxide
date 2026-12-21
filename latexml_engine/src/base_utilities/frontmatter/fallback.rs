@@ -254,7 +254,7 @@ pub(in crate::base_utilities) struct PerlCalls {
 
 /// Does an author argument part names as the kernel's list reader (`\lx@add@authors@append`) parts them: a comma,
 /// the word "and" standing alone (lowercase: an "AND" it keeps), or a `\quad`/`\qquad` (a spacing run or an `\hspace`
-/// too, [`normalize_hspace_separators`]), outside math and outside groups, or inside the one group that wraps the
+/// too, `normalize_hspace_separators`), outside math and outside groups, or inside the one group that wraps the
 /// whole argument (`{\bf A, B}`, `\textbf{A \quad B}`), as the author-line parse reads a wrapped line; a macro of no
 /// parameters that holds only spacing is read as its spacing (2106.11445's `\newcommand{\autspace}{~~~~~~~~~~}`).
 /// acmart's `\author` (2208.13436).
