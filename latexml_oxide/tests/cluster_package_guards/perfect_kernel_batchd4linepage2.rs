@@ -58,9 +58,9 @@ fn a_page_that_is_not_texs_counts_the_floats_it_states_nothing_for() {
   }
 }
 
-/// Each page the engine does not know is TeX's counts the float it states nothing for (REV_D4LINEPAGE2; the repros'
-/// `% row:` lines state the elements): an unknown mark the title does not clear (B1), a spaced class option (B3), a
-/// `{landscape}` (B4, the float after it TeX's again), a graphic key the image sizer does not apply (S1).
+/// Each page the engine does not know is TeX's counts the float it states nothing for (the repros' `% row:`
+/// lines state the elements): an unknown mark the title does not clear, a spaced class option, a `{landscape}` (the
+/// float after it TeX's again), a graphic key the image sizer does not apply.
 #[test]
 fn a_page_the_engine_does_not_know_counts_its_floats() {
   if !check_requirements(&["example-image.pdf"]) {
@@ -121,7 +121,7 @@ fn a_class_the_paper_ships_its_own_copy_of_states_no_page() {
     ]],
     "{xml}"
   );
-  // (the file the `\documentclass` argument names, in a subdirectory too: REV_D4LINEPAGE2 B2, TL's mnras page 2.082
+  // (the file the `\documentclass` argument names, in a subdirectory too: TL's mnras page 2.082
   // stated for `cls/mnras` of the 2015 copy's 2.1; red on D4LINEPAGE2 r0)
   let (log, xml) = convert_files_with(
     &figure("cls/mnras"),

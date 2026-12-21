@@ -1,0 +1,21 @@
+% witness: `\newgeometry` puts back the columns of geometry's load (geometry.sty:114 `\Gm@saveboolean{@twocolumn}`,
+%          :1132 `\Gm@restore@org`): elsarticle's `5p` turns two columns on after its geometry (elsarticle.cls:1296),
+%          so `\newgeometry{margin=1in}` makes TeX's page one column, which the binding does not: no line is stated
+% oracle:  pdflatex 0 errors: TW = CW 452.9679pt; F1 LW TW (1.000)
+% engines: rust D4LINEPAGE2 r1 = `panelline="2.083"` (two columns, WRONG); r2 = none
+% expect:  0 errors, 0 warnings; F1 states no line
+% status:  RED (D4LINEPAGE2 r1) -> GREEN (D4LINEPAGE2 r2)
+% preload: ar5iv.sty
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F1">`
+\documentclass[5p]{elsarticle}
+\usepackage{graphicx}
+\begin{document}
+\newgeometry{margin=1in}
+\typeout{TW=\the\textwidth\space CW=\the\columnwidth}
+Some words.
+\begin{figure*}\centering\includegraphics[width=0.45\textwidth]{example-image}\hfill
+\includegraphics[width=0.45\textwidth]{example-image}\caption{Starred.}\typeout{F1 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure*}
+\end{document}

@@ -6222,12 +6222,13 @@ pub fn withdraw_panel_page() -> Result<()> {
 }
 
 /// A binding whose page is not TeX's from here on marks it (`page_is_tex`), for good: a page package it does not
-/// reproduce (a4, a4wide, vmargin, savetrees), a geometry key it does not compute. Nothing later unmarks it (review
-/// REV_D4LINEPAGE2 B1: acmart's `\maketitle` cleared a `\geometry`'s mark).
+/// reproduce (a4, a4wide, vmargin, savetrees), a geometry key it does not compute. Nothing later unmarks it
+/// (`\documentclass[sigconf]{acmart}\geometry{hscale=0.9}` then `\maketitle`: float_line_unknown_page_stays_unknown_after_the_title.tex).
 pub fn declare_page_unknown() { assign_value(PAGE_UNKNOWN, true, Some(Scope::Global)); }
 const PAGE_UNKNOWN: &str = "lx@page@unknown";
-/// Whether the preamble raised an Error, noted at `\begin{document}`: a page set where the engine recovered from one
-/// is not known to be TeX's (`\documentclass{mnras}\geometry{margin=1in}`, `\geometry` undefined: row MNRASGEOM).
+/// Whether the preamble raised an Error, noted at `\begin{document}`: after any preamble Error the page is not known to
+/// be TeX's (`\documentclass[5p]{elsarticle}\usepackage[margin=1in]{geometry}`, an option clash; one about no page
+/// withholds a right one too: row ERRRULENARROW).
 pub fn note_preamble_errors() {
   assign_value(
     PREAMBLE_ERRED,
@@ -6288,8 +6289,8 @@ fn page_is_tex(textwidth: i64, columnwidth: i64) -> bool {
   let layout_moved = layout.as_ref().is_some_and(
     |page| !matches!(page.front(), Some(Stored::Dimension(width)) if width.value_of() == textwidth),
   );
-  // (a layout over a declared page, computed from a paper no binding stated: mnras's A4 read as letter, REV_D4LINEPAGE2
-  // B5)
+  // (a layout over a declared page, computed from a paper no binding stated: `\documentclass{mnras}` with
+  // `\usepackage[margin=1in]{geometry}`, its A4 read as letter)
   let layout_unpapered = layout.is_some()
     && matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
     && !lookup_bool(PANEL_PAGE_PAPER);
@@ -6553,24 +6554,64 @@ fn normalsize_reaches_switch() -> Option<bool> {
 /// `root_em_points` as `\begin{document}` leaves it, frozen there beside `NOMINAL_FONT_SIZE` (0: unknown).
 const ROOT_EM_POINTS: &str = "lx@root@em@points";
 
-/// Freezes `root_em_points` at `\begin{document}`, and TeX's body size there: the class's real size where `\normalsize`
-/// is still the binding's switch, else the `\f@size` it set (`body`; a `\renewcommand\normalsize{\fontsize{10}…}`).
+/// Freezes `root_em_points` at `\begin{document}`, and TeX's body size there: the class's where `\normalsize` is the
+/// binding's switch, the `\f@size` (`body`) of one renewed as `\fontsize{…}{…}\selectfont` alone, else unknown
+/// (float_line_no_column_in_em_of_an_extended_normalsize.tex, …_of_a_let_normalsize.tex; KNOWN_PERL_ERRORS #1454).
 pub fn freeze_root_em_points(body: Option<f64>) {
   assign_value(
     ROOT_EM_POINTS,
     Stored::Float(Float::new_f64(root_em_points().unwrap_or(0.0))),
     Some(Scope::Global),
   );
-  let body = match (normalsize_reaches_switch(), lookup_value(CLASS_NORMAL_SIZE)) {
-    (Some(true), Some(Stored::Float(points))) => Some(points.0),
-    (Some(true), _) => None,
-    _ => body,
+  let body = match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
+    // (a primitive `\normalsize`, or the switch's own macro: dialect.rs `def_switch_alias`)
+    Some(definition)
+      if !definition.is_expandable()
+        || matches!(definition.get_expansion(), Some(ExpansionBody::Tokens(b))
+          if b.unlist_ref().len() == 1 && x_equals(&b.unlist_ref()[0], &T_CS!("\\lx@size@normalsize"))) =>
+    {
+      match lookup_value(CLASS_NORMAL_SIZE) {
+        Some(Stored::Float(points)) => Some(points.0),
+        _ => None,
+      }
+    },
+    Some(definition)
+      if matches!(definition.get_expansion(), Some(ExpansionBody::Tokens(b))
+        if is_fontsize_selectfont(b.unlist_ref())) =>
+    {
+      body
+    },
+    _ => None,
   };
   assign_value(
     BODY_SIZE_POINTS,
     Stored::Float(Float::new_f64(body.unwrap_or(0.0))),
     Some(Scope::Global),
   );
+}
+
+/// Is `tokens` `\fontsize{…}{…}\selectfont` and nothing else but spaces (`freeze_root_em_points`)? Read by meaning.
+fn is_fontsize_selectfont(tokens: &[Token]) -> bool {
+  let tokens: Vec<&Token> = tokens
+    .iter()
+    .filter(|t| !x_equals(t, &T_SPACE!()))
+    .collect();
+  let [first, groups @ .., last] = tokens.as_slice() else {
+    return false;
+  };
+  // (between them two balanced groups: every token at the outer level opens one)
+  let (mut depth, mut closed) = (0, 0);
+  for t in groups {
+    if depth == 0 && t.group_step() != 1 {
+      return false;
+    }
+    depth += t.group_step();
+    closed += usize::from(depth == 0);
+  }
+  closed == 2
+    && depth == 0
+    && x_equals(first, &T_CS!("\\fontsize"))
+    && x_equals(last, &T_CS!("\\selectfont"))
 }
 
 /// TeX's body size as `\begin{document}` leaves it (`freeze_root_em_points`; 0: unknown).
@@ -9840,7 +9881,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
           all_stated: true,
           measured:   true,
         },
-        // (a key the image sizer does not apply, adjustbox's `max width`, states no size: REV_D4LINEPAGE2 S1)
+        // (a key the image sizer does not apply, adjustbox's `max width`, states no size: float_line_not_with_an_unapplied_graphic_key.tex)
         "ltx:graphics" => SizedThings {
           any:        true,
           all_stated: child.get_attribute("options").is_some_and(|options| {

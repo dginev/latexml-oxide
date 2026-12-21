@@ -1,0 +1,19 @@
+% witness: in one column a `\newgeometry`'s page is an SVG picture's alone (geometry_sty.rs `\lx@svgpage@apply`,
+%          OXIDIZED_DESIGN_DIVERGENCES #99): after `margin=1in`, `\newgeometry{textwidth=5in}` is 361.35pt
+% oracle:  pdflatex 0 errors: TW = LW 361.34999pt; the picture `\linewidth` wide
+% engines: rust MAIN1419 = 36.175em (TeX's); D4LINEPAGE2 r1 = 47.016em (the preamble's margins kept, WRONG); r2 = 36.175em
+% expect:  0 errors, 0 warnings; the picture 361.35pt wide
+% status:  RED (D4LINEPAGE2 r1) -> GREEN (D4LINEPAGE2 r2)
+% preload: ar5iv.sty
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<picture height="39.92" width="500.55" xml:id="p1.pic1">`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[margin=1in]{geometry}
+\begin{document}
+\newgeometry{textwidth=5in}
+\typeout{TW=\the\textwidth\space LW=\the\linewidth}
+\begin{tikzpicture}\draw (0,0) rectangle (\linewidth,1cm);\end{tikzpicture}
+\end{document}

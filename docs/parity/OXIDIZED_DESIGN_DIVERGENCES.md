@@ -25792,7 +25792,9 @@ to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt
 binding's list moved (`{adjustwidth}`) are stated only where the class's em is the engine's and TeX's body size at
 `\begin{document}` and every sized thing's box is TeX's size (an image sizer's graphic under keys it applies, no
 adjustbox `max width`, no picture, no `\epsfbox`; a wrap float's width stated); the float writes `panelcolumn`, its
-column in em of TeX's body size, only where the class's em is it (`[11pt]` with `\normalsize` renewed to 10pt is not). Elsewhere — multicols, a list the engine does not track (`{addmargin}`, an
+column in em of TeX's body size, only where the class's em is it (`[11pt]` with `\normalsize` renewed to 10pt is not) and
+that size is known: the binding's own `\normalsize`, or one renewed as `\fontsize{..}{..}\selectfont` alone (an extended or
+`\let` one is not). Elsewhere — multicols, a list the engine does not track (`{addmargin}`, an
 itemize), a page package, a 12pt class's absolute width — nothing is stated, as before. The gate is the kit's `page_matrix.sh` (each class x option
 row against pdflatex: equal within 0.001 or withheld). Where the line is not exact, nothing is written — the float's `panelline` and its
 sub-floats' are removed, with every `panelfill` and `panelwidth` in it (batch 3a) — and the document counts it: one `Info:figure:panelline N sized float(s)

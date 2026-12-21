@@ -114,6 +114,10 @@ LoadDefinitions!({
 \Gm@setpaper
 \Gm@tw=\textwidth  \Gm@th=\textheight
 \Gm@doctw=\textwidth
+% What \newgeometry puts back (geometry.sty:999-1000 \Gm@save, :1010 again at \begin{document}): the columns of this
+% load (a boolean saved as it stands, :85-90, :114), \columnsep as it stands then and at \begin{document} (:82-84, :107).
+\edef\lx@Gm@org@columnsep{\the\columnsep}\edef\lx@Gm@org@twocolumn{\iflx@page@twocolumn1\else0\fi}
+\AtBeginDocument{\edef\lx@Gm@org@columnsep{\the\columnsep}}
 
 %% ---- helpers -------------------------------------------------------------
 % Split a value that is either scalar `v` or a pair `{a,b}` into \Gm@vA/\Gm@vB.
@@ -235,7 +239,15 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
 \def\Gm@adjustpaper{\paperwidth=\Gm@pw \paperheight=\Gm@ph}
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
 \def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
-\def\newgeometry#1{\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc\Gm@svgpage}
+% \newgeometry sets the page from its own keys alone (geometry.sty:1130-1133, :118-144; `margin=1in` then textwidth=5in
+% is 5in). A width left to the ratio, or columns other than those of geometry's load (:114) the binding keeps the
+% class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
+\def\Gm@restore@org{\columnsep\lx@Gm@org@columnsep
+  \edef\@tempa{\iflx@page@twocolumn1\else0\fi}\ifx\@tempa\lx@Gm@org@twocolumn\else\lx@page@unknown\fi}
+\def\Gm@initnewgm{\Gm@lsetfalse\Gm@rsetfalse\Gm@tsetfalse\Gm@bsetfalse\Gm@twsetfalse\Gm@thsetfalse
+  \lx@Gm@ratiofalse\Gm@bindingoffset\z@}
+\def\newgeometry#1{\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
+  \ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\Gm@svgpage}
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
 \def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
