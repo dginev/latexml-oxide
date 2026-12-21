@@ -1,0 +1,27 @@
+% witness: 2503.06763 (parallelREparser-arxiv.tex:2267-2278, `\psspan 4`, `\psspan{12}`, `\psspan{13}` in a math
+%          `array`: 60 "Extra alignment tab" errors once PSSPANLOOP ends the loop)
+% oracle:  pdflatex 0 `!`: "[1]" in both tables (tex.web §791 `fin_col`: a `\span` ends a column without `unsave`, so
+%          the cell's group, and the local `\advance` in it, lasts across the spanned columns; latex.ltx `\sp@n` =
+%          `\span\omit\advance\@multicnt\m@ne`, so the spanned columns are `\omit`ted)
+% engines: rust PSSPANLOOP = "[0]" in the array, "[1]" in the tabular (the array's `\omit`ted column is boxed as text,
+%          one box per column, 68z); Perl 0.8.8 "[1]" twice (an omitted array column stays math, no box)
+% expect:  0 errors; "[1]" twice, the array's spanned cell one text box
+% status:  RED (PSSPANLOOP) -> GREEN (SPANMATHLOCAL: a `\span` then `\omit` joins the next column to the open box)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMCell align="center" colspan="3" xml:id="p1.m1.1.1.1.2"> <XMApp xml:id="p1.m1.1.1.1.2.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMTok font="italic" role="UNKNOWN">a</XMTok> <XMText xml:id="p1.m1.1.1.1.2.1.3">[1] </XMText> </XMApp> </XMCell>`
+% row:     count 1 `<td align="center" colspan="3" thead="column" xml:id="p2.1.1.2">a [1]</td>`
+\documentclass{article}
+\begin{document}
+\makeatletter
+$\begin{array}{cccccc}
+x & a \global\count@=0 \sp@n\advance\count@ 1 \sp@n [\the\count@] & b & c\\
+y & 1 & 2 & 3 & 4 & 5
+\end{array}$
+
+\begin{tabular}{cccccc}
+x & a \global\count@=0 \sp@n\advance\count@ 1 \sp@n [\the\count@] & b & c\\
+y & 1 & 2 & 3 & 4 & 5
+\end{tabular}
+\end{document}

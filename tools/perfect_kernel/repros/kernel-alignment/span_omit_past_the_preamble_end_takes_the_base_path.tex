@@ -1,0 +1,25 @@
+% witness: none (the bound of local_assignment_survives_span_in_math_cell: tex.web §792 before §791's read)
+% oracle:  pdflatex 1 `!` ("Extra alignment tab has been changed to \cr": past the `{ccc}` preamble the `\span` ends
+%          the row, "b[A]" starts the next); `aligned`'s periodic preamble (amsmath.sty:1479-1480,
+%          `\ialign\bgroup &...`) lengthens: "ab[B]"
+% engines: rust MAIN1424 = 1 error, `[a] b [A]` in a fallback column, "a" "b[A]" two boxes in `aligned`;
+%          SPANMATHLOCAL r0 = 1 error, one box "ab[B]" in both; r1 = the array as MAIN1424, `aligned` as r0
+% expect:  1 error; the array's last cell as MAIN1424's; `aligned`'s one text box "ab[B]"
+% status:  RED (SPANMATHLOCAL r0, the array; MAIN1424, `aligned`) -> GREEN (SPANMATHLOCAL r1)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     count 1 `<XMCell align="left" colspan="2" xml:id="p1.m1.2.1.1.3"> <XMApp xml:id="p1.m1.2.1.1.3.1"> <XMTok meaning="times" role="MULOP">⁢</XMTok> <XMText xml:id="p1.m1.2.1.1.3.1.2">a</XMText> <XMTok font="italic" role="UNKNOWN">b</XMTok> <XMDual xml:id="p1.m1.2.1.1.3.1.4"> <XMApp xml:id="p1.m1.2.1.1.3.1.4.1"> <XMTok meaning="delimited-[]"/> <XMRef idref="p1.m1.1" xml:id="p1.m1.2.1.1.3.1.4.1.2"/> </XMApp> <XMWrap xml:id="p1.m1.2.1.1.3.1.4.2"> <XMTok role="OPEN" stretchy="false">[</XMTok> <XMTok font="italic" role="UNKNOWN" xml:id="p1.m1.1">A</XMTok> <XMTok role="CLOSE" stretchy="false">]</XMTok> </XMWrap> </XMDual> </XMApp> </XMCell>`
+% row:     count 1 `<XMCell align="right" colspan="2" xml:id="p2.m1.1.1.1.3"> <XMText xml:id="p2.m1.1.1.1.3.1">ab[B] </XMText> </XMCell>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\def\x{A}$\begin{array}{ccc}
+x & y & \omit a\def\x{B}\span\omit b[\x]\\
+1 & 2 & 3
+\end{array}$
+
+$\begin{aligned}
+x &= y & \omit a\def\x{B}\span\omit b[\x] & z
+\end{aligned}$
+\end{document}

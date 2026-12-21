@@ -4261,6 +4261,19 @@ fn frame_depth(key: &str, n: usize) -> Option<usize> {
   }
 }
 
+/// Whether frames `n` and `n + 1` are one box's: its reader's own frame ([`BOX_GROUP`]) inside the mode frame of the box
+/// command that opened it.
+pub fn frames_are_a_box(n: usize) -> bool {
+  let initiator = value_in_frame("groupInitiator", n);
+  is_value_bound("BOUND_MODE", Some(n))
+    && is_value_bound(BOX_GROUP, Some(n))
+    && initiator.is_some()
+    && n + 1 < get_frame_depth()
+    && is_value_bound("BOUND_MODE", Some(n + 1))
+    && !is_value_bound(BOX_GROUP, Some(n + 1))
+    && value_in_frame("groupInitiator", n + 1) == initiator
+}
+
 /// Whether an `\endgroup` met now gets the `}` tex.web §1064-1065 `off_save` inserts (once per frame): from the
 /// innermost frame out, `{` groups and boxes ([`BOX_GROUP`]) whose `}` returns to the reader of the next frame, down to
 /// the `\begingroup` group. Otherwise Perl's Error: a frame LaTeXML's machinery opened, or a binding's reader, is between.
@@ -4290,13 +4303,7 @@ fn endgroup_inserts_brace() -> bool {
       let Some(depth) = frame_depth(BOX_GROUP, n).filter(|d| reads_here(*d, reader, exact)) else {
         break;
       };
-      let initiator = value_in_frame("groupInitiator", n);
-      if initiator.is_none()
-        || n + 1 >= get_frame_depth()
-        || !is_value_bound("BOUND_MODE", Some(n + 1))
-        || is_value_bound(BOX_GROUP, Some(n + 1))
-        || value_in_frame("groupInitiator", n + 1) != initiator
-      {
+      if !frames_are_a_box(n) {
         break;
       }
       (reader, exact) = (depth.saturating_sub(1), false);

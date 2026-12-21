@@ -1,0 +1,17 @@
+% witness: none (sibling of local_assignment_survives_span_in_math_cell: a local `\def` in an `\omit`ted math `array`
+%          cell, read after two more `\span\omit`s)
+% oracle:  pdflatex 0 `!`: "a[B]" (tex.web §791: the cell's group lasts until the `&`)
+% engines: rust MAIN1424 = "a[A]" (the text box closed at each `\span`); SPANMATHLOCAL = "a[B]"; Perl 0.8.8 "a[B]"
+% expect:  0 errors; one text box "a[B]" over three columns
+% status:  RED (MAIN1424) -> GREEN (SPANMATHLOCAL)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMCell align="left" colspan="3" xml:id="p1.m1.1.1.1.2"> <XMText xml:id="p1.m1.1.1.1.2.1">a[B] </XMText> </XMCell>`
+\documentclass{article}
+\begin{document}
+\def\x{A}$\begin{array}{ccccc}
+x & \omit a\def\x{B}\span\omit\span\omit [\x] & y\\
+1 & 2 & 3 & 4 & 5
+\end{array}$
+\end{document}

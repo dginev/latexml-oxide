@@ -8,16 +8,11 @@ use std::{
 };
 
 use latexml_core::alignment::{
-  AlignmentSteps, is_column_rule_token, read_alignment_template, template::TemplateConfig,
+  AlignmentSteps, MULTICOLUMN_OMITS, is_column_rule_token, read_alignment_template,
+  template::TemplateConfig,
 };
 
 use crate::prelude::*;
-
-/// The alignment property counting the `\omit`s of the current `\multicolumn` cell still to be read by the cell-head
-/// peek: they are the `\multicolumn`'s, which boxes its body itself (`\lx@alignment@multicolumn`), so the peek does not
-/// box that cell as text. On the alignment, and cleared at each cell's end: a `\multicolumn` misplaced mid-cell
-/// (its first `\omit` read in the cell, "Misplaced \omit") leaves no count for a later cell or alignment.
-const MULTICOLUMN_OMITS: &str = "multicolumn_omits";
 
 /// Whether an `\omit`ted cell of `alignment` is boxed as text (tex.web §789: `\omit` drops the u/v template, so the
 /// cell is restricted horizontal): where the cells' math is their template's `$`, an amsmath alignment
@@ -129,13 +124,6 @@ fn run_halign_redefinition_prelude() -> Result<Vec<Digested>> {
     return Ok(Vec::new());
   }
   Ok(vec![material])
-}
-
-fn multicolumn_omits(alignment: &Alignment) -> i64 {
-  match alignment.get_property(MULTICOLUMN_OMITS).as_deref() {
-    Some(Stored::Int(n)) => *n,
-    _ => 0,
-  }
 }
 
 LoadDefinitions!({
@@ -1473,7 +1461,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
         // `\omit`s are its (`MULTICOLUMN_OMITS`). 2306.14299 (`& \omit \hfill $\qquad (-1)^{n} c$` in
         // `aligned`/`split`); guards `perfect_kernel_batch68z::an_omit_cell_of_an_amsmath_alignment_is_text`,
         // `perfect_kernel_batch68z::an_omit_cell_of_an_array_is_text`.
-        let multicolumn_omits = multicolumn_omits(&alignment.borrow());
+        let multicolumn_omits = alignment.borrow().multicolumn_omits();
         if multicolumn_omits > 0 {
           alignment
             .borrow_mut()

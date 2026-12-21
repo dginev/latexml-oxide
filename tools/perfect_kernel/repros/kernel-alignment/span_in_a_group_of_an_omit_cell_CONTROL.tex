@@ -1,0 +1,17 @@
+% witness: none (the bound of local_assignment_survives_span_in_math_cell: the `\span` in a `\bgroup` of the cell)
+% oracle:  pdflatex 9 `!` ("Missing } inserted", tex.web §1131 `do_endv`: the column must end in its own group), "[A]"
+% engines: rust MAIN1424 = SPANMATHLOCAL = 1 error, 1 warning ("\span cannot be used here"), "[A]" (the box joins
+%          the next column only as the cell's innermost group)
+% expect:  an error; "[A]"
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 1
+% row:     count 1 `<XMText xml:id="p1.m1.1.1.1.2.1">a[A]</XMText>`
+\documentclass{article}
+\begin{document}
+\def\x{A}$\begin{array}{cccc}
+x & \omit\bgroup a\def\x{B}\span\omit [\x]\egroup & y\\
+1 & 2 & 3 & 4
+\end{array}$
+\end{document}
