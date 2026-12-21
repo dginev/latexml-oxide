@@ -1112,7 +1112,9 @@ Rules that keep this file honest and mergeable:
     the `ci:windows` label does nothing on a PR that touches no listed file; and adding an unrelated label re-runs (and cancels) a
     matching PR's Windows run. Run the label path from its own trigger, and key the concurrency group so a label event cannot
     cancel a run in flight; 1
-  - REGTAIL — (REGTAILD landed 2026-11-28, PR #1044 `99fc7b7092d`: amsthm's `[\relax]` parent counter names no counter —
+  - REGTAIL — (re-measured on 0.8.1-rc2, 2026-12-20: 123 of the 192 still err, 69 convert clean, 1 is killed; the
+    largest classes hold 5 papers each: `expected:Match`, `unexpected:_`, `\end{center}`, `\@metaauthor`, `}`, `&`,
+    `\current@author`.) (REGTAILD landed 2026-11-28, PR #1044 `99fc7b7092d`: amsthm's `[\relax]` parent counter names no counter —
     2208.14960 E 902 → 0, 2309.00854, 2409.18804; sidecap's floats are the kernel's — 2006.04669, 1510.03282,
     1511.05217, 2202.13838; mathtools' paired delimiters are robust — 2408.12455, 24 → 0; OD #1156, KPE #1328/#1354.)
     (back from LONG_TAIL 2026-11-28, v0.8.1 plan group A/E: 190 of the 60k sandbox still err, ≈9k if scaled to the
