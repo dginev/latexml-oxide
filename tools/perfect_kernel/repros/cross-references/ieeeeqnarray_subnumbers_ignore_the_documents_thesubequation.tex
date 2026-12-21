@@ -1,0 +1,31 @@
+% witness: LOOP423REST review probe m2/ieee.tex (the kernel's `\thesubequation` a stub a document defines, gr-qc0309110)
+% oracle:  pdflatex 0 errors; (1a) (1b), then (2.i) (2.ii), "V[2] T[SUB]": IEEEeqnarray numbers through its own
+%          `\theIEEEsubequation` and counter (IEEEtrantools.sty:1322-1325, :1419; IEEEtran.cls:2539-2545)
+% engines: rust LOOP423RESTr0 = (SUB) four times; MAIN1417 (1a) (1b) (2a) (2b) and
+%          Warning:undefined:IEEEsubequation; Perl IEEEtran.cls.ltxml:259-277 steps the kernel's `subequation`
+% expect:  0 errors, 0 warnings; the tags as pdflatex's
+% status:  RED (LOOP423RESTr0) -> GREEN (LOOP423REST r1: `\thesubequation` is `\theIEEEsubequation` in an IEEEeqnarray)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<tags> <tag>(1a)</tag> <tag role="refnum">1a</tag> </tags>`
+% row:     has `<tags> <tag>(1b)</tag> <tag role="refnum">1b</tag> </tags>`
+% row:     has `<tags> <tag>(2.i)</tag> <tag role="refnum">2.i</tag> </tags>`
+% row:     has `<tags> <tag>(2.ii)</tag> <tag role="refnum">2.ii</tag> </tags>`
+% row:     lacks `SUB)`
+% row:     has `<p xml:id="p1.1">V[2] T[SUB]</p>`
+\documentclass{article}
+\usepackage{IEEEtrantools}
+\newcommand{\thesubequation}{SUB}
+\begin{document}
+\begin{IEEEeqnarray}{rCl}
+a &=& b \IEEEyesnumber\IEEEyessubnumber*\\
+c &=& d \IEEEyessubnumber
+\end{IEEEeqnarray}
+\renewcommand{\theIEEEsubequation}{\theequation.\roman{IEEEsubequation}}
+\begin{IEEEeqnarray}{rCl}
+e &=& f \IEEEyesnumber\IEEEyessubnumber*\\
+g &=& h \IEEEyessubnumber
+\end{IEEEeqnarray}
+V[\arabic{IEEEsubequation}] T[\thesubequation]
+\end{document}

@@ -216,7 +216,14 @@ pub fn define_ieeeeqnarray() -> Result<()> {
      \\@equationgroup@numbering{numbered=1,preset=1,retract=1,grouped=1,aligned=1,labelnext=1,subnumbers=1}\
      \\lx@begin@alignment");
   Let!("\\endIEEEeqnarray*", "\\endeqnarray*");
+  // IEEEtrantools.sty:1322-1325 (IEEEtran.cls:2539-2545): the sub-equation counter and its number. The binding steps
+  // the kernel's `subequation` (Perl IEEEtran.cls.ltxml:259-277), so `IEEEsubequation` names that register, and an
+  // IEEEeqnarray formats its sub-numbers through `\theIEEEsubequation`, never a document's `\thesubequation`.
+  RawTeX!(r"\let\c@IEEEsubequation\c@subequation
+\def\theIEEEsubequation{\theequation\alph{IEEEsubequation}}
+\def\theIEEEsubequationdis{(\theIEEEsubequation)}");
   DefPrimitive!("\\@IEEEeqnarray@bindings{}", sub[(cols)] {
+    def_macro(T_CS!("\\thesubequation"), None, Tokens!(T_CS!("\\theIEEEsubequation")), None)?;
     let columns: Vec<Cell> = ieee_columns(&Expand!(cols))?
       .into_iter()
       .map(|(before, after)| Cell { before: Some(before), after: Some(after), empty: true, ..Cell::default() })

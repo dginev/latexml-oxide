@@ -1,0 +1,40 @@
+% witness: 2611.18145 (an `ActualText` made by `\pdfstringdef`); review shapes of LOOP423REST round 0
+% oracle:  pdflatex 0 errors; "[SPDF] [undef]", "M[x2+]", "C[blue a b HREF]" less hyperref's PDF encoding: after the `\xdef`,
+%          hyperref.sty:571-576 `\HyPsd@CheckCatcodes` (:1411-1527) keeps characters and spaces, drops every control
+%          sequence (its own `\<>-\cs`, `\<def>-command` placeholders among them), braces, `$`, `^`, `_`; :484, :513, :517
+%          make `\textcolor`, `\hspace`, `\href` harmless
+% engines: rust LOOP423RESTr0 = 3 errors (`undefined:\<>-\myopt`, `\<>-\@ifnextchar`), the paragraph cut at "[SPDF"
+%          (`\<def>-command\q` ran as `\def\q`); MAIN1417 kept the string unexpanded ("[NTEX] [def]", "M[ + x 2 α ]")
+% expect:  0 errors, 0 warnings; the strings as pdflatex's, the accsupp texts typeset
+% status:  RED (LOOP423RESTr0) -> GREEN (LOOP423REST r1: `\pdfstringdef` keeps `pdf_string_text`'s characters)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<p xml:id="p1.1">Before O(o,y) and z after.</p>`
+% row:     has `<p xml:id="p2.1">Before text after.</p>`
+% row:     has `<p xml:id="p3.1">inside N. after [SPDF] [undef].</p>`
+% row:     has `<p xml:id="p4.1">M[x2+]</p>`
+% row:     has `<p xml:id="p5.1">C[blue a b HREF]</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{accsupp}
+\newcommand\myopt[2][d]{O(#1,#2)}
+\makeatletter
+\newcommand\mystar{\@ifstar{S}{N}}
+\newcommand\st{\ifHy@pdfstring S\else N\fi}
+\makeatother
+\DeclareRobustCommand{\abactual}[1]{\BeginAccSupp{method=pdfstringdef,unicode,ActualText={#1}}{#1}\EndAccSupp{}}
+\begin{document}
+Before \abactual{\myopt[o]{y} and \hspace*{1em}z} after.
+
+Before \BeginAccSupp{method=pdfstringdef,ActualText={\mystar* x \mystar y}}text\EndAccSupp{} after.
+
+{\pdfstringdef\x{\st\texorpdfstring{TEX}{PDF}\def\q{Q}}inside \st.}
+after [\x] [\ifdefined\q def\else undef\fi].
+
+\pdfstringdef\xm{$x^2+\alpha$}M[\xm]
+
+\pdfstringdef\xc{\textcolor{blue}{blue} a\hspace{1cm}b \href{http://x.y}{HREF}}C[\xc]
+\end{document}
