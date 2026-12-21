@@ -1,8 +1,8 @@
 ---
 name: perf-measure
-description: Read-only performance measurer for latexml-oxide. Given prebuilt binaries and benchmark documents, measures ONE question (a lever's gain, a document's time, where a profile's samples go) with load-robust signals (perf stat instructions:u, perf record --call-graph fp on a bench binary), and returns the numbers with the commands that reproduce them and, for a profile, the upper bound on what a lever there can gain. Never edits, builds or runs cargo. Runs on Opus 5.5 at high effort.
+description: Read-only performance measurer for latexml-oxide. Given prebuilt binaries and benchmark documents, measures ONE question (a lever's gain, a document's time, where a profile's samples go) with load-robust signals (perf stat instructions:u, perf record --call-graph fp on a bench binary), and returns the numbers with the commands that reproduce them and, for a profile, the upper bound on what a lever there can gain. Never edits, builds or runs cargo. Runs on Opus 5.6 at high effort.
 tools: Bash, Read, Grep, Glob
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

@@ -137,9 +137,9 @@ standard chain, wrapped by `resolve-issue` for a public GitHub issue.
 `surpass-perl` governs the rare intentional divergence, `dump-debug` the
 dump-vs-NODUMP branch, `perf-check` measurement, `next-release` shipping.
 
-**Every subagent runs on Opus 5.5 at high effort** (user directive 2026-09-30,
-superseding xhigh of 2026-09-25 and the earlier Opus 4.8 pin). The project
-definitions in `.claude/agents/` pin this (`model: claude-opus-5-5`, `effort: high`), including an override of the built-in
+**Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21,
+superseding Opus 5.5 of 2026-09-30). The project
+definitions in `.claude/agents/` pin this (`model: claude-opus-5-6`, `effort: high`), including an override of the built-in
 `general-purpose`: `root-causer` (read-only root-causing of one failure),
 `reviewer` (read-only pre-commit review of the diff), `log-scanner` (log tallying),
 `perf-measure` (one measurement question: a lever, a document, a profile),
