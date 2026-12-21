@@ -174,6 +174,25 @@ pub fn drops_looping_redefinition(cs: &Token, body: &Tokens, declarator: &str) -
 //======================================================================
 // Defining Conditional Control Sequences.
 //======================================================================
+/// The `<name>` of a user conditional `\if<name>`, whose switches are `\<name>true` and `\<name>false` (Perl
+/// Package.pm:1210-1219; latex.ltx:1338 `\@if` gobbles the name's first two characters): `(name, misnamed)`, `misnamed`
+/// when the name does not start with `if`. `\unless` gives the empty name.
+pub fn conditional_switch_name(custom: &str) -> (Option<String>, bool) {
+  // First try strict `\if<name>` / `\unless` — preferred path.
+  if let Some(captures) = CONDITIONAL_CS_RE.captures(custom) {
+    let name = captures.get(1).map_or("", |m| m.as_str()).to_string();
+    return (Some(name), false);
+  }
+  // Perl-loose fallback: `\<2chars><rest>` — capture rest as `name`, a `misdefined` Warn since prefix isn't `if`.
+  let bytes = custom.as_bytes();
+  if bytes.len() > 3 && bytes[0] == b'\\' {
+    let rest = std::str::from_utf8(&bytes[3..]).ok().map(str::to_string);
+    (rest, true)
+  } else {
+    (None, false)
+  }
+}
+
 /// Define a conditional control sequence.
 ///
 /// Its processing takes place in the Gullet.
@@ -218,22 +237,7 @@ pub fn def_conditional(
     // (PGF library naming) creates `\f@lib@svg@relativetrue` etc. with the
     // `pg` prefix consumed — package code that uses `\if\pgf@lib@svg@relative`
     // still works because the Let to `\iffalse` runs unconditionally.
-    let (name_opt, warn_misnamed) = cs.with_str(|custom| {
-      // First try strict `\if<name>` / `\unless` — preferred path.
-      if let Some(captures) = CONDITIONAL_CS_RE.captures(custom) {
-        let name = captures.get(1).map_or("", |m| m.as_str()).to_string();
-        return (Some(name), false);
-      }
-      // Perl-loose fallback: `\<2chars><rest>` — capture rest as `name`,
-      // emit a `misdefined` Warn since prefix isn't `if`.
-      let bytes = custom.as_bytes();
-      if bytes.len() > 3 && bytes[0] == b'\\' {
-        let rest = std::str::from_utf8(&bytes[3..]).ok().map(str::to_string);
-        (rest, true)
-      } else {
-        (None, false)
-      }
-    });
+    let (name_opt, warn_misnamed) = cs.with_str(conditional_switch_name);
     if warn_misnamed {
       let message = s!(
         "The conditional {} is being defined but doesn't start with \\if",
