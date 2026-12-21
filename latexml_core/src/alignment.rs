@@ -56,6 +56,12 @@ use crate::{
 /// (TeX: "Improper \halign inside $$'s"), the safe direction. Set by the bindings (`latexml_engine::tex_tables`).
 pub const ALIGNMENT_IS_DISPLAY: &str = "display";
 
+/// The alignment property counting the `\omit`s of the current `\multicolumn` cell still to be read by the cell-head
+/// peek: they are the `\multicolumn`'s, which boxes its body itself (`\lx@alignment@multicolumn`), so the peek does not
+/// box that cell as text. On the alignment, and cleared at each cell's end: a `\multicolumn` misplaced mid-cell
+/// (its first `\omit` read in the cell, "Misplaced \omit") leaves no count for a later cell or alignment.
+pub const MULTICOLUMN_OMITS: &str = "multicolumn_omits";
+
 /// The colour of the horizontal rule being drawn, as colortbl's `\CT@arc@` gives it (colortbl.sty:166-192): set by
 /// the binding in the rule's group, taken by [`Alignment::add_line`].
 pub const RULE_COLOR: &str = "lx@alignment@rule@color";
@@ -503,6 +509,33 @@ impl Alignment {
       column.omitted = true;
       column.omit_text_box = true;
     }
+  }
+
+  /// The `\omit`s of the current `\multicolumn` cell still to be read ([`MULTICOLUMN_OMITS`]).
+  pub fn multicolumn_omits(&self) -> i64 {
+    match self.get_property(MULTICOLUMN_OMITS).as_deref() {
+      Some(Stored::Int(n)) => *n,
+      _ => 0,
+    }
+  }
+
+  /// Whether the current column is an `\omit`ted cell boxed as text ([`Cell::omit_text_box`]).
+  pub fn in_omit_text_box(&self) -> bool {
+    self
+      .current_row
+      .and_then(|cw| self.rows.get(cw)?.get_column(self.current_column))
+      .is_some_and(|column| column.omit_text_box)
+  }
+
+  /// A `\span` then an `\omit` (tex.web §791 `fin_col`, `init_col`) after an `\omit`ted cell boxed as text: the next
+  /// column joins the cell, omitted, in the same text box ([`Self::next_column`], its "Extra alignment tab" past the
+  /// row's end).
+  pub fn span_into_omitted_text_column(&mut self) -> Result<()> {
+    if let Some(column) = self.next_column()? {
+      column.omitted = true;
+      column.omit_text_box = true;
+    }
+    Ok(())
   }
 
   pub fn get_column_before(&mut self) -> Tokens {

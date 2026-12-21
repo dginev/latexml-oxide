@@ -1,0 +1,18 @@
+% witness: none (the control of local_assignment_survives_span_in_math_cell: `&`, not `\span`, ends the cell)
+% oracle:  pdflatex 0 `!`: "[0A]" (tex.web §791 `fin_col`: a tab `unsave`s the cell's group, so the local `\advance`
+%          and `\def` of the `\omit`ted cell are gone in the next)
+% engines: rust MAIN1424 = SPANMATHLOCAL = "[0A]" (no-regression guard: the joined box stops at the tab)
+% expect:  0 errors; "[0A]"
+% status:  GREEN (SPANMATHLOCAL)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMText xml:id="p1.m1.1.1.1.3.1">[0A]</XMText>`
+\documentclass{article}
+\begin{document}
+\makeatletter
+\global\count@=0 \def\x{A}$\begin{array}{ccc}
+x & \omit \advance\count@ 1 \def\x{B}& \omit [\the\count@\x]\\
+1 & 2 & 3
+\end{array}$
+\end{document}

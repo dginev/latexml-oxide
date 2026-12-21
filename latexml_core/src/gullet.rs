@@ -3037,12 +3037,49 @@ fn read_x_token_column_end(token: Token) -> Result<ColumnEndRead> {
   }
   let reading_alignment = get_reading_alignment().unwrap();
   if let DigestedData::Alignment(data) = reading_alignment.data() {
+    if atype == "span" && span_joins_text_box(data, token)? {
+      return Ok(ColumnEndRead::Worked);
+    }
     handle_template(data.borrow_mut(), token, atype, ahidden)?;
   } else {
     panic!("malformed alignmed was stored?");
   }
   // And *then* continue the main loop checks
   Ok(ColumnEndRead::Worked)
+}
+
+/// tex.web §791 `fin_col`: a `\span` ends its column without `unsave`, so what the cell assigns lasts over the spanned
+/// columns: an `\omit`ted cell boxed as text keeps its box open when an `\omit` follows (`init_col`), as pst-node's
+/// `\psspan` loop counts `\@multicnt` down in it (2503.06763). Whether it did; else the box closes at the `\span`.
+fn span_joins_text_box(alignment: &RefCell<Alignment>, token: Token) -> Result<bool> {
+  // (the box must be the innermost group, right in the cell's: in another one the column end errs, §1131 `do_endv`)
+  if !alignment.borrow().in_omit_text_box()
+    || !crate::stomach::frames_are_a_box(0)
+    || get_frame_depth() < 3
+    || !is_value_bound("alignCellGroup", Some(2))
+  {
+    return Ok(false);
+  }
+  let _token_guard = local_current_token_guard(token);
+  // §791: `align_state:=1000000`, then the next non-blank non-call token, read as the cell-head peek reads it
+  set_align_group_count(1000000);
+  let next = loop {
+    match read_x_token_cell_head()? {
+      Some(t) if t.defined_as(&T_SPACE!()) => {}, // (§406: a `spacer`, an implicit one too)
+      other => break other,
+    }
+  };
+  let Some(next) = next else {
+    return Ok(false);
+  };
+  // (an `\omit` of a `\multicolumn` is its own cell's, `MULTICOLUMN_OMITS`)
+  if next.defined_as(&T_CS!("\\omit")) && alignment.borrow().multicolumn_omits() == 0 {
+    alignment.borrow_mut().span_into_omitted_text_column()?;
+    set_align_group_count(0); // §791 `init_col`: `\omit` leaves no u-part to read
+    return Ok(true);
+  }
+  unread_one(next);
+  Ok(false)
 }
 
 /// [`read_x_token`] of a token with no meaning: what it returns, or `None` to read again.
