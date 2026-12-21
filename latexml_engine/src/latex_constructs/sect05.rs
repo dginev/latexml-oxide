@@ -1915,6 +1915,22 @@ pub(crate) fn load() -> Result<()> {
       unread(Tokens!(terminal));
     }
   });
+  // A starred heading that is the first content of a `\begin{abstract}` or an `\abstract{…}` is the abstract's own
+  // (`\begin{abstract}\section*{Abstract} text`): it stays, with the text after it, in the abstract, as in Perl and
+  // pdflatex (DG 2026-12-20, ABSSTARHEAD); any other heading ends it as above.
+  DefPrimitive!("\\lx@starred@heading@ends@frontmatter", {
+    let begun = begun_environment().as_deref() == Some("abstract");
+    let first_in_abstract =
+      (begun || abstract_own_group()) && with_box_list(|list| list.iter().all(Digested::is_skippable));
+    if first_in_abstract {
+      if !begun {
+        // (read by the section hook's `\maybe@end@abstract`, which `\abstract{…}` queued)
+        assign_value("lx_heading_kept_in_abstract", true, Some(Scope::Global));
+      }
+    } else {
+      unread(Tokens!(T_CS!("\\lx@heading@ends@frontmatter")));
+    }
+  });
   // The bibliography begins with a heading (article.cls:565-566 `\section*{\refname}`), which ends an abstract or
   // keywords opened as a command as a `\section` does (the TOC's alike, OD #753): `\begin{thebibliography}` before its
   // group (`begin_environment_by_macro`, mod.rs) and `\bibliography` (sect11.rs). A `\begin{abstract}` is left alone:
@@ -1957,7 +1973,11 @@ pub(crate) fn load() -> Result<()> {
   // (Perl's macro `\lx@end@abstract`, gated as `\lx@heading@ends@frontmatter`: `\tableofcontents` in a `{center}` inside
   // `\abstract{…}` stays in the abstract, as in Perl, 1704.06807)
   DefPrimitive!("\\maybe@end@abstract", {
-    if !frontmatter_body_nested() {
+    let kept = lookup_bool("lx_heading_kept_in_abstract");
+    if kept {
+      assign_value("lx_heading_kept_in_abstract", false, Some(Scope::Global));
+    }
+    if !kept && !frontmatter_body_nested() {
       unread(Tokens!(T_CS!("\\lx@end@abstract")));
     }
   });
@@ -2179,10 +2199,12 @@ pub(crate) fn strip_lone_group(text: &str) -> &str {
 /// A boxing group of the author's is open inside the open until-body (a `{center}`, a `{…}`; none open, no body): a
 /// heading or a TOC there stays in an abstract, as in Perl and pdflatex (2509.16361, 2102.07045, 1704.06807); the `{`
 /// of `\abstract{…}` is the body's own (`\lx@abstract@own@group`).
-fn frontmatter_body_nested() -> bool {
-  let own_group = matches!(lookup_value("lx@abstract@own@group"),
-    Some(Stored::Number(n)) if n.0 as usize == boxing_depth());
-  !until_body_at_own_level() && !own_group
+fn frontmatter_body_nested() -> bool { !until_body_at_own_level() && !abstract_own_group() }
+
+/// Whether the current group is the one the `{` of `\abstract{…}` opened (`\lx@abstract@own@group`).
+fn abstract_own_group() -> bool {
+  matches!(lookup_value("lx@abstract@own@group"),
+    Some(Stored::Number(n)) if n.0 as usize == boxing_depth())
 }
 
 /// Does `text` hold whitespace outside every brace group?

@@ -35,3 +35,10 @@ v0.8.2:
     \section{Intro}`: `Error:malformed` `<ltx:subsection>` in `<ltx:quote>` (main 2 Errors, REGTAILST 1; pdflatex 0 `!`);
     the abstract is in an `ltx:_Capture_`, across which `close_quotes_blocking` does not close the quote, and the
     quote's block bridge takes run-in units only (OD #678); 1
+
+## Closes
+
+- ABSSTARHEAD (DG 2026-12-20: a starred heading that is an abstract's first content stays inside it with its text, in
+  an `ltx:inline-sectional-block`; an unstarred `\section`, or any heading after text, still closes it; repros
+  sectioning-frontmatter/abstract_starred_first_heading_stays_in_the_abstract.tex,
+  abstract_unstarred_first_section_closes_the_abstract.tex)

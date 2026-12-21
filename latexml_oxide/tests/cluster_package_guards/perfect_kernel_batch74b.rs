@@ -208,22 +208,19 @@ fn physics_optional_argument_amp_in_align_keeps_the_rows() {
   assert!(xml.contains("TAILTEXT survives."), "{xml}");
 }
 
-/// An abstract whose first line is a heading (scrartcl `\begin{abstract}\section*{Abstract:} …`, 1507.08575): the
-/// heading closes it before any text, the text follows with the heading in the body, and the body that typesets
-/// nothing adds no `ltx:abstract` (no empty element; was three sections nested in the abstract, 2 Errors).
+/// An abstract whose first line is a starred heading (scrartcl `\begin{abstract}\section*{Abstract:} …`, 1507.08575)
+/// keeps it, with its text, in a sectional block (DG 2026-12-20, ABSSTARHEAD; was the heading closing the abstract
+/// before any text); the next heading, after text, closes it (user ruling 2026-10-18), and no empty abstract is left.
 #[test]
 fn abstract_opening_with_a_section_leaves_no_empty_abstract() {
   let (log, xml) = convert_repro!("abstract_opening_with_a_section_leaves_no_empty_abstract.tex");
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert!(!xml.contains("<abstract"), "{xml}");
-  assert!(xml.contains(r#"<title>Abstract:</title>"#), "{xml}");
+  let xml = xml.split_whitespace().collect::<Vec<_>>().join(" ");
+  assert_eq!(xml.matches("<abstract").count(), 1, "{xml}");
   assert!(
-    xml.contains(r#"<p xml:id="Sx1.p1.1">Structured abstract text.</p>"#),
-    "{xml}"
-  );
-  assert!(xml.contains(r#"<title>Availability:</title>"#), "{xml}");
-  assert!(
-    xml.contains(r#"<p xml:id="Sx2.p1.1">Code is online.</p>"#),
+    xml.contains(
+      r#"<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <inline-sectional-block xml:id="abstract1.1"> <section xml:id="Sx1"> <title>Abstract:</title> <para xml:id="Sx1.p1"> <p xml:id="Sx1.p1.1">Structured abstract text.</p> </para> </section> </inline-sectional-block> </abstract> <section xml:id="Sx2"> <title>Availability:</title> <para xml:id="Sx2.p1"> <p xml:id="Sx2.p1.1">Code is online.</p> </para> </section> <section inlist="toc" xml:id="S1">"#
+    ),
     "{xml}"
   );
 }

@@ -5070,9 +5070,11 @@ section_in_margin_list_keeps_bibliography.
 `{…}` group, which does not end the abstract (`{\bfseries\section*{Abstract}}`, IEEEtran's shape), or a level-2/3 unit,
 which no heading gate closes — opens the block in the abstract, as a `{center}` there already did; one after a run-in
 `\paragraph` in the abstract first closes it. Perl errs `<ltx:section> isn't allowed in <ltx:abstract>` and nests it. The
-`\paragraph` itself still goes in as it is (2311.06870). Repros sectioning-frontmatter/
-abstract_heading_in_a_group_opens_a_sectional_block, ieeetran_abstract_heading_in_a_group_opens_a_sectional_block,
-abstract_heading_after_a_paragraph_heading_closes_it.
+`\paragraph` itself still goes in as it is (2311.06870). A starred `\section*` that is the first content of a
+`\begin{abstract}` or an `\abstract{…}` stays there too, in the block, instead of closing the abstract (DG 2026-12-20,
+ABSSTARHEAD; 1507.08575). Repros sectioning-frontmatter/abstract_heading_in_a_group_opens_a_sectional_block,
+ieeetran_abstract_heading_in_a_group_opens_a_sectional_block, abstract_heading_after_a_paragraph_heading_closes_it,
+abstract_starred_first_heading_stays_in_the_abstract.
 
 ### 190. Math content in a ref-family element auto-opens an inline `ltx:Math` (Perl: schema error)
 
