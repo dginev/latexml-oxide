@@ -1126,6 +1126,19 @@ fn first_natural_size(candidates: &str, source_dir: &str) -> Option<(Natural, Pa
   })
 }
 
+/// The bounding box `(llx, lly, urx, ury)` in bp of the first of `candidates` (comma-joined, as
+/// [`image_candidates`] gives them) that is a PostScript file with one ([`read_postscript_boxes`]).
+pub fn postscript_bbox_of_candidates(candidates: &str) -> Option<(f64, f64, f64, f64)> {
+  let source_dir = state::lookup_string("SOURCEDIRECTORY");
+  candidates.split(',').map(str::trim).find_map(|candidate| {
+    let path = resolve_candidate(candidate, &source_dir);
+    (!candidate.is_empty() && crate::util::pathname::read_allowed(&path.to_string_lossy()))
+      .then(|| read_postscript_boxes(&path))
+      .flatten()
+      .and_then(|boxes| boxes.bounding_box.or(boxes.hires_bounding_box))
+  })
+}
+
 /// Perl: `image_graphicx_sizer($whatsit)` (Util::Image L259-272).
 ///
 /// Reads image dimensions from `candidates`, applies the `options` string

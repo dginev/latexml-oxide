@@ -1,0 +1,25 @@
+% mechanism: dvips's other `psfile=` keys that change the clip or the figure's transform (special.pro `@setspecial`):
+%   CLIP is set by the last of `hsize`/`vsize` (1, the window) and `clip` (2, the special's `llx`..`ury` box), and
+%   `rwi`/`rhi` (tenths of bp) fit that box to a width/height (one alone keeps the aspect), then `llx neg lly neg TR`,
+%   before the window. C a `clip` after the window (no window), B a `clip` box cutting the figure, K a window after
+%   `clip`, R an `rwi` fit the window does not cut, G an `rwi` fit the window cuts, H `rwi` and `rhi` apart. Perl
+%   TeX_FileIO.pool.ltxml:197-203 reads none of them. Row PSFILEBBOX.
+% oracle:  a DVI special, so pdflatex cannot judge it: latex 0 `!` + dvips -R2 + gs bbox (ink from the reference
+%   point, bp): C 0..144 x 0..72 (whole); B 36..108 x 17.4..54.6; K 0..50 x 0..25.6; R 0..198.3 x 0..134.8 (198 x 198.5
+%   cut by the page's top); G 0..36 x 0..18.3; H 0..50.6 x 0..100
+% engines: rust MAIN1407: C `width=50,height=50`, B none, K `width=50,height=50`, R `width=300,height=300`, G
+%   `width=36`, H `height=100`; rust PSFILEHSIZE round 0: C `viewport=0 0 50 50,clip=true`, B none, K the same, R
+%   `viewport=0 0 192 103,clip=true`, G `viewport=0 0 36 72,clip=true`, H none
+% expect:  0 errors, 0 warnings; C no option; B `viewport=36 0 108 72,clip=true`; K `viewport=0 0 50 50,clip=true`; R
+%   `xscale=0.5,yscale=0.5`; G `xscale=0.5,yscale=0.5,viewport=0 0 72 72,clip=true`; H `xscale=0.5,yscale=2,viewport=0
+%   0 144 50,clip=true`
+% status:  RED (MAIN1407) -> GREEN (PSFILEHSIZE); guard perfect_kernel_batchpsfilehsize (the files beside it)
+\documentclass{article}
+\begin{document}
+C \special{psfile=eps_bbox_plain.eps hsize=50 vsize=50 llx=0 lly=0 urx=144 ury=72 clip}
+B \special{psfile=eps_bbox_plain.eps llx=36 lly=0 urx=108 ury=72 clip}
+K \special{psfile=eps_bbox_plain.eps clip hsize=50 vsize=50}
+R \special{psfile=psfile_window_bbox.eps llx=108 lly=197 urx=504 ury=594 rwi=1980 hsize=300 vsize=300}
+G \special{psfile=eps_bbox_plain.eps llx=0 lly=0 urx=144 ury=72 rwi=720 hsize=36}
+H \special{psfile=eps_bbox_plain.eps llx=0 lly=0 urx=144 ury=72 rwi=720 rhi=1440 vsize=100}
+\end{document}

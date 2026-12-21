@@ -5,7 +5,8 @@
 % oracle:  latex 0 `!`; dvips includes the file at G, H (30 @hscale), I (10 @hoffset 20 @voffset), J (100 @hsize 50
 %   @vsize), Q, R (50 @vscale); blank at K, L, S; "Could not find figure file nosuch.eps" at M
 % engines: rust MAINDEC10a: graphics at H (no option), I (no voffset), J (no height), R (no vscale); G, K-M, Q, S Info only
-% expect:  0 errors, 3 warnings (K, L, S) before post; eight `<graphics>`, G H J M Q R each with its last key, I none (OD #1282)
+% expect:  0 errors, 3 warnings (K, L, S) before post; eight `<graphics>`, G H J M Q R each with its last key, I none (OD #1282); J's
+%   window a `viewport=0 0 100 50` clip (PSFILEHSIZE)
 % status:  RED (MAINDEC10a) -> GREEN (PSFILELAST); guard perfect_kernel_batchpsfilelast
 \documentclass{article}
 \newcommand{\fig}[2]{\special{psfile=#1 hscale=#2}}

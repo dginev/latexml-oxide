@@ -872,10 +872,19 @@ impl Graphics {
     dpi: u32,
   ) -> (u32, u32) {
     let dpi = dpi as f64;
+    // A negative factor is sized by its magnitude; the reflection is not drawn (row GRAPHICXNEGREFLECT). Perl's
+    // `ceil($w * $a1)` (Util/Image.pm:230) keeps the sign: a 1 px image.
+    let ops: Vec<GraphicxOp> = ops
+      .iter()
+      .map(|op| match *op {
+        GraphicxOp::Scale { x, y } => GraphicxOp::Scale { x: x.abs(), y: y.abs() },
+        ref other => other.clone(),
+      })
+      .collect();
     let (w, h) = latexml_core::util::image::apply_graphicx_ops(
       raw_w as f64 * dpi / ppi.0,
       raw_h as f64 * dpi / ppi.1,
-      ops,
+      &ops,
       dpi / 72.0,
       true,
     );
@@ -5081,7 +5090,8 @@ endobj
     } else {
       ("216", "108", 216, 108)
     };
-    // A non-positive factor's object is 1x1 (pre-existing); its file is the natural render.
+    // A non-positive factor's file is the natural render; `scale=-1`'s object is its size (pdflatex's ink 216.8 x
+    // 108.4 pt, its box -216.8pt wide), `width=-100pt`'s 1x1 (pre-existing).
     let natural = format!("x2.svg {nw}x{nh} viewBox=0 0 216 108 par=");
     let want: Vec<(String, bool)> = [
       "trim_quadrants.svg 452x226 | trim_quadrants.svg 452x226 viewBox=0 0 216 108 par="
@@ -5103,7 +5113,7 @@ endobj
         oh
       ),
       "grid64.png 133x133".to_string(),
-      format!("x2.svg 1x1 | {natural}"),
+      format!("x2.svg {ow}x{oh} | {natural}"),
       format!("x2.svg 1x1 | {natural}"),
     ]
     .into_iter()
@@ -5537,6 +5547,11 @@ endobj
       ("width=2cm",                             76,  38), // 2cm = 0.787in
       ("angle=90",                             133, 267),
       ("width=137.9979pt,keepaspectratio=true", 184,  92), // issue 498 witness
+      // A negative factor reflects at the size (`\special{psfile=f.eps hscale=-100}`; was 1 px).
+      ("xscale=-1",                            267, 134), // ceil(133.33), as `xscale=1`
+      ("scale=-0.5",                           134,  67),
+      ("viewport=50 0 100 50,clip=true",        67,  67),
+      ("xscale=-1,viewport=50 0 100 50,clip=true", 67, 67),
     ];
     // Report every divergence at once: when this matrix moves it is normally
     // because a shared rule changed, and the whole delta is the signal.

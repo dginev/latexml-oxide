@@ -10,7 +10,7 @@
 %   0 0,clip=true`, I `trim=-10 -20 0 0,clip=true`, E `width=3,height=2`, F `width=0.5,height=100`; MAINDEC10b: K, I a
 %   trim, N and H a graphic each; Perl 0.8.8: J, K a trim, E `width=3in,height=2in`
 % expect:  0 errors, 0 warnings, 2 Infos (N, H); `<graphics>` J xscale=0.6,yscale=0.6; K, I no options; E
-%   width=3in,height=2in; F width=.5in,height=100
+%   width=3in,height=2in; F width=.5in (`vsize=1e2` a window that cuts nothing, PSFILEHSIZE)
 % status:  GREEN (K, I red on MAINDEC10b: a trim each); guard perfect_kernel_batchpsfilelast
 \documentclass{article}
 \begin{document}

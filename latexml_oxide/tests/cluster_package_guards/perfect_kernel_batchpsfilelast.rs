@@ -142,16 +142,16 @@ fn psfile_unitless_negative_offset_keeps_the_figure_whole() {
   );
 }
 
-/// A size with a unit is copied with it, as Perl copies the string (`hsize=3in` is `width=3in`, as on main), a
-/// unitless one is its number (`vsize=1e2` is dvips's `100 @vsize`); dvips's `@hsize` is a clip window
-/// (row PSFILEHSIZECLIP).
+/// A size with a unit is copied with it, as Perl copies the string (`hsize=3in` is `width=3in`, as on main); a
+/// unitless one is dvips's clip window (`vsize=1e2` is `100 @vsize`, which cuts none of the 100 bp figure; was
+/// `height=100`, batch PSFILEHSIZE).
 #[test]
 fn psfile_size_with_a_unit_keeps_its_unit() {
   assert_clean_paragraph(
     r"E \special{psfile=fig1.eps hsize=3in vsize=2in} F \special{psfile=fig1.eps hsize=.5in vsize=1e2}",
     concat!(
       r#"<p>E <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=3in,height=2in" xml:id="p1.g1"/>"#,
-      r#" F <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=.5in,height=100" xml:id="p1.g2"/></p>"#
+      r#" F <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=.5in" xml:id="p1.g2"/></p>"#
     ),
   );
 }
@@ -247,15 +247,16 @@ fn psfile_spaces_around_a_key_equals_sign_are_read() {
 }
 
 /// A value is its leading number and a key starts only after a space: `hscale=50,vscale=40` is dvips's `50 @hscale`
-/// alone, `hoffset=5,voffset=7` its `5 @hoffset` (no option, OD #1282), `hsize=100,vsize=50` its `100 @hsize`. Was
-/// `yscale=0.4` (the other axis), `trim=-0 -7 0 0` and `width=100,vsize=50,height=50`.
+/// alone, `hoffset=5,voffset=7` its `5 @hoffset` (no option, OD #1282), `hsize=100,vsize=50` its `100 @hsize` (a
+/// clip window that cuts the 200 bp figure at 100, batch PSFILEHSIZE). Was `yscale=0.4` (the other axis), `trim=-0 -7
+/// 0 0` and `width=100,vsize=50,height=50`.
 #[test]
 fn psfile_value_is_its_leading_number_and_a_comma_starts_no_key() {
   assert_clean_paragraph(
     r"C \special{psfile=fig1.eps hscale=50,vscale=40 hoffset=5,voffset=7} D \special{psfile=fig1.eps hsize=100,vsize=50}",
     concat!(
       r#"<p>C <graphics candidates="fig1.eps" graphic="fig1.eps" options="xscale=0.5" xml:id="p1.g1"/>"#,
-      r#" D <graphics candidates="fig1.eps" graphic="fig1.eps" options="width=100" xml:id="p1.g2"/></p>"#
+      r#" D <graphics candidates="fig1.eps" graphic="fig1.eps" options="viewport=0 0 100 100,clip=true" xml:id="p1.g2"/></p>"#
     ),
   );
 }
