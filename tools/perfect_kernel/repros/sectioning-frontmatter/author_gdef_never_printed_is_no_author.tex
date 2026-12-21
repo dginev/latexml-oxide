@@ -1,0 +1,19 @@
+% mechanism: NEGATIVE: a raw `\gdef\@author` the title page never prints (its `\@maketitle` prints the title only) is no author:
+%   the title-page reading decides (`TitlePageReading::author.printed`)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Alpha Title" only
+% engines: rust MAIN1407: 0 errors, no creator; Perl 0.8.8: no creator
+% expect:  0 errors, 0 warnings; no creator
+% status:  GREEN (no-regression row the AUTHGDEF brief asks for)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\@maketitle\endgroup\let\maketitle\relax}
+\def\@maketitle{\begin{center}{\Large\bf\@title\par}\end{center}}
+\gdef\@author{Beta Author}
+\makeatother
+\title{Alpha Title}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

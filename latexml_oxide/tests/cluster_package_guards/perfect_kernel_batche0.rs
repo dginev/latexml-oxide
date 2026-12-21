@@ -2051,7 +2051,10 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // counted for, `store_structure_setters` — the raw file's own definition, jaums.cls:450-470, not the document's —, and
   // `api_branch`'s test for the call of an `[optional]{mandatory}` setter, `\lx@class@contact@optional`, our own macro,
   // whose decision adds the class's empty-line call instead)
-  ("frontmatter_stores", 545),
+  // (AUTHGDEF, 545 -> 558: a raw `\@author` handed to the author reader reads the class code's shape before the reader
+  // runs — top-level `\begin{tabular}`/`\end{tabular}` parted only by horizontal space are LaTeX's `\and`, latex.ltx:17219-17222,
+  // ismir.sty `\twoauthors` — `split_side_by_side_tabulars`, `horizontal_gap_end`; a debt, row AUTHANDREADER)
+  ("frontmatter_stores", 558),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,

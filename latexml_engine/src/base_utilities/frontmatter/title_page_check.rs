@@ -1646,6 +1646,38 @@ fn document_source_words() -> HashSet<String> {
   words
 }
 
+/// Whether `tex` holds a word the document's own source writes ([`document_source_words`]) and no class or package file
+/// it loaded does (`raw_read_paths` but its content files, definitions included): else it is a placeholder at its class
+/// default, [`check_title_page_words`]' `class_text` split, the ruling pending ("review" in the body is the class's too).
+pub(crate) fn document_writes_a_word_of(tex: &str) -> bool {
+  let mut words = HashSet::default();
+  source_words(tex, false, &mut words);
+  if words.is_empty() {
+    return false;
+  }
+  let content = content_files();
+  let mut class_words = HashSet::default();
+  for file in raw_read_paths() {
+    // (a regular file only, as `document_source_words` reads one: a FIFO read again would block)
+    if !content.contains(&file)
+      && let Some(text) = vfs_read(&file).or_else(|| {
+        std::path::Path::new(&file)
+          .is_file()
+          .then(|| read_source(&file))
+          .flatten()
+      })
+    {
+      source_words(&text, false, &mut class_words);
+    }
+  }
+  words.retain(|word| !class_words.contains(word));
+  if words.is_empty() {
+    return false;
+  }
+  let source = document_source_words();
+  words.iter().any(|word| source.contains(word))
+}
+
 /// The check, when the document closes: the words its title pages printed ([`note_title_page_printed`]) that its
 /// output does not hold (`unclaimed_words`), but those the unclaimed-text net counted. Those the document's source
 /// writes (`document_source_words`) are lost, named in one `Warning:frontmatter:unclaimed` in printed order; the

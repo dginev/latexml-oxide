@@ -1,0 +1,22 @@
+% mechanism: ismir.sty:233-260 `\twoauthors`: `\makebox[\textwidth]{\hfill tabular \hfill tabular \hfill}`, two tabulars side by side,
+%   which is what LaTeX's `\and` writes (latex.ltx:17219-17222): two authors (`split_side_by_side_tabulars`)
+% witness: 2211.08141 (ismir `\twoauthors`); 1604.08516, 2411.00469 (`\threeauthors`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author Delta Writer / Gamma University Epsilon Institute / beta@gamma.edu delta@epsilon.org" in two columns
+% engines: rust MAIN1407: 0 errors, unclaimed words, no creator; Perl 0.8.8: no creator, silent
+% expect:  0 errors, 0 warnings; Beta Author (Gamma University, beta@gamma.edu) and Delta Writer (Epsilon Institute,
+%   delta@epsilon.org), the second's name not in the first's affiliation
+% status:  RED (MAIN1407) -> GREEN (AUTHGDEF: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+\def\twoauthors#1#2#3#4{\gdef\@author{\makebox[\textwidth]{\hfill\begin{tabular}{@{}c@{}}{\bf #1}\\#2\end{tabular}\hfill\begin{tabular}{@{}c@{}}{\bf #3}\\#4\relax\end{tabular}\hfill}}}
+\makeatother
+\title{Alpha Title}
+\twoauthors{Beta Author}{Gamma University\\ {\tt beta@gamma.edu}}{Delta Writer}{Epsilon Institute\\ {\tt delta@epsilon.org}}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

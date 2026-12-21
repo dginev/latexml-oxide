@@ -1,0 +1,15 @@
+% mechanism: article's own title page (the kernel `\@maketitle` stand-in) printing a `\@author` the document `\gdef`s, `\and`
+%   in it: two authors
+% witness: synthetic (no class code)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author Delta Writer"
+% engines: rust MAIN1407: 0 errors, unclaimed words, no creator; Perl 0.8.8: no creator, silent
+% expect:  0 errors, 0 warnings; creators Beta Author, Delta Writer
+% status:  RED (MAIN1407) -> GREEN (AUTHGDEF: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter\gdef\@author{Beta Author \and Delta Writer}\makeatother
+\title{Alpha Title}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

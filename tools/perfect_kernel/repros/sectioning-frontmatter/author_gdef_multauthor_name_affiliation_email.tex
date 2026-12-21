@@ -1,0 +1,21 @@
+% mechanism: ismir.sty:213-220 `\multauthor{name$^1$}{$^1$ aff\\ {\tt email}}` fills `\@author` by `\gdef`, no `\author` call;
+%   handed to the adaptive author reader (frontmatter_stores.rs `note_raw_author`, `hand_offtable_stores`)
+% witness: 2110.09127, 2205.05448 (ismir.sty)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author1 / 1 Gamma University / beta@gamma.edu"
+% engines: rust MAIN1407: 0 errors, unclaimed 3 words, no creator; Perl 0.8.8: no creator, silent
+% expect:  0 errors, 0 warnings; one creator Beta Author, affiliation Gamma University (its mark 1 read off), email beta@gamma.edu
+% status:  RED (MAIN1407) -> GREEN (AUTHGDEF: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+\def\multauthor#1#2{\gdef\@author{\begin{tabular}{@{}c@{}}{\bf #1}\\#2\relax\end{tabular}}}
+\makeatother
+\title{Alpha Title}
+\multauthor{Beta Author$^1$}{$^1$ Gamma University\\ {\tt beta@gamma.edu}}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
