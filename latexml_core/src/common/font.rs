@@ -1154,15 +1154,8 @@ impl Font {
       //                 = kround((skip/UNITY) * MUWidth)
       // The raw skip is in mu*UNITY units; convert to sp via MUWidth.
       let skip = val.value_of();
-      // TeX's mu is the symbol font's quad over 18 at the style's size (§716 `math_quad`), not the atom font's
-      // (`\varPsi`'s cmti; 1.70pt where TeX's thin space is 1.67pt).
-      let k = delimiter::design_scale(font.get_size().unwrap_or_else(defsize), &style);
-      let quad = delimiter::mathsy(6, delimiter::math_size_of_style(&style), k);
-      let mu_width = if quad > 0 {
-        quad / 18
-      } else {
-        font.get_mu_width()
-      } as f64;
+      // TeX's mu is the symbol font's, not the atom font's (`\varPsi`'s cmti; 1.70pt where TeX's thin space is 1.67pt).
+      let mu_width = font.math_mu_width() as f64;
       return (skip as f64 / UNITY_F64 * mu_width).trunc();
     }
     0.0
@@ -1824,6 +1817,17 @@ impl Font {
     let size = self.get_size().unwrap_or_else(defsize);
     let m = self.get_metric(None);
     (size * m.emwidth / 18.0).trunc() as i64
+  }
+
+  /// TeX's math unit in this font's math style, in sp: the symbol font's quad over 18 at the style's size (tex.web
+  /// §716 `math_quad`; a script style's cmsy7, not the text's em); [`Self::get_mu_width`] without the TFM.
+  pub fn math_mu_width(&self) -> i64 {
+    let style = self.get_mathstyle().map_or("text", |s| s.as_ref());
+    let k = delimiter::design_scale(self.get_size().unwrap_or_else(defsize), style);
+    match delimiter::mathsy(6, delimiter::math_size_of_style(style), k) {
+      quad if quad > 0 => quad / 18,
+      _ => self.get_mu_width(),
+    }
   }
 
   pub fn compute_string_size(

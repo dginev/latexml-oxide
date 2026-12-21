@@ -763,8 +763,23 @@ LoadDefinitions!({
   // (witnesses 2603.03017, 2605.00529, 2608.02769).
   latexml_engine::latex_constructs::define_amsmath_tmspace_commands()?;
 
-  // Perl: \mspace{MuDimension} — we use {} since MuDimension param type isn't implemented
-  DefConstructor!("\\mspace{}", "<ltx:XMHint name='mspace' width='#1'/>");
+  // amsmath.sty:178 `\mspace#1{\mskip#1\relax}` reads a mu glue (Perl's MuDimension, amsmath.sty.ltxml:834, drops
+  // `plus 1mu`); its box is the glue's width in the style's math unit (tex.web §716), where Perl's sizer gives 0 and
+  // the default one measured the text "1.5mu" (witness 2506.12681; OD 1510).
+  DefConstructor!("\\mspace{MuGlue}", "<ltx:XMHint name='mspace' width='#1'/>",
+  after_digest => sub[whatsit] {
+    let skip = match whatsit.get_arg(1).map(|arg| arg.data()) {
+      Some(DigestedData::RegisterValue(RegisterValue::MuGlue(mu))) => Some(mu.skip),
+      _ => None,
+    };
+    if let Some(skip) = skip {
+      let unit = lookup_font().map_or(0, |font| font.math_mu_width());
+      let width = Dimension::new(font::delimiter::mu_mult(skip, unit));
+      whatsit.set_property("width", Stored::Dimension(width));
+      whatsit.set_property("height", Stored::Dimension(Dimension::default()));
+      whatsit.set_property("depth", Stored::Dimension(Dimension::default()));
+    }
+  });
 
   // Real amsmath defines `\tmspace#1#2#3` as
   //   \def\tmspace#1#2#3{\ifmmode\mskip#1#2\else\kern#1#3\fi}

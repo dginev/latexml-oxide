@@ -62,6 +62,9 @@ impl NumericOps for MuGlue {
 }
 impl Object for MuGlue {
   fn revert(&self) -> crate::Result<Tokens> { Ok(Tokens::new(Explode!(self.to_string()))) }
+  fn be_digested(self) -> crate::Result<crate::Digested> {
+    Ok(crate::definition::register::RegisterValue::MuGlue(self).into())
+  }
 }
 
 impl MuGlue {

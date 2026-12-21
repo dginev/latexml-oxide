@@ -80,6 +80,10 @@ pub fn math_char_dims(fam: u32, c: u32, size: MathSize, k: f64) -> Option<(i64, 
   char_box(&font, at, c)
 }
 
+/// tex.web §716 `mu_mult`: a mu length `x` (sp of mu) in the math unit `m` (sp per mu), whose fraction
+/// `xn_over_d` truncates toward zero.
+pub fn mu_mult(x: i64, m: i64) -> i64 { m.div_euclid(65536) * x + x * m.rem_euclid(65536) / 65536 }
+
 /// tex.web §100 `half`.
 pub fn half(x: i64) -> i64 { if x % 2 != 0 { (x + 1) / 2 } else { x / 2 } }
 
