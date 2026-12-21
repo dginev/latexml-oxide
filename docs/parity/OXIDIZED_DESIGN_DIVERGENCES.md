@@ -13476,7 +13476,7 @@ store is printed by the class code that prints the store, so while a creator or 
 the macros printing the store — one reading it, or the definition nested in one that holds it — and their callers are
 searched upward too, at most 64 (`store_printer_definition`); the command is defined only when every printer that runs (a
 caller, else the macro itself, the document's call) defines it before that read or call, in scope there
-(`scoped_definition_of`: not in a group closed before it, unless `\global`): cccconf.cls:119-122, :129-150, :165-168,
+(`scoped_definition_of`: not in a brace group closed before it, unless `\global`): cccconf.cls:119-122, :129-150, :165-168,
 whose `\keywords` defines `\email` before it calls `\saved@title` (1504.04240, 1505.00430, 2506.09623, 1905.10118).
 Repros sectioning-frontmatter/contact_store_printer_*.
 

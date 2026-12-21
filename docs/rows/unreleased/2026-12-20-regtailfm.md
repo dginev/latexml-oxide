@@ -33,7 +33,21 @@ LONG_TAIL:
     document's call, called or not: cccconf-like class whose `\keywords` defines `\email` before `\saved@title`, plus
     an unused `\def\shorttitle{\saved@title}` → `\affiliation{Univ A, Town\email{ann@a.org}}` gives
     Error:undefined:\email; pdflatex 0 errors ("E-mail: ann@a.org"). Fail-safe (main the same); a fix needs the
-    document's calls of the class's macros. Synthetic; 1
+    document's calls of the class's macros. Same shape: an ungrouped definition one printer makes stays in force for
+    a later printer the document calls (`\keywords` then `\printaffs`): ours 1 Error, pdflatex 0. Synthetic; 1
+  - STOREPRINTERGROUPS — [frontmatter] the store-printer search (`scoped_definition_of`, `store_printer_definition`)
+    takes only brace groups as groups and checks scope once per macro: `\def\keywords#1{\begingroup\def\email##1{…}%
+    \endgroup\saved@title …}` (or `\bgroup`…`\egroup`), and `\def\keywords#1{{\def\email##1{…}\the\@afflist}\printaff
+    …}` with `\def\printaff{\the\@afflist}`, give 0 Errors and an "E-mail:" contact where pdflatex and main give
+    `! Undefined control sequence` (1 Error). Fix: count `\begingroup`/`\endgroup` and `\bgroup`/`\egroup` by meaning;
+    check every call site of a printer. Synthetic; 1
+  - STOREPRINTERLET — [frontmatter] a printer that defines the command by `\let` (`{\global\let\email\kwemail}`) or
+    under `\globaldefs=1` is not seen as defining it: ours 1 Error, pdflatex 0 (`is_definer` has no `\let`). Synthetic; 1
+  - STOREPRINTERCOND — [frontmatter] a definition inside a true `\if` branch of a printer counts as absent (fail-safe by
+    design): ours 1 Error, pdflatex 0. Synthetic; 1
+  - A06MACRONAME — [frontmatter] acmart `\newcommand\bob{Bob Baker}\author{Ann Able and \bob}`: one creator and
+    `Error:frontmatter:merged_creators` (main the same), pdflatex two names; the "and" gate reads the raw argument, so a
+    macro name is not counted. Synthetic; 1
 
 ## Notes
 

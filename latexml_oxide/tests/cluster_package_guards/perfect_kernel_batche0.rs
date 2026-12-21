@@ -2060,7 +2060,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // does: where its title-page code reads a rerouted contact store and calls the macro printing it, and the token
   // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
   // (REGTAILFM r1, 554 -> 559: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
-  // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214; review S1)
+  // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214)
   ("frontmatter_stores", 559),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
