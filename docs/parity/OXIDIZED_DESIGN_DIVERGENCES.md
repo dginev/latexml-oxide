@@ -9284,6 +9284,11 @@ assigns the name; a group-local reassignment clears it for good); the origins `d
   `\title[\shorttitle]{…}` alias `\@shorttitle` to itself (Fatal `Timeout:Recursion`: 1105.4905, 0909.2464; pdflatex and
   Perl 0). Guard `perfect_kernel_batch66d::shorttitle_is_the_documents_own`; repro
   `sectioning-frontmatter/shorttitle_newcommand_by_document`.
+  sect07.rs's `\thesubequation` (Perl latex_constructs.pool.ltxml:1919; latex.ltx has none) is a `Stub` too
+  (LOOP423REST): subeqn.sty's `\newcommand{\thesubequation}{\themainequation\alph{equation}}`, inlined by gr-qc0309110,
+  defines it, where the refusal left its `\let\theequation\thesubequation` a loop (`Timeout:PushbackLimit`; Perl out of
+  memory). amsmath's subequations never read it. Repros `cross-references/thesubequation_newcommand_defines_it`,
+  `cross-references/thesubequation_newcommand_beside_amsmath_subequations`.
 - **mn2e's journal abbreviations** (ex-#513, Perl: none). Two mn2e.cls copies stamped "2001/02/06 v2.2" differ (the
   1574-line copy defines none; a 1695-line copy plain `\def`s; the 1696-line copy on `\ref@jnl`; another on `\reff@jnl`):
   the binding reads the shipped copy's one-line definitions and their `@` helpers (Latin-1, `\iffalse` blocks skipped); no

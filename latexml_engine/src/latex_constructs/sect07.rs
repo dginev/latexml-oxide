@@ -829,7 +829,12 @@ pub(crate) fn load() -> Result<()> {
 
   // Perl: latex_constructs.pool.ltxml L1971-1973
   NewCounter!("subequation", "equation", idprefix => "E", idwithin => "equation");
-  DefMacro!("\\thesubequation", "\\theequation\\alph{subequation}");
+  // A kernel stub (`DefinitionOrigin::Stub`): latex.ltx has no `\thesubequation`, so a document's or a raw file's
+  // `\newcommand` defines it (gr-qc0309110's inlined subeqn.sty; refused, `\theequation` looped through it).
+  definition::origin::with_origin(definition::origin::DefinitionOrigin::Stub, || -> Result<()> {
+    DefMacro!("\\thesubequation", "\\theequation\\alph{subequation}");
+    Ok(())
+  })?;
   DefMacro!("\\fnum@subequation", "(\\thesubequation)");
 
   // Perl: latex_constructs.pool.ltxml L2174-2191

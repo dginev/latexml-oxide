@@ -1,0 +1,22 @@
+% witness: gr-qc0309110 (a document's own `\thesubequation`); amsmath's subequations never reads it (amsmath.sty:1131-1145)
+% oracle:  pdflatex 0 errors; (1), (2a), (2b), (3), "See 2, 2a, SUB3."
+% engines: rust MAIN1417 = 0 errors, the `\newcommand` refused: "SUB3" printed "3"; Perl 0.8.8 the same (latex_constructs.pool.ltxml:1919)
+% expect:  0 errors, 0 warnings; the amsmath sub-numbers as before, the document's `\thesubequation` printed
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>(2a)</tag>`
+% row:     count 1 `<tag>(2b)</tag>`
+% row:     count 1 `<tag>(3)</tag>`
+% row:     has `, SUB3.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand{\thesubequation}{SUB\arabic{equation}}
+\begin{document}
+\begin{equation} x=1 \end{equation}
+\begin{subequations}\label{g}
+\begin{align} a&=b \label{e1}\\ c&=d \end{align}
+\end{subequations}
+\begin{equation} y=2 \end{equation}
+See \ref{g}, \ref{e1}, \thesubequation.
+\end{document}

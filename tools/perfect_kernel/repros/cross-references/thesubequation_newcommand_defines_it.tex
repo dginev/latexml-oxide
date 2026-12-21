@@ -1,0 +1,24 @@
+% witness: gr-qc0309110 (subeqn.sty's code inlined: `\newcommand{\thesubequation}{\themainequation\alph{equation}}`)
+% oracle:  pdflatex 0 errors; "a=b (1a)" (latex.ltx has no `\thesubequation`)
+% engines: rust MAIN1417 = Fatal:Timeout:PushbackLimit, empty document (the kernel's `\thesubequation`, sect07.rs, refused
+%          the `\newcommand`; `\theequation` → `\thesubequation` → `\theequation`); Perl 0.8.8 out of memory (latex_constructs.pool.ltxml:1919)
+% expect:  0 errors, 0 warnings; the equation tagged (1a)
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST: the kernel's `\thesubequation` is a stub, `DefinitionOrigin::Stub`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<tags> <tag>(1a)</tag> <tag role="refnum">1a</tag> </tags>`
+\documentclass{article}
+\makeatletter
+\newenvironment{subequations}{\refstepcounter{equation}%
+  \mathchardef\c@mainequation\c@equation
+  \protected@edef\themainequation{\theequation}%
+  \let\theequation\thesubequation \global\c@equation\z@}%
+ {\global\c@equation\c@mainequation\global\@ignoretrue}
+\newcommand{\thesubequation}{\themainequation\alph{equation}}
+\makeatother
+\begin{document}
+\begin{subequations}
+\begin{equation} a=b \end{equation}
+\end{subequations}
+\end{document}
