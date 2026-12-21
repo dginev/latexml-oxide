@@ -55,6 +55,13 @@ pub fn mathex(n: usize, size: MathSize, k: f64) -> i64 {
     .unwrap_or(0)
 }
 
+/// Width (with the italic correction, tex.web §752), height and depth of character `c` of family `fam` at math size
+/// `size`.
+pub fn math_char_dims(fam: u32, c: u32, size: MathSize, k: f64) -> Option<(i64, i64, i64)> {
+  let (font, at) = family_font(fam, size, k)?;
+  char_box(&font, at, c)
+}
+
 /// tex.web §100 `half`.
 pub fn half(x: i64) -> i64 { if x % 2 != 0 { (x + 1) / 2 } else { x / 2 } }
 

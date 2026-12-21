@@ -2,6 +2,8 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
+use std::cell::Cell;
+
 use latexml_core::common::{
   font::{delimiter, standard_metrics::STDMETRICS},
   mathchar::decode_math_char,
@@ -2503,7 +2505,7 @@ pub fn mark_left_right(whatsit: &mut Whatsit, side: &'static str) {
 
 thread_local! {
   /// The delimiter code a `\delimiter` read (tex.web §1160), for the `\left`/`\right` that reads it.
-  static SCANNED_DELIMITER_CODE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+  static SCANNED_DELIMITER_CODE: Cell<Option<u32>> = const { Cell::new(None) };
 }
 
 /// Perl `augmentDelimiterProperties`' `stretchy` (TeX_Math.pool.ltxml:810-811) for a delimiter outside

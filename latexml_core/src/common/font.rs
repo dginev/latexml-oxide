@@ -1011,7 +1011,14 @@ impl Font {
     let t0 = *MATH_ATOM_TYPE.get(r0.as_str()).unwrap_or(&0);
     let t1 = *MATH_ATOM_TYPE.get(r1.as_str()).unwrap_or(&0);
     let bearing = MATH_BEARINGS[t0][t1];
-    let style = self
+    // The style and mu of the atoms themselves, where the list's font may be the formula's (tex.web §764 leaves the
+    // medium and thick spaces out of `$\scriptstyle j-1$`; 1409.1881).
+    let font = thisbox.get_font().ok().flatten();
+    let font = font
+      .as_deref()
+      .filter(|font| font.mathstyle.is_some())
+      .unwrap_or(self);
+    let style = font
       .get_mathstyle()
       .map(|s| s.to_string())
       .unwrap_or_else(|| "text".to_string());
@@ -1033,7 +1040,7 @@ impl Font {
       //                 = kround((skip/UNITY) * MUWidth)
       // The raw skip is in mu*UNITY units; convert to sp via MUWidth.
       let skip = val.value_of();
-      let mu_width = self.get_mu_width() as f64;
+      let mu_width = font.get_mu_width() as f64;
       return (skip as f64 / UNITY_F64 * mu_width).trunc();
     }
     0.0
@@ -1727,6 +1734,13 @@ impl Font {
     let mut ch_buf = [0u8; 4];
     let mut kern_buf = [0u8; 8];
     while let Some(ch) = chars_iter.next() {
+      if self.mathstyle.is_some()
+        && let Some((cw, chh, cd)) = self.symbol_font_char(ch)
+      {
+        w += cw;
+        (h, d) = (max(h, chh), max(d, cd));
+        continue;
+      }
       let metric = self.get_metric(Some(ch));
       let ch_key = ch.encode_utf8(&mut ch_buf);
       let entry_opt = metric.sizes.get(ch_key);
@@ -1758,6 +1772,19 @@ impl Font {
       w = 1;
     }
     (Dimension::new(w), Dimension::new(h), Dimension::new(d))
+  }
+
+  /// The size of a math character TeX takes from the symbol font (family 2, cmsy) by its `\mathcode`: fontmath.ltx's
+  /// `-` is `"2200`, cmsy's minus, 7.78pt where the text hyphen is 3.33pt (1409.1881's `2^{j-1}`).
+  fn symbol_font_char(&self, ch: char) -> Option<(i64, i64, i64)> {
+    let mut buf = [0u8; 4];
+    let code = u32::from(lookup_mathcode(ch.encode_utf8(&mut buf))?);
+    if code >> 12 == 8 || (code >> 8) & 15 != 2 {
+      return None;
+    }
+    let style = self.get_mathstyle().map_or("text", |s| s.as_ref());
+    let k = delimiter::design_scale(self.get_size().unwrap_or_else(defsize), style);
+    delimiter::math_char_dims(2, code & 255, delimiter::math_size_of_style(style), k)
   }
 
   /// Get nominal width, height base ?
