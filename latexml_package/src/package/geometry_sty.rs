@@ -244,7 +244,9 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
 % class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
 \def\Gm@restore@org{\columnsep\lx@Gm@org@columnsep
   \edef\@tempa{\iflx@page@twocolumn1\else0\fi}\ifx\@tempa\lx@Gm@org@twocolumn\else\lx@page@unknown\fi}
-\def\Gm@initnewgm{\Gm@lsetfalse\Gm@rsetfalse\Gm@tsetfalse\Gm@bsetfalse\Gm@twsetfalse\Gm@thsetfalse
+% The vertical flags stay set: geometry.sty resets them too, but the binding computes no vertical ratio (\Gm@detall,
+% :248-312), so a lone `top=` would keep the preamble's height; the old opposite margin is nearer TeX (GEOMNEWVRATIO).
+\def\Gm@initnewgm{\Gm@lsetfalse\Gm@rsetfalse\Gm@twsetfalse\Gm@thsetfalse
   \lx@Gm@ratiofalse\Gm@bindingoffset\z@}
 \def\newgeometry#1{\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
   \ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\Gm@svgpage}
