@@ -404,11 +404,9 @@ fn is_atom(bx: &Digested) -> bool {
 /// The Inner row of `MATH_BEARINGS`: tex.web §762 makes a `\left…\right` an inner noad.
 const INNER_ATOM: usize = 7;
 
-/// Each box's `MATH_BEARINGS` rows toward the atom before and the atom after it in a math list (`None` for a box that
-/// is no atom), a `\left…\right` triple Inner, retyped as tex.web §728-729 does: a Bin first, last, after an Op, Bin,
-/// Rel, Open or Punct, or before a Rel, Close or Punct is an Ord (`$x=\left[\cdot 6\right]$`'s `\cdot` gets no medium
-/// space). An e-TeX `\middle` is a Close toward the atom before and an Open toward the one after (pdftex.web:23126,
-/// :23113; :22443 makes a Bin after it an Ord). `sizes` are the boxes' sizes.
+/// Each box's `MATH_BEARINGS` rows toward the atoms before and after it (`None`: no atom), a `\left…\right` Inner,
+/// retyped as tex.web §728-729 does (a Bin in an Ord's place is an Ord) and a `\middle` a Close before, an Open after
+/// (OD 1508). `sizes` are the boxes' sizes.
 fn math_atom_types(
   boxes: &[&Digested],
   sizes: &[(i64, i64, i64)],
