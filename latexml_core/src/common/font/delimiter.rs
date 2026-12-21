@@ -1,9 +1,15 @@
 //! TeX's sizes of math delimiters and fractions, from the Computer Modern TFMs plain TeX and LaTeX load for math
-//! (fontmath.ltx: family 0 `cmr`, 1 `cmmi`, 2 `cmsy` at the text, script and scriptscript sizes; 3 `cmex10`).
+//! (fontmath.ltx: family 0 `cmr`, 1 `cmmi`, 2 `cmsy` at the text, script and scriptscript sizes; 3 `cmex10`). Under
+//! amsmath, family 3's script sizes are `cmex7` (amsmath.sty:109-112), which this leaves out: a script-size fraction
+//! rule is cmex10's 0.40pt here where it is cmex7's 0.34pt there.
 //!
 //! tex.web §706-714 `var_delimiter` picks a delimiter's variant for a height, §743-748 `make_fraction` sets a
 //! generalized fraction and §762 `make_left_right` sizes a `\left…\right` pair. Sizes are in scaled points; `k` scales
 //! the 10pt design sizes to the document's (`\normalsize` over 10pt), the scaling the standard metrics use.
+use std::cell::RefCell;
+
+use rustc_hash::FxHashMap;
+
 use super::tfm::{Tfm, tfm_for};
 
 /// A math size: tex.web's `cur_size` (§699), 0 text, 1 script, 2 scriptscript.
@@ -33,7 +39,8 @@ fn family_font(fam: u32, size: MathSize, k: f64) -> Option<(std::rc::Rc<Tfm>, i6
     0 => (format!("cmr{pt}"), pt),
     1 => (format!("cmmi{pt}"), pt),
     2 => (format!("cmsy{pt}"), pt),
-    // `\DeclareSymbolFont{largesymbols}{OMX}{cmex}{m}{n}`: cmex10 at every size of a 10pt document.
+    // `\DeclareSymbolFont{largesymbols}{OMX}{cmex}{m}{n}`: cmex10 at every size of a 10pt document (amsmath's cmex7
+    // script fonts left out).
     3 => ("cmex10".to_string(), 10.0),
     _ => return None,
   };
@@ -43,9 +50,20 @@ fn family_font(fam: u32, size: MathSize, k: f64) -> Option<(std::rc::Rc<Tfm>, i6
 /// `\fontdimen n` (1-based) of `\textfont2`/`\scriptfont2`/`\scriptscriptfont2` (tex.web §700 `mathsy`), 0 without the
 /// TFM.
 pub fn mathsy(n: usize, size: MathSize, k: f64) -> i64 {
-  family_font(2, size, k)
-    .and_then(|(tfm, at)| tfm.parameters_at(at).get(n - 1).copied())
-    .unwrap_or(0)
+  thread_local! {
+    // Memoized: every inter-atom space reads the quad (`math_bearing_of_types`).
+    static MATHSY: RefCell<FxHashMap<(usize, MathSize, u64), i64>> = RefCell::default();
+  }
+  MATHSY.with(|memo| {
+    *memo
+      .borrow_mut()
+      .entry((n, size, k.to_bits()))
+      .or_insert_with(|| {
+        family_font(2, size, k)
+          .and_then(|(tfm, at)| tfm.parameters_at(at).get(n - 1).copied())
+          .unwrap_or(0)
+      })
+  })
 }
 
 /// `\fontdimen n` of `\textfont3` (tex.web §701 `mathex`): `default_rule_thickness` is the eighth.

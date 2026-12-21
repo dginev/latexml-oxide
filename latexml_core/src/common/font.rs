@@ -349,11 +349,48 @@ static MATH_BEARINGS: [[i8; 8]; 8] = [
 // List's `\baselineskip` property (recorded by S4 in repack_horizontal),
 // which is the faithful #2798 source — not a static font-size→baseline map.)
 
-/// The `MATH_BEARINGS` row of a box's math role (`ID`, an Ord, without one).
+/// The `MATH_BEARINGS` row of a box's math role (`ID`, an Ord, without one). A function word (`\log`, `\sin`,
+/// `\operatorname{tr}`) is a `\mathop` (plain.tex:1054-1083, amsopn.sty:46 `\qopname`), an Op; one character with a
+/// function role (`\Re`, `\Im`: plain.tex:791 `\mathchardef`) keeps the Ord of no role.
 fn math_atom_type(bx: &Digested) -> usize {
   match bx.get_property("role").as_deref() {
-    Some(Stored::String(sym)) => arena::with(*sym, |role| *MATH_ATOM_TYPE.get(role).unwrap_or(&0)),
+    Some(Stored::String(sym)) => arena::with(*sym, |role| match MATH_ATOM_TYPE.get(role) {
+      Some(t) => *t,
+      None if matches!(role, "OPFUNCTION" | "TRIGFUNCTION") && is_word(bx) => 1,
+      None => 0,
+    }),
     _ => 0,
+  }
+}
+
+/// tex.web §749 `make_op`: a large operator (`\sum`, `\bigcup`: Perl's SUMOP and INTOP, math_common.pool.ltxml:134-200)
+/// is centred on the math axis, `$\sum$` 7.5pt high and 2.5pt deep where cmex's glyph hangs 10pt below the baseline.
+/// Perl's BIGOP (`\forall`, `\neg`) is a TeX Ord. `(w, h, d)` is the glyph's size.
+pub(crate) fn op_char_on_axis(
+  font: &Font,
+  role: &str,
+  text: &str,
+  (w, h, d): (i64, i64, i64),
+) -> (i64, i64, i64) {
+  if !matches!(role, "SUMOP" | "INTOP") || text.chars().nth(1).is_some() {
+    return (w, h, d);
+  }
+  let Some(style) = font.get_mathstyle() else {
+    return (w, h, d);
+  };
+  let k = delimiter::design_scale(font.get_size().unwrap_or_else(defsize), style);
+  let shift =
+    delimiter::half(h - d) - delimiter::mathsy(22, delimiter::math_size_of_style(style), k);
+  (w, h - shift, d + shift)
+}
+
+/// Whether a box is more than one character: a construction, or a character box of several.
+fn is_word(bx: &Digested) -> bool {
+  match bx.data() {
+    DigestedData::TBox(tbox) => {
+      arena::with(tbox.borrow().text, |text| text.chars().nth(1).is_some())
+    },
+    _ => true,
   }
 }
 
@@ -367,28 +404,30 @@ fn is_atom(bx: &Digested) -> bool {
 /// The Inner row of `MATH_BEARINGS`: tex.web §762 makes a `\left…\right` an inner noad.
 const INNER_ATOM: usize = 7;
 
-/// Each box's `MATH_BEARINGS` row in a math list (`None` for a box that is no atom), a `\left…\right` triple Inner,
-/// retyped as tex.web §728-729 does: a Bin first, last, after an Op, Bin, Rel, Open or Punct, or before a Rel, Close
-/// or Punct is an Ord (`$x=\left[\cdot 6\right]$`'s `\cdot` gets no medium space). `sizes` are the boxes' sizes.
+/// Each box's `MATH_BEARINGS` rows toward the atom before and the atom after it in a math list (`None` for a box that
+/// is no atom), a `\left…\right` triple Inner, retyped as tex.web §728-729 does: a Bin first, last, after an Op, Bin,
+/// Rel, Open or Punct, or before a Rel, Close or Punct is an Ord (`$x=\left[\cdot 6\right]$`'s `\cdot` gets no medium
+/// space). An e-TeX `\middle` is a Close toward the atom before and an Open toward the one after (pdftex.web:23126,
+/// :23113; :22443 makes a Bin after it an Ord). `sizes` are the boxes' sizes.
 fn math_atom_types(
   boxes: &[&Digested],
   sizes: &[(i64, i64, i64)],
   left_right: &[Option<(i64, i64, i64)>],
-) -> Vec<Option<usize>> {
+) -> Vec<Option<[usize; 2]>> {
   const BIN: usize = 2;
-  let mut types = vec![None; boxes.len()];
+  let mut types: Vec<Option<[usize; 2]>> = vec![None; boxes.len()];
   let mut r: Option<usize> = None;
   let mut i = 0;
   while i < boxes.len() {
     let bx = boxes[i];
     let triple = left_right.get(i).copied().flatten().is_some() && is_side(bx, "left");
-    // An atom is a character, a construct with a role, a group or a box with a size; glue, kerns, a script (set on
-    // its base, §756) and a `\middle` are none.
-    let atom = if triple {
+    let middle = is_side(bx, "middle");
+    // An atom is a character, a construct with a role, a group or a box with a size; glue, kerns and a script (set on
+    // its base, §756) are none.
+    let atom = if triple || middle {
       true
     } else if bx.get_property_bool("isSpace")
       || bx.get_property_bool("isBreak")
-      || is_side(bx, "middle")
       || matches!(
         bx.get_property("base").as_deref(),
         Some(Stored::Digested(_))
@@ -404,29 +443,32 @@ fn math_atom_types(
       }
     };
     if atom {
-      let mut t = if triple {
-        INNER_ATOM
+      let [mut t, after] = if triple {
+        [INNER_ATOM; 2]
+      } else if middle {
+        [5, 4]
       } else {
-        math_atom_type(bx)
+        [math_atom_type(bx); 2]
       };
-      // §728-729, with r_type the previous atom's (an Op before the first)
-      let r_type = r.and_then(|r| types[r]).unwrap_or(1);
+      // §728-729, with r_type the previous atom's face toward this one (an Op before the first)
+      let r_type = r.and_then(|r| types[r]).map_or(1, |faces| faces[1]);
       if t == BIN && matches!(r_type, 1..=4 | 6) {
         t = 0;
       } else if matches!(t, 3 | 5 | 6) && r_type == BIN {
-        types[r.unwrap_or_default()] = Some(0);
+        types[r.unwrap_or_default()] = Some([0; 2]);
       }
+      let faces = if middle { [t, after] } else { [t; 2] };
       let last = if triple { i + 2 } else { i };
-      types[i..=last].fill(Some(t));
+      types[i..=last].fill(Some(faces));
       r = Some(last);
       i = last;
     }
     i += 1;
   }
   if let Some(r) = r
-    && types[r] == Some(BIN)
+    && types[r] == Some([BIN; 2])
   {
-    types[r] = Some(0);
+    types[r] = Some([0; 2]);
   }
   types
 }
@@ -2272,7 +2314,7 @@ impl Font {
         // The space between this atom and the one before, glue and kerns between left out (tex.web §761-764), where
         // Perl's math bearing (L738-739) spaces two characters only: `,\frac` (2111.02249), `\arcsin\left(` (1409.1881).
         if let Some(j) = prev_atom
-          && let (Some(t0), Some(t1)) = (types[j], types[i])
+          && let (Some([_, t0]), Some([t1, _])) = (types[j], types[i])
         {
           let is_lr = |k: usize, side: &str| {
             left_right.get(k).copied().flatten().is_some() && is_side(boxes[k], side)
@@ -2480,7 +2522,7 @@ fn is_side(bx: &Digested, side: &str) -> bool { bx.get_property_string("left_rig
 
 /// A `\left`/`\middle`/`\right` delimiter `bx` around a subformula `max_h` high and `max_d` deep, as tex.web §762
 /// sizes it: its `delcode` (see [`delimiter::delimiter_code`]) at the target height, `\nulldelimiterspace` wide for
-/// the null delimiter. One with no code keeps its glyph's size.
+/// the null delimiter. One with no code, or whose fonts' TFMs are missing, keeps its glyph's size.
 fn delimiter_size(bx: &Digested, max_h: i64, max_d: i64) -> Result<(i64, i64, i64)> {
   let register = |cs: &str| {
     lookup_definition(&T_CS!(cs))
@@ -2507,19 +2549,24 @@ fn delimiter_size(bx: &Digested, max_h: i64, max_d: i64) -> Result<(i64, i64, i6
       .unwrap_or_else(defsize),
     style,
   );
-  let Some(code) = code else {
+  let glyph = || -> Result<(i64, i64, i64)> {
     let (w, h, d, ..) = bx.clone().get_size(None)?;
-    return Ok((w.value_of(), h.value_of(), d.value_of()));
+    Ok((w.value_of(), h.value_of(), d.value_of()))
   };
+  let Some(code) = code else {
+    return glyph();
+  };
+  if code == 0 {
+    let axis = delimiter::mathsy(22, size, k);
+    return Ok((register("\\nulldelimiterspace").unwrap_or(0), axis, -axis));
+  }
   let factor = register("\\delimiterfactor").unwrap_or(901);
   let shortfall = register("\\delimitershortfall").unwrap_or(5 * UNITY);
   let v = delimiter::left_right_target(max_h, max_d, size, k, factor, shortfall);
-  Ok(
-    delimiter::var_delimiter(code, size, v, k).unwrap_or_else(|| {
-      let axis = delimiter::mathsy(22, size, k);
-      (register("\\nulldelimiterspace").unwrap_or(0), axis, -axis)
-    }),
-  )
+  match delimiter::var_delimiter(code, size, v, k) {
+    Some(size) => Ok(size),
+    None => glyph(),
+  }
 }
 
 /// Perl #2798: `Whatsit->flattenForSizing` — a horizontal Whatsit whose sizer is

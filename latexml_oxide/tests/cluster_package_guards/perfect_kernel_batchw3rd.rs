@@ -74,7 +74,8 @@ fn rhai_package_options_and_core_calls() {
   }
 }
 
-const LXRD_ERR: &str = r#"DefPrimitive("\\badcodes", || { AssignCatcode("Q", 16); AssignDelcode("Q", -1); AssignDelcode("(", 164608); });
+const LXRD_ERR: &str = r#"DefPrimitive("\\badcodes", || { AssignCatcode("Q", 16); AssignDelcode("Q", -2); AssignDelcode("(", 16777216);
+  AssignDelcode("R", 16777215); AssignDelcode("S", -1); });
 DefPrimitive("\\diags", || { Warn("mycat", "myobj", "a warning", ["wd1", "wd2"]); Error("mycat", "myobj", "an error", "ed1");
   Info("mycat", "myobj", "an info", "id1"); Tag("ltx:p", #{bogus: 1}); });
 DefPrimitive("\\fatal", || Fatal("mycat", "myobj", "a fatal", "fd1"));
@@ -83,7 +84,7 @@ DefPrimitive("\\fatal", || Fatal("mycat", "myobj", "a fatal", "fd1"));
 const LXRD_ERR_TEX: &str = r"\documentclass{article}
 \usepackage{lxrderr}
 \begin{document}
-\badcodes\the\catcode`\Q
+\badcodes\the\catcode`\Q\space\the\delcode`\R\space\the\delcode`\S
 
 \diags
 \end{document}
@@ -97,8 +98,8 @@ const LXRD_FATAL_TEX: &str = r"\documentclass{article}
 ";
 
 /// The Error side of the round's boundary. e1 (revW3e): an `Assign*code` value the table cannot hold is an Error
-/// naming the call (TeX: "Invalid code (16), should be at most 15"; a delcode above "FFFF is the u16 table's limit,
-/// `macro-state/delcode_holds_24_bits_red.tex`); red on f528beee1fb, which dropped all three silently (E=0).
+/// naming the call (TeX: "Invalid code (16), should be at most 15"; a delcode holds -1..="FFFFFF, tex.web §1232,
+/// `macro-state/delcode_holds_24_bits.tex`); red on f528beee1fb, which dropped all three silently (E=0).
 /// e2: `Warn`/`Error`/`Info` take Perl's trailing `@details` (a string or an array, one line each; Error.pm:360/:378;
 /// "Function not found" on 5a709726503); a `Tag` key outside Perl's table is an Error (Package.pm:2017; was ignored).
 #[test]
@@ -119,8 +120,8 @@ fn rhai_diagnostics_error_side() {
   }
   for call in [
     "AssignCatcode(\"Q\", 16)",
-    "AssignDelcode(\"Q\", -1)",
-    "AssignDelcode(\"(\", 164608)",
+    "AssignDelcode(\"Q\", -2)",
+    "AssignDelcode(\"(\", 16777216)",
   ] {
     assert!(
       log.contains(&format!(
@@ -130,7 +131,12 @@ fn rhai_diagnostics_error_side() {
       "{call}\n{log}"
     );
   }
-  assert_element(&xml, "para", &[], r#"<para xml:id="p1"><p>11</p></para>"#);
+  assert_element(
+    &xml,
+    "para",
+    &[],
+    r#"<para xml:id="p1"><p>11 16777215 -1</p></para>"#,
+  );
   // e3: `Fatal` logs Perl's `Fatal:<cat>:<obj> <msg>` with its details and ends the run (was
   // `Fatal:Internal:Unexpected  mycat:myobj a fatal`).
   let (log, _) = convert_files_with(LXRD_FATAL_TEX, &[("lxrderr.sty.rhai", LXRD_ERR)], None);

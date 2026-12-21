@@ -334,10 +334,9 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
   Ok((w, h, d))
 }
 
-/// A generalized fraction's size as tex.web §743-748 `make_fraction` sets it: its wider part, its parts shifted by
-/// cmsy's `num`/`denom` parameters and the rule's clearance, between `var_delimiter(left)` and `(right)`, grown with the delimiters grown to `delim1` in display style,
-/// `delim2` else; an absent or null (`.`) delimiter is `\nulldelimiterspace` wide (§706). `style` is the fraction's
-/// (`\tfrac`'s text), else its `mathstyle` property or font's.
+/// tex.web §743-748 `make_fraction`: the wider part, its parts shifted by cmsy's `num`/`denom` and the rule's clearance,
+/// between delimiters grown to `delim1` (display) or `delim2`; an absent or null (`.`) one is `\nulldelimiterspace` wide.
+/// `style` is the fraction's own (`\tfrac`), else its `mathstyle` property or font's.
 pub fn generalized_frac_sizer(
   w: &Whatsit,
   style: Option<&str>,

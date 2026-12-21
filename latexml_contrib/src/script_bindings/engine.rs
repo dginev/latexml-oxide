@@ -500,10 +500,24 @@ pub(super) fn make_engine() -> Engine {
       .map_or(Dynamic::UNIT, |cc| Dynamic::from(cc as i64))
   });
   engine.register_fn("AssignCatcode", |c: &str, code: i64| {
-    assign_code("AssignCatcode", assign_catcode, 15, c, code, "")
+    assign_code(
+      "AssignCatcode",
+      |ch, n, s| assign_catcode(ch, n as u16, s),
+      0..=15,
+      c,
+      code,
+      "",
+    )
   });
   engine.register_fn("AssignCatcode", |c: &str, code: i64, scope: &str| {
-    assign_code("AssignCatcode", assign_catcode, 15, c, code, scope)
+    assign_code(
+      "AssignCatcode",
+      |ch, n, s| assign_catcode(ch, n as u16, s),
+      0..=15,
+      c,
+      code,
+      scope,
+    )
   });
   engine.register_fn("LookupMathcode", |c: &str| {
     code_of(latexml_core::state::lookup_mathcode(c))
@@ -520,7 +534,9 @@ pub(super) fn make_engine() -> Engine {
   engine.register_fn("LookupDelcode", |c: &str| {
     char_of(c)
       .and_then(latexml_core::state::lookup_delcode)
-      .map_or(Dynamic::UNIT, |n| Dynamic::from(i64::from(n)))
+      .map_or(Dynamic::UNIT, |n| {
+        Dynamic::from(if n > 0xFF_FFFF { -1 } else { i64::from(n) })
+      })
   });
   for (name, assign) in [
     (
@@ -536,18 +552,32 @@ pub(super) fn make_engine() -> Engine {
       "AssignUCcode",
       latexml_core::state::assign_uccode::<u16, char>,
     ),
-    ("AssignDelcode", |ch, code, scope| {
-      latexml_core::state::assign_delcode(ch, code, scope)
-    }),
   ] {
-    let max = i64::from(u16::MAX);
+    let assign = move |ch, code: i64, scope| assign(ch, code as u16, scope);
     engine.register_fn(name, move |c: &str, code: i64| {
-      assign_code(name, assign, max, c, code, "")
+      assign_code(name, assign, 0..=i64::from(u16::MAX), c, code, "")
     });
     engine.register_fn(name, move |c: &str, code: i64, scope: &str| {
-      assign_code(name, assign, max, c, code, scope)
+      assign_code(name, assign, 0..=i64::from(u16::MAX), c, code, scope)
     });
   }
+  // A `\delcode` holds 24 bits, -1 for no delimiter (tex.web §1232; the table keeps a negative one as `u32::MAX`).
+  let assign_delcode = |ch, code: i64, scope| {
+    latexml_core::state::assign_delcode(ch, u32::try_from(code).unwrap_or(u32::MAX), scope)
+  };
+  engine.register_fn("AssignDelcode", move |c: &str, code: i64| {
+    assign_code("AssignDelcode", assign_delcode, -1..=0xFF_FFFF, c, code, "")
+  });
+  engine.register_fn("AssignDelcode", move |c: &str, code: i64, scope: &str| {
+    assign_code(
+      "AssignDelcode",
+      assign_delcode,
+      -1..=0xFF_FFFF,
+      c,
+      code,
+      scope,
+    )
+  });
   // StartSemiverbatim/EndSemiverbatim (Perl `Package.pm` exports, L1002-1008):
   // read the following content raw — the default neutralizes the math/special
   // catcodes (`^ _ ~ & $ # '`) to `OTHER` so they are literal, keeping `\ { }`
@@ -3343,20 +3373,24 @@ fn assign_catcode(ch: char, code: u16, scope: Option<Scope>) {
 /// above 15, TeX's "Invalid code"; a code the u16 table cannot hold) or a missing char is an Error, never dropped.
 fn assign_code(
   call: &str,
-  assign: fn(char, u16, Option<Scope>),
-  max: i64,
+  assign: impl Fn(char, i64, Option<Scope>),
+  range: std::ops::RangeInclusive<i64>,
   c: &str,
   code: i64,
   scope: &str,
 ) -> RhaiResult<()> {
-  match (char_of(c), u16::try_from(code)) {
-    (Some(ch), Ok(n)) if code <= max => assign(ch, n, scope_of(scope)),
+  match char_of(c) {
+    Some(ch) if range.contains(&code) => assign(ch, code, scope_of(scope)),
     _ => {
       let res: Result<()> = (|| {
         latexml_core::Error!(
           "unexpected",
           call,
-          format!("{call}({c:?}, {code}): the code must be 0..={max} and the char one character")
+          format!(
+            "{call}({c:?}, {code}): the code must be {}..={} and the char one character",
+            range.start(),
+            range.end()
+          )
         );
         Ok(())
       })();

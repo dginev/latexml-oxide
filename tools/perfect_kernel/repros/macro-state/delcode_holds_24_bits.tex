@@ -1,0 +1,15 @@
+% mechanism: `\delcode` holds a 24-bit value (tex.web §1232, "Invalid code" only above "FFFFFF); the delcode table stored
+%   `Stored::Charcode(u16)` (state.rs `assign_delcode`/`lookup_delcode`), so a value above "FFFF read back truncated, the
+%   plain-format `(` = "28300 included. The Rhai `LookupDelcode` (W3RB) reads the same table.
+% witness: synthetic (W3RB); no corpus witness seen
+% oracle:  pdflatex 0 `!`; "164608 1193046 -1"; Perl: the same.
+% engines: rust W3RB: 0 errors, 0 warnings, "33536 13398".
+% expect:  0 errors, 0 warnings; "164608 1193046 -1".
+% status:  RED (W3RB) -> GREEN (XYSIZERS: `Stored::Charcode(u32)`, a negative code kept as `u32::MAX`)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>164608 1193046 -1</p>`
+\documentclass{article}
+\begin{document}
+\the\delcode`\(\ \delcode`\Q="123456 \the\delcode`\Q\ \delcode`\R=-1 \the\delcode`\R
+\end{document}

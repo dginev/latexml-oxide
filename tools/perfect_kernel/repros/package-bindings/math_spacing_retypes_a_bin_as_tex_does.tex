@@ -2,9 +2,13 @@
 % oracle:  pdflatex (TL 2025) 0 errors; the widths below
 % engines: rust 9c2e0a8ed35 = a Bin always a Bin (kludge 39.60405pt, binfirst 15.71524pt, binafterrel 31.53235pt),
 %          spaces between two characters only (acrossglue 35.42114pt across a `\,`, opscriptbin 29.60011pt past a script,
-%          punctfrac 14.4498pt beside a `\frac`, 2111.02249's node); Perl's rule alike (Font.pm:881, not run)
+%          punctfrac 14.4498pt beside a `\frac`, 2111.02249's node); Perl's rule alike (Font.pm:881, not run);
+%          rust eb84aebaf92 = a `\middle` no atom (braket 45.65735pt, midbin 32.35527pt), a function word an Ord
+%          (sinx 17.99307pt), a `\sum` 10pt deep from the baseline (lrsum 25.27788pt)
 % expect:  0 errors; tex.web §728-729: a Bin first, last, after an Op, Bin, Rel, Open or Punct, or before a Rel, Close
-%          or Punct is an Ord; §761: spacing runs between atoms, glue, kerns and scripts left out
+%          or Punct is an Ord; §761: spacing runs between atoms, glue, kerns and scripts left out; an e-TeX `\middle` is
+%          a Close before and an Open after (pdftex.web:23113-23126, :22443); `\sin`, `\operatorname` are Ops; §749
+%          centres a `\sum` on the axis
 % status:  RED -> GREEN (XYSIZERS)
 % preload: ar5iv.sty
 % row:     errors 0
@@ -21,7 +25,21 @@
 % row:     has `acrossglue=33.75452pt.`
 % row:     has `opscriptbin=29.04457pt.`
 % row:     has `punctfrac=16.11642pt.`
-\documentclass{article}
+% row:     has `braket=41.21301pt.`
+% row:     has `midrel=34.3102pt.`
+% row:     has `midbin=27.91093pt.`
+% row:     has `opmid=25.40283pt.`
+% row:     has `relmid=30.68864pt.`
+% row:     has `midop=32.35535pt.`
+% row:     has `binmid=27.91093pt.`
+% row:     has `fracsin=28.14648pt.`
+% row:     has `sinfrac=20.87915pt.`
+% row:     has `maxfrac=27.01544pt.`
+% row:     has `sinx=19.6597pt.`
+% row:     has `opname=19.88998pt.`
+% row:     has `Re=17.59842pt.`
+% row:     has `lrsum=18.33339pt.`
+\documentclass{article}\usepackage{amsmath}
 \def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
 \begin{document}
 \W{kludge}{$x=\left[\cdot 67\right]$}
@@ -36,4 +54,18 @@
 \W{acrossglue}{$x= \, -y$}
 \W{opscriptbin}{$\sum_i -x$}
 \W{punctfrac}{$a,\frac12$}
+\W{braket}{$\left\langle x\middle|-H\middle|y\right\rangle$}
+\W{midrel}{$\left\{x\middle|=y\right\}$}
+\W{midbin}{$\left(a\middle|+b\right)$}
+\W{opmid}{$\left(\sum\middle|b\right)$}
+\W{relmid}{$\left(a=\middle|b\right)$}
+\W{midop}{$\left(a\middle|\sum b\right)$}
+\W{binmid}{$\left(a+\middle|b\right)$}
+\W{fracsin}{$\frac1k\sin x$}
+\W{sinfrac}{$\sin\frac x2$}
+\W{maxfrac}{$\max\frac ab$}
+\W{sinx}{$\sin x$}
+\W{opname}{$a\operatorname{d}x$}
+\W{Re}{$a\Re z$}
+\W{lrsum}{$\left(\sum\right)$}
 \end{document}
