@@ -803,8 +803,19 @@ LoadDefinitions!({
   // macro GLOBALLY (`\begingroup…\xdef#1`), so a definition made inside a
   // box survives: pdfcomment.sty:2566/2820-2833 runs `\pdfstringdef` in a
   // `\setbox\hbox{…}` and reads `\pc@pdfenc@author` afterwards (math
-  // tooltips). The string is kept unexpanded, as before.
-  DefMacro!("\\pdfstringdef{Token}{}", "\\gdef#1{#2}");
+  // tooltips). Expanded as hyperref does (`\lx@pdfstringdef`, below), `\texorpdfstring`'s PDF branch
+  // taken: accsupp.sty:319-325 `\edef`s the result, which met a robust `\BeginAccSupp` (2611.18145 looped).
+  // Then only its characters are kept, as `\HyPsd@CheckCatcodes` keeps them (hyperref.sty:571-576, :1411-1527), an
+  // active one as itself: babel's `"` shorthands typeset (`Gr"o"se` "Größe"), where hyperref encodes them.
+  DefMacro!(
+    "\\pdfstringdef{Token}{}",
+    "\\lx@pdfstringdef#1{#2}\\lx@pdfstringdef@text#1"
+  );
+  DefPrimitive!("\\lx@pdfstringdef@text Token", sub[(cs)] {
+    let string = pdf_string_tokens(&defined_tokens(&cs)?)?;
+    def_macro(cs, None, string,
+      Some(ExpandableOptions { scope: Some(Scope::Global), ..Default::default() }))?;
+  });
   // hyperref.sty:790-798: `\pdfstringdefDisableCommands{…}` reads its argument with `@` a letter
   // and appends it to `\pdfstringdefPreHook` for bookmark strings; it is never typeset. Perl's
   // 0-argument no-op (hyperref.sty.ltxml:403) left the group to run in place: without
@@ -1646,22 +1657,83 @@ fn pdf_string(tokens: Tokens) -> Result<String> {
   call.extend(tokens.unlist());
   call.push(T_END!());
   digest(Tokens::new(call))?;
-  let expansion = match lookup_definition(&target)? {
+  pdf_string_text(&defined_tokens(&target)?)
+}
+
+/// The body of the macro `cs` (none for anything else).
+fn defined_tokens(cs: &Token) -> Result<Tokens> {
+  Ok(match lookup_definition(cs)? {
     Some(defn) => match defn.get_expansion() {
       Some(ExpansionBody::Tokens(body)) => body.clone(),
       _ => Tokens!(),
     },
     None => Tokens!(),
-  };
+  })
+}
+
+/// A piece of a filtered PDF string: its characters, or an active character `\pdfstringdef` keeps as itself.
+enum PdfPiece {
+  Text(String),
+  Active(Token),
+}
+
+/// The text of an expanded PDF string (`\hypersetup`'s keys): [`pdf_string_pieces`], an active character as its
+/// character (`\string#1`, hyperref.sty:1440-1445: babel french's `:` `;` `!`).
+fn pdf_string_text(expansion: &Tokens) -> Result<String> {
   let mut text = String::new();
-  let tokens = expansion.unlist();
+  for piece in pdf_string_pieces(expansion, false)? {
+    match piece {
+      PdfPiece::Text(chars) => text.push_str(&chars),
+      PdfPiece::Active(token) => text.push_str(&token.to_string()),
+    }
+  }
+  Ok(text)
+}
+
+/// The tokens `\pdfstringdef` defines: [`pdf_string_pieces`]'s characters, an active character the token itself.
+fn pdf_string_tokens(expansion: &Tokens) -> Result<Tokens> {
+  let mut tokens = Vec::new();
+  for piece in pdf_string_pieces(expansion, true)? {
+    match piece {
+      PdfPiece::Text(chars) => tokens.extend(ExplodeText!(chars)),
+      PdfPiece::Active(token) => tokens.push(token),
+    }
+  }
+  Ok(Tokens::new(tokens))
+}
+
+/// The characters of an expanded PDF string, as `\HyPsd@CheckCatcodes` keeps them (hyperref.sty:1411-1527): its
+/// letters, other and active characters and spaces; a control sequence (a `\pdfstringdefWarn` token among them) is dropped
+/// unreported, but for the text accents and [`PDF_GLYPHS`], and `\kern`, `\hskip`, `\penalty` with their
+/// arguments ([`pdf_string_skip`]); braces, math shifts and script marks are dropped. Spaces are collapsed.
+fn pdf_string_pieces(expansion: &Tokens, keep_active: bool) -> Result<Vec<PdfPiece>> {
+  let mut raw = Vec::new();
+  let mut text = String::new();
+  let mut tokens = expansion.clone().unlist();
   let mut i = 0;
   while i < tokens.len() {
     let token = tokens[i];
     i += 1;
     match token.get_catcode() {
-      Catcode::LETTER | Catcode::OTHER => text.push_str(&token.to_string()),
+      Catcode::ACTIVE if keep_active => {
+        raw.push(PdfPiece::Text(std::mem::take(&mut text)));
+        raw.push(PdfPiece::Active(token));
+      },
+      Catcode::LETTER | Catcode::OTHER | Catcode::ACTIVE => text.push_str(&token.to_string()),
       Catcode::SPACE => text.push(' '),
+      Catcode::CS
+        if ["\\kern", "\\hskip", "\\penalty"]
+          .iter()
+          .any(|cs| x_equals(&token, &T_CS!(*cs))) =>
+      {
+        let started = !text.is_empty() || !raw.is_empty();
+        let (space, left) = pdf_string_skip(&token, tokens.split_off(i), started)?;
+        tokens = left;
+        i = 0;
+        if space {
+          text.push(' ');
+        }
+      },
       Catcode::CS => {
         let name = token.to_string();
         let name = name.strip_prefix('\\').unwrap_or(&name);
@@ -1710,15 +1782,75 @@ fn pdf_string(tokens: Tokens) -> Result<String> {
       _ => {},
     }
   }
-  let text = decode_pdf_escapes(&text);
-  // the ligatures hyperref substitutes in the expanded string (hyperref.sty:620-623 `\HyPsd@Subst{---}\textemdash`,
-  // `{--}\textendash`, ``{!`}\textexclamdown``, ``{?`}\textquestiondown``)
-  let text = text
-    .replace("---", "\u{2014}")
-    .replace("--", "\u{2013}")
-    .replace("!`", "\u{00A1}")
-    .replace("?`", "\u{00BF}");
-  Ok(text.split_whitespace().collect::<Vec<_>>().join(" "))
+  raw.push(PdfPiece::Text(text));
+  // Each run of spaces one space, none at the ends.
+  let mut pieces = Vec::new();
+  let (mut started, mut space) = (false, false);
+  for piece in raw {
+    let chars = match piece {
+      PdfPiece::Text(chars) => chars,
+      PdfPiece::Active(token) => {
+        if space {
+          pieces.push(PdfPiece::Text(s!(" ")));
+        }
+        (started, space) = (true, false);
+        pieces.push(PdfPiece::Active(token));
+        continue;
+      },
+    };
+    let chars = decode_pdf_escapes(&chars);
+    // the ligatures hyperref substitutes in the expanded string (hyperref.sty:620-623 `\HyPsd@Subst{---}\textemdash`,
+    // `{--}\textendash`, ``{!`}\textexclamdown``, ``{?`}\textquestiondown``)
+    let chars = chars
+      .replace("---", "\u{2014}")
+      .replace("--", "\u{2013}")
+      .replace("!`", "\u{00A1}")
+      .replace("?`", "\u{00BF}");
+    let mut kept = String::new();
+    for c in chars.chars() {
+      if c.is_whitespace() {
+        space = started;
+      } else {
+        if space {
+          kept.push(' ');
+        }
+        (started, space) = (true, false);
+        kept.push(c);
+      }
+    }
+    pieces.push(PdfPiece::Text(kept));
+  }
+  Ok(pieces)
+}
+
+/// `\kern`, `\hskip` or `\penalty` in a PDF string with what follows it, `rest`: its number, dimension or glue read
+/// as TeX reads it (hyperref.sty:1416-1437 `\count@=#2`), and whether it stands for a space — a kern or skip over 1ex
+/// once the string has begun (`started`); a penalty, a smaller kern or skip vanish (:1486-1509). The tokens left after it.
+fn pdf_string_skip(token: &Token, rest: Vec<Token>, started: bool) -> Result<(bool, Vec<Token>)> {
+  let kind = *token;
+  reading_from_mouth(Mouth::new("", None)?, move || {
+    unread_vec(rest);
+    let size = if x_equals(&kind, &T_CS!("\\penalty")) {
+      read_number()?;
+      None
+    } else if x_equals(&kind, &T_CS!("\\kern")) {
+      Some(read_dimension()?.value_of())
+    } else {
+      Some(read_glue()?.value_of())
+    };
+    let mut left = Vec::new();
+    while let Some(token) = read_token()? {
+      left.push(token);
+    }
+    let space = match size {
+      Some(size) if started => {
+        unread_vec(Explode!("1ex"));
+        size > read_dimension()?.value_of()
+      },
+      _ => false,
+    };
+    Ok((space, left))
+  })
 }
 
 /// PDFDocEncoding's codes 0x80-0xA0 (PDF 32000-1 Annex D.2); from 0xA1 it is Latin-1. 0x9F is unassigned.
@@ -2501,19 +2633,21 @@ pub fn define_hypersetup() -> Result<()> {
   // `\lx@pdfstringdef\cs{<text>}`: hyperref's `\pdfstringdef` (hyperref.sty:386-560) in brief, OXIDIZED_DESIGN #824 —
   // `\protect` left as it is (:386-570; 0812.2921 1104.1704 1201.4321 1303.2471 1405.1922 1510.06427), the digit
   // commands their PDF escapes (:388-396; fnlineno:44), `\{ \} \# \$ \% \& \_` their characters (:405-413), the fonts,
-  // sizes, spaces, `\texorpdfstring`, labels, notes and errors made harmless (:550-552, `\Hy@UseMaketitleString`), the
-  // text glyphs and symbols their characters, `\string`'d (puenc.def, latex.ltx:564, :416-418; bibleref-german's active
-  // ß), `\pdfstringdefPreHook`; then
+  // sizes, spaces, `\texorpdfstring` (with `\Hy@pdfstringtrue`, :530), `\textcolor`, `\hspace`, `\href` (:484, :513, :517,
+  // :1175-1183, :1201), labels, notes and errors made harmless (:550-552,
+  // `\Hy@UseMaketitleString`), the text glyphs and symbols their characters, `\string`'d (puenc.def, latex.ltx:564,
+  // :416-418; bibleref-german's active ß), `\pdfstringdefPreHook`; then
   // :545-549's `\@ifnextchar`, `\@ifstar` (latex.ltx:1775) and `\@protected@testopt` gobbling (`Expandable::testopt_call`),
   // the arrows' `\lx@long@arrow` (KPE #1302), and :555-565's `\HyPsd@DefCommand`/`\HyPsd@LetCommand` (2001.10451).
-  // [`pdf_string`] keeps the result's characters; the `\pdfstringdefWarn` tokens ("Token not allowed") drop unreported.
+  // [`pdf_string_pieces`] keeps the result's characters, for `\hypersetup` (its text) and `\pdfstringdef` (its tokens);
+  // the `\pdfstringdefWarn` tokens ("Token not allowed") drop unreported.
   with_hyperref_catcodes(|| {
     RawTeX!(
       r#"\long\def\lx@pdfstringdef#1#2{\begingroup
 \escapechar`\\\edef\0{\string\0}\edef\1{\string\1}\edef\2{\string\2}\edef\3{\string\3}\edef\8{\string\8}\edef\9{\string\9}%
 \let\thanks\@gobble\let\footnote\@gobble\let\footnotemark\@empty\let\footnotetext\@gobble
 \lx@pdfstringdef@setters
-\let\label\@gobble\let\index\@gobble\let\glossary\@gobble\long\def\texorpdfstring##1##2{##2}%
+\let\label\@gobble\let\index\@gobble\let\glossary\@gobble\long\def\texorpdfstring##1##2{##2}\csname Hy@pdfstringtrue\endcsname
 \edef\{{\expandafter\@gobble\string\{}\edef\}{\expandafter\@gobble\string\}}\edef\#{\expandafter\@gobble\string\#}%
 \edef\${\expandafter\@gobble\string\$}\edef\%{\expandafter\@gobble\string\%}\edef\&{\expandafter\@gobble\string\&}%
 \edef\_{\expandafter\@gobble\string\_}\def\\{ }\def\newline{ }\def~{ }\def\nobreakspace{ }\def\ { }\def\,{ }\def\quad{ }%
@@ -2526,6 +2660,7 @@ pub fn define_hypersetup() -> Result<()> {
 \let\Huge\@empty\let\huge\@empty\let\LARGE\@empty\let\Large\@empty\let\large\@empty
 \let\normalsize\@empty\let\small\@empty\let\footnotesize\@empty\let\scriptsize\@empty\let\tiny\@empty
 \let\phantom\@gobble\let\hphantom\@gobble\let\vphantom\@gobble\let\leavevmode\@empty
+\def\textcolor##1##{\@secondoftwo}\let\hspace\HyPsd@hspace\let\href\HyPsd@href
 \let\GenericError\@gobblefour\let\GenericWarning\@gobbletwo\let\GenericInfo\@gobbletwo
 \def\ss{\string ß}\def\SS{SS}\def\i{\string ı}\def\j{\string ȷ}\def\o{\string ø}\def\O{\string Ø}\def\ae{\string æ}\def\AE{\string Æ}\def\oe{\string œ}\def\OE{\string Œ}\def\aa{\string å}\def\AA{\string Å}%
 \def\l{\string ł}\def\L{\string Ł}\def\dh{\string ð}\def\DH{\string Ð}\def\dj{\string đ}\def\DJ{\string Đ}\def\th{\string þ}\def\TH{\string Þ}\def\ng{\string ŋ}\def\NG{\string Ŋ}\def\ij{\string ĳ}\def\IJ{\string Ĳ}%
@@ -2556,7 +2691,10 @@ pub fn define_hypersetup() -> Result<()> {
 \def\HyPsd@LetCommand#1{\expandafter\expandafter\expandafter\HyPsd@@LetCommand
 \expandafter\expandafter\expandafter{\expandafter\@gobble\string#1\@empty}}
 \def\HyPsd@ifnextchar#1{\pdfstringdefWarn#1\expandafter\@gobbletwo\@gobble}
-\def\HyPsd@protected@testopt#1{\pdfstringdefWarn#1\@gobbletwo}"#
+\def\HyPsd@protected@testopt#1{\pdfstringdefWarn#1\@gobbletwo}
+\def\HyPsd@hspace#1{\HyPsd@@hspace#1*\END}\def\HyPsd@@hspace#1*#2\END{\ifx\\#2\\\HyPsd@hspacetest{#1}\else
+\expandafter\HyPsd@hspacetest\fi}\def\HyPsd@hspacetest#1{\ifdim\dimexpr#1\relax>\z@\space\fi}
+\def\HyPsd@href#1#{\@secondoftwo}"#
     );
     Ok(())
   })?;

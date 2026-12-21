@@ -398,6 +398,7 @@ concerns! {
   expansion_primitives => "expansion-primitives",
   graphics_tikz => "graphics-tikz",
   index_bib => "index-bib",
+  kernel_alignment => "kernel-alignment",
   list_structure => "list-structure",
   listings_algorithms => "listings-algorithms",
   macro_state => "macro-state",

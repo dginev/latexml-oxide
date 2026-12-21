@@ -40,12 +40,15 @@ LoadDefinitions!({
     Ok(Tokens!())
   });
 
+  // The rules draw through the load-time `\hline` (`\ltx@saved@hline`, below), as `\cmidrule` does through
+  // `\ltx@saved@cline`: real booktabs never calls `\hline` (booktabs.sty:62-72), so `\let\hline\midrule`
+  // (2508.18788) must not loop (Perl booktabs.sty.ltxml:23-27 shares it).
   // \toprule[thickness]  doubled
-  DefMacro!("\\toprule[]", "\\lx@booktabs@width{#1}\\hline\\hline");
+  DefMacro!("\\toprule[]", "\\lx@booktabs@width{#1}\\ltx@saved@hline\\ltx@saved@hline");
   // \midrule[thickness]
-  DefMacro!("\\midrule[]", "\\lx@booktabs@width{#1}\\hline");
+  DefMacro!("\\midrule[]", "\\lx@booktabs@width{#1}\\ltx@saved@hline");
   // \bottomrule[thickness] doubled
-  DefMacro!("\\bottomrule[]", "\\lx@booktabs@width{#1}\\hline\\hline");
+  DefMacro!("\\bottomrule[]", "\\lx@booktabs@width{#1}\\ltx@saved@hline\\ltx@saved@hline");
 
   // \cmidrule[thickness](trim){col-col}
   DefMacro!("\\@afterfi Until:\\fi", "\\fi#1");
@@ -72,11 +75,11 @@ LoadDefinitions!({
   // adjust spacing to make double line
   def_macro_noop("\\morecmidrules")?;
   // \specialrule{thickness}{above}{below}
-  DefMacro!("\\specialrule{}{}{}", "\\hline");
+  DefMacro!("\\specialrule{}{}{}", "\\ltx@saved@hline");
 
-  // Capture the real `\cline` at load time (before any document redefinition)
+  // Capture the real `\cline` and `\hline` at load time (before any document redefinition)
   // so `\cmidrule` can draw its rule without depending on the live `\cline`.
-  TeX!(r"\let\ltx@saved@cline\cline");
+  TeX!(r"\let\ltx@saved@cline\cline \let\ltx@saved@hline\hline");
 
   TeX!(r"\newdimen\heavyrulewidth
 \newdimen\lightrulewidth

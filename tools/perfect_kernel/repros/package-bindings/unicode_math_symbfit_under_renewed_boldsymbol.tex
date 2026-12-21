@@ -1,0 +1,19 @@
+% witness: 2610.37668 (papermacros.sty:26 `\renewcommand{\boldsymbol}{\symbfit}`, main/07_appendix.tex:178)
+% oracle:  xelatex 0 errors; "Using 𝜹𝑖 = 𝑝𝑖 − 𝑜." (unicode-math's `\symbfit` is its bold-italic alphabet; pdflatex cannot
+%          load unicode-math)
+% engines: rust MAIN1417 = Fatal:Timeout:PushbackLimit, empty document (unicode_math_sty.rs `\symbfit` → `\boldsymbol`,
+%          now `\symbfit`); Perl 0.8.8 1 error (no unicode-math binding: `\symbfit` undefined)
+% expect:  0 errors, 0 warnings; δ bold italic, the subscript and the rest as they are
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST: `\symbfit` its own bold-italic constructor, as `\mathbf`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<XMTok font="bold italic" name="delta" role="UNKNOWN">δ</XMTok>`
+% row:     count 1 `font="bold italic"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\renewcommand{\boldsymbol}{\symbfit}
+\begin{document}
+Using $\boldsymbol\delta_i=p_i-o$.
+\end{document}

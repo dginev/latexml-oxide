@@ -9284,6 +9284,14 @@ assigns the name; a group-local reassignment clears it for good); the origins `d
   `\title[\shorttitle]{…}` alias `\@shorttitle` to itself (Fatal `Timeout:Recursion`: 1105.4905, 0909.2464; pdflatex and
   Perl 0). Guard `perfect_kernel_batch66d::shorttitle_is_the_documents_own`; repro
   `sectioning-frontmatter/shorttitle_newcommand_by_document`.
+  sect07.rs's `\thesubequation` (Perl latex_constructs.pool.ltxml:1919; latex.ltx has none) is a `Stub` too
+  (LOOP423REST): subeqn.sty's `\newcommand{\thesubequation}{\themainequation\alph{equation}}`, inlined by gr-qc0309110,
+  defines it, where the refusal left its `\let\theequation\thesubequation` a loop (`Timeout:PushbackLimit`; Perl out of
+  memory). amsmath's, subeqn's and RevTeX's sub-numbering renumber `equation` and never read it; the IEEEeqnarray
+  binding steps the kernel's counter but formats it through `\theIEEEsubequation` (IEEEtrantools.sty:1322-1325,
+  `\c@IEEEsubequation` that register). Repros `cross-references/thesubequation_newcommand_defines_it`,
+  `cross-references/thesubequation_newcommand_beside_amsmath_subequations`,
+  `cross-references/ieeeeqnarray_subnumbers_ignore_the_documents_thesubequation`.
 - **mn2e's journal abbreviations** (ex-#513, Perl: none). Two mn2e.cls copies stamped "2001/02/06 v2.2" differ (the
   1574-line copy defines none; a 1695-line copy plain `\def`s; the 1696-line copy on `\ref@jnl`; another on `\reff@jnl`):
   the binding reads the shipped copy's one-line definitions and their `@` helpers (Latin-1, `\iffalse` blocks skipped); no
@@ -16228,6 +16236,20 @@ the group lets them unlocked, the lock restored when the primitive returns. Resi
 `pdftitle={\title}` ("Argument of \author has an extra }": 15 in all for both under article, 15 for `pdftitle` alone
 under authblk) and this is silent, as Perl and 0.8.0 were. Guard
 `perfect_kernel_batchreg423a::pdf_string_gobbles_frontmatter_setters`.
+The public `\pdfstringdef\cs{…}` is `\lx@pdfstringdef` too (LOOP423REST; Perl `\def#1{#2}`, hyperref.sty.ltxml:401, ours
+before `\gdef`), its group setting `\Hy@pdfstringtrue` (:530): accsupp.sty:319-325 `\edef`s an `ActualText` so made, and
+met the robust `\BeginAccSupp` of `\texorpdfstring`'s TeX branch, a loop to `Timeout:PushbackLimit` (2611.18145; Perl
+out of memory). Then only the string's characters and spaces are kept, as `\HyPsd@CheckCatcodes` keeps them (:571-576,
+:1411-1527; the filter `\hypersetup`'s strings share), unreported where hyperref warns "Token not allowed":
+`\pdfstringdef\x{$x^2+\alpha$}` prints "x2+", as pdflatex does less hyperref's PDF encoding; the group makes
+`\textcolor` and `\href` their text and a positive `\hspace` a space (:484, :513, :517); a `\kern`, `\hskip` or
+`\penalty` takes its argument as TeX reads it, a kern or skip over 1ex once the string has begun one space (:1416-1437,
+:1486-1509; `a\qquad b\kern2pt c\penalty-100 d` "a bcd"). `\pdfstringdef` keeps an active character as its token, so
+babel's shorthands typeset (`Gr"o"se` "Größe"); the cost: an active character `\let` to a letter, or a `\protected`
+active macro, prints its meaning where hyperref `\string`s it (`\let Y=b`: "b", pdflatex "Y"); `\hypersetup` takes the
+character. Repros `package-bindings/accsupp_pdfstringdef_takes_the_pdf_branch`,
+`package-bindings/pdfstringdef_keeps_only_characters`, `package-bindings/pdfstring_skips_take_their_arguments`,
+`package-bindings/pdfstringdef_keeps_babel_shorthands`.
 
 ### 825. An AMS-TeX paper's own style is read raw unless it builds on another style
 

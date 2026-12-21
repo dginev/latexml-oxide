@@ -44,11 +44,13 @@ pub(crate) fn load() -> Result<()> {
   // (:9254), a `\setlength` of the skip `\sp@ce@skip` (OXIDIZED_DESIGN #317).
   // Our `\@xtabcr` (tabbing_bindings): no star, as :16466 peeks only at `[`; `\@tabcr`'s
   // `\@ifstar` took the one star (Perl pool:3522 reads one here, `\\` bound to it directly).
+  // Rows end with the hidden `\lx@hidden@cr`, never the author's `\cr`: real tabbing ends a line by
+  // `\@stopline`, no `\cr` (latex.ltx:16439-16468); quant-ph0211014 `\def\cr{\\…}` looped (Perl pool:3522-3523).
   DefMacro!(
     "\\@tabbing@newline [Glue]",
-    "\\@tabbing@newline@marker\\cr"
+    "\\@tabbing@newline@marker\\lx@hidden@cr{}"
   );
-  // latex.ltx:16439 `\@stopline` boxes the line; here the alignment's `\cr` closes it (tabbing_bindings' `\@tabcr`).
+  // latex.ltx:16439 `\@stopline` boxes the line; here the alignment's row end closes it (tabbing_bindings' `\@tabcr`).
   DefMacro!("\\@tabbing@stopline", "");
   // latex.ltx:16465, for the format-less (`LATEXML_NODUMP`) run; the kernel's own stands otherwise.
   if !is_defined_token(&T_CS!("\\@tabcr")) {
@@ -58,7 +60,7 @@ pub(crate) fn load() -> Result<()> {
   }
   DefMacro!(
     "\\@tabbing@kill",
-    "\\@tabbing@kill@marker\\cr\\@tabbing@start@tabs"
+    "\\@tabbing@kill@marker\\lx@hidden@cr{}\\@tabbing@start@tabs"
   );
 
   // Marker constructors
