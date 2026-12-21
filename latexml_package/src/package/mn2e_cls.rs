@@ -247,7 +247,8 @@ pub(crate) fn declare_mn_page() -> Result<()> {
     Some("onecolumn" | "referee")
   );
   declare_panel_page((text - 24.0) / 2.0, text, twocolumn)?;
-  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unknown(true);
+  // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b;
+  // mnras's binding, which reuses mn's definitions, declares its own after it)
+  declare_page_unverified();
   Ok(())
 }

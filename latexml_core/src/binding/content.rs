@@ -2029,6 +2029,8 @@ pub fn binding_class_is_derived() -> bool {
 
 /// Whether the class binding now loading stands for a class file the paper ships (`papers_own_copy`): its page may be
 /// another than the tree's the binding states (2107.09731's mnras.cls of 2015, 504pt in two of 240pt; TL's 508/244).
+/// The file is the one the `\documentclass` argument names (`stand_in_copy_request`): `cls/mnras` is the paper's own
+/// unless byte-identical to the tree's `mnras.cls`, as is any request with a directory part, found or not.
 pub fn binding_class_is_papers_copy() -> bool {
   let last = BINDING_REQUESTS.with(|requests| {
     let requests = requests.borrow();
@@ -2039,20 +2041,36 @@ pub fn binding_class_is_papers_copy() -> bool {
       .cloned()
   });
   last.is_some_and(|class| {
-    papers_own_copy(&class).is_some_and(|copy| !same_as_the_trees(&class, &copy))
+    let request = stand_in_copy_request(file_stem(&class));
+    let request = if request.ends_with(".cls") {
+      request
+    } else {
+      s!("{request}.cls")
+    };
+    let name = request.rsplit(['/', '\\']).next().unwrap_or(&request);
+    match papers_own_copy(&request) {
+      Some(copy) => !same_as_the_trees(name, &copy),
+      None => name != request,
+    }
   })
 }
 
 /// Is the paper's `copy` of `name` byte-identical to the tree's file (2308.00113's IEEEtran.cls v1.8b)? Then it is the
-/// tree's. Without a tree file outside the paper's source (`kpsewhich`), it is not.
+/// tree's. Without a tree file outside the paper's source (`kpsewhich`), or where either is no regular file, it is not.
 fn same_as_the_trees(name: &str, copy: &str) -> bool {
   let Some(tree) = pathname::kpsewhich(&[name]).filter(|tree| !shipped_with_paper(tree)) else {
     return false;
   };
+  let read = |path: &str| {
+    std::fs::metadata(path)
+      .is_ok_and(|meta| meta.is_file())
+      .then(|| std::fs::read(path).ok())
+      .flatten()
+  };
   let copy = crate::binding::virtual_files::vfs_read(copy)
     .map(String::into_bytes)
-    .or_else(|| std::fs::read(copy).ok());
-  copy.is_some_and(|copy| std::fs::read(&tree).is_ok_and(|text| text == copy))
+    .or_else(|| read(copy));
+  copy.is_some_and(|copy| read(&tree).is_some_and(|text| text == copy))
 }
 
 // Factor out handling and passing loading options from input_content,

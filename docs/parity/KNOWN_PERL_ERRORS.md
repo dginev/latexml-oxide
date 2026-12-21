@@ -13865,10 +13865,10 @@ paperwidth=210mm, paperheight=297mm, textheight=…, textwidth=…, centering, �
 `columnsep=18pt` and `\@twocolumntrue`). Perl's binding has `# RequirePackage('geometry')` (elsarticle.cls.ltxml:44,
 KNOWN_PERL_ERRORS #629), so a document's `\geometry`, `\newgeometry` or `\restoregeometry` is undefined.
 
-**Rust** (batch 65r, `elsarticle_cls.rs`): the three layouts load geometry. The one-column ones (1p, and 3p without
-`twocolumn`) pass the class's page and text width to it, which the geometry binding uses for measured SVG pictures only
-(#99); the two-column ones (5p, 3p with `twocolumn`) load it without the class's call, because our geometry has no
-column model: a full-width picture there is a column (252pt for 5p) wide, and `\Gm@tw` would make it the text width.
+**Rust** (batch 65r, `elsarticle_cls.rs`): the three layouts load geometry and pass it the class's page: 1p 384pt, 3p
+468pt, 5p 522pt (`columnsep=18pt`). In one column the geometry binding uses it for measured SVG pictures only (#99); in
+two the flow has it (OD #1329) and pictures keep the column, and a document's `\geometry{margin=1in}` recomputes from
+the class's A4 paper (pdflatex 452.968pt in two of 217.484pt; D4LINEPAGE2, row ELS2CGEOM).
 Witnesses 2609.13883, 2404.14059, 2103.06107, 1904.12395 (`\geometry`), 2406.15044 (`\newgeometry`). **Guards**:
 `perfect_kernel_batch65r::{elsarticle_3p_loads_geometry, elsarticle_layouts_set_geometry_text_width}`; repro
 `stub-dependencies/elsarticle_3p_loads_geometry`.

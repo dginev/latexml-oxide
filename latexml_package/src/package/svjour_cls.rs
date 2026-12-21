@@ -83,7 +83,7 @@ pub fn svjour_definitions(class: &str) -> Result<()> {
     declare_panel_page(250.30945, 512.0, true)?;
   }
   // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unknown(true);
+  declare_page_unverified();
   RequireResource!("ltx-svjour.css");
   // svjour.cls:89-99 (0710.3184's), svjour2.cls:142-152, svjour3.cls:147-157 (every census copy, after the journal option
   // file) `\DeclareMathSymbol{\Gamma}{\mathalpha}{letters}{"00}`…: the capital Greek letters are the math italic's,

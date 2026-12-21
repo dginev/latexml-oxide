@@ -145,10 +145,9 @@ LoadDefinitions!({
     withdraw_panel_page()?;
   }
   // (no line or width is stated from a page with no pdflatex oracle on TeX Live 2025, only aastex701.cls has one, nor
-  // from its two columns, which TeX sets from the first `\section` on, FIGURE_MODEL.md §7 row 2b)
-  if !is_version("aastex701") || twocolumn {
-    declare_page_unknown(true);
-  }
+  // from its two columns, which TeX sets from the first `\section` on, FIGURE_MODEL.md §7 row 2b; marked after 5.x's
+  // page below, which it covers too)
+  let unverified = !is_version("aastex701") || twocolumn;
   // No AASTeX's floats are centred, where REVTeX's are (`declare_panel_floats_centred`, revtex4_cls.rs): 6.x and 7.x
   // `\def\@xfloat@prep` again after revtex4-1, without its `\centering` (aastex6.cls:1042, aastex61.cls:1300,
   // aastex62.cls:1373, aastex63.cls:1450, aastex631.cls:1550, aastex7.cls:8134, aastex701.cls:8066), as
@@ -179,6 +178,9 @@ LoadDefinitions!({
     if twocolumn {
       RawTeX!(r"\global\@twocolumntrue");
     }
+  }
+  if unverified {
+    declare_page_unverified();
   }
   // aastex7.cls:11484 / aastex701.cls:11416 `\usepackage[figuresright]{rotating}`, ahead of their own `\rotate`
   // (:12264 / :12196), which a deluxetable's `\rotate` (deluxetable_sty.rs) must stay; aastex631 and earlier do not load

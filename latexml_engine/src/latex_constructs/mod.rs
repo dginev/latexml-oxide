@@ -5978,8 +5978,9 @@ fn install_panel_line(double: bool) {
   let page = box_page.is_none() && page_is_tex(textwidth, columnwidth);
   assign_value(PANEL_LINE_RELATIVE, relative, Some(Scope::Local));
   assign_value(PANEL_LINE_PAGE, page, Some(Scope::Local));
-  // (the em of an absolute width, a list's margin, is TeX's only where the class's `\normalsize` is ours)
-  let em = root_em().is_some_and(|em| (em - font::defsize()).abs() < 0.001);
+  // (the em of an absolute width, a list's margin, is TeX's only where the class's `\normalsize` is ours and the body's)
+  let em =
+    root_em().is_some_and(|em| (em - font::defsize()).abs() < 0.001) && root_em_is_body_size();
   assign_value(PANEL_LINE_ABSOLUTE, page && em, Some(Scope::Local));
   assign_value(PANEL_LINE_EM, page && em, Some(Scope::Local));
   assign_value(PANEL_LINE_UNTRACKED, Stored::Int(0), Some(Scope::Local));
@@ -6134,8 +6135,15 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Resu
   let to_sp = |pt: f64| (pt * 65536.0).round() as i64;
   let sp = |pt: f64| Stored::Dimension(Dimension::new(to_sp(pt)));
   // (a page declared by a class another class binding loads is that class's, not the document's: ieeeaccess.cls's
-  // 505.13pt text over IEEEtran's 516pt, 1803.04935; nor is it a copy's the paper ships, 2107.09731's mnras.cls)
-  declare_page_unknown(binding_class_is_derived() || binding_class_is_papers_copy());
+  // 505.13pt text over IEEEtran's 516pt, 1803.04935; nor is it a copy's the paper ships, 2107.09731's mnras.cls. A
+  // property of this declaration, which the document class's own replaces: AASTeX's over revtex4-1's)
+  assign_value(
+    PANEL_PAGE_UNVERIFIED,
+    binding_class_is_derived() || binding_class_is_papers_copy(),
+    Some(Scope::Global),
+  );
+  // (its paper is the binding's only where the binding says so after it: `declare_panel_paper`)
+  assign_value(PANEL_PAGE_PAPER, false, Some(Scope::Global));
   // (a page package's page before it, acmart's `\geometry{paperwidth=…}`, is not the page: `page_is_tex`)
   assign_value(PANEL_PAGE_OVER_LAYOUT, true, Some(Scope::Global));
   // (the registers the binding had before a declared page replaced them, which a withdrawal puts back:
@@ -6213,13 +6221,55 @@ pub fn withdraw_panel_page() -> Result<()> {
   restore_page_registers()
 }
 
-/// A binding whose page is not TeX's at this point marks it (`page_is_tex`), and unmarks it where it is again: a page
-/// package it does not reproduce (a4, a4wide, vmargin), options its declared page lacks, a class without a pdflatex
-/// oracle on a supported TeX Live, acmart's two-column formats before `\maketitle` (acmart.cls:2464-2486).
-pub fn declare_page_unknown(unknown: bool) {
-  assign_value(PAGE_UNKNOWN, unknown, Some(Scope::Global));
-}
+/// A binding whose page is not TeX's from here on marks it (`page_is_tex`), for good: a page package it does not
+/// reproduce (a4, a4wide, vmargin, savetrees), a geometry key it does not compute. Nothing later unmarks it (review
+/// REV_D4LINEPAGE2 B1: acmart's `\maketitle` cleared a `\geometry`'s mark).
+pub fn declare_page_unknown() { assign_value(PAGE_UNKNOWN, true, Some(Scope::Global)); }
 const PAGE_UNKNOWN: &str = "lx@page@unknown";
+/// Whether the preamble raised an Error, noted at `\begin{document}`: a page set where the engine recovered from one
+/// is not known to be TeX's (`\documentclass{mnras}\geometry{margin=1in}`, `\geometry` undefined: row MNRASGEOM).
+pub fn note_preamble_errors() {
+  assign_value(
+    PREAMBLE_ERRED,
+    get_status(LogStatus::Error) > 0,
+    Some(Scope::Global),
+  );
+}
+const PREAMBLE_ERRED: &str = "lx@preamble@erred";
+
+/// A class binding's declared page is not known to be TeX's (`page_is_tex`): a class without a pdflatex oracle on a
+/// supported TeX Live, options its page lacks (REVTeX's `galley`), another class's page (`declare_panel_page`: a
+/// derived class, a shipped copy). A property of that declaration: the next class's own replaces it (emulateapj's page
+/// over AASTeX's, mnras's over mn's), nothing else does.
+pub fn declare_page_unverified() { assign_value(PANEL_PAGE_UNVERIFIED, true, Some(Scope::Global)); }
+const PANEL_PAGE_UNVERIFIED: &str = "lx@panel@page@unverified";
+
+/// A page not TeX's in the current group alone (`page_is_tex`): lscape's `{landscape}` (lscape.sty:38-51 sets
+/// `\hsize`, `\linewidth` and `\columnwidth` to `\textheight` in its group).
+pub fn declare_page_unknown_here() { assign_value(PAGE_UNKNOWN_HERE, true, Some(Scope::Local)); }
+const PAGE_UNKNOWN_HERE: &str = "lx@page@unknown@here";
+
+/// acmart's two-column formats are one column until `\maketitle` (acmart.cls:2464-2486 `\twocolumn[…]`): their page is
+/// not TeX's before it (`declare_page_before_title`), and is from it on (`\lx@page@known`) unless marked unknown.
+pub fn declare_page_before_title(before: bool) {
+  assign_value(PAGE_BEFORE_TITLE, before, Some(Scope::Global));
+}
+const PAGE_BEFORE_TITLE: &str = "lx@page@before@title";
+
+/// A binding states that the paper registers are its class's paper (`\paperwidth`, `\paperheight`: article's paper
+/// options, IEEEtran's, acmart's and elsarticle's `\geometry{paperwidth=…}`), after its `declare_panel_page`. A page
+/// package's page computed after a declared page from a paper no binding stated is not TeX's (`page_is_tex`).
+pub fn declare_panel_paper() { assign_value(PANEL_PAGE_PAPER, true, Some(Scope::Global)); }
+const PANEL_PAGE_PAPER: &str = "lx@panel@page@paper";
+
+/// A page package left its text width to its own ratio (geometry's `hscale` 0.7 with no width nor both side margins,
+/// geometry.sty:270-295), which the binding does not compute: not TeX's page, unless a class's declared page stands
+/// over that layout (acmart's `\geometry{paperwidth=…}`, its margins the class's).
+pub fn declare_layout_ratio() {
+  if !lookup_bool(PANEL_PAGE_OVER_LAYOUT) {
+    declare_page_unknown();
+  }
+}
 /// Set by a class's page declared after a page package set one (`declare_panel_page`), cleared by the next
 /// (`set_layout_page`).
 const PANEL_PAGE_OVER_LAYOUT: &str = "lx@panel@page@over@layout";
@@ -6231,13 +6281,51 @@ const PANEL_PAGE_OVER_LAYOUT: &str = "lx@panel@page@over@layout";
 fn page_is_tex(textwidth: i64, columnwidth: i64) -> bool {
   let known = matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
     || lookup_bool(PAGE_TEXTWIDTH_STATED);
-  let layout_moved = !lookup_bool(PANEL_PAGE_OVER_LAYOUT)
-    && matches!(lookup_value(LAYOUT_PAGE), Some(Stored::VecDequeStored(page))
-      if !matches!(page.front(), Some(Stored::Dimension(width)) if width.value_of() == textwidth));
+  let layout = match lookup_value(LAYOUT_PAGE) {
+    Some(Stored::VecDequeStored(page)) if !lookup_bool(PANEL_PAGE_OVER_LAYOUT) => Some(page),
+    _ => None,
+  };
+  let layout_moved = layout.as_ref().is_some_and(
+    |page| !matches!(page.front(), Some(Stored::Dimension(width)) if width.value_of() == textwidth),
+  );
+  // (a layout over a declared page, computed from a paper no binding stated: mnras's A4 read as letter, REV_D4LINEPAGE2
+  // B5)
+  let layout_unpapered = layout.is_some()
+    && matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
+    && !lookup_bool(PANEL_PAGE_PAPER);
   known
     && !lookup_bool(PAGE_UNKNOWN)
+    && !lookup_bool(PANEL_PAGE_UNVERIFIED)
+    && !lookup_bool(PREAMBLE_ERRED)
+    && !lookup_bool(PAGE_UNKNOWN_HERE)
+    && !lookup_bool(PAGE_BEFORE_TITLE)
     && !layout_moved
+    && !layout_unpapered
+    && !class_options_spaced()
     && panel_page(textwidth) == (textwidth, columnwidth)
+}
+
+/// Does a class option hold interior white space (`\documentclass[11 pt]{article}`)? LaTeX removes it
+/// (latex.ltx:18717 `\zap@space` on `\@classoptionslist`, :18517, :18610), the engine does not (row CLSOPTSPACE;
+/// 2112.08222's `[letterpaper,11 pt, onecolumn]{IEEEtran}` is 11pt in TeX): the page its options give is not known.
+fn class_options_spaced() -> bool {
+  let spaced = |option: &str| option.trim().contains(char::is_whitespace);
+  let class = lookup_string("lx@document@class");
+  given_class_options().iter().any(|option| spaced(option))
+    || [
+      class.as_str(),
+      &lookup_string(DOCUMENT_CLASS_BINDING),
+      "article",
+      "report",
+      "book",
+    ]
+    .iter()
+    .filter(|name| !name.is_empty())
+    .any(|name| {
+      standard_class_options(name)
+        .iter()
+        .any(|option| spaced(option))
+    })
 }
 
 /// A margin float's binding marks it (acmart's `{marginfigure}`): it states no line (FIGURE_MODEL.md rule 27).
@@ -6436,14 +6524,8 @@ pub const CLASS_SET_NORMALSIZE: &str = "lx@class@set@normalsize";
 /// (KNOWN_PERL_ERRORS #1454). Otherwise (a raw class's `\@setfontsize`, a changed size, plain TeX) the nominal size is
 /// the real one. `None`: unknown, the svg keeps its px size.
 fn root_em_points() -> Option<f64> {
-  // The binding's `\normalsize` is the size switch's macro for its primitive (dialect.rs `def_switch_alias`); a
-  // `\g@addto@macro\normalsize{…}` keeps it in front.
-  let switch = T_CS!("\\lx@size@normalsize");
-  let reaches_switch = match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
-    Some(definition) if definition.is_expandable() => matches!(definition.get_expansion(),
-      Some(ExpansionBody::Tokens(body)) if body.unlist_ref().contains(&switch)),
-    Some(_) => true,
-    None => return Some(font::defsize()),
+  let Some(reaches_switch) = normalsize_reaches_switch() else {
+    return Some(font::defsize());
   };
   let changed = lookup_bool(CLASS_SET_NORMALSIZE) || font::defsize() != 10.0;
   if !reaches_switch && changed {
@@ -6455,16 +6537,54 @@ fn root_em_points() -> Option<f64> {
   }
 }
 
+/// Does `\normalsize` reach the binding's size switch, which stands for the class's real size (`None`: undefined)? The
+/// binding's `\normalsize` is the switch's macro for its primitive (dialect.rs `def_switch_alias`); a
+/// `\g@addto@macro\normalsize{…}` keeps it in front.
+fn normalsize_reaches_switch() -> Option<bool> {
+  let switch = T_CS!("\\lx@size@normalsize");
+  match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
+    Some(definition) if definition.is_expandable() => Some(matches!(definition.get_expansion(),
+      Some(ExpansionBody::Tokens(body)) if body.unlist_ref().contains(&switch))),
+    Some(_) => Some(true),
+    None => None,
+  }
+}
+
 /// `root_em_points` as `\begin{document}` leaves it, frozen there beside `NOMINAL_FONT_SIZE` (0: unknown).
 const ROOT_EM_POINTS: &str = "lx@root@em@points";
 
-/// Freezes `root_em_points` at `\begin{document}`.
-pub fn freeze_root_em_points() {
+/// Freezes `root_em_points` at `\begin{document}`, and TeX's body size there: the class's real size where `\normalsize`
+/// is still the binding's switch, else the `\f@size` it set (`body`; a `\renewcommand\normalsize{\fontsize{10}…}`).
+pub fn freeze_root_em_points(body: Option<f64>) {
   assign_value(
     ROOT_EM_POINTS,
     Stored::Float(Float::new_f64(root_em_points().unwrap_or(0.0))),
     Some(Scope::Global),
   );
+  let body = match (normalsize_reaches_switch(), lookup_value(CLASS_NORMAL_SIZE)) {
+    (Some(true), Some(Stored::Float(points))) => Some(points.0),
+    (Some(true), _) => None,
+    _ => body,
+  };
+  assign_value(
+    BODY_SIZE_POINTS,
+    Stored::Float(Float::new_f64(body.unwrap_or(0.0))),
+    Some(Scope::Global),
+  );
+}
+
+/// TeX's body size as `\begin{document}` leaves it (`freeze_root_em_points`; 0: unknown).
+const BODY_SIZE_POINTS: &str = "lx@body@size@points";
+
+/// Is the root em the body size TeX sets at `\begin{document}` (`\f@size` after its `\normalsize`)? Only then is an em
+/// on the page TeX's: `[11pt]{article}` with `\renewcommand\normalsize{\fontsize{10}{12}\selectfont}` is a 10pt body,
+/// where the class's em is 10.95pt (float_line_in_em_of_a_renewed_normalsize.tex).
+fn root_em_is_body_size() -> bool {
+  let body = match lookup_value(BODY_SIZE_POINTS) {
+    Some(Stored::Float(points)) if points.0 > 0.0 => points.0,
+    _ => return false,
+  };
+  root_em().is_some_and(|em| (em - body).abs() < 0.001)
 }
 
 /// The TeX points per root em for an em-sized svg: frozen at `\begin{document}`, else (plain TeX, no document
@@ -6530,6 +6650,7 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
     if is_document_class(class) {
       let (column, text) = standard_class_twocolumn_page(class);
       declare_panel_page(column, text, true)?;
+      declare_panel_paper();
     }
   } else {
     // size1x.clo:101-126 in one column: the paper's width less 2in, at most the size's width, `\@settopoint`ed (issue
@@ -6604,7 +6725,9 @@ pub fn declare_extsizes_page(class: &str, base: &str) -> Result<()> {
     == Some("twocolumn")
   {
     let text = (paper_width - 144.54_f64).min(2.0 * one_column).floor();
-    declare_panel_page((text - 10.0) / 2.0, text, true)
+    declare_panel_page((text - 10.0) / 2.0, text, true)?;
+    declare_panel_paper();
+    Ok(())
   } else {
     let text = (paper_width - 144.54_f64).min(one_column).floor();
     assign_register(
@@ -7343,8 +7466,6 @@ pub fn note_panel_own_width(whatsit: &Whatsit) {
   );
 }
 
-/// Does a float's own stated width (`note_panel_own_width`), evaluated at the registers' geometry, double with the line
-/// (`stated_widths_relative`).
 /// Whether a wrap float's width is a stated length (`PANEL_OWN_WIDTH`) of a nonzero value at the registers.
 fn own_width_stated() -> bool {
   let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
@@ -7358,6 +7479,8 @@ fn own_width_stated() -> bool {
   })
 }
 
+/// Does a float's own stated width (`note_panel_own_width`), evaluated at the registers' geometry, double with the line
+/// (`stated_widths_relative`).
 fn own_width_relative(ours: [i64; 4], text_is_line: bool) -> bool {
   let Some(Stored::Tokens(tokens)) = lookup_value(PANEL_OWN_WIDTH) else {
     return false;
@@ -9376,6 +9499,7 @@ fn annotate_float_line(
     if outer
       && exact
       && (layout.page || layout.absolute)
+      && root_em_is_body_size()
       && let Some(em) = root_em()
     {
       let column_em = column / 65536.0 / em;
@@ -9716,13 +9840,15 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
           all_stated: true,
           measured:   true,
         },
+        // (a key the image sizer does not apply, adjustbox's `max width`, states no size: REV_D4LINEPAGE2 S1)
         "ltx:graphics" => SizedThings {
           any:        true,
           all_stated: child.get_attribute("options").is_some_and(|options| {
-            options.split(',').any(|option| {
-              let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
-              matches!(key, "width" | "height" | "totalheight")
-            })
+            util::image::graphicx_options_sized(&options)
+              && options.split(',').any(|option| {
+                let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
+                matches!(key, "width" | "height" | "totalheight")
+              })
           }),
           measured:   !graphic_unsized(document, child),
         },
@@ -9757,12 +9883,6 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
   )
 }
 
-/// What a graphic panel's box lost to its image's pixel rounding, as a factor of its width (`annotate_panel_grid`; the
-/// row rule scales the box to the real geometry, `note_stated_widths_in`, so the factor holds there too): the width its
-/// `\includegraphics` states (`width=`, its only size) over its box's, where the two are within 1% and a point
-/// (KNOWN_PERL_ERRORS #1142: a raster image's box is 72/72.27 of the stated width rounded up to a whole pixel, so
-/// 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4); 1 for any other panel, or a graphic
-/// its options size otherwise (a height, a scale, an angle).
 /// Whether no image sizer measured a graphic's box (`IMAGE_SIZED`): `\epsfbox`'s box is the size of its arguments
 /// (epsf.sty.ltxml:47-48), not TeX's 142.26pt (panel_width_withheld_and_counted.tex F4, F6).
 fn graphic_unsized(document: &Document, panel: &Node) -> bool {
@@ -9772,6 +9892,12 @@ fn graphic_unsized(document: &Document, panel: &Node) -> bool {
       .is_none_or(|b| !b.get_property_bool(util::image::IMAGE_SIZED))
 }
 
+/// What a graphic panel's box lost to its image's pixel rounding, as a factor of its width (`annotate_panel_grid`; the
+/// row rule scales the box to the real geometry, `note_stated_widths_in`, so the factor holds there too): the width its
+/// `\includegraphics` states (`width=`, its only size) over its box's, where the two are within 1% and a point
+/// (KNOWN_PERL_ERRORS #1142: a raster image's box is 72/72.27 of the stated width rounded up to a whole pixel, so
+/// 2208.08007 S0.F1.g1's `width=\linewidth` stated 0.997; review rev79c finding 4); 1 for any other panel, or a graphic
+/// its options size otherwise (a height, a scale, an angle).
 fn graphic_rounding(document: &Document, panel: &Node) -> f64 {
   if document::get_node_qname(panel) != pin!("ltx:graphics") {
     return 1.0;

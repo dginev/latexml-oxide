@@ -135,14 +135,13 @@ pub(crate) fn load() -> Result<()> {
       // output sizes are measured against (as `\lx@nominal@fontsize` records it for a
       // `\@setfontsize\normalsize`), so a `\renewcommand\normalsize{\fontsize{11}{13}\selectfont}` does
       // not wrap the body in `fontsize="110%"`.
-      if let Ok(points) = Expand!(T_CS!("\\f@size")).to_string().trim().parse::<f64>()
-        && points > 0.0
-      {
+      let body = Expand!(T_CS!("\\f@size")).to_string().trim().parse::<f64>().ok().filter(|p| *p > 0.0);
+      if let Some(points) = body {
         AssignValue!("NOMINAL_FONT_SIZE", Float(points));
       }
       // The points an em-sized picture's root em stands for, from the class as the body starts
-      // (OXIDIZED_DESIGN_DIVERGENCES #1300).
-      freeze_root_em_points();
+      // (OXIDIZED_DESIGN_DIVERGENCES #1300), and the body's `\f@size` there.
+      freeze_root_em_points(body);
     }
     // latex.ltx:9479-9485: `\columnwidth\textwidth`, halved less `\columnsep` under `\if@twocolumn`, then `\hsize` and
     // `\linewidth` the column (`set_column_registers`). Perl (#2798, latex_constructs.pool.ltxml:320-323) keeps the
@@ -150,6 +149,7 @@ pub(crate) fn load() -> Result<()> {
     // is 229.5pt (article), 252pt (IEEEtran), 244pt (mnras). OXIDIZED_DESIGN_DIVERGENCES #1329; guards
     // `perfect_kernel_batchtwocolpage`. Witnesses 1506.02515, 2112.06692, 2602.19673 ("Dimension too large").
     // (its hooks' `\twocolumn`/`\onecolumn` set them again: `set_document_column_registers`)
+    note_preamble_errors();
     set_document_column_registers()?;
     // latex.ltx:9477-9478 `\@colht\textheight \@colroom\textheight \vsize\textheight`; the format's `\vsize = 1000pt`
     // (:22065) stays the preamble's (Perl keeps it in the body too, KNOWN_PERL_ERRORS #1401).

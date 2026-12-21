@@ -993,14 +993,15 @@ yysep={,},notesep={, }}}
       "acmtog" => Some((243.14749, 510.295)),
       _ => None,
     };
-    if let Some((column, text)) = declared {
-      declare_panel_page(column, text, true)?;
-    }
     // (no line or width is stated from the page before `\maketitle` turns it two-column — TeX's is one 506.295pt column
     // there in sigconf — nor from a one-column format's, which amsart's declaration is not, FIGURE_MODEL.md §7 row 2b)
-    declare_page_unknown(true);
-    if declared.is_some() {
+    if let Some((column, text)) = declared {
+      declare_panel_page(column, text, true)?;
+      declare_panel_paper();
+      declare_page_before_title(true);
       AddToMacro!("\\lx@maketitle@body", r"\lx@page@known");
+    } else {
+      declare_page_unverified();
     }
     // sigchi-a sets `\@ACM@sigchiamodetrue` (acmart.cls:238-240) and with it a sans body (:888-890
     // `\renewcommand{\familydefault}{\sfdefault}`; OXIDIZED_DESIGN_DIVERGENCES #779); aamas.cls passes its format on.

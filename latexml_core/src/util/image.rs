@@ -599,6 +599,35 @@ pub fn to_bp(x: &str) -> f64 {
   v * factor
 }
 
+/// Does every key of a graphic's `options` size its box as pdfTeX would (`IMAGE_SIZED`): a key
+/// [`parse_graphicx_options`] applies, or one graphicx leaves the box's size to (`clip`, `draft`, …)? A key it does not
+/// apply (adjustbox's `\includegraphics` export keys, `max width=5cm`; `bb`, `natwidth`) leaves the box unmeasured.
+pub fn graphicx_options_sized(options: &str) -> bool {
+  options.split(',').all(|option| {
+    let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
+    matches!(
+      key,
+      "" | "width"
+        | "height"
+        | "totalheight"
+        | "scale"
+        | "xscale"
+        | "yscale"
+        | "angle"
+        | "keepaspectratio"
+        | "page"
+        | "viewport"
+        | "trim"
+        | "clip"
+        | "draft"
+        | "final"
+        | "interpolate"
+        | "decodearray"
+        | "quiet"
+    )
+  })
+}
+
 /// Compile a graphicx option string into the transformation sequence.
 ///
 /// Port of Perl `image_graphicx_parse` (`Util/Image.pm` L142-196). Key order
@@ -1140,7 +1169,8 @@ pub fn postscript_bbox_of_candidates(candidates: &str) -> Option<(f64, f64, f64,
 }
 
 /// The property `image_graphicx_sizer` marks a graphic's box with: its size is the image's under its keys, as
-/// pdfTeX's, not a box of its arguments (an `\epsfbox`, epsf.sty.ltxml:47-48).
+/// pdfTeX's, not a box of its arguments (an `\epsfbox`, epsf.sty.ltxml:47-48), nor of keys it does not apply
+/// ([`graphicx_options_sized`]).
 pub const IMAGE_SIZED: &str = "image_sized";
 
 /// Perl: `image_graphicx_sizer($whatsit)` (Util::Image L259-272).
@@ -1239,7 +1269,7 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
       whatsit.set_property("cached_width", Stored::Dimension(ew.unwrap_or_default()));
       whatsit.set_property("cached_height", Stored::Dimension(eh.unwrap_or_default()));
       whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
-      whatsit.set_property(IMAGE_SIZED, Stored::Bool(true));
+      whatsit.set_property(IMAGE_SIZED, Stored::Bool(graphicx_options_sized(&options)));
       return;
     },
   };
@@ -1249,7 +1279,7 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
   whatsit.set_property("cached_width", Stored::Dimension(bw));
   whatsit.set_property("cached_height", Stored::Dimension(bh));
   whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
-  whatsit.set_property(IMAGE_SIZED, Stored::Bool(true));
+  whatsit.set_property(IMAGE_SIZED, Stored::Bool(graphicx_options_sized(&options)));
 }
 
 /// Run a fallible I/O op, retrying on a *transient* lock. On Windows a

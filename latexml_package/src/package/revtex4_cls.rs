@@ -162,7 +162,7 @@ LoadDefinitions!({
     declare_panel_page(column, text, twocolumn)?;
     // (`galley` sets one 246pt column, pdflatex's, where this page is 510pt: no line or width is stated from it)
     if given_class_options().iter().any(|option| option == "galley") {
-      declare_page_unknown(true);
+      declare_page_unverified();
     }
   }
   // REVTeX's floats are centred (revtex4-2.cls:6770-6772, revtex4.cls:5355-5357

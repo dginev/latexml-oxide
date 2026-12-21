@@ -249,6 +249,8 @@ LoadDefinitions!({
     let one_column = last_declared_class_option(&["onecolumn", "twocolumn"]) == Some("onecolumn")
       || matches!(mode, Some("peerreview" | "peerreviewca"));
     declare_panel_page((text - columnsep) / 2.0, text, !one_column)?;
+    // (its paper options set the paper registers, :296-320)
+    declare_panel_paper();
   }
 
   // `\@ptsize` as the size options set it (IEEEtran.cls:290-293), which article's own setting replaced.

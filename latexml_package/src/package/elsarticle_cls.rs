@@ -191,10 +191,9 @@ LoadDefinitions!({
   // elsarticle.cls:1252-1300: the journal layouts `1p`, `3p` and `5p` load geometry and set the page with it, so
   // a document may call `\geometry`, `\newgeometry` and `\restoregeometry` (witnesses 2609.13883, 2404.14059,
   // 2103.06107, 1904.12395). Perl's binding has the load commented out (elsarticle.cls.ltxml:44,
-  // KNOWN_PERL_ERRORS #629). The class's page size and one-column text width (1p: 384pt; 3p: 468pt) reach the
-  // geometry binding, which sizes measured SVG pictures by them (OXIDIZED_DESIGN #99); the two-column layouts
-  // (5p, and 3p with `twocolumn`) keep the class default, since our geometry has no column model and a full-width
-  // picture there is a column wide (OXIDIZED_DESIGN #561).
+  // KNOWN_PERL_ERRORS #629). The class's page reaches the geometry binding: in one column it sizes measured SVG
+  // pictures (1p: 384pt; 3p: 468pt; OXIDIZED_DESIGN #99), in two its A4 paper is the one a document's `\geometry`
+  // recomputes from (5p `\geometry{margin=1in}`: pdflatex 452.968pt in two of 217.484pt, not letter's 469.755pt).
   // (`1p` is set in one column whatever the options: elsarticle.cls:1265 `\if@twocolumn\global\@twocolumnfalse\fi`,
   // and :86-87 `\AtBeginDocument{\@twocolumnfalse}`)
   if jtype == 1 {
@@ -205,14 +204,15 @@ LoadDefinitions!({
     // (the class's own load, elsarticle.cls:1253: a document's `\usepackage[margin=1in]{geometry}` is LaTeX's "Option
     // clash")
     record_load_as_the_files_own("geometry.sty");
-    let twocolumn = jtype == 5 || if_condition(&T_CS!("\\if@twocolumn"))?.unwrap_or(false);
-    if !twocolumn {
-      let (textheight, textwidth, footskip) = if jtype == 1 { ("562pt", "384pt", "12pt") } else { ("622pt", "468pt", "18pt") };
-      Digest!(mouth::tokenize_internal(TeXString::assembled(s!(
-        "\\geometry{{twoside,paperwidth=210mm,paperheight=297mm,textheight={textheight},\
-         textwidth={textwidth},centering,headheight=50pt,headsep=12pt,footskip={footskip}}}"
-      ))))?;
-    }
+    let (textheight, textwidth, footskip, columnsep) = match jtype {
+      1 => ("562pt", "384pt", "12pt", ""),
+      3 => ("622pt", "468pt", "18pt", ",columnsep=2pc"),
+      _ => ("682pt", "522pt", "18pt", ",columnsep=18pt"),
+    };
+    Digest!(mouth::tokenize_internal(TeXString::assembled(s!(
+      "\\geometry{{twoside,paperwidth=210mm,paperheight=297mm,textheight={textheight},\
+       textwidth={textwidth},centering,headheight=50pt,headsep=12pt,footskip={footskip}{columnsep}}}"
+    ))))?;
   }
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`) in the two-column
   // layouts, which keep the class default above: as pdflatex gives it, `5p` 522pt in two 252pt columns 18pt apart
@@ -231,6 +231,8 @@ LoadDefinitions!({
         declare_panel_page(column, text, true)?;
       },
     }
+    // (the paper is the class's: its `\geometry` above, else article's)
+    declare_panel_paper();
   }
   RequirePackage!("graphicx");
   RequirePackage!("pifont");

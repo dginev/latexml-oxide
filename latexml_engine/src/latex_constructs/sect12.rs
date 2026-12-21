@@ -388,10 +388,12 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false)?; });
   DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true)?; });
   DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn()?; });
-  // A binding's page is not TeX's from here on, or is again (`declare_page_unknown`): geometry's `\restoregeometry`,
-  // acmart's `\maketitle`.
-  DefPrimitive!("\\lx@page@unknown", { declare_page_unknown(true); });
-  DefPrimitive!("\\lx@page@known", { declare_page_unknown(false); });
+  // A binding's page is not TeX's from here on (`declare_page_unknown`: geometry's `\restoregeometry`), nor where a page
+  // package left the width to its ratio (`declare_layout_ratio`); acmart's two-column page is from `\maketitle` on
+  // (`declare_page_before_title`).
+  DefPrimitive!("\\lx@page@unknown", { declare_page_unknown(); });
+  DefPrimitive!("\\lx@page@layout@ratio", { declare_layout_ratio(); });
+  DefPrimitive!("\\lx@page@known", { declare_page_before_title(false); });
   // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
   // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
   DefPrimitive!("\\lx@column@registers", { set_column_registers(None)?; });

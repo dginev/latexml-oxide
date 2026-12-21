@@ -58,6 +58,39 @@ fn a_page_that_is_not_texs_counts_the_floats_it_states_nothing_for() {
   }
 }
 
+/// Each page the engine does not know is TeX's counts the float it states nothing for (REV_D4LINEPAGE2; the repros'
+/// `% row:` lines state the elements): an unknown mark the title does not clear (B1), a spaced class option (B3), a
+/// `{landscape}` (B4, the float after it TeX's again), a graphic key the image sizer does not apply (S1).
+#[test]
+fn a_page_the_engine_does_not_know_counts_its_floats() {
+  if !check_requirements(&["example-image.pdf"]) {
+    return;
+  }
+  assert_eq!(
+    counted(repro!("float_line_not_with_a_spaced_class_option.tex")),
+    vec![inexact_line(1)]
+  );
+  if check_requirements(&["acmart.cls"]) {
+    assert_eq!(
+      counted(repro!(
+        "float_line_unknown_page_stays_unknown_after_the_title.tex"
+      )),
+      vec![inexact_line(1)]
+    );
+  }
+  if check_requirements(&["pdflscape.sty"]) {
+    assert_eq!(counted(repro!("float_line_not_in_landscape.tex")), vec![
+      inexact_line(1)
+    ]);
+  }
+  if check_requirements(&["adjustbox.sty"]) {
+    assert_eq!(
+      counted(repro!("float_line_not_with_an_unapplied_graphic_key.tex")),
+      vec![inexact_line(2)]
+    );
+  }
+}
+
 /// A class the paper ships its own copy of states no page: 2107.09731's mnras.cls of 2015 sets 504pt in two of 240pt
 /// (pdflatex: a `figure*` 2.1 columns), TL's 508pt in two of 244pt (2.082), the page the binding declares. Its `figure*`
 /// states no line, counted (red with `binding_class_is_papers_copy` reverted: `panelline="2.082"`). A copy
@@ -88,31 +121,51 @@ fn a_class_the_paper_ships_its_own_copy_of_states_no_page() {
     ]],
     "{xml}"
   );
-  let Some(tree) = kpsewhich("IEEEtran.cls") else {
-    eprintln!("SKIP: no IEEEtran.cls in the tree");
-    return;
-  };
-  let copy = std::fs::read_to_string(tree).expect("the tree's IEEEtran.cls");
+  // (the file the `\documentclass` argument names, in a subdirectory too: REV_D4LINEPAGE2 B2, TL's mnras page 2.082
+  // stated for `cls/mnras` of the 2015 copy's 2.1; red on D4LINEPAGE2 r0)
   let (log, xml) = convert_files_with(
-    &figure("IEEEtran"),
-    &[("IEEEtran.cls", &copy)],
+    &figure("cls/mnras"),
+    &[("cls/mnras.cls", "\\LoadClass{article}\n")],
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert_eq!(inexact_lines(&log), Vec::<&str>::new(), "{log}");
+  assert_eq!(inexact_lines(&log), vec![inexact_line(1)], "{log}");
   assert_eq!(
     figures(&xml),
     [vec![
       "class=ltx_panels_gallery",
       "id=S0.F1",
       "inlist=lof",
-      "panelcols=2",
-      "panelcolumn=25.2",
-      "panelfill=0.9",
-      "panelline=2.048",
+      "panelcols=2"
     ]],
     "{xml}"
   );
+  let Some(tree) = kpsewhich("IEEEtran.cls") else {
+    eprintln!("SKIP: no IEEEtran.cls in the tree");
+    return;
+  };
+  let copy = std::fs::read_to_string(tree).expect("the tree's IEEEtran.cls");
+  for (class, file) in [
+    ("IEEEtran", "IEEEtran.cls"),
+    ("cls/IEEEtran", "cls/IEEEtran.cls"),
+  ] {
+    let (log, xml) = convert_files_with(&figure(class), &[(file, &copy)], Some("ar5iv.sty"));
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    assert_eq!(inexact_lines(&log), Vec::<&str>::new(), "{log}");
+    assert_eq!(
+      figures(&xml),
+      [vec![
+        "class=ltx_panels_gallery",
+        "id=S0.F1",
+        "inlist=lof",
+        "panelcols=2",
+        "panelcolumn=25.2",
+        "panelfill=0.9",
+        "panelline=2.048",
+      ]],
+      "{class}: {xml}"
+    );
+  }
 }
 
 /// The tree's path of `name`, by `kpsewhich`.

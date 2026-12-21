@@ -18,7 +18,7 @@ LoadDefinitions!({
     declare_panel_page(238.96417, 495.0, true)?;
   }
   // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unknown(true);
+  declare_page_unverified();
   // What editions of svjour3.cls papers ship add (run 347: 42 svjour3 papers), a copy without one leaving it to the
   // paper (`DefinitionOrigin::Fallback`):
   // - the economics edition's `\JEL{codes}` (6 copies, v3.2 and v3.3, 1402.2599's :314-317 "JEL Classification", its

@@ -82,6 +82,6 @@ pub(crate) fn declare_revtex3_page() -> Result<()> {
     last_class_option(&["onecolumn", "twocolumn"]) == Some("twocolumn"),
   )?;
   // (no pdflatex oracle on a supported TeX Live: no line or width is stated from this page, FIGURE_MODEL.md §7 row 2b)
-  declare_page_unknown(true);
+  declare_page_unverified();
   Ok(())
 }

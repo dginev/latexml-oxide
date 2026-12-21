@@ -1,0 +1,19 @@
+% witness: REV_D4LINEPAGE2 B6: the column in em is TeX's only where the class's em is the body's `\f@size` at
+%          `\begin{document}`: `[11pt]` with `\normalsize` renewed to 10pt is a 10pt body (360pt = 36em), where the
+%          class's em is 10.95pt (32.877em); the other direction is float_line_in_em_of_a_renewed_normalsize.tex
+% oracle:  pdflatex 0 errors: TW = CW = LW 360.0pt, `\f@size` 10
+% engines: rust D4LINEPAGE2 r0 = `panelcolumn="32.877"` (WRONG); r1 = line 1 without a column
+% expect:  0 errors, 0 warnings; F1 line 1, no column
+% status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelfill="0.9" panelline="1" xml:id="S0.F1">`
+\documentclass[11pt]{article}
+\usepackage{graphicx}
+\makeatletter\renewcommand\normalsize{\fontsize{10}{12}\selectfont}\makeatother
+\begin{document}
+\makeatletter\typeout{TW=\the\textwidth\space CW=\the\columnwidth\space SIZE=\f@size}\makeatother
+\begin{figure}\centering\includegraphics[width=0.45\linewidth]{example-image}\hfill
+\includegraphics[width=0.45\linewidth]{example-image}\caption{Relative.}\typeout{F1 LW=\the\linewidth}\end{figure}
+\end{document}

@@ -1,0 +1,21 @@
+% witness: REV_D4LINEPAGE2 B4: lscape's `{landscape}` sets the line to the text height in its group (lscape.sty:38-51):
+%          no float in it states a line or an absolute width; one after it does again
+% oracle:  pdflatex 0 errors: F1 LW = CW 550.0pt (8cm = 0.414); F2 LW = CW 345.0pt (8cm = 0.66, 34.5em)
+% engines: rust D4LINEPAGE2 r0 = F1 `panelcolumn="34.5"`, `panelwidth="0.66"` (WRONG); r1 = F1 nothing, F2 TeX's
+% expect:  0 errors, 0 warnings; F1 nothing, F2 line 1, column 34.5; `Info:figure:panelline 1`
+% status:  RED (D4LINEPAGE2 r0) -> GREEN (D4LINEPAGE2 r1)
+% preload: ar5iv.sty
+% requires: pdflscape.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F2">`
+\documentclass{article}
+\usepackage{graphicx}\usepackage{pdflscape}
+\begin{document}
+Some words.
+\begin{landscape}
+\begin{figure}\centering\includegraphics[width=8cm]{example-image}\caption{Landscape.}\typeout{F1 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure}
+\end{landscape}
+\begin{figure}\centering\includegraphics[width=8cm]{example-image}\caption{After it.}\typeout{F2 LW=\the\linewidth\space CW=\the\columnwidth}\end{figure}
+\end{document}
