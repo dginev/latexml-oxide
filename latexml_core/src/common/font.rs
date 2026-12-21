@@ -2079,8 +2079,12 @@ impl Font {
     // Perl L711: my $size = int($self->getSize || DEFSIZE() || 10);
     let size = self.get_size().unwrap_or_else(defsize) as i64;
     let (mut wd, mut ht, mut dp): (f64, i64, i64) = (0.0, 0, 0);
-    for bx in boxes {
-      let (w, h, d) = self.compute_boxes_size_box(bx)?;
+    let left_right = Self::left_right_sizes(boxes)?;
+    for (i, bx) in boxes.iter().enumerate() {
+      let (w, h, d) = match left_right.get(i).copied().flatten() {
+        Some(size) => size,
+        None => self.compute_boxes_size_box(bx)?,
+      };
       // Perl L716-721: Check for possible line-break points
       if bx.get_property_bool("isBreak") {
         // Perl: vertical space (isBreak + isVerticalSpace) contributes height
@@ -2182,6 +2186,53 @@ impl Font {
       words.push([prevspace, wd, ht as f64, dp as f64]);
     }
     Ok(words)
+  }
+
+  /// The sizes of each `\left…\right` in a math list, as tex.web §762 `make_left_right` sets them: the
+  /// `\left`, the group it opens and its `\right`, each delimiter grown by §706 `var_delimiter` to the group's height
+  /// and depth (its `\middle`s left out, then grown alike). `None` for every other box; Perl sizes a delimiter as
+  /// its glyph. Witnesses 2111.02249, 1409.1881 (a tikz node around one).
+  fn left_right_sizes(boxes: &[&Digested]) -> Result<Vec<Option<(i64, i64, i64)>>> {
+    let side = |bx: &Digested| bx.get_property_string("left_right");
+    if !boxes.iter().any(|bx| side(bx) == "left") {
+      return Ok(Vec::new());
+    }
+    let mut sizes = vec![None; boxes.len()];
+    for i in 0..boxes.len().saturating_sub(2) {
+      let (left, group, right) = (boxes[i], boxes[i + 1], boxes[i + 2]);
+      if side(left) != "left" || side(right) != "right" {
+        continue;
+      }
+      let items = group
+        .get_body()?
+        .map(|body| body.unlist())
+        .unwrap_or_default();
+      let (middles, others): (Vec<&Digested>, Vec<&Digested>) =
+        items.iter().partition(|bx| side(bx) == "middle");
+      let (w, h, d, ..) = group.clone().get_size(None)?;
+      let (mut w, mut h, mut d) = (w.value_of(), h.value_of(), d.value_of());
+      if !middles.is_empty() {
+        (h, d) = (0, 0);
+        for bx in others {
+          let (_, bh, bd, ..) = bx.clone().get_size(None)?;
+          (h, d) = (max(h, bh.value_of()), max(d, bd.value_of()));
+        }
+      }
+      let (max_h, max_d) = (h, d);
+      let mut size_of = |bx: &Digested| -> Result<(i64, i64, i64)> {
+        let size = delimiter_size(bx, max_h, max_d)?;
+        (h, d) = (max(h, size.1), max(d, size.2));
+        Ok(size)
+      };
+      sizes[i] = Some(size_of(left)?);
+      sizes[i + 2] = Some(size_of(right)?);
+      for middle in middles {
+        let (glyph_w, ..) = middle.clone().get_size(None)?;
+        w += size_of(middle)?.0 - glyph_w.value_of();
+      }
+      sizes[i + 1] = Some((w, h, d));
+    }
+    Ok(sizes)
   }
 
   /// Perl #2798: collect_lines — break words into lines per `wrapwidth` (if any)
@@ -2292,6 +2343,50 @@ impl Font {
     };
     (wd, ht, dp)
   }
+}
+
+/// A `\left`/`\middle`/`\right` delimiter `bx` around a subformula `max_h` high and `max_d` deep, as tex.web §762
+/// sizes it: its `delcode` (see [`delimiter::delimiter_code`]) at the target height, `\nulldelimiterspace` wide for
+/// the null delimiter. One with no code keeps its glyph's size.
+fn delimiter_size(bx: &Digested, max_h: i64, max_d: i64) -> Result<(i64, i64, i64)> {
+  let register = |cs: &str| {
+    lookup_definition(&T_CS!(cs))
+      .ok()
+      .flatten()
+      .and_then(|def| def.value_of(Vec::new()))
+      .map(|v| v.value_of())
+  };
+  let code = match bx.get_property("delcode").as_deref() {
+    Some(Stored::Int(code)) => Some(*code as u32),
+    _ if bx.get_property_bool("hint") => Some(0),
+    _ => None,
+  };
+  let font = bx.get_font()?;
+  let style = font
+    .as_deref()
+    .and_then(Font::get_mathstyle)
+    .map_or("text", |s| s.as_ref());
+  let size = delimiter::math_size_of_style(style);
+  let k = delimiter::design_scale(
+    font
+      .as_deref()
+      .and_then(Font::get_size)
+      .unwrap_or_else(defsize),
+    style,
+  );
+  let Some(code) = code else {
+    let (w, h, d, ..) = bx.clone().get_size(None)?;
+    return Ok((w.value_of(), h.value_of(), d.value_of()));
+  };
+  let factor = register("\\delimiterfactor").unwrap_or(901);
+  let shortfall = register("\\delimitershortfall").unwrap_or(5 * UNITY);
+  let v = delimiter::left_right_target(max_h, max_d, size, k, factor, shortfall);
+  Ok(
+    delimiter::var_delimiter(code, size, v, k).unwrap_or_else(|| {
+      let axis = delimiter::mathsy(22, size, k);
+      (register("\\nulldelimiterspace").unwrap_or(0), axis, -axis)
+    }),
+  )
 }
 
 /// Perl #2798: `Whatsit->flattenForSizing` — a horizontal Whatsit whose sizer is

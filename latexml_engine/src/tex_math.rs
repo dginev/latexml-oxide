@@ -1422,6 +1422,7 @@ LoadDefinitions!({
       (?#hint(?#inmath(<ltx:XMHint _left_delimiter='true'/>)())(#1))",
     after_digest => sub[whatsit] {
       decorate_delimiter(whatsit, DelimiterSide::Left)?;
+      mark_left_right(whatsit, "left");
       unread(Tokens::new(vec![T_CS!("\\lx@hidden@bgroup"), T_CS!("\\lx@math@left@group")]));
       Ok(Vec::new())
     },
@@ -1484,6 +1485,7 @@ LoadDefinitions!({
       (?#hint(?#inmath(<ltx:XMHint/>)())(#1))",
     after_digest => sub[whatsit] {
       decorate_delimiter(whatsit, DelimiterSide::Right)?;
+      mark_left_right(whatsit, "right");
       Ok(Vec::new())
     },
     after_construct => sub[document, whatsit] { stretch_delimiter(document, whatsit)?; },
@@ -2474,6 +2476,14 @@ pub fn decorate_delimiter(whatsit: &mut Whatsit, side: DelimiterSide) -> Result<
     }
   }
   Ok(())
+}
+
+/// Marks a `\left`/`\middle`/`\right` delimiter in math by its side, for the size of the subformula it fences
+/// (`Font::left_right_sizes`, tex.web §762).
+pub fn mark_left_right(whatsit: &mut Whatsit, side: &'static str) {
+  if whatsit.get_property_bool("inmath") {
+    whatsit.set_property("left_right", side);
+  }
 }
 
 thread_local! {
