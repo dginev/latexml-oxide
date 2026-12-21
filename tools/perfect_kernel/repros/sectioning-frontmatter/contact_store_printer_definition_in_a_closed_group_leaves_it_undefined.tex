@@ -1,0 +1,28 @@
+% Negative of `contact_store_printer_caller_defines_the_command.tex`: the printer's caller defines `\email` inside a
+% group that closes before it prints the store (`{\def\email##1{…}}\saved@title`), so `\email` is undefined where the
+% line prints (tex.web §282), as in pdflatex.
+% oracle:  pdflatex 1 error (! Undefined control sequence, \email); Perl 0 errors (the class is not read)
+% engines: rust base 24cb901038d Error:undefined:\email; REGTAILFM de229957c00 0 errors and an e-mail contact
+% expect:  1 error, 0 warnings
+% status:  RED (de229957c00) -> GREEN (REGTAILFM r1)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     lacks `role="email"`
+\begin{filecontents*}[overwrite]{cccgrp.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{cccgrp}
+\LoadClass{article}
+\newtoks\@afflist
+\newcommand\affiliation[2][]{\@afflist=\expandafter{\the\@afflist\par #2\par}}
+\def\maketitle{\def\saved@title{\begin{center}\@title\par\@author\par\the\@afflist\end{center}}}
+\def\keywords#1{{\def\email##1{\unskip\\E-mail: {##1}}}\saved@title\par Key Words: #1\par}
+\end{filecontents*}
+\documentclass{cccgrp}
+\title{T}
+\author{Ann Author, Bob Brown}
+\affiliation{Univ A, Town\email{ann@a.org}}
+\begin{document}
+\maketitle
+\keywords{alpha, beta}
+Text.
+\end{document}

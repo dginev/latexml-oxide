@@ -7151,6 +7151,15 @@ fn is_definer(t: &Token) -> bool {
 /// inside a conditional (`\ifshowfoo\def\foo{…}\fi`: whether the body makes it depends on a test that is not run
 /// here — pdflatex leaves `\foo` undefined when the test is false).
 fn nested_definition_of(body: &[Token], target: Token) -> Option<Vec<Token>> {
+  nested_definitions_of(body, target)
+    .first()
+    .map(|&(from, _, past)| body[from..past].to_vec())
+}
+
+/// Every definition of `target` [`nested_definition_of`] reads in `body`, in order: where its prefix starts, where its
+/// definer stands and where it ends.
+fn nested_definitions_of(body: &[Token], target: Token) -> Vec<(usize, usize, usize)> {
+  let mut found = Vec::new();
   let mut conditional_depth = 0usize;
   for (i, t) in body.iter().enumerate() {
     if t.get_catcode() != Catcode::CS {
@@ -7196,9 +7205,31 @@ fn nested_definition_of(body: &[Token], target: Token) -> Option<Vec<Token>> {
     {
       from -= 1;
     }
-    return Some(body[from..past].to_vec());
+    found.push((from, i, past));
   }
-  None
+  found
+}
+
+/// The last definition of `target` in `body` before `at` still in force there (tex.web §1214, §282): a local one only
+/// where no group it stands in closes before `at` (`{\def\email{…}}\saved@title` leaves `\email` undefined there).
+fn scoped_definition_of(body: &[Token], at: usize, target: Token) -> Option<Vec<Token>> {
+  nested_definitions_of(&body[..at], target)
+    .into_iter()
+    .rfind(|&(from, i, past)| {
+      let global = body[from..i].contains(&T_CS!("\\global"))
+        || body[i].with_str(|s| matches!(s, "\\gdef" | "\\xdef"));
+      let mut depth = 0isize;
+      global
+        || body[past..at].iter().all(|t| {
+          match t.get_catcode() {
+            Catcode::BEGIN => depth += 1,
+            Catcode::END => depth -= 1,
+            _ => {},
+          }
+          depth >= 0
+        })
+    })
+    .map(|(from, _, past)| body[from..past].to_vec())
 }
 
 /// Whether `t` opens (`\if…`) or closes (`\fi`) a conditional: by its meaning, or, undefined, by an `\if` name (a
@@ -7368,7 +7399,8 @@ fn make_class_definition(token: &Token, definition: Vec<Token>) -> bool {
 /// cccconf.cls:119-122's `\affiliation` fills `\@afflist`, which only its `\maketitle`'s `\saved@title` prints, and
 /// only `\keywords` calls that, after its own `\def\email` (:165-168; 1504.04240, 1505.00430, 2506.09623, 1905.10118).
 /// Searched upward from the store, at most 64 macros a raw file or the document made: each macro (or the definition
-/// nested in one) that reads it, then each macro calling one of those, its body before that read or call.
+/// nested in one) that reads it, then each macro calling one of those: each that prints the line must define it first,
+/// in scope ([`scoped_definition_of`]).
 fn store_printer_definition(token: &Token) -> bool {
   let stores: Vec<Token> = IN_PLACE_CONTACT_SETTERS
     .iter()
@@ -7395,10 +7427,13 @@ fn store_printer_definition(token: &Token) -> bool {
     _ => None,
   })
   .collect();
-  // (what prints the line, a store or a macro printing it, and the macros searched so far)
-  let mut printed: VecDeque<Token> = stores.into();
+  // (what prints the line — a store, a definition nested in a macro, or a macro printing it, which the document calls
+  // when no macro does — and the macros searched so far; every printer that runs must define `token` first)
+  let mut printed: VecDeque<(Token, bool)> = stores.into_iter().map(|t| (t, false)).collect();
   let mut seen: Vec<Token> = Vec::new();
-  while let Some(read) = printed.pop_front() {
+  let mut definition = None;
+  while let Some((read, document_called)) = printed.pop_front() {
+    let mut called = false;
     for (cs, body) in &bodies {
       if seen.len() >= 64 {
         return false;
@@ -7415,11 +7450,12 @@ fn store_printer_definition(token: &Token) -> bool {
       {
         continue;
       }
+      called = true;
       // (a definition the macro makes that holds the read prints it where that definition is called)
       if let Some(nested) = nested_definee_holding(body, at) {
         if !seen.contains(&nested) {
           seen.push(nested);
-          printed.push_back(nested);
+          printed.push_back((nested, false));
         }
         continue;
       }
@@ -7427,13 +7463,19 @@ fn store_printer_definition(token: &Token) -> bool {
         continue;
       }
       seen.push(*cs);
-      if let Some(definition) = nested_definition_of(&body[..at], *token) {
-        return make_class_definition(token, definition);
+      match scoped_definition_of(body, at, *token) {
+        Some(made) => {
+          definition.get_or_insert(made);
+        },
+        None => printed.push_back((*cs, true)),
       }
-      printed.push_back(*cs);
+    }
+    // (a printer no macro calls is the document's own call: it prints the line with `token` undefined)
+    if document_called && !called {
+      return false;
     }
   }
-  false
+  definition.is_some_and(|made| make_class_definition(token, made))
 }
 
 /// The stores a rerouted contact setter's class copy (`\lx@class@contact@<name>`) writes its line to: the macros and

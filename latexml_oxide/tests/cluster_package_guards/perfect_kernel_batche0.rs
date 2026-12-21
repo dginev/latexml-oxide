@@ -1977,7 +1977,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (REGTAILFM, 157 -> 176: +12 acmart's comma test moved here as `parts_author_names`; +7 the list reader's other
   // separators it now reads — `\quad`, `\qquad`, the word "and", a macro holding only spacing — so acmart's `\author`
   // parts names where `\lx@add@authors@append` parts them, the shared test, not a copy; 2208.13436, 2106.11445)
-  ("fallback", 176),
+  // (REGTAILFM r1, 176 -> 175: the spacing macro's body read as one horizontal space run, `horizontal_space_run`)
+  ("fallback", 175),
   // (raised from none: moved out of core `token.rs`, unwatched there, for the hot path; a rehearsal's own reads)
   // (Z4a, 4 -> 8: an environment step by its meaning, a CS whose definition is `\begin` or `\end`, a `\let` copy too, what no frame
   // says for a raw environment; the definition's name, not the token's spelling)
@@ -2058,7 +2059,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (REGTAILFM, 545 -> 554: `store_printer_definition` reads the raw class's own code, as `class_body_definition`
   // does: where its title-page code reads a rerouted contact store and calls the macro printing it, and the token
   // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
-  ("frontmatter_stores", 554),
+  // (REGTAILFM r1, 554 -> 559: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
+  // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214; review S1)
+  ("frontmatter_stores", 559),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,

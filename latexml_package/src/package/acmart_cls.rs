@@ -259,12 +259,9 @@ yysep={,},notesep={, }}}
   // \author[F. Poli]{Federico Poli} leaks '[' and drops the name; accept the
   // optional short-name and drop it (beyond-Perl; the short name is a derived
   // running-head abbreviation, not new information).
-  // acmart.cls:1620-1621 reads a comma in the argument as several authors (`\IfSubStr{\detokenize{#2}}{,}`, warning
-  // "Do not put several authors in the same \author macro!") and prints the list as written: such an argument is split
-  // as the kernel splits an author list (27 of the 30 acmart papers of the html_feedback set that held one merged
-  // creator: 2604.12138, 2302.03038, …; Perl's acmart.cls.ltxml:89 makes one creator too), as is one the list reader
-  // parts otherwise (`A \quad B`, `A~~~~B`, `A and B`: 2208.13436, 2106.11445); a comma or a `\quad` in a
-  // group or in math (`\thanks{X, Y}`, `$^{1,2}$`) separates no names.
+  // An argument naming several people (a comma, acmart.cls:1620; a `\quad`, a spacing run, "and" between names) goes
+  // to the kernel's list reader, one creator each (OD 1509; 2604.12138, 2302.03038, 2208.13436, 2106.11445); Perl's
+  // acmart.cls.ltxml:89 makes one creator.
   DefMacro!("\\author[]{}", sub[(_short, name)] {
     let form = if parts_author_names(name.unlist_ref()) {
       "\\lx@add@authors@append"

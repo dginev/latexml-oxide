@@ -1,0 +1,28 @@
+% Negative of `contact_store_printer_caller_defines_the_command.tex`: the printer that runs (`\maketitle`, which no
+% class macro calls) prints the store without `\email`; only `\keywords`, never called, defines it first. A command
+% counts as defined only when every printer of the store defines it, so `\email` stays undefined, as in pdflatex.
+% oracle:  pdflatex 1 error (! Undefined control sequence, \email); Perl 0 errors (the class is not read)
+% engines: rust base 24cb901038d Error:undefined:\email (the contact "Town\email ann@a.org"); REGTAILFM de229957c00
+%          0 errors and a contact "E-mail: ann@a.org"
+% expect:  1 error, 0 warnings
+% status:  RED (de229957c00) -> GREEN (REGTAILFM r1)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     lacks `<contact name="E-mail: "`
+\begin{filecontents*}[overwrite]{cccnok.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{cccnok}
+\LoadClass{article}
+\newtoks\@afflist
+\newcommand\affiliation[2][]{\@afflist=\expandafter{\the\@afflist\par #2\par}}
+\def\maketitle{\par\@title\par\@author\par\the\@afflist\par}
+\def\keywords#1{\def\email##1{\unskip\\E-mail: {##1}}Key Words: #1\par\the\@afflist}
+\end{filecontents*}
+\documentclass{cccnok}
+\title{T}
+\author{Ann Author}
+\affiliation{Univ A, Town\email{ann@a.org}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

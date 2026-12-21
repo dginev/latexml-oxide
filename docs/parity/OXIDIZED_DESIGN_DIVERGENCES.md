@@ -13474,10 +13474,11 @@ the identity gives "YuliyaMishura", and the initials glue on: 1508.02842's creat
 `\fnm`/`\snm`/`\inits` as its title page prints them). A contact line that a rerouted setter (#936) writes to a
 store is printed by the class code that prints the store, so while a creator or contact is digested or read (`reading_author_fields`)
 the macros printing the store — one reading it, or the definition nested in one that holds it — and their callers are
-searched upward too, each body before that read or call, at most 64 (`store_printer_definition`): cccconf.cls:119-122,
-:129-150, :165-168, whose `\keywords` defines `\email` before it calls `\saved@title` (1504.04240, 1505.00430,
-2506.09623, 1905.10118). Repros sectioning-frontmatter/contact_store_printer_{caller_defines_the_command,
-lacking_the_command_leaves_it_undefined}.
+searched upward too, at most 64 (`store_printer_definition`); the command is defined only when every printer that runs (a
+caller, else the macro itself, the document's call) defines it before that read or call, in scope there
+(`scoped_definition_of`: not in a group closed before it, unless `\global`): cccconf.cls:119-122, :129-150, :165-168,
+whose `\keywords` defines `\email` before it calls `\saved@title` (1504.04240, 1505.00430, 2506.09623, 1905.10118).
+Repros sectioning-frontmatter/contact_store_printer_*.
 
 ### 648. A refused class setter's replay keeps what it defines locally, as the setter would where it is called
 

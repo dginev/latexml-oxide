@@ -256,9 +256,13 @@ pub(in crate::base_utilities) struct PerlCalls {
 /// the word "and" standing alone (lowercase: an "AND" it keeps), or a `\quad`/`\qquad` (a spacing run or an `\hspace`
 /// too, `normalize_hspace_separators`), outside math and outside groups, or inside the one group that wraps the
 /// whole argument (`{\bf A, B}`, `\textbf{A \quad B}`), as the author-line parse reads a wrapped line; a macro of no
-/// parameters that holds only spacing is read as its spacing (2106.11445's `\newcommand{\autspace}{~~~~~~~~~~}`).
+/// parameters that holds only horizontal space (`horizontal_space_run`) is read as that space (2106.11445's
+/// `\newcommand{\autspace}{~~~~~~~~~~}`, `\newcommand{\authsep}{\hspace{2em}}`). "and" parts only names
+/// (`written_name_count`, the merged-creators reading).
 /// acmart's `\author` (2208.13436).
 pub fn parts_author_names(tokens: &[Token]) -> bool {
+  // (`Smith and Sons Ltd.`, `The Climate and Energy Group` stay one creator)
+  let and_parts = written_name_count(tokens) >= 2;
   let mut spelled: Vec<Token> = Vec::with_capacity(tokens.len());
   for t in tokens {
     let spacing = match lookup_meaning(t) {
@@ -268,14 +272,10 @@ pub fn parts_author_names(tokens: &[Token]) -> bool {
           .is_none_or(|p| p.get_parameters().is_empty()) =>
       {
         match defn.get_expansion() {
-          Some(ExpansionBody::Tokens(body))
-            if !body.unlist_ref().is_empty()
-              && body
-                .unlist_ref()
-                .iter()
-                .all(|b| is_spacing_command(b) || b.get_catcode() == Catcode::SPACE) =>
-          {
-            Some(body.unlist_ref().to_vec())
+          Some(ExpansionBody::Tokens(body)) => {
+            let body = body.unlist_ref();
+            let (end, commands, separating) = horizontal_space_run(body);
+            (end == body.len() && (commands > 0 || separating)).then(|| body.to_vec())
           },
           _ => None,
         }
@@ -328,7 +328,8 @@ pub fn parts_author_names(tokens: &[Token]) -> bool {
   let line = &tokens[open..end];
   // (the word "and" between spaces: the letters of `line[i..i + 3]`)
   let and_word = |i: usize| {
-    i > 0
+    and_parts
+      && i > 0
       && line[i - 1].get_catcode() == Catcode::SPACE
       && line
         .get(i + 3)
