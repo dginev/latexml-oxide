@@ -173,8 +173,8 @@ LoadDefinitions!({
   // Witnesses: numbersets-doc, physics2-legacy (\symbfit); shtthesis-user-guide
   // (\symbfsf); rec-thy (\symbffrak); intexgral/xfakebold/yquant docs (\symup);
   // toptesi topcoman.sty:76 `\mathup{\mu}` (toptesi-example-luatex/-xetex;
-  // Perl shares the `\mathup` gap). Bold-italic prefers \boldsymbol when a
-  // loaded package provides it (keeps the italic), else plain bold.
+  // Perl shares the `\mathup` gap). Bold-italic (`\symbfit`) has its own
+  // alphabet below.
   {
     use latexml_core::common::def_parser::parse_parameters;
     let alias = |cs: String, body: String| -> Result<()> {
@@ -202,10 +202,10 @@ LoadDefinitions!({
       alias(s!("\\math{style}"), s!("#1"))?;
     }
   }
-  DefMacro!(
-    "\\symbfit{}",
-    "\\ifdefined\\boldsymbol\\boldsymbol{#1}\\else\\mathbf{#1}\\fi"
-  );
+  // Its own bold-italic constructor, as `\mathbf` (sect07), its font `\boldsymbol`'s (single-letter symbols, Greek
+  // too: unicode-math.pdf §3.1): not `\boldsymbol`, which a document may define as `\symbfit` (2610.37668 looped).
+  DefConstructor!("\\symbfit{}", "#1", bounded => true, require_math => true,
+    font => {encoding => "", series => "bold", family => "math", shape => "italic", forcebold => true});
   DefMacro!("\\mathbfit{}", "\\symbfit{#1}");
 });
 
