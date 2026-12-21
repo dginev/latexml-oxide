@@ -1916,8 +1916,8 @@ pub(crate) fn load() -> Result<()> {
     }
   });
   // A starred heading that is the first content of a `\begin{abstract}` or an `\abstract{…}` is the abstract's own
-  // (`\begin{abstract}\section*{Abstract} text`): it stays, with the text after it, in the abstract, as in Perl and
-  // pdflatex (DG 2026-12-20, ABSSTARHEAD); any other heading ends it as above.
+  // (`\begin{abstract}\section*{Abstract} text`): it stays, with the text after it, in the abstract, as pdflatex
+  // prints it (DG 2026-12-20, ABSSTARHEAD); any other heading ends it as above.
   DefPrimitive!("\\lx@starred@heading@ends@frontmatter", {
     let begun = begun_environment().as_deref() == Some("abstract");
     let first_in_abstract =
