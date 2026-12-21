@@ -765,7 +765,7 @@ LoadDefinitions!({
 
   // amsmath.sty:178 `\mspace#1{\mskip#1\relax}` reads a mu glue (Perl's MuDimension, amsmath.sty.ltxml:834, drops
   // `plus 1mu`); its box is the glue's width in the style's math unit (tex.web §716), where Perl's sizer gives 0 and
-  // the default one measured the text "1.5mu" (witness 2506.12681; OD 1510).
+  // the default one measured the text "1.5mu" (witness 2506.12681; OD 1512).
   DefConstructor!("\\mspace{MuGlue}", "<ltx:XMHint name='mspace' width='#1'/>",
   after_digest => sub[whatsit] {
     let skip = match whatsit.get_arg(1).map(|arg| arg.data()) {

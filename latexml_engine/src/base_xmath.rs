@@ -291,13 +291,14 @@ LoadDefinitions!({
           && let Some(ch2) = last.get_child_nodes().into_iter().nth(1) {
             last = ch2;
           }
-        if let Some(lpad) = whatsit.get_arg(0) {
+        // Perl's getArg(1) and getArg(2) (Base_XMath.pool.ltxml:205-208), 1-based.
+        if let Some(lpad) = whatsit.get_arg(1) {
           let val = mudimension_to_pt_attr(lpad);
           if !val.is_empty() {
             document.set_attribute(&mut last, "lpadding", &val)?;
           }
         }
-        if let Some(rpad) = whatsit.get_arg(1) {
+        if let Some(rpad) = whatsit.get_arg(2) {
           let val = mudimension_to_pt_attr(rpad);
           if !val.is_empty() {
             document.set_attribute(&mut last, "rpadding", &val)?;
