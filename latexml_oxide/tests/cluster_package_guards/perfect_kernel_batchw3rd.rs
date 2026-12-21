@@ -74,8 +74,7 @@ fn rhai_package_options_and_core_calls() {
   }
 }
 
-const LXRD_ERR: &str = r#"DefPrimitive("\\badcodes", || { AssignCatcode("Q", 16); AssignDelcode("Q", -2); AssignDelcode("(", 16777216);
-  AssignDelcode("R", 16777215); AssignDelcode("S", -1); });
+const LXRD_ERR: &str = r#"DefPrimitive("\\badcodes", || { AssignCatcode("Q", 16); AssignDelcode("Q", -2); AssignDelcode("(", 16777216); AssignDelcode("R", 16777215); AssignDelcode("S", -1); });
 DefPrimitive("\\diags", || { Warn("mycat", "myobj", "a warning", ["wd1", "wd2"]); Error("mycat", "myobj", "an error", "ed1");
   Info("mycat", "myobj", "an info", "id1"); Tag("ltx:p", #{bogus: 1}); });
 DefPrimitive("\\fatal", || Fatal("mycat", "myobj", "a fatal", "fd1"));
@@ -84,7 +83,7 @@ DefPrimitive("\\fatal", || Fatal("mycat", "myobj", "a fatal", "fd1"));
 const LXRD_ERR_TEX: &str = r"\documentclass{article}
 \usepackage{lxrderr}
 \begin{document}
-\badcodes\the\catcode`\Q\space\the\delcode`\R\space\the\delcode`\S
+\badcodes\the\catcode`\Q\ \the\delcode`\R\ \the\delcode`\S
 
 \diags
 \end{document}
