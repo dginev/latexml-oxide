@@ -1,0 +1,26 @@
+% `\tableofcontents` in a `{center}` inside `\abstract{…}` stays in the abstract: the section hook's
+% `\maybe@end@abstract` ends the abstract only at its own level, the `{` of `\abstract{` counting as its own
+% (`\lx@abstract@own@group`, sect05.rs); Perl adds no hook for the braced form and keeps the TOC there.
+% witness: 1704.06807 (`\abstract{…\begin{center}\tableofcontents\end{center}}`)
+% oracle:  pdflatex 0 errors: "Abstract text." and "Contents" in the abstract, then "1 Intro / Body."
+% engines: rust base fb25df859f2 3 errors (`\end{center}` and `}` after the hook ended the abstract); Perl 0 errors,
+%          the TOC in a logical-block inside ltx:abstract
+% expect:  0 errors, 0 warnings; one ltx:abstract holding "Abstract text." and the TOC; section 1 after it
+% status:  RED (fb25df859f2) -> GREEN (REGTAILST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<abstract `
+% row:     has `<p xml:id="abstract1.1">Abstract text.</p> <inline-logical-block xml:id="abstract1.2"> <TOC class="ltx_centering" lists="toc"`
+% row:     has `</TOC> </inline-logical-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\begin{document}
+\abstract{Abstract text.
+
+\begin{center}
+\tableofcontents
+\end{center}
+}
+\section{Intro}
+Body.
+\end{document}

@@ -1,0 +1,20 @@
+% memoir's `\preauthor{\begin{center}…}`/`\postauthor{…\end{center}}` around a `titlingpage` `\maketitle`: the
+% speculative `\@maketitle` run (sect05.rs ~:5741-5880) pops a frame below its start, its rollback fails ("could not be
+% undone (its groups changed)") and its held errors are committed. Row SPECFLOOR (v0.8.1): a floor for speculative runs
+% in `pop_stack_frame`. Sibling without `{center}`: `\begingroup\maketitle\endgroup` with `\preauthor{\begin{tabular}…}`
+% (2 errors).
+% witness: 1101.1702 (memoir)
+% oracle:  pdflatex 0 errors: "The Title / An Author", then "Body."
+% engines: rust fb25df859f2 4 errors (`\end{center}` "Can't close environment center"); Perl 13 errors (malformed
+%          creator/title in a block)
+% expect:  0 errors; the title and the author in the frontmatter, "Body." after
+% status:  RED (fb25df859f2)
+\documentclass{memoir}
+\preauthor{\begin{center}\begin{tabular}[t]{c}}
+\postauthor{\end{tabular}\end{center}}
+\title{The Title}
+\author{An Author}
+\begin{document}
+\begin{titlingpage}\maketitle\end{titlingpage}
+Body.
+\end{document}
