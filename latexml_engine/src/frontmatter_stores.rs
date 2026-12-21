@@ -6741,6 +6741,10 @@ fn note_raw_author() -> Result<()> {
   {
     return Ok(());
   }
+  // (a value whose words are all the class's own is its placeholder, kept out as before: the ruling pending)
+  if !document_writes_a_word_of(&value.clone().untex()) {
+    return Ok(());
+  }
   assign_value(
     RAW_AUTHOR,
     Stored::Tokens(split_side_by_side_tabulars(&value)),
@@ -6756,13 +6760,10 @@ fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
   // (`\begin{tabular}` or `\end{tabular}` at `i`: whether it ends one, and the index past it)
   let tabular_at = |i: usize| -> Option<(bool, usize)> {
     let t = body.get(i)?;
-    let end = if *t == T_CS!("\\end") {
-      true
-    } else if *t == T_CS!("\\begin") {
-      false
-    } else {
-      return None;
-    };
+    let end = [T_CS!("\\end"), T_CS!("\\begin")]
+      .iter()
+      .position(|cs| cs == t)?
+      == 0;
     let past = skip_spaces(body, i + 1);
     if body.get(past)?.get_catcode() != Catcode::BEGIN {
       return None;
@@ -6787,8 +6788,18 @@ fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
       nested = nested.saturating_sub(1);
       if nested == 0 {
         let gap = horizontal_gap_end(body, i);
-        if tabular_at(gap).is_some_and(|(end, _)| !end) {
+        let begins = |at: usize| tabular_at(at).is_some_and(|(end, _)| !end);
+        if begins(gap) {
           out.push(T_CS!("\\and"));
+        } else if body
+          .get(gap)
+          .is_some_and(|t| means_one_of(t, &["\\break", "\\newline"]))
+          && begins(horizontal_gap_end(body, gap + 1))
+        {
+          // (a forced line break sets the second below the first: one author's lines, as `\\` writes them)
+          out.extend_from_slice(&body[i..gap]);
+          out.push(T_CS!("\\\\"));
+          i = gap + 1;
         }
       }
       continue;
@@ -6799,14 +6810,28 @@ fn split_side_by_side_tabulars(value: &Tokens) -> Tokens {
   Tokens::new(out)
 }
 
-/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`SPACING`], `\hspace` with its `*` and length,
-/// `\hskip`/`\kern` with their glue (`\@plus`, `\@minus`).
+/// Horizontal space that prints nothing and takes no argument, the gap [`horizontal_gap_end`] reads between two tabulars
+/// (no vertical space or break: a `\break` or `\cr` there sets the second tabular below the first).
+const HORIZONTAL_SPACE: &[&str] = &[
+  "\\hfil",
+  "\\hfill",
+  "\\hss",
+  "\\quad",
+  "\\qquad",
+  "\\enskip",
+  "\\enspace",
+  "\\thinspace",
+  "\\,",
+  "\\ ",
+  "\\protect",
+];
+
+/// Where the horizontal space at `body[i]` ends: spaces, `\relax`, [`HORIZONTAL_SPACE`], `\hspace` with its `*` and
+/// length, `\hskip`/`\kern` with their glue ([`glue_end`]: tex.web §461 scan_glue, so a word after it ends the gap).
 fn horizontal_gap_end(body: &[Token], mut i: usize) -> usize {
-  let mut in_glue = false;
   while let Some(t) = body.get(i) {
     match t.get_catcode() {
       Catcode::SPACE => i += 1,
-      Catcode::LETTER | Catcode::OTHER if in_glue => i += 1,
       Catcode::CS if means_one_of(t, &["\\hspace"]) => {
         i = skip_spaces(body, i + 1);
         if body.get(i) == Some(&T_OTHER!("*")) {
@@ -6814,16 +6839,11 @@ fn horizontal_gap_end(body: &[Token], mut i: usize) -> usize {
         }
         let open = skip_spaces(body, i);
         i = tokens_group_end(body, open).unwrap_or(open);
-        in_glue = false;
       },
-      Catcode::CS if means_one_of(t, &["\\hskip", "\\kern", "\\@plus", "\\@minus"]) => {
-        in_glue = true;
-        i += 1;
+      Catcode::CS if means_one_of(t, &["\\hskip", "\\kern"]) => {
+        i = glue_end(body, i + 1).unwrap_or(i + 1);
       },
-      Catcode::CS if cs_in(t, &["\\relax"]) || means_one_of(t, SPACING) => {
-        in_glue = false;
-        i += 1;
-      },
+      Catcode::CS if cs_in(t, &["\\relax"]) || means_one_of(t, HORIZONTAL_SPACE) => i += 1,
       _ => break,
     }
   }
@@ -7719,6 +7739,7 @@ fn glue_end(body: &[Token], i: usize) -> Option<usize> {
       .get(k)
       .filter(|t| matches!(t.get_catcode(), Catcode::OTHER | Catcode::LETTER))
       .and_then(|t| t.with_str(|s| s.chars().next()))
+      .map(|c| c.to_ascii_lowercase())
   };
   let dimen = |mut k: usize, fil: bool| -> Option<usize> {
     k = skip_spaces(body, k);
@@ -7762,11 +7783,14 @@ fn glue_end(body: &[Token], i: usize) -> Option<usize> {
     k += 1;
   }
   k = dimen(k, false)?;
-  for keyword in ["plus", "minus"] {
+  // (the keywords in either case, tex.web §407 scan_keyword, or latex.ltx's macros for them, `\@plus`)
+  for (keyword, spelled) in [("plus", "\\@plus"), ("minus", "\\@minus")] {
     let j = skip_spaces(body, k);
     let word: String = (j..j + keyword.len()).filter_map(ch).collect();
     if word == keyword {
       k = dimen(j + keyword.len(), true)?;
+    } else if body.get(j).is_some_and(|t| means_one_of(t, &[spelled])) {
+      k = dimen(j + 1, true)?;
     }
   }
   Some(k)

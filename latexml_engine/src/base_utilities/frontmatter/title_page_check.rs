@@ -1646,6 +1646,18 @@ fn document_source_words() -> HashSet<String> {
   words
 }
 
+/// Whether the document's own source writes a word of `tex` ([`document_source_words`]): none is the class's own text,
+/// [`check_title_page_words`]' `class_text` split (a placeholder at its class default, the ruling pending).
+pub(crate) fn document_writes_a_word_of(tex: &str) -> bool {
+  let mut words = HashSet::default();
+  source_words(tex, false, &mut words);
+  if words.is_empty() {
+    return false;
+  }
+  let source = document_source_words();
+  words.iter().any(|word| source.contains(word))
+}
+
 /// The check, when the document closes: the words its title pages printed ([`note_title_page_printed`]) that its
 /// output does not hold (`unclaimed_words`), but those the unclaimed-text net counted. Those the document's source
 /// writes (`document_source_words`) are lost, named in one `Warning:frontmatter:unclaimed` in printed order; the

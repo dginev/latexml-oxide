@@ -1,0 +1,22 @@
+% mechanism: a class's own default `\@author` (a double-blind placeholder) printed by its `\@maketitle`, with no `\author`
+%   call, is not handed on: every word of it is the class's text (title_page_check.rs `document_writes_a_word_of`, the
+%   `class_text` split), the placeholder ruling pending
+% witness: synthetic (review of AUTHGDEF, p2/anon.tex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Anonymous Authors / Paper under double-blind review"
+% engines: rust MAIN1407: no creator, `Info:frontmatter:class_text`; AUTHGDEF d2dd210a1c2: creator "Anonymous Authors"
+% expect:  0 errors, 0 warnings, no creator; `Info:frontmatter:class_text` as on MAIN1407
+% status:  GREEN (AUTHGDEF r1: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{anonauthgdef.sty}
+\def\@author{Anonymous Authors\\ Paper under double-blind review}
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{anonauthgdef}
+\title{Alpha Title}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
