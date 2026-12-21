@@ -518,7 +518,9 @@ pub(super) fn make_engine() -> Engine {
     code_of(char_of(c).and_then(latexml_core::state::lookup_uccode))
   });
   engine.register_fn("LookupDelcode", |c: &str| {
-    code_of(char_of(c).and_then(latexml_core::state::lookup_delcode))
+    char_of(c)
+      .and_then(latexml_core::state::lookup_delcode)
+      .map_or(Dynamic::UNIT, |n| Dynamic::from(i64::from(n)))
   });
   for (name, assign) in [
     (
@@ -534,7 +536,9 @@ pub(super) fn make_engine() -> Engine {
       "AssignUCcode",
       latexml_core::state::assign_uccode::<u16, char>,
     ),
-    ("AssignDelcode", latexml_core::state::assign_delcode::<u16>),
+    ("AssignDelcode", |ch, code, scope| {
+      latexml_core::state::assign_delcode(ch, code, scope)
+    }),
   ] {
     let max = i64::from(u16::MAX);
     engine.register_fn(name, move |c: &str, code: i64| {

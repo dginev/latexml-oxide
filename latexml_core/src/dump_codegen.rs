@@ -103,7 +103,7 @@ struct GlueEntry {
 }
 struct CharcodeEntry {
   key: String,
-  val: u16,
+  val: u32,
 }
 struct CatcodeEntry {
   key: String,
@@ -235,7 +235,7 @@ fn parse_dump(content: &str) -> DumpData {
       "LC" => {
         let val_parts: Vec<&str> = rest.splitn(2, '\t').collect();
         if val_parts.len() >= 2
-          && let Ok(v) = val_parts[1].parse::<u16>()
+          && let Ok(v) = val_parts[1].parse::<u32>()
         {
           data.lccodes.push(CharcodeEntry { key, val: v });
         }
@@ -243,7 +243,7 @@ fn parse_dump(content: &str) -> DumpData {
       "UC" => {
         let val_parts: Vec<&str> = rest.splitn(2, '\t').collect();
         if val_parts.len() >= 2
-          && let Ok(v) = val_parts[1].parse::<u16>()
+          && let Ok(v) = val_parts[1].parse::<u32>()
         {
           data.uccodes.push(CharcodeEntry { key, val: v });
         }
@@ -251,7 +251,7 @@ fn parse_dump(content: &str) -> DumpData {
       "SC" => {
         let val_parts: Vec<&str> = rest.splitn(2, '\t').collect();
         if val_parts.len() >= 2
-          && let Ok(v) = val_parts[1].parse::<u16>()
+          && let Ok(v) = val_parts[1].parse::<u32>()
         {
           data.sfcodes.push(CharcodeEntry { key, val: v });
         }
@@ -259,7 +259,7 @@ fn parse_dump(content: &str) -> DumpData {
       "DC" => {
         let val_parts: Vec<&str> = rest.splitn(2, '\t').collect();
         if val_parts.len() >= 2
-          && let Ok(v) = val_parts[1].parse::<u16>()
+          && let Ok(v) = val_parts[1].parse::<u32>()
         {
           data.delcodes.push(CharcodeEntry { key, val: v });
         }
@@ -267,7 +267,7 @@ fn parse_dump(content: &str) -> DumpData {
       "MC" => {
         let val_parts: Vec<&str> = rest.splitn(2, '\t').collect();
         if val_parts.len() >= 2
-          && let Ok(v) = val_parts[1].parse::<u16>()
+          && let Ok(v) = val_parts[1].parse::<u32>()
         {
           data.mathcodes.push(CharcodeEntry { key, val: v });
         }
@@ -306,7 +306,7 @@ fn parse_value(data: &mut DumpData, key: &str, rest: &str) {
       val: url_decode(val_data),
     }),
     "CH" => {
-      if let Ok(v) = val_data.parse::<u16>() {
+      if let Ok(v) = val_data.parse::<u32>() {
         data
           .charcodes
           .push(CharcodeEntry { key: key.to_string(), val: v });
@@ -668,7 +668,13 @@ fn emit_charcode_array(
   name: &str,
   entries: &[CharcodeEntry],
 ) -> Result<(), String> {
-  writeln!(out, "static {name}: &[(&str, u16)] = &[").map_err(we)?;
+  // A delimiter code takes 24 bits (tex.web §1160); the other code tables fit 16.
+  let ty = if name == "DELCODE_TABLE" || name == "CHARCODE_VALUES" {
+    "u32"
+  } else {
+    "u16"
+  };
+  writeln!(out, "static {name}: &[(&str, {ty})] = &[").map_err(we)?;
   for e in entries {
     writeln!(out, "  ({}, {}),", rust_escape(&e.key), e.val).map_err(we)?;
   }

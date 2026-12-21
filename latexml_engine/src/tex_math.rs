@@ -1307,15 +1307,22 @@ LoadDefinitions!({
     }
   );
 
-  // Perl default is -1 ("no delimiter code assigned").
+  // Perl default is -1 ("no delimiter code assigned"); IniTeX's `\delcode`.` is 0, the null delimiter (tex.web
+  // §240). A code is 24 bits (§1160): `\the\delcode`(` is 164608 ("028300), a negative one is stored as `u32::MAX`.
   DefRegister!("\\delcode Number", Number::new(-1),
   getter=> sub[args] {
-    let code = lookup_delcode(args[0].value_of() as u8 as char);
-    Number::new(code.map(|c| c as i64).unwrap_or(-1))
+    let ch = args[0].value_of() as u8 as char;
+    let code = match lookup_delcode(ch) {
+      Some(code) if code <= 0xFF_FFFF => i64::from(code),
+      Some(_) => -1,
+      None if ch == '.' => 0,
+      None => -1,
+    };
+    Number::new(code)
   },
   setter => sub[value, scope, args] {
-    assign_delcode(args[0].value_of() as u8 as char,
-      value.value_of() as u16, scope);
+    let code = u32::try_from(value.value_of()).unwrap_or(u32::MAX);
+    assign_delcode(args[0].value_of() as u8 as char, code, scope);
   });
   // Perl #2772: \fam with getter/setter for fontfamily state.
   // Reader uses with_value to avoid a Stored::clone on the
@@ -2580,8 +2587,8 @@ fn is_delimiter_char(ch: &str) -> bool {
   }
   let mut chars = ch.chars();
   match (chars.next(), chars.next()) {
-    // `\delcode` stores 16 bits (`assign_delcode`): an assigned -1 reads back as 0xFFFF.
-    (Some(c), None) => lookup_delcode(c).is_some_and(|code| code != u16::MAX),
+    // (a negative `\delcode` is stored as `u32::MAX`, `assign_delcode`)
+    (Some(c), None) => lookup_delcode(c).is_some_and(|code| code <= 0xFF_FFFF),
     _ => false,
   }
 }

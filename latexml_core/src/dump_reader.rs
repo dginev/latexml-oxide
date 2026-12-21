@@ -417,7 +417,7 @@ fn load_value(key: &str, data: &str) -> Result<bool, String> {
       Stored::Font(std::rc::Rc::new(font))
     },
     "CH" => {
-      let n: u16 = rest_or_zero
+      let n: u32 = rest_or_zero
         .parse()
         .map_err(|e| format!("Bad charcode: {}", e))?;
       Stored::Charcode(n)
@@ -1007,7 +1007,7 @@ fn load_lccode(key: &str, data: &str) -> Result<bool, String> {
   state::assign_internal(
     TableName::Lccode,
     char_key(ch),
-    Stored::Charcode(val),
+    Stored::Charcode(u32::from(val)),
     Some(Scope::Global),
   );
   Ok(true)
@@ -1029,7 +1029,7 @@ fn load_uccode(key: &str, data: &str) -> Result<bool, String> {
   state::assign_internal(
     TableName::Uccode,
     char_key(ch),
-    Stored::Charcode(val),
+    Stored::Charcode(u32::from(val)),
     Some(Scope::Global),
   );
   Ok(true)
@@ -1051,7 +1051,7 @@ fn load_sfcode(key: &str, data: &str) -> Result<bool, String> {
   state::assign_internal(
     TableName::Sfcode,
     char_key(ch),
-    Stored::Charcode(val),
+    Stored::Charcode(u32::from(val)),
     Some(Scope::Global),
   );
   Ok(true)
@@ -1067,7 +1067,7 @@ fn load_delcode(key: &str, data: &str) -> Result<bool, String> {
   if tag != "CH" {
     return Err(format!("Bad delcode data: {}", data));
   }
-  let val: u16 = val_str
+  let val: u32 = val_str
     .parse()
     .map_err(|e| format!("Bad delcode value: {}", e))?;
   state::assign_delcode(ch, val, Some(Scope::Global));
