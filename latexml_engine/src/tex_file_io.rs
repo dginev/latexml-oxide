@@ -544,7 +544,8 @@ LoadDefinitions!({
       options_vec.extend(angle.map(|n| format!("angle={n}")));
       // The window, laid at the reference point before the offset moves the figure, is a clip where it cuts ink;
       // `CLIP 2` clips to the special's own box instead (no window).
-      let bbox = util::image::postscript_bbox_of_candidates(&candidates);
+      let bbox = util::image::postscript_boxes_of_candidates(&candidates)
+        .and_then(|boxes| boxes.bounding_box.or(boxes.hires_bounding_box));
       let viewport = bbox.and_then(|bbox @ (llx, lly, urx, ury)| {
         if clip {
           let [Some(x0), Some(y0), Some(x1), Some(y1)] = special_box else { return None };

@@ -1,0 +1,14 @@
+% witness: minimal (review of EPSFSIZEHOOK round 0: plain TeX has no `\leftmarginv`, which graphics.sty:113 lets
+%          `\Gin@nat@width` to)
+% oracle:  none: tex cannot load epsfig.sty (`\NeedsTeXFormat` undefined); the sizes are latex's for the same calls
+% engines: rust MAIN1425 = 1 error (`\sz` undefined), no width; round 0 = 10 errors, widths 0.5pt
+% mechanism: the hook's `#1` and `#2` are registers of the binding's own, which every format has
+% expect:  0 errors, 0 warnings; "100.375pt/50.1875pt" and "200.75pt/100.375pt"; widths 50.2pt and 100.4pt
+% status:  RED (MAIN1425, EPSFSIZEHOOK round 0) -> GREEN (round 1)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfig_in_plain_tex_calls_the_epsfsize_hook` (epsfsize_hook.eps beside it)
+\input epsfig.sty
+\def\epsfsize#1#2{0.5#1\relax\xdef\sz{\the#1/\the#2}}
+A \epsfbox{epsfsize_hook.eps} \sz
+
+B \epsfbox[0 0 200 100]{epsfsize_hook.eps} \sz
+\bye

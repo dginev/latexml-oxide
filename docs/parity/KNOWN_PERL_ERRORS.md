@@ -18717,7 +18717,9 @@ sets `\epsfxsize=\epsfsize{\epsftsize}{\epsfrsize}` on the `[bb]` or `%%Bounding
 hook recording `#1` left 0 (math-ph0303049's `\pic`: 101 Errors, Fatal TooManyErrors). Minimal trigger: `\input epsf`
 `\newcount\m\def\epsfsize#1#2{\epsfxsize\global\m=#1}\epsfbox{t.eps}\the\m` (0). Fixed in Rust (EPSFSIZEHOOK,
 `epsf_set_size`, `epsfig_set_size`). Repros package-bindings/epsfbox_calls_the_epsfsize_hook,
-epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group (their `% row:` guards).
+epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group, epsfbox_sized_by_the_hook_states_no_panel_width,
+epsfig_in_plain_tex_calls_the_epsfsize_hook, epsfbox_hook_text_and_default_box; the Rust guards
+`perfect_kernel_batchepsfsizehook::*` bear their names, and `epsfig_calls_the_hook_on_a_raster`.
 
 ## 1118. wrapfig's `{wrapfloat}` and `wrap<type>` are undefined
 

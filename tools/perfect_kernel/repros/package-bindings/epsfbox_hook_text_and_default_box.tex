@@ -1,0 +1,16 @@
+% witness: minimal (review of EPSFSIZEHOOK round 0, probes f1 and a1)
+% oracle:  tex (TL 2025) 0 errors; "A Residue B" with the graphic before the B, 50.19pt wide; then "469.74957pt": a file
+%          with a %%HiResBoundingBox alone has the default box 72 72 540 720 (468bp)
+% engines: rust MAIN1425 = 1 error (`\sz` undefined), no text; round 0 = "A B" and "100.8757pt"; Perl never calls the hook
+% mechanism: epsf.tex `\epsfsetsize` (:522) runs the hook in the running text, before `\epsfsetgraph`; `\epsfaux` (:621)
+%          compares with `%%BoundingBox` alone, and :295-298 set the default
+% expect:  0 errors, 0 warnings; the texts above; widths 50.2pt and 234.9pt
+% status:  RED (MAIN1425, EPSFSIZEHOOK round 0) -> GREEN (round 1)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfbox_hook_text_and_default_box` (its two .eps beside it)
+\input epsf
+\def\epsfsize#1#2{0.5#1 Residue}
+A \epsfbox{epsfsize_hook.eps} B
+
+\def\epsfsize#1#2{0.5#1\xdef\sz{\the#1}}
+C \epsfbox{epsfsize_hook_hires.eps} \sz
+\bye

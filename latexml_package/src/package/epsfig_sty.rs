@@ -128,28 +128,39 @@ LoadDefinitions!({
   def_primitive_noop("\\epsfverbosefalse")?;
   DefRegister!("\\epsfxsize" => Dimension::new(0));
   DefRegister!("\\epsfysize" => Dimension::new(0));
+  // (graphics.sty:113-114 lets `\Gin@nat@width`/`\Gin@nat@height` to `\leftmarginv`/`\leftmarginvi`, which plain TeX
+  // lacks: `\input epsfig.sty` works there too)
+  DefRegister!("\\lx@epsf@nat@width" => Dimension::new(0));
+  DefRegister!("\\lx@epsf@nat@height" => Dimension::new(0));
   // epsfig.sty:60 `\def\epsfsize#1#2{\epsfxsize}`, as epsf.sty:648 (epsf_sty.rs; Perl epsfig.sty.ltxml:80 a no-op, which
   // printed "=0.6" for `\epsfsize=0.6\textwidth`, nucl-th0009090; KNOWN_PERL_ERRORS #1117).
   DefMacro!("\\epsfsize{}{}", "\\epsfxsize");
 });
 
-/// epsfig.sty:72 `\Gin@req@sizes`, run in `\epsf@box`'s group once graphics.sty has the natural size (`\leftmarginv`/
-/// `\leftmarginvi`, :113-114): the `[bb]` in bp (:270-273), else the graphic's, then
-/// `\epsfxsize\epsfsize{\Gin@nat@width}{\Gin@nat@height}`; no size, no call (graphics.sty errs first). KPE #1117.
-fn epsfig_set_size(bb: &str, candidates: &str) -> Result<()> {
-  let natural = util::image::parse_bbox(bb)
-    .map(|(llx, lly, urx, ury)| {
-      s!("\\Gin@nat@height={ury}bp\\advance\\Gin@nat@height-{lly}bp\\Gin@nat@width={urx}bp\\advance\\Gin@nat@width-{llx}bp")
-    })
-    .or_else(|| {
-      util::image::natural_display_size_pt_of_candidates(candidates, &lookup_string("SOURCEDIRECTORY"))
-        .map(|(w, h)| s!("\\Gin@nat@width={w}pt\\Gin@nat@height={h}pt"))
-    });
-  if let Some(natural) = natural {
-    Digest!(TokenizeInternal!(TeXString::assembled(s!(
-      "\\let\\Gin@nat@width\\leftmarginv\\let\\Gin@nat@height\\leftmarginvi{natural}\\epsfxsize\
-       \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}\\relax"
-    ))))?;
-  }
-  Ok(())
+/// epsfig.sty:72 `\Gin@req@sizes`, run in `\epsf@box`'s group on the natural size: the `[bb]` in bp (graphics.sty
+/// :270-273), else the graphic's box, a raster's too; no size, no call (graphics.sty errs first). Returns what the hook
+/// typesets. KPE #1117.
+fn epsfig_set_size(bb: &str, candidates: &str) -> Result<Digested> {
+  let natural = if let Some((llx, lly, urx, ury)) = util::image::parse_bbox(bb) {
+    s!(
+      "\\Gin@nat@height={ury}bp\\advance\\Gin@nat@height-{lly}bp\\Gin@nat@width={urx}bp\\advance\\Gin@nat@width-{llx}bp"
+    )
+  } else {
+    let mut graphic = Whatsit::default();
+    graphic.set_property("candidates", candidates.to_string());
+    util::image::image_graphicx_sizer(&mut graphic);
+    let size = |key: &str| match graphic.get_property(key).as_deref() {
+      Some(Stored::Dimension(d)) => *d,
+      _ => Dimension::new(0),
+    };
+    let (width, height) = (size("cached_width"), size("cached_height"));
+    if width.value_of() == 0 || height.value_of() == 0 {
+      return Ok(List::new(Vec::new()).into());
+    }
+    s!("\\Gin@nat@width={width}\\Gin@nat@height={height}")
+  };
+  Digest!(TokenizeInternal!(TeXString::assembled(s!(
+    "\\let\\Gin@nat@width\\lx@epsf@nat@width\\let\\Gin@nat@height\\lx@epsf@nat@height{natural}\\epsfxsize\
+     \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}\\relax"
+  ))))
 }

@@ -690,7 +690,7 @@ fn batchfix995_split_pages_reuse_a_converted_image() {
 }
 
 /// A `w`×`h` gray PNG (stored deflate blocks, so no encoder is needed).
-fn png(w: u32, h: u32) -> Vec<u8> {
+pub(super) fn png(w: u32, h: u32) -> Vec<u8> {
   fn chunk(out: &mut Vec<u8>, kind: &[u8], data: &[u8]) {
     out.extend((data.len() as u32).to_be_bytes());
     let start = out.len();

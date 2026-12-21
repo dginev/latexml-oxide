@@ -1,0 +1,30 @@
+% witness: physics0209046 (`\begin{figure}\centerline{\def\epsfsize#1#2{0.5#1}\epsffile{fig1.eps}}` under epsfig)
+% oracle:  latex (TL 2025) 0 errors; the graphics 50.19pt wide, 56.91pt high and, in both panels, 150.56pt wide
+% engines: rust EPSFSIZEHOOK round 0 = panelline="1" and panelwidth="0.226" (the box of the file name over the line);
+%          MAIN1425 = no size and no panel attribute; Perl: epsfig.sty.ltxml's `\epsfbox` is a no-op
+% mechanism: `\epsfbox` is sized by registers, a value that says nothing of the line (FIGURE_MODEL.md rule 14); epsfig's
+%          are restored by `\epsf@box`'s `\egroup` before the graphic is done
+% expect:  0 errors, 0 warnings; no panelline, panelwidth, panelcolumn or panelfill; the same with epsf for epsfig
+% status:  RED (EPSFSIZEHOOK round 0) -> GREEN (round 1)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfbox_sized_by_the_hook_states_no_panel_width` (epsfsize_hook.eps beside it)
+\documentclass{article}
+\usepackage{epsfig}
+\usepackage{subfigure}
+\begin{document}
+\begin{figure}
+\centerline{\def\epsfsize#1#2{0.5#1}\epsffile{epsfsize_hook.eps}}
+\caption{Width.}
+\end{figure}
+\begin{figure}
+\centering
+{\def\epsfsize#1#2{0pt\epsfysize=2cm}\epsfbox{epsfsize_hook.eps}}
+\caption{Height.}
+\end{figure}
+\begin{figure}
+\centering
+\def\epsfsize#1#2{1.5#1}
+\subfigure[A]{\epsfbox{epsfsize_hook.eps}}
+\subfigure[B]{\epsfbox{epsfsize_hook.eps}}
+\caption{Panels.}
+\end{figure}
+\end{document}
