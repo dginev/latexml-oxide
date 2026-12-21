@@ -1,0 +1,31 @@
+% witness: quant-ph0211014 (QuditCircuits.tex:44 `\def\cr{\\\stepcounter{lcnt}\arabic{lcnt}\>}` inside its listing tabbing)
+% oracle:  pdflatex 0 errors; "1 first line" / "2 second line", then the control "1 first line" / "2 second line"
+%          (real tabbing ends a line by `\@stopline`, never `\cr`: latex.ltx:16439-16468)
+% engines: rust MAIN1417 = 0 errors, Fatal:Timeout:PushbackLimit, empty document (our row end was a literal `\cr`,
+%          sect10.rs `\@tabbing@newline`/`\@tabbing@kill`, the author's `\cr` → `\\` → `\cr`); Perl 0.8.8 out of memory
+% expect:  0 errors, 0 warnings; both tabbings two rows, the author's `\cr` line as the control's `\\` line
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST: the rows end with the hidden `\lx@hidden@cr`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     count 2 `<tabular class="ltx_tabbing"> <tr> <td align="left">1</td> <td align="left">first line</td> </tr> <tr> <td align="left">2</td> <td/> <td align="left">second line</td> </tr> </tabular>`
+\documentclass{article}
+\newcounter{lcnt}
+\newenvironment{listing}{\setcounter{lcnt}{0}%
+\def\cr{\\\stepcounter{lcnt}\arabic{lcnt}\>}%
+\begin{tabbing}\quad\=\quad\=\kill
+\stepcounter{lcnt}\arabic{lcnt}\>}{\end{tabbing}}
+\newenvironment{control}{\setcounter{lcnt}{0}%
+\begin{tabbing}\quad\=\quad\=\kill
+\stepcounter{lcnt}\arabic{lcnt}\>}{\end{tabbing}}
+\begin{document}
+\begin{listing}
+first line\cr
+\> second line
+\end{listing}
+
+\begin{control}
+first line\\ \stepcounter{lcnt}\arabic{lcnt}\>
+\> second line
+\end{control}
+\end{document}
