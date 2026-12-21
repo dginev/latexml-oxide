@@ -1,7 +1,7 @@
 ## Rows
 
-The two `\end{center}` clusters of REGTAIL that REGTAILST leaves (root causes in its RC report); each is the same on
-main fb25df859f2.
+The two `\end{center}` clusters of REGTAIL that REGTAILST leaves (root causes in its RC report), its abstract residuals
+and the hyperref PU-encoding fix it set aside; each is the same on main fb25df859f2.
 
 v0.8.1:
 
@@ -17,3 +17,21 @@ v0.8.1:
     document-level `\bc` opened before `\author`; stored as a field, the `\end{center}` runs inside the field's box
     ("Attempt to end mode internal_vertical"), 1 Error; pdflatex 0 `!`. Witness hep-ex0405035 (its own moriond.sty;
     a self-contained mimic of the buffer does not reproduce, so no repro is committed); 1
+
+v0.8.2:
+
+  - PUENCERA — [packages] a document's `\i`, `\H`, `\ae`… defined before `\usepackage{hyperref}` survives, where hyperref's
+    puenc.def redeclares it as a PU text command (`\def\i2{\frac{i}{2}}` then `Luc\'\i a`: ours "Luc\́frac{i}{2}a",
+    pdflatex "Lucía"); Perl the same. Era-dependent: hyperref loads puenc.def only under `unicode=true` from 6.80f
+    (2010-02-21, ChangeLog.txt:1092) until 2021-02-04 (:390, unicode true by default), so the redeclaration is right only
+    for 2021+ hyperref or an explicit `unicode` / `pdfencoding=unicode|auto`; needs an era gate
+    (`state::source_date_epoch`, cf. util/msc.rs) and a DG ruling on the boundary and the unknown-era case. Witnesses
+    1709.02761 (2017, `\renewcommand{\H}{\ensuremath{\mathrm{H}}}` before hyperref: an ungated fix gains 2 Errors),
+    2102.02847 (Feb 2021, era ambiguous; 1 Error). Code (ungated) on branch `parked/REGTAILST-M2`; 3
+  - ABSTOCQUOTE — [frontmatter] `\begin{abstract}Abs.\begin{quote}\tableofcontents\end{quote}\end{abstract}`: the TOC
+    goes after the abstract (`float_out_of_frontmatter`) and leaves an empty `ltx:quote` in it, where pdflatex sets the
+    contents inside the quote inside the abstract (0 `!`); main and REGTAILST the same; 1
+  - ABSQUOTESUBSEC — [frontmatter] a brace-less `\abstract Abs.\begin{quote}\subsection*{Sub}\end{quote}more abs.
+    \section{Intro}`: `Error:malformed` `<ltx:subsection>` in `<ltx:quote>` (main 2 Errors, REGTAILST 1; pdflatex 0 `!`);
+    the abstract is in an `ltx:_Capture_`, across which `close_quotes_blocking` does not close the quote, and the
+    quote's block bridge takes run-in units only (OD #678); 1
