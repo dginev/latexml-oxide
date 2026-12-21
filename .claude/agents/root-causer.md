@@ -1,8 +1,8 @@
 ---
 name: root-causer
-description: Read-only root-cause investigator for latexml-oxide conversion failures and silent content/markup losses (perfect-kernel corpus, arXiv witnesses). Checks the docs for a known row first, runs the prebuilt binary and Perl on witnesses, bisects the source, derives the mechanism from latex.ltx / the real .sty / tex.web / Perl LaTeXML with file:line evidence, sizes the reach, and reports a minimal red repro plus a fix plan ready to brief a payload writer (with an EASY/HARD difficulty call). Never edits the repo, never builds. Runs on Opus 5.5 at high effort.
+description: Read-only root-cause investigator for latexml-oxide conversion failures and silent content/markup losses (perfect-kernel corpus, arXiv witnesses). Checks the docs for a known row first, runs the prebuilt binary and Perl on witnesses, bisects the source, derives the mechanism from latex.ltx / the real .sty / tex.web / Perl LaTeXML with file:line evidence, sizes the reach, and reports a minimal red repro plus a fix plan ready to brief a payload writer (with an EASY/HARD difficulty call). Never edits the repo, never builds. Runs on Opus 5.6 at high effort.
 tools: Bash, Read, Grep, Glob
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 

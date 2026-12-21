@@ -1,8 +1,8 @@
 ---
 name: payload-writer
-description: Bounded WRITER for one latexml-oxide payload batch on its own sub-branch and worktree (pk/<batch> under ~/data/pk_wt/). Implements one mechanism (or a small, related cluster) red-first with repros + guards + docs, verifies with targeted checks and the brief's A/Bs per round, runs the full gates once on the final commit, commits (never pushes) and reports in a fixed order. The main session reviews, integrates, runs the bundle-level A/B and pushes. Runs on Opus 5.5 at high effort.
+description: Bounded WRITER for one latexml-oxide payload batch on its own sub-branch and worktree (pk/<batch> under ~/data/pk_wt/). Implements one mechanism (or a small, related cluster) red-first with repros + guards + docs, verifies with targeted checks and the brief's A/Bs per round, runs the full gates once on the final commit, commits (never pushes) and reports in a fixed order. The main session reviews, integrates, runs the bundle-level A/B and pushes. Runs on Opus 5.6 at high effort.
 tools: Bash, Read, Edit, Write, Grep, Glob
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 ---
 
@@ -113,7 +113,7 @@ to it, and where the brief is more specific, the brief wins.
 ## Commit and docs
 - Commits on the branch: add a new commit per round; never amend or rewrite an existing one (the reviewed commit must
   survive). Message: `fix(<batch>): <what>` + a body (what, why, witnesses,
-  guards) + `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. NEVER push.
+  guards) + `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. NEVER push.
 - Docs IN the commit, with the brief's reserved numbers: each OXIDIZED_DESIGN_DIVERGENCES entry as its own file
   `docs/parity/unreleased/OD-<N>.md` (first line `### <N>. <title>`), KNOWN_PERL_ERRORS only for Perl-origin defects
   (with a minimal trigger) as `docs/parity/unreleased/KPE-<N>.md` (first line `## <N>. <title>`); a NEW entry never goes
