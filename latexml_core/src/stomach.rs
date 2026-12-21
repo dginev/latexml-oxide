@@ -3927,6 +3927,9 @@ pub fn until_body_at_own_level() -> bool {
   }
 }
 
+/// The current boxing level, as `lx@until@depth` records it.
+pub fn boxing_depth() -> usize { stomach!().boxing.len() }
+
 /// The environment begun with `\begin` that the open until-body is read in — LaTeX's `\@currenvir`, whose end
 /// `\@checkend` checks — or `None` when the body is a begin code called as a command: a bare begin code
 /// (`lx@env@bare@end`), or one whose innermost recorded environment is `{document}` (mn2e `\keywords{…}`,

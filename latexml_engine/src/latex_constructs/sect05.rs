@@ -1853,7 +1853,13 @@ pub(crate) fn load() -> Result<()> {
         T_CS!("\\g@addto@macro"), T_CS!("\\@startsection@hook"), T_CS!("\\maybe@end@abstract"),
         T_CS!("\\lx@begin@abstract"), T_OTHER!("[")).unlist();
       toks.extend(ExplodeText!("command_form=true"));
-      toks.extend([T_OTHER!("]"), T_BEGIN!(), T_CS!("\\aftergroup"), T_CS!("\\lx@end@abstract")]);
+      toks.extend([
+        T_OTHER!("]"),
+        T_BEGIN!(),
+        T_CS!("\\lx@abstract@own@group"),
+        T_CS!("\\aftergroup"),
+        T_CS!("\\lx@end@abstract"),
+      ]);
       Tokens::new(toks)
     } else {
       // When \abstract is used without braces (e.g. \abstract ... \section{...}),
@@ -1883,7 +1889,8 @@ pub(crate) fn load() -> Result<()> {
   // meeting it ends the abstract and then its own group (stomach.rs `close_environment_frame`; an Info, as TeX
   // has no mismatch): `\twocolumn[\begin{@twocolumnfalse}\maketitle\abstract … \end{@twocolumnfalse}]`
   // (witness 2305.17823).
-  // A heading at section level or above (`\@startsection`, sect04.rs) inside an abstract ends the abstract there (user
+  // A heading at section level or above (`\@startsection`, sect04.rs) inside an abstract, not from a group in a
+  // `\begin{abstract}` (`frontmatter_body_nested`), ends the abstract there (user
   // ruling 2026-10-18: "a \section inside an abstract should close/complete the abstract"; Perl errs `<ltx:section>
   // isn't allowed in <ltx:abstract>`, and ours kept it nested, schema-invalid): the abstract's terminal is read before
   // the heading, which starts the body with the text after it, as for the brace-less form's `\@startsection@hook`. Not
@@ -1896,13 +1903,32 @@ pub(crate) fn load() -> Result<()> {
   // `\keywords …` 2309.07195).
   DefPrimitive!("\\lx@heading@ends@frontmatter", {
     let terminal = lookup_token("lx@until@terminal");
+    // (in a group in a `\begin{abstract}`, whose `\end{abstract}` comes; a runaway `\abstract{…` still ends, 65c)
+    let nested_in_begun = frontmatter_body_nested() && lookup_value("lx@until@begun").is_some();
     if !lookup_bool("lx_replaying_class_setter")
+      && !nested_in_begun
       && let Some(terminal) = terminal.filter(|t| *t == T_CS!("\\lx@end@abstract") || *t == T_CS!("\\lx@end@keywords"))
     {
       if terminal == T_CS!("\\lx@end@abstract") && begun_environment().is_some() {
         assign_value("lx_abstract_owes_end", true, Some(Scope::Global));
       }
       unread(Tokens!(terminal));
+    }
+  });
+  // A starred heading that is the first content of a `\begin{abstract}` or an `\abstract{…}` is the abstract's own
+  // (`\begin{abstract}\section*{Abstract} text`): it stays, with the text after it, in the abstract, as pdflatex
+  // prints it (DG 2026-12-20, ABSSTARHEAD); any other heading ends it as above.
+  DefPrimitive!("\\lx@starred@heading@ends@frontmatter", {
+    let begun = begun_environment().as_deref() == Some("abstract");
+    let first_in_abstract =
+      (begun || abstract_own_group()) && with_box_list(|list| list.iter().all(Digested::is_skippable));
+    if first_in_abstract {
+      if !begun {
+        // (read by the section hook's `\maybe@end@abstract`, which `\abstract{…}` queued)
+        assign_value("lx_heading_kept_in_abstract", true, Some(Scope::Global));
+      }
+    } else {
+      unread(Tokens!(T_CS!("\\lx@heading@ends@frontmatter")));
     }
   });
   // The bibliography begins with a heading (article.cls:565-566 `\section*{\refname}`), which ends an abstract or
@@ -1944,7 +1970,21 @@ pub(crate) fn load() -> Result<()> {
   // kernel's. Nor is a style's paired with its own `\beginabstract` (state.rs `files_lock_holds`): nanosymp.sty:25-31's
   // list, whose end the lock refused, left open over the whole paper (cond-mat0105361).
   AssignValue!("\\endabstract:locked@files" => true, Some(Scope::Global));
-  DefMacro!("\\maybe@end@abstract", "\\lx@end@abstract");
+  // (Perl's macro `\lx@end@abstract`, gated as `\lx@heading@ends@frontmatter`: `\tableofcontents` in a `{center}` inside
+  // `\abstract{…}` stays in the abstract, as in Perl, 1704.06807)
+  DefPrimitive!("\\maybe@end@abstract", {
+    let kept = lookup_bool("lx_heading_kept_in_abstract");
+    if kept {
+      assign_value("lx_heading_kept_in_abstract", false, Some(Scope::Global));
+    }
+    if !kept && !frontmatter_body_nested() {
+      unread(Tokens!(T_CS!("\\lx@end@abstract")));
+    }
+  });
+  // The `{` of `\abstract{…}` (`\abstract`): the body's own group, a heading directly in it ends the abstract.
+  DefPrimitive!("\\lx@abstract@own@group", {
+    assign_frame_value("lx@abstract@own@group", Stored::Number(Number(boxing_depth() as i64)));
+  });
   // Perl `\format@title@abstract{\abstractname}` (latex_constructs.pool.ltxml:1153); a class's field setter
   // `\abstractname` (`name_reads_arguments`, cimart.cls:185, 2606.20584) is not read: the kernel's name instead.
   // A closure (so `\meaning` differs from Perl's body): the test is on `\abstractname`'s parameters, no TeX conditional.
@@ -2154,6 +2194,17 @@ pub(crate) fn strip_lone_group(text: &str) -> &str {
     }
   }
   if depth == 0 { inner } else { text }
+}
+
+/// A boxing group of the author's is open inside the open until-body (a `{center}`, a `{…}`; none open, no body): a
+/// heading or a TOC there stays in an abstract, as in Perl and pdflatex (2509.16361, 2102.07045, 1704.06807); the `{`
+/// of `\abstract{…}` is the body's own (`\lx@abstract@own@group`).
+fn frontmatter_body_nested() -> bool { !until_body_at_own_level() && !abstract_own_group() }
+
+/// Whether the current group is the one the `{` of `\abstract{…}` opened (`\lx@abstract@own@group`).
+fn abstract_own_group() -> bool {
+  matches!(lookup_value("lx@abstract@own@group"),
+    Some(Stored::Number(n)) if n.0 as usize == boxing_depth())
 }
 
 /// Does `text` hold whitespace outside every brace group?

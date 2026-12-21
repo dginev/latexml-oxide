@@ -1,0 +1,25 @@
+% A starred heading that is an abstract's first content is the abstract's own: it stays, with its text, in an
+% ltx:inline-sectional-block in the abstract (DG 2026-12-20, ABSSTARHEAD; sect05.rs
+% `\lx@starred@heading@ends@frontmatter`), in a `\begin{abstract}` and in an `\abstract{…}` (its section hook's
+% `\maybe@end@abstract` held off). An unstarred one still closes it (abstract_unstarred_first_section_closes_the_abstract),
+% and so does a heading after text (abstract_section_closes_the_abstract).
+% oracle:  pdflatex 0 errors: "Abstract / Abstract / First.", "Abstract / Second / Again.", "1 Intro / Body."
+% engines: rust base fb25df859f2 0 errors and no ltx:abstract for the first, 2 errors for the second (`}`); Perl 1
+%          error for the first (`<ltx:section> isn't allowed in <ltx:abstract>`), a Fatal (recursion) on the second
+% expect:  0 errors, 0 warnings; two ltx:abstract, each holding its heading and text in a block; section 1 after them
+% status:  RED (fb25df859f2) -> GREEN (REGTAILST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<abstract `
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <inline-sectional-block xml:id="abstract1.1"> <section xml:id="Sx1"> <title>Abstract</title> <para xml:id="Sx1.p1"> <p xml:id="Sx1.p1.1">First.</p> </para> </section> </inline-sectional-block> </abstract> <abstract inlist="toc" name="Abstract" xml:id="abstract2"> <inline-sectional-block xml:id="abstract2.1"> <section xml:id="Sx2"> <title>Second</title> <para xml:id="Sx2.p1"> <p xml:id="Sx2.p1.1">Again.</p> </para> </section> </inline-sectional-block> </abstract> <section inlist="toc" xml:id="S1">`
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+\section*{Abstract}
+First.
+\end{abstract}
+\abstract{\section*{Second}
+Again.}
+\section{Intro}Body.
+\end{document}

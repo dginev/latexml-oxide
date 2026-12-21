@@ -207,10 +207,15 @@ pub(crate) fn load() -> Result<()> {
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_OTHER!("toc"), T_END!()]);
       };
-      // At section level or above, a heading inside an abstract or keywords ends it first
-      // (`\lx@heading@ends@frontmatter`, sect05.rs; user ruling 2026-10-18).
+      // At section level or above, a heading inside an abstract or keywords ends it first, but not from a group in a
+      // `\begin{abstract}` (`\lx@heading@ends@frontmatter`, sect05.rs; user ruling 2026-10-18), nor a starred one that
+      // is the abstract's first content (DG 2026-12-20; a section, which the abstract's sectional block holds).
       if level_int <= 1 {
-        tokens.insert(0, T_CS!("\\lx@heading@ends@frontmatter"));
+        tokens.insert(0, if flag.is_some() && level_int == 1 {
+          T_CS!("\\lx@starred@heading@ends@frontmatter")
+        } else {
+          T_CS!("\\lx@heading@ends@frontmatter")
+        });
       }
       Ok(Tokens::new(tokens))
     },
