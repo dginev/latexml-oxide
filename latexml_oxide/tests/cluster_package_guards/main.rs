@@ -625,6 +625,8 @@ mod perfect_kernel_batcheofbind;
 mod perfect_kernel_batcheofrunaway;
 /// EPSBOX: epsbox.sty's user layer over `\includegraphics`; a shipped copy is read after the binding.
 mod perfect_kernel_batchepsbox;
+/// EPSFSIZEHOOK: `\epsfbox` (epsf, epsfig) calls the document's `\epsfsize` hook (KNOWN_PERL_ERRORS #1117).
+mod perfect_kernel_batchepsfsizehook;
 /// EQALIGNNO: equations.sty's `{eqalignno}`/`{eqalignno*}` are the kernel eqnarray over its two columns, numbered row by
 /// row (KNOWN_PERL_ERRORS #1423).
 mod perfect_kernel_batcheqalignno;

@@ -1,0 +1,17 @@
+% witness: physics0209046 (`\centerline{\def\epsfsize#1#2{0.5#1}\epsffile{fig1.eps}}` under epsfig: full width)
+% oracle:  latex (TL 2025) 0 errors; "FLAG=before OLDMAG=1587"; the graphic 50.19pt wide (0.5 of 100bp)
+% engines: rust MAIN1425 = 0 errors, "FLAG=before OLDMAG=0", no width; Perl: epsfig.sty.ltxml's `\epsfbox` is a no-op
+% mechanism: epsfig.sty:69-98 `\epsf@box` sets `\epsfxsize\epsfsize{\Gin@nat@width}{\Gin@nat@height}` in
+%          `\Gin@req@sizes`, inside its `\bgroup`: the hook's global `\oldmag` stays, its local `\def` does not
+% expect:  0 errors, 0 warnings; the text above; width=50.2pt
+% status:  RED (MAIN1425) -> GREEN (EPSFSIZEHOOK)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group` (epsfsize_hook.eps beside it)
+\documentclass{article}
+\usepackage{epsfig}
+\newcount\oldmag
+\begin{document}
+\def\flag{before}
+\def\epsfsize#1#2{0.5#1\relax\def\flag{inside}\global\oldmag=#1\global\divide\oldmag by 4144 }
+\epsfbox{epsfsize_hook.eps}
+FLAG=\flag\ OLDMAG=\the\oldmag
+\end{document}

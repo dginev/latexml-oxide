@@ -1,0 +1,24 @@
+% witness: math-ph0303049 (linkv.tex:45-70 `\pic` sets `\oldmag` inside `\epsfsize`; never called, it stayed 0:
+%          53 `Illegal \divide by 0` + 48 "Dimension too large", Fatal TooManyErrors)
+% oracle:  pdftex (TL 2025) 0 errors; "OLDMAG=1587 X=0" (100bp = 6578100sp / 4144), "FLAG=inside", the second graphic
+%          100.37pt wide (0.5 of the [bb]'s 200bp)
+% engines: rust MAIN1425 = 1 error (`\divide` by 0), "OLDMAG=0 X=1000", "FLAG=before", no width on the second graphic;
+%          Perl alike (epsf.sty.ltxml never calls the hook; KNOWN_PERL_ERRORS #1117)
+% mechanism: epsf.tex `\epsfsetsize` (:512-522), run by `\epsfgetbb`/`\epsfgetlitbb` (:316-321, :368) before the
+%          graphic, sets `\epsfxsize=\epsfsize{\epsftsize}{\epsfrsize}` from the [bb] or the file's %%BoundingBox, at the
+%          current level (no group: the hook's `\def` stays)
+% expect:  0 errors, 0 warnings; the texts above; widths 42.7pt (`\epsfxsize=1.5cm`) and 100.4pt
+% status:  RED (MAIN1425) -> GREEN (EPSFSIZEHOOK)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfbox_calls_the_epsfsize_hook` (epsfsize_hook.eps beside it)
+\input epsf
+\newcount\oldmag \newcount\x
+\def\epsfsize#1#2{\epsfxsize\global\oldmag=#1\global\divide\oldmag by 4144 }
+\epsfxsize=1.5cm \epsfbox{epsfsize_hook.eps}
+\x=1000 \divide\x by \oldmag
+OLDMAG=\the\oldmag\space X=\the\x
+
+\def\flag{before}
+\def\epsfsize#1#2{0.5#1\def\flag{inside}}
+\epsfbox[0 0 200 100]{epsfsize_hook.eps}
+FLAG=\flag
+\bye

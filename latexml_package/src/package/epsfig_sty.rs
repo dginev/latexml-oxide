@@ -104,7 +104,11 @@ LoadDefinitions!({
     properties => sub[args] {
       let bb   = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let path = args[1].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
-      Ok(epsf_sty::epsfbox_properties(&bb, &path, "epsfclip"))
+      // (epsfig.sty:70 `\epsf@box`'s `\bgroup`: the hook's local assignments end with the graphic)
+      push_frame();
+      let properties = epsf_sty::epsfbox_properties(&bb, &path, "epsfclip", epsfig_set_size);
+      pop_frame()?;
+      properties
     },
     after_digest => sub[whatsit] {
       psfrag_sty::psfrag_graphic(whatsit);
@@ -128,3 +132,24 @@ LoadDefinitions!({
   // printed "=0.6" for `\epsfsize=0.6\textwidth`, nucl-th0009090; KNOWN_PERL_ERRORS #1117).
   DefMacro!("\\epsfsize{}{}", "\\epsfxsize");
 });
+
+/// epsfig.sty:72 `\Gin@req@sizes`, run in `\epsf@box`'s group once graphics.sty has the natural size (`\leftmarginv`/
+/// `\leftmarginvi`, :113-114): the `[bb]` in bp (:270-273), else the graphic's, then
+/// `\epsfxsize\epsfsize{\Gin@nat@width}{\Gin@nat@height}`; no size, no call (graphics.sty errs first). KPE #1117.
+fn epsfig_set_size(bb: &str, candidates: &str) -> Result<()> {
+  let natural = util::image::parse_bbox(bb)
+    .map(|(llx, lly, urx, ury)| {
+      s!("\\Gin@nat@height={ury}bp\\advance\\Gin@nat@height-{lly}bp\\Gin@nat@width={urx}bp\\advance\\Gin@nat@width-{llx}bp")
+    })
+    .or_else(|| {
+      util::image::natural_display_size_pt_of_candidates(candidates, &lookup_string("SOURCEDIRECTORY"))
+        .map(|(w, h)| s!("\\Gin@nat@width={w}pt\\Gin@nat@height={h}pt"))
+    });
+  if let Some(natural) = natural {
+    Digest!(TokenizeInternal!(TeXString::assembled(s!(
+      "\\let\\Gin@nat@width\\leftmarginv\\let\\Gin@nat@height\\leftmarginvi{natural}\\epsfxsize\
+       \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}\\relax"
+    ))))?;
+  }
+  Ok(())
+}
