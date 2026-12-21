@@ -1,0 +1,21 @@
+% witness: 2111.02249 (A1.F5), 1409.1881 (A1.F2): the node's closing `)` crossed its border
+% oracle:  pdflatex (TL 2025) 0 errors; nodewidth=39.85187 (content 32.78592pt + 2 inner sep + the line width)
+% engines: rust base = the delimiters at their text glyph, the node 9.7pt narrower than its content needs
+% expect:  0 errors; the node as wide as TeX's (tex.web §762 sizes the parentheses to the array)
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `nodewidth=39.85187.`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+\node[draw] (n) {$\left(\begin{array}{c}a\\b\\c\\d\\e\end{array}\right)$};
+\path (n.east); \pgfgetlastxy{\xe}{\ye}
+\path (n.west); \pgfgetlastxy{\xw}{\yw}
+\pgfmathsetmacro\nodew{\xe-\xw}
+\node at (0,-3) {nodewidth=\nodew.};
+\end{tikzpicture}
+\end{document}
