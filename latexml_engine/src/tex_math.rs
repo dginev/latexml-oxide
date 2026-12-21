@@ -332,8 +332,8 @@ pub fn frac_sizer(top: &Digested, bottom: &Digested) -> Result<(Dimension, Dimen
   Ok((w, h, d))
 }
 
-/// A generalized fraction's size: [`frac_sizer`] plus a delimiter on each side, as tex.web §748 packs
-/// `var_delimiter(left) + fraction + var_delimiter(right)` with the delimiters grown to `delim1` in display style,
+/// A generalized fraction's size as tex.web §743-748 `make_fraction` sets it: its wider part, its parts shifted by
+/// cmsy's `num`/`denom` parameters and the rule's clearance, between `var_delimiter(left)` and `(right)`, grown with the delimiters grown to `delim1` in display style,
 /// `delim2` else; an absent or null (`.`) delimiter is `\nulldelimiterspace` wide (§706). `style` is the fraction's
 /// (`\tfrac`'s text), else its `mathstyle` property or font's.
 pub fn generalized_frac_sizer(
@@ -344,8 +344,8 @@ pub fn generalized_frac_sizer(
   left: Option<&Digested>,
   right: Option<&Digested>,
 ) -> Result<(Dimension, Dimension, Dimension)> {
-  let (fw, fh, fd) = frac_sizer(top, bottom)?;
-  let (mut width, mut height, mut depth) = (fw.value_of(), fh.value_of(), fd.value_of());
+  let (tw, th, td, ..) = top.clone().get_size(None)?;
+  let (bw, bh, bd, ..) = bottom.clone().get_size(None)?;
   let font = w.get_font()?;
   let font_style = font
     .as_deref()
@@ -361,7 +361,22 @@ pub fn generalized_frac_sizer(
     font.as_deref().and_then(Font::get_size).unwrap_or(10.0),
     font_style.as_deref().unwrap_or("text"),
   );
-  let v = delimiter::mathsy(if style == "display" { 20 } else { 21 }, size, k);
+  // A rule's `thickness` as its keyval or `\genfrac` gave it; one ours cannot read is the default.
+  let thickness = Some(w.get_property_string("thickness"))
+    .filter(|t| !t.is_empty())
+    .and_then(|t| t.trim().parse::<Dimension>().ok())
+    .map(|t| t.value_of());
+  let display = style == "display";
+  let (mut height, mut depth) = delimiter::fraction_height_depth(
+    (th.value_of(), td.value_of()),
+    (bh.value_of(), bd.value_of()),
+    display,
+    thickness,
+    size,
+    k,
+  );
+  let mut width = tw.value_of().max(bw.value_of());
+  let v = delimiter::mathsy(if display { 20 } else { 21 }, size, k);
   for delim in [left, right] {
     let (dw, dh, dd) = match delim.filter(|delim| !is_null_delimiter(delim)) {
       Some(delim) => {
