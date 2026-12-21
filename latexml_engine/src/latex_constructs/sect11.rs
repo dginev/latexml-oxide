@@ -1350,6 +1350,16 @@ pub(crate) fn load() -> Result<()> {
     let expanded = ::latexml_core::gullet::expand_as_file_name(path)?.to_string();
     let expanded = expanded.trim();
     let path_str = expanded.strip_suffix(".tex").unwrap_or(expanded).to_string();
+    // latex.ltx:9591,9630-9633: before `\begin{document}` `\include` warns and inputs the name as given (no `.tex`, no
+    // `\includeonly`, no hooks; 2506.15424 `PSM13.lhs`); a subfile's preamble (`lx@subpreamble@skipped`), which pdflatex
+    // skips, takes the document branch silently; standalone's `subpreambles` one warns (standalone.sty:558-567).
+    let in_preamble = lookup_bool("inPreamble") && !lookup_bool("lx@subpreamble@skipped");
+    if in_preamble || !x_equals(&T_CS!("\\@nodocument"), &T_CS!("\\relax")) {
+      unread(mouth::tokenize_internal(TeXString::assembled(format!(
+        "\\@latex@warning{{\\noexpand\\include should only be used after \\string\\begin{{document}}}}\\@input@{{{path_str}}}"
+      ))));
+      return Ok(Vec::new());
+    }
     // Check if \includeonly restricts inclusion
     let table = lookup_value("including@only");
     let should_include = match table {
@@ -1357,8 +1367,9 @@ pub(crate) fn load() -> Result<()> {
       Some(Stored::HashString(map)) => map.contains_key(&path_str),
       _ => true,
     };
-    // (the include hooks run in the document only: latex.ltx:9630, 2605.05505's `\include{preamble.tex}` is a bare input)
-    let hooks = is_defined_token(&T_CS!("\\UseOneTimeHook")) && !lookup_bool("inPreamble");
+    // (the include hooks: the document branch only, latex.ltx:9609-9617; 2605.05505's preamble `\include{preamble.tex}`
+    // takes the branch above)
+    let hooks = is_defined_token(&T_CS!("\\UseOneTimeHook"));
     if should_include {
       // latex.ltx:9557→9612→9730: `\include` reaches the file through
       // `\@input@{#1.tex}` = `\InputIfFileExists{…}{}{\typeout{No file …}}`,

@@ -40,6 +40,8 @@ LoadDefinitions!({
         }
         assign_value("inPreamble", true, None);
         assign_value("lx@subpreamble@begindocument", Stored::Bool(true), None);
+        // (one pdflatex never runs: its `\include` takes the document branch, silent; sect11.rs)
+        assign_value("lx@subpreamble@skipped", Stored::Bool(true), None);
         // (latex.ltx's preamble commands with it, `\@notprerr` again at its `\begin{document}`)
         reopen_for_subfile_preamble();
       }
@@ -63,6 +65,7 @@ LoadDefinitions!({
     );
     assign_value("inPreamble", false, None);
     assign_value("lx@subpreamble@begindocument", Stored::Bool(false), None);
+    assign_value("lx@subpreamble@skipped", Stored::Bool(false), None);
     close_subfile_preamble();
     let depth = lookup_int(SUBFILES_DEPTH);
     if depth > 0 && !lookup_bool(&subfiles_grouped(depth)) {
