@@ -489,7 +489,9 @@ LoadDefinitions!({
         Some(Scope::Global));
       // state::assign_value(&s!("xref:{}@size", xmid),
       //   whatsit.get_size(None), Some(Scope::Global));
-  });
+  },
+  // The argument's size, without the `_xmkey` id's text the default sum takes in (`\binom{n}{k}` was 22pt too wide).
+  sizer => "#2");
 
   DefConstructor!("\\lx@xmref{}", "<ltx:XMRef _xmkey='#1'/>",
     // TODO: Must we store and lookup the Whatsit?

@@ -1140,16 +1140,16 @@ Hello</p>
       </picture>
     </para>
     <para xml:id="S8.p3">
-      <picture height="236.5" width="315.24" xml:id="S8.p3.pic1">
-        <svg:svg height="17.092em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.24 236.5" width="22.783em">
+      <picture height="236.5" width="315.74" xml:id="S8.p3.pic1">
+        <svg:svg height="17.092em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 315.74 236.5" width="22.819em">
           <svg:g transform="translate(0,236.5) matrix(1 0 0 -1 0 0) translate(0.14,0) translate(0,0.14)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M 0 0 M 0 0 L 314.96 0 M 0 78.74 L 314.96 78.74 M 0 157.48 L 314.96 157.48 M 0 236.19 L 314.96 236.19 M 0 0 L 0 236.22 M 78.74 0 L 78.74 236.22 M 157.48 0 L 157.48 236.22 M 236.22 0 L 236.22 236.22 M 314.93 0 L 314.93 236.22 M 314.96 236.22" style="fill:none"/>
             </svg:g>
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt">
-              <svg:path d="M 232.62 78.19 L 3.6 78.19 L 3.6 9.54 L 232.62 9.54 Z M 3.6 9.54" style="fill:none"/>
-              <svg:g transform="matrix(2.0 0.0 0.0 2.0 12.83 46.44)">
-                <svg:foreignObject height="25.1" overflow="visible" style="--ltx-fo-width:7.61em;--ltx-fo-height:0.81em;--ltx-fo-depth:1em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.26)" width="105.29">MathML: <Math mode="inline" tex="\sum_{i=1}^{10}t_{i}" text="((sum _ (i = 1)) ^ 10)@(t _ i)" xml:id="S8.p3.pic1.m1">
+              <svg:path d="M 234.92 78.19 L 1.3 78.19 L 1.3 9.54 L 234.92 9.54 Z M 1.3 9.54" style="fill:none"/>
+              <svg:g transform="matrix(2.0 0.0 0.0 2.0 10.52 46.44)">
+                <svg:foreignObject height="25.1" overflow="visible" style="--ltx-fo-width:7.78em;--ltx-fo-height:0.81em;--ltx-fo-depth:1em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.26)" width="107.59">MathML: <Math mode="inline" tex="\sum_{i=1}^{10}t_{i}" text="((sum _ (i = 1)) ^ 10)@(t _ i)" xml:id="S8.p3.pic1.m1">
                     <XMath>
                       <XMApp>
                         <XMApp>
@@ -1175,10 +1175,10 @@ Hello</p>
                   </Math></svg:foreignObject>
               </svg:g>
               <svg:g color="#FFCCCC" fill="#FFCCCC" stroke="#FFCCCC">
-                <svg:path d="M 303.04 155.24 L 127.41 124.28 L 134.88 81.88 L 310.52 112.85 Z M 134.88 81.88" style="stroke:none"/>
+                <svg:path d="M 307.64 157.48 L 122.32 124.81 L 130.28 79.64 L 315.61 112.32 Z M 130.28 79.64" style="stroke:none"/>
               </svg:g>
-              <svg:g color="#FFCCCC" transform="matrix(1.96964 0.34729 -0.34729 1.96964 141.43 97.87)">
-                <svg:foreignObject height="12.3" overflow="visible" style="--ltx-fo-width:5.78em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="79.95"><text color="#000000">More: <Math mode="inline" tex="\int e^{-x}dx" text="integral@(e ^ (- x) * differential-d@(x))" xml:id="S8.p3.pic1.m2">
+              <svg:g color="#FFCCCC" transform="matrix(1.96964 0.34729 -0.34729 1.96964 136.83 95.63)">
+                <svg:foreignObject height="13.71" overflow="visible" style="--ltx-fo-width:6.13em;--ltx-fo-height:0.8em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.02)" width="84.87"><text color="#000000">More: <Math mode="inline" tex="\int e^{-x}dx" text="integral@(e ^ (- x) * differential-d@(x))" xml:id="S8.p3.pic1.m2">
                       <XMath>
                         <XMApp>
                           <XMTok mathstyle="text" meaning="integral" name="int" role="INTOP">∫</XMTok>
@@ -1215,10 +1215,10 @@ Hello</p>
             </svg:g>
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt">
               <svg:g color="#FFCCCC" fill="#FFCCCC" stroke="#FFCCCC">
-                <svg:path d="M 189.48 107.8 h 58.96 v 21.52 h -58.96 Z" style="stroke:none"/>
+                <svg:path d="M 185.87 107.1 h 66.19 v 22.93 h -66.19 Z" style="stroke:none"/>
               </svg:g>
-              <svg:g color="#FFCCCC" transform="matrix(1.0 0.0 0.0 1.0 194.09 115.1)">
-                <svg:foreignObject height="12.3" overflow="visible" style="--ltx-fo-width:3.59em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="49.74"><Math mode="inline" tex="\int_{0}^{\infty}e^{-x}dx" text="((integral _ 0) ^ infinity)@(e ^ (- x) * differential-d@(x))" xml:id="S8.p4.pic1.m1">
+              <svg:g color="#FFCCCC" transform="matrix(1.0 0.0 0.0 1.0 190.48 114.4)">
+                <svg:foreignObject height="13.71" overflow="visible" style="--ltx-fo-width:4.12em;--ltx-fo-height:0.8em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.02)" width="56.96"><Math mode="inline" tex="\int_{0}^{\infty}e^{-x}dx" text="((integral _ 0) ^ infinity)@(e ^ (- x) * differential-d@(x))" xml:id="S8.p4.pic1.m1">
                     <XMath>
                       <XMApp color="#000000">
                         <XMApp>
@@ -1296,16 +1296,16 @@ Hello</p>
           </svg:g>
         </svg:svg>
       </picture>
-      <picture height="105.72" width="323.96" xml:id="S8.p4.pic4">
-        <svg:svg height="7.64em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 323.96 105.72" width="23.413em">
-          <svg:g transform="translate(0,105.72) matrix(1 0 0 -1 0 0) translate(161.98,0) translate(0,26.84)">
+      <picture height="105.72" width="342.41" xml:id="S8.p4.pic4">
+        <svg:svg height="7.64em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 342.41 105.72" width="24.746em">
+          <svg:g transform="translate(0,105.72) matrix(1 0 0 -1 0 0) translate(171.21,0) translate(0,26.84)">
             <svg:g color="#808080" fill="#808080" stroke="#808080" stroke-width="0.2pt">
               <svg:path d="M -157.48 0 M -157.48 0 L 157.48 0 M -157.48 78.71 L 157.48 78.71 M -157.48 0 L -157.48 78.74 M -78.74 0 L -78.74 78.74 M 0 0 L 0 78.74 M 78.74 0 L 78.74 78.74 M 157.45 0 L 157.45 78.74 M 157.48 78.74" style="fill:none"/>
             </svg:g>
             <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt">
-              <svg:path d="M 117.08 20.75 L -117.08 20.75 L -117.08 -20.75 L 117.08 -20.75 Z M -117.08 -20.75" style="fill:none"/>
-              <svg:g transform="matrix(2.0 0.0 0.0 2.0 -107.85 -7.38)">
-                <svg:foreignObject height="11.53" overflow="visible" style="--ltx-fo-width:7.79em;--ltx-fo-height:0.68em;--ltx-fo-depth:0.15em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="107.85"><Math mode="inline" tex="A_{1}+A_{2}+A_{3}+A_{4}" text="A _ 1 + A _ 2 + A _ 3 + A _ 4" xml:id="S8.p4.pic4.m1">
+              <svg:path d="M 126.3 20.75 L -126.3 20.75 L -126.3 -20.75 L 126.3 -20.75 Z M -126.3 -20.75" style="fill:none"/>
+              <svg:g transform="matrix(2.0 0.0 0.0 2.0 -117.08 -7.38)">
+                <svg:foreignObject height="11.53" overflow="visible" style="--ltx-fo-width:8.46em;--ltx-fo-height:0.68em;--ltx-fo-depth:0.15em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="117.08"><Math mode="inline" tex="A_{1}+A_{2}+A_{3}+A_{4}" text="A _ 1 + A _ 2 + A _ 3 + A _ 4" xml:id="S8.p4.pic4.m1">
                     <XMath>
                       <XMApp>
                         <XMTok meaning="plus" role="ADDOP">+</XMTok>
@@ -1333,7 +1333,7 @@ Hello</p>
                     </XMath>
                   </Math></svg:foreignObject>
               </svg:g>
-              <svg:path d="M 5.53 21.31 C 5.53 24.36 3.06 26.84 0 26.84 C -3.06 26.84 -5.53 24.36 -5.53 21.31 C -5.53 18.25 -3.06 15.77 0 15.77 C 3.06 15.77 5.53 18.25 5.53 21.31 Z M 0 21.31 M 5.53 -21.31 C 5.53 -18.25 3.06 -15.77 0 -15.77 C -3.06 -15.77 -5.53 -18.25 -5.53 -21.31 C -5.53 -24.36 -3.06 -26.84 0 -26.84 C 3.06 -26.84 5.53 -24.36 5.53 -21.31 Z M 0 -21.31 M 161.98 0 C 161.98 3.06 159.5 5.53 156.45 5.53 C 153.39 5.53 150.91 3.06 150.91 0 C 150.91 -3.06 153.39 -5.53 156.45 -5.53 C 159.5 -5.53 161.98 -3.06 161.98 0 Z M 156.45 0 M -150.91 0 C -150.91 3.06 -153.39 5.53 -156.45 5.53 C -159.5 5.53 -161.98 3.06 -161.98 0 C -161.98 -3.06 -159.5 -5.53 -156.45 -5.53 C -153.39 -5.53 -150.91 -3.06 -150.91 0 Z M -156.45 0 M 161.98 21.31 C 161.98 24.36 159.5 26.84 156.45 26.84 C 153.39 26.84 150.91 24.36 150.91 21.31 C 150.91 18.25 153.39 15.77 156.45 15.77 C 159.5 15.77 161.98 18.25 161.98 21.31 Z M 156.45 21.31" style="stroke:none"/>
+              <svg:path d="M 5.53 21.31 C 5.53 24.36 3.06 26.84 0 26.84 C -3.06 26.84 -5.53 24.36 -5.53 21.31 C -5.53 18.25 -3.06 15.77 0 15.77 C 3.06 15.77 5.53 18.25 5.53 21.31 Z M 0 21.31 M 5.53 -21.31 C 5.53 -18.25 3.06 -15.77 0 -15.77 C -3.06 -15.77 -5.53 -18.25 -5.53 -21.31 C -5.53 -24.36 -3.06 -26.84 0 -26.84 C 3.06 -26.84 5.53 -24.36 5.53 -21.31 Z M 0 -21.31 M 171.2 0 C 171.2 3.06 168.73 5.53 165.67 5.53 C 162.61 5.53 160.14 3.06 160.14 0 C 160.14 -3.06 162.61 -5.53 165.67 -5.53 C 168.73 -5.53 171.2 -3.06 171.2 0 Z M 165.67 0 M -160.14 0 C -160.14 3.06 -162.61 5.53 -165.67 5.53 C -168.73 5.53 -171.2 3.06 -171.2 0 C -171.2 -3.06 -168.73 -5.53 -165.67 -5.53 C -162.61 -5.53 -160.14 -3.06 -160.14 0 Z M -165.67 0 M 171.2 21.31 C 171.2 24.36 168.73 26.84 165.67 26.84 C 162.61 26.84 160.14 24.36 160.14 21.31 C 160.14 18.25 162.61 15.77 165.67 15.77 C 168.73 15.77 171.2 18.25 171.2 21.31 Z M 165.67 21.31" style="stroke:none"/>
             </svg:g>
           </svg:g>
         </svg:svg>

@@ -1,0 +1,34 @@
+% witness: kludge1101's `$x=\left[\cdot 67\right]$` (a medium space after the open fence); the binary sign of `$-x$`
+% oracle:  pdflatex (TL 2025) 0 errors; the widths below
+% engines: rust base = a Bin always a Bin (kludge 39.60405pt, binfirst 15.71524pt, binafterrel 31.53235pt) and no
+%          space across a `\,` (acrossglue 35.42114pt, the `-` a Bin there); Perl alike (Font.pm:881 math_bearing)
+% expect:  0 errors; tex.web §728-729: a Bin first, last, after an Op, Bin, Rel, Open or Punct, or before a Rel, Close
+%          or Punct is an Ord; §761: spacing runs between atoms, glue and kerns left out
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `kludge=37.38188pt.`
+% row:     has `binfirst=13.49307pt.`
+% row:     has `binlast=13.49307pt.`
+% row:     has `binafterrel=32.08789pt.`
+% row:     has `binbeforerel=32.08789pt.`
+% row:     has `binafteropen=21.27087pt.`
+% row:     has `binbeforeclose=21.27087pt.`
+% row:     has `binbeforepunct=23.19908pt.`
+% row:     has `binafterop=25.71529pt.`
+% row:     has `acrossglue=33.75452pt.`
+\documentclass{article}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+\W{kludge}{$x=\left[\cdot 67\right]$}
+\W{binfirst}{$-x$}
+\W{binlast}{$x+$}
+\W{binafterrel}{$x=-y$}
+\W{binbeforerel}{$x+=y$}
+\W{binafteropen}{$(-x)$}
+\W{binbeforeclose}{$(x+)$}
+\W{binbeforepunct}{$x+,y$}
+\W{binafterop}{$\sum -x$}
+\W{acrossglue}{$x= \, -y$}
+\end{document}

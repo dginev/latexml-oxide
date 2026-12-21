@@ -352,9 +352,9 @@ pub fn generalized_frac_sizer(
   let font_style = font
     .as_deref()
     .and_then(Font::get_mathstyle)
-    .map(ToString::to_string);
+    .map(|style| style.to_string());
   let style = style
-    .map(ToString::to_string)
+    .map(String::from)
     .or_else(|| Some(w.get_property_string("mathstyle")).filter(|style| !style.is_empty()))
     .or_else(|| font_style.clone())
     .unwrap_or_else(|| "text".to_string());
@@ -2409,6 +2409,28 @@ pub enum DelimiterSide {
   Right,
 }
 
+/// The delimiter a `\left`, `\middle` or `\right` whatsit holds, its tex.web §1160 code noted as its `delcode` for its
+/// size (`Font::left_right_sizes`, `generalized_frac_sizer`): the scanned `\delimiter` number, else its glyph's.
+pub fn note_delimiter_code(whatsit: &mut Whatsit) -> String {
+  let delim = whatsit
+    .get_arg(1)
+    .map(ToString::to_string)
+    .unwrap_or_default();
+  let scanned = SCANNED_DELIMITER_CODE.take();
+  let code = match delim.as_str() {
+    "." => Some(0),
+    glyph => scanned.or_else(|| {
+      DELIMITER_MAP
+        .get(glyph)
+        .and_then(|entry| delimiter::delimiter_code(entry.char))
+    }),
+  };
+  if let Some(code) = code {
+    whatsit.set_property("delcode", code as i64);
+  }
+  delim
+}
+
 /// Perl `augmentDelimiterProperties` (TeX_Math.pool.ltxml:800-823) for a `\left`/`\right` whatsit, at digestion: a
 /// delimiter in [`DELIMITER_MAP`] is emitted by the constructor's own `XMTok` with the map's role and name; `.` is the
 /// null delimiter (`XMHint`). Any other delimiter `scan_delimiter` accepted is emitted as digested (`#1`) and made
@@ -2420,21 +2442,7 @@ pub enum DelimiterSide {
 /// `perfect_kernel_batch56::left_right_in_text_mode_are_plain_text`.
 pub fn decorate_delimiter(whatsit: &mut Whatsit, side: DelimiterSide) -> Result<()> {
   whatsit.set_property("inmath", lookup_bool("IN_MATH"));
-  let delim = whatsit
-    .get_arg(1)
-    .map(ToString::to_string)
-    .unwrap_or_default();
-  let scanned = SCANNED_DELIMITER_CODE.take();
-  // tex.web §1160's delimiter code, for its size (`Font::left_right_sizes`, `generalized_frac_sizer`).
-  if delim != "."
-    && let Some(code) = scanned.or_else(|| {
-      DELIMITER_MAP
-        .get(delim.as_str())
-        .and_then(|entry| delimiter::delimiter_code(entry.char))
-    })
-  {
-    whatsit.set_property("delcode", code as i64);
-  }
+  let delim = note_delimiter_code(whatsit);
   if delim == "." {
     whatsit.set_property("hint", true);
   } else if let Some(entry) = DELIMITER_MAP.get(delim.as_str()) {

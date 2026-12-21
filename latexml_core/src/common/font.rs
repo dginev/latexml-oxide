@@ -357,14 +357,79 @@ fn math_atom_type(bx: &Digested) -> usize {
   }
 }
 
-/// Whether a box is a math atom spacing applies to: a construct with a math role or text (`\mathcal{U}`), where a
-/// style change (`\displaystyle`, an empty box) is none (tex.web §764 spaces noads only).
+/// Whether a character box is a math atom spacing applies to: one with a math role or a visible character, where a
+/// space is none (tex.web §764 spaces noads only).
 fn is_atom(bx: &Digested) -> bool {
-  bx.has_property("role") || bx.get_string().is_ok_and(|text| !text.trim().is_empty())
+  bx.has_property("role")
+    || matches!(bx.data(), DigestedData::TBox(tbox) if arena::with(tbox.borrow().text, |text| !text.trim().is_empty()))
 }
 
 /// The Inner row of `MATH_BEARINGS`: tex.web §762 makes a `\left…\right` an inner noad.
 const INNER_ATOM: usize = 7;
+
+/// Each box's `MATH_BEARINGS` row in a math list (`None` for a box that is no atom), a `\left…\right` triple Inner,
+/// retyped as tex.web §728-729 does: a Bin first, last, after an Op, Bin, Rel, Open or Punct, or before a Rel, Close
+/// or Punct is an Ord (`$x=\left[\cdot 6\right]$`'s `\cdot` gets no medium space). `sizes` are the boxes' sizes.
+fn math_atom_types(
+  boxes: &[&Digested],
+  sizes: &[(i64, i64, i64)],
+  left_right: &[Option<(i64, i64, i64)>],
+) -> Vec<Option<usize>> {
+  const BIN: usize = 2;
+  let mut types = vec![None; boxes.len()];
+  let mut r: Option<usize> = None;
+  let mut i = 0;
+  while i < boxes.len() {
+    let bx = boxes[i];
+    let triple = left_right.get(i).copied().flatten().is_some() && is_side(bx, "left");
+    // An atom is a character, a construct with a role, a group or a box with a size; glue, kerns, a script (set on
+    // its base, §756) and a `\middle` are none.
+    let atom = if triple {
+      true
+    } else if bx.get_property_bool("isSpace")
+      || bx.get_property_bool("isBreak")
+      || is_side(bx, "middle")
+      || matches!(
+        bx.get_property("base").as_deref(),
+        Some(Stored::Digested(_))
+      )
+    {
+      false
+    } else {
+      match bx.data() {
+        DigestedData::TBox(_) => is_atom(bx),
+        DigestedData::List(_) => true,
+        DigestedData::Whatsit(_) => bx.has_property("role") || sizes[i] != (0, 0, 0),
+        _ => false,
+      }
+    };
+    if atom {
+      let mut t = if triple {
+        INNER_ATOM
+      } else {
+        math_atom_type(bx)
+      };
+      // §728-729, with r_type the previous atom's (an Op before the first)
+      let r_type = r.and_then(|r| types[r]).unwrap_or(1);
+      if t == BIN && matches!(r_type, 1..=4 | 6) {
+        t = 0;
+      } else if matches!(t, 3 | 5 | 6) && r_type == BIN {
+        types[r.unwrap_or_default()] = Some(0);
+      }
+      let last = if triple { i + 2 } else { i };
+      types[i..=last].fill(Some(t));
+      r = Some(last);
+      i = last;
+    }
+    i += 1;
+  }
+  if let Some(r) = r
+    && types[r] == Some(BIN)
+  {
+    types[r] = Some(0);
+  }
+  types
+}
 
 /// Global auxiliary for font family lookup
 pub fn lookup_font_family(code: &str) -> Option<&'static Font> { FONT_FAMILY.get(code) }
@@ -1047,7 +1112,15 @@ impl Font {
       //                 = kround((skip/UNITY) * MUWidth)
       // The raw skip is in mu*UNITY units; convert to sp via MUWidth.
       let skip = val.value_of();
-      let mu_width = font.get_mu_width() as f64;
+      // TeX's mu is the symbol font's quad over 18 at the style's size (§716 `math_quad`), not the atom font's
+      // (`\varPsi`'s cmti; 1.70pt where TeX's thin space is 1.67pt).
+      let k = delimiter::design_scale(font.get_size().unwrap_or_else(defsize), &style);
+      let quad = delimiter::mathsy(6, delimiter::math_size_of_style(&style), k);
+      let mu_width = if quad > 0 {
+        quad / 18
+      } else {
+        font.get_mu_width()
+      } as f64;
       return (skip as f64 / UNITY_F64 * mu_width).trunc();
     }
     0.0
@@ -2114,11 +2187,22 @@ impl Font {
     let size = self.get_size().unwrap_or_else(defsize) as i64;
     let (mut wd, mut ht, mut dp): (f64, i64, i64) = (0.0, 0, 0);
     let left_right = Self::left_right_sizes(boxes)?;
+    let sizes = boxes
+      .iter()
+      .enumerate()
+      .map(|(i, bx)| match left_right.get(i).copied().flatten() {
+        Some(size) => Ok(size),
+        None => self.compute_boxes_size_box(bx),
+      })
+      .collect::<Result<Vec<_>>>()?;
+    let types = if self.get_family().is_some_and(|family| family == "math") {
+      math_atom_types(boxes, &sizes, &left_right)
+    } else {
+      vec![None; boxes.len()]
+    };
+    let mut prev_atom: Option<usize> = None;
     for (i, bx) in boxes.iter().enumerate() {
-      let (w, h, d) = match left_right.get(i).copied().flatten() {
-        Some(size) => size,
-        None => self.compute_boxes_size_box(bx)?,
-      };
+      let (w, h, d) = sizes[i];
       // Perl L716-721: Check for possible line-break points
       if bx.get_property_bool("isBreak") {
         // Perl: vertical space (isBreak + isVerticalSpace) contributes height
@@ -2185,16 +2269,17 @@ impl Font {
       // Perl L729-741: Else accumulate into "word"
       else {
         wd += w as f64;
-        // A `\left…\right` is spaced as an inner atom from its neighbours (tex.web §764; 1409.1881's `\arcsin\left(`).
-        if let Some(pb) = prevbox
-          && self.get_family().is_some_and(|family| family == "math")
+        // The space between this atom and the one before, glue and kerns between left out (tex.web §761-764), where
+        // Perl's math bearing (L738-739) spaces two characters only: `,\frac` (2111.02249), `\arcsin\left(` (1409.1881).
+        if let Some(j) = prev_atom
+          && let (Some(t0), Some(t1)) = (types[j], types[i])
         {
-          let after_right =
-            i > 0 && left_right.get(i - 1).copied().flatten().is_some() && is_side(pb, "right");
-          if left_right.get(i).copied().flatten().is_some() && is_side(bx, "left") && is_atom(pb) {
-            wd += self.math_bearing_of_types(math_atom_type(pb), INNER_ATOM, bx);
-          } else if after_right && is_atom(bx) {
-            wd += self.math_bearing_of_types(INNER_ATOM, math_atom_type(bx), bx);
+          let is_lr = |k: usize, side: &str| {
+            left_right.get(k).copied().flatten().is_some() && is_side(boxes[k], side)
+          };
+          // (not inside one `\left…\right`)
+          if !is_lr(j, "left") && !is_lr(i, "right") {
+            wd += self.math_bearing_of_types(t0, t1, bx);
           }
         }
         ht = max(ht, h);
@@ -2207,12 +2292,6 @@ impl Font {
           let prevchar = pb.get_string()?.chars().last();
           let curchar = bx.get_string()?.chars().next();
           let metric = self.get_metric(curchar);
-          // Perl L738-739: math bearing
-          if let Some(family) = self.get_family()
-            && family == "math"
-          {
-            wd += self.math_bearing(bx, pb);
-          }
           // Perl L740-741: kerning
           if let Some(prevc) = prevchar
             && let Some(curc) = curchar
@@ -2226,6 +2305,11 @@ impl Font {
       }
       // Perl L743: $prevbox = $box
       prevbox = Some(bx);
+      if types.get(i).copied().flatten().is_some() {
+        prev_atom = Some(i);
+      } else if bx.get_property_bool("isBreak") {
+        prev_atom = None;
+      }
     }
     // Perl L744-745: be sure to get last bit
     if wd != 0.0 || ht != 0 || dp != 0 || prevspace != 0.0 {

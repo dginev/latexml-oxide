@@ -1,0 +1,23 @@
+% witness: amsmath's `\binom{abcdef}{b}` measured ~20pt wider than its own `\left(…\atop…\right)` presentation
+% oracle:  pdflatex (TL 2025) 0 errors; `\left({abcdef\atop b}\right)` 38.41357pt, `\left({n\atop k}\right)` 16.51004pt,
+%          display 20.3468pt; TeX's `\binom` (amsmath's `\genfrac`) is 33.23584pt / 14.11005pt (row BINOMWIDTH)
+% engines: rust base = the `\lx@xmarg` wrappers measured with their `_xmkey` id text (binom 57.87822pt, binomnk
+%          38.75243pt, growing with the id count); Perl alike (Whatsit.pm:252-255 sums every argument)
+% expect:  0 errors; each `\binom` form as wide as the `\left…\right` presentation Perl's binding gives it
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `binom=38.41357pt.`
+% row:     has `binomnk=16.51004pt.`
+% row:     has `dbinom=20.3468pt.`
+% row:     has `tbinom=16.51004pt.`
+\documentclass{article}
+\usepackage{amsmath}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+\W{binom}{$\binom{abcdef}{b}$}
+\W{binomnk}{$\binom{n}{k}$}
+\W{dbinom}{$\dbinom{n}{k}$}
+\W{tbinom}{$\displaystyle\tbinom{n}{k}$}
+\end{document}

@@ -8,7 +8,6 @@
 
 use latexml_core::common::{
   error::approximated_measure,
-  font::delimiter,
   glue::FillCode,
   numeric_ops::{MAX_DIMEN, MAX_INTEGER},
 };
@@ -592,13 +591,7 @@ LoadDefinitions!({
   // Sized as tex.web §762 sizes it, by its subformula (`Font::left_right_sizes`).
   after_digest => sub[whatsit] {
     whatsit.set_property("inmath", lookup_bool("IN_MATH"));
-    let delim = whatsit.get_arg(1).map(ToString::to_string).unwrap_or_default();
-    if delim == "." {
-      whatsit.set_property("delcode", 0_i64);
-    } else if let Some(code) = crate::tex_math::DELIMITER_MAP.get(delim.as_str())
-      .and_then(|entry| delimiter::delimiter_code(entry.char)) {
-      whatsit.set_property("delcode", code as i64);
-    }
+    crate::tex_math::note_delimiter_code(whatsit);
     crate::tex_math::mark_left_right(whatsit, "middle");
     Ok(Vec::new())
   },
