@@ -31,6 +31,8 @@ latexml_core/src/binding/content.rs:1:std::fs::canonicalize(pathname).is_ok_and(
 latexml_core/src/binding/content.rs:1:std::fs::read(path)  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
 latexml_core/src/binding/content.rs:1:|p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| Path::new(p).to_path_buf());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
 latexml_core/src/binding/content.rs:1:|| std::fs::canonicalize(&directory).is_ok_and(|directory| !path.starts_with(directory))  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:.or_else(|| std::fs::read(copy).ok());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
+latexml_core/src/binding/content.rs:1:copy.is_some_and(|copy| std::fs::read(&tree).is_ok_and(|text| text == copy))  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
 latexml_core/src/common/font/coverage.rs:1:if !dir.is_empty() && std::path::Path::new(&format!("{dir}/ls-R")).exists() {  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)
 latexml_core/src/common/font/coverage.rs:1:let Ok(text) = std::fs::read_to_string(format!("{tree}/ls-R")) else {  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)
 latexml_core/src/common/font/coverage.rs:1:let mut f = std::fs::File::open(path).ok()?;  # own behalf: the installation's ls-R font index ($TEXMFDIST, $TEXMFLOCAL)

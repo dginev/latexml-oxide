@@ -2046,11 +2046,13 @@ pub fn binding_class_is_papers_copy() -> bool {
 /// Is the paper's `copy` of `name` byte-identical to the tree's file (2308.00113's IEEEtran.cls v1.8b)? Then it is the
 /// tree's. Without a tree file outside the paper's source (`kpsewhich`), it is not.
 fn same_as_the_trees(name: &str, copy: &str) -> bool {
-  pathname::kpsewhich(&[name])
-    .filter(|tree| !shipped_with_paper(tree))
-    .is_some_and(
-      |tree| matches!((std::fs::read(tree), std::fs::read(copy)), (Ok(a), Ok(b)) if a == b),
-    )
+  let Some(tree) = pathname::kpsewhich(&[name]).filter(|tree| !shipped_with_paper(tree)) else {
+    return false;
+  };
+  let copy = crate::binding::virtual_files::vfs_read(copy)
+    .map(String::into_bytes)
+    .or_else(|| std::fs::read(copy).ok());
+  copy.is_some_and(|copy| std::fs::read(&tree).is_ok_and(|text| text == copy))
 }
 
 // Factor out handling and passing loading options from input_content,
