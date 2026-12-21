@@ -13646,14 +13646,14 @@ fn mathtools_starred_row_macros() {
     &xml,
     "Math",
     &[r#"xml:id="S0.Ex4.m2""#],
-    r##"<Math tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m2"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math>"##,
+    r##"<Math tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m2"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math>"##,
   );
   // `\shortvdotswithin*{=}` is `\vdotswithin{=}&`: the vdots in the first (right-aligned) cell.
   latexml::util::test::assert_element(
     &xml,
     "equation",
     &[r#"xml:id="S0.Ex4""#],
-    r##"<equation xml:id="S0.Ex4"><MathFork><Math tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m2"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math><MathBranch><td align="right"><Math mode="inline" tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m1"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math></td><td/></MathBranch></MathFork></equation>"##,
+    r##"<equation xml:id="S0.Ex4"><MathFork><Math tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m2"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math><MathBranch><td align="right"><Math mode="inline" tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S0.Ex4.m1"><XMath><XMTok name="vdots" role="ID">⋮</XMTok></XMath></Math></td><td/></MathBranch></MathFork></equation>"##,
   );
   // The starred arrow row: `&&\quad\Downarrow`, the arrow in the right-aligned column.
   latexml::util::test::assert_element(

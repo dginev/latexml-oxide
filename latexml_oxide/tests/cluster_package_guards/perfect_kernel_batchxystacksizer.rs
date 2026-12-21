@@ -57,8 +57,8 @@ fn underset_cell_is_as_wide_as_its_wider_part() {
 
 /// Each stacking constructor's `\Wcol@1` is TeX's (pdflatex, the repro's oracle line), and `\overset` adds TeX's
 /// 8.33331pt above the base (§751: `big_op_spacing5` + the script + `max(big_op_spacing3 - depth, big_op_spacing1)`).
-/// The x-arrows measure as on MAIN1387, unchanged: the summed size, 1.40pt wider than TeX's with one label, where
-/// TeX's `\ext@arrow` (amsmath.sty:1012-1025) pads each label with `\mkern` (row XARROWPAD). Red (MAIN1387): every
+/// The x-arrows keep the summed size, 1.37pt narrower than TeX's with one label, where TeX's `\ext@arrow`
+/// (amsmath.sty:1012-1025) pads each label with `\mkern` (row XARROWPAD). Red (MAIN1387): every
 /// stacked width the sum of the parts (`\underset` 94.21033pt), `\overset` adding no height. Witness 0810.1785.
 /// Repro package-bindings/xymatrix_stacked_cell_widths.
 #[test]
@@ -126,15 +126,17 @@ fn stacked_cells_measure_their_widest_part() {
       width(name)
     );
   }
-  // MAIN1387's sizes (pdflatex: 51.81961pt wide with one label or two, 16.00023pt with none).
+  // The summed sizes, labels without the thick space Perl's bearing put beside the arrow (pdflatex: 51.81961pt wide
+  // with one label or two, 16.00023pt with none; MAIN1387 92.67006, 53.22389, 13.77773). The arrow glyph counts 5pt,
+  // cmmi's `\vec` slot, where cmsy's is 10pt (row ARROWGLYPH): the empty one is 2.78pt further from TeX than MAIN1387.
   for (name, w, h) in [
-    ("xrightarrow", 92.67006, 7.64444),
-    ("xrightarrowover", 53.22389, 7.64444),
-    ("xrightarrowempty", 13.77773, 7.64444),
+    ("xrightarrow", 89.89235, 7.64444),
+    ("xrightarrowover", 50.44618, 7.64444),
+    ("xrightarrowempty", 11.00002, 7.64444),
   ] {
     assert!(
       (width(name) - w).abs() < 1e-5 && (height(name) - h).abs() < 1e-5,
-      "{name}: {} {} != MAIN1387's {w} {h}\n{rows:?}",
+      "{name}: {} {} != {w} {h}\n{rows:?}",
       width(name),
       height(name)
     );

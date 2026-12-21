@@ -7450,14 +7450,14 @@ Then a switch of tag forms.</p>
         </equation>
         <equation xml:id="S12.Ex90">
           <MathFork>
-            <Math tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S12.Ex90.m2">
+            <Math tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S12.Ex90.m2">
               <XMath>
                 <XMTok name="vdots" role="ID">⋮</XMTok>
               </XMath>
             </Math>
             <MathBranch>
               <td/>
-              <td align="left"><Math mode="inline" tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S12.Ex90.m1">
+              <td align="left"><Math mode="inline" tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S12.Ex90.m1">
                   <XMath>
                     <XMTok name="vdots" role="ID">⋮</XMTok>
                   </XMath>
@@ -7492,14 +7492,14 @@ Then a switch of tag forms.</p>
         </equation>
         <equation xml:id="S12.Ex93">
           <MathFork>
-            <Math tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S12.Ex93.m2">
+            <Math tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S12.Ex93.m2">
               <XMath>
                 <XMTok name="vdots" role="ID">⋮</XMTok>
               </XMath>
             </Math>
             <MathBranch>
               <td/>
-              <td align="left"><Math mode="inline" tex="\displaystyle\mathmakebox[7.7778pt][c]{\vdots}" text="vdots" xml:id="S12.Ex93.m1">
+              <td align="left"><Math mode="inline" tex="\displaystyle\mathmakebox[13.33322pt][c]{\vdots}" text="vdots" xml:id="S12.Ex93.m1">
                   <XMath>
                     <XMTok name="vdots" role="ID">⋮</XMTok>
                   </XMath>

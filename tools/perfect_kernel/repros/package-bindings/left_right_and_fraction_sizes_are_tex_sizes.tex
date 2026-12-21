@@ -1,0 +1,42 @@
+% witness: 2111.02249 (A1.F5), 1409.1881 (A1.F2): a tikz node around `\left(\frac{…}{…}\right)` drawn narrower than
+%          its content once the fraction sizers stopped over-measuring
+% oracle:  pdflatex (TL 2025) 0 errors; the widths and heights below
+% engines: rust base = delimiters at their text glyph (vertdfrac 13.24146pt, nullxvert 11.27084pt, parenarray
+%          23.06369pt, genfracparens 31.84692pt, nullfrac 12.29321pt), Perl's fracSizer height/depth, a math `-` the
+%          text hyphen (3.33333pt), script styles with medium spaces; Perl alike or narrower (vertdfrac 10.84pt)
+% expect:  0 errors; tex.web §762 `make_left_right`, §706 `var_delimiter`, §743-748 `make_fraction`, a cmsy minus,
+%          §764's spacing (script styles, an inner `\left…\right`) and a 24-bit `\delcode`
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `vertdfrac=14.35254pt.`
+% row:     has `nullxvert=9.69305pt.`
+% row:     has `parenarray=32.78592pt.`
+% row:     has `genfracparens=33.23584pt.`
+% row:     has `nullfrac=9.13763pt.`
+% row:     has `middlebar=30.56853pt.`
+% row:     has `opinner=62.21094pt.`
+% row:     has `mathminus=7.7778pt.`
+% row:     has `scriptminus=18.94154pt.`
+% row:     has `dfracab=11.07062pt/6.85951pt.`
+% row:     has `tfracab=6.9512pt/3.44841pt.`
+% row:     has `delcode=0/1193046.`
+\documentclass{article}
+\usepackage{amsmath}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\def\H#1#2{\setbox0\hbox{#2}\par #1=\the\ht0/\the\dp0.}
+\begin{document}
+\W{vertdfrac}{$\displaystyle\left|\frac{a}{b}\right|$}
+\W{nullxvert}{$\left. x\right|$}
+\W{parenarray}{$\left(\begin{array}{c}a\\b\\c\\d\\e\end{array}\right)$}
+\W{genfracparens}{$\genfrac(){0pt}{}{abcdef}{b}$}
+\W{nullfrac}{$\left.\frac{a}{b}\right.$}
+\W{middlebar}{$\displaystyle\left(\frac{a}{b}\middle|\frac{c}{d}\right)$}
+\W{opinner}{$\displaystyle\arcsin\left(\frac{2^m}{2^{j-1}}\right)\!$}
+\W{mathminus}{$-$}
+\W{scriptminus}{$\frac{2^m}{2^{j-1}}$}
+\H{dfracab}{$\displaystyle\frac ab$}
+\H{tfracab}{$\frac ab$}
+\par delcode=\the\delcode`./\delcode`x="123456 \the\delcode`x.
+\end{document}

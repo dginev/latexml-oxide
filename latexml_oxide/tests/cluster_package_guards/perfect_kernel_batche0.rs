@@ -3336,6 +3336,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/binding/virtual_files.rs", 1),
   ("latexml_core/src/common/def_parser.rs", 1),
   ("latexml_core/src/common/font.rs", 3),
+  // (LRDELIMFRAC, 0 -> 1: `delimiter_code`'s `'\\'` row is the backslash glyph's delimiter code, plain.tex's `\delcode`,
+  // a character's, no token read; it goes when the codes are read from `\delcode`, row DELCODEREAD)
+  ("latexml_core/src/common/font/delimiter.rs", 1),
   ("latexml_core/src/common/font/standard_metrics.rs", 18),
   ("latexml_core/src/common/glue.rs", 1),
   ("latexml_core/src/common/mathchar.rs", 2),

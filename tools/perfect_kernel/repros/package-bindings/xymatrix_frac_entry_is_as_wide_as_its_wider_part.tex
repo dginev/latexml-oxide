@@ -1,0 +1,33 @@
+% witness: 1304.3687 (2 E): a wide fraction in an xymatrix entry over two rows; xymatrix.tex:177 steps rows by
+%          100 * W@max/2, so a column over 327.68pt overflows a dimen
+% oracle:  pdflatex (TL 2025) 0 errors; widths 26.46912pt (frac, tfrac, genfrac, the null `.` delimiters), 32.13849pt
+%          (dfrac)
+% engines: rust base = 2 `Error:expected:<dimen>`, widths the sum of both parts (genfrac 0pt); Perl 0 errors, fracSizer
+%          (TeX_Math.pool.ltxml:1059-1064) the wider part: 24.06912pt, 29.7385pt (dfrac); XYSIZERS r1 measured a `.`
+%          delimiter as a glyph (29.6247pt)
+% expect:  0 errors; each fraction as wide as its wider part plus a \nulldelimiterspace on each side, absent or `.`, as
+%          TeX (tex.web §748, §706; OD 1508)
+% status:  RED -> GREEN (XYSIZERS)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `plainfrac=26.46912pt.`
+% row:     has `tfrac=26.46912pt.`
+% row:     has `dfrac=32.13849pt.`
+% row:     has `genfrac=26.46912pt.`
+% row:     has `atopdot=26.46912pt.`
+% row:     has `genfracdot=26.46912pt.`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[all]{xy}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+\[\xymatrix{\frac{abcdefghijklmnopqrstuvwxyz}{abcdefghijklmnopqrstuvwxyz}\frac{abcdefghijklmnopqrstuvwxyz}{abcdefghijklmnopqrstuvwxyz} \\ B}\]
+\W{plainfrac}{$\frac{abcdef}{b}$}
+\W{tfrac}{$\tfrac{abcdef}{b}$}
+\W{dfrac}{$\dfrac{abcdef}{b}$}
+\W{genfrac}{$\genfrac{}{}{0pt}{}{abcdef}{b}$}
+\W{atopdot}{${abcdef\atopwithdelims.. b}$}
+\W{genfracdot}{$\genfrac..{0pt}{}{abcdef}{b}$}
+\end{document}

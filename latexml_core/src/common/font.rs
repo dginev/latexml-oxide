@@ -30,6 +30,7 @@ use crate::{
 };
 
 pub mod coverage;
+pub mod delimiter;
 pub mod standard_metrics;
 pub mod tfm;
 
@@ -347,6 +348,128 @@ static MATH_BEARINGS: [[i8; 8]; 8] = [
 // `compute_boxes_size_stack` now uses the per-line baseline threaded from the
 // List's `\baselineskip` property (recorded by S4 in repack_horizontal),
 // which is the faithful #2798 source — not a static font-size→baseline map.)
+
+/// The `MATH_BEARINGS` row of a box's math role (`ID`, an Ord, without one). A function word (`\log`, `\sin`,
+/// `\operatorname{tr}`) is a `\mathop` (plain.tex:1054-1083, amsopn.sty:46 `\qopname`), an Op; one character with a
+/// function role (`\Re`, `\Im`: plain.tex:791 `\mathchardef`) keeps the Ord of no role.
+fn math_atom_type(bx: &Digested) -> usize {
+  match bx.get_property("role").as_deref() {
+    Some(Stored::String(sym)) => arena::with(*sym, |role| match MATH_ATOM_TYPE.get(role) {
+      Some(t) => *t,
+      None if matches!(role, "OPFUNCTION" | "TRIGFUNCTION") && is_word(bx) => 1,
+      None => 0,
+    }),
+    _ => 0,
+  }
+}
+
+/// tex.web §749 `make_op`: a large operator (`\sum`, `\bigcup`: Perl's SUMOP and INTOP, math_common.pool.ltxml:134-200)
+/// is centred on the math axis, `$\sum$` 7.5pt high and 2.5pt deep where cmex's glyph hangs 10pt below the baseline.
+/// Perl's BIGOP (`\forall`, `\neg`) is a TeX Ord. `(w, h, d)` is the glyph's size.
+pub(crate) fn op_char_on_axis(
+  font: &Font,
+  role: &str,
+  text: &str,
+  (w, h, d): (i64, i64, i64),
+) -> (i64, i64, i64) {
+  if !matches!(role, "SUMOP" | "INTOP") || text.chars().nth(1).is_some() {
+    return (w, h, d);
+  }
+  let Some(style) = font.get_mathstyle() else {
+    return (w, h, d);
+  };
+  let k = delimiter::design_scale(font.get_size().unwrap_or_else(defsize), style);
+  let shift =
+    delimiter::half(h - d) - delimiter::mathsy(22, delimiter::math_size_of_style(style), k);
+  (w, h - shift, d + shift)
+}
+
+/// Whether a box is more than one character: a construction, or a character box of several.
+fn is_word(bx: &Digested) -> bool {
+  match bx.data() {
+    DigestedData::TBox(tbox) => {
+      arena::with(tbox.borrow().text, |text| text.chars().nth(1).is_some())
+    },
+    _ => true,
+  }
+}
+
+/// Whether a character box is a math atom spacing applies to: one with a math role or a visible character, where a
+/// space is none (tex.web §764 spaces noads only).
+fn is_atom(bx: &Digested) -> bool {
+  bx.has_property("role")
+    || matches!(bx.data(), DigestedData::TBox(tbox) if arena::with(tbox.borrow().text, |text| !text.trim().is_empty()))
+}
+
+/// The Inner row of `MATH_BEARINGS`: tex.web §762 makes a `\left…\right` an inner noad.
+const INNER_ATOM: usize = 7;
+
+/// Each box's `MATH_BEARINGS` rows toward the atoms before and after it (`None`: no atom), a `\left…\right` Inner,
+/// retyped as tex.web §728-729 does (a Bin in an Ord's place is an Ord) and a `\middle` a Close before, an Open after
+/// (OD 1508). `sizes` are the boxes' sizes.
+fn math_atom_types(
+  boxes: &[&Digested],
+  sizes: &[(i64, i64, i64)],
+  left_right: &[Option<(i64, i64, i64)>],
+) -> Vec<Option<[usize; 2]>> {
+  const BIN: usize = 2;
+  let mut types: Vec<Option<[usize; 2]>> = vec![None; boxes.len()];
+  let mut r: Option<usize> = None;
+  let mut i = 0;
+  while i < boxes.len() {
+    let bx = boxes[i];
+    let triple = left_right.get(i).copied().flatten().is_some() && is_side(bx, "left");
+    let middle = is_side(bx, "middle");
+    // An atom is a character, a construct with a role, a group or a box with a size; glue, kerns and a script (set on
+    // its base, §756) are none.
+    let atom = if triple || middle {
+      true
+    } else if bx.get_property_bool("isSpace")
+      || bx.get_property_bool("isBreak")
+      || matches!(
+        bx.get_property("base").as_deref(),
+        Some(Stored::Digested(_))
+      )
+    {
+      false
+    } else {
+      match bx.data() {
+        DigestedData::TBox(_) => is_atom(bx),
+        DigestedData::List(_) => true,
+        DigestedData::Whatsit(_) => bx.has_property("role") || sizes[i] != (0, 0, 0),
+        _ => false,
+      }
+    };
+    if atom {
+      let [mut t, after] = if triple {
+        [INNER_ATOM; 2]
+      } else if middle {
+        [5, 4]
+      } else {
+        [math_atom_type(bx); 2]
+      };
+      // §728-729, with r_type the previous atom's face toward this one (an Op before the first)
+      let r_type = r.and_then(|r| types[r]).map_or(1, |faces| faces[1]);
+      if t == BIN && matches!(r_type, 1..=4 | 6) {
+        t = 0;
+      } else if matches!(t, 3 | 5 | 6) && r_type == BIN {
+        types[r.unwrap_or_default()] = Some([0; 2]);
+      }
+      let faces = if middle { [t, after] } else { [t; 2] };
+      let last = if triple { i + 2 } else { i };
+      types[i..=last].fill(Some(faces));
+      r = Some(last);
+      i = last;
+    }
+    i += 1;
+  }
+  if let Some(r) = r
+    && types[r] == Some([BIN; 2])
+  {
+    types[r] = Some([0; 2]);
+  }
+  types
+}
 
 /// Global auxiliary for font family lookup
 pub fn lookup_font_family(code: &str) -> Option<&'static Font> { FONT_FAMILY.get(code) }
@@ -993,24 +1116,21 @@ impl Font {
   /// Compute math bearing (inter-atom spacing) between two boxes.
   /// Perl: math_bearing
   pub fn math_bearing(&self, thisbox: &Digested, prevbox: &Digested) -> f64 {
-    let r0 = prevbox
-      .get_property("role")
-      .and_then(|s| match s.into_owned() {
-        Stored::String(sym) => Some(arena::with(sym, |s| s.to_string())),
-        _ => None,
-      })
-      .unwrap_or_else(|| "ID".to_string());
-    let r1 = thisbox
-      .get_property("role")
-      .and_then(|s| match s.into_owned() {
-        Stored::String(sym) => Some(arena::with(sym, |s| s.to_string())),
-        _ => None,
-      })
-      .unwrap_or_else(|| "ID".to_string());
-    let t0 = *MATH_ATOM_TYPE.get(r0.as_str()).unwrap_or(&0);
-    let t1 = *MATH_ATOM_TYPE.get(r1.as_str()).unwrap_or(&0);
+    self.math_bearing_of_types(math_atom_type(prevbox), math_atom_type(thisbox), thisbox)
+  }
+
+  /// [`Self::math_bearing`] between atoms of types `t0` and `t1` (the rows of `MATH_BEARINGS`; 7 is Inner), in the
+  /// style of `thisbox`.
+  fn math_bearing_of_types(&self, t0: usize, t1: usize, thisbox: &Digested) -> f64 {
     let bearing = MATH_BEARINGS[t0][t1];
-    let style = self
+    // The style and mu of the atoms themselves, where the list's font may be the formula's (tex.web §764 leaves the
+    // medium and thick spaces out of `$\scriptstyle j-1$`; 1409.1881).
+    let font = thisbox.get_font().ok().flatten();
+    let font = font
+      .as_deref()
+      .filter(|font| font.mathstyle.is_some())
+      .unwrap_or(self);
+    let style = font
       .get_mathstyle()
       .map(|s| s.to_string())
       .unwrap_or_else(|| "text".to_string());
@@ -1032,7 +1152,8 @@ impl Font {
       //                 = kround((skip/UNITY) * MUWidth)
       // The raw skip is in mu*UNITY units; convert to sp via MUWidth.
       let skip = val.value_of();
-      let mu_width = self.get_mu_width() as f64;
+      // TeX's mu is the symbol font's, not the atom font's (`\varPsi`'s cmti; 1.70pt where TeX's thin space is 1.67pt).
+      let mu_width = font.math_mu_width() as f64;
       return (skip as f64 / UNITY_F64 * mu_width).trunc();
     }
     0.0
@@ -1696,6 +1817,17 @@ impl Font {
     (size * m.emwidth / 18.0).trunc() as i64
   }
 
+  /// TeX's math unit in this font's math style, in sp: the symbol font's quad over 18 at the style's size (tex.web
+  /// §716 `math_quad`; a script style's cmsy7, not the text's em); [`Self::get_mu_width`] without the TFM.
+  pub fn math_mu_width(&self) -> i64 {
+    let style = self.get_mathstyle().map_or("text", |s| s.as_ref());
+    let k = delimiter::design_scale(self.get_size().unwrap_or_else(defsize), style);
+    match delimiter::mathsy(6, delimiter::math_size_of_style(style), k) {
+      quad if quad > 0 => quad / 18,
+      _ => self.get_mu_width(),
+    }
+  }
+
   pub fn compute_string_size(
     &self,
     text: &str,
@@ -1726,6 +1858,13 @@ impl Font {
     let mut ch_buf = [0u8; 4];
     let mut kern_buf = [0u8; 8];
     while let Some(ch) = chars_iter.next() {
+      if self.mathstyle.is_some()
+        && let Some((cw, chh, cd)) = self.symbol_font_char(ch)
+      {
+        w += cw;
+        (h, d) = (max(h, chh), max(d, cd));
+        continue;
+      }
       let metric = self.get_metric(Some(ch));
       let ch_key = ch.encode_utf8(&mut ch_buf);
       let entry_opt = metric.sizes.get(ch_key);
@@ -1757,6 +1896,19 @@ impl Font {
       w = 1;
     }
     (Dimension::new(w), Dimension::new(h), Dimension::new(d))
+  }
+
+  /// The size of a math character TeX takes from the symbol font (family 2, cmsy) by its `\mathcode`: fontmath.ltx's
+  /// `-` is `"2200`, cmsy's minus, 7.78pt where the text hyphen is 3.33pt (1409.1881's `2^{j-1}`).
+  fn symbol_font_char(&self, ch: char) -> Option<(i64, i64, i64)> {
+    let mut buf = [0u8; 4];
+    let code = u32::from(lookup_mathcode(ch.encode_utf8(&mut buf))?);
+    if code >> 12 == 8 || (code >> 8) & 15 != 2 {
+      return None;
+    }
+    let style = self.get_mathstyle().map_or("text", |s| s.as_ref());
+    let k = delimiter::design_scale(self.get_size().unwrap_or_else(defsize), style);
+    delimiter::math_char_dims(2, code & 255, delimiter::math_size_of_style(style), k)
   }
 
   /// Get nominal width, height base ?
@@ -2078,8 +2230,23 @@ impl Font {
     // Perl L711: my $size = int($self->getSize || DEFSIZE() || 10);
     let size = self.get_size().unwrap_or_else(defsize) as i64;
     let (mut wd, mut ht, mut dp): (f64, i64, i64) = (0.0, 0, 0);
-    for bx in boxes {
-      let (w, h, d) = self.compute_boxes_size_box(bx)?;
+    let left_right = Self::left_right_sizes(boxes)?;
+    let sizes = boxes
+      .iter()
+      .enumerate()
+      .map(|(i, bx)| match left_right.get(i).copied().flatten() {
+        Some(size) => Ok(size),
+        None => self.compute_boxes_size_box(bx),
+      })
+      .collect::<Result<Vec<_>>>()?;
+    let types = if self.get_family().is_some_and(|family| family == "math") {
+      math_atom_types(boxes, &sizes, &left_right)
+    } else {
+      vec![None; boxes.len()]
+    };
+    let mut prev_atom: Option<usize> = None;
+    for (i, bx) in boxes.iter().enumerate() {
+      let (w, h, d) = sizes[i];
       // Perl L716-721: Check for possible line-break points
       if bx.get_property_bool("isBreak") {
         // Perl: vertical space (isBreak + isVerticalSpace) contributes height
@@ -2146,6 +2313,19 @@ impl Font {
       // Perl L729-741: Else accumulate into "word"
       else {
         wd += w as f64;
+        // The space between this atom and the one before, glue and kerns between left out (tex.web §761-764), where
+        // Perl's math bearing (L738-739) spaces two characters only: `,\frac` (2111.02249), `\arcsin\left(` (1409.1881).
+        if let Some(j) = prev_atom
+          && let (Some([_, t0]), Some([t1, _])) = (types[j], types[i])
+        {
+          let is_lr = |k: usize, side: &str| {
+            left_right.get(k).copied().flatten().is_some() && is_side(boxes[k], side)
+          };
+          // (not inside one `\left…\right`)
+          if !is_lr(j, "left") && !is_lr(i, "right") {
+            wd += self.math_bearing_of_types(t0, t1, bx);
+          }
+        }
         ht = max(ht, h);
         dp = max(dp, d);
         // Perl L734-741: Kern HACK for lists of individual Box's
@@ -2156,12 +2336,6 @@ impl Font {
           let prevchar = pb.get_string()?.chars().last();
           let curchar = bx.get_string()?.chars().next();
           let metric = self.get_metric(curchar);
-          // Perl L738-739: math bearing
-          if let Some(family) = self.get_family()
-            && family == "math"
-          {
-            wd += self.math_bearing(bx, pb);
-          }
           // Perl L740-741: kerning
           if let Some(prevc) = prevchar
             && let Some(curc) = curchar
@@ -2175,12 +2349,64 @@ impl Font {
       }
       // Perl L743: $prevbox = $box
       prevbox = Some(bx);
+      if types.get(i).copied().flatten().is_some() {
+        prev_atom = Some(i);
+      } else if bx.get_property_bool("isBreak") {
+        prev_atom = None;
+      }
     }
     // Perl L744-745: be sure to get last bit
     if wd != 0.0 || ht != 0 || dp != 0 || prevspace != 0.0 {
       words.push([prevspace, wd, ht as f64, dp as f64]);
     }
     Ok(words)
+  }
+
+  /// The sizes of each `\left…\right` in a math list, as tex.web §762 `make_left_right` sets them: the
+  /// `\left`, the group it opens and its `\right`, each delimiter grown by §706 `var_delimiter` to the group's height
+  /// and depth (its `\middle`s left out, then grown alike). `None` for every other box; Perl sizes a delimiter as
+  /// its glyph. Witnesses 2111.02249, 1409.1881 (a tikz node around one).
+  fn left_right_sizes(boxes: &[&Digested]) -> Result<Vec<Option<(i64, i64, i64)>>> {
+    let side = |bx: &Digested| bx.get_property_string("left_right");
+    if !boxes.iter().any(|bx| side(bx) == "left") {
+      return Ok(Vec::new());
+    }
+    let mut sizes = vec![None; boxes.len()];
+    for i in 0..boxes.len().saturating_sub(2) {
+      let (left, group, right) = (boxes[i], boxes[i + 1], boxes[i + 2]);
+      if side(left) != "left" || side(right) != "right" {
+        continue;
+      }
+      let items = group
+        .get_body()?
+        .map(|body| body.unlist())
+        .unwrap_or_default();
+      let (middles, others): (Vec<&Digested>, Vec<&Digested>) =
+        items.iter().partition(|bx| side(bx) == "middle");
+      let (w, h, d, ..) = group.clone().get_size(None)?;
+      let (mut w, mut h, mut d) = (w.value_of(), h.value_of(), d.value_of());
+      if !middles.is_empty() {
+        (h, d) = (0, 0);
+        for bx in others {
+          let (_, bh, bd, ..) = bx.clone().get_size(None)?;
+          (h, d) = (max(h, bh.value_of()), max(d, bd.value_of()));
+        }
+      }
+      let (max_h, max_d) = (h, d);
+      let mut size_of = |bx: &Digested| -> Result<(i64, i64, i64)> {
+        let size = delimiter_size(bx, max_h, max_d)?;
+        (h, d) = (max(h, size.1), max(d, size.2));
+        Ok(size)
+      };
+      sizes[i] = Some(size_of(left)?);
+      sizes[i + 2] = Some(size_of(right)?);
+      for middle in middles {
+        let (glyph_w, ..) = middle.clone().get_size(None)?;
+        w += size_of(middle)?.0 - glyph_w.value_of();
+      }
+      sizes[i + 1] = Some((w, h, d));
+    }
+    Ok(sizes)
   }
 
   /// Perl #2798: collect_lines — break words into lines per `wrapwidth` (if any)
@@ -2290,6 +2516,58 @@ impl Font {
       },
     };
     (wd, ht, dp)
+  }
+}
+
+/// Whether `bx` is a `\left`, `\middle` or `\right` (`side`) in math.
+fn is_side(bx: &Digested, side: &str) -> bool { bx.get_property_string("left_right") == side }
+
+/// A `\left`/`\middle`/`\right` delimiter `bx` around a subformula `max_h` high and `max_d` deep, as tex.web §762
+/// sizes it: its `delcode` (see [`delimiter::delimiter_code`]) at the target height, `\nulldelimiterspace` wide for
+/// the null delimiter. One with no code, or whose fonts' TFMs are missing, keeps its glyph's size.
+fn delimiter_size(bx: &Digested, max_h: i64, max_d: i64) -> Result<(i64, i64, i64)> {
+  let register = |cs: &str| {
+    lookup_definition(&T_CS!(cs))
+      .ok()
+      .flatten()
+      .and_then(|def| def.value_of(Vec::new()))
+      .map(|v| v.value_of())
+  };
+  let code = match bx.get_property("delcode").as_deref() {
+    Some(Stored::Int(code)) => Some(*code as u32),
+    _ if bx.get_property_bool("hint") => Some(0),
+    _ => None,
+  };
+  let font = bx.get_font()?;
+  let style = font
+    .as_deref()
+    .and_then(Font::get_mathstyle)
+    .map_or("text", |s| s.as_ref());
+  let size = delimiter::math_size_of_style(style);
+  let k = delimiter::design_scale(
+    font
+      .as_deref()
+      .and_then(Font::get_size)
+      .unwrap_or_else(defsize),
+    style,
+  );
+  let glyph = || -> Result<(i64, i64, i64)> {
+    let (w, h, d, ..) = bx.clone().get_size(None)?;
+    Ok((w.value_of(), h.value_of(), d.value_of()))
+  };
+  let Some(code) = code else {
+    return glyph();
+  };
+  if code == 0 {
+    let axis = delimiter::mathsy(22, size, k);
+    return Ok((register("\\nulldelimiterspace").unwrap_or(0), axis, -axis));
+  }
+  let factor = register("\\delimiterfactor").unwrap_or(901);
+  let shortfall = register("\\delimitershortfall").unwrap_or(5 * UNITY);
+  let v = delimiter::left_right_target(max_h, max_d, size, k, factor, shortfall);
+  match delimiter::var_delimiter(code, size, v, k) {
+    Some(size) => Ok(size),
+    None => glyph(),
   }
 }
 

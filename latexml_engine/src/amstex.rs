@@ -518,6 +518,8 @@ LoadDefinitions!({
       <ltx:XMTok meaning='divide' role='FRACOP' mathstyle='#mathstyle'/>\
       <ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg>\
       </ltx:XMApp>",
+    // Perl AmSTeX.pool.ltxml:264 fracSizer, plus TeX's null delimiters (OD 1508).
+    sizer => crate::tex_math::frac_sizer_of(1, 2, None),
     properties => {
       let ms = lookup_font()
         .and_then(|f| f.get_mathstyle().map(|s| s.to_string()));

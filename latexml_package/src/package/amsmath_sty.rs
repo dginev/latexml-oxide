@@ -763,8 +763,23 @@ LoadDefinitions!({
   // (witnesses 2603.03017, 2605.00529, 2608.02769).
   latexml_engine::latex_constructs::define_amsmath_tmspace_commands()?;
 
-  // Perl: \mspace{MuDimension} — we use {} since MuDimension param type isn't implemented
-  DefConstructor!("\\mspace{}", "<ltx:XMHint name='mspace' width='#1'/>");
+  // amsmath.sty:178 `\mspace#1{\mskip#1\relax}` reads a mu glue (Perl's MuDimension, amsmath.sty.ltxml:834, drops
+  // `plus 1mu`); its box is the glue's width in the style's math unit (tex.web §716), where Perl's sizer gives 0 and
+  // the default one measured the text "1.5mu" (witness 2506.12681; OD 1512).
+  DefConstructor!("\\mspace{MuGlue}", "<ltx:XMHint name='mspace' width='#1'/>",
+  after_digest => sub[whatsit] {
+    let skip = match whatsit.get_arg(1).map(|arg| arg.data()) {
+      Some(DigestedData::RegisterValue(RegisterValue::MuGlue(mu))) => Some(mu.skip),
+      _ => None,
+    };
+    if let Some(skip) = skip {
+      let unit = lookup_font().map_or(0, |font| font.math_mu_width());
+      let width = Dimension::new(font::delimiter::mu_mult(skip, unit));
+      whatsit.set_property("width", Stored::Dimension(width));
+      whatsit.set_property("height", Stored::Dimension(Dimension::default()));
+      whatsit.set_property("depth", Stored::Dimension(Dimension::default()));
+    }
+  });
 
   // Real amsmath defines `\tmspace#1#2#3` as
   //   \def\tmspace#1#2#3{\ifmmode\mskip#1#2\else\kern#1#3\fi}
@@ -1027,11 +1042,14 @@ LoadDefinitions!({
   // Section 4.11.1 The \frac, \dfrac, and \tfrac commands
   DefConstructor!(
     "\\tfrac ScriptStyle ScriptStyle",
-    r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='text'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='text'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    // Perl amsmath.sty.ltxml:997, 1003 (`\dfrac`), 1072 (`\lx@@genfrac`): fracSizer, plus TeX's delimiters (OD 1508).
+    sizer => latexml_engine::tex_math::frac_sizer_of(1, 2, Some("text"))
   );
   DefConstructor!(
     "\\dfrac TextStyle TextStyle",
-    r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='display'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###
+    r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='display'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    sizer => latexml_engine::tex_math::frac_sizer_of(1, 2, Some("display"))
   );
 
   //======================================================================
@@ -1109,6 +1127,7 @@ LoadDefinitions!({
     // The false branch of both conditionals is empty "()" — NOT a duplicate fraction.
     r###"?#needXMDual(<ltx:XMDual><ltx:XMApp><ltx:XMRef _xmkey='#xmkey0'/><ltx:XMRef _xmkey='#xmkey1'/><ltx:XMRef _xmkey='#xmkey2'/></ltx:XMApp><ltx:XMWrap>#open)()<ltx:XMApp><ltx:XMTok _xmkey='#xmkey0' role='#role' meaning='#meaning' mathstyle='#mathstyle' thickness='#thickness'/><ltx:XMArg _xmkey='#xmkey1'>#top</ltx:XMArg><ltx:XMArg _xmkey='#xmkey2'>#bottom</ltx:XMArg></ltx:XMApp>?#needXMDual(#close</ltx:XMWrap></ltx:XMDual>)()"###,
     alias => "\\genfrac",
+    sizer => latexml_engine::tex_math::frac_sizer_of_properties("open", "close"),
     after_digest => sub[whatsit] {
       // Clone args upfront to avoid borrow conflicts with set_property
       let open = whatsit.get_arg(1).cloned();

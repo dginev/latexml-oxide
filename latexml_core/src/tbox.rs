@@ -8,7 +8,7 @@ use crate::{
     arena::{self, SymHashMap as HashMap, SymStr},
     dimension::Dimension,
     error::*,
-    font::Font,
+    font::{self, Font},
     locator::Locator,
     object::Object,
     store::Stored,
@@ -338,17 +338,22 @@ impl BoxOps for Tbox {
         if let Some(Stored::Int(code)) = self.properties.get("tfm_code")
           && let Some(tfm) = self.font.measuring_tfm()
         {
-          let at = (self
-            .font
-            .get_size()
-            .unwrap_or_else(crate::common::font::defsize)
-            * 65536.0)
-            .round() as i64;
+          let at = (self.font.get_size().unwrap_or_else(font::defsize) * 65536.0).round() as i64;
           if let Some((w, h, d)) = tfm.char_dims(*code as u32, at) {
             return Ok((Dimension(w), Dimension(h), Dimension(d)));
           }
         }
-        Ok(self.font.compute_string_size(&self.get_string()?, options))
+        let (w, h, d) = self.font.compute_string_size(&self.get_string()?, options);
+        if let Some(Stored::String(role)) = self.properties.get("role") {
+          let size = (w.0, h.0, d.0);
+          let (w, h, d) = arena::with(*role, |role| {
+            arena::with(self.text, |text| {
+              font::op_char_on_axis(&self.font, role, text, size)
+            })
+          });
+          return Ok((Dimension(w), Dimension(h), Dimension(d)));
+        }
+        Ok((w, h, d))
       },
     }
   }

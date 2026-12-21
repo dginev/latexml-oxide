@@ -1,0 +1,34 @@
+% witness: 2506.12681 (6 E on main): ten `a\mspace{1.5mu}` in one xymatrix entry; the entry measured the text "1.5mu"
+%          (~29pt each), the column passed 321.68pt and xymatrix.tex:206-211 overflowed a dimen
+% oracle:  pdflatex (TL 2025) 0 errors; widths as the rows say (amsmath.sty:178 `\mskip#1\relax`, tex.web §716: the mu
+%          is the style's cmsy quad / 18)
+% engines: rust 6ee4deea28d = `\mspace{}` measured its argument's letters (mspace 38.5267pt, 2 `Error:expected:<dimen>`
+%          in the xymatrix); Perl `\mspace{MuDimension}` (amsmath.sty.ltxml:834), sized 0 (9.57755pt)
+% expect:  0 errors; each box as wide as pdflatex's, `\mspace{1.5mu}` kept in `tex=` and as the padding (OD 1512)
+% status:  RED -> GREEN (MSPACEWIDTH)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `mspace=10.41086pt.`
+% row:     has `script=16.04874pt.`
+% row:     has `scriptscript=14.39993pt.`
+% row:     has `negative=7.91092pt.`
+% row:     has `register=12.35526pt.`
+% row:     has `stretch=10.68863pt.`
+% row:     has `tex="a\mspace{1.5mu}b" text="a * b"`
+% row:     has `<XMTok font="italic" role="UNKNOWN" rpadding="0.8pt">a</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[all]{xy}
+\def\W#1#2{\setbox0\hbox{#2}\par #1=\the\wd0.}
+\begin{document}
+$\xymatrix{a\mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a
+ \mspace{1.5mu}a\mspace{1.5mu}a\mspace{1.5mu}a\ar[d]\\ b}$ $a\mspace{1.5mu}b$
+\W{mspace}{$a\mspace{1.5mu}b$}
+\W{script}{$\scriptstyle a\mspace{18mu}b$}
+\W{scriptscript}{$\scriptscriptstyle a\mspace{18mu}b$}
+\W{negative}{$a\mspace{-3mu}b$}
+\W{register}{$a\mspace{\thickmuskip}b$}
+\W{stretch}{$a\mspace{2mu plus 1mu}b$}
+\end{document}
