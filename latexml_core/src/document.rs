@@ -4547,13 +4547,24 @@ impl Document {
         // A sectioning unit inside a list item or a float body is not lenient here: it opens an
         // `ltx:inline-sectional-block` (the bridges below; rulings 2026-10-06, 2026-10-09; OD #189).
         let is_sectioning_unit = is_lenient_sectioning_unit(qsym);
+        // A display unit after a run-in `\paragraph` in an abstract ends that paragraph, as `\@startsection` does, and
+        // opens the abstract's block below.
+        if is_sectioning_unit
+          && !arena::with(qsym, is_run_in_unit_name)
+          && let Some(run_in) = run_in_unit_in_abstract(&self.node)
+        {
+          self.close_node_internal(&run_in)?;
+          return self.find_insertion_point_in(qsym, None, in_place);
+        }
         // Container is either a frontmatter block (abstract/acknowledgements,
         // Block.model — no sectioning units) OR another sectioning unit that
         // can't hold it (a 2nd `\paragraph` nests inside the 1st when the
         // enclosing abstract can't auto-close to a section level). Perl's
         // builder produces exactly this nested `<ltx:paragraph><ltx:paragraph>`
         // shape inside `<ltx:abstract>` without erroring (2311.06870: Perl 0).
-        let is_lenient_container = cur_str == "ltx:abstract"
+        // A display unit (`\section`..`\subsubsection`) meeting the abstract itself opens a block instead (the bridges).
+        let is_lenient_container = (cur_str == "ltx:abstract"
+          && arena::with(qsym, is_run_in_unit_name))
           || cur_str == "ltx:acknowledgements"
           || cur_str == "ltx:paragraph"
           || cur_str == "ltx:subparagraph";
@@ -4673,6 +4684,19 @@ impl Document {
             applies:  |cur, qsym| {
               matches!(cur, "ltx:figure" | "ltx:table" | "ltx:float")
                 && is_sectioning_unit_name(qsym)
+            },
+            attrs:    &[],
+            holder:   |_| true,
+            close_up: false,
+            in_place: false,
+          },
+          // …and a display unit meeting an abstract from a group in it (`{\bfseries\section*{Abstract}}`, IEEEtran's
+          // shape; it does not end the abstract, sect05.rs `frontmatter_body_nested`): the block a `{center}` there gets
+          // (2509.16361). A run-in `\paragraph` goes in as it is (above, 2311.06870). OD #189.
+          AutoOpenBridge {
+            chain:    &["ltx:inline-sectional-block"],
+            applies:  |cur, qsym| {
+              cur == "ltx:abstract" && is_sectioning_unit_name(qsym) && !is_run_in_unit_name(qsym)
             },
             attrs:    &[],
             holder:   |_| true,
@@ -9378,6 +9402,22 @@ fn holds_in_quote_block(node: &Node, qsym: SymStr) -> bool {
 /// Whether `qname` is a run-in sectioning unit, `\paragraph` or `\subparagraph`, by name.
 fn is_run_in_unit_name(qname: &str) -> bool {
   matches!(qname, "ltx:paragraph" | "ltx:subparagraph")
+}
+
+/// The run-in unit an abstract holds directly, reached from `node` through auto-closable elements: a display unit
+/// arriving there closes it (`Document::find_insertion_point_in`).
+fn run_in_unit_in_abstract(node: &Node) -> Option<Node> {
+  let mut cur = node.clone();
+  while cur.get_type() == Some(NodeType::ElementNode) && can_auto_close(&cur) {
+    let parent = cur.get_parent()?;
+    if with_node_qname(&cur, is_run_in_unit_name)
+      && with_node_qname(&parent, |q| q == "ltx:abstract")
+    {
+      return Some(cur);
+    }
+    cur = parent;
+  }
+  None
 }
 
 /// A `\trivlist`'s list (`_trivlist`, latex_constructs sect06.rs): ended by its `\endtrivlist` or at its group's
