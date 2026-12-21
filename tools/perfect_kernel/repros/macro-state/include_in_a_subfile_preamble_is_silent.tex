@@ -1,0 +1,29 @@
+% witness: none (the sub-preamble sibling of include_in_the_preamble_reads_the_name_as_given.tex, 2506.15424)
+% oracle:  pdflatex 0 `!`, no LaTeX warning: subfiles.sty skips the subfile's preamble, so its `\include` never runs
+%          ("Sub body not run.")
+% engines: rust MAIN1407 0 warnings (ours runs a subfile's preamble, `inPreamble` set, subfiles_sty.rs `\documentclass`;
+%          `\include` reads `incsubdefs.tex`); NOROOTEASY round 0 = 1 warning ("\include should only be used after
+%          \begin{document}"): the sub-preamble took the preamble branch
+% expect:  0 errors, 0 warnings; the document branch, as MAIN1407 (the sub-preamble's definition used)
+% status:  RED (NOROOTEASY ecd257a1f5c) -> GREEN (NOROOTEASY round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.2">Sub body SUBDEFS RAN.</p>`
+\begin{filecontents*}[overwrite]{incsub.tex}
+\documentclass[main]{subfiles}
+\include{incsubdefs}
+\begin{document}
+Sub body \subdefsran.
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{incsubdefs.tex}
+\renewcommand\subdefsran{SUBDEFS RAN}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{subfiles}
+\newcommand\subdefsran{not run}
+\begin{document}
+Main start.
+\subfile{incsub}
+\end{document}

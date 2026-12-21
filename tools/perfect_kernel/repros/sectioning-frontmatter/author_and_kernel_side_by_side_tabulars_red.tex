@@ -1,0 +1,19 @@
+% mechanism: the kernel `\author` with ismir's `\twoauthors` value: `\makebox{\hfill tabular \hfill tabular \hfill}` is
+%   LaTeX's `\and` (latex.ltx:17219-17222), but only the raw `\@author` hand-off splits it (`split_side_by_side_tabulars`);
+%   the author reader's separator events do not (row AUTHANDREADER)
+% witness: synthetic (review of AUTHGDEF, p3/k2.tex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: two columns "Beta Author / Gamma University / beta@gamma.edu"
+%   and "Delta Writer / Epsilon Institute / delta@epsilon.org"
+% engines: rust MAIN1407 = AUTHGDEF r1: 1 creator Beta Author holding both affiliations and emails, "Delta Writer" a note,
+%   1 Warning; Perl 0.8.8 not run
+% expect:  two creators, Beta Author (Gamma University, beta@gamma.edu) and Delta Writer (Epsilon Institute,
+%   delta@epsilon.org); 0 errors, 0 warnings
+% status:  RED (MAIN1407, AUTHGDEF r1; row AUTHANDREADER)
+% preload: ar5iv.sty
+\documentclass{article}
+\title{Alpha Title}
+\author{\makebox[\textwidth]{\hfill\begin{tabular}{@{}c@{}}{\bf Beta Author}\\Gamma University\\ {\tt beta@gamma.edu}\end{tabular}\hfill\begin{tabular}{@{}c@{}}{\bf Delta Writer}\\Epsilon Institute\\ {\tt delta@epsilon.org}\relax\end{tabular}\hfill}}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

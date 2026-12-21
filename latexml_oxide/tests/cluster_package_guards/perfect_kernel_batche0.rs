@@ -2056,12 +2056,15 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // counted for, `store_structure_setters` — the raw file's own definition, jaums.cls:450-470, not the document's —, and
   // `api_branch`'s test for the call of an `[optional]{mandatory}` setter, `\lx@class@contact@optional`, our own macro,
   // whose decision adds the class's empty-line call instead)
-  // (REGTAILFM, 545 -> 554: `store_printer_definition` reads the raw class's own code, as `class_body_definition`
+  // (AUTHGDEF, 545 -> 558: a raw `\@author` handed to the author reader reads the class code's shape before the reader
+  // runs — top-level `\begin{tabular}`/`\end{tabular}` parted only by horizontal space are LaTeX's `\and`, latex.ltx:17219-17222,
+  // ismir.sty `\twoauthors` — `split_side_by_side_tabulars`, `horizontal_gap_end`; a debt, row AUTHANDREADER)
+  // (REGTAILFM, 558 -> 567: `store_printer_definition` reads the raw class's own code, as `class_body_definition`
   // does: where its title-page code reads a rerouted contact store and calls the macro printing it, and the token
   // registers a setter's class copy assigns — cccconf.cls:119-122, :165-168's `\email`; OD #647)
-  // (REGTAILFM r1, 554 -> 559: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
+  // (REGTAILFM r1, 567 -> 572: `scoped_definition_of` reads the same class code's group braces and `\global`/`\gdef`/
   // `\xdef`, so a definition counts only where TeX keeps it in force at the read, tex.web §282, §1214)
-  ("frontmatter_stores", 559),
+  ("frontmatter_stores", 572),
   ("gretsi_cls.rs", 14),
   // (CR10a, 119 -> 128: the class's author body is read as tokens before it is digested, as `author_block_body` reads it —
   // a names block nested in another's spliced in (`unnested_name_blocks`, 1511.03982), the alias `\authorblockN`'s grades,

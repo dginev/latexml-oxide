@@ -1,0 +1,28 @@
+% witness: 2506.15424 (`\include{PSM13.lhs}` in the preamble: a literate-Haskell file of definitions)
+% oracle:  pdflatex 0 `!`; "\include should only be used after \begin{document}" once; "Defined in the preamble
+%          include." then "Body chapter text." (pages apart); the body's `\include{incpre.lhs}` left out by
+%          `\includeonly` (latex.ltx:9590-9633: before `\begin{document}` `\include` inputs the name as given,
+%          `\includeonly` unread; after it `#1.tex`, `\includeonly` read)
+% engines: rust MAIN1407 and Perl 0.8.8 = 1 error (undefined `\preambledefined`), 0 warnings: their `\include` applies
+%          `\includeonly` in the preamble (KNOWN_PERL_ERRORS 1507); MAIN1407's also appends `.tex` there, so on
+%          2506.15424 "No file PSM13.lhs.tex." and the whole paper lost (Fatal: no root element)
+% expect:  1 warning (LaTeX's), 0 errors; the preamble include's definition used, the body include read
+% status:  RED (MAIN1407) -> GREEN (NOROOTEASY)
+% preload: ar5iv.sty
+% guard:   perfect_kernel_batchnorooteasy::include_in_the_preamble_warns_as_latex (the warning's text pinned, which
+%          a row cannot read)
+\begin{filecontents*}[overwrite]{incpre.lhs}
+\newcommand\preambledefined{Defined in the preamble include.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{incprebody.tex}
+Body chapter text.
+\end{filecontents*}
+\documentclass{article}
+\includeonly{incprebody}
+\include{incpre.lhs}
+\begin{document}
+\preambledefined
+
+\include{incprebody}
+\include{incpre.lhs}
+\end{document}

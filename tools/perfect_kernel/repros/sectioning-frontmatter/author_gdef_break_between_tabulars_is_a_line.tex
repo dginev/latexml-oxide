@@ -1,0 +1,22 @@
+% mechanism: a forced line break between two top-level tabulars of a raw `\@author` sets the second below the first: lines
+%   of one author block, as `\\` writes them (latex.ltx:9264-9268 `\@gnewline` is `\hfil\break`), no `\and`; the gap
+%   reader takes horizontal space only (`frontmatter_stores.rs` `HORIZONTAL_SPACE`, `split_side_by_side_tabulars`)
+% witness: synthetic (review of AUTHGDEF, p2/vshare.tex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author  Delta Writer" over "Gamma University / Zeta City"
+% engines: rust MAIN1407: no creator, 1 Warning; AUTHGDEF d2dd210a1c2: 3 creators ("Gamma University" a person)
+% expect:  0 errors, 0 warnings; Beta Author and Delta Writer, each with the affiliation "Gamma University Zeta City"
+% status:  GREEN (AUTHGDEF r1: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\@author\par}\end{center}\par\vskip 2em}
+\def\setauthor#1#2{\gdef\@author{\begin{tabular}{c}{\bf #1}\end{tabular}\break\begin{tabular}{c}#2\end{tabular}}}
+\makeatother
+\title{Alpha Title}
+\setauthor{Beta Author \hspace{1cm} Delta Writer}{Gamma University\\ Zeta City}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

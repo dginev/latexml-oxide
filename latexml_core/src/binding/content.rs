@@ -2741,7 +2741,7 @@ fn read_raw_already(pathname: &str) -> bool {
 }
 
 /// The files read raw as definitions in this conversion (`RAW_READ_PATHS`), canonical: the title-page check reads
-/// those of the document's own directory for the words the author wrote (latexml_engine
+/// them for the words the author wrote and the words a loaded class or package writes (latexml_engine
 /// `base_utilities::frontmatter::title_page_check`). Rust-only.
 pub fn raw_read_paths() -> Vec<String> {
   RAW_READ_PATHS.with(|paths| paths.borrow().iter().cloned().collect())

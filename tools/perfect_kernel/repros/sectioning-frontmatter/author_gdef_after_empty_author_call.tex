@@ -1,0 +1,21 @@
+% mechanism: a kernel `\author{}` and then a raw `\gdef\@author`: the empty call leaves a creator of no name, which the output
+%   drops, so the raw value the title page prints is the authors (`note_raw_author`'s `creator_name_words` gate)
+% witness: synthetic (template placeholder `\author{}`)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author"
+% engines: rust MAIN1407: 0 errors, unclaimed 2 words, no creator; Perl 0.8.8: no creator, silent
+% expect:  0 errors, 0 warnings; one creator Beta Author
+% status:  RED (MAIN1407) -> GREEN (AUTHGDEF: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+
+\makeatother
+\title{Alpha Title}
+\author{}\makeatletter\gdef\@author{Beta Author}\makeatother
+\begin{document}
+\maketitle
+Body text.
+\end{document}

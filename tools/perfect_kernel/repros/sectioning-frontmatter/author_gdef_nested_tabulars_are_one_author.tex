@@ -1,0 +1,21 @@
+% mechanism: tabulars side by side INSIDE the author's tabular are no author separator: only top-level ones are (`\and` parts
+%   the title page's own tabular, latex.ltx:17219-17222)
+% witness: synthetic (the splitter's nesting edge)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Beta Author / Gamma University"
+% engines: rust MAIN1407: 0 errors, unclaimed words, no creator; Perl 0.8.8: not run (same path as the multauthor row)
+% expect:  0 errors, 0 warnings; one creator Beta Author, affiliation Gamma University
+% status:  RED (MAIN1407) -> GREEN (AUTHGDEF: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+\def\oneauthor#1{\gdef\@author{\begin{tabular}[t]{c}#1\end{tabular}}}
+\makeatother
+\title{Alpha Title}
+\oneauthor{Beta Author\\\begin{tabular}{c}Gamma\end{tabular}\hfill\begin{tabular}{c}University\end{tabular}}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

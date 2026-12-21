@@ -470,6 +470,9 @@ mod perfect_kernel_batchamsthmmarkup;
 /// ARYDSHLN: arydshln's dashed rules are each border side's, drawn dashed in the HTML (upstream PR 2889); OD #1025.
 mod perfect_kernel_batcharydshln;
 mod perfect_kernel_batchaut1;
+/// AUTHGDEF: a raw `\@author` the title page prints, with no `\author` call, is the document's authors; side-by-side
+/// tabulars in it are LaTeX's `\and`.
+mod perfect_kernel_batchauthgdef;
 /// AUTOREFSELF: an autoref name whose definition names itself is not run at its targets; a reference printing it errs
 /// once.
 mod perfect_kernel_batchautorefself;
@@ -898,6 +901,8 @@ mod perfect_kernel_batchnewenvcompat;
 /// NEXT397: `\astroncite` under the locked `\cite`, aipproc's `\affiliationmark`, elsart.sty's switches, `\verb` in an arg.
 mod perfect_kernel_batchnext397;
 mod perfect_kernel_batchnl1;
+/// NOROOTEASY: `\include` before `\begin{document}` warns as LaTeX and inputs the name as given.
+mod perfect_kernel_batchnorooteasy;
 /// NOTCANCEL: math_common's `\not` rewrite moves its operand (Perl appendChild), so one pass rewrites every nested `\not`.
 mod perfect_kernel_batchnotcancel;
 /// NULLDELIM: TeX's null delimiter prints nothing — the fence retry's empty token leaves the parsed tree (OXIDIZED_DESIGN_MATH #22).

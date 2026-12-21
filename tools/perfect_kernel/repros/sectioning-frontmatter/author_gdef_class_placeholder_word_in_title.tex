@@ -1,0 +1,22 @@
+% mechanism: a class's own default `\@author` (a double-blind placeholder) printed by its `\@maketitle`, with no `\author`
+%   call, is not handed on although the document writes "Review" in its title: each word of the value is also the
+%   loaded package's (title_page_check.rs `document_writes_a_word_of`), the placeholder ruling pending
+% witness: synthetic (review of AUTHGDEF r1, p/ph_title.tex)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: "Anonymous Authors / Paper under double-blind review"
+% engines: rust MAIN1407: no creator, `Info:frontmatter:class_text`; AUTHGDEF r1 31b44762581: creator "Anonymous Authors"
+% expect:  0 errors, 0 warnings, no creator; `Info:frontmatter:class_text` as on MAIN1407
+% status:  RED (AUTHGDEF r1) -> GREEN (AUTHGDEF r2: perfect_kernel_batchauthgdef::raw_author_rows)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{anonauthgdef.sty}
+\def\@author{Anonymous Authors\\ Paper under double-blind review}
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\endgroup\let\maketitle\relax}
+\def\@maketitle{\newpage\null\begin{center}{\Large\bf\@title\par}
+  \vskip 2em{\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip 2em}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{anonauthgdef}
+\title{A Review of Alpha}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
