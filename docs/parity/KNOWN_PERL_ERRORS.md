@@ -1709,7 +1709,7 @@ manual at 144% (1388 `fontsize="144%"` nodes → 4 after the fix). Output-neutra
 the suite (1487/0): no golden test relies on the leak. Surpass-Perl; candidate to
 upstream. See `KNOWN_PERL_ERRORS.md`.
 
-## 39. booktabs `\cmidrule` defined via `\cline` → infinite loop under `\let\cline\cmidrule`
+## 39. booktabs `\cmidrule` defined via `\cline` (and its rules via `\hline`) → infinite loop under `\let\cline\cmidrule` (`\let\hline\midrule`)
 
 `booktabs.sty.ltxml` defines `\cmidrule` to draw its partial rule by expanding to
 `\cline{<cols>}` (`\ltx@cmidrule` / `\ltx@@cmidrule` → `\cline{#2}`/`\cline{#3}`).
@@ -1735,6 +1735,11 @@ cycle never forms — the witnesses convert cleanly (2506.23179 172.9 s→fatal 
 `\cmidrule` (the saved CS equals `\cline` at load). Guard:
 `06_cluster_regressions.rs::cluster_cmidrule_cline_let`. Candidate to upstream.
 File: `latexml_package/src/package/booktabs_sty.rs`.
+
+The same for the rules: booktabs.sty.ltxml:23-27 makes `\toprule`/`\midrule`/`\bottomrule` the public `\hline`, so
+`\let\hline\midrule` (2508.18788 main.tex:312) loops (Perl terminated; ours `Timeout:Recursion`, empty document), where
+booktabs.sty:62-72 draws them in its own `\noalign`. Ours (LOOP423REST) draws them and `\specialrule` through
+`\ltx@saved@hline`, saved at load as `\ltx@saved@cline`. Repro `alignment-bindings/booktabs_rules_survive_let_hline_midrule`.
 
 ## 40. amsfonts binding omits `\dabar@` → author `\xdashrightarrow` copies loop forever
 

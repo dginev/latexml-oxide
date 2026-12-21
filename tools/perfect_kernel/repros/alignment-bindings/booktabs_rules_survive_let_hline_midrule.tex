@@ -1,0 +1,23 @@
+% witness: 2508.18788 (main.tex:312 `\let\hline\midrule`)
+% oracle:  pdflatex 0 errors; "a b" / "c d" between a top rule, a mid rule and a bottom rule (booktabs.sty:62-72
+%          draws its rules in `\noalign`, never through `\hline`)
+% engines: rust MAIN1417 = Fatal:Timeout:Recursion, empty document (booktabs_sty.rs `\midrule` → the public `\hline`,
+%          now `\midrule`); Perl 0.8.8 terminated (booktabs.sty.ltxml:23-27, the same `\hline` bodies)
+% expect:  0 errors, 0 warnings; top rule doubled (`tt`), the let `\hline` a mid rule (`t`), bottom rule doubled (`bb`)
+% status:  RED (MAIN1417) -> GREEN (LOOP423REST: the rules draw through `\ltx@saved@hline`, as `\cmidrule` through `\ltx@saved@cline`)
+% row:     errors 0
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `<tbody> <tr> <td align="center" border="tt">a</td> <td align="center" border="tt">b</td> </tr> <tr> <td align="center" border="bb t">c</td> <td align="center" border="bb t">d</td> </tr> </tbody>`
+\documentclass{article}
+\usepackage{booktabs}
+\let\hline\midrule
+\begin{document}
+\begin{tabular}{cc}
+\toprule
+a & b \\
+\hline
+c & d \\
+\bottomrule
+\end{tabular}
+\end{document}
