@@ -527,9 +527,18 @@ impl Alignment {
       .is_some_and(|column| column.omit_text_box)
   }
 
+  /// Whether the row's preamble has a column after the current one, a periodic one included (tex.web §792: past
+  /// the end of a preamble with no periodic part, a `\span` is changed to `\cr`).
+  pub fn has_column_after_current(&self) -> bool {
+    self
+      .current_row
+      .and_then(|cw| self.rows.get(cw)?.get_column(self.current_column + 1))
+      .is_some()
+  }
+
   /// A `\span` then an `\omit` (tex.web §791 `fin_col`, `init_col`) after an `\omit`ted cell boxed as text: the next
-  /// column joins the cell, omitted, in the same text box ([`Self::next_column`], its "Extra alignment tab" past the
-  /// row's end).
+  /// column joins the cell, omitted, in the same text box ([`Self::next_column`]; the caller checks
+  /// [`Self::has_column_after_current`] first).
   pub fn span_into_omitted_text_column(&mut self) -> Result<()> {
     if let Some(column) = self.next_column()? {
       column.omitted = true;

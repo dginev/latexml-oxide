@@ -3053,7 +3053,9 @@ fn read_x_token_column_end(token: Token) -> Result<ColumnEndRead> {
 /// `\psspan` loop counts `\@multicnt` down in it (2503.06763). Whether it did; else the box closes at the `\span`.
 fn span_joins_text_box(alignment: &RefCell<Alignment>, token: Token) -> Result<bool> {
   // (the box must be the innermost group, right in the cell's: in another one the column end errs, §1131 `do_endv`)
+  // (§792 before §791's read: past the preamble's last column the `\span` goes to `handle_template`, its Error)
   if !alignment.borrow().in_omit_text_box()
+    || !alignment.borrow().has_column_after_current()
     || !crate::stomach::frames_are_a_box(0)
     || get_frame_depth() < 3
     || !is_value_bound("alignCellGroup", Some(2))
