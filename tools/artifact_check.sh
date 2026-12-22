@@ -68,7 +68,7 @@ trap restore EXIT
 # The expected sum, or the sums of a dumps directory's latex dumps by year, read before resources/ is moved aside.
 : > "$WORK/expected"
 if [ -n "$EXPECT" ]; then
-  if printf '%s' "$EXPECT" | grep -qE '^[0-9a-f]{64}$'; then
+  if grep -qE '^[0-9a-f]{64}$' <<<"$EXPECT"; then
     echo "any $EXPECT" > "$WORK/expected"
   elif [ -d "$EXPECT" ]; then
     for f in "$EXPECT"/latex.*.dump.txt; do
@@ -187,7 +187,7 @@ if [ "$MODE" = notex ]; then
   backend="$(grep -m1 '^Info:kpathsea:backend' "$WORK/out/hello.txt" | cut -d' ' -f2-)"
   if [ -z "$year" ]; then
     fail format "no \"using embedded TL<year>\" line: ${loaded:-no latex dump loaded (the no-dump branch)}; kpathsea: ${backend:-?}"
-  elif ! printf '%s' "$loaded" | grep -qE "Loaded [0-9]+ entries from <embedded TL$year> \(.*, 0 errors\)"; then
+  elif ! grep -qE "Loaded [0-9]+ entries from <embedded TL$year> \(.*, 0 errors\)" <<<"$loaded"; then
     fail format "TL$year embedded, but the load reads \"${loaded:-nothing}\""
   else
     entries="$(printf '%s' "$loaded" | sed 's/.*Loaded \([0-9]*\) entries.*/\1/')"
@@ -236,14 +236,14 @@ else
   elif ! grep -q '^\[format_dumps\] no latex dump matches this TeX tree; building one into' "$WORK/out/hello.txt"; then
     # Row R DUMPTRIM: the embedded format serves only a machine whose tree cannot supply one.
     fail format-build "no latex format was built for this tree; the load reads \"${loaded:-nothing}\""
-  elif ! printf '%s' "$loaded" | grep -qE 'format-cache-artifact-check.*latex\.[0-9]{4}\.dump\.txt \(.*, 0 errors\)'; then
+  elif ! grep -qE 'format-cache-artifact-check.*latex\.[0-9]{4}\.dump\.txt \(.*, 0 errors\)' <<<"$loaded"; then
     fail format-build "built, but the load reads \"${loaded:-nothing}\""
   else
     pass format-build "latex built into the fresh cache and loaded, 0 errors"
   fi
   # TODO(row R DUMPTRIM-PLAIN): a FAIL once the embedded plain dump no longer serves a tree whose plain.tex stamp it matches.
   plain="$(grep -m1 '^Info:dump_reader:loaded' "$WORK/out/hello.txt" | sed 's/^Info:dump_reader:loaded //')"
-  if printf '%s' "$plain" | grep -q '<embedded TL'; then
+  if grep -q '<embedded TL' <<<"$plain"; then
     note format-plain "the embedded plain dump serves this tree: $plain"
   elif [ -z "$plain" ]; then
     note format-plain "no plain dump load was logged"
@@ -259,7 +259,7 @@ else
     fail format-reuse "the second conversion built the format again"
   elif grep -q 'Mismatched LaTeX support files' "$WORK/out/raw.txt"; then
     fail format-reuse "expl3.sty refuses the format: $(grep -m1 'Mismatched LaTeX support files' "$WORK/out/raw.txt" | cut -c1-200)"
-  elif ! printf '%s' "$loaded" | grep -q 'format-cache-artifact-check'; then
+  elif ! grep -q 'format-cache-artifact-check' <<<"$loaded"; then
     fail format-reuse "the load reads \"${loaded:-nothing}\", not the cache"
   else
     pass format-reuse "the cached latex dump is loaded; raw xparse.sty/expl3.sty accept it"

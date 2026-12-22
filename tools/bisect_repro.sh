@@ -53,7 +53,7 @@ main=$(find "$work" -maxdepth 1 -name '*.tex' | head -1)
 # Confirm canary fires on full file.
 echo "Step 1: confirm canary fires on full $PAPER..." >&2
 full_out=$(cd "$work" && timeout 60 "$RUST_BIN" "$(basename "$main")" 2>&1 | sed -E 's/\x1b\[[0-9]+m//g' || true)
-if ! echo "$full_out" | grep -qE "$CANARY"; then
+if ! grep -qE "$CANARY" <<<"$full_out"; then
   echo "Canary '$CANARY' does NOT fire on full $PAPER." >&2
   exit 1
 fi
@@ -91,7 +91,7 @@ for span in 20 40 80 160 320; do
 
   # Check if canary still fires.
   out=$(cd "$work" && timeout 30 "$RUST_BIN" "$repro" 2>&1 | sed -E 's/\x1b\[[0-9]+m//g' || true)
-  if echo "$out" | grep -qE "$CANARY"; then
+  if grep -qE "$CANARY" <<<"$out"; then
     lines=$(wc -l < "$repro")
     echo "Step 3: minimal repro at $repro ($lines lines, span ±$span)" >&2
     echo "$repro"

@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 fails=0
 check() { # <name> <haystack> <needle>: the needle must be a line (or line fragment) of the haystack
-  if printf '%s\n' "$2" | grep -qF -- "$3"; then echo "ok   $1"; else
+  if grep -qF -- "$3" <<<"$2"; then echo "ok   $1"; else
     echo "FAIL $1: expected '$3' in:"; printf '%s\n' "$2" | sed 's/^/     /'; fails=$((fails + 1)); fi
 }
 check_eq() { # <name> <actual> <expected>: whole-value equality
@@ -21,7 +21,7 @@ check_eq() { # <name> <actual> <expected>: whole-value equality
     fails=$((fails + 1)); fi
 }
 check_not() {
-  if printf '%s\n' "$2" | grep -qF -- "$3"; then
+  if grep -qF -- "$3" <<<"$2"; then
     echo "FAIL $1: unexpected '$3' in:"; printf '%s\n' "$2" | sed 's/^/     /'; fails=$((fails + 1)); else echo "ok   $1"; fi
 }
 
