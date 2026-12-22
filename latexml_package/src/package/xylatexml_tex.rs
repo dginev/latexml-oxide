@@ -224,8 +224,8 @@ fn fmt2(v: f64) -> String {
 }
 
 /// The path `offset` px to the left of a cubic. Each piece's ends move along their own normals, as in xypdf
-/// (`\xP@offsetsegment`, xypdf-cu.tex:380); its handles grow with its chord, unless it turns back (xypdf fits them). One
-/// piece holds the distance to 0.1px on an even arc of up to a quarter turn.
+/// (`\xP@offsetsegment`, xypdf-cu.tex:380); its handles grow with its chord, unless it turns by more than a right angle
+/// (xypdf fits them). One piece holds the distance to 0.1px on an even arc of up to a quarter turn.
 fn xy_offset_curve(mut curve: [(f64, f64); 4], offset: f64) -> String {
   type Point = (f64, f64);
   let vector = |a: Point, b: Point| (b.0 - a.0, b.1 - a.1);
@@ -269,7 +269,7 @@ fn xy_offset_curve(mut curve: [(f64, f64); 4], offset: f64) -> String {
     let start_at = (p0.0 - from.1 * offset, p0.1 + from.0 * offset);
     let end_at = (end.0 + to.1 * offset, end.1 - to.0 * offset);
     let chord = length(vector(p0, end));
-    // (the ends of a piece that turns back move to opposite sides, however short its chord)
+    // (past a right angle the ends move towards opposite sides, however short the chord)
     let grow = if chord > 1e-6 && from.0 * to.0 + from.1 * to.1 < 1e-6 {
       length(vector(start_at, end_at)) / chord
     } else {
