@@ -2717,7 +2717,7 @@ fn case_testopt_store(tok: Token) -> Result<Option<Vec<Token>>> {
 /// `\__text_expand_encoding_escape:NN` keeps `<cmd>` under `\exp_not:n` and
 /// drops `\<enc><cmd>`. Our `\DeclareTextCommand` family dispatches without
 /// that step (sect08.rs `def_text_command_dispatcher`: `<cmd>` expands straight
-/// to `\expandafter\ifx\csname\cf@encoding\string<cmd>\endcsname…`), so a
+/// to `\@changed@cmd`'s conditionals, [`TEXT_COMMAND_DISPATCH_HEAD`]), so a
 /// command that expands that way is the one the escape keeps. Expanded
 /// instead, textalpha's `ά` (`\ensuregreek{\acctonos\textalpha}`) reached
 /// `\greekscript`'s `\def\encodingdefault{LGR}` with `\encodingdefault`
@@ -2745,9 +2745,18 @@ fn case_encoding_escape(tok: Token) -> Result<Option<Vec<Token>>> {
   Ok(text_command_dispatched_name(&tok)?.map(|name| vec![name]))
 }
 
-/// The command our text-command encoding dispatch (sect08.rs
-/// `def_text_command_dispatcher`) names, when `tok` expands to it: the body
-/// opens with `\expandafter\ifx\csname\cf@encoding\string<cmd>`.
+/// How the body of a text command's encoding dispatcher opens (sect08.rs `def_text_command_dispatcher`), token by
+/// token; the command itself comes next. Shared by the definer and its one reader, [`text_command_dispatched_name`]:
+/// a head that only one of them knew would fail silently.
+const TEXT_COMMAND_DISPATCH_HEAD: [&str; 5] = [
+  "\\ifx",
+  "\\protect",
+  "\\@typeset@protect",
+  "\\else",
+  "\\lx@text@command@waits",
+];
+
+/// The command `tok`'s encoding dispatch names, when `tok` is a text command's encoding dispatcher (or `\let` to one).
 fn text_command_dispatched_name(tok: &Token) -> Result<Option<Token>> {
   let Some(defn) = lookup_expandable(tok, None)? else {
     return Ok(None);
@@ -2755,19 +2764,13 @@ fn text_command_dispatched_name(tok: &Token) -> Result<Option<Token>> {
   let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
     return Ok(None);
   };
-  let head = [
-    "\\expandafter",
-    "\\ifx",
-    "\\csname",
-    "\\cf@encoding",
-    "\\string",
-  ];
+  let head = TEXT_COMMAND_DISPATCH_HEAD;
   let body = body.unlist_ref();
   let opens_dispatch = body.len() > head.len()
     && head
       .iter()
       .zip(body)
-      .all(|(name, t)| t.get_catcode() == Catcode::CS && t.with_str(|s| s == *name));
+      .all(|(name, t)| t.with_str(|s| s == *name));
   Ok(opens_dispatch.then(|| body[head.len()]))
 }
 
