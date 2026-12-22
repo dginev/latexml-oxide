@@ -491,12 +491,6 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   user ruling 2026-10-19; HF14, 2609.12818): the document sets the class's store itself, so no setter call reaches K11
   (class setters only) or OD #767's off-table rule (a setter the document calls); the text survives inside the
   title page's tcolorbox picture (Perl drops it). Not rerouted — K11 stays class-setters only.
-- **espcrc's `\address[<key>]` / `\addressmark[<key>]` do not link an author to the keyed address** (RUST-ONLY binding
-  gap, rev78s; Perl prints the key, KPE #1122): espcrc1.sty:159-162 marks the author with the `\address[<key>]` named, and
-  espcrc_sty.rs reads and drops both keys, so the marked authors have no `<contact>` where the PDF ties each to its
-  address (astro-ph0207534, hep-ph0610439; hep-lat0409072 the witness of the key no longer printed). Next: store
-  key → address at `\address[<key>]` and attach that contact at `\addressmark[<key>]`. No repro yet (review probe
-  `rev78s/p/r_espcrc_addressmark_key.tex`).
 - **wrapfig's `\float@restyle` hook is not ported** (RUST-ONLY, rare; rev78s): wrapfig.sty:286-298 hooks float.sty's
   `\float@restyle`, so a `\restylefloat{<type>}` after wrapfig makes `wrap<type>` for a type declared before it; here
   only `\newfloat` makes it (float_sty.rs) and `\restylefloat` is a no-op (float_sty.rs:11). Found reviewing the

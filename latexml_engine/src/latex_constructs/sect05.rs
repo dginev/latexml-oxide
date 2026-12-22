@@ -985,6 +985,8 @@ pub(crate) fn load() -> Result<()> {
   // chains onto these instead; a class binding's own setter calls the slot with its argument too (revtex4, authblk). `\author` runs its slot before
   // `\lx@author@handed`/`\lx@author@trailing`, which read what follows the call (a raw class's second argument).
   DefMacro!("\\lx@title@after{}", "");
+  // (a package's rewrite of the list in `\@author` before the names are read: espcrc's keyed addresses)
+  DefMacro!("\\lx@author@before", "");
   DefMacro!("\\lx@author@after{}", "");
   DefMacro!("\\lx@date@after{}", "");
   // Perl (PR #2767): '\gdef\@shorttitle{#1}\gdef\@title{#2}
@@ -1249,7 +1251,7 @@ pub(crate) fn load() -> Result<()> {
     assign_meaning(&maketitle, Stored::Expandable(Rc::new(inert)), Some(Scope::Local));
   });
   DefMacro!("\\author[]{}",
-    r"\lx@sealed@class@call{author}{#1}{#2}{\lx@replay@class@setter{author}{#1}{#2}\lx@author@flush\def\@shortauthor{#1}\def\@author{#2}\lx@author@box\lx@author@keys@from\expandafter\lx@add@authors@adaptive\expandafter{\@author}\lx@author@keys{#1}\lx@field@mark\def\@author{author}\expandafter\lx@author@after\expandafter{\@author}\lx@author@handed\lx@author@trailing}",
+    r"\lx@sealed@class@call{author}{#1}{#2}{\lx@replay@class@setter{author}{#1}{#2}\lx@author@flush\def\@shortauthor{#1}\def\@author{#2}\lx@author@before\lx@author@box\lx@author@keys@from\expandafter\lx@add@authors@adaptive\expandafter{\@author}\lx@author@keys{#1}\lx@field@mark\def\@author{author}\expandafter\lx@author@after\expandafter{\@author}\lx@author@handed\lx@author@trailing}",
     locked => true);
   // Kernel fallback for `\inst{n}`, the superscript affiliation mark. Perl
   // has no global `\inst`: Base_Utility.pool.ltxml:549 says a class "typically

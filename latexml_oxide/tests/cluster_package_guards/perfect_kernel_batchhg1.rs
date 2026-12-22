@@ -818,17 +818,15 @@ fn marked_blocks_restored_read_as_printed() {
         r#"<creator before="  " role="author"><personname>LHD experimental group</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A</contact></creator>"#,
       ]),
     },
-    // The names whole, no "[ETHZ]" text; the addresses on a nameless creator and the printed "and" lost are pinned,
-    // RED in `espcrc_addressmark_key_red` itself.
+    // The names whole, no "[ETHZ]" text, each with the addresses its marks name (ESPCRC; pdflatex "Forcrand a b").
     Row {
-      repro:    repro!("sectioning-frontmatter/espcrc_addressmark_key_red"),
+      repro:    repro!("sectioning-frontmatter/espcrc_addressmark_key"),
       files:    &[],
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Slavo Kratochvila</personname></creator>"#,
-        r#"<creator before="  " role="author"><personname>Philippe de Forcrand</personname></creator>"#,
-        r#"<creator role="author"><contact name="Address: " role="address">ETH Zürich</contact><contact name="Address: " role="address">CERN</contact></creator>"#,
+        r#"<creator role="author"><personname>Slavo Kratochvila</personname><contact name="Address: " role="address">ETH Zürich</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Philippe de Forcrand</personname><contact name="Address: " role="address">ETH Zürich</contact><contact name="Address: " role="address">CERN</contact></creator>"#,
       ]),
     },
   ]);
