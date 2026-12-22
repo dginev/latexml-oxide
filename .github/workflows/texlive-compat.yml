@@ -1,0 +1,192 @@
+# The TeX Live compatibility gate: this tree's latexml_oxide on each of the five newest TeX Live years.
+#
+# A user's binary builds the format from the user's own TeX tree on the first conversion (OXIDIZED_DESIGN_DIVERGENCES
+# #449), so every year we support must build one and convert on it. Each leg runs tools/texlive_compat.sh inside that
+# year's container (ghcr.io/tkw1536/texlive-docker, the image family Perl LaTeXML's CI uses, built from
+# github.com/tkw1536/historic-texlive-docker): both `--init` runs with no Error or Fatal, then hello, a raw package
+# (xparse.sty, expl3.sty) and expl3/ltcmd/hook code, converted on the format the first conversion builds.
+#
+# Weekly, which also catches a container that drifts between releases; in every release (release.yml), where only the
+# publishing `release` job waits for it; and by hand (Actions → TeX Live compatibility → Run workflow). Nothing here is
+# embedded in a binary: release-dumps.yml builds what is.
+#
+# Design notes:
+# * ONE binary is built on ubuntu-22.04 (glibc 2.35) and runs in every container (their bases are modern Debian: trixie,
+#   glibc 2.41, measured 2026-06-07; only the TeX tree inside is historic).
+# * It is built WITHOUT libkpathsea on purpose: kpathsea 0.3's subprocess backend then resolves TeX files through each
+#   container's own `kpsewhich`, so one binary serves every year. (No libkpathsea-dev in the apt set below: do not "fix"
+#   that.)
+#
+# One year LOCALLY: with that year's tree on PATH, `tools/texlive_compat.sh <binary> <year>`. In its container, build the
+# binary where the libraries are OLDER than the image's, never on the dev host: a 2026-07-25 host (glibc 2.43,
+# libxml2.so.16) made one the `:2026` image cannot load (glibc 2.41, libxml2.so.2), which shows as exit 127 with 0 errors,
+# NOT as an init failure. `rust:bookworm` (glibc 2.36) works, with `clang libclang-dev` added to the apt set (GitHub's
+# image has them; bindgen for libmarpa-asf-sys needs them) and `KPATHSEA_NO_LINK=1` where libkpathsea-dev is installed.
+
+name: TeX Live compatibility
+
+on:
+  workflow_call:
+    inputs:
+      toolchain:
+        description: The release's Rust toolchain (e.g. 1.100.1); defaults to rust-toolchain.toml's pin
+        type: string
+        default: ''
+      use_build_inputs:
+        description: Download the release run's pinned Cargo.lock from the build-inputs artifact and pass --locked
+        type: boolean
+        default: false
+  workflow_dispatch:
+  schedule:
+    # Wednesdays 05:47 UTC.
+    - cron: '47 5 * * 3'
+
+permissions:
+  contents: read
+
+jobs:
+  build-binary:
+    name: Build the kpathsea-free binary
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+      RUSTUP_TOOLCHAIN: ${{ inputs.toolchain }}
+      # kpathsea 0.3 refuses to build with no TeX backend visible (neither
+      # libkpathsea nor a `kpsewhich` on PATH) unless this is set. That is
+      # exactly this case: build here (TeX-free runner) and
+      # deploy into TL containers that supply `kpsewhich` at RUNTIME. The
+      # resulting binary is kpathsea-UNLINKED (asserted below). Without it
+      # the build fails with "kpathsea: no usable TeX backend".
+      KPATHSEA_SKIP_TOOLCHAIN_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - name: fetch pinned Cargo.lock
+        if: ${{ inputs.use_build_inputs }}
+        uses: actions/download-artifact@v6
+        with:
+          name: build-inputs
+          path: .
+      # libxml2/libxslt — deliberately NO libkpathsea-dev (see header). No mold:
+      # the build step overrides `.cargo/config.toml`'s `-fuse-ld=mold`, since
+      # jammy's mold 1.0.3 splits `.init_array` and mimalloc then never
+      # initialises (tools/release_alloc_check.sh; release.yml's `release` job).
+      - name: install dependencies
+        timeout-minutes: 20
+        run: |
+          tools/ci_apt_install.sh \
+            libxml2-dev libxslt1-dev
+      # The stable toolchain, rust-toolchain.toml's pin (one source for every leg).
+      - name: pinned toolchain
+        id: pin
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.toolchain || steps.pin.outputs.toolchain }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          key: texlive-compat
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: build (release, kpathsea-unlinked)
+        env:
+          USE_LOCKED: ${{ inputs.use_build_inputs }}
+          # Replaces `.cargo/config.toml`'s x86_64 rustflags (and its `-fuse-ld=mold`; see the install step).
+          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
+        run: |
+          locked=()
+          if [ "${USE_LOCKED:-false}" = "true" ]; then locked=(--locked); fi
+          cargo build ${locked[@]+"${locked[@]}"} --release --bin latexml_oxide
+          # Hard assertion: the binary must NOT link libkpathsea, or it
+          # cannot run inside the TL containers.
+          if ldd target/release/latexml_oxide | grep -q kpathsea; then
+            echo "::error::the binary unexpectedly links libkpathsea — it would not be portable across TL containers"
+            exit 1
+          fi
+      # The jammy link without mold keeps every constructor (mimalloc's); same check as release.yml's Linux legs.
+      - name: allocator initialises
+        run: bash tools/release_alloc_check.sh target/release/latexml_oxide
+      - uses: actions/upload-artifact@v5
+        with:
+          name: texlive-compat-binary
+          path: target/release/latexml_oxide
+          retention-days: 3
+
+  compat:
+    name: TeX Live ${{ matrix.year }}
+    needs: build-binary
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - year: 2022
+            image: ghcr.io/tkw1536/texlive-docker:2022
+          - year: 2023
+            image: ghcr.io/tkw1536/texlive-docker:2023
+          - year: 2024
+            image: ghcr.io/tkw1536/texlive-docker:2024
+          - year: 2025
+            image: ghcr.io/tkw1536/texlive-docker:2025
+          # `:2026` has the base of `:2025` (`none-5.42.0`, debian:trixie: libxml2.so.2, glibc 2.41), so the one binary
+          # runs in it too. Do not swap the image family: islandoftex's `latest` is Debian testing, whose libxml2.so.16
+          # the binary cannot load. A new year goes here and in CI.yml's TEXLIVE_NEWEST_SUPPORTED.
+          - year: 2026
+            image: ghcr.io/tkw1536/texlive-docker:2026
+    # DELIBERATELY NOT a job-level `container:`. That pulls the image during
+    # "Initialize containers", BEFORE any step can run, so nothing can free
+    # disk first. Measured 2026-07-23: the SAME 2026 leg passed one run and
+    # failed the next with `failed to register layer: … no space left on
+    # device` (all 3 pull retries out of space). 2026 is the fattest image —
+    # 6.2 GB compressed / 9.8 GB extracted, and every year is bigger than the
+    # last (2022=4.6, 2023=5.0, 2024=5.4, 2025=5.7 GB compressed) — so it falls
+    # over first.
+    #
+    # NOTE the diagnosis, because the obvious one is wrong: this is NOT a
+    # steady-state capacity ceiling. `/` reports 145 GB total / 88 GB free
+    # BEFORE cleanup, ~5x the ~16 GB the pull peaks at. The pass and the fail
+    # drew different runner image versions (ubuntu-24.04 20260714 passed,
+    # 20260720 failed), and GitHub-hosted runners cannot pin an image version —
+    # so some runners simply come up with much less headroom and we must be
+    # tolerant rather than merely "big enough". Two layers of tolerance:
+    # (1) free ~28 GB up front (58 GB used -> 30 GB), and (2) an explicit
+    # `docker pull` retry step (tools/docker_pull_retry.sh) that reclaims space
+    # and backs off between attempts. Do NOT assume more capacity is the fix.
+    #
+    # The publish job requires every year, so one flaky leg blocks a release.
+    # Do NOT "simplify" this back to `container:`.
+    steps:
+      - name: free runner disk space
+        run: |
+          echo "before:"; df -h / | tail -1
+          # Preinstalled toolchains this job never uses. ~15-25 GB total; the
+          # Android SDK alone is the biggest single win. `|| true` throughout:
+          # a path missing on a future runner image must not fail the release.
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+                      /usr/share/dotnet /usr/share/swift /usr/local/share/powershell \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/chromium \
+                      /usr/local/share/boost 2>/dev/null || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          echo "after:"; df -h / | tail -1
+      - uses: actions/checkout@v6
+      - name: pull TL image (retry-tolerant)
+        env:
+          TL_IMAGE: ${{ matrix.image }}
+        run: bash tools/docker_pull_retry.sh "$TL_IMAGE"
+      - uses: actions/download-artifact@v6
+        with:
+          name: texlive-compat-binary
+          path: texlive-compat
+      # An artifact does not keep the executable bit.
+      - name: formats and conversions on this year
+        env:
+          TL_YEAR: ${{ matrix.year }}
+          TL_IMAGE: ${{ matrix.image }}
+        run: |
+          chmod +x texlive-compat/latexml_oxide
+          docker run --rm --entrypoint "" -e INSTALL_LIBS=1 -e GITHUB_ACTIONS -v "$PWD":/work -w /work "$TL_IMAGE" \
+            bash tools/texlive_compat.sh texlive-compat/latexml_oxide "$TL_YEAR"

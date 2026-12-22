@@ -2,7 +2,8 @@ name: release platform check
 
 # Runs tools/artifact_check.sh (no TeX: the embedded format, clean conversions,
 # tools/release_smoke.sh) and tools/render_platform_check.sh on a PUBLISHED
-# release's macOS and Windows binaries. The latter converts a generated split
+# release's macOS and Windows binaries, and the former's `tex` mode on the
+# Windows and Linux ones with TeX Live installed. The render check converts a generated split
 # document with the automatic page-render fleet, serially (LATEXML_RENDER_JOBS=1),
 # and again over the fleet run's own output. The fleet is otherwise exercised
 # only by Linux runs and CI tests (SYNC_STATUS row R, RENDERPLATFORMS); run this
@@ -17,25 +18,18 @@ on:
     paths:
       - '.github/workflows/release-platform-check.yml'
       - 'tools/render_platform_check.sh'
+      - 'tools/release_binary.sh'
 
 permissions:
   contents: read
 
 jobs:
-  check:
-    name: render fleet (${{ matrix.target }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { runner: macos-15,       target: aarch64-apple-darwin,   ext: tar.gz, exe: latexml_oxide }
-          - { runner: macos-15-intel, target: x86_64-apple-darwin,    ext: tar.gz, exe: latexml_oxide }
-          - { runner: windows-latest, target: x86_64-pc-windows-msvc, ext: zip,    exe: latexml_oxide.exe }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
+  tag:
+    name: release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     env:
       GH_TOKEN: ${{ github.token }}
       TAG_INPUT: ${{ inputs.tag }}
@@ -47,32 +41,42 @@ jobs:
           [ -n "$tag" ] || { echo "::error::no published release to check"; exit 1; }
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  check:
+    needs: tag
+    name: render fleet (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15,       target: aarch64-apple-darwin }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
       # The tree of the tag under test, so its scripts and tools/ar5iv-css.pin match its binary (a dispatch on an older
       # tag, or after a pin bump); a pull request checks out its own head, the scripts it changes.
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name != 'pull_request' && steps.tag.outputs.tag || '' }}
+          ref: ${{ github.event_name != 'pull_request' && needs.tag.outputs.tag || '' }}
+
+      # This workflow's own tools/, beside the tag's tree: an older tag has no tools/release_binary.sh.
+      - uses: actions/checkout@v6
+        with:
+          path: harness
+          sparse-checkout: tools
 
       - name: Download and verify the release binary
         id: bin
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
-        run: |
-          tag="$TAG"
-          asset="latexml-oxide-${tag}-${{ matrix.target }}.${{ matrix.ext }}"
-          echo "release $tag, asset $asset"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --pattern "$asset.sha256" --dir dl
-          cd dl
-          if command -v sha256sum > /dev/null; then sha256sum -c "$asset.sha256"; else shasum -a 256 -c "$asset.sha256"; fi
-          case "$asset" in
-            *.zip) if command -v unzip > /dev/null; then unzip -q "$asset"; else 7z x -y "$asset" > /dev/null; fi ;;
-            *) tar -xzf "$asset" ;;
-          esac
-          bin=$(find "$PWD" -name '${{ matrix.exe }}' -type f | head -1)
-          [ -n "$bin" ] || { echo "::error::${{ matrix.exe }} not found in $asset"; exit 1; }
-          chmod +x "$bin"
-          "$bin" --version
-          echo "path=$bin" >> "$GITHUB_OUTPUT"
+          TAG: ${{ needs.tag.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: bash harness/tools/release_binary.sh "$TAG" "$TARGET" dl
 
       # The published binary, with no TeX, loads the format dump embedded in it and converts hello, an article and
       # expl3/ltcmd/hook code clean (tools/artifact_check.sh `notex`), then converts with resources/ moved aside, and
@@ -83,7 +87,7 @@ jobs:
       - name: Artifact check, conversion smoke and the bundled ar5iv.css
         if: ${{ github.event_name != 'pull_request' }}
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          TAG: ${{ needs.tag.outputs.tag }}
         run: |
           tag="$TAG"
           if [ -f tools/artifact_check.sh ]; then
@@ -99,7 +103,7 @@ jobs:
 
       - name: Split document, fleet vs serial
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          TAG: ${{ needs.tag.outputs.tag }}
         run: |
           if [ ! -f tools/render_platform_check.sh ]; then
             echo "::notice::$TAG predates tools/render_platform_check.sh (0.8.0-rc3): skipped"; exit 0
@@ -113,3 +117,70 @@ jobs:
           name: render-platform-check-${{ matrix.target }}
           path: ${{ runner.temp }}/rpc
           retention-days: 7
+
+  # The published binary on a machine WITH TeX Live: the first conversion builds the formats for its tree, and a raw
+  # package and expl3 code convert on them (tools/artifact_check.sh `tex`, the tag's own). Windows with the TeX Live of
+  # windows-ci-manual-trigger.yml, whose cached install this restores when `main` holds one; every final release runs the same before it is
+  # published (release.yml, `windows-tex`). Ubuntu 22.04 with its TeX Live 2021 is report-only until the support floor is
+  # ruled (DG 2026-11-27): read the leg's "format path" lines for how it got its formats. Not on a pull request, as above.
+  with-tex:
+    needs: tag
+    name: with TeX Live (${{ matrix.runner }})
+    if: ${{ github.event_name != 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, target: x86_64-pc-windows-msvc,   report_only: false }
+          - { runner: ubuntu-22.04,   target: x86_64-unknown-linux-gnu, report_only: true }
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.report_only }}
+    # A cold TeX Live install on Windows takes about an hour.
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: actions/checkout@v6
+        with:
+          path: harness
+          sparse-checkout: tools
+      - name: Download and verify the release binary
+        id: bin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: bash harness/tools/release_binary.sh "$TAG" "$TARGET" dl
+      # The version and packages of windows-ci-manual-trigger.yml, so a cache of it that `main` or this run holds is found
+      # (tools/check_workflows.py compares them).
+      - name: install TeX Live (Windows)
+        if: runner.os == 'Windows'
+        uses: TeX-Live/setup-texlive-action@v4
+        with:
+          version: "2026"
+          packages: >-
+            scheme-medium
+            collection-latexextra
+            collection-mathscience
+            collection-bibtexextra
+            collection-publishers
+            collection-fontsextra
+            collection-langgerman
+            collection-langfrench
+            collection-langgreek
+            collection-langcyrillic
+            dvipng
+      - name: install TeX Live (Ubuntu)
+        if: runner.os == 'Linux'
+        timeout-minutes: 20
+        run: harness/tools/ci_apt_install.sh texlive texlive-latex-extra
+      # A tag before 0.8.1 has no tools/artifact_check.sh.
+      - name: Artifact check with TeX Live
+        if: ${{ hashFiles('tools/artifact_check.sh') != '' }}
+        env:
+          BIN: ${{ steps.bin.outputs.path }}
+        run: bash tools/artifact_check.sh "$BIN" tex

@@ -1,0 +1,9 @@
+% tools/container_smoke.sh: one PDF and one EPS figure, which the image's converters must turn into web images.
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+Two figures from the container.
+
+\begin{figure}[h]\includegraphics{fig-pdf.pdf}\caption{A PDF figure.}\end{figure}
+\begin{figure}[h]\includegraphics{fig-eps.eps}\caption{An EPS figure.}\end{figure}
+\end{document}

@@ -12,8 +12,8 @@ TeX distribution (**TeX Live or MiKTeX**) at runtime, and a few external tools a
 convert graphics ([System dependencies](#system-dependencies)).
 
 **The format build.** With a TeX distribution installed, the first conversion builds the formats from it once (about
-10 s) into a per-user cache, and later conversions reuse them. The binaries also embed precompiled formats for TeX Live
-2022–2026, used only when no TeX is installed or your installation's formats cannot be built.
+10 s) into a per-user cache, and later conversions reuse them. The binaries also embed the precompiled formats of TeX
+Live 2025, used only when no TeX is installed or your installation's formats cannot be built.
 The build does not count towards `--timeout`; under a non-zero `--timeout` it has its own
 10-minute bound (under `--timeout=0`, none). Interrupting it (Ctrl+C) cancels the build, and the next conversion
 builds again. Where a build fails, conversions load the embedded format instead, with a Warning (a package that loads

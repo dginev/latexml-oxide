@@ -1,0 +1,24 @@
+# The apt set of the Linux suite: `test` and `nightly-test` (CI.yml) and the release's one format-dumps job
+# (release-dumps.yml), so the format every release binary embeds is built from the tree the suite runs on.
+# Read by `tools/ci_apt_install.sh @tools/ci_apt_suite.txt`. CI.yml's dump-cache key hashes this file: the TeX packages
+# listed decide what a latex format holds beyond the files its `# source` lines stamp (hyphenation patterns, `\l@<lang>`).
+
+# Only what `make formats` and the tests need: no imagemagick or inkscape (graphics post-processing, which the suite does
+# not exercise).
+libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6
+mold
+texlive texlive-latex-extra texlive-science
+texlive-bibtex-extra texlive-publishers
+texlive-lang-german texlive-lang-french texlive-lang-greek
+texlive-lang-cyrillic
+
+# What the guards load (≈ 230 MB; CIF0, 2026-11-13): tracklang/expkv (plain-generic), tipa, pstricks, the
+# t4/lae/magyar/spanish/slovak encodings and languages, tex-gyre, and jing for the schema guards. texlive-fonts-extra
+# (669 MB), lang-chinese/korean and games stay out: the tests that load them declare it with `requires` and skip visibly.
+texlive-plain-generic tipa texlive-pstricks texlive-lang-other
+texlive-lang-arabic texlive-lang-european texlive-lang-spanish
+texlive-lang-czechslovak
+tex-gyre jing
+
+# The PDF-to-SVG converters (mutool, pdftocairo) the latexml_post vector-SVG tests require (LATEXML_SVG_TESTS).
+mupdf-tools poppler-utils

@@ -17,11 +17,13 @@
 #          into it (no `Warning:dump:build_failed`) and loads neither embedded one,
 #          and tools/artifact_check/raw_package.tex (raw xparse.sty, which
 #          loads expl3.sty) and the expl3 document then load that dump, with no "Mismatched LaTeX support files".
+#          Two "format path" lines say what hello.tex's formats were loaded from, whatever the verdict.
 #
 # Both modes then run tools/release_smoke.sh (resources/ moved aside, the bundled ar5iv.css) on the same view of the
-# machine. The repository's resources/ is moved aside throughout: a binary built in this checkout would otherwise find
-# its dev-tree dumps (the dump search's `$CARGO_MANIFEST_DIR/../resources/dumps` step) before the embedded ones or
-# the cache. Logs are read ANSI-stripped; every check prints one PASS/FAIL/NOTE line; a FAIL exits 1.
+# machine, unless ARTIFACT_CHECK_DEV_BINARY is set: a binary not built for a release bundles no ar5iv.css
+# (tools/texlive_compat.sh). The repository's resources/ is moved aside throughout: a binary built in this checkout
+# would otherwise find its dev-tree dumps (the dump search's `$CARGO_MANIFEST_DIR/../resources/dumps` step) before the
+# embedded ones or the cache. Logs are read ANSI-stripped; every check prints one PASS/FAIL/NOTE line; a FAIL exits 1.
 #
 # Runs under the bash of every release runner: GNU bash on Linux, Git Bash on Windows, and macOS's bash 3.2.
 set -uo pipefail
@@ -181,6 +183,25 @@ loaded_latex() {
     "$WORK/out/$1.txt"
 }
 
+# format_path <name>: which formats a conversion ran on, in the log and the job's summary; no verdict. It is what a
+# report-only leg (ubuntu-22.04's TeX Live 2021) is read for.
+format_path() {
+  local kind load where tree
+  tree="$(pdflatex --version 2> /dev/null | sed -n 's/.*(\(.*TeX.*\)).*/\1/p' | head -n 1)"
+  for kind in plain latex; do
+    load="$(loaded_$kind "$1" | sed 's/^Info:dump_reader:loaded //')"
+    case "$load" in
+      *format-cache-artifact-check*) where="built for this tree" ;;
+      *'<embedded'*) where="embedded in the binary" ;;
+      '') where="none: raw definitions (the no-dump branch)" ;;
+      *) where="found on disk" ;;
+    esac
+    echo "  format path, $kind on ${tree:-an unnamed TeX tree}: $where${load:+ ($load)}"
+    [ -z "${GITHUB_STEP_SUMMARY:-}" ] ||
+      echo "- format path, $kind on ${tree:-an unnamed TeX tree}: $where" >> "$GITHUB_STEP_SUMMARY"
+  done
+}
+
 echo "artifact_check $MODE: $BIN"
 "$WRAP" --version 2>&1 | head -n 1 | sed 's/^/  /'
 
@@ -258,6 +279,7 @@ else
   else
     fail format-plain "the load reads \"${plain:-nothing}\", not the cache"
   fi
+  format_path hello
   clean hello hello "Hello World!"
   warnings hello-warnings hello
 
@@ -280,8 +302,14 @@ else
   warnings expl3-warnings expl3
 fi
 
-smoke="$(cd "$ROOT" && bash "$TOOLS/release_smoke.sh" "$WRAP" "$HELLO" 2>&1)"
-if [ $? -eq 0 ]; then
+if [ -n "${ARTIFACT_CHECK_DEV_BINARY:-}" ]; then
+  smoke="" smoked=skipped
+else
+  smoke="$(cd "$ROOT" && bash "$TOOLS/release_smoke.sh" "$WRAP" "$HELLO" 2>&1)" && smoked=passed || smoked=failed
+fi
+if [ "$smoked" = skipped ]; then
+  echo "SKIP release-smoke: ARTIFACT_CHECK_DEV_BINARY is set"
+elif [ "$smoked" = passed ]; then
   pass release-smoke "tools/release_smoke.sh: $(printf '%s\n' "$smoke" | grep -c '^OK:') OK lines"
 else
   fail release-smoke "tools/release_smoke.sh failed"

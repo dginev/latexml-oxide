@@ -163,6 +163,17 @@ run "release_notes_details.sh self-test" \
   "fix tools/release_notes_details.sh (its self-test prints the expected and actual notes)" -- \
   tools/release_notes_details_test.sh
 
+# 1g. The release's format dumps and the apt package list they are built from (offline: made-up dumps, fake binaries).
+run "release_dumps.sh self-test" \
+  "fix tools/release_dumps.sh or ci_apt_install.sh's @list (the self-test names the failing check)" -- \
+  tools/release_dumps_test.sh
+
+# 1h. The other scripts those workflows run, and the workflows' own links: needs, inputs, outputs, artifacts, scripts,
+#     permissions (offline: fake docker, gh and TeX; the links need PyYAML and are skipped by name without it).
+run "release scripts and workflow links self-test" \
+  "fix the script the failing check names, or the workflow (python3 -I tools/check_workflows.py -v lists every link)" -- \
+  tools/release_scripts_test.sh
+
 # 2. Formatting must already be applied (check, don't rewrite). Nightly rustfmt: rustfmt.toml's options are
 #    nightly-only, the one tool besides miri the stable build leaves on nightly (rust-toolchain.toml).
 #    A host with no nightly rustfmt (a stable-only setup) gets a loud skip naming the install command; under

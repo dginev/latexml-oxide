@@ -14,7 +14,7 @@ Linux/macOS assets. No MinGW/GNU bring-up phase.
 > **Release-dump caveat — RESOLVED 2026-07-23.** This used to read: Windows
 > test-suite green does NOT imply TL2026 release-readiness, because
 > `--init=latex.ltx` on TL2026 emitted 137 expl3-catcode errors and 2026 was
-> out of the release dump window. Both halves are now closed — the init is
+> out of the release dump window (now the years `texlive-compat.yml` tests). Both halves are now closed — the init is
 > **0 errors** and **2026 is IN the window** (2022–2026); re-confirmed on `main`
 > 2026-07-25. See
 > [`archive/SYNC_SESSIONS_2026-07.md`](../archive/SYNC_SESSIONS_2026-07.md)
@@ -140,7 +140,8 @@ Windows graphics-delegate names:
   maxperf `.exe` with `RELEASE_EXTRA_FEATURES=kpathsea-build-from-source` +
   `RUSTFLAGS=-C target-feature=+crt-static`, `VCPKG*_TRIPLET=x64-windows-static`,
   `KPATHSEA_SKIP_TOOLCHAIN_CHECK=1` (no TeX on the runner). The OS-agnostic
-  TL-window dumps are embedded from the shared `dumps` job. Guard: a `--version`
+  format dumps are embedded from the shared `dumps` job, and `windows-tex` converts with the `.exe` on a TeX Live
+  tree. Guard: a `--version`
   launch smoke **plus** `dumpbin /DEPENDENTS` (located via `vswhere`) asserting
   the import table carries no `vcruntime`/`kpathsea`/`libxml`/`libxslt` — the
   property that actually guarantees clean-Windows launch (`--version` alone

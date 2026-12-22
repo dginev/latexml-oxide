@@ -96,7 +96,7 @@ prerelease: ${{ contains(github.ref_name, '-') }}
   When all three hold, `prepare` reuses the RC's exact toolchain and
   `Cargo.lock` (updating only workspace crate versions via `cargo update
   --workspace`, verified by `--verify-lock-diff`) and skips the redundant 23
-  test shards (`ci` + `windows-ci`). `dumps`, `notices`, all 5 `maxperf`
+  test shards (`ci` + `windows-ci`). `dumps`, `texlive-compat`, `windows-tex`, `notices`, all 5 `maxperf`
   packaging legs (with `--version` verified to print `latexml_oxide X.Y.Z
   (revision <sha>)`), and `containers` (pinned to the same toolchain and
   `Cargo.lock`) still run. **Discipline:** any code or
@@ -275,17 +275,19 @@ Every archive carries the binary plus `THIRD-PARTY-NOTICES`, `LICENSE`, `README.
 
 The shipped `latexml_oxide` binary is fully self-contained — XSLT
 stylesheets, CSS, JavaScript, and the RelaxNG schema tree are
-embedded at build time (`include_str!` / `include_bytes!`). Format
-dumps for a **5-year moving TeX Live window** (currently 2022–2026)
-are also embedded. They are NOT in git: `release.yml` first calls
-`release-dumps.yml`, which generates each year's
-`{plain,latex}.YYYY.dump.txt` + `texlive.YYYY.version` inside a pinned
-TL-year container (`ghcr.io/tkw1536/texlive-docker:YYYY` — the image
-family behind Perl LaTeXML's CI) under a strict zero-error `--init`
-gate, then **every** build leg (Linux x86_64 + aarch64, macOS arm64 +
-Intel, Windows x86_64) downloads the full window into `resources/dumps/` and
-verifies completeness before building. The dumps are OS/arch-agnostic gzipped
-text, so all five binaries embed the exact same bytes. Every leg builds with
+embedded at build time (`include_str!` / `include_bytes!`). The format
+dumps of **one TeX Live year** (2025) are also embedded, for a machine with no
+TeX. They are NOT in git: `release.yml` first calls `release-dumps.yml`, one job
+on the Ubuntu image, TeX Live packages (`tools/ci_apt_suite.txt`) and
+`tools/make_formats.sh` of CI's Linux suite, whose `--init` runs must log no
+Error or Fatal. Its artifact `embedded-dumps` holds
+`{plain,latex}.YYYY.dump.txt`, `texlive.YYYY.version` and their `SHA256SUMS`;
+**every** build leg (Linux x86_64 + aarch64, macOS arm64 + Intel, Windows
+x86_64) downloads it into `resources/dumps/` and checks the sums and the year
+before building (`tools/release_dumps.sh verify`), and the Linux `ci` jobs run
+their tests on the same files. The dumps are OS/arch-agnostic text,
+so all five binaries embed the exact same bytes. The year moves with the Ubuntu
+image that both workflows name. Every leg builds with
 `--profile maxperf` (`release.yml`), so each platform's download is one
 optimized, self-contained artifact.
 
@@ -484,6 +486,11 @@ only once the Release has actually published — `:latest` can never point at a 
 with no downloadable release. It is also directly `workflow_dispatch`-able, and still
 listens for `release: published` (the RC-draft path).
 
+Each image is pushed by digest, then **run before it gets a tag** (`tools/container_smoke.sh`): `docker run`, the
+entrypoint as PID 1, on a document with a PDF and an EPS figure must exit 0 with no Error and link both images, and
+the CLI must load its prebuilt formats without building one. A failing image leaves an untagged digest and moves no
+tag; `cli-merge` needs both architectures to pass.
+
 > **Do not "simplify" this into a `release: published` listener.** The intuition that
 > auto-publishing makes `published` fire on every release is backwards: release.yml
 > publishes using **GITHUB_TOKEN**, and GitHub will not start a workflow from a
@@ -659,18 +666,30 @@ settings.
     git push origin X.Y.Z
     ```
 
-5. **Watch the workflow.** `Release` on the Actions tab. It runs eleven
-   jobs: `prepare` → `dumps` (TL-window generation) → `notices` (assembles THIRD-PARTY-NOTICES
-   once, handed to every leg) → `build-macos` (Apple Silicon, `macos-15`) ‖
+5. **Watch the workflow.** `Release` on the Actions tab. `prepare` comes first, then `dumps`
+   (the one embedded TeX Live year), `notices` (assembles THIRD-PARTY-NOTICES
+   once, handed to every leg) and `texlive-compat` (the TeX Live gate, below). On the first two:
+   `build-macos` (Apple Silicon, `macos-15`) ‖
    `build-macos-intel` (Intel, `macos-15-intel`) ‖ `build-linux-arm64`
    (`ubuntu-22.04-arm`) ‖ `build-windows` (`windows-latest`) ‖ `windows-ci` (the
    full Windows test suite, `windows-ci-manual-trigger.yml` called with
    `require_guards: true`: 3 required shards + 8 `perfect_kernel_*` guard shards,
-   every one must pass) ‖ `ci` (the full `CI.yml` suite on Linux and macOS,
-   `full: true`) → `release` (Linux x86_64 tarball + `.deb`, then collects every
+   every one must pass; needs `prepare` alone) ‖ `ci` (the full `CI.yml` suite on Linux and macOS,
+   `full: true`, its Linux jobs on the dumps the binaries embed) → `windows-tex` (the shipped `.exe` with TeX Live)
+   → `release` (Linux x86_64 tarball + `.deb`, then collects every
    other leg's artifacts and attaches all **17** assets) → `containers` (final
-   tags only; see "Container images (GHCR)"). The Intel-macOS leg's fat-LTO `maxperf` build on the
-   slower `macos-15-intel` runner is the long pole (up to ~120 min budget).
+   tags only; see "Container images (GHCR)") → `verify-images`. The Intel-macOS leg's fat-LTO `maxperf` build on the
+   slower `macos-15-intel` runner is the long pole (up to ~120 min budget); `windows-tex` takes about an hour more
+   when no TeX Live is cached for Windows.
+
+   **The TeX Live gate** (`texlive-compat.yml`) runs this tree's binary in the containers of the five newest TeX Live
+   years (`ghcr.io/tkw1536/texlive-docker:YYYY`, currently 2022–2026), with `tools/texlive_compat.sh`: both `--init`
+   runs with no Error or Fatal, then `artifact_check.sh tex` (step 6). Only `release` waits for it, so a failing year
+   stops the publication, not the builds. It also runs weekly and by hand. A new year is added there and in CI.yml's
+   `TEXLIVE_NEWEST_SUPPORTED`.
+
+   **Rehearse it without a tag:** `gh workflow run release-dumps.yml --ref <branch> -f rehearse=true` builds the
+   dumps, then runs the full CI suite on them and the TeX Live gate.
 
 6. **A final tag auto-publishes; an RC stays a draft.** For a bare `X.Y.Z` tag
    the workflow publishes a **public** Release directly (`release.yml` sets
@@ -695,7 +714,9 @@ settings.
    plain and latex formats for the tree and loads them, neither embedded one
    (no `Warning:dump:build_failed`), and a raw-package
    document (`tools/artifact_check/raw_package.tex`, raw xparse.sty and expl3.sty)
-   loads it with no "Mismatched LaTeX support files". Every check prints a
+   loads it with no "Mismatched LaTeX support files". Two "format path" lines, also in the
+   run's summary, say what each format was loaded from. `windows-tex` runs the same `tex` check on
+   the Windows `.exe` with TeX Live 2026: a final needs it, while an RC reports a failure and still drafts. Every check prints a
    `PASS`/`FAIL`/`NOTE` line; a `FAIL` fails the step. Plus CI.yml's macOS test job
    covers arm64 conversion paths on the same arch. If a published asset is later found broken, use *Failure
    recovery* below. (To re-add a human review gate, set `draft: true` and
@@ -718,7 +739,8 @@ settings.
    renames land on existing files. It requires byte-identical sites, an engaged
    fleet, no abandoned fleet and no Error. The fleet otherwise runs only in Linux
    measurements and in CI tests. If a platform fails, default the fleet to serial
-   there before the final tag.
+   there before the final tag. The dispatch also runs `artifact_check.sh tex` (the tag's own copy) on the
+   Windows binary with TeX Live 2026, required, and on the Linux one on `ubuntu-22.04` with its TeX Live 2021, report-only.
 
 8. **After a final ships, remove its candidates' Release entries; keep their tags.**
    Once `X.Y.Z` is published, delete each `X.Y.Z-rcN` Release (`gh release delete

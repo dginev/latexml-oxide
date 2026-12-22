@@ -33,6 +33,12 @@ on:
         description: Download the release run's pinned Cargo.lock from the build-inputs artifact and enforce --locked
         type: boolean
         default: false
+      dumps_artifact:
+        description: >-
+          The run's artifact with the format dumps a release embeds (release-dumps.yml): `test`, `asan` and `cortex`
+          run on those bytes instead of the dump cache or their own build
+        type: string
+        default: ''
 
 name: CI
 
@@ -44,7 +50,9 @@ name: CI
 # are on refs/heads/main), and vice versa; the cron keeps the daily macOS run and
 # the weekly nightly-test run apart.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.schedule }}-${{ github.ref }}
+  # `inputs.full`: in a release's call `github.workflow` is the caller's, and release.yml reaches this file twice, as its
+  # `ci` job and as the rehearsal job it skips in release-dumps.yml; the two must not share a group.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.schedule }}-${{ github.ref }}-${{ inputs.full }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # TeX Live in CI is always a RELEASED year the suite supports, never tlnet's latest state: a new year
@@ -54,7 +62,7 @@ concurrency:
 #   * Linux: the pinned Ubuntu image's apt TeX Live (ubuntu-26.04 = TL 2025; `test`, `asan` and `cortex`).
 #   * macOS: Homebrew's `texlive` bottle (20260301 = TL 2026), one prebuilt archive. Homebrew moves it
 #     to a new year on its own schedule, so macos-build stops early, naming the year, once it is newer
-#     than TEXLIVE_NEWEST_SUPPORTED (the newest year of the release dump window, release.yml).
+#     than TEXLIVE_NEWEST_SUPPORTED (the newest year of the compatibility gate, texlive-compat.yml).
 #   * Windows: the Windows workflow pins its own `version`.
 env:
   TEXLIVE_NEWEST_SUPPORTED: "2026"
@@ -202,7 +210,7 @@ jobs:
         timeout-minutes: 20
         run: |
           tools/ci_apt_install.sh \
-            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold
+            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 mold python3-yaml
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
@@ -421,7 +429,7 @@ jobs:
     name: asan (memory-safety UB check)
     needs: changes
     if: needs.changes.outputs.not_docs == 'true'
-    # Pinned with the `test` job: the same apt TeX Live, so the two share one dump cache.
+    # Pinned with the `test` job: the same apt TeX Live.
     runs-on: ubuntu-26.04
     timeout-minutes: 75
     env:
@@ -463,20 +471,27 @@ jobs:
           cache-on-failure: true
           key: asan
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Same dump cache as the Linux `test` job (identical key): the dumps are
-      # TL-derived text, independent of the ASAN instrumentation, so the two
-      # jobs share one entry and this step is a no-op on the common cache hit.
+      # Keyed as in the `test` job, but under this job's own apt set: a latex format holds the hyphenation patterns of
+      # the language packages installed, which the `# source` stamps do not name.
+      - name: fetch the release's format dumps
+        if: ${{ inputs.dumps_artifact }}
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ inputs.dumps_artifact }}
+          path: resources/dumps
       - name: TeX Live fingerprint (dump cache key)
         id: tlfp
+        if: ${{ !inputs.dumps_artifact }}
         run: bash tools/ci_tex_fingerprint.sh
       - name: cache engine dumps
         id: dumps
+        if: ${{ !inputs.dumps_artifact }}
         uses: actions/cache@v4
         with:
           path: resources/dumps
-          key: dumps-v1-${{ runner.os }}-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
+          key: dumps-v2-${{ runner.os }}-asan-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
       - name: make formats
-        if: steps.dumps.outputs.cache-hit != 'true'
+        if: ${{ !inputs.dumps_artifact && steps.dumps.outputs.cache-hit != 'true' }}
         env:
           PROFILE: ci
         run: tools/make_formats.sh
@@ -507,6 +522,12 @@ jobs:
           cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci --target x86_64-unknown-linux-gnu -p latexml \
             --test 06_cluster_math --test 112_fragment_yield \
             -E 'binary(06_cluster_math) | test(=split_keeps_pages_whose_namespaces_a_navigation_uses)'
+      # On the CLI the integration tests' build made, instrumented as they are.
+      - name: the tests' formats are the release's
+        if: ${{ inputs.dumps_artifact }}
+        env:
+          ASAN_OPTIONS: "detect_leaks=0"
+        run: bash tools/release_dumps.sh loaded target/x86_64-unknown-linux-gnu/ci/latexml_oxide resources/dumps
 
   test:
     # Sharded across runners (8 since 2026-11-13, below). The suite's cost is ~398 s of in-binary
@@ -588,32 +609,11 @@ jobs:
         with:
           name: build-inputs
           path: .
-      # Minimal apt set: only what `make formats` + tests actually need.
-      # Removed: imagemagick, inkscape (graphics post-processing —
-      # not exercised by the test suite). The second block (≈230 MB) is what the
-      # guards load (CIF0, 2026-11-13): tracklang/expkv (plain-generic), tipa,
-      # pstricks, the t4/lae/magyar/spanish/slovak encodings and languages, tex-gyre, and
-      # jing for the schema guards. texlive-fonts-extra (669 MB), lang-chinese/
-      # korean and games stay out: the tests that load them declare it with
-      # `requires` and skip visibly (listed after the run). These packages add
-      # no file the dumps stamp (latex.ltx/expl3/plain.tex), so the dump-cache key stays.
-      # mupdf-tools + poppler-utils: the PDF→SVG converters (mutool, pdftocairo)
-      # that the latexml_post vector-SVG tests require (LATEXML_SVG_TESTS below).
+      # The suite's apt set, with the reason for each block: tools/ci_apt_suite.txt.
       # tools/ci_apt_install.sh bounds the download and drops a slow first mirror (checkout precedes it).
       - name: install dependencies
         timeout-minutes: 20
-        run: |
-          tools/ci_apt_install.sh \
-            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 \
-            mold \
-            texlive texlive-latex-extra texlive-science \
-            texlive-bibtex-extra texlive-publishers \
-            texlive-lang-german texlive-lang-french texlive-lang-greek \
-            texlive-lang-cyrillic \
-            texlive-plain-generic tipa texlive-pstricks texlive-lang-other \
-            texlive-lang-arabic texlive-lang-european texlive-lang-spanish \
-            texlive-lang-czechslovak \
-            tex-gyre jing mupdf-tools poppler-utils
+        run: tools/ci_apt_install.sh @tools/ci_apt_suite.txt
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ inputs.toolchain || needs.changes.outputs.toolchain }}
@@ -646,18 +646,28 @@ jobs:
       # (post, math-parser, PACKAGE bindings, tests, docs) skip the ~8-min
       # dump-generation step. Conservative within that set (over-regenerate,
       # never stale; the test suite catches a bad dump). `runner.os` keeps
-      # Linux/macOS caches distinct. Bump `v1` if the dump format changes.
+      # Linux/macOS caches distinct, and `suite` + tools/ci_apt_suite.txt name the apt set: `asan` and `cortex` install
+      # fewer language packages, and a format holds what is installed. Bump `v2` if the dump format changes.
+      # A release passes `dumps_artifact` instead: the suite then runs on the very bytes its binaries embed.
+      - name: fetch the release's format dumps
+        if: ${{ inputs.dumps_artifact }}
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ inputs.dumps_artifact }}
+          path: resources/dumps
       - name: TeX Live fingerprint (dump cache key)
         id: tlfp
+        if: ${{ !inputs.dumps_artifact }}
         run: bash tools/ci_tex_fingerprint.sh
       - name: cache engine dumps
         id: dumps
+        if: ${{ !inputs.dumps_artifact }}
         uses: actions/cache@v4
         with:
           path: resources/dumps
-          key: dumps-v1-${{ runner.os }}-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
+          key: dumps-v2-${{ runner.os }}-suite-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs', 'tools/ci_apt_suite.txt') }}
       - name: make formats
-        if: steps.dumps.outputs.cache-hit != 'true'
+        if: ${{ !inputs.dumps_artifact && steps.dumps.outputs.cache-hit != 'true' }}
         env:
           PROFILE: ci
         run: tools/make_formats.sh
@@ -675,6 +685,12 @@ jobs:
           locked=()
           if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
           cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci --workspace --no-run
+
+      # Both formats load from the artifact's files and none is built for this tree, so the tests, which find them in
+      # resources/dumps too, run on the bytes the release embeds.
+      - name: the suite's formats are the release's
+        if: ${{ inputs.dumps_artifact }}
+        run: bash tools/release_dumps.sh loaded target/ci/latexml_oxide resources/dumps
 
       - name: run tests
         # `--cargo-profile ci` selects the Cargo profile; `--profile ci`
@@ -751,13 +767,14 @@ jobs:
   nightly-test:
     name: nightly test (shard ${{ matrix.shard }}/4)
     needs: changes
-    # A release's call reaches here as its tag's `push` (refs/tags/…), so the ref test keeps it out.
+    # A release's call reaches here as its tag's `push` (refs/tags/…), so the ref test keeps it out; `!inputs.full` does
+    # so for a release rehearsal (release-dumps.yml), a dispatch.
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '23 16 * * 0') ||
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.full) ||
       (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
        needs.changes.outputs.not_docs == 'true')
-    # The `test` job's image, TeX Live, apt set and dump cache; see its notes.
+    # The `test` job's image, TeX Live, apt set and dump cache; see its notes. Never in a release's call.
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     strategy:
@@ -782,18 +799,7 @@ jobs:
           path: .
       - name: install dependencies
         timeout-minutes: 20
-        run: |
-          tools/ci_apt_install.sh \
-            libxml2-dev libxml2-utils libxslt1-dev libkpathsea-dev libkpathsea6 \
-            mold \
-            texlive texlive-latex-extra texlive-science \
-            texlive-bibtex-extra texlive-publishers \
-            texlive-lang-german texlive-lang-french texlive-lang-greek \
-            texlive-lang-cyrillic \
-            texlive-plain-generic tipa texlive-pstricks texlive-lang-other \
-            texlive-lang-arabic texlive-lang-european texlive-lang-spanish \
-            texlive-lang-czechslovak \
-            tex-gyre jing mupdf-tools poppler-utils
+        run: tools/ci_apt_install.sh @tools/ci_apt_suite.txt
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: nightly
@@ -805,7 +811,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: resources/dumps
-          key: dumps-v1-${{ runner.os }}-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
+          key: dumps-v2-${{ runner.os }}-suite-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs', 'tools/ci_apt_suite.txt') }}
       # On a dump-cache miss: built with the job's rustflags, so the test build below reuses this one.
       - name: make formats
         if: steps.dumps.outputs.cache-hit != 'true'
@@ -834,8 +840,8 @@ jobs:
 
   # cortex_worker, the fleet's binary: the `test` job leaves the `cortex` feature off, and `lint` never
   # compiles bin/cortex_worker.rs or the two test targets that need it. This job runs the binary's unit
-  # tests, those two targets (they convert `article` documents, hence TeX Live and the dumps, keyed and
-  # cached as in `test`) and clippy over them. zeromq-src builds libzmq with `cc` (no cmake).
+  # tests, those two targets (they convert `article` documents, hence TeX Live and the dumps, cached
+  # as in `test`) and clippy over them. zeromq-src builds libzmq with `cc` (no cmake).
   cortex:
     name: cortex_worker (tests + clippy)
     needs: changes
@@ -875,18 +881,26 @@ jobs:
           cache-on-failure: true
           key: cortex
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # The same key as `test`'s, so either job's dumps serve the other.
+      # Keyed under this job's own apt set, as in `asan`.
+      - name: fetch the release's format dumps
+        if: ${{ inputs.dumps_artifact }}
+        uses: actions/download-artifact@v6
+        with:
+          name: ${{ inputs.dumps_artifact }}
+          path: resources/dumps
       - name: TeX Live fingerprint (dump cache key)
         id: tlfp
+        if: ${{ !inputs.dumps_artifact }}
         run: bash tools/ci_tex_fingerprint.sh
       - name: cache engine dumps
         id: dumps
+        if: ${{ !inputs.dumps_artifact }}
         uses: actions/cache@v4
         with:
           path: resources/dumps
-          key: dumps-v1-${{ runner.os }}-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
+          key: dumps-v2-${{ runner.os }}-cortex-tl${{ steps.tlfp.outputs.year }}-${{ steps.tlfp.outputs.sources }}-${{ hashFiles('latexml_core/src/**', 'latexml_engine/src/**', 'latexml_codegen/src/**', 'latexml_oxide/src/ini_tex.rs') }}
       - name: make formats
-        if: steps.dumps.outputs.cache-hit != 'true'
+        if: ${{ !inputs.dumps_artifact && steps.dumps.outputs.cache-hit != 'true' }}
         env:
           PROFILE: ci
         run: tools/make_formats.sh
@@ -898,6 +912,10 @@ jobs:
           if [ "${CARGO_LOCKED:-0}" = "1" ]; then locked=(--locked); fi
           cargo nextest run ${locked[@]+"${locked[@]}"} --cargo-profile ci --profile ci -p latexml --features cortex \
             --bin cortex_worker --test cortex_worker_exit_reports --test cortex_worker_untrusted_bindings
+      # On the CLI the integration tests' build made; the worker finds its dumps by the same search.
+      - name: the tests' formats are the release's
+        if: ${{ inputs.dumps_artifact }}
+        run: bash tools/release_dumps.sh loaded target/ci/latexml_oxide resources/dumps
       - name: cortex_worker clippy
         run: |
           locked=()
@@ -1048,7 +1066,7 @@ jobs:
         run: |
           echo "::notice::macOS tests TeX Live $YEAR (Homebrew $(brew list --versions texlive))"
           if [[ -z $YEAR || $YEAR -gt $TEXLIVE_NEWEST_SUPPORTED ]]; then
-            echo "::error::Homebrew's texlive is TeX Live '$YEAR', newer than the newest supported year $TEXLIVE_NEWEST_SUPPORTED. Add support for it (dump window, release.yml) and raise TEXLIVE_NEWEST_SUPPORTED in CI.yml."
+            echo "::error::Homebrew's texlive is TeX Live '$YEAR', newer than the newest supported year $TEXLIVE_NEWEST_SUPPORTED. Add support for it (texlive-compat.yml) and raise TEXLIVE_NEWEST_SUPPORTED in CI.yml."
             exit 1
           fi
       - name: cache engine dumps

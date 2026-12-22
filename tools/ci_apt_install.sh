@@ -13,7 +13,9 @@
 # to RETRY_SECS against the rest. Archives already fetched stay in apt's cache, so a retry continues rather
 # than restarts. The install itself then runs from the cache.
 #
-# Usage: tools/ci_apt_install.sh <package>...
+# Usage: tools/ci_apt_install.sh <package | @list>...
+#        `@list` names a file of packages, one or more to a line, `#` starting a comment (tools/ci_apt_suite.txt, the
+#        set of every job that runs the whole Linux suite or builds the release's format dumps).
 # Env:   ATTEMPT_SECS (default 300), RETRY_SECS (default 600), APT_MIRROR_LIST (default /etc/apt/apt-mirrors.txt)
 set -euo pipefail
 
@@ -22,7 +24,19 @@ RETRY_SECS="${RETRY_SECS:-600}"
 LIST="${APT_MIRROR_LIST:-/etc/apt/apt-mirrors.txt}"
 APT=(apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60)
 
-(($#)) || { echo "usage: $0 <package>..." >&2; exit 2; }
+(($#)) || { echo "usage: $0 <package | @list>..." >&2; exit 2; }
+packages=()
+for arg in "$@"; do
+  if [[ $arg != @* ]]; then
+    packages+=("$arg")
+    continue
+  fi
+  [[ -r ${arg#@} ]] || { echo "::error::no such package list: ${arg#@}" >&2; exit 2; }
+  read -r -d '' -a listed < <(sed 's/#.*//' "${arg#@}"; printf '\0')
+  ((${#listed[@]})) || { echo "::error::the package list ${arg#@} names no package" >&2; exit 2; }
+  packages+=("${listed[@]}")
+done
+set -- "${packages[@]}"
 
 show_mirrors() {
   if [[ -f $LIST ]]; then

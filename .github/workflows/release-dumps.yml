@@ -1,56 +1,19 @@
-# Kernel-dump generation for the release binary (issue #217 follow-up;
-# docs/parity/DUMP_DESIGN.md, docs/release/RELEASING.md).
+# The format dumps every release binary embeds: `{plain,latex}.<Y>.dump.txt`, `texlive.<Y>.version` and their
+# SHA256SUMS, of ONE TeX Live year (docs/parity/DUMP_DESIGN.md "Distribution"; docs/release/RELEASING.md).
 #
-# Generates {plain,latex}.YYYY.dump.txt + texlive.YYYY.version for the
-# 5-year moving TeX Live window (currently 2022-2026), each inside a
-# pinned TL-year container — the same image family Perl LaTeXML's CI
-# uses (ghcr.io/tkw1536/texlive-docker, built from
-# github.com/tkw1536/historic-texlive-docker).
+# An embedded format serves only a machine whose TeX tree cannot supply it (OXIDIZED_DESIGN_DIVERGENCES #449), so one
+# year is enough. It is built here, once per release, with the apt set of the Linux suite on the suite's runner image
+# (tools/ci_apt_suite.txt), so the suite runs on the very bytes every artifact embeds. The dumps are text, the same for
+# every OS and architecture. They are not in git: dev and CI builds make their own with tools/make_formats.sh.
 #
-# Dump files are NOT committed to the repo: this workflow produces them
-# at release time and release.yml embeds all of them (gzip, DEP-12) into
-# the maxperf binary. Dev/CI environments generate their ambient-year
-# dump via tools/make_formats.sh instead.
+# release.yml calls this first. The build legs download the `embedded-dumps` artifact into resources/dumps/ and check it
+# with `tools/release_dumps.sh verify`; latexml_engine/build.rs embeds it.
 #
-# Design notes:
-# * ONE dumper binary is built on ubuntu-22.04 (glibc 2.35) and runs in
-#   every container (images are modern-Debian based — trixie/glibc 2.41
-#   measured 2026-06-07 — only the TL tree inside is historic).
-# * The dumper is built WITHOUT libkpathsea on purpose: kpathsea 0.3's
-#   subprocess backend then resolves TeX files through each container's
-#   own `kpsewhich`, so one binary serves every TL year. (No
-#   libkpathsea-dev in the apt set below — do not "fix" that.)
-# * Zero-error gate: --init suppresses error output by default
-#   (ini_tex.rs), so each init runs with LATEXML_INIT_DEBUG=1 and the
-#   log is ANSI-stripped and grepped for ^(Error|Fatal): — ANY hit
-#   fails that year (fail toward flagging, per CLAUDE.md "Canvas
-#   signal integrity").
-#
-# Reproducing a single year LOCALLY (e.g. to re-check the init gate
-# without dispatching all five legs): build the dumper in a container
-# whose base is OLDER than the TL image's, never on the dev host. Two
-# independent things break otherwise, both only at `docker run` time —
-# a 2026-07-25 host (glibc 2.43, libxml2.so.16) produced a binary the
-# `:2026` image cannot load at all (it has glibc 2.41 / libxml2.so.2),
-# which the gate reports as `exit=127 errors=0`, i.e. NOT as an init
-# failure. `rust:bookworm` (glibc 2.36) works; add
-# `clang libclang-dev` to the apt set below, which GitHub's runner image
-# preinstalls but a bare image does not (bindgen/libmarpa-asf-sys needs
-# it). `KPATHSEA_NO_LINK=1` is what keeps the binary kpathsea-free on a
-# host that HAS libkpathsea-dev installed.
-#
-# Callable from release.yml (workflow_call) and testable standalone
-# (workflow_dispatch).
-
+# By hand (Actions → Release dumps → Run workflow): the same job on the chosen ref; with `rehearse`, also what release.yml
+# runs beside it without a tag, the whole CI suite on these dumps and the TeX Live compatibility gate.
 name: Release dumps
 
 on:
-  # Release-only: invoked by release.yml on a tag push (workflow_call), or
-  # run by hand to validate an edit to this file (workflow_dispatch).
-  # A former `push: paths: [this file]` self-test trigger was removed —
-  # it fired the full (expensive) dump build on ANY change, including
-  # comment-only edits, e.g. an unrelated PR merge that carried a doc-path
-  # comment fix. Validate a change to this pipeline via workflow_dispatch.
   workflow_call:
     inputs:
       toolchain:
@@ -61,25 +24,35 @@ on:
         description: Download the release run's pinned Cargo.lock from the build-inputs artifact and pass --locked
         type: boolean
         default: false
+    outputs:
+      year:
+        description: The TeX Live year of the dumps
+        value: ${{ jobs.dumps.outputs.year }}
   workflow_dispatch:
+    inputs:
+      rehearse:
+        description: Also run the full CI suite on these dumps and the TeX Live gate, as a release does
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 jobs:
-  build-dumper:
-    name: Build dump-generator binary
-    runs-on: ubuntu-22.04
+  dumps:
+    name: Format dumps of the Linux suite's TeX Live
+    # The `test` job's image (CI.yml): its apt TeX Live is the year the suite tests.
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
+    outputs:
+      year: ${{ steps.pack.outputs.year }}
     env:
+      CARGO_BUILD_JOBS: "2"
       CARGO_INCREMENTAL: "0"
       CARGO_NET_GIT_FETCH_WITH_CLI: "true"
       RUST_BACKTRACE: "1"
       RUSTUP_TOOLCHAIN: ${{ inputs.toolchain }}
-      # kpathsea 0.3 refuses to build with no TeX backend visible (neither
-      # libkpathsea nor a `kpsewhich` on PATH) unless this is set. That is
-      # exactly the build-dumper case: build here (TeX-free runner) and
-      # deploy into TL containers that supply `kpsewhich` at RUNTIME. The
-      # resulting binary is kpathsea-UNLINKED (asserted below). Without it
-      # the build fails with "kpathsea: no usable TeX backend".
-      KPATHSEA_SKIP_TOOLCHAIN_CHECK: "1"
+      CARGO_LOCKED: ${{ inputs.use_build_inputs && '1' || '0' }}
     steps:
       - uses: actions/checkout@v6
       - name: fetch pinned Cargo.lock
@@ -88,19 +61,12 @@ jobs:
         with:
           name: build-inputs
           path: .
-      # libxml2/libxslt — deliberately NO libkpathsea-dev (see header). No mold:
-      # the build step overrides `.cargo/config.toml`'s `-fuse-ld=mold`, since
-      # jammy's mold 1.0.3 splits `.init_array` and mimalloc then never
-      # initialises (tools/release_alloc_check.sh; release.yml's `release` job).
       - name: install dependencies
         timeout-minutes: 20
-        run: |
-          tools/ci_apt_install.sh \
-            libxml2-dev libxslt1-dev
+        run: tools/ci_apt_install.sh @tools/ci_apt_suite.txt
       # The stable toolchain, rust-toolchain.toml's pin (one source for every leg).
       - name: pinned toolchain
         id: pin
-        shell: bash
         run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@master
         with:
@@ -108,207 +74,36 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-          key: release-dumper
-      - name: build (release, kpathsea-unlinked)
+          key: release-dumps
+      # Both `--init` runs must log no Error (make_formats.sh). A dump does not depend on the Cargo profile.
+      - name: make formats
         env:
-          USE_LOCKED: ${{ inputs.use_build_inputs }}
-          # Replaces `.cargo/config.toml`'s x86_64 rustflags (and its `-fuse-ld=mold`; see the install step).
-          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
-        run: |
-          locked=()
-          if [ "${USE_LOCKED:-false}" = "true" ]; then locked=(--locked); fi
-          cargo build ${locked[@]+"${locked[@]}"} --release --bin latexml_oxide
-          # Hard assertion: the dumper must NOT link libkpathsea, or it
-          # cannot run inside the TL containers.
-          if ldd target/release/latexml_oxide | grep -q kpathsea; then
-            echo "::error::dumper unexpectedly links libkpathsea — it would not be portable across TL containers"
-            exit 1
-          fi
-      # The jammy link without mold keeps every constructor (mimalloc's); same check as release.yml's Linux legs.
-      - name: allocator initialises
-        run: bash tools/release_alloc_check.sh target/release/latexml_oxide
+          PROFILE: ci
+        run: tools/make_formats.sh
+      - name: pack the dumps with their sums
+        id: pack
+        run: bash tools/release_dumps.sh pack resources/dumps embedded-dumps
+      - name: both formats load from the packed dumps
+        run: bash tools/release_dumps.sh loaded target/ci/latexml_oxide embedded-dumps
       - uses: actions/upload-artifact@v5
         with:
-          name: dumper-binary
-          path: target/release/latexml_oxide
-          retention-days: 3
-
-  generate:
-    name: TL ${{ matrix.year }} dumps
-    needs: build-dumper
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - year: 2022
-            image: ghcr.io/tkw1536/texlive-docker:2022
-          - year: 2023
-            image: ghcr.io/tkw1536/texlive-docker:2023
-          - year: 2024
-            image: ghcr.io/tkw1536/texlive-docker:2024
-          - year: 2025
-            image: ghcr.io/tkw1536/texlive-docker:2025
-          # 2026 restored 2026-07-23, clearing the former TODO(#217) marker
-          # here (#217 is the long-closed macOS-portability issue this
-          # pipeline descends from — it was a back-reference, not a live
-          # ticket). Both of the two INDEPENDENT blockers that had held 2026
-          # out of the window are now measured clear
-          # (locally, with a kpathsea-unlinked dumper built exactly as
-          # `build-dumper` does, run inside the real image):
-          #   1. Container. tkw1536/historic-texlive-docker#1 merged
-          #      2026-06-08 and `:2026` is published. It shares the SAME
-          #      `none-5.42.0` / debian:trixie base as `:2025`, so libxml2's
-          #      apt candidate is 2.9.14 → soname libxml2.so.2 and glibc is
-          #      2.41 (≥ the ubuntu-22.04 build host's 2.35). The one binary
-          #      therefore still serves every container — which is precisely
-          #      what the islandoftex `latest` interim could NOT do (Debian
-          #      testing, libxml2 2.15 → libxml2.so.16, no `libxml2` apt
-          #      candidate at all). Do not swap the image family.
-          #   2. Zero-error init gate. TL2026's expanded l3 `text-case`
-          #      module used to trip the expl3 raw-load catcode gap:
-          #      `--init=latex.ltx` measured 137 errors on 2026-07-12 (90 ×
-          #      `unexpected:_`, 29 × catcode PARAM, ~18 undefined l3
-          #      case-change internals). The two expl3 fixes that landed
-          #      2026-07-20 (force `\ExplSyntaxOff` when `_` is still LETTER;
-          #      global `:`/`_`/`~` restore) closed it: both inits are now
-          #      exit 0 / 0 errors, latex dump 24,221 entries (2025: 21,997 —
-          #      the delta IS text-case), plain dump byte-identical to 2025.
-          - year: 2026
-            image: ghcr.io/tkw1536/texlive-docker:2026
-    # DELIBERATELY NOT a job-level `container:`. That pulls the image during
-    # "Initialize containers", BEFORE any step can run, so nothing can free
-    # disk first. Measured 2026-07-23: the SAME 2026 leg passed one run and
-    # failed the next with `failed to register layer: … no space left on
-    # device` (all 3 pull retries out of space). 2026 is the fattest image —
-    # 6.2 GB compressed / 9.8 GB extracted, and every year is bigger than the
-    # last (2022=4.6, 2023=5.0, 2024=5.4, 2025=5.7 GB compressed) — so it falls
-    # over first.
-    #
-    # NOTE the diagnosis, because the obvious one is wrong: this is NOT a
-    # steady-state capacity ceiling. `/` reports 145 GB total / 88 GB free
-    # BEFORE cleanup, ~5x the ~16 GB the pull peaks at. The pass and the fail
-    # drew different runner image versions (ubuntu-24.04 20260714 passed,
-    # 20260720 failed), and GitHub-hosted runners cannot pin an image version —
-    # so some runners simply come up with much less headroom and we must be
-    # tolerant rather than merely "big enough". Two layers of tolerance:
-    # (1) free ~28 GB up front (58 GB used -> 30 GB), and (2) an explicit
-    # `docker pull` retry step (below) that reclaims space and backs off
-    # between attempts. Do NOT assume more capacity is the fix.
-    #
-    # Every release.yml build leg hard-requires the full window, so one flaky
-    # leg blocks a whole release. Do NOT "simplify" this back to `container:`.
-    steps:
-      - name: free runner disk space
-        run: |
-          echo "before:"; df -h / | tail -1
-          # Preinstalled toolchains this job never uses. ~15-25 GB total; the
-          # Android SDK alone is the biggest single win. `|| true` throughout:
-          # a path missing on a future runner image must not fail the release.
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
-                      /usr/share/dotnet /usr/share/swift /usr/local/share/powershell \
-                      /opt/hostedtoolcache/CodeQL /usr/local/share/chromium \
-                      /usr/local/share/boost 2>/dev/null || true
-          sudo docker image prune -af >/dev/null 2>&1 || true
-          echo "after:"; df -h / | tail -1
-      # Explicit, retry-tolerant pull BEFORE `docker run` (whose implicit pull
-      # is a single non-retried attempt). The images are large and the runner
-      # fleet is heterogeneous, so a first-attempt transient failure — network,
-      # or a marginal `no space left on device` — often clears on retry once a
-      # partial/aborted layer is pruned. Reclaim + linear backoff between tries.
-      - name: pull TL image (retry-tolerant)
-        env:
-          TL_IMAGE: ${{ matrix.image }}
-        run: |
-          set -u
-          ok=0
-          for attempt in 1 2 3 4; do
-            echo "=== docker pull attempt $attempt: $TL_IMAGE ==="
-            if docker pull "$TL_IMAGE"; then ok=1; break; fi
-            echo "pull attempt $attempt failed; reclaiming space, backing off"
-            df -h / | tail -1
-            # Drop anything half-pulled / any stale cache so the next attempt
-            # starts from maximum free space.
-            docker system prune -af >/dev/null 2>&1 || true
-            sleep $(( attempt * 10 ))
-          done
-          if [ "$ok" -ne 1 ]; then
-            echo "::error::docker pull failed for $TL_IMAGE after 4 attempts"
-            df -h / | tail -1
-            exit 1
-          fi
-      - uses: actions/download-artifact@v6
-        with:
-          name: dumper-binary
-      - name: generate and gate dumps
-        env:
-          TL_YEAR: ${{ matrix.year }}
-          TL_IMAGE: ${{ matrix.image }}
-        run: |
-          set -u
-          mkdir -p resources/dumps
-
-          # The in-container half. Quoted heredoc: nothing is expanded by the
-          # host shell, so `$` stays intact; the year arrives via `-e TL_YEAR`.
-          cat > gate.sh <<'GATE'
-          set -u
-          cd /work
-          # The binary needs libxml2/libxslt runtime libs inside the container.
-          apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
-          apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends libxml2 libxslt1.1 ca-certificates
-          chmod +x ./latexml_oxide
-
-          # Sanity: the container's TL year must match the matrix year
-          # (guards against image drift, e.g. a `latest` tag moving on).
-          AMBIENT="$(kpsewhich -var-value=SELFAUTOPARENT | sed -n 's:.*/\([0-9]\{4\}\)[A-Za-z]*$:\1:p')"
-          if [ -z "$AMBIENT" ]; then
-            AMBIENT="$(pdflatex --version | head -3 | sed -n 's:.*TeX Live \([0-9]\{4\}\).*:\1:p' | head -1)"
-          fi
-          if [ "$AMBIENT" != "$TL_YEAR" ]; then
-            echo "::error::container TL year is '$AMBIENT', expected $TL_YEAR"
-            exit 1
-          fi
-
-          # Zero-error gate per init (see workflow header).
-          run_init() {
-            init="$1"; log="init-$1.log"
-            echo "=== --init=$init (TL $TL_YEAR) ==="
-            LATEXML_INIT_DEBUG=1 ./latexml_oxide --init="$init" >"$log" 2>&1
-            status=$?
-            # ANSI-strip defensively, then strict error count.
-            errors=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -acE '^(Error|Fatal):' || true)
-            tail -5 "$log"
-            if [ "$status" -ne 0 ] || [ "$errors" -ne 0 ]; then
-              echo "::error::--init=$init on TL $TL_YEAR: exit=$status errors=$errors"
-              sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -aE '^(Error|Fatal):' | head -20
-              exit 1
-            fi
-          }
-          run_init plain.tex
-          run_init latex.ltx
-
-          # Written as root inside the container; make them readable to the
-          # runner user so actions/upload-artifact can pick them up.
-          chmod -R a+rX resources/dumps
-          GATE
-
-          docker run --rm --entrypoint "" -e TL_YEAR \
-            -v "$PWD":/work -w /work "$TL_IMAGE" bash /work/gate.sh
-
-          # All three artifacts must exist and be non-trivial. Checked on the
-          # HOST, after the container exits, so this also proves the bind mount
-          # round-tripped what upload-artifact is about to read.
-          for f in plain.$TL_YEAR.dump.txt latex.$TL_YEAR.dump.txt texlive.$TL_YEAR.version; do
-            if [ ! -s "resources/dumps/$f" ]; then
-              echo "::error::missing or empty resources/dumps/$f"
-              ls -la resources/dumps/ || true
-              exit 1
-            fi
-          done
-          wc -c resources/dumps/*
-      - uses: actions/upload-artifact@v5
-        with:
-          name: dumps-${{ matrix.year }}
-          path: resources/dumps/*
+          name: embedded-dumps
+          path: embedded-dumps/*
           retention-days: 7
+          if-no-files-found: error
+
+  # These two are skipped in a release, which calls them itself: `inputs.rehearse` is empty in a call.
+  suite:
+    name: Suite on these dumps
+    needs: dumps
+    if: ${{ inputs.rehearse }}
+    uses: ./.github/workflows/CI.yml
+    with:
+      # True whenever this job runs; false in a release, where it does not (CI.yml's concurrency group).
+      full: ${{ inputs.rehearse || false }}
+      dumps_artifact: embedded-dumps
+
+  texlive-compat:
+    name: TeX Live gate
+    if: ${{ inputs.rehearse }}
+    uses: ./.github/workflows/texlive-compat.yml
