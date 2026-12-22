@@ -1,0 +1,11 @@
+% witness: 2606.19003 (7 Errors, 40 % of its words: gpic output tests \csname graph\endcsname before \newbox)
+% oracle:  xypic.sty and xyv2.tex load no graph feature: \graph is undefined; pdflatex prints "free"
+% engines: rust "taken" (xy_sty.rs loads xygraph.tex at \begin{document}), perl 0 Errors, "free"
+% row:     errors 0
+% row:     has `>free</p>`
+% status:  RED (MAIN1456, MAIN1466) -> GREEN (XYCIRPLACE)
+\documentclass{article}
+\usepackage{xypic}
+\begin{document}
+\expandafter\ifx\csname graph\endcsname\relax free\else taken\fi
+\end{document}

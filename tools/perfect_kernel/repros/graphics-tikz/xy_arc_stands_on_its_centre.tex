@@ -1,0 +1,29 @@
+% An arc `\cir<r>{…}` of an xy picture is centred on the point it is dropped at and counts for the picture's size. TeX's
+%   `\cirbuild@` (xy.tex:1872-1879) sets four columns, drawn or not, of height and depth r: a box 2r wide, which
+%   `\drop@` (xy.tex:637) moves left by half. xylatexml_tex.rs `\cirbuild@` gives the partial arc a 0×0×0 box (Perl,
+%   xylatexml.tex.ltxml:556: 2r × r × r), so it stands r to the right of its place; the full circle has its box.
+%   Third line: the meter of older copies of Qcircuit, `*!<0em,1.1em>h\cir<1.1em>{ur_dr}`, at 20pt.
+% witness: quant-ph0511056 (the `\meter` arc beside its box); 0904.0563, quant-ph0604090, 1710.07629 define such objects
+%          (`\meter`, `\cir{l^r}`) and draw none
+% oracle:  pdflatex 0 `!`; 20pt = 27.67px. `[all,pdf]`, mutool trace: arcs 1 and 2 have centre (0,0), radius 27.67;
+%          the third centre (0,-13.84), radius 27.67; the fourth picture is 40pt × 40pt (55.35px)
+% engines: rust MAIN1455 centres (27.67,0), (27.67,0), (27.67,-13.84), the fourth picture 0 × 0; Perl as TeX, 0 errors
+% expect:  0 errors, 0 warnings; every arc in a group moved left by its radius
+% status:  RED (MAIN1455, MAIN1466) -> GREEN (XYCIRPLACE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<svg:g transform="translate(-27.67,0)"> <svg:path d="M 27.67 -27.67 A 27.67 27.67 180 0 0 27.67 27.67"`
+% row:     has `<svg:g transform="translate(-27.67,0)"> <svg:path d="M 8.11 19.57 A 27.67 27.67 90 0 0 47.24 19.57"`
+% row:     has `<svg:g transform="translate(-27.67,0) translate(0,-13.84)"> <svg:path d="M 8.11 19.57 A 27.67 27.67 90 0 0 47.24 19.57"`
+% row:     has `<picture height="55.35" width="55.35"`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\cir<20pt>{l^r} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\cir<20pt>{ur_dr} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*!<0pt,10pt>h\cir<20pt>{ur_dr} \endxy
+
+\xy (0,0)*\cir<20pt>{l^r} \endxy
+\end{document}

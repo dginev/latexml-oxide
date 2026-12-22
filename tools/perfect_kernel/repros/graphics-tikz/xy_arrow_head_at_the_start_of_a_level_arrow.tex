@@ -1,0 +1,27 @@
+% The head at the START of an xy arrow (`@{<-}`, `@{<->}`) points away from the line when the arrow runs right, up or turns.
+%   xy.tex:2140-2176 stores a fixed direction with its sign (`+1`, `+.7071`) and `\reverseDirection@` (:2250) puts `-` before
+%   it: `-+1`. Perl strips the double sign (xylatexml.tex.ltxml:124-125); ours did not read the number and took (1, 0).
+% witness: 1008.0370, 1106.2128, math0602047 (no head at all), 1307.4682, 1305.0576, quant-ph0604090
+% oracle:  pdflatex (TL 2025) 0 `!`; heads as in Perl: wings at +6.92 on the right-hand arrow, below the tip of the upward one
+% engines: rust MAIN1466 wings at -6.92, none on `[u]`; Perl right, 0 errors
+% expect:  0 errors, 0 warnings; four starting heads whose wings lie along the line
+% status:  RED (MAIN1466) -> GREEN (XYCIRPLACE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `d="M 0 0 A 13.84 13.84 45 0 0 6.92 -2.77"`
+% row:     count 3 `d="M 0 0 A 13.84 13.84 45 0 1 6.92 2.77"`
+% row:     count 1 `d="M 0 0 A 13.84 13.84 45 0 0 2.77 6.92"`
+% row:     count 1 `d="M 0 0 A 13.84 13.84 45 0 1 -2.77 6.92"`
+% row:     count 1 `d="M 0 0 A 13.84 13.84 45 0 0 -6.92 2.77"`
+% row:     lacks `45 0 0 0 0"`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\xymatrix{A \ar@{<-}[r] & B}$
+
+$\xymatrix{A \ar@{<->}[r] & B}$
+
+$\xymatrix{A \\ B \ar@{<-}[u]}$
+
+$\xymatrix{A \ar@{<-} `r[rd] [rd] & C\\ D & E}$
+\end{document}

@@ -47,11 +47,19 @@ fn macro_body(cs: &str) -> String {
   }
 }
 
-/// Helper: get cos/sin direction (Perl: xy_getOrientation)
+/// Helper: get cos/sin direction (Perl: xy_getOrientation). A fixed direction is stored with its sign (`+1`,
+/// xy.tex:2140-2176) and `\reverseDirection@` (:2250) puts a `-` before it: `-+1`, `--1`. Witnesses 1008.0370, 1307.4682.
 fn xy_get_orientation() -> (f64, f64) {
-  let c: f64 = macro_string("\\cosDirection").parse().unwrap_or(1.0);
-  let s: f64 = macro_string("\\sinDirection").parse().unwrap_or(0.0);
-  (c, s)
+  let number = |cs: &str, default: f64| {
+    let text = macro_string(cs);
+    let text = match text.strip_prefix('-') {
+      Some(rest) if rest.starts_with('-') => &rest[1..],
+      Some(rest) if rest.starts_with('+') => return rest[1..].parse().map_or(default, |n: f64| -n),
+      _ => text.as_str(),
+    };
+    text.parse().unwrap_or(default)
+  };
+  (number("\\cosDirection", 1.0), number("\\sinDirection", 0.0))
 }
 
 /// Helper: get stroke color from font
@@ -220,6 +228,46 @@ fn fmt2(v: f64) -> String {
     String::from("0")
   } else {
     format!("{}", r)
+  }
+}
+
+/// The middle line of the rule between two corners, which `\Droprule@` (xy.tex:1532) sets as a `\vrule`; TeX prints none
+/// without an extent (tex.web §624).
+fn xy_rule_path(low: (Dimension, Dimension), high: (Dimension, Dimension)) -> String {
+  let size = |a: Dimension, b: Dimension| b.value_of() - a.value_of();
+  let (width, height) = (size(low.0, high.0), size(low.1, high.1));
+  if width <= 0 || height <= 0 {
+    return String::new();
+  }
+  let ((x0, y0), (x1, y1)) = if width >= height {
+    let y = Dimension::new(low.1.value_of() + height / 2);
+    ((low.0, y), (high.0, y))
+  } else {
+    let x = Dimension::new(low.0.value_of() + width / 2);
+    ((x, low.1), (x, high.1))
+  };
+  xy_packpath(&[
+    XyPathPart::Cmd("M"),
+    XyPathPart::Dim(x0),
+    XyPathPart::Dim(y0),
+    XyPathPart::Cmd("L"),
+    XyPathPart::Dim(x1),
+    XyPathPart::Dim(y1),
+  ])
+}
+
+/// The lines of an `\xycircle` of the given `\circleSTYLE@`: each one's distance from the radius in pt, and their dash
+/// pattern. TeX compares the style with these very spellings (`\buildcircle@`, xycurve.tex:2563-2617); any other is an
+/// object it sets around the circle, drawn as dots here. Witnesses 1703.10793 (`{}`), math0602047 (`{-}`).
+fn circle_lines(style: &str) -> (&'static [i64], &'static str) {
+  match style {
+    "" | "-" => (&[0], ""),
+    "--" => (&[0], "5"),
+    "2-" | "=" | "==" | "2==" | "3==" => (&[-1, 1], ""),
+    "3-" => (&[-2, 0, 2], ""),
+    "2." | ":" => (&[-1, 1], "1 2"),
+    "3." => (&[-2, 0, 2], "1 2"),
+    _ => (&[0], "1 2"),
   }
 }
 
@@ -459,8 +507,8 @@ LoadDefinitions!({
     r"\def\xypolydash@Special{\lx@xy@stroke@on\lx@xy@dashpat\lx@xy@fill@off\lx@xy@poly}",
   ))?;
 
-  // Perl L721: buildcircle
-  ::latexml_core::stomach::raw_tex(r"\def\buildcircle@{\lx@xy@crv@decipher\lx@xy@buildcircle@}")?;
+  // Perl L721, which reads the curves' line here: `\lx@xy@buildcircle@` reads the circle's own (`circle_lines`)
+  ::latexml_core::stomach::raw_tex(r"\def\buildcircle@{\lx@xy@buildcircle@}")?;
 
   // Perl L1057-1058: Matrix extension
   ::latexml_core::stomach::raw_tex(concat!(
@@ -560,15 +608,13 @@ LoadDefinitions!({
   // \Droprule@ macro (Perl L277-278)
   DefMacro!("\\Droprule@", "\\setboxz@h{\\lx@xy@droprule}\\advance\\X@p-\\X@c\\Drop@@");
 
-  // \lx@xy@droprule — horizontal/vertical rule (Perl L280-293)
+  // \lx@xy@droprule — horizontal/vertical rule (Perl L280-293, from corner to corner: KNOWN_PERL_ERRORS #1548)
   DefConstructor!("\\lx@xy@droprule",
     sub[document, _args, props] { xy_emit_path(document, props)?; },
     properties => {
       let (stroke, fill, dashes) = xy_capture_stroke_fill();
-      let path = xy_packpath(&[
-        XyPathPart::Cmd("M"), XyPathPart::Dim(xy_reg_dim("\\X@c")), XyPathPart::Dim(xy_reg_dim("\\Y@c")),
-        XyPathPart::Cmd("L"), XyPathPart::Dim(xy_reg_dim("\\X@p")), XyPathPart::Dim(xy_reg_dim("\\Y@p")),
-      ]);
+      let path = xy_rule_path(
+        (xy_reg_dim("\\X@c"), xy_reg_dim("\\Y@c")), (xy_reg_dim("\\X@p"), xy_reg_dim("\\Y@p")));
       stored_map!("xy_path" => path, "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
         "width" => Dimension::new(0), "height" => Dimension::new(0), "depth" => Dimension::new(0))
     }
@@ -817,14 +863,16 @@ LoadDefinitions!({
           _ => (true, 0),
         }
       });
+      // The box of xy.tex:1872-1879, which sets all of the circle's columns, drawn or not (Perl L554-556); `\drop@`
+      // centres it. Witness quant-ph0511056 (the `\meter` of older Qcircuits, also in 0904.0563, quant-ph0604090).
+      let width = Dimension::new(r.value_of() * 2);
       if cd_empty_or_zero {
-        // Full circle — Perl: width => 2*R@, height => R@, depth => R@
-        let d = Dimension::new(r.value_of() * 2);
+        // Full circle
         stored_map!(
           "xy_full" => true,
           "xy_cx" => fmt2(xc_px), "xy_cy" => "0", "xy_r" => fmt2(r_px),
           "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
-          "width" => d, "height" => r, "depth" => r
+          "width" => width, "height" => r, "depth" => r
         )
       } else {
         // Partial arc
@@ -850,7 +898,7 @@ LoadDefinitions!({
         stored_map!(
           "xy_full" => false,
           "xy_path" => path, "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
-          "width" => Dimension::new(0), "height" => Dimension::new(0), "depth" => Dimension::new(0)
+          "width" => width, "height" => r, "depth" => r
         )
       }
     }
@@ -1009,31 +1057,32 @@ LoadDefinitions!({
     }
   });
 
-  // \lx@xy@buildcircle@ — ellipse from \R@ and \L@ (Perl L722-741)
+  // \lx@xy@buildcircle@ — the ellipses of an \xycircle, with radii \R@ and \L@ (Perl L722-741)
   DefConstructor!("\\lx@xy@buildcircle@",
     sub[document, _args, props] {
-      let cx = match props.get("xy_cx") { Some(Stored::String(s)) => to_string(*s), _ => String::from("0") };
-      let cy = match props.get("xy_cy") { Some(Stored::String(s)) => to_string(*s), _ => String::from("0") };
-      let rx = match props.get("xy_rx") { Some(Stored::String(s)) => to_string(*s), _ => String::from("0") };
-      let ry = match props.get("xy_ry") { Some(Stored::String(s)) => to_string(*s), _ => String::from("0") };
-      let stroke = match props.get("xy_stroke") { Some(Stored::String(s)) => to_string(*s), _ => String::from("#000000") };
-      let fill = match props.get("xy_fill") { Some(Stored::String(s)) => to_string(*s), _ => String::from("none") };
-      let mut attrs = string_map!("cx" => cx, "cy" => cy, "rx" => rx, "ry" => ry, "stroke" => stroke, "fill" => fill);
-      if let Some(Stored::String(d)) = props.get("xy_dashes")
-        && !with(*d, |s| s.is_empty()) {
-          attrs.insert(String::from("stroke-dasharray"), to_string(*d));
+      let text = |key: &str| match props.get(key) { Some(Stored::String(s)) => to_string(*s), _ => String::new() };
+      let (all_rx, all_ry, dashes) = (text("xy_rx"), text("xy_ry"), text("xy_dashes"));
+      for (rx, ry) in all_rx.split_whitespace().zip(all_ry.split_whitespace()) {
+        let mut attrs = string_map!("cx" => text("xy_cx"), "cy" => text("xy_cy"), "rx" => rx, "ry" => ry,
+          "stroke" => text("xy_stroke"), "fill" => text("xy_fill"));
+        if !dashes.is_empty() {
+          attrs.insert(String::from("stroke-dasharray"), dashes.clone());
         }
-      svg_empty_element(document, "svg:ellipse", attrs)?;
+        svg_empty_element(document, "svg:ellipse", attrs)?;
+      }
     },
     properties => {
-      let (stroke, fill, dashes) = xy_capture_stroke_fill();
-      let rx_px = dim_to_px(xy_reg_dim("\\R@"));
-      let ry_px = dim_to_px(xy_reg_dim("\\L@"));
-      let xc_px = rx_px;
-      let yc_px = ry_px + dim_to_px(xy_reg_dim("\\xydashl@"));
+      let (stroke, fill) = xy_fill_stroke();
+      let (rx, ry) = (xy_reg_dim("\\R@"), xy_reg_dim("\\L@"));
+      let (offsets, dashes) = circle_lines(&macro_body("\\circleSTYLE@"));
+      // (a radius below zero draws the same circle: TeX traces its points from the other side)
+      let radii = |r: Dimension| offsets.iter()
+        .map(|pt| fmt2(dim_to_px(Dimension::new(r.value_of() + pt * 65536)).abs())).collect::<Vec<_>>().join(" ");
+      // `\xycircle@i` (xycurve.tex:2473) puts the drawing r above the box's foot; Perl L733 adds `\xydashl@`, a "Weird
+      // offset": KNOWN_PERL_ERRORS #1548. Witnesses 1512.07892, 1703.10793.
       stored_map!(
-        "xy_cx" => fmt2(xc_px), "xy_cy" => fmt2(yc_px),
-        "xy_rx" => fmt2(rx_px), "xy_ry" => fmt2(ry_px),
+        "xy_cx" => fmt2(dim_to_px(rx)), "xy_cy" => fmt2(dim_to_px(ry)),
+        "xy_rx" => radii(rx), "xy_ry" => radii(ry),
         "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes
       )
     }

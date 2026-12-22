@@ -1,0 +1,35 @@
+% The last argument of `\xycircle<r>{…}` chooses its line (`\buildcircle@`, xycurve.tex:2563-2617): `.` dotted, `--` dashed,
+%   `2-`, `=` two solid circles at r-1pt and r+1pt, `:` two dotted ones, `3-` three at r and r±2pt. Our
+%   `\lx@xy@buildcircle@` never reads `\circleSTYLE@`: each is one dotted circle, 5pt too high
+%   (xy_xycircle_centre_and_line).
+% witness: synthetic (xyguide, "Circles and Ellipses"); no census paper uses a style but `{}` and `{-}`
+% oracle:  pdflatex 0 `!`; ink radii in pt: `.` 20, `--` 20, `2-` 19 and 21, `=` 19 and 21.3, `:` 19 and 21, `3-` 18, 20, 22
+%          (19pt = 26.29px, 21pt = 29.06px, 18pt = 24.91px, 22pt = 30.44px)
+% engines: rust MAIN1455 and Perl alike: one dotted circle each, centre (0,6.92); 0 errors
+% expect:  0 errors, 0 warnings; one `rx` per ink radius (however the element is split), dashes on `.`, `--`, `:` only
+% status:  RED (MAIN1455, MAIN1466) -> GREEN (XYCIRPLACE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `stroke-dasharray="5"`
+% row:     count 3 `stroke-dasharray="1 2"`
+% row:     count 3 `rx="26.29"`
+% row:     count 3 `rx="29.06"`
+% row:     count 1 `rx="24.91"`
+% row:     count 1 `rx="30.44"`
+% row:     count 3 `rx="27.67"`
+% row:     lacks `cy="34.59"`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{.} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{--} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{2-} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{=} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{:} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{3-} \endxy
+\end{document}
