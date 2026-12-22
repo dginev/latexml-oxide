@@ -12063,6 +12063,8 @@ fn makebox_alignment(key: &str) -> &'static str {
 // Appendix-C order), called below in the original sequence: the dump is a
 // definition-ORDER snapshot, so the order is load-bearing (verified by a
 // bitwise dump diff at the split, 2026-09-03).
+mod bibcite_store;
+pub use bibcite_store::bibcite_defines;
 mod sect01;
 pub(crate) use sect01::make_missing_float_counters;
 pub use sect01::{
@@ -12107,14 +12109,15 @@ pub use sect08::{
 };
 pub use sect10::{array_bindings, math_array_bindings};
 pub use sect11::{
-  BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, DISPLAY_EMPTIES_DF_LABEL,
-  EMPTIES_DF_LABEL_ATTRIBUTE, LABELS_SILENT_ATTRIBUTE, LABELS_WAIT_ATTRIBUTE,
-  MULTIPLE_LABELS_SILENT, ROW_TAGGED_ATTRIBUTE, brace_groups, carry_waiting_label,
-  clear_carried_label, display_empties_df_label, external_label_field, external_label_tex,
-  external_ref_properties, external_ref_properties_with, label_tags_into_object,
-  label_tags_properties, label_type, make_waiting_label, multiple_labels_silent,
-  multline_takes_carried_label, read_back_aux_text, record_external_cref, record_external_label,
-  record_newlabel, settle_cref_lists, settle_held_tags, typed_label, wait_with_carried_label,
+  BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, BIBITEM_OWN_RECORDS,
+  DISPLAY_EMPTIES_DF_LABEL, EMPTIES_DF_LABEL_ATTRIBUTE, LABELS_SILENT_ATTRIBUTE,
+  LABELS_WAIT_ATTRIBUTE, MULTIPLE_LABELS_SILENT, ROW_TAGGED_ATTRIBUTE, brace_groups,
+  carry_waiting_label, clear_carried_label, display_empties_df_label, external_label_field,
+  external_label_tex, external_ref_properties, external_ref_properties_with,
+  label_tags_into_object, label_tags_properties, label_type, make_waiting_label,
+  multiple_labels_silent, multline_takes_carried_label, read_back_aux_text, record_external_cref,
+  record_external_label, record_newlabel, settle_cref_lists, settle_held_tags, typed_label,
+  wait_with_carried_label,
 };
 pub use sect13::nfss_selected_font;
 pub(crate) use sect13::pic_color;

@@ -2792,7 +2792,9 @@ impl CrossRef {
         // are "[2]" and "Smith [2], [1]" (OXIDIZED_DESIGN_DIVERGENCES #786).
         // Guards `perfect_kernel_batch78a::biblatex_numeric_textcite_without_author_keeps_its_brackets`,
         // `bibref_show::natbib_numbers_citet_merges_same_authors`.
+        // A citation of a phrase alone names nothing of the entry's (`\b@<key>`'s label, natbib's `\citetalias`).
         let nameless = !(show == "none"
+          || show.eq_ignore_ascii_case("phrase1")
           || show.eq_ignore_ascii_case("fullentry")
           || authors.is_some()
           || fauthors.is_some()

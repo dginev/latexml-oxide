@@ -1,0 +1,20 @@
+% chicago.sty's \citeN, \shortciteN, \citeyear and \shortcite redefine \citeauthoryear and expand \b@<key> (:203, :214).
+% witness: cs0312005, cs0306107 (acmtrans, tlp and astrobib alike)
+% pdflatex: 0 `!`; "Smith, Doe, and Poe (2017); Smith et al. (2017); (2017); (Smith et al. 2017)"
+% Perl:    0 errors, "?" (KNOWN_PERL_ERRORS #1533); ours was Perl's
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% requires: chicago.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bibrefphrase>Smith, Doe, and Poe (2017</bibrefphrase> </bibref>);`
+% row:     has `<bibrefphrase>Smith et al. (2017</bibrefphrase> </bibref>); (<bibref`
+% row:     lacks `font="bold">?`
+\documentclass{article}
+\usepackage{chicago}
+\begin{document}
+A \citeN{a}; \shortciteN{a}; \citeyear{a}; \shortcite{a}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith, Doe, and Poe}{Smith et~al.}{2017}]{a} First.
+\end{thebibliography}
+\end{document}

@@ -54,7 +54,7 @@ LoadDefinitions!({
   // of tokens. \endcsname        c  is used with \csname to make a control sequence name.
   DefParameterType!(CSName, reader => reader!( _inner, _extra, { read_cs_name() }));
   DefMacro!("\\csname CSName", sub[(token)] {
-    if !has_meaning(&token) {
+    if !has_meaning(&token) && !crate::latex_constructs::bibcite_defines(&token)? {
       let relax_meaning = lookup_meaning(&TOKEN_RELAX).unwrap();
       assign_meaning(&token, relax_meaning, None);
     }

@@ -15,7 +15,8 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // \relax
   // Perl Base_Utility.pool.ltxml L23-31
   DefMacro!("\\lx@ifundefined{}{}{}", sub[(name, if_token, else_token)] {
-    let cs = T_CS!(s!("\\{}", Expand!(name).to_string()));
+    // (a line's end in the name is a space, as `read_cs_name` reads it; 0802.2598)
+    let cs = T_CS!(s!("\\{}", Expand!(name).to_string().replace('\n', " ")));
     // Autoload triggers (declared via `def_autoload` at tex.rs:238-247)
     // install a closure under the trigger CS so the package auto-loads on
     // first invocation. Perl scopes the equivalent `DefAutoload` entries
@@ -59,7 +60,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
           _ => false,
         }
     });
-    if IsDefined!(&cs) && !is_autoload {
+    if (IsDefined!(&cs) && !is_autoload) || crate::latex_constructs::bibcite_defines(&cs)? {
       Ok(else_token)
     } else {
       // No `\relax` pollution of the probed name. latex.ltx:1729-1737 defines

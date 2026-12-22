@@ -1,0 +1,31 @@
+% An entry in source TeX skips (\iffalse, with a conditional inside, up to its own \else; comment, verbatim) neither gives
+% nor contradicts a label, and one only there is undefined; the \endinput in a filecontents body ends nothing.
+% pdflatex: 0 `!`; "S17; J18; ?; ?; ?"
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <bibref bibrefs="a" separator="," show="phrase1" yyseparator=","> <bibrefphrase>S17</bibrefphrase> </bibref>; <bibref bibrefs="b" separator="," show="phrase1" yyseparator=","> <bibrefphrase>J18</bibrefphrase> </bibref>; ?; ?; ?.</p>`
+\begin{filecontents*}{\jobname-refs.tex}
+\begin{thebibliography}{9}
+\iffalse \ifnum1=1 x\else y\fi \bibitem[Old]{a} F. \bibitem[Gone]{iff} F. \else \bibitem[S17]{a} F.\fi
+\bibitem[J18]{b} F.
+\end{thebibliography}
+\endinput
+\end{filecontents*}
+\documentclass{article}
+\usepackage{verbatim}
+\let\ifdraft=\iffalse
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\begin{document}
+A \getlabel{a}; \getlabel{b}; \getlabel{iff}; \getlabel{com}; \getlabel{verb}.
+\input{\jobname-refs}
+\begin{comment}
+\begin{thebibliography}{9}\bibitem[Old]{a} F.\bibitem[Gone]{com} F.\end{thebibliography}
+\end{comment}
+\begin{verbatim}
+\bibitem[Old]{b} F.\bibitem[Gone]{verb} F.
+\end{verbatim}
+\end{document}

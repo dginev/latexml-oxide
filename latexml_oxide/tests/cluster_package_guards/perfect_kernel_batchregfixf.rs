@@ -55,8 +55,8 @@ fn acm_robust_cite_label_under_the_lock() {
 /// (SolarPhysics.cls 1312.4435, solarphysics.cls 0705.1246: `\klu@cite` over `\string\citeauthoryear`), the lock's
 /// empty placeholder (aaai.sty 1511.09009: no space between author and year), or another citation command's
 /// (`\citeA{…}` then `\cite{…}`, the ACM classes). Distinct from `acm_robust_cite_label_under_the_lock`: the name
-/// is defined, and the definition runs at every `\cite`, not once. (The raw `\citeA`, run before its `\bibitem`, warns
-/// "Citation `a' … undefined" as pdflatex's first pass does.)
+/// is defined, and the definition runs at every `\cite`, not once. (The raw `\citeA` prints its entry's label, as
+/// pdflatex's second run does.)
 #[test]
 fn refused_cite_redefines_a_defined_label_macro() {
   // (the source, its files, its Warnings, the expected `<biblist>`)
@@ -98,7 +98,7 @@ fn refused_cite_redefines_a_defined_label_macro() {
         "acmcite.cls",
         include_str!("../../../tools/perfect_kernel/repros/index-bib/acmcite/acmcite.cls"),
       )],
-      1,
+      0,
       "<biblist><bibitem key=\"a\" xml:id=\"bib.bibx1\"><tags><tag>[Smith et\u{a0}al. 2012]</tag>\
        <tag role=\"refnum\">Smith et\u{a0}al. 2012</tag></tags><bibblock> A. Smith. A Title. 2012.</bibblock></bibitem>\
        <bibitem key=\"b\" xml:id=\"bib.bibx2\"><tags><tag>[Doe 1999]</tag><tag role=\"refnum\">Doe 1999</tag></tags>\

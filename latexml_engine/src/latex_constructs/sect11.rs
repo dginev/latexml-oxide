@@ -5,7 +5,7 @@
 
 use latexml_core::binding::counter::dialect::{label_can_act, make_tags_for};
 
-use super::*;
+use super::{bibcite_store, *};
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -264,72 +264,10 @@ pub(crate) fn load() -> Result<()> {
       }
       return Ok(Tokens!());
     }
-    let bbl_path = FindFile!(&jobname, type => "bbl");
-    // BIB_CONFIG is a list of phases; with bibconfig=bbl,bib: try bbl first, fall back to bib.
-    // Default (bibtex option) is ['bib', 'bbl']; nobibtex sets ['bbl'].
-    let default_bib_config: Rc<[SymStr]> = Rc::new([pin("bib"), pin("bbl")]);
-    let bib_config = match lookup_value("BIB_CONFIG") {
-      Some(Stored::Strings(v)) => v,
-      _ => default_bib_config,
-    };
-    if bib_config.is_empty() {
-      Info!("missing", "bib_config", "BIB_CONFIG was empty, ignoring bibliography phase.");
-      return Ok(Tokens!());
-    }
-    // Perl `\lx@ifusebbl` (latex_constructs.pool.ltxml L3967-3983) acts on the
-    // FIRST configured phase ONLY (`$$bib_config[0]`); it does NOT fall through
-    // to later phases. The earlier Rust port iterated all phases as a fallback
-    // chain, which — with a `bbl,bib` config and no `\jobname.bbl` on disk —
-    // fell through to the `bib` phase and emitted a spurious empty
-    // `\lx@bibliography` placeholder, i.e. a SECOND, content-less "References"
-    // section, whenever the real entries arrived via a differently-named
-    // `.bbl` processed as content. Witness 2107.03065 (refs.bbl, not
-    // <jobname>.bbl): Perl emits 1 bibliography, the old Rust 2. Mirror Perl:
-    // branch on the first phase only.
-    let first_is_bbl = with(bib_config[0], |s| s == "bbl");
-    if first_is_bbl {
-      if bbl_path.is_some() {
-        return Ok(bbl_clause);
-      }
-      // bbl-first precedence (e.g. ar5iv's bibconfig=bbl,bib) but no
-      // <jobname>.bbl on disk: fall through to a configured 'bib' phase, BUT
-      // only when the .bib files actually exist. Emitting \lx@bibliography
-      // unconditionally would add an empty placeholder "References"; when the
-      // real entries instead arrive via a manual \input{refs.bbl} (witness
-      // 2107.03065, which ships refs.bbl and NO refs.bib) that produces a
-      // duplicate, content-less bibliography. Requiring a real .bib delivers
-      // true "bbl-over-bib" precedence (prefer .bbl, else .bib) without the
-      // double. Witness 2605.16562 (refs.bib, no .bbl) now gets a bibliography.
-      let bib_in_config = bib_config.iter().any(|p| with(*p, |s| s == "bib"));
-      let all_bibs_exist = bib_in_config
-        && bib_files
-          .split(',')
-          .map(str::trim)
-          .filter(|bf| !bf.is_empty())
-          .all(|bf| FindFile!(bf, type => "bib").is_some());
-      if all_bibs_exist {
-        return Ok(bib_clause);
-      }
-      Info!("expected", "bbl", "Couldn't find bbl file, bibliography may be empty.");
-      Ok(Tokens!())
-    } else {
-      // 'bib' phase — check if .bib files exist
-      let mut missing_bibs = String::new();
-      for bf in bib_files.split(',').map(str::trim).filter(|bf| !bf.is_empty()) {
-        let bib_path = FindFile!(bf, type => "bib");
-        if bib_path.is_none() {
-          if !missing_bibs.is_empty() {
-            missing_bibs.push(',');
-          }
-          missing_bibs.push_str(bf);
-        }
-      }
-      if missing_bibs.is_empty() || bbl_path.is_none() {
-        Ok(bib_clause)
-      } else {
-        Info!("expected", missing_bibs, s!("Couldn't find all bib files, using {jobname}.bbl instead"));
-        Ok(bbl_clause)
-      }
+    match bibliography_source(&bib_files, &jobname) {
+      BibliographySource::Bbl => Ok(bbl_clause),
+      BibliographySource::Bib => Ok(bib_clause),
+      BibliographySource::Nothing => Ok(Tokens!()),
     }
   });
 
@@ -691,6 +629,8 @@ pub(crate) fn load() -> Result<()> {
     "\\bibitem",
     r#"\if@lx@inbibliography\else\expandafter\lx@mung@bibliography\expandafter{\@currenvir}\fi\lx@bibitem@autoloads"#,
     locked=>true);
+  // latex.ltx:17745's, which a refused one is compared with (bibcite_store.rs `records_are_latex`)
+  DefMacro!("\\lx@latex@bibitem", "\\@ifnextchar[\\@lbibitem\\@bibitem");
   // An autoload the `[label]` calls loads its package before the entry is read, where Perl's digestion of the label
   // as the `\lx@bibitem`'s argument loaded it (latex_constructs.pool.ltxml:4134): the label is typeset only in the
   // entry's tags, where a package load came too late — the binding of crckapb.sty gives its bibliography's
@@ -786,15 +726,8 @@ pub(crate) fn load() -> Result<()> {
         // takes alpha.bst's `\etalchar` with it before a later `\cite` (1101.1169, 2402.10127, 2203.12786); a
         // `\protect`ed `\citeauthoryear` still waits for the `\cite`. Repro index-bib/etalchar_grouped.
         // Only `\if@filesw`: under `\nofiles` nothing is written, and a `\cite` reads the raw label (astro-ph0207376).
-        let written = if x_equals(&T_CS!("\\if@filesw"), &T_CS!("\\iftrue")) {
-          bgroup();
-          let_i(&T_CS!("\\protect"), &T_CS!("\\noexpand"), None);
-          let written = do_expand_partially(Revert!(tag));
-          egroup()?;
-          written
-        } else {
-          Ok(Tokens::new(Revert!(tag)))
-        };
+        let written = expand_written_label(Revert!(tag))?;
+        bibcite_store::confirm(&key, Some(&written));
         // A class whose `\@lbibitem` never typesets the label ([`BIBITEM_LABEL_UNTYPESET`]): the entry's tags are its
         // data, digested under the `.bib` field leniency (OXIDIZED_DESIGN_DIVERGENCES #1335; 2311.01721); what a `\cite`
         // prints stays typeset, with TeX's errors.
@@ -805,12 +738,8 @@ pub(crate) fn load() -> Result<()> {
         }
         printed_by_cite.extend(cited_label_macros(&key));
         printed_by_cite.extend([T_CS!("\\def"), T_CS!("\\the@bibitem"), T_BEGIN!()]);
-        printed_by_cite.extend(written?.unlist());
-        if let Some(end) = lookup_tokens(BIBCITE_LABEL_END)
-          && lookup_bool(BIBCITE_LABEL_END_AT_AUX)
-        {
-          printed_by_cite.extend(end.unlist());
-        }
+        printed_by_cite.extend(written.unlist());
+        printed_by_cite.extend(bibcite_label_end());
         printed_by_cite.push(T_END!());
         let mut cite_forms = false;
         for (here, form) in tag_forms(&Tokens!(T_OTHER!("@bibitem")), label_can_act(&Revert!(tag)))? {
@@ -834,6 +763,7 @@ pub(crate) fn load() -> Result<()> {
         properties.insert("tags", tags?.into());
         whatsit.set_properties(properties);
       } else {
+        bibcite_store::confirm(&key, None);
         let mut properties = RefStepCounter!("@bibitem")?;
         properties.insert("key", key.into());
         whatsit.set_properties(properties);
@@ -1178,9 +1108,13 @@ pub(crate) fn load() -> Result<()> {
       yyseparator='#yyseparator' class='#citeclass'>#3#4</ltx:bibref>",
     enter_horizontal => true,
     properties => sub[args] {
-      unref!(args => _show, keys, _phrase1, _phrase2);
+      unref!(args => show, keys, _phrase1, _phrase2);
       let bibrefs = clean_bib_key(&keys.to_string());
-      cite_prints_keys(&bibrefs)?;
+      // (a citation of a phrase alone prints none of the entries' tags)
+      let show = show.to_string();
+      if !show.eq_ignore_ascii_case("phrase1") {
+        cite_prints_keys(&bibrefs)?;
+      }
       Ok(stored_map!("bibrefs" => bibrefs,
         "separator" => match lookup_tokens("CITE_SEPARATOR") {
           Some(sep) => digest(sep)?.to_string(),
@@ -1200,6 +1134,11 @@ pub(crate) fn load() -> Result<()> {
   // Perl latex_constructs.pool.ltxml L4254-4255: enterHorizontal => 1.
   DefConstructor!("\\@@citephrase{}", "<ltx:bibrefphrase>#1</ltx:bibrefphrase>",
     mode => "text", enter_horizontal => true);
+
+  // What a `\b@<key>` holds (bibcite_store.rs): the entry's number, which the post-processor knows, or its label.
+  // Protected, as TeX's label is in an `\edef`; the command that prints it may define `\citeauthoryear` (aaai18.sty:188).
+  DefMacro!("\\lx@bibcite@number{}", "\\@@bibref{}{#1}{}{}", protected => true);
+  DefMacro!("\\lx@bibcite@label{}{}", "\\@@bibref{phrase1}{#1}{\\@@citephrase{#2}}{}", protected => true);
 
   // The star is read and dropped, as the natbib binding's `\cite*` keeps one citation: a class's own starred `\cite`
   // (EslabStyle.cls:1443, ISOStyle.cls:1447 `\def\cite{\@ifstar{\citeyear}{\citefull}}`) differs only in its label
@@ -1824,9 +1763,134 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
+/// Where a `\bibliography` finds its entries ([`bibliography_source`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum BibliographySource {
+  Bbl,
+  Bib,
+  Nothing,
+}
+
+/// Whether `\bibliography{<bib_files>}` reads `<jobname>.bbl` or the `.bib` files (`\lx@ifusebbl`; the citations'
+/// heads, bibcite_store.rs).
+pub(super) fn bibliography_source(bib_files: &str, jobname: &str) -> BibliographySource {
+  let bbl_path = FindFile!(&jobname, type => "bbl");
+  // BIB_CONFIG is a list of phases; with bibconfig=bbl,bib: try bbl first, fall back to bib.
+  // Default (bibtex option) is ['bib', 'bbl']; nobibtex sets ['bbl'].
+  let default_bib_config: Rc<[SymStr]> = Rc::new([pin("bib"), pin("bbl")]);
+  let bib_config = match lookup_value("BIB_CONFIG") {
+    Some(Stored::Strings(v)) => v,
+    _ => default_bib_config,
+  };
+  if bib_config.is_empty() {
+    Info!(
+      "missing",
+      "bib_config",
+      "BIB_CONFIG was empty, ignoring bibliography phase."
+    );
+    return BibliographySource::Nothing;
+  }
+  // Perl `\lx@ifusebbl` (latex_constructs.pool.ltxml L3967-3983) acts on the
+  // FIRST configured phase ONLY (`$$bib_config[0]`); it does NOT fall through
+  // to later phases. The earlier Rust port iterated all phases as a fallback
+  // chain, which — with a `bbl,bib` config and no `\jobname.bbl` on disk —
+  // fell through to the `bib` phase and emitted a spurious empty
+  // `\lx@bibliography` placeholder, i.e. a SECOND, content-less "References"
+  // section, whenever the real entries arrived via a differently-named
+  // `.bbl` processed as content. Witness 2107.03065 (refs.bbl, not
+  // <jobname>.bbl): Perl emits 1 bibliography, the old Rust 2. Mirror Perl:
+  // branch on the first phase only.
+  let first_is_bbl = with(bib_config[0], |s| s == "bbl");
+  if first_is_bbl {
+    if bbl_path.is_some() {
+      return BibliographySource::Bbl;
+    }
+    // bbl-first precedence (e.g. ar5iv's bibconfig=bbl,bib) but no
+    // <jobname>.bbl on disk: fall through to a configured 'bib' phase, BUT
+    // only when the .bib files actually exist. Emitting \lx@bibliography
+    // unconditionally would add an empty placeholder "References"; when the
+    // real entries instead arrive via a manual \input{refs.bbl} (witness
+    // 2107.03065, which ships refs.bbl and NO refs.bib) that produces a
+    // duplicate, content-less bibliography. Requiring a real .bib delivers
+    // true "bbl-over-bib" precedence (prefer .bbl, else .bib) without the
+    // double. Witness 2605.16562 (refs.bib, no .bbl) now gets a bibliography.
+    let bib_in_config = bib_config.iter().any(|p| with(*p, |s| s == "bib"));
+    let all_bibs_exist = bib_in_config
+      && bib_files
+        .split(',')
+        .map(str::trim)
+        .filter(|bf| !bf.is_empty())
+        .all(|bf| FindFile!(bf, type => "bib").is_some());
+    if all_bibs_exist {
+      return BibliographySource::Bib;
+    }
+    Info!(
+      "expected",
+      "bbl",
+      "Couldn't find bbl file, bibliography may be empty."
+    );
+    BibliographySource::Nothing
+  } else {
+    // 'bib' phase — check if .bib files exist
+    let mut missing_bibs = String::new();
+    for bf in bib_files
+      .split(',')
+      .map(str::trim)
+      .filter(|bf| !bf.is_empty())
+    {
+      let bib_path = FindFile!(bf, type => "bib");
+      if bib_path.is_none() {
+        if !missing_bibs.is_empty() {
+          missing_bibs.push(',');
+        }
+        missing_bibs.push_str(bf);
+      }
+    }
+    if missing_bibs.is_empty() || bbl_path.is_none() {
+      BibliographySource::Bib
+    } else {
+      Info!(
+        "expected",
+        missing_bibs,
+        s!("Couldn't find all bib files, using {jobname}.bbl instead")
+      );
+      BibliographySource::Bbl
+    }
+  }
+}
+
+/// The label as `\@lbibitem` writes it to the `.aux` file: expanded under `\let\protect\noexpand` (latex.ltx:17746-17749),
+/// or as it stands where nothing is written (`\nofiles`).
+pub(super) fn expand_written_label(label: Vec<Token>) -> Result<Tokens> {
+  if !x_equals(&T_CS!("\\if@filesw"), &T_CS!("\\iftrue")) {
+    return Ok(Tokens::new(label));
+  }
+  bgroup();
+  // (local by name: a citation asks for `\b@<key>` in expansion, with `\global\@namedef{b@…}`'s prefix pending)
+  let_i(
+    &T_CS!("\\protect"),
+    &T_CS!("\\noexpand"),
+    Some(Scope::Local),
+  );
+  let written = do_expand_partially(Tokens::new(label));
+  egroup()?;
+  written
+}
+
+/// What a `\cite` typesets after the label ([`BIBCITE_LABEL_END`]).
+pub(super) fn bibcite_label_end() -> Vec<Token> {
+  match lookup_tokens(BIBCITE_LABEL_END) {
+    Some(end) if lookup_bool(BIBCITE_LABEL_END_AT_AUX) => end.unlist(),
+    _ => Vec::new(),
+  }
+}
+
 /// Set by the binding of a class whose `\@lbibitem` never typesets the `\bibitem`'s label (pasj00.cls:1536-1559,
 /// pasj01.cls:1620-1645: parsed, written to the `.aux`, then `\item[]`); `\lx@bibitem`'s tags of it are then data.
 pub const BIBITEM_LABEL_UNTYPESET: &str = "lx@bibitem@label@untypeset";
+/// Set by a binding whose `\bibitem` stands for a package's with records of its own shape (natbib.sty:818-822
+/// `\NAT@wrout`): no `\b@<key>` is filled from LaTeX's (bibcite_store.rs). A raw copy's writer shows its shape itself.
+pub const BIBITEM_OWN_RECORDS: &str = "lx@bibitem@own@records";
 
 /// The tokens a `\cite` typesets after the label: hyperref's link text ends `#3\Hy@xspace@end` (hyperref.sty:7439-7448,
 /// hpdftex.def:396-405), which a label's last `\c` reads (1611.08415); appended only while `\bibcite` meant
@@ -1844,6 +1908,7 @@ pub(crate) fn sample_bibcite_at_aux_read() {
   let ends = lookup_tokens(BIBCITE_LABEL_END).is_some()
     && x_equals(&T_CS!("\\bibcite"), &T_CS!(BIBCITE_LABEL_END_BIBCITE));
   assign_value(BIBCITE_LABEL_END_AT_AUX, ends, Some(Scope::Global));
+  assign_value(bibcite_store::AUX_READ, true, Some(Scope::Global));
 }
 
 /// The `\label` whatsit's property: an align-family display's own `\label` (`display_label_waits_for_a_tag`).
@@ -3302,7 +3367,7 @@ fn split_undelimited(items: &[Token]) -> Option<Vec<Vec<Token>>> {
 }
 
 /// The index past the group that opens at `items[start]`, when it closes.
-fn group_end(items: &[Token], start: usize) -> Option<usize> {
+pub(super) fn group_end(items: &[Token], start: usize) -> Option<usize> {
   let mut depth = 0;
   for (i, token) in items.iter().enumerate().skip(start) {
     depth += token.group_step();

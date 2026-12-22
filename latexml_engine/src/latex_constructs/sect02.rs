@@ -698,6 +698,7 @@ pub(crate) fn load() -> Result<()> {
       if in_speculative_digestion() {
         return Ok(boxes);
       }
+      bibcite_store::report_unconfirmed();
       // Should we try to indent the last paragraph? If so, it goes like this:
       boxes.push(digest(T_CS!("\\lx@normal@par"))?);
       // Pop unclosed groups and environments back to the document frame

@@ -1,0 +1,28 @@
+% LaTeX's \@testdef (latex.ltx:15268): a citation's label that its \bibitem does not write, here one whose macro changes
+% before the list, and a head a macro drops unseen by the scan, are a Warning each. A key repeated in one list, whose
+% heads disagree, keeps "?".
+% pdflatex: 0 `!`; "Late; Two; ?", "Label `b' multiply defined"
+% expect:  0 errors, 1 `bibcite:label` and 1 `bibcite:no_entry` warning (guard also
+%          bibref_show.rs::class_cite_warnings_name_their_class); "Early; ?; gone"
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 `<bibrefphrase>Early</bibrefphrase>`
+% row:     has `</bibref>; ?; <bibref bibrefs="gone"`
+% row:     lacks `<bibrefphrase>Two</bibrefphrase>`
+\documentclass{article}
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\def\drop{\dropit}\def\dropit#1{}
+\def\au{Early}
+\begin{document}
+A \getlabel{a}; \getlabel{b}; \getlabel{gone}.
+\def\au{Late}
+\begin{thebibliography}{}
+\bibitem[\au]{a} First.
+\bibitem[One]{b} Second.
+\bibitem[Two]{b} Third.
+\drop{\bibitem[Gone]{gone} Fourth.}
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,21 @@
+% A paper with a .bib and no .bbl holds no \bibitem to read: arXiv's PDF prints "?" too.
+% pdflatex: 0 `!` without a bibtex run; "?"
+% expect:  0 errors, 1 warning, as before
+% status:  GREEN (no-regression)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `A <text font="bold">?</text>.`
+\begin{filecontents*}{ccbib.bib}
+@article{a, author={John Smith}, title={First}, journal={J}, year={2017}}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+A \getlabel{a}.
+\bibliographystyle{plain}\bibliography{ccbib}
+\end{document}
