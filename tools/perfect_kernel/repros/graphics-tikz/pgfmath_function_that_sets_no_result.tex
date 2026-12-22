@@ -1,0 +1,36 @@
+% mechanism: pgf's parser leaves in `\pgfmathresult` what it read last, and a declared function whose body sets none
+%   returns it: its argument, `{0.5}{4}` for two (pgfmathparser.code.tex:938, :964-979), and without arguments the
+%   operand before it (:689-692). Ours left the previous formula's result there
+% witness: synthetic (review of PGFARG r0)
+% oracle:  pdflatex 0 `!`: [red] [0.5] [1] [4.0] [3] [y] [a] [0.54] [35] / [6.0] [11.0] [2.0] [35.0][35.0]
+% engines: rust MAIN1428: [red] [0.0] [1] [2.0] [2.0] [n] [0.0] [0.0] [0.05] / [3.05] [11.15001] [11.15001] [35.0], 1 Error;
+%          PGFARG r0: [red] [red] [1] [2.0] [2.0] [n] [n] [n] [n5] / [3.0] [11.0] [11.0] [35.0], 1 Error
+% expect:  pdflatex's text, 0 errors, 0 warnings
+% status:  RED -> GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     has `[red] [0.5] [1] [4.0] [3] [y] [a] [0.54] [35]`
+% row:     has `[6.0] [11.0] [2.0] [35.0][35.0]`
+\documentclass{article}
+\usepackage{pgf}
+\pgfmathdeclarefunction{clip}{1}{\ifdim#1pt>1pt \def\pgfmathresult{1}\fi}
+\pgfmathdeclarefunction{none}{1}{}
+\pgfmathdeclarefunction{nonetwo}{2}{}
+\pgfmathdeclarefunction{nonezero}{0}{}
+\pgfmathdeclarefunction{append}{1}{\edef\pgfmathresult{\pgfmathresult5}}
+\newcommand\T[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\T{1>0?"red":"blue"}
+\T{clip(0.5)}
+\T{clip(2)}
+\T{none(3)+1}
+\T{none(none(3))}
+\T{none(3)>2?"y":"n"}
+\T{none("a")}
+\T{nonetwo(0.5,4)}
+\T{append(3)}
+
+\T{3+nonezero}
+\T{2+3*nonezero}
+\T{max(2,nonezero)}
+\T{35.0}\T{nonezero}
+\end{document}

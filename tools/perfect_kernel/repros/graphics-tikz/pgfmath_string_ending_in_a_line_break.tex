@@ -1,0 +1,28 @@
+% mechanism: a `"` ends its string unless a backslash of its own stands before it: in `"First\\"` the two backslashes are
+%   one `\\` token (pgfmathparser.code.tex:392 reads `#1"`). The array and comma readers took the `"` as escaped, so the
+%   array never closed: each index gave the first element and an Error
+% witness: synthetic (review of PGFARG r0)
+% oracle:  pdflatex 0 `!`: (First)(Second)(Third) / [b] [a] [c] [c] [Second] [b] [b] [ö] [2]
+% engines: rust MAIN1428 as pdflatex; PGFARG r0: (First)(First)(First) / [a] [a] [a] [a] [0.0] [] [b] [ö] [0.0], 10 Errors
+% expect:  pdflatex's text, 0 errors, 0 warnings
+% status:  GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     has `(First<break/>)(Second)(Third)`
+% row:     has `[b<break/>] [a] [c] [c] [Second] [b] [b] [ö] [2]`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\T[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\def\labels{{"First\\","Second","Third"}}
+\foreach \i in {0,1,2}{\pgfmathsetmacro\l{\labels[\i]}(\l)}
+
+\T{{"a","b\\"}[1]}
+\T{{"a","b\\"}[0]}
+\T{{"a","b\\","c"}[2]}
+\T{{{"a\\","b"},{"c","d"}}[1][0]}
+\T{array(\labels,1)}
+\T{{"\\","b"}[1]}
+\T{{"x\\\"o","b"}[1]}
+\T{{"\"o","b"}[0]}
+\T{dim({"a\\","b"})}
+\end{document}

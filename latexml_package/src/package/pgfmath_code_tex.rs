@@ -1040,12 +1040,11 @@ fn pgfmath_text_tokens(s: &str) -> Vec<Token> {
   // dispatch and the path gives up (zx-calculus curved wires,
   // tikzlibraryzx-calculus.code.tex:56-63; Perl's `ExplodeText` shares the
   // gap). Guard: `perfect_kernel_batch56::pgfmath_string_result_keeps_letter_catcodes`.
-  if s.contains('\\') || s.chars().any(|c| c.is_ascii_alphabetic()) {
-    // A control word with `@` in the string came from expanding an internal macro (a string
-    // operand is expanded first: `\,` is `\lx@thinspace` here, robust and kept in LaTeX), so
-    // it is read back with `@` a letter even in the document body; read as `\lx` and
-    // `@thinspace` it was an undefined `\lx` (wheelchart.tex's `5>10?"#1":"\,\%"` labels,
-    // 29 errors).
+  // A `{` is read back too: `{0.5}{4}` is two groups, not characters.
+  if s.contains(['\\', '{']) || s.chars().any(|c| c.is_ascii_alphabetic()) {
+    // A control word with `@` in the string is an internal name a macro in it expanded to, so it
+    // is read back with `@` a letter even in the document body (wheelchart.tex's
+    // `5>10?"#1":"\,\%"` labels were 29 undefined `\lx`).
     let internal_name = s.split('\\').skip(1).any(|rest| {
       let name: &str = rest
         .split(|c: char| !(c.is_ascii_alphabetic() || c == '@'))
@@ -1069,6 +1068,17 @@ fn pgfmath_text_tokens(s: &str) -> Vec<Token> {
   } else {
     Explode!(s)
   }
+}
+
+/// The tokens pgf holds an operand as: its text where it has one, an integer without a point.
+fn pgfmath_operand_tokens(value: f64, int: bool, text: Option<String>) -> Vec<Token> {
+  pgfmath_text_tokens(&text.unwrap_or_else(|| {
+    if int && value == (value as i64) as f64 {
+      format!("{}", value as i64)
+    } else {
+      pgfmath_result_str(value)
+    }
+  }))
 }
 
 /// pgf's `mod` (pgfmathfunctions.basic.code.tex:263-278): truncated, as TeX's `\divide` truncates, and a zero divisor
@@ -1872,17 +1882,19 @@ fn pgfmath_apply_user(
   // Build invocation tokens: \pgfmath{name}@{arg1}{arg2}...
   let mut tokens: Vec<Token> = vec![cs_tok];
   for (k, arg) in args.iter().enumerate() {
-    let s = if let Some(Some(text)) = arg_texts.get(k) {
-      text.clone()
-    } else if arg_ints.get(k).copied().unwrap_or(false) && *arg == (*arg as i64) as f64 {
-      format!("{}", *arg as i64)
-    } else {
-      pgfmath_result_str(*arg)
-    };
+    let text = arg_texts.get(k).cloned().flatten();
+    let int = arg_ints.get(k).copied().unwrap_or(false);
     tokens.push(T_BEGIN!());
-    tokens.extend(pgfmath_text_tokens(&s));
+    tokens.extend(pgfmath_operand_tokens(*arg, int, text));
     tokens.push(T_END!());
   }
+  // pgf's parser leaves the argument in `\pgfmathresult`, `{0.5}{4}` for several (pgfmathparser.code.tex:938, :964-979),
+  // and a body that sets none returns it.
+  let _ = match args.len() {
+    0 => Ok(()),
+    1 => def_pgfmath_result(tokens[2..tokens.len() - 1].to_vec()),
+    _ => def_pgfmath_result(tokens[1..].to_vec()),
+  };
   // Reset the global `\ifpgfmathunitsdeclared` flag BEFORE digesting the body
   // so that, afterwards, the flag reflects ONLY whether THIS function body
   // parsed a unit'd value. A user function body may run a nested
@@ -2061,6 +2073,8 @@ mod pgfmath_grammar {
     pub unread:         bool,
     /// The value a stray `)` or `]` reduced (see `formula_carrying`), the next operand's: value, integer flag, text.
     carried:            Option<(f64, bool, Option<String>)>,
+    /// The operand before the last operator or `,`, which pgf still has in `\pgfmathresult` (see [`left_operand`]).
+    left:               Option<(f64, bool, Option<String>)>,
   }
 
   /// The literal [`try_number`] read: digits and points, a base prefix's digits, or an exponent's.
@@ -2112,15 +2126,21 @@ mod pgfmath_grammar {
     }
   }
 
+  /// Whether an unpaired backslash stands before `byte`: an accent's `\"` is no quote, the one of `\\"` ends its string.
+  /// `escape` is the scan's state.
+  pub(super) fn escaped(escape: &mut bool, byte: u8) -> bool {
+    let was = *escape;
+    *escape = byte == b'\\' && !was;
+    was
+  }
+
   /// The index of a `{`-group's closing brace in `s`, which starts with it (a quoted string's braces count for nothing).
   pub(super) fn matching_brace(s: &str) -> Option<usize> {
     let mut depth = 0usize;
-    let mut quoted = false;
-    let mut last = 0;
+    let (mut quoted, mut escape) = (false, false);
     for (at, byte) in s.bytes().enumerate() {
-      let escaped = std::mem::replace(&mut last, byte) == b'\\';
+      let escaped = escaped(&mut escape, byte);
       match byte {
-        // (an accent's `\"` is no quote)
         b'"' if !escaped => quoted = !quoted,
         b'{' if !quoted => depth += 1,
         b'}' if !quoted => {
@@ -2154,14 +2174,12 @@ mod pgfmath_grammar {
   /// `#1"` (pgfmathparser.code.tex:392), which an accent's `\"` or a `"` in braces does not end, and whose braces go
   /// where they hold all of it.
   fn quoted(rest: &str) -> Option<(&str, &str)> {
-    let (mut depth, mut escaped) = (0usize, false);
+    let (mut depth, mut escape) = (0usize, false);
     for (at, byte) in rest.bytes().enumerate() {
+      if escaped(&mut escape, byte) {
+        continue;
+      }
       match byte {
-        _ if escaped => {
-          escaped = false;
-          continue;
-        },
-        b'\\' => escaped = true,
         b'{' => depth += 1,
         b'}' => depth = depth.saturating_sub(1),
         b'"' if depth == 0 => {
@@ -2182,6 +2200,15 @@ mod pgfmath_grammar {
   /// `\pgfmath@x=#1pt` (pgfmathfunctions.basic.code.tex), so [`text_as_number`] gave the value and text a number can't
   /// be read from is "Missing number, treated as zero" (live pgf, `{"a","b"}[0]+1` is 1.0 and that error).
   fn number_wanted(i: &mut In) { operand_text(i); }
+
+  /// [`number_wanted`] of the operand an operator follows, kept as what a function without arguments finds in
+  /// `\pgfmathresult`: pgf calls it as it reads its name (pgfmathparser.code.tex:689-692), so `3+f` is 6.0 where `f`'s
+  /// body sets nothing.
+  fn left_operand(i: &mut In, value: f64) {
+    let int = i.state.int_result;
+    let text = operand_text(i);
+    i.state.left = Some((value, int, text));
+  }
 
   /// The value's text, taken as an operand ([`number_wanted`]): kept where a number reads from it, the text pgf hands
   /// the operation.
@@ -2531,9 +2558,10 @@ mod pgfmath_grammar {
       if !eat(i, b'?') {
         return Ok(condition);
       }
-      number_wanted(i);
+      left_operand(i, condition);
       let (then_val, then_int, then_text, then_literal) = branch(i)?;
       let (else_val, else_int, else_text, else_literal) = if eat(i, b':') {
+        i.state.left = Some((then_val, then_int, then_text.clone()));
         sb(i);
         if then_text.is_some() && matches!(first(i), None | Some(b')')) {
           // (`x ? "a" :`, no operand: pgf's empty text)
@@ -2596,7 +2624,7 @@ mod pgfmath_grammar {
       };
       let cp = i.checkpoint();
       bump(i, 2);
-      number_wanted(i);
+      left_operand(i, left);
       match relation(i) {
         Ok(right) => {
           number_wanted(i);
@@ -2620,7 +2648,7 @@ mod pgfmath_grammar {
       let Some(op) = cmp_op(i) else {
         break;
       };
-      number_wanted(i);
+      left_operand(i, left);
       match expr(i) {
         Ok(right) => {
           number_wanted(i);
@@ -2664,7 +2692,7 @@ mod pgfmath_grammar {
       match first(i) {
         Some(b'+') => {
           bump(i, 1);
-          number_wanted(i);
+          left_operand(i, result);
           let right = term(i)?;
           result = pgfmath_arith(i.state.exact, result, right, |a, b| a + b, |a, b| a + b);
           number_wanted(i);
@@ -2675,7 +2703,7 @@ mod pgfmath_grammar {
         },
         Some(b'-') => {
           bump(i, 1);
-          number_wanted(i);
+          left_operand(i, result);
           let right = term(i)?;
           result = pgfmath_arith(i.state.exact, result, right, |a, b| a - b, |a, b| a - b);
           number_wanted(i);
@@ -2705,7 +2733,7 @@ mod pgfmath_grammar {
         },
         Some(b'*') => {
           bump(i, 1);
-          number_wanted(i);
+          left_operand(i, result);
           let right = factor(i)?;
           result = pgfmath_arith(i.state.exact, result, right, Sp::times, |a, b| a * b);
           number_wanted(i);
@@ -2715,7 +2743,7 @@ mod pgfmath_grammar {
         },
         Some(b'/') => {
           bump(i, 1);
-          number_wanted(i);
+          left_operand(i, result);
           // Infix `/` is pgf's `divide`: a zero divisor leaves the dividend.
           let right = factor(i)?;
           result = pgfmath_arith(i.state.exact, result, right, pgf_divide, pgfmath_divide);
@@ -2746,7 +2774,7 @@ mod pgfmath_grammar {
       match first(i) {
         Some(b'^') => {
           bump(i, 1);
-          number_wanted(i);
+          left_operand(i, result);
           let exp = simplefactor(i)?;
           number_wanted(i);
           i.state.int_result = false; // exponentiation yields a real
@@ -2907,6 +2935,9 @@ mod pgfmath_grammar {
         // `absorb_units_flag`. Builtin constants above are pure and need no
         // absorb.
         open_parse_group(i);
+        if let Some((value, int, text)) = i.state.left.take() {
+          let _ = super::def_pgfmath_result(super::pgfmath_operand_tokens(value, int, text));
+        }
         let v = user_result(i, super::pgfmath_apply_user_reported(&name, &[], &[], &[]));
         absorb_units_flag(i);
         return Ok(v);
@@ -3049,6 +3080,11 @@ mod pgfmath_grammar {
       loop {
         sb(i);
         if eat(i, b',') {
+          i.state.left = Some((
+            args[args.len() - 1],
+            arg_ints[args.len() - 1],
+            arg_texts[args.len() - 1].clone(),
+          ));
           let input = i.input;
           match formula_carrying(i, b"]") {
             Ok(arg) => {
@@ -3525,7 +3561,7 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
 
 /// The argument as pgf's parser gets it: `\pgfmath@catcodes` lets an active `"` be `\pgfmath@char@quote`, then
 /// `\pgfmath@protected@edef` (pgfmathparser.code.tex:33-41, :55), so a `\protected` or robust command stands. Perl
-/// expands it all (KNOWN_PERL_ERRORS #1515; 2605.25983, 2607.00661). Without a macro to expand, today's plain read.
+/// expands it all (KNOWN_PERL_ERRORS #1515; 2605.25983, 2607.00661). Without a macro to expand, the plain read.
 fn expand_pgfmath_argument(tokens: Tokens) -> Result<Tokens> {
   if !tokens
     .unlist_ref()
@@ -3690,11 +3726,11 @@ fn split_top_commas(s: &str) -> Option<Vec<&str>> {
   let mut parts = Vec::new();
   let mut start = 0usize;
   let mut depth: i32 = 0;
-  let mut in_quote = false;
+  let (mut in_quote, mut escape) = (false, false);
   for (i, &b) in bytes.iter().enumerate() {
+    let escaped = pgfmath_grammar::escaped(&mut escape, b);
     match b {
-      // (an accent's `\"` is no quote)
-      b'"' if i == 0 || bytes[i - 1] != b'\\' => in_quote = !in_quote,
+      b'"' if !escaped => in_quote = !in_quote,
       b'(' | b'[' | b'{' if !in_quote => depth += 1,
       b')' | b']' | b'}' if !in_quote => depth -= 1,
       b',' if !in_quote && depth == 0 => {
