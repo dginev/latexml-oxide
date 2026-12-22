@@ -6,7 +6,10 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 use latexml_package::prelude::*;
 
-use crate::shipped_class::class_option_given;
+use crate::{
+  shipped_class::{class_option_given, shipped_class_text},
+  siam_numbering::numbered_by_section,
+};
 
 LoadDefinitions!({
   // (the binding's name, siamart or siamonline, for its title block below)
@@ -51,6 +54,29 @@ LoadDefinitions!({
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{definition}[theorem]{Definition}"
   );
+
+  // siamart250211.cls:609, 970, 989, 1369, 1553-1555: the `supplement` option prefixes every number ("SM1.1"), then
+  // :1637-1660 numbers within the section what no `one…num` option numbers through (2602.18134, 2303.07307, 1910.10841).
+  if class_option_given("supplement")? {
+    RawTeX!(
+      r"\def\siamprelabel{SM}\renewcommand\thesection{\siamprelabel\arabic{section}}
+\renewcommand\theequation{\siamprelabel\arabic{equation}}\renewcommand\thetable{\siamprelabel\arabic{table}}
+\renewcommand\thefigure{\siamprelabel\arabic{figure}}\renewcommand\thealgorithm{\siamprelabel\arabic{algorithm}}
+\renewcommand\thetheorem{\siamprelabel\arabic{theorem}}"
+    );
+  }
+  let copy = shipped_class_text(&class)?;
+  for (counter, option) in [
+    ("equation", "oneeqnum"),
+    ("table", "onetabnum"),
+    ("figure", "onefignum"),
+    ("algorithm", "onealgnum"),
+    ("theorem", "onethmnum"),
+  ] {
+    if numbered_by_section(copy.as_deref(), counter, option)? {
+      raw_tex(&s!(r"\numberwithin{{{counter}}}{{section}}"))?;
+    }
+  }
 
   // \newsiamthm{name}{title}, \newsiamremark{name}{title}: siamart220329 L1452,
   // L1469. Both reduce to `\newtheorem{name}[theorem]{title}`; the theoremstyle

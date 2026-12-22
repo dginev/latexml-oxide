@@ -1,0 +1,28 @@
+% witness: 2010.04721
+% oracle:  pdflatex (TL 2025) 0 `!`; svmult.cls v5.5:1520-1600, :2461-2467; "See 1, 1."
+% engines: rust MAIN1462 = 1 errors, "1.1, -"; Perl = 0 errors, "1.1, 1"
+% expect:  the class theorem and `\spnewtheorem` print no end mark and are numbered, ntheorem or not
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Thmconj1"> <tags> <tag>Conjecture 1</tag> <tag role="refnum">1</tag>`
+% row:     lacks `square`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}\newcommand\institute[1]{}\def\title{\@ifstar{\gdef\@title}{\gdef\@title}}
+\def\@spy#1#2#3#4{\newcounter{#1}\newenvironment{#1}{\refstepcounter{#1}\par{#3#2 \arabic{#1}}\ #4}{\par}}
+\def\spnewtheorem#1#2#3#4{\@spy{#1}{#2}{#3}{#4}}
+\spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}
+\usepackage[thmmarks]{ntheorem}\theoremstyle{nonumberplain}
+\theoremsymbol{\ensuremath{\square}}\newtheorem{proof}{Proof}
+\end{filecontents*}
+\documentclass{svmult}
+\spnewtheorem{conj}{Conjecture}{\bfseries}{\itshape}
+\begin{document}
+\title*{A}\author{B}\institute{C}\maketitle
+\section{One}
+\begin{theorem}\label{a}T.\end{theorem}
+\begin{conj}\label{b}C.\end{conj}
+See \ref{a}, \ref{b}.
+\end{document}

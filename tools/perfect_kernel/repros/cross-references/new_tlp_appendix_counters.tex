@@ -1,0 +1,49 @@
+% witness: 1608.00730, 2401.16124
+% oracle:  pdflatex (TL 2025) 0 `!`; new_tlp.cls:284-293; "See 1, 1, Appendix A, A1, A 1, A 1, B1, B 1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 1, A, 2, 2, 1, 3, 3"; Perl = 0 errors, "1, 1, A, 2, 2, 1, 3, 3" (1 warning: the class provides `tlp')
+% expect:  0 errors; equation A1, figure and table "A 1" (thin space), reset per appendix
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:fa" xml:id="F1"> <tags> <tag>Fig. 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Fig. 1</tag>F</caption>`
+% row:     has `labels="LABEL:eb" xml:id="A1.E1"> <tags> <tag>(A1)</tag> <tag role="refnum">A1</tag>`
+% row:     has `labels="LABEL:fb" xml:id="F1a"> <tags> <tag>Fig. A 1</tag> <tag role="refnum">A 1</tag>`
+% row:     has `<caption><tag close=": ">Fig. A 1</tag>G</caption>`
+% row:     has `labels="LABEL:tb" xml:id="T1"> <tags> <tag>Table A 1</tag> <tag role="refnum">A 1</tag>`
+% row:     has `<caption><tag close=": ">Table A 1</tag>T</caption>`
+% row:     has `labels="LABEL:ec" xml:id="A2.E1"> <tags> <tag>(B1)</tag> <tag role="refnum">B1</tag>`
+% row:     has `labels="LABEL:fc" xml:id="F1b"> <tags> <tag>Fig. B 1</tag> <tag role="refnum">B 1</tag>`
+% row:     has `<caption><tag close=": ">Fig. B 1</tag>H</caption>`
+\begin{filecontents*}[overwrite]{new_tlp.cls}
+\ProvidesClass{tlp}
+\renewcommand\normalsize{\fontsize{10}{12}\selectfont}\setlength\textwidth{25pc}\setlength\textheight{30pc}
+\pagenumbering{arabic}\newcounter{section}\setcounter{secnumdepth}{3}
+\newcommand\section{\@startsection{section}{1}{\z@}{1ex}{1ex}{\bfseries}}\let\sectionmark\@gobble
+\long\def\@makecaption#1#2{#1. #2\par}
+\newcounter{figure}\def\fps@figure{tbp}\def\ftype@figure{1}\def\ext@figure{lof}\def\fnum@figure{Fig.~\thefigure}
+\newenvironment{figure}{\@float{figure}}{\end@float}
+\newcounter{table}\def\fps@table{tbp}\def\ftype@table{2}\def\ext@table{lot}\def\fnum@table{Table~\thetable}
+\newenvironment{table}{\@float{table}}{\end@float}
+\newcommand\appendix{\@addtoreset{equation}{section}\@addtoreset{figure}{section}\@addtoreset{table}{section}%
+  \setcounter{section}{0}\renewcommand\thesection{Appendix~\@Alph\c@section}%
+  \renewcommand\theequation{\@Alph\c@section\@arabic\c@equation}%
+  \renewcommand\thefigure{\@Alph\c@section\,\@arabic\c@figure}%
+  \renewcommand\thetable{\@Alph\c@section\,\@arabic\c@table}}
+\end{filecontents*}
+\documentclass{new_tlp}
+\begin{document}
+\section{One}
+\begin{equation}a\label{ea}\end{equation}
+\begin{figure}x\caption{F}\label{fa}\end{figure}
+\appendix
+\section{Two}\label{sb}
+\begin{equation}b\label{eb}\end{equation}
+\begin{figure}x\caption{G}\label{fb}\end{figure}
+\begin{table}\caption{T}\label{tb}x\end{table}
+\section{Three}
+\begin{equation}c\label{ec}\end{equation}
+\begin{figure}x\caption{H}\label{fc}\end{figure}
+See \ref{ea}, \ref{fa}, \ref{sb}, \ref{eb}, \ref{fb}, \ref{tb}, \ref{ec}, \ref{fc}.
+\end{document}

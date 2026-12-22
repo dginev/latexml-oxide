@@ -1,0 +1,31 @@
+% witness: 1405.1421, astro-ph0103468, astro-ph0106321
+% oracle:  pdflatex (TL 2025) 0 `!`; svmult.cls v1.0:1231-1258; "See 1, 1, 1, 2."
+% engines: rust MAIN1462 = 0 errors, "1.1, 1, 2.1, 2"; Perl = 0 errors, "1.1, 1, 2.1, 2"
+% expect:  of the theorem set only `{theorem}` restarts with the contribution
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Thmlemma1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:c" xml:id="Thmtheorem1a"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:d" xml:id="Thmlemma2"> <tags> <tag>Lemma 2</tag> <tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\let\if@envcntreset\iffalse
+\DeclareOption{envcountreset}{\let\if@envcntreset\iftrue}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}\newcommand\institute[1]{}\def\title{\@ifstar{\gdef\@title}{\gdef\@title}}
+\def\maketitle{\stepcounter{chapter}\addtocounter{chapter}{-1}\setcounter{section}{0}}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}{Lemma}
+\if@envcntreset\@addtoreset{theorem}{section}\@addtoreset{lemma}{section}\else\@addtoreset{theorem}{chapter}\fi
+\end{filecontents*}
+\documentclass{svmult}
+\begin{document}
+\title*{A}\author{B}\institute{C}\maketitle
+\section{One}
+\begin{theorem}\label{a}T.\end{theorem}
+\begin{lemma}\label{b}L.\end{lemma}
+\title*{S}\author{B}\institute{C}\maketitle
+\section{Two}
+\begin{theorem}\label{c}T.\end{theorem}
+\begin{lemma}\label{d}L.\end{lemma}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

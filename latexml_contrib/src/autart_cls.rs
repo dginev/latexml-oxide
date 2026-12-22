@@ -160,6 +160,8 @@ LoadDefinitions!({
   // the markup the elsart binding gives them (elsart_support_core_sty.rs `define_keyword_markup`).
   elsart_support_core_sty::define_keyword_markup()?;
   RawTeX!(r"\def\sep{\unskip, }");
+  // autart.cls:301-333, elsart's `\appendix` (every census copy; 2406.13374).
+  elsart_support_core_sty::define_appendix_numbering()?;
   // autart.cls:1429-1456 (1112.0879's copy, every copy sampled): the class's math shorthands — `\e` the upright
   // exponential (35 papers: 1207.4104), `\half`/`\threehalf`/`\quart` the text-style fractions (11: 1112.0879), the number
   // sets `\Rset`, `\Nset`, `\Zset`, … (7, 1, 1: 1611.06692, 1705.01052, 2404.11194), `\nuc`/`\itnuc` the nuclide

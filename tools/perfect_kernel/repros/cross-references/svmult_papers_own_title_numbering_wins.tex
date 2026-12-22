@@ -1,0 +1,27 @@
+% witness: 1405.3821
+% oracle:  pdflatex (TL 2025) 0 `!`; svmult.cls v5.5:1042-1060, whose `\ds@numart` the paper edits; "See 1.1, 2.1."
+% engines: rust MAIN1462 = 0 errors, "1, 1"; Perl = 0 errors, "1, 1"
+% expect:  `\title*` runs the paper's `\ds@numart`: equations by section
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Ch0.E1"> <tags> <tag>(1.1)</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Ch0.E1a"> <tags> <tag>(2.1)</tag> <tag role="refnum">2.1</tag>`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}\newcommand\institute[1]{}\newif\if@numart
+\def\ds@numart{\@numarttrue\def\theequation{\arabic{equation}}}\def\ds@book{\@numartfalse}
+\def\title{\@ifstar{\ds@numart\gdef\@title}{\ds@book\gdef\@title}}
+\end{filecontents*}
+\documentclass{svmult}
+\makeatletter\@addtoreset{equation}{section}
+\def\ds@numart{\@numarttrue\def\thesection{\@arabic\c@section}\def\theequation{\thesection.\arabic{equation}}}
+\makeatother
+\begin{document}
+\title*{A}\author{B}\institute{C}\maketitle
+\section{One}
+\begin{equation}a\label{a}\end{equation}
+\section{Two}
+\begin{equation}b\label{b}\end{equation}
+See \ref{a}, \ref{b}.
+\end{document}

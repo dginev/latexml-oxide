@@ -2,6 +2,8 @@ use std::ops::Range;
 
 use crate::prelude::*;
 
+pub mod numbering;
+
 /// The Springer classes' bold vectors, the two forms their `\vec` takes (KNOWN_PERL_ERRORS #1143): `\lx@sv@vec@mathbf`
 /// is `\mbox{\boldmath$\mathbf{#1}$}` (svjour3.cls:631-636, svjour.cls:546-551 under `\if@mathematic`; svmult.cls:1015-1030
 /// and svproc.cls:389-404 by default), upright bold letters and bold italic Greek ("v + ω", CMBX10 and CMMIB10 in
@@ -465,14 +467,14 @@ LoadDefinitions!({
   // through `\edef`/`\ifx`/`\expandafter` (verified 2026-04-23 across
   // LaTeXML/lib + ar5iv-bindings).
   DefPrimitive!("\\spnewtheorem OptionalMatch:* {}[]{}[] {}{}", sub[(flag, thmset, otherthmset, typ, reset, _capfont, bodyfont)] {
-    engine::latex_constructs::define_new_theorem(
+    numbering::in_the_class_style(|| engine::latex_constructs::define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,
       otherthmset.filter(|t| !t.is_empty()),
       if typ.is_empty() { None } else { Some(typ) },
       reset.filter(|t| !t.is_empty()),
       Some(bodyfont).filter(|t| !t.is_empty()),
-    )?;
+    ))?;
   });
   Let!("\\spdefaulttheorem", "\\spnewtheorem");
 

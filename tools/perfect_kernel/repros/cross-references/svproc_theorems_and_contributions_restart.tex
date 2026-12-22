@@ -1,0 +1,36 @@
+% witness: 1707.03222
+% oracle:  pdflatex (TL 2025) 0 `!`; svproc.cls:930-939 (`\maketitle`), :1134-1163; "See 1, 1, 2, 1, 1, 1, 2."
+% engines: rust MAIN1462 = 0 errors, "1, 1.1, 1.2, 2, 1, 2.1, 2.2"; Perl = 0 errors, "1, 1.1, 1.2, 2, 1, 2.1, 2.2"
+% expect:  `envcountsame`: the lemma shares the theorem counter; the second contribution restarts everything
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:sa" xml:id="S1"> <tags> <tag>1</tag> <tag role="autoref">section 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:ta" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="autoref">Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:la" xml:id="Thmtheorem2"> <tags> <tag>Lemma 2</tag> <tag role="autoref">Theorem 2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:sb" xml:id="S1a"> <tags> <tag>1</tag> <tag role="autoref">section 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:eb" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="autoref">Equation 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:tb" xml:id="Thmtheorem1a"> <tags> <tag>Theorem 1</tag> <tag role="autoref">Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:lb" xml:id="Thmtheorem2a"> <tags> <tag>Lemma 2</tag> <tag role="autoref">Theorem 2</tag> <tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{svproc.cls}
+\ProvidesClass{svproc}\let\if@envcntsame\iffalse
+\DeclareOption{envcountsame}{\let\if@envcntsame\iftrue}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}\newcommand\institute[1]{}\def\@thmcountersep{}
+\renewcommand\maketitle{\refstepcounter{chapter}\stepcounter{section}\setcounter{section}{0}\setcounter{subsection}{0}%
+  \setcounter{figure}{0}\setcounter{table}{0}\setcounter{equation}{0}\setcounter{footnote}{0}}
+\newtheorem{theorem}{Theorem}\@addtoreset{theorem}{chapter}
+\newtheorem{lemma}[theorem]{Lemma}
+\end{filecontents*}
+\documentclass[envcountsame]{svproc}
+\begin{document}
+\title{A}\author{B}\institute{C}\maketitle
+\section{One}\label{sa}
+\begin{theorem}\label{ta}T.\end{theorem}
+\begin{lemma}\label{la}L.\end{lemma}
+\title{S}\author{B}\institute{C}\maketitle
+\section{Two}\label{sb}
+\begin{equation}a\label{eb}\end{equation}
+\begin{theorem}\label{tb}T.\end{theorem}
+\begin{lemma}\label{lb}L.\end{lemma}
+See \ref{sa}, \ref{ta}, \ref{la}, \ref{sb}, \ref{eb}, \ref{tb}, \ref{lb}.
+\end{document}

@@ -1,0 +1,27 @@
+% witness: math9911145
+% siamltex numbers within the section only for `\documentclass` (siamltex.cls:710 `\if@compatibility\else`).
+% oracle:  pdflatex with the class's own copy (scratch_REVLABELCLS/m), 0 `!`: equations 1, 2, 3; figure 1
+% status:  RED (LABELCLSr0) -> GREEN (LABELCLSr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">3</tag>`
+% row:     lacks `<tag role="refnum">2.1</tag>`
+% row:     lacks `<tag role="refnum">1.1</tag>`
+\begin{filecontents*}[overwrite]{siamltex.cls}
+\ProvidesClass{siamltex}\LoadClass{article}
+\if@compatibility\else
+  \@addtoreset{equation}{section}\renewcommand\theequation{\thesection.\arabic{equation}}
+  \@addtoreset{figure}{section}\renewcommand\thefigure{\thesection.\arabic{figure}}
+\fi
+\end{filecontents*}
+\documentstyle{siamltex}
+
+\begin{document}
+\section{A}
+\begin{equation}x\label{a1}\end{equation}
+\section{B}
+\begin{equation}x\label{a2}\end{equation}
+\begin{equation}x\label{a3}\end{equation}
+See \ref{a1}, \ref{a2}, \ref{a3}.
+\begin{figure}x\caption{F}\label{f}\end{figure}
+\end{document}

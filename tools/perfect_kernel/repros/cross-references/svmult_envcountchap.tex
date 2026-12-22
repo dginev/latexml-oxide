@@ -1,0 +1,29 @@
+% witness: 2010.04721
+% oracle:  pdflatex (TL 2025) 0 `!`; svmult.cls:56-57, 1665-1668, 1687, under a numbered `\title`; "See 1.1, 1.1, 1.2, 1.2."
+% engines: rust MAIN1453 = 0 errors, "See 1.1.1, 1, 1.2.1, 2"; Perl = 0 errors, "0.1.1, 1, 0.2.1, 2"
+% expect:  0 errors; theorem and lemma within the chapter
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Ch1.Thmtheorem1"> <tags> <tag>Theorem 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Ch1.Thmlemma1"> <tags> <tag>Lemma 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:c" xml:id="Ch1.Thmtheorem2"> <tags> <tag>Theorem 1.2</tag> <tag role="refnum">1.2</tag>`
+% row:     has `labels="LABEL:d" xml:id="Ch1.Thmlemma2"> <tags> <tag>Lemma 1.2</tag> <tag role="refnum">1.2</tag>`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}
+\def\title{\@ifstar{\gdef\@title}{\stepcounter{chapter}\gdef\@title}}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}{Lemma}[chapter]
+\end{filecontents*}
+\documentclass[envcountchap]{svmult}
+\begin{document}
+\title{A}\author{B}\maketitle
+\section{One}
+\begin{theorem}\label{a}T.\end{theorem}
+\begin{lemma}\label{b}L.\end{lemma}
+\section{Two}
+\begin{theorem}\label{c}T.\end{theorem}
+\begin{lemma}\label{d}L.\end{lemma}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

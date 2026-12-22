@@ -1,0 +1,30 @@
+% witness: 2010.04721
+% oracle:  pdflatex (TL 2025) 0 `!`; svmult.cls:1683; "See 1, 2, 3, 4."
+% engines: rust MAIN1453 = 0 errors, "See 1.1, 1.2, 2.1, 2.2"; Perl = 0 errors, "1.1, 1, 2.1, 2"; with the real class the lemmas are 1, 2
+% expect:  0 errors; the lemma shares the theorem's counter
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Thmtheorem2"> <tags> <tag>Lemma 2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:c" xml:id="Thmtheorem3"> <tags> <tag>Theorem 3</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:d" xml:id="Thmtheorem4"> <tags> <tag>Lemma 4</tag> <tag role="refnum">4</tag>`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}
+\def\title{\@ifstar{\gdef\@title}{\stepcounter{chapter}\gdef\@title}}
+\newtheorem{theorem}{Theorem}\@addtoreset{theorem}{chapter}
+\def\spn@wtheorem#1#2#3#4{\newtheorem{#1}[theorem]{#2}}
+\spn@wtheorem{lemma}{Lemma}{\bfseries}{\itshape}
+\end{filecontents*}
+\documentclass[envcountsame]{svmult}
+\begin{document}
+\title*{A}\author{B}\maketitle
+\section{One}
+\begin{theorem}\label{a}T.\end{theorem}
+\begin{lemma}\label{b}L.\end{lemma}
+\section{Two}
+\begin{theorem}\label{c}T.\end{theorem}
+\begin{lemma}\label{d}L.\end{lemma}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

@@ -124,7 +124,7 @@ LoadDefinitions!({
     before_construct => sub[document] { close_or_nest_algorithmic_line(document)?; },
     after_construct => sub[document] { mark_nested_algorithmic_line(document); });
 
-  NewCounter!("algorithm", "", idprefix => "alg");
+  algorithm_sty::declare_algorithm_id_counter()?;
   NewCounter!("ALC@line", "algorithm", idprefix => "l");
   DefMacro!("\\fnum@ALC@line", "\\ALC@lno");
 

@@ -1,0 +1,46 @@
+% witness: 2602.18134
+% oracle:  pdflatex (TL 2025) 0 `!`; siamart250211.cls:525-527, 609 (`supplement` option, `\siamprelabel` SM); "See SM1.1, SM2.1, SM2.1, SM2.2, SM2.1, SM2.1, SM2.1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 1, 2, 1, 1, 1"; Perl = 2 errors (undefined:{algorithm}), "1, 2, 2.1, 2.2, 1, 1, 2"
+% expect:  0 errors; section SM2, its numbers SM2.1
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(SM1.1)</tag>`
+% row:     has `<tag role="refnum">SM1.1</tag> </tags> <Math mode="display" tex="a"`
+% row:     has `labels="LABEL:eb" xml:id="S2.E1"> <tags> <tag>(SM2.1)</tag>`
+% row:     has `<tag role="refnum">SM2.1</tag> </tags> <Math mode="display" tex="b"`
+% row:     has `labels="LABEL:tb" xml:id="S2.Thmtheorem1"> <tags> <tag>Theorem SM2.1</tag>`
+% row:     has `<tag role="refnum">SM2.1</tag> <tag role="typerefnum">Theorem SM2.1</tag>`
+% row:     has `labels="LABEL:lb" xml:id="S2.Thmtheorem2"> <tags> <tag>Lemma SM2.2</tag>`
+% row:     has `<tag role="refnum">SM2.2</tag> <tag role="typerefnum">Lemma SM2.2</tag>`
+% row:     has `labels="LABEL:fb" xml:id="S2.F1"> <tags> <tag>Figure SM2.1</tag>`
+% row:     has `<tag role="refnum">SM2.1</tag> <tag role="typerefnum">Figure SM2.1</tag>`
+% row:     has `<caption><tag close=": ">Figure SM2.1</tag>F</caption>`
+% row:     has `labels="LABEL:ab" xml:id="S2.T1"> <tags> <tag>Table SM2.1</tag>`
+% row:     has `<tag role="refnum">SM2.1</tag> <tag role="typerefnum">Table SM2.1</tag>`
+% row:     has `<caption><tag close=": ">Table SM2.1</tag>T</caption>`
+% row:     has `labels="LABEL:gb" xml:id="S2.algorithm1"> <tags> <tag><text font="bold">Algorithm SM2.1</text></tag>`
+% row:     has `<tag role="refnum">SM2.1</tag> <tag role="typerefnum">Algorithm SM2.1</tag>`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm SM2.1</text></tag> A</caption>`
+\begin{filecontents*}[overwrite]{siamart250211.cls}
+\ProvidesClass{siamart250211}
+\def\siamprelabel{}\DeclareOption{supplement}{\def\siamprelabel{SM}}\ProcessOptions\LoadClass{article}
+\renewcommand\thesection{\siamprelabel\arabic{section}}
+\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm,hyperref}\RequirePackage[capitalize]{cleveref}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{equation}{section}\numberwithin{table}{section}\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}\numberwithin{theorem}{section}
+\end{filecontents*}
+\documentclass[supplement]{siamart250211}
+\begin{document}
+\section{One}
+\begin{equation}a\label{ea}\end{equation}
+\section{Two}
+\begin{equation}b\label{eb}\end{equation}
+\begin{theorem}\label{tb}T.\end{theorem}
+\begin{lemma}\label{lb}L.\end{lemma}
+\begin{figure}x\caption{F}\label{fb}\end{figure}
+\begin{table}x\caption{T}\label{ab}\end{table}
+\begin{algorithm}x\caption{A}\label{gb}\end{algorithm}
+See \ref{ea}, \ref{eb}, \ref{tb}, \ref{lb}, \ref{fb}, \ref{ab}, \ref{gb}.
+\end{document}

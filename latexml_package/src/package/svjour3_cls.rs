@@ -46,6 +46,12 @@ LoadDefinitions!({
 \def\endconflict{\endtrivlist}
 \newenvironment{Conflict}{\begin{conflict}}{\end{conflict}}");
   }
+  // svepjc3.clo:318-325 (the `epjc3` option's file, every census copy): the appendix equations restart once, "A.1" and
+  // on through the appendices ("B.2"); the floats run on. 2203.00467.
+  if crate::shipped_class::class_option_given("epjc3")? {
+    RawTeX!(r"\def\appendix{\par\@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
+\def\theequation{\@Alph\c@section.\@arabic\c@equation}}");
+  }
   // svjour3.cls:304-322 (1401.6947's, 1402.2599's): `\keywords`, `\subclass`, `\PACS`, `\CRclass` and `\JEL` set their
   // items' `\and` to a centred dot (upstream #2263; KNOWN_PERL_ERRORS #1272).
   DefMacro!("\\lx@sv@list@and", "\\def\\and{\\ifhmode\\unskip\\nobreak\\fi\\ $\\cdot$ }");

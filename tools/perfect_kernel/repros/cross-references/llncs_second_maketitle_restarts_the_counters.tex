@@ -1,0 +1,39 @@
+% witness: 2208.12250, 2507.17799
+% oracle:  pdflatex (TL 2025) 0 `!`; llncs.cls:923-932; "See 1, 1, 1, 1, 1, 1, 1, 1, 1, 1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 1, 1, 1, 2, 2, 1, 2, 2, 2"; Perl = 0 errors, "1, 1, 1, 1.1, 2, 2, 1, 2, 2.1, 2"
+% expect:  0 errors; section, table, figure, equation, theorem, lemma restart at 1
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:sa" xml:id="S1"> <tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:ta" xml:id="S1.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Table 1</tag>T</caption>`
+% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:ha" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:la" xml:id="Thmlemma1"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:sb" xml:id="S1a"> <tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:tb" xml:id="S1.T1a"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Table 1</tag>U</caption>`
+% row:     has `labels="LABEL:fb" xml:id="S1.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>F</caption>`
+% row:     has `labels="LABEL:eb" xml:id="S1.E1a"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:hb" xml:id="Thmtheorem1a"> <tags> <tag>Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:lb" xml:id="Thmlemma1a"> <tags> <tag>Lemma 1</tag> <tag role="refnum">1</tag>`
+\documentclass{llncs}
+\begin{document}
+\title{A}\author{B}\institute{C}\maketitle
+\section{One}\label{sa}
+\begin{table}\caption{T}\label{ta}x\end{table}
+\begin{equation}a\label{ea}\end{equation}
+\begin{theorem}\label{ha}T.\end{theorem}
+\begin{lemma}\label{la}T.\end{lemma}
+\title{S}\author{B}\institute{C}\maketitle
+\section{Two}\label{sb}
+\begin{table}\caption{U}\label{tb}x\end{table}
+\begin{figure}x\caption{F}\label{fb}\end{figure}
+\begin{equation}b\label{eb}\end{equation}
+\begin{theorem}\label{hb}T.\end{theorem}
+\begin{lemma}\label{lb}T.\end{lemma}
+Word\footnote{Note.}
+See \ref{sa}, \ref{ta}, \ref{ea}, \ref{ha}, \ref{sb}, \ref{tb}, \ref{fb}, \ref{eb}, \ref{hb}, \ref{lb}.
+\end{document}

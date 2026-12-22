@@ -1,0 +1,26 @@
+% witness: 2107.07572, 2106.11863, 1803.00667, 2410.12421
+% siamart numbers algorithms within the section; a pseudocode package's own `algorithm` counter must not take the section out of the number.
+% oracle:  pdflatex with the class's own copy (scratch_REVLABELCLS/m), 0 `!`: 1.1, 2.1, 2.2
+% status:  RED (LABELCLSr0) -> GREEN (LABELCLSr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag>`
+% row:     has `<tag role="refnum">2.2</tag>`
+\begin{filecontents*}[overwrite]{siamart250211.cls}
+\ProvidesClass{siamart250211}
+\LoadClass{article}\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm,hyperref}\RequirePackage[capitalize]{cleveref}
+\newtheorem{theorem}{Theorem}
+\numberwithin{equation}{section}\numberwithin{table}{section}\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}\numberwithin{theorem}{section}
+\end{filecontents*}
+\documentclass{siamart250211}
+\usepackage{algpseudocode}
+\begin{document}
+\section{A}
+\begin{algorithm}\caption{Cap 1}\label{a1}\begin{algorithmic}\State x \end{algorithmic}\end{algorithm}
+\section{B}
+\begin{algorithm}\caption{Cap 2}\label{a2}\begin{algorithmic}\State x \end{algorithmic}\end{algorithm}
+\begin{algorithm}\caption{Cap 3}\label{a3}\begin{algorithmic}\State x \end{algorithmic}\end{algorithm}
+See \ref{a1}, \ref{a2}, \ref{a3}.
+\end{document}

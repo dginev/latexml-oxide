@@ -170,7 +170,7 @@ LoadDefinitions!({
 
   // Ideally, these appear within an algorithm environment, and we'd like to number lines within it.
   // BUT algorithm package isn't required, so define it here!
-  NewCounter!("algorithm", "", idprefix => "alg");
+  algorithm_sty::declare_algorithm_id_counter()?;
   NewCounter!("ALG@line", "algorithm", idprefix => "l");
 
   // Hopefully this will only get used for right justifying a comment;
