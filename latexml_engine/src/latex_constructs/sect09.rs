@@ -185,9 +185,11 @@ pub(crate) fn load() -> Result<()> {
   // the kernel leaves as written; caption formats it with the caption's fonts and text format, the label suppressed
   // (caption_sty.rs `caption_star_format_tokens`).
   DefMacro!("\\lx@format@scaption@@{}{}", "#2");
+  // `\normalsize` in a group, as latex.ltx:17405-17410 (caption.sty:226, float.sty:124): a `\scriptsize` before the
+  // table sizes the table, not its caption (2503.21200, 2206.03178; Perl's caption takes it, KNOWN_PERL_ERRORS #1532).
   DefMacro!(
     "\\@caption@@@{}{}{}",
-    r"\@@add@caption@counters\lx@setfloatcapt{\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}}"
+    r"\@@add@caption@counters\lx@setfloatcapt{\begingroup\normalsize\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}\endgroup}"
   );
 
   // Note that the counters only get incremented by \caption, NOT by \table, \figure, etc.

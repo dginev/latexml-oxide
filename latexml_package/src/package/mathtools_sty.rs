@@ -674,48 +674,48 @@ LoadDefinitions!({
   DefMacro!("\\lx@mt@smallmatrix{}{}",
     "\\ifx/#2/\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi{\\lx@ams@matrix{#1}}{\\lx@ams@matrix{#1,alignment=#2}}");
   DefMacro!("\\csname smallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=matrix,datameaning=matrix,style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=matrix,datameaning=matrix,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname psmallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=pmatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right),style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=pmatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right),style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endpsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname bsmallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right],style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right],style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endbsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Bsmallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endBsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname vsmallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|,style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endvsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   DefMacro!("\\csname Vsmallmatrix*\\endcsname[]",
-    "\\lx@mt@smallmatrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\scriptsize,class=ltx_scriptstyle_array}{#1}");
+    "\\lx@mt@smallmatrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endVsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
   // Non-starred small matrices
   DefMacro!("\\psmallmatrix",
-    "\\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right),style=\\scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=pmatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right),style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endpsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\bsmallmatrix",
-    "\\lx@ams@matrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right],style=\\scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right],style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endbsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\Bsmallmatrix",
-    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endBsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\vsmallmatrix",
-    "\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|,style=\\scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endvsmallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\Vsmallmatrix",
-    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\scriptsize,class=ltx_scriptstyle_array}");
+    "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endVsmallmatrix", "\\lx@end@ams@matrix");
 
   //======================================================================

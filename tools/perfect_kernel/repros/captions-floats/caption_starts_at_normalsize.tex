@@ -1,0 +1,15 @@
+% witness: 2503.21200 (12 captions), 2206.03178, 2605.31338: `\scriptsize` before the table, once `\@setsize` sizes it
+% oracle:  pdflatex 0 `!`; both captions 10pt, the tables 7pt and 9pt, "after" 7pt (latex.ltx:17410 `\normalsize`)
+% engines: rust (MAIN1450) `<caption fontsize="70%">` and `"90%"`; Perl the same (KPE #1532)
+% expect:  0 errors, 0 warnings; no size on a caption nor its list entry; the size back after it
+% status:  RED (MAIN1450) -> GREEN (SETSIZE r0)
+% preload: none
+% row:     has `<caption><tag close=": ">Table 1</tag>One</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>One</toccaption>`
+% row:     has `<caption><tag close=": ">Table 2</tag>Two <text fontsize="120%"`
+% row:     has `<text fontsize="70%">after</text>`
+\documentclass{article}
+\begin{document}
+\begin{table}\scriptsize\caption{One}after\end{table}
+\begin{table}\begin{small}\begin{tabular}{l}b\end{tabular}\caption[Short]{Two {\large big}}\end{small}\end{table}
+\end{document}

@@ -238,7 +238,8 @@ fn line_spacing_commands_set_the_stretch() {
 
 /// 58c: a floating environment resets its text to the body font and size (latex.ltx
 /// `\@floatboxreset`, `reset_float_box`); a sub-float, a wrapfigure, an algorithm2e `[H]` and a
-/// supertabular reset nothing and keep the surrounding `\small`, and a float after the supertabular
+/// supertabular reset nothing and keep the surrounding `\small` (their captions start at `\normalsize`,
+/// latex.ltx:17410), and a float after the supertabular
 /// resets again. Repro boxes-groups/only_floats_reset_the_size.
 #[test]
 fn only_floats_reset_the_size() {
@@ -269,7 +270,7 @@ fn only_floats_reset_the_size() {
     (
       "float",
       "algorithm2",
-      r##"<float class="ltx_algorithm" xml:id="algorithm2"><tags><tag><text font="bold">Algorithm 2</text></tag><tag role="refnum">2</tag></tags><listing class="ltx_lst_numbers_left"><listingline><text fontsize="90%">[H 11.0pt];</text></listingline></listing><toccaption><tag close=" "><text fontsize="90%">2</text></tag><text fontsize="90%">x</text></toccaption><caption fontsize="90%"><tag close=": "><text font="bold">Algorithm 2</text></tag>x</caption></float>"##,
+      r##"<float class="ltx_algorithm" xml:id="algorithm2"><tags><tag><text font="bold">Algorithm 2</text></tag><tag role="refnum">2</tag></tags><listing class="ltx_lst_numbers_left"><listingline><text fontsize="90%">[H 11.0pt];</text></listingline></listing><toccaption><tag close=" ">2</tag>x</toccaption><caption><tag close=": "><text font="bold">Algorithm 2</text></tag>x</caption></float>"##,
     ),
     (
       "table",

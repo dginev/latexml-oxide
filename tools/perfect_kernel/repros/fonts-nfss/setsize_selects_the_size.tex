@@ -1,0 +1,17 @@
+% witness: 2206.03178 (iclr2022_conference.sty:172-182), 2504.04110, 2605.31338 (acl.sty:288-297), 1708.01298 (proceed.sty)
+% oracle:  pdflatex 0 `!`; body and "back" 10.95pt, "small", "same" and "again" 9pt, "large" 12pt
+% engines: rust (MAIN1450) no fontsize at all; Perl the same (`\@setsize` swallows its arguments, KPE #1531)
+% expect:  0 errors, 0 warnings; the sizes over the body's 10.95pt, a size stated twice only once
+% status:  RED (MAIN1450) -> GREEN (SETSIZE r0)
+% preload: none
+% row:     has `<p>Body <text fontsize="82%">small same </text>back <text fontsize="110%">large <text fontsize="75%">again</text></text>.</p>`
+% row:     count 3 `fontsize=`
+\documentclass{article}
+\makeatletter
+\def\normalsize{\@setsize\normalsize{13pt}\xipt\@xipt}
+\def\small{\@setsize\small{10pt}\ixpt\@ixpt}
+\def\large{\@setsize\large{14pt}\xiipt\@xiipt}
+\makeatother
+\begin{document}
+Body {\small small {\small same} {\normalsize back }}{\large large {\small again}}.
+\end{document}

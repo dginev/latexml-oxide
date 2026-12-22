@@ -726,9 +726,9 @@ LoadDefinitions!({
   );
   // caption.sty:213-235: the starred caption is made through `\caption@setfloatcapt` too, and by the full
   // `\caption@make` with the label suppressed (`\ifcaption@star`, caption3.sty:1686-1715): the caption's fonts and
-  // text format apply to its text (`\lx@format@scaption@@`).
+  // text format apply to its text (`\lx@format@scaption@@`), from `\normalsize` (caption.sty:226).
   DefMacro!("\\@scaption{}",
-    "\\lx@setfloatcapt{\\lx@@caption{\\expandafter\\lx@format@scaption@@\\expandafter{\\@captype}{#1}}}");
+    "\\lx@setfloatcapt{\\begingroup\\normalsize\\lx@@caption{\\expandafter\\lx@format@scaption@@\\expandafter{\\@captype}{#1}}\\endgroup}");
 
   // \captionof — fake a caption in any context.
   //

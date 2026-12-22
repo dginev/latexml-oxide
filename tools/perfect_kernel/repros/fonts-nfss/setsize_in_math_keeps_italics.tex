@@ -1,0 +1,25 @@
+% witness: 2412.07277, 2301.12100, 2510.06005 (aaai*.sty's `\small` opens an `equation`), 2107.01077 (scrartcl)
+% oracle:  pdflatex 0 `!`, 6 "LaTeX Font Warning: Command \small invalid in math mode"; 9pt italics b, d, e, g, i, m, n and
+%          9pt upright t; c and k 10pt. A bare `$\small a$` is 10pt there: ours takes the size (as the class bindings do)
+% engines: rust (MAIN1450) `\@setfontsize` upright at 90%, `\@setsize` a no-op; Perl a no-op both
+% expect:  0 errors, the 6 warnings, italics at 90% in the cells and the numbered equation, c and k unsized
+% status:  RED (MAIN1450) -> GREEN (SETSIZE r1)
+% preload: none
+% row:     warnings 6
+% row:     count 11 `<XMTok font="italic" fontsize="90%" role="UNKNOWN">`
+% row:     count 2 `<XMTok font="italic" role="UNKNOWN">`
+% row:     has `<text fontsize="90%">t</text>`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\small{\@setsize\small{10pt}\ixpt\@ixpt}
+\def\mysmall{\@setfontsize\small\@ixpt{10pt}}
+\makeatother
+\begin{document}
+$\small a$, $\mysmall b$, $c$.
+\[\small\begin{array}{c}d\\e\end{array}\]
+\[\mysmall\begin{aligned}g&\\i&\end{aligned}\]
+\begin{equation}\small m \text{t}\end{equation}
+\begin{equation}\mysmall\begin{bmatrix}n&o\end{bmatrix}\end{equation}
+$k$
+\end{document}
