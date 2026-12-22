@@ -175,7 +175,7 @@ fn a_revtex_page_not_tracked_states_no_column() {
       .find(|attribute| attribute.starts_with("panelcolumn="));
     assert_eq!(stated, column.as_ref(), "{preamble} {after}");
     assert!(
-      figure.contains(&"panelline=1".to_string()),
+      figure.iter().any(|attribute| attribute == "panelline=1"),
       "{preamble} {after}"
     );
   }
