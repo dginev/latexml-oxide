@@ -1,0 +1,26 @@
+% With the definitions made in the author's package, the line set before \maketitle stays before the title block and the
+% line between it and {abstract} before the abstract (acronym_preamble_definitions_leave_the_title_page_first).
+% row: has `<resource src="ltx-article.css" type="text/css"/> <titlepage class="ltx_titlepage_before"> <block class="ltx_noindent" xml:id="p1"> <p>Preprint 12</p> </block> </titlepage> <title>The title</title> <creator role="author"> <personname>Ann Lee</personname> </creator> <titlepage class="ltx_titlepage_continued"> <block xml:id="p2"> <p align="center">Code at a site</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>We use <glossaryref inlist="acronym" key="K" show="long"/> (<glossaryref inlist="acronym" key="K" show="short"/>).</p> </abstract> <glossarydefinition inlist="acronym" key="K">`
+% row: has `</glossarydefinition> <section inlist="toc" xml:id="S1">`
+% pdflatex: 0 `!`, "Preprint 12 / The title / Ann Lee / Code at a site / Abstract / We use kay one (K). / 1 Intro"
+% ours:    the definitions were lost, then both lines stood after the abstract. Witnesses 2309.14859 (a code URL),
+%          2403.00226 (the anonymous-author line).
+% status:  GREEN
+\begin{filecontents*}[overwrite]{acrodefs.sty}
+\ProvidesPackage{acrodefs}
+\RequirePackage{acronym}
+\newacro{K}{kay one}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{acrodefs}
+\title{The title}
+\author{Ann Lee}
+\date{}
+\begin{document}
+\noindent Preprint 12
+
+\maketitle
+\begin{center}Code at a site\end{center}
+\begin{abstract}We use \ac{K}.\end{abstract}
+\section{Intro} Text \ac{K}.
+\end{document}

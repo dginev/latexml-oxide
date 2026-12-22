@@ -330,10 +330,9 @@ LoadDefinitions!({
     document.generate_id(node, "")?;
   });
 
-  // A preamble definition is queued to `\begin{document}` (OXIDIZED_DESIGN_DIVERGENCES #293): run inside a package or
-  // class load, its construct has no document to go to, where the package keeps a macro (acronym.sty:225-229). The
-  // group keeps a font switch in the long form out of the document, which a macro definition does not run.
-  // Witnesses 2309.14859, 2110.04717, 2511.23135, 2409.11305, 2602.21037, 1211.2618.
+  // A preamble definition (a macro's in acronym.sty:225-229) is queued to `\begin{document}`, its key expanded at once,
+  // its long form run in a group (OXIDIZED_DESIGN_DIVERGENCES #293). Witnesses 2309.14859, 2110.04717, 2511.23135,
+  // 2409.11305, 2602.21037, 1211.2618.
   RawTeX!(
     r"\newif\iflx@acro@defer \global\lx@acro@defertrue
 \def\lx@acro@define{\iflx@acro@defer\expandafter\lx@acro@push\else\expandafter\lx@acro@now\fi}
@@ -341,7 +340,7 @@ LoadDefinitions!({
 \AtBeginDocument{\global\lx@acro@deferfalse\lx@queue@use{acronym}\lx@queue@clear{acronym}}"
   );
   DefMacro!(
-    "\\acrodef{}[]{}",
+    "\\acrodef ExpandedPartially []{}",
     "\\lx@acro@define{\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
@@ -383,7 +382,7 @@ LoadDefinitions!({
   // The indefinite articles are also `\fn@<acronym>@IS`/`@IL`, which `\@iaci` reads: acronym.sty:348-351
   // `\newacroindefinite` defines them, `\acrodefindefinite` (:352-356) through the .aux (one pass here).
   DefMacro!(
-    "\\acrodefindefinite{}{}{}",
+    "\\acrodefindefinite ExpandedPartially {}{}",
     "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@define{\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}}"
   );
   Let!("\\acroindefinite", "\\acrodefindefinite");
@@ -393,11 +392,11 @@ LoadDefinitions!({
   // Without `[short]` only the long plural is set, and the short form takes an "s" (acronym.sty:363-374, :419-425);
   // `\acroplural` of the list sets the short form as its plural (:401-406).
   DefMacro!(
-    "\\acroplural{}[]{}",
+    "\\acroplural ExpandedPartially []{}",
     "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
   );
   DefMacro!(
-    "\\acrodefplural{}[]{}",
+    "\\acrodefplural ExpandedPartially []{}",
     "\\ifx.#2.\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\acroplural{#1}[#2]{#3}\\fi"
   );
   Let!("\\newacroplural", "\\acrodefplural");

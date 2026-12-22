@@ -645,9 +645,9 @@ pub fn is_spilled_inkless(node: &Node) -> bool {
   node.get_name() == SPILL_PLACEHOLDER && node.has_attribute(SPILLED_INKLESS)
 }
 
-/// Does `node` print nothing: a page break, or a subtree of paragraphs, lines, breaks and `ltx:text` that can paint
-/// nothing (none of `framed`, `framecolor`, `backgroundcolor`, `class`, `cssstyle`), holding no text but whitespace? The
-/// frontmatter's reading of a content-free node (titlepage_layout.rs `node_is_content_free`,
+/// Does `node` print nothing: a page break, a glossary definition, or a subtree of paragraphs, lines, breaks and
+/// `ltx:text` that can paint nothing (none of `framed`, `framecolor`, `backgroundcolor`, `class`, `cssstyle`), holding no
+/// text but whitespace? The frontmatter's reading of a content-free node (titlepage_layout.rs `node_is_content_free`,
 /// `subtree_elements_all_invisible`), for a run spilled out of its reach. (The attribute list is `text_is_ink_free`'s,
 /// titlepage_layout.rs: change both together.)
 fn prints_nothing(node: &Node) -> bool {
@@ -655,7 +655,7 @@ fn prints_nothing(node: &Node) -> bool {
     Some(NodeType::TextNode) => node.get_content().trim().is_empty(),
     Some(NodeType::ElementNode) => {
       let q = get_node_qname(node);
-      if q == pin!("ltx:pagination") {
+      if q == pin!("ltx:pagination") || q == pin!("ltx:glossarydefinition") {
         return true;
       }
       let ink_free_text = q == pin!("ltx:text")

@@ -146,11 +146,14 @@ pub(in crate::base_utilities) fn node_precedes(a: &Node, b: &Node) -> bool {
 /// `<tabular>`/`<text>`/image inside an otherwise text-empty para (a logo- or
 /// rule-only cover top) renders above the title in the PDF, so it is NOT content-free
 /// and must block the hoist — only nested empty `<para>`/`<p>`/`<break>` wrappers are
-/// transparent. See `place_frontmatter`.
+/// transparent. See `place_frontmatter`. A `<ltx:glossarydefinition>` (acronym's, glossaries') prints nothing where it
+/// stands: definitions queued to `\begin{document}` stand ahead of the title page (2309.14859, 2512.09851, 2403.00226).
+/// (Core `prints_nothing`, document.rs, reads both alike in a streamed build: change them together.)
 pub(in crate::base_utilities) fn node_is_content_free(node: &Node) -> bool {
-  let is_pagination = with(document::get_node_qname(node), |q| q == "ltx:pagination")
-    || document::is_spilled_inkless(node);
-  if is_pagination {
+  let is_inkless = with(document::get_node_qname(node), |q| {
+    matches!(q, "ltx:pagination" | "ltx:glossarydefinition")
+  }) || document::is_spilled_inkless(node);
+  if is_inkless {
     return true;
   }
   let is_wrapper = with(document::get_node_qname(node), |q| {

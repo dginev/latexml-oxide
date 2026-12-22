@@ -1,0 +1,21 @@
+% An acronym's key is expanded where it is defined, its long form where it is used (acronym.sty:225-229 names a macro by
+% the key, `\expandafter\gdef\csname fn@#1\endcsname`): a key macro redefined later, or \@for's, names its own acronym.
+% row: has `<glossarydefinition inlist="acronym" key="X1"> <glossaryphrase key="X1" role="label">X1</glossaryphrase> <glossaryphrase key="X1" role="short">X1</glossaryphrase> <glossaryphrase key="first" role="long">first</glossaryphrase> <glossaryphrase key="first" role="definition">first</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X1"> <glossaryphrase key="Xs" role="short-plural">Xs</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X1"> <glossaryphrase key="firsts" role="long-plural">firsts</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X1"> <glossaryphrase key="an" role="short-indefinite">an</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X1"> <glossaryphrase key="a" role="long-indefinite">a</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X2"> <glossaryphrase key="X2" role="label">X2</glossaryphrase> <glossaryphrase key="X2" role="short">X2</glossaryphrase> <glossaryphrase key="second" role="long">second</glossaryphrase> <glossaryphrase key="second" role="definition">second</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="X2"> <glossaryphrase key="seconds" role="long-plural">seconds</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="Y1"> <glossaryphrase key="Y1" role="label">Y1</glossaryphrase> <glossaryphrase key="Y1" role="short">Y1</glossaryphrase> <glossaryphrase key="third" role="long">third</glossaryphrase> <glossaryphrase key="third" role="definition">third</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="EF"> <glossaryphrase key="same" role="label">same</glossaryphrase> <glossaryphrase key="same" role="short">same</glossaryphrase> <glossaryphrase key="long form" role="long">long form</glossaryphrase> <glossaryphrase key="long form" role="definition">long form</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="GH"> <glossaryphrase key="same" role="label">same</glossaryphrase> <glossaryphrase key="same" role="short">same</glossaryphrase> <glossaryphrase key="long form" role="long">long form</glossaryphrase> <glossaryphrase key="long form" role="definition">long form</glossaryphrase> </glossarydefinition> <para xml:id="p1">`
+% pdflatex: 0 `!`, "A a first (X1), firsts (Xs); B second (X2), seconds; C third (Y1); D long form (same); E long form (same)."
+% ours:    the package's definitions were lost, then \x was read at \begin{document}: "EF (EF)", 1 error.
+% status:  GREEN
+\begin{filecontents*}[overwrite]{acrokeys.sty}
+\ProvidesPackage{acrokeys}
+\RequirePackage{acronym}
+\newcommand{\pre}{X}
+\newacro{\pre 1}[X1]{first}\newacroplural{\pre 1}[Xs]{firsts}\newacroindefinite{\pre 1}{an}{a}
+\acrodef{\pre 2}[X2]{second}\acrodefplural{\pre 2}{seconds}
+\renewcommand{\pre}{Y}
+\newacro{\pre 1}[Y1]{third}
+\@for\x:=EF,GH\do{\newacro{\x}[same]{long form}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{acrokeys}
+\begin{document}
+A \iac{X1}, \acfp{X1}; B \ac{X2}, \aclp{X2}; C \ac{Y1}; D \ac{EF}; E \ac{GH}.
+\end{document}
