@@ -287,7 +287,7 @@ pub(crate) fn load() -> Result<()> {
       DefMacro!(ecs, ecs_args, expansion);
     }
     if text_command_may_define(&cs)? {
-      def_text_command_dispatcher(&cs, &cs_str, false)?;
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -311,7 +311,7 @@ pub(crate) fn load() -> Result<()> {
       }
     }
     if IsDefinable!(&cs) || text_command_may_define(&cs)? {
-      def_text_command_dispatcher(&cs, &cs_str, false)?;
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -405,7 +405,7 @@ pub(crate) fn load() -> Result<()> {
     }
     // Bare `\cs` always becomes a dispatch chain (matches Perl).
     if IsDefinable!(&cs) {
-      def_text_command_dispatcher(&cs, &cs_str, false)?;
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -517,7 +517,7 @@ pub(crate) fn load() -> Result<()> {
     };
     let body = mouth::tokenize_internal(TeXString::assembled(s!("#1{marks}")));
     def_macro(ecs, parse_parameters("{}", &ecs, true)?, ExpansionBody::Tokens(body), None)?;
-    def_text_command_dispatcher(&cs, &cs_str, false)?;
+    def_text_command_dispatcher(&cs, false)?;
   }, locked => true);
   // latex.ltx:9985-9986: the default of a text accent is the accent of its encoding, `\?\cs` →
   // `\UseTextAccent{<enc>}\cs` (Perl latex_base.pool.ltxml:361-362 ignores it, so `\?\cs` stayed undefined and an
@@ -2226,14 +2226,22 @@ fn ends_accent_argument(token: &Token) -> bool {
 /// Perl omits that test (latex_constructs.pool.ltxml:2594-2628), and a default `\UseTextAccent{T3}\cs` expanded to
 /// itself forever (1404.7832, 2610.19616). Recognised by [`text_command_dispatched_name`]. `protected`: a plain
 /// `\edef` does not expand it either; a bound symbol was an unexpandable primitive there before.
-fn def_text_command_dispatcher(cs: &Token, cs_str: &str, protected: bool) -> Result<()> {
-  let head = TEXT_COMMAND_DISPATCH_HEAD.concat();
+fn def_text_command_dispatcher(cs: &Token, protected: bool) -> Result<()> {
+  // (the command as one token wherever `\lx@cs` stands: a name re-read as text splits at a digit, `\textone1`)
+  let dispatch = TokenizeInternal!(
+    r"\lx@cs\fi\expandafter\ifx\csname\cf@encoding\string\lx@cs\endcsname\relax\csname?\string\lx@cs\expandafter\endcsname\else\csname\cf@encoding\string\lx@cs\expandafter\endcsname\fi"
+  );
+  let slot = T_CS!("\\lx@cs");
+  let body = TEXT_COMMAND_DISPATCH_HEAD
+    .iter()
+    .map(|name| T_CS!(*name))
+    .chain(dispatch.unlist())
+    .map(|t| if t == slot { *cs } else { t })
+    .collect::<Vec<_>>();
   def_macro(
     *cs,
     None,
-    ExpansionBody::from(s!(
-      r"{head}{cs_str}\fi\expandafter\ifx\csname\cf@encoding\string{cs_str}\endcsname\relax\csname?\string{cs_str}\expandafter\endcsname\else\csname\cf@encoding\string{cs_str}\expandafter\endcsname\fi"
-    )),
+    ExpansionBody::Tokens(Tokens::new(body)),
     Some(ExpandableOptions {
       protected,
       ..ExpandableOptions::default()
@@ -2311,7 +2319,7 @@ pub fn declare_bound_text_symbols(encoding: &str, names: &[&str]) -> Result<()> 
         let_i(&ecs, &cs, None);
       }
     }
-    def_text_command_dispatcher(&cs, name, true)?;
+    def_text_command_dispatcher(&cs, true)?;
     assign_value(
       &s!("{BOUND_TEXT_SYMBOL}{name}"),
       Stored::String(pin(encoding)),
