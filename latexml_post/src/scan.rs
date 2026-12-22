@@ -1355,6 +1355,8 @@ pub(crate) fn title_node_text(doc: &PostDocument, c: &Node) -> String {
     // A mark adds no text: stored titles are `cleanNode` copies already,
     // and `Scan::clean_node`'s fallback reads the live title.
     Some(NodeType::ElementNode) if is_indexmark(c) => String::new(),
+    // Nor does a note, which Perl runs onto the title (`My TitleGrant one.`): KNOWN_PERL_ERRORS #1530.
+    Some(NodeType::ElementNode) if name_is(c, "note") && is_ltx(c) => String::new(),
     Some(NodeType::ElementNode) => {
       let name = c.get_name();
       if name == "tag" {
