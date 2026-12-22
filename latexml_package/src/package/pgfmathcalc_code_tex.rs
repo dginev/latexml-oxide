@@ -21,7 +21,8 @@ LoadDefinitions!({
     let parsed = pgfmath_code_tex::pgfmathparse(expression);
     egroup()?;
     let (result, _units) = parsed?;
-    let result_tokens = mouth::tokenize_internal(TeXString::assembled(result));
+    let read = mouth::tokenize_internal(TeXString::assembled(result.clone()));
+    let result_tokens = Tokens::new(pgfmath_code_tex::special_characters_in_force(&result, read));
     def_macro(
       cs.unlist().into_iter().next().unwrap_or_else(|| T_CS!("\\pgfmathresult")),
       None,

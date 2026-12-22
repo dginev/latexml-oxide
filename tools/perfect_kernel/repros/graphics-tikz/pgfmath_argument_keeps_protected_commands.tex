@@ -1,0 +1,28 @@
+% mechanism: pgf's `\protected@edef` of its argument (pgfmathparser.code.tex:55) leaves a robust or `\protected` command
+%   whole; ours expanded it to its insides, `\selectfont`'s `\edef`s or `\small`, which looped. `\pgfmathsetlength` too
+% witness: 2607.00661 (width("…\textsc{\small …}")); review of M3's pgfmath arrays, finding 6
+% oracle:  pdflatex 0 `!`: X A Y B., Q., P. [32.16449] [32.16449pt] [31.45274] [3], box
+% engines: rust MAIN1428: 8 Errors, A and B not bold; the witness a Fatal. Perl expands in full
+% expect:  pdflatex's text, 0 errors, 0 warnings; the width is 32.01393 by our small-caps font's metrics
+% status:  RED (int141a) -> GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     has `X <text font="bold" xml:id="p1.1.1">A</text> Y <text font="italic" xml:id="p1.1.2">B</text>.`
+% row:     has `<text font="bold" xml:id="p1.1.3">Q</text>. <text font="bold" xml:id="p1.1.4">P</text>.`
+% row:     has `[32.01393] [32.01393pt] [31.45274] [3]`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\nm[1]{\pgfmathparse{{"\textbf{A}","\textit{B}"}[#1]}\pgfmathresult}
+\newcommand{\sv}[1]{\textsc{\small #1}}
+\newdimen\w
+\begin{document}
+X \nm{0} Y \nm{1}.
+\pgfmathsetmacro\m{{"\textbf{Q}","R"}[0]}\m.
+\pgfmathparse{"\textbf{P}"}\pgfmathresult.
+
+\pgfmathparse{width("AB\sv{i}CD")}[\pgfmathresult]
+\pgfmathsetlength\w{width("AB\sv{i}CD")}[\the\w]
+\pgfmathparse{3+1cm}[\pgfmathresult]
+\pgfmathparse{3}[\pgfmathresult]
+
+\tikz \node[draw, minimum width={width("AB\sv{i}CD")}] {box};
+\end{document}

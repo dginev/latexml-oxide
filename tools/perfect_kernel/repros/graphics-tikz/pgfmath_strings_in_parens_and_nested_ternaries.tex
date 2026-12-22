@@ -1,0 +1,35 @@
+% mechanism: pgf's `"` is an operand like any other (pgfmathparser.code.tex:392-396), so a string passes through `(…)`, a
+%   nested `?:`, `ifthenelse` and a user function, and a branch that is no string is evaluated. Ours read a string only as
+%   the branch of a top-level `?:`, and returned a branch without quotes as its source text
+% witness: 1802.04876 (90 undefined colours `0.0`)
+% oracle:  pdflatex 0 `!`: [white] [blue] [green] [d] [red] [5.0] [2.50] [ab] [K\"oln] [6.0] / [red!50] [green] [blue] [3]
+% engines: rust MAIN1428: [0.0] [((1>2) ? "green" : "blue")] [0.0] [("d")] [2>5 ? "x" : "red"] [2+3] [2.50] [a b] [Köln]
+%          [0.0] / [0.0] [0.0] [0.0] [0.0], 2 Errors; Perl [0.0] [0.0] [0.0] [0] [0.0] [5.0] [2.5] [0] [0.0] [6.0] /
+%          [0.0] [0] [0] [3], 4 Errors (KPE #1515)
+% expect:  pdflatex's text, 0 errors, 0 warnings
+% status:  GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     has `[white] [blue] [green] [d] [red] [5.0] [2.50] [ab] [Köln] [6.0]`
+% row:     has `[red!50] [green] [blue] [3]`
+\documentclass{article}
+\usepackage{pgf}
+\pgfmathdeclarefunction{shade}{1}{\pgfmathparse{#1>0?"red!50":"blue"}}
+\pgfmathdeclarefunction{same}{1}{\edef\pgfmathresult{#1}}
+\newcommand\T[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\T{(3<=1?"black":"white")}
+\T{(1>5) ? "red" : ((1>2) ? "green" : "blue")}
+\T{(1>5 ? "red" : 1<2 ? "green" : "blue")}
+\T{ifthenelse(1>2,"a",("d"))}
+\T{1>2 ? "a" : 2>5 ? "x" : "red"}
+\T{1>2 ? "a" : 2+3}
+\T{1>2 ? "a" : 2.50}
+\T{ifthenelse(1,"a b",2)}
+\T{1<2 ? "K\"oln" : "x"}
+\T{"2"*(1 ? "3" : "4")}
+
+\T{shade(1)}
+\T{same("green")}
+\T{(1 ? shade(0) : "a")}
+\T{int("3.7")}
+\end{document}

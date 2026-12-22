@@ -1,0 +1,21 @@
+% mechanism: pgf reads its argument under `\pgfmath@catcodes`, which lets an active `"` be `\pgfmath@char@quote`, and
+%   `\protected@edef` (pgfmathparser.code.tex:33-41, :55). Ours expanded it in full with the document's `"`: csquotes'
+%   quote opened an environment inside the expression and looped to Fatal:Timeout:PushbackLimit
+% witness: 2605.25983, 2607.00661
+% oracle:  pdflatex 0 `!`: Value: supergreen. After.
+% engines: rust MAIN1428: 1 Fatal, an empty document; Perl expands in full too (pgfmath.code.tex.ltxml:328)
+% expect:  pdflatex's text; the one warning is csquotes' own "No multilingual support", which pdflatex gives too
+% status:  GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     warnings 1
+% row:     has `Value: supergreen. After.`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[autostyle]{csquotes}
+\MakeOuterQuote{"}
+\begin{document}
+Before "quoted" text.
+\def\l{3}
+\pgfmathsetmacro{\c}{\l <= 5 ? "supergreen" : "cyan"}
+Value: \c. After.
+\end{document}

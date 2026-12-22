@@ -158,17 +158,17 @@ fn pgfmath_user_function_keeps_integer_form() {
   )]);
 }
 
-/// 59b: a user-declared pgfmath function whose result is not a number runs its body once and is
-/// reported once (its counter steps once). Repro graphics-tikz/pgfmath_user_function_runs_once.
+/// 59b: a user-declared pgfmath function whose result is not a number runs its body once (its counter
+/// steps once) and leaves its text, as pdflatex (PGFARG; before, an Error and 0.0). Repro graphics-tikz/pgfmath_user_function_runs_once.
 #[test]
 fn pgfmath_user_function_runs_once() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/graphics-tikz/pgfmath_user_function_runs_once.tex"
   );
-  assert_elements(tex, RAW, (1, 0), &[(
+  assert_elements(tex, RAW, (0, 0), &[(
     "para",
     "p1",
-    r##"<para xml:id="p1"><p>[1]</p></para>"##,
+    r##"<para xml:id="p1"><p>[1][abc]</p></para>"##,
   )]);
 }
 

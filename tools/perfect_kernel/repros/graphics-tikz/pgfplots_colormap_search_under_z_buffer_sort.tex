@@ -1,0 +1,37 @@
+% mechanism: pgfplots' colormap search (`\pgfplotsarraybinarysearch`, pgfplotscolormap.code.tex:2161, :2378) compares
+%   numbers by `/pgfplots/iflessthan`, which `z buffer=sort` leaves on its sort-key macros: the search returns -1 and the
+%   colour lookup runs away with the rest of the document. Both searches now use the numeric default
+% witness: 2608.23877
+% oracle:  the same plots without `z buffer=sort` (their fills, 0 errors but the driver's). pdflatex on `shader=flat`: 65 `!`;
+%   on `piecewise const` it does not finish (killed at 60 s); its own `shader=interp` does no search, 0 `!`
+% engines: rust MAIN1428: 32 Errors, 36 Warnings, the first plot lost, the third's lightest patch black; `shader=interp`
+%   alone 16 Errors and nothing after "Before."
+% expect:  1 error, the driver's "surface shading … is NOT available"; three pictures and the text after them
+% status:  GREEN (PGFARG; OD #1516)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     count 2 `fill="#9D9D9D"`
+% row:     count 1 `fill="#E6E6E6"`
+% row:     has `After.`
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18,colormap={cg}{gray(0cm)=(0.9);gray(0.35cm)=(0.5);gray(1cm)=(0.1)}}
+\begin{document}
+Before.
+\begin{tikzpicture}
+\begin{axis}[z buffer=sort]
+\addplot3[surf,shader=interp,colormap name=cg,samples=3] {x+y};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[z buffer=sort]
+\addplot3[surf,shader=flat,colormap name=cg,samples=3] {x+y};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[z buffer=sort,colormap access=piecewise const,colormap name=cg]
+\addplot3[surf,samples=3] {x+y};
+\end{axis}
+\end{tikzpicture}
+After.
+\end{document}

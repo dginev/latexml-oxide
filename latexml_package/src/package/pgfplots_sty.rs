@@ -23,6 +23,14 @@ LoadDefinitions!({
   // `perfect_kernel_batch54::pgfplots_lua_backend_is_off_under_luatex_profile`.
   DefMacro!("\\pgfplotsenablelua", "0");
   InputDefinitions!("pgfplots", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  // The colormap search (pgfplotscolormap.code.tex:2161, :2378) compares numbers, but by the coordinate sort's
+  // `/pgfplots/iflessthan`, which `z buffer=sort` leaves on `<sort key>` macros; pgfplots errs too. Both searches begin
+  // with this macro in their own group, so the default goes back for them alone (OD #1516; 2608.23877).
+  RawTeX!(r"\pgfkeysgetvalue{/pgfplots/iflessthan/.@cmd}\lx@pgfplots@iflessthan
+\let\lx@pgfplots@colormap@transform\pgfplotscolormapfind@transform
+\def\pgfplotscolormapfind@transform[#1:#2][#3]#4#5{%
+  \pgfkeyslet{/pgfplots/iflessthan/.@cmd}\lx@pgfplots@iflessthan
+  \lx@pgfplots@colormap@transform[#1:#2][#3]{#4}{#5}}");
 });
 
 // (Resolved 2026-04-25) `\pgfplots@curplotlist`/`\pgfplots@curlegend`

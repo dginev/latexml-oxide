@@ -1,0 +1,19 @@
+% mechanism: as pgfmath_argument_under_an_active_quote.tex, with babel's `"` shorthand in the document and in a macro
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: [red] [blue] [15.27782] [7] [30.45274]
+% expect:  pdflatex's text, 0 errors, 0 warnings
+% status:  GREEN (no-regression row: MAIN1428 already read these)
+% preload: ar5iv.sty
+% requires: ngerman.ldf
+% row:     has `[red] [blue] [15.27782] [7] [30.45274]`
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{pgf}
+\begin{document}
+\newcommand\colour{"blue"}
+\pgfmathparse{3>1 ? "red" : "cyan"}[\pgfmathresult]
+\pgfmathsetmacro\c{3<1 ? "red" : \colour}[\c]
+\pgfmathparse{width("abc")}[\pgfmathresult]
+\pgfmathparse{7}[\pgfmathresult]
+\pgfmathparse{1+2+27.45274pt}[\pgfmathresult]
+\end{document}

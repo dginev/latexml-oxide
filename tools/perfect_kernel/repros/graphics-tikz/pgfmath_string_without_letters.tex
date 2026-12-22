@@ -1,0 +1,32 @@
+% mechanism: a `"` string is TeX text (pgfmathparser.code.tex:392-396 keeps its tokens), so a tie, `$`, `^` or `_` acts in
+%   it as in the document. A result without a letter, `\` or `{` was spelled as plain characters, and one with a letter
+%   read `_` as a subscript even where underscore.sty makes it active
+% witness: synthetic (review of PGFARG r1)
+% oracle:  pdflatex 0 `!`: [1 000] [-][ ] [1 2] [1 000][2 000] [ ][1 000] [1 2] / [2] in math, 10 to the 3 / [a_2] [1_2] [b_3]
+% engines: rust MAIN1428: the last tie [0.0], `$2$` as characters, the power flat; PGFARG r1: [1~000] [-][~] [1~2] ..., `$2$`, 2 Errors
+% expect:  pdflatex's text, 0 errors, 0 warnings
+% status:  RED -> GREEN (PGFARG)
+% preload: ar5iv.sty
+% row:     has `>[1 000] [-][ ] [1 2] [1 000][2 000] [ ][1 000] [1 2]</p>`
+% row:     has `tex="2"`
+% row:     has `tex="10^{3}"`
+% row:     has `>[a_2] [1_2] [b_3]</p>`
+\documentclass{article}
+\usepackage{tikz}
+\pgfmathdeclarefunction{idd}{1}{\def\pgfmathresult{#1}}
+\newcommand\T[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+\T{1>0?"1~000":"0"}
+\foreach \i in {-1,1}{\T{\i<0?"-":"~"}}
+\T{ifthenelse(1,"1~2","3~4")}
+\foreach \i in {0,1}{\T{{"1~000","2~000"}[\i]}}
+\foreach \i [evaluate=\i as \l using {\i>0?"1~000":"~"}] in {0,1}{[\l]}
+\T{idd("1~2")}
+
+\T{{"$1$","$2$"}[1]}
+$\pgfmathparse{"10^3"}\pgfmathresult$
+
+% as underscore.sty: `_` active, a printed underscore
+\catcode`\_=13 \protected\def_{\textunderscore}%
+\T{"a_2"} \T{"1_2"} \pgfmathsetmacro\l{"b_3"}[\l]
+\end{document}
