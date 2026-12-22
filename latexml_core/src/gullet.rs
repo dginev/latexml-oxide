@@ -2223,6 +2223,23 @@ pub fn read_primitive_token() -> Result<Option<Token>> {
   }
 }
 
+/// [`read_primitive_token`] for `\aftergroup`, which saves a column end (`&`, `\cr`) as any token: the cell then ends
+/// after the group. Read as elsewhere, the `&` ends the cell inside its group: phystex.sty:99 `\def\wick@and{\aftergroup&}`
+/// (hep-ph0608213) looped, and TL 2025 stops with "interwoven alignment preambles" (tex.web §1131; OD #1518).
+pub fn read_token_or_column_end() -> Result<Option<Token>> {
+  if has_reading_alignment() && align_group_count() == 0 {
+    match read_internal_token_checked(CommentSink::Pending)? {
+      CheckedRead::Tok(token) if is_column_end(&token).is_some() => return Ok(Some(token)),
+      first => {
+        if let Some(token) = read_token_after(first)? {
+          return Ok(Some(token));
+        }
+      },
+    }
+  }
+  read_primitive_token()
+}
+
 /// The control sequence a definition names: tex.web §1215 `get_r_token`,
 /// `repeat get_token until cur_tok<>space_token` (`\def`, `\let`, `\futurelet`,
 /// `\chardef`, `\countdef` …). Each read is [`read_primitive_token`], so a
