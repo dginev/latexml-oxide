@@ -70,8 +70,8 @@ WISDOM #38):
 - **Where Perl approximates TeX, follow TeX in both.** BM (Bruce Miller, LaTeXML's author, Q&A 2026-11-05): Perl
   "seldom (if ever?)" traded fidelity for speed; it "may more often be lost due to not understanding what TeX really is
   doing", or to not finding readable code that does it. Fix toward TeX, record the divergence for
-  `OXIDIZED_DESIGN_DIVERGENCES.md` (as its own file `docs/parity/unreleased/OD-<N>.md`), and add the Perl side to the upstream patch list
-  (`~/data/pk_agents/main/bruce_qa/ACTIONS.md` QA80; "We take patches!").
+  `OXIDIZED_DESIGN_DIVERGENCES.md` (as its own file `docs/parity/unreleased/OD-<N>.md`) and the Perl defect for
+  `KNOWN_PERL_ERRORS.md` (`KPE-<N>.md`, same directory). Offering patches to Perl is paused (CLAUDE.md).
 
 ### 1c — The shape of a binding (BM's priorities)
 
@@ -137,7 +137,7 @@ approval, add the entry in the same change, as its own file `docs/parity/unrelea
 - `cargo nextest run --workspace` green (the current tally lives in
   `docs/SYNC_STATUS.md`). New `.tex`/`.xml` fixture ⇒ `cargo clean` first so the
   plugin rediscovers it.
-- `cargo +nightly clippy --workspace --all-targets -- -D warnings` and
+- `cargo clippy --workspace --all-targets -- -D warnings` (pinned toolchain) and
   `cargo +nightly fmt --all` — the pre-push hook enforces both (it does NOT run
   tests, so run them yourself).
 - Confirm Perl parity on the witness paper (verbose, same host).

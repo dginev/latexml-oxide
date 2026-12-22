@@ -56,7 +56,8 @@ Step 9. Types 2/3 add a front-half; see "Type-specific notes".
    run same-host Perl **verbose, never `--quiet`**, ANSI-strip before grepping. A
    bug the user reports is only a straight patch when it is **GENUINE-RUST-ONLY**
    (Perl behaves correctly, Rust doesn't). If Perl misbehaves identically it is
-   parity/upstream (`KNOWN_PERL_ERRORS.md`) or a `surpass-perl` decision — not a
+   parity/upstream (`KNOWN_PERL_ERRORS.md`) or a sanctioned divergence
+   (`.agents/skills/latexml-surpass-perl/SKILL.md`) — not a
    silent divergence. If the paper is large, shrink it with `min-repro` first.
 
 ## Step 3 — Write the RED test (before the fix)
@@ -129,7 +130,7 @@ half — the fix repaired both, and both now have guards.)
 ## Step 7 — Validate & ship
 
 - `cargo nextest run --workspace` green (new pair ⇒ `cargo clean` first).
-- `cargo +nightly clippy --workspace --all-targets -- -D warnings` and
+- `cargo clippy --workspace --all-targets -- -D warnings` (pinned toolchain) and
   `cargo +nightly fmt --all` (the pre-push hook enforces both, not tests).
 - Perl parity re-confirmed on the witness (verbose, same host).
 - **Docs:** if the root cause was an upstream Perl bug, record it in
@@ -152,13 +153,11 @@ concretely; a gap loops you back.
    describes (explicit + implicit), not just the headline MWE, and check the fix
    covers each. A change that greens the one MWE but leaves a sibling case (an
    edge input, another platform, a whole document class) broken is a leftover.
-   *(Witness: #292 greened Linux 1582/0 but left the macOS libxml2 path broken —
-   a platform leftover CI caught.)* Gap ⇒ back to Step 3 (add the case) / Step 5.
+   Gap ⇒ back to Step 3 (add the case) / Step 5.
 2. **Right level of abstraction — DRY, general, no scope creep.** Is the fix at
    the most GENERAL level that resolves the deficiency (fix the shared root:
    one rule/function), not N symptom patches — and not a special-case that the
-   next input re-breaks? *(Witness: keying #292 on the invariant basename beat
-   patching each URL scheme; #291's `gen_toc` `select` fix beat per-level hacks.)*
+   next input re-breaks?
    BUT the general fix must stay **within the ticket's definition** — a general
    fix ≠ refactoring adjacent code or adding a feature. Bar: the smallest change
    that fixes the whole *deficiency*, not the smallest that greens the *test*,
@@ -167,8 +166,7 @@ concretely; a gap loops you back.
    (Diagnostic/Approach/Validation) needs a run you actually executed behind it:
    the guard test, full-suite N/0, Perl parity on the witness, CI. Don't write
    "matches Perl" / "handles all X" / "fixes the class of…" without the evidence.
-   *(Witness: on #292, "may need the libxslt fork" and "full suite green ⇒ done"
-   were both wrong until checked.)* Unverified claim ⇒ verify it or drop/soften
+   Unverified claim ⇒ verify it or drop/soften
    it ("verified on the MWE + 2 variants" beats "fixes all edge cases").
 
 ## Step 9 — Open the pull request
@@ -216,9 +214,7 @@ EOF
   libxml2/libxslt**, so anything touching libxml2/libxslt (URI resolution,
   XPath, serialization) can pass locally yet fail on macOS — make such fixes
   platform-robust (key on invariants like a basename, not on a platform's URI
-  composition). Witness: #292's `urn:` XSLT resolver passed Linux 1582/0 but
-  failed macOS (bare vs `urn:`-composed relative import); basename-keying fixed
-  both. On a CI-only failure, pull the failing job log
+  composition). On a CI-only failure, pull the failing job log
   (`gh api repos/<o>/<r>/actions/jobs/<job>/logs`), fix, push a follow-up commit.
 
 ## Type-specific notes
@@ -229,7 +225,7 @@ EOF
   scope/UX decisions to the user before building.
 - **Type 3 (docs)** — the "test" is a claim check: verify every statement against
   the actual code/behavior before writing it down; don't document aspiration as
-  fact. Keep BOTH `docs/README.md` and the CLAUDE.md doc index current when you
+  fact. Keep `docs/README.md` (the single doc index) current when you
   add/rename/move a doc (CLAUDE.md "Rules for these docs"). Prefer refactoring the
   owning doc over a new orphan file.
 - **Type 4 (other)** — if it's a question, answer from the code; if out-of-scope
@@ -240,5 +236,5 @@ EOF
 ## Related skills
 
 `canvas-triage` (is it really our bug?) · `min-repro` (shrink the MWE) ·
-`perl-port` (the faithful fix) · `surpass-perl` (when Perl is
-wrong too) · `start-session` (ground yourself first).
+`perl-port` (the faithful fix). When Perl is wrong too:
+`.agents/skills/latexml-surpass-perl/SKILL.md`.

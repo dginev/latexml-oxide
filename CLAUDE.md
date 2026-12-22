@@ -134,8 +134,9 @@ squash-merges.
 `cluster-classify` (group a sweep's failures) → `canvas-triage` (genuine Rust bug
 vs Perl parity) → `min-repro` (shrink it) → `perl-port` (faithful fix) is the
 standard chain, wrapped by `resolve-issue` for a public GitHub issue.
-`surpass-perl` governs the rare intentional divergence, `dump-debug` the
-dump-vs-NODUMP branch, `perf-check` measurement, `next-release` shipping.
+For the rare intentional divergence read `.agents/skills/latexml-surpass-perl/SKILL.md`, for
+the dump-vs-NODUMP branch `.agents/skills/latexml-dump-debug/SKILL.md` (those two are not in
+`.claude/skills/`); `perf-check` covers measurement, `next-release` shipping.
 
 **Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21,
 superseding Opus 5.5 of 2026-09-30). The project
@@ -212,14 +213,11 @@ cargo build --no-default-features --features runtime-bindings --profile maxperf 
 
 **Important:** A compile-time plugin discovers test suite files. When adding a new `[name].tex` / `[name].xml` test pair, run `cargo clean` to force rediscovery.
 
-**Run the suite with `cargo nextest run --workspace`.** `cargo test` runs each
-test binary to completion before starting the next, parallelising only *within* a
-binary, so its wall floor is the sum of them (measured ~398 s across the former
-~122 binaries). nextest schedules every test as its own process across all cores;
-measured back-to-back, same ~1835 tests, both green: **8:48 → 1:27 (6.1×)**.
-Coverage is identical — nextest skips doctests and this workspace has none. `cargo
-test --workspace --tests --no-fail-fast` remains valid and is still the way to read
-a per-binary tally. **Test binaries are grouped by concern**: single/double-test
+**Run the suite with `cargo nextest run --workspace`.** nextest schedules every test as
+its own process across all cores; `cargo test` runs the test binaries one after another and
+is several times slower. Coverage is identical — nextest skips doctests and this workspace
+has none. `cargo test --workspace --tests --no-fail-fast` remains valid and is still the way
+to read a per-binary tally. **Test binaries are grouped by concern**: single/double-test
 files were consolidated 2026-08 into `cluster_*.rs` binaries (one link unit per
 subsystem — `cluster_cli`, `cluster_fontmap`, `cluster_xslt_split`,
 `cluster_package_guards`, `cluster_sizing`, `cluster_frontmatter_classes`, plus the

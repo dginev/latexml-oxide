@@ -1,6 +1,6 @@
 ---
 name: math-diagnose
-description: Read-only diagnostician for ONE math-parse phenomenon in latexml-oxide (one ruling, one review finding, or one witness formula). Runs the prebuilt binary on probe formulas, finds the grammar/semantics/lexer site that decides the reading, and returns red golden rows (input + intended XMath/MathML reading), the mechanism with file:line, a fix plan with the goldens it would change, and any question that needs a user ruling. Never edits, builds or runs cargo; never decides an unruled reading. Runs on Opus 5.6 at high effort.
+description: Read-only diagnostician for ONE math-parse phenomenon in latexml-oxide (one ruling, one review finding, or one witness formula). Runs the prebuilt binary on probe formulas, finds the grammar/semantics/lexer site that decides the reading, and returns red golden rows (input + intended XMath/MathML reading), the mechanism with file:line, a fix plan with the goldens it would change, and any question that needs a user ruling. Never edits, builds or runs cargo; never decides an unruled reading.
 tools: Bash, Read, Grep, Glob
 model: claude-opus-5-6
 effort: high

@@ -64,7 +64,7 @@ Shape (hybrid: scout inline, then pipeline):
    agent when the log directory is huge) and build the cluster list.
 2. `Workflow` with `args` = the cluster table, **pipelined per
    cluster** (no barrier between stages):
-   - **Sample stage** (`effort: 'low'`, label `sample:<class>`):
+   - **Sample stage** (`effort: 'high'`, label `sample:<class>`):
      shuf-sample 5–10 papers, run
      `TIMEOUT_SECS=180 tools/parity_check.sh -`, and return a schema
      object `{cluster, size, verdicts: [{id, verdict}]}` — raw
@@ -78,15 +78,14 @@ Shape (hybrid: scout inline, then pipeline):
      skeptic agent per cluster prompted to REFUTE — "is this actually
      SHARED? re-check a sampled paper's Perl log for cap/timeout." A
      refuted cluster re-enters the verdict stage's traps; it does not
-     reach SYNC_STATUS.
-3. The step-4 SYNC_STATUS write-up stays in the main session — that is
-   the part the user reviews, and notes in SYNC_STATUS compound while
-   agent context evaporates.
+     reach the rows fragment.
+3. The step-4 write-up (the rows fragment) stays in the main session — that is
+   the part the user reviews.
 
 Concurrency caution: every sample agent runs Perl+Rust conversions.
 The workflow pool cap (~10 concurrent) is the throttle — do not add
 parallelism inside the sample stage, and respect the per-paper
-RAM-guard discipline (memory `feedback_sandbox_run_discipline` § feedback_sandbox_ram_guard).
+RAM-guard discipline (memory `feedback_hub_shell_sandbox_safety`, rule 6).
 
 ## Step 1 — tally first-error classes
 
@@ -183,20 +182,17 @@ diminishing returns beyond.
 ## Step 4 — decide and record per cluster
 
 Map the step-3 sample result to an outcome, then write the
-cluster up in `docs/SYNC_STATUS.md` under the active round's
-cluster section. Future sessions read SYNC_STATUS, not your
-session notes.
+cluster up in the branch's rows fragment (see "Output format").
 
 | Cluster verdict | Outcome | Record where |
 |------------------|---------|--------------|
-| Solid REAL_REGRESSION | Root-cause one witness; the fix usually halos across the cluster. Land as one focused commit. Re-sweep to measure halo. | SYNC_STATUS active cluster section |
-| Solid SHARED-FAILURE | Document; check whether it's a surpass-Perl candidate (skill `surpass-perl`). | SYNC_STATUS "OUT-OF-SCOPE" or "surpass candidate" |
+| Solid REAL_REGRESSION | Root-cause one witness; the fix usually halos across the cluster. Land as one focused commit. Re-sweep to measure halo. | rows fragment, `## Rows` |
+| Solid SHARED-FAILURE | Document; check whether it's a surpass-Perl candidate (`.agents/skills/latexml-surpass-perl/SKILL.md`). | rows fragment, `## Notes` |
 | Solid PERL_REGRESSION | Record paper IDs; do NOT "fix" — these are Rust wins. | `memory/project_rust_supersedes_perl.md` |
 | Heterogeneous | Sub-group by next-error class and re-classify, OR pick the largest REAL_REGRESSION sub-cluster and treat the rest as long-tail. | Re-enter step 1 on the sub-group |
 
-The act of writing the cluster up is part of the protocol —
-notes left in conversation context evaporate; notes in
-SYNC_STATUS compound across rounds.
+Writing the cluster up is part of the protocol: notes left in
+conversation context are lost.
 
 ## Sizing the work — when to act on a cluster
 
@@ -246,10 +242,8 @@ its legitimacy:
    ROOT cause is. Sub-group on the next-error class and
    re-classify.
 4. **Recording per-paper findings instead of per-cluster.**
-   Per-paper notes don't aggregate across rounds. Per-cluster
-   headlines in SYNC_STATUS compound: "Cluster A — Catcode-leak
-   through `[]`" survives 5 sessions; "Paper 2604.00193
-   fails" doesn't.
+   Per-paper notes don't aggregate across rounds; a per-cluster row
+   ("Catcode-leak through `[]`") does.
 5. **Fixing without measuring halo.** After landing a
    cluster-level fix, re-sweep the same papers. If only the
    witness recovers and the others don't, the fix is local; the
@@ -259,31 +253,25 @@ its legitimacy:
    3-paper REAL cluster. The priority table above is the
    guidance; respect it across the round.
 
-## Output format — what goes into SYNC_STATUS
+## Output format — the rows fragment
 
-A clean cluster entry in `docs/SYNC_STATUS.md` looks like:
+One file, `docs/rows/unreleased/<slug>.md`; the main session folds it into
+`docs/SYNC_STATUS.md` (its rules 3 and 8 give the shape and the admission bar):
 
 ```
-### Cluster <N> — <first-error class> (<size> papers)
+## Rows
+- <ID> — <first-error class>, <size> papers (sample: M REAL_REGRESSION, K SHARED of 8);
+  root cause <one line>; next: <witness, fix path, expected halo>; <weight>
 
-**Status**: REAL_REGRESSION / SHARED-FAILURE / mixed
-
-**Sample** (8 random): N BOTH CLEAN, M REAL_REGRESSION, K SHARED, ...
-
-**Root cause** (if REAL): [one paragraph]
-
-**Action**: [root-cause witness X; fix path; expected halo]
-or [document under OUT-OF-SCOPE; revisit if surpass-Perl
-candidate emerges]
+## Notes
+- <SHARED-FAILURE or below-bar cluster, one line>
 ```
-
-This is the format other sessions can pick up cold.
 
 ## Related
 
 - Verdict matrix per paper: skill `canvas-triage`
-- Decide if SHARED warrants Rust-side divergence: skill `surpass-perl`
-- 180s rule rationale: memory `feedback_cluster_shared_failure_check`
-- Perl-cap / Perl-timeout handling: memory `wisdom_perl_max_errors_cap`,
-  `feedback_perl_parity_timeout_handling`
-- Where cluster decisions land: `docs/SYNC_STATUS.md`
+- Decide if SHARED warrants Rust-side divergence:
+  `.agents/skills/latexml-surpass-perl/SKILL.md`
+- Same-host Perl traps (error cap, timeout, the 180 s rule): memory
+  `feedback_hub_parity_method`, `wisdom_perl_max_errors_cap`
+- Where cluster decisions land: `docs/rows/unreleased/<slug>.md`

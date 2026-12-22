@@ -1,6 +1,6 @@
 ---
 name: payload-writer
-description: Bounded WRITER for one latexml-oxide payload batch on its own sub-branch and worktree (pk/<batch> under ~/data/pk_wt/). Implements one mechanism (or a small, related cluster) red-first with repros + guards + docs, verifies with targeted checks and the brief's A/Bs per round, runs the full gates once on the final commit, commits (never pushes) and reports in a fixed order. The main session reviews, integrates, runs the bundle-level A/B and pushes. Runs on Opus 5.6 at high effort.
+description: Bounded WRITER for one latexml-oxide payload batch on its own sub-branch and worktree (pk/<batch> under ~/data/pk_wt/). Implements one mechanism (or a small, related cluster) red-first with repros + guards + docs, verifies with targeted checks and the brief's A/Bs per round, runs the full gates once on the final commit, commits (never pushes) and reports in a fixed order. The main session reviews, integrates, runs the bundle-level A/B and pushes.
 tools: Bash, Read, Edit, Write, Grep, Glob
 model: claude-opus-5-6
 effort: high
@@ -66,8 +66,8 @@ to it, and where the brief is more specific, the brief wins.
   warning_count}`, `perfect_kernel_batch84b::{text, creators}`).
 - Every DISTINCT hard case the batch supports is a test in the repo, not a probe in a scratch dir. Give it one GREEN
   guard per mechanism or code path; probes on the same path share it. Unsupported shapes and near-duplicates stay out
-  of the test suite: record them as a one-line minimal input with a reason in your report's "SYNC note" (the main session folds it into
-  SYNC/OPEN_ROWS), or as a catalog repro with no guard. Coverage is balanced against cheap CI (user 2026-10-28); say why each new guard is
+  of the test suite: record them as a one-line minimal input with a reason in the batch's rows fragment ("Commit and docs" below),
+  or as a catalog repro with no guard. Coverage is balanced against cheap CI (user 2026-10-28); say why each new guard is
   distinct.
 - An existing guard that pins the old, wrong output: update it to the right output and list it in the report with the
   reason. Never weaken a guard to make it pass.
@@ -124,9 +124,9 @@ to it, and where the brief is more specific, the brief wins.
   false. A number beyond the brief's is `OD #NEW1` / `KPE #NEW1`: write that entry's text in the report under its
   placeholder, with no file; the main session stamps it (`next_entry_numbers.sh --renumber`) and writes the file.
   `tools/lint.sh` fails on an `OD #N` that resolves to no entry: write a number reserved but not yet in a file as `OD N`.
-  **Never edit `docs/SYNC_STATUS.md`** (workflow the user agreed to 2026-11-09; the main session's reason: its one-line rows
-  conflicted on nearly every merge): write the row text under a
-  "SYNC note" heading in your report; the main session folds it in at bundle time. Record the conclusion, not the play-by-play (CLAUDE.md doc rules).
+  **Never edit `docs/SYNC_STATUS.md`** (SYNC_STATUS rule 3): put the batch's rows and notes in one fragment file named after the
+  branch, `docs/rows/unreleased/<slug>.md` (`## Rows`, `## Notes`, `## Closes`; admission bar: rule 8). The main session
+  folds the fragments in. Record the conclusion, not the play-by-play (CLAUDE.md doc rules).
 - Rebases (only when the brief or the main session asks): keep both sides of appended doc blocks in number order; grep
   for conflict markers before every `git add`; keep a backup branch.
 - Never `git clean -fd`, `git checkout <file>` or `git stash`.
