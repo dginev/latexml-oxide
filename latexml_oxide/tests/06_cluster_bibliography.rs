@@ -771,11 +771,11 @@ fn cluster_biblatex_authoryear() {
     "textual cite class missing:\n{x}"
   );
   assert!(
-    x.contains(r#"show="Authors Phrase1YearPhrase2""#),
+    x.contains(r#"show="Authors Phrase1{}{}YearPhrase2""#),
     "textual show spec missing:\n{x}"
   );
   assert!(
-    x.contains(r#"show="FullAuthorsPhrase1Year""#),
+    x.contains(r#"show="FullAuthorsPhrase1{}{}Year""#),
     "starred full-author show missing:\n{x}"
   );
   // Multicite: two bibrefs inside one cite, "; "-joined.

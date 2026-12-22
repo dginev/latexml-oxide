@@ -556,7 +556,7 @@ fn biblatex_ext_addons_load() {
     (
       "para",
       "p1",
-      r##"<para xml:id="p1"><p>Text <cite class="ltx_citemacro_cite"><bibref bibrefs="sigfridsson" separator=";" show="AuthorsPhrase1Year" yyseparator=","><bibrefphrase>, </bibrefphrase></bibref></cite>. Symbol: defined.</p></para>"##,
+      r##"<para xml:id="p1"><p>Text <cite class="ltx_citemacro_cite"><bibref bibrefs="sigfridsson" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","><bibrefphrase>, </bibrefphrase></bibref></cite>. Symbol: defined.</p></para>"##,
     ),
     (
       "bibliography",
@@ -585,7 +585,7 @@ fn biblatex_ext_oa_patches_warn() {
         (
           "para",
           "p1",
-          r##"<para xml:id="p1"><p>Text <cite class="ltx_citemacro_cite"><bibref bibrefs="sigfridsson" separator=";" show="AuthorsPhrase1Year" yyseparator=","><bibrefphrase>, </bibrefphrase></bibref></cite>. Symbol: defined.</p></para>"##,
+          r##"<para xml:id="p1"><p>Text <cite class="ltx_citemacro_cite"><bibref bibrefs="sigfridsson" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","><bibrefphrase>, </bibrefphrase></bibref></cite>. Symbol: defined.</p></para>"##,
         ),
         (
           "bibliography",

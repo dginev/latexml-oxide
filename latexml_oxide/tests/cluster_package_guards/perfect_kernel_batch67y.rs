@@ -135,7 +135,7 @@ fn kluwer_class_commands_are_defined() {
   );
   assert!(
     xml.contains(
-      r#"<p xml:id="p2.1"><cite class="ltx_citemacro_citet"><bibref bibrefs="jones" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite> showed;"#
+      r#"<p xml:id="p2.1"><cite class="ltx_citemacro_citet"><bibref bibrefs="jones" separator=";" show="Authors Phrase1{}{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite> showed;"#
     ),
     "{xml}"
   );

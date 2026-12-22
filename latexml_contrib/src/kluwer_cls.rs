@@ -4,7 +4,10 @@
 //! `\institute{…}` belongs to the authors given since the previous one (:766-769). OmniBus supplies the article-like
 //! rest. Run 349: `{article}` 384, `{opening}` 344, `\surname` 335, `\newdisplay` 128 papers undefined under
 //! OmniBus alone (witnesses astro-ph0001217, astro-ph0001398, astro-ph0002435).
-use latexml_package::prelude::*;
+use latexml_package::{
+  package::natbib_sty::{DATE_PLACE_KEPT_UNMERGED, keep_date_place},
+  prelude::*,
+};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -137,6 +140,8 @@ LoadDefinitions!({
   DefMath!("\\dQ", "\u{211A}", role => "ID", meaning => "rationals");
   if !if_condition(&T_CS!("\\if@numreferences"))?.unwrap_or(false) {
     require_package_borrowed("natbib")?;
+    // (:2127-2145 print "A, Y" and "A (Y)" whatever the year, each entry whole)
+    keep_date_place(DATE_PLACE_KEPT_UNMERGED);
   }
   RawTeX!(
     r"\if@numreferences

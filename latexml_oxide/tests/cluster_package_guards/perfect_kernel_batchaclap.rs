@@ -117,7 +117,7 @@ fn aclap_shipped_copy_yields_to_binding() {
     &xml,
     "para",
     &[r#"xml:id="p1""#],
-    r#"<para xml:id="p1"><p xml:id="p1.1">New <cite class="ltx_citemacro_citet"><bibref bibrefs="Chen:BagGen" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=";"><bibrefphrase>(</bibrefphrase><bibrefphrase>)</bibrefphrase></bibref></cite> says.</p></para>"#,
+    r#"<para xml:id="p1"><p xml:id="p1.1">New <cite class="ltx_citemacro_citet"><bibref bibrefs="Chen:BagGen" separator=";" show="Authors Phrase1{}{}{}YearPhrase2" yyseparator=";"><bibrefphrase>(</bibrefphrase><bibrefphrase>)</bibrefphrase></bibref></cite> says.</p></para>"#,
   );
 }
 

@@ -1,0 +1,16 @@
+% abntex2cite prints the date's place for an entry without a year too, unlike natbib (whose citation show it shares).
+% expect:  A Smith (2001, ).
+% pdflatex: 0 `!`, "A Smith (2001, )."
+% Perl:    no abntex2cite binding.
+% ours:    as expected, before and after natbib's rule.
+% status:  GREEN (no-regression guard)
+\begin{filecontents*}[overwrite]{abntex_yearless.bib}
+@article{y, author={Smith, J.}, title={First}, journal={J. A}, year={2001}}
+@article{s, author={Smith, J.}, title={Undated}, journal={J. B}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[alf]{abntex2cite}
+\begin{document}
+A \citeonline{y,s}.
+\bibliography{abntex_yearless}
+\end{document}

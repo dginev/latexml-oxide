@@ -332,6 +332,9 @@ struct BibciteDatum {
 }
 
 impl BibciteDatum {
+  /// Whether the entry has no year to print after its name.
+  fn yearless(&self) -> bool { self.year.is_empty() && !self.missing }
+
   /// Whether the entry has nothing to show for the field citation's `role` ([`field_label_show`]).
   fn lacks(&self, role: &str) -> bool {
     match role {
@@ -611,6 +614,28 @@ fn bib_ref(attr: &HashMap<String, String>, children: Vec<NodeData>) -> NodeData 
   }
 }
 
+/// A textual citation's closing phrase (`, p. 2)`) without the bracket that closes `open`'s (`(see `).
+fn without_closing_bracket(mut closing: Vec<NodeData>, open: Option<&str>) -> Vec<NodeData> {
+  let mate = match open.and_then(|open| open.trim_start().chars().next()) {
+    Some('(') => ')',
+    Some('[') => ']',
+    Some('{') => '}',
+    Some('<') => '>',
+    Some('\u{27E8}') => '\u{27E9}',
+    _ => return closing,
+  };
+  match closing.last_mut() {
+    Some(NodeData::Text(text)) if text.ends_with(mate) => {
+      text.pop();
+    },
+    Some(last) if text_content(std::slice::from_ref(last)).trim() == mate.to_string() => {
+      closing.pop();
+    },
+    _ => {},
+  }
+  closing
+}
+
 /// Perl `make_bibcite`'s show walk (`CrossRef.pm` L564-643) for one cited
 /// entry, returning `(stuff, didref)`. The show string is a sequence of role
 /// words — lowercased with one trailing `s` stripped (L585), so `Authors`,
@@ -638,8 +663,12 @@ fn bibcite_show_walk(
   static LITERAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\{([^}]*)\}").unwrap());
   static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s+").unwrap());
   static PUNCT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\W+").unwrap());
-  static EMPTY_YEAR_PHRASE2: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)^\{\}year\{\}phrase2").unwrap());
+  // What follows a phrase that separates the year, up to the phrase that closes it.
+  static YEAR_SLOT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:\{\})+year(?:\{\}phrase(\d))?").unwrap());
+  // The citing package's word on the date's place, the empty literals before it (natbib_sty.rs `DATE_PLACE_KEPT`).
+  static DATE_PLACE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)phrase\d\{\}(\{\}(\{\})?)year").unwrap());
 
   let mut didref = false;
   // The entry's form (issue #857): `Some(true)` when it printed only numbers or labels, `None` when no role.
@@ -662,12 +691,22 @@ fn bibcite_show_walk(
   let show = PHRASE_DELIM.replace_all(&show, "${1}{}phrase");
   let show = PHRASE_NUM_DELIM.replace_all(&show, "phrase${1}{}${2}");
   let mut rest: &str = &show;
+  let date_place = DATE_PLACE.captures(&show);
+  // Without a year natbib prints the name alone; a yearless entry is merged into its author's run only where the package
+  // keeps the date's place and merges.
+  let name_alone = datum.yearless() && date_place.is_none();
+  let merges_yearless = date_place.is_some_and(|kept| kept.get(2).is_none());
   // The same-author run after `datum` (L610, L620, L627): the entries
   // `year`/`number`/`super` absorb.
   let same_authors = |data: &VecDeque<BibciteDatum>| {
     data
       .front()
       .is_some_and(|n| n.authortext == datum.authortext)
+  };
+  // `$phrases[$n - 1]`: `phrase0` is Perl's index -1, the last.
+  let phrase = |n: usize| match n {
+    0 => phrases.last(),
+    n => phrases.get(n - 1),
   };
   while !rest.is_empty() {
     if let Some(m) = ROLE.find(rest) {
@@ -701,7 +740,7 @@ fn bibcite_show_walk(
           if !datum.year.is_empty() {
             stuff.push(bib_ref(&datum.attr, datum.year.clone()));
             didref = true;
-            while checkdups && same_authors(data) {
+            while checkdups && same_authors(data) && (merges_yearless || !data[0].yearless()) {
               let next = data.pop_front().unwrap();
               stuff.push(NodeData::Text(yysep.to_string()));
               stuff.push(NodeData::Text(" ".to_string()));
@@ -741,6 +780,32 @@ fn bibcite_show_walk(
             .and_then(|c| c.to_digit(10))
             .filter(|_| ds.next().is_none())
         }) {
+          // natbib.sty:530, :560, :594-595 `\NAT@citex`: an entry without a year prints its name alone, with no separator,
+          // bracket or prenote; a textual citation's postnote follows its last entry (2211.09760, 1706.05394).
+          Some(n) if name_alone && YEAR_SLOT.is_match(rest) => {
+            let slot = YEAR_SLOT.captures(rest).unwrap();
+            while let Some(NodeData::Text(text)) = stuff.last_mut() {
+              text.truncate(text.trim_end().len());
+              if !text.is_empty() {
+                break;
+              }
+              stuff.pop();
+            }
+            if !didref && !stuff.is_empty() {
+              stuff = vec![bib_ref(&datum.attr, std::mem::take(&mut stuff))];
+              didref = true;
+            }
+            if data.iter().all(|later| later.missing)
+              && let Some(closing) = slot.get(1).and_then(|c| phrase(c.as_str().parse().ok()?))
+            {
+              let open = phrase(n as usize).map(Node::get_content);
+              stuff.extend(without_closing_bracket(
+                child_nodes_data(closing),
+                open.as_deref(),
+              ));
+            }
+            rest = &rest[slot[0].len()..];
+          },
           // L594-603. HACK (Perl's): an author-year show frozen before the
           // entry had a year drops the empty `( )` of `Phrase1{}Year{}Phrase2`.
           Some(n) => {
@@ -753,18 +818,12 @@ fn bibcite_show_walk(
               && datum.year.is_empty()
               && short(0)
               && short(1)
-              && let Some(m) = EMPTY_YEAR_PHRASE2.find(rest)
+              && let Some(slot) = YEAR_SLOT.captures(rest)
+              && slot.get(1).is_some_and(|closing| closing.as_str() == "2")
             {
-              rest = &rest[m.end()..];
-            } else {
-              // `$phrases[$n - 1]`: `phrase0` is Perl's index -1, the last.
-              let phrase = match n {
-                0 => phrases.last(),
-                n => phrases.get(n as usize - 1),
-              };
-              if let Some(phrase) = phrase {
-                stuff.extend(child_nodes_data(phrase));
-              }
+              rest = &rest[slot[0].len()..];
+            } else if let Some(phrase) = phrase(n as usize) {
+              stuff.extend(child_nodes_data(phrase));
             }
           },
           None => Info!("unexpected", role, "CITE ignoring show key '{}'", role),

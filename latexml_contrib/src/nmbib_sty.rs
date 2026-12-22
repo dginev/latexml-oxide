@@ -1,4 +1,7 @@
-use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
+use latexml_package::{
+  package::natbib_sty::{DATE_PLACE_KEPT_UNMERGED, keep_date_place, natbib_invocation},
+  prelude::*,
+};
 
 // nmbib.sty raw-loads over the natbib binding, then reimplements natbib's
 // LOW-LEVEL citation engine (`\NAT@citexnum`, nmbib.sty:141) and adds
@@ -29,13 +32,19 @@ use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
 #[rustfmt::skip]
 LoadDefinitions!({
   InputDefinitions!("nmbib", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  DefPrimitive!("\\lx@nmbib@date@place", { keep_date_place(DATE_PLACE_KEPT_UNMERGED); });
   // its notes as read (`natbib_invocation`): a lone `[p.~5]` stays the post-note natbib makes of it
   DefMacro!("\\citeall OptionalMatch:* [][]{}", sub[args] {
     let mut it = args.into_iter().skip(1);
     let pre: Option<Tokens> = it.next().unwrap().into();
     let post: Option<Tokens> = it.next().unwrap().into();
     let keys: Tokens = it.next().unwrap().into();
-    Ok(natbib_invocation("\\lx@natbib@citet", Some(Tokens!(T_OTHER!("*"))), pre, post, keys))
+    // nmbib.sty:340 prints "Names (Date)" whatever the date, each entry whole (its `\citep` and `\citet` test the date,
+    // :270, :301, as natbib's).
+    let mut out = vec![T_CS!("\\bgroup"), T_CS!("\\lx@nmbib@date@place")];
+    out.extend(natbib_invocation("\\lx@natbib@citet", Some(Tokens!(T_OTHER!("*"))), pre, post, keys).unlist());
+    out.push(T_CS!("\\egroup"));
+    Ok(Tokens::new(out))
   });
   DefMacro!("\\@biblabel{}", "[#1]");
   RawTeX!(r"\newif\ifNMBIB@rendered");

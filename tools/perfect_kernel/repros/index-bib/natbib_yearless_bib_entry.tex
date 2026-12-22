@@ -1,0 +1,18 @@
+% The `.bib` route of natbib_yearless_entry_prints_name_alone: entries with no year field.
+% expect:  A (Foundation); B Foundation; C (Foundation; Smith, 2001); D (Smith, 2001; Smith); E Foundation, p. 3.
+% pdflatex: 0 `!`, as expected (plainnat, bibtex).
+% Perl:    "(Foundation, )" (KNOWN_PERL_ERRORS #1522).
+% ours:    was Perl's.
+% status:  GREEN
+\begin{filecontents*}[overwrite]{natbib_yearless.bib}
+@misc{f, author={Foundation, W.}, title={Downloads}}
+@article{y, author={Smith, J.}, title={First}, journal={J. A}, year={2001}}
+@article{s, author={Smith, J.}, title={Undated}, journal={J. B}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round,authoryear]{natbib}
+\begin{document}
+A \citep{f}; B \citet{f}; C \citep{f,y}; D \citep{y,s}; E \citet[p.~3]{f}.
+\bibliographystyle{plainnat}
+\bibliography{natbib_yearless}
+\end{document}

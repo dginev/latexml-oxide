@@ -1,0 +1,16 @@
+% IJCAI's own \cite prints ", " and the year whatever the label holds, and only the year for the next entry of the same
+% author (ijcai20.sty:286-287); natbib, whose citation code the binding borrows, prints the name alone.
+% expect:  A [Foundation, ]; B [Foundation, , p. 2]; C [Foundation, ; Smith, 2001]; D [Smith, 2001; ].
+% pdflatex: 0 `!`, as expected (with ijcai20.sty).
+% ours:    as expected, before and after natbib's rule. Witnesses 2105.13575, 1704.00108.
+% status:  GREEN (CONTROL)
+\documentclass{article}
+\usepackage{ijcai20}
+\begin{document}
+A \cite{x}; B \cite[p.~2]{x}; C \cite{x,y}; D \cite{y,s}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Foundation}{}]{x} W. Foundation. Downloads.
+\bibitem[\protect\citeauthoryear{Smith}{2001}]{y} J. Smith. First.
+\bibitem[\protect\citeauthoryear{Smith}{}]{s} J. Smith. Undated.
+\end{thebibliography}
+\end{document}

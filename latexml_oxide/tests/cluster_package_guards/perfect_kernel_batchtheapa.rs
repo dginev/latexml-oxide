@@ -24,8 +24,8 @@ macro_rules! clean {
   }};
 }
 
-const PAREN_A: &str = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
-const PAREN_B: &str = r#"<bibref bibrefs="b" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
+const PAREN_A: &str = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
+const PAREN_B: &str = r#"<bibref bibrefs="b" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
 const AUTHOR_B: &str = r#"<cite class="ltx_citemacro_citeauthor"><bibref bibrefs="b" separator=";" show="Authors" yyseparator=","/></cite>"#;
 const YEAR_B: &str = r#"<bibref bibrefs="b" separator=";" show="Year" yyseparator=","/>"#;
 /// `AUTHOR_B` and `YEAR_B` as `\citeauthor` and `\citeyear` read them, their keys separated by commas.
@@ -41,12 +41,12 @@ fn theapa_forms_are_natbib_citations() {
   let p = format!(
     concat!(
       r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_cite">(see e.g., <bibref bibrefs="a,b" separator=";" "#,
-      r#"show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. "#,
+      r#"show="AuthorsPhrase1{{}}{{}}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. "#,
       r#"B <cite class="ltx_citemacro_cite">(p {a}, q)</cite>. C <cite class="ltx_citemacro_cite">({a})</cite>. "#,
-      r#"D <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="Authors Phrase1YearPhrase2" "#,
+      r#"D <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="Authors Phrase1{{}}{{}}YearPhrase2" "#,
       r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>, q)</bibrefphrase> </bibref></cite>. "#,
       r#"E <cite class="ltx_citemacro_citeyearpar">({year_commas})</cite>. "#,
-      r#"F <cite class="ltx_citemacro_cite">(<bibref bibrefs="b" separator=";" show="FullAuthorsPhrase1Year" "#,
+      r#"F <cite class="ltx_citemacro_cite">(<bibref bibrefs="b" separator=";" show="FullAuthorsPhrase1{{}}{{}}Year" "#,
       r#"yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. "#,
       r#"G <cite class="ltx_citemacro_cite">({b})</cite>. H <cite class="ltx_citemacro_citep">see {a}</cite>. "#,
       r#"I {author}’s <cite class="ltx_citemacro_citeyearpar">({year})</cite>. J {author_commas}. "#,
@@ -87,7 +87,7 @@ fn theapa_citation_shapes() {
       r#"B {author}’s <cite class="ltx_citemacro_citeyearpar">({year})</cite>, "#,
       r#"<cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite>’s "#,
       r#"<cite class="ltx_citemacro_citeyearpar">(<bibref bibrefs="a" separator=";" show="Year" yyseparator=","/>, p. 3)</cite>. "#,
-      r#"C <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="FullAuthors Phrase1YearPhrase2" "#,
+      r#"C <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="FullAuthors Phrase1{{}}{{}}YearPhrase2" "#,
       r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. "#,
       r#"D <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="b,a" separator="," show="Authors" yyseparator=","/></cite>. "#,
       r#"E <cite class="ltx_citemacro_cite">(cf. {b})</cite><note mark="1" role="footnote" xml:id="footnote1"><tags> "#,
@@ -118,14 +118,14 @@ fn theapa_list_separators() {
   let xml = clean!("theapa_citation_lists.tex");
   let textual = |keys: &str| {
     format!(
-      r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="{keys}" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>"#
+      r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="{keys}" separator="," show="Authors Phrase1{{}}{{}}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>"#
     )
   };
   let years =
     |keys: &str| format!(r#"<bibref bibrefs="{keys}" separator="," show="Year" yyseparator=","/>"#);
   let paren = |keys: &str| {
     format!(
-      r#"<bibref bibrefs="{keys}" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#
+      r#"<bibref bibrefs="{keys}" separator=";" show="AuthorsPhrase1{{}}{{}}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#
     )
   };
   let p = format!(
@@ -154,7 +154,7 @@ fn theapa_nested_citations_keep_their_separators() {
   let xml = clean!("theapa_nested_citations.tex");
   let paren = |keys: &str, sep: &str| {
     format!(
-      r#"<bibref bibrefs="{keys}" separator="{sep}" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#
+      r#"<bibref bibrefs="{keys}" separator="{sep}" show="AuthorsPhrase1{{}}{{}}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#
     )
   };
   let cite = |keys: &str| {
@@ -165,7 +165,7 @@ fn theapa_nested_citations_keep_their_separators() {
   };
   let textual = |note: &str| {
     format!(
-      r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="c" separator="," show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>{note})</bibrefphrase> </bibref></cite>"#
+      r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="c" separator="," show="Authors Phrase1{{}}{{}}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>{note})</bibrefphrase> </bibref></cite>"#
     )
   };
   let years =
@@ -183,7 +183,7 @@ fn theapa_nested_citations_keep_their_separators() {
       r#"<tag role="typerefnum">footnote 1</tag> </tags>E {ab}.</note> "#,
       r#"F <cite class="ltx_citemacro_cite">({c_p}, {ab_years})</cite>. G {g}. "#,
       r#"H <cite class="ltx_citemacro_cite">({ab_colon})</cite>. I <cite class="ltx_citemacro_citep">{ab_colon}</cite>. "#,
-      r#"J <cite class="ltx_citemacro_citet"><bibref bibrefs="a,b" separator="," show="Authors Phrase1YearPhrase2" "#,
+      r#"J <cite class="ltx_citemacro_citet"><bibref bibrefs="a,b" separator="," show="Authors Phrase1{{}}{{}}YearPhrase2" "#,
       r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>.</p>"#
     ),
     a = textual(&format!(", see also {}", cite("a,b"))),
@@ -236,10 +236,10 @@ fn theapa_shipped_copy_changes_nothing() {
   assert_eq!(ours, body(&without_copy).1);
   let p = concat!(
     r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_cite">(see e.g., <bibref bibrefs="a,b" separator=";" "#,
-    r#"show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. "#,
-    r#"B <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="Authors Phrase1YearPhrase2" "#,
+    r#"show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. "#,
+    r#"B <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator="," show="Authors Phrase1{}{}YearPhrase2" "#,
     r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>, q)</bibrefphrase> </bibref></cite>. "#,
-    r#"C <cite class="ltx_citemacro_citet"><bibref bibrefs="a,b" separator="," show="Authors Phrase1YearPhrase2" "#,
+    r#"C <cite class="ltx_citemacro_citet"><bibref bibrefs="a,b" separator="," show="Authors Phrase1{}{}YearPhrase2" "#,
     r#"yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>.</p>"#
   );
   assert!(ours.starts_with(p), "{p}\n{ours}");

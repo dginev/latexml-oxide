@@ -1,0 +1,23 @@
+% An entry without a year prints its name alone in a natbib author-year citation: \NAT@citex tests \NAT@date before the
+% separator (natbib.sty:530, :560), before the brackets and before the closing one (:588, :594-595), so there is no
+% "Foundation, " and no "Foundation ()", and a textual citation's postnote follows without a bracket.
+% expect:  A [Foundation]; B Foundation; C [Foundation; Smith, 2001]; D [see Foundation, p. 2]; E Foundation, p. 2; ...
+% pdflatex: 0 `!`; as expected, save H (natbib joins a dated entry to a yearless one of its author, losing the first)
+%          and I (the postnote once, after the last entry; Perl and ours repeat it for each dated entry).
+% Perl:    0 errors; CrossRef.pm:594-616 prints "[Foundation, ]", "Foundation [, p. 2]" (KNOWN_PERL_ERRORS #1522).
+% ours:    was Perl's. Witnesses 2211.09760, 1706.05394, 2310.10315, 2304.12479.
+% status:  GREEN
+\documentclass{article}
+\usepackage[square,authoryear]{natbib}
+\begin{document}
+A \citep{x}; B \citet{x}; C \citep{x,y}; D \citep[see][p.~2]{x}; E \citet[p.~2]{x}; F \citet{x,y}; G \citep{y,s};
+H \citet{s,y}; I \citet[p.~2]{y,x}; J \citealt[(b)]{x}; K \citeyearpar{x}; L \citep{a,b}; M \citep{q}.
+\begin{thebibliography}{9}
+\bibitem[Foundation()]{x} W. Foundation. Downloads.
+\bibitem[Smith(2001)]{y} J. Smith. First. 2001.
+\bibitem[Smith()]{s} J. Smith. Undated.
+\bibitem[OpenAI({\natexlab{a}})]{a} OpenAI. One.
+\bibitem[OpenAI({\natexlab{b}})]{b} OpenAI. Two.
+\bibitem[Doe(????)]{q} A. Doe. Three.
+\end{thebibliography}
+\end{document}

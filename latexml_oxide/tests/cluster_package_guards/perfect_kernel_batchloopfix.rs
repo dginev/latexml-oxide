@@ -26,10 +26,10 @@ fn apacite_forms_survive_the_class_lets() {
   );
   assert_eq!(counts(&log), (0, 0), "{log}");
   let p = concat!(
-    r#"<p>Text <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1Year" "#,
+    r#"<p>Text <cite class="ltx_citemacro_citep">(<bibref bibrefs="k" separator=";" show="AuthorsPhrase1{}{}Year" "#,
     r#"yyseparator=",">"#,
     "\n          <bibrefphrase>, </bibrefphrase>\n        </bibref>)</cite> and ",
-    r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator=";" show="Authors Phrase1YearPhrase2" "#,
+    r#"<cite class="ltx_citemacro_citet"><bibref bibrefs="k" separator=";" show="Authors Phrase1{}{}YearPhrase2" "#,
     r#"yyseparator=",">"#,
     "\n          <bibrefphrase>(</bibrefphrase>\n          <bibrefphrase>)</bibrefphrase>\n",
     "        </bibref></cite>.</p>"
