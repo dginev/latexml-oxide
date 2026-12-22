@@ -378,6 +378,9 @@ pub(crate) fn load() -> Result<()> {
     } else if let Some(glyph) = bound_text_symbol(&cs_str) {
       // Can't decode a bound symbol's slot: the binding's glyph.
       let_i(&ecs, &glyph, None);
+    } else if let Some(glyph) = unmapped_symbol_glyph(&encoding_str, &cs_str) {
+      // `\IL2\i`, which babel's czech dispatches to, is ı (1603.06013 Vetrík, 1402.1582).
+      def_primitive(ecs, None, Some(PrimitiveBody::String(glyph)), PrimitiveOptions::default())?;
     } else if IsDefinable!(&ecs) {
       // Can't decode: install no-op fallback so downstream chains find
       // *something* to resolve to. Witness arXiv:1802.05444 / tipa T3.
@@ -571,7 +574,9 @@ pub(crate) fn load() -> Result<()> {
   // tex_fonts.rs), the encoding named: latex.ltx:10490 `\fontencoding` sets `\f@encoding` to its argument, and
   // `\try@load@fontshape` reads it (`\fontencoding{U}\fontfamily{msa}`, amsart.cls:380; OXIDIZED_DESIGN_DIVERGENCES
   // #645). Only while the font is still OT1: a later switch to a mapped encoding says that one.
-  DefMacro!("\\f@encoding", {
+  // `\cf@encoding`, the encoding of the font in use (:10515 `\let\cf@encoding\f@encoding`), names it too, so a text
+  // command finds the definition its encoding gave it (`\DeclareTextCommand{\cs}{IL2}`) in a note as in the body.
+  fn encoding_in_force() -> String {
     let encoding = LookupFont!()
       .map(|f| f
         .get_encoding()
@@ -579,18 +584,10 @@ pub(crate) fn load() -> Result<()> {
         .unwrap_or_else(|| "OT1".to_string()))
       .unwrap_or_default();
     let unmapped = lookup_string_from_sym(pin!("lx@fontencoding@unmapped"));
-    ExplodeText!(if encoding == "OT1" && !unmapped.is_empty() { unmapped } else { encoding })
-  });
-  DefMacro!("\\cf@encoding", {
-    ExplodeText!(
-      LookupFont!()
-        .map(|f| f
-          .get_encoding()
-          .map(|e| e.to_string())
-          .unwrap_or_else(|| "OT1".to_string()))
-        .unwrap_or_default()
-    )
-  });
+    if encoding == "OT1" && !unmapped.is_empty() { unmapped } else { encoding }
+  }
+  DefMacro!("\\f@encoding", { ExplodeText!(encoding_in_force()) });
+  DefMacro!("\\cf@encoding", { ExplodeText!(encoding_in_force()) });
 
   // #------------------------------------------------------------
   // ltoutenc.dtx `\@text@composite`: an accent applied to a declared
@@ -2516,6 +2513,32 @@ fn decode_slot(code: i64, encoding: &str) -> Option<SymStr> {
       .and_then(char::from_u32)
       .map(pin_char),
     Err(_) => None,
+  }
+}
+
+/// The glyph of the text symbol `cs` of an encoding without a font map, whose slot says nothing: the character the
+/// kernel's own encodings, T1, OT1 or TS1, give that name. An empty slot of a mapped encoding is a gap: `None`.
+fn unmapped_symbol_glyph(encoding: &str, cs: &str) -> Option<SymStr> {
+  if load_font_map(encoding).is_some() {
+    return None;
+  }
+  ["T1", "OT1", "TS1"]
+    .iter()
+    .find_map(|kernel| declared_glyph(kernel, cs))
+}
+
+/// The glyph `\<enc>\cs` prints in `encoding`: its `\chardef`'s slot decoded there (the format's, as latex.ltx's
+/// `\DeclareTextSymbol` makes it, :9860-9861), or the glyph ours holds. `None` for a macro or an undefined command.
+fn declared_glyph(encoding: &str, cs: &str) -> Option<SymStr> {
+  match lookup_meaning(&T_CS!(s!("\\{encoding}{cs}")))? {
+    Stored::Register(defn) if defn.register_type == RegisterType::CharDef => {
+      decode_slot(defn.value.clone()?.value_of(), encoding)
+    },
+    Stored::Primitive(defn) => match defn.replacement {
+      Some(PrimitiveBody::String(glyph)) => Some(glyph),
+      _ => None,
+    },
+    _ => None,
   }
 }
 

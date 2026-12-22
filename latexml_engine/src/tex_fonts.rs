@@ -197,44 +197,13 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\lx@fontencoding{}", sub[(encoding)] {
     let encoding = Expand!(encoding).to_string();
-    // latex.ltx:10490 `\fontencoding` sets `\f@encoding` to the name it is given. An encoding without a map
-    // (`U` but for its msa/msb families) decodes through OT1, below, so the font says OT1; the name is kept beside
-    // it, for `\f@encoding` (sect08.rs), while the font is the one merged here. That is what amsart-derived
-    // classes test: `\fontencoding{U}\fontfamily{msa}\try@load@fontshape` must find umsa.fd (amsart.cls:380-382;
-    // nyjm.cls 2401.06615, cedram.cls 2105.03188, myart.cls 1506.02470: `\symAMSb` was undefined). Giving `U`
-    // OT1's map instead decoded every U symbol font without a map of its own through OT1 (shuffle.sty's
-    // `\shuffle` printed Δ, 2306.04672). OXIDIZED_DESIGN_DIVERGENCES #645.
-    let unmapped_key = pin!("lx@fontencoding@unmapped");
-    let merged = if load_font_map(&encoding).is_some() {
-      MergeFont!(encoding => encoding.clone());
-      if !lookup_string_from_sym(unmapped_key).is_empty() {
-        AssignValue!("lx@fontencoding@unmapped", String::new());
-      }
-      encoding
-    } else {
-      // Report once per encoding, not once per switch. Perl has no Info
-      // here at all (TeX_Fonts.pool.ltxml L169-176); its equivalent
-      // message comes from `LoadFontMap` as `Info:fontmap:<enc>`, which
-      // fires at most once because the `<enc>_fontmap_failed_to_load`
-      // flag short-circuits every later call (Package.pm L2920-2927).
-      // `preload_font_map` ports that flag but not the message, so
-      // without this guard the Rust-side Info outnumbers Perl's by the
-      // number of font switches (28 to 1 on 2503.04421).
-      if !already_reported(&s!("reported_missing_font_encoding_{encoding}")) {
-        Info!("missing_font_encoding", encoding,
-          "Couldn't find font encoding, falling back to OT1");
-      }
-      // Default to OT1 encoding if no map found
-      MergeFont!(encoding => "OT1");
-      AssignValue!("lx@fontencoding@unmapped", encoding);
-      String::from("OT1")
-    };
+    MergeFont!(encoding => decoding_encoding(encoding.clone()));
     // latex.ltx:10490-10516: a `\fontencoding` that changes the encoding arms
     // `\@@enc@update`, which the next `\selectfont` runs. Here the switch is
     // complete at once (the font is merged above; `\selectfont` never reads
     // `\f@encoding`), so the step of it that concerns us runs now, its last line
     // `\let\cf@encoding\f@encoding` (:10515), when `\cf@encoding` does not name
-    // the encoding just merged (:10495 `\ifx\cf@encoding\f@encoding`); the
+    // the encoding just selected (:10495 `\ifx\cf@encoding\f@encoding`); the
     // `-cmd` rebinds and `\T@<enc>`/`\D@<enc>` never ran here. The kernel's own
     // `\cf@encoding` reads the font and always matches; a concrete one — babel's
     // language switch (babel_support_sty.rs, Perl babel_support.sty.ltxml:151)
@@ -251,7 +220,7 @@ LoadDefinitions!({
     // Guard: `greek_text::babel_keeps_text_commands_in_the_selected_encoding`.
     let cf_encoding = T_CS!("\\cf@encoding");
     let f_encoding = T_CS!("\\f@encoding");
-    if lookup_definition(&f_encoding)?.is_some() && Expand!(cf_encoding).to_string() != merged {
+    if lookup_definition(&f_encoding)?.is_some() && Expand!(cf_encoding).to_string() != encoding {
       Let!(cf_encoding, f_encoding);
     }
     Ok(Vec::new())
@@ -504,6 +473,40 @@ LoadDefinitions!({
   DefLigature!(r"[.][.][.]", "\u{2026}",
     fontTest => sub[arg] { non_typewriter(arg) }); // ldots
 });
+
+/// The encoding a font of `encoding` decodes through: itself when it has a font map, else OT1, as Perl's
+/// `\lx@fontencoding` has it (TeX_Fonts.pool.ltxml:169-176). Every selection of a document's encoding asks here
+/// (`\fontencoding`, `neutralize_font`, fontenc's last option), so none puts an encoding that decodes nothing in the
+/// font: a note then lost `\%`, `\&` and its ligatures (2401.16582, 2109.09701, 2410.03458).
+///
+/// The name of an encoding without a map is kept beside the font (`lx@fontencoding@unmapped`) for `\f@encoding` and
+/// `\cf@encoding` (sect08.rs). amsart-derived classes test it: `\fontencoding{U}\fontfamily{msa}\try@load@fontshape`
+/// must find umsa.fd (amsart.cls:380-382; nyjm.cls 2401.06615, cedram.cls 2105.03188, myart.cls 1506.02470: `\symAMSb`
+/// was undefined). Giving `U` OT1's map instead decoded every U symbol font without a map of its own through OT1
+/// (shuffle.sty's `\shuffle` printed Δ, 2306.04672). OXIDIZED_DESIGN_DIVERGENCES #645.
+pub fn decoding_encoding(encoding: String) -> String {
+  if load_font_map(&encoding).is_some() {
+    if !lookup_string_from_sym(pin!("lx@fontencoding@unmapped")).is_empty() {
+      assign_value(
+        "lx@fontencoding@unmapped",
+        String::new(),
+        Some(Scope::Local),
+      );
+    }
+    return encoding;
+  }
+  // Once per encoding, as Perl's `Info:fontmap:<enc>` (Package.pm:2920-2927 `LoadFontMap`), not once per font switch
+  // (28 to 1 on 2503.04421).
+  if !already_reported(&s!("reported_missing_font_encoding_{encoding}")) {
+    Info!(
+      "missing_font_encoding",
+      encoding,
+      "Couldn't find font encoding, falling back to OT1"
+    );
+  }
+  assign_value("lx@fontencoding@unmapped", encoding, Some(Scope::Local));
+  String::from("OT1")
+}
 
 // Perl: TeX_Fonts.pool.ltxml L338-344
 fn non_typewriter(font: &Font) -> bool {

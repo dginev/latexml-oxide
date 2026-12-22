@@ -1,0 +1,17 @@
+% mechanism: `\DeclareTextSymbol{\i}{IL2}{16}` (il2enc.def): no font map decodes the slot, so `\IL2\i`, which babel's `\cf@encoding`
+%   reaches, printed nothing. The symbol names the character T1, OT1 or TS1 give it (sect08.rs `declared_glyph`)
+% witness: 1603.06013 (Vetrík printed as Vetr´k, Ždímalová as Žd´malová), 1402.1582 (Burdík as Burd´k)
+% requires: il2enc.def czech.ldf
+% oracle:  pdflatex 0 `!`: "Vetrík ı Vetrík"
+% engines: rust MAIN1425 "Vetr´k  Vetr´k", 1 Warning; Perl 0.8.8 as pdflatex (its `\cf@encoding` is OT1)
+% expect:  0 errors, 0 warnings; the whole paragraph
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p><text xml:lang="cs">Vetrík ı</text> Vetrík</p>`
+\documentclass{article}
+\usepackage[IL2]{fontenc}
+\usepackage[czech,english]{babel}
+\begin{document}
+\foreignlanguage{czech}{Vetr\'{\i}k \i} Vetr\'{\i}k
+\end{document}

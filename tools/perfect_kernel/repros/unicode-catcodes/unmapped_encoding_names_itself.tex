@@ -1,0 +1,32 @@
+% mechanism: `\f@encoding` and `\cf@encoding` name the encoding selected (latex.ltx:10490, :10515), one without a font map too
+%   (XX, which decodes through OT1), in the body and in a note alike, so a text command finds the definition XX gives it. A note
+%   in an OT1 document names OT1 again, not the `U` its mark stands in
+% witness: synthetic (unmapped_encoding_note_keeps_its_characters.tex's path, with an encoding every TeX Live has)
+% oracle:  pdflatex 0 `!`: "XX,XX own1 æ 5%", the note "XX,XX own2 æ 6% “q”", "U,U", its note "OT1,OT1 7%"; `\mine` prints cmr10's A
+% engines: rust MAIN1425 the body "XX,OT1 1 æ 5%" (`\own` dropped silently), the note "XX,XX own2 æ 6 ``q''", "U,OT1", its note
+%          "U,OT1 7%"; Perl 0.8.8 "OT1,OT1" in all four, `\own` dropped silently
+% expect:  0 errors, 1 warning: `\mine`, a symbol T1, OT1 and TS1 lack, is dropped by name
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>XX,XX own1 æ 5% ()`
+% row:     has `<tag role="typerefnum">footnote 1</tag> </tags>XX,XX own2 æ 6% “q”</note></p>`
+% row:     has `<p>U,U<note `
+% row:     has `<tag role="typerefnum">footnote 2</tag> </tags>OT1,OT1 7%</note></p>`
+\documentclass{article}
+\DeclareFontEncoding{XX}{}{}
+\DeclareFontFamily{XX}{cmr}{}
+\DeclareFontShape{XX}{cmr}{m}{n}{<->cmr10}{}
+\DeclareFontSubstitution{XX}{cmr}{m}{n}
+\DeclareTextCommand{\own}{XX}[1]{own#1}
+\DeclareTextSymbol{\ae}{XX}{26}
+\DeclareTextSymbol{\mine}{XX}{65}
+\makeatletter
+\newcommand\names{\f@encoding,\cf@encoding}
+\makeatother
+\begin{document}
+{\renewcommand\encodingdefault{XX}\normalfont
+\names\ \own1 \ae\ 5\% (\mine)\footnote{\names\ \own2 \ae\ 6\% ``q''}\par}
+
+{\fontencoding{U}\selectfont \names\footnote{\names\ 7\%}\par}
+\end{document}

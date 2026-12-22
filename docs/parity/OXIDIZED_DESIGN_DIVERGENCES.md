@@ -13375,8 +13375,10 @@ input, lowercased, else as written; locked as Perl's, latex_bootstrap.rs), `\Dec
 (arguments under `\nfss@catcodes`, `\<enc>/<family>/<series>/<shape>` defined; sect08.rs), and `\f@encoding` names the
 encoding `\fontencoding` was given (latex.ltx:10490): `\lx@fontencoding` of an encoding without a map still merges OT1
 into the font, which decodes through it as before, and keeps the name beside it (`lx@fontencoding@unmapped`,
-tex_fonts.rs), which `\f@encoding` (sect08.rs) reports while the font's encoding is still OT1 — a later switch to a
-mapped encoding clears it. The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
+tex_fonts.rs `decoding_encoding`, which `neutralize_font` and fontenc's last option share), which `\f@encoding` and
+`\cf@encoding` (latex.ltx:10515; sect08.rs) report while the font's encoding is still OT1 — a later switch to a
+mapped encoding clears it — so a text command finds the definition that encoding gives it (repro
+unicode-catcodes/unmapped_encoding_names_itself; Perl reports OT1). The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
 math symbol of a U symbol font of any other family stays undecoded (U+FFFD, and one Warning per symbol font: #27) — unless it is a kernel or AMS
 name declared at its fontmath.ltx/amssymb slot (#910): giving `U` OT1's map decoded shuffle.sty's `\shuffle` ("001)
 as Δ (2306.04672) and stmaryrd's `\boxslash` ("1C) as an italic ø. Left out: the
@@ -15453,8 +15455,9 @@ runs it, the result read again with the next character), so OT2's transliteratio
 (T4's `\G` 159, `\U` 188, `\I` 191) uses that mark, T2A/X2's `\C` (slot 19, ‶) the double grave, and one for a
 command another encoding's file already declared as a text command still defines this encoding's command (OT2's
 `\U{i}` й after X2's or T2A's `\U`; latex.ltx's `\DeclareTextCommand` always does). A `\DeclareTextSymbol` of an encoding that still has no map
-(tipa's T3 until 77x, #781) keeps its empty body but warns once per symbol where it is used, naming the encoding
-(`\lx@unmapped@text@symbol`, sect08.rs) — the loss is no longer silent. Witness 2405.01972: 45 Errors → 1 (the
+(tipa's T3 until 77x, #781) prints the glyph T1, OT1 or TS1 gives the symbol (il2enc.def's `\i`:
+unicode-catcodes/unmapped_encoding_text_symbol_is_the_kernels); one they lack keeps its empty body but warns once per
+symbol where it is used, naming the encoding (`\lx@unmapped@text@symbol`, sect08.rs) — the loss is no longer silent. Witness 2405.01972: 45 Errors → 1 (the
 `substitutefont.sty` TL 2025 lacks), "weeɓitanay", "jooɗodi", "o ƴetti" in place; its `\textipa{\textltailn}` (T3) now
 warns. Repros `fonts-nfss/{t4_modified_letter_help_is_not_expanded, t4_african_letters_print,
 x2_ot2_cyrillic_symbols_print, x2_ot2_cyrillic_letters_and_composites, ot2_transliteration_ligatures,
