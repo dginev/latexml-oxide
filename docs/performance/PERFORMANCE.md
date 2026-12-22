@@ -404,6 +404,18 @@ The kpathsea memo, the formula memo and one terminal per lexeme together model a
 
 ## Audit log (periodic passes; newest first)
 
+### 2026-12-22 — a node's box leaves its parents' lists in one step (NODEBOX)
+
+`Document::remove_node_box` copied and rebuilt the whole list per collapsing `<text>`, n² in a paragraph of n coloured or
+sized boxes, nearly always for a box the list does not hold; it now asks a count of the list's boxes and edits the
+node's own list in place. 1806.01746: 220 s → 13 s of user time; 16,000 dots in 20 colours: 8.0 s → 0.95 s;
+ordinary papers −0.07 to −0.19 % instructions. Output byte-identical. The cost still grows with the open levels (each `\color` outside a
+group opens one, and every level's list is asked): 8,000 dots under 300 colours 26.4 s → 1.3 s, 2,400 words each in its own
+colour 11.7 s → 2.2 s. A count is kept as long as its list, for about 20 to 25 bytes per box of each list: peak memory
+1,495 → 1,602 MB on 1806.01746, 269 → 369 MB on the 300 colours and 342 → 536 MB on the 2,400 words; the worst measured is
+2.5 times, and up to 20 % more time where few boxes go (row NODEBOXMEM). Never drop the count of a list still open to save it: a cap of
+256 counts made 1,000 such words 6 times slower than the old scan.
+
 ### 2026-11-15 — owned names, attribute values and text read only to compare (MEMC, MEM1 lever L12)
 
 Defect (dhat, `agent_reports/report_MEM1.md` L12): rust-libxml's `get_name` / `get_attribute` / `get_content` copy

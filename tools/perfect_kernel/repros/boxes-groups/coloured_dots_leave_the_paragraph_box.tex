@@ -1,0 +1,13 @@
+% witness: 1806.01746 (PicTeX plots: 24,600 dots in 20 colours)
+% oracle:  pdflatex 0 errors
+% engines: rust: time grew as dots² × colours, each collapsing <text> copying the paragraph's whole box list
+%          (raise \dots to 8000 to measure); output the same before and after
+% expect:  0 errors; 400 `<text fontsize="80%" width="0.0pt" …>.</text>` in the innermost colour's `<text>`
+% status:  GREEN (guard: latexml_core document::node_box_removal::tests, which counts list copies and boxes looked at)
+\documentclass{article}
+\usepackage{xcolor}
+\newcount\dots \dots=400
+\begin{document}
+\color[rgb]{0.1,0,0} x\color[rgb]{0.2,0,0} x\color[rgb]{0.3,0,0} x\color[rgb]{0.4,0,0} x%
+\loop\ifnum\dots>0 \advance\dots-1 \hbox to0pt{\footnotesize .}\ \repeat
+\end{document}

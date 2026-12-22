@@ -1,5 +1,10 @@
 //! Interface layer for the full range of digested objects
-use std::{borrow::Cow, cell::RefCell, fmt, rc::Rc};
+use std::{
+  borrow::Cow,
+  cell::RefCell,
+  fmt,
+  rc::{Rc, Weak},
+};
 
 use libxml::tree::Node;
 
@@ -617,6 +622,9 @@ impl Digested {
 
   /// Identity of the shared allocation (diagnostics: visit each box once).
   pub fn as_ptr(&self) -> *const DigestedData { Rc::as_ptr(&self.0) }
+
+  /// A handle that does not keep the box alive, only its address from being given to another.
+  pub fn downgrade(&self) -> Weak<DigestedData> { Rc::downgrade(&self.0) }
 
   /// A content-aware but COST-BOUNDED fingerprint for the stomach cycle guard
   /// ([`crate::cycle_guard`]).

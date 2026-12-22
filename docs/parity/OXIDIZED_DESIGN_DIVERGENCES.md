@@ -8500,7 +8500,9 @@ decides every tikz node's foreignObject and every picture a drawing object opens
 - Perl combines with `List($origbox, $box, mode => …)` (List.pm:31-55), which in horizontal mode
   flattens a horizontal list into its boxes. Rust keeps a node's horizontal box as one flat list the
   node owns and pushes onto it in place while no one else holds it (Perl builds a new list per
-  append, O(n²) in a paragraph; a shared list is rebuilt, as Perl does). A box with no `mode` counts
+  append, O(n²) in a paragraph; a shared list is rebuilt, as Perl does). `remove_node_box`
+  (`document/node_box_removal.rs`) takes a box out of that list in place too, every equal one as Perl's `grep`
+  does; a long list keeps a count of each box, so one it does not hold costs no scan. A box with no `mode` counts
   as horizontal: a Rust `Tbox` records none, where Perl's `Box()` records the `MODE` it was made in
   (`horizontal` for paragraph text). In every other mode the boxes nest in pairs, as in Perl.
 - `replace_node` (and so `unwrap_nodes`) moves no box: Perl's `replaceNode` (:2011-2025) moves the
