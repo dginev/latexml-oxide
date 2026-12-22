@@ -121,3 +121,16 @@ fn pstricks_objects_have_heads() {
     "none black M 118.11,78.75 L 123.72,75.72 121.67,78.2 124.37,79.96 z",
   ]);
 }
+
+/// A `{picture}` alone in `equation`, `gather` or `\[…\]` is drawn, as one in `align`, an `\hbox` or `{center}` and a
+/// TikZ picture in a display are: each label once. 1605.07806 (Example 3.7), 1201.6401. KNOWN_PERL_ERRORS #1526.
+#[test]
+fn picture_alone_in_a_display_is_drawn() {
+  let html = clean_html(repro!("graphics-post/picture_alone_in_a_display.tex"));
+  let label = regex::Regex::new("<mi[^>]*>([^<]*)</mi>").unwrap();
+  let labels: String = label
+    .captures_iter(&html)
+    .map(|c| c[1].to_string())
+    .collect();
+  assert_eq!(labels, "pqrstuv");
+}

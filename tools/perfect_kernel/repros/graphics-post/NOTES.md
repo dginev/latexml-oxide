@@ -48,3 +48,5 @@
 - `picture_vector_heads.tex`, `picture_pict2e_vector_heads.tex` and `graphics-tikz/pstricks_arrowheads.tex` (GREEN,
   PICPOST): the arrowheads of `\vector`, pict2e's `\Vector`/`\polyvector` and PSTricks' `{<->}` are paths of TeX's
   size in the line's colour (OD #1525). Guards `perfect_kernel_batchpicpost`. Not covered: row PSTERMINATORS.
+- `picture_alone_in_a_display.tex` (GREEN, PICPOST): PERL-ORIGIN, the display's cell selected `ltx:svg`
+  (KNOWN_PERL_ERRORS #1526). Guard `perfect_kernel_batchpicpost::picture_alone_in_a_display_is_drawn`.
