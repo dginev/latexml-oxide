@@ -1724,8 +1724,8 @@ fn read_pdf_page(path: &Path) -> Option<PageBox> {
   })
 }
 
-/// Where the page tree cannot be followed (a damaged or encrypted file): the first CropBox of the file, else its first
-/// MediaBox, in the raw bytes, then in the object streams.
+/// Where the page tree cannot be followed (a damaged or encrypted file, a first `/Kids` entry without a page): the first
+/// CropBox of the file, else its first MediaBox, in the raw bytes, then in the object streams.
 fn first_box_in_file(bytes: &[u8]) -> Option<PageBox> {
   let first =
     |bytes: &[u8]| parse_pdf_box(bytes, b"/CropBox").or_else(|| parse_pdf_box(bytes, b"/MediaBox"));

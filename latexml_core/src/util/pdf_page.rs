@@ -1,6 +1,7 @@
 //! The box of a PDF's first page, as pdfTeX's `\pdfximage` reads it: the page tree is followed from the catalog
-//! (ISO 32000-1 §7.7.3), so neither a stale object nor another page's box is taken for it. No xref table is read: the
-//! objects are found by their `N G obj` headers and in the object streams, a later definition replacing an earlier one.
+//! (ISO 32000-1 §7.7.3), not to the first box the file holds. No xref table is read: the objects are found by their
+//! `N G obj` headers and in the object streams, a later definition replacing an earlier one, so a file whose last xref
+//! section goes back to an older definition is read wrong.
 
 use std::borrow::Cow;
 
@@ -66,22 +67,33 @@ pub fn first_page_box(bytes: &[u8]) -> Option<PageBox> {
   None
 }
 
-/// The objects of a file: where each body starts, and for a member of an object stream (whose data starts there) its
-/// offset in the inflated stream.
+/// Where an object's body starts: in the file, or at `offset` of the object stream whose data starts at `data`.
+#[derive(Clone, Copy)]
+enum Place {
+  File(usize),
+  Member {
+    data:     usize,
+    offset:   usize,
+    deflated: bool,
+  },
+}
+
 struct PdfObjects<'a> {
   bytes:  &'a [u8],
-  places: HashMap<u32, (usize, Option<usize>)>,
+  places: HashMap<u32, Place>,
   /// The value of the last `/Root`: the last trailer's or cross-reference stream's.
   root:   &'a [u8],
 }
 
 impl<'a> PdfObjects<'a> {
   fn index(bytes: &'a [u8]) -> Option<Self> {
-    let (obj, stream, root) = (
+    let (obj, stream, endstream, root) = (
       Finder::new(b"obj"),
       Finder::new(b"stream"),
+      Finder::new(b"endstream"),
       Finder::new(b"/Root"),
     );
+    let last_end = memchr::memmem::rfind(bytes, b"endstream").unwrap_or(0);
     let root_in = |start: usize, end: usize| {
       let last = root.find_iter(&bytes[start..end]).last();
       last.map(|hit| start + hit + b"/Root".len())
@@ -97,7 +109,7 @@ impl<'a> PdfObjects<'a> {
       let Some(number) = object_number(&bytes[..header]) else {
         continue;
       };
-      places.insert(number, (at, None));
+      places.insert(number, Place::File(at));
       let head = &bytes[at..bytes.len().min(at + 1024)];
       let Some(dict) = stream.find(head).map(|end| &head[..end]) else {
         continue;
@@ -114,22 +126,32 @@ impl<'a> PdfObjects<'a> {
         if object_streams > MAX_OBJECT_STREAMS || first > MAX_STREAM_HEADER {
           return None;
         }
-        let members = inflate(&bytes[data..], first as u64);
+        // pdfTeX writes them as they are at `\pdfcompresslevel=0`.
+        let deflated = pdf_dict_get(dict, b"/Filter").is_some();
+        let members = if deflated {
+          Cow::Owned(inflate(&bytes[data..], first as u64))
+        } else {
+          Cow::Borrowed(&bytes[data..bytes.len().min(data + first)])
+        };
         let mut numbers = members
           .split(|&b| is_pdf_whitespace(b))
           .filter_map(number_of::<usize>);
         while let (Some(member), Some(offset)) = (numbers.next(), numbers.next()) {
-          places.insert(member as u32, (data, Some(first.saturating_add(offset))));
+          let offset = first.saturating_add(offset);
+          places.insert(member as u32, Place::Member { data, offset, deflated });
         }
       }
-      // Step over the stream's data, which may hold a PDF of its own (an attachment).
-      if let Some(end) = pdf_dict_get(dict, b"/Length")
+      // Step over the stream's data, which may hold a PDF of its own (an attachment): by its `/Length`, or to the
+      // next `endstream` where that is a reference or wrong.
+      let stated = pdf_dict_get(dict, b"/Length")
         .and_then(number_of::<usize>)
         .and_then(|length| data.checked_add(length))
-        && bytes
-          .get(end..)
-          .is_some_and(|rest| trim_start_pdf_whitespace(rest).starts_with(b"endstream"))
-      {
+        .filter(|&end| {
+          let rest = bytes.get(end..).unwrap_or_default();
+          trim_start_pdf_whitespace(&rest[..rest.len().min(32)]).starts_with(b"endstream")
+        });
+      let next = || endstream.find(&bytes[data..]).map(|hit| data + hit);
+      if let Some(end) = stated.or_else(|| (data <= last_end).then(next)?) {
         root_at = root_in(text, data).or(root_at);
         (at, text) = (end, end);
       }
@@ -144,12 +166,17 @@ impl<'a> PdfObjects<'a> {
       return Some(Cow::Borrowed(value));
     };
     let number = number_of(number.split(|&b| is_pdf_whitespace(b)).next()?)?;
-    let (at, member) = *self.places.get(&number)?;
-    let Some(offset) = member else {
-      return Some(Cow::Borrowed(&self.bytes[at..]));
-    };
-    let mut content = inflate(&self.bytes[at..], MAX_INFLATED);
-    (offset < content.len()).then(|| Cow::Owned(content.split_off(offset)))
+    match *self.places.get(&number)? {
+      Place::File(at) => Some(Cow::Borrowed(&self.bytes[at..])),
+      Place::Member { data, offset, deflated: false } => {
+        let at = data.checked_add(offset)?;
+        self.bytes.get(at..).map(Cow::Borrowed)
+      },
+      Place::Member { data, offset, deflated: true } => {
+        let mut content = inflate(&self.bytes[data..], MAX_INFLATED);
+        (offset < content.len()).then(|| Cow::Owned(content.split_off(offset)))
+      },
+    }
   }
 
   /// An array of four numbers as lower left, upper right: it may name any two opposite corners (§7.9.5).
@@ -298,20 +325,28 @@ mod tests {
   }
 
   /// An object stream of `members`, a number and a body each.
-  fn object_stream(members: &[(u32, &str)]) -> Vec<u8> {
+  fn object_stream(members: &[(u32, &str)]) -> Vec<u8> { object_stream_as(members, true) }
+
+  fn object_stream_as(members: &[(u32, &str)], deflated: bool) -> Vec<u8> {
     use std::io::Write;
     let (mut header, mut bodies) = (String::new(), String::new());
     for (number, body) in members {
       header += &format!("{number} {} ", bodies.len());
       bodies += &format!("{body}\n");
     }
-    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-    encoder
-      .write_all((header.clone() + &bodies).as_bytes())
-      .expect("deflate");
-    let data = encoder.finish().expect("deflate");
+    let mut data = (header.clone() + &bodies).into_bytes();
+    if deflated {
+      let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+      encoder.write_all(&data).expect("deflate");
+      data = encoder.finish().expect("deflate");
+    }
     let dict = format!(
-      "20 0 obj\n<< /Filter /FlateDecode /First {} /Length {} /N {} /Type /ObjStm >>\nstream\n",
+      "20 0 obj\n<< {}/First {} /Length {} /N {} /Type /ObjStm >>\nstream\n",
+      if deflated {
+        "/Filter /FlateDecode "
+      } else {
+        ""
+      },
       header.len(),
       data.len(),
       members.len()
@@ -391,8 +426,14 @@ mod tests {
       (5, "<< /Type /Pages /Kids [3 0 R 9 0 R] /Count 2 >>"),
       (3, page),
     ];
-    let compressed = [b"%PDF-1.5\n", &object_stream(&members)[..], TRAILER].concat();
-    assert_eq!(read(&compressed), SIDEWAYS);
+    for deflated in [true, false] {
+      let members = object_stream_as(&members, deflated);
+      assert_eq!(
+        read(&[b"%PDF-1.5\n", &members[..], TRAILER].concat()),
+        SIDEWAYS,
+        "deflated: {deflated}"
+      );
+    }
 
     let old = pdf("", "/MediaBox [0 0 612 792]");
     let update = format!("3 0 obj\n{page}\nendobj\n");
@@ -402,17 +443,23 @@ mod tests {
       SIDEWAYS
     );
 
-    let attached = format!("5 0 obj\n<< /Length {} >>\nstream\n", old.len());
     let holder = pdf("", "/MediaBox [0 0 200 400]");
-    let attachment = [
-      &holder,
-      attached.as_bytes(),
-      &old,
-      b"\nendstream\nendobj\n",
-      TRAILER,
-    ]
-    .concat();
-    assert_eq!(read(&attachment), UPRIGHT);
+    for length in [
+      old.len().to_string(),
+      "9 0 R".into(),
+      (old.len() - 3).to_string(),
+    ] {
+      let attached = format!("5 0 obj\n<< /Length {length} >>\nstream\n");
+      let attachment = [
+        &holder,
+        attached.as_bytes(),
+        &old,
+        b"\nendstream\nendobj\n",
+        TRAILER,
+      ]
+      .concat();
+      assert_eq!(read(&attachment), UPRIGHT, "{length}");
+    }
   }
 
   /// A page that cannot be reached is no answer: a loop, a missing object, an unreadable object stream, a file cut
