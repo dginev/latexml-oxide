@@ -1,0 +1,32 @@
+% witness: 2401.16124 Fig. 3, 2604.24457 Fig. 3, 2205.11795 Fig. 2 (FIGURE_MODEL.md section 7, SOLEFIG): an image set
+%          directly in a float was drawn at its px hint on the page, whatever fraction of the line its author stated
+% oracle:  pdflatex 0 errors (0.5 and 56.9/345 = 0.165 of the 345pt line)
+% engines: rust MAIN1435 = the fractions in the XML, on the HTML's flex cells only; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings; in the HTML each sized thing has `--ltx-panel-width` once: F1 0.5, F2 0.165, F3 each
+%          cell and its image 0.3, the table 0.4, the wrap float's image, the sub-floats and their images, the natural-size
+%          image, the image of a float that is a minipage (its box half the line: LaTeXML.css leaves it at its hint);
+%          the tabular's, the resized and the image beside words none
+% status:  RED (MAIN1435) -> GREEN (SOLEFIG, OXIDIZED_DESIGN_DIVERGENCES #1190)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{wrapfig}
+\begin{document}
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Half.}\end{figure}
+\begin{figure}\centering\includegraphics[width=2cm]{example-image}\caption{Two centimetres.}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.3\linewidth]{example-image}\includegraphics[width=0.3\linewidth]{example-image}\caption{A pair.}\end{figure}
+\begin{figure}\centering\begin{tabular}{cc}\includegraphics[width=0.4\linewidth]{example-image}&words\end{tabular}\caption{A cell.}\end{figure}
+\begin{figure}\centering\resizebox{0.5\linewidth}{!}{\includegraphics{example-image}}\caption{Resized.}\end{figure}
+\begin{table}\caption{An image as a table.}\centering\includegraphics[width=0.4\linewidth]{example-image}\end{table}
+\begin{figure}\centering
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=0.8\linewidth]{example-image}\caption{A}\end{subfigure}
+\begin{subfigure}{0.45\linewidth}\includegraphics[width=0.8\linewidth]{example-image}\caption{B}\end{subfigure}
+\caption{Sub-floats.}\end{figure}
+\begin{figure}Words \includegraphics[width=0.2\linewidth]{example-image} beside it.\caption{Beside words.}\end{figure}
+\begin{figure}\centering\includegraphics{example-image}\caption{A natural size.}\end{figure}
+\begin{figure}\centering\begin{minipage}{0.5\linewidth}\includegraphics[width=\linewidth]{example-image}\caption{In a minipage.}\end{minipage}\end{figure}
+\begin{wrapfigure}{r}{0.4\textwidth}\includegraphics[width=\linewidth]{example-image}\caption{Wrapped.}\end{wrapfigure}
+Some text that wraps around the figure. Some text that wraps around the figure.
+Some text that wraps around the figure. Some text that wraps around the figure.
+\end{document}

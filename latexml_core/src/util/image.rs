@@ -16,6 +16,7 @@ use crate::{
   common::{dimension::Dimension, numeric_ops::NumericOps, store::Stored},
   definition::{Definition, ExpansionBody},
   state,
+  util::pdf_page::{PageBox, first_page_box},
   whatsit::Whatsit,
 };
 
@@ -1373,7 +1374,7 @@ type SizeMemo<T> = std::cell::RefCell<rustc_hash::FxHashMap<PathBuf, Option<T>>>
 std::thread_local! {
   static IMAGE_DIMENSIONS_MEMO: SizeMemo<ImageSize> =
     std::cell::RefCell::new(rustc_hash::FxHashMap::default());
-  static PDF_PAGE_BOX_MEMO: SizeMemo<[f64; 4]> =
+  static PDF_PAGE_BOX_MEMO: SizeMemo<PageBox> =
     std::cell::RefCell::new(rustc_hash::FxHashMap::default());
 }
 
@@ -1687,47 +1688,49 @@ fn graphicx_box_pt(nw: f64, nh: f64, options: &str) -> (Dimension, Dimension) {
   (pt_to_dim(bw), pt_to_dim(bh))
 }
 
-/// Read a PDF's page box (width, height) in bp — CropBox (pdfTeX's default),
-/// else MediaBox. Pure Rust, no external tool (this is what pdfTeX's built-in
-/// reader does). Shared with `LaTeXML::Post::Graphics`.
-///
-/// Looks in the raw bytes first, then inside object streams. `%PDF-1.5` and
-/// later — everything current pdflatex emits — may put the page tree in a
-/// `/Type /ObjStm` stream, where the box tokens do not appear as raw bytes at
-/// all: measured over 14 real PDFs in this repo, 5 were unreadable without this
-/// second pass, and `ObjStm` presence predicted it exactly.
-///
-/// **First box wins**, in file order, as the raw-byte scan has always done. A
-/// correct answer for page N would mean resolving the page tree through the
-/// xref stream; for the figures `\includegraphics` pulls in, which are
-/// single-page, the first box is the page's own (or the `/Pages` node's, which
-/// it inherits).
+/// Read a PDF's page box (width, height) in bp as pdfTeX sizes the image: the first page's CropBox within its MediaBox,
+/// its sides exchanged where `/Rotate` lays the page on its side (pdftex.web:34476 `scale_image`; 2602.04609 Fig. 2).
+/// Pure Rust, no external tool. Shared with `LaTeXML::Post::Graphics`.
 pub fn read_pdf_page_box(path: &Path) -> Option<(f64, f64)> {
-  read_pdf_page_box_corners(path).map(|[x0, y0, x1, y1]| ((x1 - x0).abs(), (y1 - y0).abs()))
+  read_pdf_page(path).map(
+    |PageBox {
+       corners: [x0, y0, x1, y1],
+       sideways,
+     }| {
+      if sideways {
+        (y1 - y0, x1 - x0)
+      } else {
+        (x1 - x0, y1 - y0)
+      }
+    },
+  )
 }
 
-/// The page box [`read_pdf_page_box`] reads, as its corners `[llx, lly, urx, ury]` in bp —
-/// what pdfTeX's `\pdfximagebbox` reports for an image (pdftex.web `pdf_ximage_bbox`).
+/// That page box as its corners `[llx, lly, urx, ury]` in bp — what pdfTeX's `\pdfximagebbox` reports for an image, of
+/// the page before it is rotated (pdftex.web:11416).
 pub fn read_pdf_page_box_corners(path: &Path) -> Option<[f64; 4]> {
+  read_pdf_page(path).map(|page| page.corners)
+}
+
+fn read_pdf_page(path: &Path) -> Option<PageBox> {
   PDF_PAGE_BOX_MEMO.with(|m| {
     if let Some(hit) = m.borrow().get(path) {
       return *hit;
     }
-    let value = read_pdf_page_box_uncached(path);
+    let value = read_file_resilient(path)
+      .and_then(|bytes| first_page_box(&bytes).or_else(|| first_box_in_file(&bytes)));
     m.borrow_mut().insert(path.to_path_buf(), value);
     value
   })
 }
 
-fn read_pdf_page_box_uncached(path: &Path) -> Option<[f64; 4]> {
-  let bytes = read_file_resilient(path)?;
-  if let Some(box_) =
-    parse_pdf_box(&bytes, b"/CropBox").or_else(|| parse_pdf_box(&bytes, b"/MediaBox"))
-  {
-    return Some(box_);
-  }
-  let inflated = inflate_object_streams(&bytes)?;
-  parse_pdf_box(&inflated, b"/CropBox").or_else(|| parse_pdf_box(&inflated, b"/MediaBox"))
+/// Where the page tree cannot be followed (a damaged or encrypted file, a first `/Kids` entry without a page): the first
+/// CropBox of the file, else its first MediaBox, in the raw bytes, then in the object streams.
+fn first_box_in_file(bytes: &[u8]) -> Option<PageBox> {
+  let first =
+    |bytes: &[u8]| parse_pdf_box(bytes, b"/CropBox").or_else(|| parse_pdf_box(bytes, b"/MediaBox"));
+  let corners = first(bytes).or_else(|| first(&inflate_object_streams(bytes)?))?;
+  Some(PageBox { corners, sideways: false })
 }
 
 /// The page count of a PDF, as pdfTeX's `\pdflastximagepages` reports it
@@ -1823,9 +1826,11 @@ fn count_page_objects(content: &[u8]) -> u32 {
 /// §7.2.2, Table 1). They separate an array's numbers; nothing else does — a
 /// non-ASCII space next to a digit (a UTF-8 NBSP) is not one, where the earlier
 /// reading of a UTF-8 copy split on any Unicode white space.
-fn is_pdf_whitespace(b: u8) -> bool { matches!(b, 0 | b'\t' | b'\n' | 0x0c | b'\r' | b' ') }
+pub(super) fn is_pdf_whitespace(b: u8) -> bool {
+  matches!(b, 0 | b'\t' | b'\n' | 0x0c | b'\r' | b' ')
+}
 
-fn trim_start_pdf_whitespace(bytes: &[u8]) -> &[u8] {
+pub(super) fn trim_start_pdf_whitespace(bytes: &[u8]) -> &[u8] {
   let skip = bytes.iter().take_while(|&&b| is_pdf_whitespace(b)).count();
   &bytes[skip..]
 }
@@ -1836,21 +1841,29 @@ fn leading_u32(bytes: &[u8]) -> Option<u32> {
   std::str::from_utf8(&bytes[..len]).ok()?.parse().ok()
 }
 
+/// The first `limit` inflated bytes of the zlib data `bytes` opens with; a truncated or damaged stream yields the bytes
+/// decoded before the error.
+pub(super) fn inflate(bytes: &[u8], limit: u64) -> Vec<u8> {
+  use std::io::Read;
+  let mut out = Vec::new();
+  let _ = flate2::bufread::ZlibDecoder::new(bytes)
+    .take(limit)
+    .read_to_end(&mut out);
+  out
+}
+
 /// Concatenate the inflated contents of every `/Type /ObjStm` in `bytes`.
 ///
 /// Deliberately not a PDF parser: it finds object-stream dictionaries, takes the
 /// `stream`…`endstream` payload that follows each, and inflates it. That is
-/// enough to expose the page dictionary, and it stops well short of xref-stream
-/// parsing and object resolution — which is what a real page-N lookup would
-/// need, and is not what a figure's natural size is worth.
+/// enough for the page count, and for a page box where the page tree cannot be
+/// followed ([`first_page_box`]).
 ///
 /// Only `/FlateDecode` streams are attempted (the only filter pdflatex, Ghost-
 /// script, Cairo or matplotlib use for object streams), and only the first
 /// [`MAX_OBJSTM_SCAN`] of them, so a pathological file cannot turn a size probe
 /// into an unbounded decompression.
 fn inflate_object_streams(bytes: &[u8]) -> Option<Vec<u8>> {
-  use std::io::Read;
-
   /// Enough for any real document; a figure PDF has one or two.
   const MAX_OBJSTM_SCAN: usize = 64;
   /// Per-stream inflate ceiling, so a zip bomb cannot be handed to us as a
@@ -1888,16 +1901,8 @@ fn inflate_object_streams(bytes: &[u8]) -> Option<Vec<u8>> {
       start += 1;
     }
     let end = byte_find(&bytes[start..], b"endstream").map_or(bytes.len(), |e| start + e);
-    let mut buf = Vec::new();
-    if flate2::read::ZlibDecoder::new(&bytes[start..end])
-      .take(MAX_INFLATED)
-      .read_to_end(&mut buf)
-      .is_err()
-      && buf.is_empty()
-    {
-      // A truncated or mis-delimited stream still yields the bytes decoded
-      // before the error, and the page dictionary sits at the front — so an
-      // error is only fatal when nothing at all came out.
+    let buf = inflate(&bytes[start..end], MAX_INFLATED);
+    if buf.is_empty() {
       continue;
     }
     out.extend_from_slice(&buf);

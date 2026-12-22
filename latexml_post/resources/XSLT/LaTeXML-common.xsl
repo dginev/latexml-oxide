@@ -681,9 +681,9 @@
     </xsl:if>
     <!-- (latexml-oxide) a float's panel grid (OXIDIZED_DESIGN_DIVERGENCES #887): its columns, its line as a fraction
          of the running-text column, that column in em where the page is TeX's and its widest row's fill, for the CSS of the flex rows and
-         cells inside it, which inherit them; a panel's width goes on its flex cell (LaTeXML-para-xhtml.xsl
-         build_subfigure). Each only for a numeric value (number(x) = number(x) is false for NaN), written as the
-         number, never the attribute's text. -->
+         cells inside it, which inherit them; and a sized thing's width as a fraction of its line box (#1190), which a
+         panel's flex cell states too (LaTeXML-para-xhtml.xsl build_subfigure). Each only for a numeric value
+         (number(x) = number(x) is false for NaN), written as the number, never the attribute's text. -->
     <xsl:if test="number(@panelcols) = number(@panelcols)">
       <xsl:value-of select="concat('--ltx-panel-cols:',number(@panelcols),';')"/>
     </xsl:if>
@@ -692,6 +692,9 @@
     </xsl:if>
     <xsl:if test="number(@panelcolumn) = number(@panelcolumn)">
       <xsl:value-of select="concat('--ltx-panel-column:',number(@panelcolumn),';')"/>
+    </xsl:if>
+    <xsl:if test="number(@panelwidth) = number(@panelwidth)">
+      <xsl:value-of select="concat('--ltx-panel-width:',number(@panelwidth),';')"/>
     </xsl:if>
     <xsl:if test="number(@panelfill) = number(@panelfill)">
       <xsl:value-of select="concat('--ltx-panel-fill:',number(@panelfill),';')"/>
