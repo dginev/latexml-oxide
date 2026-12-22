@@ -3353,7 +3353,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // NUMBERMATHSYM +2: `math_code_meaning` reads a token's meaning (`with_meaning`); no spelling is read.
   ("latexml_core/src/definition/math_primitive.rs", 3),
   ("latexml_core/src/definition/primitive.rs", 1),
-  ("latexml_core/src/definition/register.rs", 2),
+  // (FONTENCMAP r1, 2 -> 4: `text_symbol_encoding` reads the encoding in `\OT1\j`'s name. latex.ltx:9855 builds the
+  // name from the encoding and records it nowhere else, so no meaning holds it.)
+  ("latexml_core/src/definition/register.rs", 4),
   ("latexml_core/src/digested.rs", 9),
   ("latexml_core/src/document.rs", 2),
   ("latexml_core/src/dump_codegen.rs", 7),
@@ -3517,9 +3519,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERMATHSYM, 71 -> 73: `\DeclareMathSymbol` reads `\sym<font>`'s meaning, `lookup_meaning`, and
   // `math_class_number` tests the class token by `\ifx` against `\mathord`…`\mathpunct`, `\mathchar@type`'s own table
   // (latex.ltx:13701), by meaning)
-  // (FONTENCMAP, 62 -> 64: `declared_glyph` and `\UseTextSymbol` read whether an encoding's command is a `\chardef` by
-  // meaning, `lookup_meaning`, which the `meaning(` pattern counts; no token spelling is read)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
+  // (FONTENCMAP, 62 -> 63: `declared_glyph` reads whether an encoding's command is a `\chardef` by meaning,
+  // `lookup_meaning`, which the `meaning(` pattern counts; no token spelling is read)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 63),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

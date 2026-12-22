@@ -474,16 +474,9 @@ LoadDefinitions!({
     fontTest => sub[arg] { non_typewriter(arg) }); // ldots
 });
 
-/// The encoding a font of `encoding` decodes through: itself when it has a font map, else OT1, as Perl's
-/// `\lx@fontencoding` has it (TeX_Fonts.pool.ltxml:169-176). Every selection of a document's encoding asks here
-/// (`\fontencoding`, `neutralize_font`, fontenc's last option), so none puts an encoding that decodes nothing in the
-/// font: a note then lost `\%`, `\&` and its ligatures (2401.16582, 2109.09701, 2410.03458).
-///
-/// The name of an encoding without a map is kept beside the font (`lx@fontencoding@unmapped`) for `\f@encoding` and
-/// `\cf@encoding` (sect08.rs). amsart-derived classes test it: `\fontencoding{U}\fontfamily{msa}\try@load@fontshape`
-/// must find umsa.fd (amsart.cls:380-382; nyjm.cls 2401.06615, cedram.cls 2105.03188, myart.cls 1506.02470: `\symAMSb`
-/// was undefined). Giving `U` OT1's map instead decoded every U symbol font without a map of its own through OT1
-/// (shuffle.sty's `\shuffle` printed Δ, 2306.04672). OXIDIZED_DESIGN_DIVERGENCES #645.
+/// The encoding a font of `encoding` decodes through: itself when it has a font map, else OT1 (Perl TeX_Fonts.pool.ltxml
+/// :169-176), its name kept for `\f@encoding`. OXIDIZED_DESIGN_DIVERGENCES #645: notes 2401.16582, 2109.09701,
+/// 2410.03458; amsart's umsa.fd test 2401.06615, 2105.03188, 1506.02470; `U` keeps no map 2306.04672.
 pub fn decoding_encoding(encoding: String) -> String {
   if load_font_map(&encoding).is_some() {
     if !lookup_string_from_sym(pin!("lx@fontencoding@unmapped")).is_empty() {

@@ -459,8 +459,9 @@ pub(crate) fn load() -> Result<()> {
   // и. Guard `perfect_kernel_batch77u::second_encoding_accent_composes`.
   DefPrimitive!("\\DeclareTextAccent DefToken {}{}", sub[(cs, encoding, code)] {
     if IsDefined!(&cs) && !is_encoding_dispatcher(&cs)? {
-      // latex.ltx:9848 redefines the command whatever it was: a class's `\def\`#1{{\accent"12 #1}}` (gtmon_a.cls:134,
-      // 0903.4973), „ in T5, gives way to the encoding's accent, here the native one.
+      // latex.ltx:9848 redefines an accent whatever it was: a class's `\def\`#1{{\accent"12 #1}}` (gtmon_a.cls:134,
+      // 0903.4973), „ in T5, gives way to the encoding's, here the native one. `\DeclareTextCommand` shares that line
+      // but keeps a class's `\def\d` here (row TEXTCMDREDEF).
       let native = T_CS!(crate::setup_binding_language::accent_inner_name(&cs.to_string()));
       if IsDefined!(&native) {
         def_macro(cs, None, ExpansionBody::Tokens(Tokens!(native)), None)?;
@@ -744,19 +745,8 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!(), Explode!(enc_str), T_END!(),
         T_CS!("\\selectfont"), ecs, T_END!()
       )),
-      Some(_) => {
-        // The format's `\chardef` (`\OT1\j`, slot 17) digests in the font in force, whose slot 17 is another glyph:
-        // `\j` in X2 or T5 text was ”, `\textlegacydagger` y. It then holds the glyph of its own encoding, as Perl's
-        // `CharDef` prints it (Core/Definition/CharDef.pm).
-        if let Some(Stored::Register(chardef)) = lookup_meaning(&ecs)
-          && let Some(glyph) = declared_glyph(&enc_str, &cs_str)
-          && chardef.chardef_glyph() != Some(glyph)
-        {
-          def_primitive(ecs, None, Some(PrimitiveBody::String(glyph)),
-            PrimitiveOptions { scope: Some(Scope::Global), ..PrimitiveOptions::default() })?;
-        }
-        Ok(Tokens!(ecs))
-      },
+      // (the format's `\chardef`, `\OT1\j`, decodes in its own encoding: `Register::declared_glyph`)
+      Some(_) => Ok(Tokens!(ecs)),
       None => {
         let mut toks = vec![T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!()];
         toks.extend(Explode!(enc_str));

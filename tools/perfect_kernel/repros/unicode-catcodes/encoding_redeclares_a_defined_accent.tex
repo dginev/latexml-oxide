@@ -1,5 +1,6 @@
 % mechanism: an encoding's `\DeclareTextAccent` redefines the accent command whatever it was (latex.ltx:9848 `\@dec@text@cmd`); ours
-%   left a class's `\def\`#1{{\accent"12 #1}}`, whose slot is another glyph in the new encoding („ in T5)
+%   left a class's `\def\`#1{{\accent"12 #1}}`, whose slot is another glyph in the new encoding („ in T5). Not `\DeclareTextCommand`,
+%   which takes the same path in TeX (T5's `\d`, `\c`, `\b`: row TEXTCMDREDEF)
 % witness: 0903.4973 (gtmon_a.cls:134 before `[T1,T5]{fontenc}`: "Mùi" as "Mu„i" once T5 has its map)
 % requires: t5enc.def
 % oracle:  pdflatex 0 `!`: "Mùi ã"; a definition after fontenc stays: "Ge"

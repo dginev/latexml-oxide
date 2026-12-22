@@ -1,13 +1,6 @@
-//! T5 font encoding: Vietnamese, the vntex fonts of t5enc.def.
-//!
-//! Each slot is the character t5.enc names (fonts/enc/dvips/vntex/t5.enc; glyphtounicode.tex), checked against
-//! t5enc.def's 132 composites, t5enc.dfu and pdftotext of a pdflatex chart of the 256 slots. Five slots the chart does
-//! not settle follow the T1 and T4 maps: 5 (`dotbelow`) and 12 (`hookabove`, `\h`) are the combining marks, Unicode
-//! having no spacing ones; 23 (`cwm`) is U+200C; 24, the small zero of ‰, is 0; 127 (`sfthyphen`) is U+2010.
-//!
-//! Perl has no T5 map: T5 text decoded as OT1, so `"<>|` printed ” ¡ ¿ — and t5enc.dfu's `\OHORN`, `\ACIRCUMFLEX` …
-//! (UTF-8 Ơ, Ấ) nothing: 2303.09115 (NẾU), 2412.00657 (CHUẨN), 2009.11005, 2406.15888. OXIDIZED_DESIGN_DIVERGENCES
-//! #777.
+//! T5 font encoding, Vietnamese: each slot is the character vntex's t5.enc names. Perl has no T5 map
+//! (OXIDIZED_DESIGN_DIVERGENCES #777, with the five slots that rest on convention). Witnesses 2303.09115 (NẾU),
+//! 2412.00657 (CHUẨN), 2009.11005, 2406.15888.
 use crate::prelude::*;
 
 LoadDefinitions!({

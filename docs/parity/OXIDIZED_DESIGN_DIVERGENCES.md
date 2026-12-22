@@ -13378,7 +13378,9 @@ into the font, which decodes through it as before, and keeps the name beside it 
 tex_fonts.rs `decoding_encoding`, which `neutralize_font` and fontenc's last option share), which `\f@encoding` and
 `\cf@encoding` (latex.ltx:10515; sect08.rs) report while the font's encoding is still OT1 — a later switch to a
 mapped encoding clears it — so a text command finds the definition that encoding gives it (repro
-unicode-catcodes/unmapped_encoding_names_itself; Perl reports OT1). The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
+unicode-catcodes/unmapped_encoding_names_itself; Perl reports OT1). A selection that skipped the OT1 fallback put an
+encoding that decodes nothing in the font: a note lost `\%`, `\&` and its ligatures (2401.16582, 2109.09701,
+2410.03458). The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
 math symbol of a U symbol font of any other family stays undecoded (U+FFFD, and one Warning per symbol font: #27) — unless it is a kernel or AMS
 name declared at its fontmath.ltx/amssymb slot (#910): giving `U` OT1's map decoded shuffle.sty's `\shuffle` ("001)
 as Δ (2306.04672) and stmaryrd's `\boxslash` ("1C) as an italic ø. Left out: the
@@ -15452,8 +15454,11 @@ where it has none); `ot2_fontmap.rs` — wncyr10's glyphs (wncyr10.afm) with ot2
 ligature program (wncyr10.tfm's LIGTABLE, 78 pairs: `sh` ш, `shch` щ, `ya` я, `e1` э, `N0` №, `[[` «, run as TeX
 runs it, the result read again with the next character), so OT2's transliteration reads as the PDF prints it
 (1405.1988, 2510.25931 "sh"; letter by letter it was "сх"); `t5_fontmap.rs` — vntex's t5.enc, slot by slot: without it
-UTF-8 Ơ and Ấ printed nothing and `"<>|` ” ¡ ¿ — (2303.09115 NẾU, 2412.00657; repro
-unicode-catcodes/t5_letters_and_ascii_slots). A `\DeclareTextAccent` whose slot holds a combining mark
+UTF-8 Ơ and Ấ printed nothing and `"<>|` ” ¡ ¿ — (2303.09115 NẾU, 2412.00657 CHUẨN, 2009.11005, 2406.15888; repro
+unicode-catcodes/t5_letters_and_ascii_slots). It was checked against t5enc.def's 132 composites, t5enc.dfu and a pdflatex
+chart; five slots follow the T1 and T4 maps: 5 and 12 (`dotbelow`, `hookabove`) are combining marks, Unicode having no
+spacing ones, 23 (`cwm`) is U+200C, 127 (`sfthyphen`) U+2010, and 24, the small zero of ‰, is 0, where the PDF's text
+and glyphtounicode.tex's `zeroinferior` say ₀ (U+2080). A `\DeclareTextAccent` whose slot holds a combining mark
 (T4's `\G` 159, `\U` 188, `\I` 191) uses that mark, T2A/X2's `\C` (slot 19, ‶) the double grave, and one for a
 command another encoding's file already declared as a text command still defines this encoding's command (OT2's
 `\U{i}` й after X2's or T2A's `\U`; latex.ltx's `\DeclareTextCommand` always does). A `\DeclareTextSymbol` of an encoding that still has no map

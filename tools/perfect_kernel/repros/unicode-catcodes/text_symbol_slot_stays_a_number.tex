@@ -1,0 +1,17 @@
+% mechanism: the format's `\OT1\j` and `\OMS\textlegacydagger` are `\chardef`s: printed in another encoding they show their own
+%   encoding's glyph (default_text_symbol_keeps_its_encodings_glyph.tex) and stay numbers, whose `\char` is the body font's slot.
+%   Perl's `CharDef` `encoding` field (Core/Definition/CharDef.pm:28-39; register.rs `declared_glyph`)
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "ȷ † 17 121 yes y"
+% engines: rust MAIN1425 "ȷ y 17 121 yes y"; pk/FONTENCMAP r0 "ȷ † 17 0† no `†", 1 Error, 4 Warnings
+% expect:  0 errors, 0 warnings; the whole paragraph
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>ȷ † 17 121 yes y</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\begin{document}
+\j\ \textlegacydagger\ \number\csname OT1\string\j\endcsname\ \number\csname OMS\string\textlegacydagger\endcsname\
+\ifnum\csname OMS\string\textlegacydagger\endcsname=121 yes\else no\fi\ \char\csname OMS\string\textlegacydagger\endcsname
+\end{document}
