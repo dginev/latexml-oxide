@@ -2208,8 +2208,9 @@ pub(crate) fn load() -> Result<()> {
   // Defensive parity with Perl's exact placement.
   Let!("\\MessageBreak", "\\relax");
 
-  // Perl L5652 — `DefMacro` in Perl (not DefPrimitive), empty-body no-op.
-  def_macro_noop("\\@setsize{}{}{}{}")?;
+  // latex.ltx:14108 (Perl L5652 is an empty-body no-op, KNOWN_PERL_ERRORS #1531): a 2.09-style size
+  // command, `\def\small{\@setsize\small{10pt}\ixpt\@ixpt}` (iclr2022_conference.sty:174; 2206.03178, 2504.04110).
+  DefMacro!("\\@setsize{}{}{}{}", "\\@setfontsize#1{#4}{#2}");
 
   // Perl L5654-5666 — kernel CSes the comment in latex_base.rs:572-575
   // promised would live here. Without these, `\on@line` (used by
@@ -2360,7 +2361,9 @@ pub(crate) fn load() -> Result<()> {
   // size commands route through it (tufte-common.def:368-405) re-expanded
   // `\@currsize`→`\normalsize`→`\@setfontsize\normalsize…` without bound
   // when pgf edef'd a `font=\normalsize` label — tikz-network manual
-  // PushbackLimit Fatal. `\@nomath`/`\fontsize…\selectfont` stay dropped.
+  // PushbackLimit Fatal. In math `\@nomath` warns and the size alone is taken, not the family: `\text`, the cells of an
+  // `array` or `aligned` and a numbered equation's body follow it, in italics (2412.07277, 2107.01077). A bare
+  // `$\small x$`, 10pt in TeX, takes it too, as under the class bindings' size commands.
   // …and `\set@fontsize` (latex.ltx:12580-12599) sets `\baselineskip` from
   // `#3` and rebuilds `\strutbox` as `.7\baselineskip`/`.3\baselineskip` —
   // the part that keeps `\strut`-based measurements honest (fillwith's line
@@ -2377,7 +2380,7 @@ pub(crate) fn load() -> Result<()> {
   // latex_constructs_rust_only.rs).
   DefMacro!(
     "\\@setfontsize{}{}{}",
-    "\\ifx\\protect\\@typeset@protect\\let\\@currsize#1\\fontsize{#2}{#3}\\lx@nominal@fontsize{#1}\\selectfont\\fi"
+    "\\ifx\\protect\\@typeset@protect\\@nomath#1\\let\\@currsize#1\\fontsize{#2}{#3}\\lx@nominal@fontsize{#1}\\ifmmode\\lx@fontsize@merge\\else\\selectfont\\fi\\fi"
   );
   // OXIDIZED_DESIGN #165: real LaTeX guarantees `\@currsize` is defined once
   // `\begin{document}` has run `\normalsize` (whose class definition routes

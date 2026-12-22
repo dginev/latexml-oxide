@@ -50,8 +50,8 @@
         </tbody>
       </tabular>
     </inline-block>
-    <toccaption><tag close=" "><text fontsize="80%">1</text></tag><text fontsize="80%">table with two resized, minipage, tabulars</text></toccaption>
-    <caption fontsize="80%"><tag close=": ">Table 1</tag>table with two resized, minipage, tabulars</caption>
+    <toccaption><tag close=" ">1</tag>table with two resized, minipage, tabulars</toccaption>
+    <caption><tag close=": ">Table 1</tag>table with two resized, minipage, tabulars</caption>
   </table>
   <pagination role="newpage"/>
   <figure class="ltx_panels_gallery" inlist="lof" labels="LABEL:array:fig" panelcols="2" panelcolumn="34.5" panelline="1" xml:id="S0.F1">
@@ -60,7 +60,7 @@
       <tag role="refnum">1</tag>
       <tag role="typerefnum">Figure 1</tag>
     </tags>
-    <p class="ltx_figure_panel"><Math mode="inline" tex="\begin{array}[]{cc}\begin{subfigure}{345.0pt}\includegraphics[width=85.35826pt]{../graphics/none.png} \@@toccaption{{\lx@tag[ ]{{{a}}}{}}}\lx@@caption{{\lx@tag[ ]{{\small{(a){}}}}{\small}}}\end{subfigure}&amp;\begin{subfigure}{345.0pt}\includegraphics[width=85.35826pt]{../graphics/none.png} \@@toccaption{{\lx@tag[ ]{{{b}}}{}}}\lx@@caption{{\lx@tag[ ]{{\small{(b){}}}}{\small}}}\end{subfigure}\end{array}" text="Array[[absent, absent]]" xml:id="S0.F1.m1">
+    <p class="ltx_figure_panel"><Math mode="inline" tex="\begin{array}[]{cc}\begin{subfigure}{345.0pt}\includegraphics[width=85.35826pt]{../graphics/none.png} \normalsize\@@toccaption{{\lx@tag[ ]{{{a}}}{}}}\lx@@caption{{\lx@tag[ ]{{\small{(a){}}}}{\small}}}\end{subfigure}&amp;\begin{subfigure}{345.0pt}\includegraphics[width=85.35826pt]{../graphics/none.png} \normalsize\@@toccaption{{\lx@tag[ ]{{{b}}}{}}}\lx@@caption{{\lx@tag[ ]{{\small{(b){}}}}{\small}}}\end{subfigure}\end{array}" text="Array[[absent, absent]]" xml:id="S0.F1.m1">
         <XMath>
           <XMArray role="ARRAY" vattach="middle">
             <XMRow>

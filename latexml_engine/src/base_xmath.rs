@@ -998,6 +998,12 @@ LoadDefinitions!({
   // behavior). Register so the Warn-level keyvals path doesn't fire.
   DefKeyVal!("lx@GEN", "atameaning", "");
 
+  // The cells of a `\smallmatrix` or `\subarray`, amsmath.sty's `\scriptstyle`. Perl's `style=\scriptsize` runs the
+  // document's own command, which in math warns and sizes nothing (latex.ltx:14103; `\substack` in 2503.21200).
+  DefPrimitive!("\\lx@math@scriptsize", {
+    MergeFont!(size => 0.7 * font::defsize());
+  });
+
   // Perl: Base_XMath.pool.ltxml line 575
   DefPrimitive!("\\lx@gen@matrix@bindings RequiredKeyVals:lx@GEN", sub[(kv)] {
     use latexml_core::alignment::cell::Cell;

@@ -1,0 +1,15 @@
+% witness: 2503.21200 (`\substack` under iclr2025_conference.sty's `\scriptsize`)
+% oracle:  pdflatex 0 `!`, 0 warnings; j, k, a and b 7pt italics (amsmath.sty `\subarray`: `\scriptstyle`)
+% engines: rust (MAIN1450) a and b without a size; Perl the same (`style=\scriptsize` runs the document's `\scriptsize`)
+% expect:  0 errors, 0 warnings; the four letters at 70%, in italics
+% status:  RED (MAIN1450) -> GREEN (SETSIZE r0)
+% preload: none
+% row:     count 4 `<XMTok font="italic" fontsize="70%" role="UNKNOWN">`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\def\scriptsize{\@setsize\scriptsize{8pt}\viipt\@viipt}
+\makeatother
+\begin{document}
+$\sum_{\substack{j\\ k}} x$ and $\bigl(\begin{smallmatrix}a\\ b\end{smallmatrix}\bigr)$
+\end{document}

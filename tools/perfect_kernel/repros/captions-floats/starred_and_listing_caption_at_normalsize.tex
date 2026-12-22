@@ -1,0 +1,17 @@
+% witness: no paper read; siblings of caption_starts_at_normalsize.tex (caption.sty:226, listings.sty:1663)
+% oracle:  pdflatex 0 `!`; both captions 10pt, "cell" 7pt, the code 5pt
+% engines: rust (MAIN1450) the captions at 70% and 50%; Perl the same (KPE #1532)
+% expect:  0 errors, 0 warnings; no size on either caption
+% status:  RED (MAIN1450) -> GREEN (SETSIZE r1)
+% preload: none
+% row:     has `<caption>Star</caption>`
+% row:     has `<caption><tag close=": ">Listing 1</tag>Lst</caption>`
+% row:     has `<text fontsize="70%">cell</text>`
+\documentclass{article}
+\usepackage{caption,listings}
+\begin{document}
+\begin{table}\scriptsize\caption*{Star}cell\end{table}
+{\tiny\begin{lstlisting}[caption=Lst]
+code
+\end{lstlisting}}
+\end{document}

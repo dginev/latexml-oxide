@@ -729,7 +729,7 @@ LoadDefinitions!({
   // `\subarray`).
   DefMacro!(
     "\\smallmatrix",
-    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\scriptsize,class=ltx_scriptstyle_array}"
+    "\\lx@ams@matrix{name=smallmatrix,atameaning=matrix,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsmallmatrix", "\\lx@end@ams@matrix");
 
@@ -3895,7 +3895,7 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   DefMacro!("\\substack{}", "\\begin{subarray}{c}#1\\end{subarray}", robust => true);
   DefMacro!(
     "\\subarray{}",
-    "\\lx@ams@matrix{name=subarray,style=\\scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true,class=ltx_scriptstyle_array}"
+    "\\lx@ams@matrix{name=subarray,style=\\lx@math@scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsubarray", "\\lx@end@ams@matrix");
 

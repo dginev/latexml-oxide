@@ -1920,7 +1920,7 @@ LoadDefinitions!({
   // Perl: \lx@physics@matrix / \lx@physics@smallmatrix environments
   DefMacro!("\\lx@physics@matrix", "\\lx@ams@matrix{datameaning=matrix}");
   DefMacro!("\\endlx@physics@matrix", "\\lx@end@ams@matrix");
-  DefMacro!("\\lx@physics@smallmatrix", "\\lx@ams@matrix{datameaning=matrix,style=\\scriptsize,class=ltx_scriptstyle_array}");
+  DefMacro!("\\lx@physics@smallmatrix", "\\lx@ams@matrix{datameaning=matrix,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}");
   DefMacro!("\\endlx@physics@smallmatrix", "\\lx@end@ams@matrix");
 
   DefMacro!("\\matrixquantity", "\\lx@physics@mat{\\matrixquantity}{}{lx@physics@matrix}{}{}", protected => true);

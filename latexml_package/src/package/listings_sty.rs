@@ -3992,11 +3992,12 @@ LoadDefinitions!({
   // (`\lx@format@caption@@`, caption_sty.rs; caption.sty supports listings), where Perl's binding keeps
   // "Listing 1: text" for every class (listings.sty.ltxml:221-227). Guards
   // `perfect_kernel_batch78y::{ieeetran_listings_caption_takes_the_figure_format, caption_settings_reach_a_listing}`.
+  // It starts at `\normalsize`, whatever the size around the listing (listings.sty:1663).
   DefMacro!("\\lstlisting@makecaption[]{}",
     "\\def\\@captype{lstlisting}\
-     \\@@add@caption@counters\
+     \\@@add@caption@counters\\begingroup\\normalsize\
      \\@@toccaption{\\lx@format@toctitle@@{lstlisting}{\\lx@toc@copy@text{#1}{#2}}}\
-     \\lx@@caption{\\lx@format@caption@@{lstlisting}{#2}}");
+     \\lx@@caption{\\lx@format@caption@@{lstlisting}{#2}}\\endgroup");
   DefMacro!("\\fnum@lstlisting", "\\lstlistingname\\nobreakspace\\thelstlisting");
   DefMacro!("\\format@title@lstlisting{}", "\\lx@makecaption{lstlisting}{#1}");
   // The toc copy is digested with notes and `\label` neutralized (DIVERGENCES #399; 2605.15775).
