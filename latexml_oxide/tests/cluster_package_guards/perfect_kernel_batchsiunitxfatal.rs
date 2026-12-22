@@ -30,7 +30,7 @@ fn siunitx_unit_loop_stops_reading() {
   let (log, xml, status_code) = convert_with_setup_then(
     tex,
     None,
-    || latexml_core::gullet::set_pushback_limit(Some(5_000_000)),
+    || latexml_core::gullet::set_pushback_limit(Some(latexml_core::gullet::TOKEN_LIST_LIMIT)),
     |_| latexml_core::common::error::get_status_code(),
   );
   assert_eq!(lines_with(&log, "Error:"), Vec::<&str>::new(), "{log}");

@@ -159,7 +159,7 @@ fn on_worker<T: Send + 'static>(
       // The CLI's pushback cap (ar5iv.sty's `pushbacklimit`), on the thread whose gullet converts; per job, as the
       // reset gives the next job a fresh gullet.
       if std::env::var_os("LATEXML_NO_DEFAULT_PUSHBACK_LIMIT").is_none() {
-        latexml_core::gullet::set_pushback_limit(Some(5_000_000));
+        latexml_core::gullet::set_pushback_limit(Some(latexml_core::gullet::TOKEN_LIST_LIMIT));
       }
       job()
     }));
@@ -567,7 +567,7 @@ mod tests {
         docs
           .iter()
           .map(|tex| {
-            latexml_core::gullet::set_pushback_limit(Some(5_000_000));
+            latexml_core::gullet::set_pushback_limit(Some(latexml_core::gullet::TOKEN_LIST_LIMIT));
             let html = html_job(tex, &HtmlOptions::default().with_default_resources(false));
             assert!(
               latexml_core::reset_thread_engine(),

@@ -627,13 +627,13 @@ struct Cli {
 /// once on a re-entry (`watchdog::enter_alloc_failure_hook`).
 fn custom_alloc_error_hook(layout: Layout) -> ! {
   latexml_core::watchdog::enter_alloc_failure_hook();
-  // Attribute by alignment: the gullet pushback is a Vec<Token> (4-byte
-  // items); any other alignment is a DIFFERENT runaway (align 8 = Vec of
+  // Attribute by alignment: a token list (the pushback, a macro body, an
+  // argument) is a Vec<Token> (4-byte alignment); any other alignment is a DIFFERENT runaway (align 8 = Vec of
   // boxes/pointers — e.g. nested-pgfmatrix churn; align 1 = a string
   // buffer). Blaming pushback unconditionally cost real triage time
   // (quiver/eledform, perfect-kernel sweep 16).
   let site = if layout.align() == 4 {
-    "likely runaway macro expansion (gullet pushback Vec<Token> growth)"
+    "likely runaway macro expansion (a token list growing without end)"
   } else {
     "allocation site unknown for this alignment — break on `latexml_core::watchdog::alloc_failed` \
      in a debugger to find it"
@@ -936,7 +936,7 @@ fn main() -> Result<(), Box<dyn Error>> {
       // ~50× above the healthy peak (<100k, see cortex_worker), 20 MB
       // at trip. Escape hatch mirrors the token limit's.
       if std::env::var_os("LATEXML_NO_DEFAULT_PUSHBACK_LIMIT").is_none() {
-        latexml_core::gullet::set_pushback_limit(Some(5_000_000));
+        latexml_core::gullet::set_pushback_limit(Some(latexml_core::gullet::TOKEN_LIST_LIMIT));
       }
       match std::panic::catch_unwind(std::panic::AssertUnwindSafe(real_main)) {
         Ok(result) => result.map_err(|e| e.to_string()),

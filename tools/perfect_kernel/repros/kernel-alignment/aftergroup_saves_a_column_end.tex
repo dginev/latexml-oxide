@@ -1,0 +1,16 @@
+% witness: hep-ph0608213 (phystex.sty:99 `\def\wick@and{\aftergroup&}`, in a `\begingroup`)
+% oracle:  none: TL 2025 stops at the first `\halign` ("interwoven alignment preambles", tex.web §1131, added in
+%          2001); the second, its `&` in a macro, is pdflatex 0 errors: "x" in the second column
+% engines: MAIN1428 8 errors on the first, perl 10 (OXIDIZED_DESIGN_DIVERGENCES #1518)
+% expect:  0 errors; both tables alike: the `&` ends the cell after the group
+% status:  GREEN (LOOPFUSE; was RED)
+% row:     errors 0
+% row:     count 4 `<tr>`
+% row:     count 8 `<td `
+% row:     count 2 `<tr> <td class="ltx_nopad_l ltx_nopad_r"/> <td align="left" class="ltx_nopad_l ltx_nopad_r">x</td> </tr>`
+\documentclass{article}
+\def\amp{&}
+\begin{document}
+\vbox{\halign{&#\cr a&b\cr \begingroup\aftergroup&\endgroup x\cr}}
+\vbox{\halign{&#\cr a&b\cr \begingroup\aftergroup\amp\endgroup x\cr}}
+\end{document}

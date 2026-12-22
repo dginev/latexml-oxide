@@ -42,7 +42,10 @@ LoadDefinitions!({
   });
   // \aftergroup saves ALL tokens (from repeated calls) to be executed IN ORDER after the next
   // egroup or }
-  DefPrimitive!("\\aftergroup Token", sub[(t)] { push_value("afterGroup", t) });
+  DefPrimitive!("\\aftergroup", {
+    let token = token_or_relax(read_token_or_column_end()?, "Token")?;
+    push_value("afterGroup", token)?;
+  });
 
   //======================================================================
   // CSName

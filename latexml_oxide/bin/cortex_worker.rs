@@ -1384,12 +1384,12 @@ fn custom_alloc_error_hook(layout: Layout) -> ! {
   // `ErrorTarget`/`ErrorCategory` because we can't construct those
   // here without an `arena`/allocator round-trip; using the same shape
   // string is enough for the harness.
-  // Attribute by alignment: the gullet pushback is a Vec<Token> (4-byte
-  // items); align 8 = a Vec of boxes/pointers, align 1 = a string buffer —
+  // Attribute by alignment: a token list (the pushback, a macro body, an
+  // argument) is a Vec<Token> (4-byte alignment); align 8 = a Vec of boxes/pointers, align 1 = a string buffer —
   // blaming pushback unconditionally misled the sweep-16 OOM triage
   // (quiver/eledform).
   let site = if layout.align() == 4 {
-    "likely runaway macro expansion (gullet pushback Vec<Token> growth)"
+    "likely runaway macro expansion (a token list growing without end)"
   } else {
     "allocation site unknown for this alignment — break on `latexml_core::watchdog::alloc_failed` \
      in a debugger to find it"
@@ -1446,7 +1446,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     .stack_size(256 * 1024 * 1024)
     .spawn(|| {
       if std::env::var_os("LATEXML_NO_DEFAULT_PUSHBACK_LIMIT").is_none() {
-        latexml_core::gullet::set_pushback_limit(Some(5_000_000));
+        latexml_core::gullet::set_pushback_limit(Some(latexml_core::gullet::TOKEN_LIST_LIMIT));
       }
       real_main().map_err(|e| e.to_string())
     })

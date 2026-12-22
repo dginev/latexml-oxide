@@ -1,0 +1,13 @@
+% witness: 2610.19616 (`\typeout` of a loop 79 to 89 tokens long, past the cycle guard's 32)
+% oracle:  pdflatex "TeX capacity exceeded, sorry [main memory size=5000000]", no PDF
+% engines: MAIN1428 "Fatal:oom:alloc_failed" under a memory limit
+% expect:  Fatal:Timeout:Recursion at 5,000,000 tokens
+% status:  CONTROL (LOOPFUSE; the run ends as TeX's does)
+% row:     errors 0
+% row:     fatals 1
+\documentclass{article}
+\def\x{abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\x}
+\begin{document}
+Text.
+\edef\y{\x}
+\end{document}

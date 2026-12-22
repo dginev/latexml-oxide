@@ -1,0 +1,25 @@
+% witness: 2209.13209, 1904.06350 (`\Ref{…\makecell{… \\ …}…}`: LaTeX's `\@for` collected, not run)
+% oracle:  pdflatex 2 `!` per `\ref` ("Missing \endcsname inserted"), the page finished
+% engines: MAIN1428 "Fatal:oom:alloc_failed" under a memory limit; perl 101 errors and a Fatal on 1904.06350
+% expect:  one Error:recursion per `\ref`, no Fatal, all the text; the cell's `&` and the conditional's `\else` as before
+% status:  GREEN (LOOPFUSE; was RED)
+% row:     errors 2
+% row:     fatals 0
+% row:     has `Kept text. See <ref`
+% row:     has `then.`
+% row:     lacks `otherwise`
+% row:     has `More text.`
+% row:     count 2 `<td `
+\documentclass{article}
+\def\n{0}
+\def\fill{\relax\relax\relax\relax\relax\relax\relax\relax\relax\relax}
+\def\again{\fill\fill\fill\fill\fill\def\n{1}\if\n1\else\expandafter\again\fi}
+\begin{document}
+Kept text. See \ref{\again} end, \ifnum1<2 then. \else otherwise. \fi
+
+\begin{tabular}{ll}
+\iftrue in \ref{\again}\else otherwise\fi & b
+\end{tabular}
+
+More text.
+\end{document}

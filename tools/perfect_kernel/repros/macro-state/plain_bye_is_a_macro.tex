@@ -1,0 +1,15 @@
+% witness: math0605420, math9909119 (`\toks2=\expandafter{\bye}\edef\bye{…\the\toks2}`)
+% oracle:  pdftex 0 errors; "Some text here."
+% engines: MAIN1428 looped to a Timeout, no document; perl killed at 100 s (KNOWN_PERL_ERRORS #1521)
+% expect:  0 errors; the one paragraph, no page break, nothing after `\bye`
+% status:  GREEN (LOOPFUSE; was RED)
+% preload: none
+% row:     errors 0
+% row:     has `<para> <p>Some text here.</p> </para> </document>`
+\toks0={\message{hi}}
+\toks2=\expandafter{\bye}
+\edef\bye{\the\toks0 \the\toks2}
+Some text here.
+
+\bye
+trailing

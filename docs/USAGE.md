@@ -55,6 +55,7 @@ Runaway input stops at these limits:
 | conditionals | 480,000,000 (ten times ar5iv's, as the count accumulates over a long document) | latexml.sty's `iflimit` |
 | absorbed boxes | 1,299,999 | latexml.sty's `absorblimit` |
 | pushback | 5,000,000 tokens | latexml.sty's `pushbacklimit` |
+| an argument or macro body as it expands | 5,000,000 tokens | fixed |
 | tokens | 20G, raised with the source size | `--token-limit` or latexml.sty's `tokenlimit` (each kept as given) |
 
 `iflimit=0,absorblimit=0` lifts the two limits Perl leaves unset

@@ -17,11 +17,27 @@ LoadDefinitions!({
   // `\definecolor` need no package of its own (witnesses 1904.06989, 1309.7883, 1411.7592, 1708.03575,
   // 1811.03840). Perl's PoS.cls.ltxml:24-27 loads ifpdf, times, mathptmx and graphicx only (KNOWN_PERL_ERRORS #629).
   RequirePackage!("color");
+  // PoS.cls:176 (1312.3197's copy): in T1 `\H@tilde`'s `\string~` prints a `~`; in OT1 that slot is the accent.
+  RequirePackage!("fontenc", options => vec!["T1".to_string()]);
 
   pos_title_page_fields()?;
   DefMacro!("\\PoScopydate{}",    "\\lx@add@date[role=accepted]{#1}");
   DefMacro!("\\PACSname",      "\\textbf{PACS}");
   DefMacro!("\\PACS{}",           "\\lx@add@classification[scheme=pacs,name={\\PACSname:~}]{#1}");
+
+  // PoS.cls:258-275 (1312.3197's copy): the link's text is typeset as any text, with `~` printed as itself. JHEP's
+  // `Semiverbatim` text, Perl's for PoS too, expanded `\def`s and `\ifthenelse` unrun (KNOWN_PERL_ERRORS #1519).
+  DefMacro!("\\H@tilde", "\\string~");
+  DefConstructor!("\\href Semiverbatim {}",
+    "<ltx:ref href='#href'>#2</ltx:ref>",
+    enter_horizontal => true,
+    bounded => true,
+    before_digest => { Let!("~", "\\H@tilde"); },
+    properties => sub[args] {
+      let url = args.first().and_then(|a| a.as_ref()).map(|t| t.to_string()).unwrap_or_default();
+      let href = compose_url(&lookup_string("BASE_URL"), &url, None);
+      Ok(stored_map!("href" => href))
+    });
 
   DefMacro!("\\Jmath", "J");
   // PoS.cls v1.2.1 (2006/05/19, as 1507.03892 ships it):1384: a link to a PoS contribution by its

@@ -389,7 +389,14 @@ LoadDefinitions!({
   // latex_constructs.rs (arXiv-fork 23771504 removed the binding-local copies).
 
   // llncs.cls:899 `\def\url#1{#1}`: the URL is text and starts the paragraph (OXIDIZED_DESIGN_DIVERGENCES #1079).
-  DefConstructor!("\\url Semiverbatim", "<ltx:ref href='#1'>#1</ltx:ref>", enter_horizontal => true);
+  // Read in order, so that LaTeX's `\@for` in it ends; one that sets characters alone is a link, as Perl's, and one
+  // that builds anything else (`\url{\makecell{… \\ …}}`, 1904.10270) is that text (KNOWN_PERL_ERRORS #1520).
+  DefConstructor!("\\url UnexpandedSemiverbatim", "?#link(<ltx:ref href='#1'>#1</ltx:ref>)(#1)",
+    enter_horizontal => true,
+    properties => sub[args] {
+      let link = args.first().and_then(Option::as_ref).is_none_or(sets_characters_alone);
+      Ok(stored_map!("link" => link))
+    });
   // llncs.cls:909-911 (v2.21+): the class's begin-document hook defines `\doi`, a link when
   // hyperref is loaded and the bare URL otherwise; splncs04.bst writes `\doi{…}` into the
   // .bbl (2609.04690). The class's link is `\href{URL}{\url{URL}}`, the URL linked to itself:
@@ -929,4 +936,17 @@ fn take_institutes(body: &Tokens) -> (Tokens, Vec<Token>) {
     at += 1;
   }
   (Tokens::new(names), institutes)
+}
+
+/// Whether digested material is character boxes alone, however grouped.
+fn sets_characters_alone(item: &Digested) -> bool {
+  match item.data() {
+    DigestedData::TBox(_) | DigestedData::Comment(_) => true,
+    DigestedData::List(list) => list
+      .borrow()
+      .unlist_ref()
+      .iter()
+      .all(|item| sets_characters_alone(item)),
+    _ => false,
+  }
 }

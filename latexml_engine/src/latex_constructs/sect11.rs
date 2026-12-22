@@ -61,6 +61,8 @@ pub(crate) fn load() -> Result<()> {
   // Perl L3847-3848: disappear in tex=/content-tex unless outside DUAL_BRANCH.
   // Empty reversion: \label contributes no visible content to tex= attributes.
   reversion => "",
+  // The name the document calls it by, for a diagnostic of its argument (`Parameter::digest`).
+  alias => "\\label",
   // A label makes no box: TeX's `\label` is a `\write` (latex.ltx `\label`, `\protected@write\@auxout`), a whatsit of
   // no width. Perl gives the constructor no sizer, so it is measured by its key's text (Whatsit.pm:253-265): every box
   // holding one was that much wider than TeX's, and a sub-float holding only a `\label` a panel of the key's width —

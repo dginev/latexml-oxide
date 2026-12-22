@@ -627,7 +627,9 @@ LoadDefinitions!({
   DefMacro!("\\supereject", "\\par\\lx@newpage");
   Let!("\\newpage", "\\eject");
   Let!("\\end", "\\lx@end@document");
-  Let!("\\bye", "\\lx@end@document");
+  // plain.tex:724 `\outer\def\bye{\par\vfill\supereject\end}`: a macro, so a paper's `\toks2=\expandafter{\bye}` holds
+  // its body (math0605420, math9909119); ours is the `\end` alone, which ends the paragraph (KNOWN_PERL_ERRORS #1521).
+  DefMacro!("\\bye", "\\lx@end@document", outer => true);
 
   //======================================================================
   // Perl: plain_constructs.pool.ltxml L293-317 — font commands
