@@ -1,0 +1,24 @@
+% The label is written at its \bibitem, out of the citing command's group: that group's \& (apa-uiuc.sty:255
+% \def\&{and}) prints in that citation alone, and an unprotected \citeauthoryear it redefines keeps the key's "?".
+% witness: cs0402032, cs0502034 (37 false `bibcite:label` warnings)
+% pdflatex: 0 `!`; "Cooper and Doe, 1992; (Cooper & Doe, 1992); Cooper and Doe, 1992; Smith, 2017"
+% expect:  0 errors, 0 warnings; the last "?"
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<bibrefphrase>Cooper and Doe, 1992</bibrefphrase>`
+% row:     count 1 `<bibrefphrase>Cooper &amp; Doe, 1992</bibrefphrase>`
+% row:     has `</bibref>; ?.</p>`
+\documentclass{article}
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\def\citeauthoryear#1#2{#1, #2}
+\def\citeN#1{{\def\&{and}\def\citeauthoryear##1##2{##1, ##2}\getlabel{#1}}}
+\begin{document}
+\citeN{a}; (\getlabel{a}); \citeN{a}; \citeN{b}.
+\begin{thebibliography}{9}
+\bibitem[\protect\citeauthoryear{Cooper \& Doe}{1992}]{a} F.
+\bibitem[\citeauthoryear{Smith}{2017}]{b} F.
+\end{thebibliography}
+\end{document}

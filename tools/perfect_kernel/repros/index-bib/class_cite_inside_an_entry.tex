@@ -1,0 +1,23 @@
+% The first \b@<key> asked for stands in an entry: the entries before it confirm their labels as those after it do.
+% witness: 1103.4778
+% pdflatex: 0 `!`; "Second, see Smith17 and Poe11"
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Second, see <bibref bibrefs="a" separator="," show="phrase1" yyseparator=","> <bibrefphrase>Smith17</bibrefphrase> </bibref> and <bibref bibrefs="c" separator="," show="phrase1" yyseparator=","> <bibrefphrase>Poe11</bibrefphrase> </bibref>.`
+\documentclass{article}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+A \cite{a}.
+\begin{thebibliography}{}
+\bibitem[Smith17]{a} First.
+\bibitem[Jones15]{b} Second, see \getlabel{a} and \getlabel{c}.
+\bibitem[Poe11]{c} Third.
+\end{thebibliography}
+\end{document}

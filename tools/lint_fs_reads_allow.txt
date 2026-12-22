@@ -107,6 +107,8 @@ latexml_engine/src/dump_paths.rs:1:let data = std::fs::read(path).ok()?;  # own 
 latexml_engine/src/embedded_dumps.rs:1:if let Ok(disk_text) = std::fs::read_to_string(&cache_path)  # own behalf: the engine dump cache
 latexml_engine/src/latex.rs:1:&& Path::new(p).is_file()  # own behalf: the LaTeX dump
 latexml_engine/src/latex.rs:1:dev.is_dir() && crate::dump_paths::resolve_versioned_in_dir(dev, "latex", prefer).is_some()  # own behalf: the LaTeX dump
+latexml_engine/src/latex_constructs/bibcite_store.rs:1:let bytes = readable.then(|| std::fs::read(path).ok()).flatten()?;  # row 9: find_file's judged answer or the main source, read_allowed on the name before it opens
+latexml_engine/src/latex_constructs/bibcite_store.rs:1:let readable = pathname::read_allowed(path) && std::path::Path::new(path).is_file();  # row 9: find_file's judged answer or the main source, read_allowed on the name before it opens
 latexml_engine/src/latex_constructs_rust_only.rs:1:.is_some_and(|path| vfs_exists(&path) || std::path::Path::new(&path).is_file())  # row 9: find_file's judged answer (filecontents target test)
 latexml_engine/src/lua_bridge.rs:1:if !source_dir.is_empty() && std::path::Path::new(&source_dir).is_dir() {  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)
 latexml_engine/src/lua_bridge.rs:1:if !std::path::Path::new(&source_dir).is_dir()  # own behalf: the Lua prelude file it writes in its own temp directory; the source directory test (row 23)

@@ -1,0 +1,20 @@
+% Under natbib a record has natbib's own shape (natbib.sty:822 \NAT@wrout), which nothing here reads: no change.
+% pdflatex: 0 `!`; "(Smith, 2017); 12017Smith", the raw record's four pieces
+% expect:  0 errors, 1 warning, "?" for \getlabel as before
+% status:  GREEN (no-regression)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<bibref `
+% row:     count 1 `<text font="bold">?</text>`
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+A \citep{a}; \getlabel{a}.
+\begin{thebibliography}{}\bibitem[Smith(2017)]{a} First.\end{thebibliography}
+\end{document}

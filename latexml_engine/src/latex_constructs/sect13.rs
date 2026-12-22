@@ -2011,6 +2011,7 @@ pub(crate) fn load() -> Result<()> {
   //======================================================================
   def_macro_noop("\\bibdata{}")?;
   def_macro_noop("\\bibcite{}{}")?;
+  Let!("\\lx@kernel@bibcite", "\\bibcite");
   def_macro_noop("\\citation{}")?;
   def_macro_noop("\\contentsline{}{}{}")?;
   // latex.ltx `\newlabel` (`\@newl@bel r`): `\global\@namedef{r@<name>}{<value>}`, the record an `.aux` file gives a

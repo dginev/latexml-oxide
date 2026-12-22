@@ -1,0 +1,40 @@
+% Two lists whose heads of one key disagree: a version macro or a switch decides which of them TeX runs, so the key keeps
+% "?" (a label against a label, or against a number), as a head does that stands in a switch's branch or a macro's
+% argument alone that may not run. Where the heads agree the key is filled.
+% witness: 1304.1996 (a second list in \aiversion{...}, which prints nothing: 12 wrong labels), cs0501032 (\ifConf)
+% pdflatex: 0 `!`; "Smith et al. 17; 1; S16; 3; Late17; ?; Full18; ?"
+% expect:  0 errors, 0 warnings; "?; ?; S16; 3; ?; ?; Full18; ?" (one Info)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ?; ?; <bibref bibrefs="agree" separator="," show="phrase1" yyseparator=","> <bibrefphrase>S16</bibrefphrase> </bibref>; <bibref bibrefs="number" separator="," yyseparator=","/>; ?; ?; <bibref bibrefs="full" separator="," show="phrase1" yyseparator=","> <bibrefphrase>Full18</bibrefphrase> </bibref>; ?.</p>`
+\documentclass{article}
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\newcommand\lv[1]{#1}\newcommand\sv[1]{}
+\newif\iflong \newif\ifshort \shorttrue
+\newcommand\inlong[1]{\iflong#1\fi}
+\begin{document}
+A \getlabel{label}; \getlabel{mixed}; \getlabel{agree}; \getlabel{number}; \getlabel{branch}; \getlabel{sv};
+\getlabel{full}; \getlabel{long}.
+\lv{\begin{thebibliography}{9}
+\bibitem[Smith et al. 17]{label} F.
+\bibitem{mixed} F.
+\bibitem[S16]{agree} F.
+\bibitem{other} F.
+\bibitem{number} F.
+\iflong\bibitem[Early17]{branch} F.\else\bibitem[Late17]{branch} F.\fi
+\end{thebibliography}}
+\sv{\begin{thebibliography}{9}
+\bibitem[Smith, Doe, and Poe 17]{label} F.
+\bibitem[M16]{mixed} F.
+\bibitem[S16]{agree} F.
+\bibitem{number} F.
+\bibitem[Only]{sv} F.
+\end{thebibliography}}
+\ifshort\begin{thebibliography}{9}
+\bibitem[Full18]{full} F.
+\inlong{\bibitem[Long19]{long} F.}
+\end{thebibliography}\fi
+\end{document}

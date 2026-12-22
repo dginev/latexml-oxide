@@ -1,0 +1,22 @@
+% OmniBus's \bibitem wraps the kernel's and loads natbib at a [\protect\citeauthoryear...] label (omnibus_cls.rs), after
+% the citations: tlp.cls's \citeN prints the label, and natbib's own entries leave no false Warning.
+% witness: cs0511055, cs0307022
+% pdflatex: 0 `!`; "Smith (2017)"
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bibrefphrase>Smith (2017)</bibrefphrase>`
+\begin{filecontents*}{tlp.cls}
+\ProvidesClass{tlp}\LoadClass{article}
+\def\citeauthoryear#1#2#3{#2 #3}
+\def\citeN#1{{\def\citeauthoryear##1##2##3{##1 (##3)}\@ifundefined{b@#1}{{\bf ?}\@warning{Citation `#1' undefined}}%
+  {\csname b@#1\endcsname}}}
+\end{filecontents*}
+\documentclass{tlp}
+\begin{document}
+A \citeN{a}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{2017}]{a} First.
+\end{thebibliography}
+\end{document}

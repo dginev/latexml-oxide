@@ -633,7 +633,7 @@ LoadDefinitions!({
   // non-character token that is not `\endcsname` ends it with "Missing \endcsname inserted" and is read again, so a
   // `\fi` in the name no longer loops (witnesses 1912.08447, 2008.11631, 2406.19914; OD #1260, KPE #1414).
   DefConditional!("\\ifcsname CSName", sub[(t)] {
-    has_meaning(&t)
+    has_meaning(&t) || crate::latex_constructs::bibcite_defines(&t)?
   });
 
   // \iffontchar <font><charcode> — eTeX (etex_man §3.7): true iff the

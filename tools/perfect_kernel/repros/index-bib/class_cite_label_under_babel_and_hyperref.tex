@@ -1,0 +1,24 @@
+% hyperref's and babel's \bibcite read LaTeX's records too (babel.sty:3674 \bbl@bibcite); the label's active `"` and
+% `~` (babel's shorthands) are the document's.
+% witness: 1111.1102, cs0502034 ("et~al" under english)
+% pdflatex: 0 `!`; "Mueller et al. (2017)" with u-umlaut
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bibrefphrase>Müller et`
+% row:     count 1 `<bibrefphrase>2017</bibrefphrase>`
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{hyperref}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+A \getauthor{a} (\getyear{a}).
+\begin{thebibliography}{}\bibitem[\protect\citeauthoryear{M"uller et~al.}{2017}]{a} First.\end{thebibliography}
+\end{document}

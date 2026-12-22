@@ -1,0 +1,34 @@
+% A label whose expansion reads a counter is written with the counter's value at the \bibitem, which is not known at the
+% citation: "?". A text command (\i, \ss), a font or a tie in a label reads none, and a \protect'ed counter prints its
+% value where the citation stands.
+% pdflatex: 0 `!`; "N1; 1.a; Rii; Nc; Nmany; N5; N0; García & Weiß 08a; Doe et al. 17"
+% expect:  0 errors, 0 warnings; "?" for the first six (one Info)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ?; ?; ?; ?; ?; ?; <bibref bibrefs="late" separator="," show="phrase1" yyseparator=","> <bibrefphrase>N0</bibrefphrase> </bibref>;`
+% row:     count 1 `<bibrefphrase>García &amp; Weiß 08a</bibrefphrase>`
+% row:     count 1 `<bibrefphrase>Doe <text font="italic">et al.</text> 17</bibrefphrase>`
+\documentclass{article}
+\newcounter{bb}
+\newcommand\natexlab[1]{#1}
+\newcommand\size{\ifnum\value{bb}>3 many\else few\fi}
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\begin{document}
+A \getlabel{the}; \getlabel{section}; \getlabel{roman}; \getlabel{alph}; \getlabel{if}; \getlabel{name};
+\getlabel{late}; \getlabel{text}; \getlabel{font}.
+\section{One}
+\begin{thebibliography}{9}
+\stepcounter{bb}\bibitem[N\thebb]{the} F.
+\bibitem[\thesection.a]{section} F.
+\stepcounter{bb}\bibitem[R\romannumeral\value{bb}]{roman} F.
+\stepcounter{bb}\bibitem[N\alph{bb}]{alph} F.
+\stepcounter{bb}\bibitem[N\size]{if} F.
+\stepcounter{bb}\bibitem[N\csname thebb\endcsname]{name} F.
+\bibitem[N\protect\thebb]{late} F.
+\bibitem[Garc\'{\i}a \& Wei\ss{} 08\natexlab{a}]{text} F.
+\bibitem[Doe~\textit{et al.} 17]{font} F.
+\end{thebibliography}
+\end{document}

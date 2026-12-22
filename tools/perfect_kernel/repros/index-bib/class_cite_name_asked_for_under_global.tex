@@ -1,0 +1,16 @@
+% A document's own \global\expandafter\def\csname b@own\endcsname asks for the first \b@<key> with \global pending: the
+% labels are expanded under a local \protect, which stays LaTeX's own for the rest of the document.
+% pdflatex: 0 `!`; "Own; (Smith17); [(Smith17)]; (y)."
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A Own; <bibref bibrefs="a" separator="," show="phrase1" yyseparator=","> <bibrefphrase>(Smith17)</bibrefphrase> </bibref>; <cite class="ltx_citemacro_cite">[<bibref bibrefs="a" separator="," yyseparator=","/>]</cite>; (y).</p>`
+% row:     lacks `thebibliography`
+\documentclass{article}
+\DeclareRobustCommand\rob[1]{(#1)}
+\begin{document}
+\makeatletter\global\expandafter\def\csname b@own\endcsname{Own}%
+A \csname b@own\endcsname; \csname b@a\endcsname; \cite{a}; \edef\x{\rob{y}}\x.
+\begin{thebibliography}{}\bibitem[\protect\rob{Smith17}]{a} First.\end{thebibliography}
+\end{document}

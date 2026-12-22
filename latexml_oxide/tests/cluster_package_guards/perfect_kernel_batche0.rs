@@ -3484,6 +3484,13 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // tokens' catcodes 1/2 — TeX's own reading of a group's end, not a spelling; OXIDIZED_DESIGN_DIVERGENCES #1085)
   // (NEXT397 fix 1 +1: under `\documentstyle` the verb's delimited read keeps the line's end it crosses as a space token
   // of char 32, read by its catcode 10 — tex.web §347's end of line, not a spelling; cs9811025, astro-ph0207672)
+  // (BIBCITESTORE, new: the entries' heads are read ahead in source text TeX has not run, as its first run writes the
+  // `.aux` file, so a name there has no meaning yet; catcodes tell labels, keys and parameters)
+  // (BIBCITESTORE round 1, 23 -> 33: the source TeX skips, `\iffalse` as written, the environments it reads as text or
+  // drops, and the `\let` and `\newif` operands that open no conditional; a switch and `\fi` are told by meaning)
+  // (BIBCITESTORE round 2, 33 -> 36: the commands that read a counter are told by meaning, from a table of names; an
+  // active character is told by its catcode)
+  ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)

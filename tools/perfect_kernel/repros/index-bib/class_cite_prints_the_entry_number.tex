@@ -1,0 +1,23 @@
+% An unlabelled entry's record is its number (latex.ltx:17750-17751), which ws-ijqi.cls:327 \refcite prints and
+% jltp.cls:169 reads in a number scan; ours is a link the post-processor numbers.
+% witness: hep-ph0103281, hep-ph0107159, hep-th0212197, 1301.4533
+% pdflatex: 0 `!`; "Ref. 1,2; 12; x1", no undefined citation
+% Perl:    0 errors, "?" everywhere (KNOWN_PERL_ERRORS #1533); ours was Perl's
+% expect:  0 errors, 0 warnings; guard also bibref_show.rs::class_cites_print_the_entry_label
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Ref. <bibref bibrefs="a" separator="," yyseparator=","/>,<bibref bibrefs="b" separator="," yyseparator=","/>;`
+% row:     count 5 `<bibref `
+% row:     lacks `font="bold">?`
+\documentclass{article}
+\makeatletter\newcount\@tempcntc
+\def\refcite#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{,}\@ifundefined{b@\@citeb}{{\bf ?}}%
+  {\hbox{\csname b@\@citeb\endcsname}}}}
+\def\sortcite#1{\@for\@citeb:=#1\do{\@ifundefined{b@\@citeb}{{\bf ?}}%
+  {\setbox\z@\hbox{\global\@tempcntc0\csname b@\@citeb\endcsname\relax}\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+Ref. \refcite{a,b}; \sortcite{a,b}; $x^{\refcite{a}}$.
+\begin{thebibliography}{2}\bibitem{a} First.\bibitem{b} Second.\end{thebibliography}
+\end{document}

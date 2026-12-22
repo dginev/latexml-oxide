@@ -625,3 +625,56 @@ fn bib_xml_listing_is_sorted() {
     assert_eq!(listed(&html), want, "{name}: {html}");
   }
 }
+
+/// A class's own citation command prints the entry's label or number, linked: `\b@<key>` is filled from the entries'
+/// heads, and its phrase is the whole text, also where the entry has no refnum (1710.10044, hep-ph0103281).
+#[test]
+fn class_cites_print_the_entry_label() {
+  let rows = [
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/class_cite_prints_the_entry_label.tex"
+      ),
+      1,
+      r##"<p class="ltx_p">A <a href="#bib.bibx1" title="" class="ltx_ref">Smith and Doe</a> (<a href="#bib.bibx1" title="" class="ltx_ref">2017</a>); <a href="#bib.bibx2" title="" class="ltx_ref">Jones</a>; <a href="#bib.bibx1" title="" class="ltx_ref">Smith and Doe</a>; <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_cite">[<a href="#bib.bibx2" title="" class="ltx_ref">Jones</a>]</cite>; <span class="ltx_text ltx_font_bold">?</span>.</p>"##,
+    ),
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/class_cite_prints_the_entry_number.tex"
+      ),
+      0,
+      r##"<p class="ltx_p">Ref. <a href="#bib.bib1" title="" class="ltx_ref">1</a>,<a href="#bib.bib2" title="" class="ltx_ref">2</a>; <a href="#bib.bib1" title="" class="ltx_ref">1</a><a href="#bib.bib2" title="" class="ltx_ref">2</a>; <math id="p1.m1" class="ltx_Math" alttext="x^{\hbox{\@@bibref{}{a}{}{}}}" display="inline"><msup><mi>x</mi><mtext><a href="#bib.bib1" title="" class="ltx_ref">1</a></mtext></msup></math>.</p>"##,
+    ),
+  ];
+  for (tex, warnings, paragraph) in rows {
+    let (stderr, html) = convert_html(tex, &[]);
+    assert_eq!(
+      (error_count(&stderr), warning_count(&stderr)),
+      (0, warnings),
+      "{stderr}"
+    );
+    latexml::util::test::assert_element(&html, "p", &[r#"class="ltx_p""#], paragraph);
+  }
+}
+
+/// The two warnings of a class's own citation, by class: a label its `\bibitem` does not write, a head TeX never ran.
+#[test]
+fn class_cite_warnings_name_their_class() {
+  let (log, _) = latexml::util::test::convert_files_with(
+    include_str!(
+      "../../../tools/perfect_kernel/repros/index-bib/class_cite_label_no_entry_confirms.tex"
+    ),
+    &[],
+    None,
+  );
+  let warnings = |of: &str| log.matches(&format!("Warning:bibcite:{of}")).count();
+  assert_eq!(
+    (
+      warnings("label The label of \\bibitem{a}"),
+      warnings("no_entry \\bibitem{gone}"),
+      warning_count(&log)
+    ),
+    (1, 1, 2),
+    "{log}"
+  );
+}

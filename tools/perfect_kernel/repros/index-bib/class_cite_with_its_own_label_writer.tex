@@ -1,0 +1,24 @@
+% A class whose \bibitem writes a record of its own shape, {author}{year} (pasj01.cls:1619-1645), keeps "?": the
+% label as LaTeX writes it would hand its two-argument reader (:1740-1756) the wrong pieces.
+% witness: 2311.01721, 1108.5982, 1201.5075; mnras_cite.sty:37's \bibitem[A<Y>] alike (0806.2232)
+% pdflatex: 0 `!`; "Smith (2017)"
+% expect:  0 errors, 1 warning: today's "?" (row BIBCITEWRITER)
+% status:  GREEN (the shape test's boundary)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `A <text font="bold">?</text>.`
+% row:     lacks `<bibref`
+\documentclass{article}
+\makeatletter
+\def\bibitem{\@ifnextchar[\@lbibitem\@bibitem}
+\def\@lbibitem[#1]{\@parse#1()\@nil\@writelabel}
+\def\@parse#1(#2)#3\@nil{\def\@author{#1}\def\@year{#2}}
+\def\@writelabel#1{\immediate\write\@auxout{\string\bibcite{#1}{{\@author}{\@year}}}\item[]}
+\def\citet#1{\@ifundefined{b@#1}{{\bf ?}\@warning{Citation `#1' undefined}}%
+  {\expandafter\expandafter\expandafter\print\csname b@#1\endcsname}}
+\def\print#1#2{#1 (#2)}
+\makeatother
+\begin{document}
+A \citet{a}.
+\begin{thebibliography}{}\bibitem[Smith(2017)]{a} First.\end{thebibliography}
+\end{document}

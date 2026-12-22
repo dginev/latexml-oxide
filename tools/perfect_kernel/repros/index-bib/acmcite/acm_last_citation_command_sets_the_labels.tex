@@ -3,8 +3,8 @@
 %          `\citeauthoryear`, so the `.bbl`'s labels take the form of the LAST one before the bibliography.
 %          pdflatex (two runs, acmcite.cls beside): 0 errors, labels "[Smith et al. 2012]", "[Doe 1999]"
 % engines: rust INTREGFIX3 / REGFIXF round 1 "[Smith, Jones, and Brown]", "[Doe]" (the first command's form)
-% expect:  0 errors, 1 warning (the raw `\citeA` before its `\bibitem`: "Citation `a' on page 1 undefined", as
-%          pdflatex's first pass); the labels "Smith et al. 2012", "Doe 1999"
+% expect:  0 errors, 0 warnings (the raw `\citeA` prints "Smith, Jones, and Brown", as pdflatex's second run); the
+%          labels "Smith et al. 2012", "Doe 1999"
 % status:  RED (REGFIXF round 1) -> GREEN (REGFIXF round 2); guard
 %          perfect_kernel_batchregfixf::refused_cite_redefines_a_defined_label_macro
 % preload: ar5iv.sty

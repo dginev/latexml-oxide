@@ -1,0 +1,31 @@
+% A class's own citation command reads \b@<key>, which TeX's second run has from the .aux file's \bibcite records
+% (latex.ltx:17746-17752): aaai18.sty:188-206 \citeauthor, \citeyear. In a title, a caption and a cell too.
+% witness: 1710.10044 (28 "?"), 0906.3215, 0907.1815, 1912.01496
+% pdflatex: 0 `!`; "Smith and Doe (2017); Jones; Smith and Doe; [Jones, 2015]; ?.", one undefined citation
+% Perl:    0 errors; "?" everywhere (KNOWN_PERL_ERRORS #1533); ours was Perl's
+% expect:  0 errors, 1 warning (nokey); guard also bibref_show.rs::class_cites_print_the_entry_label
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 1
+% row:     has `A <bibref bibrefs="a" separator="," show="phrase1" yyseparator=","> <bibrefphrase>Smith and Doe</bibrefphrase> </bibref> (<bibref bibrefs="a" separator="," show="phrase1" yyseparator=","> <bibrefphrase>2017</bibrefphrase> </bibref>);`
+% row:     count 4 `<bibrefphrase>Smith and Doe</bibrefphrase>`
+% row:     count 3 `<bibrefphrase>Jones</bibrefphrase>`
+% row:     count 1 `<text font="bold">?</text>`
+\documentclass{article}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\def\citeauthoryear#1#2{#1, #2}
+\begin{document}
+\section{On \protect\getauthor{a}}
+A \getauthor{a} (\getyear{a}); \getauthor{b,a}; \cite{b}; \getauthor{nokey}.
+\begin{figure}X\caption{After \protect\getauthor{b}.}\end{figure}
+\begin{tabular}{l|l}\getauthor{a}&\getyear{b}\end{tabular}
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Smith and Doe}{2017}]{a} First.
+\bibitem[\protect\citeauthoryear{Jones}{2015}]{b} Second.
+\end{thebibliography}
+\end{document}

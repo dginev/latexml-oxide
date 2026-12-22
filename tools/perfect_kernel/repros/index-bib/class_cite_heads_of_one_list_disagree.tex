@@ -1,0 +1,29 @@
+% Two heads of one key in one list, the second in text TeX skips or prints in a way the scan does not know: an environment
+% that hides its body, \verb, a delimited argument that is dropped, a switch made after the citation. The key keeps "?".
+% pdflatex: 0 `!`; "New17; New18; New19; Long; S16"
+% expect:  0 errors, 0 warnings; "?; ?; ?; ?; S16" (one Info)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ?; ?; ?; ?; <bibref bibrefs="same" separator="," show="phrase1" yyseparator=","> <bibrefphrase>S16</bibrefphrase> </bibref>.</p>`
+\documentclass{article}
+\usepackage{verbatim}
+\newenvironment{hide}{\comment}{\endcomment}
+\long\def\skipit#1\endskip{}
+\makeatletter
+\newcommand\getlabel[1]{\@ifundefined{b@#1}{?}{\csname b@#1\endcsname}}
+\makeatother
+\begin{document}
+A \getlabel{env}; \getlabel{verb}; \getlabel{arg}; \getlabel{switch}; \getlabel{same}.
+\newif\iflong \longtrue
+\begin{thebibliography}{9}
+\bibitem[New17]{env} F.
+\begin{hide}
+\bibitem[Old]{env} F.
+\end{hide}
+\bibitem[New18]{verb} F. \verb|\bibitem[Old]{verb}|
+\bibitem[New19]{arg} F.\skipit \bibitem[Old]{arg} F.\endskip
+\iflong\bibitem[Long]{switch} F.\else\bibitem[Short]{switch} F.\fi
+\bibitem[S16]{same} F. \verb|\bibitem[S16]{same}|
+\end{thebibliography}
+\end{document}

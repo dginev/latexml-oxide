@@ -1827,6 +1827,11 @@ LoadDefinitions!({
     })
   });
   Let!("\\bibitem", "\\lx@nat@bibitem");
+  assign_value(
+    latexml_engine::latex_constructs::BIBITEM_OWN_RECORDS,
+    true,
+    Some(Scope::Global),
+  );
 
   // RawTeX for citeauthoryear, astroncite, citename, harvarditem, NAT@ifcmd etc.
   RawTeX!(

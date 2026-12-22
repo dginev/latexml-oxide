@@ -1,0 +1,15 @@
+% A line's end in \@ifundefined's name is a space, as in \csname's.
+% witness: 0802.2598 (a \refcite key broken across two lines: "Ref. ?29")
+% pdflatex: 0 `!`; "DEF UNDEF"
+% Perl:    0 errors; "UNDEF UNDEF" (KNOWN_PERL_ERRORS #1537)
+% expect:  0 errors, 0 warnings
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>DEF UNDEF</p>`
+\documentclass{article}
+\begin{document}
+\makeatletter\@namedef{x y}{ok}\@ifundefined{x
+y}{UNDEF}{DEF} \@ifundefined{x
+z}{UNDEF}{DEF}
+\end{document}

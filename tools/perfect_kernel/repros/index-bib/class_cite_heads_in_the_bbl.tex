@@ -1,0 +1,32 @@
+% The heads of <jobname>.bbl, which \bibliography reads: a comment ends no label and hides no entry, a label's braces
+% hold its brackets, and alpha.bst's \etalchar, defined in the .bbl alone, leaves its entry's "?" (no Error).
+% witness: 1106.2652 (alpha labels), 1103.4778
+% pdflatex: 0 `!`; "Smith [and] Doe; Jones15; ABC+99; ?"
+% expect:  0 errors, 2 warnings (e: a residual; old: as pdflatex)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 `<bibrefphrase>Smith [and] Doe</bibrefphrase>`
+% row:     count 1 `<bibrefphrase>Jones15</bibrefphrase>`
+% row:     count 2 `<text font="bold">?</text>`
+\begin{filecontents*}{\jobname.bbl}
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{ABC}
+\bibitem[{Smith [and] Doe}]{a} First.
+\bibitem[Jones15]% the key follows
+ {b} Second.
+\bibitem[ABC{\etalchar{+}}99]{e} Third.
+% \bibitem[Old99]{old} Gone.
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\getauthor{\def\citeauthoryear##1##2{##1}\getlabel}
+\def\getyear{\def\citeauthoryear##1##2{##2}\getlabel}
+\def\getlabel#1{\def\sep{}\@for\@citeb:=#1\do{\sep\def\sep{; }\@ifundefined{b@\@citeb}{{\bf ?}\@warning
+  {Citation `\@citeb' undefined}}{\csname b@\@citeb\endcsname}}}
+\makeatother
+\begin{document}
+A \getlabel{a}; \getlabel{b}; \getlabel{e}; \getlabel{old}.
+\bibliographystyle{alpha}\bibliography{refs}
+\end{document}
