@@ -12,22 +12,17 @@ fn dim_to_px(d: Dimension) -> f64 {
   (d.value_of() as f64 / 65536.0) * (dpi / 72.27)
 }
 
-/// Helper: read an xy register as dimension
-fn xy_reg_dim(name: &str) -> Dimension {
-  match lookup_register(name, Vec::new()) {
-    Ok(Some(RegisterValue::Dimension(d))) => d,
-    Ok(Some(RegisterValue::Number(n))) => Dimension::new(n.value_of()),
-    _ => Dimension::new(0),
-  }
+/// Helper: read an xy register as dimension; an unknown name warns, as in Perl's `LookupRegister` (Package.pm:1360-1369)
+fn xy_reg_dim(name: &str) -> Dimension { Dimension::new(LookupRegister!(name).value_of()) }
+
+/// Helper: read a numbered `\dimen` register (Perl: `LookupRegister('\dimen', n)`)
+fn xy_dimen(n: i64) -> Dimension {
+  let index = vec![ArgWrap::Number(Number::new(n))];
+  Dimension::new(LookupRegister!("\\dimen", index).value_of())
 }
 
 /// Helper: read an xy register as number
-fn xy_reg_num(name: &str) -> i64 {
-  match lookup_register(name, Vec::new()) {
-    Ok(Some(RegisterValue::Number(n))) => n.value_of(),
-    _ => 0,
-  }
-}
+fn xy_reg_num(name: &str) -> i64 { LookupRegister!(name).value_of() }
 
 /// Helper: read a macro's expansion as a string
 fn macro_string(cs: &str) -> String {
@@ -870,8 +865,9 @@ LoadDefinitions!({
   // \lx@xy@shavespline — trim spline endpoints (Perl L694-719)
   DefPrimitive!("\\lx@xy@shavespline", {
     let pt = 65536i64; // 1pt in sp
-    let a_sp = xy_reg_dim("\\dimen5").value_of();
-    let b_sp = xy_reg_dim("\\dimen7").value_of();
+    // `\readsplineparams@` (xycurve.tex:991) leaves the visible range there; witness 2006.01613
+    let a_sp = xy_dimen(5).value_of();
+    let b_sp = xy_dimen(7).value_of();
     let a = a_sp as f64 / pt as f64;
     let b = b_sp as f64 / pt as f64;
     if a != 0.0 || b != 0.0 {

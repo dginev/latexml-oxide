@@ -54,7 +54,7 @@
             <svg:path d="M 0 0 A 13.84 13.84 45 0 0 -3.86 6.37" fill="none" stroke="#000000"/>
             <svg:path d="M 0 0 A 13.84 13.84 45 0 1 -7.19 1.96" fill="none" stroke="#000000"/>
           </svg:g>
-          <svg:path d="M 0 0 C 15.379748800342899 -35.95924614969256 39.289238806893856 -64.86319730237953 71.7284277924796 -86.71181123088765" fill="none" stroke="#000000"/>
+          <svg:path d="M 3.4314223274050435 -7.608534307652726 C 17.141867627473363 -36.47458657232643 36.67094292804976 -60.52783899028815 62.01860600196096 -79.76824933436463" fill="none" stroke="#000000"/>
           <svg:path d="M 9.629189003152241 -5.811345813118341 L 9.655264282648835 -5.878064746890999" fill="none" stroke="#000000"/>
           <svg:g transform="translate(54.95,0) translate(0,-33.21)">
             <svg:path d="M 0 0 A 13.84 13.84 45 0 0 -4.49 5.95" fill="none" stroke="#000000"/>
@@ -73,7 +73,7 @@
             <svg:path d="M 0 0 A 13.84 13.84 45 0 0 -4.87 5.64" fill="none" stroke="#000000"/>
             <svg:path d="M 0 0 A 13.84 13.84 45 0 1 -7.42 0.73" fill="none" stroke="#000000"/>
           </svg:g>
-          <svg:path d="M 0 0 C 51.27297276462182 -3.851434906373236 99.35745612968296 -18.303389369130084 144.25345009518344 -43.355905615443824" fill="none" stroke="#000000"/>
+          <svg:path d="M 9.613564949040923 -0.8501596795221046 C 53.38211450171665 -5.308209043560606 94.79050288577125 -17.61282729099644 133.83877232837796 -37.764035535416234" fill="none" stroke="#000000"/>
           <svg:g transform="translate(42.84,0) translate(0,-43.36) translate(4.15,0) translate(0,-3.46)">
             <svg:foreignObject height="11.53" overflow="visible" style="--ltx-fo-width:3.58em;--ltx-fo-height:0.68em;--ltx-fo-depth:0.15em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="49.48"><Math mode="inline" tex="\textstyle{X\times_{Z}Y}" text="X * _ Z Y" xml:id="p2.pic1.m5">
                 <XMath>
