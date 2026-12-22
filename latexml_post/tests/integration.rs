@@ -636,8 +636,8 @@ fn panel_grid_start_tags(xml: &str) -> Vec<String> {
 /// 2026-10-22 and 2026-10-23, grid study option (a); OD #1190): a float's `panelcols`/`panelline`/`panelfill` on its
 /// own element (`--ltx-panel-cols`, `--ltx-panel-line`, `--ltx-panel-fill`, inherited by the flex rows and cells the
 /// para stylesheet builds in it), a panel's `panelwidth` on the
-/// `div.ltx_flex_cell` holding it (`--ltx-panel-width`), the class `ltx_panels_gallery` on the float as every class is;
-/// the flex markup is otherwise the same, and a panel's own element gets no style from them. Guard
+/// `div.ltx_flex_cell` holding it and on its own element (`--ltx-panel-width`, FIGURE_MODEL.md section 4), once each, the
+/// class `ltx_panels_gallery` on the float as every class is; the flex markup is otherwise the same. Guard
 /// `perfect_kernel_batch79c` (the XML side).
 #[test]
 fn panel_grid_markup_reaches_the_html_as_custom_properties() {
@@ -658,12 +658,12 @@ fn panel_grid_markup_reaches_the_html_as_custom_properties() {
        style=\"--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-fill:0.9;\">",
     "<div class=\"ltx_flex_figure\">",
     "<div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\">",
-    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
+    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-panel-width:0.45;--ltx-bg-color:black;display:inline-block;\">",
     "<div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\">",
-    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
+    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-panel-width:0.45;--ltx-bg-color:black;display:inline-block;\">",
     "<div class=\"ltx_flex_break\">",
     "<div class=\"ltx_flex_cell ltx_flex_size_1\" style=\"--ltx-panel-width:0.9;\">",
-    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:310.5pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
+    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:310.5pt;height:28.5pt;--ltx-panel-width:0.9;--ltx-bg-color:black;display:inline-block;\">",
   ],);
 }
 
@@ -688,7 +688,7 @@ fn panel_grid_markup_states_only_numbers() {
     "<div class=\"ltx_flex_cell ltx_flex_size_2\">",
     "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
     "<div class=\"ltx_flex_cell ltx_flex_size_2\" style=\"--ltx-panel-width:0.45;\">",
-    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-bg-color:black;display:inline-block;\">",
+    "<span class=\"ltx_rule ltx_figure_panel\" style=\"width:155.3pt;height:28.5pt;--ltx-panel-width:0.45;--ltx-bg-color:black;display:inline-block;\">",
   ],);
 }
 

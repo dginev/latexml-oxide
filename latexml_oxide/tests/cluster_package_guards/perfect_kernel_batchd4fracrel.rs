@@ -387,3 +387,112 @@ fn a_box_holding_only_a_transform_states_its_declared_width() {
   assert_eq!(fractions(&xml), expected);
   assert_eq!(counted(&log), counted_lines(0, 10), "{log}");
 }
+
+/// Every start tag of a float, flex cell or image, and every one with a panel width, in document order: its element,
+/// its class and its whole style.
+fn sized_tags(html: &str) -> Vec<String> {
+  let attribute = |tag: &str, name: &str| {
+    tag
+      .split_once(&format!(" {name}=\""))
+      .and_then(|(_, rest)| rest.split_once('"'))
+      .map(|(value, _)| value.to_string())
+      .unwrap_or_default()
+  };
+  html
+    .split('<')
+    .skip(1)
+    .filter_map(|rest| rest.split_once('>').map(|(tag, _)| tag))
+    .filter(|tag| {
+      tag.contains("--ltx-panel-width")
+        || ["ltx_figure", "ltx_table", "ltx_flex_cell", "ltx_graphics"]
+          .iter()
+          .any(|class| attribute(tag, "class").split(' ').any(|c| c == *class))
+    })
+    .map(|tag| {
+      let name = tag.split([' ', '/']).next().unwrap_or_default();
+      format!(
+        "{name}.{} {}",
+        attribute(tag, "class"),
+        attribute(tag, "style")
+      )
+    })
+    .collect()
+}
+
+/// SOLEFIG: the HTML states each sized thing's fraction on its own element, once, beside its flex cell's, from which
+/// LaTeXML.css sizes an image set directly in an outermost, not wrapped float (2401.16124, 2604.24457, 2205.11795).
+/// Red (MAIN1435): the property on the flex cells only.
+#[test]
+fn an_image_set_directly_in_a_float_states_its_width_in_the_html() {
+  if skip_without_mwe(&["example-image.pdf"]) {
+    return;
+  }
+  let (_, xml) = convert_clean(repro!(
+    "an_image_set_directly_in_a_float_states_its_width.tex"
+  ));
+  let html = super::svg_nested_picture::post_html(&xml);
+  assert_eq!(sized_tags(&html), SIZED_TAGS, "{html}");
+}
+
+/// The repro's floats, flex cells and images in order: half, 2cm, the pair, the tabular's, the resized, the table, the
+/// sub-floats, beside words, the natural size, the minipage, the wrap float. (No image is converted here, so each has
+/// the class of a missing one and no pixel size.)
+const SIZED_TAGS: &[&str] = &[
+  "figure.ltx_figure --ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.5;",
+  "figure.ltx_figure --ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.165;",
+  "figure.ltx_figure ltx_panels_gallery --ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.6;",
+  "div.ltx_flex_cell ltx_flex_size_2 --ltx-panel-width:0.3;",
+  "img.ltx_graphics ltx_centering ltx_figure_panel ltx_missing ltx_missing_image --ltx-panel-width:0.3;",
+  "div.ltx_flex_cell ltx_flex_size_2 --ltx-panel-width:0.3;",
+  "img.ltx_graphics ltx_centering ltx_figure_panel ltx_missing ltx_missing_image --ltx-panel-width:0.3;",
+  "figure.ltx_figure ",
+  "img.ltx_graphics ltx_missing ltx_missing_image ",
+  "figure.ltx_figure --ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_missing ltx_missing_image width:32.120em; height:24.090em;",
+  "figure.ltx_table --ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.4;",
+  "figure.ltx_figure ltx_panels_gallery --ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.9;",
+  "div.ltx_flex_cell ltx_flex_size_2 --ltx-panel-width:0.45;",
+  "figure.ltx_figure ltx_figure_panel ltx_align_center --ltx-panel-width:0.45;",
+  "img.ltx_graphics ltx_missing ltx_missing_image --ltx-panel-width:0.36;",
+  "div.ltx_flex_cell ltx_flex_size_2 --ltx-panel-width:0.45;",
+  "figure.ltx_figure ltx_figure_panel ltx_align_center --ltx-panel-width:0.45;",
+  "img.ltx_graphics ltx_missing ltx_missing_image --ltx-panel-width:0.36;",
+  "figure.ltx_figure ",
+  "img.ltx_graphics ltx_missing ltx_missing_image ",
+  "figure.ltx_figure --ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.931;width:32.120em; height:24.090em;",
+  "figure.ltx_figure ltx_minipage ltx_align_center ltx_align_middle --ltx-box-width:172.5pt;--ltx-panel-line:1;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_missing ltx_missing_image --ltx-panel-width:0.5;",
+  "figure.ltx_figure ltx_align_floatright --ltx-box-width:39%;--ltx-panel-line:0.4;--ltx-panel-column:34.5;",
+  "img.ltx_graphics ltx_missing ltx_missing_image --ltx-panel-width:1;",
+];
+
+/// LaTeXML.css applies that width under its own conditions only: the float's line and column stated, no float around it
+/// and no wrap float, no box width of its own (a float that is a `{0.5\linewidth}` minipage: a fraction of the line, not of
+/// the box), a screen wider than 40rem (a phone keeps today's sizes).
+#[test]
+fn the_stylesheet_sizes_an_image_set_directly_in_a_float() {
+  let css = include_str!("../../../latexml_post/resources/CSS/LaTeXML.css");
+  let block = css
+    .split_once("@supports (width: min(1%, 1rem)) {\n")
+    .and_then(|(_, rest)| rest.split_once("\n}\n"))
+    .map(|(block, _)| block);
+  assert_eq!(block, Some(SOLE_IMAGE_RULE));
+}
+
+const SOLE_IMAGE_RULE: &str = r#"  @media (width > 40rem) {
+    :is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
+      > .ltx_graphics[style*="--ltx-panel-width:"] {
+      width: min(var(--ltx-panel-width) * 100%,
+        var(--ltx-zoom, 1.5) * var(--ltx-panel-width) * var(--ltx-panel-line, 1) * var(--ltx-panel-column, 34.5) * var(--ltx-em, 1rem)) !important;
+      height: auto !important;
+      max-width: 100%;
+      max-height: none;
+      min-width: 0;
+      min-height: 0;
+      box-sizing: border-box;
+    }
+  }"#;

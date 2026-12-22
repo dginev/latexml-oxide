@@ -17473,9 +17473,10 @@ a matrix whose rows and columns mean something. Ours (79c), once `arrange_panels
 - **XSLT** (as #1190 left it): `base-styling` (LaTeXML-common.xsl) maps a float's `panelcols`/`panelline`/`panelfill`
   to `--ltx-panel-cols`/`--ltx-panel-line`/`--ltx-panel-fill` on its own element, inherited by the flex rows and cells inside (and present on a `tabular` matrix, which has none);
   `build_subfigure` (LaTeXML-para-xhtml.xsl) maps a panel's `panelwidth` to `--ltx-panel-width` on the
-  `div.ltx_flex_cell` holding it, the flex item it sizes. Each only for a numeric value, written as `number()` of it, never the attribute's text
-  (review rev79c finding 5: crafted XML cannot inject into `style`). The classes pass through as every class does. No
-  CSS rule reads them yet (the CSS is the goal-end item); the HTML is otherwise unchanged.
+  `div.ltx_flex_cell` holding it, the flex item it sizes, and `base-styling` any element's on the element itself. Each only for a numeric value, written as `number()` of it, never the attribute's text
+  (review rev79c finding 5: crafted XML cannot inject into `style`). The classes pass through as every class does. Of our
+  CSS only the rule for an image set directly in a float reads them (#1190; the rest is the goal-end item); the HTML is
+  otherwise unchanged.
 
 The grid study's oracle (453 multi-panel floats, the study's labels from the PDF rows, sub-captions, a `tabular` and
 text between rows): study matrix 42 — ours matrix 20 (10 of 11 `tabular` grids, 10 of 15 uniform uncaptioned grids),
@@ -25893,7 +25894,9 @@ the arrangement split from the words of its paragraph is a panel of its own and 
 **Retired** (R9, R10): `panelrows` (the lone inner float's re-entry guard now reads `panelcols`) and `panelspan`, from
 the engine, the schema (`LaTeXML-common.rnc` `Panel.attributes`, `PanelGrid.attributes`, its `.rng` and the runtime
 `LaTeXML.model`, edited to match: 154 elements lose `panelspan`, the 3 floats lose `panelrows`) and the XSLT
-(`--ltx-panel-rows`, `--ltx-panel-span`). No CSS reads `panelline` yet (batch CSS).
+(`--ltx-panel-rows`, `--ltx-panel-span`). LaTeXML.css reads `panelline` and
+`panelwidth` for an image set directly in an outermost, not wrapped float that states its column, above 40rem (SOLEFIG;
+the rest is batch CSS).
 **Perl behavior**: no grid markup at all (#887).
 **Guards** `perfect_kernel_batchd4fracrel::*` (repros `captions-floats/panel_width_*`: the exact things, the withheld
 and counted ones, a declared page with a `\psfig` row, what a transform sets, a graphic beside words),
