@@ -823,39 +823,32 @@ LoadDefinitions!({
           XyPathPart::Dim(x1), XyPathPart::Dim(y1),
         ]));
       }
-      // Double/triple offset curves (Perl L667-687)
+      // Double/triple offset curves (Perl L667-687, whose offsets' components cross the two lines: KNOWN_PERL_ERRORS #1527)
       if mult > 1 {
-        let sep = xy_reg_dim("\\xydashh@");
-        let sep = if mult == 2 { Dimension::new(sep.value_of() / 2) } else { sep };
-        // xy_linediff: perpendicular offset for line segments (Perl L642-649)
-        let linediff = |sep: Dimension, ax: Dimension, ay: Dimension, bx: Dimension, by: Dimension| -> (f64, f64) {
-          let diffx = (bx.value_of() - ax.value_of()) as f64;
-          let diffy = (by.value_of() - ay.value_of()) as f64;
-          let length = (diffx * diffx + diffy * diffy).sqrt();
-          if length == 0.0 { return (0.0, 0.0); }
-          let s = sep.value_of() as f64;
-          (s * diffy / length, s * diffx / length)
+        let sep = xy_reg_dim("\\xydashh@").value_of() as f64 * if mult == 2 { 0.5 } else { 1.0 };
+        // The left normal of a->b, `sep` long (Perl: xy_linediff, L642-649); None for a control point on its neighbour
+        let normal = |ax: Dimension, ay: Dimension, bx: Dimension, by: Dimension| -> Option<(f64, f64)> {
+          let dx = (bx.value_of() - ax.value_of()) as f64;
+          let dy = (by.value_of() - ay.value_of()) as f64;
+          let length = dx.hypot(dy);
+          (length != 0.0).then(|| (-sep * dy / length, sep * dx / length))
         };
-        let (dx0, dy0) = linediff(sep, x0, y0, lc, uc);
-        let (dx1, dy1) = linediff(sep, lc, uc, rc, dc);
-        let (dx2, dy2) = linediff(sep, rc, dc, x1, y1);
-        let dx1a = (dx0 + dx1) * 0.5; let dy1a = (dy0 + dy1) * 0.5;
-        let dx1b = (dx1 + dx2) * 0.5; let dy1b = (dy1 + dy2) * 0.5;
-        // Perl L677-687: offset dimension by sp-valued offset, then convert to px
-        let dp = |d: Dimension, off: f64| fmt2(dim_to_px(Dimension::new(d.value_of() - off as i64)));
-        // Upper offset curve
-        if !path.is_empty() { path.push(' '); }
-        path.push_str(&s!("M {} {} C {} {} {} {} {} {}",
-          dp(x0, -dy0), dp(y0, dx0),
-          dp(lc, -dx1a), dp(uc, -dy1a),
-          dp(rc, -dx1b), dp(dc, -dy1b),
-          dp(x1, dy2), dp(y1, -dx2)));
-        // Lower offset curve
-        path.push_str(&s!(" M {} {} C {} {} {} {} {} {}",
-          dp(x0, dy0), dp(y0, -dx0),
-          dp(lc, dx1a), dp(uc, dy1a),
-          dp(rc, dx1b), dp(dc, dy1b),
-          dp(x1, -dy2), dp(y1, dx2)));
+        let start = normal(x0, y0, lc, uc);
+        let middle = normal(lc, uc, rc, dc);
+        let end = normal(rc, dc, x1, y1);
+        let n0 = start.or(middle).or(end).unwrap_or_default();
+        let n2 = end.or(middle).or(start).unwrap_or_default();
+        let n1 = middle.unwrap_or(((n0.0 + n2.0) * 0.5, (n0.1 + n2.1) * 0.5));
+        let mean = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
+        let points = [(x0, y0, n0), (lc, uc, mean(n0, n1)), (rc, dc, mean(n1, n2)), (x1, y1, n2)];
+        for side in [1.0, -1.0] {
+          let [p0, p1, p2, p3] = points.map(|(x, y, (nx, ny))| {
+            let shift = |d: Dimension, n: f64| fmt2(dim_to_px(Dimension::new(d.value_of() + (side * n) as i64)));
+            s!("{} {}", shift(x, nx), shift(y, ny))
+          });
+          if !path.is_empty() { path.push(' '); }
+          path.push_str(&s!("M {p0} C {p1} {p2} {p3}"));
+        }
       }
       stored_map!("xy_path" => path, "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
         "width" => Dimension::new(0), "height" => Dimension::new(0), "depth" => Dimension::new(0))
