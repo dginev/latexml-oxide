@@ -199,10 +199,11 @@ fn pdf_token<'b>(bytes: &'b [u8], at: &mut usize) -> Option<&'b [u8]> {
     b @ (b'<' | b'>') if rest.get(1) == Some(b) => 2,
     b'<' => memchr::memchr(b'>', rest)? + 1,
     b'(' => {
+      const ESCAPE: u8 = b'\\';
       let (mut depth, mut len) = (0, 0);
       loop {
-        match rest.get(len)? {
-          b'\x5c' => len += 1, // a backslash and what it escapes
+        match *rest.get(len)? {
+          ESCAPE => len += 1, // with what it escapes
           b'(' => depth += 1,
           b')' => depth -= 1,
           _ => {},
