@@ -15,7 +15,7 @@ The output of this skill is a **classification**, not a fix. Only one verdict �
 GENUINE-RUST-ONLY, confirmed same-host — justifies code changes. Reach for the
 `perl-port` skill once you get there.
 
-## Golden rules (non-negotiable — violating these has burned us repeatedly)
+## Golden rules
 
 0. **An upstream `t/` golden is a spec only for the feature its test targets** (BM, the Bruce Miller Q&A 2026-11-05,
    Q1.3: "they are always snapshots; but with aspirations to be specifications"). A difference outside the tested

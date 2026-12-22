@@ -66,7 +66,7 @@ A cascade of failures on *basic* documents (article/book/itemize) that **pass at
 regression. libtest runs one process with one thread per test, so on this
 64-core/128-thread box `-j128` runs ~128 conversions whose *aggregate* RSS trips
 the fuse. The default cap **stays 4.5 GB** (a parallel one-paper-per-process
-fleet would OOM at 9 GB); the test harness raises it to 9 GB via
+fleet would OOM at 9 GB); the test harness raises it to at least 16 GB via
 `init_test_rss_cap()`. **Diagnosis:** re-run with `-- --test-threads=1`; a
 non-`<Math>` fixture failing is another tell a MathML change is innocent. For the
 true count use `cargo nextest run --workspace` (or, under libtest, `cargo test

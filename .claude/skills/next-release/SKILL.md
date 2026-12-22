@@ -124,7 +124,7 @@ curl -s -H "User-Agent: x" https://crates.io/api/v1/crates/<name> | grep -o '"ma
 ```
 
 ### 7. ar5iv-editor deploy → latexml.rs
-**Manual production cutover** ([[ar5iv-editor-deploy-latexml-rs]] — `release.sh --push`, box
+**Manual production cutover** (memory `reference_ar5iv_editor_deploy` — `release.sh --push`, box
 cutover via `ssh root@latexml.rs`). Do **not** automate this unattended.
 
 ## Future optimization — avoid the double build

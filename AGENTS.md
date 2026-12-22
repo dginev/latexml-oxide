@@ -87,8 +87,8 @@ tests, and checked-in documentation override remembered or imported context.
   iterating. A new `.tex`/`.xml` pair needs `cargo clean` once so compile-time
   discovery sees it. Judge suites by exit status and result summaries, not by
   grepping expected diagnostic fixtures.
-- Before publication, run the applicable full suite, nightly clippy with
-  `-D warnings`, and formatting. Do not claim a check that was not run.
+- Before publication, run the applicable full suite, clippy on the pinned toolchain
+  with `-D warnings`, and formatting. Do not claim a check that was not run.
 - Put durable state in its owning doc, reusable procedure in a skill, and only
   slow-changing preferences or recall hints in generated local memory. Update
   `docs/README.md` when adding, moving, or archiving documentation.

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Pre-commit reviewer for latexml-oxide, read-only on the repo. Reviews the staged/working-tree diff (or a named commit range) for correctness, Perl-parity fidelity, faux-fidelity risk (reordering, dropping or inventing visible content), rust-libxml DOM-surgery hazards, generalization (no package/class special-casing), guard-test rigor and doc accuracy; confirms suspected failures by running the prebuilt binaries on probes; returns ranked findings (severity, file:line, failure scenario, fix, evidence, class) and a SHIP/NO-SHIP verdict. Never edits, builds or runs cargo. Runs on Opus 5.6 at high effort.
+description: Pre-commit reviewer for latexml-oxide, read-only on the repo. Reviews the staged/working-tree diff (or a named commit range) for correctness, Perl-parity fidelity, faux-fidelity risk (reordering, dropping or inventing visible content), rust-libxml DOM-surgery hazards, generalization (no package/class special-casing), guard-test rigor and doc accuracy; confirms suspected failures by running the prebuilt binaries on probes; returns ranked findings (severity, file:line, failure scenario, fix, evidence, class) and a SHIP/NO-SHIP verdict. Never edits, builds or runs cargo.
 tools: Bash, Read, Grep, Glob
 model: claude-opus-5-6
 effort: high
