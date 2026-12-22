@@ -1,0 +1,35 @@
+% A horizontal or vertical `\dir{-}` is level. TeX's `\Droprule@` (xy.tex:1532) sets it as a `\vrule` between two corners
+%   0.4pt apart; `\lx@xy@droprule` strokes from the one corner to the other (Perl, xylatexml.tex.ltxml:280-293), so the
+%   line slants by its thickness. A rule without a length is not printed (tex.web §624); the stroke was a tick across it.
+%   A doubled line keeps its two places, a slanted, a dashed line and an arrow head stay as they were (last two pictures).
+% witness: 1512.07892, 1703.10793 (the wires and gate boxes of every Qcircuit)
+% oracle:  pdflatex 0 `!`; mutool trace: lines (0,0)-(78.74,0) and (0,0)-(0,78.74), nothing for the third
+% engines: rust MAIN1466 `M 0 -0.2767… L 78.7397… 0.2767…`, `M -0.2767… 0 L 0.2767… 78.7397…`, `M 0 -0.2767… L 0 0.2767…`;
+%          Perl alike, 0 errors
+% expect:  0 errors, 0 warnings; the paths below, in px of 1/100in
+% status:  RED (MAIN1466) -> GREEN (XYCIRPLACE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<svg:path d="M 0 0 L 78.73974318852048 0" fill="none" stroke="#000000"/>`
+% row:     has `<svg:path d="M 0 0 L 0 78.73974318852048" fill="none" stroke="#000000"/>`
+% row:     count 6 `<svg:path `
+% row:     count 1 `<svg:g transform="translate(0,1.38)"> <svg:path d="M 0 0 L 39.36987159426024 0"`
+% row:     count 1 `<svg:g transform="translate(0,-1.38)"> <svg:path d="M 0 0 L 39.36987159426024 0"`
+% row:     has `<svg:path d="M 0 0 L 78.73974318852048 39.36987159426024" fill="none" stroke="#000000"/>`
+% row:     has `<svg:path d="M 0 0 L 78.73974318852048 0" fill="none" stroke="#000000" stroke-dasharray="5"/>`
+% row:     lacks `0.27673578005007266`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\xy (0,0)*{};(20,0)*{} **\dir{-}\endxy
+
+\xy (0,0)*{};(0,20)*{} **\dir{-}\endxy
+
+\xy (0,0)*{};(0,0)*{} **\dir{-};(10,0)*{q}\endxy
+
+\xy (0,0)*{};(10,0)*{} **\dir{=}\endxy
+
+\xy (0,0)*{};(20,10)*{} **\dir{-}\endxy
+
+\xy (0,0)*{};(20,0)*{} **\dir{--}\endxy
+\end{document}

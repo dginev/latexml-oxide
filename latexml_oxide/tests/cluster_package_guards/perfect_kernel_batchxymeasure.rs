@@ -208,13 +208,11 @@ fn plain_matrix_after_fix_zero_keeps_its_sizes() {
                   </XMath>
                 </Math></svg:foreignObject>
             </svg:g>
-            <svg:path d="M 9.339996206986388 -0.27673578005007266 L 9.339996206986388 0.27673578005007266" fill="none" stroke="#000000"/>
             <svg:g transform="translate(42.55,0)">
               <svg:path d="M 0 0 A 13.84 13.84 45 0 0 -6.92 2.77" fill="none" stroke="#000000"/>
               <svg:path d="M 0 0 A 13.84 13.84 45 0 1 -6.92 -2.77" fill="none" stroke="#000000"/>
             </svg:g>
-            <svg:path d="M 9.339996206986388 -0.27673578005007266 L 42.548775425487754 0.27673578005007266" fill="none" stroke="#000000"/>
-            <svg:path d="M 42.548775425487754 -0.27673578005007266 L 42.548775425487754 0.27673578005007266" fill="none" stroke="#000000"/>
+            <svg:path d="M 9.339996206986388 0 L 42.548775425487754 0" fill="none" stroke="#000000"/>
             <svg:g transform="translate(42.55,0) translate(4.15,0) translate(0,-3.46)">
               <svg:foreignObject height="9.46" overflow="visible" style="--ltx-fo-width:0.81em;--ltx-fo-height:0.68em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="11.19"><Math mode="inline" tex="\textstyle{B}" text="B" xml:id="S0.Ex2.m1.pic1.m2">
                   <XMath xml:id="S0.Ex2.m1.pic1.m2.1">

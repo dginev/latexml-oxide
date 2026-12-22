@@ -1,0 +1,27 @@
+% `\xycircle<r>{}` draws a solid circle centred on the point it is dropped at. TeX's `\xycircle@i` (xycurve.tex:2473)
+%   puts the drawing r above the box's foot, and the line is chosen by `\circleSTYLE@`, the last argument
+%   (`\buildcircle@`, xycurve.tex:2563): `{}` and `{-}` are solid. Our `\lx@xy@buildcircle@` adds 5pt (`\xydashl@`) to
+%   the centre's height (xylatexml.tex.ltxml:733, "Apparent Weird offset???") and takes the line from the curves'
+%   `\xycrvdrop@`, whose default is a dot (xycurve.tex:893), so every circle is dotted.
+% witness: 1512.07892, 1703.10793 (`\targ` = `\xycircle<.4em>{}`, `\controlo` = `\xycircle<.19em>{}`), math0602047 (`{-}`)
+% oracle:  pdflatex 0 `!`; 20pt = 27.67px. `[all,pdf]`, mutool trace: circles 1 and 3 centre (0,0), radius 27.67, one
+%          solid line; circle 2 an ellipse, centre (0,0), radii 27.67 and 13.84
+% engines: rust MAIN1455 and Perl alike: centre (0,6.92), `stroke-dasharray="1 2"`; 0 errors
+% expect:  0 errors, 0 warnings; the ellipse's centre at (rx,ry) of the group moved by (-rx,-ry), no dashes
+% status:  RED (MAIN1455, MAIN1466) -> GREEN (XYCIRPLACE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<svg:g transform="translate(-27.67,0) translate(0,-27.67)">`
+% row:     count 2 `<svg:ellipse cx="27.67" cy="27.67" fill="none" rx="27.67" ry="27.67" stroke="#000000"/>`
+% row:     has `<svg:g transform="translate(-27.67,0) translate(0,-13.84)">`
+% row:     has `<svg:ellipse cx="27.67" cy="13.84" fill="none" rx="27.67" ry="13.84" stroke="#000000"/>`
+% row:     lacks `stroke-dasharray`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt,10pt>{} \endxy
+
+\xy (0,0)*{+};(10,10)*{};(-10,-10)*{};(0,0)*\xycircle<20pt>{-} \endxy
+\end{document}

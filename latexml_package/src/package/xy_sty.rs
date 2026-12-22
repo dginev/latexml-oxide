@@ -188,23 +188,9 @@ LoadDefinitions!({
   });
   } // end idempotency guard: \xyoption redefinition runs once per overlay
 
-  // At BeginDocument, also load xygraph.tex defensively if not already
-  // loaded — papers that use `\xygraph{...}` may have come in via
-  // `\usepackage[all,tips]{xy}` whose `\DeclareOption*` chain doesn't
-  // reliably reach `\xyoption{all}` in our binding's option pipeline.
-  // Witness 2311.05789.
-  //
-  // BUT only load if the user hasn't already defined `\graph`
-  // themselves — xygraph.tex L29 defines `\graph` as xy's diagram-
-  // node macro and would OVERWRITE a user's
-  // `\newcommand{\graph}{\mathcal{G}}` for graph-theory notation,
-  // turning subsequent `$\graph(A)$` math into xy-diagram parsing
-  // which trips text-mode `_` cascades. Witness 2308.07722
-  // (paper uses `\newcommand{\graph}{\mathcal{G}}` after
-  // `\usepackage{xy}` without graph option).
-  at_begin_document(TokenizeInternal!(
-    r"\@ifundefined{xygraph}{\@ifundefined{graph}{\xyoption{graph}}{}}{}"
-  ))?;
+  // `\graph` is xygraph.tex's name (L29), loaded by the graph feature alone, as in xy.tex: a document or a drawing
+  // program that defines or tests it keeps it free. Witnesses 2606.19003, 2308.07722; `\xygraph` with `[all,tips]`
+  // comes from `all` (`feature_files` above), 2311.05789.
 
   // \xywarning@, \xyerror@ (Perl L53-54)
   DefPrimitive!("\\xywarning@ {}", sub[(msg)] {
