@@ -1171,8 +1171,10 @@ jobs:
   # check instead (plus the external GitGuardian one). It always runs (the
   # workflow always triggers; `if: always()`), and passes iff every upstream
   # job either succeeded or was legitimately skipped — a real failure or
-  # cancellation fails it. Repointing branch protection to `CI success` is a
-  # repo-settings change that must land WITH this workflow.
+  # cancellation fails it. In a release's call (`full: true`) every job runs, so
+  # a skip fails it too: a release must not publish on a suite that did not run.
+  # Repointing branch protection to `CI success` is a repo-settings change that
+  # must land WITH this workflow.
   # The required check. `nightly-lint`/`nightly-test` are deliberately absent: they report, they do not block.
   ci-success:
     name: CI success
@@ -1182,13 +1184,23 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: verify no required job failed
+        # tools/check_workflows.py runs this on every result of every job.
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          FULL: ${{ inputs.full }}
         run: |
-          results='${{ needs.changes.result }} ${{ needs.lint.result }} ${{ needs.miri.result }} ${{ needs.notex.result }} ${{ needs.docs-guards.result }} ${{ needs.asan.result }} ${{ needs.test.result }} ${{ needs.cortex.result }} ${{ needs.macos-build.result }} ${{ needs.macos.result }}'
-          echo "upstream job results: $results"
-          for r in $results; do
-            case "$r" in
-              success|skipped) ;;
-              *) echo "::error::a required job did not pass (result: $r)"; exit 1 ;;
+          results="$(jq -r 'to_entries[] | "\(.key) \(.value.result)"' <<< "$NEEDS")"
+          echo "$results"
+          failed=0
+          while read -r job result; do
+            case "$FULL:$result:$job" in
+              *:success:*) ;;
+              # Off in a release by design: it runs for a docs-only diff alone, and a release runs the suite itself.
+              true:skipped:docs-guards) ;;
+              true:skipped:*) echo "::error::$job did not run, in a release's call (full: true)"; failed=1 ;;
+              *:skipped:*) ;;
+              *) echo "::error::a required job did not pass: $job (${result:-no result})"; failed=1 ;;
             esac
-          done
+          done <<< "$results"
+          [ "$failed" = 0 ] || exit 1
           echo "all required jobs passed or were legitimately skipped"

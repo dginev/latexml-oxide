@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Offline self-test for the scripts the release, compatibility and image workflows run: docker_pull_retry.sh,
-# texlive_compat.sh, release_binary.sh, container_smoke.sh (a fake `docker`, `gh` and TeX) and check_workflows.py.
+# texlive_compat.sh, release_binary.sh, release_assets.sh, container_smoke.sh (a fake `docker`, `gh` and TeX),
+# make_release.sh's tag check and check_workflows.py.
 # Their passing runs on real binaries, trees and images are the workflows' own.
 set -euo pipefail
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
@@ -86,6 +87,51 @@ cp -r "$T/release" "$T/bad"
 echo junk >> "$T/bad/$asset"
 expect 1 "does not match its .sha256" "binary: wrong sum" bash "$fetch" 1.2.3 x86_64-unknown-linux-gnu "$T/bad"
 
+# --- release_assets.sh: the publishing job's files, and each way they can be wrong.
+assets="$TOOLS/release_assets.sh"
+mkdir "$T/pub"
+for f in latexml-oxide-1.2.3-{x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu,aarch64-apple-darwin,x86_64-apple-darwin}.tar.gz \
+  latexml-oxide-1.2.3-x86_64-pc-windows-msvc.zip latexml-oxide_1.2.3-1_{amd64,arm64}.deb; do
+  echo "$f" > "$T/pub/$f"
+  (cd "$T/pub" && sha256sum "$f" > "$f.sha256")
+done
+for f in THIRD-PARTY-NOTICES Cargo.lock RELEASE_BODY.md; do echo x > "$T/pub/$f"; done
+lock_sum="$(sha256sum < "$T/pub/Cargo.lock")"
+printf 'TOOLCHAIN=1.100.1\nCARGO_LOCK_SHA256=%s\nGIT_TAG=1.2.3\n' "${lock_sum%% *}" > "$T/pub/BUILD-INPUTS"
+# Git Bash marks a binary file with `*`.
+(cd "$T/pub" && sha256sum --binary latexml-oxide-1.2.3-x86_64-pc-windows-msvc.zip > latexml-oxide-1.2.3-x86_64-pc-windows-msvc.zip.sha256)
+wrong() { # wrong <text> <command on a copy of the files, in it>
+  rm -rf "$T/pub2"
+  cp -r "$T/pub" "$T/pub2"
+  (cd "$T/pub2" && eval "$2")
+  expect 1 "$1" "assets: $1" bash "$assets" 1.2.3 "$T/pub2"
+}
+expect 0 "OK: 17 files of 1.2.3, each sum matches" "assets: all there" bash "$assets" 1.2.3 "$T/pub/"
+expect 1 "missing or empty: latexml-oxide-1.2.4-x86_64-unknown-linux-gnu.tar.gz" "assets: another tag's" \
+  bash "$assets" 1.2.4 "$T/pub"
+wrong '1_amd64.deb does not match its .sha256' 'echo junk >> latexml-oxide_1.2.3-1_amd64.deb'
+wrong "1_arm64.deb.sha256 names 'latexml-oxide_1.2.3-1_amd64.deb'" \
+  'cp latexml-oxide_1.2.3-1_amd64.deb.sha256 latexml-oxide_1.2.3-1_arm64.deb.sha256'
+wrong 'missing or empty: latexml-oxide-1.2.3-x86_64-apple-darwin.tar.gz or its .sha256' \
+  'rm latexml-oxide-1.2.3-x86_64-apple-darwin.tar.gz.sha256'
+wrong 'missing or empty: BUILD-INPUTS' ': > BUILD-INPUTS'
+wrong 'missing or empty: RELEASE_BODY.md' 'rm RELEASE_BODY.md'
+wrong 'missing or empty: RELEASE_BODY.md' ': > RELEASE_BODY.md'
+wrong "BUILD-INPUTS is of the tag '1.2.3-rc1'" 'sed -i.orig s/1.2.3/1.2.3-rc1/ BUILD-INPUTS; rm BUILD-INPUTS.orig'
+wrong "Cargo.lock does not match BUILD-INPUTS' CARGO_LOCK_SHA256" 'echo junk >> Cargo.lock'
+wrong 'not a file this release publishes: latexml-oxide-1.2.3-riscv64.tar.gz' ': > latexml-oxide-1.2.3-riscv64.tar.gz'
+
+# --- make_release.sh: the tag is RELEASE_TAG's, not the branch a rehearsal runs on. (An unknown target stops it after the
+# tag check, before it builds.)
+version="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$TOOLS/../latexml_oxide/Cargo.toml" | head -n 1)"
+make_release="$TOOLS/make_release.sh"
+expect 1 "unsupported RELEASE_TARGET='none'" "make_release: a rehearsal on a branch" \
+  env RELEASE_TAG="$version" GITHUB_REF_NAME=pk/X RELEASE_TARGET=none bash "$make_release"
+expect 1 "the tag '9.9.9'" "make_release: another version's tag" \
+  env RELEASE_TAG=9.9.9 GITHUB_REF_NAME="$version" RELEASE_TARGET=none bash "$make_release"
+expect 1 "the tag '9.9.9'" "make_release: another version's pushed tag" \
+  env -u RELEASE_TAG GITHUB_REF_NAME=9.9.9 RELEASE_TARGET=none bash "$make_release"
+
 # --- container_smoke.sh: a fake docker whose container leaves $T/out (cli) or $T/out.zip (worker) and logs $T/log.
 script "$T/bin/docker" <<'E2'
 case "$1" in
@@ -127,10 +173,16 @@ rm -r "$T/out"
 expect 1 "wrote no /tmp/out" "image: no output" bash "$smoke" cli img
 expect 2 "usage" "image: an unknown kind" bash "$smoke" web img
 
-# --- check_workflows.py: this repository's workflows, and one fault of each kind put into a copy. PyYAML may be absent.
-if python3 -I -c 'import yaml' 2> /dev/null; then
+# --- check_workflows.py: this repository's workflows, and one fault of each kind put into a copy. PyYAML or jq may be absent.
+if python3 -I -c 'import yaml' 2> /dev/null && command -v jq > /dev/null; then
   check() { python3 -I "$TOOLS/check_workflows.py" "$@"; }
   expect 0 " 0 faults" "workflows: this repository's" check
+  # GitHub's comparison of an unset input, and of values of two types.
+  expect 0 "[True, False, True, False, False]" "workflows: \`==\` between two types" python3 -I -B -c 'import sys
+sys.path.insert(0, sys.argv[1])
+from check_workflows import Expression
+print([Expression(e, {"inputs.on": True}).value() for e in (
+  "inputs.x == false", "inputs.x != false", "inputs.x == '"''"'", "inputs.on == '"'true'"'", "inputs.x == '"'false'"'")])' "$TOOLS"
   mutate() { # mutate <file> <sed script>: a copy of the repository's workflows with one edit
     rm -rf "$T/repo"
     mkdir -p "$T/repo/.github"
@@ -150,17 +202,72 @@ if python3 -I -c 'import yaml' 2> /dev/null; then
   fault 'passes `dumps_artifact` to CI.yml, which declares no such input' CI.yml 's/^      dumps_artifact:/      dump_artifact:/'
   fault 'no earlier step'"'"'s id' CI.yml 's/id: tlfp/id: fingerprint/'
   fault 'tools/release_dump.sh does not exist' release.yml 's/release_dumps\.sh/release_dump.sh/'
-  fault 'pass it through `env:`' release.yml 's/tag_name="$TAG"/tag_name="${{ github.ref_name }}"/'
+  fault 'pass it through `env:`' release.yml 's/tag_name="$RELEASE_TAG"/tag_name="${{ github.ref_name }}"/'
   fault 'asks `packages: write`; the call grants `read`' release.yml 's/packages: write/packages: read/'
   fault 'names no needs.texlive-compat.result' release.yml "/needs.texlive-compat.result == 'success'/d"
   fault 'does not pass `dumps_artifact`' release.yml '/dumps_artifact: embedded-dumps/d'
   fault 'never runs `release_dumps.sh verify`' release.yml 's/release_dumps\.sh verify/release_dumps.sh year/'
   fault 'a skipped job above it skips it' release.yml '/^  containers:/,/^    uses:/{/^    if:/d;}'
+  # What a release decides: the publishing job, its build legs, CI.yml's required check.
+  fault 'publishes without waiting for `texlive-compat`' release.yml \
+    "s/dumps, texlive-compat, notices/dumps, notices/; /needs.texlive-compat.result == 'success'/d"
+  fault 'publishes with build-windows = failure (push of 1.2.3-rc1)' release.yml \
+    "/^  release:/,\$ {/needs.build-windows.result == 'success'/d;}"
+  fault 'publishes with ci = skipped (push of 1.2.3)' release.yml "s/ && needs.prepare.outputs.skip_tests == 'true'))/))/"
+  fault 'does not run on a push of 1.2.3, reusing its RC where every job is good' release.yml \
+    "s/(needs.ci.result == 'success' || .*/needs.ci.result == 'success'/"
+  fault 'build-linux-x86_64: uploads an artifact that no `artifact_check.sh' release.yml \
+    '/^  build-linux-x86_64:/,/^  build-linux-arm64:/s/notex resources/tex resources/'
+  fault 'build-macos: uploads an artifact that no `artifact_check.sh' release.yml \
+    '/^  build-macos:/,/^  build-macos-intel:/s/- name: conversion smoke.*/- continue-on-error: true/'
+  fault 'release: builds (`every asset is there' release.yml 's/bash tools\/release_assets.sh/cargo fetch; &/'
+  fault 'does not collect `macos-tarball`, which build-macos built' release.yml \
+    '/^  release:/,$ s/name: macos-tarball/name: windows-zip/'
+  fault 'publishes files other than the ones' release.yml 's/bash tools\/release_assets.sh/ls/'
+  fault 'the workflow also holds `contents: write`' release.yml '/^permissions:/,/^env:/s/contents: read/contents: write/'
+  fault 'step `publish GitHub release` publishes on a rehearsal of 1.2.3' release.yml \
+    "/if: .*github.event_name == 'push' }}/d"
+  fault '`containers`, below it, runs on a rehearsal of 1.2.3' release.yml "s/github.event_name == 'push' && //"
+  fault '`containers`, below it, does not run on a push of 1.2.3, reusing its RC' release.yml \
+    '/^  containers:/,/^    uses:/s/!cancelled() && //'
+  fault 'build-macos reports success when it fails' release.yml 's/^    runs-on: macos-15$/&\
+    continue-on-error: true/'
+  fault 'no job publishes the GitHub Release' release.yml 's/softprops\/action-gh-release/other\/publisher/'
+  fault 'has no job `ci-success`' CI.yml 's/^  ci-success:/  gate:/'
+  fault "passes in a release's call with lint = skipped" CI.yml '/true:skipped:\*)/d'
+  fault "fails in a release's call where every job is good" CI.yml '/true:skipped:docs-guards)/d'
+  fault 'passes outside a release with test = cancelled' CI.yml 's/success|skipped/success/; s/\*:skipped:\*)/*:skipped:*|*:cancelled:*)/'
+  fault 'does not wait for `test`' CI.yml '/^  ci-success:/,$ s/asan, test, /asan, /'
+  fault 'its `if:` must be `always()`' CI.yml '/^  ci-success:/,$ s/if: always()/if: success()/'
+  fault 'test reports success when it fails' CI.yml 's/^  test:$/&\
+    continue-on-error: true/'
+  fault 'step `run tests` reports success when it fails' CI.yml 's/^      - name: run tests$/&\
+        continue-on-error: true/'
+  fault 'does not pass `require_guards: true`' release.yml 's/require_guards: true/require_guards: false/'
+  fault 'windows-ci-manual-trigger.yml test reports success when it fails' windows-ci-manual-trigger.yml \
+    's/continue-on-error: .*/continue-on-error: true/'
+  fault 'step `every asset is there and matches its leg'"'"'s sum` reports success when it fails' release.yml \
+    's/^        id: assets$/&\
+        continue-on-error: true/'
+  fault 'may go on when `tools/release_assets.sh` fails' release.yml 's/"$RELEASE_TAG" release-assets$/& || true/'
+  fault 'may go on when `tools/artifact_check.sh` fails' release.yml 's/^            notex resources\/dumps$/& || true/'
+  fault 'between the sums and the publish step' release.yml 's/^      - name: publish GitHub release$/      - run: strip release-assets\/*\
+&/'
+  fault 'publishes with `draft: false` on a push of 1.2.3-rc1' release.yml 's/^          draft: .*/          draft: false/'
+  fault 'publishes with `prerelease: true` on a push of 1.2.3' release.yml 's/^          prerelease: .*/          prerelease: true/'
+  fault 'publishes with `tag_name: latest` on a push of 1.2.3' release.yml 's/^          tag_name: .*/          tag_name: latest/'
+  fault 'publishes on a rehearsal from the tag of 1.2.3' release.yml \
+    "s/if: .*github.event_name == 'push' }}/if: \${{ github.ref_name != 'main' }}/"
+  fault 'more than one job writes a release: release.yml release, rustdoc.yml build' rustdoc.yml \
+    's/^            - name: Checkout Repository$/            - run: gh api -X POST "repos\/$GITHUB_REPOSITORY\/releases" -f tag_name=1\
+&/'
+  fault 'no rule for `1`' release.yml "s/needs.dumps.result == 'success'/1 == 2/"
+  fault 'no rule for `needs.*.result`' release.yml "s/!cancelled()$/& \&\& !contains(needs.*.result, 'failure')/"
   fault 'different version or packages' release.yml 's/^            collection-langgreek$//'
 else
-  echo "SKIP check_workflows.py: no PyYAML"
+  echo "SKIP check_workflows.py: no PyYAML or no jq"
   # In CI a missing tool is a failure, as in tools/lint.sh.
-  if [ "${LINT_STRICT:-0}" = 1 ]; then echo "FAIL PyYAML is not installed (LINT_STRICT=1)"; nfail=$((nfail + 1)); fi
+  if [ "${LINT_STRICT:-0}" = 1 ]; then echo "FAIL PyYAML or jq is not installed (LINT_STRICT=1)"; nfail=$((nfail + 1)); fi
 fi
 
 echo "release_scripts_test: $npass passed, $nfail failed"

@@ -1,7 +1,11 @@
 # Tag-triggered release workflow. Pushing a tag matching the project's
 # bare-numeric scheme (e.g. `0.6.2`, no `v` prefix) runs `tools/make_release.sh`
-# on ubuntu-22.04 and uploads the resulting tarball + `.deb` + per-asset
-# `.sha256` files to a fresh GitHub Release.
+# on one runner per platform, beside the test suites; when all of them are good,
+# the `release` job publishes the tarballs, `.deb` files and per-asset `.sha256`
+# files to a fresh GitHub Release.
+#
+# A REHEARSAL runs all of it on any branch and publishes nothing (no GitHub Release, no image):
+#   gh workflow run release.yml --ref <branch> -f tag=<the version in latexml_oxide/Cargo.toml>
 #
 # Why ubuntu-22.04 and not ubuntu-latest:
 #   ubuntu-22.04 ships glibc 2.35. Binaries linked against an older glibc
@@ -25,10 +29,24 @@ on:
       # and the artifacts are named `…-0.7.4-rc1-…`). Published as a DRAFT
       # prerelease for cross-OS testing, not a public release (publish step).
       - '[0-9]+.[0-9]+.[0-9]+-*'
+  # The rehearsal (header). Only a pushed tag publishes: the publish step, `containers` and `verify-images` test the event.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Rehearse the release of this tag and publish nothing. The version in latexml_oxide/Cargo.toml, e.g. 0.8.1-rc3
+        required: true
+        type: string
 
+run-name: ${{ inputs.tag && format('Rehearsal of {0} (publishes nothing)', inputs.tag) || format('Release {0}', github.ref_name) }}
+
+# The `release` job alone may write (the Release object), and `containers` push images.
 permissions:
-  # softprops/action-gh-release needs to write the Release object.
-  contents: write
+  contents: read
+
+env:
+  # The tag being released or rehearsed. make_release.sh reads this before GITHUB_REF_NAME, which names the branch in a
+  # rehearsal and which a step's `env:` cannot replace.
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   # Resolve and pin the build inputs ONCE for this release run (RC or final): the exact stable Rust, `Cargo.lock` and
@@ -41,12 +59,12 @@ jobs:
       actions: read
       contents: read
     with:
-      tag: ${{ github.ref_name }}
+      tag: ${{ inputs.tag || github.ref_name }}
 
   # The one TeX Live year of format dumps every binary embeds, built on the Linux suite's apt tree (release-dumps.yml)
   # with `prepare`'s toolchain and Cargo.lock. Not in git. Always runs: every build leg needs it, and `ci` tests it. Those
-  # jobs' `if:` name their needs' results: release-dumps.yml has jobs that a release skips, and an implicit `success()`
-  # is false below a skipped job (`containers`).
+  # jobs' `if:` name their needs' results: release-dumps.yml has jobs that a release skips, and a job skipped inside a
+  # called workflow may also make the implicit `success()` below the call false (`containers`).
   dumps:
     needs: [prepare]
     uses: ./.github/workflows/release-dumps.yml
@@ -182,7 +200,7 @@ jobs:
   # "Release asset strategy". The format dumps are OS-agnostic text, so this leg
   # embeds the exact bytes the `dumps` job produced for the Linux leg.
   build-macos:
-    name: Build macOS arm64 ${{ github.ref_name }}
+    name: Build macOS arm64 ${{ inputs.tag || github.ref_name }}
     runs-on: macos-15
     # maxperf is fat-LTO / codegen-units=1 — the slowest, most RAM-hungry
     # build. macos-15 free-tier runners are 3 vCPU / 7 GB; allow generous
@@ -225,6 +243,8 @@ jobs:
         with:
           cache-on-failure: true
           key: release-maxperf-macos
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
 
       # The one year of format dumps the binary embeds (latexml_engine/build.rs), the same bytes in every leg.
       - name: collect the embedded format dumps
@@ -268,7 +288,6 @@ jobs:
       - name: build macOS release tarball
         run: bash tools/make_release.sh
         env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
           RELEASE_TARGET: aarch64-apple-darwin
           RELEASE_LOCKED: "1"
 
@@ -318,8 +337,8 @@ jobs:
         with:
           name: macos-tarball
           path: |
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz.sha256
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-apple-darwin.tar.gz
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-apple-darwin.tar.gz.sha256
           if-no-files-found: error
 
   # macOS (Intel / x86_64) release tarball — for Intel Macs (e.g. the 2018
@@ -333,7 +352,7 @@ jobs:
   # Macs even though the runner's SDK is macOS 15: the 2018 Air shipped with
   # 10.14 and tops out at Sonoma 14 (it cannot run Sequoia 15).
   build-macos-intel:
-    name: Build macOS x86_64 ${{ github.ref_name }}
+    name: Build macOS x86_64 ${{ inputs.tag || github.ref_name }}
     runs-on: macos-15-intel
     # Intel runners are slower than Apple Silicon; give fat-LTO generous
     # wall-clock (build-macos uses 90 on arm64).
@@ -368,6 +387,8 @@ jobs:
         with:
           cache-on-failure: true
           key: release-maxperf-macos-intel
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
 
       # The one year of format dumps the binary embeds (latexml_engine/build.rs), the same bytes in every leg.
       - name: collect the embedded format dumps
@@ -403,7 +424,6 @@ jobs:
       - name: build macOS release tarball
         run: bash tools/make_release.sh
         env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
           RELEASE_TARGET: x86_64-apple-darwin
           RELEASE_LOCKED: "1"
 
@@ -446,8 +466,218 @@ jobs:
         with:
           name: macos-intel-tarball
           path: |
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz.sha256
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-apple-darwin.tar.gz
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-apple-darwin.tar.gz.sha256
+          if-no-files-found: error
+
+  # x86_64 Linux release tarball + .deb, on ubuntu-22.04 for its glibc 2.35 (header). A leg like the others, beside them;
+  # it also writes RELEASE_BODY.md, the text of the release page, which `release` publishes.
+  build-linux-x86_64:
+    name: Build Linux x86_64 ${{ inputs.tag || github.ref_name }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    needs: [prepare, dumps, notices]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.dumps.result == 'success' && needs.notices.result == 'success' }}
+    env:
+      RUSTUP_TOOLCHAIN: ${{ needs.prepare.outputs.toolchain }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: fetch pinned Cargo.lock
+        uses: actions/download-artifact@v6
+        with:
+          name: build-inputs
+          path: .
+
+      # Runtime + build-time apt deps. Matches CI.yml's set, minus
+      # language packs the release build doesn't exercise. No mold: jammy's
+      # mold 1.0.3 splits `.init_array`, so mimalloc never initialised in the
+      # shipped x86_64 binary (the build step below links with the default ld).
+      - name: install dependencies
+        timeout-minutes: 20
+        run: |
+          tools/ci_apt_install.sh \
+            libxml2-dev libxslt1-dev libkpathsea-dev libkpathsea6 \
+            dpkg-dev \
+            texlive texlive-latex-extra texlive-science \
+            texlive-bibtex-extra texlive-publishers \
+            poppler-utils
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.prepare.outputs.toolchain }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Release builds use `--profile maxperf`; keep its target dir
+          # warm across re-runs of the same tag (rare, but possible
+          # when fixing the workflow itself before re-tagging).
+          cache-on-failure: true
+          key: release-maxperf
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
+
+      # Build cargo-deb from source rather than using a prebuilt binary
+      # (taiki-e/install-action): the prebuilt cargo-deb is linked against a
+      # newer glibc (2.39) than this ubuntu-22.04 runner ships (2.35, chosen for
+      # broad binary compatibility — see the header), so it fails at runtime with
+      # `GLIBC_2.39 not found`. Compiling here links it against the runner's own
+      # glibc. rust-cache keeps the cargo registry warm across re-runs.
+      - name: install cargo-deb
+        run: cargo install cargo-deb --locked
+
+      # The one year of format dumps the binary embeds (latexml_engine/build.rs), the same bytes in every leg.
+      - name: collect the embedded format dumps
+        uses: actions/download-artifact@v6
+        with:
+          name: embedded-dumps
+          path: resources/dumps/
+      - name: verify the embedded format dumps
+        env:
+          TL_YEAR: ${{ needs.dumps.outputs.year }}
+        run: bash tools/release_dumps.sh verify resources/dumps "$TL_YEAR"
+
+      # The bundled ar5iv.css, fetched once by `prepare` (tools/ar5iv-css.pin); make_release.sh verifies its SHA-256
+      # and latexml_post/build.rs embeds it.
+      - name: collect the bundled ar5iv.css
+        uses: actions/download-artifact@v6
+        with:
+          name: ar5iv-css
+          path: resources/ar5iv-css/
+
+      # Static, self-contained libkpathsea (in-process lookups, no runtime
+      # libkpathsea6 dependency — dropping it from the .deb's $auto deps).
+      # Built from source with --with-pic: the system libkpathsea-dev .a is
+      # non-PIC and is rejected when our proc-macro cdylib links kpathsea.
+      # Sets KPATHSEA_LIB_DIR + KPATHSEA_STATIC for the build below.
+      - name: build static libkpathsea from source
+        run: bash tools/build_static_kpathsea.sh
+
+      # Static, self-contained libxml2 + libxslt + libexslt. Source-built PIC (the
+      # system libxml2.a is non-PIC and our proc-macro cdylib links libxml; libxslt
+      # ships no system .a at all). Makes the binary independent of the host libxml2
+      # SONAME (.so.2 -> .so.16 at libxml2 2.14) and drops libxml2/libxslt from the
+      # .deb's $auto deps. Sets PKG_CONFIG_PATH + LIBXML2_STATIC + LIBXSLT_STATIC.
+      - name: build static libxml2 + libxslt from source
+        run: bash tools/build_static_libxml.sh
+
+      # The complete THIRD-PARTY-NOTICES (hand-authored sections 1-4 +
+      # cargo-about's per-crate licenses + the section 6 copyleft texts) is
+      # assembled ONCE by the `notices` job and shared with every packaging leg,
+      # so all platforms ship byte-identical notices. make_release.sh bundles it
+      # into the tarball/.deb, and `release` publishes it as a standalone asset.
+      # See docs/release/LICENSE_INVENTORY.md §A / RELEASE_CRITERIA §4 (F4/F7).
+      - name: fetch assembled THIRD-PARTY-NOTICES
+        uses: actions/download-artifact@v4
+        with:
+          name: third-party-notices
+
+      - name: build release artifacts
+        run: bash tools/make_release.sh
+        env:
+          RELEASE_LOCKED: "1"
+          # `.cargo/config.toml`'s x86_64 flags without `-fuse-ld=mold`: jammy's mold 1.0.3 leaves Rust std's init
+          # entry in an `.init_array` of its own and DT_INIT_ARRAY covers only that one, so mimalloc's constructor never
+          # ran and every 64 KiB page came straight from the OS (0.7.6, 0.8.0-rc1, rc2). The default ld merges them,
+          # and like mold turns the relro pair's PLT calls to our own functions into direct calls (a PIE, full RELRO).
+          # RUSTFLAGS replaces the config's target rustflags; a CARGO_TARGET_<triple>_RUSTFLAGS env is merged with them
+          # and keeps the mold flag (checked with `cargo build -v`).
+          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
+          # The other platforms' files, for RELEASE_BODY.md: this leg writes the text of the release page.
+          RELEASE_MACOS_TARBALL: latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-apple-darwin.tar.gz
+          RELEASE_MACOS_INTEL_TARBALL: latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-apple-darwin.tar.gz
+          RELEASE_LINUX_ARM64_TARBALL: latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-unknown-linux-gnu.tar.gz
+          RELEASE_WINDOWS_ZIP: latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-pc-windows-msvc.zip
+
+      # The shipped binary's allocator initialises (tools/release_alloc_check.sh): every `.init_array` constructor is
+      # in DT_INIT_ARRAY's range, and mimalloc prints its statistics.
+      - name: allocator initialises
+        run: bash tools/release_alloc_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)"
+
+      # Artifact-property gate (RELEASE_CRITERIA §2/§7): fail the release if the
+      # stripped binary blows the size budget (a runaway-growth alarm). (Corpus
+      # smoke + telemetry are deliberately NOT run in CI — too expensive.)
+      - name: binary size budget + version stamp
+        run: |
+          bin=$(find target/release-artifacts -name latexml_oxide -type f | head -1)
+          size=$(stat -c%s "$bin"); mb=$(( size / 1024 / 1024 ))
+          echo "latexml_oxide (stripped): ${mb} MB (${size} bytes)"
+          budget=64
+          if [ "$mb" -gt "$budget" ]; then
+            echo "::error::binary ${mb} MB exceeds ${budget} MB budget (RELEASE_CRITERIA §2)"; exit 1
+          fi
+          echo "OK: within ${budget} MB size budget"
+          # Verify the compiled executable itself prints the exact tag and commit SHA
+          # (catches stale rust-cache build.rs revision stamps or RC-suffix leaks).
+          short_sha="$(git rev-parse --short HEAD)"
+          expected="latexml_oxide ${RELEASE_TAG} (revision ${short_sha})"
+          got="$("$bin" --version)"
+          if [ "$got" != "$expected" ]; then
+            echo "::error::unexpected --version: got '$got', expected '$expected'"
+            exit 1
+          fi
+          echo "OK: --version prints '${got}'"
+
+      # Fail the release if the Linux binary still dynamically links a C library we
+      # bundle — the point is a glibc-only, SONAME-independent artifact.
+      - name: verify self-contained binary
+        run: |
+          bin=$(find target/release-artifacts -name latexml_oxide -type f | head -1)
+          echo "checking $bin"; ldd "$bin" || true
+          if ldd "$bin" | grep -Eiq 'libxml2|libxslt|libexslt|libkpathsea'; then
+            echo "::error::release binary dynamically links a library that must be static"; exit 1
+          fi
+          echo "OK: glibc-only (no dynamic libxml2/libxslt/kpathsea)"
+          # Functional gate (complements the structural ldd above): our static
+          # libxml2/libxslt are built with a deliberately minimal feature set, so a
+          # mis-trimmed config could drop something LaTeXML needs — that would LINK
+          # fine but fail at conversion. Convert a real document (exercises the
+          # RelaxNG / XPath / XSLT paths) and assert zero Error/Fatal. TeX Live is
+          # installed on this leg.
+          out="$(mktemp -d)"
+          "$bin" --destination="$out/hello.html" latexml_oxide/tests/hello/hello.tex 2>"$out/log" \
+            || { echo "::error::release binary failed to run a conversion"; cat "$out/log"; exit 1; }
+          errs=$(sed 's/\x1b\[[0-9;]*m//g' "$out/log" | grep -acE '^(Error|Fatal):' || true)
+          if [ "$errs" != "0" ] || [ ! -s "$out/hello.html" ]; then
+            echo "::error::conversion smoke: $errs Error/Fatal, $(wc -c <"$out/hello.html" 2>/dev/null || echo 0) bytes out"
+            sed 's/\x1b\[[0-9;]*m//g' "$out/log" | grep -E '^(Error|Fatal):' | head; exit 1
+          fi
+          echo "OK: hello.tex converts clean ($(wc -c <"$out/hello.html") bytes, 0 errors)"
+
+      # Prove the binary reads NONE of its own resources from disk, and which format
+      # it loads: tools/artifact_check.sh hides this machine's TeX Live and the
+      # dev-tree resources/, asserts the embedded format dump's load and its
+      # decompressed sum against resources/dumps, converts hello, an article and
+      # expl3/ltcmd/hook code clean, and runs tools/release_smoke.sh (XSLT, RelaxNG
+      # and CSS from the embedded tables, the bundled ar5iv.css; RELEASE_CRITERIA §7;
+      # complements tests/001_single_binary_smoke.rs, which only isolates cwd).
+      - name: artifact check without TeX (embedded format and resources)
+        run: |
+          bash tools/artifact_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)" \
+            notex resources/dumps
+
+      # The same binary with the runner's TeX Live: the format is built for the tree
+      # into a fresh cache, and a raw expl3 package loads it. Report-only on
+      # ubuntu-22.04's TeX Live 2021 until the support floor is ruled (DG 2026-11-27);
+      # its "format path" lines, also in the run's summary, say how it got its formats.
+      - name: artifact check with TeX Live (format built for the tree)
+        continue-on-error: true
+        # Report-only: a hang here must not cancel the publish job.
+        timeout-minutes: 15
+        run: |
+          bash tools/artifact_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)" tex
+
+      - name: upload Linux x86_64 artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: linux-x86_64-artifacts
+          path: |
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-unknown-linux-gnu.tar.gz
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-unknown-linux-gnu.tar.gz.sha256
+            target/release-artifacts/latexml-oxide_${{ env.RELEASE_TAG }}-1_amd64.deb
+            target/release-artifacts/latexml-oxide_${{ env.RELEASE_TAG }}-1_amd64.deb.sha256
+            target/release-artifacts/RELEASE_BODY.md
           if-no-files-found: error
 
   # aarch64 (arm64) Linux release tarball + .deb — for ARM Linux (AWS Graviton,
@@ -455,11 +685,10 @@ jobs:
   # leg: an arm64 ELF is never cross-compiled here (the static C deps build
   # natively), so it gets its own arm64 runner. `ubuntu-22.04-arm` ships glibc
   # 2.35 for the same broad-compatibility reason as the x86_64 leg (see header).
-  # A full build+gate peer of the publishing `release` job below — same static
-  # linkage, self-contained ldd check, conversion smoke + artifact checks,
-  # and size budget — minus the publish (its assets are collected there).
+  # A full peer of `build-linux-x86_64` — same static linkage, self-contained ldd
+  # check, conversion smoke + artifact checks, and size budget.
   build-linux-arm64:
-    name: Build Linux arm64 ${{ github.ref_name }}
+    name: Build Linux arm64 ${{ inputs.tag || github.ref_name }}
     runs-on: ubuntu-22.04-arm
     timeout-minutes: 90
     needs: [prepare, dumps, notices]
@@ -476,7 +705,7 @@ jobs:
           name: build-inputs
           path: .
 
-      # Same build-time + smoke-test apt set as the x86_64 `release` leg (TeX
+      # Same build-time + smoke-test apt set as the x86_64 leg (TeX
       # Live is needed for the conversion smoke below).
       - name: install dependencies
         timeout-minutes: 20
@@ -496,6 +725,8 @@ jobs:
         with:
           cache-on-failure: true
           key: release-maxperf-linux-arm64
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
 
       # Built from source (not a prebuilt binary) for the same glibc reason as
       # the x86_64 leg — the arm64 runner is ubuntu-22.04 (glibc 2.35).
@@ -538,7 +769,6 @@ jobs:
       - name: build release artifacts
         run: bash tools/make_release.sh
         env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
           RELEASE_TARGET: aarch64-unknown-linux-gnu
           RELEASE_LOCKED: "1"
 
@@ -605,10 +835,10 @@ jobs:
         with:
           name: linux-arm64-artifacts
           path: |
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz.sha256
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_arm64.deb
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_arm64.deb.sha256
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-unknown-linux-gnu.tar.gz
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-aarch64-unknown-linux-gnu.tar.gz.sha256
+            target/release-artifacts/latexml-oxide_${{ env.RELEASE_TAG }}-1_arm64.deb
+            target/release-artifacts/latexml-oxide_${{ env.RELEASE_TAG }}-1_arm64.deb.sha256
           if-no-files-found: error
 
   # Windows (x86_64-pc-windows-msvc) — a single self-contained `latexml_oxide.exe`,
@@ -628,7 +858,7 @@ jobs:
   # The format dumps are OS-agnostic text, embedded at build time like
   # the other legs (no TeX Live needed on THIS leg — dumps come from `dumps`).
   build-windows:
-    name: Build Windows x86_64 ${{ github.ref_name }}
+    name: Build Windows x86_64 ${{ inputs.tag || github.ref_name }}
     runs-on: windows-latest
     # First-ever Windows release artifact; maxperf (fat-LTO) is heavier than the
     # bring-up job's `ci` profile — give generous wall-clock. Windows Actions
@@ -666,6 +896,8 @@ jobs:
         with:
           cache-on-failure: true
           key: release-maxperf-windows
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
 
       - name: cache vcpkg installed tree
         uses: actions/cache@v4
@@ -714,7 +946,6 @@ jobs:
         shell: bash
         run: bash tools/make_release.sh
         env:
-          GITHUB_REF_NAME: ${{ github.ref_name }}
           RELEASE_TARGET: x86_64-pc-windows-msvc
           RELEASE_LOCKED: "1"
           # IN-PROCESS kpathsea via a STATIC libkpathsea built from source
@@ -788,8 +1019,8 @@ jobs:
         with:
           name: windows-zip
           path: |
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip.sha256
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-pc-windows-msvc.zip
+            target/release-artifacts/latexml-oxide-${{ env.RELEASE_TAG }}-x86_64-pc-windows-msvc.zip.sha256
           if-no-files-found: error
 
   # The shipped .exe on a Windows machine WITH TeX Live: the first conversion builds the formats for the tree, and a raw
@@ -800,10 +1031,7 @@ jobs:
     name: Windows artifact with TeX Live
     needs: [build-windows]
     if: ${{ !cancelled() && needs.build-windows.result == 'success' }}
-    continue-on-error: ${{ contains(github.ref_name, '-') }}
-    # It publishes nothing, and it runs a third-party action: not the workflow's `contents: write`.
-    permissions:
-      contents: read
+    continue-on-error: ${{ contains(inputs.tag || github.ref_name, '-') }}
     runs-on: windows-latest
     # A cold TeX Live install takes about an hour.
     timeout-minutes: 120
@@ -817,9 +1045,7 @@ jobs:
       - name: unpack it
         id: bin
         shell: bash
-        env:
-          TAG: ${{ github.ref_name }}
-        run: bash tools/release_binary.sh "$TAG" x86_64-pc-windows-msvc windows-artifact
+        run: bash tools/release_binary.sh "$RELEASE_TAG" x86_64-pc-windows-msvc windows-artifact
       # The version and packages of windows-ci-manual-trigger.yml, so a cache of it that `main` or this run holds is found
       # (tools/check_workflows.py compares them).
       - name: install TeX Live
@@ -875,11 +1101,15 @@ jobs:
       use_build_inputs: true
       dumps_artifact: embedded-dumps
 
+  # Publishes what the other jobs made and checked, and builds nothing. It needs EVERY other job of this file but the two
+  # below it, each with its result in the `if:` (tools/check_workflows.py tries every result of every job).
   release:
-    name: Build and publish ${{ github.ref_name }}
+    name: Build and publish ${{ inputs.tag || github.ref_name }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    needs: [prepare, dumps, texlive-compat, notices, build-macos, build-macos-intel, build-linux-arm64, build-windows, windows-tex, windows-ci, ci]
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    needs: [prepare, dumps, texlive-compat, notices, build-linux-x86_64, build-macos, build-macos-intel, build-linux-arm64, build-windows, windows-tex, windows-ci, ci]
     # Every need's result is named: `!failure()` could also see an RC's failed `windows-tex`.
     if: >-
       ${{
@@ -888,247 +1118,76 @@ jobs:
         && needs.dumps.result == 'success'
         && needs.texlive-compat.result == 'success'
         && needs.notices.result == 'success'
+        && needs.build-linux-x86_64.result == 'success'
         && needs.build-macos.result == 'success'
         && needs.build-macos-intel.result == 'success'
         && needs.build-linux-arm64.result == 'success'
         && needs.build-windows.result == 'success'
-        && (needs.windows-tex.result == 'success' || contains(github.ref_name, '-'))
+        && (needs.windows-tex.result == 'success' || contains(inputs.tag || github.ref_name, '-'))
         && (needs.windows-ci.result == 'success' || (needs.windows-ci.result == 'skipped' && needs.prepare.outputs.skip_tests == 'true'))
         && (needs.ci.result == 'success' || (needs.ci.result == 'skipped' && needs.prepare.outputs.skip_tests == 'true'))
       }}
-    env:
-      RUSTUP_TOOLCHAIN: ${{ needs.prepare.outputs.toolchain }}
-
     steps:
+      # For tools/ alone.
       - uses: actions/checkout@v6
-        with:
-          # Full history so CHANGELOG.md slicing can see prior entries
-          # if we extend the release-body extraction later.
-          fetch-depth: 0
-      - name: fetch pinned build inputs
+      - name: collect the pinned build inputs (BUILD-INPUTS, Cargo.lock)
         uses: actions/download-artifact@v6
         with:
           name: build-inputs
-          path: .
-
-      # Runtime + build-time apt deps. Matches CI.yml's set, minus
-      # language packs the release build doesn't exercise. No mold: jammy's
-      # mold 1.0.3 splits `.init_array`, so mimalloc never initialised in the
-      # shipped x86_64 binary (the build step below links with the default ld).
-      - name: install dependencies
-        timeout-minutes: 20
-        run: |
-          tools/ci_apt_install.sh \
-            libxml2-dev libxslt1-dev libkpathsea-dev libkpathsea6 \
-            dpkg-dev \
-            texlive texlive-latex-extra texlive-science \
-            texlive-bibtex-extra texlive-publishers \
-            poppler-utils
-
-      - uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ needs.prepare.outputs.toolchain }}
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          # Release builds use `--profile maxperf`; keep its target dir
-          # warm across re-runs of the same tag (rare, but possible
-          # when fixing the workflow itself before re-tagging).
-          cache-on-failure: true
-          key: release-maxperf
-
-      # Build cargo-deb from source rather than using a prebuilt binary
-      # (taiki-e/install-action): the prebuilt cargo-deb is linked against a
-      # newer glibc (2.39) than this ubuntu-22.04 runner ships (2.35, chosen for
-      # broad binary compatibility — see the header), so it fails at runtime with
-      # `GLIBC_2.39 not found`. Compiling here links it against the runner's own
-      # glibc. rust-cache keeps the cargo registry warm across re-runs.
-      - name: install cargo-deb
-        run: cargo install cargo-deb --locked
-
-      # The one year of format dumps the binary embeds (latexml_engine/build.rs), the same bytes in every leg.
-      - name: collect the embedded format dumps
+          path: release-assets/
+      - name: collect THIRD-PARTY-NOTICES
         uses: actions/download-artifact@v6
-        with:
-          name: embedded-dumps
-          path: resources/dumps/
-      - name: verify the embedded format dumps
-        env:
-          TL_YEAR: ${{ needs.dumps.outputs.year }}
-        run: bash tools/release_dumps.sh verify resources/dumps "$TL_YEAR"
-
-      # The bundled ar5iv.css, fetched once by `prepare` (tools/ar5iv-css.pin); make_release.sh verifies its SHA-256
-      # and latexml_post/build.rs embeds it.
-      - name: collect the bundled ar5iv.css
-        uses: actions/download-artifact@v6
-        with:
-          name: ar5iv-css
-          path: resources/ar5iv-css/
-
-      # Static, self-contained libkpathsea (in-process lookups, no runtime
-      # libkpathsea6 dependency — dropping it from the .deb's $auto deps).
-      # Built from source with --with-pic: the system libkpathsea-dev .a is
-      # non-PIC and is rejected when our proc-macro cdylib links kpathsea.
-      # Sets KPATHSEA_LIB_DIR + KPATHSEA_STATIC for the build below.
-      - name: build static libkpathsea from source
-        run: bash tools/build_static_kpathsea.sh
-
-      # Static, self-contained libxml2 + libxslt + libexslt. Source-built PIC (the
-      # system libxml2.a is non-PIC and our proc-macro cdylib links libxml; libxslt
-      # ships no system .a at all). Makes the binary independent of the host libxml2
-      # SONAME (.so.2 -> .so.16 at libxml2 2.14) and drops libxml2/libxslt from the
-      # .deb's $auto deps. Sets PKG_CONFIG_PATH + LIBXML2_STATIC + LIBXSLT_STATIC.
-      - name: build static libxml2 + libxslt from source
-        run: bash tools/build_static_libxml.sh
-
-      # The complete THIRD-PARTY-NOTICES (hand-authored sections 1-4 +
-      # cargo-about's per-crate licenses + the section 6 copyleft texts) is
-      # assembled ONCE by the `notices` job and shared with every packaging leg,
-      # so all platforms ship byte-identical notices. make_release.sh bundles it
-      # into the tarball/.deb, and it publishes as a standalone asset below.
-      # See docs/release/LICENSE_INVENTORY.md §A / RELEASE_CRITERIA §4 (F4/F7).
-      - name: fetch assembled THIRD-PARTY-NOTICES
-        uses: actions/download-artifact@v4
         with:
           name: third-party-notices
-
-      - name: build release artifacts
-        run: bash tools/make_release.sh
-        env:
-          # make_release.sh verifies this matches the Cargo.toml version
-          # and refuses to build on mismatch.
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          RELEASE_LOCKED: "1"
-          # `.cargo/config.toml`'s x86_64 flags without `-fuse-ld=mold`: jammy's mold 1.0.3 leaves Rust std's init
-          # entry in an `.init_array` of its own and DT_INIT_ARRAY covers only that one, so mimalloc's constructor never
-          # ran and every 64 KiB page came straight from the OS (0.7.6, 0.8.0-rc1, rc2). The default ld merges them,
-          # and like mold turns the relro pair's PLT calls to our own functions into direct calls (a PIE, full RELRO).
-          # RUSTFLAGS replaces the config's target rustflags; a CARGO_TARGET_<triple>_RUSTFLAGS env is merged with them
-          # and keeps the mold flag (checked with `cargo build -v`).
-          RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
-          # Include the macOS install sections in the shared release body. The
-          # tarball files themselves are collected from the build-macos /
-          # build-macos-intel artifacts in a later step — make_release.sh wipes
-          # target/release-artifacts/ at start, so the downloads MUST follow it.
-          RELEASE_MACOS_TARBALL: latexml-oxide-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
-          RELEASE_MACOS_INTEL_TARBALL: latexml-oxide-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
-          RELEASE_LINUX_ARM64_TARBALL: latexml-oxide-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz
-          RELEASE_WINDOWS_ZIP: latexml-oxide-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
-
-      # Artifact-property gate (RELEASE_CRITERIA §2/§7): fail the release if the
-      # stripped binary blows the size budget (a runaway-growth alarm), and stage
-      # the assembled notices for publishing. (Corpus smoke + telemetry are
-      # deliberately NOT run in CI — too expensive.)
-      # The shipped binary's allocator initialises (tools/release_alloc_check.sh): every `.init_array` constructor is
-      # in DT_INIT_ARRAY's range, and mimalloc prints its statistics.
-      - name: allocator initialises
-        run: bash tools/release_alloc_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)"
-
-      - name: binary size budget + version stamp + stage provenance
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          bin=$(find target/release-artifacts -name latexml_oxide -type f | head -1)
-          size=$(stat -c%s "$bin"); mb=$(( size / 1024 / 1024 ))
-          echo "latexml_oxide (stripped): ${mb} MB (${size} bytes)"
-          budget=64
-          if [ "$mb" -gt "$budget" ]; then
-            echo "::error::binary ${mb} MB exceeds ${budget} MB budget (RELEASE_CRITERIA §2)"; exit 1
-          fi
-          echo "OK: within ${budget} MB size budget"
-          # Verify the compiled executable itself prints the exact tag and commit SHA
-          # (catches stale rust-cache build.rs revision stamps or RC-suffix leaks).
-          short_sha="$(git rev-parse --short HEAD)"
-          expected="latexml_oxide ${TAG} (revision ${short_sha})"
-          got="$("$bin" --version)"
-          if [ "$got" != "$expected" ]; then
-            echo "::error::unexpected --version: got '$got', expected '$expected'"
-            exit 1
-          fi
-          echo "OK: --version prints '${got}'"
-          cp THIRD-PARTY-NOTICES.dist target/release-artifacts/THIRD-PARTY-NOTICES
-          cp BUILD-INPUTS target/release-artifacts/BUILD-INPUTS
-          cp Cargo.lock target/release-artifacts/Cargo.lock
-
-      # Fail the release if the Linux binary still dynamically links a C library we
-      # bundle — the point is a glibc-only, SONAME-independent artifact. Runs before
-      # the macOS tarball is downloaded, so `find` inspects the Linux binary.
-      - name: verify self-contained binary
-        run: |
-          bin=$(find target/release-artifacts -name latexml_oxide -type f | head -1)
-          echo "checking $bin"; ldd "$bin" || true
-          if ldd "$bin" | grep -Eiq 'libxml2|libxslt|libexslt|libkpathsea'; then
-            echo "::error::release binary dynamically links a library that must be static"; exit 1
-          fi
-          echo "OK: glibc-only (no dynamic libxml2/libxslt/kpathsea)"
-          # Functional gate (complements the structural ldd above): our static
-          # libxml2/libxslt are built with a deliberately minimal feature set, so a
-          # mis-trimmed config could drop something LaTeXML needs — that would LINK
-          # fine but fail at conversion. Convert a real document (exercises the
-          # RelaxNG / XPath / XSLT paths) and assert zero Error/Fatal. TeX Live is
-          # installed on this leg.
-          out="$(mktemp -d)"
-          "$bin" --destination="$out/hello.html" latexml_oxide/tests/hello/hello.tex 2>"$out/log" \
-            || { echo "::error::release binary failed to run a conversion"; cat "$out/log"; exit 1; }
-          errs=$(sed 's/\x1b\[[0-9;]*m//g' "$out/log" | grep -acE '^(Error|Fatal):' || true)
-          if [ "$errs" != "0" ] || [ ! -s "$out/hello.html" ]; then
-            echo "::error::conversion smoke: $errs Error/Fatal, $(wc -c <"$out/hello.html" 2>/dev/null || echo 0) bytes out"
-            sed 's/\x1b\[[0-9;]*m//g' "$out/log" | grep -E '^(Error|Fatal):' | head; exit 1
-          fi
-          echo "OK: hello.tex converts clean ($(wc -c <"$out/hello.html") bytes, 0 errors)"
-
-      # Prove the binary reads NONE of its own resources from disk, and which format
-      # it loads: tools/artifact_check.sh hides this machine's TeX Live and the
-      # dev-tree resources/, asserts the embedded format dump's load and its
-      # decompressed sum against resources/dumps, converts hello, an article and
-      # expl3/ltcmd/hook code clean, and runs tools/release_smoke.sh (XSLT, RelaxNG
-      # and CSS from the embedded tables, the bundled ar5iv.css; RELEASE_CRITERIA §7;
-      # complements tests/001_single_binary_smoke.rs, which only isolates cwd).
-      - name: artifact check without TeX (embedded format and resources)
-        run: |
-          bash tools/artifact_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)" \
-            notex resources/dumps
-
-      # The same binary with the runner's TeX Live: the format is built for the tree
-      # into a fresh cache, and a raw expl3 package loads it. Report-only on
-      # ubuntu-22.04's TeX Live 2021 until the support floor is ruled (DG 2026-11-27);
-      # its "format path" lines, also in the run's summary, say how it got its formats.
-      - name: artifact check with TeX Live (format built for the tree)
-        continue-on-error: true
-        # Report-only: a hang here must not cancel the publish job.
-        timeout-minutes: 15
-        run: |
-          bash tools/artifact_check.sh "$(find target/release-artifacts -name latexml_oxide -type f | head -1)" tex
-
-      # Pull the macOS tarball (+ sidecar) built by the build-macos job into
-      # the staging dir so they publish alongside the Linux artifacts.
-      - name: collect macOS tarball
+          path: release-assets/
+      - name: collect Linux x86_64 artifacts and the text of the release page
         uses: actions/download-artifact@v6
         with:
-          name: macos-tarball
-          path: target/release-artifacts/
-
-      - name: collect macOS Intel tarball
-        uses: actions/download-artifact@v6
-        with:
-          name: macos-intel-tarball
-          path: target/release-artifacts/
-
-      # Pull the arm64 Linux tarball + .deb (+ sidecars) built by
-      # build-linux-arm64 into the staging dir so they publish alongside the
-      # x86_64 Linux + macOS assets.
+          name: linux-x86_64-artifacts
+          path: release-assets/
       - name: collect Linux arm64 artifacts
         uses: actions/download-artifact@v6
         with:
           name: linux-arm64-artifacts
-          path: target/release-artifacts/
-
-      # Pull the single Windows .exe (+ sidecar) built by build-windows.
+          path: release-assets/
+      - name: collect macOS tarball
+        uses: actions/download-artifact@v6
+        with:
+          name: macos-tarball
+          path: release-assets/
+      - name: collect macOS Intel tarball
+        uses: actions/download-artifact@v6
+        with:
+          name: macos-intel-tarball
+          path: release-assets/
       - name: collect Windows .zip
         uses: actions/download-artifact@v6
         with:
           name: windows-zip
-          path: target/release-artifacts/
+          path: release-assets/
+
+      # The published files are the ones each leg made and checked: every sum its leg took is compared here, and the step's
+      # output is the list the publish step attaches.
+      - name: every asset is there and matches its leg's sum
+        id: assets
+        run: |
+          mv release-assets/THIRD-PARTY-NOTICES.dist release-assets/THIRD-PARTY-NOTICES
+          bash tools/release_assets.sh "$RELEASE_TAG" release-assets
+
+      # Append GitHub's generated notes — every merged PR since the previous tag — below the curated RELEASE_BODY
+      # summary, with the "What's Changed" list folded into a <details> block so a long list does not swamp the page
+      # (DG 2026-11-21; tools/release_notes_details.sh). The same generate-notes API softprops called, same default
+      # previous tag. It creates nothing; `target_commitish` is read only while the tag does not exist (a rehearsal).
+      - name: append the folded "What's Changed" to the release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${{ github.repository }}/releases/generate-notes" -f tag_name="$RELEASE_TAG" \
+            -f target_commitish="$GITHUB_SHA" --jq .body > "$RUNNER_TEMP/GENERATED_NOTES.md"
+          { printf '\n'; bash tools/release_notes_details.sh "$RUNNER_TEMP/GENERATED_NOTES.md"; } \
+            >> release-assets/RELEASE_BODY.md
+          grep -c '^\* ' "$RUNNER_TEMP/GENERATED_NOTES.md" || true
 
       # PUBLISH. Behaviour is chosen by the tag shape (see draft/prerelease below):
       #   * Final tag  X.Y.Z      -> a PUBLIC release, zero manual steps.
@@ -1138,50 +1197,19 @@ jobs:
       # launch smoke (and checks the code signature on macOS), enforces the size
       # budget, and converts with the shipped binary on its embedded format with no
       # TeX (tools/artifact_check.sh); macOS conversion paths are additionally
-      # covered by CI.yml's macOS test job. The build stays tied to a release tag
-      # (no workflow_dispatch, no "random" builds). If a published asset is ever found broken, delete the
-      # Release + tag, bump the patch, and re-tag (RELEASING.md "Failure recovery").
-      # Append GitHub's generated notes — every merged PR since the previous tag — below the curated RELEASE_BODY
-      # summary, with the "What's Changed" list folded into a <details> block so a long list does not swamp the page
-      # (DG 2026-11-21; tools/release_notes_details.sh). The same generate-notes API softprops called, same default
-      # previous tag.
-      - name: append the folded "What's Changed" to the release body
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          gh api "repos/${{ github.repository }}/releases/generate-notes" -f tag_name="$TAG" \
-            --jq .body > target/release-artifacts/GENERATED_NOTES.md
-          { printf '\n'; bash tools/release_notes_details.sh target/release-artifacts/GENERATED_NOTES.md; } \
-            >> target/release-artifacts/RELEASE_BODY.md
-          grep -c '^\* ' target/release-artifacts/GENERATED_NOTES.md || true
+      # covered by CI.yml's macOS test job. Only a pushed tag publishes. If a
+      # published asset is ever found broken, delete the Release + tag, bump the
+      # patch, and re-tag (RELEASING.md "Failure recovery").
       - name: publish GitHub release
+        if: ${{ github.event_name == 'push' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          body_path: target/release-artifacts/RELEASE_BODY.md
+          body_path: release-assets/RELEASE_BODY.md
           # The generated notes are already in RELEASE_BODY (folded, step above).
           generate_release_notes: false
-          files: |
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-unknown-linux-gnu.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-unknown-linux-gnu.tar.gz.sha256
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_amd64.deb
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_amd64.deb.sha256
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz.sha256
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_arm64.deb
-            target/release-artifacts/latexml-oxide_${{ github.ref_name }}-1_arm64.deb.sha256
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz.sha256
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz.sha256
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
-            target/release-artifacts/latexml-oxide-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip.sha256
-            target/release-artifacts/THIRD-PARTY-NOTICES
-            target/release-artifacts/BUILD-INPUTS
-            target/release-artifacts/Cargo.lock
+          files: ${{ steps.assets.outputs.files }}
           # RC / pre-release tags (containing a '-', e.g. 0.7.4-rc1) publish as a
           # DRAFT prerelease — a maintainer tests the attached executables on each
           # OS, then clicks Publish (or deletes the draft). Final tags (bare
@@ -1189,6 +1217,16 @@ jobs:
           draft: ${{ contains(github.ref_name, '-') }}
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
+
+      - name: rehearsal, nothing is published
+        if: ${{ github.event_name != 'push' }}
+        env:
+          FILES: ${{ steps.assets.outputs.files }}
+        run: |
+          {
+            printf '## Rehearsal of `%s`: nothing published\n\nThe release would hold:\n\n```\n%s\n```\n\n' "$RELEASE_TAG" "$FILES"
+            cat release-assets/RELEASE_BODY.md
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # Container images for a FINAL tag, gated on the release above actually
   # publishing (`needs: release`) — so `:latest` never points at a version with no
@@ -1208,8 +1246,8 @@ jobs:
     # an implicit `success()`, which is false once ANY ancestor was skipped, transitively — and a final that reuses
     # its RC skips `ci` and `windows-ci` (`skip_tests`), so 0.8.0's `release` succeeded and this job was skipped,
     # with no image built and no failure shown.
-    if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
-    # The workflow-level grant is `contents: write`; pushing to GHCR additionally
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
+    # The workflow-level grant is `contents: read`; pushing to GHCR
     # needs `packages: write`, and a called workflow cannot escalate past what the
     # calling job hands it — so it must be granted right here.
     permissions:
@@ -1229,7 +1267,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     needs: [release, containers]
-    if: ${{ !cancelled() && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.release.result == 'success' && !contains(github.ref_name, '-') }}
     permissions:
       contents: read
       packages: read

@@ -53,7 +53,8 @@ if [ -s "$work/out/figures.html" ]; then
     f="$work/out/$src"
     if [ ! -s "$f" ]; then
       fail "the page links $src, which is missing or empty"
-    elif ! { head -c 4 "$f" | grep -qa 'PNG' || head -c 400 "$f" | grep -qa '<svg'; }; then
+    # No pipe: `grep -q` leaves at its match, and under pipefail a `head` still writing then fails the check (uutils).
+    elif ! { grep -qa 'PNG' < <(head -c 4 "$f") || grep -qa '<svg' < <(head -c 400 "$f"); }; then
       fail "$src is neither a PNG nor an SVG"
     else
       images=$((images + 1))
