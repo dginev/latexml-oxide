@@ -561,7 +561,11 @@ LoadDefinitions!({
         };
         // Avoid "-0" in transform — normalize negative zeros to zero
         let tx = if minx == 0.0 { 0.0 } else { -minx };
-        let ty = if miny == 0.0 { 0.0 } else { -miny };
+        // (pgf sets the box by its baseline, `pxbase` below its bottom: ours is drawn from its bottom)
+        let base = match props.get("pxbase") {
+          Some(Stored::Float(f)) => f.0, _ => 0.0
+        };
+        let ty = if base == miny { 0.0 } else { base - miny };
         let transform = format!("matrix(1 0 0 1 {} {})", tx, ty);
         let group = document.open_element("svg:g", Some(string_map!(
           "transform" => transform,
@@ -691,29 +695,26 @@ LoadDefinitions!({
     after_digest => sub[whatsit] {
       // Perl L106-138: read pgf registers to compute picture dimensions
       // \pgf@picmaxx,\pgf@picmaxy are now the SIZE of the picture (adjusted by typesetpicturebox)
-      let miny = pgf_reg_dim("\\pgf@picminy");
       let width = pgf_reg_dim("\\pgf@picmaxx");
       let height = pgf_reg_dim("\\pgf@picmaxy");
       let w = dim_to_px(width).max(1.0);
       let h = dim_to_px(height).max(1.0);
 
-      // Perl L120-121: baseline shift from \pgf@shift@baseline
-      let shift_tokens = Expand!(T_CS!("\\pgf@shift@baseline"));
-      let shift_str = shift_tokens.to_string();
-      let shift_str = shift_str.trim();
-      let base = if !shift_str.is_empty() && shift_str != "0pt" {
-        match Dimension::from_str(shift_str) { Ok(shift_dim) => {
-          // Perl: $base = ($shift ? $miny->subtract(Dimension($shift))->pxValue : 0)
-          let base_dim = Dimension::new(miny.value_of() - shift_dim.value_of());
-          dim_to_px(base_dim)
-        } _ => { 0.0 }}
-      } else { 0.0 };
+      // TeX lowers the picture by `\pgf@ya`, its baseline above its bottom (`\raise-\pgf@ya\box`, pgfsys.code.tex:1571,
+      // :1583), which splits its size in height and depth; either may be negative, and the box around it floors them.
+      // Perl states depth 0 (:136, KNOWN_PERL_ERRORS #1553). 2305.02773, 2605.11417, 1910.07936.
+      let lowered = pgf_reg_dim("\\pgf@ya");
+      // Perl L120-121: $base = ($shift ? $miny->subtract(Dimension($shift))->pxValue : 0)
+      let base = dim_to_px(lowered.negate());
 
       whatsit.set_property("minx", Stored::Float(Float::new_f64(0.0)));
       whatsit.set_property("miny", Stored::Float(Float::new_f64(0.0)));
       whatsit.set_property("width", Stored::Dimension(width));
-      whatsit.set_property("height", Stored::Dimension(height));
-      whatsit.set_property("depth", Stored::Dimension(Dimension::new(0)));
+      whatsit.set_property(
+        "height",
+        Stored::Dimension(Dimension::new(height.value_of() - lowered.value_of())),
+      );
+      whatsit.set_property("depth", Stored::Dimension(lowered));
       whatsit.set_property("pxwidth", Stored::Float(Float::new_f64(w)));
       whatsit.set_property("pxheight", Stored::Float(Float::new_f64(h)));
       // (the box TeX sets, for a float's fractions: no size of its own in an overlay, positions read from the last run
@@ -737,7 +738,7 @@ LoadDefinitions!({
         let style = format!("vertical-align:{}px", base);
         whatsit.set_property("style", Stored::String(pin(&style)));
       }
-      // Store raw dimensions for reversion (tex= attribute)
+      // Store raw dimensions for reversion (tex= attribute): the whole size, as `pxheight`, never height + depth
       whatsit.set_property("width_dim", Stored::Dimension(width));
       whatsit.set_property("height_dim", Stored::Dimension(height));
       whatsit.set_property("pxbase", Stored::Float(Float::new_f64(base)));

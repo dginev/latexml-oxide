@@ -163,13 +163,13 @@ fn pgf_svg_root_em_is_the_class_normal_size() {
 /// A picture in another picture's foreignObject (a tikz node's label, a tikz-cd arrow label) is drawn in the outer
 /// picture's user space, which the outer svg scales: it keeps main's px bytes, size and shift (2609.10941 `S4.Ex86`:
 /// in em it drew 1.38x its slot). The outer ones in root em. MAIN1325: the outer svgs `49.15 21.59` and `80.7 29.46 …
-/// vertical-align:-5.06px`, the inner as here.
+/// vertical-align:-5.06px`, the inner as here. PICDEPTH: 33.91px is TeX's 24.51pt, the inner picture raised by 3.22pt.
 #[test]
 fn pgf_picture_in_a_picture_keeps_its_px() {
   assert_eq!(svgs(repro!("pgf_picture_in_a_picture_keeps_its_px.tex")), [
     "3.552em 1.56em 0 0 49.15 21.59 font-size:1rem",
     "39.92 12.36 0 0 39.92 12.36 -",
-    "5.832em 2.129em 0 0 80.7 29.46 font-size:1rem;vertical-align:-0.366em",
+    "5.832em 2.451em 0 0 80.7 33.91 font-size:1rem;vertical-align:-0.366em",
     "39.92 14.71 0 0 39.92 14.71 vertical-align:4.45px",
   ]);
 }

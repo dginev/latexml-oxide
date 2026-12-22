@@ -1,0 +1,28 @@
+% witness: 1605.04742, cmp-lg9712009 (fig2dev, one brace more or less); 2405.05690 (\fontsize\usefont); 2607.13337, 2406.03760, 2107.00144 (Inkscape's pdf_tex)
+% oracle:  pdflatex's content boxes are all 0pt high and 0pt deep, so each baseline is on its point
+% engines: rust MAIN1468 (as Perl) sets the \begin{tabular}[t] label 12.5pt low
+% expect:  the labels fig2dev and Inkscape write keep their baseline on the point, whatever stands around or in the \smash
+% row:     errors 0
+% row:     has `transform="translate(0,1.38)"> <g class="makebox" innerdepth="3.4pt" innerheight="5.2pt" innerwidth="11.7pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,2.77)"> <g class="makebox" innerdepth="3.0pt" innerheight="9.0pt" innerwidth="15.0pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,4.15)"> <g class="makebox" innerdepth="1.6pt" innerheight="3.4pt" innerwidth="4.3pt" transform="translate(-3,0)">`
+% row:     has `transform="translate(0,5.53)"> <g class="makebox" innerdepth="3.8pt" innerheight="8.8pt" innerwidth="21.6pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,6.92)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+\documentclass{article}
+\usepackage{color}
+\makeatletter
+\gdef\SetFigFont#1#2#3#4#5{\reset@font\fontsize{#1}{#2pt}\fontfamily{#3}\fontseries{#4}\fontshape{#5}\selectfont}
+\providecommand\lineheight[1]{\fontsize{\f@size}{#1\dimexpr\f@size pt}\selectfont}
+\makeatother
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(100,40)
+\put(0,1){\makebox(0,0)[lb]{\smash{{\SetFigFont{12}{14.4}{\rmdefault}{\mddefault}{\updefault}{\color[rgb]{0,0,0}$x_g$}%
+}}}}
+\put(0,2){\makebox(0,0)[lb]{\smash{\SetFigFont{12}{14.4}{\rmdefault}{\mddefault}{\updefault}(g)}}}
+\put(0,3){\makebox(0,0)[b]{\smash{\fontsize{8}{9.6}\usefont{T1}{ptm}{m}{n}{\color[rgb]{0,0,1}$g$}%
+}}}
+\put(0,4){\color[rgb]{0,0,0}\makebox(0,0)[lt]{\lineheight{1.25}\smash{\begin{tabular}[t]{l}$g_1$\end{tabular}}}}
+\put(0,5){\color[rgb]{0,0,0}\makebox(0,0)[lb]{\smash{(g)}}}
+\end{picture}
+\end{document}

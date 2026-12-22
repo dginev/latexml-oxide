@@ -1,0 +1,17 @@
+% witness: synthetic
+% oracle:  pdflatex: ht=57.30548pt dp=0.0pt without a baseline; ht=36.70549pt dp=20.59999pt with baseline=20.4pt (the frame line adds 0.2pt)
+% engines: rust MAIN1468: the first line is right, the second has no depth
+% expect:  a picture with no baseline stands on the line; a length as baseline is read as TeX reads it
+% row:     errors 0
+% row:     has `plain height 57.3pt: yes; plain depth 0pt: yes`
+% row:     has `lowered height 36.9pt: yes; lowered depth 20.4pt: yes`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\begin{document}
+\setbox0\hbox{\tikz\draw (0,0) rectangle (2,2);}
+plain height 57.3pt: \near{\ht0}{57.3pt}; plain depth 0pt: \near{\dp0}{0pt}
+
+\setbox0\hbox{\tikz[baseline=20.4pt]\draw (0,0) rectangle (2,2);}
+lowered height 36.9pt: \near{\ht0}{36.9pt}; lowered depth 20.4pt: \near{\dp0}{20.4pt}
+\end{document}

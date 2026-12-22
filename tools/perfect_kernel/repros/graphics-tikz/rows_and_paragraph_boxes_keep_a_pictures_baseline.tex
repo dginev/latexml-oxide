@@ -1,0 +1,35 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  a row, a stack and a paragraph box keep the picture's baseline
+% row:     errors 0
+% row:     has `bottom parbox height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `top parbox height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `vtop height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `stack height 34.16pt: yes, depth 0pt: yes`
+% row:     has `top table height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `middle table height 16.93pt: yes, depth 11.93pt: yes`
+% row:     has `second row height 8.4pt: yes, depth 32.45pt: yes`
+% row:     has `two pictures height 25.65pt: yes, depth 14.2pt: yes`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\parbox[b]{3cm}{\Pic}}\Say{bottom parbox}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\parbox[t]{3cm}{\Pic}}\Say{top parbox}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\vtop{\hbox{\Pic}}}\Say{vtop}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\vbox{\hbox{\Pic}\hbox{a}}}\Say{stack}{34.16pt}{0pt}
+
+\setbox0\hbox{\begin{tabular}[t]{c}\Pic\end{tabular}}\Say{top table}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\begin{tabular}{c}\Pic\end{tabular}}\Say{middle table}{16.93pt}{11.93pt}
+
+\setbox0\hbox{\begin{tabular}[t]{c}a\\\Pic\end{tabular}}\Say{second row}{8.4pt}{32.45pt}
+
+\setbox0\hbox{\Pic\Pic[3pt]}\Say{two pictures}{25.65pt}{14.2pt}
+\end{document}

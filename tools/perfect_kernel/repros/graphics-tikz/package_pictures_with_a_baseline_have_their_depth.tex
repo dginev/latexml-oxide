@@ -1,0 +1,24 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  the packages that set a baseline of their own measure as in TeX
+% requires: circuitikz.sty tikzlibraryquantikz2.code.tex pgfplots.sty
+% row:     errors 0
+% row:     has `quantikz height 25pt: yes, depth 19.6pt: yes`
+% row:     has `circuitikz height 31.74pt: yes, depth 31.74pt: yes`
+% row:     has `plot height 69.63pt: yes, depth 13.31pt: yes`
+% row:     has `plain plot height 82.94pt: yes, depth 0pt: yes`
+\documentclass{article}
+\usepackage{circuitikz,quantikz,pgfplots}\pgfplotsset{compat=1.16}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newsavebox\qzbox\newcommand\Qz{\usebox\qzbox}\AtBeginDocument{\sbox\qzbox{\begin{quantikz}\lstick{a}&\gate{H}&\ctrl{1}&\\ \lstick{b}&&\targ{}&\end{quantikz}}}
+\begin{document}
+\setbox0\hbox{\Qz}\Say{quantikz}{25pt}{19.6pt}
+
+\setbox0\hbox{\begin{circuitikz}[baseline=(current bounding box.center)]\draw (0,0) to[R] (2,0) to[C] (2,-2);\end{circuitikz}}\Say{circuitikz}{31.74pt}{31.74pt}
+
+\setbox0\hbox{\begin{tikzpicture}[baseline]\begin{axis}[width=5cm,height=4cm]\addplot coordinates{(0,0)(1,1)};\end{axis}\end{tikzpicture}}\Say{plot}{69.63pt}{13.31pt}
+
+\setbox0\hbox{\begin{tikzpicture}\begin{axis}[width=5cm,height=4cm]\addplot coordinates{(0,0)(1,1)};\end{axis}\end{tikzpicture}}\Say{plain plot}{82.94pt}{0pt}
+\end{document}

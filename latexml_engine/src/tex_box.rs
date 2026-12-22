@@ -799,6 +799,57 @@ pub struct FramedOptions {
   pub backgroundcolor: Option<String>,
 }
 
+/// `\smash`'s box has no height (`top`) or no depth (`bottom`) in TeX (latex.ltx:15630, amsmath.sty:940), where ours
+/// keeps its content's size for what is drawn: TeX's, for [`tex_height_and_depth`].
+pub fn smash_properties(
+  content: Option<&Digested>,
+  top: bool,
+  bottom: bool,
+) -> Result<SymHashMap<Stored>> {
+  let (h, d) = match content {
+    Some(content) if !(top && bottom) => tex_height_and_depth(content)?,
+    _ => Default::default(),
+  };
+  let side =
+    |smashed: bool, size| Stored::Dimension(if smashed { Dimension::default() } else { size });
+  Ok(stored_map!("tex_height" => side(top, h), "tex_depth" => side(bottom, d)))
+}
+
+/// The height and depth of TeX's box: `bx`'s own, but where a piece on its line states others (`tex_height`,
+/// `tex_depth`: a `\smash`, a picture's `\raisebox`), the largest over the line's pieces. A box is followed inside only
+/// where it is exactly as high and deep as what it holds (a group, `\mbox`, a formula), so never into stacked lines.
+pub fn tex_height_and_depth(bx: &Digested) -> Result<(Dimension, Dimension)> {
+  let (_, h, d, ..) = bx.clone().get_size(None)?;
+  let stated = |key: &str| stored_dimension(bx.get_property(key).as_deref());
+  let (tex_h, tex_d) = (stated("tex_height"), stated("tex_depth"));
+  if tex_h.is_some() || tex_d.is_some() {
+    return Ok((tex_h.unwrap_or(h), tex_d.unwrap_or(d)));
+  }
+  let pieces: Vec<Digested> = match bx.data() {
+    DigestedData::List(_) => bx.unlist(),
+    DigestedData::Whatsit(whatsit) => match bx.get_body()? {
+      Some(body) => body.unlist(),
+      None => (whatsit.borrow().get_args().iter().flatten())
+        .flat_map(|arg| arg.unlist())
+        .collect(),
+    },
+    _ => return Ok((h, d)),
+  };
+  let (mut ours, mut tex) = <((Dimension, Dimension), (Dimension, Dimension))>::default();
+  // (as `compute_boxes_size` sizes a line: glue has no height, but a `\vphantom`, a space too, declares its own)
+  let sized = |piece: &&Digested| {
+    piece.has_property("height")
+      || !(piece.get_property_bool("isSpace") || piece.has_property("isEmpty"))
+  };
+  for piece in pieces.iter().filter(sized) {
+    let (_, h, d, ..) = piece.clone().get_size(None)?;
+    ours = (ours.0.larger(h), ours.1.larger(d));
+    let (h, d) = tex_height_and_depth(piece)?;
+    tex = (tex.0.larger(h), tex.1.larger(d));
+  }
+  Ok(if ours == (h, d) { tex } else { (h, d) })
+}
+
 /// Compute the properties required for a framed something.
 ///
 /// Port of Perl `framedProperties` (TeX_Box.pool.ltxml L69-89, #2829):

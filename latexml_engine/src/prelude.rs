@@ -141,7 +141,7 @@ pub use crate::{
     withdraw_panel_floats_centred, withdraw_panel_page,
   },
   math_common::{augment_delimiter_properties, symbolic_font_size},
-  tex_box::{FramedOptions, framed_properties},
+  tex_box::{FramedOptions, framed_properties, smash_properties},
   tex_registers::shorthand_def,
 };
 

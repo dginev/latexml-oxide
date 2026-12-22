@@ -1,0 +1,30 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  trim, frame and max width keep the split; valign takes the picture to the same place as before, by the right shift
+% row:     errors 0
+% row:     has `trim height 10.65pt: yes, depth 12.2pt: yes`
+% row:     has `frame height 15.05pt: yes, depth 14.6pt: yes`
+% row:     has `max width height 7.28pt: yes, depth 7.05pt: yes`
+% row:     has `top height 8.4pt: yes, depth 20.45pt: yes`
+% row:     has `middle height 14.43pt: yes, depth 14.43pt: yes`
+% row:     has `yoffset="-6.3pt"`
+% row:     lacks `yoffset="-20.5pt"`
+\documentclass{article}
+\usepackage{tikz,adjustbox}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\adjustbox{trim=1pt 2pt 3pt 4pt}{\Pic}}\Say{trim}{10.65pt}{12.2pt}
+
+\setbox0\hbox{\adjustbox{frame}{\Pic}}\Say{frame}{15.05pt}{14.6pt}
+
+\setbox0\hbox{\adjustbox{max width=1cm}{\Pic}}\Say{max width}{7.28pt}{7.05pt}
+
+\setbox0\hbox{\adjustbox{valign=t}{\Pic}}\Say{top}{8.4pt}{20.45pt}
+
+\setbox0\hbox{\adjustbox{valign=M}{\Pic}}\Say{middle}{14.43pt}{14.43pt}
+
+\adjustbox{valign=t}{\Pic}
+\end{document}

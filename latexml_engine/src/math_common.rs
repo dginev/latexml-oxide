@@ -1314,7 +1314,8 @@ LoadDefinitions!({
     reversion => "\\mathstrut",
     properties => { stored_map!("isSpace" => true) },
     after_digest => sub[whatsit] { vphantom_size(whatsit)?; });
-  DefConstructor!("\\smash{}", "#1"); // well, what?
+  DefConstructor!("\\smash{}", "#1", // well, what?
+    properties => sub[_args] { smash_properties(None, true, true) });
 
   //======================================================================
   // TeX Book, Appendix B. p. 361

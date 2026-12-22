@@ -1,0 +1,16 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors: each inner picture fills its node, in a matrix cell too
+% engines: rust MAIN1468 right (the inner group at -19.96px); with the depth stated and nothing else changed pgf moves the inner picture up by its depth, 19.65px: out of its frame, over the line before
+% expect:  the group of a picture drawn in a picture (class ltx_nestedsvg) starts at the baseline minus the depth: the two shifts add up to -19.96px
+% row:     errors 0
+% row:     count 2 `class="ltx_nestedsvg"`
+% row:     count 2 `stroke-width="0.4pt" transform="matrix(1 0 0 1 0 -19.65)`
+% row:     lacks `matrix(1.0 0.0 0.0 1.0 -39.65 -0.31)"> <svg:g class="ltx_nestedsvg" fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="matrix(1 0 0 1 0 0) translate(0.28,0) translate(0,0.28)">`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\tikz\node[draw,inner sep=0pt](o){\Pic};
+
+\tikz\matrix[draw]{\node{\Pic};&\node{b};\\};
+\end{document}
