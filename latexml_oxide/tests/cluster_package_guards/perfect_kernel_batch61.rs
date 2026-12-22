@@ -3846,7 +3846,8 @@ I:\Acfip{CNN}.
       ),
       r#"<p xml:id="p1.1">I:<glossaryref inlist="acronym" key="CNN" show="long-plural"/><text font="italic" xml:id="p1.1.1"> </text>(<glossaryref inlist="acronym" key="CNN" show="short-plural"/>).</p>"#,
     ),
-    // (`S: ` — the space is Perl's `\@acfp`, acronym.sty.ltxml:133, which acronym.sty:677 does not have.)
+    // (pdflatex: "P:Convolutional networks (CNNs); Q:Convolutional networks; S:Convolutional networks (CNNs)."; the first
+    // `\Acp` is the full form, acronym.sty:709-718.)
     (
       "p",
       "p1.1",
@@ -3856,7 +3857,7 @@ I:\Acfip{CNN}.
 P:\Acp{CNN}; Q:\Aclp{CNN}; S:\Acfp{CNN}.
 \end{document}",
       ),
-      r#"<p xml:id="p1.1">P:<glossaryref inlist="acronym" key="CNN" show="long-plural"/>; Q:<glossaryref inlist="acronym" key="CNN" show="long-plural"/>; S: <glossaryref inlist="acronym" key="CNN" show="long-plural"/> (<glossaryref inlist="acronym" key="CNN" show="short-plural"/>).</p>"#,
+      r#"<p xml:id="p1.1">P:<glossaryref inlist="acronym" key="CNN" show="long-plural"/> (<glossaryref inlist="acronym" key="CNN" show="short-plural"/>); Q:<glossaryref inlist="acronym" key="CNN" show="long-plural"/>; S:<glossaryref inlist="acronym" key="CNN" show="long-plural"/> (<glossaryref inlist="acronym" key="CNN" show="short-plural"/>).</p>"#,
     ),
   ];
   for (tag, id, tex, element) in cases {

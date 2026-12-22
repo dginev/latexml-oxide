@@ -6,8 +6,8 @@
 % row: count 1 `role="long">kay one</glossaryphrase>`
 % row: count 1 `role="long">kay two</glossaryphrase>`
 % pdflatex: 0 `!`, title "On kay two (K)", abstract "We use K and double u (W).", "body def (BD)." (second run)
-% Perl:    0 errors; "On K (K)" (KNOWN_PERL_ERRORS #1523).
-% ours:    was Perl's for the class's definition.
+% Perl:    0 errors; as expected, the class's "kay one" lost (KNOWN_PERL_ERRORS #1523).
+% ours:    was Perl's.
 % status:  GREEN
 \begin{filecontents*}[overwrite]{acrocls.cls}
 \ProvidesClass{acrocls}

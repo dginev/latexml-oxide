@@ -1,0 +1,27 @@
+% The first \acp{CNN} prints the full plural form and marks the acronym used, as \acfp does (acronym.sty:699-708, :554-562);
+% \acused and \acresetall set and clear the mark (:763, :176), a starred form leaves it, and \acrodefplural
+% without a short plural leaves the short form's "s" (:363-374, :419-425).
+% expect: A conv nets (CNNs), CNNs; B deep nets (DNNs), DNN; C MP; D conv net (CNN), CNN; E Blocks Under Test (BUTs), BUTs;
+%         F member of parliament (MP), member of parliament (MP); G conv nets (CNNs), CNN.
+% row: has `A <glossaryref inlist="acronym" key="CNN" show="long-plural"/> (<glossaryref inlist="acronym" key="CNN" show="short-plural"/>), <glossaryref inlist="acronym" key="CNN" show="short-plural"/>`
+% row: has `B <glossaryref inlist="acronym" key="DNN" show="long-plural"/> (<glossaryref inlist="acronym" key="DNN" show="short-plural"/>), <glossaryref inlist="acronym" key="DNN" show="short"/>`
+% row: has `C <glossaryref inlist="acronym" key="MP" show="short"/>`
+% row: has `D <glossaryref inlist="acronym" key="CNN" show="long"/> (<glossaryref inlist="acronym" key="CNN" show="short"/>), <glossaryref inlist="acronym" key="CNN" show="short"/>`
+% row: has `E <glossaryref inlist="acronym" key="BUT" show="long-plural"/> (<glossaryref inlist="acronym" key="BUT" show="short-plural"/>), <glossaryref inlist="acronym" key="BUT" show="short-plural"/>`
+% row: has `F <glossaryref inlist="acronym" key="MP" show="long"/> (<glossaryref inlist="acronym" key="MP" show="short"/>), <glossaryref inlist="acronym" key="MP" show="long"/> (<glossaryref inlist="acronym" key="MP" show="short"/>)`
+% row: has `(<glossaryref inlist="acronym" key="CNN" show="short-plural"/>), <glossaryref inlist="acronym" key="CNN" show="short"/>.</p>`
+% pdflatex: 0 `!`, as expected (second run)
+% Perl:    "A conv nets, CNNs; B deep nets (DNNs), deep net (DNN); C member of parliament (MP); D CNN, CNN; E Blocks Under
+%          Test, BUT; F MP, MP" (KNOWN_PERL_ERRORS #490); 1 error, `\acfip` undefined.
+% ours:    was Perl's, without the error.
+% status:  GREEN
+\documentclass{article}
+\usepackage{acronym}
+\newacro{CNN}{conv net}
+\newacro{DNN}{deep net}
+\newacro{MP}{member of parliament}
+\newacro{BUT}{Block Under Test}\acrodefplural{BUT}{Blocks Under Test}
+\begin{document}
+A \acp{CNN}, \acp{CNN}; B \acfp{DNN}, \ac{DNN}; C \acused{MP}\ac{MP}; D \acresetall\ac{CNN}, \ac{CNN};
+E \acp{BUT}, \acp{BUT}; F \ac*{MP}, \ac{MP}; G \acresetall\acfip{CNN}, \ac{CNN}.
+\end{document}

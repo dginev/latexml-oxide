@@ -11545,7 +11545,7 @@ italic `$`) is read only under `rawstyles` (both have bindings) and then prints 
 every Latin encoding, and a later T1 declaration would decode `\DJ` through slot 208, which `\DH` shares, as Ð. Guard
 `perfect_kernel_batch61::textcomp_symbols_follow_the_encoding`.
 
-## 490. acronym's capitalized forms are undefined
+## 490. acronym's capitalized forms are undefined, and the first `\acp` prints no short form
 
 acronym.sty (v1.50) defines capitalized forms of its commands — `\Acl` (:470), `\Acf` (:566), `\Ac` (:598), `\Aclp`
 (:655), `\Acfp` (:665), `\Acp` (:697), `\Acfi` (:721), `\Acfip` (:743), `\Aclu` (:772) — which print the first letter
@@ -11563,9 +11563,13 @@ undefined control sequence. Minimal trigger:
 
 pdflatex: "Convolutional networks (CNNs) are used." Perl: "Undefined control sequence \Acp". Rust: each is let to its
 lower-case form at `\begin{document}` unless the document defines it, and `\acfip` is defined (`acronym_sty.rs`), so
-the forms convert, without the capital; and as the lower-case `\acp`'s first use gives the long plural alone
-(`\@acp`, Perl acronym.sty.ltxml:137), not acronym.sty's full form, "(CNNs)" is not there either. Witnesses 2402.03202 (`\Ac`), 2509.12083 (`\Acf`), 2609.00863 and 2406.11493 (`\Acp`). Guard
-`perfect_kernel_batch61::captions_and_2609_class_commands_keep_their_text`.
+the forms convert, without the capital ("convolutional networks (CNNs)"). Witnesses 2402.03202 (`\Ac`), 2509.12083 (`\Acf`),
+2609.00863 and 2406.11493 (`\Acp`). Guard `perfect_kernel_batch61::captions_and_2609_class_commands_keep_their_text`.
+
+Perl's lower-case `\acp` gives the long plural alone on first use (`\@acp`, acronym.sty.ltxml:137), `\acfp`, `\acfi` and
+`\acused` do not mark the acronym used, a starred `\ac*` does, and `\acresetall` does nothing. Ours follows acronym.sty
+(:554-562, :600-609, :699-708, :763-765, :172-179): "conv nets (CNNs)", then "CNNs". Guard
+`package-bindings/acronym_first_plural_prints_the_full_form.tex`.
 
 ## 491. IEEEtran's and ieeeconf's appendices are lettered whatever the class says
 
