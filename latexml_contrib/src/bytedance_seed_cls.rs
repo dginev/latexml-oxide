@@ -10,6 +10,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // The text family bytedance_seed.cls:96 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@sfdefault{bytesans}");
   // bytedance_seed.cls loads amsmath through nicematrix and `tcolorbox[most]` (:28, :32; tcbtheorems.code.tex:23).
   RequirePackage!("amsmath");
   RequirePackage!("amssymb");

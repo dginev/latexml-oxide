@@ -1808,6 +1808,20 @@ impl Font {
     get_metric_for_name("cmr")
   }
 
+  /// Whether this font's metric is TeX's: a standard one of its family, series and shape at its size, or the 10pt and
+  /// 17pt ones scaled to 10.95pt and 17.28pt (ot1cmr.fd, ot1lmr.fd). At any other, [`Font::get_metric`] is that of
+  /// another size or shape (cmr10 for `\huge`'s cmr17 and `\bfseries\itshape`'s cmbxti10).
+  pub fn has_design_metric(&self) -> bool {
+    let size = self.get_size().unwrap_or_else(defsize);
+    (size.fract() == 0.0 || [10.95, 17.28].contains(&size))
+      && lookup_metric_name(
+        self.family.as_deref().unwrap_or("serif"),
+        self.series.as_deref().unwrap_or("medium"),
+        self.shape.as_deref().unwrap_or("upright"),
+      )
+      .is_some_and(|name| STDMETRICS.contains_key(format!("{name}{}", size as i64).as_str()))
+  }
+
   pub fn get_em_width(&self) -> i64 {
     let size = self.get_size().unwrap_or_else(defsize);
     let m = self.get_metric(None);

@@ -1351,13 +1351,19 @@ fn try_simple_number(input: &str) -> Option<String> {
 /// caller's "Dimension too large".
 fn pgfmath_convert(number: f64, unit: &str) -> f64 {
   let (num, den) = match unit.to_lowercase().as_str() {
-    "em" => pgfmath_font().map_or_else(
+    "em" | "ex" => pgfmath_font().map_or_else(
       || convert_unit_ratio(unit),
-      |font| (font.get_em_width(), UNITY),
-    ),
-    "ex" => pgfmath_font().map_or_else(
-      || convert_unit_ratio(unit),
-      |font| (font.get_ex_height(), UNITY),
+      |font| {
+        if !text_font_measured(&font) {
+          note_inexact_length_read();
+        }
+        let metric = if unit.eq_ignore_ascii_case("em") {
+          font.get_em_width()
+        } else {
+          font.get_ex_height()
+        };
+        (metric, UNITY)
+      },
     ),
     _ => convert_unit_ratio(unit),
   };

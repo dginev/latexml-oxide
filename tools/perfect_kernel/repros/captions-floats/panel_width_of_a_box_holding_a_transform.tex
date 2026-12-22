@@ -9,9 +9,9 @@
 %          31b1d854284 and D4FRACREL 93999eb0373 = B1 the box 0.45, fill 0.9; Perl 0.8.8 = no grid markup
 % expect:  0 errors, 0 warnings; every float `panelline` 1; B1-B4 the graphic 0.45, the merged box 0.45, fill 0.9; B5
 %          the box 0.5; B6 (a merged box inside a rotation) nothing; B7 0.45 and the box 0.5, fill 0.95; B8 0.35 and the
-%          box 0.6, fill 0.95, its resized inner minipage nothing; each graphic inside a transform nothing, counted:
-%          Info 10 sized things
-% status:  RED (D4FRACREL 3b5119331ae) -> GREEN (D4FRACREL round 3)
+%          box 0.6, fill 0.95, its resized inner minipage nothing; a graphic in a scaled box folds (FRACFOLD: B3 0.18,
+%          B4 0.405, B5 0.2, B7 0.2), any other in a transform nothing, counted: Info 6 sized things
+% status:  RED (D4FRACREL 3b5119331ae) -> GREEN (D4FRACREL round 3; FRACFOLD)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{graphicx}

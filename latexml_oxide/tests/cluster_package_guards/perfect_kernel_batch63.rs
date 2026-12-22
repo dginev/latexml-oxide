@@ -2741,20 +2741,15 @@ fn includestandalone_tex_figure() {
   assert_eq!(
     figure_picture(&xml),
     (
-      "<picture height=\"39.92\" width=\"39.92\" xml:id=\"S0.F1.pic1\">".to_string(),
+      "<picture class=\"ltx_centering\" height=\"39.92\" panelwidth=\"0.5\" width=\"39.92\" xml:id=\"S0.F1.pic1\">"
+        .to_string(),
       0
     ),
     "{xml}"
   );
-  // scaled to half the line width as gincltex's `\resizebox` does (4.43984160254303 until pgfmath computed on scaled
-  // points, PGFMATHSP: the picture's width moved to pdflatex's)
+  // half the line wide as gincltex's `\resizebox` sets it (pdflatex 172.5pt of 345pt): folded into the picture
   let figure = element_with(&xml, "figure", "<");
-  let at = figure.find("<inline-block").expect("the resized box");
-  assert_eq!(
-    &figure[at..at + figure[at..].find('>').unwrap() + 1],
-    "<inline-block align=\"center\" depth=\"0.0pt\" height=\"128.1pt\" width=\"172.5pt\" xscale=\"4.43984334622025\" xtranslate=\"66.8pt\" yscale=\"4.43984334622025\" ytranslate=\"-49.6pt\" xml:id=\"S0.F1.1\">",
-    "{xml}"
-  );
+  assert!(!figure.contains("<inline-block"), "{xml}");
 }
 
 /// 63p: the sub-file is found as a graphic is, through `\graphicspath` (2403.01643 `\graphicspath{{figs/}}` and
@@ -2780,7 +2775,8 @@ fn includestandalone_through_graphicspath() {
   assert_eq!(
     figure_picture(&xml),
     (
-      "<picture height=\"39.92\" width=\"39.92\" xml:id=\"S0.F1.pic1\">".to_string(),
+      "<picture height=\"39.92\" panelwidth=\"0.084\" width=\"39.92\" xml:id=\"S0.F1.pic1\">"
+        .to_string(),
       0
     ),
     "{xml}"
@@ -2808,7 +2804,7 @@ fn standalone_subfile_preamble_skipped() {
   assert_eq!(
     (picture.as_str(), graphics),
     (
-      "<picture class=\"ltx_centering\" height=\"39.92\" width=\"39.92\" xml:id=\"S0.F1.pic1\">",
+      "<picture class=\"ltx_centering\" height=\"39.92\" panelwidth=\"0.084\" width=\"39.92\" xml:id=\"S0.F1.pic1\">",
       0
     ),
     "{xml}"

@@ -1,6 +1,10 @@
 use latexml_package::prelude::*;
 
 LoadDefinitions!({
+  // The text family libertine.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(
+    r"\def\lx@dropped@rmdefault{LinuxLibertineT-TLF}\def\lx@dropped@sfdefault{LinuxBiolinumT-TLF}\def\lx@dropped@ttdefault{LinuxLibertineMonoT-TLF}"
+  );
   // libertine.sty:213 reads its options with `\ProcessOptionsX`, which marks them processed: `\@curroptions` stays as it was.
   key_options_processed()?;
   RequirePackage!("ifxetex");

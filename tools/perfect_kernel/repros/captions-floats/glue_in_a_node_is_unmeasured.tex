@@ -1,0 +1,24 @@
+% witness: FRACFOLD review 1: pgf drops the last glue of a node's text (tikz.code.tex:3893 `\aftergroup\unskip`), the engine
+%          keeps it, and no trace of it is in the drawing: a node with glue is as unmeasured as one with words; a kern is exact
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.0205; F2 0.1854; F3 0.0205; F4 0.2679
+% engines: rust FRACFOLD 7ddf9f904dd = F1 0.185, F2 0.195, F3 0.03 stated; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD 7ddf9f904dd) -> GREEN (FRACFOLD round 1)
+% preload: ar5iv.sty
+% requires: tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" xml:id="S0.F3">`
+% row:     has `panelwidth="0.268" width="127.89" xml:id="S0.F4.pic1">`
+% row:     count 1 `panelwidth=`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\begin{tikzpicture}\node[draw]{\hspace{2cm}};\end{tikzpicture}\caption{Glue.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node[draw]{\includegraphics[width=2cm]{example-image-a} };\end{tikzpicture}\caption{A space.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node[draw]{~};\end{tikzpicture}\caption{A tie.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node[draw]{\kern1cm\includegraphics[width=2cm]{example-image-a}};\end{tikzpicture}\caption{A kern.}\end{figure}
+\end{document}

@@ -90,7 +90,7 @@ impl SVG {
 
     // Build a group with the y-flip transform. The engine writes the drawing at 100 dpi (`pxValue`) and the `svg` is
     // sized at 96, as images are (OD #1189): a scale group brings the drawing to the `svg`'s pixels, so a `\put` at the
-    // picture's width lands on its edge (Perl draws both at 100, SVG.pm:71-73). A `viewBox` would undo the 1px floor.
+    // picture's width lands on its edge (Perl draws both at 100, SVG.pm:71-73).
     let children = self.convert_children(doc, node);
 
     let g_transform = format!("translate(0,{:.2}) {}", h, flip(self.scale()));
@@ -105,9 +105,14 @@ impl SVG {
     // in Perl — LaTeXML loads the full svg-structure schema, so `fill`/
     // `stroke` qualify; the allowlist here is `copy_valid_attrs`): the
     // `fill="none" stroke="none"` of the picture state, `class`, `style`.
-    // The picture's `xml:id` is NOT carried over — Perl drops it with the
-    // replaced node, and so does this.
+    // The picture's `xml:id`, which Perl drops with the replaced node, is the `svg`'s, as a pgf picture's is
+    // (OXIDIZED_DESIGN_DIVERGENCES #1190); a labelled picture keeps its own (`process`).
     let mut svg_attrs = self.copy_valid_attrs(node);
+    if let Some(id) = get_xml_id(node)
+      && !node.has_attribute("labels")
+    {
+      svg_attrs.insert("xml:id".to_string(), id);
+    }
     svg_attrs.remove("width");
     svg_attrs.remove("height");
     svg_attrs.insert("version".to_string(), "1.1".to_string());
@@ -131,6 +136,30 @@ impl SVG {
     // Ch2.S1.fig1, 1712.02271 figure3, 1805.09284 S1.SS4.SSS8.fig1). A picture beside another sits on their line
     // (`picture_line`), text in it, and keeps both.
     let in_line = in_picture_line(doc, node);
+    // The size is the `viewBox`'s too, so a stylesheet can scale the drawing (FIGURE_MODEL.md §3.3): not a floored
+    // one's, whose extra pixel is no drawing, nor one of an overlay's line, whose pictures keep one scale (1104.2983).
+    if !shares_its_line(doc, node)
+      && let (Some(width), Some(height)) = (width, height)
+      && width >= 1.0
+      && height >= 1.0
+    {
+      svg_attrs.insert("viewBox".to_string(), format!("0 0 {width:.2} {height:.2}"));
+      // (the size a scaled box that folded into the picture sets it at, in CSS px: latex_constructs `scale_thing`)
+      let hint = |name: &str| node.get_attribute(name)?.parse::<f64>().ok();
+      if let (Some(width), Some(height)) = (hint("imagewidth"), hint("imageheight")) {
+        for (name, px) in [("width", width), ("height", height)] {
+          svg_attrs.insert(name.to_string(), format!("{:.2}", px * self.dpi / DPI));
+        }
+        let style = svg_attrs.entry("style".to_string()).or_default();
+        style.insert_str(0, "max-width:100%;height:auto;");
+      }
+      // (the class ar5iv.css scales a pgf picture's svg by, and pads in the dark: only where it is a sized thing, never
+      // a symbol a `{picture}` draws in a line or a formula)
+      if node.has_attribute("panelwidth") && !node.has_attribute("labels") {
+        let class = svg_attrs.entry("class".to_string()).or_default();
+        *class = format!("ltx_picture {class}").trim_end().to_string();
+      }
+    }
     let thin = thin.filter(|_| in_line || !is_block_picture(doc, node));
     let flat = flat.filter(|_| {
       in_line
@@ -148,6 +177,15 @@ impl SVG {
         style.push(';');
       }
       style.push_str(&margins);
+    }
+    // (its fraction of its line box, as the stylesheets state an image's, LaTeXML-common.xsl `base-styling`)
+    if !node.has_attribute("labels")
+      && let Some(fraction) = node
+        .get_attribute("panelwidth")
+        .and_then(|w| w.parse::<f64>().ok())
+    {
+      let style = svg_attrs.entry("style".to_string()).or_default();
+      *style = format!("--ltx-panel-width:{fraction};{style}");
     }
     if !clip {
       svg_attrs.insert("overflow".to_string(), "visible".to_string());
@@ -903,38 +941,59 @@ fn is_block_picture(doc: &PostDocument, node: &Node) -> bool {
       .is_some_and(|parent| on_break_line(doc, &parent))
 }
 
-/// Whether the HTML sets the picture, no panel, on one line with a picture beside it, nothing but a comment between
-/// (out of an `ltx:p`, white space too), in a paragraph or a float's body (`LaTeXML-picture-xhtml.xsl` `picture_line`;
-/// 1104.2983 S1.F1, 1712.02271 figure2).
+/// Whether the HTML sets the picture, no panel, on one line with a picture beside it (`LaTeXML-picture-xhtml.xsl`
+/// `picture_line`; 1104.2983 S1.F1, 1712.02271 figure2).
 fn in_picture_line(doc: &PostDocument, node: &Node) -> bool {
+  !is_figure_panel(node) && !pictures_beside(doc, node).is_empty()
+}
+
+/// Whether the HTML sets the picture on a line of several: in one of pictures (`in_picture_line`), or a panel whose cell
+/// the pictures beside it, no panels, join (an xfig drawing under its labels, 1712.02271 figure2).
+fn shares_its_line(doc: &PostDocument, node: &Node) -> bool {
+  let beside = pictures_beside(doc, node);
+  !beside.is_empty() && !(is_figure_panel(node) && beside.iter().all(is_figure_panel))
+}
+
+fn is_figure_panel(node: &Node) -> bool {
+  node
+    .get_attribute("class")
+    .is_some_and(|class| class.contains("ltx_figure_panel"))
+}
+
+/// The pictures right before and after one, nothing but a comment between (out of an `ltx:p`, white space too), in a
+/// paragraph or a float's body.
+fn pictures_beside(doc: &PostDocument, node: &Node) -> Vec<Node> {
   let is_picture =
     |n: &Node| matches!(doc.get_qname(n).as_deref(), Some("ltx:picture" | "svg:svg"));
   let Some(parent) = node.get_parent() else {
-    return false;
+    return Vec::new();
   };
   let in_p = match doc.get_qname(&parent).as_deref() {
     Some("ltx:p") => true,
     Some("ltx:figure" | "ltx:table" | "ltx:float") => false,
-    _ => return false,
+    _ => return Vec::new(),
   };
   let beside = |step: fn(&Node) -> Option<Node>| {
     let mut at = step(node);
     while let Some(n) = at {
       match n.get_type() {
-        Some(NodeType::ElementNode) => return is_picture(&n),
+        Some(NodeType::ElementNode) => return is_picture(&n).then_some(n),
         // In an `ltx:p` a space is TeX's interword glue; XPath's `normalize-space` strips ASCII white space only.
         Some(NodeType::TextNode) if !in_p && n.get_content().trim_ascii().is_empty() => {},
-        Some(NodeType::TextNode) => return false,
+        Some(NodeType::TextNode) => return None,
         _ => {},
       }
       at = step(&n);
     }
-    false
+    None
   };
-  !node
-    .get_attribute("class")
-    .is_some_and(|class| class.contains("ltx_figure_panel"))
-    && (beside(Node::get_prev_sibling) || beside(Node::get_next_sibling))
+  [
+    Node::get_prev_sibling as fn(&Node) -> Option<Node>,
+    Node::get_next_sibling,
+  ]
+  .into_iter()
+  .filter_map(beside)
+  .collect()
 }
 
 /// Whether the picture is centered (`ltx_centering`: LaTeXML.css `display:block; margin:auto`).

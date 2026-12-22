@@ -1768,6 +1768,7 @@ LoadDefinitions!({
     let boxid = format!("box{}", n.value_of());
     let stuff = checkout_value(&boxid);
     let result = if let Some(Stored::Digested(ref thebox)) = stuff {
+      note_box_measured(thebox);
       thebox.get_height()
     } else {
       Some(RegisterValue::Dimension(Dimension::default()))
@@ -1793,6 +1794,7 @@ LoadDefinitions!({
     let boxid = format!("box{}", n.value_of());
     let mut stuff = checkout_value(&boxid);
     let result = {if let Some(Stored::Digested(ref mut thebox)) = stuff {
+      note_box_measured(thebox);
       match thebox.get_width(None) {
         Ok(v) => v,
         Err(e) => {
@@ -1825,6 +1827,7 @@ LoadDefinitions!({
     let boxid = format!("box{}", n.value_of());
     let stuff = checkout_value(&boxid);
     let result = if let Some(Stored::Digested(ref thebox)) = stuff {
+      note_box_measured(thebox);
       thebox.get_depth()
     } else {
       Some(RegisterValue::Dimension(Dimension::default()))

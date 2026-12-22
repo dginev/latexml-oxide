@@ -183,7 +183,7 @@ fn includeinkscape_inputs_the_overlay() {
     &xml,
     "picture",
     &[r#"xml:id="S0.F1.pic1""#],
-    r##"<picture fill="none" height="56.9pt" stroke="none" unitlength="113.8pt" width="113.8pt" xml:id="S0.F1.pic1"><g innerdepth="0.0pt" innerheight="161.0pt" innerwidth="113.8pt" transform="translate(0,0)"><graphics candidates="inkscape/box.pdf" graphic="inkscape/box.pdf" options="width=113.81102pt,page=1,keepaspectratio=true" xml:id="S0.F1.pic1.g1"/></g><g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="58.1pt" transform="translate(15.75,31.5)"><g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="58.1pt" transform="translate(0,-12.3)"><text xml:id="S0.F1.pic1.1">Overlay label</text></g></g></picture>"##,
+    r##"<picture fill="none" height="56.9pt" panelwidth="0.33" stroke="none" unitlength="113.8pt" width="113.8pt" xml:id="S0.F1.pic1"><g innerdepth="0.0pt" innerheight="161.0pt" innerwidth="113.8pt" transform="translate(0,0)"><graphics candidates="inkscape/box.pdf" graphic="inkscape/box.pdf" options="width=113.81102pt,page=1,keepaspectratio=true" xml:id="S0.F1.pic1.g1"/></g><g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="58.1pt" transform="translate(15.75,31.5)"><g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="58.1pt" transform="translate(0,-12.3)"><text xml:id="S0.F1.pic1.1">Overlay label</text></g></g></picture>"##,
   );
   latexml::util::test::assert_element(
     &xml,

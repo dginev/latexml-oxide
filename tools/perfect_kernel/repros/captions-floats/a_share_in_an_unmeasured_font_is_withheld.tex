@@ -1,0 +1,37 @@
+% witness: 2202.03884 S3.F2 (batch 3b, FRACFOLD review 1): em, ex and spaces are the engine's Computer Modern, so in Times a
+%          share they set is not TeX's: a picture states none and a scaled box keeps its transform; a stated width stands
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.3925; F2 0.3913; F3 0.3335; F4 0.3913; F5 0.2679; F6 0.5; F7 0.5; F8
+%          0.1243; F9 0.3756
+% engines: rust FRACFOLD 7ddf9f904dd = F1 0.376, F2 0.374, F3 0.335, F4 0.374, F5 0.268 stated; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD 7ddf9f904dd) -> GREEN (FRACFOLD round 1)
+% preload: ar5iv.sty
+% requires: times.sty tikz.sty lmodern.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F2">`
+% row:     has `yscale="1.13491874408997" ytranslate="-5.8pt" xml:id="S0.F2.1">`
+% row:     has `yscale="0.5" ytranslate="21.3pt" xml:id="S0.F3.1">`
+% row:     has `<figure inlist="lof" xml:id="S0.F4">`
+% row:     has `<figure inlist="lof" xml:id="S0.F5">`
+% row:     has `panelwidth="0.5" width="179.28" xml:id="S0.F6.pic1">`
+% row:     has `panelwidth="0.5" width="172.5pt" xscale="0.746897556278649"`
+% row:     has `panelwidth="0.124" width="118.66" xml:id="S0.F8.pic1">`
+% row:     has `panelwidth="0.376" width="179.28" xml:id="S0.F9.pic1">`
+% row:     count 4 `panelwidth=`
+\documentclass{article}
+\usepackage{times}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}\caption{ex.}\end{figure}
+\begin{figure}\resizebox{30ex}{!}{\includegraphics[width=4cm]{example-image-a}}\caption{Resized to ex.}\end{figure}
+\begin{figure}\scalebox{0.5}{\includegraphics[width=4cm]{example-image-a} \includegraphics[width=4cm]{example-image-b}}\caption{A space.}\end{figure}
+\begin{figure}\setlength{\unitlength}{1ex}\begin{picture}(30,10)\put(0,0){\line(1,0){30}}\end{picture}\caption{ex unit.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node[draw]{\includegraphics[width=3cm]{example-image-a}};\end{tikzpicture}\caption{em sep.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{!}{\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}}\caption{A stated width.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{!}{\includegraphics[width=4cm]{example-image-a} \includegraphics[width=4cm]{example-image-b}}\caption{A stated width, two.}\end{figure}
+\begin{figure}\scalebox{0.5}{\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}}\caption{No font length.}\end{figure}
+\begin{figure}\fontfamily{lmr}\selectfont\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}\caption{Latin Modern.}\end{figure}
+\end{document}

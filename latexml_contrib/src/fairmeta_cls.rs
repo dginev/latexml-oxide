@@ -16,6 +16,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // The text family fairmeta.cls:80-90 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@sfdefault{optimistic}\def\lx@dropped@ttdefault{cmvtt}");
   // Dependency packages the class \RequirePackage's and the paper body relies
   // on (those with bindings / user-facing commands). Purely-cosmetic layout
   // packages (microtype, setspace, parskip, titlesec, …) are omitted — they are

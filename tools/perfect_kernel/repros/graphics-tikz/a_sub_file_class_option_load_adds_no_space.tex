@@ -1,0 +1,22 @@
+% witness: FRACFOLD review 1: `[tikz]{standalone}` loads its package in the paragraph the sub-file is read in, which must go
+%          on: with its start lost, `\@standalone@end@input`'s `\unskip` left the space after the body
+% oracle:  pdflatex 0 errors, "awb."; standalone.sty:986-1010 (`\unskip` at the end, `\ignorespaces` at the start)
+% engines: rust FRACFOLD 7ddf9f904dd = "awb."; FRACFOLD d0441633e24, which restored the mode alone = "aw b."; Perl 0.8.8 not run
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD d0441633e24) -> GREEN (FRACFOLD round 1); green before the batch, a no-regression row
+% preload: ar5iv.sty
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">awb.</p>`
+\begin{filecontents*}{a_sub_file_class_option_load_sub.tex}
+\documentclass[tikz]{standalone}
+\begin{document}
+w
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+a\input{a_sub_file_class_option_load_sub}b.
+\end{document}

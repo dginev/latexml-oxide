@@ -45,7 +45,8 @@ const GRAPHICS_PARA: &str = r##"<para xml:id="p1"><graphics graphic="a-fig-b" op
 
 /// graphics-tikz/gincltex_subfile_preamble_skipped: beside standalone, a sub-file gincltex boxes for
 /// `\includegraphics{x.tex}` has its preamble gobbled as `\sa@documentclass` does (standalone.sty:602-646), so its
-/// `\usepackage{cleveref}` and `\title` never run in the main document's body (2512.06733).
+/// `\usepackage{cleveref}` and `\title` never run in the main document's body (2512.06733). The scale is pdflatex's: 69pt
+/// over the body's 49.861pt, no space beside it.
 #[test]
 fn gincltex_subfile_preamble_is_skipped() {
   let (log, xml) = latexml::util::test::convert_files_with(
@@ -63,7 +64,7 @@ fn gincltex_subfile_preamble_is_skipped() {
   latexml::util::test::assert_element(&xml, "figure", &[r#"xml:id="S1.F1""#], FIGURE);
 }
 
-const FIGURE: &str = r##"<figure inlist="lof" xml:id="S1.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p xml:id="S1.F1.1"><text xml:id="S1.F1.1.1"><inline-block depth="0.0pt" height="7.9pt" width="69.0pt" xml:id="S1.F1.1.1.1" xscale="1.15265144128747" xtranslate="4.6pt" yscale="1.15265144128747" ytranslate="-0.5pt"><p xml:id="S1.F1.1.1.1.1"><text xml:id="S1.F1.1.1.1.1.1"><text width="0.0pt" xml:id="S1.F1.1.1.1.1.1.1"><inline-block vattach="bottom" xml:id="S1.F1.1.1.1.1.1.1.1"><p xml:id="S1.F1.1.1.1.1.1.1.1.1">SUBBODY</p></inline-block></text></text></p></inline-block></text></p><toccaption><tag close=" ">1</tag>Cap.</toccaption><caption><tag close=": ">Figure 1</tag>Cap.</caption></figure>"##;
+const FIGURE: &str = r##"<figure inlist="lof" xml:id="S1.F1"><tags><tag>Figure 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Figure 1</tag></tags><p xml:id="S1.F1.1"><text xml:id="S1.F1.1.1"><inline-block depth="0.0pt" height="9.5pt" width="69.0pt" xml:id="S1.F1.1.1.1" xscale="1.38382322473595" xtranslate="9.6pt" yscale="1.38382322473595" ytranslate="-1.3pt"><p xml:id="S1.F1.1.1.1.1"><text xml:id="S1.F1.1.1.1.1.1"><text width="0.0pt" xml:id="S1.F1.1.1.1.1.1.1"><inline-block vattach="bottom" xml:id="S1.F1.1.1.1.1.1.1.1"><p xml:id="S1.F1.1.1.1.1.1.1.1.1">SUBBODY</p></inline-block></text></text></p></inline-block></text></p><toccaption><tag close=" ">1</tag>Cap.</toccaption><caption><tag close=": ">Figure 1</tag>Cap.</caption></figure>"##;
 
 /// alignment-bindings/backslashbox_reads_its_arguments_in_the_cell: diagbox.sty:216-221's `\backslashbox` begins with
 /// a `\def`, so an alignment's cell-head peek (tex.web §791) stops there and `\backslashbox{Model} & x`'s second

@@ -3313,7 +3313,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/alignment/normalize.rs", 1),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
-  ("latexml_core/src/binding/content.rs", 46),
+  // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
+  // reads it, and the defaults' meanings, `with_meaning`)
+  ("latexml_core/src/binding/content.rs", 50),
   // REGCDE: the walk's `\global\let` (`global_let`: the engine's `assign_meaning`, `lookup_meaning`), no decision.
   ("latexml_core/src/binding/preamble_commands.rs", 2),
   // TABU2b +1: `run_trivlist_hook` names the kernel's own `\lx@trivlist@hook` to read its meaning (empty: skipped).
@@ -3419,7 +3421,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // was claimed, its standing, not its spelling; the `meaning(` pattern counts it)
   // (AMSTHMMARKS, 183 -> 185: a signature-routed class's read compares a mark's meaning with the binding's,
   // `same_meaning`, which the over-approximate count takes for a spelling)
-  ("latexml_core/src/state.rs", 185),
+  // (FRACFOLD r2, 185 -> 186: the lock's record of `\rmdefault` & co., the names the lock itself holds, ends with its group)
+  ("latexml_core/src/state.rs", 186),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3488,7 +3491,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // whose result depends on the catcode: an active character names its control symbol, :1287-1297, :1343-1349)
   // (ZREFCLEVER r1, 225 -> 227: `set_footnote_current_counter` reads the note's braced `{<type>}` ahead, its catcode
   // telling a braced argument, and compares the type, a name as Perl's `ToString($_[2])` reads it, with `footnote`)
-  ("latexml_engine/src/latex_constructs/mod.rs", 227),
+  // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
+  // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
+  ("latexml_engine/src/latex_constructs/mod.rs", 229),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
@@ -3530,7 +3535,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
   ("latexml_engine/src/latex_constructs/sect11.rs", 29),
-  ("latexml_engine/src/latex_constructs/sect12.rs", 4),
+  // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
+  ("latexml_engine/src/latex_constructs/sect12.rs", 5),
   ("latexml_engine/src/latex_constructs/sect13.rs", 33),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`
   // builds `\@author`'s; a construction, no decision on a spelling)

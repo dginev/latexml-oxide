@@ -12,6 +12,8 @@ const GTPART: crate::shipped_class::RawRead = crate::shipped_class::RawRead {
 };
 
 LoadDefinitions!({
+  // The text family gtpart.cls sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{ptm}");
   if crate::shipped_class::read_raw(&GTPART)? {
     return Ok(());
   }

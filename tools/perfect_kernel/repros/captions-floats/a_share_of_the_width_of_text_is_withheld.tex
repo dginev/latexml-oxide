@@ -1,0 +1,28 @@
+% witness: synthetic (batch 3b, FRACFOLD round 1's review): in Times the engine's width of a text is not TeX's, so a box
+%          resized to it states no share; the width of an image, or a width a box states, is TeX's
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.3026; F2 0.2332; F3 0.2332; F4 0.165; F5 0.247; F6 0.115
+% engines: rust FRACFOLDr1 = F1 0.328, F2 0.251, F3 0.251, F4 0.165, F5 0.247, F6 0.115; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLDr1) -> GREEN (FRACFOLD round 2)
+% preload: ar5iv.sty
+% requires: times.sty calc.sty graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `width="113.1pt" xscale="1.98819207268595"`
+% row:     count 2 `width="86.8pt" xscale="1.52445956530331"`
+% row:     has `panelwidth="0.165" xml:id="S0.F4.g1"/>`
+% row:     has `panelwidth="0.247" xml:id="S0.F5.g1"/>`
+% row:     has `panelwidth="0.115" xml:id="S0.F6.g1"/>`
+% row:     count 3 `panelwidth=`
+\documentclass{article}
+\usepackage{times,calc,graphicx}
+\newlength\zz
+\begin{document}
+Words.
+\begin{figure}\settowidth\zz{Some words of Text, AVA}\resizebox{\zz}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{settowidth.}\end{figure}
+\begin{figure}\resizebox{\widthof{Some words of Text}}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{widthof.}\end{figure}
+\begin{figure}\setbox0\hbox{Some words of Text}\resizebox{\wd0}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{wd.}\end{figure}
+\begin{figure}\settowidth\zz{\includegraphics[width=2cm]{example-image-a}}\resizebox{\zz}{!}{\includegraphics[width=3cm]{example-image-a}}\caption{The width of an image.}\end{figure}
+\begin{figure}\setbox0\hbox to 3cm{Text\hfil}\resizebox{\wd0}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{A stated width.}\end{figure}
+\begin{figure}\settowidth\zz{\scalebox{0.7}{\includegraphics[width=2cm]{example-image-a}}}\resizebox{\zz}{!}{\includegraphics[width=3cm]{example-image-a}}\caption{The width of a scaled image.}\end{figure}
+\end{document}

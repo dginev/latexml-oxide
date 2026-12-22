@@ -1,0 +1,32 @@
+% witness: FRACFOLD review 1: adjustbox's `width=`, `height=` and `angle=` reach no box (row ADJBOXSIZE; Perl's binding the
+%          same), so what they set states no share; its `scale=`, `max width=` and `max totalsize=` do and are exact
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.5; F2 0.2451; F3 0.0836; F4 0.5; F5 0.3; F6 0.1649; F7 0.3; F8 0.3
+% engines: rust FRACFOLD 7ddf9f904dd = F1 0.33, F2 0.249, F3 0.249, F4 0.931 stated; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD 7ddf9f904dd) -> GREEN (FRACFOLD round 1)
+% preload: ar5iv.sty
+% requires: adjustbox.sty tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ytranslate="0.0pt" xml:id="S0.F1.1">`
+% row:     has `ytranslate="0.0pt" xml:id="S0.F2.1">`
+% row:     has `ytranslate="0.0pt" xml:id="S0.F3.1">`
+% row:     has `ytranslate="0.0pt" xml:id="S0.F4.1">`
+% row:     has `panelwidth="0.3" xml:id="S0.F5.g1"/>`
+% row:     has `panelwidth="0.165" xml:id="S0.F6.g1"/>`
+% row:     has `panelwidth="0.3" xml:id="S0.F7.g1"/>`
+% row:     has `panelwidth="0.3" xml:id="S0.F8.g1"/>`
+% row:     count 4 `panelwidth=`
+\documentclass{article}
+\usepackage{graphicx,tikz,adjustbox}
+\begin{document}
+Words.
+\begin{figure}\adjustbox{width=0.5\linewidth}{\includegraphics[width=4cm]{example-image-a}}\caption{width.}\end{figure}
+\begin{figure}\begin{adjustbox}{height=1cm}\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}\end{adjustbox}\caption{height.}\end{figure}
+\begin{figure}\adjustbox{angle=90}{\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}}\caption{angle.}\end{figure}
+\begin{figure}\adjustimage{width=0.5\linewidth}{example-image-a}\caption{adjustimage.}\end{figure}
+\begin{figure}\resizebox{0.3\linewidth}{!}{\adjustbox{width=0.5\linewidth}{\includegraphics[width=4cm]{example-image-a}}}\caption{In a stated width.}\end{figure}
+\begin{figure}\adjustbox{scale=0.5}{\includegraphics[width=4cm]{example-image-a}}\caption{scale.}\end{figure}
+\begin{figure}\adjustbox{max width=0.3\linewidth}{\includegraphics[width=4cm]{example-image-a}}\caption{max width.}\end{figure}
+\begin{figure}\adjustbox{max totalsize={0.3\linewidth}{0.5\textheight}}{\includegraphics[width=4cm]{example-image-a}}\caption{max totalsize.}\end{figure}
+\end{document}

@@ -41,6 +41,10 @@ use latexml_package::{
 };
 
 LoadDefinitions!({
+  // The text families spconf.sty:120-122 sets (INTERSPEECH2021.sty:75-77 the same), for `text_metrics_known`.
+  RawTeX!(
+    r"\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@sfdefault{phv}\def\lx@dropped@ttdefault{pcr}"
+  );
   // `\name{names}` — the whole author list in one argument. Hand it to `\author`
   // (→ `\lx@add@authors`), which splits the comma / superscript-marked list into
   // individual creators and links their affiliation superscripts.

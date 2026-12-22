@@ -1,0 +1,24 @@
+% witness: 2601.13734's spconf.sty:121 (batch 3b, FRACFOLD round 1's review): `\renewcommand{\rmdefault}{ptm}`, so the em, ex
+%          and spaces of the paper are Times', which its binding must say
+% oracle:  pdflatex (that spconf.sty) 0 errors, `\wd` over the line: F1 0.5533; F2 0.5518; F3 0.2377; F4 0.5
+% engines: rust FRACFOLDr1 = F1 0.376, F2 0.374, F3 0.17, F4 0.5 (beside that file 0.53, 0.528, 0.239, 0.5); Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLDr1) -> GREEN (FRACFOLD round 2)
+% preload: ar5iv.sty
+% requires: tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `width="129.2pt" xscale="2.2698377925"`
+% row:     has `width="58.6pt" xscale="0.5"`
+% row:     has `panelwidth="0.5" xml:id="S0.F4.g1"/>`
+% row:     count 1 `panelwidth=`
+\documentclass{article}
+\usepackage{spconf,graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}\caption{ex.}\end{figure}
+\begin{figure}\resizebox{30ex}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{Resized to ex.}\end{figure}
+\begin{figure}\scalebox{0.5}{\includegraphics[width=2cm]{example-image-a} \includegraphics[width=2cm]{example-image-a}}\caption{A space.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{A stated width.}\end{figure}
+\end{document}

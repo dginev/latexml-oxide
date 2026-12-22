@@ -39,6 +39,8 @@ pub(crate) fn def_math_upright_greek(cs: &str, present: &str) -> Result<()> {
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family txfonts.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{txr}\def\lx@dropped@sfdefault{txss}\def\lx@dropped@ttdefault{txtt}");
   RequirePackage!("amssymb");
   // txfonts.sty:102: `AMSb` is txsyb, which draws ⪷/⪸ at 118/119 the other way round from amssymb's msbm, so a raw
   // `\DeclareMathSymbol{…}{AMSb}{118}` prints what the font draws (u_fontmap.rs).

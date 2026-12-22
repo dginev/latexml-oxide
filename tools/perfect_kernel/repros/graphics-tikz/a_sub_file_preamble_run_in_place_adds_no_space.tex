@@ -1,0 +1,27 @@
+% witness: 2412.12317's shape under `subpreambles=true` (FRACFOLD review 1): the sub-file's preamble runs in place, and its line
+%          ends and blank lines were spaces and a paragraph's end before the body; a resized 3cm drawing stated 0.316 for 0.5
+% oracle:  pdflatex 0 errors, "7.22223pt: awb, a w b." on its second run; standalone.sty:558-574 runs the preamble in the main one, :1006
+%          `\ignorespaces` at the body's start
+% engines: rust FRACFOLD 7ddf9f904dd = "57.27788pt: a" / "wb, a" / "w b.", three paragraphs; Perl 0.8.8 not run
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD 7ddf9f904dd) -> GREEN (FRACFOLD round 1)
+% preload: ar5iv.sty
+% requires: amsmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">7.22223pt: awb, a w b.</p>`
+\begin{filecontents*}{a_sub_file_preamble_run_in_place_sub.tex}
+\documentclass{standalone}
+\usepackage{amsmath}
+
+\newcommand{\foo}{w}
+\begin{document}
+\foo{}
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+\setbox0\hbox{\input{a_sub_file_preamble_run_in_place_sub}}\the\wd0:
+a\input{a_sub_file_preamble_run_in_place_sub}b, a \input{a_sub_file_preamble_run_in_place_sub} b.
+\end{document}

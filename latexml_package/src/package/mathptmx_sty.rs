@@ -4,6 +4,8 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family mathptmx.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{ptm}");
   DefMath!("\\omicron", "\u{03BF}");  // GREEK SMALL LETTER OMICRON
   // mathptmx.sty:93-103 `\DeclareMathSymbol{\upGamma}{\mathord}{operators}{0}`…: upright glyphs of their own under any
   // class, `tex=` reading the source's `\upGamma` — Perl's binding `\let`s them to `\Gamma`, which under

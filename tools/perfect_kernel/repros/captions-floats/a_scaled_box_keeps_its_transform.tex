@@ -1,0 +1,39 @@
+% witness: FIGURE_MODEL.md rules 10, 14, §3.3 (batch 3b, the fold's controls): a scaled box of anything but graphics,
+%          pictures and glue, of two scales, mirrored, turned or beside no exact line keeps its transform, its content as is
+% oracle:  pdflatex 0 errors: each box is scaled as a whole (F5 by 0.537 and 0.236, F6 by -1 and 1)
+% engines: rust MAIN1451 = byte-identical XML; Perl 0.8.8 = the same transforms
+% expect:  0 errors, 0 warnings
+% status:  GREEN (MAIN1451, FRACFOLD): no-regression rows of the fold's rule
+% preload: ar5iv.sty
+% requires: tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `width="345.0pt" xscale="9.98391352248817" xtranslate="155.2pt" yscale="9.98391352248817" ytranslate="-107.8pt" xml:id="S0.F1.1">`
+% row:     has `width="79.2pt" xscale="0.5" xtranslate="-39.6pt" yscale="0.5" ytranslate="27.3pt" xml:id="S0.F2.1">`
+% row:     has `width="74.0pt" xscale="0.5" xtranslate="-37.0pt" yscale="0.5" ytranslate="26.7pt" xml:id="S0.F3.1">`
+% row:     has `width="85.4pt" xscale="0.5" xtranslate="-42.7pt" yscale="0.5" ytranslate="26.7pt" xml:id="S0.F4.1">`
+% row:     has `width="172.5pt" xscale="0.537048572973045" xtranslate="-74.4pt" yscale="0.236220439024953" ytranslate="92.0pt" xml:id="S0.F5.1">`
+% row:     has `width="142.3pt" xscale="-1" yscale="1" xml:id="S0.F6.1">`
+% row:     has `width="71.1pt" xscale="0.5" xtranslate="-35.6pt" yscale="0.5" ytranslate="26.7pt" xml:id="S0.F7.1.1">`
+% row:     has `width="74.5pt" xscale="0.5" xtranslate="-37.3pt" yscale="0.5" ytranslate="28.4pt" xml:id="S0.F8.1">`
+% row:     has `width="21.2pt" xscale="0.7" xtranslate="-4.5pt" yscale="0.7" ytranslate="2.2pt" xml:id="S0.F9.1">`
+% row:     has `width="147.5pt" xscale="0.459215351444072" xtranslate="-86.9pt" yscale="0.459215351444072" ytranslate="65.1pt" xml:id="S0.F10.1.1">`
+% row:     has `width="71.1pt" xscale="0.5" xtranslate="-35.6pt" yscale="0.5" ytranslate="26.7pt" xml:id="p2.1">`
+% row:     count 0 `panelwidth=`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\linewidth}{!}{\begin{tabular}{cc}a&b\\c&d\end{tabular}}\caption{A tabular.}\end{figure}
+\begin{figure}\scalebox{0.5}{(a) \includegraphics[width=5cm]{example-image-a}}\caption{Words.}\end{figure}
+\begin{figure}\scalebox{0.5}{$x$\includegraphics[width=5cm]{example-image-a}}\caption{Math.}\end{figure}
+\begin{figure}\scalebox{0.5}{\rule{1cm}{1cm}\includegraphics[width=5cm]{example-image-a}}\caption{A rule.}\end{figure}
+\begin{figure}\resizebox{0.5\linewidth}{2cm}{\includegraphics{example-image-a}}\caption{Two scales.}\end{figure}
+\begin{figure}\reflectbox{\includegraphics[width=5cm]{example-image-a}}\caption{Reflected.}\end{figure}
+\begin{figure}\rotatebox{90}{\scalebox{0.5}{\includegraphics[width=5cm]{example-image-a}}}\caption{Turned.}\end{figure}
+\begin{figure}\scalebox{0.5}{\fbox{\includegraphics[width=5cm]{example-image-a}}}\caption{Framed.}\end{figure}
+\begin{figure}\scalebox{0.7}{\begin{tikzpicture}\node[draw] {$\sqrt{x+y}$};\end{tikzpicture}}\caption{A box its text sets.}\end{figure}
+\begin{figure}\begin{quote}\resizebox{0.5\linewidth}{!}{\includegraphics{example-image-a}}\end{quote}\caption{No exact line.}\end{figure}
+
+\scalebox{0.5}{\includegraphics[width=5cm]{example-image-a}}
+\end{document}

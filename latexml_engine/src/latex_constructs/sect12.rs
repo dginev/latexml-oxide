@@ -104,8 +104,9 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
     let Some(defn) = rtoken.to_register() else {
       return Ok(None);
     };
+    let reads = inexact_length_reads();
     let value = read_length_value(length_register_type(defn.register_type()))?;
-    Ok(Some((defn, params, value)))
+    Ok(Some((defn, params, value, reads)))
   })?;
   if executed {
     let mut code = code;
@@ -120,10 +121,13 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
     unread_vec(code);
     return Ok(());
   }
-  if let Some((defn, params, value)) = assignment {
+  if let Some((defn, params, value, reads)) = assignment {
+    let name = defn.get_cs().get_cs_name();
     if add {
       let oldlength = defn.value_of(params.clone()).unwrap_or_default();
-      defn.set_value(oldlength.add(value), None, params)?;
+      let sum = oldlength.add(value);
+      note_length_assigned(name, sum.clone().value_of(), reads);
+      defn.set_value(sum, None, params)?;
     } else {
       // What it states, for a float's width read through the register (the panel grid rule, `note_setlength`).
       if params.is_empty() {
@@ -133,6 +137,7 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
           value.clone().value_of(),
         );
       }
+      note_length_assigned(name, value.clone().value_of(), reads);
       defn.set_value(value, None, params)?;
     }
   }

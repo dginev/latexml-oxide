@@ -2,6 +2,8 @@ use latexml_package::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family of the body (`\familydefault`), modernposter.cls:91-94's FiraSans, for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{FiraSans-OsF}\def\lx@dropped@sfdefault{FiraSans-OsF}");
   // modernposter.cls: LaTeX poster template based on a0poster.
   // In print LaTeX, modernposter creates an overlay tikzpicture spanning the whole page
   // and positions column boxes via TikZ coordinate calculations relative to an overlay node `sep`.

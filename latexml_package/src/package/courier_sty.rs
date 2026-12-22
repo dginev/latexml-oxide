@@ -1,3 +1,6 @@
 use crate::prelude::*;
 #[rustfmt::skip]
-LoadDefinitions!({});
+LoadDefinitions!({
+  // The text family courier.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@ttdefault{pcr}");
+});

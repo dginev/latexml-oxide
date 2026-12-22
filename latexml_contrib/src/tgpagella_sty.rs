@@ -13,5 +13,7 @@ use latexml_package::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family tgpagella.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{qpl}");
   InputDefinitions!("tgpagella", noltxml => true, extension => Some(Cow::Borrowed("sty")));
 });

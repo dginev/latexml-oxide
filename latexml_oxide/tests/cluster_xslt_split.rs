@@ -2940,6 +2940,15 @@ mod picture_svg_on_the_live_dom {
     std::fs::read_to_string(work.path().join(format!("{name}.html"))).expect("read html")
   }
 
+  /// The page without the id a `{picture}`'s svg carries, last in its tag (`cluster_package_guards`
+  /// `a_picture_environments_svg_can_scale` holds those); a labelled picture's, written first, stays.
+  fn without_svg_ids(html: &str) -> String {
+    regex::Regex::new(r#"(<svg [^>]*) id="[^"]*">"#)
+      .unwrap()
+      .replace_all(html, "$1>")
+      .into_owned()
+  }
+
   /// A text label placed AFTER a nested picture survives, black (Perl's font
   /// stack `{ fill => 'black' }`, SVG.pm:82: the picture's `fill="none"` is
   /// inherited, and the label was invisible), and the nested picture is a plain
@@ -2957,7 +2966,7 @@ mod picture_svg_on_the_live_dom {
        \\end{picture}\n\\end{document}\n",
     );
     let expected = concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g>"##,
       r##"<g transform="translate(0,0)">"##,
@@ -2992,7 +3001,7 @@ mod picture_svg_on_the_live_dom {
        \\end{picture}\n\\end{document}\n",
     );
     let expected = concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67" id="p1.pic1">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
       r##"<g transform="translate(0,17.85) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="27.63" overflow="visible" width="132.84">"##,
@@ -3049,6 +3058,7 @@ mod picture_svg_on_the_live_dom {
       "zeropic",
       include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_zero_size_paints.tex"),
     );
+    let html = without_svg_ids(&html);
     let tags: Vec<&str> = regex::Regex::new(r"<svg [^>]*><g [^>]*>")
       .unwrap()
       .find_iter(&html)
@@ -3072,7 +3082,7 @@ mod picture_svg_on_the_live_dom {
         r##"<g transform="translate(0,1.00) scale(0.96,-0.96)">"##
       ),
       concat!(
-        r##"<svg fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13">"##,
+        r##"<svg fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" viewBox="0 0 53.13 39.85" width="53.13">"##,
         r##"<g transform="translate(0,39.85) scale(0.96,-0.96)">"##
       ),
       // Centered (a `\centering` figure, a `{center}`) and alone in its paragraph: a block, no `margin-right`.
@@ -3144,6 +3154,7 @@ mod picture_svg_on_the_live_dom {
       "overlay",
       include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_overlay_one_line.tex"),
     );
+    let html = without_svg_ids(&html);
     let svg = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>").unwrap();
     let figures: Vec<String> = regex::Regex::new(r"(?s)<figure [^>]*>(.*?)<figcaption")
       .unwrap()
@@ -3153,6 +3164,8 @@ mod picture_svg_on_the_live_dom {
     let zero = r##"<svg style="margin-right:-1.00px;margin-top:-1.00px;" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
     let zero_block = r##"<svg style="margin-top:-1.00px;" class="ltx_centering" fill="none" height="1.00" overflow="visible" stroke="none" version="1.1" width="1.00"/>"##;
     let box40 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="53.13"/>"##;
+    // (alone on its line: the one svg here a stylesheet may scale)
+    let alone = box40.replace(" width=", " viewBox=\"0 0 53.13 39.85\" width=");
     let box60 = r##"fill="none" height="39.85" overflow="visible" stroke="none" version="1.1" width="79.70"/>"##;
     assert_eq!(figures, [
       format!(r#"<span class="ltx_picture_line ltx_centering">{zero}<svg {box40}</span>"#),
@@ -3170,10 +3183,10 @@ mod picture_svg_on_the_live_dom {
         box60 = box60
       ),
       format!(
-        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_centering" {box40}"#
+        r#"{zero_block}<br class="ltx_break ltx_centering"><svg class="ltx_centering" {alone}"#
       ),
       format!(
-        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {box40}</p>"#
+        r#"{zero_block}<br class="ltx_break ltx_break"><p class="ltx_p ltx_align_center">x<svg {alone}</p>"#
       ),
     ]);
   }
@@ -3188,6 +3201,7 @@ mod picture_svg_on_the_live_dom {
       "scope",
       include_str!("../../tools/perfect_kernel/repros/graphics-post/picture_line_par_scope.tex"),
     );
+    let html = without_svg_ids(&html);
     let body =
       &html[html.find("Text above.</p>").unwrap() + 15..html.find(r#"<div id="p6""#).unwrap()];
     let body = regex::Regex::new(r"(?s)(<svg [^>]*)>.*?</svg>")
@@ -3196,7 +3210,7 @@ mod picture_svg_on_the_live_dom {
     // The white space between the pictures of `p5` is content: assert it before the layout white space goes.
     let spaced = body.find(r#"<div id="p5""#).unwrap();
     let spaced_end = spaced + body[spaced..].find("</div>").unwrap() + 6;
-    let plain = r#"<svg fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" width="53.13"/>"#;
+    let plain = r#"<svg fill="none" height="26.57" overflow="visible" stroke="none" version="1.1" viewBox="0 0 53.13 26.57" width="53.13"/>"#;
     assert_eq!(
       &body[spaced..spaced_end],
       format!(
@@ -3223,13 +3237,18 @@ mod picture_svg_on_the_live_dom {
         "1.00",
       ),
     );
-    let ca = svg(r#"class="ltx_centering" "#, "26.57", "53.13");
+    // (an svg alone on its line, a stylesheet may scale it; one in a sized float states its share, 40/345pt)
+    let alone = |attrs: &str| {
+      svg(attrs, "26.57", "53.13").replace(" width=", " viewBox=\"0 0 53.13 26.57\" width=")
+    };
+    let ca = alone(r#"class="ltx_centering" "#);
+    let shared = alone(r#"style="--ltx-panel-width:0.116;" class="ltx_picture ltx_centering" "#);
     let cz = svg(
       r#"style="margin-top:-1.00px;" class="ltx_centering" "#,
       "1.00",
       "1.00",
     );
-    let mini = r#"<div class="ltx_block ltx_figure_panel ltx_minipage ltx_align_middle" style="--ltx-box-width:138.0pt;">"#;
+    let mini = r#"<div class="ltx_block ltx_figure_panel ltx_minipage ltx_align_middle" style="--ltx-box-width:138.0pt;--ltx-panel-width:0.4;">"#;
     let labelled = svg(r#"id="S0.F3.pic2" "#, "26.57", "53.13");
     assert_eq!(body.trim(), [
       format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
@@ -3238,7 +3257,7 @@ mod picture_svg_on_the_live_dom {
         r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}{ca}</div></figure>"#
       ),
       format!(
-        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div><div class="ltx_flex_cell ltx_flex_size_2">{mini}{ca}{ca}</div></div></div></figure>"#
+        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.8;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}{shared}</div></div><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}{shared}</div></div></div></figure>"#
       ),
       format!(
         r#"<div id="p4" class="ltx_para"><p class="ltx_p">In text <span class="ltx_picture_line">{a}{z}{a}</span> end.</p></div>"#
