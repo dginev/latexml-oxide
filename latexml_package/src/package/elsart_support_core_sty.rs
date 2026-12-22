@@ -50,117 +50,16 @@ LoadDefinitions!({
   // empty: a bare `\frontmatter` before `\maketitle` is a no-op (1111.1604, 2007.04268, 1309.1731), as OmniBus's.
   Let!("\\frontmatter", "\\@empty");
 
-  // \author[mark]{name}
-  // One \author per author! possibly with a mark to connect to affiliation
-  // It either should be followed by \affiliation,
-  // or both should get matching marks
-  // (elsarticle prints the argument as written, so a name list in one `\author{Ann Able, Bob Baker}` is several people:
-  // read as the per-author classes read theirs, each name given the marks; Perl's elsart_support_core.sty.ltxml:35-36
-  // makes one creator. 2511.07560, 2401.02456)
-  // (the keys an author lists and the `\corref`/`\cormark` keys its name holds, recorded for elsarticle's `\cortext` mark,
-  // which depends on the route its names reach it by: `\lx@els@cormark`, 2512.04868)
-  DefMacro!("\\author OptionalSemiverbatim {}",
-    "\\lx@els@record@author{#1}{#2}\\if\\relax\\detokenize{#1}\\relax\\else\\gdef\\lx@els@labelled{}\\fi\\lx@els@author{#1}{#2}");
-  // elsarticle.cls:126-131, :159-165, :188-190, :250-265: every route to a key gets the label form it was first read by
-  // (`els_route`); the first name shows the outside mark read last (`els_settle_marks`; 1501.03323, 1508.05262,
-  // 2201.04925, 2606.17032, 2606.22682; OD #1067).
-  // (keep in elsart_support_core: `policy_for` takes its conventions from here, OD #1067)
-  DefMacro!("\\lx@els@author{}{}", sub[(keys, name)] {
-    let listed: Vec<String> =
-      keys.to_string().split(',').map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect();
-    let first = lookup_int(ELS_AUTHOR_COUNT) == 1;
-    let tokens = name.clone().unlist();
-    let (correfs, fnrefs) = (
-      ref_spans(&tokens, &T_CS!("\\corref"), &T_CS!("\\cormark")),
-      ref_spans(&tokens, &T_CS!("\\fnref"), &T_CS!("\\fnmark")),
-    );
-    for key in &listed {
-      set_els_route(key, "");
-    }
-    let mut labels: Vec<String> = listed.iter().map(|key| els_route_label(key, "")).collect();
-    // (a `\corref`/`\fnref` naming a key a name listed first is that key: the request dropped, the key annotated)
-    let mut dropped: Vec<std::ops::Range<usize>> = Vec::new();
-    for (kind, spans) in [("cor", &correfs), ("fn", &fnrefs)] {
-      for (span, refs, _) in spans.iter() {
-        if refs.iter().any(|key| els_route(key).as_deref() == Some("")) {
-          labels.extend(refs.iter().map(|key| els_route_label(key, kind)));
-          dropped.push(span.clone());
-        }
-      }
-    }
-    for (kind, spans) in [("cor", &correfs), ("fn", &fnrefs)] {
-      spans.iter().flat_map(|(_, refs, _)| refs).for_each(|key| set_els_route(key, kind));
-    }
-    if first {
-      // (each kind it sets no mark of itself: the outside mark the class's `\@corref`/`\@fnmark` holds when the names
-      // print, read at the flush, `els_settle_marks`; its own `\corref`/`\fnref`/`\fnmark` replaces it, its own
-      // `\cormark` prints beside it, :174-176)
-      for (kind, own) in [("cor", &correfs), ("fn", &fnrefs)] {
-        if !own.iter().any(|(span, ..)| kind == "fn" || tokens[span.start] == T_CS!("\\corref")) {
-          labels.push(s!("{LABEL_REF}{{{}}}", els_first_mark_key(kind)));
-        }
-      }
-    }
-    let named: Vec<Token> = tokens
-      .iter()
-      .enumerate()
-      .filter(|(at, _)| !dropped.iter().any(|span| span.contains(at)))
-      .map(|(_, t)| *t)
-      .collect();
-    let mut call = mouth::tokenize_internal(TeXString::assembled(s!(
-      "\\lx@add@authors@append[annotations={{{}}}]",
-      labels.join(",")
-    )))
-    .unlist();
-    call.push(T_BEGIN!());
-    call.extend(named);
-    call.push(T_END!());
-    Ok(Tokens::new(call))
-  });
-  // (and the keys an `\address`/`\affiliation` labels: a key a note's text shares prints whichever `\elsLabel` wrote
-  // it last, elsarticle.cls:126-131 — 1711.08299's `\cortext[a]` beside `\address[a]`, its names printing "a")
-  DefPrimitive!("\\lx@els@record@place{}", sub[(key)] {
-    let key = key.to_string();
-    record_els_keys(ELS_PLACE_KEYS, std::iter::once(key.as_str()));
-    els_settle_key(&key);
-  });
-  DefPrimitive!("\\lx@els@record@author{}{}", sub[(keys, name)] {
-    let keys = keys.to_string();
-    record_els_keys(ELS_AUTHOR_KEYS, keys.split(','));
-    let tokens = name.unlist_ref();
-    // (each key whole, as `\elsRef{#1}` reads it; a key list is warned of once the keys are read, `els_read_mark_key`)
-    let correfs: Vec<String> = ref_spans(tokens, &T_CS!("\\corref"), &T_CS!("\\cormark"))
-      .into_iter()
-      .map(|(span, _, whole)| {
-        let cs = if tokens[span.start] == T_CS!("\\corref") { "corref" } else { "cormark" };
-        els_read_mark_key(cs, &whole);
-        whole
-      })
-      .collect();
-    record_els_keys(ELS_CORREF_KEYS, correfs.iter().map(String::as_str));
-    // (a `\cortext` whose key an `\fntext` takes is a name's once a `\corref` names it, `els_note_shadowed`)
-    correfs.iter().for_each(|key| els_settle_note_labels(key));
-    // (each author's keys and the `\fnref`s of its name: the marks it prints side by side; and the group
-    // level the names are read at, an outside mark's)
-    let fnrefs = keys_in(tokens, &T_CS!("\\fnref"), &T_CS!("\\fnmark"));
-    let keys: Vec<&str> = keys.split(',').map(str::trim).filter(|k| !k.is_empty()).collect();
-    let mut authors = lookup_string(ELS_AUTHORS);
-    authors.push_str(&s!("{}|{};", keys.join(","), fnrefs.join(",")));
-    assign_value(ELS_AUTHORS, Stored::String(pin(&authors)), Scope::Global);
-    assign_value(ELS_AUTHOR_COUNT, lookup_int(ELS_AUTHOR_COUNT) + 1, Scope::Global);
-    assign_value(ELS_NAMES_LEVEL, i64::try_from(get_frame_depth()).unwrap_or(0), Scope::Global);
-    els_settle_marks();
-  });
-
-  // (elsarticle puts an `\address` into the author list after the authors before it, elsarticle.cls:665-668, and an
-  // `\affiliation` into the address list after all of them, :647-653; with no labels to link them, an unlabelled one is
-  // read by authoring order: the run of authors with none yet, `annotate=run` as `\lx@els@shared` chooses (2609.06522,
-  // 2609.07632). Once an author is labelled, an unlabelled one names no author — `corresponding author={…}`,
-  // 2609.07780 — and stays the last's, as in Perl; a labelled one is found by its label, which `annotate` leaves alone)
-  DefMacro!("\\lx@els@shared",
-    "\\ifdefined\\lx@els@labelled\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi");
-  DefMacro!("\\address OptionalSemiverbatim {}",
-    "\\lx@els@record@place{#1}\\lx@els@shared{\\lx@add@contact[label={#1},role=address]}{\\lx@add@contact[label={#1},role=address,annotate=run]}{#2}");
+  // The author block: elsart.cls's, elsarticle.cls's and ifacconf.cls's (`define_author_block`).
+  define_author_block()?;
+  DefMacro!("\\corauthref{}", "\\lx@request@frontmatter@annotation[corauth]{#1}");
+  DefMacro!("\\corauth OptionalSemiverbatim {}",
+    "\\lx@add@contact[label={corauth:#1},role=correspondent]{#2}");
+  // \ead[label]{email} provides email address for the preceding \author (no marks used), set in typewriter type
+  // (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
+  // 1601.03650 `vuongbv_56@…`)
+  DefMacro!("\\ead Optional:email Semiverbatim",
+    "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}");
   // \affiliation[label]{text-OR-keyvals} !!  (Perl PR #2767)
   DefMacro!("\\affiliation OptionalSemiverbatim {}",
     "\\lx@els@record@place{#1}\\lx@els@shared{\\lx@add@contact[label={#1},role=affiliation]}\
@@ -168,30 +67,10 @@ LoadDefinitions!({
 
   // The affiliation as the class prints it from its `stm/affiliation` keys ([`stm_affiliation`]).
   DefMacro!("\\lx@els@parse@affiliation {}", sub[(raw)] { stm_affiliation(raw, true) });
-  // Redefine to account for the label, which we ignore for now!
-  DefConstructor!("\\thanks[]{}", "<ltx:note role='thanks'>#2</ltx:note>", sizer => sub[_whatsit] { Ok(out_of_line_size()) });
-
-  // Is this significantly different?
-  // Perl elsart_support_core.sty.ltxml: body is `\author{#1}` but in
-  // the `OptionalMatch:* {}` signature `#1` is the star flag and `#2` is
-  // the content — the author name is silently dropped. Documented as a
-  // Perl bug in docs/parity/KNOWN_PERL_ERRORS.md #16 (same root cause as
-  // aipproc.cls.ltxml's \tablenote). Rust deliberately uses `#2` so the
-  // author content reaches \author correctly.
-  // (its block marked a collaboration's when digested, as revtex's `\collaboration`: one group's name, no list)
-  DefMacro!("\\collab OptionalMatch:* {}", "\\lx@collaboration@on\\author{#2}\\lx@collaboration@off");
-  DefPrimitive!("\\lx@collaboration@on", sub[_args] {
-    assign_value("lx_author_collaboration", true, Some(Scope::Global));
-  });
-  DefPrimitive!("\\lx@collaboration@off", sub[_args] {
-    assign_value("lx_author_collaboration", false, Some(Scope::Global));
-  });
-  Let!("\\collaboration", "\\collab");
 
   // These pairs add various contact information to authors.  (Perl PR #2767)
   // The \<XXX>ref forms are used within the \author text to anchor the connection
   // the \<XXX>text forms supply the text (& and role) for the contact that will be attached.
-  DefMacro!("\\thanksref{}",  "\\lx@request@frontmatter@annotation[thanks]{#1}");
   // (a `\corref` outside an `\author`'s name recorded where it is read, one inside it by `\lx@els@record@author`)
   // (an outside one recorded with the group level it is read at, for elsarticle's first name: `ELS_OUTSIDE`)
   DefMacro!("\\corref{}",     "\\lx@els@record@corref{#1}\\lx@els@request{cor}{#1}");
@@ -225,7 +104,6 @@ LoadDefinitions!({
     let key = Tokens::new(ExplodeText!(&els_label_key(&whole)));
     Ok(Invocation!(T_CS!("\\lx@request@frontmatter@annotation"), vec![Some(kind), Some(key)]))
   });
-  DefMacro!("\\corauthref{}", "\\lx@request@frontmatter@annotation[corauth]{#1}");
   DefMacro!("\\fnref{}",      "\\lx@els@record@fnref{#1}\\lx@request@frontmatter@annotation[fn]{#1}");
   DefPrimitive!("\\lx@els@record@fnref{}", sub[(keys)] {
     let keys = keys.to_string();
@@ -233,12 +111,8 @@ LoadDefinitions!({
     keys.split(',').for_each(|key| set_els_route(key, "fn"));
   });
   DefMacro!("\\tnoteref{}",   "\\lx@request@frontmatter@annotation[tnote]{#1}"); // Possibly for title, not author?
-  DefMacro!("\\thanks OptionalSemiverbatim {}",
-    "\\lx@add@contact[label={thanks:#1},role=thanks]{#2}");
   DefMacro!("\\cortext OptionalSemiverbatim {}",
     "\\lx@add@contact[label={cor:#1},role=correspondent]{#2}");
-  DefMacro!("\\corauth OptionalSemiverbatim {}",
-    "\\lx@add@contact[label={corauth:#1},role=correspondent]{#2}");
   DefMacro!("\\fntext OptionalSemiverbatim {}",
     "\\lx@add@contact[label={fn:#1},role=note]{#2}");
   DefMacro!("\\tnotetext OptionalSemiverbatim {}",
@@ -253,11 +127,6 @@ LoadDefinitions!({
   def_macro_noop("\\runauthor{}")?;
   def_macro_noop("\\runtitle{}")?;
   DefMacro!("\\subtitle{}", "\\lx@add@subtitle{#1}");
-  // \ead[label]{email} provides email address for the preceding \author (no marks used), set in typewriter type
-  // (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
-  // 1601.03650 `vuongbv_56@…`)
-  DefMacro!("\\ead Optional:email Semiverbatim",
-    "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}");
   DefMacro!("\\sep", "\\unskip,\\space");
   DefMacro!("\\received{}", "\\lx@add@date[role=received]{#1}");
   DefMacro!("\\revised{}", "\\lx@add@date[role=revised]{#1}");
@@ -562,6 +431,151 @@ fn unbraced(tokens: &[Token]) -> Vec<Token> {
     return tokens[1..tokens.len() - 1].to_vec();
   }
   tokens
+}
+
+/// The author block of the classes built from Elsevier's esl.dtx, `\author[keys]`, `\address[key]`, `\collab`,
+/// `\thanks[key]` and `\thanksref`: elsart.cls, elsarticle.cls and, over its raw class, ifacconf.cls (ifacconf_cls.rs).
+#[rustfmt::skip]
+pub fn define_author_block() -> Result<()> {
+  // \author[mark]{name}
+  // One \author per author! possibly with a mark to connect to affiliation
+  // It either should be followed by \affiliation,
+  // or both should get matching marks
+  // (elsarticle prints the argument as written, so a name list in one `\author{Ann Able, Bob Baker}` is several people:
+  // read as the per-author classes read theirs, each name given the marks; Perl's elsart_support_core.sty.ltxml:35-36
+  // makes one creator. 2511.07560, 2401.02456)
+  // (the keys an author lists and the `\corref`/`\cormark` keys its name holds, recorded for elsarticle's `\cortext` mark,
+  // which depends on the route its names reach it by: `\lx@els@cormark`, 2512.04868)
+  DefMacro!("\\author OptionalSemiverbatim {}",
+    "\\lx@els@record@author{#1}{#2}\\if\\relax\\detokenize{#1}\\relax\\else\\gdef\\lx@els@labelled{}\\fi\\lx@els@author{#1}{#2}");
+  // elsarticle.cls:126-131, :159-165, :188-190, :250-265: every route to a key gets the label form it was first read by
+  // (`els_route`); the first name shows the outside mark read last (`els_settle_marks`; 1501.03323, 1508.05262,
+  // 2201.04925, 2606.17032, 2606.22682; OD #1067).
+  // (keep in elsart_support_core: `policy_for` takes its conventions from here, OD #1067)
+  DefMacro!("\\lx@els@author{}{}", sub[(keys, name)] {
+    let listed: Vec<String> =
+      keys.to_string().split(',').map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect();
+    let first = lookup_int(ELS_AUTHOR_COUNT) == 1;
+    let tokens = name.clone().unlist();
+    let (correfs, fnrefs) = (
+      ref_spans(&tokens, &T_CS!("\\corref"), &T_CS!("\\cormark")),
+      ref_spans(&tokens, &T_CS!("\\fnref"), &T_CS!("\\fnmark")),
+    );
+    for key in &listed {
+      set_els_route(key, "");
+    }
+    let mut labels: Vec<String> = listed.iter().map(|key| els_route_label(key, "")).collect();
+    // (a `\corref`/`\fnref` naming a key a name listed first is that key: the request dropped, the key annotated)
+    let mut dropped: Vec<std::ops::Range<usize>> = Vec::new();
+    for (kind, spans) in [("cor", &correfs), ("fn", &fnrefs)] {
+      for (span, refs, _) in spans.iter() {
+        if refs.iter().any(|key| els_route(key).as_deref() == Some("")) {
+          labels.extend(refs.iter().map(|key| els_route_label(key, kind)));
+          dropped.push(span.clone());
+        }
+      }
+    }
+    for (kind, spans) in [("cor", &correfs), ("fn", &fnrefs)] {
+      spans.iter().flat_map(|(_, refs, _)| refs).for_each(|key| set_els_route(key, kind));
+    }
+    if first {
+      // (each kind it sets no mark of itself: the outside mark the class's `\@corref`/`\@fnmark` holds when the names
+      // print, read at the flush, `els_settle_marks`; its own `\corref`/`\fnref`/`\fnmark` replaces it, its own
+      // `\cormark` prints beside it, :174-176)
+      for (kind, own) in [("cor", &correfs), ("fn", &fnrefs)] {
+        if !own.iter().any(|(span, ..)| kind == "fn" || tokens[span.start] == T_CS!("\\corref")) {
+          labels.push(s!("{LABEL_REF}{{{}}}", els_first_mark_key(kind)));
+        }
+      }
+    }
+    let named: Vec<Token> = tokens
+      .iter()
+      .enumerate()
+      .filter(|(at, _)| !dropped.iter().any(|span| span.contains(at)))
+      .map(|(_, t)| *t)
+      .collect();
+    let mut call = mouth::tokenize_internal(TeXString::assembled(s!(
+      "\\lx@add@authors@append[annotations={{{}}}]",
+      labels.join(",")
+    )))
+    .unlist();
+    call.push(T_BEGIN!());
+    call.extend(named);
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  });
+  // (and the keys an `\address`/`\affiliation` labels: a key a note's text shares prints whichever `\elsLabel` wrote
+  // it last, elsarticle.cls:126-131 — 1711.08299's `\cortext[a]` beside `\address[a]`, its names printing "a")
+  DefPrimitive!("\\lx@els@record@place{}", sub[(key)] {
+    let key = key.to_string();
+    record_els_keys(ELS_PLACE_KEYS, std::iter::once(key.as_str()));
+    els_settle_key(&key);
+  });
+  DefPrimitive!("\\lx@els@record@author{}{}", sub[(keys, name)] {
+    let keys = keys.to_string();
+    record_els_keys(ELS_AUTHOR_KEYS, keys.split(','));
+    let tokens = name.unlist_ref();
+    // (each key whole, as `\elsRef{#1}` reads it; a key list is warned of once the keys are read, `els_read_mark_key`)
+    let correfs: Vec<String> = ref_spans(tokens, &T_CS!("\\corref"), &T_CS!("\\cormark"))
+      .into_iter()
+      .map(|(span, _, whole)| {
+        let cs = if tokens[span.start] == T_CS!("\\corref") { "corref" } else { "cormark" };
+        els_read_mark_key(cs, &whole);
+        whole
+      })
+      .collect();
+    record_els_keys(ELS_CORREF_KEYS, correfs.iter().map(String::as_str));
+    // (a `\cortext` whose key an `\fntext` takes is a name's once a `\corref` names it, `els_note_shadowed`)
+    correfs.iter().for_each(|key| els_settle_note_labels(key));
+    // (each author's keys and the `\fnref`s of its name: the marks it prints side by side; and the group
+    // level the names are read at, an outside mark's)
+    let fnrefs = keys_in(tokens, &T_CS!("\\fnref"), &T_CS!("\\fnmark"));
+    let keys: Vec<&str> = keys.split(',').map(str::trim).filter(|k| !k.is_empty()).collect();
+    let mut authors = lookup_string(ELS_AUTHORS);
+    authors.push_str(&s!("{}|{};", keys.join(","), fnrefs.join(",")));
+    assign_value(ELS_AUTHORS, Stored::String(pin(&authors)), Scope::Global);
+    assign_value(ELS_AUTHOR_COUNT, lookup_int(ELS_AUTHOR_COUNT) + 1, Scope::Global);
+    assign_value(ELS_NAMES_LEVEL, i64::try_from(get_frame_depth()).unwrap_or(0), Scope::Global);
+    els_settle_marks();
+  });
+
+  // (elsarticle puts an `\address` into the author list after the authors before it, elsarticle.cls:665-668, and an
+  // `\affiliation` into the address list after all of them, :647-653; with no labels to link them, an unlabelled one is
+  // read by authoring order: the run of authors with none yet, `annotate=run` as `\lx@els@shared` chooses (2609.06522,
+  // 2609.07632). Once an author is labelled, an unlabelled one names no author — `corresponding author={…}`,
+  // 2609.07780 — and stays the last's, as in Perl; a labelled one is found by its label, which `annotate` leaves alone)
+  DefMacro!("\\lx@els@shared",
+    "\\ifdefined\\lx@els@labelled\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi");
+  DefMacro!("\\address OptionalSemiverbatim {}",
+    "\\lx@els@record@place{#1}\\lx@els@shared{\\lx@add@contact[label={#1},role=address]}{\\lx@add@contact[label={#1},role=address,annotate=run]}{#2}");
+
+  // Is this significantly different?
+  // Perl elsart_support_core.sty.ltxml: body is `\author{#1}` but in
+  // the `OptionalMatch:* {}` signature `#1` is the star flag and `#2` is
+  // the content — the author name is silently dropped. Documented as a
+  // Perl bug in docs/parity/KNOWN_PERL_ERRORS.md #16 (same root cause as
+  // aipproc.cls.ltxml's \tablenote). Rust deliberately uses `#2` so the
+  // author content reaches \author correctly.
+  // (its block marked a collaboration's when digested, as revtex's `\collaboration`: one group's name, no list)
+  DefMacro!("\\collab OptionalMatch:* {}", "\\lx@collaboration@on\\author{#2}\\lx@collaboration@off");
+  DefPrimitive!("\\lx@collaboration@on", sub[_args] {
+    assign_value("lx_author_collaboration", true, Some(Scope::Global));
+  });
+  DefPrimitive!("\\lx@collaboration@off", sub[_args] {
+    assign_value("lx_author_collaboration", false, Some(Scope::Global));
+  });
+  Let!("\\collaboration", "\\collab");
+
+  // The \<XXX>ref forms are used within the \author text to anchor the connection, the \<XXX>text ones supply the text.
+  DefMacro!("\\thanksref{}",  "\\lx@request@frontmatter@annotation[thanks]{#1}");
+  DefMacro!("\\thanks OptionalSemiverbatim {}",
+    "\\lx@add@contact[label={thanks:#1},role=thanks]{#2}");
+  Ok(())
+}
+
+/// Whether `\author` calls were read and none lists `key` ([`define_author_block`]).
+pub fn els_no_author_lists(key: &str) -> bool {
+  lookup_int(ELS_AUTHOR_COUNT) > 0 && !recorded_els_key(ELS_AUTHOR_KEYS, key)
 }
 
 /// elsart.cls's `{keyword}` markup: the keywords, then the `\PACS`, `\MSC`, `\JEL` and `\UK` classifications that

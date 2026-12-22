@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (238)
+## Classes (239)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -145,6 +145,7 @@ raw mode.
 | `IEEEtai` | `.cls` | contributed | *alias of* `IEEEapm.cls`; Stub for IEEEAerospaceCLS (IEEE Aerospace conference template). |
 | `ieeetj` | `.cls` | contributed |  |
 | `IEEEtran` | `.cls` | ported |  |
+| `ifacconf` | `.cls` | contributed |  |
 | `ijsra` | `.cls` | contributed, raw + overrides |  |
 | `imsart` | `.cls` | contributed, raw + overrides | Stub for IMS (Institute of Mathematical Statistics) `imsart` class. |
 | `informs` | `.cls` | contributed |  |
