@@ -331,12 +331,13 @@ LoadDefinitions!({
   });
 
   // A preamble definition is queued to `\begin{document}` (OXIDIZED_DESIGN_DIVERGENCES #293): run inside a package or
-  // class load, its construct has no document to go to, where the package keeps a macro (acronym.sty:225-229).
+  // class load, its construct has no document to go to, where the package keeps a macro (acronym.sty:225-229). The
+  // group keeps a font switch in the long form out of the document, which a macro definition does not run.
   // Witnesses 2309.14859, 2110.04717, 2511.23135, 2409.11305, 2602.21037, 1211.2618.
   RawTeX!(
     r"\newif\iflx@acro@defer \global\lx@acro@defertrue
-\def\lx@acro@define{\iflx@acro@defer\expandafter\lx@acro@push\else\expandafter\@firstofone\fi}
-\def\lx@acro@push{\lx@queue@gpush{acronym}}
+\def\lx@acro@define{\iflx@acro@defer\expandafter\lx@acro@push\else\expandafter\lx@acro@now\fi}
+\def\lx@acro@push#1{\lx@queue@gpush{acronym}{{#1}}}\def\lx@acro@now#1{{#1}}
 \AtBeginDocument{\global\lx@acro@deferfalse\lx@queue@use{acronym}\lx@queue@clear{acronym}}"
   );
   DefMacro!(

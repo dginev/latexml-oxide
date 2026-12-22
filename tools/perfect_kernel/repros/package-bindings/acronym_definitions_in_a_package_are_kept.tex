@@ -1,7 +1,8 @@
 % acronym's definitions made while a package file is read reach the document. \newacro is a macro definition
 % (acronym.sty:225-229); LaTeXML's is a construct, whose output a package load throws away, so \ac{A} printed "A (A)".
 % Definitions of the preamble are queued to \begin{document} (OXIDIZED_DESIGN_DIVERGENCES #293, as glossaries' are).
-% Siblings: a key defined twice (the last wins), `#` in a long form, a plural and an indefinite article, the main file.
+% Siblings: a key defined twice (the last wins), `#` in a long form, a plural and an indefinite article, the main file, a switch and a `\def` in an unused
+% long form (they stay out of the document).
 % row: count 2 `<glossarydefinition inlist="acronym" key="A">`
 % row: has `key="first long" role="definition">first long</glossaryphrase> </glossarydefinition> <glossarydefinition inlist="acronym" key="A"> <glossaryphrase key="A" role="label">A</glossaryphrase> <glossaryphrase key="A" role="short">A</glossaryphrase> <glossaryphrase key="second long" role="long">second long</glossaryphrase>`
 % row: count 1 `role="long">number # sign</glossaryphrase>`
@@ -9,7 +10,8 @@
 % row: count 1 `role="long-plural">pluralz</glossaryphrase>`
 % row: count 1 `role="short-indefinite">an</glossaryphrase>`
 % row: count 1 `role="long">zed</glossaryphrase>`
-% pdflatex: 0 `!`, "A second long (A); H number # sign (H); PL pluralz (PLz), an PL; Z zed (Z)." (second run)
+% row: has `key="Z" show="short"/>); late.</p>`
+% pdflatex: 0 `!`, "A second long (A); H number # sign (H); PL pluralz (PLz), an PL; Z zed (Z); late." (second run)
 % Perl:    "A A (A); H H (H)": the package's definitions are lost (KNOWN_PERL_ERRORS #1523); 1 error, `\iac`'s \@iaci.
 % ours:    was Perl's. Witnesses 2309.14859, 2110.04717, 2511.23135, 2409.11305, 2602.21037, 1211.2618.
 % status:  GREEN
@@ -18,12 +20,14 @@
 \newacro{A}{first long}
 \newacro{A}{second long}
 \acrodef{H}{number \# sign}
+\newacro{B}{\def\later{early}\bfseries bold}
 \newacro{PL}{plural}\newacroplural{PL}[PLz]{pluralz}\newacroindefinite{PL}{an}{the}
 \end{filecontents*}
 \documentclass{article}
 \usepackage{acronym}
 \usepackage{acromacs}
 \newacro{Z}{zed}
+\newcommand{\later}{late}
 \begin{document}
-A \ac{A}; H \ac{H}; PL \acfp{PL}, \iac{PL}; Z \ac{Z}.
+A \ac{A}; H \ac{H}; PL \acfp{PL}, \iac{PL}; Z \ac{Z}; \later.
 \end{document}
