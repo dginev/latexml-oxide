@@ -204,6 +204,28 @@ fn whole_pair_follows(read: &mut Vec<Token>, environments: &[(Token, Token)]) ->
   Ok(scan_to_delimiter(read, T_OTHER!(")"), environments)? && starts_a_number(&read[y..]))
 }
 
+/// latex.ltx `\@defaultunitsset`: `argument` as a count of `\unitlength`s, be it a number or a length, a macro or a
+/// register (the `DefaultUnits` parameter type, OD #317; pict2e's coordinate pairs).
+pub(crate) fn default_units(argument: Tokens) -> Result<Float> {
+  // A number as written: TeX's `<factor>` keeps 16 bits of it (0.15 → 0.14999),
+  // a sub-`sp` difference that would only change the digits the picture
+  // bindings revert.
+  if let Some(units) = plain_decimal(argument.unlist_ref()) {
+    return Ok(Float(units));
+  }
+  let mut expression = vec![T_CS!("\\dimexpr")];
+  expression.extend(argument.unlist());
+  expression.extend([T_CS!("\\unitlength"), T_CS!("\\relax"), T_CS!("\\relax")]);
+  // In a mouth of its own; the rest is `\remove@to@nnil`'s.
+  let (length, _rest) = read_braced(Tokens::new(expression), read_dimension)?;
+  let unit = unitlength_sp()?;
+  Ok(Float(if unit == 0 {
+    0.0
+  } else {
+    length.value_of() as f64 / unit as f64
+  }))
+}
+
 /// Perl `ReadPair` (latex_constructs.pool.ltxml:4846-4870), the `Pair` parameter type's reader: `ArgWrap::Pair` if a
 /// `(` follows, `ArgWrap::None` otherwise (for `Optional`).
 fn read_pair() -> Result<ArgWrap> {
@@ -724,19 +746,7 @@ LoadDefinitions!({
     } else {
       read_required_arg(ExpansionLevel::Off, "DefaultUnits")?.unlist()
     };
-    // A number as written: TeX's `<factor>` keeps 16 bits of it (0.15 → 0.14999),
-    // a sub-`sp` difference that would only change the digits the picture
-    // bindings revert.
-    if let Some(units) = plain_decimal(&argument) {
-      return Ok(ArgWrap::Float(Float(units)));
-    }
-    let mut expression = vec![T_CS!("\\dimexpr")];
-    expression.extend(argument);
-    expression.extend([T_CS!("\\unitlength"), T_CS!("\\relax"), T_CS!("\\relax")]);
-    // In a mouth of its own; the rest is `\remove@to@nnil`'s.
-    let (length, _rest) = read_braced(Tokens::new(expression), read_dimension)?;
-    let unit = unitlength_sp()?;
-    Float(if unit == 0 { 0.0 } else { length.value_of() as f64 / unit as f64 })
+    default_units(Tokens::new(argument))?
   });
 
   // ??? DG: is this needed?

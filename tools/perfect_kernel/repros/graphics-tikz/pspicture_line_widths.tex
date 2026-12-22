@@ -1,0 +1,19 @@
+% witness: synthetic, a sibling of eepic_slope_pen (pspicture.sty draws in PostScript at `\@wholewidth`)
+% oracle:  latex and dvips 0 errors: slope and circle 3pt after `\linethickness{3pt}`, .4pt after `\thinlines`
+% engines: rust MAIN1434 the same; perl not run
+% expect:  0 errors, 0 warnings; the widths in the rows
+% status:  GREEN (MAIN1434); guards the exception to the line fonts' widths (PICPOST)
+% preload: ar5iv.sty
+% requires: pspicture.sty
+% row:     errors 0
+% row:     count 1 `points="0,0 27.67,27.67" stroke="#000000" stroke-width="3"`
+% row:     count 1 `r="13.84" stroke="#000000" stroke-width="3"`
+% row:     count 1 `points="0,0 55.35,27.67" stroke="#000000" stroke-width="0.4"`
+\documentclass{article}
+\usepackage{pspicture}
+\begin{document}
+\begin{picture}(120,40)
+\linethickness{3pt}\put(0,0){\line(1,1){20}}\put(40,15){\circle{20}}
+\thinlines\put(60,0){\line(2,1){40}}
+\end{picture}
+\end{document}

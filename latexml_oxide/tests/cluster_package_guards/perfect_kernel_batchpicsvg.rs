@@ -56,7 +56,7 @@ fn picture_is_drawn_in_one_basis() {
       r##" style="--ltx-stroke-color:#000000;" width="27.67" x="-13.84" y="-6.92"></rect></g>"##,
       r##"<g transform="translate(207.56,27.67)">"##,
       r##"<circle cx="0" cy="0" fill="none" r="6.92" stroke="#000000" stroke-width="0.4""##,
-      r##" style="--ltx-stroke-color:#000000;" x="0" y="0"></circle></g></g></svg>"##,
+      r##" style="--ltx-stroke-color:#000000;"></circle></g></g></svg>"##,
     ),
   );
 }

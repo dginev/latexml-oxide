@@ -6,7 +6,10 @@
 use latexml_core::common::numeric_ops::UNITY_F64;
 
 use super::*;
-use crate::base_utilities::{shown_arguments, unitlength_sp};
+use crate::{
+  base_parameter_types::default_units,
+  base_utilities::{shown_arguments, unitlength_sp},
+};
 
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
 /// (latex_constructs.pool.ltxml:4896-4921).
@@ -120,10 +123,11 @@ pub(crate) fn load() -> Result<()> {
   DefRegister!("\\@wholewidth" => Dimension!("0.4pt"));
   DefRegister!("\\@halfwidth" => Dimension!("0.2pt"));
 
-  // \thinlines / \thicklines — set \@wholewidth register
-  // Perl L4928-4929: DefPrimitiveI — assigns \@wholewidth register directly at
-  // stomach level (not via TeX-level expansion). Faithful port.
+  // \thinlines / \thicklines (Perl L4883-4884) set \@wholewidth and, as latex.ltx:16806-16811, choose the line and
+  // circle fonts, which `\linethickness` leaves alone (`pic_width`; epic's `\ifx\@linefnt\tenln`).
   DefPrimitive!("\\thinlines", {
+    Let!("\\@linefnt", "\\tenln");
+    Let!("\\@circlefnt", "\\tencirc");
     assign_register(
       "\\@wholewidth",
       RegisterValue::Dimension(Dimension!("0.4pt")),
@@ -132,6 +136,8 @@ pub(crate) fn load() -> Result<()> {
     )?;
   });
   DefPrimitive!("\\thicklines", {
+    Let!("\\@linefnt", "\\tenlnw");
+    Let!("\\@circlefnt", "\\tencircw");
     assign_register(
       "\\@wholewidth",
       RegisterValue::Dimension(Dimension!("0.8pt")),
@@ -140,6 +146,10 @@ pub(crate) fn load() -> Result<()> {
     )?;
   });
   DefMacro!("\\linethickness{}", "\\@wholewidth #1\\relax");
+  // The widths [`pic_width`] reads: of what is set in the line font (heads, circles), and of a sloped line, set in it
+  // too. pict2e and eepic draw them otherwise and redefine these with their `\line`.
+  DefMacro!("\\lx@pic@fontwidth", "\\fontdimen8\\@linefnt");
+  DefMacro!("\\lx@pic@slopewidth", "\\lx@pic@fontwidth");
   // Perl L4933: DefPrimitive('\arrowlength{Dimension}', sub { AssignValue('arrowlength', $_[1]); });
   // Stores the dimension under state key `arrowlength` for later lookup
   // by the picture drawing routines (see Perl L4978-4979).
@@ -397,10 +407,7 @@ pub(crate) fn load() -> Result<()> {
       let (mx, my) = pic_pair_arg(args[0].as_ref());
       let xlength = pic_float_arg(args[1].as_ref());
       let unit = unitlength_pt()?;
-      let thick = match lookup_register("\\@wholewidth", Vec::new())? {
-        Some(RegisterValue::Dimension(d)) => d.pt_value(None),
-        _ => 0.4,
-      };
+      let thick = pic_line_width(mx, my)?;
       // slopeToPicCoord: compute endpoint from slope and length, then convert to px
       let s = if mx > 0.0 { 1.0 } else if mx < 0.0 { -1.0 } else { 0.0 };
       let ex = px_value(xlength * unit * s);
@@ -432,14 +439,10 @@ pub(crate) fn load() -> Result<()> {
         break;
       }
       read_token()?;
-      let x = read_until(&Tokens!(T_OTHER!(",")))?
-        .map(|t| t.to_string())
-        .unwrap_or_default();
-      let y = read_until(&Tokens!(T_OTHER!(")")))?
-        .map(|t| t.to_string())
-        .unwrap_or_default();
-      let parse = |s: String| -> f64 { s.trim().parse().unwrap_or(0.0) };
-      pairs.push((parse(x), parse(y)));
+      let x = read_until(&Tokens!(T_OTHER!(",")))?.unwrap_or_default();
+      let y = read_until(&Tokens!(T_OTHER!(")")))?.unwrap_or_default();
+      // A macro, a count or a length too (pict2e.sty:689-697 `\@defaultunitsset`).
+      pairs.push((default_units(x)?.0, default_units(y)?.0));
     }
     Ok(pairs)
   }
@@ -450,7 +453,11 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:line points='#points' stroke='#color' stroke-width='#thick' fill='#fill' terminators='#terminators'/>",
     sizer => 0,
     properties => sub[args] {
-      let terminators = args[0].as_ref().map(|d| d.to_string()).unwrap_or_default();
+      // As typed: digested as OT1 text, the `>` of `->` is `¿`.
+      let terminators = match args[0].as_ref() {
+        Some(typed) => typed.revert()?.to_string(),
+        None => String::new(),
+      };
       let mode = args[1].as_ref().map(|d| d.to_string()).unwrap_or_default();
       let filled = mode == "2";
       let closed = filled || mode == "1";
@@ -479,17 +486,15 @@ pub(crate) fn load() -> Result<()> {
 
   // \vector(slope){length} — Perl: DefConstructor('\vector Pair:Number {Float}', ...)
   DefConstructor!("\\vector Pair {DefaultUnits}",
-    "<ltx:line points='#points' stroke='#color' stroke-width='#thick' terminators='->'/>",
+    "<ltx:line points='#points' stroke='#color' stroke-width='#thick' terminators='#terminators'/>\
+     ?#head(<ltx:line points='#head' stroke='#color' stroke-width='#headthick' terminators='->'/>)",
     alias => "\\vector",
     sizer => 0,
     properties => sub[args] {
       let (mx, my) = pic_pair_arg(args[0].as_ref());
       let xlength = pic_float_arg(args[1].as_ref());
       let unit = unitlength_pt()?;
-      let thick = match lookup_register("\\@wholewidth", Vec::new())? {
-        Some(RegisterValue::Dimension(d)) => d.pt_value(None),
-        _ => 0.4,
-      };
+      let thick = pic_line_width(mx, my)?;
       let s = if mx > 0.0 { 1.0 } else if mx < 0.0 { -1.0 } else { 0.0 };
       let ex = px_value(xlength * unit * s);
       let ey = if s == 0.0 {
@@ -497,11 +502,32 @@ pub(crate) fn load() -> Result<()> {
       } else {
         px_value(xlength * unit * my / mx.abs())
       };
-      Ok(stored_map!(
-        "points" => Stored::String(pin(format!("0,0 {},{}", fmt_px(ex), fmt_px(ey)))),
+      // `\vector(1,0){0}` is the head alone (latex.ltx:16894-16896), its tip on the `\put` point: a hundredth of a
+      // pixel leads to it, to say its direction.
+      let slope = mx.hypot(my);
+      let lead = if slope > 0.0 { 0.01 / slope } else { 0.0 };
+      let lead_in = |v: f64, end: f64| fmt_px(((end - v * lead) * 1e4).round() / 1e4);
+      let end = format!("{},{}", fmt_px(ex), fmt_px(ey));
+      let head = format!("{},{} {end}", lead_in(mx, ex), lead_in(my, ey));
+      // A line of another width than the head's font leaves the head to a line of its own over it, as TeX sets it.
+      let headthick = pic_width("\\lx@pic@fontwidth")?;
+      let (points, thick, over) = if ex == 0.0 && ey == 0.0 {
+        (head, headthick, None)
+      } else {
+        (format!("0,0 {end}"), thick, (headthick != thick).then_some(head))
+      };
+      let mut map = stored_map!(
+        "points" => Stored::String(pin(points)),
         "thick"  => Stored::String(pin(format!("{thick}"))),
         "color"  => Stored::String(pin(pic_color()))
-      ))
+      );
+      if let Some(head) = over {
+        map.insert("head", Stored::String(pin(head)));
+        map.insert("headthick", Stored::String(pin(format!("{headthick}"))));
+      } else {
+        map.insert("terminators", Stored::String(pin("->")));
+      }
+      Ok(map)
     }
   );
 
@@ -517,10 +543,7 @@ pub(crate) fn load() -> Result<()> {
         .map(|d| d.to_string().trim().parse().unwrap_or(0.0))
         .unwrap_or(0.0);
       let unit = unitlength_pt()?;
-      let thick = match lookup_register("\\@wholewidth", Vec::new())? {
-        Some(RegisterValue::Dimension(d)) => d.pt_value(None),
-        _ => 0.4,
-      };
+      let thick = pic_width("\\lx@pic@fontwidth")?;
       let radius = px_value(dia * unit * 0.5);
       let color = pic_color();
       let (fill, stroke) = if filled {
@@ -2486,6 +2509,33 @@ fn pic_float_arg(arg: Option<&Digested>) -> f64 {
   arg
     .map(|d| d.to_string().trim().parse().unwrap_or(0.0))
     .unwrap_or(0.0)
+}
+
+/// `\@wholewidth`, the width of a picture's rules.
+fn pic_rule_width() -> Result<Dimension> {
+  Ok(match lookup_register("\\@wholewidth", Vec::new())? {
+    Some(RegisterValue::Dimension(d)) => d,
+    _ => Dimension!("0.4pt"),
+  })
+}
+
+/// The width `macro_cs` states, in pt: `\linethickness` changes the rules' alone (latex.ltx:16812), and
+/// `\thinlines`, `\thicklines` this one. `\@wholewidth` itself where they agree to eepic's milli-inch, 4736sp.
+fn pic_width(macro_cs: &str) -> Result<f64> {
+  let rule = pic_rule_width()?;
+  let (own, _) = read_braced(Tokens!(T_CS!(macro_cs)), read_dimension)?;
+  let same = own.value_of() == 0 || (own.value_of() - rule.value_of()).abs() < 4736;
+  Ok(if same { rule } else { own }.pt_value(None))
+}
+
+/// The width of a `\line` or `\vector` of slope `(mx, my)`: a horizontal or vertical one is a rule (`\@hline`,
+/// `\@vline`), any other a run of the line font's characters (latex.ltx `\@sline`).
+fn pic_line_width(mx: f64, my: f64) -> Result<f64> {
+  if mx == 0.0 || my == 0.0 {
+    Ok(pic_rule_width()?.pt_value(None))
+  } else {
+    pic_width("\\lx@pic@slopewidth")
+  }
 }
 
 /// The text a digested `\textcircled` argument typesets, for the circle, or `None` when the circle cannot hold it

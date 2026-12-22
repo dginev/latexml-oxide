@@ -15,6 +15,8 @@ LoadDefinitions!({
   Let!("\\lx@eepic@kernel@line", "\\line");
   InputDefinitions!("eepic", noltxml => true, extension => Some(Cow::Borrowed("sty")));
   Let!("\\line", "\\lx@eepic@kernel@line");
+  // Its slopes are drawn by tpic's pen, in milli-inches, that `\thinlines` … `\allinethickness` set (eepic.sty:323-341).
+  DefMacro!("\\lx@pic@slopewidth", "\\dimexpr\\@gphlinewidth sp*4736\\relax");
   // eepic.sty:282-290 without its zero-width `\hbox`: a box of width 0 around whatsits moves nothing a driver draws
   // (tex.web §1354, §1368), and unboxed the `ar` special is drawn in the `\put`'s group, not in a box of its own
   // (0811.0075's arcs and circles in a theorem). `\unskip` takes the space after `\@circlespecial`'s `ar`, which the

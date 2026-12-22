@@ -1,0 +1,18 @@
+% witness: 1605.07806 (Example 3.7), 1201.6401 (2 drawings)
+% oracle:  pdflatex 0 errors, "p q r s t u v" each once
+% engines: rust MAIN1434 and perl: 0 errors, p, s and v lost: LaTeXML-block-xhtml.xsl:332 and :946 select `ltx:svg`, a
+%          name no element has, so the cell is empty (KNOWN_PERL_ERRORS #1526)
+% expect:  0 errors, 0 warnings; each of p q r s t u v once in the HTML
+% status:  RED (MAIN1434) -> GREEN (PICPOST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath,tikz}
+\begin{document}
+\begin{equation}\begin{picture}(90,40)\put(50,20){$p$}\end{picture}\end{equation}
+\[\begin{tikzpicture}\draw (0,0)--(1,1) node{$q$};\end{tikzpicture}\]
+\begin{align}\begin{picture}(90,40)\put(50,20){$r$}\end{picture}\end{align}
+\begin{gather}\begin{picture}(90,40)\put(50,20){$s$}\end{picture}\end{gather}
+\begin{center}\begin{picture}(90,40)\put(50,20){$t$}\end{picture}\end{center}
+$$\hbox{\begin{picture}(90,40)\put(50,20){$u$}\end{picture}}$$
+\[\begin{picture}(90,40)\put(50,20){$v$}\end{picture}\]
+\end{document}

@@ -23,6 +23,8 @@ LoadDefinitions!({
   // than Perl's undefined-macro-on-missing-helper cascade, but without
   // the <ltx:line> / <ltx:bezier> emission Perl does with full
   // helpers. Audit counts 3 DefConstructor → DefMacro flips here.
+  // Its `\line`, `\vector` and `\circle` are PostScript at `\@wholewidth`, which `\linethickness` sets.
+  DefMacro!("\\lx@pic@fontwidth", "\\@wholewidth");
   def_macro_noop("\\Line Pair")?;
   def_macro_noop("\\Vector Pair")?;
   def_macro_noop("\\Curve Pair {}")?;

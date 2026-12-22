@@ -1335,12 +1335,12 @@ fn run_post_processing_inner(
   let mut processors: Vec<Box<dyn Processor>> = Vec::new();
   // SVG first, on the live page DOM — Perl's chain order (`LaTeXML.pm`
   // L493-581: Graphics → SVG → MathML → XSLT; SVG for the HTML output and the
-  // html-family sheets, where Perl's `$$opts{svg}` is on for every sheet but html4's,
+  // html and epub sheets, where Perl's `$$opts{svg}` is on for every sheet but html4's,
   // Config.pm L560). The Graphics page-phase has already resolved every
   // picture-nested `<ltx:graphics>` by the time this runs, so
   // `SVG::convert_foreign` wraps the resolved node and the XSLT renders it
   // (#1291's Graphics→SVG order comes for free).
-  let svg = is_html_out || stylesheet.is_some_and(|s| s.contains("html"));
+  let svg = is_html_out || stylesheet.is_some_and(|s| s.contains("html") || s.contains("epub"));
   if svg {
     processors.push(Box::new(latexml_post::svg::SVG::new()));
   }
