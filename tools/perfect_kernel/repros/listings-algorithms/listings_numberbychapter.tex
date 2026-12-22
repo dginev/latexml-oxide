@@ -1,8 +1,12 @@
 % witness: none on arXiv read; listings.sty:1600-1609 (`\newcounter{lstlisting}[chapter]`, `\thelstlisting` = `\thechapter.\@arabic\c@lstlisting`), `numberbychapter` key
 % oracle:  pdflatex (TL 2025) 0 errors: "Listing 1.1: A", "Listing 2.1: B", then 2.1.
-% engines: M3r2, int141a, Perl: "Listing 1", "Listing 2", then 2: the binding keeps the counter within `document`, its ids `LST<n>`.
+% engines: M3r2, int141a, MAIN1453, Perl: "Listing 1", "Listing 2", then 2: the binding keeps the counter within `document`, its ids `LST<n>`.
 % expect:  0 errors; pdflatex's numbers
-% status:  RED
+% status:  RED (M3r2) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Listing 1.1</tag>A</caption>`
+% row:     has `<caption><tag close=": ">Listing 2.1</tag>B</caption>`
 \documentclass{book}
 \usepackage{listings}
 \begin{document}

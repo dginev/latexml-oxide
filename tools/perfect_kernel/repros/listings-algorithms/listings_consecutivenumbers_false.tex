@@ -1,0 +1,25 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; `consecutivenumbers=false` (listings.sty:1414) keeps the source numbers: "2 L2, 3 L3, 6 L6, 7 L7", "See 2, 6."
+% engines: rust MAIN1453 = 0 errors, 1 warning (unknown key), "See 2, 6"; Perl = 0 errors, "2, 6"
+% expect:  0 errors, 0 warnings (the key is unknown today); numbers as today, once the default counts printed lines
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx1"><tags> <tag>2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx3"><tags> <tag>6</tag> <tag role="refnum">6</tag>`
+% row:     count 4 `<listingline `
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}[linerange={2-3,6-7},consecutivenumbers=false]
+L1
+L2(*@\label{p}@*)
+L3
+L4
+L5
+L6(*@\label{q}@*)
+L7
+\end{lstlisting}
+See \ref{p}, \ref{q}.
+\end{document}

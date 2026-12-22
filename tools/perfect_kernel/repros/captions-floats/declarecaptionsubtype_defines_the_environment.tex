@@ -1,0 +1,24 @@
+% witness: none (neighbour of 1702.01877)
+% oracle:  pdflatex (TL 2025) 0 `!`; subcaption.sty:97-111, 226-230 defines `{sub<type>}` for each declared sub-type; "See 1a, 1."
+% engines: rust MAIN1453 = 1 error (`{subscheme}` undefined), "See 2, 2"; Perl = 1 error (undefined:{subscheme}), "2, 2"
+% expect:  0 errors; the sub-caption 1a inside scheme 1 (twin: `{subcaptionblock}`)
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:f" xml:id="scheme1"> <tags> <tag>scheme 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">scheme 1</tag>all</caption>`
+% row:     has `<tag role="refnum">1a</tag>`
+% row:     lacks `scheme 2`
+\documentclass{article}
+\usepackage{float}
+\newfloat{scheme}{t}{los}
+\usepackage{subcaption}
+\DeclareCaptionSubType{scheme}
+\begin{document}
+\section{One}
+\begin{scheme}
+\begin{subscheme}{3cm}x\caption{first}\label{a}\end{subscheme}
+\caption{all}\label{f}
+\end{scheme}
+See \ref{a}, \ref{f}.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: none on arXiv read; the review of LABELNUM1 (`cont.tex`)
+% oracle:  pdflatex (TL 2025) 0 `!`, mnras.cls:1605: the lists hold "1 First", "2 Second", "1 One"; "See 1, 1, 2."
+% engines: rust LABELNUM1r0 = no `inlist` on the first table and figure, both left out of their lists
+% expect:  0 errors; every float with a `\caption` is listed, the one with `\contcaption` alone is not
+% status:  RED (MAIN1453, whose `\contcaption` was a listed `\caption`; LABELNUM1r0) -> GREEN (LABELNUM1r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" labels="LABEL:a" xml:id="S0.T1">`
+% row:     count 2 `inlist="lot"`
+% row:     count 1 `inlist="lof"`
+\documentclass{mnras}
+\begin{document}
+\begin{table}\caption{First}\label{a}x\contcaption{more}\contcaption{again}\end{table}
+\begin{table}\contcaption{alone}y\end{table}
+\begin{figure}x\caption{One}\label{c}\contcaption{more}\end{figure}
+\begin{table}\contcaption{before}\caption{Second}\label{b}z\end{table}
+See \ref{a}, \ref{c}, \ref{b}.
+\listoftables
+\listoffigures
+\end{document}

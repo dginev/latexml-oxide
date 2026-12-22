@@ -1,0 +1,72 @@
+% witness: none (neighbour of 2307.14799)
+% oracle:  pdflatex (TL 2025) 0 `!`; lstmisc.sty:1245-1267: without `firstnumber` the first `stepnumber`th line is counted from the line the last listing stopped at; "See 1, 4, 7, 2, 5, 3, 6, 6, 54, 57."
+% engines: rust MAIN1453 = 0 errors, "See 1, 4, 7, -, -, -, -, 3, -, -."
+% expect:  0 errors; printed numbers 1 4 7, 2 5, 3 6 (after `\lstinline`), 1 2 (`numberfirstline`), 6 (`last`, after two blank lines), 54 57
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="lstnumberx1"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="lstnumberx4"><tags> <tag>4</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:c" xml:id="lstnumberx7"><tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     has `labels="LABEL:d" xml:id="lstnumberx9"><tags> <tag>2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:e" xml:id="lstnumberx12"><tags> <tag>5</tag> <tag role="refnum">5</tag>`
+% row:     has `labels="LABEL:f" xml:id="lstnumberx17"><tags> <tag>3</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:g" xml:id="lstnumberx20"><tags> <tag>6</tag> <tag role="refnum">6</tag>`
+% row:     has `<listingline xml:id="lstnumberx22"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `<listingline xml:id="lstnumberx23"><tags> <tag>2</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:j" xml:id="lstnumberx25"><tags> <tag>6</tag> <tag role="refnum">6</tag>`
+% row:     has `labels="LABEL:k" xml:id="lstnumberx28"><tags> <tag>54</tag> <tag role="refnum">54</tag>`
+% row:     has `labels="LABEL:l" xml:id="lstnumberx31"><tags> <tag>57</tag> <tag role="refnum">57</tag>`
+% row:     count 12 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,stepnumber=3,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}
+L1(*@\label{a}@*)
+L2
+L3
+L4(*@\label{b}@*)
+L5
+L6
+L7(*@\label{c}@*)
+\end{lstlisting}
+\begin{lstlisting}
+L1
+L2(*@\label{d}@*)
+L3
+L4
+L5(*@\label{e}@*)
+L6
+L7
+\end{lstlisting}
+Inline \lstinline|x y|.
+\begin{lstlisting}
+L1
+L2
+L3(*@\label{f}@*)
+L4
+L5
+L6(*@\label{g}@*)
+L7
+\end{lstlisting}
+\begin{lstlisting}[numberfirstline=true]
+L1
+L2
+L3
+
+
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=last,stepnumber=1]
+L1(*@\label{j}@*)
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=52]
+L1
+L2
+L3(*@\label{k}@*)
+L4
+L5
+L6(*@\label{l}@*)
+\end{lstlisting}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{e}, \ref{f}, \ref{g}, \ref{j}, \ref{k}, \ref{l}.
+\end{document}

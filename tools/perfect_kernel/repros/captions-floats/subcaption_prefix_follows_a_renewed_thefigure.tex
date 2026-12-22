@@ -1,0 +1,38 @@
+% witness: 2405.15719
+% oracle:  pdflatex (TL 2025) 0 `!`; caption3.sty:1804 `\p@sub<type>` is `\csname the<type>\endcsname`, read at each use; "See 1a, 1, A2a, A2, SIa, SI."
+% engines: rust MAIN1453 = 0 errors, "See 1a, 1, 2a, A2, 1a, SI"; Perl = 0 errors, "1(a), 1, 2(a), A2, 1(a), SI"
+% expect:  0 errors; the prefix follows `\thefigure`/`\thetable` renewed in the body
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.F1.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">1a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">first</text></caption>`
+% row:     has `labels="LABEL:f" xml:id="S0.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>one</caption>`
+% row:     has `labels="LABEL:b" xml:id="S0.F2.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">A2a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">second</text></caption>`
+% row:     has `labels="LABEL:g" xml:id="S0.F2"> <tags> <tag>Figure A2</tag> <tag role="refnum">A2</tag>`
+% row:     has `<caption><tag close=": ">Figure A2</tag>two</caption>`
+% row:     has `labels="LABEL:c" xml:id="S0.T1.st1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">SIa</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">third</text></caption>`
+% row:     has `labels="LABEL:t" xml:id="S0.T1"> <tags> <tag>Table SI</tag> <tag role="refnum">SI</tag>`
+% row:     has `<caption><tag close=": ">Table SI</tag>three</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{subfigure}{3cm}x\caption{first}\label{a}\end{subfigure}
+\caption{one}\label{f}
+\end{figure}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{S\Roman{table}}
+\begin{figure}
+\begin{subfigure}{3cm}x\caption{second}\label{b}\end{subfigure}
+\caption{two}\label{g}
+\end{figure}
+\begin{table}
+\subcaptionbox{third\label{c}}{y}
+\caption{three}\label{t}
+\end{table}
+See \ref{a}, \ref{f}, \ref{b}, \ref{g}, \ref{c}, \ref{t}.
+\end{document}

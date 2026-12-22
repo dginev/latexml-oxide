@@ -1,0 +1,20 @@
+% witness: 2606.11527
+% oracle:  pdflatex (TL 2025) 0 `!`; `\notag`/`\tag` before a raw `\cr` leave `\@eqnswfalse`/`\df@tag` standing, so the next row prints no number either; "See 1, 2, 3."
+% engines: rust MAIN1453 = 0 errors, "See 2, 4, 6"; Perl = 0 errors, "2, 4, 6"
+% expect:  0 errors; three numbers in all, the rows after `\notag\cr`, `\nonumber\cr`, `\tag{*}\cr` have none
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:q" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:r" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= b \notag\cr c &= d \end{align}
+\begin{equation} x \label{p} \end{equation}
+\begin{align} a &= b \nonumber\cr c &= d \\ e &= f \label{q} \end{align}
+\begin{gather} a = b \tag{*}\cr c = d \end{gather}
+\begin{equation} y \label{r} \end{equation}
+See \ref{p}, \ref{q}, \ref{r}.
+\end{document}

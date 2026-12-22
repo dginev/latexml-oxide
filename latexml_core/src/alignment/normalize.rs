@@ -1122,7 +1122,7 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
 
 /// Does `boxes` hold a box an alignment preserves (`alignmentPreserve`: a `\label`) at any depth — in a list, a
 /// whatsit's arguments or body (a cell's math)?
-fn holds_preserved_box(boxes: &Digested) -> bool {
+pub fn holds_preserved_box(boxes: &Digested) -> bool {
   if boxes.get_property_bool("alignmentPreserve") {
     return true;
   }

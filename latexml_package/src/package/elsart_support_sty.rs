@@ -241,10 +241,11 @@ LoadDefinitions!({
     Let!("\\nolinenumbers", "\\relax");
   }
 
-  // Caption continuations — Perl L108-110
-  DefMacro!("\\contcaption", "\\caption{continued}");
-  DefMacro!("\\contfigurecaption", "\\caption{continued}");
-  DefMacro!("\\conttablecaption", "\\caption{continued}");
+  // Caption continuations (elsart.cls:745-750, "Figure 1 — continued") — Perl L108-110 `\caption{continued}`
+  crate::continued_caption::define_continued_caption()?;
+  DefMacro!("\\contcaption", r"\lx@contcaption{---\,continued}");
+  Let!("\\contfigurecaption", "\\contcaption");
+  Let!("\\conttablecaption", "\\contcaption");
 
   // Bibliography — Perl L117-175
   // elsart.cls:600 `\newenvironment{subbibitems}[1]`: the argument is the group's citation key (written to the `.aux` as

@@ -1,0 +1,31 @@
+% witness: 1702.01877
+% oracle:  pdflatex (TL 2025) 0 `!`; caption3.sty:1804 `\p@sub<type>` is `\csname the<type>\endcsname`, read at each use; "See A.1(a), A.1(b), A.1, fig. A.1(a)."
+% engines: rust MAIN1453 = 0 errors, "See 1(a), 1(b), A.1"; Perl = 1 error (undefined:\phantomcaption), "1(a), A.1, A.1"
+% expect:  0 errors; A.1(a) and A.1(b) with the document's own `\thesubfigure`; `\phantomcaption` too
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="A1.F1.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag>`
+% row:     has `<tag role="refnum">A.1(a)</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">first</text></caption>`
+% row:     has `labels="LABEL:b" xml:id="A1.F1.sf2"> <tags> <tag><text fontsize="90%">(b)</text></tag>`
+% row:     has `<tag role="refnum">A.1(b)</tag>`
+% row:     has `labels="LABEL:f" panelcols="2" xml:id="A1.F1"> <tags> <tag>Figure A.1</tag>`
+% row:     has `<tag role="refnum">A.1</tag> <tag role="typerefnum">Figure A.1</tag>`
+% row:     has `<caption><tag close=": ">Figure A.1</tag>all</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\renewcommand\thesubfigure{(\alph{subfigure})}
+\captionsetup[subfigure]{labelformat=simple}
+\usepackage{hyperref,cleveref}
+\begin{document}
+\appendix
+\counterwithin{figure}{section}
+\section{One}
+\begin{figure}
+\begin{subfigure}{3cm}x\caption{first}\label{a}\end{subfigure}
+\begin{subfigure}{3cm}x\phantomcaption\label{b}\end{subfigure}
+\caption{all}\label{f}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{f}, \cref{a}.
+\end{document}

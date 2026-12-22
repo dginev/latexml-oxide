@@ -1,0 +1,30 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; lines "1 A, 2 B, 3 L2, 4 L3, 5 L6, 6 L7", "See 3, 5."
+% engines: rust MAIN1453 = 0 errors, "See 3, 7"; Perl = 0 errors, "2, 6"
+% expect:  0 errors; the ranges L2-L3, L6-L7 (today other lines), numbered on from the last listing
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx3"><tags> <tag>3</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx5"><tags> <tag>5</tag> <tag role="refnum">5</tag>`
+% row:     count 6 `<listingline `
+% row:     lacks `>L1<`
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}
+A
+B
+\end{lstlisting}
+\begin{lstlisting}[linerange={2-3,6-7},firstnumber=last]
+L1
+L2(*@\label{p}@*)
+L3
+L4
+L5
+L6(*@\label{q}@*)
+L7
+\end{lstlisting}
+See \ref{p}, \ref{q}.
+\end{document}

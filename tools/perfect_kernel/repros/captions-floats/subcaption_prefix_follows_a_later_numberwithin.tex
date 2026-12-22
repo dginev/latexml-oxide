@@ -1,0 +1,35 @@
+% witness: 1702.01877, 1910.10841
+% oracle:  pdflatex (TL 2025) 0 `!`; caption3.sty:1804 `\p@sub<type>` is `\csname the<type>\endcsname`, read at each use; "See 1.1a, 1.1b, 1.1, 1.1a, 1.1."
+% engines: rust MAIN1453 = 0 errors, "See 1a, 1b, 1.1, 1a, 1.1"; Perl = 0 errors, "1(a), 1(b), 1.1, 1(a), 1.1"
+% expect:  0 errors; the sub-floats' numbers 1.1a, 1.1b, 1.1a (twin: `\numberwithin` before subcaption)
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S1.F1.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">1.1a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">first</text></caption>`
+% row:     has `labels="LABEL:b" xml:id="S1.F1.sf2"> <tags> <tag><text fontsize="90%">(b)</text></tag> <tag role="refnum">1.1b</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">second</text></caption>`
+% row:     has `labels="LABEL:f" panelcols="1" xml:id="S1.F1"> <tags> <tag>Figure 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>all</caption>`
+% row:     has `labels="LABEL:c" xml:id="S1.T1.st1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">1.1a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">third</text></caption>`
+% row:     has `labels="LABEL:t" xml:id="S1.T1"> <tags> <tag>Table 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `<caption><tag close=": ">Table 1.1</tag>all</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\begin{document}
+\section{One}
+\begin{figure}
+\begin{subfigure}{3cm}x\caption{first}\label{a}\end{subfigure}
+\subcaptionbox{second\label{b}}{y}
+\caption{all}\label{f}
+\end{figure}
+\begin{table}
+\begin{subtable}{3cm}x\caption{third}\label{c}\end{subtable}
+\caption{all}\label{t}
+\end{table}
+See \ref{a}, \ref{b}, \ref{f}, \ref{c}, \ref{t}.
+\end{document}

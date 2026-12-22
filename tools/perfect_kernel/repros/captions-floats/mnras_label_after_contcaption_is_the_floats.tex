@@ -1,0 +1,16 @@
+% witness: none on arXiv read; the review of LABELNUM1, S3 (OD 1545)
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1, 2.", `k` the section's number, as `\contcaption` (mnras.cls:1605) steps nothing
+% engines: rust LABELNUM1r0 = "See 1, 1", MAIN1453 = "See 1, 2" (a table numbered 2); Perl not run
+% expect:  0 errors; `k` is 1, the number the continued caption prints: ours on purpose
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:k" xml:id="S2.T1a"> <tags> <tag>Table 1</tag> <tag role="autoref">Table 1</tag> <tag role="refnum">1</tag>`
+\documentclass{mnras}
+\begin{document}
+\section{S1}
+\section{S2}
+\begin{table}\caption{First}\label{a}x\end{table}
+\begin{table}\contcaption{more}\label{k}y\end{table}
+See \ref{a}, \ref{k}.
+\end{document}

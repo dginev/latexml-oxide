@@ -1,0 +1,26 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; lines "7 L2" to "12 L7", L1 not printed; "See 7, 11."
+% engines: rust MAIN1453 = 0 errors, "See 8, 12"; Perl = 0 errors, "8, 12"
+% expect:  0 errors; L1 is not printed (today it is), L2 is number 7
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx1"><tags> <tag>7</tag> <tag role="refnum">7</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx5"><tags> <tag>11</tag> <tag role="refnum">11</tag>`
+% row:     count 6 `<listingline `
+% row:     lacks `>L1<`
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}[firstline=2,firstnumber=7]
+L1
+L2(*@\label{p}@*)
+L3
+L4
+L5
+L6(*@\label{q}@*)
+L7
+\end{lstlisting}
+See \ref{p}, \ref{q}.
+\end{document}

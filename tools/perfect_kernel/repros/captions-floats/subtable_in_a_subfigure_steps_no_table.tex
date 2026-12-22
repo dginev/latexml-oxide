@@ -2,7 +2,7 @@
 % oracle:  pdflatex 0 errors, 1 subcaption Warning ("`subtable' is treated as `subfigure'"): "Refs: 2, 3, 2.1, 2a, 2b."
 % engines: rust INT081AU: the inner sub-table stepped the table counter, the section-2 table took the leaked step as
 %          "1.1" (S1.T1); perl 0.8.8 the same
-% expect:  0 errors, 0 warnings; Table 2.1 (S2.T1), figures 1-3; the inner sub-table S1.T0.st1 "0a" is a known-wrong pin
+% expect:  0 errors, 0 warnings; Table 2.1 (S2.T1), figures 1-3; the inner sub-table S1.T0.st1 "1.0a" (`\thetable`, "1.0", and the letter) is a known-wrong pin
 %          (pdflatex makes it the sub-figure 2a: RED subtable_in_a_figure_is_a_subfigure_red)
 % status:  RED (INT081AU) -> GREEN (FIGNUM)
 \documentclass{article}

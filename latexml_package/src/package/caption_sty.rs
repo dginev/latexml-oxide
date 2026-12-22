@@ -635,7 +635,6 @@ LoadDefinitions!({
   RawTeX!(r"\def\caption@beginex@hook{}");
   RawTeX!(r"\def\caption@xfloat@hook{}");
   RawTeX!(r"\def\caption@xdblfloat@hook{}");
-  RawTeX!(r"\def\caption@subtype@hook{}");
   // caption.sty:639 `\caption@subtypehook`: what entering a sub-type runs (`\caption@@settype{sub}`, :314). Its own
   // body is modelled by the bindings (the sub-float's counter, list entry and options); what packages add to it runs
   // (`run_caption_subtype_hook`) — the kernel's first aid for subcaption v1.6b (`\let\ltx@label\label`,
@@ -1243,11 +1242,22 @@ LoadDefinitions!({
   // out, as subcaption_sty.rs does (a defined name makes the `typerefnum` tag). The TOC entry (`\l@sub<type>`, :1795) is
   // the list's, built here from the floats. Was a no-op in subcaption_sty.rs and undefined with caption alone (39
   // papers' first error in run 336: 1202.5818, 1604.05412, 2002.03129, 2106.01798, 1706.00437, 2405.16148, 1907.05468,
-  // 2512.12259); Perl has no binding for it either (KNOWN_PERL_ERRORS #795).
+  // 2512.12259); Perl has no binding for it either (KNOWN_PERL_ERRORS #795). `\ForEachCaptionSubType`
+  // (caption3.sty:1856-1867) runs its code for each sub-type, those declared later included.
   RawTeX!(r"\newcommand*\caption@subtypelist{}
 \def\caption@ifin@list#1#2{\ifdefined#1\edef\lx@caption@tempa{\noexpand\in@{,#2,}{,#1,}}\lx@caption@tempa\else\in@false\fi\ifin@\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
 \def\caption@ifdefined@subtype{\caption@ifin@list\caption@subtypelist}
 \def\lx@caption@addsubtype#1{\caption@ifdefined@subtype{#1}{}{\edef\caption@subtypelist{\ifx\caption@subtypelist\@empty\else\caption@subtypelist,\fi#1}}}
+\newcommand\ForEachCaptionSubType{\@ifstar{\caption@foreach@subtype\@gobble}{\caption@foreach@subtype\@iden}}
+\newcommand\caption@foreach@subtype[2]{%
+  \def\caption@tempb##1{#2}%
+  \@for\caption@tempa:=\caption@subtypelist\do{\expandafter\caption@tempb\expandafter{\caption@tempa}}%
+  #1{\caption@addto@subtype@hook{#2}}}
+\providecommand\caption@addto@subtype@hook[1]{%
+  \toks@=\expandafter{\caption@subtype@hook{##1}#1}%
+  \edef\@tempa{\def\noexpand\caption@subtype@hook####1{\the\toks@}}%
+  \@tempa}
+\providecommand*\caption@subtype@hook[1]{}
 \newcommand*\DeclareCaptionSubType{\@ifstar{\caption@declaresubtype\@firstoftwo}{\caption@declaresubtype\@secondoftwo}}
 \newcommand*\caption@declaresubtype[1]{\@testopt{\caption@@declaresubtype#1}{alph}}
 \def\caption@@declaresubtype#1[#2]#3{\@ifundefined{c@#3}{\caption@Error{No float type '#3' defined}}{\caption@@@declaresubtype{#1}{#2}{#3}{sub#3}}}
@@ -1257,7 +1267,7 @@ LoadDefinitions!({
       {\lx@caption@newsubcounter{#4}{#3}%
        \@namedef{#4autorefname}{\csname #3autorefname\endcsname}%
        \@namedef{ext@#4}{\csname ext@#3\endcsname}%
-       \lx@caption@addsubtype{#4}}%
+       \lx@caption@addsubtype{#4}\caption@subtype@hook{#4}}%
       {\caption@subtypesource{#4}\caption@Error{The counter `#4' was already defined by\MessageBreak\caption@subtype@source}}}%
   #1{\@namedef{p@#4}{}\@namedef{the#4}{\csname the#3\endcsname.\@nameuse{#2}{#4}}}%
     {\@namedef{p@#4}{\csname the#3\endcsname}\@namedef{the#4}{\@nameuse{#2}{#4}}}%

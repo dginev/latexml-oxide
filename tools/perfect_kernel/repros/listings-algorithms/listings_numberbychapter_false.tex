@@ -1,0 +1,36 @@
+% witness: 1808.03380
+% oracle:  pdflatex (TL 2025) 0 `!`; `numberbychapter=false` numbers through; "See 1, 2, 3, 4, 5."
+% engines: rust MAIN1453 = 0 errors, 1 warning (unknown key), "See 1, 2, 3, 4, 5"; Perl = 0 errors, "1, 2, 3, 4, 5"
+% expect:  0 errors, 0 warnings (the key is unknown today); 1 to 5, as today
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Listing 1</tag>Zero</caption>`
+% row:     has `<caption><tag close=": ">Listing 2</tag>First</caption>`
+% row:     has `<caption><tag close=": ">Listing 3</tag>Second</caption>`
+% row:     has `<caption><tag close=": ">Listing 4</tag>Third</caption>`
+% row:     has `<caption><tag close=": ">Listing 5</tag>Fourth</caption>`
+\documentclass{report}
+\usepackage{listings}
+\lstset{numberbychapter=false}
+\begin{document}
+\begin{lstlisting}[caption=Zero,label=z]
+w
+\end{lstlisting}
+\chapter{One}
+\begin{lstlisting}[caption=First,label=a]
+x
+\end{lstlisting}
+\chapter{Two}
+\begin{lstlisting}[caption=Second,label=b]
+y
+\end{lstlisting}
+\begin{lstlisting}[caption=Third,label=c]
+z
+\end{lstlisting}
+\appendix\chapter{Three}
+\begin{lstlisting}[caption=Fourth,label=d]
+v
+\end{lstlisting}
+See \ref{z}, \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

@@ -3,6 +3,10 @@ use latexml_core::common::error::{emit_error, emit_warn};
 
 use crate::prelude::*;
 
+mod line_numbers;
+use line_numbers::Lines;
+pub use line_numbers::{lst_first_number, lst_line_number_tokens, lst_shows_lines};
+
 /// Helper to build an invocation without requiring `?` context.
 fn invoke(cs: Token, args: Vec<Tokens>) -> Vec<Token> {
   let result: Result<Tokens> = build_invocation(cs, args.into_iter().map(Into::into).collect());
@@ -1706,7 +1710,7 @@ fn lst_class_property(classname: &str, property: &str) -> Option<String> {
 /// Main listing parser context
 struct LstContext {
   listing:        String,
-  linenum:        i64,
+  lines:          Lines,
   colnum:         i64,
   mode:           String,
   linestart:      Option<usize>,
@@ -1727,78 +1731,14 @@ struct LstContext {
   literate:       Vec<(String, Tokens, bool)>,
   #[allow(dead_code)]
   literate_re:    Option<Regex>,
-  /// The line intervals shown ([`lst_line_intervals`]).
-  lines:          Vec<(i64, i64)>,
   /// The last character read leaves `\lst@ifletter` true or `\lst@lastother` one of `)].0123456789}`, so an `[m]`
   /// string delimiter read next opens no string (lstmisc.sty:117-125, `\lst@StringDM@m`).
   m_blocked:      bool,
-  /// The source lines merged into the line before them by an invisible comment's line breaks: `linenum` counts
-  /// source lines (`firstline`, `lastline`), the number printed counts the lines output.
-  merged:         i64,
   /// The invisible comments being read, and the token ranges their escapes print.
   hiding:         usize,
   kept:           Vec<std::ops::Range<usize>>,
   /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
   flushed:        bool,
-}
-
-/// Perl: linetest closure — is the line in one of the intervals shown?
-fn lst_linetest(ctx: &LstContext) -> bool {
-  ctx
-    .lines
-    .iter()
-    .any(|&(first, last)| first <= ctx.linenum && ctx.linenum <= last)
-}
-
-/// The line intervals a listing shows (listings.sty:1412-1460, `\lst@GLI@`; Perl listings.sty.ltxml:1270-1272):
-/// each `linerange` item `a-b`, `a-` (to the end), `-b` (from the first line) or `N` (that line); without one,
-/// `firstline`-`lastline`. `\lstinputlisting[linerange=...]` showed the whole file (2601.09829, html_feedback #6950).
-/// A marker item (`rangeprefix`, non-numeric) selects lines by their text, which is not modelled: the listing shows
-/// whole, as before. Not modelled either: listings walks the intervals in order and only skips forward
-/// (listings.sty:1564-1572), so `{5-6,2-3}` shows 5-7 where this shows the union; the `[interrange]` text between
-/// intervals is not printed; and listings' PreSet hook (:1403-1408) clears `linerange` for each listing, so a global
-/// `\lstset{linerange=...}` does not carry over as it does here. The shown lines are numbered by their source
-/// line, not consecutively (RED singletons/listings_linerange_numbers_are_consecutive).
-fn lst_line_intervals() -> Vec<(i64, i64)> {
-  const LAST: i64 = 9_999_999;
-  let range = lst_get_literal("linerange");
-  // `\lstKV@OptArg[]{#1}`: an optional `[interrange]` comes first.
-  let range = match range.trim().strip_prefix('[') {
-    Some(rest) => rest.split_once(']').map_or("", |(_, items)| items),
-    None => range.trim(),
-  };
-  let number = |text: &str| text.trim().parse::<i64>().ok();
-  let mut lines = Vec::new();
-  for item in range
-    .split(',')
-    .map(str::trim)
-    .filter(|item| !item.is_empty())
-  {
-    let interval = match item.split_once('-') {
-      None => number(item).map(|n| (n, n)),
-      Some((first, last)) => {
-        let first = if first.trim().is_empty() {
-          Some(1)
-        } else {
-          number(first)
-        };
-        let last = if last.trim().is_empty() {
-          Some(LAST)
-        } else {
-          number(last)
-        };
-        first.zip(last)
-      },
-    };
-    match interval {
-      Some(interval) => lines.push(interval),
-      None => return vec![(1, LAST)],
-    }
-  }
-  if lines.is_empty() {
-    lines.push((lst_get_number("firstline"), lst_get_number("lastline")));
-  }
-  lines
 }
 
 /// Perl: lstProcess — main entry point for processing listing text.
@@ -1807,21 +1747,12 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     return Tokens!();
   }
 
+  let total_lines = line_numbers::source_lines(text);
   let mut text = text.to_string();
   // Strip trailing whitespace if !showlines
   if !lst_get_boolean("showlines") {
     text = text.trim_end().to_string();
   }
-
-  // Establish line numbering parameters
-  let line0 = lst_first_number();
-
-  let stepnumber = lst_get_number("stepnumber");
-  let _numpos = if stepnumber == 0 {
-    "none".to_string()
-  } else {
-    lst_get_literal("numbers")
-  };
 
   // Build ID regex dynamically from character table in state
   // Perl: join('', sort keys %{$$characters{letter}})
@@ -1944,7 +1875,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
 
   let mut ctx = LstContext {
     listing: text,
-    linenum: line0,
+    lines: Lines::new(),
     colnum: 0,
     mode: mode.to_string(),
     linestart: None,
@@ -1960,9 +1891,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     case_sensitive,
     literate: build_literate_entries(),
     literate_re: build_literate_re(false),
-    lines: lst_line_intervals(),
     m_blocked: false,
-    merged: 0,
     hiding: 0,
     kept: Vec::new(),
     flushed: false,
@@ -1981,15 +1910,14 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   }
 
   // Perl: while ($listing && !&$linetest($linenum)) { skip lines before firstline }
-  while !ctx.listing.is_empty() && !lst_linetest(&ctx) {
-    if let Some(pos) = ctx.listing.find('\n') {
-      ctx.listing = ctx.listing[pos + 1..].to_string();
-    } else {
-      ctx.listing = String::new();
-    }
-    ctx.linenum += 1;
-  }
+  ctx.lines.skip_hidden(&mut ctx.listing);
 
+  // Perl: AssignValue('LISTINGS_NEEDS_NUMBER' => (($numpos ne 'none') && lstGetBoolean('numberfirstline')))
+  assign_value(
+    "LISTINGS_NEEDS_NUMBER",
+    Stored::Bool(lst_get_boolean("numberfirstline")),
+    None,
+  );
   if mode != "inline" {
     // Register-level like real listings (`\global\c@lstnumber\lst@firstnumber`,
     // listings.sty L1516) — NOT user-level `\setcounter`, which counter
@@ -1999,7 +1927,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     ctx
       .lsttokens
       .extend(invoke(T_CS!("\\lx@lst@setnumber"), vec![Tokens::new(
-        ExplodeText!(&ctx.linenum.to_string()),
+        ExplodeText!(&ctx.lines.line.number.to_string()),
       )]));
     lst_process_start_line(&mut ctx);
   }
@@ -2010,18 +1938,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     lst_process_end_line(&mut ctx);
   }
 
-  // Save line number for later use
-  let name = lst_get_literal("name");
-  let last_number = ctx.linenum - ctx.merged;
-  assign_value(
-    "LISTINGS_LAST_NUMBER",
-    Stored::Int(last_number),
-    Some(Scope::Global),
-  );
-  if !name.is_empty() {
-    let key = s!("LISTINGS_LAST_NUMBER_{name}");
-    assign_value(&key, Stored::Int(last_number), Some(Scope::Global));
-  }
+  ctx.lines.save_next_number(mode == "inline", total_lines);
 
   // Remove trailing empty lines.
   // Perl listings.sty.ltxml:1330 does the bare truncation:
@@ -2073,55 +1990,6 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   Tokens::new(ctx.lsttokens)
 }
 
-/// The number of a listing's first line (listings.sty:1516 `\lst@firstnumber`): `firstnumber`, `last` the previous
-/// listing's, `auto` the previous one of the same `name`, else 1.
-pub fn lst_first_number() -> i64 {
-  let firstnumber = lst_get_literal("firstnumber");
-  match firstnumber.as_str() {
-    "last" => lookup_value("LISTINGS_LAST_NUMBER")
-      .map(|v| v.to_string().parse().unwrap_or(1))
-      .unwrap_or(1),
-    "auto" => {
-      let name = lst_get_literal("name");
-      if !name.is_empty() {
-        let key = s!("LISTINGS_LAST_NUMBER_{name}");
-        lookup_value(&key)
-          .map(|v| v.to_string().parse().unwrap_or(1))
-          .unwrap_or(1)
-      } else {
-        1
-      }
-    },
-    _ => firstnumber.parse().unwrap_or(1),
-  }
-}
-
-/// Whether the listing shows each of its first `lines` source lines (`firstline`, `lastline`, `linerange`).
-pub fn lst_shows_lines(lines: i64) -> bool {
-  let intervals = lst_line_intervals();
-  (1..=lines).all(|line| {
-    intervals
-      .iter()
-      .any(|&(first, last)| first <= line && line <= last)
-  })
-}
-
-/// The tags opening the line numbered `number` (`\@lst@startline`'s argument): none without `numbers`, else
-/// `lst_do_number`'s; `is_empty`: the line is blank.
-pub fn lst_line_number_tokens(number: i64, is_empty: bool) -> Vec<Token> {
-  let stepnumber = lst_get_number("stepnumber");
-  let numpos = if stepnumber == 0 {
-    "none".to_string()
-  } else {
-    lst_get_literal("numbers")
-  };
-  if numpos == "none" {
-    Vec::new()
-  } else {
-    lst_do_number(number, is_empty).unlist()
-  }
-}
-
 fn lst_process_start_line(ctx: &mut LstContext) {
   ctx.linestart = Some(ctx.lsttokens.len());
   ctx.flushed = false;
@@ -2130,7 +1998,7 @@ fn lst_process_start_line(ctx: &mut LstContext) {
   let is_empty = ctx.listing.starts_with('\n') || ctx.listing.is_empty();
   ctx
     .lsttokens
-    .extend(lst_line_number_tokens(ctx.linenum - ctx.merged, is_empty));
+    .extend(lst_line_number_tokens(ctx.lines.line.number, is_empty));
   ctx.lsttokens.push(T_END!());
 }
 
@@ -2143,24 +2011,6 @@ fn lst_process_end_line(ctx: &mut LstContext) {
     ctx.emptyfrom = None;
   }
   ctx.lsttokens.push(T_CS!("\\@lst@endline"));
-}
-
-/// Perl: lstDoNumber — generate line number tokens.
-fn lst_do_number(number: i64, is_empty: bool) -> Tokens {
-  let stepnumber = lst_get_number("stepnumber");
-  let needs_number = lookup_value("LISTINGS_NEEDS_NUMBER")
-    .map(|v| v.eq_text("true") || v.eq_text("1"))
-    .unwrap_or(false);
-
-  let number_blank = lst_get_boolean("numberblanklines");
-  if (needs_number || ((number - 1) % stepnumber.max(1)) == 0) && (number_blank || !is_empty) {
-    assign_value("LISTINGS_NEEDS_NUMBER", Stored::Bool(false), None);
-    Tokens::new(invoke(T_CS!("\\lx@make@tags"), vec![Tokens!(T_OTHER!(
-      "lstnumber"
-    ))]))
-  } else {
-    Tokens::new(invoke(T_CS!("\\@lst@linenumber"), vec![Tokens!()]))
-  }
 }
 
 /// The first match of an escape's `close` in `body` that TeX reads as the character itself: the close is active
@@ -2351,7 +2201,7 @@ fn lst_process_internal(
         ctx.lsttokens.len(),
         ctx.linestart,
         ctx.emptyfrom,
-        ctx.linenum,
+        ctx.lines.line,
         lookup_value("LISTINGS_NEEDS_NUMBER"),
         ctx.kept.len(),
         ctx.colnum - open.len() as i64,
@@ -2489,7 +2339,7 @@ fn lst_process_internal(
         }
       }
       if hidden {
-        let (len, linestart, emptyfrom, linenum, needs_number, kept_from, colnum) = hidden_from;
+        let (len, linestart, emptyfrom, line, needs_number, kept_from, colnum) = hidden_from;
         // An escape inside it still prints (`\lst@OutputBox` drops only the code's boxes).
         let kept: Vec<Token> = ctx
           .kept
@@ -2504,10 +2354,12 @@ fn lst_process_internal(
         ctx.lsttokens.extend(kept);
         ctx.linestart = linestart;
         ctx.emptyfrom = emptyfrom;
-        ctx.merged += ctx.linenum - linenum;
+        let one_line = ctx.lines.line == line;
+        // The number counts the lines output, not those its line breaks merge into this one.
+        ctx.lines.line.number = line.number;
         // Its characters take no column, and a line break inside it starts the column count again (pdflatex: a tab
         // after `a/*xx*/` reaches column 8, after `a /* x` + `yyy */` it is 8 wide).
-        ctx.colnum = if ctx.linenum == linenum { colnum } else { 0 };
+        ctx.colnum = if one_line { colnum } else { 0 };
         ctx.flushed = true;
         assign_value(
           "LISTINGS_NEEDS_NUMBER",
@@ -2659,18 +2511,15 @@ fn lst_process_internal(
         // line stepping — its raw wrapper expanding inside the listing
         // constructor leaked #PCDATA into <ltx:listing> (assoccnt manual).
         ctx.lsttokens.push(T_CS!("\\lx@lst@stepnumber"));
-        ctx.linenum += 1;
+        ctx.lines.step();
         ctx.colnum = 0;
         // Perl: while ($listing ne '' && !&$linetest($linenum)) { skip lines }
-        while !ctx.listing.is_empty() && !lst_linetest(ctx) {
-          // Skip this line
-          if let Some(pos) = ctx.listing.find('\n') {
-            ctx.listing = ctx.listing[pos + 1..].to_string();
-          } else {
-            ctx.listing = String::new();
-          }
-          ctx.lsttokens.push(T_CS!("\\lx@lst@stepnumber"));
-          ctx.linenum += 1;
+        if ctx.lines.skip_hidden(&mut ctx.listing) {
+          ctx
+            .lsttokens
+            .extend(invoke(T_CS!("\\lx@lst@setnumber"), vec![Tokens::new(
+              ExplodeText!(&ctx.lines.line.number.to_string()),
+            )]));
         }
         // Handle gobble
         let gobble = lst_get_number("gobble");
@@ -3621,6 +3470,7 @@ LoadDefinitions!({
     }
     // A missing file is listings.sty:2076-2080's `\lst@MissingFileError`, never `\lst@InputListing`: no
     // `\lst@Init`/`\lst@DeInit` (the empty listing after the Error is Perl's).
+    assign_value(line_numbers::SOURCE_IS_FILE, Stored::Bool(true), None);
     let result = lst_reclose(lst_process_display(Some(name), &text), found);
     egroup()?;
     let mut out = lst_group_opener("lstinputlisting", kv.as_ref())?;
@@ -3635,11 +3485,27 @@ LoadDefinitions!({
   // `\globaldefs\@ne`, that error's display `\protect` stayed for good and `\end`, `\normalfont`, `\ref` printed as text:
   // 2405.15073. Perl's binding declares it at load (listings.sty.ltxml:133), KPE #1217.
   // Guard: `perfect_kernel_batchm3::the_lstlisting_counter_waits_for_begin_document`.
-  DefPrimitive!("\\lx@lst@declare@counter", sub[_args] {
-    NewCounter!("lstlisting", "document", idprefix => "LST");
+  // Within the chapter where the class has chapters, unless `numberbychapter=false` (listings.sty:1601-1613): "Listing
+  // 1.1", its id `Ch1.LST1`. Perl numbers through the document (KNOWN_PERL_ERRORS #1542; 1808.03380).
+  DefPrimitive!("\\lx@lst@declare@counter{}", sub[(within)] {
+    let within = within.to_string();
+    NewCounter!("lstlisting", within.trim(), idprefix => "LST");
     Ok(())
   });
-  RawTeX!(r"\AtBeginDocument[listings]{\lx@lst@declare@counter\gdef\thelstlisting{\arabic{lstlisting}}}");
+  DefPrimitive!("\\lst@@numberbychapter Until:\\end", sub[(value)] {
+    let truth = if value.to_string().trim_start().starts_with(['t', 'T']) { "\\iftrue" } else { "\\iffalse" };
+    let_i(&T_CS!("\\lst@ifnumberbychapter"), &T_CS!(truth), None);
+    Ok(())
+  });
+  Let!("\\lst@ifnumberbychapter", "\\iftrue");
+  // (the counter asked for too: under OmniBus `\thechapter` alone is an autoload stub, `has_chapter_counter`)
+  RawTeX!(r"\AtBeginDocument[listings]{\@ifundefined{thechapter}{\let\lst@ifnumberbychapter\iffalse}{}%
+  \@ifundefined{c@chapter}{\let\lst@ifnumberbychapter\iffalse}{}%
+  \lst@ifnumberbychapter
+    \lx@lst@declare@counter{chapter}\gdef\thelstlisting{\ifnum\c@chapter>\z@\thechapter.\fi\@arabic\c@lstlisting}%
+  \else
+    \lx@lst@declare@counter{document}\gdef\thelstlisting{\@arabic\c@lstlisting}%
+  \fi}");
   DefMacro!("\\ext@lstlisting", "lol");
   NewCounter!("lstnumber");
   DefMacro!("\\thelstnumber", "\\arabic{lstnumber}");
@@ -4232,6 +4098,7 @@ LoadDefinitions!({
   DefKeyVal!("LST", "label", "Semiverbatim");
   DefKeyVal!("LST", "nolol", "", "true");
   DefKeyVal!("LST", "captionpos", "");
+  DefKeyVal!("LST", "numberbychapter", "", "true");
   DefKeyVal!("LST", "abovecaptionskip", "");
   DefKeyVal!("LST", "belowcaptionskip", "");
 
@@ -4403,6 +4270,7 @@ LoadDefinitions!({
   DefKeyVal!("LST", "keywordcommentsemicolon", "");
   DefKeyVal!("LST", "podcomment", "", "true");
   DefKeyVal!("LST", "linerange", "");
+  DefKeyVal!("LST", "consecutivenumbers", "", "true");
   DefKeyVal!("LST", "literate", "");
 
   // \lstdefinestyle — define a named style; its keys are read under `\lst@setcatcodes` (listings.sty:302 by
@@ -5136,7 +5004,7 @@ LoadDefinitions!({
  extendedchars=false,inputencoding={},upquote=false,tabsize=8,showtabs=false,
  tabs={},showspaces=false,showstringspaces=true,formfeed=\bigbreak,
  numbers=none,stepnumber=1,numberfirstline=false,numberstyle={},numbersep=10pt,
- numberblanklines=true,firstnumber=auto,name={},
+ numberblanklines=true,firstnumber=auto,name={},consecutivenumbers=true,
  title={},caption={},label={},nolol=false,
  captionpos=t,abovecaptionskip=\smallskipamount,belowcaptionskip=\smallskipamount,
  linewidth=\linewidth,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,breaklines=false,
