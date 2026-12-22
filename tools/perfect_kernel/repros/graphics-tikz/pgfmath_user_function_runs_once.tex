@@ -1,14 +1,13 @@
-% A user-declared pgfmath function whose result is not a number runs its body once and is reported
-% (Perl pgfmath.code.tex.ltxml:457-459 reports an unusable operator); its side effects happen once.
+% A user-declared pgfmath function whose result is not a number runs its body once, its side effects happen once, and
+% the text is the parse's result (before PGFARG: 1 error, "returned a non-numeric result", and 0.0).
 % witness: none (probe; review of 59b).
-% status:  GREEN (59b)
-% oracle:  lualatex 0 errors: "[1]" (pgf keeps the string result; LaTeXML's evaluator is numeric:
-%          1 error, the counter stepped once).
-% expect:  1 error, 0 warnings.
+% status:  GREEN (59b; PGFARG)
+% oracle:  pdflatex 0 errors: "[1][abc]"
+% expect:  0 errors, 0 warnings.
 \documentclass{article}
 \usepackage{pgf}
 \newcount\cc
 \pgfmathdeclarefunction{bmp}{1}{\global\advance\cc1 \def\pgfmathresult{abc}}
 \begin{document}
-\pgfmathparse{bmp(1)}[\the\cc]
+\pgfmathparse{bmp(1)}[\the\cc][\pgfmathresult]
 \end{document}
