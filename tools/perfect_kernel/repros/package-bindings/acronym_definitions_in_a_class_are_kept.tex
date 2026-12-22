@@ -1,0 +1,29 @@
+% The class-file sibling of acronym_definitions_in_a_package_are_kept: the class loads acronym and defines K, the author
+% redefines it in the preamble and defines W in an \AtBeginDocument; both are used in the title and the abstract.
+% row: count 2 `<glossarydefinition inlist="acronym" key="K">`
+% row: count 1 `<glossarydefinition inlist="acronym" key="W">`
+% row: count 1 `<glossarydefinition inlist="acronym" key="BD">`
+% row: count 1 `role="long">kay one</glossaryphrase>`
+% row: count 1 `role="long">kay two</glossaryphrase>`
+% pdflatex: 0 `!`, title "On kay two (K)", abstract "We use K and double u (W).", "body def (BD)." (second run)
+% Perl:    0 errors; as expected, the class's "kay one" lost (KNOWN_PERL_ERRORS #1523).
+% ours:    was Perl's.
+% status:  GREEN
+\begin{filecontents*}[overwrite]{acrocls.cls}
+\ProvidesClass{acrocls}
+\LoadClass{article}
+\RequirePackage{acronym}
+\newacro{K}{kay one}
+\end{filecontents*}
+\documentclass{acrocls}
+\AtBeginDocument{\newacro{W}{double u}}
+\newacro{K}{kay two}
+\title{On \ac{K}}
+\author{Ann}
+\begin{document}
+\maketitle
+\begin{abstract}
+We use \ac{K} and \ac{W}.
+\end{abstract}
+\newacro{BD}{body def}\ac{BD}.
+\end{document}

@@ -40,25 +40,27 @@ LoadDefinitions!({
   //======================================================================
   // Whether an acronym is used or not
   DefPrimitive!("\\lx@AC@used{}", sub[(id)] {
-    let id_str = id.to_string();
-    let key = s!("ACROUSED@{id_str}");
-    assign_value(&key, Stored::Number(Number::new(1)), Some(Scope::Global));
+    let key = s!("ACROUSED@{}", id.to_string());
+    if !lookup_bool(&key) {
+      assign_value(&key, true, Some(Scope::Global));
+      push_value("ACROUSED", Stored::from(key))?;
+    }
+  });
+  DefMacro!("\\lx@AC@ifused{}{}{}", sub[(id, used, unused)] {
+    Ok(if lookup_bool(&s!("ACROUSED@{}", id.to_string())) { used } else { unused })
   });
   DefPrimitive!("\\AC@logged{}", sub[(_id)] {}); // no-op
 
-  DefMacro!("\\acused{}", "\\AC@logged{#1}");
+  // acronym.sty:763-765, :172-179 (`\AC@clearlist`).
+  DefMacro!("\\acused{}", "\\lx@AC@used{#1}");
   DefMacro!("\\acronymused{}", "\\AC@logged{#1}");
-  def_macro_noop("\\acresetall")?;
-
-  DefMacro!("\\lx@AC@if{}{}{}", sub[(id, short, long)] {
-    let id_str = id.to_string();
-    let key = s!("ACROUSED@{id_str}");
-    if with_value(&key, |v| v.is_some()) {
-      Ok(short)
-    } else {
-      assign_value(&key, Stored::Number(Number::new(1)), Some(Scope::Global));
-      Ok(long)
+  DefPrimitive!("\\acresetall", {
+    if let Some(used) = lookup_vecdeque("ACROUSED") {
+      for key in used {
+        assign_value(&key.to_string(), false, Some(Scope::Global));
+      }
     }
+    assign_value("ACROUSED", Stored::None, Some(Scope::Global));
   });
 
   //======================================================================
@@ -137,7 +139,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\acfia{}",
-    "{\\itshape\\AC@acl{#1} }(\\ifAC@starred\\acs*{#1}\\else\\acs{#1}\\fi)"
+    "{\\itshape\\AC@acl{#1} }(\\ifAC@starred\\acs*{#1}\\else\\lx@AC@used{#1}\\acs{#1}\\fi)"
   );
 
   // Italicized long plural (short plural), acronym.sty:741-753.
@@ -147,17 +149,17 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\acfipa{}",
-    "{\\itshape\\AC@aclp{#1} }(\\ifAC@starred\\acsp*{#1}\\else\\acsp{#1}\\fi)"
+    "{\\itshape\\AC@aclp{#1} }(\\ifAC@starred\\acsp*{#1}\\else\\lx@AC@used{#1}\\acsp{#1}\\fi)"
   );
 
-  // Auto form
+  // Auto form: only the full form marks the acronym used, and not starred (acronym.sty:600-609, `\AC@placelabel` :554-562).
   DefMacro!(
     "\\ac OptionalMatch:*",
     "\\ifx.#1.\\AC@starredfalse\\else\\AC@starredtrue\\fi\\@ac"
   );
   DefMacro!(
     "\\@ac{}",
-    "\\lx@AC@if{#1}{\\ifAC@starred\\acs*{#1}\\else\\acs{#1}\\fi}{\\ifAC@starred\\acf*{#1}\\else\\acf{#1}\\fi}"
+    "\\ifAC@dua\\ifAC@starred\\acl*{#1}\\else\\acl{#1}\\fi\\else\\lx@AC@ifused{#1}{\\ifAC@starred\\acs*{#1}\\else\\acs{#1}\\fi}{\\ifAC@starred\\acf*{#1}\\else\\acf{#1}\\fi}\\fi"
   );
 
   // Capital-first forms. acronym.sty (v1.50) defines `\Acl` (:470), `\Acf` (:566), `\Ac` (:598), `\Aclp` (:655),
@@ -207,10 +209,6 @@ LoadDefinitions!({
   // neither (acronym.sty.ltxml:103-118, the definition commented out). Run 340: `\@iaci` 110, `\@firstupper`
   // 11 first errors (witnesses 1904.05584, 2406.06101, 2406.05175, 2407.19212, 1708.09121, 2411.15479).
   DefConditional!("\\ifAC@upper");
-  DefMacro!("\\lx@AC@ifused{}{}{}", sub[(id, used, unused)] {
-    let key = s!("ACROUSED@{}", id.to_string());
-    Ok(if with_value(&key, |v| v.is_some()) { used } else { unused })
-  });
   RawTeX!(
     r"\newcommand*{\@iaci}[1]{\ifcsname fn@#1@IL\endcsname%
 \ifAC@dua\@firstupper@maybe{\csname fn@#1@IL\endcsname}%
@@ -262,16 +260,17 @@ LoadDefinitions!({
   DefMacro!("\\acfpa{}", "\\@acfp{#1}");
   DefMacro!(
     "\\@acfp{}",
-    "\\ifAC@footnote\\acsfont{\\AC@acsp{#1}}\\footnote{\\AC@placelabel{#1} \\AC@aclp{#1}}\n\\else\\acffont{\\AC@placelabel{#1} \\AC@aclp{#1} \\acfsfont{(\\acsfont{\\AC@acsp{#1}})}}\\fi\n\\ifAC@starred\\else\\AC@logged{#1}\\fi"
+    "\\ifAC@footnote\\acsfont{\\AC@acsp{#1}}\\footnote{\\AC@placelabel{#1}\\AC@aclp{#1}}\n\\else\\acffont{\\AC@placelabel{#1}\\AC@aclp{#1} \\acfsfont{(\\acsfont{\\AC@acsp{#1}})}}\\fi\n\\ifAC@starred\\else\\lx@AC@used{#1}\\fi"
   );
 
   DefMacro!(
     "\\acp OptionalMatch:*",
     "\\ifx.#1.\\AC@starredfalse\\else\\AC@starredtrue\\fi\\@acp"
   );
+  // The full form at first, as `\ac` (acronym.sty:699-708); Perl prints the long plural alone (KNOWN_PERL_ERRORS #490).
   DefMacro!(
     "\\@acp{}",
-    "\\lx@AC@if{#1}{\\AC@acsp{#1}}{\\AC@aclp{#1}}\\ifAC@starred\\else\\AC@logged{#1}\\fi"
+    "\\ifAC@dua\\ifAC@starred\\aclp*{#1}\\else\\aclp{#1}\\fi\\else\\lx@AC@ifused{#1}{\\ifAC@starred\\acsp*{#1}\\else\\acsp{#1}\\fi}{\\ifAC@starred\\acfp*{#1}\\else\\acfp{#1}\\fi}\\fi"
   );
 
   DefMacro!(
@@ -298,6 +297,7 @@ LoadDefinitions!({
     before_digest => {
       Let!("\\acro", "\\lx@acro@item");
       Let!("\\acrodef", "\\lx@acro@item");
+      Let!("\\acroextra", "\\@firstofone");
     },
     after_digest => sub[whatsit] {
       note_backmatter_element(whatsit, "ltx:glossary");
@@ -307,7 +307,8 @@ LoadDefinitions!({
     }
   );
 
-  def_macro_identity("\\acroextra{}")?;
+  // acronym.sty:252, :257: it prints in the list alone.
+  def_macro_noop("\\acroextra{}")?;
 
   // \lx@acro@item{key}{short}{long}
   DefMacro!(
@@ -331,9 +332,27 @@ LoadDefinitions!({
     document.generate_id(node, "")?;
   });
 
+  // A preamble definition (a macro's in acronym.sty:225-229) is queued to `\begin{document}`, its key expanded at once,
+  // its long form run in a group (OXIDIZED_DESIGN_DIVERGENCES #293). Witnesses 2309.14859, 2110.04717, 2511.23135,
+  // 2409.11305, 2602.21037, 1211.2618.
+  RawTeX!(
+    r"\newif\iflx@acro@defer \global\lx@acro@defertrue
+\def\lx@acro@define{\iflx@acro@defer\expandafter\lx@acro@push\else\expandafter\lx@acro@now\fi}
+\def\lx@acro@push#1{\lx@queue@gpush{acronym}{{#1}}}\def\lx@acro@now#1{{#1}}
+\AtBeginDocument{\global\lx@acro@deferfalse\lx@queue@use{acronym}\lx@queue@clear{acronym}}"
+  );
+  // acronym.sty writes a definition to the .aux with `\protected@write` (:235, :354, :382-403), expanding it at the call;
+  // its `\newacro…` form stores the text as typed (:228, :349, :369-373).
+  RawTeX!(
+    r"\long\def\lx@acro@written#1#2{\protected@edef\lx@acro@args{#2}\expandafter#1\lx@acro@args}"
+  );
   DefMacro!(
     "\\acrodef{}[]{}",
-    "\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}"
+    "\\lx@acro@written\\newacro{{#1}[#2]{#3}}"
+  );
+  DefMacro!(
+    "\\newacro ExpandedPartially []{}",
+    "\\lx@acro@define{\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
     "\\lx@acro@@def{}{}{}",
@@ -352,7 +371,6 @@ LoadDefinitions!({
     document.generate_id(node, "")?;
   });
 
-  Let!("\\newacro", "\\acrodef");
   // `\acro` is the acronym environment's (acronym.sty:254 `\providecommand*{\acro}{\AC@acro}` in `\acronym`, its
   // group), undefined outside it as in pdflatex: Perl's `\acro` = `\acrodef` here (acronym.sty.ltxml:189) took the
   // tokens after an outside `\acro{\smaller KLD}` for its long form, in a display's superscript (1806.02261: the
@@ -375,18 +393,33 @@ LoadDefinitions!({
   // `\newacroindefinite` defines them, `\acrodefindefinite` (:352-356) through the .aux (one pass here).
   DefMacro!(
     "\\acrodefindefinite{}{}{}",
-    "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}"
+    "\\lx@acro@written\\newacroindefinite{{#1}{#2}{#3}}"
+  );
+  DefMacro!(
+    "\\newacroindefinite ExpandedPartially {}{}",
+    "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@define{\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}}"
   );
   Let!("\\acroindefinite", "\\acrodefindefinite");
-  Let!("\\newacroindefinite", "\\acrodefindefinite");
 
   // Non-standard plural forms
+  // Without `[short]` only the long plural is set, and the short form takes an "s" (acronym.sty:363-374, :419-425);
+  // `\acroplural` of the list sets the short form as its plural (:401-406).
+  DefMacro!(
+    "\\acroplural{}[]{}",
+    "\\lx@acro@written\\lx@acro@plural{{#1}{#2}{#3}}"
+  );
+  DefMacro!(
+    "\\lx@acro@plural ExpandedPartially {}{}",
+    "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
+  );
   DefMacro!(
     "\\acrodefplural{}[]{}",
-    "\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}"
+    "\\lx@acro@written\\newacroplural{{#1}[#2]{#3}}"
   );
-  Let!("\\acroplural", "\\acrodefplural");
-  Let!("\\newacroplural", "\\acrodefplural");
+  DefMacro!(
+    "\\newacroplural ExpandedPartially []{}",
+    "\\ifx.#2.\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\lx@acro@plural{#1}{#2}{#3}\\fi"
+  );
 
   // acronym.sty gives these commands their starred forms with suffix.sty's `\WithSuffix` (acronym.sty:596-…), which
   // redefines each one `\protected\def` (suffix.sty:53): they pass an expanding read whole. siunitx's `S` cell

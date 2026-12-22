@@ -1,0 +1,15 @@
+% glossaries' preamble entries, queued to \begin{document} as acronym's are (OXIDIZED_DESIGN_DIVERGENCES #293): the
+% title page set by hand comes before the abstract (acronym_preamble_definitions_leave_the_title_page_first).
+% row: has `<resource src="ltx-article.css" type="text/css"/> <titlepage> <block> <p align="center"><text fontsize="173%">The title<break cssstyle="--ltx-break-space:4.3pt"/></text> Ann Lee</p> <p align="center">University</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>We use <glossaryref inlist="main" key="K">kay one (K)</glossaryref>.</p> </abstract> <glossarydefinition inlist="main" key="K">`
+% row: has `</glossarydefinition> <section inlist="toc" xml:id="S1">`
+% pdflatex: 0 `!`, "The title / Ann Lee / University / Abstract / We use kay one (K). / 1 Intro / Text K."
+% ours:    the abstract came first.
+% status:  GREEN
+\documentclass{article}
+\usepackage{glossaries}
+\newacronym{K}{K}{kay one}
+\begin{document}
+\begin{center}{\LARGE The title}\\[1ex] Ann Lee\\ University\end{center}
+\begin{abstract}We use \gls{K}.\end{abstract}
+\section{Intro} Text \gls{K}.
+\end{document}

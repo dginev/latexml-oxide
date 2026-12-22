@@ -1,0 +1,16 @@
+% acronym's preamble definitions, queued to \begin{document} (OXIDIZED_DESIGN_DIVERGENCES #293), stand ahead of a title page
+% set by hand and print nothing: the frontmatter placement passes over them, and the abstract follows the title page.
+% row: has `<resource src="ltx-article.css" type="text/css"/> <titlepage> <block> <p align="center"><text fontsize="173%">The title<break cssstyle="--ltx-break-space:4.3pt"/></text> Ann Lee</p> <p align="center">University</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>We use <glossaryref inlist="acronym" key="K" show="long"/> (<glossaryref inlist="acronym" key="K" show="short"/>).</p> </abstract> <glossarydefinition inlist="acronym" key="K">`
+% row: has `</glossarydefinition> <section inlist="toc" xml:id="S1">`
+% pdflatex: 0 `!`, "The title / Ann Lee / University / Abstract / We use kay one (K). / 1 Intro / Text K."
+% Perl:    0 errors; the abstract comes first, then the title page.
+% ours:    was Perl's once the definitions were queued, as expected before. Witnesses 2309.14859, 2512.09851, 2403.00226.
+% status:  GREEN (CONTROL: only the queued definitions were red)
+\documentclass{article}
+\usepackage{acronym}
+\newacro{K}{kay one}
+\begin{document}
+\begin{center}{\LARGE The title}\\[1ex] Ann Lee\\ University\end{center}
+\begin{abstract}We use \ac{K}.\end{abstract}
+\section{Intro} Text \ac{K}.
+\end{document}

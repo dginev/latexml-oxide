@@ -101,9 +101,9 @@ between the constant of Boltzmann and the <glossaryref inlist="acronym" key="NA"
       </tags>
       <title><tag close=" ">2.2</tag>Some testing fundamentals</title>
       <para xml:id="S2.SS2.p1">
-        <p>When testing <glossaryref inlist="acronym" key="IC" show="long-plural"/>, one typically wants to identify functional
+        <p>When testing <glossaryref inlist="acronym" key="IC" show="long-plural"/> (<glossaryref inlist="acronym" key="IC" show="short-plural"/>), one typically wants to identify functional
 blocks to be tested separately. The latter are commonly indicated as
-<glossaryref inlist="acronym" key="BUT" show="long-plural"/>. To test a <glossaryref inlist="acronym" key="BUT" show="short"/> requires defining a testing strategy…</p>
+<glossaryref inlist="acronym" key="BUT" show="long-plural"/> (<glossaryref inlist="acronym" key="BUT" show="short-plural"/>). To test a <glossaryref inlist="acronym" key="BUT" show="short"/> requires defining a testing strategy…</p>
       </para>
     </subsection>
   </section>
@@ -242,9 +242,6 @@ blocks to be tested separately. The latter are commonly indicated as
           <glossaryphrase key="Block Under Test" role="definition">Block Under Test</glossaryphrase>
         </glossaryentry>
       </glossarylist>
-      <glossarydefinition inlist="acronym" key="BUT">
-        <glossaryphrase key="BUT" role="short-plural">BUT</glossaryphrase>
-      </glossarydefinition>
       <glossarydefinition inlist="acronym" key="BUT">
         <glossaryphrase key="Blocks Under Test" role="long-plural">Blocks Under Test</glossaryphrase>
       </glossarydefinition>

@@ -1,0 +1,23 @@
+% The teaser of \twocolumn[\maketitle ...] stays before the abstract when the author's package defines acronyms
+% (acronym_preamble_definitions_leave_the_title_page_first).
+% row: has `<resource src="ltx-article.css" type="text/css"/> <title>The title</title> <creator role="author"> <personname>Ann Lee</personname> </creator> <titlepage class="ltx_titlepage_continued"> <block xml:id="p1"> <p align="center">Teaser text</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>We use <glossaryref inlist="acronym" key="K" show="long"/> (<glossaryref inlist="acronym" key="K" show="short"/>).</p> </abstract> <glossarydefinition inlist="acronym" key="K">`
+% row: has `</glossarydefinition> <section inlist="toc" xml:id="S1">`
+% pdflatex: 0 `!`, "The title / Ann Lee / Teaser text / Abstract / We use kay one (K). / 1 Intro / Text K."
+% ours:    the definitions were lost, then the teaser stood after the abstract. Witness 2512.09851.
+% status:  GREEN
+\begin{filecontents*}[overwrite]{acrodefs.sty}
+\ProvidesPackage{acrodefs}
+\RequirePackage{acronym}
+\newacro{K}{kay one}
+\end{filecontents*}
+\documentclass[twocolumn]{article}
+\usepackage{acrodefs}
+\title{The title}
+\author{Ann Lee}
+\date{}
+\begin{document}
+\twocolumn[\maketitle
+\begin{center}Teaser text\end{center}]
+\begin{abstract}We use \ac{K}.\end{abstract}
+\section{Intro} Text \ac{K}.
+\end{document}

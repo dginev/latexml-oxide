@@ -1,0 +1,21 @@
+% glossaries' preamble entries: the lines set before \maketitle and between it and {abstract} stay there
+% (acronym_package_definitions_keep_text_round_maketitle).
+% row: has `<resource src="ltx-article.css" type="text/css"/> <titlepage class="ltx_titlepage_before"> <block class="ltx_noindent" xml:id="p1"> <p>Preprint 12</p> </block> </titlepage> <title>The title</title> <creator role="author"> <personname>Ann Lee</personname> </creator> <titlepage class="ltx_titlepage_continued"> <block xml:id="p2"> <p align="center">Code at a site</p> </block> </titlepage> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>We use <glossaryref inlist="main" key="K">kay one (K)</glossaryref>.</p> </abstract> <glossarydefinition inlist="main" key="K">`
+% row: has `</glossarydefinition> <section inlist="toc" xml:id="S1">`
+% pdflatex: 0 `!`, "Preprint 12 / The title / Ann Lee / Code at a site / Abstract / We use kay one (K). / 1 Intro"
+% ours:    both lines stood after the abstract.
+% status:  GREEN
+\documentclass{article}
+\usepackage{glossaries}
+\newacronym{K}{K}{kay one}
+\title{The title}
+\author{Ann Lee}
+\date{}
+\begin{document}
+\noindent Preprint 12
+
+\maketitle
+\begin{center}Code at a site\end{center}
+\begin{abstract}We use \gls{K}.\end{abstract}
+\section{Intro} Text \gls{K}.
+\end{document}
