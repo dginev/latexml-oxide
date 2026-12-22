@@ -18770,12 +18770,12 @@ sectioning-frontmatter/iopart_submitted_journal; guard `perfect_kernel_batch78s:
 
 ## 1122. espcrc's `\addressmark` takes no optional key
 
-espcrc1.sty:159-162 (espcrc2.sty the same) `\addressmark[<key>]` prints the mark of the `\address[<key>]` named;
-Perl's espcrc.sty.ltxml:22 takes no argument, so the key is printed into the author's name. Minimal trigger:
+espcrc1.sty:176-179 (espcrc2.sty the same) `\addressmark[<key>]` prints the mark of the `\address[<key>]` named;
+Perl's espcrc.sty.ltxml:22 takes no argument, so the key is printed into the author's name and the author has no address.
+Minimal trigger:
 `\usepackage{espcrc2}` and `\author{A\address[E]{X} and B\addressmark[E]}` — Perl's personname "B[E]". Fixed in Rust
-(78s, espcrc_sty.rs reads and drops the key; the binding prints no address marks). Witness hep-lat0409072. Repro
-sectioning-frontmatter/espcrc_addressmark_key_red (the key fix holds; the addresses leaving their authors is the RED);
-guard: its row of `perfect_kernel_batchhg1::marked_blocks_restored_read_as_printed`.
+(espcrc_sty.rs `lift_addresses`: the key links the author to its address). Witness hep-lat0409072. Guard repros
+sectioning-frontmatter/espcrc_addressmark_key, espcrc_author_list_mixes_keyed_and_bare_marks.
 
 ## 1123. minted's `listing` is a figure
 

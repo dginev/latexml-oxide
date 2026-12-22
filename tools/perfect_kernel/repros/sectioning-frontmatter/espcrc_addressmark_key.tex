@@ -1,0 +1,24 @@
+% espcrc's `\address[<key>]` in an author list is the address of the author it follows and of every author whose
+% `\addressmark[<key>]` names it (espcrc1.sty:165-180; `espcrc_sty.rs` `lift_addresses`; KNOWN_PERL_ERRORS #1122).
+% witness: hep-lat0409072 (the same names), cond-mat0207346, hep-lat0409145, astro-ph0207534, hep-ph0610439
+% oracle:  pdflatex 0 errors (hep-ph0610015's espcrc1.sty as espcrc2.sty): "Slavo Kratochvila a and Philippe de
+%          Forcrand a b", "a ETH Zürich", "b CERN"
+% engines: rust MAIN1440 = 0 errors, both addresses on a third, nameless creator; Perl = 0 errors, ETH Zürich on
+%          Kratochvila, CERN alone on "Philippe de Forcrand[ETHZ]"
+% expect:  0 errors, 0 warnings; Kratochvila with ETH Zürich, de Forcrand with ETH Zürich and CERN, no other creator
+% status:  RED (MAIN1440) -> GREEN (ESPCRC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator`
+% row:     has `<personname>Slavo Kratochvila</personname> <contact name="Address: " role="address">ETH Zürich</contact> </creator>`
+% row:     has `<personname>Philippe de Forcrand</personname> <contact name="Address: " role="address">ETH Zürich</contact> <contact name="Address: " role="address">CERN</contact> </creator>`
+\documentclass[fleqn,twoside]{article}
+\usepackage{espcrc2}
+\begin{document}
+\title{T}
+\author{Slavo Kratochvila\address[ETHZ]{ETH Z\"urich}
+  and Philippe de Forcrand\addressmark[ETHZ]\address[CERN]{CERN}}
+\maketitle
+Text.
+\end{document}
