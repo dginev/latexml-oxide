@@ -12,3 +12,4 @@ LONG_TAIL:
     `\typeout` and `\bibitem[…]` it stays one token. Guards `unicode-catcodes/*_waits_under_protect.tex`.
   - With `\protect` left at `\string`, `\noexpand` or undefined, a declared text command prints nothing, as in pdflatex.
   - `\UseTextSymbol{OT4}{\cs}` typed in a `\protected@edef` is stored expanded (robust in latex.ltx:9966); it prints alike.
+  - tipa's `\textipa{\|[t}` stored by a `\protected@edef` prints `∥[t`, pdflatex t̪: `\|` expands to our internal there. Before the batch too.
