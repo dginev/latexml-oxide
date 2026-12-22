@@ -2056,9 +2056,6 @@ pub(crate) fn load() -> Result<()> {
     }
   });
 
-  // \extrafloats (modern LaTeX 2015+; no Perl pool source) lives in
-  // `latex_constructs_rust_only.rs`. Identical-body duplicate removed here.
-
   //======================================================================
   // Perl latex_constructs.pool.ltxml:5778-5830: language declarations
   // Pre-declare hyphenation languages for babel's \iflanguage checks

@@ -1,0 +1,17 @@
+% witness: 1307.0064, 1307.8310, 1405.4672, 1507.08115, 1511.08064, 1806.06709, 2610.10305
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1444 6 E: `\sseqentrysize` was `\dimen210`, sseq.sty:1166's `\sseqabsposx`; Perl has no binding
+% expect:  0 errors
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% requires: sseq.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{sseq}
+\begin{document}
+\begin{sseq}[entrysize=10mm]{13...16}{9}
+\ssmoveto {16} 1 \ssdropbull \ssmoveto {16} 4 \ssdropbull \ssmoveto {16} 6 \ssdropbull \ssmove 1 1 \ssdropbull \ssstroke
+\end{sseq}
+\end{document}

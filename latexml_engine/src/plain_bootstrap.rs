@@ -50,10 +50,10 @@ LoadDefinitions!({
     sizer => sub[_whatsit] { Ok((Dimension!("1.9em"), Dimension!("1.6ex"), Dimension!("0.5ex"))) });
 
   //======================================================================
-  // Perl: plain_bootstrap.pool.ltxml L32-33
-  // Use LaTeXML's register allocation to avoid allocating same slot twice
+  // Perl: plain_bootstrap.pool.ltxml L32
+  // Use LaTeXML's register allocation to avoid allocating same slot twice. Perl L33 empties `\ch@ck` too, so
+  // `\newinsert` never says that its range is full (KNOWN_PERL_ERRORS #1529).
   DefMacro!("\\alloc@{}{}{}{}{}", r"\lx@alloc@{#2}{\count1#1}{#3}{#5}", locked => true);
-  DefMacro!("\\ch@ck{}{}{}", None, locked => true);
 
   //======================================================================
   // Perl: plain_bootstrap.pool.ltxml L37-40

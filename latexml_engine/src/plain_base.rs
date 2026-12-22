@@ -305,13 +305,20 @@ LoadDefinitions!({
 \outer\def\newlanguage{\alloc@9\language\chardef\@cclvi}"
   );
 
-  // Perl plain_base.pool.ltxml L222: `\newinsert` is closure-backed
-  // (the only one in this group). DefRegister with no scope hint
-  // matches `DefRegisterI($_[1], undef, Number(0))`.
-  DefPrimitive!("\\newinsert Token", sub[(t)] {
-    DefRegister!(t, None, Number::new(0));
-  });
-  // \ch@ck moved to plain_bootstrap.rs (Perl plain_bootstrap.pool.ltxml L33)
+  // plain.tex:242-251. Perl L222 makes each insert a number register of value 0, so every insert is `\box0`,
+  // `\count0` … (KNOWN_PERL_ERRORS #1529).
+  TeX!(
+    r"\outer\def\newinsert#1{\global\advance\insc@unt by\m@ne
+  \ch@ck0\insc@unt\count
+  \ch@ck1\insc@unt\dimen
+  \ch@ck2\insc@unt\skip
+  \ch@ck4\insc@unt\box
+  \allocationnumber=\insc@unt
+  \global\chardef#1=\allocationnumber
+  \wlog{\string#1=\string\insert\the\allocationnumber}}
+\def\ch@ck#1#2#3{\ifnum\count1#1<#2%
+  \else\errmessage{No room for a new #3}\fi}"
+  );
 
   // TeX plain uses \newdimen, etc. for these.
   // Is there any advantage to that?
@@ -739,13 +746,13 @@ LoadDefinitions!({
   DefMacro!("\\@foot", r"\strut\egroup");
 
   def_primitive_noop("\\footstrut")?;
-  DefRegister!("\\footins" => Number::new(0));
+  TeX!(r"\newinsert\footins");
 
   def_primitive_noop("\\topinsert")?;
   def_primitive_noop("\\midinsert")?;
   def_primitive_noop("\\pageinsert")?;
   def_primitive_noop("\\endinsert")?;
-  // \topins ?
+  TeX!(r"\newinsert\topins");
 
   //======================================================================
   // TeX Book, Appendix B. p. 364

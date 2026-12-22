@@ -1,0 +1,18 @@
+% witness: synthetic (REGALLOC); latex.ltx:452-475 `\newinsert` with `\insc@unt` at 200 and 52 boxes in `\@freelist`
+% oracle:  pdflatex 2 `!`, both "No room for a new \insert"; "aliased: 2"
+% engines: rust MAIN1444 0 errors, "aliased: 53"; Perl too, its `\ch@ck` empty (KNOWN_PERL_ERRORS #1529)
+% expect:  52 inserts of their own, then an Error for each one more
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     has `>aliased: 2</p>`
+\documentclass{article}
+\newcount\k \newcount\bad
+\def\each#1{\k=0 \loop\ifnum\k<54 \expandafter#1\csname r\the\k\endcsname \advance\k1 \repeat}
+\def\setins#1{\count#1=\k}
+\def\tstins#1{\ifnum\count#1=\k \else\advance\bad1 \fi}
+\each\newinsert \each\setins \bad=0 \each\tstins
+\begin{document}
+aliased: \the\bad
+\end{document}

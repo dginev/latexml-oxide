@@ -2687,17 +2687,35 @@ fn transfer_common_constructor_options(
 // We ASSUME the same set of \count positions used by TeX & LaTeX
 // for recording the next available position in \count,\dimen,\skip,\muskip.
 
+/// The `\count` holding the number a register type gave out last, and where its numbers go on past the inserts'.
+fn register_pool(rtype: &str) -> Option<(&'static str, Option<i64>)> {
+  Some(match rtype {
+    "\\count" => ("\\count10", Some(266)),
+    "\\dimen" => ("\\count11", Some(256)),
+    "\\skip" => ("\\count12", Some(256)),
+    "\\muskip" => ("\\count13", None),
+    "\\box" => ("\\count14", Some(256)),
+    "\\toks" => ("\\count15", None),
+    _ => return None,
+  })
+}
+
+/// latex.ltx:405-414 `\e@ch@ck` (plain: etex.src:426-452): a number in the inserts' range, `\insc@unt` = `\count20`
+/// up to 255, is passed over. 1307.0064 (sseq.sty:1161's `\dimendef\sseqhalfentry=205`), 1507.03634.
+pub fn skip_insert_registers(rtype: &str, next: i64) -> i64 {
+  match register_pool(rtype) {
+    Some((_, Some(resume)))
+      if next < 256
+        && lookup_number("\\count20").is_some_and(|inserts| next >= inserts.value_of()) =>
+    {
+      resume
+    },
+    _ => next,
+  }
+}
+
 pub fn allocate_register(rtype: &str, cs: &str) -> Result<Option<String>> {
-  let addr = match rtype {
-    "\\count" => "\\count10",
-    "\\dimen" => "\\count11",
-    "\\skip" => "\\count12",
-    "\\muskip" => "\\count13",
-    "\\box" => "\\count14",
-    "\\toks" => "\\count15",
-    _ => "",
-  };
-  if !addr.is_empty() {
+  if let Some((addr, _)) = register_pool(rtype) {
     // addr is a Register but MUST be stored as \count<#>
     if let Some(n) = lookup_number(addr) {
       // Perl Package.pm L617-622: the allocation counter picks the NEXT
@@ -2705,10 +2723,10 @@ pub fn allocate_register(rtype: &str, cs: &str) -> Result<Option<String>> {
       // (e.g. a system-allocated `\count10`, `\toks0`), advance past it
       // so the new register doesn't collide. Matches Perl's
       //   while ($STATE->isValueBound($loc)) { $next++; $loc = $type . $next; }
-      let mut next = n.value_of() + 1;
+      let mut next = skip_insert_registers(rtype, n.value_of() + 1);
       let mut loc = format!("{rtype}{next}");
       while is_value_bound(&loc, None) {
-        next += 1;
+        next = skip_insert_registers(rtype, next + 1);
         loc = format!("{rtype}{next}");
       }
       assign_value(addr, Number::new(next), Some(Scope::Global));

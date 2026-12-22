@@ -465,7 +465,9 @@ fn current_file_is_defined_empty_under_latex() {
 ///   where Perl's do not are in the base (`latex_base.rs`): `\@stpelt` for
 ///   `\stepcounter`, `\if@ignore` for the text after a list, `\@ensuredmath`
 ///   for `\ensuremath`, `\IfDocumentMetadataTF` (tikz) — the body is the dump
-///   branch's, byte for byte (OXIDIZED_DESIGN_DIVERGENCES #1095).
+///   branch's, byte for byte (OXIDIZED_DESIGN_DIVERGENCES #1095);
+/// - an insert has latex.ltx's number (KNOWN_PERL_ERRORS #1529; dump half:
+///   `macro-state/newinsert_takes_a_register_of_its_own.tex`).
 #[test]
 fn nodump_latex_branch_converts_healthily() {
   let tex = include_str!("../../../tools/perfect_kernel/repros/loader/nodump_latex_branch.tex");
@@ -554,6 +556,12 @@ fn nodump_latex_branch_converts_healthily() {
     "para",
     &["xml:id=\"p9\""],
     r#"<para class="ltx_noindent" xml:id="p9"><p>no-metadata</p></para>"#,
+  );
+  assert_element(
+    &xml,
+    "para",
+    &["xml:id=\"p10\""],
+    r#"<para class="ltx_noindent" xml:id="p10"><p>I:500 1000 252 251</p></para>"#,
   );
 }
 
@@ -944,6 +952,21 @@ fn a_dump_built_from_another_tree_is_not_used() {
     &["xml:id=\"p1\""],
     r#"<para xml:id="p1"><p>Text.</p></para>"#,
   );
+}
+
+/// plain.tex's `\newinsert` on the NODUMP branch: each insert, `\footins` and `\topins` among them, has registers of
+/// its own (KNOWN_PERL_ERRORS #1529). Red (MAIN1444, NODUMP): 1 error, "\topins =3 BAD 4 4 KEEP 4 \topins 4".
+#[test]
+fn nodump_plain_inserts_have_registers_of_their_own() {
+  let tex = include_str!("../../../tools/perfect_kernel/repros/loader/newinsert_nodump_plain.tex");
+  let (ok, stderr, xml) = convert_cli(tex, 300, &[("LATEXML_NODUMP", "1")]);
+  assert!(ok, "the NODUMP conversion exited non-zero:\n{stderr}");
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  assert_element(&xml, "p", &[], "<p>distinct 500 1000 KEEP 34</p>");
 }
 
 /// plain.tex's `\ialign` (`\everycr{}\tabskip\z@skip\halign`) on the NODUMP branch too: an `\everycr` set before it
