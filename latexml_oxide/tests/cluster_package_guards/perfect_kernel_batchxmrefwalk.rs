@@ -34,7 +34,7 @@ fn aligned_rows_take_no_walk_of_the_document() {
 }
 
 /// The index is one parse's: a streamed document's fragments each have their own, and a second document on the thread
-/// is read as it is alone.
+/// is read as it is alone. A guard against a later change: it passes without the index too.
 #[test]
 fn each_parse_reads_its_own_index() {
   let (_, alone) = convert_with(ROWS, Some(PRELOAD));

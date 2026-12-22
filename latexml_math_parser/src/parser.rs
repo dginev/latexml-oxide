@@ -4945,11 +4945,10 @@ fn p_get_attribute(item: &Node, key: &str) -> Option<String> {
 /// Two hazards, each of which cost an iteration to find:
 ///
 /// * a queued subtree can CONTAIN another queued node, so freeing naively
-///   double frees ("double free or corruption (out)"). Testing an entry
-///   afterwards does not help — `free_subtree` neutralizes only the wrappers
-///   registered with the document, so an unregistered handle keeps a dangling
-///   pointer that still looks live. Every pointer is therefore recorded BEFORE
-///   release, while the memory is still safe to walk.
+///   double frees ("double free or corruption (out)"). Every pointer is therefore
+///   recorded BEFORE release, while the memory is still safe to walk. (Since
+///   libxml 0.3.25 an unlinked node's wrapper stays registered with its document,
+///   so `free_subtree` nulls it too; an older one kept a dangling pointer.)
 /// * a subtree holding a not-yet-parsed formula must be held back whole, or
 ///   that formula is freed before its turn.
 ///
@@ -4966,11 +4965,10 @@ fn drain_pending_discards(document: &mut Document, queued: &rustc_hash::FxHashSe
   for node in crate::data::take_pending_discards() {
     if released.contains(&node.to_hashable()) {
       // Already freed as part of an earlier subtree in this drain (B ⊂ A, both
-      // queued). Its C memory is gone; `free_subtree` neutralized only the
-      // wrappers still registered in the document, so this unregistered
-      // pending-discard handle kept a dangling `node_ptr`. Letting it Drop
-      // would read freed memory (`_Node::drop` dereferences `node->doc` for an
-      // Unlinked handle — the #703 use-after-free). Mark it linked first —
+      // queued). Its C memory is gone. Before libxml 0.3.25 this handle could
+      // keep a dangling `node_ptr`, and letting it Drop read freed memory
+      // (`_Node::drop` dereferences `node->doc` for an Unlinked handle — the
+      // #703 use-after-free). Mark it linked first —
       // wrapper-only bookkeeping that makes the drop a no-op at the FFI layer,
       // exactly as `data::sweep_stale_math_state` does for stale handles.
       node.set_linked();

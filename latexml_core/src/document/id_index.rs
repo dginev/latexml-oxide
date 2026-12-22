@@ -1,10 +1,6 @@
-//! The elements a document holds by `xml:id`, for a lookup with no `Document` at hand (the math parser's `XMRef`s),
-//! where a search of the whole tree per reference is quadratic (2106.10165, 2605.06431).
-//!
-//! `Document::idstore` cannot answer it: an id is unrecorded while its node still stands in the tree, and a miss would
-//! not mean "none". This index holds every element that stood in the tree with an id when it was made or that a
-//! `record_id*` has named since (nothing else gives an element an id), and [`find_by_id`] keeps those that stand there
-//! now. Most documents never ask, so an element is filed under its id only when one does.
+//! The elements a document holds by `xml:id`, for the math parser's `XMRef`s, where a search of the whole tree per
+//! reference is quadratic (2106.10165, 2605.06431). `Document::idstore` cannot answer: an id leaves it while its node
+//! still stands in the tree. Every write of an `xml:id` during a parse tells the index ([`note_named`]).
 
 use std::cell::RefCell;
 
@@ -29,7 +25,7 @@ thread_local! {
   static ID_INDEX: RefCell<Option<IdIndex>> = const { RefCell::new(None) };
 }
 
-/// Keeps the index alive; its drop, a panic's unwinding included, forgets it before its document can go.
+/// Keeps the index alive; its drop, a panic's unwinding included, forgets it. The caller drops it before the document.
 #[must_use]
 pub struct IdIndexGuard(());
 
@@ -86,8 +82,8 @@ fn next_element(node: RoNode) -> Option<RoNode> {
   None
 }
 
-/// `node` is being given an `xml:id`.
-pub(super) fn note_named(node: &Node) {
+/// `node` is being given an `xml:id`: by a `record_id*`, or raw by a script binding's `setAttribute`.
+pub fn note_named(node: &Node) {
   ID_INDEX.with(|cell| {
     if let Some(IdIndex { unfiled, .. }) = cell.borrow_mut().as_mut() {
       // A parse frees most of what it names: the list grows only when the living fill half of it.
@@ -148,5 +144,5 @@ pub fn top_of(node: &Node) -> Node {
   top
 }
 
-/// Freeing a node nulls every wrapper of it (libxml 0.3.28 `Node::free_subtree`), so a freed one is never handed back.
+/// Freeing a node nulls every wrapper of it (libxml since 0.3.25), so a freed one is never handed back.
 fn is_freed(node: &Node) -> bool { node.to_hashable() == 0 }
