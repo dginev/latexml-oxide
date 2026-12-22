@@ -1,0 +1,12 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; "A Goodbye B"
+% engines: MAIN1428 0 errors, "A" alone; perl alike (KNOWN_PERL_ERRORS #1521)
+% expect:  0 errors; the document's own `\bye` is its text, and the document goes on
+% status:  GREEN (LOOPFUSE; was RED)
+% row:     errors 0
+% row:     has `<p>A Goodbye B</p>`
+\documentclass{article}
+\newcommand{\bye}{Goodbye}
+\begin{document}
+A \bye\ B
+\end{document}
