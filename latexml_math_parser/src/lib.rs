@@ -34,7 +34,9 @@ mod pragmatics;
 mod semantics;
 mod util;
 
-pub use data::{clear_differential_evidence, get_grammatical_role, read_differential_evidence};
+pub use data::{
+  clear_differential_evidence, document_walks, get_grammatical_role, read_differential_evidence,
+};
 pub use parser::{
   MathGrammar, MathParser, reset_conversion_notices, set_asf_second_chance_alternatives_override,
   set_hybrid_and_node_limit_override, set_parse_deadlines_override, text_form,

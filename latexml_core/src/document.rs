@@ -1,4 +1,5 @@
 pub mod helpers;
+pub mod id_index;
 pub mod resource;
 pub mod tag;
 
@@ -5221,6 +5222,7 @@ impl Document {
       id.to_string()
     };
     self.idstore.insert(final_id.clone(), self.node.clone());
+    id_index::note_named(&self.node);
     final_id
   }
 
@@ -5297,6 +5299,7 @@ impl Document {
       id.to_string()
     };
     self.idstore.insert(final_id.clone(), node.clone());
+    id_index::note_named(node);
     final_id
   }
 

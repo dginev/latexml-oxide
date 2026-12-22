@@ -1371,6 +1371,8 @@ impl MathParser {
       // Populate the thread-local idstore for XMRef resolution during parsing.
       // Perl uses $doc->lookupID which accesses the document's idstore directly.
       crate::data::set_math_idstore(document.get_idstore_clone());
+      // What the snapshot misses, `resolve_xmref` finds here.
+      let _ids = document.index_ids();
       // The document's `d`-token evidence, read from the formulas before any is parsed (user rulings 2026-10-01d/e);
       // the converter's, gathered over the whole document, when it read one.
       crate::data::begin_parse_differential_map(|| {
