@@ -1,0 +1,22 @@
+% witness: synthetic (review of the round 1 rule; the legend itself is 2011.00446)
+% oracle:  pdflatex with 1903.08928's class copy: both names of key 1 have "1 *Corresponding author: Department of Math, University A"
+% engines: rust MAIN1444 = the address on Cy Cole only
+% expect:  0 errors, 0 warnings; an address that opens as a legend does is still the address of every name with its key
+% status:  RED (WILEYLABELr1) -> GREEN (WILEYLABEL round 2: queue_digest.rs legend_of_a_carried_mark)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `role="address">*Corresponding author: Department of Math, University A</contact>`
+% row:     has `<personname>Cy Cole</personname> <contact name="Address: " role="address">*Corresponding author: Department of Math, University A</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able*}
+\author[1]{Cy Cole}
+\author[2]{Bob Baker}
+\address[1]{*Corresponding author: Department of Math, University A}
+\address[2]{Univ B}
+\maketitle
+Body text.
+\end{document}

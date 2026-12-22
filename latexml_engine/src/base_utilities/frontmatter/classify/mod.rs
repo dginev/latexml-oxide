@@ -52,6 +52,7 @@ pub(in crate::base_utilities) use rows::*;
 mod separators;
 pub(in crate::base_utilities) use separators::*;
 mod symbols;
+pub use symbols::is_symbol_mark;
 pub(in crate::base_utilities) use symbols::*;
 // (a class's title code read where it reads `\@author`, ERR2's; Z18m, from `defs/frontmatter_fields/names.rs`)
 pub(in crate::base_utilities) mod title_code;

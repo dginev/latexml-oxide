@@ -1,0 +1,25 @@
+% witness: 2011.00446, 2208.08077 (the `**` names had the `*` author's note and e-mail)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able**1 | Bob Baker*2 | Cy Cole**1", "*Bob Baker, Town B. bob@b.org"
+% engines: rust MAIN1444 = the line on the page
+% expect:  0 errors, 0 warnings; the line is Bob Baker's alone, `**` one mark
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: queue_digest.rs typed_name_marks)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 3 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note mark="**" role="footnotemark" xml:id="id1"/> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <note mark="*" role="corresponding" xml:id="id2">Bob Baker, Town B. </note> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <note mark="**" role="footnotemark" xml:id="id3"/> <contact name="Address: " role="address">Univ A</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able**}
+\author[2]{Bob Baker*}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\author[1]{Cy Cole**}
+\corres{*Bob Baker, Town B. \email{bob@b.org}}
+\maketitle
+Body text.
+\end{document}

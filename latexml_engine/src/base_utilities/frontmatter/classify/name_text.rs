@@ -623,7 +623,7 @@ pub(in crate::base_utilities) fn is_membership_part(text: &str) -> bool {
 
 /// The parts of an author-line text that may each be one name: split at commas, " and " and " & ", a leading "and"
 /// dropped.
-fn name_parts(text: &str) -> Vec<String> {
+pub(in crate::base_utilities) fn name_parts(text: &str) -> Vec<String> {
   text
     .split(',')
     .flat_map(|part| {
@@ -668,7 +668,7 @@ pub fn written_name_count(tokens: &[Token]) -> usize { name_count(&visible_name_
 
 /// Whether a word is an initial: capitals, each with at most one small letter and its period, hyphens between (`B.`,
 /// `V.I.`, `J.-P.`, `Yu.`), not a place's abbreviation (`St.`, `Mt.`, `Ft.`).
-fn is_initial(word: &str) -> bool {
+pub(in crate::base_utilities) fn is_initial(word: &str) -> bool {
   let word = word.trim_end_matches([',', ';']);
   !word.is_empty()
     && !["St.", "Mt.", "Ft."].contains(&word)

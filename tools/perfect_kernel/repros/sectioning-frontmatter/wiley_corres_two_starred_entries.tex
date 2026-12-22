@@ -1,0 +1,24 @@
+% witness: 2306.12528, 2104.02404, 2211.16681, 2303.09216 (both texts and an e-mail of the other on each)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able*1 | Bob Baker*2" and "*Bob Baker, … * Ann Able, …" on one line
+% engines: rust MAIN1444 = the line on the page, 1 warning
+% expect:  0 errors, 0 warnings; each entry the note of the starred author it names
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: wileynjd_cls.rs corres_owners)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> <note mark="*" role="corresponding" xml:id="id1">Ann Able, </note> <contact name="Email: " role="email">ann@a.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <note mark="*" role="corresponding" xml:id="id2">Bob Baker, Town B, </note> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+\documentclass{WileyNJDv5}
+\begin{document}
+\title{T}
+\author[1]{Ann Able*}
+\author[2]{Bob Baker*}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*Bob Baker, Town B, \email{bob@b.org} * Ann Able,
+\email{ann@a.org}}
+\maketitle
+Body text.
+\end{document}

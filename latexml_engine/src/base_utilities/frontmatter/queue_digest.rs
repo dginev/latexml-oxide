@@ -389,6 +389,41 @@ pub fn printed_label_pieces(operand: &Tokens) -> Result<Vec<String>> {
   )
 }
 
+/// The marks typed on a name, its notes aside, each as [`printed_label_pieces`] reads a label: `Ann$^{1,2}$` 1 and 2,
+/// `Ann*` the asterisk, `Ann**` the one mark `**` (2011.00446).
+pub fn typed_name_marks(name: &Tokens) -> Result<Vec<String>> {
+  let name = outside_notes(name.unlist_ref());
+  let star = |t: &Token| one_asterisk(&t.to_string()) == "*";
+  let runs = |tokens: &[Token]| -> Vec<String> {
+    tokens
+      .chunk_by(|a, b| star(a) && star(b))
+      .filter(|run| star(&run[0]))
+      .map(|run| "*".repeat(run.len()))
+      .collect()
+  };
+  let mut marks = Vec::new();
+  let mut raised = Vec::new();
+  for operand in mark_operands(&name) {
+    let pieces = printed_label_pieces(&Tokens::new(operand.clone()))?;
+    raised.extend(
+      runs(&operand)
+        .into_iter()
+        .filter(|run| pieces.contains(run)),
+    );
+    marks.extend(pieces);
+  }
+  // (a raised run is one mark, not a typed one too: `Rajeev K. Jaiman$^{1,*}$`, 1803.07834)
+  for run in runs(&name) {
+    match raised.iter().position(|mark| *mark == run) {
+      Some(at) => {
+        raised.swap_remove(at);
+      },
+      None => marks.push(run),
+    }
+  }
+  Ok(marks)
+}
+
 /// The label keys of a mark's operand ([`frontmatter_label_keys`]), and those of them only a picture's text prints
 /// ([`PrintedLabel::outside_pictures`]): a request nothing answers is shown in the name (`insert::settle_name_marks`),
 /// but not one a picture prints — the picture is no part of the name, and its text alone is
@@ -1253,6 +1288,27 @@ pub fn legend_note_kind(
     },
     _ => None,
   }
+}
+
+/// Whether the printed `text` of an address is a legend of a mark some queued name carries
+/// (`\address[1]{\orgdiv{** The authors contributed equally}}`, 2011.00446): those authors' note, no address.
+pub fn legend_of_a_carried_mark(text: &Tokens) -> Result<bool> {
+  let printed = mark_spelling_printed(text.clone().untex_string().as_ref());
+  let line = printed.trim_start();
+  let words = line.trim_start_matches(is_printed_symbol);
+  let marks = printed_label_pieces(&Tokens::new(ExplodeText!(
+    &line[..line.len() - words.len()]
+  )))?;
+  let [mark] = &marks[..] else {
+    return Ok(false);
+  };
+  // (an address may open so, `*Corresponding author: Department of Math, University A`)
+  let words = Tokens::new(ExplodeText!(words));
+  Ok(
+    legend_note_kind(&ExplodeText!(mark), None, &words).is_some()
+      && !reads_as_affiliation(&words)
+      && queued_names()?.iter().any(|name| name.marks.contains(mark)),
+  )
 }
 
 /// Whether a contact line's leading mark `operand` prints a mark, read by its printed text as the line's label is

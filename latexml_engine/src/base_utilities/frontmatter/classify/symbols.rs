@@ -105,7 +105,7 @@ fn is_symbol_command(t: &Token, depth: usize) -> bool {
 
 /// Is a mark's operand a footnote symbol (`*`, `\dagger`, `\dag`), an equal-contribution or correspondence legend's
 /// mark rather than an affiliation number?
-pub(in crate::base_utilities) fn is_symbol_mark(operand: &[Token]) -> bool {
+pub fn is_symbol_mark(operand: &[Token]) -> bool {
   is_footnote_symbol_operand(operand)
     || matches!(
       operand.iter().filter(|t| **t != T_SPACE!()).collect::<Vec<_>>()[..],

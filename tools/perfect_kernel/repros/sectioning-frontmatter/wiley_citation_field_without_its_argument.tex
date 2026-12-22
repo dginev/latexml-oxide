@@ -1,0 +1,21 @@
+% witness: 2604.20112 (`\cname{%\author{}, \ctitle{} \cjournal{\it} \cvol}`, the template's line left half empty)
+% oracle:  2604.20112's WileyNJDv5.cls (:6880-6901): nothing prints the line outside an appendix, so no error; with
+%          1903.08928's WileyNJD-v2.cls, which prints it at the end (:3412), pdflatex has our two errors
+% engines: rust WILEYLABELr1 = 2 errors (`Argument of \cvol has an extra }`); no Perl binding
+% expect:  0 errors, 0 warnings; the fields without an argument print nothing
+% status:  RED (WILEYLABELr1) -> GREEN (WILEYLABEL: wileynjd_cls.rs, the v5 `\cvol`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<note role="citation" xml:id="id1">A. Able, A fly-by <text font="italic" xml:id="id1.1">Notes</text> </note>`
+% row:     has `Body text.`
+\documentclass{WileyNJDv5}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}
+\address[1]{Univ A}
+\jnlcitation{\cname{\author{A. Able}, \ctitle{A fly-by} \cjournal{Notes} \cvol}}
+\maketitle
+Body text.
+\end{document}

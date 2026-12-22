@@ -13153,7 +13153,7 @@ An author who writes the address instead of the iD (`\orcidauthor{https://orcid.
 2104.12510; `http://`, `www.`, a bare `orcid.org/…`, a trailing `/`) got `https://orcid.org/https://orcid.org/…`. The
 address's iD is taken (`\lx@orcid@id`, `orcid_id`), for every class whose `\orcid`-like setter routes there (acmart,
 svmult, ceurart, cas, revtex, egpubl, pasj00, mrm's three-argument `\author`), and for the two inline links that build
-the address themselves: mrm's `\orcid` (mrm_cls.rs) and apa7's `\addORCIDlink` (apa7_cls.rs; apa7.cls:322-326 builds
+the address themselves: mrm's `\orcid` in the body (mrm_cls.rs) and apa7's `\addORCIDlink` (apa7_cls.rs; apa7.cls:322-326 builds
 `https://orcid.org/#2`, so pdflatex shows and links the doubled address). An argument holding a macro, or text that
 is no orcid.org address (2106.08963's swapped `{Andrew S. Nencka}`), is kept as written. orcidlink.sty's
 `\orcidlink{https://…}` stays doubled, as orcidlink.sty builds `https://orcid.org/#1` (the kernel `\lx@orcidlink` is
@@ -23324,7 +23324,7 @@ comment, each body ending with its `(OD #N)`.
 | diagrams.tex | `diagrams_tex.rs` | Paul Taylor's `diagrams`: a diagram is a math array of its objects and arrows (Perl: `<ERROR>{diagram}</ERROR>`) | #589 |
 | pict2e.sty | `pict2e_sty.rs` | pict2e keeps the `\@tempdimd` of its pre-2020 versions and its graph-code layer (Perl: raw pict2e, TL 2025) | #590 |
 | egpubl.cls | `egpubl_cls.rs` | egpubl's title-page copyright line is the frontmatter copyright (Perl: no egpubl binding) | #599 |
-| Wiley NJD | `wileynjd_cls.rs` | Wiley NJD's `\doiheadtext` is a DOI note (Perl: no Wiley binding) | #602 |
+| Wiley NJD, Wiley ASNA, MRM | `wileynjd_cls.rs`, `wileyasna_cls.rs`, `mrm_cls.rs` | Wiley NJD's `\doiheadtext` is a DOI note; `\author[l]` and `\address[l]` are linked by their keys, as elsarticle's (Perl: no Wiley or MRM binding) | #602 |
 | breqn.sty | `breqn_sty.rs` | breqn's displays are equations and equation groups; breqn.sty is not read raw (Perl: no breqn binding) | #607 |
 | hyperref.sty, url.sty | `hyperref_sty.rs`, `url_sty.rs` | hyperref's index page numbers and url's `\Url@FormatString` are text (no PDF page anchors, no url math) | #608 |
 | beilstein.cls, lni.cls, apa6.cls, apa.cls | `beilstein_cls.rs`, `lni_cls.rs`, `apa6_cls.rs`, `apa_cls.rs` | beilstein.cls, lni.cls, apa6.cls and apa.cls author blocks are bindings over the raw class (Perl: no binding) | #644 |

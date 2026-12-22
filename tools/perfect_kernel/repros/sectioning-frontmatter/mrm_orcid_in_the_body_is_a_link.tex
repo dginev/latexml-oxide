@@ -1,0 +1,21 @@
+% witness: synthetic, the ORCID section of an MRM paper (r0: the links left the paragraph for the author)
+% oracle:  2506.14995's class copy prints the iD icon in place (its own page errors only)
+% engines: rust MAIN1444 = as here, raw TeX in the `href` of the title page's iD
+% expect:  0 errors, 0 warnings; the title page's iD the author's contact, the body's a link in its paragraph
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: mrm_cls.rs `\orcid`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     count 1 `role="orcid"`
+% row:     has `Ann Able <ref class="ltx_orcid" href="https://orcid.org/0000-0003-2924-5055" title="ORCID 0000-0003-2924-5055"><svg:svg `
+% row:     has `</svg:svg></ref> here.</p>`
+\documentclass{MRM}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}{\orcid{0000-0003-2924-5055}}
+\address[1]{Univ A}
+\maketitle
+\section*{ORCID}
+Ann Able \orcid{0000-0003-2924-5055} here.
+\end{document}

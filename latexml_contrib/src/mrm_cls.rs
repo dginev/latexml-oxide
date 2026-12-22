@@ -9,7 +9,7 @@ use latexml_package::prelude::*;
 
 use crate::{
   shipped_class::{class_code_lets, shipped_class_text},
-  wileynjd_cls::WILEY_ABSTRACT,
+  wileynjd_cls::{WILEY_ABSTRACT, wiley_title_page},
 };
 
 LoadDefinitions!({
@@ -26,31 +26,22 @@ LoadDefinitions!({
   RequirePackage!("amssymb");
   RequirePackage!("hyperref");
 
-  // \author[aff-idx]{name}{orcid} — Wiley's three-part author. Drop the numeric
-  // affiliation index (its meaning is carried by the matching \address[idx]);
-  // render the name as a creator and attach the ORCID as a contact.
+  // The family's title page: `\author[l]{name}{\orcid{…}}` and `\address[l]` (2509.13644, 2506.14995), `\corres`,
+  // `\presentaddress`, `\jnlcitation`; `\orcid` is the author's ORCID contact, and in the body a link in its paragraph
+  // (an iD given as its orcid.org address is the iD: OXIDIZED_DESIGN_DIVERGENCES #616).
+  wiley_title_page()?;
+  DefMacro!("\\orcid{}", sub[(id)] {
+    Ok(if author_creators_placed() {
+      Invocation!(T_CS!("\\lx@mrm@orcidlink"), vec![Some(id)])
+    } else {
+      Invocation!(T_CS!("\\lx@add@orcid"), vec![None, Some(id)])
+    })
+  });
   DefMacro!(
-    "\\author[]{}{}",
-    "\\lx@add@creator[role=author]{#2}\\ifx&#3&\\else\\lx@add@orcid{#3}\\fi"
-  );
-  // \orcid{id} — used inline (matching sn-jnl.cls). Render the shared iD logo
-  // linked to the author's orcid.org page, via the kernel `\lx@orcidlink` asset;
-  // an iD given as its orcid.org address is the iD (`\lx@orcid@id`, OXIDIZED_DESIGN_DIVERGENCES #616).
-  DefMacro!(
-    "\\orcid{}",
+    "\\lx@mrm@orcidlink{}",
     "\\expandafter\\lx@orcidlink\\expandafter{\\lx@orcid@id{#1}}{\\lx@orcidlogo}"
   );
-  // \authormark{...} — running-head author; redundant with the creator names.
-  def_macro_noop("\\authormark{}")?;
-  // \state{...} — a US-state address component. OmniBus deliberately omits it
-  // (it collides with a \newcount \state in some classes); safe to pass through
-  // here where MRM uses it purely as \orgaddress{\state{NY}, \country{USA}}.
-  def_macro_identity("\\state{}")?;
-  // \corres{text} — corresponding-author block (name, address, \email{...}).
-  DefMacro!(
-    "\\corres{}",
-    "\\lx@add@frontmatter{ltx:note}[role=corresponding]{#1}"
-  );
+  DefMacro!("\\author", "\\lx@wiley@author@beside");
   // \finfo{text} — funding information, carrying \fundingAgency/\fundingNumber.
   DefMacro!(
     "\\finfo{}",

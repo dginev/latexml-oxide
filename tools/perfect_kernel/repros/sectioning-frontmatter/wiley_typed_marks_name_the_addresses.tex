@@ -1,0 +1,21 @@
+% witness: synthetic, the hand-typed form of 2307.09820's marks (every address dealt by position)
+% oracle:  pdflatex with 2302.02310's class copy (its own page errors only): "Ann Able1,2 — Bob Baker1"
+% engines: rust MAIN1444 = 0 errors, Bob Baker with Univ B; no Perl binding
+% expect:  0 errors, 0 warnings; an address goes to the names whose typed mark is its key
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: queue_digest.rs typed_name_marks)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note mark="1,2" role="footnotemark" xml:id="id1"/> <contact name="Address: " role="address">Univ A</contact> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="1" role="footnotemark" xml:id="id2"/> <contact name="Address: " role="address">Univ A</contact> </creator>`
+\documentclass{WileyNJDv5}
+\begin{document}
+\title{T}
+\author{Ann Able$^{1,2}$}
+\author{Bob Baker\textsuperscript{1}}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\maketitle
+Body text.
+\end{document}

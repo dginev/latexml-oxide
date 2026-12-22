@@ -1,0 +1,24 @@
+% witness: synthetic; the control of `wiley_author_keys_name_the_addresses`
+% oracle:  pdflatex with 2302.02310's class copy (its own page errors only): "Ann Able1 — Bob Baker1 — Cy Cole" (an
+%          undefined key prints 1), then Univ A and Univ B
+% engines: rust MAIN1444 = 0 errors, 0 warnings, both addresses on Cy Cole; no Perl binding
+% expect:  0 errors, 1 warning naming the key 3; an address no name asks for stays on the last author, as OmniBus's
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: inst_support_sty.rs keyed_author_address)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Address: " role="address">Univ B</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}
+\author[3]{Bob Baker}
+\author{Cy Cole}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\maketitle
+Body text.
+\end{document}

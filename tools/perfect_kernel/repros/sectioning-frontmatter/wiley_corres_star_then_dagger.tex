@@ -1,0 +1,25 @@
+% witness: 2009.09180, 2305.00165, 2109.09081, 2508.02251 (the second line in the first author's note, its e-mail on another)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able*1 | Bob Baker†2 | Cy Cole1" and the two lines
+% engines: rust MAIN1444 = the lines on the page, 1 warning
+% expect:  0 errors, 0 warnings; each line the note of the author with its mark
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: wileynjd_cls.rs corres_lines)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> <note mark="*" role="corresponding" xml:id="id1">Ann Able, Town A. </note> <contact name="Email: " role="email">x1@a.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <note mark="†" role="corresponding" xml:id="id2">Bob Baker, Town B. </note> <contact name="Email: " role="email">x2@b.org</contact> </creator>`
+% row:     has `<personname>Cy Cole</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able*}
+\author[2]{Bob Baker$^\dagger$}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\author[1]{Cy Cole}
+\corres{*Ann Able, Town A. \email{x1@a.org}\\$^\dagger$Bob Baker, Town B. \email{x2@b.org}}
+\maketitle
+Body text.
+\end{document}

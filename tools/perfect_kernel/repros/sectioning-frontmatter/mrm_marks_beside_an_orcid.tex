@@ -1,0 +1,28 @@
+% witness: 2511.23135, 2305.06482, 2506.14995 (`href="https://orcid.org/\textsuperscript{,*}\lx@orcidlink{…}"`)
+% oracle:  pdflatex with 2506.14995's class copy (its own page errors only): "Ann Able1 | Bob Baker2,*", an iD icon each
+%          (a bare third argument prints its digits)
+% engines: rust MAIN1444 = 0 errors, 2 warnings, raw TeX in each link; no Perl binding
+% expect:  0 errors, 0 warnings; the third argument's iD the author's ORCID contact, its marks the name's (MRM.cls:1404)
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs marks_and_orcids)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact role="orcid"><ref class="ltx_orcid" href="https://orcid.org/0000-0003-2924-5055" title="ORCID 0000-0003-2924-5055"><svg:svg `
+% row:     has `<personname>Bob Baker</personname> <note mark=",*" role="footnotemark" xml:id="id1"/> <contact role="orcid"><ref class="ltx_orcid" href="https://orcid.org/0000-0003-1750-6617" title="ORCID 0000-0003-1750-6617"><svg:svg `
+% row:     count 2 `</svg:svg></ref></contact> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `</svg:svg></ref></contact> <contact name="Address: " role="address">Univ B</contact> <contact name="Address: " role="address">These authors share last authorship.</contact> </creator>`
+% row:     count 3 `role="orcid"`
+% row:     has `<personname>Cy Cole</personname> <contact role="orcid"><ref class="ltx_orcid" href="https://orcid.org/0000-0002-8360-0153" title="ORCID 0000-0002-8360-0153"><svg:svg `
+\documentclass{MRM}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}{\orcid{0000-0003-2924-5055}}
+\author[2]{Bob Baker}{\textsuperscript{,*}\orcid{0000-0003-1750-6617}}
+\author[1]{Cy Cole}{0000-0002-8360-0153}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\address[*]{These authors share last authorship.}
+\maketitle
+Body text.
+\end{document}

@@ -1,0 +1,24 @@
+% witness: 2009.01323, 2207.06667 (a mark inside a group, a mark no name has)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "*Ann Able, ann@a.org; Bob Baker, bob@b.org" under "Ann Able*1 | Bob Baker*2"
+% engines: rust MAIN1444 = as here
+% expect:  0 errors, 1 warning (row CORRESMAILTWICE); one mark, two authors, two e-mails: the title page's note, each e-mail its author's
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: wileynjd_cls.rs corres_owners)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     count 3 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note mark="*" role="footnotemark" xml:id="id1"/> <contact name="Address: " role="address">Univ A</contact> <contact name="Email: " role="email">ann@a.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="*" role="footnotemark" xml:id="id2"/> <contact name="Address: " role="address">Univ B</contact> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+% row:     has `<note role="corresponding" xml:id="id3">*Ann Able, ; Bob Baker, </note>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able*}
+\author[2]{Bob Baker*}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*Ann Able, \email{ann@a.org}; Bob Baker, \email{bob@b.org}}
+\maketitle
+Body text.
+\end{document}

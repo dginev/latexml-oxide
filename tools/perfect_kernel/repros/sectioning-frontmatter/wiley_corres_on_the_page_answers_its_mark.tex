@@ -1,0 +1,21 @@
+% witness: synthetic (review of the round 1 rule)
+% oracle:  pdflatex with 1903.08928's class copy: "Ann Able1,* | Bob Baker2,*" and, under "Correspondence", the line with its "*"
+% engines: rust MAIN1444 = no key Warning
+% expect:  0 errors, one Warning (the false e-mail count, row CORRESMAILTWICE), none "No \address has the key(s)": the note
+%          on the page explains the `*` key too
+% status:  RED (WILEYLABELr1) -> GREEN (WILEYLABEL round 2: wileynjd_cls.rs `\corres`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1,*]{Ann Able}
+\author[2,*]{Bob Baker}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*Ann Able, \email{ann@a.org}; Bob Baker, \email{bob@b.org}}
+\maketitle
+Body text.
+\end{document}

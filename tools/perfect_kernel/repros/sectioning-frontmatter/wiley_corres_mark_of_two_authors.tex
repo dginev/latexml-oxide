@@ -1,0 +1,26 @@
+% witness: 2307.09820 (two starred authors under one `\corres{*…; …}`); 2511.23135 (the mark beside the ORCID iD)
+% oracle:  pdflatex with 2506.14995's class copy (its own page errors only): "Ann Able1* | Bob Baker1 | Cy Cole*2" and,
+%          under "Correspondence", "∗Ann Able, Town A; Cy Cole, Town C"
+% engines: rust MAIN1444 = 0 errors, 0 warnings, the note on the page, raw TeX for an iD; no Perl binding
+% expect:  0 errors, 0 warnings; a copy of the note on each author who carries the mark, typed on the name or beside it
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs corres_owners)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> <note mark="*" role="corresponding" xml:id="id1">Ann Able, Town A; Cy Cole, Town C</note> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<personname>Cy Cole</personname> <contact name="Address: " role="address">Univ B</contact> <note idref="id1" mark="*" role="corresponding" xml:id="id2">Ann Able, Town A; Cy Cole, Town C</note> </creator>`
+\documentclass{MRM}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}{\textsuperscript{*}}
+\author[1]{Bob Baker}{}
+\author[2]{Cy Cole*}{}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{$^{*}$Ann Able, Town A; Cy Cole, Town C}
+\maketitle
+Body text.
+\end{document}

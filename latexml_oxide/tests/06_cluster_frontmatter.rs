@@ -1150,16 +1150,18 @@ fn frontmatter_jmlr_structured_author() {
 /// MRM.cls (Wiley `\author[idx]{name}{orcid}` family): the author name renders,
 /// the ORCID becomes a linked contact, `\address`/`\state`/`\country` don't leak
 /// (`\state` is deliberately absent from OmniBus), and `\corres`/`\finfo` are
-/// preserved as notes. Witness 2509.13644.
+/// preserved as notes, the starred `\corres` line the starred author's. Witness 2509.13644.
 #[test]
 fn frontmatter_mrm_author() {
   let x = convert_to_xml_contrib("tests/cluster_regressions/frontmatter_mrm_author.tex");
-  // (the name alone, its hand-typed `*` the mark-only note right after it: PURE, OD #1055)
+  // (the name alone, its hand-typed `*` the mark of its `\corres` note, as MRM.cls prints the two: WILEYCORRES)
   assert!(
-    x.contains(
-      "<personname>Jakob Asslander</personname>\n    <note mark=\"*\" role=\"footnotemark\"/>"
-    ),
-    "MRM author name missing/unstructured, or its mark not re-homed after it:\n{x}"
+    x.contains("<personname>Jakob Asslander</personname>")
+      && x.contains(
+        "<note mark=\"*\" role=\"corresponding\">Jakob Asslander, NYU School of Medicine. </note>"
+      )
+      && !x.contains("role=\"footnotemark\""),
+    "MRM author name missing/unstructured, or its mark's note not on it:\n{x}"
   );
   assert!(
     !x.contains("\\state")
