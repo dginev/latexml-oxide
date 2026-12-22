@@ -150,7 +150,7 @@ pub fn clear_math_idstore() {
 /// The snapshot holds live `Node` handles, so a released subtree must not stay
 /// reachable through it — `resolve_xmref` would hand back freed memory. A
 /// purged id simply fails to resolve, which is what "the node is gone" means,
-/// and `resolve_xmref` already falls back to a DOM walk for a genuine miss.
+/// and `resolve_xmref` looks a genuine miss up in the reference's own tree.
 pub fn purge_math_idstore_subtree(node: &Node) {
   fn collect(node: &Node, ids: &mut Vec<String>) {
     // `get_attribute("xml:id")` is the footgun the lint ratchet guards: libxml2
@@ -539,16 +539,16 @@ mod tests {
   #[test]
   fn a_ref_in_a_detached_tree_searches_that_tree_alone() {
     let document = unsnapshotted(
-      r#"<XMath><XMTok xml:id="a">x</XMTok><XMApp><XMRef idref="a"/><XMRef idref="b"/><XMTok xml:id="b">y</XMTok></XMApp></XMath>"#,
+      r#"<XMath><XMTok xml:id="a">x</XMTok><XMApp><XMRef idref="a"/><XMRef idref="b"/><XMRef idref="c"/><XMTok xml:id="b">y</XMTok><XMTok>z</XMTok></XMApp></XMath>"#,
     );
     let _ids = document.index_ids();
-    let (refs, tokens) = (elements(&document, "XMRef"), elements(&document, "XMTok"));
-    assert_eq!(
-      resolved(&refs),
-      (tokens.iter().cloned().map(Some).collect(), 0)
-    );
+    let (refs, mut tokens) = (elements(&document, "XMRef"), elements(&document, "XMTok"));
+    let (a, b) = (Some(tokens[0].clone()), Some(tokens[1].clone()));
+    assert_eq!(resolved(&refs), (vec![a, b.clone(), None], 0));
     elements(&document, "XMApp").remove(0).unlink();
-    assert_eq!(resolved(&refs), (vec![None, Some(tokens[1].clone())], 0));
+    // An id the document never recorded, as a tree under construction holds them.
+    tokens[2].set_attribute("xml:id", "c").unwrap();
+    assert_eq!(resolved(&refs), (vec![None, b, Some(tokens[2].clone())], 0));
   }
 
   #[test]
