@@ -1438,7 +1438,8 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\OMX", None, font => { family => "cmex10" });
   RawTeX!(
     r"\font\tenln=line10 \font\tenlnw=linew10
-      \font\tencirc=lcircle10 \font\tencircw=lcirclew10\relax"
+      \font\tencirc=lcircle10 \font\tencircw=lcirclew10\relax
+      \let\@linefnt\tenln \let\@circlefnt\tencirc"
   );
 
   // Perl latex_constructs.pool.ltxml L2763-2782: robust (`\protect \X␣`). The `\DeclareTextSymbol`s

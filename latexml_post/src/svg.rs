@@ -331,6 +331,9 @@ impl SVG {
 
   fn convert_circle(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
     let mut attrs = self.copy_valid_attrs(node);
+    for geometry in ["x", "y"] {
+      attrs.remove(geometry); // SVG says `cx` and `cy` (epubcheck RSC-005)
+    }
     if let Some(x) = node.get_attribute("x") {
       attrs.insert("cx".to_string(), self.user_length(&x));
     }
@@ -346,6 +349,9 @@ impl SVG {
 
   fn convert_ellipse(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
     let mut attrs = self.copy_valid_attrs(node);
+    for geometry in ["x", "y"] {
+      attrs.remove(geometry); // SVG says `cx` and `cy` (epubcheck RSC-005)
+    }
     if let Some(x) = node.get_attribute("x") {
       attrs.insert("cx".to_string(), self.user_length(&x));
     }
@@ -465,8 +471,8 @@ impl SVG {
     if signs == [None, None] {
       return path;
     }
-    // pstricks states the head's length, 1.4 times its width by default (`arrowlength`); LaTeX's heads are its line
-    // fonts' glyphs, whose size by the line's width is pict2e.sty:78-80's.
+    // pstricks states the head's length, 1.4 times its width by default (`arrowlength`); LaTeX's heads are glyphs of
+    // the line font, whose width the head's line has (sect13.rs `\vector`); pict2e.sty:78-80 gives their size by it.
     let pt = self.engine_dpi / 72.27;
     let stated = node.get_attribute("arrowlength").map(|l| parse_dim(&l));
     let (length, width) = stated.map_or_else(
@@ -549,8 +555,10 @@ impl SVG {
       x, y, x1, y1, r, r, large_arc, x2, y2
     );
 
-    let attrs = self.copy_valid_attrs(node);
-    let mut all_attrs = attrs;
+    let mut all_attrs = self.copy_valid_attrs(node);
+    for geometry in ["x", "y", "r"] {
+      all_attrs.remove(geometry);
+    }
     all_attrs.insert("d".to_string(), d);
 
     Some(NodeData::Element {
