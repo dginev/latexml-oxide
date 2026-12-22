@@ -448,9 +448,9 @@ fn collect_files(dir: &Path, files: &mut Vec<PathBuf>) {
   }
 }
 
-/// The text content of `node` without its `ltx:indexmark`s (Perl Scan.pm `cleanNode`, then `textContent`); the
-/// serializer's indentation (blank text in element-only content) is not text.
-fn text_without_indexmarks(node: &libxml::tree::Node) -> String {
+/// The text content of a title without its `ltx:indexmark`s (Perl Scan.pm `cleanNode`, then `textContent`) and notes
+/// (KNOWN_PERL_ERRORS #1530); the serializer's indentation (blank text in element-only content) is not text.
+fn title_text(node: &libxml::tree::Node) -> String {
   use libxml::tree::NodeType;
   let is_text = |n: &libxml::tree::Node| {
     matches!(
@@ -470,8 +470,10 @@ fn text_without_indexmarks(node: &libxml::tree::Node) -> String {
       continue;
     }
     match current.get_type() {
-      Some(NodeType::ElementNode) if !name_is(&current, "indexmark") => {
-        text.push_str(&text_without_indexmarks(&current));
+      Some(NodeType::ElementNode)
+        if !name_is(&current, "indexmark") && !name_is(&current, "note") =>
+      {
+        text.push_str(&title_text(&current));
       },
       Some(NodeType::TextNode | NodeType::CDataSectionNode) => {
         text.push_str(&current.get_content());
@@ -510,7 +512,7 @@ pub fn prepare_source(core_xml: &str) -> Result<EpubSource, String> {
     .findnodes("/*/ltx:title", None)
     .ok()
     .and_then(|nodes| nodes.into_iter().next())
-    .map(|title| text_without_indexmarks(&title));
+    .map(|title| title_text(&title));
   let has_toc = xpath
     .findnodes(r#"//ltx:TOC[@lists="toc"]"#, None)
     .is_ok_and(|nodes| !nodes.is_empty());

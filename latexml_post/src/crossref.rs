@@ -103,10 +103,11 @@ fn value_text(doc: &PostDocument, val: &Value) -> String {
     Value::Xml(node) => title_text_content(doc, node),
     other => other.to_string(),
   };
-  // Perl `getTextContent`: `s/^\s+//; s/\s+$//; s/\s+/ /g`. `split_whitespace`
-  // does exactly this (drops leading/trailing runs, collapses interior runs).
-  raw.split_whitespace().collect::<Vec<_>>().join(" ")
+  collapsed(&raw)
 }
+
+/// Perl `getTextContent`'s `s/^\s+//; s/\s+$//; s/\s+/ /g`.
+fn collapsed(text: &str) -> String { text.split_whitespace().collect::<Vec<_>>().join(" ") }
 
 /// Build the child nodes of an `<ltx:ref>` from a stored value, as stored.
 ///
@@ -584,6 +585,8 @@ fn node_data_text(doc: &PostDocument, data: &[NodeData]) -> String {
     match datum {
       NodeData::Text(text) => out.push_str(text),
       NodeData::XmlNode(node) => out.push_str(&title_node_text(doc, node)),
+      // A note rebuilt to fill a `\ref` or `\\` inside it adds no text, as in [`title_node_text`].
+      NodeData::Element { tag, .. } if tag == "ltx:note" => {},
       NodeData::Element { tag, attributes, children } => {
         let attr = |key: &str| {
           attributes
@@ -1064,7 +1067,7 @@ impl CrossRef {
     if let Some(node) =
       doc.findnode("//ltx:title | //ltx:toctitle | //ltx:caption | //ltx:toccaption")
     {
-      let text = get_text_content_node(&node);
+      let text = collapsed(&title_node_text(doc, &node));
       if !text.is_empty() {
         return Some(text);
       }
@@ -3145,16 +3148,6 @@ fn relative_url(target: &str, base: &str) -> String {
   } else {
     result
   }
-}
-
-/// Get text content from an XML node, normalizing whitespace.
-///
-/// Port of `getTextContent`.
-fn get_text_content_node(node: &Node) -> String {
-  let text = node.get_content();
-  let trimmed = text.trim();
-  // Normalize whitespace
-  trimmed.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// A key-less bibref's phrases in the order its `show` names them (`phrase0` the last, as in [`bibcite_show_walk`]), or

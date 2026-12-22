@@ -4767,12 +4767,9 @@ mod title_pubnote_pollution {
   /// The HTML `<head><title>` (browser tab / SEO / bookmark text) must carry
   /// ONLY the title text — never any note content. Notes (`\thanks`, footnotes)
   /// and publication metadata (conference/DOI) are meant to display visually in
-  /// the body only. This holds by construction: the engine extracts every note
-  /// out of `\title{}` into sibling `<pubnote>` elements, so the core `<title>`
-  /// node — and the navigation title the head `<title>` derives from — are
-  /// clean. This guard locks that in against a regression that let note text
-  /// flow back into the head title (e.g. a template switched to a
-  /// note-including flatten, or notes re-parented under `<title>`).
+  /// the body only. A `\thanks` or `\footnote` leaves `\title{}` as a sibling
+  /// `<pubnote>`, which this guard locks in; for a note that stays in the title
+  /// see `a_note_inside_a_title_is_in_no_page_title_or_tooltip`.
   ///
   /// A `\thanks` INSIDE `\title{}` is the strongest case: it is a note that TeX
   /// nests within the title group, yet it must still be extracted and kept out
@@ -4830,6 +4827,74 @@ mod title_pubnote_pollution {
          (must be body-visual only);\n<title>={head_title:?}"
       );
     }
+  }
+
+  /// A note that stays inside its title (elsarticle's `\tnoteref`/`\tnotetext` pair, a `\footnote` in a `\section`),
+  /// with a `\ref` or a `\\` to fill in it or not, is in no page `<title>`, no link's tooltip and no EPUB
+  /// `dc:title`. Perl runs it onto the title: KNOWN_PERL_ERRORS #1530. Witnesses 1602.07277, 2512.05521, 1701.05822.
+  #[test]
+  fn a_note_inside_a_title_is_in_no_page_title_or_tooltip() {
+    let workdir = tempfile::tempdir().expect("tempdir");
+    let root = workdir.path();
+    let convert = |doc: &str, args: [&str; 2]| {
+      fs::write(root.join("doc.tex"), doc).unwrap();
+      let run = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+        .current_dir(root)
+        .args(args)
+        .arg("doc.tex")
+        .output()
+        .expect("run latexml_oxide");
+      let stderr = String::from_utf8_lossy(&run.stderr).into_owned();
+      assert!(
+        !stderr.contains("Error:") && !stderr.contains("Warning:"),
+        "{stderr}"
+      );
+    };
+    let html = |doc: &str| {
+      convert(doc, ["--format=html5", "--destination=out.html"]);
+      fs::read_to_string(root.join("out.html")).unwrap()
+    };
+    for (title_note, section_note) in [
+      ("Grant one.", "Second note."),
+      (
+        "Grant one, Section \\ref{b}.\\\\ A line.",
+        "Second note, Section \\ref{b}.",
+      ),
+    ] {
+      let doc = format!(
+        "\\documentclass{{elsarticle}}\\usepackage{{hyperref}}\\begin{{document}}\n\
+         \\begin{{frontmatter}}\\title{{My Title\\tnoteref{{t}}}}\\tnotetext[t]{{{title_note}}}\n\
+         \\author{{A. Author}}\\end{{frontmatter}}\n\
+         \\section{{Alpha\\protect\\footnote{{{section_note}}}}}\\label{{a}} See \\ref{{a}}.\n\
+         \\subsection{{Beta}}\\label{{b}} See \\ref{{b}}.\\end{{document}}\n"
+      );
+      let page = html(&doc);
+      assert!(page.contains("<title>My Title</title>"), "{page}");
+      let tooltips: Vec<&str> = page
+        .split(" title=\"")
+        .skip(1)
+        .filter_map(|rest| rest.split('"').next())
+        .collect();
+      let titles = ["1 Alpha ‣ My Title", "1.1 Beta ‣ 1 Alpha ‣ My Title"];
+      assert!(titles.iter().all(|t| tooltips.contains(t)), "{tooltips:?}");
+      assert!(!tooltips.iter().any(|t| t.contains("note")), "{tooltips:?}");
+      // The notes themselves stay on the page.
+      for note in ["Grant one", "Second note"] {
+        assert!(page.contains(note), "{note:?} lost\n{page}");
+      }
+      convert(&doc, ["--format=epub", "--destination=out.epub"]);
+      let epub = fs::File::open(root.join("out.epub")).unwrap();
+      let mut opf = String::new();
+      let mut archive = zip::ZipArchive::new(epub).expect("a zip container");
+      let mut member = archive.by_name("OPS/content.opf").unwrap();
+      std::io::Read::read_to_string(&mut member, &mut opf).unwrap();
+      assert!(opf.contains("<dc:title>My Title</dc:title>"), "{opf}");
+    }
+    // A page without a document title takes its first heading's, read the same way (Perl CrossRef.pm:811-812).
+    let page = html(
+      "\\documentclass{article}\\begin{document}\\section{Only\\protect\\footnote{Note.} $x^2$}Text.\\end{document}\n",
+    );
+    assert!(page.contains("<title>1 Only 𝑥²</title>"), "{page}");
   }
 
   /// arXiv/html_feedback#6888: a `\thanks` on the author / affiliation line of a

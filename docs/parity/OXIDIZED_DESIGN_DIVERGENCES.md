@@ -2960,11 +2960,10 @@ hover-popup on narrow viewports, promoted to always-visible right-margin
 marginalia on wide (`>= 96rem`, sized from the real available margin so it never
 overflows) — is `dginev/ar5iv-css#45`.
 
-The HTML `<head><title>` is clean of notes by construction, independent of this
-`<h1>` fix: the engine extracts every note out of `\title{}` into **sibling**
-`<pubnote>` elements (a `\thanks` nested in the title lands as a `role='thanks'`
-sibling), so the core `<title>` node — and the navigation title the head
-`<title>` derives from — carry only title text.
+The HTML `<head><title>` holds no note either, independent of this `<h1>` fix: a
+`\thanks` or `\footnote` in `\title{}` leaves it as a **sibling** `<pubnote>`, and
+a note that stays in the title (elsarticle's `\tnoteref`) is skipped where the
+title's text is read (KNOWN_PERL_ERRORS #1530).
 
 **Guards**: `cluster_cli::title_pubnote_pollution::title_h1_excludes_metadata_pubnotes_keeps_footnotes`
 (a `\lx@add@pubnote[role=conference/doi/note]` fixture: metadata not in the `<h1>`,
