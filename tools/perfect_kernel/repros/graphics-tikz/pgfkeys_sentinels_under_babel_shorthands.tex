@@ -1,0 +1,29 @@
+% babel's shorthands with tikz's babel library and pgfkeys' filtered families: the sentinels are only read by
+%   `\futurelet`, `\ifx` and as delimiters (pgfkeys.code.tex:323-361, pgfkeyslibraryfiltered.code.tex:138, :182), never
+%   expanded, so their self-referring bodies raise no `Error:recursion` and no loop (once worked round by primitives).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A1B2C3", a red box round "ä", an arrow, a red curve
+% engines: rust MAIN1431 0 errors, the curve black
+% expect:  0 errors; the node's box and the curve red
+% status:  RED (MAIN1431, the curve) -> GREEN (PGFPLOTCOLOR)
+% preload: ar5iv.sty
+% requires: pgfplots.sty ngerman.ldf tikzlibrarybabel.code.tex pgfkeyslibraryfiltered.code.tex
+% row:     errors 0
+% row:     has `A1B2C3`
+% row:     has `>ä</text></svg:foreignObject>`
+% row:     has `stroke="#FF0000"> <svg:path d="M 0 0 L `
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usetikzlibrary{babel}
+\usepgfkeyslibrary{filtered}
+\pgfkeys{/g/.is family,/g/f/.is family,/g/a/.code={A#1},/g/a/.belongs to family=/g/f,
+  /g/b/.code={B#1},/g/b/.belongs to family=/g/f,/g/c/.code={C#1}}
+\begin{document}
+\pgfqkeysactivatesinglefamilyandfilteroptions{/g/f}{/g}{a=1,b=2,c=3}
+\begin{tikzpicture}\node[draw,red] at (0,0) {"a};\draw[->] (0,0)--(1,1);\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=1,ymin=0,ymax=1]
+\addplot[red] coordinates {(0,0) (1,1)};
+\end{axis}\end{tikzpicture}
+\end{document}

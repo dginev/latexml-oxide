@@ -1,0 +1,25 @@
+% The two sentinels pgfkeys compares by `\ifx` keep pgf's definitions (pgfkeys.code.tex:363 `\pgfkeys@mainstop`, :367
+%   `\pgfkeysvaluerequired`): the `.value required` test under the `full or existing` handler config, and the error of a
+%   key no `.search also` path knows (`/tikz/.unknown`, tikz.code.tex:1653-1688).
+% witness: synthetic
+% oracle:  pdflatex 4 `!`: "The key '/v/x' requires a value" twice, "I do not know the key '/tikz/nosuchkey'" twice (the
+%          survey and the drawing of the plot)
+% engines: rust MAIN1431 1 error (one "requires a value")
+% expect:  4 errors, as pdflatex; the `red!50` plot is drawn #FF8080 (its arrow tip too)
+% status:  RED (MAIN1431) -> GREEN (PGFPLOTCOLOR)
+% preload: ar5iv.sty
+% requires: pgfplots.sty
+% row:     errors 4
+% row:     has `stroke="#FF8080"> <svg:path d="M 0 0 L `
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\begin{document}
+\pgfkeys{/v/x/.code={X#1},/v/x/.value required}
+\pgfkeys{/v/x}
+{\pgfkeys{/handler config/full or existing}\pgfkeys{/v/x}}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=1,ymin=0,ymax=1]
+\addplot[nosuchkey] coordinates {(0,0) (1,1)};
+\addplot[red!50,->] coordinates {(0,0) (1,1)};
+\end{axis}\end{tikzpicture}
+\end{document}
