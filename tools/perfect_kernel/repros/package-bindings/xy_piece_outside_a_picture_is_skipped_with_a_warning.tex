@@ -1,0 +1,20 @@
+% A piece of an xy drawing that stands outside any picture (its `\xy` was aborted) is skipped, and says so once with the
+%   words it loses, or none for a line (second paragraph); the third is the control, an empty piece, which loses nothing.
+% witness: 2501.02222 (the skip, when real xy rejected `\Qcircuit`'s matrix setup; it no longer reaches it)
+% oracle:  none for the driver's internal `\lx@xy@move@to`, written out here as no known source leaves one behind
+% engines: rust MAIN1455 loses "alpha beta" and the line with 0 errors and 0 warnings
+% expect:  0 errors, 2 warnings
+% status:  RED (MAIN1455) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     lacks `alpha`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}\makeatletter
+\textbf{A \lx@xy@move@to{3pt}{3pt}{alpha beta} B}
+
+\textbf{C \lx@xy@move@to{3pt}{3pt}{\hbox{\zerodot}} D}
+
+\textbf{E \lx@xy@move@to{3pt}{3pt}{} F}
+\end{document}

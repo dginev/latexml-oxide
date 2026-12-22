@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 /// Helper: convert dimension to px value
 /// Perl: $dim->pxValue  =>  (sp / 65536) * (DPI / 72.27)
-fn dim_to_px(d: Dimension) -> f64 {
+pub(super) fn dim_to_px(d: Dimension) -> f64 {
   let dpi = lookup_int("DPI");
   let dpi = if dpi > 0 { dpi as f64 } else { 100.0 };
   (d.value_of() as f64 / 65536.0) * (dpi / 72.27)
@@ -533,6 +533,7 @@ LoadDefinitions!({
       if svg_insertion_hopeless(document, "svg:g") {
         // Orphaned xy positioning op — skip wrapper AND content
         // (see svg_empty_element for witness/rationale).
+        xy_sty::warn_skipped(args.get(2).and_then(|content| content.as_ref()));
       } else {
         document.open_element("svg:g", Some(g_attrs), None)?;
         if let Some(Some(content)) = args.get(2) {

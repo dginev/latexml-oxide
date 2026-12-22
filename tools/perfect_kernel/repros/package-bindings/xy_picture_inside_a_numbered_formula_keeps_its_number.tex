@@ -1,0 +1,27 @@
+% A picture inside the picture of a `\label`led equation leaves the equation whole: its number, the letter after the
+%   inner picture and the references. Control: the same equation with one picture.
+% witness: 1008.0370 (101 errors, a Fatal), 1106.2128 (37 errors), math0201197 (6 errors)
+% oracle:  pdflatex 0 `!`: "x=p—qy (1)", "See (1).", "x=p—q (2)", "See (2)."
+% engines: rust MAIN1455 5 errors (`ltx:XMath`, `svg:g`, `svg:svg`, `ltx:picture` closed out of turn), y outside the
+%          picture; Perl 1 (`svg:g` isn't allowed), y in place
+% expect:  0 errors, 0 warnings; 3 pictures; y in the formula of the outer one, both references resolved
+% status:  RED (MAIN1455) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<picture `
+% row:     count 1 `labels="LABEL:e"`
+% row:     has `<ref labelref="LABEL:e"/>`
+% row:     has `text="[pq] * y"`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\begin{equation}\label{e}
+x=\xy (0,0)*{\vcenter{\xy (0,0)*{p};(10,0)*{q}**@{-}\endxy}y}\endxy
+\end{equation}
+See (\ref{e}).
+\begin{equation}\label{f}
+x=\xy (0,0)*{p};(10,0)*{q}**@{-}\endxy
+\end{equation}
+See (\ref{f}).
+\end{document}

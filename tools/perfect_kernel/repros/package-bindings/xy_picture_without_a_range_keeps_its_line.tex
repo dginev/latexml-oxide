@@ -1,0 +1,30 @@
+% An `\xy` that sets no range: what it holds stands at its place (within a line), not `\hsize` away: flat, nested, and
+%   in an `\xybox` drawn as a group (a circle, a frame).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`; "awb" and "azb" on their lines, circle and frame left of r (xy.tex:290-293 zeroes both ends)
+% engines: rust MAIN1455 and XYNESTr1 put `w` 477px above its line, MAIN1455 and XYNESTr2 the circle and the frame 477px
+%          to the right; Perl the circle too (`\lx@xy@svgnested`)
+% expect:  0 errors, 0 warnings; no drawing shifted by \hsize
+% status:  RED (MAIN1455, XYNESTr1, XYNESTr2) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `matrix(1 0 0 -1 -0 -477`
+% row:     lacks `matrix(1 0 0 1 477`
+% row:     count 1 `transform="matrix(1 0 0 -1 -0 0)">`
+% row:     count 1 `>w</svg:foreignObject>`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+a\xy\relax w\endxy b
+
+c\xy\endxy d
+
+\xy (0,0)*{a\xy\relax z\endxy b};(40,0)*{r}\endxy
+
+\xy (0,0)*\xybox{(0,0)\xycircle(5,5){}};(50,0)*{r}\endxy
+
+\xy (0,0)*\xybox{(0,0);(10,10)**\frm{.}};(50,0)*{r}\endxy
+
+$\xymatrix{P\ar[r]&*\xybox{(0,0)\xycircle(3,3){}}}$
+\end{document}

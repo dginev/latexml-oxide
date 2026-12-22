@@ -1,0 +1,33 @@
+% An `\xy…\endxy` in a formula, `\hbox` or `\vcenter` of another picture's object is set in that box: xy.tex's `\xy`
+%   makes an `\hbox`, nested or not. xy_sty.rs `\lx@xy@svgnested` draws a bare `svg:g`, which only an `svg:` element
+%   holds; elsewhere the picture is skipped without a message (`svg_insertion_hopeless`), and in a `\vcenter` the
+%   `svg:g` closes the formula around it. Control (first line): the picture alone in a formula.
+% witness: 1008.0370 (`\vcenter{\xy…\endxy}\;\;` in an arrow's label: 101 errors, a Fatal)
+% oracle:  pdflatex 0 `!`: every letter p, q, r, s, t, u below is set, u at its line's end
+% engines: rust MAIN1455 loses q, r, s and 0 errors for them, 5 errors for the `\vcenter`; Perl sets them all (1 error
+%          each: `svg:g` isn't allowed)
+% expect:  0 errors, 0 warnings; each nested picture an `ltx:picture` with its letter; u in the formula beside it
+% status:  RED (MAIN1455) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>p</XMTok>`
+% row:     has `>q</XMTok>`
+% row:     has `>r</XMTok>`
+% row:     has `>s</XMTok>`
+% row:     has `>t</XMTok>`
+% row:     has `>u</XMTok>`
+% row:     count 9 `<picture `
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\vcenter{\xy (0,0)*{p}\endxy}$
+
+\xy (0,0)*{\xy (0,0)*{q}\endxy} \endxy
+
+\xy (0,0)*{\hbox{\xy (0,0)*{r}\endxy}} \endxy
+
+\xy (0,0)*{\vcenter{\hbox{\xy (0,0)*{s}\endxy}}} \endxy
+
+$\xy (0,0)*{\vcenter{\xy (0,0)*{t}\endxy}u} \endxy$
+\end{document}

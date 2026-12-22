@@ -1,0 +1,32 @@
+% An `\xy…\endxy` in an arrow's label, a `\txt` or an `\xygraph` node is set in that box, beside the text there; the
+%   second line of each pair is the control, the same drawing without the inner picture.
+% witness: 1008.0370, 1106.2128 (labels); 1512.07892, 1703.10793, 2501.02222 (Qcircuit's `\targ`, `\meter`: entries)
+% oracle:  pdflatex 0 `!`: "a p q r", "b d", "e f g words more h", "words i", "s t u", "v w"
+% engines: rust MAIN1455 0 errors, p q f g s t and their lines lost without a message; Perl keeps the letters, 3 errors (`svg:g` isn't allowed)
+% expect:  0 errors, 0 warnings; 9 pictures, the inner ones holding p–q, f–g and s–t
+% status:  RED (MAIN1455) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>p</XMTok>`
+% row:     has `>q</XMTok>`
+% row:     has `>f</XMTok>`
+% row:     has `>g</XMTok>`
+% row:     has `>s</XMTok>`
+% row:     has `>t</XMTok>`
+% row:     count 9 `<picture `
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\xymatrix@C=8pc{a\ar[r]^{\xy (0,0)*{p};(10,0)*{q}**@{-}\endxy} & r}$
+
+$\xymatrix@C=8pc{b\ar[r]^{c} & d}$
+
+$\xymatrix{\txt{words \xy (0,0)*{f};(10,0)*{g}**@{-}\endxy\ more}\ar[r] & h}$
+
+$\xymatrix{\txt{words}\ar[r] & i}$
+
+\xygraph{ []{\xy (0,0)*{s};(10,0)*{t}**@{-}\endxy} : [rr] u }
+
+\xygraph{ []{v} : [rr] w }
+\end{document}
