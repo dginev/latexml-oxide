@@ -311,6 +311,13 @@ the real macro does, then parse the typed value from it in an isolated mouth und
 policy (56jr's ArgumentTails, generalized); only primitive bindings scan live. Risk MED–HIGH for (b);
 start where (a) finds the most mass.
 
+**Whole classes (advisor, 2026-12-22).** The same claim at file scale: the standard-class bindings re-derive `size1X.clo`'s
+numbers in Rust (about 550 lines in `latex_constructs/mod.rs`), and article.cls:113 simply inputs the file. Verified: the
+real size file, read in a group with its page registers copied out, gives pdflatex's values at 10, 11 and 12pt and moves no
+XML. So v0.8.1 reads the file for the registers (row PAGEREGS); whether its definitions then stand (DOCPTSIZE, v0.8.2) is
+DG's to rule. Reading the whole class file over the binding costs a changed figure tag and 35 to 437 Info lines per paper,
+and stays a per-family question (K22).
+
 ## 8. The horizontal list is not represented
 
 **TeX model.** Horizontal mode builds a list of typed items — characters, glue (inter-word space
@@ -380,6 +387,10 @@ Only `\framebox[w]` is shared with Perl, and Perl prints an object address as th
 **Evidence.** The side finding of 56kf, RED repro `boxes-groups/box_dimensions_measured.tex` (SYNC_STATUS). The effect shows as geometry fidelity: `\settowidth`, SVG and picture sizes, scaled boxes inside boxes. It rarely shows as `Error:` lines, except where code divides by a measured size (the bfhsciposter `\rule` precedent).
 
 **Status.** K18 (KERNEL_CAPABILITIES) holds it: step 1 56kj, `\height` binding 56kl, width leak 58b.
+
+**Order (advisor, 2026-12-22).** No common box type before DOCPTSIZE: a mechanical port of Perl's partial sizes regressed
+once, and every measured golden would move twice. Until then RAISEWD keeps one accessor for assigned `\wd`/`\ht`/`\dp`, and
+ROWSTEP calls the interline rule of tex.web §679 where it already stands (`common/font.rs`) instead of summing rows again.
 
 ## 12. A math reading is chosen by enumeration order where the ranking gives up
 

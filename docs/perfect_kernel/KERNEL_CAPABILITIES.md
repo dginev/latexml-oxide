@@ -414,6 +414,8 @@ feed K14. **Class guard:** the report flags the known cases (arydshln's `\hdashl
 - Stage 2: `audit_package`/`real_views` (`audit.rs`), the `binding_audit` bin, `tools/perfect_kernel/binding_conformance.sh` + `binding_conformance_rank.py` (guards `binding_conformance::{the_walker_follows_tex_through_body_assignments, the_walker_reads_what_real_bodies_hand_on, a_package_audit_reads_both_sides}`). Run 57h: 612 bindings, 611 audited (ajmacros' raw load never finishes, DIFFICULT_CASES §D9); 74,250 public macros; HIGH 2,119 / MED 5,704 / LOW 16,858; 60 complete HIGH findings → landed/verified 57i, 57j, 57ah, 57aj (SYNC_STATUS).
 - Known walker limits: continuations handed to expl3 conditionals (`\IfBooleanTF`, `\autoref`), run-time `\futurelet` peeks (amsmath `\FN@`), a group opened before the reader (soul `\caps`), context-bound definitions (`\aligned`), real sides reaching LaTeXML definitions (eufrak `\mathfrak`); expandable-ltcmd defaults not read.
 - Stage 3 (environments' `\endX`, classes, the allowlist): DEFERRED (re-steer 2026-10-01).
+- Values (2026-12-22): a standing comparison of each class's registers with pdflatex's found SETSIZE and PAGEREGS before a
+  paper did. It needs pdflatex, so it stays a tool outside the test suite; it wants an allowlist.
 - Validation: re-applying pre-56jx `Let!("\\hdashline","\\hline")` gives OPT_MISSING; a `\@makebox` without enter_horizontal (pre-56kb) gives PROLOGUE_ENTERH_MISSING; HEAD flags neither.
 
 ## K14 — Two-phase typed parameters
