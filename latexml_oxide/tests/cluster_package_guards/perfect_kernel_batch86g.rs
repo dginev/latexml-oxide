@@ -416,4 +416,15 @@ fn continued_titlepage_keeps_the_title_displayed() {
     "{html}"
   );
   assert!(html.contains("ltx_titlepage_continued"), "{html}");
+  // A title set by hand (no `\title`) keeps its place before the author block, printed once.
+  let (log, html) = convert_html(repro!(
+    "hand_set_title_before_the_author_block_is_displayed.tex"
+  ));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  let body = &html[html.find("<body").expect("a body")..];
+  assert_eq!(body.matches("The Hand Set Title").count(), 1, "{body}");
+  assert!(
+    body.find("The Hand Set Title") < body.find("Ann Author"),
+    "{body}"
+  );
 }

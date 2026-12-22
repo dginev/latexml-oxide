@@ -1136,7 +1136,15 @@ pub fn place_frontmatter(
       // insertion point inside the renamed `block` (`Error:malformed:ltx:document` at
       // `\end{document}`; serbian-def-cyr/proba).
       close_auto_closable_to_root(document, &root)?;
-      titlepage = Some(wrap_as_titlepage(document, &root, &kids[i..end])?);
+      // A `<title>` ahead of the cover is printed there: the cover continues it, and does not stand for it.
+      let titled = kids[..i]
+        .iter()
+        .any(|k| document::get_node_qname(k) == pin_static("ltx:title"));
+      titlepage = Some(if titled {
+        wrap_as_continued_titlepage(document, &root, &kids[i..end])?
+      } else {
+        wrap_as_titlepage(document, &root, &kids[i..end])?
+      });
     }
   }
   // Nothing queued (or the abstract-only deferral): `insert_frontmatter` keeps its

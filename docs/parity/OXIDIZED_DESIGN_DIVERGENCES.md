@@ -6835,7 +6835,8 @@ after a page break or stranded after the body. **TeX.** article.cls:236-252 `\@m
 - *Title-page layout*: an abstract-only fallback wraps the layout as `<titlepage>` (formerly #246); a `{titlepage}` built
   after body content is a layout paragraph, or unwrapped around the floats it holds (`field_ink.rs:22
   demote_stranded_titlepage`; formerly #257; #1146); a hand-typeset
-  title duplicating `\title{}` is dropped (`titlepage_layout.rs`; formerly #146).
+  title duplicating `\title{}` is dropped (`titlepage_layout.rs`; formerly #146); one promoted to `<title>` stays displayed,
+  the author block after it a continued `<titlepage>`, and a second print of it after the abstract is kept.
 - *Field ink*: `field_ink.rs:824 lift_marked_field_ink`, `:940 settle_field_marks` (formerly #715).
 - *Bodies*: a table of contents inside a frontmatter container goes after it (formerly #753); a body left open at
   `\end{document}` ends there (formerly #754); a heading inside an abstract ends it (formerly #755).

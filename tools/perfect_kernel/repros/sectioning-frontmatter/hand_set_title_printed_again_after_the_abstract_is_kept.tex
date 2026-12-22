@@ -1,0 +1,21 @@
+% A title set by hand before `{abstract}` is the document's `<title>`; the same title printed again on the next page, with or
+% without an author block between, is the author's own ink and stays.
+% oracle:  pdflatex 0 errors: "The Hand Title Ann Author Abstract Abstract words." / "The Hand Title First body words. 1 Intro Text."
+% engines: rust 0.8.0 and 927e5e940f1 print one of the two (with an author block the page shows the second alone).
+% expect:  0 errors, 0 warnings; the title twice.
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `The Hand Title`
+% row:     has `The Hand Title</text></title>`
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+\begin{center}{\LARGE The Hand Title}\end{center}
+\begin{center}Ann Author\end{center}
+\begin{abstract}Abstract words.\end{abstract}
+\newpage
+\begin{center}{\LARGE The Hand Title}\end{center}
+First body words.
+\section{Intro}
+Text.
+\end{document}
