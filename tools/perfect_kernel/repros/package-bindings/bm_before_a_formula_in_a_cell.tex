@@ -1,0 +1,20 @@
+% witness: 2411.00711, 1903.00752, 2605.19157
+% oracle:  pdflatex 0 errors: A in CMSY10 and B in CMMI10, both medium: bm takes the lone $ and puts it back
+% engines: rust MAIN1456 errs (\lx@bm@bold: Attempt to close a group that switched to mode math)
+% expect:  the table closes at its \end; A and B are formulas, not bold
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<Math `
+% row:     has `<XMTok font="caligraphic" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="italic" fontsize="173%" role="UNKNOWN">B</XMTok>`
+% row:     has `<p>after.</p>`
+\documentclass{article}
+\usepackage{amsmath,bm}
+\begin{document}
+\begin{tabular}{cc}
+\textbf{\boldsymbol$\mathcal{A}$} & c\\
+{\LARGE\bm $B$} & e
+\end{tabular}
+
+after.
+\end{document}

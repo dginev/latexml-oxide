@@ -1,0 +1,27 @@
+% witness: synthetic (a macro that holds a formula with `\ensuremath` in it, under `\bm` in a title, a caption, a cell, a note)
+% oracle:  pdflatex 0 errors: Z, the arrow, b and y in CMMIB10/CMBSY10 in all places, the words around them medium (bold in the title)
+% engines: rust MAIN1457 E13 W14; BMDOLLAR round 0 E35 W22: the macro was expanded in text mode, `\ensuremath{Z}` became `$Z$` inside its `$…$`
+% row:     errors 0
+% row:     warnings 0
+% row:     count 0 `mode="display"`
+% row:     has `</Math> s1.</title>`
+% row:     has `</Math> s2.</caption>`
+% row:     has `</Math> s3.</note>`
+% row:     has `</Math> s4.</td>`
+% row:     lacks `font="italic"`
+\documentclass{article}
+\usepackage{bm}
+\newcommand\Z{\ensuremath{Z}}
+\newcommand\m{$\Z\to b$}
+\begin{document}
+\section{A \bm{\m} and \bm{\m $y}$ s1.}
+
+\begin{figure}F\caption{B \bm\m\ and \bm{\m $y}$ s2.}\end{figure}
+
+C\footnote{D \bm{\m} and \bm{\m $y}$ s3.}.
+
+\begin{tabular}{ll}
+\bm{\m} & E \bm{\m $y}$ s4.\\
+\bm\m & g
+\end{tabular}
+\end{document}

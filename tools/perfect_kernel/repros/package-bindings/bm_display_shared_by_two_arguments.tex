@@ -1,0 +1,19 @@
+% witness: synthetic (2205.07853's shape in a display; `$$` where no display can open)
+% oracle:  pdflatex 0 errors, 1 page: the display x + y, x and y in CMMIB10, + in CMR10; "B w b.", w the text font (an empty formula on
+%          each side of it, tex.web §1138: `\mbox` allows no display)
+% engines: rust MAIN1457 4 errors (\lx@bm@bold: Attempt to close a group that switched to mode display_math), y in the text, all bold behind
+% expect:  one display, y in it; the \mbox holds the word w
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<Math `
+% row:     has `<Math mode="display" tex="\bm{x}+\bm{y}" text="x + y"`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">y</XMTok>`
+% row:     has `<p>B w b.</p>`
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+A \bm{$$x}+\bm{y$$} b.
+
+B \mbox{\bm $$w$$} b.
+\end{document}

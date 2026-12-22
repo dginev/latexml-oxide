@@ -1,0 +1,13 @@
+% witness: 1904.03174 (converts today); the other shapes of \bm and \boldmath
+% oracle:  pdflatex 0 errors: u bold (\boldmath), q bold (\bm in math)
+% engines: rust MAIN1453 as TeX; perl the same
+% expect:  green today, stays green: \boldmath and \bm inside a formula embolden
+% row:     errors 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">u</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">q</XMTok>`
+% status:  GREEN (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+{\boldmath $u$} and $\bm{q}$.
+\end{document}

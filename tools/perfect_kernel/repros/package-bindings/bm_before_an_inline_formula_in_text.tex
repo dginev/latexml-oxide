@@ -1,0 +1,19 @@
+% witness: 1908.03442, 1707.02293, 1702.02561, 2005.00555, 2503.16416, astro-ph0402545, 1511.00539, 2501.01669
+% oracle:  pdflatex 0 errors: "A x end. B y+z end.", x and y+z in math italic, not bold (bm.sty puts the lone $ it took
+%          as its argument back)
+% engines: rust MAIN1453 4 errors (\lx@bm@bold: Attempt to close a group that switched to mode math ...), no formula,
+%          the
+%          rest of the paragraph bold; perl 7 errors
+% expect:  0 errors, 0 warnings; two formulas, " end." outside any bold
+% row:     errors 0
+% row:     has `text="x"`
+% row:     has `text="y + z"`
+% row:     lacks `font="bold`
+% status:  RED (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+A \mbox{\bm $x$} end.
+
+B \bm $y+z$ end.
+\end{document}

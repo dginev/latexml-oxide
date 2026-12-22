@@ -2022,16 +2022,31 @@ pub fn display_bound_vertical() -> bool {
   ) {
     return true;
   }
-  for frame in 0..undo_depth() {
-    if is_value_bound("BOUND_MODE", Some(frame)) {
-      return is_value_bound(DISPLAY_BOUND, Some(frame))
-        && matches!(
-          value_in_frame(DISPLAY_BOUND, frame),
-          Some(Stored::Bool(true))
-        );
-    }
-  }
-  false
+  mode_binding_frame(0).is_some_and(binds_display)
+}
+
+/// [`display_bound_vertical`] once the formula being read has ended: asked of the mode around it.
+pub fn display_bound_vertical_outside_formula() -> bool {
+  let around = mode_binding_frame(0).and_then(|formula| mode_binding_frame(formula + 1));
+  around.is_some_and(|frame| {
+    binds_display(frame)
+      || matches!(value_in_frame("BOUND_MODE", frame),
+        Some(Stored::String(mode)) if arena::with(mode, |mode| mode.ends_with("vertical")))
+  })
+}
+
+/// The innermost stack frame from `first` outwards that binds `BOUND_MODE`.
+fn mode_binding_frame(first: usize) -> Option<usize> {
+  (first..undo_depth()).find(|&frame| is_value_bound("BOUND_MODE", Some(frame)))
+}
+
+/// Whether the mode-less environment whose frame is `frame` was begun in vertical mode ([`DISPLAY_BOUND`]).
+fn binds_display(frame: usize) -> bool {
+  is_value_bound(DISPLAY_BOUND, Some(frame))
+    && matches!(
+      value_in_frame(DISPLAY_BOUND, frame),
+      Some(Stored::Bool(true))
+    )
 }
 
 /// Begin processing in `mode`; one of "text", "display-math" or "inline-math".

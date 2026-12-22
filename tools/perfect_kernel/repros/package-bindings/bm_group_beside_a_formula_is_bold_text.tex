@@ -1,0 +1,22 @@
+% witness: synthetic (`\bm{{word} $x}$`, `\bm{}`)
+% oracle:  pdflatex 0 errors, 1 page: word, and and w in CMBX10, x, y and z in CMMIB10, "c." medium (`\bm@gr@@p`, bm.sty:254-259:
+%          a group outside math is `\bfseries\boldmath`); \bm{} prints nothing
+% engines: rust MAIN1457 1 error, 4 warnings, " c." bold, the letters medium
+% expect:  the groups are bold text, their formulas and those beside them bold math
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<text font="bold">word<Math mode="inline" tex="\bm{x}" text="x" xml:id="p1.m1"> <XMath> <XMTok font="bold italic" role="UNKNOWN">x</XMTok> </XMath> </Math></text> c.</p>`
+% row:     count 1 `<text font="bold">and <Math mode="inline" tex="y" text="y" xml:id="p2.m1"> <XMath> <XMTok font="bold italic" role="UNKNOWN">y</XMTok> </XMath> </Math></text> c.</p>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">z</XMTok> </XMApp> </XMath> </Math><text font="bold">w</text> c.</p>`
+% row:     has `<p>D c.</p>`
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+A \bm{{word} $x}$ c.
+
+B \bm{{and $y$}} c.
+
+C $u\bm{z$ {w}} c.
+
+D \bm{}c.
+\end{document}

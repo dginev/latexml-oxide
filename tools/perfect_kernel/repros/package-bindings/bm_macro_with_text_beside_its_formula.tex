@@ -1,0 +1,22 @@
+% witness: synthetic (`\newcommand\p{$p$-value}`, `\bm{\p}`); invalid on purpose
+% oracle:  pdflatex 6 errors, "Missing $ inserted" (`-value` is set in math); a macro whose words stand in braces has none
+% engines: rust MAIN1457 E1 W5; BMDOLLAR round 0 W1: none where the argument is balanced without a look into the macro
+% row:     errors 0
+% row:     warnings 3
+% row:     has `<text font="bold">-value</text> a1.`
+% row:     has `a2.`
+% row:     has `a3.`
+% row:     has `a4.`
+\documentclass{article}
+\usepackage{bm}
+\newcommand\p{$p$-value}
+\newcommand\q{$p$ {value}}
+\begin{document}
+A \bm{\p} a1.
+
+B \bm\p\ a2.
+
+C \bm{\p\ $z}$ a3.
+
+D \bm{\q} a4.
+\end{document}

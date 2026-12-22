@@ -1,0 +1,12 @@
+% witness: 0712.1463 (`\def\bm{{\mathbf m}}` before the class: 56 Errors, one per use, the letter gone)
+% oracle:  pdflatex 0 errors: revtex4.cls:6032 `\@ifxundefined\bm{\let\bm\REV@bm}{}`
+% engines: rust MAIN1457 and BMDOLLAR round 0 E1 W2
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="m + a"`
+% row:     has `a1.`
+\def\bm{{\mathbf m}}
+\documentclass{revtex4}
+\begin{document}
+$\bm+a$ and $\bm$ and $|\bm|$ a1.
+\end{document}

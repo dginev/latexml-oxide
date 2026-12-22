@@ -2,6 +2,8 @@ use latexml_core::state::BRACED_ARGUMENT_TYPES;
 
 use crate::prelude::*;
 
+mod formulas;
+
 /// bm.sty's `\bm@define` (:307-316) `\xdef`s `\<name>` from its body, so a body that names
 /// `\<name>` itself (`\DeclareBoldMathCommand{\nabla}{\nabla}`) makes it bold over its meaning
 /// at that moment. Our body stays unexpanded, so that meaning is saved globally under a name of
@@ -162,13 +164,27 @@ fn take_optional(tokens: &[Token], i: usize) -> Option<usize> {
   None
 }
 
+/// The index after what `parameter` reads from `tokens[i]`, or `None` when it is missing or its kind does not tell: a
+/// [`BRACED_ARGUMENT_TYPES`] parameter takes an argument, an optional one its `[…]` when present.
+fn parameter_end(tokens: &[Token], i: usize, parameter: &Parameter) -> Option<usize> {
+  let name = to_string(parameter.name);
+  if parameter.novalue {
+    Some(i)
+  } else if BRACED_ARGUMENT_TYPES.contains(&name.as_str()) {
+    take_argument(tokens, i)
+  } else if parameter.optional && name != "OptionalMatch" {
+    take_optional(tokens, i)
+  } else {
+    None
+  }
+}
+
 /// The argument of a script at `run[i]` and the index after it, or `None` when it cannot be told without expanding
 /// it. A braced group gives its content. bm.sty expands the argument as it scans it (`\bm@expand`, with `\protect`
 /// `\let` to `\@empty`, bm.sty:166-167, 286-287), so a command's own arguments go with it: a control sequence
-/// takes as many arguments as its definition has parameters (`\mathrm{L}`, `\text{L}`, `\frac{1}{2}`: a
-/// [`BRACED_ARGUMENT_TYPES`] parameter takes an argument, an optional one its `[…]` when present). An undefined
-/// command, `\bgroup`, a parameter of any other kind, or a parameterless macro before a `{` (whose expansion may
-/// take it, like a robust command's `\protect\cs␣`) cannot be told.
+/// takes as many arguments as its definition has parameters (`\mathrm{L}`, `\text{L}`, `\frac{1}{2}`:
+/// [`parameter_end`]). An undefined command, `\bgroup`, a parameter of any other kind, or a parameterless macro before
+/// a `{` (whose expansion may take it, like a robust command's `\protect\cs␣`) cannot be told.
 fn script_argument(run: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
   let i = skip_blanks(run, i);
   let first = *run.get(i)?;
@@ -196,17 +212,7 @@ fn script_argument(run: &[Token], i: usize) -> Option<(Vec<Token>, usize)> {
         },
         Some(parameters) => {
           for parameter in parameters.get_parameters() {
-            if parameter.novalue {
-              continue;
-            }
-            let name = to_string(parameter.name);
-            end = if BRACED_ARGUMENT_TYPES.contains(&name.as_str()) {
-              take_argument(run, end)?
-            } else if parameter.optional && name != "OptionalMatch" {
-              take_optional(run, end)?
-            } else {
-              return None;
-            };
+            end = parameter_end(run, end, parameter)?;
           }
         },
       }
@@ -348,8 +354,48 @@ fn delimiters_pair_up(commands: &[Token]) -> bool {
 /// keeps its scripts and primes (`\bm{\left(A+B\right)^\mathsf{T}}`, `\bm{x \left( y \right)_\text{L}}`). For a
 /// [`BoldArgument::Grouped`] command the split comes with a Warning: TeX's box ends the `\left` there.
 /// OXIDIZED_DESIGN #544.
-pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> Tokens {
+///
+/// An argument used in text, or holding a `$` or `\)` that ends the formula around `\bm`, is cut at its math shifts first
+/// (`formulas.rs`): 1703.07370, 2005.00555, 1912.10646, 2006.02231, 2206.02345, 1903.00752, 2205.07853, 2206.06385,
+/// 2104.06381, 2307.02133, 2411.00711, 2512.16723, 2602.11601, 2512.04675, 2605.19157, 2506.20975, 1908.03442,
+/// 1707.02293, 1702.02561, 2503.16416, astro-ph0402545, 1511.00539, 2501.01669.
+pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> Result<Tokens> {
   let tokens = arg.unlist();
+  if argument == BoldArgument::Scanned
+    && (!lookup_bool("IN_MATH") || formulas::holds_shift(&tokens))
+  {
+    return Ok(Tokens::new(formulas::bold_pieces(cs, bold, tokens)?));
+  }
+  // Perl's `requireMath` on `cs` (Package.pm:1069-1073), the warning naming `cs`.
+  requireMath!(cs);
+  let in_math = lookup_bool("IN_MATH");
+  Ok(Tokens::new(bold_formula(
+    cs, bold, tokens, argument, in_math,
+  )))
+}
+
+/// Takes a script that ends `tokens`. bm.sty's `\bm` emits it as it stands (`\let_\relax` in `\bm@general`,
+/// bm.sty:162-217), so its argument is what follows `\bm`'s closing brace: `\bm{G_}{(10)}` is a bold `G` subscripted by
+/// `(10)`, `M\bm_{max}` is `M_{max}` (arXiv 2010.13108, 1708.01493).
+fn take_final_script(tokens: &mut Vec<Token>) -> Option<Token> {
+  let last = tokens
+    .iter()
+    .rposition(|t| t.get_catcode() != Catcode::SPACE)?;
+  let script = tokens[last];
+  is_script(&script).then(|| {
+    tokens.truncate(last);
+    script
+  })
+}
+
+/// [`bold_math`] on an argument that lies in one formula.
+fn bold_formula(
+  cs: &str,
+  bold: Token,
+  tokens: Vec<Token>,
+  argument: BoldArgument,
+  in_math: bool,
+) -> Vec<Token> {
   let mut depth = 0usize;
   let at_top_level = |depth: &mut usize, token: &Token| {
     match token.get_catcode() {
@@ -359,44 +405,6 @@ pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> 
     }
     *depth == 0 && is_left_right(token)
   };
-  let in_math = lookup_bool("IN_MATH");
-  // Perl's `requireMath` on `cs` (Package.pm:1069-1073), the warning naming `cs`.
-  requireMath!(cs);
-  // bm.sty's `\bm` emits a math shift at the level `\bm` is used at (`\bm@add{#1}`, bm.sty:281), where it ends the
-  // enclosing formula and the next begins one: the argument is set as bold runs between its top-level `$`s, which stand
-  // between them (bm's `\boldsymbol{e^+e^-$$\rightarrow$$J/\psi}`, 2506.20975: three formulas; rc_struct6 row 9;
-  // `\bm{\hat{m}$}` ends the formula after the bold m). Guard `perfect_kernel_batch73b::dollar_in_boldsymbol_is_text`.
-  if argument == BoldArgument::Scanned && in_math {
-    let mut level = 0usize;
-    let shifts: Vec<usize> = tokens
-      .iter()
-      .enumerate()
-      .filter_map(|(at, token)| {
-        match token.get_catcode() {
-          Catcode::BEGIN => level += 1,
-          Catcode::END => level = level.saturating_sub(1),
-          Catcode::MATH if level == 0 => return Some(at),
-          _ => {},
-        }
-        None
-      })
-      .collect();
-    if !shifts.is_empty() {
-      let mut out = Vec::new();
-      let mut from = 0;
-      for at in shifts.into_iter().chain(std::iter::once(tokens.len())) {
-        let segment = &tokens[from..at];
-        if skip_blanks(segment, 0) < segment.len() {
-          out.extend(bold_math(cs, bold, Tokens::new(segment.to_vec()), argument).unlist());
-        }
-        if let Some(&shift) = tokens.get(at) {
-          out.push(shift);
-        }
-        from = at + 1;
-      }
-      return Tokens::new(out);
-    }
-  }
   let commands: Vec<Token> = tokens
     .iter()
     .filter(|t| at_top_level(&mut depth, t))
@@ -408,22 +416,14 @@ pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> 
   let split = in_math && !commands.is_empty() && !delimiters_pair_up(&commands);
   if !split {
     let mut tokens = tokens;
-    // bm.sty's `\bm` emits a script ending its argument as it stands (`\let_\relax` in `\bm@general`,
-    // bm.sty:162-217), so it takes its argument from after `\bm`'s closing brace: `\bm{G_}{(10)}` is a bold `G`
-    // subscripted by `(10)`, `M\bm_{max}` is `M_{max}` (arXiv 2010.13108, 1708.01493). Here the script follows the
-    // bounded `bold`, as `bold_run` leaves it on the split path; in the group it would read the `}` ("Missing
-    // sub/superscript argument"). A boxed or grouped command ([`BoldArgument::Grouped`]) keeps TeX's error, its box
-    // ending there.
-    let mut script = None;
-    if argument == BoldArgument::Scanned
-      && let Some(last) = tokens
-        .iter()
-        .rposition(|t| t.get_catcode() != Catcode::SPACE)
-      && is_script(&tokens[last])
-    {
-      script = Some(tokens[last]);
-      tokens.truncate(last);
-    }
+    // The script follows the bounded `bold`, as `bold_run` leaves it on the split path; in the group it would read the
+    // `}` ("Missing sub/superscript argument"). A boxed or grouped command ([`BoldArgument::Grouped`]) keeps TeX's
+    // error, its box ending there.
+    let script = if argument == BoldArgument::Scanned {
+      take_final_script(&mut tokens)
+    } else {
+      None
+    };
     let mut out = Vec::new();
     // `\bm_`: the script alone, attaching to what precedes `\bm` as in TeX.
     if script.is_none() || skip_blanks(&tokens, 0) < tokens.len() {
@@ -439,7 +439,7 @@ pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> 
       out.push(T_END!());
     }
     out.extend(script);
-    return Tokens::new(out);
+    return out;
   }
   if argument == BoldArgument::Grouped {
     Warn!(
@@ -489,7 +489,7 @@ pub fn bold_math(cs: &str, bold: Token, arg: Tokens, argument: BoldArgument) -> 
     out.push(T_CS!("\\lx@bm@delimiter"));
   }
   bold_run(&mut out, cs, bold, std::mem::take(&mut run));
-  Tokens::new(out)
+  out
 }
 
 /// `\lx@bm@delimiter`: the delimiter `\left`, `\middle` or `\right` just emitted — the current node's last element,
@@ -525,7 +525,7 @@ pub fn define_bold_delimiter() -> Result<()> {
 pub fn define_grouped_bm() -> Result<()> {
   DefConstructor!("\\lx@bm@bold{}", "#1", bounded => true, font => { forcebold => true }, alias => "\\bm");
   DefMacro!("\\bm{}", sub[(arg)] {
-    Ok(bold_math("\\bm", T_CS!("\\lx@bm@bold"), arg, BoldArgument::Grouped))
+    bold_math("\\bm", T_CS!("\\lx@bm@bold"), arg, BoldArgument::Grouped)
   }, protected => true);
   define_bold_delimiter()
 }
@@ -539,9 +539,14 @@ LoadDefinitions!({
   DefConstructor!("\\lx@bm@bold{}", "#1", bounded => true, font => { forcebold => true }, alias => "\\bm");
   // bm.sty:219-221 `\DeclareRobustCommand\bm`: unexpandable in an `\edef`.
   DefMacro!("\\bm{}", sub[(arg)] {
-    Ok(bold_math("\\bm", T_CS!("\\lx@bm@bold"), arg, BoldArgument::Scanned))
+    bold_math("\\bm", T_CS!("\\lx@bm@bold"), arg, BoldArgument::Scanned)
   }, protected => true);
   define_bold_delimiter()?;
+  // `\boldmath` in what `\bm` makes of text (`formulas.rs`), not shown in a formula's `tex=` (`$a\text{\bm{x}}$`).
+  DefPrimitive!("\\lx@bm@boldmath", sub[()] {
+    invoke_token(&T_CS!("\\boldmath"))?;
+    Ok(Vec::new())
+  });
   // bm.sty:229 `\def\bmdefine{\DeclareBoldMathCommand[bold]}`, whose `\bm@define` (:307-316)
   // `\xdef`s the command: global, and overwriting one already defined. Perl's `\newcommand`
   // (bm.sty.ltxml:22) kept a `\bmdefine` inside a group local and refused an existing name.

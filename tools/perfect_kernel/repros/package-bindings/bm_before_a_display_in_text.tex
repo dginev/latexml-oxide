@@ -1,0 +1,14 @@
+% witness: 1908.03442 (its neighbour: a double $ after \bm)
+% oracle:  pdflatex 0 errors: "C", the display w, "end."
+% engines: rust MAIN1453 1 error (\lx@bm@bold: Attempt to close a group that switched to mode math), all of it bold;
+%          perl 5 errors
+% expect:  0 errors, 0 warnings; w is a display, no bold
+% row:     errors 0
+% row:     count 1 `<Math mode="display"`
+% row:     lacks `font="bold`
+% status:  RED (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+C \bm $$w$$ end.
+\end{document}

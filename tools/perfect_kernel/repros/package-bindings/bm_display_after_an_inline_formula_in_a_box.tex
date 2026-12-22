@@ -1,0 +1,22 @@
+% witness: synthetic (`$\mbox{$\bm{x$ $$y$$ $z}$}$`: the mode around the formula decides, tex.web 1138); the box is invalid on purpose
+% oracle:  pdflatex: y in a display in the item, the parbox and after a display; in the \mbox `$$` is an empty formula and y outside
+%          math, 2 errors "Missing $ inserted"
+% engines: rust MAIN1457 no Warning; BMDOLLAR round 0 W9, no y in a formula
+% row:     errors 0
+% row:     warnings 1
+% row:     count 5 `mode="display"`
+% row:     has `<text font="bold">y`
+% row:     has `c5.`
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+\begin{itemize}\item $\bm{x$ $$y$$ $z}$ c1.\end{itemize}
+
+\parbox{3cm}{$\bm{x$ $$y$$ $z}$ c2.}
+
+$$\bm{x$$ $y$ $$z}$$ c3.
+
+$\mbox{$\bm{x$ $$y$$ $z}$}$ c4.
+
+{\large ${\bm{x}}\bm{x$ $$y$$ $z}$ c5.}
+\end{document}

@@ -16941,7 +16941,8 @@ Trigger: `\usepackage{subcaption}\newcommand{\subfloat}[2]{\fbox{#2}}` and `\sub
 
 Rust (73a): subcaption_sty.rs provides `\subfloat` at `\begin{document}`, revtex4_cls.rs REVTeX 4.0's `\bm`
 (`revtex4_support_sty::defer_bm_to_begin_document`; 4.1/4.2 keep it from load, so their preamble `\newcommand{\bm}` is
-ignored, as every `\newcommand` of a defined command is); `{thm}` is declared by elsart_support_sty.rs (elsart only). Witnesses 2511.09162 (117 → 0 Errors), nucl-th0307033, 2212.01438 (14 → 0). Guards
+ignored, as every `\newcommand` of a defined command is); a `\bm` made before `\documentclass{revtex4}` stands too
+(0712.1463; guard `package-bindings/revtex4_keeps_a_bm_made_before_the_class.tex`); `{thm}` is declared by elsart_support_sty.rs (elsart only). Witnesses 2511.09162 (117 → 0 Errors), nucl-th0307033, 2212.01438 (14 → 0). Guards
 `perfect_kernel_batch73a::{subcaption_subfloat_is_provided_at_begin_document, revtex_bm_is_provided_at_begin_document,
 elsarticle_has_no_thm_environment, revtex41_bm_is_defined_at_load}`.
 

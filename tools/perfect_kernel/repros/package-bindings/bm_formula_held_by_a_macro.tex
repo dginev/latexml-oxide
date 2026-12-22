@@ -1,0 +1,34 @@
+% witness: synthetic (`\def\m{$x$}\bm\m`, `\bm{\m}`, `\def\d{$}\bm\d u$`)
+% oracle:  pdflatex 0 errors, 1 page: x, y, z, k, w and v in CMMIB10, u in CMMI10, the words medium (bm.sty expands its argument as it
+%          scans it, `\bm@expand`, bm.sty:241-242)
+% engines: rust MAIN1457 2 errors (\lx@bm@bold: Attempt to close a group that switched to mode math), every letter medium
+% expect:  each formula as if its `$`s stood in the argument
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <Math mode="inline" tex="x" text="x" xml:id="p1.m1"> <XMath> <XMTok font="bold italic" role="UNKNOWN">x</XMTok> </XMath> </Math> b.</p>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">y</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">z</XMTok>`
+% row:     has `<p>D <Math mode="inline" tex="u" text="u" xml:id="p4.m1"> <XMath> <XMTok font="italic" role="UNKNOWN">u</XMTok> </XMath> </Math> e.</p>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">k</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">w</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">v</XMTok> </XMath> </Math> h.</p>`
+% row:     lacks `<text font="bold">`
+\documentclass{article}
+\usepackage{bm}
+\newcommand{\vx}{$x$}
+\newcommand{\vy}[1]{$#1$}
+\DeclareRobustCommand{\vz}{$z$}
+\newcommand{\dollar}{$}
+\begin{document}
+A \bm\vx\ b.
+
+B \bm{\vy{y}} b.
+
+C \bm{\vz} b.
+
+D \bm\dollar u$ e.
+
+F \bm{\vy{k} $w}$ g.
+
+G \bm{$v\dollar} h.
+\end{document}
