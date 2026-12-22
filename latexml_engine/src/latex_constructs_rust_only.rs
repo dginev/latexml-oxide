@@ -376,6 +376,10 @@ LoadDefinitions!({
         scope => Some(Scope::Global));
     }
   });
+  // (`\accent` is defined after the format, math_common.rs, so the dump has no expl3 name of it: `\ifpdfprimitive\accent`)
+  if expl3_layer() {
+    Let!("\\tex_accent:D", "\\accent");
+  }
   // The tagging packages are expl3 code: with no expl3 layer `\DocumentMetadata` keeps only its conditionals.
   if expl3_layer() {
     DefMacro!(
@@ -1133,6 +1137,22 @@ LoadDefinitions!({
       );
       return Ok(());
     }
+    // latex.ltx:19077-19080, :19086-19091: in the written lines a tab is a space and a form feed two line ends.
+    let mut has_tab = false;
+    for line in lines
+      .iter_mut()
+      .filter(|line| line.contains(['\t', '\u{c}']))
+    {
+      has_tab |= line.contains('\t');
+      *line = line.replace('\t', " ").replace('\u{c}', "\n\n");
+    }
+    if has_tab {
+      Info!(
+        "note",
+        "filecontents",
+        s!("Tab has been converted to Blank Space in {filename}")
+      );
+    }
     let n = lines.len();
     Info!(
       "note",
@@ -1362,7 +1382,7 @@ LoadDefinitions!({
           {
             \lx@if@pooldefined { \cs_to_str:N #1 } { }
               {
-                \msg_error:nnee { kernel } { command-already-defined }
+                \msg_error:nnxx { kernel } { command-already-defined }
                   { \token_to_str:N #1 } { \token_to_meaning:N #1 }
               }
           }
@@ -1391,9 +1411,9 @@ LoadDefinitions!({
           }
       }
   }
-\cs_if_exist:NT \__cmd_new_env:nnnn
+\cs_if_exist:NT \__cmd_declare_env:nnnn
   {
-    \cs_gset_protected:Npn \__cmd_new_env:nnnn #1
+    \cs_gset_protected:Npn \lx@cmd@new@env #1
       {
         \cs_if_exist:cTF {#1}
           {
@@ -1414,6 +1434,9 @@ LoadDefinitions!({
               { \__cmd_declare_env:nnnn {#1} }
           }
       }
+    \cs_if_exist:NTF \__cmd_new_env:nnnn
+      { \cs_gset_eq:NN \__cmd_new_env:nnnn \lx@cmd@new@env }
+      { \cs_gset_eq:NN \NewDocumentEnvironment \lx@cmd@new@env }
   }
 \ExplSyntaxOff"
     );
@@ -1787,6 +1810,9 @@ pub(crate) fn allocate_ptex_format_registers() -> Result<()> {
 /// (amsmath.sty:431; its copy in 2302.01695): defined only by a Unicode-engine profile, unicode-math or fontspec
 /// (OD #168). Post-dump, never in pdftex.rs: latex.ltx:14662 probes `\Umathcode` too (greek_test).
 pub fn define_unicode_math_primitives() -> Result<()> {
+  if unicode_engine_profile() {
+    crate::pdftex::rename_engine_conditionals();
+  }
   DefPrimitive!("\\Umathcode Number SkipKeyword:= Number Number Number", sub[(_a,_b,_c,_d)] {});
   DefPrimitive!("\\Umathchardef DefToken SkipSpaces SkipKeyword:= Number Number Number", sub[(cs,_c,_f,_u)] {
     let _ = def_macro(cs, None, ExpansionBody::Tokens(Tokens!()), None);

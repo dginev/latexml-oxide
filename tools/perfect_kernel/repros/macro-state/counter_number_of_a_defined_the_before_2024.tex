@@ -1,0 +1,12 @@
+% expect:  before 2024-06-01 `\newcounter{x}` sets `\thex` though it is defined (latex.ltx `\@definecounter`); from then it is kept
+%          with a warning (changes.txt gh/823), which `llncs_alias_newcounter` guards: there this file tests nothing
+% oracle:  pdflatex 0 `!`: "[1]" on 2022-2025
+% status:  RED on the 2022-2024 formats, `[0]` and "already defined" (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has `<p>[1]</p>`
+\documentclass{article}
+\newcounter{note}
+\IfFormatAtLeastTF{2024-06-01}{\def\theHnote{1}}{\newcounter{Hnote}\stepcounter{Hnote}}
+\begin{document}
+[\theHnote]
+\end{document}

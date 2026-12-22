@@ -3337,7 +3337,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // LOOP423C1 +4, no decision by spelling: `compatibility_redefinition_loops` walks a redefinition's head macros by
   // meaning (`lookup_meaning`, a `\relax` meaning passed over, a space by catcode) and stops where the walk names the
   // command being defined, which is what loops (OXIDIZED_DESIGN_DIVERGENCES #1319).
-  ("latexml_core/src/binding/def/dialect.rs", 50),
+  // (OLDTLKERNEL, 50 -> 51: `\__hook_use_once_clear:n`, a call of an older kernel's own)
+  ("latexml_core/src/binding/def/dialect.rs", 51),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),
@@ -3461,9 +3462,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),
-  ("latexml_engine/src/latex.rs", 2),
+  // (OLDTLKERNEL, 2 -> 3: `\sys_everyjob:`, the older name of the job-start hook)
+  ("latexml_engine/src/latex.rs", 3),
   ("latexml_engine/src/latex_base.rs", 1),
-  ("latexml_engine/src/latex_bootstrap.rs", 5),
+  // (OLDTLKERNEL, 5 -> 6: `\fmtversion`, read in `kernel_at_least`)
+  ("latexml_engine/src/latex_bootstrap.rs", 6),
   // REGCDE +1: `disable_preamble_commands`' table of Perl's 7 loaders (latex_constructs.pool.ltxml:155 `onlyPreamble`'s
   // callers), which keep Perl's recovery by DG's ruling (b) of 2026-11-15: Perl's data, by name as Perl's is.
   // (PRESBX +22: `maketitle_marks` reads what a refused `\maketitle` assigns, an assignment's target being a name —
@@ -3521,7 +3524,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // restore of what the replay stepped, not a decision on a spelling)
   // (REGTAILFM, 272 -> 274: the replay gate's `newif_switches` — `\newif`, a definer of its table read as the table
   // is, and the `\<x>true`/`\<x>false` names it makes, latex.ltx:1338 `\@if` — snapshotmfo.cls:346-355)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 274),
+  // (OLDTLKERNEL, 274 -> 275: `\@pkgextension`, which `\RequirePackage` reads)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 275),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
@@ -3545,7 +3549,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
-  ("latexml_engine/src/latex_constructs/sect11.rs", 29),
+  // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
+  ("latexml_engine/src/latex_constructs/sect11.rs", 30),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 5),
   ("latexml_engine/src/latex_constructs/sect13.rs", 33),
@@ -3561,7 +3566,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
-  ("latexml_engine/src/pdftex.rs", 3),
+  // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`; the LuaTeX and XeTeX names)
+  ("latexml_engine/src/pdftex.rs", 13),
   ("latexml_engine/src/plain_base.rs", 3),
   ("latexml_engine/src/plain_constructs.rs", 2),
   ("latexml_engine/src/pre_bibtex.rs", 2),

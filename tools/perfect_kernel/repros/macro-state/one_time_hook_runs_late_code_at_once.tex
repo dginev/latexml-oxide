@@ -1,0 +1,31 @@
+% expect:  code added to a one-time hook already used runs at once, as before 2023-06-01 too (latex.ltx 2022:5270-5285)
+% oracle:  pdflatex 2022-2025 0 !: "[ABCD] [so] b.b. Inc ABE."
+% status:  RED on the 2022 and 2023 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     has `[ABCD] [so] b.b.`
+% row:     has `Inc`
+% row:     has `ABE.`
+\begin{filecontents*}[overwrite]{att-body.tex}
+b.%
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{att-inc.tex}
+Inc
+\end{filecontents*}
+\documentclass{article}
+\def\got{}\def\add#1{\edef\got{\got#1}}
+\usepackage{nameref}
+\AddToHook{package/nameref/after}{\add{A}}
+\AddToHook{package/nameref/before}{\add{B}}
+\AddToHook{file/nameref.sty/after}{\add{F}}% no one-time hook
+\AddToHook{class/article/after}{\add{C}}
+\AddToHook{class/article/before}{\add{D}}
+\let\first\got \def\got{}
+% code that adds code to a one-time hook of a package it loads itself
+\AddToHook{package/shortvrb/after}{\add{s}\RequirePackage{alltt}\AddToHook{package/alltt/after}{\add{o}}}
+\usepackage{shortvrb}
+\begin{document}
+[\first] [\got] \input{att-body}\input{att-body}
+\include{att-inc}
+\AddToHook{include/att-inc/after}{A}\AddToHook{include/att-inc/before}{B}\AddToHook{include/att-inc/end}{E}.
+\end{document}

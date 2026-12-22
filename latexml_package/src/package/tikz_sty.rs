@@ -47,11 +47,14 @@ LoadDefinitions!({
   // the values are only recorded (`\lx@tikz@alt`/`\lx@tikz@actualtext`).
   // Witness: tagpdf manual (`\begin{tikzpicture}[alt={…}]` ×9 "I do not know
   // the key '/tikz/alt'"). Gated like the real chain on `\DocumentMetadata`.
-  RawTeX!(r"\IfDocumentMetadataTF{\tikzset{
+  // (the meaning, not a call: before the 2022-06-01 release the name is the document's own, or undefined)
+  if lookup_meaning(&T_CS!("\\IfDocumentMetadataTF")) == lookup_meaning(&T_CS!("\\@firstoftwo")) {
+    RawTeX!(r"\tikzset{
     alt/.code={\def\lx@tikz@alt{#1}},
     actualtext/.code={\def\lx@tikz@actualtext{#1}},
     artifact/.code={},
-    tagging-setup/.code={}}}{}");
+    tagging-setup/.code={}}");
+  }
   // Perl L35-52: \use@@tikzlibrary — loads tikz/pgf library files
   // Makes sure libraries are loaded as definitions (InputDefinitions) rather than
   // content, with catcode management for | character.

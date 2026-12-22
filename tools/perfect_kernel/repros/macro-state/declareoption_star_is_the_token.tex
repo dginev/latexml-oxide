@@ -1,0 +1,26 @@
+% expect:  a star after `\DeclareOption` makes the default, an option whose name is `*` does not
+% oracle:  pdflatex 2022-2025 0 !: "[star.dfltz.] [any.dfltz.]"
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     has `[star.dfltz.] [any.dfltz.]`
+\begin{filecontents*}[overwrite]{attopts.sty}
+\ProvidesPackage{attopts}
+\def\add#1{\edef\got{\got#1.}}\def\got{}
+\DeclareOption*{\add{dflt\CurrentOption}}
+\DeclareOption{*}{\add{star}}
+\ProcessOptions*
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{attoptt.sty}
+\ProvidesPackage{attoptt}
+\let\first\got \def\got{}\def\any{*}
+\DeclareOption *{\add{dflt\CurrentOption}}
+\DeclareOption{\any}{\add{any}}
+\ProcessOptions*
+\end{filecontents*}
+\documentclass{article}
+\usepackage[*,z]{attopts}
+\usepackage[*,z]{attoptt}
+\begin{document}
+[\first] [\got]
+\end{document}

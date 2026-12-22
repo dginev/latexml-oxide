@@ -1,0 +1,12 @@
+% expect:  TikZ loads where the kernel has no `\IfDocumentMetadataTF` (LaTeX 2021-11-15)
+% oracle:  pdflatex 2022-2025 0 !
+% status:  RED on the 2022 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% requires: tikz.sty
+% row:     errors 0
+% row:     has `<picture`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}\draw (0,0)--(1,1);\end{tikzpicture}
+\end{document}

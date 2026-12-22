@@ -1,0 +1,29 @@
+% expect:  `\DeclareOption` expands the option's name (latex.ltx `\@declareoption`: `\xdef`, `\csname`)
+% oracle:  pdflatex 2022-2025 0 !: "[r.blue.red.w.name.A.b.red.blue.n7.again.odd.cleared.(1)]"
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     has `[r.blue.red.w.name.A.b.red.blue.n7.again.odd.cleared.(1)]`
+\begin{filecontents*}[overwrite]{attoptn.sty}
+\ProvidesPackage{attoptn}
+\def\got{}\def\add#1{\edef\got{\got#1.}}
+\def\a{main}\def\b{\a=fr}\def\mk#1{opt#1}
+\newif\ifv \count@=7
+\DeclareOption{r\a}{\add{r}}% partly a macro
+\DeclareOption{\ifv v\else w\fi}{\add{w}}% a conditional
+\DeclareOption{\@currname}{\add{name}}
+\DeclareOption{\mk{a}}{\add{A}}% a macro with an argument
+\DeclareOption{\b}{\def\y#1{(#1)}\add{b}}% two steps, a `=' and a parameter in the code
+\@for\x:=red,blue\do{\DeclareOption{\x}{\add{\CurrentOption}}}% the usual loop: the value of now
+\DeclareOption{n\the\count@}{\add{n7}}\count@=8
+\DeclareOption*{\DeclareOption{\CurrentOption}{\add{again}}\ExecuteOptions{\CurrentOption}\add{\CurrentOption}}
+\def\list{blue,red}
+\ExecuteOptions{r\a,\list}
+\ProcessOptions
+\@ifundefined{ds@main=fr}{\add{cleared}}{\add{kept}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[odd,n7,blue,red,main=fr,opta,attoptn,w]{attoptn}
+\begin{document}
+[\got\y{1}]
+\end{document}

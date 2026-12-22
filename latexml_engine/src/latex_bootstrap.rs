@@ -5,6 +5,17 @@
 // own mechanisms with LaTeXML's versions, plus CSS-based logos.
 use crate::prelude::*;
 
+/// Whether the loaded LaTeX is of the release `date` (`YYYY-MM-DD`) or a later one, as `\IfFormatAtLeastTF` tests
+/// `\fmtversion`; while the format itself is being built, before latex.ltx sets it, it is the newest.
+pub fn kernel_at_least(date: &str) -> bool {
+  match do_expand(T_CS!("\\fmtversion")) {
+    Ok(version) if has_meaning(&T_CS!("\\fmtversion")) => {
+      version.to_string().replace('/', "-").as_str() >= date
+    },
+    _ => true,
+  }
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: latex_bootstrap.pool.ltxml L18
@@ -55,8 +66,10 @@ LoadDefinitions!({
     // (`copy_provides_keeps_counter`; elsart_support's `\theaddress` under arxbj's: 1205.2947).
     let the_cs = T_CS!(s!("\\the{cs_expanded}"));
     let is_new = !lookup_definition(&T_CS!(s!("\\c@{cs_expanded}")))?.is_some_and(|defn| defn.is_register());
+    // Before the 2024-06-01 release LaTeX too always defined it (latex.ltx 2023-11-01:8291-8298).
     let kept = lookup_meaning(&the_cs).filter(|meaning| {
       is_new
+        && kernel_at_least("2024-06-01")
         && Some(meaning) != lookup_meaning(&T_RELAX!()).as_ref()
         && !is_fallback_meaning(&the_cs)
         && definition::origin::copy_provides() == 0

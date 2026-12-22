@@ -1714,6 +1714,13 @@ pub fn hook_use_tokens(hook: &str, once: bool) -> Vec<Token> {
     let mut toks = vec![T_CS!("\\__hook_use_once_set:n"), T_BEGIN!()];
     toks.extend(ExplodeText!(hook));
     toks.push(T_END!());
+    // Before the 2023-06-01 release `\__hook_use_once:n` (latex.ltx 2023:5511-5526) also clears the hook's slots, and
+    // `\__hook_if_execute_immediately:n` asks that they exist: without them later code is stored and never run.
+    if has_meaning(&T_CS!("\\__hook_use_once:n")) {
+      toks.extend([T_CS!("\\__hook_use_once_clear:n"), T_BEGIN!()]);
+      toks.extend(ExplodeText!(hook));
+      toks.push(T_END!());
+    }
     return toks;
   }
   let mut toks = vec![
