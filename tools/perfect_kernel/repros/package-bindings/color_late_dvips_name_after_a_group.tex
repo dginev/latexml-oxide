@@ -1,0 +1,16 @@
+% witness: synthetic (review of FATBIND1); sibling of color_late_dvips_names_keep_the_documents
+% oracle:  latex (dvips) 0 `!`: c is the group's green, d dvips' Red again (color.sty:82, :148 read at \usepackage)
+% engines: rust (FATBIND1r0) Error: 'Red' unknown after the group, d black
+% expect:  0 errors; a name defined in the group where dvipsnam.def is read has dvips' value after it
+% status:  RED (FATBIND1r0) -> GREEN (FATBIND1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#008000">c`
+% row:     has `<text color="#0000FF">b</text>`
+% row:     has `<text color="#FF0000">d</text>`
+% row:     has `<text color="#FF0000">f</text>`
+\documentclass{article}
+\usepackage[usenames]{color}
+\begin{document}
+{\definecolor{Red}{rgb}{0,0.5,0}\color{Red}c \color{Blue}b} {\color{Red}d} {\color[named]{Red}f}
+\end{document}

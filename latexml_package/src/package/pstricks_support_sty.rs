@@ -1777,10 +1777,13 @@ LoadDefinitions!({
   // `\definecolor` half — dead code there, since Perl raw-loads pstricks.sty
   // and the raw `\def` wins; here bindings outrank raw, so the port must be
   // the winning definition. Batch 56bh.
-  DefMacro!("\\newgray{}{}",      "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\definecolor{#1}{gray}{#2}");
-  DefMacro!("\\newrgbcolor{}{}",  "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\definecolor{#1}{rgb}{#2}");
-  DefMacro!("\\newhsbcolor{}{}",  "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\definecolor{#1}{hsb}{#2}");
-  DefMacro!("\\newcmykcolor{}{}", "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\definecolor{#1}{cmyk}{#2}");
+  // The colour is global, `\xglobal\definecolor` (:189, :195, :201, :207), so one defined in a picture serves the next
+  // (1206.1974, 1811.09723); `\xglobal` is xcolor's, which pstricks.sty loads and `\input pstricks` does not.
+  DefMacro!("\\lx@ps@definecolor", "\\ifdefined\\xglobal\\expandafter\\xglobal\\fi\\definecolor");
+  DefMacro!("\\newgray{}{}",      "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\lx@ps@definecolor{#1}{gray}{#2}");
+  DefMacro!("\\newrgbcolor{}{}",  "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\lx@ps@definecolor{#1}{rgb}{#2}");
+  DefMacro!("\\newhsbcolor{}{}",  "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\lx@ps@definecolor{#1}{hsb}{#2}");
+  DefMacro!("\\newcmykcolor{}{}", "\\expandafter\\gdef\\csname #1\\endcsname{\\color{#1}}\\lx@ps@definecolor{#1}{cmyk}{#2}");
 
   // Length helpers — Perl L641-651. Perl's closing `Let('\pssetlength',
   // '\setlength')` / `Let('\psaddtolength', '\addtolength')` (:650-651) are

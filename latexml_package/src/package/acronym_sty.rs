@@ -4,6 +4,12 @@ use crate::{
 };
 
 LoadDefinitions!({
+  // acronym.sty:46 `\RequirePackage{suffix,xstring}`, for a paper's own `\IfEqCase`, `\IfStrEq`, `\WithSuffix` (2508.18082,
+  // 2603.19019, 2603.19020, 2603.19021, 2607.19293). No bindings: read raw, only where styles are (acmart_cls.rs).
+  if lookup_bool("INCLUDE_STYLES") {
+    RequirePackage!("suffix");
+    RequirePackage!("xstring");
+  }
   //======================================================================
   // Font wrappers — identity by default
   def_macro_identity("\\acsfont{}")?;

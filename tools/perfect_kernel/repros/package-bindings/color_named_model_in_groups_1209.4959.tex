@@ -1,0 +1,14 @@
+% witness: 1209.4959, 1607.04954, 2003.09587, hep-ph0009352, hep-ph0101261: `{\color[named]{Red}…}`, color without options
+% oracle:  latex (dvips) 0 `!`: every word in its colour, dvipsnam.def's (dvips.def:98-107 reads it in the preamble)
+% engines: rust (MAIN1453) the first group right, then Error "Can't find color named 'named_Red'" at each; Perl errs at all four
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p><text color="#FF0000">one</text> <text color="#FF0000">two</text> <text color="#AD0000" cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">three</text> <text color="#0000FF">four</text> <text color="#FF0000">five</text></p>`
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+{\color[named]{Red}one} {\color[named]{Red}two} \fbox{\textcolor[named]{Maroon}{three}}
+{\definecolor{red}{named}{Blue}\color{red}four} {\color{red}five}
+\end{document}

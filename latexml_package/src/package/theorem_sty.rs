@@ -124,7 +124,9 @@ LoadDefinitions!({
     body.extend(typ.clone().unlist());
     body.push(T_END!());
     let typ = Some(typ).filter(|t| !t.is_empty());
-    thmt_newtheorem_predefinition(&thmset, otherthmset.as_ref(), typ.as_ref())?;
+    let starred = flag.as_ref().is_some_and(|f| !f.is_empty());
+    let parent = reset.as_ref().filter(|t| !t.is_empty());
+    thmt_newtheorem_predefinition(starred, &thmset, otherthmset.as_ref(), typ.as_ref(), parent)?;
     define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,

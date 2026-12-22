@@ -2,6 +2,29 @@
 //! Perl: english.sty.ltxml
 use crate::prelude::*;
 
+/// `\let\<prefix><variant>\<target>` for each babel name of English still undefined (`\@ifundefined`'s sense). In Rust, not
+/// `\@for\x:={…}\do`: it runs while babel.sty loads, and `:` is still active after ethiop.ldf (:383; it ends without
+/// `\ldf@finish`), so that `\@for`'s `:=` never matches, without end (2104.03543, 2507.17974).
+pub(crate) fn let_english_variants(prefix: &str, target: &str, variants: &[&str]) {
+  for variant in variants {
+    let hook = T_CS!(s!("\\{prefix}{variant}"));
+    if !is_defined_token(&hook) {
+      let_i(&hook, &T_CS!(target), None);
+    }
+  }
+}
+
+/// babel's names of English beside `english` (babel-english's `.ldf` files).
+pub(crate) const ENGLISH_VARIANTS: [&str; 7] = [
+  "USenglish",
+  "UKenglish",
+  "american",
+  "british",
+  "canadian",
+  "australian",
+  "newzealand",
+];
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl english.sty.ltxml:
@@ -31,10 +54,6 @@ LoadDefinitions!({
   // english-variant date hook at the real `\dateenglish` when undefined
   // (date format is typesetting-only — see babel_lang_stubs.rs — but
   // aliasing keeps `\today` faithful rather than no-op'ing it).
-  raw_tex(r"\makeatletter
-    \@ifundefined{dateenglish}{\@namedef{dateenglish}{}}{}%
-    \@for\bbl@eng:={USenglish,UKenglish,american,british,canadian,australian,newzealand}\do{%
-      \@ifundefined{date\bbl@eng}{%
-        \expandafter\let\csname date\bbl@eng\endcsname\dateenglish}{}}%
-    \makeatother")?;
+  let_english_variants("date", "\\@empty", &["english"]);
+  let_english_variants("date", "\\dateenglish", &ENGLISH_VARIANTS);
 });

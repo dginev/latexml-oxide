@@ -3828,13 +3828,19 @@ LoadDefinitions!({
   // `\name`, `\cnt`… (biblatex.sty:9309-9323; `\biblatex@bbl@endrefsection`).
   DefMacro!(
     "\\biblatex@printbibliography@body",
-    "\\biblatex@bibliography@printed\
-     \\biblatex@bblstart\
-     \\catcode`\\&=12\\relax\
-     \\InputIfFileExists{\\jobname.bbl}{\\biblatex@bbl@found}{\\biblatex@bblend\\biblatex@printbibliography\\biblatex@bblstart}\
-     \\biblatex@bblend\
-     \\biblatex@bbl@flush@last\
-     \\catcode`\\&=4\\relax"
+    "\\biblatex@bibliography@printed\\catcode`\\&=12\\relax\\blx@bblinput\\catcode`\\&=4\\relax"
+  );
+  // biblatex.sty:9302-9323: papers patch `\blx@bblinput` at `\blx@blxinit` to read another `.bbl` (2607.06164,
+  // 2608.09436, 2610.03302; KNOWN_PERL_ERRORS #1535), and biblatex-readbbl redefines `\blx@bblfile`. The entries are
+  // printed inside its group, which holds the `.bbl`'s `\preamble`.
+  RawTeX!(
+    r"\def\blx@bblinput{\begingroup\blx@info@noline{Trying to load bibliographic data..}%
+\blx@blxinit\blx@bblfile\biblatex@bbl@flush@last\endgroup}
+\def\blx@bblfile{\blx@secinit\blx@bblstart
+\InputIfFileExists{\jobname.bbl}{\biblatex@bbl@found}{\blx@bblend\biblatex@printbibliography\blx@bblstart}%
+\blx@bblend}
+\def\blx@bblstart{\biblatex@bblstart}\def\blx@bblend{\biblatex@bblend}
+\let\blx@secinit\@empty \let\blx@generate@bbl@mdfivesum@found\@gobble"
   );
   // A raw style `.def` can REPLACE `\printbibliography` with a copy of
   // biblatex's real one — biblatex-sbl.def:663 `\renewrobustcmd*

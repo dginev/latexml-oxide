@@ -11,6 +11,10 @@ LoadDefinitions!({
   // `\thmt@setthmname{\thmt@modifycase #1}`): `\MakeUppercase` takes only the first token, so `{defn}` is
   // headed "Defn". This binding stands in for thm-kv's `\declaretheorem`, so it declares the options here.
   RawTeX!(r"\gdef\thmt@modifycase{\protect\MakeUppercase}");
+  // thmtools.sty:29-30, thm-restate.sty:27-28 (which loads this first), thm-kv.sty:27-28, thm-autoref.sty:29-30: the
+  // package's spellings, in the `\renewcommand\thmt@autorefsetup{\@xa\def…}` papers paste into the preamble since 2026
+  // (2607.12120, 2608.19123, 2611.37493; KNOWN_PERL_ERRORS #1534).
+  RawTeX!(r"\let\@xa\expandafter\let\@nx\noexpand");
   DeclareOption!("lowercase", r"\gdef\thmt@modifycase{\protect\MakeLowercase}");
   DeclareOption!("uppercase", r"\gdef\thmt@modifycase{\protect\MakeUppercase}");
   DeclareOption!("anycase", r"\gdef\thmt@modifycase{}");
@@ -70,6 +74,9 @@ LoadDefinitions!({
   // thm-patch.sty:66-67, at its load: the `\newtheorem` in force then (the kernel's, amsthm's, ntheorem's), which this
   // binding keeps native (witness 2110.06326, whose prelude.sty calls it; Perl's binding lacks it too, KPE #1392).
   RawTeX!(r"\let\thmt@original@newtheorem\newtheorem \let\thmt@theoremdefiner\thmt@original@newtheorem");
+  // thm-kv.sty:331, :315: `\declaretheorem`'s definer, and the `\theoremstyle` in force.
+  RawTeX!(r"\let\thmt@newtheorem\newtheorem
+\ifcsname theoremstyle\endcsname\let\thmt@originalthmstyle\theoremstyle\fi");
   // thmtools.sty:47-49 loads thm-kv, thm-autoref and thm-listof too, which this binding stands in for
   // (`\declaretheorem`, `\declaretheoremstyle`; a theorem's autoref name; `\listoftheorems`): a later
   // `\usepackage{thm-autoref}` is a no-op, where the raw file extends thm-patch's `\thmt@newtheorem@predefinition`,
@@ -93,7 +100,8 @@ LoadDefinitions!({
       Warn!("undefined", &base, s!("No counter '{base}' defined; {alias} shares no counter with it"));
     }
   });
-  RawTeX!(r"\newif\ifthmt@hassibling
+  // thm-patch.sty:28-30, set by `thmt_newtheorem_predefinition` (1804.10849's `\thmt@mklistcmd` tests `\ifthmt@isstarred`).
+  RawTeX!(r"\newif\ifthmt@isstarred\newif\ifthmt@hassibling\newif\ifthmt@hasparent
 \def\@counteralias#1#2{{\def\@@gletover##1##2{\expandafter\global\expandafter\let\csname ##1\expandafter\endcsname
 \csname ##2\endcsname}\@ifundefined{c@#2}{\@nocounterr{#2}}{\expandafter\@ifdefinable\csname c@#1\endcsname{%
 \@@gletover{c@#1}{c@#2}\@@gletover{the#1}{the#2}\@@gletover{theH#1}{theH#2}\@@gletover{p@#1}{p@#2}%
@@ -279,7 +287,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
 
     // thmtools' `bodyfont=` keyval is applied via \thm@bodyfont before this
     // call, so no per-theorem override is threaded here.
-    thmt_newtheorem_predefinition(&thmset, other.as_ref(), type_tokens.as_ref())?;
+    thmt_newtheorem_predefinition(unnumbered, &thmset, other.as_ref(), type_tokens.as_ref(), within.as_ref())?;
     define_new_theorem(flag, thmset, other, type_tokens, within, None)?;
     // Handle refname / Refname: after the theorem is declared, as thm-kv.sty:386-391 reads these keys again then
     // (`\thmt@trytwice`'s second branch), over the `\<name>autorefname` thm-autoref's setup gave it (its heading).
