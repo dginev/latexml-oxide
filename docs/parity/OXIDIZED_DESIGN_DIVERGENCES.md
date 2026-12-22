@@ -1332,6 +1332,12 @@ tables are likewise untouched (`state.rs`: "callers that need to promote
 Value/Catcode/etc. should add parallel helpers"), so a package that also sets a
 length keeps the macro and loses the value.
 
+**A pgf library is hoisted whole** (`standalone_sty.rs` `\lx@standalone@library`: `\usetikzlibrary`,
+`\usepgflibrary`, `\usepgfplotslibrary` at the sub-file's own level). pgf marks it loaded globally
+(tikz.code.tex:5567), so the bracket took its definitions while no later sub-file loaded them again (2009.04992,
+2407.04856, 2509.22233, 2604.02226, 1812.04728). An author's own group keeps TeX's scope. Guards: repros
+`package-bindings/standalone_subpreamble_library_*`.
+
 ### 66. `insertXML` accepts a document fragment, not only a single root
 
 **Perl.** `LaTeXML::Common::XML::Parser::parseChunk` (`Common/XML/Parser.pm:36-39`)
@@ -23302,6 +23308,7 @@ comment, each body ending with its `(OD #N)`.
 | spconf.sty | `spconf_sty.rs` | spconf.sty's `keywords` block becomes `ltx:keywords` frontmatter, not inline body text | #82 |
 | amsrefs.sty | `amsrefs_sty.rs` | amsrefs `{bibsection}` is a bound environment | #118 |
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
+| multibbl.sty | `multibbl_sty.rs` | `\cite`, `\nocite`, `\bibliography` and `\bibliographystyle` name their list first; the list is its `<list>.bbl`, or its files | — |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
 | minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |

@@ -1,0 +1,19 @@
+% mechanism: authblk, loaded last, replaces `\author` (long), so titling's `\appendiargdef` copy is gone;
+%   titling_sty.rs:62 `\lx@titling@author` still runs, and is not `\long`.
+% witness: 2201.07319
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: 0
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `Para two`
+\documentclass{article}
+\usepackage{titling}
+\usepackage{authblk}
+\title{T}
+\author{Ann Able\thanks{Para one.
+
+Para two.}}
+\begin{document}
+\maketitle
+X
+\end{document}

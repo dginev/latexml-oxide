@@ -1,0 +1,18 @@
+% mechanism: `[$$]` is set in a box, where `$$` is an empty inline formula (tex.web §1138); with caption loaded ours opens a display.
+% witness: 2003.01824
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: 26
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{graphicx,subfigure}
+\usepackage[font=small,skip=8pt]{caption}
+\begin{document}
+\begin{figure}
+\begin{center}
+\subfigure[$$]{\label{f1}\includegraphics[width=2cm]{example-image}}
+\end{center}
+\caption{C}
+\end{figure}
+\end{document}

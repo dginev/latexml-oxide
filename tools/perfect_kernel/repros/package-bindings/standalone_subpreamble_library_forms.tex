@@ -1,0 +1,41 @@
+% mechanism: the library commands take `[names]` too, and `\usepgflibrary` marks its libraries loaded as `\usetikzlibrary` does.
+%   A sub-file's body loads one that TeX has already from the other sub-file's preamble (2009.04992 `example1.tex`).
+% witness: 2009.04992 2407.04856 2509.22233
+% oracle:  pdflatex (TeX Live 2025) 0 errors, two equal pictures (the .sta file of a first run stands here)
+% engines: rust MAIN1472: errors in the second picture; Perl: no \includestandalone
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `M1`
+% row:     has `M2`
+\begin{filecontents*}[overwrite]{\jobname.sta}
+\standalonepreambles
+\subpreamble{lf-a.tex}
+\usepgflibrary {shapes.geometric}
+\endsubpreamble
+\subpreamble{lf-b.tex}
+\usetikzlibrary {calc}\usepgflibrary [shapes.geometric]
+\endsubpreamble
+\endstandalonepreambles
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lf-a.tex}
+\documentclass{standalone}
+\usepgflibrary{shapes.geometric}
+\begin{document}
+\usetikzlibrary[calc]
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\node[draw,diamond] {M1};\end{tikzpicture}
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lf-b.tex}
+\documentclass{standalone}
+\usetikzlibrary{calc}\usepgflibrary[shapes.geometric]
+\begin{document}
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\node[draw,diamond] {M2};\end{tikzpicture}
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+\begin{figure}\includestandalone{lf-a}\caption{A}\end{figure}
+\begin{figure}\includestandalone{lf-b}\caption{B}\end{figure}
+\end{document}

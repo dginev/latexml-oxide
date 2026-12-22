@@ -1,0 +1,40 @@
+% mechanism: amsmath.sty:649-650 sets `\if@display` in `\everydisplay`, and every display of LaTeX and amsmath is a `$$`. Ours runs `\everydisplay`
+%   for `\[`, `$$`, equation, displaymath and multline only; align, alignat, flalign, gather, eqnarray and empheq never do (stomach.rs:2204), so
+%   `\@displaytrue` put there reaches five of eleven. The flag holds in `\text`, `\intertext`, scripts and `\parbox` of a display.
+% witness: 2603.29725
+% shape of: 1608.05155 (`\ket` with `\left`), 2309.09761 (`\to`), 1006.4169 (`\sideset`), 2008.12392 (`\pod`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: Y in every display (`\intertext` too), N in the last line
+% engines: rust MAIN1472: 0 errors, N everywhere; Perl: \if@display undefined
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `dN`
+% row:     has `adY`
+% row:     has `bdY`
+% row:     has `cdY`
+% row:     has `ddY`
+% row:     has `edY`
+% row:     has `fdY`
+% row:     has `gdY`
+% row:     has `hdY`
+% row:     has `idY`
+% row:     has `jdY`
+% row:     has `kdY`
+% row:     has `xtN`
+% row:     has `ytN`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand\D[1]{\text{#1\if@display Y\else N\fi}}
+\makeatother
+\begin{document}
+\[ \D{ad} \]
+\begin{equation} \D{bd} \end{equation}
+\begin{align} \D{cd} & =1 \end{align}
+\begin{gather} \D{dd} \end{gather}
+\begin{flalign} \D{ed} & =1 \end{flalign}
+\begin{alignat}{2} \D{fd} & =1 \end{alignat}
+\begin{eqnarray} \D{gd} & = & 1 \end{eqnarray}
+\begin{align*} \D{hd} & =1 \\ \intertext{so \D{id}} \D{jd} & =1 \end{align*}
+\begin{multline} \D{kd} \\ b \end{multline}
+Then $\D{xt}$, \D{yt}.
+\end{document}

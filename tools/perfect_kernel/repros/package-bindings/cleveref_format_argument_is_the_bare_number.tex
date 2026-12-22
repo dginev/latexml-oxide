@@ -1,0 +1,17 @@
+% mechanism: `#1` of `\crefformat` is the number's own text; cleveref_sty.rs:885 passes `{\normalfont <number>}`, which an x-expansion opens up.
+% witness: 2412.07688
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 3 error(s); Perl: see report
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{cleveref}
+\crefformat{section}{#2\onlyletter{#1}#3}
+\ExplSyntaxOn
+\NewDocumentCommand{\onlyletter}{m} { \tl_set:Nx \l_tmpa_tl { #1 } \tl_use:N \l_tmpa_tl }
+\ExplSyntaxOff
+\begin{document}
+\section{A}\label{s}
+\cref{s}
+\end{document}

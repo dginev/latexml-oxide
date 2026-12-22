@@ -275,7 +275,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (705)
+## Packages (706)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -707,6 +707,7 @@ raw mode.
 | `MnSymbol` | `.sty` | contributed |  |
 | `morefloats` | `.sty` | contributed | Stub for morefloats.sty — raises the limit on the number of *unprocessed* floats LaTeX can hold in its internal queue. |
 | `mprocl` | `.sty` | contributed |  |
+| `multibbl` | `.sty` | contributed, raw + overrides |  |
 | `multibib` | `.sty` | contributed, raw + overrides |  |
 | `multicol` | `.sty` | ported |  |
 | `multido` | `.sty` | ported |  |

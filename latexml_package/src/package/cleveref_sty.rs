@@ -646,9 +646,10 @@ fn remove_stray_tabs(digested: &Digested) -> Vec<bool> {
   removed
 }
 
-/// A form's tokens after `\lx@cref@inform`, which keeps the forms its typesetting makes from making forms.
+/// A form's tokens after `\lx@cref@inform`, which keeps the forms its typesetting makes from making forms, in the
+/// document's font, not the target's.
 fn cref_in_form(tokens: Tokens) -> Tokens {
-  let mut out = vec![T_CS!("\\lx@cref@inform")];
+  let mut out = vec![T_CS!("\\lx@cref@inform"), T_CS!("\\normalfont")];
   out.extend(tokens.unlist());
   Tokens::new(out)
 }
@@ -877,17 +878,13 @@ fn cref_label_type_tags(ty: &Tokens) -> Result<Vec<Digested>> {
   Ok(tags)
 }
 
-/// The number a form of type `ty` prints: the target's refnum (`\lx@therefnum@@`), or under `\label[<type>]` the
-/// object's own (`cleveref_label_number`: the mark `\lx@cleverref@labeltype` replaces with the object's refnum).
+/// The number a form of type `ty` prints: the target's, or under `\label[<type>]` the object's own
+/// (`cleveref_label_number`, the mark `\lx@cleverref@labeltype` replaces). Text alone, as cleveref.sty:1071 hands it to
+/// the format, which may expand it (2412.07688) or set its font (`\textbf{#2Thm.~#1#3}`: 2309.09707, 2202.07329, 2603.09975).
 fn cref_number(ty: Tokens) -> Result<Tokens> {
   Ok(match lookup_tokens("cleveref_label_number") {
-    Some(number) => {
-      let mut tokens = vec![T_BEGIN!(), T_CS!("\\normalfont")];
-      tokens.extend(number.unlist());
-      tokens.push(T_END!());
-      Tokens::new(tokens)
-    },
-    None => Invocation!(T_CS!("\\lx@therefnum@@"), vec![ty]),
+    Some(number) => number,
+    None => Invocation!(T_CS!("\\lx@p@the@@"), vec![ty]),
   })
 }
 

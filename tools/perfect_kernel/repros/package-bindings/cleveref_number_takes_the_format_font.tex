@@ -1,0 +1,28 @@
+% mechanism: `#1` is the number alone (cleveref.sty:1071), so a font the format sets around it holds for it. Ours passes `{\normalfont <number>}`:
+%   base_utilities `\lx@@therefnum@@` (tags_refnums.rs:235), the common path; cleveref_sty.rs:885 is `\label[<type>]`'s only.
+% shape of: 2309.09707 (`#2Definition~\textup{#1}#3`), 2202.07329 (`\textbf{(#2#1#3)}`), 2603.09975 (`\creflabelformat{enumi}{\emph{(#2#1#3)}}`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Thm. 1.1" bold, [1] sans serif, item 1 and (1) italic
+% engines: rust MAIN1472: 0 errors, every number upright medium roman; Perl: not run
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `<text font="bold">Thm. 1.1</text>`
+% row:     has `[<text font="sansserif">1</text>]`
+% row:     has `item <text font="italic">1</text>`
+% row:     has `<tag role="creflabel"><emph font="italic">(1)</emph></tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage[nameinlink]{cleveref}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}{Lemma}
+\crefformat{thm}{\textbf{#2Thm.~#1#3}}
+\crefformat{equation}{#2[\textsf{#1}]#3}
+\crefformat{enumi}{item~#2\textit{#1}#3}
+\creflabelformat{lem}{\emph{(#2#1#3)}}
+\begin{document}
+\section{A}
+\begin{equation}a\label{e}\end{equation}
+\begin{enumerate}\item x\label{i}\end{enumerate}
+\begin{thm}\label{t}x\end{thm}
+\begin{lem}\label{l}y\end{lem}
+\cref{t}, \cref{e}, \cref{i}, \cref{l}.
+\end{document}

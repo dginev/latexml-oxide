@@ -1,0 +1,21 @@
+% mechanism: `\shoveleft`'s argument is one token, set unbraced (mathtools.sty:618-630 `\kern\@tempdima #2`); mathtools_sty.rs `shoved` braces it,
+%   so a bare `\left` is alone in a group.
+% witness: 1007.0116
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 1 error(s); Perl: 0
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     warnings 3
+% row:     lacks `\right..`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\begin{align}
+a&=\begin{multlined}[t][0.8\linewidth]
+ A\left[ x\right.\\
+ \shoveleft[1cm]-\left. b \right]\\
+ \shoveleft[1.2cm]\left.-2 c\right]
+\end{multlined}
+\end{align}
+\end{document}

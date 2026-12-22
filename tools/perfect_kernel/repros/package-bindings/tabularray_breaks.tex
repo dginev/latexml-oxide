@@ -1,0 +1,28 @@
+% mechanism: the shapes of `\\` most papers write in a tblr: in a braced cell (13 of the 59 census papers with a table), after `\SetCell`, `\\*`,
+%   `\\[2pt]`, in \shortstack and \makecell, in a nested tblr, in math. All are right today.
+% shape of: 2301.09744 (`{$x$\\$\otimes$\\$y$, \\[8pt] $z$}`), 2505.22629, 2308.16907, 2607.25933 (\shortstack), 2403.06461 (\makecell)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     has `A<break/>B`
+% row:     count 1 `colspan="2"`
+% row:     has `E<break/>F`
+% row:     has `<break cssstyle="--ltx-break-space:8.0pt"/>`
+% row:     count 15 `<tr`
+\documentclass{article}
+\usepackage{tabularray,makecell,xcolor}
+\begin{document}
+\begin{tblr}{colspec={X[l]Q[l,wd=2cm]},row{1}={font=\bfseries}}
+ {A\\ B} & C \\*
+ D & {$x$\\$\otimes$\\$y$, \\[8pt] $z$} \\[2pt]
+ \SetCell[c=2]{c} {E\\ F} & \\
+\end{tblr}
+
+\begin{tblr}{ll}
+ \shortstack{G\\ H} & \makecell{I\\ J} \\
+ \begin{tblr}{l} x \\ y \end{tblr} & {\begin{tblr}{l} x \\ y \end{tblr}} \\
+ \textbf{\begin{tblr}{l} x \\ y \end{tblr}} & \textcolor{red}{K\\ L} \\
+ $\begin{array}{c}1\\2\end{array}$ & {\textbf{M\\ N}} \\
+\end{tblr}
+\end{document}

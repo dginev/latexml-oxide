@@ -1,0 +1,42 @@
+% mechanism: with `subpreambles` a sub-file's preamble belongs to the whole document (standalone.sty:540-600 writes it to the .sta file, read at
+%   `\begin{document}`). Each sub-file stands in a figure of its own: opening the bracket at the sub-file's `\begin{document}` leaves the library in
+%   the first figure's group, while tikz's "loaded" flag is global (tikz.code.tex:5567), and the second figure errs as before.
+% witness: 2009.04992 2407.04856 2509.22233 2604.02226 1812.04728
+% shape of: all five (every use in a figure, subfigure, \subfloat or minipage)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, three equal pictures (the .sta file of a first run stands here, so one run suffices)
+% engines: rust MAIN1472: 2 errors; Perl: no \includestandalone
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 3 `<svg:path d="M 39.37 39.37 L 78.74 0" style="fill:none"/>`
+\begin{filecontents*}[overwrite]{\jobname.sta}
+\standalonepreambles
+\subpreamble{atk-lib-a.tex}
+\usepackage {tikz}\usetikzlibrary {calc}
+\endsubpreamble
+\subpreamble{atk-lib-b.tex}
+\usetikzlibrary {calc,positioning}
+\endsubpreamble
+\endstandalonepreambles
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{atk-lib-a.tex}
+\documentclass{standalone}
+\usepackage{tikz}\usetikzlibrary{calc}
+\begin{document}
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\end{tikzpicture}
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{atk-lib-b.tex}
+\documentclass[tikz]{standalone}
+\usetikzlibrary{calc,positioning}
+\begin{document}
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\end{tikzpicture}
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+\begin{figure}\includestandalone{atk-lib-a}\caption{A}\end{figure}
+\begin{figure}\includestandalone{atk-lib-b}\caption{B}\end{figure}
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\end{tikzpicture}
+\end{document}

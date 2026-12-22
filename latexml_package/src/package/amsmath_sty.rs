@@ -106,6 +106,7 @@ fn ams_rearrangeable_bindings(
   // `cross-references/amsmath_row_label_names_the_display_step.tex`, `cross-references/amsmath_align_*`; witness
   // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
   hold_raw_refstep_for_display(!redirect_label);
+  engine::latex_constructs::set_ams_display_flag();
   if redirect_label {
     display_labels_wait_for_a_tag();
   }
@@ -565,10 +566,12 @@ LoadDefinitions!({
   // `\pmod`/`\pod` that copy amsmath's own bodies — gaceta.cls:1666
   // `\addto\es@operators{\renewcommand\mod…\if@display…\else…\fi}`
   // orphaned its `\else`/`\fi` (+ `misdefined:#`) while this was undefined.
-  // Stays false: the binding does not model `\everydisplay`, and outside a
-  // display false is the right answer. Witnesses: gaceta
-  // plantilla-articulo-suelto / -de-seccion.
+  // Witnesses: gaceta plantilla-articulo-suelto / -de-seccion.
+  // amsmath.sty:650 sets it in `\everydisplay`. The displays that are an alignment (`$$\halign`) run none here: `{gather}`
+  // and the align family set it in `ams_rearrangeable_bindings`, the kernel's `{eqnarray}` with its bindings
+  // (2603.29725; readers 1608.05155, 2309.09761, 1006.4169, 2008.12392).
   DefConditional!("\\if@display");
+  RawTeX!(r"\everydisplay\expandafter{\the\everydisplay \@displaytrue}");
 
   // amsmath.sty:54-55 declares `leqno` before `reqno`, and `\ProcessOptions`
   // runs them in that order: a local `reqno` beats a global `leqno`, and
@@ -2285,9 +2288,11 @@ LoadDefinitions!({
   DefMath!("\\And", "&", role => "ADDOP", meaning => "and");
 
   // Perl: amsmath.sty.ltxml L1154-1157 — modular arithmetic
-  // \bmod and \pmod are "already in LaTeX" (plain.rs) — do NOT redefine here
+  // \bmod is "already in LaTeX" (plain.rs) — do NOT redefine here
   DefMath!("\\mod", "mod", role => "MODIFIEROP", meaning => "modulo");
-  DefMath!("\\pod{}", "(#1)", role => "MODIFIER", meaning => "modulo");
+  // amsmath.sty:907-909: 8mu before the parenthesis in text, 18mu in a display (the kernel's `\pmod`: 18mu everywhere).
+  DefMath!("\\pod{}", r"\if@display\mkern18mu\else\mkern8mu\fi(#1)", role => "MODIFIER", meaning => "modulo");
+  DefMath!("\\pmod{}", r"\if@display\mkern18mu\else\mkern8mu\fi(\mathop{{\rm mod}} #1)", role => "MODIFIER");
 
   // Perl: amsmath.sty.ltxml L1254-1262 — multiple integrals. Perl's
   // `mathstyle => \&doVariablesizeOp` (TeX_Math.pool.ltxml:353-354) yields

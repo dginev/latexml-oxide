@@ -825,6 +825,26 @@ fn tblr_span_cells(body: Vec<Token>, math: bool) -> Vec<Token> {
   out
 }
 
+/// The body with each `\\` within braces, which tabularray's split of the body leaves in its cell (a line break), marked
+/// `\lx@tblr@break`: as a command's argument (`\textbf{A\\ B}`, a `cmd=`) it is met without its braces, and ended the
+/// row (2310.20563, 2509.22154, 2502.02871, 2506.00317). An environment's `\\` is its own.
+fn tblr_mark_breaks(mut body: Vec<Token>) -> Vec<Token> {
+  let (mut depth, mut environments) = (0usize, 0usize);
+  for t in &mut body {
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      Catcode::CS if *t == T_CS!("\\begin") => environments += 1,
+      Catcode::CS if *t == T_CS!("\\end") => environments = environments.saturating_sub(1),
+      Catcode::CS if depth > 0 && environments == 0 && *t == T_CS!("\\\\") => {
+        *t = T_CS!("\\lx@tblr@break");
+      },
+      _ => {},
+    }
+  }
+  body
+}
+
 /// How far `tblr_body_width` reads ahead at most (the preprocessing read, `tblr_read_body`, has none).
 const TBLR_BODY_READ_CAP: usize = 1 << 16;
 
@@ -2360,11 +2380,16 @@ LoadDefinitions!({
           rules.shape = shape;
         }
         let spans = body.iter().any(|t| t.get_catcode() == Catcode::CS && t.with_str(|s| s == "\\SetCell"));
+        let body = tblr_mark_breaks(body);
         unread(Tokens::new(if spans { tblr_span_cells(body, math) } else { body }));
       }
       None
     } else {
-      tblr_read_body()?.map(|(body, _)| tblr_span_cells(body, math))
+      tblr_read_body()?.map(|(body, _)| {
+        // (a function `evaluate=` runs may look for the `\\` itself)
+        let body = if evaluate.is_empty() { tblr_mark_breaks(body) } else { body };
+        tblr_span_cells(body, math)
+      })
     };
     // a table without rules has none of an enclosing one's
     assign_value(
@@ -2458,6 +2483,20 @@ LoadDefinitions!({
       out.push(T_CS!("\\l__tblr_body_tl"));
     }
     Ok(Tokens::new(out))
+  });
+  // A `\\` within braces of a cell (`tblr_mark_breaks`): the kernel's line break while the table's own meaning of `\\`
+  // is in force; in an alignment or a box a command opened in the cell (`\shortstack{G\\ H}`), that one's `\\`.
+  DefMacro!("\\lx@tblr@break", sub[_args] {
+    let newline = T_CS!("\\\\");
+    let own_table = lookup_alignment()
+      .and_then(|alignment| {
+        alignment.alignment_cell().map(|data| data.borrow().get_property(TBLR_STYLES).is_some())
+      })
+      .unwrap_or(false);
+    let row_end = ["\\lx@alignment@newline", "\\lx@alignment@newline@noskip"]
+      .iter()
+      .any(|name| x_equals(&newline, &T_CS!(*name)));
+    Ok(Tokens!(if own_table && row_end { T_CS!("\\lx@newline") } else { newline }))
   });
   // A styled table's cell (tabularray.sty:4593-4618 `\__tblr_build_cell_content`): `\lx@alignment@column@before`,
   // the first token of every cell's template part, is this hook inside the table. It reads the column's own template

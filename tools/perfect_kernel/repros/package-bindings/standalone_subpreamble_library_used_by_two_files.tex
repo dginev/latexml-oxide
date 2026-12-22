@@ -1,0 +1,21 @@
+% mechanism: `subpreambles` runs each sub-file's preamble globally (standalone.sty:540-600); standalone_sty.rs opens its bracket before the
+%   preamble, so the library's definitions go with the group while tikz's global "loaded" flag (tikz.code.tex:5566) stays.
+% witness: 2009.04992 2407.04856 2509.22233 2604.02226 1812.04728
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 1 error(s); Perl: 1 (no \includestandalone)
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 2 `<picture`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage[subpreambles=true]{standalone}
+\begin{filecontents*}[overwrite]{sapre-a.tex}
+\documentclass{standalone}
+\usepackage{tikz}\usetikzlibrary{calc}
+\begin{document}
+\begin{tikzpicture}\draw ($(0,0)+(1,1)$) -- (2,0);\end{tikzpicture}
+\end{document}
+\end{filecontents*}
+\begin{document}
+\includestandalone{sapre-a} \includestandalone{sapre-a}
+\end{document}

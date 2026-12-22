@@ -1,0 +1,14 @@
+% mechanism: a `$x$` in `\textcolor`'s or `\bm`'s argument stands in the script's math as a braced one does; in `\text`'s it is that text's.
+% witness: 2012.12455 2105.02097 (braced only)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 4 errors; Perl: no \ce
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 2 `text="A _ x"`
+% row:     has `text="B _ (1 - x)"`
+\documentclass{article}
+\usepackage[version=4]{mhchem}
+\usepackage{xcolor}
+\begin{document}
+\ce{A_{\textcolor{red}{$x$}}}, \ce{A_{\text{$x$}}}, \ce{B_{1-{{$x$}}}}.
+\end{document}

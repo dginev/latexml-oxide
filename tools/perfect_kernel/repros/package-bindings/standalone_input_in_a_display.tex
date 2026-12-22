@@ -1,0 +1,28 @@
+% mechanism: only `\includestandalone` boxes the sub-file (gincltex, standalone.sty:1014-1030). A plain `\input` of it opens a group and no box
+%   (`\sa@document`), so in a display its text is the display's math: a box made in `\@standalone@documentclass` would break it.
+% shape of: 2402.01081 (`\input` of pieces), 1802.01772 (a sub-file in a tikz node)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: y = x^2 + alpha
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     has `text="y = x ^ 2 + alpha"`
+% row:     count 2 `Ped`
+\begin{filecontents*}[overwrite]{atk-math.tex}
+\documentclass{standalone}
+\begin{document}
+x^2+\alpha
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{atk-ped.tex}
+\documentclass{standalone}
+\begin{document}
+Ped
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{standalone}
+\begin{document}
+\[ y = \input{atk-math} \]
+\begin{tikzpicture}\node (a) at (0,0) {\includestandalone[width=80pt]{atk-ped}};\node at (4,0) {\includestandalone[width=80pt]{atk-ped}};\end{tikzpicture}
+\end{document}
