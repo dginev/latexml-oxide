@@ -1,0 +1,17 @@
+% physics' long operator names stay as they are in a \protected@edef, as its short names do, so two formulas of one \acrodef
+% (acronym.sty:235 expands its texts) each keep their own source.
+% oracle:  pdflatex 0 `!`: "long cos(x) and log(y) (A)"
+% engines: before: rust each name looked for its argument inside the edef; the formulas swapped their tex=, "\log(y)" on the cosine
+%          Perl has plain macros too, and keeps each source
+% row:     errors 0
+% row:     has `role="long">long <Math mode="inline" tex="\cos(x)"`
+% row:     count 2 `tex="\cos(x)"`
+% row:     count 2 `tex="\log(y)"`
+% status:  RED (as plain macros) -> GREEN (ACRODEFSTY)
+\documentclass{article}
+\usepackage{physics}
+\usepackage{acronym}
+\acrodef{A}{long $\cosine(x)$ and $\logarithm(y)$}
+\begin{document}
+Q \acf{A}
+\end{document}

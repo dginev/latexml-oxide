@@ -1084,7 +1084,7 @@ LoadDefinitions!({
      {}^{\\@mt@getmtoption{prescript-sup-format}{#1}}\
      _{\\@mt@getmtoption{prescript-sub-format}{#2}}\
      {\\@mt@getmtoption{prescript-arg-format}{#3}}\
-     }", protected => true); // robust: mathtools.sty:1695
+     }", robust => true); // mathtools.sty:1695 (`\prescript␣` may be called by name)
   // wrapper to get reversion
   DefConstructor!("\\@ams@prescript{}{}{}{}", "#4",
     reversion => "\\prescript{#1}{#2}{#3}");

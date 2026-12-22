@@ -148,7 +148,7 @@ pub(in crate::base_utilities) fn node_precedes(a: &Node, b: &Node) -> bool {
 /// and must block the hoist — only nested empty `<para>`/`<p>`/`<break>` wrappers are
 /// transparent. See `place_frontmatter`. A `<ltx:glossarydefinition>` (acronym's, glossaries') prints nothing where it
 /// stands: definitions queued to `\begin{document}` stand ahead of the title page (2309.14859, 2512.09851, 2403.00226).
-/// (Core `prints_nothing`, document.rs, reads both alike in a streamed build: change them together.)
+/// (Core `prints_nothing`, document.rs, lists the same two names for a streamed build: change them together.)
 pub(in crate::base_utilities) fn node_is_content_free(node: &Node) -> bool {
   let is_inkless = with(document::get_node_qname(node), |q| {
     matches!(q, "ltx:pagination" | "ltx:glossarydefinition")

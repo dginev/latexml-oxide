@@ -946,23 +946,25 @@ LoadDefinitions!({
 
   // All trig/math operators via \lx@physics@operatorP
   // Perl: loops through @operators list
-  DefMacro!("\\sine", "\\lx@physics@operatorP{\\sin}{sine}{\\operatorname{sin}}");
-  DefMacro!("\\cosine", "\\lx@physics@operatorP{\\cos}{cosine}{\\operatorname{cos}}");
-  DefMacro!("\\tangent", "\\lx@physics@operatorP{\\tan}{tangent}{\\operatorname{tan}}");
-  DefMacro!("\\cosecant", "\\lx@physics@operatorP{\\csc}{cosecant}{\\operatorname{csc}}");
-  DefMacro!("\\secant", "\\lx@physics@operatorP{\\sec}{secant}{\\operatorname{sec}}");
-  DefMacro!("\\cotangent", "\\lx@physics@operatorP{\\cot}{cotangent}{\\operatorname{cot}}");
-  DefMacro!("\\hypsine", "\\lx@physics@operatorP{\\sinh}{hypsine}{\\operatorname{sinh}}");
-  DefMacro!("\\hypcosine", "\\lx@physics@operatorP{\\cosh}{hypcosine}{\\operatorname{cosh}}");
-  DefMacro!("\\hyptangent", "\\lx@physics@operatorP{\\tanh}{hyptangent}{\\operatorname{tanh}}");
-  DefMacro!("\\arcsine", "\\lx@physics@operatorP{\\arcsin}{arcsine}{\\operatorname{arcsin}}");
-  DefMacro!("\\arccosine", "\\lx@physics@operatorP{\\arccos}{arccosine}{\\operatorname{arccos}}");
-  DefMacro!("\\arctangent", "\\lx@physics@operatorP{\\arctan}{arctangent}{\\operatorname{arctan}}");
-  DefMacro!("\\exponential", "\\lx@physics@operatorP{\\exp}{exponential}{\\operatorname{exp}}");
-  DefMacro!("\\logarithm", "\\lx@physics@operatorP{\\log}{logarithm}{\\operatorname{log}}");
-  DefMacro!("\\naturallogarithm", "\\lx@physics@operatorP{\\ln}{natural-logarithm}{\\operatorname{ln}}");
-  DefMacro!("\\determinant", "\\lx@physics@operatorP{\\det}{determinant}{\\operatorname{det}}");
-  DefMacro!("\\Probability", "\\lx@physics@operatorP{\\Pr}{probability}{\\operatorname{Pr}}");
+  // `\protected`, the long names too: run in an `\edef` they would look for their argument there, and two formulas
+  // of one `\acrodef` swapped their `tex=`.
+  DefMacro!("\\sine", "\\lx@physics@operatorP{\\sin}{sine}{\\operatorname{sin}}", protected => true);
+  DefMacro!("\\cosine", "\\lx@physics@operatorP{\\cos}{cosine}{\\operatorname{cos}}", protected => true);
+  DefMacro!("\\tangent", "\\lx@physics@operatorP{\\tan}{tangent}{\\operatorname{tan}}", protected => true);
+  DefMacro!("\\cosecant", "\\lx@physics@operatorP{\\csc}{cosecant}{\\operatorname{csc}}", protected => true);
+  DefMacro!("\\secant", "\\lx@physics@operatorP{\\sec}{secant}{\\operatorname{sec}}", protected => true);
+  DefMacro!("\\cotangent", "\\lx@physics@operatorP{\\cot}{cotangent}{\\operatorname{cot}}", protected => true);
+  DefMacro!("\\hypsine", "\\lx@physics@operatorP{\\sinh}{hypsine}{\\operatorname{sinh}}", protected => true);
+  DefMacro!("\\hypcosine", "\\lx@physics@operatorP{\\cosh}{hypcosine}{\\operatorname{cosh}}", protected => true);
+  DefMacro!("\\hyptangent", "\\lx@physics@operatorP{\\tanh}{hyptangent}{\\operatorname{tanh}}", protected => true);
+  DefMacro!("\\arcsine", "\\lx@physics@operatorP{\\arcsin}{arcsine}{\\operatorname{arcsin}}", protected => true);
+  DefMacro!("\\arccosine", "\\lx@physics@operatorP{\\arccos}{arccosine}{\\operatorname{arccos}}", protected => true);
+  DefMacro!("\\arctangent", "\\lx@physics@operatorP{\\arctan}{arctangent}{\\operatorname{arctan}}", protected => true);
+  DefMacro!("\\exponential", "\\lx@physics@operatorP{\\exp}{exponential}{\\operatorname{exp}}", protected => true);
+  DefMacro!("\\logarithm", "\\lx@physics@operatorP{\\log}{logarithm}{\\operatorname{log}}", protected => true);
+  DefMacro!("\\naturallogarithm", "\\lx@physics@operatorP{\\ln}{natural-logarithm}{\\operatorname{ln}}", protected => true);
+  DefMacro!("\\determinant", "\\lx@physics@operatorP{\\det}{determinant}{\\operatorname{det}}", protected => true);
+  DefMacro!("\\Probability", "\\lx@physics@operatorP{\\Pr}{probability}{\\operatorname{Pr}}", protected => true);
 
   // Operator names ported from Perl long→short mapping
   DefMacro!("\\sin", "\\lx@physics@operatorP{\\sin}{sine}{\\operatorname{sin}}", protected => true);
@@ -998,7 +1000,7 @@ LoadDefinitions!({
   DefMacro!("\\sech", "\\lx@physics@operatorP{\\sech}{hyperbolic-secant}{\\operatorname{sech}}", protected => true);
   Let!("\\hypcosecant", "\\csch");
   Let!("\\hypsecant", "\\sech");
-  DefMacro!("\\hypcotangent", "\\lx@physics@operatorP{\\coth}{hyperbolic-cotangent}{\\operatorname{coth}}");
+  DefMacro!("\\hypcotangent", "\\lx@physics@operatorP{\\coth}{hyperbolic-cotangent}{\\operatorname{coth}}", protected => true);
   Let!("\\acsc", "\\arccsc");
   Let!("\\asec", "\\arcsec");
   Let!("\\acot", "\\arccot");
