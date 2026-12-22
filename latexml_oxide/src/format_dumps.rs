@@ -10,8 +10,9 @@
 //! Every dump records the files it was built from, and the loaders pass over one this tree does not
 //! have (`latexml_engine::dump_paths::dump_matches_tree`). When no dump found matches, the format
 //! is built here once, as `--init` and fmtutil build it, into a per-user cache keyed by the engine
-//! build and the tree's files, and that dump is used. When it cannot be built, the format loads
-//! from the engine's own definitions, `LoadFormat`'s branch for a missing dump (Perl
+//! build and the tree's files, and that dump is used. When it cannot be built, the format embedded in
+//! the binary serves (`latexml_engine::embedded_dumps`), as it does without a TeX tree; in a binary
+//! that embeds none, the engine's own definitions, `LoadFormat`'s branch for a missing dump (Perl
 //! Package.pm:2755-2766).
 
 use std::{
@@ -29,7 +30,7 @@ use latexml_core::util::private_files::{
 use latexml_engine::dump_paths;
 
 /// Marks, per format (`.failed.<kind>`), a cache directory where it could not be built, holding the
-/// reason: later processes take the base branch at once instead of building again. The mark lapses
+/// reason: later processes take the fallback at once instead of building again. The mark lapses
 /// after [`FAILED_LAPSE`]; removing it retries at once.
 const FAILED: &str = ".failed";
 
@@ -207,7 +208,7 @@ fn set_in_flight(build: Option<InFlight>) {
 /// a TeX tree, under `LATEXML_NODUMP`, or while a format is being built (`--init`, or the thread
 /// building one here). A format that cannot be built is reported once, as a Warning on stderr (not
 /// under `--quiet`) and in each conversion's log (`converter::note_format_build_failure`), and
-/// loads from the engine's definitions. A build changes the process's working directory while
+/// loads from `dump_paths::format_fallback`. A build changes the process's working directory while
 /// it runs (see `build`), so it belongs before the process converts anything.
 pub fn ensure_format_dumps() {
   if dump_paths::building_format() {
@@ -222,12 +223,20 @@ pub fn ensure_format_dumps() {
       LOCK_WAIT + Duration::from_secs(300),
       ensure,
     );
-    if let Err(reason) = ensured {
+    if let Err(failures) = ensured {
+      let (kinds, mut reasons): (Vec<_>, Vec<_>) = failures.into_iter().unzip();
+      // (one reason may hold for both formats)
+      reasons.dedup();
+      let reason = reasons.join("; ");
       // A Warning, as each conversion logs it (`converter::note_format_build_failure`).
-      note(log::Level::Warn, format_args!(
-        "[format_dumps] {reason}: the format loads from the engine's own definitions instead of a dump"
-      ));
-      dump_paths::set_format_build_failure(reason);
+      note(
+        log::Level::Warn,
+        format_args!(
+          "[format_dumps] {reason}: the format loads from {}",
+          dump_paths::format_fallback()
+        ),
+      );
+      dump_paths::set_format_build_failure(kinds, reason);
     }
   });
   if let Some(in_use) = CACHE_IN_USE.get() {
@@ -235,7 +244,18 @@ pub fn ensure_format_dumps() {
   }
 }
 
-fn ensure() -> Result<(), String> {
+/// The formats that could not be had for this TeX tree, each with its reason.
+type Failures = Vec<(&'static str, String)>;
+
+/// `reason` for each of `kinds`.
+fn fail_all(kinds: &[&'static str], reason: &str) -> Failures {
+  kinds
+    .iter()
+    .map(|kind| (*kind, reason.to_string()))
+    .collect()
+}
+
+fn ensure() -> Result<(), Failures> {
   if std::env::var_os("LATEXML_NODUMP").is_some() || dump_paths::ini_mode() {
     return Ok(());
   }
@@ -246,8 +266,7 @@ fn ensure() -> Result<(), String> {
   if kinds.is_empty() {
     return Ok(());
   }
-  // A dump the configuration names, installs or keeps beside the sources is used before the cache's;
-  // the embedded one only after it, as reading it back costs every process a 4 MB dump.
+  // A dump the configuration names, installs or keeps beside the sources is used before the cache's.
   let wanted: Vec<&'static str> = kinds
     .into_iter()
     .filter(|kind| !dump_paths::format_dump_on_disk(kind))
@@ -259,14 +278,7 @@ fn ensure() -> Result<(), String> {
   let year = dump_paths::detect_ambient_texlive_year().unwrap_or(2000);
   let dir = match cache_dir() {
     Ok(dir) => dir,
-    Err(_)
-      if wanted
-        .iter()
-        .all(|kind| dump_paths::format_dump_available(kind)) =>
-    {
-      return Ok(());
-    },
-    Err(reason) => return Err(reason),
+    Err(reason) => return Err(fail_all(&wanted, &reason)),
   };
   // Before its dumps are found: a pruner re-reads the stamp under the lock the refresh takes, and
   // removes no directory whose `.inuse` a process holds.
@@ -295,7 +307,7 @@ fn ensure() -> Result<(), String> {
 }
 
 /// Finds the `wanted` dumps in the cache directory `dir`, building those it does not hold.
-fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), String> {
+fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), Failures> {
   // Each kind uses the cache's dump on its own merits.
   let use_cached = |kind: &str| match cached_dump(dir, kind, year) {
     Some((path, found_year)) => {
@@ -306,18 +318,18 @@ fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), Str
   };
   let missing: Vec<&'static str> = wanted
     .into_iter()
-    .filter(|kind| !use_cached(kind) && !dump_paths::format_dump_available(kind))
+    .filter(|kind| !use_cached(kind))
     .collect();
   if missing.is_empty() {
     return Ok(());
   }
-  private_dir(dir)?;
-  let mut reasons = Vec::new();
+  private_dir(dir).map_err(|reason| fail_all(&missing, &reason))?;
+  let mut failures = Failures::new();
   let missing: Vec<&'static str> = missing
     .into_iter()
     .filter(|kind| match failed_before(dir, kind) {
       Some(reason) => {
-        reasons.push(reason);
+        failures.push((*kind, reason));
         false
       },
       None => true,
@@ -335,8 +347,8 @@ fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), Str
     let _lock = match lock_dir(dir) {
       Ok(lock) => lock,
       Err(reason) => {
-        reasons.push(reason);
-        return Err(reasons.join("; "));
+        failures.extend(fail_all(&missing, &reason));
+        return Err(failures);
       },
     };
     // No other process builds here while this one holds the lock: a partial dump is a killed
@@ -348,25 +360,25 @@ fn ensure_in(dir: &Path, year: u32, wanted: Vec<&'static str>) -> Result<(), Str
         continue;
       }
       if let Some(reason) = failed_before(dir, kind) {
-        reasons.push(reason);
+        failures.push((kind, reason));
         continue;
       }
       // A build that failed while this process waited is not tried again at once: a passing
       // failure would likely recur, and a later process retries it.
       let now = attempts_text(dir, kind);
       if now.is_some() && now != seen {
-        reasons.push(previous_attempts(dir, kind).1);
+        failures.push((kind, previous_attempts(dir, kind).1));
         continue;
       }
       if let Err(reason) = attempt(kind, year, dir, &use_cached) {
-        reasons.push(reason);
+        failures.push((kind, reason));
       }
     }
   }
-  if reasons.is_empty() {
+  if failures.is_empty() {
     Ok(())
   } else {
-    Err(reasons.join("; "))
+    Err(failures)
   }
 }
 

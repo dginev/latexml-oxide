@@ -112,6 +112,7 @@ LoadDefinitions!({
   // \dump             c  outputs a format file in INITEX; otherwise it is equivalent to \end.
 
   DefMacro!("\\dump", {
+    crate::dump_paths::note_dump();
     Warn!("unexpected", "dump", "Do not know how to \\dump yet, sorry");
   });
 

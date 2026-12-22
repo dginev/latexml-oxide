@@ -905,6 +905,23 @@ fn a_dump_built_from_another_tree_is_not_used() {
   );
   assert!(plain_cached.exists(), "the plain dump was not rebuilt");
 
+  // `latexmlmath_oxide` has no `Converter` session: it finds the formats in the cache as well (it raw-loaded them for
+  // every formula).
+  let output = Command::new(env!("CARGO_BIN_EXE_latexmlmath_oxide"))
+    .arg("a^2+b^2=c^2")
+    .envs(forced.iter().map(|(key, value)| (*key, value.as_str())))
+    .output()
+    .expect("spawn latexmlmath_oxide");
+  let stderr = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
+  assert!(output.status.success(), "{stderr}");
+  let from_cache = |from: &&str| from.starts_with(&cache.path().display().to_string());
+  assert_eq!(
+    loaded_dumps(&stderr).into_iter().filter(from_cache).count(),
+    2,
+    "{stderr}"
+  );
+  assert_eq!(warning_count(&stderr), 0, "{stderr}");
+
   let matching = tempfile::tempdir().expect("create tempdir");
   std::fs::write(
     matching.path().join(format!("latex.{year}.dump.txt")),
@@ -952,6 +969,238 @@ fn a_dump_built_from_another_tree_is_not_used() {
     &["xml:id=\"p1\""],
     r#"<para xml:id="p1"><p>Text.</p></para>"#,
   );
+}
+
+/// The TeX Live year of the formats embedded in the engine under test; `None`, said once, where it was built without any.
+fn embedded_year_or_skip() -> Option<u32> {
+  let year = latexml_engine::embedded_dumps::embedded_year(None);
+  if year.is_none() {
+    eprintln!(
+      "SKIP: this build embeds no format dumps (run tools/make_formats.sh before building)"
+    );
+  }
+  year
+}
+
+/// The dumps a conversion loaded, plain then latex, as `Info:dump_reader:loaded` names them.
+fn loaded_dumps(log: &str) -> Vec<&str> {
+  log
+    .lines()
+    .filter_map(|line| line.strip_prefix("Info:dump_reader:loaded Loaded "))
+    .filter_map(|rest| {
+      rest
+        .split_once(" entries from ")?
+        .1
+        .split_once(" (")
+        .map(|(from, _)| from)
+    })
+    .collect()
+}
+
+/// The embedded formats serve only a machine whose TeX tree cannot supply them (DG 2026-11-27): with a tree that has
+/// `plain.tex` and `latex.ltx`, neither is offered, whatever its stamps say, so both are built and cached (the build:
+/// `a_dump_built_from_another_tree_is_not_used`). Asked in process, as a conversion here finds the checkout's own dumps
+/// first; `tools/artifact_check.sh tex` runs the CLI. Red (MAIN1453): both offered to the tree they were built from.
+#[test]
+fn the_embedded_formats_are_not_offered_to_a_tree_that_has_its_own() {
+  use latexml_engine::{dump_paths::runtime_source_stamps, embedded_dumps};
+  if embedded_year_or_skip().is_none() {
+    return;
+  }
+  if runtime_source_stamps("plain").is_none() || runtime_source_stamps("latex").is_none() {
+    eprintln!("SKIP: no TeX tree with plain.tex and latex.ltx here");
+    return;
+  }
+  for prefer in [
+    latexml_engine::dump_paths::detect_ambient_texlive_year(),
+    None,
+  ] {
+    let offered = [
+      embedded_dumps::embedded_plain_dump(prefer).is_some(),
+      embedded_dumps::embedded_latex_dump(prefer).is_some(),
+    ];
+    assert_eq!(offered, [false, false], "{prefer:?}");
+  }
+}
+
+/// Without a TeX tree both formats still load from the binary, with no Error or Warning (from the checkout's own dumps
+/// where it has some: they come first). A no-regression guard; `tools/artifact_check.sh notex` runs the release's.
+#[cfg(unix)]
+#[test]
+fn without_a_tex_tree_the_embedded_formats_load() {
+  if embedded_year_or_skip().is_none() {
+    return;
+  }
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  std::fs::write(
+    workdir.path().join("t.tex"),
+    "\\documentclass{article}\n\\begin{document}\nHello World!\n\\end{document}\n",
+  )
+  .expect("write t.tex");
+  let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["t.tex", "--dest", "t.xml", "--nocomments"])
+    .env_clear()
+    .envs([
+      ("PATH", "/nonexistent"),
+      ("TEXMFCNF", "/nonexistent"),
+      ("NO_COLOR", "1"),
+    ])
+    .env("HOME", workdir.path())
+    .env("TMPDIR", workdir.path())
+    .current_dir(workdir.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&output.stderr);
+  assert!(output.status.success(), "{stderr}");
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 0),
+    "{stderr}"
+  );
+  let loaded = loaded_dumps(&stderr);
+  assert_eq!(loaded.len(), 2, "{stderr}");
+  for from in loaded {
+    assert!(
+      from.starts_with("<embedded TL") || from.contains("resources/dumps"),
+      "{stderr}"
+    );
+  }
+  assert!(!stderr.contains("[format_dumps]"), "{stderr}");
+  let xml = std::fs::read_to_string(workdir.path().join("t.xml")).unwrap_or_default();
+  assert_element(&xml, "p", &[], "<p>Hello World!</p>");
+}
+
+/// A `latex.ltx` that ends before its `\dump` makes no format, as initex writes none (tex.web §1335), though nothing in
+/// it errs. Red (MAIN1453): exit 0 and a dump of one macro; a conversion building one took it for the LaTeX format, 28
+/// Errors on a hello. By `--path`: a `TEXINPUTS` copy of `latex.ltx` changes the kpathsea backend (`select_kpaths`).
+#[test]
+fn a_latex_ltx_cut_short_of_its_dump_writes_no_format() {
+  let shadow = tempfile::tempdir().expect("create tempdir");
+  std::fs::write(
+    shadow.path().join("latex.ltx"),
+    "\\catcode`\\{=1 \\catcode`\\}=2 \\def\\kept{yes}\n",
+  )
+  .expect("write the truncated latex.ltx");
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  let dest = workdir.path().join("format.dump.txt");
+  let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .arg("--init=latex.ltx")
+    .arg(format!("--path={}", shadow.path().display()))
+    .arg(format!("--dest={}", dest.display()))
+    .env("LATEXML_INIT_DEBUG", "1")
+    .current_dir(workdir.path())
+    .output()
+    .expect("spawn latexml_oxide --init");
+  let log = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
+  assert!(!output.status.success(), "{log}");
+  assert_eq!(errors_and_fatals(&log), (0, vec![]), "{log}");
+  assert!(
+    log.contains(
+      "Format dump failed: latex.ltx ended before its \\dump (a truncated file?); no format written"
+    ),
+    "{log}"
+  );
+  assert!(!dest.exists(), "a format was written\n{log}");
+}
+
+/// A TeX tree that does not build its LaTeX format still converts (here its `expl3-code.tex` is all but empty): the
+/// embedded format serves and one Warning says so, also from the failure's mark (the third run, which builds nothing).
+/// Red (MAIN1453): two Warnings and the degraded raw load, a Fatal at the 101st Error on this hello.
+#[test]
+fn a_tree_that_does_not_build_its_format_takes_the_embedded_one() {
+  let Some(newest) = embedded_year_or_skip() else {
+    return;
+  };
+  let ambient = latexml_engine::dump_paths::detect_ambient_texlive_year();
+  let year = latexml_engine::embedded_dumps::embedded_year(ambient).unwrap_or(newest);
+  // At the shadow's root for `\input`, and under the path its stamp is looked up by.
+  let shadow = tempfile::tempdir().expect("create tempdir");
+  std::fs::create_dir(shadow.path().join("l3kernel")).expect("create l3kernel");
+  for name in ["expl3-code.tex", "l3kernel/expl3-code.tex"] {
+    std::fs::write(shadow.path().join(name), "\\relax\n").expect("write expl3-code.tex");
+  }
+  let sep = if cfg!(windows) { ';' } else { ':' };
+  let dir = shadow.path().display();
+  let cache = tempfile::tempdir().expect("create tempdir");
+  let env = [
+    ("TEXINPUTS", format!("{dir}{sep}{dir}//{sep}")),
+    ("LATEXML_DUMP_DIR", cache.path().display().to_string()),
+    ("LATEXML_FORMAT_CACHE", cache.path().display().to_string()),
+  ];
+  let tex = "\\documentclass{article}\n\\begin{document}\nHello World!\n\\end{document}\n";
+  for run in 1..=3 {
+    let (ok, stderr, xml) = convert_cli_beside(tex, &[], 600, &env);
+    assert!(ok, "run {run}: the conversion exited non-zero:\n{stderr}");
+    // (a failing build's own Errors are on stderr too, not in the conversion's count)
+    assert!(
+      stderr.contains("Conversion complete: 1 warning\n"),
+      "run {run}: {stderr}"
+    );
+    assert_eq!(warning_count(&stderr), 1, "run {run}: {stderr}");
+    let warning = stderr
+      .lines()
+      .find(|line| line.starts_with("Warning:dump:build_failed"))
+      .unwrap_or_default();
+    assert!(
+      warning.ends_with(&format!(
+        "the format was loaded from the TeX Live {year} format embedded in this binary"
+      )),
+      "run {run}: {stderr}"
+    );
+    assert_eq!(
+      loaded_dumps(&stderr).last().copied(),
+      Some(format!("<embedded TL{year}>").as_str()),
+      "run {run}: {stderr}"
+    );
+    assert_eq!(
+      stderr.contains("[format_dumps] no latex dump matches this TeX tree; building one into"),
+      run < 3,
+      "run {run}: {stderr}"
+    );
+    if run == 3 {
+      assert_eq!(error_count(&stderr), 0, "{stderr}");
+    }
+    assert_element(&xml, "p", &[], "<p>Hello World!</p>");
+  }
+  // A bibliography digested while post-processing a finished `.xml` is the process's first format load, and takes the
+  // same way. Red (MAIN1453): the degraded raw load, on every tree without a dump on disk (`bib_session` built none).
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  for (name, content) in [
+    (
+      "r.bib",
+      "@article{k, author={A. Author}, title={A \\emph{Kept} Title}, journal={J}, year={2020}}\n",
+    ),
+    (
+      "d.xml",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<?latexml class=\"article\"?>\n\
+       <document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><para xml:id=\"p1\"><p><cite><bibref bibrefs=\"k\"/></cite></p>\
+       </para><bibliography bibstyle=\"plain\" files=\"r\" xml:id=\"bib\"><title>References</title></bibliography>\
+       </document>\n",
+    ),
+  ] {
+    std::fs::write(workdir.path().join(name), content).expect("write a file");
+  }
+  let output = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["--whatsin=xml", "--dest=o.html", "d.xml"])
+    .envs(env.iter().map(|(key, value)| (*key, value.as_str())))
+    .current_dir(workdir.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
+  assert!(output.status.success(), "{stderr}");
+  assert_eq!(
+    (error_count(&stderr), warning_count(&stderr)),
+    (0, 1),
+    "{stderr}"
+  );
+  assert!(stderr.contains("Warning:dump:build_failed"), "{stderr}");
+  assert_eq!(
+    loaded_dumps(&stderr).last().copied(),
+    Some(format!("<embedded TL{year}>").as_str()),
+    "{stderr}"
+  );
+  let html = std::fs::read_to_string(workdir.path().join("o.html")).unwrap_or_default();
+  assert!(html.contains("Kept"), "{html}");
 }
 
 /// plain.tex's `\newinsert` on the NODUMP branch: each insert, `\footins` and `\topins` among them, has registers of

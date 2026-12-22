@@ -11,15 +11,14 @@ Basic documents using built-in bindings convert without TeX. Raw `.sty`/`.cls` p
 TeX distribution (**TeX Live or MiKTeX**) at runtime, and a few external tools are called as subprocesses, mainly to
 convert graphics ([System dependencies](#system-dependencies)).
 
-**The format build.** The binaries embed precompiled formats for TeX Live 2022–2026. One is used when no TeX is
-installed, or when your tree's kernel files (`latex.ltx`, `expl3-code.tex`) are identical to those of the TeX Live
-snapshot it was built from. On any other tree (often a Linux distribution's TeX Live, MiKTeX, or a TeX Live at a
-different update level), the first conversion builds the formats once (about 10 s) into a per-user cache, and later
-conversions reuse them. That build does not count towards `--timeout`; under a non-zero `--timeout` it has its own
+**The format build.** With a TeX distribution installed, the first conversion builds the formats from it once (about
+10 s) into a per-user cache, and later conversions reuse them. The binaries also embed precompiled formats for TeX Live
+2022–2026, used only when no TeX is installed or your installation's formats cannot be built.
+The build does not count towards `--timeout`; under a non-zero `--timeout` it has its own
 10-minute bound (under `--timeout=0`, none). Interrupting it (Ctrl+C) cancels the build, and the next conversion
-builds again. A build that fails twice in a row is not retried for a day: conversions then load the format from the
-engine's own definitions, with many spurious errors, and say so on the terminal, naming the `.failed.<format>` file in
-the cache that you can remove to retry at once.
+builds again. Where a build fails, conversions load the embedded format instead, with a Warning (a package that loads
+your tree's `expl3.sty` may then report "Mismatched LaTeX support files"). A build that fails twice in a row is not
+retried for a day; the Warning names the `.failed.<format>` file in the cache that you can remove to retry at once.
 
 The steps below use a version variable — set it to the release you want:
 ```
@@ -131,8 +130,8 @@ No local TeX Live needed — bind-mount your document tree and convert:
 $ docker run --rm -v "$PWD:/work" ghcr.io/dginev/latexml-oxide:$VERSION paper.tex
 ```
 
-`:latest` tracks the most recent release. The container builds its own binary against the image's TeX Live,
-so the embedded kernel dumps match the bundled texmf tree exactly.
+`:latest` tracks the most recent release. The image holds the formats of its own TeX Live, so no conversion
+builds them.
 
 ## System dependencies
 

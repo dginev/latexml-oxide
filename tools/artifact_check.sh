@@ -6,14 +6,16 @@
 # release-platform-check.yml on a published one.
 #
 #   notex  The binary sees no TeX tree: `env -i`, PATH=/nonexistent, TEXMFCNF=/nonexistent (so a linked libkpathsea
-#          finds no texmf.cnf either), a fresh HOME and temp dir. It must load the embedded format dump
+#          finds no texmf.cnf either), a fresh HOME and temp dir. It must load both embedded format dumps
 #          (`Info:latex_dump:embedded using embedded TL<Y>`, then `Loaded N entries from <embedded TL<Y>>` with 0
-#          errors); with a third argument, the dump it decompressed into the temp dir must have that sha256 (or the
+#          errors, and plain's);
+#          with a third argument, the dump it decompressed into the temp dir must have that sha256 (or the
 #          sum of `<dumps dir>/latex.<Y>.dump.txt`). hello.tex, tools/notex_smoke.sh's article and
 #          tools/artifact_check/expl3_ltcmd_hooks.tex convert with no Error or Fatal and keep their text, and hello
 #          and the expl3 document with no Warning.
-#   tex    The binary sees the TeX tree on PATH, with a fresh LATEXML_FORMAT_CACHE: hello.tex builds the latex format
-#          into it (no `Warning:dump:build_failed`), and tools/artifact_check/raw_package.tex (raw xparse.sty, which
+#   tex    The binary sees the TeX tree on PATH, with a fresh LATEXML_FORMAT_CACHE: hello.tex builds both formats
+#          into it (no `Warning:dump:build_failed`) and loads neither embedded one,
+#          and tools/artifact_check/raw_package.tex (raw xparse.sty, which
 #          loads expl3.sty) and the expl3 document then load that dump, with no "Mismatched LaTeX support files".
 #
 # Both modes then run tools/release_smoke.sh (resources/ moved aside, the bundled ar5iv.css) on the same view of the
@@ -168,6 +170,9 @@ warnings() {
   fi
 }
 
+# loaded_plain <name>: the `Loaded …` line of the plain dump, a log's first.
+loaded_plain() { grep -m1 '^Info:dump_reader:loaded' "$WORK/out/$1.txt" | sed 's/^Info:dump_reader:loaded //'; }
+
 # loaded_latex <name>: the `Loaded …` line of the latex dump: the first after `Info:latex_dump:embedded`, or the one
 # naming a `latex.<year>.dump.txt`.
 loaded_latex() {
@@ -192,6 +197,12 @@ if [ "$MODE" = notex ]; then
   else
     entries="$(printf '%s' "$loaded" | sed 's/.*Loaded \([0-9]*\) entries.*/\1/')"
     pass format "embedded TL$year, $entries entries, 0 errors; kpathsea: ${backend:-?}"
+  fi
+  plain="$(loaded_plain hello)"
+  if grep -qE '^Loaded [0-9]+ entries from <embedded TL[0-9]{4}> \(.*, 0 errors\)' <<<"$plain"; then
+    pass format-plain "$plain"
+  else
+    fail format-plain "the load reads \"${plain:-nothing}\", not the embedded plain dump"
   fi
   if [ -n "$year" ]; then
     dump="$(ls "$WORK/tmp"/latexml-oxide-dumps-*/latex."$year".dump.txt 2> /dev/null | head -n 1)"
@@ -231,8 +242,8 @@ if [ "$MODE" = notex ]; then
 else
   convert hello "$HELLO"
   loaded="$(loaded_latex hello)"
-  if grep -qE '^Warning:dump:build_failed|^\[format_dumps\].*loads from the engine' "$WORK/out/hello.txt"; then
-    fail format-build "$(grep -m1 -E '^Warning:dump:build_failed|^\[format_dumps\].*loads from the engine' "$WORK/out/hello.txt" | cut -c1-240)"
+  if grep -qE '^Warning:dump:build_failed|^\[format_dumps\].*the format loads from ' "$WORK/out/hello.txt"; then
+    fail format-build "$(grep -m1 -E '^Warning:dump:build_failed|^\[format_dumps\].*the format loads from ' "$WORK/out/hello.txt" | cut -c1-240)"
   elif ! grep -q '^\[format_dumps\] no latex dump matches this TeX tree; building one into' "$WORK/out/hello.txt"; then
     # Row R DUMPTRIM: the embedded format serves only a machine whose tree cannot supply one.
     fail format-build "no latex format was built for this tree; the load reads \"${loaded:-nothing}\""
@@ -241,21 +252,18 @@ else
   else
     pass format-build "latex built into the fresh cache and loaded, 0 errors"
   fi
-  # TODO(row R DUMPTRIM-PLAIN): a FAIL once the embedded plain dump no longer serves a tree whose plain.tex stamp it matches.
-  plain="$(grep -m1 '^Info:dump_reader:loaded' "$WORK/out/hello.txt" | sed 's/^Info:dump_reader:loaded //')"
-  if grep -q '<embedded TL' <<<"$plain"; then
-    note format-plain "the embedded plain dump serves this tree: $plain"
-  elif [ -z "$plain" ]; then
-    note format-plain "no plain dump load was logged"
+  plain="$(loaded_plain hello)"
+  if grep -qE 'format-cache-artifact-check.*plain\.[0-9]{4}\.dump\.txt \(.*, 0 errors\)' <<<"$plain"; then
+    pass format-plain "plain built into the fresh cache and loaded, 0 errors"
   else
-    pass format-plain "$plain"
+    fail format-plain "the load reads \"${plain:-nothing}\", not the cache"
   fi
   clean hello hello "Hello World!"
   warnings hello-warnings hello
 
   convert raw "$FIXTURES/raw_package.tex"
   loaded="$(loaded_latex raw)"
-  if grep -q '^\[format_dumps\] no latex dump matches' "$WORK/out/raw.txt"; then
+  if grep -qE '^\[format_dumps\] no (plain|latex) dump matches' "$WORK/out/raw.txt"; then
     fail format-reuse "the second conversion built the format again"
   elif grep -q 'Mismatched LaTeX support files' "$WORK/out/raw.txt"; then
     fail format-reuse "expl3.sty refuses the format: $(grep -m1 'Mismatched LaTeX support files' "$WORK/out/raw.txt" | cut -c1-200)"

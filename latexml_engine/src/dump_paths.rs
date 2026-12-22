@@ -20,7 +20,7 @@
 //! Cross-loading a dump from a different TL into a different TL silently
 //! diverges. Tagging by year makes the relationship explicit and lets us
 //! bundle multiple TL years into a single binary (see
-//! [`embedded_dumps`](crate::embedded_dumps)).
+//! [`embedded_dumps`](crate::embedded_dumps)), whose dumps serve only a TeX tree that cannot supply the format.
 
 use std::{
   path::{Path, PathBuf},
@@ -439,16 +439,35 @@ pub fn set_rebuilt_dump(kind: &str, path: PathBuf, year: u32) {
 /// [`set_rebuilt_dump`]'s `kind` dump, if one was built or found built.
 pub fn rebuilt_dump(kind: &str) -> Option<(PathBuf, u32)> { rebuilt_dump_cell(kind).get().cloned() }
 
-/// Why no dump matching this TeX tree could be built (`latexml::format_dumps`), so the format loads
-/// from the engine's definitions: said in every conversion's log, as format loading precedes it.
-static FORMAT_BUILD_FAILURE: OnceLock<String> = OnceLock::new();
+/// The formats no dump matching this TeX tree could be built for (`latexml::format_dumps`), and why: they load from
+/// [`format_fallback`], which every conversion's log says, as format loading precedes it.
+static FORMAT_BUILD_FAILURE: OnceLock<(Vec<&'static str>, String)> = OnceLock::new();
 
-/// Records why no dump matching this TeX tree could be built, once per process.
-pub fn set_format_build_failure(reason: String) { let _ = FORMAT_BUILD_FAILURE.set(reason); }
+/// Records which formats could not be built for this TeX tree and why, once per process.
+pub fn set_format_build_failure(kinds: Vec<&'static str>, reason: String) {
+  let _ = FORMAT_BUILD_FAILURE.set((kinds, reason));
+}
 
 /// [`set_format_build_failure`]'s reason, if a build failed.
 pub fn format_build_failure() -> Option<&'static str> {
-  FORMAT_BUILD_FAILURE.get().map(String::as_str)
+  FORMAT_BUILD_FAILURE
+    .get()
+    .map(|(_, reason)| reason.as_str())
+}
+
+/// Whether the `kind` format is one that could not be built for this TeX tree.
+pub fn format_build_failed(kind: &str) -> bool {
+  FORMAT_BUILD_FAILURE
+    .get()
+    .is_some_and(|(kinds, _)| kinds.contains(&kind))
+}
+
+/// What a format that could not be built for this TeX tree loads from.
+pub fn format_fallback() -> String {
+  match crate::embedded_dumps::embedded_year(detect_ambient_texlive_year()) {
+    Some(year) => format!("the TeX Live {year} format embedded in this binary"),
+    None => String::from("the engine's own definitions instead of a dump"),
+  }
 }
 
 /// `--init` (`latexml_oxide --init=<format>`): the formats stop after their bootstrap pools. Set in process by
@@ -477,16 +496,21 @@ pub fn set_building_format(on: bool) { BUILDING_FORMAT.with(|flag| flag.set(on))
 /// Whether this thread builds a format dump.
 pub fn building_format() -> bool { BUILDING_FORMAT.with(std::cell::Cell::get) }
 
-/// Whether a `kind` dump built from this TeX tree is found where the format would load one from.
-pub fn format_dump_available(kind: &str) -> bool {
-  if kind == "latex" {
-    crate::latex::latex_dump_available()
-  } else {
-    crate::plain_dump::plain_dump_available()
-  }
+thread_local! {
+  /// Whether `\dump` ran on this thread since [`expect_dump`].
+  static DUMP_REACHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// [`format_dump_available`] short of the embedded dump.
+/// Forgets an earlier `\dump`, before a format file is read.
+pub fn expect_dump() { DUMP_REACHED.with(|flag| flag.set(false)); }
+
+/// `\dump` ran (tex_job.rs).
+pub fn note_dump() { DUMP_REACHED.with(|flag| flag.set(true)); }
+
+/// Whether the format file read since [`expect_dump`] reached its `\dump`.
+pub fn dump_reached() -> bool { DUMP_REACHED.with(std::cell::Cell::get) }
+
+/// Whether a `kind` dump built from this TeX tree is on disk where the format would load one from.
 pub fn format_dump_on_disk(kind: &str) -> bool {
   if kind == "latex" {
     crate::latex::latex_dump_on_disk()
@@ -567,7 +591,8 @@ pub fn stamp_path_for_dump(dump_path: &Path, year: u32) -> Option<PathBuf> {
 ///
 /// `from_embedded` distinguishes the shipped standalone binary (embedded dump —
 /// a user cannot regenerate it and has no `tools/` tree) from the dev/on-disk
-/// tree (where regenerating the local dump is the actionable fix).
+/// tree (where regenerating the local dump is the actionable fix). The embedded dump meets an ambient year only on a
+/// tree without `latex.ltx`; one that does not build is reported once, by `Warning:dump:build_failed`.
 pub fn dump_year_mismatch_warning(
   dump_year: u32,
   ambient_year: Option<u32>,

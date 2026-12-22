@@ -262,9 +262,9 @@ ENTRYPOINT ["cortex-worker-entrypoint.sh"]
 #
 # make_formats runs FIRST — it builds a debug latexml_oxide and emits
 # the two --init dumps (plain.tex + latex.ltx) into resources/dumps/; the maxperf
-# build that follows EMBEDS them (latexml_engine/build.rs scans resources/dumps/).
-# Order matters: dumps must exist BEFORE the embedding build, so the shipped
-# single-file binary is self-contained — nothing read from our own resources.
+# build that follows EMBEDS them (latexml_engine/build.rs scans resources/dumps/),
+# as in every release binary. An embedded format serves only a machine whose TeX
+# tree cannot supply it, so in this image, which has one, the `cli` stage's own do.
 FROM toolchain AS build-cli
 COPY . .
 # Deterministic provenance (see build-worker) — `.git` is out of context.
@@ -304,15 +304,23 @@ COPY --from=build-cli /usr/local/bin/latexml_oxide /usr/local/bin/latexml_oxide
 COPY --from=build-cli /src/LICENSE /usr/local/share/doc/latexml-oxide/LICENSE
 COPY --from=notices /tmp/THIRD-PARTY-NOTICES.cli \
      /usr/local/share/doc/latexml-oxide/THIRD-PARTY-NOTICES
-# Build-time self-test: this stage carries NO repo/resources tree, so a
-# successful HTML5 conversion proves the shipped binary is self-contained —
-# embedded kernel dump + embedded XSLT/CSS/schema — and resolves article.cls from
-# the image's TeX Live. Fails the build if the image cannot convert.
+# The formats of this image's TeX Live, built once here as in `worker`: a container starts with an empty cache, so
+# every `docker run` would otherwise build them (about 10 s).
+ENV LATEXML_DUMP_DIR=/usr/local/share/latexml-oxide/resources/dumps
+RUN mkdir -p "$LATEXML_DUMP_DIR" && cd /usr/local/share/latexml-oxide \
+ && latexml_oxide --init=plain.tex \
+ && latexml_oxide --init=latex.ltx \
+ && ls -la resources/dumps/*.dump.txt
+# Build-time self-test: the binary converts with its embedded XSLT/CSS/schema and article.cls from the image's TeX
+# Live, loads both formats from LATEXML_DUMP_DIR and builds none (`[format_dumps]`). Fails the build otherwise.
 RUN set -ex \
  && printf '\\documentclass{article}\n\\begin{document}\nHello from the latexml-oxide container.\n\\end{document}\n' > /tmp/hello.tex \
- && latexml_oxide --dest=/tmp/hello.html /tmp/hello.tex \
+ && { latexml_oxide --dest=/tmp/hello.html /tmp/hello.tex 2> /tmp/hello.err || { cat /tmp/hello.err; exit 1; }; } \
+ && cat /tmp/hello.err \
  && grep -q 'Hello from the latexml-oxide container' /tmp/hello.html \
- && rm -f /tmp/hello.tex /tmp/hello.html
+ && [ "$(grep -cF "entries from $LATEXML_DUMP_DIR/" /tmp/hello.err)" -eq 2 ] \
+ && { grep -F '[format_dumps]' /tmp/hello.err; [ "$?" -eq 1 ]; } \
+ && rm -f /tmp/hello.tex /tmp/hello.html /tmp/hello.err
 # Bind-mount your document tree here: `-v "$PWD:/work"`.
 WORKDIR /work
 ENTRYPOINT ["latexml_oxide"]

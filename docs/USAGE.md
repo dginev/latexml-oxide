@@ -68,8 +68,8 @@ Runaway input stops at these limits:
 (`--preload=[noguesstabularheaders]latexml.sty`); a second `\usepackage{latexml}` of the document's keeps its first
 one's options, as LaTeX does. `\lxTableColumnHead` and `\lxTableRowHead` mark header cells by hand.
 
-The first conversion on a TeX tree the binary has no precompiled format for builds the format once (about 10 s) and
-caches it; see [INSTALL.md](INSTALL.md#prebuilt-binaries).
+The first conversion with a TeX distribution builds the formats from it once (about 10 s) and
+caches them; see [INSTALL.md](INSTALL.md#prebuilt-binaries).
 
 ## Sources you did not write
 

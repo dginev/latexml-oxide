@@ -225,6 +225,7 @@ pub fn dump_format(
   state::assign_catcode('{', latexml_core::token::Catcode::OTHER, None);
   state::assign_catcode('}', latexml_core::token::Catcode::OTHER, None);
 
+  latexml_engine::dump_paths::expect_dump();
   let result = input_definitions(&load_name, InputDefinitionOptions {
     noltxml: true,
     ..InputDefinitionOptions::default()
@@ -249,6 +250,14 @@ pub fn dump_format(
       .unwrap_or_default();
     return Err(format!(
       "{init_file} ended in a Fatal error{why}; no format written"
+    ));
+  }
+
+  // latex.ltx ends in `\dump`: a file cut short of it leaves initex no format to write (tex.web §1335). plain.tex has
+  // none of its own.
+  if load_name == "latex.ltx" && !latexml_engine::dump_paths::dump_reached() {
+    return Err(format!(
+      "{init_file} ended before its \\dump (a truncated file?); no format written"
     ));
   }
 

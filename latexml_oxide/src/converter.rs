@@ -634,9 +634,11 @@ pub(crate) fn install_default_binding_chain(extra: Option<BindingDispatcher>) {
   add_binding_names(latexml_contrib::binding_names());
 }
 
-/// Warns, in the conversion's log, that the format loaded from the engine's own definitions because
-/// no dump matching this TeX tree could be built (`format_dumps`): format loading precedes the log,
-/// so each conversion says so where its status is counted.
+/// Warns, in the conversion's log, that the format loaded from [`format_fallback`] because no dump matching this TeX
+/// tree could be built (`format_dumps`): format loading precedes the log, so each conversion says so where its status
+/// is counted.
+///
+/// [`format_fallback`]: latexml_engine::dump_paths::format_fallback
 pub fn note_format_build_failure() {
   if let Some(reason) = latexml_engine::dump_paths::format_build_failure() {
     Warn!(
@@ -644,7 +646,8 @@ pub fn note_format_build_failure() {
       "build_failed",
       s!(
         "No format dump matches this TeX tree and none could be built ({reason}); the format was \
-         loaded from the engine's own definitions"
+         loaded from {}",
+        latexml_engine::dump_paths::format_fallback()
       )
     );
   }

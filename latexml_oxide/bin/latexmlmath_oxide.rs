@@ -248,6 +248,9 @@ fn real_main() -> Result<()> {
   // there is no log file to keep it in either.
   Note!(latexml::identity::identity_banner());
 
+  // As `Converter::initialize_session` does: the format this process loads is this TeX tree's.
+  latexml::format_dumps::cancel_builds_on_interrupt();
+  latexml::format_dumps::ensure_format_dumps();
   let mut core_engine = new_test_engine();
   let (lexemes, mut lex_nodes, xmath_opt, mut doc) =
     match try_lex_single_tex_formula(&source, &mut core_engine) {
@@ -261,6 +264,7 @@ fn real_main() -> Result<()> {
         process::exit(1);
       },
     };
+  latexml::converter::note_format_build_failure();
   if lexemes.is_empty() {
     Error!("latexmlmath", "lex", "No lexemes produced from input");
     process::exit(1);

@@ -24,16 +24,14 @@
 //!    machine-boot decompresses and atomically writes the plain-text dump; every subsequent process
 //!    reads the file directly (~1 ms on tmpfs) instead of gunzipping again.
 //!
-//! Skipped entirely under `LATEXML_NO_EMBEDDED_DUMP=1` (no embedded
-//! fallback fires) or when an ambient-year disk dump is found earlier
-//! in the resolution chain.
+//! Used only where the TeX tree cannot supply the format (`serves`: no tree, a tree without the
+//! format's source, or one it does not build from) and no dump on disk was found before it.
 //!
 //! Selection at runtime:
 //!
-//! 1. If [`crate::dump_paths::detect_ambient_texlive_year`] returns a year that is bundled, use
-//!    that exact year.
-//! 2. Otherwise (no ambient TeXLive, or ambient year not bundled), fall back to the most-recent
-//!    bundled year.
+//! 1. A tree that cannot supply the format may still name its year
+//!    ([`crate::dump_paths::detect_ambient_texlive_year`]): that year, if bundled, is nearest its packages.
+//! 2. Otherwise the most-recent bundled year.
 //! 3. If nothing is bundled at all, return `None`.
 //!
 //! Opt out of the embedded fallback altogether with
@@ -210,18 +208,22 @@ fn write_cache_atomic(target: &std::path::Path, content: &str) -> std::io::Resul
   std::fs::rename(&temp_path, target)
 }
 
+/// Whether the TeX tree cannot supply the `kind` format, so the bundled one serves: it has no source for it (or there
+/// is no tree), or `latexml::format_dumps` could not build it. A matching stamp is no reason to reuse the bundled
+/// format: the stamps cover 2 of the ~240 files a latex format is built from (DG 2026-11-27).
+fn serves(kind: &str) -> bool {
+  crate::dump_paths::runtime_source_stamps(kind).is_none()
+    || crate::dump_paths::format_build_failed(kind)
+}
+
 /// Bundled `plain.YYYY.dump.txt` content for the year that best matches
-/// `prefer`. `None` when nothing is bundled or `LATEXML_NO_EMBEDDED_DUMP`
-/// is set. First call per machine-boot decompresses + caches to
+/// `prefer`. `None` when nothing is bundled, `LATEXML_NO_EMBEDDED_DUMP`
+/// is set, or the TeX tree supplies the format (`serves`). First call per machine-boot decompresses + caches to
 /// `/tmp`; subsequent calls in this AND future processes load the
 /// decompressed file directly from the disk cache.
-///
-/// A bundled dump built from another TeX tree than the one this process reads is not offered
-/// ([`crate::dump_paths::dump_matches_tree`]).
 pub fn embedded_plain_dump(prefer: Option<u32>) -> Option<&'static str> {
-  let (entry, _) = select_embedded(prefer)?;
+  let (entry, _) = select_embedded(prefer).filter(|_| serves("plain"))?;
   decompressed_dump(entry.year, "plain", entry.plain_gz)
-    .filter(|text| matches_this_tree(entry.year, "plain", text))
 }
 
 /// Bundled `latex.YYYY.dump.txt` content for the year that best matches
@@ -229,17 +231,8 @@ pub fn embedded_plain_dump(prefer: Option<u32>) -> Option<&'static str> {
 /// call per machine-boot pays ~6.5 ms gunzip + ~5 ms write; every
 /// subsequent process across the boot reads the cached file in ~1 ms.
 pub fn embedded_latex_dump(prefer: Option<u32>) -> Option<&'static str> {
-  let (entry, _) = select_embedded(prefer)?;
+  let (entry, _) = select_embedded(prefer).filter(|_| serves("latex"))?;
   decompressed_dump(entry.year, "latex", entry.latex_gz)
-    .filter(|text| matches_this_tree(entry.year, "latex", text))
-}
-
-fn matches_this_tree(year: u32, kind: &str, text: &str) -> bool {
-  let matches = crate::dump_paths::dump_matches_tree(kind, text);
-  if !matches {
-    crate::dump_paths::note_other_tree_dump(&format!("<embedded TL{year}>"), kind, text);
-  }
-  matches
 }
 
 /// First line of the bundled `texlive.YYYY.version` stamp for the chosen
