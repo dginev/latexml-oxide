@@ -3523,7 +3523,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (latex.ltx:13701), by meaning)
   // (FONTENCMAP, 62 -> 63: `declared_glyph` reads whether an encoding's command is a `\chardef` by meaning,
   // `lookup_meaning`, which the `meaning(` pattern counts; no token spelling is read)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 63),
+  // (PROTECTDISPATCH, 63 -> 62: one reader of the text commands' dispatcher, `text_command_dispatched_name` in mod.rs)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 62),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

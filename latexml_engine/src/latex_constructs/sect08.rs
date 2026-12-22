@@ -257,6 +257,8 @@ pub(crate) fn load() -> Result<()> {
       Some(defn) => is_control_symbol && !defn.is_expandable(),
     })
   }
+  // The way out of `def_text_command_dispatcher`'s body where `\protect` is not typesetting's: the command itself.
+  TeX!(r"\long\def\lx@text@command@waits#1\fi#2\fi{\fi\noexpand#1}");
   //------------------------------------------------------------
   // `locked => true` on the `\Declare...`/`\Provide...` text primitives
   // below: a raw-loaded package may `\def\DeclareTextSymbol{...}` to
@@ -285,7 +287,7 @@ pub(crate) fn load() -> Result<()> {
       DefMacro!(ecs, ecs_args, expansion);
     }
     if text_command_may_define(&cs)? {
-      def_text_command_dispatcher(&cs, &cs_str, false)?;
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -309,7 +311,7 @@ pub(crate) fn load() -> Result<()> {
       }
     }
     if IsDefinable!(&cs) || text_command_may_define(&cs)? {
-      def_text_command_dispatcher(&cs, &cs_str, false)?;
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -403,9 +405,7 @@ pub(crate) fn load() -> Result<()> {
     }
     // Bare `\cs` always becomes a dispatch chain (matches Perl).
     if IsDefinable!(&cs) {
-      DefMacro!(cs, None, Some(s!(
-        r"\expandafter\ifx\csname\cf@encoding\string{cs_str}\endcsname\relax\csname?\string{cs_str}\endcsname\else\csname\cf@encoding\string{cs_str}\endcsname\fi"
-      ).into()));
+      def_text_command_dispatcher(&cs, false)?;
     }
   }, locked => true);
 
@@ -458,7 +458,7 @@ pub(crate) fn load() -> Result<()> {
   // so ot2enc.def:47 `\DeclareTextAccent{\U}{OT2}{36}` defined nothing and `\U{i}` (й, its composite at :156) printed
   // и. Guard `perfect_kernel_batch77u::second_encoding_accent_composes`.
   DefPrimitive!("\\DeclareTextAccent DefToken {}{}", sub[(cs, encoding, code)] {
-    if IsDefined!(&cs) && !is_encoding_dispatcher(&cs)? {
+    if IsDefined!(&cs) && text_command_dispatched_name(&cs)?.is_none() {
       // latex.ltx:9848 redefines an accent whatever it was: a class's `\def\`#1{{\accent"12 #1}}` (gtmon_a.cls:134,
       // 0903.4973), „ in T5, gives way to the encoding's, here the native one. `\DeclareTextCommand` shares that line
       // but keeps a class's `\def\d` here (row TEXTCMDREDEF).
@@ -517,7 +517,7 @@ pub(crate) fn load() -> Result<()> {
     };
     let body = mouth::tokenize_internal(TeXString::assembled(s!("#1{marks}")));
     def_macro(ecs, parse_parameters("{}", &ecs, true)?, ExpansionBody::Tokens(body), None)?;
-    def_text_command_dispatcher(&cs, &cs_str, false)?;
+    def_text_command_dispatcher(&cs, false)?;
   }, locked => true);
   // latex.ltx:9985-9986: the default of a text accent is the accent of its encoding, `\?\cs` →
   // `\UseTextAccent{<enc>}\cs` (Perl latex_base.pool.ltxml:361-362 ignores it, so `\?\cs` stayed undefined and an
@@ -2206,23 +2206,6 @@ pub fn define_optional_internal(
   Ok(Some(internal))
 }
 
-/// Is `cs` an encoding dispatcher (`def_text_command_dispatcher`, the `\DeclareTextSymbol` chain): a macro whose body
-/// begins `\expandafter\ifx\csname\cf@encoding\string`.
-fn is_encoding_dispatcher(cs: &Token) -> Result<bool> {
-  let head = [
-    T_CS!("\\expandafter"),
-    T_CS!("\\ifx"),
-    T_CS!("\\csname"),
-    T_CS!("\\cf@encoding"),
-    T_CS!("\\string"),
-  ];
-  Ok(match lookup_definition(cs)? {
-    Some(defn) => matches!(defn.get_expansion(),
-      Some(ExpansionBody::Tokens(body)) if body.unlist_ref().starts_with(&head)),
-    None => false,
-  })
-}
-
 /// A token `\UseTextAccent` does not read as its undelimited argument: an alignment tab, a math shift, a closing brace,
 /// `\end`, or a row end in an alignment — where pdflatex's reading it breaks the cell, formula, group or environment
 /// it ends (latex.ltx:9958; tipa.sty:429-458 `\!` before `&`). Witness 2609.13770 (`\crefname{section}{\S\!}`).
@@ -2237,17 +2220,32 @@ fn ends_accent_argument(token: &Token) -> bool {
         .any(|row_end| *token == T_CS!(*row_end)))
 }
 
-/// The encoding dispatcher a declared text command becomes (latex.ltx `\@changed@cmd`, :9871-9888): the encoding's
-/// `\<\cf@encoding>\cs`, else the default `\?\cs`, without a `\fi` left behind it. `protected`: it is not expanded
-/// in a `\write` or a `\protected@edef`, as `\@changed@cmd` gives `\noexpand\cs` when `\protect` is not typesetting's
-/// (:9886-9887); a bound symbol was an unexpandable primitive there before.
-fn def_text_command_dispatcher(cs: &Token, cs_str: &str, protected: bool) -> Result<()> {
+/// The encoding dispatcher a declared text command becomes (latex.ltx `\@changed@cmd`, :9871-9888): while typesetting,
+/// the encoding's `\<\cf@encoding>\cs`, else the default `\?\cs`, its `\fi` gone before the command reads an argument
+/// (`\expandafter\endcsname`, as :9885); under any other `\protect` (`\protected@edef`, `\typeout`), `\noexpand\cs`.
+/// Perl omits that test (latex_constructs.pool.ltxml:2594-2628), and a default `\UseTextAccent{T3}\cs` expanded to
+/// itself forever (1404.7832, 2610.19616). Recognised by [`text_command_dispatched_name`]. `protected`: a plain
+/// `\edef` does not expand it either; a bound symbol was an unexpandable primitive there before.
+fn def_text_command_dispatcher(cs: &Token, protected: bool) -> Result<()> {
+  // (the command itself, one token, goes before each part: a name re-read as text splits at a digit, `\textone1`)
+  let parts = [
+    TokenizeInternal!(r"\fi\expandafter\ifx\csname\cf@encoding\string"),
+    TokenizeInternal!(r"\endcsname\relax\csname?\string"),
+    TokenizeInternal!(r"\expandafter\endcsname\else\csname\cf@encoding\string"),
+    TokenizeInternal!(r"\expandafter\endcsname\fi"),
+  ];
+  let mut body: Vec<Token> = Vec::new();
+  for name in TEXT_COMMAND_DISPATCH_HEAD {
+    body.push(T_CS!(name));
+  }
+  for part in parts {
+    body.push(*cs);
+    body.extend(part.unlist());
+  }
   def_macro(
     *cs,
     None,
-    ExpansionBody::from(s!(
-      r"\expandafter\ifx\csname\cf@encoding\string{cs_str}\endcsname\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{{\csname?\string{cs_str}\endcsname}}{{\csname\cf@encoding\string{cs_str}\endcsname}}"
-    )),
+    ExpansionBody::Tokens(Tokens::new(body)),
     Some(ExpandableOptions {
       protected,
       ..ExpandableOptions::default()
@@ -2325,7 +2323,7 @@ pub fn declare_bound_text_symbols(encoding: &str, names: &[&str]) -> Result<()> 
         let_i(&ecs, &cs, None);
       }
     }
-    def_text_command_dispatcher(&cs, name, true)?;
+    def_text_command_dispatcher(&cs, true)?;
     assign_value(
       &s!("{BOUND_TEXT_SYMBOL}{name}"),
       Stored::String(pin(encoding)),

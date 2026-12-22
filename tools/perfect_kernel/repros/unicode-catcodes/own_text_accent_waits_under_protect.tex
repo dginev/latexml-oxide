@@ -1,0 +1,37 @@
+% A document's own text command whose default is the accent of another encoding (`\UseTextAccent{T3}\zz`) stays one token
+% in a `\protected@edef`, and a second encoding's `\DeclareTextAccent` still defines its own: the bare `\zz` is known as an
+% encoding dispatcher. `\MakeUppercase` knows it too and keeps `\zcmd` and `\zsym` whole, their text uncased.
+% witness: 1404.7832
+% A name that does not re-read as one token (`\csname textone1\endcsname`) stays one token too.
+% oracle:  pdflatex 0 errors: Before A[e]B after. / macro:->A\zz {e}B / T1:(e). OT1:é. / X(ab)YaZ x(ab)y / D:A+.
+% engines: before: rust and Perl (default mode) loop at the `\protected@edef` (latex.ltx:9871-9888); the last two lines are
+%          no regressions, each with one reader of the dispatcher's body (`TEXT_COMMAND_DISPATCH_HEAD`)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Before A[e]B after.</p>`
+% row:     has `macro:-&gt;A\zz {e}B</text>`
+% row:     has `<p>T1:(e). OT1:é.</p>`
+% row:     has `<p>X(ab)YaZ x(ab)y</p>`
+% row:     has `<p>D:A+.</p>`
+% status:  RED (base 39f884fae10) -> GREEN (PROTECTDISPATCH)
+\documentclass{article}
+\usepackage[T3,OT1,T1]{fontenc}
+\makeatletter
+\DeclareTextCommandDefault{\zz}{\UseTextAccent{T3}\zz}
+\DeclareTextCommand{\zz}{T3}[1]{[#1]}
+\DeclareTextCommand{\zu}{T1}[1]{(#1)}
+\DeclareTextAccent{\zu}{OT1}{19}
+\DeclareTextCommand{\zcmd}{T1}{(ab)}
+\DeclareTextSymbol{\zsym}{T1}{97}
+\expandafter\DeclareTextSymbol\csname textone1\endcsname{T1}{65}
+\begin{document}
+\protected@edef\x{A\zz{e}B}Before \x\ after.
+
+\texttt{\meaning\x}
+
+T1:\zu{e}. {\fontencoding{OT1}\selectfont OT1:\zu{e}.}
+
+\MakeUppercase{x\zcmd y\zsym z} \MakeLowercase{X\zcmd Y}
+
+\expandafter\protected@edef\expandafter\x\expandafter{\csname textone1\endcsname+}D:\x.
+\end{document}

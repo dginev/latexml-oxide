@@ -1,0 +1,40 @@
+% An encoding-dispatched text command dispatches only while typesetting (`\@changed@cmd`'s `\ifx\protect\@typeset@protect`,
+% latex.ltx:9871-9888): in a `\protected@edef` or a `\typeout` it stays one token. Without the test tipa's default,
+% `\UseTextAccent{T3}\textpolhook`, kept its robust front unexpanded there and dispatched `\textpolhook` again, forever.
+% witness: 1202.6224 1309.0732 1404.7832 1405.1466 1409.7431 1605.04883 1808.09278 2104.02106 2610.19616
+% oracle:  pdflatex 0 errors: macro:->Grz\textpolhook {a}dziel, Grządziel / macro:->\textesh \textcrlambda, ʃƛ / the log
+%          line \acctonos \textalpha / the mark in the section, both captions, the \bibitem label and its \cite
+% engines: before: rust Fatal (token limit, or out of memory after 98 s); Perl --includestyles hangs too (PERL-ORIGIN,
+%          latex_constructs.pool.ltxml:2594-2628)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `macro:-&gt;Grz\textpolhook {a}dziel</text> Grządziel`
+% row:     has `macro:-&gt;\textesh \textcrlambda </text> ʃƛ`
+% row:     has `<p>Before ά after.</p>`
+% row:     has `Section Szczęśniak ʃ</title>`
+% row:     has `</tag>Long Szczęśniak</caption>`
+% row:     has `</tag>Short Zając</toccaption>`
+% row:     has `<tag role="refnum">Szczęśniak(2000)</tag>`
+% status:  RED (base 39f884fae10) -> GREEN (PROTECTDISPATCH)
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{tipa}
+\usepackage{textalpha}
+\begin{document}
+\makeatletter
+\protected@edef\x{Grz\textpolhook{a}dziel}\texttt{\meaning\x} \x
+
+\protected@edef\y{\textesh\textcrlambda}\texttt{\meaning\y} \y
+\makeatother
+
+\typeout{\acctonos\textalpha}
+Before \acctonos\textalpha\ after.
+
+\section{Section Szcz\textpolhook{e}\'sniak \textesh}
+\begin{figure}F\caption[Short Zaj\textpolhook{a}c]{Long Szcz\textpolhook{e}\'sniak}\end{figure}
+
+Cite \cite{a}.
+\begin{thebibliography}{1}
+\bibitem[Szcz\textpolhook{e}\'sniak(2000)]{a} A. Szcz\textpolhook{e}\'sniak.
+\end{thebibliography}
+\end{document}
