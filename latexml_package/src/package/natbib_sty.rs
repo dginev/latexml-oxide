@@ -258,6 +258,21 @@ pub fn natbib_invocation(
   Tokens::new(tokens)
 }
 
+/// Between `Phrase1` and `Year` of an author-year `show`: the package prints the separator and brackets of the date for an
+/// entry without a year too, where natbib prints the name alone (KNOWN_PERL_ERRORS #1522). Empty literals to the show;
+/// CrossRef's `bibcite_show_walk` reads them.
+pub const DATE_PLACE_KEPT: &str = "{}{}";
+
+/// [`DATE_PLACE_KEPT`], in a package that also prints each entry whole, never merging one into its author's run.
+pub const DATE_PLACE_KEPT_UNMERGED: &str = "{}{}{}";
+
+/// The date's place in natbib's own `show`s, set by a binding whose citations are built on them, for a citation or, at
+/// its load, for all (`""`, natbib's rule, otherwise).
+const DATE_PLACE: &str = "CITE_DATE_PLACE";
+
+/// Say how the citations built on natbib's from here on in the current group print the date's place.
+pub fn keep_date_place(place: &'static str) { assign_value(DATE_PLACE, pin(place), None); }
+
 /// A borrowed natbib citation `cs` over `keys` in a style's own punctuation, set for this citation alone by `punct` (a
 /// primitive of the binding's assigning `CITE_OPEN` and its kin), the one optional argument the note after the list
 /// (ijcai21.sty:284-314 `\@citex`, aclap.sty:146-151).
@@ -553,7 +568,7 @@ fn natbib_cite(
     // authoryear
     if parenthetical {
       // parenthetical, with its pre/post notes
-      let show = s!("{author}Phrase1Year");
+      let show = s!("{author}Phrase1{}Year", lookup_string(DATE_PLACE));
       let mut ay_space = ay.unlist();
       ay_space.push(T_SPACE!());
       let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
@@ -581,7 +596,7 @@ fn natbib_cite(
       ]))
     } else {
       // textual (default authoryear with no pre/post)
-      let show = s!("{author} Phrase1YearPhrase2");
+      let show = s!("{author} Phrase1{}YearPhrase2", lookup_string(DATE_PLACE));
       let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![open]);
       let phrase2 = Invocation!(T_CS!("\\@@citephrase"), vec![close]);
       let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
@@ -751,6 +766,8 @@ LoadDefinitions!({
 
   // CITE_AY_SEPARATOR default
   AssignValue!("CITE_AY_SEPARATOR", T_OTHER!(","));
+  // (natbib's own load after a binding's borrowed one, kluwer's: its own rule again)
+  keep_date_place("");
 
   // natbib internals consulted by other packages (multibib, etc.) even
   // though our \cite is hand-bound and doesn't go through these: a real
@@ -839,7 +856,7 @@ LoadDefinitions!({
         vec![Tokens::new(Explode!("citet")), Tokens::new(body)]))
     } else {
       // authoryear
-      let show = s!("{author} Phrase1YearPhrase2");
+      let show = s!("{author} Phrase1{}YearPhrase2", lookup_string(DATE_PLACE));
       let mut p1_toks = open.unlist();
       if let Some(p) = pre { p1_toks.extend(p.unlist()); p1_toks.push(T_SPACE!()); }
       let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(p1_toks)]);
@@ -910,7 +927,7 @@ LoadDefinitions!({
         vec![Tokens::new(Explode!("citep")), Tokens::new(body)]))
     } else {
       // authoryear
-      let show = s!("{author}Phrase1Year");
+      let show = s!("{author}Phrase1{}Year", lookup_string(DATE_PLACE));
       let mut ay_space = ay.unlist();
       ay_space.push(T_SPACE!());
       let phrase1 = Invocation!(T_CS!("\\@@citephrase"),

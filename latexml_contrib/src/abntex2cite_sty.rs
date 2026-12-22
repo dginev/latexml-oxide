@@ -40,7 +40,7 @@
 //! neither); `alf` citations of several works are separated by ";" (`\ABCIcitecolondefault`, :453). A
 //! `\bibliographystyle` inside a group, or before the package, loses to the recorded
 //! default (BibTeX keeps the first `\bibstyle` line).
-use latexml_package::prelude::*;
+use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -112,7 +112,7 @@ LoadDefinitions!({
   DefMacro!("\\lx@abnt@alf@cite[] Semiverbatim", sub[(post, keys)] {
     let phrase = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(vec![T_OTHER!(","), T_SPACE!()])]);
     let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("AuthorsPhrase1Year")), keys, phrase, Tokens!()]);
+      vec![Tokens::new(Explode!(s!("AuthorsPhrase1{DATE_PLACE_KEPT}Year"))), keys, phrase, Tokens!()]);
     let mut body = Tokenize!("(").unlist();
     body.extend(bibref.unlist());
     if let Some(post) = post.filter(|p| !p.is_empty()) {
@@ -137,7 +137,7 @@ LoadDefinitions!({
     close.extend(Tokenize!(")").unlist());
     let phrase2 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(close)]);
     let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("Authors Phrase1YearPhrase2")), keys, phrase1, phrase2]);
+      vec![Tokens::new(Explode!(s!("Authors Phrase1{DATE_PLACE_KEPT}YearPhrase2"))), keys, phrase1, phrase2]);
     Ok(Invocation!(T_CS!("\\lx@@cite"), vec![Tokens::new(Explode!("citet")), bibref]))
   });
   DefMacro!("\\lx@abnt@alf@citeauthor Semiverbatim",

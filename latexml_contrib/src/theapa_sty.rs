@@ -8,7 +8,10 @@
 //! 2304.11127).
 //! The punctuation and label strings are the package's own TeX. At a first citation theapa prints the full authors
 //! (`flag@key`); here, as under apacite, the short ones. OXIDIZED_DESIGN_DIVERGENCES #1182.
-use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
+use latexml_package::{
+  package::natbib_sty::{DATE_PLACE_KEPT, keep_date_place, natbib_invocation},
+  prelude::*,
+};
 
 use crate::apacite_sty::angled_delegate;
 
@@ -128,6 +131,8 @@ LoadDefinitions!({
       sep.pop();
     }
     assign_value("CITE_SEPARATOR", Stored::Tokens(Tokens::new(sep)), None);
+    // (theapa.sty:160: `\BBAY` before the year, empty or not, "(Foundation, )")
+    keep_date_place(DATE_PLACE_KEPT);
   });
 
   // `\BCAY` outside a citation, which defines it (theapa.sty:122): `\cite`'s, the first citation's full authors.

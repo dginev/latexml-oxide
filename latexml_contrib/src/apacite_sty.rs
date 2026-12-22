@@ -27,7 +27,10 @@
 //!
 //! Guards `perfect_kernel_batch56::{apacite_bem_reads_both_forms, apacite_old_bbl_keeps_its_declared_italics,
 //! apacite_bbl_formats_like_pdflatex}`. (OD #342)
-use latexml_package::{package::natbib_sty::natbib_invocation, prelude::*};
+use latexml_package::{
+  package::natbib_sty::{DATE_PLACE_KEPT, keep_date_place, natbib_invocation},
+  prelude::*,
+};
 
 /// An apacite citation form `\<form> [pre] <pre> [post] {keys}` (the signature below) as the natbib command `cs` over the
 /// notes as read: a `[post]` given goes on with the pre-note before it (`[pre][post]`); a `<pre>` alone is the pre-note
@@ -79,6 +82,8 @@ pub(crate) fn angled_delegate(
 
 LoadDefinitions!({
   RequirePackage!("natbib");
+  // (apacite.bst writes every entry a year, `\bibnodate` "n.d." without one, so natbib's own commands print it too)
+  keep_date_place(DATE_PLACE_KEPT);
   // apacite-generated .bbl entries routinely contain `\url{...}` even when the user's main
   // .tex doesn't load url. Witness 2205.09172 (cogsci article with apacite-formatted main.bbl).
   RequirePackage!("url");

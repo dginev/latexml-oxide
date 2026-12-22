@@ -3251,7 +3251,7 @@ fn wileyasna_apacite() {
   let tex = include_str!("../../../tools/perfect_kernel/repros/index-bib/wileyasna_apacite.tex");
   assert_eq!(
     hf3_element(tex, "p", "See"),
-    "<p xml:id=\"p1.1\">See <cite class=\"ltx_citemacro_citet\"><bibref bibrefs=\"2021A&amp;A...650A..49B\" separator=\";\" show=\"Authors Phrase1YearPhrase2\" yyseparator=\",\">\n          <bibrefphrase>(</bibrefphrase>\n          <bibrefphrase>)</bibrefphrase>\n        </bibref></cite>.</p>"
+    "<p xml:id=\"p1.1\">See <cite class=\"ltx_citemacro_citet\"><bibref bibrefs=\"2021A&amp;A...650A..49B\" separator=\";\" show=\"Authors Phrase1{}{}YearPhrase2\" yyseparator=\",\">\n          <bibrefphrase>(</bibrefphrase>\n          <bibrefphrase>)</bibrefphrase>\n        </bibref></cite>.</p>"
   );
 }
 

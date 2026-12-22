@@ -178,6 +178,55 @@ and <cite class="ltx_cite ltx_citemacro_citeauthor"><a href="#bib.bib3" title="J
   );
 }
 
+/// natbib prints an entry without a year as its name alone (natbib.sty:530, :560, :588, :594-595): no separator before
+/// the year, no bracket round it, no merge into a dated run of its author; an empty `\citeyearpar`, a suffix and "????"
+/// stay (KNOWN_PERL_ERRORS #1522). Red on 6d20ae4ba3d: "[Foundation, ]", "Foundation [, p. 2]", "(Smith, 2001, )". The
+/// packages that say so keep the date's place, as their pdflatex does: abntex2cite and IJCAI (CONTROL rows), and aclap,
+/// which prints each entry whole (red on 6d20ae4ba3d: "(Smith, 2001; )").
+#[test]
+fn natbib_yearless_entry_prints_its_name_alone() {
+  let rows = [
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/natbib_yearless_entry_prints_name_alone.tex"
+      ),
+      r##"<p class="ltx_p">A <cite class="ltx_cite ltx_citemacro_citep">[<a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>]</cite>; B <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="" class="ltx_ref">Foundation</a></cite>; C <cite class="ltx_cite ltx_citemacro_citep">[<a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>; Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>]</cite>; D <cite class="ltx_cite ltx_citemacro_citep">[see <a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>, p. 2]</cite>; E <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>, p. 2</cite>; F <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>; Smith [<a href="#bib.bib2" title="" class="ltx_ref">2001</a>]</cite>; G <cite class="ltx_cite ltx_citemacro_citep">[Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>; <a href="#bib.bib3" title="" class="ltx_ref">Smith</a>]</cite>;
+H <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib3" title="" class="ltx_ref">Smith</a>; Smith [<a href="#bib.bib2" title="" class="ltx_ref">2001</a>]</cite>; I <cite class="ltx_cite ltx_citemacro_citet">Smith [<a href="#bib.bib2" title="" class="ltx_ref">2001</a>, p. 2]; <a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>, p. 2</cite>; J <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="" class="ltx_ref">Foundation</a>, (b)</cite>; K <cite class="ltx_cite ltx_citemacro_citeyearpar">[<a href="#bib.bib1" title="" class="ltx_ref"></a>]</cite>; L <cite class="ltx_cite ltx_citemacro_citep">[OpenAI, <a href="#bib.bib4" title="" class="ltx_ref">a</a>, <a href="#bib.bib5" title="" class="ltx_ref">b</a>]</cite>; M <cite class="ltx_cite ltx_citemacro_citep">[Doe, <a href="#bib.bib6" title="" class="ltx_ref">????</a>]</cite>.</p>"##,
+    ),
+    (
+      include_str!("../../../tools/perfect_kernel/repros/index-bib/natbib_yearless_bib_entry.tex"),
+      r##"<p class="ltx_p">A <cite class="ltx_cite ltx_citemacro_citep">(<a href="#bib.bib1" title="Downloads" class="ltx_ref">Foundation</a>)</cite>; B <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="Downloads" class="ltx_ref">Foundation</a></cite>; C <cite class="ltx_cite ltx_citemacro_citep">(<a href="#bib.bib1" title="Downloads" class="ltx_ref">Foundation</a>; Smith, <a href="#bib.bib2" title="First" class="ltx_ref">2001</a>)</cite>; D <cite class="ltx_cite ltx_citemacro_citep">(Smith, <a href="#bib.bib2" title="First" class="ltx_ref">2001</a>; <a href="#bib.bib3" title="Undated" class="ltx_ref">Smith</a>)</cite>; E <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="Downloads" class="ltx_ref">Foundation</a>, p. 3</cite>.</p>"##,
+    ),
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/abntex2cite_yearless_entry_keeps_the_date_slot.tex"
+      ),
+      r##"<p class="ltx_p">A <cite class="ltx_cite ltx_citemacro_citet">Smith (<a href="#bib.bib1" title="First" class="ltx_ref">2001</a>, <a href="#bib.bib2" title="Undated" class="ltx_ref"></a>)</cite>.</p>"##,
+    ),
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/ijcai_yearless_entry_keeps_the_date_slot.tex"
+      ),
+      r##"<p class="ltx_p">A <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">Foundation, </a>]</cite>; B <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">Foundation, </a>, p. 2]</cite>; C <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib1" title="" class="ltx_ref">Foundation, </a>; Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>]</cite>; D <cite class="ltx_cite ltx_citemacro_cite">[Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>; <a href="#bib.bib3" title="" class="ltx_ref"></a>]</cite>.</p>"##,
+    ),
+    (
+      include_str!(
+        "../../../tools/perfect_kernel/repros/index-bib/aclap_yearless_entry_keeps_the_date_slot.tex"
+      ),
+      r##"<p class="ltx_p">A <cite class="ltx_cite ltx_citemacro_cite">(<a href="#bib.bib1" title="" class="ltx_ref">Foundation, </a>)</cite>; B <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib1" title="" class="ltx_ref">Foundation (, p. 2)</a></cite>; C <cite class="ltx_cite ltx_citemacro_cite">(<a href="#bib.bib1" title="" class="ltx_ref">Foundation, </a>; Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>)</cite>; D <cite class="ltx_cite ltx_citemacro_cite">(Smith, <a href="#bib.bib2" title="" class="ltx_ref">2001</a>; <a href="#bib.bib3" title="" class="ltx_ref">Smith, </a>)</cite>.</p>"##,
+    ),
+  ];
+  for (tex, paragraph) in rows {
+    let (stderr, html) = convert_html(tex, &[]);
+    assert_eq!(
+      (error_count(&stderr), warning_count(&stderr)),
+      (0, 0),
+      "{stderr}"
+    );
+    latexml::util::test::assert_element(&html, "p", &[r#"class="ltx_p""#], paragraph);
+  }
+}
+
 /// natbib numbers mode: `\citet`'s `number` role links each number and
 /// absorbs the next same-author entry, "Smith [2, 3]" (CrossRef.pm:617-622).
 /// An entry with no authors, full authors or key keeps the brackets around its

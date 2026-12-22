@@ -1,4 +1,7 @@
-use crate::{package::natbib_sty::natbib_punctuated, prelude::*};
+use crate::{
+  package::natbib_sty::{DATE_PLACE_KEPT, keep_date_place, natbib_punctuated},
+  prelude::*,
+};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -43,6 +46,8 @@ LoadDefinitions!({
       assign_value(key, Stored::Token(T_OTHER!(value)), None);
     }
     assign_value("CITE_STYLE", pin("authoryear"), None);
+    // (ijcai20.sty:286-287: "[Foundation, ]", 2105.13575, 1704.00108; the second of one author "; ")
+    keep_date_place(DATE_PLACE_KEPT);
   });
   DefMacro!("\\cite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@cite@parenthetical", args) });
   DefMacro!("\\shortcite[] Semiverbatim", sub[args] { ijcai_bracketed("\\lx@natbib@citeyearpar", args) });

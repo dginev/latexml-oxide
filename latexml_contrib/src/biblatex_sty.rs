@@ -1,5 +1,5 @@
 use latexml_engine::bibtex::{BibEntry, register_entry, resolve_entry_type};
-use latexml_package::prelude::*;
+use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
 // === biblatex .bbl reader ===
 // biber writes each entry of a `.bbl` as `\entry{key}{type}{options}` …
@@ -1340,7 +1340,7 @@ fn blx_cite_parenthetical(
   ay_space.push(T_SPACE!());
   let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
   let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-    Tokens::new(Explode!(s!("{author}Phrase1Year"))),
+    Tokens::new(Explode!(s!("{author}Phrase1{DATE_PLACE_KEPT}Year"))),
     keys,
     phrase1,
     Tokens!()
@@ -1400,7 +1400,7 @@ fn blx_textual_bibref(
 ) -> Result<Tokens> {
   let author = if star { "FullAuthors" } else { "Authors" };
   let show = if blx_is_authoryear() {
-    s!("{author} Phrase1YearPhrase2")
+    s!("{author} Phrase1{DATE_PLACE_KEPT}YearPhrase2")
   } else {
     s!("{author} Phrase1NumberPhrase2")
   };
@@ -1441,7 +1441,7 @@ fn blx_cite_bare(
   ay_space.push(T_SPACE!());
   let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
   let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-    Tokens::new(Explode!(s!("{author}Phrase1Year"))),
+    Tokens::new(Explode!(s!("{author}Phrase1{DATE_PLACE_KEPT}Year"))),
     keys,
     phrase1,
     Tokens!()
@@ -1720,7 +1720,7 @@ fn blx_authoryear_group(
   ay_space.push(T_SPACE!());
   let phrase1 = Invocation!(T_CS!("\\@@citephrase"), vec![Tokens::new(ay_space)]);
   let bibref = Invocation!(T_CS!("\\@@bibref"), vec![
-    Tokens::new(Explode!(s!("{author}Phrase1Year"))),
+    Tokens::new(Explode!(s!("{author}Phrase1{DATE_PLACE_KEPT}Year"))),
     keys,
     phrase1,
     Tokens!()

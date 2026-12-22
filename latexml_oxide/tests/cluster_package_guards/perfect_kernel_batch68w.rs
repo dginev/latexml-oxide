@@ -217,8 +217,8 @@ fn thmtools_keyval_optional_argument_sets_label_name_continues() {
 fn apacite_shortcite_takes_the_angled_prenote() {
   let xml = clean!("package-bindings/apacite_shortcite_prenote.tex");
   assert_all(&xml, &[
-    r#"Stomatal closure <cite class="ltx_citemacro_citep">(e.g. <bibref bibrefs="Rigden_2017" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>."#,
-    r#"Soil <cite class="ltx_citemacro_citep"><bibref bibrefs="Or_2013" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3</cite>.</p>"#,
+    r#"Stomatal closure <cite class="ltx_citemacro_citep">(e.g. <bibref bibrefs="Rigden_2017" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>."#,
+    r#"Soil <cite class="ltx_citemacro_citep"><bibref bibrefs="Or_2013" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 3</cite>.</p>"#,
   ]);
   assert!(!xml.contains("&gt;[]"), "{xml}");
 }
@@ -310,8 +310,8 @@ fn natbib_cite_with_an_optional_argument_is_parenthetical() {
 #[test]
 fn apacite_notes_absent_stay_absent() {
   let xml = clean!("package-bindings/apacite_notes_as_read.tex");
-  let bibref = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
-  let textual = r#"<bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase>"#;
+  let bibref = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
+  let textual = r#"<bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase>"#;
   assert_all(&xml, &[
     &format!(r#"A <cite class="ltx_citemacro_cite">({bibref})</cite>."#),
     &format!(r#"B <cite class="ltx_citemacro_cite">({bibref}, p. 5)</cite>."#),
@@ -341,8 +341,8 @@ fn apacite_notes_absent_stay_absent() {
 #[test]
 fn apacite_natbibapa_keeps_natbibs_cite() {
   let xml = clean!("package-bindings/apacite_citation_modes.tex");
-  let bibref = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
-  let textual = r#"<bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>"#;
+  let bibref = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
+  let textual = r#"<bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>"#;
   assert_all(&xml, &[&format!(
     r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_cite">{textual}</cite>. B <cite class="ltx_citemacro_cite">({bibref}, p. 5)</cite>. C <cite class="ltx_citemacro_citep">({bibref})</cite>. D <cite class="ltx_citemacro_citet">{textual}</cite>. E <cite class="ltx_citemacro_citep">(e.g. {bibref})</cite>.</p>"#
   )]);
@@ -355,7 +355,7 @@ fn apacite_natbibapa_keeps_natbibs_cite() {
 fn apacite_natbibemu_cite_is_citet_or_citep() {
   let xml = clean!("package-bindings/apacite_natbibemu_cite.tex");
   assert_all(&xml, &[
-    r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. B <cite class="ltx_citemacro_citep">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 5)</cite>. C <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="FullAuthors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>.</p>"#,
+    r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. B <cite class="ltx_citemacro_citep">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>, p. 5)</cite>. C <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="FullAuthors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>.</p>"#,
   ]);
 }
 
@@ -364,7 +364,7 @@ fn apacite_natbibemu_cite_is_citet_or_citep() {
 fn nmbib_citeall_lone_note_is_the_postnote() {
   let xml = clean!("package-bindings/nmbib_citeall_postnote.tex");
   assert_all(&xml, &[
-    r#"A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="FullAuthors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>, p. 5)</bibrefphrase> </bibref></cite>."#,
+    r#"A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="FullAuthors Phrase1{}{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>, p. 5)</bibrefphrase> </bibref></cite>."#,
   ]);
 }
 

@@ -1,0 +1,16 @@
+% aclap.sty's \citename{Names} prints "Names, " before whatever follows it, and every entry whole (aclap.sty:146-160):
+% the yearless second entry of one author keeps its name.
+% expect:  A (Foundation, ); B Foundation (, p. 2); C (Foundation, ; Smith, 2001); D (Smith, 2001; Smith, ).
+% pdflatex: as expected (with aclap.sty, whose own LaTeX 2.09 code gives 2 `!`).
+% ours:    D was "(Smith, 2001; )".
+% status:  GREEN
+\documentclass{article}
+\usepackage{aclap}
+\begin{document}
+A \cite{x}; B \newcite[p.~2]{x}; C \cite{x,y}; D \cite{y,s}.
+\begin{thebibliography}{}
+\bibitem[\protect\citename{Foundation}]{x} W. Foundation. Downloads.
+\bibitem[\protect\citename{Smith}2001]{y} J. Smith. First.
+\bibitem[\protect\citename{Smith}]{s} J. Smith. Undated.
+\end{thebibliography}
+\end{document}

@@ -2,7 +2,9 @@
 //! (FIDELITY_CHARTER §5); a paper's own copy is read after it (OD #731). Witnesses cmp-lg9504027, cmp-lg9605007 (aclap),
 //! cs0008014, cmp-lg9805008, cs0102021 (colacl), cmp-lg9704011 (aclap with fullname.sty).
 use latexml_package::{
-  package::natbib_sty::{CITENAME_WHOLE, natbib_punctuated},
+  package::natbib_sty::{
+    CITENAME_WHOLE, DATE_PLACE_KEPT_UNMERGED, keep_date_place, natbib_punctuated,
+  },
   prelude::*,
 };
 
@@ -50,6 +52,8 @@ pub(crate) fn define_citation_forms() -> Result<()> {
       assign_value(key, Stored::Token(T_OTHER!(value)), None);
     }
     assign_value("CITE_STYLE", pin("authoryear"), None);
+    // (aclap.sty:158 `\citename{Names}, ` before whatever follows it, each entry whole: "(Smith, 2001; Smith, )")
+    keep_date_place(DATE_PLACE_KEPT_UNMERGED);
   });
   DefMacro!("\\cite[] Semiverbatim", sub[args] {
     acl_internal_citation("\\lx@natbib@cite@parenthetical", args)
