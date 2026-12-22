@@ -1,0 +1,79 @@
+% witness: 2010.10167, 1707.05971, 1603.04555 (solarphysics.cls with VTeX's spr-sola-addons.sty 2015: `\author[<keys>]`)
+% oracle:  pdflatex (clean): "Alpha Beta", "Ann Able1, ann@a.org", "Bob Baker (0000-0002-1825-0097)12", "Cy Cole3, cy@c.org",
+%          "1 Alphauniv", "2 Betauniv", "3 Gammauniv", "© Springer ••", "Abstract Words.", "Keywords: One; Two"
+% engines: perl: no binding, not run; rust MAIN1440 = 0 errors, no title and no creator, the title block as plain text
+% expect:  0 errors, 0 warnings; one title, three creators with the addresses their ids name, e-mail and ORCID; the
+%          copyright line (spr-sola-addons.sty:571-579)
+% status:  RED (MAIN1440) -> GREEN (AUTHBIND: latexml_contrib solarphysics_cls.rs, vtex_authors.rs shared with bmcart)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title>Alpha Beta</title>`
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Email: " role="email">ann@a.org</contact> <contact name="Affiliation: " role="affiliation">Alphauniv</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact role="orcid"><ref class="ltx_orcid" href="https://orcid.org/0000-0002-1825-0097"`
+% row:     has `</contact> <contact name="Affiliation: " role="affiliation">Alphauniv</contact> <contact name="Affiliation: " role="affiliation">Betauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Email: " role="email">cy@c.org</contact> <contact name="Affiliation: " role="affiliation">Gammauniv</contact> </creator> <date role="copyright">© Springer ••</date> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">Words.</p> </abstract> <keywords name="Keywords: ">One; Two</keywords> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>`
+\begin{filecontents*}[overwrite]{solarphysics.cls}
+\ProvidesClass{solarphysics}
+\LoadClass{article}
+\def\@authors{}\def\@title{}\def\@abstract{}\def\@keywords{}\def\@volume{00}
+\def\title@#1{\gdef\@title{{\Large #1\par}}}
+\def\author@#1{\g@addto@macro\@authors{\@fmt@author #1\sep}}
+\gdef\title#1{\title@{#1}}
+\gdef\author#1{\author@{#1}}
+\def\opening{\let\title=\title@\let\author=\author@}
+\gdef\maketitle{\endopening}
+\def\endopening{\@maketitle\gdef\title##1{}\gdef\author##1{}}
+\long\def\keywords#1{\gdef\@keywords{\noindent Keywords: #1\par}}
+\def\runningtitle#1{\gdef\@runningtitle{#1}}
+\newenvironment{article}{}{}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{spr-sola-addons.sty}
+\ProvidesPackage{spr-sola-addons}
+\RequirePackage{keyval}
+\let\saved@author@\author@
+\def\author@{\@ifnextchar[{\@author@}{\@author@[]}}
+\def\@author@[#1]#2{\saved@author@{[#1]{#2}}}
+\define@key{author}{corref}[true]{}
+\define@key{author}{email}{\def\@email{, #1}}
+\define@key{author}{addressref}{\def\@refs{#1}}
+\define@key{address}{id}{\def\@id{#1}}
+\def\inits#1{}\def\fnm#1{#1}\def\lnm#1{#1}\let\sep\relax
+\protected\def\orcid#1{ (#1)}
+\newcounter{affref}
+\newcommand\@fmt@author[2][]{{\let\@email\@empty\let\@refs\@empty\setkeys{author}{#1}%
+  #2\@for\@i:=\@refs\do{\@ifundefined{affref@\@i}{\stepcounter{affref}%
+    \expandafter\xdef\csname affref@\@i\endcsname{\arabic{affref}}}{}%
+    \textsuperscript{\csname affref@\@i\endcsname}}\@email\par}}
+\def\@addresses{}
+\newcommand\address[2][]{\g@addto@macro\@addresses{{\setkeys{address}{#1}\csname affref@\@id\endcsname\ #2\par}}}
+\newtoks\document@abstract
+\let\org@begin\begin
+\long\def\read@abstract#1\end#2{\global\document@abstract{#1}}
+\expandafter\def\csname pseudo@abstract\endcsname{\read@abstract}
+\def\begin#1{\@ifundefined{pseudo@#1}{\org@begin{#1}}{\csname pseudo@#1\endcsname}}
+\def\sprcopyright{\gdef\@copyright{\copyright@text\par}}
+\def\copyright@text{\textcopyright\ Springer \textbullet\textbullet}
+\sprcopyright
+\def\@maketitle{\@title\@authors\@addresses\noindent\@copyright\noindent Abstract \the\document@abstract\par\@keywords}
+\end{filecontents*}
+\documentclass{solarphysics}
+\usepackage{spr-sola-addons}
+\begin{document}
+\begin{article}
+\begin{opening}
+\title{Alpha Beta}
+\author[addressref={aff1},corref,email={ann@a.org}]{\inits{A.}\fnm{Ann}~\lnm{Able}}
+\author[addressref={aff1,aff2}]{\inits{B.}\fnm{Bob}~\lnm{Baker}\orcid{0000-0002-1825-0097}}
+\author[addressref=aff3,email={cy@c.org}]{\inits{C.}\fnm{Cy}~\lnm{Cole}}
+\address[id=aff1]{Alphauniv}
+\address[id=aff2]{Betauniv}
+\address[id=aff3]{Gammauniv}
+\runningtitle{Beta}
+\begin{abstract}Words.\end{abstract}
+\keywords{One; Two}
+\end{opening}
+Text.
+\end{article}
+\end{document}

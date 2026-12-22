@@ -9,6 +9,32 @@ use latexml_package::{
   prelude::*,
 };
 
+/// The title-block commands besides `\title`, `\author` and `\institute`, as the class prints them (:707-960); Solar
+/// Physics' class, a copy of this one, has the same (`solarphysics_cls.rs`).
+pub(crate) const TITLE_BLOCK: &str = r"\def\surname#1{#1}
+\def\orf#1{#1}
+\def\nodagger{}
+\def\received#1{\lx@add@date[role=received]{#1}}
+\def\revised#1{\lx@add@date[role=revised]{#1}}
+\def\accepted#1{\lx@add@date[role=accepted]{#1}}
+\def\subtitle#1{\lx@add@subtitle{#1}}
+\def\dedication#1{\lx@add@frontmatter{ltx:note}[role=dedication]{#1}}
+\def\translation#1{\lx@add@frontmatter{ltx:note}[role=translation]{#1}}
+\def\arttype#1{\lx@add@frontmatter{ltx:note}[role=articletype]{#1}}
+\def\runningtitle#1{\gdef\@runningtitle{#1}}
+\def\runningauthor#1{\gdef\@runningauthor{#1}}
+\providecommand{\keywordsname}{Keywords}
+\providecommand{\abbreviationsname}{Abbreviations}
+\long\def\keywords#1{\lx@add@keywords[name={\keywordsname:~}]{#1}}
+\def\abbrevnamefont{\bf}
+\long\def\abbreviations#1{\lx@add@frontmatter{ltx:note}[role=abbreviations]{{\abbrevnamefont \abbreviationsname:~}#1}}
+\def\abbrev#1#2{#1 -- #2}
+\long\def\classification#1#2{\lx@add@classification[scheme={#1}]{#2}}
+\providecommand{\nomenclaturename}{Nomenclature}
+\def\nomen#1#2{#1 -- #2}
+\def\nomennamefont{\bf}
+\long\def\nomenclature#1{\lx@add@frontmatter{ltx:note}[role=nomenclature]{{\nomennamefont\nomenclaturename:} #1}}";
+
 LoadDefinitions!({
   LoadClass!("OmniBus");
   // kluwer.cls's own dependencies.
@@ -45,6 +71,7 @@ LoadDefinitions!({
       start_appendices("chapter");
     });
   }
+  RawTeX!(TITLE_BLOCK);
   RawTeX!(
     r"\newcounter{article}
 \newenvironment{article}{\stepcounter{article}}{}
@@ -52,26 +79,7 @@ LoadDefinitions!({
 \def\endopening{\maketitle}
 \def\author#1{\lx@add@authors@append{#1}}
 \def\institute#1{\lx@add@contact[role=affiliation,annotate=new]{#1}}
-\def\surname#1{#1}
 \def\rmtheorem#1{}
-\def\orf#1{#1}
-\def\nodagger{}
-\def\received#1{\lx@add@date[role=received]{#1}}
-\def\revised#1{\lx@add@date[role=revised]{#1}}
-\def\accepted#1{\lx@add@date[role=accepted]{#1}}
-\def\subtitle#1{\lx@add@subtitle{#1}}
-\def\dedication#1{\lx@add@frontmatter{ltx:note}[role=dedication]{#1}}
-\def\translation#1{\lx@add@frontmatter{ltx:note}[role=translation]{#1}}
-\def\arttype#1{\lx@add@frontmatter{ltx:note}[role=articletype]{#1}}
-\def\runningtitle#1{\gdef\@runningtitle{#1}}
-\def\runningauthor#1{\gdef\@runningauthor{#1}}
-\providecommand{\keywordsname}{Keywords}
-\providecommand{\abbreviationsname}{Abbreviations}
-\long\def\keywords#1{\lx@add@keywords[name={\keywordsname:~}]{#1}}
-\def\abbrevnamefont{\bf}
-\long\def\abbreviations#1{\lx@add@frontmatter{ltx:note}[role=abbreviations]{{\abbrevnamefont \abbreviationsname:~}#1}}
-\def\abbrev#1#2{#1 -- #2}
-\long\def\classification#1#2{\lx@add@classification[scheme={#1}]{#2}}
 \newdimen\maxfloatwidth
 \def\newdisplay{\newtheorem}
 \if@thms
@@ -184,10 +192,6 @@ LoadDefinitions!({
 \newif\if@kaprotate \@kaprotatefalse
 \def\kaprotate{\global\@kaprotatetrue}
 \def\endkaprotate{\global\@kaprotatefalse}
-\providecommand{\nomenclaturename}{Nomenclature}
-\def\nomen#1#2{#1 -- #2}
-\def\nomennamefont{\bf}
-\long\def\nomenclature#1{\lx@add@frontmatter{ltx:note}[role=nomenclature]{{\nomennamefont\nomenclaturename:} #1}}
 \newenvironment{motto}[1][]{\begin{quote}\footnotesize}{\end{quote}}
 \def\crline#1{\gdef\@crline{#1}}
 \let\rcline\cline \let\lcline\cline
