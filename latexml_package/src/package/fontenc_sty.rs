@@ -1,4 +1,4 @@
-use latexml_engine::{nfss_codes_denote_font, pickup_font};
+use latexml_engine::{decoding_encoding, nfss_codes_denote_font, pickup_font};
 
 use crate::prelude::*;
 
@@ -166,15 +166,16 @@ LoadDefinitions!({
       }
     }
     // fontenc.sty:116 `\usefont\encodingdefault…`: the encoding in force is
-    // `\encodingdefault` after the last option, fontmap or not. Only the
-    // mapped ones were merged above (Perl fontenc.sty.ltxml:90-99 alike), so
-    // `[LGR,TU]` left LGR active and every Latin letter of the body came out
-    // Greek (greek-fontenc's test-tuenc-greek, recall 25 %). Under pdfTeX,
+    // `\encodingdefault` after the last option, fontmap or not (one without
+    // decodes through OT1, `decoding_encoding`). Only the mapped ones were
+    // merged above (Perl fontenc.sty.ltxml:90-99 alike), so `[LGR,TU]` left
+    // LGR active and every Latin letter of the body came out Greek
+    // (greek-fontenc's test-tuenc-greek, recall 25 %). Under pdfTeX,
     // tuenc.def itself turns the default to T1 ("Defaulting to T1 encoding").
     if any_encoding {
       let encoding = Expand!(T_CS!("\\encodingdefault")).to_string();
       if !encoding.is_empty() && encoding != "ASCII" {
-        MergeFont!(encoding => encoding);
+        MergeFont!(encoding => decoding_encoding(encoding));
       }
     }
   }

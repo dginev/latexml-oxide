@@ -521,6 +521,8 @@ pub struct Register {
   pub default:            Option<RegisterValue>,
   /// the unicode corresponding to the \mathchar of `value` (for chardef)
   pub mathglyph:          Option<char>,
+  /// the font encoding whose slot `value` is, for the `\chardef` of a text symbol (`text_symbol_encoding`)
+  pub encoding:           Option<SymStr>,
   /// role attribute for math chardef (e.g. "MULOP", "BINOP")
   pub role:               Option<SymStr>,
   /// additional properties for math chardefs (meaning, stretchy, scriptpos, mathstyle, etc.)
@@ -547,6 +549,7 @@ impl Default for Register {
       readonly:      false,
       value:         None,
       mathglyph:     None,
+      encoding:      None,
       role:          None,
       chardef_props: HashMap::default(),
       address_sym:   Cell::new(None),
@@ -737,8 +740,12 @@ impl Definition for Register {
           )
         } else {
           let value = self.value.clone().unwrap().value_of();
-          let glyph =
-            font::decode_char_code(value, Some(&self.get_cs_name())).unwrap_or_else(|| pin!(""));
+          let declared = self.declared_glyph();
+          // The slot measures a glyph of the font in force only.
+          let slot = declared.map_or(value, |_| i64::from(u32::MAX));
+          let glyph = declared
+            .or_else(|| font::decode_char_code(value, Some(&self.get_cs_name())))
+            .unwrap_or_else(|| pin!(""));
           // Perl CharDef.pm L61-62: a TEXT \chardef invoked IN math still
           // gets its unicode math properties, so the dump's `\&` (CD 38)
           // in `$\&\&$` carries role/meaning instead of injecting a bare
@@ -778,7 +785,7 @@ impl Definition for Register {
             },
             props,
           )
-          .with_tfm_slot(u32::try_from(value).unwrap_or(u32::MAX))
+          .with_tfm_slot(u32::try_from(slot).unwrap_or(u32::MAX))
         },
       )]);
     }
@@ -835,7 +842,7 @@ impl Definition for Register {
 }
 
 impl Register {
-  /// What a `\chardef` prints here: its math glyph, or its code's glyph in the current font's encoding (as
+  /// What a `\chardef` prints here: its math glyph, or its code's glyph in its own encoding or the current font's (as
   /// `invoke_primitive` digests it); `None` for any other register.
   pub fn chardef_glyph(&self) -> Option<SymStr> {
     if !matches!(self.register_type, RegisterType::CharDef) {
@@ -844,7 +851,21 @@ impl Register {
     if let Some(glyph) = self.mathglyph {
       return Some(arena::pin_char(glyph));
     }
-    font::decode_char_code(self.value.clone()?.value_of(), None)
+    self
+      .declared_glyph()
+      .or_else(|| font::decode_char_code(self.value.clone()?.value_of(), None))
+  }
+  /// The glyph of a text symbol's `\chardef` where the font in force is of another encoding: its slot in its own
+  /// (Perl CharDef.pm:56-57). In its own encoding the font decides, whose family may have a map of its own.
+  fn declared_glyph(&self) -> Option<SymStr> {
+    let encoding = arena::with(self.encoding?, ToString::to_string);
+    let slot = u8::try_from(self.value.clone()?.value_of()).ok()?;
+    let font = state::lookup_font();
+    let in_force = font.as_deref().and_then(|font| font.get_encoding());
+    if in_force.map_or("OT1", |name| name.as_ref()) == encoding {
+      return None;
+    }
+    font::decode_str(slot, Some(encoding), false)
   }
   /// The State key of this register's value for `args` (Perl Register.pm:52-56, the address
   /// followed by the arguments' text). A number argument (`\count255`) is written as its
@@ -889,6 +910,7 @@ impl Register {
       parameters: None,
       value,
       mathglyph,
+      encoding: text_symbol_encoding(&cs),
       role,
       chardef_props: HashMap::default(),
       address_sym: Cell::new(None),
@@ -931,6 +953,16 @@ impl Register {
       Cow::Borrowed(&self.address)
     }
   }
+}
+
+/// The encoding of a text symbol's `\chardef`, `\<enc>\cs` by latex.ltx:9855's `\csname#3\string#2\endcsname`: Perl's
+/// `encoding` field, read from the name because a format's record holds none (nor does mathtext.sty:113's `\chardef`).
+pub(crate) fn text_symbol_encoding(cs: &Token) -> Option<SymStr> {
+  cs.with_cs_name(|name| {
+    let (encoding, symbol) = name.strip_prefix('\\')?.split_once('\\')?;
+    (!encoding.is_empty() && !symbol.is_empty()).then(|| encoding.to_string())
+  })
+  .map(arena::pin)
 }
 
 pub struct CharDefProps {

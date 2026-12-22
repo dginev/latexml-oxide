@@ -1,0 +1,15 @@
+% mechanism: `\@parboxrestore` (latex.ltx:16277, raw tcolorbox) puts back `\'` `\`` `\=` from the format's `\@acci` … (:14197), which
+%   were the format's dispatchers, not our accents, and set the accent beside a letter only the font encoding names
+% witness: 2104.03879 ("Đồng Nai" as "Đ`ông Nai" in a tcolorbox), 2209.08359
+% oracle:  pdflatex 0 `!`: "æ̀ ǣ í"
+% engines: rust MAIN1425 "`æ ¯æ í"; Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; "æ̀ ǣ í"
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>æ̀ ǣ í</p>`
+\documentclass{article}
+\makeatletter
+\begin{document}
+{\let\'\@acci\let\`\@accii\let\=\@acciii \`{\ae} \={\ae} \'{\i}}
+\end{document}

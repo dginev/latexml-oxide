@@ -197,44 +197,13 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\lx@fontencoding{}", sub[(encoding)] {
     let encoding = Expand!(encoding).to_string();
-    // latex.ltx:10490 `\fontencoding` sets `\f@encoding` to the name it is given. An encoding without a map
-    // (`U` but for its msa/msb families) decodes through OT1, below, so the font says OT1; the name is kept beside
-    // it, for `\f@encoding` (sect08.rs), while the font is the one merged here. That is what amsart-derived
-    // classes test: `\fontencoding{U}\fontfamily{msa}\try@load@fontshape` must find umsa.fd (amsart.cls:380-382;
-    // nyjm.cls 2401.06615, cedram.cls 2105.03188, myart.cls 1506.02470: `\symAMSb` was undefined). Giving `U`
-    // OT1's map instead decoded every U symbol font without a map of its own through OT1 (shuffle.sty's
-    // `\shuffle` printed Δ, 2306.04672). OXIDIZED_DESIGN_DIVERGENCES #645.
-    let unmapped_key = pin!("lx@fontencoding@unmapped");
-    let merged = if load_font_map(&encoding).is_some() {
-      MergeFont!(encoding => encoding.clone());
-      if !lookup_string_from_sym(unmapped_key).is_empty() {
-        AssignValue!("lx@fontencoding@unmapped", String::new());
-      }
-      encoding
-    } else {
-      // Report once per encoding, not once per switch. Perl has no Info
-      // here at all (TeX_Fonts.pool.ltxml L169-176); its equivalent
-      // message comes from `LoadFontMap` as `Info:fontmap:<enc>`, which
-      // fires at most once because the `<enc>_fontmap_failed_to_load`
-      // flag short-circuits every later call (Package.pm L2920-2927).
-      // `preload_font_map` ports that flag but not the message, so
-      // without this guard the Rust-side Info outnumbers Perl's by the
-      // number of font switches (28 to 1 on 2503.04421).
-      if !already_reported(&s!("reported_missing_font_encoding_{encoding}")) {
-        Info!("missing_font_encoding", encoding,
-          "Couldn't find font encoding, falling back to OT1");
-      }
-      // Default to OT1 encoding if no map found
-      MergeFont!(encoding => "OT1");
-      AssignValue!("lx@fontencoding@unmapped", encoding);
-      String::from("OT1")
-    };
+    MergeFont!(encoding => decoding_encoding(encoding.clone()));
     // latex.ltx:10490-10516: a `\fontencoding` that changes the encoding arms
     // `\@@enc@update`, which the next `\selectfont` runs. Here the switch is
     // complete at once (the font is merged above; `\selectfont` never reads
     // `\f@encoding`), so the step of it that concerns us runs now, its last line
     // `\let\cf@encoding\f@encoding` (:10515), when `\cf@encoding` does not name
-    // the encoding just merged (:10495 `\ifx\cf@encoding\f@encoding`); the
+    // the encoding just selected (:10495 `\ifx\cf@encoding\f@encoding`); the
     // `-cmd` rebinds and `\T@<enc>`/`\D@<enc>` never ran here. The kernel's own
     // `\cf@encoding` reads the font and always matches; a concrete one — babel's
     // language switch (babel_support_sty.rs, Perl babel_support.sty.ltxml:151)
@@ -251,7 +220,7 @@ LoadDefinitions!({
     // Guard: `greek_text::babel_keeps_text_commands_in_the_selected_encoding`.
     let cf_encoding = T_CS!("\\cf@encoding");
     let f_encoding = T_CS!("\\f@encoding");
-    if lookup_definition(&f_encoding)?.is_some() && Expand!(cf_encoding).to_string() != merged {
+    if lookup_definition(&f_encoding)?.is_some() && Expand!(cf_encoding).to_string() != encoding {
       Let!(cf_encoding, f_encoding);
     }
     Ok(Vec::new())
@@ -505,6 +474,33 @@ LoadDefinitions!({
     fontTest => sub[arg] { non_typewriter(arg) }); // ldots
 });
 
+/// The encoding a font of `encoding` decodes through: itself when it has a font map, else OT1 (Perl TeX_Fonts.pool.ltxml
+/// :169-176), its name kept for `\f@encoding`. OXIDIZED_DESIGN_DIVERGENCES #645: notes 2401.16582, 2109.09701,
+/// 2410.03458; amsart's umsa.fd test 2401.06615, 2105.03188, 1506.02470; `U` keeps no map 2306.04672.
+pub fn decoding_encoding(encoding: String) -> String {
+  if load_font_map(&encoding).is_some() {
+    if !lookup_string_from_sym(pin!("lx@fontencoding@unmapped")).is_empty() {
+      assign_value(
+        "lx@fontencoding@unmapped",
+        String::new(),
+        Some(Scope::Local),
+      );
+    }
+    return encoding;
+  }
+  // Once per encoding, as Perl's `Info:fontmap:<enc>` (Package.pm:2920-2927 `LoadFontMap`), not once per font switch
+  // (28 to 1 on 2503.04421).
+  if !already_reported(&s!("reported_missing_font_encoding_{encoding}")) {
+    Info!(
+      "missing_font_encoding",
+      encoding,
+      "Couldn't find font encoding, falling back to OT1"
+    );
+  }
+  assign_value("lx@fontencoding@unmapped", encoding, Some(Scope::Local));
+  String::from("OT1")
+}
+
 // Perl: TeX_Fonts.pool.ltxml L338-344
 fn non_typewriter(font: &Font) -> bool {
   font.get_family().unwrap_or(&Cow::Borrowed("")) != "typewriter"
@@ -514,9 +510,9 @@ fn non_typewriter(font: &Font) -> bool {
 // measured with pdflatex — cmr (OT1), ec (T1), LH/cm-super (T2A, T2B, T2C, X2), texnansi (LY1), vntex (T5) — and,
 // for TU, the TeX ligatures the Unicode formats' fonts load with (tuenc.def:60 `+tlig;`, :100 `mapping=tex-text;`,
 // tex-text.map): `` and '' make “ ” in all of them; ,, << >> make „ « » in all but OT1, whose `<` `>` slots are ¡ ¿;
-// !` makes ¡ in OT1, T1, LY1 and TU, not in the Cyrillic or Vietnamese fonts (`!‘`; ?` inferred alike). X2 and T5
-// have no fontmap (their text decodes as OT1), so their rows take effect once they do. Other encodings (OT4, LGR,
-// LAE, LFE, TS1) keep no quote ligature here: unmeasured, or a different ligature program (LMC, lmc_fontmap.rs).
+// !` makes ¡ in OT1, T1, LY1 and TU, not in the Cyrillic or Vietnamese fonts (`!‘`; ?` inferred alike).
+// Other encodings (OT4, LGR, LAE, LFE, TS1) keep no quote ligature here: unmeasured, or a different ligature program
+// (LMC, lmc_fontmap.rs).
 // Typewriter text never ligates (Perl's `nonTypewriter`), though T1's ec typewriter fonts do (pdflatex), unmodelled.
 // A listing's code never does (`_noligatures`, document.rs). Perl (TeX_Fonts.pool.ltxml L344) has cmr's set for OT1
 // and T1 only (KNOWN_PERL_ERRORS #451). Witness arXiv 2605.01573 (T2A quotes). Guard

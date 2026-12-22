@@ -1,0 +1,22 @@
+% mechanism: a name's run that ends at a parameterless macro grows over what the macro read. T5's `\horn` (t5enc.def) ends in
+%   `{\csname\cf@encoding\string\horn\endcsname}`, a group: taken to read nothing, so the field's last letter was cut off
+%   (`content::reads_no_argument`). A command after such a macro is still its own (`\groupdate\vspace`)
+% witness: 1905.00819 (`Pham Bich Nh\horn{u}`: "Nh")
+% requires: t5enc.def
+% oracle:  pdflatex 0 `!`: "Bob Baker 1 May 2024 / Pham Bich Như / 2 May 2024"
+% expect:  0 errors, 0 warnings; both names whole
+% status:  RED (FONTENCMAP r1: 0 errors, 2 warnings, "Pham Bich Nh") -> GREEN (r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Bob Baker 1 May 2024</personname>`
+% row:     has `<personname>Pham Bich Như</personname>`
+\documentclass{article}
+\usepackage[T5]{fontenc}
+\newcommand{\groupdate}{\textup{1 May 2024}}
+\title{T}
+\author{Bob Baker \groupdate\vspace{-3ex} \and Pham Bich Nh\horn{u}}
+\date{2 May 2024}
+\begin{document}
+\maketitle
+Body.
+\end{document}

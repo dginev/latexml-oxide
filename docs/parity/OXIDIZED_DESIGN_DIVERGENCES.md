@@ -13375,8 +13375,12 @@ input, lowercased, else as written; locked as Perl's, latex_bootstrap.rs), `\Dec
 (arguments under `\nfss@catcodes`, `\<enc>/<family>/<series>/<shape>` defined; sect08.rs), and `\f@encoding` names the
 encoding `\fontencoding` was given (latex.ltx:10490): `\lx@fontencoding` of an encoding without a map still merges OT1
 into the font, which decodes through it as before, and keeps the name beside it (`lx@fontencoding@unmapped`,
-tex_fonts.rs), which `\f@encoding` (sect08.rs) reports while the font's encoding is still OT1 — a later switch to a
-mapped encoding clears it. The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
+tex_fonts.rs `decoding_encoding`, which `neutralize_font` and fontenc's last option share), which `\f@encoding` and
+`\cf@encoding` (latex.ltx:10515; sect08.rs) report while the font's encoding is still OT1 — a later switch to a
+mapped encoding clears it — so a text command finds the definition that encoding gives it (repro
+unicode-catcodes/unmapped_encoding_names_itself; Perl reports OT1). A selection that skipped the OT1 fallback put an
+encoding that decodes nothing in the font: a note lost `\%`, `\&` and its ligatures (2401.16582, 2109.09701,
+2410.03458). The `U` encoding itself has no map, only the per-family `U_msa`/`U_msb` (u_fontmap.rs), so a
 math symbol of a U symbol font of any other family stays undecoded (U+FFFD, and one Warning per symbol font: #27) — unless it is a kernel or AMS
 name declared at its fontmath.ltx/amssymb slot (#910): giving `U` OT1's map decoded shuffle.sty's `\shuffle` ("001)
 as Δ (2306.04672) and stmaryrd's `\boxslash` ("1C) as an italic ø. Left out: the
@@ -15429,14 +15433,14 @@ per-unit `number-unit-product = \ ` puts its interword space before nm/dBm. 77r 
 
 ### 776. → KNOWN_PERL_ERRORS #1264 (A Cyrillic text symbol set in a Latin letter's slot (T2A/T2B/T2C) is that Cyrillic letter (Perl: the Latin letter))
 
-### 777. T4, X2 and OT2 have font maps; a text symbol of an encoding with no map warns when dropped (Perl: no maps, the letters lost)
+### 777. T4, T5, X2 and OT2 have font maps; a text symbol of an encoding with no map warns when dropped (Perl: no maps, the letters lost)
 
 **TeX**: t4enc.def (fc, the "African Computer" fonts) declares the African Latin letters as composites of its own
 commands — `\DeclareTextComposite{\m}{T4}{y}{175}` (:164) — and `\m`'s own body is an `\errmessage` ("Non existent
 modified letter", :36-39) for a letter it has no slot for. x2enc.def and ot2enc.def put Cyrillic letters in the Latin
 letters' slots (X2's extended Cyrillic: `\CYRAE` 65 … `\cyrizh` 122; OT2's wncyr transliteration: `A` А, `C` Ц, `Q` Ч).
 
-**Perl**: no t4/x2/ot2.fontmap.ltxml, and its LaTeX.pool `\DeclareTextComposite` is ignored, so the encodings fall back
+**Perl**: no t4/t5/x2/ot2.fontmap.ltxml, and its LaTeX.pool `\DeclareTextComposite` is ignored, so the encodings fall back
 to OT1 (`Couldn't find font encoding`): `\m{y}` reaches t4enc.def's `\errmessage` and the letter is lost (2405.01972:
 44 Errors in Rust before this, Perl's `\errmessage` a Note; pdflatex 0), an X2/OT2 `\DeclareTextSymbol` defines
 nothing (`\cyrje` prints nothing, no diagnostic), and Latin letters typed in OT2 text print themselves where pdflatex
@@ -15449,12 +15453,18 @@ as fc.rme's Appendix D "T4-to-UCS correspondence" maps them, its slips corrected
 where it has none); `ot2_fontmap.rs` — wncyr10's glyphs (wncyr10.afm) with ot2enc.def's letters, and the fonts'
 ligature program (wncyr10.tfm's LIGTABLE, 78 pairs: `sh` ш, `shch` щ, `ya` я, `e1` э, `N0` №, `[[` «, run as TeX
 runs it, the result read again with the next character), so OT2's transliteration reads as the PDF prints it
-(1405.1988, 2510.25931 "sh"; letter by letter it was "сх"). A `\DeclareTextAccent` whose slot holds a combining mark
+(1405.1988, 2510.25931 "sh"; letter by letter it was "сх"); `t5_fontmap.rs` — vntex's t5.enc, slot by slot: without it
+UTF-8 Ơ and Ấ printed nothing and `"<>|` ” ¡ ¿ — (2303.09115 NẾU, 2412.00657 CHUẨN, 2009.11005, 2406.15888; repro
+unicode-catcodes/t5_letters_and_ascii_slots). It was checked against t5enc.def's 132 composites, t5enc.dfu and a pdflatex
+chart; five slots follow the T1 and T4 maps: 5 and 12 (`dotbelow`, `hookabove`) are combining marks, Unicode having no
+spacing ones, 23 (`cwm`) is U+200C, 127 (`sfthyphen`) U+2010, and 24, the small zero of ‰, is 0, where the PDF's text
+and glyphtounicode.tex's `zeroinferior` say ₀ (U+2080). A `\DeclareTextAccent` whose slot holds a combining mark
 (T4's `\G` 159, `\U` 188, `\I` 191) uses that mark, T2A/X2's `\C` (slot 19, ‶) the double grave, and one for a
 command another encoding's file already declared as a text command still defines this encoding's command (OT2's
 `\U{i}` й after X2's or T2A's `\U`; latex.ltx's `\DeclareTextCommand` always does). A `\DeclareTextSymbol` of an encoding that still has no map
-(tipa's T3 until 77x, #781) keeps its empty body but warns once per symbol where it is used, naming the encoding
-(`\lx@unmapped@text@symbol`, sect08.rs) — the loss is no longer silent. Witness 2405.01972: 45 Errors → 1 (the
+(tipa's T3 until 77x, #781) prints the glyph T1, OT1 or TS1 gives the symbol (il2enc.def's `\i`:
+unicode-catcodes/unmapped_encoding_text_symbol_is_the_kernels); one they lack keeps its empty body but warns once per
+symbol where it is used, naming the encoding (`\lx@unmapped@text@symbol`, sect08.rs) — the loss is no longer silent. Witness 2405.01972: 45 Errors → 1 (the
 `substitutefont.sty` TL 2025 lacks), "weeɓitanay", "jooɗodi", "o ƴetti" in place; its `\textipa{\textltailn}` (T3) now
 warns. Repros `fonts-nfss/{t4_modified_letter_help_is_not_expanded, t4_african_letters_print,
 x2_ot2_cyrillic_symbols_print, x2_ot2_cyrillic_letters_and_composites, ot2_transliteration_ligatures,

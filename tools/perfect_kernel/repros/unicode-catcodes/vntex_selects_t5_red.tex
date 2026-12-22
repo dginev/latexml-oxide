@@ -1,0 +1,12 @@
+% mechanism: vntex.sty requires `[T5]{fontenc}` (and `[utf8]{inputenc}` or its option's); our binding (vntex_sty.rs) loads only
+%   t5enc.def's commands, so the document stays in OT1 and t5enc.dfu's letters print nothing
+% witness: synthetic (vntex.pdf's own first example, `\usepackage{vntex}`)
+% oracle:  pdflatex 0 `!`: `Ơn Ấn "x" a<b>`
+% engines: rust MAIN1425 and pk/FONTENCMAP `n ´n ”x” a¡b¿`, 0 warnings
+% expect:  0 errors, 0 warnings; `Ơn Ấn "x" a<b>`
+% status:  RED (row VNTEXT5)
+\documentclass{article}
+\usepackage{vntex}
+\begin{document}
+Ơn Ấn "x" a<b>
+\end{document}

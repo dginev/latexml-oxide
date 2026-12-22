@@ -830,7 +830,7 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
 
       use crate::{
         common::number::Number,
-        definition::register::{Register, RegisterType, RegisterValue},
+        definition::register::{Register, RegisterType, RegisterValue, text_symbol_encoding},
       };
 
       let (reg_type, reg_value) = match rtype {
@@ -891,6 +891,10 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
           reg_value.clone()
         },
         mathglyph,
+        encoding: match reg_type {
+          RegisterType::CharDef => text_symbol_encoding(&cs_tok),
+          _ => None,
+        },
         locator: current_dump_locator(),
         ..Register::default()
       };

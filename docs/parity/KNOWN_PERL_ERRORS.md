@@ -10745,8 +10745,8 @@ column (listings' fixed columns): LaTeXML prints `s -- t` as s – t. Minimal tr
 ```
 
 Rust (60s): the table by encoding (tex_fonts.rs `quote_ligatures`, `guillemet_ligatures`, `inverted_ligatures`), and no
-ligature under `_noligatures` (a listing's lines and inline listings, listings_sty.rs). Residuals: X2 and T5 have no
-fontmap (their text decodes as OT1); OT4, LGR and other encodings keep no quote ligature (unmeasured); T1's ec typewriter
+ligature under `_noligatures` (a listing's lines and inline listings, listings_sty.rs). X2 and T5, without a
+fontmap until 77u and t5_fontmap.rs, follow the table too. Residuals: OT4, LGR and other encodings keep no quote ligature (unmeasured); T1's ec typewriter
 fonts ligate in pdflatex while typewriter text never does here (Perl's `nonTypewriter`); listings' `columns=flexible`
 would ligate; listings' `-` is a math minus − in pdflatex, a hyphen here and in Perl; a group boundary does not break a
 ligature (RED fonts-nfss/group_breaks_a_ligature: `-{}-`, `<{}<`).

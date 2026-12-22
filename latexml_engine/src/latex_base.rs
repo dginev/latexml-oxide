@@ -49,7 +49,7 @@ LoadDefinitions!({
   // \@arrayparboxrestore, minus the pieces LaTeXML manages itself or does
   // not model: `\let\if@nobreak\iffalse \let\if@noskipsec\iffalse` (if-lets),
   // `\let\-\@dischyph` and the accent lets `\'\@acci \`\@accii \=\@acciii`
-  // (LaTeXML accent constructors have no saved kernel meanings). See
+  // (the saved accents: latex_constructs/sect08.rs). See
   // OXIDIZED_DESIGN.
   TeX!(
     r"

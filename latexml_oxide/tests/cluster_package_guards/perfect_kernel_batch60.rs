@@ -754,11 +754,11 @@ fn identifiers_are_not_font_decoded() {
 }
 
 /// 60s: the TeX ligatures follow the encoding's fonts (pdflatex: cmr, ec, LH): `` '' → “ ” in all; ,, << >> → „ « »
-/// in T1, T2A and LY1, not OT1 (its `<` `>` slots are ¡ ¿); !` → ¡ in OT1, T1 and LY1, not T2A. Repro
+/// in T1, T2A, LY1 and T5, not OT1 (its `<` `>` slots are ¡ ¿); !` → ¡ in OT1, T1 and LY1, not T2A or T5. Repro
 /// fonts-nfss/text_ligatures_follow_the_encoding.
 #[test]
 fn text_ligatures_follow_the_encoding() {
-  if !check_requirements(loads::LY1) {
+  if !check_requirements(loads::LY1) || !check_requirements(loads::T5) {
     return;
   }
   let (stderr, xml) = latexml::util::test::convert_with(
@@ -785,6 +785,10 @@ fn text_ligatures_follow_the_encoding() {
     (
       "p4",
       r#"<para xml:id="p4"><p>“q” a–b «g» „l. ¡x</p></para>"#,
+    ),
+    (
+      "p5",
+      r#"<para xml:id="p5"><p>“q” a–b «g» „l. !‘x</p></para>"#,
     ),
   ] {
     assert_element(&xml, "para", &[&format!(r#"xml:id="{id}""#)], expected);

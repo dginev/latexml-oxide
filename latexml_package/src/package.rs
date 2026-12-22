@@ -492,6 +492,7 @@ pub mod t2b_fontmap;
 pub mod t2c_fontmap;
 pub mod t3_fontmap;
 pub mod t4_fontmap;
+pub mod t5_fontmap;
 pub mod tablefootnote_sty;
 pub mod tabto_sty;
 pub mod tabularx_sty;

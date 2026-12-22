@@ -54,6 +54,11 @@ pub(crate) fn load() -> Result<()> {
   if !has_meaning(&T_CS!("\\a")) {
     Let!("\\a", "\\@tabacckludge");
   }
+  // latex.ltx:14197 `\let\@acci\' \let\@accii\` \let\@acciii\=`, which the raw `\@parboxrestore` (:16277) puts back in a
+  // tcolorbox: the format's are its own dispatchers, not our accents, and split `\`{\ocircumflex}` into `ô (2104.03879).
+  Let!("\\@acci", "\\'");
+  Let!("\\@accii", "\\`");
+  Let!("\\@acciii", "\\=");
 
   // A starred declarator's macro is not `\long` (latex.ltx:1229-1233 `\@star@or@long`), so its arguments end at a
   // `\par` (tex.web §392): `tex_declared` for the starred forms with arguments — here and in `\DeclareRobustCommand`,
@@ -378,6 +383,9 @@ pub(crate) fn load() -> Result<()> {
     } else if let Some(glyph) = bound_text_symbol(&cs_str) {
       // Can't decode a bound symbol's slot: the binding's glyph.
       let_i(&ecs, &glyph, None);
+    } else if let Some(glyph) = unmapped_symbol_glyph(&encoding_str, &cs_str) {
+      // `\IL2\i`, which babel's czech dispatches to, is ı (1603.06013 Vetrík, 1402.1582).
+      def_primitive(ecs, None, Some(PrimitiveBody::String(glyph)), PrimitiveOptions::default())?;
     } else if IsDefinable!(&ecs) {
       // Can't decode: install no-op fallback so downstream chains find
       // *something* to resolve to. Witness arXiv:1802.05444 / tipa T3.
@@ -451,6 +459,13 @@ pub(crate) fn load() -> Result<()> {
   // и. Guard `perfect_kernel_batch77u::second_encoding_accent_composes`.
   DefPrimitive!("\\DeclareTextAccent DefToken {}{}", sub[(cs, encoding, code)] {
     if IsDefined!(&cs) && !is_encoding_dispatcher(&cs)? {
+      // latex.ltx:9848 redefines an accent whatever it was: a class's `\def\`#1{{\accent"12 #1}}` (gtmon_a.cls:134,
+      // 0903.4973), „ in T5, gives way to the encoding's, here the native one. `\DeclareTextCommand` shares that line
+      // but keeps a class's `\def\d` here (row TEXTCMDREDEF).
+      let native = T_CS!(crate::setup_binding_language::accent_inner_name(&cs.to_string()));
+      if IsDefined!(&native) {
+        def_macro(cs, None, ExpansionBody::Tokens(Tokens!(native)), None)?;
+      }
       return Ok(vec![]);
     }
     let (code, _stored_with_the_command) = read_braced(Tokens::new(code.revert()), read_number)?;
@@ -571,7 +586,9 @@ pub(crate) fn load() -> Result<()> {
   // tex_fonts.rs), the encoding named: latex.ltx:10490 `\fontencoding` sets `\f@encoding` to its argument, and
   // `\try@load@fontshape` reads it (`\fontencoding{U}\fontfamily{msa}`, amsart.cls:380; OXIDIZED_DESIGN_DIVERGENCES
   // #645). Only while the font is still OT1: a later switch to a mapped encoding says that one.
-  DefMacro!("\\f@encoding", {
+  // `\cf@encoding`, the encoding of the font in use (:10515 `\let\cf@encoding\f@encoding`), names it too, so a text
+  // command finds the definition its encoding gave it (`\DeclareTextCommand{\cs}{IL2}`) in a note as in the body.
+  fn encoding_in_force() -> String {
     let encoding = LookupFont!()
       .map(|f| f
         .get_encoding()
@@ -579,18 +596,10 @@ pub(crate) fn load() -> Result<()> {
         .unwrap_or_else(|| "OT1".to_string()))
       .unwrap_or_default();
     let unmapped = lookup_string_from_sym(pin!("lx@fontencoding@unmapped"));
-    ExplodeText!(if encoding == "OT1" && !unmapped.is_empty() { unmapped } else { encoding })
-  });
-  DefMacro!("\\cf@encoding", {
-    ExplodeText!(
-      LookupFont!()
-        .map(|f| f
-          .get_encoding()
-          .map(|e| e.to_string())
-          .unwrap_or_else(|| "OT1".to_string()))
-        .unwrap_or_default()
-    )
-  });
+    if encoding == "OT1" && !unmapped.is_empty() { unmapped } else { encoding }
+  }
+  DefMacro!("\\f@encoding", { ExplodeText!(encoding_in_force()) });
+  DefMacro!("\\cf@encoding", { ExplodeText!(encoding_in_force()) });
 
   // #------------------------------------------------------------
   // ltoutenc.dtx `\@text@composite`: an accent applied to a declared
@@ -736,6 +745,7 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!(), Explode!(enc_str), T_END!(),
         T_CS!("\\selectfont"), ecs, T_END!()
       )),
+      // (the format's `\chardef`, `\OT1\j`, decodes in its own encoding: `Register::declared_glyph`)
       Some(_) => Ok(Tokens!(ecs)),
       None => {
         let mut toks = vec![T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!()];
@@ -2467,8 +2477,8 @@ fn nullable_store(target: &Token) -> bool {
 /// The Cyrillic letter a text symbol names, where its encoding sets it in a Latin letter's slot. T2A, T2B and T2C
 /// (t2aenc.def:230-237; t2benc.def:230-239, t2cenc.def alike) put І і Ј ј Ԛ ԛ Ԝ ԝ, and T2B/T2C also Ѕ ѕ, in the
 /// slots of I i J j Q q W w S s, whose glyphs they share; X2 the same ten (x2enc.def:244-273), OT2 Ј ј at J j
-/// (ot2enc.def:96,124). Any encoding whose slot decodes to an ASCII letter: X2 and OT2 have no fontmap yet, so their
-/// slots decode to nothing and the symbols are still dropped (the SYNC silent-loss row). The fontmap reads such a
+/// (ot2enc.def:96,124). Any encoding whose slot decodes to an ASCII letter (X2's and OT2's maps hold the
+/// Cyrillic letters themselves, #777). The fontmap reads such a
 /// slot as the Latin letter — a Latin `i` typed in T2A text is that slot, and pdftotext reads the PDF's `і` as `i`
 /// too — so the symbol `\cyrii` (which a UTF-8 `і` becomes, t2aenc.dfu) decoded as Latin `i`: Ukrainian "Іван",
 /// Serbian "ј" spelled with Latin letters (Perl the same, latex_constructs.pool.ltxml:2614-2625;
@@ -2516,6 +2526,32 @@ fn decode_slot(code: i64, encoding: &str) -> Option<SymStr> {
       .and_then(char::from_u32)
       .map(pin_char),
     Err(_) => None,
+  }
+}
+
+/// The glyph of the text symbol `cs` of an encoding without a font map, whose slot says nothing: the character the
+/// kernel's own encodings, T1, OT1 or TS1, give that name. An empty slot of a mapped encoding is a gap: `None`.
+fn unmapped_symbol_glyph(encoding: &str, cs: &str) -> Option<SymStr> {
+  if load_font_map(encoding).is_some() {
+    return None;
+  }
+  ["T1", "OT1", "TS1"]
+    .iter()
+    .find_map(|kernel| declared_glyph(kernel, cs))
+}
+
+/// The glyph `\<enc>\cs` prints in `encoding`: its `\chardef`'s slot decoded there (the format's, as latex.ltx's
+/// `\DeclareTextSymbol` makes it, :9860-9861), or the glyph ours holds. `None` for a macro or an undefined command.
+fn declared_glyph(encoding: &str, cs: &str) -> Option<SymStr> {
+  match lookup_meaning(&T_CS!(s!("\\{encoding}{cs}")))? {
+    Stored::Register(defn) if defn.register_type == RegisterType::CharDef => {
+      decode_slot(defn.value.clone()?.value_of(), encoding)
+    },
+    Stored::Primitive(defn) => match defn.replacement {
+      Some(PrimitiveBody::String(glyph)) => Some(glyph),
+      _ => None,
+    },
+    _ => None,
   }
 }
 

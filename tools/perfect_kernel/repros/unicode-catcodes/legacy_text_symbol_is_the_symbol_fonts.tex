@@ -1,0 +1,14 @@
+% mechanism: default_text_symbol_keeps_its_encodings_glyph.tex's, on every TeX Live: `\textlegacydagger` is
+%   `\UseTextSymbol{OMS}` of a `\chardef` (latex.ltx), whose slot 121 digested in the body's font printed y
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "† § † y"
+% engines: rust MAIN1425 "y x y y"; Perl 0.8.8 as pdflatex (Core/Definition/CharDef.pm)
+% expect:  0 errors, 0 warnings; "† § † y"
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>† § <text font="typewriter">†</text> y</p>`
+\documentclass{article}
+\begin{document}
+\textlegacydagger\ \textlegacysection\ {\ttfamily\textlegacydagger} y
+\end{document}

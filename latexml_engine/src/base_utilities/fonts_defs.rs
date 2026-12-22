@@ -4,6 +4,7 @@
 use latexml_core::tokens::is_parameter_token;
 
 use super::*;
+use crate::tex_fonts::decoding_encoding;
 
 //======================================================================
 // Shared Rust helper functions (moved from base_functions.rs)
@@ -62,7 +63,7 @@ pub fn reenter_text_mode(vertical_mode: bool) {
 /// (babel.sty:3936-3938), greek.ldf's `\greekfontencoding` (:151-153) — not the TeX-wide OT1, else a T1 document's
 /// footnotes (`\reset@font`, latex.ltx:17659) typeset `<b> x|y` through OT1 as `¡b¿ x—y` (Perl alike,
 /// TeX_Box.pool.ltxml:218-221). LaTeXML's tags neutralize too, where a LaTeX label inherits the body's encoding. Plain
-/// TeX has no `\encodingdefault`: OT1.
+/// TeX has no `\encodingdefault`: OT1. An encoding without a font map decodes through OT1 (`decoding_encoding`).
 ///
 /// The family, series and shape are likewise the document's `\familydefault`, `\seriesdefault` and `\shapedefault`
 /// that `\reset@font` selects (`\edef\f@family{\familydefault}`, latex.ltx:14115-14117), where they name a font
@@ -71,9 +72,8 @@ pub fn reenter_text_mode(vertical_mode: bool) {
 /// `perfect_kernel_batch77u::family_default_sets_the_body`.
 pub fn neutralize_font() {
   let mut font = Font::text_default();
-  if let Some(encoding) = encoding_named("\\encodingdefault") {
-    font.encoding = Some(Cow::Owned(encoding));
-  }
+  let encoding = encoding_named("\\encodingdefault").unwrap_or_else(|| "OT1".to_string());
+  font.encoding = Some(Cow::Owned(decoding_encoding(encoding)));
   let components = [
     font_code_named("\\familydefault").and_then(|code| font::lookup_font_family(&code)),
     font_code_named("\\seriesdefault").and_then(|code| font::lookup_font_series(&code)),

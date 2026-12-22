@@ -1,0 +1,17 @@
+% mechanism: a note's font is the document's `\encodingdefault` (`neutralize_font`); an encoding without a font map (IL2) was
+%   put in it as it is and decoded nothing: `\%`, `\&`, `\i` vanished and no ligature formed. It decodes through OT1, as
+%   `\fontencoding` has it (tex_fonts.rs `decoding_encoding`; Perl TeX_Fonts.pool.ltxml:169-176)
+% witness: 2401.16582 (Martínez printed as Mart´nez), 2109.09701 (85% as 85), 2410.03458 (Vĩnh as V˜nh)
+% requires: il2enc.def
+% oracle:  pdflatex 0 `!`: "Martín 85% & {x} “q” it’s — end"
+% engines: rust MAIN1425 "Mart´n 85  {x} ``q'' it's — end", 1 Warning (`\i`); Perl 0.8.8 as pdflatex
+% expect:  0 errors, 0 warnings; the whole note
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="typerefnum">footnote 1</tag> </tags>Martín 85% &amp; {x} “q” it’s — end</note></p>`
+\documentclass{article}
+\usepackage[IL2]{fontenc}
+\begin{document}
+Body.\footnote{Mart\'{\i}n 85\% \& \{x\} ``q'' it's --- end}
+\end{document}

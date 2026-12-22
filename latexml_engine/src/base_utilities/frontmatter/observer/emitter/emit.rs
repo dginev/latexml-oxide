@@ -698,15 +698,18 @@ fn past_what_it_set(field: &Field, events: &[Event], end: usize) -> usize {
   };
   // (a parameterless macro sets nothing after it: `\todaysdate\vspace{-3ex}` took the `\vspace` alone, which read the
   // wrapper's `\let` as its dimension, 2401.17245, 2505.18108, 2205.07842, 1807.07558, 1605.01407)
-  let Some(from) = last
-    .filter(|(t, _)| !reads_no_argument(t))
-    .map(|(_, from)| from)
-  else {
+  let Some((last, from)) = last else {
     return end;
   };
   let at = (from..tokens.len())
     .find(|&i| tokens[i].get_catcode() != Catcode::SPACE)
     .unwrap_or(tokens.len());
+  let before_a_command = tokens
+    .get(at)
+    .is_none_or(|t| t.get_catcode() == Catcode::CS);
+  if reads_no_argument(&last, before_a_command) {
+    return end;
+  }
   // (a command there that reads arguments by its meaning is a call of its own, taken whole or not at all)
   let call = tokens.get(at).and_then(|_| arguments_end(tokens, at, true));
   let past = match tokens.get(at).map(Token::get_catcode) {
@@ -715,7 +718,7 @@ fn past_what_it_set(field: &Field, events: &[Event], end: usize) -> usize {
       None => return end,
     },
     Some(Catcode::LETTER | Catcode::OTHER | Catcode::CS) => at + 1,
-    Some(Catcode::BEGIN) => {
+    Some(_) if tokens[at].group_step() > 0 => {
       let mut depth = 0;
       (at..tokens.len())
         .find(|&i| {
