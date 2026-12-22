@@ -146,7 +146,7 @@
                 <XMTok font="italic" role="UNKNOWN">b</XMTok>
                 <XMApp>
                   <XMTok meaning="times" role="MULOP">⁢</XMTok>
-                  <XMText rpadding="5.0pt"><text font="bold">not</text></XMText>
+                  <XMText rpadding="3.3pt"><text font="bold">not</text></XMText>
                   <XMTok font="italic" role="UNKNOWN">b</XMTok>
                 </XMApp>
               </XMApp>

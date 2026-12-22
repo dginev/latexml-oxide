@@ -226,7 +226,7 @@
                   <XMCell align="center">
                     <XMWrap>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex8.m1.1">a</XMTok>
-                      <XMTok role="PERIOD" rpadding="5.0pt">.</XMTok>
+                      <XMTok role="PERIOD" rpadding="3.3pt">.</XMTok>
                       <XMTok font="italic" role="UNKNOWN" xml:id="S1.Ex8.m1.3">b</XMTok>
                     </XMWrap>
                   </XMCell>

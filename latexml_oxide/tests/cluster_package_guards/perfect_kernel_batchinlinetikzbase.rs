@@ -215,7 +215,7 @@ fn authored_edge_space_in_formula_text_stays_nbsp() {
   assert_eq!(formulas, [
     "<math alttext=\"a\\text{ and }b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m1\" intent=\":literal\"><mrow><mi>a</mi><mo>\u{2062}</mo><mtext>\u{a0}and\u{a0}</mtext><mo>\u{2062}</mo><mi>b</mi></mrow></math>",
     "<math alttext=\"a~b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m2\" intent=\":literal\"><mrow><mi>a</mi><mo lspace=\"0.330em\">\u{2062}</mo><mi>b</mi></mrow></math>",
-    "<math alttext=\"a\\ b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m3\" intent=\":literal\"><mrow><mi>a</mi><mo lspace=\"0.500em\">\u{2062}</mo><mi>b</mi></mrow></math>",
+    "<math alttext=\"a\\ b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m3\" intent=\":literal\"><mrow><mi>a</mi><mo lspace=\"0.330em\">\u{2062}</mo><mi>b</mi></mrow></math>",
     "<math alttext=\"a\\text{x\\ }b\" class=\"ltx_Math\" display=\"inline\" id=\"p1.m4\" intent=\":literal\"><mrow><mi>a</mi><mo>\u{2062}</mo><mtext>x\u{a0}</mtext><mo>\u{2062}</mo><mi>b</mi></mrow></math>"
   ]);
   assert_eq!(label_contents(&html), [

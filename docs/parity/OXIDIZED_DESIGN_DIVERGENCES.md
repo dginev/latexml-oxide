@@ -9474,7 +9474,7 @@ kerns. Perl flags only `\hskip`/`\vskip` as skips and its spacing boxes (the int
 they are math glue). A text kern's `width` is latex.ltx's em width (`\lastkern` reads it), not the muskip Perl stores
 in both modes; `\medspace`, which is `\:` (latex.ltx:15676), writes U+2005 as `\:` does (Perl wrote nothing, joining
 the words either side); `\ ` and `\<TAB>` (plain.tex:506, latex.ltx:559) are as wide as the font's interword space
-(tex.web §1043), not Perl's 0.5em and 1em — in math they keep Perl's 0.5em, the padding the math serializer writes.
+(tex.web §1043), not Perl's 0.5em and 1em — in math the text font's at the formula's text size (OD 1513).
 algorithmic's `\\` (`\@centercr`: `\unskip\par`) writes `<break/>` in a listing line, where the `\par` wrote nothing: with
 the space unskipped the words either side met (2605.13790; guard `perfect_kernel_batch59::algorithmic_line_break`). Visible effect: no space before punctuation an `\unskip`
 removes — author lists, keywords, tags, `\@killglue`. Guard `box_primitives::unskip_horizontal_glue`.

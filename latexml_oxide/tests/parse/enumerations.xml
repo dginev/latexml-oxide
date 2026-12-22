@@ -459,7 +459,7 @@
                   </XMApp>
                   <XMTok meaning="0" role="NUMBER">0</XMTok>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S3.p1.m2.2">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" role="UNKNOWN">i</XMTok>
@@ -2787,7 +2787,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S6.p2.m16.5">
                   <XMTok meaning="greater-than-or-equals" name="geq" role="RELOP">≥</XMTok>
                   <XMTok font="italic" role="UNKNOWN">n</XMTok>
@@ -3224,7 +3224,7 @@
                     </XMApp>
                   </XMApp>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMTok name="cdots" role="ELIDEOP" xml:id="S7.p1.m2.2">⋯</XMTok>
                 <XMTok role="PUNCT" rpadding="10.0pt">,</XMTok>
                 <XMApp xml:id="S7.p1.m2.3">
@@ -3841,7 +3841,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S9.p1.m3.6">
                   <XMTok meaning="element-of" name="in" role="RELOP">∈</XMTok>
                   <XMTok font="italic" role="UNKNOWN">j</XMTok>
@@ -4027,7 +4027,7 @@
                   <XMTok font="italic" role="UNKNOWN">x</XMTok>
                   <XMTok meaning="0" role="NUMBER">0</XMTok>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S9.p1.m6.2">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" role="UNKNOWN">i</XMTok>
@@ -4047,13 +4047,13 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S9.p1.m6.6">
                   <XMTok meaning="less-than-or-equals" name="leq" role="RELOP">≤</XMTok>
                   <XMTok font="italic" role="UNKNOWN">y</XMTok>
                   <XMTok font="italic" name="rho" role="UNKNOWN">ρ</XMTok>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S9.p1.m6.7">
                   <XMTok meaning="element-of" name="in" role="RELOP">∈</XMTok>
                   <XMTok font="italic" role="UNKNOWN">s</XMTok>
@@ -4431,7 +4431,7 @@
                   <XMTok font="italic" role="UNKNOWN">y</XMTok>
                   <XMTok meaning="0" role="NUMBER">0</XMTok>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S9.p2.m1.2">
                   <XMTok role="SUBSCRIPTOP" scriptpos="post1"/>
                   <XMTok font="italic" role="UNKNOWN">x</XMTok>
@@ -4786,7 +4786,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">;</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">;</XMTok>
                 <XMApp xml:id="S10.p1.m3.5">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" role="UNKNOWN">j</XMTok>
@@ -4834,7 +4834,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S10.p1.m4.5">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" name="sigma" role="UNKNOWN">σ</XMTok>
@@ -4976,7 +4976,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S10.p1.m7.5">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" role="UNKNOWN">x</XMTok>
@@ -5185,7 +5185,7 @@
                     </XMWrap>
                   </XMDual>
                 </XMApp>
-                <XMTok role="PUNCT" rpadding="5.0pt">,</XMTok>
+                <XMTok role="PUNCT" rpadding="3.3pt">,</XMTok>
                 <XMApp xml:id="S10.p1.m13.5">
                   <XMTok meaning="equals" role="RELOP">=</XMTok>
                   <XMTok font="italic" role="UNKNOWN">j</XMTok>

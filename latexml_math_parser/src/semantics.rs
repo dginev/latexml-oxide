@@ -3584,13 +3584,13 @@ fn trailing_padding(xm: &XM, nodes: &[libxml::tree::Node]) -> Option<String> {
   let lexeme_padding = |lex: &str| {
     lookup_lex_node(lex, nodes)
       .ok()
-      .and_then(|node| node.get_attribute("rpadding"))
+      .and_then(crate::util::parse_rpadding)
   };
   match product_end(xm, true) {
     XM::Lexeme(lex, _) => lexeme_padding(lex),
-    XM::Token(props, _) => props.rpadding.as_deref().map(str::to_string),
+    XM::Token(props, _) => props.parse_rpadding().map(str::to_string),
     XM::Apply(Operator(op), Args(args), props, meta) => {
-      if let Some(padding) = props.rpadding.as_deref() {
+      if let Some(padding) = props.parse_rpadding() {
         return Some(padding.to_string());
       }
       if operator_category(op) == Some("POSTFIX") {
@@ -3606,8 +3606,7 @@ fn trailing_padding(xm: &XM, nodes: &[libxml::tree::Node]) -> Option<String> {
       }
     },
     XM::Dual(_, presentation, props, _) => props
-      .rpadding
-      .as_deref()
+      .parse_rpadding()
       .map(str::to_string)
       .or_else(|| trailing_padding(presentation, nodes)),
     XM::Wrap(items, ..) => items.last().and_then(|item| trailing_padding(item, nodes)),
@@ -7493,6 +7492,10 @@ fn new_script_inner(
           .filter(|s| !s.is_empty()),
       )
     };
+    // (with its Perl-weighed width, `crate::util::PARSE_RPADDING`)
+    let parse_rpad_xfer = (x != "pre")
+      .then(|| script_wrap.get_attribute(crate::util::PARSE_RPADDING))
+      .flatten();
 
     let mut l = if sl > 0 {
       sl
@@ -7543,6 +7546,7 @@ fn new_script_inner(
     let app_props = XProps {
       lpadding: lpad_xfer.map(Cow::Owned),
       rpadding: rpad_xfer.map(Cow::Owned),
+      parse_rpadding: parse_rpad_xfer.map(Cow::Owned),
       ..XProps::default()
     };
     Ok(Some(XM::Apply(
@@ -11868,7 +11872,7 @@ fn has_negative_rpadding(xm: &XM, nodes: &[XMLNode]) -> bool {
   let Some(node) = node_opt else {
     return false;
   };
-  match node.get_attribute("rpadding") {
+  match crate::util::parse_rpadding(node) {
     Some(s) => crate::util::get_xmhint_spacing(&s) < 0.0,
     None => false,
   }
@@ -11879,13 +11883,22 @@ fn has_negative_rpadding(xm: &XM, nodes: &[XMLNode]) -> bool {
 /// around it (57am review round 7: every `⦀` carried the `-1.1pt` between the first two bars).
 fn padded_as(mut merged: XM, last: &XM, nodes: &[XMLNode]) -> XM {
   if let XM::Token(props, _) = &mut merged {
-    props.rpadding = match last {
+    (props.rpadding, props.parse_rpadding) = match last {
       XM::Lexeme(lex, _) => lookup_lex_node(lex, nodes)
         .ok()
-        .and_then(|node| node.get_attribute("rpadding"))
-        .map(Cow::Owned),
-      XM::Token(last_props, _) => last_props.rpadding.clone(),
-      _ => None,
+        .map_or((None, None), |node| {
+          (
+            node.get_attribute("rpadding").map(Cow::Owned),
+            node
+              .get_attribute(crate::util::PARSE_RPADDING)
+              .map(Cow::Owned),
+          )
+        }),
+      XM::Token(last_props, _) => (
+        last_props.rpadding.clone(),
+        last_props.parse_rpadding.clone(),
+      ),
+      _ => (None, None),
     };
   }
   merged

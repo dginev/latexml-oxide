@@ -21,7 +21,7 @@
                     <XMTok meaning="differential" role="DIFFOP">d</XMTok>
                     <XMTok fontsize="70%" meaning="4" role="NUMBER">4</XMTok>
                   </XMApp>
-                  <XMTok font="sansserif" role="UNKNOWN" rpadding="5.0pt">y</XMTok>
+                  <XMTok font="sansserif" role="UNKNOWN" rpadding="3.3pt">y</XMTok>
                 </XMApp>
                 <XMDual>
                   <XMRef idref="p1.m1.1"/>

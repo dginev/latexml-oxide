@@ -171,15 +171,15 @@ fn nested_alphabet_replaces_the_encoding() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   let expected = [
     "meaning=\"times\" role=\"MULOP\">\u{2062}",
-    "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"5.0pt\">d",
-    "font=\"bold\" role=\"UNKNOWN\" rpadding=\"5.0pt\">C",
-    "role=\"OPFUNCTION\" rpadding=\"5.0pt\" scriptpos=\"post\">d",
+    "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"3.3pt\">d",
+    "font=\"bold\" role=\"UNKNOWN\" rpadding=\"3.3pt\">C",
+    "role=\"OPFUNCTION\" rpadding=\"3.3pt\" scriptpos=\"post\">d",
     "meaning=\"times\" role=\"MULOP\">\u{2062}",
-    "role=\"UNKNOWN\" rpadding=\"5.0pt\">Re",
+    "role=\"UNKNOWN\" rpadding=\"3.3pt\">Re",
     "font=\"caligraphic\" role=\"UNKNOWN\">A",
     "meaning=\"times\" role=\"MULOP\">\u{2062}",
-    "role=\"UNKNOWN\" rpadding=\"5.0pt\">\u{211D}",
-    "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"5.0pt\">d",
+    "role=\"UNKNOWN\" rpadding=\"3.3pt\">\u{211D}",
+    "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"3.3pt\">d",
     "font=\"bold\" role=\"UNKNOWN\">C",
   ];
   assert_eq!(tokens(&xml), expected, "{xml}");
@@ -191,8 +191,8 @@ fn nested_alphabet_replaces_the_encoding() {
     tokens(&xml)[..4],
     [
       "meaning=\"times\" role=\"MULOP\">\u{2062}",
-      "role=\"UNKNOWN\" rpadding=\"5.0pt\">\u{211D}",
-      "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"5.0pt\">d",
+      "role=\"UNKNOWN\" rpadding=\"3.3pt\">\u{211D}",
+      "meaning=\"differential-d\" role=\"DIFFOP\" rpadding=\"3.3pt\">d",
       "font=\"bold\" role=\"UNKNOWN\">C",
     ],
     "{xml}"

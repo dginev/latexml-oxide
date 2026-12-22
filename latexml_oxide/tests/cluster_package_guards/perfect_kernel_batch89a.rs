@@ -240,7 +240,7 @@ fn kernel_name_at_another_slot_stays_undecoded() {
   assert_eq!(
     tokens,
     [
-      "<XMTok name=\"epsilon\" role=\"ID\" rpadding=\"5.0pt\">\u{FFFD}</XMTok>",
+      "<XMTok name=\"epsilon\" role=\"ID\" rpadding=\"3.3pt\">\u{FFFD}</XMTok>",
       "<XMTok name=\"varphi\" role=\"ID\">\u{FFFD}</XMTok>",
     ],
     "{xml}"

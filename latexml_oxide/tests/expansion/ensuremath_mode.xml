@@ -23,7 +23,7 @@
         <XMath>
           <XMApp>
             <XMTok meaning="times" role="MULOP">⁢</XMTok>
-            <XMTok font="italic" role="UNKNOWN" rpadding="5.0pt">M</XMTok>
+            <XMTok font="italic" role="UNKNOWN" rpadding="3.3pt">M</XMTok>
             <XMText>T</XMText>
           </XMApp>
         </XMath>

@@ -1377,6 +1377,8 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   ("insert _name base_utilities/defs/frontmatter_api.rs", 1),
   ("insert _noautoclose algpseudocodex_sty.rs", 1),
   ("insert _nowrap package/latexml_sty/declare.rs", 1),
+  // (no frontmatter key: `\ `'s box keeps Perl's 0.5em in math for the parser's quad rule, OD 1513)
+  ("insert _parse_width tex_character.rs", 1),
   (
     "insert _printedbefore base_utilities/defs/author_macros.rs",
     1,

@@ -1442,7 +1442,7 @@
           <XMath>
             <XMApp>
               <XMTok meaning="times" role="MULOP">⁢</XMTok>
-              <XMTok font="italic" role="UNKNOWN" rpadding="5.0pt">k</XMTok>
+              <XMTok font="italic" role="UNKNOWN" rpadding="3.3pt">k</XMTok>
               <XMDual>
                 <XMRef idref="S8.p1.m7.1"/>
                 <XMWrap>
@@ -1719,7 +1719,7 @@
         </Math> <Math mode="inline" tex="\mathrm{diag}\ (v)" text="diag@(v)" xml:id="S8.p1.m21">
           <XMath>
             <XMApp>
-              <XMTok role="UNKNOWN" rpadding="5.0pt">diag</XMTok>
+              <XMTok role="UNKNOWN" rpadding="3.3pt">diag</XMTok>
               <XMDual>
                 <XMRef idref="S8.p1.m21.1"/>
                 <XMWrap>
