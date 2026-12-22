@@ -1,0 +1,20 @@
+% witness: synthetic (found writing dmtcs_title_marks_in_fnsymbol); the twin without marks of 2205.14680's block
+% oracle:  pdflatex with 1601.03710's dmtcs-episciences.cls (3 `!` from the class's hyperref, harness limit): "Ann One* Bob
+%          Two*" over the numbered list "1 Univ B", "2 Univ C"
+% engines: rust INT081EP, OMNT, MAIN1440 0 errors, 1 warning ("words the author blocks print are missing … B Univ")
+% expect:  0 errors, 0 warnings; "Univ B" and "Univ C" on both creators
+% status:  RED (INT081EP, OMNT, MAIN1440) -> GREEN (AUTHBIND: latexml_contrib dmtcs_episciences_cls.rs)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<creator role="author"> <personname>Ann One</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Univ A.</note> <contact name="Affiliation: " role="affiliation">Univ B</contact> <contact name="Affiliation: " role="affiliation">Univ C</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Two</personname> <note class="ltx_note_frontmatter ltx_thanks_note" idref="id1" mark="*" role="thanks" xml:id="footnotex1">Univ A.</note> <contact name="Affiliation: " role="affiliation">Univ B</contact> <contact name="Affiliation: " role="affiliation">Univ C</contact> </creator>`
+\documentclass[nohyperref]{dmtcs-episciences}
+\title{T}
+\author{Ann One\thanks{Univ A.} \and Bob Two\footnotemark[1]}
+\affiliation{Univ B\\ Univ C}
+\begin{document}
+\maketitle
+Body text.
+\end{document}
