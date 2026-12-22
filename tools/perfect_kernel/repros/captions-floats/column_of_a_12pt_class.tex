@@ -1,0 +1,17 @@
+% witness: FIGURE_MODEL.md §7 row 2b (COLKNOWN): a 12pt body lies outside the picture em's 8.65-11.56pt (`root_em`,
+%          OXIDIZED_DESIGN_DIVERGENCES #1300), so its column was not stated either
+% oracle:  pdflatex 0 errors: CW 360.0pt, `\f@size` 12 (30em)
+% engines: rust MAIN1442 = the line alone; COLKNOWN = 30
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1442) -> GREEN (COLKNOWN)
+% preload: ar5iv.sty
+% requires: amsart.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="30" panelline="1" xml:id="S0.F1">`
+\documentclass[12pt]{amsart}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Relative.}\typeout{F1 CW=\the\columnwidth\space\csname f@size\endcsname}\end{figure}
+\end{document}

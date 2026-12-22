@@ -1,0 +1,71 @@
+% witness: 1307.5202, 2103.12765 (`\widetext` before or in the title block), 1406.1006; FIGURE_MODEL.md §7 row 2b
+% oracle:  pdflatex 0 errors: `\maketitle` and `\end{widetext}` end with `\twocolumngrid` (revtex4-1.cls:2644, :7435):
+%          F1, F3 and F5 246.0pt (24.6em), F2 and F4 510.0pt (51em); F6, straight after the grid command and a
+%          footnote text, still 246.0pt; a `\parbox`'s `\onecolumngrid` turns nothing: F8 246.0pt
+% engines: rust COLKNOWNr0 = 51 on F1, F3, F5, F6 and F8; COLKNOWNr1 = none there, where its own page is not TeX's
+% expect:  0 errors, 0 warnings; F2, F4 and F7 state their column
+% status:  RED (COLKNOWNr0) -> GREEN (COLKNOWNr1)
+% preload: ar5iv.sty
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" panelcolumn="51" panelline="1" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F3">`
+% row:     has `<figure inlist="lof" panelcolumn="51" panelline="1" xml:id="S0.F4">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F5">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F6">`
+% row:     has `<figure inlist="lof" panelcolumn="24.6" panelline="1" xml:id="S0.F7">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F8">`
+\documentclass[aps,prd,twocolumn]{revtex4-2}
+\usepackage{graphicx}
+\newcommand\fig[1]{\begin{figure}\includegraphics[width=0.5\linewidth]{example-image}\caption{#1}\typeout{F#1
+  CW=\the\columnwidth}\end{figure}}
+\begin{document}
+\widetext
+\title{T}\author{A}\begin{abstract}x\end{abstract}\maketitle
+Words.
+
+More words.
+\fig{1}
+\onecolumngrid
+Wide words.
+
+More wide words.
+\fig{2}
+\begin{widetext}
+Words in a wide text.
+\end{widetext}
+Narrow words again.
+
+More narrow words.
+\fig{3}
+\begin{widetext}
+Wide words.
+
+More wide words.
+\fig{4}
+\end{widetext}
+Narrow words.
+
+More narrow words.
+\fig{5}
+\twocolumngrid
+Narrow words.
+
+More narrow words.
+\onecolumngrid
+\footnotetext[1]{Equal words.}
+\fig{6}
+\twocolumngrid
+Narrow words.
+
+More narrow words.
+\fig{7}
+\parbox{3cm}{\onecolumngrid Boxed.}
+
+Narrow words.
+
+More narrow words.
+\fig{8}
+\end{document}

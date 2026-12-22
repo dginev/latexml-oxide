@@ -2196,6 +2196,8 @@ pub fn end_mode_opt(mode: &str, noframe: bool) -> Result<()> {
 thread_local! {
   // Re-entrancy guard so `\everypar`'s own digestion can't recursively re-fire it.
   static EVERYPAR_FIRING: Cell<bool> = const { Cell::new(false) };
+  // How many paragraphs were begun or ended so far: where TeX runs its page builder (tex.web §1091, §1094).
+  static PARAGRAPH_COUNT: Cell<u64> = const { Cell::new(0) };
   // How many isolated argument digestions (`digest(tokens)`) are open, with
   // `digest_next_body` resetting the count to 0 for the list it captures.
   // tex.web §1091 `new_graf` fires `\everypar` when a *list* — the main
@@ -2361,6 +2363,21 @@ fn starts_new_graf(cs: &Token) -> bool {
     && !lookup_bool("lx@leaders@rule")
 }
 
+/// The paragraphs begun or ended so far: a binding compares two readings to tell whether TeX's page builder ran between
+/// them (REVTeX's grid turns the columns there, not at its command: latex_constructs `note_column_turned`).
+pub fn paragraph_count() -> u64 { PARAGRAPH_COUNT.with(Cell::get) }
+
+/// Sets the count back past the paragraphs of a float, an internal list of its own.
+pub fn set_paragraph_count(count: u64) { PARAGRAPH_COUNT.with(|c| c.set(count)); }
+
+/// Counts a paragraph's beginning or end ([`paragraph_count`]); one in a box, a footnote or a margin note runs no page
+/// builder (tex.web §1091 `if nest_ptr=1 then build_page`).
+pub fn count_paragraph() {
+  if !lookup_bool_sym(crate::pin!("INNER_BOX")) {
+    PARAGRAPH_COUNT.with(|c| c.set(c.get() + 1));
+  }
+}
+
 /// Switch to horizontal mode without stacking the mode.
 /// Can only switch from vertical|internal_vertical to horizontal.
 /// Perl: sub enterHorizontal.
@@ -2382,6 +2399,7 @@ fn enter_horizontal_graf(implicit_indent: bool, everypar: bool) {
   if arena::with(mode, |mode| mode.ends_with("vertical")) {
     assign_value_inplace_sym(crate::pin!("MODE"), crate::pin!("horizontal"));
     mark_paragraph_start(implicit_indent);
+    count_paragraph();
     if everypar && implicit_indent {
       fire_everypar();
     } else if everypar && let Some(toks) = pending_everypar() {

@@ -294,7 +294,7 @@ LoadDefinitions!({
   // float's panels are set in rows against follows (the panel grid rule, `set_panel_page_twocolumn`; 2504.20901's
   // appendix figures in `{widetext}`).
   DefMacro!("\\widetext", "\\lx@panel@page@push@onecolumn");
-  DefMacro!("\\endwidetext", "\\lx@panel@page@pop");
+  DefMacro!("\\endwidetext", "\\lx@panel@page@pop\\lx@column@turned");
   def_macro_noop("\\narrowtext")?;
   def_macro_noop("\\endnarrowtext")?;
   def_macro_noop("\\mediumtext")?;

@@ -5746,6 +5746,11 @@ fn begin_float(
   }
   // The real line the float's panels are set in rows against (`install_panel_line`), in a float not inside another.
   if !in_float {
+    assign_value(
+      FLOAT_PARAGRAPHS,
+      Stored::Int(paragraph_count() as i64),
+      Some(Scope::Local),
+    );
     install_panel_line(double);
   } else {
     note_panel_hbox();
@@ -5821,9 +5826,11 @@ const PANEL_LINE_ABSOLUTE: &str = "lx@panel@line@absolute";
 /// engine does not track (`\lx@panel@list`; `{adjustwidth}` does, `list_sets_the_panel_line`).
 const PANEL_LINE_EM: &str = "lx@panel@line@em";
 const PANEL_LINE_UNTRACKED: &str = "lx@panel@line@untracked";
-const PANEL_PAGE_EXACT: &str = "panel_page_exact";
 const PANEL_PAGE_ABSOLUTE: &str = "panel_page_absolute";
 const PANEL_OWN_LINE: &str = "panel_own_line";
+/// The state value and whatsit property of a float's running-text column on TeX's page (`known_column`), for its
+/// `panelcolumn` alone: the registers keep the class's one-column width under a page package.
+const PANEL_PAGE_COLUMN: &str = "lx@panel@page@column";
 /// The whatsit property of a float whose panels' widths are the real ones though it has no real line of its own
 /// (`after_float`): the registers are the real geometry where it is set.
 const PANEL_REGISTERS_REAL: &str = "panel_registers_real";
@@ -5983,6 +5990,12 @@ fn install_panel_line(double: bool) {
   let page = box_page.is_none() && page_is_tex(textwidth, columnwidth);
   assign_value(PANEL_LINE_RELATIVE, relative, Some(Scope::Local));
   assign_value(PANEL_LINE_PAGE, page, Some(Scope::Local));
+  let column = known_column(textwidth, columnwidth).filter(|_| box_page.is_none());
+  assign_value(
+    PANEL_PAGE_COLUMN,
+    column.map_or(Stored::None, |c| Stored::Dimension(Dimension::new(c))),
+    Some(Scope::Local),
+  );
   // (the em of an absolute width, a list's margin, is TeX's only where the class's `\normalsize` is ours and the body's)
   let em =
     root_em().is_some_and(|em| (em - font::defsize()).abs() < 0.001) && root_em_is_body_size();
@@ -6147,8 +6160,10 @@ pub fn declare_panel_page(column_pt: f64, text_pt: f64, twocolumn: bool) -> Resu
     binding_class_is_derived() || binding_class_is_papers_copy(),
     Some(Scope::Global),
   );
-  // (its paper is the binding's only where the binding says so after it: `declare_panel_paper`)
+  // (its paper and its body size are the binding's only where the binding says so after it: `declare_panel_paper`,
+  // `declare_panel_body_size`)
   assign_value(PANEL_PAGE_PAPER, false, Some(Scope::Global));
+  assign_value(PANEL_BODY_SIZE, Stored::None, Some(Scope::Global));
   // (a page package's page before it, acmart's `\geometry{paperwidth=…}`, is not the page: `page_is_tex`)
   assign_value(PANEL_PAGE_OVER_LAYOUT, true, Some(Scope::Global));
   // (the registers the binding had before a declared page replaced them, which a withdrawal puts back:
@@ -6223,8 +6238,28 @@ fn restore_page_registers() -> Result<()> {
 /// not know withdraws it: its rows follow the registers, which are the binding's again.
 pub fn withdraw_panel_page() -> Result<()> {
   assign_value(PANEL_PAGE, Stored::None, Some(Scope::Global));
+  assign_value(PANEL_BODY_SIZE, Stored::None, Some(Scope::Global));
   restore_page_registers()
 }
+
+/// A class binding states its body size (`\normalsize`, in points) for the column in em alone (`panelcolumn`), after its
+/// `declare_panel_page`, or where its registers are its one-column page (elsarticle's, llncs's). The em of a picture
+/// stays [`declare_class_normal_size`]'s. Only the document's own class, not one it loads nor a copy the paper ships.
+pub fn declare_panel_body_size(points: f64) {
+  let documents_own = binding_request().is_some_and(|request| {
+    request
+      .strip_suffix(".cls")
+      .is_some_and(serves_document_class)
+  });
+  if documents_own && !binding_class_is_derived() && !binding_class_is_papers_copy() {
+    assign_value(
+      PANEL_BODY_SIZE,
+      Stored::Float(Float::new_f64(points)),
+      Some(Scope::Global),
+    );
+  }
+}
+const PANEL_BODY_SIZE: &str = "lx@panel@body@size";
 
 /// A binding whose page is not TeX's from here on marks it (`page_is_tex`), for good: a page package it does not
 /// reproduce (a4, a4wide, vmargin, savetrees), a geometry key it does not compute. Nothing later unmarks it
@@ -6259,8 +6294,16 @@ const PAGE_UNKNOWN_HERE: &str = "lx@page@unknown@here";
 /// not TeX's before it (`declare_page_before_title`), and is from it on (`\lx@page@known`) unless marked unknown.
 pub fn declare_page_before_title(before: bool) {
   assign_value(PAGE_BEFORE_TITLE, before, Some(Scope::Global));
+  assign_value(COLUMN_BEFORE_TITLE, before, Some(Scope::Global));
 }
 const PAGE_BEFORE_TITLE: &str = "lx@page@before@title";
+
+/// REVTeX 4.0's `twocolumn` page is one column until `\maketitle` too (pdflatex: `\columnwidth` 510pt before it, 246pt
+/// after): no `panelcolumn` before it (`known_column`).
+pub fn declare_column_before_title() {
+  assign_value(COLUMN_BEFORE_TITLE, true, Some(Scope::Global));
+}
+const COLUMN_BEFORE_TITLE: &str = "lx@column@before@title";
 
 /// A binding states that the paper registers are its class's paper (`\paperwidth`, `\paperheight`: article's paper
 /// options, IEEEtran's, acmart's and elsarticle's `\geometry{paperwidth=…}`), after its `declare_panel_page`. A page
@@ -6280,34 +6323,120 @@ pub fn declare_layout_ratio() {
 /// (`set_layout_page`).
 const PANEL_PAGE_OVER_LAYOUT: &str = "lx@panel@page@over@layout";
 
+/// A page package was given a key its binding does not compute as TeX does (geometry's `paper=`, `pass`, an unknown
+/// one): no `panelcolumn` is stated from its page (`known_column`).
+pub fn declare_layout_inexact() { assign_value(LAYOUT_INEXACT, true, Some(Scope::Global)); }
+const LAYOUT_INEXACT: &str = "lx@page@layout@inexact";
+
+/// The page a page package set last (`LAYOUT_PAGE`: its text width, and the class's it found), unless a class declared
+/// its page after it.
+fn layout_in_force() -> Option<(i64, i64)> {
+  match lookup_value(LAYOUT_PAGE) {
+    Some(Stored::VecDequeStored(page)) if !lookup_bool(PANEL_PAGE_OVER_LAYOUT) => {
+      match (page.front(), page.get(2)) {
+        (Some(Stored::Dimension(width)), Some(Stored::Dimension(class))) => {
+          Some((width.value_of(), class.value_of()))
+        },
+        _ => None,
+      }
+    },
+    _ => None,
+  }
+}
+
+/// REVTeX's grid commands and its two-column `\maketitle` turn `\columnwidth` where TeX's page builder next runs, at a
+/// paragraph's beginning or end (ltxgrid's output routine), not at the command: a float straight after one is still set
+/// in the column before it, so it states no `panelcolumn` (`known_column`; column_of_a_revtex_page.tex).
+pub fn note_column_turned() {
+  // (the commands end an open paragraph first: its end is not where the column turns)
+  let open = i64::from(lookup_mode() == pin!("horizontal"));
+  assign_value(
+    COLUMN_TURNED_AT,
+    Stored::Int(paragraph_count() as i64 + open),
+    Some(Scope::Global),
+  );
+}
+const COLUMN_TURNED_AT: &str = "lx@column@turned@at";
+
+/// REVTeX's `\maketitle` and `\endwidetext` end with `\twocolumngrid` in a two-column class (revtex4-1.cls:2644,
+/// :7435): a page still in one column here is not TeX's, and no column is known before the next grid command
+/// (`turn_panel_page`; column_of_a_revtex_page_turned_back.tex; 1307.5202, 2103.12765).
+pub fn note_twocolumn_grid() {
+  if page_is_twocolumn() {
+    note_column_turned();
+  } else if lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS) {
+    note_column_untracked();
+  }
+}
+
+/// The page's grid is not TeX's from here to the next grid command (`note_twocolumn_grid`).
+pub fn note_column_untracked() {
+  assign_value(COLUMN_TURNED_AT, Stored::Int(i64::MAX), Some(Scope::Global));
+}
+/// `paragraph_count` as a float begins: what its own paragraphs add is taken back after it (`after_float`).
+const FLOAT_PARAGRAPHS: &str = "lx@float@paragraphs";
+
+/// TeX's running-text column where it is known, for `panelcolumn` (FIGURE_MODEL.md §3.1): the registers' where they are
+/// TeX's page (`page_is_tex`); in one column a page package's computed width while `\textwidth` is still the class's it
+/// found (OXIDIZED_DESIGN #99), or the registers of a class that stated its body size (`declare_panel_body_size`).
+fn known_column(textwidth: i64, columnwidth: i64) -> Option<i64> {
+  let layout = layout_in_force();
+  let turning = matches!(lookup_value(COLUMN_TURNED_AT), Some(Stored::Int(at)) if paragraph_count() as i64 <= at);
+  if turning
+    || lookup_bool(COLUMN_BEFORE_TITLE)
+    || lookup_bool(COLUMN_OF_A_COPY)
+    || layout.is_some() && lookup_bool(LAYOUT_INEXACT)
+  {
+    return None;
+  }
+  if page_is_tex(textwidth, columnwidth) {
+    return Some(columnwidth);
+  }
+  let stated = page_is_stated()
+    || matches!(lookup_value(PANEL_BODY_SIZE), Some(Stored::Float(points)) if points.0 > 0.0);
+  if !stated || !page_is_unmarked() || page_is_twocolumn() || textwidth != columnwidth {
+    return None;
+  }
+  match layout {
+    Some(_) if page_is_declared() && !lookup_bool(PANEL_PAGE_PAPER) => None,
+    Some((width, class)) => (textwidth == class || textwidth == width).then_some(width),
+    None => (!page_is_declared()).then_some(textwidth),
+  }
+}
+
+fn page_is_declared() -> bool {
+  matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
+}
+
+/// A class binding declared the document's page, or a standard class is the document's.
+fn page_is_stated() -> bool { page_is_declared() || lookup_bool(PAGE_TEXTWIDTH_STATED) }
+
+/// No binding marked the page unknown, here or for good, and the class options were read as TeX reads them.
+fn page_is_unmarked() -> bool {
+  let marks = [
+    PAGE_UNKNOWN,
+    PANEL_PAGE_UNVERIFIED,
+    PREAMBLE_ERRED,
+    PAGE_UNKNOWN_HERE,
+    PAGE_BEFORE_TITLE,
+  ];
+  !marks.iter().any(|mark| lookup_bool(mark)) && !class_options_spaced()
+}
+
 /// The line registers are TeX's page (FIGURE_MODEL.md §7 row 2b, OXIDIZED_DESIGN_DIVERGENCES #1329): a class binding
 /// declared it or a standard class is the document's, no binding marked it unknown, no page package set another
 /// (`LAYOUT_PAGE`), and `\textwidth`/`\columnwidth` are what it gives (`panel_page`; a `{multicols}` column, a
 /// one-column `\textwidth` changed after `\begin{document}`, differ).
 fn page_is_tex(textwidth: i64, columnwidth: i64) -> bool {
-  let known = matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
-    || lookup_bool(PAGE_TEXTWIDTH_STATED);
-  let layout = match lookup_value(LAYOUT_PAGE) {
-    Some(Stored::VecDequeStored(page)) if !lookup_bool(PANEL_PAGE_OVER_LAYOUT) => Some(page),
-    _ => None,
-  };
-  let layout_moved = layout.as_ref().is_some_and(
-    |page| !matches!(page.front(), Some(Stored::Dimension(width)) if width.value_of() == textwidth),
-  );
+  let layout = layout_in_force();
+  let layout_moved = layout.is_some_and(|(width, _)| width != textwidth);
   // (a layout over a declared page, computed from a paper no binding stated: `\documentclass{mnras}` with
   // `\usepackage[margin=1in]{geometry}`, its A4 read as letter)
-  let layout_unpapered = layout.is_some()
-    && matches!(lookup_value(PANEL_PAGE), Some(Stored::VecDequeStored(_)))
-    && !lookup_bool(PANEL_PAGE_PAPER);
-  known
-    && !lookup_bool(PAGE_UNKNOWN)
-    && !lookup_bool(PANEL_PAGE_UNVERIFIED)
-    && !lookup_bool(PREAMBLE_ERRED)
-    && !lookup_bool(PAGE_UNKNOWN_HERE)
-    && !lookup_bool(PAGE_BEFORE_TITLE)
+  let layout_unpapered = layout.is_some() && page_is_declared() && !lookup_bool(PANEL_PAGE_PAPER);
+  page_is_stated()
+    && page_is_unmarked()
     && !layout_moved
     && !layout_unpapered
-    && !class_options_spaced()
     && panel_page(textwidth) == (textwidth, columnwidth)
 }
 
@@ -6568,6 +6697,11 @@ pub fn freeze_root_em_points(body: Option<f64>) {
     Stored::Float(Float::new_f64(root_em_points().unwrap_or(0.0))),
     Some(Scope::Global),
   );
+  let float = |name: &str| match lookup_value(name) {
+    Some(Stored::Float(points)) => Some(points.0),
+    _ => None,
+  };
+  let mut column_body = None;
   let body = match lookup_definition(&T_CS!("\\normalsize")).ok().flatten() {
     // (a primitive `\normalsize`, or the switch's own macro: dialect.rs `def_switch_alias`)
     Some(definition)
@@ -6575,10 +6709,8 @@ pub fn freeze_root_em_points(body: Option<f64>) {
         || matches!(definition.get_expansion(), Some(ExpansionBody::Tokens(b))
           if b.unlist_ref().len() == 1 && x_equals(&b.unlist_ref()[0], &T_CS!("\\lx@size@normalsize"))) =>
     {
-      match lookup_value(CLASS_NORMAL_SIZE) {
-        Some(Stored::Float(points)) => Some(points.0),
-        _ => None,
-      }
+      column_body = float(PANEL_BODY_SIZE).or_else(|| float(CLASS_NORMAL_SIZE));
+      float(CLASS_NORMAL_SIZE)
     },
     Some(definition)
       if matches!(definition.get_expansion(), Some(ExpansionBody::Tokens(b))
@@ -6593,6 +6725,24 @@ pub fn freeze_root_em_points(body: Option<f64>) {
     Stored::Float(Float::new_f64(body.unwrap_or(0.0))),
     Some(Scope::Global),
   );
+  assign_value(
+    COLUMN_BODY_POINTS,
+    Stored::Float(Float::new_f64(column_body.unwrap_or(0.0))),
+    Some(Scope::Global),
+  );
+}
+
+/// The class's body size where `\normalsize` is still the binding's switch at `\begin{document}`, whatever its size
+/// (`freeze_root_em_points`; 0: unknown): the em of `panelcolumn`, never a picture's (`root_em`).
+const COLUMN_BODY_POINTS: &str = "lx@column@body@points";
+
+/// The TeX points of the em `panelcolumn` counts in: the class's body size, or a renewed `\normalsize`'s where the root
+/// em is that too (`root_em_is_body_size`).
+fn column_em_points() -> Option<f64> {
+  match lookup_value(COLUMN_BODY_POINTS) {
+    Some(Stored::Float(points)) if points.0 > 0.0 => Some(points.0),
+    _ => root_em().filter(|_| root_em_is_body_size()),
+  }
 }
 
 /// Is `tokens` `\fontsize{…}{…}\selectfont` and nothing else but spaces (`freeze_root_em_points`)? Read by meaning.
@@ -6715,7 +6865,7 @@ pub fn declare_standard_class_page(class: &str) -> Result<()> {
     };
     assign_register("\\textwidth", Dimension::new(sp).into(), None, Vec::new())?;
     if is_document_class(class) {
-      assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+      state_page_textwidth();
     }
   }
   declare_size_file_parindent(["10", "11", "12"][usize::from(standard_class_ptsize(class).min(2))])
@@ -6782,7 +6932,7 @@ pub fn declare_extsizes_page(class: &str, base: &str) -> Result<()> {
       None,
       Vec::new(),
     )?;
-    assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+    state_page_textwidth();
     Ok(())
   }
 }
@@ -6882,6 +7032,17 @@ fn page_is_twocolumn() -> bool {
 /// A class binding states its real `\textwidth` where it declares no page (`declare_standard_class_page`'s one column),
 /// so a later `\twocolumn` halves it as latex.ltx does.
 const PAGE_TEXTWIDTH_STATED: &str = "lx@page@textwidth@stated";
+fn state_page_textwidth() {
+  assign_value(PAGE_TEXTWIDTH_STATED, true, Some(Scope::Global));
+  assign_value(
+    COLUMN_OF_A_COPY,
+    binding_class_is_papers_copy(),
+    Some(Scope::Global),
+  );
+}
+/// The one-column class that stated its text width is a copy the paper ships: its page is not known to be the binding's
+/// (`known_column`).
+const COLUMN_OF_A_COPY: &str = "lx@column@of@a@copy";
 
 /// The page a page-layout package set (`set_layout_page`): its text width and height, and the class's `\textwidth` it
 /// found.
@@ -7020,7 +7181,23 @@ pub fn set_one_column_block_width() -> Result<()> {
 const PANEL_PAGE_TWOCOLUMN_CLASS: &str = "lx@panel@page@twocolumn@class";
 
 pub(crate) fn restore_panel_page_twocolumn() -> Result<()> {
-  set_panel_page_twocolumn(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS))
+  turn_panel_page(lookup_bool(PANEL_PAGE_TWOCOLUMN_CLASS))
+}
+
+/// A grid command sets the declared page in one or two columns (`set_panel_page_twocolumn`, `note_column_turned`).
+pub fn turn_panel_page(twocolumn: bool) -> Result<()> {
+  // (after a page not tracked, `note_twocolumn_grid`, the command gives TeX's grid again)
+  if page_is_twocolumn() != twocolumn
+    || matches!(lookup_value(COLUMN_TURNED_AT), Some(Stored::Int(i64::MAX)))
+  {
+    note_column_turned();
+  }
+  // (in a box or a float ltxgrid's commands turn nothing, its output routine never runs there; the kernel's
+  // `\onecolumn` does, and is withheld too)
+  if lookup_bool("INNER_BOX") || lookup_value(FLOAT_PARAGRAPHS).is_some() {
+    note_column_untracked();
+  }
+  set_panel_page_twocolumn(twocolumn)
 }
 
 /// The state value naming where a construct's stated width is (`declare_panel_width`), by the construct's control
@@ -8026,6 +8203,9 @@ pub fn pin_float_id_before_its_sectioning() -> Result<()> {
 }
 
 pub fn after_float(whatsit: &mut Whatsit) {
+  if let Some(Stored::Int(count)) = lookup_value(FLOAT_PARAGRAPHS) {
+    set_paragraph_count(count as u64);
+  }
   unwind_caption_boxes();
   let captype = digest(T_CS!("\\@captype"))
     .map(|d| d.to_string())
@@ -8108,13 +8288,11 @@ pub fn after_float(whatsit: &mut Whatsit) {
     whatsit.set_property(PANEL_RELATIVE, relative);
   }
   if own_stated && lookup_value(PANEL_LINE_FRAME) == lookup_value("lx@float@frame") {
-    for (state, property) in [
-      (PANEL_LINE_PAGE, PANEL_PAGE_EXACT),
-      (PANEL_LINE_ABSOLUTE, PANEL_PAGE_ABSOLUTE),
-    ] {
-      if lookup_bool(state) {
-        whatsit.set_property(property, true);
-      }
+    if lookup_bool(PANEL_LINE_ABSOLUTE) {
+      whatsit.set_property(PANEL_PAGE_ABSOLUTE, true);
+    }
+    if let Some(Stored::Dimension(column)) = lookup_value(PANEL_PAGE_COLUMN) {
+      whatsit.set_property(PANEL_PAGE_COLUMN, Stored::Dimension(column));
     }
   }
   if lookup_bool(PANEL_MARGIN) {
@@ -9334,7 +9512,7 @@ fn arrange_panels(
     evaluated,
     real: real_line.is_some(),
     relative: property(PANEL_RELATIVE),
-    page: property(PANEL_PAGE_EXACT),
+    page_column: panel_dimension_of(whatsit, PANEL_PAGE_COLUMN),
     absolute: property(PANEL_PAGE_ABSOLUTE),
     margin: property(PANEL_MARGIN),
     own_line: property(PANEL_OWN_LINE),
@@ -9344,21 +9522,22 @@ fn arrange_panels(
 /// panel's width (scaled points; a merged block's its parts'), the line its rows were set against, the real
 /// running-text column at the float (`PANEL_COLUMN`, where the widths are the real geometry's), whether those are the
 /// real geometry's (`evaluated`: the float's line is the class's real one, or the registers are it), whether they are
-/// exact (all `relative` to the line), whether it is set on TeX's `page` (its line exact, and with the em TeX's,
-/// `absolute`, every width), whether it is a `margin` float and whether it set its `own_line` (a wrap float's width).
+/// exact (all `relative` to the line), the running-text column where it is TeX's (`page_column`, `known_column`), whether
+/// every width is (`absolute`: TeX's page and em), whether it is a `margin` float and whether it set its `own_line` (a
+/// wrap float's width).
 /// `real`: the line is the real one, so the widths are the registers' plus what the real geometry adds
 /// (`panel_width_delta`).
 pub(crate) struct PanelLayout {
-  widths:    Vec<(Node, f64, bool)>,
-  line:      f64,
-  column:    Option<f64>,
-  evaluated: bool,
-  real:      bool,
-  relative:  bool,
-  page:      bool,
-  absolute:  bool,
-  margin:    bool,
-  own_line:  bool,
+  widths:      Vec<(Node, f64, bool)>,
+  line:        f64,
+  column:      Option<f64>,
+  evaluated:   bool,
+  real:        bool,
+  relative:    bool,
+  page_column: Option<f64>,
+  absolute:    bool,
+  margin:      bool,
+  own_line:    bool,
 }
 
 /// A sub-float holding nothing but its number (`ltx:tags`): `\subfloat{\label{…}}` (2208.08007's
@@ -9541,14 +9720,13 @@ fn annotate_float_line(
     if let Some(fill) = fill {
       document.set_attribute(node, "panelfill", &panel_fraction(fill))?;
     }
-    // (the print column in em on TeX's page, rules 3, 15, 20: its column over the class's `\normalsize`)
+    // (the print column in em, rules 3, 15, 20: TeX's column over TeX's body size)
     if outer
       && exact
-      && (layout.page || layout.absolute)
-      && root_em_is_body_size()
-      && let Some(em) = root_em()
+      && let Some(page_column) = layout.page_column
+      && let Some(em) = column_em_points()
     {
-      let column_em = column / 65536.0 / em;
+      let column_em = page_column / 65536.0 / em;
       document.set_attribute(node, "panelcolumn", &panel_fraction(column_em))?;
     }
   }

@@ -191,15 +191,21 @@ LoadDefinitions!({
 \define@key{Gm}{vmargin}{\Gm@pair{#1}%
   \setlength\Gm@t{\Gm@vA}\Gm@tsettrue \setlength\Gm@b{\Gm@vB}\Gm@bsettrue}
 % Body dimensions given directly
-\define@key{Gm}{textwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue}
-\define@key{Gm}{width}{\setlength\Gm@tw{#1}\Gm@twsettrue}
-\define@key{Gm}{totalwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue}
+\define@key{Gm}{textwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue\lx@Gm@body{textwidth}}
+\define@key{Gm}{width}{\setlength\Gm@tw{#1}\Gm@twsettrue\lx@Gm@body{width}}
+\define@key{Gm}{totalwidth}{\setlength\Gm@tw{#1}\Gm@twsettrue\lx@Gm@body{width}}
 \define@key{Gm}{textheight}{\setlength\Gm@th{#1}\Gm@thsettrue}
 \define@key{Gm}{height}{\setlength\Gm@th{#1}\Gm@thsettrue}
 \define@key{Gm}{totalheight}{\setlength\Gm@th{#1}\Gm@thsettrue}
 % scale=s (or {sh,sv}) — fraction of the paper size
 \define@key{Gm}{scale}{\Gm@pair{#1}%
-  \Gm@tw=\Gm@vA\Gm@pw\Gm@twsettrue \Gm@th=\Gm@vB\Gm@ph\Gm@thsettrue}
+  \Gm@tw=\Gm@vA\Gm@pw\Gm@twsettrue \Gm@th=\Gm@vB\Gm@ph\Gm@thsettrue
+  \let\lx@Gm@scale\Gm@vA\lx@Gm@body{scale}}
+% `textwidth` outranks `width`, and that `scale`, in any order (geometry.sty:700-719 \Gm@adjustbody); here the last
+% stands: two kinds are not computed.
+\let\lx@Gm@kind\@empty\let\lx@Gm@scale\@empty
+\def\lx@Gm@body#1{\def\lx@Gm@a{#1}%
+  \ifx\lx@Gm@kind\@empty\let\lx@Gm@kind\lx@Gm@a\else\ifx\lx@Gm@kind\lx@Gm@a\else\lx@page@layout@inexact\fi\fi}
 
 % geometry.sty's other keys that set the text width or the columns (its manual §5.2-5.5), which this binding does not
 % compute: no line or width is stated from the page they set
@@ -207,6 +213,19 @@ LoadDefinitions!({
 \@for\Gm@k:=total,body,text,hscale,hdivide,divide,includemp,%
 includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
   \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@unknown}}\@tempa}
+% The keys that set the paper, a margin or the layout otherwise than computed here: no column is stated from their page
+% (\lx@page@layout@inexact); nor from a key that is none of geometry's, an error in TeX (\lx@Gm@check). The rest move
+% no text width (geometry.sty:483-606): vertical, notes, columns' sides, driver, display.
+\@for\Gm@k:=paper,papername,innermargin,outermargin,ignoremp,ignoreall,layoutheight,layoutname,mag,truedimen,pass,reset\do{%
+  \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@layout@inexact}}\@tempa}
+\@for\Gm@k:=includehead,includefoot,includeheadfoot,ignorehead,ignorefoot,ignoreheadfoot,heightrounded,lines,vscale,%
+vdivide,vmarginratio,vratio,vcentering,hratio,ratio,layoutvoffset,twoside,asymmetric,headheight,headsep,footskip,head,%
+foot,nohead,nofoot,noheadfoot,footnotesep,marginparwidth,marginpar,marginparsep,nomarginpar,hoffset,voffset,offset,%
+reversemp,reversemarginpar,driver,dvips,dvipdfm,dvipdfmx,xdvipdfmx,pdftex,luatex,xetex,vtex,verbose,resetpaper,%
+showframe,showcrop\do{\@namedef{lx@Gm@inert@\Gm@k}{}}
+\long\def\lx@Gm@check#1{\@for\lx@Gm@a:=#1\do{\expandafter\lx@Gm@check@\lx@Gm@a=\@nil}}
+\long\def\lx@Gm@check@#1=#2\@nil{\edef\lx@Gm@b{\zap@space#1 \@empty}\ifx\lx@Gm@b\@empty\else
+  \@ifundefined{KV@Gm@\lx@Gm@b}{\@ifundefined{lx@Gm@inert@\lx@Gm@b}{\lx@page@layout@inexact}{}}{}\fi}
 % A margin ratio places the text block; it sets the width only where no width nor both side margins do (geometry.sty
 % :248-312 \Gm@detall), as at elsarticle.cls:1253-1296's `textwidth=…,centering` it does not (\Gm@recalc).
 \newif\iflx@Gm@ratio
@@ -231,14 +250,19 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
     \Gm@th=\Gm@ph \advance\Gm@th-\Gm@t \advance\Gm@th-\Gm@b
   \fi\fi
   \iflx@Gm@ratio\ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\fi
-  \lx@Gm@ratiofalse}
+  \lx@Gm@ratiofalse
+  \ifx\lx@Gm@scale\@empty\else\ifGm@lset\ifGm@rset\else\lx@Gm@checkscale\fi\else\lx@Gm@checkscale\fi\fi}
+% `scale` is of the paper as it stands in the end, less the binding offset (geometry.sty:700-707, :749); here of the
+% paper at the key.
+\def\lx@Gm@checkscale{\@tempdima\Gm@pw\advance\@tempdima-\Gm@bindingoffset
+  \@tempdima\lx@Gm@scale\@tempdima\ifdim\@tempdima=\Gm@tw\else\lx@page@layout@inexact\fi}
 
 % geometry.sty:625-645 \Gm@adjustpaper: the paper is the kernel's registers, set at the package's load (:1006
 % \Gm@process) and by each preamble \geometry (:1113-1116), which a package read after tests (layaureo.sty:35,
 % 1807.08269's `\geometry{a4paper}`); \newgeometry keeps the paper (its paper keys preamble-only, :61-65, :1130-1137).
 \def\Gm@adjustpaper{\paperwidth=\Gm@pw \paperheight=\Gm@ph}
 % \geometry{keys} — parse (ignoring unimplemented keys) and recompute.
-\def\geometry#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
+\def\geometry#1{\lx@Gm@check{#1}\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
 % \newgeometry sets the page from its own keys alone (geometry.sty:1130-1133, :118-144; `margin=1in` then textwidth=5in
 % is 5in). A width left to the ratio, or columns other than those of geometry's load (:114) the binding keeps the
 % class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
@@ -246,9 +270,9 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
   \edef\@tempa{\iflx@page@twocolumn1\else0\fi}\ifx\@tempa\lx@Gm@org@twocolumn\else\lx@page@unknown\fi}
 % The vertical flags stay set: geometry.sty resets them too, but the binding computes no vertical ratio (\Gm@detall,
 % :248-312), so a lone `top=` would keep the preamble's height; the old opposite margin is nearer TeX (GEOMNEWVRATIO).
-\def\Gm@initnewgm{\Gm@lsetfalse\Gm@rsetfalse\Gm@twsetfalse\Gm@thsetfalse
+\def\Gm@initnewgm{\let\lx@Gm@kind\@empty\let\lx@Gm@scale\@empty\Gm@lsetfalse\Gm@rsetfalse\Gm@twsetfalse\Gm@thsetfalse
   \lx@Gm@ratiofalse\Gm@bindingoffset\z@}
-\def\newgeometry#1{\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
+\def\newgeometry#1{\lx@Gm@check{#1}\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
   \ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\Gm@svgpage}
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
@@ -273,7 +297,7 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
 % Package options — `\usepackage[left=...,margin=...]{geometry}` — are routed
 % through the same key parser; each comma item arrives as \CurrentOption. A repeat load's options take it too, the
 % paper reaching the registers as at the first load (:1003-1006; neurips_2022.sty:35 after neurips_sty.rs's load).
-\def\Gm@opt#1{\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
+\def\Gm@opt#1{\lx@Gm@check{#1}\setkeys*{Gm}{#1}\Gm@recalc\Gm@adjustpaper\Gm@svgpage}
 \DeclareOption*{\expandafter\Gm@opt\expandafter{\CurrentOption}}
 \ProcessOptions*\relax
 \Gm@recalc

@@ -265,6 +265,7 @@ LoadDefinitions!({
         whatsit.set_property("reversion", Tokens!());
         return Ok(Vec::new());
       }
+      count_paragraph();
       whatsit.set_property("mode", lookup_mode());
       // When invoked by leave_horizontal: no reversion (TeX_Paragraph.pool.ltxml:131), and don't close ltx:para. In an
       // attribute a word boundary (tex.web §1094's `\par`), but nothing before a `\vspace`, a `\vadjust` in TeX.

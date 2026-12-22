@@ -160,6 +160,11 @@ LoadDefinitions!({
     );
     let (column, text) = revtex4_page(preprint);
     declare_panel_page(column, text, twocolumn)?;
+    declare_revtex4_body_size(preprint);
+    if twocolumn && is_document_class("revtex4") {
+      declare_column_before_title();
+      AddToMacro!("\\lx@maketitle@body", r"\lx@page@known");
+    }
     // (`galley` sets one 246pt column, pdflatex's, where this page is 510pt: no line or width is stated from it)
     if given_class_options().iter().any(|option| option == "galley") {
       declare_page_unverified();
@@ -274,7 +279,10 @@ pub(crate) fn define_frontmatter_note_lists() -> Result<()> {
   \ifdefined\prep@absbox\prep@absbox\post@absbox\fi\mini@notes\let\@TBN@opr\lx@revtex@fm@note\@FMN@list}%
   \global\let\@FMN@list\@empty}"
   );
-  AddToMacro!("\\lx@maketitle@body", "\\lx@revtex@print@notes");
+  AddToMacro!(
+    "\\lx@maketitle@body",
+    "\\lx@revtex@print@notes\\lx@column@turned"
+  );
   Ok(())
 }
 
@@ -327,11 +335,17 @@ pub(crate) fn switch_off_author_block_after_maketitle() -> Result<()> {
 /// revtex4-2's `sor`, `aapm` too), else aps's 10pt (aps4-2.rtx:551). `preprint` alone is what a binding reads where the
 /// size option is not known (`preprint`).
 pub(crate) fn revtex4_page(preprint: bool) -> (f64, f64) {
-  let large = if is_document_class("revtex4") {
-    matches!(
-      last_declared_class_option(&["checkin", "preprint", "manuscript", "10pt", "11pt", "12pt"]),
-      Some("checkin" | "preprint" | "manuscript" | "11pt" | "12pt")
-    )
+  if revtex4_type_size(preprint) > 10.0 {
+    (229.0, 468.0)
+  } else {
+    (246.0, 510.0)
+  }
+}
+
+/// The size in points whose file gives that page.
+fn revtex4_type_size(preprint: bool) -> f64 {
+  let size = if is_document_class("revtex4") {
+    last_declared_class_option(&["checkin", "preprint", "manuscript", "10pt", "11pt", "12pt"])
   } else if is_document_class("revtex4-1") || is_document_class("revtex4-2") {
     let sizes = [
       "10pt",
@@ -342,25 +356,75 @@ pub(crate) fn revtex4_page(preprint: bool) -> (f64, f64) {
       "checkin",
       "reprint",
     ];
-    match last_class_option(&sizes) {
-      Some(size) => !matches!(size, "10pt" | "reprint"),
-      None => {
-        let societies: &[&str] = if is_document_class("revtex4-2") {
-          &["aip", "sor", "aapm"]
-        } else {
-          &["aip"]
-        };
-        given_class_options()
-          .iter()
-          .any(|option| societies.contains(&option.as_str()))
-      },
-    }
+    last_class_option(&sizes).or_else(|| {
+      let societies: &[&str] = if is_document_class("revtex4-2") {
+        &["aip", "sor", "aapm"]
+      } else {
+        &["aip"]
+      };
+      given_class_options()
+        .iter()
+        .any(|option| societies.contains(&option.as_str()))
+        .then_some("12pt")
+    })
   } else {
-    preprint
+    preprint.then_some("preprint")
   };
-  if large {
-    (229.0, 468.0)
-  } else {
-    (246.0, 510.0)
+  match size {
+    Some("11pt") => 10.95,
+    Some("12pt" | "preprint" | "manuscript" | "checkin") => 12.0,
+    _ => 10.0,
   }
+}
+
+/// REVTeX 4.x's body size is its type size's (aps10pt4-2.rtx:41, aps11pt4-2.rtx:41, aps12pt4-2.rtx:41), unless a journal
+/// sets another: `lengthcheck` (aps4-2.rtx:590-595, 10.5pt), `rmp` past 10pt (apsrmp4-2.rtx:107-109), `aip` at 11pt
+/// (12pt in pdflatex), `sor`, `aapm`.
+pub(crate) fn declare_revtex4_body_size(preprint: bool) {
+  let size = revtex4_type_size(preprint);
+  let given = given_class_options();
+  let has = |name: &str| given.iter().any(|option| option == name);
+  if !["lengthcheck", "sor", "aapm"].iter().any(|name| has(name))
+    && !(has("rmp") && size > 10.0)
+    && !(has("aip") && size == 10.95)
+    && substyles_are_the_trees(&given, size)
+  {
+    declare_panel_body_size(size);
+  }
+}
+
+/// Does REVTeX read the TeX tree's own substyle files for these options? Its society is the first option naming one
+/// (revtex4-1.cls:6199-6209, :6314-6343: `<society>`, `<society><journal>`, `<society><size>pt`, each `4-1.rtx`), in 4.0
+/// any (revtex4.cls:4144-4158; its `osa` ones' osa.rtx is in no tree). 1406.1006's osajnl4-1.rtx is its own.
+fn substyles_are_the_trees(given: &[String], size: f64) -> bool {
+  let points = match size {
+    10.0 => "10pt",
+    10.95 => "11pt",
+    _ => "12pt",
+  };
+  let papers = |name: &str| {
+    let file = s!("{name}.rtx");
+    papers_own_copy(&file).is_some_and(|copy| !same_as_the_trees(&file, &copy))
+  };
+  let given = || given.iter().map(String::as_str).filter(|o| !o.is_empty());
+  if is_document_class("revtex4") {
+    let osa = ["osa", "osameet", "opex", "tops", "josa"];
+    return !given()
+      .chain(["aps", points])
+      .any(|name| osa.contains(&name) || papers(name));
+  }
+  let post = if is_document_class("revtex4-1") {
+    "4-1"
+  } else {
+    "4-2"
+  };
+  let society = given()
+    .find(|name| ["aps", "aip"].contains(name) || papers(&s!("{name}{post}")))
+    .unwrap_or("aps");
+  // (`[aps,aip]` is aps's, whose default is 10pt: not the 12pt `revtex4_type_size` reads)
+  !(society != "aip" && size == 12.0 && given().any(|name| name == "aip"))
+    && !papers(&s!("aps{points}{post}"))
+    && !given()
+      .chain(["", points])
+      .any(|part| papers(&s!("{society}{part}{post}")))
 }

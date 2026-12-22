@@ -138,6 +138,11 @@ LoadDefinitions!({
     let twocolumn = matches!(last_class_option(&["twocolumn", "onecolumn", "reprint"]), Some("twocolumn" | "reprint"));
     let (column, text) = revtex4_cls::revtex4_page(preprint);
     declare_panel_page(column, text, twocolumn)?;
+    revtex4_cls::declare_revtex4_body_size(preprint);
+    // (`galley` sets one 246pt column, as revtex4_cls.rs: no line or width is stated from this page)
+    if given_class_options().iter().any(|option| option == "galley") {
+      declare_page_unverified();
+    }
   }
   // REVTeX's floats are centred (revtex4-1.cls:6749-6751 `\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`):
   // a `\\` in them is `\@centercr` (`declare_panel_floats_centred`).
