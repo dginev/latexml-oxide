@@ -2063,9 +2063,10 @@ panels width-0 → the `$child_width == 0` heuristic MERGES them into one
 `<ltx:block>` → a single row. So the three outcomes were: pdflatex/Perl-with-IM =
 3 rows of 4; Perl-without-IM = one merged row; Rust = filename-length garbage.
 
-**Fix** — emulate pdfTeX, NOT Perl. pdfTeX's built-in reader takes a PDF's
+**Fix** — emulate pdfTeX, NOT Perl. pdfTeX's built-in reader takes the
 CropBox (its default, verified against `pdftex.def` + `\the\wd` under pdflatex)
-or MediaBox, and an SVG's viewBox — with no external tool. `image_graphicx_sizer`
+of a PDF's first page, found by the page tree and turned by its `/Rotate`
+(`util/pdf_page.rs`), or its MediaBox, and an SVG's viewBox — with no external tool. `image_graphicx_sizer`
 does the same in pure Rust: on a raster-reader miss it calls `natural_size_pt`
 (shared reader `read_pdf_page_box` = CropBox→MediaBox, also used by
 `LaTeXML::Post::Graphics`; `read_svg_size_pt` = width/height/viewBox), then

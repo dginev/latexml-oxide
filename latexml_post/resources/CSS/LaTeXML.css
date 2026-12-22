@@ -1074,11 +1074,12 @@ cite                 { font-style: normal; }
 
 /* latexml-oxide local delta (OXIDIZED_DESIGN_DIVERGENCES #1190; FIGURE_MODEL.md section 7, SOLEFIG): an image set directly
    in an outermost float that states its line and column, and no box width of its own, is drawn at its fraction of the line,
-   at most 1.5 x print; both important over a natural-size image's own inline em size. */
+   at most 1.5 x print, on screens; both important over a natural-size image's own inline em size, `:where` so that a
+   reader's own important width wins. */
 @supports (width: min(1%, 1rem)) {
-  @media (width > 40rem) {
-    :is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
-      > .ltx_graphics[style*="--ltx-panel-width:"] {
+  @media screen and (width > 40rem) {
+    :where(:is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
+      > .ltx_graphics[style*="--ltx-panel-width:"]) {
       width: min(var(--ltx-panel-width) * 100%,
         var(--ltx-zoom, 1.5) * var(--ltx-panel-width) * var(--ltx-panel-line, 1) * var(--ltx-panel-column, 34.5) * var(--ltx-em, 1rem)) !important;
       height: auto !important;

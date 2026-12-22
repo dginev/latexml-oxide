@@ -7,7 +7,7 @@
 //! only where `\psfig`'s declared keys set its row at a declared page's real column. Each guard converts its
 //! repro under `tools/perfect_kernel/repros/captions-floats/` (pdflatex-checked), asserts the diagnostics by count and
 //! every float's and sized thing's fraction attributes whole. OXIDIZED_DESIGN_DIVERGENCES #887, #1190.
-use latexml::util::test::convert_with;
+use latexml::util::test::{convert_files_with, convert_with};
 
 use super::perfect_kernel_batch46::{error_count, skip_without_mwe, warning_count};
 
@@ -470,9 +470,54 @@ const SIZED_TAGS: &[&str] = &[
   "img.ltx_graphics ltx_missing ltx_missing_image --ltx-panel-width:1;",
 ];
 
+/// The fraction is pdflatex's `\wd` over the 345pt line for a PDF page that is rotated, or that is not the first box in
+/// the file (2602.04609 Figs. 1, 2): the stylesheet draws the image from it. The natural sizes in em, of the same box.
+/// Red (34eb8520372): 0.165, 0.291, 0.582, 0.475, 0.524, 1.047.
+#[test]
+fn an_image_width_reads_the_page_of_its_pdf() {
+  let (log, xml) = convert_files_with(
+    repro!("an_image_width_reads_the_page_of_its_pdf.tex"),
+    &[
+      ("page_box_rotated.pdf", repro!("page_box_rotated.pdf")),
+      (
+        "page_box_of_page_one.pdf",
+        repro!("page_box_of_page_one.pdf"),
+      ),
+    ],
+    Some(PRELOAD),
+  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  let doc = roxmltree::Document::parse(&xml).expect("well-formed XML");
+  let stated: Vec<(String, &str)> = doc
+    .descendants()
+    .filter(|n| n.tag_name().name() == "graphics")
+    .map(|n| {
+      let fraction = n.attribute("panelwidth").unwrap_or_default();
+      (
+        fraction.to_string(),
+        n.attribute("cssstyle").unwrap_or_default(),
+      )
+    })
+    .collect();
+  let natural = "width:40.150em; height:20.075em";
+  let pdflatex = [(227.62596, ""), (200.7495, ""), (401.49901, natural)];
+  let expected: Vec<(String, &str)> = pdflatex
+    .iter()
+    .chain(&pdflatex)
+    .map(|(width, style)| {
+      (
+        ((width / 345.0_f64 * 1000.0).round() / 1000.0).to_string(),
+        *style,
+      )
+    })
+    .collect();
+  assert_eq!(stated, expected, "{xml}");
+}
+
 /// LaTeXML.css applies that width under its own conditions only: the float's line and column stated, no float around it
 /// and no wrap float, no box width of its own (a float that is a `{0.5\linewidth}` minipage: a fraction of the line, not of
-/// the box), a screen wider than 40rem (a phone keeps today's sizes).
+/// the box), a screen wider than 40rem (a phone and paper keep today's sizes); all of it in `:where`, so a reader's own
+/// `!important` width wins.
 #[test]
 fn the_stylesheet_sizes_an_image_set_directly_in_a_float() {
   let css = include_str!("../../../latexml_post/resources/CSS/LaTeXML.css");
@@ -483,9 +528,9 @@ fn the_stylesheet_sizes_an_image_set_directly_in_a_float() {
   assert_eq!(block, Some(SOLE_IMAGE_RULE));
 }
 
-const SOLE_IMAGE_RULE: &str = r#"  @media (width > 40rem) {
-    :is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
-      > .ltx_graphics[style*="--ltx-panel-width:"] {
+const SOLE_IMAGE_RULE: &str = r#"  @media screen and (width > 40rem) {
+    :where(:is(.ltx_figure, .ltx_table, .ltx_float)[style*="--ltx-panel-line:"][style*="--ltx-panel-column:"]:not(:is(.ltx_figure, .ltx_table, .ltx_float) *):not(.ltx_align_floatleft, .ltx_align_floatright, [style*="--ltx-box-width:"])
+      > .ltx_graphics[style*="--ltx-panel-width:"]) {
       width: min(var(--ltx-panel-width) * 100%,
         var(--ltx-zoom, 1.5) * var(--ltx-panel-width) * var(--ltx-panel-line, 1) * var(--ltx-panel-column, 34.5) * var(--ltx-em, 1rem)) !important;
       height: auto !important;

@@ -1,0 +1,18 @@
+% witness: 2602.04609 Fig. 1 (`scale=0.8`; a page the file no longer uses stands first in it) and Fig. 2 (`/Rotate 270`,
+%          `scale=0.4`): fractions 1.197 and 0.532 where pdflatex sets 0.663 and 0.920 of the line
+% oracle:  pdflatex 0 errors; `\the\wd` of each image: 227.62596pt, 200.7495pt, 401.49901pt, then the same three
+% engines: rust 34eb8520372 = fractions 0.165, 0.291, 0.582, then 0.475, 0.524, 1.047 (the file's first box, unrotated);
+%          Perl 0.8.8 = no fractions
+% expect:  0 errors, 0 warnings; fractions 0.66, 0.582, 1.164 (pdflatex's widths over the 345pt line), twice
+% status:  RED (34eb8520372) -> GREEN (SOLEFIG round 1)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}\centering\includegraphics[height=4cm]{page_box_rotated.pdf}\caption{Rotated, by height.}\end{figure}
+\begin{figure}\centering\includegraphics[scale=0.5]{page_box_rotated.pdf}\caption{Rotated, scaled.}\end{figure}
+\begin{figure}\centering\includegraphics{page_box_rotated.pdf}\caption{Rotated, at its natural size.}\end{figure}
+\begin{figure}\centering\includegraphics[height=4cm]{page_box_of_page_one.pdf}\caption{Page one, by height.}\end{figure}
+\begin{figure}\centering\includegraphics[scale=0.5]{page_box_of_page_one.pdf}\caption{Page one, scaled.}\end{figure}
+\begin{figure}\centering\includegraphics{page_box_of_page_one.pdf}\caption{Page one, at its natural size.}\end{figure}
+\end{document}

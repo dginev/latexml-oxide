@@ -9,6 +9,8 @@ pub mod logger;
 pub mod msc;
 /// helper methods for file system paths
 pub mod pathname;
+/// the box of a PDF's first page, by its page tree
+mod pdf_page;
 /// files trusted only when this user wrote them (format dump caches)
 pub mod private_files;
 /// "radix" may be a misnomer here. Primarily used to generate labels, or uniquifying suffixes to

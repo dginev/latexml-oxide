@@ -737,7 +737,7 @@ Rules:
   - D4FRAC-S2 — (D4FRACREL review S2; kept by the advisor and Gemini, `ADV_D4FRACREL_r2_2026-12-01.md`) batch 3a
     withholds every box a transform sets, size-preserving ones too: `\adjustbox{valign=t}{\includegraphics[width=
     0.45\linewidth]{a}}` twice, `\rotatebox{0}` and `\reflectbox` state nothing and are counted, where the base wrote a
-    width; batch 3b's fold restores them; render-inert (no stylesheet reads `--ltx-panel-*` yet); synthetic; 1
+    width; batch 3b's fold restores them; synthetic; 1
   - D4FRAC-P1 — (D4FRACREL review P1, #887; base the same) `\subcaptionbox{a}{\scalebox{0.5}{\includegraphics[width=
     0.9\linewidth]{a}}}\hfill\subcaptionbox{b}{…0.45…}` sizes the panel before the scale (0.9) and sets two rows where
     TeX sets one; synthetic; 1
@@ -750,16 +750,15 @@ Rules:
     0.4\linewidth]{a}}` states 0.4 and a line (`ltx:ref` counts as a word, so it cannot simply be climbed), and the
     non-word wrappers `ltx:del` (`\cancel`, verified by the main session), `ltx:anchor` (`\hypertarget`) and
     `ltx:glossaryref` (`\glslink`) are not climbed (INLINE-HREF). INLINE-LINE and INLINE-EXACT drop values the base
-    wrote; INLINE-HREF and the unclimbed wrappers write a 0.4 new in #1115; all render-inert (no stylesheet reads
-    `--ltx-panel-*` yet); synthetic; 1
+    wrote; INLINE-HREF and the unclimbed wrappers write a 0.4 new in #1115; synthetic; 1
   - D4FRAC-FOLD — (D4FRACREL advisor; batch 3b) a stated `\resizebox` width should make its content stated (the fold),
     the mirror case `\reflectbox`; adjustbox's lost `width=` scale is its own row, ADJBOXWIDTH in v0.8.2; synthetic; 1
   - D4FRAC-DECLARED — (D4FRACREL advisor; before batch 5) `\resizebox{0.4\linewidth}{!}{tabular}` beside a graphic, and
     `subfigure{0.48\linewidth}`/`subtable{w}` of words or a tabular, state no fraction; synthetic; 1
   - D4FRAC-CSS — (D4FRACREL advisor; batch CSS) the sizing CSS's rule 3 must exclude `.ltx_transformed_outer`;
     synthetic; 1
-  - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing except the 0.6, new in #1115
-    and render-inert) `\scalebox{0.5}{\begin{subfigure}
+  - D4FRAC-ROWS — (D4FRACREL review P3/P4, Gemini D4FRACREL.5 T6 and .6; pre-existing except the 0.6, new in #1115)
+    `\scalebox{0.5}{\begin{subfigure}
     {0.8\linewidth}…\end{subfigure}}` and `\resizebox{\linewidth}{!}{…}` of two `subfigure{0.6\linewidth}` split the
     sub-figures out of the transform when the DOM is built (the latter states 0.6 where TeX gives 0.5);
     `\makebox`/`\framebox`/`\mbox`/`\fbox` panels beside a graphic go to a second row (`panelcols=1`) where TeX sets one
