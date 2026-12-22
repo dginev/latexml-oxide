@@ -1,0 +1,28 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  an overlay picture has no height and TeX's depth; remember picture and trim left change nothing of the split
+% row:     errors 0
+% row:     has `overlay height 0pt: yes, depth 5pt: yes`
+% row:     has `overlay part height 23.65pt: yes, depth 5.2pt: yes`
+% row:     has `remembered height 23.65pt: yes, depth 5.2pt: yes`
+% row:     has `trimmed height 31.65pt: yes, depth 0pt: yes`
+% row:     has `axis height 28.65pt: yes, depth 28.65pt: yes`
+% row:     has `pgfpicture height 23.65pt: yes, depth 5.2pt: yes`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\begin{document}
+\setbox0\hbox{\tikz[overlay,baseline=5pt]\draw (0,0) rectangle (2,1);}\Say{overlay}{0pt}{5pt}
+
+\setbox0\hbox{\tikz[baseline=5pt]{\draw (0,0) rectangle (2,1);\draw[overlay] (0,-3)--(1,4);}}\Say{overlay part}{23.65pt}{5.2pt}
+
+\setbox0\hbox{\tikz[remember picture,baseline=5pt]\draw (0,0) rectangle (2,1);}\Say{remembered}{23.65pt}{5.2pt}
+
+\setbox0\hbox{\tikz[trim left=1cm,baseline=-3pt]\draw (0,0) rectangle (2,1);}\Say{trimmed}{31.65pt}{0pt}
+
+\setbox0\hbox{\tikz[baseline]\draw (0,-1) rectangle (2,1);}\Say{axis}{28.65pt}{28.65pt}
+
+\setbox0\hbox{\begin{pgfpicture}\pgfpathrectangle{\pgfpointorigin}{\pgfpoint{2cm}{1cm}}\pgfusepath{stroke}\pgfsetbaseline{5pt}\end{pgfpicture}}\Say{pgfpicture}{23.65pt}{5.2pt}
+\end{document}

@@ -1,0 +1,29 @@
+% witness: synthetic; the forms of the pgf manual (baseline= in section 12.2.1; \pgfsetbaseline and its two point forms)
+% oracle:  pdflatex 0 errors; every number below is its \the\ht0, \the\dp0
+% engines: rust MAIN1468 states depth 0 for each (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  baseline=default, a bare baseline, a shifted coordinate and pgf's three commands split the size as in TeX
+% row:     errors 0
+% row:     has `default height 28.85pt: yes, depth 0pt: yes`
+% row:     has `bare height 28.65pt: yes, depth .2pt: yes`
+% row:     has `shifted height 17.43pt: yes, depth 11.43pt: yes`
+% row:     has `now height 21.65pt: yes, depth 7.2pt: yes`
+% row:     has `later height 19.65pt: yes, depth 9.2pt: yes`
+% row:     has `set height .2pt: yes, depth 28.65pt: yes`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.1pt\relax\ifdim#1<\dimexpr#2+.1pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Path{\pgfpathrectangle{\pgfpointorigin}{\pgfpoint{2cm}{1cm}}\pgfusepath{stroke}}
+\begin{document}
+\setbox0\hbox{\tikz[baseline=5pt,baseline=default]\draw (0,0) rectangle (2,1);}\Say{default}{28.85pt}{0pt}
+
+\setbox0\hbox{\tikz[baseline]\draw (0,0) rectangle (2,1);}\Say{bare}{28.65pt}{.2pt}
+
+\setbox0\hbox{\tikz[baseline={([yshift=-3pt]current bounding box.center)}]\draw (0,0) rectangle (2,1);}\Say{shifted}{17.43pt}{11.43pt}
+
+\setbox0\hbox{\begin{pgfpicture}\Path\pgfsetbaselinepointnow{\pgfpoint{0pt}{7pt}}\end{pgfpicture}}\Say{now}{21.65pt}{7.2pt}
+
+\setbox0\hbox{\begin{pgfpicture}\Path\pgfsetbaselinepointlater{\pgfpoint{0pt}{9pt}}\end{pgfpicture}}\Say{later}{19.65pt}{9.2pt}
+
+\setbox0\hbox{\begin{pgfpicture}\Path\pgfsetbaseline{1cm}\end{pgfpicture}}\Say{set}{.2pt}{28.65pt}
+\end{document}

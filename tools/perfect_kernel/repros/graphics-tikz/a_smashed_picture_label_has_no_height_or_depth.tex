@@ -1,0 +1,44 @@
+% witness: 1105.5066, 1605.04742, cmp-lg9712009 (fig2dev); hep-th9411112 (\raisebox{0pt}[0pt][0pt])
+% oracle:  pdflatex's height and depth of each content box: 0pt+0pt for \smash and [0pt][0pt], 4.31+0 for \smash[b]{x}, 0+2.5 for \smash[t]{(g)}, 8.4+3.6 with the \strut, 4.31+1.94 beside the y or its \vphantom, 3+1 for [3pt][1pt], 7.5+2.5 for the plain (g)
+% engines: rust MAIN1468 (as Perl) moves the third, fourth, eighth to eleventh, thirteenth, fourteenth and sixteenth label off TeX's place
+% expect:  a \makebox in a picture places a \smash, or a \raisebox with [h][d], by the height and depth TeX gives its box; its stated size stays the ink's
+% row:     errors 0
+% row:     has `transform="translate(0,1.38)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,2.77)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,4.15)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,5.53)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-8.84,0)">`
+% row:     has `transform="translate(0,6.92)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(-17.68,0)">`
+% row:     has `transform="translate(0,8.3)"> <g class="makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,9.69)"> <g class="makebox" innerdepth="2.9pt" innerheight="4.3pt" innerwidth="10.4pt" transform="translate(0,0)">`
+% row:     count 1 `,-5.96)">`
+% row:     count 1 `,1.73)">`
+% row:     has `transform="translate(0,15.22)"> <g class="makebox" innerdepth="3.6pt" innerheight="8.4pt" innerwidth="12.8pt" transform="translate(0,4.98)">`
+% row:     has `transform="translate(0,16.6)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="21.4pt" transform="translate(0,2.69)">`
+% row:     has `transform="translate(0,17.99)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,19.37)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,-4.15)">`
+% row:     has `transform="translate(0,20.76)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,3.46)">`
+% row:     has `transform="translate(0,22.14)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="14.7pt" transform="translate(0,0)">`
+% row:     has `transform="translate(0,23.52)"> <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="12.8pt" transform="translate(0,2.69)">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(100,40)
+\put(0,1){\makebox(0,0)[lb]{\smash{(g)}}}
+\put(0,2){\makebox(0,0)[lb]{\raisebox{0pt}[0pt][0pt]{(g)}}}
+\put(0,3){\makebox(0,0)[lt]{\smash{(g)}}}
+\put(0,4){\makebox(0,0){\smash{(g)}}}
+\put(0,5){\makebox(0,0)[rb]{\smash{(g)}}}
+\put(0,6){\makebox(0,0)[lb]{\smash{$x_{g}$}}}
+\put(0,7){\makebox(0,0)[lb]{$\smash{x_{g}}$}}
+\put(0,9){\makebox(0,0)[lt]{\smash[b]{x}}}
+\put(0,10){\makebox(0,0){\smash[t]{(g)}}}
+\put(0,11){\makebox(0,0)[lb]{\strut\smash{(g)}}}
+\put(0,12){\makebox(0,0)[lb]{\smash{(g)} y}}
+\put(0,13){\makebox(0,0)[lb]{\raisebox{2pt}[0pt][0pt]{(g)}}}
+\put(0,14){\makebox(0,0)[lt]{\raisebox{0pt}[3pt][1pt]{(g)}}}
+\put(0,15){\makebox(0,0)[lb]{(g)}}
+\put(0,16){\makebox(0,0)[lb]{\textbf{\mbox{\smash{(g)}}}}}
+\put(0,17){\makebox(0,0)[lb]{\vphantom{y}\smash{(g)}}}
+\end{picture}
+\end{document}

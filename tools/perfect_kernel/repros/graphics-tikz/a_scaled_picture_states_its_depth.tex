@@ -1,0 +1,13 @@
+% witness: 2305.02773 eq. (32), 2605.11417
+% oracle:  pdflatex: the picture's middle is level with the text before it, in the text and in the formula
+% engines: rust MAIN1468 states depth 0 for the text's box: the picture stands on the line
+% expect:  both scaled boxes state the depth pdflatex gives them (34.4pt of 68.8pt)
+% row:     errors 0
+% row:     lacks `depth="0.0pt"`
+% row:     count 2 `depth="34.4pt"`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\T{\begin{tikzpicture}[baseline=(current bounding box.center)]\draw (0,0) rectangle (2,2);\end{tikzpicture}}
+\begin{document}
+Text \scalebox{1.2}{\T} and $M=\scalebox{1.2}{\T}$ end.
+\end{document}

@@ -1,0 +1,34 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553): the fence grows to twice the whole height
+% expect:  fences, a fraction and a superscript measure the picture from its own baseline; a subscript, whose place does not read the height, is right today
+% row:     errors 0
+% row:     has `fence height 20.5pt: yes, depth 15.5pt: yes`
+% row:     has `fraction height 32.75pt: yes, depth 6.86pt: yes`
+% row:     has `superscript height 29.93pt: yes, depth 0pt: yes`
+% row:     has `subscript height 4.31pt: yes, depth 25.41pt: yes`
+% row:     has `formula height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `diagram height 23.15pt: yes, depth 23.15pt: yes`
+% row:     has `fenced diagram height 26.5pt: yes, depth 23.15pt: yes`
+\documentclass{article}
+\usepackage{amsmath,tikz-cd}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\newsavebox\cdbox\newcommand\Cd{\usebox\cdbox}
+\begin{document}
+\begin{lrbox}\cdbox\begin{tikzcd}A\ar[r]\ar[d]&B\\C&D\end{tikzcd}\end{lrbox}
+\setbox0\hbox{$\left(\Pic\right)$}\Say{fence}{20.5pt}{15.5pt}
+
+\setbox0\hbox{$\dfrac{\Pic}{2}$}\Say{fraction}{32.75pt}{6.86pt}
+
+\setbox0\hbox{$x^{\Pic}$}\Say{superscript}{29.93pt}{0pt}
+
+\setbox0\hbox{$x_{\Pic}$}\Say{subscript}{4.31pt}{25.41pt}
+
+\setbox0\hbox{$a+\Pic$}\Say{formula}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\Cd}\Say{diagram}{23.15pt}{23.15pt}
+
+\setbox0\hbox{$\left(\Cd\right)$}\Say{fenced diagram}{26.5pt}{23.15pt}
+\end{document}

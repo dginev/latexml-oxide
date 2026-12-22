@@ -1,0 +1,12 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors: the \put line runs through the red baseline, half the picture hangs below it
+% engines: rust MAIN1468 innerdepth="0.0pt"; the HTML draws the whole picture above the line
+% expect:  the group states the picture's height and depth, and the HTML lowers it by the depth (guard perfect_kernel_batchpicdepth)
+% row:     errors 0
+% row:     has `innerdepth="14.2pt" innerheight="14.7pt" innerwidth="57.3pt"`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\begin{picture}(80,30)\put(0,0){\Pic}\put(0,0){\line(1,0){80}}\end{picture}
+\end{document}

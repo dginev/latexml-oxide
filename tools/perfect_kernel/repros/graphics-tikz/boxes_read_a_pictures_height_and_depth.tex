@@ -1,0 +1,38 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  every command that reads \height, \depth or \totalheight of a picture gets TeX's; \resizebox{!} scales the height alone
+% row:     errors 0
+% row:     has `fbox height 18.05pt: yes, depth 17.6pt: yes`
+% row:     has `resized height 12pt: yes, depth 11.6pt: yes`
+% row:     has `resized star height 6.1pt: yes, depth 5.9pt: yes`
+% row:     has `mirrored height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `turned over height 5.2pt: yes, depth 23.65pt: yes`
+% row:     has `half down height 7.33pt: yes, depth 21.53pt: yes`
+% row:     has `total down height 0.23pt: yes, depth 28.63pt: yes`
+% row:     has `boxed copy height 14.65pt: yes, depth 14.2pt: yes`
+% row:     has `settodepth: yes; settoheight: yes`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\fbox{\Pic}}\Say{fbox}{18.05pt}{17.6pt}
+
+\setbox0\hbox{\resizebox{!}{12pt}{\Pic}}\Say{resized}{12pt}{11.6pt}
+
+\setbox0\hbox{\resizebox*{!}{12pt}{\Pic}}\Say{resized star}{6.1pt}{5.9pt}
+
+\setbox0\hbox{\reflectbox{\Pic}}\Say{mirrored}{14.65pt}{14.2pt}
+
+\setbox0\hbox{\rotatebox{180}{\Pic[5pt]}}\Say{turned over}{5.2pt}{23.65pt}
+
+\setbox0\hbox{\raisebox{-.5\height}{\Pic}}\Say{half down}{7.33pt}{21.53pt}
+
+\setbox0\hbox{\raisebox{-.5\totalheight}{\Pic}}\Say{total down}{0.23pt}{28.63pt}
+
+\setbox0\hbox{\sbox2{\Pic}\copy2\kern1pt\usebox2}\Say{boxed copy}{14.65pt}{14.2pt}
+
+\newlength\q\settodepth\q{\Pic}settodepth: \near\q{14.2pt}; \settoheight\q{\Pic}settoheight: \near\q{14.65pt}
+\end{document}

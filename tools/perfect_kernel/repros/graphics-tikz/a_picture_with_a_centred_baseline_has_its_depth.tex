@@ -1,0 +1,17 @@
+% witness: 2305.02773, 2605.11417, 1910.07936
+% oracle:  pdflatex: PIC ht=28.65274pt dp=28.65274pt; SCALED ht=34.3832pt dp=34.3832pt
+% engines: rust MAIN1468 PIC ht=57.30548pt dp=0.0pt (Perl pgfsys-latexml.def.ltxml:136 sets depth 0 too)
+% expect:  the picture's height and depth are TeX's, so a scaled one stands on the line where TeX puts it
+% row:     errors 0
+% row:     has `height above half: yes; depth above half: yes; depth below 30pt: yes`
+% row:     has `scaled depth above 34pt: yes; below 35pt: yes`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\T{\begin{tikzpicture}[baseline=(current bounding box.center)]\draw (0,0) rectangle (2,2);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\T}
+height above half: \ifdim\ht0<30pt yes\else no\fi; depth above half: \ifdim\dp0>28pt yes\else no\fi; depth below 30pt: \ifdim\dp0<30pt yes\else no\fi
+
+\setbox0\hbox{\scalebox{1.2}{\T}}
+scaled depth above 34pt: \ifdim\dp0>34pt yes\else no\fi; below 35pt: \ifdim\dp0<35pt yes\else no\fi
+\end{document}

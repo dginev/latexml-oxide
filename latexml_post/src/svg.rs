@@ -275,11 +275,16 @@ impl SVG {
       .get_attribute("height")
       .map(|s| parse_dim(&self.user_length(&s)))
       .unwrap_or(0.0);
+    // TeX sets it by its baseline, which its `svg` says as the HTML line does: `vertical-align:-19.65px` hangs it below.
+    let raised = children
+      .iter()
+      .find_map(|svg| svg_vertical_align(&svg.get_attribute("style")?))
+      .unwrap_or(0.0);
     Some(NodeData::Element {
       tag:        "svg:g".to_string(),
       attributes: Some(HashMap::from_iter([(
         "transform".to_string(),
-        format!("translate(0,{:.2}) scale(1,-1)", h),
+        format!("translate(0,{:.2}) scale(1,-1)", h + raised),
       )])),
       children:   children.into_iter().map(NodeData::XmlNode).collect(),
     })
@@ -1062,6 +1067,15 @@ fn panel_row_line(doc: &PostDocument, node: &Node) -> Option<RowLine> {
     RowLine::Break
   } else {
     RowLine::Panels
+  })
+}
+
+/// The px a rendered picture's `style` raises it by from its line (pgfsys_latexml_def.rs, xy_sty/picture.rs: px in a
+/// picture).
+fn svg_vertical_align(style: &str) -> Option<f64> {
+  style.split(';').find_map(|declaration| {
+    let value = declaration.trim().strip_prefix("vertical-align:")?;
+    value.trim().strip_suffix("px")?.parse::<f64>().ok()
   })
 }
 

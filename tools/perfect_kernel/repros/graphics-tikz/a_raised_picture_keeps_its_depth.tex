@@ -1,0 +1,14 @@
+% witness: synthetic
+% oracle:  pdflatex: ht=38.65274pt dp=18.65274pt
+% engines: rust MAIN1468 measures the raised picture 67.3pt high, no depth
+% expect:  \raisebox moves the picture by TeX's amount
+% row:     errors 0
+% row:     has `raised height 38.6pt: yes; raised depth 18.6pt: yes`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\T{\begin{tikzpicture}[baseline=(current bounding box.center)]\draw (0,0) rectangle (2,2);\end{tikzpicture}}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\begin{document}
+\setbox0\hbox{\raisebox{10pt}{\T}}
+raised height 38.6pt: \near{\ht0}{38.65pt}; raised depth 18.6pt: \near{\dp0}{18.65pt}
+\end{document}

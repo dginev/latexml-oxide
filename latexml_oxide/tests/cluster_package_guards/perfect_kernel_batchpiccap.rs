@@ -42,7 +42,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
       </tags>
       <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic1">
         <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,0)"/>
+          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,2.69)"/>
         </g>
       </picture>
       <toccaption><tag close=" ">1</tag>Boxed.</toccaption>
@@ -82,7 +82,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
       <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic3">
         <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(12.45,0)">
           <rect fill="none" height="4.0pt" stroke="#000000" stroke-width="0.4" width="5.0pt" x="0" y="0"/>
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,0)"/>
+          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="142.3pt" transform="translate(-94.97,2.69)"/>
         </g>
         <g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="34.3pt" transform="translate(1.38,1.38)">
           <text xml:id="pic3.1">LATER</text>
@@ -99,7 +99,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
     r##"<figure panelcolumn="34.5" panelline="1" xml:id="fig1">
       <picture fill="none" height="5.0pt" panelwidth="0.029" stroke="none" unitlength="1.0pt" width="10.0pt" xml:id="pic4">
         <g innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(0,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(-55.6,0)">
+          <g class="makebox" innerdepth="1.9pt" innerheight="18.8pt" innerwidth="85.4pt" transform="translate(-55.6,2.69)">
             <inline-logical-block class="ltx_minipage" vattach="bottom" width="85.4pt" xml:id="pic4.1">
               <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F4">
                 <tags>
@@ -114,7 +114,7 @@ fn caption_in_a_picture_box_moves_to_its_float() {
           </g>
         </g>
         <g innerdepth="1.9pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(6.92,0)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(-55.6,0)">
+          <g class="makebox" innerdepth="1.9pt" innerheight="18.9pt" innerwidth="85.4pt" transform="translate(-55.6,2.69)">
             <inline-logical-block class="ltx_minipage" vattach="bottom" width="85.4pt" xml:id="pic4.2">
               <figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F5">
                 <tags>

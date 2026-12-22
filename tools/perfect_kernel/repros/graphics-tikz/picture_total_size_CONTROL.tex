@@ -1,0 +1,37 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0
+% engines: rust MAIN1468 the same
+% expect:  what does not depend on the split stays: a picture without a baseline, a full raise, a quarter turn, the svg's size, viewBox and vertical-align, the size in tex=
+% row:     errors 0
+% row:     has `plain height 28.85pt: yes, depth 0pt: yes`
+% row:     has `plain below the origin height 57.3pt: yes, depth 0pt: yes`
+% row:     has `height down height 0pt: yes, depth 28.85pt: yes`
+% row:     has `depth up height 28.85pt: yes, depth 0pt: yes`
+% row:     has `quarter turn height 57.3pt: yes, depth 0pt: yes`
+% row:     has `hidden height 0pt: yes, depth 0pt: yes`
+% row:     has `total: yes`
+% row:     has `\vbox to28.85pt`
+% row:     count 2 `<picture height="39.92" width="79.29"`
+% row:     count 2 `height="2.885em" overflow="visible" style="font-size:1rem;vertical-align:-1.42em" version="1.1" viewBox="0 0 79.29 39.92"`
+\documentclass{article}
+\usepackage{tikz,graphicx,calc}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\tikz\draw (0,0) rectangle (2,1);}\Say{plain}{28.85pt}{0pt}
+
+\setbox0\hbox{\tikz\draw (0,-1) rectangle (2,1);}\Say{plain below the origin}{57.3pt}{0pt}
+
+\setbox0\hbox{\raisebox{-\height}{\Pic}}\Say{height down}{0pt}{28.85pt}
+
+\setbox0\hbox{\raisebox{\depth}{\Pic}}\Say{depth up}{28.85pt}{0pt}
+
+\setbox0\hbox{\rotatebox{90}{\Pic}}\Say{quarter turn}{57.3pt}{0pt}
+
+\setbox0\hbox{\raisebox{0pt}[0pt][0pt]{\Pic}}\Say{hidden}{0pt}{0pt}
+
+\newlength\q\settototalheight\q{\Pic}total: \near\q{28.85pt}
+
+Text \Pic{} and $a+\Pic$.
+\end{document}

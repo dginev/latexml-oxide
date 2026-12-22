@@ -1041,6 +1041,8 @@ mod perfect_kernel_batchphysopbraces;
 mod perfect_kernel_batchphysoptnest;
 /// PICCAP: a caption in a box in a picture goes to its own float when it alone can; the picture stays whole (OD #529).
 mod perfect_kernel_batchpiccap;
+/// PICDEPTH: a picture with a `baseline` keeps TeX's height and depth, and a `{picture}` places it by them.
+mod perfect_kernel_batchpicdepth;
 /// PICLABELS: picture labels and lines as TeX draws them — the current colour strokes, font runs are `tspan`s of one
 /// `svg:text`, a `\makebox[W]` label anchored on W, pgfmath's `0.` written as a number (OD #1299).
 mod perfect_kernel_batchpiclabels;

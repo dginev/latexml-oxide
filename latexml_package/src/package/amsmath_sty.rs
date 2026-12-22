@@ -4006,7 +4006,11 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   def_macro_noop("\\uproot{}")?;
 
   // Section 4.13: Smash with optional direction (pass through body)
-  DefConstructor!("\\smash[]{}", "#2");
+  DefConstructor!("\\smash[]{}", "#2",
+  properties => sub[args] {
+    let sides = args[0].as_ref().map_or_else(|| s!("tb"), |sides| sides.to_string());
+    smash_properties(args[1].as_ref(), sides.contains('t'), sides.contains('b'))
+  });
   Ok(())
 }
 

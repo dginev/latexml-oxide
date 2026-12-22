@@ -1,0 +1,10 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors, \ht0 28.45pt, \dp0 14.23pt: a third of the line hangs below the \put's point
+% engines: rust MAIN1468 (as Perl) draws the whole of it above the point in the HTML
+% expect:  the HTML lowers it by the depth, as a pgf picture (guard perfect_kernel_batchpicdepth)
+% row:     errors 0
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\begin{picture}(80,60)\put(0,20){\xy (0,-5);(20,10)**\dir{-}\endxy}\put(0,20){\line(1,0){80}}\end{picture}
+\end{document}

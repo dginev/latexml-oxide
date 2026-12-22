@@ -242,14 +242,14 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </picture>
 vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic3">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,0)">
-              <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,0)">
+              <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,2.69)">
                 <text>Xg</text>
               </g>
             </g>
           </picture>
 vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width="12.0pt" xml:id="S2.SS4.p1.pic4">
             <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,0)">
-              <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,0)">
+              <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,2.69)">
                 <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p1.pic4.m1">
                   <XMath>
                     <XMApp>
@@ -322,12 +322,12 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </Math>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(55.35,27.67)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(-8.65,-6.07)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(-8.65,-3.38)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(138.37,27.67)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(-9.82,-6.07)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(-9.82,-3.38)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m2">
                 <XMath>
                   <XMApp>
@@ -340,52 +340,52 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,18.22)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(27.67,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,18.22)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(55.35,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,18.22)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,10.45)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(27.67,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,10.45)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(55.35,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,10.45)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(0,2.69)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(27.67,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(5.19,2.69)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(55.35,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="12.5pt" transform="translate(10.38,2.69)">
               <text>Xg</text>
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(83.02,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,18.22)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m3">
                 <XMath>
                   <XMApp>
@@ -398,7 +398,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(110.7,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,18.22)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m4">
                 <XMath>
                   <XMApp>
@@ -411,7 +411,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(138.37,83.02)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,15.53)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,18.22)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m5">
                 <XMath>
                   <XMApp>
@@ -424,7 +424,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(83.02,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,10.45)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m6">
                 <XMath>
                   <XMApp>
@@ -437,7 +437,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(110.7,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,10.45)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m7">
                 <XMath>
                   <XMApp>
@@ -450,7 +450,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(138.37,110.7)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,7.76)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,10.45)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m8">
                 <XMath>
                   <XMApp>
@@ -463,7 +463,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(83.02,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(0,2.69)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m9">
                 <XMath>
                   <XMApp>
@@ -476,7 +476,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(110.7,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(4.01,2.69)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m10">
                 <XMath>
                   <XMApp>
@@ -489,7 +489,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
             </g>
           </g>
           <g innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(138.37,138.37)">
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,0)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.8pt" innerwidth="14.2pt" transform="translate(8.03,2.69)">
               <Math mode="inline" tex="Xg" text="X * g" xml:id="S2.SS4.p2.pic1.m11">
                 <XMath>
                   <XMApp>
@@ -706,7 +706,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
       </tags>
       <picture class="ltx_centering" fill="none" height="65.0pt" panelwidth="0.203" stroke="none" unitlength="1.0pt" width="70.0pt" xml:id="S3.F1.pic1">
         <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(16.6,78.87)">
-          <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(-21.46,-6.92)">
+          <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(-21.46,-3.46)">
             <Math mode="inline" tex="F(x,y)" text="F@(vector@(x, y))" xml:id="S3.F1.pic1.m1">
               <XMath>
                 <XMApp>
@@ -749,7 +749,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           <line points="0,0 0,55.35" stroke="#000000" stroke-width="0.4"/>
         </g>
         <g innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.3pt" transform="translate(69.19,78.87)">
-          <g class="makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.3pt" transform="translate(-3.64,-4.32)">
+          <g class="makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.3pt" transform="translate(-3.64,-1.63)">
             <Math mode="inline" tex="y" text="y" xml:id="S3.F1.pic1.m2">
               <XMath>
                 <XMTok font="italic" role="UNKNOWN">y</XMTok>
@@ -803,7 +803,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
         </g>
         <g innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(55.35,41.51)">
-          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-4.02)">
+          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-1.94)">
             <Math mode="inline" tex="m_{0}" text="m _ 0" xml:id="S3.F1.pic1.m8">
               <XMath>
                 <XMApp>
@@ -816,7 +816,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
         </g>
         <g innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(83.02,41.51)">
-          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-4.02)">
+          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-1.94)">
             <Math mode="inline" tex="m_{1}" text="m _ 1" xml:id="S3.F1.pic1.m9">
               <XMath>
                 <XMApp>
@@ -829,7 +829,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
         </g>
         <g innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(55.35,13.84)">
-          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-4.02)">
+          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-1.94)">
             <Math mode="inline" tex="m_{2}" text="m _ 2" xml:id="S3.F1.pic1.m10">
               <XMath>
                 <XMApp>
@@ -842,7 +842,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
         </g>
         <g innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(83.02,13.84)">
-          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-4.02)">
+          <g class="makebox" innerdepth="1.5pt" innerheight="4.3pt" innerwidth="13.3pt" transform="translate(-9.18,-1.94)">
             <Math mode="inline" tex="m_{3}" text="m _ 3" xml:id="S3.F1.pic1.m11">
               <XMath>
                 <XMApp>
@@ -911,7 +911,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
           <g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(42,91.01)">
             <rect fill="none" height="15.2pt" stroke="#000000" stroke-width="0.4" width="58.2pt" x="0" y="0"/>
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(36.12,4.35)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(36.12,7.04)">
               <Math mode="inline" tex="f" text="f" xml:id="S4.F2.pic1.m3">
                 <XMath>
                   <XMTok font="italic" role="UNKNOWN">f</XMTok>
@@ -979,7 +979,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
           <g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(52.51,45.5)">
             <rect fill="none" height="15.2pt" stroke="#000000" stroke-width="0.4" width="131.5pt" x="0" y="0"/>
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(86.88,4.35)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(86.88,7.04)">
               <Math mode="inline" tex="f" text="f" xml:id="S4.F2.pic1.m8">
                 <XMath>
                   <XMTok font="italic" role="UNKNOWN">f</XMTok>
@@ -1047,7 +1047,7 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
           </g>
           <g innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(66.51,0)">
             <rect fill="none" height="15.2pt" stroke="#000000" stroke-width="0.4" width="283.3pt" x="0" y="0"/>
-            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(191.89,4.35)">
+            <g class="makebox" innerdepth="1.9pt" innerheight="6.9pt" innerwidth="6.0pt" transform="translate(191.89,7.04)">
               <Math mode="inline" tex="f" text="f" xml:id="S4.F2.pic1.m13">
                 <XMath>
                   <XMTok font="italic" role="UNKNOWN">f</XMTok>

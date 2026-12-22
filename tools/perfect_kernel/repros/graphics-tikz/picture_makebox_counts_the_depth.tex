@@ -1,0 +1,19 @@
+% witness: synthetic
+% oracle:  pdflatex \showbox (\@imakepicbox, latex.ltx:16112-16127): the baseline is -1.18pt, 1.94pt and -4.31pt from the point (gg: ht 4.31pt, dp 1.94pt), and 10pt up in the frame
+% engines: rust MAIN1468 sets the bottom there: translate(-6.92,-4.32), (-6.92,0), (-6.92,-8.65), (10.38,0) (as Perl, KNOWN_PERL_ERRORS #1554)
+% expect:  a picture's \makebox and \framebox place their content by its baseline: its depth counts as height
+% row:     errors 0
+% row:     has `transform="translate(-6.92,-1.63)"`
+% row:     has `transform="translate(-6.92,2.69)"`
+% row:     has `transform="translate(-6.92,-5.96)"`
+% row:     has `transform="translate(10.38,13.84)"`
+\documentclass{article}
+\begin{document}
+\setlength\unitlength{1pt}
+\begin{picture}(100,40)
+\put(20,20){\makebox(0,0){gg}}
+\put(40,20){\makebox(0,0)[b]{gg}}
+\put(60,20){\makebox(0,0)[t]{gg}}
+\put(80,20){\framebox(20,20){\rule[-10pt]{5pt}{20pt}}}
+\end{picture}
+\end{document}

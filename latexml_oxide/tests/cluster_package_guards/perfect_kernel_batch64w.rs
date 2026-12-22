@@ -77,7 +77,7 @@ fn axodraw_v1_feynman_vertex() {
         </g>
       </g>
       <g innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(159.13,110.7)">
-        <g class="makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(0,-4.32)">
+        <g class="makebox" innerdepth="1.9pt" innerheight="4.3pt" innerwidth="5.2pt" transform="translate(0,-1.63)">
           <Math mode="inline" tex="\gamma" text="gamma" xml:id="p1.pic1.m2">
             <XMath xml:id="p1.pic1.m2.1">
               <XMTok font="italic" name="gamma" role="UNKNOWN">γ</XMTok>

@@ -9,6 +9,7 @@ use super::*;
 use crate::{
   base_parameter_types::default_units,
   base_utilities::{shown_arguments, unitlength_sp},
+  tex_box::tex_height_and_depth,
 };
 
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
@@ -793,6 +794,12 @@ pub(crate) fn load() -> Result<()> {
         (Dimension::default(), Dimension::default(), Dimension::default())
       };
       let ht = Dimension::new(h.value_of() + d.value_of()); // total height = h + d
+      // The box TeX places: `\smash{(g)}` has neither height nor depth (1105.5066, 1605.04742, hep-th9411112).
+      let (tex_h, tex_d) = match args[4].as_ref() {
+        Some(body) => tex_height_and_depth(body)?,
+        None => Default::default(),
+      };
+      let tex_ht = tex_h.add(tex_d);
 
       // Extract frame size from Pair parameter (args[2]). The size PAIR being
       // present is what selects the positioning branch — Perl's
@@ -831,10 +838,13 @@ pub(crate) fn load() -> Result<()> {
         if pos.contains('b') {
           yshift = Dimension::default(); // bottom-aligned: y = 0
         } else if pos.contains('t') {
-          yshift = Dimension::new(hh.value_of() - ht.value_of()); // top-aligned
+          yshift = Dimension::new(hh.value_of() - tex_ht.value_of()); // top-aligned
         } else {
-          yshift = Dimension::new((hh.value_of() - ht.value_of()) / 2); // centered
+          yshift = Dimension::new((hh.value_of() - tex_ht.value_of()) / 2); // centered
         }
+        // (the depth counts as height, `\@imakepicbox`'s `\vbox` ending in `\kern\z@`, latex.ltx:16112-16127: the box's
+        // baseline is `d` above its bottom; Perl L5068-5070 omits it, KNOWN_PERL_ERRORS #1554)
+        yshift = yshift.add(tex_d);
       }
 
       // Frame dimensions: use ww/hh if nonzero, else content size
@@ -903,7 +913,17 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\pic@raisebox{Dimension}[Dimension][Dimension]{}",
     "<ltx:g y='#1'>#4</ltx:g>",
     alias => "\\raisebox",
-    mode => "restricted_horizontal", bounded => true
+    mode => "restricted_horizontal", bounded => true,
+    // (`[h][d]`: the box's height and depth in TeX, latex.ltx:16378-16395, for `\pic@makebox@`)
+    properties => sub[args] {
+      let mut stated = SymHashMap::default();
+      for (key, arg) in [("tex_height", &args[1]), ("tex_depth", &args[2])] {
+        if let Some(size) = arg.as_ref().and_then(|size| size.get_dimension()) {
+          stated.insert(key, Stored::Dimension(size));
+        }
+      }
+      Ok(stated)
+    }
   );
 
   // Perl: latex_constructs.pool.ltxml line 4862

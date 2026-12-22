@@ -1,0 +1,35 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every number below is its \showthe\ht0, \dp0 (the \raise of pgfsys.code.tex:1583, packed by \hbox: neither goes below 0pt)
+% engines: rust MAIN1468 states the whole size as height, depth 0 (as Perl, KNOWN_PERL_ERRORS #1553)
+% expect:  a baseline below the picture adds height, one above it adds depth; the svg keeps the size of the drawing
+% row:     errors 0
+% row:     has `below height 31.65pt: yes, depth 0pt: yes`
+% row:     has `above height 0pt: yes, depth 40.2pt: yes`
+% row:     has `at the top height 0pt: yes, depth 28.85pt: yes`
+% row:     has `scaled below height 63.3pt: yes, depth 0pt: yes`
+% row:     has `scaled above height 0pt: yes, depth 80.4pt: yes`
+% row:     has `framed above height 3.4pt: yes, depth 43.6pt: yes`
+% row:     has `empty height 0pt: yes, depth 5pt: yes`
+% row:     count 2 `viewBox="0 0 79.29 39.92"`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newcommand\near[2]{\ifdim#1>\dimexpr#2-.3pt\relax\ifdim#1<\dimexpr#2+.3pt\relax yes\else no\fi\else no\fi}
+\newcommand\Say[3]{#1 height #2: \near{\ht0}{#2}, depth #3: \near{\dp0}{#3}}
+\newcommand\Pic[1][14pt]{\begin{tikzpicture}[baseline=#1]\draw (0,0) rectangle (2,1);\end{tikzpicture}}
+\begin{document}
+\setbox0\hbox{\Pic[-3pt]}\Say{below}{31.65pt}{0pt}
+
+\setbox0\hbox{\Pic[40pt]}\Say{above}{0pt}{40.2pt}
+
+\setbox0\hbox{\Pic[(current bounding box.north)]}\Say{at the top}{0pt}{28.85pt}
+
+\setbox0\hbox{\scalebox{2}{\Pic[-3pt]}}\Say{scaled below}{63.3pt}{0pt}
+
+\setbox0\hbox{\scalebox{2}{\Pic[40pt]}}\Say{scaled above}{0pt}{80.4pt}
+
+\setbox0\hbox{\fbox{\Pic[40pt]}}\Say{framed above}{3.4pt}{43.6pt}
+
+\setbox0\hbox{\tikz[baseline=5pt]{}}\Say{empty}{0pt}{5pt}
+
+\Pic[-3pt] and \Pic[40pt]
+\end{document}
