@@ -2119,9 +2119,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // class's own glyph or counter, no owner or content)
   // (LLNCSc 51 -> 52, a raised pin: the scan's spelled `\undefined`, `\@undefined`, undefined on purpose so with no
   // meaning to read, which an `\ifx` tests and nothing runs; it decides only the class's own glyph)
-  // (LOOPFUSE 52 -> 56, a raised pin: `\url`'s argument is a link when it holds characters and their escapes and is
-  // typeset when it holds a command, llncs.cls:899; it decides link or text, no owner or content)
-  ("llncs_cls.rs", 56),
+  ("llncs_cls.rs", 52),
   ("osa_journal_sty.rs", 77),
   // (the "Knowledge in, driver out, one pass" move: from `author_block` with the owner logic, 938 = 924 + 14; none added)
   ("owners", 14),

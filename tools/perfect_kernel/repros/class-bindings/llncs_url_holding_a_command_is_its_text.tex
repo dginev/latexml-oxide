@@ -1,18 +1,23 @@
 % witness: 1904.10270 (`\textbf{\url{\makecell[l]{… \\ …}}}` in a table)
 % oracle:  pdflatex 0 errors with the first line alone, "one" over "two" (llncs.cls:899 `\def\url#1{#1}`)
 % engines: MAIN1428 "Fatal:oom:alloc_failed"; perl 101 errors and a Fatal (KNOWN_PERL_ERRORS #1520)
-% expect:  0 errors; a two-row tabular, no link; a plain URL and one with character escapes are links as before
+% expect:  0 errors; a two-row tabular, no link; a URL of characters is a link as before, a command that sets them too
 % status:  GREEN (LOOPFUSE; was RED)
 % requires: makecell.sty
 % row:     errors 0
 % row:     has `<tr> <td align="left" class="ltx_nopad_r">one</td> </tr> <tr> <td align="left" class="ltx_nopad_r">two</td> </tr> </tabular>`
-% row:     count 2 `<ref `
+% row:     count 4 `<ref `
 % row:     has `<ref href="http://a.b/~u/x_y%20z#s">http://a.b/~u/x_y%20z#s</ref>`
 % row:     has `<ref href="http://a.b/x_y#s">http://a.b/x_y#s</ref>`
+% row:     has `<ref href="http://x.org/page">http://x.org/page</ref>`
+% row:     has `<ref href="http://x.org/~u">http://x.org/~u</ref>`
 \documentclass{llncs}
 \usepackage{makecell}
 \begin{document}
 \url{\makecell[l]{one \\ two}}
 
 See \url{http://a.b/~u/x_y\%20z#s} and \url{http://a.b/x\_y\#s}.
+
+\newcommand\base{http://x.org}
+See \url{\base/page} and \url{\base/\textasciitilde u}.
 \end{document}
