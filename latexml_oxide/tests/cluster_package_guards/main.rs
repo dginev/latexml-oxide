@@ -1302,6 +1302,8 @@ mod perfect_kernel_batchwrclinc;
 /// WRONGFIX: four wrong, invented or mis-linked frontmatter marks (a note before a name, a typed symbol no name prints,
 /// a mark character inside a name's bracket, an elsarticle `\cortext` reached through `\author[…]` keys).
 mod perfect_kernel_batchwrongfix;
+/// XMREFWALK: an `XMRef` the math parser's id snapshot misses takes no walk of the whole document.
+mod perfect_kernel_batchxmrefwalk;
 /// XYMEASURE: `\xymatrix@measureit` feeds its sizes through xymatrix.tex's hooks, so `@!`, `@!0`, `@!R`, `@!C`,
 /// `@!=<dim>` take effect.
 mod perfect_kernel_batchxymeasure;

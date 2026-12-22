@@ -1,0 +1,51 @@
+% witness: 2106.10165 (a book of 10,445 formulae: 854 walks of the whole document, 91 % of 133 s of math parsing),
+%          2605.06431, 2103.02736, 2607.10733; the shape is math0511721's `\sum_{j\neq i,k}v_{ij}v_{kj}\ d\log`
+% mechanism: `binds_the_letter_d` (util.rs) reads each item of a parsed subscript list `j,k` before a `d`; the list's
+%          XMRefs name the copies the subscript's own parse put in place, which the parser's id snapshot misses, and
+%          `resolve_xmref` then searched the whole document
+% oracle:  pdflatex 0 errors, rows (1)-(31); Perl's `lookupID` is one hash lookup (Document.pm:1496-1498), no walk
+% expect:  0 errors 0 warnings; every row reads `(sum _ (list@(j, k)))@(A _ (j * k) * d * M)`, as before the index;
+%          `document_walks()` 0 (base: 248, 8 a row), streamed the same XML
+% status:  GREEN (the document's id index answers: latexml_core document/id_index.rs)
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\begin{align}
+  M_{1} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{2} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{3} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{4} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{5} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{6} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{7} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{8} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{9} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{10} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{11} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{12} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{13} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{14} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{15} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{16} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{17} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{18} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{19} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{20} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{21} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{22} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{23} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{24} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{25} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{26} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{27} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{28} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{29} &= \sum_{j,k} A_{jk}\,dM \\
+  M_{30} &= \sum_{j,k} A_{jk}\,dM
+\end{align}
+\section{Two}
+Then
+\begin{align}
+  N &= \sum_{j,k} A_{jk}\,dM
+\end{align}
+\end{document}

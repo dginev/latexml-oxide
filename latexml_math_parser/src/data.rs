@@ -11,7 +11,10 @@ thread_local! {
   static MATH_IDSTORE: RefCell<Option<FxHashMap<String, Node>>> = const { RefCell::new(None) };
 }
 
-use latexml_core::document::Document;
+use latexml_core::document::{
+  Document,
+  id_index::{IdLookup, find_by_id, top_of},
+};
 
 use crate::util::DifferentialMap;
 
@@ -25,6 +28,14 @@ thread_local! {
   static DIFFERENTIAL_MAP: RefCell<Option<(DifferentialMap, EvidenceScope)>> =
     const { RefCell::new(None) };
 }
+
+thread_local! {
+  /// The whole-document walks `resolve_xmref` made on this thread.
+  static DOCUMENT_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread searched a whole document for an `XMRef`'s target: each costs the document's size.
+pub fn document_walks() -> usize { DOCUMENT_WALKS.with(|walks| walks.get()) }
 
 /// Who gathered the `d`-token evidence, and so who clears it.
 #[derive(Clone, Copy, PartialEq)]
@@ -139,7 +150,7 @@ pub fn clear_math_idstore() {
 /// The snapshot holds live `Node` handles, so a released subtree must not stay
 /// reachable through it — `resolve_xmref` would hand back freed memory. A
 /// purged id simply fails to resolve, which is what "the node is gone" means,
-/// and `resolve_xmref` already falls back to a DOM walk for a genuine miss.
+/// and `resolve_xmref` looks a genuine miss up in the reference's own tree.
 pub fn purge_math_idstore_subtree(node: &Node) {
   fn collect(node: &Node, ids: &mut Vec<String>) {
     // `get_attribute("xml:id")` is the footgun the lint ratchet guards: libxml2
@@ -246,7 +257,7 @@ pub fn take_lost_nodes() -> FxHashMap<String, String> {
 pub fn clear_lost_nodes() { LOST_NODES.with(|cell| cell.borrow_mut().clear()); }
 
 /// Resolve an XMRef node to its target using the idstore (matching Perl's lookupID).
-/// Falls back to DOM traversal if idstore is not set.
+/// A miss is looked up in the reference's own tree: through the document's id index (`id_index`), or by a walk.
 pub(crate) fn resolve_xmref(node: &Node) -> Option<Node> {
   if name_is(node, "XMRef")
     && let Some(idref) = node.get_attribute("idref")
@@ -261,12 +272,28 @@ pub(crate) fn resolve_xmref(node: &Node) -> Option<Node> {
     if store_result.is_some() || FORMULA_LOCAL_REFS.with(|flag| flag.get()) {
       return store_result;
     }
-    // Fallback: walk DOM to document root, then search by xml:id
-    let mut ancestor = node.clone();
-    while let Some(parent) = ancestor.get_parent() {
-      ancestor = parent;
-    }
-    return find_by_xml_id(&ancestor, &idref);
+    // An id the snapshot misses (a copy the parse put in place, or none): the one its own tree holds.
+    let top = top_of(node);
+    return match find_by_id(&top, &idref) {
+      IdLookup::Unknown => {
+        if top.get_type() == Some(NodeType::DocumentNode) {
+          DOCUMENT_WALKS.with(|walks| walks.set(walks.get() + 1));
+        }
+        find_by_xml_id(&top, &idref)
+      },
+      answer => {
+        let found = match answer {
+          IdLookup::Found(target) => Some(target),
+          _ => None,
+        };
+        debug_assert_eq!(
+          found,
+          find_by_xml_id(&top, &idref),
+          "the id index and the walk differ on {idref}"
+        );
+        found
+      },
+    };
   }
   None
 }
@@ -471,6 +498,112 @@ mod tests {
     clear_math_idstore();
     clear_math_idstore();
     MATH_IDSTORE.with(|cell| assert!(cell.borrow().is_none()));
+  }
+
+  /// A document whose ids the parser's snapshot all misses, as it does the copies a parse puts in place.
+  fn unsnapshotted(xml: &str) -> latexml_core::document::Document {
+    set_math_idstore(FxHashMap::default());
+    latexml_core::document::Document::from_xml_document(parse(xml), FxHashMap::default())
+      .expect("a document")
+  }
+
+  fn elements(document: &latexml_core::document::Document, name: &str) -> Vec<Node> {
+    let root = document.get_document().get_root_element().expect("root");
+    let mut found = Vec::new();
+    crate::util::collect_named(&root, name, &mut found);
+    found
+  }
+
+  /// What each `XMRef` resolves to, and the whole-document walks it took.
+  fn resolved(refs: &[Node]) -> (Vec<Option<Node>>, usize) {
+    let before = document_walks();
+    let targets = refs.iter().map(resolve_xmref).collect();
+    (targets, document_walks() - before)
+  }
+
+  #[test]
+  fn a_missed_ref_and_a_dangling_one_take_no_walk_of_the_document() {
+    let document = unsnapshotted(
+      r#"<XMath><XMRef idref="a"/><XMRef idref="none"/><XMTok xml:id="a">x</XMTok></XMath>"#,
+    );
+    let refs = elements(&document, "XMRef");
+    let expected = vec![Some(elements(&document, "XMTok").remove(0)), None];
+    // Without the index each walks: the reading the index must equal.
+    assert_eq!(resolved(&refs), (expected.clone(), 2));
+    let ids = document.index_ids();
+    assert_eq!(resolved(&refs), (expected.clone(), 0));
+    drop(ids);
+    assert_eq!(resolved(&refs), (expected, 2));
+  }
+
+  #[test]
+  fn a_ref_in_a_detached_tree_searches_that_tree_alone() {
+    let document = unsnapshotted(
+      r#"<XMath><XMTok xml:id="a">x</XMTok><XMApp><XMRef idref="a"/><XMRef idref="b"/><XMRef idref="c"/><XMTok xml:id="b">y</XMTok><XMTok>z</XMTok></XMApp></XMath>"#,
+    );
+    let _ids = document.index_ids();
+    let (refs, mut tokens) = (elements(&document, "XMRef"), elements(&document, "XMTok"));
+    let (a, b) = (Some(tokens[0].clone()), Some(tokens[1].clone()));
+    assert_eq!(resolved(&refs), (vec![a, b.clone(), None], 0));
+    elements(&document, "XMApp").remove(0).unlink();
+    // An id the document never recorded, as a tree under construction holds them.
+    tokens[2].set_attribute("xml:id", "c").unwrap();
+    assert_eq!(resolved(&refs), (vec![None, b, Some(tokens[2].clone())], 0));
+  }
+
+  #[test]
+  fn an_id_held_twice_resolves_to_the_first_in_document_order() {
+    let mut document = unsnapshotted(
+      r#"<XMath><XMRef idref="a"/><XMTok>x</XMTok><XMTok xml:id="a">y</XMTok></XMath>"#,
+    );
+    let _ids = document.index_ids();
+    let (refs, mut tokens) = (elements(&document, "XMRef"), elements(&document, "XMTok"));
+    // A copy given the id while the node that lost the record still stands: the later record, the earlier element.
+    document.unrecord_id("a");
+    document
+      .set_attribute(&mut tokens[0], "xml:id", "a")
+      .unwrap();
+    assert_eq!(resolved(&refs), (vec![Some(tokens[0].clone())], 1));
+  }
+
+  #[test]
+  fn a_replaced_node_resolves_to_its_copy_and_a_discarded_one_to_nothing() {
+    let mut document = unsnapshotted(
+      r#"<XMath xmlns="http://dlmf.nist.gov/LaTeXML"><XMRef idref="a"/><XMArg xml:id="a"><XMTok xml:id="b">y</XMTok></XMArg><XMRef idref="b"/></XMath>"#,
+    );
+    let _ids = document.index_ids();
+    let refs = elements(&document, "XMRef");
+    let old = elements(&document, "XMArg").remove(0);
+    document
+      .replace_tree_detach(old.clone(), old.clone())
+      .unwrap()
+      .expect("the copy in its place");
+    let (copy, inner) = (
+      elements(&document, "XMArg").remove(0),
+      elements(&document, "XMTok").remove(0),
+    );
+    assert_ne!(copy, old);
+    let copies = (vec![Some(copy.clone()), Some(inner)], 0);
+    assert_eq!(resolved(&refs), copies);
+    // Releasing the original takes its own entries, not the copies' of the same ids.
+    document.discard_subtree(old);
+    assert_eq!(resolved(&refs), copies);
+    document.discard_subtree(copy);
+    assert_eq!(resolved(&refs), (vec![None, None], 0));
+  }
+
+  #[test]
+  fn an_index_answers_for_its_own_document_only() {
+    let first = unsnapshotted(r#"<XMath><XMRef idref="a"/><XMTok xml:id="a">x</XMTok></XMath>"#);
+    let second = unsnapshotted(r#"<XMath><XMRef idref="a"/><XMTok xml:id="a">y</XMTok></XMath>"#);
+    let _ids = first.index_ids();
+    for (document, walks) in [(&first, 0), (&second, 1)] {
+      let token = elements(document, "XMTok").remove(0);
+      assert_eq!(
+        resolved(&elements(document, "XMRef")),
+        (vec![Some(token)], walks)
+      );
+    }
   }
 
   #[test]

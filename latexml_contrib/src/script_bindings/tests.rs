@@ -15,6 +15,32 @@ fn fresh_state() {
   latexml_engine::base::load_definitions().expect("bootstrap base parameter types");
 }
 
+/// A hook's raw `setAttribute("xml:id", …)` runs no `record_id*`, yet the math parser's id index must know the element.
+#[test]
+fn set_attribute_tells_the_id_index() {
+  use latexml_core::document::{
+    Document,
+    id_index::{IdLookup, find_by_id, top_of},
+  };
+  let mut document = Document::new();
+  let parsed = libxml::parser::Parser::default()
+    .parse_string("<XMath><XMTok>x</XMTok></XMath>")
+    .expect("well-formed");
+  document.document = parsed;
+  let token = document
+    .get_document()
+    .get_root_element()
+    .and_then(|root| root.get_first_element_child())
+    .expect("the token");
+  let _ids = document.index_ids();
+  let mut scope = rhai::Scope::new();
+  scope.push("n", NodeProxy(token.clone(), None));
+  make_engine()
+    .run_with_scope(&mut scope, r#"n.setAttribute("xml:id", "h.1");"#)
+    .expect("the hook runs");
+  assert_eq!(find_by_id(&top_of(&token), "h.1"), IdLookup::Found(token));
+}
+
 /// The Wave-A pool surface (state, Let/RawTeX, counters, token helpers):
 /// every registration must round-trip through a real script execution.
 #[test]

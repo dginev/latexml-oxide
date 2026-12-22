@@ -1903,6 +1903,9 @@ pub(super) fn make_engine() -> Engine {
   engine.register_fn(
     "setAttribute",
     |n: &mut NodeProxy, k: &str, v: &str| -> std::result::Result<(), Box<EvalAltResult>> {
+      if k == "xml:id" {
+        latexml_core::document::id_index::note_named(&n.0);
+      }
       n.0.set_attribute(k, v).map(|_| ()).map_err(rhai_err)
     },
   );
