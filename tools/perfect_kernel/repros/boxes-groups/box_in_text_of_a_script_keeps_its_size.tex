@@ -1,0 +1,42 @@
+% mechanism: amstext's `\text`, and its `\textrm`, `\textbf`, … (`\let\nfss@text\text`, amstext.sty:31), set their argument in the
+%   script's size (:28-39), where any other box in a script is set in the text size: a transformed box in one was sized as the latter
+% witness: 2306.09570, 2501.04786, 1806.05309, 2303.16653 (S4.F4)
+% oracle:  pdflatex, `mutool draw -F stext`: R 7, + 7, ab 5.6, R 7, R 5, R 5; an `\mbox` around or instead 10; R 7, ab 5.6
+% engines: rust (690adf5f381) R 10, + 10, ab 8, R 10, R 10, R 10; R 10; R 10, ab 8; MAIN1453 unscaled, 7 and 5
+% expect:  the script's size on the wrapper: 70%, 50%, times the factor
+% status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: x=10 R=7
+% size:    2: S=10 +=7
+% size:    3: x=10 ab=5.6
+% size:    4: R=7 ab=7
+% size:    5: ==10 R=5
+% size:    6: x=10 y=7 R=5
+% size:    7: x=10 R=10
+% size:    8: x=10 R=7
+% size:    9: x=10 ab=5.6
+% row:     errors 0
+% row:     count 4 `cssstyle="font-size:70%"`
+% row:     count 2 `cssstyle="font-size:56%"`
+% row:     count 2 `cssstyle="font-size:50%"`
+% row:     count 1 `cssstyle="font-size:100%"`
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+$x_{\text{\reflectbox{R}}}$
+
+$S^{\text{\scalebox{1.0}{\!\,+}}}$
+
+$x_{\text{\scalebox{0.8}{ab}}}$
+
+$\frac{\text{\reflectbox{R}}}{\text{ab}}$
+
+$\overset{\text{\tiny\reflectbox{R}}}{=}$
+
+$x_{y_{\text{\reflectbox{R}}}}$
+
+$x_{\mbox{\text{\reflectbox{R}}}}$
+
+$x_{\textrm{\reflectbox{R}}}$
+
+$x_{\textbf{\scalebox{0.8}{ab}}}$
+\end{document}

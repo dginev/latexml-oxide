@@ -518,6 +518,18 @@ dl.ltx_description.ltx_description_multiline > dd.ltx_item { grid-column:2; marg
 .ltx_transformed_inner {
     display:block;
     position:absolute;bottom:0pt;left:0pt; }
+/* latexml-oxide local delta: a transformed box in a formula (`mathml/boxes.rs`) is centred on the size it states, or
+   stands as its content does. As an mtext's child it is a block, which no vertical-align moves: an empty strut as high
+   as the box gives it its baseline. */
+mtext .ltx_transformed_inner { position:static; line-height:normal; }
+mtext > .ltx_transformed_outer[style*="--ltx-box-height:"] { line-height:0; }
+mtext > .ltx_transformed_outer[style*="--ltx-box-height:"]::before {
+    content:""; display:inline-block; width:0; height:var(--ltx-box-height); }
+mtext .ltx_transformed_outer[style*="--ltx-box-width:"] > .ltx_transformed_inner {
+    position:absolute; bottom:auto; left:50%; top:50%; translate:-50% -50%; }
+mtext .ltx_transformed_inner > .ltx_p { display:block; white-space:nowrap; }
+mtext .ltx_transformed_inner > .ltx_p[style*="--ltx-box-width:"] { white-space:normal; }
+mtext math.ltx_lone_formula { display:block math; }
 .ltx_inline-block > .ltx_para > .ltx_p:first-child,
 .ltx_logical-block > .ltx_para > .ltx_p:first-child,
 .ltx_inline-logical-block > .ltx_para > .ltx_p:first-child {

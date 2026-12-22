@@ -1,0 +1,25 @@
+% mechanism: as scaled_box_in_a_formula_is_a_smaller_size, in a script: the box is an `\hbox`, set in the text size (tex.web §1076) and
+%   then scaled, so 0.5 is 5pt, not 0.5 of the script's 7pt; ours sizes its content at 70% first
+% witness: 2003.13457 (eq. 1)
+% oracle:  pdflatex `\showbox`: `\OT1/cmr/m/n/10 V` under scale 0.5 = 5pt; `\OML/cmm/m/it/10 i` under 0.6 = 6pt; the lone 2 is 7pt
+% engines: rust and perl V, i, =, 1 at `fontsize="70%"` in a box 0.7 of TeX's, no factor
+% expect:  50% and 60% of the formula's size, as `fontsize` counts in a script token today (the 2: 70%), no absolute size
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: c=10 V=5 v=10 l=10
+% size:    2: ∑=10 i=6 ==6 1=6 x=10
+% size:    3: x=10 2=7
+% row:     errors 0
+% row:     has `50%`
+% row:     has `60%`
+% row:     count 1 `70%`
+% row:     lacks ` width="`
+% row:     has `text="x ^ 2"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$c_{\scalebox{0.5}{V}}vl$
+
+$\sum_{\scalebox{0.6}{$i=1$}} x$
+
+$x^2$
+\end{document}

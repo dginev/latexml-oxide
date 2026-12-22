@@ -450,7 +450,7 @@ LoadDefinitions!({
   // Protected as amstext_sty.rs's, so an `\edef` keeps `\text` as Perl's constructor did (OXIDIZED_DESIGN #1104).
   DefMacro!("\\text {}", "\\lx@text{#1}", protected => true);
   DefConstructor!("\\lx@text HBoxPlain",
-    "<ltx:text _noautoclose='1'>#1</ltx:text>",
+    "<ltx:text _noautoclose='1' _script_text='1'>#1</ltx:text>",
     alias => "\\text",
     mode => "restricted_horizontal",
     enter_horizontal => true);

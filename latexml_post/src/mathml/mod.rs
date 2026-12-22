@@ -9,6 +9,7 @@
 //! This is the primary math conversion format for web output.
 //! Converts XMath parsed math into Presentation MathML and/or Content MathML.
 
+mod boxes;
 pub mod content;
 pub mod linebreaker;
 pub mod operator_dictionary;
@@ -1092,10 +1093,15 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // XSLT's `ltx:picture` (as-svg) then wraps the svg and drops the
           // picture's whitespace, which as bare NBSPs broke the line around the
           // svg (2210.04202, 2307.09497, 2202.12012).
+          let mut children = convert_xm_text_content(doc, true, std::slice::from_ref(node));
+          // (its nodes' boxes: 2101.04154, 2101.04534)
+          children
+            .iter_mut()
+            .for_each(|child| boxes::place_transformed_boxes(child, 1.0));
           vec![NodeData::Element {
-            tag:        "m:mtext".to_string(),
+            tag: "m:mtext".to_string(),
             attributes: None,
-            children:   convert_xm_text_content(doc, true, std::slice::from_ref(node)),
+            children,
           }]
         },
         _ => {
@@ -1120,9 +1126,13 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // see OXIDIZED_DESIGN #101.
           // Perl `my ($ignore, %mmlattr) = …` — the raw subtree is carried over
           // verbatim below, so only the attributes are wanted here.
-          let (_, attributes) = stylize_text_content(Some(node), &attrs, &node.get_content());
-          let cloned = rebuild_text_subtree_with_doc(node, true, Some(doc))
+          let (_, mut attributes) = stylize_text_content(Some(node), &attrs, &node.get_content());
+          let mut cloned = rebuild_text_subtree_with_doc(node, true, Some(doc))
             .unwrap_or_else(|| NodeData::Text("\u{00A0}".to_string()));
+          boxes::place_transformed_boxes(&mut cloned, presentation::style_scale());
+          if boxes::is_transformed_box(doc, node) {
+            attributes.insert(boxes::TRANSFORMED.to_string(), "1".to_string());
+          }
           vec![NodeData::Element {
             tag:        "m:mtext".to_string(),
             attributes: (!attributes.is_empty()).then_some(attributes),

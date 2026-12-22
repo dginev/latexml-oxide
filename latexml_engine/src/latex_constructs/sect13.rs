@@ -1204,42 +1204,42 @@ pub(crate) fn load() -> Result<()> {
   );
 
   // If these series or shapes appear in math, they revert it to roman, medium, upright (?)
-  DefConstructor!("\\textmd@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textmd@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { series => "medium" }, alias => "\\textmd",
     before_digest => { DefMacro!("\\f@series", "m"); });
-  DefConstructor!("\\textbf@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textbf@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { series => "bold" }, alias => "\\textbf",
     before_digest => { DefMacro!("\\f@series", "b"); });
-  DefConstructor!("\\textrm@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>",
+  DefConstructor!("\\textrm@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>",
     mode => "text", bounded => true, font => { family => "serif" }, alias => "\\textrm",
     before_digest => { DefMacro!("\\f@family", "cm"); });
-  DefConstructor!("\\textsf@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textsf@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { family => "sansserif" }, alias => "\\textsf",
     before_digest => { DefMacro!("\\f@family", "cmss"); });
-  DefConstructor!("\\texttt@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\texttt@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { family => "typewriter" }, alias => "\\texttt",
     before_digest => { DefMacro!("\\f@family", "cmtt"); });
-  DefConstructor!("\\textup@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textup@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "upright" }, alias => "\\textup",
     before_digest => { DefMacro!("\\f@shape", ""); });
-  DefConstructor!("\\textit@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textit@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "italic" }, alias => "\\textit",
     // Perl: `DefMacro('\f@shape', 'it')` (latex_constructs.pool.ltxml L5255) —
     // `it`, not `i`. Both keys map to `italic` in FONT_SHAPE, so this is only
     // visible to code that reads `\f@shape` textually; the sibling
     // `\textsl@math`/`\textsc@math` already use Perl's `sl`/`sc`.
     before_digest => { DefMacro!("\\f@shape", "it"); });
-  DefConstructor!("\\textsl@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textsl@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "slanted" }, alias => "\\textsl",
     before_digest => { DefMacro!("\\f@shape", "sl"); });
-  DefConstructor!("\\textsc@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textsc@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "smallcaps" }, alias => "\\textsc",
     before_digest => { DefMacro!("\\f@shape", "sc"); });
   // `\f@family` is `\normalfont`'s `\rmdefault` (latex.ltx `\textnormal`);
   // Perl's `cmtt` (latex_constructs.pool.ltxml:5267) contradicts its own
   // serif font and, now that a size switch re-selects `\f@family`
   // (dialect.rs), would turn `\textnormal{\small x}` typewriter.
-  DefConstructor!("\\textnormal@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode =>
+  DefConstructor!("\\textnormal@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode =>
   "text",   bounded => true, font => { family => "serif", series => "medium", shape => "upright"
   }, alias => "\\textnormal",   before_digest => {
     DefMacro!("\\f@family", "cmr");

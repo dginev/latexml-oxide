@@ -1,0 +1,29 @@
+% mechanism: `cleanup_xmtext` (math_cleanup.rs:335, TeX_Math.pool.ltxml:255) unwraps the inline-block of a scaled box and keeps its
+%   scaled width/height/depth but not its `xscale`/`yscale`, so the glyphs print full size in a small box, over the next token
+% witness: 2003.13457 (eq. 1), 1512.06751, 1608.03661
+% oracle:  pdflatex 0 errors; V at 5pt (4.02777pt wide), W at 6pt, Z at 20pt between 10pt letters
+% engines: rust and perl (which has no scalerel binding) no factor, the scaled width, 0 errors
+% expect:  the factor on the wrapper (`fontsize="50%"` or `cssstyle="font-size:50%"`: the rows take either), no absolute size;
+%          the readings as today
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: a=10 V=5 b=10
+% size:    2: c=10 W=6 d=10
+% size:    3: f=10 Z=20 g=10
+% row:     errors 0
+% row:     has `50%`
+% row:     has `60%`
+% row:     has `200%`
+% row:     lacks ` width="`
+% row:     lacks ` height="`
+% row:     has `text="a * V * b"`
+% row:     has `text="c * W * d"`
+% row:     has `text="f * Z * g"`
+\documentclass{article}
+\usepackage{graphicx,scalerel}
+\begin{document}
+$a\scalebox{0.5}{$V$}b$
+
+$c\scaleobj{0.6}{W}d$
+
+$f\resizebox{2\width}{!}{$Z$}g$
+\end{document}

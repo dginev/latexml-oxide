@@ -91,6 +91,7 @@ mod blocks;
 pub use blocks::*;
 mod block_insertion;
 use block_insertion::*;
+mod math_boxes;
 mod math_cleanup;
 pub use math_cleanup::*;
 mod tokens;

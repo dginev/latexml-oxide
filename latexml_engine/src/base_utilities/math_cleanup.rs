@@ -1,6 +1,12 @@
 //! Math cleanup: `cleanup_math`, Meta content floated out of math, `cleanup_xmtext`.
 
-use super::*;
+use super::{
+  math_boxes::{
+    BoxTransform, box_transform, keeps_script_size, resize, scale_length, script_size,
+    state_box_size,
+  },
+  *,
+};
 
 /// Would `cleanup_math`'s unwrap of a trivial (`XMText`/`XMHint`-only) `<Math>`
 /// produce a schema-valid child of a `<MathFork>` main branch?
@@ -333,6 +339,11 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
 
   // A single "simple" element, with a single child
   let mut children;
+  // A scaled box's factor, once one is unwrapped; the size of the script a transformed box is in.
+  let mut factor: Option<f64> = None;
+  let mut script: Option<Option<f64>> = None;
+  let mut own_font: Option<Option<String>> = None;
+  let mut keeps_size = false;
   loop {
     children = text_node.get_child_nodes();
     if (children.len() != 1)
@@ -345,9 +356,43 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
     {
       break;
     }
-    let child = children.pop().unwrap();
+    let child = children[0].clone();
+    let transform = box_transform(document, &child);
+    let own_font = own_font.get_or_insert_with(|| {
+      keeps_size = keeps_script_size(&child);
+      text_node.get_attribute("_font")
+    });
+    if matches!(transform, BoxTransform::Turned | BoxTransform::Scaled(_)) && script.is_none() {
+      let size = script_size(
+        document,
+        &text_node,
+        own_font.as_deref(),
+        &child,
+        keeps_size,
+      );
+      if let Some(size) = &size {
+        resize(document, &mut text_node, size, size.script)?;
+      }
+      script = Some(size.map(|size| if keeps_size { size.style() } else { 1.0 }));
+    }
+    // Perl unwraps a turned or mirrored box too, and prints the opposite relation (OXIDIZED_DESIGN_DIVERGENCES #1543).
+    if matches!(transform, BoxTransform::Turned | BoxTransform::Drawing) {
+      break;
+    }
     document.copy_node_font(&child, &mut text_node)?;
-    for (key, value) in child.get_attributes() {
+    let mut attributes = child.get_attributes();
+    if let BoxTransform::Scaled(scale) = transform {
+      // Its sizes are those of its scaled content, and so are the ones a box around it took from it.
+      for name in ["width", "height", "depth"] {
+        if let Some(size) = attributes.remove(name)
+          && text_node.get_attribute(name) == Some(size)
+        {
+          text_node.remove_attribute(name)?;
+        }
+      }
+      factor = Some(factor.unwrap_or(1.0) * scale);
+    }
+    for (key, value) in attributes {
       // Copy the child's attributes (should Merge!!) — through the schema-gated
       // setter: a collapsed `\rotatebox`/`\raisebox` inline-block hands over
       // `angle`/`innerdepth`/`innerwidth`/`xtranslate`…, none of which
@@ -361,9 +406,20 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
       // from rust-libxml under its LOCAL name `id`; Perl skips it (`:260`).
       if key != "id" && key != "xml:id" {
         document.set_attribute(&mut text_node, &key, &value)?;
+        // A length of a box inside a scaled one is scaled with it.
+        if let Some(factor) = factor
+          && ["width", "height", "depth", "xoffset", "yoffset"].contains(&key.as_str())
+        {
+          scale_length(document, &mut text_node, &key, factor)?;
+        }
       }
     }
     document.unwrap_nodes(child)?;
+  }
+  let script = script.flatten();
+  let factor = factor.unwrap_or(1.0) * script.unwrap_or(1.0);
+  if script.is_some() || factor != 1.0 {
+    state_box_size(document, &mut text_node, factor)?;
   }
 
   // Now apply a simplifying rule for nested Math

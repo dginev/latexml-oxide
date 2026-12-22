@@ -1,0 +1,41 @@
+% mechanism: a `\binom`'s part is digested in the text size and then given the fraction's font, so its text is at 10pt and only its
+%   formula's symbols at 7: enlarging all of the box's content by 10/7 drew its text at 14.3pt
+% witness: none in the corpus (the SCALEBOXMATH review's synthetic input)
+% oracle:  pdflatex, `mutool draw -F stext`: R 10, ab 8, R 10, R 10, R 10, R 10, n 8; under `\text` R 7; in a script R 10, k 5
+% engines: rust (690adf5f381) R 14.3, ab 11.4, R 14.3, R 10, R 14.3, R 10, n 8, R 14.3, R 14
+% expect:  no text larger than the formula's
+% status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: (=10 R=10 k=7 )=10
+% size:    2: (=10 ab=8 c=7 )=10
+% size:    3: (=10 R=10 k=7 )=10
+% size:    4: (=10 R=10 k=10 )=10
+% size:    5: (=10 R=10 k=7 )=10
+% size:    6: (=10 R=10 k=7 )=10
+% size:    7: (=10 n=8 c=7 )=10
+% size:    8: (=10 R=7 k=7 )=10
+% size:    9: x=10 (=7 R=10 k=5 )=7
+% row:     errors 0
+% row:     lacks `fontsize="14`
+% row:     count 2 `cssstyle="font-size:80%"`
+% row:     count 1 `cssstyle="font-size:70%"`
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+$\binom{\reflectbox{R}}{k}$
+
+$\binom{\scalebox{0.8}{ab}}{c}$
+
+$\tbinom{\reflectbox{R}}{k}$
+
+$\dbinom{\reflectbox{R}}{k}$
+
+$\binom{\mbox{\reflectbox{R}}}{k}$
+
+$\binom{\reflectbox{$R$}}{k}$
+
+$\binom{\scalebox{0.8}{$n$}}{c}$
+
+$\binom{\text{\reflectbox{R}}}{k}$
+
+$x_{\binom{\reflectbox{R}}{k}}$
+\end{document}

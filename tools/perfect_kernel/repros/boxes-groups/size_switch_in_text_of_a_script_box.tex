@@ -1,0 +1,32 @@
+% mechanism: a size switch in or around a transformed box in a script is the size TeX sets, whether `\text` (which keeps the
+%   script's size, amstext.sty:28-39) or an `\mbox` is around it
+% witness: synthetic (review of SCALEBOXMATH round 1, S1)
+% oracle:  pdflatex, `mutool draw -F stext`: R 14.4, R 14.4, R 8, ab 9, ab 7.2, R 9
+% engines: rust (05ab3e01071) R 10.1, R 10.1, R 7, ab 7, ab 5.6, R 10; MAIN1453 14.3, 14.3, 8, 9, 9 (unscaled), 9
+% expect:  the switch's size, times the factor
+% status:  GREEN (SCALEBOXMATH round 1's review; RED on 05ab3e01071; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: x=10 R=14.4
+% size:    2: (=10 R=14.4 k=7 )=10
+% size:    3: x=10 R=8
+% size:    4: x=10 ab=9
+% size:    5: x=10 ab=7.2
+% size:    6: x=10 R=9
+% row:     errors 0
+% row:     count 2 `fontsize="206%"`
+% row:     count 2 `fontsize="129%"`
+% row:     count 1 `fontsize="114%"`
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+$x_{\text{\reflectbox{\Large R}}}$
+
+$\binom{\text{\reflectbox{\Large R}}}{k}$
+
+$x_{\text{\footnotesize\reflectbox{R}}}$
+
+$x_{\textbf{\small\rotatebox{90}{ab}}}$
+
+$x_{\text{\small\scalebox{0.8}{ab}}}$
+
+$x_{\mbox{\small\reflectbox{R}}}$
+\end{document}

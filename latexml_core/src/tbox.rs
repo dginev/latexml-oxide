@@ -343,7 +343,17 @@ impl BoxOps for Tbox {
             return Ok((Dimension(w), Dimension(h), Dimension(d)));
           }
         }
-        let (w, h, d) = self.font.compute_string_size(&self.get_string()?, options);
+        let mut text = self.get_string()?;
+        // `\mapsto` is `\mapstochar\rightarrow` (fontmath.ltx:340-341): the glyph's cmsy slot is its bar alone, 0pt wide,
+        // and the arrow has the size of ← (→ alone is measured as `\vec`'s accent, cmmi's slot "7E).
+        let is_bar = || {
+          matches!(self.properties.get("name"),
+            Some(Stored::String(name)) if arena::with(*name, |name| name == "mapstochar"))
+        };
+        if text == "\u{21A6}" && !is_bar() {
+          text = "\u{2190}".into();
+        }
+        let (w, h, d) = self.font.compute_string_size(&text, options);
         if let Some(Stored::String(role)) = self.properties.get("role") {
           let size = (w.0, h.0, d.0);
           let (w, h, d) = arena::with(*role, |role| {

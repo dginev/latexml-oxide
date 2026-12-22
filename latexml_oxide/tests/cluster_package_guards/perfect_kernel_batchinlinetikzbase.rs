@@ -170,17 +170,18 @@ fn nbsp_only_texts_in_formulas(html: &str) -> usize {
 
 /// A node label in a box (`\scalebox`, with `\tiny`, `\parbox`, `\rotatebox`, `\resizebox`, a tabular) in a picture
 /// inside a formula: each label's box is whole, its paragraph alone (INLINETIKZBASE: NBSP, paragraph, NBSP, three
-/// lines, the label ~19 px above its shape's centre; the tabular's NBSPs fostered before the table).
+/// lines, the label ~19 px above its shape's centre; the tabular's NBSPs fostered before the table). A transformed one
+/// states its size or takes its content's, with no translation (OXIDIZED_DESIGN_DIVERGENCES #1543).
 #[test]
 fn boxed_node_label_in_formula_sits_in_its_shape() {
   let html = html_clean(repro!("boxed_node_label_in_formula_sits_in_its_shape.tex"));
   assert_eq!(nbsp_only_texts_in_formulas(&html), 0, "{html}");
   assert_eq!(label_contents(&html), [
-    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.54em;--ltx-box-height:4.1pt;--ltx-box-depth:0.6pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(-1.2pt,1.0pt) scale(0.7,0.7) ;\"><p class=\"ltx_p\"><math alttext=\"+\" class=\"ltx_Math\" display=\"inline\"><mo>+</mo></math></p></span></div></span>",
-    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.27em;--ltx-box-height:3.5pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(0.0pt,0.0pt) scale(1.0,1.0) ;\"><p class=\"ltx_p\"><math alttext=\"\\mathsf{L}\" class=\"ltx_Math\" display=\"inline\"><mi mathsize=\"0.500em\">𝖫</mi></math></p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.540em;--ltx-box-height:0.410em;--ltx-box-depth:0.060em;\"><span class=\"ltx_transformed_inner\" style=\"transform:scale(0.7,0.7) ;\"><p class=\"ltx_p\"><math alttext=\"+\" class=\"ltx_Math ltx_lone_formula\" display=\"inline\"><mo lspace=\"0em\" rspace=\"0em\">+</mo></math></p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\"><span class=\"ltx_transformed_inner\" style=\"transform:scale(1.0,1.0) ;\"><p class=\"ltx_p\"><math alttext=\"\\mathsf{L}\" class=\"ltx_Math ltx_lone_formula\" display=\"inline\"><mi mathsize=\"0.500em\">𝖫</mi></math></p></span></div></span>",
     "<span class=\"ltx_foreignobject_content\"><span class=\"ltx_inline-block ltx_parbox ltx_align_middle\" style=\"--ltx-box-width:2.85em;\"><span class=\"ltx_p\">p q</span></span></span>",
-    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.63em;--ltx-box-height:5.6pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"--ltx-box-width:5.6pt;transform:translate(0.3pt,0.3pt) rotate(-90deg) ;\"><p class=\"ltx_p\">p</p></span></div></span>",
-    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.39em;--ltx-box-height:4.3pt;--ltx-box-depth:0.0pt;\"><span class=\"ltx_transformed_inner\" style=\"transform:translate(0.0pt,0.0pt) scale(1,1) ;\"><p class=\"ltx_p\">r</p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\" style=\"--ltx-box-width:0.630em;--ltx-box-height:0.560em;--ltx-box-depth:0.000em;\"><span class=\"ltx_transformed_inner\" style=\"transform:rotate(-90deg) ;\"><p class=\"ltx_p\">p</p></span></div></span>",
+    "<span class=\"ltx_foreignobject_content\"><div class=\"ltx_inline-block ltx_transformed_outer\"><span class=\"ltx_transformed_inner\" style=\"transform:scale(1,1) ;\"><p class=\"ltx_p\">r</p></span></div></span>",
     "<span class=\"ltx_foreignobject_content\"><table class=\"ltx_tabular ltx_align_middle\"><tbody class=\"ltx_tbody\"><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">p</span></td></tr><tr class=\"ltx_tr\"><td class=\"ltx_td ltx_align_center\"><span class=\"ltx_text\">q</span></td></tr></tbody></table></span>"
   ]);
 }

@@ -2189,6 +2189,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // (FATALSOFT 14 -> 22: `def_parameters_in_order` and `number_def_parameters` read a definition's parameter text by
   // catcode, tex.web §476's numbering of its `#`s, a kernel scan, not a frontmatter decision)
   ("rest /fonts_defs.rs", 22),
+  ("rest /math_boxes.rs", 0),
   ("rest /math_cleanup.rs", 0),
   ("rest /misc.rs", 14),
   ("rest /mod.rs", 0),

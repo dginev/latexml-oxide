@@ -1,0 +1,27 @@
+% mechanism: as scaled_box_in_a_formula_is_a_smaller_size: a box in a scaled box, a sized token in it, and a mirror in it
+% witness: 2006.13154 (eq. 7), 0807.1434
+% oracle:  pdflatex 0 errors: V 5pt and W 4pt (no smaller: Chrome draws no font under 6px, 3.75pt of the 10pt); the `\bigl(` 0.8 of its 12pt; ∈ mirrored at 6pt
+% engines: rust and perl no factor; W full size in 8.7pt, ∈ unmirrored
+% expect:  factors multiply down the tree (50%, and in it 80%); the fences keep their 120% in a wrapper
+%          of 80% (or 96%); the mirror is kept (turned_box_in_a_formula_stays_turned) and its size is 60%
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: a=10 V=5 +=5 W=4 b=10
+% size:    2: c=10 (=8 X=8 )=8 d=10
+% size:    3: h=10 ∈=6 k=10
+% row:     errors 0
+% row:     has `50%`
+% row:     count 2 `80%`
+% row:     has `xscale="-1"`
+% row:     lacks `width="14.5pt"`
+% row:     lacks `width="8.7pt"`
+% row:     has `text="a * (V + W) * b"`
+% row:     lacks `text="h element-of k"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a\scalebox{0.5}{$V+\scalebox{0.8}{$W$}$}b$
+
+$c\scalebox{0.8}{$\bigl(X\bigr)$}d$
+
+$h \mathrel{\scalebox{0.6}{\reflectbox{$\in$}}} k$
+\end{document}

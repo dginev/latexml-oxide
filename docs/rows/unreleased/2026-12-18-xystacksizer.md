@@ -38,8 +38,8 @@ v0.8.2:
     XYSTACKSIZER review). Repro `package-bindings/xymatrix_stacked_cell_widths`; 1
   - SUBARRAYHEIGHT — [alignment] an amsmath `{subarray}` measures taller than TeX's: under `\underset` in
     `\scalebox{1.0}{$\underset{\begin{subarray}{l}91\\ 78\\ 13\end{subarray}}{676767}=…$}` the box is 31.2pt deep,
-    pdflatex 18.59pt (the subarray about 28.5pt total, TeX's 15.93pt; repro
-    `math-parse/failed_cell_and_wrap_are_kludged`, guard `perfect_kernel_batchkludge1101`); 1
+    pdflatex 18.59pt (the subarray about 28.5pt total, TeX's 15.93pt; `\setbox` it
+    to see, as a scaled box in a formula states no size since OXIDIZED_DESIGN_DIVERGENCES #1543); 1
   - AMSTEXSTACKSIZE — [binding] amstex's `\overset … \to {}` and `\underset … \to {}` (amstex.tex:977-984, the same
     `\mathop{\kern\z@#2}\limits`) still measure as their parts side by side (amstex.rs:458-467); the sizer of OD #1328
     applies, with the script digested at text size; 1

@@ -866,3 +866,228 @@ mod listing_in_minipage_keeps_class {
     );
   }
 }
+
+mod transformed_box_in_a_formula {
+  //! A turned, mirrored or scaled box in a formula, in the page: LaTeXML.css places what this markup states. The
+  //! repros' `% row:` lines check the XML (`tools/perfect_kernel/repros/boxes-groups/`); the same files here.
+  use std::process::Command;
+
+  /// The page's outermost `<math>` elements of `$name.tex`, a run of white space one space.
+  macro_rules! formulas {
+    ($name:literal) => {
+      formulas_of(include_str!(concat!(
+        "../../tools/perfect_kernel/repros/boxes-groups/",
+        $name,
+        ".tex"
+      )))
+    };
+  }
+
+  fn formulas_of(tex: &str) -> Vec<String> {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(work.path().join("box.tex"), tex).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+      .args(["box.tex", "--dest", "box.html"])
+      .current_dir(work.path())
+      .output()
+      .expect("spawn latexml_oxide");
+    let log = String::from_utf8_lossy(&out.stderr);
+    assert!(
+      out.status.success() && !log.contains("Error:") && !log.contains("Warning:"),
+      "{log}"
+    );
+    let html = std::fs::read_to_string(work.path().join("box.html")).expect("read box.html");
+    let html = html.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (mut found, mut depth, mut start) = (Vec::new(), 0, 0);
+    for (at, _) in html.match_indices('<') {
+      if html[at..].starts_with("<math ") {
+        if depth == 0 {
+          start = at;
+        }
+        depth += 1;
+      } else if html[at..].starts_with("</math>") {
+        depth -= 1;
+        if depth == 0 {
+          found.push(html[start..at + "</math>".len()].to_string());
+        }
+      }
+    }
+    found
+  }
+
+  /// `body` in the page's `<math>` number `id`.
+  fn math(id: &str, tex: &str, display: &str, body: &str) -> String {
+    format!(r#"<math id="{id}" class="ltx_Math" alttext="{tex}" display="{display}">{body}</math>"#)
+  }
+
+  /// A kept box: its stated sizes, its CSS transform and its content, a formula alone.
+  fn kept(sizes: &str, transform: &str, tex: &str, content: &str) -> String {
+    format!(
+      r#" <div class="ltx_inline-block ltx_transformed_outer"{sizes}><span class="ltx_transformed_inner" style="transform:{transform} ;"> <p class="ltx_p"><math class="ltx_Math ltx_lone_formula" alttext="{tex}" display="inline">{content}</math></p> </span></div>"#
+    )
+  }
+
+  /// `body` between two spaces of `em`, the ones TeX sets around an atom of the box's class.
+  fn spaced(em: &str, body: &str) -> String {
+    let space = format!(r#"<mspace style="width:{em};" width="{em}"></mspace>"#);
+    format!("<mrow>{space}{body}{space}</mrow>")
+  }
+
+  /// 2006.01613: the box is kept, spaced by its class; the operator in it brings no space of its own. A box turned a
+  /// quarter states its size, one mirrored or turned half round takes its content's.
+  #[test]
+  fn a_turned_box_stands_as_an_atom_of_its_class() {
+    let relation = |sizes: &str, transform: &str, tex: &str, sign: &str| {
+      let sign = format!(r#"<mo lspace="0em" rspace="0em">{sign}</mo>"#);
+      spaced(
+        "0.278em",
+        &format!("<mtext>{}</mtext>", kept(sizes, transform, tex, &sign)),
+      )
+    };
+    let quarter =
+      r#" style="--ltx-box-width:0.580em;--ltx-box-height:0.640em;--ltx-box-depth:0.140em;""#;
+    let pi = kept(
+      "",
+      "rotate(-180deg)",
+      r"\Pi",
+      r#"<mi mathvariant="normal">Π</mi>"#,
+    );
+    assert_eq!(formulas!("turned_box_in_a_formula_stays_turned"), [
+      math(
+        "p1.m1",
+        r"a\mathrel{\reflectbox{$\in$}}B",
+        "inline",
+        &format!(
+          "<mrow><mi>a</mi>{}<mi>B</mi></mrow>",
+          relation("", "scale(-1,1)", r"\in", "∈")
+        ),
+      ),
+      math(
+        "p2.m1",
+        r"C\mathrel{\rotatebox[origin={c}]{90.0}{$\subset$}}D",
+        "inline",
+        &format!(
+          "<mrow><mi>C</mi>{}<mi>D</mi></mrow>",
+          relation(quarter, "rotate(-90deg)", r"\subset", "⊂")
+        ),
+      ),
+      math(
+        "S0.Ex1.m1",
+        r"X\mathbin{\rotatebox[origin={c}]{180.0}{$\Pi$}}Y",
+        "block",
+        &format!(
+          "<mrow><mi>X</mi>{}<mi>Y</mi></mrow>",
+          spaced("0.222em", &format!("<mtext>{pi}</mtext>"))
+        ),
+      ),
+    ]);
+  }
+
+  /// 2003.13457 (eq. 1): the size on the element, in a script against the script's, which an outer row keeps.
+  #[test]
+  fn a_scaled_box_in_a_script_states_its_size_in_a_row() {
+    assert_eq!(
+      formulas!("scaled_box_in_a_script_is_sized_against_the_text")[..2],
+      [
+        math(
+          "p1.m1",
+          r"c_{\scalebox{0.5}{V}}vl",
+          "inline",
+          "<mrow><msub><mi>c</mi><mrow><mtext mathsize=\"0.714em\">V</mtext></mrow></msub>\
+           <mo>\u{2062}</mo><mi>v</mi><mo>\u{2062}</mo><mi>l</mi></mrow>",
+        ),
+        math(
+          "p2.m1",
+          r"\sum_{\scalebox{0.6}{$i=1$}}x",
+          "inline",
+          "<mrow><msub><mo>∑</mo><mrow><mrow mathsize=\"0.857em\"><mi>i</mi><mo>=</mo><mn>1</mn>\
+           </mrow></mrow></msub><mi>x</mi></mrow>",
+        ),
+      ]
+    );
+  }
+
+  /// 2006.13154 (eq. 7), 0807.1434: nested factors multiply as nested sizes do; a sized fence and a mirror keep theirs.
+  #[test]
+  fn scaled_boxes_state_nested_sizes() {
+    let mirrored = kept(
+      "",
+      "scale(-1,1)",
+      r"\in",
+      r#"<mo lspace="0em" rspace="0em">∈</mo>"#,
+    );
+    let mirrored = spaced(
+      "0.278em",
+      &format!(r#"<mtext mathsize="0.600em">{mirrored}</mtext>"#),
+    );
+    assert_eq!(formulas!("scaled_boxes_nest_in_a_formula"), [
+      math(
+        "p1.m1",
+        r"a\scalebox{0.5}{$V+\scalebox{0.8}{$W$}$}b",
+        "inline",
+        "<mrow><mi>a</mi><mo>\u{2062}</mo><mrow mathsize=\"0.500em\"><mi>V</mi><mo>+</mo>\
+         <mi mathsize=\"0.800em\">W</mi></mrow><mo>\u{2062}</mo><mi>b</mi></mrow>",
+      ),
+      math(
+        "p2.m1",
+        r"c\scalebox{0.8}{$\bigl(X\bigr)$}d",
+        "inline",
+        "<mrow><mi>c</mi><mo>\u{2062}</mo><mrow mathsize=\"0.800em\">\
+         <mo maxsize=\"1.200em\" minsize=\"1.200em\">(</mo><mi>X</mi>\
+         <mo maxsize=\"1.200em\" minsize=\"1.200em\">)</mo></mrow><mo>\u{2062}</mo><mi>d</mi></mrow>",
+      ),
+      math(
+        "p3.m1",
+        r"h\mathrel{\scalebox{0.6}{\reflectbox{$\in$}}}k",
+        "inline",
+        &format!("<mrow><mi>h</mi>{mirrored}<mi>k</mi></mrow>"),
+      ),
+    ]);
+  }
+
+  /// Each transformed box of a formula: its stated sizes and its CSS transform.
+  fn placed(formula: &str) -> Vec<&str> {
+    formula
+      .split(r#"ltx_transformed_outer""#)
+      .skip(1)
+      .map(|from| from.split(" <").next().unwrap_or(from))
+      .collect()
+  }
+
+  /// 2101.04154 (Ch6.E12), 2101.04534 (S2.Ex7): a box in a node of a picture is placed as one beside it, by the size it
+  /// states or its content's, with no translation of its own.
+  #[test]
+  fn a_box_in_a_picture_of_a_formula_is_placed_alike() {
+    let formulas = formulas!("transformed_box_in_a_picture_of_a_formula");
+    let boxes: Vec<_> = formulas.iter().map(|formula| placed(formula)).collect();
+    assert_eq!(boxes, [
+      [
+        r#" style="--ltx-box-width:0.690em;--ltx-box-height:2.430em;--ltx-box-depth:0.000em;"><span class="ltx_transformed_inner" style="transform:rotate(-90deg) ;">"#
+      ],
+      [r#"><span class="ltx_transformed_inner" style="transform:scale(-1,1) ;">"#],
+      [
+        r#" style="--ltx-box-width:1.460em;--ltx-box-height:0.420em;--ltx-box-depth:0.000em;"><span class="ltx_transformed_inner" style="transform:scale(0.6,0.6) ;">"#
+      ],
+      [r#"><span class="ltx_transformed_inner" style="transform:scale(1.0,1.0) ;">"#],
+      [
+        r#" style="--ltx-box-width:0.690em;--ltx-box-height:0.000em;--ltx-box-depth:2.430em;"><span class="ltx_transformed_inner" style="transform:rotate(90deg) ;">"#
+      ],
+    ]);
+  }
+
+  /// Only space in a box: it states the width it has in TeX (19.92pt, 2.33pt, 28.45pt, 0pt and 20.12pt), in a script over
+  /// the script's scale.
+  #[test]
+  fn a_box_of_space_states_its_width() {
+    let formulas = formulas!("transformed_space_in_a_formula_keeps_its_width");
+    let widths: Vec<_> = formulas[..6]
+      .iter()
+      .flat_map(|formula| placed(formula))
+      .filter_map(|tag| tag.split_once("--ltx-box-width:")?.1.split_once(';'))
+      .map(|(width, _)| width)
+      .collect();
+    assert_eq!(widths, [
+      "1.990em", "0.230em", "2.850em", "0.000em", "2.010em", "2.843em"
+    ]);
+  }
+}

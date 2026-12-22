@@ -1,0 +1,27 @@
+% mechanism: LaTeXML.css's `line-height:0` on a transformed box in an `mtext` is inherited by the box's content, so the lines of a
+%   paragraph box, a stack or a table in it overprint, and `white-space:nowrap` sets a turned paragraph on one line
+% witness: none in the corpus (the SCALEBOXMATH review's synthetic input)
+% oracle:  pdflatex 0 errors, 1 page; the lines side by side: 3, 2, 3, 3 and 2 of them
+% engines: rust (690adf5f381) lines 100% over each other, the turned parbox on one line
+% expect:  no line of a box over another (Chrome breaks the ragged 3cm box into one line more than TeX's justified one)
+% status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% apart:` by browser_check/drawn_sizes.mjs)
+% apart:   1 4
+% apart:   2 2
+% apart:   3 3
+% apart:   4 3
+% apart:   5 2
+% row:     errors 0
+% row:     count 5 `<XMText><inline-block`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a\scalebox{0.8}{\parbox{3cm}{one two three four five six seven\par eight nine}}b$
+
+$a\rotatebox{90}{\shortstack{one\\two}}b$
+
+$a\rotatebox{90}{\parbox{2cm}{one two three four five}}b$
+
+$a\rotatebox{90}{\begin{tabular}{p{2cm}}one two three four\\five\end{tabular}}b$
+
+$a\rotatebox{90}{\begin{tabular}{c}one\\two\end{tabular}}b$
+\end{document}

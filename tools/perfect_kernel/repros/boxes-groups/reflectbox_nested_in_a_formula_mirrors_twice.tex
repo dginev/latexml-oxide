@@ -1,0 +1,20 @@
+% mechanism: as turned_box_in_a_formula_stays_turned: `\cev` mirrors `\vec` of a mirrored letter, so the arrow points left over an
+%   upright letter; the unwrapping drops both mirrors inside a formula, and the inner one when the outer box is the formula
+% witness: 2006.01613
+% oracle:  pdflatex 0 errors; three left arrows over upright x, y, z, one right arrow over v
+% engines: rust and perl one mirror of the six (that of the text-level box), 0 errors
+% expect:  each `\cev` holds two mirrored boxes, one in the other; the scripts stand on the outer box
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453)
+% row:     errors 0
+% row:     count 6 `xscale="-1"`
+% row:     lacks `text="(vec@(x)) _ 1"`
+% row:     lacks `text="vec@(y) / 2"`
+% row:     count 1 `text="(vec@(v)) _ 1"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand{\cev}[1]{\reflectbox{\ensuremath{\vec{\reflectbox{\ensuremath{#1}}}}}}
+\begin{document}
+$\cev{x}_1$ and $\frac{\cev{y}}{2}$ and $\vec{v}_1$
+
+\cev{z}
+\end{document}

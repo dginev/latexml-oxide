@@ -1,0 +1,24 @@
+% mechanism: as turned_box_in_a_formula_stays_turned, in the other places and shapes one narrow fix would miss: a script, a
+%   fraction, a root, an accent, a cell; under `\mbox`, `\raisebox`, `\mathpalette`; around text with math, an array; `turn`
+% witness: 2006.01613
+% oracle:  pdflatex 0 errors; eleven glyphs or boxes set under a mirroring or turning `cm`
+% engines: rust and perl none of the eleven, 0 errors
+% expect:  every box keeps its transform: eight mirrors, three turns
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453)
+% row:     errors 0
+% row:     count 8 `xscale="-1"`
+% row:     count 3 `angle="90"`
+\documentclass{article}
+\usepackage{graphicx,rotating}
+\makeatletter
+\newcommand{\rev}[1]{\mathrel{\mathpalette\rev@{#1}}}
+\newcommand{\rev@}[2]{\reflectbox{$\m@th#1#2$}}
+\makeatother
+\begin{document}
+$x^{\reflectbox{$\pi$}}$, $\frac{1}{\reflectbox{$\pi$}}$, $\sqrt{\reflectbox{$\pi$}}$, $\hat{\reflectbox{$\pi$}} + 1$,
+$\begin{array}{c} \reflectbox{$\pi$} \\ 2 \end{array}$, $a \mathrel{\mbox{\reflectbox{$\in$}}} b$,
+$a \mathrel{\raisebox{1ex}{\reflectbox{$\in$}}} b$, $a \rev{\in} b$.
+
+$a \mathrel{\rotatebox{90}{x $y$}} b$, $a \rotatebox{90}{$\begin{array}{c}a\end{array}$}$,
+$a \mathrel{\begin{turn}{90}$\subset$\end{turn}} b$.
+\end{document}
