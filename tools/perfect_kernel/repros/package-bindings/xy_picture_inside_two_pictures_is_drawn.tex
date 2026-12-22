@@ -1,0 +1,35 @@
+% Pictures nest to any depth, each box growing with the one inside it, as TeX's: three levels, an `\xybox` in a formula
+%   holding another, an `\xymatrix` with sizes of its own. Controls: the innermost picture alone (line 2) and an
+%   `\xybox` that is the whole object, a group of the outer drawing (line 4).
+% witness: 1106.2128, math0602047 (`*\xybox{…}`, the group kept)
+% oracle:  pdflatex 0 `!`; boxes in px of 1/100in: lines 1 and 2 46.19 x 48.02, line 3 85.71 x 87.00, line 4 85.71 x 86.54
+% engines: rust MAIN1455 0 errors: line 1 loses p, q and the line, line 3 a and b, line 5 the matrix;
+%          Perl keeps the letters, 4 errors (`svg:g` isn't allowed)
+% expect:  0 errors, 0 warnings; the boxes TeX sets, line 1 at every level (in a formula 47.15 high, 0.86 deep)
+% status:  RED (MAIN1455) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `>p</XMTok>`
+% row:     count 2 `>q</XMTok>`
+% row:     count 2 `>a</XMTok>`
+% row:     has `>s</XMTok>`
+% row:     has `>t</XMTok>`
+% row:     count 4 `height="48.02" width="46.19" xml:id`
+% row:     has `vertical-align:-0.86`
+% row:     has `height="87.00" width="85.71" xml:id`
+% row:     has `height="86.54" width="85.71" xml:id`
+% row:     count 1 `matrix(1 0 0 1 `
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\xy (0,0)*{\xy (0,0)*{\xy (0,0)*{p};(10,10)*{q}**@{-}\endxy}\endxy}\endxy
+
+\xy (0,0)*{p};(10,10)*{q}**@{-}\endxy
+
+\xy (0,0)*{\xybox{(0,0)*{a};(0,20)*{b}**@{-}}};(20,0)*{r}\endxy
+
+\xy (0,0)*\xybox{(0,0)*{a};(0,20)*{b}**@{-}};(20,0)*{r}\endxy
+
+\xy (0,0)*{\xy\xymatrix@R=3pc@C=4pc{s\ar[r]\ar[d]&t\\u&v}\endxy};(40,0)*{w}\endxy
+\end{document}

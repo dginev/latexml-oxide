@@ -1,5 +1,8 @@
 use crate::prelude::*;
 
+mod picture;
+pub(crate) use picture::warn_skipped;
+
 #[rustfmt::skip]
 LoadDefinitions!({
   //======================================================================
@@ -249,128 +252,21 @@ LoadDefinitions!({
     assign_value("saved_xy_range", Stored::String(pin(&dims)), Some(Scope::Global));
   });
 
-  // Helper: read saved_xy_range as pixel values
-  // Returns (x0, y0, x1, y1) in px
-  // fn xy_range_px() -> (f64, f64, f64, f64) — inline at use sites
-
-  // \lx@xy@svg — top-level xy picture SVG (Perl L95-141)
-  // Perl uses a `properties` callback (digestion time) to capture saved_xy_range,
-  // then the constructor body (construction time) reads from %props.
-  // We replicate this with after_digest to snapshot the range at digest time.
+  // \lx@xy@svg (Perl L95-141) and \lx@xy@svgnested (Perl L79-93): the range `\lx@xy@capturerange` saved is read when
+  // the `\hbox` that is their argument closes, before another picture saves its own.
   DefConstructor!("\\lx@xy@svg Digested",
     sub[document, args, props] {
-      // All values pre-computed at digest time via properties callback
-      let get_s = |k: &str| -> String {
-        match props.get(k) { Some(Stored::String(s)) => to_string(*s), _ => String::new() }
-      };
-      let pxwidth = get_s("pxwidth");
-      let pxheight = get_s("pxheight");
-      // Perl L101-104: width and height in em; in root em of the viewBox's px here, as pgf's
-      // (`pgfsys_latexml_def::root_em_svg`).
-      let px = |key: &str| get_s(key).parse::<f64>().unwrap_or(0.0);
-      let root_em = pgfsys_latexml_def::root_em_svg(document, px("pxwidth"), px("pxheight"), px("pxshift"));
-      let pic_attrs = string_map!("width" => pxwidth, "height" => pxheight);
-      document.open_element("ltx:picture", Some(pic_attrs), None)?;
-
-      let [width, height, style] = root_em.unwrap_or_else(|| [pxwidth.clone(), pxheight.clone(), get_s("style")]);
-      let mut svg_attrs = string_map!(
-        "version" => "1.1", "overflow" => "visible",
-        "width" => width, "height" => height,
-        "viewBox" => get_s("viewBox")
-      );
-      if !style.is_empty() { svg_attrs.insert(String::from("style"), style); }
-      document.open_element("svg:svg", Some(svg_attrs), None)?;
-
-      let g_attrs = string_map!("transform" => get_s("transform"));
-      document.open_element("svg:g", Some(g_attrs), None)?;
-
-      if let Some(Some(content)) = args.first() {
-        document.absorb(content, None)?;
-      }
-      document.close_element("svg:g")?;
-      document.close_element("svg:svg")?;
-      document.close_element("ltx:picture")?;
+      let content = args.first().and_then(|content| content.as_ref());
+      picture::draw(document, content, props)?;
     },
-    // Perl: properties => sub { ... } — capture AND compute all values at digest time
-    after_digest => sub[whatsit] {
-      let range_str = lookup_string("saved_xy_range");
-      let dpi_val = lookup_int("DPI");
-      let dpi = if dpi_val > 0 { dpi_val as f64 } else { 100.0 };
-      let dims: Vec<f64> = range_str.split(',')
-        .filter_map(|s| s.trim().parse::<i64>().ok())
-        .map(|v| (v as f64 / 65536.0) * (dpi / 72.27))
-        .collect();
-      let (x0, y0, x1, y1) = (
-        dims.first().copied().unwrap_or(0.0),
-        dims.get(1).copied().unwrap_or(0.0),
-        dims.get(2).copied().unwrap_or(0.0),
-        dims.get(3).copied().unwrap_or(0.0),
-      );
-      let mut w = x1 - x0;
-      let mut h = y1 - y0;
-      let (x0f, y0f) = if w < 0.0 { w = 0.0; (0.0f64, y0) } else { (x0, y0) };
-      let y0f = if h < 0.0 { h = 0.0; 0.0 } else { y0f };
-      let x = -x0f;
-      let y = y1 - y0f;
-      let minx = x;
-      let miny = -y0f;
-      let pxwidth = if w > 1.0 { w } else { 1.0 };
-      let pxheight = if h > 1.0 { h } else { 1.0 };
-      whatsit.set_property("pxwidth", Stored::from(s!("{:.2}", pxwidth)));
-      whatsit.set_property("pxheight", Stored::from(s!("{:.2}", pxheight)));
-      whatsit.set_property("viewBox", Stored::from(
-        s!("{:.2} {:.2} {:.2} {:.2}", minx, miny, pxwidth, pxheight)));
-      whatsit.set_property("transform", Stored::from(
-        s!("matrix(1 0 0 -1 {} {})", x, y)));
-      if miny != 0.0 {
-        whatsit.set_property("style", Stored::from(
-          s!("vertical-align:{}px", -miny)));
-      }
-      // The baseline shift's px, for the svg's root em (`pgfsys_latexml_def::root_em_svg`).
-      whatsit.set_property("pxshift", Stored::from(s!("{}", -miny)));
-    }
+    after_digest => sub[whatsit] { picture::note_geometry(whatsit, false)?; }
   );
-
-  // \lx@xy@svgnested — nested xy picture (Perl L79-93)
   DefConstructor!("\\lx@xy@svgnested Digested",
     sub[document, args, props] {
-      let transform = match props.get("transform") {
-        Some(Stored::String(s)) => to_string(*s),
-        _ => String::from("matrix(1 0 0 1 0 0)"),
-      };
-      let g_attrs = string_map!("transform" => transform);
-      if xylatexml_tex::svg_insertion_hopeless(document, "svg:g") {
-        // Orphaned nested xy picture (outer \xy wrapper aborted) — skip,
-        // see xylatexml_tex::svg_empty_element for witness/rationale.
-      } else {
-        document.open_element("svg:g", Some(g_attrs), None)?;
-        if let Some(Some(content)) = args.first() {
-          document.absorb(content, None)?;
-        }
-        document.close_element("svg:g")?;
-      }
+      let content = args.first().and_then(|content| content.as_ref());
+      picture::draw_nested(document, content, props)?;
     },
-    after_digest => sub[whatsit] {
-      let range_str = lookup_string("saved_xy_range");
-      let dpi_val = lookup_int("DPI");
-      let dpi = if dpi_val > 0 { dpi_val as f64 } else { 100.0 };
-      let dims: Vec<f64> = range_str.split(',')
-        .filter_map(|s| s.trim().parse::<i64>().ok())
-        .map(|v| (v as f64 / 65536.0) * (dpi / 72.27))
-        .collect();
-      let (x0, y0, _x1, y1) = (
-        dims.first().copied().unwrap_or(0.0),
-        dims.get(1).copied().unwrap_or(0.0),
-        dims.get(2).copied().unwrap_or(0.0),
-        dims.get(3).copied().unwrap_or(0.0),
-      );
-      let h = y1 - y0;
-      let x_px = if x0 > 0.0 { x0 } else { 0.0 };
-      let in_math = lookup_bool_sym(pin!("IN_MATH"));
-      let y_px = if in_math { -(h / 2.0) } else { 0.0 };
-      whatsit.set_property("transform", Stored::from(
-        s!("matrix(1 0 0 1 {} {})", x_px, y_px)));
-    }
+    after_digest => sub[whatsit] { picture::note_geometry(whatsit, true)?; }
   );
 
   // Save original \xy/\endxy, redefine to wrap with SVG (Perl L148-151).

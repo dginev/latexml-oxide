@@ -1,0 +1,31 @@
+% A picture nested in a formula is raised by the math axis, `\fontdimen22\textfont2` (xy.tex:272), whatever it draws:
+%   nothing (in an object and in an entry), a line below its origin, a line above it. In an `\hbox` it is not raised
+%   (last line, the control).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`; `a` and `B` stand on their lines, "below words" under q
+% engines: rust XYNESTr0 0 errors, `a` and `B` raised by 480.8px (the empty range's -\hsize), the line below its origin
+%          31.6px too high, over "below words"; MAIN1455 drops the lines;
+%          Perl 5 errors (`svg:g` isn't allowed)
+% expect:  0 errors, 0 warnings; in px of 1/100in 3.46 up; 79.60 deep; 38.51 up; 83.06 deep
+% status:  RED (MAIN1455, XYNESTr0) -> GREEN (XYNEST)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<svg:svg height="1.00" overflow="visible" style="vertical-align:3.459`
+% row:     count 2 `<svg:g transform="matrix(1 0 0 -1 -0 0)"`
+% row:     count 1 `<svg:svg height="48.02" overflow="visible" style="vertical-align:-79.604`
+% row:     count 1 `<svg:svg height="48.02" overflow="visible" style="vertical-align:38.505`
+% row:     count 1 `<svg:svg height="48.02" overflow="visible" style="vertical-align:-83.063`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\xy (0,0)*{\xy\endxy a};(20,0)*{b}\endxy$
+
+$\xymatrix{A\ar[r]&{\xy\endxy B}}$
+
+\xy (0,0)*{\vbox{\hbox{$\xy (0,-10)*{p};(10,-20)*{q}**@{-}\endxy$}\hbox{below words}}};(40,0)*{r}\endxy
+
+\xy (0,0)*{\vbox{\hbox{above words}\hbox{$\xy (0,10)*{p};(10,20)*{q}**@{-}\endxy$}}};(40,0)*{r}\endxy
+
+\xy (0,0)*{\vbox{\hbox{\xy (0,-10)*{p};(10,-20)*{q}**@{-}\endxy}\hbox{below words}}};(40,0)*{r}\endxy
+\end{document}
