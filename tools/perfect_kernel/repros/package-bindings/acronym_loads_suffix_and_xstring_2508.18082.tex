@@ -1,0 +1,16 @@
+% witness: 2508.18082, 2603.19019, 2603.19020, 2603.19021, 2607.19293; acronym.sty:46 `\RequirePackage{suffix,xstring}`
+% oracle:  pdflatex 0 `!`: "Beta, same, plain and star."
+% engines: rust (MAIN1453) `\IfEqCase`, `\IfStrEq`, `\WithSuffix` undefined; Perl the same (KNOWN_PERL_ERRORS #1536)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% requires: suffix.sty xstring.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Beta, same, plain and star.</p>`
+\documentclass{article}
+\usepackage{acronym}
+\newcommand\foo{plain}
+\WithSuffix\newcommand\foo*{star}
+\begin{document}
+\IfEqCase{b}{{a}{Alpha}{b}{Beta}}[None], \IfStrEq{x}{x}{same}{other}, \foo{} and \foo*.
+\end{document}

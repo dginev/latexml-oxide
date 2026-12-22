@@ -1,0 +1,50 @@
+% witness: biblatex-readbbl.sty:22-37 redefines `\blx@bblfile` to read its `bblfile=`; no paper known
+% oracle:  pdflatex 0 `!`: "Text [1] and [2]. … [1] Ann Alpha. “First Title”. In: (2001). [2] Bob Beta. Second & Title. 2002."
+% engines: rust (MAIN1453) no bibliography, no message: the package was read as biblatex itself; Perl has no binding
+% expect:  0 errors, 0 warnings; both entries
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% requires: biblatex-readbbl.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bib-title>First Title</bib-title>`
+% row:     has `<bib-title>Second &amp; Title</bib-title>`
+% row:     count 2 `<bibentry `
+\documentclass{article}
+\begin{filecontents*}{other.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+\preamble{\providecommand\pre[1]{#1}}
+\refsection{0}
+  \datalist[entry]{nty/global//global/global/global}
+    \entry{A}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=a}{family={Alpha},familyi={A\bibinitperiod},given={Ann},giveni={A\bibinitperiod}}}%
+      }
+      \strng{namehash}{a}
+      \strng{fullhash}{a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{\pre{First} Title}
+      \field{year}{2001}
+    \endentry
+    \entry{B}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=b}{family={Beta},familyi={B\bibinitperiod},given={Bob},giveni={B\bibinitperiod}}}%
+      }
+      \strng{namehash}{b}
+      \strng{fullhash}{b}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Second \& Title}
+      \field{year}{2002}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage{biblatex}
+\usepackage[bblfile=other]{biblatex-readbbl}
+\begin{document}
+Text \cite{A} and \cite{B}.
+\printbibliography
+\end{document}

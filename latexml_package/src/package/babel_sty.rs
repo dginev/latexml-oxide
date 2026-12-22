@@ -10,6 +10,7 @@
 //! `\bbl@main@language` globally (babel's own raw-load path may resolve
 //! main to a language whose .ldf happened to run last — not always the
 //! user's intended last option).
+use super::english_sty::{ENGLISH_VARIANTS, let_english_variants};
 use crate::prelude::*;
 
 #[rustfmt::skip]
@@ -213,18 +214,13 @@ LoadDefinitions!({
   // (keeps `\today` faithful). Runs after babel's own option processing
   // (InputDefinitions above), before the invocation in later preamble.
   // Witness arXiv:1508.06150 (`\usepackage[british,USenglish]{babel}`); Perl rc=0.
-  // NB: no \makeatletter/\makeatother — RawTeX already digests with `@` as a
-  // letter; emitting \makeatother here would leave `@` catcode-12 globally and
-  // break babel's later `\l@<lang>`/`\bbl@…` parsing (manifested as a spurious
-  // "haven't defined the language" error).
-  RawTeX!(r"%
-    \@ifundefined{dateenglish}{\@namedef{dateenglish}{}}{}%
-    \@for\lx@bbl@engtmp:={english,USenglish,UKenglish,american,british,canadian,australian,newzealand}\do{%
-      \@ifundefined{captions\lx@bbl@engtmp}{\expandafter\let\csname captions\lx@bbl@engtmp\endcsname\@empty}{}%
-      \@ifundefined{extras\lx@bbl@engtmp}{\expandafter\let\csname extras\lx@bbl@engtmp\endcsname\@empty}{}%
-      \@ifundefined{noextras\lx@bbl@engtmp}{\expandafter\let\csname noextras\lx@bbl@engtmp\endcsname\@empty}{}%
-      \@ifundefined{date\lx@bbl@engtmp}{\expandafter\let\csname date\lx@bbl@engtmp\endcsname\dateenglish}{}%
-      \@ifundefined{l@\lx@bbl@engtmp}{\expandafter\let\csname l@\lx@bbl@engtmp\endcsname\l@english}{}}");
+  for prefix in ["captions", "extras", "noextras", "date"] {
+    let_english_variants(prefix, "\\@empty", &["english"]);
+  }
+  for (prefix, target) in [("captions", "\\@empty"), ("extras", "\\@empty"), ("noextras", "\\@empty"),
+    ("date", "\\dateenglish"), ("l@", "\\l@english")] {
+    let_english_variants(prefix, target, &ENGLISH_VARIANTS);
+  }
   // ^ Also alias the hyphenation language register `\l@<variant>` to
   // `\l@english` when undefined. The `.ini` path defines `\l@british` only for
   // the variant whose `.ini` actually ran; a paper that loads several english

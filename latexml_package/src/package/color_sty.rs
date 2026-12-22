@@ -57,11 +57,7 @@ pub fn parse_color(model: Option<&str>, spec: &str) -> Color {
       // witness 2005.01533 (revtex4-2 → hyperref preloads color →
       // `\definecolor{red}{named}{Red}` → `named_Red` undefined).
       if lookup_value(&color_key(&key)).is_none() {
-        let _ = input_definitions("dvipsnam", InputDefinitionOptions {
-          extension: Some(Cow::Borrowed("def")),
-          noerror: true,
-          ..InputDefinitionOptions::default()
-        });
+        load_dvips_names();
       }
       return lookup_color_obj(&key);
     }
@@ -82,6 +78,29 @@ pub fn parse_color(model: Option<&str>, spec: &str) -> Color {
     color_from_model_spec(&model_lc, spec)
   } else {
     lookup_color_obj(spec)
+  }
+}
+
+/// Reads dvipsnam.def once, at a colour's first use, which may be in a group: its 68 colours are defined globally (as the
+/// preamble's read, color.sty:59, :82, :152), one the document has defined since kept (`\DefineNamedColor`). Witnesses
+/// 1705.06183 (plain names); 1209.4959, 1607.04954, 2003.09587, hep-ph0009352, hep-ph0101261 (`named`).
+fn load_dvips_names() {
+  assign_value("color_force_global", true, Some(Scope::Global));
+  let _ = input_definitions("dvipsnam", InputDefinitionOptions {
+    extension: Some(Cow::Borrowed("def")),
+    noerror: true,
+    ..InputDefinitionOptions::default()
+  });
+  assign_value("color_force_global", false, Some(Scope::Global));
+}
+
+/// Defines `name`; in the late read ([`load_dvips_names`]) a colour the document has defined stays, perhaps for the
+/// current group only, and dvips' own value waits under `dvips_<name>` for a miss after it ([`lookup_color_obj`]).
+fn def_dvips_color(name: &str, color: &Color) -> Result<()> {
+  if lookup_bool("color_force_global") && has_value(&color_key(name)) {
+    def_color(&s!("dvips_{name}"), color, None)
+  } else {
+    def_color(name, color, None)
   }
 }
 
@@ -275,21 +294,13 @@ pub fn lookup_color_obj(name: &str) -> Color {
       {
         assign_value("color_dvipsnam_lazy_loaded", true, Some(Scope::Global));
         assign_value("color_usenames_active", true, Some(Scope::Global));
-        // Force the 68 dvips colors GLOBAL: we are inside a grouped digestion
-        // (e.g. `\textcolor{Blue}{…}`), so without this they'd be local and
-        // revert before the next color is looked up (see `def_color`).
-        assign_value("color_force_global", true, Some(Scope::Global));
-        let _ = input_definitions("dvipsnam", InputDefinitionOptions {
-          extension: Some(Cow::Borrowed("def")),
-          noerror: true,
-          ..InputDefinitionOptions::default()
-        });
-        assign_value("color_force_global", false, Some(Scope::Global));
-        if let Some(Stored::String(sym)) = lookup_value(&key) {
-          let stored_str = with(sym, |s| s.to_string());
-          if let Some(c) = Color::from_stored(&stored_str) {
-            return c;
-          }
+        load_dvips_names();
+      }
+      for key in [&key, &color_key(&s!("dvips_{name}"))] {
+        if let Some(Stored::String(sym)) = lookup_value(key)
+          && let Some(c) = with(sym, Color::from_stored)
+        {
+          return c;
         }
       }
       // Raw-interop fallback: real xcolor stores colors as
@@ -513,13 +524,13 @@ LoadDefinitions!({
     let spec_str = spec_expanded.to_string();
     let color = parse_color(Some(&model_str), &spec_str);
     let named_key = format!("named_{}", name_str);
-    def_color(&named_key, &color, None)?;
+    def_dvips_color(&named_key, &color)?;
     // Perl color.sty L84-87 + L133 `\c@lor@usename`: with the
     // `usenames` package option, ALSO expose the plain name so
     // `\color{Blue}` works after `\DefineNamedColor{named}{Blue}...`.
     // Driver: 1205.2217 dvipsnam.def's 68 named colors used directly.
     if lookup_bool("color_usenames_active") {
-      def_color(&name_str, &color, None)?;
+      def_dvips_color(&name_str, &color)?;
     }
     // Perl L73: Box with reversion Invocation preserving all four args.
     let reversion_tokens = Invocation!("\\DefineNamedColor",

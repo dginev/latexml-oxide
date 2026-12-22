@@ -126,7 +126,11 @@ yysep={,},notesep={, }}}
 
   // Added based on acmart.cls in texlive 2020
   RequirePackage!("xkeyval");
-  // RequirePackage('xstring');
+  // acmart.cls:49, for a paper's own `\IfDecimal`, `\StrLen` (2404.15735, 2603.13270, 2005.12816, 2208.01735). Read raw as
+  // environ above; Perl's acmart.cls.ltxml:41 leaves it commented out with the packages it has no binding for.
+  if lookup_bool("INCLUDE_STYLES") {
+    RequirePackage!("xstring");
+  }
   RequirePackage!("iftex");
   RequirePackage!("etoolbox");
   RequirePackage!("booktabs");

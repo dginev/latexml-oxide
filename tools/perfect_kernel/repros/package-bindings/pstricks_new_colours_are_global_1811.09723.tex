@@ -1,0 +1,15 @@
+% witness: 1206.1974, 1811.09723: a colour defined in one picture, used in the next; pstricks.sty:189, :195, :201, :207
+% oracle:  latex (dvips) 0 `!`: "in a b c d", each in its colour
+% engines: rust (MAIN1453) Error "Can't find color named 'ga'" at each use outside the group; Perl 0 errors
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p><text color="#4D4D4D">in</text> <text color="#4D4D4D">a</text> <text color="#FFFFCC">b</text> <text color="#008080">c</text> <text color="#80664D">d</text></p>`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+{\newgray{ga}{0.3}\newrgbcolor{gb}{1 1 0.8}\newhsbcolor{gc}{0.5 1 0.5}\newcmykcolor{gd}{0.1 0.2 0.3 0.4}\ga in}
+{\ga a} {\gb b} {\gc c} {\gd d}
+\end{document}

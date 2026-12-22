@@ -1094,8 +1094,10 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
       let lower = base_only.to_ascii_lowercase();
       (lower.ends_with(".sty")
         && lower.len() > "biblatex-.sty".len()
-        && lower.starts_with("biblatex-"))
-      .then(|| biblatex_sty::load_variant(&lower[..lower.len() - ".sty".len()]))
+        && lower.starts_with("biblatex-")
+        // no style: it only redefines `\blx@bblfile` to read its `bblfile=`, and loads no biblatex
+        && lower != "biblatex-readbbl.sty")
+        .then(|| biblatex_sty::load_variant(&lower[..lower.len() - ".sty".len()]))
     })
 }
 

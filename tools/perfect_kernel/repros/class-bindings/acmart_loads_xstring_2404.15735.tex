@@ -1,0 +1,14 @@
+% witness: 2404.15735, 2603.13270, 2005.12816; acmart.cls:49 `\RequirePackage{xstring}`
+% oracle:  pdflatex 0 `!`: "[61.0] [(124,16)] [Avg.] [sub]"
+% engines: rust (MAIN1453) `\IfDecimal`, `\IfSubStr` undefined; Perl the same (KNOWN_PERL_ERRORS #1536)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% requires: acmart.cls xstring.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>[61.0] [(124,16)] [Avg.] [sub]</p>`
+\documentclass[sigconf,nonacm]{acmart}
+\newcommand\pgre[1]{\IfDecimal{#1}{[\fpeval{round(2*#1,1)}.0]}{[#1]}}
+\begin{document}
+\pgre{30.5} \pgre{(124,16)} \pgre{Avg.} \IfSubStr{abc}{b}{[sub]}{[nosub]}
+\end{document}

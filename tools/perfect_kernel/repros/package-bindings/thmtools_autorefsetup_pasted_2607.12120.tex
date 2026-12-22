@@ -1,0 +1,25 @@
+% witness: 2607.12120, 2610.23320, 2611.37493 and 20 more papers of 2026 paste this `\renewcommand` into their preambles
+% oracle:  pdflatex 0 `!`: "Theorem 1", "Lemma 2", "Remark"; "[Theorem 1] [Theorem 2]", the paste dropping thm-autoref's
+%          alias counter. Ours names a lemma by its own `\lemmaautorefname` (OXIDIZED_DESIGN_DIVERGENCES #418)
+% engines: rust (MAIN1453) `\@xa` undefined at every theorem, 101 of them a Fatal; Perl lacks it too, but runs
+%          no hook (KNOWN_PERL_ERRORS #1534)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>Theorem 1</tag> <tag role="autoref">Theorem 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<tag>Lemma 2</tag> <tag role="autoref">Lemma 2</tag> <tag role="refnum">2</tag>`
+% row:     has `<tag><text font="bold">Remark</text></tag>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\makeatletter
+\renewcommand\thmt@autorefsetup{%
+  \@xa\def\csname\thmt@envname autorefname\@xa\endcsname\@xa{\thmt@thmname}%
+}
+\makeatother
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}\declaretheorem[numbered=no]{remark}
+\begin{document}
+\begin{theorem}\label{t}A.\end{theorem}\begin{lemma}\label{l}B.\end{lemma}\begin{remark}C.\end{remark}
+[\autoref{t}] [\autoref{l}]
+\end{document}

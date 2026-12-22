@@ -4,7 +4,7 @@
 % oracle:  pdflatex 0 errors: "T", "A", "U", "Hello."
 % engines: perl 0 errors 0 warnings; rust 67int1 = `Warning:missing_file:lib-acm/acmart Can't find binding for class
 %          lib-acm/acmart (using acmart)`, "1 missing file" in the summary, and the dependency scan of the shipped
-%          class loads xstring over the binding
+%          class loads the copy's own package over the binding
 % expect:  0 errors, 0 warnings, no missing file; the acmart binding's frontmatter (the creator's affiliation)
 % status:  RED (67int1) -> GREEN (68d)
 \documentclass[sigconf]{lib-acm/acmart}

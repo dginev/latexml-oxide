@@ -4537,22 +4537,27 @@ pub fn theorem_list_name(thmset: &str) -> String {
 
 /// thm-patch.sty:69-99: once thmtools is loaded, its patched `\newtheorem` (which `\declaretheorem` calls, thm-kv.sty
 /// :394-404) runs `\thmt@newtheorem@predefinition` before the theorem is declared, with `\thmt@envname` its name,
-/// `\thmt@thmname` its heading and `\thmt@sibling` the counter it shares, if any (`\ifthmt@hassibling`): thm-listof
+/// `\thmt@thmname` its heading, `\ifthmt@isstarred`, and `\thmt@sibling` the counter it shares, `\thmt@parent` the one
+/// it is numbered within, if any (`\ifthmt@hassibling`, `\ifthmt@hasparent`): thm-listof
 /// records the theorem for `\listoftheorems`, thm-autoref names it for `\autoref` and aliases its counter to the
 /// sibling's (thmtools_sty.rs). Called by `\newtheorem` and `\declaretheorem` only, before [`define_new_theorem`]:
 /// thmtools patches no other definer (llncs/sv `\spnewtheorem`, elsarticle's `\newproof`).
 pub fn thmt_newtheorem_predefinition(
+  starred: bool,
   thmset: &Tokens,
   otherthmset: Option<&Tokens>,
   typ: Option<&Tokens>,
+  within: Option<&Tokens>,
 ) -> Result<()> {
   if !is_defined("\\thmt@newtheorem@predefinition") {
     return Ok(());
   }
-  let other = otherthmset
-    .map(|t| ::latexml_core::gullet::expand_as_csname_text(t.clone()).map(|e| e.to_string()))
-    .transpose()?
-    .filter(|s| !s.is_empty());
+  let counter_name = |counter: Option<&Tokens>| -> Result<Option<String>> {
+    let name = counter
+      .map(|t| ::latexml_core::gullet::expand_as_csname_text(t.clone()).map(|e| e.to_string()))
+      .transpose()?;
+    Ok(name.filter(|s| !s.is_empty()))
+  };
   let mut hook = vec![T_CS!("\\def"), T_CS!("\\thmt@envname"), T_BEGIN!()];
   hook.extend(thmset.clone().unlist());
   hook.extend([
@@ -4563,17 +4568,20 @@ pub fn thmt_newtheorem_predefinition(
   ]);
   hook.extend(typ.cloned().map(Tokens::unlist).unwrap_or_default());
   hook.push(T_END!());
-  if let Some(other) = other.filter(|_| is_defined("\\thmt@hassiblingtrue")) {
-    hook.extend([
-      T_CS!("\\thmt@hassiblingtrue"),
-      T_CS!("\\def"),
-      T_CS!("\\thmt@sibling"),
-      T_BEGIN!(),
-    ]);
-    hook.extend(Explode!(other));
-    hook.push(T_END!());
-  } else if is_defined("\\thmt@hassiblingfalse") {
-    hook.push(T_CS!("\\thmt@hassiblingfalse"));
+  let mut flags = vec![s!("\\thmt@isstarred{starred}")];
+  for (counter, kind) in [
+    (counter_name(otherthmset)?, "sibling"),
+    (counter_name(within)?, "parent"),
+  ] {
+    flags.push(s!("\\thmt@has{kind}{}", counter.is_some()));
+    if let Some(counter) = counter {
+      hook.extend([T_CS!("\\def"), T_CS!(s!("\\thmt@{kind}")), T_BEGIN!()]);
+      hook.extend(Explode!(counter));
+      hook.push(T_END!());
+    }
+  }
+  for flag in flags.iter().filter(|flag| is_defined(flag)) {
+    hook.push(T_CS!(flag));
   }
   hook.push(T_CS!("\\thmt@newtheorem@predefinition"));
   digest(Tokens::new(hook))?;

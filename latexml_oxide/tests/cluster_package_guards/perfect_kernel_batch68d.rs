@@ -7,8 +7,8 @@ use super::perfect_kernel_batch46::{error_count, warning_count};
 
 /// `\documentclass{lib-acm/acmart}` with the class shipped in lib-acm/ loads the acmart binding as the request's own
 /// file, as Perl does (Package.pm:2125-2128): no `missing_file` warning, no "missing file" in the verdict, no
-/// dependency scan of the shipped copy (its xstring), and the binding's frontmatter (2605.00109, 2605.25901,
-/// 2606.20651). Repro loader/subdir_class_is_its_binding.
+/// dependency scan of the shipped copy (its stringstrings; xstring is the binding's too), and the binding's
+/// frontmatter (2605.00109, 2605.25901, 2606.20651). Repro loader/subdir_class_is_its_binding.
 #[test]
 fn subdir_class_is_its_binding() {
   let tex =
@@ -19,8 +19,8 @@ fn subdir_class_is_its_binding() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_eq!((status.as_str(), code), ("No obvious problems", 0), "{log}");
   assert!(
-    !log.contains("xstring"),
-    "the shipped copy's xstring was scanned in: {log}"
+    !log.contains("stringstrings"),
+    "the shipped copy's stringstrings was scanned in: {log}"
   );
   assert!(
     xml.contains("<?latexml class=\"lib-acm/acmart\" options=\"sigconf\"?>"),

@@ -1,0 +1,20 @@
+% witness: 1804.10849 (its `\thmt@mklistcmd` tests `\ifthmt@isstarred`); thm-patch.sty:28-30, :70-82
+% oracle:  pdflatex 0 `!`: "theorem:n,section lemma:n,theorem note:s claim:n,section remark:s"
+% engines: rust (MAIN1453) `\ifthmt@isstarred`, `\ifthmt@hasparent` undefined; Perl runs no hook
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1453) -> GREEN (FATBIND1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>theorem:n,section lemma:n,theorem note:s claim:n,section remark:s</p>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\makeatletter
+\def\seen{}
+\renewcommand\thmt@autorefsetup{\xdef\seen{\seen\thmt@envname:\ifthmt@isstarred s\else n\fi
+  \ifthmt@hassibling,\thmt@sibling\fi\ifthmt@hasparent,\thmt@parent\fi\space}}
+\makeatother
+\newtheorem{theorem}{Theorem}[section]\newtheorem{lemma}[theorem]{Lemma}\newtheorem*{note}{Note}
+\declaretheorem[within=section]{claim}\declaretheorem[numbered=no]{remark}
+\begin{document}
+\seen
+\end{document}
