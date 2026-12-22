@@ -163,8 +163,13 @@ LoadDefinitions!({
   // `(x,y)…` pairs and emits one `ltx:line`.
   DefMacro!("\\polyline []", "\\lx@pic@polyline{}{0}");
   DefMacro!("\\Line", "\\lx@pic@polyline{}{0}");
-  DefMacro!("\\polyvector", "\\lx@pic@polyline{->}{0}");
-  DefMacro!("\\Vector", "\\lx@pic@polyline{->}{0}");
+  // Each segment of a `\polyvector` is a vector with its own head (pict2e.sty:700-722).
+  RawTeX!(
+    r"\def\Vector(#1,#2)(#3,#4){\polyvector(#1,#2)(#3,#4)}
+\def\polyvector(#1){\@ifnextchar({\@polyvector(#1)}{\PackageWarning{pict2e}%
+{Polygonal vectors require at least two vertices!}\ignorespaces}}
+\def\@polyvector(#1)(#2){\lx@pic@polyline{->}{0}(#1)(#2)\relax\@ifnextchar({\@polyvector(#2)}{\ignorespaces}}"
+  );
   // `\polygon*` fills the polygon (pict2e.sty:731-740 `\pIIe@polygon` → `\fillpath`).
   DefMacro!("\\polygon OptionalMatch:*", sub[(star)] {
     TokenizeInternal!(if star.is_some() { "\\lx@pic@polyline{}{2}" } else { "\\lx@pic@polyline{}{1}" })

@@ -450,7 +450,11 @@ pub(crate) fn load() -> Result<()> {
     "<ltx:line points='#points' stroke='#color' stroke-width='#thick' fill='#fill' terminators='#terminators'/>",
     sizer => 0,
     properties => sub[args] {
-      let terminators = args[0].as_ref().map(|d| d.to_string()).unwrap_or_default();
+      // As typed: digested as OT1 text, the `>` of `->` is `¿`.
+      let terminators = match args[0].as_ref() {
+        Some(typed) => typed.revert()?.to_string(),
+        None => String::new(),
+      };
       let mode = args[1].as_ref().map(|d| d.to_string()).unwrap_or_default();
       let filled = mode == "2";
       let closed = filled || mode == "1";
@@ -497,8 +501,13 @@ pub(crate) fn load() -> Result<()> {
       } else {
         px_value(xlength * unit * my / mx.abs())
       };
+      // `\vector(1,0){0}` is the head alone (latex.ltx:16894-16896), its tip on the `\put` point: a hundredth of a
+      // pixel leads to it, to say its direction.
+      let slope = mx.hypot(my);
+      let lead = if ex == 0.0 && ey == 0.0 && slope > 0.0 { 0.01 / slope } else { 0.0 };
+      let from = |v: f64| fmt_px((-v * lead * 1e4).round() / 1e4);
       Ok(stored_map!(
-        "points" => Stored::String(pin(format!("0,0 {},{}", fmt_px(ex), fmt_px(ey)))),
+        "points" => Stored::String(pin(format!("{},{} {},{}", from(mx), from(my), fmt_px(ex), fmt_px(ey)))),
         "thick"  => Stored::String(pin(format!("{thick}"))),
         "color"  => Stored::String(pin(pic_color()))
       ))

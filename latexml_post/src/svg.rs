@@ -284,12 +284,12 @@ impl SVG {
     if let Some(points) = node.get_attribute("points") {
       attrs.insert("d".to_string(), format!("M {}", points));
     }
-    let children = self.convert_children(doc, node);
-    Some(NodeData::Element {
-      tag: "svg:path".to_string(),
+    let path = NodeData::Element {
+      tag:        "svg:path".to_string(),
       attributes: Some(attrs),
-      children,
-    })
+      children:   self.convert_children(doc, node),
+    };
+    Some(self.with_arrowheads(node, path, |_| line_ends(node)))
   }
 
   fn convert_polygon(&self, doc: &PostDocument, node: &Node) -> Option<NodeData> {
@@ -386,11 +386,12 @@ impl SVG {
     if node.has_attribute("displayedpoints") {
       attrs.insert("stroke-dasharray".to_string(), "2".to_string());
     }
-    Some(NodeData::Element {
+    let path = NodeData::Element {
       tag:        "svg:path".to_string(),
       attributes: Some(attrs),
       children:   self.convert_children(doc, node),
-    })
+    };
+    Some(self.with_arrowheads(node, path, |_| line_ends(node)))
   }
 
   fn convert_arc(&self, _doc: &PostDocument, node: &Node) -> Option<NodeData> {
@@ -428,11 +429,99 @@ impl SVG {
       attrs.remove(geometry);
     }
     attrs.insert("d".to_string(), d);
-    Some(NodeData::Element {
+    let path = NodeData::Element {
       tag:        "svg:path".to_string(),
       attributes: Some(attrs),
       children:   vec![],
-    })
+    };
+    // A head points along the chord it covers (pstricks.pro `ArcArrow`).
+    let at = |a: f64| [x + r * a.cos(), y + r * a.sin()];
+    Some(self.with_arrowheads(node, path, |length| {
+      let bend = (length / r).min(PI / 2.0);
+      [(at(a1r), at(a1r + bend)), (at(a2r), at(a2r - bend))]
+    }))
+  }
+
+  /// A line, curve or arc with the arrowheads its `terminators` ask for, a `<` or `>` before the `-` for its start and
+  /// after it for its end (`getArrow`, `setArrows`, SVG.pm:405-429). `ends(length)` gives each end and the point behind
+  /// it that a head of that length points from. Each head is a path, not Perl's marker (OD #1525): 1605.07806.
+  fn with_arrowheads(
+    &self,
+    node: &Node,
+    path: NodeData,
+    ends: impl FnOnce(f64) -> [([f64; 2], [f64; 2]); 2],
+  ) -> NodeData {
+    let terminators = node.get_attribute("terminators").unwrap_or_default();
+    let (start, end) = terminators.split_once('-').unwrap_or_default();
+    let sign = |s: &str| s.chars().find(|c| matches!(c, '<' | '>'));
+    let colour = |name: &str| node.get_attribute(name).filter(|c| c != "none");
+    let fill = match node.get_attribute("stroke") {
+      None => Some("black".to_string()),
+      Some(_) => colour("stroke").or_else(|| colour("fill")),
+    };
+    let (signs, Some(fill)) = ([sign(start), sign(end)], fill) else {
+      return path;
+    };
+    if signs == [None, None] {
+      return path;
+    }
+    // pstricks states the head's length, 1.4 times its width by default (`arrowlength`); LaTeX's heads are its line
+    // fonts' glyphs, whose size by the line's width is pict2e.sty:78-80's.
+    let pt = self.engine_dpi / 72.27;
+    let stated = node.get_attribute("arrowlength").map(|l| parse_dim(&l));
+    let (length, width) = stated.map_or_else(
+      || {
+        let line = node.get_attribute("stroke-width");
+        let width = 3.2 * line.map_or(0.4, |w| parse_dim(&w)) + 1.5;
+        (1.52 * width * pt, width * pt)
+      },
+      |length| (length * pt, length * pt / 1.4),
+    );
+    let mut children = vec![path];
+    for ((sign, outward), (tip, behind)) in signs.into_iter().zip(['<', '>']).zip(ends(length)) {
+      let Some(sign) = sign else { continue };
+      let (dx, dy) = (tip[0] - behind[0], tip[1] - behind[1]);
+      let distance = dx.hypot(dy);
+      if distance == 0.0 {
+        continue; // no direction to point in
+      }
+      let (dx, dy) = (dx / distance, dy / distance);
+      // The point `back` heads' lengths from the outline's front and `side` half-widths off the line.
+      let at = |back: f64, side: f64| {
+        let back = length * if sign == outward { back } else { 1.0 - back };
+        let side = side * width / 2.0;
+        let (x, y) = (
+          tip[0] - back * dx - side * dy,
+          tip[1] - back * dy + side * dx,
+        );
+        format!("{},{}", fmt_coord(x), fmt_coord(y))
+      };
+      let (front, left, right) = (at(0.0, 0.0), at(1.0, 1.0), at(1.0, -1.0));
+      let d = if stated.is_some() {
+        format!("M {front} L {left} {} {right} z", at(0.6, 0.0))
+      } else {
+        let (inner, outer) = (at(0.5, 0.25), at(0.5, -0.25));
+        format!("M {front} Q {inner} {left} L {right} Q {outer} {front} z")
+      };
+      let mut attrs = HashMap::from_iter([
+        ("d".to_string(), d),
+        ("fill".to_string(), fill.clone()),
+        ("stroke".to_string(), "none".to_string()),
+      ]);
+      if let Some(transform) = node.get_attribute("transform") {
+        attrs.insert("transform".to_string(), transform);
+      }
+      children.push(NodeData::Element {
+        tag:        "svg:path".to_string(),
+        attributes: Some(attrs),
+        children:   vec![],
+      });
+    }
+    NodeData::Element {
+      tag: "svg:g".to_string(),
+      attributes: None,
+      children,
+    }
   }
 
   fn convert_wedge(&self, _doc: &PostDocument, node: &Node) -> Option<NodeData> {
@@ -1176,6 +1265,22 @@ fn parse_dim(s: &str) -> f64 {
     .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == '-' || *c == '+')
     .collect();
   num.parse::<f64>().unwrap_or(0.0)
+}
+
+/// The two ends of a line's or curve's `points`, each with the nearest other point: the way it leaves that end.
+fn line_ends(node: &Node) -> [([f64; 2], [f64; 2]); 2] {
+  let points: Vec<[f64; 2]> = explode_coord(&node.get_attribute("points").unwrap_or_default())
+    .chunks_exact(2)
+    .map(|p| [p[0], p[1]])
+    .collect();
+  let first = points.first().copied().unwrap_or_default();
+  let last = points.last().copied().unwrap_or_default();
+  let after = points.iter().copied().find(|&p| p != first);
+  let before = points.iter().rev().copied().find(|&p| p != last);
+  [
+    (first, after.unwrap_or(first)),
+    (last, before.unwrap_or(last)),
+  ]
 }
 
 /// Explode a space/comma-separated coordinate string into floats.

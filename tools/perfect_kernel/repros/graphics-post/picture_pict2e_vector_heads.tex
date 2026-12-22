@@ -1,0 +1,14 @@
+% witness: synthetic, a sibling of picture_vector_heads (pict2e.sty:700-722)
+% oracle:  pdflatex 0 errors; a head at the end of the \Vector and of each of the two segments of the \polyvector
+% engines: rust MAIN1434 = `terminators="-¿"` (the `>` set in OT1) on one line for all segments, no head
+% expect:  0 errors, 0 warnings; three lines, three heads
+% status:  RED (MAIN1434) -> GREEN (PICPOST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{pict2e}
+\begin{document}
+\begin{picture}(100,40)
+\polyvector(0,0)(20,20)(40,0)
+\Vector(60,0)(80,0)
+\end{picture}
+\end{document}

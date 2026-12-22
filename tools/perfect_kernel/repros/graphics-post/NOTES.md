@@ -45,3 +45,6 @@
   `sansserif`, `serif` is its `tspan`'s `font-family`, a family SVG cannot name (fraktur) keeps the label foreign, and a
   label's own size or family is said on a `tspan` holding its content (ar5iv.css's `svg text` rule overrides both on
   the `svg:text`). Guards `perfect_kernel_batchpiclabels`.
+- `picture_vector_heads.tex`, `picture_pict2e_vector_heads.tex` and `graphics-tikz/pstricks_arrowheads.tex` (GREEN,
+  PICPOST): the arrowheads of `\vector`, pict2e's `\Vector`/`\polyvector` and PSTricks' `{<->}` are paths of TeX's
+  size in the line's colour (OD #1525). Guards `perfect_kernel_batchpicpost`. Not covered: row PSTERMINATORS.
