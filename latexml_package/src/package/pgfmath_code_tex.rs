@@ -1347,9 +1347,13 @@ fn pgfmath_font() -> Option<Font> {
 fn pgfmath_register_lookup(cs: &str) -> (f64, bool) {
   // A register computed from arguments (`\fontcharwd\font`m`) is not read here: pdflatex errs on it in a coordinate
   // too ("You can't use `\fontcharwd' in restricted horizontal mode"), and its getter cannot run without them.
-  if lookup_register_definition(&T_CS!(cs))
-    .is_some_and(|r| r.parameters.is_some() && r.getter.is_some())
+  let register = lookup_register_definition(&T_CS!(cs));
+  if register.is_none()
+    && let Some(value) = pgfmath_macro_dimension(cs)
   {
+    return (value, false);
+  }
+  if register.is_some_and(|r| r.parameters.is_some() && r.getter.is_some()) {
     let _ = (|| -> Result<()> {
       Error!(
         "unexpected",
@@ -1369,6 +1373,32 @@ fn pgfmath_register_lookup(cs: &str) -> (f64, bool) {
     },
     _ => (0.0, false),
   }
+}
+
+/// The value of a macro the parse's edef left (`\protected\def\w{3pt}`), which pgf assigns to a dimension as it does a
+/// register (`\pgfmath@dimen=\w`, pgfmathparser.code.tex:434-438; a bare number is TeX's "Illegal unit of measure");
+/// `None` for no macro. One with arguments is no operand: pgf errs and reads 0.
+fn pgfmath_macro_dimension(cs: &str) -> Option<f64> {
+  let token = T_CS!(cs);
+  let definition = lookup_definition(&token).ok().flatten()?;
+  if !definition.is_expandable() {
+    return None;
+  }
+  if definition.get_num_args() > 0 {
+    report_pgfmath_error(
+      "unexpected",
+      cs,
+      &format!("pgfmath cannot read {cs} without its arguments"),
+    );
+    return Some(0.0);
+  }
+  let read = Mouth::new("", None).and_then(|mouth| {
+    reading_from_mouth(mouth, move || {
+      unread_one(token);
+      read_dimension()
+    })
+  });
+  Some(read.map_or(0.0, |value| value.value_of() as f64 / 65536.0))
 }
 
 /// The e-TeX expression `text` opens (`\dimexpr`, `\glueexpr`, `\numexpr`, `\muexpr`), read as TeX reads pgf's
@@ -3395,17 +3425,44 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
   for (name, (_, helper)) in names.iter().zip(CALC_COMPAT) {
     let_i(name, &T_CS!(helper), None);
   }
-  let reexpanded = do_expand(expanded);
+  let reexpanded = pgfmath_edef(expanded);
   for (t, m) in saved {
     assign_meaning(&t, m, None);
   }
   reexpanded
 }
 
+/// The argument as pgf's parser gets it: `\pgfmath@catcodes` lets an active `"` be `\pgfmath@char@quote`, then
+/// `\pgfmath@protected@edef` (pgfmathparser.code.tex:33-41, :55), so a `\protected` or robust command stands. Perl
+/// expands it all (KNOWN_PERL_ERRORS #1515; 2605.25983, 2607.00661). Without a macro to expand, today's plain read.
+fn expand_pgfmath_argument(tokens: Tokens) -> Result<Tokens> {
+  if !tokens
+    .unlist_ref()
+    .iter()
+    .any(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::ACTIVE))
+  {
+    return do_expand(tokens);
+  }
+  begingroup();
+  let_i(
+    &T_ACTIVE!('"'),
+    &T_CS!("\\pgfmath@char@quote"),
+    Some(Scope::Local),
+  );
+  let expanded = pgfmath_edef(tokens);
+  endgroup()?;
+  expanded
+}
+
+/// `\pgfmath@protected@edef`: LaTeX's `\protected@edef` where it is defined, else `\edef` (pgfmathparser.code.tex:11-14).
+fn pgfmath_edef(tokens: Tokens) -> Result<Tokens> {
+  with_unexpandable_protect(|| do_expand_partially(tokens))
+}
+
 /// Perl's `sub pgfmathparse` (pgfmath.code.tex.ltxml:316-394), which `\pgfmathparse`, `\lx@pgfmath@parseX` and
 /// `\pgfmathsetmacro` share: expand, read the text, evaluate; returns the result and whether units were declared.
 pub(crate) fn pgfmathparse(tokens: Tokens) -> Result<(String, bool)> {
-  pgfmathparse_expanded(do_expand(tokens)?)
+  pgfmathparse_expanded(expand_pgfmath_argument(tokens)?)
 }
 
 /// `pgfmathparse` on an argument its caller expanded (`\pgfmathsetlength` looks for pgf's `+` first). Sets both
@@ -3793,7 +3850,7 @@ LoadDefinitions!({
     // `\pgfmathsetlength\d{+.5\wd0}` = 3.75pt). Witnesses: arXiv 1709.07916 /
     // 1912.13052 / 2004.14791 / 1312.6499 (STABILITY_WITNESSES Cluster E).
     let toks: Vec<Token> =
-      do_expand(Tokens::new(tokens.unlist_ref().clone()))?
+      expand_pgfmath_argument(tokens)?
         .unlist_ref()
         .iter()
         .skip_while(|t| t.get_catcode() == Catcode::SPACE)
