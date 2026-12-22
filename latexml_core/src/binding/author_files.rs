@@ -334,6 +334,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "sigma.cls",
   "smc_ieeeconf.cls",
   "sn-jnl.cls",
+  "solarphysics.cls",
   "spconf.sty",
   "sprocl.sty",
   "stwol.sty",

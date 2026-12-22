@@ -1,0 +1,56 @@
+% witness: 1601.04390, 1208.5904, 1509.05680, 1509.06336, 1509.07089, 2101.03918, 1605.07677, 1104.2246, 1109.5729,
+%          1109.4889, 1212.5639, 1310.5790 (`email: \url{a@x}, email: \url{b@x}` in one `\institute`; the counts here differ)
+% oracle:  pdflatex (clean): "A. Able1 · B. Baker1 · C. Cole1" over "1 Alphauniv email: qq@a.org, email: ww@a.org",
+%          "D. Dunn2 · E. Eck2 · F. Fay2" over "2 Betauniv email: pp@b.org; email: rr@b.org;"
+% engines: perl: no binding, not run; rust MAIN1440 = the title block as plain text; e381610349f = 0 errors, 1 warning
+%          (pp@b.org, rr@b.org), qq@a.org lost (its entry `\url{qq@a.org},` read as `,`), pp@b.org and rr@b.org with their `;`
+% expect:  0 errors, 0 warnings; every address in the output, none with its separator
+% status:  RED (MAIN1440, e381610349f) -> GREEN (AUTHBIND: latexml_contrib solarphysics_cls.rs `email_lines`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<creator `
+% row:     has `<creator role="author"> <personname>A. Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup> Alphauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>B. Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">1</text></sup> Alphauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>C. Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" xml:id="id3.1">1</text></sup> Alphauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>D. Dunn</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id4"><text font="italic" xml:id="id4.1">2</text></sup> Betauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>E. Eck</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id5"><text font="italic" xml:id="id5.1">2</text></sup> Betauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>F. Fay</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id6"><text font="italic" xml:id="id6.1">2</text></sup> Betauniv</contact> </creator>`
+% row:     has `<creator role="author"> <contact name="email: " role="email"><ref class="ltx_nolink ltx_url" font="typewriter" href="qq@a.org">qq@a.org</ref></contact> <contact name="email: " role="email"><ref class="ltx_nolink ltx_url" font="typewriter" href="ww@a.org">ww@a.org</ref></contact> <contact name="email: " role="email"><ref class="ltx_nolink ltx_url" font="typewriter" href="pp@b.org">pp@b.org</ref></contact> <contact name="email: " role="email"><ref class="ltx_nolink ltx_url" font="typewriter" href="rr@b.org">rr@b.org</ref></contact> </creator>`
+\begin{filecontents*}[overwrite]{solarphysics.cls}
+\ProvidesClass{solarphysics}
+\LoadClass{article}
+\RequirePackage{url}
+\def\@block{}\def\@title{}\def\@date{}\def\@abstract{}
+\def\title@#1{\gdef\@title{{\Large #1\par}}}
+\def\author@#1{\g@addto@macro\@block{#1\par}}
+\def\institute@#1{\g@addto@macro\@block{{\footnotesize #1\par}}}
+\def\date@#1{\gdef\@date{#1\par}}
+\gdef\title#1{\title@{#1}}
+\gdef\author#1{\author@{#1}}
+\gdef\date#1{\date@{#1}}
+\def\surname#1{#1}
+\def\sep{ $\cdot$ }
+\def\opening{\let\title=\title@\let\author=\author@\let\date=\date@\let\institute=\institute@}
+\gdef\maketitle{\endopening}
+\def\@maketitle{\@title\@block\@date\@abstract}
+\def\endopening{\@maketitle\gdef\title##1{}\gdef\author##1{}}
+\newbox\@abstractbox
+\renewenvironment{abstract}{\gdef\@abstract{\unvbox\@abstractbox}%
+  \global\setbox\@abstractbox\vbox\bgroup Abstract }{\par\egroup}
+\newenvironment{article}{}{}
+\end{filecontents*}
+\documentclass{solarphysics}
+\begin{document}
+\begin{article}
+\begin{opening}
+\title{Alpha Beta}
+\author{A.~\surname{Able}$^{1}$\sep B.~\surname{Baker}$^{1}$\sep C.~\surname{Cole}$^{1}$}
+\institute{$^{1}$ Alphauniv email: \url{qq@a.org}, email: \url{ww@a.org}}
+\author{D.~\surname{Dunn}$^{2}$\sep E.~\surname{Eck}$^{2}$\sep F.~\surname{Fay}$^{2}$}
+\institute{$^{2}$ Betauniv email: \url{pp@b.org}; email: \url{rr@b.org};\\}
+\begin{abstract}Words.\end{abstract}
+\end{opening}
+Text.
+\end{article}
+\end{document}

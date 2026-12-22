@@ -64,65 +64,15 @@ use latexml_package::{
   shipped_class::{RawRead, read_raw},
 };
 
+use crate::vtex_authors::{
+  braced, id_chars, key_value, keyed_address, keyed_creator, keyval_pairs, listed_emails,
+  requested_ids,
+};
+
 const BMCART: RawRead = RawRead {
   shipped: true,
   ..RawRead::new("bmcart", "cls")
 };
-
-/// The `key=value` pairs of a keyval list at its top level, each value without the spaces and the one pair of braces
-/// around it (`addressref={cmu1,eth}`: `cmu1,eth`); a key given no value (`corref`, :1153 its default) an empty one.
-fn keyval_pairs(list: &Tokens) -> Vec<(String, Vec<Token>)> {
-  let mut items: Vec<Vec<Token>> = vec![Vec::new()];
-  let mut depth = 0usize;
-  for t in list.unlist_ref() {
-    match t.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END => depth = depth.saturating_sub(1),
-      _ if depth == 0 && *t == T_OTHER!(",") => {
-        items.push(Vec::new());
-        continue;
-      },
-      _ => {},
-    }
-    if let Some(item) = items.last_mut() {
-      item.push(*t);
-    }
-  }
-  items
-    .into_iter()
-    .filter_map(|item| {
-      let eq = item
-        .iter()
-        .position(|t| *t == T_OTHER!("="))
-        .unwrap_or(item.len());
-      let key = Tokens::new(item[..eq].to_vec())
-        .to_string()
-        .trim()
-        .to_string();
-      if key.is_empty() {
-        return None;
-      }
-      let mut value: &[Token] = item.get(eq + 1..).unwrap_or_default();
-      while let [first, rest @ ..] = value
-        && first.get_catcode() == Catcode::SPACE
-      {
-        value = rest;
-      }
-      while let [rest @ .., last] = value
-        && last.get_catcode() == Catcode::SPACE
-      {
-        value = rest;
-      }
-      if let [open, inner @ .., close] = value
-        && open.get_catcode() == Catcode::BEGIN
-        && close.get_catcode() == Catcode::END
-      {
-        value = inner;
-      }
-      Some((key, value.to_vec()))
-    })
-    .collect()
-}
 
 /// The authors read (the class's `author` counter, :1199).
 const AUTHOR_COUNT: &str = "lx_bmcart_author_count";
@@ -196,21 +146,6 @@ fn body_holds(cs: &str, pattern: &[Token]) -> Result<bool> {
   })
 }
 
-/// An `id` key's value as the characters it is spelled with: bmcart.cls reads ids only inside `\csname` (:1137-1154
-/// `\csname addressref@\addressref@id\endcsname`, :1284-1289 `\csname address@\address@id\endcsname`), while the
-/// frontmatter's `annotations` and `label` keys digest theirs (Perl Base_Utility.pool.ltxml:250-251), where `aalto_cs`
-/// was a math subscript (2009.00252, 1403.3568).
-fn id_chars(tokens: &[Token]) -> Vec<Token> { Explode!(Tokens::new(tokens.to_vec()).to_string()) }
-
-/// `tokens` in braces.
-fn braced(tokens: &[Token]) -> Vec<Token> {
-  let mut out = Vec::with_capacity(tokens.len() + 2);
-  out.push(T_BEGIN!());
-  out.extend_from_slice(tokens);
-  out.push(T_END!());
-  out
-}
-
 LoadDefinitions!({
   if read_raw(&BMCART)? {
     // (the copies differ in who corresponds: 2112.10068's 2014/01/24 class the last `corref` author, :1219, 2012.08156's
@@ -227,7 +162,7 @@ LoadDefinitions!({
     // (`email={a@x, b@y}`, 1711.01177) its contacts, a possible corresponding author's named where the thanksbox decides
     DefMacro!("\\author@fmt[]{}", sub[(keys, name)] {
       let pairs = keys.as_ref().map(keyval_pairs).unwrap_or_default();
-      let mut labels: Vec<Token> = Vec::new();
+      let mut labels = requested_ids(&pairs);
       // (:1153-1158, :1212-1222: the corresponding author, whom the thanksbox settles, `\lx@bmcart@thanksbox`, is one
       // with a `corref` key or the first with an `email`: its e-mail's name the class's "Correspondence: ")
       let n = lookup_int(AUTHOR_COUNT) + 1;
@@ -244,12 +179,6 @@ LoadDefinitions!({
         assign_value(FIRST_EMAILED, Stored::Int(n), Some(Scope::Global));
       }
       for (key, value) in &pairs {
-        if (key == "addressref" || key == "presentaddressref") && !value.is_empty() {
-          if !labels.is_empty() {
-            labels.push(T_OTHER!(","));
-          }
-          labels.extend(id_chars(value));
-        }
         // (:1131-1143: the article notes its `noteref` key, and `thanksref`, whose alias it is, names; each id the
         // `note:`-labelled contact `\@bmcartnote` makes)
         if key == "noteref" || key == "thanksref" {
@@ -275,43 +204,30 @@ LoadDefinitions!({
         }
         labels.extend(ExplodeText!("note:lx@bmcart@corr"));
       }
-      let mut out = TokenizeInternal!("\\lx@add@creator[role=author,annotations=").unlist();
-      out.extend(braced(&labels));
-      out.push(T_OTHER!("]"));
-      let mut shown = TokenizeInternal!(
-        "\\def\\inits#1{}\\def\\fnm#1{#1}\\def\\snm#1{#1}\\def\\particle#1{#1}\\def\\suffix#1{#1}"
-      )
-      .unlist();
-      shown.extend(name.unlist());
-      out.extend(braced(&braced(&shown)));
-      for (key, value) in &pairs {
-        if key != "email" {
-          continue;
+      let mut out = keyed_creator(
+        labels,
+        "\\def\\inits#1{}\\def\\fnm#1{#1}\\def\\snm#1{#1}\\def\\particle#1{#1}\\def\\suffix#1{#1}",
+        name,
+      );
+      for address in listed_emails(&pairs) {
+        out.extend(TokenizeInternal!("\\lx@add@email").unlist());
+        if corref || first_emailed {
+          let name = s!("[name={{\\lx@bmcart@emailname{{{n}}}}}]");
+          out.extend(TokenizeInternal!(TeXString::assembled(name)).unlist());
         }
-        for address in value.split(|t| *t == T_OTHER!(",") || *t == T_OTHER!(";")) {
-          let address: Vec<Token> =
-            address.iter().copied().filter(|t| t.get_catcode() != Catcode::SPACE).collect();
-          if !address.is_empty() {
-            out.extend(TokenizeInternal!("\\lx@add@email").unlist());
-            if corref || first_emailed {
-              let name = s!("[name={{\\lx@bmcart@emailname{{{n}}}}}]");
-              out.extend(TokenizeInternal!(TeXString::assembled(name)).unlist());
-            }
-            if shares {
-              let key = s!("{EMAILS}{n}");
-              let mut list = lookup_string(&key);
-              if !list.is_empty() {
-                list.push_str("; ");
-              }
-              list.push_str(&Tokens::new(address.clone()).to_string());
-              assign_value(&key, Stored::String(pin(&list)), Some(Scope::Global));
-              let mut held = TokenizeInternal!(TeXString::assembled(s!("\\lx@bmcart@email{{{n}}}"))).unlist();
-              held.extend(braced(&address));
-              out.extend(braced(&held));
-            } else {
-              out.extend(braced(&address));
-            }
+        if shares {
+          let key = s!("{EMAILS}{n}");
+          let mut list = lookup_string(&key);
+          if !list.is_empty() {
+            list.push_str("; ");
           }
+          list.push_str(&Tokens::new(address.clone()).to_string());
+          assign_value(&key, Stored::String(pin(&list)), Some(Scope::Global));
+          let mut held = TokenizeInternal!(TeXString::assembled(s!("\\lx@bmcart@email{{{n}}}"))).unlist();
+          held.extend(braced(&address));
+          out.extend(braced(&held));
+        } else {
+          out.extend(braced(&address));
         }
       }
       Ok(Tokens::new(out))
@@ -321,24 +237,13 @@ LoadDefinitions!({
     DefMacro!("\\address@fmt[]{}", sub[(keys, text)] {
       let n = lookup_int("lx_bmcart_address_count") + 1;
       assign_value("lx_bmcart_address_count", Stored::Int(n), Some(Scope::Global));
-      let id = keys
-        .as_ref()
-        .map(keyval_pairs)
-        .unwrap_or_default()
-        .into_iter()
-        .find(|(key, _)| key == "id")
-        .map(|(_, value)| value)
-        .unwrap_or_else(|| ExplodeText!(&s!("aff{n}")));
-      let mut out = TokenizeInternal!("\\lx@add@contact[role=affiliation,label=").unlist();
-      out.extend(braced(&id_chars(&id)));
-      out.push(T_OTHER!("]"));
-      let mut shown = TokenizeInternal!(
-        "\\def\\orgdiv#1{#1}\\def\\orgname#1{#1}\\def\\street#1{#1}\\def\\postcode#1{#1}\\def\\postbox#1{#1}\\def\\city#1{#1}\\def\\state#1{#1}\\def\\cny#1{#1}\\let\\interref\\surl"
-      )
-      .unlist();
-      shown.extend(text.unlist());
-      out.extend(braced(&braced(&shown)));
-      Ok(Tokens::new(out))
+      let pairs = keys.as_ref().map(keyval_pairs).unwrap_or_default();
+      let id = key_value(&pairs, "id").unwrap_or_else(|| ExplodeText!(&s!("aff{n}")));
+      Ok(Tokens::new(keyed_address(
+        &id,
+        "\\def\\orgdiv#1{#1}\\def\\orgname#1{#1}\\def\\street#1{#1}\\def\\postcode#1{#1}\\def\\postbox#1{#1}\\def\\city#1{#1}\\def\\state#1{#1}\\def\\cny#1{#1}\\let\\interref\\surl",
+        text,
+      )))
     });
     // :1391-1395: an article note (`\note[id=n1]{Corresponding author}` in `{artnotes}`, :1371-1378), which the class
     // stores by its `id` for `\printartnotes` (:1406-1409) to print under the title block's rule (:999-1002

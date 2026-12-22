@@ -1,0 +1,58 @@
+% witness: 1202.3601, 1210.6691 (solarphysics.cls's own setters: `\sep` between the names, `\institute` for the authors before
+%          it), 0909.5538 (`\sep` in the surname's group), 1212.2914 (listed e-mails), 1211.6886 (`\date` in the preamble)
+% oracle:  pdflatex (clean): "A. Able1 · B. Baker1,2 · C. Cole2" over "1 Alphauniv email: able@a.org, baker@a.org" and
+%          "2 Betauniv", "D. Dunn · E. Eck" over "Gammauniv email: dunn@c.org", "Received: 1 May"
+% engines: perl: no binding, not run; rust MAIN1440 = 0 errors, no title and no creator, the title block as plain text
+% expect:  0 errors, 0 warnings; one title, five creators, each with its institutes and its own e-mail; the date
+% status:  RED (MAIN1440) -> GREEN (AUTHBIND: latexml_contrib solarphysics_cls.rs)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<title>Alpha Beta</title>`
+% row:     count 5 `<creator `
+% row:     has `<creator role="author"> <personname>A. Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup> Alphauniv</contact> <contact name="email: " role="email">able@a.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>B. Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">1</text></sup> Alphauniv</contact> <contact name="email: " role="email">baker@a.org</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" xml:id="id3.1">2</text></sup> Betauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>C. Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id4"><text font="italic" xml:id="id4.1">2</text></sup> Betauniv</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>D. Dunn</personname> <contact name="Affiliation: " role="affiliation">Gammauniv</contact> <contact name="email: " role="email"><ref class="ltx_nolink ltx_url" font="typewriter" href="dunn@c.org">dunn@c.org</ref></contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>E. Eck</personname> <contact name="Affiliation: " role="affiliation">Gammauniv</contact> </creator> <date role="creation">Received: 1 May</date>`
+\begin{filecontents*}[overwrite]{solarphysics.cls}
+\ProvidesClass{solarphysics}
+\LoadClass{article}
+\RequirePackage{url}
+\def\@block{}\def\@title{}\def\@date{}\def\@abstract{}
+\def\title@#1{\gdef\@title{{\Large #1\par}}}
+\def\author@#1{\g@addto@macro\@block{#1\par}}
+\def\institute@#1{\g@addto@macro\@block{{\footnotesize #1\par}}}
+\def\date@#1{\gdef\@date{#1\par}}
+\gdef\title#1{\title@{#1}}
+\gdef\author#1{\author@{#1}}
+\gdef\date#1{\date@{#1}}
+\def\surname#1{#1}
+\def\sep{ $\cdot$ }
+\def\opening{\let\title=\title@\let\author=\author@\let\date=\date@\let\institute=\institute@}
+\gdef\maketitle{\endopening}
+\def\@maketitle{\@title\@block\@date\@abstract}
+\def\endopening{\@maketitle\gdef\title##1{}\gdef\author##1{}}
+\newbox\@abstractbox
+\renewenvironment{abstract}{\gdef\@abstract{\unvbox\@abstractbox}%
+  \global\setbox\@abstractbox\vbox\bgroup Abstract }{\par\egroup}
+\newenvironment{article}{}{}
+\end{filecontents*}
+\documentclass{solarphysics}
+\date{Received: 1 May}
+\begin{document}
+\begin{article}
+\begin{opening}
+\title{Alpha Beta}
+\author{A.~\surname{Able}$^{1}$\sep B.~\surname{Baker}$^{1,2}$\sep C.~\surname{Cole}$^{2}$}
+\institute{$^{1}$ Alphauniv
+  email: \url{able@a.org}, \url{baker@a.org}\\
+  $^{2}$ Betauniv\\}
+\author{D.~\surname{Dunn\sep} E.~\surname{Eck}}
+\institute{Gammauniv
+  email: \url{dunn@c.org} \\ }
+\begin{abstract}Words.\end{abstract}
+\end{opening}
+Text.
+\end{article}
+\end{document}

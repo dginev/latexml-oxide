@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (237)
+## Classes (238)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -234,6 +234,7 @@ raw mode.
 | `smfart` | `.cls` | contributed, raw + overrides |  |
 | `sn-jnl` | `.cls` | contributed | Stub for sn-jnl.cls (Springer Nature journal class). |
 | `SNmult` | `.cls` | beyond Perl | *alias of* `svmono.cls` |
+| `solarphysics` | `.cls` | contributed |  |
 | `spie` | `.cls` | contributed | Stub for spie.cls (SPIE conference proceedings). |
 | `standalone` | `.cls` | ported, raw + overrides |  |
 | `subfiles` | `.cls` | ported |  |
