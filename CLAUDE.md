@@ -156,7 +156,7 @@ falsification attempts. **Subagents are narrow and bounded** (user directives 20
 2026-10-12): one question or one mechanism, a fixed deliverable, then stop. Analysis
 agents are read-only. The only writers are `payload-writer` agents, whose fix rounds
 run targeted checks only; the main checkout's tree, integration, the bundle-level full
-suite + A/B, and every push stay in the main session. At most 4 subagents run at once (DG 2026-11-20; it protects the weekly quota, so idle CPU is no reason to add one). Definitions are discovered at session start; a new one needs a
+suite + A/B, and every push stay in the main session. At most 8 subagents run at once (DG 2026-12-21, was 4; it protects the weekly quota, so idle CPU is no reason to add one). Definitions are discovered at session start; a new one needs a
 restart. Brief read-only agents with the main checkout, not a worktree: `LaTeXML/`
 (the Perl oracle) is gitignored and absent from every worktree, so a worktree agent
 greps nothing and reports "no gaps" — a payload writer reads the oracle from the main

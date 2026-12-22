@@ -33,6 +33,8 @@ Your review is the writer's next brief: make every finding something a fix round
   existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
   named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
   paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 
 ## What to check
 - The cardinal sin is FAUX fidelity: a change that makes output schema-valid or error-free

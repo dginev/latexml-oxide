@@ -17,13 +17,17 @@ Rules:
   `--max-memory=8192`, `taskset -c <cores from the brief>`, `ulimit -v 8912896`).
   Write probes only under the scratch directory you are given. Bash: no `!`, no
   `until`/polling loops; kill only by exact PID.
+- Holdout: never pass the holdout file to any command in any form — no `grep -c`, no `wc`, no `ls` of it, no
+  existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
+  named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
+  paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 - The target reading is the mathematically correct one in context, decided by the
   user's rulings — read them first, in
-  `/home/deyan/.claude/projects/-home-deyan-git-latexml-oxide/memory/`:
-  `feedback_math_rulings_2026_09_29.md`, `feedback_math_intent_over_perl_grammar.md`,
-  `feedback_math_ambiguity_open_categories.md`. Perl's MathGrammar is a guide to
-  double-check, not the target. If the phenomenon needs a reading no ruling covers,
-  STOP and return the question with 2-3 concrete examples and the readings at stake —
+  `/home/deyan/.claude/projects/-home-deyan-git-latexml-oxide/memory/feedback_rulings_math.md`.
+  Perl's MathGrammar is a guide to double-check, not the target. If the phenomenon needs
+  a reading no ruling covers, STOP and return the question with 2-3 concrete examples and the readings at stake —
   do not pick one.
 - Glyph-anchored rules are provisional: arXiv overloads every symbol, so a fix is a
   category plus evidence pruning, never a special case for one symbol or witness.

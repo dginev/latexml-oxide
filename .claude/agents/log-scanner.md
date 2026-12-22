@@ -40,6 +40,12 @@ interpret, fix, or re-run conversions.
   `$CLAUDE_JOB_DIR/tmp`, never bare `/tmp`, which parallel jobs share); no
   deletes, no conversions, no builds. `unzip -p` / `zcat` for reading archive
   members is fine. Bash: no `!`, no `until`/polling loops.
+- Holdout: never pass the holdout file to any command in any form — no `grep -c`, no `wc`, no `ls` of it, no
+  existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
+  named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
+  paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 - Look at one item first (a work dir, a log, a zip) to learn the layout; if the
   brief names a helper script, read its source before running it.
 - Output compact aggregates (TSV or aligned tables): class counts, per-paper
