@@ -142,7 +142,7 @@ printf 'Final notes.\n' >>"$r/CHANGELOG.md"
 git -C "$r" add . && git -C "$r" commit -q -m "0.8.0"
 out="$(run_check "$r" "$fb" "0.8.0")"
 assert_skip "pure version+doc promotion approves reuse" "$out" "true"
-if printf '%s\n' "$out" | grep -q '^build_inputs_asset_id=101$' && printf '%s\n' "$out" | grep -q '^cargo_lock_asset_id=202$'; then
+if grep -q '^build_inputs_asset_id=101$' <<<"$out" && grep -q '^cargo_lock_asset_id=202$' <<<"$out"; then
   ok "emits BUILD-INPUTS and Cargo.lock asset IDs"
 else
   not_ok "emits BUILD-INPUTS and Cargo.lock asset IDs" "$out"
