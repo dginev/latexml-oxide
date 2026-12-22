@@ -313,7 +313,9 @@ LoadDefinitions!({
           .iter()
           .any(|v| matches!(&**v, Stored::String(s) if with(*s, |e| e == "document")))
       });
-      let noop = LookupBool!("inPreamble") && !in_document;
+      // (a sub-file's preamble run in the document is one too: standalone's `subpreambles`)
+      let noop = LookupBool!("inPreamble")
+        && (!in_document || lookup_bool("lx@subpreamble@begindocument"));
       if noop {
         whatsit.set_property("noop", true);
         Ok(Vec::new())

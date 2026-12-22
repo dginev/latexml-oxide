@@ -698,13 +698,13 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
     <para xml:id="S3.p2">
       <p>Impressive, eh?</p>
     </para>
-    <figure inlist="lof" labels="LABEL:fg:kmap2" placement="!ht" xml:id="S3.F1">
+    <figure inlist="lof" labels="LABEL:fg:kmap2" panelcolumn="34.5" panelline="1" placement="!ht" xml:id="S3.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>
         <tag role="typerefnum">Figure 1</tag>
       </tags>
-      <picture class="ltx_centering" fill="none" height="65.0pt" stroke="none" unitlength="1.0pt" width="70.0pt" xml:id="S3.F1.pic1">
+      <picture class="ltx_centering" fill="none" height="65.0pt" panelwidth="0.203" stroke="none" unitlength="1.0pt" width="70.0pt" xml:id="S3.F1.pic1">
         <g innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(16.6,78.87)">
           <g class="makebox" innerdepth="2.5pt" innerheight="7.5pt" innerwidth="31.0pt" transform="translate(-21.46,-6.92)">
             <Math mode="inline" tex="F(x,y)" text="F@(vector@(x, y))" xml:id="S3.F1.pic1.m1">
@@ -866,13 +866,13 @@ vs. <picture fill="none" height="12.0pt" stroke="none" unitlength="1.0pt" width=
       <tag role="typerefnum">§4</tag>
     </tags>
     <title><tag close=" ">4</tag>DLMF Examples</title>
-    <figure inlist="lof" placement="h" xml:id="S4.F2">
+    <figure inlist="lof" panelcolumn="34.5" panelline="1" placement="h" xml:id="S4.F2">
       <tags>
         <tag>Figure 2</tag>
         <tag role="refnum">2</tag>
         <tag role="typerefnum">Figure 2</tag>
       </tags>
-      <picture class="ltx_centering" fill="none" height="96.1pt" origin-x="-2.5pt" origin-y="-2.5pt" stroke="none" unitlength="2.5pt" width="384.5pt" xml:id="S4.F2.pic1">
+      <picture class="ltx_centering" fill="none" height="96.1pt" origin-x="-2.5pt" origin-y="-2.5pt" panelwidth="1.115" stroke="none" unitlength="2.5pt" width="384.5pt" xml:id="S4.F2.pic1">
         <g transform="translate(3.5,3.5)">
           <g innerdepth="0.0pt" innerheight="5.8pt" innerwidth="4.6pt" transform="translate(0,108.51)">
             <g class="makebox" innerdepth="0.0pt" innerheight="5.8pt" innerwidth="4.6pt" transform="translate(0.3,6.49)">

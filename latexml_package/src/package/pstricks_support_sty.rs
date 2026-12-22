@@ -362,7 +362,8 @@ fn pspicture_properties(
     "unitlength" => Stored::String(pin(ps_fmt_pt(ux))),
     "cached_width"  => pt(w),
     "cached_height" => pt(h),
-    "cached_depth"  => pt(0.0)
+    "cached_depth"  => pt(0.0),
+    PICTURE_SIZE_DECLARED => lengths_read_exactly()
   );
   if ox != 0.0 || oy != 0.0 {
     map.insert("origin-x", Stored::String(pin(ps_fmt_pt(ox))));
@@ -1288,7 +1289,7 @@ LoadDefinitions!({
       ?#transform(<ltx:g transform='#transform'>#body</ltx:g>)(#body)\
     </ltx:picture>",
     mode => "inline_internal_vertical",
-    before_digest => { Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }
@@ -1299,7 +1300,7 @@ LoadDefinitions!({
       ?#transform(<ltx:g transform='#transform'>#body</ltx:g>)(#body)\
     </ltx:picture>",
     mode => "inline_internal_vertical",
-    before_digest => { Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }

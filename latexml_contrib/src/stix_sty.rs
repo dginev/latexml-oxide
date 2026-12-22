@@ -1,6 +1,8 @@
 use latexml_package::prelude::*;
 
 LoadDefinitions!({
+  // The text family stix.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{stix}");
   // Perl `ar5iv-bindings/bindings/stix.sty.ltxml` is an empty stub —
   // it intercepts the FindFile lookup so the heavy raw-load of
   // TL stix.sty doesn't fire, but doesn't provide any symbols. Papers

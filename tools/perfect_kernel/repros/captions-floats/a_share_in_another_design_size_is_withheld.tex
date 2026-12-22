@@ -1,0 +1,38 @@
+% witness: synthetic (batch 3b, FRACFOLD round 1's review): the engine's Computer Modern metrics are those of the common
+%          designs; `\Huge`, `\Large`, 7.5pt and bold italic get another's, so their em, ex and spaces state no share
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.5965; F2 0.3690; F3 0.2091; F4 0.3096; F5 0.1787; F6 0.3077; F7 0.4146;
+%          F8 0.2678; F9 0.3012; F10 0.2229
+% engines: rust FRACFOLDr1 = F1 0.779, F2 0.377, F3 0.224, F4 0.262, F5 to F10 as pdflatex; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLDr1) -> GREEN (FRACFOLD round 2)
+% preload: ar5iv.sty
+% requires: tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" xml:id="S0.F3">`
+% row:     has `<figure inlist="lof" xml:id="S0.F4">`
+% row:     has `panelwidth="0.179" width="85.31" xml:id="S0.F5.pic1">`
+% row:     has `panelwidth="0.308" width="146.88" xml:id="S0.F6.pic1">`
+% row:     has `panelwidth="0.415" width="197.94" xml:id="S0.F7.pic1">`
+% row:     has `panelwidth="0.268" width="127.85" xml:id="S0.F8.pic1">`
+% row:     has `panelwidth="0.301" width="143.77" xml:id="S0.F9.pic1">`
+% row:     has `panelwidth="0.223" width="106.41" xml:id="S0.F10.pic1">`
+% row:     count 6 `panelwidth=`
+\documentclass{article}
+\usepackage{tikz}
+\def\p{\begin{tikzpicture}[x=1em]\draw (0,0) rectangle (9,1);\end{tikzpicture}}
+\begin{document}
+Words.
+\begin{figure}\Huge\p\caption{Huge.}\end{figure}
+\begin{figure}\Large\p\caption{Large.}\end{figure}
+\begin{figure}\fontsize{7.5}{9}\selectfont\p\caption{7.5pt.}\end{figure}
+\begin{figure}\bfseries\itshape\p\caption{Bold italic.}\end{figure}
+\begin{figure}\tiny\p\caption{tiny.}\end{figure}
+\begin{figure}\large\p\caption{large.}\end{figure}
+\begin{figure}\LARGE\p\caption{LARGE.}\end{figure}
+\begin{figure}\itshape\p\caption{Italic.}\end{figure}
+\begin{figure}\bfseries\p\caption{Bold.}\end{figure}
+\begin{figure}\sffamily\footnotesize\p\caption{Sans.}\end{figure}
+\end{document}

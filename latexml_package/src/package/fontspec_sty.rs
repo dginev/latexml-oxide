@@ -95,12 +95,14 @@ LoadDefinitions!({
   });
   DefPrimitive!("\\setmainfont[]{}[]", sub[(_pre, name, _post)] {
     fontspec_record_file(&name.to_string(), Some(Scope::Global));
+    // (no family of ours, `text_metrics_known`)
+    DefMacro!("\\lx@dropped@rmdefault", "fontspec", scope => Some(Scope::Global));
   });
   DefPrimitive!("\\lx@fontspec@usefile{}", sub[(path)] {
     AssignValue!("FONTSPEC_FONTFILE" => path.to_string());
   });
-  def_macro_noop("\\setsansfont[]{}[]")?;
-  def_macro_noop("\\setmonofont[]{}[]")?;
+  DefMacro!("\\setsansfont[]{}[]", "\\gdef\\lx@dropped@sfdefault{fontspec}");
+  DefMacro!("\\setmonofont[]{}[]", "\\gdef\\lx@dropped@ttdefault{fontspec}");
   // fontspec-xetex.sty:688-720: the expl3 implementations behind `\setmainfont`,
   // `\setsansfont` and `\setmonofont` (`{<features>}{<font>}`), which classes call
   // directly (fduthesis, njuthesis under the `xetex` profile; class census

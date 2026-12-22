@@ -1,0 +1,40 @@
+% witness: FIGURE_MODEL.md rules 8, 14, §3.3 (batch 3b, pictures): a picture is a sized thing; its share of the line is
+%          stated where its box is TeX's, else the float states nothing and is counted
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 171.116pt 0.496; F2 170.716pt 0.495; F3 87.36pt 0.253, 57.305pt 0.166; F4
+%          171.116pt, its 0.496 (its page positions are the last run's); F5 0pt; F6 142.464pt (the kern of `trim left`; drawn
+%          171.116pt); F7 38.598pt (`\sqrt` measures 8pt narrow in the engine); F8 92.024pt 0.267; F9 beside words
+% engines: rust MAIN1451 = no line and no share for F1-F8; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1451) -> GREEN (FRACFOLD)
+% preload: ar5iv.sty
+% requires: tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1">`
+% row:     has `<picture class="ltx_centering" height="118.66" panelwidth="0.496" width="236.77" xml:id="S0.F1.pic1">`
+% row:     has `<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F2">`
+% row:     has `panelwidth="0.495" stroke="none" unitlength="2.8pt" width="170.7pt" xml:id="S0.F2.pic1">`
+% row:     has `panelcols="2" panelcolumn="34.5" panelfill="0.419" panelline="1" xml:id="S0.F3">`
+% row:     has `panelwidth="0.253" width="120.88" xml:id="S0.F3.pic1">`
+% row:     has `panelwidth="0.166" width="79.29" xml:id="S0.F3.pic2">`
+% row:     has `<figure inlist="lof" xml:id="S0.F4">`
+% row:     has `<figure inlist="lof" xml:id="S0.F5">`
+% row:     has `<figure inlist="lof" xml:id="S0.F6">`
+% row:     has `<figure inlist="lof" xml:id="S0.F7">`
+% row:     has `<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F8">`
+% row:     has `<figure inlist="lof" xml:id="S0.F9">`
+% row:     count 5 `panelwidth=`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\centering\begin{tikzpicture}\draw (0,0) rectangle (6,3);\end{tikzpicture}\caption{A drawing.}\end{figure}
+\begin{figure}\setlength{\unitlength}{1mm}\begin{picture}(60,30)\put(0,0){\line(1,0){60}}\put(5,5){text $\sqrt{x}$}\end{picture}\caption{A declared size, whatever its text.}\end{figure}
+\begin{figure}\centering\tikz\draw[line width=2pt] (0,0) circle (1.5);\quad\tikz\draw (0,0) rectangle (2,1);\caption{A row.}\end{figure}
+\begin{figure}\begin{tikzpicture}[remember picture]\draw (0,0) rectangle (6,3);\end{tikzpicture}\caption{Page positions.}\end{figure}
+\begin{figure}\begin{tikzpicture}[overlay]\draw (0,0) rectangle (6,3);\end{tikzpicture}\caption{An overlay.}\end{figure}
+\begin{figure}\begin{tikzpicture}[trim left=1cm]\draw (0,0) rectangle (6,3);\end{tikzpicture}\caption{A trimmed box.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node[draw] {$\sqrt{x+y}$};\end{tikzpicture}\caption{A box its text sets.}\end{figure}
+\begin{figure}\begin{tikzpicture}\node {\includegraphics[width=3cm]{example-image-a}};\end{tikzpicture}\caption{An image in a node.}\end{figure}
+\begin{figure}See \begin{tikzpicture}\draw (0,0) rectangle (6,3);\end{tikzpicture}\caption{Beside words.}\end{figure}
+\end{document}

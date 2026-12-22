@@ -1,0 +1,22 @@
+% witness: 2412.12317 (batch 3b, FRACFOLD): a sub-file's line ends around its body were spaces beside it, so a drawing
+%          resized to half the line was 0.371 of it, not 0.5
+% oracle:  pdflatex 0 errors, "awb, a w b."; standalone.sty:1005-1010 `\ignorespaces` at the body's start and `\unskip`
+%          at its end, :1002 `\@ignoretrue` past it
+% engines: rust MAIN1451 = "a w b, a w b."; Perl 0.8.8 not run
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1451) -> GREEN (FRACFOLD)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">awb, a w b.</p>`
+\begin{filecontents*}{a_standalone_sub_file_adds_no_space_sub.tex}
+\documentclass{standalone}
+\begin{document}
+w
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{standalone}
+\begin{document}
+a\input{a_standalone_sub_file_adds_no_space_sub}b, a \input{a_standalone_sub_file_adds_no_space_sub} b.
+\end{document}

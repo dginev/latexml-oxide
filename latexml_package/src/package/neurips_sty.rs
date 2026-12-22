@@ -2,6 +2,8 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family neurips_2026.sty:95-96 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@sfdefault{phv}");
   RequirePackage!("geometry");
   RequirePackage!("lineno");
   // A copy of the style the paper edited to load the algorithm packages (2402.18905's neurips_2023.sty:1-2

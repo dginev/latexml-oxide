@@ -4,6 +4,8 @@
 use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family fourier.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{fut}");
   // fourier.sty:61 `\RequirePackage[noOTF]{fourier-orns}`: no binding, so a missing-file warning
   // and the ornaments undefined. Its raw file draws each ornament as a slot of the `futs` font,
   // which has no glyph map here (font.rs), so a raw load would print the slot characters ("1" for

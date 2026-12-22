@@ -1,0 +1,24 @@
+% witness: synthetic (batch 3b, FRACFOLD round 1's review): `\renewcommand\rmdefault{ptm}` in a group ends with it, so the
+%          Computer Modern after it states its shares again
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.3925; F2 0.3756; F3 0.3745
+% engines: rust FRACFOLDr1 = none stated; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLDr1) -> GREEN (FRACFOLD round 2)
+% preload: ar5iv.sty
+% requires: tikz.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" xml:id="S0.F1">`
+% row:     has `panelwidth="0.376" width="179.28" xml:id="S0.F2.pic1">`
+% row:     has `panelwidth="0.374" xml:id="S0.F3.g1"/>`
+% row:     count 2 `panelwidth=`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begingroup\renewcommand\rmdefault{ptm}\normalfont
+\begin{figure}\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}\caption{In the group.}\end{figure}
+\endgroup
+\begin{figure}\begin{tikzpicture}[x=1ex]\draw (0,0) rectangle (30,1);\end{tikzpicture}\caption{After it.}\end{figure}
+\begin{figure}\resizebox{30ex}{!}{\includegraphics[width=2cm]{example-image-a}}\caption{A box after it.}\end{figure}
+\end{document}

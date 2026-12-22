@@ -21,6 +21,15 @@ LoadDefinitions!({
   Let!("\\lx@save@@adjustbox", "\\@adjustbox");
   DefMacro!("\\@adjustbox", "\\ifcollectboxenv\\par\\fi\\lx@save@@adjustbox");
 
+  // A Gin key that adjustbox leaves to graphicx (adjustbox.sty:144) reaches no box here (row ADJBOXSIZE; Perl the same):
+  // the box it should size or turn states nothing (`\Gscale@@box`). The lengths of `max width=` & co. are read before
+  // the `\scalebox` they compute.
+  RawTeX!(r"\let\lx@save@adjustbox@\adjustbox@
+\def\adjustbox@{\def\KV@Gin@width##1{\lx@resize@unread}\let\KV@Gin@height\KV@Gin@width
+  \let\KV@Gin@totalheight\KV@Gin@width\let\KV@Gin@angle\KV@Gin@width\lx@save@adjustbox@}
+\let\lx@save@@minmaxsizebox\@minmaxsizebox
+\def\@minmaxsizebox{\lx@hold@length@reads\lx@save@@minmaxsizebox}");
+
   // Redefined so the frame contains \BOXCONTENT, rather than (attempted) \hskip overlap
   // \adjbox@@frame{setframecolor}{fboxrule}{fboxsep}{???}
   DefMacro!("\\adjbox@@frame{}{}{}{}",

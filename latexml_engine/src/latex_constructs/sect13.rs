@@ -228,6 +228,7 @@ pub(crate) fn load() -> Result<()> {
     // it; OXIDIZED_DESIGN_DIVERGENCES #1200).
     enter_horizontal => true,
     before_digest => {
+      begin_length_reads();
       // Perl: before_picture — Let \raisebox to \pic@raisebox
       Let!("\\raisebox", "\\pic@raisebox");
       // PiCTeX's `\beginpicture` takes `\put`, `\multiput`, `\frame` and `\linethickness` over, and its `\@picture`
@@ -272,8 +273,11 @@ pub(crate) fn load() -> Result<()> {
         "width"      => Stored::Dimension(pic_scale(x)?),
         "height"     => Stored::Dimension(pic_scale(y)?),
         "depth"      => Stored::Dimension(Dimension::new(0)),
-        "unitlength" => Stored::Dimension(Dimension::new(unitlength_sp()?))
+        "unitlength" => Stored::Dimension(Dimension::new(unitlength_sp()?)),
+        PICTURE_SIZE_DECLARED => true
       );
+      // (a `\unitlength` in em or ex of a font whose metrics are not ours)
+      map.insert(PICTURE_SIZE_DECLARED, Stored::Bool(lengths_read_exactly()));
       // Origin from OptionalPair — Perl: origin-x, origin-y, transform
       if let Some(d) = args[1].as_ref()
         && let DigestedData::RegisterValue(RegisterValue::Pair(p)) = d.data() {

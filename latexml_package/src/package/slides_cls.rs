@@ -2,6 +2,8 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!( {
   LoadPool!("LaTeX");
+  // The text family slides.cls:104-106 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{lcmss}\def\lx@dropped@sfdefault{lcmss}\def\lx@dropped@ttdefault{lcmtt}");
   //**********************************************************************
   // Option handling
   for option in [

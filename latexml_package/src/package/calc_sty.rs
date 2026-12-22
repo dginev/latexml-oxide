@@ -44,7 +44,11 @@ fn calc_assign(variable: ArgWrap, expression: Tokens, kind: &str) -> Result<()> 
     let (rtoken, params) = *dbox;
     if let Some(defn) = rtoken.to_register() {
       let stated = expression.clone();
+      let reads = inexact_length_reads();
       let (value, tail) = evaluate(kind, expression)?;
+      if kind != "Number" {
+        note_length_assigned(defn.get_cs().get_cs_name(), value.clone().value_of(), reads);
+      }
       // What a length's assignment states, for a float's width read through the register (the panel grid rule,
       // `note_setlength`).
       if kind != "Number" && params.is_empty() {
@@ -375,6 +379,9 @@ fn digest_measured_box(arg: Tokens) -> Result<Digested> {
   with_own_adjust_queue(|| {
     begin_mode("restricted_horizontal")?;
     let result = digest(arg);
+    if let Ok(measured) = &result {
+      note_box_measured(measured);
+    }
     end_mode("restricted_horizontal")?;
     result
   })
@@ -724,8 +731,11 @@ LoadDefinitions!({
       let (rtoken, params) = *dbox;
       if let Some(defn) = rtoken.to_register() {
         let old_value = defn.value_of(params.clone()).unwrap_or_default();
+        let reads = inexact_length_reads();
         let (delta, tail) = evaluate("Glue", arg)?;
-        defn.set_value(old_value.add(delta), None, params)?;
+        let sum = old_value.add(delta);
+        note_length_assigned(defn.get_cs().get_cs_name(), sum.clone().value_of(), reads);
+        defn.set_value(sum, None, params)?;
         unread_vec(tail);
       }
     }

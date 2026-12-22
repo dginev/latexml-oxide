@@ -34,14 +34,30 @@ pub fn scaled_properties(
   // truncated to sp by `multiply`, Number.pm:107-109): the size code reads only a Dimension, and a
   // rendered string made `\wd` sum the arguments as text (`\resizebox{1em}`
   // measured 49.7pt). The template renders it to the same attribute.
-  Ok(vec![
+  let mut properties = vec![
     ("width", Stored::Dimension(Dimension::new(sw as i64))),
     ("height", Stored::Dimension(Dimension::new(sh as i64))),
     ("depth", Stored::Dimension(Dimension::new(sd as i64))),
     ("xtranslate", Stored::from(dim_attr(xtranslate))),
     ("ytranslate", Stored::from(dim_attr(ytranslate))),
-  ])
+    // (scaled points, for a box of graphics that folds into their sizes: `fold_scaled_box`)
+    ("contentwidth", Stored::from(s!("{}", w as i64))),
+  ];
+  // (what of it is not TeX's: all of it, or the spaces of a font whose metrics are not the engine's)
+  if !lengths_read_exactly() {
+    properties.push(("inexact", Stored::from("content")));
+  } else if !text_metrics_known() {
+    properties.push(("inexact", Stored::from("glue")));
+  }
+  Ok(properties)
 }
+
+/// The state values a `\Gscale@@box` reads its sizes' exactness from (`RESIZED_UNKNOWN`): a size read of a length that
+/// is not TeX's, and an adjustbox key the binding drops (`\lx@resize@unread`).
+const RESIZE_INEXACT: &str = "lx@resize@inexact";
+const RESIZE_UNREAD: &str = "lx@resize@unread";
+/// What a box is resized to where that is not known.
+const RESIZED_UNKNOWN: &str = "?";
 
 /// One `Grot` key of `\\rotatebox[…]`, in the order given (`\\setkeys{Grot}`).
 #[derive(Clone, Debug)]
@@ -220,8 +236,9 @@ LoadDefinitions!({
   // quantities, which no text reader prints (a `\scalebox{0.75}{\Letter}` mark read "0.75🖂", 2606.29928, 2605.23320).
   // Every box here is `HBoxPlain`, set in an `\hbox` (`{{#3}}` at graphics.sty:448, 519; `{#n}` at :556, 563): an `&`
   // a macro re-reads in it ends no alignment cell around the box (1908.02166).
-  DefConstructor!("\\scalebox{GraphixFloat}[GraphixFloat] HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
+  DefConstructor!("\\scalebox{GraphixFloat}[GraphixFloat] HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate' _contentwidth='#contentwidth' _resizedto='#resizedto' _inexact='#inexact'>#3</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
+  before_digest => { begin_length_reads(); },
   properties => sub[args] {
     // (Perl's Float prints by `floatformat`: 3 → "3.0", 0.75 → "0.75")
     let xs = args[0].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
@@ -264,8 +281,9 @@ LoadDefinitions!({
   // redefined `\setlength` (OXIDIZED_DESIGN #325), with the box set, so that
   // `\width` etc. measure it (`\Gscale@box@dd` sets `\@tempboxa` first).
   DefConstructor!("\\Gscale@box@dd {TempboxaDimension}{TempboxaDimension} HBoxPlain",
-  "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#3</ltx:inline-block>",
+  "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate' _contentwidth='#contentwidth' _resizedto='#resizedto' _inexact='#inexact'>#3</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
+  before_digest => { begin_length_reads(); },
   after_digest => sub[whatsit] {
     let parse_pt = |a: Option<&Digested>| -> f64 {
       a.and_then(|x| x.to_attribute().trim_end_matches("pt").parse::<f64>().ok()).unwrap_or(0.0)
@@ -275,6 +293,7 @@ LoadDefinitions!({
     let scale = if denom != 0.0 { num / denom } else { 1.0 };
     whatsit.set_property("xscale", Stored::from(perl_g15(scale)));
     whatsit.set_property("yscale", Stored::from(perl_g15(scale)));
+    whatsit.set_property("resizedto", Stored::from(if lengths_read_exactly() { "!" } else { RESIZED_UNKNOWN }));
     if let Some(body) = whatsit.get_arg(3).cloned()
       && let Ok(props) = scaled_properties(body, scale, scale) {
         for (k, v) in props { whatsit.set_property(k, v); }
@@ -284,8 +303,9 @@ LoadDefinitions!({
   // \Gscale@box@dddd {xnum}{xdenom}{ynum}{ydenom}{body} — Perl L112-118.
   // Same idea, but separate xscale/yscale ratios.
   DefConstructor!("\\Gscale@box@dddd {TempboxaDimension}{TempboxaDimension}{TempboxaDimension}{TempboxaDimension} HBoxPlain",
-  "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#5</ltx:inline-block>",
+  "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate' _contentwidth='#contentwidth' _resizedto='#resizedto' _inexact='#inexact'>#5</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
+  before_digest => { begin_length_reads(); },
   after_digest => sub[whatsit] {
     let parse_pt = |a: Option<&Digested>| -> f64 {
       a.and_then(|x| x.to_attribute().trim_end_matches("pt").parse::<f64>().ok()).unwrap_or(0.0)
@@ -298,6 +318,7 @@ LoadDefinitions!({
     let yscale = if yd != 0.0 { yn / yd } else { 1.0 };
     whatsit.set_property("xscale", Stored::from(perl_g15(xscale)));
     whatsit.set_property("yscale", Stored::from(perl_g15(yscale)));
+    whatsit.set_property("resizedto", Stored::from(if lengths_read_exactly() { "!" } else { RESIZED_UNKNOWN }));
     if let Some(body) = whatsit.get_arg(5).cloned()
       && let Ok(props) = scaled_properties(body, xscale, yscale) {
         for (k, v) in props { whatsit.set_property(k, v); }
@@ -319,6 +340,7 @@ LoadDefinitions!({
       if let Some(tok) = next {
         unread_one(tok);
       }
+      let reads = inexact_length_reads();
       // graphics.sty:555-568 `\Gscale@box@dd`/`\Gscale@box@dddd` read the
       // lengths with `\setlength`, which calc redefines (calc.sty:86): with
       // calc loaded, `\resizebox{\width}{\ht\cut@boxi+\dp\cut@boxi}` is
@@ -332,6 +354,10 @@ LoadDefinitions!({
           _ => read_dimension()?,
         },
       };
+      if inexact_length_reads() != reads {
+        // (global: the lengths are read in a group of their own, after the box)
+        assign_value(RESIZE_INEXACT, true, Some(Scope::Global));
+      }
       // Return the raw sp value as tokens for lossless round-trip.
       // to_attribute() rounds to 1 decimal pt, losing precision in scale calculations.
       Ok(Tokenize!(TeXString::assembled(dim.value_of().to_string())))
@@ -410,12 +436,16 @@ LoadDefinitions!({
   // graphics.sty passes the flag `\height`/`\totalheight` on as a length evaluated inside `\@begin@tempboxa` (555-569):
   // read as a token, an author's own `\newcommand{\height}` never runs here (1603.09055, 2001.00783). Perl digests it,
   // so its star is never total.
-  DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension} HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate'>#4</ltx:inline-block>",
+  DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension} HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate' _contentwidth='#contentwidth' _resizedto='#resizedto' _inexact='#inexact'>#4</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
   // Perl L124: reversion => '\resizebox{#2}{#3}{#4}' so the `tex=`
   // attribute serializes back to the author-facing \resizebox shape
   // rather than the internal \Gscale@@box dispatcher + heighttype arg.
   reversion => "\\resizebox{#2}{#3}{#4}",
+  before_digest => {
+    begin_length_reads();
+    assign_value(RESIZE_INEXACT, false, Some(Scope::Global));
+  },
   after_digest => sub[whatsit] {
     let heighttype = whatsit.get_arg(1);
     let use_totalheight = heighttype
@@ -450,6 +480,16 @@ LoadDefinitions!({
       if th.is_some() && tw.is_none() { xscale = yscale; }
       whatsit.set_property("xscale", Stored::from(perl_g15(xscale)));
       whatsit.set_property("yscale", Stored::from(perl_g15(yscale)));
+      // (adjustbox's `width=`, `height=` and `angle=` reach no box: scale 1, neither size read)
+      let unread = tw.is_none() && th.is_none() && lookup_bool(RESIZE_UNREAD);
+      let inexact = lookup_bool(RESIZE_INEXACT);
+      assign_value(RESIZE_INEXACT, false, Some(Scope::Global));
+      let resized_to = match tw {
+        _ if unread || inexact => RESIZED_UNKNOWN.to_string(),
+        Some(width) => s!("{}", width as i64),
+        None => "!".to_string(),
+      };
+      whatsit.set_property("resizedto", Stored::from(resized_to));
       if let Ok(props) = scaled_properties(body, xscale, yscale) {
         for (k, v) in props {
           whatsit.set_property(k, v);
@@ -459,6 +499,14 @@ LoadDefinitions!({
   });
   // The width it states is a float panel's (the panel grid rule, `declare_panel_width`).
   declare_panel_width("\\Gscale@@box", 2, &[], &[]);
+
+  DefPrimitive!("\\lx@resize@unread", {
+    assign_value(RESIZE_UNREAD, true, Some(Scope::Local));
+  });
+  // (the lengths a scale is computed from before its box, adjustbox.sty:1106 `\@minmaxsizebox`)
+  DefPrimitive!("\\lx@hold@length@reads", {
+    hold_length_reads();
+  });
 
   // == Rotation ==
 

@@ -2,6 +2,8 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family mathpazo.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{ppl}");
   // Perl: mathpazo.sty.ltxml
   // mathpazo.sty:35 `slantedGreek`; the binding reads no other option (:33-37).
   DeclareOption!("slantedGreek", { AssignValue!("pazo_slanted_greek" => true); });

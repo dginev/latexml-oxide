@@ -120,6 +120,8 @@ yysep={,},notesep={, }}}
   }
   // RequirePackage('zi4');
   RequirePackage!("setspace");
+  // (acmart.cls's libertine and zi4 text families, for `text_metrics_known`)
+  RawTeX!(r"\def\lx@dropped@rmdefault{LinuxLibertineT-TLF}\def\lx@dropped@sfdefault{LinuxBiolinumT-TLF}\def\lx@dropped@ttdefault{zi4}");
   RequirePackage!("newtxmath");
   // RequirePackage('manyfoot');
   // RequirePackage('libertine');

@@ -6834,6 +6834,15 @@ const COLUMNSEP_BEFORE_STANDARD_CLASS: &str = "lx@columnsep@before@standard@clas
 /// and first the paper's registers (`declare_standard_class_paper`).
 pub fn declare_standard_class_page(class: &str) -> Result<()> {
   declare_standard_class_paper(class)?;
+  // (size10.clo and bk10.clo set the register's 550pt on letter paper)
+  let letter = Dimension!("11in").value_of();
+  if is_document_class(class)
+    && !lookup_bool("2.09_COMPATIBILITY")
+    && standard_class_ptsize(class) == 0
+    && lookup_dimension("\\paperheight").is_some_and(|h| h.value_of() == letter)
+  {
+    note_exact_register(pin!("\\textheight"), 550 * 65536);
+  }
   // article.cls:627 (report.cls, book.cls alike) `\setlength\columnsep{10\p@}`, which `\twocolumn` halves the text less,
   // also under a class that loads it (`\LoadClass[twocolumn]{article}`, extarticle); the separation before it stays
   // the one a two-column page kept at 345pt sets its rows by (`panel_page`).
@@ -7670,6 +7679,40 @@ fn stated_widths_relative(boxes: &[Digested], ours: [i64; 4], text_is_line: bool
     .all(|bx| note_stated_widths_in(bx, context, &mut notes).is_ok())
 }
 
+/// The whatsit properties of a picture whose box is TeX's (`picture_measured`): the size its source declares
+/// (`{picture}`, `{pspicture}`), or the bounding box of its drawing (pgf).
+pub const PICTURE_SIZE_DECLARED: &str = "picture_size_declared";
+pub const PICTURE_SIZE_DRAWN: &str = "picture_size_drawn";
+
+/// The state values of `begin_length_reads` and `hold_length_reads`.
+const LENGTH_READS_BEFORE: &str = "lx@length@reads@before";
+const LENGTH_READS_HELD: &str = "lx@length@reads@held";
+
+/// A construct's begin code (`before_digest`, in its group) counts the inexact lengths read before its arguments
+/// (`note_inexact_length_read`), or before the lengths a macro read for it (`hold_length_reads`).
+pub fn begin_length_reads() {
+  let reads = match lookup_value(LENGTH_READS_HELD) {
+    Some(Stored::Int(held)) => held,
+    _ => inexact_length_reads() as i64,
+  };
+  assign_value(LENGTH_READS_HELD, Stored::None, Some(Scope::Local));
+  assign_value(LENGTH_READS_BEFORE, Stored::Int(reads), Some(Scope::Local));
+}
+
+/// A macro that reads lengths for the next box it makes begins.
+pub fn hold_length_reads() {
+  assign_value(
+    LENGTH_READS_HELD,
+    Stored::Int(inexact_length_reads() as i64),
+    Some(Scope::Local),
+  );
+}
+
+/// Whether every length the construct in progress has read (`begin_length_reads`) is TeX's.
+pub fn lengths_read_exactly() -> bool {
+  lookup_int(LENGTH_READS_BEFORE) == inexact_length_reads() as i64
+}
+
 /// The whatsit property of a graphic sized by a length whose tokens no source states (`note_panel_size_unstated`).
 const PANEL_SIZE_UNSTATED: &str = "panel_size_unstated";
 
@@ -8469,6 +8512,61 @@ fn is_glue(bx: &Digested) -> bool {
   match bx.data() {
     DigestedData::TBox(b) => glue(&*b.borrow()),
     DigestedData::Whatsit(w) => glue(&*w.borrow()),
+    _ => false,
+  }
+}
+
+/// Whether a box sets glue of any width, its lists and `\hbox`es opened (not a space of a picture's `\nullfont`): a pgf
+/// node's, whose spaces and `\hspace` leave no trace in its picture and are not all TeX's (pgf drops the last, `\unskip`).
+pub fn sets_glue(bx: &Digested) -> bool {
+  match bx.data() {
+    DigestedData::List(_) => bx.unlist().iter().any(sets_glue),
+    DigestedData::Whatsit(w) if w.borrow().get_definition().get_cs_name() == "\\hbox" => {
+      w.borrow().get_arg(2).is_some_and(sets_glue)
+    },
+    _ => {
+      is_glue(bx) && !matches!(bx.get_width(None), Ok(Some(width)) if width.clone().value_of() == 0)
+    },
+  }
+}
+
+/// The size of `bx` is read (`\wd`, `\settowidth`, calc's `\widthof`): no length of TeX's where it sets text in a font
+/// whose metrics the engine has not (`text_metrics_known`).
+pub fn note_box_measured(bx: &Digested) {
+  if text_metrics_known() {
+    return;
+  }
+  // (an image says that its sizer measured it, `IMAGE_SIZED`, once that has run)
+  if bx.get_width(None).is_ok() && sets_text(bx) {
+    note_inexact_length_read();
+  }
+}
+
+/// Whether a box's width is that of characters or spaces: not of a glue of a stated length, a box of a stated width
+/// (`\hbox to`, `\parbox`; a `\scalebox`'s is computed), nor of an image or picture whose size is known.
+fn sets_text(bx: &Digested) -> bool {
+  match bx.data() {
+    DigestedData::List(_) => bx.unlist().iter().any(sets_text),
+    DigestedData::TBox(b) => {
+      let b = b.borrow();
+      !b.get_property_bool("isSkip") && b.get_string().is_ok_and(|text| !text.is_empty())
+    },
+    DigestedData::Whatsit(w) => {
+      let w = w.borrow();
+      let stated = w.has_property("width") && !w.has_property("xscale");
+      let measured = [
+        util::image::IMAGE_SIZED,
+        PICTURE_SIZE_DECLARED,
+        PICTURE_SIZE_DRAWN,
+      ];
+      !stated
+        && !measured.iter().any(|property| w.get_property_bool(property))
+        // (its content: the last argument, after a scale, an angle, a colour)
+        && match w.get_body() {
+          Ok(Some(body)) => sets_text(&body),
+          _ => w.get_args().last().is_some_and(|content| content.as_ref().is_some_and(sets_text)),
+        }
+    },
     _ => false,
   }
 }
@@ -9718,7 +9816,8 @@ fn annotate_float_line(
     // (a float of text or tabulars alone is not sized: today's row widths, FIGURE_MODEL.md §3.3, rule 7)
     return Ok(());
   }
-  // (an absolute width on TeX's page is exact where every sized thing's box is TeX's: no picture, no `\epsfbox`)
+  // (an absolute width on TeX's page is exact where every sized thing's box is TeX's: no `\epsfbox`, a picture where
+  // `picture_measured`)
   let exact = (layout.relative && sized.all_stated || layout.absolute && sized.measured)
     && (!wrap || layout.own_line);
   if let Some(column) = layout.column.filter(|c| *c > 0.0)
@@ -9746,6 +9845,7 @@ fn annotate_float_line(
     real:     layout.real,
     column:   layout.column.unwrap_or(0.0),
     relative: layout.relative && sized.all_stated,
+    absolute: layout.absolute && sized.measured,
   });
   if line_box.is_none() {
     withhold_panel_fractions(node);
@@ -9759,7 +9859,8 @@ fn annotate_float_line(
   }
   let mut withheld = 0;
   let hsize = float_width_of(document.get_node_box(node).as_ref());
-  annotate_sized_things(document, node, line_box, hsize, &mut withheld)?;
+  let folds = scaled_boxes_fold(document, node, line_box);
+  annotate_sized_things(document, node, line_box, hsize, folds, &mut withheld)?;
   if withheld > 0 {
     let count = lookup_int(PANEL_WITHHELD_COUNT);
     assign_value(
@@ -9799,17 +9900,21 @@ struct LineBox {
   column:   f64,
   /// whether its widths are a relative chain (else TeX's page states them, `graphic_unsized`)
   relative: bool,
+  /// whether it is TeX's page's, where an absolute length (a glue, a height) has a share too
+  absolute: bool,
 }
 
 /// Each sized thing of an outermost float (FIGURE_MODEL.md §3.3, rules 2, 9, 11, 14; OXIDIZED_DESIGN_DIVERGENCES
-/// #1190) states `panelwidth`, its width over its line box's line, where `line_box` is exact; else, or a picture, what
-/// a transform sets, a width of 0: nothing, counted in `withheld`. A caption's graphic or one in running text is inline
-/// (rule 11): no sized thing, never counted. `hsize` is the enclosing float's.
+/// #1190) states `panelwidth`, its width over its line box's line, where `line_box` is exact; else, or a picture not
+/// `picture_measured`, what a transform sets, a width of 0: nothing, counted in `withheld`. A caption's graphic or one
+/// in running text is inline (rule 11): no sized thing, never counted. `hsize` is the enclosing float's; `folds` whether
+/// its scaled boxes fold (`scaled_boxes_fold`).
 fn annotate_sized_things(
   document: &mut Document,
   node: &Node,
   line_box: Option<LineBox>,
   hsize: f64,
+  folds: bool,
   withheld: &mut usize,
 ) -> Result<()> {
   #[derive(PartialEq)]
@@ -9831,65 +9936,71 @@ fn annotate_sized_things(
       _ => Kind::Other,
     });
     let boxed = box_panel_width(&child).is_some();
-    // (a scaled, resized or rotated box of sized things: its content's widths are not its own, the fold is batch 3b's;
-    // one of a tabular or text keeps today's, §3.3)
+    // (a scaled or resized box of graphics and pictures alone folds into their sizes; any other of sized things, whose
+    // widths are not the line's, states nothing; one of a tabular or text keeps today's, §3.3)
     let transformed =
       matches!(kind, Kind::Other | Kind::Tabular | Kind::Float) && is_transformed(&child);
     if transformed && !sized_things(document, &child).any {
       continue;
     }
-    if transformed && !boxed {
+    let folded = transformed
+      && folds
+      && match line_box {
+        Some(line_box) => fold_scaled_box(document, &child, &line_box)?,
+        None => false,
+      };
+    if folded && !boxed {
+      continue;
+    }
+    if transformed && !folded && !boxed {
       withhold_panel_fractions(&child);
-      if is_figure_panel(&child) {
+      // (a `\resizebox` of graphics and pictures states its width whatever they measure: its share stands alone)
+      let stated = line_box
+        .filter(|b| b.line > 0.0 && !in_running_text(&child))
+        .and_then(|b| {
+          let scaled = ScaledBox::of(document, &child).filter(|s| s.stated().is_some())?;
+          Some(scaled.width(document, &child, &b)? / b.line)
+        });
+      if let Some(width) = stated {
+        document.set_attribute(&mut child, "panelwidth", &panel_fraction(width))?;
+      } else if is_figure_panel(&child) {
         *withheld += 1;
         if let Some(mut owner) = child.get_parent() {
           owner.remove_attribute("panelfill").ok();
         }
       }
-      annotate_sized_things(document, &child, None, hsize, withheld)?;
+      annotate_sized_things(document, &child, None, hsize, folds, withheld)?;
       continue;
     }
     // (a minipage or `\parbox` whose only content is a transform is one element with it, `insert_block`: TeX's box is
     // its declared width whatever it holds, so it states that; only what the transform holds is withheld)
-    if transformed {
+    if transformed && !folded {
       for inner in child.get_child_elements() {
         withhold_panel_fractions(&inner);
       }
     }
-    if kind == Kind::Picture {
-      child.remove_attribute("panelwidth").ok();
-      *withheld += 1;
-      continue;
-    }
     let thing = match kind {
       Kind::Inline | Kind::Other | Kind::Tabular => boxed,
-      Kind::Picture => true,
-      Kind::Graphic => !in_running_text(&child),
+      Kind::Graphic | Kind::Picture => !in_running_text(&child),
       Kind::Float => {
         boxed || panel_width_is_stated(document, &child, panel_width(document, &child), hsize)
       },
     };
-    if kind == Kind::Inline || kind == Kind::Graphic && !thing {
+    if kind == Kind::Inline || matches!(kind, Kind::Graphic | Kind::Picture) && !thing {
       continue;
     }
     if thing && child.get_attribute("panelwidth").is_none() {
-      let width = line_box.and_then(|b| {
-        let delta = if b.real {
-          panel_width_delta(document, &child)
-        } else {
-          0.0
-        };
-        let width = (panel_width(document, &child) + delta) * graphic_rounding(document, &child);
-        let sized = b.relative || !graphic_unsized(document, &child);
-        (sized && width > 0.0 && b.line > 0.0).then_some(width / b.line)
-      });
+      let width = line_box
+        .filter(|b| b.line > 0.0)
+        .and_then(|b| Some(sized_thing_width(document, &child, &b)? / b.line));
       match width {
         Some(width) => document.set_attribute(&mut child, "panelwidth", &panel_fraction(width))?,
         None => *withheld += 1,
       }
     }
-    // (a table's cells are inline; a sub-float owning a flex row is the line box of what it holds)
-    if kind == Kind::Tabular {
+    // (a table's cells are inline, a picture's content is its drawing's; a sub-float owning a flex row is the line box
+    // of what it holds)
+    if folded || matches!(kind, Kind::Tabular | Kind::Picture) {
       continue;
     }
     let owner = kind == Kind::Float && owns_a_flex_row(&child);
@@ -9897,7 +10008,7 @@ fn annotate_sized_things(
       (None, hsize)
     } else if kind == Kind::Float {
       let inner = if owner {
-        line_box.and_then(|b| sub_float_line(document, &child, b.column, b.relative))
+        line_box.and_then(|b| sub_float_line(document, &child, b))
       } else {
         line_box
       };
@@ -9908,7 +10019,7 @@ fn annotate_sized_things(
     } else {
       (line_box, hsize)
     };
-    annotate_sized_things(document, &child, inner, inner_hsize, withheld)?;
+    annotate_sized_things(document, &child, inner, inner_hsize, folds, withheld)?;
     // (its fill from the widths its panels now state)
     if owner && let Some(inner) = inner {
       complete_row_owner(document, &mut child, inner)?;
@@ -9923,6 +10034,445 @@ fn is_transformed(node: &Node) -> bool {
   ["xscale", "yscale", "angle"]
     .iter()
     .any(|name| node.has_attribute(name))
+}
+
+/// The width (scaled points) TeX sets a sized thing at, against the line `b`: its box's, plus what the real geometry adds,
+/// less its image's pixel rounding. `None` where it is not known exactly (`graphic_unsized`, `picture_measured`).
+fn sized_thing_width(document: &Document, node: &Node, b: &LineBox) -> Option<f64> {
+  let delta = if b.real {
+    panel_width_delta(document, node)
+  } else {
+    0.0
+  };
+  let width = (panel_width(document, node) + delta) * graphic_rounding(document, node);
+  let sized = if document::get_node_qname(node) == pin!("ltx:picture") {
+    picture_measured(document, node)
+  } else {
+    b.relative || !graphic_unsized(document, node)
+  };
+  (sized && width > 0.0).then_some(width)
+}
+
+/// The internal attributes of a box graphics.sty scales: its content's width (scaled points), and the width a
+/// `\resizebox` states, `!` where a height or a ratio of lengths sets the scale, `?` where what sets it is not known.
+const SCALED_CONTENT_ATTRIBUTE: &str = "_contentwidth";
+const RESIZED_TO_ATTRIBUTE: &str = "_resizedto";
+/// What of the content's width is not TeX's (`note_inexact_length_read`): `content`, or its `glue` alone.
+const INEXACT_ATTRIBUTE: &str = "_inexact";
+
+/// How far apart, relative, a box's two scales may be to be one: past it (`\resizebox{4cm}{2cm}`) no one size states it.
+const FOLD_ASPECT_TOLERANCE: f64 = 0.005;
+
+/// A `\scalebox`, `\resizebox` or `\Gscale@@box` of graphics, pictures and glue alone (FIGURE_MODEL.md §3.3, R11).
+struct ScaledBox {
+  scale:   f64,
+  /// its content's width as the engine measured it (scaled points)
+  content: f64,
+  resized: Option<String>,
+  inexact: Option<String>,
+  /// its graphics and pictures, and the scaled boxes in it
+  things:  Vec<Node>,
+}
+
+impl ScaledBox {
+  fn of(document: &Document, node: &Node) -> Option<Self> {
+    let number = |name: &str| node.get_attribute(name)?.parse::<f64>().ok();
+    let (scale, yscale) = (number("xscale")?, number("yscale")?);
+    let content = number(SCALED_CONTENT_ATTRIBUTE)?;
+    let one_scale = scale > 0.0 && (scale - yscale).abs() <= FOLD_ASPECT_TOLERANCE * scale;
+    let mut things = Vec::new();
+    if !one_scale
+      || content <= 0.0
+      || node.has_attribute("angle")
+      || !foldable_content(document, node, &mut things)
+    {
+      return None;
+    }
+    // (a drawn `{picture}` beside another is on an overlay's line, whose svgs get no `viewBox`, latexml_post svg.rs)
+    let drawn = |thing: &Node| {
+      document::get_node_qname(thing) == pin!("ltx:picture") && picture_svg(thing).is_none()
+    };
+    if things.is_empty() || things.len() > 1 && things.iter().any(drawn) {
+      return None;
+    }
+    let resized = node.get_attribute(RESIZED_TO_ATTRIBUTE);
+    Some(ScaledBox {
+      scale,
+      content,
+      resized,
+      inexact: node.get_attribute(INEXACT_ATTRIBUTE),
+      things,
+    })
+  }
+
+  /// The width a `\resizebox` states.
+  fn stated(&self) -> Option<f64> { self.resized.as_ref()?.parse::<f64>().ok() }
+
+  /// What its content's width is beside its things': glue.
+  fn glue(&self, document: &Document) -> f64 {
+    let things: f64 = self.things.iter().map(|t| panel_width(document, t)).sum();
+    let glue = self.content - things;
+    if glue.abs() <= 1e-4 * self.content {
+      0.0
+    } else {
+      glue
+    }
+  }
+
+  /// Whether its content is one thing and nothing else: as wide as the box.
+  fn holds_one(&self, document: &Document) -> bool {
+    self.things.len() == 1 && self.glue(document) == 0.0
+  }
+
+  /// The width (scaled points) TeX sets its content at, unscaled, where every part's is known.
+  fn content_width(&self, document: &Document, b: &LineBox) -> Option<f64> {
+    let glue = self.glue(document);
+    let known = match self.inexact.as_deref() {
+      None => true,
+      Some("glue") => glue == 0.0,
+      Some(_) => false,
+    };
+    if !known || glue != 0.0 && !b.absolute {
+      return None;
+    }
+    self.things.iter().try_fold(glue, |sum, thing| {
+      Some(sum + Self::thing_width(document, thing, b)?)
+    })
+  }
+
+  fn thing_width(document: &Document, thing: &Node, b: &LineBox) -> Option<f64> {
+    if is_transformed(thing) {
+      Self::of(document, thing)?.width(document, thing, b)
+    } else if graphic_unsized(document, thing) {
+      // (its box is a placeholder on a relative line too: 1203.5125 S4.F3 stated 0.041 for about 0.34)
+      None
+    } else {
+      sized_thing_width(document, thing, b)
+    }
+  }
+
+  /// The width (scaled points) TeX sets the box itself at.
+  fn width(&self, document: &Document, node: &Node, b: &LineBox) -> Option<f64> {
+    if let Some(stated) = self.stated() {
+      // (a minipage that took the box's place, `insert_block`, carries its own delta, not the box's: 0 on TeX's page)
+      return match box_panel_width(node) {
+        _ if !b.real => Some(stated),
+        None => Some(stated + panel_width_delta(document, node)),
+        Some(_) if b.absolute => Some(stated),
+        Some(_) => None,
+      };
+    }
+    match self.resized.as_deref() {
+      Some("!") if b.absolute => {},
+      None => {},
+      Some(_) => return None,
+    }
+    Some(self.content_width(document, b)? * self.scale)
+  }
+
+  /// Each box and thing in it with the width (scaled points) it is set at and the scale it is set by, the box itself
+  /// `width` wide.
+  fn fold(
+    self,
+    document: &Document,
+    node: &Node,
+    b: &LineBox,
+    width: f64,
+    scale: f64,
+    folded: &mut Vec<(Node, f64, f64)>,
+  ) -> Option<()> {
+    folded.push((node.clone(), width, scale));
+    let scale = scale * self.scale;
+    let content = if self.holds_one(document) {
+      None
+    } else {
+      Some(self.content_width(document, b).filter(|w| *w > 0.0)?)
+    };
+    for thing in &self.things {
+      let set = match content {
+        Some(content) => Self::thing_width(document, thing, b)? * width / content,
+        None => width,
+      };
+      if is_transformed(thing) {
+        Self::of(document, thing)?.fold(document, thing, b, set, scale, folded)?;
+      } else {
+        folded.push((thing.clone(), set, scale));
+      }
+    }
+    Some(())
+  }
+}
+
+/// Whether a box holds only graphics whose size its options state, pictures that scale (an svg with a `viewBox`), boxes
+/// that fold and white space, in bare wrappers at most: `things`. Not a frame, a rule, a declared box, a line break.
+fn foldable_content(document: &Document, node: &Node, things: &mut Vec<Node>) -> bool {
+  node.get_child_nodes().iter().all(|n| match n.get_type() {
+    Some(NodeType::TextNode) => n.get_content().trim().is_empty(),
+    Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| {
+      let thing = match q {
+        "ltx:graphics" => {
+          let options = n.get_attribute("options").unwrap_or_default();
+          util::image::graphicx_options_sized(&options)
+            && !["xscale", "yscale"].iter().any(|key| options.contains(key))
+        },
+        "ltx:picture" => match picture_svg(n) {
+          Some(svg) => svg.has_attribute("viewBox"),
+          None => ["width", "height"].iter().all(|name| {
+            n.get_attribute(name)
+              .and_then(|v| Dimension::spec_to_f64(&v).ok())
+              .is_some_and(|v| v >= 65536.0)
+          }),
+        },
+        "ltx:inline-block" if is_transformed(n) => {
+          box_panel_width(n).is_none() && ScaledBox::of(document, n).is_some()
+        },
+        "ltx:text" | "ltx:p" | "ltx:inline-block" | "ltx:block" => {
+          return is_bare_wrapper(n) && foldable_content(document, n, things);
+        },
+        _ => false,
+      };
+      if thing {
+        things.push(n.clone());
+      }
+      thing
+    }),
+    _ => true,
+  })
+}
+
+/// An element that adds nothing to its content's size: no attribute but its id, its font and its alignment.
+fn is_bare_wrapper(node: &Node) -> bool {
+  !is_transformed(node)
+    && node
+      .get_attributes()
+      .iter()
+      .all(|(name, value)| match name.as_str() {
+        "id" | "xml:id" | "font" | "fontsize" | "color" => true,
+        "class" => value.split_whitespace().all(|c| c == "ltx_centering"),
+        name => name.starts_with('_'),
+      })
+}
+
+/// The `svg:svg` a picture's driver drew (pgf, xy); none where the post-processor draws it (`{picture}`).
+fn picture_svg(picture: &Node) -> Option<Node> {
+  let svg = |n: &Node| document::get_node_qname(n) == pin!("svg:svg");
+  picture.get_child_elements().into_iter().find(svg)
+}
+
+/// Whether a scaled box states a width, so its share is the line's whatever the things in it measure.
+fn resized_thing(document: &Document, node: &Node) -> bool {
+  is_transformed(node)
+    && ScaledBox::of(document, node).is_some_and(|b| {
+      b.stated().is_some()
+        || b.resized.is_none() && b.holds_one(document) && resized_thing(document, &b.things[0])
+    })
+}
+
+/// Whether the scaled boxes of graphics and pictures of a float all fold, else none does: a stylesheet that sets no
+/// transform on a panel (ar5iv.css) would show the one folded at its size beside the others unscaled (1802.10107 F4,
+/// 2608.22544 F11). A box of a tabular or text, or turned, is none of them.
+fn scaled_boxes_fold(document: &Document, node: &Node, line_box: Option<LineBox>) -> bool {
+  node.get_child_elements().iter().all(|child| {
+    let (float, leaf) = with(document::get_node_qname(child), |q| {
+      (
+        PANEL_FLOATS.contains(&q),
+        matches!(
+          q,
+          "ltx:caption" | "ltx:toccaption" | "ltx:tabular" | "ltx:picture" | "ltx:graphics"
+        ),
+      )
+    });
+    if leaf {
+      true
+    } else if is_transformed(child) {
+      child.has_attribute("angle")
+        || !sized_things(document, child).any
+        || line_box.is_some_and(|b| fold_plan(document, child, &b).is_some())
+    } else if float && owns_a_flex_row(child) {
+      let inner = line_box.and_then(|b| sub_float_line(document, child, b));
+      scaled_boxes_fold(document, child, inner)
+    } else {
+      scaled_boxes_fold(document, child, line_box)
+    }
+  })
+}
+
+/// Each box and thing of a scaled box that folds (`ScaledBox::fold`); none where a width is not exact, or in running
+/// text.
+fn fold_plan(document: &Document, node: &Node, b: &LineBox) -> Option<Vec<(Node, f64, f64)>> {
+  let holder = with(document::get_node_qname(node), |q| {
+    q == "ltx:tabular" || PANEL_FLOATS.contains(&q)
+  });
+  if holder || b.line <= 0.0 || in_running_text(node) {
+    return None;
+  }
+  let scaled = ScaledBox::of(document, node)?;
+  let width = scaled.width(document, node, b)?;
+  let mut folded = Vec::new();
+  scaled.fold(document, node, b, width, 1.0, &mut folded)?;
+  folded
+    .iter()
+    .all(|(_, width, _)| *width > 0.0)
+    .then_some(folded)
+}
+
+/// A scaled box of graphics and pictures alone folds (FIGURE_MODEL.md §3.3, R11; 2602.19755, 2606.20056): it loses its
+/// transform, it and each thing in it state `panelwidth`, and the things' sizes carry every enclosing scale. A box of
+/// one thing gives it its place, as an unscaled one has it (`unwrap_folded_box`). False, nothing changed, where it has
+/// no `fold_plan`.
+fn fold_scaled_box(document: &mut Document, node: &Node, b: &LineBox) -> Result<bool> {
+  let Some(folded) = fold_plan(document, node, b) else {
+    return Ok(false);
+  };
+  let mut boxes = Vec::new();
+  for (mut thing, width, scale) in folded {
+    if is_transformed(&thing) {
+      let declared = box_panel_width(&thing).is_some();
+      for name in [
+        "xscale",
+        "yscale",
+        "xtranslate",
+        "ytranslate",
+        "height",
+        "depth",
+        SCALED_CONTENT_ATTRIBUTE,
+        RESIZED_TO_ATTRIBUTE,
+        INEXACT_ATTRIBUTE,
+      ] {
+        thing.remove_attribute(name).ok();
+      }
+      // (a minipage that took the box's place keeps its own width, and states that)
+      if declared {
+        continue;
+      }
+      thing.remove_attribute("width").ok();
+      boxes.push(thing.clone());
+    } else {
+      scale_thing(document, &mut thing, scale)?;
+    }
+    document.set_attribute(&mut thing, "panelwidth", &panel_fraction(width / b.line))?;
+  }
+  while let Some(inner) = boxes.pop() {
+    unwrap_folded_box(document, inner)?;
+  }
+  Ok(true)
+}
+
+/// A folded box that adds nothing to the one graphic or picture in it is replaced by it, its classes (`ltx_figure_panel`,
+/// `ltx_centering`) and alignment the thing's: the markup of an unscaled panel, which the stylesheets centre and size.
+fn unwrap_folded_box(document: &mut Document, node: Node) -> Result<()> {
+  fn sole_thing(node: &Node) -> Option<Node> {
+    let bare = node.get_attributes().keys().all(|name| {
+      matches!(
+        name.as_str(),
+        "id" | "xml:id" | "class" | "align" | "panelwidth"
+      ) || name.starts_with('_')
+    });
+    let mut elements = node.get_child_elements();
+    let child = elements.pop().filter(|_| bare && elements.is_empty())?;
+    with(document::get_node_qname(&child), |q| match q {
+      "ltx:graphics" | "ltx:picture" => Some(child.clone()),
+      _ => sole_thing(&child),
+    })
+  }
+  let Some(mut thing) = sole_thing(&node) else {
+    return Ok(());
+  };
+  if let Some(classes) = node.get_attribute("class") {
+    document.add_class(&mut thing, &classes)?;
+  }
+  if node.get_attribute("align").as_deref() == Some("center") {
+    document.add_class(&mut thing, "ltx_centering")?;
+  }
+  if let Some(id) = node.get_attribute_ns("id", XML_NS) {
+    document.unrecord_id(&id);
+  }
+  document.replace_node(node, vec![thing])
+}
+
+/// Write a scale into a graphic's or picture's own size: the graphicx keys and natural size of an image, the size of an
+/// svg (its `viewBox` scales the drawing and its text), a drawn `{picture}`'s `imagewidth`/`imageheight` (CSS px).
+fn scale_thing(document: &mut Document, thing: &mut Node, scale: f64) -> Result<()> {
+  if document::get_node_qname(thing) == pin!("ltx:graphics") {
+    let options =
+      scale_graphicx_options(&thing.get_attribute("options").unwrap_or_default(), scale);
+    document.set_attribute(thing, "options", &options)?;
+    if let Some(style) = thing.get_attribute("cssstyle") {
+      document.set_attribute(thing, "cssstyle", &scale_style(&style, scale))?;
+    }
+  } else if let Some(mut svg) = picture_svg(thing) {
+    for name in ["width", "height"] {
+      if let Some(length) = svg.get_attribute(name) {
+        svg.set_attribute(name, &scale_length(&length, scale))?;
+      }
+    }
+    // (the drawing keeps its shape where the page is narrower than it)
+    let style = scale_style(&svg.get_attribute("style").unwrap_or_default(), scale);
+    let sep = if style.is_empty() || style.ends_with(';') {
+      ""
+    } else {
+      ";"
+    };
+    svg.set_attribute("style", &s!("{style}{sep}max-width:100%;height:auto"))?;
+  } else {
+    for (name, image) in [("width", "imagewidth"), ("height", "imageheight")] {
+      let points =
+        Dimension::spec_to_f64(&thing.get_attribute(name).unwrap_or_default())? / 65536.0;
+      let px = (points * scale * 96.0 / 72.27).round().max(1.0);
+      document.set_attribute(thing, image, &s!("{px}"))?;
+    }
+  }
+  Ok(())
+}
+
+/// A graphic's `options` with its size scaled: each size key it has, or a `scale` of its own.
+fn scale_graphicx_options(options: &str, scale: f64) -> String {
+  let mut sized = false;
+  let mut scaled: Vec<String> = options
+    .split(',')
+    .filter(|option| !option.trim().is_empty())
+    .map(|option| match option.split_once('=') {
+      Some((key, value)) if matches!(key.trim(), "width" | "height" | "totalheight" | "scale") => {
+        sized = true;
+        s!("{}={}", key.trim(), scale_length(value, scale))
+      },
+      _ => option.to_string(),
+    })
+    .collect();
+  if !sized {
+    scaled.push(s!("scale={}", scale_length("1", scale)));
+  }
+  scaled.join(",")
+}
+
+/// A style's `width`, `height` and baseline shift, scaled.
+fn scale_style(style: &str, scale: f64) -> String {
+  style
+    .split(';')
+    .map(|declaration| match declaration.split_once(':') {
+      Some((name, value)) if matches!(name.trim(), "width" | "height" | "vertical-align") => {
+        s!("{name}:{}", scale_length(value, scale))
+      },
+      _ => declaration.to_string(),
+    })
+    .collect::<Vec<_>>()
+    .join(";")
+}
+
+/// A length scaled, its unit kept; a value that starts with no number as it is.
+fn scale_length(length: &str, scale: f64) -> String {
+  let length = length.trim();
+  let unit = length
+    .find(|c: char| !matches!(c, '0'..='9' | '.' | '-' | '+'))
+    .unwrap_or(length.len());
+  match length[..unit].parse::<f64>() {
+    Ok(number) => {
+      let fixed = format!("{:.4}", number * scale);
+      let fixed = fixed.trim_end_matches('0').trim_end_matches('.');
+      s!("{fixed}{}", &length[unit..])
+    },
+    Err(_) => length.to_string(),
+  }
 }
 
 /// A float the HTML sets as a flex figure: two or more of its panels (`panel_rows`), its rows' line box.
@@ -9956,12 +10506,7 @@ fn complete_row_owner(document: &mut Document, node: &mut Node, line_box: LineBo
 
 /// A sub-float's line as `arrange_panels` set its rows against it, where those widths are the real geometry's
 /// (`PanelLayout::evaluated`).
-fn sub_float_line(
-  document: &Document,
-  node: &Node,
-  column: f64,
-  relative: bool,
-) -> Option<LineBox> {
+fn sub_float_line(document: &Document, node: &Node, outer: LineBox) -> Option<LineBox> {
   let whatsit = document.get_node_box(node);
   let whatsit = whatsit.as_ref();
   let real_line = panel_line_of(whatsit);
@@ -9974,8 +10519,7 @@ fn sub_float_line(
   Some(LineBox {
     line,
     real: real_line.is_some(),
-    column,
-    relative,
+    ..outer
   })
 }
 
@@ -10006,13 +10550,14 @@ fn in_running_text(node: &Node) -> bool {
 }
 
 /// Words or math in an element's running text: a text node not blank, an `ltx:Math`, a reference or a citation, outside
-/// a box of a declared width, a float, a table, a caption (each a text of its own) and a phantom (no text printed).
+/// a box of a declared width, a float, a table, a picture, a caption (each a text of its own) and a phantom (no text
+/// printed).
 fn holds_words(node: &Node) -> bool {
   node.get_child_nodes().iter().any(|n| match n.get_type() {
     Some(NodeType::TextNode) => !n.get_content().trim().is_empty(),
     Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| match q {
       "ltx:Math" | "ltx:ref" | "ltx:cite" | "ltx:bibref" => true,
-      "ltx:tabular" | "ltx:caption" | "ltx:toccaption" => false,
+      "ltx:tabular" | "ltx:picture" | "ltx:caption" | "ltx:toccaption" => false,
       q if PANEL_FLOATS.contains(&q) => false,
       _ => {
         let phantom = n
@@ -10053,7 +10598,7 @@ pub(crate) fn report_inexact_panel_lines() {
 struct SizedThings {
   any:        bool,
   all_stated: bool,
-  /// whether every one's box is TeX's size: an image sizer's graphic (`graphic_unsized`), no picture
+  /// whether every one's box is TeX's size: an image sizer's graphic (`graphic_unsized`), a picture `picture_measured`
   measured:   bool,
 }
 
@@ -10067,7 +10612,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
     |sized, child| {
       let inner = with(document::get_node_qname(child), |q| match q {
         // (one in running text is inline: no sized thing, rule 11)
-        "ltx:graphics" if in_running_text(child) => SizedThings {
+        "ltx:graphics" | "ltx:picture" if in_running_text(child) => SizedThings {
           any:        false,
           all_stated: true,
           measured:   true,
@@ -10087,7 +10632,7 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
         "ltx:picture" => SizedThings {
           any:        true,
           all_stated: false,
-          measured:   false,
+          measured:   picture_measured(document, child),
         },
         "ltx:caption" | "ltx:toccaption" => SizedThings {
           any:        false,
@@ -10104,7 +10649,19 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
             measured:   true,
           }
         },
-        _ => sized_things(document, child),
+        _ => {
+          let inner = sized_things(document, child);
+          // (`\resizebox{0.5\linewidth}{!}{…}` of one thing states its width, whatever its own)
+          if inner.any && resized_thing(document, child) {
+            SizedThings {
+              any:        true,
+              all_stated: true,
+              measured:   true,
+            }
+          } else {
+            inner
+          }
+        },
       });
       SizedThings {
         any:        sized.any || inner.any,
@@ -10122,6 +10679,31 @@ fn graphic_unsized(document: &Document, panel: &Node) -> bool {
     && document
       .get_node_box(panel)
       .is_none_or(|b| !b.get_property_bool(util::image::IMAGE_SIZED))
+}
+
+/// Whether a picture's box is TeX's: the size its source declares, or its drawing's where no text could move the
+/// bounding box, since our text widths are not all TeX's (a `\textit{…}` node is 0.75pt narrow, `$\sqrt{x+y}$` 8pt). Not
+/// a zero size, an overlay, a `remember picture`, a trimmed or an xy picture (FIGURE_MODEL.md §3.3).
+fn picture_measured(document: &Document, picture: &Node) -> bool {
+  document.get_node_box(picture).is_some_and(|b| {
+    b.get_property_bool(PICTURE_SIZE_DECLARED)
+      || b.get_property_bool(PICTURE_SIZE_DRAWN) && !holds_unmeasured(document, picture)
+  }) && panel_width(document, picture) > 0.0
+}
+
+/// Whether a drawing holds anything but its own shapes, sized graphics and rules: words (an unbreakable space too),
+/// math, a table.
+fn holds_unmeasured(document: &Document, node: &Node) -> bool {
+  node.get_child_nodes().iter().any(|n| match n.get_type() {
+    Some(NodeType::TextNode) => !n.get_content().trim_ascii().is_empty(),
+    Some(NodeType::ElementNode) => with(document::get_node_qname(n), |q| match q {
+      "ltx:graphics" => graphic_unsized(document, n),
+      "ltx:rule" => false,
+      "ltx:text" | "ltx:p" | "ltx:inline-block" | "ltx:block" => holds_unmeasured(document, n),
+      _ => !q.starts_with("svg:") || holds_unmeasured(document, n),
+    }),
+    _ => false,
+  })
 }
 
 /// What a graphic panel's box lost to its image's pixel rounding, as a factor of its width (`annotate_panel_grid`; the

@@ -161,6 +161,8 @@ pub(crate) fn load() -> Result<()> {
 
   DefConstructor!("\\usepackage PackageOptions ExpandedSemiverbatim []",
                   "<?latexml package='#2' ?#options(options='#options')?>",
+    // (sets nothing, so has no size: in a sub-file's preamble run in a box its arguments' width was the box's)
+    sizer => 0,
     properties => sub[args] { Ok(options_pi_spelling(args[0].as_ref())) },
     after_digest => sub[whatsit] {
       let options: Option<&Digested> = whatsit.get_arg(1);
@@ -199,6 +201,7 @@ pub(crate) fn load() -> Result<()> {
 
   DefConstructor!("\\RequirePackage PackageOptions ExpandedSemiverbatim []",
   "<?latexml package='#2' ?#options(options='#options')?>",
+    sizer => 0,
     properties => sub[args] { Ok(options_pi_spelling(args[0].as_ref())) },
   after_digest => sub[whatsit] {
     let options: Option<&Digested> = whatsit.get_arg(1);
@@ -437,6 +440,7 @@ pub(crate) fn load() -> Result<()> {
   // `opt@<currname>.<currext>`.
   DefConstructor!("\\RequirePackageWithOptions Semiverbatim []",
   "<?latexml package='#1'?>",
+  sizer => 0,
   after_digest => sub[whatsit] {
     let pkg_arg: Option<&Digested> = whatsit.get_arg(1);
     let pkg = pkg_arg.map(|c| c.to_string().replace(' ', "")).unwrap_or_default();
@@ -950,6 +954,8 @@ pub(crate) fn load() -> Result<()> {
   DefRegister!("\\paperheight"     => Dimension!("11in"));
   DefRegister!("\\paperwidth"      => Dimension!("8.5in"));
   DefRegister!("\\textheight"      => Dimension!("550pt"));
+  // (article's height at 10pt on letter paper, whatever the class, its paper and size: `declare_standard_class_page`)
+  note_inexact_register(pin!("\\textheight"), 550 * 65536);
   DefRegister!("\\textwidth"       => Dimension!("345pt"));
   DefRegister!("\\topmargin"       => Dimension::new(0));
   DefRegister!("\\headheight"      => Dimension::new(0));

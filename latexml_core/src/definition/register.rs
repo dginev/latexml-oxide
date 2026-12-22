@@ -797,7 +797,13 @@ impl Definition for Register {
       let _operand = gullet::operand_lookahead();
       gullet::read_keyword(&["="])?;
     }
+    let reads = state::inexact_length_reads();
     let value = gullet::read_value(self.register_type().unwrap())?;
+    if state::inexact_length_reads() != reads
+      && let RegisterValue::Dimension(_) | RegisterValue::Glue(_) = value
+    {
+      state::note_length_assigned(self.cs.get_cs_name(), value.clone().value_of(), reads);
+    }
 
     self.set_value(value, None, args)?;
 
@@ -832,10 +838,16 @@ impl Definition for Register {
       getter(args)
     } else {
       let key = self.value_key(&args, ToString::to_string);
-      state::with_value_sym(key, |v_opt| match v_opt {
+      let value: Option<RegisterValue> = state::with_value_sym(key, |v_opt| match v_opt {
         Some(v) => v.into(),
         None => self.default.clone(),
-      })
+      });
+      state::note_register_read(self.cs.get_cs_name(), || match &value {
+        Some(RegisterValue::Dimension(d)) => Some(d.value_of()),
+        Some(RegisterValue::Glue(g)) => Some(g.value_of()),
+        _ => None,
+      });
+      value
     }
   }
   fn register_type(&self) -> Option<RegisterType> { Some(self.register_type) }

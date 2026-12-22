@@ -8,6 +8,10 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // The text family Interspeech.cls:208-210 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(
+    r"\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@sfdefault{phv}\def\lx@dropped@ttdefault{pcr}"
+  );
   // The packages the class requires (Interspeech.cls:55-68 of 2024, :66-81 of 2026; witnesses 2409.08589,
   // 2605.02715), in its order: a paper's `\color` and siunitx `S` column come from them. xcolor comes with siunitx
   // (its binding loads it, as Perl's does; the 2026 class requires it too), and a later `[table]{xcolor}` still loads

@@ -316,10 +316,20 @@
         </xsl:choose>
         <xsl:call-template name="copy_foreign_attributes"/>
         <xsl:apply-templates select="." mode="add_RDFa"/>
+        <!-- (latexml-oxide) the picture's fraction of its line box, as base-styling states an image's -->
+        <xsl:variable name="fraction">
+          <xsl:if test="number(@panelwidth) = number(@panelwidth)">
+            <xsl:value-of select="concat('--ltx-panel-width:',number(@panelwidth),';')"/>
+          </xsl:if>
+        </xsl:variable>
+        <xsl:if test="$fraction != ''">
+          <xsl:attribute name="style"><xsl:value-of select="concat($fraction,svg:svg/@style)"/></xsl:attribute>
+        </xsl:if>
         <!-- but copy other svg:svg attributes -->
         <xsl:for-each select="svg:svg/@*">
           <xsl:choose>
             <xsl:when test="$drop_class and name() = 'class'"/>
+            <xsl:when test="$fraction != '' and name() = 'style'"/>
             <xsl:otherwise>
               <xsl:apply-templates select="." mode="copy-attribute"/>
             </xsl:otherwise>

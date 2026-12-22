@@ -4787,6 +4787,7 @@ pub fn require_package(name: &str, mut options: RequireOptions) -> Result<()> {
     None
   };
   let subfile_load = SubfilePackageLoad::enter(pre_keys.is_some());
+  let mode = lookup_mode();
   let result = input_definitions(name, InputDefinitionOptions {
     extension: options.extension,
     handleoptions: true,
@@ -4807,6 +4808,10 @@ pub fn require_package(name: &str, mut options: RequireOptions) -> Result<()> {
   drop(subfile_load);
   if let Some(pre_keys) = pre_keys {
     hoist_top_frame_conditional_delta(&pre_keys);
+    // (the load digests the file's name as text, `before_input_handle_options`, which begins a paragraph)
+    if arena::with(mode, |mode| mode.ends_with("vertical")) && lookup_mode() != mode {
+      assign_value_inplace_sym(crate::pin!("MODE"), mode);
+    }
   }
   // Perl Package.pm L2679 maybeRequireDependencies is invoked from
   // input_definitions's miss-handler. But that handler only runs when
@@ -6761,6 +6766,55 @@ fn define_nfss_code(cs: Token, code: &str) {
   };
   // Only an unbalanced body can fail to define; a code is characters.
   let _ = def_macro(cs, None, Some(body), Some(options));
+}
+
+/// The text families whose metrics are the engine's own (`standard_metrics.rs`): Computer Modern, Latin Modern the same.
+const MEASURED_FAMILIES: [&str; 7] = ["cm", "cmr", "cmss", "cmtt", "lmr", "lmss", "lmtt"];
+
+/// Whether the em, ex and spaces of the text font in force are TeX's: the font `\font` named has a standard metric, or
+/// `\f@family` names a family of `MEASURED_FAMILIES`, in a size and shape of `Font::has_design_metric`. `\rmdefault` &
+/// co. are locked at Computer Modern's names, so a family of theirs is the one the refused definition kept
+/// (`\lx@dropped@rmdefault`: times.sty's `ptm`).
+pub fn text_metrics_known() -> bool {
+  match lookup_font() {
+    Some(font) => match font.name.as_deref() {
+      Some(name) => font::has_standard_metric(name),
+      None => text_font_measured(&font),
+    },
+    None => true,
+  }
+}
+
+/// [`text_metrics_known`] of `font`, the one `\selectfont` would choose, whatever font is in force (a picture's
+/// `\nullfont`).
+pub fn text_font_measured(font: &Font) -> bool {
+  let Some(family) = nfss_code_text(T_CS!("\\f@family")) else {
+    return true;
+  };
+  let default = match family.as_str() {
+    "cm" | "cmr" => Some(T_CS!("\\lx@dropped@rmdefault")),
+    "cmss" => Some(T_CS!("\\lx@dropped@sfdefault")),
+    "cmtt" => Some(T_CS!("\\lx@dropped@ttdefault")),
+    _ => None,
+  };
+  // (its text as it stands: a macro of the package's in it names no family of ours)
+  let kept = default.and_then(|cs| {
+    with_meaning(&cs, |meaning| match meaning {
+      Some(Stored::Expandable(e)) => match &e.expansion {
+        Some(ExpansionBody::Tokens(body)) => Some(body.to_string()),
+        _ => Some(String::new()),
+      },
+      _ => None,
+    })
+  });
+  let family = kept.as_deref().unwrap_or(&family).trim();
+  // (an EC font is a design of its own at 17.28pt, 2.4% off; at 10.95pt 0.6%, row CMSIZES)
+  let ec_font =
+    || !family.starts_with("lm") && nfss_code_text(T_CS!("\\f@encoding")).as_deref() == Some("T1");
+  MEASURED_FAMILIES.contains(&family)
+    // (a picture's `\nullfont` has no metric of its own: the document's font is what its lengths are read in)
+    && (font.get_family().is_some_and(|f| f == "nullfont") || font.has_design_metric())
+    && !(font.get_size().is_some_and(|size| size > 12.0) && ec_font())
 }
 
 /// The text an NFSS state macro (`\f@family`, …) holds, `None` while it is

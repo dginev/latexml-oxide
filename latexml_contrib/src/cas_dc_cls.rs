@@ -10,6 +10,8 @@ use crate::shipped_class::class_option_given;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // The text families of cas-dc.cls:148-161's stix and inconsolata, for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{stix}\def\lx@dropped@ttdefault{zi4}");
   // cas-sc.cls:144, cas-dc.cls:142 `\RequirePackage[T1]{fontenc}`: text `_`, `<`, `>`, `|` print as themselves.
   RequirePackage!("fontenc", options => vec![s!("T1")]);
   RequirePackage!("amsmath");

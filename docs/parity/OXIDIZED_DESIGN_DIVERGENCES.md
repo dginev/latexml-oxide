@@ -10354,7 +10354,8 @@ KNOWN_PERL_ERRORS #54). Perl runs every sub-file's preamble (standalone.sty.ltxm
 With `subpreambles`, `sort` or `print` as a package option, pdflatex gobbles the preamble too, writes it to
 `\jobname.sta` and runs it on the next run in the parent's `\AtBeginDocument` (:558-574), globally; `print` also
 drops the sub-file's body (:669-675). Here the preamble runs in place, in the sub-file's bracket and scoped to it (#65),
-and the body is kept. After the load those keys are disabled (:256): `\standaloneconfig{subpreambles}` warns and does
+in vertical mode and a list of its own, so its spaces and blank lines set nothing (guard row
+`graphics-tikz/a_sub_file_preamble_run_in_place_adds_no_space`), and the body is kept. After the load those keys are disabled (:256): `\standaloneconfig{subpreambles}` warns and does
 nothing, as xkeyval does. Guards: `perfect_kernel_batchissue1251`, `perfect_kernel_error_boundary` (its two standalone
 rows), `perfect_kernel_batchint20::gincltex_subfile_preamble_is_skipped`; the #311 guards in
 `06_cluster_standalone_subfiles.rs` run on `[subpreambles]` parents.
@@ -25858,7 +25859,7 @@ the paper as its own copy — the file the `\documentclass` argument names, a su
 to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt). A starred float's line is the text width over the column; an absolute width, a natural size and a line a
 binding's list moved (`{adjustwidth}`) are stated only where the class's em is the engine's and TeX's body size at
 `\begin{document}` and every sized thing's box is TeX's size (an image sizer's graphic under keys it applies, no
-adjustbox `max width`, no picture, no `\epsfbox`; a wrap float's width stated); the float writes `panelcolumn`, its
+adjustbox `max width`, a picture only where its box is TeX's, no `\epsfbox`; a wrap float's width stated); the float writes `panelcolumn`, its
 column in em of TeX's body size, only where that size is known: the binding's own `\normalsize` of a class that states its
 size (`declare_class_normal_size`, or `declare_panel_body_size`, which leaves the em of pictures, #1300, alone), or one
 renewed as `\fontsize{..}{..}\selectfont` alone (an extended or `\let` one is not). In one column a page package's page
@@ -25889,15 +25890,44 @@ states its line and fill there (`complete_row_owner`). So 0.9 of a `0.48\linewid
 image 0.4; a graphic's own `width=0.5\linewidth,angle=90` 0.375 (its rotated box, sized as any graphic). A caption's
 or a table cell's graphic states none (rule 11: inline) and is not counted. Everywhere else nothing is written — a
 sized float without an exact line loses every `panelwidth`, `panelfill` and `panelline` in it (#885's inexact widths
-retired; its classes and `panelcols` stay, as `matrix_spans` still reads the widths); a picture states none (batch 3b
-FRACTION-FOLD); a box a transform sets (`xscale`, `yscale` or `angle`: `\scalebox`, `\resizebox`, `\reflectbox`,
-`\rotatebox`, rotating's `{turn}`) that holds a graphic or a picture states none, nor anything in it, and its row
-owner no fill (`\scalebox{0.5}{\includegraphics[width=0.8\linewidth]{…}}` is 0.4 in TeX, its graphic's own width 0.8:
-the fold is batch 3b's; one of a tabular or text keeps today's rules, §3.3); a width of 0 (a missing image of no stated
+retired; its classes and `panelcols` stay, as `matrix_spans` still reads the widths); a picture whose
+box is not TeX's (a node's text, `remember picture`, `overlay`, a trim) none, nor a box that keeps its transform
+(`\rotatebox`, `\reflectbox`, a scaled box the fold below leaves) around a graphic or a picture, nor anything in it,
+and its row owner no fill (one of a tabular or text keeps today's rules, §3.3); a width of 0 (a missing image of no stated
 width) none — and the document counts each such thing: one `Info:figure:panelwidth N sized thing(s) state no exact
 width and keep today's sizing` line at its end. A minipage or `\parbox` whose only content is a transform is one
 element with it (`insert_block`); TeX's box is the declared width whatever it holds, so it states that fraction and
-its row its fill, and only what the transform holds is withheld and counted. A graphic whose paragraph holds words or
+its row its fill, and only what the transform holds is withheld and counted.
+
+**Pictures and scaled boxes** (batch 3b FRACTION-FOLD, §3.3, R11): a `{picture}` or `{pspicture}` of a declared size and
+a pgf picture whose drawing alone sets its box state their share on TeX's page as an absolute width does. A `\scalebox`,
+`\resizebox` or `\Gscale@@box` of one positive scale (its two within 0.5 %) holding graphics, such pictures, boxes that
+fold and glue alone loses `xscale`, `yscale` and the translations: the box states its share, each thing in it the product
+of its own and every enclosing scale, in its `options`, `cssstyle`, svg size or `imagewidth`/`imageheight`; a `viewBox` is
+never changed (`ScaledBox`, `fold_scaled_box`). A box of one thing gives it its place and classes (`unwrap_folded_box`):
+the markup of an unscaled panel. A `\resizebox`'s stated width is its one thing's, so a drawing with text
+folds there too; where its content does not fold, the box states that share and keeps its transform. Two scales keep the
+transform: an svg with a `viewBox` keeps its aspect. The scaled boxes of a float fold all or none (`scaled_boxes_fold`):
+a stylesheet that drops a panel's transform would show the unfolded ones unscaled beside the others. Perl writes the
+transform.
+
+A picture or a scaled box states a share only from lengths the state holds to be TeX's: it counts the reads that are
+not (`note_inexact_length_read`), and one during which the count moved states nothing. Counted: em and ex where the
+engine's metric is not TeX's (`text_metrics_known`: a text family that is not Computer or Latin Modern, `\f@family`,
+through the `\rmdefault` a package set and the lock kept, for as long as its group; or a size and shape of no design of
+ours, `Font::has_design_metric`: `\Huge`, `\Large`, 7.5pt, bold italic, small capitals), the width of a text in such a
+font (`\wd`, `\settowidth`, `\widthof`), a register assigned from such a read, `\textheight`, 550pt whatever the page
+(exact in article, report and book at 10pt on letter paper), glue in a pgf node (pgf drops the last, `\unskip`) and
+adjustbox's `width=`, `height=` or `angle=`, which the binding does not apply (row ADJBOXSIZE). In such a font a space
+beside the things of a scaled box is not measured. An image no sizer measured (`graphic_unsized`: `graphics` alone, no
+keys) adds to no sum, on a relative line either: alone in its box, or in one that states its width, it has the box's share.
+Not counted, so a share may be off there: a length kept through `\edef` or `\pgfmathsetlength`, a font that `\font`
+or `\DeclareFixedFont` names, the width (`\wd`, `\settowidth`) of a formula, of a table, a `\shortstack` or a drawing with
+words in such a font and of a box or glue stated in its ex or em, `\parindent` in a float (15pt, TeX's 0; row TEXTWIDTHFONT), EC
+fonts at 10.95pt (0.6 %, row CMSIZES), a graphic's or a minipage's own `30ex` (row FONTMETRICS) and `anysize`'s
+`\marginsize` (row ANYSIZE).
+
+A graphic whose paragraph holds words or
 math, bare or in an inline wrapper (`\textbf{(a)} \includegraphics…`, `$\alpha$ \includegraphics…`, `See
 \emph{\includegraphics…}`), states none and is not counted, nor does it make its float sized (rule 11: inline, batch
 3c's em size). A float of text, tabulars or rules alone, or whose only graphics are inline, is not sized and keeps
@@ -25915,6 +25945,13 @@ the rest is batch CSS).
 **Perl behavior**: no grid markup at all (#887).
 **Guards** `perfect_kernel_batchd4fracrel::*` (repros `captions-floats/panel_width_*`: the exact things, the withheld
 and counted ones, a declared page with a `\psfig` row, what a transform sets, a graphic beside words),
+`perfect_kernel_batchfracfold::*` and `guard_rows` (`captions-floats/{a_picture_in_a_float_states_its_width,
+a_scaled_box_of_graphics_folds_into_their_sizes,a_scaled_box_keeps_its_transform,
+the_scaled_boxes_of_a_float_fold_all_or_none,a_share_in_an_unmeasured_font_is_withheld,
+a_share_of_the_text_height_is_withheld,a_share_of_a_box_whose_size_was_not_read_is_withheld,
+glue_in_a_node_is_unmeasured,a_share_of_an_unmeasured_image_is_withheld,a_share_under_spconf_is_withheld,
+a_share_of_the_width_of_text_is_withheld,a_share_in_another_design_size_is_withheld,
+a_text_family_ends_with_its_group}`),
 `perfect_kernel_batchd4line::*` (repros `captions-floats/float_line_*`; the starred floats
 `a_starred_float_off_texs_page_states_no_line`, the moved lines `a_line_a_list_moves_is_no_relative_chain`, the chain
 kept `a_float_at_the_column_keeps_its_relative_line`), the page rows of the batch 2b repros (`float_line_on_the_class_page`,

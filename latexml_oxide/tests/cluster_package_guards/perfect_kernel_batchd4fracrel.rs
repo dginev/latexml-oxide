@@ -157,9 +157,9 @@ fn each_sized_thing_states_its_fraction_of_its_line_box() {
 
 /// A sized thing whose width is no fraction of a relative chain states one only on TeX's page (batch 2b; article's
 /// 345pt, pdflatex): an absolute width (0.412), a natural size (0.931), a `\psfig` of `width=5cm` (its keys now
-/// declared); an `\epsfbox` at `\epsfxsize`, whose box no image sizer measured (ours 64.9pt, pdflatex 142.26pt), and a
-/// picture leave their floats without a line, counted; a `\resizebox`'s graphic (batch 3b's) states none; a matrix of
-/// absolute widths keeps its class and `panelcols` and loses its widths and fill; a `tabular` of panels in a sub-figure
+/// declared); an `\epsfbox` at `\epsfxsize`, whose box no image sizer measured (ours 64.9pt, pdflatex 142.26pt),
+/// leaves its float without a line, counted; a `{picture}(100,50)` 0.29 and a `\resizebox`'s graphic 1 (batch 3b); a
+/// matrix of absolute widths keeps its class and `panelcols` and loses its widths and fill; a `tabular` of panels in a sub-figure
 /// states nothing. A `\psfig` of `0.5\linewidth` is exact, and one of `totalheight=0.3\linewidth` (F11 0.4; red on
 /// D4FRACREL 93999eb0373, an untyped key that lost its length). Red (main 31b1d854284: F3, F4, F6 `panelline` 1, F9
 /// `panelwidth` 0.33 and `panelfill` 0.66, no `Info:figure:panelwidth` line; F5's graphic none).
@@ -182,10 +182,10 @@ fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
     "graphics panelwidth=0.5",
     "figure",
     "graphics",
-    "figure",
-    "picture",
     "figure panelcolumn=34.5 panelline=1",
-    "graphics",
+    "picture panelwidth=0.29",
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=1",
     "figure panelcols=2 panelcolumn=34.5 panelfill=0.66 panelline=1 ltx_panels_matrix",
     "graphics panelwidth=0.33",
     "graphics panelwidth=0.33",
@@ -198,7 +198,7 @@ fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
     "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
   ]);
-  assert_eq!(counted(&log), counted_lines(3, 4), "{log}");
+  assert_eq!(counted(&log), counted_lines(2, 2), "{log}");
 }
 
 /// On a declared page whose column the registers are not (`[twocolumn]{article}`: 229.5pt, the registers 345pt) the
@@ -239,11 +239,10 @@ fn a_declared_page_gives_the_same_fractions() {
   assert!(counted(&log).is_empty(), "{log}");
 }
 
-/// What a scale, a resize or a rotation sets states no fraction, nor anything in it, each sized thing counted (§3.3:
-/// the fold is batch 3b's): T1 `\scalebox{0.5}` of a `0.8\linewidth` graphic (TeX's box 0.4), T2 a `\resizebox` to
-/// `0.3\linewidth` of a `\linewidth` one, T3 of a `\linewidth` minipage, T4 a `\rotatebox` (0.375), T7 a
-/// `\reflectbox`, T12 a `{turn}`; T5 a scaled panel in a row loses its width and the row its fill, T10 a scaled graphic
-/// in a sub-figure, T11 one in a sub-figure's row (no fill). A graphic's own `angle=` keeps its rotated box's 0.375
+/// What a transform sets states no fraction, nor anything in it, each sized thing counted (§3.3): T3 a `\resizebox` of a
+/// `\linewidth` minipage, T4 a `\rotatebox` (0.375), T7 a `\reflectbox`, T12 a `{turn}`. A scaled box of a graphic
+/// alone folds (R11): T1 `\scalebox{0.5}` of a `0.8\linewidth` one 0.4, T2 a `\resizebox` to `0.3\linewidth` 0.3, T5 a
+/// panel 0.45 (fill 0.9), T10 one in a sub-figure 0.216, T11 0.45 (fill 0.9). A graphic's own `angle=` keeps its box's 0.375
 /// (T6); a resized tabular keeps today's (T8 beside a graphic, T13 alone). Every float's line stays. Red (D4FRACREL
 /// 93999eb0373: the inner graphics' widths before the transform, T1 0.8, T2 1, T3 1 and 1, T4 0.5, T5 0.9 in a 0.45
 /// panel with fill 0.9, T7 0.5, T10 0.432, T11 0.9 and fill 0.9, T12 0.5; counted 0).
@@ -255,17 +254,17 @@ fn what_a_transform_sets_states_no_fraction_and_is_counted() {
   let (log, xml) = convert_clean(repro!("panel_width_under_a_transform.tex"));
   assert_eq!(fractions(&xml), vec![
     "figure panelcolumn=34.5 panelline=1",
-    "graphics",
+    "graphics panelwidth=0.4",
     "figure panelcolumn=34.5 panelline=1",
-    "graphics",
+    "graphics panelwidth=0.3",
     "figure panelcolumn=34.5 panelline=1",
     "block",
     "graphics",
     "figure panelcolumn=34.5 panelline=1",
     "graphics",
-    "figure panelcols=2 panelcolumn=34.5 panelline=1 ltx_panels_gallery",
+    "figure panelcols=2 panelcolumn=34.5 panelfill=0.9 panelline=1 ltx_panels_gallery",
     "graphics panelwidth=0.45",
-    "graphics",
+    "graphics panelwidth=0.45",
     "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.375",
     "figure panelcolumn=34.5 panelline=1",
@@ -274,18 +273,18 @@ fn what_a_transform_sets_states_no_fraction_and_is_counted() {
     "graphics panelwidth=0.5",
     "figure panelcols=2 panelcolumn=34.5 panelfill=0.96 panelline=1 ltx_panels_gallery",
     "figure panelwidth=0.48",
-    "graphics",
+    "graphics panelwidth=0.216",
     "figure panelwidth=0.48",
     "graphics panelwidth=0.432",
     "figure panelcolumn=34.5 panelline=1",
-    "figure panelcols=2 panelline=0.6 panelwidth=0.6 ltx_panels_gallery",
+    "figure panelcols=2 panelfill=0.9 panelline=0.6 panelwidth=0.6 ltx_panels_gallery",
     "graphics panelwidth=0.45",
-    "graphics",
+    "graphics panelwidth=0.45",
     "figure panelcolumn=34.5 panelline=1",
     "graphics",
     "figure panelcols=2 ltx_panels_gallery",
   ]);
-  assert_eq!(counted(&log), counted_lines(0, 12), "{log}");
+  assert_eq!(counted(&log), counted_lines(0, 5), "{log}");
 }
 
 /// A graphic whose paragraph holds words or math is inline (rule 11), the words bare or in an element: S1
@@ -340,7 +339,8 @@ fn a_graphic_beside_words_or_math_is_inline() {
 /// A minipage or `\parbox` whose only content is a transform is one element with it (`insert_block`): TeX's box is its
 /// declared width whatever it holds, so it states that fraction and its row its fill; what the transform holds states
 /// nothing and is counted (§3.3). B1 a minipage of a `\rotatebox`, B2 a `\parbox` of one, B3 of a `\scalebox`, B4 of a
-/// `\resizebox`, each 0.45 beside a 0.45 graphic (fill 0.9); B5 alone 0.5; B6 such a box inside a rotation states
+/// `\resizebox`, each 0.45 beside a 0.45 graphic (fill 0.9); B5 alone 0.5; the graphics of B3, B4, B5 and B7 fold (R11)
+/// to 0.18, 0.405, 0.2 and 0.2; B6 such a box inside a rotation states
 /// nothing (counted); B7 three merged boxes the outer's 0.5 (fill 0.95); B8 the outer minipage 0.6 of a resized
 /// minipage, which states nothing (counted). Red (D4FRACREL 3b5119331ae: every merged box nothing and counted, no fill;
 /// Info 17).
@@ -360,15 +360,20 @@ fn a_box_holding_only_a_transform_states_its_declared_width() {
     ]
   };
   let mut expected = Vec::new();
-  for _ in 0..4 {
+  for folded in [
+    "graphics",
+    "graphics",
+    "graphics panelwidth=0.18",
+    "graphics panelwidth=0.405",
+  ] {
     expected.extend(row("0.45", "0.9", "0.45"));
-    expected.push("graphics".to_string());
+    expected.push(folded.to_string());
   }
   expected.extend(
     [
       "figure panelcolumn=34.5 panelline=1",
       "inline-block panelwidth=0.5",
-      "graphics",
+      "graphics panelwidth=0.2",
     ]
     .map(String::from),
   );
@@ -381,11 +386,11 @@ fn a_box_holding_only_a_transform_states_its_declared_width() {
     .map(String::from),
   );
   expected.extend(row("0.45", "0.95", "0.5"));
-  expected.push("graphics".to_string());
+  expected.push("graphics panelwidth=0.2".to_string());
   expected.extend(row("0.35", "0.95", "0.6"));
   expected.extend(["block", "graphics"].map(String::from));
   assert_eq!(fractions(&xml), expected);
-  assert_eq!(counted(&log), counted_lines(0, 10), "{log}");
+  assert_eq!(counted(&log), counted_lines(0, 6), "{log}");
 }
 
 /// Every start tag of a float, flex cell or image, and every one with a panel width, in document order: its element,
@@ -450,7 +455,7 @@ const SIZED_TAGS: &[&str] = &[
   "figure.ltx_figure ",
   "img.ltx_graphics ltx_missing ltx_missing_image ",
   "figure.ltx_figure --ltx-panel-line:1;--ltx-panel-column:34.5;",
-  "img.ltx_graphics ltx_missing ltx_missing_image width:32.120em; height:24.090em;",
+  "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.5;width:17.25em; height:12.9375em;",
   "figure.ltx_table --ltx-panel-line:1;--ltx-panel-column:34.5;",
   "img.ltx_graphics ltx_centering ltx_missing ltx_missing_image --ltx-panel-width:0.4;",
   "figure.ltx_figure ltx_panels_gallery --ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.9;",

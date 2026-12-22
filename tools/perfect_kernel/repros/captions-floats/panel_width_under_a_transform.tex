@@ -1,17 +1,17 @@
 % witness: FIGURE_MODEL.md batch 3a FRACTION-REL, §3.3 (REV_D4FRACREL B1, Gemini D4FRACREL.2 Q1): what a scale, a
-%          resize or a rotation sets states no fraction of its own content's widths (the fold is batch 3b's); a
+%          resize or a rotation sets states no fraction of its own content's widths (but a scaled box of graphics alone folds: R11); a
 %          graphic's own `angle=` is sized as any graphic; a transformed tabular keeps today's
 % oracle:  pdflatex 0 errors; the boxes TeX sets: T1 138pt (0.4 of 345pt), T2 103.5pt (0.3), T3 172.5pt (0.5), T4
 %          129.4pt (0.375), T5's scaled panel 155.3pt (0.45), T6 129.4pt
 % engines: rust D4FRACREL 93999eb0373 = the inner graphic's width before the transform: T1 0.8, T2 1, T3 1 and 1, T4
 %          0.5, T5 0.9 inside a 0.45 panel, T7 0.5, T10 0.432, T11 0.9, T12 0.5; main 31b1d854284 = none of these
 %          (T5's panel 0.45 and fill 0.9); Perl 0.8.8 = no grid markup
-% expect:  0 errors, 0 warnings; every float `panelline` 1; T1-T4, T7, T12 the transformed content states nothing; T5
-%          the first graphic 0.45, the scaled panel and its graphic nothing, no fill; T6 0.375; T8 the graphic 0.5, the
-%          resized tabular's panel nothing (today's: it states no width); T10 sub-figures 0.48, the scaled graphic
-%          nothing, the other 0.432; T11 the sub-figure line 0.6, its first graphic 0.45, the scaled one nothing, no
-%          fill; T13 (resized tabulars alone: not sized) today's; Info 12 sized things
-% status:  RED (D4FRACREL 93999eb0373) -> GREEN (D4FRACREL round 2)
+% expect:  0 errors, 0 warnings; every float `panelline` 1; T3, T4, T7, T12 the transformed content states nothing;
+%          FRACFOLD: T1 0.4, T2 0.3, T5's panels 0.45 (fill 0.9), T10's 0.216, T11's 0.45 (fill 0.9), box and graphic;
+%          T6 0.375; T8 the graphic 0.5, the resized tabular's panel nothing (today's: it states no width); T10
+%          sub-figures 0.48, the other graphic 0.432; T11 the sub-figure line 0.6, its first graphic 0.45; T13 (resized
+%          tabulars alone: not sized) today's; Info 5 sized things
+% status:  RED (D4FRACREL 93999eb0373) -> GREEN (D4FRACREL round 2; FRACFOLD)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{graphicx}\usepackage{subcaption}\usepackage{rotating}

@@ -68,8 +68,9 @@ fn overpic_image_is_drawn_under_its_labels() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-      r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+      r##"<svg class="ltx_picture" fill="none" height="132.84" id="S0.F1.pic1" overflow="visible" stroke="none""##,
+      r##" style="--ltx-panel-width:0.58;" version="1.1""##,
+      r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -102,8 +103,8 @@ fn overpic_percent_and_abs_place_labels_alike() {
   let pictures = xml_elements(&html, "svg", &["width=\"265.67\""]);
   let expected = [
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-      r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1""##,
+      r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -116,8 +117,8 @@ fn overpic_percent_and_abs_place_labels_alike() {
       r##"</svg>"##,
     ),
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-      r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+      r##"<svg fill="none" height="132.84" id="p2.pic1" overflow="visible" stroke="none" version="1.1""##,
+      r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -147,8 +148,8 @@ fn picture_label_colour_fills_its_text() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-      r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1""##,
+      r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
       r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -182,8 +183,8 @@ fn picture_boxed_graphic_in_put_is_drawn() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-      r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1""##,
+      r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
       r##"<g transform="translate(0,0)"><g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
       r##"<span class="ltx_foreignobject_container"><span class="ltx_foreignobject_content">"##,
@@ -220,7 +221,7 @@ fn picture_text_label_with_inner_markup_is_drawn() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(13.84,110.7)">"##,
       r##"<text fill="black" id="p1.pic1.1""##,
       r##" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">Plain</text></g>"##,
@@ -252,8 +253,8 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
     pictures,
     [
       concat!(
-        r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-        r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+        r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1""##,
+        r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
         r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
         r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -266,8 +267,8 @@ fn overpic_package_option_and_setoverpic_set_the_mode() {
         r##"</text></g></g></svg>"##,
       ),
       concat!(
-        r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1""##,
-        r##" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
+        r##"<svg fill="none" height="132.84" id="p2.pic1" overflow="visible" stroke="none" version="1.1""##,
+        r##" viewBox="0 0 265.67 132.84" width="265.67"><g transform="translate(0,132.84) scale(0.96,-0.96)">"##,
         r##"<g transform="translate(0,0)"><g class="makebox" transform="translate(0,0)">"##,
         r##"<g transform="translate(0,138.37) scale(1.041667,-1.041667)">"##,
         r##"<foreignObject height="132.84" overflow="visible" width="265.67">"##,
@@ -305,7 +306,7 @@ fn picture_label_stays_on_one_line() {
     "svg",
     &["height=\"159.40\""],
     concat!(
-      r##"<svg fill="none" height="159.40" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
+      r##"<svg fill="none" height="159.40" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 318.80 159.40" width="318.80">"##,
       r##"<g transform="translate(0,159.40) scale(0.96,-0.96)"><g transform="translate(13.84,138.37)">"##,
       r##"<text fill="black" id="p1.pic1.1""##,
       r##" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">Centered "##,
@@ -347,7 +348,7 @@ fn picture_label_stays_on_one_line() {
     "svg",
     &["height=\"112.91\""],
     concat!(
-      r##"<svg fill="none" height="112.91" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
+      r##"<svg fill="none" height="112.91" id="p2.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 318.80 112.91" width="318.80">"##,
       r##"<g transform="translate(0,112.91) scale(0.96,-0.96)"><g transform="translate(13.84,83.02)">"##,
       r##"<g transform="translate(0,9.41) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="11.16" overflow="visible" width="110.52">"##,
@@ -406,7 +407,7 @@ fn picture_stray_text_and_formula_sit_at_the_origin() {
   let pictures = xml_elements(&html, "svg", &["width=\"265.67\""]);
   let expected = [
     concat!(
-      r##"<svg fill="none" height="79.70" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="79.70" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 79.70" width="265.67">"##,
       r##"<g transform="translate(0,79.70) scale(0.96,-0.96)"><g transform="translate(138.37,41.51)">"##,
       r##"<text fill="black" id="p1.pic1.1""##,
       r##" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">a</text></g>"##,
@@ -415,7 +416,7 @@ fn picture_stray_text_and_formula_sit_at_the_origin() {
       r##"<tspan font-weight="bold" id="p1.pic1.2.1">x</tspan></text></g></svg>"##,
     ),
     concat!(
-      r##"<svg fill="none" height="79.70" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="79.70" id="p1.pic2" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 79.70" width="265.67">"##,
       r##"<g transform="translate(0,79.70) scale(0.96,-0.96)"><g transform="translate(138.37,41.51)">"##,
       r##"<text fill="black" id="p1.pic2.1""##,
       r##" style="--ltx-fill-color:black;" transform="scale(1.041667,-1.041667)" x="0" y="0">b</text></g>"##,

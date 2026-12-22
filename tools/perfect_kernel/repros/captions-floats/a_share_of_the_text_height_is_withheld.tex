@@ -1,0 +1,23 @@
+% witness: FRACFOLD review 1: `\textheight` is 550pt under every class (row TEXTHEIGHT), IEEEtran's 696pt: a box resized to it and
+%          a drawing sized by it state no share
+% oracle:  pdflatex 0 errors, `\wd` over 252pt: F1 0.8210; F2 0.5540; F3 0.3403
+% engines: rust FRACFOLD 7ddf9f904dd = F1 0.649, F2 0.438 stated; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLD 7ddf9f904dd) -> GREEN (FRACFOLD round 1)
+% preload: ar5iv.sty
+% requires: IEEEtran.cls tikz.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="25.2" panelline="1" xml:id="S0.F1">`
+% row:     has `yscale="1.9063479530571" ytranslate="-13.1pt" xml:id="S0.F1.1">`
+% row:     has `<figure inlist="lof" xml:id="S0.F2">`
+% row:     has `panelwidth="0.34" width="118.66" xml:id="S0.F3.pic1">`
+% row:     count 1 `panelwidth=`
+\documentclass{IEEEtran}
+\usepackage{graphicx,tikz}
+\begin{document}
+Words.
+\begin{figure}\resizebox{!}{0.1\textheight}{\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}}\caption{Resized.}\end{figure}
+\begin{figure}\begin{tikzpicture}\draw (0,0) rectangle (0.2\textheight,1);\end{tikzpicture}\caption{Drawn.}\end{figure}
+\begin{figure}\begin{tikzpicture}\draw (0,0) rectangle (3,1);\end{tikzpicture}\caption{Neither.}\end{figure}
+\end{document}

@@ -42,7 +42,7 @@ fn picture_is_drawn_in_one_basis() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(0,0)">"##,
       r##"<rect fill="none" height="138.37" stroke="#000000" stroke-width="0.4""##,
       r##" style="--ltx-stroke-color:#000000;" width="276.74" x="0" y="0"></rect>"##,
@@ -75,7 +75,7 @@ fn picture_dpi_option_is_both_bases() {
     "svg",
     &["width=\"415.11\""],
     concat!(
-      r##"<svg fill="none" height="207.56" overflow="visible" stroke="none" version="1.1" width="415.11">"##,
+      r##"<svg fill="none" height="207.56" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 415.11 207.56" width="415.11">"##,
       r##"<g transform="translate(0,207.56) scale(1,-1)"><g transform="translate(0,0)">"##,
       r##"<rect fill="none" height="207.56" stroke="#000000" stroke-width="0.4""##,
       r##" style="--ltx-stroke-color:#000000;" width="415.11" x="0" y="0"></rect>"##,
@@ -100,7 +100,7 @@ fn picture_label_box_spans_its_depth() {
     "svg",
     &["width=\"132.84\""],
     concat!(
-      r##"<svg fill="none" height="79.70" overflow="visible" stroke="none" version="1.1" width="132.84">"##,
+      r##"<svg fill="none" height="79.70" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 132.84 79.70" width="132.84">"##,
       r##"<g transform="translate(0,79.70) scale(0.96,-0.96)"><g transform="translate(13.84,13.84)">"##,
       r##"<g transform="translate(0,14.11) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="20.59" overflow="visible" width="25.64">"##,
@@ -131,7 +131,7 @@ fn picture_vbox_label_wraps_at_its_width() {
     "svg",
     &["width=\"265.67\""],
     concat!(
-      r##"<svg fill="none" height="132.84" overflow="visible" stroke="none" version="1.1" width="265.67">"##,
+      r##"<svg fill="none" height="132.84" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 265.67 132.84" width="265.67">"##,
       r##"<g transform="translate(0,132.84) scale(0.96,-0.96)"><g transform="translate(13.84,13.84)">"##,
       r##"<g transform="translate(0,42.76) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="41.05" overflow="visible" width="79.70">"##,
@@ -172,7 +172,7 @@ fn picture_vbox_of_hbox_lines_stays_unbroken() {
     "svg",
     &["width=\"318.80\""],
     concat!(
-      r##"<svg fill="none" height="159.40" overflow="visible" stroke="none" version="1.1" width="318.80">"##,
+      r##"<svg fill="none" height="159.40" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 318.80 159.40" width="318.80">"##,
       r##"<g transform="translate(0,159.40) scale(0.96,-0.96)"><g transform="translate(13.84,110.7)">"##,
       r##"<g transform="translate(0,26.15) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="28.43" overflow="visible" width="113.84">"##,
@@ -225,7 +225,7 @@ fn picture_vbox_holding_an_hbox_stays_unbroken() {
     "svg",
     &["width=\"398.51\""],
     concat!(
-      r##"<svg fill="none" height="265.67" overflow="visible" stroke="none" version="1.1" width="398.51">"##,
+      r##"<svg fill="none" height="265.67" id="p1.pic1" overflow="visible" stroke="none" version="1.1" viewBox="0 0 398.51 265.67" width="398.51">"##,
       r##"<g transform="translate(0,265.67) scale(0.96,-0.96)"><g transform="translate(0,249.07)">"##,
       r##"<g transform="translate(0,9.55) scale(1.041667,-1.041667)">"##,
       r##"<foreignObject height="25.11" overflow="visible" width="79.70">"##,

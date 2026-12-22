@@ -2,6 +2,8 @@ use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // The text family newtxtext.sty sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@rmdefault{ntxtlf}\def\lx@dropped@sfdefault{qhv}\def\lx@dropped@ttdefault{ntxtt}");
   // newtxtext.sty:227 reads its options with `\ProcessOptionsX`, which marks them processed: `\@curroptions` stays as it was.
   key_options_processed()?;
   // Perl: newtxtext.sty.ltxml — nothing to do for the fonts themselves

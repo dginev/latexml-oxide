@@ -3,6 +3,10 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // The text family ejpecp.cls's bera sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(
+    r"\def\lx@dropped@rmdefault{fve}\def\lx@dropped@sfdefault{fvs}\def\lx@dropped@ttdefault{fvm}"
+  );
   RequirePackage!("amsmath");
   RequirePackage!("amsthm");
   RequirePackage!("amssymb");

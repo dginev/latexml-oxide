@@ -253,6 +253,9 @@ LoadDefinitions!({
     declare_panel_paper();
   }
 
+  // The text family IEEEtran.cls:494-496 sets, kept by the lock of `\rmdefault` & co. for `text_metrics_known`.
+  RawTeX!(r"\def\lx@dropped@sfdefault{phv}\def\lx@dropped@rmdefault{ptm}\def\lx@dropped@ttdefault{pcr}");
+
   // `\@ptsize` as the size options set it (IEEEtran.cls:290-293), which article's own setting replaced.
   RawTeX!(r"\ifnum\CLASSOPTIONpt=11 \def\@ptsize{1}\fi\ifnum\CLASSOPTIONpt=12 \def\@ptsize{2}\fi");
   // The class's real `\normalsize` (IEEEtran.cls:627-696 `\@setfontsize{\normalsize}{\CLASSOPTIONpt}`); compsoc's is

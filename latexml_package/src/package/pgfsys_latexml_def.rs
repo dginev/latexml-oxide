@@ -405,6 +405,50 @@ fn tikz_alignment_bindings(
   );
 }
 
+/// The state value of the last `\pgfsys@markposition`'s name: a `remember picture`'s own `\pgfpictureid`.
+const PGF_MARKED_PICTURE: &str = "lx@pgf@marked@picture";
+
+/// The state key of the lengths read before the picture in progress (`inexact_length_reads`), by its `\pgfpictureid`.
+fn pgf_picture_reads_key() -> Result<Option<String>> {
+  let id = T_CS!("\\pgfpictureid");
+  Ok(match lookup_meaning(&id) {
+    Some(_) => Some(s!("lx@pgf@reads@{}", Expand!(id))),
+    None => None,
+  })
+}
+
+/// `\pgfpicture` begins, before its options are read (pgfcorescopes.code.tex:230). Coordinate vectors set before it, in
+/// a font whose metrics are not the engine's, may be em of it (`\tikzset{x=1ex}`).
+fn note_pgf_picture_begins() -> Result<()> {
+  let Some(key) = pgf_picture_reads_key()? else {
+    return Ok(());
+  };
+  if lookup_value(&key).is_some() {
+    return Ok(());
+  }
+  assign_value(
+    &key,
+    Stored::Int(inexact_length_reads() as i64),
+    Some(Scope::Global),
+  );
+  let vector = |name: &str| lookup_dimension(name).map_or(0, |d| d.value_of());
+  let centimetre = |sp: i64| (sp - 1_864_679).abs() < 65;
+  if !text_metrics_known() && !(centimetre(vector("\\pgf@xx")) && centimetre(vector("\\pgf@yy"))) {
+    note_inexact_length_read();
+  }
+  Ok(())
+}
+
+/// Whether every length the picture read is TeX's.
+fn pgf_picture_read_exactly() -> Result<bool> {
+  Ok(
+    match pgf_picture_reads_key()?.and_then(|key| lookup_value(&key)) {
+      Some(Stored::Int(reads)) => reads == inexact_length_reads() as i64,
+      _ => text_metrics_known(),
+    },
+  )
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // (protocol fix is applied at \pgfsys@invoke below)
@@ -672,6 +716,22 @@ LoadDefinitions!({
       whatsit.set_property("depth", Stored::Dimension(Dimension::new(0)));
       whatsit.set_property("pxwidth", Stored::Float(Float::new_f64(w)));
       whatsit.set_property("pxheight", Stored::Float(Float::new_f64(h)));
+      // (the box TeX sets, for a float's fractions: no size of its own in an overlay, positions read from the last run
+      // in a `remember picture`, the kerns of `trim left` beside it below)
+      let mut untrimmed = true;
+      for trim in ["\\pgf@trimleft@final", "\\pgf@trimright@final"] {
+        untrimmed &= lookup_meaning(&T_CS!(trim)).is_none()
+          || matches!(Expand!(T_CS!(trim)).to_string().trim(), "0pt" | "0.0pt" | "-0.0pt");
+      }
+      // (a library's own box, `\pgfdeclarefading`'s, may come before any `{pgfpicture}` names itself)
+      let id = T_CS!("\\pgfpictureid");
+      let remembered = match lookup_value(PGF_MARKED_PICTURE) {
+        Some(marked) if lookup_meaning(&id).is_some() => marked.to_string() == Expand!(id).to_string(),
+        _ => false,
+      };
+      if untrimmed && width.value_of() > 0 && !remembered && pgf_picture_read_exactly()? {
+        whatsit.set_property(PICTURE_SIZE_DRAWN, true);
+      }
       // Perl L132: style for vertical alignment
       if base != 0.0 {
         let style = format!("vertical-align:{}px", base);
@@ -703,7 +763,7 @@ LoadDefinitions!({
   // pgfsys.code.tex:744-754, shipped by 0710.3603), so each kern waits on its macro, tested as pgf tests a macro.
   RawTeX!(r"\def\pgfsys@typesetpicturebox#1{\pgf@ya=\pgf@shift@baseline\relax\advance\pgf@ya by-\pgf@picminy\relax\advance\pgf@picmaxy by-\pgf@picminy\relax\advance\pgf@picmaxx by-\pgf@picminx\relax\setbox#1=\hbox{\hskip-\pgf@picminx\lower\pgf@picminy\box#1}\ht#1=\pgf@picmaxy\wd#1=\pgf@picmaxx\dp#1=0pt\leavevmode\pgfutil@ifundefined{pgf@trimleft@final}{}{\pgf@xa=\pgf@trimleft@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}\lxSVG@insertpicture{\box#1\lxSVG@closescope}\pgfutil@ifundefined{pgf@trimright@final}{}{\pgf@xa=\pgf@trimright@final\relax\ifdim\pgf@xa=0pt \else\kern\pgf@xa\fi}}");
 
-  def_macro_noop("\\pgfsys@beginpicture")?;
+  DefPrimitive!("\\pgfsys@beginpicture", { note_pgf_picture_begins()?; });
   // The end of a picture is a streaming seam request: its boxes reach the
   // document body as one box, invisible to the fragment budget's count
   // (`stomach::request_fragment_yield`). pgf also calls this from
@@ -735,6 +795,10 @@ LoadDefinitions!({
         if let Stored::Digested(ref digested) = bx {
           if let Some(RegisterValue::Dimension(w)) = digested.get_width(None).unwrap_or(None) {
             whatsit.set_property("cached_width", Stored::Dimension(w));
+          }
+          // (its glue is unmeasured, so the picture's size is not known: `pgf_picture_read_exactly`)
+          if sets_glue(digested) {
+            note_inexact_length_read();
           }
           if let Some(RegisterValue::Dimension(h)) = digested.get_height() {
             whatsit.set_property("cached_height", Stored::Dimension(h));
@@ -1733,7 +1797,12 @@ LoadDefinitions!({
   // single L1448 entry.
   DefMacro!("\\pgfsys@invoke{}", "#1", locked => true);
 
-  def_macro_noop("\\pgfsys@markposition{}")?;
+  // (a `remember picture` marks itself as it ends, pgfcorescopes.code.tex:252-254: read by `\lxSVG@insertpicture`)
+  DefMacro!("\\pgfsys@markposition{}", sub[(id)] {
+    let id = do_expand(id)?.to_string();
+    assign_value(PGF_MARKED_PICTURE, Stored::String(pin(&id)), Some(Scope::Global));
+    Tokens!()
+  });
 
   //===================================================================
   // 13. Invisibility

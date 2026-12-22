@@ -16,6 +16,9 @@ use crate::prelude::*;
 /// `border=`, `class=`, `10pt`/`11pt`/`12pt`, … — the class handles itself.
 const CLASS_OPTION_PACKAGES: [&str; 5] = ["tikz", "pstricks", "preview", "varwidth", "multido"];
 
+/// The state value marking the group of a sub-file whose preamble runs in place.
+const PREAMBLE_IN_PLACE: &str = "lx@standalone@preamble";
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // standalone.sty:172-211 `mode=`: how `\includestandalone` includes a sub-file (`tex`, the default, L211).
@@ -90,16 +93,38 @@ LoadDefinitions!({
     RequirePackage!("gincltex");
   }
 
-  DefMacro!("\\@standalone@end@input", "\\egroup\\endinput");
+  // (standalone.sty:986-1010: `\sa@atenddocument`'s `\unskip`, then `\end`'s `\ignorespaces` by `\@ignoretrue`)
+  DefMacro!(
+    "\\@standalone@end@input",
+    "\\ifhmode\\unskip\\fi\\egroup\\endinput\\ignorespaces"
+  );
 
   // Perl L21-23: DefPrimitiveI \@standalone@start@input — sets inPreamble = 0.
   DefPrimitive!("\\@standalone@start@input", {
     assign_value("inPreamble", false, None);
     assign_value("lx@subpreamble@begindocument", Stored::Bool(false), None);
     close_subfile_preamble();
+    end_preamble_mode();
+    // (standalone.sty:1006 `\sa@atbegindocument`'s `\ignorespaces`: the spaces around a drawing widened its box, 2412.12317;
+    // past what our `\begin` puts after its command)
+    let mut direct = Vec::new();
+    if let Some(next) = read_token()? {
+      if next == T_CS!("\\lx@document@direct") {
+        direct.extend([next, T_BEGIN!()]);
+        direct.extend(read_arg(ExpansionLevel::Off)?.unlist());
+        direct.push(T_END!());
+      } else {
+        unread_one(next);
+      }
+    }
+    skip_spaces()?;
+    unread_vec(direct);
   });
   // (where a sub-file with no `\begin{document}` ends)
-  DefPrimitive!("\\lx@subfile@preamble@end", { end_subfile_preamble(); });
+  DefPrimitive!("\\lx@subfile@preamble@end", {
+    end_preamble_mode();
+    end_subfile_preamble();
+  });
 
   // Perl L24-33: DefPrimitive \@standalone@documentclass[]{} — open a
   // group, mark inPreamble = 1, RequirePackage each comma-separated entry
@@ -179,7 +204,15 @@ LoadDefinitions!({
     // document's (issue 1251, 2408.09583, 2111.08230). With `subpreambles` pdflatex runs them globally on the next
     // run (:558-574); here they run in place, in the bracket above (OXIDIZED_DESIGN_DIVERGENCES #65, #463). Perl runs
     // every preamble.
-    if !matches!(lookup_value("standalone_subpreambles"), Some(Stored::Bool(true))) {
+    if matches!(lookup_value("standalone_subpreambles"), Some(Stored::Bool(true))) {
+      // (standalone.sty runs it in the main preamble on its next run, :558-574: in vertical mode a space or a blank
+      // line sets nothing)
+      for key in ["BOUND_MODE", "MODE"] {
+        assign_frame_value(key, "internal_vertical");
+      }
+      assign_value(PREAMBLE_IN_PLACE, true, Some(Scope::Local));
+      new_local_box_list();
+    } else {
       // (`\sa@gobble#1\begin#2`'s delimiter matches outside braces only)
       let mut depth = 0usize;
       loop {
@@ -274,6 +307,24 @@ LoadDefinitions!({
     Ok(mouth::tokenize_internal(TeXString::assembled(source)))
   });
 });
+
+/// A preamble run in place ends: its boxes (a package's record) join the list the sub-file is read in, whose mode and
+/// paragraph are in force again.
+fn end_preamble_mode() {
+  if !lookup_bool(PREAMBLE_IN_PLACE) {
+    return;
+  }
+  // (its group is not the innermost where the preamble left one open)
+  if let Some(frame) =
+    (0..get_frame_depth()).find(|&frame| is_value_bound(PREAMBLE_IN_PLACE, Some(frame)))
+  {
+    for key in ["BOUND_MODE", "MODE", PREAMBLE_IN_PLACE] {
+      unbind_value_in_frame(key, frame);
+    }
+  }
+  let boxes = expire_local_box_list();
+  extend_box_list(boxes);
+}
 
 /// What a standalone.sty key sets `\ifsa@subpreambles` to (standalone.sty:136-150): `subpreambles=<bool>`; `sort` and
 /// `print`, when true, imply it.

@@ -396,6 +396,10 @@ pub struct State {
   pub absorb_count:            i64,
   /// Perl `$LaTeXML::ABSORB_LIMIT` (`latexml.sty.ltxml:104`), `0` = unlimited.
   pub absorb_limit:            i64,
+  /// How many lengths were read that are not TeX's ([`note_inexact_length_read`]); compared before and after a box.
+  pub inexact_length_reads:    u64,
+  /// The length registers assigned such a length, each with that value: read at it, they are not TeX's either.
+  pub inexact_registers:       rustc_hash::FxHashSet<(SymStr, i64)>,
   /// flag enabling source-locator (`--source-map`) tracking + emission.
   /// Off by default; gates BOTH the per-token start capture and the
   /// per-element `data-sourcepos` stamping so a normal conversion pays
@@ -621,6 +625,8 @@ impl State {
       if_limit:                0,
       absorb_count:            0,
       absorb_limit:            0,
+      inexact_length_reads:    0,
+      inexact_registers:       rustc_hash::FxHashSet::default(),
       source_map:              false,
       source_table:            Vec::new(),
       opened_sources:          HashSet::default(),
@@ -1914,7 +1920,16 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
         arena::pin(token.with_cs_name(|cs| s!("\\lx@dropped@{}", cs.trim_start_matches('\\'))));
       let kept = extended_refused_definition(&token, &definition, dropped_key)
         .unwrap_or_else(|| definition.clone());
-      state_mut!().assign_internal(TableName::Meaning, dropped_key, kept, Some(Scope::Global));
+      // (a text family lasts as its redefinition does, for `text_metrics_known`: a group's, `\begingroup
+      // \renewcommand\rmdefault{ptm}…\endgroup`, ends with it)
+      let family = [
+        T_CS!("\\rmdefault"),
+        T_CS!("\\sfdefault"),
+        T_CS!("\\ttdefault"),
+      ]
+      .contains(&*token);
+      let kept_scope = if family { scope } else { Some(Scope::Global) };
+      state_mut!().assign_internal(TableName::Meaning, dropped_key, kept, kept_scope);
     }
     // Record that a redefinition was dropped: a locked binding may consult
     // `<cs>:redefined` to yield the parts of its behaviour the class took
@@ -8130,6 +8145,49 @@ pub fn get_active_scopes() -> Vec<SymStr> {
   state!().stash_active.keys().copied().collect::<Vec<_>>()
 }
 
+/// A length was read whose TeX value the engine does not know: em or ex of a font whose metrics it has not
+/// (`binding::content::text_metrics_known`), or a register of [`State::inexact_registers`].
+pub fn note_inexact_length_read() { state_mut!().inexact_length_reads += 1; }
+
+/// The count of [`note_inexact_length_read`]: what was read since an earlier count is TeX's where it has not moved.
+pub fn inexact_length_reads() -> u64 { state!().inexact_length_reads }
+
+/// The length register `cs` was assigned `value`, read since the count `reads`: remembered where the read was inexact.
+pub fn note_length_assigned(cs: SymStr, value: i64, reads: u64) {
+  if inexact_length_reads() != reads {
+    note_inexact_register(cs, value);
+  }
+}
+
+/// The length register `cs` at `value` is not TeX's length (0 is, whatever its unit).
+pub fn note_inexact_register(cs: SymStr, value: i64) {
+  if value != 0 {
+    state_mut!().inexact_registers.insert((cs, value));
+  }
+}
+
+/// The length register `cs` is TeX's at `value` after all.
+pub fn note_exact_register(cs: SymStr, value: i64) {
+  state_mut!().inexact_registers.remove(&(cs, value));
+}
+
+/// The register `cs` was read at `value`.
+pub fn note_register_read(cs: SymStr, value: impl FnOnce() -> Option<i64>) {
+  if !state!().inexact_registers.is_empty()
+    && let Some(value) = value()
+    && state!().inexact_registers.contains(&(cs, value))
+  {
+    note_inexact_length_read();
+  }
+}
+
+/// A font-relative unit is read (`em`, `ex`).
+fn note_font_unit_read() {
+  if !crate::binding::content::text_metrics_known() {
+    note_inexact_length_read();
+  }
+}
+
 //======================================================================
 // Units.
 // Put here since it could concievably evolve to depend on the current font.
@@ -8140,6 +8198,9 @@ pub fn convert_unit(unit_arg: &str) -> f64 {
   // set (e.g. pre-bootstrap unit conversion). Perl gets this via the
   // built-in default font; matching with a static fallback is cheaper
   // than forcing every caller to ensure a font frame exists.
+  if matches!(unit.as_str(), "em" | "ex") {
+    note_font_unit_read();
+  }
   let font_metric =
     |getter: fn(&Font) -> i64| -> f64 { lookup_font().map(|f| getter(&f) as f64).unwrap_or(0.0) };
   match unit.as_str() {
@@ -8171,6 +8232,9 @@ pub fn convert_unit(unit_arg: &str) -> f64 {
 /// `convert_unit(u) == 65536·num/den`.
 pub fn convert_unit_ratio(unit_arg: &str) -> (i64, i64) {
   let unit = unit_arg.to_lowercase();
+  if matches!(unit.as_str(), "em" | "ex") {
+    note_font_unit_read();
+  }
   let font_metric =
     |getter: fn(&Font) -> i64| -> i64 { lookup_font().map(|f| getter(&f)).unwrap_or(0) };
   // UNITY == 65536 sp per pt; font-relative and `sp` units convert via the
