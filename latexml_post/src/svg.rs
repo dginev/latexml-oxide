@@ -1269,10 +1269,8 @@ fn parse_dim(s: &str) -> f64 {
 
 /// The two ends of a line's or curve's `points`, each with the nearest other point: the way it leaves that end.
 fn line_ends(node: &Node) -> [([f64; 2], [f64; 2]); 2] {
-  let points: Vec<[f64; 2]> = explode_coord(&node.get_attribute("points").unwrap_or_default())
-    .chunks_exact(2)
-    .map(|p| [p[0], p[1]])
-    .collect();
+  let coordinates = explode_coord(&node.get_attribute("points").unwrap_or_default());
+  let points = coordinates.as_chunks::<2>().0;
   let first = points.first().copied().unwrap_or_default();
   let last = points.last().copied().unwrap_or_default();
   let after = points.iter().copied().find(|&p| p != first);

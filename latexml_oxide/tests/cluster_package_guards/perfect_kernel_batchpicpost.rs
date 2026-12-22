@@ -94,8 +94,8 @@ fn pict2e_vectors_have_heads() {
   ]);
 }
 
-/// `\psline`, `\psbezier` and `\psarc` have a head at each `<` or `>` end, as long as `arrowsize` asks; `>-` points
-/// into the line; none at a `-` or `|`.
+/// `\psline`, `\psbezier` and `\psarc` have a head at each `<` or `>` end, as long as `arrowsize` and `arrowscale` ask; `>-`
+/// points into the line; none at a `-` or `|`.
 #[test]
 fn pstricks_objects_have_heads() {
   let html = clean_html(repro!("graphics-tikz/pstricks_arrowheads.tex"));
@@ -114,6 +114,8 @@ fn pstricks_objects_have_heads() {
     "black none M 78.74,98.43 118.11,98.43",
     "black none M 78.74,0 157.48,0",
     "none black M 157.48,0 L 141.98,5.53 148.18,0 141.98,-5.53 z",
+    "black none M 0,118.11 39.37,118.11",
+    "none black M 39.37,118.11 L 27.36,122.4 32.16,118.11 27.36,113.82 z",
     "black - M 0.00,0.00 C 39.37,39.37 78.74,0.00 118.11,39.37",
     "none black M 0,0 L 5.76,2.73 2.55,2.55 2.73,5.76 z",
     "none black M 118.11,39.37 L 112.35,36.64 115.56,36.82 115.38,33.61 z",

@@ -7672,7 +7672,7 @@ parameters from the raw `\psset` state. It departs from Perl where Perl disagree
 | # | Rust | Perl (pstricks_support.sty.ltxml) | pdflatex |
 |---|---|---|---|
 | 1 | points and radii in px | `ptValue` into the px picture (:663, :675, :701, :717, :733, :756, :784, :805): objects at 72.27 % size | objects meet the frame |
-| 2 | `{->}` arrows kept (`terminators`, `arrowlength`), a head drawn at each `<` or `>` end (OD #1525) | the `psTerminators` hook (:495) receives the stomach, never sets them | draws the heads |
+| 2 | `{->}` arrows kept (`terminators`, `arrowlength`, times `arrowscale`), a head drawn at each `<` or `>` end (OD #1525) | the `psTerminators` hook (:495) receives the stomach, never sets them | draws the heads |
 | 3 | `framearc` rounds corners | `arcValue` (:430-443) takes `ptValue` of a Float: 0 | rounds (pstricks.tex:2175-2184) |
 | 4 | `\qline` stroked | `DefSimplePSConstructor` (:509-514) never attaches parameters: invisible | strokes |
 | 5 | `\psgrid` reads `*[…]` | no `OptionalMatch:* []` (:826): options printed as text | draws the grid |
