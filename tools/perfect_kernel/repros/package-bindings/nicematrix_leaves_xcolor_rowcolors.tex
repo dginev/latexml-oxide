@@ -1,0 +1,15 @@
+% mechanism: outside its tables `\rowcolors` is xcolor's (nicematrix sets its own in its environments alone, nicematrix.sty:1655,
+%   :1800); the binding defined one globally, locked, that took the arguments and painted nothing
+% oracle:  pdflatex 0 errors; the rows are red, blue, red
+% engines: rust MAIN1458: 0 errors, no colour; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     count 2 `<tr backgroundcolor="#FF0000">`
+% row:     count 1 `<tr backgroundcolor="#0000FF">`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{nicematrix}
+\begin{document}
+\rowcolors{1}{red}{blue}
+\begin{tabular}{c} a\\ b\\ c\end{tabular}
+\end{document}

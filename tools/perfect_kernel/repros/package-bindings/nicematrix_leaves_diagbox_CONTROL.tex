@@ -1,0 +1,20 @@
+% mechanism: nicematrix gives `\diagbox` its two-argument form inside its own environments only (nicematrix.sty:1643,
+%   :7327); elsewhere it is diagbox's (diagbox.sty:212). nicematrix_sty.rs:1303 defines it globally and locked, so
+%   `[height=2\line]` is torn into arguments and the loose `\line` opens an `\hbox` that takes the rest of the paper.
+% witness: 2504.02415 (also 2411.11754, 2403.12771)
+% oracle:  pdflatex 0 errors; "Wave" and "Period" over a diagonal, twice; "After the table."
+% engines: rust MAIN1456: 9 errors (Error:expected:{ Missing { inserted), nothing after the table; Perl: no binding
+% status:  GREEN (MAIN1456), control
+% row:     errors 0
+% row:     lacks `width=3cm`
+% row:     lacks `Wave/Period`
+% row:     count 2 `<picture `
+% row:     has `After the table.`
+\documentclass{article}
+\usepackage{diagbox}
+\begin{document}
+\begin{tabular}{c|c} \diagbox[width=3cm]{Wave}{Period} & B\\ C & D \end{tabular}
+\begin{tabular}{c|c} \diagbox[height=2\normalbaselineskip]{Wave}{Period} & B\\ C & D \end{tabular}
+
+After the table.
+\end{document}

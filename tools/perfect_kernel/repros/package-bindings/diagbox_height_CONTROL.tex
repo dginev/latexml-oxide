@@ -1,0 +1,14 @@
+% mechanism: while it reads `height`, diagbox makes `\line` mean `\normalbaselineskip` (diagbox.sty:52-56);
+%   diagbox_sty.rs:57 reads a plain Dimension, so `4\line` is 4pt and both heads overprint
+% witness: 2504.02415 (also 2411.11754, 2403.12771)
+% oracle:  pdflatex 0 errors; the box is 48pt high
+% engines: rust MAIN1456: 0 errors, 2 warnings, height="5.53"; Perl 0.8.8: the same height, 1 warning (illegal unit)
+% status:  GREEN (MAIN1456), control
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<picture height="66.42"`
+\documentclass{article}
+\usepackage{diagbox}
+\begin{document}
+\begin{tabular}{c|c} \diagbox[height=4\normalbaselineskip]{Wave}{Period} & B\\ C & D \end{tabular}
+\end{document}

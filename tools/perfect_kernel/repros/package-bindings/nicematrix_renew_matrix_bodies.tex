@@ -1,0 +1,15 @@
+% mechanism: under `renew-matrix` amsmath's `{pmatrix}` is `{pNiceMatrix}` (nicematrix.sty:8416-8432), so `\Cdots` and `\Block`
+%   exist in it, in the key's group; after it `{pmatrix}` is amsmath's and `\Cdots` the document's
+% oracle:  pdflatex 0 errors; dots and "b", then "own" and "c"
+% engines: rust MAIN1458: 0 errors, the second matrix holds dots for "own"; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     has `text="matrix@(Array[[cdots, b]])"`
+% row:     has `text="matrix@(Array[[o * w * n, c]])"`
+\documentclass{article}
+\usepackage{nicematrix}
+\begin{document}
+{\NiceMatrixOptions{renew-dots,renew-matrix}$\begin{pmatrix} \Cdots & \Block{1-1}{b}\end{pmatrix}$}
+\newcommand\Cdots{own}
+$\begin{pmatrix} \Cdots & c\end{pmatrix}$
+\end{document}

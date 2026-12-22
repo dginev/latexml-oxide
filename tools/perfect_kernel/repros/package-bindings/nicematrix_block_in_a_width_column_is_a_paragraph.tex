@@ -1,0 +1,21 @@
+% mechanism: a one-column `\Block` in a column with a width is a {minipage} of that width (nicematrix.sty:7373-7392), a
+%   {tabular} only elsewhere. nicematrix_sty.rs:1132 always makes the tabular, so a `\\` in an item ends the cell inside the list.
+% witness: 2409.12034 (6 such items)
+% oracle:  pdflatex 0 errors; "First / second"; an item "optical / (Planet)"; "After the table."
+% engines: rust MAIN1456: 13 errors (Error:unexpected:\lx@CT@begin@alignment Attempt to close a group ...), the rest lost
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     count 1 `<tabular`
+% row:     count 1 `</item>`
+% row:     has `(Planet)`
+% row:     has `After the table.`
+\documentclass{article}
+\usepackage{nicematrix}
+\begin{document}
+\begin{NiceTabular}{|m{3cm}|m{4cm}|}
+a & \Block{1-1}{First\\ second}\\
+b & \Block{1-1}{\begin{itemize}\item optical \\(Planet)\end{itemize}}\\
+\end{NiceTabular}
+
+After the table.
+\end{document}

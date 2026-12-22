@@ -1,0 +1,19 @@
+% mechanism: in a column with a width the block's own box reads its `\\` (nicematrix.sty:7369-7392), also one a macro holds or one in
+%   braces; an array's block is math in a paragraph column too (:7393-7408)
+% oracle:  pdflatex 0 errors; "First / second" beside "A", twice; a matrix with x^2 over y
+% engines: rust MAIN1458: 1 error (Missing $), "second" in a row of its own; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     count 3 `<tr>`
+% row:     has `text="Array[[Array[[x ^ 2], [y]], A]]"`
+\documentclass{article}
+\usepackage{nicematrix}
+\begin{document}
+\newcommand\two{First\\ second}
+\begin{NiceTabular}{m{3cm}c}
+\Block{1-1}{\two} & A\\
+\Block{1-1}{\textbf{First\\ second}} & A\\
+x & B
+\end{NiceTabular}
+\[\begin{pNiceArray}{p{2cm}c} \Block{1-1}{x^2\\ y} & A \end{pNiceArray}\]
+\end{document}

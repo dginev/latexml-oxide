@@ -14,8 +14,9 @@
 //!   `mathbackground`, which the XSLT turns into the `--ltx-bg-color` variable the CSS paints.
 //! - `[first-row,first-col]` labels stay inside the array (row 0, column 0) as `thead='column'`/`'row'`
 //!   (`LaTeXML-math.rnc:352`), not outside the brackets.
-//! - The tabular-like family (`\NiceArray`, `pNiceArray`, …, `NiceTabular*`, `NiceTabularX`, with a `{colspec}`) still
-//!   degrades to a placeholder or `\tabular`.
+//! - The tabular-like family (`NiceArray`, `pNiceArray`, …, `NiceTabular`, `NiceTabular*`, `NiceTabularX`, with a
+//!   `{colspec}`) is an `{array}` or a `{tabular}` of that preamble.
+//! - The commands of a body (`\Block`, `\Cdots`, `\diagbox`, …) exist in these environments alone (`BODY_COMMANDS`).
 //!
 //! Only the color commands of `\CodeBefore` are read; other decorations (`\tikz`, `\SubMatrix`, …) may err, the matrix
 //! still rendering. Several matrices in one display work (the walk paints the last matrix-XMDual, guard
@@ -54,6 +55,143 @@ thread_local! {
   static NICE_FIRST_ROW: StdCell<bool> = const { StdCell::new(false) };
   static NICE_FIRST_COL: StdCell<bool> = const { StdCell::new(false) };
   static NICE_NAME: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// The commands nicematrix lets in the group of its own environments alone (nicematrix.sty:1624-1656, custom lines :6789):
+/// `\X` is `\lx@nicematrix@body@X` in a body ([`enter_body`]), the document's outside. Witnesses 2504.02415, 2411.11754,
+/// 2403.12771 (diagbox's own `\diagbox` in a plain tabular). Its `\cline`, `\cellcolor`… differ in the drawing alone.
+const BODY_COMMANDS: &[&str] = &[
+  "Ldots",
+  "Cdots",
+  "Vdots",
+  "Ddots",
+  "Iddots",
+  "Hline",
+  "Hspace",
+  "Hdotsfor",
+  "Vdotsfor",
+  "Block",
+  "rotate",
+  "CodeAfter",
+  "diagbox",
+  "NotEmpty",
+  "TopRule",
+  "MidRule",
+  "BottomRule",
+  "RowStyle",
+  "Hbrace",
+  "Vbrace",
+  "hdottedline",
+  "cdottedline",
+  "DoubleRule",
+  "rowcolors",
+  "rowlistcolors",
+];
+
+/// Whether the innermost nicematrix environment is a tabular one (nicematrix.sty:3829 `\l__nicematrix_tabular_bool`),
+/// its cells text, or an array.
+const TABULAR: &str = "nicematrix_tabular";
+
+/// Lets the [`BODY_COMMANDS`] in the environment that begins, in its group, and `\Body` where it is free (:1642).
+fn enter_body(tabular: bool) {
+  assign_value(TABULAR, tabular, None);
+  for name in BODY_COMMANDS {
+    let_i(
+      &T_CS!(s!("\\{name}")),
+      &T_CS!(s!("\\lx@nicematrix@body@{name}")),
+      None,
+    );
+  }
+  let body = T_CS!("\\Body");
+  if !is_defined("\\Body") {
+    let_i(&body, &T_CS!("\\lx@nicematrix@body@Body"), None);
+  }
+}
+
+/// The key `renew-matrix`, of `\NiceMatrixOptions` and of the package (nicematrix.sty:1107, :9588): amsmath's delimited
+/// matrices are nicematrix's own, their bodies too (:8416-8432 `\__nicematrix_renew_matrix:`).
+fn renew_matrix(options: &str) -> Result<()> {
+  if nice_opts_has(options, "renew-matrix") {
+    for matrix in ["pmatrix", "vmatrix", "Vmatrix", "bmatrix", "Bmatrix"] {
+      let (delimiter, _) = matrix.split_at(1);
+      for end in ["", "end"] {
+        let renewed = Tokens!(T_CS!(s!("\\{end}{delimiter}NiceMatrix")));
+        def_macro(T_CS!(s!("\\{end}{matrix}")), None, renewed, None)?;
+      }
+    }
+  }
+  Ok(())
+}
+
+/// The tokens around a `\Block`'s body that is a paragraph box, else `None` (nicematrix.sty:7303-7322): one column wide in
+/// a column with a width (:7369-7392; a `p`, `m`, `b` or `V` cell is that paragraph already), or with the key `p` or `j`
+/// (:7981-7995). Witness 2409.12034 (a `\\` in a list item).
+fn block_paragraph(keys: &str, dims: &str) -> Option<(Vec<Token>, Vec<Token>)> {
+  let key = |names: &[&str]| {
+    keys
+      .split(',')
+      .map(str::trim)
+      .rfind(|key| names.contains(key))
+      .map(str::to_ascii_lowercase)
+  };
+  let one_column = dims
+    .split_once('-')
+    .is_none_or(|(_, columns)| columns.trim() == "1");
+  let alignment = lookup_alignment()?;
+  let mut data = alignment.alignment_cell()?.borrow_mut();
+  let cell = data.current_column()?;
+  let holds = |name: &str| {
+    cell
+      .before
+      .as_ref()
+      .is_some_and(|before| before.unlist_ref().contains(&T_CS!(name)))
+  };
+  let wide = holds("\\lx@tabular@p");
+  let of_column = one_column && lookup_bool(TABULAR) && (wide || cell.width.is_some());
+  if !of_column && key(&["p", "j"]).is_none() {
+    return None;
+  }
+  // The block's own key, else its one column's, else centred (:7293-7302).
+  let hpos = key(&["l", "c", "r", "j", "L", "C", "R"]).unwrap_or_else(|| {
+    let of_cell = |hpos: &&str| {
+      holds(&s!("\\lx@nicematrix@column@{hpos}"))
+        || (cell.width.is_some()
+          && cell.align
+            == Some(match *hpos {
+              "l" => Align::Left,
+              _ => Align::Right,
+            }))
+    };
+    let hpos = ["l", "r"].into_iter().filter(|_| one_column).find(of_cell);
+    hpos.unwrap_or("c").to_string()
+  });
+  let mut settings = vec![T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\@normalcr")];
+  match hpos.as_str() {
+    "l" => settings.push(T_CS!("\\raggedright")),
+    "r" => settings.push(T_CS!("\\raggedleft")),
+    "j" => {},
+    _ => settings.push(T_CS!("\\centering")),
+  }
+  let (mut before, after) = if wide || holds("\\lx@restore@interline") {
+    (vec![T_BEGIN!()], vec![T_CS!("\\par"), T_END!()])
+  } else if let Some(width) = cell.width.filter(|_| of_column) {
+    let begin = s!("\\begin{{minipage}}[c]{{{width}}}");
+    (
+      Tokenize!(TeXString::assembled(begin)).unlist(),
+      Tokenize!(TeXString::from("\\end{minipage}")).unlist(),
+    )
+  } else {
+    let begin = Tokens!(
+      T_CS!("\\vtop"),
+      T_BEGIN!(),
+      T_CS!("\\lx@restore@interline"),
+      T_CS!("\\parindent"),
+      T_CS!("\\z@")
+    );
+    (begin.unlist(), vec![T_CS!("\\par"), T_END!()])
+  };
+  before.extend(settings);
+  Some((before, after))
 }
 
 /// Parse an `i-j` cell coordinate ("row-col").
@@ -226,9 +364,11 @@ fn nice_strip_rule_opts(toks: Vec<Token>) -> Vec<Token> {
             "l" => "\\raggedright",
             _ => "\\raggedleft",
           };
+          // (the marker: what a `\Block` in the column aligns by, `block_paragraph`)
           out.extend([
             T_OTHER!(">"),
             T_BEGIN!(),
+            T_CS!(s!("\\lx@nicematrix@column@{hpos}")),
             T_CS!(ragged),
             T_CS!("\\arraybackslash"),
             T_END!(),
@@ -296,7 +436,7 @@ fn nice_tabular_expansion(
   guard_column: bool,
 ) -> Tokens {
   let opts_str = opts_toks.to_string();
-  let mut out: Vec<Token> = vec![T_CS!("\\lx@nice@bodycolors")];
+  let mut out: Vec<Token> = vec![T_CS!("\\lx@nicematrix@entertabular")];
   out.push(T_CS!("\\lx@nice@setopts"));
   out.push(T_BEGIN!());
   out.extend(opts_toks.unlist());
@@ -568,7 +708,6 @@ LoadDefinitions!({
   // Recognized-but-unpainted \CodeBefore color commands: gobble args (no-op) so a
   // paper using them keeps rendering instead of erroring. nicematrix.sty:
   // \chessboardcolors, \rowlistcolors.
-  DefMacro!("\\chessboardcolors OptionalBalanced {}{}", "", locked => true);
   DefMacro!("\\lx@nice@chessboardcolors OptionalBalanced {}{}", "", locked => true);
   // The rest of the `\CodeBefore`-scoped surface (nicematrix.sty:1790-1809,
   // `\cs_set_eq:NN` inside `\__nicematrix_exec_code_before:`): `\EmptyColumn{j}`
@@ -576,36 +715,33 @@ LoadDefinitions!({
   // `corners` key; witness nicematrix.tex:2716 was `undefined`),
   // `\roundedrectanglecolor[model]{color}{i-j}{k-l}`, `\rowcolors[model]
   // {i}{c1}{c2}`, `\SubMatrix(…)` / `\ShowCellNames` / `\TikzEveryCell{…}`
-  // (TikZ overlays). All print styling: gobble arguments, emit nothing.
-  DefMacro!("\\SubMatrix {}{}{}{} OptionalBalanced", "", locked => true);
+  // (TikZ overlays). All print styling: gobble arguments, emit nothing. Their names are the document's outside a
+  // `\CodeBefore` (`\rowcolors` is xcolor's).
   DefMacro!("\\lx@nice@submatrix {}{}{}{} OptionalBalanced", "", locked => true);
-  DefMacro!("\\EmptyColumn{}", "", locked => true);
   DefMacro!("\\lx@nice@emptycolumn{}", "", locked => true);
-  DefMacro!("\\EmptyRow{}", "", locked => true);
   DefMacro!("\\lx@nice@emptyrow{}", "", locked => true);
-  DefMacro!("\\roundedrectanglecolor OptionalBalanced {}{}{}", "", locked => true);
   DefMacro!("\\lx@nice@roundedrectanglecolor OptionalBalanced {}{}{}", "", locked => true);
   // nicematrix.sty:5772 `\rowcolors {O{}mmm}` chains into :5704
   // `\__nicematrix_rowlistcolors {O{}mm O{}}`, whose TRAILING optional absorbs a
   // following `[cols=2-3,restart]` (manual :2412, :2446) — without it the keys
   // leaked as a text node before the tabular. Guard:
   // `perfect_kernel_batch56::nicematrix_rowcolors_trailing_optional_is_absorbed`.
-  DefMacro!("\\rowcolors OptionalBalanced {}{}{} OptionalBalanced", "", locked => true);
   DefMacro!("\\lx@nice@rowcolors OptionalBalanced {}{}{} OptionalBalanced", "", locked => true);
-  DefMacro!("\\ShowCellNames", "", locked => true);
   DefMacro!("\\lx@nice@showcellnames", "", locked => true);
-  DefMacro!("\\TikzEveryCell OptionalBalanced {}", "", locked => true);
   DefMacro!("\\lx@nice@tikzeverycell OptionalBalanced {}", "", locked => true);
-  DefMacro!("\\rowlistcolors OptionalBalanced {}{} OptionalBalanced", "", locked => true);
   // In the body, `\rowcolors` and `\rowlistcolors` take no row argument (nicematrix.sty:1653-1656, :5966-5968
   // `{ O{} m m }`, `{ O{} m O{} }`); the \CodeBefore forms above read the next cell's `$` (2602.03088).
-  DefMacro!("\\lx@nice@rowcolors@tabular OptionalBalanced {}{}", "", locked => true);
-  DefMacro!("\\lx@nice@rowlistcolors@tabular OptionalBalanced {} OptionalBalanced", "", locked => true);
-  DefMacro!(
-    "\\lx@nice@bodycolors",
-    "\\let\\rowcolors\\lx@nice@rowcolors@tabular\\let\\rowlistcolors\\lx@nice@rowlistcolors@tabular",
-    locked => true
-  );
+  DefMacro!("\\lx@nicematrix@body@rowcolors OptionalBalanced {}{}", "", locked => true);
+  DefMacro!("\\lx@nicematrix@body@rowlistcolors OptionalBalanced {} OptionalBalanced", "", locked => true);
+  DefPrimitive!("\\lx@nicematrix@enterbody", {
+    enter_body(false);
+  });
+  DefPrimitive!("\\lx@nicematrix@entertabular", {
+    enter_body(true);
+  });
+  for hpos in ["l", "c", "r"] {
+    def_macro_noop(&s!("\\lx@nicematrix@column@{hpos}"))?;
+  }
   DefMacro!("\\lx@nice@rowlistcolors OptionalBalanced {}{} OptionalBalanced", "", locked => true);
 
   RawTeX!(concat!(
@@ -754,22 +890,20 @@ LoadDefinitions!({
   // rebound to the recording primitives inside a group (so colortbl's
   // \cellcolor/\rowcolor/\columncolor in text tabulars are untouched), the
   // CodeBefore block (#2) is executed to record its rectangles, then the matrix
-  // starts. `\CodeBefore`/`\Body` are harmless no-ops with UNIQUE meanings
-  // (nicematrix.sty:1642/1765 give them their own `\__nicematrix_…` bodies):
-  // `\let` to `\relax`, `\@ifnextchar\CodeBefore` — a meaning comparison —
-  // matched any `\relax`-meaning token at a matrix start and the
-  // `Until:\Body` grab ran to EoF (the nicematrix manual's Fatal); the test
-  // (`nice_code_before_follows`) now compares the token itself. Guard:
+  // starts. The test (`nice_code_before_follows`) compares the token itself, as
+  // the grab's `\Body` does: a comparison of meanings matched any
+  // `\relax`-meaning token at a matrix start and the grab ran to EoF (the
+  // nicematrix manual's Fatal). So the document may own both names. Guard:
   // `perfect_kernel_batch54::nicematrix_relax_at_matrix_start_is_not_codebefore`.
-  DefMacro!("\\CodeBefore OptionalBalanced", "", locked => true);
-  DefMacro!("\\Body", "", locked => true);
+  DefMacro!("\\lx@nice@codebefore@options OptionalBalanced", "");
+  DefMacro!("\\lx@nicematrix@body@Body", "");
   DefMacro!("\\lx@nice@matrix@begin{}", sub[(keys)] {
     let grab = if nice_code_before_follows()? { "\\lx@nice@grabcode" } else { "\\lx@ams@matrix" };
     Tokens!(T_CS!(grab), T_BEGIN!(), keys, T_END!())
   });
   RawTeX!(concat!(
-    r"\long\def\lx@nice@grabcode#1#2\Body{",
-    r"\begingroup",
+    r"\def\lx@nice@codebefore@commands{",
+    r"\let\CodeBefore\lx@nice@codebefore@options",
     r"\let\rectanglecolor\lx@nice@rectanglecolor",
     r"\let\cellcolor\lx@nice@cellcolor",
     r"\let\rowcolor\lx@nice@rowcolor",
@@ -783,7 +917,11 @@ LoadDefinitions!({
     r"\let\rowcolors\lx@nice@rowcolors",
     r"\let\ShowCellNames\lx@nice@showcellnames",
     r"\let\TikzEveryCell\lx@nice@tikzeverycell",
-    r"\let\SubMatrix\lx@nice@submatrix",
+    r"\let\SubMatrix\lx@nice@submatrix}"
+  ));
+  RawTeX!(concat!(
+    r"\long\def\lx@nice@grabcode#1#2\Body{",
+    r"\begingroup\lx@nice@codebefore@commands",
     r"\lx@nice@codebefore{#2}",
     r"\endgroup",
     r"\lx@ams@matrix{#1}}"
@@ -898,27 +1036,27 @@ LoadDefinitions!({
   // amsmath matrix flavour for delimiter <x>; `\end<x>NiceMatrix` closes the array
   // and paints the recorded colors. Mirrors amsmath_sty.rs:393-427.
   DefMacro!("\\NiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=NiceMatrix,datameaning=matrix}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=NiceMatrix,datameaning=matrix}",
     locked => true);
   DefMacro!("\\endNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
   DefMacro!("\\pNiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=pNiceMatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right)}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=pNiceMatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right)}",
     locked => true);
   DefMacro!("\\endpNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
   DefMacro!("\\bNiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=bNiceMatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right]}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=bNiceMatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right]}",
     locked => true);
   DefMacro!("\\endbNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
   DefMacro!("\\BNiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=BNiceMatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\}}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=BNiceMatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\}}",
     locked => true);
   DefMacro!("\\endBNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
   DefMacro!("\\vNiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=vNiceMatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=vNiceMatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|}",
     locked => true);
   DefMacro!("\\endvNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
   DefMacro!("\\VNiceMatrix OptionalBalancedNoSkip",
-    "\\lx@nice@bodycolors\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=VNiceMatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|}",
+    "\\lx@nicematrix@enterbody\\lx@nice@setopts{#1}\\lx@nice@matrix@begin{name=VNiceMatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|}",
     locked => true);
   DefMacro!("\\endVNiceMatrix", "\\lx@end@ams@matrix\\lx@nicematrix@materializenodes\\lx@nicematrix@applycolors", locked => true);
 
@@ -941,21 +1079,7 @@ LoadDefinitions!({
   });
   RawTeX!(concat!(
     r"\long\def\lx@nice@grabcode@arr#1#2\Body{",
-    r"\begingroup",
-    r"\let\rectanglecolor\lx@nice@rectanglecolor",
-    r"\let\cellcolor\lx@nice@cellcolor",
-    r"\let\rowcolor\lx@nice@rowcolor",
-    r"\let\columncolor\lx@nice@columncolor",
-    r"\let\arraycolor\lx@nice@arraycolor",
-    r"\let\chessboardcolors\lx@nice@chessboardcolors",
-    r"\let\rowlistcolors\lx@nice@rowlistcolors",
-    r"\let\EmptyColumn\lx@nice@emptycolumn",
-    r"\let\EmptyRow\lx@nice@emptyrow",
-    r"\let\roundedrectanglecolor\lx@nice@roundedrectanglecolor",
-    r"\let\rowcolors\lx@nice@rowcolors",
-    r"\let\ShowCellNames\lx@nice@showcellnames",
-    r"\let\TikzEveryCell\lx@nice@tikzeverycell",
-    r"\let\SubMatrix\lx@nice@submatrix",
+    r"\begingroup\lx@nice@codebefore@commands",
     r"\lx@nice@codebefore{#2}",
     r"\endgroup",
     r"#1}"
@@ -976,7 +1100,7 @@ LoadDefinitions!({
   DefMacro!("\\NiceArrayWithDelims{}{}[]{} OptionalBalancedNoSkip", sub[(l, r, opts1, pream, opts2)] {
     let opts_toks = nice_merge_opts(opts1.map(|o| Tokens!(o.revert())), opts2.map(|o| Tokens!(o.revert())));
     let opts_str = opts_toks.to_string();
-    let mut out: Vec<Token> = vec![T_CS!("\\lx@nice@bodycolors")];
+    let mut out: Vec<Token> = vec![T_CS!("\\lx@nicematrix@enterbody")];
     out.push(T_CS!("\\def"));
     out.push(T_CS!("\\lx@nice@awd@right"));
     out.push(T_BEGIN!());
@@ -1129,22 +1253,28 @@ LoadDefinitions!({
     tks.push(T_OTHER!("]"));
     Ok(Tokens::new(tks))
   });
-  DefMacro!("\\Block OptionalMatch:* NiceMatrixCollectOptions {} OptionalAngled {}", sub[args] {
-    let mut args = args.into_iter().skip(2);
+  // Protected as `\__nicematrix_Block:` is (:7257): it reads its column in the cell, not at the cell's head.
+  DefMacro!("\\lx@nicematrix@body@Block OptionalMatch:* NiceMatrixCollectOptions {} OptionalAngled {}", sub[args] {
+    let mut args = args.into_iter().skip(1);
+    let keys: Option<Tokens> = args.next().unwrap().into();
     let dims: Tokens = args.next().unwrap().into();
     let prefix: Option<Tokens> = args.next().unwrap().into();
     let body: Tokens = args.next().unwrap().into();
     let toks = body.unlist();
     let mut depth = 0i32;
+    let mut environments = 0i32;
     let mut cols = 1usize;
     let mut max_cols = 1usize;
     let mut lines = 1usize;
-    let newline = T_CS!("\\\\");
+    let (newline, begin, end) = (T_CS!("\\\\"), T_CS!("\\begin"), T_CS!("\\end"));
     for t in &toks {
       match t.get_catcode() {
         Catcode::BEGIN => depth += 1,
         Catcode::END => depth -= 1,
-        Catcode::ALIGN if depth == 0 => cols += 1,
+        _ if *t == begin => environments += 1,
+        _ if *t == end => environments -= 1,
+        // (a table in the body keeps its own tabs)
+        Catcode::ALIGN if depth == 0 && environments == 0 => cols += 1,
         _ if depth == 0 && *t == newline => {
           max_cols = max_cols.max(cols);
           cols = 1;
@@ -1154,19 +1284,33 @@ LoadDefinitions!({
       }
     }
     max_cols = max_cols.max(cols);
-    // A `\\` breaks a line of the block's own tabular (:7551), never the outer row (2206.12224).
-    let content = if max_cols == 1 && lines == 1 {
+    let paragraph = if max_cols > 1 || toks.is_empty() {
+      None
+    } else {
+      let keys = keys.map(|keys| keys.to_string()).unwrap_or_default();
+      block_paragraph(&keys, &dims.to_string())
+    };
+    // An array's block is math (:7393-7408), in a paragraph column too.
+    let in_math = lookup_bool_sym(pin!("IN_MATH"));
+    let math_shift = paragraph.is_none() && !in_math && !lookup_bool(TABULAR);
+    // A `\\` breaks a line of the block's own box (:7551), never the outer row (2206.12224).
+    let content = if let Some((before, after)) = paragraph {
+      [before, toks, after].concat()
+    } else if max_cols == 1 && lines == 1 {
       toks
     } else {
-      let (env_begin, env_end) = if lookup_bool_sym(pin!("IN_MATH")) {
-        (s!("\\begin{{array}}{{*{{{max_cols}}}{{c}}}}"), "\\end{array}".to_string())
-      } else {
-        (s!("\\begin{{tabular}}{{*{{{max_cols}}}{{c}}}}"), "\\end{tabular}".to_string())
-      };
+      let environment = if in_math || math_shift { "array" } else { "tabular" };
+      let env_begin = s!("\\begin{{{environment}}}{{*{{{max_cols}}}{{c}}}}");
+      let env_end = s!("\\end{{{environment}}}");
       let mut out: Vec<Token> = Tokenize!(TeXString::assembled(env_begin)).unlist();
       out.extend(toks);
       out.extend(Tokenize!(TeXString::assembled(env_end)).unlist());
       out
+    };
+    let content = if math_shift && !content.is_empty() {
+      [vec![T_MATH!()], content, vec![T_MATH!()]].concat()
+    } else {
+      content
     };
     let mut out = vec![T_CS!("\\lx@nicematrix@block@span"), T_BEGIN!()];
     out.extend(dims.unlist());
@@ -1181,7 +1325,7 @@ LoadDefinitions!({
       None => out.extend(content),
     }
     Ok(Tokens::new(out))
-  }, locked => true);
+  }, protected => true);
   // The block's `i-j` rectangle (nicematrix.sty:7276-7300; `*` runs to the last row or column, left unspanned): its
   // cell spans the `j` columns as text overprinting the empty cells after it (OXIDIZED_DESIGN_DIVERGENCES #556), and
   // the `i` rows as `\multirow`'s; a covered cell that holds text keeps its own column or row. Witness 2206.12224.
@@ -1206,26 +1350,53 @@ LoadDefinitions!({
   });
   // \Hline[opts]: nicematrix's own \hline that survives its internal
   // machinery; opts (color=, thickness=) are rule styling. Reduce to \hline.
-  DefMacro!("\\Hline NiceMatrixCollectOptions", "\\hline", locked => true);
+  DefMacro!(
+    "\\lx@nicematrix@body@Hline NiceMatrixCollectOptions",
+    "\\hline"
+  );
   // \rotate: rotates the CELL CONTENT 90° in print — pure presentation, the
   // content itself follows. Justified noop.
-  def_macro_noop("\\rotate")?;
+  def_macro_noop("\\lx@nicematrix@body@rotate Optional")?;
 
   // Continuous-dots commands (nicematrix's \\Cdots family draws dotted lines
   // ACROSS cells). Semantically these are the amsmath ellipses in the anchor
   // cell; the cross-cell line extension is drawing-layer presentation.
   // Optional [line-style] args are styling.
-  DefMacro!("\\Cdots NiceMatrixCollectOptions", "\\cdots", locked => true);
-  DefMacro!("\\Ldots NiceMatrixCollectOptions", "\\ldots", locked => true);
-  DefMacro!("\\Vdots NiceMatrixCollectOptions", "\\vdots", locked => true);
-  DefMacro!("\\Ddots NiceMatrixCollectOptions", "\\ddots", locked => true);
+  DefMacro!(
+    "\\lx@nicematrix@body@Cdots NiceMatrixCollectOptions",
+    "\\cdots"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Ldots NiceMatrixCollectOptions",
+    "\\ldots"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Vdots NiceMatrixCollectOptions",
+    "\\vdots"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Ddots NiceMatrixCollectOptions",
+    "\\ddots"
+  );
   // `\Iddots` is the inverse diagonal, nicematrix's own (nicematrix.sty:1632), not whatever `\iddots` is.
-  DefMacro!("\\Iddots NiceMatrixCollectOptions", "\\lx@nicematrix@Iddots", locked => true);
-  DefMacro!("\\Hdotsfor{}", "\\hdotsfor{#1}", locked => true);
-  DefMacro!("\\Vdotsfor OptionalBalanced {}", "\\vdots", locked => true);
-  DefMacro!("\\Hspace OptionalMatch:* {}", "\\hspace#1{#2}", locked => true);
-  DefMacro!("\\Hbrace OptionalBalanced {}{}", "#3", locked => true);
-  DefMacro!("\\Vbrace OptionalBalanced {}{}", "#3", locked => true);
+  DefMacro!(
+    "\\lx@nicematrix@body@Iddots NiceMatrixCollectOptions",
+    "\\lx@nicematrix@Iddots"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Hdotsfor NiceMatrixCollectOptions {}",
+    "\\hdotsfor{#2}"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Vdotsfor OptionalBalanced {}",
+    "\\vdots"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@Hspace OptionalMatch:* {}",
+    "\\hspace#1{#2}"
+  );
+  DefMacro!("\\lx@nicematrix@body@Hbrace OptionalBalanced {}{}", "#3");
+  DefMacro!("\\lx@nicematrix@body@Vbrace OptionalBalanced {}{}", "#3");
   // `\tabularnote[label]{text}` (nicematrix.sty:577, `{ o m }`): the label is the note's mark in place of its number
   // (:627), as `\footnote[mark]`'s. The parameter strips the brackets, so the label is passed back inside them: as
   // `\footnote#1` a `[x]` label became the note's text and the text fell into the cell, and a `[$\star$]` one opened
@@ -1262,7 +1433,7 @@ LoadDefinitions!({
   // with no open picture (23 "`\endgroup` Attempt to close non-boxing group"
   // + leaked `\node[fit=(A)]` pgf errors, nicematrix-french). Guard:
   // `perfect_kernel_batch54::nicematrix_codeafter_grab_is_environment_balanced`.
-  DefMacro!("\\CodeAfter", sub[_args] {
+  DefMacro!("\\lx@nicematrix@body@CodeAfter", sub[_args] {
     let begin_cs = T_CS!("\\begin");
     let end_cs = T_CS!("\\end");
     let mut depth = 0usize;
@@ -1282,15 +1453,36 @@ LoadDefinitions!({
   // Decoration/rule commands usable in cells and preambles: dotted/double
   // rules are rule styling (reduce to \hline / nothing); \RowStyle sets
   // per-row styling keys.
-  DefMacro!("\\hdottedline", "\\hline", locked => true);
-  DefMacro!("\\cdottedline{}", "\\hline", locked => true);
-  def_macro_noop("\\DoubleRule")?;
-  def_macro_noop("\\RowStyle OptionalBalanced {}")?;
+  DefMacro!("\\lx@nicematrix@body@hdottedline", "\\hline");
+  DefMacro!("\\lx@nicematrix@body@cdottedline{}", "\\hline");
+  def_macro_noop("\\lx@nicematrix@body@DoubleRule")?;
+  def_macro_noop("\\lx@nicematrix@body@RowStyle OptionalBalanced {}")?;
+  // nicematrix.sty:6076-6150: booktabs' rules.
+  // Without tikz it draws none, with an error (:6067-6074); the rule is kept, with a Warning.
+  DefMacro!(
+    "\\lx@nicematrix@body@TopRule",
+    "\\lx@nicematrix@needs@tikz\\TopRule\\toprule"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@MidRule",
+    "\\lx@nicematrix@needs@tikz\\MidRule\\midrule"
+  );
+  DefMacro!(
+    "\\lx@nicematrix@body@BottomRule",
+    "\\lx@nicematrix@needs@tikz\\BottomRule\\bottomrule"
+  );
+  DefMacro!("\\lx@nicematrix@needs@tikz DefToken", sub[(rule)] {
+    if !package_loaded("tikz") {
+      Warn!("expected", "tikz", s!("nicematrix's {rule} needs the package tikz"));
+    }
+  });
+  // :6038 `\OnlyMainNiceMatrix` outside the environments; inside, the text of an exterior row or column shows too.
+  DefMacro!("\\OnlyMainNiceMatrix{}", "#1");
   // `\NotEmpty` (nicematrix.sty:1644 `\cs_set_eq:NN \NotEmpty
   // \__nicematrix_NotEmpty:`, :3745) only flags the cell non-empty so
   // `hvlines` draws its rules — no content. Witness cahierprof.sty:619
   // `\replicate{\NbColonnes}{&\NotEmpty}`.
-  def_macro_noop("\\NotEmpty")?;
+  def_macro_noop("\\lx@nicematrix@body@NotEmpty")?;
   // Public CodeBefore hook (nicematrix.sty:394 `\tl_new:N
   // \g_nicematrix_code_before_tl`) that user packages append tikz drawing
   // to (cahierprof.sty:519/531 `\tl_gput_right:Nx`). The binding drops the
@@ -1298,15 +1490,32 @@ LoadDefinitions!({
   // but the variable must exist for the append to succeed. Guard:
   // `perfect_kernel_batch54::nicematrix_notempty_and_code_before_hook`.
   RawTeX!(r"\ExplSyntaxOn \tl_new:N \g_nicematrix_code_before_tl \ExplSyntaxOff");
-  // \diagbox{lower}{upper} (diagbox-style split cell): both texts are
-  // content — keep them, separator as a slash.
-  DefMacro!("\\diagbox{}{}", "#1/#2", locked => true);
+  // \diagbox{lower}{upper} in a body (nicematrix.sty:1643, :8511): the diagonal is a slash. A `\\` breaks a text's line
+  // (minipages, :8557, :8567); two empty texts are the rule alone (the manual's `\Block{2-2}{\diagbox{}{}}`).
+  DefMacro!("\\lx@nicematrix@body@diagbox{}{}", sub[(lower, upper)] {
+    let mut texts = lower.unlist();
+    let upper = upper.unlist();
+    if texts.is_empty() && upper.is_empty() {
+      return Ok(Tokens!());
+    }
+    texts.push(T_OTHER!("/"));
+    texts.extend(upper);
+    if lookup_bool(TABULAR) && texts.contains(&T_CS!("\\\\")) {
+      let start = [T_BEGIN!(), T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\@normalcr")];
+      texts.splice(0..0, start);
+      texts.push(T_END!());
+    }
+    Ok(Tokens::new(texts))
+  });
 
   // Configuration entry-points — `\NiceMatrixOptions{...}` /
   // `\NewCollectionOfColumnsType{...}` etc. set internal styling keys that are
   // visually irrelevant to our rendering. No-op stubs prevent Error:undefined for
   // papers that call them in their preamble. Witness 2312.01047.
-  def_macro_noop("\\NiceMatrixOptions{}")?;
+  DefPrimitive!("\\NiceMatrixOptions{}", sub[(options)] { renew_matrix(&options.to_string())?; });
+  for options in lookup_vecdeque("opt@nicematrix.sty").into_iter().flatten() {
+    renew_matrix(&options.to_string())?;
+  }
   def_macro_noop("\\NewCollectionOfColumnsType{}{}")?;
   def_macro_noop("\\RenewCollectionOfColumnsType{}{}")?;
   def_macro_noop("\\nicematrixoptions{}")?;
