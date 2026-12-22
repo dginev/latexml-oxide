@@ -8072,7 +8072,7 @@ pages; a raw `shipout/background` hook user (draftwatermark.sty:187-190, via
 `\__shipout_add_background_picture:n`, latex.ltx:20200) would add its overlay to an explicitly
 shipped box; under pgfpages (`\pgfpages@interceptshipout`, pgfpages.sty:1017-1037) the box is held to
 `\AtEndDocument` (:1131-1137) and so moves to the document's end; memoize's extern box
-(memoize.sty:918) is duplicated independently, because `pdftexcmds_sty.rs:45` makes
+(memoize.sty:918) is duplicated independently, because `pdftexcmds_sty.rs` makes
 `\pdf@primitive` a no-op that swallows `\shipout`; eso-pic's `\AddToShipoutPictureBG` material is not
 emitted on a shipped page (pdflatex prints it).
 

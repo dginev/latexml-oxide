@@ -271,6 +271,10 @@ LoadDefinitions!({
   // dithesis/sample, tikz-qtree-manual.
   DefMacro!("\\l_fontspec_family_tl", "");
   DefMacro!("\\g_fontspec_encoding_tl", "TU");
+  // fontspec-luatex.sty 2022-2024 :148 and :520-521: polyglossia up to TeX Live 2024 reads the encoding variable
+  // (empty until a font is selected) and, up to 2023, fontspec's own `NxN` variants.
+  DefMacro!("\\g__fontspec_nfss_enc_tl", "");
+  RawTeX!(r"\ExplSyntaxOn\cs_generate_variant:Nn\prop_get:NnNT{NxN}\cs_generate_variant:Nn\prop_get:NnNTF{NxN}\ExplSyntaxOff");
   // :1197 deprecated v1 alias; :1473 fontname completion; :2239 private
   // key-definition helper — all reached via luatexja-fontspec (witnesses
   // asternote, scsnowman, jpnedu* family).

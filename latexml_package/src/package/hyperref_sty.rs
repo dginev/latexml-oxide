@@ -117,7 +117,8 @@ LoadDefinitions!({
   // years use `\LetLtxMacro` with hyperref alone (2106.06828, 1911.11856); one binding serves every version of the
   // package, the union of what they provide. Perl comments the load out.
   RequirePackage!("letltxmacro");
-  //RequirePackage("auxhook");     // not ported
+  // Loaded by hyperref until TeX Live 2024 (hyperref.sty 2023 :119), the union as above.
+  RequirePackage!("auxhook");
   RequirePackage!("kvoptions");
   //RequirePackage("intcalc");     // not ported
   //RequirePackage("etexcmds");    // not ported

@@ -1,0 +1,15 @@
+% witness: TeX Live 2022-2024 suites; beamerthemeSingapore.sty 2023 :36 `\addtoheadtemplate`
+% oracle:  pdflatex 2022-2025 0 `!`
+% engines: rust (MAIN1464) on TeX Live 2022 and 2023: `\addtoheadtemplate` undefined and its shading set in the preamble, 2 errors; on 2024: 1; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 16)
+% requires: beamer.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `x`
+% row:     lacks `<ERROR`
+\documentclass{beamer}
+\usetheme{Singapore}
+\begin{document}
+\begin{frame}{T}x\end{frame}
+\end{document}

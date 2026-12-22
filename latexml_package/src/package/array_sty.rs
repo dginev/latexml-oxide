@@ -348,4 +348,11 @@ LoadDefinitions!({
 \def\NC@ecs#1\extracolsep#2#3\extracolsep#4\@@__tbl{\def\@tempa{#2}%
   \ifx\@tempa\@empty\else\toks\count@={#1\tabskip#2\relax#3}\fi}
 \ExplSyntaxOff");
+  // array v2.5 (TeX Live 2022-2024; array.sty 2023/10/16 :99-102, the kernel's own `\@addamp`) has no tagging sockets.
+  // The test names what the body above calls: tagpdf-base.sty:145 provides a `\UseTaggingSocket` of its own.
+  if !is_defined("\\tbl_update_cell_data:") {
+    RawTeX!(r"\def\insert@column{\the@toks \the \@tempcnta \ignorespaces \@sharp \unskip \the@toks \the \count@ \relax}
+\let\insert@pcolumn\insert@column
+\def\@addamp{\if@firstamp\@firstampfalse\else\edef\@preamble{\@preamble &}\fi}");
+  }
 });

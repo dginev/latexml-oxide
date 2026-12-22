@@ -35,7 +35,7 @@ LoadDefinitions!({
       {
         \prop_new:c { g__tag_role_NS_#1_prop }
         \prop_new:c { g__tag_role_NS_#1_class_prop }
-        \prop_gput:Nne \g__tag_role_NS_prop {#1}{}
+        \prop_gput:Nnn \g__tag_role_NS_prop {#1}{}
       }
     \__tag_role_NS_new:nnn {pdf}  {http://iso.org/pdf/ssn}{}
     \__tag_role_NS_new:nnn {pdf2} {http://iso.org/pdf2/ssn}{}

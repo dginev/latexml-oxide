@@ -43,4 +43,7 @@ LoadDefinitions!({
     r"\let\originalmoveto\lx@pictii@moveto \let\originallineto\lx@pictii@lineto
 \let\originalcurveto\lx@pictii@curveto"
   );
+  // Up to TeX Live 2024 `\@picture` records the size and the offset as `\pict@urcorner` and `\pict@llcorner`
+  // (curve2e.sty 2023 :257-259), which that release's `\AutoGrid` reads.
+  RawTeX!(r"\let\pict@urcorner\pict@dimen\let\pict@llcorner\pict@offset");
 });

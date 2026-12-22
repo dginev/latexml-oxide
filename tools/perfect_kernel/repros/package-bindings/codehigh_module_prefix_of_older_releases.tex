@@ -1,0 +1,17 @@
+% witness: TeX Live 2023 suite; codehigh.sty 2023A :495-575
+% oracle:  lualatex 2022-2025 0 `!`: the code
+% engines: rust (MAIN1464) on TeX Live 2022-2024: `\l__codehigh_parse_code_count_tl` undefined, the code lost; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 18)
+% preload: [rawstyles,rawclasses,luatex]latexml.sty
+% requires: codehigh.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `\documentclass{article}`
+\documentclass{article}
+\usepackage{codehigh}
+\begin{document}
+\begin{codehigh}[language=latex/latex2]
+\documentclass{article}
+\end{codehigh}
+\end{document}

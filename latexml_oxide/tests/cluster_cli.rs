@@ -6131,7 +6131,8 @@ mod log_note_nesting {
     assert!(
       skeleton.contains(
         "(Loading article_cls.rs)(Loading bigintcalc_sty.rs(Processing definitions bigintcalc.sty(Loading \
-         pdftexcmds_sty.rs(Loading iftex_sty.rs))))"
+         pdftexcmds_sty.rs(Loading infwarerr_sty.rs(Processing definitions infwarerr.sty))(Loading \
+         iftex_sty.rs)(Loading ltxcmds_sty.rs(Processing definitions ltxcmds.sty)))))"
       ),
       "{skeleton}\n{log}"
     );

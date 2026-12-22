@@ -1,0 +1,22 @@
+% witness: TeX Live 2022-2024 suites (polytable, ltxutil, ltxgrid); array.sty 2023/10/16 :99-102
+% oracle:  pdflatex 2022-2025 0 `!`: "[m] ampersands: 2"
+% engines: rust (MAIN1464) on TeX Live 2022-2024: `\UseTaggingSocket` and `\tbl_update_cell_data:` undefined; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 12)
+% requires: array.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>[m] ampersands: 2</p>`
+\documentclass{article}
+\providecommand\UseTaggingSocket[1]{}% as tagpdf-base.sty:145 (TeX Live 2024)
+\usepackage{array}
+\begin{document}
+\makeatletter
+\newcount\amps
+\def\countamps#1&{\ifx\@nil#1\else\advance\amps1 \expandafter\countamps\fi}
+\def\@acolampacol{\@acol\@addamp\@acol}\let\@acol\relax
+\@mkpream{lcp{1cm}}\edef\x{\@preamble}%
+\expandafter\countamps\@preamble&\@nil&\advance\amps-1
+[\expandafter\@car\meaning\x\@nil] ampersands: \the\amps
+\makeatother
+\end{document}

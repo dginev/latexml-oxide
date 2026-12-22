@@ -57,7 +57,7 @@ LoadDefinitions!({
   // entry's unit vanished — pdflatex prints "m", "K", "W K−1" (nomencl
   // sample03.tex:11-30, `{\meter}`, `{\kelvin}`, `{\watt\per\kelvin}`).
   // A blank unit (`{}`, sample03.tex:29) or note prints nothing and keeps no phrase;
-  // the test is ltcmd's `\IfBlankF` (blank = empty or spaces), not
+  // the test is expl3's `\tl_if_blank:nF` (ltcmd's `\IfBlankF`, which kernels before 2022-06-01 lack), not
   // `\ifx\relax#1`, which is true of `\meter`.
   // Guard: `package_leads_56::nomentbl_unit_column_is_a_siunitx_unit`.
   // The entry is typeset only where `\printnomenclature` prints the list (user ruling 2026-10-18,
@@ -73,11 +73,12 @@ LoadDefinitions!({
   DefMacro!("\\nomenclature",
     "\\begingroup\\@sanitize\\@ifnextchar[{\\lx@nomencl@prefixed}{\\endgroup\\lx@nomencl@entry[\\nomprefix]}");
   RawTeX!(r"\makeatletter
+\expandafter\let\expandafter\lx@nomencl@ifblankF\csname tl_if_blank:nF\endcsname
 \def\lx@nomencl@prefixed[#1]{\endgroup\lx@nomencl@entry[#1]}
 \def\lx@nomencl@entry[#1]#2#3{\if@nomentbl\expandafter\lx@nomencl@entrytbl\else\expandafter\lx@nomencl@entryplain\fi{#1}{#2}{#3}}
 \def\lx@nomencl@entrytbl#1#2#3#4#5{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entrytbl@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}{#4}{#5}}
-\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\IfBlankF{#6}{#6}}{\lx@nomencl@group{#2}}}}{}}}
-\def\lx@nomencl@unit#1{\IfBlankF{#1}{\unit{#1}}}
+\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\lx@nomencl@ifblankF{#6}{#6}}{\lx@nomencl@group{#2}}}}{}}}
+\def\lx@nomencl@unit#1{\lx@nomencl@ifblankF{#1}{\unit{#1}}}
 \def\lx@nomencl@entryplain#1#2#3{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entryplain@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}}
 \def\lx@nomencl@entryplain@#1#2#3#4{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{}{}{\lx@nomencl@group{#2}}}}{}}}
 \def\lx@nomencl@group#1{\begingroup\edef\lx@nomencl@pfx{#1}\ifx\lx@nomencl@pfx\@empty\else

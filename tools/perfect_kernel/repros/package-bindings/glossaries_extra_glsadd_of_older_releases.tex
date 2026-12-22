@@ -1,0 +1,20 @@
+% witness: TeX Live 2022 suite (stream_a_recall::glossaries_extra_lists_used_and_added_entries); glossaries-extra.sty v1.48 :2690-2723
+% oracle:  pdflatex 2022 writes wis, dex and str to the .glo
+% engines: rust (MAIN1464) on TeX Live 2022: 0 errors, `str` and `wis` lost from the list; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 19)
+% requires: glossaries-extra.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `key="str" show="none"`
+% row:     count 1 `key="wis" show="none"`
+\documentclass{article}
+\usepackage{glossaries-extra}
+\makeglossaries
+\newglossaryentry{str}{name={Strength},description={Physical power}}
+\newglossaryentry{dex}{name={Dexterity},description={Agility and accuracy}}
+\newglossaryentry{wis}{name={Wisdom},description={Common sense}}
+\begin{document}
+Text about \gls{dex}. \glsaddeach{str}\glsadd{wis}
+\printglossary
+\end{document}

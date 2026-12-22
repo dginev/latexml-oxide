@@ -1,0 +1,22 @@
+% witness: TeX Live 2022 and 2023 suites; underscore.sty:12-23
+% oracle:  pdflatex 2022-2025 0 `!` (two runs): "Included text."
+% engines: rust (MAIN1464) on TeX Live 2022 and 2023, without the kernel's underscore first aid: "Can't find TeX file logic\textunderscoreT", text lost; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives; Perl the same (KNOWN_PERL_ERRORS #249)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 15)
+% requires: underscore.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Included text.</p>`
+% row:     has `<p>See foo_bar, `
+% row:     has `yes.</p>`
+% row:     has `_{b}`
+\begin{filecontents}[overwrite]{logic_T.tex}
+Included text.
+\end{filecontents}
+\documentclass{article}
+\usepackage{underscore}
+\begin{document}
+\input{logic_T}
+
+See foo_bar, $a_b$, \IfFileExists{logic_T.tex}{yes}{no}.
+\end{document}

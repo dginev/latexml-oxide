@@ -1,0 +1,17 @@
+% witness: TeX Live 2023 suite (jlreq.cls); pdftexcmds.sty:184-186
+% oracle:  pdflatex 2022-2025 0 `!`: "Text U."
+% engines: rust (MAIN1464) `\@PackageWarningNoLine` and `\ltx@ifundefined` undefined on every TeX Live; Perl the same (KNOWN_PERL_ERRORS #1550)
+% expect:  0 errors, 1 warning (the document's own)
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 13)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>Text U.</p>`
+\documentclass{article}
+\usepackage{pdftexcmds}
+\makeatletter
+\@PackageWarningNoLine{mine}{hello}
+\ltx@ifundefined{nosuchname}{\def\R{U}}{\def\R{D}}
+\makeatother
+\begin{document}
+Text \R.
+\end{document}

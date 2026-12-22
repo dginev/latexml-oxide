@@ -1,0 +1,19 @@
+% witness: TeX Live 2022 suite; nomentbl.sty:136-142
+% oracle:  pdflatex 2022-2025 0 `!`: the unit and the note of `a`, none of `b`
+% engines: rust (MAIN1464) on TeX Live 2022: `\IfBlankF` undefined (kernels before 2022-06-01), unit and note twice; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 19)
+% requires: nomentbl.sty nomencl.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `role="unit">m</glossaryphrase>`
+% row:     has `role="note">remark</glossaryphrase>`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{nomentbl}
+\makenomenclature
+\begin{document}
+\nomenclature{$a$}{alpha}{m}{remark}\nomenclature{$b$}{beta}{}{}
+x
+\printnomenclature
+\end{document}

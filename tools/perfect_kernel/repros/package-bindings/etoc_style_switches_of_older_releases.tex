@@ -1,0 +1,16 @@
+% witness: TeX Live 2022 suite; etoc.sty 2021/09/23 :809, etoc.sty 2025 :928-931
+% oracle:  pdflatex 2022-2025 0 `!`: two tables of contents
+% engines: rust (MAIN1464) on TeX Live 2022: `\ifEtoc@classstyle` and `\ifEtoc@etocstyle` undefined; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 19)
+% requires: etoc.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<TOC `
+\documentclass{article}
+\usepackage{etoc}
+\begin{document}
+\tableofcontents
+\section{A}\localtableofcontents
+\subsection{B}
+\end{document}

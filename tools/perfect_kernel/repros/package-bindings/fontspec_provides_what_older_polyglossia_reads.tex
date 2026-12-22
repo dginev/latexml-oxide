@@ -1,0 +1,21 @@
+% witness: polyglossia.sty 2022 :703, :1349; fontspec-luatex.sty 2022-2024 :148, :520-521
+% oracle:  lualatex 2022-2024 0 `!`: "V, empty." (2025 the same)
+% engines: rust (MAIN1464) on TeX Live 2022 and 2023: `\prop_get:NxNT` and `\g__fontspec_nfss_enc_tl` undefined; on 2024 and 2025 (the kernel has the variant) "V, set."
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 14)
+% preload: [rawstyles,rawclasses,luatex]latexml.sty
+% requires: fontspec.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>V, empty.</p>`
+\documentclass{article}
+\usepackage{fontspec}
+\ExplSyntaxOn
+\prop_new:N \l_mine_prop \prop_put:Nnn \l_mine_prop {ab} {V}
+\def\key{b}
+\prop_get:NxNT \l_mine_prop {a\key} \l_tmpa_tl { \cs_set_eq:NN \R \l_tmpa_tl }
+\tl_if_empty:NTF \g__fontspec_nfss_enc_tl { \def\E{empty} } { \def\E{set} }
+\ExplSyntaxOff
+\begin{document}
+\R, \E.
+\end{document}

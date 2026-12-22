@@ -1,0 +1,21 @@
+% witness: TeX Live 2022-2024 suites (`\usetheme[compress]{Singapore}`); beamerbasecompatibility.sty:386-619
+% oracle:  pdflatex 2022-2025 0 `!`: the frame, the old setters' content in head, foot and background
+% engines: rust (MAIN1464) on every TeX Live: 14 undefined commands; Perl's beamer.cls.ltxml has none of them
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 16)
+% requires: beamer.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Body`
+% row:     lacks `HEADTEXT`
+% row:     lacks `shading`
+% row:     lacks `<ERROR`
+\documentclass{beamer}
+\useheadtemplate{HEADTEXT}\addtoheadtemplate{HEADTEXT}{}\addtofoottemplate{}{HEADTEXT}\usefoottemplate*{HEADTEXT}
+\useleftsidebarverticalshadingtemplate{red}{blue}\usesidebartemplate[right]{1cm}{HEADTEXT}
+\usebackgroundtemplate{HEADTEXT}
+\useitemizeitemtemplate{-}\usesubitemizeitemtemplate{+}\useblocktemplate{\insertblocktitle}{}
+\usesectionheadtemplate{HEADTEXT}{}\useframetitletemplate{\insertframetitle}\usenavigationsymbolstemplate{}
+\begin{document}
+\begin{frame}{T}Body \begin{itemize}\item one\end{itemize}\end{frame}
+\end{document}

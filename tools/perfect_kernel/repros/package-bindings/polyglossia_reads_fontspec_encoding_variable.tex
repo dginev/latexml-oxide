@@ -1,0 +1,16 @@
+% witness: TeX Live 2022-2024 suites; polyglossia.sty 2024 :1523, 2022 :703
+% oracle:  lualatex 2022, 2024, 2025 0 `!`: "Hello world."
+% engines: rust (MAIN1464) on TeX Live 2022: `\prop_get:NxNT` and 100 more, on 2024: `\g__fontspec_nfss_enc_tl` undefined; on 2023 the `.lde` half of `\RequirePackage` (OLDTLKERNEL) keeps it red; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 14)
+% preload: [rawstyles,rawclasses,luatex]latexml.sty
+% requires: polyglossia.sty fontspec.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Hello world.</p>`
+\documentclass{article}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\begin{document}
+Hello world.
+\end{document}

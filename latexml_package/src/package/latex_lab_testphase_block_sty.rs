@@ -172,6 +172,11 @@ fn top_level_declarations(text: &str) -> String {
 }
 
 LoadDefinitions!({
+  // Kernels before 2024-06-01 have no templates, and their `\DocumentMetadata` reads the module
+  // only under `testphase=phase-III` (phase-III-latex-lab-testphase.ltx).
+  if !is_defined("\\NewTemplateType") {
+    return Ok(());
+  }
   let text = find_file(
     "latex-lab-testphase-block",
     Some(FindFileOptions {

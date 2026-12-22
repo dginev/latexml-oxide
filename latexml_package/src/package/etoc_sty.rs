@@ -12,6 +12,16 @@ LoadDefinitions!({
   // post-processing. `\etocsetnexttocdepth` (:2054) is etoc's own, read here as `tocdepth`; at `\Etoc@minf` or less a
   // table prints nothing (:957-960, `\invisibletableofcontents`). Issue #760.
   InputDefinitions!("etoc", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  // Before v1.2 (TeX Live 2022: v1.09e) etoc has neither the two style switches nor the kept <before>: recorded as
+  // etoc.sty 2025 :928-931, :2148-2156 does, etoc's own style being the class's until the document sets one.
+  if !is_defined("\\ifEtoc@classstyle") {
+    RawTeX!(r"\newif\ifEtoc@etocstyle\Etoc@etocstyletrue\newif\ifEtoc@classstyle\Etoc@classstyletrue
+\let\lx@etoc@settocstyle\etocsettocstyle
+\def\etocsettocstyle#1#2{\Etoc@etocstylefalse\Etoc@classstylefalse
+  \def\Etoc@tableofcontents@user@before{#1}\lx@etoc@settocstyle{#1}{#2}}
+\let\lx@etoc@standardstyle\etocstandarddisplaystyle
+\def\etocstandarddisplaystyle{\lx@etoc@standardstyle\Etoc@classstyletrue}");
+  }
   RawTeX!(r"\def\etoctableofcontents{\Etoc@tocdepthset\@ifstar\lx@etoc@toc\lx@etoc@toc}
 \def\lx@etoc@toc{\ifnum\c@tocdepth>\Etoc@minf\ifEtoc@classstyle\else\lx@etoc@style@lost\fi
   \lx@tableofcontents\fi\Etoc@tocdepthreset}
