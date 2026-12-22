@@ -15,6 +15,11 @@ v0.8.2:
   - ENCMAPS2 — [binding] font maps for L7x (14 papers), LCY and OT6, from l7xenc.def, lcyenc.def and ot6enc.def, as
     `t4_fontmap.rs`; until then their own letters print OT1's glyph or are dropped with a Warning; 3
 
+  - VNTEXT5 — [binding] `\usepackage{vntex}` (and its input-encoding options) does not select T5: vntex_sty.rs, written
+    when TeX Live had no vntex.sty, loads t5enc.def's commands only, so `Ơn Ấn` prints `n ´n`; `[T5]{fontenc}` and
+    `[utf8]{vietnam}` are right. Fix: load the real vntex.sty where it is found. RED
+    `unicode-catcodes/vntex_selects_t5_red`; 2
+
 ## Notes
 
   - TXTSYMUNAVAIL stays open: a text symbol neither its encoding nor a default defines (`\dj` under `[L7x]{fontenc}`)

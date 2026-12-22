@@ -983,7 +983,7 @@ raw mode.
 | `yfonts` | `.sty` | ported |  |
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (121)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (122)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1088,6 +1088,7 @@ raw mode.
 | `t3` | `.fontmap` | beyond Perl |  |
 | `t3enc` | `.def` | beyond Perl, raw + overrides |  |
 | `t4` | `.fontmap` | beyond Perl |  |
+| `t5` | `.fontmap` | beyond Perl |  |
 | `t5enc` | `.def` | ported, raw + overrides |  |
 | `tcblistingscore` | `.code.tex` | beyond Perl, raw + overrides |  |
 | `tcilatex` | `.tex` | ported |  |
