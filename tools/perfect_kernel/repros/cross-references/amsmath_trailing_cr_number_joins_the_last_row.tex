@@ -1,0 +1,21 @@
+% witness: 1910.05281
+% oracle:  pdflatex (TL 2025) 0 `!`; the empty row a trailing `\cr` opens is the numbered one, its row above is not; "See 1, 2, 3, 4, 5."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 4, 5, 7"; Perl = 0 errors, "1, 2, 4, 5, 7"
+% expect:  0 errors; one number per display row pair: e2 is 2, g2 is 4 (as eqnarray, OXIDIZED_DESIGN_DIVERGENCES #847)
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:e1" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:e2" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:g1" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:g2" xml:id="S0.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:eq" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag>`
+% row:     count 5 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= b \label{e1}\\ c &= d \label{e2}\cr \end{align}
+\begin{gather} a = b \label{g1}\\ c = d \label{g2}\cr \end{gather}
+\begin{equation} x \label{eq} \end{equation}
+See \ref{e1}, \ref{e2}, \ref{g1}, \ref{g2}, \ref{eq}.
+\end{document}

@@ -1,0 +1,25 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; lines "1 L2, 2 L3, 3 (blank), 4 L5", "See 1, 4."
+% engines: rust MAIN1453 = 0 errors, "See 2, 5"; Perl = 1 error (I/O:rowlines.lst), "?, ?"
+% expect:  0 errors; `\lstinputlisting` counts the printed lines too
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx1"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx4"><tags> <tag>4</tag> <tag role="refnum">4</tag>`
+% row:     count 4 `<listingline `
+\begin{filecontents*}[overwrite]{rowlines.lst}
+L1
+L2(*@\label{p}@*)
+L3
+
+L5(*@\label{q}@*)
+L6
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\lstinputlisting[firstline=2,lastline=5]{rowlines.lst}
+See \ref{p}, \ref{q}.
+\end{document}

@@ -1,0 +1,26 @@
+% witness: none on arXiv read; the review of LABELNUM1 (`cont.tex`)
+% oracle:  pdflatex (TL 2025) 0 `!`; elsart.cls:745-750, 768, 787 (cut): the lists hold "1 First" and "1 One"; "See 1, 1."
+% engines: rust LABELNUM1r0 = no `inlist` on the first table and figure, both left out of their lists
+% expect:  0 errors; both floats with a `\caption` are listed, the one with `\contcaption` alone is not
+% status:  RED (MAIN1453, whose `\contcaption` was a listed `\caption`; LABELNUM1r0) -> GREEN (LABELNUM1r1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" labels="LABEL:a" xml:id="S0.T1">`
+% row:     count 1 `inlist="lot"`
+% row:     count 1 `inlist="lof"`
+\begin{filecontents*}[overwrite]{elsart.cls}
+\ProvidesClass{elsart}\LoadClass{article}
+\def\conttablecaption{\par\@makecaption{\fnum@table\,---\,continued}{}\par}
+\def\contfigurecaption{\par\@makecaption{\fnum@figure\,---\,continued}{}\par}
+\let\lx@table\table\def\table{\let\contcaption\conttablecaption\lx@table}
+\let\lx@figure\figure\def\figure{\let\contcaption\contfigurecaption\lx@figure}
+\end{filecontents*}
+\documentclass{elsart}
+\begin{document}
+\begin{table}\caption{First}\label{a}x\contcaption\end{table}
+\begin{table}\contcaption y\end{table}
+\begin{figure}x\caption{One}\label{c}\contcaption\end{figure}
+See \ref{a}, \ref{c}.
+\listoftables
+\listoffigures
+\end{document}

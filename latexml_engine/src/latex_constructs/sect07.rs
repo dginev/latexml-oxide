@@ -11,6 +11,139 @@ fn mathdisplay_hook() -> Result<()> {
   Ok(())
 }
 
+/// The row property of an amsmath row a raw `\cr` ended; its labels name the next row `\\` ends
+/// ([`TAKES_CR_LABELS_ATTRIBUTE`]). The attribute both become is internal, stripped with the other `_` ones.
+const ENDED_BY_CR_ATTRIBUTE: &str = "_ended_by_cr";
+const TAKES_CR_LABELS_ATTRIBUTE: &str = "_takes_cr_labels";
+
+/// An amsmath row ended by a primitive `\cr` runs no `\math@cr@@@` (amsmath.sty:1621, 1833): no number, `\tag` or step,
+/// and its `\notag` or `\tag` holds for the next row ([`EQNSW_CLEARED`]; KNOWN_PERL_ERRORS #1542; 1910.05281, 2606.11527).
+/// Returns whether the row just ended is empty after a `\cr` one, whose number it prints ([`NUMBER_ROW_PROPERTY`]).
+fn amsmath_row_ends() -> bool {
+  let (postset, numbered) = with_value("EQUATION_NUMBERING", |v| match v {
+    Some(Stored::HashStored(n)) => (
+      matches!(n.get("postset"), Some(&Stored::Bool(true))),
+      matches!(n.get("numbered"), Some(&Stored::Bool(true))),
+    ),
+    _ => (false, false),
+  });
+  let alignment = if postset { lookup_alignment() } else { None };
+  let Some(alignment) = alignment.as_ref().and_then(|a| a.alignment_cell()) else {
+    row_takes_cleared_eqnsw();
+    return false;
+  };
+  let mut alignment = alignment.borrow_mut();
+  let ended = alignment.ended_row;
+  if !ended.raw_cr {
+    row_takes_cleared_eqnsw();
+    let above = previous_row(&mut alignment)
+      .is_some_and(|row| row.properties.contains_key(ENDED_BY_CR_ATTRIBUTE));
+    if above && let Some(row) = alignment.current_row_mut() {
+      let takes = TAKES_CR_LABELS_ATTRIBUTE.to_string();
+      row.properties.insert(takes, Stored::from("true"));
+    }
+    return above && ended.blank;
+  }
+  if let Some(row) = alignment.current_row_mut() {
+    let by_cr = ENDED_BY_CR_ATTRIBUTE.to_string();
+    row.properties.insert(by_cr, Stored::from("true"));
+  }
+  let settled = with_value_mut("EQUATIONROW_TAGS", |tags| {
+    let Some(Stored::HashStored(tags)) = tags else {
+      return false;
+    };
+    let settled = matches!(tags.get("reset"), Some(&Stored::Bool(true)));
+    if settled {
+      tags.remove("tags");
+    } else if numbered {
+      tags.insert("retract", true.into());
+    }
+    settled
+  });
+  if settled && numbered {
+    with_value_mut("EQUATION_NUMBERING", |v| {
+      if let Some(Stored::HashStored(n)) = v {
+        n.insert(EQNSW_CLEARED, Stored::Bool(true));
+      }
+    });
+  }
+  false
+}
+
+/// The row before the current one, an `\intertext`'s or `\noalign`'s passed over.
+fn previous_row(alignment: &mut Alignment) -> Option<&mut Template> {
+  let rows = alignment.rows_mut();
+  let earlier = rows.len().saturating_sub(1);
+  rows
+    .iter_mut()
+    .take(earlier)
+    .rev()
+    .find(|row| !row.is_pseudo())
+}
+
+/// The number the empty row after a raw `\cr` printed is the row's above it ([`amsmath_row_ends`]).
+fn number_joins_the_row_above() {
+  let Some(alignment) = lookup_alignment() else {
+    return;
+  };
+  let Some(cell) = alignment.alignment_cell() else {
+    return;
+  };
+  let mut alignment = cell.borrow_mut();
+  let numbered = alignment
+    .current_row_mut()
+    .is_some_and(|row| row.properties.contains_key("tags"));
+  if !numbered {
+    return;
+  }
+  const NUMBER: [&str; 3] = ["id", "tags", "reset"];
+  let take = |row: Option<&mut Template>| -> Vec<Option<Stored>> {
+    row.map_or_else(Vec::new, |row| {
+      NUMBER
+        .iter()
+        .map(|key| row.properties.remove(*key))
+        .collect()
+    })
+  };
+  let own = take(alignment.current_row_mut());
+  let above = take(previous_row(&mut alignment));
+  let give = |row: Option<&mut Template>, values: Vec<Option<Stored>>| {
+    if let Some(row) = row {
+      for (key, value) in NUMBER.iter().zip(values) {
+        if let Some(value) = value {
+          row.properties.insert((*key).to_string(), value);
+        }
+      }
+    }
+  };
+  give(alignment.current_row_mut(), above);
+  if let Some(row) = previous_row(&mut alignment) {
+    row.properties.remove(ENDED_BY_CR_ATTRIBUTE);
+    give(Some(row), own);
+  }
+}
+
+/// `row` takes the labels of the `{gather}` rows a raw `\cr` ended before it (`\df@label` made in its tag cell); the
+/// align family's wait on their group (`make_waiting_label`).
+fn take_cr_labels(document: &mut Document, row: &mut Node) -> Result<()> {
+  let mut labels: Vec<String> = row.get_attribute("labels").into_iter().collect();
+  let own = labels.len();
+  let mut before = row.get_prev_sibling();
+  while let Some(mut earlier) = before {
+    if earlier.has_attribute(ENDED_BY_CR_ATTRIBUTE)
+      && let Some(waiting) = earlier.get_attribute("labels")
+    {
+      let _ = earlier.remove_attribute("labels");
+      labels.insert(0, waiting);
+    }
+    before = earlier.get_prev_sibling();
+  }
+  if labels.len() > own {
+    document.set_attribute(row, "labels", &labels.join(" "))?;
+  }
+  Ok(())
+}
+
 /// Runs `\lx@equation@hook` (latex_constructs_rust_only.rs) where `{equation}` begins: the display hook, unless a
 /// class sets `{equation}` apart from `\[` (fleqn.clo, fleqn_sty.rs `math_displays_in_hbox`).
 fn equation_hook() -> Result<()> {
@@ -547,7 +680,7 @@ pub(crate) fn load() -> Result<()> {
   // eqnarray*, equations.sty's eqalignno and eqalignno*; plain-style `\eqnalign` rows all end in `\cr`). Witnesses 1011.0523, nucl-th9903062, 0708.0012,
   // nucl-th9807024, 2112.13115, 1206.6051; Rust-only (OXIDIZED_DESIGN_DIVERGENCES #847).
   DefPrimitive!("\\eqnarray@row@after@", {
-    row_takes_cleared_eqnsw();
+    let joins_the_row_above = amsmath_row_ends();
     let eqncr = eqnarray_eqncr_numbering();
     let label_next = eqnarray_label_names_next_number();
     let numbered = !eqncr || matches!(remove_value(EQNARRAY_EQNNUM), Some(Stored::Bool(true)));
@@ -569,6 +702,9 @@ pub(crate) fn load() -> Result<()> {
     }
     // (a retracted pre-advance of `equation` gives back the sub-equation number its step reset, `retract_equation`)
     after_equation(None)?;
+    if joins_the_row_above {
+      number_joins_the_row_above();
+    }
     if label_next
       && let Some(alignment_digested) = lookup_alignment()
       && let Some(alignment_cell) = alignment_digested.alignment_cell()
@@ -819,6 +955,11 @@ pub(crate) fn load() -> Result<()> {
           document.remove_node(tags);
         }
       }
+    }
+  });
+  Tag!("ltx:equation", after_close => sub[document, node] {
+    if node.has_attribute(TAKES_CR_LABELS_ATTRIBUTE) {
+      take_cr_labels(document, node)?;
     }
   });
   Tag!("ltx:equation", after_close_late => sub[document, node] {

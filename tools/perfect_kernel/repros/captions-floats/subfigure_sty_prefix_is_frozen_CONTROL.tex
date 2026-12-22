@@ -1,0 +1,23 @@
+% witness: none (control)
+% oracle:  pdflatex (TL 2025) 0 `!`; subfigure.sty:116 `\let\p@subfigure\thefigure` really freezes it; "See 1(a), 1.1."
+% engines: rust MAIN1453 = 0 errors, "See 1(a), 1.1"; Perl = 0 errors, "1(a), 1.1"
+% expect:  0 errors; 1(a) stays
+% status:  CONTROL, GREEN (MAIN1453)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S1.F1.sf1"> <tags> <tag><text fontsize="80%">(a)</text></tag> <tag role="refnum">1(a)</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="80%">(a)</text></tag><text fontsize="80%">first</text></caption>`
+% row:     has `labels="LABEL:f" xml:id="S1.F1"> <tags> <tag>Figure 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>all</caption>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{subfigure}
+\numberwithin{figure}{section}
+\begin{document}
+\section{One}
+\begin{figure}
+\subfigure[first]{x\label{a}}
+\caption{all}\label{f}
+\end{figure}
+See \ref{a}, \ref{f}.
+\end{document}

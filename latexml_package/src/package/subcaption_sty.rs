@@ -1,3 +1,5 @@
+use latexml_core::{binding::def::replacement, document::Document};
+
 use crate::{
   engine::latex_constructs::{
     after_float, before_float_ex, in_caption_subtype, preincrement_float_counter,
@@ -91,6 +93,51 @@ fn subfloat_minipage_width(whatsit: &mut Whatsit) -> Result<()> {
   Ok(())
 }
 
+/// The environment of a sub-type `\DeclareCaptionSubType{<type>}` declared: `{subfigure}`'s, in the element a
+/// `\newfloat` type gets (`ltx:float`), its caption formatted as a sub-figure's.
+fn define_sub_type_environment(sub_type: &str) -> Result<()> {
+  RawTeX!(&s!(
+    r"\@namedef{{fnum@{sub_type}}}{{\lx@subcaption@fnum{{{sub_type}}}{{\csname the{sub_type}\endcsname}}}}
+\@namedef{{fnum@font@{sub_type}}}{{\small}}\@namedef{{format@title@font@{sub_type}}}{{\small}}
+\@namedef{{format@title@{sub_type}}}#1{{\lx@tag[][ ]{{\lx@fnum@@{{{sub_type}}}}}#1}}"
+  ));
+  let cs = T_CS!(s!("\\begin{{{sub_type}}}"));
+  let ops = Rc::new(replacement::parse_replacement(
+    "^<ltx:float xml:id='#id' inlist='#inlist' ?#1(placement='#1')>#tags#body</ltx:float>",
+  )?);
+  let (float_type, parent) = (
+    sub_type.to_string(),
+    sub_type.strip_prefix("sub").unwrap_or(sub_type).to_string(),
+  );
+  let mut options = ConstructorOptions {
+    mode: Some("internal_vertical".into()),
+    tex_group: TexGroup::Box,
+    properties: Rc::new(|args: &Vec<Option<Digested>>| subcaption_width_props(args)),
+    ..Default::default()
+  };
+  options.before_digest.push(Rc::new(move || {
+    begin_subfloat(&float_type, &parent, false)?;
+    Ok(Vec::new())
+  }));
+  options
+    .after_digest_begin
+    .push(Rc::new(begin_subfloat_body));
+  options.after_digest.push(Rc::new(|whatsit: &mut Whatsit| {
+    after_float(whatsit);
+    Ok(Vec::new())
+  }));
+  def_environment(
+    sub_type.to_string(),
+    parse_parameters("[][][]{SetlengthDimension}", &cs, true)?,
+    Some(Rc::new(move |document: &mut Document, args, props| {
+      replacement::apply_ops(&ops, document, args, props)
+    })),
+    options,
+  );
+  declare_panel_parbox_width(&s!("\\begin{{{sub_type}}}"), 4);
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: subcaption.sty.ltxml
@@ -134,7 +181,10 @@ LoadDefinitions!({
     // same shape.
     DefMacro!("\\thesubfigure", "\\alph{subfigure}");
     DefMacro!("\\fnum@subfigure", "\\lx@subcaption@fnum{subfigure}{\\thesubfigure}");
-    Let!("\\p@subfigure",   "\\thefigure");
+    // Read at each use (`\csname thefigure\endcsname`, caption3.sty:1804), so a later `\numberwithin` or
+    // `\renewcommand\thefigure` reaches it; Perl's `\let` (subcaption.sty.ltxml:29) froze it (KNOWN_PERL_ERRORS
+    // #1542; 1702.01877, 1910.10841, 2311.04698).
+    DefMacro!("\\p@subfigure", "\\thefigure");
     // caption3.sty:1792: a new sub-type takes its parent's `\autoref` name, so `\autoref` to a
     // subfigure reads "Figure 1a" (hyperref_sty.rs `\lx@autorefnum@@`). caption3's empty
     // `\subfigurename` (:1791) is left out: here a defined name makes the `typerefnum` tag, " 1a".
@@ -157,12 +207,23 @@ LoadDefinitions!({
     NewCounter!("subtable",  "table",  idprefix => "st", idwithin => "table");
     DefMacro!("\\thesubtable",  "\\alph{subtable}");
     DefMacro!("\\fnum@subtable",  "\\lx@subcaption@fnum{subtable}{\\thesubtable}");
-    Let!("\\p@subtable",    "\\thetable");
+    DefMacro!("\\p@subtable", "\\thetable");
     DefMacro!("\\subtableautorefname", "\\tableautorefname");
     RawTeX!(r"\lx@caption@addsubtype{subtable}");
   }
   Let!("\\ext@subfigure", "\\ext@figure");
   Let!("\\ext@subtable",  "\\ext@table");
+  // subcaption.sty:125-127 `\ForEachCaptionSubType{\subcaption@newminipage{#1}}`: an environment for each sub-type,
+  // the declared ones and those `\DeclareCaptionSubType` declares after (caption3.sty:1798 `\caption@subtype@hook`).
+  // `{subfigure}` and `{subtable}` are bound below.
+  DefPrimitive!("\\lx@subcaption@newminipage{}", sub[(sub_type)] {
+    let sub_type = sub_type.to_string();
+    let sub_type = sub_type.trim();
+    if !matches!(sub_type, "subfigure" | "subtable") && !has_meaning(&T_CS!(s!("\\{sub_type}"))) {
+      define_sub_type_environment(sub_type)?;
+    }
+  });
+  RawTeX!(r"\ForEachCaptionSubType{\lx@subcaption@newminipage{#1}}");
 
   // subcaption.sty:218-222 sets `font+=small` (`smaller` under `\captionsetup{font=small}`) for `\captionsetup[sub]`
   // only: the sub-captions are `\small`, the float's own caption keeps the kernel's size (sect09.rs `\fnum@font@float`

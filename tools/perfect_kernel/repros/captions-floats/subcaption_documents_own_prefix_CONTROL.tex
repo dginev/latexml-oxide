@@ -1,0 +1,31 @@
+% witness: none (control)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1.a, 1.1, a, 1."
+% engines: rust MAIN1453 = 0 errors, "See 1.1.a, 1.1, a, 1"; Perl = 0 errors, "1.1.(a), 1.1, (a), 1"
+% expect:  0 errors; the document's own `\p@subfigure`/`\p@subtable` win
+% status:  CONTROL, GREEN (MAIN1453)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S1.F1.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">1.1.a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">first</text></caption>`
+% row:     has `labels="LABEL:f" xml:id="S1.F1"> <tags> <tag>Figure 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>all</caption>`
+% row:     has `labels="LABEL:b" xml:id="S1.T1.st1"> <tags> <tag><text fontsize="90%">(a)</text></tag> <tag role="refnum">a</tag>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">second</text></caption>`
+% row:     has `labels="LABEL:t" xml:id="S1.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=": ">Table 1</tag>all</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\makeatletter\renewcommand\p@subfigure{\thefigure.}\renewcommand\p@subtable{}\makeatother
+\counterwithin{figure}{section}
+\begin{document}
+\section{One}
+\begin{figure}
+\begin{subfigure}{3cm}x\caption{first}\label{a}\end{subfigure}
+\caption{all}\label{f}
+\end{figure}
+\begin{table}
+\begin{subtable}{3cm}x\caption{second}\label{b}\end{subtable}
+\caption{all}\label{t}
+\end{table}
+See \ref{a}, \ref{f}, \ref{b}, \ref{t}.
+\end{document}

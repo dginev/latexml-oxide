@@ -1,0 +1,25 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; lines "52 L2, 53 L3, 54 L6, 55 L7", "See 52, 54."
+% engines: rust MAIN1453 = 0 errors, an empty listing (every line lost), "See ?, ?"; Perl = 1 error (timeout:timedout), "?, ?"
+% expect:  0 errors; the four lines are there (today the listing is EMPTY), numbered from 52
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx1"><tags> <tag>52</tag> <tag role="refnum">52</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx3"><tags> <tag>54</tag> <tag role="refnum">54</tag>`
+% row:     count 4 `<listingline `
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}[linerange={2-3,6-7},firstnumber=52]
+L1
+L2(*@\label{p}@*)
+L3
+L4
+L5
+L6(*@\label{q}@*)
+L7
+\end{lstlisting}
+See \ref{p}, \ref{q}.
+\end{document}

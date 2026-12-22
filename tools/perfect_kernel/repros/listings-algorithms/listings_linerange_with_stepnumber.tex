@@ -1,0 +1,26 @@
+% witness: 2307.14799
+% oracle:  pdflatex (TL 2025) 0 `!`; printed numbers "1 L2, 3 L5, 5 L7", none on L3 and L6; "See 1, 3."
+% engines: rust MAIN1453 = 0 errors, "See -, 5"; Perl = 0 errors, "-, 5"
+% expect:  0 errors; `stepnumber=2` counts the printed lines
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:p" xml:id="lstnumberx1"><tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:q" xml:id="lstnumberx3"><tags> <tag>3</tag> <tag role="refnum">3</tag>`
+% row:     has `<tag role="refnum">5</tag>`
+% row:     count 3 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,escapeinside={(*@}{@*)}}
+\begin{document}
+\begin{lstlisting}[linerange={2-3,5-7},stepnumber=2]
+L1
+L2(*@\label{p}@*)
+L3
+L4
+L5(*@\label{q}@*)
+L6
+L7
+\end{lstlisting}
+See \ref{p}, \ref{q}.
+\end{document}

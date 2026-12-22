@@ -23,6 +23,7 @@
 // keep in until code is completed.
 pub mod cell;
 mod normalize;
+pub use normalize::holds_preserved_box;
 pub mod template;
 
 use std::sync::LazyLock;
@@ -143,6 +144,15 @@ pub enum RowDisposition {
   Route(fn(&Row)),
 }
 
+/// How the last row of an alignment ended ([`Alignment::ended_row`]).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EndedRow {
+  /// By a `\cr` or `\crcr` of the document, not the binding's `\\` (`\lx@hidden@cr`).
+  pub raw_cr: bool,
+  /// Its cells hold nothing but their template, no `\label` either.
+  pub blank:  bool,
+}
+
 #[derive(Clone)]
 pub struct Alignment {
   in_column:         bool,
@@ -180,6 +190,8 @@ pub struct Alignment {
   pub head_rows:     Vec<Row>,
   pub foot_rows:     Vec<Row>,
   row_disposition:   Option<RowDisposition>,
+  /// Set as a row ends, for its `\lx@alignment@row@after`.
+  pub ended_row:     EndedRow,
 }
 impl Alignment {
   /// Create a new Alignment.
@@ -233,6 +245,7 @@ impl Alignment {
       head_rows: Vec::new(),
       foot_rows: Vec::new(),
       row_disposition: None,
+      ended_row: EndedRow::default(),
     }
   }
 

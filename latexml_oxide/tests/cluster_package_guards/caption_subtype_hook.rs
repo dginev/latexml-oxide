@@ -218,8 +218,8 @@ fn nested_subfigure_steps_figure_once() {
       include_str!(
         "../../../tools/perfect_kernel/repros/captions-floats/subtable_in_a_subfigure_steps_no_table.tex"
       ),
-      // The inner panel's "0a" is known-wrong: pdflatex makes it the sub-figure 2a (subtable_in_a_figure_is_a_subfigure_red).
-      "S1.F1[]=1 S1.F2[fig:two]=2(S1.F2.sf1[sub:out]=2a(S1.T0.st1[sub:in]=0a)) S2.T1[tab:one]=2.1 \
+      // The inner panel's "1.0a" (`\thetable`'s "1.0" and the letter) is known-wrong: pdflatex makes it the sub-figure 2a (subtable_in_a_figure_is_a_subfigure_red).
+      "S1.F1[]=1 S1.F2[fig:two]=2(S1.F2.sf1[sub:out]=2a(S1.T0.st1[sub:in]=1.0a)) S2.T1[tab:one]=2.1 \
        S2.F3[fig:three]=3",
     ),
     (

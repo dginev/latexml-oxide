@@ -1,0 +1,41 @@
+% witness: 1808.03380
+% oracle:  pdflatex (TL 2025) 0 `!`; the chapter resets the counter, whatever `\thelstlisting` prints; "See 0-1, 1-1, 2-1, 2-2, A-1."
+% engines: rust MAIN1453 = 0 errors, "See 0-1, 1-2, 2-3, 2-4, A-5"; Perl = 0 errors, "0-1, 1-2, 2-3, 2-4, A-5"
+% expect:  0 errors; the document's own form, reset by each chapter
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Listing 0-1</tag>Zero</caption>`
+% row:     has `<caption><tag close=": ">Listing 1-1</tag>First</caption>`
+% row:     has `<caption><tag close=": ">Listing 2-1</tag>Second</caption>`
+% row:     has `<caption><tag close=": ">Listing 2-2</tag>Third</caption>`
+% row:     has `<caption><tag close=": ">Listing A-1</tag>Fourth</caption>`
+% row:     has `<tag role="refnum">0-1</tag>`
+% row:     has `<tag role="refnum">1-1</tag>`
+% row:     has `<tag role="refnum">2-1</tag>`
+% row:     has `<tag role="refnum">2-2</tag>`
+% row:     has `<tag role="refnum">A-1</tag>`
+\documentclass{report}
+\usepackage{listings}
+\AtBeginDocument{\renewcommand\thelstlisting{\thechapter-\arabic{lstlisting}}}
+\begin{document}
+\begin{lstlisting}[caption=Zero,label=z]
+w
+\end{lstlisting}
+\chapter{One}
+\begin{lstlisting}[caption=First,label=a]
+x
+\end{lstlisting}
+\chapter{Two}
+\begin{lstlisting}[caption=Second,label=b]
+y
+\end{lstlisting}
+\begin{lstlisting}[caption=Third,label=c]
+z
+\end{lstlisting}
+\appendix\chapter{Three}
+\begin{lstlisting}[caption=Fourth,label=d]
+v
+\end{lstlisting}
+See \ref{z}, \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

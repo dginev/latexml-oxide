@@ -1,0 +1,35 @@
+% witness: 0707.1142
+% oracle:  pdflatex (TL 2025) 0 `!`; elsart.cls:745-750, 768, 787 (cut): `\contcaption` takes no argument and steps nothing; "Table 1 — continued.", "Figure 1 — continued.", "See 1, 2, 1, 2."
+% engines: rust MAIN1453 = 0 errors, "See 1, 3, 1, 3"; Perl not run, its source the same (elsart_support.sty.ltxml:108-110)
+% expect:  0 errors; the next table and figure are 2; what follows `\contcaption` stays the float's
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag>`
+% row:     has `<caption><tag close=": ">Table 2</tag>Second</caption>`
+% row:     has `labels="LABEL:c" xml:id="S0.F1"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:d" xml:id="S0.F2"> <tags> <tag>Figure 2</tag> <tag role="refnum">2</tag>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Two</caption>`
+% row:     has `Yonder`
+% row:     count 2 `inlist="lot"`
+% row:     has `<caption><tag close=" ">Table 1</tag>— continued</caption> <p>Yonder</p>`
+% row:     lacks `Table 3`
+% row:     lacks `Figure 3`
+\begin{filecontents*}[overwrite]{elsart.cls}
+\ProvidesClass{elsart}\LoadClass{article}
+\def\conttablecaption{\par\@makecaption{\fnum@table\,---\,continued}{}\par}
+\def\contfigurecaption{\par\@makecaption{\fnum@figure\,---\,continued}{}\par}
+\let\lx@table\table\def\table{\let\contcaption\conttablecaption\lx@table}
+\let\lx@figure\figure\def\figure{\let\contcaption\contfigurecaption\lx@figure}
+\end{filecontents*}
+\documentclass{elsart}
+\begin{document}
+\begin{table}\caption{First}\label{a}x\end{table}
+\begin{table}\contcaption Yonder\end{table}
+\begin{table}\caption{Second}\label{b}z\end{table}
+\begin{figure}x\caption{One}\label{c}\end{figure}
+\begin{figure}x\contcaption\end{figure}
+\begin{figure}x\caption{Two}\label{d}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

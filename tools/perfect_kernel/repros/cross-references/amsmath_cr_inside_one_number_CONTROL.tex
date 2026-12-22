@@ -1,0 +1,25 @@
+% witness: none (control)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2, 3, 4, 5, 6, 7."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 3, 4, 5, 6, 7"; Perl = 0 errors, "1, 2, 3, 4, 5, 6, 8"
+% expect:  0 errors; `\cr` inside split, align*, multline, aligned, pmatrix and eqnarray changes no number
+% status:  CONTROL, GREEN (MAIN1453)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a1" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:a2" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:s" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:m" xml:id="S0.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:ad" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag>`
+% row:     has `labels="LABEL:pm" xml:id="S0.E6"> <tags> <tag>(6)</tag> <tag role="refnum">6</tag>`
+% row:     has `labels="LABEL:ea" xml:id="S0.E7"> <tags> <tag>(7)</tag> <tag role="refnum">7</tag>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= b \label{a1}\\ c &= d \label{a2} \end{align}
+\begin{equation}\begin{split} a &= b \cr c &= d \end{split}\label{s} \end{equation}
+\begin{align*} a &= b \cr c &= d \end{align*}
+\begin{multline} a+b \cr +c \\ +d \label{m} \end{multline}
+\begin{align} \begin{aligned} a &= b \cr c &= d \end{aligned} \label{ad}\\ c &= \begin{pmatrix} 1 \cr 2 \end{pmatrix} \label{pm} \end{align}
+\begin{eqnarray} a &=& b \cr c &=& d \label{ea} \end{eqnarray}
+See \ref{a1}, \ref{a2}, \ref{s}, \ref{m}, \ref{ad}, \ref{pm}, \ref{ea}.
+\end{document}

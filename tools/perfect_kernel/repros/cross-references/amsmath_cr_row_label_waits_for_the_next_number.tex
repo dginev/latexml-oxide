@@ -1,0 +1,26 @@
+% witness: 1910.05281
+% oracle:  pdflatex (TL 2025) 0 `!`; a primitive `\cr` runs no `\math@cr@@@` (amsmath.sty:1621, 1833-1847): no tag, no step; "See 1, 2, 3, 4, 5, 5a, 6."
+% engines: rust MAIN1453 = 0 errors, "See 2, 3, 6, 8, 9, 9b, 10"; Perl = 0 errors, "2, 3, 6, 8, 9, 9b, 10"
+% expect:  0 errors; a label on a `\cr` row names the next numbered row; `\cr\noalign`, `\crcr`, `\cr\intertext`, subequations 5a
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:na" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:lc" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:cc" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:it" xml:id="S0.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:sp" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag>`
+% row:     has `labels="LABEL:sq" xml:id="S0.E5.1"> <tags> <tag>(5a)</tag> <tag role="refnum">5a</tag>`
+% row:     has `labels="LABEL:eq" xml:id="S0.E6"> <tags> <tag>(6)</tag> <tag role="refnum">6</tag>`
+% row:     count 7 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= b \cr\noalign{\vskip3pt} c &= d \label{na} \end{align}
+\begin{align} a &= b \label{lc}\cr c &= d \end{align}
+\begin{gather} a = b \crcr c = d \label{cc} \end{gather}
+\begin{align} a &= b \cr \intertext{and} c &= d \label{it} \end{align}
+\begin{subequations}\label{sp}\begin{align} a &= b \cr c &= d \label{sq} \end{align}\end{subequations}
+\begin{equation} x \label{eq} \end{equation}
+See \ref{na}, \ref{lc}, \ref{cc}, \ref{it}, \ref{sp}, \ref{sq}, \ref{eq}.
+\end{document}

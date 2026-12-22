@@ -1,0 +1,47 @@
+% witness: 1007.0159, 2405.13620, 2206.03237
+% oracle:  pdflatex (TL 2025) 0 `!`, with the papers' svmultln.cls and svlnbip.clo as with these cut ones (.cls:157-165, 793-812,
+%          1825-1827, 1902-1923; .clo:222): "See 1, 1, 1." The option's `\title` numbers no chapter
+% engines: rust LABELNUM1r0 = 0 errors, "See 1.1, 1.1, 1"; MAIN1453 = "1.1, 1, 1"; Perl not run
+% expect:  0 errors, 1 warning (no binding for svmultln, svmult's used); section, listing and figure 1
+% status:  RED (LABELNUM1r0) -> GREEN (LABELNUM1r1)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<tag close=" ">1</tag>One</title>`
+% row:     has `<caption><tag close=": ">Listing 1</tag>L</caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>F</caption>`
+% row:     lacks `1.1`
+\begin{filecontents*}[overwrite]{svlnbip.clo}
+\ProvidesFile{svlnbip.clo}
+\AtBeginDocument{%
+\def\title{\@ifstar\s@title\s@title}%
+}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{svmultln.cls}
+\ProvidesClass{svmultln}
+\DeclareOption*{\InputIfFileExists{sv\CurrentOption.clo}{}{\PassOptionsToClass{\CurrentOption}{article}}}
+\ProcessOptions\relax
+\LoadClass{article}
+\newcounter{chapter}
+\newif\if@numart \@numarttrue
+\def\ds@numart{\@numarttrue\def\thesection{\@arabic\c@section}\def\thefigure{\@arabic\c@figure}}
+\def\ds@book{\@numartfalse\def\thesection{\thechapter.\@arabic\c@section}%
+\def\thefigure{\thechapter.\@arabic\c@figure}\@addtoreset{section}{chapter}\@addtoreset{figure}{chapter}}
+\def\institute#1{\gdef\@institute{#1}}
+\def\title{\@ifstar\s@title\n@title}
+\def\s@title#1{\gdef\@title{#1}\ds@numart}
+\def\n@title#1{\gdef\@title{#1}\ds@book}
+\renewcommand\maketitle{\par\if@numart\stepcounter{chapter}\addtocounter{chapter}{-1}\else\refstepcounter{chapter}\fi
+\@title\par\@author\par\@institute\par}
+\end{filecontents*}
+\documentclass[lnbip]{svmultln}
+\usepackage{listings}
+\begin{document}
+\title{T}\author{Ann Bell}\institute{Univ}
+\maketitle
+\section{One}\label{s}
+\begin{lstlisting}[caption=L,label=a]
+x
+\end{lstlisting}
+\begin{figure}x\caption{F}\label{f}\end{figure}
+See \ref{s}, \ref{a}, \ref{f}.
+\end{document}

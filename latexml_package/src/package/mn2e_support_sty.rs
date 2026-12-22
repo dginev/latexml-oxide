@@ -241,7 +241,9 @@ LoadDefinitions!({
   Let!("\\upartial", "\\partial");
 
   // Table/proof — Perl L174-192
-  DefMacro!("\\contcaption", "\\caption{continued}");
+  // mnras.cls:1605 `\contcaption{<text>}`: "Table 1 – continued <text>" (:1578, `\if@cont`)
+  crate::continued_caption::define_continued_caption()?;
+  DefMacro!("\\contcaption{}", r"\lx@contcaption{-- {\it continued} #1}");
   DefMacro!("\\proofname", "Proof");
   // Perl mn2e_support.sty.ltxml L177-181: \begin{proof} → <ltx:proof>.
   // mn2e papers commonly use \begin{proof}...\end{proof} without

@@ -1,0 +1,40 @@
+% witness: 1808.03380, 2507.17799
+% oracle:  pdflatex (TL 2025) 0 `!`; listings.sty:1601-1608 `\newcounter{lstlisting}[chapter]`, `\thechapter.` when `\c@chapter`>0; "See 1, 1.1, 2.1, 2.2, A.1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 3, 4, 5"; Perl = 0 errors, "1, 2, 3, 4, 5"
+% expect:  0 errors; Listing 1 before the first chapter, then 1.1, 2.1, 2.2, A.1 (twin: `\counterwithin`; ids left open)
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Listing 1.1</tag>First</caption>`
+% row:     has `<caption><tag close=": ">Listing 2.1</tag>Second</caption>`
+% row:     has `<caption><tag close=": ">Listing 2.2</tag>Third</caption>`
+% row:     has `<caption><tag close=": ">Listing A.1</tag>Fourth</caption>`
+% row:     has `<caption><tag close=": ">Listing 1</tag>Zero</caption>`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `<tag role="refnum">1.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag>`
+% row:     has `<tag role="refnum">2.2</tag>`
+% row:     has `<tag role="refnum">A.1</tag>`
+\documentclass{report}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[caption=Zero,label=z]
+w
+\end{lstlisting}
+\chapter{One}
+\begin{lstlisting}[caption=First,label=a]
+x
+\end{lstlisting}
+\chapter{Two}
+\begin{lstlisting}[caption=Second,label=b]
+y
+\end{lstlisting}
+\begin{lstlisting}[caption=Third,label=c]
+z
+\end{lstlisting}
+\appendix\chapter{Three}
+\begin{lstlisting}[caption=Fourth,label=d]
+v
+\end{lstlisting}
+See \ref{z}, \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}

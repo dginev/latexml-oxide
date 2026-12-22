@@ -1,0 +1,21 @@
+% witness: none on arXiv read; the review of LABELNUM1 (`omni.tex`)
+% oracle:  no class file, so pdflatex stops; with `article` in its place 0 `!`: "A App", "Listing 1: L", "See A, 1."
+% engines: rust LABELNUM1r0 = "Appendix 0.A App", its id `chapter0.A1`: listings.sty's test of `\thechapter` met OmniBus' autoload stub
+% expect:  0 errors; 1 warning, the missing class; "Appendix A", "Listing 1"
+% status:  GREEN (MAIN1453) -> RED (LABELNUM1r0) -> GREEN (LABELNUM1r1)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<tag close=" ">Appendix A</tag>App</title>`
+% row:     has `<caption><tag close=": ">Listing 1</tag>L</caption>`
+% row:     lacks `0.A`
+\documentclass{nosuchclass}
+\usepackage{listings}
+\begin{document}
+\section{One}
+\begin{lstlisting}[caption=L,label=l]
+x
+\end{lstlisting}
+\appendix
+\section{App}\label{a}
+See \ref{a}, \ref{l}.
+\end{document}

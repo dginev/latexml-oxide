@@ -8,8 +8,8 @@ use std::{
 };
 
 use latexml_core::alignment::{
-  AlignmentSteps, MULTICOLUMN_OMITS, is_column_rule_token, read_alignment_template,
-  template::TemplateConfig,
+  AlignmentSteps, EndedRow, MULTICOLUMN_OMITS, holds_preserved_box, is_column_rule_token,
+  read_alignment_template, template::TemplateConfig,
 };
 
 use crate::prelude::*;
@@ -1199,6 +1199,7 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
 
   // Debug!("Halign {}: BODY Processing...",alignment) if $LaTeXML::DEBUG{halign};
   let mut lastwascr = false;
+  let mut blank_row = true;
   let mut reversion: Vec<Token> = Vec::new();
   let mut creversion: Vec<Token> = Vec::new();
   // the field-ledger serials of the row-end markers the body consumes (core `document::FIELD_TAKEN_PROPERTY`)
@@ -1251,9 +1252,9 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
     //         . ToString($cell) . " ended at " . Stringify($next)) if $LaTeXML::DEBUG{halign};
 
     if let Some(cell) = cell_opt {
-      reversion.extend(
-        trim_column_template(alignment_cell.borrow_mut(), p_revert(cell.clone())?).unlist(),
-      );
+      let source = trim_column_template(alignment_cell.borrow_mut(), p_revert(cell.clone())?);
+      blank_row = blank_row && source.is_empty() && !holds_preserved_box(&cell);
+      reversion.extend(source.unlist());
       creversion.extend(
         trim_column_template(alignment_cell.borrow_mut(), c_revert(cell.clone())?).unlist(),
       );
@@ -1285,6 +1286,13 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
       // A binding's request for the row just ended (`RowDisposition`: longtable's `\kill` and caption row, witness
       // 2010.09763), taken after the row end has closed its column boxes (no locked-frame Fatal).
       alignment_cell.borrow_mut().dispose_ended_row();
+      if vtype.as_deref() != Some("noalign") {
+        alignment_cell.borrow_mut().ended_row = EndedRow {
+          raw_cr: !hidden,
+          blank:  blank_row,
+        };
+      }
+      blank_row = true;
       if !hidden {
         reversion.push(next.unwrap());
         creversion.push(next.unwrap());

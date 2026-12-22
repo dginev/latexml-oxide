@@ -1,0 +1,28 @@
+% witness: none (neighbours of 1910.05281, 2606.11527)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2, 3, 4, 5, 6, 7."; no "(A)": a `\tag` on a `\cr` row is not printed
+% engines: rust MAIN1453 = 0 errors, "See 1, 3, 5, 6, 8, 9, 12"
+% expect:  0 errors; a gather `\cr` row's label names the next row; an empty row after `\cr` gives its number to the row above unless it holds a label
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:g" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:h" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:l" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:m" xml:id="S0.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:n" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag>`
+% row:     has `labels="LABEL:o" xml:id="S0.E6"> <tags> <tag>(6)</tag> <tag role="refnum">6</tag>`
+% row:     has `labels="LABEL:p" xml:id="S0.E7"> <tags> <tag>(7)</tag> <tag role="refnum">7</tag>`
+% row:     count 7 `<tag role="refnum">`
+% row:     lacks `(A)`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{gather} a = b \label{g}\cr \intertext{and} c = d \\ e = f \label{h} \end{gather}
+\begin{gather} a = b \cr \label{l} \end{gather}
+\begin{align} a &= b \label{m}\cr && \\ c &= d \label{n} \end{align}
+\begin{align*} a &= b \tag{A}\cr c &= d \end{align*}
+\begin{align} a &= b \notag\cr c &= d \cr e &= f \\ g &= \begin{matrix} 1 \cr 2 \cr\end{matrix} \label{o}\end{align}
+\begin{align} a &= b \notag\cr c &= d \cr \end{align}
+\begin{equation} x \label{p} \end{equation}
+See \ref{g}, \ref{h}, \ref{l}, \ref{m}, \ref{n}, \ref{o}, \ref{p}.
+\end{document}

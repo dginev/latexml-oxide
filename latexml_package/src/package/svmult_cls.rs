@@ -41,9 +41,14 @@ LoadDefinitions!({
   DeclareOption!("numart", "\\@numarttrue");
   DeclareOption!("book", "\\@numartfalse");
 
-  // Other options could load sv<option>.clo
-  // Anything else gets passed to book.
+  // Any other option reads sv<option>.clo (svmultln.cls:157), else goes to the class loaded (here book). svlnbip.clo:222
+  // and svifip.clo let every `\title` of the body be the starred one: sections, listings "1", no chapter (1007.0159,
+  // 2405.13620, 2206.03237).
   DeclareOption!(None, {
+    let option = Expand!(Tokens!(T_CS!("\\CurrentOption"))).to_string();
+    if crate::shipped_class::shipped_file_has_code(&s!("sv{option}"), "clo", &[r"\def\title{\@ifstar\s@title\s@title}"]) {
+      RawTeX!(r"\AtBeginDocument{\let\title\lx@svmult@numart@title}");
+    }
     Digest!("\\PassOptionsToClass{\\CurrentOption}{book}")?;
   });
 
@@ -125,6 +130,8 @@ LoadDefinitions!({
     "\\if.#1.\\@numartfalse\\def\\thesection{\\thechapter.\\@arabic\\c@section}\\@addtoreset{section}{chapter}\
      \\else\\@numarttrue\\def\\thesection{\\arabic{section}}\\fi\
      \\lx@add@title{#2}");
+  DefMacro!("\\lx@svmult@numart@title OptionalMatch:* {}",
+    "\\@numarttrue\\def\\thesection{\\arabic{section}}\\lx@add@title{#2}");
   // svmult.cls:2141-2152: `\maketitle` starts a contribution — the section, figure, table, equation and footnote
   // counters from 0 — and numbers it a chapter under a `\title` (`\refstepcounter{chapter}`, "Chapter 1" and its
   // sections "1.1"), not under a `\title*` (the chapter stepped and stepped back, resetting what it numbers). Its

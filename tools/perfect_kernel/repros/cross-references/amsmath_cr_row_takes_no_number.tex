@@ -1,0 +1,26 @@
+% witness: 1910.05281, 2606.11527
+% oracle:  pdflatex (TL 2025) 0 `!`; a primitive `\cr` runs no `\math@cr@@@` (amsmath.sty:1621, 1833-1847): no tag, no step; "See 1, 2, 3, 4, 5, 6, 7."
+% engines: rust MAIN1453 = 0 errors, "See 2, 4, 6, 8, 9, 11, 12"; Perl = 0 errors, "2, 4, 6, 8, 9, 11, 12"
+% expect:  0 errors; only the `\\` and last rows numbered in align, gather, alignat, flalign (twin: `\nonumber\\`)
+% status:  RED (MAIN1453) -> GREEN (LABELNUM1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:al" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:ga" xml:id="S0.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:at" xml:id="S0.E3"> <tags> <tag>(3)</tag> <tag role="refnum">3</tag>`
+% row:     has `labels="LABEL:fl" xml:id="S0.E4"> <tags> <tag>(4)</tag> <tag role="refnum">4</tag>`
+% row:     has `labels="LABEL:al1" xml:id="S0.E5"> <tags> <tag>(5)</tag> <tag role="refnum">5</tag>`
+% row:     has `labels="LABEL:al3" xml:id="S0.E6"> <tags> <tag>(6)</tag> <tag role="refnum">6</tag>`
+% row:     has `labels="LABEL:eq" xml:id="S0.E7"> <tags> <tag>(7)</tag> <tag role="refnum">7</tag>`
+% row:     count 7 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} a &= b \cr c &= d \label{al} \end{align}
+\begin{gather} a = b \cr c = d \label{ga} \end{gather}
+\begin{alignat}{2} a &= b &\quad e &= f \cr c &= d & g &= h \label{at} \end{alignat}
+\begin{flalign} a &= b \cr c &= d \label{fl} \end{flalign}
+\begin{align} a &= b \label{al1}\\ c &= d \cr e &= f \label{al3} \end{align}
+\begin{equation} x \label{eq} \end{equation}
+See \ref{al}, \ref{ga}, \ref{at}, \ref{fl}, \ref{al1}, \ref{al3}, \ref{eq}.
+\end{document}
