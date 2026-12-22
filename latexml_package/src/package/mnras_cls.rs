@@ -32,6 +32,8 @@ LoadDefinitions!({
     508.0
   };
   declare_panel_page((text - 20.0) / 2.0, text, twocolumn)?;
+  // (:145-161: 9pt, 12pt in a one-column `referee`)
+  declare_panel_body_size(if referee && !twocolumn { 12.0 } else { 9.0 });
   // mnras.cls:117 loads geometry, the binding does not (row MNRASGEOM): its commands are defined, as in TeX, and the
   // page they set is not known (`\documentclass{mnras}` + a body `\newgeometry{margin=1in}`: pdflatex 0 errors).
   RawTeX!(r"\def\geometry#1{\lx@page@unknown}\let\newgeometry\geometry\def\restoregeometry{\lx@page@unknown}

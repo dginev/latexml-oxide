@@ -1,0 +1,36 @@
+% witness: FIGURE_MODEL.md §7 row 2b (COLKNOWN): REVTeX declared its page but no body size, so no float stated its column
+% oracle:  pdflatex 0 errors: TW 510.0pt CW 246.0pt, body `\f@size` 10 (24.6em); the grid turns at a paragraph, not at
+%          the command: F2 and F3, straight after `\onecolumngrid`, are still 246.0pt, F4 510.0pt (51em)
+% engines: rust MAIN1442 = the lines alone; COLKNOWN = F1 24.6, F2 and F3 none (withheld), F4 51, F5 24.6
+% expect:  0 errors, 0 warnings; F5's line 2.073
+% status:  RED (MAIN1442) -> GREEN (COLKNOWN)
+% preload: ar5iv.sty
+% requires: revtex4-2.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="24.6" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F3">`
+% row:     has `<figure inlist="lof" panelcolumn="51" panelline="1" xml:id="S0.F4">`
+% row:     has `<figure inlist="lof" panelcolumn="24.6" panelline="2.073" xml:id="S0.F5">`
+\documentclass[aps,prd,reprint]{revtex4-2}
+\usepackage{graphicx}
+\begin{document}
+\title{T}\author{A}\maketitle
+Some words.\typeout{TW=\the\textwidth\space CW=\the\columnwidth\space\csname f@size\endcsname}
+
+More words.
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{Column.}\typeout{F1 CW=\the\columnwidth}\end{figure}
+\onecolumngrid
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{At the turn.}\typeout{F2 CW=\the\columnwidth}\end{figure}
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{Beside it.}\typeout{F3 CW=\the\columnwidth}\end{figure}
+Wide words.
+
+More wide words.
+\begin{figure}\centering\includegraphics[width=0.8\linewidth]{example-image}\caption{One column.}\typeout{F4 CW=\the\columnwidth}\end{figure}
+\twocolumngrid
+Narrow words.
+
+More narrow words.
+\begin{figure*}\centering\includegraphics[width=0.8\textwidth]{example-image}\caption{Starred.}\typeout{F5 CW=\the\columnwidth\space LW=\the\linewidth}\end{figure*}
+\end{document}

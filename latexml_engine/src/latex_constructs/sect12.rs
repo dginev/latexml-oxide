@@ -385,14 +385,18 @@ pub(crate) fn load() -> Result<()> {
   // A class's one- and two-column regions (REVTeX's and AASTeX's `\onecolumngrid`, `\twocolumngrid`,
   // `\restorecolumngrid`, revtex4_support_sty.rs): the page a float's panels are set in rows against
   // (`declare_panel_page`) is in one or two columns from here on.
-  DefPrimitive!("\\lx@panel@page@onecolumn", { set_panel_page_twocolumn(false)?; });
-  DefPrimitive!("\\lx@panel@page@twocolumn", { set_panel_page_twocolumn(true)?; });
+  DefPrimitive!("\\lx@panel@page@onecolumn", { turn_panel_page(false)?; });
+  DefPrimitive!("\\lx@panel@page@twocolumn", { turn_panel_page(true)?; });
   DefPrimitive!("\\lx@panel@page@restore", { restore_panel_page_twocolumn()?; });
+  DefPrimitive!("\\lx@column@turned", { note_twocolumn_grid(); });
+  DefPrimitive!("\\lx@column@untracked", { note_column_untracked(); });
   // A binding's page is not TeX's from here on (`declare_page_unknown`: geometry's `\restoregeometry`), nor where a page
-  // package left the width to its ratio (`declare_layout_ratio`); acmart's two-column page is from `\maketitle` on
+  // package left the width to its ratio (`declare_layout_ratio`), nor is its column under a key the package's binding
+  // does not compute (`declare_layout_inexact`); acmart's two-column page is from `\maketitle` on
   // (`declare_page_before_title`).
   DefPrimitive!("\\lx@page@unknown", { declare_page_unknown(); });
   DefPrimitive!("\\lx@page@layout@ratio", { declare_layout_ratio(); });
+  DefPrimitive!("\\lx@page@layout@inexact", { declare_layout_inexact(); });
   DefPrimitive!("\\lx@page@known", { declare_page_before_title(false); });
   // The line registers the page gives (`set_column_registers`), locally: what changepage's `\ch@ngetext` sets after
   // a changed `\textwidth` (changepage.sty:80-88), the column halved in two (OXIDIZED_DESIGN_DIVERGENCES #1329).
@@ -405,12 +409,17 @@ pub(crate) fn load() -> Result<()> {
   DefConditional!("\\iflx@page@twocolumn", { page_is_twocolumn() });
   // (a one-column passage, REVTeX's `{widetext}`: its end puts back the setting it began with)
   DefPrimitive!("\\lx@panel@page@push@onecolumn", {
-    push_value("lx@panel@page@stack", Stored::Bool(lookup_bool("lx@panel@page@twocolumn")))?;
-    set_panel_page_twocolumn(false)?;
+    let twocolumn = lookup_bool("lx@panel@page@twocolumn");
+    push_value("lx@panel@page@stack", Stored::Bool(twocolumn))?;
+    turn_panel_page(false)?;
+    // (in a one-column REVTeX class `{widetext}` is a list, revtex4-1.cls:7440-7446: `\twocolumngrid`'s page stays)
+    if twocolumn && !lookup_bool("lx@panel@page@twocolumn@class") {
+      note_column_untracked();
+    }
   });
   DefPrimitive!("\\lx@panel@page@pop", {
     if let Some(Stored::Bool(twocolumn)) = pop_value("lx@panel@page@stack")? {
-      set_panel_page_twocolumn(twocolumn)?;
+      turn_panel_page(twocolumn)?;
     }
   });
 

@@ -363,7 +363,7 @@ fn an_aastex_plot_is_set_at_the_line() {
   );
   assert!(
     xml.contains(
-      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" \
+      "<figure class=\"ltx_panels_gallery\" inlist=\"lof\" panelcols=\"1\" panelcolumn=\"24.527\" \
        panelfill=\"1\" panelline=\"1\" xml:id=\"S0.F1\">"
     ),
     "two rows of one column: {xml}"

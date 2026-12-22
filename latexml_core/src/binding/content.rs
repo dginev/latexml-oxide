@@ -2057,7 +2057,7 @@ pub fn binding_class_is_papers_copy() -> bool {
 
 /// Is the paper's `copy` of `name` byte-identical to the tree's file (2308.00113's IEEEtran.cls v1.8b)? Then it is the
 /// tree's. Without a tree file outside the paper's source (`kpsewhich`), or where either is no regular file, it is not.
-fn same_as_the_trees(name: &str, copy: &str) -> bool {
+pub fn same_as_the_trees(name: &str, copy: &str) -> bool {
   let Some(tree) = pathname::kpsewhich(&[name]).filter(|tree| !shipped_with_paper(tree)) else {
     return false;
   };

@@ -1,0 +1,16 @@
+% witness: FIGURE_MODEL.md §7 row 2b (COLKNOWN): elsarticle's one-column layouts state no page; their registers are it
+% oracle:  pdflatex 0 errors: CW 390.0pt, `\f@size` 12 (32.5em)
+% engines: rust MAIN1442 = the line alone; COLKNOWN = 32.5
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1442) -> GREEN (COLKNOWN)
+% preload: ar5iv.sty
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="32.5" panelline="1" xml:id="S0.F1">`
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{graphicx}
+\begin{document}
+Words.
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Relative.}\typeout{F1 CW=\the\columnwidth\space\csname f@size\endcsname}\end{figure}
+\end{document}

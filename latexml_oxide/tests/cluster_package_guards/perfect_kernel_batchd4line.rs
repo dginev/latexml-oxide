@@ -221,7 +221,12 @@ fn a_teaser_across_two_columns_is_no_relative_chain() {
   let (log, xml) = convert_clean(tex);
   assert_eq!(figures(&xml), vec![
     vec!["class=ltx_teaserfigure", "id=S0.F1", "inlist=lof"],
-    vec!["id=S0.F2", "inlist=lof", "panelline=1"],
+    vec![
+      "id=S0.F2",
+      "inlist=lof",
+      "panelcolumn=26.794",
+      "panelline=1"
+    ],
   ]);
   assert_eq!(inexact_lines(&log), vec![inexact_line(1)], "{log}");
   let (log, xml) = convert_clean(&tex.replacen("sigconf,nonacm", "acmsmall,nonacm", 1));

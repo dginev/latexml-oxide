@@ -1,0 +1,23 @@
+% witness: FIGURE_MODEL.md §7 row 2b (COLKNOWN): in one column the registers keep the class's 345pt (OXIDIZED_DESIGN
+%          #99), so a float on geometry's page stated no column
+% oracle:  pdflatex 0 errors: F1, F3 CW = LW 469.75502pt, `\f@size` 10 (46.976em); in `{landscape}` 650.43001pt
+% engines: rust MAIN1442 = the line alone; COLKNOWN = 46.976, none in `{landscape}`; the `width=5cm` float states nothing
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1442) -> GREEN (COLKNOWN)
+% preload: ar5iv.sty
+% requires: pdflscape.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<figure inlist="lof" panelcolumn="46.976" panelline="1" xml:id="S0.F1">`
+% row:     has `<figure inlist="lof" panelline="1" xml:id="S0.F2">`
+% row:     has `<figure inlist="lof" xml:id="S0.F3">`
+\documentclass{article}
+\usepackage{graphicx,pdflscape}\usepackage[margin=1in]{geometry}
+\begin{document}
+Words.
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Relative.}\typeout{F1 CW=\the\columnwidth\space\csname f@size\endcsname}\end{figure}
+\begin{landscape}
+\begin{figure}\centering\includegraphics[width=0.5\linewidth]{example-image}\caption{Turned.}\typeout{F2 CW=\the\columnwidth}\end{figure}
+\end{landscape}
+\begin{figure}\centering\includegraphics[width=5cm]{example-image}\caption{Absolute.}\typeout{F3 CW=\the\columnwidth}\end{figure}
+\end{document}

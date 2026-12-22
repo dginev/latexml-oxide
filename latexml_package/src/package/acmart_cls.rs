@@ -996,6 +996,16 @@ yysep={,},notesep={, }}}
     if let Some((column, text)) = declared {
       declare_panel_page(column, text, true)?;
       declare_panel_paper();
+      // (acmart.cls:165-170, :255-279: the size option, else the format's)
+      declare_panel_body_size(match last_class_option(&["8pt", "9pt", "10pt", "11pt", "12pt"]) {
+        Some("8pt") => 8.0,
+        Some("9pt") => 9.0,
+        Some("10pt") => 10.0,
+        Some("11pt") => 10.95,
+        Some("12pt") => 12.0,
+        _ if matches!(format.as_str(), "sigplan" | "acmengage") => 10.0,
+        _ => 9.0,
+      });
       declare_page_before_title(true);
       AddToMacro!("\\lx@maketitle@body", r"\lx@page@known");
     } else {

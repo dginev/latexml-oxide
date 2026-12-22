@@ -234,6 +234,8 @@ LoadDefinitions!({
     // (the paper is the class's: its `\geometry` above, else article's)
     declare_panel_paper();
   }
+  // (its body size is article's: 10pt, or the size option it passes on, elsarticle.cls:113)
+  declare_panel_body_size([10.0, 10.95, 12.0][usize::from(standard_class_ptsize("article").min(2))]);
   RequirePackage!("graphicx");
   RequirePackage!("pifont");
   // natbib with biboptions, unless the `nonatbib` option (elsarticle.cls:1242-1244): those papers bring biblatex or

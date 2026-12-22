@@ -23,6 +23,7 @@ LoadDefinitions!({
     513.11743,
     last_declared_class_option(&["twocolumn", "onecolumn"]) != Some("onecolumn"),
   )?;
+  declare_panel_body_size(10.0);
   RequireResource!("ltx-apj.css");
   // emulateapj.cls loads no emulateapj.sty (the AASTeX 4/5 `\documentstyle[emulateapj]{aastex}` option, not in TeX Live),
   // so its commands are defined here without that file's load (Perl emulateapj.cls.ltxml:26 `RequirePackage('emulateapj')`,
@@ -229,7 +230,13 @@ LoadDefinitions!({
       RawTeX!(r"\@letter@appendix@floatstrue");
     }
   }
-  RawTeX!(r"\def\appendix{\@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
+  // `{references}` ends with `\onecolumngrid` (emulateapj.cls:818), which ours does not: no column is known after it
+  // (astro-ph0506086, 1605.00665; guard `perfect_kernel_batchcolknown::a_revtex_page_not_tracked_states_no_column`).
+  RawTeX!(r"\let\lx@eapj@endreferences\endreferences
+\def\endreferences{\lx@eapj@endreferences\iflx@page@twocolumn\lx@column@untracked\fi}");
+  // (a two-column page turns to one here unless `twocolappendix`, emulateapj.cls:751-754; ours stays: no column known)
+  RawTeX!(r"\@ifclasswith{emulateapj}{twocolappendix}{\let\lx@eapj@appendix@column\relax}{\let\lx@eapj@appendix@column\lx@column@untracked}
+\def\appendix{\iflx@page@twocolumn\lx@eapj@appendix@column\fi\@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
   \setcounter{remember@figure@num}{\c@figure}\setcounter{remember@table@num}{\c@table}\def\thesection{\Alph{section}}%
   \if@number@appendix@floats\setcounter{figure}{0}\setcounter{table}{0}%
   \def\thefigure{\thesection\@arabic\c@figure}\def\thetable{\thesection\@arabic\c@table}%

@@ -544,6 +544,8 @@ mod perfect_kernel_batchclustfix2;
 mod perfect_kernel_batchclustfix3;
 /// CMPJ1: cmpj's `\refaddr` marks resolve as TeX's second run (`cmpj_sty.rs`).
 mod perfect_kernel_batchcmpj1;
+/// COLKNOWN: the pages whose print column (`panelcolumn`) stays unstated.
+mod perfect_kernel_batchcolknown;
 /// COPYROUTE: a paper's copy of a bound file read where the binding reads it, its own request for the file the real one;
 /// `\Provides…` records the requested name.
 mod perfect_kernel_batchcopyroute;

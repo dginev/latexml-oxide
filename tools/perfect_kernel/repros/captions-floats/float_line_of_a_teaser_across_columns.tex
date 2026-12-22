@@ -7,7 +7,7 @@
 % engines: rust main 22fa3276e98 = no `panelline` (one panel); D4LINE a671b5b6917 = `panelline` 1 (wrong: the text
 %          over the column is 2.1); Perl 0.8.8 = no grid markup
 % expect:  0 errors, 0 warnings; F1 (the teaser) no `panelline`; F2 (a body `figure` of `0.5\linewidth`) `panelline`
-%          1; `Info:figure:panelline 1 sized float(s)`; in one column (`[acmsmall]`) the teaser states 1
+%          1, column 26.794 (COLKNOWN); `Info:figure:panelline 1 sized float(s)`; in one column (`[acmsmall]`) the teaser states 1
 % status:  RED (D4LINE a671b5b6917) -> GREEN (D4LINE round 2a)
 % preload: ar5iv.sty
 \documentclass[sigconf,nonacm]{acmart}
