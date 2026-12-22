@@ -2782,7 +2782,7 @@ mod pgfmath_grammar {
       None => return fail(),
       Some(b'{') => return array_primary(i),
       // A quoted operand (`\pgfmath@parse@operand@quote`, :392-396): its text is the result, which an operation reads
-      // a number from.
+      // a number from (colour names: 2601.14798, 1802.04876).
       Some(b'"') => {
         let input = i.input;
         let Some((text, after)) = quoted(&input[1..]) else {
