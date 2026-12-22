@@ -1,0 +1,14 @@
+% witness: 1312.3197 (`\href{…}{#2\ifthenelse{\isempty{#1}}{}{ [#1]}}`; its PoS.cls:258-275)
+% oracle:  pdflatex 0 errors but PoS.cls's own 2 colour ones: "[one]", the formula, "two~x"
+% engines: MAIN1428 1 Error (`\tmp` undefined), the formula as "$B_1→K^2$"; perl alike (KNOWN_PERL_ERRORS #1519)
+% expect:  0 errors; the text typeset, its `~` a tilde, the link's group closed after it
+% status:  GREEN (LOOPFUSE; was RED)
+% row:     errors 0
+% row:     has `<ref href="http://x.org/~u">[one] and <Math mode="inline" tex="B_{1}\to K^{2}"`
+% row:     has `two~x</ref> a`
+\documentclass{PoS}
+\newcommand\cmd[1]{\def\tmp{#1}[\tmp]}
+\ShortTitle{T}\title{T}\author{A. B}\abstract{Z}\FullConference{F}
+\begin{document}
+See \href{http://x.org/~u}{\cmd{one} and $B_1\to K^2$ two~x} a~b.
+\end{document}
