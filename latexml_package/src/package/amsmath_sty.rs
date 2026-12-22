@@ -1063,11 +1063,14 @@ LoadDefinitions!({
     "\\tfrac ScriptStyle ScriptStyle",
     r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='text'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
     // Perl amsmath.sty.ltxml:997, 1003 (`\dfrac`), 1072 (`\lx@@genfrac`): fracSizer, plus TeX's delimiters (OD 1508).
+    // Its style is its own (amsmath.sty:312 `\@genfrac`), not the one of a `\binom` or `\over` around it.
+    properties => { stored_map!("own_mathstyle" => true) },
     sizer => latexml_engine::tex_math::frac_sizer_of(1, 2, Some("text"))
   );
   DefConstructor!(
     "\\dfrac TextStyle TextStyle",
     r###"<ltx:XMApp><ltx:XMTok meaning='divide' role='FRACOP' mathstyle='display'/><ltx:XMArg>#1</ltx:XMArg><ltx:XMArg>#2</ltx:XMArg></ltx:XMApp>"###,
+    properties => { stored_map!("own_mathstyle" => true) },
     sizer => latexml_engine::tex_math::frac_sizer_of(1, 2, Some("display"))
   );
 

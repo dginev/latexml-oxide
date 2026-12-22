@@ -1,0 +1,23 @@
+% mechanism: `scriptlevel` on a script's own element takes the place of the script's +1 in CSS (MathML Core §2.1.6), it is not added
+%   to it (MathML 3 §3.3.4.2, which Perl's `%stylemap` follows, MathML.pm:240-268): `-1` on it is larger than the text. In a `\binom`, the parts of a `\dfrac` keep their own style (amsmath.sty:312)
+% witness: quant-ph0611214 (`^{\bigotimes(k+1)}`), 1602.03148
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool), but d of 6: TeX 5pt, CSS 3.75pt, the same beside the bracket or not
+% engines: MAIN1467 14.08pt in 1, 2, 4 and 5, the 1/2 of 7 `fontsize="70%"`; MATHSIZE's first round d of 6 5pt beside the bracket only;
+%   perl's `scriptlevel` is as MAIN1467's
+% expect:  `% size:` (browser_check/drawn_sizes.mjs), in Firefox too
+% status:  GREEN (MATHSIZE round 1, HTML; RED on MAIN1467)
+% size:    1: x=10 1=10 2=10
+% size:    2: x=10 ∑=10 y=10
+% size:    3: x=10 a=7 1=10 2=10
+% size:    4: 1=10 2=10 3=7
+% size:    5: x=10 ∫=7
+% size:    6: (=10 Q=10 q=5 d=3.75 t=5 )=10 Q=10 q=5 d=3.75 t=5
+% size:    7: (=10 1=10 2=10 b=7 )=10
+% row:     errors 0
+% row:     count 4 `<XMTok meaning="1" role="NUMBER">1</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$x^{\dfrac12}$ $x_{\displaystyle\sum y}$ $x^{a\dfrac12}$ $\frac{\dfrac12}{3}$ $x_{\int}$ $\Big(Q^{\frac{q^d}{t}}\Big)Q^{\frac{q^d}{t}}$
+$\binom{\dfrac12}{b}$
+\end{document}

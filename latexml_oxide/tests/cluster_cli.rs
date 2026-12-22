@@ -4659,16 +4659,19 @@ mod scriptstyle_array_class {
     ));
     let small = "<mtable class=\"ltx_scriptstyle_array\" columnspacing=\"5pt\">";
     let stack = "<mtable class=\"ltx_scriptstyle_array\">";
+    // Between larger delimiters the table states its size itself (OXIDIZED_DESIGN_DIVERGENCES #1551).
+    let fenced =
+      "<mtable class=\"ltx_scriptstyle_array\" columnspacing=\"5pt\" mathsize=\"0.700em\">";
     // smallmatrix, in \left(…\right), \substack, {subarray}{l}, \smallmatrixquantity, {psmallmatrix*}[r]; pmatrix.
     assert_eq!(
       tags,
       [
         small,
-        small,
+        fenced,
         stack,
         stack,
         small,
-        small,
+        fenced,
         "<mtable columnspacing=\"5pt\">"
       ],
       "issue 1254: the <mtable> start tags moved"

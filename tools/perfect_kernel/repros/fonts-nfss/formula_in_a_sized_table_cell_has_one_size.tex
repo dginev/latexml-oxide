@@ -1,0 +1,25 @@
+% mechanism: a formula whose size no text element carries (a cell of a `\scriptsize` table) gets `mathsize="0.700em"` on each symbol
+%   (`CURRENT_STYLE` started at 100 %; Perl's `$SIZE` too, MathML.pm:281): a symbol that is itself the
+%   script, numerator or denominator loses the browser's script shrinking, and the parentheses stay full size
+% witness: 2112.05664 (Figure 2's legend)
+% oracle:  pdflatex 0 errors; x, S, ± 7pt, scripts and fraction parts 5pt, parentheses 7pt, as in the running text below the table
+% engines: rust 2, 1, S at 7pt, parentheses at 10pt; perl the same `mathsize`
+% expect:  the size once per formula, its symbols as in the running text: `% html:`/`% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467, where the XML rows are green: `fontsize` 70% and 49% on the tokens are right and stay)
+% html:    count 2 `<msup><mi>x</mi><mn>2</mn></msup>`
+% html:    count 2 `<mfrac><mn>1</mn><mi>S</mi></mfrac>`
+% html:    count 4 `<mo stretchy="false">`
+% size:    1: x=7 2=5
+% size:    2: (=7 a=7 i=5 )=7
+% size:    3: 1=5 S=5
+% size:    4: ±=7 x=7 1=5 2=5
+% size:    7: x=7 2=5
+% row:     errors 0
+% row:     count 6 `fontsize="49%"`
+% row:     count 2 `text="x ^ 2"`
+\documentclass{article}
+\begin{document}
+{\scriptsize\begin{tabular}{cc} $x^2$ & $(a_i)$ \\ $\frac{1}{S}$ & $\pm x_{1}^{2}$\end{tabular}}
+
+$y$, $z$, {\scriptsize text $x^2$, $(a_i)$, $\frac{1}{S}$}
+\end{document}

@@ -449,7 +449,8 @@ LoadDefinitions!({
 
   // Fractional degrees/hours via aas@@fstack constructor — Perl L296-312
   // Ports aas_support.sty.ltxml's \aas@@fstack (semantic XMApp POSTFIX form)
-  DefConstructor!("\\aas@@fstack{}",
+  // `$.\!\!^{#1}$` (aastex701.cls:8237): the symbol is a superscript, of its size (astro-ph0406112); Perl reads `{}`.
+  DefConstructor!("\\aas@@fstack InScriptStyle",
     "<ltx:XMApp role='POSTFIX'><ltx:XMTok role='SUPERSCRIPTOP' scriptpos='#scriptpos'/><ltx:XMTok>.</ltx:XMTok><ltx:XMWrap>#1</ltx:XMWrap></ltx:XMApp>",
     mode => "math", bounded => true,
     properties => sub[_args] {

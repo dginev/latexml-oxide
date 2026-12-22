@@ -983,9 +983,9 @@ mod transformed_box_in_a_formula {
     ]);
   }
 
-  /// 2003.13457 (eq. 1): the size on the element, in a script against the script's, which an outer row keeps.
+  /// 2003.13457 (eq. 1): the size on the element, against its parent's, in a script with the parent's level.
   #[test]
-  fn a_scaled_box_in_a_script_states_its_size_in_a_row() {
+  fn a_scaled_box_in_a_script_states_its_size() {
     assert_eq!(
       formulas!("scaled_box_in_a_script_is_sized_against_the_text")[..2],
       [
@@ -993,15 +993,15 @@ mod transformed_box_in_a_formula {
           "p1.m1",
           r"c_{\scalebox{0.5}{V}}vl",
           "inline",
-          "<mrow><msub><mi>c</mi><mrow><mtext mathsize=\"0.714em\">V</mtext></mrow></msub>\
+          "<mrow><msub><mi>c</mi><mtext mathsize=\"0.500em\" scriptlevel=\"+0\">V</mtext></msub>\
            <mo>\u{2062}</mo><mi>v</mi><mo>\u{2062}</mo><mi>l</mi></mrow>",
         ),
         math(
           "p2.m1",
           r"\sum_{\scalebox{0.6}{$i=1$}}x",
           "inline",
-          "<mrow><msub><mo>∑</mo><mrow><mrow mathsize=\"0.857em\"><mi>i</mi><mo>=</mo><mn>1</mn>\
-           </mrow></mrow></msub><mi>x</mi></mrow>",
+          "<mrow><msub><mo>∑</mo><mrow mathsize=\"0.600em\" scriptlevel=\"+0\"><mi>i</mi><mo>=</mo>\
+           <mn>1</mn></mrow></msub><mi>x</mi></mrow>",
         ),
       ]
     );
@@ -1016,9 +1016,10 @@ mod transformed_box_in_a_formula {
       r"\in",
       r#"<mo lspace="0em" rspace="0em">∈</mo>"#,
     );
-    let mirrored = spaced(
-      "0.278em",
-      &format!(r#"<mtext mathsize="0.600em">{mirrored}</mtext>"#),
+    let mirrored = spaced("0.278em", &format!("<mtext>{mirrored}</mtext>")).replacen(
+      "<mrow>",
+      "<mrow mathsize=\"0.600em\">",
+      1,
     );
     assert_eq!(formulas!("scaled_boxes_nest_in_a_formula"), [
       math(
