@@ -1,0 +1,11 @@
+% witness: synthetic (REGALLOC); plain.tex:242-251 `\newinsert`, :1156 `\footins`, :1176 `\topins`
+% oracle:  pdftex 0 `!`: "distinct 500 1000 KEEP 34"
+% engines: rust MAIN1444 under LATEXML_NODUMP 1 E, "\topins =3 BAD 4 4 KEEP 4 \topins 4": plain_base.rs made each insert a
+%          number register of value 0, as Perl plain_base.pool.ltxml:222 (KNOWN_PERL_ERRORS #1529)
+% expect:  0 errors; as pdftex
+% status:  RED (MAIN1444) -> GREEN (REGALLOC; guard dump_gate_init::nodump_plain_inserts_have_registers_of_their_own)
+\newinsert\ia \newinsert\ib \newbox\cc
+\count\ia=500 \count\ib=1000 \setbox\cc\hbox{KEEP}
+\count\topins=3 \count\footins=4
+\ifnum\ia=\ib BAD\else distinct\fi\ \the\count\ia\ \the\count\ib\ \box\cc\ \the\count\topins\the\count\footins
+\bye

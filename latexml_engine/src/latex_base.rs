@@ -714,7 +714,6 @@ LoadDefinitions!({
     \newcount\@highpenalty
     \newcount\@hightab
     \newbox\@holdpg
-    \newinsert \@kludgeins
     \newcount\@lastchclass
     \newbox\@leftcolumn
     \newbox\@linechar
@@ -723,7 +722,6 @@ LoadDefinitions!({
     \newdimen\@maxdepth
     \newcount\@medpenalty
     \newdimen\@mparbottom \@mparbottom\z@
-    \newinsert\@mpfootins
     \newcount\@mplistdepth
     \newcount\@multicnt
     \newcount\@nxttabmar
@@ -848,6 +846,84 @@ LoadDefinitions!({
     \def\glb@settings{}%
     "
   );
+  // The inserts and the free list of float boxes, in latex.ltx's order (:16343, :17629, :20334-20352, :21365), so each
+  // has the number it has in the format. Perl's base has `\newinsert\@mpfootins` and `\@kludgeins` (L666, L675) alone.
+  TeX!(
+    r"\count20=255
+    \mathchardef\e@alloc@top=32767
+    \let\e@alloc@chardef\mathchardef
+    \let\float@count\e@alloc@top
+    \chardef\e@insert@top255
+    \gdef\e@ch@ck#1#2#3#4{%
+      \ifnum#1<#2\else
+        \ifnum#1=#2\relax
+          \global#1\@cclvi
+          \ifx\count#4\global\advance#1 10 \fi
+        \fi
+        \ifnum#1<#3\relax
+        \else
+          \errmessage{No room for a new \string#4}%
+        \fi
+      \fi}%
+    \def\extrafloats#1{%
+    \ifnum#1>\z@
+    \count@\numexpr\float@count-1\relax
+      \ifnum\count@<266 \ch@ck0\m@ne\insert\fi
+      \ch@ck0\count@\count
+      \ch@ck1\count@\dimen
+      \ch@ck2\count@\skip
+      \ch@ck4\count@\box
+    \global\e@alloc@chardef\float@count\count@
+    \global\expandafter\e@alloc@chardef
+                \csname bx@\the\float@count\endcsname\float@count
+    \@cons\@freelist{\csname bx@\the\float@count\endcsname}%
+    \expandafter\extrafloats\expandafter{\the\numexpr#1-1\expandafter}%
+    \fi}%
+    \def\newinsert#1{%
+    \@tempswafalse
+    \global\advance\insc@unt\m@ne
+    \ifnum\count10<\insc@unt
+    \ifnum\count11<\insc@unt
+    \ifnum\count12<\insc@unt
+    \ifnum\count14<\insc@unt
+      \@tempswatrue
+    \fi\fi\fi\fi
+    \if@tempswa
+    \allocationnumber\insc@unt
+    \else
+    \global\advance\insc@unt\@ne
+      \extrafloats\@ne
+      \@next\@currbox\@freelist
+        {\ifnum\@currbox<\e@insert@top
+          \allocationnumber\@currbox
+         \else
+         \ch@ck0\m@ne\insert
+         \fi}%
+         {\ch@ck0\m@ne\insert}%
+    \fi
+    \global\chardef#1\allocationnumber
+    \wlog{\string#1=\string\insert\the\allocationnumber}%
+    }
+    \newinsert\@mpfootins
+    \newinsert\footins
+    \let\@elt\newinsert
+    \def\@freelist{%
+      \@elt\bx@A\@elt\bx@B\@elt\bx@C\@elt\bx@D\@elt\bx@E
+      \@elt\bx@F\@elt\bx@G\@elt\bx@H\@elt\bx@I\@elt\bx@J
+      \@elt\bx@K\@elt\bx@L\@elt\bx@M\@elt\bx@N
+      \@elt\bx@O\@elt\bx@P\@elt\bx@Q\@elt\bx@R
+      \@elt\bx@S\@elt\bx@T\@elt\bx@U\@elt\bx@V
+      \@elt\bx@W\@elt\bx@X\@elt\bx@Y\@elt\bx@Z
+      \@elt\bx@AA\@elt\bx@BB\@elt\bx@CC\@elt\bx@DD\@elt\bx@EE
+      \@elt\bx@FF\@elt\bx@GG\@elt\bx@HH\@elt\bx@II\@elt\bx@JJ
+      \@elt\bx@KK\@elt\bx@LL\@elt\bx@MM\@elt\bx@NN
+      \@elt\bx@OO\@elt\bx@PP\@elt\bx@QQ\@elt\bx@RR
+      \@elt\bx@SS\@elt\bx@TT\@elt\bx@UU\@elt\bx@VV
+      \@elt\bx@WW\@elt\bx@XX\@elt\bx@YY\@elt\bx@ZZ}
+    \@freelist
+    \let\@elt\relax
+    \newinsert\@kludgeins"
+  );
 
   //======================================================================
   // Perl L809: \loggingall
@@ -939,5 +1015,4 @@ LoadDefinitions!({
   //   * Aux file stubs (Perl L5796-5800)
   //   * `\ignorespacesafterend`/`\mathgroup`/`\mathalpha` (Perl L5803-5805)
   //   * Hyphenation `\newlanguage\l@*` (Perl L5836-5886)
-  //   * `\extrafloats` (Perl L5825) lives in latex_constructs_rust_only.rs
 });

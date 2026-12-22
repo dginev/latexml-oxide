@@ -536,9 +536,11 @@ pub(crate) fn load() -> Result<()> {
   // What the tail's `\@checkend` and `\clearpage` (and a scanning hook's re-emitted ones) do in TeX is done here by
   // the finalizer: it reports an environment left open (Perl's Warning, latex_constructs.pool.ltxml:385), and the last
   // page has nothing to ship, so the tail emits no `ltx:pagination`. The late hooks get the real ones back.
+  // (`\clearpage`'s `\@doclearpage` errs for a box left on `\@currlist`, latex.ltx:20600-20604: with no output routine,
+  // each a document put there with `\@cons`, whose text is lost; row RAWXFLOAT)
   DefMacro!(
     "\\lx@enddocument@tail",
-    r"\let\lx@enddocument@checkend\@checkend\let\lx@enddocument@clearpage\clearpage\let\@checkend\@gobble\let\clearpage\relax"
+    r"\ifx\@currlist\@empty\else\@latex@error{Float(s) lost}\@ehb\global\let\@currlist\@empty\fi\let\lx@enddocument@checkend\@checkend\let\lx@enddocument@clearpage\clearpage\let\@checkend\@gobble\let\clearpage\relax"
   );
   // A frontmatter body still open at `\end{document}` — an unclosed `\begin{abstract}`, `\abstract{`, or a brace-less
   // `\abstract` no sectioning command ended (`\lx@add@frontmatter@until`, base_utilities.rs) — ends first: its terminal

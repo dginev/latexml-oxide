@@ -49,7 +49,7 @@ LoadDefinitions!({
 
   // Candidate for use defining plain's \alloc@ and latex's \e@alloc
   DefMacro!("\\lx@alloc@ DefToken {} {} DefToken", sub[(typ,tracker,allocator,cs)] {
-    use latexml_core::binding::def::dialect::allocate_register;
+    use latexml_core::binding::def::dialect::{allocate_register, skip_insert_registers};
     let type_str = typ.to_string();
     let tracker_str = tracker.to_string();
     let allocator_str = allocator.to_string();
@@ -66,8 +66,7 @@ LoadDefinitions!({
       }
     } else {
       let xnext = lookup_number(&tracker_str).unwrap_or_else(|| Number::new(0));
-      let next = xnext.value_of() + 1;
-      next.to_string()
+      skip_insert_registers(&type_str, xnext.value_of() + 1).to_string()
     };
     assign_value(&tracker_str,
       Number::new(next.parse::<i64>().unwrap_or(0)), Some(Scope::Global));

@@ -1,0 +1,24 @@
+% witness: 1307.0064 (sseq.sty:1161-1167 hard-codes `\dimen205` to `\dimen211`; `\sseqentrysize` was `\dimen210`)
+% oracle:  pdflatex 0 `!`: "aliased: 0 0 0 0" (latex.ltx:405-414 `\e@ch@ck` goes from `\insc@unt` to 256, `\count` to 266)
+% engines: rust MAIN1444 "aliased: 1 1 1 1", Perl too (KNOWN_PERL_ERRORS #1529)
+% expect:  no allocated register lies in the inserts' range, 200-255
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>aliased: 0 0 0 0</p>`
+\documentclass{article}
+\newcount\k \newcount\bad
+\def\each#1#2{\k=0 \loop\ifnum\k<#1 \expandafter#2\csname r\the\k\endcsname \advance\k1 \repeat}
+% #1 allocates, #2 sets a register, #3 sets the hard-coded one, #4 counts a register that changed with it
+\def\try#1#2#3#4{\each{200}{#1}\each{200}{#2}#3\bad=0 \each{200}{#4}\the\bad}
+\def\setnum#1{#1=1 }\def\tstnum#1{\ifnum#1=1 \else\advance\bad1 \fi}
+\def\setdim#1{#1=1pt }\def\tstdim#1{\ifdim#1=1pt \else\advance\bad1 \fi}
+\def\setwd#1{\setbox#1\hbox to1pt{}}\def\tstwd#1{\ifdim\wd#1=1pt \else\advance\bad1 \fi}
+\begin{document}
+aliased:
+\try\newcount\setnum{\count250=7 }\tstnum\
+\try\newdimen\setdim{\dimen205=7pt }\tstdim\
+\try\newskip\setdim{\skip230=7pt }\tstdim\
+\try\newbox\setwd{\setbox230\hbox{}}\tstwd
+\end{document}

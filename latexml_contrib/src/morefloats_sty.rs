@@ -9,7 +9,7 @@
 //! assumes the pre-eTeX 256-register pool; in our XML/HTML pipeline there
 //! is NO fixed float-box register pool (floats become `<ltx:float>`
 //! elements with no limit), and our `\count10` allocation high-water-mark
-//! (~214 after the kernel) makes `234 - \count10` tiny, so any
+//! (past 255 after the kernel, as TeX's) makes `234 - \count10` negative, so any
 //! `maxfloats=N` request spuriously trips the cap. The error is a pure
 //! typesetting-capacity `\PackageError` — moot in our paradigm (WISDOM
 //! #50): we never run out of float slots.

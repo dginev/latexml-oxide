@@ -1,0 +1,19 @@
+% witness: synthetic (REGALLOC); bytefield.sty:33-49 allocates its dimens in the group with the kernel's `\e@ch@ck`
+% oracle:  pdflatex 0 `!`: "last 260, next 256"
+% engines: rust MAIN1444 "last 202, next 198", four dimens in the inserts' range: `\e@ch@ck` was empty, as Perl's
+%          (latex_bootstrap.pool.ltxml:50; KNOWN_PERL_ERRORS #1529)
+% expect:  a package's own allocator jumps from 200 to 256 as the kernel's does
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% requires: bytefield.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `last 260, next 256`
+\documentclass{article}
+\usepackage{bytefield}
+\begin{document}
+\global\count11=198
+\begin{bytefield}{16}\bitbox{8}{A} & \bitbox{8}{B\xdef\last{\the\count11}}\end{bytefield}
+
+last \last, next \the\count11
+\end{document}

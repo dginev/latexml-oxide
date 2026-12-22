@@ -1,0 +1,27 @@
+% witness: 1507.03634 (bigfoot.sty:621-623 `\newinsert\FN@savebox \dimen\FN@savebox\maxdimen` made `\jot` 16383pt)
+% oracle:  pdflatex 0 `!`: "distinct 500 distinct 252 251 250 4", then the figure, then "KEEP ME"
+% engines: rust MAIN1444 "BAD-ALIAS 1000 BAD-BOX", Perl the same: `\@freelist` emptied (KNOWN_PERL_ERRORS #1529)
+%          (without `before_xfloat`'s `\@currbox` the figure's end voids the last insert's box: no "KEEP ME")
+% expect:  each insert has the number latex.ltx:452-475 gives it, and a float a box of its own
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>distinct 500 distinct 252 251 250 4</p>`
+% row:     has `KEEP ME`
+\documentclass{article}
+\newbox\cc
+\newinsert\FNa \newinsert\FNb
+\newcount\ca \ca=4 \newinsert\FNc \count\FNc=9
+\setbox\cc\hbox{KEEP}\setbox\FNc\hbox{KEEP ME}
+\count\FNa=500 \count\FNb=1000
+\makeatletter
+\newenvironment{myfig}{\@float{figure}}{\@endfloatbox\global\setbox\@currbox\box\voidb@x}
+\makeatother
+\begin{document}
+\ifnum\FNa=\FNb BAD-ALIAS\else distinct\fi\ \the\count\FNa\
+\ifnum\FNa=\cc BAD-BOX\else distinct\fi\ \number\FNa\ \number\FNb\ \number\FNc\ \the\ca
+
+\begin{myfig}\caption{Cap}\end{myfig}
+\box\FNc
+\end{document}

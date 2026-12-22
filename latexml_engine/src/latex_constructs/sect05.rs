@@ -745,7 +745,9 @@ pub(crate) fn load() -> Result<()> {
   );
   TeX!(r"\def\@xnext \@elt #1#2\@@#3#4{\def#3{#1}\gdef#4{#2}}");
   Let!("\\@elt", "\\relax");
-  def_macro_noop("\\@freelist")?;
+  // `\@freelist` stays the format's (latex.ltx:20334-20352): `\newinsert` takes its box from it once the registers are past
+  // `\insc@unt` (:452-475). Perl empties it (L1024), so each insert was the last allocated register (KNOWN_PERL_ERRORS
+  // #1529; 1507.03634).
   // `\@currbox` is NOT a list: real LaTeX `\let`s it to an unexpandable box
   // register (`\@next\@currbox\@freelist` in `\@xfloat`, latex.ltx:17443; the
   // freelist boxes come from `\newbox`, :424/442) and code uses it as one —
@@ -756,7 +758,8 @@ pub(crate) fn load() -> Result<()> {
   // to the end of the document (memman 995/1001 errors, KNOWN_PERL_ERRORS
   // #115). A box register is what the kernel has. Guard:
   // `perfect_kernel_batch52::currbox_is_a_box_register`.
-  TeX!(r"\newbox\@currbox");
+  // `\newinsert` leaves `\@currbox` at the box it took; a float has this one again (`before_xfloat`).
+  TeX!(r"\newbox\@currbox \let\lx@currbox\@currbox");
   def_macro_noop("\\@toplist")?;
   def_macro_noop("\\@botlist")?;
   def_macro_noop("\\@midlist")?;

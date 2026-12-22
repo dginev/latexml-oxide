@@ -1,0 +1,19 @@
+% witness: 1507.03634 (CSML.cls with bigfoot.sty:621-623 `\newinsert\FN@savebox \dimen\FN@savebox\maxdimen`)
+% oracle:  pdflatex 0 `!`
+% engines: rust MAIN1444 44 E (the insert was `\dimen58`, `\jot`: every cell 16383pt wide); Perl 0 E
+% expect:  0 errors
+% status:  RED (MAIN1444) -> GREEN (REGALLOC)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\newbox\bba\newbox\bbd\newbox\bbe
+\newbox\bbb
+\newbox\bbc
+\newinsert\savebx
+\dimen\savebx\maxdimen
+\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{ A \ar[r] & B \\ C & D }\]
+\end{document}

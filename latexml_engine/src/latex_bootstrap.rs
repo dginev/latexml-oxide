@@ -32,9 +32,9 @@ LoadDefinitions!({
   sizer => { Ok((Dimension!("3.7em"), Dimension!("1.6ex"), Dimension!("0.5ex"))) });
 
   //======================================================================
-  // Perl: latex_bootstrap.pool.ltxml L49 — register allocation override
+  // Perl: latex_bootstrap.pool.ltxml L49 — register allocation override. Not L50's empty `\e@ch@ck`: the check
+  // is the kernel's (bytefield.sty:33-39 allocates with it), as is `\ch@ck` (KNOWN_PERL_ERRORS #1529).
   DefMacro!("\\e@alloc{}{}{}{}{}{}", r"\lx@alloc@{#1}{#3}{#2}{#6}", locked => true);
-  DefMacro!("\\e@ch@ck{}{}{}{}", "", locked => true);
 
   // Perl: latex_bootstrap.pool.ltxml L51-54 — counter/font stubs
   DefPrimitive!("\\newcounter{}[]", sub[(cs, default_opt)] {

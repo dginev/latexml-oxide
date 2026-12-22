@@ -1,0 +1,21 @@
+% witness: synthetic (REGALLOC review finding 1): a document puts its own float box on `\@currlist`, latex.ltx:17500-17512
+% oracle:  pdflatex 0 `!`, "PLATETEXT" printed at the top of the page
+% engines: rust MAIN1444 and Perl 1 error ("Too many unprocessed floats", an empty `\@freelist`), the text lost
+% expect:  the text (row RAWXFLOAT); until then one Error, latex.ltx:20600-20604's "Float(s) lost", never a silent loss
+% status:  the Error GREEN (REGALLOC), the text open
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+\documentclass{article}
+\makeatletter
+\newcommand\plate[1]{\par\@next\@currbox\@freelist
+  {\global\setbox\@currbox\vbox{\hsize\columnwidth #1}\global\count\@currbox=34
+   \@cons\@currlist\@currbox \penalty-10004 \vbox{}\penalty-10003 }{\@fltovf}}
+\makeatother
+\begin{document}
+Before.
+
+\plate{PLATETEXT}
+
+After.
+\end{document}

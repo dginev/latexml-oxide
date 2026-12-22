@@ -5657,6 +5657,8 @@ pub fn before_float_ex(float_type: &str, preincrement: Option<&str>, double: boo
 /// `\linewidth\hsize`, `\@totalleftmargin\z@`.
 pub fn before_xfloat(float_type: &str, double: bool) -> Result<()> {
   begin_float(float_type, None, double, true, true)?;
+  // `\@next\@currbox\@freelist` (latex.ltx:17443): a box of the float's own, not the last `\newinsert`'s.
+  Let!("\\@currbox", "\\lx@currbox");
   reset_float_box()
 }
 /// A float box's line (latex.ltx:17482-17483 `\@xfloat`; wrapfig.sty:58-59): `\hsize` its width, then
