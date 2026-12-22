@@ -144,14 +144,14 @@ fn elsarticle_layouts_set_geometry_text_width() {
 }
 
 /// xyv2.tex:154 `\xyrequire{frame}`, and the frame support of the driver requires curve (xypdf-fr.tex:60), so a curved
-/// arrow `\ar@/^/[r]` under `\usepackage{xypic}` draws its `\crvi` curve (witnesses 2604.10154, 1207.7025). Repro
-/// stub-dependencies/xypic_curved_arrow.
+/// arrow `\ar@/^/[r]` under `\usepackage{xypic}` draws its `\crvi` curve, from the edge of `A` to the edge of `B`
+/// (witnesses 2604.10154, 1207.7025). Repro stub-dependencies/xypic_curved_arrow.
 #[test]
 fn xypic_curved_arrow() {
   let (_, xml) = convert_clean(repro!("xypic_curved_arrow"));
   assert_eq!(xml.matches("<picture").count(), 1, "{xml}");
   assert_eq!(
-    xml.matches(r#"<svg:path d="M 0 0 C 17.43"#).count(),
+    xml.matches(r##"<svg:path d="M 9.345633534618445 4.874155929478864 C 20.41485360075498 9.391027745887817 31.48407366689152 9.444233984212847 42.553293733028056 5.033753530867321" fill="none" stroke="#000000"/>"##).count(),
     1,
     "{xml}"
   );

@@ -346,6 +346,7 @@ pub mod scrlogo_sty;
 pub mod scrpage2_sty;
 pub mod scrpage_sty;
 pub mod scrreprt_cls;
+pub mod solarphysics_cls;
 pub mod sourcecodepro_sty;
 pub mod spconf_sty;
 pub mod spotcolor_sty;
@@ -408,6 +409,7 @@ pub mod updatemarks_sty;
 pub mod uspatent_cls;
 pub mod ut_thesis_cls;
 pub mod vmsta_cls;
+mod vtex_authors;
 pub mod webofc_cls;
 pub mod widetext_sty;
 pub mod wileyasna_cls;
@@ -971,6 +973,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("smc_ieeeconf", "cls", smc_ieeeconf_cls::load_definitions),
   ("sn-jnl", "cls", sn_jnl_cls::load_definitions),
   ("smfart", "cls", smfart_cls::load_definitions),
+  ("solarphysics", "cls", solarphysics_cls::load_definitions),
   ("spie", "cls", spie_cls::load_definitions),
   ("svproc", "cls", svproc_cls::load_definitions),
   ("uai2025", "cls", uai2025_cls::load_definitions),

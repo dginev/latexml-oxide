@@ -1,0 +1,21 @@
+% witness: synthetic (the typed-mark twin of dmtcs_affiliation_marks_name_the_authors)
+% oracle:  pdflatex with 1805.08043's dmtcs-episciences.cls (clean): "Ann Able1 Bob Baker2 Cy Dee1,2" over the numbered
+%          list "1 Univ One, Oslo", "2 Univ Two, Paris"
+% engines: rust MAIN1440 = 0 errors, 1 warning, both affiliations in one contact on Cy Dee, empty footnotemark notes
+% expect:  0 errors, 0 warnings; each author with the affiliations its typed marks name
+% status:  RED (MAIN1440) -> GREEN (AUTHBIND: latexml_contrib dmtcs_episciences_cls.rs)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ One, Oslo</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Univ Two, Paris</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Dee</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">1</sup>Univ One, Oslo</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id4">2</sup>Univ Two, Paris</contact> </creator>`
+\documentclass[nohyperref]{dmtcs-episciences}
+\title{T}
+\author{Ann Able$^{1}$ \and Bob Baker$^{2}$ \and Cy Dee$^{1,2}$}
+\affiliation{Univ One, Oslo\\ Univ Two, Paris}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

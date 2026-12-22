@@ -214,16 +214,21 @@ fn a_trailing_mark_no_name_shows_leaves_the_line_unmarked() {
 }
 
 /// An entry the reading leaves to the block because no name requests its label (`label:unrequested owner:block`) is no
-/// ruling's owner decision: the writer leaves today's placement (`emitter::writes`, OD #925). espcrc's `\address[ETHZ]`
-/// inside `\author`, after each name (hep-lat0409072; 78s's deleted `espcrc_addressmark_key_not_printed` had pinned CERN
-/// on Philippe de Forcrand), was moved to the block once the kernel family was written: a loss of the addresses' owners,
-/// RED `espcrc_addressmark_key_red` since HG1b (this test reads the reading's owner decision, not the placement).
+/// ruling's owner decision: the writer leaves today's placement (`emitter::writes`, OD #925): a document's own
+/// `\address[ETHZ]` inside `\author`, after each name (hep-lat0409072's shape; under its own espcrc.sty the binding
+/// answers the keys since AUTHBIND, repro `espcrc_addressmark_key`).
 #[test]
 fn an_unrequested_entry_keeps_todays_placement() {
-  assert_reading(repro!("espcrc_addressmark_key_red.tex"), None, &[
-    "C Slavo Kratochvila [] | line:names",
-    "C Philippe de Forcrand [] | line:names sep:word",
-    "B affiliation ETH Zürich | ruling1:request label:unrequested owner:block",
-    "B affiliation CERN | ruling1:request label:unrequested owner:block",
-  ]);
+  assert_reading(
+    "\\documentclass{article}\n\\newcommand\\address[2][]{\\\\#2}\n\\begin{document}\n\\title{T}\n\\author{Slavo \
+     Kratochvila\\address[ETHZ]{ETH Z\\\"urich}\n  and Philippe de \
+     Forcrand\\address[CERN]{CERN}}\n\\maketitle\nText.\n\\end{document}\n",
+    None,
+    &[
+      "C Slavo Kratochvila [] | line:names",
+      "C Philippe de Forcrand [] | line:names sep:word",
+      "B affiliation ETH Zürich | ruling1:request label:unrequested owner:block",
+      "B affiliation CERN | ruling1:request label:unrequested owner:block",
+    ],
+  );
 }

@@ -1,0 +1,19 @@
+% mechanism: a taken creator call no API call recorded (a binding's `\affiliation`, a constructor's
+%   `\@add@to@frontmatter{ltx:creator}`, lxunrecorded.sty.rhai; dmtcs-episciences's until AUTHBIND) whose
+%   printed words the =2 reading writes nowhere is written as queued, the queue digested as Perl's (the newest creator's), counted; never taken to be lost.
+% witness: 1810.10099, 2402.10676 (dmtcs-episciences, whose binding places its list since AUTHBIND,
+%   dmtcs_affiliation_marks_name_the_authors)
+% oracle:  none: lxunrecorded is a runtime binding with no `.sty`, which pdflatex stops at. (The dmtcs-episciences form of
+%   this block printed both lines as its affiliation list)
+% engines: off the affiliation on Remmel; int153w =2 the affiliation lost, counted; CL9b =2 as off, Warning 1
+% expect:  =2 0 errors; the unrecorded-call Warning; the affiliation on the newest creator, as off
+\documentclass{article}
+\usepackage{lxunrecorded}
+\author{Dun Qiu \and Jeffrey Remmel}
+\title{T}
+\affiliation{Department of Mathematics, Beijing Jiaotong University\\
+  Department of Mathematics, University of California San Diego}
+\begin{document}
+\maketitle
+Body.
+\end{document}

@@ -816,13 +816,16 @@ fn read_ps_arrows() -> Result<ArgWrap> {
 
 /// Perl `arrowLength` (:445-449): `(linewidth × arrowsize-num +
 /// arrowsize-dim) × arrowlength`, from the raw `\psk@arrowsize` (`1.5 2.`)
-/// and `\psk@arrowlength` (`1.4`).
+/// and `\psk@arrowlength` (`1.4`), times the length factor of `arrowscale` (`\psk@arrowscale`, pstricks-arrows.tex:254-256),
+/// which Perl does not read.
 fn ps_arrow_length() -> Result<Option<String>> {
   let size = ps_macro_numbers("\\psk@arrowsize")?;
   let length = ps_macro_numbers("\\psk@arrowlength")?;
+  let scale = ps_macro_numbers("\\psk@arrowscale")?;
+  let scale = scale.get(1).copied().unwrap_or(1.0);
   let linewidth = ps_register_pt("\\pslinewidth", 0.8)?;
   Ok(match (size.as_slice(), length.first()) {
-    ([dim, num, ..], Some(al)) => Some(ps_pt_num((linewidth * num + dim) * al)),
+    ([dim, num, ..], Some(al)) => Some(ps_pt_num((linewidth * num + dim) * al * scale)),
     _ => None,
   })
 }

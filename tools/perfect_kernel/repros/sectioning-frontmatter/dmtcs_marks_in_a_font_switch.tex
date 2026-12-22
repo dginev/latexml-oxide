@@ -1,0 +1,20 @@
+% witness: synthetic (dmtcs_typed_marks_name_the_affiliations with a font switch in every mark)
+% oracle:  pdflatex with 1805.08043's dmtcs-episciences.cls (clean): "Ann Able1 Bob Baker2" over the numbered list
+%          "1 Univ One, Oslo", "2 Univ Two, Paris"
+% engines: rust MAIN1440 = 0 errors, both on Bob Baker; 3b3d65e1248 = 0 errors, 0 warnings, both on both authors
+% expect:  0 errors, 0 warnings; each author with the affiliation its mark names: `\rm` is no part of the number
+% status:  RED (MAIN1440, 3b3d65e1248) -> GREEN (AUTHBIND: latexml_contrib dmtcs_episciences_cls.rs `read_marks`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <note mark="1" role="footnotemark" xml:id="id1"/> <contact name="Affiliation: " role="affiliation">Univ One, Oslo</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ Two, Paris</contact> </creator>`
+\documentclass[nohyperref]{dmtcs-episciences}
+\title{T}
+\author{Ann Able$^{\rm 1}$ \and Bob Baker\affiliationmark{\bf 2}}
+\affiliation{Univ One, Oslo\\ Univ Two, Paris}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

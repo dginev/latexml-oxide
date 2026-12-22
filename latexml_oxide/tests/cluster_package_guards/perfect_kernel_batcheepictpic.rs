@@ -355,12 +355,12 @@ fn tpic_drawing_reaches_the_svg() {
   let html = post_html(&xml);
   assert_eq!(element_count(&html, "foreignObject", &[]), 0, "{html}");
   assert_all_elements(&html, "circle", &[], &[
-    r##"<circle cx="0" cy="0" fill="#000000" r="6.9" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#000000;" x="0" y="0"></circle>"##,
-    r##"<circle cx="0" cy="0" fill="none" r="4.2" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;" x="0" y="0"></circle>"##,
+    r##"<circle cx="0" cy="0" fill="#000000" r="6.9" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#000000;"></circle>"##,
+    r##"<circle cx="0" cy="0" fill="none" r="4.2" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;"></circle>"##,
   ]);
   assert_all_elements(&html, "ellipse", &[], &[
-    r##"<ellipse cx="0" cy="0" fill="#000000" rx="13.8" ry="6.9" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#000000;" x="0" y="0"></ellipse>"##,
-    r##"<ellipse cx="0" cy="0" fill="#808080" rx="6.9" ry="4.2" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#808080;" x="0" y="0"></ellipse>"##,
+    r##"<ellipse cx="0" cy="0" fill="#000000" rx="13.8" ry="6.9" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#000000;"></ellipse>"##,
+    r##"<ellipse cx="0" cy="0" fill="#808080" rx="6.9" ry="4.2" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;--ltx-fill-color:#808080;"></ellipse>"##,
   ]);
   assert_all_elements(&html, "path", &[], &[
     r##"<path d="M 0,0 13.8,0" fill="none" stroke="#000000" stroke-width="0.361" style="--ltx-stroke-color:#000000;"></path>"##,
@@ -379,8 +379,8 @@ fn boxed_kernel_pictures_reach_the_svg() {
   let html = post_html(&xml);
   assert_eq!(element_count(&html, "foreignObject", &[]), 0, "{html}");
   assert_all_elements(&html, "circle", &[], &[
-    r##"<circle cx="0" cy="0" fill="none" r="13.84" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;" x="0" y="0"></circle>"##,
-    r##"<circle cx="0" cy="0" fill="none" r="6.92" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;" x="0" y="0"></circle>"##,
+    r##"<circle cx="0" cy="0" fill="none" r="13.84" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;"></circle>"##,
+    r##"<circle cx="0" cy="0" fill="none" r="6.92" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;"></circle>"##,
   ]);
   assert_all_elements(&html, "path", &[], &[
     r##"<path d="M 0,0 27.67,27.67" stroke="#000000" stroke-width="0.4" style="--ltx-stroke-color:#000000;"></path>"##,

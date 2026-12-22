@@ -1039,6 +1039,9 @@ mod perfect_kernel_batchpiccap;
 /// PICLABELS: picture labels and lines as TeX draws them — the current colour strokes, font runs are `tspan`s of one
 /// `svg:text`, a `\makebox[W]` label anchored on W, pgfmath's `0.` written as a number (OD #1299).
 mod perfect_kernel_batchpiclabels;
+/// PICPOST: the arrowheads of a picture's vectors and PSTricks objects, and a picture alone in a display (OD #1525,
+/// KPE #1526).
+mod perfect_kernel_batchpicpost;
 /// PICSVG: a LaTeX picture drawn on one basis (the engine's 100-dpi pixels in a 96-dpi `svg`), a label's
 /// `foreignObject` spanning TeX's box, a `\vbox` label set at its `\hsize` (OD #1332, KPE #1486, #1487).
 mod perfect_kernel_batchpicsvg;

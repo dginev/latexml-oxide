@@ -1,0 +1,24 @@
+% witness: 1805.08043, 2001.01190, 2110.08943, 2202.01678, 2205.14680 (`\affiliationmark` was a no-op: every affiliation, as
+%          one contact, on the last author)
+% oracle:  pdflatex with 1805.08043's dmtcs-episciences.cls (clean): "Ann Able1 Bob Baker2
+%          Cy Dee1,2" over the numbered list "1 Univ One, Oslo", "2 Univ Two, Paris"
+% engines: perl = 1 error (`\affiliationmark` undefined, its numbers in the names); rust MAIN1440 = 0 errors, both on Cy Dee
+% expect:  0 errors, 0 warnings; each author with the affiliations its marks name, `\affiliation` given before `\author`
+% status:  RED (MAIN1440) -> GREEN (AUTHBIND: latexml_contrib dmtcs_episciences_cls.rs)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ One, Oslo</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ Two, Paris</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Dee</personname> <contact name="Affiliation: " role="affiliation">Univ One, Oslo</contact> <contact name="Affiliation: " role="affiliation">Univ Two, Paris</contact> </creator>`
+\documentclass[nohyperref]{dmtcs-episciences}
+\title{T}
+\affiliation{
+  Univ One, Oslo\\
+  Univ Two, Paris}
+\author{Ann Able\affiliationmark{1} \and Bob Baker\affiliationmark{2} \and Cy Dee\affiliationmark{1,2}}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

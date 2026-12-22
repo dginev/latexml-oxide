@@ -235,6 +235,7 @@ raw mode.
 | `smfart` | `.cls` | contributed, raw + overrides |  |
 | `sn-jnl` | `.cls` | contributed | Stub for sn-jnl.cls (Springer Nature journal class). |
 | `SNmult` | `.cls` | beyond Perl | *alias of* `svmono.cls` |
+| `solarphysics` | `.cls` | contributed |  |
 | `spie` | `.cls` | contributed | Stub for spie.cls (SPIE conference proceedings). |
 | `standalone` | `.cls` | ported, raw + overrides |  |
 | `subfiles` | `.cls` | ported |  |

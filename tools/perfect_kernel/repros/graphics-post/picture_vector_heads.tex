@@ -1,0 +1,44 @@
+% witness: 1605.07806 (12 vectors); 2603.06074 (rays after `\linethickness{1mm}`); `\vector` is in 1.0 % of papers
+% oracle:  pdflatex 0 errors; every vector ends in a head (line10: 4 x 3pt; \thicklines, linew10: 6 x 4.4pt) in the
+%          line's colour, pointing along it; `\vector(1,0){0}` and `\vector(-1,-2){0}` are the head alone, its tip on
+%          the \put point; the \line and \qbezier have none. `\linethickness` (the last three pictures) changes the
+%          rules alone: at 1mm the horizontal and vertical lines are 2.8pt wide, the heads 4 x 3pt, the sloped lines and
+%          the circle 0.4pt; after \thicklines 6 x 4.4pt and 0.8pt, at .1pt too; a group's \thicklines ends with it
+% engines: rust MAIN1434 = 14 bare <path>, no head; perl marker-end on each (Post/SVG.pm:405-429), 12 times the line's
+%          width on a side, both zero-length ones pointing right; sloped lines and circles `\linethickness` wide, both
+% expect:  0 errors, 0 warnings; one head path per vector, no marker
+% status:  RED (MAIN1434) -> GREEN (PICPOST)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\begin{picture}(120,60)\put(10,30){\vector(1,0){40}}\put(80,50){\vector(0,-1){40}}\put(60,30){$CP$}\end{picture}
+
+\begin{picture}(120,120)
+\put(60,60){\vector(1,0){40}}\put(60,60){\vector(-1,0){40}}
+\put(60,60){\vector(0,1){40}}\put(60,60){\vector(0,-1){40}}
+\put(60,60){\vector(1,2){20}}\put(60,60){\vector(-1,2){20}}
+\put(60,60){\vector(1,-2){20}}\put(60,60){\vector(-1,-2){20}}
+\end{picture}
+
+\begin{picture}(120,40)
+\put(20,10){\vector(1,0){0}}\put(40,10){\vector(-1,-2){0}}
+\put(60,10){\color{red}\vector(1,0){40}}
+\thicklines\put(60,30){\vector(1,0){40}}
+\put(0,0){\line(1,0){20}}\qbezier(0,0)(20,30)(40,0)
+\end{picture}
+
+\begin{picture}(120,60)\linethickness{1mm}
+\put(0,10){\vector(1,0){40}}\put(60,50){\vector(0,-1){40}}\put(70,50){\vector(4,-3){20}}
+\put(0,20){\line(-1,2){10}}\put(0,50){\line(1,0){20}}\put(30,40){\circle{10}}\put(100,10){\vector(0,1){0}}
+\end{picture}
+
+\begin{picture}(120,40)
+\thicklines\linethickness{.1pt}\put(0,10){\vector(-1,0){40}}\put(0,20){\line(1,1){10}}
+\linethickness{2pt}\thicklines\put(60,10){\vector(1,0){40}}
+\end{picture}
+
+\begin{picture}(120,40)
+{\thicklines\put(0,0){\line(1,1){10}}}\linethickness{2pt}\put(20,0){\line(1,1){10}}\put(40,10){\vector(1,0){40}}
+\end{picture}
+\end{document}

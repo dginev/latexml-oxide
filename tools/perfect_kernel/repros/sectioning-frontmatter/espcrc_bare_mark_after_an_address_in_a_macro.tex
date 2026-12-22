@@ -1,0 +1,26 @@
+% A list with a key where a macro prints an address: a bare `\addressmark` after it is that address's in the class
+% (espcrc1.sty:165-180, `\theaddress`), which the list's own letters don't count, so it links nothing; the rest link.
+% witness: synthetic
+% oracle:  pdflatex 0 errors (hep-ph0610015's espcrc1.sty as espcrc2.sty): "Ann Able a, Bob Baker b, Dee Dunn b and Eve
+%          Eck a", "a Alphauniv", "b Betauniv"
+% engines: rust MAIN1440 = 0 errors, Alphauniv on a nameless creator, Dunn without address; e381610349f = Dunn with
+%          Alphauniv, the wrong one; perl not run
+% expect:  0 errors, 0 warnings; Able, Eck Alphauniv, Baker Betauniv, Dunn no address (Betauniv would be right)
+% status:  RED (MAIN1440, e381610349f) -> GREEN (AUTHBIND: espcrc_sty.rs `hides_address`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator`
+% row:     has `<personname>Ann Able</personname> <contact name="Address: " role="address">Alphauniv</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Address: " role="address">Betauniv</contact> </creator>`
+% row:     has `<personname>Dee Dunn</personname> </creator>`
+% row:     has `<personname>Eve Eck</personname> <contact name="Address: " role="address">Alphauniv</contact> </creator>`
+\documentclass[fleqn,twoside]{article}
+\usepackage{espcrc2}
+\newcommand\ad[1]{\address{#1}}
+\begin{document}
+\title{T}
+\author{Ann Able\address[C]{Alphauniv}, Bob Baker\ad{Betauniv}, Dee Dunn\addressmark\ and Eve Eck\addressmark[C]}
+\maketitle
+Text.
+\end{document}

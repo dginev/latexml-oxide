@@ -6328,7 +6328,7 @@ pub(in crate::base_utilities) fn emit_commands(commands: &mut Vec<RawFrontmatter
       if !calls.is_some_and(|calls| calls.iter().any(|(command, _)| *command == entry.2)) {
         let text = content_text(&queued_affiliation_text(&last_group(&entry.2)));
         // (one printing a word the reading writes nowhere is written as queued, as the old driver wrote it — the newest
-        // creator's —, never taken to be lost: dmtcs-episciences's `\affiliation`, `\@add@to@frontmatter{ltx:creator}`
+        // creator's —, never taken to be lost: a binding's `\affiliation`, `\@add@to@frontmatter{ltx:creator}`
         // of a constructor, 1810.10099, 2402.10676 (brief CL9, C4); counted)
         let reading = reading_words.get_or_insert_with(|| words_written(resolved));
         let unwritten: Vec<String> = plain_words(&text)

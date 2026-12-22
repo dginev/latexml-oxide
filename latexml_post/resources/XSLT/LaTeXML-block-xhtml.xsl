@@ -16,10 +16,11 @@
     version     = "1.0"
     xmlns:xsl   = "http://www.w3.org/1999/XSL/Transform"
     xmlns:ltx   = "http://dlmf.nist.gov/LaTeXML"
+    xmlns:svg   = "http://www.w3.org/2000/svg"
     xmlns:func  = "http://exslt.org/functions"
     xmlns:f     = "http://dlmf.nist.gov/LaTeXML/functions"
     extension-element-prefixes="func f"
-    exclude-result-prefixes = "ltx func f">
+    exclude-result-prefixes = "ltx svg func f">
 
   <xsl:param name="SIMPLIFY_HTML"></xsl:param>
 
@@ -347,10 +348,11 @@
              (ie. all of equation_model EXCEPT Meta & EquationMeta)
              (latexml-oxide) plus ltx:note, the one visible Meta element: a footnote
              in display math floats to the equation, and was dropped here
-             (OXIDIZED_DESIGN #272). -->
+             (OXIDIZED_DESIGN #272); and svg:svg, a {picture} the SVG stage drew, where
+             Perl selects a name no element has (KNOWN_PERL_ERRORS #1526). -->
         <xsl:apply-templates select="ltx:Math | ltx:MathFork | ltx:text
                                      | ltx:inline-block | ltx:verbatim | ltx:break
-                                     | ltx:graphics | ltx:svg | ltx:rawhtml | ltx:inline-logical-block
+                                     | ltx:graphics | svg:svg | ltx:rawhtml | ltx:inline-logical-block
                                      | ltx:tabular | ltx:picture | ltx:note" >
           <xsl:with-param name="context" select="$context"/>
         </xsl:apply-templates>
@@ -1017,10 +1019,10 @@
             <!-- Hopefully, ltx:MathFork has been handled by the above cases;
                  This should cover: ltx:Math, ltx:text & Misc
                  (ie. all of equation_model EXCEPT Meta & EquationMeta)
-                 (latexml-oxide) plus ltx:note, as in the unaligned case (#272). -->
+                 (latexml-oxide) plus ltx:note and svg:svg, as in the unaligned case. -->
             <xsl:apply-templates select="ltx:Math | ltx:text
                                          | ltx:inline-block | ltx:verbatim | ltx:break
-                                         | ltx:graphics | ltx:svg | ltx:rawhtml | ltx:inline-logical-block
+                                         | ltx:graphics | svg:svg | ltx:rawhtml | ltx:inline-logical-block
                                          | ltx:tabular | ltx:picture | ltx:note" >
               <xsl:with-param name="context" select="$context"/>
             </xsl:apply-templates>

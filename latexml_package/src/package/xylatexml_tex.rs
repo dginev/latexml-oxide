@@ -12,22 +12,17 @@ fn dim_to_px(d: Dimension) -> f64 {
   (d.value_of() as f64 / 65536.0) * (dpi / 72.27)
 }
 
-/// Helper: read an xy register as dimension
-fn xy_reg_dim(name: &str) -> Dimension {
-  match lookup_register(name, Vec::new()) {
-    Ok(Some(RegisterValue::Dimension(d))) => d,
-    Ok(Some(RegisterValue::Number(n))) => Dimension::new(n.value_of()),
-    _ => Dimension::new(0),
-  }
+/// Helper: read an xy register as dimension; an unknown name warns, as in Perl's `LookupRegister` (Package.pm:1360-1369)
+fn xy_reg_dim(name: &str) -> Dimension { Dimension::new(LookupRegister!(name).value_of()) }
+
+/// Helper: read a numbered `\dimen` register (Perl: `LookupRegister('\dimen', n)`)
+fn xy_dimen(n: i64) -> Dimension {
+  let index = vec![ArgWrap::Number(Number::new(n))];
+  Dimension::new(LookupRegister!("\\dimen", index).value_of())
 }
 
 /// Helper: read an xy register as number
-fn xy_reg_num(name: &str) -> i64 {
-  match lookup_register(name, Vec::new()) {
-    Ok(Some(RegisterValue::Number(n))) => n.value_of(),
-    _ => 0,
-  }
-}
+fn xy_reg_num(name: &str) -> i64 { LookupRegister!(name).value_of() }
 
 /// Helper: read a macro's expansion as a string
 fn macro_string(cs: &str) -> String {
@@ -226,6 +221,73 @@ fn fmt2(v: f64) -> String {
   } else {
     format!("{}", r)
   }
+}
+
+/// The path `offset` px to the left of a cubic. Each piece's ends move along their own normals, as in xypdf
+/// (`\xP@offsetsegment`, xypdf-cu.tex:380); its handles grow with its chord, unless it turns by more than a right angle
+/// (xypdf fits them). One piece holds the distance to 0.1px on an even arc of up to a quarter turn.
+fn xy_offset_curve(mut curve: [(f64, f64); 4], offset: f64) -> String {
+  type Point = (f64, f64);
+  let vector = |a: Point, b: Point| (b.0 - a.0, b.1 - a.1);
+  let length = |v: Point| v.0.hypot(v.1);
+  // The unit vector from the first point to the next one apart from it (a control point may lie on its end)
+  let direction = |points: [Point; 4]| {
+    let apart = points[1..]
+      .iter()
+      .map(|p| vector(points[0], *p))
+      .find(|v| length(*v) > 1e-6);
+    apart.map_or((0.0, 0.0), |v| (v.0 / length(v), v.1 / length(v)))
+  };
+  let legs: Vec<Point> = curve
+    .windows(2)
+    .map(|w| vector(w[0], w[1]))
+    .filter(|v| length(*v) > 1e-6)
+    .collect();
+  let turn: f64 = legs
+    .windows(2)
+    .map(|w| {
+      (w[0].0 * w[1].1 - w[0].1 * w[1].0)
+        .atan2(w[0].0 * w[1].0 + w[0].1 * w[1].1)
+        .abs()
+    })
+    .sum();
+  let pieces = if turn <= std::f64::consts::FRAC_PI_2 + 1e-6 {
+    1
+  } else {
+    8
+  };
+  let mut path = String::new();
+  for left in (1..=pieces).rev() {
+    // (de Casteljau: the first of the `left` pieces, then the rest)
+    let t = 1.0 / left as f64;
+    let at = |a: Point, b: Point| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    let [p0, p1, p2, p3] = curve;
+    let (a, b, c) = (at(p0, p1), at(p1, p2), at(p2, p3));
+    let (d, e) = (at(a, b), at(b, c));
+    let end = at(d, e);
+    let (from, to) = (direction([p0, a, d, end]), direction([end, d, a, p0]));
+    let start_at = (p0.0 - from.1 * offset, p0.1 + from.0 * offset);
+    let end_at = (end.0 + to.1 * offset, end.1 - to.0 * offset);
+    let chord = length(vector(p0, end));
+    // (past a right angle the ends move towards opposite sides, however short the chord)
+    let grow = if chord > 1e-6 && from.0 * to.0 + from.1 * to.1 < 1e-6 {
+      length(vector(start_at, end_at)) / chord
+    } else {
+      1.0
+    };
+    let handle = |from: Point, to: Point, base: Point| {
+      let v = vector(from, to);
+      (base.0 + v.0 * grow, base.1 + v.1 * grow)
+    };
+    let point = |p: Point| s!("{} {}", fmt2(p.0), fmt2(p.1));
+    if path.is_empty() {
+      path = s!("M {}", point(start_at));
+    }
+    let (h1, h2) = (handle(p0, a, start_at), handle(end, d, end_at));
+    path.push_str(&s!(" C {} {} {}", point(h1), point(h2), point(end_at)));
+    curve = [end, e, c, p3];
+  }
+  path
 }
 
 #[rustfmt::skip]
@@ -828,39 +890,15 @@ LoadDefinitions!({
           XyPathPart::Dim(x1), XyPathPart::Dim(y1),
         ]));
       }
-      // Double/triple offset curves (Perl L667-687)
+      // Double/triple offset curves (Perl L667-687, whose offsets' components cross the two lines: KNOWN_PERL_ERRORS #1527)
       if mult > 1 {
-        let sep = xy_reg_dim("\\xydashh@");
-        let sep = if mult == 2 { Dimension::new(sep.value_of() / 2) } else { sep };
-        // xy_linediff: perpendicular offset for line segments (Perl L642-649)
-        let linediff = |sep: Dimension, ax: Dimension, ay: Dimension, bx: Dimension, by: Dimension| -> (f64, f64) {
-          let diffx = (bx.value_of() - ax.value_of()) as f64;
-          let diffy = (by.value_of() - ay.value_of()) as f64;
-          let length = (diffx * diffx + diffy * diffy).sqrt();
-          if length == 0.0 { return (0.0, 0.0); }
-          let s = sep.value_of() as f64;
-          (s * diffy / length, s * diffx / length)
-        };
-        let (dx0, dy0) = linediff(sep, x0, y0, lc, uc);
-        let (dx1, dy1) = linediff(sep, lc, uc, rc, dc);
-        let (dx2, dy2) = linediff(sep, rc, dc, x1, y1);
-        let dx1a = (dx0 + dx1) * 0.5; let dy1a = (dy0 + dy1) * 0.5;
-        let dx1b = (dx1 + dx2) * 0.5; let dy1b = (dy1 + dy2) * 0.5;
-        // Perl L677-687: offset dimension by sp-valued offset, then convert to px
-        let dp = |d: Dimension, off: f64| fmt2(dim_to_px(Dimension::new(d.value_of() - off as i64)));
-        // Upper offset curve
-        if !path.is_empty() { path.push(' '); }
-        path.push_str(&s!("M {} {} C {} {} {} {} {} {}",
-          dp(x0, -dy0), dp(y0, dx0),
-          dp(lc, -dx1a), dp(uc, -dy1a),
-          dp(rc, -dx1b), dp(dc, -dy1b),
-          dp(x1, dy2), dp(y1, -dx2)));
-        // Lower offset curve
-        path.push_str(&s!(" M {} {} C {} {} {} {} {} {}",
-          dp(x0, dy0), dp(y0, -dx0),
-          dp(lc, dx1a), dp(uc, dy1a),
-          dp(rc, dx1b), dp(dc, dy1b),
-          dp(x1, -dy2), dp(y1, dx2)));
+        let sep = xy_reg_dim("\\xydashh@").value_of() as f64 * if mult == 2 { 0.5 } else { 1.0 };
+        let curve = [(x0, y0), (lc, uc), (rc, dc), (x1, y1)].map(|(x, y)| (dim_to_px(x), dim_to_px(y)));
+        let sep = dim_to_px(Dimension::new(sep as i64));
+        for side in [sep, -sep] {
+          if !path.is_empty() { path.push(' '); }
+          path.push_str(&xy_offset_curve(curve, side));
+        }
       }
       stored_map!("xy_path" => path, "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
         "width" => Dimension::new(0), "height" => Dimension::new(0), "depth" => Dimension::new(0))
@@ -870,8 +908,9 @@ LoadDefinitions!({
   // \lx@xy@shavespline — trim spline endpoints (Perl L694-719)
   DefPrimitive!("\\lx@xy@shavespline", {
     let pt = 65536i64; // 1pt in sp
-    let a_sp = xy_reg_dim("\\dimen5").value_of();
-    let b_sp = xy_reg_dim("\\dimen7").value_of();
+    // `\readsplineparams@` (xycurve.tex:991) leaves the visible range there; witness 2006.01613
+    let a_sp = xy_dimen(5).value_of();
+    let b_sp = xy_dimen(7).value_of();
     let a = a_sp as f64 / pt as f64;
     let b = b_sp as f64 / pt as f64;
     if a != 0.0 || b != 0.0 {

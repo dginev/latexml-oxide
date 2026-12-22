@@ -157,14 +157,32 @@ LoadDefinitions!({
   // (2109.06028: 643 Errors, then the same-error cap's Fatal).
   RawTeX!(r"\ifx\undefined\@tempdimd \newdimen\@tempdimd \fi");
   def_macro_noop("\\OriginalPictureCmds")?;
+  // Its `\line`, `\vector` and `\@circle` are all `\@wholewidth` wide (pict2e.sty:197, :450), until
+  // `\OriginalPictureCmds` gives the kernel's back (:135-145); the option `original` leaves the kernel's (:60, :121).
+  let options = lookup_vecdeque("opt@pict2e.sty").unwrap_or_default();
+  if !options
+    .iter()
+    .any(|option| option.to_string() == "original")
+  {
+    RawTeX!(
+      r"\let\lx@pictii@fontwidth\lx@pic@fontwidth \let\lx@pictii@slopewidth\lx@pic@slopewidth
+\def\lx@pic@fontwidth{\@wholewidth}\let\lx@pic@slopewidth\lx@pic@fontwidth
+\def\OriginalPictureCmds{\let\lx@pic@fontwidth\lx@pictii@fontwidth \let\lx@pic@slopewidth\lx@pictii@slopewidth}"
+    );
+  }
   // pict2e.sty:686-740 — the polygonal-line family that curve2e.sty:240
   // `\renewcommand*`s (sapthesis-doc, unifith-doc: `\polyline` undefined).
   // `\lx@pic@polyline{terminators}{closed}` (latex_constructs.rs) reads the
   // `(x,y)…` pairs and emits one `ltx:line`.
   DefMacro!("\\polyline []", "\\lx@pic@polyline{}{0}");
   DefMacro!("\\Line", "\\lx@pic@polyline{}{0}");
-  DefMacro!("\\polyvector", "\\lx@pic@polyline{->}{0}");
-  DefMacro!("\\Vector", "\\lx@pic@polyline{->}{0}");
+  // Each segment of a `\polyvector` is a vector with its own head (pict2e.sty:700-722).
+  RawTeX!(
+    r"\def\Vector(#1,#2)(#3,#4){\polyvector(#1,#2)(#3,#4)}
+\def\polyvector(#1){\@ifnextchar({\@polyvector(#1)}{\PackageWarning{pict2e}%
+{Polygonal vectors require at least two vertices!}\ignorespaces}}
+\def\@polyvector(#1)(#2){\lx@pic@polyline{->}{0}(#1)(#2)\relax\@ifnextchar({\@polyvector(#2)}{\ignorespaces}}"
+  );
   // `\polygon*` fills the polygon (pict2e.sty:731-740 `\pIIe@polygon` → `\fillpath`).
   DefMacro!("\\polygon OptionalMatch:*", sub[(star)] {
     TokenizeInternal!(if star.is_some() { "\\lx@pic@polyline{}{2}" } else { "\\lx@pic@polyline{}{1}" })

@@ -1,0 +1,31 @@
+% A list with a key: a bare `\addressmark` is the last address's, `\theaddress`; an unkeyed `\address` stays its author's;
+% a repeated key names its last address so far; a key no address has marks nothing (espcrc1.sty:165-180,
+% `\csname mkad@#1\endcsname`); a second `\author` replaces the first and its addresses.
+% witness: hep-lat0011055's espcrc2.tex (the template's list, the bare mark), hep-ex0111075 (`[Zaragoza]` names none)
+% oracle:  pdflatex 0 errors (hep-ph0610015's espcrc1.sty as espcrc2.sty): "Ann Able a, Bob Baker a, Cy Cole b, Dee
+%          Dunn c, Eve Eck c, Fay Fox", "a Alphauniv", "b Betauniv", "c Gammauniv"
+% engines: rust MAIN1440 = 0 errors, Alphauniv and Gammauniv on a nameless creator; Perl = 0 errors, each address
+%          on the author it follows, none for the marks, "Eve Eck[K]", "Fay Fox[Z]"
+% expect:  0 errors, 0 warnings; six creators, each with the address its printed mark names, Fay Fox with none
+% status:  RED (MAIN1440) -> GREEN (ESPCRC)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<creator`
+% row:     has `<personname>Ann Able</personname> <contact name="Address: " role="address">Alphauniv</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Address: " role="address">Alphauniv</contact> </creator>`
+% row:     has `<personname>Cy Cole</personname> <contact name="Address: " role="address">Betauniv</contact> </creator>`
+% row:     has `<personname>Dee Dunn</personname> <contact name="Address: " role="address">Gammauniv</contact> </creator>`
+% row:     has `<personname>Eve Eck</personname> <contact name="Address: " role="address">Gammauniv</contact> </creator>`
+% row:     has `<personname>Fay Fox</personname> </creator>`
+% row:     lacks `Oldplace`
+\documentclass[fleqn,twoside]{article}
+\usepackage{espcrc2}
+\begin{document}
+\title{T}
+\author{Old One\address[K]{Oldplace}}
+\author{Ann Able\address[K]{Alphauniv}, Bob Baker\addressmark, Cy Cole\address{Betauniv},
+  Dee Dunn\address[K]{Gammauniv}, Eve Eck\addressmark[K] and Fay Fox\addressmark[Z]}
+\maketitle
+Text.
+\end{document}
