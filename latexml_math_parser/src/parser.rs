@@ -38,6 +38,10 @@ use crate::{
   },
 };
 
+mod budget;
+mod nested;
+pub use nested::formula_reads;
+
 /// A formula's distinct parse trees in arrival order — what `Vec::contains` then `push` keeps,
 /// with each tree's hash (`XM: Hash`, consistent with its `Eq`) indexing the trees that may equal
 /// it, so a new tree is compared deeply only against those. The scans compared every new tree with
@@ -1362,6 +1366,9 @@ impl MathParser {
 
   pub fn parse_math(&mut self, document: &mut Document) -> Result<()> {
     self.clear();
+    let _limit = latexml_core::stomach::MathStep::enter();
+    // The resource Fatal that ended the loop below, returned once the formulas parsed before it are finished.
+    let mut stopped = None;
     // A prior conversion on this pooled-worker thread may have aborted math
     // parsing (resource fatal, or a panic caught by per-task isolation)
     // without draining its deferred-discard queue / idstore snapshot; those
@@ -1414,6 +1421,7 @@ impl MathParser {
         // telemetry. ~20 ns Instant cost per formula is negligible vs Marpa.
         // See docs/performance/TELEMETRY.md.
         let t0 = std::time::Instant::now();
+        let failed_before = self.failed_xmath_ids.len();
         if let Err(e) = self.parse(math, document) {
           // Aborting math parsing (a propagated resource fatal — P1-4):
           // drain the deferred-discard queue NOW, while this document is
@@ -1425,7 +1433,18 @@ impl MathParser {
           // clear the idstore (cloned libxml Node pointers) before
           // unwinding, or they leak into the next conversion of this
           // persistent --server / test-harness thread.
-          drain_pending_discards(document, &rustc_hash::FxHashSet::default());
+          if budget::is_deadline(&e) {
+            // (no time to free them: 3 GB of discards took longer than 100 ms)
+            crate::data::sweep_stale_math_state();
+          } else {
+            let released = drain_pending_discards(document, &rustc_hash::FxHashSet::default());
+            // (the subtrees earlier formulas held back go too, so every failure is looked at)
+            self.forget_released_failures(0, &released);
+          }
+          if budget::finishes_the_parsed(&e) {
+            stopped = Some(e);
+            break;
+          }
           crate::data::clear_math_idstore();
           crate::data::end_parse_differential_map();
           note_end("Math Parsing");
@@ -1448,7 +1467,8 @@ impl MathParser {
         // is the earliest SAFE point: this formula's parse is complete, so the
         // intra-formula references that made freeing at the discard site
         // segfault are gone.
-        drain_pending_discards(document, &queued);
+        let released = drain_pending_discards(document, &queued);
+        self.forget_released_failures(failed_before, &released);
       }
       crate::data::clear_math_idstore();
       crate::data::end_parse_differential_map();
@@ -1572,7 +1592,7 @@ impl MathParser {
     // subtree the per-formula drain had to hold back. Nothing can reference
     // them now: the formula list is exhausted and the snapshot is cleared.
     drain_pending_discards(document, &rustc_hash::FxHashSet::default());
-    Ok(())
+    stopped.map_or(Ok(()), Err)
   }
 
   // This is a rather peculiar cleanup that needs to be done to manage ids &
@@ -1807,6 +1827,8 @@ impl MathParser {
   // us something about what the child must be....
   /// Perl MathParser.pm:252 `local $LaTeXML::MathParser::STRICT = 1` for the whole formula.
   fn parse(&mut self, xnode: Node, document: &mut Document) -> Result<()> {
+    latexml_core::stomach::check_math_budget()?;
+    nested::note_formula_read();
     let outer_strict = std::mem::replace(&mut self.strict, true);
     let outer_punctuation = std::mem::take(&mut self.punctuation);
     let outer_unparsed = std::mem::take(&mut self.unparsed);
@@ -1965,12 +1987,9 @@ impl MathParser {
     document: &mut Document,
   ) -> Result<Option<Node>> {
     self.parse_children(&node, document)?;
-    // This will only handle 1 layer nesting (successfully?)
     // Note that this would have been found by the top level xpath,
     // but we've got to worry about node identity: the parent is being rebuilt
-    for nested in document.findnodes("descendant::ltx:XMath", Some(&node)) {
-      self.parse(nested, document)?;
-    }
+    self.parse_nested(&node, document)?;
     let tag = get_node_qname(&node);
     let rule = if let Some(requested_rule) = node.get_attribute("rule") {
       requested_rule
@@ -5002,7 +5021,11 @@ fn p_get_attribute(item: &Node, key: &str) -> Option<String> {
 ///
 /// Ids leave the `MATH_IDSTORE` snapshot with the nodes, so a later XMRef
 /// cannot resolve into released memory.
-fn drain_pending_discards(document: &mut Document, queued: &rustc_hash::FxHashSet<usize>) {
+/// (Returns the nodes released.)
+fn drain_pending_discards(
+  document: &mut Document,
+  queued: &rustc_hash::FxHashSet<usize>,
+) -> rustc_hash::FxHashSet<usize> {
   fn mark(node: &Node, seen: &mut rustc_hash::FxHashSet<usize>) {
     seen.insert(node.to_hashable());
     for child in node.get_child_nodes() {
@@ -5032,6 +5055,7 @@ fn drain_pending_discards(document: &mut Document, queued: &rustc_hash::FxHashSe
     released.extend(ptrs);
     document.discard_subtree(node);
   }
+  released
 }
 
 /// `Document::replace_tree`, with the FREE of both trees deferred to the end

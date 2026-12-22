@@ -907,6 +907,8 @@ mod perfect_kernel_batchne5;
 mod perfect_kernel_batchne6;
 mod perfect_kernel_batchne7;
 mod perfect_kernel_batchne8;
+/// NESTPARSE: a formula in the text box of another formula is parsed once, not by every enclosing parse.
+mod perfect_kernel_batchnestparse;
 /// NEWENVCOMPAT: under `\documentstyle` `\newenvironment` refuses a defined environment, as Perl does.
 mod perfect_kernel_batchnewenvcompat;
 /// NEXT397: `\astroncite` under the locked `\cite`, aipproc's `\affiliationmark`, elsart.sty's switches, `\verb` in an arg.

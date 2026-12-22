@@ -26,6 +26,9 @@ use latexml_math_parser::MathParser;
 use regex::Regex;
 use rustc_hash::FxHashMap as HashMap;
 
+mod math_stop;
+use math_stop::MathParsed;
+
 // Process-once cached env var (see WISDOM #56 — getenv hot-path race).
 static LATEXML_DUMP: LazyLock<Option<String>> =
   LazyLock::new(|| std::env::var("LATEXML_DUMP").ok());
@@ -652,10 +655,14 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
     latexml_core::telemetry::add_formulae(xmath_count);
     let _gp = latexml_core::telemetry::phase(latexml_core::telemetry::Phase::MathParse);
     let mut parser = MathParser::default();
+    // (no rerun under --streaming once the document is built: this phase never stopped at the watermark)
+    stomach::set_streaming_restart_watermark(None);
     let parsed = parser.parse_math(document);
     // (the spine, or the eager document, is the last parse of the conversion)
     latexml_math_parser::clear_differential_evidence();
-    parsed?;
+    if math_stop::keep_the_document(parsed)? == MathParsed::OutOfTime {
+      return Ok(());
+    }
     drop(_gp);
     // Post-parse: mark failed XMath nodes as unparsed.
     // The parser's parse_kludge already handles OPEN/CLOSE wrapping + script attachment
@@ -878,7 +885,7 @@ fn streaming_pass2(
   index: &latexml_core::sxml::FragmentIndex,
   shared_labels: Option<Rc<rustc_hash::FxHashMap<String, String>>>,
   root_id: Option<String>,
-) -> Result<()> {
+) -> Result<MathParsed> {
   use latexml_core::common::error::{ErrorCategory, ErrorData};
   // A non-consuming snapshot of the rules: `finish_document` will consume the
   // live entry for the spine afterwards.
@@ -886,7 +893,7 @@ fn streaming_pass2(
     Some(Stored::VecDequeStored(rules)) => Some(rules),
     _ => None,
   };
-  let nomath = state::get_nomathparse_flag();
+  let mut nomath = state::get_nomathparse_flag();
   // The segment each spilled anchor is in: its counters there continue what earlier segments minted under it.
   let mut anchors_in: rustc_hash::FxHashMap<u32, Vec<String>> = rustc_hash::FxHashMap::default();
   for id in anchors.keys() {
@@ -1046,7 +1053,11 @@ fn streaming_pass2(
         };
         let parsed = parser.parse_math(&mut frag);
         math_grammar = parser.grammar();
-        parsed?;
+        match math_stop::keep_the_document(parsed)? {
+          MathParsed::Whole => {},
+          MathParsed::Stopped => nomath = true,
+          MathParsed::OutOfTime => return Ok(MathParsed::OutOfTime),
+        }
         drop(_gp);
         if due {
           emit_info(
@@ -1121,7 +1132,7 @@ fn streaming_pass2(
       );
     }
   }
-  Ok(())
+  Ok(MathParsed::Whole)
 }
 
 impl DigestionAPI for Core {
@@ -1866,7 +1877,7 @@ impl DigestionAPI for Core {
     {
       latexml_math_parser::read_differential_evidence(&document, &root);
     }
-    streaming_pass2(
+    let math_parsed = streaming_pass2(
       &mut store,
       &node_fonts,
       &mut counters,
@@ -1875,6 +1886,14 @@ impl DigestionAPI for Core {
       shared_labels.clone(),
       root_id,
     )?;
+    if math_parsed == MathParsed::OutOfTime {
+      // The cheap partial, as above: the segments not reached are spliced as they were spilled.
+      document.literal_placeholders = false;
+      document.spill_flat = false;
+      document.set_spill_store(store);
+      stomach::take_stashed_fatal();
+      return Ok(document);
+    }
     emit_info(
       "streaming",
       "progress",

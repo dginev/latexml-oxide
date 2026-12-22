@@ -127,7 +127,7 @@ pub(crate) fn restore_stashed_fatal(outer: Option<Error>, keep_scope: bool) {
 
 /// Whether the conversion's deadline ([`set_timeout`]) has passed — for a reader that may never return to a digestion
 /// loop (the gullet's token reads).
-pub fn conversion_deadline_passed() -> bool { deadline_passed_on(crate::watchdog::coarse_now_ns()) }
+pub fn conversion_deadline_passed() -> bool { deadline_passed_now(false) }
 
 /// The deadline test, on the watchdog's coarse clock when one runs (`coarse_now`), confirmed on the exact clock once
 /// that reads past it; `None`: the exact clock only.
@@ -165,6 +165,11 @@ thread_local! {
   /// The `--max-memory` (MiB) the override was derived from ([`apply_memory_ceiling`]), for the fuse's Fatal to name;
   /// `None` when the fuse came from elsewhere (`cortex_worker`'s `--max-rss-mb`, the env, the default).
   static MEMORY_CEILING_MIB: Cell<Option<u64>> = const { Cell::new(None) };
+  /// The ceiling (bytes; `0` = off) at which the watchdog ends the process, for [`math_memory_limit`]; `None` where
+  /// only a cap is known (the env, the default, an embedder's [`set_memory_cap`]).
+  static HARD_CEILING: Cell<Option<u64>> = const { Cell::new(None) };
+  /// Whether formulas are being parsed ([`MathStep`]).
+  static MATH_STEP: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Override the cooperative soft-RSS memory budget, in bytes. `Some(0)`
@@ -175,6 +180,35 @@ thread_local! {
 pub fn set_memory_cap(bytes: Option<u64>) {
   RSS_CAP_OVERRIDE.with(|c| c.set(bytes));
   MEMORY_CEILING_MIB.set(None);
+  HARD_CEILING.set(None);
+}
+
+/// [`set_memory_cap`] where the cap is the watchdog's own ceiling (`cortex_worker`'s `--max-rss-mb`; `0` = off).
+pub fn set_memory_cap_at_ceiling(ceiling: u64) {
+  set_memory_cap(Some(ceiling));
+  HARD_CEILING.set(Some(ceiling));
+}
+
+/// The memory limit (bytes) of math parsing: 80 % of the hard ceiling where one is known, above the CLI's digestion fuse
+/// (75 %) and below `cortex_worker`'s (100 %), so that what follows the formulas (up to a fifth more resident memory)
+/// still fits; else the cap as it is. `None` = off.
+pub fn math_memory_limit() -> Option<u64> {
+  match HARD_CEILING.get() {
+    Some(ceiling) => (ceiling > 0).then_some(ceiling / 5 * 4),
+    None => resolve_rss_cap(),
+  }
+}
+
+/// While one lives, formulas are parsed on this thread: its memory checks hold [`math_memory_limit`], not the digestion's
+/// fuse, and a watchdog's deadline is the watchdog's (`deadline_passed_now`). A reading digests tokens too.
+pub struct MathStep(bool);
+
+impl MathStep {
+  pub fn enter() -> Self { MathStep(MATH_STEP.replace(true)) }
+}
+
+impl Drop for MathStep {
+  fn drop(&mut self) { MATH_STEP.set(self.0); }
 }
 
 thread_local! {
@@ -481,8 +515,8 @@ fn spill_mark(baseline_kb: u64, watermark_kb: u64, fuse: Option<u64>) -> u64 {
 /// meaning exactly where no flag exists to contradict it: embedders that never
 /// parse CLI arguments and so never reach this function, such as the library
 /// test harness (`util::test`, which pins 9 GB). `cortex_worker` sets the fuse
-/// from its own `--max-rss-mb` through [`set_memory_cap`], on every conversion
-/// thread.
+/// from its own `--max-rss-mb` through [`set_memory_cap_at_ceiling`], on every
+/// conversion thread.
 ///
 /// Callers must be EVERY conversion path: the plain one, the `--server` forked
 /// body child, and the in-process fallback. When only the first called it,
@@ -491,6 +525,7 @@ fn spill_mark(baseline_kb: u64, watermark_kb: u64, fuse: Option<u64>) -> u64 {
 pub fn apply_memory_ceiling(max_memory_mib: u64) {
   set_memory_cap(Some(soft_cap_from_ceiling(max_memory_mib)));
   MEMORY_CEILING_MIB.set(Some(max_memory_mib));
+  HARD_CEILING.set(Some(max_memory_mib.saturating_mul(1024 * 1024)));
 }
 
 /// Resolve the effective soft-RSS budget: `None` = disabled (no ceiling),
@@ -503,8 +538,8 @@ pub fn apply_memory_ceiling(max_memory_mib: u64) {
 /// Note the env is consulted only when nothing set the override — i.e. only for
 /// embedders that never call [`apply_memory_ceiling`] or [`set_memory_cap`].
 /// Every path in the `latexml_oxide` binary calls the first, so there
-/// `--max-memory` always wins; every `cortex_worker` conversion the second, from
-/// `--max-rss-mb`.
+/// `--max-memory` always wins; every `cortex_worker` conversion the second (in
+/// [`set_memory_cap_at_ceiling`]), from `--max-rss-mb`.
 pub fn resolve_rss_cap() -> Option<u64> {
   let cap = RSS_CAP_OVERRIDE.with(|c| c.get()).unwrap_or_else(|| {
     std::env::var("LATEXML_RSS_CAP_BYTES")
@@ -571,6 +606,9 @@ fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
       message: msg,
     }));
   }
+  if deadline_passed_now(exact) {
+    fatal!(Timeout, Convert, "Conversion timed out!");
+  }
   std::thread_local! {
     static MEM_TICK: Cell<usize> = const { Cell::new(0) };
   }
@@ -579,19 +617,51 @@ fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
     t.set(v);
     v
   });
-  let passed = match crate::watchdog::coarse_now_ns() {
-    Some(coarse_now) if !exact => deadline_passed_on(Some(coarse_now)),
-    // No watchdog keeps the coarse clock (the LSP server's in-process path, tests, embedders): the exact clock on
-    // every call, as before — a gate here could defer the deadline by that many slow steps.
-    _ => deadline_passed_on(None),
-  };
-  if passed {
-    fatal!(Timeout, Convert, "Conversion timed out!");
-  }
   // Soft memory budget: every ~1024 calls, peek at our own RSS.
   // 1024-call cadence keeps overhead negligible on the hot path
   // (each call reads /proc/self/statm — a single syscall).
   if tick & 0x3FF == 0 {
+    check_memory()?;
+  }
+  Ok(())
+}
+
+/// Whether the conversion's deadline passed, on the watchdog's coarse clock unless `exact`. While formulas are parsed a
+/// running watchdog keeps it alone: it ends the process within a poll, with its own Fatal, before a document could be
+/// written.
+fn deadline_passed_now(exact: bool) -> bool {
+  match crate::watchdog::coarse_now_ns() {
+    Some(_) if MATH_STEP.get() => false,
+    Some(coarse_now) if !exact => deadline_passed_on(Some(coarse_now)),
+    // No watchdog keeps the coarse clock (the LSP server's in-process path, tests, embedders): the exact clock on
+    // every call, as before — a gate here could defer the deadline by that many slow steps.
+    _ => deadline_passed_on(None),
+  }
+}
+
+/// The budget before a formula is parsed. The memory is read each time, since one formula can take hundreds of MB, but
+/// not within 10 ms of the last reading: at some 10 us each, the readings would show on thousands of `$x$`.
+pub fn check_math_budget() -> Result<()> {
+  std::thread_local! {
+    static READ_AT: Cell<Option<Instant>> = const { Cell::new(None) };
+  }
+  if deadline_passed_now(true) {
+    fatal!(Timeout, Convert, "Conversion timed out!");
+  }
+  let now = Instant::now();
+  if READ_AT
+    .get()
+    .is_some_and(|at| now.duration_since(at) < Duration::from_millis(10))
+  {
+    return Ok(());
+  }
+  READ_AT.set(Some(now));
+  check_memory()
+}
+
+/// Reads this process's resident memory and raises the streaming-restart watermark's stop or the memory fuse's Fatal.
+fn check_memory() -> Result<()> {
+  {
     // Single RSS-reading seam: `watchdog::process_rss_kb` (this was a second
     // hand-rolled /proc parser; PR #249 review P3-12). When the watchdog
     // grows macOS/Windows backends, this cap follows for free.
@@ -645,9 +715,19 @@ fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
               ),
             }));
           }
-          if let Some(cap) = resolve_rss_cap()
+          let math_step = MATH_STEP.get();
+          let cap = if math_step {
+            math_memory_limit()
+          } else {
+            resolve_rss_cap()
+          };
+          if let Some(cap) = cap
             && rss_bytes > cap
           {
+            // (the build stopped at the fuse already: the document's one Fatal stops its math parsing too)
+            if math_step && let Some(fatal) = latched_memory_fatal() {
+              return Err(fatal);
+            }
             // R35.A debug: when LATEXML_DEBUG_MEMBUDGET=1 is set, dump
             // a stack backtrace before exiting so we can identify the
             // expansion loop responsible. Backtrace allocation is
@@ -693,11 +773,15 @@ fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
             // (`watchdog::peak_memory_report`, emitted only when this fired).
             // A fuse `--max-memory` did not set (`cortex_worker`'s is its `--max-rss-mb`) names no CLI flag.
             crate::watchdog::note_memory_fatal();
-            note_streaming_restart_signal(RestartSignal::Fuse);
+            // (a document stopped in math parsing is kept, not converted again)
+            if !math_step {
+              note_streaming_restart_signal(RestartSignal::Fuse);
+            }
             let knob = match MEMORY_CEILING_MIB.get() {
               Some(mib) => format!(
-                "the cooperative fuse at 75% of --max-memory={mib}). This document needs a larger \
-                 ceiling: rerun with a higher --max-memory on a machine with enough free RAM."
+                "the cooperative fuse at {}% of --max-memory={mib}). This document needs a larger \
+                 ceiling: rerun with a higher --max-memory on a machine with enough free RAM.",
+                if math_step { 80 } else { 75 }
               ),
               None => "the cooperative memory fuse). This document needs a larger ceiling.".into(),
             };
@@ -6000,10 +6084,11 @@ mod memory_cap_tests {
   use std::time::{Duration, Instant};
 
   use super::{
-    CONVERSION_DEADLINE, ConversionDeadline, apply_memory_ceiling, box_bytes_budget,
+    CONVERSION_DEADLINE, ConversionDeadline, MathStep, apply_memory_ceiling, box_bytes_budget,
     box_bytes_runaway_message, box_count_cap, box_count_runaway_message, check_timeout,
-    check_timeout_now, resolve_rss_cap, set_memory_cap, set_timeout, soft_cap_from_ceiling,
-    soft_yield_urgency, spill_mark, take_streaming_restart_signal,
+    check_timeout_now, math_memory_limit, resolve_rss_cap, set_memory_cap,
+    set_memory_cap_at_ceiling, set_timeout, soft_cap_from_ceiling, soft_yield_urgency, spill_mark,
+    take_streaming_restart_signal,
   };
   use crate::common::error::initialize_report;
 
@@ -6077,9 +6162,61 @@ mod memory_cap_tests {
     set_memory_cap(None);
   }
 
+  /// Math parsing's own limit: four fifths of a known ceiling (the CLI's `--max-memory`, a worker's `--max-rss-mb`),
+  /// above the CLI's digestion fuse; a bare cap (an embedder's, the env's or the default) as it is; `0` = off.
+  #[test]
+  fn math_parsing_has_four_fifths_of_a_known_ceiling() {
+    const MIB: u64 = 1024 * 1024;
+    apply_memory_ceiling(8000);
+    assert_eq!(
+      (resolve_rss_cap(), math_memory_limit()),
+      (Some(6000 * MIB), Some(6400 * MIB))
+    );
+    set_memory_cap_at_ceiling(8000 * MIB);
+    assert_eq!(
+      (resolve_rss_cap(), math_memory_limit()),
+      (Some(8000 * MIB), Some(6400 * MIB))
+    );
+    set_memory_cap(Some(1000));
+    assert_eq!(math_memory_limit(), Some(1000), "never above the cap");
+    for off in [
+      || apply_memory_ceiling(0),
+      || set_memory_cap_at_ceiling(0),
+      || set_memory_cap(Some(0)),
+    ] {
+      off();
+      assert_eq!(math_memory_limit(), None);
+    }
+    set_memory_cap(None);
+    assert_eq!(math_memory_limit(), resolve_rss_cap(), "the env or default");
+  }
+
+  /// What a formula's reading digests is held to math parsing's limit too: between the digestion's fuse and it, the
+  /// same check raises outside a [`MathStep`] and not inside.
+  #[test]
+  fn a_reading_digests_under_math_parsings_limit() {
+    let _ballast = std::hint::black_box(vec![1u8; 400 << 20]);
+    let Some(rss_kb) = crate::watchdog::process_rss_kb() else {
+      return;
+    };
+    initialize_report();
+    // The resident memory at 77.5 % of the ceiling.
+    apply_memory_ceiling(rss_kb * 40 / 31 / 1024);
+    let polled = || (0..1024).try_for_each(|_| check_timeout());
+    let inside = {
+      let _step = MathStep::enter();
+      polled()
+    };
+    assert!(inside.is_ok(), "{inside:?}");
+    assert!(polled().is_err(), "the digestion's fuse holds again");
+    set_memory_cap(None);
+    initialize_report();
+  }
+
   /// A rare poller's check (once a page, the render workers' parent at 10 Hz) reads the exact clock even while a
   /// watchdog keeps the coarse one: just past the deadline, before the watchdog's next publish, `check_timeout` (coarse)
-  /// still passes and `check_timeout_now` stops. Run here, it is the child (a watchdog of its own).
+  /// still passes and `check_timeout_now` stops, but not while formulas are parsed ([`MathStep`]: the watchdog's own
+  /// Fatal is the one). Run here, it is the child (a watchdog of its own).
   #[test]
   fn check_timeout_now_stops_on_its_first_call_past_the_deadline() {
     const CHILD: &str = "LATEXML_CHECK_TIMEOUT_NOW_CHILD";
@@ -6104,10 +6241,18 @@ mod memory_cap_tests {
         });
         std::thread::sleep(Duration::from_millis(5));
         let coarse = check_timeout().map_err(|e| format!("{e:?}"));
+        let parsing = {
+          let _step = MathStep::enter();
+          check_timeout_now().map_err(|e| format!("{e:?}"))
+        };
         let exact = check_timeout_now().map_err(|e| format!("{e:?}"));
         set_timeout(0);
         if crate::watchdog::coarse_now_ns() == published {
           assert!(coarse.is_ok(), "the coarse check stopped early: {coarse:?}");
+          assert!(
+            parsing.is_ok(),
+            "not while formulas are parsed: {parsing:?}"
+          );
           assert!(
             exact
               .as_ref()

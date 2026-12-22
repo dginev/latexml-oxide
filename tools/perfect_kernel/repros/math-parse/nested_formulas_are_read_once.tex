@@ -1,0 +1,27 @@
+% witness: 1805.03107 (prftree proofs, nested 8 deep: 24,560 parses, then libmarpa's abort, rc 134), 2505.20009 (rc 137)
+% oracle:  pdflatex 0 errors
+% engines: rust 7b4bed3162d = a formula d deep in text boxes is parsed about 2^d times; Perl 0.8.8 = the same loop
+%          (MathParser.pm:314-317)
+% expect:  0 errors; the parses grow with the depth; the readings and the unparsed marks as before
+% status:  RED (7b4bed3162d) -> GREEN (NESTPARSE)
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand\B[1]{P\vdash\hbox{a $#1$ b}}
+\newcommand\X{P\vdash)+)(}
+\begin{document}
+A $\B{\B{\B{\B{\B{\B{\B{\B{\B{\B{\B{\B{a+b}}}}}}}}}}}}$.
+
+B $\frac{\hbox{a $\frac{\hbox{b $\X$ c}}{2}\X$ d}}{3}\X$.
+
+C $\frac{\hbox{a $\frac{\hbox{b $\X$ c}}{2}$ d}}{3}\X$.
+
+D $\mathrel{\hbox{a $\mathrel{\hbox{b $\mathrel{\hbox{c $(a,b$ d}\X}$ e}\X}$ f}\X}$.
+
+E $\frac{\mbox{on $\hbox{a $a,b.\hbox{$\X$}$ b}=$}}{2}$.
+
+F $\frac{\hbox{a $a+b$ and $(c,d)$}}{\hbox{b $[a,b)$}}+\hbox{c $c+d$}$.
+
+G $x=\text{if $y=\mbox{on $a>0$}$ or $z=\begin{tabular}{c}t $b>0$\\ $c$\end{tabular}$}$.
+
+H $\sqrt{\hbox{on $\sqrt{\hbox{on $\sqrt{\hbox{on $\sqrt{\hbox{on $\sqrt{\hbox{on $)+)(\begin{array}{c}c\end{array}$}}$}}$}}$}}$}}$.
+\end{document}

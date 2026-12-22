@@ -26163,8 +26163,13 @@ XMWrap (`\scalebox`), and marks the node `_unparsed` (Perl :565). `finalize` str
 The script kludge places scripts as Perl's `NewScript` `$pos` says (:575-581, :1622): a floating script followed by
 another is a prescript pair. A script after an unmatched CLOSE is still attached to the run it closes (`\bigr)_{i}`),
 where Perl leaves it on an empty base. A failed formula (XMath) is kludged by the pass in `parse_math`, as before. A
-formula nested in a box (`\hbox{$…$}`) is parsed again by each enclosing parse, as in Perl (MathParser.pm:316-317), and
-that parse now reads its kludged items, as Perl's does.
+formula nested in a box (`\hbox{$…$}`) is parsed by its nearest enclosing parse, and by the next ones, up to four times,
+only while it holds an XMArg or XMWrap, which another reading can change (it then reads the kludged items, as Perl's
+does); Perl's loop (MathParser.pm:316-317) parses it again for every enclosing parse, 2^d times at depth d (NESTPARSE:
+1805.03107, 2505.20009; `latexml_math_parser/src/parser/nested.rs`, guards `perfect_kernel_batchnestparse`). Two things
+follow: an id a second reading minted anew keeps its first form (`p10.m1.m1.m1.m1`, not `….m1a`), and a formula no
+reading settles (`)+)(` before an array) gains an invisible times at each reading, up to three, where the loop added one
+for every enclosing formula (Perl adds none).
 **Perl behavior**: the same layout, made at once in `parse_rec`'s failure branch.
 **Why**: the parent's parse here reads a failed XMArg's items one by one (`node_to_grammar_lexemes_ctx`); Perl reads it
 as one ATOM. Kludging at the failure would change what the parent reads, and the ruling allows no change of reading. A
@@ -29447,6 +29452,15 @@ and the streamed run wrote 0 bytes; they read tokens once a formula's first read
 `$a+b=c$` alone the run wrote its document). The conversion's other budgets are not renewed: the
 fuse and the deadline keep the cheap partial, their stops never finished, and the pushback limit's runaway goes with the input (`gullet::flush` at
 the reading's end).
+
+A resource Fatal raised while the formulas are parsed keeps the document too (`core_interface/math_stop.rs`), where the
+converter wrote an empty string: the formulas not reached stay as under `--nomathparse`, and the document is finished,
+after the memory's Fatal as well (the parser's garbage is freed first). Math parsing has a memory limit of its own, 80 %
+of the hard ceiling (`--max-memory`, `cortex_worker`'s `--max-rss-mb`; a bare cap as it is; `stomach::math_memory_limit`),
+read before each formula, nested ones too, every 10 ms at most (1805.03107 ended in libmarpa's abort), and after a build
+the fuse stopped, whose Fatal is then the only one. So formulas that need 80 to 100 % of the ceiling, once read whole,
+stop there. A single formula larger than the last fifth, or the steps after the stop, can still reach the ceiling: no
+document then. The deadline stays the watchdog's, whose exit writes no document; the parser checks it only where none runs.
 
 The cheap partial (pass 2 and finalize skipped, the segments spliced raw) stays for two stops:
 - the RSS fuse (`Timeout:MemoryBudget`), where every further phase allocates at the ceiling;
