@@ -331,9 +331,18 @@ LoadDefinitions!({
     document.generate_id(node, "")?;
   });
 
+  // A preamble definition is queued to `\begin{document}` (OXIDIZED_DESIGN_DIVERGENCES #293): run inside a package or
+  // class load, its construct has no document to go to, where the package keeps a macro (acronym.sty:225-229).
+  // Witnesses 2309.14859, 2110.04717, 2511.23135, 2409.11305, 2602.21037, 1211.2618.
+  RawTeX!(
+    r"\newif\iflx@acro@defer \global\lx@acro@defertrue
+\def\lx@acro@define{\iflx@acro@defer\expandafter\lx@acro@push\else\expandafter\@firstofone\fi}
+\def\lx@acro@push{\lx@queue@gpush{acronym}}
+\AtBeginDocument{\global\lx@acro@deferfalse\lx@queue@use{acronym}\lx@queue@clear{acronym}}"
+  );
   DefMacro!(
     "\\acrodef{}[]{}",
-    "\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}"
+    "\\lx@acro@define{\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
     "\\lx@acro@@def{}{}{}",
@@ -375,7 +384,7 @@ LoadDefinitions!({
   // `\newacroindefinite` defines them, `\acrodefindefinite` (:352-356) through the .aux (one pass here).
   DefMacro!(
     "\\acrodefindefinite{}{}{}",
-    "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}"
+    "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@define{\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}}"
   );
   Let!("\\acroindefinite", "\\acrodefindefinite");
   Let!("\\newacroindefinite", "\\acrodefindefinite");
@@ -383,7 +392,7 @@ LoadDefinitions!({
   // Non-standard plural forms
   DefMacro!(
     "\\acrodefplural{}[]{}",
-    "\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}"
+    "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
   );
   Let!("\\acroplural", "\\acrodefplural");
   Let!("\\newacroplural", "\\acrodefplural");

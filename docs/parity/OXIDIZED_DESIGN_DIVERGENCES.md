@@ -7451,7 +7451,8 @@ glossaries' `\ifglshasshort`/`\ifglshaslong` (glossaries.sty:2166-2180), which `
 form read "Dual Connectivity". **Rust** (batch 56il, glossaries_sty.rs) snapshots the field values in
 the posthook. For an entry defined in the preamble it queues the definition
 (`\iflx@glossaries@defer`) and emits the queue at `\begin{document}`; that is where Perl places
-preamble definitions anyway. Entries defined in the body are emitted at once. arXiv 2605 (all 281
+preamble definitions anyway. Entries defined in the body are emitted at once. acronym's preamble definitions are
+queued the same way (acronym_sty.rs, KNOWN_PERL_ERRORS #1523). arXiv 2605 (all 281
 glossaries papers): errors 854 → 774, 7 papers better status, none worse; LEDGER 2026-09-25, 56il.
 **Guard**: `class_census::glossaries_preamble_forward_reference`.
 
