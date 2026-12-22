@@ -134,11 +134,14 @@ fn epsfig_in_plain_tex_calls_the_epsfsize_hook() {
     r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=50.2pt" xml:id="g1"/> 100.375pt/50.1875pt"#,
     r#"<p xml:id="id2.1">B"#,
     r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=100.4pt" xml:id="g2"/> 200.75pt/100.375pt"#,
+    r#"<p xml:id="id3.1">C"#,
+    r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" xml:id="g3"/>"#,
   ]);
 }
 
 /// What the hook typesets stands before the graphic, and a file with a `%%HiResBoundingBox` alone has epsf.tex's
-/// default box, 468bp wide (pdftex: "A Residue B", "C 469.74957pt"). Red (round 0): "A B", "100.8757pt".
+/// default box, 468bp wide (pdftex: "A Residue B", "C 469.74957pt"). A hook that ends in a length, `{10cm}`, leaves the
+/// natural size, `{10cm }` does not (`\wd` 100.37384pt, 284.52756pt). Red (round 0): "A B", "100.8757pt", 284.5pt twice.
 #[test]
 fn epsfbox_hook_text_and_default_box() {
   let (log, elements) = convert_elements(
@@ -151,6 +154,10 @@ fn epsfbox_hook_text_and_default_box() {
     r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=50.2pt" xml:id="g1"/> B"#,
     r#"<p xml:id="id2.1">C"#,
     r#"<graphics candidates="epsfsize_hook_hires.eps" graphic="epsfsize_hook_hires.eps" options="width=234.9pt" xml:id="g2"/> 469.74957pt"#,
+    r#"<p xml:id="id3.1">D"#,
+    r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" xml:id="g3"/>"#,
+    r#"<p xml:id="id4.1">E"#,
+    r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=284.5pt" xml:id="g4"/>"#,
   ]);
 }
 

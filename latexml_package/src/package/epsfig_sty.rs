@@ -161,6 +161,7 @@ fn epsfig_set_size(bb: &str, candidates: &str) -> Result<Digested> {
   };
   Digest!(TokenizeInternal!(TeXString::assembled(s!(
     "\\let\\Gin@nat@width\\lx@epsf@nat@width\\let\\Gin@nat@height\\lx@epsf@nat@height{natural}\\epsfxsize\
-     \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}\\relax"
+     \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}{}",
+    epsf_sty::HOOK_ZERO_TEST
   ))))
 }
