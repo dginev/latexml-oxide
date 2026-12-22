@@ -578,6 +578,20 @@ pub fn els_no_author_lists(key: &str) -> bool {
   lookup_int(ELS_AUTHOR_COUNT) > 0 && !recorded_els_key(ELS_AUTHOR_KEYS, key)
 }
 
+/// elsart.cls's `\appendix` and `\appendix*` (elsart_cls.rs), which autart.cls:301-333 carries: each appendix section
+/// numbers its equations, figures and tables "A.1".
+pub fn define_appendix_numbering() -> Result<()> {
+  RawTeX!(
+    r"\def\app@number#1{\setcounter{#1}{0}\@addtoreset{#1}{section}\@namedef{the#1}{\thesection.\arabic{#1}}}
+\def\appendix{\@appendix\@ifstar{\appendix@star}{\appendix@nostar}}
+\def\appendix@nostar{\setcounter{section}{0}\def\thesection{\Alph{section}}%
+  \setcounter{subsection}{0}\setcounter{subsubsection}{0}\setcounter{paragraph}{0}%
+  \app@number{equation}\app@number{figure}\app@number{table}}
+\def\appendix@star{\appendix@nostar\gdef\fnum@appendix{\appendixname}}"
+  );
+  Ok(())
+}
+
 /// elsart.cls's `{keyword}` markup: the keywords, then the `\PACS`, `\MSC`, `\JEL` and `\UK` classifications that
 /// cut them, `\sep` between the entries (Perl elsart_support_core.sty.ltxml:130-153). autart.cls carries elsart.cls's
 /// (autart.cls:1248-1258 of 1106.2518's copy), so its binding defines the same (autart_cls.rs).

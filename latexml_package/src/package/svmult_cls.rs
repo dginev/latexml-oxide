@@ -8,6 +8,8 @@ use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
 use crate::prelude::*;
 
+pub mod theorems;
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: svmult.cls.ltxml
@@ -24,12 +26,29 @@ LoadDefinitions!({
   for option in [
     "nospthms", "norunningheads", "referee", "oribibl",
     "chaprefs", "footinfo", "openany", "sechang", "deutsch", "francais",
-    // These could affect numbering...
-    "envcountresetchap", "envcountresetsect", "envcountsame",
-    "envcountchap",
     "natbib",
   ].iter() {
     DeclareOption!(*option, None);
+  }
+  // svmult.cls:43-63 (v3 to v5.12, svmultln, svmono): how the theorem set is numbered (below). v1.0 (:27-35) has the one
+  // reset option `envcountreset`, by section; without it only its `{theorem}` restarts with the chapter (:1239, :1256).
+  theorems::declare_theorem_switches()?;
+  let v1 = crate::shipped_class::shipped_class_text(&served_class)?
+    .is_some_and(|text| crate::shipped_class::class_code_contains(&text, "\\DeclareOption{envcountreset}"));
+  if v1 {
+    DeclareOption!("envcountreset", "\\lx@svmult@bysection");
+    DeclareOption!("envcountresetchap", None);
+    DeclareOption!("envcountresetsect", None);
+  } else {
+    DeclareOption!("envcountresetchap", "\\let\\if@envcntreset\\iftrue");
+    DeclareOption!("envcountresetsect", "\\lx@svmult@bysection");
+  }
+  DeclareOption!("envcountsame", "\\let\\if@envcntsame\\iftrue");
+  DeclareOption!("envcountchap", "\\def\\envankh{chapter}\\let\\if@envcntshowhiercnt\\iftrue");
+  DeclareOption!("envcountsect", "\\def\\envankh{section}\\let\\if@envcntshowhiercnt\\iftrue\\lx@svmult@bysection");
+  // (:63 `\ExecuteOptions{envcountresetchap}`, which svmono.cls:58-90 does not have)
+  if !svmono && !v1 {
+    RawTeX!(r"\let\if@envcntreset\iftrue");
   }
   // svmult.cls:182-208 (svmono.cls:183-210): `graybox` loads color and framed and sets `{svgraybox}` and
   // `{svtintedbox}` shaded; without it they are a quotation-like list (svmult.cls:822-850).
@@ -47,7 +66,7 @@ LoadDefinitions!({
   DeclareOption!(None, {
     let option = Expand!(Tokens!(T_CS!("\\CurrentOption"))).to_string();
     if crate::shipped_class::shipped_file_has_code(&s!("sv{option}"), "clo", &[r"\def\title{\@ifstar\s@title\s@title}"]) {
-      RawTeX!(r"\AtBeginDocument{\let\title\lx@svmult@numart@title}");
+      RawTeX!(r"\AtBeginDocument{\let\title\lx@svmult@numart@title\let\lx@svmult@later@title\lx@svmult@numart@later@title}");
     }
     Digest!("\\PassOptionsToClass{\\CurrentOption}{book}")?;
   });
@@ -76,13 +95,35 @@ LoadDefinitions!({
   if svmono {
     DefMacro!("\\backmatter", "\\par\\lx@begin@backmatter\\@mainmatterfalse");
   } else {
-    // (the book appendix numbers its sections in the appendix chapter, :728, whatever `\thesection` was before)
+    // (the book appendix numbers its sections, floats and equations in the appendix chapter, :728-732, whatever a
+    // `\title*` said before)
     Let!("\\lx@svmult@book@appendix", "\\appendix");
-    DefMacro!("\\lx@svmult@bppendix", "\\lx@svmult@book@appendix\\def\\thesection{\\thechapter.\\@arabic\\c@section}");
+    DefMacro!("\\lx@svmult@bppendix", "\\lx@svmult@book@appendix\\def\\thesection{\\thechapter.\\@arabic\\c@section}\\lx@svmult@floats{\\thechapter.}");
     DefMacro!("\\appendix", "\\par");
     DefMacro!("\\backmatter", "\\par\\lx@begin@backmatter\\let\\appendix\\lx@svmult@bppendix");
+    // (svmultln.cls:542 and the older svmult.cls comment that `\par` out: article's `\appendix`, sections "A"; set at
+    // the document, after the copy's `\LoadClass{article}`; 1007.0159)
+    if crate::shipped_class::shipped_class_text(&served_class)?.is_some_and(|text| {
+      let has = |code: &str| crate::shipped_class::class_code_contains(&text, code);
+      has("\\newcommand\\bppendix") && !has("\\renewcommand\\appendix{\\par}")
+    }) {
+      Let!("\\lx@svmult@book@@appendix", "\\@appendix");
+      DefPrimitive!("\\lx@svmult@article@appendix", {
+        engine::latex_constructs::begin_appendices_within("section", false);
+      });
+      DefMacro!("\\appendix", "\\par\\@appendix\\setcounter{section}{0}\\setcounter{subsection}{0}");
+      DefPrimitive!("\\lx@svmult@end@appendices", { end_appendices(); });
+      RawTeX!(r"\AtBeginDocument{\let\@appendix\lx@svmult@article@appendix}
+\let\lx@svmult@chapter@appendix\lx@svmult@bppendix
+\def\lx@svmult@bppendix{\lx@svmult@end@appendices\let\@appendix\lx@svmult@book@@appendix\lx@svmult@chapter@appendix}");
+    }
+  }
+  theorems::define_theorem_set()?;
+  if v1 {
+    RawTeX!(r"\@addtoreset{theorem}{chapter}");
   }
   RequirePackage!("sv_support");
+  theorems::define_default_theorem()?;
   // `\vec` (KNOWN_PERL_ERRORS #1143: Perl's binding ignores the options and keeps the kernel's arrow accent): svmult.cls
   // :1015-1030 of 2605.10553's copy (and 8 of the census's 65 copies) redefines it in its begin-document code to the
   // upright bold `\mbox{\boldmath$\mathbf{#1}$}` — "v + ω" in CMBX10 and CMMIB10 — or, with `vecphys`, the bold italic
@@ -126,12 +167,19 @@ LoadDefinitions!({
   // \title with optional * to affect numbering (* => numart, none => book): svmult.cls v5.x :2068-2070 `\title*`
   // `\ds@numart`, `\title` `\ds@book`, which set `\if@numart` (:1033-1044, true by default and by the `numart`
   // option), read by `\subfigures` (below).
-  DefMacro!("\\title OptionalMatch:* {}",
-    "\\if.#1.\\@numartfalse\\def\\thesection{\\thechapter.\\@arabic\\c@section}\\@addtoreset{section}{chapter}\
-     \\else\\@numarttrue\\def\\thesection{\\arabic{section}}\\fi\
-     \\lx@add@title{#2}");
-  DefMacro!("\\lx@svmult@numart@title OptionalMatch:* {}",
-    "\\@numarttrue\\def\\thesection{\\arabic{section}}\\lx@add@title{#2}");
+  // They number the figures, tables and equations too (:1042-1060, svmultln.cls:794-811), under the class's names, which
+  // a paper edits (1405.3821's `\ds@numart` numbers the equations by section).
+  Let!("\\@takefromreset", "\\@removefromreset");
+  RawTeX!(r"\def\ds@numart{\@numarttrue\def\thesection{\arabic{section}}\lx@svmult@floats{}}
+\def\ds@book{\@numartfalse\def\thesection{\thechapter.\@arabic\c@section}\@addtoreset{section}{chapter}%
+\lx@svmult@floats{\thechapter.}}
+\def\lx@svmult@floats#1{\def\thefigure{#1\@arabic\c@figure}\def\thetable{#1\@arabic\c@table}%
+\def\theequation{#1\@arabic\c@equation}}");
+  if svmono {
+    RawTeX!(r"\def\lx@svmult@floats#1{}");
+  }
+  DefMacro!("\\title OptionalMatch:* {}", "\\if.#1.\\ds@book\\else\\ds@numart\\fi\\lx@add@title{#2}");
+  DefMacro!("\\lx@svmult@numart@title OptionalMatch:* {}", "\\ds@numart\\lx@add@title{#2}");
   // svmult.cls:2141-2152: `\maketitle` starts a contribution — the section, figure, table, equation and footnote
   // counters from 0 — and numbers it a chapter under a `\title` (`\refstepcounter{chapter}`, "Chapter 1" and its
   // sections "1.1"), not under a `\title*` (the chapter stepped and stepped back, resetting what it numbers). Its
@@ -144,7 +192,14 @@ LoadDefinitions!({
     RawTeX!(r"\def\lx@svmult@maketitle{\stepcounter{section}\setcounter{section}{0}\setcounter{subsection}{0}%
 \setcounter{figure}{0}\setcounter{table}{0}\setcounter{equation}{0}\setcounter{footnote}{0}%
 \if@numart\stepcounter{chapter}\addtocounter{chapter}{-1}\else\refstepcounter{chapter}\fi}");
-    AddToMacro!("\\lx@maketitle@body", "\\lx@svmult@maketitle");
+    // (a later contribution's `\title` numbers it too, and prints where it stands, as the kernel's disabled one does)
+    DefMacro!("\\lx@svmult@later@title OptionalMatch:* {}", "\\if.#1.\\ds@book\\else\\ds@numart\\fi{#2}");
+    DefMacro!("\\lx@svmult@numart@later@title OptionalMatch:* {}", "\\ds@numart{#2}");
+    DefPrimitive!("\\lx@svmult@next@maketitle", {
+      sv_support_sty::numbering::stays_live("\\maketitle", "\\lx@svmult@maketitle");
+      sv_support_sty::numbering::stays_live("\\title", "\\lx@svmult@later@title");
+    });
+    AddToMacro!("\\lx@maketitle@body", "\\lx@svmult@maketitle\\lx@svmult@next@maketitle");
   }
 
   //======================================================================
@@ -253,7 +308,7 @@ LoadDefinitions!({
   // svmult.cls:1731-1733 (svmono.cls:1521-1523): `{prob}`, a problem numbered without a caption (`\nocaption`), and
   // `{sol}{<label>}`, its solution, headed by the problem's number in bold (1509.02295, 1001.3294).
   // With no caption a reference to a problem is its number alone, not the theorem's "<name> <number>".
-  RawTeX!(r"\spnewtheorem{prob}{}{\bfseries}{\rmfamily}\def\typerefnum@prob{\theprob}
+  RawTeX!(r"\spn@wtheorem{prob}{}{\bfseries}{\rmfamily}\def\typerefnum@prob{\theprob}
 \newcommand{\probref}[1]{\textbf{\ref{#1}} }
 \newenvironment{sol}{\par\noindent\probref}{\par}");
   // svmult.cls:182-208, 822-850 (svmono.cls:183-210, 690-719): the gray and tinted boxes — shaded (framed.sty) under

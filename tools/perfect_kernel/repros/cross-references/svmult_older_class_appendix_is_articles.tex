@@ -1,0 +1,27 @@
+% witness: 1007.0159
+% oracle:  pdflatex (TL 2025) 0 `!`; svmultln.cls:542 and svmult.cls v3 comment out `\renewcommand\appendix{\par}`; "See 1, A, A.1, B."
+% engines: rust MAIN1462 = 0 errors, "1, 2, 2.1, 3"; Perl = 0 errors, "1, 2, 2.1, 3"
+% expect:  article's `\appendix`: sections A, B
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:s1" xml:id="Ch0.S1"> <tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:a1" xml:id="A1"> <tags> <tag>Appendix A</tag> <tag role="refnum">A</tag>`
+% row:     has `labels="LABEL:a11" xml:id="A1.SS1"> <tags> <tag>A.1</tag> <tag role="refnum">A.1</tag>`
+% row:     has `labels="LABEL:a2" xml:id="A2"> <tags> <tag>Appendix B</tag> <tag role="refnum">B</tag>`
+\begin{filecontents*}[overwrite]{svmult.cls}
+\ProvidesClass{svmult}\DeclareOption*{}\ProcessOptions\LoadClass{article}
+\newcounter{chapter}\newcommand\institute[1]{}\def\title{\@ifstar{\gdef\@title}{\gdef\@title}}
+%\renewcommand\appendix{\par}         %article appendix
+\newcommand\bppendix{\setcounter{chapter}{0}\renewcommand\thechapter{\@Alph\c@chapter}}
+\end{filecontents*}
+\documentclass{svmult}
+\begin{document}
+\title*{A}\author{B}\institute{C}\maketitle
+\section{One}\label{s1}
+\appendix
+\section{Two}\label{a1}
+\subsection{Sub}\label{a11}
+\section{Three}\label{a2}
+See \ref{s1}, \ref{a1}, \ref{a11}, \ref{a2}.
+\end{document}

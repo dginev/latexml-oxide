@@ -1,5 +1,7 @@
 use latexml_package::prelude::*;
 
+use crate::siam_numbering::numbered_by_section;
+
 /// Push an `{AMS}`/`{AM}`/`{PII}` classification environment's digested body
 /// into the document `frontmatter` as `<ltx:classification scheme=…>`, instead
 /// of constructing it inline where the env was invoked. Mirrors Perl
@@ -64,6 +66,20 @@ LoadDefinitions!({
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{defthm}[theorem]{Definition and Theorem}"
   );
+  // siamltex.cls:710-728 (every edition, siamltex704's and siamltexmm's too), under `\if@compatibility\else`: equations,
+  // figures and tables are numbered within the section unless a `one…num` option says otherwise (1605.03267), or the
+  // document is `\documentstyle` (math9911145).
+  let compatibility = lookup_bool("2.09_COMPATIBILITY");
+  let copy = crate::shipped_class::shipped_class_text("siamltex")?;
+  for (counter, option) in [
+    ("equation", "oneeqnum"),
+    ("figure", "onefignum"),
+    ("table", "onetabnum"),
+  ] {
+    if !compatibility && numbered_by_section(copy.as_deref(), counter, option)? {
+      raw_tex(&s!(r"\counterwithin{{{counter}}}{{section}}"))?;
+    }
+  }
   Let!("\\Appendix", "\\appendix");
   // Perl siamltex.cls.ltxml L27-40: `classification_tokens_for_env` unreads
   // `\@add@frontmatter{ltx:classification}[scheme=<TYPE>]{body}` via

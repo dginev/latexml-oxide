@@ -1,0 +1,42 @@
+% witness: 2602.18134
+% oracle:  pdflatex (TL 2025) 0 `!`; siamart250211.cls:1637-1660, `\numberwithin` for each counter unless its `one…num` option; class cut to that; "See 1, 2.1.1, 1, 2, 2.1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2.1.1, 1, 2, 1"; Perl = 3 errors (undefined:{algorithm}), "1, 2.1.1, 1, 2.1, 1"
+% expect:  0 errors; the document's `\counterwithout`/`\counterwithin` win (right today), the table alone within the section
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:ga" xml:id="algorithm1"> <tags> <tag><text font="bold">Algorithm 1</text></tag>`
+% row:     has `<tag role="refnum">1</tag> <tag role="typerefnum">Algorithm 1</tag>`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm 1</text></tag> A</caption>`
+% row:     has `labels="LABEL:eb" xml:id="S2.SS1.E1"> <tags> <tag>(2.1.1)</tag>`
+% row:     has `<tag role="refnum">2.1.1</tag> </tags> <Math mode="display" tex="b"`
+% row:     has `labels="LABEL:fb" xml:id="F1"> <tags> <tag>Figure 1</tag>`
+% row:     has `<tag role="refnum">1</tag> <tag role="typerefnum">Figure 1</tag>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>F</caption>`
+% row:     has `labels="LABEL:gb" xml:id="algorithm2"> <tags> <tag><text font="bold">Algorithm 2</text></tag>`
+% row:     has `<tag role="refnum">2</tag> <tag role="typerefnum">Algorithm 2</tag>`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm 2</text></tag> A</caption>`
+% row:     has `labels="LABEL:ab" xml:id="S2.T1"> <tags> <tag>Table 2.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag> <tag role="typerefnum">Table 2.1</tag>`
+% row:     has `<caption><tag close=": ">Table 2.1</tag>T</caption>`
+\begin{filecontents*}[overwrite]{siamart250211.cls}
+\ProvidesClass{siamart250211}\LoadClass{article}
+\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm,hyperref}\RequirePackage[capitalize]{cleveref}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{equation}{section}\numberwithin{table}{section}\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}\numberwithin{theorem}{section}
+\end{filecontents*}
+\documentclass{siamart250211}
+\counterwithout{algorithm}{section}
+\counterwithout{figure}{section}
+\counterwithin{equation}{subsection}
+\begin{document}
+\section{One}
+\begin{algorithm}x\caption{A}\label{ga}\end{algorithm}
+\section{Two}\subsection{Sub}
+\begin{equation}b\label{eb}\end{equation}
+\begin{figure}x\caption{F}\label{fb}\end{figure}
+\begin{algorithm}x\caption{A}\label{gb}\end{algorithm}
+\begin{table}x\caption{T}\label{ab}\end{table}
+See \ref{ga}, \ref{eb}, \ref{fb}, \ref{gb}, \ref{ab}.
+\end{document}

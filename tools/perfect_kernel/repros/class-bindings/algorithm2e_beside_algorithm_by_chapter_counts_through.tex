@@ -1,0 +1,20 @@
+% witness: synthetic (the sibling of siamart_algorithm2e_counts_through_the_document: algorithm.sty's own unit)
+% algorithm2e's `{algorithm2e}` counts on `algocf`, whatever unit algorithm.sty numbers `{algorithm}` within (algorithm2e.sty:2474-2475).
+% oracle:  pdflatex (TL 2025) 0 `!`: 1, 2, 3
+% status:  RED (MAIN1462, LABELCLSr0) -> GREEN (LABELCLSr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1</tag> <tag role="typerefnum">Algorithm 1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag> <tag role="typerefnum">Algorithm 2</tag>`
+% row:     count 1 `<tag role="refnum">3</tag> <tag role="typerefnum">Algorithm 3</tag>`
+\documentclass{report}
+\usepackage[chapter]{algorithm}
+\usepackage[algo2e]{algorithm2e}
+\begin{document}
+\chapter{A}
+\begin{algorithm2e}x\;\caption{Cap 1}\label{a1}\end{algorithm2e}
+\chapter{B}
+\begin{algorithm2e}x\;\caption{Cap 2}\label{a2}\end{algorithm2e}
+\begin{algorithm2e}x\;\caption{Cap 3}\label{a3}\end{algorithm2e}
+See \ref{a1}, \ref{a2}, \ref{a3}.
+\end{document}

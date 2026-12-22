@@ -1,0 +1,25 @@
+% witness: 1001.3294
+% oracle:  pdflatex (TL 2025) 0 `!`; svmono.cls:1512 `\spn@wtheorem{prob}`, :1468; "See 1.1, 1.1, 1.2, 2.1."
+% engines: rust MAIN1462 = 0 errors, "1.0.1, 1, 2, 3"; Perl = 0 errors, "1.0.1, 1, 2, 3"
+% expect:  `envcountchap` numbers the problems in the chapter
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:t" xml:id="Ch1.Thmtheorem1"> <tags> <tag>Theorem 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:a" xml:id="Ch1.Thmprob1"> <tags> <tag>1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:b" xml:id="Ch1.Thmprob2"> <tags> <tag>1.2</tag> <tag role="refnum">1.2</tag>`
+% row:     has `labels="LABEL:c" xml:id="Ch2.Thmprob1"> <tags> <tag>2.1</tag> <tag role="refnum">2.1</tag>`
+\begin{filecontents*}[overwrite]{svmono.cls}
+\ProvidesClass{svmono}\DeclareOption*{}\ProcessOptions\LoadClass{book}
+\newtheorem{theorem}{Theorem}[chapter]\newtheorem{prob}{}[chapter]
+\end{filecontents*}
+\documentclass[envcountchap]{svmono}
+\begin{document}
+\chapter{One}
+\begin{theorem}\label{t}T.\end{theorem}
+\begin{prob}\label{a}P.\end{prob}
+\begin{prob}\label{b}P.\end{prob}
+\chapter{Two}
+\begin{prob}\label{c}P.\end{prob}
+See \ref{t}, \ref{a}, \ref{b}, \ref{c}.
+\end{document}

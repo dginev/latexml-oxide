@@ -382,6 +382,7 @@ pub mod scrlayer_sty;
 pub mod selfevolagent_cls;
 pub mod semantic_sty;
 pub mod setstack_sty;
+mod siam_numbering;
 pub mod siamart_cls;
 pub mod siamltex_cls;
 pub mod sigma_cls;

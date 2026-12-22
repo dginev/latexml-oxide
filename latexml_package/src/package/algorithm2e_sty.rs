@@ -352,6 +352,11 @@ LoadDefinitions!({
   InputDefinitions!("algorithm2e", extension => Some("sty".into()), noltxml => true);
 
   Let!("\\@mathsemicolon", "\\;");
+  // algorithm2e.sty:2474-2480 counts on its own `algocf`, within `\algocf@within` alone. Our one counter for both leaves
+  // whatever unit the class or algorithm.sty numbered `algorithm` within (siamart: 2010.00626, 2407.04634).
+  for unit in ["part", "chapter", "section", "subsection", "subsubsection"] {
+    remove_from_counter_reset("algorithm", unit)?;
+  }
   // Counter setup — Perl L53-60
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\newcounter{algorithm}\\else\\newcounter{algorithm}[\\algocf@within]\\fi");
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\else\\def\\thealgorithm{\\csname the\\algocf@within\\endcsname.\\@arabic\\c@algorithm}\\fi");

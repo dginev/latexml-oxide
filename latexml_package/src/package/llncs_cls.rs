@@ -453,6 +453,9 @@ LoadDefinitions!({
   // `A1`, `A2`, … as in article. Guard `perfect_kernel_batch78q::llncs_appendices_are_sections`.
   DefPrimitive!("\\@appendix", { engine::latex_constructs::begin_appendices_within("section", false); });
 
+  // llncs.cls:923-932 (2208.12250; a captioned listing is "1.1", 2508.03947)
+  sv_support_sty::numbering::number_the_contributions()?;
+
   // Theorem-family \xxxname definitions. The class's `\spnewtheorem` is ported further below (its branches over the
   // `\lx@spnewtheorem` primitive, via define_new_theorem), and the theorem environments are installed there with
   // their per-theorem bodyfont honored (capfont/title font is still ignored).
@@ -489,14 +492,14 @@ LoadDefinitions!({
   // `proof`/`case` pass `\rmfamily` = upright body, overriding the amsthm
   // default `\itshape`. `capfont` (the title font) is still ignored.
   DefPrimitive!("\\lx@spnewtheorem OptionalMatch:* {}[]{}[] {}{}", sub[(flag, thmset, otherthmset, typ, reset, _capfont, bodyfont)] {
-    engine::latex_constructs::define_new_theorem(
+    sv_support_sty::numbering::in_the_class_style(|| engine::latex_constructs::define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,
       otherthmset.filter(|t| !t.is_empty()),
       if typ.is_empty() { None } else { Some(typ) },
       reset.filter(|t| !t.is_empty()),
       Some(bodyfont).filter(|t| !t.is_empty()),
-    )?;
+    ))?;
   });
   // llncs.cls:1061 (the block :1060-1125, TL 2025 v2.26): `\spnewtheorem` is the class's, dispatching on its `*` and
   // `[`s to `\@sthm`/`\@Ynthm` (unnumbered), `\@spothm{env}[numberedlike]{caption}{capfont}{bodyfont}` (another

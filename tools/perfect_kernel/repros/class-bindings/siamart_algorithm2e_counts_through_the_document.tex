@@ -1,0 +1,27 @@
+% witness: 2010.00626, 2407.04634
+% algorithm2e counts `{algorithm2e}` on its own counter `algocf`, not within siamart's section (algorithm2e.sty:2474-2476).
+% oracle:  pdflatex with the class's own copy (scratch_REVLABELCLS/m), 0 `!`: 1, 2, 3
+% status:  RED (LABELCLSr0) -> GREEN (LABELCLSr1)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Algorithm 1`
+% row:     has `Algorithm 2`
+% row:     has `Algorithm 3`
+% row:     count 1 `<tag role="refnum">3</tag>`
+\begin{filecontents*}[overwrite]{siamart250211.cls}
+\ProvidesClass{siamart250211}
+\LoadClass{article}\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm,hyperref}\RequirePackage[capitalize]{cleveref}
+\newtheorem{theorem}{Theorem}
+\numberwithin{equation}{section}\numberwithin{table}{section}\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}\numberwithin{theorem}{section}
+\end{filecontents*}
+\documentclass{siamart250211}
+\usepackage[algo2e]{algorithm2e}
+\begin{document}
+\section{A}
+\begin{algorithm2e}x\;\caption{Cap 1}\label{a1}\end{algorithm2e}
+\section{B}
+\begin{algorithm2e}x\;\caption{Cap 2}\label{a2}\end{algorithm2e}
+\begin{algorithm2e}x\;\caption{Cap 3}\label{a3}\end{algorithm2e}
+See \ref{a1}, \ref{a2}, \ref{a3}.
+\end{document}

@@ -1,0 +1,44 @@
+% witness: 2602.18134
+% oracle:  pdflatex (TL 2025) 0 `!`; siamonline220329.cls numbers as siamart; "See 1.1, 2.1, 2.1, 2.2, 2.1, 2.1, 2.1."
+% engines: rust MAIN1453 = 0 errors, "See 1, 2, 1, 2, 1, 1, 1"; Perl = 2 errors (undefined:{algorithm}), "1, 2, 2.1, 2.2, 1, 1, 2"
+% expect:  0 errors; as siamart
+% status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1.1)</tag>`
+% row:     has `<tag role="refnum">1.1</tag> </tags> <Math mode="display" tex="a"`
+% row:     has `labels="LABEL:eb" xml:id="S2.E1"> <tags> <tag>(2.1)</tag>`
+% row:     has `<tag role="refnum">2.1</tag> </tags> <Math mode="display" tex="b"`
+% row:     has `labels="LABEL:tb" xml:id="S2.Thmtheorem1"> <tags> <tag>Theorem 2.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag> <tag role="typerefnum">Theorem 2.1</tag>`
+% row:     has `labels="LABEL:lb" xml:id="S2.Thmtheorem2"> <tags> <tag>Lemma 2.2</tag>`
+% row:     has `<tag role="refnum">2.2</tag> <tag role="typerefnum">Lemma 2.2</tag>`
+% row:     has `labels="LABEL:fb" xml:id="S2.F1"> <tags> <tag>Figure 2.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag> <tag role="typerefnum">Figure 2.1</tag>`
+% row:     has `<caption><tag close=": ">Figure 2.1</tag>F</caption>`
+% row:     has `labels="LABEL:ab" xml:id="S2.T1"> <tags> <tag>Table 2.1</tag>`
+% row:     has `<tag role="refnum">2.1</tag> <tag role="typerefnum">Table 2.1</tag>`
+% row:     has `<caption><tag close=": ">Table 2.1</tag>T</caption>`
+% row:     has `labels="LABEL:gb" xml:id="S2.algorithm1"> <tags> <tag><text font="bold">Algorithm 2.1</text></tag>`
+% row:     has `<tag role="refnum">2.1</tag> <tag role="typerefnum">Algorithm 2.1</tag>`
+% row:     has `<caption><tag close=" "><text font="bold">Algorithm 2.1</text></tag> A</caption>`
+\begin{filecontents*}[overwrite]{siamonline220329.cls}
+\ProvidesClass{siamonline220329}\LoadClass{article}
+\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm,hyperref}\RequirePackage[capitalize]{cleveref}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\numberwithin{equation}{section}\numberwithin{table}{section}\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}\numberwithin{theorem}{section}
+\end{filecontents*}
+\documentclass{siamonline220329}
+\begin{document}
+\section{One}
+\begin{equation}a\label{ea}\end{equation}
+\section{Two}
+\begin{equation}b\label{eb}\end{equation}
+\begin{theorem}\label{tb}T.\end{theorem}
+\begin{lemma}\label{lb}L.\end{lemma}
+\begin{figure}x\caption{F}\label{fb}\end{figure}
+\begin{table}x\caption{T}\label{ab}\end{table}
+\begin{algorithm}x\caption{A}\label{gb}\end{algorithm}
+See \ref{ea}, \ref{eb}, \ref{tb}, \ref{lb}, \ref{fb}, \ref{ab}, \ref{gb}.
+\end{document}

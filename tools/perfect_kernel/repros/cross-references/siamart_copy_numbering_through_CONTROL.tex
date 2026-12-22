@@ -1,0 +1,26 @@
+% witness: 1612.04529, 1907.07467, 2310.07466
+% oracle:  pdflatex (TL 2025) 0 `!`; siamart1116.cls numbers its counters through; "See 1, 1, 2, 2, 1."
+% engines: rust MAIN1462 = 0 errors, "1, 1, 2, 2, ?"; Perl = 0 errors, "1, 1.1, 2, 2.1, 1"
+% expect:  the paper's copy decides: no number by section
+% status:  CONTROL, GREEN (MAIN1462, LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1)</tag> <tag role="autoref">Equation 1</tag> <tag role="creflabel">(1)</tag> <tag role="creftype">eq.</tag> <tag role="creftypecap">Equation</tag> <tag role="creftypeplural">eqs.</tag> <tag role="creftypepluralcap">Equations</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:ta" xml:id="Thmtheorem1"> <tags> <tag>Theorem 1</tag> <tag role="autoref">Theorem 1</tag> <tag role="creftype">theorem</tag> <tag role="creftypecap">Theorem</tag> <tag role="creftypeplural">theorems</tag> <tag role="creftypepluralcap">Theorems</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:eb" xml:id="S2.E2"> <tags> <tag>(2)</tag> <tag role="autoref">Equation 2</tag> <tag role="creflabel">(2)</tag> <tag role="creftype">eq.</tag> <tag role="creftypecap">Equation</tag> <tag role="creftypeplural">eqs.</tag> <tag role="creftypepluralcap">Equations</tag> <tag role="refnum">2</tag>`
+% row:     has `labels="LABEL:lb" xml:id="Thmtheorem2"> <tags> <tag>Lemma 2</tag> <tag role="autoref">Theorem 2</tag> <tag role="creftype">lemma</tag> <tag role="creftypecap">Lemma</tag> <tag role="creftypeplural">lemmas</tag> <tag role="creftypepluralcap">Lemmas</tag> <tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{siamart.cls}
+\ProvidesClass{siamart}\LoadClass{article}\RequirePackage[leqno]{amsmath}\RequirePackage{algorithm}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\end{filecontents*}
+\documentclass{siamart}
+\begin{document}
+\section{One}
+\begin{equation}a\label{ea}\end{equation}
+\begin{theorem}\label{ta}T.\end{theorem}
+\section{Two}
+\begin{equation}b\label{eb}\end{equation}
+\begin{lemma}\label{lb}L.\end{lemma}
+\begin{figure}x\caption{F}\label{fb}\end{figure}
+See \ref{ea}, \ref{ta}, \ref{eb}, \ref{lb}, \ref{fb}.
+\end{document}

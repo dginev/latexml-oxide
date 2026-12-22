@@ -64,10 +64,5 @@ LoadDefinitions!({
   // `\appendix` (article_cls.rs `\@appendix`) runs first for the `ltx:appendix` units. Perl's elsart.cls.ltxml leaves
   // the kernel's (equation 4, figure 2): KNOWN_PERL_ERRORS #1098. Guard
   // `perfect_kernel_batch78q::appendix_counters_interact_elsart`.
-  RawTeX!(r"\def\app@number#1{\setcounter{#1}{0}\@addtoreset{#1}{section}\@namedef{the#1}{\thesection.\arabic{#1}}}
-\def\appendix{\@appendix\@ifstar{\appendix@star}{\appendix@nostar}}
-\def\appendix@nostar{\setcounter{section}{0}\def\thesection{\Alph{section}}%
-  \setcounter{subsection}{0}\setcounter{subsubsection}{0}\setcounter{paragraph}{0}%
-  \app@number{equation}\app@number{figure}\app@number{table}}
-\def\appendix@star{\appendix@nostar\gdef\fnum@appendix{\appendixname}}");
+  elsart_support_core_sty::define_appendix_numbering()?;
 });

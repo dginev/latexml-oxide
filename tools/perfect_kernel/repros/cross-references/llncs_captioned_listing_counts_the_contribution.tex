@@ -1,0 +1,24 @@
+% witness: 2508.03947, 2507.17799
+% oracle:  pdflatex (TL 2025) 0 `!`; llncs.cls:923-932 steps the chapter, listings.sty prints `\thechapter.`; "See 1.1, 2.1."
+% engines: rust MAIN1462 = 0 errors, "1, 2"; Perl = 0 errors, "1, 2"
+% expect:  listings 1.1 and 2.1 (contribution.listing)
+% status:  RED (MAIN1462) -> GREEN (LABELCLS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:la" xml:id="Pt1.LST1"> <tags> <tag>Listing 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:lb" xml:id="Pt2.LST1"> <tags> <tag>Listing 2.1</tag> <tag role="refnum">2.1</tag>`
+\documentclass{llncs}
+\usepackage{listings}
+\begin{document}
+\title{A}\author{B}\institute{C}\maketitle
+\section{One}
+\begin{lstlisting}[caption=First,label=la]
+x
+\end{lstlisting}
+\title{S}\author{B}\institute{C}\maketitle
+\section{Two}
+\begin{lstlisting}[caption=Second,label=lb]
+y
+\end{lstlisting}
+See \ref{la}, \ref{lb}.
+\end{document}

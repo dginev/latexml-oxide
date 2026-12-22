@@ -12,7 +12,24 @@
 use latexml_package::prelude::*;
 
 LoadDefinitions!({
+  // svproc.cls:25-34, :1134-1163 number the theorem set as svmult.cls does, restarting with the chapter `\maketitle` steps
+  // unless `envcountreset` or `envcountsect` say the section.
+  svmult_cls::theorems::declare_theorem_switches()?;
+  RawTeX!(r"\let\if@envcntreset\iftrue");
+  DeclareOption!("envcountreset", "\\lx@svmult@bysection");
+  DeclareOption!("envcountsame", "\\let\\if@envcntsame\\iftrue");
+  DeclareOption!(
+    "envcountsect",
+    "\\def\\envankh{section}\\let\\if@envcntshowhiercnt\\iftrue\\lx@svmult@bysection"
+  );
+  DeclareOption!(None, {
+    Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;
+  });
+  ProcessOptions!();
   LoadClass!("article");
+  // svproc.cls:236-237, whose chapter each `\maketitle` steps
+  RawTeX!(r"\@ifundefined{c@chapter}{\newcounter{chapter}}{}");
+  sv_support_sty::numbering::number_the_contributions()?;
   // svproc.cls has no class binding in Perl, so Perl falls back to OmniBus,
   // whose `RequirePackage('graphicx')` (OmniBus.cls.ltxml L44 / our
   // omnibus_cls.rs L46 — "loaded by random cls files 10-to-1") defines
@@ -21,7 +38,10 @@ LoadDefinitions!({
   // `undefined:\includegraphics` and cascade (`_` in text mode). Mirror the
   // OmniBus outcome. Witness 2004.07524 (svproc proceedings with `\includegraphics`).
   RequirePackage!("graphicx");
+  svmult_cls::theorems::define_theorem_set()?;
   RequirePackage!("sv_support");
+  // svproc.cls:1061, :1135: a theorem within a counter is "11", without a separator, unless `envcountsect` sets one.
+  RawTeX!(r"\if@envcntshowhiercnt\def\@thmcountersep{.}\else\def\@thmcountersep{}\fi");
   // svproc.cls:369-379 (every census copy, 1705.10638's) `\DeclareMathSymbol{\Gamma}{\mathalpha}{letters}{"00}`…: the
   // capital Greek letters are the math italic's, italic as a Latin letter unless a math alphabet is in force (KNOWN_PERL_ERRORS
   // #1147).
