@@ -16,6 +16,9 @@ LoadDefinitions!({
   RawTeX!("\\newif\\ifepsfverbose");
   RawTeX!("\\newdimen\\epsfframemargin");
   RawTeX!("\\newdimen\\epsfframethickness");
+  RawTeX!("\\newdimen\\epsfrsize");
+  RawTeX!("\\newdimen\\epsftmp");
+  RawTeX!("\\newdimen\\epsftsize");
   RawTeX!("\\newdimen\\epsfxsize");
   RawTeX!("\\newdimen\\epsfysize");
   RawTeX!("\\newdimen\\pspoints");
@@ -46,7 +49,7 @@ LoadDefinitions!({
     properties => sub[args] {
       let bb   = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
       let path = args[1].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
-      Ok(epsfbox_properties(&bb, &path, "epsf_clip"))
+      epsfbox_properties(&bb, &path, "epsf_clip", epsf_set_size)
     },
     // epsf.sty:505-506 `\epsfsetgraph`: "Reset \epsfxsize and \epsfysize, as documented above", globally, so a size
     // (`\epsfsize=0.6\textwidth`, nucl-th0009090) is the next graphic's only; a 1991 copy resets them locally
@@ -128,22 +131,51 @@ fn epsf_resets_globally() -> Result<bool> {
   Ok(true)
 }
 
-/// An `\epsfbox` sized by `\epsfxsize` or `\epsfysize` (epsf.tex `\epsfsetgraph` reads them at the call): their value,
-/// not the length the source assigned them, so no float's relative chain can read it (`note_panel_size_unstated`).
+/// epsf.tex `\epsfsetsize` (:512-522, run before the graphic) up to the document's hook, on the `[bb]`, the file's
+/// `%%BoundingBox` (no other comment, :621) or 72 72 540 720 (:295-298); math-ph0303049's `\pic` reads `#1`. Post
+/// derives the rest. Returns what the hook typesets. Perl never calls it (KPE #1117).
+fn epsf_set_size(bb: &str, candidates: &str) -> Result<Digested> {
+  let (llx, lly, urx, ury) = util::image::parse_bbox(bb)
+    .or_else(|| util::image::postscript_boxes_of_candidates(candidates)?.bounding_box)
+    .unwrap_or((72.0, 72.0, 540.0, 720.0));
+  Digest!(TokenizeInternal!(TeXString::assembled(s!(
+    "\\epsfrsize={ury}\\pspoints\\advance\\epsfrsize by -{lly}\\pspoints\\epsftsize={urx}\\pspoints\\advance\\epsftsize by \
+     -{llx}\\pspoints\\epsfxsize=\\epsfsize{{\\epsftsize}}{{\\epsfrsize}}{HOOK_SIZE_TESTS}\\else\\ifnum\\epsfysize=0 \
+     \\epsfysize=0pt \\fi\\fi"
+  ))))
+}
+
+/// The tests after `\epsfxsize=\epsfsize…` (epsf.tex:523-524, epsfig.sty:73-74), 0 for a size post derives. A hook that
+/// ends in a length (`{10cm}`, `{0pt\epsfysize=2cm}`) has them expanded before its last assignment (tex.web §448, the
+/// optional space). Left open: only epsf's `\else` starts with a test (epsf.tex:554), epsfig's (:84) with a register.
+pub(crate) const HOOK_SIZE_TESTS: &str = "\\ifnum\\epsfxsize=0 \\ifnum\\epsfysize=0 \
+   \\epsfxsize=0pt \\epsfysize=0pt \\else\\epsfxsize=0pt \\fi";
+
+/// The property of an `\epsfbox` that `\epsfxsize` or `\epsfysize` sized, as they were once the hook had run.
+const EPSF_SIZED: &str = "epsf_sized";
+
+/// A sized `\epsfbox` ([`EPSF_SIZED`]; the registers may be restored by now, epsfig's group: physics0209046) has a
+/// value, not the length the source assigned, so no float's relative chain can read it (`note_panel_size_unstated`).
 pub(crate) fn note_epsf_size(whatsit: &mut Whatsit) {
-  let set = |name: &str| matches!(lookup_register(name, Vec::new()), Ok(Some(RegisterValue::Dimension(d))) if d.value_of() != 0);
-  if set("\\epsfxsize") || set("\\epsfysize") {
+  if whatsit.get_property_bool(EPSF_SIZED) {
     note_panel_size_unstated(whatsit);
   }
 }
 
 /// The `<ltx:graphics>` properties of `\epsfbox[<bb>]{<file>}` (Perl epsf.sty.ltxml L45-62): the candidates of the
 /// file, and options assembled from the clip switch (the value `clip_key`, which `\epsfclipon` sets), the bounding box,
-/// `\epsfxsize` and `\epsfysize`. Shared with epsfig's `\epsfbox` (epsfig.sty:61-100).
-pub(crate) fn epsfbox_properties(bb: &str, path: &str, clip_key: &str) -> SymHashMap<Stored> {
+/// `\epsfxsize` once `size_hook` (given the bounding box and the candidates) has run the package's `\epsfsize`, whose
+/// text stands before the graphic as in TeX, and `\epsfysize`. Shared with epsfig's `\epsfbox` (epsfig.sty:61-100).
+pub(crate) fn epsfbox_properties(
+  bb: &str,
+  path: &str,
+  clip_key: &str,
+  size_hook: fn(&str, &str) -> Result<Digested>,
+) -> Result<SymHashMap<Stored>> {
   let bb = bb.trim();
   let path = path.trim().to_string();
   let candidates = util::image::image_candidates(&path);
+  extend_box_list(size_hook(bb, &candidates)?.unlist());
   let clip = lookup_value(clip_key)
     .map(|v| v.to_string() != "0" && !v.to_string().is_empty())
     .unwrap_or(false);
@@ -161,7 +193,9 @@ pub(crate) fn epsfbox_properties(bb: &str, path: &str, clip_key: &str) -> SymHas
       _ => None,
     }
   };
-  if let Some(w) = reg_dim("\\epsfxsize")
+  let (width, height) = (reg_dim("\\epsfxsize"), reg_dim("\\epsfysize"));
+  let sized = [width, height].iter().flatten().any(|d| d.value_of() != 0);
+  if let Some(w) = width
     && w.value_of() > 0
   {
     if !options.is_empty() {
@@ -169,7 +203,7 @@ pub(crate) fn epsfbox_properties(bb: &str, path: &str, clip_key: &str) -> SymHas
     }
     options.push_str(&format!("width={}", w.to_attribute()));
   }
-  if let Some(h) = reg_dim("\\epsfysize")
+  if let Some(h) = height
     && h.value_of() > 0
   {
     if !options.is_empty() {
@@ -177,5 +211,7 @@ pub(crate) fn epsfbox_properties(bb: &str, path: &str, clip_key: &str) -> SymHas
     }
     options.push_str(&format!("height={}", h.to_attribute()));
   }
-  stored_map!("graphic" => path, "candidates" => candidates, "options" => options)
+  Ok(
+    stored_map!("graphic" => path, "candidates" => candidates, "options" => options, EPSF_SIZED => sized),
+  )
 }
