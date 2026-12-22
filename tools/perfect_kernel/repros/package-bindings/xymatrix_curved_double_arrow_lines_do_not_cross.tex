@@ -1,0 +1,30 @@
+% the two lines of a doubled curve lie `\xydashh@`/2 to either side of it (xypdf-cu.tex:309); Perl's offsets swap their
+%   components at the ends and flip a sign between (xylatexml.tex.ltxml:676-687), so the lines cross (KPE #1527)
+% oracle:  pdflatex 0 `!`; xypdf draws, in px, 7.03 5.65 ... and 8.19 3.15 ..., and two level lines 2.77 apart; the S and
+%          the loop, which turn by more than a quarter, keep that distance all along
+% engines: rust MAIN1440 the lines cross twice, and meet at the start of the second curve; Perl crosses too, then
+%          dies on the second, whose control point lies on its start ("Illegal division by zero", :647)
+%          (one offset cubic for the S crosses twice, for the loop it is one thick line at the top)
+%          (the last curve turns back at its end: handles grown with that piece's short chord overshoot by 11px)
+% expect:  each line keeps to its side of the curve
+% status:  RED (MAIN1440) -> GREEN (XYCURVE)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `d="M 7.03 5.65 C 18.49 11.04 29.95 11.04 41.41 5.65 M 8.2 3.15 C 18.88 8.17 29.56 8.17 40.23 3.15"`
+% row:     has `d="M 0 1.38 C 0 1.38 26.25 1.38 78.74 1.38 M 0 -1.38 C 0 -1.38 26.25 -1.38 78.74 -1.38"`
+% row:     has `55.26 8.19 60.21 0.77 C`
+% row:     has `53.01 6.57 57.9 -0.77 C`
+% row:     has `-1.92 27.8 0 27.8 C`
+% row:     has `-1.53 25.03 0 25.03 C`
+% row:     has `C 118.72 1.38 118.77 -1.38 118.11 -1.38`
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+$\xymatrix{4\ar@{=>}@/^/[r]&5}$
+\xy (0,0);(20,0) **\crv{~**\dir{=} (0,0)} \endxy
+\xy (0,0);(30,0) **\crv{~**\dir{=} (10,30)&(20,-30)} \endxy
+$\xymatrix{A\ar@{=}@(ul,ur)[]}$
+\xy (0,0);(30,0) **\crv{~**\dir{=} (32,0)} \endxy
+\end{document}

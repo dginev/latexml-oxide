@@ -1,0 +1,15 @@
+% the xy driver reads its registers through `LookupRegister`, which warns on a name that is none (Package.pm:1360-1369);
+%   ours read 0 in silence, which hid the misspelt `\dimen5` of xymatrix_curved_arrow_stops_at_its_objects.tex
+% oracle:  pdflatex 6 `!` (`\xydashh@` undefined); Perl: the same Warning, then Fatal on the undefined value
+% engines: rust MAIN1440 0 warnings
+% expect:  a Warning per read: the two lines' distance and the arrowhead's two sizes
+% status:  RED (MAIN1440) -> GREEN (XYCURVE)
+% preload: ar5iv.sty
+% requires: xy.sty
+% row:     warnings 3
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+\makeatletter\let\xydashh@\undefined\makeatother
+$\xymatrix{4\ar@{=>}@/^/[r]&5}$
+\end{document}
