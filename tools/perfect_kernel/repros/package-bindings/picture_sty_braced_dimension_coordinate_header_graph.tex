@@ -11,7 +11,7 @@
 % row:     count 5 `<line points="0,0 1.73,0"`
 % row:     lacks `<p>`
 \documentclass{article}
-\usepackage{picture}
+\usepackage[calc]{picture}% picture.sty v2 (2026-03-07) needs a feature named, or leaves the kernel's readers
 \begin{document}
 \begin{picture}(100,30)
 \multiput(3.5em,0)(.25em,0){5}{\line(1,0){.125em}}
