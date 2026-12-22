@@ -5671,8 +5671,7 @@ or a partial value; Rust warns and keeps calc's value).
   `{1cm}[0]` `2`, `array({"ab"},1)` `b`), inside another its value (`{{"ab"}}[0]` `ab`); the sizers take a braced string,
   `height{"Q"}` (pgfcircvoltage.tex:192, circuitikzmanual). Witnesses tikzpingus-doc, 2002.08586, 2509.25473. Left: the
   residual list is `docs/perfect_kernel/OPEN_ROWS.md` ODR1 (SYNC row R; review revM3r2P1), REDs
-  `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`, `pgfmath_width_of_a_braced_string_red`,
-  `pgfmath_lone_number_in_a_sublist_red`, `pgfmath_argument_keeps_protected_commands`. Guards
+  `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`, `pgfmath_lone_number_in_a_sublist_red`. Guards
   `perfect_kernel_batchm3::{pgfmath_arrays_are_read_as_pgf_reads_them, pgfmath_array_misuse_is_an_error,
   pgfmath_array_text_is_read_as_pgf_reads_it}`.
 - **The document font's `em`, `ex`, `width()`** (ex-#423, 60a): pgf evaluates lengths after `\pgfmath@selectfont`
