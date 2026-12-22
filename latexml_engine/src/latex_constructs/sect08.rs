@@ -2227,17 +2227,21 @@ fn ends_accent_argument(token: &Token) -> bool {
 /// itself forever (1404.7832, 2610.19616). Recognised by [`text_command_dispatched_name`]. `protected`: a plain
 /// `\edef` does not expand it either; a bound symbol was an unexpandable primitive there before.
 fn def_text_command_dispatcher(cs: &Token, protected: bool) -> Result<()> {
-  // (the command as one token wherever `\lx@cs` stands: a name re-read as text splits at a digit, `\textone1`)
-  let dispatch = TokenizeInternal!(
-    r"\lx@cs\fi\expandafter\ifx\csname\cf@encoding\string\lx@cs\endcsname\relax\csname?\string\lx@cs\expandafter\endcsname\else\csname\cf@encoding\string\lx@cs\expandafter\endcsname\fi"
-  );
-  let slot = T_CS!("\\lx@cs");
-  let body = TEXT_COMMAND_DISPATCH_HEAD
-    .iter()
-    .map(|name| T_CS!(*name))
-    .chain(dispatch.unlist())
-    .map(|t| if t == slot { *cs } else { t })
-    .collect::<Vec<_>>();
+  // (the command itself, one token, goes before each part: a name re-read as text splits at a digit, `\textone1`)
+  let parts = [
+    TokenizeInternal!(r"\fi\expandafter\ifx\csname\cf@encoding\string"),
+    TokenizeInternal!(r"\endcsname\relax\csname?\string"),
+    TokenizeInternal!(r"\expandafter\endcsname\else\csname\cf@encoding\string"),
+    TokenizeInternal!(r"\expandafter\endcsname\fi"),
+  ];
+  let mut body: Vec<Token> = Vec::new();
+  for name in TEXT_COMMAND_DISPATCH_HEAD {
+    body.push(T_CS!(name));
+  }
+  for part in parts {
+    body.push(*cs);
+    body.extend(part.unlist());
+  }
   def_macro(
     *cs,
     None,
