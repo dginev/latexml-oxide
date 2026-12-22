@@ -223,6 +223,71 @@ fn fmt2(v: f64) -> String {
   }
 }
 
+/// The path `offset` px to the left of a cubic. As in xypdf (`\xP@offsetsegment`, xypdf-cu.tex:380), each piece's ends move
+/// along their own normals; a handle grows with its chord. One piece holds the distance to 0.1px up to a quarter turn.
+fn xy_offset_curve(mut curve: [(f64, f64); 4], offset: f64) -> String {
+  type Point = (f64, f64);
+  let vector = |a: Point, b: Point| (b.0 - a.0, b.1 - a.1);
+  let length = |v: Point| v.0.hypot(v.1);
+  // The unit vector from the first point to the next one apart from it (a control point may lie on its end)
+  let direction = |points: [Point; 4]| {
+    let apart = points[1..]
+      .iter()
+      .map(|p| vector(points[0], *p))
+      .find(|v| length(*v) > 1e-6);
+    apart.map_or((0.0, 0.0), |v| (v.0 / length(v), v.1 / length(v)))
+  };
+  let legs: Vec<Point> = curve
+    .windows(2)
+    .map(|w| vector(w[0], w[1]))
+    .filter(|v| length(*v) > 1e-6)
+    .collect();
+  let turn: f64 = legs
+    .windows(2)
+    .map(|w| {
+      (w[0].0 * w[1].1 - w[0].1 * w[1].0)
+        .atan2(w[0].0 * w[1].0 + w[0].1 * w[1].1)
+        .abs()
+    })
+    .sum();
+  let pieces = if turn <= std::f64::consts::FRAC_PI_2 + 1e-6 {
+    1
+  } else {
+    8
+  };
+  let mut path = String::new();
+  for left in (1..=pieces).rev() {
+    // (de Casteljau: the first of the `left` pieces, then the rest)
+    let t = 1.0 / left as f64;
+    let at = |a: Point, b: Point| (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t);
+    let [p0, p1, p2, p3] = curve;
+    let (a, b, c) = (at(p0, p1), at(p1, p2), at(p2, p3));
+    let (d, e) = (at(a, b), at(b, c));
+    let end = at(d, e);
+    let (from, to) = (direction([p0, a, d, end]), direction([end, d, a, p0]));
+    let start_at = (p0.0 - from.1 * offset, p0.1 + from.0 * offset);
+    let end_at = (end.0 + to.1 * offset, end.1 - to.0 * offset);
+    let chord = length(vector(p0, end));
+    let grow = if chord > 1e-6 {
+      length(vector(start_at, end_at)) / chord
+    } else {
+      1.0
+    };
+    let handle = |from: Point, to: Point, base: Point| {
+      let v = vector(from, to);
+      (base.0 + v.0 * grow, base.1 + v.1 * grow)
+    };
+    let point = |p: Point| s!("{} {}", fmt2(p.0), fmt2(p.1));
+    if path.is_empty() {
+      path = s!("M {}", point(start_at));
+    }
+    let (h1, h2) = (handle(p0, a, start_at), handle(end, d, end_at));
+    path.push_str(&s!(" C {} {} {}", point(h1), point(h2), point(end_at)));
+    curve = [end, e, c, p3];
+  }
+  path
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   RequirePackage!("color");
@@ -826,28 +891,11 @@ LoadDefinitions!({
       // Double/triple offset curves (Perl L667-687, whose offsets' components cross the two lines: KNOWN_PERL_ERRORS #1527)
       if mult > 1 {
         let sep = xy_reg_dim("\\xydashh@").value_of() as f64 * if mult == 2 { 0.5 } else { 1.0 };
-        // The left normal of a->b, `sep` long (Perl: xy_linediff, L642-649); None for a control point on its neighbour
-        let normal = |ax: Dimension, ay: Dimension, bx: Dimension, by: Dimension| -> Option<(f64, f64)> {
-          let dx = (bx.value_of() - ax.value_of()) as f64;
-          let dy = (by.value_of() - ay.value_of()) as f64;
-          let length = dx.hypot(dy);
-          (length != 0.0).then(|| (-sep * dy / length, sep * dx / length))
-        };
-        let start = normal(x0, y0, lc, uc);
-        let middle = normal(lc, uc, rc, dc);
-        let end = normal(rc, dc, x1, y1);
-        let n0 = start.or(middle).or(end).unwrap_or_default();
-        let n2 = end.or(middle).or(start).unwrap_or_default();
-        let n1 = middle.unwrap_or(((n0.0 + n2.0) * 0.5, (n0.1 + n2.1) * 0.5));
-        let mean = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
-        let points = [(x0, y0, n0), (lc, uc, mean(n0, n1)), (rc, dc, mean(n1, n2)), (x1, y1, n2)];
-        for side in [1.0, -1.0] {
-          let [p0, p1, p2, p3] = points.map(|(x, y, (nx, ny))| {
-            let shift = |d: Dimension, n: f64| fmt2(dim_to_px(Dimension::new(d.value_of() + (side * n) as i64)));
-            s!("{} {}", shift(x, nx), shift(y, ny))
-          });
+        let curve = [(x0, y0), (lc, uc), (rc, dc), (x1, y1)].map(|(x, y)| (dim_to_px(x), dim_to_px(y)));
+        let sep = dim_to_px(Dimension::new(sep as i64));
+        for side in [sep, -sep] {
           if !path.is_empty() { path.push(' '); }
-          path.push_str(&s!("M {p0} C {p1} {p2} {p3}"));
+          path.push_str(&xy_offset_curve(curve, side));
         }
       }
       stored_map!("xy_path" => path, "xy_stroke" => stroke, "xy_fill" => fill, "xy_dashes" => dashes,
