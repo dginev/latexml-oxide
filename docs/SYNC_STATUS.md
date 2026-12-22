@@ -239,7 +239,7 @@ Rules that keep this file honest and mergeable:
     suspected, no witness; the other `is_document_class` readers (llncs, revtex4*, aastex, svjour/svjour3, iopart, ieeeconf,
     the two-column check) to `serves_document_class` in their own batch with an A/B; one `\fnsymbol` ∥ vs `\@fnsymbol` ‖
     table (1612.04529's 6th mark); `note_document_class_binding` (`ledger.rs:566`) duplicating `stand_in_copy_request`
-    (`content.rs:2646`); REDs `dmtcs_body_footnotes_roman_after_maketitle_red`, `dmtcs_two_authors_affiliation_lost_red`,
+    (`content.rs:2646`); REDs `dmtcs_body_footnotes_roman_after_maketitle_red`,
     `raw_class_own_maketitle_fnsymbol_marks_red`; 1803.08102's perpage `\c@pchk@footnote` warnings now reached; 3
   - P4LR — P4b4a's list-cut residuals: a `tabular`'s `\affmark` rows keep the base's owners, Ann all three lines
     (`llncs_institute_macro_marks_tabular_rows_red`); `\textcolor{blue}{$^1$A, $^2$B}`'s second entry loses its colour
@@ -447,7 +447,7 @@ Rules that keep this file honest and mergeable:
       handles `text`/`ref` only; cosmetic); 1
     - FMPOST8 ORCIDINNAME — `Ann Able\orcidlink{…}`: the `<ref class="ltx_orcid">` sits inside `<personname>`; decide
       whether an ORCID link is name ink or a contact (P2 of revPURE, the raw `\lx@orcidlink{…}`
-      in its `href`/`title`, is gone on main; MRM's `\orcid` keeps it: ORCIDRAWHREF); 3
+      in its `href`/`title`, is gone on main, MRM's `\orcid` with batch WILEYLABEL); 3
     - FMPOST9 SEPONCE — two notes with bodies under one mark on one author both render the mark (dropping either loses a
       link); SEPMULT — footmisc `multiple`'s `\multfootsep` commas are not known to the engine; 3
     - FMPOST10 ENDNOTEMARK (silent loss) — 1703.08733: every author's `\endnotemark` is missing with no Warning and Efim
