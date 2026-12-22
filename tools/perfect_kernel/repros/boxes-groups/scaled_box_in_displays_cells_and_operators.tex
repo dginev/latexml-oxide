@@ -1,0 +1,31 @@
+% mechanism: as scaled_box_in_a_formula_is_a_smaller_size, where the scaled box is an array, a display before its comma, an align or
+%   array cell, a big operator, a `\vcenter`ed binary
+% witness: 2006.13154 (eq. 7), 1512.06751, 0807.1434
+% oracle:  pdflatex 0 errors; the matrix at 8pt, the display at 9pt, b and e at 6pt and 4pt, the asterisk at 15pt, the cross at 14pt
+% engines: rust and perl none of the six factors, seven or more scaled widths
+% expect:  the factor of each formula, no absolute size, the readings as today
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: M=10 ==10 a=8 b=8 c=8 d=8
+% size:    2: e=4 1=10
+% size:    3: p=9 +=9 q=9 ,=10
+% size:    4: a=10
+% size:    5: ==10 b=6
+% size:    6: ∗=15 i=7 n=7 x=10
+% size:    7: a=10 ×=14 b=10
+% row:     errors 0
+% row:     has `80%`
+% row:     has `90%`
+% row:     has `60%`
+% row:     has `40%`
+% row:     has `150%`
+% row:     has `140%`
+% row:     lacks ` width="`
+% row:     has `text="M = Array[[a, b], [c, d]]"`
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+$M=\scalebox{0.8}{$\begin{array}{cc}a&b\\c&d\end{array}$}$, $\begin{array}{c}\scalebox{0.4}{$e$}\\1\end{array}$
+\[ \scalebox{0.9}{$p+q$}, \]
+\begin{align*} a &= \scalebox{0.6}{$b$} \end{align*}
+$\mathop{\scalebox{1.5}{$\ast$}}_i^n x$ and $a\mathbin{\vcenter{\hbox{\scalebox{1.4}{$\times$}}}}b$
+\end{document}

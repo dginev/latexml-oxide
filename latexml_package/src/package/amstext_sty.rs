@@ -3,6 +3,8 @@ LoadDefinitions!({
   RequirePackage!("amsgen");
 
   define_amstext_text()?;
+  // amstext.sty:31 (a `\textrm` in a script is set in its size: math_boxes.rs `keeps_script_size`)
+  Let!("\\nfss@text", "\\text");
 });
 
 /// amstext.sty:28-39 `\text`, which setstack.sty:10-19 copies (the `setstack` stand-in, latexml_contrib; 2206.02651).
@@ -25,7 +27,7 @@ pub fn define_amstext_text() -> Result<()> {
 
 /// The `\lx@text` box `\text{#1}` sets its argument in (amstext_sty.rs, revtex4_support_sty.rs), reverting to `\text`.
 pub fn define_text_constructor() -> Result<()> {
-  DefConstructor!("\\lx@text HBoxPlain", "<ltx:text _noautoclose='1'>#1</ltx:text>",
+  DefConstructor!("\\lx@text HBoxPlain", "<ltx:text _noautoclose='1' _script_text='1'>#1</ltx:text>",
     alias => "\\text", mode => "restricted_horizontal", enter_horizontal => true);
   Ok(())
 }

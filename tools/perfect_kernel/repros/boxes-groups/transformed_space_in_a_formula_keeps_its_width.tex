@@ -1,0 +1,32 @@
+% mechanism: a transformed box with no height is drawn at its content's own size (mathml/boxes.rs `own_size`); one holding only
+%   space has no content in the page, so its width was lost
+% witness: none in the corpus (the SCALEBOXMATH review's synthetic input)
+% oracle:  pdflatex, `\wd` less that of `$ab$`: 19.92pt, 2.33pt, 28.45pt, 0pt, 20.12pt; in a script 19.92pt; 7pt, 0pt
+% engines: rust (690adf5f381) 0; MAIN1453 16.6pt, 0 and 23.8pt; the quad's box loses its 7pt
+% expect:  the width, in em
+% status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% gap:` by browser_check/drawn_sizes.mjs)
+% gap:     1 1.99
+% gap:     2 0.233
+% gap:     3 2.845
+% gap:     4 0
+% gap:     5 2.012
+% gap:     6 2.05
+% row:     errors 0
+% row:     count 2 ` width="7.0pt"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a\scalebox{0.7}{\hspace{1cm}}b$
+
+$a\scalebox{0.7}{ }b$
+
+$a\reflectbox{\hspace{1cm}}b$
+
+$a\rotatebox{90}{\hspace{1cm}}b$
+
+$a\rotatebox{45}{\hspace{1cm}}b$
+
+$x_{\scalebox{0.7}{\hspace{1cm}}}b$
+
+$a\scalebox{0.7}{$\quad$}b$, $a\reflectbox{\scalebox{0.7}{$\quad$}}b$
+\end{document}

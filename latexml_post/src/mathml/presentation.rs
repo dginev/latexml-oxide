@@ -16,7 +16,7 @@ use latexml_core::common::{float::perl_g15, xml::name_is};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
-use super::operator_dictionary;
+use super::{boxes, operator_dictionary};
 use crate::document::{NodeData, PostDocument, XMBranch, element_children, element_children_iter};
 
 // Thread-local flag for invisible times emission.
@@ -103,6 +103,15 @@ fn plane1_target_variant(variant: &str) -> Option<&str> {
     Some(variant)
   } else {
     None
+  }
+}
+
+/// The scale of the script level around an element, by which MathML scales an `em` there.
+pub(super) fn style_scale() -> f64 {
+  match CURRENT_STYLE.with(|s| s.get()) {
+    MathStyle::Script => 0.7,
+    MathStyle::ScriptScript => 0.5,
+    MathStyle::Display | MathStyle::Text => 1.0,
   }
 }
 
@@ -463,6 +472,7 @@ pub fn convert_to_pmml(doc: &PostDocument, xmath: &Node) -> NodeData {
   fill_empty_operands(&mut result);
   // Adjust spacing to match TeX rules (Perl's adjust_spacing)
   adjust_spacing(&mut result);
+  boxes::set_noted_spaces(&mut result);
   // Clean up internal _role/_lspace/_rspace before serialization
   clean_internal_attrs(&mut result);
 
@@ -546,7 +556,19 @@ fn pmml(doc: &PostDocument, node: &Node) -> NodeData {
   let saved_color = ctx_rebind(&CTX_COLOR, node.get_attribute("color"));
   let saved_bg = ctx_rebind(&CTX_BGCOLOR, node.get_attribute("backgroundcolor"));
   let saved_op = ctx_rebind(&CTX_OPACITY, node.get_attribute("opacity"));
+  // A sized box in a script is set in the text size, and its content too (`boxes`).
+  let box_size = boxes::box_size(node);
+  let outer_style = CURRENT_STYLE.with(|s| s.get());
+  let around = style_scale();
+  let in_script = around < 1.0;
+  if box_size.is_some() && in_script {
+    CURRENT_STYLE.with(|s| s.set(MathStyle::Text));
+  }
   let mut result = pmml_inner(doc, node);
+  CURRENT_STYLE.with(|s| s.set(outer_style));
+  if let Some(percent) = box_size {
+    result = boxes::draw_at_size(result, percent / 100.0 / around, in_script);
+  }
   ctx_set(&CTX_COLOR, saved_color);
   ctx_set(&CTX_BGCOLOR, saved_bg);
   ctx_set(&CTX_OPACITY, saved_op);
@@ -1619,7 +1641,7 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
     if let Some(bg) = ctx_get(&CTX_BGCOLOR) {
       attrs.insert("mathbackground".to_string(), bg);
     }
-    let cssstyle = node.get_attribute("cssstyle").unwrap_or_default();
+    let (_, cssstyle) = boxes::split_box_size(&node.get_attribute("cssstyle").unwrap_or_default());
     let opacity = node
       .get_attribute("opacity")
       .or_else(|| ctx_get(&CTX_OPACITY));
@@ -1758,12 +1780,7 @@ fn phantom_spacing_as_width(node: &Node, content: &mut NodeData) -> Option<Strin
   }
   // (TeX sets the box at the script size already; MathML scales `em` by the script level again (`size_percent`), so
   // in a script the width is written over that scale: `x_{\phantom{b\,c}d}`, TeX 8.46pt, was drawn 5.8pt)
-  let scale = match CURRENT_STYLE.with(|s| s.get()) {
-    MathStyle::Script => 0.7,
-    MathStyle::ScriptScript => 0.5,
-    MathStyle::Display | MathStyle::Text => 1.0,
-  };
-  let width = super::get_xm_hint_spacing(&node.get_attribute("width")?) / scale;
+  let width = super::get_xm_hint_spacing(&node.get_attribute("width")?) / style_scale();
   let mut unpad = |item: &mut NodeData| {
     if let NodeData::Element { attributes: Some(attrs), .. } = item {
       attrs.remove("_lpadding");
@@ -3493,6 +3510,33 @@ fn adjust_pair(
     set_node_attr(node_at_mut(root, prev), "rspace", &fmt_em(target));
   } else if next_tag == "m:mo" {
     set_node_attr(node_at_mut(root, next), "lspace", &fmt_em(target));
+  } else if target > SPACING_EPSILON
+    && get_node_attr(node_at(root, next), boxes::TRANSFORMED).is_some()
+  {
+    set_node_attr(
+      node_at_mut(root, next),
+      boxes::SPACE_BEFORE,
+      &fmt_em(target),
+    );
+  } else if target > SPACING_EPSILON
+    && get_node_attr(node_at(root, prev), boxes::TRANSFORMED).is_some()
+  {
+    // The space stands after the box's scripts.
+    let mut outer = prev;
+    while let Some((0, around)) = outer.split_last()
+      && !matches!(
+        get_node_tag(node_at(root, around)),
+        "m:mrow" | "m:mpadded" | "m:mstyle" | "m:mtd"
+      )
+      && !around.is_empty()
+    {
+      outer = around;
+    }
+    set_node_attr(
+      node_at_mut(root, outer),
+      boxes::SPACE_AFTER,
+      &fmt_em(target),
+    );
   } else if (target - default).abs() > SPACING_FUDGE {
     Info!(
       "ignored",
@@ -3513,6 +3557,7 @@ pub fn clean_internal_attrs(node: &mut NodeData) {
       attrs.remove("_lpadding");
       attrs.remove("_rpadding");
       attrs.remove("_ignorable");
+      attrs.remove(boxes::TRANSFORMED);
       if attrs.is_empty() {
         *attributes = None;
       }

@@ -1,0 +1,20 @@
+% mechanism: what turned_box_in_a_formula_stays_turned must leave alone: a full turn and a raise are no transform and stay math; a
+%   box that is the whole formula, a box in text and a box beside text in an `\mbox` are kept whole already
+% witness: 2006.01613
+% oracle:  pdflatex 0 errors
+% engines: rust (MAIN1453) as the rows say
+% expect:  the rows
+% status:  GREEN (MAIN1453)
+% row:     errors 0
+% row:     has `text="a element-of b"`
+% row:     has `text="c * d * e"`
+% row:     has `yoffset="4.3pt">d</XMTok>`
+% row:     has `text="f * x"`
+% row:     has `<XMText role="RELOP"><inline-block depth="0.4pt" height="5.4pt" width="6.7pt" xscale="-1" yscale="1"> <p><Math mode="inline" tex="\in"`
+% row:     count 3 `xscale="-1"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a \mathrel{\rotatebox{360}{$\in$}} b$, $c \raisebox{1ex}{$d$} e$, $f \mbox{$x$}$, $\reflectbox{$R$}$, \reflectbox{$\in$},
+$g \mathrel{\mbox{\reflectbox{$\in$} }} h$
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: `\mapsto` is measured as its zero-width `\mapstochar` alone, so a box around it is 0pt wide: once a mirrored box in a
+%   formula is kept (turned_box_in_a_formula_stays_turned), its glyph stands on the next letter; in text it does so today
+% witness: 2006.01613
+% oracle:  pdflatex: [10.00002pt] for `\mapsto` and for its mirror; the mirror under `-1 0 0 1 … cm`
+% engines: rust [0.00002pt] twice; perl the same
+% expect:  both widths as pdflatex; both boxes 10pt wide and mirrored
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% line:`, `% html:` by browser_check/drawn_sizes.mjs)
+% line:    3
+% row:     errors 0
+% row:     count 2 `[10.00002pt]`
+% row:     count 2 `width="10.0pt" xscale="-1" yscale="1"`
+% row:     lacks `text="a maps-to b"`
+\documentclass{article}
+\usepackage{graphicx}
+\def\M#1{\setbox0\hbox{#1}[\the\wd0]\par}
+\begin{document}
+\M{$\mapsto$}
+\M{\reflectbox{$\mapsto$}}
+$a \mathrel{\reflectbox{$\mapsto$}} b$ and \reflectbox{$\mapsto$}
+\end{document}

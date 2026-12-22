@@ -1,0 +1,25 @@
+% mechanism: `cleanup_xmtext` (math_cleanup.rs:335, TeX_Math.pool.ltxml:255) unwraps the one-child inline-block of a turned
+%   or mirrored box and drops its `xscale`/`angle`: the relation prints reversed
+% witness: 2006.01613 (`\cev`); 422 of ~37k sampled papers turn or mirror a formula
+% oracle:  pdflatex 0 errors; the PDF sets ∈ under `-1 0 0 1 … cm` (prints a ∋ B), ⊂ under `0 1 -1 0`, Π under `-1 0 0 -1`
+% engines: perl 0 errors, the same three wrong readings
+% expect:  the XMText keeps the box whole, with the role of `\mathrel`/`\mathbin`, as `\mbox{\reflectbox{$\in$} }` does today
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453; `% line:`, `% html:` by browser_check/drawn_sizes.mjs)
+% line:    1
+% html:    has `<mtext> <div class="ltx_inline-block ltx_transformed_outer"`
+% row:     errors 0
+% row:     has `<XMText role="RELOP"><inline-block depth="0.4pt" height="5.4pt" width="6.7pt" xscale="-1" yscale="1"> <p><Math mode="inline" tex="\in"`
+% row:     has `<XMText role="RELOP"><inline-block angle="90" `
+% row:     has `<XMText role="BINOP"><inline-block angle="180" `
+% row:     lacks `text="a element-of B"`
+% row:     lacks `text="C subset-of D"`
+% row:     lacks `text="Pi@(X, Y)"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a \mathrel{\reflectbox{$\in$}} B$
+
+$C \mathrel{\rotatebox[origin=c]{90}{$\subset$}} D$
+
+\[ X \mathbin{\rotatebox[origin=c]{180}{$\Pi$}} Y \]
+\end{document}

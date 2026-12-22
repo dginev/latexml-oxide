@@ -1,0 +1,16 @@
+% mechanism: a box in a script starts at the script's size in ours (`stomach::hbox_font_in_math`), so a box a size switch sets at 7
+%   or 5pt cannot be told from it, and is enlarged to the text size (`math_boxes.rs` `script_size`)
+% witness: none in 885 papers (the SCALEBOXMATH review)
+% oracle:  pdflatex, `mutool draw -F stext`: R 7, ab 6
+% engines: rust R 10, ab 12 (SCALEBOXMATH); MAIN1453 R 7, ab 5
+% expect:  70% and 60% (or the sizes they give)
+% status:  RED (v0.8.2 row BOXSIZESWITCH; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    1: R=7
+% size:    2: ==10 ab=6
+\documentclass{article}
+\usepackage{graphicx,amsmath}
+\begin{document}
+$\sqrt{\mbox{\scriptsize\reflectbox{R}}}$
+
+$\overset{\mbox{\tiny\scalebox{1.2}{ab}}}{=}$
+\end{document}

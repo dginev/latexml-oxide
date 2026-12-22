@@ -106,15 +106,13 @@ fn failed_cell_and_wrap_fence_their_brackets() {
     "\\begin{gathered}\\scalebox{1.0}{$\\underset{\\begin{subarray}{l}91\\\\\n78\\\\\n13\\end{subarray}}{676767}=\
      {\\left[\\cdot 67\\right]}$}\\end{gathered}",
     "block",
-    // The box stacks `\underset` (tex_math::limits_sizer, OXIDIZED_DESIGN_DIVERGENCES #1328): pdflatex 61.67pt wide,
-    // 7.5pt high, 18.59pt deep; the depth is larger here as our subarray measures 28.5pt tall where TeX's is 15.93pt.
-    "<mtable displaystyle=\"true\"><mtr><mtd><mpadded style=\"width:61.7pt;height:38.7pt;vertical-align:-31.2pt;\" \
-     depth=\"31.2pt\" height=\"7.5pt\" width=\"61.7pt\"><munder accentunder=\"true\"><mn>676767</mn>\
+    // A box scaled by 1 states no size: its content has it (OXIDIZED_DESIGN_DIVERGENCES #1543).
+    "<mtable displaystyle=\"true\"><mtr><mtd><mrow><munder accentunder=\"true\"><mn>676767</mn>\
      <mtable class=\"ltx_scriptstyle_array\" displaystyle=\"true\"><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">91\
      </mn></mtd></mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">78</mn></mtd>\
      </mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">13</mn></mtd></mtr>\
      </mtable></munder><mo>=</mo><mrow><mo>[</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo><mn>67</mn><mo>]</mo>\
-     </mrow></mpadded></mtd></mtr></mtable>",
+     </mrow></mrow></mtd></mtr></mtable>",
   );
 }
 
@@ -128,9 +126,8 @@ fn failed_wrap_in_a_parsed_formula_is_kludged() {
     "p1.m1",
     r"y+\scalebox{1.0}{$x=\left[\cdot 67\right]$}",
     "inline",
-    "<mrow><mi>y</mi><mo>+</mo><mpadded style=\"width:37.4pt;height:10pt;vertical-align:-2.5pt;\" depth=\"2.5pt\" \
-     height=\"7.5pt\" width=\"37.4pt\"><mi>x</mi><mo>=</mo><mrow><mo>[</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}\
-     </mo><mn>67</mn><mo>]</mo></mrow></mpadded></mrow>",
+    "<mrow><mi>y</mi><mo>+</mo><mrow><mi>x</mi><mo>=</mo><mrow><mo>[</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}\
+     </mo><mn>67</mn><mo>]</mo></mrow></mrow></mrow>",
   );
 }
 
@@ -147,9 +144,8 @@ fn kludge_keeps_an_authors_wrap() {
     "inline",
     "<mrow><mo rspace=\"0em\">\u{22c5}</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo>\
      <mo maxsize=\"1.200em\" minsize=\"1.200em\">)</mo>\
-     <mpadded style=\"width:37.4pt;height:10pt;vertical-align:-2.5pt;\" depth=\"2.5pt\" height=\"7.5pt\" \
-     width=\"37.4pt\"><mi>x</mi><mo>=</mo><mrow><mo>[</mo>\
-     <mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo><mn>67</mn><mo>]</mo></mrow></mpadded></mrow>",
+     <mrow><mi>x</mi><mo>=</mo><mrow><mo>[</mo>\
+     <mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo><mn>67</mn><mo>]</mo></mrow></mrow></mrow>",
   );
 }
 

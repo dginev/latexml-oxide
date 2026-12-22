@@ -1,0 +1,19 @@
+% mechanism: `cleanup_xmtext` unwraps a scaled box around a drawing, an image or a paragraph box: their lengths are absolute, so the
+%   factor is lost and no font size can carry it
+% witness: 1512.06751, 1608.03661 (eq. 16), 0807.1434 (eq. 1.3)
+% oracle:  pdflatex 0 errors, 1 page; every box half its size (the frame 1cm x 0.5cm, the image 1cm wide, the lines 1.5cm)
+% engines: rust (MAIN1453) and perl full-sized content in half the width, 0 errors
+% expect:  the inline-block is kept with its factor, no size stated besides
+% status:  GREEN (SCALEBOXMATH; RED on MAIN1453)
+% row:     errors 0
+% row:     count 3 `xscale="0.5" xtranslate="`
+% row:     lacks `cssstyle="font-size`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\begin{document}
+$a\scalebox{0.5}{\begin{tikzpicture}\draw (0,0) rectangle (2,1);\end{tikzpicture}}b$
+
+$a\mathrel{\scalebox{0.5}{\includegraphics[width=2cm]{example-image}}}b$
+
+$a\scalebox{0.5}{\parbox{3cm}{one two three four five six\par seven eight}}b$
+\end{document}

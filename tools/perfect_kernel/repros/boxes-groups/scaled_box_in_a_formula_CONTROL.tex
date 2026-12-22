@@ -1,0 +1,20 @@
+% mechanism: what scaled_box_in_a_formula_is_a_smaller_size leaves alone: unequal factors, `\mathsmaller`, a `\scriptsize` box in math, a
+%   scaled box in text and one that is the whole formula (an inline-block with its transform)
+% witness: 2003.13457
+% oracle:  pdflatex 0 errors; V half as wide, as high as before; c 7pt (b too: `\mathsmaller` is a style step; ours 83%, not this batch)
+% engines: rust (MAIN1453) as the rows say
+% expect:  the rows
+% status:  GREEN (MAIN1453; `% size:` by browser_check/drawn_sizes.mjs)
+% size:    3: a=10 c=7 d=10
+% size:    4: W=20
+% row:     errors 0
+% row:     has `height="6.8pt" role="UNKNOWN" width="4.0pt">V</XMTok>`
+% row:     has `text="a * b * d"`
+% row:     has `fontsize="70%" role="UNKNOWN">c</XMTok>`
+% row:     count 2 `xscale="2.0"`
+% row:     has `text="a * V * e"`
+\documentclass{article}
+\usepackage{graphicx,relsize}
+\begin{document}
+$a\scalebox{0.5}[1]{$V$}e$, $a \mathsmaller{b} d$, $a\mbox{\scriptsize $c$}d$, \scalebox{2}{big}, $\scalebox{2}{$W$}$
+\end{document}

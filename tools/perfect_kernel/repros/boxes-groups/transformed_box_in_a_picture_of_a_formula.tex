@@ -1,0 +1,33 @@
+% mechanism: a transformed box in a node of a picture inside a formula keeps its own `translate`, as post prepares only the boxes
+%   beside the picture (mathml/mod.rs, the `ltx:picture` arm), and LaTeXML.css centres it a second time
+% witness: 2101.04154 (Ch6.E12, Ch6.E30), 2101.04534 (S2.Ex7)
+% oracle:  pdflatex 0 errors, 1 page; each text centred in its 2cm x 1cm frame
+% engines: rust (690adf5f381) the turned text 0.9em left and 1.1em above, out of the frame; MAIN1453 a mirrored one on two lines
+% expect:  the text within 0.4em of the frame's centre; no box with a `translate` of its own
+% status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% centred:`, `% html:` by browser_check/drawn_sizes.mjs)
+% centred: 1
+% centred: 2
+% centred: 3
+% centred: 4
+% centred: 5
+% html:    lacks `transform:translate(`
+% row:     errors 0
+% row:     count 1 `angle="90"`
+% row:     count 1 `xscale="-1"`
+% row:     count 1 `xscale="0.6"`
+% row:     count 1 `xscale="1.0"`
+% row:     count 1 `angle="-90"`
+\documentclass{article}
+\usepackage{graphicx,tikz}
+\newcommand{\framed}[1]{\begin{tikzpicture}[baseline]\draw (0,0) rectangle (2,1);\node at (1,.5) {#1};\end{tikzpicture}}
+\begin{document}
+$a\framed{\rotatebox{90}{$x$ abc}}b$
+
+$a\framed{\reflectbox{$\in$ R}}b$
+
+$a\framed{\scalebox{0.6}{$x$ abc}}b$
+
+$a\framed{$\scalebox{1}{$x_0=$}$}b$
+
+$a\framed{\rotatebox{-90}{$x$ abc}}b$
+\end{document}
