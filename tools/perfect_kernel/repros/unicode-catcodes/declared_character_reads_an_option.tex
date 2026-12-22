@@ -1,0 +1,43 @@
+% mechanism: as declared_character_leaves_no_fi: a replacement that ends in a command with an optional argument, a star or `\\` looks at the
+%   next token, in text, a cell, moving arguments, `\MakeUppercase`, an `\edef`; a label key and a name keep one spelling
+% oracle:  pdflatex 0 `!`: "A(x)B(z)C(z)", "starred; plain.", no "[2pt]", "1 C first (q)", "Figure 1: C in (r)", "UP (S)", "(t) (u)",
+%   "Refs 1 and 1", "named"
+% engines: rust MAIN1456 0 errors, `(z)[x]`, `plain*`, a printed `[2pt]`, `(z)[q]`, `(z)[r]`, `(z)[t]`
+% status:  GREEN
+% row:     errors 0
+% row:     has `>A(x)B(z)C(z)</p>`
+% row:     has `>starred; plain.</p>`
+% row:     lacks `[2pt]`
+% row:     has `first (q)</title>`
+% row:     has `in (r)</caption>`
+% row:     has `UP (S) named (t) (u)</p>`
+% row:     has `<ref labelref="LABEL:sec:C"/> and <ref labelref="LABEL:C"/>`
+% row:     has `labels="LABEL:sec:C"`
+% row:     has `labels="LABEL:C"`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\newcommand\arr[1][z]{(#1)}
+\makeatletter
+\newcommand\st{\@ifstar{starred}{plain}}
+\DeclareUnicodeCharacter{2102}{C}
+\DeclareUnicodeCharacter{2192}{\arr}
+\DeclareUnicodeCharacter{21D2}{\st}
+\DeclareUnicodeCharacter{2461}{\\}
+\begin{document}
+A→[x]B→C→
+
+⇒*; ⇒.
+
+\begin{tabular}{ll}
+a&b②[2pt]
+c&d
+\end{tabular}
+
+\section{ℂ first →[q]}\label{sec:ℂ}
+\begin{figure}[h]\caption{ℂ in →[r]}\label{ℂ}\end{figure}
+
+\expandafter\def\csname xℂ\endcsname{named}\edef\x{→[t]}\protected@edef\y{→[u]}%
+\MakeUppercase{up →[s]} \csname xℂ\endcsname\ \x\ \y
+
+Refs \ref{sec:ℂ} and \ref{ℂ}.
+\end{document}

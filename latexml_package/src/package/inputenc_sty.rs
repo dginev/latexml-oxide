@@ -131,6 +131,10 @@ pub fn utf8_octets(lead: u8, args: &[ArgWrap]) -> Tokens {
     && let Some(ch) = text.chars().next()
     && bytes.len() == args.len() + 1
   {
+    // utf8.def:55-90: in a name, the character itself (`\ifincsname`, as `\DeclareUnicodeCharacter`'s active character).
+    if ::latexml_core::gullet::in_csname() {
+      return Tokens!(T_OTHER!(ch.to_string()));
+    }
     return utf8_char_tokens(ch);
   }
   let mut out = vec![CharToken!(lead as char)];

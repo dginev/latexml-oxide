@@ -99,7 +99,9 @@ LoadDefinitions!({
       T_BEGIN!(),
     ];
     out.extend(expansion.unlist());
-    out.push(T_END!());
+    // ucs typesets the glyph macro inside its own tests (`\uni@char`, ucs.sty:254-285; `\uc@checkopt@stick`), so the
+    // macro finds their `\fi` behind it, never the document's next token: `\@empty` stands there, and expands away.
+    out.extend([T_CS!("\\@empty"), T_END!()]);
     Ok(Tokens::new(out))
   });
 

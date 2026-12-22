@@ -1,0 +1,19 @@
+% mechanism: utf8.def:100-112 (`\UTFviii@defined`) ends its test before the replacement (`\else\expandafter#1\fi`), so a declared character
+%   expands to its replacement alone; ours was `\ifincsname<char>\else<replacement>\fi`: the first expansion that stops at
+%   the replacement left its `\fi` in what follows, and a macro that uses its argument twice then met two of them.
+% witness: 1610.09822 (a xymatrix entry that opens with the character: `\entry@@norm#1!@`, xymatrix.tex:296-304, uses #1 three times; no end)
+% oracle:  pdflatex 0 `!`: "(D)[D](A)[A]", then "(D)[D]"
+% engines: rust MAIN1453 2 errors "Didn't expect a \fi", one per line of the body; perl 0
+% status:  GREEN
+% row:     errors 0
+% row:     has `>(D)[D]</td>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2102}{D}
+\def\twice#1!{(#1)[#1]}
+\def\two#1{(#1)[#1]}
+\begin{document}
+\halign{\twice#!&\twice#!\cr ℂ&A\cr}
+
+\expandafter\two\expandafter{\romannumeral-`0ℂ}
+\end{document}

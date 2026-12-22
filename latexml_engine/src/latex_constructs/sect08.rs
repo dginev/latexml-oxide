@@ -1302,6 +1302,11 @@ pub(crate) fn load() -> Result<()> {
      \uppercase{\gdef\UTFviii@tmp{#2#3#4}}}"##
   );
 
+  // `\lx@utfviii@defined<character>\u8:<character>`: utf8.def:55-112's choice for an active character (below).
+  DefMacro!("\\lx@utfviii@defined DefToken DefToken", sub[(character, declared)] {
+    Ok(Tokens!(if ::latexml_core::gullet::in_csname() { character } else { declared }))
+  });
+
   // \DeclareUnicodeCharacter — from utf8.def / latex_constructs
   // Maps a hex codepoint to an expansion, making the character active.
   // Only on the 8-bit engine: latex.ltx:22168 inputs utf8.def solely when
@@ -1371,14 +1376,12 @@ pub(crate) fn load() -> Result<()> {
               AssignCatcode!(ch, Catcode::ACTIVE);
             }
             // utf8.def:207-221's `\u8:<character>` too, which utf8.def's (re)load keeps (`utf8_def.rs` reads it).
-            DefMacro!(T_CS!(s!("\\u8:{ch}")), None, Tokens::new(expansion.clone().unlist()));
-            // utf8.def:55-90 (`\UTFviii@two@octets` …): inside a `\csname`
-            // the character stays LITERAL in the name (`\ifincsname`), else
-            // it is its LICR expansion.
-            let mut body = vec![T_CS!("\\ifincsname"), T_OTHER!(ch.to_string()), T_CS!("\\else")];
-            body.extend(expansion.unlist());
-            body.push(T_CS!("\\fi"));
-            DefMacro!(T_ACTIVE!(ch), None, Tokens::new(body));
+            let declared = T_CS!(s!("\\u8:{ch}"));
+            DefMacro!(declared, None, Tokens::new(expansion.unlist()));
+            // utf8.def:55-112 (`\UTFviii@two@octets` …, `\UTFviii@defined`): in a `\csname` the character stays LITERAL
+            // (`\ifincsname`), elsewhere it is the declared macro alone (`\else\expandafter#1\fi`), which so reads what the
+            // document has after the character (1610.09822).
+            DefMacro!(T_ACTIVE!(ch), None, Tokens!(T_CS!("\\lx@utfviii@defined"), T_OTHER!(ch.to_string()), declared));
           }
         } else {
           Error!("unexpected", hex_str,

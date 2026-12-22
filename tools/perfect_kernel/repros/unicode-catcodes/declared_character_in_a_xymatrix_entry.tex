@@ -1,0 +1,15 @@
+% mechanism: as declared_character_leaves_no_fi, in the witness's own shape
+% witness: 1610.09822 (its unicode.sty declares U+2102 so; with the character's `\fi` gone the paper converts with 0 errors)
+% oracle:  pdflatex 0 `!`: one matrix, an arrow from C_p^2 to V
+% engines: rust MAIN1453 13 errors; perl 0
+% status:  GREEN
+% row:     errors 0
+% row:     has `\mathbb{C}`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amssymb}
+\usepackage[all]{xy}
+\DeclareUnicodeCharacter{2102}{\ensuremath{\mathbb{C}}}
+\begin{document}
+\[\xymatrix{ ℂ_p^2 \ar[r] & V }\]
+\end{document}

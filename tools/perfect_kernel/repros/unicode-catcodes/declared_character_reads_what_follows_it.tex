@@ -1,0 +1,31 @@
+% mechanism: as declared_character_leaves_no_fi: a replacement that ends in a command reads its argument, or looks at the next token, and gets
+%   our `\fi` instead of the paper's text. No message for the arrow, the look-ahead and the accent: wrong content in silence.
+% witness: 1610.09822 (its unicode.sty: every `→^{u}` is meant as an extensible arrow with u over it, and prints a long arrow with an exponent)
+% oracle:  pdflatex 0 `!`: u over the first and the second arrow; "Aöb"; "bold" in bold
+% engines: rust MAIN1453 3 errors (all from the last line): `\xrightarrow{}{u}`, `\longrightarrow^{u}`, `¨o`, plain "bold"; perl 0, all four right
+% status:  GREEN
+% row:     errors 0
+% row:     has `tex="A\xrightarrow{u}B"`
+% row:     has `tex="C\xrightarrow{u}D"`
+% row:     has `Aöb`
+% row:     has `<text font="bold">bold</text>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\DeclareUnicodeCharacter{2192}{\xrightarrow}
+\makeatletter
+\def\auto{\futurelet\next\autoi}
+\def\autoi{\ifx\next^\expandafter\autoii\else\longrightarrow\fi}
+\def\autoii^#1{\xrightarrow{#1}}
+\makeatother
+\DeclareUnicodeCharacter{21D2}{\auto}
+\DeclareUnicodeCharacter{0301}{\"}
+\DeclareUnicodeCharacter{2211}{\textbf}
+\begin{document}
+$A →{u} B$ and $C ⇒^{u} D$
+
+Áob
+
+∑{bold}
+\end{document}

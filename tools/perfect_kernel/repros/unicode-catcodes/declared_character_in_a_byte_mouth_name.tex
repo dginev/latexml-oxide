@@ -1,0 +1,20 @@
+% mechanism: utf8.def:55-90 keeps a character literal in a name (`\ifincsname`); under the byte mouth (CJKutf8) our octet reader gave the
+%   declared replacement
+% oracle:  pdflatex 0 `!`: "[named]", "C(b)"
+% engines: rust MAIN1456 4 errors "\protect should not appear between \csname and \endcsname"
+% status:  GREEN
+% requires: CJKutf8.sty
+% row:     errors 0
+% row:     has `>[named]</p>`
+% row:     has `(b)</p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{CJKutf8}
+\newcommand\arr[1][z]{(#1)}
+\DeclareUnicodeCharacter{2102}{\ensuremath{C}}
+\DeclareUnicodeCharacter{2192}{\arr}
+\begin{document}
+\expandafter\def\csname xℂ\endcsname{named}[\csname xℂ\endcsname]
+
+ℂ→[b]
+\end{document}
