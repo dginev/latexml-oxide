@@ -7451,8 +7451,9 @@ glossaries' `\ifglshasshort`/`\ifglshaslong` (glossaries.sty:2166-2180), which `
 form read "Dual Connectivity". **Rust** (batch 56il, glossaries_sty.rs) snapshots the field values in
 the posthook. For an entry defined in the preamble it queues the definition
 (`\iflx@glossaries@defer`) and emits the queue at `\begin{document}`. Entries defined in the body are emitted at once.
-acronym's preamble definitions are queued the same way, their keys expanded at the definition (acronym_sty.rs,
-KNOWN_PERL_ERRORS #1523). The queued elements stand ahead of the title page, not marked as preamble residue, so the
+acronym's preamble definitions are queued the same way (acronym_sty.rs, KNOWN_PERL_ERRORS #1523). Their keys are expanded
+at the definition; the texts too for `\acrodef`, `\acrodefplural` and `\acrodefindefinite`, which acronym.sty writes with
+`\protected@write` (:235, :354, :382-387), while the `\newacro` forms keep them as typed (:228, :349, :369-373). The queued elements stand ahead of the title page, not marked as preamble residue, so the
 frontmatter placement reads a definition as printing nothing (`node_is_content_free`). arXiv 2605 (all 281
 glossaries papers): errors 854 → 774, 7 papers better status, none worse; LEDGER 2026-09-25, 56il.
 **Guard**: `class_census::glossaries_preamble_forward_reference`.

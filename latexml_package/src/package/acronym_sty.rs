@@ -297,6 +297,7 @@ LoadDefinitions!({
     before_digest => {
       Let!("\\acro", "\\lx@acro@item");
       Let!("\\acrodef", "\\lx@acro@item");
+      Let!("\\acroextra", "\\@firstofone");
     },
     after_digest => sub[whatsit] {
       note_backmatter_element(whatsit, "ltx:glossary");
@@ -306,7 +307,8 @@ LoadDefinitions!({
     }
   );
 
-  def_macro_identity("\\acroextra{}")?;
+  // acronym.sty:252, :257: it prints in the list alone.
+  def_macro_noop("\\acroextra{}")?;
 
   // \lx@acro@item{key}{short}{long}
   DefMacro!(
@@ -339,8 +341,17 @@ LoadDefinitions!({
 \def\lx@acro@push#1{\lx@queue@gpush{acronym}{{#1}}}\def\lx@acro@now#1{{#1}}
 \AtBeginDocument{\global\lx@acro@deferfalse\lx@queue@use{acronym}\lx@queue@clear{acronym}}"
   );
+  // acronym.sty writes a definition to the .aux with `\protected@write` (:235, :354, :382-403), expanding it at the call;
+  // its `\newacro…` form stores the text as typed (:228, :349, :369-373).
+  RawTeX!(
+    r"\long\def\lx@acro@written#1#2{\protected@edef\lx@acro@args{#2}\expandafter#1\lx@acro@args}"
+  );
   DefMacro!(
-    "\\acrodef ExpandedPartially []{}",
+    "\\acrodef{}[]{}",
+    "\\lx@acro@written\\newacro{{#1}[#2]{#3}}"
+  );
+  DefMacro!(
+    "\\newacro ExpandedPartially []{}",
     "\\lx@acro@define{\\lx@acro@@def{#1}{\\ifx.#2.#1\\else#2\\fi}{#3}}"
   );
   DefMacro!(
@@ -360,7 +371,6 @@ LoadDefinitions!({
     document.generate_id(node, "")?;
   });
 
-  Let!("\\newacro", "\\acrodef");
   // `\acro` is the acronym environment's (acronym.sty:254 `\providecommand*{\acro}{\AC@acro}` in `\acronym`, its
   // group), undefined outside it as in pdflatex: Perl's `\acro` = `\acrodef` here (acronym.sty.ltxml:189) took the
   // tokens after an outside `\acro{\smaller KLD}` for its long form, in a display's superscript (1806.02261: the
@@ -382,24 +392,34 @@ LoadDefinitions!({
   // The indefinite articles are also `\fn@<acronym>@IS`/`@IL`, which `\@iaci` reads: acronym.sty:348-351
   // `\newacroindefinite` defines them, `\acrodefindefinite` (:352-356) through the .aux (one pass here).
   DefMacro!(
-    "\\acrodefindefinite ExpandedPartially {}{}",
+    "\\acrodefindefinite{}{}{}",
+    "\\lx@acro@written\\newacroindefinite{{#1}{#2}{#3}}"
+  );
+  DefMacro!(
+    "\\newacroindefinite ExpandedPartially {}{}",
     "\\expandafter\\gdef\\csname fn@#1@IS\\endcsname{#2}\\expandafter\\gdef\\csname fn@#1@IL\\endcsname{#3}\\lx@acro@define{\\lx@acro@phrase{#1}{short-indefinite}{#2}\\lx@acro@phrase{#1}{long-indefinite}{#3}}"
   );
   Let!("\\acroindefinite", "\\acrodefindefinite");
-  Let!("\\newacroindefinite", "\\acrodefindefinite");
 
   // Non-standard plural forms
   // Without `[short]` only the long plural is set, and the short form takes an "s" (acronym.sty:363-374, :419-425);
   // `\acroplural` of the list sets the short form as its plural (:401-406).
   DefMacro!(
-    "\\acroplural ExpandedPartially []{}",
+    "\\acroplural{}[]{}",
+    "\\lx@acro@written\\lx@acro@plural{{#1}{#2}{#3}}"
+  );
+  DefMacro!(
+    "\\lx@acro@plural ExpandedPartially {}{}",
     "\\lx@acro@define{\\lx@acro@phrase{#1}{short-plural}{\\ifx.#2.#1\\else#2\\fi}\\lx@acro@phrase{#1}{long-plural}{#3}}"
   );
   DefMacro!(
-    "\\acrodefplural ExpandedPartially []{}",
-    "\\ifx.#2.\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\acroplural{#1}[#2]{#3}\\fi"
+    "\\acrodefplural{}[]{}",
+    "\\lx@acro@written\\newacroplural{{#1}[#2]{#3}}"
   );
-  Let!("\\newacroplural", "\\acrodefplural");
+  DefMacro!(
+    "\\newacroplural ExpandedPartially []{}",
+    "\\ifx.#2.\\lx@acro@define{\\lx@acro@phrase{#1}{long-plural}{#3}}\\else\\lx@acro@plural{#1}{#2}{#3}\\fi"
+  );
 
   // acronym.sty gives these commands their starred forms with suffix.sty's `\WithSuffix` (acronym.sty:596-…), which
   // redefines each one `\protected\def` (suffix.sty:53): they pass an expanding read whole. siunitx's `S` cell
