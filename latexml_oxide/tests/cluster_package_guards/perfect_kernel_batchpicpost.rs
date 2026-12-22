@@ -136,3 +136,31 @@ fn picture_alone_in_a_display_is_drawn() {
     .collect();
   assert_eq!(labels, "pqrstuv");
 }
+
+/// An EPUB's page draws the pictures the HTML page draws, declared in its manifest (row EPUBPICSVG): the SVG stage runs
+/// for `LaTeXML-epub3.xsl` too, as Perl's for every sheet but html4's (Config.pm:556-565).
+#[test]
+fn an_epub_draws_its_pictures() {
+  let work = tempfile::tempdir().expect("tempdir");
+  let tex = repro!("graphics-post/picture_alone_in_a_display.tex");
+  std::fs::write(work.path().join("t.tex"), tex).expect("write t.tex");
+  let out = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["t.tex", "--dest=t.epub", "--timeout=110"])
+    .current_dir(work.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&out.stderr).replace('\u{1b}', "");
+  assert_eq!(error_count(&stderr), 0, "{stderr}");
+  let package = std::fs::File::open(work.path().join("t.epub")).expect("the package");
+  let mut package = zip::ZipArchive::new(package).expect("a zip");
+  let mut member = |name: &str| {
+    let mut text = String::new();
+    let mut file = package.by_name(name).expect(name);
+    std::io::Read::read_to_string(&mut file, &mut text).expect("UTF-8");
+    text
+  };
+  let (page, manifest) = (member("OPS/t.xhtml"), member("OPS/content.opf"));
+  // (six pictures and a TikZ one)
+  assert_eq!(page.matches("<svg").count(), 7, "{page}");
+  assert!(manifest.contains("svg\""), "{manifest}");
+}
