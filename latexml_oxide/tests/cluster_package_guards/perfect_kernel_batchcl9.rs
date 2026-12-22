@@ -4,7 +4,8 @@
 //!   the block whole, counted (`emit::names_overlap`; review revX1 finding 1: the shared macro's note and marks were dropped);
 //!   names only keep each name its text (`batchne3`; cond-mat9310042, 1602.03850, review revCL9b finding 1);
 //! - a taken creator call no API call recorded, printing words the reading writes nowhere, is written as queued, counted
-//!   (dmtcs-episciences's `\affiliation`; 1810.10099, 2402.10676), two of them in queue order (review revCL9b finding 2);
+//!   (UNRECORDED, dmtcs-episciences's `\affiliation` until AUTHBIND; 1810.10099, 2402.10676), two of them in queue order
+//!   (review revCL9b finding 2);
 //! - a sequenced contact of a list of two or more (jheppub's `\emailAdd`) is never written as queued: no nameless creator
 //!   invented, its words counted lost (review revX2 finding 1; 1901.02012; a list of one stays as queued, batchcl7's
 //!   2112.14174);
@@ -23,10 +24,19 @@ macro_rules! repro {
   };
 }
 
+/// The runtime binding whose `\affiliation` queues a contact no API call records.
+const UNRECORDED: &str =
+  include_str!("../../../tools/perfect_kernel/repros/sectioning-frontmatter/lxunrecorded.sty.rhai");
+
 /// Convert `tex`: the log and the XML.
 fn run(tex: &str) -> (String, String) {
-  let (log, xml, ()) =
-    convert_files_with_setup_then(tex, &[], Some("ar5iv.sty"), move || {}, |_| ());
+  let (log, xml, ()) = convert_files_with_setup_then(
+    tex,
+    &[("lxunrecorded.sty.rhai", UNRECORDED)],
+    Some("ar5iv.sty"),
+    move || {},
+    |_| (),
+  );
   (log, xml)
 }
 
@@ -93,7 +103,8 @@ fn overlapping_names_keep_the_macros_marks() {
   )]);
 }
 
-/// dmtcs-episciences's `\affiliation` (a constructor's `\@add@to@frontmatter{ltx:creator}`, no API call recording it):
+/// A binding's `\affiliation` (a constructor's `\@add@to@frontmatter{ltx:creator}`, no API call recording it; UNRECORDED,
+/// dmtcs-episciences's own until AUTHBIND):
 /// at `=2` it is written as queued, on the newest creator, exactly as off, with one counted Warning (int153w: the
 /// affiliation lost, counted by the content check only).
 #[test]
@@ -105,7 +116,7 @@ fn an_unrecorded_creator_call_is_written_as_queued() {
      University of California San Diego</contact> </creator>",
   ];
   let warnings = 1;
-  let (log, xml) = run(repro!("cl9_dmtcs_unrecorded_affiliation"));
+  let (log, xml) = run(repro!("cl9_unrecorded_affiliation"));
   assert_eq!(
     (error_count(&log), warning_count(&log)),
     (0, warnings),
@@ -122,7 +133,7 @@ fn an_unrecorded_creator_call_is_written_as_queued() {
   assert_eq!(creator_elements(&xml), expected);
 }
 
-/// Two dmtcs-episciences `\affiliation` calls in one flush, both unrecorded: at `=2` each is written as queued, in queue
+/// Two such `\affiliation` calls in one flush, both unrecorded: at `=2` each is written as queued, in queue
 /// order, exactly as off (CL9b: the two reversed, each on the other creator — review revCL9b finding 2), one counted
 /// Warning each.
 #[test]
