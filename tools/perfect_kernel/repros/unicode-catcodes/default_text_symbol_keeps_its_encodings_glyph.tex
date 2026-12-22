@@ -1,0 +1,17 @@
+% mechanism: `\j`, which X2 does not declare, is `\UseTextSymbol{OT1}\j` (latex.ltx:9983): OT1's slot 17. The format's `\OT1\j` is a
+%   `\chardef`, digested in the font in force, so slot 17 of X2 printed ”. The command now holds OT1's glyph (sect08.rs), still
+%   one token: a `\cite` key reads it (2606.11784, encoding/textsymbol_semiverbatim)
+% witness: synthetic (T5 text takes the same path: `\j`, `\ss`, `\ae`, `\o`)
+% requires: x2enc.def
+% oracle:  pdflatex 0 `!`: "ȷ ß ȷ" (its `\ss` as cm's germandbls)
+% engines: rust MAIN1425 "” ß ȷ"; Perl 0.8.8 "ȷ" (Core/Definition/CharDef.pm decodes in the declared encoding)
+% expect:  0 errors, 0 warnings; "ȷ ß ȷ"
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>ȷ ß ȷ</p>`
+\documentclass{article}
+\usepackage[X2,T1]{fontenc}
+\begin{document}
+{\fontencoding{X2}\selectfont \j\ \ss} \j
+\end{document}

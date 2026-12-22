@@ -1,0 +1,22 @@
+% mechanism: T5 (vntex) had no font map, so its text decoded as OT1: `"` `<` `>` `|` printed ” ¡ ¿ —, and t5enc.dfu's `\OHORN`,
+%   `\ACIRCUMFLEX` … nothing. t5_fontmap.rs reads vntex's t5.enc
+% witness: 2303.09115 (NẾU as N´U), 2412.00657 (CHUẨN as CHU'N), 2009.11005 (Ấn as ´n), 2406.15888 ("overrider" as ”overrider”),
+%   2511.17955
+% requires: t5enc.def
+% oracle:  pdflatex 0 `!`: `Ơn Ấn NẾU TỰ "x" a<b>c |x| Ề"<`; `ở Ứ Ậ ı “q” !‘x`; the note `ữ "y" <z>`
+% engines: rust MAIN1425 `n ´n N´U T. ”x” a¡b¿c —x— "¡`, 0 warnings; Perl 0.8.8 the same, its note `ữ ”y” ¡z¿`
+% expect:  0 errors, 0 warnings; the two paragraphs and the note
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Ơn Ấn NẾU TỰ "x" a&lt;b&gt;c |x| Ề"&lt;</p>`
+% row:     has `<p>ở Ứ Ậ ı “q” !‘x<note `
+% row:     has `<tag role="typerefnum">footnote 1</tag> </tags>ữ "y" &lt;z&gt;</note></p>`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\begin{document}
+Ơn Ấn NẾU TỰ "x" a<b>c |x| \char"97\char34\char60
+
+\h\ohorn\ \'\Uhorn\ \d{\^A} \i\ ``q'' !`x\footnote{ữ "y" <z>}
+\end{document}

@@ -206,6 +206,8 @@ pub mod loads {
   pub const LY1: &[&str] = &["ly1enc.def"];
   /// The T4 encoding (texlive-lang-other).
   pub const T4: &[&str] = &["t4enc.def"];
+  /// The T5 encoding (texlive-lang-other).
+  pub const T5: &[&str] = &["t5enc.def"];
   /// The LAE encoding (texlive-lang-arabic).
   pub const LAE: &[&str] = &["laeenc.def"];
   /// fourier (texlive-fonts-extra) loads fourier-orns.

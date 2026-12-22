@@ -54,6 +54,11 @@ pub(crate) fn load() -> Result<()> {
   if !has_meaning(&T_CS!("\\a")) {
     Let!("\\a", "\\@tabacckludge");
   }
+  // latex.ltx:14197 `\let\@acci\' \let\@accii\` \let\@acciii\=`, which the raw `\@parboxrestore` (:16277) puts back in a
+  // tcolorbox: the format's are its own dispatchers, not our accents, and split `\`{\ocircumflex}` into `ô (2104.03879).
+  Let!("\\@acci", "\\'");
+  Let!("\\@accii", "\\`");
+  Let!("\\@acciii", "\\=");
 
   // A starred declarator's macro is not `\long` (latex.ltx:1229-1233 `\@star@or@long`), so its arguments end at a
   // `\par` (tex.web §392): `tex_declared` for the starred forms with arguments — here and in `\DeclareRobustCommand`,
@@ -454,6 +459,12 @@ pub(crate) fn load() -> Result<()> {
   // и. Guard `perfect_kernel_batch77u::second_encoding_accent_composes`.
   DefPrimitive!("\\DeclareTextAccent DefToken {}{}", sub[(cs, encoding, code)] {
     if IsDefined!(&cs) && !is_encoding_dispatcher(&cs)? {
+      // latex.ltx:9848 redefines the command whatever it was: a class's `\def\`#1{{\accent"12 #1}}` (gtmon_a.cls:134,
+      // 0903.4973), „ in T5, gives way to the encoding's accent, here the native one.
+      let native = T_CS!(crate::setup_binding_language::accent_inner_name(&cs.to_string()));
+      if IsDefined!(&native) {
+        def_macro(cs, None, ExpansionBody::Tokens(Tokens!(native)), None)?;
+      }
       return Ok(vec![]);
     }
     let (code, _stored_with_the_command) = read_braced(Tokens::new(code.revert()), read_number)?;
@@ -733,7 +744,19 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!(), Explode!(enc_str), T_END!(),
         T_CS!("\\selectfont"), ecs, T_END!()
       )),
-      Some(_) => Ok(Tokens!(ecs)),
+      Some(_) => {
+        // The format's `\chardef` (`\OT1\j`, slot 17) digests in the font in force, whose slot 17 is another glyph:
+        // `\j` in X2 or T5 text was ”, `\textlegacydagger` y. It then holds the glyph of its own encoding, as Perl's
+        // `CharDef` prints it (Core/Definition/CharDef.pm).
+        if let Some(Stored::Register(chardef)) = lookup_meaning(&ecs)
+          && let Some(glyph) = declared_glyph(&enc_str, &cs_str)
+          && chardef.chardef_glyph() != Some(glyph)
+        {
+          def_primitive(ecs, None, Some(PrimitiveBody::String(glyph)),
+            PrimitiveOptions { scope: Some(Scope::Global), ..PrimitiveOptions::default() })?;
+        }
+        Ok(Tokens!(ecs))
+      },
       None => {
         let mut toks = vec![T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!()];
         toks.extend(Explode!(enc_str));
@@ -2464,8 +2487,8 @@ fn nullable_store(target: &Token) -> bool {
 /// The Cyrillic letter a text symbol names, where its encoding sets it in a Latin letter's slot. T2A, T2B and T2C
 /// (t2aenc.def:230-237; t2benc.def:230-239, t2cenc.def alike) put І і Ј ј Ԛ ԛ Ԝ ԝ, and T2B/T2C also Ѕ ѕ, in the
 /// slots of I i J j Q q W w S s, whose glyphs they share; X2 the same ten (x2enc.def:244-273), OT2 Ј ј at J j
-/// (ot2enc.def:96,124). Any encoding whose slot decodes to an ASCII letter: X2 and OT2 have no fontmap yet, so their
-/// slots decode to nothing and the symbols are still dropped (the SYNC silent-loss row). The fontmap reads such a
+/// (ot2enc.def:96,124). Any encoding whose slot decodes to an ASCII letter (X2's and OT2's maps hold the
+/// Cyrillic letters themselves, #777). The fontmap reads such a
 /// slot as the Latin letter — a Latin `i` typed in T2A text is that slot, and pdftotext reads the PDF's `і` as `i`
 /// too — so the symbol `\cyrii` (which a UTF-8 `і` becomes, t2aenc.dfu) decoded as Latin `i`: Ukrainian "Іван",
 /// Serbian "ј" spelled with Latin letters (Perl the same, latex_constructs.pool.ltxml:2614-2625;

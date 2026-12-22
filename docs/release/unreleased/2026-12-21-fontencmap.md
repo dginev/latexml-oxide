@@ -1,2 +1,3 @@
-  - **Text in a font encoding LaTeXML has no map for keeps its characters.** In a footnote, `\%`, `\&` and `\i` vanished
-    and quotes formed no ligature (`\usepackage[IL2]{fontenc}`, T5, L7x, QX…); `\'{\i}` under babel's Czech printed ´.
+  - **Text in a font encoding without a map keeps its characters, and Vietnamese (T5) has its map.** `Ơn Ấn "x" a<b>`
+    printed `n ´n ”x” a¡b¿`; in notes under IL2, T5, L7x or QX `\%`, `\&` and `\i` vanished. A default text symbol prints
+    its own encoding's glyph (`\j`, `\textlegacydagger`), and `\'`, `\``, `\=` compose in a tcolorbox. Guards `unicode-catcodes/`.

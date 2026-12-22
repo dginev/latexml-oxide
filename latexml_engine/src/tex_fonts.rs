@@ -517,9 +517,9 @@ fn non_typewriter(font: &Font) -> bool {
 // measured with pdflatex — cmr (OT1), ec (T1), LH/cm-super (T2A, T2B, T2C, X2), texnansi (LY1), vntex (T5) — and,
 // for TU, the TeX ligatures the Unicode formats' fonts load with (tuenc.def:60 `+tlig;`, :100 `mapping=tex-text;`,
 // tex-text.map): `` and '' make “ ” in all of them; ,, << >> make „ « » in all but OT1, whose `<` `>` slots are ¡ ¿;
-// !` makes ¡ in OT1, T1, LY1 and TU, not in the Cyrillic or Vietnamese fonts (`!‘`; ?` inferred alike). X2 and T5
-// have no fontmap (their text decodes as OT1), so their rows take effect once they do. Other encodings (OT4, LGR,
-// LAE, LFE, TS1) keep no quote ligature here: unmeasured, or a different ligature program (LMC, lmc_fontmap.rs).
+// !` makes ¡ in OT1, T1, LY1 and TU, not in the Cyrillic or Vietnamese fonts (`!‘`; ?` inferred alike).
+// Other encodings (OT4, LGR, LAE, LFE, TS1) keep no quote ligature here: unmeasured, or a different ligature program
+// (LMC, lmc_fontmap.rs).
 // Typewriter text never ligates (Perl's `nonTypewriter`), though T1's ec typewriter fonts do (pdflatex), unmodelled.
 // A listing's code never does (`_noligatures`, document.rs). Perl (TeX_Fonts.pool.ltxml L344) has cmr's set for OT1
 // and T1 only (KNOWN_PERL_ERRORS #451). Witness arXiv 2605.01573 (T2A quotes). Guard

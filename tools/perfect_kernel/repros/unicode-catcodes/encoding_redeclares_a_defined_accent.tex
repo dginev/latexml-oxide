@@ -1,0 +1,18 @@
+% mechanism: an encoding's `\DeclareTextAccent` redefines the accent command whatever it was (latex.ltx:9848 `\@dec@text@cmd`); ours
+%   left a class's `\def\`#1{{\accent"12 #1}}`, whose slot is another glyph in the new encoding („ in T5)
+% witness: 0903.4973 (gtmon_a.cls:134 before `[T1,T5]{fontenc}`: "Mùi" as "Mu„i" once T5 has its map)
+% requires: t5enc.def
+% oracle:  pdflatex 0 `!`: "Mùi ã"; a definition after fontenc stays: "Ge"
+% engines: rust MAIN1425 "Mùi Ta Ge" (T5 read as OT1); Perl 0.8.8 the same
+% expect:  0 errors, 0 warnings; "Mùi ã Ge"
+% status:  RED (MAIN1425) -> GREEN (pk/FONTENCMAP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Mùi ã Ge</p>`
+\documentclass{article}
+\def\`#1{{\accent"12 #1}}
+\def\~#1{T#1}
+\usepackage[T5]{fontenc}
+\begin{document}
+M\`ui \~a \def\`#1{G#1}\`e
+\end{document}

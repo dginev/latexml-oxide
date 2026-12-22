@@ -1,3 +1,9 @@
+## Closes
+
+  - QA69 — FIXED: an encoding without a font map decodes through OT1 wherever the document's encoding is selected, its
+    symbols are T1's, OT1's or TS1's, and T5 has its map (OD #645, #777). The row understated it: T5 is 761 papers, IL2
+    lost characters too (33 of 92 papers), and 2605.10376 is a fontspec paper, no T5 witness. U stays as it is.
+
 ## Rows
 
 v0.8.2:

@@ -718,6 +718,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("t2c", "fontmap", package::t2c_fontmap::load_definitions),
   ("t3", "fontmap", package::t3_fontmap::load_definitions),
   ("t4", "fontmap", package::t4_fontmap::load_definitions),
+  ("t5", "fontmap", package::t5_fontmap::load_definitions),
   ("ts1", "fontmap", package::ts1_fontmap::load_definitions),
   ("x2", "fontmap", package::x2_fontmap::load_definitions),
   ("tu", "fontmap", package::tu_fontmap::load_definitions),
