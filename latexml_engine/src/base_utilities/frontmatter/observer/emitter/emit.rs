@@ -704,7 +704,10 @@ fn past_what_it_set(field: &Field, events: &[Event], end: usize) -> usize {
   let at = (from..tokens.len())
     .find(|&i| tokens[i].get_catcode() != Catcode::SPACE)
     .unwrap_or(tokens.len());
-  if reads_no_argument(&last, tokens.get(at)) {
+  let before_a_command = tokens
+    .get(at)
+    .is_none_or(|t| t.get_catcode() == Catcode::CS);
+  if reads_no_argument(&last, before_a_command) {
     return end;
   }
   // (a command there that reads arguments by its meaning is a call of its own, taken whole or not at all)
@@ -715,7 +718,7 @@ fn past_what_it_set(field: &Field, events: &[Event], end: usize) -> usize {
       None => return end,
     },
     Some(Catcode::LETTER | Catcode::OTHER | Catcode::CS) => at + 1,
-    Some(Catcode::BEGIN) => {
+    Some(_) if tokens[at].group_step() > 0 => {
       let mut depth = 0;
       (at..tokens.len())
         .find(|&i| {

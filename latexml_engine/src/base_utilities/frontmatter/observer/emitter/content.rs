@@ -244,15 +244,15 @@ fn tail_call(cs: &Token) -> Option<Rc<Expandable>> {
   }
 }
 
-/// Whether a call of `cs` reads no argument before `next`, by its meaning now: a parameterless macro whose expansion ends
-/// in a character, or in a command that reads none (`\newcommand{\todaysdate}{1 May 2024}`) — not where its meaning does
-/// not tell (a primitive, an expansion computed by code). Caveat: a body ending in a character can still read on, an
+/// Whether a call of `cs` reads no argument, by its meaning now: a parameterless macro whose expansion ends in a
+/// character, or in a command that reads none (`\newcommand{\todaysdate}{1 May 2024}`) — not where its meaning does not
+/// tell (a primitive, an expansion computed by code). Caveat: a body ending in a character can still read on, an
 /// unfinished number or assignment (`\def\x{\kern 2}`, `\def\x{\count0=}`). A body ending in a group may read on through
-/// it, a letter or a group, no command (T5's `\horn` ends in `{\csname\cf@encoding\string\horn\endcsname}`: 1905.00819).
-pub(super) fn reads_no_argument(cs: &Token, next: Option<&Token>) -> bool {
+/// it, a letter or a group, none `before_a_command` (T5's `\horn`, `{\csname\cf@encoding\string\horn\endcsname}`: 1905.00819).
+pub(super) fn reads_no_argument(cs: &Token, before_a_command: bool) -> bool {
   match tail(cs) {
     Tail::Nothing => true,
-    Tail::Group => next.is_none_or(|t| t.get_catcode() == Catcode::CS),
+    Tail::Group => before_a_command,
     Tail::Call(_) | Tail::Unknown => false,
   }
 }
@@ -278,7 +278,7 @@ fn tail(cs: &Token) -> Tail {
     match meaning.get_expansion() {
       Some(ExpansionBody::Tokens(body)) if parameterless => match body.unlist_ref().last() {
         Some(last) if last.get_catcode() == Catcode::CS => called = *last,
-        Some(last) if last.get_catcode() == Catcode::END => return Tail::Group,
+        Some(last) if last.group_step() < 0 => return Tail::Group,
         _ => return Tail::Nothing,
       },
       _ => return Tail::Call(meaning),
