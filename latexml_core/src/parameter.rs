@@ -601,7 +601,7 @@ impl Parameter {
   pub fn digest(
     &self,
     mut value_arg: ArgWrap,
-    _fordefn: Option<&Constructor>,
+    fordefn: Option<&Constructor>,
   ) -> Result<Option<Digested>> {
     // Perl Parameter.pm lines 122,139-141: capture MODE, check after digest
     let mode = lookup_mode();
@@ -625,8 +625,11 @@ impl Parameter {
           });
       } else if value_arg.is_tokens() {
         if let Some(value) = value_arg.owned_tokens() {
-          let neutralized = gullet::reading_from_mouth(Mouth::default(), move || {
-            gullet::unread(value);
+          let mouths = gullet::mouth_depth();
+          let align_count = align_group_count();
+          let conditionals = if_stack_snapshot();
+          let neutralized = gullet::reading_from_mouth(Mouth::default(), || {
+            gullet::unread_slice(value.unlist_ref());
             // Each token with whether it is neutralized: the name a definition primitive reads is
             // read unexpanded and kept as it is (tex.web §1215 `get_r_token`), as are a definition's
             // parameter text and a `\def`'s body (§473), `\let`'s `=` and target (§1221) and the token
@@ -646,6 +649,10 @@ impl Parameter {
                       let kind = definition_reads_names(&token);
                       tokens.push((token, true));
                       read_definition_names(kind, &mut tokens)?;
+                      if tokens.len() > gullet::TOKEN_LIST_LIMIT {
+                        gullet::drop_input_above(mouths)?;
+                        return Ok(None);
+                      }
                     },
                     None => break,
                   },
@@ -653,14 +660,36 @@ impl Parameter {
                 },
               }
             }
-            Ok(Tokens::new(
+            Ok(Some(Tokens::new(
               tokens
                 .into_iter()
                 .map(|(t, neutralize)| if neutralize { t.neutralize(&[]) } else { t })
                 .collect(),
-            ))
+            )))
           })?;
-          value_arg = ArgWrap::Tokens(neutralized);
+          value_arg = ArgWrap::Tokens(match neutralized {
+            Some(tokens) => tokens,
+            None => {
+              // The expansion does not end (its `\def`s and `\let`s are collected, not run, so LaTeX's `\@for` never
+              // meets its `\@nnil`): the argument stays as written (OXIDIZED_DESIGN_DIVERGENCES #1517).
+              // Witnesses 1312.3197, 1904.10270, 2209.13209, 1904.06350.
+              set_align_group_count(align_count);
+              restore_if_stack(conditionals);
+              // (the name the document calls it by; a robust command's own ends in a space)
+              let command = fordefn.map_or_else(
+                || self.stringify(),
+                |defn| defn.get_cs_or_alias().to_string(),
+              );
+              let command = command.trim_end();
+              Error!(
+                "recursion",
+                command,
+                s!("The argument of {command} expands without end; it is read unexpanded"),
+                s!("stopped at {} tokens", gullet::TOKEN_LIST_LIMIT)
+              );
+              value.neutralize(&[])
+            },
+          });
         } else {
           value_arg = ArgWrap::default();
         }

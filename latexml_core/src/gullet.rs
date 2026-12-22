@@ -755,6 +755,41 @@ pub fn renew_spent_token_budget() -> bool {
   spent
 }
 
+/// The most tokens one token list holds: the default pushback limit, and the bound of a list collected while it is
+/// expanded ([`check_token_list`], `Parameter::digest`). TeX's own memory holds as many (texmf.cnf `main_memory`).
+pub const TOKEN_LIST_LIMIT: usize = 5_000_000;
+
+/// A list `len` tokens long, collected while its input is expanded: past [`TOKEN_LIST_LIMIT`] the expansion does not
+/// end, where TeX stops too ("TeX capacity exceeded", tex.web §120). The other limits miss such a loop when its
+/// pushback stays short and its period is longer than the cycle guard's.
+#[inline]
+pub fn check_token_list(len: usize) -> Result<()> {
+  if len > TOKEN_LIST_LIMIT {
+    return token_list_limit_fatal();
+  }
+  Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn token_list_limit_fatal() -> Result<()> {
+  let msg = s!("Token list limit of {TOKEN_LIST_LIMIT} exceeded, infinite loop?");
+  Fatal!(Timeout, Recursion, msg);
+}
+
+/// Drop what is left of the input opened over the first `mouths` mouths: the mouths above the one a
+/// [`reading_from_mouth`] opened there closed, and that one's pushback emptied.
+pub fn drop_input_above(mouths: usize) -> Result<()> {
+  while mouth_depth() > mouths + 1 {
+    close_mouth(true)?;
+  }
+  if let Some(ref mut runtime) = gullet_mut!().runtime {
+    runtime.pushback.clear();
+    runtime.watch.note_len(0);
+  }
+  Ok(())
+}
+
 /// Set the pushback limit (maximum pushback stack size before fatal error).
 pub fn set_pushback_limit(limit: Option<usize>) { gullet_mut!().pushback_limit = limit; }
 
@@ -1217,6 +1252,9 @@ pub fn retract_scanned_braces(tokens: &[Token]) {
 /// for expansion output use [`unread_expansion`] (tex.web `begin_token_list`
 /// flavor, which adjusts nothing).
 pub fn unread_vec(tokens: Vec<Token>) { unread_iter(tokens.into_iter()) }
+
+/// [`unread_vec`] of tokens the caller keeps.
+pub fn unread_slice(tokens: &[Token]) { unread_iter(tokens.iter().copied()) }
 
 /// [`unread_vec`] of the tokens `tokens` yields (a drain of a buffer kept for reuse).
 fn unread_iter(tokens: impl DoubleEndedIterator<Item = Token> + ExactSizeIterator) {
@@ -3575,6 +3613,7 @@ pub fn read_balanced_with_close(
                 && (!defn.is_protected() || expansion_level == Full)
                 && (expansion_level == Full || !optional_arg_protected(&defn))
               {
+                check_token_list(tokens.len())?; // (here alone: a loop comes back to an expansion)
                 let _token_guard = local_current_token_guard(token);
                 // A closure that expands its argument (`Expand!`, `\lx@ifundefined`) recurses into this read, past
                 // `read_x_token`'s depth count: count it too, so `\def\x{\@ifundefined{\x}{}{}}` ends in the
@@ -4034,6 +4073,7 @@ pub fn read_x_until(until: &Token) -> Result<Tokens> {
 pub fn read_x_until_any(untils: &[Token]) -> Result<(Tokens, Option<Token>)> {
   let mut tokens: Vec<Token> = Vec::new();
   while let Some(token) = read_x_token(Some(false), false, None)? {
+    check_token_list(tokens.len())?;
     if untils.contains(&token) {
       return Ok((Tokens::new(tokens), Some(token)));
     } else if token.get_catcode() == Catcode::BEGIN {

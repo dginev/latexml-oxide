@@ -1527,6 +1527,7 @@ LoadDefinitions!({
       tokens.push(open);
       let mut depth = 1usize;
       while let Some(token) = read_x_token(Some(false), false, None)? {
+        check_token_list(tokens.len())?;
         match token.get_catcode() {
           BEGIN => depth += 1,
           END => {
@@ -1550,6 +1551,7 @@ LoadDefinitions!({
         break
       }
       tokens.push(token);
+      check_token_list(tokens.len())?;
       next = read_x_token(Some(false), false, Some(true))?;
     }
     // Strip outer "" ???
