@@ -140,14 +140,16 @@ fn epsf_set_size(bb: &str, candidates: &str) -> Result<Digested> {
     .unwrap_or((72.0, 72.0, 540.0, 720.0));
   Digest!(TokenizeInternal!(TeXString::assembled(s!(
     "\\epsfrsize={ury}\\pspoints\\advance\\epsfrsize by -{lly}\\pspoints\\epsftsize={urx}\\pspoints\\advance\\epsftsize by \
-     -{llx}\\pspoints\\epsfxsize=\\epsfsize{{\\epsftsize}}{{\\epsfrsize}}{HOOK_ZERO_TEST}"
+     -{llx}\\pspoints\\epsfxsize=\\epsfsize{{\\epsftsize}}{{\\epsfrsize}}{HOOK_SIZE_TESTS}\\else\\ifnum\\epsfysize=0 \
+     \\epsfysize=0pt \\fi\\fi"
   ))))
 }
 
-/// The test after `\epsfxsize=\epsfsize…` (epsf.tex:523, epsfig.sty:73). A hook that ends in a length (`{10cm}`) has it
-/// expanded before the assignment (tex.web §448, the optional space), on the old 0, so the graphic keeps its natural
-/// size; `{10cm }`, `{0.5#1}` do not.
-pub(crate) const HOOK_ZERO_TEST: &str = "\\ifnum\\epsfxsize=0 \\epsfxsize=0pt \\fi";
+/// The tests after `\epsfxsize=\epsfsize…` (epsf.tex:523-524, epsfig.sty:73-74), 0 for a size post derives. A hook that
+/// ends in a length (`{10cm}`, `{0pt\epsfysize=2cm}`) has them expanded before its last assignment (tex.web §448, the
+/// optional space). Left open: only epsf's `\else` starts with a test (epsf.tex:554), epsfig's (:84) with a register.
+pub(crate) const HOOK_SIZE_TESTS: &str = "\\ifnum\\epsfxsize=0 \\ifnum\\epsfysize=0 \
+   \\epsfxsize=0pt \\epsfysize=0pt \\else\\epsfxsize=0pt \\fi";
 
 /// The property of an `\epsfbox` that `\epsfxsize` or `\epsfysize` sized, as they were once the hook had run.
 const EPSF_SIZED: &str = "epsf_sized";

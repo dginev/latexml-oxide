@@ -1,13 +1,16 @@
 % witness: minimal (review of EPSFSIZEHOOK round 0, probes f1, a1 and b4)
 % oracle:  tex (TL 2025) 0 errors; "A Residue B" with the graphic before the B, 50.19pt wide; then "469.74957pt": a file
 %          with a %%HiResBoundingBox alone has the default box 72 72 540 720 (468bp);
-%          then 100.37pt (natural) for the hook `{10cm}`, 284.53pt for `{10cm }`
-% engines: rust MAIN1425 = 1 error (`\sz` undefined), no text; round 0 = "A B", "100.8757pt", 284.5pt twice; Perl never calls the hook
+%          then 100.37pt (natural) for the hook `{10cm}`, 284.53pt for `{10cm }`; 30.11 x 15.06pt for
+%          `{0.3#1\epsfysize=2cm}`
+% engines: rust MAIN1425 = 1 error (`\sz` undefined), no text; round 0 = "A B", "100.8757pt", 284.5pt twice;
+%          round 1 = height=56.9pt on the last; Perl never calls the hook
 % mechanism: epsf.tex `\epsfsetsize` (:522) runs the hook in the running text, before `\epsfsetgraph`; `\epsfaux` (:621)
 %          compares with `%%BoundingBox` alone, and :295-298 set the default. Looking for the space
-%          after `10cm` expands the `\ifnum \epsfxsize = 0` of :523 before the assignment, on the old 0
-% expect:  0 errors, 0 warnings; the texts above; widths 50.2pt, 234.9pt, none, 284.5pt
-% status:  RED (MAIN1425, EPSFSIZEHOOK round 0) -> GREEN (round 1)
+%          after `10cm` expands the `\ifnum \epsfxsize = 0` of :523 before the assignment, on the old 0;
+%          the one after `2cm` expands the `\ifnum \epsfysize = 0` of :554 (epsfig.sty has none there: 56.91pt high)
+% expect:  0 errors, 0 warnings; the texts above; widths 50.2pt, 234.9pt, none, 284.5pt, 30.1pt; no height
+% status:  RED (MAIN1425, EPSFSIZEHOOK round 0) -> GREEN (round 1; the last graphic round 2)
 % guard:   `perfect_kernel_batchepsfsizehook::epsfbox_hook_text_and_default_box` (its two .eps beside it)
 \input epsf
 \def\epsfsize#1#2{0.5#1 Residue}
@@ -21,4 +24,7 @@ D \epsfbox{epsfsize_hook.eps}
 
 \def\epsfsize#1#2{10cm }
 E \epsfbox{epsfsize_hook.eps}
+
+\def\epsfsize#1#2{0.3#1\epsfysize=2cm}
+F \epsfbox{epsfsize_hook.eps}
 \bye
