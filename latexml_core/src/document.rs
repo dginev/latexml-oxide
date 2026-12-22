@@ -1,5 +1,6 @@
 pub mod helpers;
 pub mod id_index;
+mod node_box_removal;
 pub mod resource;
 pub mod tag;
 
@@ -143,7 +144,9 @@ pub struct Document {
   context:                       Option<XPath>,
   pub node:                      Node,
   pub node_boxes:                HashMap<usize, Digested>, // used to be _box attribute
-  pub node_fonts:                HashMap<u64, Font>,       // used to be _font attribute
+  /// How often each box is in a node's long box list, for [`Document::remove_node_box`].
+  node_box_tallies:              node_box_removal::NodeBoxTallies,
+  pub node_fonts:                HashMap<u64, Font>, // used to be _font attribute
   pub idstore:                   HashMap<String, Node>,
   /// While `prune_xmduals` runs: the elements carrying each `idref` value, so a collapsed dual's references are renamed
   /// without a whole-document `//*[@idref=…]` per dual (#802); `remove_node` and `merge_attributes` keep it current.
@@ -767,6 +770,7 @@ impl Document {
       document,
       node,
       node_boxes: HashMap::default(),
+      node_box_tallies: Default::default(),
       node_fonts,
       idstore: HashMap::default(),
       idref_index: None,
@@ -4096,43 +4100,6 @@ impl Document {
             }
           } else {
             let list = node_box_list(vec![orig, thisbox.clone()], mode);
-            self.node_boxes.insert(key, list);
-          }
-        }
-      }
-      match node.get_parent() {
-        Some(parent) if is_autoopened_element(&parent) => node = parent,
-        _ => break,
-      }
-    }
-  }
-
-  /// Perl `removeNodeBox` (Core/Document.pm:1704-1723): `thisbox`, the box of
-  /// a node being removed from `node`, leaves the box of `node` and of each
-  /// auto-opened ancestor in turn — the whole box if it is `thisbox`, else
-  /// `thisbox` is dropped from its `unlist` (one level: a box nested deeper
-  /// is not seen, as Perl notes).
-  fn remove_node_box(&mut self, node: &Node, thisbox: &Digested) {
-    let mut node = node.clone();
-    loop {
-      let key = node.to_hashable();
-      if let Some(orig) = self.node_boxes.get(&key).cloned() {
-        if same_box(&orig, thisbox) {
-          self.node_boxes.remove(&key);
-        } else {
-          let members = unlist(&orig);
-          if members.iter().any(|b| same_box(b, thisbox)) {
-            let mode = box_mode(&orig);
-            let rest: Vec<Digested> = members
-              .into_iter()
-              .filter(|b| !same_box(b, thisbox))
-              .collect();
-            // Perl `List(@rest, mode => $mode)`: one box of that mode is itself.
-            let list = if rest.len() == 1 && mode.is_none_or(|m| box_mode(&rest[0]) == Some(m)) {
-              rest.into_iter().next().unwrap()
-            } else {
-              node_box_list(rest, mode)
-            };
             self.node_boxes.insert(key, list);
           }
         }
