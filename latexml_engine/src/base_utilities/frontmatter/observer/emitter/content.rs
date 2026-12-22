@@ -240,21 +240,29 @@ pub(super) fn arguments_end(tokens: &[Token], at: usize, tail: bool) -> Option<O
 fn tail_call(cs: &Token) -> Option<Rc<Expandable>> {
   match tail(cs) {
     Tail::Call(meaning) => Some(meaning),
-    Tail::Nothing | Tail::Unknown => None,
+    Tail::Nothing | Tail::Group | Tail::Unknown => None,
   }
 }
 
-/// Whether a call of `cs` reads no argument, by its meaning now: a parameterless macro whose expansion ends in a
-/// character, or in a command that reads none (`\newcommand{\todaysdate}{1 May 2024}`) — not where its meaning does not
-/// tell (a primitive, an expansion computed by code). Caveat: a body ending in a character can still read on, an
-/// unfinished number or assignment (`\def\x{\kern 2}`, `\def\x{\count0=}`).
-pub(super) fn reads_no_argument(cs: &Token) -> bool { matches!(tail(cs), Tail::Nothing) }
+/// Whether a call of `cs` reads no argument before `next`, by its meaning now: a parameterless macro whose expansion ends
+/// in a character, or in a command that reads none (`\newcommand{\todaysdate}{1 May 2024}`) — not where its meaning does
+/// not tell (a primitive, an expansion computed by code). Caveat: a body ending in a character can still read on, an
+/// unfinished number or assignment (`\def\x{\kern 2}`, `\def\x{\count0=}`). A body ending in a group may read on through
+/// it, a letter or a group, no command (T5's `\horn` ends in `{\csname\cf@encoding\string\horn\endcsname}`: 1905.00819).
+pub(super) fn reads_no_argument(cs: &Token, next: Option<&Token>) -> bool {
+  match tail(cs) {
+    Tail::Nothing => true,
+    Tail::Group => next.is_none_or(|t| t.get_catcode() == Catcode::CS),
+    Tail::Call(_) | Tail::Unknown => false,
+  }
+}
 
 /// Where a call's reading ends, by [`tail_call`]'s walk: the macro whose parameters it reads, a parameterless expansion
-/// ending in no command (it reads nothing), or a meaning that does not tell.
+/// ending in no command (it reads nothing) or in a group (its last command may read on), or a meaning that does not tell.
 enum Tail {
   Call(Rc<Expandable>),
   Nothing,
+  Group,
   Unknown,
 }
 
@@ -270,6 +278,7 @@ fn tail(cs: &Token) -> Tail {
     match meaning.get_expansion() {
       Some(ExpansionBody::Tokens(body)) if parameterless => match body.unlist_ref().last() {
         Some(last) if last.get_catcode() == Catcode::CS => called = *last,
+        Some(last) if last.get_catcode() == Catcode::END => return Tail::Group,
         _ => return Tail::Nothing,
       },
       _ => return Tail::Call(meaning),
