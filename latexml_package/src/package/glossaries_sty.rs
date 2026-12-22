@@ -189,7 +189,8 @@ LoadDefinitions!({
   // formula (`$\glsadd{x}a+b$` parsed as "[] * a + b").
   // glossaries-extra replaces `\glsadd` with one that calls its `\@glsadd`
   // (glossaries-extra.sty:3571-3604), as do `\glsaddeach` and `\glsstartrange`
-  // (:3605, :3617), so the wrap moves to `\@glsadd` once it loads, and the
+  // (:3605, :3617), so the wrap moves to `\@glsadd` once it loads (v1.48, TeX Live 2022, has no `\@glsadd` and its
+  // `\glsaddeach` calls `\glsadd`, :2690-2723: `\glsadd` is wrapped again), and the
   // `\@gls@link` wrap is re-applied (above). OXIDIZED_DESIGN_DIVERGENCES #320.
   Let!("\\lx@orig@glossaries@glsadd", "\\glsadd");
   DefMacro!("\\glsadd[]{}",
@@ -201,8 +202,13 @@ LoadDefinitions!({
   \else\lx@glossaries@glsadd{\csname glo@#1@type\endcsname}{#1}\fi}%
 \def\lx@glossaries@xtr@glsadd#1#2{\ifglsentryexists{#2}{\lx@glossaries@glsadd@ref{#2}}{}%
   \lx@orig@glossaries@@glsadd{#1}{#2}}%
+\let\lx@glossaries@wrap@glsadd\glsadd
 \AddToHook{package/glossaries-extra/after}{%
-  \let\lx@orig@glossaries@@glsadd\@glsadd\let\@glsadd\lx@glossaries@xtr@glsadd
+  \ifdefined\@glsadd
+    \let\lx@orig@glossaries@@glsadd\@glsadd\let\@glsadd\lx@glossaries@xtr@glsadd
+  \else
+    \let\lx@orig@glossaries@glsadd\glsadd\let\glsadd\lx@glossaries@wrap@glsadd
+  \fi
   \let\lx@orig@glossaries@gls@link\@gls@link\let\@gls@link\lx@glossaries@wrap@gls@link}");
   // The location-only reference. Digested in math (a `\gls` or `\glsadd` in a
   // formula), it goes where a `^` float puts an element: the nearest enclosing

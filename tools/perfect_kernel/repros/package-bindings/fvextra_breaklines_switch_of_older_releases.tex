@@ -1,0 +1,21 @@
+% witness: TeX Live 2022 suite; fvextra.sty 2019/02/04 :1590, :1873
+% oracle:  pdflatex 2022-2025 0 `!`: the lines
+% engines: rust (MAIN1464) on TeX Live 2022: `\ifFV@breaklines` undefined, and `\FV@TmpLine` under `breakanywhere`; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 19)
+% requires: fvextra.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `ltx_break`
+% row:     has `ab-cd`
+% row:     has `ef-gh`
+\documentclass{article}
+\usepackage{fvextra}
+\begin{document}
+\begin{Verbatim}[frame=single,breaklines]
+ab-cd
+\end{Verbatim}
+\begin{Verbatim}[breaklines,breakanywhere]
+ef-gh
+\end{Verbatim}
+\end{document}

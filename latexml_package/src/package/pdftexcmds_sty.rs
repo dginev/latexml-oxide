@@ -1,11 +1,15 @@
 //! pdftexcmds.sty — pdfTeX utility commands
 //! Perl: pdftexcmds.sty.ltxml
-//! Everything is in pdfTeX.pool already; just require iftex.
+//! Everything is in pdfTeX.pool already; just require what the package does.
 use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  // pdftexcmds.sty:184-186. Perl's binding loads iftex alone, so `\@PackageWarningNoLine` and `\ltx@ifundefined` stay
+  // undefined (KNOWN_PERL_ERRORS #1550).
+  RequirePackage!("infwarerr");
   RequirePackage!("iftex");
+  RequirePackage!("ltxcmds");
   // Real pdftexcmds.sty on a pdfTeX engine simply `\let`s each `\pdf@…`
   // wrapper to the engine primitive (pdftexcmds.sty: "\let\pdf@strcmp
   // \pdfstrcmp" etc.). Delegate the same way — the primitives in

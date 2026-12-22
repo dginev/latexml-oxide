@@ -9,14 +9,21 @@
 //! lines; SHARED, pdflatex clean). The `\@iiiminipage`/`\@iiiparbox` rewrites
 //! that call the sockets are PDF-structure only and stay with our minipage.
 //! The LaTeX 2026-11-01 kernel declares the four itself (latex.ltx:22533-22536) and the module
-//! no longer does: each is declared here only where the kernel has not.
+//! no longer does: each is declared here only where the kernel has not. The LaTeX 2023-11-01 release (TeX Live 2024)
+//! spells the declaration `\NewSocket{tagsupport/…}` (latex-lab-testphase-minipage.sty:46-49); older kernels have no
+//! sockets.
 //! Guard: `perfect_kernel_batch56::testphase_tagging_sockets_and_block_templates_are_declared`.
 use crate::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  RawTeX!(r"\IfSocketExistsF{tagsupport/minipage/before}{\NewTaggingSocket{minipage/before}{0}}
+  if is_defined("\\NewTaggingSocket") && is_defined("\\IfSocketExistsF") {
+    RawTeX!(r"\IfSocketExistsF{tagsupport/minipage/before}{\NewTaggingSocket{minipage/before}{0}}
 \IfSocketExistsF{tagsupport/minipage/after}{\NewTaggingSocket{minipage/after}{0}}
 \IfSocketExistsF{tagsupport/parbox/before}{\NewTaggingSocket{parbox/before}{0}}
 \IfSocketExistsF{tagsupport/parbox/after}{\NewTaggingSocket{parbox/after}{0}}");
+  } else if is_defined("\\NewSocket") {
+    RawTeX!(r"\NewSocket{tagsupport/minipage/before}{0}\NewSocket{tagsupport/minipage/after}{0}
+\NewSocket{tagsupport/parbox/before}{0}\NewSocket{tagsupport/parbox/after}{0}");
+  }
 });

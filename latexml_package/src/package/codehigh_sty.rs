@@ -24,11 +24,20 @@
 use crate::prelude::*;
 
 LoadDefinitions!({
+  // codehigh 2022D tests `\ifluatex` (:24), which reaches it through catchfile's etexcmds (catchfile.sty, bound here).
+  RequirePackage!("iftex");
   InputDefinitions!("codehigh", noltxml => true, extension => Some(Cow::Borrowed("sty")));
+  // The module prefix is `__cdhh` in TeX Live 2025 (codehigh 2025C), `__codehigh` in 2022-2024 (2022D, 2023A).
   RawTeX!(
     r"\ExplSyntaxOn
-\cs_set_protected:Npn \__cdhh_parse_code_luatex:nN #1 #2 { \__cdhh_typeset_text:nN {0} #2 }
-\cs_set_protected:Npn \__cdhh_parse_code_normal:nN #1 #2 { \__cdhh_typeset_text:nN {0} #2 }
+\tl_map_inline:nn { {cdhh} {codehigh} }
+  {
+    \cs_if_exist:cT { __#1_typeset_text:nN }
+      {
+        \cs_set_protected:cpn { __#1_parse_code_luatex:nN } ##1 ##2 { \use:c { __#1_typeset_text:nN } {0} ##2 }
+        \cs_set_protected:cpn { __#1_parse_code_normal:nN } ##1 ##2 { \use:c { __#1_typeset_text:nN } {0} ##2 }
+      }
+  }
 \ExplSyntaxOff"
   );
 });

@@ -1,13 +1,19 @@
 use crate::prelude::*;
 
+/// The active `_`: underscore.sty:12-23, with the literal character inside a `\csname` or a file name
+/// (underscore-ltx.sty:38-51, the kernel's first aid since the 2023-11-01 release), whose expansion here leaves
+/// `\protect` alone where TeX makes it `\string` (latex.ltx `\set@curr@file`). `\lowercase` turns `~` into `_`.
+pub const ACTIVE_UNDERSCORE: &str = r"\begingroup\lccode`\~=`\_\lowercase{\endgroup
+\protected\gdef~{\ifincsname\string~\else\ifx\protect\@typeset@protect\ifmmode\sb\else\BreakableUnderscore\fi\else\ifx\protect\@unexpandable@protect\noexpand~\else\protect~\fi\fi\fi}%
+\global\let\ActiveUnderscore=~}";
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: underscore.sty.ltxml
-  // Don't really need to change \_, but do need to make _ work in text!
-  // The kernel's first aid replaces this right after the package loads
-  // (latex2e-first-aid-for-external-files.ltx:176-177 → the underscore-ltx
-  // binding in latexml_contrib).
-  DefMacro!(T_ACTIVE!('_'), None, "\\ifmmode\\sb\\else\\textunderscore\\fi");
+  // Don't really need to change \_, but do need to make _ work in text! Perl's `_` is
+  // `\ifmmode\sb\else\textunderscore\fi`, which a file name kept as text: `\input{logic_T}` was not found where no
+  // first aid replaces it (TeX Live 2022, 2023; KNOWN_PERL_ERRORS #249).
+  raw_tex(ACTIVE_UNDERSCORE)?;
   // underscore.sty L38: the public breakable text underscore. Perl's binding
   // omits it, but raw third-party code calls it DIRECTLY — l3doc.cls L694
   // rewrites active `_` into `\BreakableUnderscore` calls, so every

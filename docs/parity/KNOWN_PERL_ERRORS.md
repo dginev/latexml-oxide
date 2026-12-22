@@ -7602,8 +7602,9 @@ literal `_` inside a `\csname` (underscore-ltx.sty:38-51). `\input` expands its 
 `sections/logic\textunderscoreT`: missing file (arXiv 2606.31852, whose `\usepackage{underscore}` sits
 in `\ifpdf`). **Rust (FIXED, batch 56ij):** an `underscore-ltx` binding (latexml_contrib) carries the
 first-aid `_`. The kernel's own `file/underscore.sty/after` hook loads it: the format dump holds that
-hook, since it is made from raw latex.ltx, first-aid file included; the degraded no-dump branch has no
-hook and keeps Perl's `_`. `\input`, `\include`, `\IfFileExists` and `\InputIfFileExists` expand
+hook, since it is made from raw latex.ltx, first-aid file included. TeX Live 2022 and 2023 ship no such first aid and
+the degraded no-dump branch has no hook: the underscore binding defines the same `_` itself (batch OLDTLBIND, guard
+repro `package-bindings/underscore_in_an_input_file_name`). `\input`, `\include`, `\IfFileExists` and `\InputIfFileExists` expand
 the name with `\ifincsname` true (`gullet::expand_as_csname_text`). Guard
 `class_census::underscore_first_aid_file_name`.
 

@@ -1,0 +1,16 @@
+% witness: TeX Live 2023 and 2024 suites (perfect_kernel_batch54::documentmetadata_loads_tagpdf and 8 more)
+% oracle:  pdflatex 2023-2025 0 `!`: "Text" and the list (2022 has no `\DocumentMetadata`)
+% engines: rust (MAIN1464) on TeX Live 2023: 3 errors (`\prop_gput:Nne`, `\IfSocketExistsF`, `\NewTaggingSocket`), on 2024: 56; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 11)
+% requires: documentmetadata-support.ltx
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text</p>`
+% row:     count 1 `<item `
+\DocumentMetadata{lang=en}
+\documentclass{article}
+\begin{document}
+Text
+\begin{itemize}\item A\end{itemize}
+\end{document}

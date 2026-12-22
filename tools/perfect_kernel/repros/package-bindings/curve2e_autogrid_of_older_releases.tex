@@ -1,0 +1,16 @@
+% witness: TeX Live 2023 suite; curve2e.sty 2023 :257-275
+% oracle:  pdflatex 2022-2025 0 `!`: a grid
+% engines: rust (MAIN1464) on TeX Live 2022-2024: `\pict@llcorner` and 5 more errors, no grid; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 17)
+% requires: curve2e.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<line `
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{curve2e}
+\begin{document}
+\begin{picture}(40,40)\AutoGrid\end{picture}
+\end{document}

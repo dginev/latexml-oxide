@@ -6,6 +6,8 @@
 //! support requires porting the complete Perl binding.
 use crate::prelude::*;
 
+mod compat;
+
 // ---------------------------------------------------------------------------
 // beamerbasecolor.sty color model (Perl beamer.cls.ltxml L1051: a TODO stub).
 // `\setbeamercolor{name}{fg=…,bg=…,parent=…,use=…}` stores the palette and
@@ -954,6 +956,7 @@ LoadDefinitions!({
 \def\beamertemplatetransparentcoveredhigh{\setbeamercovered{transparent=5}}
 \def\beamertemplatetransparentcoveredhighest{\setbeamercovered{transparent=2}}"
   );
+  compat::define_template_setters()?;
   RawTeX!(
     r"\def\beamer@calltheme#1#2#3{\def\beamer@themelist{#2}\@for\beamer@themename:=\beamer@themelist\do{\usepackage[{#1}]{#3\beamer@themename}}}
 \newcommand*\usetheme[2][]{\beamer@calltheme{#1}{#2}{beamertheme}}

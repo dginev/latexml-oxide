@@ -85,7 +85,13 @@ LoadDefinitions!({
   // breaklines hook natively), same spirit as the frame remap (#525 / OXIDIZED_DESIGN
   // #111). Only the framed case is marked — a frameless breaklines verbatim has no
   // single wrapper to hang the class on; that is a follow-up.
-  RawTeX!(r"\def\lx@fv@breakclass{\ifFV@breaklines 1\fi}");
+  // fvextra before v1.5 (TeX Live 2022: v1.4) names the switch `\ifFV@BreakLines` (fvextra.sty 2019/02/04 :1590), and
+  // its scanner, relaxed above, ends in a line it built (`\FV@EndBreak`, :1873), used without a test of its start.
+  if is_defined("\\ifFV@breaklines") {
+    RawTeX!(r"\def\lx@fv@breakclass{\ifFV@breaklines 1\fi}");
+  } else {
+    RawTeX!(r"\def\lx@fv@breakclass{\ifFV@BreakLines 1\fi}\let\FV@EndBreak\relax");
+  }
 
   // fvextra.sty:512-519 discards, with an Error, the text `\FVExtraReadOArgBeforeVEnv` reads after a verbatim
   // environment's optional argument, to the line's end (a `\newminted` environment, minted.sty:1855-1857). After a

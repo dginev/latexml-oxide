@@ -1,0 +1,15 @@
+% witness: TeX Live 2022 suite; scrartcl.cls 2022 :924, auxhook.sty:44-50
+% oracle:  pdflatex 2022-2025 0 `!`
+% engines: rust (MAIN1464) on TeX Live 2022: `\@beginmainauxhook` undefined, KOMA's warning; green on TeX Live 2025 before too: the guard is for the weekly run on older TeX Lives
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1464) -> GREEN (OLDTLBIND item 19)
+% requires: scrartcl.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text.</p>`
+% row:     lacks `<ERROR`
+\documentclass{scrartcl}
+\usepackage{hyperref}
+\begin{document}
+Text.
+\end{document}
