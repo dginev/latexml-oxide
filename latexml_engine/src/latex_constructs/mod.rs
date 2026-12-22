@@ -10668,6 +10668,8 @@ fn tabbing_bindings() -> Result<()> {
   assign_alignment(alignment, None);
   clear_alignment_row_hooks();
 
+  // Each line is an `\hbox` (latex.ltx:16455; `\@@tabbing` marks its mode).
+  let_i(&T_MATH!(), &T_CS!("\\lx@dollar@in@hbox@line"), None);
   // Rebind control characters within tabbing
   // Perl: Let("\\=", '\@tabbing@tabset') etc.
   // latex.ltx:10005 `\@tabacckludge#1` = `\@changed@cmd\csname\string#1

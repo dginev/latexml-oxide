@@ -1,6 +1,7 @@
 % witness: egpeirce/egpeirce-doc egpeirce-doc.tex:1831 (\nicefrac{1}{2$^{\textrm{16}}$})
 % oracle: pdflatex (clean — real nicefrac.sty wraps the denominator in \mbox); engines: pdflatex
-% expect:  2 errors (benign "Attempt to end mode math", matching Perl LaTeXML & s43), NO malformed leak,
+% expect:  0 errors since FATTEXTMATH (the part is an \mbox; the guard takes `$\overline{{2$^{x}$}}$` instead). Until
+%   then 2 errors (benign "Attempt to end mode math", matching Perl LaTeXML & s43), NO malformed leak,
 %   exactly one well-nested <ltx:Math> (fraction), no <ltx:Math> child of <ltx:document>
 % status:  RED (b56t/batch56o, 3 malformed Math leak) -> GREEN (56q, 2 benign "Attempt to end mode math", no
 %          malformed; one <Math> fraction inside <p>X … Y</p>; guard deferred_math_end_never_escapes_the_math_frame)

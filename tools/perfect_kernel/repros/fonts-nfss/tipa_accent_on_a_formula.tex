@@ -1,0 +1,16 @@
+% witness: none (text sibling of 1108.1912, whose accent stands in a formula)
+% oracle:  pdflatex 0 `!`; x with the arc, x with the bridge
+% engines: rust base (678b6fb807e) 0 errors, the mark beside the letter
+% mechanism: tex_character.rs `accent_on_formula`, as for the kernel's accents (t3enc.def:268-294)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% requires: tipa.sty
+% row: errors 0
+% row: has `text="x̑"`
+% row: has `text="x̪"`
+% row: has `text="arch@(P _ 1)"`
+% row: count 2 `role="UNKNOWN">x`
+\documentclass{article}
+\usepackage{tipa}
+\begin{document}
+A \textroundcap{$x$} and \textsubbridge{$x$} and \textroundcap{$P_1$} B.
+\end{document}

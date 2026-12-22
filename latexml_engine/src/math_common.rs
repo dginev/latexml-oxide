@@ -6,7 +6,7 @@
 //
 // In Perl, this is loaded by plain_constructs.pool.ltxml which is loaded
 // by latex_constructs.pool.ltxml. These definitions are always available.
-use crate::prelude::*;
+use crate::{prelude::*, text_box_args::holds_formula};
 
 /// DEP-17d helper for the dominant 3-arg `DefMath!("\\cs", None, "char"…)`
 /// shape (195+ entries here). `paramlist = None` matches the macro's
@@ -1025,10 +1025,10 @@ LoadDefinitions!({
   // `\underline` (math_common.pool.ltxml:541), where the inner `$` toggled out of math. In math an argument without a
   // `$` of its own keeps that reading, an underlined formula: boxed it would only change font, to an upright text "x"
   // in place of the variable (semantic markup before the PDF's look, the 2026-10-06 priority order); one with its
-  // own `$…$` is boxed, as latex.ltx does. (`\setbox\tw@\hbox`: `\sbox` up to its color group.)
+  // own `$…$`, spelled or behind a macro (`\underbar{\math{\phi}}`, 1103.0995), is boxed, as latex.ltx does.
+  // (`\setbox\tw@\hbox`: `\sbox` up to its color group.)
   DefMacro!("\\underbar{}", sub[(arg)] {
-    let own_formula = arg.unlist_ref().iter().any(|t| t.get_catcode() == Catcode::MATH);
-    let form = if lookup_bool_sym(pin!("IN_MATH")) && !own_formula {
+    let form = if lookup_bool_sym(pin!("IN_MATH")) && !holds_formula(&arg) {
       T_CS!("\\lx@underbar@formula")
     } else {
       T_CS!("\\lx@underbar@boxed")

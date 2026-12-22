@@ -1,0 +1,25 @@
+% witness: 2407.17820
+% oracle:  pdflatex 0 `!`; "Θ = 0 (1)", no index text in it
+% engines: rust base (678b6fb807e) 7 errors
+% mechanism: imakeidx.sty:140, :154: `\makeindex` defines `\index` anew
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% requires: imakeidx.sty
+% row: errors 0
+% row: has `text="Theta = 0"`
+% row: count 1 `<indexmark inlist="symbols"`
+% row: has `<indexphrase key=".f td"><Math mode="inline" tex="\Theta"`
+% row: has `>A B.</p>`
+% row: has `<title>Index of Symbols</title>`
+\documentclass{amsbook}
+\usepackage{imakeidx}
+\makeindex
+\let\oldindex\index
+\renewcommand*{\index}[1]{\oldindex{#1}\ignorespaces}
+\makeindex[name=symbols,title={Index of Symbols}]
+\begin{document}
+\begin{align}\label{delta}
+\Theta = 0\index[symbols]{.f td@$\Theta$}
+\end{align}
+A\index{plain} B.
+\printindex[symbols]
+\end{document}

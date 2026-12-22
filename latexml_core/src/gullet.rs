@@ -3740,6 +3740,18 @@ pub fn read_balanced_with_close(
   }
 }
 
+/// The first token a keyword is matched with: tex.web §407 `scan_keyword` skips every space before the keyword's first
+/// letter, one that comes from expansion too (`\def\x{ to 3cm}` in `\hbox\x{…}`: 1303.1731, 1310.8264, 1408.4655).
+#[inline]
+fn read_keyword_head() -> Result<Option<Token>> {
+  loop {
+    let next = read_x_token(Some(false), false, None)?;
+    if !next.as_ref().is_some_and(is_space_or_implicit_space) {
+      return Ok(next);
+    }
+  }
+}
+
 /// Match the input against a set of keywords; Similar to readMatch, but the keywords are strings,
 /// and Case and catcodes are ignored; additionally, leading spaces are skipped.
 /// AND, macros are expanded.
@@ -3751,10 +3763,17 @@ pub fn read_keyword<'k>(keywords: &[&'k str]) -> Result<Option<&'k str>> {
   skip_spaces()?;
   // One token per matched char, unread on no-match; one buffer for every keyword tried (`read_unit`'s ten).
   let mut matched = Vec::new();
+  // (a keyword tried after the first starts at the token the first one put back)
+  let mut at_head = true;
   for keyword in keywords.iter() {
     let mut ok = true;
     for expected in keyword.chars() {
-      let Some(tok) = read_x_token(Some(false), false, None)? else {
+      let next = if std::mem::take(&mut at_head) {
+        read_keyword_head()?
+      } else {
+        read_x_token(Some(false), false, None)?
+      };
+      let Some(tok) = next else {
         ok = false;
         break;
       };

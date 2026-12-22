@@ -1,0 +1,17 @@
+% witness: 1111.0266 2502.09280
+% oracle:  pdflatex 0 `!`; "A E = mc² (1) B."; the entry only in the list
+% engines: rust base (678b6fb807e) 4 errors, the entry read as math
+% mechanism: nomencl_sty.rs digests an entry as text (text_box_args.rs `digest_stored_entry`), none of it in the formula's `tex`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `tex="E=mc^{2}" text="E = m * c ^ 2"`
+% row: has `role="description">energy of <Math mode="inline" tex="m"`
+% row: has `role="name"><Math mode="inline" tex="\overline{(\cdots)}"`
+% row: has `tex="\displaystyle F=1" text="F = 1"`
+\documentclass{article}
+\usepackage{amsmath,nomencl}\makenomenclature
+\begin{document}
+\printnomenclature
+A \begin{equation} E=mc^2 \nomenclature[E]{$E$}{energy of $m$} \end{equation} B.
+\begin{align} F = 1 \nomenclature{$\overline{(\cdots)}$}{Average over $h$} \end{align}
+\end{document}

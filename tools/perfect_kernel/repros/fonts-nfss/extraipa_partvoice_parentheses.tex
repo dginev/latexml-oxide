@@ -4,7 +4,7 @@
 % engines: rust MAINDEC09c = the mark on a backslash and the box's TeX source in the text ("\̥vtop{\hbox{z}…");
 %          Perl (PR 2896) ₍z̥₎ ₍z̥ z̥₎ ₍s̬₎ ₍s̬ s̬₎
 % expect:  0 errors, 0 warnings; "₍z̥₎ ₍z̥ z̥₎ ₍s̬₎ ₍s̬ s̬₎", in `\textipa` ₍ʒ̥₎, a formula's `\partvoice{$b$}` an
-%          `\hbox` in the formula
+%          `\hbox` in the formula, the wedge on its b (FATTEXTMATH)
 % status:  RED (MAINDEC09c) -> GREEN (TIPA2896, extraipa_sty.rs)
 \documentclass{article}
 \usepackage{extraipa}

@@ -2118,6 +2118,19 @@ pub fn display_bound_vertical() -> bool {
   false
 }
 
+/// The frame value beside a vertical mode in which a binding digests a line TeX builds as an `\hbox` ([`in_hbox_line`]).
+pub const HBOX_LINE: &str = "lx@hbox@line";
+
+/// Whether the innermost mode is that of such a line: not of a box begun inside it, but of a mode-less environment's
+/// body there, which reads the line's own ([`DISPLAY_BOUND`]).
+pub fn in_hbox_line() -> bool {
+  (0..undo_depth())
+    .find(|&frame| {
+      is_value_bound("BOUND_MODE", Some(frame)) && !is_value_bound(DISPLAY_BOUND, Some(frame))
+    })
+    .is_some_and(|frame| is_value_bound(HBOX_LINE, Some(frame)))
+}
+
 /// Begin processing in `mode`; one of "text", "display-math" or "inline-math".
 /// This also begins a new level of grouping and switches to a font
 /// appropriate for the mode.

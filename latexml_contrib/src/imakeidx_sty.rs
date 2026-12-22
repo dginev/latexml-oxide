@@ -97,12 +97,17 @@ LoadDefinitions!({
     if let Some((_, title)) = pairs.iter().find(|(k, _)| k == "title") {
       assign_value(&s!("imakeidx_title:{key}"), Stored::Tokens(title.clone()), Some(Scope::Global));
     }
-    Ok(TokenizeInternal!(r"\ifdefined\@indexfile\else\csname newwrite\endcsname\@indexfile\fi"))
+    // imakeidx.sty:140, :154: each `\makeindex` defines `\index` anew, over a document's `\renewcommand` of it, whose
+    // one argument was the `[` of `\index[symbols]{…}` (2407.17820).
+    Ok(TokenizeInternal!(
+      r"\ifdefined\@indexfile\else\csname newwrite\endcsname\@indexfile\fi\let\index\lx@imakeidx@index@"
+    ))
   });
   DefMacro!(
-    "\\index",
+    "\\lx@imakeidx@index@",
     "\\@ifnextchar[{\\lx@imakeidx@index}{\\lx@imakeidx@kernel@index}"
   );
+  Let!("\\index", "\\lx@imakeidx@index@");
   DefMacro!("\\lx@imakeidx@index[]", sub[(name)] {
     Ok(match named_index(name.unwrap_or_default())? {
       Some(list) => {

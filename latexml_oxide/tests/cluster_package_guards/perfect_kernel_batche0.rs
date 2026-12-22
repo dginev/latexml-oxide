@@ -3553,7 +3553,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // rebinds by name, latex.ltx `\DeclareRobustCommand`)
   ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
-  ("latexml_engine/src/math_common.rs", 11),
+  ("latexml_engine/src/math_common.rs", 10),
   ("latexml_engine/src/pdftex.rs", 3),
   ("latexml_engine/src/plain_base.rs", 3),
   ("latexml_engine/src/plain_constructs.rs", 2),
@@ -3562,7 +3562,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex.rs", 8),
   ("latexml_engine/src/tex_box.rs", 11),
   // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)
-  ("latexml_engine/src/tex_character.rs", 8),
+  // (FATTEXTMATH, 8 -> 11: an accent's argument is searched for its letter: a command's kind, `with_meaning`, and the
+  // group commands' table, `defined_as`, are meanings; an accent's inner command is known by the name `DefAccent!` gave it)
+  ("latexml_engine/src/tex_character.rs", 11),
   // (MEANINGPROTECT, 18 -> 20: `\meaning`'s robust-wrapper text names `\N␣` and `\N code` from the definition's name,
   // as latex.ltx's `\MakeRobust` names `\N␣`, and reads both by meaning, `has_meaning`)
   // (MEANINGPROTECT r2, 20 -> 21: `robust_binding_inner` reads the binding by meaning, `lookup_meaning`, for etoolbox's

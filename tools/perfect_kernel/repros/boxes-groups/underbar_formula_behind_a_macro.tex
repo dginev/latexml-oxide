@@ -1,0 +1,14 @@
+% witness: 1103.0995
+% oracle:  pdflatex 0 `!`; "a φ" with the φ underlined, "and x²"
+% engines: rust base (678b6fb807e) 2 errors
+% mechanism: math_common.rs `\underbar`: a `$` behind a macro makes the argument a box (text_box_args.rs `holds_formula`)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="a * underline@(phi)"`
+% row: has `tex="x^{2}" text="x ^ 2"`
+% row: has `tex="\underline{y}" text="underline@(y)"`
+\documentclass{article}
+\def\math#1{$#1$}
+\begin{document}
+\math{a \underbar{\math{\phi}}} and $x^2$ and $\underbar{y}$.
+\end{document}

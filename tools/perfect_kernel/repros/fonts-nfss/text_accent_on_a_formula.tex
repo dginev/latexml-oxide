@@ -1,0 +1,23 @@
+% witness: 1806.06182
+% oracle:  pdflatex 0 `!`; each letter with its mark, `$P$` a formula
+% engines: rust base (678b6fb807e) 12 errors in math; in text "$̧P$", the dollars printed
+% mechanism: tex_character.rs `accent_on_formula`: the accent's argument is an `\hbox` (ot1enc.def:55-58, latex.ltx:9908)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `tex="\c{$P$}_{sj}=\max_{m}\text{$\hbox{\c{$P$}}$}_{sm}" text="P̧ _ (s * j) = (maximum _ m)@(P̧ _ (s * m))"`
+% row: has `tex="\hbox{\c{$P$}}" text="P̧"`
+% row: has `tex="\hbox{\'{$x_1$}}" text="acute@(x _ 1)"`
+% row: has `E P̧<sub>1</sub> F é G í H <Math mode="inline" tex="\hbox{\c{$P$}}"`
+% row: count 4 `<XMTok font="italic" role="UNKNOWN">P̧</XMTok>`
+% row: has `<XMTok font="italic" role="UNKNOWN">y</XMTok>`
+% row: has `<XMTok font="italic" role="UNKNOWN">z</XMTok>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+A $\c{$P$}_{sj}=\max_m \text{\c{$P$}}_{sm}$ B.
+
+C \c{$P$} D \'{$x_1$} E \c{P$_1$} F \'e G \'{\i} H \c{$P$ $Q$} I \c{$$} J.
+
+\def\boldP{\bf P}
+K $\c{$\bf P_1$}y$ L $\c{$\boldP$}z$ M.
+\end{document}

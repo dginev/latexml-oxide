@@ -1,0 +1,25 @@
+% witness: 1110.2216
+% oracle:  pdflatex 0 `!`; lines "" and "a b"; in the boxes c, d, e on three lines; in the footnote q, z, r too
+% engines: rust base (678b6fb807e) 11 errors
+% mechanism: latex.ltx:16455: a tabbing line is an `\hbox`, where `$$` opens no display; a box's text in it is vertical,
+%          where it does (tex.web §1138; stomach.rs `in_hbox_line`)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: count 5 `<equation `
+% row: count 5 `<Math mode="display"`
+% row: has `tex="b_{1}" text="b _ 1"`
+% row: has `tex="d_{1}" text="d _ 1"`
+% row: has `tex="d_{2}" text="d _ 2"`
+% row: has `tex="d_{3}" text="d _ 3"`
+% row: has `tex="d_{4}" text="d _ 4"`
+% row: has `tex="d_{5}" text="d _ 5"`
+% row: has `>fg</text>`
+\documentclass{article}
+\begin{document}
+\begin{tabbing}
+\parbox{.75in}{\noindent \hrule ~} $$ \\ a \= $b_1$ {\small $$} \begin{small}$$\end{small} \\
+\> \parbox{1in}{c $$d_1$$ e} \\ \> \begin{minipage}{1in}c $$d_2$$ e\end{minipage} \\ \> x\footnote{q $$d_3$$ r} \\
+\> \begin{minipage}{1in}\begin{itemize}\item c $$d_4$$ e\end{itemize}\end{minipage} \\
+\> \fbox{\parbox{1in}{c $$d_5$$ e}} \makebox[1in]{f$$g}
+\end{tabbing}
+\end{document}

@@ -1,0 +1,20 @@
+% witness: none (siblings of 1806.06182)
+% oracle:  pdflatex 0 `!`; each letter with its mark
+% engines: rust base (678b6fb807e) 1 error for `$\c{\m}_s$`; in text the dollars printed, no diagnostic
+% mechanism: text_box_args.rs `holds_formula` reads the macros' bodies; tex_character.rs `accent_target` expands them
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: warnings 0
+% row: has `tex="\c{\m}_{s}" text="P̧ _ s"`
+% row: has `B <Math mode="inline" tex="\hbox{\'{\m}}" text="Ṕ"`
+% row: has `tex="\hbox{\v{\n{x}}}" text="x̌"`
+% row: has `tex="\hbox{\={\cm}}" text="ȳ"`
+% row: has `tex="\hbox{\b{\m}}" text="P̱"`
+% row: has `tex="\hbox{\d{\n{z}}}" text="ẓ"`
+% row: has `tex="\hbox{\'{\c{\m}}}" text="acute@(P̧)"`
+% row: lacks `>$`
+\documentclass{article}
+\def\m{$P$}\def\n#1{$#1$}\def\cm{\ifmmode y\else $y$\fi}
+\begin{document}
+A $\c{\m}_s$ B \'{\m} C \v{\n{x}} D \={\cm} E \b{\m} F \d{\n{z}} G \'{\c{\m}} H.
+\end{document}

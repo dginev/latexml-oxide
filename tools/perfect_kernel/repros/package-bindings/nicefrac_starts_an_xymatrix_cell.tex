@@ -1,0 +1,14 @@
+% witness: 2111.02490
+% oracle:  pdflatex 0 `!`; cells A_1 and a/b G_1
+% engines: rust base (678b6fb807e) 19 errors
+% mechanism: nicefrac.sty:32 declares it robust, so the cell head stops at its `\protect`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% requires: nicefrac.sty xy.sty
+% row: errors 0
+% row: has `text="A _ 1"`
+% row: has `text="(a / b) * G _ 1"`
+\documentclass{article}
+\usepackage{nicefrac}\usepackage[all]{xy}
+\begin{document}
+\[\xymatrix{ A_1 & \nicefrac{a}{b} G_1 }\]
+\end{document}

@@ -32,6 +32,7 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\@@tabbing SkipSpaces DigestedBody", "#1",
     reversion => "\\begin{tabbing}#1\\end{tabbing}",
     before_digest => sub {
+      assign_frame_value(HBOX_LINE, true);
       bgroup();
     },
     mode => "internal_vertical"

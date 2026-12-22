@@ -1,0 +1,16 @@
+% witness: 1009.5431
+% oracle:  pdflatex 0 `!`; "A E = mc² (1) B u_r."
+% engines: rust base (678b6fb807e) 4 errors, the entry read as math
+% mechanism: glossaries_sty.rs digests an entry as text (text_box_args.rs `digest_stored_entry`), none of it in the formula's `tex`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% requires: glossaries.sty
+% row: errors 0
+% row: has `tex="E=mc^{2}" text="E = m * c ^ 2"`
+% row: has `role="description">Displacement in the <Math mode="inline" tex="r"`
+% row: has `</Math>-direction</glossaryphrase>`
+\documentclass{article}
+\usepackage{amsmath,glossaries}\makeglossaries
+\begin{document}
+A \begin{equation} E=mc^2 \newglossaryentry{1}{name={$u_{r}$}, description={Displacement in the $r$-direction}} \end{equation} B \gls{1}.
+\printglossaries
+\end{document}

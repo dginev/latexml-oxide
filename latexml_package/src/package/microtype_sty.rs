@@ -23,8 +23,8 @@ LoadDefinitions!({
   def_macro_noop("\\DisableLigatures[]{}")?;
   def_macro_noop("\\SetExtraKerning[]{}{}")?;
   def_macro_noop("\\SetExtraSpacing[]{}{}")?;
-  // \textls passes through #3 (the body)
-  DefMacro!("\\textls OptionalMatch:* []{}", "#3");
+  // microtype.sty:1449-1463: `\textls` sets its text in a group, in math in a text box (`\nfss@text`; 2611.00334).
+  DefMacro!("\\textls OptionalMatch:* []{}", "\\ifmmode\\nfss@text{#3}\\else{#3}\\fi", robust => true);
   def_macro_noop("\\lsstyle")?;
   DefMacro!("\\lslig{}", "#1");
 

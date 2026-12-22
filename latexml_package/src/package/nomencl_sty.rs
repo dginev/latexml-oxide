@@ -32,7 +32,10 @@
 //! `cluster_package_guards::nomencl_inline::{nomenclature_entries_become_glossary_definitions,
 //! printnomenclature_lists_every_entry, stdsubgroups_lists_group_headings}`.
 use crate::{
-  engine::latex_constructs::{adjust_backmatter_element, note_backmatter_element},
+  engine::{
+    latex_constructs::{adjust_backmatter_element, note_backmatter_element},
+    text_box_args::digest_stored_entry,
+  },
   prelude::*,
 };
 
@@ -73,10 +76,10 @@ LoadDefinitions!({
 \def\lx@nomencl@prefixed[#1]{\endgroup\lx@nomencl@entry[#1]}
 \def\lx@nomencl@entry[#1]#2#3{\if@nomentbl\expandafter\lx@nomencl@entrytbl\else\expandafter\lx@nomencl@entryplain\fi{#1}{#2}{#3}}
 \def\lx@nomencl@entrytbl#1#2#3#4#5{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entrytbl@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}{#4}{#5}}
-\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\IfBlankF{#6}{#6}}{\lx@nomencl@group{#2}}}{}}}
+\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\IfBlankF{#6}{#6}}{\lx@nomencl@group{#2}}}}{}}}
 \def\lx@nomencl@unit#1{\IfBlankF{#1}{\unit{#1}}}
 \def\lx@nomencl@entryplain#1#2#3{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entryplain@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}}
-\def\lx@nomencl@entryplain@#1#2#3#4{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4}{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{}{}{\lx@nomencl@group{#2}}}{}}}
+\def\lx@nomencl@entryplain@#1#2#3#4{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{}{}{\lx@nomencl@group{#2}}}}{}}}
 \def\lx@nomencl@group#1{\begingroup\edef\lx@nomencl@pfx{#1}\ifx\lx@nomencl@pfx\@empty\else
   \ifx\nomgroup\lx@nomencl@ownnomgroup\expandafter\lx@nomencl@group@\lx@nomencl@pfx\@nil\fi\fi\endgroup}
 \let\lx@nomencl@ownnomgroup\nomgroup
@@ -125,7 +128,10 @@ LoadDefinitions!({
       let n = lookup_int("nomencl@entries") + 1;
       assign_value("nomencl@entries", Stored::Int(n), Some(Scope::Global));
       Ok(stored_map!("key" => s!("nomencl.{n}")))
-    });
+    },
+    reversion => "");
+  // The entry is typeset in the list, never in the formula that writes it (1111.0266, 2502.09280).
+  DefPrimitive!("\\lx@nomencl@set{}", sub[(entry)] { digest_stored_entry(entry)? });
   // `\printnomenclature[width]` (:277-282): the list container, titled
   // `\nomname` (:53 and the babel captions :55-175), filled at post.
   // In a float's box, where no glossary can open — `{framed}`/`{mdframed}` in a `{table*}`, the IEEE box of 1410.5511,

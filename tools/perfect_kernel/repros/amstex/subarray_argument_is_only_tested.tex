@@ -1,0 +1,17 @@
+% witness: 1604.01835 1710.02796
+% oracle:  pdflatex 0 `!`; v_1 on a line of its own
+% engines: rust base (678b6fb807e) 11 errors for each
+% mechanism: amsmath.sty:1037 only tests the argument, `\ifx c#1`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="list@(Array[[v _ 1]])"`
+% row: has `text="list@(Array[[v _ 2]])"`
+% row: has `text="list@(Array[[a], [b]])"`
+% row: lacks `align="center"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align} \begin{subarray} \\ v_1 \end{subarray} \end{align}
+\begin{align} \begin{subarray}{\\} v_2 \end{subarray} \end{align}
+$\begin{subarray}{l} a\\ b \end{subarray}$
+\end{document}

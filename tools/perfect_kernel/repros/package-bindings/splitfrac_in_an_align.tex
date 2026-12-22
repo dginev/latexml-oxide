@@ -1,0 +1,27 @@
+% witness: 1506.09152 2304.13306 2010.07081 2608.22544 2301.06507 2102.11150
+% oracle:  pdflatex 0 `!`; "3|μ|" over "+3K" in braces; "(a + b" over "+ c + d)" over z; f(a, b, over c, d); "[p + q]" over "+ r"
+% engines: rust base (678b6fb807e) 6 errors, all in the align
+% mechanism: `\splitfrac` is one expression over two lines, a closed `multlined` of two rows (mathtools.sty:1829-1836)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: warnings 0
+% row: has `text="A equivalent-to maximum@(3 * absolute-value@(mu) + 3 * K)"`
+% row: has `text="B = (a + b + c + d) / z"`
+% row: has `text="C = f@(vector@(a, b, c, d))"`
+% row: has `text="D = (a + b + c + d) / z"`
+% row: has `text="E = x ^ (a + b)"`
+% row: has `text="F = delimited-[]@(p + q) + r"`
+% row: count 16 `<XMRow`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\begin{align*}
+A&\equiv \max\Bigg\{
+\splitfrac{3|\mu|}{+3K} \Bigg\},
+\end{align*}
+\[ B = \frac{\splitfrac{(a + b }{ + c + d)}}{z} \]
+\[ C = \splitdfrac{f(a, b,}{ c, d)} \]
+\[ D = \frac{\splitfrac{a + \splitfrac{b}{+c}}{+ d}}{z} \]
+\[ E = x^{\splitfrac{a}{+b}} \]
+\[ F = \splitfrac{[p + q]}{+ r} \]
+\end{document}

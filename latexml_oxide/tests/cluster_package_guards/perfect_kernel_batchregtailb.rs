@@ -80,9 +80,8 @@ fn breqn_resets_script_catcodes_at_load() {
 /// fonts-nfss/tipa_accent_letter_in_math_is_a_box: t3enc.def's accent sets its letter in an `\hbox` (:270, :284), so
 /// a formula in the letter is a formula of its own inside the enclosing one (1310.2513's `\sliding{$g_4$}` in
 /// `$\gst(K)$`). Red (INT081G): "Script _ can only appear in math mode". extraipa_sty.rs's `\sliding` is the double
-/// rightwards arrow below U+0362 (TIPA2896), which follows the inner formula as its standalone mark: composed, the
-/// formula would flatten to its characters. TIPA2896 drops REGTAILB's two Warnings (tipx slot 9 had no mark; U/tipx
-/// had no glyph map).
+/// rightwards arrow below U+0362 (TIPA2896), an under-accent on the inner formula (FATTEXTMATH). TIPA2896 drops
+/// REGTAILB's two Warnings (tipx slot 9 had no mark; U/tipx had no glyph map).
 #[test]
 fn tipa_accent_letter_in_math_is_a_box() {
   let (log, xml) = convert_with(
@@ -96,15 +95,15 @@ fn tipa_accent_letter_in_math_is_a_box() {
     &xml,
     "Math",
     &["xml:id=\"p1.m1\""],
-    "<Math mode=\"inline\" tex=\"\\hbox{$g_{4}$\u{00A0}\u{0362}}(K)\" text=\"[g4\u{00A0}\u{0362}] * K\" xml:id=\"p1.m1\"><XMath \
-     xml:id=\"p1.m1.2\"><XMApp xml:id=\"p1.m1.2.1\"><XMTok meaning=\"times\" role=\"MULOP\">\u{2062}</XMTok><XMText \
-     xml:id=\"p1.m1.2.1.2\"><Math mode=\"inline\" tex=\"g_{4}\" text=\"g _ 4\" xml:id=\"p1.m1.m1\"><XMath \
-     xml:id=\"p1.m1.m1.1\"><XMApp xml:id=\"p1.m1.m1.1.1\"><XMTok role=\"SUBSCRIPTOP\" scriptpos=\"post1\"/><XMTok \
-     font=\"italic\" role=\"UNKNOWN\">g</XMTok><XMTok fontsize=\"70%\" meaning=\"4\" role=\"NUMBER\">4</XMTok></XMApp>\
-     </XMath></Math>\u{00A0}\u{0362}</XMText><XMDual xml:id=\"p1.m1.2.1.3\"><XMRef idref=\"p1.m1.1\" \
-     xml:id=\"p1.m1.2.1.3.1\"/><XMWrap xml:id=\"p1.m1.2.1.3.2\"><XMTok role=\"OPEN\" stretchy=\"false\">(</XMTok><XMTok \
-     font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.1\">K</XMTok><XMTok role=\"CLOSE\" \
-     stretchy=\"false\">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>",
+    "<Math mode=\"inline\" tex=\"\\hbox{$\\hbox{\\sliding{$g_4$}}$}(K)\" text=\"\u{00A0}\u{0362}@(g _ 4) * K\" \
+     xml:id=\"p1.m1\"><XMath xml:id=\"p1.m1.2\"><XMApp xml:id=\"p1.m1.2.1\"><XMTok meaning=\"times\" \
+     role=\"MULOP\">\u{2062}</XMTok><XMApp xml:id=\"p1.m1.2.1.2\"><XMTok font=\"italic\" role=\"UNDERACCENT\" \
+     stretchy=\"false\">\u{00A0}\u{0362}</XMTok><XMApp xml:id=\"p1.m1.2.1.2.2\"><XMTok role=\"SUBSCRIPTOP\" \
+     scriptpos=\"post2\"/><XMTok font=\"italic\" role=\"UNKNOWN\">g</XMTok><XMTok fontsize=\"70%\" meaning=\"4\" \
+     role=\"NUMBER\">4</XMTok></XMApp></XMApp><XMDual xml:id=\"p1.m1.2.1.3\"><XMRef idref=\"p1.m1.1\" \
+     xml:id=\"p1.m1.2.1.3.1\"/><XMWrap xml:id=\"p1.m1.2.1.3.2\"><XMTok role=\"OPEN\" \
+     stretchy=\"false\">(</XMTok><XMTok font=\"italic\" role=\"UNKNOWN\" xml:id=\"p1.m1.1\">K</XMTok><XMTok \
+     role=\"CLOSE\" stretchy=\"false\">)</XMTok></XMWrap></XMDual></XMApp></XMath></Math>",
   );
 }
 

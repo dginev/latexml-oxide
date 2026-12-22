@@ -1,0 +1,16 @@
+% witness: 0901.0618
+% oracle:  pdflatex 0 `!`; "a --b c", the dashes text and the b math; in the `\parbox` y on a line of its own
+% engines: rust base (678b6fb807e) 4 errors
+% mechanism: mathtools.sty:1562-1577 `\hbox{$\m@th#3#4$}`: the parameter type `HBoxMathContents` (tex_math.rs)
+%          and in a vertical box inside it the plain `$` (tex.web §1138)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="a * [–] * b * c * d _ 1 * [uv] * w"`
+% row: has `<Math mode="display" tex="y"`
+% row: has `<Math mode="inline" tex="v"`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\[ a \mathmakebox[3ex]{$--$b} c \mathmakebox[3ex][l]{d_1} \mathmbox{$uv$w} \]
+$\mathmakebox{\parbox{1in}{u $$y$$ {$v$}}} z$
+\end{document}

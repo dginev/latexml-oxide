@@ -432,6 +432,25 @@ fn ams_aligned_bindings() -> Result<()> {
   Ok(())
 }
 
+/// Set by mathtools (unless `allowspaces`): its environments and its `aligned` read no option after a space.
+pub const MH_NOSPACE: &str = "lx@mt@nospace";
+
+/// An optional argument of the commands mathtools declares under `\MaybeMHPrecedingSpacesOff` (mathtools.sty:676,
+/// :1044, :1790, :1891-1893; mhsetup.sty:129 `\MH_nospace_ifnextchar:Nnn`): with mathtools, `\begin{aligned} [x]` starts
+/// with a bracket (2407.17820, 1811.06324); amsmath's own `aligned` skips the space.
+pub fn read_mh_optional() -> Result<Option<Tokens>> {
+  if lookup_bool(MH_NOSPACE)
+    && let Some(next) = read_token()?
+  {
+    let space = next.get_catcode() == Catcode::SPACE;
+    unread_one(next);
+    if space {
+      return Ok(None);
+    }
+  }
+  read_optional(None)
+}
+
 /// The tokens that open `aligned`/`alignedat` once their optional `opt` is read: amsmath.sty:1441-1456
 /// `\ams@start@box` (as TeX, `\lx@ams@start@box`) sorts it into a position or a bracket group the
 /// formula starts with, which `\ams@return@opt@arg` puts back as the first cell's material.
@@ -1316,9 +1335,12 @@ LoadDefinitions!({
     DefMacro!(T_CS!("\\lx@ams@tag@body"), None, text);
     Let!("\\theequation", "\\lx@ams@tag@print");
   });
+  // amsmath.sty:2777-2791 `\def\tag@in@display#1#{…}`: what stands between `\tag` and its brace is tested for a `*` and
+  // dropped (`\tag\hbox{NS}`, 0803.0210). An optional parameter: a paper's own `\tag` still takes the braced calls.
+  DefParameterType!(CommandsBeforeBrace, sub[_inner, _extra] { read_commands_before_brace()? }, optional => true);
   DefMacro!(
-    "\\tag OptionalMatch:* {}",
-    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#2}\\lx@make@reread@tags{equation}}",
+    "\\tag OptionalMatch:* CommandsBeforeBrace {}",
+    "\\lx@equation@settag{\\ifx#1*\\let\\fnum@equation\\relax\\fi\\lx@ams@tag@text{#3}\\lx@make@reread@tags{equation}}",
     locked => true
   );
 
@@ -2073,8 +2095,16 @@ LoadDefinitions!({
   );
   // Perl: \lx@hidden@bgroup\@ams@multirow@bindings{name=gathered,vattach=#1}\@@gathered\lx@begin@
   // alignment
+  DefParameterType!(MHOptional, sub[_inner, _extra] { read_mh_optional()? },
+  optional => true,
+  reversion => sub[arg, _inner, _extra] {
+    let mut t: Vec<Token> = vec![T_OTHER!("[")];
+    t.extend(arg);
+    t.push(T_OTHER!("]"));
+    Ok(Tokens::new(t))
+  });
   DefMacro!(
-    "\\gathered[]",
+    "\\gathered MHOptional",
     "\\lx@ams@start@box{#1}\\expandafter\\lx@ams@gathered\\expandafter{\\lx@ams@pos}"
   );
   DefMacro!(
@@ -2115,7 +2145,7 @@ LoadDefinitions!({
   DefPrimitive!("\\aligned", {
     // Perl: local $LaTeXML::ALIGN_STATE = 1000000; — disable alignment check
     local_align_group_count(1000000);
-    let opt = read_optional(None)?; // [t]/[b]/[c], or a bracket group the formula starts with
+    let opt = read_mh_optional()?; // [t]/[b]/[c], or a bracket group the formula starts with
     expire_align_group_count();
     unread(ams_start_box(opt, vec![
       T_CS!("\\lx@hidden@bgroup"), T_CS!("\\@ams@aligned@bindings"),
@@ -3414,6 +3444,25 @@ pub fn rearrange_lone_ams_aligned(document: &mut Document, equation: &mut Node) 
   Ok(())
 }
 
+/// The commands before an argument's opening brace, as a `#1#{` macro reads them (`\tag`, amsmath.sty:2777); without a
+/// brace after them nothing is read.
+fn read_commands_before_brace() -> Result<Option<Tokens>> {
+  let mut before = Vec::new();
+  while let Some(token) = read_token()? {
+    let brace = token.get_catcode() == Catcode::BEGIN;
+    if brace || !matches!(token.get_catcode(), Catcode::CS | Catcode::SPACE) {
+      unread_one(token);
+      if brace && before.iter().any(|t: &Token| !t.defined_as(&T_SPACE!())) {
+        return Ok(Some(Tokens::new(before)));
+      }
+      break;
+    }
+    before.push(token);
+  }
+  unread(Tokens::new(before));
+  Ok(None)
+}
+
 /// Perl #2835 `amsShove`: record a per-row alignment override for the current
 /// multline row. `\shoveleft`/`\shoveright` set (currentRowNumber-1) => dir in
 /// the global `AMS_SHOVE_ROWS` map, which the enclosing multline layers on top
@@ -3892,9 +3941,18 @@ pub fn define_ams_setstack_commands() -> Result<()> {
   // Perl: amsmath.sty.ltxml lines 1170-1175 — subarray/substack. amsmath.sty:1059 declares `\substack` robust: at an
   // alignment cell's head the peek for `\omit` (tex.web §785, §791) stops at its `\protect`, so an `\xymatrix` cell's
   // `\\=\cr` stays inside the subarray (2508.07005; KNOWN_PERL_ERRORS #1351).
-  DefMacro!("\\substack{}", "\\begin{subarray}{c}#1\\end{subarray}", robust => true);
+  // Its body is `\subarray{c}#1\endsubarray`, no environment, so an unclosed `\substack{…\substack}` takes
+  // `\endsubarray` as its argument, as in TeX (2103.12878, 2111.06645).
+  DefMacro!("\\substack{}", "\\subarray{c}#1\\endsubarray", robust => true);
+  // amsmath.sty:1037 only tests the argument, `\ifx c#1`: whatever else it is, `\begin{subarray} \\ …`'s `\\` too
+  // (1604.01835, 1710.02796), the rows are left-aligned.
+  DefMacro!("\\subarray{}", sub[(align)] {
+    let centred = align.unlist_ref().first().is_some_and(|t| *t == T_LETTER!("c"));
+    let align = if centred { T_LETTER!("c") } else { T_LETTER!("l") };
+    Tokens!(T_CS!("\\lx@ams@subarray"), T_BEGIN!(), align, T_END!())
+  });
   DefMacro!(
-    "\\subarray{}",
+    "\\lx@ams@subarray{}",
     "\\lx@ams@matrix{name=subarray,style=\\lx@math@scriptsize,datameaning=list,rowsep=0pt,alignment=#1,alignment-required=true,class=ltx_scriptstyle_array}"
   );
   DefMacro!("\\endsubarray", "\\lx@end@ams@matrix");

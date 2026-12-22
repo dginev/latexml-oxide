@@ -1,0 +1,17 @@
+% witness: 2006.02812
+% oracle:  pdflatex 0 `!`; with an aa.cls copy, the cell "(a) 0.46", the note "(a) Fixed."
+% engines: rust base (678b6fb807e) 8 errors
+% mechanism: aa.cls:1678-1683 `\tablefoottext` prints its mark in place (aa_support_sty.rs)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `<sup>(<text font="italic">a</text>)</sup> <Math mode="inline" tex="0.46"`
+% row: has `<sup>(<text font="italic">b</text>)</sup> 0.47</td>`
+% row: has `<note mark="a" role="footnotetext"`
+% row: has `>Fixed.</note>`
+\documentclass{aa}
+\begin{document}
+\begin{table}\caption{T}\begin{tabular}{ll}
+SVS & \tablefoottext{a}$0.46$ \\
+SVT & \tablefoottext{b} 0.47 \\
+\end{tabular}\tablefoot{Note. \tablefoottext{a}{Fixed.} }\end{table}
+\end{document}
