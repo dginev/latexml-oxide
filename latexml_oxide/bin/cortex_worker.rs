@@ -162,7 +162,7 @@ struct Cli {
   /// attribute). Defaults to 6 GiB; the fleet's harness children run at 5376 MiB
   /// and `tools/benchmark_canvas.sh` passes the same, under its 8 GiB `ulimit -v`. The same
   /// value is the cooperative memory fuse (a located `Fatal`, polled during
-  /// digestion) and sets the streaming watermarks, in every mode; a harness
+  /// digestion; math parsing stops at 80 % of it) and sets the streaming watermarks, in every mode; a harness
   /// sets its children's to `--child-mem-limit-mb` − 256 MiB, else the harness's
   /// own `--max-rss-mb`.
   #[arg(long, default_value = "6144")]
@@ -291,7 +291,7 @@ impl ConversionProfile {
   /// (`stomach::apply_memory_ceiling`). The fuse is thread-local, so each conversion arms it on its own thread; without
   /// this a standalone or pool worker kept the 4.5 GB library default whatever its flag said (row R CORTEXRSS).
   fn arm_memory_fuse(&self) {
-    latexml_core::stomach::set_memory_cap(Some(rss_fuse_bytes(self.max_rss_kb / 1024)));
+    latexml_core::stomach::set_memory_cap_at_ceiling(rss_fuse_bytes(self.max_rss_kb / 1024));
   }
 
   fn ar5iv(
@@ -1460,7 +1460,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 /// The cooperative memory fuse (bytes; `0` = off) of a worker whose `--max-rss-mb` is `max_rss_mb`: the watchdog's
-/// ceiling itself, so the fuse's graceful Fatal precedes the watchdog's exit only by its denser polling. One value for
+/// ceiling itself, so the fuse's graceful Fatal precedes the watchdog's exit only by its denser polling; math parsing,
+/// which polls less often, stops at 80 % of it (`stomach::math_memory_limit`). One value for
 /// the harness's `LATEXML_RSS_CAP_BYTES` and the worker's own conversions ([`ConversionProfile::arm_memory_fuse`]).
 fn rss_fuse_bytes(max_rss_mb: u64) -> u64 { max_rss_mb.saturating_mul(1024 * 1024) }
 
@@ -1950,7 +1951,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
 mod cli_tests {
   use clap::{CommandFactory, Parser};
   use latexml::streaming_restart::restart_watermark;
-  use latexml_core::stomach::{resolve_rss_cap, set_memory_cap, spill_watermark_bytes};
+  use latexml_core::stomach::{
+    math_memory_limit, resolve_rss_cap, set_memory_cap, spill_watermark_bytes,
+  };
 
   use super::{Cli, ConversionProfile, child_memory_limits, rss_fuse_bytes};
 
@@ -1960,28 +1963,33 @@ mod cli_tests {
     Cli::try_parse_from(std::iter::once("cortex_worker").chain(args.iter().copied())).unwrap()
   }
 
-  /// What a conversion thread of the worker `args` starts its paper with: the fuse, the streaming-restart watermark
-  /// and the spill watermark (bytes), armed as `convert_archive` arms them.
-  fn armed(args: &[&str]) -> (Option<u64>, Option<u64>, Option<u64>) {
+  /// What a conversion thread of the worker `args` starts its paper with: the fuse, the streaming-restart watermark,
+  /// the spill watermark and math parsing's limit (bytes), armed as `convert_archive` arms them.
+  fn armed(args: &[&str]) -> [Option<u64>; 4] {
     ConversionProfile::of(&parse(args)).arm_memory_fuse();
-    let armed = (
+    let armed = [
       resolve_rss_cap(),
       restart_watermark(),
       spill_watermark_bytes(),
-    );
+      math_memory_limit(),
+    ];
     set_memory_cap(None);
     armed
   }
 
-  /// `--max-rss-mb` is the worker's one memory knob in every mode (row R CORTEXRSS): the cooperative fuse is its
-  /// value, the restart watermark nine tenths of it and the spill watermark a third. A standalone or pool worker kept
-  /// the 4.5 GB library default whatever its flag said; a harness child resolves the value the harness's
-  /// `LATEXML_RSS_CAP_BYTES` gave it before (`--child-mem-limit-mb` − 256 MiB, else `--max-rss-mb`).
+  /// `--max-rss-mb` is the worker's one memory knob in every mode (row R CORTEXRSS): the fuse is its value, the restart
+  /// watermark nine tenths of it, the spill watermark a third, math parsing's limit four fifths. A harness child's is
+  /// what the harness gives it (`--child-mem-limit-mb` − 256 MiB, else `--max-rss-mb`).
   #[test]
   fn max_rss_mb_sets_the_fuse_and_the_watermarks_in_every_worker_mode() {
     let limits = |mib: u64| {
       let fuse = mib * MIB;
-      (Some(fuse), Some(fuse * 9 / 10), Some(fuse / 3))
+      [
+        Some(fuse),
+        Some(fuse * 9 / 10),
+        Some(fuse / 3),
+        Some(fuse / 5 * 4),
+      ]
     };
     // Standalone: the flag, and its 6144 MiB default.
     assert_eq!(
@@ -1989,9 +1997,9 @@ mod cli_tests {
       limits(2048)
     );
     assert_eq!(armed(&["--standalone", "--input", "a.zip"]), limits(6144));
-    // `0` turns the fuse and the restart watermark off, as it does the watchdog.
+    // `0` turns the fuse, the restart watermark and math parsing's limit off, as it does the watchdog.
     let off = armed(&["--standalone", "--input", "a.zip", "--max-rss-mb", "0"]);
-    assert_eq!((off.0, off.1), (None, None));
+    assert_eq!([off[0], off[1], off[3]], [None; 3]);
     // A pool: the fuse is thread-local, so each conversion thread arms its own.
     let pool = ["--pool-size", "4", "--max-rss-mb", "3000"];
     std::thread::scope(|scope| {

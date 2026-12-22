@@ -875,6 +875,16 @@ pub fn take_last_resource_fatal() -> Option<Error> {
   LAST_RESOURCE_FATAL.with(|c| c.borrow_mut().take())
 }
 
+/// A copy of the latched resource fatal when it is the memory fuse's: the document is being finished at the ceiling.
+pub fn latched_memory_fatal() -> Option<Error> {
+  LAST_RESOURCE_FATAL.with(|c| {
+    c.borrow()
+      .as_ref()
+      .filter(|e| matches!(e.category, ErrorCategory::MemoryBudget))
+      .and_then(resource_fatal_copy)
+  })
+}
+
 /// Build a status message matching Perl's `getStatusMessage()`.
 /// Format: "N warnings; M errors; K fatal error; L undefined macros[\foo, \bar]; P missing
 /// files[x.sty]" Returns "No obvious problems" when no issues detected.
