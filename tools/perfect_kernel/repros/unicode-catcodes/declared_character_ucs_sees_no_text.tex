@@ -1,0 +1,14 @@
+% mechanism: the boundary of declared_character_reads_an_option: ucs typesets a declared character's macro inside its own tests (ucs.sty:254-285),
+%   so the macro sees their `\fi`, not the text behind the character
+% oracle:  pdflatex 0 `!`: "A(z)[x]B"
+% status:  GREEN
+% row:     errors 0
+% row:     has `>A(z)[x]B</p>`
+\documentclass{article}
+\usepackage{ucs}
+\newcommand\arr[1][z]{(#1)}
+\DeclareUnicodeCharacter{"2192}{\arr}
+\usepackage[utf8x]{inputenc}
+\begin{document}
+A→[x]B
+\end{document}

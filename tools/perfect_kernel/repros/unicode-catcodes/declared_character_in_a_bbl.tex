@@ -1,0 +1,20 @@
+% mechanism: as declared_character_reads_an_option, the character read from a `.bbl`
+% oracle:  pdflatex 0 `!`: "[1] C. Title (w)."
+% engines: rust MAIN1456 0 errors, "C. Title (z)[w]."
+% status:  GREEN
+% row:     errors 0
+% row:     has `C. Title (w).`
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+\begin{thebibliography}{9}
+\bibitem{k} ℂ. Title →[w].
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\newcommand\arr[1][z]{(#1)}
+\DeclareUnicodeCharacter{2102}{C}
+\DeclareUnicodeCharacter{2192}{\arr}
+\begin{document}
+\cite{k}
+\bibliography{none}
+\end{document}

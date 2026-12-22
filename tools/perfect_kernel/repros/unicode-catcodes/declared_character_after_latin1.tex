@@ -1,0 +1,14 @@
+% mechanism: as declared_character_reads_an_option, declared under `[latin1]` and read after `\inputencoding{utf8}`
+% oracle:  pdflatex 0 `!`: "A(x)B bold"
+% engines: rust MAIN1456 3 errors, "A(z)[x]B", plain "bold"
+% status:  GREEN
+% row:     errors 0
+% row:     has `A(x)B <text font="bold">bold</text>`
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\newcommand\arr[1][z]{(#1)}
+\DeclareUnicodeCharacter{2192}{\arr}
+\DeclareUnicodeCharacter{21D2}{\textbf}
+\begin{document}
+\inputencoding{utf8}A→[x]B ⇒{bold}
+\end{document}

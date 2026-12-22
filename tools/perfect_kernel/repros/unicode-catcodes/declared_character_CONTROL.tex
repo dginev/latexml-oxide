@@ -1,0 +1,16 @@
+% mechanism: control of declared_character_leaves_no_fi: the character inside an argument, not at its head, and in a name, where it stays itself
+% oracle:  pdflatex 0 `!`: "(xD)[xD](A)[A]", "named"
+% status:  GREEN
+% row:     errors 0
+% row:     has `>(xD)[xD]</td>`
+% row:     has `named`
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\DeclareUnicodeCharacter{2102}{D}
+\def\twice#1!{(#1)[#1]}
+\expandafter\def\csname xℂ\endcsname{named}
+\begin{document}
+\halign{\twice#!&\twice#!\cr xℂ&A\cr}
+
+\csname xℂ\endcsname
+\end{document}
