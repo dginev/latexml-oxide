@@ -5,7 +5,7 @@
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <title><text fontsize="144%">A Hand-Formatted Title</text></title>
-  <titlepage>
+  <titlepage class="ltx_titlepage_continued">
     <block>
       <p align="center">An Author</p>
     </block>

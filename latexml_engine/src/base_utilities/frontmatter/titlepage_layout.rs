@@ -410,6 +410,8 @@ pub(in crate::base_utilities) fn maybe_promote_leading_title(
   // titlepage layout follows it. A surviving rest of the hand-formatted block (an
   // author paragraph) is wrapped as <ltx:titlepage> by the caller. `first_body` may
   // have been freed above — never return it.
+  // (the ink is the title now: the same words printed again, after a cover, are the author's own, as in the PDF)
+  assign_value("lx_title_ink_dedup_done", true, Some(Scope::Global));
   Ok(Some(title))
 }
 

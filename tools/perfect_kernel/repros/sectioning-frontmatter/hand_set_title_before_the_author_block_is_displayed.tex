@@ -1,0 +1,21 @@
+% A title set by hand before `{abstract}` is promoted to the document's `<title>`; the author block after it continues the title
+% block, it does not stand for the title, which the HTML page otherwise never showed.
+% witness: 1009.0953, 0709.4163, 1308.2175, 2210.01579 (`{center}{\large The Title}{center}`, author block, `{abstract}`,
+%          no `\title`).
+% Guard: the rows below and perfect_kernel_batch86g::continued_titlepage_keeps_the_title_displayed (HTML).
+% oracle:  pdflatex 0 errors: "The Hand Set Title Ann Author, A University Abstract Abstract words. 1 Intro Intro text."
+% engines: rust 0.8.0 and 39f884fae10: `<titlepage>` without the class; the HTML begins with "Ann Author".
+% expect:  0 errors, 0 warnings; title, continued titlepage, abstract, section.
+% row:     errors 0
+% row:     warnings 0
+% row:     has `The Hand Set Title</text></title>`
+% row:     has `<titlepage class="ltx_titlepage_continued">`
+% status:  GREEN
+\documentclass{article}
+\begin{document}
+\begin{center}{\LARGE\bf The Hand Set Title}\end{center}
+\begin{center}Ann Author, A University\end{center}
+\begin{abstract}Abstract words.\end{abstract}
+\section{Intro}
+Intro text.
+\end{document}
