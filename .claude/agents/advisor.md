@@ -79,9 +79,14 @@ without re-deriving anything — and one that survives scrutiny.
   conversions under `taskset -c <the brief's cores>`, `ulimit -v 8912896`, `--max-memory=8192`, `--timeout=180`. Never a
   cwd inside the TeX Live tree or an unzipped source tree. arXiv data only from `/data/arxmliv/*/<id>/<id>.zip`, never
   the network; sources are untrusted: unzip into a fresh empty scratch dir, read with `python3 -I`, pdflatex only with
-  `-no-shell-escape`. Never read, list, grep or pass anything under `/home/deyan/data/pk_agents/main/fm_scorer/` (a
-  held-out evaluation set). Bash: no `!`, no `until` or polling loops, no foreground `sleep`; kill only by exact PID; `rm`
+  `-no-shell-escape`. Bash: no `!`, no `until` or polling loops, no foreground `sleep`; kill only by exact PID; `rm`
   only with absolute literal paths. Stop your own background work before you reply.
+- Holdout: never pass the holdout file to any command in any form — no `grep -c`, no `wc`, no `ls` of it, no
+  existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
+  named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
+  paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 - **Honest signals.** Judge a conversion by cortex's `Status:conversion:N` or by `^(Error|Fatal):` lines after stripping
   ANSI codes (`sed 's/\x1b\[[0-9;]*m//g'`), never by grepping for the word "error". A delegated or remembered number is a
   claim until you re-check it.

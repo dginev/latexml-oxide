@@ -13,8 +13,8 @@ ground truth and is absent from git worktrees).
 Rules:
 - Do only the task you were briefed; return conclusions, numbers and `file:line`
   pointers, not file dumps — the caller's context is the scarce resource.
-- Never spawn agents of your own: the user's limit is 2 subagents at once, counting the
-  main session's, and a helper you start breaks it (2026-10-28).
+- Never spawn agents of your own: the user caps how many subagents run at once, and the main
+  session keeps the count; a helper you start breaks it (2026-10-28).
 - Never `git commit`/`push`, never rebuild while the main session may be running the
   binary, unless the brief explicitly says so. The main session owns the tree.
 - Judge a test run by its `test result:`/`Summary` lines and exit code, never by
@@ -31,6 +31,12 @@ Rules:
 - Bash: no `!`, no `until`/polling loops, no foreground `sleep`; kill only by exact
   PID; `rm` only with absolute literal paths. Stop your own background work before
   you reply.
+- Holdout: never pass the holdout file to any command in any form — no `grep -c`, no `wc`, no `ls` of it, no
+  existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
+  named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
+  paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 - A number or verdict you report is a claim the caller will re-verify: name the exact
   command that reproduces it. If blocked, say what is established, the blocker, and
   the smallest step that would unblock it.

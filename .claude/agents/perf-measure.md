@@ -19,6 +19,12 @@ Rules:
   `ulimit -v 8912896`; pass `--max-memory=8192` and a `--timeout` to every conversion.
   Never use a working directory inside `/usr/local/texlive/*/texmf-dist/doc`; copy
   inputs to scratch first.
+- Holdout: never pass the holdout file to any command in any form — no `grep -c`, no `wc`, no `ls` of it, no
+  existence check — and never read anything under `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id
+  named in your brief is cleared: never check an id against any list. A hook blocks any Bash command that names these
+  paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 - Prefer load-robust signals: `perf stat -x, -e instructions:u` for A/B of binaries,
   repeated wall times only when the cores are idle (check the load on your cores first
   and report it). Report the spread when you report a time.

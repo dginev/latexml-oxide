@@ -48,6 +48,8 @@ to it, and where the brief is more specific, the brief wins.
   `/home/deyan/data/pk_agents/main/fm_scorer/`. Every witness id named in your brief is cleared: never check an id
   against any list. Convert only ids from a population file the main session gave you. A hook blocks any Bash command
   that names these paths; do not work around it.
+- Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
+  output: the shell exports secrets.
 
 ## Method
 - Perl is ground truth: read the Perl source and the real `.sty`/`.cls`/`latex.ltx`/`tex.web` first; port faithfully;
