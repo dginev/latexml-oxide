@@ -2115,30 +2115,4 @@ LoadDefinitions!({
 }
 \def\pgfsys@functionalshading#1#2#3#4{\pgf@sys@noshading{#1}}
 ");
-
-  //===================================================================
-  // PGF sentinel tokens — make non-expandable
-  //===================================================================
-  // PGF defines self-referential sentinel macros like:
-  //   \def\pgfkeys@mainstop{\pgfkeys@mainstop}
-  //   \def\pgfkeysnovalue{\pgfkeys@novalue}
-  //   \def\pgfkeysvaluerequired{\pgfkeysvaluerequired}
-  // These are used with \ifx for sentinel comparisons and as delimiters
-  // in parameter patterns. They should NEVER be expanded.
-  //
-  // In our engine, self-referential macros trigger recursion detection
-  // which replaces the expansion with empty tokens, breaking the
-  // sentinel pattern (the sentinel disappears, causing pgfkeys to read
-  // past it). This manifests as an infinite loop when babel + tikz
-  // are loaded together (babel's AtBeginDocument hooks trigger pgfkeys
-  // processing where the sentinel is expanded).
-  //
-  // Fix: override as locked non-expandable primitives. This preserves:
-  // - \ifx comparisons: \futurelet + \ifx compares meanings, and
-  //   \let-copied primitives have equal meaning.
-  // - Delimiter matching: TeX matches delimiters by token identity
-  //   (CS name), not meaning, so Primitives work as delimiters.
-  DefPrimitive!("\\pgfkeys@mainstop", {}, locked => true);
-  DefPrimitive!("\\pgfkeysvaluerequired", {}, locked => true);
-
 });

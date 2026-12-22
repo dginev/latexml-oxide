@@ -1,0 +1,24 @@
+% The default cycle list's entries (`blue,every mark/.append style=…`, pgfplots.code.tex) are bare colours too, set by
+%   `\pgfplotsset` with no `\addplot` option: the same `/tikz/.unknown` hand-over as
+%   `pgfplots_addplot_bare_colour_is_kept.tex`, reached from the cycle list and beside `\addplot+`'s own options.
+% witness: 1911.05953 (Fig. 8), 1905.00863, 1705.07115
+% oracle:  pdflatex 0 `!`: a blue, a red and a brown (brown!60!black, #734D26) curve; Perl the same
+% engines: rust MAIN1431 0 errors, all three black
+% expect:  0 errors; the three curves blue, red, brown
+% status:  RED (MAIN1431) -> GREEN (PGFPLOTCOLOR)
+% preload: ar5iv.sty
+% requires: pgfplots.sty
+% row:     errors 0
+% row:     count 1 `<svg:g color="#0000FF" fill="#0000FF" stroke="#0000FF"> <svg:path `
+% row:     count 1 `<svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000"> <svg:path `
+% row:     count 1 `stroke="#734D26"> <svg:path `
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\begin{document}
+\begin{tikzpicture}\begin{axis}
+\addplot coordinates {(0,0) (1,1)};
+\addplot coordinates {(0,1) (1,0)};
+\addplot+[mark=none] {x^2};
+\end{axis}\end{tikzpicture}
+\end{document}

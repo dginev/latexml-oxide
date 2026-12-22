@@ -1,0 +1,21 @@
+% pgfplots hands a key it does not know on with `/pgfplots/.search also=/tikz` (pgfplots.code.tex:11457-11466);
+%   pgfkeys gives every path but the last `/.try`, finding the last one by `\ifx` against `\pgfkeys@mainstop`
+%   (pgfkeys.code.tex:976-991), a macro whose body is itself (:363). The binding had made that sentinel a primitive.
+% witness: 2112.05664 (Fig. 2)
+% oracle:  pdflatex 0 `!`, one red curve; Perl: one stroke="#FF0000"
+% engines: rust MAIN1431 0 errors, no red stroke
+% expect:  0 errors; the curve, and only it, is stroked red
+% status:  RED (MAIN1431) -> GREEN (PGFPLOTCOLOR)
+% preload: ar5iv.sty
+% requires: pgfplots.sty
+% row:     errors 0
+% row:     count 1 `stroke="#FF0000"`
+% row:     has `stroke="#FF0000"> <svg:path d="M 0 0 L `
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\begin{document}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=1,ymin=0,ymax=1]
+\addplot[red] coordinates {(0,0) (1,1)};
+\end{axis}\end{tikzpicture}
+\end{document}
