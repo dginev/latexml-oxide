@@ -121,7 +121,7 @@ fn epsfbox_sized_by_the_hook_states_no_panel_width() {
 }
 
 /// `\input epsfig.sty` in plain TeX, which has no `\leftmarginv` (tex itself cannot load the file): 0 Errors, and the
-/// hook gets the natural size, the file's and the `[bb]`'s. Red (round 0): 10 Errors, widths 0.5pt, "0/0".
+/// hook gets the natural size, the file's and the `[bb]`'s. Red (round 0): 12 Errors, widths 0.5pt, "0/0".
 #[test]
 fn epsfig_in_plain_tex_calls_the_epsfsize_hook() {
   let (log, elements) = convert_elements(
