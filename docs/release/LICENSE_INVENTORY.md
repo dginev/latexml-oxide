@@ -146,8 +146,8 @@ grep -rliE "World Wide Web Consortium|Mozilla Foundation|Apache License|GNU Gene
 ## C. Compiled-in dumps — the sharp edge (TeX-Live-derived)
 
 `resources/dumps/{plain,latex}.YYYY.dump.txt` are a serialized engine-state
-snapshot produced by running the dumper over TeX Live's format sources in a pinned
-per-TL-year container at release time (`tools/make_formats.sh`,
+snapshot produced by running the dumper over TeX Live's format sources (one year,
+Ubuntu's packages) at release time (`tools/make_formats.sh`,
 `release-dumps.yml`). Derived from **plain TeX** (Knuth's license: permissive,
 modified copies must be renamed) and the **LaTeX kernel** (`latex.ltx`, expl3 —
 **LPPL-1.3c**).

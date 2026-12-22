@@ -50,18 +50,14 @@ resources/dumps/
 are generated explicitly by `tools/make_formats.sh` (which builds
 the binary, detects the TL year, and writes the versioned files).
 Dump files are **NOT tracked in git** (decision 2026-06-07; all of
-`resources/dumps/` is gitignored). Release binaries embed a 5-year
-moving TL window (**currently 2022–2026**; 2026 rejoined it 2026-07-23 once
-both the upstream TL container and the zero-error init gate cleared — see
-`release-dumps.yml`) generated at tag time by
-`.github/workflows/release-dumps.yml` — each year produced inside a
-pinned TL-year container with a strict zero-error `--init` gate
-(`LATEXML_INIT_DEBUG=1`, since init suppresses error output by
-default) — and downloaded into `resources/dumps/` before the maxperf
-build. `build.rs` scans that directory and embeds whatever years are
-present via `include_str!`, so a binary built without a co-located
-`resources/dumps/` directory still has every shipped year's dump
-available at runtime via the embedded fallback. Dev/CI builds embed
+`resources/dumps/` is gitignored). Release binaries embed **one** year
+(2025), generated at tag time by `.github/workflows/release-dumps.yml`
+with `tools/make_formats.sh` on the TeX Live of CI's Linux suite, under a
+strict zero-error `--init` gate (`LATEXML_INIT_DEBUG=1`, since init
+suppresses error output by default), and downloaded into
+`resources/dumps/` before the maxperf build. `build.rs` scans that
+directory and embeds whatever years are present via `include_str!`, so
+the binary has that format at runtime on a machine with no TeX. Dev/CI builds embed
 whatever the local `tools/make_formats.sh` run produced (typically
 just the ambient year; nothing on a fresh clone — the runtime then
 falls back to raw format loading). An `--init` run keeps the error cap of 100, and one that ends in a Fatal writes
@@ -223,13 +219,14 @@ A dump is a function of two axes — (1) the **TeXLive-year kernel inputs**
 TL release) and (2) the **latexml-oxide revision** (engine bindings + dump-writer
 format) — so a writer/bindings change invalidates *all* years' dumps at once.
 Axis (2) is why the dumps cannot be a static committed baseline; they are
-regenerated per release. `.github/workflows/release-dumps.yml` (called from
-`release.yml` on a tag, dispatchable standalone) builds one kpathsea-UNLINKED
-dumper (subprocess-`kpsewhich` backend) and runs it inside each pinned
-`texlive-docker:YYYY` container across a 5-year moving window (currently
-2022–2026), gating each `--init` on a strict zero-`Error:`/`Fatal:` check
-(`LATEXML_INIT_DEBUG=1`); the maxperf build then embeds the window via
-`build.rs`. Dev/CI generate just the ambient year with `tools/make_formats.sh`,
+regenerated per release. Since a machine with TeX builds its own format
+(OXIDIZED_DESIGN_DIVERGENCES #449), a release embeds one year only:
+`.github/workflows/release-dumps.yml` (called from `release.yml` on a tag,
+dispatchable standalone) builds it on the TeX Live CI's Linux suite tests, and
+that suite runs on the same files in the release. `texlive-compat.yml` checks
+that the five newest years (currently 2022–2026) each build their formats, with
+one kpathsea-UNLINKED binary (subprocess-`kpsewhich` backend) inside each
+`texlive-docker:YYYY` container; nothing it builds is shipped. Dev/CI generate just the ambient year with `tools/make_formats.sh`,
 and `resources/dumps/` stays gitignored. Full operational detail: `../release/RELEASING.md`
 and CLAUDE.md ("Distribution model").
 

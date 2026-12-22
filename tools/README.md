@@ -96,6 +96,17 @@ See `docs/performance/PERFORMANCE.md` for the full perf-track methodology.
   (the embedded dump), `tex` gives a fresh format cache (the format built for the
   tree); both run `release_smoke.sh`. Every release leg and
   `release-platform-check.yml` run it (docs/release/RELEASING.md).
+- **`release_dumps.sh pack|verify|loaded`** — the format dumps a release embeds, from the job that builds them
+  (`release-dumps.yml`) to those that embed or test them. Its packages: `ci_apt_suite.txt`, read by
+  `ci_apt_install.sh @<list>`. Self-test: `release_dumps_test.sh`.
+- **`texlive_compat.sh <binary> <year>`** — both `--init` runs clean, then `artifact_check.sh tex`, on the TeX Live on
+  `PATH` (`texlive-compat.yml`, which pulls its images with `docker_pull_retry.sh`).
+- **`release_binary.sh <tag> <target> <dir>`** — a release's binary for one platform, checked and unpacked.
+- **`container_smoke.sh cli|worker <image>`** — `docker run` of a published image on a PDF and an EPS figure
+  (`docker.yml`).
+- **`check_workflows.py [-v]`** — every link between the workflows' jobs: `needs`, `inputs`, `outputs`, artifacts,
+  scripts, permissions, one TeX Live setup on Windows. Needs PyYAML. Its red cases, and those of the scripts
+  above but `release_dumps.sh`, are in `release_scripts_test.sh` (run by `lint.sh`).
 - **`release_frontend_flags.sh`** — sourced before a release build's
   `cargo build` (`make_release.sh`, the Dockerfile): on a nightly rustc it adds
   `-Zunstable-options --jobs-frontend=1`, a one-thread frontend for a

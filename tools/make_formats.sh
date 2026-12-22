@@ -116,7 +116,7 @@ fi
 # CLAUDE.md parity rule 4: both inits must log ZERO errors, as Perl's do. The
 # init's diagnostics are suppressed unless LATEXML_INIT_DEBUG=1 (ini_tex.rs), so
 # each init runs with it and its ANSI-stripped log is gated exactly as
-# release-dumps.yml does. CI runs this script whenever the engine sources
+# tools/texlive_compat.sh does. CI runs this script whenever the engine sources
 # change (the dump-cache key), which is when an init regression can appear:
 # batch 56g's `\errmessage` → Error made `--init=latex.ltx` log 6 errors that
 # went unnoticed from 2026-07-20 until the release gate.

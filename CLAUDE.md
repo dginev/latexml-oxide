@@ -78,8 +78,9 @@ Durable parity rules (the dump/format boundary):
    a parity gap, not a thing to suppress with caps.
 
 **Distribution model.** Per-TL-year dump files
-(`resources/dumps/{plain,latex}.YYYY.dump.txt`) are **not committed**; releases
-generate a 5-year window inside pinned TL containers and embed it at build time.
+(`resources/dumps/{plain,latex}.YYYY.dump.txt`) are **not committed**; a release
+embeds one TeX Live year, built from CI's Linux tree and tested on those bytes, and
+`texlive-compat.yml` checks that each of the five newest years builds its own.
 **Dev/CI generate the ambient-year dump via `tools/make_formats.sh`** — run it once
 after checkout, after a TL upgrade, or before test runs needing dumps. The `--init`
 runs are gated on zero `Error:`/`Fatal:` and **their output is suppressed otherwise,
