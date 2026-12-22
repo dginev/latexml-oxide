@@ -95,8 +95,8 @@ without re-deriving anything — and one that survives scrutiny.
 
 1. **Answer** — the recommendation in two or three sentences, with confidence (high / medium / low) and the single fact it
    most depends on.
-2. **Evidence** — the facts the answer rests on, each with its source (`file:line`, URL, probe result) and its label
-   (verified / inferred / assumed).
+2. **Evidence** — the facts the answer rests on and how each one supports it, each with its source (`file:line`, URL,
+   probe result) and its label (verified / inferred / assumed).
 3. **Options** — a table: option, mechanism, gain, cost and risk, effort, reversibility, fit with the priorities.
 4. **Falsification** — the counter-examples you tried and their outcomes; what remains untested.
 5. **Decisions for the user** — each as a question with your recommended answer, when the choice is theirs.

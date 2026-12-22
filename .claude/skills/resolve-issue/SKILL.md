@@ -237,4 +237,5 @@ EOF
 
 `canvas-triage` (is it really our bug?) · `min-repro` (shrink the MWE) ·
 `perl-port` (the faithful fix). When Perl is wrong too:
-`.agents/skills/latexml-surpass-perl/SKILL.md`.
+`.agents/skills/latexml-surpass-perl/SKILL.md`. Ground yourself first:
+`.agents/skills/latexml-start-session/SKILL.md`.

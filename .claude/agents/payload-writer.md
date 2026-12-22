@@ -125,8 +125,9 @@ to it, and where the brief is more specific, the brief wins.
   placeholder, with no file; the main session stamps it (`next_entry_numbers.sh --renumber`) and writes the file.
   `tools/lint.sh` fails on an `OD #N` that resolves to no entry: write a number reserved but not yet in a file as `OD N`.
   **Never edit `docs/SYNC_STATUS.md`** (SYNC_STATUS rule 3): put the batch's rows and notes in one fragment file named after the
-  branch, `docs/rows/unreleased/<slug>.md` (`## Rows`, `## Notes`, `## Closes`; admission bar: rule 8). The main session
-  folds the fragments in. Record the conclusion, not the play-by-play (CLAUDE.md doc rules).
+  branch, `docs/rows/unreleased/<YYYY-MM-DD>-<slug>.md` (`## Rows`, under the list each row joins: v0.8.1, v0.8.2 or LONG_TAIL;
+  `## Notes`; `## Closes`; admission bar: rule 8). The main session folds the fragments in. Record the conclusion, not the
+  play-by-play (CLAUDE.md doc rules).
 - Rebases (only when the brief or the main session asks): keep both sides of appended doc blocks in number order; grep
   for conflict markers before every `git add`; keep a backup branch.
 - Never `git clean -fd`, `git checkout <file>` or `git stash`.

@@ -52,7 +52,7 @@ Run all four in order. Skipping step 3 is the canonical mistake.
 ## Fan-out via Workflow (default when ≥3 clusters need sampling)
 
 Steps 2–4 are a fan-out: each cluster's sampling and interpretation is
-independent until the SYNC_STATUS write-up. When step 1's tally yields
+independent until the rows-fragment write-up. When step 1's tally yields
 3 or more clusters worth sampling, orchestrate them with the
 **Workflow tool** instead of sampling serially. The Workflow tool needs the
 user's opt-in: a user-typed `/cluster-classify` supplies it; if you reached
@@ -187,7 +187,7 @@ cluster up in the branch's rows fragment (see "Output format").
 | Cluster verdict | Outcome | Record where |
 |------------------|---------|--------------|
 | Solid REAL_REGRESSION | Root-cause one witness; the fix usually halos across the cluster. Land as one focused commit. Re-sweep to measure halo. | rows fragment, `## Rows` |
-| Solid SHARED-FAILURE | Document; check whether it's a surpass-Perl candidate (`.agents/skills/latexml-surpass-perl/SKILL.md`). | rows fragment, `## Notes` |
+| Solid SHARED-FAILURE | Document; check whether it's a surpass-Perl candidate (`.agents/skills/latexml-surpass-perl/SKILL.md`). | rows fragment: `## Rows` for a surpass candidate that meets rule 8, else `## Notes` |
 | Solid PERL_REGRESSION | Record paper IDs; do NOT "fix" — these are Rust wins. | `memory/project_rust_supersedes_perl.md` |
 | Heterogeneous | Sub-group by next-error class and re-classify, OR pick the largest REAL_REGRESSION sub-cluster and treat the rest as long-tail. | Re-enter step 1 on the sub-group |
 
@@ -255,16 +255,20 @@ its legitimacy:
 
 ## Output format — the rows fragment
 
-One file, `docs/rows/unreleased/<slug>.md`; the main session folds it into
-`docs/SYNC_STATUS.md` (its rules 3 and 8 give the shape and the admission bar):
+One file, `docs/rows/unreleased/<YYYY-MM-DD>-<slug>.md`; the main session folds it
+into `docs/SYNC_STATUS.md` (its rules 3 and 8 give the shape and the admission bar):
 
 ```
 ## Rows
-- <ID> — <first-error class>, <size> papers (sample: M REAL_REGRESSION, K SHARED of 8);
-  root cause <one line>; next: <witness, fix path, expected halo>; <weight>
+
+v0.8.1:   (or v0.8.2: / LONG_TAIL: — the list each row joins)
+
+  - <ID> — <first-error class>, <size> papers (sample: M REAL_REGRESSION, K SHARED of 8);
+    root cause <one line>; witness <arXiv id>; next: <fix path, expected halo>; <weight>
 
 ## Notes
-- <SHARED-FAILURE or below-bar cluster, one line>
+
+  - <below-bar cluster, one line of 200 characters or fewer, no weight>
 ```
 
 ## Related
@@ -274,4 +278,4 @@ One file, `docs/rows/unreleased/<slug>.md`; the main session folds it into
   `.agents/skills/latexml-surpass-perl/SKILL.md`
 - Same-host Perl traps (error cap, timeout, the 180 s rule): memory
   `feedback_hub_parity_method`, `wisdom_perl_max_errors_cap`
-- Where cluster decisions land: `docs/rows/unreleased/<slug>.md`
+- Where cluster decisions land: `docs/rows/unreleased/<YYYY-MM-DD>-<slug>.md`
