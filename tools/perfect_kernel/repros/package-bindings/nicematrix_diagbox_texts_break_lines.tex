@@ -1,0 +1,19 @@
+% mechanism: each text of nicematrix's `\diagbox` is a minipage's (nicematrix.sty:8557, :8567), so a `\\` in it is a line break, not
+%   the row's end; `\diagbox{}{}` is the diagonal rule alone (its manual, "The command \diagbox")
+% oracle:  pdflatex 0 errors; "one / two" and "up" in the first cell beside "x"; no text in the block
+% engines: rust MAIN1458: 0 errors, "one" in a row of its own, a "/" for the rule; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     count 2 `<tr>`
+% row:     has `one<break/>`
+% row:     has `two/up`
+% row:     count 1 `/up`
+% row:     lacks `>/<`
+\documentclass{article}
+\usepackage{nicematrix}
+\begin{document}
+\begin{NiceTabular}{cc}
+\diagbox{one\\ two}{up} & x\\
+\Block{1-1}{\diagbox{}{}} & z
+\end{NiceTabular}
+\end{document}

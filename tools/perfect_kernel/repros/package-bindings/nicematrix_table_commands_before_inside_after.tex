@@ -1,0 +1,24 @@
+% mechanism: nicematrix `\cs_set_eq`s its body commands in the group of its environment (nicematrix.sty:1624-1652): a document's
+%   own `\Block` is back after each table, a nice one in a cell of a plain one too, and `\diagbox` is diagbox's there
+% oracle:  pdflatex 0 errors; "Own(1)", "in", "LR", "Own(2)", "on", "Own(3)", a diagonal, "Own(4)", "Own(5)"
+% engines: rust MAIN1458: 0 errors, every "Own(...)" lost, "Wave/Period"; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     has `Own(1)`
+% row:     has `L/R`
+% row:     has `on</td>`
+% row:     has `Own(3)`
+% row:     lacks `Wave/Period`
+% row:     count 1 `<picture `
+% row:     has `Own(4)`
+% row:     has `Own(5)`
+\documentclass{article}
+\usepackage{diagbox,nicematrix}
+\begin{document}
+\newcommand\Block[1]{Own(#1)}
+\begin{tabular}{cc}
+\Block{1} & \begin{NiceTabular}{cc}\Block{1-1}{in} & \diagbox{L}{R}\end{NiceTabular} \\
+\Block{2} & \begin{NiceTabular}{c}\Block{1-1}{on}\end{NiceTabular} \Block{3} \\
+\diagbox{Wave}{Period} & \Block{4}
+\end{tabular} \Block{5}
+\end{document}

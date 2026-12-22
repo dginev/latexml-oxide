@@ -1,0 +1,16 @@
+% mechanism: nicematrix `\cs_set_eq`s \Block, \RowStyle, \Body ... at the start of its environments (nicematrix.sty:1624-1652);
+%   outside, the names are the document's. nicematrix_sty.rs defines them globally with `locked => true`, so the
+%   document's own `\newcommand` is ignored without an Error and its words are lost.
+% oracle:  pdflatex 0 errors: "Block (seven); rowstyle; the body."
+% engines: rust MAIN1456: 0 errors, prints "; ; ."
+% status:  GREEN (MAIN1456), control
+% row:     errors 0
+% row:     has `Block (seven); rowstyle; the body.`
+\documentclass{article}
+\usepackage{array}
+\newcommand{\Block}[1]{Block (#1)}
+\newcommand{\RowStyle}{rowstyle}
+\newcommand{\Body}{the body}
+\begin{document}
+\Block{seven}; \RowStyle; \Body.
+\end{document}

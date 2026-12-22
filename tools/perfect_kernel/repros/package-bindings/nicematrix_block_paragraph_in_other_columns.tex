@@ -1,0 +1,22 @@
+% mechanism: a `\Block` is a paragraph box in a `w` column too (its width, nicematrix.sty:2585, :7369-7392), and in any column under
+%   the keys `p` and `j` (:7315, :7981-7995); so a `\\` in a list item is a line break there
+% oracle:  pdflatex 0 errors; "one / two" in an item, three times
+% engines: rust MAIN1458: 13 errors, the rest lost; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     count 3 `one <break/>two`
+% row:     count 1 `<tabular`
+% row:     has `After the table.`
+\documentclass{article}
+\usepackage{nicematrix}
+\begin{document}
+\newcommand\items{\begin{itemize}\item one \\two\end{itemize}}
+\begin{NiceTabular}{w{l}{3cm}cc}
+\Block{1-1}{\items} & x & y\\
+\Block[p]{1-2}{\items} & & y\\
+aaaaaaaaaaaaaaaa & \Block[j]{1-2}{\items} & \\
+a & bbbbbbbbbbbbbbbbb & cccccccccccccccc\\
+\end{NiceTabular}
+
+After the table.
+\end{document}

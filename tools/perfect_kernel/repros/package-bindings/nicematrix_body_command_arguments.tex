@@ -1,0 +1,18 @@
+% mechanism: body commands the binding lacked, or whose options it left in the text: `\TopRule`, `\MidRule[<w>]`, `\BottomRule`
+%   (nicematrix.sty:6076-6150, booktabs' rules), `\rotate[c]` (:5312), `\Hdotsfor[<keys>]{n}` (:5147); `\OnlyMainNiceMatrix` (:6038)
+% oracle:  pdflatex 0 errors; "a b / c d" between rules, "tall", a row of dots, "out"
+% engines: rust MAIN1458: 4 errors, "[1pt]", "[c]" and "[line-style=solid]" printed; Perl: no binding
+% status:  RED (MAIN1458) -> GREEN (NICESCOPE)
+% row:     errors 0
+% row:     lacks `1pt`
+% row:     lacks `[c]`
+% row:     has `matrix@(Array[[1, 2, 3], [ldots, ldots, ldots]])`
+% row:     has `<p>out</p>`
+\documentclass{article}
+\usepackage{booktabs,tikz,nicematrix}
+\begin{document}
+\begin{NiceTabular}{cc}\TopRule a & b\\ \MidRule[1pt] c & \rotate[c] tall\\ \BottomRule\end{NiceTabular}
+$\begin{pNiceMatrix} 1 & 2 & 3\\ \Hdotsfor[line-style={solid}]{3}\end{pNiceMatrix}$
+
+\OnlyMainNiceMatrix{out}
+\end{document}

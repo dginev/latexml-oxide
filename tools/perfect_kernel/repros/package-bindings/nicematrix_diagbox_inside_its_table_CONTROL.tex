@@ -1,0 +1,10 @@
+% mechanism: inside {NiceTabular} `\diagbox` takes two arguments (nicematrix.sty:1643, :8511), diagbox loaded or not
+% oracle:  pdflatex 0 errors
+% status:  GREEN (MAIN1456), control
+% row:     errors 0
+% row:     has `Wave/Period`
+\documentclass{article}
+\usepackage{diagbox,nicematrix}
+\begin{document}
+\begin{NiceTabular}{c|c} \diagbox{Wave}{Period} & B\\ C & D \end{NiceTabular}
+\end{document}

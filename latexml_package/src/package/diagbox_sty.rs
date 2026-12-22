@@ -55,7 +55,13 @@ LoadDefinitions!({
 
   DefKeyVal!("diagbox", "dir", "");
   DefKeyVal!("diagbox", "width", "Dimension");
-  DefKeyVal!("diagbox", "height", "Dimension");
+  // diagbox.sty:52-56 reads `height` while `\line` is `\normalbaselineskip` (`height=4\line`). Witness 2504.02415;
+  // Perl diagbox.sty.ltxml:20 reads a plain Dimension (KNOWN_PERL_ERRORS #1547).
+  DefMacro!("\\lx@diagbox@line", "\\normalbaselineskip");
+  DefParameterType!(DiagboxHeight, sub[_inner, _extra] {
+    with_let(&T_CS!("\\line"), &T_CS!("\\lx@diagbox@line"), read_dimension)?
+  });
+  DefKeyVal!("diagbox", "height", "DiagboxHeight");
   DefKeyVal!("diagbox", "innerwidth", "Dimension");
   DefKeyVal!("diagbox", "font", "");
   DefKeyVal!("diagbox", "linewidth", "");
