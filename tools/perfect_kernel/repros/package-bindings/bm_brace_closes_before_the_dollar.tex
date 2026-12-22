@@ -1,0 +1,17 @@
+% witness: 1703.07370, 2006.02231, 2512.04675
+% oracle:  pdflatex 0 errors: x and y in CMMIB10, + in CMBX10, the words medium (bm.sty bolds the argument's tokens and puts its $ back)
+% engines: rust MAIN1456 errs (\lx@bm@bold: Attempt to close a group that switched to mode math)
+% expect:  each formula as `$\bm{x+y}$` gives it; nothing bold behind it
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     count 2 `<XMTok font="bold" meaning="plus" role="ADDOP">+</XMTok>`
+% row:     count 2 `<Math `
+% row:     lacks `<text font="bold">`
+\documentclass{article}
+\usepackage{amsmath,bm}
+\begin{document}
+A \bm{$x+y}$ b.
+
+C \boldsymbol{$x+y}$ d.
+\end{document}

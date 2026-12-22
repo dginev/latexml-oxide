@@ -1,0 +1,14 @@
+% witness: synthetic (`$a\text{\bm{\m}}$`)
+% oracle:  pdflatex 0 errors, x and w bold; `\boldmath` is our own step, not the author's
+% engines: rust BMDOLLAR round 0 tex="a\text{\bm{\boldmath$x$}}"
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a\text{\bm{$x$}}"`
+% row:     has `tex="b\text{\boldmath$y$}"`
+% row:     count 1 `boldmath`
+\documentclass{article}
+\usepackage{amsmath,bm}
+\newcommand\m{$x$}
+\begin{document}
+$a\text{\bm{\m}}$ and $b\text{\boldmath $y$}$ and $c\text{\bm{{w}}}$.
+\end{document}

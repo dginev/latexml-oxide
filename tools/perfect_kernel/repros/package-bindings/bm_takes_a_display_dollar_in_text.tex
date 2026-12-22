@@ -1,0 +1,17 @@
+% witness: synthetic (1707.02293's cause with `$$`)
+% oracle:  pdflatex 0 errors, 1 page: "H", the display "u" (medium), "word.", "Z after."
+% engines: rust=1, "word." a display formula, "Zafter." without its space; perl=5 (2026-12-22)
+% expect:  0 errors, 0 warnings; the display is `$$u$$`
+% row:     errors 0
+% row:     count 1 `<equation `
+% row:     has `<Math mode="display" tex="u"`
+% row:     has `<p>word.</p>`
+% row:     has `<p>Z after.</p>`
+% status:  RED (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+H \bm $$u$$ word.
+
+Z after.
+\end{document}

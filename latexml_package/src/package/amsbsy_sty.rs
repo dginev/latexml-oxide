@@ -19,7 +19,7 @@ LoadDefinitions!({
   DefConstructor!("\\lx@boldsymbol@bold{}", "#1", bounded => true, font => { forcebold => true, encoding => "" },
     alias => "\\boldsymbol");
   DefMacro!("\\boldsymbol{}", sub[(arg)] {
-    Ok(bold_math("\\boldsymbol", T_CS!("\\lx@boldsymbol@bold"), arg, BoldArgument::Grouped))
+    bold_math("\\boldsymbol", T_CS!("\\lx@boldsymbol@bold"), arg, BoldArgument::Grouped)
   }, protected => true);
   define_bold_delimiter()?;
 

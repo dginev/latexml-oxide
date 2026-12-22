@@ -1,0 +1,16 @@
+% witness: 2205.07853
+% oracle:  pdflatex 0 errors: one formula: 74.5 and 0.4 in CMBX10, ± in CMSY10; "b." medium
+% engines: rust MAIN1456 errs (\lx@bm@bold: Attempt to close a group that switched to mode math)
+% expect:  one formula, both numbers bold, ± not
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<Math `
+% row:     has `<XMTok font="bold" meaning="74.5" role="NUMBER">74.5</XMTok>`
+% row:     has `<XMTok font="bold" meaning="0.4" role="NUMBER">0.4</XMTok>`
+% row:     has `<XMTok meaning="plus-or-minus" name="pm" role="ADDOP">±</XMTok>`
+% row:     lacks `<text font="bold">`
+\documentclass{article}
+\usepackage{amsmath,bm}
+\begin{document}
+A \bm{$74.5}\pm\bm{0.4}$ b.
+\end{document}

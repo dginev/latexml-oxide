@@ -1,0 +1,22 @@
+% witness: synthetic (`\bm{$x$}`, which the brief of 1707.02293 asks to compare with TeX)
+% oracle:  pdflatex 0 errors, 1 page: y and k bold (cmmib), Σ bold upright, z bold; the words medium (\showbox; bm.sty bolds what
+%          stands between the `$`s of a braced argument)
+% engines: rust=0 with 3 warnings "\bm should only appear in math mode"; perl=0, the same warnings; y k Σ z all medium in both (2026-12-22)
+% expect:  0 errors, 0 warnings; the letters as `$\bm{y}$` gives them
+% row:     errors 0
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">y</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">k</XMTok>`
+% row:     has `<XMTok font="bold" name="Sigma" role="UNKNOWN">Σ</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">z</XMTok>`
+% row:     count 4 `<Math `
+% row:     count 3 ` word.</p>`
+% status:  RED (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+C \bm{$y$} word.
+
+M \boldsymbol{$k$} word.
+
+O \bm{$\Sigma$ $z$} word.
+\end{document}

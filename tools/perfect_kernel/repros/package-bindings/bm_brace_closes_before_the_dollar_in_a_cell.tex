@@ -1,0 +1,22 @@
+% witness: 2206.02345, 2512.16723, 2206.06385, 1912.10646
+% oracle:  pdflatex 0 errors: both rows, then "after." below the table; x, F and η bold, the scripts medium
+% engines: rust MAIN1456 errs (\lx@bm@bold: Attempt to close a group that switched to mode math)
+% expect:  the table closes at its \end, "after." stands outside it
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr>`
+% row:     has `<p>after.</p>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">F</XMTok>`
+% row:     count 3 `<Math `
+\documentclass{article}
+\usepackage{amsmath,bm,multirow}
+\begin{document}
+\begin{tabular}{cc}
+\bm{$x} $ & c\\
+\multirow{2}{*}{\bm{$F}^{(U,V)}$} & d\\
+\boldsymbol{${ \eta}}^{(i)}_m$ & e
+\end{tabular}
+
+after.
+\end{document}

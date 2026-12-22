@@ -1,0 +1,22 @@
+% \bm on a macro that holds a formula with \ensuremath or \ifmmode in it: the text behind stays text (bm.sty:207: \ifmmode is true while bm scans).
+% row:     errors 0
+% row:     warnings 0
+% row:     has `b1.`
+% row:     has `b2.`
+% row:     has `b3.`
+% row:     has `b4.`
+% row:     count 0 `mode="display"`
+\documentclass{article}\usepackage{amsmath,bm}
+\newcommand\Z{\ensuremath{Z}}\newcommand\m{$\Z\to\mu\mu$}
+\newcommand\mev{\ensuremath{\mathrm{MeV}}}\newcommand\res{$m_h=125\mev$}
+\newcommand\Y{\ifmmode Y\else$Y$\fi}\newcommand\n{$\Y\to b$}
+\newcommand\arr{$x\xrightarrow{a}y$}
+\begin{document}
+A \bm{\m} b1.
+
+Mass \bm{\res}, \bm\res\ and b2.
+
+C \bm{\n} and \bm\n\ b3.
+
+D \bm{\arr} b4.
+\end{document}

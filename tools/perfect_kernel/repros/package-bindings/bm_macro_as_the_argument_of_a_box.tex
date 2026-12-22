@@ -1,0 +1,15 @@
+% witness: synthetic (`\newcommand\mb{\mbox\n}`, `\bm{$o\mb$}`): a macro another command reads as its argument is not expanded
+% oracle:  pdflatex 1 error, "Missing number" (bm.sty expands `\mbox`), o and n on one line, "a1." medium behind them
+% engines: rust MAIN1457 right but medium (W1); BMDOLLAR round 0 an empty \mbox, n in bold text, "a1." in a display
+% row:     errors 0
+% row:     warnings 0
+% row:     count 0 `mode="display"`
+% row:     has `tex="\bm{o\mbox{$n$}}"`
+% row:     has `</Math> a1.</p>`
+\documentclass{article}
+\usepackage{bm}
+\newcommand\n{$n$}
+\newcommand\mb{\mbox\n}
+\begin{document}
+A \bm{$o\mb$} a1.
+\end{document}

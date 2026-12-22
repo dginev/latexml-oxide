@@ -1,0 +1,27 @@
+% witness: 1707.02293, 1702.02561, 2005.00555, 1908.03442 (`\mbox{\bm $\beta$}`)
+% oracle:  pdflatex 0 errors, 1 page: "A β word.", "B x1 word.", "J p and q word.", "L x = β1 word."; every letter medium but
+%          L's β, no word bold (\bm's argument is the `$`, which bm.sty:260-284 sets where \bm stands: `\bm $x$` is `$x$`)
+% engines: rust=11, every word after A bold, the scripts of B and L lost to text; perl=19 (2026-12-22)
+% expect:  0 errors, 0 warnings; each formula is the `$…$` without its \bm
+% row:     errors 0
+% row:     has `<p>A <Math mode="inline" tex="\beta" text="beta" xml:id="p1.m1"> <XMath> <XMTok font="italic" name="beta" role="UNKNOWN">β</XMTok> </XMath> </Math> word.</p>`
+% row:     has `<p>B <Math mode="inline" tex="x_{1}"`
+% row:     has `</Math> and <Math mode="inline" tex="q"`
+% row:     has `<XMTok font="bold italic" name="beta" role="UNKNOWN">β</XMTok>`
+% row:     lacks `<text font="bold">`
+% row:     has `<p>Z after.</p>`
+% status:  RED (MAIN1453)
+\documentclass{article}
+\usepackage{bm}
+\newcommand{\bmbeta}{\mbox{\bm $\boldsymbol{\beta}$}}
+\begin{document}
+A \bm $\beta$ word.
+
+B \mbox{\bm $x_1$} word.
+
+J \bm $p$ and \boldsymbol $q$ word.
+
+L $x=\bmbeta_{1}$ word.
+
+Z after.
+\end{document}

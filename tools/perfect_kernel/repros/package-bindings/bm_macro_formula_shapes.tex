@@ -1,0 +1,54 @@
+% witness: synthetic (what a macro under `\bm` can be: with an argument, an optional or delimited one, in a macro, robust, holding
+%          `$$`, `$ $`, a brace or a box around its formula)
+% oracle:  pdflatex 0 errors; every letter bold but the words t1. to t10.
+% engines: rust MAIN1457 E8 W15; BMDOLLAR round 0 E2 (`$ $`, `\hbox\bgroup`) W9; l and n, in a box in a formula, stay medium on all (row BMBOXFONT)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `mode="display"`
+% row:     has `<p>A <Math mode="inline" tex="Z" text="Z" xml:id="p1.m1"> <XMath> <XMTok font="bold italic" role="UNKNOWN">Z</XMTok> </XMath> </Math><Math mode="inline" tex="\bm{w}" text="w" xml:id="p1.m2"> <XMath> <XMTok font="bold italic" role="UNKNOWN">w</XMTok> </XMath> </Math> t1.</p>`
+% row:     has `</Math> t2.`
+% row:     has `tex="c_{j}"`
+% row:     has `tex="d_{i}"`
+% row:     has `</Math> t3.`
+% row:     has `</Math> t4.`
+% row:     has `</Math> t5.`
+% row:     has `<p>t6</p>`
+% row:     has `</Math> t7.`
+% row:     has `tex="\bm{h}"`
+% row:     has `tex="\bm{i}"`
+% row:     has `</Math> t8.`
+% row:     has `tex="\bm{k\hbox{$l$}}"`
+% row:     has `</Math> t9.`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">o</XMTok>`
+% row:     has `</Math> t10.`
+\documentclass{article}
+\usepackage{bm}
+\newcommand\p[1]{$#1$}
+\newcommand\q{\p{b}}
+\newcommand\oo[2][i]{$#2_{#1}$}
+\def\dd(#1){$#1$}
+\DeclareRobustCommand\rr[1]{$#1$}
+\newcommand\disp{$$g$$}
+\newcommand\two{$ $}
+\newcommand\bx{\hbox{$l$}}
+\newcommand\br{{$m$}}
+\newcommand\hb{\hbox\bgroup$n$\egroup}
+\begin{document}
+A \bm{\p{\ensuremath{Z}} $w}$ t1.
+
+B \bm{\q} and \bm{\q $y}$ t2.
+
+C \bm{\oo[j]{c}} and \bm{\oo{d} $y}$ t3.
+
+D \bm{\dd(e)} and \bm{\dd(e) $y}$ t4.
+
+E \bm{\rr{f}} and \bm{\protect\rr{f} $y}$ t5.
+
+F \bm{\disp} t6 \bm{\disp $y}$ t7.
+
+G \bm{$h\two i$} t8.
+
+H \bm{$k\bx}$ and \bm{{\br} $y}$ t9.
+
+I \bm{$o\hb$} and \bm{$o\hb}$ t10.
+\end{document}

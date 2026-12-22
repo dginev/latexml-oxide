@@ -410,6 +410,8 @@ LoadDefinitions!({
   // REVTeX 4.1/4.2 define it at load (revtex4-1.cls:7565, revtex4-2.cls:7586 `\let\bm\REV@bm`), so a preamble's
   // `\newcommand{\bm}` errs "Command \bm already defined", as here; REVTeX 4.0 provides it at `\begin{document}`
   // (revtex4_cls.rs `defer_bm_to_begin_document`; KNOWN_PERL_ERRORS #965).
+  // (revtex4.cls:6032 keeps a `\bm` made before the class, which `defer_bm_to_begin_document` gives back; 0712.1463.)
+  Let!("\\lx@revtex@prior@bm", "\\bm");
   bm_sty::define_grouped_bm()?;
   // Perl L166-168: `locked => 1` keeps \bbox bold-wrapped even when a
   // user or co-loaded package redefines it.
@@ -1029,12 +1031,13 @@ pub(crate) fn declare_revtex41_title_marks(post: &str) -> Result<()> {
 /// REVTeX 4.0 provides `\bm` at `\begin{document}`, only while it is still undefined (revtex4.cls:6030-6032
 /// `\appdef\class@inithook{…\@ifxundefined\bm{\let\bm\REV@bm}{}…}`, run from `\class@documenthook` at
 /// `\AtBeginDocument`, :213-215; `\@ifxundefined` counts a `\relax` as defined), so a preamble's own
-/// `\newcommand{\bm}{\bibitem}` (nucl-th0307033) stands; defined at load, the binding's took it away (Perl
-/// revtex4_support.sty.ltxml:167 the same, KNOWN_PERL_ERRORS #965). REVTeX 4.1/4.2 define it at load. Guards:
+/// `\newcommand{\bm}{\bibitem}` (nucl-th0307033), or a `\bm` made before the class (0712.1463), stands; defined at
+/// load, the binding's took it away (Perl revtex4_support.sty.ltxml:167 the same, KNOWN_PERL_ERRORS #965). REVTeX
+/// 4.1/4.2 define it at load. Guards:
 /// `perfect_kernel_batch73a::{revtex_bm_is_provided_at_begin_document, revtex41_bm_is_defined_at_load}`.
 pub fn defer_bm_to_begin_document() -> Result<()> {
   RawTeX!(
-    r"\let\lx@revtex@bm\bm\let\bm\@undefined\AtBeginDocument{\@ifxundefined\bm{\let\bm\lx@revtex@bm}{}}"
+    r"\let\lx@revtex@bm\bm\let\bm\lx@revtex@prior@bm\AtBeginDocument{\@ifxundefined\bm{\let\bm\lx@revtex@bm}{}}"
   );
   Ok(())
 }

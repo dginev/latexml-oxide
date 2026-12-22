@@ -1,0 +1,19 @@
+% witness: synthetic (`\bm{a $x$ b}`, `\bm{\(y\)}`, `\bm\(z\)`)
+% oracle:  pdflatex 10 errors ("Missing $ inserted" for a letter outside a formula; "Bad math environment delimiter" for \( and \),
+%          `\ifmmode` being true while bm.sty scans), then x and y in CMMIB10, z in CMR10 and the words
+% engines: rust MAIN1457 1 error, 4 warnings, x, y and z medium, " c." of the last line bold
+% expect:  one warning per \bm; x and y bold, z not; nothing bold behind the argument
+% row:     errors 0
+% row:     warnings 3
+% row:     has `<p>A <text font="bold">a <Math mode="inline" tex="x" text="x" xml:id="p1.m1"> <XMath> <XMTok font="bold italic" role="UNKNOWN">x</XMTok> </XMath> </Math> b</text> c.</p>`
+% row:     has `<XMTok font="bold italic" role="UNKNOWN">y</XMTok> </XMath> </Math> c.</p>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">z</XMTok> </XMath> </Math> c.</p>`
+\documentclass{article}
+\usepackage{bm}
+\begin{document}
+A \bm{a $x$ b} c.
+
+B \bm{\(y\)} c.
+
+C \bm\(z\) c.
+\end{document}

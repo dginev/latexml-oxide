@@ -1,0 +1,14 @@
+% A macro that holds a formula beside a formula whose dollar stands behind the brace: the overline and the subscript stay, no display appears.
+% row:     errors 0
+% row:     warnings 0
+% row:     has `name="overline"`
+% row:     has `c1.`
+% row:     has `c2.`
+% row:     count 0 `mode="display"`
+\documentclass{article}\usepackage{amsmath,bm}
+\newcommand\be{\ensuremath{\beta}}\newcommand\m{$\overline{x}$}\newcommand\n{$x$}
+\begin{document}
+A \bm{\m $z}$ c1.
+
+B \bm{\n $\be}$ c2.
+\end{document}
