@@ -1133,7 +1133,7 @@ pub(crate) fn load() -> Result<()> {
   // version that emits a footnote-style mark. Round-34 surpass-Perl:
   // render as superscript so the marker reaches the author block
   // (Perl OmniBus L257 also gobbles to Tokens()). Witnesses:
-  // arXiv:2507.06392 / .09311 (ifacconf.cls — no Rust binding).
+  // arXiv:2507.06392 / .09311 (ifacconf.cls, whose binding has its own).
   DefMacro!("\\thanksref{}", "\\textsuperscript{#1}");
 
   // NOTE: the `\cprime` / `\Cprime` / `\cdprime` / `\Cdprime` Cyrillic

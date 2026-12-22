@@ -1,0 +1,21 @@
+% witness: 1611.06249, 2004.03970, 1105.3267 (the IFAC template's `\author[First]{…}` … `\address[First]{…}`); the class
+%          beside is a stand-in written for this repro
+% oracle:  pdflatex 0 errors: "Ann Able*", "Bob Baker*,†", "Cyr Cole†" over "* Alphauniv, Town 1 (e-mail: ann@alpha.edu)"
+%          and "† Betauniv City"
+% engines: rust MAIN1442 = 0 errors, three creators with no address, the addresses italic paragraphs of the body; Perl: one
+%          creator "[" (KNOWN_PERL_ERRORS #1528)
+% expect:  0 errors, 0 warnings; Able: Alphauniv; Baker: Alphauniv, Betauniv; Cole: Betauniv; no address in the body
+% status:  RED (MAIN1442) -> GREEN (IFACCONF)
+% preload: ar5iv.sty
+\documentclass{ifacconf}
+\begin{document}
+\begin{frontmatter}
+\title{Tee}
+\author[First]{Ann Able}
+\author[First,Second]{Bob Baker}
+\author[Second]{Cyr Cole}
+\address[First]{Alphauniv,\\ Town 1 (e-mail: ann@alpha.edu)}
+\address[Second]{Betauniv City}
+\end{frontmatter}
+Body text.
+\end{document}

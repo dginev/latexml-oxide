@@ -241,6 +241,7 @@ pub const AUTHOR_FILE_STAND_INS: &[&str] = &[
   "ieeecolor.cls",
   "ieeeconf.cls",
   "ieeetj.cls",
+  "ifacconf.cls",
   "ijcai.sty",
   "imsart.cls",
   "imsart.sty",

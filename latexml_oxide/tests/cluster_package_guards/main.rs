@@ -713,6 +713,8 @@ mod perfect_kernel_batchicmlsym;
 mod perfect_kernel_batchieeeappx;
 /// IEEEROUTE: IEEEtran's block notes routed by kind (`\thanks` "<names> is/are with …"); OD #1072.
 mod perfect_kernel_batchieeeroute;
+/// IFACCONF: ifacconf.cls's author block is the frontmatter, each address its labelled authors'.
+mod perfect_kernel_batchifacconf;
 /// IFCSNAMEEND: a `\noexpand`ed control sequence ends a `\csname` name as "Missing \endcsname"; OD #1260.
 mod perfect_kernel_batchifcsnameend;
 /// IFSTUBRUNOFF: an undefined `\ifX` its input never closes is an undefined control sequence, not a skip; OD #1269.
