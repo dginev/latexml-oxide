@@ -401,9 +401,11 @@ LoadDefinitions!({
 
   // \resizebox{width}{height}{content}
   // Perl: \Gscale@@box computes xscale/yscale, wraps in inline-block.
+  // `\protected` (graphics.sty:534): expanded in an `\edef`, `\@ifstar` would read the wrong token.
   DefMacro!(
     "\\resizebox",
-    "\\leavevmode\\@ifstar{\\Gscale@@box\\totalheight}{\\Gscale@@box\\height}"
+    "\\leavevmode\\@ifstar{\\Gscale@@box\\totalheight}{\\Gscale@@box\\height}",
+    protected => true
   );
   // graphics.sty passes the flag `\height`/`\totalheight` on as a length evaluated inside `\@begin@tempboxa` (555-569):
   // read as a token, an author's own `\newcommand{\height}` never runs here (1603.09055, 2001.00783). Perl digests it,

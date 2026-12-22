@@ -1,0 +1,28 @@
+% \resizebox is \protected (graphics.sty:534) and \prescript robust (mathtools.sty:1695), so a \protected@edef keeps them, as it
+% keeps tipa's \; (tipa.sty:429). \acrodef's texts are expanded that way (acronym.sty:235).
+% oracle:  pdflatex 0 `!`: "\resizebox {1cm}{!}{r}", "$\protect \prescript  {14}{6}{C}$"; "x r y (RB)", "x C with 14 and 6 y (PS)", "long a b (TS)"
+% engines: before: rust the edef ran \@ifstar and the option lookup: "1cm pt!r", \@mt@currentvalue undefined;
+%          Perl has both as plain macros too (graphics.sty.ltxml:137,
+%          mathtools.sty.ltxml:758)
+% row:     errors 0
+% row:     has `macro:-&gt;\resizebox {1cm}{!}{r}`
+% row:     has `macro:-&gt;$\prescript {14}{6}{C}$`
+% row:     count 0 `1cm pt`
+% status:  RED (without `protected`) -> GREEN (ACRODEFSTY)
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{mathtools}
+\usepackage{tipa}
+\usepackage{acronym}
+\acrodef{RB}{x \resizebox{1cm}{!}{r} y}
+\acrodef{PS}{x $\prescript{14}{6}{C}$ y}
+\acrodef{TS}{long $a\;b$}
+\begin{document}
+\makeatletter
+\protected@edef\x{\resizebox{1cm}{!}{r}}\texttt{\meaning\x}
+
+\protected@edef\x{$\prescript{14}{6}{C}$}\texttt{\meaning\x}
+\makeatother
+
+A \ac{RB}; B \ac{PS}; C \ac{TS}.
+\end{document}
