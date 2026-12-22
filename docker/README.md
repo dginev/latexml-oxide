@@ -13,9 +13,8 @@ This directory holds the worker entrypoint script.
 ## `cli` — general-purpose CLI · `ghcr.io/dginev/latexml-oxide`
 
 The plain `latexml_oxide` CLI plus a reproducible TeX Live + graphics
-environment. The image builds its own binary and **embeds** the kernel dumps
-(self-contained: nothing read from its own resources at convert time). No local
-TeX Live needed.
+environment. The image builds its own binary, and the plain and latex formats of its TeX Live
+(`LATEXML_DUMP_DIR`), so no `docker run` builds one. No local TeX Live needed.
 
 ```bash
 # build (default target; GITSHA is required by the notices provenance gate)

@@ -9965,14 +9965,17 @@ own copy in `.` never stands for the tree's. Every loader passes over a dump thi
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
 `~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
-the build logged no error (as `tools/make_formats.sh` requires), and loads it; a dump on disk the configuration names
-is used before the cache's. If the build fails, the base branch, Perl's branch for a missing dump; two failed builds of
+the build logged no error (as `tools/make_formats.sh` requires) and `latex.ltx` reached its `\dump` (initex writes no
+format without it, tex.web §1335; Perl's `DumpFile` writes one), and loads it; a dump on disk the configuration names
+is used before the cache's. If the build fails, the binary's embedded dump, or where it embeds none the base branch,
+Perl's branch for a missing dump; two failed builds of
 a format in a row mark it failed for a day (`.attempts.<kind>`, `.failed.<kind>`). A conversion whose format loaded
 that way carries a counted `Warning:dump:build_failed` (no Perl counterpart: it moves an otherwise clean paper's
 status from 0 to 1, so a degraded host is visible in every status, the canvas rule of failing toward flagging; it is
-given for either format's failure, whichever the document loads). A release binary's embedded dumps therefore serve
-only a tree byte-identical (in those files) to the one they were built in; any other tree builds its format on the
-first conversion (~11 s release). Witnesses 2607.28725, 2609.40175.
+given for either format's failure, whichever the document loads). A release binary's embedded dumps serve only a
+machine whose TeX tree cannot supply the format (DG 2026-11-27): no tree, one without the format's source, or one it
+does not build from; every other tree builds plain and latex on the first conversion (~11 s release), a matching stamp
+notwithstanding, as the stamps cover 2 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
 
 **The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
 Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
@@ -10011,7 +10014,10 @@ base is one user's: in a base several users share (a sticky `$LATEXML_FORMAT_CAC
 first user's, so the others hash the executable at every run (~40 ms) and never prune — their caches still work. Perl has no format cache (dumps ship with the install), so
 there is no Perl counterpart.
 
-**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used` (a real build leaves only the files above);
+**Guard**: `dump_gate_init::a_dump_built_from_another_tree_is_not_used` (a real build leaves only the files above),
+`the_embedded_formats_are_not_offered_to_a_tree_that_has_its_own`, `without_a_tex_tree_the_embedded_formats_load`,
+`a_latex_ltx_cut_short_of_its_dump_writes_no_format`, `a_tree_that_does_not_build_its_format_takes_the_embedded_one`,
+`tools/artifact_check.sh notex|tex`;
 `format_dumps::tests::{a_copied_binary_keeps_its_cache_key, builds_of_one_size_and_time_have_their_own_cache_keys,
 an_unreadable_executable_keeps_a_cache_key, latexml_format_cache_places_the_cache, only_cache_keys_name_cache_directories,
 caches_unused_for_a_month_are_pruned, only_the_caches_own_directories_are_pruned, a_locked_cache_is_not_pruned,

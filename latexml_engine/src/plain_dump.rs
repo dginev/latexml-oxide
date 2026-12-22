@@ -17,7 +17,7 @@
 //!   3. `<exe_dir>/../resources/dumps/plain.YYYY.dump.txt` (installed layout)
 //!   4. Sibling-of-exe `plain.YYYY.dump.txt`
 //!   5. Dev-tree `$CARGO_MANIFEST_DIR/../resources/dumps/plain.YYYY.dump.txt`
-//!   6. **Embedded dump** (compile-time-bundled snapshot)
+//!   6. **Embedded dump** (compile-time-bundled snapshot), only where the TeX tree cannot supply the format
 //!
 //! Under `LATEXML_DUMP_DIR_ONLY` only steps 0-2 are taken.
 //!

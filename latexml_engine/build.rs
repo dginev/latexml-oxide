@@ -253,7 +253,9 @@ pub fn load_definitions() -> latexml_core::common::error::Result<()> {{
   // mismatch (fell back to a different year's dump), never on a within-year
   // kpathsea patch bump. `prefer` is the ambient TL year (memoized, no extra
   // subprocess).
-  if std::env::var_os("LATEXML_SKIP_DUMP_STAMP_CHECK").is_none() {{
+  // An embedded format that stands in for one this tree does not build has its Warning already (`build_failed`).
+  let reported = from_embedded && crate::dump_paths::format_build_failed("latex");
+  if !reported && std::env::var_os("LATEXML_SKIP_DUMP_STAMP_CHECK").is_none() {{
     if let Some(msg) =
       crate::dump_paths::dump_year_mismatch_warning(dump_year, prefer, from_embedded)
     {{

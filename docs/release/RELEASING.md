@@ -317,8 +317,8 @@ binary carries them all and serves them from memory (XSLT/CSS/JS/schema via
 the `embed:///` libxml2 input callback, format dumps via `include_str!`).
 *Writing* files into the destination directory is expected and fine. This is
 verified end-to-end: XSLT resolves with zero `.xsl` disk reads (`strace`),
-and renaming the dev-tree `resources/dumps/` away still converts successfully
-from the embedded dumps. The host **TeX Live ecosystem is out of scope** —
+and with no TeX tree and the dev-tree `resources/` moved aside it converts
+from the embedded dumps (`tools/artifact_check.sh notex`). The host **TeX Live ecosystem is out of scope** —
 reading `.sty`/`.cls`/`.tfm` from the user's texmf tree via `kpathsea` is
 allowed and expected (see the runtime-dependency note below). See the
 "Self-contained, portable binary" principle in
@@ -471,10 +471,10 @@ and entrypoint differ):
   `docker/README.md`).
 
 Unlike the tarball/.deb (a prebuilt static binary), each image **builds its own**
-binary from source and regenerates the kernel dumps against its own TeX Live. The
-CLI **embeds** them (a runtime-stage self-test converts a document with no repo
-tree present, proving self-containment before push); the worker reads them from
-disk via `LATEXML_DUMP_DIR`. Both link the system libxml2/libxslt/kpathsea
+binary from source and regenerates the kernel dumps against its own TeX Live, read
+from disk via `LATEXML_DUMP_DIR` (the CLI's runtime-stage self-test converts a document
+with no repo tree present and fails if the conversion builds a format). Both
+link the system libxml2/libxslt/kpathsea
 dynamically — static linkage is only for the portable tarball/.deb; inside a
 fixed image the dynamic libs are always present.
 
@@ -684,7 +684,7 @@ settings.
    (`env -i`, `PATH=/nonexistent`, `TEXMFCNF=/nonexistent`, a fresh home and temp
    dir, the dev-tree `resources/` moved aside) the shipped binary must load the
    format dump embedded in it (`Info:latex_dump:embedded using embedded TL<Y>`, then
-   `Loaded N entries from <embedded TL<Y>>` with 0 errors), the dump it decompresses
+   `Loaded N entries from <embedded TL<Y>>` with 0 errors, and plain's), the dump it decompresses
    must match `resources/dumps/latex.<Y>.dump.txt`, and `hello.tex`,
    `tools/notex_smoke.sh`'s article and `tools/artifact_check/expl3_ltcmd_hooks.tex`
    must convert with no Error or Fatal and keep their text; it then runs
@@ -692,7 +692,8 @@ settings.
    Warning in the hello or expl3 conversion fails it (row NOTEX-L3BACKEND). The two Linux
    legs also run `artifact_check.sh <binary> tex`, report-only on ubuntu-22.04's TeX
    Live 2021: with a fresh `LATEXML_FORMAT_CACHE` the first conversion builds the
-   latex format for the tree (no `Warning:dump:build_failed`) and a raw-package
+   plain and latex formats for the tree and loads them, neither embedded one
+   (no `Warning:dump:build_failed`), and a raw-package
    document (`tools/artifact_check/raw_package.tex`, raw xparse.sty and expl3.sty)
    loads it with no "Mismatched LaTeX support files". Every check prints a
    `PASS`/`FAIL`/`NOTE` line; a `FAIL` fails the step. Plus CI.yml's macOS test job

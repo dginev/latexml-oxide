@@ -51,7 +51,7 @@ Without an address-space limit neither is needed. The fleet sets both for its ch
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats` (each only if you can create and write it), else `latexml-oxide-formats-<uid>` in the temp directory | Where the format built for your TeX tree is cached. It is built once, on the first conversion with a tree the release's embedded dumps were not built from, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
+| `LATEXML_FORMAT_CACHE` | directory | `$XDG_CACHE_HOME/latexml-oxide/formats`, else `~/.cache/latexml-oxide/formats` (each only if you can create and write it), else `latexml-oxide-formats-<uid>` in the temp directory | Where the format built for your TeX tree is cached. It is built once, on the first conversion with that tree, and kept per binary build (by its content: a copy shares it) and tree; the sets of other builds and trees unused for 30 days are pruned, except the three last used. |
 | `LATEXML_DUMP_DIR` | directory | unset | Also look here for `plain.YYYY.dump.txt` / `latex.YYYY.dump.txt`. |
 | `LATEXML_DUMP_PATH` | file | unset | An explicit LaTeX dump, used when it matches this TeX tree. |
 | `LATEXML_PLAIN_DUMP_PATH` | file | unset | An explicit plain TeX dump. |
@@ -111,7 +111,7 @@ tools (kpsewhich, ImageMagick, Ghostscript, mutool, pdftocairo, texlua).
 |---|---|---|---|
 | `LATEXML_GIT_SHA` | string | `git rev-parse --short HEAD`, else `unknown` | The revision printed by `--version` and the log banner. |
 | `LATEXML_GIT_SHA_OVERRIDE` | string | the git short sha | The revision recorded in telemetry. |
-| `LATEXML_NO_EMBEDDED_DUMP` | presence | unset | Run time: do not fall back to the dumps compiled into the binary. |
+| `LATEXML_NO_EMBEDDED_DUMP` | presence | unset | Run time: do not fall back to the dumps compiled into the binary (used only where the TeX tree cannot supply the format). |
 | `LATEXML_DUMP_DIR_ONLY` | presence | unset | Run time: use only the dumps named by `LATEXML_DUMP_PATH` / `LATEXML_DUMP_DIR` or built for the tree. |
 | `KPATHSEA_SKIP_TOOLCHAIN_CHECK` | `1` | set in `.cargo/config.toml` | Build without a TeX installation. |
 | `PKG_CONFIG_PATH`, `LIBCLANG_PATH`, `VCPKG_ROOT`, `KPATHSEA_LIB_DIR`, `KPATHSEA_STATIC`, `LIBXML2_STATIC`, `LIBXSLT_STATIC` | | | Native library discovery and static linking; see BUILDING.md. |

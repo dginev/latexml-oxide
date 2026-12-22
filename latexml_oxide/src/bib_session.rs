@@ -162,6 +162,8 @@ fn ensure_session(request: &BibConversionRequest) -> Result<()> {
     // preloaded class is read raw against an empty state (100 errors →
     // TooManyErrors) and the bibliography comes back empty. Witness: TeX Live
     // aomart/aomsample, `--whatsin=xml … --sourcedirectory=<bundle>`.
+    // As `Converter::initialize_session` does: the first format this process loads is this TeX tree's.
+    crate::format_dumps::ensure_format_dumps();
     let mut core = Core::new(CoreOptions {
       preload: Some(request.preloads.clone()),
       search_paths: Some(request.search_paths.clone()),
@@ -169,7 +171,9 @@ fn ensure_session(request: &BibConversionRequest) -> Result<()> {
       ..CoreOptions::default()
     });
     crate::converter::install_default_binding_chain(Some(Rc::new(latexml_contrib::dispatch)));
-    core.initialize_singletons(preloads)
+    core.initialize_singletons(preloads)?;
+    crate::converter::note_format_build_failure();
+    Ok(())
   }
 }
 

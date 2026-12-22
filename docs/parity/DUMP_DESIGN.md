@@ -191,20 +191,19 @@ Versioned filenames + a `build.rs`-generated manifest:
     4. Installed layout: `<exe_dir>/../resources/dumps/<kind>.YYYY.dump.txt`.
     5. Sibling-of-exe `<kind>.YYYY.dump.txt` (test binaries).
     6. Dev-tree `$CARGO_MANIFEST_DIR/../resources/dumps/`.
-    7. Embedded fallback (compile-time `include_str!`). Opt-out:
-       `LATEXML_NO_EMBEDDED_DUMP=1`.
+    7. Embedded fallback (compile-time `include_str!`), only where the TeX tree cannot supply the
+       format ("Tree match" below). Opt-out: `LATEXML_NO_EMBEDDED_DUMP=1`.
 * Year-matching policy at every step: prefer ambient, else
-  most-recent year present.
+  most-recent year present. At step 7 an ambient year is known only on a tree that has no
+  source for the format or does not build it.
 
 **Portability note.** Under the "self-contained, portable binary" design
 requirement ([`OXIDIZED_DESIGN.md`](OXIDIZED_DESIGN.md) → Guiding
 Principles), the embedded fallback (step 7) is what lets a relocated binary
-run with no source tree, and it is **verified to work**: on 2026-05-23 the
-dev-tree `resources/dumps/` was renamed away and a conversion in an isolated
-`/tmp` dir still succeeded, logging `using embedded TL2025 dump — no on-disk
-dump found` and loading 922 + 23903 entries `from <embedded TL2025>` (the
-embedded bytes are staged to a temp file and read back — a *write* of the
-binary's own data, which the requirement permits). The disk-preferred
+run with neither a source tree nor a TeX tree; `tools/artifact_check.sh notex` verifies it on
+every release binary, `resources/` moved aside (the embedded bytes are staged to a temp file
+and read back — a *write* of the binary's own data, which the requirement permits). With a TeX
+tree the binary builds the format from it instead (`artifact_check.sh tex`). The disk-preferred
 ordering (steps 4–6) is therefore a dev/override convenience, not a
 portability gap: when the dev tree is present (`$CARGO_MANIFEST_DIR`) the
 binary reads the dump from there rather than `.rodata`. If we ever want disk
@@ -252,6 +251,8 @@ At runtime the LaTeX dump loader compares the chosen dump's sibling
 `texlive.YYYY.version` stamp (or, for the embedded fallback, the
 manifest entry's `stamp` field) against the ambient `kpsewhich
 --version`. Mismatch logs a `Warn:latexml_dump TeXLive MISMATCH`.
+(Since issue #299 `dump_year_mismatch_warning` compares years, not stamps; an embedded format that
+stands in for one the tree does not build is reported by `Warning:dump:build_failed` alone.)
 Opt-out: `LATEXML_SKIP_DUMP_STAMP_CHECK=1`. `build.rs` watches every
 versioned dump + stamp file for cargo rerun. Bundled dump content
 *is* embedded in the binary via `include_str!` (see "Distribution"
@@ -288,12 +289,13 @@ OXIDIZED_DESIGN_DIVERGENCES #449.
   `cortex_worker` pays it once per child, not per paper.
 * **Check.** Every loader passes over a dump whose recorded files differ from what this process's kpathsea
   resolves (`dump_paths::dump_matches_tree`, same name/size/checksum; the path is informative): the
-  versioned directories (`resolve_versioned_in_dir`), `LATEXML_DUMP_PATH`, the embedded dumps. Each passed-over
+  versioned directories (`resolve_versioned_in_dir`) and `LATEXML_DUMP_PATH`. Each passed-over
   dump is noted once on stderr (`Info:dump:other_tree`, naming the files that differ; format loading precedes a
   conversion's log). A dump that records no sources cannot show it matches; with no TeX tree there is nothing
   to disagree with.
-* **Build.** When no dump found matches, `latexml::format_dumps::ensure_format_dumps` (from
-  `Converter::initialize_session`, once per process, before the format loads) builds it as `--init` does, on
+* **Build.** When no dump on disk matches, `latexml::format_dumps::ensure_format_dumps` (from
+  `Converter::initialize_session`, and `bib_session` when a bibliography is the first thing digested; once per
+  process, before the format loads) builds each format, plain and latex, as `--init` does, on
   a thread of its own (fresh engine state, released after; `dump_paths::set_building_format` stands in for
   `--init`'s `dump_paths::set_ini_mode`) and with the cache directory as working directory (like fmtutil, a directory with no TeX
   files; the working directory is the process's, so this comes before any conversion), into
@@ -303,24 +305,32 @@ OXIDIZED_DESIGN_DIVERGENCES #449.
   OXIDIZED_DESIGN_DIVERGENCES #449),
   private to the user, built under a `.lock` so one process builds and the others wait (up to 300 s). The build
   counts every error, as `tools/make_formats.sh` does under `LATEXML_INIT_DEBUG=1`, and a dump whose build logged
-  one is not kept. A dump on disk (`LATEXML_DUMP_PATH` / `LATEXML_PLAIN_DUMP_PATH`, `LATEXML_DUMP_DIR`, installed,
-  beside the executable, the source tree) is used before the cache's, the embedded one after it (reading it back costs a process a 4 MB
-  dump); the loaders take the cache's per format, only a dump file and directory this user owns and no one else
+  one is not kept; nor is one of a `latex.ltx` that ends before its `\dump` (a truncated file, tex.web §1335).
+  A dump on disk (`LATEXML_DUMP_PATH` / `LATEXML_PLAIN_DUMP_PATH`, `LATEXML_DUMP_DIR`, installed,
+  beside the executable, the source tree) is used before the cache's; the loaders take the cache's per format, only a dump file and directory this user owns and no one else
   can write (`latexml_core::util::private_files`). ~11 s (release) for the LaTeX format, once per tree and build.
   Per format, builds that have not succeeded are counted in `.attempts.<kind>` (written before each build, so one
   that dies with its process — killed, or aborted by a panic — counts too); after two in a row the format is
   marked `.failed.<kind>` and not built again for a day, so one passing failure is retried and a lasting one is
   not tried by every process. A process that waited for the lock while another's build failed does not retry
-  it at once. The format then loads from the base branch (Perl's branch for a missing dump), said once on stderr
+  it at once. The format then loads from the embedded dump, or in a binary that embeds none from the base branch
+  (Perl's branch for a missing dump), said once on stderr
   and as a counted `Warning:dump:build_failed` in each conversion's log (`converter::note_format_build_failure`,
   wherever a conversion binds its log; for either format's failure, whichever the document loads). The mark
   replaces the count, so removing it retries the build at once.
-* **Embedded dumps.** A release binary's bundled dumps serve only a tree whose format files are byte-identical
-  to the container's; any other tree (a tlmgr-updated l3kernel, a distribution's TeX Live) builds its format on
-  the first conversion. Their decompressed copies are cached per user (`$TMPDIR/latexml-oxide-dumps-<hash>-<uid>/`)
-  and read back only when this user wrote them. The year check (`dump_year_mismatch_warning`, issue #299) rarely fires now.
+* **Embedded dumps.** A release binary's bundled dumps serve only a machine whose TeX tree cannot supply the
+  format (DG 2026-11-27; `embedded_dumps::serves`): no tree, one without the format's source, or one it does not
+  build from. A tree whose stamps match builds its own all the same, plain and latex: the stamps cover 2 of the
+  ~240 files a latex build reads (`language.dat`, the hyphenation files, …). An embedded format on a tree that
+  does not build its own is still another tree's: a raw package that loads a newer `expl3.sty` errs there
+  ("Mismatched LaTeX support files").
+  Their decompressed copies are cached per user (`$TMPDIR/latexml-oxide-dumps-<hash>-<uid>/`)
+  and read back only when this user wrote them.
 * **`LATEXML_DUMP_DIR_ONLY`.** Dumps are looked for only in `LATEXML_DUMP_PATH`/`LATEXML_DUMP_DIR` and the
   cache — not beside the executable, in the source tree, or embedded (read once; for operators and tests).
+* **Container images.** Both images build the formats of their own TeX Live at image build and point
+  `LATEXML_DUMP_DIR` at them, as a container starts with an empty cache; the `cli` stage's self-test fails if a
+  conversion builds one.
 * **Operations.** Regenerate dumps in the environment that converts (`tools/make_formats.sh`) — dev dumps
   written before stamps existed are now passed over and must be regenerated; never copy a dump built under
   another tree's environment into a worker's `LATEXML_DUMP_DIR`; under a running fleet, stop the workers or
