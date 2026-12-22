@@ -1040,8 +1040,11 @@ fn pgfmath_text_tokens(s: &str) -> Vec<Token> {
   // dispatch and the path gives up (zx-calculus curved wires,
   // tikzlibraryzx-calculus.code.tex:56-63; Perl's `ExplodeText` shares the
   // gap). Guard: `perfect_kernel_batch56::pgfmath_string_result_keeps_letter_catcodes`.
-  // A `{` is read back too: `{0.5}{4}` is two groups, not characters.
-  if s.contains(['\\', '{']) || s.chars().any(|c| c.is_ascii_alphabetic()) {
+  // A `{` is read back too: `{0.5}{4}` is two groups, not characters; and a tie, `$`, `^` or `_` (`"1~000"`, `"$1$"`).
+  if s
+    .chars()
+    .any(|c| matches!(c, '\\' | '{') || c.is_ascii_alphabetic() || is_special_in_text(c))
+  {
     // A control word with `@` in the string is an internal name a macro in it expanded to, so it
     // is read back with `@` a letter even in the document body (wheelchart.tex's
     // `5>10?"#1":"\,\%"` labels were 29 undefined `\lx`).
@@ -1064,10 +1067,42 @@ fn pgfmath_text_tokens(s: &str) -> Vec<Token> {
     } else {
       Tokenize!(src)
     };
-    retok.unlist()
+    special_characters_in_force(s, retok)
   } else {
     Explode!(s)
   }
+}
+
+/// The characters of a string's text read with the category in force (underscore.sty's active `_`), else TeX's own (a
+/// `~` under expl3's space). Not `&`, a character to pgf (pgfmathparser.code.tex:35-40), nor `%`, a character wherever
+/// it is a token, nor `#`, an error in a result.
+const SPECIAL_IN_TEXT: [char; 4] = ['~', '$', '^', '_'];
+
+fn is_special_in_text(c: char) -> bool {
+  SPECIAL_IN_TEXT.contains(&c)
+    && !matches!(lookup_catcode(c), Some(Catcode::LETTER | Catcode::OTHER))
+}
+
+/// The tokens of `text`, read under TeX's own categories, with [`SPECIAL_IN_TEXT`] in the category in force. A name
+/// spelled `\csname a_b\endcsname` ([`pgfmath_input_text`]) keeps its characters.
+pub(crate) fn special_characters_in_force(text: &str, tokens: Tokens) -> Vec<Token> {
+  let mut tokens = tokens.unlist();
+  if !text.contains(SPECIAL_IN_TEXT) {
+    return tokens;
+  }
+  let mut in_name = false;
+  for t in &mut tokens {
+    if t.get_catcode() == Catcode::CS {
+      in_name = *t == T_CS!("\\csname") || (in_name && *t != T_CS!("\\endcsname"));
+    } else if !in_name
+      && let Some(c) = t.with_str(|text| text.chars().next())
+      && SPECIAL_IN_TEXT.contains(&c)
+      && let Some(code @ (Catcode::LETTER | Catcode::OTHER | Catcode::ACTIVE)) = lookup_catcode(c)
+    {
+      *t = CharToken!(c, code);
+    }
+  }
+  tokens
 }
 
 /// The tokens pgf holds an operand as: its text where it has one, an integer without a point.
