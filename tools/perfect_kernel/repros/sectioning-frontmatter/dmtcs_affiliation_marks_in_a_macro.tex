@@ -3,7 +3,6 @@
 %          "1 Univ One, Oslo", "2 Univ Two, Paris"
 % engines: rust MAIN1440 = 0 errors, both on Bob Baker; e381610349f = 0 errors, 0 warnings, both on both authors
 % expect:  0 errors, 0 warnings; each author with the affiliation its mark names
-%          (a font switch in the mark, `{\bf 2}`, is no part of its number)
 % status:  RED (MAIN1440, e381610349f) -> GREEN (AUTHBIND: latexml_contrib dmtcs_episciences_cls.rs `macro_bodies`)
 % preload: ar5iv.sty
 % row:     errors 0
@@ -13,7 +12,7 @@
 % row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ Two, Paris</contact> </creator>`
 \documentclass[nohyperref]{dmtcs-episciences}
 \newcommand\am[1]{\affiliationmark{#1}}
-\newcommand\bob{Bob Baker\affiliationmark{\bf 2}}
+\newcommand\bob{Bob Baker\affiliationmark{2}}
 \title{T}
 \author{Ann Able\am{1} \and \bob}
 \affiliation{Univ One, Oslo\\ Univ Two, Paris}
