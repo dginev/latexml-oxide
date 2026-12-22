@@ -71,7 +71,7 @@ log="$(sed "s/${esc}\\[[0-9;]*m//g" "$out/log.ar5iv")"
 [ "$rc" -eq 0 ] || fail "--css=ar5iv.css: latexml_oxide exited $rc"
 n=$(printf '%s\n' "$log" | grep -cE '^(Error|Fatal):|^Warning:.*ar5iv')
 [ "$n" -eq 0 ] || fail "--css=ar5iv.css: $n Error/Fatal or ar5iv Warning line(s)"
-head -n 1 "$a5/ar5iv.css" 2> /dev/null | grep -q '^/\*! ar5iv-css ' || fail "ar5iv.css not written from the embedded copy"
+grep -q '^/\*! ar5iv-css ' < <(head -n 1 "$a5/ar5iv.css" 2> /dev/null) || fail "ar5iv.css not written from the embedded copy"
 got="$(tail -n +2 "$a5/ar5iv.css" 2> /dev/null | sha256)"
 [ "$got" = "$want" ] || fail "ar5iv.css below its banner has sha256 $got, tools/ar5iv-css.pin wants $want"
 links=$(grep -o '<link rel="stylesheet"[^>]*>' "$a5/main.html" 2> /dev/null)

@@ -124,10 +124,10 @@ on:
 
 name: Windows CI
 
-# Not `github.workflow`: called from release.yml that names the CALLER, and a
-# group shared with the caller would cancel or deadlock it.
+# Called from release.yml, `github.workflow` and the event are the CALLER's: the prefix keeps the group apart from the
+# caller's own (a shared one would cancel or deadlock it), the event keeps a rehearsal from cancelling a tag's run.
 concurrency:
-  group: windows-ci-${{ github.ref }}
+  group: windows-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 # The TeX Live year this workflow tests: a released, supported year, moved only by a deliberate edit

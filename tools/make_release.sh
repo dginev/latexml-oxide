@@ -10,15 +10,15 @@
 #   RELEASE_BODY.md                                                — GitHub release notes (install + CHANGELOG slice)
 #
 # Single source of truth: `latexml_oxide/Cargo.toml`'s `version = "X.Y.Z"`.
-# When invoked from CI with `$GITHUB_REF_NAME` set (tag push), we verify
-# that the tag matches the Cargo.toml version and refuse to build on
-# mismatch — this prevents shipping a tag that doesn't correspond to a
+# When invoked with the tag in `$RELEASE_TAG` (release.yml), else in
+# `$GITHUB_REF_NAME` (a tag push), we verify that the tag matches the
+# Cargo.toml version and refuse to build on mismatch — this prevents shipping a tag that doesn't correspond to a
 # bumped crate.
 #
 # Idempotent: blows away the staging dir at the start; safe to re-run.
 #
 # Local dry-run:  bash tools/make_release.sh
-# CI invocation:  GITHUB_REF_NAME=$tag bash tools/make_release.sh
+# CI invocation:  RELEASE_TAG=$tag bash tools/make_release.sh
 
 set -euo pipefail
 
@@ -41,8 +41,9 @@ if [[ -z "${version}" ]]; then
   exit 1
 fi
 
-if [[ -n "${GITHUB_REF_NAME:-}" && "${GITHUB_REF_NAME}" != "${version}" ]]; then
-  echo "make_release: GITHUB_REF_NAME='${GITHUB_REF_NAME}' does not match" >&2
+release_tag="${RELEASE_TAG:-${GITHUB_REF_NAME:-}}"
+if [[ -n "${release_tag}" && "${release_tag}" != "${version}" ]]; then
+  echo "make_release: the tag '${release_tag}' (RELEASE_TAG, else GITHUB_REF_NAME) does not match" >&2
   echo "             Cargo.toml version '${version}'." >&2
   echo "             Bump latexml_oxide/Cargo.toml before tagging." >&2
   exit 1
@@ -318,10 +319,10 @@ if [[ "${os_family}" == "linux" ]]; then
 fi
 
 # --- release body (Install + CHANGELOG slice) -------------------------------
-# The shared release body is emitted by the publishing (Linux) leg only. The
-# macOS leg uploads its tarball as a CI artifact that the Linux `release` job
-# collects before publishing; set RELEASE_MACOS_TARBALL to that filename to
-# list it among the downloadable assets here. Step-by-step install commands
+# The shared release body is emitted on Linux only; release.yml publishes the one
+# its x86_64 leg writes. The other legs' files are built elsewhere at the same
+# time: set RELEASE_MACOS_TARBALL (and its siblings below) to a filename to list
+# it among the downloadable assets here. Step-by-step install commands
 # live in docs/INSTALL.md (linked from the notes), not on the release page.
 release_body="${artifacts_dir}/RELEASE_BODY.md"
 if [[ "${os_family}" == "linux" ]]; then
@@ -385,7 +386,7 @@ EOF
       }
       in_block { print }
     ' CHANGELOG.md \
-      | sed -E "s#\]\(([^)\#:/][^):]*)\)#](https://github.com/${GITHUB_REPOSITORY:-dginev/latexml-oxide}/blob/${GITHUB_REF_NAME:-${version}}/\1)#g"
+      | sed -E "s#\]\(([^)\#:/][^):]*)\)#](https://github.com/${GITHUB_REPOSITORY:-dginev/latexml-oxide}/blob/${release_tag:-${version}}/\1)#g"
   else
     echo "_See [CHANGELOG.md](https://github.com/dginev/latexml-oxide/blob/main/CHANGELOG.md) for release notes._"
   fi

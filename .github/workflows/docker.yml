@@ -91,9 +91,9 @@ jobs:
   # ---- CLI image: multi-arch (amd64 + arm64) on native runners ----
   cli:
     name: CLI ${{ matrix.arch }}
-    # Explicit status functions here and on `worker`/`cli-merge`: called from release.yml's `containers`, a job with
-    # no status function gets an implicit `success()`, which a skipped job anywhere upstream makes false (RELEASING.md
-    # "Container images"). No effect under workflow_dispatch or `release: published`.
+    # `cli-merge` needs its own `!cancelled()`-and-result; here and on `worker`, which need no job of this file, it changes
+    # nothing: a job skipped in the calling release.yml is not seen from inside a called workflow (RELEASING.md
+    # "Container images").
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120

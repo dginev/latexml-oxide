@@ -75,6 +75,8 @@ jobs:
         with:
           cache-on-failure: true
           key: release-dumps
+          # Not a rehearsal's: the repository's caches are limited to 10 GB, and a tag's serves only its own re-run.
+          save-if: ${{ github.event_name == 'push' }}
       # Both `--init` runs must log no Error (make_formats.sh). A dump does not depend on the Cargo profile.
       - name: make formats
         env:

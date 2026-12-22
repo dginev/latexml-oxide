@@ -11,11 +11,18 @@ downloading one waits for (a called workflow is followed both ways); a script ru
 branch or tag name spliced in by `${{ }}` (pass it through `env:`); no job asks for more than its caller grants; and
 every TeX-Live/setup-texlive-action step names the same version and packages, which are its cache's key.
 
-Prints one line per fault and exits 1 on any. `-v` lists each link checked. Needs PyYAML. It reads `${{ }}` with
-regular expressions and computed artifact names not at all (`-v` lists those): it is a net for typos, not a replacement
-for a run.
+What a release decides is evaluated, not matched: the job that publishes (`publishing`) and CI.yml's required check
+(`gate`) are given every result of every job they wait for, on a final, a final that reuses its RC, an RC, and a
+rehearsal of each; the first also its draft, prerelease and tag. A gate (GATE) there must be able to stop its job.
+
+Prints one line per fault and exits 1 on any. `-v` lists each link checked. Needs PyYAML, and `bash` and `jq` for
+`gate`. The other checks read `${{ }}` with regular expressions, and computed artifact names not at all (`-v` lists
+those): it is a net for typos, not a replacement for a run.
 """
+import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +31,103 @@ import yaml
 USER_TEXT = re.compile(r"github\.(ref_name|head_ref|ref\b|event\.(?!inputs\.latest)[\w.]*(title|body|ref|name|tag_name|message)\b)"
                        r"|inputs\.(ref|tag)\b")
 RANK = {"none": 0, "read": 1, "write": 2}
+STATUS = re.compile(r"\b(?:always|cancelled|failure|success)\(\)")
+BAD = ("failure", "cancelled", "skipped")
+GATE = re.compile(r"\btools/(?:make_release|artifact_check|release_assets|release_alloc_check|release_dumps)\.sh\b")
+# CI.yml's jobs that report and do not block.
+NOT_REQUIRED = {"nightly-lint", "nightly-test"}
+BUILDS = re.compile(r"\b(?:cargo|rustup|rustc)\b|make_release\.sh")
+
+
+class Expression:
+    """A GitHub expression of `!`, `&&`, `||`, `==`, `!=`, calls and names, evaluated on {dotted name: value}."""
+    TOKEN = re.compile(r"\s*('(?:[^']|'')*'|&&|\|\||[=!]=|[!(),]|[\w.*-]+)")
+
+    def __init__(self, text, context):
+        text = str(text).lower() if isinstance(text, bool) else str(text).strip()
+        text = text[3:-2] if text.startswith("${{") and text.endswith("}}") else text
+        self.context, self.tokens, at = context, [], 0
+        while text[at:].strip():
+            token = self.TOKEN.match(text, at)
+            if not token:
+                raise ValueError(f"cannot read `{text[at:].strip()}`")
+            self.tokens.append(token[1])
+            at = token.end()
+        self.tokens.append("")
+
+    def take(self, *wanted):
+        if self.tokens[0] in wanted:
+            return self.tokens.pop(0)
+        return None
+
+    def value(self):
+        value = self.either()
+        if self.tokens != [""]:
+            raise ValueError(f"cannot read `{' '.join(self.tokens)}`")
+        return value
+
+    def either(self):
+        value = self.both()
+        while self.take("||"):
+            other = self.both()
+            value = value or other
+        return value
+
+    def both(self):
+        value = self.equal()
+        while self.take("&&"):
+            other = self.equal()
+            value = value and other
+        return value
+
+    def equal(self):
+        value = self.one()
+        sign = self.take("==", "!=")
+        if sign:
+            left, right = value, self.one()
+            if isinstance(left, str) and isinstance(right, str):
+                left, right = left.lower(), right.lower()
+            elif type(left) is not type(right):
+                left, right = self.number(left), self.number(right)
+            return (left == right) == (sign == "==")
+        return value
+
+    @staticmethod
+    def number(value):
+        """What GitHub compares when the types differ: an unset name, `false` and '' are 0, a text is NaN."""
+        try:
+            return float(value or 0)
+        except (TypeError, ValueError):
+            return float("nan")
+
+    def one(self):
+        if self.take("!"):
+            return not self.one()
+        if self.take("("):
+            value = self.either()
+            if not self.take(")"):
+                raise ValueError("unbalanced `(`")
+            return value
+        token = self.tokens.pop(0)
+        if token.startswith("'"):
+            return token[1:-1].replace("''", "'")
+        if re.match(r"[-.]?\d|(?:NaN|-?Infinity)$", token) or ("*" in token and token not in self.context):
+            raise ValueError(f"no rule for `{token}`")
+        if not self.take("("):
+            return {"true": True, "false": False}.get(token, self.context.get(token))
+        given = []
+        while not self.take(")"):
+            given.append(self.either())
+            self.take(",")
+        if token == "contains" and isinstance(given[0], list):
+            return str(given[1]).lower() in [str(item).lower() for item in given[0]]
+        if token == "contains":
+            return str(given[1]).lower() in str(given[0] or "").lower()
+        if token == "toJSON":
+            return json.dumps(given[0])
+        if f"{token}()" in self.context:
+            return self.context[f"{token}()"]
+        raise ValueError(f"no rule for `{token}()`")
 
 
 class Checker:
@@ -103,6 +207,20 @@ class Checker:
         for name, data in self.files.items():
             for job_name, job in data["jobs"].items():
                 self.job(name, data, job_name, job)
+            self.publishing(name, data)
+        # The two are found by what they are: a rename must not switch their checks off.
+        writers = [f"{name} {job}" for name, data in self.files.items() for job in self.publishers(data["jobs"])]
+        if "release.yml" in self.files:
+            if not self.publishers(self.files["release.yml"]["jobs"]):
+                self.fault("release.yml", "no job publishes the GitHub Release")
+            if len(writers) > 1:
+                self.fault("release.yml", "more than one job writes a release: " + ", ".join(writers))
+            for name in {"release.yml"} | {self.called(job) for job in self.files["release.yml"]["jobs"].values()}:
+                self.gates(name, self.files.get(name, {}).get("jobs", {}))
+        if "ci-success" in self.files.get("CI.yml", {}).get("jobs", {}):
+            self.gate(self.files["CI.yml"]["jobs"])
+        elif "CI.yml" in self.files:
+            self.fault("CI.yml", "has no job `ci-success`, the required check")
         for setup, wheres in self.texlive.items():
             self.link(", ".join(wheres), f"sets up TeX Live {setup[0]}, {len(setup[1])} packages")
         if len(self.texlive) > 1:
@@ -113,7 +231,7 @@ class Checker:
     def results(self, name, where, job_name, job):
         """What a status function in `if:` takes over from the implicit `success()`, and what a release must keep."""
         condition = str(job.get("if", ""))
-        named = re.search(r"\b(?:always|cancelled|failure|success)\(\)", condition)
+        named = STATUS.search(condition)
         # (`verify-images` runs whatever `containers` did: it finds that no image was built.)
         if named and name == "release.yml" and job_name != "verify-images":
             jobs = self.files[name]["jobs"]
@@ -134,6 +252,209 @@ class Checker:
             self.fault(where, "has no status function in its `if:`: a skipped job above it skips it (0.8.0)")
         if name == "release.yml" and self.called(job) == "CI.yml" and not (job.get("with") or {}).get("dumps_artifact"):
             self.fault(where, "does not pass `dumps_artifact`: the suite would not run on the dumps the release embeds")
+        if name == "release.yml" and self.called(job) == "windows-ci-manual-trigger.yml" \
+                and (job.get("with") or {}).get("require_guards") is not True:
+            self.fault(where, "does not pass `require_guards: true`: on a tag every Windows test would be skipped, and the call succeed")
+
+    def gates(self, name, jobs):
+        """In release.yml and what it calls, a step that fails stops its job. Report-only: a build leg's check with TeX."""
+        for job_name, job in jobs.items():
+            leg = any("make_release.sh" in step.get("run", "") for step in job.get("steps", []))
+            for step in job.get("steps", []):
+                where, run = f"{name} {job_name}", step.get("run", "")
+                shown = f"step `{step.get('name', step.get('uses'))}`"
+                if step.get("continue-on-error"):
+                    if not (leg and re.search(r'artifact_check\.sh .*"\s+tex\b', run)):
+                        self.fault(where, f"{shown} reports success when it fails: `continue-on-error`")
+                    continue
+                for line in self.commands(step):
+                    if not GATE.search(line) or line.lstrip().startswith("#"):
+                        continue
+                    self.link(where, f"stops when `{GATE.search(line)[0]}` fails")
+                    bare = re.sub(r""""[^"]*"|'[^']*'""", "X", line)
+                    if "set +e" in run or not re.fullmatch(r"\s*(?:bash )?tools/\w+\.sh[^|;&]*", bare):
+                        self.fault(where, f"{shown} may go on when `{GATE.search(line)[0]}` fails: it is to be a command of its own")
+
+    def runs(self, jobs, name, results, context):
+        """Whether a job starts, its needs having ended in `results`. Without a status function `if:` is under an
+        implicit `success()`, false below a job that did not succeed."""
+        condition = str(jobs[name].get("if", "success()"))
+        context = {**context, "success()": all(results.get(job) == "success" for job in self.upstream(jobs, name)),
+                   "always()": True, "cancelled()": context.get("cancelled()", False),
+                   **{f"needs.{job}.result": results.get(job) for job in self.needs(jobs[name])}}
+        started = bool(Expression(condition, context).value())
+        return started and (context["success()"] if not STATUS.search(condition) else True)
+
+    def outcome(self, jobs, context):
+        """Each job's result in a run where nothing fails: `success`, or `skipped` by its own condition."""
+        results = {}
+        while len(results) < len(jobs):
+            ready = [job for job in jobs if job not in results and all(need in results for need in self.needs(jobs[job]))]
+            if not ready:
+                raise ValueError("a `needs:` names no job, or the jobs wait for each other")
+            for job in ready:
+                results[job] = "success" if self.runs(jobs, job, results, context) else "skipped"
+        return results
+
+    @staticmethod
+    def commands(step):
+        return re.sub(r"\\\n\s*", " ", step.get("run", "")).splitlines()
+
+    def publishes(self, step):
+        """Whether a step writes a release: the action, `gh release`, or `gh api …releases…` with a method that writes, or
+        with fields and no method (a POST). `generate-notes` creates nothing."""
+        for line in self.commands(step):
+            if re.search(r"\bgh release (?:create|upload|edit|delete)", line):
+                return True
+            if re.search(r"\bgh api\b.*\breleases\b(?!/generate-notes)", line):
+                method = re.search(r"\s(?:-X|--method)[ =]?\W?(\w+)", line)
+                if method[1].upper() != "GET" if method else re.search(r"\s(?:-[fF]|--(?:raw-)?field|--input)", line):
+                    return True
+        return step.get("uses", "").startswith("softprops/action-gh-release")
+
+    def publishers(self, jobs):
+        """{job: the places of its steps that publish}"""
+        places = {name: [i for i, step in enumerate(job.get("steps", [])) if self.publishes(step)] for name, job in jobs.items()}
+        return {name: at for name, at in places.items() if at}
+
+    def publishing(self, name, data):
+        """The job that publishes the GitHub Release waits for every job of its file, publishes only when each of them
+        is good, only on a pushed tag, and only the files the build legs made and checked; it builds nothing."""
+        jobs = data["jobs"]
+        for job_name, at in self.publishers(jobs).items():
+            job, where = jobs[job_name], f"{name} {job_name}"
+            steps = job["steps"]
+            below = {other for other in jobs if job_name in self.upstream(jobs, other)}
+            missing = [other for other in jobs if other not in below | {job_name} | set(self.needs(job))]
+            for other in missing:
+                self.fault(where, f"publishes without waiting for `{other}`: not in its `needs:`")
+            for step in steps:
+                if BUILDS.search(step.get("run", "")) or "rust-toolchain" in step.get("uses", ""):
+                    self.fault(where, f"builds (`{step.get('name', step.get('uses'))}`): the build legs' files are what it publishes")
+            for other, spec in [("the workflow", data)] + list(jobs.items()):
+                if other != job_name and (spec.get("permissions") or {}).get("contents") == "write":
+                    self.fault(where, f"{other} also holds `contents: write`")
+            sums = [i for i, step in enumerate(steps) if "release_assets.sh" in step.get("run", "") and "if" not in step]
+            listed = f"steps.{steps[sums[0]].get('id')}.outputs.files" if sums else None
+            if not sums or sums[0] > at[0] or listed not in str((steps[at[0]].get("with") or {}).get("files")):
+                self.fault(where, "publishes files other than the ones tools/release_assets.sh checks against their sums")
+            for step in steps[sums[0] + 1:at[0]] if sums else []:
+                if "release_notes_details.sh" not in step.get("run", ""):
+                    self.fault(where, f"runs `{step.get('name', step.get('uses'))}` between the sums and the publish step: "
+                                      "the published bytes may not be the checked ones")
+            self.legs(name, jobs, where, self.downloads(job))
+            if not missing:
+                self.decisions(where, data, job_name, below, [steps[i] for i in at])
+
+    def downloads(self, job):
+        return {(s.get("with") or {}).get("name") for s in job.get("steps", [])
+                if s.get("uses", "").startswith("actions/download-artifact")}
+
+    def legs(self, name, jobs, where, collected):
+        """A build leg checks what it built before it uploads it, and the publishing job collects it."""
+        for leg, job in jobs.items():
+            steps = job.get("steps", [])
+            built = [i for i, s in enumerate(steps) if "make_release.sh" in s.get("run", "")]
+            if not built:
+                continue
+            sent = [i for i, s in enumerate(steps) if s.get("uses", "").startswith("actions/upload-artifact")]
+            between = [s for s in steps[built[0]:sent[0] if sent else built[0]] if "artifact_check.sh" in s.get("run", "")]
+            self.link(f"{name} {leg}", "checks its artifact before it uploads it")
+            if not any(re.search(r"\bnotex\b", s["run"]) and not s.get("continue-on-error") and "if" not in s for s in between):
+                self.fault(f"{name} {leg}", "uploads an artifact that no `artifact_check.sh … notex` step passed")
+            if str(job.get("runs-on")).startswith("ubuntu") and not any(re.search(r'"\s+tex\b', s["run"]) for s in between):
+                self.fault(f"{name} {leg}", "runs no `artifact_check.sh … tex` on its artifact")
+            for artifact in self.uploads(job) - collected:
+                self.fault(where, f"does not collect `{artifact}`, which {leg} built")
+
+    def decisions(self, where, data, job_name, below, publish):
+        jobs, on = data["jobs"], data["on"]
+        for tag, reuse in (("1.2.3", ""), ("1.2.3", "true"), ("1.2.3-rc1", "")):
+            events = [("push", {"github.event_name": "push", "github.ref_name": tag})]
+            if "workflow_dispatch" in on:
+                events.append(("rehearsal", {"github.event_name": "workflow_dispatch", "github.ref_name": "main",
+                                             "inputs.tag": tag}))
+                events.append(("rehearsal from the tag", {**events[1][1], "github.ref_name": tag}))
+            for event, context in events:
+                context["needs.prepare.outputs.skip_tests"] = reuse
+                shown = f"{event} of {tag}{', reusing its RC' if reuse else ''}"
+                try:
+                    good = self.outcome(jobs, context)
+                    if good[job_name] != "success":
+                        self.fault(where, f"does not run on a {shown} where every job is good")
+                    if self.runs(jobs, job_name, good, {**context, "cancelled()": True}):
+                        self.fault(where, f"runs in a cancelled run ({shown})")
+                    for need in self.needs(jobs[job_name]):
+                        self.link(where, f"decides on {need} ({shown})")
+                        # A failed job with `continue-on-error` reports `success`: an RC's may, a final's may not.
+                        if self.fill(jobs[need].get("continue-on-error", False), context) == "true":
+                            if "-" not in tag:
+                                self.fault(where, f"{need} reports success when it fails: `continue-on-error` ({shown})")
+                            continue
+                        for bad in BAD:
+                            if bad != good[need] and self.runs(jobs, job_name, {**good, need: bad}, context):
+                                self.fault(where, f"publishes with {need} = {bad} ({shown})")
+                    for step in publish:
+                        if bool(Expression(step.get("if", "true"), context).value()) != (event == "push"):
+                            self.fault(where, f"step `{step.get('name')}` {'publishes on' if event != 'push' else 'is off on'} a {shown}")
+                        for key, wanted in {"tag_name": tag, "draft": "-" in tag, "prerelease": "-" in tag}.items():
+                            got = self.fill((step.get("with") or {}).get(key), context)
+                            if event == "push" and got != self.shown(wanted):
+                                self.fault(where, f"publishes with `{key}: {got}` on a {shown}")
+                    # The images: a final's, and nothing else's.
+                    final = event == "push" and "-" not in tag
+                    for job in sorted(below):
+                        if (good[job] == "success") != final:
+                            self.fault(where, f"`{job}`, below it, {'does not run' if final else 'runs'} on a {shown}")
+                except ValueError as error:
+                    self.fault(where, f"{error} ({shown})")
+                    return
+
+    def gate(self, jobs):
+        """CI.yml's required check, run on each result of each job it reads. In a release's call (`full: true`) a skipped
+        job fails it unless its own condition is off there; elsewhere a skip passes."""
+        where, job = "CI.yml ci-success", jobs["ci-success"]
+        needs, step = self.needs(job), job["steps"][-1]
+        context = {"github.event_name": "push", "inputs.full": True, "github.event.pull_request.labels.*.name": []}
+        for other in sorted(jobs.keys() - {"ci-success"} - NOT_REQUIRED - set(needs)):
+            self.fault(where, f"does not wait for `{other}`: not in its `needs:`")
+        if re.sub(r"[\s${}]", "", str(job.get("if"))) != "always()":
+            self.fault(where, "is skipped, and so counts as passed, when a job it waits for fails: its `if:` must be `always()`")
+        for need in needs:
+            if jobs.get(need, {}).get("continue-on-error"):
+                self.fault(where, f"{need} reports success when it fails: `continue-on-error`")
+
+        def passes(results, full):
+            values = {"inputs.full": full, "needs": {need: {"result": results[need], "outputs": {}} for need in needs},
+                      **{f"needs.{need}.result": results[need] for need in needs}}
+            given = {"PATH": os.environ["PATH"], **{key: self.fill(text, values) for key, text in (step.get("env") or {}).items()}}
+            return subprocess.run(["bash", "-e", "-c", self.fill(step["run"], values)], env=given, capture_output=True).returncode == 0
+
+        try:
+            for key, value in (jobs["changes"].get("outputs") or {}).items():
+                context[f"needs.changes.outputs.{key}"] = Expression(value, context).value()
+            good = self.outcome(jobs, context)
+            for full in (True, None):
+                shown = "in a release's call" if full else "outside a release"
+                base = {need: good[need] if full else "success" for need in needs}
+                if not passes(base, full):
+                    self.fault(where, f"fails {shown} where every job is good")
+                for need in needs:
+                    for bad in BAD:
+                        self.link(where, f"reads {need} = {bad} {shown}")
+                        wanted = bad == "skipped" and (not full or good[need] == "skipped")
+                        if passes({**base, need: bad}, full) != wanted:
+                            self.fault(where, f"{'fails' if wanted else 'passes'} {shown} with {need} = {bad}")
+        except ValueError as error:
+            self.fault(where, str(error))
+
+    @staticmethod
+    def shown(value):
+        return "" if value is None else str(value).lower() if isinstance(value, bool) else str(value)
+
+    def fill(self, text, context):
+        """A YAML value as GitHub passes it on, each `${{ }}` in it evaluated."""
+        return re.sub(r"\$\{\{(.*?)\}\}", lambda m: self.shown(Expression(m[1], context).value()), self.shown(text), flags=re.S)
 
     def job(self, name, data, job_name, job):
         where, jobs = f"{name} {job_name}", data["jobs"]
@@ -222,6 +543,12 @@ class Checker:
         for key, spec in inputs.items():
             if spec.get("required") and key not in given:
                 self.fault(where, f"does not pass `{key}`, which {target} requires")
+        if where.startswith("release.yml "):
+            # The one matrix a condition reads is Windows CI's, whose `guards` part may fail outside a release.
+            context = {"matrix.part": "guards", **{f"inputs.{key}": value for key, value in given.items()}}
+            for name, called in callee["jobs"].items():
+                if self.fill(called.get("continue-on-error", False), context) == "true":
+                    self.fault(where, f"{target} {name} reports success when it fails: `continue-on-error`")
         # A called workflow may only narrow the token its caller hands it.
         grant = job.get("permissions", data.get("permissions"))
         asks = [callee.get("permissions")] + [j.get("permissions") for j in callee["jobs"].values()]

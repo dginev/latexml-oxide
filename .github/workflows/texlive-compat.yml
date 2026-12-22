@@ -72,7 +72,7 @@ jobs:
       # libxml2/libxslt — deliberately NO libkpathsea-dev (see header). No mold:
       # the build step overrides `.cargo/config.toml`'s `-fuse-ld=mold`, since
       # jammy's mold 1.0.3 splits `.init_array` and mimalloc then never
-      # initialises (tools/release_alloc_check.sh; release.yml's `release` job).
+      # initialises (tools/release_alloc_check.sh; release.yml's `build-linux-x86_64`).
       - name: install dependencies
         timeout-minutes: 20
         run: |

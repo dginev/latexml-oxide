@@ -19,7 +19,9 @@ Release**, which is why their order is forced rather than a preference — Homeb
 crates.io both need the release's assets/sha256s to exist.
 
 ```
-tag X.Y.Z  →  release.yml ─┬─→ GitHub Release (public)
+tag X.Y.Z  →  release.yml: five build legs ‖ the test suites ‖ the TeX Live gate
+                           │
+                           ├─→ `release` job: GitHub Release (public)
                            │       │
                            │       ├─ MANUAL  dginev/homebrew-tap: ./update-formula.sh X.Y.Z
                            │       │          (reads the release's macOS .sha256 sidecars)
@@ -200,14 +202,14 @@ scales to new targets without renaming.
 What this means concretely:
 
 - **Per-triple build legs, not cross-compilation.** Each platform builds
-  on its own native runner (`release.yml`: the Linux `release` job, the
-  `build-linux-arm64` job, and the `build-macos` / `build-macos-intel` jobs).
+  on its own native runner (`release.yml`: `build-linux-x86_64`,
+  `build-linux-arm64`, `build-macos`, `build-macos-intel` and `build-windows`).
   We do *not* cross-compile: each leg source-builds its own PIC static
   libxml2/libxslt/libkpathsea for the native toolchain (ELF vs Mach-O) and
   statically links them in.
 - **Linux = x86_64 + aarch64, as both a tarball and a `.deb` each.** The
   arm64 leg (`build-linux-arm64`, `ubuntu-22.04-arm`) is a full build+gate
-  peer of the x86_64 `release` leg — same static linkage, `ldd`
+  peer of the x86_64 leg (`build-linux-x86_64`) — same static linkage, `ldd`
   self-contained check, conversion smoke + `tools/artifact_check.sh`, and 64 MB size
   budget — for AWS Graviton / Ampere / Raspberry Pi OS 64-bit / Apple-Silicon
   Linux VMs. `cargo deb` derives the control-file `Architecture:` from the
@@ -500,12 +502,15 @@ tag; `cli-merge` needs both architectures to pass.
 > at all. If images ever go missing, check this first.
 
 > **Keep `!cancelled() && needs.release.result == 'success'` in the `containers` job's `if:`.** An `if:` with no
-> status function gets an implicit `success()`, which is false when any ancestor job was skipped, transitively,
-> including a job inside a called workflow. A final that reuses its RC skips `ci` and `windows-ci`, so with a bare
+> status function gets an implicit `success()`, which is false when any ancestor job of the same file was skipped,
+> transitively. A final that reuses its RC skips `ci` and `windows-ci`, so with a bare
 > `!contains(...)` the job was skipped for 0.8.0 while `release` succeeded: a green run with no images (they were
 > built afterwards by a `workflow_dispatch` with `latest` ticked). The same applies to any job added downstream of
-> `release`, and to `docker.yml`'s own jobs, which carry explicit conditions for that reason. `verify-images` then
-> fails the run unless `containers` succeeded and both images carry the tag.
+> `release`. The skip stops at a call: the jobs of a called workflow read their own file's `needs:`, so a job skipped
+> in `release.yml` does not skip `docker.yml`'s (their `!cancelled()` is a precaution). The other way round, a job
+> skipped inside a called workflow may count for the caller's jobs below it, so those below `dumps`, whose workflow
+> has such jobs, name their needs' results. `verify-images` then fails the run unless `containers` succeeded and both
+> images carry the tag.
 
 **The `:latest` contract.** `docker.yml` only moves `:latest` when passed
 `latest: true`, which `release.yml`'s `containers` job does for a final tag whose release published, and a
@@ -647,7 +652,7 @@ settings.
 
    The macOS leg is produced by CI's `build-macos` job, not this local
    Linux dry-run. To dry-run it on an Apple Silicon Mac (no `.deb`, no
-   release body — that's emitted only by the Linux publishing leg):
+   release body — that's emitted only on Linux):
 
     ```bash
     RELEASE_TARGET=aarch64-apple-darwin bash tools/make_release.sh
@@ -668,7 +673,8 @@ settings.
 
 5. **Watch the workflow.** `Release` on the Actions tab. `prepare` comes first, then `dumps`
    (the one embedded TeX Live year), `notices` (assembles THIRD-PARTY-NOTICES
-   once, handed to every leg) and `texlive-compat` (the TeX Live gate, below). On the first two:
+   once, handed to every leg) and `texlive-compat` (the TeX Live gate, below). Beside each other then:
+   `build-linux-x86_64` (`ubuntu-22.04`: tarball, `.deb`, and the text of the release page) ‖
    `build-macos` (Apple Silicon, `macos-15`) ‖
    `build-macos-intel` (Intel, `macos-15-intel`) ‖ `build-linux-arm64`
    (`ubuntu-22.04-arm`) ‖ `build-windows` (`windows-latest`) ‖ `windows-ci` (the
@@ -676,11 +682,19 @@ settings.
    `require_guards: true`: 3 required shards + 8 `perfect_kernel_*` guard shards,
    every one must pass; needs `prepare` alone) ‖ `ci` (the full `CI.yml` suite on Linux and macOS,
    `full: true`, its Linux jobs on the dumps the binaries embed) → `windows-tex` (the shipped `.exe` with TeX Live)
-   → `release` (Linux x86_64 tarball + `.deb`, then collects every
-   other leg's artifacts and attaches all **17** assets) → `containers` (final
-   tags only; see "Container images (GHCR)") → `verify-images`. The Intel-macOS leg's fat-LTO `maxperf` build on the
-   slower `macos-15-intel` runner is the long pole (up to ~120 min budget); `windows-tex` takes about an hour more
-   when no TeX Live is cached for Windows.
+   → `release` → `containers` (final tags only; see "Container images (GHCR)") → `verify-images`.
+
+   **`release` builds nothing.** It waits for every job above, collects the five legs' files, compares each with the
+   `.sha256` its leg took (`tools/release_assets.sh`, which also wants the page's text, and `BUILD-INPUTS` of this tag
+   and this `Cargo.lock`) and attaches the **17** assets; it alone may write to the repository. It publishes only when
+   every one of them succeeded, except that a final that reuses its RC skips `ci` and `windows-ci`, and an RC does not
+   need `windows-tex` to succeed. In a release a job of `ci` that was skipped fails `ci` (`CI success`), but for `docs-guards`, which runs on docs-only diffs alone. `tools/check_workflows.py` (in lint)
+   tries every result of every job against both.
+
+   **Time.** 0.8.1-rc2, the last release whose `release` job built the x86_64 files, took 83 minutes, the last 13.5 of
+   them that job's. Those files are now built beside the other legs. The Intel-macOS leg's fat-LTO `maxperf` build on
+   the slower `macos-15-intel` runner is the longest leg (35 minutes in that run, 120 allowed); `windows-tex` takes
+   about an hour more when no TeX Live is cached for Windows.
 
    **The TeX Live gate** (`texlive-compat.yml`) runs this tree's binary in the containers of the five newest TeX Live
    years (`ghcr.io/tkw1536/texlive-docker:YYYY`, currently 2022–2026), with `tools/texlive_compat.sh`: both `--init`
@@ -688,8 +702,11 @@ settings.
    stops the publication, not the builds. It also runs weekly and by hand. A new year is added there and in CI.yml's
    `TEXLIVE_NEWEST_SUPPORTED`.
 
-   **Rehearse it without a tag:** `gh workflow run release-dumps.yml --ref <branch> -f rehearse=true` builds the
-   dumps, then runs the full CI suite on them and the TeX Live gate.
+   **Rehearse it without a tag:** `gh workflow run release.yml --ref <branch> -f tag=X.Y.Z-rcN`, with the version in
+   that branch's `latexml_oxide/Cargo.toml`, runs all of the above but the publish step, `containers` and
+   `verify-images`: only a pushed tag reaches those. Its summary shows the files and the page the release would have.
+   A tag without a `-` rehearses a final. For the dumps, the CI suite on them and the TeX Live gate alone:
+   `gh workflow run release-dumps.yml --ref <branch> -f rehearse=true`.
 
 6. **A final tag auto-publishes; an RC stays a draft.** For a bare `X.Y.Z` tag
    the workflow publishes a **public** Release directly (`release.yml` sets
@@ -762,8 +779,8 @@ settings.
   is confusing for downstream installers that may have already cached
   the broken assets.
 
-* **`make_release.sh` rejects `GITHUB_REF_NAME`-vs-Cargo.toml mismatch.**
-  This means you tagged before bumping. Delete the tag, land the
+* **`make_release.sh` rejects the tag: it is not `Cargo.toml`'s version.**
+  This means you tagged before bumping (or rehearsed another version's tag). Delete the tag, land the
   `latexml_oxide/Cargo.toml` bump by PR, and re-tag the merged commit.
 
 * **`build-macos` OOMs / times out.** The fat-LTO `maxperf` link is the
@@ -778,8 +795,10 @@ settings.
   triple is its own native build leg, not a cross-compile. Add a job in
   `.github/workflows/release.yml` modeled on `build-macos` (right runner,
   platform deps, dump download, `RELEASE_TARGET=<triple> bash
-  tools/make_release.sh`, upload artifact), then collect its artifact in
-  the `release` job and add its files to the publish `files:` list.
+  tools/make_release.sh`, `artifact_check.sh`, upload artifact), then add the
+  job to the `release` job's `needs:` and `if:`, collect its artifact there and
+  name its files in `tools/release_assets.sh`, the list that is published.
+  `tools/check_workflows.py` reports a step left out.
   `tools/make_release.sh` already accepts `RELEASE_TARGET` and derives
   per-OS behavior (strip flags, `.deb` only on Linux, sha256 tool); it
   builds **natively** (no `--target`), so `RELEASE_TARGET` must match the
@@ -788,8 +807,8 @@ settings.
   staging.
 
 * **Skip the .deb**: comment out the `cargo deb …` block in
-  `tools/make_release.sh` and drop the `.deb` lines from the
-  `files:` list in `.github/workflows/release.yml`.
+  `tools/make_release.sh` and drop the `.deb` files from
+  `tools/release_assets.sh` and the Linux legs' upload steps.
 
 * **Embed additional resources**: add `include_str!` / `include_bytes!`
   hooks at the call site, then refresh the smoke test

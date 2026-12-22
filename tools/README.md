@@ -102,11 +102,14 @@ See `docs/performance/PERFORMANCE.md` for the full perf-track methodology.
 - **`texlive_compat.sh <binary> <year>`** — both `--init` runs clean, then `artifact_check.sh tex`, on the TeX Live on
   `PATH` (`texlive-compat.yml`, which pulls its images with `docker_pull_retry.sh`).
 - **`release_binary.sh <tag> <target> <dir>`** — a release's binary for one platform, checked and unpacked.
+- **`release_assets.sh <tag> <dir>`** — the 17 files a release publishes are there and match the sums their build legs
+  took; lists them for the publish step (`release.yml`).
 - **`container_smoke.sh cli|worker <image>`** — `docker run` of a published image on a PDF and an EPS figure
   (`docker.yml`).
 - **`check_workflows.py [-v]`** — every link between the workflows' jobs: `needs`, `inputs`, `outputs`, artifacts,
-  scripts, permissions, one TeX Live setup on Windows. Needs PyYAML. Its red cases, and those of the scripts
-  above but `release_dumps.sh`, are in `release_scripts_test.sh` (run by `lint.sh`).
+  scripts, permissions, one TeX Live setup on Windows. It also evaluates what a release decides: the publishing job's
+  and `CI success`'s verdict on every result of every job, for a final, an RC and a rehearsal. Needs PyYAML and
+  `jq`. Its red cases, and those of the scripts above but `release_dumps.sh`, are in `release_scripts_test.sh` (run by `lint.sh`).
 - **`release_frontend_flags.sh`** — sourced before a release build's
   `cargo build` (`make_release.sh`, the Dockerfile): on a nightly rustc it adds
   `-Zunstable-options --jobs-frontend=1`, a one-thread frontend for a

@@ -118,8 +118,8 @@ tools (kpsewhich, ImageMagick, Ghostscript, mutool, pdftocairo, texlua).
 
 `tools/make_formats.sh` (and `.ps1`) reads `PROFILE` (the cargo profile, default `debug`), `CARGO_TARGET_DIR`,
 `CARGO_LOCKED=1` (build `--locked`) and `LATEXML_DUMP_DIR` (copy the built dumps there). `tools/make_release.sh`
-reads `GITHUB_REF_NAME`, `RELEASE_TARGET`, `RELEASE_EXTRA_FEATURES` and `RELEASE_LOCKED`. The other `tools/` scripts
-document their variables in their headers.
+reads `RELEASE_TAG` (else `GITHUB_REF_NAME`), `RELEASE_TARGET`, `RELEASE_EXTRA_FEATURES` and `RELEASE_LOCKED`. The
+other `tools/` scripts document their variables in their headers.
 
 ## The cortex worker fleet (fleet)
 
