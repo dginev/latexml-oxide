@@ -1,0 +1,20 @@
+% witness: 1712.09144, 1803.08171, 1808.01346, 2101.03183, 2405.16551
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able | Bob Baker", no number, and Univ A (WileyNJD-v2.cls:1714 `\ifnum\addcount=1`)
+% engines: rust MAIN1444 = as here
+% expect:  0 errors, 0 warnings (r0: "No \address has the key(s) the authors name: 1"); the address on the last author
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: inst_support_sty.rs `\lx@keyed@unanswered`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}
+\author[1]{Bob Baker}
+\address{Univ A}
+\maketitle
+Body text.
+\end{document}

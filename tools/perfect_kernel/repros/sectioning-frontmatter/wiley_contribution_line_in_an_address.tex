@@ -1,0 +1,24 @@
+% witness: 2011.00446 (r0: an address of four authors)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able**1 | Bob Baker**2 | Cy Cole1", "1** The authors contributed equally to this work"
+% engines: rust MAIN1444 = the note, Univ B on Cy Cole
+% expect:  0 errors, 0 warnings; the legend of `**` is the note of the two names with that mark, as without a key
+% status:  RED (WILEYLABELr0) -> GREEN (WILEYLABEL round 1: queue_digest.rs legend_of_a_carried_mark)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_contribution" mark="**" role="thanks" xml:id="id1">The authors contributed equally to this work</note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <note class="ltx_note_frontmatter ltx_thanks_contribution" idref="id1" mark="**" role="thanks" xml:id="id2">The authors contributed equally to this work</note> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able**}
+\author[2]{Bob Baker**}
+\author[1]{Cy Cole}
+\address[1]{\orgdiv{** The authors contributed equally to this work}}
+\address[2]{Univ B}
+\maketitle
+Body text.
+\end{document}

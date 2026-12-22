@@ -9,7 +9,10 @@
 //! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\doiheadtext` is a DOI note
 //! (FURN); Perl has no Wiley binding. witnesses, guards and detail:
 //! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #602. (OD #602)
-use latexml_package::prelude::*;
+use latexml_package::{
+  package::inst_support_sty::{answer_name_mark, keyed_author_address},
+  prelude::*,
+};
 
 use crate::shipped_class::{
   class_code, class_code_contains, class_option_given, class_text_loads,
@@ -25,6 +28,407 @@ LoadDefinitions!({
 /// the heading, when given, names the abstract.
 pub(crate) const WILEY_ABSTRACT: &str = r"\def\lx@wiley@abstract#1#2{%
 \if\relax\detokenize{#1}\relax\lx@add@abstract{#2}\else\lx@add@abstract[name={#1}]{#2}\fi}";
+
+/// What MRM.cls:1404's `\author[l]{name}{beside}` prints beside the name (2511.23135's `{\textsuperscript{,*}\orcid{…}}`):
+/// its marks, and its ORCID iDs (a bare one too), `None` where it holds anything else.
+fn marks_and_orcids(beside: &Tokens) -> Option<(Vec<Token>, Vec<Token>)> {
+  let tokens = beside.unlist_ref();
+  if is_orcid_form(beside.to_string().trim()) {
+    let mut call = vec![T_CS!("\\lx@add@orcid"), T_BEGIN!()];
+    call.extend_from_slice(tokens);
+    call.push(T_END!());
+    return Some((Vec::new(), call));
+  }
+  let (mut marks, mut orcids) = (Vec::new(), Vec::new());
+  let mut at = 0;
+  while let Some(t) = tokens.get(at) {
+    let end = match t.get_catcode() {
+      Catcode::SPACE => at + 1,
+      Catcode::OTHER if !t.to_string().chars().any(char::is_alphanumeric) => at + 1,
+      Catcode::MATH => {
+        at + 2
+          + tokens[at + 1..]
+            .iter()
+            .position(|t| t.get_catcode() == Catcode::MATH)?
+      },
+      _ if x_equals(t, &T_CS!("\\textsuperscript")) => tokens_read_argument(tokens, at + 1).1,
+      _ if x_equals(t, &T_CS!("\\orcid"))
+        && tokens.get(at + 1)?.get_catcode() == Catcode::BEGIN =>
+      {
+        let end = tokens_read_argument(tokens, at + 1).1;
+        orcids.extend_from_slice(&tokens[at..end]);
+        at = end;
+        continue;
+      },
+      _ => return None,
+    };
+    marks.extend_from_slice(&tokens[at..end]);
+    at = end;
+  }
+  Some((marks, orcids))
+}
+
+/// The mark at `at`, a run of `*` one mark (`**`: 2008.08719), `$^{*}$` or `\textsuperscript{*}`, and where it ends; empty for
+/// a symbol read as no name's mark (`$\dagger$`, `$^{1,*}$`), `None` where no symbol stands.
+fn mark_at(tokens: &[Token], at: usize) -> Result<Option<(String, usize)>> {
+  let math = |t: &Token| t.get_catcode() == Catcode::MATH;
+  let star = |t: &&Token| **t == T_OTHER!("*");
+  let first = &tokens[at];
+  let end = if star(&first) {
+    at + tokens[at..].iter().take_while(star).count()
+  } else if math(first) {
+    match tokens[at + 1..].iter().position(math) {
+      Some(close) => at + close + 2,
+      None => return Ok(None),
+    }
+  } else if x_equals(first, &T_CS!("\\textsuperscript")) {
+    tokens_read_argument(tokens, at + 1).1
+  } else {
+    at + 1
+  };
+  let raised = end > at + 1 && !(math(first) && tokens[at + 1].get_catcode() != Catcode::SUPER);
+  if !star(&first) && !raised {
+    let symbols: Vec<Token> = tokens[at..end]
+      .iter()
+      .filter(|t| {
+        !matches!(
+          t.get_catcode(),
+          Catcode::MATH | Catcode::SUPER | Catcode::BEGIN | Catcode::END
+        )
+      })
+      .copied()
+      .collect();
+    return Ok(is_symbol_mark(&symbols).then(|| (String::new(), end)));
+  }
+  let mut marks = printed_label_pieces(&Tokens::new(tokens[at..end].to_vec()))?;
+  if marks
+    .iter()
+    .all(|mark| mark.contains(char::is_alphanumeric))
+  {
+    return Ok(None);
+  }
+  let mark = if marks.len() == 1 {
+    marks.remove(0)
+  } else {
+    String::new()
+  };
+  Ok(Some((mark, end)))
+}
+
+/// A line of a correspondence text: its mark, and the text after it.
+type CorresLine = (String, Vec<Token>);
+
+/// The lines of a correspondence text, `*Ann, \email{…}\\$^\dagger$Bob, …` (2009.09180, 2306.12528). A mark opens a line
+/// after `\\`, `,`, `;`, `.` or an e-mail address; `None` for a text not led by a mark, or with one anywhere else, but the
+/// line's own closing a name (`*Ann*.`, 2501.15943).
+fn corres_lines(text: &Tokens) -> Result<Option<Vec<CorresLine>>> {
+  let tokens = text.unlist_ref();
+  let mut lines: Vec<CorresLine> = Vec::new();
+  // (whether a mark here opens a line, whether it touches the word before it, and the spacing not yet in a line)
+  let (mut opens, mut touches) = (true, false);
+  let mut spacing: Vec<Token> = Vec::new();
+  let mut at = 0;
+  while at < tokens.len() {
+    let t = &tokens[at];
+    if let Some((mark, end)) = mark_at(tokens, at)? {
+      let closes = touches && lines.last().is_some_and(|(own, _)| *own == mark);
+      if opens && !mark.is_empty() {
+        // (the separator the new line stands behind is no text of the one before)
+        if let Some((_, line)) = lines.last_mut() {
+          line.pop_if(|t| [T_OTHER!(","), T_OTHER!(";")].contains(t));
+        }
+        lines.push((mark, Vec::new()));
+        spacing.clear();
+        (opens, touches) = (false, false);
+        at = end;
+        continue;
+      } else if opens || !(closes || mark.is_empty()) {
+        return Ok(None);
+      }
+    }
+    let line_break = ["\\\\", "\\newline", "\\par"]
+      .iter()
+      .any(|cs| x_equals(t, &T_CS!(*cs)));
+    let mut end = at + 1;
+    match t.get_catcode() {
+      Catcode::SPACE => {},
+      _ if line_break => {
+        if tokens.get(end) == Some(&T_OTHER!("[")) {
+          let close = tokens[end..].iter().position(|t| *t == T_OTHER!("]"));
+          end += close.map_or(0, |close| close + 1);
+        }
+        opens = true;
+      },
+      Catcode::BEGIN => {
+        end = tokens_read_argument(tokens, at).1;
+        for inside in at + 1..end {
+          if mark_at(tokens, inside)?.is_some() {
+            return Ok(None);
+          }
+        }
+        opens = at > 0 && x_equals(&tokens[at - 1], &T_CS!("\\email"));
+      },
+      Catcode::MATH => {
+        let close = tokens[end..]
+          .iter()
+          .position(|t| t.get_catcode() == Catcode::MATH);
+        end += close.map_or(0, |close| close + 1);
+        opens = false;
+      },
+      _ => opens = [",", ";", "."].iter().any(|part| *t == T_OTHER!(*part)),
+    }
+    touches = t.get_catcode() != Catcode::SPACE && !line_break;
+    if !touches {
+      spacing.extend_from_slice(&tokens[at..end]);
+    } else if let Some((_, line)) = lines.last_mut() {
+      if !line.is_empty() {
+        line.append(&mut spacing);
+      }
+      spacing.clear();
+      line.extend_from_slice(&tokens[at..end]);
+    } else {
+      return Ok(None);
+    }
+    at = end;
+  }
+  Ok(Some(lines).filter(|lines| lines.iter().all(|(_, line)| !line.is_empty())))
+}
+
+/// The label each of the `lines` finds its authors by: its mark, or `author:N` where the mark is not theirs alone — another
+/// line has it (2104.02404), an e-mail address would go to several (2406.11406), or a name has a longer run of it, which a
+/// label does not tell apart (2011.00446). `None` where a line belongs to no author so.
+fn corres_owners(lines: &[CorresLine]) -> Result<Option<Vec<String>>> {
+  let names = queued_names()?;
+  let mut owners: Vec<String> = Vec::new();
+  for (mark, line) in lines {
+    let calls: Vec<String> = (0..line.len())
+      .filter(|&at| x_equals(&line[at], &T_CS!("\\email")))
+      .map(|at| Tokens::new(tokens_read_argument(line, at + 1).0).to_string())
+      .collect();
+    let mut addressed = Vec::new();
+    for address in calls
+      .iter()
+      .flat_map(|call| call.split([',', ';', ' ', '{', '}']))
+      .filter(|address| address.contains('@'))
+    {
+      addressed.push(queued_author_of_address(address)?);
+    }
+    // (an author once for each name the mark is typed on)
+    let carriers: Vec<usize> = names
+      .iter()
+      .enumerate()
+      .flat_map(|(at, name)| {
+        let times = name.marks.iter().filter(|typed| *typed == mark).count();
+        std::iter::repeat_n(at + 1, times)
+      })
+      .collect();
+    let mut meant = queued_authors_spelled(&Tokens::new(line.clone()))?;
+    for author in addressed.iter().flatten() {
+      if !meant.contains(author) {
+        meant.push(*author);
+      }
+    }
+    let shared = lines.iter().filter(|(other, _)| other == mark).count() > 1;
+    let longer_run = names
+      .iter()
+      .flat_map(|name| &name.marks)
+      .any(|typed| typed != mark && (typed.starts_with(mark) || mark.starts_with(typed)));
+    let author = match (&carriers[..], &meant[..]) {
+      ([], _) => return Ok(None),
+      ([carrier], _) if !shared => {
+        // (no other author's address in the line: 2208.08472's `*` stands on one author, its line names another)
+        let own = |author: &Option<usize>| *author == Some(*carrier);
+        if !calls.is_empty()
+          && !addressed.iter().all(own)
+          && meant.iter().any(|author| author != carrier)
+        {
+          return Ok(None);
+        }
+        longer_run.then_some(*carrier)
+      },
+      (_, [author])
+        if carriers.contains(author) && (shared || calls.len() == 1 && addressed.len() < 2) =>
+      {
+        Some(*author)
+      },
+      _ if shared => return Ok(None),
+      // (a list of addresses, one each: 2511.08532; in 2505.03896 the note is also on two names whose `*` means equal
+      // contribution, as printed: on the page it would leave both addresses on one author)
+      _ if calls.is_empty()
+        || calls.len() == 1
+          && addressed.iter().enumerate().all(|(at, author)| {
+            author.is_some_and(|one| carriers.contains(&one)) && !addressed[..at].contains(author)
+          })
+          && addressed.len() > 1 =>
+      {
+        if longer_run {
+          return Ok(None);
+        }
+        None
+      },
+      _ => return Ok(None),
+    };
+    let label = match author {
+      Some(author) if !names[author - 1].single => return Ok(None),
+      Some(author) => s!("author:{author}"),
+      None => mark.clone(),
+    };
+    if owners.contains(&label) {
+      return Ok(None);
+    }
+    owners.push(label);
+  }
+  Ok(Some(owners))
+}
+
+/// The family's authors and addresses, linked by their keys (WileyNJD-v2.cls:1662-1760, WileyNJDv5.cls:4949-5043,
+/// WileyASNA-v1.cls:1078-1172, MRM.cls:1360-1481): 2302.02310, 1804.11014, 2305.06482, 2307.09820, 2506.14995.
+fn wiley_authors() -> Result<()> {
+  keyed_author_address()?;
+  DefMacro!(
+    "\\author OptionalMatch:* []{}",
+    "\\lx@keyed@author{#2}{#3}\\lx@author@trailing"
+  );
+  // MRM's: a third argument beside the name (MRM.cls:1404), which a hand-written block may leave out.
+  DefMacro!(
+    "\\lx@wiley@author@beside OptionalMatch:* []{}",
+    "\\@ifnextchar\\bgroup{\\lx@wiley@author{#2}{#3}}{\\lx@keyed@author{#2}{#3}}"
+  );
+  DefMacro!("\\lx@wiley@author{}{}{}", sub[(keys, name, beside)] {
+    let mut name = name.unlist();
+    let after = match marks_and_orcids(&beside) {
+      Some((marks, orcids)) => {
+        name.extend(marks);
+        Tokens::new(orcids)
+      },
+      None => Invocation!(T_CS!("\\lx@author@trailing@mand"), vec![Some(beside)]),
+    };
+    let mut call =
+      Invocation!(T_CS!("\\lx@keyed@author"), vec![Some(keys), Some(Tokens::new(name))]).unlist();
+    call.extend(after.unlist());
+    Ok(Tokens::new(call))
+  });
+  // (`\address*` sets the correspondence block, as `\corres`)
+  DefMacro!(
+    "\\address",
+    "\\@ifstar{\\lx@wiley@corraddress}{\\lx@wiley@address}"
+  );
+  DefMacro!("\\lx@wiley@corraddress[]{}", "\\corres{#2}");
+  DefMacro!("\\lx@wiley@address[]{}", "\\lx@keyed@address{#1}{#2}");
+  // (the running head's names, WileyNJD-v2.cls:2631; the creators have them)
+  def_macro_noop("\\authormark{}")
+}
+
+/// The title-page commands the family and MRM share (MRM.cls is a WileyNJD-v2.cls of the same names: 2506.14995,
+/// 2511.23135): only names MRM.cls defines, any other being the paper's own to define.
+pub(crate) fn wiley_title_page() -> Result<()> {
+  // WileyNJD-v2.cls:1217-1221 (WileyNJDv5.cls:3636-3640, WileyASNA-v1 through WileyNJD-v1): the address parts of an
+  // affiliation, each printing its argument; OmniBus has the others, but leaves `\state` out (omnibus_cls.rs: a
+  // `\newcount\state` in some classes) — here it is only `\orgaddress{\state{NY}, \country{USA}}`.
+  // Witnesses 1705.06379, 1910.04517, 2210.01555, 2605.24284.
+  def_macro_identity("\\state{}")?;
+
+  wiley_authors()?;
+  // Wiley frontmatter — preserve author content as ltx:note.
+  // `\corres{*Name, address, \email{…}}` is the note of the authors who carry its mark, a line for each mark (user
+  // 2026-11-26: 1903.08928, 2003.04316, 2102.05937, 2201.01977, 2307.09820, 2412.06516, 2509.13644), else one of the title
+  // page.
+  DefMacro!("\\corres{}", sub[(text)] {
+    let lines = corres_lines(&text)?.unwrap_or_default();
+    // (a line explains its mark on the page too)
+    for (mark, _) in &lines {
+      answer_name_mark(mark);
+    }
+    if !lines.is_empty()
+      && let Some(owners) = corres_owners(&lines)?
+    {
+      let mut calls = Vec::new();
+      for ((mark, line), label) in lines.into_iter().zip(owners) {
+        calls.extend(Invocation!(T_CS!("\\lx@wiley@corres"), vec![
+          Some(Tokens::new(ExplodeText!(&label))),
+          Some(Tokens::new(ExplodeText!(&mark))),
+          Some(Tokens::new(line)),
+        ]).unlist());
+      }
+      return Ok(Tokens::new(calls));
+    }
+    Ok(Invocation!(T_CS!("\\lx@wiley@corresnote"), vec![Some(text)]))
+  });
+  DefMacro!(
+    "\\lx@wiley@corresnote{}",
+    "\\@add@frontmatter{ltx:note}[role=corresponding]{#1}"
+  );
+  DefMacro!(
+    "\\lx@wiley@corres{}{}{}",
+    "\\lx@annotate@frontmatter{ltx:creator}{ltx:note}[role=corresponding,label={#1},mark={#2}]{#3}"
+  );
+  // The citation line (WileyNJD-v2.cls:3395-3402, WileyNJDv5.cls:6880-6889, WileyASNA-v1.cls:2615-2622, MRM.cls:3099-3106;
+  // 1804.11014, 2406.06228, 2504.02281): one note, its fields their text, `\author` in `\cname` its own.
+  DefMacro!(
+    "\\jnlcitation{}",
+    "\\@add@frontmatter{ltx:note}[role=citation]{#1}"
+  );
+  DefMacro!("\\cname{}", "{\\lx@wiley@citednames#1}");
+  // (`before_digest` runs unlocked: `\author` is locked)
+  DefPrimitive!("\\lx@wiley@citednames", None, before_digest => { DefMacro!("\\author{}", "#1"); });
+  RawTeX!(r"\def\cyear#1{#1}\def\ctitle#1{#1}\def\cjournal#1{\textit{#1}}\def\cvol#1{\textit{#1}}");
+  DefMacro!(
+    "\\fundingInfo{}",
+    "\\@add@frontmatter{ltx:note}[role=funding]{#1}"
+  );
+  DefMacro!(
+    "\\jname{}",
+    "\\@add@frontmatter{ltx:note}[role=journal]{#1}"
+  );
+  DefMacro!("\\jvol{}", "\\@add@frontmatter{ltx:note}[role=volume]{#1}");
+  // wileyNJDv5.cls (newer template) adds these. Witness 2407.00139.
+  DefMacro!(
+    "\\copyyear{}",
+    "\\@add@frontmatter{ltx:note}[role=copyright-year]{#1}"
+  );
+  DefMacro!(
+    "\\titlemark{}",
+    "\\@add@frontmatter{ltx:note}[role=titlemark]{#1}"
+  );
+  DefMacro!(
+    "\\startpage{}",
+    "\\@add@frontmatter{ltx:note}[role=startpage]{#1}"
+  );
+  // WileyNJD-v2.cls:1781 (WileyNJDv5.cls:5066, WileyASNA-v1.cls:1195, WileyNJD-v1.cls:956)
+  // `\def\presentaddress#1{\gdef\@presentaddress{…\textbf{Present Address}\par #1}}`, printed under the
+  // correspondence block of the title page (:2289): a frontmatter note, as sn-jnl's (sn_jnl_cls.rs). Undefined in 156
+  // WileyNJD-v2, 68 WileyASNA-v1 and 38 WileyNJDv5 papers of run 353 (1701.02349, 1705.09846, 1712.08341, 1801.09541;
+  // WileyNJD-v1 1709.02675).
+  DefMacro!(
+    "\\presentaddress{}",
+    "\\@add@frontmatter{ltx:note}[role=present-address]{#1}"
+  );
+  // The title-page stores (WileyNJD-v2.cls:1812, 1890-1891, 1198; WileyNJDv5.cls:5099, 5182-5183; WileyASNA-v1.cls:1226,
+  // 1319-1320, 624): the history line, the funding block's headings and the article id are page furniture
+  // `\@maketitle` lays out (`\historydates` 1902.09230, 2605.19910; `\fundinginfohead` 1806.09518; `\artid` 2101.04467,
+  // 2608.01016). The running head's DOI text (WileyNJD-v2.cls:1820, WileyNJDv5.cls:5107, WileyASNA-v1.cls:1234), a
+  // paper's DOI where it is given (`\doiheadtext{DOI: 10.1002/fld.4504}`, 1803.06134; 2306.05470, 2505.23984,
+  // 2512.05601), is a DOI note, as `\DOI`.
+  // `\uns` (WileyNJD-v2.cls:1180 `\def\uns{\ifmmode\,\else$\,$\fi}`) is a thin space in or out of math (2208.08472,
+  // 2211.16474), as the class defines it (until 78a `\thinspace` out of math: the formula holding only `\,` ended the
+  // paragraph's `--` ligatures in the kernel, 2208.08472's "1989--2008"; fixed in document.rs, guard
+  // `perfect_kernel_batch78a::text_after_a_space_only_formula_is_ligatured`). `\subtitlefont`
+  // (WileyNJD-v2.cls:1436, 1506, WileyNJDv5.cls:3990, the size options' title fonts) the font of a subtitle in
+  // `\title{…\\\subtitlefont …}` (1902.01961, 2108.10040), its margins left out.
+  RawTeX!(
+    r"\def\historydates#1{\gdef\@history@dates{#1}}%
+\def\subtitlefont{\rmfamily\fontsize{16}{21}\bfseries\selectfont}%
+\def\fundinginfohead#1{\gdef\@fundinginfo@head{#1}}%
+\def\fundinginfoheadtext#1{\gdef\@fundinginfo@head@text{#1}}%
+\def\artid#1{\gdef\@artid{#1}}%
+\def\uns{\ifmmode\,\else$\,$\fi}%"
+  );
+  DefMacro!(
+    "\\doiheadtext{}",
+    "\\@add@frontmatter{ltx:note}[role=doi]{#1}"
+  );
+  Ok(())
+}
 
 /// The definitions every Wiley NJD-family binding shares; `class` is the class the paper asked for (`\@currname`:
 /// `WileyNJD-v2`, `WileyNJDv5`, `WileyASNA-v1`, …). The versions agree but for the box environments and the
@@ -105,29 +509,11 @@ pub(crate) fn wiley_njd_family(class: &str) -> Result<()> {
   });
   ProcessOptions!();
 
-  // WileyNJD-v2.cls:1217-1221 (WileyNJDv5.cls:3636-3640, WileyASNA-v1 through WileyNJD-v1): the address parts of an
-  // affiliation, each printing its argument; OmniBus has the others, but leaves `\state` out (omnibus_cls.rs: a
-  // `\newcount\state` in some classes) — here it is only `\orgaddress{\state{NY}, \country{USA}}`, as in mrm_cls.rs.
-  // Witnesses 1705.06379, 1910.04517, 2210.01555, 2605.24284.
-  def_macro_identity("\\state{}")?;
-
-  // Wiley frontmatter — preserve author content as ltx:note.
-  DefMacro!("\\authormark{}", "\\textsuperscript{#1}");
-  DefMacro!(
-    "\\corres{}",
-    "\\@add@frontmatter{ltx:note}[role=corresponding]{#1}"
-  );
-  DefMacro!(
-    "\\jnlcitation OptionalMatch:* []{}{}",
-    "\\@add@frontmatter{ltx:note}[role=citation]{#3 #4}"
-  );
+  wiley_title_page()?;
+  // (names none of the v2, v5, ASNA and MRM copies read defines: here since before, not for MRM)
   DefMacro!(
     "\\presentadd[]{}",
     "\\@add@frontmatter{ltx:note}[role=present-address]{#2}"
-  );
-  DefMacro!(
-    "\\fundingInfo{}",
-    "\\@add@frontmatter{ltx:note}[role=funding]{#1}"
   );
   DefMacro!(
     "\\papertype{}",
@@ -137,29 +523,7 @@ pub(crate) fn wiley_njd_family(class: &str) -> Result<()> {
     "\\paperfield{}",
     "\\@add@frontmatter{ltx:note}[role=paperfield]{#1}"
   );
-  DefMacro!(
-    "\\jname{}",
-    "\\@add@frontmatter{ltx:note}[role=journal]{#1}"
-  );
-  DefMacro!("\\jvol{}", "\\@add@frontmatter{ltx:note}[role=volume]{#1}");
   DefMacro!("\\jnum{}", "\\@add@frontmatter{ltx:note}[role=issue]{#1}");
-  DefMacro!(
-    "\\cname{}{}",
-    "\\@add@frontmatter{ltx:note}[role=copyright]{#1 #2}"
-  );
-  DefMacro!("\\cyear{}", "\\@add@frontmatter{ltx:note}[role=year]{#1}");
-  // \cjournal{name} / \cvol{N} / \ctitle{text} — citation-line fields
-  // also in WileyNJDv5 frontmatter (alongside \cname / \cyear). Witness
-  // 2504.02281 — preserve as ltx:note.
-  DefMacro!(
-    "\\cjournal{}",
-    "\\@add@frontmatter{ltx:note}[role=cjournal]{#1}"
-  );
-  DefMacro!("\\cvol{}", "\\@add@frontmatter{ltx:note}[role=cvolume]{#1}");
-  DefMacro!(
-    "\\ctitle{}",
-    "\\@add@frontmatter{ltx:note}[role=ctitle]{#1}"
-  );
   DefMacro!(
     "\\Copyrightline{}",
     "\\@add@frontmatter{ltx:note}[role=copyright]{#1}"
@@ -185,19 +549,6 @@ pub(crate) fn wiley_njd_family(class: &str) -> Result<()> {
   DefMacro!(
     "\\accepteddate{}",
     "\\@add@frontmatter{ltx:note}[role=accepted]{#1}"
-  );
-  // wileyNJDv5.cls (newer template) adds these. Witness 2407.00139.
-  DefMacro!(
-    "\\copyyear{}",
-    "\\@add@frontmatter{ltx:note}[role=copyright-year]{#1}"
-  );
-  DefMacro!(
-    "\\titlemark{}",
-    "\\@add@frontmatter{ltx:note}[role=titlemark]{#1}"
-  );
-  DefMacro!(
-    "\\startpage{}",
-    "\\@add@frontmatter{ltx:note}[role=startpage]{#1}"
   );
   wiley_njd_class_body(class)
 }
@@ -265,39 +616,6 @@ fn version_from_text(text: &str) -> Option<WileyVersion> {
 fn wiley_njd_class_body(class: &str) -> Result<()> {
   let (version, class_text) = wiley_version(class)?;
   let asna = class.to_ascii_lowercase().contains("wileyasna");
-  // WileyNJD-v2.cls:1781 (WileyNJDv5.cls:5066, WileyASNA-v1.cls:1195, WileyNJD-v1.cls:956)
-  // `\def\presentaddress#1{\gdef\@presentaddress{…\textbf{Present Address}\par #1}}`, printed under the
-  // correspondence block of the title page (:2289): a frontmatter note, as sn-jnl's (sn_jnl_cls.rs). Undefined in 156
-  // WileyNJD-v2, 68 WileyASNA-v1 and 38 WileyNJDv5 papers of run 353 (1701.02349, 1705.09846, 1712.08341, 1801.09541;
-  // WileyNJD-v1 1709.02675).
-  DefMacro!(
-    "\\presentaddress{}",
-    "\\@add@frontmatter{ltx:note}[role=present-address]{#1}"
-  );
-  // The title-page stores (WileyNJD-v2.cls:1812, 1890-1891, 1198; WileyNJDv5.cls:5099, 5182-5183; WileyASNA-v1.cls:1226,
-  // 1319-1320, 624): the history line, the funding block's headings and the article id are page furniture
-  // `\@maketitle` lays out (`\historydates` 1902.09230, 2605.19910; `\fundinginfohead` 1806.09518; `\artid` 2101.04467,
-  // 2608.01016). The running head's DOI text (WileyNJD-v2.cls:1820, WileyNJDv5.cls:5107, WileyASNA-v1.cls:1234), a
-  // paper's DOI where it is given (`\doiheadtext{DOI: 10.1002/fld.4504}`, 1803.06134; 2306.05470, 2505.23984,
-  // 2512.05601), is a DOI note, as `\DOI`.
-  // `\uns` (WileyNJD-v2.cls:1180 `\def\uns{\ifmmode\,\else$\,$\fi}`) is a thin space in or out of math (2208.08472,
-  // 2211.16474), as the class defines it (until 78a `\thinspace` out of math: the formula holding only `\,` ended the
-  // paragraph's `--` ligatures in the kernel, 2208.08472's "1989--2008"; fixed in document.rs, guard
-  // `perfect_kernel_batch78a::text_after_a_space_only_formula_is_ligatured`). `\subtitlefont`
-  // (WileyNJD-v2.cls:1436, 1506, WileyNJDv5.cls:3990, the size options' title fonts) the font of a subtitle in
-  // `\title{…\\\subtitlefont …}` (1902.01961, 2108.10040), its margins left out.
-  RawTeX!(
-    r"\def\historydates#1{\gdef\@history@dates{#1}}%
-\def\subtitlefont{\rmfamily\fontsize{16}{21}\bfseries\selectfont}%
-\def\fundinginfohead#1{\gdef\@fundinginfo@head{#1}}%
-\def\fundinginfoheadtext#1{\gdef\@fundinginfo@head@text{#1}}%
-\def\artid#1{\gdef\@artid{#1}}%
-\def\uns{\ifmmode\,\else$\,$\fi}%"
-  );
-  DefMacro!(
-    "\\doiheadtext{}",
-    "\\@add@frontmatter{ltx:note}[role=doi]{#1}"
-  );
   // WileyNJD-v1.cls's reference styles (1511.08547's copy: APA :1104-1106, AMS :1850-1851, AMA :2498-2499, Vancouver
   // :3080-3081, Chemistry :3684-3685) each load amsrefs, whose `{bibdiv}`, `{biblist}`, `\bib` and `\ndash` the papers'
   // reference lists use (1511.08547, 1707.00398, 1709.02675, 1709.08526, 1806.01802: 9 papers of run 353), each load
@@ -449,6 +767,12 @@ fn wiley_njd_class_body(class: &str) -> Result<()> {
       r"\newenvironment{boxtext}[1]{\begin{framed}\noindent{\normalsize #1\par}\end{framed}}{}%
 \newenvironment{boxwithhead}[2]{\begin{framed}{\noindent\bfseries #1}\par\noindent{\normalsize #2\par}\end{framed}}{}"
     );
+    // (this version alone prints the citation nowhere by itself, its `\AtEndDocument` commented out at :6899, so a field
+    // may lack its argument: `\cname{… \cvol}`, 2604.20112; in the others pdflatex errs on it too)
+    DefMacro!("\\cyear", "\\@ifnextchar\\bgroup\\@firstofone\\@empty");
+    DefMacro!("\\ctitle", "\\@ifnextchar\\bgroup\\@firstofone\\@empty");
+    DefMacro!("\\cjournal", "\\@ifnextchar\\bgroup\\textit\\@empty");
+    DefMacro!("\\cvol", "\\@ifnextchar\\bgroup\\textit\\@empty");
   } else {
     RawTeX!(r"\newenvironment{boxtext}{\begin{framed}\let\section\lx@wiley@boxhead}{\end{framed}}");
   }

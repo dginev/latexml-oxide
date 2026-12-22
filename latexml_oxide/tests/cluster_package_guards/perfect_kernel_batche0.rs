@@ -1016,6 +1016,9 @@ const API_KEYS_OUTSIDE_PERLS: &[(&str, usize)] = &[
   // (SNJNL: the glyph sn-jnl's `\author*` and author notes print on the names, the `ltx:note` schema attribute, on the
   // one labelled note each queues, as acmart's; OD #1066)
   ("[mark] sn_jnl_cls.rs", 1),
+  // (WILEYLABEL: the glyph of a starred `\corres` line, the `ltx:note` schema attribute on the one labelled note it queues,
+  // as sn-jnl's; without it the name keeps a mark whose note shows none. User ruling 2026-11-26, 2003.04316)
+  ("[mark] wileynjd_cls.rs", 1),
   ("_answers= base_utilities/defs/frontmatter_fields.rs", 1),
   // (P28m3: a new key, distinct from `\lx@sup@setlabel@affiliation`'s `_bymark` (revP28m3): the mark an address under a
   // marked affiliation was placed by, for a names call the reading parts; 2510.10414)

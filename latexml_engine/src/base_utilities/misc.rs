@@ -617,7 +617,7 @@ pub(super) fn orcid_id(id: Tokens) -> Tokens {
 }
 
 /// An ORCID iD's form: four groups of four digits parted by hyphens, the last character a check digit or `X`.
-fn is_orcid_form(text: &str) -> bool {
+pub fn is_orcid_form(text: &str) -> bool {
   let groups: Vec<&str> = text.split('-').collect();
   groups.len() == 4
     && groups.iter().all(|group| group.len() == 4)

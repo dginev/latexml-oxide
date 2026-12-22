@@ -1,0 +1,24 @@
+% witness: 2208.08472, 2212.03832, 2406.00097
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "*Bob Baker, Town B. bob@b.org" under "Ann Able*1 | Bob Baker2"
+% engines: rust MAIN1444 = as here
+% expect:  0 errors, 1 warning (row CORRESMAILTWICE); the mark is one author's, the line another's: the title page's note, the e-mail its own author's
+% status:  RED (WILEYLABELr0: the e-mail on Ann Able) -> GREEN (WILEYLABEL round 1: wileynjd_cls.rs corres_owners)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note mark="*" role="footnotemark" xml:id="id1"/> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+% row:     has `<note role="corresponding" xml:id="id2">*Bob Baker, Town B. </note>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able*}
+\author[2]{Bob Baker}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*Bob Baker, Town B. \email{bob@b.org}}
+\maketitle
+Body text.
+\end{document}

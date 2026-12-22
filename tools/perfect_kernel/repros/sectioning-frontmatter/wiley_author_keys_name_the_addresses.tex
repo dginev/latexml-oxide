@@ -1,0 +1,30 @@
+% witness: 2302.02310, 1804.11014, 2307.09820, 1705.09846, 2406.06228 (every address on the last author, or dealt by
+%          position; the running head's `\authormark` over the title)
+% oracle:  pdflatex with 2302.02310's class copy (its own page errors only): each name with the number its key was
+%          given, 1 for a key it does not know (`$^{3}$`, a word with an underscore)
+% engines: rust MAIN1444 = 0 errors, the addresses by position; no Perl binding
+% expect:  0 errors, 0 warnings; each author with the addresses its keys name (elsart_support_core.sty.ltxml:35-39)
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: inst_support_sty.rs keyed_author_address)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ C</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     lacks `running head`
+% row:     has `<note role="corresponding" xml:id="id1">Main Street 1</note>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[$^{3}$]{Ann Able}
+\author[1, inst_2]{Bob Baker}
+\author[inst_2]{Cy Cole}
+\authormark{Able: running head}
+\address[1]{Univ A}
+\address[inst_2]{Univ B}
+\address[3]{Univ C}
+\address*{Main Street 1}
+\maketitle
+Body text.
+\end{document}

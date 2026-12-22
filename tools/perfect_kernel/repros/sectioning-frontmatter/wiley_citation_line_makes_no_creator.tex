@@ -1,0 +1,31 @@
+% witness: 1804.11014, 2406.06228, 2504.02281 (`\jnlcitation`'s `\author`s were creators, twice; its fields notes of
+%          their own, leaving "), , , ." in the citation)
+% oracle:  pdflatex with 1804.11014's WileyASNA-v1.cls (:2615-2622; its own page errors only): "Ann Able | Bob Baker"
+%          and, last, "A. Able, and B. Baker (2018), A stellar fly-by, Astron. Notes, 2018;00:1-6."
+% engines: rust MAIN1444 = 0 errors, 5 creators, 11 notes; no Perl binding
+% expect:  0 errors, 0 warnings; two creators, one note, whole; the `\author` after it still an author
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs `\jnlcitation`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 1 `<note `
+% row:     has `<note role="citation" xml:id="id1">A. Able, and B. Baker (2018), A stellar fly-by, <text font="italic" xml:id="id1.1">Astron. Notes</text>, <text font="italic" xml:id="id1.2">2018;00:1–6</text>.</note>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `Body out.`
+\documentclass{WileyASNA-v1}
+\begin{document}
+\def\zz{out}
+\title{T}
+\author[1]{Ann Able}
+\address[1]{Univ A}
+\jnlcitation{\def\zz{in}\cname{%
+\author{A. Able}, and
+\author{B. Baker}} (\cyear{2018}),
+\ctitle{A stellar fly-by},
+\cjournal{Astron. Notes},
+\cvol{2018;00:1--6}.}
+\author[1]{Bob Baker}
+\maketitle
+Body \zz.
+\end{document}

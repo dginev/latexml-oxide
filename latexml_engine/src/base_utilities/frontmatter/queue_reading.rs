@@ -397,17 +397,92 @@ pub fn queued_author_names_spelled(text: &Tokens) -> Result<usize> {
   let mut spelled = 0;
   for entry in queued_author_names() {
     for name in entry_names(&entry)? {
-      let name = printed_words(&name);
-      if !name.is_empty()
-        && written
-          .windows(name.len())
-          .any(|run| run == name.as_slice())
-      {
+      if spells(&written, &name) {
         spelled += 1;
       }
     }
   }
   Ok(spelled)
+}
+
+/// A queued author (`queued_author_marks`' positions), as a note given by its mark looks for its owner.
+pub struct QueuedName {
+  /// its marks: typed on the name ([`typed_name_marks`]), and its call's keys (`annotations=`)
+  pub marks:  Vec<String>,
+  /// whether it is one name, no list the reading parts at its commas (`Ann Able, Bob Baker*`: 2206.10210)
+  pub single: bool,
+}
+
+/// The queued authors, none where an earlier flush's stand before them (a second title block: 2106.13685).
+pub fn queued_names() -> Result<Vec<QueuedName>> {
+  if digested_author_count() > 0 {
+    return Ok(Vec::new());
+  }
+  let reading = queue_positions_reading()?;
+  let given: Vec<String> = with_value("frontmatter_raw", |v| match v {
+    Some(Stored::FrontmatterRaw(queue)) => queue
+      .iter()
+      .filter(|entry| {
+        entry.0 == "ltx:creator" && entry.1.get("role").map(String::as_str) == Some("author")
+      })
+      .map(|entry| entry.1.get("annotations").cloned().unwrap_or_default())
+      .collect(),
+    _ => Vec::new(),
+  });
+  let keys = given
+    .iter()
+    .map(|keys| printed_label_pieces(&Tokens::new(ExplodeText!(keys))))
+    .collect::<Result<Vec<_>>>()?;
+  let keys = keys
+    .iter()
+    .zip(reading.entry_positions.iter())
+    .flat_map(|(keys, count)| std::iter::repeat_n(keys, *count));
+  reading
+    .position_names
+    .iter()
+    .zip(keys)
+    .map(|(name, keys)| {
+      let mut marks = typed_name_marks(name)?;
+      marks.extend(keys.iter().cloned());
+      let parts = name_parts(&visible_name_text(name.unlist_ref()));
+      // (initials alone are no person, yet the list's last name to the reading: `Julia C. Thome, B.A.*`, 2402.12576)
+      if parts
+        .iter()
+        .any(|part| part.split_whitespace().all(is_initial) && !is_name_qualifier(part))
+      {
+        marks.clear();
+      }
+      let single = parts.len() < 2;
+      Ok(QueuedName { marks, single })
+    })
+    .collect()
+}
+
+/// The queued authors (`author:N` positions, from 1) whose whole name `text` spells.
+pub fn queued_authors_spelled(text: &Tokens) -> Result<Vec<usize>> {
+  let written = printed_words(text);
+  Ok(
+    queued_position_names()?
+      .iter()
+      .enumerate()
+      .filter(|(_, name)| spells(&written, name))
+      .map(|(at, _)| at + 1)
+      .collect(),
+  )
+}
+
+/// The one queued author (an `author:N` position, from 1) the e-mail `address` spells (`spelled_owner`).
+pub fn queued_author_of_address(address: &str) -> Result<Option<usize>> {
+  Ok(spelled_owner(&queued_author_name_keys()?, address).map(|at| at + 1))
+}
+
+/// Whether the words of `name` stand together, in order, among the `written` ones.
+fn spells(written: &[String], name: &Tokens) -> bool {
+  let name = printed_words(name);
+  !name.is_empty()
+    && written
+      .windows(name.len())
+      .any(|run| run == name.as_slice())
 }
 
 /// The names one queued author entry holds: the entry parted where the reading cuts its names, at each `\and`-family

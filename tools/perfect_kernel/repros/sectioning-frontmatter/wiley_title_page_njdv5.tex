@@ -1,0 +1,32 @@
+% witness: 2302.02310
+% oracle:  pdflatex with 2302.02310's class copy (its own page errors only): "Ann Able1 | Bob Baker1,2 | Cy Cole2", the two
+%          addresses, "Correspondence", "Present Address Univ C", "How to cite this article: A. Able, B. Baker (2020), T."
+% engines: rust MAIN1444 = 0 errors, 8 creators, both addresses on Cy Cole; no Perl binding
+% expect:  0 errors, 0 warnings; three creators with the addresses their keys name, three notes
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs wiley_title_page)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 3 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Address: " role="address">Univ B</contact> </creator>`
+% row:     has `<note role="corresponding" xml:id="id1">Ann Able, Univ A.</note>`
+% row:     has `<note role="present-address" xml:id="id2">Univ C</note>`
+% row:     has `<note role="citation" xml:id="id3">A. Able, B. Baker (2020), T.</note>`
+\documentclass{WileyNJDv5}
+\begin{document}
+\title{T}
+\author[1]{Ann Able}
+\author[1,2]{Bob Baker}
+\author[2]{Cy Cole}
+\authormark{ABLE et al}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{Ann Able, Univ A.}
+\presentaddress{Univ C}
+\jnlcitation{\cname{\author{A. Able}, \author{B. Baker}} (\cyear{2020}), \ctitle{T}.}
+\maketitle
+Body text.
+\end{document}

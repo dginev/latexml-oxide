@@ -1,0 +1,26 @@
+% witness: 1903.08928, 2003.04316, 2102.05937, 2201.01977, 2412.06516, MRM 2509.13644 (a free note "*Name, …", the
+%          starred name's mark without a text)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "Ann Able1 — Bob Baker*2" and, under
+%          "Correspondence", "*Bob Baker, Main Street 1, Town. Email: bob@b.org"
+% engines: rust MAIN1444 = 0 errors, 1 warning (the e-mail counted twice); no Perl binding
+% expect:  0 errors, 0 warnings; the correspondence is Bob Baker's note under his `*`, the e-mail his contact
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs `\corres`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 1 `<note `
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <note mark="*" role="corresponding" xml:id="id1">Bob Baker, Main Street 1, Town. </note> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+% row:     has `Body out.`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\def\zz{out}
+\title{T}
+\author[1]{Ann Able}
+\author[2]{Bob Baker*}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*\def\zz{Town}Bob Baker, Main Street 1, \zz. \email{bob@b.org}}
+\maketitle
+Body \zz.
+\end{document}

@@ -1,0 +1,24 @@
+% witness: 2206.10210 (the mark on the last name of a list), 2505.03896, 2511.08532 (a list of addresses)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "*Bob Baker, Cy Cole. bob@b.org, cole@c.org" under "Ann Able, Bob Baker*1 | Cy Cole*2"
+% engines: rust MAIN1444 = the note on the page, both e-mails on Cy Cole as one
+% expect:  0 errors, 0 warnings; the note and the e-mails are on the starred names only, each address its own
+% status:  RED (MAIN1444) -> GREEN (WILEYLABEL: wileynjd_cls.rs corres_owners)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ A</contact> <note mark="*" role="corresponding" xml:id="id1">Bob Baker, Cy Cole. </note> <contact name="Email: " role="email">bob@b.org</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Address: " role="address">Univ B</contact> <note idref="id1" mark="*" role="corresponding" xml:id="id2">Bob Baker, Cy Cole. </note> <contact name="Email: " role="email">cole@c.org</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able, Bob Baker*}
+\author[2]{Cy Cole*}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{*Bob Baker, Cy Cole. \email{bob@b.org, cole@c.org}}
+\maketitle
+Body text.
+\end{document}

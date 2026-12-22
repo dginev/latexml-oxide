@@ -1,0 +1,23 @@
+% witness: 1803.07834 (`\author[1]{Rajeev K. Jaiman$^{1,*}$}`, an e-mail address that spells no author)
+% oracle:  pdflatex with 1903.08928's class copy (its own page errors only): "*Town B. box7@b.org" under "Ann Able**1 | Bob Baker*2"
+% engines: rust MAIN1444 = the note on the page, 1 warning
+% expect:  0 errors, 0 warnings; the raised `*` is one author's one mark: the note and the e-mail are his
+% status:  RED (WILEYLABELr0: both on Ann Able too) -> GREEN (WILEYLABEL round 1: queue_digest.rs typed_name_marks)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 2 `<note `
+% row:     has `<creator role="author"> <personname>Ann Able</personname> <note mark="**" role="footnotemark" xml:id="id1"/> <contact name="Address: " role="address">Univ A</contact> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address">Univ B</contact> <note mark="*" role="corresponding" xml:id="id2">Town B. </note> <contact name="Email: " role="email">box7@b.org</contact> </creator>`
+\documentclass{WileyNJD-v2}
+\begin{document}
+\title{T}
+\author[1]{Ann Able$^{**}$}
+\author[2]{Bob Baker$^{*}$}
+\address[1]{Univ A}
+\address[2]{Univ B}
+\corres{$^{*}$Town B. \email{box7@b.org}}
+\maketitle
+Body text.
+\end{document}
