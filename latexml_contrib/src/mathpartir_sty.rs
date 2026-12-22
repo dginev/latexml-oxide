@@ -275,8 +275,9 @@ LoadDefinitions!({
     let mut out: Vec<Token> = Vec::new();
     out.push(T_CS!("\\ensuremath"));
     out.push(T_BEGIN!());
-    // mathpartir.sty:291 `\let \and \qquad` in the rule (no group in the `tex`).
-    out.extend(TokenizeInternal!(r"\lx@hidden@bgroup\let\and\qquad\let\hva\mpr@hva").unlist());
+    // mathpartir.sty:291 `\let \and \qquad` in the rule (no group in the `tex`). The rule and its pieces are
+    // `\hbox{$…$}` (:176 `\mpr@item`, :244-245), so an author's `$` ends that math (1307.3419).
+    out.extend(TokenizeInternal!(r"\lx@hidden@bgroup\let\and\qquad\let\hva\mpr@hva\lx@math@in@hbox").unlist());
     if let Some(label) = &label {
       out.extend(TokenizeInternal!(r"\begin{array}[b]{@{}l@{}}\lx@mpr@cell\DefTirName").unlist());
       out.push(T_BEGIN!());

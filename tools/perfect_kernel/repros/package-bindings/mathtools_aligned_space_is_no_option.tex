@@ -1,0 +1,24 @@
+% witness: 2407.17820 1811.06324
+% oracle:  pdflatex 0 `!`; "[x] = y", "[u] = v"
+% engines: rust base (678b6fb807e) "[x]" lost, a warning
+% mechanism: mathtools.sty:1891-1893: under `disallowspaces`, the default, a space before `[` means no option
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `tex="\displaystyle[x]=y"`
+% row: has `tex="\begin{gathered}[u]=v\end{gathered}"`
+% row: has `tex="\displaystyle p=q"`
+% row: has `tex="\displaystyle[0,1)=A"`
+% row: has `>Text after.</p>`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\[ \begin{aligned} [x] &= y \end{aligned} \]
+\[ \begin{gathered} [u] = v \end{gathered} \]
+\[ \begin{aligned}[t] p &= q \end{aligned} \]
+\begin{equation}
+  \begin{aligned}
+    [0,1) &= A \\ (0,1) &= B
+  \end{aligned}
+\end{equation}
+Text after.
+\end{document}

@@ -350,7 +350,21 @@ LoadDefinitions!({
   // stripping, so the mark's `\itshape` stays in the mark.
   // Guard: `perfect_kernel_batch68y::aa_tablefootmark_sets_the_mark_in_text`.
   DefMacro!("\\tablefootmark{}", "\\footnotemark[{{\\normalfont\\itshape\\ignorespaces#1}}]");
-  DefMacro!("\\tablefoottext{}{}", "\\footnotetext[{{\\normalfont\\itshape\\ignorespaces#1}}]{#2}");
+  // `\tablefoottext` prints its text where it stands. Braced, that is a note; without braces its "text" is the next
+  // token (`\tablefoottext{a}$0.46$` in a cell, 2006.02812), so the mark is printed and the line goes on after it.
+  DefMacro!("\\tablefoottext{}", sub[(mark)] {
+    let next = read_non_space()?;
+    let braced = next.as_ref().is_some_and(|t| t.get_catcode() == Catcode::BEGIN);
+    if let Some(token) = next {
+      unread_one(token);
+    }
+    let form = if braced { T_CS!("\\lx@aa@tablefoottext") } else { T_CS!("\\lx@aa@tablefoottext@mark") };
+    Tokens!(form, T_BEGIN!(), mark, T_END!())
+  });
+  DefMacro!("\\lx@aa@tablefoottext{}{}",
+    "\\footnotetext[{{\\normalfont\\itshape\\ignorespaces#1}}]{#2}");
+  DefMacro!("\\lx@aa@tablefoottext@mark{}",
+    "\\hbox{\\@textsuperscript{\\normalfont({\\itshape\\ignorespaces#1})}}~\\ignorespaces ");
   DefMacro!("\\tablefont", "\\small");
   // NOTE: do NOT define `\tablenote` here. aa.cls does NOT provide it (its
   // table-footnote command is `\tablefoot`, above) — A&A papers that want

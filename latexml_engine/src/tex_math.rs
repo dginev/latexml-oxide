@@ -963,6 +963,27 @@ LoadDefinitions!({
       }
     }
   });
+  // `$` in a line TeX builds as an `\hbox` and our binding digests in a vertical mode (tabbing, latex.ltx:16455): in
+  // the line's own box `$$` is an empty formula, in a vertical box inside it a display (tex.web §1138; 1110.2216).
+  DefPrimitive!("\\lx@dollar@in@hbox@line", {
+    let op = if !lookup_bool_sym(pin!("IN_MATH")) && in_hbox_line() {
+      "\\lx@begin@inline@math"
+    } else {
+      "\\lx@dollar@default"
+    };
+    invoke_token(&T_CS!(op))
+  });
+  // `$` in a formula set in an `\hbox` ([`\lx@math@in@hbox`] below): in a vertical box opened inside it (a `\parbox`)
+  // it is TeX's plain `$` again, for as long as the group it stands in.
+  DefPrimitive!("\\lx@dollar@in@hbox@math", {
+    let op = if !lookup_bool_sym(pin!("IN_MATH")) && display_bound_vertical() {
+      let_i(&T_MATH!(), &T_CS!("\\lx@dollar@default"), None);
+      "\\lx@dollar@default"
+    } else {
+      "\\lx@dollar@in@mathmode"
+    };
+    invoke_token(&T_CS!(op))
+  });
   // A math that TeX sets inside a box of its own, `\hbox{$…$}`, where an author's `$` ends that math and the next
   // `$` begins it again, the text between them set in the box (tex.web §1193 `after_math` back in restricted
   // horizontal mode, §1138 `init_math` there): amsmath's display under `\if@fleqn` (amsmath.sty:2794-2812
@@ -981,7 +1002,7 @@ LoadDefinitions!({
   // dollar_in_a_display_still_errs}`.
   DefPrimitive!("\\lx@math@in@hbox", {
     if lookup_bool_sym(pin!("IN_MATH")) {
-      let_i(&T_MATH!(), &T_CS!("\\lx@dollar@in@mathmode"), None);
+      let_i(&T_MATH!(), &T_CS!("\\lx@dollar@in@hbox@math"), None);
       assign_value("MATH_ALIGN_$_BEGUN", 0, None);
     }
   });
@@ -992,6 +1013,25 @@ LoadDefinitions!({
     "\\lx@math@in@hbox@group{}",
     "\\lx@hidden@bgroup\\lx@math@in@hbox #1\\lx@hidden@egroup"
   );
+  // The same for a constructor's argument, declared in its prototype (mathtools' `\mathmakebox[Dimension][]
+  // HBoxMathContents`), with no group in the `tex` and no boxing level of its own (as amsmath's `\boxed`).
+  DefParameterType!(HBoxMathContents, sub[_inner, _extra] {
+    read_required_arg(ExpansionLevel::Off, "HBoxMathContents")? },
+  predigest => sub[arg] {
+    let mut body = vec![T_CS!("\\lx@math@in@hbox")];
+    if let ArgWrap::Tokens(argument) = arg {
+      body.extend(argument.unlist());
+    }
+    begingroup();
+    let digested = digest(Tokens::new(body));
+    endgroup()?;
+    digested.map(Some) },
+  reversion => sub[arg, _inner, _extra] {
+    let mut t: Vec<Token> = vec![T_BEGIN!()];
+    t.extend(arg);
+    t.push(T_END!());
+    Ok(Tokens::new(t))
+  });
   //======================================================================
   // For inserting (non-trivial?) text while in math mode
   DefConstructor!("\\lx@begin@inmath@text",

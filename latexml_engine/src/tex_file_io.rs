@@ -321,8 +321,8 @@ LoadDefinitions!({
   });
 
   // Since we don't paginate, we're effectively always "shipping out",
-  // so all operations are \immediate
-  DefPrimitive!("\\immediate", None);
+  // so all operations are \immediate (`{}`: it makes no box, so none in a formula's `tex`)
+  DefPrimitive!("\\immediate", {});
 
   //======================================================================
   // High-level input

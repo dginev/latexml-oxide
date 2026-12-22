@@ -11,10 +11,14 @@ LoadDefinitions!({
   DefMacro!("\\xmathstrut[]{}", "\\vphantom{#2}");
 
   // Perl: mathtools.sty.ltxml
-  // Options: fixamsmath, donotfixamsmathbugs, allowspaces, disallowspaces — all ignored
-  for option in ["fixamsmath", "donotfixamsmathbugs", "allowspaces", "disallowspaces"].iter() {
+  // Options: fixamsmath, donotfixamsmathbugs — ignored
+  for option in ["fixamsmath", "donotfixamsmathbugs"].iter() {
     DeclareOption!(*option, None);
   }
+  // mathtools.sty:97-106, :120: `disallowspaces` is the default (amsmath_sty.rs `read_mh_optional`).
+  assign_value(amsmath_sty::MH_NOSPACE, true, Some(Scope::Global));
+  DeclareOption!("allowspaces", { assign_value(amsmath_sty::MH_NOSPACE, false, Some(Scope::Global)); });
+  DeclareOption!("disallowspaces", { assign_value(amsmath_sty::MH_NOSPACE, true, Some(Scope::Global)); });
   // Pass all other options to amsmath
   DeclareOption!(None, {
     Digest!("\\PassOptionsToPackage{\\CurrentOption}{amsmath}")?;
@@ -197,7 +201,7 @@ LoadDefinitions!({
   // but that's no longer the case — DefConstructor! macro accepts the
   // flag with bare-template body (see cycle 91 xcolor \fcolorbox,
   // cycle 88 acmart affiliation fields, etc.). Match Perl on the flag.
-  DefConstructor!("\\mathmbox{}", "#1", enter_horizontal => true);
+  DefConstructor!("\\mathmbox HBoxMathContents", "#1", enter_horizontal => true);
 
   // \mathllap — zero-width math overlap (left): xoffset = -width. The width is a Dimension, as Perl
   // mathtools.sty.ltxml:80-94 `setWidth(Dimension(0))`: a String "0pt" is no width to the sizer (an xymatrix column,
@@ -245,7 +249,8 @@ LoadDefinitions!({
   // `\bodySubjectTo` = `\mathmakebox[\widthof{$\underset…$}]…` in `align*`:
   // 58 mode errors; Perl mathtools.sty.ltxml:99 shares the `[]` reader).
   // Guard: `perfect_kernel_batch54::mathmakebox_width_is_measured_not_typeset`.
-  DefConstructor!("\\mathmakebox[Dimension][]{}", "#3");
+  // Its math is set in an `\hbox{$…$}` (mathtools.sty:1562-1577), which an author's `$` ends (0901.0618).
+  DefConstructor!("\\mathmakebox[Dimension][] HBoxMathContents", "#3");
   // Ignoring cramped, for now
   DefConstructor!("\\cramped[]{}", "#2");
 
@@ -640,27 +645,27 @@ LoadDefinitions!({
   // 3.4 — Starred matrix environments
   //======================================================================
 
-  DefMacro!("\\csname matrix*\\endcsname[]",
+  DefMacro!("\\csname matrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=matrix,datameaning=matrix,alignment=#1}");
   DefMacro!("\\csname endmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname pmatrix*\\endcsname[]",
+  DefMacro!("\\csname pmatrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=pmatrix,datameaning=matrix,alignment=#1,left=\\lx@left(,right=\\lx@right)}");
   DefMacro!("\\csname endpmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname bmatrix*\\endcsname[]",
+  DefMacro!("\\csname bmatrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left[,right=\\lx@right]}");
   DefMacro!("\\csname endbmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname Bmatrix*\\endcsname[]",
+  DefMacro!("\\csname Bmatrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=Bmatrix,datameaning=matrix,alignment=#1,left=\\lx@left\\{,right=\\lx@right\\}}");
   DefMacro!("\\csname endBmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname vmatrix*\\endcsname[]",
+  DefMacro!("\\csname vmatrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,alignment=#1,left=\\lx@left|,right=\\lx@right|}");
   DefMacro!("\\csname endvmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname Vmatrix*\\endcsname[]",
+  DefMacro!("\\csname Vmatrix*\\endcsname MHOptional",
     "\\lx@ams@matrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,alignment=#1,left=\\lx@left\\|,right=\\lx@right\\|}");
   DefMacro!("\\csname endVmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
@@ -673,27 +678,27 @@ LoadDefinitions!({
   // Every small matrix carries the class of our `smallmatrix` (amsmath_sty.rs; issue 1254, OD #1041).
   DefMacro!("\\lx@mt@smallmatrix{}{}",
     "\\ifx/#2/\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi{\\lx@ams@matrix{#1}}{\\lx@ams@matrix{#1,alignment=#2}}");
-  DefMacro!("\\csname smallmatrix*\\endcsname[]",
+  DefMacro!("\\csname smallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=matrix,datameaning=matrix,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname psmallmatrix*\\endcsname[]",
+  DefMacro!("\\csname psmallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=pmatrix,datameaning=matrix,left=\\lx@left(,right=\\lx@right),style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endpsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname bsmallmatrix*\\endcsname[]",
+  DefMacro!("\\csname bsmallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=bmatrix,datameaning=matrix,left=\\lx@left[,right=\\lx@right],style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endbsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname Bsmallmatrix*\\endcsname[]",
+  DefMacro!("\\csname Bsmallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=Bmatrix,datameaning=matrix,left=\\lx@left\\{,right=\\lx@right\\},style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endBsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname vsmallmatrix*\\endcsname[]",
+  DefMacro!("\\csname vsmallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=vmatrix,delimitermeaning=determinant,datameaning=matrix,left=\\lx@left|,right=\\lx@right|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endvsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
-  DefMacro!("\\csname Vsmallmatrix*\\endcsname[]",
+  DefMacro!("\\csname Vsmallmatrix*\\endcsname MHOptional",
     "\\lx@mt@smallmatrix{name=Vmatrix,delimitermeaning=norm,datameaning=matrix,left=\\lx@left\\|,right=\\lx@right\\|,style=\\lx@math@scriptsize,class=ltx_scriptstyle_array}{#1}");
   DefMacro!("\\csname endVsmallmatrix*\\endcsname", "\\lx@end@ams@matrix");
 
@@ -761,7 +766,7 @@ LoadDefinitions!({
 \def\lx@mt@multlined@opt#1{\ifx/#1/\else
   \ifcsname lx@mt@multlined@pos@\expandafter\detokenize\expandafter{\romannumeral-`\0#1}\endcsname
     vattach=#1,\else width=#1,\fi\fi}");
-  DefMacro!("\\multlined[][]",
+  DefMacro!("\\multlined MHOptional MHOptional",
     "\\edef\\lx@mt@multlined@keys{name=multlined,\\lx@mt@multlined@opt{#1}\\lx@mt@multlined@opt{#2}}\\expandafter\\@ams@multirow@bindings\\expandafter{\\lx@mt@multlined@keys}\\@@multlined\\lx@begin@alignment");
   DefMacro!("\\endmultlined", "\\lx@end@alignment\\@end@multlined");
   DefPrimitive!("\\@end@multlined", { egroup()?; });
@@ -772,8 +777,16 @@ LoadDefinitions!({
   // reads the optional arg with readExpression('dimen') then re-serializes;
   // here `\kern` normalizes the dimension in reversion to the same pt form,
   // and `\ifx/#1/` drops the \kern when no optional dimension was given.
-  DefMacro!("\\shoveleft[]{}", "\\lx@ams@shoveleft{\\ifx/#1/\\else\\kern#1\\fi #2}");
-  DefMacro!("\\shoveright[]{}", "\\lx@ams@shoveright{#2\\ifx/#1/\\else\\kern#1\\fi}");
+  // mathtools.sty:618-630 sets the argument unboxed, so a `\\` in it (`\shoveleft[1.4cm] \\`, 1412.7927) ends the row:
+  // the skip belongs to the row the argument starts in (left) or ends in (right).
+  DefMacro!("\\shoveleft[]{}", sub[(skip, body)] {
+    let (row, rest) = split_at_row_end(body, false);
+    shoved("\\lx@ams@shoveleft", Tokens!(shove_kern(skip), row), Tokens!(), rest)
+  });
+  DefMacro!("\\shoveright[]{}", sub[(skip, body)] {
+    let (rows, row) = split_at_row_end(body, true);
+    shoved("\\lx@ams@shoveright", Tokens!(row, shove_kern(skip)), rows, Tokens!())
+  });
 
   //======================================================================
   // Cases variants
@@ -1095,11 +1108,11 @@ LoadDefinitions!({
 
   // 4.5 — lgathered / rgathered
   // TODO: @@lgathered/@@rgathered have complex afterDigest/afterConstruct — simplified
-  DefMacro!("\\lgathered[]",
+  DefMacro!("\\lgathered MHOptional",
     "\\@ams@multirow@bindings{name=lgathered,vattach=#1}\\@@lgathered\\lx@begin@alignment");
   DefMacro!("\\endlgathered", "\\lx@end@alignment\\@end@gathered");
 
-  DefMacro!("\\rgathered[]",
+  DefMacro!("\\rgathered MHOptional",
     "\\@ams@multirow@bindings{name=rgathered,vattach=#1}\\@@rgathered\\lx@begin@alignment");
   DefMacro!("\\endrgathered", "\\lx@end@alignment\\@end@gathered");
 
@@ -1182,12 +1195,56 @@ LoadDefinitions!({
   );
   DefPrimitive!("\\@end@gathered", { egroup()?; });
 
-  // 4.6 — Split fractions
+  // 4.6 — Split fractions: one expression over two lines, which a `(…)` may span, so a `multlined`, not
+  // mathtools.sty:1829-1836's `\genfrac`; Perl's (mathtools.sty.ltxml:832-835) is left open (1506.09152). `\relax`: a
+  // part's leading `[` or `*` is no option.
   DefMacro!("\\splitfrac{}{}",
-    "\\@ams@multirow@bindings{name=splitfrac}\\@@multlined\\lx@begin@alignment #1 \\\\\\\\ #2 \\lx@end@alignment\\@end@multline");
+    "{\\begin{multlined}\\relax#1\\\\\\relax#2\\end{multlined}}");
   DefMacro!("\\splitdfrac{}{}",
-    "\\displaystyle\\@ams@multirow@bindings{name=splitdfrac}\\@@multlined\\lx@begin@alignment #1 \\\\\\\\ #2 \\lx@end@alignment\\@end@multline");
+    "{\\displaystyle\\begin{multlined}\\relax#1\\\\\\relax#2\\end{multlined}}");
 });
+
+/// `\kern<skip>`, when a skip was given.
+fn shove_kern(skip: Option<Tokens>) -> Tokens {
+  match skip {
+    Some(skip) if !skip.is_empty() => Tokens!(T_CS!("\\kern"), skip, T_CS!("\\relax")),
+    _ => Tokens!(),
+  }
+}
+
+/// `before`, the shoved material (`cs{row}`), `after`.
+fn shoved(cs: &str, row: Tokens, before: Tokens, after: Tokens) -> Tokens {
+  Tokens!(before, T_CS!(cs), T_BEGIN!(), row, T_END!(), after)
+}
+
+/// `body` parted at the first `\\` of its own rows, which the second part keeps, or after the last one (`last`); all of
+/// it in the row's part when it has none. The environment's `\end` closes the row as well: TeX's `\shoveleft` there
+/// reads the `\crcr` that ends the collected body (mathtools.sty:654).
+fn split_at_row_end(body: Tokens, last: bool) -> (Tokens, Tokens) {
+  let (mut depth, mut environments, mut at) = (0i32, 0i32, None);
+  for (i, token) in body.unlist_ref().iter().enumerate() {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth -= 1,
+      Catcode::CS if *token == T_CS!("\\begin") => environments += 1,
+      Catcode::CS if *token == T_CS!("\\end") => {
+        if environments == 0 && at.is_none() && !last {
+          at = Some(i);
+        }
+        environments -= 1;
+      },
+      Catcode::CS
+        if depth == 0 && environments == 0 && *token == T_CS!("\\\\") && (last || at.is_none()) =>
+      {
+        at = Some(if last { i + 1 } else { i });
+      },
+      _ => {},
+    }
+  }
+  let mut head = body.unlist();
+  let tail = head.split_off(at.unwrap_or(if last { 0 } else { head.len() }));
+  (Tokens::new(head), Tokens::new(tail))
+}
 
 /// The `\lx@ams@cases` keys of a cases environment `name` whose preambles and delimiters are those `\newcases` and
 /// `\MT_start_cases:nnnn` take (mathtools.sty:995-1019): its delimiters (a `.` or empty one is none), `\displaystyle`

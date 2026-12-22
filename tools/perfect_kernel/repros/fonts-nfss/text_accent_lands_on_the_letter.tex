@@ -1,0 +1,27 @@
+% witness: none (siblings of 1806.06182)
+% oracle:  pdflatex 0 `!`; "ı́x" (one letter with its mark), then x, y after the marks; K, L, M: no letter comes first,
+%          the mark stands alone before the symbol or the rule
+% engines: rust base (678b6fb807e) "í$x$", the mark on the letter and the dollars printed; no diagnostic
+% mechanism: tex_character.rs `accent_target`: the accent is the first letter's, past assignments (tex.web §1123), in a
+%          group or a command's text too
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: warnings 0
+% row: has `A í<Math mode="inline" tex="x"`
+% row: has `B <text font="italic">ẍ<Math mode="inline" tex="y"`
+% row: has `C <Math mode="inline" tex="\hbox{\'{$x$}}" text="x́"`
+% row: has `color="#FF0000"`
+% row: has `D <Math mode="inline" tex="\hbox{\&quot;{$z$}}" text="z̈"`
+% row: has `E æ̈<Math mode="inline" tex="u"`
+% row: has `F <text font="bold">v̈<Math mode="inline" tex="w"`
+% row: has `G Ŕ<Math mode="inline" tex="t"`
+% row: has `H <Math mode="inline" tex="\hbox{\&quot;{$s$}}" text="s̈"`
+% row: has `K ´①<Math mode="inline" tex="p"`
+% row: has `L ¨①<Math mode="inline" tex="q"`
+% row: has `M ´<rule height="1.0pt" width="1.0pt"/>a<Math mode="inline" tex="r"`
+% row: count 1 `¨`
+\documentclass{article}
+\usepackage{color,pifont}
+\begin{document}
+A \'{\i$x$} B \"{\textit{x}$y$} C \'{\textcolor{red}{$x$}} D \"{{$z$}} E \"{\ae$u$} F \"{\bfseries v$w$} G \'{\let\q=R\q$t$} H \"{\count1=5 $s$} K \'{\ding{172}$p$} L \"{\Pisymbol{pzd}{172}$q$} M \'{\rule{1pt}{1pt}a$r$}.
+\end{document}

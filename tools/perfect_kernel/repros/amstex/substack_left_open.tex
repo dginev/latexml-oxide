@@ -1,0 +1,13 @@
+% witness: 2103.12878 2111.06645
+% oracle:  pdflatex 0 `!`; Σ over "k = 1, v odd" to N−1, x_2
+% engines: rust base (678b6fb807e) 9 errors
+% mechanism: amsmath.sty:1059 `\substack#1` is `\subarray{c}#1\endsubarray`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="((sum _ (list@(Array[[k = 1], [v * [ odd] * list@(absent)]]))) ^ (N - 1))@(x _ 2)"`
+% row: has `tex="\sum_{\begin{subarray}{c}i&lt;n\\&#10;j&lt;m\end{subarray}}a" text="(sum _ (list@(Array[[i &lt; n], [j &lt; m]])))@(a)"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\sum_{\substack{k = 1\\ v \text{ odd}\substack}}^{N - 1} x_2$ and $\sum_{\substack{i<n\\ j<m}} a$.
+\end{document}

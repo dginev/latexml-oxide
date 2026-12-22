@@ -4260,7 +4260,7 @@ Then a switch of tag forms.</p>
     </para>
     <para xml:id="S8.p3">
       <equation xml:id="S8.Ex62">
-        <Math mode="display" tex="a=\frac{\begin{multlined}xy+xy+\int xy\,\text{dx}+xy+xy\\&#10;\\&#10;+xy+xy+xy+xy\end{multlined}}{z}=\frac{\displaystyle\begin{multlined}xy+xy+\int xy\,\text{dx}+xy+xy\\&#10;\\&#10;+xy+xy+xy+xy\end{multlined}}{z}" text="a = (x * y + x * y + integral@(x * y * [dx]) + x * y + x * y + x * y + x * y + x * y + x * y) / z = (x * y + x * y + integral@(x * y * [dx]) + x * y + x * y + x * y + x * y + x * y + x * y) / z" xml:id="S8.Ex62.m1">
+        <Math mode="display" tex="a=\frac{{\begin{multlined}xy+xy+\int xy\,\text{dx}+xy+xy\\&#10;+xy+xy+xy+xy\end{multlined}}}{z}=\frac{{\displaystyle\begin{multlined}xy+xy+\int xy\,\text{dx}+xy+xy\\&#10;+xy+xy+xy+xy\end{multlined}}}{z}" text="a = (x * y + x * y + integral@(x * y * [dx]) + x * y + x * y + x * y + x * y + x * y + x * y) / z = (x * y + x * y + integral@(x * y * [dx]) + x * y + x * y + x * y + x * y + x * y + x * y) / z" xml:id="S8.Ex62.m1">
           <XMath>
             <XMApp>
               <XMTok meaning="multirelation"/>
@@ -4321,7 +4321,7 @@ Then a switch of tag forms.</p>
                       <XMRef idref="S8.Ex62.m1.21"/>
                     </XMApp>
                   </XMApp>
-                  <XMArray name="splitfrac">
+                  <XMArray name="multlined">
                     <XMRow>
                       <XMCell align="left">
                         <XMApp>
@@ -4359,19 +4359,14 @@ Then a switch of tag forms.</p>
                       </XMCell>
                     </XMRow>
                     <XMRow>
-                      <XMCell align="center"/>
-                    </XMRow>
-                    <XMRow>
                       <XMCell align="right">
                         <XMApp>
                           <XMTok meaning="plus" role="ADDOP">+</XMTok>
+                          <XMTok meaning="absent"/>
                           <XMApp>
-                            <XMTok meaning="plus" role="ADDOP">+</XMTok>
-                            <XMApp>
-                              <XMTok meaning="times" role="MULOP">⁢</XMTok>
-                              <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.14">x</XMTok>
-                              <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.15">y</XMTok>
-                            </XMApp>
+                            <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                            <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.14">x</XMTok>
+                            <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.15">y</XMTok>
                           </XMApp>
                           <XMApp>
                             <XMTok meaning="times" role="MULOP">⁢</XMTok>
@@ -4451,7 +4446,7 @@ Then a switch of tag forms.</p>
                       <XMRef idref="S8.Ex62.m1.42"/>
                     </XMApp>
                   </XMApp>
-                  <XMArray name="splitdfrac">
+                  <XMArray name="multlined">
                     <XMRow>
                       <XMCell align="left">
                         <XMApp>
@@ -4489,19 +4484,14 @@ Then a switch of tag forms.</p>
                       </XMCell>
                     </XMRow>
                     <XMRow>
-                      <XMCell align="center"/>
-                    </XMRow>
-                    <XMRow>
                       <XMCell align="right">
                         <XMApp>
                           <XMTok meaning="plus" role="ADDOP">+</XMTok>
+                          <XMTok meaning="absent"/>
                           <XMApp>
-                            <XMTok meaning="plus" role="ADDOP">+</XMTok>
-                            <XMApp>
-                              <XMTok meaning="times" role="MULOP">⁢</XMTok>
-                              <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.35">x</XMTok>
-                              <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.36">y</XMTok>
-                            </XMApp>
+                            <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                            <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.35">x</XMTok>
+                            <XMTok font="italic" role="UNKNOWN" xml:id="S8.Ex62.m1.36">y</XMTok>
                           </XMApp>
                           <XMApp>
                             <XMTok meaning="times" role="MULOP">⁢</XMTok>

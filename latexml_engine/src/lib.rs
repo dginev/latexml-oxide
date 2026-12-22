@@ -50,6 +50,8 @@ pub mod frontmatter_stores; // K11: raw classes' title-page stores → frontmatt
 // The native answer of l3fp's doors, OXIDIZED_DESIGN_DIVERGENCES #977
 pub mod l3fp_native;
 
+// Rust-only: arguments TeX sets in a box of their own, met inside a formula
+pub mod text_box_args;
 // TeX_*.pool.ltxml
 pub mod tex_box; // Perl: TeX_Box.pool.ltxml
 mod tex_character; // Perl: TeX_Character.pool.ltxml

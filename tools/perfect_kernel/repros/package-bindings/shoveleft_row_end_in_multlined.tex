@@ -1,0 +1,13 @@
+% witness: 1412.7927
+% oracle:  pdflatex 0 `!`; rows a_1 = b, c_2, d_3
+% engines: rust base (678b6fb807e) 6 errors
+% mechanism: mathtools.sty:618-630 set the argument unboxed, so its `\\` ends the row
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="a _ 1 = b * c _ 2 * d _ 3"`
+% row: count 3 `<XMRow`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\begin{equation}\begin{multlined} a_1 = b \\ c_2 \shoveleft[1.4cm] \\ d_3 \shoveleft[1.5cm] \end{multlined}\end{equation}
+\end{document}

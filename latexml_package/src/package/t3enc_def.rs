@@ -49,7 +49,7 @@ const T3_MADE_LETTERS: [(&str, &str); 13] = [
 /// `marks` composed on `letter` as the kernel's `\accent` composes (`\lx@applyaccent`, reverting as `accent{letter}`),
 /// between `before` and `after`. In math the whole is an `\hbox`, as t3enc.def:270, :284 set the letter: its own `$…$`
 /// is a formula of its own (extraipa.sty:47 `\sliding{$g_4$}` in a formula closed the formula: 1310.2513), which
-/// keeps its markup with the standalone mark after it — composing would flatten it to its characters.
+/// `\lx@applyaccent` accents as a formula.
 pub fn tipa_accented(
   accent: Token,
   marks: &str,
@@ -66,9 +66,6 @@ pub fn tipa_accented(
   tokens.extend_from_slice(before);
   if marks.is_empty() {
     tokens.extend(letter);
-  } else if letter.iter().any(|t| t.get_catcode() == Catcode::MATH) {
-    tokens.extend(letter);
-    tokens.push(T_OTHER!(standalone));
   } else {
     tokens.extend([
       T_CS!("\\lx@applyaccent"),

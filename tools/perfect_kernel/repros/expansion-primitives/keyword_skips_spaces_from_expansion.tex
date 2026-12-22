@@ -1,0 +1,16 @@
+% witness: 1303.1731 1310.8264 1408.4655
+% oracle:  pdflatex 0 `!`; "A bravo B" in a 3cm box; no keyword printed
+% engines: rust base (678b6fb807e) 3 errors, "to 3cm" printed
+% mechanism: tex.web §407 `scan_keyword` skips blanks it expands to, at the keyword's head only (gullet.rs `read_keyword_head`)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `A<text width="85.4pt">bravo</text>B C`
+% row: has `E<rule width="4.0pt"/>F Gx totalH <text width="28.5pt">y</text> I`
+% row: lacks `plus`
+\documentclass{article}
+\begin{document}
+\def\w{ to 3cm}A\hbox\w{bravo}B
+\def\p{ plus 1fil}C\hskip 2pt\p D
+\def\x{ width 4pt}E\vrule\x\relax F
+\def\n{ total}G\hbox{x}\n H \hbox  to 1cm{y} I
+\end{document}

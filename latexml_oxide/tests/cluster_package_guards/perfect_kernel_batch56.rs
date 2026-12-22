@@ -3364,24 +3364,22 @@ fn pgfmath_reads_expl3_register_names() {
 }
 
 /// A deferred math end (#196) fires once at its group's end and never
-/// re-defers: nicefrac's text-mode denominator `\nicefrac{1}{2$^{x}$}` puts
-/// the inner `$` two groups below the math frame (egpeirce-doc.tex:1831);
-/// the ender must not escape past the math frame and leak `<ltx:Math>`.
-/// Repro `boxes-groups/math_defer_nicefrac_dollar_leak.tex`.
+/// re-defers: the inner `$` of `$\overline{{2$^{x}$}}$` sits two groups below
+/// the math frame; the ender must not escape past the math frame and leak
+/// `<ltx:Math>`. The first trigger, `\nicefrac{1}{2$^{x}$}` (egpeirce-doc.tex:1831),
+/// is a text box now (FATTEXTMATH, repro `boxes-groups/nicefrac_text_argument_is_text.tex`).
 #[test]
 fn deferred_math_end_never_escapes_the_math_frame() {
   let tex = r"\documentclass{article}
-\usepackage{nicefrac}
 \begin{document}
-X \nicefrac{1}{2$^{\textrm{16}}$} Y
+X $\overline{{2$^{\textrm{16}}$}}$ Y
 
 Z $a$ W
 \end{document}
 ";
   let (stderr, xml) = convert(tex, true);
   assert!(!stderr.contains("malformed"), "{stderr}");
-  // Both errors are the binding's math-mode parts (pdflatex: 0; PERL-ORIGIN, RED
-  // boxes-groups/nicefrac_text_argument_is_text), the path the deferred end needs.
+  // pdflatex errs on this input too: the inner `$` closes a formula inside its group.
   assert_eq!(error_count(&stderr), 2, "{stderr}");
   assert!(xml.contains(" W</p>") || xml.contains(" W\n"), "{xml}");
   assert!(!xml.contains("</p>\n<Math"), "{xml}");

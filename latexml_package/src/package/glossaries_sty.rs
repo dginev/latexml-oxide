@@ -11,7 +11,10 @@
 use latexml_core::{definition::argument::ArgWrap, digested::DigestedData};
 
 use crate::{
-  engine::latex_constructs::{adjust_backmatter_element, note_backmatter_element},
+  engine::{
+    latex_constructs::{adjust_backmatter_element, note_backmatter_element},
+    text_box_args::digest_stored_entry,
+  },
   prelude::*,
 };
 
@@ -406,7 +409,8 @@ LoadDefinitions!({
     call.extend(keyvals.unlist());
     call.push(T_END!());
     let hold = util::logger::DiagnosticsHold::begin();
-    let digested = digest(Tokens::new(call));
+    // (an entry made in a formula is no part of it: 1009.5431)
+    let digested = digest_stored_entry(Tokens::new(call));
     if hold.errors_raised() + hold.warnings_raised() == 0 {
       hold.commit();
     } else if let Some(deferred) = hold.defer() {
@@ -474,7 +478,8 @@ LoadDefinitions!({
     after_digest => {
       decrement_align_group_count();
     },
-    bounded => true
+    bounded => true,
+    reversion => ""
   );
 
   //======================================================================

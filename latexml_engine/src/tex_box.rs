@@ -10,7 +10,7 @@ use latexml_core::{
   stored_dimension,
 };
 
-use crate::prelude::*;
+use crate::{prelude::*, text_box_args::font_command_as_box};
 
 /// tex.web §1083 (`vpack(…, exactly | additional)`): `\vbox to <h>` is `h` high, a `spread <s>` box its contents'
 /// height plus `s` — Perl `setHeight` (TeX_Box.pool.ltxml:549-552, :571-574), which the port had left out: `\vbox to
@@ -2257,8 +2257,21 @@ LoadDefinitions!({
 /// Perl's `readBoxContents` (TeX_Box.pool.ltxml:139-160) skipped any token, unexpanded, to the next `{`:
 /// `E\hbox\relax\mac F` with `\def\mac{{bravo}}` dropped the rest of the document without a diagnostic
 /// (pdflatex: "EbravoF"). Repro boxes-groups/box_brace_is_scanned.
+///
+/// In a formula a font command may stand there (`\hbox \mathrm{for}`, [`font_command_as_box`]).
 pub fn read_box_contents(everybox_opt: Option<Tokens>) -> Result<Tokens> {
-  scan_left_brace()?;
+  match read_non_blank_non_relax()? {
+    Some(token) if is_left_brace(&token) => {},
+    found => {
+      if let Some(token) = found {
+        match font_command_as_box(&token)? {
+          Some(boxed) => unread(boxed),
+          None => unread_one(token),
+        }
+      }
+      scan_left_brace()?;
+    },
+  }
   unread(box_prefix_tokens(everybox_opt));
   Ok(Tokens!())
 }

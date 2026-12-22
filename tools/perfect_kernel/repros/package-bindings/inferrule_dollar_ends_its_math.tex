@@ -1,0 +1,14 @@
+% witness: 1307.3419
+% oracle:  pdflatex 0 `!`; premise empty, conclusion "a b C ⊢ c"
+% engines: rust base (678b6fb807e) 2 errors
+% mechanism: mathpartir.sty:176, :244-245 set every piece in `\hbox{$…$}`: `\lx@math@in@hbox` in the rule's group
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% requires: mathpartir.sty
+% row: errors 0
+% row: warnings 1
+% row: has `text="absent / (a * [b C] proves c)"`
+\documentclass{article}
+\usepackage{mathpartir}
+\begin{document}
+\[ \inferrule{ }{ a $\mbox{b $C$}$ \ \vdash c } \]
+\end{document}

@@ -1,3 +1,5 @@
+use latexml_engine::text_box_args::holds_formula;
+
 use crate::prelude::*;
 
 #[rustfmt::skip]
@@ -67,11 +69,21 @@ LoadDefinitions!({
     }
   );
 
-  // Note: use math mode, but inherit text font when in text mode
+  // nicefrac.sty:87-105: in text each part is set in an `\mbox`, so `\nicefrac{$r_4$}{$r_1$}`'s formulas are its own
+  // (1810.02697); a part without one keeps the reading as math in the text font.
+  DefMacro!("\\lx@nicefrac@part{}", sub[(part)] {
+    let form = if holds_formula(&part) { T_CS!("\\mbox") } else { T_CS!("\\nf@mathcopytextfont") };
+    Tokens!(form, T_BEGIN!(), part, T_END!())
+  });
+
+  // Note: use math mode, but inherit text font when in text mode. Robust, as nicefrac.sty:32 declares it: an
+  // `\xymatrix` cell starts at its `\protect` (2111.02490).
   DefMacro!("\\@UnitsNiceFrac Optional {}{}",
-    "\\ifmmode\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@inline{\\nf@mathcopytextfont{#2}}{\\nf@mathcopytextfont{#3}}$\\else$\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}$\\fi\\fi");
+    "\\ifmmode\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@inline{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}$\\fi\\fi",
+    robust => true);
   DefMacro!("\\@UnitsNiceFrac@bevelled Optional {}{}",
-    "\\ifmmode\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@bevelled{\\nf@mathcopytextfont{#2}}{\\nf@mathcopytextfont{#3}}$\\else$\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}$\\fi\\fi");
+    "\\ifmmode\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@bevelled{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}$\\fi\\fi",
+    robust => true);
 
   Let!("\\@UnitsUglyFrac", "\\@UnitsNiceFrac");
 

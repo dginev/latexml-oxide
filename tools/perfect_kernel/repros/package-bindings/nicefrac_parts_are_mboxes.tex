@@ -1,0 +1,14 @@
+% witness: 1810.02697
+% oracle:  pdflatex 0 `!`; "r_4/r_1", "a/b", "r_4/r_1"
+% engines: rust base (678b6fb807e) 4 errors
+% mechanism: nicefrac.sty:87-105: in text each part is an `\mbox`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `tex="\nicefrac{\mbox{$r_{4}$}}{\mbox{$r_{1}$}}" text="r _ 4 / r _ 1"`
+% row: has `tex="\nicefrac{{a}}{{b}}" text="a / b"`
+% row: has `tex="\nicefrac{{r_{4}}}{{r_{1}}}" text="r _ 4 / r _ 1"`
+\documentclass{article}
+\usepackage{nicefrac}
+\begin{document}
+and \nicefrac{$r_4$}{$r_1$} and \nicefrac{a}{b} $\nicefrac{r_4}{r_1}$
+\end{document}

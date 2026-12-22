@@ -1,0 +1,17 @@
+% witness: hep-ph9907295 physics9808029 0903.3397
+% oracle:  pdflatex 0 `!`; "a = 0 for i = 1", "b R c", "d bold e", "End."
+% engines: rust base (678b6fb807e) 2 errors for each
+% mechanism: tex.web §403 expands to the box's `{`: a font command stands there (text_box_args.rs `font_command_as_box`)
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="fragments@(a = 0, [for], i = 1)"`
+% row: has `text="b * [R] * c"`
+% row: has `text="d * [ in ] * e"`
+% row: has `<text width="85.4pt">f</text>. End.`
+\documentclass{article}
+\usepackage{amssymb}
+\def\for{\quad {\hbox \mathrm{for}} \quad}
+\begin{document}
+\begin{equation} a = 0 \for i = 1 \end{equation}
+$b \hbox \mathbb{R} c$ and $d \hbox{ in } e$ and \hbox to 3cm{f}. End.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 0803.0210
+% oracle:  pdflatex 0 `!`; "a = 0 (NS)", "b (x)", "c (y)" (no bold font in the PDF), "d (N)", "End."
+% engines: rust base (678b6fb807e) 6 errors
+% mechanism: amsmath.sty:2777-2791 `\def\tag@in@display#1#{…}`: what precedes the brace is only tested, for a `*`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `<tag>(NS)</tag> <tag role="refnum">NS</tag>`
+% row: has `tex="a=0" text="a = 0"`
+% row: has `<tag role="refnum">(x)</tag>`
+% row: has `<tag>(y)</tag> <tag role="refnum">y</tag>`
+% row: has `<tag>(N)</tag> <tag role="refnum">N</tag>`
+% row: has `>End.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation*}\tag\hbox{NS} a = 0 \end{equation*}
+\begin{equation*} b \tag*{(x)} \end{equation*}
+\[ c \tag \textbf{y} \] \[ d \tag\lbrace {N} \]
+End.
+\end{document}

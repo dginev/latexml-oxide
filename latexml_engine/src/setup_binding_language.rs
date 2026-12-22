@@ -1129,6 +1129,12 @@ macro_rules! DefAccent {
   ($accent:literal, $combiningchar:expr_2021, $standalonechar:expr_2021, below => true) => {{
     DefAccent!($accent, $combiningchar, $standalonechar, map!("below"=>Stored::Bool(true)))
   }};
+  // (`alias`: the author's name of an internal one, for the `tex` attribute)
+  ($accent:literal, $combiningchar:expr_2021, $standalonechar:expr_2021, below => true,
+      alias => $alias:literal) => {{
+    DefAccent!($accent, $combiningchar, $standalonechar,
+      map!("below"=>Stored::Bool(true), "alias"=>Stored::from($alias)))
+  }};
   ($accent:literal, $combiningchar:expr_2021, $standalonechar:expr_2021, $options:expr_2021) => {{
     let mut options : HashMap<String, Stored> = $options;
     if !options.contains_key("above") &&
@@ -1183,6 +1189,7 @@ macro_rules! DefAccent {
     // the manual's German book names, 420 s timeout; OT1 pdflatex hangs the
     // same way, T1 pdflatex finishes: the composite is what terminates it).
     let accent_str: &'static str = $accent;
+    let written = options.get("alias").map_or_else(|| accent_str.to_string(), |alias| alias.to_string());
     let combiner: char = $combiningchar;
     let standalone_str: &'static str = $standalonechar;
     def_macro(inner_cs.clone(), plain_param, ExpansionBody::Closure(Rc::new(move |args| {
@@ -1196,7 +1203,7 @@ macro_rules! DefAccent {
         return Ok(Tokens::new(composite));
       }
       let mut toks = vec![
-        T_CS!("\\lx@applyaccent"), T_OTHER!(accent_str),
+        T_CS!("\\lx@applyaccent"), T_OTHER!(&written),
         Token::new(combiner.to_string(), Catcode::OTHER), T_OTHER!(standalone_str), T_BEGIN!(),
       ];
       toks.extend(letter);

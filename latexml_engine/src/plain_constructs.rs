@@ -180,11 +180,11 @@ LoadDefinitions!({
   DefAccent!("\\H", '\u{030B}', "\u{02DD}"); // COMBINING DOUBLE ACUTE ACCENT & non-combining
   DefAccent!("\\c", '\u{0327}', "\u{00B8}", below => true); // COMBINING CEDILLA & CEDILLA
   // NOTE: The next two get define for math, as well; See below
-  DefAccent!("\\@text@daccent", '\u{0323}', ".",       below => true); // COMBINING DOT BELOW & DOT (?)
+  DefAccent!("\\@text@daccent", '\u{0323}', ".",       below => true, alias => "\\d"); // COMBINING DOT BELOW & DOT (?)
   // Perl plain_constructs.pool.ltxml L49: standalone is `_` (underscore),
   // not U+00AF (macron above). The combining char (U+0331) IS macron-below;
   // its standalone approximation is the underscore, not the above-form.
-  DefAccent!("\\@text@baccent", '\u{0331}', "_", below => true); // COMBINING MACRON BELOW & UNDERSCORE
+  DefAccent!("\\@text@baccent", '\u{0331}', "_", below => true, alias => "\\b"); // COMBINING MACRON BELOW & UNDERSCORE
   // COMBINING DOUBLE INVERTED BREVE & NBSP + combining char as standalone
   DefAccent!("\\t", '\u{0361}', "\u{00A0}\u{0361}");
   // this one"s actually defined in mathscinet.sty, but just stick it here!

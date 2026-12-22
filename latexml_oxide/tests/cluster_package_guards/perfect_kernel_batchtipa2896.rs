@@ -39,8 +39,8 @@ s͢h n͊ n͋ n͌ a͔ a͕</p></para>"##,
 
 /// extraipa.sty:64-90: partial (de)voicing is the ring or wedge below between the subscript parentheses ₍ ₎ (both,
 /// `ini` the opening, `fin` the closing); in `\textipa` on the T3 letter; a formula's `\partvoice{$b$}` an `\hbox`
-/// whose inner formula keeps its markup, the mark after it. Red (MAINDEC09c): the box's TeX source in the text
-/// ("\̥vtop{\hbox{z}…"). Repro fonts-nfss/extraipa_partvoice_parentheses.
+/// whose inner formula carries the mark, as pdflatex sets it under the `b` (FATTEXTMATH; it stood after it). Red
+/// (MAINDEC09c): the box's TeX source in the text ("\̥vtop{\hbox{z}…"). Repro fonts-nfss/extraipa_partvoice_parentheses.
 #[test]
 fn extraipa_partvoice_parentheses() {
   if !check_requirements(EXTRAIPA) {
@@ -58,7 +58,7 @@ fn extraipa_partvoice_parentheses() {
     (
       "para",
       "p2",
-      r##"<para xml:id="p2"><p>IPA <text class="ltx_tipa" xml:lang="und-fonipa">₍ʒ̥₎</text> and <Math mode="inline" tex="x\hbox{₍$b$ ̬₎}" text="x * [₍b ̬₎]" xml:id="p2.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMText>₍<Math mode="inline" tex="b" text="b" xml:id="p2.m1.m1"><XMath><XMTok font="italic" role="UNKNOWN">b</XMTok></XMath></Math> ̬₎</XMText></XMApp></XMath></Math>.</p></para>"##,
+      r##"<para xml:id="p2"><p>IPA <text class="ltx_tipa" xml:lang="und-fonipa">₍ʒ̥₎</text> and <Math mode="inline" tex="x\hbox{₍$\hbox{\partvoice{$b$}}$₎}" text="x * [₍b̬₎]" xml:id="p2.m1"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">x</XMTok><XMText>₍<Math mode="inline" tex="\hbox{\partvoice{$b$}}" text="b̬" xml:id="p2.m1.m1"><XMath><XMTok font="italic" role="UNKNOWN">b̬</XMTok></XMath></Math>₎</XMText></XMApp></XMath></Math>.</p></para>"##,
     ),
   ]);
 }

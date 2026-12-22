@@ -1,0 +1,16 @@
+% witness: none (siblings of 1810.02697, 1103.0995)
+% oracle:  pdflatex 0 `!`; "a/m x", "y/b", "ab x" underlined twice
+% engines: rust base (678b6fb807e) 3 errors
+% mechanism: text_box_args.rs `holds_formula`: the `$` of a macro anywhere in the argument, not only at its start
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: warnings 0
+% row: has `text="a / [m x]"`
+% row: has `text="y / b"`
+% row: has `text="underline@([ab x])"`
+\documentclass{article}
+\usepackage{nicefrac}
+\def\n#1{$#1$}\def\cm{\ifmmode y\else $y$\fi}
+\begin{document}
+A \nicefrac{a}{m \n{x}} B \nicefrac{\cm}{b} C \underbar{ab \n{x}} D $\underbar{ab \n{x}}$ E.
+\end{document}

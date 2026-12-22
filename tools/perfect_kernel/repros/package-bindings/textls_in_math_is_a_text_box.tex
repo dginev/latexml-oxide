@@ -1,0 +1,14 @@
+% witness: 2611.00334
+% oracle:  pdflatex 0 `!`; E_1 ≤ x^k in the cell, "a E_1"
+% engines: rust base (678b6fb807e) 3 errors
+% mechanism: microtype.sty:1449-1463: `\textls` in math is `\nfss@text{…}`
+% status:  RED (678b6fb807e) -> GREEN (FATTEXTMATH)
+% row: errors 0
+% row: has `text="Array[[E _ 1 &lt;= x ^ k, , ]]"`
+% row: has `text="a * E _ 1"`
+% row: has `so <text font="italic">far</text>.`
+\documentclass{article}
+\usepackage{microtype}
+\begin{document}
+$\begin{array}{lcl} \textls[-20]{$E_1 \le x^k$} \end{array}$ and $a \textls[-20]{$E_1$}$ and \textls{so {\itshape far}}.
+\end{document}
