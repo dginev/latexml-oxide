@@ -1,0 +1,24 @@
+% shape of: quant-ph0208070 `\eqno (SWN_1)`, gr-qc9903065 `\eqno(5.2)^\prime`, math0102053 `\leqno C_*^{Zinb}(R)`, 1604.04123 `\leqno(S'_\frac{k+1}{2})`, 1308.0462 `\eqno \forall \alpha, \alpha'`, 1403.7443 (`\leqno` first, the formula after it)
+% oracle:  pdflatex (TL 2025) 0 `!`; each script stands on its letter of the number, "(5.2)" carries the prime
+% engines: rust MAIN1495 = 5 errors (Double subscript, Double superscript), 6 of 6 numbers unparsed with the script floating
+%          Perl 0.8.8 = 0 errors
+% expect:  0 errors; as `\eqno{…}` gives today (this file with braces is green)
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="S * W * N _ 1"`
+% row:     has `text="5.2 ^ prime"`
+% row:     has `text="(C _ *) ^ (Z * i * n * b) * R"`
+% row:     has `text="(S ^ prime) _ ((k + 1) / 2)"`
+% row:     has `alpha ^ prime element-of A`
+% row:     has `text="H _ 2 * L ^ 2 superset-of H ^ 2"`
+% row:     lacks `ltx_math_unparsed`
+\documentclass{article}
+\begin{document}
+$$a_i \eqno (SWN_1)$$
+$$a^* \eqno(5.2)^\prime$$
+$$R_i \leqno C_*^{Zinb}(R)$$
+$$a_k \leqno(S'_\frac{k+1}{2})$$
+$$a' \eqno \forall \;\; \alpha, \alpha' \in A$$
+$$\leqno(H_2) L^2\supset H^2$$
+\end{document}

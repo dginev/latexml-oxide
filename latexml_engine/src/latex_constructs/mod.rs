@@ -12834,6 +12834,7 @@ fn makebox_alignment(key: &str) -> &'static str {
 // definition-ORDER snapshot, so the order is load-bearing (verified by a
 // bitwise dump diff at the split, 2026-09-03).
 mod bibcite_store;
+mod heading_number;
 pub use bibcite_store::bibcite_defines;
 mod sect01;
 pub(crate) use sect01::make_missing_float_counters;

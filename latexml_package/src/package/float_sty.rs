@@ -100,7 +100,8 @@ LoadDefinitions!({
     def_macro(format_cs_tok, format_paramlist,
       mouth::tokenize_internal(TeXString::assembled(format_body)), None)?;
 
-    define_float_environment(&ftype, &auxext, &within)?;
+    declare_float_counter(&ftype, &within)?;
+    define_float_environment(&ftype, &auxext)?;
     // wrapfig.sty:265-301, loaded after float.sty: the type's `wrap<type>` environment is `\wrapfloat{<type>}`
     // (wrapfig_sty.rs `{wrapfloat}`; 2411.16612). wrapfig also hooks `\float@restyle` (:286-298), so a `\restylefloat`
     // after it makes `wrap<type>` for a type declared before; `\restylefloat` here (above) records the style only, so
@@ -142,10 +143,59 @@ pub fn record_float_style(ftype: &str, style: &str, float_caption: bool) -> Resu
   Ok(())
 }
 
-/// Shared helper: creates a float environment with counter, formatting macros,
-/// and DefEnvironmentI. Used by both float.sty \newfloat and newfloat.sty
+/// Set where the `algorithm` counter is the one algorithm2e's binding made, which algorithm2e itself calls `algocf`
+/// (algorithm2e.sty:2474-2480): TeX has none of that name.
+pub(crate) const ALGORITHM2E_COUNTER: &str = "algorithm@counter@is@algocf";
+
+/// float.sty:66-73: the type's counter is made only where none exists (`\@ifundefined{c@#1}`). One that does keeps its
+/// value, its `\the<type>` and its resets, whatever `[within]` says: `\newtheorem{algorithm}{Algorithm}[section]` before
+/// algorithm.sty, "Algorithm 2.1" (2601.17318, 2601.01023). Perl always makes it anew (KNOWN_PERL_ERRORS #1575).
+pub fn declare_float_counter(ftype: &str, within: &str) -> Result<()> {
+  // float.sty:65-67 sets `\fnum@<type>` anew; ours is composed where none is defined, so a theorem's goes.
+  let fnum_cs = T_CS!(s!("\\fnum@{ftype}"));
+  if has_meaning(&fnum_cs) {
+    Let!(fnum_cs, T_RELAX!());
+  }
+  let algorithm2es = ftype == "algorithm" && lookup_bool(ALGORITHM2E_COUNTER);
+  if algorithm2es {
+    AssignValue!(ALGORITHM2E_COUNTER => false, Some(Scope::Global));
+    for unit in ["part", "chapter", "section", "subsection", "subsubsection"] {
+      remove_from_counter_reset(ftype, unit)?;
+    }
+  } else if is_defined(&s!("\\c@{ftype}")) {
+    if !within.is_empty() {
+      Info!(
+        "ignore",
+        ftype,
+        s!("Can't redefine counter variable for {ftype}.")
+      );
+    }
+    return if has_meaning(&T_CS!(s!("\\the{ftype}@ID"))) {
+      Ok(())
+    } else {
+      define_counter_ids(ftype, "", None)
+    };
+  }
+  // (`\newtheorem{algorithm}[theorem]` made no counter: the float has its own from here, 1608.00540)
+  assign_mapping::<Stored>("counter_for_type", ftype, None);
+  new_counter(ftype, within, None)?;
+  if !within.is_empty() {
+    def_macro(
+      T_CS!(s!("\\the{ftype}")),
+      None,
+      mouth::tokenize_internal(TeXString::assembled(s!(
+        "\\the{within}.\\arabic{{{ftype}}}"
+      ))),
+      None,
+    )?;
+  }
+  Ok(())
+}
+
+/// Shared helper: creates a float environment with formatting macros and DefEnvironmentI, for a type whose counter the
+/// caller declared. Used by both float.sty \newfloat ([`declare_float_counter`]) and newfloat.sty
 /// \DeclareFloatingEnvironment.
-pub fn define_float_environment(ftype: &str, auxext: &str, within: &str) -> Result<()> {
+pub fn define_float_environment(ftype: &str, auxext: &str) -> Result<()> {
   // Get current float style. `\float@style` is only defined by float.sty;
   // newfloat.sty is independent of float.sty and Perl's newfloat.sty.ltxml
   // never reads `\float@style` (it hardcodes the default layout). To keep
@@ -159,21 +209,6 @@ pub fn define_float_environment(ftype: &str, auxext: &str, within: &str) -> Resu
   } else {
     "plain".to_string()
   };
-
-  // NewCounter($type, $within)
-  new_counter(ftype, within, None)?;
-
-  // DefMacroI('\the'.$type, ...) if $within
-  if !within.is_empty() {
-    let the_cs = s!("\\the{ftype}");
-    let the_body = s!("\\the{within}.\\arabic{{{ftype}}}");
-    def_macro(
-      T_CS!(the_cs),
-      None,
-      mouth::tokenize_internal(TeXString::assembled(the_body)),
-      None,
-    )?;
-  }
 
   // DefMacroI('\fnum@font@'.$type, ...)
   let isplain = style.starts_with("plain");

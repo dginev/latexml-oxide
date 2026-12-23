@@ -1,0 +1,29 @@
+% shape of: 1606.06789 (`\DeclareFloatingEnvironment` of a type the class numbers)
+% oracle:  pdflatex (TL 2025) 0 `!`; newfloat.sty:64 keeps the counter's VALUE, :149-167 and :210-245 then set `\the<type>` and the resets anew; "See 5, 6, 3, 1.1."
+% engines: rust MAIN1495 = 0 errors, "See 5, 1, 0.3, 1.1"; keeping `\the` and the resets as float.sty does would give "0-5, 1-1"
+%          Perl 0.8.8 = 0 errors, "5, 1, 3, 1"
+% expect:  0 errors; the two packages differ: float.sty leaves all three, newfloat.sty only the value
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">5</tag>`
+% row:     count 1 `<tag role="refnum">6</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+\documentclass{article}
+\newcounter{prog}[section]
+\renewcommand\theprog{\thesection-\arabic{prog}}
+\setcounter{prog}{4}
+\newcounter{chart}
+\setcounter{chart}{2}
+\usepackage{newfloat}
+\DeclareFloatingEnvironment{prog}
+\DeclareFloatingEnvironment[within=section]{chart}
+\begin{document}
+\begin{prog}\caption{P}\label{p}x\end{prog}
+\begin{chart}\caption{C}\label{c}x\end{chart}
+\section{One}
+\begin{prog}\caption{P}\label{q}x\end{prog}
+\begin{chart}\caption{C}\label{d}x\end{chart}
+See \ref{p}, \ref{q}, \ref{c}, \ref{d}.
+\end{document}

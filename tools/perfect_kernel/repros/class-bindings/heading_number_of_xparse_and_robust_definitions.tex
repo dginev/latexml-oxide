@@ -1,0 +1,21 @@
+% witness: 2305.00635
+% oracle:  pdflatex (TL 2025) 0 `!`; "One t a) Two: u Three: v"
+% engines: rust NUMBERSr0 = 0 errors, "a)", "b)", "c)"
+% expect:  the definition behind `\DeclareRobustCommand`'s and xparse's wrapper is read
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>a)</tag>`
+% row:     lacks `<tag>b)</tag>`
+% row:     has `<tag close=" ">a)</tag>Two`
+\documentclass[journal]{IEEEtran}
+\let\oldparagraph\paragraph
+\DeclareRobustCommand{\paragraph}[1]{\par\noindent\textbf{#1}}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\RenewDocumentCommand{\paragraph}{s m}{\IfBooleanTF{#1}{\oldparagraph*{#2}}{\oldparagraph{#2}}}
+\paragraph{Two} u
+\RenewDocumentCommand{\paragraph}{s o m}{\IfBooleanTF{#1}{\oldparagraph{#3}}{\oldparagraph*{#3}}}
+\paragraph{Three} v
+\end{document}

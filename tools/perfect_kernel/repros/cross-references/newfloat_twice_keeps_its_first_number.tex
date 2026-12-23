@@ -1,0 +1,31 @@
+% shape of: none found in 399 census papers for the second `\newfloat`; the restyled `figure` and `table` are float.sty's own use
+% oracle:  pdflatex (TL 2025) 0 `!`; float.sty:66-73 (package warning "Can't redefine counter variable"); "See 1.1, 2.1, 1, 2, 1, 2."
+% engines: rust MAIN1495 = 0 errors, "See 1.1, 1, 1.1, 2.1, 1.1, 2.1"
+%          Perl 0.8.8 = 0 errors, the same
+% expect:  0 errors; the first `[section]` stays, one given for an existing counter is ignored
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 1 `<tag role="refnum">2.1</tag>`
+% row:     has `labels="LABEL:t"`
+% row:     lacks `<tag>table 1.1</tag>`
+% row:     lacks `<tag>algo 1.1</tag>`
+\documentclass{article}
+\usepackage{float}
+\newfloat{prog}{h}{lop}[section]
+\newcounter{algo}
+\newfloat{algo}{h}{loa}[section]
+\newfloat{table}{h}{lot}[section]
+\begin{document}
+\section{One}
+\begin{prog}\caption{P}\label{p}x\end{prog}
+\begin{algo}\caption{A}\label{q}x\end{algo}
+\begin{table}\caption{T}\label{t}x\end{table}
+\newfloat{prog}{h}{lop}
+\section{Two}
+\begin{prog}\caption{P}\label{p2}x\end{prog}
+\begin{algo}\caption{A}\label{q2}x\end{algo}
+\begin{table}\caption{T}\label{t2}x\end{table}
+See \ref{p}, \ref{p2}, \ref{q}, \ref{q2}, \ref{t}, \ref{t2}.
+\end{document}

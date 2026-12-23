@@ -64,6 +64,18 @@ const VERBATIM_BODY_ENVS: &[&str] = &[
   "alltt",
 ];
 
+/// `\newfloatsetup{<key>=<value>}`, newfloat loaded (caption3.sty:1351-1360 `\caption@newfloat`).
+fn newfloat_setting(key: &str, value: &Tokens) -> Tokens {
+  let mut call = vec![T_CS!("\\lx@caption@newfloat"), T_BEGIN!()];
+  call.extend(ExplodeText!(key));
+  if !key.ends_with("without") {
+    call.push(T_OTHER!("="));
+    call.extend(value.unlist_ref().iter().copied());
+  }
+  call.push(T_END!());
+  Tokens::new(call)
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // caption3.sty:209: `\DeclareCaptionOption` defines its keys with keyval's `\define@key`.
@@ -134,6 +146,7 @@ LoadDefinitions!({
     "indention", "list-entry", "listfigurename", "listof", "listtablename",
     "listtype", "listtype+", "lofdepth", "lotdepth", "parbox", "parindent",
     "size", "slc", "strut", "tablename", "tablewithin", "within",
+    "figurewithout", "tablewithout", "without",
   ] {
     DefKeyVal!("caption", key, "");
   }
@@ -246,8 +259,21 @@ LoadDefinitions!({
               call.push(T_END!());
               Digest!(Tokens::new(call))?;
             },
+            // caption3.sty:1351-1360: numbers, by newfloat's own settings
+            "figurewithin" | "figurewithout" | "tablewithin" | "tablewithout" | "within" | "without" => {
+              Digest!(newfloat_setting(key, &value_tokens))?;
+            },
             _ => {},
           }
+        } else if matches!(key, "within" | "without") && let Some(captype) = &type_opt {
+          // A typed one is set as each float of the type begins, and for every type (`\caption@settype`,
+          // caption3.sty:1357-1360): figures too are numbered on from the first `prog`.
+          let mut call = vec![T_CS!("\\lx@caption@type@setting"), T_BEGIN!()];
+          call.extend(captype.unlist_ref().iter().copied());
+          call.extend([T_END!(), T_BEGIN!()]);
+          call.extend(newfloat_setting(key, &value_tokens).unlist());
+          call.push(T_END!());
+          Digest!(Tokens::new(call))?;
         }
         // `type=`/`type*=` are `\setcaptiontype` → `\caption@settype` (caption.sty:283-284,
         // :288-297, :300-303), which a float's begin also runs, so a `\ContinuedFloat` after
@@ -277,6 +303,13 @@ LoadDefinitions!({
       }
     }
   );
+  // (from caption's own options newfloat waits for the end of the package, or the options after this one are lost)
+  RawTeX!(r"\def\lx@caption@newfloat#1{\ifdefined\newfloatsetup\newfloatsetup{#1}\else
+  \begingroup\def\@tempa{caption}\expandafter\endgroup\ifx\@currname\@tempa
+    \AtEndOfPackage{\lx@caption@@newfloat{#1}}\else\lx@caption@@newfloat{#1}\fi\fi}
+\def\lx@caption@@newfloat#1{\RequirePackage{newfloat}\newfloatsetup{#1}}
+\def\lx@caption@type@setting#1#2{\AtBeginDocument{\ifdefined\newfloatsetup\else\RequirePackage{newfloat}\fi}%
+  \ifdefined\AddToHook\AddToHook{env/#1/begin}{#2}\else#2\fi}");
   // caption3.sty:178-191 `\caption@AtBeginDocument[*]{code}`: code for `\begin{document}`, the starred after the rest;
   // inside the document it runs at once. Classes queue their package checks with it (oasics-v2021.cls:725 2608.11802,
   // 2607.26704; no-lipics-v2022.cls:988 2403.18812; tgdk-v2021). Perl's caption.sty.ltxml lacks it (KNOWN_PERL_ERRORS

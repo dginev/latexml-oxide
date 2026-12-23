@@ -8,6 +8,8 @@ use crate::shipped_class::{class_option_given, shipped_class_loads_or};
 
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // ieeeaccess.cls:142 (1910.07402's copy; the same in 1803.04935's): a paragraph's heading is "a:", IEEEtran's "a)".
+  RawTeX!(r"\def\theparagraphdis{\alph{paragraph}:}");
   // ieeeaccess.cls:453 (2106.14273's copy) `\def\authorrefmark#1{\textsuperscript{#1}}`: the class's own reference mark
   // prints the number (IEEEtran's `\IEEEauthorrefmark` the footnote symbol; OXIDIZED_DESIGN_DIVERGENCES #968).
   DefMacro!("\\authorrefmark{}", "\\textsuperscript{#1}");

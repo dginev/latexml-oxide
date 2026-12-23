@@ -2158,7 +2158,9 @@ LoadDefinitions!({
       Ok(Tokens!())
     },
     predigest => sub[_arg, _extra] {
-      let mut boxes: Vec<Digested> = Vec::new();
+      // The number is a list of its own that its boxes join as they come: a script looks for its base there, never at
+      // the display's last atom (`$$ d_i \eqno(x_3)$$`; 2308.12232, 1203.3655, 1812.08851, gr-qc9903065).
+      new_local_box_list();
       let mut ended = false;
       while let Some(t) = read_x_token(Some(true), false, None)? {
         if eqno_stops_at(&t) {
@@ -2166,11 +2168,12 @@ LoadDefinitions!({
           ended = true;
           break;
         }
-        boxes.extend(invoke_token(&t)?);
+        extend_box_list(invoke_token(&t)?);
       }
       if !ended {
         Error!("unexpected", "\\eqno", "Fell of the end reading tag for \\eqno!");
       }
+      let mut boxes = expire_local_box_list();
       boxes.retain(|b| !b.is_comment());
       let mut digested = List::new(boxes);
       digested.mode = Some(TexMode::Math);

@@ -1,0 +1,15 @@
+% witness: none (control)
+% oracle:  pdflatex (TL 2025) 0 `!`; IEEEtran.cls:2527-2529; no number; "See I-A1, I-A1."
+% engines: rust MAIN1495 = 0 errors, right; Perl = 0 errors, right
+% expect:  0 errors; no paragraph number in a technote
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<tag>a)</tag>`
+\documentclass[technote]{IEEEtran}
+\begin{document}
+\section{One}\subsection{Sub}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+\paragraph{Two}\label{b} text
+See \ref{a}, \ref{b}.
+\end{document}

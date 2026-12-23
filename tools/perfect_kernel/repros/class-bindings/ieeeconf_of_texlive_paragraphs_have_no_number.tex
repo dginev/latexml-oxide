@@ -1,0 +1,21 @@
+% shape of: none; TeX Live's IEEEconf.cls is another class than the ieeeconf.cls papers ship (V1.6b of IEEEtran, depth 4)
+% oracle:  pdflatex (TL 2025) 0 `!`; "1.1.1. SubSub.", "Para", "Direct", "Top" without a number (no `secnumdepth` in it: article's 3)
+% engines: rust MAIN1495 = 0 errors, no paragraph number
+% expect:  0 errors; ieeeconf_cls.rs loads our IEEEtran for both names: depth 4 there needs its 3 back when no shipped copy sets it
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<tag>a)</tag>`
+% row:     has `Direct`
+\documentclass{IEEEconf}
+\begin{document}
+\section{One}\subsection{Sub}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+\paragraph*{Star} text
+\subsection{SubB}
+\paragraph{Direct}\label{c} text
+\section{Two}
+\paragraph{Top}\label{d} text
+
+See \ref{a}, \ref{c}, \ref{d}.
+\end{document}

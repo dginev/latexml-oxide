@@ -104,6 +104,9 @@ pub(crate) fn load() -> Result<()> {
         let dropped = T_CS!(s!("\\lx@dropped@{}", cs_token.to_string().trim_start_matches('\\')));
         let macro_args = convert_latex_args(nargs, opt)?;
         DefMacro!(dropped, macro_args, body, scope => Some(Scope::Global));
+        if let Some(refused) = lookup_meaning(&dropped) {
+          keep_refused_heading(&cs_token, &refused, None);
+        }
       }
       return Ok(vec![]);
     }

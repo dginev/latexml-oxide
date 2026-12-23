@@ -1,0 +1,21 @@
+% witness: 2306.07778 (`{paragraph}{5}`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "One: t Two: u a) Three: v"
+% engines: rust NUMBERSr0 = 0 errors, "a)", "b)", "c)"
+% expect:  `\@startsection`'s own level against `secnumdepth`, and its own `*`
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>a)</tag>`
+% row:     lacks `<tag>b)</tag>`
+% row:     has `<tag close=" ">a)</tag>Three`
+\documentclass[journal]{IEEEtran}
+\makeatletter
+\newcommand{\level}[1]{\def\paragraph{\@startsection{paragraph}{#1}{\z@}{1ex}{-1em}{\bfseries}}}
+\def\starred#1{\@startsection{paragraph}{4}{\z@}{1ex}{-1em}{\bfseries}*{#1}}
+\makeatother
+\begin{document}
+\section{S}
+\level{5}\paragraph{One} t
+{\def\paragraph{\starred}\paragraph{Two} u}
+\level{4}\paragraph{Three} v
+\end{document}

@@ -1,0 +1,26 @@
+% witness: 1702.05386 2102.02145 2104.08809 2104.09947 2501.11221 2507.06967 (jmlr, akbc, mlhc: `\@startsiction`, `\@sict`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "One t Two u 1.0.0.1 Three v 1.0.0.2 Four w"
+% engines: rust NUMBERSr1 = 0 errors, One and Two are numbered 1.0.0.1 and 1.0.0.2
+% expect:  a class's own `\@startsection`, which tests `secnumdepth` itself, numbers what the depth reaches
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>One</title>`
+% row:     has `<title>Two</title>`
+% row:     has `<tag close=" ">1.0.0.1</tag>Three`
+% row:     has `<tag close=" ">1.0.0.2</tag>Four`
+\documentclass{article}
+\makeatletter
+\def\mystart#1#2#3{\par\@ifstar{\@ssect{0pt}{1ex}{-1em}{#3}}{\@dblarg{\mysect{#1}{#2}{#3}}}}
+\def\mysect#1#2#3[#4]#5{\ifnum #2>\c@secnumdepth \def\@svsec{}\else
+  \refstepcounter{#1}\edef\@svsec{\csname the#1\endcsname\hskip 0.5em}\fi {#3\@svsec #5}\enspace}
+\def\paragraph{\mystart{paragraph}{4}{\bfseries}}
+\makeatother
+\begin{document}
+\section{S}
+\paragraph{One} t
+\paragraph{Two} u
+\setcounter{secnumdepth}{4}
+\paragraph{Three} v
+\paragraph{Four} w
+\end{document}

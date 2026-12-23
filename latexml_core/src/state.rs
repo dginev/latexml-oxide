@@ -1787,6 +1787,90 @@ fn extended_refused_definition(
   Some(Stored::Expandable(Rc::new(kept)))
 }
 
+/// The first token of the last argument of a locked heading's `\@startsection` call that carries the definition the lock
+/// refused ([`keep_refused_heading`]).
+pub const REFUSED_HEADING: &str = "\\lx@refused@heading";
+
+/// The locked headings whose number follows a refused redefinition.
+const HEADINGS_NUMBERED_AS_REDEFINED: [&str; 2] = ["\\paragraph", "\\subparagraph"];
+
+/// The lock keeps a heading's binding, but the refused `definition` says whether TeX numbers it: the binding's
+/// `\@startsection` carries it in its last argument (read in latexml_engine `heading_number.rs`), in the redefinition's
+/// scope: a copy saved before it, `\let\oldparagraph\paragraph`, stays the class's (2305.00635, 2509.23656; OD #1564).
+pub fn keep_refused_heading(token: &Token, definition: &Stored, scope: Option<Scope>) {
+  if !token.with_cs_name(|cs| HEADINGS_NUMBERED_AS_REDEFINED.contains(&cs)) {
+    return;
+  }
+  let (Stored::Expandable(refused), Some(Stored::Expandable(binding))) =
+    (definition, lookup_meaning(token))
+  else {
+    return;
+  };
+  let (Some(ExpansionBody::Tokens(refused)), Some(ExpansionBody::Tokens(kept))) =
+    (refused.get_expansion(), binding.get_expansion())
+  else {
+    return;
+  };
+  let (refused, kept) = (refused.unlist_ref(), kept.unlist_ref());
+  // (`\apptocmd`, `\g@addto@macro`: the heading as it was, with something added)
+  if refused.windows(kept.len()).any(|w| w == kept) {
+    return;
+  }
+  let mut last = vec![crate::T_CS!(REFUSED_HEADING)];
+  for t in refused {
+    match t.get_catcode() {
+      // (the title, which is no part of the question)
+      Catcode::ARG => last.extend([crate::T_BEGIN!(), crate::T_END!()]),
+      _ => last.push(*t),
+    }
+  }
+  set_heading_last_argument(token, &binding, last, scope);
+}
+
+/// titlesec's load gives the standard headings its own definitions, whatever defined them before (titlesec.sty:
+/// 1640-1677): the refused one no longer counts.
+pub fn forget_refused_heading(token: &Token) {
+  if let Some(Stored::Expandable(binding)) = lookup_meaning(token)
+    && matches!(binding.get_expansion(), Some(ExpansionBody::Tokens(body))
+      if body.unlist_ref().iter().any(|t| t.with_str(|cs| cs == REFUSED_HEADING)))
+  {
+    set_heading_last_argument(token, &binding, Vec::new(), Some(Scope::Global));
+  }
+}
+
+/// `token` as the heading `\@startsection{<type>}{<level>}{}{}{}{<last>}`, `binding` with its sixth argument set.
+fn set_heading_last_argument(
+  token: &Token,
+  binding: &Expandable,
+  last: Vec<Token>,
+  scope: Option<Scope>,
+) {
+  let Some(ExpansionBody::Tokens(kept)) = binding.get_expansion() else {
+    return;
+  };
+  let kept = kept.unlist_ref();
+  let (mut depth, mut closed) = (0, 0);
+  let Some(fifth) = kept.iter().position(|t| {
+    depth += t.group_step();
+    closed += usize::from(depth == 0 && t.group_step() < 0);
+    closed == 5
+  }) else {
+    return;
+  };
+  let mut body = kept[..=fifth].to_vec();
+  body.push(crate::T_BEGIN!());
+  body.extend(last);
+  body.push(crate::T_END!());
+  let mut heading = binding.clone();
+  heading.expansion = Some(ExpansionBody::Tokens(Tokens::new(body)));
+  state_mut!().assign_internal(
+    TableName::Meaning,
+    token.get_cs_name(),
+    Stored::Expandable(Rc::new(heading)),
+    scope,
+  );
+}
+
 /// A shorthand for installing definitions
 pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) {
   let definition = definition.into();
@@ -1931,6 +2015,7 @@ pub fn install_definition<T: Into<Stored>>(definition: T, scope: Option<Scope>) 
       let kept_scope = if family { scope } else { Some(Scope::Global) };
       state_mut!().assign_internal(TableName::Meaning, dropped_key, kept, kept_scope);
     }
+    keep_refused_heading(&token, &definition, scope);
     // Record that a redefinition was dropped: a locked binding may consult
     // `<cs>:redefined` to yield the parts of its behaviour the class took
     // over (see `\lx@maketitle@cleanup`).

@@ -14,8 +14,25 @@
 //! share the same `\affil` gap; route them here too once witnessed.
 use latexml_package::prelude::*;
 
+/// The numbers below a section in IEEE's open journals and ieeetj, IEEEtaes: a reference prints the level's own number
+/// alone, "A", and a paragraph's heading "a:" (IEEEoj.cls:1613-1618, 1648; 2408.00553), where IEEEtran has "I-A" and
+/// "a)".
+pub(crate) const OPEN_JOURNAL_NUMBERS: &str = r"\def\thesubsection{\Alph{subsection}}
+\def\thesubsubsection{\arabic{subsubsection}}
+\def\theparagraph{\alph{paragraph}}
+\def\theparagraphdis{\alph{paragraph}:}";
+
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // (an earlier copy's references are IEEEtran's, "I-A": 2408.06274's :1615-1618; no copy seen has "1)" but under
+  // `compsoc`)
+  if crate::shipped_class::shipped_class_text("ieeeoj")?.is_some_and(|text| {
+    crate::shipped_class::class_code_contains(&text, r"\thesection-\Alph{subsection}")
+  }) {
+    RawTeX!(r"\def\theparagraphdis{\alph{paragraph}:}");
+  } else {
+    RawTeX!(OPEN_JOURNAL_NUMBERS);
+  }
   // IEEEoj.cls:3183-3186 (2309.03038's copy): `\IEEEauthorrefmark{n}` prints the number, IEEEtran's footnote symbols
   // commented out — the kernel's arabic form of the reference mark (author_macros.rs, OXIDIZED_DESIGN_DIVERGENCES #968).
   Let!("\\lx@author@refmark@symbol", "\\lx@author@refmark@arabic");

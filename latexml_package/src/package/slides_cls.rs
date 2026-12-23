@@ -105,6 +105,10 @@ LoadDefinitions!( {
   DefMacro!("\\theenumii",  "\\alph{enumii}");
   DefMacro!("\\theenumiii", "\\roman{enumiii}");
   DefMacro!("\\theenumiv",  "\\Alph{enumiv}");
+  DefMacro!("\\labelenumi", "\\theenumi.");
+  DefMacro!("\\labelenumii", "(\\theenumii)");
+  DefMacro!("\\labelenumiii", "\\theenumiii.");
+  DefMacro!("\\labelenumiv", "\\theenumiv.");
 
   //**********************************************************************
 

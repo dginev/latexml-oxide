@@ -1,0 +1,24 @@
+% witness: 2408.06274 (its IEEEoj.cls:1615-1618, 1648)
+% oracle:  pdflatex (TL 2025) 0 `!`; "a: Para t", "See I-A, I-A1, I-A1a."
+% engines: rust NUMBERSr0 = 0 errors, "See A, 1, a."
+% expect:  a copy whose `\thesubsection` is IEEEtran's keeps IEEEtran's references
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">I-A</tag>`
+% row:     has `<tag role="refnum">I-A1</tag>`
+% row:     has `<tag>a:</tag>`
+\begin{filecontents*}[overwrite]{IEEEoj.cls}
+\ProvidesClass{IEEEoj}[2020/01/01 cut from 2408.06274's copy]
+\LoadClass{IEEEtran}
+\def\thesubsection{\mbox{\thesection-\Alph{subsection}}}
+\def\thesubsubsection{\thesubsection\arabic{subsubsection}}
+\def\theparagraph{\thesubsubsection\alph{paragraph}}
+\def\theparagraphdis{\alph{paragraph}:}
+\end{filecontents*}
+\documentclass{IEEEoj}
+\begin{document}
+\section{One}\subsection{Sub}\label{s}\subsubsection{SubSub}\label{t}
+\paragraph{Para}\label{p} t
+See \ref{s}, \ref{t}, \ref{p}.
+\end{document}

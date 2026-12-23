@@ -1,0 +1,20 @@
+% witness: 2412.14815, 2111.09950, 2509.13772
+% oracle:  pdflatex (TL 2025) 0 `!`; "One. t a) Two: u Three. v"
+% engines: rust NUMBERSr0 = 0 errors, One "a)", Three "c)"
+% expect:  a `\paragraph` that only prints bold text has no number; the saved command called by its own name has
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>a)</tag>`
+% row:     lacks `<tag>b)</tag>`
+% row:     has `<tag close=" ">a)</tag>Two`
+\documentclass[journal]{IEEEtran}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}[1]{\vspace{0.02in}\noindent{\bf{#1}.}}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\oldparagraph{Two} u
+
+\paragraph{Three} v
+\end{document}

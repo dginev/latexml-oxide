@@ -7,6 +7,13 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // IEEEAerospaceCLS.cls:221-229, :339 (2408.05924's copy; 2111.10970): only the sections are numbered, and they and the
+  // tables in arabic (IEEEtai, which this binding answers too, numbers as IEEEtran does).
+  if latexml_package::engine::latex_constructs::serves_document_class("IEEEAerospaceCLS") {
+    RawTeX!(
+      r"\setcounter{secnumdepth}{1}\def\thesection{\arabic{section}}\def\thesubsection{\thesection-\Alph{subsection}}\def\thetable{\arabic{table}}"
+    );
+  }
   // IEEEAerospaceCLS.cls L290-292 defines its own sectioning
   // `\def\acknowledgments{\section*{Acknowledgments}\addcontentsline{toc}
   // {section}{Acknowledgments}}` — a NO-arg command that opens an

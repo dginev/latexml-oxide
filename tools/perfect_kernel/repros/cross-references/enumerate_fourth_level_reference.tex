@@ -1,0 +1,17 @@
+% witness: none; found beside raw_class_newcommand_labelenumi
+% oracle:  pdflatex (TL 2025) 0 `!`; article.cls:354 `\p@enumiv` = `\p@enumiii\theenumiii`; "See 1(a)iA."
+% engines: rust MAIN1495 = 0 errors, "See 1iA."; Perl = the same (latex_constructs.pool.ltxml:1581 `\p@enumii\theenumiii`)
+% expect:  0 errors; the reference names all four levels
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">1(a)iA</tag>`
+\documentclass{article}
+\begin{document}
+\begin{enumerate}\item A
+\begin{enumerate}\item B
+\begin{enumerate}\item C
+\begin{enumerate}\item\label{d} D
+\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+See \ref{d}.
+\end{document}

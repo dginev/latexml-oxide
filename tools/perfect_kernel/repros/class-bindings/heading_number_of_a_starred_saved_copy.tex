@@ -1,0 +1,17 @@
+% witness: 2305.00635
+% oracle:  pdflatex (TL 2025) 0 `!`; "One: t Two: u", no number
+% engines: rust NUMBERSr0 = 0 errors, "a)", "b)"
+% expect:  the refused `\paragraph` calls the saved one with `*`: no number
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<tag>a)</tag>`
+% row:     count 2 `<paragraph `
+\documentclass[journal]{IEEEtran}
+\let\oldparagraph\paragraph
+\renewcommand{\paragraph}[1]{\oldparagraph*{#1}}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\paragraph{Two} u
+\end{document}

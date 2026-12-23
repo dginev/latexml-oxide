@@ -1,0 +1,16 @@
+% witness: 2408.00553 (IEEEoj), 2206.03535 (IEEEojcsys), 2403.15966 (IEEEtaes), 2510.05542 (ieeetj): one table of numbers
+% oracle:  IEEEoj.cls:1613-1618, 1648: `\thesubsection` = `\Alph{subsection}`, `\theparagraph` = `\alph{paragraph}`, the heading "a:"
+% engines: rust MAIN1495 = 0 errors, no number, "See I-A1, I-A"; Perl = no binding
+% expect:  0 errors; each level's reference is its own number alone
+% status:  GREEN (NUMBERS); the class is not in TeX Live 2025
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>a:</tag>`
+% row:     has `<tag role="refnum">a</tag>`
+% row:     has `<tag role="refnum">A</tag>`
+\documentclass{IEEEoj}
+\begin{document}
+\section{One}\subsection{Sub}\label{s}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+See \ref{a}, \ref{s}.
+\end{document}

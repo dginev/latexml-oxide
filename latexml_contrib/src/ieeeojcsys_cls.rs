@@ -3,6 +3,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // IEEEojcsys.cls:1596-1601, 1631 (2206.03535): each level's number alone.
+  RawTeX!(crate::ieeeoj_cls::OPEN_JOURNAL_NUMBERS);
   RequirePackage!("hyperref");
   RequirePackage!("authblk");
   // IEEEojcsys.cls:3346-3348 `\usepackage{color,ifpdf,ifthen}\AtBeginDocument{\definecolor{ojcolor}{rgb}{0,0.40,0.80}}`

@@ -1,0 +1,23 @@
+% witness: none in 60 papers; caption3.sty:1351-1354
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 1, 2.1, 2, 2.1."; "Figure 1.1. Fa"
+% engines: rust NUMBERSr0 = 0 errors, "1, 1, 2, 2, 1"
+% expect:  `figurewithin=section` renumbers, and the options after it still count
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 2 `<tag role="refnum">2.1</tag>`
+% row:     has `<tag close=". ">Figure 1.1</tag>Fa`
+\documentclass{article}
+\usepackage[figurewithin=section,labelsep=period,tablewithin=section]{caption}
+\DeclareCaptionType{prog}[Program][Programs]
+\begin{document}
+\section{S}
+\begin{figure}[h]F\caption{Fa}\label{a}\end{figure}
+\begin{prog}[h]x\caption{Pa}\label{b}\end{prog}
+\section{S}
+\begin{figure}[h]F\caption{Fa}\label{c}\end{figure}
+\begin{prog}[h]x\caption{Pa}\label{d}\end{prog}
+\begin{table}[h]T\caption{Ta}\label{t}\end{table}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{t}.
+\end{document}

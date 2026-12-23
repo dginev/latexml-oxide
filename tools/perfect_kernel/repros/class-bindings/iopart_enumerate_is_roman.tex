@@ -1,0 +1,21 @@
+% witness: 2304.11174
+% oracle:  the paper's own build (pdflatex): items "(i)", "(a)"; iopart.cls:442-452; "See i, (i)a, (i.a)1."
+% engines: rust MAIN1495 = 0 errors, items "1.", "(a)", "i.", "See 1, 1a, 1(a)i"; Perl = 0 errors, the same
+% expect:  0 errors; labels "(i)", "(a)", "1.", references "i", "(i)a", "(i.a)1"
+% status:  GREEN (NUMBERS); the class is not in TeX Live 2025
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>(i)</tag>`
+% row:     has `<tag role="refnum">i</tag>`
+% row:     has `<tag role="refnum">(i)a</tag>`
+% row:     has `<tag role="refnum">(i.a)1</tag>`
+\documentclass[12pt]{iopart}
+\begin{document}
+\section{One}
+\begin{enumerate}
+\item\label{a} A
+\begin{enumerate}\item\label{b} B
+\begin{enumerate}\item\label{c} C\end{enumerate}\end{enumerate}
+\end{enumerate}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

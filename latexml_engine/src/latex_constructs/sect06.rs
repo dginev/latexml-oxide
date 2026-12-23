@@ -580,13 +580,17 @@ pub(crate) fn load() -> Result<()> {
   // How the refnums look... (probably should be in class file, but already here)
   DefMacro!("\\p@enumii", "\\theenumi");
   DefMacro!("\\p@enumiii", "\\theenumi(\\theenumii)");
-  DefMacro!("\\p@enumiv", "\\p@enumii\\theenumiii");
+  DefMacro!("\\p@enumiv", "\\p@enumiii\\theenumiii"); // (article.cls:354; Perl has `\p@enumii`)
 
-  // Formatting of item tags (probably should be in the class file, but already here)
-  DefMacro!("\\labelenumi", "\\theenumi.");
-  DefMacro!("\\labelenumii", "(\\theenumii)");
-  DefMacro!("\\labelenumiii", "\\theenumiii.");
-  DefMacro!("\\labelenumiv", "\\theenumiv.");
+  // Formatting of item tags: LaTeX leaves them to the class (article.cls:348-351, article_cls.rs), so these are kernel
+  // stubs that a raw class's own `\newcommand` defines, as `\thesubequation` (jpconf.cls:327 "(i)"; 1103.3194).
+  definition::origin::with_origin(definition::origin::DefinitionOrigin::Stub, || -> Result<()> {
+    DefMacro!("\\labelenumi", "\\theenumi.");
+    DefMacro!("\\labelenumii", "(\\theenumii)");
+    DefMacro!("\\labelenumiii", "\\theenumiii.");
+    DefMacro!("\\labelenumiv", "\\theenumiv.");
+    Ok(())
+  })?;
 
   // These hookup latexml"s tagging to normal latex"s \labelenummi...
   DefMacro!("\\fnum@enumi", "{\\makelabel{\\labelenumi}}");

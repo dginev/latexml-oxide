@@ -1,0 +1,19 @@
+% witness: 2412.14815
+% oracle:  pdflatex (TL 2025) 0 `!`; "1.0.0.1 One t 1.0.0.2 Two u"
+% engines: rust NUMBERSr0 = 0 errors, no number on One and Two
+% expect:  article's depth is 3: a `\paragraph` of level 3, or one that steps its counter itself, is numbered all the same
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1.0.0.1</tag>One`
+% row:     has `1.0.0.2</tag>Two`
+\documentclass{article}
+\makeatletter
+\renewcommand{\paragraph}{\@startsection{paragraph}{3}{\z@}{1ex}{-1em}{\bfseries}}
+\makeatother
+\begin{document}
+\section{S}
+\paragraph{One} t
+\renewcommand{\paragraph}[1]{\par\refstepcounter{paragraph}\textbf{\theparagraph\ #1}}
+\paragraph{Two} u
+\end{document}

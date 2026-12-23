@@ -1,0 +1,22 @@
+% shape of: 1803.04935 (32 of 32 shipped copies read say `\def\theparagraphdis{\alph{paragraph}:}`); ieeetj.cls, IEEEoj.cls, IEEEtaes.cls the same
+% oracle:  ieeeaccess.cls:142 and IEEEtran's depth 4 (`\LoadClass{IEEEtran}`, :1); pdflatex with 2510.05542's ieeetj.cls prints "a: Para"
+% engines: rust MAIN1495 = 0 errors, no number; with depth 4 alone "a) Para"
+%          Perl 0.8.8 = 0 errors, the same
+% expect:  0 errors; the bindings on IEEEtran's set their own heading form once the paragraph has a number
+% status:  GREEN (NUMBERS); the class is not in TeX Live 2025
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>a:</tag>`
+% row:     lacks `<tag>a)</tag>`
+\documentclass{ieeeaccess}
+\begin{document}
+\section{One}\subsection{Sub}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+\paragraph*{Star} text
+\subsection{SubB}
+\paragraph{Direct}\label{c} text
+\section{Two}
+\paragraph{Top}\label{d} text
+
+See \ref{a}, \ref{c}, \ref{d}.
+\end{document}

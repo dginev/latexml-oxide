@@ -1,0 +1,25 @@
+% witness: 2305.00635; the `\@ifstar` form is pandoc's template
+% oracle:  pdflatex (TL 2025) 0 `!`; "One: t a) Two: u Three: v"
+% engines: rust NUMBERSr0 = 0 errors, "a)", "b)", "c)"
+% expect:  the author's own macros are looked into; `\@ifstar`'s unstarred branch counts
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>a)</tag>`
+% row:     lacks `<tag>b)</tag>`
+% row:     has `<tag close=" ">a)</tag>Two`
+\documentclass[journal]{IEEEtran}
+\makeatletter
+\let\oldparagraph\paragraph
+\newcommand{\inner}[1]{\oldparagraph*{#1}}
+\newcommand{\mypar}[1]{\inner{#1}}
+\newcommand{\nostar}[1]{\oldparagraph{#1}\mbox{}}
+\renewcommand{\paragraph}[1]{\mypar{#1}}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\renewcommand{\paragraph}{\@ifstar\inner\nostar}
+\paragraph{Two} u
+\renewcommand{\paragraph}{\@ifstar\nostar\inner}
+\paragraph{Three} v
+\end{document}

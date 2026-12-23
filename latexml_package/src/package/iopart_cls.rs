@@ -13,6 +13,11 @@ LoadDefinitions!({
   });
 
   LoadClass!("article");
+  // iopart.cls:442-452: its enumerate labels, (i), (a), 1., (A), and the references they make, i, (i)a, (i.a)1
+  // (2304.11174); Perl's iopart.cls.ltxml leaves article's.
+  RawTeX!(r"\def\theenumi{\roman{enumi}}\def\theenumii{\alph{enumii}}\def\theenumiii{\arabic{enumiii}}\def\theenumiv{\Alph{enumiv}}
+\def\labelenumi{(\theenumi)}\def\labelenumii{(\theenumii)}\def\labelenumiii{\theenumiii.}\def\labelenumiv{(\theenumiv)}
+\def\p@enumii{(\theenumi)}\def\p@enumiii{(\theenumi.\theenumii)}\def\p@enumiv{(\theenumi.\theenumii.\theenumiii)}");
   RequirePackage!("iopart_support");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`): iopart's one
   // column, as its size files set it (iopart10.clo:72 `\textwidth{31pc}`, iopart12.clo:73 `{37.2pc}`, `11pt` reading

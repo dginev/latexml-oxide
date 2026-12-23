@@ -128,6 +128,10 @@ LoadDefinitions!( {
   DefMacro!("\\theenumii", "\\alph{enumii}");
   DefMacro!("\\theenumiii", "\\roman{enumiii}");
   DefMacro!("\\theenumiv", "\\Alph{enumiv}");
+  DefMacro!("\\labelenumi", "\\theenumi.");
+  DefMacro!("\\labelenumii", "(\\theenumii)");
+  DefMacro!("\\labelenumiii", "\\theenumiii.");
+  DefMacro!("\\labelenumiv", "\\theenumiv.");
 
   // The class's names (article.cls:613-622), in its own load as the real class has them, with the values LaTeXML's
   // kernel predefines (Perl assigns only article.cls.ltxml:98 `\refname` here, the rest in

@@ -357,6 +357,10 @@ LoadDefinitions!({
   for unit in ["part", "chapter", "section", "subsection", "subsubsection"] {
     remove_from_counter_reset("algorithm", unit)?;
   }
+  // (ours alone, where the paper has no `algorithm` counter yet: `float_sty::declare_float_counter`)
+  if !is_defined("\\c@algorithm") {
+    AssignValue!(float_sty::ALGORITHM2E_COUNTER => true, Some(Scope::Global));
+  }
   // Counter setup — Perl L53-60
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\newcounter{algorithm}\\else\\newcounter{algorithm}[\\algocf@within]\\fi");
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\else\\def\\thealgorithm{\\csname the\\algocf@within\\endcsname.\\@arabic\\c@algorithm}\\fi");

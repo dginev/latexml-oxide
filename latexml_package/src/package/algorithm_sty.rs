@@ -1,20 +1,38 @@
 use crate::prelude::*;
 
-/// The `algorithm` counter the pseudocode bindings hang their line ids on (Perl algorithmic.sty.ltxml:66,
-/// algorithmicx.sty.ltxml:71). The packages never touch it, so a `\thealgorithm` the class or the document gave it
-/// stands (siamart's "2.1", `\numberwithin{algorithm}{section}`: 2107.07572, 2106.11863, 1803.00667, 2410.12421).
-pub(crate) fn declare_algorithm_id_counter() -> Result<()> {
-  let kept = ["\\thealgorithm", "\\theHalgorithm"].map(|name| {
-    let cs = T_CS!(name);
-    let meaning = lookup_meaning(&cs);
-    (cs, meaning)
-  });
-  NewCounter!("algorithm", "", idprefix => "alg");
-  for (cs, meaning) in kept {
-    if let Some(meaning) = meaning {
-      assign_meaning(&cs, meaning, Some(Scope::Global));
-    }
+/// The pseudocode bindings' line counter `line`, its ids within `algorithm` (Perl algorithmic.sty.ltxml:66). The packages
+/// never touch that counter, so what the class or a later algorithm.sty makes of it stands (2107.07572, 2106.11863,
+/// 1803.00667, 2410.12421; 1606.01289, 1811.05622, 1907.09236): ours comes at `\begin{document}` where there is none.
+pub(crate) fn declare_algorithm_line_counter(line: &str) -> Result<()> {
+  let ids = NewCounterOptions {
+    idprefix: "alg",
+    ..NewCounterOptions::default()
+  };
+  define_counter_ids("algorithm", "", Some(&ids))?;
+  if is_defined("\\c@algorithm") {
+    NewCounter!(line, "algorithm", idprefix => "l");
+    return Ok(());
   }
+  NewCounter!(line, "", idprefix => "l", idwithin => "algorithm");
+  let unline = s!("UN{line}");
+  for (list, counters) in [
+    ("\\cl@algorithm", vec![line, &unline]),
+    ("\\cl@UNalgorithm", vec![&unline]),
+  ] {
+    let mut resets: Vec<Token> = counters.into_iter().map(|ctr| T_CS!(ctr)).collect();
+    resets.extend(
+      lookup_tokens(list)
+        .map(|tks| tks.unlist())
+        .unwrap_or_default(),
+    );
+    assign_value(list, Tokens::new(resets), Some(Scope::Global));
+  }
+  DefPrimitive!("\\lx@algorithm@id@counter", {
+    if !is_defined("\\c@algorithm") {
+      NewCounter!("algorithm", "", idprefix => "alg");
+    }
+  });
+  at_begin_document(Tokens!(T_CS!("\\lx@algorithm@id@counter")))?;
   Ok(())
 }
 
