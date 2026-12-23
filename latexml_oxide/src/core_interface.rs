@@ -654,6 +654,7 @@ fn finish_document_phases(document: &mut Document) -> Result<()> {
     // Eager is unaffected: the counter starts at 0 and this runs once.
     latexml_core::telemetry::add_formulae(xmath_count);
     let _gp = latexml_core::telemetry::phase(latexml_core::telemetry::Phase::MathParse);
+    let _budget = stomach::time_budget::budget_math(document);
     let mut parser = MathParser::default();
     // (no rerun under --streaming once the document is built: this phase never stopped at the watermark)
     stomach::set_streaming_restart_watermark(None);
@@ -1051,7 +1052,9 @@ fn streaming_pass2(
           Some(grammar) => MathParser::with_grammar(grammar),
           None => MathParser::default(),
         };
+        let budget = stomach::time_budget::budget_segment(&frag);
         let parsed = parser.parse_math(&mut frag);
+        drop(budget);
         math_grammar = parser.grammar();
         match math_stop::keep_the_document(parsed)? {
           MathParsed::Whole => {},
@@ -1877,6 +1880,10 @@ impl DigestionAPI for Core {
     {
       latexml_math_parser::read_differential_evidence(&document, &root);
     }
+    // (one budget for the formulas of the segments and of the spine)
+    let _budget = (!state::get_nomathparse_flag())
+      .then(|| stomach::time_budget::budget_math(&document))
+      .flatten();
     let math_parsed = streaming_pass2(
       &mut store,
       &node_fonts,
@@ -2906,8 +2913,10 @@ fn observe_spilled_words(_document: &Document, node: &libxml::tree::Node) {
   latexml_engine::base_utilities::note_spilled_words(node);
 }
 
-/// The spill observer of a `--streaming` run: the math parser's `d`-token evidence, then the spilled subtree's words.
+/// The spill observer of a `--streaming` run: the size math parsing's time budget reads, the math parser's `d`-token
+/// evidence, then the spilled subtree's words.
 fn observe_spilled_evidence_and_words(document: &Document, node: &libxml::tree::Node) {
+  stomach::time_budget::note_spilled(node);
   latexml_math_parser::read_differential_evidence(document, node);
   observe_spilled_words(document, node);
 }

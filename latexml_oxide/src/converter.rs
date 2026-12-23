@@ -855,6 +855,9 @@ impl Converter {
       }
     }
 
+    // (after the session, whose start resets it)
+    latexml_core::stomach::time_budget::set_post_follows(self.opts.post_follows);
+
     self.bind_log();
     self.take_session_log();
     // 1.2 Inform of identity, increase conversion counter. Perl `bin/latexml`

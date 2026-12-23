@@ -9,6 +9,8 @@ use std::{
 
 use crate::{digested::DigestedData, pin};
 
+pub mod time_budget;
+
 /// Cached snapshot of `LXML_TRACE_BOUND_MODE` env var. Like the
 /// `TRACE_GROUP_END` cache in gullet.rs, this avoids per-digest
 /// `getenv` calls — glibc's `getenv` is unsafe under high-volume
@@ -628,7 +630,7 @@ fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
 
 /// Whether the conversion's deadline passed, on the watchdog's coarse clock unless `exact`. While formulas are parsed a
 /// running watchdog keeps it alone: it ends the process within a poll, with its own Fatal, before a document could be
-/// written.
+/// written (math parsing stops earlier, [`time_budget`]).
 fn deadline_passed_now(exact: bool) -> bool {
   match crate::watchdog::coarse_now_ns() {
     Some(_) if MATH_STEP.get() => false,
@@ -639,8 +641,9 @@ fn deadline_passed_now(exact: bool) -> bool {
   }
 }
 
-/// The budget before a formula is parsed. The memory is read each time, since one formula can take hundreds of MB, but
-/// not within 10 ms of the last reading: at some 10 us each, the readings would show on thousands of `$x$`.
+/// The budget before a formula is parsed: the time the document still needs ([`time_budget`]), and the memory. That is
+/// read each time, since one formula can take hundreds of MB, but not within 10 ms of the last reading: at some 10 us
+/// each, the readings would show on thousands of `$x$`.
 pub fn check_math_budget() -> Result<()> {
   std::thread_local! {
     static READ_AT: Cell<Option<Instant>> = const { Cell::new(None) };
@@ -648,6 +651,7 @@ pub fn check_math_budget() -> Result<()> {
   if deadline_passed_now(true) {
     fatal!(Timeout, Convert, "Conversion timed out!");
   }
+  time_budget::check()?;
   let now = Instant::now();
   if READ_AT
     .get()
@@ -1049,6 +1053,7 @@ pub fn initialize_stomach() {
   stomach.cycle_moving.reset();
   stomach.pending_cycle_fatal = None;
   set_aside_stashed_fatal();
+  time_budget::reset();
 
   assign_value("BOUND_MODE", "vertical", Some(Scope::Global));
   assign_value("MODE", "vertical", Some(Scope::Global));

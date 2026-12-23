@@ -56,11 +56,14 @@ pub(super) fn keep_the_document(parsed: Result<()>) -> Result<MathParsed> {
 
 #[cfg(test)]
 mod tests {
+  use std::{cell::Cell, time::Duration};
+
   use latexml_core::{
     common::error::{ErrorTarget, get_status_code, get_status_message, initialize_report},
     document::Document,
     state, stomach, watchdog,
   };
+  use latexml_math_parser::formula_reads;
 
   /// A formula of `terms` summands.
   fn sum(terms: usize) -> String {
@@ -82,6 +85,7 @@ mod tests {
     super::super::finish_document(&mut document).expect("the document is kept");
     stomach::set_memory_cap(None);
     stomach::set_timeout(0);
+    watchdog::set_time_left_override(None);
     document.serialize_to_string()
   }
 
@@ -149,7 +153,7 @@ mod tests {
 
     initialize_report();
     // (a reading within 10 ms of the last is skipped)
-    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::thread::sleep(Duration::from_millis(20));
     let xml = finished_under(&formulas, || {
       stomach::set_memory_cap(Some(1));
       let digested = (0..1024).try_for_each(|_| stomach::check_timeout());
@@ -162,6 +166,78 @@ mod tests {
     );
   }
 
+  thread_local! {
+    static TIME_FOR: Cell<usize> = const { Cell::new(0) };
+  }
+
+  /// A clock with time for `formulas` more readings, then with one second left.
+  fn time_for(formulas: usize) {
+    TIME_FOR.set(formula_reads() + formulas);
+    watchdog::set_time_left_override(Some(|| {
+      Duration::from_secs(if formula_reads() < TIME_FOR.get() {
+        1000
+      } else {
+        1
+      })
+    }));
+  }
+
+  /// Math parsing stops when the time left is what the document needs, and the document is written: on the base the
+  /// watchdog ended the process with none (2309.15933, 1509.01908).
+  #[test]
+  fn the_time_budget_stops_math_parsing_in_time_to_write_the_document() {
+    let _engine = crate::util::preset::new_test_engine();
+    initialize_report();
+    let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
+    latexml_core::util::logger::bind_log();
+    let formulas = [sum(2), sum(2), sum(2)];
+    let xml = finished_under(&formulas, || time_for(1));
+    assert_eq!(read(&xml), [true, false, false], "{xml}");
+    assert_eq!(xml.matches("XMApp>").count(), 2, "the rest as built");
+    assert!(!xml.contains(" _"), "finalized");
+    let log = latexml_core::util::logger::flush_log();
+    let fatals: Vec<&str> = log.lines().filter(|l| l.contains("Fatal:")).collect();
+    assert_eq!(fatals.len(), 1, "{log}");
+    assert!(
+      fatals[0].contains("Fatal:Timeout:TimeBudget") && fatals[0].contains("2 of 3 formulas"),
+      "{log}"
+    );
+
+    // With time for them all there is no Fatal, however little is left after the last.
+    initialize_report();
+    let xml = finished_under(&formulas, || time_for(3));
+    assert_eq!(get_status_code(), 0);
+    assert_eq!(xml.matches(" text=").count(), 3, "{xml}");
+  }
+
+  /// A formula is read after those in its text boxes: a stop there leaves it unread too.
+  #[test]
+  fn the_time_budget_stops_inside_a_formula_at_a_nested_one() {
+    let _engine = crate::util::preset::new_test_engine();
+    initialize_report();
+    let nested = format!(
+      r#"<Math mode="inline"><XMath><XMTok role="ID">c</XMTok><XMText>if {}</XMText></XMath></Math>"#,
+      sum(2)
+    );
+    let xml = finished_under(&[nested, sum(2)], || time_for(1));
+    assert_eq!(read(&xml), [false, false, false], "{xml}");
+    assert!(!xml.contains(" _"), "finalized");
+  }
+
+  /// A build the memory fuse stopped keeps its Fatal the only one when the time runs out too.
+  #[test]
+  fn the_time_budget_adds_no_fatal_to_the_builds() {
+    let _engine = crate::util::preset::new_test_engine();
+    initialize_report();
+    let xml = finished_under(&[sum(2), sum(2)], || {
+      let built: latexml_core::common::error::Result<()> =
+        (|| latexml_core::fatal!(Timeout, MemoryBudget, "Memory budget exceeded"))();
+      assert!(built.is_err());
+      time_for(1);
+    });
+    assert_eq!(read(&xml), [true, false], "{xml}");
+  }
+
   /// Where no watchdog runs, the deadline stops the parsing: no formula past it is read.
   #[test]
   fn the_deadline_stops_math_parsing_and_keeps_the_document() {
@@ -169,7 +245,7 @@ mod tests {
     initialize_report();
     let xml = finished_under(&[sum(2), sum(2), sum(2)], || {
       stomach::set_timeout(1);
-      std::thread::sleep(std::time::Duration::from_millis(1100));
+      std::thread::sleep(Duration::from_millis(1100));
     });
     assert_eq!(read(&xml), [false, false, false], "{xml}");
   }
