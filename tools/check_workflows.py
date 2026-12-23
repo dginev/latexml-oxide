@@ -14,6 +14,8 @@ every TeX-Live/setup-texlive-action step names the same version and packages, wh
 What a release decides is evaluated, not matched: the job that publishes (`publishing`) and CI.yml's required check
 (`gate`) are given every result of every job they wait for, on a final, a final that reuses its RC, an RC, and a
 rehearsal of each; the first also its draft, prerelease and tag. A gate (GATE) there must be able to stop its job.
+So is when texlive-compat.yml runs the full suite on the other TeX Live years, and that each year's verdicts are read
+(`suite`).
 
 Prints one line per fault and exits 1 on any. `-v` lists each link checked. Needs PyYAML, and `bash` and `jq` for
 `gate`. The other checks read `${{ }}` with regular expressions, and computed artifact names not at all (`-v` lists
@@ -33,7 +35,8 @@ USER_TEXT = re.compile(r"github\.(ref_name|head_ref|ref\b|event\.(?!inputs\.late
 RANK = {"none": 0, "read": 1, "write": 2}
 STATUS = re.compile(r"\b(?:always|cancelled|failure|success)\(\)")
 BAD = ("failure", "cancelled", "skipped")
-GATE = re.compile(r"\btools/(?:make_release|artifact_check|release_assets|release_alloc_check|release_dumps)\.sh\b")
+GATE = re.compile(r"\btools/(?:make_release|artifact_check|release_assets|release_alloc_check|release_dumps|texlive_compat|texlive_suite)\.sh\b"
+                  r"|\btools/texlive_suite_report\.py\b")
 # CI.yml's jobs that report and do not block.
 NOT_REQUIRED = {"nightly-lint", "nightly-test"}
 BUILDS = re.compile(r"\b(?:cargo|rustup|rustc)\b|make_release\.sh")
@@ -221,6 +224,8 @@ class Checker:
             self.gate(self.files["CI.yml"]["jobs"])
         elif "CI.yml" in self.files:
             self.fault("CI.yml", "has no job `ci-success`, the required check")
+        if "texlive-compat.yml" in self.files:
+            self.suite("texlive-compat.yml", self.files["texlive-compat.yml"]["jobs"])
         for setup, wheres in self.texlive.items():
             self.link(", ".join(wheres), f"sets up TeX Live {setup[0]}, {len(setup[1])} packages")
         if len(self.texlive) > 1:
@@ -272,7 +277,7 @@ class Checker:
                         continue
                     self.link(where, f"stops when `{GATE.search(line)[0]}` fails")
                     bare = re.sub(r""""[^"]*"|'[^']*'""", "X", line)
-                    if "set +e" in run or not re.fullmatch(r"\s*(?:bash )?tools/\w+\.sh[^|;&]*", bare):
+                    if "set +e" in run or not re.fullmatch(r"\s*(?:docker run [^|;&]* )?(?:bash |python3 -I )?tools/\w+\.(?:sh|py)[^|;&]*", bare):
                         self.fault(where, f"{shown} may go on when `{GATE.search(line)[0]}` fails: it is to be a command of its own")
 
     def runs(self, jobs, name, results, context):
@@ -447,6 +452,37 @@ class Checker:
                             self.fault(where, f"{'fails' if wanted else 'passes'} {shown} with {need} = {bad}")
         except ValueError as error:
             self.fault(where, str(error))
+
+    def suite(self, name, jobs):
+        """The full suite on the years CI.yml leaves out: a leg per year and share, and a report for each of those years,
+        weekly and where `full_suite` asks for it; the report also when a leg failed, or the year would go unread."""
+        def running(script):
+            return [job for job, spec in jobs.items() if any(script in line for s in spec.get("steps", []) for line in self.commands(s))]
+        legs, reports, builds = running("tools/texlive_suite.sh"), running("texlive_suite_report.py check"), running("nextest archive")
+        if not (len(legs) == len(reports) == len(builds) == 1):
+            self.fault(name, f"runs the full suite in {len(builds)} build, {len(legs)} leg and {len(reports)} report jobs, not one of each")
+            return
+        leg, report, build = legs[0], reports[0], builds[0]
+        years = [sorted((jobs[job].get("strategy") or {}).get("matrix", {}).get("year", [])) for job in (leg, report)]
+        self.link(f"{name} {report}", f"reports the years {leg} runs: {years[0]}")
+        if not years[0] or years[0] != years[1]:
+            self.fault(f"{name} {report}", f"reports the years {years[1]}; `{leg}` runs {years[0]}")
+        if not (jobs[build].get("env") or {}).get("KPSEWHICH"):
+            self.fault(f"{name} {build}", "sets no KPSEWHICH: the tests that need a TeX Live would be compiled as ignored")
+        for shown, event, full, wanted in (("weekly", "schedule", None, True), ("in a release", "push", False, False),
+                                           ("in a rehearsal", "workflow_dispatch", False, False),
+                                           ("with `full_suite`", "push", True, True)):
+            context = {"github.event_name": event, "inputs.full_suite": full}
+            try:
+                good = self.outcome(jobs, context)
+                for job in (build, leg, report):
+                    self.link(f"{name} {job}", f"{'runs' if wanted else 'is off'} {shown}")
+                    if (good[job] == "success") != wanted:
+                        self.fault(f"{name} {job}", f"{'does not run' if wanted else 'runs'} {shown}")
+                if wanted and not self.runs(jobs, report, {**good, leg: "failure"}, context):
+                    self.fault(f"{name} {report}", f"does not run {shown} when `{leg}` failed")
+            except ValueError as error:
+                self.fault(name, f"{error} ({shown})")
 
     @staticmethod
     def shown(value):

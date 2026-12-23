@@ -130,6 +130,12 @@ test-threads = 2
 # 20 periods (20 min) is the hard stop.
 slow-timeout = { period = "60s", terminate-after = 20 }
 
+# target/nextest/ci/junit.xml: each test's verdict, which tools/texlive_suite_report.py reads. The output stays in the log.
+[profile.ci.junit]
+path = "junit.xml"
+store-success-output = false
+store-failure-output = false
+
 # The RSS pair runs alone on a CI runner (header). `@global` takes it out of the
 # local `rss-serial` group, which it would otherwise inherit from `default`.
 [[profile.ci.overrides]]

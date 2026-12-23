@@ -157,6 +157,24 @@ up the way the conversion finds them. A skip prints `Skip: <reason>` and appends
 `<test>\t<reason>` to `test-skips.log` in the cargo target directory (or
 `$LATEXML_TEST_SKIP_LOG`), which CI lists after the tests; a met requirement runs the test.
 
+### The test suite on another TeX Live year
+
+A pull request runs the suite on one TeX Live year. Weekly, `texlive-compat.yml` runs all of it on 2022, 2023, 2024 and
+2026: one job builds the test binaries, each leg runs a third of them in that year's container (`tools/texlive_suite.sh`),
+and a report per year (`tools/texlive_suite_report.py`, the table in the run's summary) compares the failures with
+`tools/texlive_compat_known.<year>.txt`, one `<binary> <test>  # <cause>` per line. The run is red when an unlisted test
+fails, when a listed one passes again or is gone, and when a share of the suite did not run. A fix takes its tests out of
+the list in the same pull request. The aim is an empty list. To write a year's list from a run, known causes kept:
+
+```bash
+gh workflow run texlive-compat.yml --ref <branch>       # both the gate and the suite
+gh run download <run id> -p 'texlive-suite-2022-*' -D /tmp/suite-2022
+python3 -I tools/texlive_suite_report.py write 2022 /tmp/suite-2022
+```
+
+A new entry holds the place of the failure; replace it with the cause. Write a list from this workflow only: a local run on
+that year's tree differs in its tools and its speed, and a test that fails there alone would turn the next weekly run red.
+
 ## Build features
 
 The Cargo features, and which the shipped binaries turn on. The releases build with `--no-default-features --features

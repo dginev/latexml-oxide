@@ -10,6 +10,12 @@
 # publishing `release` job waits for it; and by hand (Actions → TeX Live compatibility → Run workflow). Nothing here is
 # embedded in a binary: release-dumps.yml builds what is.
 #
+# THE FULL SUITE on the years CI.yml's Linux jobs do not run (DG 2026-12-22): weekly, and in a call or a run by hand with
+# `full_suite`. One job builds the test binaries, each leg runs a share of them (tools/texlive_suite.sh), and one report
+# per year holds the verdicts against the list tools/texlive_compat_known.<year>.txt (tools/texlive_suite_report.py). A
+# known failure is reported; a new one, and a listed test that passes again, turn the run red. A leg is red only when its
+# share did not run. What turns this on for a release: docs/release/RELEASING.md, "The TeX Live gate".
+#
 # Design notes:
 # * ONE binary is built on ubuntu-22.04 (glibc 2.35) and runs in every container (their bases are modern Debian: trixie,
 #   glibc 2.41, measured 2026-06-07; only the TeX tree inside is historic).
@@ -36,7 +42,16 @@ on:
         description: Download the release run's pinned Cargo.lock from the build-inputs artifact and pass --locked
         type: boolean
         default: false
+      full_suite:
+        description: Run the full test suite on TeX Live 2022, 2023, 2024 and 2026 too, and fail on a change against its lists
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      full_suite:
+        description: Run the full test suite too
+        type: boolean
+        default: true
   schedule:
     # Wednesdays 05:47 UTC.
     - cron: '47 5 * * 3'
@@ -160,19 +175,9 @@ jobs:
     # The publish job requires every year, so one flaky leg blocks a release.
     # Do NOT "simplify" this back to `container:`.
     steps:
-      - name: free runner disk space
-        run: |
-          echo "before:"; df -h / | tail -1
-          # Preinstalled toolchains this job never uses. ~15-25 GB total; the
-          # Android SDK alone is the biggest single win. `|| true` throughout:
-          # a path missing on a future runner image must not fail the release.
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
-                      /usr/share/dotnet /usr/share/swift /usr/local/share/powershell \
-                      /opt/hostedtoolcache/CodeQL /usr/local/share/chromium \
-                      /usr/local/share/boost 2>/dev/null || true
-          sudo docker image prune -af >/dev/null 2>&1 || true
-          echo "after:"; df -h / | tail -1
       - uses: actions/checkout@v6
+      - name: free runner disk space
+        run: bash tools/free_runner_disk.sh
       - name: pull TL image (retry-tolerant)
         env:
           TL_IMAGE: ${{ matrix.image }}
@@ -190,3 +195,134 @@ jobs:
           chmod +x texlive-compat/latexml_oxide
           docker run --rm --entrypoint "" -e INSTALL_LIBS=1 -e GITHUB_ACTIONS -v "$PWD":/work -w /work "$TL_IMAGE" \
             bash tools/texlive_compat.sh texlive-compat/latexml_oxide "$TL_YEAR"
+
+  suite-build:
+    name: Build the test suite
+    if: ${{ github.event_name == 'schedule' || inputs.full_suite }}
+    # As `build-binary`, a glibc older than the containers'; but with libkpathsea, libxml2 and libxslt linked in, as the
+    # release binaries have them. Measured 2026-12-22 on the 2023 image: with no libkpathsea each lookup spawns the
+    # container's `kpsewhich` (0.12 s; a small test took 2.3 s, now 0.26 s), and with Debian's libxslt 1.1.35 a test fails.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      RUST_BACKTRACE: "1"
+      RUSTUP_TOOLCHAIN: ${{ inputs.toolchain }}
+      # The machines that run these tests have TeX: `echo cmr10.tfm` answers latexml_oxide/build.rs's probe as they
+      # would. Without it the tests that need a TeX Live are compiled as `#[ignore]`.
+      KPSEWHICH: echo
+      RUSTFLAGS: "-Crelro-level=partial -Clink-arg=-Wl,-z,now"
+    steps:
+      - uses: actions/checkout@v6
+      - name: fetch pinned Cargo.lock
+        if: ${{ inputs.use_build_inputs }}
+        uses: actions/download-artifact@v6
+        with:
+          name: build-inputs
+          path: .
+      - name: install dependencies
+        timeout-minutes: 20
+        run: |
+          tools/ci_apt_install.sh \
+            libxml2-dev libxslt1-dev
+      - name: pinned toolchain
+        id: pin
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.toolchain || steps.pin.outputs.toolchain }}
+      # Both export what makes the build below link them (KPATHSEA_STATIC, LIBXML2_STATIC, …).
+      - name: build static libkpathsea from source
+        run: bash tools/build_static_kpathsea.sh
+      - name: build static libxml2 + libxslt from source
+        run: bash tools/build_static_libxml.sh
+      # No rust-cache: once a week, an entry would be evicted before its next use (seven days) and press the 10 GB cap.
+      - name: install cargo-nextest
+        uses: taiki-e/install-action@nextest
+      # The legs run this very cargo-nextest: they have no Rust toolchain, and an archive is best read by its writer.
+      - name: archive the test binaries
+        env:
+          USE_LOCKED: ${{ inputs.use_build_inputs }}
+        run: |
+          locked=()
+          if [ "${USE_LOCKED:-false}" = "true" ]; then locked=(--locked); fi
+          mkdir -p target/suite
+          cargo nextest archive ${locked[@]+"${locked[@]}"} --cargo-profile ci --workspace \
+            --archive-file target/suite/suite.tar.zst
+          cp "$(command -v cargo-nextest)" target/suite/cargo-nextest
+          ls -la target/suite
+      - uses: actions/upload-artifact@v5
+        with:
+          name: texlive-suite-binaries
+          path: target/suite
+          retention-days: 3
+          # The archive is zstd already; a re-run of this job replaces it.
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+
+  suite:
+    name: Suite on TeX Live ${{ matrix.year }} (${{ matrix.shard }}/3)
+    needs: suite-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every year of `compat` but the one CI.yml's `test` runs on each pull request (its apt TeX Live); `suite-report`
+        # has the same list. The shard count is also in the job's name and its last step.
+        year: [2022, 2023, 2024, 2026]
+        shard: [1, 2, 3]
+    env:
+      TL_IMAGE: ghcr.io/tkw1536/texlive-docker:${{ matrix.year }}
+    steps:
+      - uses: actions/checkout@v6
+      # Both as in `compat`; see its notes.
+      - name: free runner disk space
+        run: bash tools/free_runner_disk.sh
+      - name: pull TL image (retry-tolerant)
+        run: bash tools/docker_pull_retry.sh "$TL_IMAGE"
+      - uses: actions/download-artifact@v6
+        with:
+          name: texlive-suite-binaries
+          path: target/suite
+      # The checkout keeps its path inside the container: the tests name files of the tree by the path they were built at.
+      - name: formats and tests on this year
+        env:
+          TL_YEAR: ${{ matrix.year }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          docker run --rm --entrypoint "" -e GITHUB_ACTIONS -v "$PWD":"$PWD" -w "$PWD" "$TL_IMAGE" \
+            bash tools/texlive_suite.sh "$TL_YEAR" "$SHARD/3" target/suite target/suite-results
+      - uses: actions/upload-artifact@v5
+        with:
+          name: texlive-suite-${{ matrix.year }}-${{ matrix.shard }}
+          path: target/suite-results
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
+
+  suite-report:
+    name: Suite report, TeX Live ${{ matrix.year }}
+    needs: suite
+    # Also when a leg failed: the report then says which share is missing, and is red.
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full_suite) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        year: [2022, 2023, 2024, 2026]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: texlive-suite-${{ matrix.year }}-*
+          path: suite-results
+      - name: verdicts against the list
+        env:
+          TL_YEAR: ${{ matrix.year }}
+        run: python3 -I tools/texlive_suite_report.py check "$TL_YEAR" suite-results

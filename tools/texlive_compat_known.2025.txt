@@ -1,0 +1,2 @@
+# Tests known to fail on TeX Live 2025 in texlive-compat.yml's weekly run of the full suite. The aim: none.
+# One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
