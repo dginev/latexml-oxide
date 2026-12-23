@@ -335,7 +335,8 @@ fn a_standalone_panel_row_starts_the_next_row_empty() {
 /// XMWrap (`cleanup_XMText`) keeps a `\mbox`, `\raisebox`, `\hbox`,
 /// `\resizebox` or `\scalebox` in the aligned cell's `tex`, where Perl drops
 /// the first three (KNOWN_PERL_ERRORS #272), and `\sideset`'s copied nucleus
-/// keeps the `\sideset` (Perl moves it). Every value is 56jk's.
+/// keeps the `\sideset` (Perl moves it). Every value is 56jk's, `\resizebox`'s
+/// lengths GFXSIZER's (Perl's `{2cm}{!}` as "56.9055pt" and an empty group).
 #[test]
 fn aligned_cells_keep_their_boxed_pieces() {
   let xml = convert_clean(include_str!(
@@ -344,7 +345,10 @@ fn aligned_cells_keep_their_boxed_pieces() {
   let rows = [
     ("a", r"\sideset{{}_{a}}{{}^{b}}{\sum}_{i}x_{i}"),
     ("h", r"\mbox{$x$}+\text{{ab}}+\textbf{c}"),
-    ("i", r"\resizebox{3729359}{}{$x+y$}+\raisebox{1.0pt}{$z$}"),
+    (
+      "i",
+      r"\resizebox{56.9055pt}{!}{$x+y$}+\raisebox{1.0pt}{$z$}",
+    ),
     ("l", r"\hbox{$x$}+\vbox{\hbox{$y$}}+\phantom{x}+\smash{y}"),
     ("h", r"\scalebox{0.95}{$x+y$}"),
     ("h", r"\scalebox{0.95}{$x$}"),

@@ -25885,7 +25885,7 @@ the paper as its own copy — the file the `\documentclass` argument names, a su
 to the tree's (2107.09731's mnras.cls of 2015, 504/240pt where TL's is 508/244pt). A starred float's line is the text width over the column; an absolute width, a natural size and a line a
 binding's list moved (`{adjustwidth}`) are stated only where the class's em is the engine's and TeX's body size at
 `\begin{document}` and every sized thing's box is TeX's size (an image sizer's graphic under keys it applies, no
-adjustbox `max width`, a picture only where its box is TeX's, no `\epsfbox`; a wrap float's width stated); the float writes `panelcolumn`, its
+adjustbox `max width`, a picture only where its box is TeX's; a wrap float's width stated); the float writes `panelcolumn`, its
 column in em of TeX's body size, only where that size is known: the binding's own `\normalsize` of a class that states its
 size (`declare_class_normal_size`, or `declare_panel_body_size`, which leaves the em of pictures, #1300, alone), or one
 renewed as `\fontsize{..}{..}\selectfont` alone (an extended or `\let` one is not). In one column a page package's page
@@ -25975,7 +25975,7 @@ and counted ones, a declared page with a `\psfig` row, what a transform sets, a 
 a_scaled_box_of_graphics_folds_into_their_sizes,a_scaled_box_keeps_its_transform,
 the_scaled_boxes_of_a_float_fold_all_or_none,a_share_in_an_unmeasured_font_is_withheld,
 a_share_of_the_text_height_is_withheld,a_share_of_a_box_whose_size_was_not_read_is_withheld,
-glue_in_a_node_is_unmeasured,a_share_of_an_unmeasured_image_is_withheld,a_share_under_spconf_is_withheld,
+glue_in_a_node_is_unmeasured,a_share_of_a_plain_graphics_image,a_share_under_spconf_is_withheld,
 a_share_of_the_width_of_text_is_withheld,a_share_in_another_design_size_is_withheld,
 a_text_family_ends_with_its_group}`),
 `perfect_kernel_batchd4line::*` (repros `captions-floats/float_line_*`; the starred floats

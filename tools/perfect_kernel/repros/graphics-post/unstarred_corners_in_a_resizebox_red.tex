@@ -1,0 +1,17 @@
+% witness: 0708.2995, hep-th0310124
+% shape of: 0708.2995 (\resizebox{6cm}{4cm}{\includegraphics[90,368][440,632]{f}}), hep-th0310124 ({!}{3cm}, corners in pt)
+% oracle:  latex 0 errors: the box is that of the corners (110.4x140.5pt), resized to 170.7x217.3pt, so the scale is 1.546; the
+%          rest of the drawing is printed around it
+% engines: rust GFXSIZER = the whole picture's natural size as Perl's (320bp), xscale 0.5314: about a third of TeX's; rust
+%          MAIN1488 = the file name's, xscale 1.7
+% expect:  `xscale="1.546`, the drawing at the scale of the corners
+% status:  RED (GFXSIZER; row UNCLIPPEDWINDOW: a box of the corners' size with the whole picture left in it draws over the text)
+\documentclass{article}
+\usepackage{graphics}
+\begin{document}
+Words before the picture.
+
+\resizebox{6cm}{!}{\includegraphics[90,60][200,200]{example-image-a.eps}}
+
+Words after the picture.
+\end{document}

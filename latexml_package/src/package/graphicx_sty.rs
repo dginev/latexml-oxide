@@ -49,17 +49,8 @@ LoadDefinitions!({
   def_macro_noop("\\Gin@eresize")?;
   def_macro_noop("\\Gin@esetsize")?;
 
-  // Perl L29-38 uses `GraphixDimension` / `GraphixDimensions` custom parameter
-  // types (graphics.sty.ltxml L26-57, ported in graphics_sty.rs). The Rust
-  // port of those types currently returns raw scaled-point integers via
-  // `dim.value_of().to_string()`, which does NOT match the keyval→options
-  // attribute serializer's expected format. Using GraphixDimension here
-  // regressed 50_structure::figure_grids_test (emitted `width=11118493`
-  // instead of `width=169.65474pt`).
-  //
-  // Revert to `"Dimension"` / `""` until GraphixDimension's output is made
-  // byte-equivalent to the old Dimension path. The parameter types stay
-  // registered for any caller that wants to opt in explicitly.
+  // Perl L29-38 types `width`, `height` and `totalheight` `GraphixDimension`, which also reads a `!`; `Dimension` here:
+  // the keyval reader takes no length read with the box set (`after_box`).
   DefKeyVal!("Gin", "width", "Dimension");
   DefKeyVal!("Gin", "height", "Dimension");
   DefKeyVal!("Gin", "totalheight", "Dimension");

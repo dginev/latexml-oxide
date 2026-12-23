@@ -98,7 +98,8 @@ LoadDefinitions!({
   // epsfig.sty:61-100: `\epsfbox` includes the graphic (`\Ginclude@graphics`) at `\epsfxsize` or `\epsfysize`, then
   // resets both. Perl's binding makes it a no-op (epsfig.sty.ltxml:69), which dropped every `\epsffile` figure once
   // nothing else loaded epsf over it (cond-mat9908394, `\documentstyle[aps,prl,…,epsfig]{revtex}`).
-  DefConstructor!("\\epsfbox [] Semiverbatim",
+  // (the corners are text in a formula too: hep-ph9406352)
+  DefConstructor!("\\epsfbox OptionalSemiverbatim Semiverbatim",
     "<ltx:graphics graphic='#graphic' candidates='#candidates' options='#options'/>",
     enter_horizontal => true,
     properties => sub[args] {
@@ -111,6 +112,7 @@ LoadDefinitions!({
       properties
     },
     after_digest => sub[whatsit] {
+      epsf_sty::size_epsfbox(whatsit);
       psfrag_sty::psfrag_graphic(whatsit);
       epsf_sty::note_epsf_size(whatsit);
       for size in ["\\epsfxsize", "\\epsfysize"] {

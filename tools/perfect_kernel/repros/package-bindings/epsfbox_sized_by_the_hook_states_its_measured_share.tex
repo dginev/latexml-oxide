@@ -3,13 +3,13 @@
 %          length); in both panels 150.56pt wide; 113.81 x 56.91pt (`2cm }`)
 % engines: rust EPSFSIZEHOOK round 0 = panelline="1" and panelwidth="0.226" (the box of the file name over the line);
 %          MAIN1425 = no size and no panel attribute; round 1 = figure 2 56.9pt high; Perl: epsfig.sty.ltxml's `\epsfbox` is a no-op
-% mechanism: `\epsfbox` is sized by registers, a value that says nothing of the line (FIGURE_MODEL.md rule 14); epsfig's
+% mechanism: `\epsfbox` is sized by registers, a value that says nothing of the line, but the box is measured (GFXSIZER); epsfig's
 %          are restored by `\epsf@box`'s `\egroup` before the graphic is done. Looking for the blank after `2cm` expands
 %          both `\ifdim` tests of epsfig.sty:73-74 (epsf.tex:523-524) before `\epsfysize` is set
-% expect:  0 errors, 0 warnings; no panelline, panelwidth, panelcolumn or panelfill; the same with epsf for epsfig;
+% expect:  0 errors, 0 warnings; the shares of 345pt (from sizes rounded to 0.1pt); the same with epsf for epsfig;
 %          widths 50.2pt, none, 150.6pt twice, none; height 56.9pt on the last alone
-% status:  RED (EPSFSIZEHOOK round 0) -> GREEN (round 1; figure 2 round 2)
-% guard:   `perfect_kernel_batchepsfsizehook::epsfbox_sized_by_the_hook_states_no_panel_width` (epsfsize_hook.eps beside it)
+% status:  RED (EPSFSIZEHOOK round 0) -> GREEN (round 1; figure 2 round 2; the shares GFXSIZER)
+% guard:   `perfect_kernel_batchepsfsizehook::epsfbox_sized_by_the_hook_states_its_measured_share` (epsfsize_hook.eps beside it)
 \documentclass{article}
 \usepackage{epsfig}
 \usepackage{subfigure}

@@ -1,0 +1,35 @@
+% witness: hep-lat9908041 (Fig. 1: two \epsfysize=250pt\epsfbox[20 30 620 730] beside each other)
+% shape of: hep-lat9908041 with epsfig
+% oracle:  latex 0 errors: A 174.8pt x 200.0pt: the image 171.4pt after a word space (the line end behind `\\` in epsfig.sty:67); B
+%          203.3pt x 233.3pt, C 203.3pt x 100.0pt, E 174.8pt; the two images on one line. The space is not set here
+% engines: rust MAIN1491 = 0.0pt wide (the corners' text); Perl the same
+% expect:  the side that the source leaves out follows from the corners, not from the file's own box (4:3, 266.7pt wide for A)
+% status:  RED (GFXSIZER r0) -> GREEN (GFXSIZER)
+% requires: epsfig.sty example-image-a.eps
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A 171.4`
+% row:     has `B 200.0pt, 233.3`
+% row:     has `C 200.0pt, 100.0pt`
+% row:     has `E 171.4`
+% row:     has `panelcols="2"`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{epsfig}
+\textwidth=441pt
+\begin{document}
+\setbox0\hbox{\epsfysize=200pt\epsfbox[20 30 620 730]{example-image-a.eps}}A \the\wd0, \the\ht0.
+
+\setbox0\hbox{\epsfxsize=200pt\epsfbox[20 30 620 730]{example-image-a.eps}}B \the\wd0, \the\ht0.
+
+\setbox0\hbox{\epsfxsize=200pt\epsfysize=100pt\epsfbox[20 30 620 730]{example-image-a.eps}}C \the\wd0, \the\ht0.
+
+\setbox0\hbox{\epsfclipon\epsfysize=200pt\epsfbox[20 30 620 730]{example-image-a.eps}}E \the\wd0, \the\ht0.
+
+\epsfclipoff
+\begin{figure}
+\epsfysize=250pt\epsfbox[20 30 620 730]{example-image-a.eps}
+\epsfysize=250pt\epsfbox[20 30 620 730]{example-image-b.eps}
+\caption{A mass (left) and another (right).}
+\end{figure}
+\end{document}

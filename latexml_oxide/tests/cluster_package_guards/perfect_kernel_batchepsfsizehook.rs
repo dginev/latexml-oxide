@@ -93,29 +93,29 @@ fn epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group() {
   ]);
 }
 
-/// A graphic the hook sized states no share of the line, under epsfig and epsf alike (red, round 0: `panelline="1"`,
-/// `panelwidth="0.226"`); `0pt\epsfysize=2cm` leaves the natural size (red, round 1: 56.9pt high), `…2cm ` does not
+/// A graphic the hook sized states the share of its measured box, under epsfig and epsf alike (latex over 345pt: 0.145,
+/// 0.291, 0.436, 0.330; red, round 0: 0.226, the file name's; then none until GFXSIZER); `0pt\epsfysize=2cm` leaves the natural size (red, round 1: 56.9pt high), `…2cm ` does not
 /// (latex: 100.375 x 50.1875pt, 113.8102 x 56.9055pt). Witness physics0209046.
 #[test]
-fn epsfbox_sized_by_the_hook_states_no_panel_width() {
-  let tex = repro!("epsfbox_sized_by_the_hook_states_no_panel_width.tex");
+fn epsfbox_sized_by_the_hook_states_its_measured_share() {
+  let tex = repro!("epsfbox_sized_by_the_hook_states_its_measured_share.tex");
   let epsf = tex.replace(r"\usepackage{epsfig}", r"\usepackage{epsf}");
   assert_ne!(tex, epsf);
   for tex in [tex, &epsf] {
     let (log, elements) = convert_elements(tex, "figure|graphics");
     assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
     assert_eq!(elements, [
-      r#"<figure inlist="lof" xml:id="S0.F1">"#,
-      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=50.2pt" xml:id="S0.F1.g1"/>"#,
-      r#"<figure inlist="lof" xml:id="S0.F2">"#,
-      r#"<graphics candidates="epsfsize_hook.eps" class="ltx_centering" graphic="epsfsize_hook.eps" xml:id="S0.F2.g1"/>"#,
-      r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" xml:id="S0.F3">"#,
-      r#"<figure align="center" class="ltx_figure_panel" xml:id="S0.F3.sf1">"#,
-      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=150.6pt" xml:id="S0.F3.sf1.g1"/>"#,
-      r#"<figure align="center" class="ltx_figure_panel" xml:id="S0.F3.sf2">"#,
-      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=150.6pt" xml:id="S0.F3.sf2.g1"/>"#,
-      r#"<figure inlist="lof" xml:id="S0.F4">"#,
-      r#"<graphics candidates="epsfsize_hook.eps" class="ltx_centering" graphic="epsfsize_hook.eps" options="height=56.9pt" xml:id="S0.F4.g1"/>"#,
+      r#"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F1">"#,
+      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=50.2pt" panelwidth="0.146" xml:id="S0.F1.g1"/>"#,
+      r#"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F2">"#,
+      r#"<graphics candidates="epsfsize_hook.eps" class="ltx_centering" graphic="epsfsize_hook.eps" panelwidth="0.291" xml:id="S0.F2.g1"/>"#,
+      r#"<figure class="ltx_panels_gallery" inlist="lof" panelcols="2" panelcolumn="34.5" panelfill="0.874" panelline="1" xml:id="S0.F3">"#,
+      r#"<figure align="center" class="ltx_figure_panel" panelwidth="0.437" xml:id="S0.F3.sf1">"#,
+      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=150.6pt" panelwidth="0.437" xml:id="S0.F3.sf1.g1"/>"#,
+      r#"<figure align="center" class="ltx_figure_panel" panelwidth="0.437" xml:id="S0.F3.sf2">"#,
+      r#"<graphics candidates="epsfsize_hook.eps" graphic="epsfsize_hook.eps" options="width=150.6pt" panelwidth="0.437" xml:id="S0.F3.sf2.g1"/>"#,
+      r#"<figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S0.F4">"#,
+      r#"<graphics candidates="epsfsize_hook.eps" class="ltx_centering" graphic="epsfsize_hook.eps" options="height=56.9pt" panelwidth="0.33" xml:id="S0.F4.g1"/>"#,
     ]);
   }
 }

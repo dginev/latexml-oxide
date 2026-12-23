@@ -89,7 +89,7 @@ fn epsfsize_assigns_epsfxsize() {
     &xml,
     "graphics",
     &[],
-    "<graphics graphic=\"x.eps\" options=\"width=207.0pt\" xml:id=\"S0.F1.g1\"/>",
+    "<graphics graphic=\"x.eps\" options=\"width=207.0pt\" panelwidth=\"0.6\" xml:id=\"S0.F1.g1\"/>",
   );
   assert!(!xml.contains("=0.6"), "{xml}");
 }
@@ -108,7 +108,7 @@ fn epsfbox_local_reset_of_a_1991_copy() {
     &xml,
     "graphics",
     &["graphic=\"b.eps\""],
-    "<graphics graphic=\"b.eps\" options=\"width=100.0pt\" xml:id=\"S0.F1.sf2.g1\"/>",
+    "<graphics graphic=\"b.eps\" options=\"width=100.0pt\" panelwidth=\"0.29\" xml:id=\"S0.F1.sf2.g1\"/>",
   );
   assert!(
     xml.contains("graphic=\"a.eps\" options=\"width=100.0pt\""),

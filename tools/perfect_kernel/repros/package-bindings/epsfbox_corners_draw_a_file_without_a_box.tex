@@ -1,0 +1,24 @@
+% witness: hep-ph9406352, nucl-ex9803008, hep-ex9707034, hep-ex0205030, hep-lat9607084 (files without %%BoundingBox)
+% oracle:  latex 0 errors: A 146.7pt x 200.0pt, the window at its size; B 200.0pt wide
+% engines: rust MAIN1491 = the whole letter page in the figure's width; Perl: not run
+% expect:  the corners of \epsfbox are the window that is drawn, in a formula too; corners without an area are none
+% status:  RED (GFXSIZER r1) -> GREEN (GFXSIZER)
+% requires: epsf.sty
+% row:     errors 0
+% row:     has `A 146.6`
+% row:     has `B 200.0`
+% row:     has `options="bb=120 210 340 510, clip,height=`
+% row:     count 2 `options="bb=120 210 340 510, clip`
+% row:     lacks `bb=0 200 100 0`
+\documentclass{article}
+\usepackage{epsf}
+\begin{document}
+\setbox0\hbox{\epsfysize=200pt \epsfbox[120 210 340 510]{no_bounding_box.eps}}A \the\wd0, \the\ht0.
+
+\box0
+
+\setbox0\hbox{\epsfxsize=200pt \epsfbox[0 200 100 0]{no_bounding_box.eps}}B \the\wd0.
+$$
+\epsfbox[120 210 340 510]{no_bounding_box.eps}
+$$
+\end{document}

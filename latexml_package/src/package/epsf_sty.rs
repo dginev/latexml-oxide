@@ -43,7 +43,8 @@ LoadDefinitions!({
   // Perl epsf.sty.ltxml L45-62: options string assembled from epsf_clip,
   // optional bounding-box `[bb]`, \epsfxsize and \epsfysize. Prior Rust
   // always emitted options="", dropping clip/viewport/width/height.
-  DefConstructor!("\\epsfbox [] Semiverbatim",
+  // (the corners are text in a formula too: hep-ph9406352)
+  DefConstructor!("\\epsfbox OptionalSemiverbatim Semiverbatim",
     "<ltx:graphics graphic='#graphic' candidates='#candidates' options='#options'/>",
     enter_horizontal => true,
     properties => sub[args] {
@@ -56,6 +57,7 @@ LoadDefinitions!({
     // (hep-ph9404329's epsf.sty:161), so a size set before `\subfigure{\epsfbox{…}}` outlives subfigure.sty:74's box
     // and serves the next sub-figure too ([`epsf_resets_globally`]). Perl's epsf.sty.ltxml keeps the size.
     after_digest => sub[whatsit] {
+      size_epsfbox(whatsit);
       psfrag_sty::psfrag_graphic(whatsit);
       note_epsf_size(whatsit);
       let global = lookup_value("epsf_reset_global").is_none_or(|global| global.to_string() == "1");
@@ -131,13 +133,48 @@ fn epsf_resets_globally() -> Result<bool> {
   Ok(true)
 }
 
+/// The corners `\epsfbox` measures: the `[bb]`, the file's `%%BoundingBox`, else 72 72 540 720 (epsf.tex:295-298).
+fn epsf_bounds(bb: &str, candidates: &str) -> (f64, f64, f64, f64) {
+  util::image::parse_bbox(bb)
+    .or_else(|| util::image::postscript_boxes_of_candidates(candidates)?.bounding_box)
+    .unwrap_or((72.0, 72.0, 540.0, 720.0))
+}
+
+/// Whether the `[bb]` names a window: four numbers with an area (`[50 0 0 520]`, cond-mat0204571, has none).
+fn has_area(bb: &str) -> bool {
+  util::image::parse_bbox(bb).is_some_and(|(llx, lly, urx, ury)| urx > llx && ury > lly)
+}
+
+/// The box of an `\epsfbox` is its image's, where Perl measures the text of the corners (KNOWN_PERL_ERRORS #1572;
+/// math0106037, cond-mat9404006, 1112.1180). A side the source leaves out follows from the corners (hep-lat9908041
+/// Fig. 1), a file without a box has epsf's default; unsized corners keep the file's size (row UNCLIPPEDWINDOW).
+pub(crate) fn size_epsfbox(whatsit: &mut Whatsit) {
+  util::image::image_graphicx_sizer(whatsit);
+  let text = |key: &str| {
+    whatsit
+      .get_property(key)
+      .map(|v| v.to_string())
+      .unwrap_or_default()
+  };
+  let (mut bb, candidates) = (text(EPSF_CORNERS), text("candidates"));
+  if !has_area(&bb) {
+    bb.clear();
+  }
+  let sized_by_corners = whatsit.get_property_bool(EPSF_SIZED) && !bb.is_empty();
+  let no_side = |key: &str| !matches!(whatsit.get_property(key).as_deref(), Some(Stored::Dimension(side)) if side.value_of() != 0);
+  let unread = !candidates.is_empty() && (no_side("cached_width") || no_side("cached_height"));
+  if sized_by_corners || unread {
+    let (llx, lly, urx, ury) = epsf_bounds(&bb, &candidates);
+    let pt = 72.27 / 72.0;
+    util::image::image_sizer_on_box(whatsit, (urx - llx) * pt, (ury - lly) * pt);
+  }
+}
+
 /// epsf.tex `\epsfsetsize` (:512-522, run before the graphic) up to the document's hook, on the `[bb]`, the file's
 /// `%%BoundingBox` (no other comment, :621) or 72 72 540 720 (:295-298); math-ph0303049's `\pic` reads `#1`. Post
 /// derives the rest. Returns what the hook typesets. Perl never calls it (KPE #1117).
 fn epsf_set_size(bb: &str, candidates: &str) -> Result<Digested> {
-  let (llx, lly, urx, ury) = util::image::parse_bbox(bb)
-    .or_else(|| util::image::postscript_boxes_of_candidates(candidates)?.bounding_box)
-    .unwrap_or((72.0, 72.0, 540.0, 720.0));
+  let (llx, lly, urx, ury) = epsf_bounds(bb, candidates);
   Digest!(TokenizeInternal!(TeXString::assembled(s!(
     "\\epsfrsize={ury}\\pspoints\\advance\\epsfrsize by -{lly}\\pspoints\\epsftsize={urx}\\pspoints\\advance\\epsftsize by \
      -{llx}\\pspoints\\epsfxsize=\\epsfsize{{\\epsftsize}}{{\\epsfrsize}}{HOOK_SIZE_TESTS}\\else\\ifnum\\epsfysize=0 \
@@ -153,6 +190,8 @@ pub(crate) const HOOK_SIZE_TESTS: &str = "\\ifnum\\epsfxsize=0 \\ifnum\\epsfysiz
 
 /// The property of an `\epsfbox` that `\epsfxsize` or `\epsfysize` sized, as they were once the hook had run.
 const EPSF_SIZED: &str = "epsf_sized";
+/// The property that holds an `\epsfbox`'s unclipped `[bb]`.
+const EPSF_CORNERS: &str = "epsf_corners";
 
 /// A sized `\epsfbox` ([`EPSF_SIZED`]; the registers may be restored by now, epsfig's group: physics0209046) has a
 /// value, not the length the source assigned, so no float's relative chain can read it (`note_panel_size_unstated`).
@@ -176,9 +215,11 @@ pub(crate) fn epsfbox_properties(
   let path = path.trim().to_string();
   let candidates = util::image::image_candidates(&path);
   extend_box_list(size_hook(bb, &candidates)?.unlist());
+  // (a file whose box is empty, hep-lat9910004's `0 536866338 0 0` and astro-ph9712205's `14 581 581 14`, or missing,
+  // hep-ph9406352, is drawn by the corners)
   let clip = lookup_value(clip_key)
-    .map(|v| v.to_string() != "0" && !v.to_string().is_empty())
-    .unwrap_or(false);
+    .is_some_and(|v| v.to_string() != "0" && !v.to_string().is_empty())
+    || (has_area(bb) && util::image::is_postscript_without_size(&candidates));
   let mut options = String::new();
   if clip {
     options = if bb.is_empty() {
@@ -213,7 +254,10 @@ pub(crate) fn epsfbox_properties(
     }
     options.push_str(&format!("height={}", h.to_attribute()));
   }
+  // (clipped corners stand in the options)
+  let corners = if clip { String::new() } else { bb.to_string() };
   Ok(
-    stored_map!("graphic" => path, "candidates" => candidates, "options" => options, EPSF_SIZED => sized),
+    stored_map!("graphic" => path, "candidates" => candidates, "options" => options, EPSF_SIZED => sized,
+    EPSF_CORNERS => corners),
   )
 }

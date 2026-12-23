@@ -18722,7 +18722,7 @@ on the `[bb]` or `%%BoundingBox` size, epsfig.sty:72 the same in `\epsf@box`'s g
 nothing and a hook recording `#1` left 0 (math-ph0303049: 101 Errors, Fatal TooManyErrors). Minimal trigger: `\input epsf
 \newcount\m\def\epsfsize#1#2{\epsfxsize\global\m=#1}\epsfbox{t.eps}\the\m` (0). Fixed (`epsf_set_size`,
 `epsfig_set_size`). Repros package-bindings/epsfbox_calls_the_epsfsize_hook,
-epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group, epsfbox_sized_by_the_hook_states_no_panel_width,
+epsfig_epsfbox_calls_the_epsfsize_hook_in_its_group, epsfbox_sized_by_the_hook_states_its_measured_share,
 epsfig_in_plain_tex_calls_the_epsfsize_hook, epsfbox_hook_text_and_default_box; the Rust guards
 `perfect_kernel_batchepsfsizehook::*` bear their names, and `epsfig_calls_the_hook_on_a_raster`.
 

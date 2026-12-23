@@ -1,0 +1,21 @@
+% witness: 2611.19830 (the one paper found)
+% shape of: 2611.19830 (\resizebox{!}{.68em}{X} as \thefootnote); the starred form and the plain \footnotemark beside it
+% oracle:  pdflatex 0 errors: the marks are 5 to 9pt wide
+% engines: rust MAIN1488 = 12 "Dimension too large", scale 2184: the reversion is read again as 445640pt; Perl 0 errors
+% expect:  the mark read again has the size it had: scale 0.995 for X and 0.981 for the starred gX (of \totalheight; 1.26 of
+%          \height when the star is lost)
+% status:  RED (MAIN1488) -> GREEN (GFXSIZER)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `scale="2184`
+% row:     has `xscale="0.99`
+% row:     has `xscale="0.98`
+% row:     lacks `xscale="1.26`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\newcommand{\Sym}{\resizebox{!}{.68em}{X}}
+\newcommand{\Stm}{\resizebox*{!}{2ex}{gX}}
+\begingroup\renewcommand{\thefootnote}{\Sym}A\footnotemark[1]\footnotetext[1]{Corr.}\endgroup
+\begingroup\renewcommand{\thefootnote}{\Stm}B\footnotemark[2]\footnotetext[2]{Corr.}\endgroup
+\end{document}
