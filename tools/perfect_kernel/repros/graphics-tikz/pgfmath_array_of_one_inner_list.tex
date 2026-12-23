@@ -1,0 +1,20 @@
+% witness: 2607.05393 (PGFARRAY1)
+% shape of: 2607.05393 (`array({"\phantom{64}",…},\i)`) 2008.12632 (`{{…}[\YY]}`) 2403.12121 2509.25473 (`{{1,1,-1,-1}[#1-1]}`)
+% oracle:  pdflatex 0 `!`, the text of the row. `array(…)` opens EVERY lone inner list (`{{{1,2,3}}}` too), a list of two it leaves;
+%          the bracket form opens none: `{{1,2,3}}[0]` is 123, `{{1,2,3}}[0][1]` is 2
+% engines: rust MAIN1471 6 E "Array index out of bounds", 0 or 123 for each lone inner list
+% expect:  0 errors
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 [1][2][7][20][b][1][2][3] 2 [34][12][34][12][5][blue][<text font="bold">x</text> y] 3 [123][2][4][1][a<text font="bold">b</text>][3]`
+\documentclass{article}
+\usepackage{pgf}
+\newcommand\M[1]{\pgfmathsetmacro\v{#1}[\v]}
+\begin{document}
+\def\li{1,2,3}%
+1 \M{array({{1,2,3}},0)}\M{array({{1,2,3}},1)}\M{array({{7}},0)}\M{array({{10,20}},1)}\M{array({{"a","b"}},1)}\M{array({{{1,2,3}}},0)}\M
+{array({{{1,2,3}}},1)}\M{array({{\li}},2)}
+2 \M{array({{1,2},{3,4}},1)}\M{array({{1,2},{3,4}},0)}\M{array({{{1,2},{3,4}}},1)}\M{array({{1,2},3},0)}\M{array({5},0)}\M{array({"red","blue"},1)}\M
+{array({"\phantom{64}","\textbf{x} y"},1)}
+3 \M{{{1,2,3}}[0]}\M{{{1,2,3}}[0][1]}\M{{{1,2},{3,4}}[1][1]}\M{dim({{1,2,3}})}\M{{"a\textbf{b}","c"}[0]}\M{{\li}[2]}
+\end{document}

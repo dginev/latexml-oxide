@@ -1,0 +1,27 @@
+% witness: 1812.08106 (`bin`, the only census paper) 2502.05373 (PGFLIST) 2509.25473 2002.08586 2008.12632 (arrays, right today)
+% shape of: 2509.25473 (`\pgfmathsetmacro\quadranta{{1,1,-1,-1}[#1-1]}`) 2008.12632 (`{{\kvw{colors}}[\YY]}`) 1807.10260 (`{{2*(#3-2)}}`)
+%          1602.01259 (`asin(min(1,max(\sinVis,-1)))`) 2603.23723 (`\pgfmathtruncatemacro\tmp{int(\wn/2) * 2}`) 1811.01404 (`Mod(\i, 5)+1`)
+% oracle:  pdflatex 0 `!`, the text of the rows. Digit text is read as a DECIMAL number by an operation: `bin(5)+1` is 102.0
+% engines: rust MAIN1471 1 E (`\pgfmathmax{12}{7}`: relational token, got "p"), the rest silent: row 1 right; row 2 "12; 1; 0; 0; 12; 1;"; row 3 "5.0; 255.0; 255.0; 8.0; 6.0; 100.0; 4; 6;"
+% expect:  0 errors; one group around a whole formula is no list, a comma list is `{a}{b}` also from `\pgfmathsetmacro` and in `(…)`
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 -1.0; 1; blue; 2.0; 3; 8; 3; 90.0; 3.0; 3.0; 5.0; 2.0; yes; a; 1; 2; 4; 5; 3; -2; 1.5; 5; 5.50;`
+% row:     has `2 127; 123; 05; 05; 12; 12; 12.0; -0.7;`
+% row:     has `3 101; ff; FF; 10; 102.0; 64; 4.0; 6.0; 1f; 31;`
+\documentclass{article}
+\usepackage{pgf}
+\newcommand\M[1]{\pgfmathsetmacro\v{#1}\v; }
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\newcommand\I[1]{\pgfmathtruncatemacro\v{#1}\v; }
+\def\n{3}\def\cols{"red","blue","green"}
+\begin{document}
+1 \M{{1,1,-1,-1}[\n-1]}\M{{1,-1,-1,1}[\n]}\M{{\cols}[1]}\M{{2*(\n-2)}}\M{{{1,2},{3,4}}[1][0]}\M{array({7,8,9},1)}\M{dim({1,2,3})}\M
+{asin(min(1,max(1.2,-1)))}\M{max(floor(7/2), 1)}\M{max(1,2,3)}\M{min(5)}\M{max(12)}\M{\n>2?"yes":"no"}\M{ifthenelse(\n==3,"a","b")}\M
+{\n==3 ? 1 : 0}\I{int(\n/2) * 2}\I{Mod(\n, 5)+1}\M{0b101}\M{int(7/2)}\M{int(-2.7)}\M{int(3)/2}\M{5}\M{5.50}
+
+2 \T{12,7}\T{1,2,3}\T{0,5}\M{0,5}\T{{1,2}}\T{(1,2)}\pgfmathmax{12}{7}\pgfmathresult; \pgfmathmin{-0.2}{-0.7}\pgfmathresult;
+
+3 \M{bin(5)}\M{hex(255)}\M{Hex(255)}\M{oct(8)}\M{bin(5)+1}\M{hex(int(100))}\M{int(7/2)+1}\M{int(7/2)*2}\pgfmathdectobase\v{31}{16}\v;
+\pgfmathbasetodec\v{1F}{16}\v;
+\end{document}

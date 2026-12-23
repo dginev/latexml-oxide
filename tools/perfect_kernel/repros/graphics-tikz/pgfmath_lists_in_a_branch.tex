@@ -1,0 +1,16 @@
+% witness: 1905.06305 2110.12805 (nothing for a coordinate: an empty result) and LOOPONE's PGFCOMMA (`c?"0":{},int(…)`)
+% shape of: LOOPONE item 11; an empty group and a list as a branch of `?:`, a unit before a comma
+% oracle:  pdflatex 0 `!`, the text of the row: `,` is pgf's weakest operator (precedence 0, below `?:`), so the branch and what follows are two items
+% engines: rust MAIN1473 3 E ("Parse of '1<2?"a":{},3' failed", two like it), the rest silent
+% expect:  0 errors; a comma list is `{a}{b}` whatever stands on its sides, an empty item is kept, the unit flag is set by any item
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 [a][3.0]; [][3]; [1][2]; [a][b]; [-0.2][-0.7]; [12.0][7]; [5.0][1]; [][5]; U; []; [2.0];`
+\documentclass{article}
+\usepackage{pgf}
+\makeatletter
+\def\boxd#1{\ifx\@nil#1\@empty\else[#1]\expandafter\boxd\fi}
+\newcommand\T[1]{\pgfmathparse{#1}\expandafter\boxd\pgfmathresult\@nil; }
+\begin{document}
+1 \T{1<2?"a":{},3*1}\T{0?"0":{},int(3.4)}\T{1,2}\T{"a","b"}\T{-0.2,-0.7}\T{3*4,7}\T{2+3,1<2}\T{,5}\pgfmathparse{1cm,2}\ifpgfmathunitsdeclared U\else N\fi; [\pgfmathparse{}\pgfmathresult]; [\pgfmathparse{1+1}\pgfmathresult];
+\end{document}

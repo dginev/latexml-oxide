@@ -1,0 +1,21 @@
+% witness: 1805.03929 (`mod(int(random*23),2) ? "black!66" : "black!7"`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row on every run: `random` alone is `\pgfmathrnd@`, a number between
+%          0 and 1 (pgfmathfunctions.random.code.tex:147-151). (`random` straight before `<` errs in pdflatex: not used here)
+% engines: rust MAIN1453 2 E (`pgfparse Parse of 'mod(int(random*1),2) ? "yes" : "no"' failed`), the rest silently "[0.0]";
+%          perl 2 E, values wrong
+% expect:  0 errors; `random` read as an operand
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>A[no] B[yes] C[2.0] D[0] E[1.0] F[0] G[7.0]</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+A\pv{mod(int(random*1),2) ? "yes" : "no"}
+B\pv{random*2<2 ? "yes" : "no"}
+C\pv{max(random,2)}
+D\pv{int(random*1)}
+E\pv{mod(3,2)+random*0}
+F\pv{int(random*23)>30}
+G\pv{0 ? 3 : 7+random*0}
+\end{document}

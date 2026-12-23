@@ -1,0 +1,25 @@
+% witness: 2512.14980 (`\pgfmathsetmacro{\u}{wrap(#1)}` inside a pgfplots function; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row: under `/pgf/fpu` `\pgfmathsetmacro` parses with the fpu's parser
+%          (pgflibraryfpu.code.tex), as `\pgfmathparse` does
+% engines: rust MAIN1453 0 E (silent), "A[0Y0.0e-2]] B[1] C[1Y3.6e1]] H[1.0] J[1.0…] K[5.0…]": `\pgfmathsetmacro` reads the
+%          float 1Y3.7e1] as its leading digit, `\pgfmathparse` (C, L) reads it right; perl 5 E
+% expect:  0 errors; 37-1, sqrt(36), 36+1, 5+36
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>A[1Y3.6e1]] B[1Y3.6e1]] C[1Y3.6e1]] H[1Y6.0e0]] J[37.000000000] K[41.000000000] L[35.000000000]</p>`
+\documentclass{article}
+\usepackage{pgf}
+\usepgflibrary{fpu}
+\pgfmathdeclarefunction{two}{2}{\pgfmathparse{#1 + #2}}
+\pgfmathdeclarefunction{wrap}{1}{\pgfmathparse{#1 - 1}}
+\newcommand\out{\pgfmathfloattofixed{\pgfmathresult}[\pgfmathresult]}
+\pgfkeys{/pgf/fpu=true}\pgfmathfloatparsenumber{37}\let\u\pgfmathresult
+\begin{document}
+A\pgfmathsetmacro\v{wrap(\u)}[\v]
+B\pgfmathsetmacro\v{\u-1}[\v]
+C\pgfmathparse{wrap(\u)}[\pgfmathresult]
+H\pgfmathsetmacro\v{sqrt(\u-1)}[\v]
+J\pgfmathsetmacro\v{wrap(\u)}\pgfmathparse{\v+1}\out{}
+K\pgfmathsetmacro\v{wrap(\u)}\pgfmathparse{two(5,\v)}\out{}
+L\pgfmathparse{wrap(wrap(\u))}\out{}
+\end{document}

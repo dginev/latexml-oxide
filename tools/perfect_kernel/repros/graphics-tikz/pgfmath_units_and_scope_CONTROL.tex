@@ -1,0 +1,22 @@
+% witness: control of PGFSETMACRO: what the native `\pgfmathsetmacro` gets right and pgf's own body must keep
+% shape of: 2606.21656 (macros set at each turn of a `\foreach`) 2206.10204 (a macro set from itself) 2603.03174 (`\pgfmathsetmacro{\gy}{gfun(#3)}`)
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1473 0 E, the same
+% expect:  0 errors: the unit flag after the call, the scope of the macro, spaces after the call kept (`\pgfmathsetmacro` ends without
+%          `\ignorespaces`), a string's commands, a call held back in an `\edef`
+% status:  CONTROL
+% row:     errors 0
+% row:     has `1 28.45274U; 1N; 56.90549U; 28U; 12.0U;`
+% row:     has `2 98; 10.0; 2.0, 4.0, 10.0; 9.0; 0.0625;`
+% row:     has `yes; 0.5; 007`
+\documentclass{article}
+\usepackage{pgf,pgffor}
+\pgfmathdeclarefunction{gfun}{1}{\pgfmathparse{(1-#1)^4}}
+\newcommand\U{\ifpgfmathunitsdeclared U\else N\fi; }
+\begin{document}
+1 \pgfmathsetmacro\v{1cm}\v\U\pgfmathsetmacro\v{1}\v\U\pgfmathsetmacro\v{1cm*2}\v\U\pgfmathsetmacro\v{int(1cm)}\v\U\pgfmathsetmacro\v{\baselineskip}\v\U
+
+2 {\pgfmathsetmacro\v{7}}\pgfmathsetmacro\v{8}{\pgfmathsetmacro\v{9}\v}\v; \pgfmathsetmacro\v{\v+1}\pgfmathsetmacro\v{\v+1}\v; \foreach\i in{1,2}{\pgfmathsetmacro\v{\i*2}\v, }\v; \expandafter\pgfmathsetmacro\csname a1\endcsname{3*3}\csname a1\endcsname; \pgfmathsetmacro{\v}{gfun(0.5)}\v;
+
+3 \pgfmathsetmacro\v{3*3} x\v; \edef\w{\noexpand\pgfmathsetmacro\noexpand\v{2*3}}\w\v; \edef\w{[\v]}\w; \pgfmathsetmacro\v{"\textbf{b}"}\v; \pgfmathsetmacro\pgfmathresult{3+1}\pgfmathresult; \pgfmathsetmacro\v{1>0}\ifnum\v=1 yes\fi; \pgfmathsetmacro\v{.5+0}\v; \pgfmathsetmacro\v{007}\v
+\end{document}

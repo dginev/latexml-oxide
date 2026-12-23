@@ -1,0 +1,36 @@
+% witness: 2012.07452 2605.28205 2501.12938 2511.14275 (PGFSETMACRO beside the fpu and in a tick label)
+% shape of: 2012.07452 (`\pgfkeys{/pgf/fpu=true}\pgfmathparse{exp(\tick)}\pgfmathprintnumber[fixed relative, precision=3]{…}`)
+%          2605.28205 (`\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}…\pgfmathtruncatemacro\seconds{\tmp-60*floor(\tmp/60)}`)
+%          2501.12938 (`\pgfmathparse{-100*\tick}$\pgfmathprintnumber{\pgfmathresult}$`)
+% oracle:  pdflatex 0 `!`, the text of the rows and the labels 1:40, 2:20, 1.67, 3.33
+% engines: rust MAIN1471 0 E, silent: "3 8103.08393": `\pgfmathsetmacro` computes exp(9) outside the fpu; "1 6.0; 5.0;"
+% expect:  0 errors; `\pgfmathsetmacro` runs the current `\pgfmathparse`; outside the fpu (row 2 and the labels) nothing changes
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 6.0000000000; 6.0000000000; 5.0000000000; 5; 2;`
+% row:     has `2 6.0; 6; red; 85.35826;`
+% row:     has `8,102.94</XMTok>`
+% row:     has `>1:40</svg:foreignObject>`
+% row:     has `>2:20</svg:foreignObject>`
+% row:     has `tex="1.67"`
+% row:     has `q=100.0`
+\documentclass{article}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\newcommand\M[1]{\pgfmathsetmacro\v{#1}\v; }
+\newcommand\I[1]{\pgfmathtruncatemacro\v{#1}\v; }
+\begin{document}
+1 {\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}\T{2*3}\M{2*3}\M{125-60*floor(125/60)}\I{125-60*floor(125/60)}\I{(125 - 5)/60}}
+
+2 \M{2*3}\M{int(2*3)}\M{"red"}\M{3cm}
+
+3 {\pgfkeys{/pgf/fpu=true}\pgfmathsetmacro\v{exp(9)}\pgfmathprintnumber{\v}} end
+
+\begin{tikzpicture}\begin{axis}[width=5cm,ymin=0,ymax=300,xtick={1,2},ytick={100,200},
+xticklabel={\pgfmathsetmacro\v{\tick/0.6}\pgfmathprintnumber{\v}},
+yticklabel={\pgfkeys{/pgf/fpu,/pgf/fpu/output format=fixed}\pgfmathparse{\tick}\edef\tmp{\pgfmathresult}%
+\pgfmathtruncatemacro\seconds{\tmp-60*floor(\tmp/60)}\pgfmathtruncatemacro\tmp{(\tmp - \seconds)/60}\tmp:\seconds}]
+\addplot[domain=1:2,samples=3]{100*x};
+\pgfmathsetmacro\q{2*50}\node at (axis cs:1.5,\q) {q=\q};
+\end{axis}\end{tikzpicture}
+\end{document}

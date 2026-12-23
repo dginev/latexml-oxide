@@ -1,0 +1,16 @@
+% witness: 1901.03968 (`\pgfmathsetmacro\sy{random(1, 5)}` and `\node[dot\sy]`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, a circle around "x"
+% engines: rust MAIN1453 1 E (`I do not know the key '/tikz/dot1.0'`), no circle; perl 1 E, the same
+% expect:  0 errors; the node has the style's red circle
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `stroke="#FF0000"`
+\documentclass{article}
+\usepackage{tikz}
+\tikzset{dot3/.style={draw=red,circle}}
+\begin{document}
+\begin{tikzpicture}
+\pgfmathsetmacro\sy{random(3, 3)}
+\node[dot\sy] at (0,0) {x};
+\end{tikzpicture}
+\end{document}

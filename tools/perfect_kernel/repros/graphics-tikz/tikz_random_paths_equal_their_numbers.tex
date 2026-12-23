@@ -1,0 +1,33 @@
+% witness: 1806.01416 2009.06105 2504.06956 (PGFRAND in a path) 1903.05394 2302.08370 2101.02517 (`random steps`, straight lines today)
+% shape of: 1806.01416 (`\pgfmathsetseed{#6}\draw (0,0)\foreach \x in {…}{ -- ++(#2,rand*#3)}`) 2503.11722 (`random steps` on a border)
+%          2603.24891 (`\addplot[samples=150] {(rand - 0.5)*0.2}`) and its table form `y expr=…+rnd`
+% oracle:  pdflatex 0 `!`; the page's path operators (bp times 1.38888): each row's path is TeX's, and the path with its numbers written out.
+%          A relative coordinate is parsed twice, so `rand` there takes every SECOND number (0.22195, -0.45787, -0.01819, 0.98042).
+%          Row 2, 58.36: 40pt and the step is 42.18028pt = 58.3649px; the PDF driver's bp factor .99627 makes it 58.3652
+% engines: rust MAIN1471 0 E, silent: all lines flat (rand = 0.0, rnd = 0.5)
+% expect:  0 errors; the count of parses per coordinate stays pgf's, so a parse saved by a fast path would shift the points
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 0 L 19.69 4.37 L 39.37 -4.64 L 59.06 -5 L 78.74 14.3"`
+% row:     count 1 `<svg:path d="M 0 0 L 13.31 0.92 L 28.56 -1.9 L 42.42 -0.08 L 58.36 4.07 L 67.83 3.12 L 78.74 0"`
+% row:     count 2 `<svg:path d="M 0 50.36 L 44.86 59.73 L 89.72 59.47 L 134.58 41.45"`
+% row:     count 2 `<svg:path d="M 0 46.96 L 44.86 61.08 L 89.72 8.36 L 134.58 79.12"`
+\documentclass{article}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\usetikzlibrary{decorations.pathmorphing}
+\begin{document}
+A \pgfmathsetseed{7}\tikz\draw (0,0) \foreach \x in {1,...,4} { -- ++(0.5,rand*0.5) };
+\tikz\draw (0,0) -- ++(0.5,0.22195*0.5) -- ++(0.5,-0.45787*0.5) -- ++(0.5,-0.01819*0.5) -- ++(0.5,0.98042*0.5);
+
+B \pgfmathsetseed{7}\tikz\draw[decorate,decoration={random steps,segment length=10pt,amplitude=3pt}] (0,0) -- (2,0);
+
+C \pgfmathsetseed{7}\begin{tikzpicture}\begin{axis}[xmin=0,xmax=3,ymin=-2,ymax=2,width=5cm,hide axis]
+\addplot[domain=0:3,samples=4]{rand};\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=3,ymin=-2,ymax=2,width=5cm,hide axis]
+\addplot coordinates {(0,-0.12656) (1,0.22195) (2,0.21227) (3,-0.45787)};\end{axis}\end{tikzpicture}
+
+D \pgfmathsetseed{7}\begin{tikzpicture}\begin{axis}[xmin=0,xmax=3,ymin=0,ymax=2,width=5cm,hide axis]
+\addplot table[x index=0,y expr=\thisrowno{1}+rnd,row sep=\\] {0 0\\1 1\\2 0\\3 1\\};\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=3,ymin=0,ymax=2,width=5cm,hide axis]
+\addplot coordinates {(0,0.87343) (1,1.1361) (2,0.15553) (3,1.47166)};\end{axis}\end{tikzpicture}
+\end{document}

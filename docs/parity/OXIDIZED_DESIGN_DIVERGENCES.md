@@ -5636,8 +5636,9 @@ or a partial value; Rust warns and keeps calc's value).
   registers and real functions as a real (`2+3` 5.0, `-1` -1.0); `?:`, `ifthenelse` and `array` return their operand's
   form; a user-declared function's result keeps its body's form, its integer arguments passed as integers (a non-numeric
   result reported once, read as 0). Perl `[10.0][7.0][2.0][1.0]` for `3>2?10:20`, `(7)`, `1?2:3?4:5`, `ifthenelse(2>1,1,0)`;
-  pgf and ours `[10][7][4][1]` — an `\ifnum` read `1.0` as `1` plus text (pgf-spectra). Not yet: `random(m,n)` an integer;
-  `.5`/`1.` passed through; canonical integer printing (`07`, `+5` print `7`, `5`). Guards
+  pgf and ours `[10][7][4][1]` — an `\ifnum` read `1.0` as `1` plus text (pgf-spectra). Random numbers, `bin`/`oct`/`hex`/`Hex`,
+  comma lists (`12,7` is `{12}{7}`) and an empty expression are pgf's own macros (PGFMATH, OD #1552). Not yet: `.5`/`1.`
+  passed through; canonical integer printing (`07`, `+5` print `7`, `5`). Guards
   `pgfmath_golden_tests::ternary_and_logic_follow_pgf_precedence`, `perfect_kernel_batch59::pgfmath_ternary_after_a_comparison`.
 - **Numbers and control-sequence operands** (ex-#1010, PGR1; `\pgfmath@parse@@number`, pgfmathparser.code.tex:426-600):
   digits and points with spaces skipped (`-4 .5` is -4.5); a two-letter unit tried before an exponent and before a
@@ -5673,7 +5674,8 @@ or a partial value; Rust warns and keeps calc's value).
   as `\pgfmath@x=#1pt` (`"1"` 1, `"1cm"` its points, `"1e2"` 1 and an Error); a formula's braces go first (:139, `{"a"}` is
   `a`); `\pgfmath@bgroup@strip` (:963, :984-1009) drops the spaces before a string's first two tokens only, its `#1#2#3` undelimited (`{"a b","c"}[0]`
   `ab`, `{"a ? b","c"}[0]` `a? b`, `"a b"` alone stays); a list of one indexes its value's tokens (`{"ab"}[1]` `b`,
-  `{1cm}[0]` `2`, `array({"ab"},1)` `b`), inside another its value (`{{"ab"}}[0]` `ab`); the sizers take a braced string,
+  `{1cm}[0]` `2`, `array({"ab"},1)` `b`; a lone inner list is opened first, `array({{1,2,3}},1)` 2), inside another its
+  value (`{{"ab"}}[0]` `ab`); the sizers take a braced string,
   `height{"Q"}` (pgfcircvoltage.tex:192, circuitikzmanual). Witnesses tikzpingus-doc, 2002.08586, 2509.25473. Left: the
   residual list is `docs/perfect_kernel/OPEN_ROWS.md` ODR1 (SYNC row R; review revM3r2P1), REDs
   `graphics-tikz/pgfmath_string_and_units_in_arithmetic_red`, `pgfmath_lone_number_in_a_sublist_red`. Guards
@@ -5691,8 +5693,8 @@ or a partial value; Rust warns and keeps calc's value).
   16383.99998 (:342-344, :391-393; KNOWN_PERL_ERRORS #1232). Ours: `exceeds_max_dimen` (|round(points·65536)| ≥ 2^30) on
   the result outside the fpu (`fpu_active`, `\ifpgfmathfloatparseactive`), `scanned_dimension` on each `<number><unit>`
   operand, in the fpu too: `20000pt-10000pt` one Error and 6383.99998, `20000pt+1` two, as pdflatex. In the fpu
-  `\pgfmathparse` is pgf's `\pgfmathfloatparse` (pgflibraryfpu.code.tex:396); `\pgfmathsetmacro` keeps the decimal form
-  (`16761.0` where pgf holds `1Y1.6761e4]`). Witnesses 1811.10950 (invclip's `(-16383.99999pt,-16383.99999pt) rectangle
+  `\pgfmathparse` is pgf's `\pgfmathfloatparse` (pgflibraryfpu.code.tex:396) and
+  `\pgfmathsetmacro` runs it (KPE 1559). Witnesses 1811.10950 (invclip's `(-16383.99999pt,-16383.99999pt) rectangle
   (16383.99999pt,16383.99999pt)`: 16 → 0), 2411.12316 (tikz-bbox under its fpu, pgflibrarybbox.code.tex:28-35: 1 → 0),
   2109.14286 (2 → 0; the funnel printed `16,384` for 16,761), TL manuals ddphonism (40 → 0), tikzbrickfigurines-doc (352 → 0).
   Guard `error_boundary::perfect_kernel_error_boundary` (rows `pgfmath_maxdimen_spelling_and_fpu_in_range`, 0 errors;

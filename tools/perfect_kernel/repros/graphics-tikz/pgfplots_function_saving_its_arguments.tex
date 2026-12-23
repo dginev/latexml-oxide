@@ -1,0 +1,23 @@
+% witness: 2611.24656 (501 E and a Fatal today, 0 E with pgf's own `\pgfmathsetmacro`) 2512.14980 (the same: 501 E and 2 Fatals, then 0)
+% shape of: 2611.24656 (`\pgfmathdeclarefunction{hsheight}{2}{\begingroup\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=sci}\pgfmathsetmacro\HSt{#1}
+%          …\edef\HSnext{\endgroup\noexpand\pgfmathparse{\HSresult}}`, row A) 2512.14980 (`\pgfmathsetmacro` under pgfplots' own fpu, B)
+% oracle:  pdflatex 0 `!`; each plot twice, by the function and by its numbers
+% engines: rust MAIN1473 0 E, silent: A goes flat at 4 (0,2 .5,4 1,4 1.5,4 in place of 2 3 6 11), B at 1: the macros hold the first digit, 1, of `1Y5.0e-1]`
+% expect:  0 errors; `\pgfmathsetmacro` runs the fpu's parser, and the output format `sci` or `fixed` is the one in force
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 13.44 L 44.86 20.16 L 89.72 40.32 L 134.58 73.92"`
+% row:     count 2 `<svg:path d="M 0 0 L 44.86 20.16 L 89.72 53.76 L 134.58 100.8"`
+\documentclass{article}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\pgfmathdeclarefunction{sciheight}{2}{\begingroup\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=sci}%
+  \pgfmathsetmacro\Ht{#1}\pgfmathsetmacro\Hs{#2}\edef\Hr{\fpeval{(\Ht)^2+(\Hs)}}\edef\next{\endgroup\noexpand\pgfmathparse{\Hr}}\next}
+\pgfmathdeclarefunction{saved}{2}{\begingroup\pgfmathsetmacro\a{#1*2}\pgfmathsetmacro\b{#2+\a}\pgfmathparse{\a*\b}\pgfmathsmuggle\pgfmathresult\endgroup}
+\pgfplotsset{small axis/.style={xmin=0,xmax=1.5,ymin=0,ymax=16,width=5cm,hide axis,domain=0:1.5,samples=4}}
+\begin{document}
+A \begin{tikzpicture}\begin{axis}[small axis]\addplot{4*sciheight(x,0.5)};\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[small axis]\addplot coordinates{(0,2)(0.5,3)(1,6)(1.5,11)};\end{axis}\end{tikzpicture}
+
+B \begin{tikzpicture}\begin{axis}[small axis]\addplot{saved(x,2)};\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[small axis]\addplot coordinates{(0,0)(0.5,3)(1,8)(1.5,15)};\end{axis}\end{tikzpicture}
+\end{document}

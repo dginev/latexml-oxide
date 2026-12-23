@@ -1,0 +1,15 @@
+% witness: synthetic (`\pgfmathsincos`: pgflibrarydatavisualization.polar.code.tex:97; no paper of 6,201 calls it itself)
+% shape of: 2606.21656 (`\r*cos(\a)`, `\r*sin(\a)` of one random angle)
+% oracle:  pdflatex 0 `!`, the text of the row: `\pgfmathsincos` parses its angle ONCE (pgfmathfunctions.trigonometric.code.tex:179-186)
+% engines: rust MAIN1473 0 E, silent: `1 2; 1; 1.0; 2 1;`: ours parses it twice (pgfmath_code_tex.rs:3899), so sine and cosine will be of two angles
+% expect:  0 errors; the only macro of 210 constructs counted that evaluates more often than pgf's; a comma list evaluates every item
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 1; 1; 1.0; 2 3;`
+\documentclass{article}
+\usepackage{pgf}
+\newcount\n
+\pgfmathdeclarefunction{step}{0}{\global\advance\n1 \pgfmathparse{\n*30}}
+\begin{document}
+1 \pgfmathsincos{step}\the\n; \global\n=0 \pgfmathparse{step}\the\n; \pgfmathsincos{step}\let\x\pgfmathresultx\let\y\pgfmathresulty\pgfmathparse{round(\x*\x+\y*\y)}\pgfmathresult; 2 \global\n=0 \pgfmathparse{step,step,step}\the\n;
+\end{document}

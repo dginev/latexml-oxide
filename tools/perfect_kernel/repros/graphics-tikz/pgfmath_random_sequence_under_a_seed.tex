@@ -1,0 +1,33 @@
+% witness: 2606.21656 2501.06078 2601.06629 2407.10017 (PGFRAND: `\pgfmathsetseed` and then a stream of numbers)
+% shape of: 2407.10017 (`\begingroup\pgfmathsetseed{2}`) 2601.06629 (a seed after a loop) 1606.07231 (`\pgfmathrandominteger` between)
+%          2604.01575 (`int(random(1,4))`) 2407.01022 (`random(0,1)`)
+% oracle:  pdflatex 0 `!`, the text of the rows. Every value is one step of ONE state: both branches of `?:` and of `ifthenelse` are
+%          computed (row 1: the fourth number, negated, then the fifth), a seed set in a group is gone after it, `random()` is `rnd`
+% engines: rust MAIN1471 0 E, silent: 0.5, 0.0 and 1.0 everywhere, but the integers of `\pgfmathrandominteger` move
+% expect:  0 errors and TeX's digits; an expression evaluated twice, a branch skipped or a second generator shifts every later value
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 0.87343; -0.47166; 0.11423; 2 0.63557; 0.61472; 3 0.7224; 0.58022; 4 11.32968; 0.51276; 5 -0.35027; 0.01228; 0.11786;`
+% row:     has `6 2; 3; 1; 8; 1; 5.0; 3; 0.25867; 7 1.0; 9.0; 0.90971; -0.47157; 0.43468; 8 98; 8; 75; 75; 24.94217pt;`
+% row:     has `9 0.87343; 0.1361; 0.15553; 10 0.47166; 11 0.87343; 0.53313; 0.0; 0.87343; 12 -0.12656; 0.22195; 0.21227; 0.47166, 0.11423,`
+% row:     has `13 red, red, 0.15553; 0.47166, 0.21887, 7, 1823581793; 2; 1; 1; 0;`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+\pgfmathsetseed{7}%
+1 \T{rnd}\T{rnd>0.5?rnd:-rnd}\T{rnd}2 \T{ifthenelse(rnd>0.5,rnd,rnd)}\T{rnd}3 \T{max(rnd,rnd)}\T{rnd}4 \T{rnd*1cm}\T{rnd}5 \T{-rnd}\T{rnd^2}\T{rnd}
+
+6 \T{random(5)}\T{random(3,9)}\T{random(-2,2)}\T{random(9,3)}\T{random(0,1)}\T{random(5)*1}\T{int(random(1,4))}\T{random()}7
+\T{Mod(random(1,100),7)}\T{3*random(1,6)}\T{0.5+0.5*rand}\T{(rand)}\T{{rand}}8
+\pgfmathtruncatemacro\v{random(1,100)}\v; \pgfmathsetmacro\v{random(1,100)}\v; \pgfmathrandominteger\v{1}{100}\v;
+\T{random(\v,\v+9)}\pgfmathsetlengthmacro\v{rnd*1cm}\v;
+
+9 {\pgfmathsetseed{7}\T{rnd}\T{rnd}}\T{rnd}10 \begingroup\pgfmathsetseed{7}\endgroup\T{rnd}11
+\pgfmathsetseed{7.6}\T{rnd}\pgfmathsetseed{-3}\T{rnd}\pgfmathsetseed{0}\T{rnd}\pgfmathsetseed{2+5}\T{rnd}12
+\pgfmathsetseed{7}\foreach \i in {1,2,3}{\T{rand}}\foreach \i [evaluate=\i as \r using rnd] in {1,2}{\r, }
+
+13 \pgfmathsetseed{7}\pgfmathdeclarerandomlist{c}{{red}{blue}{green}}\pgfmathrandomitem\z{c}\z, \pgfmathrandomitem\z{c}\z, \T{rnd}%
+\pgfmathrnd\pgfmathresult, \pgfmathrand\pgfmathresult, \pgfmathrandom{1,9}\pgfmathresult, \pgfmathgeneratepseudorandomnumber\pgfmathresult;
+\T{array({1,2,3},random(0,2))}\T{{1,2,3}[random(0,2)]}\T{rnd<2}\T{rnd==rnd}
+\end{document}

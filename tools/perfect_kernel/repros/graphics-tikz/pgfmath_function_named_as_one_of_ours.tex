@@ -1,0 +1,27 @@
+% witness: synthetic; 25 papers declare functions with `\pgfmathdeclarefunction` and 22 with `declare function`, none under a name of pgf's
+% shape of: 2005.05388 (`sinc`) 2112.12015 2208.05046 (`lg10`) 2501.12069 (`b2_a`) 1910.12658 (`atan3`): names that begin as pgf's do, right today (row 2)
+% oracle:  pdflatex 0 `!`, the text of the rows. `angle` is no function of pgf's, so a document may declare it; `\pgfmathredeclarefunction` and a
+%          changed `\pgfmathsin@` are in force for the parser too
+% engines: rust MAIN1473 0 E, silent: `1 26.56505; 53.1301; 0.01746; 4.0; 0.5; 0.0;`: a name in our list never asks for the document's
+% expect:  0 errors; a native function runs only while its macro is ours: PGFRAND adds `rnd`, `rand`, `random` to this list
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 102.0; 204.0; 42; 12.0; 0.25; 0.25;`
+% row:     has `2 1.0; 0.45462; 2.0; 7.0; 8.0; 3.0;`
+\documentclass{article}
+\usepackage{pgf}
+\pgfmathdeclarefunction{angle}{2}{\pgfmathparse{#1*100+#2}}
+\pgfmathdeclarefunction{sinc}{1}{\pgfmathparse{abs(#1)<0.01 ? int(1) : int(0)}%
+\ifnum\pgfmathresult>0 \pgfmathparse{1.0}\else\pgfmathparse{sin(#1 r)/#1}\fi}
+\pgfmathdeclarefunction{lg10}{1}{\pgfmathparse{ln(#1)/ln(10)}}
+\pgfmathdeclarefunction{rndx}{0}{\pgfmathparse{7*1}}
+\pgfmathdeclarefunction{random2}{1}{\pgfmathparse{#1+7}}
+\pgfmathdeclarefunction{randomize}{2}{\pgfmathparse{#1+#2}}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+\makeatletter
+1 \T{angle(1,2)}\T{angle(1,2)*2}{\def\pgfmathsin@#1{\def\pgfmathresult{42}}\T{sin(1)}}{\def\pgfmathmax@#1{\def\pgfmathresult{12.0}}\T{max(3,4)}}%
+{\def\pgfmathrnd@{\def\pgfmathresult{0.25}}\T{rnd}}{\def\pgfmathrand@{\def\pgfmathresult{0.25}}\T{rand}}
+
+2 \T{sinc(0)}\T{sinc(2)}\T{lg10(100)}\T{rndx}\T{random2(1)}\T{randomize(1,2)}
+\end{document}

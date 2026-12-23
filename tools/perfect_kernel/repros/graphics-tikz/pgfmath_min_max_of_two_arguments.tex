@@ -1,0 +1,8 @@
+% `\pgfmathparse{12,7}` leaves `{12}{7}`: \pgfmathmin and \pgfmathmax take their list from it (pgfmathfunctions.code.tex).
+% row: errors 0
+% row: has `A-0.7 B-2.0 C2.0 D12.0 E34.0 F-5.0 G7.5.`
+\documentclass{article}\usepackage{pgf}\begin{document}
+A\pgfmathmin{-0.2}{-0.7}\pgfmathresult{} B\pgfmathmax{-3}{-2}\pgfmathresult{} C\pgfmathmax{-3}{2}\pgfmathresult{}
+D\pgfmathmax{12}{7}\pgfmathresult{} E\pgfmathmax{12}{34}\pgfmathresult{} F\pgfmathmin{-5}{}\pgfmathresult{}
+G\pgfmathmax{7.5}{7}\pgfmathresult.
+\end{document}

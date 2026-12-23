@@ -1,0 +1,16 @@
+% witness: 2508.04092 (`\n2 = {mod(scalar(atan2(\y1,\x1))+360, 360)}` in a `let`; the only paper of 6,201 with `scalar(`)
+% shape of: 2508.04092; and the use the manual gives, a ratio of two lengths as a coordinate
+% oracle:  pdflatex 0 `!`, the text of the row: `scalar` sets `\global\pgfmathunitsdeclaredfalse` (pgfmathfunctions.misc.code.tex:350-353), so what
+%          was read before it counts as no length, a unit after it does; its value keeps its text (1.41421)
+% engines: rust MAIN1473 0 E, silent: `1 1pt; 45.0pt; 28.45274pt; 56.90549pt; 56.90549pt; 28.45274pt; 1.41422; 2.0pt.`: a point 2pt away in place of 2cm
+% expect:  0 errors; `scalar` clears the unit flag at its place in the parse
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 1.0; 45.0; 28.45274; 56.90549; 56.90549pt; 28.45274pt; 1.41421; 56.90549pt.`
+\documentclass{article}
+\usepackage{tikz}\usetikzlibrary{calc}
+\newcommand\N[1]{\sbox0{\tikz\path (0,0) let \n1={#1} in \pgfextra{\xdef\g{\n1}};}\g; }
+\begin{document}
+1 \N{scalar(1cm/1cm)}\N{mod(scalar(atan2(1pt,1pt))+360, 360)}\N{scalar(1cm)}\N{1cm+scalar(1cm)}\N{scalar(1cm)+1cm}\N{1cm}\N{scalar(sqrt(2))}%
+\sbox0{\tikz{\path ({scalar(2cm/1cm)},1);\pgfgetlastxy\a\b\xdef\g{\a}}}\g.
+\end{document}

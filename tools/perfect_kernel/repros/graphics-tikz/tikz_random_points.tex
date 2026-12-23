@@ -1,0 +1,20 @@
+% witness: 2501.18373 (PGFRAND; the paper's form: random coordinates)
+% oracle:  pdflatex 0 `!`: the page's path operators (bp times 1.38888): TikZ parses a point twice, so each disc takes the second pair of four
+%          numbers: discs at 24.49 55.71, 100.09 113.7, 56.13 68.53, a line to 21.63 78.74
+% engines: rust MAIN1453 0 errors: the three discs on (2,1.5), the line to (0,2); perl 0 errors, other places
+% expect:  0 errors; the markup a picture with these numbers written out gives
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     count 1 `<svg:path d="M 24.49 55.71 M `
+% row:     count 1 `<svg:path d="M 100.09 113.7 M `
+% row:     count 1 `<svg:path d="M 56.13 68.53 M `
+% row:     count 1 `<svg:path d="M 0 0 L 21.63 78.74"`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+\pgfmathsetseed{7}
+\foreach \i in {1,2,3} \fill[red] (rnd*4,rnd*3) circle (2pt);
+\draw (0,0) -- (rand,2);
+\end{tikzpicture}
+\end{document}

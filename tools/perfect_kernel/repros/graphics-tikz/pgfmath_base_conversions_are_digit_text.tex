@@ -1,0 +1,18 @@
+% witness: 1812.08106 (`bin(\bbtwotoh+\i-1)`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row: the functions return the digits
+%          (pgfmathfunctions.base.code.tex), which further arithmetic reads as a decimal number (F, M)
+% engines: rust MAIN1453 0 E (silent), "A[5.0] B[27.0] C[27.0] D[9.0] E[0.0] F[6.0] G[255.0] H[10.0] … L[no] M[16.0] N[5.7]
+%          P[171.0] Q[6.0]"; perl 1 E, "101.0", "39.0", "1.0", "11.0"
+% expect:  0 errors; the digits, `hex` in lower and `Hex` in upper case
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>A[101] B[1b] C[1B] D[11] E[0] F[102.0] G[ff] H[1010] L[yes] M[20.0] N[101] P[AB] Q[110]</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+A\pv{bin(5)} B\pv{hex(27)} C\pv{Hex(27)} D\pv{oct(9)} E\pv{bin(0)} F\pv{bin(5)+1} G\pv{hex(255)}
+H\pgfmathsetmacro\s{bin(10)}[\s]
+L\pv{bin(5) == 101 ? "yes" : "no"}
+M\pv{oct(8)*2} N\pv{bin(5.7)} P\pv{Hex(171)} Q\pv{bin(2*3)}
+\end{document}

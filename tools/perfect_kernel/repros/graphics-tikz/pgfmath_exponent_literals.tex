@@ -1,0 +1,15 @@
+% witness: synthetic (table of 60 literals); the digits decide for small numbers: `1e-4*10000`
+% shape of: 2.5e-3, 5e-4, 1e-1 as they stand in an expression
+% oracle:  pdflatex 0 `!`, the text of the row: `\pgfmathscientific` cuts the shifted mantissa to five digits and to scaled points
+%          (pgfmathfunctions.misc.code.tex:136-215); an exponent below -4 is 0
+% engines: rust MAIN1473 0 E, silent: `1 0.001; 0.0001; 0.00002; 1.00708; 1.06812; 0.0025; 0.1; 0.01; 0; 1500.0; 0.25; -0.001;`
+% expect:  0 errors; pgf's digits, also in a comparison
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 0.00099; 0.00009; 0.0; 0.99182; 0.91553; 0.00249; 0.09999; 0.00998; 1; 1500.0; 0.25; -0.00099;`
+\documentclass{article}
+\usepackage{pgf}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+1 \T{1e-3}\T{1e-4}\T{1e-5}\T{1e-3*1000}\T{1e-4*10000}\T{2.5e-3}\T{1e-1}\T{9.99e-3}\T{1e-3<0.001}\T{1.5e3}\T{2.5e-1}\T{-1e-3}
+\end{document}
