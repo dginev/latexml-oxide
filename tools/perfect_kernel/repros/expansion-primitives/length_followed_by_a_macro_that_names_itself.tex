@@ -1,0 +1,20 @@
+% The same with the kernel's own `\@setfontsize`, and with a document's macro that names itself inside a conditional.
+% witness: synthetic (the root cause of 2310.11324)
+% oracle:  pdflatex 0 errors; "12.0pt 13.0pt"
+% engines: rust MAIN1482: 1 fatal (Fatal:Timeout:PushbackLimit); Perl 0.8.8: 0 errors
+% expect:  0 errors
+% status:  RED (MAIN1482) -> GREEN (IFTAIL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `12.0pt`
+% row:     has `13.0pt`
+\documentclass{article}
+\makeatletter
+\def\tiny{\@setfontsize\tiny{5}{6}}
+\def\mine{\ifx\protect\@typeset@protect\let\last\mine\fi}
+\makeatother
+\newlength\y
+\begin{document}
+{\setlength\y{12pt\tiny}\the\y}
+{\setlength\y{13pt\mine}\the\y}
+\end{document}

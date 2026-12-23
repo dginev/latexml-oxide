@@ -229,6 +229,63 @@ pub fn skip_conditional_to(nskips: i64, input: &mut SkipInput) -> Result<Option<
   Ok(None)
 }
 
+/// What is left of `rest` when the innermost `open` conditionals take their parts of it: `\else` and `\or` parts are
+/// passed over (tex.web §510). `None` when `rest` itself does not hold their `\fi`s, or has an extra `\else`. Counts tokens
+/// only: a macro among them may still take a `\fi` as its argument's end, or open a conditional.
+pub fn taken_parts(rest: &[Token], open: usize) -> Option<Vec<Token>> {
+  let mut kept = Vec::with_capacity(rest.len());
+  let (mut closed, mut level, mut passing) = (0, 0, false);
+  for (i, token) in rest.iter().enumerate() {
+    match lookup_conditional(token) {
+      Some(ConditionalType::If) => level += 1,
+      Some(ConditionalType::Fi) if level > 0 => level -= 1,
+      Some(ConditionalType::Fi) => {
+        passing = false;
+        closed += 1;
+        if closed == open {
+          kept.extend_from_slice(&rest[i + 1..]);
+          return Some(kept);
+        }
+        continue;
+      },
+      Some(ConditionalType::Else | ConditionalType::Or) if level == 0 && !passing => {
+        if closed == 0 && top_if_frame().is_some_and(|frame| frame.borrow().elses) {
+          return None;
+        }
+        passing = true;
+      },
+      _ => {},
+    }
+    if !passing {
+      kept.push(*token);
+    }
+  }
+  None
+}
+
+fn ifcase() -> Token { T_CS!("\\ifcase") }
+
+/// Whether `token` is `\ifcase` by meaning.
+pub fn opens_ifcase(token: &Token) -> bool { x_equals(token, &ifcase()) }
+
+/// Close the innermost `open` conditionals and return the tokens that open them again, each in the part it had reached:
+/// in front of the input they were cut from, their `\fi`, `\else` and `\or` mean there what they meant here.
+pub fn close_to_reopen(open: usize) -> Vec<Token> {
+  let mut openers: Vec<Vec<Token>> = Vec::with_capacity(open);
+  for _ in 0..open {
+    let Some(frame) = pop_if_frame() else { break };
+    let frame = frame.borrow();
+    openers.push(if frame.elses {
+      vec![T_CS!("\\iffalse"), T_CS!("\\else")]
+    } else if opens_ifcase(&frame.token) {
+      vec![ifcase(), T_OTHER!("0"), T_SPACE!()]
+    } else {
+      vec![T_CS!("\\iftrue")]
+    });
+  }
+  openers.into_iter().rev().flatten().collect()
+}
+
 thread_local! {
   /// The undefined `\ifX` a dry run last predicted closed ([`note_predicted_closed`]), until the next if-frame opens.
   static PREDICTED_CLOSED: std::cell::Cell<Option<Token>> = const { std::cell::Cell::new(None) };

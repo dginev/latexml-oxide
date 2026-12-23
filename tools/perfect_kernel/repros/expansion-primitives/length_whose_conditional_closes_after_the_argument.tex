@@ -1,0 +1,28 @@
+% A conditional opened in a length argument may be closed after it (TeX has seen no braces there): in the text, in an environment's end code,
+% in the same table cell. Ours dropped the conditional with the argument, so its `\else` part was typeset and the `\fi` was an Error.
+% witness: synthetic (OXIDIZED_DESIGN #193)
+% oracle:  pdflatex 0 errors; "3.0pt[A]a 4.0pt[B]b 5.0ptc w6.0ptd eEe f Ff g h"
+% engines: rust MAIN1493: 14 errors, every "no" typeset; Perl 0.8.8: 0 errors on the first two shapes
+% expect:  0 errors, pdflatex's text
+% status:  RED (MAIN1493) -> GREEN (IFTAIL)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `no`
+% row:     has `3.0pt[A]a`
+% row:     has `4.0pt[B]b`
+% row:     has `5.0ptc`
+% row:     has `w6.0ptd`
+\documentclass{article}
+\newif\ifa\atrue \newif\ifb
+\newlength\y \def\t#1{[#1]}
+\newenvironment{q}{\hspace{\ifa 3pt}\begin{center}}{\end{center}\else no\fi}
+\begin{document}
+{\setlength\y{\ifa 3pt}\the\y\t{A}\else no\fi a}
+{\setlength\y{\ifb 1pt\else 4pt\relax}\the\y\t{B}\fi b}
+{\setlength\y{\ifcase1 1pt\or 5pt}\the\y\or no\else no\fi c}
+{\setlength\y{\ifa 6pt w}\the\y\else no\fi d}
+
+e\begin{q}E\end{q}e
+f\rule{\ifa 3pt}{1pt}F\else no\fi f
+\begin{tabular}{l}\hspace{\ifa 3pt}g\else no\fi\\h\end{tabular}
+\end{document}

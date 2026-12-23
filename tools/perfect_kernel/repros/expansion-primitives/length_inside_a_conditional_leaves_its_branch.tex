@@ -1,0 +1,30 @@
+% What follows a length in the taken branch of a conditional is executed after the assignment, the other branches are not: `\else`, `\or`, nested
+% conditionals, a `\fi` inside a macro. Ours expanded the branch before the assignment, so a `\the\y` in a macro's argument there was the old length.
+% witness: synthetic (OXIDIZED_DESIGN #193, #317)
+% oracle:  pdflatex 0 errors; "[A][C]11.0pt [D][F]12.0pt [H]13.0pt [J]14.0pt [K][L]15.0pt [M]16.0pt [N]17.0pt [18.0pt]18.0pt"
+% engines: rust MAIN1482: 0 errors, "[0.0pt]18.0pt"; Perl 0.8.8: 0 errors, every "[…]" lost
+% expect:  0 errors, pdflatex's text
+% status:  RED (MAIN1482, its last length) -> GREEN (IFTAIL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[A][C]11.0pt`
+% row:     has `[D][F]12.0pt`
+% row:     has `[H]13.0pt`
+% row:     has `[J]14.0pt`
+% row:     has `[K][L]15.0pt`
+% row:     has `[M]16.0pt`
+% row:     has `[N]17.0pt`
+% row:     has `[18.0pt]18.0pt`
+\documentclass{article}
+\newif\ifa\atrue \newif\ifb
+\newlength\y \def\U{\typeout{U}} \def\close{\fi} \def\t#1{[#1]}
+\begin{document}
+{\setlength\y{11pt\ifa\t{A}\else\t{B}\fi\t{C}}\the\y}
+{\setlength\y{\ifa 12pt\t{D}\else 1pt\t{E}\fi\t{F}}\the\y}
+{\setlength\y{\ifb 1pt\t{G}\else 13pt\t{H}\fi}\the\y}
+{\setlength\y{\ifa 14pt\ifb\t{I}\else\t{J}\fi\else 1pt\fi}\the\y}
+{\setlength\y{\ifa\ifa 15pt\t{K}\else 1pt\fi\t{L}\else 1pt\fi}\the\y}
+{\setlength\y{\ifa 16pt\t{M}\close}\the\y}
+{\setlength\y{\ifcase1 1pt\or 17pt\t{N}\or 2pt\else 3pt\fi}\the\y}
+{\setlength\y{\ifa 18pt\t{\the\y}\fi}\the\y}
+\end{document}

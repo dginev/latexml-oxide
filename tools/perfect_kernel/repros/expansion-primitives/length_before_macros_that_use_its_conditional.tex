@@ -1,0 +1,31 @@
+% The macros after a length see the conditional it ended in still open: one takes the `\fi` or `\else` as the end of its argument (babel's
+% `\bbl@afterelse`), one opens an `\iffalse`, `\expandafter` steps over the `\else`, `\string\fi` and `\let\z\fi` are no `\fi`, a macro holds the `\fi`.
+% witness: synthetic (OXIDIZED_DESIGN #193; the review of a fix that closed the conditional by counting tokens)
+% oracle:  pdflatex 0 errors; "[A][C]11.0pt [P]12.0pt [B][D]13.0pt (x)14.0pt [string][E]15.0pt [F]16.0pt 17.0pt [G]18.0pt"
+% engines: rust MAIN1482: 1 error (`\let\z\fi`) and a Fatal (`\mine`)
+% expect:  0 errors, pdflatex's text
+% status:  RED (MAIN1482) -> GREEN (IFTAIL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[A][C]11.0pt`
+% row:     has `[P]12.0pt`
+% row:     has `[B][D]13.0pt`
+% row:     has `(x)14.0pt`
+% row:     has `fi][E]15.0pt`
+% row:     has `[F]16.0pt`
+% row:     has `17.0pt`
+% row:     has `[G]18.0pt`
+\documentclass{article}
+\newif\ifa\atrue \newif\ifb
+\newlength\y \def\U{\typeout{U}} \def\close{\fi} \def\open{\iffalse} \def\t#1{[#1]} \def\x{x} \def\u#1{(#1)} \newcommand\two[2]{<#1|#2>}
+\def\afterfi#1\fi{\fi[#1]} \def\afterelse#1\else#2\fi{\fi#1} \def\mine{\ifa\let\last\mine\close}
+\begin{document}
+{\setlength\y{\ifa 11pt\U\afterfi{A}\fi\t{C}}\the\y}
+{\setlength\y{\ifa 12pt\U\afterelse\t{P}\else\t{Q}\fi}\the\y}
+{\setlength\y{\ifa 13pt\U\open\t{A}\else\t{B}\fi\t{D}\fi}\the\y}
+{\setlength\y{\ifa 14pt\U\expandafter\u\else\expandafter\two\fi\x}\the\y}
+{\setlength\y{\ifa 15pt\U\t{\string\fi}\t{E}\fi}\the\y}
+{\setlength\y{\ifa 16pt\let\z\fi\t{F}\fi}\the\y}
+{\setlength\y{17pt\mine}\the\y}
+{\setlength\y{\ifb 1pt\else 18pt\U\t{G}\fi}\the\y}
+\end{document}
