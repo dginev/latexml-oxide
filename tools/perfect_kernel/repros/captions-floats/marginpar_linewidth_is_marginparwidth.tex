@@ -1,0 +1,18 @@
+% latex.ltx:17600-17605 `\@savemarbox` sets a marginal note at `\hsize\marginparwidth` with `\@parboxrestore`, so
+% `\linewidth` in it is `\marginparwidth`. Ours keeps the text column: a margin picture of `width=\linewidth` is stated
+% as wide as the text. The register is set here, so the row does not depend on the class's own value (PAGEREGS).
+% witness: the shape of tufte's and sidenotes' margin pictures without a minipage; 2,727 census papers use `\marginpar`
+% oracle:  pdflatex 0 `!`: `\linewidth` 65.0pt, `\columnwidth` 345.0pt inside the note
+% engines: rust MAIN1473 = 0 errors, `width=345.0pt`; perl = 0 errors, `width=345.0pt` (shared)
+% expect:  `width=65.0pt`
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `options="width=65.0pt,keepaspectratio=true"`
+% row:     lacks `width=345.0pt`
+% row:     count 1 `role="margin"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setlength\marginparwidth{65pt}
+Aa\marginpar{\includegraphics[width=\linewidth]{example-image-a}} Bb.
+\end{document}

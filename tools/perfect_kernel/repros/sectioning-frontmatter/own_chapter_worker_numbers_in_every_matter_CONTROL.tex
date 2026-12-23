@@ -1,0 +1,28 @@
+% CONTROL. A class whose `\frontmatter` (and `\appendix`) sets `\@mainmatterfalse` but whose own `\@chapter` does not test
+% the flag numbers all its chapters: the flag alone must not take the numbers away.
+% shape of: 1501.00202 (EEH.cls:673, :822), 1801.08377 and 1812.04149 (cambridge6A.cls), astro-ph0110361 (kluwer.cls `\appendix`), 1411.3896 (solarphysics.cls)
+% oracle:  pdflatex 0 `!`: "Chapter 1 Summary", "Chapter 2 Intro", "Figure 2.1: Cap.", "Appendix A Proofs"
+% engines: rust MAIN1476 = the same
+% status:  CONTROL (GREEN before and after TUFTE1)
+% row:     errors 0
+% row:     has `<title><tag close=" ">Chapter 1</tag>Summary</title>`
+% row:     has `<title><tag close=" ">Chapter 2</tag>Intro</title>`
+% row:     has `<caption><tag close=": ">Figure 2.1</tag>Cap.</caption>`
+% row:     has `<title><tag close=" ">Appendix A</tag>Proofs</title>`
+\documentclass{book}
+\makeatletter
+\renewcommand\frontmatter{\cleardoublepage\@mainmatterfalse\pagenumbering{roman}}
+\renewcommand\mainmatter{\cleardoublepage\@mainmattertrue\pagenumbering{arabic}}
+\def\@chapter[#1]#2{\refstepcounter{chapter}\addcontentsline{toc}{chapter}{\protect\numberline{\thechapter}#1}%
+  {\Huge\bfseries\@chapapp\ \thechapter\par #2\par}\@afterheading}
+\let\ownappendix\appendix
+\renewcommand\appendix{\@mainmatterfalse\ownappendix}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Summary}Su.
+\mainmatter
+\chapter{Intro}Ii.\begin{figure}x\caption{Cap.}\end{figure}
+\appendix
+\chapter{Proofs}Pr.
+\end{document}

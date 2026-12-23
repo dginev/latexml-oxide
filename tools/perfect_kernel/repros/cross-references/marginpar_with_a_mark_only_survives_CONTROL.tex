@@ -1,0 +1,33 @@
+% CONTROL. Notes without a letter that are not empty: a change bar (`\rule`), `\hrule`, an empty frame, a picture, a
+% footnote mark are seen in the PDF; an anchor, an index entry and a label are not seen but are linked to. And a register
+% of 0 (a class that wants no margin notes: 2008.08927, 0908.1023) must not make the picture of the last note 0pt wide.
+% shape of: 0809.1764 (`\marginpar{\hspace*{3mm}\rule[0mm]{2.5mm}{10mm}}`), 1212.6640 (`$\checkmark$`), 2402.14485 (a flag), 2207.02118 (`\thefootnote`), 0812.2188 (an arrow)
+% oracle:  pdflatex 0 `!`: bar, line, frame, picture, mark, arrow, two red boxes and an underline in the margin; "See 1, hh." (`word` goes to the .idx)
+% engines: rust MAIN1476 = 0 errors, all kept
+% status:  CONTROL (GREEN before and after TUFTE1)
+% row:     errors 0
+% row:     has `<rule height="28.5pt" width="7.1pt" yoffset="0.0pt"/>`
+% row:     has `<rule height="1px" width="100%"/>`
+% row:     has `framed="rectangle"`
+% row:     count 2 `<graphics `
+% row:     lacks `width=0.0pt`
+% row:     has `role="footnote"`
+% row:     has `⟸`
+% row:     has `<anchor xml:id="h"/>`
+% row:     has `<indexphrase key="word">`
+% row:     has `LABEL:q1`
+% row:     has `<text backgroundcolor="#FF0000" class="ltx_phantom">X</text>`
+% row:     has `ltx_underline`
+\documentclass{article}
+\usepackage{graphicx,makeidx,xcolor,hyperref}\makeindex
+\begin{document}
+\section{One}
+A\marginpar{\hspace*{3mm}\rule[0mm]{2.5mm}{10mm}} B\marginpar{\hrule} C\marginpar{\fbox{\strut}}
+D\marginpar{\includegraphics[width=1cm]{example-image-a}} E\marginpar{\footnotemark}\footnotetext{Ft.} F\marginpar{$\Longleftarrow$}
+
+G\marginpar{\hypertarget{h}{}} H\marginpar{\index{word}} I\marginpar{\phantomsection\label{q1}} See \ref{q1}, \hyperlink{h}{hh}.
+K\marginpar{\colorbox{red}{\hspace{1cm}}} L\marginpar{\colorbox{red}{\phantom{X}}} M\marginpar{\underline{\phantom{abc}}}
+
+\marginparwidth=0pt J\marginpar{\includegraphics[width=\linewidth]{example-image-a}}
+\printindex
+\end{document}

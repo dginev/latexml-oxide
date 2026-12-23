@@ -84,6 +84,8 @@ LoadDefinitions!({
   DefMacro!("\\frontmatter", "\\pagenumbering{roman}");
   DefMacro!("\\mainmatter", "\\pagenumbering{arabic}");
   DefMacro!("\\backmatter", "\\par\\lx@begin@backmatter");
+  // (its `\@chapter`, :972, steps the counter whatever the matter)
+  AssignValue!("chapters_wait_for_main_matter" => false, Scope::Global);
 
   // List formatting — Perl L58-72
   DefMacro!("\\@listI", "\\leftmargin\\leftmargini\\parsep 4.5\\p@ plus2\\p@ minus\\p@\\topsep 8.5\\p@ plus3\\p@ minus4\\p@\\itemsep4.5\\p@ plus2\\p@ minus\\p@");

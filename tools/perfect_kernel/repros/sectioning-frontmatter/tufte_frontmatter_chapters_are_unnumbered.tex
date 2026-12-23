@@ -1,0 +1,24 @@
+% tufte-book.cls:28-37 redefines `\frontmatter` with `\@mainmatterfalse` alone, and titlesec prints the chapter's label
+% under `\if@mainmatter` (titlesec.sty:396): the front chapters have no number. Ours count (see
+% own_frontmatter_leaves_chapters_unnumbered), so figure 1.1 is printed and cited as 2.1.
+% witness: 1905.05241 (111 captions), 2505.15023 (75), 2512.12049 (40)
+% oracle:  pdflatex 0 `!`: "Abstract", "1 Intro", "In 1.1.", "Figure 1.1: Cap."
+% engines: rust MAIN1473 = 0 errors, "1 Abstract", "2 Intro", "Figure 2.1"; perl raw = 12 errors, the same numbers
+% expect:  Figure 1.1
+% status:  GREEN (TUFTE1; RED before)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Cap.</caption>`
+% row:     has `<toctitle><tag close=" ">1</tag>Intro</toctitle>`
+% row:     lacks `Figure 2.1`
+% row:     lacks `1<break/>Abstract`
+\documentclass{tufte-book}
+\setcounter{secnumdepth}{0}
+\begin{document}
+\frontmatter
+\chapter{Abstract}Ab.
+\mainmatter
+\chapter{Intro}In \ref{f}.
+\begin{figure}x\caption{Cap.}\label{f}\end{figure}
+\end{document}

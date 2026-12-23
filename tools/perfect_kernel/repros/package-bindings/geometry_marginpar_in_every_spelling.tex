@@ -1,0 +1,36 @@
+% geometry's margin-note keys set the registers wherever they are written: `marginpar` is `marginparwidth` (geometry.sty
+% :564-566), spaces around `=` are allowed, a late `\geometry{…}` overrides the options, `\newgeometry` starts from the
+% page as of the end of the preamble (:1130-1132 `\Gm@restore@org`, so width and separation of the PREAMBLE stand again,
+% neither the last `\newgeometry`'s nor the class's), `\restoregeometry`/`\loadgeometry` put them back (:105-106, :1141-1157),
+% `nomarginpar` is 0 and 0 (:567-568), `reversemarginpar` sets `\if@reversemargin` (:582-583). `\Gm@checkmp` (:645)
+% sets nothing: it only warns.
+% shape of: 2205.05266 (`marginpar=2cm`), 2406.02957, 2504.18513 (`marginparsep=3mm`), 2506.22662 (`reversemarginpar,marginparwidth=…`), 1411.3255 (`marginpar=0in`)
+% oracle:  pdflatex 0 `!`: the values below, on six pages
+% engines: rust MAIN1476 = 0 errors, 33.0pt and 3.0pt everywhere, never `rev`
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `A 90.0pt/20.0pt.`
+% row:     has `B 50.0pt/20.0pt/rev.`
+% row:     has `C 90.0pt/20.0pt/norev.`
+% row:     has `D 90.0pt/20.0pt/norev.`
+% row:     has `E 50.0pt/20.0pt/rev.`
+% row:     has `F 0.0pt/0.0pt/norev.`
+\documentclass{article}
+\setlength\marginparwidth{33pt}\setlength\marginparsep{3pt}
+\usepackage[margin=1in,marginpar=100pt,marginparsep=20pt]{geometry}
+\geometry{marginparwidth = 90pt}
+\makeatletter\newcommand\Show[1]{#1 \the\marginparwidth/\the\marginparsep/\if@reversemargin rev\else norev\fi.}\makeatother
+\begin{document}
+A \the\marginparwidth/\the\marginparsep.
+\newgeometry{margin=1in,marginparwidth=50pt,reversemarginpar}
+\Show{B}
+\savegeometry{one}
+\newgeometry{margin=2in}
+\Show{C}
+\restoregeometry
+\Show{D}
+\loadgeometry{one}
+\Show{E}
+\newgeometry{nomarginpar}
+\Show{F}
+\end{document}

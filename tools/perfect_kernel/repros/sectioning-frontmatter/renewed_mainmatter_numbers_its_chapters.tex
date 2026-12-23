@@ -1,0 +1,23 @@
+% The same fault from the other side, and worse: a class on book that renews `\mainmatter` (with `\@mainmattertrue`, as
+% book's) but keeps book's `\frontmatter`. Our `\frontmatter` sets `no_number_sections`, which only OUR `\mainmatter`
+% clears: no chapter, section, figure or equation number of the book is right. A rule that adds `\if@mainmatter` to the
+% test of `no_number_chapters` alone leaves this as it is: the conditional has to decide both flags.
+% shape of: 1510.08532 (nownew.cls:215-218: all 12 chapters of the book are unnumbered in our page)
+% oracle:  pdflatex 0 `!`: "Preface", "Chapter 1 Intro", "1.1 Msec", "Figure 1.1: Mcap.", "In 1.1"
+% engines: rust MAIN1476 = 0 errors, "Intro", "Msec" without numbers, "Figure 1"
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `<title>Preface</title>`
+% row:     has `<title><tag close=" ">Chapter 1</tag>Intro</title>`
+% row:     has `<title><tag close=" ">1.1</tag>Msec</title>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Mcap.</caption>`
+\documentclass{book}
+\makeatletter
+\renewcommand\mainmatter{\if@openright\cleardoublepage\else\clearpage\fi\@mainmattertrue\pagenumbering{arabic}}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Preface}Pp.
+\mainmatter
+\chapter{Intro}In \ref{f}.\section{Msec}\begin{figure}x\caption{Mcap.}\label{f}\end{figure}
+\end{document}

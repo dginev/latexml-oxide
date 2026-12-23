@@ -127,14 +127,16 @@ fn koma_bibliography_preamble() -> Result<()> {
 /// unnumbers only the chapter and keeps a section's number without the chapter's (scrbook.cls:6030-6036
 /// `\if@mainmatter\thechapter.\fi`), and a back-matter appendix's sections are referenced by those numbers
 /// (2508.01496: "Appendix" with sections 1-24; set at `\backmatter`, every reference to them lost its number). Book's
-/// `no_number_chapters` (book_cls.rs, 78a) unnumbers the chapter alone but does not reset the counters within it, as
-/// an unnumbered KOMA chapter does (scrbook.cls:5590-5600 from v3.15): 2508.01496's appendix figures would be off by
-/// one, so its appendix chapter stays "Appendix A" (PDF "Appendix"). Witness 2506.17485: "Abstract" unnumbered, then "1 Introduction", as its PDF (before: "Chapter 1
-/// Abstract", every later number one too high). Guard
+/// `chapters_wait_for_main_matter` (book_cls.rs, 78a) unnumbers the chapter alone but does not reset the counters
+/// within it, as an unnumbered KOMA chapter does (scrbook.cls:5590-5600 from v3.15): 2508.01496's appendix figures
+/// would be off by one, so its appendix chapter stays "Appendix A" (PDF "Appendix"). Witness 2506.17485: "Abstract"
+/// unnumbered, then "1 Introduction", as its PDF (before: "Chapter 1 Abstract", every later number one too high).
+/// Guard
 /// `perfect_kernel_batchint23::scrbook_front_matter_chapters_are_unnumbered`.
 pub(crate) fn koma_book_matter() -> Result<()> {
   DefPrimitive!("\\lx@koma@unnumbered", {
     AssignValue!("no_number_sections" => true);
+    AssignValue!("unnumbered_front_matter" => true);
   });
   DefPrimitive!("\\lx@koma@numbered", {
     AssignValue!("no_number_sections" => false);

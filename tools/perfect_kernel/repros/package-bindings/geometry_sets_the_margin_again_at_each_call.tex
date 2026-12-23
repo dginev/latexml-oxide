@@ -1,0 +1,19 @@
+% Every `\geometry` sets the page again from all the keys so far (geometry.sty:360-367 `\Gm@dimlist`), over a
+% `\marginparwidth` the preamble assigned between;
+% `reversemarginpar=false` and `nomarginpar=false` are read (:567, :582).
+% shape of: 2205.07821 (sn-jnl.cls:267, package options), 1603.09533 (the register set between), 2101.08204 (`\reversemarginpar`)
+% oracle:  pdflatex 0 `!`: "A 70.0pt/9.0pt/norev."
+% engines: rust MAIN1491 = 0 errors, "A 50.0pt/3.0pt/norev."; perl binds no key either (shared)
+% expect:  the line
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `A 70.0pt/9.0pt/norev.`
+\documentclass{article}
+\setlength\marginparwidth{31pt}\setlength\marginparsep{3pt}
+\usepackage[margin=1in,marginparwidth=70pt,marginparsep=9pt,reversemarginpar,nomarginpar=false]{geometry}
+\setlength\marginparwidth{50pt}
+\geometry{reversemarginpar=false,bottom=2in}
+\makeatletter\newcommand\Show[1]{#1 \the\marginparwidth/\the\marginparsep/\if@reversemargin rev\else norev\fi.}\makeatother
+\begin{document}
+\Show{A}
+\end{document}

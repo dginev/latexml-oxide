@@ -1,0 +1,26 @@
+% book.cls:355-366 `\@chapter` numbers a chapter only under `\if@mainmatter`. Our numbering reads two flags that the
+% binding's own `\frontmatter`/`\backmatter` set (book_cls.rs, sect04.rs `no_number_chapters`), so a class or a
+% document whose `\frontmatter` sets `\@mainmatterfalse` alone counts its front chapters, and every later number is off.
+% witness: 1905.05241 (111 captions, Chapter 1 printed as 5), 2505.15023 (75), 2512.12049 (40), all by tufte-book
+% oracle:  pdflatex 0 `!`: "Abstract", "Chapter 1 Intro", "In 1.1.", "Figure 1.1: Cap."
+% engines: rust MAIN1473 = 0 errors, "Chapter 1 Abstract", "Chapter 2 Intro", "Figure 2.1"; perl = 2 errors
+%          (`\@mainmatterfalse`, `\@mainmattertrue` undefined), the same numbers (shared)
+% expect:  one numbered chapter, Figure 1.1
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `<title><tag close=" ">Chapter 1</tag>Intro</title>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Cap.</caption>`
+% row:     has `<title>Abstract</title>`
+% row:     lacks `Figure 2.1`
+\documentclass{book}
+\makeatletter
+\renewcommand\frontmatter{\cleardoublepage\@mainmatterfalse\pagenumbering{arabic}}
+\renewcommand\mainmatter{\cleardoublepage\@mainmattertrue}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Abstract}Ab.
+\mainmatter
+\chapter{Intro}In \ref{f}.
+\begin{figure}x\caption{Cap.}\label{f}\end{figure}
+\end{document}

@@ -1,0 +1,26 @@
+% A class not built on book whose own `\@chapter` tests `\if@mainmatter`, as book.cls:355-366 does.
+% shape of: 2502.07437 (els-mrw.cls:112), 2309.09080 (krantz.cls), copies of book.cls under another name
+% oracle:  pdflatex 0 `!`: "Pre", "Chapter 1 One", "In 1.1", "Figure 1.1: Cap."
+% engines: rust MAIN1491 = 0 errors, "Chapter 1 Pre", "Chapter 2 One", "Figure 2.1"
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `<title>Pre</title>`
+% row:     has `<title><tag close=" ">Chapter 1</tag>One</title>`
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Cap.</caption>`
+\documentclass{report}
+\makeatletter
+\newif\if@mainmatter \@mainmattertrue
+\newcommand\frontmatter{\cleardoublepage\@mainmatterfalse}
+\newcommand\mainmatter{\cleardoublepage\@mainmattertrue}
+\def\@chapter[#1]#2{%
+  \if@mainmatter\refstepcounter{chapter}\addcontentsline{toc}{chapter}{\protect\numberline{\thechapter}#1}%
+    {\Huge\@chapapp\ \thechapter\par}\else\addcontentsline{toc}{chapter}{#1}\fi
+  {\Huge #2\par}\@afterheading}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Pre}Pp.
+\mainmatter
+\chapter{One}In \ref{f}.
+\begin{figure}x\caption{Cap.}\label{f}\end{figure}
+\end{document}

@@ -1,0 +1,15 @@
+% `pass` puts back the registers as geometry's load found them (geometry.sty:763-768 `\Gm@process`, :997-999), whatever
+% the other options say, before and after it.
+% shape of: 2205.07821 (sn-jnl.cls:267, a class's package options) with `pass`
+% oracle:  pdflatex 0 `!`: "B 31.0pt/3.0pt/norev."
+% engines: rust MAIN1491 = 0 errors, the same (the keys were inert)
+% status:  CONTROL (GREEN before and after TUFTE1)
+% row:     errors 0
+% row:     has `B 31.0pt/3.0pt/norev.`
+\documentclass{article}
+\setlength\marginparwidth{31pt}\setlength\marginparsep{3pt}
+\usepackage[marginparsep=9pt,pass,marginparwidth=70pt,reversemarginpar]{geometry}
+\makeatletter\newcommand\Show[1]{#1 \the\marginparwidth/\the\marginparsep/\if@reversemargin rev\else norev\fi.}\makeatother
+\begin{document}
+\Show{B}
+\end{document}

@@ -1,0 +1,33 @@
+% A `\@chapter` that only wraps the class's steps no counter itself: the class under it decides (book.cls:355-366, by
+% `\if@mainmatter`). The flag alone counts, whoever sets it: `\@mainmattertrue` after `\backmatter` numbers again.
+% shape of: theses that add code to `\@chapter` (`\let\old\@chapter\def\@chapter[#1]#2{…\old[#1]{#2}}`)
+% oracle:  pdflatex 0 `!`: "Pre", "0.1 Ps", "Chapter 1 One", "Aft", "1.1 As", "Chapter 2 Two", "Appendix A App"
+% engines: rust MAIN1491 = 0 errors, "Chapter 1 Pre", "Chapter 2 One", "Aft", "Two" and "App" without numbers
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `<title>Pre</title>`
+% row:     has `<title><tag close=" ">0.1</tag>Ps</title>`
+% row:     has `<title><tag close=" ">Chapter 1</tag>One</title>`
+% row:     has `<title>Aft</title>`
+% row:     has `<title><tag close=" ">1.1</tag>As</title>`
+% row:     has `<title><tag close=" ">Chapter 2</tag>Two</title>`
+% row:     has `<title><tag close=" ">Appendix A</tag>App</title>`
+\documentclass{book}
+\makeatletter
+\let\oldchapter\@chapter
+\def\@chapter[#1]#2{\typeout{#1}\oldchapter[#1]{#2}}
+\newcommand\maintrue{\@mainmattertrue}
+\renewcommand\frontmatter{\cleardoublepage\@mainmatterfalse}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Pre}Pp.\section{Ps}Ps.
+\mainmatter
+\chapter{One}Oo.
+\backmatter
+\chapter{Aft}Aa.\section{As}As.
+\maintrue
+\chapter{Two}Tt.
+\appendix
+\chapter{App}Ap.
+\end{document}

@@ -17625,9 +17625,11 @@ counter nor numbers the heading, and `\@makechapterhead` (:376-385) prints no "C
 numbers under the last main chapter ("1.2"). Perl's `\backmatter` is a no-op (book.cls.ltxml:121), so a back-matter
 chapter is "Chapter 2". Minimal trigger: book, `\mainmatter\chapter{Intro}\section{Sec}\backmatter\chapter{Afterword}
 \section{Notes}` — pdflatex "Afterword", "1.2 Notes"; Perl "Chapter 2 Afterword", "2.1 Notes". Fixed in Rust (78a):
-book_cls.rs's `\backmatter` sets `no_number_chapters`, by which `\@startsection` (sect04.rs) leaves the chapter level
-unnumbered; the other levels stay numbered (not `no_number_sections`, which would unnumber them too; scrbook's
-back-matter precedent, koma_script.rs `koma_book_matter`). `\frontmatter`/`\mainmatter` clear it. Guard
+`\@startsection` (sect04.rs) leaves the chapter level unnumbered outside the main matter, by `\if@mainmatter` itself, where
+the `\@chapter` in force tests it (book's; a class's own `\frontmatter` too: tufte-book.cls:24-28, 1905.05241, 2505.15023,
+2512.12049; repros sectioning-frontmatter/own_frontmatter_leaves_chapters_unnumbered, own_chapter_worker_that_tests_the_flag);
+the other levels stay numbered (not `no_number_sections`, which would unnumber them too; scrbook's
+back-matter precedent, koma_script.rs `koma_book_matter`). Guard
 `perfect_kernel_batch78a::book_backmatter_chapters_are_unnumbered` (repro
 sectioning-frontmatter/book_backmatter_chapters_are_unnumbered). Not for svmult/svmono, which bind book:
 svmult.cls:478-484 keeps `%\@mainmatterfalse` commented out and its `\@chapter` (:592) steps the counter anyway

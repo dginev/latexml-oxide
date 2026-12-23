@@ -1,0 +1,17 @@
+% What is left of a command whose argument was emptied (`\marginpar{\tiny{#1}}`, `#1` empty) is glue, kerns, penalties,
+% a font switch, an empty box or paragraph: TeX sets nothing to be seen. tufte's empty note is of this kind
+% (`\hbox{}\vspace*{#1}…\vspace*{-1\baselineskip}`), so "no box at all" is too narrow a test.
+% shape of: 1702.03178, 1001.2603 (`\marginpar{}`), 1401.2386, 1902.10334, 2212.12818 (`\marginpar{\tiny{#1}}`), 1603.09533 (tufte's code in sigchi-ext.cls)
+% oracle:  pdflatex 0 `!`: "Aa Bb Cc Dd Ee Ff Gg Hh." and one margin note "Text."
+% engines: rust MAIN1476 = 0 errors, 9 notes, 8 of them empty
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     count 1 `role="margin"`
+% row:     has `<p>Text.</p>`
+% row:     has `Hh.`
+\documentclass{article}
+\begin{document}
+\newcommand\m[1]{\marginpar{\tiny{#1}}}%
+Aa\m{} Bb\marginpar{~} Cc\marginpar{\mbox{}} Dd\marginpar{\hbox{}\vspace*{2pt}\footnotesize\raggedright\vspace*{-1\baselineskip}\noindent}
+Ee\marginpar{\hspace{1cm}\hfill} Ff\marginpar{\phantom{x}} Gg\marginpar{\par\null}\marginpar[]{} Hh.\marginpar{Text.}
+\end{document}
