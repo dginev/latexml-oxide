@@ -1,0 +1,18 @@
+% gb4e's active `_`: `\_` and `?` in the address, a `\href` in a table cell, and `_` outside the address still a subscript.
+% shape of: 2403.17553 (`\href` in tables), 2504.00977 (`\footnote{\url{…_…}}`), 2512.18601
+% oracle:  pdflatex 0 `!`: the note "B c. C http://a.b/p_q?r_s. D x1.", the cell "w"
+% engines: rust MAIN1502 1 Error (`\reserved@d`), Fatal PushbackLimit
+% expect:  the addresses with `_`; x with subscript 1
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% requires: gb4e.sty
+% row:     errors 0
+% row:     has `B <ref class="ltx_href" href="http://a.b/a_b">c</ref>. C <ref class="ltx_url" font="typewriter" href="http://a.b/p_q?r_s">http://a.b/p_q?r_s</ref>.`
+% row:     has `<ref class="ltx_href" href="http://a.b/u_v">w</ref>`
+% row:     has `tex="x_{1}"`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{gb4e}
+\begin{document}
+A\footnote{B \href{http://a.b/a\_b}{c}. C \url{http://a.b/p_q?r_s}. D $x_1$.}
+\begin{tabular}{l}\href{http://a.b/u_v}{w}\end{tabular}
+\end{document}

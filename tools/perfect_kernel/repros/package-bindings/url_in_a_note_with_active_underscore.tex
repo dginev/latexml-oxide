@@ -1,0 +1,14 @@
+% witness: 2010.14697, 2403.17553, 2504.00977 (GB4EURL; gb4e.sty:139-147 makes `_` active)
+% oracle:  pdflatex 0 `!`: the note "See http://a.b/wiki_corpus.html." (hyperref.sty:4620-4621 `\let_\textunderscore`)
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit after "undefined:\reserved@d", no XML; perl Fatal (time out) after the same Error
+% expect:  0 errors; the URL with its `_`
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% requires: gb4e.sty
+% row:     errors 0
+% row:     has `See <ref class="ltx_url" font="typewriter" href="http://a.b/wiki_corpus.html">http://a.b/wiki_corpus.html</ref>.</note> B.`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{gb4e}
+\begin{document}
+A.\footnote{See \url{http://a.b/wiki_corpus.html}.} B.
+\end{document}

@@ -57,6 +57,7 @@ pub mod tex_box; // Perl: TeX_Box.pool.ltxml
 mod tex_character; // Perl: TeX_Character.pool.ltxml
 mod tex_debugging; // Perl: TeX_Debugging.pool.ltxml
 pub use tex_debugging::robust_binding_inner;
+pub mod hyper_url; // hyperref's `\hyper@normalise`, every reader of an address
 mod symbol_fonts; // LaTeX's symbol fonts as math families (latex.ltx:13124-13252)
 mod tex_file_io; // Perl: TeX_FileIO.pool.ltxml
 mod tex_fonts; // Perl: TeX_Fonts.pool.ltxml

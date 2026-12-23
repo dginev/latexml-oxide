@@ -1,0 +1,12 @@
+% witness: 2611.00732 (HYPERREFPCT; `\hyperref{url}{category}{name}{text}`)
+% oracle:  pdflatex 0 `!`: "A Li text B.", the link to https://a.b/Li_%E6%9D#x.svg (hyperref.sty:4825)
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit after 1 Error "readBalanced ran out of input", no XML; perl 7 errors
+% expect:  0 errors; the link and the text after it
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<p>A <ref href="https://a.b/Li_%E6%9D#x.svg">Li text</ref> B.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+A \hyperref{https://a.b/Li_%E6%9D#x.svg}{}{}{Li text} B.
+\end{document}

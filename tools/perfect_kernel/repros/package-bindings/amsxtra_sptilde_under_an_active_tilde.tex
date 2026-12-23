@@ -1,0 +1,15 @@
+% witness: 1512.01416 (SPTILDE; `~` active in math and defined as `\sptilde`)
+% oracle:  pdflatex 0 `!`: a with the superscript U+223C, b
+% engines: rust MAIN1453 Fatal:Stomach:Recursion "Excessive recursion(?)", an empty document; perl Fatal (deep recursion)
+% expect:  0 errors; the superscript `\sim`
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok fontsize="70%" meaning="similar-to" name="sim" role="RELOP">∼</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">b</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,amsxtra}
+\mathcode`\~="8000
+{\catcode`\~=\active \gdef~{\sptilde}}
+\begin{document}
+$a\sptilde b$
+\end{document}

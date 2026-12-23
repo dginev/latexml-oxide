@@ -1,0 +1,15 @@
+% witness: 2105.09302 (HYPERREFPCT; sibling: an author's command built on `\hyper@normalise`)
+% oracle:  pdflatex 0 `!`: "A [http://a.b/x%23y] B."
+% engines: rust MAIN1453 RED (Errors "readBalanced ran out of input"); perl does not define `\hyper@normalise`
+% expect:  0 errors; the link this command gives for a URL without `%`
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<p>A [<ref class="ltx_url" font="typewriter" href="http://a.b/x%23y">http://a.b/x%23y</ref>] B.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\makeatletter
+\def\mylink{\hyper@normalise\mylink@}\def\mylink@#1{[\url@{#1}]}
+\makeatother
+\begin{document}
+A \mylink{http://a.b/x%23y} B.
+\end{document}

@@ -1,0 +1,19 @@
+% witness: 1712.03853 (CITEAUTHOR; nothing redefined)
+% oracle:  pdflatex 0 `!`: "A Van Dyck (1999). B (Van Dyck, 1999). C Van Dyck 1999. D Van Dyck, 1999. E Van Dyck. F Van Dyck and Roe. G van Dyck."
+% engines: rust MAIN1453 and perl 0 errors (both leave the capital out: no row)
+% expect:  0 errors; the citations
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. B`
+% row:     has `B <cite class="ltx_citemacro_citep">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. C`
+% row:     has `D <cite class="ltx_citemacro_citep"><bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref></cite>. E`
+% row:     has `E <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite>. F <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="FullAuthors" yyseparator=","/></cite>.`
+% row:     has `G <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite>.`
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+A \Citet{a}. B \Citep{a}. C \Citealt{a}. D \Citealp{a}. E \Citeauthor{a}. F \Citeauthor*{a}. G \citeauthor{a}.
+\begin{thebibliography}{1}
+\bibitem[van Dyck(1999)van Dyck and Roe]{a} van Dyck, T.
+\end{thebibliography}
+\end{document}

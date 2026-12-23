@@ -1,0 +1,25 @@
+% witness: 2402.12704 (SAVEONCE; the ICML kit's algorithmic.sty, which loads algpseudocode)
+% oracle:  pdflatex 0 `!`: "while not converged do", "A", "end while"
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no XML; perl 4 errors (`\While` undefined)
+% expect:  0 errors; the listing algpseudocode alone gives
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<text font="bold">while</text> not converged <text font="bold">do</text> </listingline>`
+% row:     has `</tags> A </listingline>`
+% row:     count 3 `<listingline `
+\begin{filecontents*}[overwrite]{algorithmic.sty}
+\ProvidesPackage{algorithmic}
+\RequirePackage{algpseudocode}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithm}
+\begin{algorithmic}
+\While{not converged}
+\State A
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+\end{document}

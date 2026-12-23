@@ -1027,25 +1027,8 @@ LoadDefinitions!({
       vec![Tokens::new(Explode!("citeauthor")), Tokens::new(body)]))
   });
 
-  // \citefullauthor
-  DefMacro!("\\citefullauthor [][] Semiverbatim", sub[args] {
-    let mut it = args.into_iter();
-    let pre_raw: Option<Tokens> = it.next().unwrap().into();
-    let post_raw: Option<Tokens> = it.next().unwrap().into();
-    let keys: Tokens = it.next().unwrap().into();
-
-    let (_, post) = swap_pre_post(pre_raw, post_raw);
-    let ns = cite_ns();
-
-    let bibref = Invocation!(T_CS!("\\@@bibref"),
-      vec![Tokens::new(Explode!("FullAuthors")), keys, Tokens!(), Tokens!()]);
-    let mut body = bibref.unlist();
-    if let Some(p) = post {
-      body.extend(ns.unlist()); body.push(T_SPACE!()); body.extend(p.unlist());
-    }
-    Ok(Invocation!(T_CS!("\\lx@@cite"),
-      vec![Tokens::new(Explode!("citefullauthor")), Tokens::new(body)]))
-  });
+  // natbib.sty:740-741: the public name, so an author's `\citeauthor` takes effect here (2211.06953).
+  DefMacro!("\\citefullauthor", "\\citeauthor*", protected => true);
 
   // \citeyear
   DefMacro!("\\citeyear [][] Semiverbatim", sub[args] {
@@ -1100,7 +1083,8 @@ LoadDefinitions!({
   DefMacro!("\\Citep", "\\lx@natbib@citep");
   DefMacro!("\\Citealt", "\\lx@natbib@citealt");
   DefMacro!("\\Citealp", "\\lx@natbib@citealp");
-  DefMacro!("\\Citeauthor", "\\citeauthor");
+  // (natbib.sty:731-734 is its own code: `\renewcommand\citeauthor{\Citeauthor}` ends, 1712.03853, 1510.06955, 2006.11159)
+  DefMacro!("\\Citeauthor", "\\lx@natbib@citeauthor");
 
   //======================================================================
   // 2.6 Citation Aliasing

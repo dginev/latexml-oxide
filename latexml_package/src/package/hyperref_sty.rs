@@ -13,6 +13,7 @@ use latexml_core::{
   document::{Document, can_contain_qsym, get_node_qname},
 };
 use latexml_engine::{
+  hyper_url::normalise_hyper_url,
   latex_constructs::{
     BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, external_label_field,
     external_label_tex, external_ref_properties_with,
@@ -302,14 +303,13 @@ LoadDefinitions!({
   // {\hyper@normalise\fnurl@}` → `\footnote{\url@{#1}}`; btxdockit `\href`):
   // hyperref.sty:4604 `\hyper@normalise` makes `#`/`%`/`~`/`_`/`&`/`$`
   // catcode-neutral before reading the URL group, then :4648 hands
-  // `\X{url}` on — LaTeXML's `Semiverbatim` reader IS that neutralised read,
-  // so `\hyper@normalise\X{url}` = `\X{url}`; :4802 `\url@#1` =
+  // `\X{url}` on — the `HyperSemiverbatim` reader is that read; :4802 `\url@#1` =
   // `\hyper@linkurl{\Hurl{#1}}{#1}`; hpdftex.def:407 `\hyper@linkurl{content}
   // {target}` = the hyperlink (`<ltx:ref href>`); :4798 `\Hurl` typesets the
   // URL text (url.sty:81 `\Url`). Perl's hyperref.sty.ltxml omits the chain
   // (its `\url` uses its own reader): biblatex, biblatex-trad. Guard:
   // `perfect_kernel_batch54::hyperref_normalise_chain_links_urls`.
-  DefMacro!("\\hyper@normalise Token Semiverbatim", "#1{#2}");
+  DefMacro!("\\hyper@normalise Token HyperSemiverbatim", "#1{#2}");
   DefMacro!("\\url@ Semiverbatim", "\\hyper@linkurl{\\Hurl{#1}}{#1}");
   DefConstructor!("\\hyper@linkurl {} Semiverbatim",
   "<ltx:ref href='#href' class='ltx_url'>#1</ltx:ref>",
@@ -377,9 +377,10 @@ LoadDefinitions!({
   // every counter (`define_hyper_counter_name`, latexml_core counter/dialect.rs), so
   // hyperref.sty:6607's `\providecommand` list for an older format is skipped here as there.
 
-  // \nolinkurl{url} — Perl L197-199: enterHorizontal=>1
+  // \nolinkurl{url} — Perl L197-199: enterHorizontal=>1. The address through `\hyper@normalise` (hyperref.sty:4799), so a
+  // `%` is a character (2105.09302).
   DefConstructor!(
-    "\\nolinkurl Semiverbatim",
+    "\\nolinkurl HyperSemiverbatim",
     "<ltx:ref href='#1' class='ltx_nolink' >#1</ltx:ref>",
     enter_horizontal => true
   );
@@ -483,7 +484,7 @@ LoadDefinitions!({
 
   // \hyperimage{imageurl}{text} — Perl L205-207: enterHorizontal=>1
   DefConstructor!(
-    "\\hyperimage Semiverbatim {}",
+    "\\hyperimage HyperSemiverbatim {}",
     "<ltx:graphic graphic='#1' description='#2'/>",
     enter_horizontal => true
   );
@@ -2255,60 +2256,18 @@ pub fn define_hyper_urls(href: bool, url: bool) -> Result<()> {
     let Some(open) = read_token_required(&cmd.to_string())? else {
       return Ok(Tokens::new(vec![T_CS!("\\endgroup")]));
     };
+    // Read as `\href` reads its address (`normalise_hyper_url`). A character a shorthand package made active is other
+    // here (`begin_semiverbatim`): quotes.sty's `"` (1910.09629, `\url{"http://…"}`), French babel's `:`.
     begin_semiverbatim(Some(&['%']));
-    let_i(&T_ACTIVE!('~'), &T_OTHER!("~"), None); // Needs special protection?
-    // URLs are verbatim: any character a shorthand package made ACTIVE must
-    // appear literally, not expand. We read the arg with partial expansion
-    // ("expand as we go", below) to allow `\macro`s in URLs, but that also
-    // expands active chars — and an active char whose meaning is a `\newif`
-    // conditional (e.g. `"` made active by bosisio quotes.sty →
-    // `\@VIRGOLETTE` = `\if@virgolette…\else…\fi`) leaks its `\fi` through
-    // `read_balanced`, so the conditional "falls off end". Neutralise the
-    // common shorthand-active chars to OTHER (same `\let`-to-literal trick as
-    // `~` above). `:` is doubly important — French babel makes it active and
-    // it is ubiquitous in `http://…` URLs. Witness 1910.09629 (revtex4 →
-    // hyperref `\url`, quotes.sty active `"`, `.bbl` `\url{"http://…"}`).
-    for ch in ['"', ':', ';', '!', '?', '\'', '`'] {
-      if lookup_catcode(ch) == Some(Catcode::ACTIVE) {
-        assign_catcode(ch, Catcode::OTHER, Some(Scope::Local));
-      }
-    }
-    // url.sty's defined escapes expand to their character DURING the read (its
-    // first pass, `\edef`), so `\%`/`\_`/… resolve here rather than by later
-    // digestion. This mirrors the `HyperVerbatim` parameter type
-    // (base_parameter_types.rs) so `\url` and `\href` agree, and it leaves ONLY
-    // genuinely-leftover control sequences (e.g. `\def`) as CS tokens, which the
-    // filter below stringifies.
-    DefMacro!(T_CS!("\\%"),              None, T_OTHER!("%"), scope => Some(Scope::Local));
-    DefMacro!(T_CS!("\\#"),              None, T_OTHER!("#"), scope => Some(Scope::Local));
-    DefMacro!(T_CS!("\\&"),              None, T_OTHER!("&"), scope => Some(Scope::Local));
-    DefMacro!(T_CS!("\\textunderscore"), None, T_OTHER!("_"), scope => Some(Scope::Local));
-    let_i(&T_CS!("\\_"), &T_CS!("\\textunderscore"), None);
-    DefMacro!(T_CS!("\\hyper@tilde"),    None, T_OTHER!("~"), scope => Some(Scope::Local));
-    let_i(&T_CS!("\\~"), &T_CS!("\\hyper@tilde"), None);
-    let_i(&T_CS!("\\textasciitilde"), &T_CS!("\\hyper@tilde"), None);
-    DefMacro!(T_CS!("\\^"), None, T_OTHER!("^"), scope => Some(Scope::Local));
-    let_i(&T_CS!("\\textasciicircum"), &T_CS!("\\^"), None);
-    let_i(&T_CS!("\\\\"), &T_CS!("\\@backslashchar"), None);
-    DefMacro!(T_CS!("\\textbackslash"), None, T_OTHER!("\\"), scope => Some(Scope::Local));
-    url_string_messages()?;
-    url_safe_actives()?;
-    let (open,close,url) = if open.get_catcode() == Catcode::BEGIN {
-      ( T_OTHER!("{"), T_OTHER!("}"),
-        read_balanced(ExpansionLevel::Partial,false,false)?.unwrap_or_default()) // Expand as we go!
+    let raw = if open.get_catcode() == Catcode::BEGIN {
+      read_balanced(ExpansionLevel::Off, false, false)?
     } else {
-      ( T_OTHER!("{"), T_OTHER!("}"),
-        Tokens!(open.as_other()) )
+      Tokens!(open)
     };
     end_semiverbatim()?;
-    let toks : Vec<Token> = url.unlist().into_iter()
+    let (open, close) = (T_OTHER!("{"), T_OTHER!("}"));
+    let toks : Vec<Token> = normalise_hyper_url(raw)?.unlist().into_iter()
       .filter(|t| t.get_catcode() != Catcode::SPACE)
-      // url.sty `\meaning`-stringifies leftover control sequences: recatcode any
-      // surviving CS (e.g. `\def`) to `other` so it is LITERAL href text, not
-      // digested/executed (#723). The escapes above already resolved during the
-      // read. (Perl "let CS's through!" to digestion — the divergence we surpass.) A robust command's `\protect` is
-      // dropped (OD #1112).
-      .filter(|t| *t != T_CS!("\\protect"))
       .map(|t| t.as_other())
       .collect();
     let mut url_wrapped = vec![T_CS!("\\UrlFont"), T_CS!("\\UrlLeft")];
@@ -2786,7 +2745,8 @@ pub fn define_hyper_links() -> Result<()> {
     let label = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     Ok(stored_map!("label" => clean_label(&label, None).into_owned()))
   });
-  // Perl L217-222: 4 argument form \hyperref{url}{category}{name}{text}.
+  // Perl L217-222: 4 argument form \hyperref{url}{category}{name}{text}, the address through `\hyper@normalise`
+  // (:4824; 2611.00732's `%`), the category and the name ordinary arguments (2402.10276, 2512.23213).
   // hyperref.sty:4825-4832 reads only the first three (`\@@hyperref#1#2#3`)
   // and hands the text to `\hyper@@link{#1}{<anchor>}` as ordinary material,
   // so it is `{}` here: Perl's fourth `Semiverbatim` expanded the text fully
@@ -2798,7 +2758,7 @@ pub fn define_hyper_links() -> Result<()> {
   // the URL: `ComposeURL(BASE_URL, $_[1], …)`); the earlier Rust port left it
   // out (`#X.`). KNOWN_PERL_ERRORS
   // #284. Guard: `sweep125_roots::hyperref_four_argument_text_is_material`.
-  DefConstructor!("\\hyperref@@iv Semiverbatim Semiverbatim Semiverbatim {}",
+  DefConstructor!("\\hyperref@@iv HyperSemiverbatim Semiverbatim Semiverbatim {}",
   "<ltx:ref href='#href'>#4</ltx:ref>",
   bounded => true, enter_horizontal => true, sizer => "#4",
   properties => sub[args] {

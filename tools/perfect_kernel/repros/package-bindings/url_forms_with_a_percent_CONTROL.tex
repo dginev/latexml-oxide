@@ -1,0 +1,17 @@
+% witness: 2105.09302 (HYPERREFPCT; the forms that work)
+% oracle:  pdflatex 0 `!`: "A http://a.b/x%23y B text C." with the note "D http://a.b/x%23y E text F."
+% engines: rust MAIN1453 and perl as TeX
+% expect:  0 errors; the four links, and the four-argument `\hyperref` with `~`, `_`, `\%`
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `A <ref class="ltx_url" font="typewriter" href="http://a.b/x%23y">http://a.b/x%23y</ref> B <ref class="ltx_href" href="http://a.b/x%23y_z">text</ref> C.`
+% row:     has `D <ref class="ltx_nolink" href="http://a.b/x%23y">http://a.b/x%23y</ref> E <ref class="ltx_href" href="http://a.b/x%23y">text</ref> F.`
+% row:     has `G <ref href="https://a.b/x~y_z%23#cat.nm">text</ref> H.`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+A \url{http://a.b/x%23y} B \href{http://a.b/x%23y_z}{text} C.\footnote{D \nolinkurl{http://a.b/x\%23y} E
+\href{http://a.b/x\%23y}{text} F.}
+
+G \hyperref{https://a.b/x~y_z\%23}{cat}{nm}{text} H.
+\end{document}

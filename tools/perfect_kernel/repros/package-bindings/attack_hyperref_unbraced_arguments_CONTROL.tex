@@ -1,0 +1,19 @@
+% `\hyperref{url}{category}{name}{text}`: only the URL is read verbatim; the others are ordinary arguments, braced or not.
+% shape of: 2402.10276 (69 `\hyperref{url} \bibinfo{title}{…}`), 2512.23213 (`Table~\hyperref{table: …}.` and a new line), hep-th9906200
+% oracle:  pdflatex 0 `!`: "In Table n the following. A Onset of X. B sec. 2." (hyperref.sty:4824-4828)
+% engines: rust MAIN1502 the same; a `HyperVerbatim` second or third argument would skip on to the next brace
+% expect:  as today
+% status:  GREEN (MAIN1502)
+% row:     errors 0
+% row:     has `In Table <ref href="table: links#X..I">n</ref> the following.`
+% row:     has `A <ref href="https://a.b/c_d#title">Onset of <text font="bold">X</text></ref>.`
+% row:     has `B <ref href="#section.2">sec. 2</ref>.`
+\documentclass{article}
+\usepackage{hyperref}
+\newcommand{\bibinfo}[2]{#2}
+\begin{document}
+In Table \hyperref{table: links}.
+In the following. A \hyperref{https://a.b/c_d}
+\bibinfo{title}{Onset of \textbf{X}}.
+B \hyperref{}{section}{\ifnum1=1 2\fi}{sec. 2}.
+\end{document}

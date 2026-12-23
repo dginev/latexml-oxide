@@ -1,0 +1,21 @@
+% A URL broken by `%` and a line end inside its braces (BibTeX's 79-column wrap in a .bbl): both are dropped.
+% shape of: 1102.4021, 0704.3271, 1210.2459, 1305.0854, 1603.01766 (.bbl), 1503.04910, 0910.0487 (`\href`)
+% oracle:  pdflatex 0 `!`: "http://a.b/august-2011", "text", "http://a.b/ac"; PDF /URI (http://a.b/august-2011), (http://a.b/x%20z)
+%          (hyperref.sty:4647-4659 `\Hy@RemovePercentCr`)
+% engines: rust MAIN1502 0 errors: `\url` gives augu%st-2011, `\href` gives `%&#10;z`; `\nolinkurl` is right (`%` is still a comment there)
+% expect:  whole addresses; HYPERREFPCT must not give `\nolinkurl` the fault of `\url`'s reader
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `A <ref class="ltx_url" font="typewriter" href="http://a.b/august-2011">http://a.b/august-2011</ref>.`
+% row:     has `B <ref class="ltx_href" href="http://a.b/x%20z">text</ref>.`
+% row:     has `href="http://a.b/ac">http://a.b/ac</ref>.`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+A \url{http://a.b/augu%
+st-2011}.
+B \href{http://a.b/x%20%
+z}{text}.
+C \nolinkurl{http://a.b/a%
+c}.
+\end{document}

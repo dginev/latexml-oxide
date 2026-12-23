@@ -2,7 +2,7 @@
 //!
 //! Core TeX Implementation for LaTeXML
 
-use crate::prelude::*;
+use crate::{hyper_url::normalise_hyper_url, prelude::*};
 
 /// The group a style parameter (`DisplayStyle` … `InFractionStyle`) opens to digest its argument carries a group code
 /// (K9, `lx@group@code` = the command whose argument it is): its closer is the parameter's own, never a `}` from the
@@ -1053,6 +1053,20 @@ LoadDefinitions!({
     },
     semiverbatim => Some(vec!['%']));
 
+  // Rust-only: a Semiverbatim read as hyperref's `\hyper@normalise` reads an address ([`normalise_hyper_url`]), braced
+  // or one token, and digested as a Semiverbatim is (`HyperVerbatim` skips to the next brace and digests in typewriter).
+  DefParameterType!(HyperSemiverbatim,
+    sub[_inner, _extra] {
+      normalise_hyper_url(read_required_arg(ExpansionLevel::Off, "HyperSemiverbatim")?)
+    },
+    reversion => sub[arg, _inner, _extra] {
+      let mut read_tokens: Vec<Token> = vec![T_BEGIN!()];
+      read_tokens.extend(arg.iter().map(|t| t.revert()));
+      read_tokens.push(T_END!());
+      Ok(Tokens::new(read_tokens))
+    },
+    semiverbatim => Some(vec!['%']));
+
   // Rust-only: a Semiverbatim whose argument is not expanded before it is digested (Parameter.pm:124-132's pre-expansion
   // left out, `Parameter::digest`): its tokens neutralized as read and digested in order, as a class's own macro reads its
   // `#1`. For the frontmatter rehearsal's reading of a class's own e-mail command (`\lx@fm@obs@email@own`): sig-alternate.cls:462
@@ -1250,42 +1264,10 @@ LoadDefinitions!({
   // Read Verbatim, but allows expanding command sequences
   DefParameterType!(HyperVerbatim, sub[_inner, _extra] {
       read_until(&Tokens!(T_BEGIN!()))?;
-    begin_semiverbatim(Some(&['%']));
-      DefMacro!(T_CS!("\\%"),              None, T_OTHER!("%"), scope => Some(Scope::Local));
-      DefMacro!(T_CS!("\\#"),              None, T_OTHER!("#"), scope => Some(Scope::Local));
-      DefMacro!(T_CS!("\\&"),              None, T_OTHER!("&"), scope => Some(Scope::Local));
-      DefMacro!(T_CS!("\\textunderscore"), None, T_OTHER!("_"), scope => Some(Scope::Local));
-      let_i(&T_CS!("\\_"), &T_CS!("\\textunderscore"), None);
-      DefMacro!(T_CS!("\\hyper@tilde"), None, T_OTHER!("~"), scope => Some(Scope::Local));
-      // hyperref.sty:4622 `\let~\hyper@tilde`: an active `~` read before the reader (a URL in a `\footnote`) is a
-      // tilde, not `\nobreakspace` or babel's shorthand (2605.13298; KNOWN_PERL_ERRORS #1306).
-      let_i(&T_ACTIVE!('~'), &T_CS!("\\hyper@tilde"), None);
-      let_i(&T_CS!("\\~"), &T_CS!("\\hyper@tilde"), None);
-      let_i(&T_CS!("\\textasciitilde"), &T_CS!("\\hyper@tilde"), None);
-      DefMacro!(T_CS!("\\^"), None, T_OTHER!("^"), scope => Some(Scope::Local));
-      let_i(&T_CS!("\\textasciicircum"), &T_CS!("\\^"), None);
-      let_i(&T_CS!("\\\\"), &T_CS!("\\@backslashchar"), None);
-      DefMacro!(T_CS!("\\textbackslash"), None, T_OTHER!("\\"), scope => Some(Scope::Local));
-      url_string_messages()?;
-      url_safe_actives()?;
-      // Having prepared, read in the argument, expanding as we go
-      let arg = read_balanced(ExpansionLevel::Partial,false,false)?;
+      begin_semiverbatim(Some(&['%']));
+      let arg = read_balanced(ExpansionLevel::Off, false, false)?;
       end_semiverbatim()?;
-      // url.sty stringifies the URL via `\meaning`: with the escapes above
-      // already expanded during the read, any LEFTOVER control sequence (a
-      // non-expandable primitive such as `\def`) must become literal characters,
-      // NOT be handed to digestion — digesting `\def` executes it, consumes the
-      // following tokens and truncates the URL (#723, reporter xworld21).
-      // Recatcode surviving CS tokens to `other`, and active characters with an unexpandable meaning (babel-german's
-      // `"` dispatcher, babel_support_sty.rs), which the URL string prints as their character, as `\url`'s reader does;
-      // everything else is untouched. A robust command's `\protect` is dropped (OD #1112).
-      use latexml_core::token::Catcode::{ACTIVE, CS};
-      Tokens::new(
-        arg.unlist().into_iter()
-          .filter(|t| *t != T_CS!("\\protect"))
-          .map(|t| if matches!(t.get_catcode(), CS | ACTIVE) { t.as_other() } else { t })
-          .collect(),
-      )
+      normalise_hyper_url(arg)?
     },
     before_digest => {
       bgroup();

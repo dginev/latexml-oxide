@@ -241,6 +241,24 @@ LoadDefinitions!({
   // is still loaded, as the class does.
   RawTeX!(r"\if@pdflatex\else\RequirePackage[hyphenbreaks]{breakurl}\fi");
 
+  // The numbers of the list levels (:1036-1039 of 2212.06022's copy): the labels are every copy's, the referred-to numbers
+  // the paper's copy's (`1a` since late 2022, 2302.00316; `11a` before, 2103.04081). Article's label holds the number, so
+  // `\renewcommand{\theenumii}{\labelenumii}` never ended (1912.12759).
+  RawTeX!(
+    r"\def\labelenumii{(\alph{enumii})}\def\labelenumiii{(\roman{enumiii})}\def\labelenumiv{(\Alph{enumiv})}"
+  );
+  for (number, own) in [
+    ("\\theenumii", r"\alph{enumii}"),
+    ("\\theenumiii", r"\roman{enumiii}"),
+    ("\\theenumiv", r"\Alph{enumiv}"),
+  ] {
+    let body = class_text
+      .as_deref()
+      .and_then(|text| class_code_argument(text, &s!("\\def{number}")))
+      .unwrap_or_else(|| own.to_string());
+    RawTeX!(&s!("\\def{number}{{{body}}}"));
+  }
+
   // sn-jnl frontmatter — gobble layout-only / preserve author text.
   DefMacro!("\\bmhead{}", "\\subsubsection*{#1}");
   // sn-jnl.cls:877-878: numbered or unnumbered sections from here on (2609.05015).

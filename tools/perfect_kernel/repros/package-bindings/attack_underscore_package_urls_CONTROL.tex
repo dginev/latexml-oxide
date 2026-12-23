@@ -1,0 +1,14 @@
+% underscore.sty makes `_` active too: addresses in a note, and the `_` in the link's text.
+% shape of: 2010.14697 (GB4EURL), with the other package that makes `_` active
+% oracle:  pdflatex 0 `!`: the note "C http://a.b/p_q. D r_s. E v w."
+% engines: rust MAIN1502 the same addresses
+% expect:  as today; the new `\let_\textunderscore` stays inside the reader's group
+% status:  GREEN (MAIN1502)
+% row:     errors 0
+% row:     has `C <ref class="ltx_url" font="typewriter" href="http://a.b/p_q">http://a.b/p_q</ref>. D <ref class="ltx_nolink" href="r_s">r_s</ref>. E <ref class="ltx_href" href="http://a.b/t_u">v_w</ref>.</note>`
+\documentclass{article}
+\usepackage[strings]{underscore}
+\usepackage{hyperref}
+\begin{document}
+A.\footnote{C \url{http://a.b/p_q}. D \nolinkurl{r_s}. E \href{http://a.b/t_u}{v_w}.}
+\end{document}

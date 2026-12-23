@@ -22481,7 +22481,7 @@ a\footnote{See \href{http://x.org/~y}{site}.}
 
 pdflatex URI `http://x.org/~y`; Perl href `http://x.org/ y` (Rust REGFIXN2 `http://x.org/\unhbox\voidb@x\protect\penalty
 \@M\ y`, then Fatal:Timeout:PushbackLimit until REGFIXV). Fixed in Rust: `HyperVerbatim` lets the active `~` to
-`\hyper@tilde` (base_parameter_types.rs; `\url`'s reader already lets it to an other `~`). Witnesses 2605.13298,
+`\hyper@tilde` (hyper_url.rs, one reader with `\url`'s). Witnesses 2605.13298,
 2605.19761, 2605.28243, 2605.29955. Repro package-bindings/hyperref_href_babel_tilde_in_footnote; guard
 `perfect_kernel_batchregfixv::href_tilde_in_a_footnote_under_babel`.
 

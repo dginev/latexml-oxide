@@ -13,6 +13,11 @@ LoadDefinitions!({
   // Read in the LaTeX definitions
   InputDefinitions!("algorithmic", noltxml => true, extension => Some(Cow::Borrowed("sty")));
 
+  // A copy that loads algpseudocode or algcompatible (the ICML kit's, 2402.12704) leaves algorithmicx's environment, bare
+  // or wrapped, which its binding has set up: a second save under the same name calls itself, an endless loop.
+  if lookup_definition(&T_CS!("\\lx@setup@algorithmicx"))?.is_some() {
+    return Ok(());
+  }
   Let!("\\lx@orig@algorithmic", "\\algorithmic");
   DefMacro!("\\algorithmic", "\\lx@setup@algorithmic\\lx@orig@algorithmic");
 

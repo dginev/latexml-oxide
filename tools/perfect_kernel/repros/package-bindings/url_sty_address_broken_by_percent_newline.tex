@@ -1,0 +1,19 @@
+% url.sty alone drops a `%` that ends a line inside an address (url.sty:248 `\Url@percent`), in the braced and the delimited form.
+% witness: 1102.4021, 1305.0854 (BibTeX's line wrap in a .bbl; HYPERREFPCT, the package without hyperref)
+% oracle:  pdflatex 0 `!`: "A http://a.b/august-2011. B xy. C ab. D a%b."
+% engines: rust MAIN1516 0 errors, `augu%st-2011`, `x%y`, `a%b`; perl the same (read, not run: url.sty.ltxml:50-62)
+% expect:  whole addresses; a `%` inside a line stays
+% status:  RED (MAIN1516) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `A <ref class="ltx_nolink ltx_url" font="typewriter" href="http://a.b/august-2011">http://a.b/august-2011</ref>.`
+% row:     has `font="typewriter" href="xy">xy</ref>. C`
+% row:     has `font="typewriter" href="ab">ab</ref>. D`
+% row:     has `font="typewriter" href="a%b">a%b</ref>.`
+\documentclass{article}
+\usepackage{url}
+\begin{document}
+A \url{http://a.b/augu%
+  st-2011}. B \path{x%
+y}. C \url|a%
+b|. D \url{a% b}.
+\end{document}

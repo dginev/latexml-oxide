@@ -1,0 +1,15 @@
+% witness: 2304.03068 (XHLINE; sibling without a loop: `\hline` redefined as two rules)
+% oracle:  pdflatex 0 `!`: one rule above and one below a (the PDF holds 2 rules)
+% engines: rust MAIN1453 0 errors, `border="bb tt"`: two rules each; perl 2 errors
+% expect:  0 errors; `\Xhline` is one rule whatever `\hline` is
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<td align="left" border="b t">a</td>`
+% row:     lacks `border="bb tt"`
+\documentclass{article}
+\usepackage{makecell}
+\let\oldhline\hline
+\renewcommand{\hline}{\oldhline\oldhline}
+\begin{document}
+\begin{tabular}{l}\Xhline{1pt} a\\ \Xhline{1pt}\end{tabular}
+\end{document}

@@ -154,6 +154,7 @@ macro_rules! parameter_rust_type {
   (SanitizedVerbatim) => {Tokens};
   (Verbatim) => {Tokens};
   (HyperVerbatim) => {Tokens};
+  (HyperSemiverbatim) => {Tokens};
   (Digested) => {Tokens};
   (DigestedBody) => {Tokens};
   (DigestUntil) => {Tokens};

@@ -1,0 +1,25 @@
+% witness: 2402.12704 (SAVEONCE; sibling: a copy that loads algcompatible)
+% oracle:  pdflatex 0 `!`: "while not converged do", "A", "end while"
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no XML; perl 0 errors
+% expect:  0 errors; the listing algcompatible alone gives
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<text font="bold">while</text> not converged <text font="bold">do</text> </listingline>`
+% row:     has `</tags> A </listingline>`
+% row:     count 3 `<listingline `
+\begin{filecontents*}[overwrite]{algorithmic.sty}
+\ProvidesPackage{algorithmic}
+\RequirePackage{algcompatible}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithm}
+\begin{algorithmic}
+\WHILE{not converged}
+\STATE A
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+\end{document}

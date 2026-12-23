@@ -1,0 +1,30 @@
+% The sn-jnl.cls of late 2022 on has `\theenumii{\alph{enumii}}`: `\ref` is 1a, not 11a. The paper's own copy decides.
+% shape of: 2212.06022, 2302.00316, 2302.10473, 2306.06970, 2311.06366 (104 of 151 shipped copies sampled; the older form 47)
+% oracle:  pdflatex 0 `!`: labels 1., (a), (i), (A); "see 1a and 1(a)i."
+% engines: rust MAIN1502 0 errors: refnum 1a and 1(a)i right, labels "i." and "A." wrong
+% expect:  the class's labels; the references as today
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<tag>(a)</tag> <tag role="autoref">item 1a</tag> <tag role="refnum">1a</tag>`
+% row:     has `<tag>(i)</tag> <tag role="autoref">item 1(a)i</tag> <tag role="refnum">1(a)i</tag>`
+% row:     has `<tag>(A)</tag>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\ProvidesClass{sn-jnl}
+\LoadClass{article}
+\def\labelenumii{(\alph{enumii})}\def\theenumii{\alph{enumii}}
+\def\labelenumiii{(\roman{enumiii})}\def\theenumiii{\roman{enumiii}}
+\def\labelenumiv{(\Alph{enumiv})}\def\theenumiv{\Alph{enumiv}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\begin{enumerate}
+\item A
+\begin{enumerate}
+\item B \label{s2}
+\begin{enumerate}
+\item C \label{s3}
+\begin{enumerate}
+\item D
+\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+see \ref{s2} and \ref{s3}.
+\end{document}

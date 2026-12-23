@@ -5,6 +5,8 @@
 //! `\href@Urllike`, 1902.08702). Perl defines it not (KNOWN_PERL_ERRORS #752). Guard
 //! `perfect_kernel_batch68b::url_format_string_and_tilde`; hyperref's half of the entry is in `hyperref_sty.rs`.
 //! (OD #608)
+use latexml_engine::hyper_url::without_percent_line_ends;
+
 use crate::prelude::*;
 
 pub static LEADING_BACKSLASH_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\\").unwrap());
@@ -143,7 +145,9 @@ LoadDefinitions!({
       url
     };
     end_semiverbatim()?;
-    let toks : Vec<Token> = url.unlist().into_iter().filter(|t| t.get_catcode() != Catcode::SPACE)
+    // (url.sty:248 `\Url@percent`: a `%` that ends a line is none of the address: 1102.4021, 1305.0854)
+    let toks : Vec<Token> = without_percent_line_ends(url.unlist()).into_iter()
+      .filter(|t| t.get_catcode() != Catcode::SPACE)
       .map(|t| t.as_other()).collect();
 
     let mut url_wrapped = vec![T_CS!("\\UrlFont"), T_CS!("\\UrlLeft")];
