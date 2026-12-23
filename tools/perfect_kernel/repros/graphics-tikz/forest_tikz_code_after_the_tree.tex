@@ -1,0 +1,19 @@
+% mechanism: what follows the last bracket is TikZ code of the same picture, with the nodes' names (forest.sty:7643-7690).
+% witness: 1709.05725, 2012.09112, 2503.13751
+% oracle:  pdflatex 0 `!`: AAA BBB CCC Refined order
+% engines: rust until MAIN1511: 0 E, "Refined" and "order" lost
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 0
+% row:     has `>Refined<`
+% row:     has `>order<`
+% row:     has `>CCC<`
+\documentclass{article}
+\usepackage{forest}
+\usetikzlibrary{positioning}
+\begin{document}
+\begin{forest} [AAA,name=a [BBB,name=b][CCC]]
+\node[right=5mm of a] {Refined};
+\draw[->] (a) to[out=180,in=180] node[midway,left] {order} (b);
+\end{forest}
+\end{document}

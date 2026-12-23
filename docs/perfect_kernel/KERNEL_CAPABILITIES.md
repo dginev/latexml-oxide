@@ -83,7 +83,7 @@ pdfmanagement, polyglossia and circuitikz already do by hand.
 
 **Design as landed (56l):** [`archive/KERNEL_CAPABILITIES_LANDED_2026-10-02.md`](archive/KERNEL_CAPABILITIES_LANDED_2026-10-02.md) (the 2026-09-05 source-survey design).
 
-**Landing.** (1) LANDED 56l, (2) LANDED 56n. (3) Audit the bindings that `Replace` a package whose internals raw code reaches for (hyperref, siunitx, geometry, fontspec, chemformula, forest) and convert to `Overlay` one at a time, witnesses re-run. Guards: a repro per declarator over a pool name from a class (ltx-talk shape) and over a binding name from a raw package (lua-ul shape).
+**Landing.** (1) LANDED 56l, (2) LANDED 56n. (3) Audit the bindings that `Replace` a package whose internals raw code reaches for (hyperref, siunitx, geometry, fontspec, chemformula; forest runs its own file since FOREST) and convert to `Overlay` one at a time, witnesses re-run. Guards: a repro per declarator over a pool name from a class (ltx-talk shape) and over a binding name from a raw package (lua-ul shape).
 
 **Risk.** LOW for (1)–(2); MED per binding in (3) (overlay exposes the real
 package's internals to our constructors — the tcolorbox listing family was

@@ -1,5 +1,5 @@
-% mechanism: forest.sty:55-61 loads pgfopts, etoolbox, elocalloc, environ, xparse and inlinedef; our binding (forest_sty.rs:1256-1262) loads only
-%   tikz and etoolbox, so a paper that takes `\NewEnviron` from it has no such command.
+% mechanism: forest.sty:55-61 loads pgfopts, etoolbox, elocalloc, environ, xparse and inlinedef, so a paper may take
+%   `\NewEnviron` from it (a binding that stood in for the package loaded only tikz and etoolbox).
 % witness: 2610.20317 (`\NewEnviron{mosaic}`: 29 errors and no end; 0 errors with \usepackage{environ} added)
 % oracle:  pdflatex 0 `!`: "word word", then "3"
 % engines: rust MAIN1453 4 errors, `\NewEnviron`, `\BODY`, the environment and `\locbox` undefined; perl has no forest binding (raw forest.sty)

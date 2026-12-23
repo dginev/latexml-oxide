@@ -122,9 +122,8 @@ X\csname foo\relax bar\endcsname Y
   assert!(xml.contains("Y"), "{xml}");
 }
 
-/// The forest binding replaces the raw forest.sty, whose :1
-/// `\ProvidesPackage{forest}` is what `\@ifpackageloaded{forest}` in
-/// dependants keys on (forest-doc preamble, neoschool.cls).
+/// `\@ifpackageloaded{forest}`, which dependants key on (forest-doc
+/// preamble, neoschool.cls), holds after the binding's load.
 #[test]
 fn forest_binding_registers_as_loaded() {
   let (stderr, xml) = convert(
@@ -655,32 +654,6 @@ Syntax: \meta{true,false}
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(xml.contains("true,false"), "{xml}");
   assert!(!xml.contains("tcolorbox]"), "label leaked as text: {xml}");
-}
-
-/// forest.sty:8506 `\NewDocumentEnvironment{forest}{D(){}}` also defines
-/// the bare `\forest … \endforest` pair, and :1413 `\bracketset`;
-/// neoschool.cls:8567-8581 builds `neotree` on the bare form and calls
-/// `\bracketset{action character=@}` at load. The stub knew only
-/// `\begin{forest}`, so the tree body (`w=\frac{1}{3}`) leaked into text
-/// as XMApp errors. Witness: neoschool (4 errors). The stub's own
-/// one-per-kind report is the single expected error.
-#[test]
-fn forest_bare_cs_form_discards_body() {
-  let tex = r"\documentclass{article}
-\usepackage{forest}
-\bracketset{action character=@}
-\begin{document}
-A\forest [root [w=\frac{1}{3}] [b]]\endforest B
-\end{document}
-";
-  let (stderr, xml) = convert(tex, false);
-  // The stub diagnostic is a Warn since batch 56k (`forest_stub_is_a_warning`).
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(stderr.contains("stub binding"), "{stderr}");
-  assert!(!stderr.contains("undefined:\\forest "), "{stderr}");
-  assert!(!stderr.contains("bracketset"), "{stderr}");
-  assert!(!xml.contains("XMApp"), "tree body leaked: {xml}");
-  assert!(xml.contains("A") && xml.contains("B"), "{xml}");
 }
 
 /// latex.ltx:14103-14107 `\@setfontsize` only `\let\@currsize#1` under

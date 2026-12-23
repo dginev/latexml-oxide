@@ -91,7 +91,6 @@ filter = """
   | binary(=120_midscale_streaming)
   | test(=removed_subtrees_leave_no_c_heap_residue)
   | test(=perfect_kernel_batch56::inline_pictures_in_paragraphs_stay_memory_bounded)
-  | test(=forest_chemnum::forest_replay_stops_when_the_budget_is_spent)
 """
 priority = 70
 

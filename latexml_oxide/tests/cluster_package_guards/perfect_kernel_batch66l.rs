@@ -40,24 +40,6 @@ fn marginnote_formula_called_from_math() {
   assert!(xml.contains("AFTERWORDS survive."), "{xml}");
 }
 
-/// forest's `math content` sets each node's content through `\ensuremath` (forest.sty:3944-3946; 2305.14297).
-#[test]
-fn forest_math_content() {
-  let (log, xml) = convert_counted(include_str!(
-    "../../../tools/perfect_kernel/repros/graphics-tikz/forest_math_content.tex"
-  ));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert!(
-    xml.contains(r#"<text class="ltx_forest_node_content" xml:id="p1.1.1.1.1.1"><Math mode="inline" tex="x^{[\mu]}""#),
-    "{xml}"
-  );
-  assert!(
-    xml.contains(r#"<Math mode="inline" tex="y_{[\nu]}""#),
-    "{xml}"
-  );
-  assert!(xml.contains("AFTERWORDS survive."), "{xml}");
-}
-
 /// What OmniBus requires as a guess (inst_support's `\inst`) yields to the document's own `\newcommand`, as OmniBus's
 /// own definitions do (2603.21740, cas-sc).
 #[test]

@@ -6808,7 +6808,7 @@ Perl fails identically at the character-code level but never runs raw
 stringstrings. **Rust** (`token.rs` `get_charcode`): a `Catcode::SPACE` token
 reports 32 whatever its text; the text stays `"\n"` (Perl's data model, the
 `tex=` reversion). Callers of `get_charcode`: `\if` (tex_logic.rs), inputenc's and
-cjk's byte reads, the counter-style char read, forest's grammar-char test; the numeric
+cjk's byte reads, the counter-style char read; the numeric
 backtick read (`read_normal_integer`, gullet.rs) builds its code from the token text
 and received the same normalization. `\ifx` was already TeX-correct: `Token::eq`
 ignores the text of SPACE tokens. Guards `charcode_tests::end_of_line_space_has_character_code_32`,
@@ -7733,7 +7733,7 @@ pstricks_objects_read_macro_keys_colour_models_and_cells, pstricks_coordinate_mo
 hexgame_board_converts, pstricks_macro_colour_keys_in_tabularx_cells}`.
 
 ---
-### 302. → Bindings beyond Perl's tree: forest.sty, chemnum.sty (`forest_sty.rs`)
+### 302. → Bindings beyond Perl's tree: chemnum.sty (`chemnum_sty.rs`)
 
 ### 303. → #168 (The Unicode-engine profiles typeset in the TU encoding (Perl: no TU encoding, OT1 throughout))
 
@@ -23346,7 +23346,8 @@ comment, each body ending with its `(OD #N)`.
 | tufte-common.def (tufte-book, tufte-handout, copies) | `tufte_common_def.rs`, `margin_floats.rs` | the file is read raw, a paper's copy too; its sidenotes, marginnotes, caption offsets, margin floats and title fields join the kernel's | — |
 | versonotes.sty | `versonotes_sty.rs` | versonotes' notes are margin notes where they are written (Perl: lost) | #290 |
 | nlctuserguide.sty | `nlctuserguide_sty.rs` | nlctuserguide defines its glossary entries in the run (Perl: none defined) | #292 |
-| forest.sty, chemnum.sty | `forest_sty.rs`, `chemnum_sty.rs` | forest trees are nested inline lists with bounded key processing; chemnum's first use of a compound carries its id (Perl: no forest or chemnum binding) | #302 |
+| forest.sty | `forest_sty.rs` | the raw package, its option `external` switched off (no second TeX run): a tree is a TikZ picture (Perl: no binding) | — |
+| chemnum.sty | `chemnum_sty.rs` | the first use of a compound carries its id (Perl: no binding) | #302 |
 | splitidx.sty, showidx.sty | `splitidx_sty.rs`, `showidx_sty.rs` | `\sindex[<shortcut>]{…}` is a mark in that index and `\printindex[<shortcut>]` prints it; showidx's margin words stay index marks, seen only in a printed index (Perl with the raw packages: lost, or words in the text) | — |
 | changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow (Perl with the raw package: a one-item `<itemize>`) | #341 |
 | apacite.sty | `apacite_sty.rs` | apacite's reference-list layer runs verbatim, less three layout-only details | #342 |

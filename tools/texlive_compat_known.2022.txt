@@ -33,7 +33,6 @@ latexml::cluster_package_guards doc_changes_index::unbalanced_entry_is_discarded
 latexml::cluster_package_guards doc_changes_index::url_in_a_change_entry_stays_a_url  # the expected value is TeX Live 2025's: the index of doc.sty version 3
 latexml::cluster_package_guards dump_gate_init::a_dump_built_from_another_tree_is_not_used  # row DUMPTIMEOUT: two format builds finish before the timeout the test waits for
 latexml::cluster_package_guards error_boundary::perfect_kernel_error_boundary  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
-latexml::cluster_package_guards forest_chemnum::forest_linguistics_library_converts_clean  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
 latexml::cluster_package_guards greek_text::babel_keeps_text_commands_in_the_selected_encoding  # lualatex prints the prosgegrammeni as one letter; ours is two
 latexml::cluster_package_guards greek_text::declared_composite_on_a_punctuation_key  # the expected text is not in the same Unicode normal form
 latexml::cluster_package_guards greek_text::redeclared_text_command_is_rewrapped  # Greek accents of this year's textalpha are not composed
