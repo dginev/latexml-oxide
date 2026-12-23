@@ -1,0 +1,63 @@
+% listings.sty:1403-1408, :1890: each listing starts without the `linerange`, `firstline`, `lastline` and `name` an `\lstset` gave the document, before
+% its own options, its style or its environment's code; `firstnumber` stays.
+% oracle:  pdflatex 0 errors: "7 a" "8 b"; "2 //p" "3 c" "4 //q"; "7 d"; "in line"; "7 e"; "7 f"; "7 g" (`linerange` in the style), "7 h", "1 i"
+% expect:  those lines
+% status:  RED (LISTSHOWr0: the first and the inline listing print nothing) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<listingline `
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 8</tag> </tags><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 2</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 3</tag> </tags><text class="ltx_lst_identifier">c</text></listingline>`
+% row:     has `line 4</tag> </tags>//<text class="ltx_lst_identifier">q</text></listingline>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">d</text></listingline>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">e</text></listingline>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">f</text></listingline>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">g</text></listingline>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">h</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">i</text></listingline>`
+% row:     has `linecode`
+\begin{filecontents*}[overwrite]{presetlisting.txt}
+d
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangeprefix=//,linerange=p-q,numbers=left,firstnumber=7}
+\lstnewenvironment{E}{}{}
+\lstnewenvironment{F}{\lstset{firstline=2}}{}
+\lstdefinestyle{s}{linerange={1-1}}
+\begin{document}
+\begin{lstlisting}
+a
+b
+\end{lstlisting}
+\begin{lstlisting}[linerange=p-q,firstnumber=auto]
+x
+//p
+c
+//q
+\end{lstlisting}
+\lstset{firstline=2,lastline=2}
+\lstinputlisting{presetlisting.txt}
+\lstinline|linecode|
+\lstset{linerange={2-2}}
+\begin{E}
+e
+\end{E}
+\begin{F}
+x
+f
+\end{F}
+\begin{lstlisting}[style=s]
+g
+x
+\end{lstlisting}
+\lstset{firstnumber=auto,name=n}
+\begin{lstlisting}[firstnumber=7]
+h
+\end{lstlisting}
+\begin{lstlisting}
+i
+\end{lstlisting}
+\end{document}

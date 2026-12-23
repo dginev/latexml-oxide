@@ -4,8 +4,13 @@ use latexml_core::common::error::{emit_error, emit_warn};
 use crate::prelude::*;
 
 mod begin_line;
+mod colours;
 mod escapes;
+mod gobble;
+mod line_labels;
 mod line_numbers;
+mod named_ranges;
+mod short_inline;
 pub use begin_line::listing_options_follow;
 use escapes::{EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape};
 use line_numbers::Lines;
@@ -937,16 +942,16 @@ fn lst_class_name(class: &str, n: Option<i64>) -> String {
   }
 }
 
-/// Perl: lstPushValueLocally — like PushValue but local (not global).
-fn lst_push_value_locally(list: &str, values: Vec<Token>) {
-  let key = list;
-  let prev = match lookup_value(key) {
-    Some(Stored::Tokens(t)) => t.unlist(),
-    _ => vec![],
+/// Adds `value` to the set of tokens `list` holds, locally: a style's keys come again with every `\lstset{style=…}`.
+fn lst_add_value_locally(list: &str, value: Token) {
+  let mut values = match lookup_value(list) {
+    Some(Stored::Tokens(values)) => values.unlist(),
+    _ => Vec::new(),
   };
-  let mut combined = prev;
-  combined.extend(values);
-  assign_value(key, Stored::Tokens(Tokens::new(combined)), None);
+  if !values.contains(&value) {
+    values.push(value);
+    assign_value(list, Stored::Tokens(Tokens::new(values)), None);
+  }
 }
 
 /// Perl: lstSetClassStyle — define properties of a styling class.
@@ -1050,8 +1055,13 @@ fn lst_clear_class_words(class: &str, digit_suffix: bool) {
 
 /// Perl: lstAddClassWords — add words to a class.
 fn lst_add_class_words(class: &str, words: &Option<Tokens>, prefix: Option<&str>) {
-  let word_list = lst_split(words);
-  for mut word in word_list {
+  // Every word given a class, once each: a language's come again with each `language=` (`lst_clear_language`).
+  let mut list = with_value("LST_WORD_LIST", |v| match v {
+    Some(Stored::Strings(v)) => v.to_vec(),
+    _ => Vec::new(),
+  });
+  let listed = list.len();
+  for mut word in lst_split(words) {
     if let Some(pfx) = prefix {
       word = format!("{pfx}{word}");
     }
@@ -1059,15 +1069,14 @@ fn lst_add_class_words(class: &str, words: &Option<Tokens>, prefix: Option<&str>
     // Only set if not already in a class
     if with_value(&key, |v| v.is_none()) {
       assign_value(&key, Stored::String(pin(class)), None);
-      // Track the word in the word list for case-insensitive duplication
-      let list_key = "LST_WORD_LIST";
-      let mut list = with_value(list_key, |v| match v {
-        Some(Stored::Strings(v)) => v.to_vec(),
-        _ => Vec::new(),
-      });
-      list.push(pin(&word));
-      assign_value(list_key, Stored::Strings(list.into()), None);
+      let word = pin(&word);
+      if !list.contains(&word) {
+        list.push(word);
+      }
     }
+  }
+  if list.len() > listed {
+    assign_value("LST_WORD_LIST", Stored::Strings(list.into()), None);
   }
 }
 
@@ -1421,7 +1430,7 @@ fn lst_add_delimiter(
     };
     assign_value(&s!("LST_DELIM@{open_str}@quoted"), quoted, None);
     // Register this delimiter in the delimiter list
-    lst_push_value_locally("LST_DELIM_KEYS", vec![T_OTHER!(&open_str)]);
+    lst_add_value_locally("LST_DELIM_KEYS", T_OTHER!(&open_str));
 
     // Perl listings.sty.ltxml:596-611: lstSetClassStyle with openTeX/closeTeX.
     // If style is TeX markup (not a style name), it opens the class as listings.sty:579-585 applies a style,
@@ -1664,6 +1673,8 @@ fn lst_class_end_with(classname: &str, mut drop_close: bool) -> Vec<Token> {
 struct LstContext {
   listing:         String,
   lines:           Lines,
+  /// The columns each line loses ([`gobble`]).
+  gobble:          i64,
   colnum:          i64,
   mode:            String,
   linestart:       Option<usize>,
@@ -1703,6 +1714,12 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
 
   let total_lines = line_numbers::source_lines(text);
   let mut text = text.to_string();
+  let gobble = if mode == "inline" {
+    0
+  } else {
+    gobble::columns(&text)
+  };
+  let named = named_ranges::named_ranges(&mut text, gobble);
   // Strip trailing whitespace if !showlines
   if !lst_get_boolean("showlines") {
     text = text.trim_end().to_string();
@@ -1784,7 +1801,8 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
 
   let mut ctx = LstContext {
     listing: text,
-    lines: Lines::new(),
+    lines: Lines::new(named),
+    gobble,
     colnum: 0,
     mode: mode.to_string(),
     linestart: None,
@@ -1809,13 +1827,20 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
   // In the listing's group, before its styles apply; again here for a caller without the `\lst@Init` bracket
   // (tcolorbox's listings).
   ctx.lsttokens.push(lst_style_hook(mode != "inline"));
-  // Add preamble tokens
-  if let Some(Stored::Tokens(preamble)) = lookup_value("LISTINGS_PREAMBLE") {
-    ctx.lsttokens.extend(preamble.unlist());
-  }
+  // `\lst@basicstyle` opens the Init hook (listings.sty:1384-1386): the frame has its colour, and finds the colours it
+  // defines (jlcode.sty's `\loadthemecolors`, 2208.12879; 2204.08775).
   let basicstyle = lst_get_tokens("basicstyle");
   if !basicstyle.is_empty() {
     ctx.lsttokens.extend(basicstyle.unlist());
+  }
+  ctx.lsttokens.extend([
+    T_CS!("\\lst@@@set@language"),
+    T_CS!("\\lst@@@set@numbers"),
+    T_CS!("\\lst@@@set@backgroundcolor"),
+    T_CS!("\\lst@@@set@rulecolor"),
+  ]);
+  if mode != "inline" {
+    ctx.lsttokens.push(T_CS!("\\lx@lst@init@labels"));
   }
 
   // Perl: while ($listing && !&$linetest($linenum)) { skip lines before firstline }
@@ -1900,6 +1925,9 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
 }
 
 fn lst_process_start_line(ctx: &mut LstContext) {
+  if ctx.gobble > 0 && !ctx.lines.at_marker() {
+    gobble::gobble_line(&mut ctx.listing, ctx.gobble);
+  }
   ctx.linestart = Some(ctx.lsttokens.len());
   ctx.flushed = false;
   ctx.lsttokens.push(T_CS!("\\@lst@startline"));
@@ -2065,6 +2093,7 @@ fn lst_process_internal(
       ctx.lsttokens.extend(lst_class_begin(escape.kind));
       // Perl: TokenizeBalanced($string); its class's end has the closing tokens (`$` for mathescape).
       if let Some(text) = lst_take_tex(&mut ctx.listing, &escape.close) {
+        ctx.lines.escape(&text);
         ctx.lsttokens.extend(tokenize_balanced(&text));
       }
       ctx.lsttokens.extend(lst_class_end(escape.kind));
@@ -2175,6 +2204,7 @@ fn lst_process_internal(
           None => lst_take_tex(&mut ctx.listing, LINE_END),
         };
         if let Some(text) = text {
+          ctx.lines.escape(&text);
           ctx.lsttokens.extend(tokenize_balanced(&text));
         }
       } else {
@@ -2432,16 +2462,6 @@ fn lst_process_internal(
               ExplodeText!(&ctx.lines.line.number.to_string()),
             )]));
         }
-        // Handle gobble
-        let gobble = lst_get_number("gobble");
-        for _ in 0..gobble {
-          // Drop one CHARACTER, not one byte: a multibyte first char (`本`,
-          // texproposal) made `[1..]` panic on a non-char boundary — the one
-          // caught worker panic of sweep s108.
-          if let Some(c) = ctx.listing.chars().next() {
-            ctx.listing = ctx.listing[c.len_utf8()..].to_string();
-          }
-        }
         lst_process_start_line(ctx);
       }
       continue;
@@ -2542,10 +2562,6 @@ pub fn lst_process_block_with(
   assign_value(&data_key, Stored::String(pin(text)), Some(Scope::Global));
 
   let mut body_tokens = Vec::new();
-  // Add preamble_before
-  if let Some(Stored::Tokens(pre)) = lookup_value("LISTINGS_PREAMBLE_BEFORE") {
-    body_tokens.extend(pre.unlist());
-  }
   // Invocation of \@@listings@block{counter}{processed}{name}
   let name_tokens = name.unwrap_or(Tokens!());
   body_tokens.extend(invoke(T_CS!("\\@@listings@block"), vec![
@@ -2721,10 +2737,30 @@ fn with_tcb_phantom(mut processed: Vec<Token>) -> Vec<Token> {
   };
   AssignValue!("tcb_pending_phantom" => Stored::None, Scope::Global);
   // (its `label` names the box's step, which the listing's start forgot: `\lx@lst@renote@raw@refstep`)
+  // Nor does it name the line: the box runs it before the listing ([`line_labels`]).
+  let number_line = T_CS!("\\lx@lst@number@line");
+  let number_line_saved = T_CS!("\\lx@lst@number@line@saved");
+  let relax = T_CS!("\\relax");
+  let let_to = T_CS!("\\let");
   let phantom = Tokens::new(
-    std::iter::once(T_CS!("\\lx@lst@renote@raw@refstep"))
-      .chain(phantom.unlist())
-      .collect(),
+    [
+      T_CS!("\\lx@lst@renote@raw@refstep"),
+      let_to,
+      number_line_saved,
+      number_line,
+      let_to,
+      number_line,
+      relax,
+    ]
+    .into_iter()
+    .chain(phantom.unlist())
+    .chain([let_to, number_line, number_line_saved])
+    .chain([
+      let_to,
+      T_CS!("\\@currentlabel"),
+      T_CS!("\\lx@lst@line@number"),
+    ])
+    .collect(),
   );
   let Some(start) = processed
     .iter()
@@ -2914,7 +2950,18 @@ pub fn lst_process_display_with(
   // KNOWN_PERL_ERRORS #285. Guard:
   // `sweep125_roots::listings_label_under_cleveref`.
   if !label_tokens.is_empty() {
-    let mut new_body = engine::latex_constructs::typed_label(T_CS!("\\label"), None, label_tokens);
+    let mut new_body = Vec::new();
+    if numbered {
+      // (`\lst@MakeCaption`'s `\refstepcounter{lstlisting}` comes before the `\label`, listings.sty:1639; 2411.00037)
+      new_body.extend([T_CS!("\\def"), T_CS!("\\@currentcounter"), T_BEGIN!()]);
+      new_body.extend(ExplodeText!("lstlisting"));
+      new_body.push(T_END!());
+    }
+    new_body.extend(engine::latex_constructs::typed_label(
+      T_CS!("\\label"),
+      None,
+      label_tokens,
+    ));
     new_body.extend(body);
     body = new_body;
   }
@@ -2960,31 +3007,6 @@ pub fn lst_process_display_with(
   result.push(T_END!());
   result.extend(trailer);
   result
-}
-
-/// Perl: lstExtractColor — extract color from a TeX command by digesting it.
-fn lst_extract_color(cmd: &Tokens) -> Option<String> {
-  if cmd.is_empty() {
-    return None;
-  }
-  // listings stores the value and executes it at listing time; digesting it
-  // here (Perl listings.sty.ltxml:945-953 `lstExtractColor`) errors when the
-  // colour command is not defined YET (callouts: `\lstset{backgroundcolor=
-  // \color{cyan!10}}` before tikz pulls xcolor in). Leave it unset then.
-  if cmd
-    .unlist_ref()
-    .iter()
-    .any(|t| t.get_catcode() == Catcode::CS && lookup_definition(t).ok().flatten().is_none())
-  {
-    return None;
-  }
-  bgroup();
-  let _ = digest(cmd.clone());
-  // Use to_stored() format ("rgb r g b") for round-trip through state storage,
-  // since \lst@@@set@background uses Color::from_stored() to reconstruct the color.
-  let color = lookup_font().and_then(|f| f.color.as_ref().map(|c| c.to_stored()));
-  egroup().ok();
-  color
 }
 
 //======================================================================
@@ -3092,8 +3114,6 @@ LoadDefinitions!({
   def_macro_noop("\\lstKV@OptArg[]{}{}")?;
 
   // Initialize state values
-  assign_value("LISTINGS_PREAMBLE", Stored::Tokens(Tokens!()), None);
-  assign_value("LISTINGS_PREAMBLE_BEFORE", Stored::Tokens(Tokens!()), None);
   assign_value("LISTINGS_POSTAMBLE", Stored::Tokens(Tokens!()), None);
   assign_value("LISTINGS_DATA_COUNTER", Stored::Int(0), None);
 
@@ -3117,18 +3137,24 @@ LoadDefinitions!({
   // where expanding it opened the inline listing's group inside the `\xdef` and the `\endgroup`
   // after it met that group (witnesses 1406.5453, 1605.05104). Perl's is an expandable macro
   // (listings.sty.ltxml:54).
-  DefMacro!("\\lstinline", "\\leavevmode\\lx@lstinline", protected => true);
+  // The group is `\bgroup`'s (listings.sty:1942): 1902.06950 makes that `\hbox\bgroup`, for one use, in a formula.
+  DefMacro!("\\lstinline", "\\leavevmode\\bgroup\\lx@lstinline", protected => true);
   // The options are `\lstinline`'s own argument (listings.sty:1941 `\newcommand\lstinline[1][]`, `\long`): a list
   // cut off by the end of its file abandons that call, named `\lstinline` (pdflatex: its reader `\\lstinline`; §392).
   let inline_keys = lst_setcatcodes_params("OptionalKeyVals:LST", &T_CS!("\\lx@lstinline"))?;
   DefMacro!("\\lx@lstinline", sub[_args] {
     let read = || inline_keys.read_arguments(None).map(Some);
     let Some(args) = read_call_arguments_of(T_CS!("\\lstinline"), true, false, read)? else {
-      return Ok(Tokens!());
+      return Ok(Tokens!(T_CS!("\\egroup")));
     };
     let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
-    bgroup();
+    lst_preset();
     lst_activate(kv.as_ref());
+    Ok(Tokens!(lst_style_hook(false), T_CS!("\\lstinline@")))
+  });
+  // listings.sty:1951; a document's own inline command calls it too, in a group it opened (1303.1716's `\jq`:
+  // `\hbox\bgroup…\lsthk@PreSet\lstset{…}\lsthk@TextStyle…\lstinline@`).
+  DefMacro!("\\lstinline@", sub[_args] {
     // Perl #2824: mark this as an inline listing (local to the bgroup) so the
     // frame/background preamble constructors skip the box frame/bg. Set BEFORE
     // reading the arg, matching Perl `listings.sty.ltxml:61`.
@@ -3137,7 +3163,6 @@ LoadDefinitions!({
     // (:1959, :1966, :1989), so a hook a document adds to either runs where TeX runs it — realboxes'
     // `\Colorbox{…}\bgroup\appto\lst@DeInit{\egroup}` closes its collected box there (witness 2411.07667).
     Ok(Tokens::new(vec![
-      lst_style_hook(false),
       T_CS!("\\lst@Init"),
       T_CS!("\\relax"),
       T_CS!("\\lx@lstinline@"),
@@ -3150,13 +3175,16 @@ LoadDefinitions!({
     // *before* the cattable swap (`listings.sty.ltxml:61` then `:289`).
     let init = read_token()?;
     let until = init.as_ref().map(|t| {
-      if t.get_catcode() == Catcode::BEGIN { T_END!() } else { *t }
+      if t.get_catcode() == Catcode::BEGIN {
+        T_END!()
+      } else {
+        short_inline::character_of(t).map_or(*t, |c| T_OTHER!(c))
+      }
     });
     // Alignment-ledger transparency: the `{` delimiter's `}` is consumed by
     // the raw reader below, so `settle_verbatim_brace_ledger` retracts the
-    // gullet's count of it after the read. Together with the
-    // `\lx@hidden@egroup` closer (instead of a raw `T_END`, which the gullet
-    // would count as −1 without a matching +1 from the direct `bgroup()`)
+    // gullet's count of it after the read. Together with `\bgroup` and
+    // `\egroup` (a raw `T_END` the gullet would count as −1)
     // the inline listing leaves the ledger untouched for EVERY delimiter.
     // Otherwise `\lstinline|…|` inside a `p{}` cell left the count at −1 and
     // the row's `\\` was never recognised (bibleref-parse.tex L172: 28-error
@@ -3195,72 +3223,23 @@ LoadDefinitions!({
     pop_frame()?;
     settle_verbatim_brace_ledger(init.as_ref(), close_counted);
     let mut result = Vec::new();
-    if let Some(Stored::Tokens(pre)) = lookup_value("LISTINGS_PREAMBLE_BEFORE") {
-      result.extend(pre.unlist());
-    }
     result.extend(lst_process_inline(&body));
     if let Some(Stored::Tokens(post)) = lookup_value("LISTINGS_POSTAMBLE") {
       result.extend(post.unlist());
     }
+    if lookup_bool("IN_MATH") {
+      // listings sets its output in boxes (`\lst@OutputBox`, `\hbox to…{…}`), so in a formula the code is
+      // text: its spaces show, and the `$` of a `literate` or a `mathescape` opens a formula (1902.06950, 1304.5661;
+      // KNOWN_PERL_ERRORS 1577).
+      result.splice(0..0, [T_CS!("\\hbox"), T_BEGIN!()]);
+      result.push(T_END!());
+    }
     result.push(lst_deinit());
-    result.push(T_CS!("\\lx@hidden@egroup")); // balance bgroup, align-neutral (see above)
+    result.push(T_CS!("\\egroup")); // of `\lstinline`'s `\bgroup`, both align-neutral (see above)
     Ok(Tokens::new(result))
   });
 
-  // \lstMakeShortInline
-  // Perl: saves [LookupCatcode($ch), $STATE->lookupMeaning($token)] in LST_SHORT_INLINE mapping
-  // then sets catcode to ACTIVE and defines the active token as a \lstinline shorthand.
-  DefPrimitive!("\\lstMakeShortInline [] DefToken", sub[(kv, token)] {
-    // Match Perl's effective behavior: if the argument is a CS like
-    // `\"` (a 2-char "name"), Perl assigns catcode/meaning keyed by
-    // the multi-char string, which the tokenizer can never produce —
-    // so the assignment is a silent no-op. In Rust, taking
-    // `chars().next()` would instead make BACKSLASH active, breaking
-    // every subsequent `\foo`. Witness paper: arXiv:1105.4136 (uses
-    // `\lstMakeShortInline{\"}` which is meant as a single char `"`
-    // but is parsed as the CS `\"`). Perl no-ops, so we no-op too.
-    let ch = token.to_string();
-    if ch.is_empty() || token.get_catcode() == Catcode::CS {
-      return Ok(Vec::new());
-    }
-    let ch_first = ch.chars().next().unwrap();
-    // Save original catcode so \lstDeleteShortInline can restore it exactly
-    let orig_cc = lookup_catcode(ch_first).unwrap_or(Catcode::OTHER);
-    assign_mapping(
-      "LST_SHORT_INLINE",
-      &ch,
-      Some(Stored::Catcode(orig_cc)),
-    );
-    assign_catcode(ch_first, Catcode::ACTIVE, None);
-    let active_tok = T_ACTIVE!(ch_first);
-    let mut expansion = vec![T_CS!("\\lstinline")];
-    if let Some(kv_tok) = kv.as_ref().filter(|k| !k.is_empty()) {
-      expansion.push(T_OTHER!("["));
-      expansion.extend(kv_tok.unlist_ref().iter().cloned());
-      expansion.push(T_OTHER!("]"));
-    }
-    expansion.push(active_tok);
-    def_macro(active_tok, None, Tokens::new(expansion), None)?;
-  });
-
-  // \lstDeleteShortInline
-  // Perl: restores the saved catcode and meaning from LST_SHORT_INLINE mapping.
-  DefPrimitive!("\\lstDeleteShortInline DefToken", sub[(token)] {
-    let ch = token.to_string();
-    if !ch.is_empty() {
-      let ch_first = ch.chars().next().unwrap();
-      // Restore the original catcode saved by \lstMakeShortInline
-      let saved_cc = match lookup_mapping("LST_SHORT_INLINE", &ch) {
-        Some(Stored::Catcode(cc)) => cc,
-        _ => Catcode::OTHER,
-      };
-      // Clear the active meaning before restoring catcode, so the active
-      // definition of this character doesn't linger as a stale macro.
-      let active_tok = T_ACTIVE!(ch_first);
-      assign_meaning(&active_tok, Stored::None, None);
-      assign_catcode(ch_first, saved_cc, None);
-    }
-  });
+  short_inline::define()?;
 
   // \begin{lstinline} — environment form
   {
@@ -3277,9 +3256,6 @@ LoadDefinitions!({
         // Perl #2824: mark inline (local to the bgroup) so frame/bg are skipped.
         assign_value("LISTINGS_INLINE", Stored::Bool(true), None);
         let mut lines = Vec::new();
-        if let Some(Stored::Tokens(pre)) = lookup_value("LISTINGS_PREAMBLE_BEFORE") {
-          lines.extend(pre.unlist());
-        }
         lines.extend(lst_process_inline(&text));
         if let Some(Stored::Tokens(post)) = lookup_value("LISTINGS_POSTAMBLE") {
           lines.extend(post.unlist());
@@ -3319,6 +3295,7 @@ LoadDefinitions!({
         assign_value("current_environment", Stored::String(pin("lstlisting")), None);
         def_macro(T_CS!("\\@currenvir"), None, mouth::tokenize_internal(TeXString::assembled("lstlisting".into())), None)?;
         // Activate key-value options (language, style, etc.)
+        lst_preset();
         lst_activate(kv.as_ref());
         let text = listings_read_raw_lines("lstlisting");
         if !lst_writefile_tee(&text) {
@@ -3350,6 +3327,7 @@ LoadDefinitions!({
     let kv: Option<KeyVals> = args.get(1).cloned().unwrap_or_default().into();
     assign_value("current_environment", Stored::String(pin(&env)), None);
     def_macro(T_CS!("\\@currenvir"), None, mouth::tokenize_internal(TeXString::assembled(env)), None)?;
+    lst_preset();
     lst_activate(kv.as_ref());
     Ok(())
   });
@@ -3374,6 +3352,7 @@ LoadDefinitions!({
     let found = read.is_some();
     let text = read.unwrap_or_default();
     bgroup();
+    lst_preset();
     lst_activate(kv.as_ref());
     let mut name = lst_get_tokens("name");
     if name.is_empty() {
@@ -3629,6 +3608,7 @@ LoadDefinitions!({
         // `perfect_kernel_batch54::listings_environment_cell_ends_at_the_tab`.
         let mut out = vec![T_CS!("\\begingroup")];
         out.extend(Invocation!(T_CS!("\\lx@setcurrenvir"), vec![Tokens::new(ExplodeText!(&closure_env_name))]).unlist());
+        out.push(T_CS!("\\lsthk@PreSet"));
         if !start_code.is_empty() {
           out.extend(start_code.substitute_parameters(&sub_args).unlist());
         }
@@ -3870,8 +3850,7 @@ LoadDefinitions!({
   // A listing starts: listings makes `\@currentlabel` its line number's (lstmisc.sty:1228 `\lst@Init`, and
   // `\refstepcounter{lstnumber}` per line, :1225), so a `\label` in it names no raw step made before it
   // (`forget_raw_refstep`; a `\refstepcounter{problem}` then an unnumbered `lstlisting` with `(*\label{ln1}*)`
-  // named the problem, 41; pdflatex the line's 2, which an unnumbered `ltx:listingline` does not carry —
-  // OXIDIZED_DESIGN_DIVERGENCES #813). A tcolorbox listing box notes its own step again where its phantom code runs
+  // named the problem, 41; pdflatex the line's 2: [`line_labels`]). A tcolorbox listing box notes its own step again where its phantom code runs
   // (`with_tcb_phantom`, `\lx@lst@renote@raw@refstep`; 2609.20563).
   DefConstructor!("\\@@listings@block {} {} {}",
     "<ltx:listing class='#lstclass' data='#lstdata' datamimetype='#lstmime' \
@@ -3910,7 +3889,12 @@ LoadDefinitions!({
       props.insert("lstclass", Stored::String(pin(class)));
       if let Some(frame) = lst_frame_sides(&lst_get_literal("frame")) {
         let margin = Some(lst_get_literal("framesep"));
-        props.0.extend(framed_properties(FramedOptions { frame: Some(frame), margin, ..FramedOptions::default() }).0);
+        let mut frame = framed_properties(FramedOptions { frame: Some(frame), margin, ..FramedOptions::default() });
+        if !colours::frame_has_rules()? {
+          frame.remove("framed");
+          frame.remove("framecolor");
+        }
+        props.0.extend(frame.0);
       }
       Ok(props)
     },
@@ -3922,6 +3906,8 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@lst@renote@raw@refstep", {
     renote_forgotten_raw_refstep();
   });
+
+  line_labels::define()?;
 
   // List of listings
   DefConstructor!("\\lstlistoflistings",
@@ -3958,7 +3944,7 @@ LoadDefinitions!({
   DefKeyVal!("LST", "lastline", "Number");
   DefKeyVal!("LST", "showlines", "", "true");
   DefKeyVal!("LST", "emptylines", "");
-  DefKeyVal!("LST", "gobble", "Number");
+  DefKeyVal!("LST", "gobble", "");
 
   // 4.5 Language and styles
   DefKeyVal!("LST", "style", "");
@@ -4189,6 +4175,12 @@ LoadDefinitions!({
   DefKeyVal!("LST", "podcomment", "", "true");
   DefKeyVal!("LST", "linerange", "");
   DefKeyVal!("LST", "consecutivenumbers", "", "true");
+  for key in ["rangeprefix", "rangesuffix", "rangebeginprefix", "rangebeginsuffix", "rangeendprefix", "rangeendsuffix"] {
+    DefKeyVal!("LST", key, "");
+  }
+  DefKeyVal!("LST", "includerangemarker", "", "true");
+  DefPrimitive!("\\lst@@rangeprefix Until:\\end", sub[args] { named_ranges::set_both("prefix", &args[0]); });
+  DefPrimitive!("\\lst@@rangesuffix Until:\\end", sub[args] { named_ranges::set_both("suffix", &args[0]); });
   DefKeyVal!("LST", "literate", "");
 
   // \lstdefinestyle — define a named style; its keys are read under `\lst@setcatcodes` (listings.sty:302 by
@@ -4259,7 +4251,8 @@ LoadDefinitions!({
 
   DefConstructor!("\\@lst@startline{}",
     "<ltx:listingline xml:id='#id' _noligatures='1'>#1",
-    properties => {
+    properties => sub[args] {
+      line_labels::start_line(args.first().and_then(Option::as_ref))?;
       let mut props = RefStepID!("lstnumber")?;
       // The line's metrics where they are in force, after the listing's `basicstyle` (`\footnotesize` makes
       // `\baselineskip` 9.5pt), for the block's size ([`lst_block_size`]).
@@ -4268,7 +4261,7 @@ LoadDefinitions!({
           props.insert(key, Stored::Dimension(Dimension::new(value.value_of())));
         }
       }
-      props
+      Ok(props)
     });
   DefConstructor!("\\@lst@endline", "</ltx:listingline>");
   DefConstructor!("\\@lst@linenumber{}",
@@ -4340,7 +4333,6 @@ LoadDefinitions!({
       lst_clear_language();
     }
     lst_activate_language(&lang, dialect.as_deref());
-    lst_push_value_locally("LISTINGS_PREAMBLE", vec![T_CS!("\\lst@@@set@language")]);
     Tokens!()
   });
 
@@ -4359,6 +4351,7 @@ LoadDefinitions!({
         document.add_class(&mut document.get_element().unwrap(), &s!("ltx_lst_language_{lang}"))?;
       }
     },
+    reversion => "",
     properties => {
       let lang = lst_get_literal("language");
       stored_map!("language" => Stored::String(pin(&lang)))
@@ -4601,10 +4594,6 @@ LoadDefinitions!({
     Tokens!()
   });
 
-  // Numbers handler
-  DefPrimitive!("\\lst@@numbers Until:\\end", sub [args] { let _val = &args[0];
-    lst_push_value_locally("LISTINGS_PREAMBLE", vec![T_CS!("\\lst@@@set@numbers")]);
-  });
   DefConstructor!("\\lst@@@set@numbers",
     sub[document, _args, props] {
       let position = props.get("position").map(|v| v.to_string()).unwrap_or_default();
@@ -4612,71 +4601,13 @@ LoadDefinitions!({
         document.add_class(&mut document.get_element().unwrap(), &s!("ltx_lst_numbers_{position}"))?;
       }
     },
+    reversion => "",
     properties => {
       let position = lst_get_literal("numbers");
       stored_map!("position" => Stored::String(pin(&position)))
     });
 
-  // Background color handler. listings stores the colour command and runs it
-  // when a listing is drawn (listings.sty `\lst@bkgcolor`, `\lst@rulecolor`), so
-  // the tokens are kept here and resolved by `lst_extract_color` at the listing:
-  // a class may name a colour it defines later in the preamble (easybase.sty:
-  // 2419 `rulecolor = \color{ctex@frame}` under `\lstset{style=…}`, :2439 defines
-  // it; easybook, TeX Live class census 2026-09-24). Perl digests at `\lstset`
-  // time (listings.sty.ltxml:945-953) and errs alike.
-  DefPrimitive!("\\lst@@backgroundcolor Until:\\end", sub [args] {
-    let cmd_toks = args[0].clone().owned_tokens().unwrap_or(Tokens!());
-    if !cmd_toks.is_empty() {
-      assign_value("LISTINGS_BACKGROUND", Stored::Tokens(cmd_toks), Some(Scope::Global));
-    }
-    lst_push_value_locally("LISTINGS_PREAMBLE_BEFORE", vec![T_CS!("\\lst@@@set@background")]);
-  });
-  DefPrimitive!("\\lst@@@set@background", {
-    // Perl #2824: `MergeFont(...) unless LookupValue('LISTINGS_INLINE')` — an
-    // inline listing gets no background fill. Perl does NOT clear
-    // LISTINGS_BACKGROUND here; the `assign_value(None)` below is a Rust-only
-    // workaround so a *non*-inline listing doesn't leak its background to later
-    // listings. Guarding the whole body on `!inline` (rather than just the
-    // merge) keeps that for block listings while leaving the global value intact
-    // when an inline listing runs first — so a following block listing still
-    // renders its background, matching Perl.
-    if lookup_value("LISTINGS_INLINE").is_none() {
-      if let Some(Stored::Tokens(cmd)) = lookup_value("LISTINGS_BACKGROUND")
-        && let Some(bg) = lst_extract_color(&cmd)
-        && let Some(c) = common::color::Color::from_stored(&bg) {
-          merge_font(Font { bg: Some(c), ..Font::default() });
-        }
-      // Clear after use so subsequent listings don't inherit
-      assign_value("LISTINGS_BACKGROUND", Stored::None, Some(Scope::Global));
-    }
-  });
-
-  // Rule color handler
-  DefPrimitive!("\\lst@@rulecolor Until:\\end", sub [args] {
-    let cmd_toks = args[0].clone().owned_tokens().unwrap_or(Tokens!());
-    if !cmd_toks.is_empty() {
-      assign_value("LISTINGS_RULECOLOR", Stored::Tokens(cmd_toks), None);
-    }
-    lst_push_value_locally("LISTINGS_PREAMBLE", vec![T_CS!("\\lst@@@set@rulecolor")]);
-  });
-  DefConstructor!("\\lst@@@set@rulecolor",
-    sub[document, _args, props] {
-      let color_stored = props.get("color").map(|v| v.to_string()).unwrap_or_default();
-      if !color_stored.is_empty() {
-        // Convert from stored format ("rgb r g b") to attribute format ("#RRGGBB")
-        let color_hex = common::color::Color::from_stored(&color_stored)
-          .map(|c| c.to_attribute())
-          .unwrap_or(color_stored);
-        document.set_attribute(&mut document.get_element().unwrap(), "framecolor", &color_hex)?;
-      }
-    },
-    properties => {
-      let color = match lookup_value("LISTINGS_RULECOLOR") {
-        Some(Stored::Tokens(cmd)) => lst_extract_color(&cmd).unwrap_or_default(),
-        _ => String::new(),
-      };
-      stored_map!("color" => Stored::String(pin(&color)))
-    });
+  colours::define()?;
 
   // Extended chars handler — Perl: listings.sty.ltxml L836-845
   // Adds/removes characters 128-255 from the letter class
@@ -4824,7 +4755,7 @@ LoadDefinitions!({
         let prot_key = s!("LST_LIT@{pattern_str}@protected");
         assign_value(&prot_key, Stored::Bool(protected), None);
         // Add to pattern list
-        lst_push_value_locally("LST_LITERATE_KEYS", vec![T_OTHER!(&pattern_str)]);
+        lst_add_value_locally("LST_LITERATE_KEYS", T_OTHER!(&pattern_str));
       }
     }
     Tokens!()
@@ -4883,7 +4814,7 @@ LoadDefinitions!({
  extendedchars=false,inputencoding={},upquote=false,tabsize=8,showtabs=false,
  tabs={},showspaces=false,showstringspaces=true,formfeed=\bigbreak,
  numbers=none,stepnumber=1,numberfirstline=false,numberstyle={},numbersep=10pt,
- numberblanklines=true,firstnumber=auto,name={},consecutivenumbers=true,
+ numberblanklines=true,firstnumber=auto,name={},consecutivenumbers=true,includerangemarker=true,
  title={},caption={},label={},nolol=false,
  captionpos=t,abovecaptionskip=\smallskipamount,belowcaptionskip=\smallskipamount,
  linewidth=\linewidth,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,breaklines=false,
@@ -4925,12 +4856,15 @@ LoadDefinitions!({
   // \endgroup`); here it is not executed, only dropped like the hook's (unchanged from 67int10).
   Let!("\\lst@AddToHookExe", "\\lst@AddToHook");
   Let!("\\lst@AddToHookAtTop", "\\lst@AddToHook");
-  for hook in ["InitVars", "Init", "InitVarsBOL", "SelectCharTable", "PreSet", "SetLanguage", "EndGroup",
+  for hook in ["InitVars", "Init", "InitVarsBOL", "SelectCharTable", "SetLanguage", "EndGroup",
     "PreInit", "PostOutput", "OutputBox", "EveryLine", "EmptyStyle", "EOL", "DeInit", "OutputOther", "Output",
     "OnNewLine", "OnEmptyLine", "ModeTrue", "InitVarsEOL", "InitBOL", "FontAdjust", "ExitVars", "EveryPar",
     "BoxUnsafe"] {
     def_macro_noop(&format!("\\lsthk@{hook}"))?;
   }
+  // (a macro: a document may add to the hook)
+  DefMacro!("\\lsthk@PreSet", "\\lx@lst@preset");
+  DefPrimitive!("\\lx@lst@preset", { lst_preset(); });
   // The two style hooks keep listings.sty:1740-1741's switch (the rest of their code, :1597, :1721, :1737, is caption,
   // float and skip state the binding keeps itself); `lst_style_hook` runs them.
   DefMacro!("\\lsthk@TextStyle", "\\let\\lst@ifdisplaystyle\\iffalse");
@@ -5011,6 +4945,23 @@ fn lst_setcatcodes_params(spec: &str, cs: &Token) -> Result<Parameters> {
 //======================================================================
 // Region 5 continued: lstActivate implementation
 //======================================================================
+
+/// `\lsthk@PreSet` (listings.sty:1403-1408, :1890): a listing starts without the line range and the `name` an `\lstset`
+/// gave the document, before its own options.
+pub(crate) fn lst_preset() {
+  for (key, value) in [
+    ("firstline", "1"),
+    ("lastline", "9999999"),
+    ("linerange", ""),
+    ("name", ""),
+  ] {
+    assign_value(
+      &s!("LST@{key}"),
+      Stored::Tokens(Tokens::new(ExplodeText!(value))),
+      None,
+    );
+  }
+}
 
 /// Perl: lstActivate — process a set of keyvals, dispatching to \lst@@ handlers.
 /// Iterates over pairs, looks up \lst@@KEY macros, digests them for effect,
@@ -5236,10 +5187,12 @@ fn lst_writefile_tee(text: &str) -> bool {
   // Real listings tees through `\lst@Append` (lstmisc.sty:47-64), AFTER the
   // per-line `gobble` was applied, so the written file holds the gobbled
   // text — what `\lst@sampleInput` (lstdoc.sty:187-192) re-inputs as code.
-  let gobble = lst_get_number("gobble").max(0) as usize;
+  let gobble = gobble::columns(text);
   let mut mirrored = vfs_read(&file).unwrap_or_default();
   for line in text.split('\n') {
-    mirrored.extend(line.chars().skip(gobble));
+    let mut line = line.to_string();
+    gobble::gobble_line(&mut line, gobble);
+    mirrored.push_str(&line);
     mirrored.push('\n');
   }
   vfs_store(&file, &mirrored);

@@ -1,0 +1,34 @@
+% A label in an escape names its line's number after a footnote or an equation of the same escape, closed before it, and after one of a line
+% before; an escape's own `\refstepcounter` in force is what the label names.
+% oracle:  pdflatex 0 errors: "3, 4, 5, 6, and 2 of the footnotes; 13, 14"
+% expect:  those numbers, as the lines' refnum
+% status:  RED (LISTSHOWr0: lines 3, 4 and 5 without a number) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<listingline `
+% row:     has `<tag role="refnum">3</tag>`
+% row:     has `<tag role="refnum">4</tag>`
+% row:     has `<tag role="refnum">5</tag>`
+% row:     has `<tag role="refnum">6</tag>`
+% row:     has `<tag role="refnum">2</tag>`
+% row:     has `<tag role="refnum">13</tag>`
+% row:     has `<tag role="refnum">14</tag>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\section{One}
+\begin{lstlisting}[escapeinside={(*}{*)}]
+a
+b
+c (*\footnote{f}\label{c}*)
+(*\begin{minipage}{3cm}\begin{equation}x\end{equation}\end{minipage}\label{d}*)
+e (*\begin{equation}y\end{equation}\label{e}*)
+f (*\label{f}*)
+g (*\refstepcounter{footnote}\label{g}*)
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={(*}{*)},numbers=left,firstnumber=13]
+h (*\footnote{f}\label{h}*)
+i (*\label{i}*)
+\end{lstlisting}
+\ref{c}, \ref{d}, \ref{e}, \ref{f}, and \ref{g} of the footnotes; \ref{h}, \ref{i}
+\end{document}

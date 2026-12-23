@@ -1,0 +1,19 @@
+% listings' inline reader called by its internal name, after the document opened the group and set the options: listings.sty:1951 `\lstinline@`
+% initialises the listing, reads it and closes that group; what was set inside ends there.
+% witness: 1303.1716 (xbang.sty's `\jq`, `\xq`, `\al`)
+% oracle:  pdflatex 0 errors; "A if x B y z C. n" with `if` bold, C upright
+% expect:  two inline listings, the text after them in its own font
+% status:  RED (MAIN1496: `\lstinline@` undefined) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text class="ltx_lst_keyword" font="bold">if</text>`
+% row:     has `<text class="ltx_lst_identifier">x</text></text> B <text`
+% row:     has `<text class="ltx_lst_identifier">z</text></text> C.`
+\documentclass{article}\usepackage{listings}
+\makeatletter
+\newcommand\jq{\leavevmode\hbox\bgroup\upshape\def\lst@boxpos{b}\lsthk@PreSet\lstset{language=C,columns=fullflexible}%
+  \ttfamily\lsthk@TextStyle\lstinline@}
+\makeatother
+\begin{document}
+A \jq!if x! B \jq|y z| C. $\jq!n!$
+\end{document}

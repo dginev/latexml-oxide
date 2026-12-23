@@ -1,0 +1,41 @@
+% A label in an escape holds the line's number whether or not it is printed (lstmisc.sty:1223-1229: `\@currentlabel` is `\thelstnumber`, the
+% counter stepped at every line). Ours takes the label's number from the printed one: where none is printed `\ref` gives the listing's or the section's.
+% shape of: 1807.05030 (stepnumber=2: `\ref{null}` and `\ref{line-ptm}` on lines without a printed number give the listing's)
+% oracle:  pdflatex 0 errors: "See p3, q4, r8, t2, l1." (2nd run); ours "See p1, q1, r1, t1, l1.", Perl "p1, q ‣ 1, r1, t1, l1"
+% expect:  the refnum of the labelled line, no printed number (markup of a line with a printed number)
+% status:  RED (MAIN1473) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">4</tag>`
+% row:     has `<tag role="refnum">8</tag>`
+% row:     count 2 `<tag>1</tag>`
+% row:     lacks `<tag>4</tag>`
+% row:     lacks `<tag>8</tag>`
+\documentclass{article}
+\usepackage{listings}
+\lstset{escapechar=!}
+\begin{document}
+\section{S}
+\begin{lstlisting}[caption={C},label=l]
+a
+b
+c !\label{p}!
+\end{lstlisting}
+\begin{lstlisting}[numbers=left,stepnumber=2]
+a
+b
+c
+d !\label{q}!
+\end{lstlisting}
+\begin{lstlisting}[firstnumber=7]
+a
+b !\label{r}!
+\end{lstlisting}
+\begin{lstlisting}[firstline=3]
+a
+b
+c
+d !\label{t}!
+\end{lstlisting}
+See p\ref{p}, q\ref{q}, r\ref{r}, t\ref{t}, l\ref{l}.
+\end{document}

@@ -151,10 +151,9 @@ fn tcb_theorem_cref_names_the_box_type() {
 }
 
 /// A listing starts where listings makes `\@currentlabel` its line number's (lstmisc.sty:1228, :1225), so a `\label`
-/// in an unnumbered listing after a `\refstepcounter{problem}` does not name the problem: the label stays on its line,
-/// with the section's "2" (pdflatex prints the line's 2, a number an unnumbered `ltx:listingline` does not carry — the
-/// residual of OXIDIZED_DESIGN_DIVERGENCES #813); a numbered listing's label the line's "1". Red (78g r1): "See 41 and
-/// 1." (the problem's step). Repro listing_label_names_no_step_before_it.
+/// in an unnumbered listing after a `\refstepcounter{problem}` does not name the problem: it names its line, "line 2" (the
+/// section's "2" until LISTSHOW); a numbered listing's label the line's "1". Red (78g r1): "See 41 and 1." (the problem's
+/// step). Repro listing_label_names_no_step_before_it.
 #[test]
 fn listing_label_names_no_step_before_it() {
   let html = html_of(repro!("listing_label_names_no_step_before_it.tex"));
@@ -164,7 +163,7 @@ fn listing_label_names_no_step_before_it() {
     &[r#"id="S2.p1.4""#],
     &format!(
       r#"<p id="S2.p1.4" class="ltx_p">See {} and {}.</p>"#,
-      link("lstnumberx2", "2 Two", "2"),
+      link("lstnumberx2", "line 2 ‣ 2 Two", "2"),
       link("lstnumberx3", "line 1 ‣ 2 Two", "1"),
     ),
   );

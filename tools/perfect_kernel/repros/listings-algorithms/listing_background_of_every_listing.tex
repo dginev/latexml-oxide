@@ -1,0 +1,36 @@
+% A `backgroundcolor` set by `\lstset` is every listing's until another is set, not the first one's alone; `backgroundcolor={}` takes it away; the
+% caption below a listing has none, nor has an inline listing; `rulecolor={}` gives the frame the code's colour back.
+% shape of: 2402.09087 (`\lstset{backgroundcolor=…}` for the document), 2603.01024
+% oracle:  pdflatex 0 errors, the page drawn: yellow, yellow, green, white, yellow with "Listing 1: C" on white; the last frame red
+% expect:  those backgrounds, on the listings alone
+% status:  RED (MAIN1496: the first listing alone) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listing `
+% row:     count 3 `<listing backgroundcolor="#FFFF00"`
+% row:     count 1 `<listing backgroundcolor="#00FF00"`
+% row:     count 4 `backgroundcolor`
+% row:     has `<caption><tag close=": ">Listing 1</tag>C</caption>`
+% row:     count 1 `framecolor="#FF0000"`
+% row:     count 4 `framecolor="#0000FF"`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\lstset{backgroundcolor=\color{yellow},frame=single,rulecolor=\color{blue}}
+\begin{document}
+\begin{lstlisting}
+one
+\end{lstlisting}
+\begin{lstlisting}
+two
+\end{lstlisting}
+In \lstinline|x y|.
+\begin{lstlisting}[backgroundcolor=\color{green}]
+three
+\end{lstlisting}
+\begin{lstlisting}[backgroundcolor={}]
+four
+\end{lstlisting}
+\begin{lstlisting}[basicstyle=\color{red},rulecolor={},caption={C},captionpos=b]
+five
+\end{lstlisting}
+\end{document}

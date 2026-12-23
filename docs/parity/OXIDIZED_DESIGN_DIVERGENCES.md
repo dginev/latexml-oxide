@@ -16036,8 +16036,7 @@ prepare_latex_equation_counter`.
   shows "(B)", `\ref` 42. (9) Never inside an `ltx:Math` (`within_math`): it climbs to the display, which takes the step's
   number (pdflatex 41, 43), or past an inline formula to the section (pdflatex 42, ours 7, Perl the same).
   Residuals (decided main session 2026-10-21: the section fallback stays, no `ltx:g` schema change; `Labelled.attributes`
-  on `ltx:g` and an `id` on `svg:g` remain the future path): an unnumbered listing's line label prints the section's
-  number (listings steps `lstnumber` per line); a second raw step in one picture (`\put(0,0){\refstepcounter{foo}\label{p:a}…}
+  on `ltx:g` and an `id` on `svg:g` remain the future path): a second raw step in one picture (`\put(0,0){\refstepcounter{foo}\label{p:a}…}
   \put(50,0){…\label{p:b}…}`) labels the section (pdflatex 42); an untagged `{multline*}` row's label (pdflatex `??`;
   the align family's: the AMSNONUMLABEL bullet below); a saved `\oldlabel` in a later `{align*}` row (`u&=v
   \refstepcounter{foo}\oldlabel{o2} \\ w&=x \oldlabel{o3}`: ours 45, pdflatex 7; rev78g2 obs.tex o3); a `$$…$$` label after
@@ -23392,6 +23391,7 @@ comment, each body ending with its `(OD #N)`.
 | ragslab.sty | `ragslab_sty.rs` | ragslab.sty is read raw, then its fairmeta-style title API is the frontmatter: marks link authors to affiliations, the metadata band is the date and labelled notes (Perl: no binding; the copy raw, the marks lost) | #1070 |
 | bxjsarticle.cls, bxjsbook.cls, bxjsreport.cls, bxjsslide.cls | `bxjsarticle_cls.rs`, `bxjsbook_cls.rs`, `bxjsreport_cls.rs`, `bxjsslide_cls.rs` | The bxjs classes are read raw with their octet macro `\!` taking one character, so the Western date in their pdfTeX `\bxjs@today` is pdflatex's (Perl: no binding) | #1497 |
 | ifacconf.cls | `ifacconf_cls.rs` | ifacconf.cls is read raw with elsart's author block: an `\address[label]` is the contact of the authors who list its label, one nobody lists stays where the raw class prints it; a copy with another author block keeps its own (Perl: no binding, one creator "[") | KNOWN_PERL_ERRORS #1528 |
+| lstautogobble.sty | `lstautogobble_sty.rs` | lstaddons' `autogobble` and `ungobble` keys, read by listings' own gobbling: the raw file measures the first line inside listings' reader | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 

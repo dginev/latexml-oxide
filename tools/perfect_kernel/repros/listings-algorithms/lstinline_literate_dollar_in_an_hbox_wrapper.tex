@@ -1,0 +1,18 @@
+% The witness's preamble: `\lstinline` redefined to put its `\bgroup` in an `\hbox` in math, inside `align*`, a `$` formula in the literate.
+% witness: 1902.06950
+% oracle:  pdflatex 0 errors; "comap f o comap g" on one line, code upright
+% engines: rust MAIN1453: 2 errors, 2 warnings (Error:unexpected:\lx@end@inline@math@atgroup Attempt to end mode math); Perl 0.8.8, raw styles: 6 errors
+% expect:  0 errors, 0 warnings; the formula and its literate operator, code words whole
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="compose"`
+% row:     has `<text class="ltx_lst_identifier">comap</text>`
+\documentclass{article}\usepackage{amsmath,listings}
+\lstset{language=Haskell,columns=fullflexible,literate={\ .\ }{{$\ \circ\ $}}3 {>=>}{\texttt{>=>}}2}
+\let\SavedLstInline\lstinline
+\DeclareRobustCommand*{\lstinline}{%
+  \ifmmode\let\SavedBGroup\bgroup\def\bgroup{\let\bgroup\SavedBGroup \hbox\bgroup}\fi \SavedLstInline}
+\begin{document}
+\begin{align*} \lstinline{comap f . comap g} \end{align*}
+\end{document}

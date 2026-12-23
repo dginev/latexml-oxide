@@ -1,0 +1,20 @@
+% Colours defined in the preamble, and a coloured basicstyle that must not colour the frame.
+% witness: 2204.08775 (also 2407.16032, 2007.14822, 2310.16866)
+% oracle:  pdflatex 0 errors; "x = 1" blue in a #DD0000 frame on #F2F2F2
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; three colours apart
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `framecolor="#DD0000"`
+% row:     has `backgroundcolor="#F2F2F2"`
+% row:     has `<text class="ltx_lst_identifier" color="#0000FF" font="typewriter">x</text>`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\definecolor{myrule}{HTML}{DD0000}\definecolor{myback}{HTML}{F2F2F2}
+\lstset{basicstyle={\ttfamily\color{blue}},frame=single,rulecolor=\color{myrule},backgroundcolor=\color{myback}}
+\begin{document}
+\begin{lstlisting}
+x = 1
+\end{lstlisting}
+\end{document}

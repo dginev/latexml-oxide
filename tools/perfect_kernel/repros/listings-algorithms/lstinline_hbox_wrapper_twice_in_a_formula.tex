@@ -1,0 +1,20 @@
+% `\lstinline` runs `\leavevmode\bgroup` (listings.sty:1942): a wrapper that makes `\bgroup` `\hbox\bgroup` for its next use counts on it, and saves
+% the plain `\bgroup` again at the second listing of the formula; not run, the saved one is the wrapper's own and has no end.
+% witness: 1902.06950 (preamble.tex:98-108, the common wrapper; `{align*}` with two listings)
+% oracle:  pdflatex 0 errors; "a -> b  c -> d" with arrows, then "e. f"
+% expect:  both listings as text in the formula (each twice: a row and its cells), an `\rightarrow` in each, the text after it in place
+% status:  RED (MAIN1496: errors) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `>a</text>`
+% row:     count 2 `>d</text>`
+% row:     count 4 `<Math mode="inline" tex="\rightarrow"`
+% row:     has `e. <text class="ltx_lst_identifier ltx_lstlisting">f</text>`
+\documentclass{article}\usepackage{amsmath,listings,letltxmacro}
+\lstset{literate={->}{$\rightarrow$}2}
+\newcommand*{\SavedLstInline}{}\LetLtxMacro\SavedLstInline\lstinline
+\DeclareRobustCommand*{\lstinline}{\ifmmode\let\SavedBGroup\bgroup\def\bgroup{\let\bgroup\SavedBGroup\hbox\bgroup}\fi\SavedLstInline}
+\begin{document}
+\begin{align*} \lstinline{a -> b} \qquad\quad \lstinline{c -> d} \end{align*}
+e. \lstinline|f|
+\end{document}

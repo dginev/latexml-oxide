@@ -1,0 +1,38 @@
+% What a range by name does next to the other keys (listings.sty:1484-1548): each range starts again at `firstnumber`, one later where its
+% marker is not shown; an end marker that never comes shows the rest of the file; a begin marker that never comes shows nothing, and no
+% range after it; code before the end marker is shown without it; `stepnumber` counts the lines; a numbered range before a named one.
+% witness: 1811.00890, 1910.11924, 2001.02659 (names); the combinations are synthetic
+% oracle:  pdflatex 0 errors: "21 alpha" "22 bb" "21 beta (* end two *)" "22 foot" (an end marker on the first line is missed) / "2 (* begin one *)" "3 alpha" ... "8 foot" / nothing / "7 beta" alone
+%          numbered of two / "1 head" "3 alpha" "4 bb"
+% expect:  those lines and numbers
+% status:  RED (MAIN1496) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 16 `<listingline `
+% row:     count 2 `<tag>21</tag>`
+% row:     count 2 `<tag>22</tag>`
+% row:     count 1 `<tag>8</tag>`
+% row:     count 2 `<tag>7</tag>`
+% row:     count 1 `<tag>1</tag>`
+% row:     count 2 `<tag>4</tag>`
+% row:     count 1 `>after<`
+\begin{filecontents*}[overwrite]{rangenumbers.txt}
+head
+(* begin one *)
+alpha
+bb (* end one *) after
+mid
+(* begin two *)
+beta (* end two *)
+foot
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangebeginprefix=(*\ begin\ ,rangeendprefix=(*\ end\ ,rangesuffix=\ *),numbers=left}
+\begin{document}
+\lstinputlisting[linerange={one,two},firstnumber=20,includerangemarker=false]{rangenumbers.txt}
+\lstinputlisting[linerange={one-nope,two}]{rangenumbers.txt}
+\lstinputlisting[linerange={nope,two}]{rangenumbers.txt}
+\lstinputlisting[linerange=two,stepnumber=2]{rangenumbers.txt}
+\lstinputlisting[linerange={1-1,one},includerangemarker=false]{rangenumbers.txt}
+\end{document}

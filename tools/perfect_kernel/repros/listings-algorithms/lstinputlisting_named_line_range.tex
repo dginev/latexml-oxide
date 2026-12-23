@@ -1,0 +1,31 @@
+% witness: 2203.00145 (240,000 listing lines printed for about 100 excerpts; ends in a timeout)
+% oracle: pdflatex prints "alpha", then "beta" and "gamma" once each; "delta" and the marker lines never (listings.sty, \lst@GLI@, linerange with rangeprefix/rangesuffix)
+% engines: MAIN1455: "unknown KeyVals key rangeprefix", the whole file is printed each time
+% expect: a range named by markers prints the lines between them, without the marker lines under includerangemarker=false
+% status: RED (MAIN1455) -> GREEN (LISTSHOW)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `alpha`
+% row: count 1 `gamma`
+% row: lacks `delta`
+% row: lacks `begin{one}`
+\begin{filecontents*}[overwrite]{namedrange.txt}
+delta
+(* begin{one} *)
+alpha
+(* end{one} *)
+delta
+(* begin{two} *)
+beta
+gamma
+(* end{two} *)
+delta
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangeprefix=(*\ ,rangesuffix=\ *),includerangemarker=false}
+\begin{document}
+\lstinputlisting[linerange=begin\{one\}-end\{one\}]{namedrange.txt}
+
+\lstinputlisting[linerange=begin\{two\}-end\{two\}]{namedrange.txt}
+\end{document}

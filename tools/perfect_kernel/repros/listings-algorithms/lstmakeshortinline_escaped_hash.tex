@@ -1,0 +1,19 @@
+% listings.sty:1996-2020 keys the character by `\string#1` and lowercases to it, so `\#` names `#`. listings_sty.rs:3453 returns at once for
+% a control sequence, `#` stays a parameter; `\lstDeleteShortInline\#` then resets the catcode of the backslash.
+% witness: 1210.5980
+% oracle:  pdflatex 0 errors; "A x y B" with code "x y", then the table "p q"
+% engines: rust MAIN1453: 3 errors, 0 warnings (Error:misdefined:# The token "#" (catcode PARAM) should never reach Stomach!); Perl 0.8.8, raw styles: 2 errors
+% expect:  0 errors; an inline listing, the rest of the document read as TeX
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <text class="ltx_lstlisting"><text class="ltx_lst_identifier">x</text>`
+% row:     has `>q</td>`
+% row:     lacks `#`
+% row:     lacks `“`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+\lstMakeShortInline\#
+A #x y# B \lstDeleteShortInline\#
+\begin{tabular}{ll} p & q \end{tabular}
+\end{document}

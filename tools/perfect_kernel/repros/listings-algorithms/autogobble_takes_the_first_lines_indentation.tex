@@ -1,0 +1,45 @@
+% lstautogobble's `autogobble` gobbles what indents the first line, less `ungobble`; `gobble` before it, and no file read by `\lstinputlisting`.
+% oracle:  pdflatex 0 errors: "1 a" "2" "3   b" "4 z"; "1 t" "2   u"; "1   c"; "1   d"; "1   e"; "1   f"
+% expect:  those lines, no Warning for the two keys
+% status:  RED (MAIN1500, LISTSHOWr0: nothing gobbled, 2 Warnings) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 10 `<listingline `
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 2</tag> </tags></listingline>`
+% row:     has `line 3</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">z</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">t</text></listingline>`
+% row:     has `line 2</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">u</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">c</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">d</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">e</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">f</text></listingline>`
+\begin{filecontents*}[overwrite]{autolisting.txt}
+  f
+\end{filecontents*}
+\documentclass{article}
+\usepackage{lstautogobble}
+\lstset{numbers=left,keepspaces,columns=fullflexible,showspaces,autogobble}
+\begin{document}
+\begin{lstlisting}
+    a
+
+      b
+  xyz
+\end{lstlisting}
+\begin{lstlisting}
+	t
+	  u
+\end{lstlisting}
+\begin{lstlisting}[ungobble=2]
+    c
+\end{lstlisting}
+\begin{lstlisting}[gobble=2]
+    d
+\end{lstlisting}
+\begin{lstlisting}[autogobble=false]
+  e
+\end{lstlisting}
+\lstinputlisting{autolisting.txt}
+\end{document}

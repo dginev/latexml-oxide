@@ -1,0 +1,21 @@
+% listings sets an inline listing in boxes, so in a formula it is text: its spaces show, `&` in it is no cell, a script's or fraction's is one atom;
+% the same through `\lstMakeShortInline` and in `\text`.
+% shape of: 2303.04534 (in a display), 1811.00890 (between formulas), 2307.14799 (`\text{\code{…}}`)
+% oracle:  pdflatex 0 errors; "A x = a b. B p q^{r s}. C u = v & w, x = y z. D t t + 1."
+% expect:  the code's words with their spaces, in `ltx:XMText`; no math token inside the code
+% status:  RED (MAIN1496: "ab", 6 warnings) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x = [a b]"`
+% row:     has `text="[p q] ^ [r s]"`
+% row:     has `[v &amp; w]`
+% row:     has `[y z]`
+% row:     has `text="[t t] + 1"`
+% row:     count 0 `<text class="ltx_lst_identifier"><XMTok`
+\documentclass{article}\usepackage{amsmath,listings}
+\lstMakeShortInline"
+\begin{document}
+A $x=\lstinline|a b|$. B $\lstinline|p q|^{\lstinline|r s|}$. C
+\[ u = \lstinline|v & w|,\quad x = "y z" \]
+D $\text{\lstinline|t t|}+1$.
+\end{document}
