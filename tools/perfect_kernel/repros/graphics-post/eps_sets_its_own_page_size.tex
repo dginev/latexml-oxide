@@ -1,0 +1,27 @@
+% witness: 0806.3331, 1105.6281, 1201.1687, 1705.02067, cond-mat0312623, quant-ph0604188, hep-ph0007234, astro-ph0601014, 1207.6084
+% shape of: 0806.3331 (EPSF of PScript5.dll), 1705.02067 (ps2write document), hep-ph0007234 (`a4`), 1201.1687 (page size set by a file inside the file)
+% oracle:  latex + dvips 0 errors: blue left, green right in all four (dvips defines setpagedevice as {pop}, a4 as {}: special.pro @setspecial)
+% engines: rust MAIN1478 = 1-3 all red, 4 all white; silent (setpagedevice resets the matrix, so convert_eps_via_gs' translate is lost, and clears the page). ImageMagick (Perl) neutralises setpagedevice: right.
+% expect:  0 errors, 0 warnings; 4 of `width:10.037em; height:5.019em`; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.25 0.5 blue
+% pixel: 1 0.75 0.5 green
+% pixel: 2 0.25 0.5 blue
+% pixel: 2 0.75 0.5 green
+% pixel: 3 0.25 0.5 blue
+% pixel: 3 0.75 0.5 green
+% pixel: 4 0.25 0.5 blue
+% pixel: 4 0.75 0.5 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{pagesize.eps}
+
+\includegraphics{pagesize_document.ps}
+
+\includegraphics{a4.ps}
+
+\includegraphics{pagesize_embedded.eps}
+\end{document}

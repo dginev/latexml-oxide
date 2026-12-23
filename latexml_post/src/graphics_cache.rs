@@ -37,11 +37,12 @@
 //! ## Cache key
 //!
 //! SHA-256 of:
-//!   `source bytes ‖ page ‖ density ‖ target-extension [‖ SVG_KEY_VERSION]`
+//!   `source bytes ‖ page ‖ density ‖ target-extension [‖ SVG_KEY_VERSION] [‖ method]`
 //!
 //! The page/density bytes are appended as 4-byte little-endian; the
 //! extension is appended as ASCII lower-case bytes, and an `svg` key ends
-//! with `SVG_KEY_VERSION`, which retires cached SVGs. Bytes-only keying
+//! with `SVG_KEY_VERSION`, which retires cached SVGs, a PostScript raster's
+//! with the way it is drawn ([`RenderKey::method`]). Bytes-only keying
 //! makes the cache reproducible across machines and gives near-zero
 //! collision risk for our use.
 //!
@@ -233,7 +234,7 @@ pub enum CachePolicy {
 /// ImageMagick are known to introduce — see `compare_outputs_strict`
 /// audit in the spawn paths).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RenderKey {
+pub struct RenderKey<'a> {
   /// 1-based page selector (graphicx convention). `None` ⇒ default.
   pub page:    Option<u32>,
   /// DPI for raster conversions; 0 for pure vector (SVG) paths.
@@ -241,6 +242,8 @@ pub struct RenderKey {
   /// Target format, derived from destination extension (lowercase, no dot).
   /// e.g. `"png"`, `"svg"`, `"jpg"`. Empty if missing.
   pub ext:     &'static str,
+  /// How the source is drawn, where cached renders of an earlier way must not be served again; else empty.
+  pub method:  &'a str,
 }
 
 /// Cached dimensions for an image. Mirrors Perl `LaTeXML.cache`
@@ -279,7 +282,7 @@ impl SourceDigest {
   pub fn content(&self) -> [u8; 32] { self.0.clone().finalize().into() }
 
   /// The cache-key hash of `(source bytes, key)`, as lowercase hex.
-  fn key_hash(&self, key: RenderKey) -> String {
+  fn key_hash(&self, key: RenderKey<'_>) -> String {
     let mut hasher = self.0.clone();
     hasher.update(key.page.unwrap_or(0).to_le_bytes());
     hasher.update(key.density.to_le_bytes());
@@ -287,6 +290,7 @@ impl SourceDigest {
     if key.ext == "svg" {
       hasher.update(SVG_KEY_VERSION.as_bytes());
     }
+    hasher.update(key.method.as_bytes());
     // sha2 0.11 returns a `hybrid_array::Array`, which (unlike 0.10's
     // `GenericArray`) does not implement `LowerHex`, so `format!("{:x}", _)`
     // no longer compiles. Render the digest to lowercase hex by hand — same
@@ -874,22 +878,34 @@ mod tests {
       page:    Some(1),
       density: 90,
       ext:     "png",
+      method:  "",
     })
     .unwrap();
     let h_svg = hash_key(&src, RenderKey {
       page:    Some(1),
       density: 0,
       ext:     "svg",
+      method:  "",
     })
     .unwrap();
     let h_page2 = hash_key(&src, RenderKey {
       page:    Some(2),
       density: 90,
       ext:     "png",
+      method:  "",
     })
     .unwrap();
     assert_ne!(h_png, h_svg);
     assert_ne!(h_png, h_page2);
+    // A raster drawn another way misses: a PostScript figure cached blank is drawn again.
+    let h_method = hash_key(&src, RenderKey {
+      page:    Some(1),
+      density: 90,
+      ext:     "png",
+      method:  "dvips",
+    })
+    .unwrap();
+    assert_ne!(h_png, h_method);
   }
 
   /// SVG keys carry [`SVG_KEY_VERSION`], so an SVG cached before mutool's page ≥ 2 fix misses; every
@@ -913,7 +929,7 @@ mod tests {
     };
     for (ext, density, salted) in [("svg", 0, true), ("png", 90, false), ("jpg", 90, false)] {
       for page in [None, Some(1), Some(2)] {
-        let key = RenderKey { page, density, ext };
+        let key = RenderKey { page, density, ext, method: "" };
         let hash = hash_key(&src, key).unwrap();
         assert_eq!(hash != unsalted(key), salted, "{ext} page {page:?}");
       }
@@ -934,6 +950,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let mut spawn_calls = 0u32;
     let ok1 = with_cache(
@@ -982,6 +999,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let mut measure_calls = 0u32;
     // First call: miss → spawn + measure → store dims.
@@ -1039,6 +1057,7 @@ mod tests {
       page:    None,
       density: 0,
       ext:     "svg",
+      method:  "",
     };
     let cached = cache_path(root, &hash_key(&src, key).unwrap(), key.ext);
     let [out1, out2, out3] = ["out1", "out2", "out3"].map(|d| dir.join(d).join("fig.svg"));
@@ -1083,11 +1102,13 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let key_svg = RenderKey {
       page:    None,
       density: 0,
       ext:     "svg",
+      method:  "",
     };
     let mut calls = 0u32;
     let ok_png = with_cache(
@@ -1128,6 +1149,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let mut calls = 0u32;
     let ok = with_cache(
@@ -1177,6 +1199,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let mut calls = 0u32;
     // Step 1: register a fresh entry via with_cache. Cache file is on disk.
@@ -1264,6 +1287,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let root = shared_cache_dir();
     let hash = hash_key(&src, key).unwrap();
@@ -1313,6 +1337,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
 
     let src_s = src.to_string_lossy().into_owned();
@@ -1381,6 +1406,7 @@ mod tests {
       page:    None,
       density: 90,
       ext:     "png",
+      method:  "",
     };
     let missing = dir.join("missing.png");
     let in_the_way = dir.join("in-the-way.png");

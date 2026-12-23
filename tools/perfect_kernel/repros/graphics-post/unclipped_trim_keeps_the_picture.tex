@@ -1,0 +1,18 @@
+% witness: 1210.3633, 0707.0012, 2402.15150, 1611.03508 (EPS), 2210.01098, 1407.0635, 2012.04012 (PDF, PNG)
+% oracle:  latex + dvips 0 errors: a trim or viewport without `clip` moves the box, the whole drawing prints
+% engines: rust MAIN1478 = green cut off; Perl the same by policy (Image.pm:180-185).
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (BBWINDOW), by pixel: row UNCLIPPEDWINDOW
+% preload: ar5iv.sty
+% pixel-any: 1 blue
+% pixel-any: 1 green
+% pixel-any: 2 blue
+% pixel-any: 2 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[trim=0 0 0 50]{spill.eps}
+
+\includegraphics[viewport=0 0 200 50,width=4cm]{spill.eps}
+\end{document}

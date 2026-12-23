@@ -146,7 +146,7 @@ The `.deb` declares all of these, so `apt install ./latexml-oxide_*.deb` pulls t
 | `convert` | `imagemagick` | `imagemagick` | raster image conversion |
 | `mutool` | `mupdf-tools` | `mupdf-tools` | primary PDF graphics (fast) |
 | `pdftocairo` | `poppler-utils` | `poppler` | vector-SVG from PDF |
-| `gs`, `ps2pdf` | `ghostscript` | `ghostscript` | PDF/PostScript conversion |
+| `gs` | `ghostscript` | `ghostscript` | PDF/PostScript conversion |
 | `kpsewhich`, `latex`, `pdflatex` | `texlive-latex-base` (+`-extra`, `-science`) | `texlive` / MacTeX | TeX package/class/font resolution |
 | `texlua` | `texlive-binaries` | `texlive` / MacTeX | the sandboxed Lua of `\directlua` (LuaTeX documents and packages) |
 

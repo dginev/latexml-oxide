@@ -288,7 +288,7 @@ the host provides them.
 
 | Tool | Package | License | Run from |
 |---|---|---|---|
-| `gs` (`gswin64c`, `gswin32c`, `mgs`, `rungs`), `ps2pdf` | Ghostscript | AGPL-3.0 (or commercial) | `latexml_post/src/graphics.rs` |
+| `gs` (`gswin64c`, `gswin32c`, `mgs`, `rungs`) | Ghostscript | AGPL-3.0 (or commercial) | `latexml_post/src/graphics/postscript.rs` |
 | `mutool` | MuPDF | AGPL-3.0 | `graphics.rs` |
 | `pdftocairo` | Poppler | GPL-2.0 | `graphics.rs` |
 | `convert` (`magick` on Windows) | ImageMagick | Apache-2.0-style | `graphics.rs` |

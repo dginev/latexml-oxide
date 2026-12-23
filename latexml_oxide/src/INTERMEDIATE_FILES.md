@@ -29,7 +29,7 @@ turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/lat
 | `latexml-post-handoff-<pid>.xml` | beside the destination, else `$TMPDIR` | The core result, handed to post-processing. |
 | `.latexml-post-pages-XXXXXX/` (`page-*.xml`, and for a parallel render `LaTeXML-render.db`, `render-manifest-<n>.json`) | beside the destination, else `$TMPDIR` | Post-processing: the pages of a split document, and the shared data of parallel render workers. |
 | `.<stem>.tmp.<pid>.<seq>.<ext>` | the destination directory | Every output file is written under this name, then renamed into place. |
-| `.<stem>.<pid>-<seq>.mutool_svg/`, `.mutool.png`, `.pdftocairo.png`, Ghostscript and `ps2pdf` temporaries, `.<stem>.<n>.fonts.eps` | the destination directory | Converting a PDF, PostScript or EPS image. ImageMagick and Ghostscript also keep their own temporaries in `$TMPDIR`. |
+| `.<stem>.<pid>-<seq>.mutool_svg/`, `.mutool.png`, `.pdftocairo.png`, Ghostscript temporaries (`.gs`), `.<stem>.<n>.fonts.eps` | the destination directory | Converting a PDF, PostScript or EPS image. ImageMagick and Ghostscript also keep their own temporaries in `$TMPDIR`. |
 | `.tmpXXXXXX/` (`mimetype`, `META-INF/`, `OPS/`, …) | `$TMPDIR` | Assembling a `.zip` or EPUB destination. |
 
 The log, `<name>.latexml.log` (`latexml.log` for literal input), is written to the current directory unless `--log`

@@ -294,7 +294,7 @@ arXiv corpus."""
 #   * imagemagick — `convert` (raster image conversion).
 #   * mupdf-tools — `mutool` (primary PDF graphics processor).
 #   * poppler-utils — `pdftocairo`/`pdftoppm` (vector-SVG PDF conversion).
-#   * ghostscript — `gs`/`ps2pdf` (PDF/PostScript conversion).
+#   * ghostscript — `gs` (PDF/PostScript conversion).
 #   * dvipng, dvisvgm — the `--mathimages`/LaTeX-image raster + vector paths.
 #   * texlive-* — the texmf trees + `kpsewhich`/`pdflatex`/`latex`/`tftopl` the
 #     engine resolves against.

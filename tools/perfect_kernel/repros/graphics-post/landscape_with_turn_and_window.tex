@@ -1,0 +1,32 @@
+% witness: cond-mat0411138, 1210.7874, 2011.00324, 1905.00682 (angle=-90), cond-mat0106072 (Grace, clip=), 1112.1165 (bb and angle)
+% oracle:  latex + dvips 0 errors: `%%Orientation:` is ignored; image 3 (no angle) shows sideways, as the PDF does (DG 2026-12-21)
+% engines: rust MAIN1478 = the whole turned page (992x1404 pixels) with the plot in a corner (postscript_is_landscape, ps2pdf); Perl ignores the comment
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.25 0.5 blue
+% pixel: 1 0.75 0.5 green
+% pixel: 2 0.25 0.5 blue
+% pixel: 2 0.75 0.5 green
+% pixel: 3 0.5 0.25 green
+% pixel: 3 0.5 0.75 blue
+% pixel: 4 0.1 0.1 blue
+% pixel: 4 0.9 0.9 blue
+% pixel: 4 0.9 0.1 blue
+% pixel: 5 0.1 0.1 green
+% pixel: 5 0.9 0.9 green
+% pixel: 5 0.9 0.1 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[angle=-90]{landscape.ps}
+
+\includegraphics[angle=270,width=4cm]{landscape.ps}
+
+\includegraphics{landscape.ps}
+
+\includegraphics[bb=50 50 150 150,angle=-90,clip]{landscape.ps}
+
+\includegraphics[trim=0 100 0 0,clip,angle=90]{landscape.ps}
+\end{document}

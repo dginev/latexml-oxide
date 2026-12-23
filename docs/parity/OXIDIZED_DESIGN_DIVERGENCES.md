@@ -311,27 +311,33 @@ deduplicated.
 ### 25. Direct Ghostscript EPS Path
 
 **Decision:** EPS and PS sources are rasterized by calling `gs`
-directly with the same flags ImageMagick's delegate uses, bypassing
-the `convert` wrapper. `convert` remains the fallback.
+directly with the quality flags ImageMagick's delegate uses, bypassing
+the `convert` wrapper, and drawn as dvips draws them. `convert` remains
+the fallback.
 
 **Perl behavior:** `LaTeXML::Util::Image::image_graphicx_complex`
 calls `Image::Magick::Read` / `Write` for every conversion, which
 shells out to `gs` for PostScript inputs.
 
-**Rust behavior:** `convert_eps_via_gs` runs `gs -q -dNOPAUSE -dBATCH
--dSAFER -dTextAlphaBits=4 -dGraphicsAlphaBits=4 -dMaxBitmap=500000000
--dAlignToPixels=0 -dGridFitTT=2 -dEPSCrop -sDEVICE=pngalpha
--r{density} -sOutputFile={tmp} {source}` and atomically renames the
-result into place. The antialiasing and bitmap flags mirror IM's
-`delegate.xml` `ps:alpha` entry, so output quality matches `convert`.
-On failure, falls through to `convert`/`gs` via the existing path.
+**Rust behavior:** `convert_eps_via_gs` (`latexml_post/src/graphics/postscript.rs`)
+runs `gs -q -dNOPAUSE -dBATCH -dSAFER -dTextAlphaBits=4 -dGraphicsAlphaBits=4
+-dMaxBitmap=500000000 -dAlignToPixels=0 -dGridFitTT=2 -sDEVICE=pngalpha
+-r{density} -sOutputFile={tmp} -dNOEPS -dFIXEDMEDIA` on a page of the size of the
+`%%BoundingBox`, and atomically renames the result into place. As in dvips's
+`@setspecial` (special.pro), the file finds `setpagedevice`, `showpage`,
+`erasepage`, `copypage` and `a4`… defined away, so it can neither move the page nor
+clear it, and `showpage` runs once after it. A `%%HiResBoundingBox` is not read
+beside a `%%BoundingBox`, as TeX reads none; ImageMagick (and `-dEPSCrop`) takes
+the drawing's corner from it, which leaves such a figure blank. The antialiasing and
+bitmap flags mirror IM's `delegate.xml` `ps:alpha` entry, so output quality
+matches `convert`. On failure, falls through to `convert`/`gs` via the existing path.
 
 **Rationale:** `convert` shells out to `gs` anyway — invoking `gs`
 ourselves saves the IM read-pipeline overhead (50–200 ms per
 image). gs uses CCW Rotate, the same convention as graphicx and IM,
-so this does not reintroduce the rotation regression we saw with the
-disabled `ps2pdf -dEPSCrop` path (which produced a PDF with a `/Rotate`
-metadata entry that's CW in PDF spec).
+and a direct call writes no PDF, so no `/Rotate` (clockwise in PDF) as
+`ps2pdf` derives from `%%Orientation:` or the text. dvips ignores that comment, and
+so do we: a landscape plot is turned by the document's `angle` alone.
 
 **Impact:** EPS-heavy papers see ~1.7-1.8× faster graphics phase
 on the EPS bands. Measured on `lhcb-logo.eps`: 72 ms (gs-direct)
@@ -8896,9 +8902,9 @@ graphicx's `trim=` and `viewport=` lengths are bp. pdfTeX sizes a raster by its 
 **Rust** (batch 56kx):
 - `latexml_core::util::image::graphicx_crop_rect` ports the crop arithmetic (Util/Image.pm:404-418), with pixels per bp the raster's dpi over 72 or, for a source drawn at a density (a `unit: "point"` type: PDF, PS, EPS, AI), the render density over 72 — Perl's `$imagedpi`, the density ImageMagick read it at. The job reads that density once (`raster_density_for_source`, capped at 2048 pixels) for the render, its cache key and the crop (2011.13011's 5669 bp fig3.pdf renders at 26 dpi).
 - `raster_resolution_dpi` reads the dpi as pdfTeX takes it: a PNG's per-metre value rounded, a per-centimetre JFIF value truncated (pdflatex sizes an 11811 px/m PNG at 300 dpi and a 118 px/cm JPEG at 299), 72 when none is stated or pdfTeX ignores the stated one (#1188).
-- A `viewport` reaching past the image's left or top edge keeps only its overlap with the image; Perl's crop width `min($ww, $w-$x0p)` (L417) runs that far past the box's right or bottom edge.
-- The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image, or a negative trim, sizes nothing (Perl shows the processed image at its own size; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`, were stretched 24 %).
-- A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, clamped, so a cropped figure is not stretched back into the page's box.
+- A `viewport` or `trim` reaching past the image keeps its size, with a margin there (#1561; 2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`); Perl clamps it (L404-418).
+- The displayed size applies every op but the crop to what the file holds: a crop that keeps the whole image sizes nothing (Perl shows the processed image at its own size).
+- A natural-size vector figure's `em` box (graphicx_sty.rs) is its natural size under the same crop and turn, so a cropped figure is not stretched back into the page's box.
 - A length in pt reaches the crop as bp through 72/72.27, so the rounding snaps within a millionth (`100.375pt` is 100.00000000000001bp and would otherwise gain a pixel row).
 
 What stays Perl's:
