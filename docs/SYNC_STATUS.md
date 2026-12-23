@@ -1526,6 +1526,22 @@ silent loss, a user-reported issue, an ar5iv open issue or a security, crash, pe
 row R's first 37 such items (through QA47R). Counted like row R (counts are computed by `kit/rowcount.py` outside the repository and never kept here (DG 2026-12-04)); it becomes row R when
 v0.8.1 ships. A new finding of those classes, or an approach-breaker, joins v0.8.1; any other lands here.
 
+  *The validation framework (DG 2026-12-23): one Rust crate and executable, `latexml_validator`, checks every format we write — LaTeXML XML, HTML, XHTML with EPUB pages, and JATS — in place of the Nu checker, jing and trang. No work on it in this repository before v0.8.1 ships. SCHEMAMODEL belongs to it. Design, measurements and open questions: [`release/VALIDATION_FRAMEWORK_PLAN.md`](release/VALIDATION_FRAMEWORK_PLAN.md).*
+
+  - VALCRATE — the crate joins the workspace with its schemas, tests, licences and docs; ar5iv-editor's branch
+    `schema-only-validation` waits for it; 3
+  - VALXML — ID and IDREF checks for XML; the guards (`rng_error_count`, `cluster_schema.rs`), CI and
+    `tools/perfect_kernel/validate.sh` use the crate instead of jing, with unchanged counts; 3
+  - VALCLI — `--validate`/`--novalidate` for the XML and the output, on the tree in memory, in place of the stub
+    `PostDocument::validate`; needs a ruling on the default (Perl's is on) and the engine published on crates.io; 3
+  - VALHTML — no block element inside a `<span>`: of 250 papers 22 have a table there (1801.09686), 5 a `div`
+    (1303.6710), 5 a `p` (2301.03290); 3
+  - VALCORE — only MathML Core in formulas: `columnspacing` (113 of 250 papers, 0709.3722), `columnalign` (100), `align`,
+    `rowspacing` and `width` on tables; LaTeXML.css and ar5iv-css get the same rules on classes first; 3
+  - VALXHTML — the XHTML grammar (the HTML one with `div` for the HTML5 elements) and the EPUB navigation; 2
+  - VALJATS — the official JATS 1.2 schema, then the stylesheet's defects: nine of nine papers are invalid, each with a
+    `<title>` directly in `<body>`; `--format=jats` is CLIFORMATS; 5
+
   - QA61 — Unknown classes' title-page stores as frontmatter items — DG 2026-11-15: **D1, a labelled pubnote** (`<ltx:pubnote name="Course: ">MATH 410</ltx:pubnote>`, the centred body line removed; title/author stores under other names kept out of pubnotes — SelfArx `\PaperTitle`, smj, Epigenetics, ametsocV6.1 `\authors`; glued labels, fundam's DOI before `\publyear`, 2006.07415; HTML visibility through PNOTEA's titleless head block, #881); the batch in flight (study `agent_reports/report_QA61D.md`, 58 of 2,929 raw-class papers, ≈5.4k arXiv); 3
   - QA76 — the upstream-issues survey's post-merge rows (done 2026-11-14: `agent_reports/report_QA76.tsv`, repros `scratch_QA76/min/`; 314 open, 60 run: 45 fixed in oxide (7 only under raw loading), 12 same as Perl, 1 oxide-worse; #2263 llncs keywords and #711 apacite `\fullcite` are QA76A, PR #871 merged): upstream #2714 `\ExplSyntaxOn` across `\begin{document}` — sect02.rs:356-368 forces `\ExplSyntaxOff` at `\begin{document}` where latex.ltx:18364-18378 restores per file (E=7 vs Perl/pdflatex 0; 0 of 442 census users; RED `m2714a.tex`); #2417 listings `morestring=[b]` `\lstinline!B!` prints "BB" (invented, ≤12k); #2674 thmtools `sharenumber=`+`numberlike=` (≈230); #2084 combelow raw (≈1k); #2371 siunitx `\micro` invisible times (cosmetic); #2096 amsart `\thanks` → acknowledgements (markup); #1763 block content in `\marginpar`; 3
   - NETGUARD — the 98c title-note guard `a_title_note_register_only_the_class_abstract_prints_is_a_note` and its
@@ -3483,7 +3499,7 @@ measured the program; the cortex reruns of sandboxes 2605/2606 (runs 325-328, 20
 
 ### CLI options policy (Option-C) + `validate()`
 - Wire only options whose engine feature works end-to-end; strict clap parser (no accept-and-warn stubs).
-- `--validate`: STUB today (`latexml_post/src/document.rs:1717`). Requires safe RelaxNG bindings in `rust-libxml` published to crates.io before wiring.
+- `--validate`: a stub today (`PostDocument::validate`); row VALCLI wires it with our own validator, so it needs no RelaxNG bindings in `rust-libxml`.
 
 ---
 
