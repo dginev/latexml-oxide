@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline self-test for the scripts the release, compatibility and image workflows run: docker_pull_retry.sh,
-# texlive_compat.sh, release_binary.sh, release_assets.sh, container_smoke.sh (a fake `docker`, `gh` and TeX),
-# make_release.sh's tag check and check_workflows.py.
+# texlive_compat.sh, texlive_suite.sh and its report, release_binary.sh, release_assets.sh, container_smoke.sh (a fake
+# `docker`, `gh`, `cargo-nextest` and TeX), make_release.sh's tag check and check_workflows.py.
 # Their passing runs on real binaries, trees and images are the workflows' own.
 set -euo pipefail
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
@@ -60,6 +60,105 @@ expect 1 "--init=plain.tex on TeX Live 2025: exit 0, 1 Error/Fatal" "compat: an 
 expect 1 "wrote no latex.2025.dump.txt" "compat: an init that writes no dump" \
   env NO_LATEX=1 bash "$compat" "$T/engine" 2025
 expect 2 "not an executable" "compat: no binary" bash "$compat" "$T/absent" 2025
+
+# --- texlive_suite.sh: a share that proves nothing is red, a failing test is not. The binaries, nextest and tree are fake.
+mkdir "$T/archive"
+echo x > "$T/archive/suite.tar.zst"
+script "$T/archive/cargo-nextest" <<'E2'
+case "$2" in
+  list) [ -z "${LIST_RC:-}" ] || exit "$LIST_RC"; echo "$TESTS" ;;
+  run) [ "${RUN_RC:-0}" != 4 ] || exit 4
+       mkdir -p target/nextest/ci
+       echo "${JUNIT-<testsuites><testsuite name=\"b\"><testcase name=\"m::one\"/></testsuite></testsuites>}" > target/nextest/ci/junit.xml
+       exit "${RUN_RC:-0}" ;;
+esac
+E2
+export TESTS='{"rust-suites": {"b": {"testcases": {"m::one": {"ignored": false}}}}}'
+script "$T/engine2" <<'E2'
+case "$1" in
+  --init=*) exec "$T/engine" "$@" ;;
+  *) [ -z "${NO_LOAD:-}" ] || exit 0
+     for kind in plain latex; do echo "Loaded 9 entries from $LATEXML_DUMP_DIR/$kind.2025.dump.txt (1 ms, 0 errors)"; done ;;
+esac
+E2
+share() { # share <NAME=value>... -- <year> <k/n>: on a fresh checkout, results in $T/share
+  local given=()
+  while [ "$1" != -- ]; do given+=("$1"); shift; done
+  rm -rf "$T/checkout" "$T/share"
+  mkdir -p "$T/checkout/target/ci"
+  cp "$T/engine2" "$T/checkout/target/ci/latexml_oxide"
+  (cd "$T/checkout" && env SUITE_AS_OWNER=1 ${given[@]+"${given[@]}"} bash "$TOOLS/texlive_suite.sh" "$2" "$3" "$T/archive" "$T/share")
+}
+expect 0 "PASS share 1/1: 1 tests ran on TeX Live 2025" "suite: a share that runs" share -- 2025 1/1
+expect 0 "PASS share 1/1" "suite: a share with a failing test" share RUN_RC=100 -- 2025 1/1
+expect 1 "is TeX Live '2025', expected 2024" "suite: the wrong year's container" share -- 2024 1/1
+expect 1 "nextest list exited 127: the archive does not load" "suite: an archive that does not load" share LIST_RC=127 -- 2025 1/1
+expect 1 "wrote no latex.2025.dump.txt" "suite: a format that is not built" share NO_LATEX=1 -- 2025 1/1
+expect 1 "1 Error/Fatal" "suite: a format built with an Error" share INIT_SAYS='Error:undefined:\foo Undefined' -- 2025 1/1
+expect 1 "the formats do not load" "suite: a format that is not loaded" share NO_LOAD=1 -- 2025 1/1
+expect 1 "nextest run exited 4: the tests did not run" "suite: no test selected" share RUN_RC=4 -- 2025 1/1
+expect 1 "nextest run exited 104" "suite: nextest itself fails" share RUN_RC=104 -- 2025 1/1
+expect 1 "nextest wrote no verdict" "suite: no verdict" share JUNIT='<testsuites/>' -- 2025 1/1
+expect 2 "usage" "suite: a share that is none" share -- 2025 0
+rm "$T/archive/suite.tar.zst"
+expect 1 "no suite.tar.zst" "suite: no archive" share -- 2025 1/1
+mkdir -p "$T/held/resources/dumps"
+echo x > "$T/held/resources/dumps/latex.2025.dump.txt"
+expect 2 "is there already" "formats: another run's formats" bash "$TOOLS/texlive_formats.sh" "$T/engine" 2025 "$T/held"
+
+# --- texlive_suite_report.py: two shares of a suite of four, `m::bad` failing; then each way the year is red.
+report="$TOOLS/texlive_suite_report.py"
+rm -rf "$T/run"
+for k in 1 2; do
+  mkdir -p "$T/run/texlive-suite-2022-$k"
+  printf '2022\t%s/2\n' "$k" > "$T/run/texlive-suite-2022-$k/share"
+  echo '{"rust-suites": {"b": {"testcases": {"m::one": {"ignored": false}, "m::bad": {"ignored": false}, "m::off": {"ignored": true}}},
+    "c": {"testcases": {"m::one": {"ignored": false}, "two": {"ignored": false}}}}}' > "$T/run/texlive-suite-2022-$k/tests.json"
+done
+echo '<testsuites><testsuite name="b"><testcase name="m::one"/><testcase name="m::bad"><failure type="test failure"
+  message="thread &#39;m::bad&#39; (12) panicked at x.rs:1:&#10;2 != 3"/></testcase></testsuite></testsuites>' > "$T/run/texlive-suite-2022-1/junit.xml"
+echo '<testsuites><testsuite name="c"><testcase name="m::one"/><testcase name="two"/></testsuite></testsuites>' > "$T/run/texlive-suite-2022-2/junit.xml"
+printf 'two\tno foo.sty\n' > "$T/run/texlive-suite-2022-2/skips.tsv"
+year() { # year <list's text> [<command on a copy of the results, in it>]
+  rm -rf "$T/run2"
+  cp -r "$T/run" "$T/run2"
+  printf "$1" > "$T/known"
+  (cd "$T/run2" && eval "${2:-true}")
+  python3 -I "$report" check 2022 "$T/run2" "$T/known"
+}
+expect 0 "| 4 | 3 | 0 | 1 | 1 | 0 | 0 |" "report: a known failure" year '# none\nb m::bad  # old babel\n'
+expect 0 "    x.rs:1: 2 != 3" "report: a known failure shows this run's message" year 'b m::bad  # old babel\n'
+expect 0 "two  # no foo.sty" "report: names what was skipped" year 'b m::bad  # x\n'
+expect 1 "fails and is not in known: b m::bad (share 1/2)" "report: a new failure" year ''
+flaky='sed -i.orig "s/<testcase name=.two.\/>/<testcase name=\"two\"><flakyFailure type=\"x\"\/><\/testcase>/" texlive-suite-2022-2/junit.xml'
+expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a flaky test" year 'b m::bad  # x\n' "$flaky"
+expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a listed flaky test" year 'b m::bad  # x\nc two  # by the load\n' "$flaky"
+expect 1 "the results cannot be read: ParseError" "report: a cut verdict file" \
+  year 'b m::bad  # x\n' 'echo "<testsuites><test" > texlive-suite-2022-2/junit.xml'
+expect 1 "the results cannot be read: FileNotFoundError" "report: a missing verdict file" \
+  year 'b m::bad  # x\n' 'rm texlive-suite-2022-2/junit.xml'
+expect 1 "passes: take it out of known: c m::one" "report: a listed test that passes" year 'b m::bad  # x\nc m::one  # x\n'
+expect 1 "is no longer a test: take it out of known: b gone" "report: a listed test that is gone" year 'b m::bad  # x\nb gone  # x\n'
+expect 1 "known:1: not \`<binary> <test>  # <cause>\`" "report: a test listed without a cause" year 'b m::bad\n'
+expect 1 "do not make one whole suite: 1/2" "report: a missing share" year 'b m::bad  # x\n' 'rm -r texlive-suite-2022-2'
+expect 1 "do not make one whole suite: none" "report: no share" year 'b m::bad  # x\n' 'rm -r texlive-suite-2022-?'
+expect 1 "is of TeX Live 2023" "report: another year's share" year 'b m::bad  # x\n' "printf '2023\t1/2\n' > texlive-suite-2022-1/share"
+expect 1 "1 of the suite's 4 tests have no verdict: c two" "report: a test without a verdict" \
+  year 'b m::bad  # x\n' 'sed -i.orig "s/<testcase name=.two.\/>//" texlive-suite-2022-2/junit.xml'
+expect 1 "0 of the suite's 0 tests" "report: an empty suite" year '' \
+  'for d in *; do echo "{\"rust-suites\": {}}" > $d/tests.json; echo "<testsuites/>" > $d/junit.xml; done'
+expect 1 "no absent: write it from a run" "report: no list" python3 -I "$report" check 2022 "$T/run" "$T/absent"
+expect 0 "1 failing of 4 tests, 1 without a cause" "report: writes a list" python3 -I "$report" write 2022 "$T/run" "$T/made"
+expect 0 "b m::bad  # cause not known: x.rs:1: 2 != 3" "report: a new entry has the message" cat "$T/made"
+expect 0 "| 4 | 3 | 0 | 1 | 1 | 0 | 0 |" "report: the list it wrote" python3 -I "$report" check 2022 "$T/run" "$T/made"
+printf 'b m::bad  # old babel\nc two  # healed\n' > "$T/made"
+expect 0 "1 failing of 4 tests, 0 without a cause" "report: writes over a list" python3 -I "$report" write 2022 "$T/run" "$T/made"
+expect 0 "b m::bad  # old babel" "report: a cause is kept" cat "$T/made"
+for list in "$TOOLS"/texlive_compat_known.*.txt; do
+  [ -e "$list" ] || continue
+  expect 0 "" "report: reads $(basename "$list")" python3 -I -B -c 'import sys; from pathlib import Path
+sys.path.insert(0, sys.argv[1]); from texlive_suite_report import read_known; read_known(Path(sys.argv[2]))' "$TOOLS" "$list"
+done
 
 # --- release_binary.sh: a release run's own artifact, and one `gh` downloads.
 asset=latexml-oxide-1.2.3-x86_64-unknown-linux-gnu.tar.gz
@@ -261,6 +360,19 @@ print([Expression(e, {"inputs.on": True}).value() for e in (
   fault 'more than one job writes a release: release.yml release, rustdoc.yml build' rustdoc.yml \
     's/^            - name: Checkout Repository$/            - run: gh api -X POST "repos\/$GITHUB_REPOSITORY\/releases" -f tag_name=1\
 &/'
+  # The full suite on the other TeX Live years: when it runs, which years, and that nothing hides a failed step.
+  c=texlive-compat.yml
+  fault 'does not run weekly' $c "/^  suite-build:/,/runs-on/s/github.event_name == 'schedule' || //"
+  fault 'runs in a release' $c '/^  suite-build:/,/runs-on/{/^    if:/d;}'
+  fault 'suite-report: does not run weekly when `suite` failed' $c 's/!cancelled() && (\(.*\)) }}/\1 }}/'
+  fault 'reports the years [2022, 2023, 2024]' $c '/^  suite-report:/,$ s/, 2026\]/]/'
+  fault 'sets no KPSEWHICH' $c '/KPSEWHICH: echo/d'
+  fault '0 leg and 1 report jobs' $c 's/tools\/texlive_suite\.sh/tools\/texlive_compat.sh/'
+  fault 'step `formats and tests on this year` reports success when it fails' $c 's/^      - name: formats and tests on this year$/&\
+        continue-on-error: true/'
+  fault 'may go on when `tools/texlive_suite.sh` fails' $c 's/target\/suite-results$/& || true/'
+  fault 'may go on when `tools/texlive_compat.sh` fails' $c 's/latexml_oxide "$TL_YEAR"$/& || true/'
+  fault 'may go on when `tools/texlive_suite_report.py` fails' $c 's/check "$TL_YEAR" suite-results$/& || true/'
   fault 'no rule for `1`' release.yml "s/needs.dumps.result == 'success'/1 == 2/"
   fault 'no rule for `needs.*.result`' release.yml "s/!cancelled()$/& \&\& !contains(needs.*.result, 'failure')/"
   fault 'different version or packages' release.yml 's/^            collection-langgreek$//'

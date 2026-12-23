@@ -702,6 +702,14 @@ settings.
    stops the publication, not the builds. It also runs weekly and by hand. A new year is added there and in CI.yml's
    `TEXLIVE_NEWEST_SUPPORTED`.
 
+   Weekly, and by hand, the same workflow runs **the full test suite** on 2022, 2023, 2024 and 2026, the years CI's Linux
+   jobs leave out, and compares each year's failures with `tools/texlive_compat_known.<year>.txt`
+   (docs/BUILDING.md, "The test suite on another TeX Live year"). A release does not run it yet. **What turns it on:** when
+   the four lists hold no test and a weekly run is green, add `full_suite: true` to the `with:` of `texlive-compat` in
+   `release.yml`. From then on an unlisted failure on any of these years stops the publication; list no test again. A failure
+   that was the runner's: run that share again, `gh run rerun --job <id of "Suite on TeX Live YEAR (k/3)">` (the report names
+   the share and follows it); the report's own job alone reads the same results again.
+
    **Rehearse it without a tag:** `gh workflow run release.yml --ref <branch> -f tag=X.Y.Z-rcN`, with the version in
    that branch's `latexml_oxide/Cargo.toml`, runs all of the above but the publish step, `containers` and
    `verify-images`: only a pushed tag reaches those. Its summary shows the files and the page the release would have.

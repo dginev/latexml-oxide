@@ -101,6 +101,11 @@ See `docs/performance/PERFORMANCE.md` for the full perf-track methodology.
   `ci_apt_install.sh @<list>`. Self-test: `release_dumps_test.sh`.
 - **`texlive_compat.sh <binary> <year>`** — both `--init` runs clean, then `artifact_check.sh tex`, on the TeX Live on
   `PATH` (`texlive-compat.yml`, which pulls its images with `docker_pull_retry.sh`).
+- **`texlive_formats.sh <binary> <year> <dir>`** — the first half of it: the year on `PATH`, and its two formats built clean.
+- **`texlive_suite.sh <year> <k>/<n> <archive dir> <out dir>`** — one share of the full test suite on that year, from a
+  `cargo nextest archive`; **`texlive_suite_report.py check|write <year> <results dir>`** — its verdicts against the list
+  `texlive_compat_known.<year>.txt`, or that list made from them (docs/BUILDING.md).
+- **`free_runner_disk.sh`** — removes unused toolchains from a GitHub runner before it pulls a TeX Live image.
 - **`release_binary.sh <tag> <target> <dir>`** — a release's binary for one platform, checked and unpacked.
 - **`release_assets.sh <tag> <dir>`** — the 17 files a release publishes are there and match the sums their build legs
   took; lists them for the publish step (`release.yml`).

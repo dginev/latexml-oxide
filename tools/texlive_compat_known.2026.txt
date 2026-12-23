@@ -1,0 +1,5 @@
+# Tests known to fail on TeX Live 2026 in texlive-compat.yml's weekly run of the full suite. The aim: none.
+# One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
+latexml util::test::requirements::tests::requirement_forms  # the test looks for cargo, which the job's container does not have
+latexml_post graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg  # row MUTOOLPNG: the container's mutool writes another image type
+latexml_post::integration note_marks_open_their_content_as_a_popover  # the container's libxml2 writes `href=" "` as `href=""`

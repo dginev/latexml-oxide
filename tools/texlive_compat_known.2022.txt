@@ -1,0 +1,191 @@
+# Tests known to fail on TeX Live 2022 in texlive-compat.yml's weekly run of the full suite. The aim: none.
+# One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
+latexml util::test::requirements::tests::requirement_forms  # the test looks for cargo, which the job's container does not have
+latexml::84_slides beamer_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::85_pgf stress_pgfmath_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::85_pgf stress_pgfplots_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz ac_drive_components_test  # the picture differs in this year's circuitikz: a labelled node has no `\vphantom{+}` yet
+latexml::86_tikz ac_drive_voltage_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz atoms_and_orbitals_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz consort_flowchart_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz cycle_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz dominoes_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz t_3d_cone_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz tikz_figure_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz unit_tests_by_silviu_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::86_tikz various_colors_test  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards beamer_includegraphics_overlay::includegraphics_overlay_specification_is_consumed  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards binding_conformance::the_walker_reads_what_real_bodies_hand_on  # not traced: no tcolorbox walk reaches the bound
+latexml::cluster_package_guards case_change_equivalents::declared_equivalent_is_substituted_before_expansion  # textalpha.sty has no `\DeclareCaseChangeEquivalent` before 2024
+latexml::cluster_package_guards case_change_equivalents::letterlike_table_and_title_case_switch  # textalpha.sty has no `\DeclareCaseChangeEquivalent` before 2024
+latexml::cluster_package_guards class_census::documentmetadata_loads_pdfmanagement  # the version of pdfmanagement-testphase the document asks for is 2025's
+latexml::cluster_package_guards class_census::l3text_case_change_accented  # the test's document uses `\text_titlecase_all:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards class_census::l3text_codepoint_layer_token_lists  # our l3text case overrides use names of the 2025 kernel; the test's `\text_titlecase_all:n` is from 2024
+latexml::cluster_package_guards class_census::passed_options_keep_their_tokens  # the test's document uses `\ProcessKeyOptions`, which this year does not have (from 2022-06)
+latexml::cluster_package_guards class_census::underscore_first_aid_file_name  # the kernel has no first aid for underscore before 2025
+latexml::cluster_package_guards datatool_native_load::default_csv_load_matches_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::options_and_reloads_stay_raw  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::string_comparisons_match_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards doc_changes_index::doc_change_history_is_typeset  # the expected value is TeX Live 2025's: the index of doc.sty version 3
+latexml::cluster_package_guards doc_changes_index::doc_index_entries_read_their_macros  # the expected value is TeX Live 2025's: the index of doc.sty version 3
+latexml::cluster_package_guards doc_changes_index::index_entries_follow_their_writers  # the expected value is TeX Live 2025's: the index of doc.sty version 3
+latexml::cluster_package_guards doc_changes_index::unbalanced_entry_is_discarded  # the expected value is TeX Live 2025's: the index of doc.sty version 3
+latexml::cluster_package_guards doc_changes_index::url_in_a_change_entry_stays_a_url  # the expected value is TeX Live 2025's: the index of doc.sty version 3
+latexml::cluster_package_guards dump_gate_init::a_dump_built_from_another_tree_is_not_used  # row DUMPTIMEOUT: two format builds finish before the timeout the test waits for
+latexml::cluster_package_guards error_boundary::perfect_kernel_error_boundary  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards forest_chemnum::forest_linguistics_library_converts_clean  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards greek_text::babel_keeps_text_commands_in_the_selected_encoding  # lualatex prints the prosgegrammeni as one letter; ours is two
+latexml::cluster_package_guards greek_text::declared_composite_on_a_punctuation_key  # the expected text is not in the same Unicode normal form
+latexml::cluster_package_guards greek_text::redeclared_text_command_is_rewrapped  # Greek accents of this year's textalpha are not composed
+latexml::cluster_package_guards guard_rows::boxes_groups  # the empty pgfplots legend: 0 errors in pdflatex before pgfplots 1.18.2, 10 after
+latexml::cluster_package_guards guard_rows::class_bindings  # the document uses `\fpeval`, which the kernel has from 2022-06
+latexml::cluster_package_guards guard_rows::expansion_primitives  # the document uses `\@firstoffive`, which the kernel has from 2024
+latexml::cluster_package_guards guard_rows::graphics_tikz  # one document uses `\fpeval`, which the kernel has from 2022-06; the pattern numbers of the other differ
+latexml::cluster_package_guards guard_rows::listings_algorithms  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards guard_rows::package_bindings  # two documents: a babel warning only 2025 gives, and bytefield's lengths, 262 in pdflatex before 2025
+latexml::cluster_package_guards listings_virtual_file::tcblisting_listing_only_reads_the_virtual_listing_file  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards nfss_font_state::old_font_switch_survives_a_raw_size_switch  # KOMA's `\tt` is an error in this year's pdflatex too
+latexml::cluster_package_guards package_leads_56::missing_listing_file_is_an_io_error  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch106t::a_binding_command_that_drops_its_argument_is_counted  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch52::tagpdf_role_namespace_props_are_populated  # the role lists of this year's tagpdf differ
+latexml::cluster_package_guards perfect_kernel_batch52::until_miss_at_eof_l3prg_loop_is_abandoned  # the l3prg loop ends without an error before 2024, in pdflatex too
+latexml::cluster_package_guards perfect_kernel_batch53::process_key_options_sees_passed_options  # the test's document uses `\ProcessKeyOptions`, which this year does not have (from 2022-06)
+latexml::cluster_package_guards perfect_kernel_batch53::typeout_writes_robust_commands_by_name  # this year's `\small` is expandable, so `\typeout` writes its text
+latexml::cluster_package_guards perfect_kernel_batch54::backquote_brace_charcode_keeps_align_state  # the test's document uses `\tl_replace_all:NVn`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch54::capture_box_closes_its_descendants  # an older verbatimbox calls readarray's deprecated `\getargsC`; pdflatex errs too
+latexml::cluster_package_guards perfect_kernel_batch54::centering_is_expandable_for_expl3_v_expansion  # the test's document uses `\tl_if_in:nVTF`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch54::documentmetadata_loads_tagpdf  # the role lists of this year's tagpdf differ
+latexml::cluster_package_guards perfect_kernel_batch54::documentmetadata_tikz_alt_key_and_tagging_tools  # the test's document uses `\DocumentMetadata`, which this year's format does not have (from 2022-06)
+latexml::cluster_package_guards perfect_kernel_batch54::etoolbox_atendpreamble_runs_after_earlier_begindocument_before_chunks  # `\hypersetup` in this year's ltxdoc is an error in pdflatex too
+latexml::cluster_package_guards perfect_kernel_batch54::fpeval_register_right_operand_of_comparison  # xfp is read raw in this year and the harness has raw loading off
+latexml::cluster_package_guards perfect_kernel_batch54::hobby_code_tex_raw_loads  # hobby's version differs, and is read from the file by the test's text
+latexml::cluster_package_guards perfect_kernel_batch54::installed_ldf_outranks_the_language_stub  # babel has no `mexico` option in this year
+latexml::cluster_package_guards perfect_kernel_batch54::maketitle_cleanup_yields_to_a_class_redefinition  # the test's document uses schooldocs' `\schooldocstitles`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch54::math_content_in_a_ref_gets_an_inline_math  # `tex=` has no `{}` before a formula's first term in this year; not traced
+latexml::cluster_package_guards perfect_kernel_batch54::physics2_braket_active_bar_is_a_middle_fence  # this year has no physics2.sty
+latexml::cluster_package_guards perfect_kernel_batch54::physics2_braket_with_unicode_math_delimiters  # this year has no physics2.sty
+latexml::cluster_package_guards perfect_kernel_batch54::physics2_delopen_delclose_active_pipe_reduced  # this year has no physics2.sty
+latexml::cluster_package_guards perfect_kernel_batch54::physics2_is_not_a_version_of_physics  # this year has no physics2.sty
+latexml::cluster_package_guards perfect_kernel_batch54::quantumview_author_group_lists_are_initialised  # this year has no quantumview.cls
+latexml::cluster_package_guards perfect_kernel_batch56::bare_babel_takes_the_class_language  # our own warning that the binding of ngerman.ldf loads twice
+latexml::cluster_package_guards perfect_kernel_batch56::changetext_under_memoir_halves_the_two_column_line  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch56::codehigh_dochighinput_is_bounded  # this year has no fontscale.sty
+latexml::cluster_package_guards perfect_kernel_batch56::errmessage_counts_toward_the_error_breaker  # csvsimple-l3 raises 3 errors here and 101 in 2025
+latexml::cluster_package_guards perfect_kernel_batch56::meaning_prints_delimiter_control_words_with_a_space  # this year has no enverb.sty
+latexml::cluster_package_guards perfect_kernel_batch56::microtype_babel_kerning_switches_off_french_shorthands  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch56::newtcbinputlisting_finds_its_file_through_kpathsea  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch56::orcidlink_starts_the_paragraph  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch56::pgf_scope_straddling_a_box_is_not_a_tex_group  # not traced: the size of an msc chart
+latexml::cluster_package_guards perfect_kernel_batch56::polyglossia_script_check_passes_without_font  # this year has no the fontspec commands that polyglossia's binding needs
+latexml::cluster_package_guards perfect_kernel_batch56::raw_tcblisting_minted_engine_reads_its_listing_file  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch56::testphase_tagging_sockets_and_block_templates_are_declared  # this year has no block templates of 2025
+latexml::cluster_package_guards perfect_kernel_batch56::tikzcd_matrix_inside_an_amsmath_cell_closes_its_math  # zx-calculus has other options before 2024; pdflatex errs too
+latexml::cluster_package_guards perfect_kernel_batch57::listoftodos_reads_its_heading  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch57::tabularray_caption_library_lists_its_tables  # this year has no tblr-extras.sty
+latexml::cluster_package_guards perfect_kernel_batch57::tabularray_libraries_and_public_variables  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::file_names_versions_fonts_and_textblocks_are_kept  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::maketitle_replay_keeps_its_title_page_content  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_function_body_is_grouped  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_string_result_keeps_internal_names  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_ternary_after_a_comparison  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_user_function_keeps_integer_form  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_user_function_runs_once  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmath_width_of_a_string  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::pgfmathsetlength_reads_only_its_argument  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch59::tblr_evaluate_and_expand_preprocess_the_body  # tabularray's `\prgNewFunction` is not in this year's release
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_begin_line_edge_cases  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_keeps_its_hypertarget  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_label_names_its_listing  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch61::apa7_author_block_maps_onto_the_frontmatter  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch61::class_copyright_lines_are_frontmatter_notes  # the expected value is TeX Live 2025's: the licence words of ltnews.cls
+latexml::cluster_package_guards perfect_kernel_batch61::class_endminipage_does_not_replace_the_environment  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch61::smuggleone_carries_its_whole_argument  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch61::the_2609_classes_load_their_packages_and_commands  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch61::unicode_profiles_are_opentype_engines  # the test's document uses `\sys_if_engine_opentype:TF`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batch65k::pnas_new_dates_dropcap_and_tikz  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch65k::pnas_new_show_matmethods_acknow  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch66h::scrhack_patches_newfloat  # float.hak does not know our `\newfloat` (its text is compared) and warns
+latexml::cluster_package_guards perfect_kernel_batch68d::author_file_stand_ins_are_bindings_outside_tex_live  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68d::every_binding_outside_tex_live_is_listed  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68g::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch68g::llncs_spothm_section_reset  # the expected value is TeX Live 2025's: llncs.cls prints "Hypothesis 3" before 2024
+latexml::cluster_package_guards perfect_kernel_batch68i::todonotes_todostyle  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch68k::pnas_layout_and_data_availability  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch68u::lni_authors_carry_email_orcid_and_affiliation  # the test's document uses lni.cls's `\affil`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch68w::heading_inside_thebibliography_beamer_frame_holds_it  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch68x::a_class_a_binding_reads_raw_reroutes_its_stores  # the test's document uses lni.cls's `\affil`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch68x::a_plain_locked_binding_a_file_cleared_comes_back  # the test's document uses `\varmathscr`, which this year does not have
+latexml::cluster_package_guards perfect_kernel_batch70a::amsthm_proof_style_is_binding_private  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batch70a::gnuplot_lua_tikz_driver_mode  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch76a::alignments_after_a_pseudocode_block_are_unaffected  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_halign_redefinition_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_pseudocode_in_a_tikz_node_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_empty_optional_is_empty  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_keeps_its_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_leading_o_absent_is_no_value  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_leading_optional_keeps_its_default  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_follows_its_mode  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_keeps_its_label  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_keeps_its_title  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcblisting_keeps_its_counted_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcblisting_without_a_counter_has_an_empty_counter  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::plain_lstnewenvironment_after_a_diverted_tcb_box_does_not_run_its_body  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::plain_lstnewenvironment_after_a_tcb_box_does_not_run_its_body  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::raw_tcblisting_read_back_is_not_listed  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::tcb_box_title_replaces_the_listings_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::tcb_box_title_stays_above_under_captionpos_b  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77s::captionof_subtype_is_refused  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch77v::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77v::todonotes_style_key  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch78g::tcb_listing_box_label_takes_the_box_number  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch78g::tcb_theorem_cref_names_the_box_type  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch78j::cleveref_label_format_expanded_once  # cleveref's number of warnings differs in this year
+latexml::cluster_package_guards perfect_kernel_batchaclap::aclap_empty_cite_warns  # this year has no aclap.sty
+latexml::cluster_package_guards perfect_kernel_batchalgo397::forest_library_loads_the_library_file  # the test's document uses `\socket_new:nn`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchblockplace::a_block_contact_note_sits_under_the_names  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::counter_in_its_own_reset_list_is_reset_once  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::stepcounter_of_a_counter_in_its_own_reset_list_terminates  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchdtl1::batchdtl1_pgfmath_rows  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batchenvtrk2::newminted_commented_begin_line_keeps_the_next_line  # fancyvrb of this year refuses `% note` after \begin{pythoncode}, also in a plain Verbatim
+latexml::cluster_package_guards perfect_kernel_batchfmwitness::author_segmentation_witnesses  # ascelike.cls loads authblk only in 2025
+latexml::cluster_package_guards perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description  # glossaries has no `tree*` style before 2025
+latexml::cluster_package_guards perfect_kernel_batchissue1208::glossary_references_link_to_their_list_entries  # glossary links are doubled with this year's glossaries-extra; not traced
+latexml::cluster_package_guards perfect_kernel_batchissue1208::split_glossary_references_link_into_the_list_page  # glossary links are doubled with this year's glossaries-extra; not traced
+latexml::cluster_package_guards perfect_kernel_batchloopfix::hyperref_leaves_refstepcounter_to_the_kernel  # pdflatex runs out of stack in this year too
+latexml::cluster_package_guards perfect_kernel_batchluafont::batchluafont_font_lang_vf_calls_need_the_engine  # the expected value is TeX Live 2025's: the warnings of babel-bidi-basic.lua
+latexml::cluster_package_guards perfect_kernel_batchm1::a_multibib_style_reaches_the_bst_fields  # not traced: the date of a multibib entry
+latexml::cluster_package_guards perfect_kernel_batchm1::the_block_instances_of_the_file_are_declared  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchm3::a_tcolorbox_keytheorem_keeps_its_head_and_body  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchmintedkeys::inputminted_applies_its_options  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchmintedrep::newminted_begin_line_is_told_by_its_line  # fancyvrb of this year refuses `% note` after \begin{pythoncode}, also in a plain Verbatim
+latexml::cluster_package_guards perfect_kernel_batchp2::a_changed_name_of_l3fp_is_left_to_the_macros  # the test's document uses `\fp_new_variable:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchp2::a_stored_form_not_canonical_is_the_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchp2::the_doors_stay_the_formats_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchp2::what_it_declines_is_the_raw_macros  # the test's document uses `\fp_new_variable:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchpgf1007::batchpgf1007_calc_real_ratio_yield  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batchpgfatfnpt::batchpgfatfnpt_yquant_swap_gobbles_the_pt  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_command_hook_rows  # before 2025 `\AtBeginDocument` is for the preamble only
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_ctex_luatex_selectfont_chunk_voided  # ctex for LuaTeX calls `\tex_ifabsnum:D`, which our LuaTeX profile lacks before 2025
+latexml::cluster_package_guards perfect_kernel_batchqa47rb::batchqa47rb_showstream_and_family_value_rows  # the expected value is TeX Live 2025's: `\showstream`, -1 in pdflatex before 2025
+latexml::cluster_package_guards perfect_kernel_batchrawbind2::an_old_copernicus_copy_gets_its_english_section_names  # the expected value is TeX Live 2025's: pdflatex too prints "Introduction" with this babel
+latexml::cluster_package_guards perfect_kernel_batchregfixj::enddocument_hook_scans_the_kernel_tail  # the expected value is TeX Live 2025's: pre-2024 kernels add a call to the hook's text
+latexml::cluster_package_guards perfect_kernel_batchrunaway395::old_pgfrcs_copy_takes_tl_call_forms  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batchsbx1::sandbox_2605_rows  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchseclua::batchseclua_lua_interpreter_restarts_and_owns_its_pipe  # this LuaTeX has no `img` library in texlua
+latexml::cluster_package_guards perfect_kernel_batchtitlesec::titlesec_keeps_the_command_where_sectsty_does_not_work  # an older memoir warns once more
+latexml::cluster_package_guards perfect_kernel_batchvarw::varwidth_takes_its_widest_line  # algxpar numbers its paragraphs differently
+latexml::cluster_package_guards perfect_kernel_batchverbstytab::moreverb_tab_follows_its_catcode  # the expected value is TeX Live 2025's: the tab's catcode in moreverb
+latexml::cluster_package_guards perfect_kernel_batchz2::a_declarations_end_holds_what_it_read_inside_a_call  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_batchz2::a_kernel_macro_a_papers_macro_reaches_declares_what_it_names  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_gemini::notebeamer_pagecount_dvips_fallback  # this year has no notebeamer.sty
+latexml::cluster_package_guards pgfkeys_native_accessors::accessors_match_the_raw_engine  # the raw pgfkeys of this year defines `J:`, in pdflatex too
+latexml::cluster_package_guards picture_sizing::foreignobject_anchor_is_the_content_font  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards picture_sizing::pgfmath_em_is_the_document_fonts  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards picture_sizing::svg_block_width_is_in_font_size_ems  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards process_key_options_sees_load_options::key_option_reaches_process_key_options  # the test's document uses `\ProcessKeyOptions`, which this year does not have (from 2022-06)
+latexml::cluster_package_guards pstricks_drawing::plain_input_pstricks_sizes_its_pictures  # plain pstricks calls `\definecolor`, which this year's file does not define
+latexml::cluster_package_guards stream_a_recall::gls_in_an_alignment_leaves_the_formulae_alone  # `tex=` has no `{}` before a formula's first term in this year; not traced
+latexml::cluster_package_guards stream_a_recall::gls_in_math_typesets_the_term_alone  # `tex=` has no `{}` before a formula's first term in this year; not traced
+latexml_contrib fontawesome5_sty::tests::icon_table_is_the_mapping  # this year's fontawesome5 has one icon more
+latexml_post graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg  # row MUTOOLPNG: the container's mutool writes another image type
+latexml_post::integration note_marks_open_their_content_as_a_popover  # the container's libxml2 writes `href=" "` as `href=""`
