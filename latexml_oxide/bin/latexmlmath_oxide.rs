@@ -9,7 +9,10 @@ use libxml::tree::SaveOptions;
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 use latexml::util::preset::{new_test_engine, try_lex_single_tex_formula};
-use latexml_core::{common::error::Result, state};
+use latexml_core::{
+  common::{error::Result, xml::own_xml_options},
+  state,
+};
 use latexml_math_parser::*;
 
 const USAGE: &str = "\
@@ -128,7 +131,7 @@ fn print_node_defaulted(doc: &libxml::tree::Document, node: &mut libxml::tree::N
   let pretty = libxml::parser::Parser::default()
     .parse_string_with_options(&raw, libxml::parser::ParserOptions {
       no_blanks: true,
-      ..libxml::parser::ParserOptions::default()
+      ..own_xml_options()
     })
     .map(|reparsed| {
       reparsed.to_string_with_options(SaveOptions {

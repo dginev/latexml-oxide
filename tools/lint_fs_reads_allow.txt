@@ -225,7 +225,7 @@ latexml_package/src/package/psfrag_sty.rs:1:let content = eps.unwrap_or_else(|fi
 latexml_package/src/package/psfrag_sty.rs:1:std::fs::File::open(path).and_then(|mut f| std::io::Read::read(&mut f, &mut header));  # row 16: read_allowed on the joined name before it opens
 latexml_package/src/shipped_class.rs:1:std::fs::read(path)  # row 9: find_file's judged answer
 latexml_post/src/build_rerun.rs:1:.chain(existing.iter().copied().filter(|p| p.exists()))  # own behalf: the outputs of the previous build in the destination
-latexml_post/src/document.rs:1:.parse_file_with_options(path, huge_parse_options())  # PostDocument::new_from_file: post's input (the core XML the engine wrote, its split pages) or a .bib.xml make_bibliography takes from find_file's judged answer (row 9)
+latexml_post/src/document.rs:1:.parse_file_with_options(path, own_xml_options())  # PostDocument::new_from_file: post's input (the core XML the engine wrote, its split pages) or a .bib.xml make_bibliography takes from find_file's judged answer (row 9)
 latexml_post/src/graphics.rs:1:&& std::fs::metadata(&tmp_actual).is_ok_and(|md| md.len() <= Self::MAX_SVG_OUTPUT_BYTES);  # own behalf: a converter's output in its own staging file
 latexml_post/src/graphics.rs:1:for entry in std::fs::read_dir(parent).ok()? {  # row 26: casefold_resolve lists the parent of a judged name; the match is judged before it is returned
 latexml_post/src/graphics.rs:1:if !(status.success() && Path::new(dest).exists()) {  # own behalf: a converter's output in the destination or its own staging file
@@ -267,7 +267,7 @@ latexml_post/src/graphics_cache.rs:2:let file = fs::File::options()  # own behal
 latexml_post/src/make_bibliography.rs:1:.and_then(|path| std::fs::read(path).ok())  # row 29: pathname::find / kpathsea judged .bst
 latexml_post/src/manifest/epub.rs:1:if content_path.is_file() {  # own behalf: the EPUB it assembles in the destination
 latexml_post/src/manifest/epub.rs:1:if path.is_dir() {  # own behalf: the EPUB it assembles in the destination
-latexml_post/src/manifest/epub.rs:1:let Ok(doc) = libxml::parser::Parser::default().parse_file(&path.to_string_lossy()) else {  # own behalf: the EPUB it assembles in the destination
+latexml_post/src/manifest/epub.rs:1:.parse_file_with_options(&path.to_string_lossy(), own_xml_options())  # own behalf: the EPUB it assembles in the destination
 latexml_post/src/manifest/epub.rs:1:let Ok(entries) = fs::read_dir(dir) else {  # own behalf: the EPUB it assembles in the destination
 latexml_post/src/manifest/epub.rs:1:} else if path.is_file() {  # own behalf: the EPUB it assembles in the destination
 latexml_post/src/object_db.rs:1:if options.clean && dbfile.exists() {  # own behalf: the render database in the destination

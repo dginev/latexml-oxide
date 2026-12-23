@@ -15,6 +15,7 @@
 //! - `DECLARATION:(global|local):<name>` — declared symbols
 //! - `NOTATION:<name>` — notation entries
 
+use latexml_core::common::xml::own_xml_options;
 use libxml::tree::Node;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet};
 
@@ -805,7 +806,7 @@ impl ObjectDB {
         },
         ("x", J::String(xml)) => {
           let parsed = libxml::parser::Parser::default()
-            .parse_string(xml)
+            .parse_string_with_options(xml, own_xml_options())
             .map_err(|e| format!("entry {key}: stored XML does not parse: {e}"))?;
           let root = parsed
             .get_root_element()
@@ -1118,6 +1119,35 @@ mod tests {
     assert!(Value::Int(42).is_truthy());
     assert!(!Value::List(vec![]).is_truthy());
     assert!(Value::List(vec![Value::Int(1)]).is_truthy());
+  }
+
+  /// A stored title nested deeper than libxml2's 256 levels comes back whole.
+  #[test]
+  fn dbfile_keeps_a_deep_title() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let dbfile = dir.path().join("site.db");
+    let deep = format!(
+      "<title>{}{}end</title>",
+      "<g>q".repeat(300),
+      "</g>".repeat(300)
+    );
+    let doc = libxml::parser::Parser::default()
+      .parse_string_with_options(&deep, own_xml_options())
+      .expect("parses");
+    let mut db = ObjectDB::attach(&dbfile, DbAttachOptions::default()).expect("attach fresh");
+    let title = db
+      .adopt_xml(&doc.get_root_element().expect("root"))
+      .expect("adopted");
+    db.register("doc1#s1", vec![("title", title)]);
+    db.finish().expect("finish writes");
+    let reloaded = ObjectDB::attach(&dbfile, DbAttachOptions {
+      readonly: true,
+      ..Default::default()
+    })
+    .expect("attach readonly");
+    let entry = reloaded.lookup("doc1#s1").expect("entry survives");
+    let title = entry.get_xml("title").expect("the title").get_content();
+    assert_eq!(title, format!("{}end", "q".repeat(300)));
   }
 
   /// Perl `--dbfile` parity: a DB round-trips through its SQLite file —

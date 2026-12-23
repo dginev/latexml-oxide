@@ -11,7 +11,7 @@
 use std::path::Path;
 
 use latexml_core::common::{
-  xml::{compiled_xpath, name_is},
+  xml::{compiled_xpath, name_is, own_xml_options},
   xml_walk::WalkQuery,
 };
 use libxml::{
@@ -82,16 +82,6 @@ fn remap_fragid(id: &str, new_id: &str, fragid: &str) -> String {
 
 /// The LaTeXML namespace URI.
 pub const LTX_NSURI: &str = "http://dlmf.nist.gov/LaTeXML";
-
-/// The crate-default leniency (recover, noerror, nowarning) plus
-/// `XML_PARSE_HUGE` — see [`PostDocument::new_from_file`] for why post's
-/// parses must relax libxml2's hard limits.
-fn huge_parse_options() -> libxml::parser::ParserOptions<'static> {
-  libxml::parser::ParserOptions {
-    huge: true,
-    ..Default::default()
-  }
-}
 
 /// Replace every entity reference in a document carrying a DTD by the entity's content, as libxml2's
 /// `XML_PARSE_NOENT` (XML::LibXML's `expand_entities`, Perl's default before XML::LibXML 2.0206) does at parse; the
@@ -721,7 +711,7 @@ impl PostDocument {
   pub fn new_from_file(path: &str, options: PostDocumentOptions) -> Result<Self, String> {
     let parser = XmlParser::default();
     let doc = parser
-      .parse_file_with_options(path, huge_parse_options())
+      .parse_file_with_options(path, own_xml_options())
       .map_err(|e| format!("Failed to parse '{}': {}", path, e))?;
     expand_entity_references(&doc);
     Ok(Self::new(doc, Self::file_options(path, options)))
@@ -757,7 +747,7 @@ impl PostDocument {
   pub fn new_from_string(xml: &str, options: PostDocumentOptions) -> Result<Self, String> {
     let parser = XmlParser::default();
     let doc = parser
-      .parse_string_with_options(xml, huge_parse_options())
+      .parse_string_with_options(xml, own_xml_options())
       .map_err(|e| format!("Failed to parse XML string: {}", e))?;
     expand_entity_references(&doc);
     let mut opts = options;

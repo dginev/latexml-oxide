@@ -2874,6 +2874,97 @@ fn one_loaded_query() {
   assert_debts("the load-record lookups", ONE_LOADED_QUERY, &counts, WHY);
 }
 
+/// Reads of XML without [`own_xml_options`](latexml_core::common::xml::own_xml_options), each with its reason.
+const OTHER_XML_READS: &[(&str, usize)] = &[
+  // schemas: a user's own, or ours, a few levels deep
+  ("latexml_core/src/common/relaxng/scan.rs", 3),
+  // a fragment an author or a script writes: `recover: false`, so it fails aloud
+  ("latexml_core/src/common/xml.rs", 1),
+  // tests read with it
+  ("latexml_core/src/sxml/fragment_reader.rs", 1),
+  // the whole core XML, streamed: its own option bits hold `huge`
+  ("latexml_post/src/stream_split.rs", 1),
+  // a stylesheet
+  ("latexml_post/src/xslt.rs", 1),
+];
+
+/// The calls in `code` that parse XML (`parse_string`, `parse_file`, their `_with_…` forms, a `TextReader`) and name no
+/// `own_xml_options` among their arguments; `self.parse_string` is the .bib reader's own.
+fn other_xml_reads(code: &str) -> usize {
+  let call = Regex::new(
+    r"(?:(\w+)\s*)?(?:\.|::)\s*(?:parse_(?:string|file)(?:_with_\w+)?|TextReader\s*::\s*from_\w+)\s*(?:::\s*<[^>]*>\s*)?\(|\bTextReader\s*::\s*from_\w+\s*\(",
+  )
+  .unwrap();
+  call
+    .captures_iter(code)
+    .filter(|found| found.get(1).is_none_or(|on| on.as_str() != "self"))
+    .filter(|found| {
+      let arguments = &code[found.get(0).unwrap().end()..];
+      let mut depth = 1;
+      let end = arguments
+        .find(|c| {
+          depth += i32::from(c == '(') - i32::from(c == ')');
+          depth == 0
+        })
+        .unwrap_or(arguments.len());
+      !arguments[..end].contains("own_xml_options")
+    })
+    .count()
+}
+
+/// XML of our own making is read again whole: libxml2's default options drop what is nested deeper than 256 levels.
+#[test]
+fn our_own_xml_is_read_again_whole() {
+  const WHY: &str = "Read it with `latexml_core::common::xml::own_xml_options()` (`parse_string_with_options`, \
+                     `parse_file_with_options`).";
+  let mut counts = BTreeMap::new();
+  for dir in [
+    "latexml_core/src",
+    "latexml_engine/src",
+    "latexml_math_parser/src",
+    "latexml_package/src",
+    "latexml_contrib/src",
+    "latexml_post/src",
+    "latexml_oxide/src",
+    "latexml_oxide/bin",
+  ] {
+    for file in rust_files(dir) {
+      let n = if file.ends_with("/tests.rs") {
+        0
+      } else {
+        other_xml_reads(&read_rust(&file).code)
+      };
+      if n > 0 {
+        counts.insert(file, n);
+      }
+    }
+  }
+  assert_debts("the other reads of XML", OTHER_XML_READS, &counts, WHY);
+}
+
+#[test]
+fn a_read_of_xml_counts_however_it_is_written() {
+  for (code, n) in [
+    ("let d = XmlParser::default().parse_file(p);", 1),
+    (
+      "Parser::default()\n    .parse_string_with_options(x, ParserOptions { huge: f(y), ..z })",
+      1,
+    ),
+    ("Parser::parse_string(&p, x)", 1),
+    ("p.parse_string::<&[u8]>(x)", 1),
+    ("let r = TextReader::from_file(p, 0);", 1),
+    ("libxml::reader::TextReader::from_file(p, 0)", 1),
+    ("p.parse_string_with_options(f(x), own_xml_options())", 0),
+    (
+      "p.parse_string_with_diagnostics(x, ParserOptions { no_blanks: true, ..own_xml_options() })",
+      0,
+    ),
+    ("self.parse_string()?; doc.to_string()", 0),
+  ] {
+    assert_eq!(other_xml_reads(code), n, "{code}");
+  }
+}
+
 /// Every shape of a record lookup counts, and a record's write does not.
 #[test]
 fn a_record_lookup_counts_however_it_is_written() {
