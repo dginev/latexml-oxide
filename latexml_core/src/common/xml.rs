@@ -65,6 +65,17 @@ pub fn parse_chunk(markup: &str) -> std::result::Result<Document, String> {
   }
 }
 
+/// The options that read XML of our own making again: the crate's leniency (recover, noerror, nowarning) and
+/// `XML_PARSE_HUGE`. Without it libxml2 stops 256 levels down and, recovering, drops the rest of the document without a
+/// word (a sum of 300 terms is one row nested in the next; 1207.0069, streamed). With it newer ones (2.15.2) stop at 2048:
+/// post-processing gives up long before (its XSLT Fatal, 2206.11991), and a reader without that asks for the diagnostics.
+pub fn own_xml_options() -> libxml::parser::ParserOptions<'static> {
+  libxml::parser::ParserOptions {
+    huge: true,
+    ..Default::default()
+  }
+}
+
 /// The first prefix used but not declared under `element` (an element's or an attribute's), with the name that uses
 /// it. libxml2 reports an undeclared prefix only as a namespace error, so a `recover: false` parse still succeeds,
 /// with the node named `ltx:emph` in no namespace; Perl's parser dies (`Namespace prefix ltx on emph is not

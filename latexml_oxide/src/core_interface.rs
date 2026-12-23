@@ -8,6 +8,7 @@ use latexml_core::{
     error::{self, ErrorTarget, Result, emit_info, emit_warn, note_begin, note_end},
     model,
     store::Stored,
+    xml::own_xml_options,
   },
   definition::{Definition, ExpansionBody, expandable::Expandable},
   digested::Digested,
@@ -23,6 +24,7 @@ use latexml_core::{
   util::{pathname, pathname::PathnameFindOptions},
 };
 use latexml_math_parser::MathParser;
+use libxml::error::XmlErrorLevel;
 use regex::Regex;
 use rustc_hash::FxHashMap as HashMap;
 
@@ -932,8 +934,8 @@ fn streaming_pass2(
     // half's pass A over the whole core XML).
     let wrapped = store.wrapped_segment(seg)?;
     let has_empty_text = wrapped.contains("_lx_empty_text");
-    let frag_xml = libxml::parser::Parser::default()
-      .parse_string(&wrapped)
+    let (frag_xml, reports) = libxml::parser::Parser::default()
+      .parse_string_with_diagnostics(&wrapped, own_xml_options())
       .map_err(|e| {
         Error::from(ErrorData {
           target:   ErrorTarget::Internal,
@@ -942,6 +944,19 @@ fn streaming_pass2(
         })
       })?;
     drop(wrapped);
+    if let Some(cut) = reports
+      .into_iter()
+      .find(|report| matches!(report.level, XmlErrorLevel::Fatal))
+    {
+      Error!(
+        "libxml",
+        "staged_segment",
+        s!(
+          "Part of the document may be lost, reading a section back from disk: {}",
+          cut.message.unwrap_or_default().trim_end()
+        )
+      );
+    }
     let mut out = String::new();
     {
       let mut frag = Document::from_xml_document(frag_xml, node_fonts.clone())?;

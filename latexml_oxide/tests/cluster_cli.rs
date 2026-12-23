@@ -5,6 +5,8 @@
 //! economy. All members are subprocess- or few-conversion tests, so
 //! co-locating them in one process stays far under the RSS fuse.
 
+#[path = "cluster_cli/deep_xml.rs"]
+mod deep_xml;
 #[path = "cluster_cli/site.rs"]
 mod site;
 

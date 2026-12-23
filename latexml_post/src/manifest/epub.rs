@@ -12,7 +12,7 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use latexml_core::common::xml::name_is;
+use latexml_core::common::xml::{name_is, own_xml_options};
 
 /// The OPF package namespace (EPUB 3).
 const OPF_NS: &str = "http://www.idpf.org/2007/opf";
@@ -415,7 +415,9 @@ fn is_ncname_char(ch: char) -> bool {
 
 /// The OPF item properties of a content document: (MathML, SVG, the navigation TOC), Perl `Epub::process`.
 fn content_properties(path: &Path) -> (bool, bool, bool) {
-  let Ok(doc) = libxml::parser::Parser::default().parse_file(&path.to_string_lossy()) else {
+  let Ok(doc) = libxml::parser::Parser::default()
+    .parse_file_with_options(&path.to_string_lossy(), own_xml_options())
+  else {
     return (false, false, false);
   };
   let Ok(mut xpath) = libxml::xpath::Context::new(&doc) else {
@@ -498,7 +500,7 @@ pub struct EpubSource {
 pub fn prepare_source(core_xml: &str) -> Result<EpubSource, String> {
   const LTX_NS: &str = "http://dlmf.nist.gov/LaTeXML";
   let doc = libxml::parser::Parser::default()
-    .parse_string(core_xml)
+    .parse_string_with_options(core_xml, own_xml_options())
     .map_err(|e| format!("couldn't parse the document: {e:?}"))?;
   let mut root = doc
     .get_root_element()
