@@ -1,0 +1,15 @@
+% mechanism: \eqno starts a math list of its own (tex.web §1142 start_eq_no), so a script in the number never sees the
+%   display's last atom; tex_math.rs:2157 (EqnoTag predigest) collects into a private vector while script_handler
+%   (tex_math.rs:126) pops the display's box list. Rust-only since the tag is digested in place
+% witness: 2308.12232 (after LASTBOX); also 1203.3655 1311.1478 1812.08851 2109.00764 2410.01271 gr-qc9903065 math0102053 math-ph0611010 quant-ph9503011
+% oracle:  pdflatex 0 errors, "(x_3)" is the number, x with its own subscript
+% engines: rust MAIN1495: 1 error "Double subscript", the number unparsed with a floating _3 on ")"; Perl 0.8.8: 0 errors, x _ 3
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><Math text="x _ 3"`
+% row:     lacks `ltx_math_unparsed`
+\documentclass{article}
+\begin{document}
+$$ d_i \eqno(x_3)$$
+\end{document}

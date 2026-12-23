@@ -1,0 +1,33 @@
+% witness: 2606.29204
+% oracle:  pdflatex (TL 2025) 0 `!`; cimento.cls:873-898; "A. One(1)(2), B. Two(1)", "(1) Bologna", "(2) Fisica"
+% engines: rust MAIN1495 = 0 errors: with the paper's own class each author shows one mark holding the paper's TITLE, the second mark is gone;
+%          with this cut the marks are lost (4 warnings); either way label ins:x is on the document, ins:y on institute 1.
+%          Perl = 2 errors (no binding: \instlist, \from undefined)
+% expect:  0 errors; an author's mark is the institute's number; no label on the document
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>A. One</personname> <contact name="Affiliation: " role="affiliation">Bologna</contact> <contact name="Affiliation: " role="affiliation">Fisica</contact> </creator>`
+% row:     has `<personname>B. Two</personname> <contact name="Affiliation: " role="affiliation">Bologna</contact> </creator>`
+% row:     lacks `labels="LABEL:ins:x" xml:id="id1"`
+% row:     lacks `labelref="LABEL:ins:x"`
+\begin{filecontents*}[overwrite]{cimento.cls}
+\ProvidesClass{cimento}[2020/01/01 cut from the class's lines 873-898]
+\LoadClass{article}
+\newcounter{instcnt}
+\newcommand{\@instmark}[1]{$(^{#1})$}
+\newcommand{\from}[1]{\@instmark{\ref{#1}}%
+  \gdef\inst##1{\refstepcounter{instcnt}\protect\label{##1}\item[{\footnotesize\@instmark{\ref{##1}}}]}}
+\newcommand{\instlist}[1]{\gdef\@institute@{\begin{list}{}{}#1\end{list}}}
+\def\@maketitle{\begin{center}\@title\par\@author\end{center}\@institute@}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{cimento}
+\title{Light nuclei}
+\author{A. One\from{ins:x}\from{ins:y}, B. Two\from{ins:x}}
+\instlist{\inst{ins:x} Bologna
+  \inst{ins:y} Fisica}
+\begin{document}
+\maketitle
+Text.
+\end{document}

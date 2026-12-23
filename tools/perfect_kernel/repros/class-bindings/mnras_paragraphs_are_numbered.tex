@@ -1,0 +1,17 @@
+% witness: none (same cause; 293 of 398 mnras papers name \paragraph)
+% oracle:  pdflatex (TL 2025) 0 `!`; mnras.cls:751 `\setcounter{secnumdepth}{4}`; "1.1.1.1 Para"; "See 1.1.1.1, 1.1.1.2."
+% engines: rust MAIN1495 = 0 errors, no number on the headings, both references climb to "1.1.1"; Perl = 0 errors, the same
+% expect:  0 errors; paragraphs numbered
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>1.1.1.1</tag>`
+% row:     has `<tag>1.1.1.2</tag>`
+% row:     has `xml:id="S1.SS1.SSS1.P2"`
+\documentclass{mnras}
+\begin{document}
+\section{One}\subsection{Sub}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+\paragraph{Two}\label{b} text
+See \ref{a}, \ref{b}.
+\end{document}

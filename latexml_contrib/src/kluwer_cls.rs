@@ -71,6 +71,8 @@ LoadDefinitions!({
       start_appendices("chapter");
     });
   }
+  // :2726: paragraphs are numbered, "1.1.1.1".
+  SetCounter!("secnumdepth", Number::new(4));
   RawTeX!(TITLE_BLOCK);
   RawTeX!(
     r"\newcounter{article}

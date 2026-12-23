@@ -1,0 +1,42 @@
+% witness: synthetic (review of NUMBERS)
+% oracle:  pdflatex (TL 2025) 0 `!`; 1.0.0.1 to 1.0.0.5 for Flag, Next, Then, Bool, Expl; Both none; 1.0.0.6 for After
+% engines: rust NUMBERSr1 = 0 errors, one number: 1.0.0.1 for After
+% expect:  the first branch written does not decide; branches without a number have none; a test behind the number is none
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag close=" ">1.0.0.1</tag>Flag`
+% row:     has `<tag close=" ">1.0.0.2</tag>Next`
+% row:     has `<tag close=" ">1.0.0.3</tag>Then`
+% row:     has `<tag close=" ">1.0.0.4</tag>Bool`
+% row:     has `<tag close=" ">1.0.0.5</tag>Expl`
+% row:     has `<title>Both</title>`
+% row:     has `<tag close=" ">1.0.0.6</tag>After`
+\documentclass{article}
+\usepackage{ifthen,etoolbox}
+\setcounter{secnumdepth}{4}
+\newif\ifstarp
+\newbool{starred}
+\let\oldp\paragraph
+\makeatletter
+\def\withoption[#1]#2{\oldp*{#2}}
+\newcommand\flagged{\renewcommand\paragraph[1]{\ifstarp\oldp*{##1}\else\oldp{##1}\fi}}
+\newcommand\nexted{\def\paragraph{\@ifnextchar[\withoption\oldp}}
+\newcommand\both{\def\paragraph{\@ifnextchar[\withoption{\oldp*}}}
+\newcommand\thened{\renewcommand\paragraph[1]{\ifthenelse{\boolean{starred}}{\oldp*{##1}}{\oldp{##1}}}}
+\newcommand\booled{\renewcommand\paragraph[1]{\ifbool{starred}{\oldp*{##1}}{\oldp{##1}}}}
+\newcommand\after{\setcounter{secnumdepth}{3}\def\paragraph##1{\par\refstepcounter{paragraph}%
+  \textbf{\theparagraph\ ##1}\ifnum\c@secnumdepth>3 .\fi}}
+\ExplSyntaxOn
+\newcommand\expled{\renewcommand\paragraph[1]{\bool_if:NTF\c_false_bool{\oldp*{##1}}{\oldp{##1}}}}
+\ExplSyntaxOff
+\begin{document}
+\section{S}
+{\flagged\paragraph{Flag} t}
+{\nexted\paragraph{Next} t}
+{\thened\paragraph{Then} t}
+{\booled\paragraph{Bool} t}
+{\expled\paragraph{Expl} t}
+{\both\paragraph{Both} t}
+\after\paragraph{After} t
+\end{document}

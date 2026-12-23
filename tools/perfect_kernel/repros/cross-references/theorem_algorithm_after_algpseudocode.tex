@@ -1,0 +1,22 @@
+% shape of: 2601.01023 with the packages the other way round
+% oracle:  pdflatex (TL 2025) 0 `!`; algorithmicx.sty makes no counter `algorithm`, so the theorem's restarts in each section:
+%          "Algorithm 1.1", "Algorithm 2.1", "Algorithm 2.2"; "See 2.1."
+% engines: rust MAIN1495 = 0 errors, "1.1", "2.2", "2.3", "See 2.2."; Perl = 0 errors, the same
+% expect:  0 errors; the counter our binding needs for its line ids is not there before the document's own
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 1 `<tag role="refnum">2.1</tag>`
+% row:     count 1 `<tag role="refnum">2.2</tag>`
+\documentclass{article}
+\usepackage{algpseudocode}
+\newtheorem{algorithm}{Algorithm}[section]
+\begin{document}
+\section{One}
+\begin{algorithm}x\end{algorithm}
+\section{Two}
+\begin{algorithm}\label{a}y\end{algorithm}
+\begin{algorithm}z\end{algorithm}
+See \ref{a}.
+\end{document}

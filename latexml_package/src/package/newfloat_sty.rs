@@ -43,6 +43,32 @@ LoadDefinitions!({
 \fi\fi\fi}
 \def\lx@newfloat@@setwithin#1#2{\expandafter\gdef\csname the#1\endcsname{#2\arabic{#1}}}"
   );
+  // The package's own options (newfloat.sty:386-421), which `\newfloatsetup` sets later: `within`/`without` for every
+  // float type there is and, as the default, for those declared after; `figurewithin`, `tablename`, … for one. The
+  // chapter gap of the lists and `planb` are layout. `\ForEachFloatingEnvironment` is :307-320's.
+  RawTeX!(
+    r"\def\newfloat@list{\@elt{figure}\@elt{table}}
+\def\newfloat@within@default{\ifcsname c@chapter\endcsname chapter\else none\fi}
+\define@key{newfloat}{within}{\def\newfloat@within@default{#1}%
+  \begingroup\def\@elt##1{\lx@newfloat@setwithin{##1}{#1}}\newfloat@list\endgroup}
+\define@key{newfloat}{without}[]{\KV@newfloat@within{none}}
+\def\@elt#1{\define@key{newfloat}{#1name}{\newfloat@setname{#1}{##1}}%
+  \define@key{newfloat}{list#1name}{\newfloat@setname{list#1}{##1}}%
+  \define@key{newfloat}{#1within}{\lx@newfloat@setwithin{#1}{##1}}%
+  \define@key{newfloat}{#1without}[]{\lx@newfloat@setwithin{#1}{none}}}
+\newfloat@list\let\@elt\relax
+\define@key{newfloat}{chapterlistsgap}{}
+\define@key{newfloat}{planb}[true]{}
+\define@key{newfloat}{planb-fileext}{}
+\@expandtwoargs\setkeys{newfloat}{\@ptionlist{\@currname.\@currext}}
+\AtEndOfPackage{\let\@unprocessedoptions\relax}
+\def\newfloatsetup{\setkeys{newfloat}}
+\newcommand*\ForEachFloatingEnvironment{\@ifstar{\newfloat@foreach\@gobble}{\newfloat@foreach\@iden}}
+\newcommand\newfloat@foreach[2]{\def\@elt##1{#2}\newfloat@list\let\@elt\relax#1{\newfloat@addtohook{#2}}}
+\providecommand\newfloat@addtohook[1]{\toks@=\expandafter{\newfloat@hook{##1}#1}%
+  \edef\@tempa{\def\noexpand\newfloat@hook####1{\the\toks@}}\@tempa}
+\providecommand*\newfloat@hook[1]{}"
+  );
   // Perl: DefPrimitive('\DeclareFloatingEnvironment OptionalKeyVals {}', sub { ... })
   //
   // Perl L64-80 creates both the `$type` and `$type*` envs with
@@ -64,7 +90,7 @@ LoadDefinitions!({
   // raw `\@starttoc` of its list puts the list in place (sect08.rs `\lx@starttoc@listof`).
   RawTeX!(
     r"\def\DeclareFloatingEnvironment{\@ifnextchar[\lx@newfloat@DFE{\lx@newfloat@DFE[]}}
-\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\lx@newfloat@ftype{#2}%
+\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\lx@newfloat@ftype{#2}\@cons\newfloat@list{{#2}}\newfloat@hook{#2}%
   \@ifnextchar[\newfloat@DFE@setname\relax}
 \def\lx@newfloat@ftype#1{\@ifundefined{c@float@type}%
     {\@ifundefined{c@newflo@tctr}%
@@ -88,6 +114,8 @@ LoadDefinitions!({
     let within = options.as_ref()
       .and_then(|o| o.get_value("within"))
       .map(|v| v.to_string())
+      // :244-245 `without`
+      .or_else(|| options.as_ref().filter(|o| o.has_key("without")).map(|_| String::from("none")))
       .unwrap_or_default();
     let inlist = options.as_ref()
       .and_then(|o| o.get_value("fileext"))
@@ -106,7 +134,8 @@ LoadDefinitions!({
       .unwrap_or_else(|| s!("List of {type_name}s"));
 
     // Use shared float environment helper from float.sty
-    float_sty::define_float_environment(&ftype, &inlist, &within)?;
+    declare_counter(&ftype, &within)?;
+    float_sty::define_float_environment(&ftype, &inlist)?;
 
     // Perl also defines the name macro
     let name_cs = s!("\\{ftype}name");
@@ -140,6 +169,28 @@ LoadDefinitions!({
     )?;
   });
 
-  def_macro_noop("\\ForEachFloatingEnvironment{}")?;
   def_macro_noop("\\PrepareListOf{}{}")?;
 });
+
+/// The type's counter. newfloat.sty:64 makes it only where none exists, and then sets its resets and `\the<type>` anew
+/// (:149-167, :210-245), within `\newfloat@within@default` unless told: an existing counter keeps its value alone, unlike
+/// float.sty's (`float_sty::declare_float_counter`; 1606.06789).
+fn declare_counter(ftype: &str, within: &str) -> Result<()> {
+  let default = Expand!(T_CS!("\\newfloat@within@default")).to_string();
+  let within = match [within.trim(), default.trim()] {
+    ["", ""] => "none",
+    ["", default] => default,
+    [within, _] => within,
+  };
+  let resets_in = if within == "none" { "" } else { within };
+  if is_defined(&s!("\\c@{ftype}")) {
+    define_counter_ids(ftype, resets_in, None)?;
+  } else {
+    assign_mapping::<Stored>("counter_for_type", ftype, None);
+    new_counter(ftype, resets_in, None)?;
+  }
+  Digest!(mouth::tokenize_internal(TeXString::assembled(s!(
+    "\\lx@newfloat@setwithin{{{ftype}}}{{{within}}}"
+  ))))?;
+  Ok(())
+}

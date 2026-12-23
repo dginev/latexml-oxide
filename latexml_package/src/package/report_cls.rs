@@ -183,6 +183,10 @@ LoadDefinitions!({
   DefMacro!("\\theenumii", "\\alph{enumii}");
   DefMacro!("\\theenumiii", "\\roman{enumiii}");
   DefMacro!("\\theenumiv", "\\Alph{enumiv}");
+  DefMacro!("\\labelenumi", "\\theenumi.");
+  DefMacro!("\\labelenumii", "(\\theenumii)");
+  DefMacro!("\\labelenumiii", "\\theenumiii.");
+  DefMacro!("\\labelenumiv", "\\theenumiv.");
 
   // The class's names (report.cls:712-722), in its own load as the real class has them, with the values LaTeXML's
   // kernel predefines (Perl assigns only report.cls.ltxml:100 `\bibname` here, the rest in

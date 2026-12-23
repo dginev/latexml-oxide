@@ -1,0 +1,29 @@
+% witness: none in 37 papers
+% oracle:  pdflatex (TL 2025) 0 `!`; "A. One(1)", "(1) Bologna", "(2) Fisica"
+% engines: rust NUMBERSr0 = 0 errors, One gets Fisica, and Bologna a third author
+% expect:  what stands before the first `\inst` belongs to that institute
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>A. One</personname> <contact name="Affiliation: " role="affiliation"><text fontsize="90%">Bologna</text></contact>`
+% row:     count 2 `<creator `
+\begin{filecontents*}[overwrite]{cimento.cls}
+\ProvidesClass{cimento}[2020/01/01 cut from the class's lines 873-898]
+\LoadClass{article}
+\newcounter{instcnt}
+\newcommand{\@instmark}[1]{$(^{#1})$}
+\newcommand{\from}[1]{\@instmark{\ref{#1}}%
+  \gdef\inst##1{\refstepcounter{instcnt}\protect\label{##1}\item[{\footnotesize\@instmark{\ref{##1}}}]}}
+\newcommand{\instlist}[1]{\gdef\@institute@{\begin{list}{}{}#1\end{list}}}
+\def\@maketitle{\begin{center}\@title\par\@author\end{center}\@institute@}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{cimento}
+\title{Light nuclei}
+\author{A. One\from{ins:x}, B. Two\from{ins:y}}
+\instlist{\small \inst{ins:x} Bologna
+  \inst{ins:y} Fisica}
+\begin{document}
+\maketitle
+Text.
+\end{document}

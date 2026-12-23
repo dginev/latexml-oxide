@@ -38,6 +38,8 @@ LoadDefinitions!({
 
   ProcessOptions!();
   LoadClass!("article");
+  // mn2e.cls:623 (0707.4199's copy): paragraphs are numbered, "1.1.1.1".
+  SetCounter!("secnumdepth", Number::new(4));
   declare_mn_page()?;
   RequirePackage!("mn2e_support");
   // mn2e.cls:1184, :1207 (0711.3034's copy): its bibliography heading, "REFERENCES" with or without `usenatbib`, as

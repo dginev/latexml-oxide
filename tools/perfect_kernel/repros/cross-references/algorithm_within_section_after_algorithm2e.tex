@@ -1,0 +1,19 @@
+% witness: none in 6,883 papers
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 2.1."; algorithm2e counts on `algocf` (algorithm2e.sty:2474-2480)
+% engines: rust NUMBERSr0 = 0 errors, "See 1, 2."
+% expect:  the counter algorithm.sty makes is its own, within the section
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 1 `<tag role="refnum">2.1</tag>`
+\documentclass{article}
+\usepackage[algo2e]{algorithm2e}
+\usepackage[section]{algorithm}
+\begin{document}
+\section{One}
+\begin{algorithm}[h]\caption{Cap}\label{a}x\end{algorithm}
+\section{Two}
+\begin{algorithm}[h]\caption{Cap}\label{b}y\end{algorithm}
+See \ref{a}, \ref{b}.
+\end{document}

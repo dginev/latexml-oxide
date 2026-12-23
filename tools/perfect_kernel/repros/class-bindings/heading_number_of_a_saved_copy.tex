@@ -1,0 +1,22 @@
+% witness: 2509.23656 (`\copyparagraph{##1.}`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "a) One: t b) Two: u Three v c) Four: w"
+% engines: rust NUMBERSr0 = 0 errors, Three has the number c)
+% expect:  the saved copy numbers; a redefinition in a group ends with it
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag>a)</tag>`
+% row:     count 1 `<tag>b)</tag>`
+% row:     count 1 `<tag>c)</tag>`
+% row:     lacks `<tag>d)</tag>`
+% row:     has `<tag close=" ">c)</tag>Four`
+\documentclass[journal]{IEEEtran}
+\let\copyparagraph\paragraph
+\renewcommand{\paragraph}[1]{\copyparagraph{#1}}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\paragraph{Two} u
+{\renewcommand{\paragraph}[1]{\par\noindent\textbf{#1}}\paragraph{Three} v}
+\paragraph{Four} w
+\end{document}

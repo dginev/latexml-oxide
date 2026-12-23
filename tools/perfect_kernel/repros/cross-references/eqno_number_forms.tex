@@ -1,0 +1,24 @@
+% shape of: 2503.17701 `\eqno{(1_n)}`, 0803.1937, 2306.14743 `\eqno \scriptstyle{(…)}`, 0707.0313 `\eqno \hbox{…}`, 1505.00038 `\leqno{(**)}`
+% oracle:  pdflatex (TL 2025) 0 `!`; the scripts stand in the number
+% engines: rust MAIN1495 = 0 errors, right
+%          Perl 0.8.8 = 0 errors
+% expect:  0 errors; the list opened for the number must also RECEIVE its boxes (`extend_box_list` in the loop, boxes_lists.rs:137): a new
+%          list around today's private vector stays empty, and then every `_3` floats, `$$a\eqno(x_3)$$` too
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1 _ n"`
+% row:     count 3 `text="x _ 3"`
+% row:     has `text="0 &lt;= i ^ 2"`
+% row:     has `text="x ^ prime"`
+% row:     lacks `ltx_math_unparsed`
+\documentclass{article}
+\begin{document}
+$$a\eqno(x_3)$$
+$$a_i\eqno\left(x_3\right)$$
+$$\matrix{a&b_i\cr c&d_j\cr}\eqno(x_3)$$
+$$a_i\eqno{(1_n)}$$
+$$a_i\eqno\scriptstyle{(0\leq i^2)}$$
+$$a_i\eqno\hbox{(4$_a$)}$$
+$$a\leqno(x')$$
+\end{document}

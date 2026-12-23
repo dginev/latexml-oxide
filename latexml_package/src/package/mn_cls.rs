@@ -33,6 +33,9 @@ LoadDefinitions!({
 
   ProcessOptions!();
   LoadClass!("article");
+  // mn.sty:1030, and mnras.cls:751, whose binding is this one's: paragraphs are numbered, "1.1.1.1"; Perl's bindings
+  // keep article's depth of 3.
+  SetCounter!("secnumdepth", Number::new(4));
   RequirePackage!("mn2e_support");
   // mn.sty's page, mn2e's (`declare_mn_page`).
   mn2e_cls::declare_mn_page()?;

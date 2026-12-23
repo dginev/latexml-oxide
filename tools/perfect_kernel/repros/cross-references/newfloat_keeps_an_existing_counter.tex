@@ -1,0 +1,26 @@
+% witness: 2601.17318
+% oracle:  pdflatex (TL 2025) 0 `!`; float.sty:66-73 (`\@ifundefined{c@#1}`); "See 2.1, 2.2, 0-5."
+% engines: rust MAIN1495 = 0 errors, "See 1, 2, 5"; Perl = 0 errors, the same (float.sty.ltxml:43 NewCounter)
+% expect:  0 errors; `\newfloat` leaves a counter that exists, its `\the…` and its resets alone
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">2.1</tag>`
+% row:     has `<tag role="refnum">2.2</tag>`
+% row:     has `<tag role="refnum">0-5</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{algorithm}{Algorithm}[section]
+\usepackage{algorithm}
+\newcounter{prog}[section]
+\renewcommand\theprog{\thesection-\arabic{prog}}
+\setcounter{prog}{4}
+\newfloat{prog}{h}{lop}
+\begin{document}
+\begin{prog}\caption{P}\label{p}x\end{prog}
+\section{One}
+\section{Two}
+\begin{algorithm}[h]\caption{First}\label{a}x\end{algorithm}
+\begin{algorithm}[h]\caption{Second}\label{b}x\end{algorithm}
+See \ref{a}, \ref{b}, \ref{p}.
+\end{document}

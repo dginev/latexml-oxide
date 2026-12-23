@@ -126,7 +126,7 @@ pub(crate) fn load() -> Result<()> {
   NewCounter!("secnumdepth");
   DefMacro!(
     "\\@startsection{}{}{}{}{}{} OptionalMatch:*",
-    sub[(type_tokens, level_arg, _ignore3, _ignore4, _ignore5, _ignore6, flag)] {
+    sub[(type_tokens, level_arg, _ignore3, _ignore4, _ignore5, last_arg, flag)] {
       // Aside: Guard mode
       // Never start sections in math mode -- this is a good recovery point for broken documents
       if lookup_bool_sym(pin!("IN_MATH")) {
@@ -145,21 +145,8 @@ pub(crate) fn load() -> Result<()> {
       // heading down to `\subparagraph` (witness tudaexercise / any raw KOMA
       // class; guard `perfect_kernel_batch53::startsection_level_is_a_tex_number`).
       // An empty or unreadable level still coerces to 0 as in Perl.
-      let level = level_arg.to_string();
-      let level_int = match level.trim().parse::<i64>() {
-        Ok(n) => n,
-        Err(_) if level.trim().is_empty() => 0,
-        Err(_) => {
-          let level_tokens = level_arg.clone();
-          let mouth = Mouth::new("", None)?;
-          reading_from_mouth(mouth, move || {
-            unread(level_tokens);
-            read_number()
-          })
-          .map(|n| n.value_of())
-          .unwrap_or(0)
-        },
-      };
+      let level_int = section_level(&level_arg);
+      let secnumdepth = CounterValue!("secnumdepth").value_of();
       // A section type the schema does not know (`\DeclareSectionCommand`
       // headings) is bound to the element of its level here — the only place
       // the level is visible; see `section_element_for_type`.
@@ -180,6 +167,9 @@ pub(crate) fn load() -> Result<()> {
       } else {
         type_tokens.clone()
       };
+      // (a redefinition the lock refused says itself whether it numbers the heading)
+      let numbered = heading_number::numbered_by_refused_definition(&stype, &last_arg, secnumdepth)
+        .unwrap_or(level_int <= secnumdepth);
       // The heading ends the trivlists begun in its group (`\lx@trivlist@end@group`, sect06.rs; KNOWN_PERL_ERRORS
       // #456): an unended `\trivlist\item[Proof.]` does not hold the section, nor the lists after it.
       let mut tokens: Vec<Token>;
@@ -189,7 +179,7 @@ pub(crate) fn load() -> Result<()> {
         T_BEGIN!()];
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_END!()]);
-      } else if empty_type || level_int > CounterValue!("secnumdepth").value_of() ||
+      } else if empty_type || !numbered ||
         // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
         (lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter())) ||
         // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
@@ -872,4 +862,23 @@ fn chapters_wait_for_main_matter() -> bool {
   let worker = |name: &str| body_mentions(&T_CS!("\\@chapter"), name);
   let steps = worker("\\refstepcounter") || worker("\\stepcounter");
   worker("\\if@mainmatter") || (!steps && lookup_bool("chapters_wait_for_main_matter"))
+}
+
+/// The level a `\@startsection` call states, read as the TeX number it is.
+pub(super) fn section_level(level_arg: &Tokens) -> i64 {
+  let level = level_arg.to_string();
+  match level.trim().parse::<i64>() {
+    Ok(n) => n,
+    Err(_) if level.trim().is_empty() => 0,
+    Err(_) => Mouth::new("", None)
+      .and_then(|mouth| {
+        let level_tokens = level_arg.clone();
+        reading_from_mouth(mouth, move || {
+          unread(level_tokens);
+          read_number()
+        })
+      })
+      .map(|n| n.value_of())
+      .unwrap_or(0),
+  }
 }

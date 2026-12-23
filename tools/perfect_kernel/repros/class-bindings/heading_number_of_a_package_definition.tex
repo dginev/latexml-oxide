@@ -1,0 +1,24 @@
+% witness: 2509.13772 (its shortcut.sty)
+% oracle:  pdflatex (TL 2025) 0 `!`; "1.1.1.1 One t", "Two u", "Three v"
+% engines: rust NUMBERSr0 = 0 errors, "1.1.1.1.1" on Two, "1.1.1.2" on Three
+% expect:  a definition in the paper's own package, under mnras; `\subparagraph` alike
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1.1.1.1</tag>One`
+% row:     lacks `1.1.1.1.1</tag>`
+% row:     lacks `1.1.1.2</tag>`
+\begin{filecontents*}[overwrite]{shortcut.sty}
+\ProvidesPackage{shortcut}
+\newcommand{\textheads}{\renewcommand{\paragraph}[1]{\par\noindent\textbf{##1}}}
+\renewcommand{\subparagraph}[1]{\par\noindent\textit{#1}}
+\end{filecontents*}
+\documentclass{mnras}
+\usepackage{shortcut}
+\setcounter{secnumdepth}{5}
+\begin{document}
+\section{S}\subsection{T}\subsubsection{U}
+\paragraph{One} t \subparagraph{Two} u
+\textheads
+\paragraph{Three} v
+\end{document}

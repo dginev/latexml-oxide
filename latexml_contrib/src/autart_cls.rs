@@ -262,7 +262,8 @@ LoadDefinitions!({
   // autart.cls:568-577 defines the class's own algorithm float: counter `algorithm`, listed in `lof`, its caption
   // "Algorithm N." (`\fnum@algorithm`, `\@makealgocaption`); `{algorithm}` was undefined, where a paper loads only
   // algpseudocode for the body (2106.14831, 2402.17000).
-  float_sty::define_float_environment("algorithm", "lof", "")?;
+  float_sty::declare_float_counter("algorithm", "")?;
+  float_sty::define_float_environment("algorithm", "lof")?;
   DefMacro!("\\lx@name@algorithm", "Algorithm");
   DefMacro!("\\fname@algorithm", "Algorithm");
   DefMacro!("\\fnum@font@algorithm", "\\bfseries");

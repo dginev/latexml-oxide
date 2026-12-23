@@ -3,6 +3,9 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("IEEEtran");
+  // IEEEtaes.cls:1599-1604, 1633-1634 (2403.15966): each level's number alone.
+  RawTeX!(crate::ieeeoj_cls::OPEN_JOURNAL_NUMBERS);
+  RawTeX!(r"\def\thesubsubsectiondis{\arabic{subsubsection}.}");
   RequirePackage!("hyperref");
   RequirePackage!("authblk");
   // IEEEtaes.cls:5158 `\usepackage[capitalize]{cleveref}`; the IEEEtran stub replaces

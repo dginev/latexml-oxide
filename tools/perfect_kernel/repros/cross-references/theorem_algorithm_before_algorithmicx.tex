@@ -1,0 +1,21 @@
+% shape of: 2601.01023 (`\newtheorem{algorithm}`, then algorithmicx, then algorithm), 2504.02995
+% oracle:  pdflatex (TL 2025) 0 `!`; "Algorithm 2.1 First"; "See 2.1."
+% engines: rust MAIN1495 = 0 errors, "Algorithm 1", "See 1."
+%          Perl 0.8.8 = 0 errors, the same
+% expect:  0 errors; algorithmicx_sty.rs:173 (algorithmic_sty.rs:127) makes the counter `algorithm` anew before `\newfloat` runs, so a fix in
+%          float_sty.rs alone leaves this file red
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">2.1</tag>`
+% row:     lacks `Algorithm 1`
+\documentclass{article}
+\newtheorem{algorithm}{Algorithm}[section]
+\usepackage{algorithmicx}
+\usepackage{algorithm}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{algorithm}[h]\caption{First}\label{a}x\end{algorithm}
+See \ref{a}.
+\end{document}

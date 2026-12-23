@@ -194,6 +194,7 @@ LoadDefinitions!({
   // before; a later `\@startsection` definition takes them back (`titlesec_holds`).
   for sec in TITLESEC_CLASSED {
     assign_value(&s!("titlesec_released@{sec}"), false, Some(Scope::Global));
+    forget_refused_heading(&T_CS!(s!("\\{sec}")));
     if let Some(dropped) = lookup_meaning(&T_CS!(s!("\\lx@dropped@{sec}"))) {
       assign_meaning(&T_CS!(s!("\\lx@titlesec@claimed@{sec}")), dropped, Some(Scope::Global));
     }

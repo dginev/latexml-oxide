@@ -1,0 +1,17 @@
+% witness: 2202.12336
+% oracle:  pdflatex (TL 2025) 0 `!`; IEEEtran.cls:2524 `\setcounter{secnumdepth}{4}`, :2577-2588 `\theparagraphdis`; "a) Para:", "b) Two:"; "See I-A1a, I-A1b."
+% engines: rust MAIN1495 = 0 errors, no number on the headings, both references climb to "I-A1"; Perl = 0 errors, the same
+% expect:  0 errors; paragraphs numbered (3 only under `technote` and in compsoc conferences, :2526-2531)
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>a)</tag>`
+% row:     has `<tag>b)</tag>`
+% row:     has `xml:id="S1.SS1.SSS1.P2"`
+\documentclass[journal]{IEEEtran}
+\begin{document}
+\section{One}\subsection{Sub}\subsubsection{SubSub}
+\paragraph{Para}\label{a} text
+\paragraph{Two}\label{b} text
+See \ref{a}, \ref{b}.
+\end{document}

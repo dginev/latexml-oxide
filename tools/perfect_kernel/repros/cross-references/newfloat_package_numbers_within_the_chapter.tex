@@ -1,0 +1,24 @@
+% shape of: 1511.00928 (`within=none`); newfloat.sty in a class with chapters
+% oracle:  pdflatex (TL 2025) 0 `!`; newfloat.sty:142-143 (`chapter` where the class has chapters), :210-231; "See 1, 1.1, 1, 1."
+% engines: rust MAIN1495 = 0 errors, "See 1, 2, 0.1, 1"; Perl 0.8.8 = 0 errors, "See 1, 2, 1, 1"
+% expect:  0 errors; within the chapter by default, "1" before the first; `within=none` and `without` count through
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     has `>Lst 1</tag>`
+% row:     has `>Src 1</tag>`
+\documentclass{report}
+\usepackage{newfloat}
+\DeclareFloatingEnvironment{prog}
+\DeclareFloatingEnvironment[within=none]{lst}
+\DeclareFloatingEnvironment[without]{src}
+\begin{document}
+\begin{prog}\caption{O}\label{o}x\end{prog}
+\chapter{One}
+\begin{prog}\caption{P}\label{p}x\end{prog}
+\begin{lst}\caption{L}\label{l}x\end{lst}
+\begin{src}\caption{S}\label{s}x\end{src}
+See \ref{o}, \ref{p}, \ref{l}, \ref{s}.
+\end{document}

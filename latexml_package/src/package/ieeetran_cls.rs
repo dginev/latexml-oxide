@@ -578,6 +578,17 @@ LoadDefinitions!({
   DefMacro!("\\corresp{}",
     "\\lx@add@frontmatter{ltx:note}[role=corresponding]{#1}");
 
+  // IEEEtran.cls:2524-2531: paragraphs are numbered, "a)", except in technotes and compsoc conferences (2202.12336);
+  // Perl's binding keeps article's depth of 3.
+  RawTeX!(r"\setcounter{secnumdepth}{4}\ifCLASSOPTIONtechnote\setcounter{secnumdepth}{3}\fi
+\ifCLASSOPTIONcompsoc\ifCLASSOPTIONconference\setcounter{secnumdepth}{3}\fi\fi");
+  // (a paper's own small IEEEtran.cls, written over article, keeps article's depth: 2603.13644)
+  if crate::shipped_class::shipped_copy_text("cls")?.is_some_and(|text| {
+    crate::shipped_class::class_code_contains(&text, "{article}")
+      && !crate::shipped_class::class_code_contains(&text, "secnumdepth")
+  }) {
+    SetCounter!("secnumdepth", Number::new(3));
+  }
   // Section numbering (IEEEtran.cls:2545-2556, Perl IEEEtran.cls.ltxml:160-174, after the options): compsoc is all
   // arabic ("1.1", which its heading forms `\the<level>dis` print, :2570-2581), the other modes Roman ("I-A"). A
   // Roman-only port numbered compsoc "I.1" (rev78c probe ie_compsoc; 63 of 558 IEEEtran papers use compsoc). Guard

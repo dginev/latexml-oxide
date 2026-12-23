@@ -1,0 +1,23 @@
+% witness: synthetic (review of NUMBERS); caption.sty loads newfloat itself (caption3.sty:1320-1360)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 1, 2.2, 2."
+% engines: rust NUMBERSr1 = 3 errors ("Can be used only in preamble" twice, `\newfloatsetup` undefined)
+% expect:  a type's `within` in `\captionsetup` needs no `\usepackage{newfloat}`; one loaded later keeps its options
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1.1</tag>`
+% row:     count 1 `<tag role="refnum">2.2</tag>`
+% row:     lacks `newfloatsetup`
+\documentclass{article}
+\usepackage{caption}
+\captionsetup[figure]{within=section}
+\captionsetup[table]{within=none}
+\begin{document}
+\section{S}
+\begin{figure}[h]F\caption{Fa}\label{a}\end{figure}
+\begin{table}[h]T\caption{Ta}\label{t}\end{table}
+\section{S}
+\begin{figure}[h]F\caption{Fb}\label{b}\end{figure}
+\begin{table}[h]T\caption{Tb}\label{u}\end{table}
+See \ref{a}, \ref{t}, \ref{b}, \ref{u}.
+\end{document}

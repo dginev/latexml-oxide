@@ -3440,7 +3440,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (AMSTHMMARKS, 183 -> 185: a signature-routed class's read compares a mark's meaning with the binding's,
   // `same_meaning`, which the over-approximate count takes for a spelling)
   // (FRACFOLD r2, 185 -> 186: the lock's record of `\rmdefault` & co., the names the lock itself holds, ends with its group)
-  ("latexml_core/src/state.rs", 186),
+  // (NUMBERS r1, 186 -> 192: `keep_refused_heading` copies the refused body token by token (catcodes, the argument tokens),
+  // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
+  ("latexml_core/src/state.rs", 192),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3511,6 +3513,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BIBCITESTORE round 2, 33 -> 36: the commands that read a counter are told by meaning, from a table of names; an
   // active character is told by its catcode)
   ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
+  // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
+  // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
+  ("latexml_engine/src/latex_constructs/heading_number.rs", 10),
   // (OMNT, 224 -> 225: `TITLE_BLOCK_COMMANDS`, the title block's commands whose meanings
   // `settle_title_block_after_class_load` compares by identity, a table of names, not a read of their spelling)
   // (FIGNUM 225 -> 224: `\@captype` read through one helper, `current_captype`)
@@ -3557,9 +3562,10 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FONTENCMAP, 62 -> 63: `declared_glyph` reads whether an encoding's command is a `\chardef` by meaning,
   // `lookup_meaning`, which the `meaning(` pattern counts; no token spelling is read)
   // (PROTECTDISPATCH, 63 -> 62: one reader of the text commands' dispatcher, `text_command_dispatched_name` in mod.rs)
-  // (FTMFOLLOW, 62 -> 63: `hands_on_its_argument` tells the parameter slot in a stored macro body, `Catcode::ARG`, which
+  // (NUMBERS r1 +1: the refused definition's meaning, `lookup_meaning`, handed to `keep_refused_heading`)
+  // (FTMFOLLOW, 63 -> 64: `hands_on_its_argument` tells the parameter slot in a stored macro body, `Catcode::ARG`, which
   // no document token has)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 63),
+  ("latexml_engine/src/latex_constructs/sect08.rs", 64),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the

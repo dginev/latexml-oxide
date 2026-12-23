@@ -1,0 +1,14 @@
+% witness: none in 150 papers; the shape is `\providecommand\labelenumi` under a class that has one
+% oracle:  pdflatex (TL 2025) 0 `!`; "1. One"
+% engines: rust NUMBERSr0 = 0 errors, "X"
+% expect:  book.cls:399 defines `\labelenumi`, so `\providecommand` does nothing
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>1.</tag>`
+% row:     lacks `<tag>X</tag>`
+\documentclass{book}
+\providecommand{\labelenumi}{X}
+\begin{document}
+\begin{enumerate}\item One\end{enumerate}
+\end{document}

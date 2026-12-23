@@ -1,0 +1,22 @@
+% witness: 2603.13644
+% oracle:  pdflatex (TL 2025) 0 `!`; "One t", no number
+% engines: rust NUMBERSr0 = 0 errors, "a)"
+% expect:  a paper's own IEEEtran.cls over article that sets no `secnumdepth` keeps 3
+% status:  GREEN (NUMBERS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<paragraph `
+% row:     lacks `<tag>a)</tag>`
+\begin{filecontents*}[overwrite]{IEEEtran.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{IEEEtran}[2026/02/06 Minimal IEEEtran-compatible class]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions\relax
+\LoadClass[10pt,twocolumn]{article}
+\renewcommand{\thesection}{\Roman{section}}
+\end{filecontents*}
+\documentclass[conference]{IEEEtran}
+\begin{document}
+\section{S}
+\paragraph{One} t
+\end{document}
