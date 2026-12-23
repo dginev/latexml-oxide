@@ -166,6 +166,12 @@ LoadDefinitions!({
   // nothing here calls it, but a style that patches the step reads it: dgruyter.sty:1704-1706
   // `\let\bareST@newpage\ST@newpage` `\expandafter\def\expandafter\ST@newpage\expandafter{\ST@newpage\noalign{…}}`
   // (176 papers shipping dgruyter.sty; 1503.04650, 1711.03341).
+  // :64-67, :150-162: the registers of its page measure, which a row that keeps a group together compares with
+  // `\ST@newpage` in the other branch (2611.08363; multirow.sty's `\STneed`): a whole page is always left.
+  RawTeX!(r"\newdimen\ST@wd\newskip\ST@rightskip\newskip\ST@leftskip\newskip\ST@parfillskip
+\newdimen\ST@pageleft\newdimen\ST@headht\newdimen\ST@tailht\newdimen\ST@pagesofar\newdimen\ST@pboxht
+\newdimen\ST@rowht\newdimen\ST@prevht\newdimen\ST@toadd\newdimen\ST@dimen\newbox\ST@pbox
+\ST@pageleft=\textheight");
   RawTeX!(r"\newif\ifST@star
 \newif\ifST@mp
 \def\ST@newpage{%

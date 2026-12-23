@@ -1,0 +1,16 @@
+% witness: 2004.03970 (`\usepackage[table]{xcolor}` after the class; an xcolor preloaded by the binding dropped the option)
+% oracle:  pdflatex with egpubl.cls (the paper's copy) 0 errors, a table with a grey row
+% engines: rust MAIN1453 0 E, right
+% expect:  0 errors; the row's colour, the two columns
+% status:  CONTROL
+% row:     errors 0
+% row:     has `backgroundcolor="#`
+% row:     count 4 `<td `
+\documentclass{egpubl}
+\usepackage[table]{xcolor}
+\begin{document}
+\begin{tabular}{m{1cm}l}
+\rowcolor{gray!30} a & b\\
+c & d
+\end{tabular}
+\end{document}

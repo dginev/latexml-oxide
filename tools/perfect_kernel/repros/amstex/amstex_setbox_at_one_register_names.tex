@@ -1,0 +1,16 @@
+% witness: 0706.1907 (`\setbox@ne\hbox{…}`, `\ifdim\wd@ne>…` in its arrows; it ends in a Fatal)
+% oracle:  amstex 0 errors, "A narrow, B wide.": amstex.tex:77-78 defines `\setbox@ne` and `\wd@ne` as one name each
+% engines: rust MAIN1453 4 E (`Error:undefined:\setbox@ne`, `\wd@ne`), the measured text printed, "narrow" twice; perl 4 E
+% expect:  0 errors; the text of the two tests
+% status:  GREEN (RED on MAIN1493)
+% engine:  amstex
+% row:     errors 0
+% row:     has `<p>A narrow, B wide.</p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\wide#1{\setbox@ne\hbox{$\m@th#1$}\ifdim\wd@ne>30pt wide\else narrow\fi}
+\catcode`\@=\active
+\document
+A \wide{x}, B \wide{abcdefghijkl}.
+\enddocument

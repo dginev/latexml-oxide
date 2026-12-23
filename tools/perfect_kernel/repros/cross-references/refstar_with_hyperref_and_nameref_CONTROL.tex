@@ -1,0 +1,17 @@
+% witness: 2307.16792 (`\@refstar{…}` in the text), 1612.02057 2209.15133 (`\let\ref\@refstar`), 2404.09236 (`\@ifstar\T@nameref\T@nameref`)
+% shape of: 1612.02057 2209.15133 2307.16792 2404.09236 2205.15141
+% oracle:  pdflatex 0 errors: "See 1, 1, 1."
+% engines: rust MAIN1473 0 E with hyperref, right (`ltx_nolink`)
+% expect:  0 errors; nameref's definitions equal hyperref's: a number without a link
+% status:  CONTROL
+% row:     errors 0
+% row:     has `See <ref class="ltx_nolink" labelref="LABEL:a"/>, <ref class="ltx_nolink" labelref="LABEL:a"/>`
+% row:     lacks `class="undefined"`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{nameref}
+\begin{document}
+\makeatletter
+\section{One}\label{a} See \@refstar{a}, {\let\ref\@refstar \ref{a}}, \pageref*{a}.
+\makeatother
+\end{document}

@@ -1,0 +1,19 @@
+% witness: 0706.1907 (`$$\xymatrix@R=4mm{…}$$` with `@` active, AmS-TeX's own setting; it ends in a Fatal)
+% oracle:  amstex 0 errors, the square A B C D with an arrow A to B labelled q: xy.tex:104-108 builds `\addAT@` with the `@` in force
+% engines: rust MAIN1453 3 E (`Error:undefined:@R The token T_CS[@R] is not defined`), an empty 1 by 1 picture; perl 1 E, unrelated
+% expect:  0 errors; the picture `\xymatrix@R=4mm` gives when `@` is not active at the load (right today)
+% status:  GREEN (RED on MAIN1493)
+% engine:  amstex
+% row:     errors 0
+% row:     has `<picture class="ltx_markedasmath" height="37.71" width="52.87"`
+% row:     has `text="A"`
+% row:     has `text="D"`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@\active
+\input xy
+\xyoption{matrix}
+\xyoption{arrow}
+\document
+$$\xymatrix@R=4mm{ A \ar[r]^q & B\\ C & D}$$
+\enddocument

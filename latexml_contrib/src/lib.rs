@@ -172,7 +172,9 @@ pub mod kluwer_cls;
 pub mod knittingpattern_cls;
 pub mod lni_cls;
 pub mod midl_cls;
+pub mod showidx_sty;
 pub mod siamproceedings_sty;
+pub mod splitidx_sty;
 pub mod usenix_sty;
 // ed_sty: consolidated into latexml_package (Perl Package/ed.sty.ltxml)
 pub mod bfhlayout_sty;
@@ -541,6 +543,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("abntex2cite", "sty", abntex2cite_sty::load_definitions),
   ("bfhlayout", "sty", bfhlayout_sty::load_definitions),
   ("imakeidx", "sty", imakeidx_sty::load_definitions),
+  ("showidx", "sty", showidx_sty::load_definitions),
+  ("splitidx", "sty", splitidx_sty::load_definitions),
   ("jurabib", "sty", jurabib_sty::load_definitions),
   ("tex-label", "sty", tex_label_sty::load_definitions),
   ("derivative", "sty", derivative_sty::load_definitions),

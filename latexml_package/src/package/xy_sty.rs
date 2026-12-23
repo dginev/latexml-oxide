@@ -40,8 +40,12 @@ LoadDefinitions!({
   // ends up restoring `@` to LETTER — but the .xyc compile body relies
   // on `\xycatcodes` having already set `@` = LETTER, and the local
   // group-pop expectation breaks.
+  // xy.sty does the same (`\catcode`\@=12`, :26-28); a document's own `\input xy` is read under its `@`, with which
+  // xy.tex:104-108 builds the `\addAT@` that `\xymatrix@R=4mm` is matched by: active in an AmS-TeX paper (0706.1907).
   let saved_at_cc_before_xy = lookup_catcode('@');
-  assign_catcode('@', Catcode::OTHER, Some(Scope::Global));
+  if binding_request().as_deref() != Some("xy.tex") {
+    assign_catcode('@', Catcode::OTHER, Some(Scope::Global));
+  }
   InputDefinitions!("xy", noltxml => true, extension => Some(Cow::Borrowed("tex")), at_letter => false);
   if let Some(cc) = saved_at_cc_before_xy {
     assign_catcode('@', cc, Some(Scope::Global));

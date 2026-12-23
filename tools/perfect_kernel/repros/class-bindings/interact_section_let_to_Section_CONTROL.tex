@@ -1,0 +1,15 @@
+% witness: control of OMNISECTION (the `\let\section\Section` loop the lock guards against, OmniBus.cls.ltxml:291-300)
+% oracle:  pdflatex n/a (interact.cls defines no `\Section`)
+% engines: rust MAIN1453 0 E, two sections
+% expect:  0 errors, no loop; two sections
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<title><tag close=" ">1</tag>A</title>`
+% row:     has `<title><tag close=" ">2</tag>B</title>`
+\documentclass{interact}
+\begin{document}
+\Section{A}
+\let\section\Section
+\section{B}
+Text.
+\end{document}

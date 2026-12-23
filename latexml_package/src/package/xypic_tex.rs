@@ -24,8 +24,7 @@ LoadDefinitions!({
   // `\usepackage[all]{xy}` + `\ar@/^1pc/`, Perl-clean); also 2311.05789
   // (`\xygraph` from `[all,tips]`).
   //
-  // `\usepackage{xypic}` (the *.sty* entry) keeps Perl `xypic.sty.ltxml`'s
-  // `RequirePackage('xy', options => ['v2'])` semantics in `xypic_sty.rs`.
+  // `\usepackage{xypic}` leaves package xy unloaded too (`xypic_sty.rs`).
   InputDefinitions!("xy", extension => Some(Cow::Borrowed("tex")));
   Digest!("\\xyoption{v2}")?;
 });

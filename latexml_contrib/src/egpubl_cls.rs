@@ -19,7 +19,7 @@ LoadDefinitions!({
   // Eager xcolor preload removed for Perl parity: it makes a later document
   // xcolor[table] load a no-op, so colortbl/array never load and array m{}/b{}
   // columns break (Unrecognized tabular template -> Extra alignment tab). The
-  // document loads xcolor itself; color/definecolor stay via hyperref->color.
+  // document loads xcolor itself; color comes with `\PrintedOrElectronic`, below.
   // See ifacconf_cls.rs and SYNC_STATUS (eager-xcolor cluster).
   RequirePackage!("hyperref");
 
@@ -93,7 +93,9 @@ LoadDefinitions!({
   // as an argument the paper's next `\ifpdf`, leaving its `\else`/`\fi` unbalanced (2609.00732).
   def_macro_noop("\\biberVersion")?;
   def_macro_noop("\\BibtexOrBiblatex")?;
-  def_macro_noop("\\PrintedOrElectronic")?;
+  // egpubl.cls:2047-2055 (2009.02494's copy): it loads hyperref with `colorlinks`, and so color.sty, before a paper's own
+  // `\usepackage[table]{xcolor}` (2004.03970).
+  DefMacro!("\\PrintedOrElectronic", "\\RequirePackage{color}");
   def_macro_noop("\\electronicVersion")?;
   def_macro_noop("\\printedVersion")?;
   def_macro_noop("\\bibtexVersion")?;

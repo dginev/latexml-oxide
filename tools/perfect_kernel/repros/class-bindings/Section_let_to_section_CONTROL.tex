@@ -1,0 +1,16 @@
+% witness: 0904.4611 1606.06219 (`\let\Section\section \renewcommand\section{… \Section}`)
+% shape of: 0904.4611 1606.06219
+% oracle:  pdflatex (article in place of interact) 0 errors: sections 1 and 2
+% engines: rust MAIN1473 0 E, two sections (the document's `\section` itself is locked, in every class: the equation keeps its number 2, TeX 1)
+% expect:  0 errors, no loop once `\let\Section\section` is let through
+% status:  CONTROL
+% row:     errors 0
+% row:     count 2 `<section `
+% row:     has `</tag>B</title>`
+\documentclass{interact}
+\let\Section\section
+\renewcommand\section{\setcounter{equation}{0}\Section}
+\begin{document}
+\section{A}\begin{equation}x\end{equation}
+\section{B}\begin{equation}y\end{equation}
+\end{document}

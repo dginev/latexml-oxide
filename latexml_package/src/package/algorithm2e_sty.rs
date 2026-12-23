@@ -361,7 +361,9 @@ LoadDefinitions!({
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\newcounter{algorithm}\\else\\newcounter{algorithm}[\\algocf@within]\\fi");
   RawTeX!("\\expandafter\\ifx\\csname algocf@within\\endcsname\\relax\\else\\def\\thealgorithm{\\csname the\\algocf@within\\endcsname.\\@arabic\\c@algorithm}\\fi");
   DefMacro!("\\fnum@algorithm", "\\algorithmcfname\\nobreakspace\\thealgorithm");
-  DefMacro!("\\fnum@font@algorithm", "\\bf");
+  // (algorithm2e.sty sets the label with `\textbf`; Perl's `\bf`, :59, is refused by memoir, math0003117, and is a
+  // paper's own bold f, 2508.10692)
+  DefMacro!("\\fnum@font@algorithm", "\\bfseries");
   DefMacro!("\\ext@algorithm", "loa");
   // algorithm2e makes its algorithms' captions itself (`\algocf@makecaption`, algorithm2e.sty:2287-2318), not through
   // `\@makecaption`, so caption's settings reach none of them: under acmart's `\captionsetup{labelfont={sf, small},…}`

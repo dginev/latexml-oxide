@@ -772,7 +772,10 @@ LoadDefinitions!({
     // Out of a float or a heading it cannot open in (OXIDIZED_DESIGN_DIVERGENCES #1099).
     before_construct => sub[doc, _whatsit] {
       engine::latex_constructs::float_bibliography_out(doc)?;
-    }
+    },
+    // Locked, both: a paper's style that sets the list as its own paragraphs (onecolfloat.sty:15
+    // `\renewenvironment{references}`, astro-ph0112170, astro-ph0207221) left each `\reference` outside any list.
+    locked => true
   );
   DefConstructor!(
     "\\endreferences",
@@ -780,7 +783,8 @@ LoadDefinitions!({
       document.maybe_close_element("ltx:biblist")?;
       document.maybe_close_element("ltx:bibliography")?;
       document.restore_floated_backmatter();
-    }
+    },
+    locked => true
   );
   // AASTeX's `\reference{key}` needs its key (aastex701.cls:8013-8016, aaspp4.sty:221-224 `\@ifnextchar\bgroup
   // {\@reference}{\@latexerr …Missing key…}`); RevTeX 3 v1.6's takes none, it starts a hanging paragraph

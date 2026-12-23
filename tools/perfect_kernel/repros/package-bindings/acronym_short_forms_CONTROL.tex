@@ -1,0 +1,14 @@
+% witness: control of `\AC@get` (the package's own `\AC@acs`)
+% oracle:  pdflatex 0 errors, "First virtual reality (VR), then VR, virtual reality, virtual reality (VR)."
+% engines: rust MAIN1453 0 E, right
+% expect:  0 errors; three short forms, three long forms
+% status:  CONTROL
+% row:     errors 0
+% row:     count 3 `<glossaryref inlist="acronym" key="VR" show="short"/>`
+% row:     count 3 `<glossaryref inlist="acronym" key="VR" show="long"/>`
+\documentclass{article}
+\usepackage[nolist]{acronym}
+\acrodef{VR}{virtual reality}
+\begin{document}
+First \ac{VR}, then \ac{VR}, \acl{VR}, \acf{VR}.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 2611.08363 and multirow.sty:115's `\STneed` (`\ifdim\ST@pageleft<#1\ST@newpage…\fi`)
+% oracle:  pdflatex 0 errors, a table of two rows on one page
+% engines: rust MAIN1493 2 E (`Error:undefined:\ST@pageleft`)
+% expect:  0 errors; the room asked for is there, so the table is one
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 1 `<tabular`
+% row:     count 2 `<tr>`
+\documentclass{article}
+\usepackage{supertabular}
+\makeatletter
+\newcommand\need[1]{\noalign{\global\@tempdima=#1}\ifdim\ST@pageleft<\@tempdima\ST@newpage\fi}
+\makeatother
+\begin{document}
+\begin{supertabular}{ll}
+a & b\\
+\need{3cm}
+c & d\\
+\end{supertabular}
+\end{document}

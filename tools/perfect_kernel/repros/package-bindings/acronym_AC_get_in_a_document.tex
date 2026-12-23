@@ -1,0 +1,18 @@
+% witness: 1912.02083 (`\renewcommand*\AC@acs[1]{\expandafter\AC@get\csname fn@#1\endcsname\@firstoftwo{#1}}`, a known answer to
+%          break lines at acronyms; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, "First virtual reality (VR), then VR, virtual reality, virtual reality (VR).": acronym.sty:440
+% engines: rust MAIN1453 3 E (`Error:undefined:\AC@get`, then its `\else` and `\fi`); perl 3 E
+% expect:  0 errors; each short form is a reference to the acronym, as without the redefinition
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `First <glossaryref inlist="acronym" key="VR" show="long"/> (<glossaryref inlist="acronym" key="VR" show="short"/>), then <glossaryref inlist="acronym" key="VR" show="short"/>, <glossaryref inlist="acronym" key="VR" show="long"/>,`
+% row:     count 3 `<glossaryref inlist="acronym" key="VR" show="short"/>`
+\documentclass{article}
+\usepackage[nolist]{acronym}
+\makeatletter
+\renewcommand*\AC@acs[1]{\expandafter\AC@get\csname fn@#1\endcsname\@firstoftwo{#1}}
+\makeatother
+\acrodef{VR}{virtual reality}
+\begin{document}
+First \ac{VR}, then \ac{VR}, \acl{VR}, \acf{VR}.
+\end{document}

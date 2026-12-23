@@ -1,0 +1,28 @@
+% witness: 2107.13558 (`\plotfour{AR_450_….pdf}…`; it ended in a Fatal)
+% oracle:  pdflatex, with two images beside it, 0 errors: figures of 2, 3, 4, 6 and 8 images. The paper's authors added `\plotthree`, `\plotfour`,
+%          `\plotsix`, `\ploteight` to their copy of the class (aastex63.cls:1587-1650, each image `.45\textwidth`); no other of
+%          92 papers' copies of AASTeX 6.3 has them. The class written here stands for that copy
+% engines: rust MAIN1493 25 E (`Error:undefined:\plotthree` …, `Script _ can only appear in math mode`), the names as text; perl 25 E
+% expect:  0 errors; 23 images with their names as written, no name in the text
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 23 `<graphics `
+% row:     lacks `fig_a.pdffig_b.pdf`
+% row:     lacks `class="undefined"`
+\begin{filecontents}{aastex63.cls}
+\ProvidesClass{aastex63}
+\LoadClass{article}\RequirePackage{graphicx}
+\newcommand\plottwo[2]{\includegraphics[width=.45\textwidth]{#1}\includegraphics[width=.45\textwidth]{#2}}
+\newcommand{\plotthree}[3]{\plottwo{#1}{#2}\includegraphics[width=.45\textwidth]{#3}}
+\newcommand{\plotfour}[4]{\plottwo{#1}{#2}\plottwo{#3}{#4}}
+\newcommand{\plotsix}[6]{\plotfour{#1}{#2}{#3}{#4}\plottwo{#5}{#6}}
+\newcommand{\ploteight}[8]{\plotfour{#1}{#2}{#3}{#4}\plotfour{#5}{#6}{#7}{#8}}
+\end{filecontents}
+\documentclass{aastex63}
+\begin{document}
+\begin{figure}\plottwo{fig_a.pdf}{fig_b.pdf}\caption{Two}\end{figure}
+\begin{figure}\plotthree{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}\caption{Three}\end{figure}
+\begin{figure}\plotfour{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}\caption{Four}\end{figure}
+\begin{figure}\plotsix{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}\caption{Six}\end{figure}
+\begin{figure}\ploteight{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}{fig_a.pdf}{fig_b.pdf}\caption{Eight}\end{figure}
+\end{document}

@@ -1,0 +1,19 @@
+% witness: 2205.15141 (`\DeclareRobustCommand*{\ref}{\color{blue}\@ifstar\T@ref\T@ref}`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, "See 1, One, 1, page 1." with the numbers in blue
+% engines: rust MAIN1453 2 E (`Error:undefined:\T@ref`, `\T@pageref`; `\T@nameref` is there), "See a, One, a, page a."; perl 3 E
+% expect:  0 errors; four blue references (the markup is `\nameref`'s, right today)
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `See <ref color="#0000FF" labelref="LABEL:a"/>, <ref class="ltx_refmacro_nameref" color="#0000FF" labelref="LABEL:a" show="title"/>,`
+% row:     count 4 `labelref="LABEL:a"`
+\documentclass{article}
+\usepackage{color}
+\usepackage{hyperref}
+\begin{document}
+\makeatletter
+\DeclareRobustCommand*{\ref}{\color{blue}\@ifstar\T@ref\T@ref}
+\DeclareRobustCommand*{\nameref}{\color{blue}\@ifstar\T@nameref\T@nameref}
+\DeclareRobustCommand*{\pageref}{\color{blue}\@ifstar\T@pageref\T@pageref}
+\makeatother
+\section{One}\label{a} See {\ref{a}}, {\nameref{a}}, {\ref*{a}}, page {\pageref{a}}.
+\end{document}

@@ -23336,6 +23336,7 @@ comment, each body ending with its `(OD #N)`.
 | versonotes.sty | `versonotes_sty.rs` | versonotes' notes are margin notes where they are written (Perl: lost) | #290 |
 | nlctuserguide.sty | `nlctuserguide_sty.rs` | nlctuserguide defines its glossary entries in the run (Perl: none defined) | #292 |
 | forest.sty, chemnum.sty | `forest_sty.rs`, `chemnum_sty.rs` | forest trees are nested inline lists with bounded key processing; chemnum's first use of a compound carries its id (Perl: no forest or chemnum binding) | #302 |
+| splitidx.sty, showidx.sty | `splitidx_sty.rs`, `showidx_sty.rs` | `\sindex[<shortcut>]{…}` is a mark in that index and `\printindex[<shortcut>]` prints it; showidx's margin words stay index marks, seen only in a printed index (Perl with the raw packages: lost, or words in the text) | — |
 | changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow (Perl with the raw package: a one-item `<itemize>`) | #341 |
 | apacite.sty | `apacite_sty.rs` | apacite's reference-list layer runs verbatim, less three layout-only details | #342 |
 | tabularray.sty | `tabularray_sty.rs` | tabularray tables are reduced to the kernel's `tabular`/`array` | #384 |

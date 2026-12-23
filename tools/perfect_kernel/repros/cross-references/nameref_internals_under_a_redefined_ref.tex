@@ -1,0 +1,18 @@
+% witness: synthetic (neighbours of 2205.15141 and 2204.02601: `\ref` redefined through each internal it can call)
+% oracle:  pdflatex 0 errors: "See [1], [1]. See (1)."
+% engines: rust MAIN1493 1 E and a Fatal: `\@refstar` and `\NR@setref` called the redefined `\ref` again
+% expect:  0 errors; three references
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `See [<ref labelref="LABEL:a"/>], [<ref class="ltx_nolink" labelref="LABEL:a"/>]. See (<ref labelref="LABEL:a"/>).`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\section{One}\label{a}
+\makeatletter
+\DeclareRobustCommand*{\ref}{[\@ifstar\@refstar\T@ref}
+See \ref{a}], \ref*{a}].
+\DeclareRobustCommand*{\ref}[1]{(\NR@setref{#1}\@firstoffive{#1})}
+See \ref{a}.
+\makeatother
+\end{document}

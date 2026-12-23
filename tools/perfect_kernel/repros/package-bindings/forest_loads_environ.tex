@@ -1,0 +1,18 @@
+% mechanism: forest.sty:55-61 loads pgfopts, etoolbox, elocalloc, environ, xparse and inlinedef; our binding (forest_sty.rs:1256-1262) loads only
+%   tikz and etoolbox, so a paper that takes `\NewEnviron` from it has no such command.
+% witness: 2610.20317 (`\NewEnviron{mosaic}`: 29 errors and no end; 0 errors with \usepackage{environ} added)
+% oracle:  pdflatex 0 `!`: "word word", then "3"
+% engines: rust MAIN1453 4 errors, `\NewEnviron`, `\BODY`, the environment and `\locbox` undefined; perl has no forest binding (raw forest.sty)
+% status:  GREEN (RED on MAIN1493)
+% requires: forest.sty environ.sty elocalloc.sty inlinedef.sty
+% row:     errors 0
+% row:     has `<p>word word</p>`
+% row:     has `<p>3</p>`
+\documentclass{article}
+\usepackage[edges]{forest}
+\NewEnviron{twice}{\BODY{} \BODY}
+\begin{document}
+\begin{twice}word\end{twice}
+
+\loccount\mycount \mycount=3 \the\mycount
+\end{document}

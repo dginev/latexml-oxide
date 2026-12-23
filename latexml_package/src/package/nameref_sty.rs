@@ -27,6 +27,12 @@ LoadDefinitions!({
     Ok(stored_map!(
       "label" => clean_label(&label_arg, None)))
   });
+  // nameref.sty:316-346: the numbers' branches, star or not, on the kernel's own constructor: a document's `\ref` calls
+  // them (2205.15141 `\DeclareRobustCommand*{\ref}{\color{blue}\@ifstar\T@ref\T@ref}`; 2204.02601 `\let\ref\@refstar`).
+  RawTeX!(
+    r"\def\T@ref#1{\lx@kernel@ref@{#1}}\let\T@pageref\T@ref\let\T@Ref\T@ref
+\def\@refstar#1{\lx@kernel@ref@*{#1}}\let\@pagerefstar\@refstar\let\@Refstar\@refstar"
+  );
   // nameref.sty:70 `\strip@period`, which drops a title's final period (`\expandafter\strip@period\@currentlabelname
   // \relax.\relax\@@@`, 1310.1737, 1805.08920, 1910.09092, 2109.09505 — 17 papers), and :88 `\label@hook`, the
   // hook `\label` runs (empty here: the binding records the title itself; a document's own `\label` copy calls it,
@@ -63,10 +69,10 @@ LoadDefinitions!({
     r"\providecommand*\@safe@activestrue{}
 \long\def\@thirdoffive#1#2#3#4#5{#3}\long\def\@fourthoffive#1#2#3#4#5{#4}\long\def\@fifthoffive#1#2#3#4#5{#5}
 \def\NR@MakeUppercaseFirstOfFive#1#2#3#4#5{\MakeUppercase#1}
-\def\NR@setref#1#2#3{\ifx#2\@secondoffive\def\lx@nameref@field{\pageref}%
-\else\ifx#2\@thirdoffive\def\lx@nameref@field{\nameref}%
-\else\ifx#2\NR@MakeUppercaseFirstOfFive\def\lx@nameref@field{\Ref}%
-\else\def\lx@nameref@field{\ref}\fi\fi\fi\lx@nameref@field{#1}}"
+\def\NR@setref#1#2#3{\ifx#2\@secondoffive\def\lx@nameref@field{\T@pageref}%
+\else\ifx#2\@thirdoffive\def\lx@nameref@field{\T@nameref}%
+\else\ifx#2\NR@MakeUppercaseFirstOfFive\def\lx@nameref@field{\T@Ref}%
+\else\def\lx@nameref@field{\T@ref}\fi\fi\fi\lx@nameref@field{#1}}"
   );
   // nameref.sty:352-360 redeclares `\ref`, `\pageref` and `\Ref` in the begindocument hook, so a preamble redefinition
   // never reaches the document: a self-recursive `\renewcommand{\ref}[1]{\hyperref[#1]{…\ref{#1}…}}` (2503.08060,

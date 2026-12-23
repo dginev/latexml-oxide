@@ -1,7 +1,7 @@
 use crate::{
   engine::latex_constructs::is_document_class,
   prelude::*,
-  shipped_class::{class_code, class_code_contains, shipped_class_text},
+  shipped_class::{class_code, class_code_contains, class_code_defines_after, shipped_class_text},
 };
 
 #[rustfmt::skip]
@@ -201,6 +201,9 @@ LoadDefinitions!({
   // `\newcommand{\added}` or `\providecommand{\explain}` stands there.
   if aastex6_plus {
     aas_support_sty::define_edit_marks(requested.starts_with("aastex7"))?;
+  }
+  if let Some(text) = &class_copy {
+    define_copys_plots(text)?;
   }
   // aas_support's hyperref preload re-installs hyperref's `\refstepcounter` dispatch (a format before 2024-11-01) that
   // revtex4_support_sty.rs undid; AASTeX 5.x loads no hyperref (6+ does), and a shipped ltxutil.sty:682
@@ -459,4 +462,33 @@ pub fn undefine_plate() {
   ] {
     Let!(T_CS!(command), "\\@undefined");
   }
+}
+
+/// `\plotthree` … `\ploteight`, `.45\textwidth` images in rows of two, read as `\plottwo`'s are, where the paper's copy of the
+/// class (`text`) defines them (2107.13558's aastex63.cls:1587-1650). No released AASTeX has them, so a paper's own
+/// `\newcommand{\plotthree}` stands (2207.14062).
+fn define_copys_plots(text: &str) -> Result<()> {
+  for (cs, images) in [
+    ("plotthree", 3),
+    ("plotfour", 4),
+    ("plotsix", 6),
+    ("ploteight", 8),
+  ] {
+    if !class_code_defines_after(text, 0, cs, false) {
+      continue;
+    }
+    let cs = T_CS!(s!("\\{cs}"));
+    let params = parse_parameters(&vec!["Semiverbatim"; images].join(" "), &cs, true)?;
+    let row: Vec<String> = (1..=images)
+      .map(|i| s!("\\includegraphics[width=.45\\textwidth]{{#{i}}}"))
+      .collect();
+    let body = s!("\\centering\\leavevmode{}", row.join("\\hfil "));
+    def_macro(
+      cs,
+      params,
+      TokenizeInternal!(TeXString::assembled(body)),
+      None,
+    )?;
+  }
+  Ok(())
 }

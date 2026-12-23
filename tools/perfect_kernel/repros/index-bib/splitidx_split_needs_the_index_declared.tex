@@ -1,0 +1,16 @@
+% witness: synthetic (option `split` is 1406.3514's)
+% oracle:  pdflatex 1 error, "Package splitidx Error: Index entry for not existing index" (splitidx.sty:133-143); "A B"
+% engines: rust MAIN1493 1 E too, no mark
+% expect:  that Error, once; the declared index's mark
+% status:  GREEN (the mark RED on MAIN1493)
+% requires: splitidx.sty
+% row:     errors 1
+% row:     count 1 `<indexmark inlist="sym">`
+\documentclass{article}
+\usepackage[split]{splitidx}
+\makeindex
+\newindex[Symbols]{sym}
+\begin{document}
+A\sindex[sym]{alpha} B\sindex[none]{beta}
+\printindex[sym]
+\end{document}

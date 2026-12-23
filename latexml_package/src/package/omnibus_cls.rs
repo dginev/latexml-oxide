@@ -917,12 +917,17 @@ LoadDefinitions!({
     }
   }
 
-  // Perl L302-307: old-style Section/Subsection aliases
-  DefMacro!("\\Section",       "\\@startsection{section}{1}{}{}{}{}", locked => true);
-  DefMacro!("\\Subsection",    "\\@startsection{subsection}{2}{}{}{}{}", locked => true);
-  DefMacro!("\\Subsubsection", "\\@startsection{subsubsection}{3}{}{}{}{}", locked => true);
-  DefMacro!("\\Paragraph",     "\\@startsection{paragraph}{4}{}{}{}{}", locked => true);
-  DefMacro!("\\Subparagraph",  "\\@startsection{subparagraph}{5}{}{}{}{}", locked => true);
+  // Perl L295-302: old-style names, which no class defines, so any definition of the paper's or a package's wins
+  // (`Stub`): `\Section{sec:a}` as "Section~\ref{…}" (2109.02367), `\def\Section{\S}` (2212.01716), cernall.sty's
+  // `\providecommand` (1202.1391). Perl locks them against a `\let\section\Section` loop; `\@startsection` calls neither.
+  {
+    let _stub = OriginGuard::new(DefinitionOrigin::Stub);
+    DefMacro!("\\Section",       "\\@startsection{section}{1}{}{}{}{}");
+    DefMacro!("\\Subsection",    "\\@startsection{subsection}{2}{}{}{}{}");
+    DefMacro!("\\Subsubsection", "\\@startsection{subsubsection}{3}{}{}{}{}");
+    DefMacro!("\\Paragraph",     "\\@startsection{paragraph}{4}{}{}{}{}");
+    DefMacro!("\\Subparagraph",  "\\@startsection{subparagraph}{5}{}{}{}{}");
+  }
 
   // Perl L310: author block env
   DefEnvironment!("{aug}", "#body");

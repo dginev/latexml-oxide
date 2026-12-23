@@ -1,0 +1,24 @@
+% witness: 2611.08363 (a row that measures `\ST@rowht` against `\ST@pageleft` to keep a group together; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, a table of two rows and "ok": both are dimension registers (supertabular.sty:150, :159)
+% engines: rust MAIN1453 3 E (`Error:undefined:\ST@rowht`, `\ST@pageleft`), 0pt in the comparison; perl 3 E
+% expect:  0 errors; both rows, no page break command in the table
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 2 `<tr>`
+% row:     has `<td align="left">d</td>`
+% row:     has `ok`
+\documentclass{article}
+\usepackage{supertabular}
+\makeatletter
+\newdimen\mine
+\newcommand\room[1]{\noalign{\global\@tempdima=#1\ST@rowht\global\advance\@tempdima 2\ST@rowht}%
+\ifdim\ST@pageleft<\@tempdima\ST@newpage\fi}
+\begin{document}
+\begin{supertabular}{ll}
+a & b\\
+\room{2}
+c & d\\
+\end{supertabular}
+
+\mine=\ST@pageleft \advance\mine\ST@rowht ok
+\end{document}

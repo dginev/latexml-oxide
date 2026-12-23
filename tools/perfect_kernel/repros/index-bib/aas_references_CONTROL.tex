@@ -1,0 +1,20 @@
+% witness: control of ONECOLFLOATREFS (no style in between)
+% oracle:  pdflatex with emulateapj.sty (not in TeX Live; the paper's copy) 0 errors: "Text. REFERENCES Armand 1994 Bernstein 1998"
+% engines: rust MAIN1453 0 E, right; perl 0 E
+% expect:  0 errors; one titled bibliography of two entries
+% status:  CONTROL
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     has `<title>References</title>`
+% row:     count 2 `<bibitem `
+% row:     has `<bibblock>Bernstein 1998 </bibblock>`
+\documentclass{article}
+\usepackage{emulateapj}
+\begin{document}
+Text.
+\begin{references}
+\reference{}{Armand 1994}
+
+\reference{}{Bernstein 1998}
+\end{references}
+\end{document}

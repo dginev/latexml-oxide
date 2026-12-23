@@ -1,0 +1,19 @@
+% witness: 2109.02367 (`\newcommand{\Section}[1]{Section~\ref{#1}}` under interact.cls; it ends in a Fatal)
+% oracle:  pdflatex with interact.cls (not in TeX Live; the paper's copy) 0 errors: "In Section 1 we see, in Subsection 1.1 too.":
+%          the class defines neither name
+% engines: rust MAIN1453 1 E (`Script _ can only appear in math mode`; 0 E, silent, when the label has no `_`): each use becomes a
+%          section titled by the label ("2 sec:a_b", "2.1 sec:b"); perl 2 E with `rawclasses` and no class file
+% expect:  0 errors; one section, one subsection, two references in the text
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `In Section <ref labelref="LABEL:sec:a_b"/> we see, in Subsection <ref labelref="LABEL:sec:b"/> too.`
+% row:     count 1 `<section `
+% row:     count 1 `<subsection `
+\documentclass{interact}
+\newcommand{\Section}[1]{Section~\ref{#1}}
+\NewDocumentCommand{\Subsection}{m}{Subsection~\ref{#1}}
+\begin{document}
+\section{A}\label{sec:a_b}
+\subsection{B}\label{sec:b}
+In \Section{sec:a_b} we see, in \Subsection{sec:b} too.
+\end{document}

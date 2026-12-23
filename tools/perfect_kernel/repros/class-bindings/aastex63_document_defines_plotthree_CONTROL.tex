@@ -1,0 +1,12 @@
+% witness: 2207.14062 (`\newcommand{\plotthree}[3]{…}` in the paper, under the class as released)
+% oracle:  pdflatex n/a here (aastex63.cls is not in TeX Live); with the paper's copy 0 errors
+% engines: rust MAIN1493 0 E, "mine: a b c"
+% expect:  0 errors; the document's text: a binding that defined the name for every AASTeX 6.3 paper would refuse it
+% status:  CONTROL
+% row:     errors 0
+% row:     has `mine: a b c`
+\documentclass{aastex63}
+\newcommand{\plotthree}[3]{mine: #1 #2 #3}
+\begin{document}
+\plotthree{a}{b}{c}
+\end{document}

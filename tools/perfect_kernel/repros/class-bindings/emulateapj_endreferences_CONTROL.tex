@@ -1,0 +1,19 @@
+% witness: astro-ph0506086 1605.00665 (the binding's own `\def\endreferences`, emulateapj_cls.rs:235)
+% oracle:  pdflatex 0 errors: the text, a list of two references, "After."
+% engines: rust MAIN1473 0 E, right
+% expect:  0 errors; one bibliography of two entries, the text after it outside: a lock on `\endreferences` must let the binding in
+% status:  CONTROL
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     count 2 `<bibitem `
+% row:     has `<p>After.</p>`
+\documentclass{emulateapj}
+\begin{document}
+Text.
+\begin{references}
+\reference{}{Armand 1994}
+
+\reference{}{Bernstein 1998}
+\end{references}
+After.
+\end{document}

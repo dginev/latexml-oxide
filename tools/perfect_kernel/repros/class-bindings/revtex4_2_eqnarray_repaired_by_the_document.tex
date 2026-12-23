@@ -1,0 +1,21 @@
+% witness: 2611.28691 (`\ifx\eqncolsep\undefined \newlength{\eqncolsep}\let\eqnarray\eqnarray@fleqn@fixed\fi`; ends in a Fatal)
+% oracle:  pdflatex 0 errors, "free" and two numbered lines: revtex4-2.cls:404-417 defines `\eqncolsep` only when it repairs an old
+%          LaTeX's eqnarray (not on TL 2025) and keeps `\eqnarray@fleqn@fixed` (:376) otherwise
+% engines: rust MAIN1453 3 E (`Error:undefined:{eqnarray}`: the document let `\eqnarray` to an undefined name); perl Fatal
+% expect:  0 errors; `\eqncolsep` free, the equations numbered 1 and 2 as `{eqnarray}` makes them
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `free`
+% row:     has `<equationgroup class="ltx_eqn_eqnarray"`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `<tag role="refnum">2</tag>`
+\documentclass[aps,prd]{revtex4-2}
+\begin{document}
+\makeatletter
+\ifx\eqncolsep\undefined free
+  \newlength{\eqncolsep}
+  \let\eqnarray\eqnarray@fleqn@fixed
+\else taken\fi
+\makeatother
+\begin{eqnarray} a &=& b \\ c &=& d \end{eqnarray}
+\end{document}
