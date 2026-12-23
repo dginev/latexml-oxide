@@ -181,17 +181,15 @@ fn declared_kernel_font_symbol_has_its_number() {
   assert_eq!(first_text(&xml), "A:12824,28939,12349,12824,9040. ∼α=");
 }
 
-/// A symbol of a font the kernel does not declare (AMSa) keeps no number: the Missing-number Warning, as before
-/// (pdflatex 13374, row AMSSYMBOLNUMBERS). A no-regression guard (the brief's (9)): its `\sym<font>` is the `\z@` stub.
+/// A symbol of a font the kernel does not declare (AMSa, family 4) has its number too (latex.ltx:13138).
 #[test]
-fn declared_other_font_symbol_has_no_number() {
-  if !has_dump("declared_other_font_symbol_has_no_number") {
+fn declared_other_font_symbol_has_its_number() {
+  if !has_dump("declared_other_font_symbol_has_its_number") {
     return;
   }
   let (log, xml) = run(repro!("mathsym_declaremathsymbol_other_font_number"));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  // (the 0, then `\fooc` itself, which the scan left unread)
-  assert_eq!(first_text(&xml), "B:0⩾. ⩾");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(first_text(&xml), "B:13374. ⩾");
 }
 
 /// After amsmath, `\number\sum`, `\number\prod` and `\number\colon` keep the kernel numbers, and the `\edef` idiom

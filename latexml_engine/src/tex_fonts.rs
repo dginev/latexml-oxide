@@ -995,6 +995,29 @@ fn define_font_identifier(
   Ok(())
 }
 
+/// Define `identifier`, a symbol font's, as `font` at 10pt, with its TFM's parameters (`fallback` names an unknown one).
+pub(crate) fn define_math_font(identifier: Token, mut font: Font, fallback: &str) -> Result<()> {
+  let points = 10.0;
+  let (name, at_str) = font::tex_font_file_name(
+    font.family.as_deref().unwrap_or_default(),
+    font.series.as_deref().unwrap_or("medium"),
+    font.shape.as_deref().unwrap_or("upright"),
+    points,
+  )
+  .unwrap_or_else(|| (fallback.to_string(), None));
+  font.size = Some(points);
+  font.name = Some(Cow::Owned(name.clone()));
+  let at_sp = (points * 65536.0).round() as i64;
+  install_font_def(
+    identifier,
+    &name,
+    Some(font),
+    Some(at_sp),
+    at_str,
+    Some(Scope::Global),
+  )
+}
+
 /// latex.ltx `\selectfont` (:12576-12579) `\xdef\font@name{\csname\curr@fontshape/\f@size\endcsname}` and
 /// `\pickup@font` (:10582-10585): the name, made from the NFSS codes in force, is defined as the current font when
 /// it is undefined or `\relax`, as `\define@newfont` does — globally — so two shapes' names are two fonts. latex.ltx's

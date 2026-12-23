@@ -3656,6 +3656,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERS r1 +1: the refused definition's meaning, `lookup_meaning`, handed to `keep_refused_heading`)
   // (FTMFOLLOW, 63 -> 64: `hands_on_its_argument` tells the parameter slot in a stored macro body, `Catcode::ARG`, which
   // no document token has)
+  // (SYMFAMILY, 64 kept: `\sym<font>`'s meaning is read in symbol_fonts.rs, and `\DeclareMathSymbol` tells a character
+  // from a control sequence, latex.ltx:13479)
   ("latexml_engine/src/latex_constructs/sect08.rs", 64),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
@@ -3665,7 +3667,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect11.rs", 30),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 5),
-  ("latexml_engine/src/latex_constructs/sect13.rs", 33),
+  // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)
+  ("latexml_engine/src/latex_constructs/sect13.rs", 29),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`
   // builds `\@author`'s; a construction, no decision on a spelling)
   (
@@ -3684,6 +3687,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/plain_constructs.rs", 2),
   ("latexml_engine/src/pre_bibtex.rs", 2),
   ("latexml_engine/src/setup_binding_language.rs", 15),
+  // (SYMFAMILY, 0 -> 1: the number `\sym<font>` holds, its meaning, as TeX reads a `\chardef`)
+  ("latexml_engine/src/symbol_fonts.rs", 1),
   ("latexml_engine/src/tex.rs", 8),
   ("latexml_engine/src/tex_box.rs", 11),
   // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)

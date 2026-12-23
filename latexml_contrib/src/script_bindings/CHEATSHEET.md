@@ -103,7 +103,7 @@ newcomer guide is [`RHAI_BINDINGS_GUIDE.md`](https://github.com/dginev/latexml-o
 | `DefMacroI` | [`def_macro`](latexml_core::binding::def::dialect::def_macro) | `DefMacroI` |
 | `DefMath` | [`DefMath!`](latexml_engine::DefMath!) / [`def_math`](latexml_core::binding::def::dialect::def_math) | `DefMath` |
 | `DefMathI` | [`def_math`](latexml_core::binding::def::dialect::def_math) | `DefMathI` |
-| `DefMathLigature` | `DefMathLigature!` (`latexml_engine/src/setup_binding_language.rs`) | `DefMathLigature` |
+| `DefMathLigature` | [`DefMathLigature!`](latexml_engine::DefMathLigature!) | `DefMathLigature` |
 | `DefMathRewrite` | [`DefMathRewrite!`](latexml_engine::DefMathRewrite!) | `DefMathRewrite` |
 | `DefParameterType` | [`DefParameterType!`](latexml_engine::DefParameterType!) / [`Parameter`](latexml_core::parameter::Parameter) | `DefParameterType` |
 | `DefPrimitive` | [`DefPrimitive!`](latexml_engine::DefPrimitive!) / [`def_primitive`](latexml_core::binding::def::dialect::def_primitive) | `DefPrimitive` |

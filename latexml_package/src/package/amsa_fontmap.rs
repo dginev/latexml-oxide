@@ -26,8 +26,9 @@ pub fn amsa_table() -> Rc<[Option<char>]> {
     '\u{2035}', '\u{2212}', '\u{2253}', '\u{2252}', '\u{227D}', '\u{2267}', '\u{2A7E}', '\u{2277}',
     // 0x40-0x47
     '\u{228F}', '\u{2290}', '\u{22B3}', '\u{22B2}', '\u{22B5}', '\u{22B4}', '\u{2605}', '\u{226C}',
-    // 0x48-0x4F
-    '\u{25BC}', '\u{25B6}', '\u{25C0}', None,       None,       '\u{25B3}', '\u{25B2}', '\u{25BD}',
+    // 0x48-0x4F: 0x4B, 0x4C are the heads of the dashed arrows (msam10.afm `arrowaxisright`, `arrowaxisleft`), drawn as
+    // short arrows; Perl has none (2302.09734 `\da@rightarrow`, 1303.1716 `\shortarrow`)
+    '\u{25BC}', '\u{25B6}', '\u{25C0}', '\u{2192}', '\u{2190}', '\u{25B3}', '\u{25B2}', '\u{25BD}',
     // 0x50-0x57
     '\u{2256}', '\u{22DA}', '\u{22DB}', '\u{2A8B}', '\u{2A8C}', '\u{00A5}', '\u{21DB}', '\u{21DA}',
     // 0x58-0x5F

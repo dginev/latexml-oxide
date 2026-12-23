@@ -1,0 +1,20 @@
+% mechanism: `\SetSymbolFont{<font>}{<version>}` names the font of one math version; `\mathversion` puts it in force for its group, and the
+%   normal version returns after it (latex.ltx:13185-13252, :12647)
+% witness: 0705.0429 (mn2e.cls:260 `\SetSymbolFont{UPM}{bold}`), 2409.03598 (asmeconf.cls:1083 `\mathversion{sansbold}`)
+% oracle:  pdflatex 0 `!`: A in cmr10, cmss10, cmr10; B, declared without the version, in cmtt10 both times
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0: no family for the font, A in cmr10 three times)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<XMTok name="one" role="ID">A</XMTok>`
+% row:     count 1 `<XMTok font="sansserif" name="one" role="ID">A</XMTok>`
+% row:     count 2 `<XMTok font="typewriter" name="two" role="ID">B</XMTok>`
+\documentclass{article}
+\DeclareMathVersion{heavy}
+\DeclareSymbolFont{auxone}{OT1}{cmr}{m}{n}
+\DeclareSymbolFont{auxtwo}{OT1}{cmtt}{m}{n}
+\SetSymbolFont{auxone}{heavy}{OT1}{cmss}{m}{n}
+\DeclareMathSymbol{\one}{\mathord}{auxone}{"41}
+\DeclareMathSymbol{\two}{\mathord}{auxtwo}{"42}
+\begin{document}
+$\one$ {\mathversion{heavy}$\one\two$} $\one\two$
+\end{document}

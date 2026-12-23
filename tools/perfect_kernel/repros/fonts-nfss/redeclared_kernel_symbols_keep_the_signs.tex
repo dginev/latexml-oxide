@@ -1,0 +1,18 @@
+% mechanism: a redeclared `symbols` in an encoding we have no map for (LMS) keeps the kernel's font: `-`, `*` and `|` go through their
+%   \mathcode
+% witness: 2406.11942 (newtxsf: 27 minus signs, 34 asterisks, 19 bars), 2109.00138 (22 minus signs)
+% shape of: 2406.11942
+% oracle:  pdflatex 0 `!`: a - b, |x|, a * b
+% status:  GREEN (SYMFAMILY and before it)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `role="ADDOP">-</XMTok>`
+% row:     has `role="MULOP">∗</XMTok>`
+% row:     count 2 `>|</XMTok>`
+\documentclass{article}
+\DeclareFontEncoding{LMS}{}{}
+\DeclareFontSubstitution{LMS}{ntxsy}{m}{n}
+\DeclareSymbolFont{symbols}{LMS}{ntxsy}{m}{n}
+\begin{document}
+$a-b$ $|x|$ $a*b$
+\end{document}

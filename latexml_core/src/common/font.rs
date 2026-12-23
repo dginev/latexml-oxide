@@ -2914,6 +2914,11 @@ fn decoding_map(encoding: &str, font: Option<&Font>) -> (Option<Fontmap>, SymStr
   (map, fontmap_key_syms(encoding).multichar)
 }
 
+/// Whether the layout of `font` in `encoding` is known: its family's map or its encoding's.
+pub fn has_font_map(encoding: &str, font: &Font) -> bool {
+  decoding_map(encoding, Some(font)).0.is_some()
+}
+
 pub fn decode(code: u8, encoding_opt: Option<String>, implicit: bool) -> Option<char> {
   let mut font = None;
   let encoding = match encoding_opt {

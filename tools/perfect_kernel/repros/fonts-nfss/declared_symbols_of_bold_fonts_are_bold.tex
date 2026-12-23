@@ -1,0 +1,22 @@
+% mechanism: `\DeclareMathSymbol` in a bold symbol font: lowercase Greek and signs are bold too, which tells \balpha from \alpha; class 7
+%   takes the alphabet in force, class 0 keeps its font (tex.web section 1155)
+% witness: 1108.3596 (informs2.cls:140), 2407.02640, 1908.10649, 2510.16663, 2602.15722
+% oracle:  pdflatex 0 `!`: alpha in cmmib10, nabla in cmbsy10, O in cmbx10, then O in cmr10, V in cmbx10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0: none is bold, V upright)
+% row:     errors 0
+% row:     has `<XMTok font="bold italic" name="balpha" role="ID">α</XMTok>`
+% row:     has `font="bold" name="bnabla" role="ID">∇</XMTok>`
+% row:     has `<XMTok font="bold" name="BFO" role="ID">O</XMTok>`
+% row:     has `<XMTok name="BFO" role="ID">O</XMTok>`
+% row:     has `<XMTok font="bold" name="BFV" role="ID">V</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{boperators}{OT1}{cmr}{bx}{n}
+\DeclareSymbolFont{bletters}{OML}{cmm}{b}{it}
+\DeclareSymbolFont{bsymbols}{OMS}{cmsy}{b}{n}
+\DeclareMathSymbol{\balpha}{\mathord}{bletters}{"0B}
+\DeclareMathSymbol{\bnabla}{\mathord}{bsymbols}{"72}
+\DeclareMathSymbol{\BFO}{\mathalpha}{boperators}{`O}
+\DeclareMathSymbol{\BFV}{\mathord}{boperators}{`V}
+\begin{document}
+$\balpha\bnabla\BFO$ $\mathrm{\BFO\BFV}$
+\end{document}

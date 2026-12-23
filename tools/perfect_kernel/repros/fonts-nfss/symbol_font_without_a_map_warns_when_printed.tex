@@ -1,0 +1,18 @@
+% mechanism: a slot of a symbol font whose layout is unknown prints U+FFFD, with one Warning naming the font, when it is printed: the
+%   declaration, and a second symbol of the font, say nothing
+% witness: 1809.04032 (fge.sty:69)
+% oracle:  pdflatex 0 `!`: the glyphs "21 and "22 of the font (cmsy10 here)
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0: `!` and `”` of cmr10, no Warning)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `>�</XMTok>`
+\documentclass{article}
+\DeclareFontFamily{U}{fgeb}{}
+\DeclareFontShape{U}{fgeb}{m}{n}{<->cmsy10}{}
+\DeclareSymbolFont{fges}{U}{fgeb}{m}{n}
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\fi}
+\edef\unprinted{\mathchar"0\hexa\symfges 23 }
+\begin{document}
+\setbox0\hbox{$\unprinted$}
+$\mathchar"0\hexa\symfges 21$ $\mathchar"0\hexa\symfges 22$
+\end{document}

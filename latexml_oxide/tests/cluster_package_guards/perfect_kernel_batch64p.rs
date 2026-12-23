@@ -100,7 +100,7 @@ fn mathfixs_autobold_let_of_robust_switch() {
 }
 
 /// 64p: a document's `\bar` made of `\mathaccentV{bar}<family><slot>` (1503.00176, 1710.11113) is amsmath's
-/// `\mathaccent` of that slot, not a call of `\bar` again. Repro math-parse/amsmath_mathaccentV_document_accent.
+/// `\mathaccent` of that slot, in its bold symbol font, not a call of `\bar` again. Repro math-parse/amsmath_mathaccentV_document_accent.
 #[test]
 fn amsmath_mathaccent_v_document_accent() {
   let tex = include_str!(
@@ -111,7 +111,7 @@ fn amsmath_mathaccent_v_document_accent() {
     &xml,
     "XMath",
     &[],
-    r#"<XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="less-than" role="RELOP">&lt;</XMTok><XMApp xml:id="p1.m1.1.1.2"><XMTok name="bar" role="OVERACCENT" stretchy="false">¯</XMTok><XMTok font="italic" role="UNKNOWN">p</XMTok></XMApp><XMApp xml:id="p1.m1.1.1.3"><XMTok meaning="divide" role="MULOP">/</XMTok><XMTok meaning="1" role="NUMBER">1</XMTok><XMTok meaning="2" role="NUMBER">2</XMTok></XMApp></XMApp></XMath>"#,
+    r#"<XMath xml:id="p1.m1.1"><XMApp xml:id="p1.m1.1.1"><XMTok meaning="less-than" role="RELOP">&lt;</XMTok><XMApp xml:id="p1.m1.1.1.2"><XMTok font="bold" name="bar" role="OVERACCENT" stretchy="false">¯</XMTok><XMTok font="italic" role="UNKNOWN">p</XMTok></XMApp><XMApp xml:id="p1.m1.1.1.3"><XMTok meaning="divide" role="MULOP">/</XMTok><XMTok meaning="1" role="NUMBER">1</XMTok><XMTok meaning="2" role="NUMBER">2</XMTok></XMApp></XMApp></XMath>"#,
   );
 }
 

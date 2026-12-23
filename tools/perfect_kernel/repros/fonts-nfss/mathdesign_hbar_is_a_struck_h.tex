@@ -1,0 +1,15 @@
+% mechanism: mdbch.sty:645-646 `\hbar` and `\hslash` are a stroke of the MDA font ("7E, "7D) set before `h`; the pair is ℏ
+% witness: 2209.12478, 2212.13265, 2412.08690, 2601.05962
+% shape of: 2601.05962, 2412.08690
+% oracle:  pdflatex 0 `!`: h with a stroke, twice
+% requires: mathdesign.sty
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     count 2 `<XMTok font="italic" meaning="Planck-constant-over-2-pi" role="ID">ℏ</XMTok>`
+% row:     lacks `˜`
+% row:     lacks `�`
+\documentclass{article}
+\usepackage[bitstream-charter]{mathdesign}
+\begin{document}
+$\hbar$ $\hslash$
+\end{document}

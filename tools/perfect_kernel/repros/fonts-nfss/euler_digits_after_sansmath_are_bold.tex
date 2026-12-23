@@ -1,0 +1,16 @@
+% witness: 1808.06649
+% oracle:  pdflatex 0 errors: the 0 is EURB7, the 1 EURB10; sansmath.sty:114-123 declares the digits `\mathord`, eulervm's
+%          `euler-digits` (eulervm.sty:33-45) `\mathalpha` again, so a math alphabet sets them
+% engines: rust MAIN1515 GREEN (it set no mathcode of a digit); SYMFAMILY r1 = both regular
+% expect:  0 errors; both digits bold
+% status:  GREEN (SYMFAMILY r2; RED r1)
+% requires: eulervm.sty sansmath.sty
+% row:     errors 0
+% row:     has `<XMTok font="bold" fontsize="70%" meaning="0" role="NUMBER">0</XMTok>`
+% row:     lacks `<XMTok meaning="1" role="NUMBER">1</XMTok>`
+\documentclass{article}
+\usepackage{sansmath}
+\usepackage[euler-digits]{eulervm}
+\begin{document}
+A $\mathbf{D_{0}}$ B $\mathbold{1}$
+\end{document}

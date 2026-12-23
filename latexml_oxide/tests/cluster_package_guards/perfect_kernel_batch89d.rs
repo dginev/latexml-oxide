@@ -82,7 +82,7 @@ fn bbold_map_is_its_own_familys() {
       // msam's ⋒ is amssymb's `\Cap`, so its token (FONTMAPS2: a decoded glyph equal to the reference's)
       r#"<XMTok meaning="double-intersection" name="Cap" role="ADDOP">⋒</XMTok>"#,
       r#"<XMTok name="powersetsymbol" role="ID">℘</XMTok>"#,
-      r#"<XMTok name="bbone" role="ID">𝟙</XMTok>"#,
+      r#"<XMTok font="blackboard" name="bbone" role="ID">𝟙</XMTok>"#,
     ],
   ));
   assert!(

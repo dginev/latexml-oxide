@@ -1,0 +1,16 @@
+% mechanism: a redeclared `letters` keeps the kernel's font: with the text font's family the letter ligature (base_xmath.rs) joins k and T
+%   into one name
+% witness: 1711.06425, astro-ph0410028, 2203.16566 (apjfonts.sty:217), 2009.00408 (dfadobe.sty:15: 108 times "Dt")
+% shape of: astro-ph0410028, 2009.00408
+% oracle:  pdflatex 0 `!`: k T, two letters of the italic Times (NimbusRomNo9L-ReguItal)
+% status:  GREEN (SYMFAMILY and before it)
+% row:     errors 0
+% row:     has `<XMTok font="italic" role="UNKNOWN">k</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">T</XMTok>`
+% row:     lacks `>kT</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{operators}{OT1}{ptm}{m}{n}
+\DeclareSymbolFont{letters}{OML}{ptmcm}{m}{it}
+\begin{document}
+$kT$
+\end{document}

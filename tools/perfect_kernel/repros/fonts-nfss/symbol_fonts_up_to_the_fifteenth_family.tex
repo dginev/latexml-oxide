@@ -1,0 +1,21 @@
+% mechanism: LaTeX gives numbers 4 to 15 (latex.ltx:13138 `\ifnum\count18<15`); the last is "F in a \mathcode
+% shape of: 2307.16667, 2103.15100 (families up to 15 and 14 in pdflatex)
+% oracle:  pdflatex 0 `!`: "4, 5, 14, 15", x and y in cmbx10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `4, 5, 14, 15.`
+% row:     has `<XMTok font="bold" role="UNKNOWN">x</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">y</XMTok>`
+\documentclass{article}
+\usepackage{amssymb}
+\makeatletter
+\def\newone#1{\DeclareSymbolFont{f#1}{OT1}{cmss}{m}{n}}
+\@for\x:=a,b,c,d,e,f,g,h,i\do{\expandafter\newone\expandafter{\x}}
+\DeclareSymbolFont{bld}{OT1}{cmr}{bx}{n}
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi}
+\makeatother
+\begin{document}
+\number\symAMSa, \number\symAMSb, \number\symfi, \number\symbld.
+\mathcode`x="7\hexa\symbld 78
+$x$ ${\fam\symbld y}$
+\end{document}

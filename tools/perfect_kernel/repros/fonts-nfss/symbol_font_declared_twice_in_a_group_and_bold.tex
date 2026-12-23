@@ -1,0 +1,20 @@
+% mechanism: `\sym<font>` is global even from inside a group (latex.ltx:379), a second declaration keeps the number and changes the font,
+%   and `\boldmath` uses the version's font (`\SetSymbolFont`)
+% shape of: 1212.3100 (copernicus.cls `\SetSymbolFont`), 0810.1522, 1906.11468
+% oracle:  pdflatex 0 `!`: "4, 5, 6", y cmss10, bold y cmssbx10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `4, 5, 6.`
+% row:     has `<XMTok font="sansserif" role="UNKNOWN">y</XMTok>`
+% row:     has `<XMTok font="sansserif bold" role="UNKNOWN">w</XMTok>`
+\documentclass{article}
+\begingroup
+\DeclareSymbolFont{bld}{OT1}{cmr}{bx}{n}
+\endgroup
+\DeclareSymbolFont{ita}{OT1}{cmr}{m}{it}
+\DeclareSymbolFont{ita}{OT1}{cmss}{m}{n}
+\DeclareSymbolFont{ver}{OT1}{cmss}{m}{n}
+\SetSymbolFont{ver}{bold}{OT1}{cmss}{bx}{n}
+\begin{document}
+\number\symbld, \number\symita, \number\symver. ${\fam\symita y}$ \boldmath ${\fam\symver w}$
+\end{document}

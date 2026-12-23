@@ -1,0 +1,17 @@
+% mechanism: `\DeclareMathSymbol{A}{\mathalpha}{SFMath}{`A}` sets the \mathcode of the character (latex.ltx:13512 `\set@mathchar`)
+% witness: 2411.17981, 2604.15319 (sfmath.sty:345), 0907.2032 (rose_v01.cls:866), 1610.05499 (dgruyter.sty:1266)
+% shape of: 2411.17981
+% oracle:  pdflatex 0 `!`: A and 7 in cmss10, B in cmmi10, the last A in cmbx10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `<XMTok font="sansserif" role="ID">A</XMTok>`
+% row:     has `<XMTok font="sansserif" meaning="7" role="NUMBER">7</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">B</XMTok>`
+% row:     has `<XMTok font="bold" role="ID">A</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{SFMath}{OT1}{cmss}{m}{n}
+\DeclareMathSymbol{A}{\mathalpha}{SFMath}{`A}
+\DeclareMathSymbol{7}{\mathalpha}{SFMath}{`7}
+\begin{document}
+$A$ $7$ $B$ $\mathbf{A}$
+\end{document}

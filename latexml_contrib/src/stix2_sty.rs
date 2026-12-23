@@ -22,5 +22,6 @@ LoadDefinitions!({
   ProcessOptions!();
   if !lookup_bool("stix2_nomath") {
     declare_capital_greek("", None)?;
+    declare_alphabet_digits();
   }
 });
