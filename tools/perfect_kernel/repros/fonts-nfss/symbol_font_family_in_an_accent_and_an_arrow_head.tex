@@ -1,0 +1,17 @@
+% mechanism: a computed family in `\mathaccent` and `\mathchar`; msam "4B, the head of `\dashrightarrow` (msam10.afm `arrowaxisright`),
+%   is a short arrow
+% witness: 1012.2080 (AMSfonts.sty:102-111), 1001.2915, 2302.09734 (main.tex:37 `\da@rightarrow`), 1303.1716 (`\shortarrow`)
+% shape of: 1012.2080, 2302.09734
+% oracle:  pdflatex 0 `!`: a wide hat (msbm10 "5B) over xyz, msbm10 R, a dashed arrow head (msam10 "4B)
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `role="OVERACCENT" stretchy="false">^</XMTok>`
+% row:     has `>ℝ</XMTok>`
+% row:     lacks `>K</XMTok>`
+% row:     has `>→</XMTok>`
+\documentclass{article}
+\usepackage{amsfonts}
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi}
+\begin{document}
+$\mathaccent"0\hexa\symAMSb 5B{xyz}$ $\mathchar"0\hexa\symAMSb 52$ $\mathrel{\mathchar"0\hexa\symAMSa 4B}$
+\end{document}

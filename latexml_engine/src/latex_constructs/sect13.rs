@@ -1464,7 +1464,9 @@ pub(crate) fn load() -> Result<()> {
       let merged = mf.merge(Font { forcebold: Some(bold), ..Font::default() });
       assign_value("mathfont", Stored::Font(Rc::new(merged)), Some(Scope::Local));
     };
-    match version.to_string().trim() {
+    let version = version.to_string();
+    crate::symbol_fonts::select_symbol_fonts(version.trim());
+    match version.trim() {
       "bold" => set_forcebold(true),
       "normal" => set_forcebold(false),
       // a version registered by `\DeclareMathVersion` (sect08.rs) is
@@ -2155,18 +2157,12 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\sw@slant", None, None);
   DefMacro!("\\fix@penalty", None, None);
 
-  // Perl L5814: \mathhexbox
-  DefPrimitive!("\\mathhexbox {}{}{}", sub[(a, b, c)] {
-    let n = a.to_string().trim().parse::<i32>().unwrap_or(0) * 256
-      + b.to_string().trim().parse::<i32>().unwrap_or(0) * 16
-      + c.to_string().trim().parse::<i32>().unwrap_or(0);
-    let (glyph, _font) = font_decode(n, None, None);
-    if let Some(ch) = glyph {
-      vec![Tbox::new(pin_char(ch), None, None, Tokens!(), SymHashMap::default()).into()]
-    } else {
-      Vec::new()
-    }
-  });
+  // latex.ltx:630 (Perl's primitive prints the character alone, pool:5762).
+  DefMacro!(
+    "\\mathhexbox{}{}{}",
+    None,
+    r##"\mbox{$\m@th\mathchar"#1#2#3$}"##
+  );
 
   //======================================================================
   // Perl latex_constructs.pool.ltxml:5778-5830: language declarations

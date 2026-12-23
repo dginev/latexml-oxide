@@ -4,7 +4,7 @@ use crate::{
   common::{
     arena::{self, SymHashMap},
     error::Result,
-    font::{Font, LettersClass},
+    font::{Font, LettersClass, has_font_map},
     locator::Locator,
     store::Stored,
   },
@@ -30,7 +30,7 @@ pub struct MathCharProps {
   pub scriptpos:      Option<String>,
   pub mathstyle:      Option<String>,
   pub reversion:      Option<Tokens>,
-  pub font:           Option<Font>,
+  pub font:           Option<Rc<Font>>,
   /// The once-per-font Warning of a letter its alphabet's font cannot decode (`document::absorb_warning`).
   pub absorb_warning: Option<Stored>,
 }
@@ -737,9 +737,24 @@ pub fn unicode_math_properties(c: char) -> Option<MathCharProps> {
   })
 }
 
-// Is this "fontinfo" stuff sufficient to maintain a math font "family" ??
-// What we're really after is a connection to a font encoding mapping.
-pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCharProps> {
+/// The font a math character's number selects here (tex.web §1151, §1155).
+struct MathCharFont {
+  font:         Rc<Font>,
+  /// The number's family, or the one in force.
+  fam:          u16,
+  /// The identifier of the family's font; `\font` for an alphabet in force.
+  identifier:   Option<Token>,
+  in_alphabet:  bool,
+  /// The font in force, for the reversion.
+  current:      Rc<Font>,
+  /// Whether the reversion may name the font.
+  may_be_named: bool,
+}
+
+/// The font the number `code` prints in here: its family's, or for class 7 that of the `\fam` or alphabet in force.
+pub fn math_char_font(code: u16) -> Rc<Font> { select_math_char_font(code).font }
+
+fn select_math_char_font(mut n: u16) -> MathCharFont {
   let class: u16 = n / (16 * 256);
   n %= 16 * 256;
   let mut fam: u16 = n / 256;
@@ -764,7 +779,6 @@ pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCha
   if class == 7 && fam_in_force {
     fam = curfam_val as u16;
   }
-  n %= 256;
 
   let curfont = state::lookup_font().unwrap();
   // `with_value` borrows the Stored — for `Stored::Font(f)` we need
@@ -840,14 +854,6 @@ pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCha
     }
   }
 
-  let c = n as u8 as char;
-  // Guard against invalid class values from corrupted mathchar codes
-  // (e.g., during expl3 loading when \__int_eval_end: errors corrupt state)
-  if (class as usize) >= MATH_CLASS_ROLE.len() {
-    return Ok(MathCharProps::default());
-  }
-  let class_role = MATH_CLASS_ROLE[class as usize];
-
   let mut f = (*curfont).clone();
   if let Some(ftok) = &fontdef_tok {
     if in_alphabet {
@@ -885,8 +891,36 @@ pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCha
   if downsize > 1 {
     f.scripted = Some(true);
   }
+  MathCharFont {
+    font: Rc::new(f),
+    fam,
+    identifier: fontdef_tok,
+    in_alphabet,
+    current: curfont,
+    may_be_named: maybe_rev,
+  }
+}
 
-  let d = f.relative_to(&curfont);
+// Is this "fontinfo" stuff sufficient to maintain a math font "family" ??
+// What we're really after is a connection to a font encoding mapping.
+pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathCharProps> {
+  let class = code / (16 * 256);
+  let n = code % 256;
+  let c = n as u8 as char;
+  // Guard against invalid class values from corrupted mathchar codes
+  // (e.g., during expl3 loading when \__int_eval_end: errors corrupt state)
+  if (class as usize) >= MATH_CLASS_ROLE.len() {
+    return Ok(MathCharProps::default());
+  }
+  let class_role = MATH_CLASS_ROLE[class as usize];
+  let MathCharFont {
+    font: f,
+    fam,
+    identifier: fontdef_tok,
+    in_alphabet,
+    current: curfont,
+    may_be_named: maybe_rev,
+  } = select_math_char_font(code);
 
   // The encoding whose slot `n` is; none: an unknown font, read as ASCII.
   let encoding: Option<String> = if in_alphabet {
@@ -945,7 +979,9 @@ pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCha
   };
   let mut absorb_warning = None;
   let glyph = match &encoding {
-    Some(encoding) => crate::common::font::decode_in_font(n as u8, encoding, &f, false),
+    // A letter or digit of a font whose layout is unknown (`U/BOONDOX-cal`) is taken for itself.
+    Some(encoding) => crate::common::font::decode_in_font(n as u8, encoding, &f, false)
+      .or_else(|| Some(c).filter(|c| c.is_ascii_alphanumeric() && !has_font_map(encoding, &f))),
     // (a slot ASCII has no character for is OT1's: `\mathaccent` of a declared symbol font's `"16`, 1503.00176)
     None => Some(c)
       .filter(|c| !c.is_control())
@@ -987,11 +1023,11 @@ pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCha
 
   let mut final_reversion = reversion;
   if let Some(rev) = final_reversion.clone() {
-    let mut wrap = maybe_rev && !d.is_empty();
-    if state::with_value("LaTeX.pool_loaded", |v| v.is_some()) {
-      wrap = false;
-    }
-    if wrap && let Some(ftok) = fontdef_tok {
+    if maybe_rev
+      && !state::with_value("LaTeX.pool_loaded", |v| v.is_some())
+      && !f.relative_to(&curfont).is_empty()
+      && let Some(ftok) = fontdef_tok
+    {
       let mut new_rev = vec![crate::T_BEGIN!(), ftok];
       new_rev.extend(rev.unlist());
       new_rev.push(crate::T_END!());

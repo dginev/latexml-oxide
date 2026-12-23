@@ -1,0 +1,13 @@
+% mechanism: a symbol of a declared font has the number class·"1000 + family·"100 + slot (latex.ltx:13528 `\set@mathsymbol`); amsfonts'
+%   AMSa and AMSb are families 4 and 5
+% witness: 1608.07108 is the idiom (on \partial, right today)
+% oracle:  pdflatex 0 errors: "13374 5."
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `13374 5.`
+\documentclass{article}
+\usepackage{amssymb}
+\DeclareMathSymbol{\fooc}{\mathrel}{AMSa}{"3E}
+\begin{document}
+\number\fooc\ \the\count18.
+\end{document}

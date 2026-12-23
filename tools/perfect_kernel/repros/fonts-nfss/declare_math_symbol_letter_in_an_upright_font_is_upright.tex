@@ -4,8 +4,14 @@
 % oracle:  pdflatex 0 errors; \showbox: \myA OT1/cmr/m/n, \eualpha U/eur/m/n (upright), A and \alpha OML/cmm/m/it
 % engines: rust 89c r2 = 0 errors, 0 warnings; `font="italic"` on \myA and \eualpha, as on A and \alpha
 % expect:  0 errors, 0 warnings; \myA and \eualpha upright (no `font="italic"`; MathML `mathvariant="normal"`), A
-%          and \alpha italic (SYNC_STATUS Font-Selection residual 9; deferred: styling, no content lost)
-% status:  RED (89c r2)
+%          and \alpha italic
+% status:  GREEN (SYMFAMILY; RED 89c r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok name="myA" role="ID">A</XMTok>`
+% row:     has `<XMTok name="eualpha" role="ID">α</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">A</XMTok>`
+% row:     has `<XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok>`
 % preload: ar5iv.sty
 \documentclass{article}
 \DeclareFontFamily{U}{eur}{\skewchar\font'177}

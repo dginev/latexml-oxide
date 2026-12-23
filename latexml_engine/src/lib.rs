@@ -57,6 +57,7 @@ pub mod tex_box; // Perl: TeX_Box.pool.ltxml
 mod tex_character; // Perl: TeX_Character.pool.ltxml
 mod tex_debugging; // Perl: TeX_Debugging.pool.ltxml
 pub use tex_debugging::robust_binding_inner;
+mod symbol_fonts; // LaTeX's symbol fonts as math families (latex.ltx:13124-13252)
 mod tex_file_io; // Perl: TeX_FileIO.pool.ltxml
 mod tex_fonts; // Perl: TeX_Fonts.pool.ltxml
 mod tpic; // Rust-only: the tpic specials `\special` draws (OXIDIZED_DESIGN_DIVERGENCES #1313)

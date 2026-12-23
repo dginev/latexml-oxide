@@ -198,7 +198,8 @@ fn font_packages_get_the_bindings_symbols() {
       r#"<XMTok meaning="not-subgroup-of" name="ntriangleleft" role="RELOP">⋪</XMTok>"#,
       r#"<XMTok meaning="not-contains" name="ntriangleright" role="RELOP">⋫</XMTok>"#,
       r#"<XMTok name="backsimeq" role="RELOP">⋍</XMTok>"#,
-      r#"<XMTok font="italic" name="jmath" role="ID">ȷ</XMTok>"#,
+      // (Euler Roman is upright)
+      r#"<XMTok name="jmath" role="ID">ȷ</XMTok>"#,
       r#"<XMTok name="mid" role="MIDDLE">∣</XMTok>"#,
       r#"<XMTok name="lgroup" role="OPEN" stretchy="false">⟮</XMTok>"#,
       r#"<XMTok name="rgroup" role="CLOSE" stretchy="false">⟯</XMTok>"#,

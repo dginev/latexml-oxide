@@ -1,0 +1,18 @@
+% mechanism: a control sequence declared at a letter or digit of a bold or sans symbol font prints in that font
+% witness: 1108.3596 (informs2.cls:140, \BFA to \BFZ), 1908.10649, 2407.02640, 2510.16663, 2602.15722
+% shape of: 1108.3596
+% oracle:  pdflatex 0 `!`: O and 1 in cmbx10, x in cmss10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `<XMTok font="bold" name="BFO" role="ID">O</XMTok>`
+% row:     has `<XMTok font="bold" name="BFone" role="ID">1</XMTok>`
+% row:     has `<XMTok font="sansserif" name="sx" role="ID">x</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{boperators}{OT1}{cmr}{bx}{n}
+\DeclareSymbolFont{sfx}{OT1}{cmss}{m}{n}
+\DeclareMathSymbol{\BFO}{\mathalpha}{boperators}{`O}
+\DeclareMathSymbol{\BFone}{\mathalpha}{boperators}{`1}
+\DeclareMathSymbol{\sx}{\mathord}{sfx}{`x}
+\begin{document}
+$\BFO$ $\BFone$ $\sx$
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: `\SetSymbolFont{symbols}{normal}{MY2}…` gives family 2 a layout we have no map for: `\DeclareMathSymbol{=}{\mathrel}{symbols}{68}`
+%   is the `=` of that font, not cmsy's slot "44, so its number must not become the \mathcode of `=`
+% witness: 2310.12571 (mathtime-2020.sty:77-78, :209-223: 400 `=` and 284 `(`)
+% oracle:  pdflatex 0 `!` (cmsy10 stands for the MathTime font here, so its page shows D; the MathTime font draws =)
+% status:  GREEN (SYMFAMILY and before it)
+% row:     errors 0
+% row:     has `role="RELOP">=</XMTok>`
+% row:     has `role="OPEN" stretchy="false">(</XMTok>`
+\documentclass{article}
+\DeclareFontEncoding{MY2}{}{}
+\DeclareFontSubstitution{MY2}{mtt}{m}{n}
+\DeclareFontFamily{MY2}{mtt}{\skewchar\font48}
+\DeclareFontShape{MY2}{mtt}{m}{n}{<->cmsy10}{}
+\SetSymbolFont{symbols}{normal}{MY2}{mtt}{m}{n}
+\DeclareMathSymbol{=}{\mathrel}{symbols}{68}
+\DeclareMathSymbol{(}{\mathopen}{symbols}{46}
+\begin{document}
+$f(x)=y$
+\end{document}

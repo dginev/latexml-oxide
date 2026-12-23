@@ -27,6 +27,7 @@ LoadDefinitions!({
   // `*{<name>}`) selects it with `\mathversion` first (:2585-2588; `\MTversion{bold}` is bold math), its text fonts
   // not modelled. Its `\Mathsf`/`\Mathtt` alphabets (:701-702, the text fonts' sans and typewriter) are
   // `\mathsf`/`\mathtt`.
+  declare_alphabet_digits();
   def_macro_noop("\\MTsetmathskips{}{}{}")?;
   def_macro_noop("\\MTunsetmathskips{}")?;
   for cs in ["\\MTencoding", "\\MTfamily", "\\MTseries", "\\MTshape", "\\MTboldvariant", "\\MTlettershape",

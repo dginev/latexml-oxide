@@ -6,8 +6,9 @@
 //! amsb_fontmap.rs, amssymb), else the glyph's own (`\smallin` ∊, `\rightangle` ∟, `\mathbb{1}` 𝟙, the euro, the
 //! corners `\ulcorner`… at "F0/"F1/"F8/"F9); a glyph with no single character stays empty, U+FFFD with the font's
 //! Warning: the negated `\smallin`/`\smallowns` (2, 3), the circle at "40, the rotated `\Join`s `\udtimes`, `\utimes`,
-//! `\dtimes` ("5D-"5F), the logo at "64, the strokes "7D/"7E that mdbch.sty:645-646 overprints on `h` for `\hslash`
-//! and `\hbar`, and the dashed arrows' pieces `\dabar@` ("B9) and heads ("CB, "CC).
+//! `\dtimes` ("5D-"5F), and the logo at "64. The strokes "7D/"7E, which
+//! mdbch.sty:645-646 sets before an `h` for `\hslash` and `\hbar`, are the combining overlays, joined with it to ℏ
+//! (witnesses 2209.12478, 2212.13265, 2412.08690, 2601.05962).
 use crate::prelude::*;
 
 /// The `MDA` table.
@@ -55,6 +56,8 @@ pub fn mda_table() -> Rc<[Option<char>]> {
     (0x7A, '\u{03DD}'), // \digamma
     (0x7B, '\u{03F0}'), // \varkappa
     (0x7C, '\u{1D55C}'), // \Bbbk
+    (0x7D, '\u{0337}'), // the slanted stroke of \hslash
+    (0x7E, '\u{0335}'), // the stroke of \hbar
     (0x7F, '\u{03F6}'), // \backepsilon
     (0x80, '\u{22A1}'), // \boxdot
     (0x81, '\u{229E}'), // \boxplus
@@ -113,6 +116,7 @@ pub fn mda_table() -> Rc<[Option<char>]> {
     (0xB6, '\u{2A7D}'), // \leqslant
     (0xB7, '\u{2276}'), // \lessgtr
     (0xB8, '\u{2035}'), // \backprime
+    (0xB9, '\u{2212}'), // \dabar@, as msam's "39
     (0xBA, '\u{2253}'), // \risingdotseq
     (0xBB, '\u{2252}'), // \fallingdotseq
     (0xBC, '\u{227D}'), // \succcurlyeq
@@ -130,6 +134,8 @@ pub fn mda_table() -> Rc<[Option<char>]> {
     (0xC8, '\u{25BC}'), // \blacktriangledown
     (0xC9, '\u{25B6}'), // \blacktriangleright
     (0xCA, '\u{25C0}'), // \blacktriangleleft
+    (0xCB, '\u{2192}'), // the head of \dashrightarrow
+    (0xCC, '\u{2190}'), // the head of \dashleftarrow
     (0xCD, '\u{25B3}'), // \vartriangle
     (0xCE, '\u{25B2}'), // \blacktriangle
     (0xCF, '\u{25BD}'), // \triangledown
@@ -189,4 +195,6 @@ pub fn mda_table() -> Rc<[Option<char>]> {
 
 LoadDefinitions!({
   DeclareFontMap!("MDA", mda_table());
+  DefMathLigature!("\u{0335}h", "\u{210F}", role => "ID", meaning => "Planck-constant-over-2-pi");
+  DefMathLigature!("\u{0337}h", "\u{210F}", role => "ID", meaning => "Planck-constant-over-2-pi");
 });

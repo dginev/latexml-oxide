@@ -1,0 +1,18 @@
+% mechanism: `\mathchar"0\hexnumber@\symmyb 52` prints slot "52 of the declared font
+% witness: the shape of 1001.2915 (AMSfonts.sty:110), 1809.04032 (fge.sty:69), 2101.11533 (mathdesign's \hbar)
+% oracle:  pdflatex 0 errors: MSBM10 R (blackboard), MSAM10 square
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `>ℝ</XMTok>`
+% row:     has `>□</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{myb}{U}{msb}{m}{n}
+\DeclareSymbolFont{mya}{U}{msa}{m}{n}
+\makeatletter
+\def\hexnumber@#1{\ifcase#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\fi}
+\edef\myR{\mathchar"0\hexnumber@\symmyb 52 }
+\edef\mysq{\mathchar"0\hexnumber@\symmya 03 }
+\makeatother
+\begin{document}
+A $\myR$ B $\mysq$.
+\end{document}

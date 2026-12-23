@@ -237,6 +237,7 @@ macro_rules! DefMathRewrite {
 //       %options });
 //   return; }
 
+#[macro_export]
 macro_rules! DefMathLigature {
   ($pattern:literal, $replacement:literal, $($input:tt)+) => {{
     let attr = defi_opts!(@munch ($($input)*) -> {MathLigatureOptions,});

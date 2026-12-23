@@ -1,0 +1,13 @@
+% mechanism: latex.ltx:13138 gives numbers 4 to 15 and then stops; before, the number wrapped silently
+% oracle:  pdflatex 1 `!`: "LaTeX Error: Too many symbol fonts declared."
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0: 0 errors, "0")
+% row:     errors 1
+% row:     has `15.`
+\documentclass{article}
+\makeatletter
+\def\newone#1{\DeclareSymbolFont{f#1}{OT1}{cmss}{m}{n}}
+\@for\x:=a,b,c,d,e,f,g,h,i,j,k,l,m\do{\expandafter\newone\expandafter{\x}}
+\makeatother
+\begin{document}
+\number\symfl.
+\end{document}

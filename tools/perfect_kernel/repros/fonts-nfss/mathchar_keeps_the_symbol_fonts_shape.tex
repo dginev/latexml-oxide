@@ -1,0 +1,22 @@
+% mechanism: `\mathchar`, `\mathchardef`, `\mathcode` and `\fam` give a letter the shape of its family's font
+% shape of: 1403.2253 (`\mathchar"0\hexnumber@\cmmibfam 0E`), math0410223, 2107.13621
+% oracle:  pdflatex 0 `!`: A and C in cmbx10, B in cmss10, D and E in cmbx10
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `<XMTok font="bold">A</XMTok>`
+% row:     has `<XMTok font="sansserif">B</XMTok>`
+% row:     has `font="bold" name="bfC" role="UNKNOWN">C</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">D</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">E</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{bld}{OT1}{cmr}{bx}{n}
+\DeclareSymbolFont{sfx}{OT1}{cmss}{m}{n}
+\makeatletter
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi}
+\mathchardef\bfC="0\hexa\symbld 43
+\makeatother
+\begin{document}
+$\mathchar"0\hexa\symbld 41$ $\mathchar"0\hexa\symsfx 42$ $\bfC$
+\mathcode`D="7\hexa\symbld 44
+$D$ ${\fam\symbld E}$
+\end{document}

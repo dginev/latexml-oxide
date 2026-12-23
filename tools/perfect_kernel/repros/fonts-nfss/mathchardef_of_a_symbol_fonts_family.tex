@@ -1,0 +1,16 @@
+% mechanism: `\mathchardef\x="7<family><slot>` outside a formula prints in the family it names, not in family 0
+% shape of: 1807.02729 (preamble.tex:308 `\mathchardef\mathi="7\hexa\mycmmifam7B`), math9803039
+% oracle:  pdflatex 0 `!`: beta in cmmib10, twice
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     count 2 `>β</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{bfl}{OML}{cmm}{b}{it}
+\makeatletter
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi}
+\mathchardef\seven="7\hexa\symbfl 0C
+\mathchardef\zero="0\hexa\symbfl 0C
+\makeatother
+\begin{document}
+A $\seven$ B $\zero$.
+\end{document}

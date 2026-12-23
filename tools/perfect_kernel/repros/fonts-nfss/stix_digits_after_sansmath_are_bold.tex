@@ -1,0 +1,16 @@
+% witness: none (the same shape as 1808.06649 under stix)
+% oracle:  pdflatex 0 errors: a bold 1 and a regular 2; stix.sty:159-168 declares the digits `\mathalpha`, over sansmath's
+%          `\mathord` (sansmath.sty:114-123)
+% engines: rust MAIN1515 GREEN; SYMFAMILY r1 = a regular 1
+% expect:  0 errors; the 1 bold, the 2 not
+% status:  GREEN (SYMFAMILY r2; RED r1)
+% requires: stix.sty sansmath.sty
+% row:     errors 0
+% row:     has `<XMTok font="bold" meaning="1" role="NUMBER">1</XMTok>`
+% row:     has `<XMTok meaning="2" role="NUMBER">2</XMTok>`
+\documentclass{article}
+\usepackage{sansmath}
+\usepackage{stix}
+\begin{document}
+A $\mathbf{1}$ B $2$
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: the slot of an ASCII letter or digit in a symbol font we have no map for is that letter, not U+FFFD
+% shape of: 1610.06184 (newtxmath.sty, `"\hexnumber@\symlettersA…`), 2501.07938 (U/txmia letters)
+% oracle:  pdflatex 0 `!`: L, x, G in BOONDOX calligraphic
+% status:  GREEN (SYMFAMILY and before it)
+% row:     errors 0
+% row:     has `>L</XMTok>`
+% row:     has `>x</XMTok>`
+% row:     has `>G</XMTok>`
+\documentclass{article}
+\DeclareSymbolFont{scr}{U}{BOONDOX-cal}{m}{n}
+\def\hexa#1{\ifcase\number#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or A\or B\or C\or D\or E\or F\fi}
+\begin{document}
+$\mathchar"0\hexa\symscr 4C$
+\mathcode`x="7\hexa\symscr 78
+$x$ ${\fam\symscr G}$
+\end{document}

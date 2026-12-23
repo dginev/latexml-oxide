@@ -413,8 +413,8 @@ const MATHDESIGN_SYMBOLS: [(&str, &str); 229] = [
   ("ointctrclockwise", "\u{2233}"),
   ("oiint", "\u{222F}"),
   ("oiiint", "\u{2230}"),
-  ("hslashstroke", "\u{FFFD}"),
-  ("hbarstroke", "\u{FFFD}"),
+  ("hslashstroke", "\u{0337}"),
+  ("hbarstroke", "\u{0335}"),
 ];
 
 /// The `U` families of the symbolsC layout, each decoding: pdflatex prints ⩴ ≅ ≠ ⟦ ⟐ (ar5iv 117, 2105.02156's raw
@@ -463,8 +463,8 @@ fn symbolsc_families_decode_through_their_maps() {
 }
 
 /// mathdesign's `MDA`/`MDB` decode through their encodings' maps, every family alike (charter here): each name the
-/// character of its glyph; `\notsmallin`, `\notsmallowns`, `\udtimes`, `\utimes`, `\dtimes` and the `\hslash`/`\hbar`
-/// strokes "7D/"7E U+FFFD under one Warning.
+/// character of its glyph; `\notsmallin`, `\notsmallowns`, `\udtimes`, `\utimes`, `\dtimes` U+FFFD under one Warning;
+/// the `\hslash`/`\hbar` strokes "7D/"7E the combining overlays.
 #[test]
 fn mathdesign_symbols_are_their_glyphs() {
   if !check_requirements(&["mathdesign.sty", "mdbch.sty"]) {

@@ -459,13 +459,12 @@ its meaning: no package draws another accent under a kernel accent's name. Check
 and by eye where ToUnicode is missing) every redeclaration in a font we cannot decode — newtxsf's nine in `lettersA`
 (`U/ntxsfmia` 254/255/186/187/221/222/223/224/219; asmeconf.cls:2399-2407's `lettersAB`, the same font) and `\dot`
 `\ddot` `\vec` in `symbols` (`LMS/ntxsy` 164/165/174), mdsymbol's `\vec` in `U/MdSymbolE` "84 (mdsymbol.sty:1959;
-rendered; not reached while `\SetSymbolFont{…}{normal}` is unmodelled), and a paper's copy of mathabx.dcl:944 `\widehat` in `U/mathx` "70 (2607.15091): each draws the accent its name says.
+rendered), and a paper's copy of mathabx.dcl:944 `\widehat` in `U/mathx` "70 (2607.15091): each draws the accent its name says.
 So does mathabx.dcl's `\dot`/`\ddot` in `U/mathb` "39/"3A (mathabx.dcl:193,195), rendered as a dot and a double
 dot. Every other TeX Live redeclaration of a kernel accent is bound or decodes through a map, and is untouched; in a
 mapped font an empty slot stays U+FFFD (above). mdsymbol's accents are redeclared in `largesymbols` after
-`\SetSymbolFont{largesymbols}{normal}{U}{MdSymbolE}` (mdsymbol.sty:383-408), which is not modelled, so the font in
-force is still `OMX/cmex` and its `\vec` at "84 — outside cmex's 128 slots — stays U+FFFD with the Warning (89c round
-1 decoded it by name; SYNC_STATUS Font-Selection residual 9). The table
+`\SetSymbolFont{largesymbols}{normal}{U}{MdSymbolE}` (mdsymbol.sty:383-408), the font's declaration since SYMFAMILY, so
+its `\vec` at "84 is decoded by name. The table
 is `reference_math_accent` (`reference_math_slots.rs`, the same generator as #910's, each token captured from the
 binding); the rule is sect08.rs `reference_accent`. An accent in a symbol font never declared (pdflatex: "Symbol font …
 is not defined") stays U+FFFD with the font's Warning. Repro
@@ -518,8 +517,8 @@ emptied — 37 and 38 (ϱ and ς, "Euler's missing variants", sansmath.sty:76), 
 (`U_eur_fontmap_lacks`, generated with msbm's, above): they stay undecodable, a kernel name there too ("has no character at slot"; pdflatex logs
 "Missing character"). program.sty's
 `\powersetsymbol` is ℘ (older sn-jnl.cls copies; statex, mismath, mathgreeks, sansmath, beilstein.cls declare `U/eur`
-fonts raw too). A letter so declared is italic, as any letter `\DeclareMathSymbol` puts in an upright font
-(SYNC_STATUS Font-Selection residual 9; RED repro fonts-nfss/declare_math_symbol_letter_in_an_upright_font_is_upright).
+fonts raw too). A letter so declared is upright, as the font draws it (SYMFAMILY; repro
+fonts-nfss/declare_math_symbol_letter_in_an_upright_font_is_upright).
 Repro fonts-nfss/euler_roman_decodes_as_math_italic; guard
 `perfect_kernel_batch89c::euler_roman_decodes_as_math_italic`.
 
@@ -17893,7 +17892,7 @@ character, which the reference still decodes (msbm's negated pairs, msam's `\dab
 the name and the slot, not the font (`\Cap` at `AMSb` "65 matches amssymb's `AMSa` "65), so the match alone cannot
 see a font's gap: the gap record defeats the match at that slot. `\DeclareMathAccent`, undecoded in a declared font with no font map, takes the
 binding's token by the name alone, at any slot (89c, #27: an accent's name is its meaning; newtxsf uses other slots,
-and mdsymbol's `largesymbols` would — rendered; not reached while `\SetSymbolFont{…}{normal}` is unmodelled). The two
+and mdsymbol's `largesymbols` does). The two
 triggers differ because the evidence differs: an equal slot is layout evidence, which holds in a mapped font and is
 defeated only at a recorded gap; a name at any slot is not, so the accent rule is confined to fonts with no map, where
 an empty slot of a mapped font names nothing the map vouches for. Perl drops all these symbols. The
@@ -28269,12 +28268,9 @@ replaces when that is a `\mathchardef` (a character definition with a math glyph
 (`math_code_meaning`). The kernel symbols the bindings define over the dump's `\mathchardef`s thus get the dump's own
 per-TeX-Live numbers: 170 of the 177 the latex dump holds (`\partial` 320, `\alpha` 267, `\sum` 4944, `\leq` 12820).
 `\DeclareMathSymbol` sets class·"1000 + family·"100 + slot (latex.ltx:13528 `\set@mathsymbol`; the class a digit or
-a token `\ifx`-equal to `\mathord`…`\mathpunct`, else 7, :13701 `\mathchar@type`) for the four symbol fonts the kernel declares, whose `\sym<font>` is a `\chardef`; for another
-font, whose `\sym<font>` is the `\z@` stub, it sets none, so the symbol keeps the number of the one it displaces, if
-any. So in the bare `\mathchar\number\X` form a kernel name redeclared from a non-kernel font gives the displaced
-kernel glyph: after amssymb, `\DeclareMathSymbol{\leq}{\mathrel}{AMSa}{"36}` makes `\number\leq` 12820 and
-`$a\mathchar\number\leq b$` a ≤, where pdflatex reads 13366 and prints ⩽ (main: 0, a Γ and two Warnings; RED repro
-`expansion-primitives/mathsym_redeclared_from_other_font_red`, row AMSSYMBOLNUMBERS). The number belongs to the meaning: a `\let` copy carries it (`\le`), and `\let\partial\relax` drops it.
+a token `\ifx`-equal to `\mathord`…`\mathpunct`, else 7, :13701 `\mathchar@type`) for every declared symbol font, whose `\sym<font>` is a family number (SYMFAMILY; latex.ltx:13138): after amssymb,
+`\DeclareMathSymbol{\leq}{\mathrel}{AMSa}{"36}` makes `\number\leq` 13366, and `$a\mathchar\number\leq b$` prints ⩽
+(repro `expansion-primitives/mathsym_redeclared_from_other_font`). The number belongs to the meaning: a `\let` copy carries it (`\le`), and `\let\partial\relax` drops it.
 Where TeX scans an integer (tex.web §413, `math_given`), the number scanner returns it (gullet.rs
 `register_value_from`, for a Number only, as for a `\mathchardef`), and so does `\the` (tex_macro.rs `the_toks`).
 This covers `\number`, `\the`, `\count0=`, `\numexpr`, `\ifnum`, `\dimen0=\partial pt`, `\mathchar`, `\mathcode…=` and `\mathchardef…=`. So
@@ -28299,8 +28295,8 @@ Guard `amsmath_operators_keep_their_numbers` (repro `expansion-primitives/mathsy
 The dumps do not change: a math primitive is not serialized, and at `--init` the math symbols are defined before the
 raw format load, with nothing to inherit. Without a dump (`LATEXML_NODUMP`), `\number\partial` stays 0 with the
 Warning, as before; the guards skip visibly there. **Known residuals** (rows): `\meaning`/`\ifx` of a
-kernel symbol is still not `\mathchar"…` (MATHGIVENIDENTITY). A non-kernel symbol font (AMSa, AMSb; `\square` 1027)
-gives 0 + Warning (AMSSYMBOLNUMBERS). `\int` and `\oint` are robust macros in LaTeX, so TeX's `\number\int` is 0 with "Missing number"; here they are
+kernel symbol is still not `\mathchar"…` (MATHGIVENIDENTITY). A symbol the amssymb binding
+defines (`\square`, pdflatex 1027) gives 0 + Warning (AMSBINDINGNUMBERS). `\int` and `\oint` are robust macros in LaTeX, so TeX's `\number\int` is 0 with "Missing number"; here they are
 primitives with no number, and the `\edef` idiom on them loops (INTOPNUMBER). `\braceld`, `\bracelu`, `\bracerd`,
 `\braceru`, `\mathdollar`, `\mathparagraph` and `\mathsection` are primitives, not math symbols, and have no number
 (INTOPNUMBER). **Guards**: `perfect_kernel_batchnumbermathsym` (eleven tests; repros
@@ -29193,8 +29189,8 @@ and `notlessorgreater` as ≹, against their names, jkpsyc as named, so kpfonts 
 slot holds the character of the glyph the font draws (pdflatex), checked against its glyph name and
 unicode-math-table.tex; where the drawing and the name disagree, the drawing wins. A glyph with no single character
 stays empty: U+FFFD with the font's one Warning (OXIDIZED_DESIGN_DIVERGENCES #27; symbolsC's spelled pairs decode
-since #1324); so do MDA's "7D/"7E, the strokes
-mdbch.sty:645-646 overprints on `h` for `\hslash`/`\hbar`. The txfonts binding's `\boxbslash`/`\boxslash` now agree
+since #1324). MDA's "7D/"7E, the strokes mdbch.sty:645-646 sets before `h` for `\hslash`/`\hbar`, are the combining
+overlays U+0337/U+0335, joined with it to ℏ. The txfonts binding's `\boxbslash`/`\boxslash` now agree
 with the map (⧅ ⧄, KNOWN_PERL_ERRORS #1476).
 
 **Why**: printed, each of these symbols was U+FFFD (witnesses 2206.07470 kpfonts `\cong`/`\neq`, 2105.02156 a raw pxsyc

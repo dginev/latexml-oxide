@@ -890,7 +890,7 @@ improvements in scope, high-difficulty recovery deferred with witnesses (`../par
 | — | 1603.09649 (`\input{\Ref{…}}`, pdflatex 121 errors + PDF) ends in Fatal Timeout:Recursion: after the l3 expandable error the l3hook file-hook code re-enters it (`\__hook_prop_gput_labeled_cleanup`); 101 errors vs pdflatex 7 on `\documentclass{article}\newcommand{\Ref}[1]{#1}\input{\Ref{foo_def}}` | open (from 77r; digest KRN-19) |
 | — | RED `macro-state/counter_alias_macro_to_register` (`\newcommand*{\c@thmlemma}{\c@theorem}`, math0701082's own theorem.sty) | open (from 68c; digest KRN-20) |
 | — | 1902.02884 times out since 65n (math-group recovery at partie_geometrique.tex:6430 `\begin{remark}`: "Missing $ inserted", nine "Missing \endgroup inserted", then a stall; stomach.rs `insert_dollar_sign`/`off_save_closer`, tex_math.rs `end_math_or_defer`) | open (from run 351; digest KRN-21) |
-| — | kernel `\DeclareSymbolFont` makes `\sym<name>` a `\let` to `\z@` (sect08.rs) where latex.ltx's `\new@mathgroup` allocates a `\chardef` family (`\the\symupright`: 0.0pt vs 4) | open (from 67q; digest KRN-22) |
+| — | kernel `\DeclareSymbolFont` makes `\sym<name>` a `\let` to `\z@` (sect08.rs) where latex.ltx's `\new@mathgroup` allocates a `\chardef` family (`\the\symupright`: 0.0pt vs 4) | FIXED SYMFAMILY (from 67q; digest KRN-22) |
 | — | RED `alignment/ieeeeqnarray_rule_rows_keep_rules_and_numbers` (KPE #710 residual: in `{IEEEeqnarray}` a rule row keeps its number but not its rule, a separator row is removed with its number) — ruled 2026-10-15: rows stay numbered with their rules, kernel-wide for the eqnarray family, batch "68e" with its own A/B (never run) | open, ruled (from 67x; digest KRN-23) |
 | — | RED `math-parse/quad_tex_after_a_later_size_change`: a font-size change after a formula rewrites its `tex=` (`$a\quad b$` then `\footnotesize` → `tex="a\hskip 10.00002ptb"`); amsart's `\bibliofont` triggers it (2105.14892, 2307.14222, 2609.15658, 2312.03234) | open (from 67y; digest KRN-24) |
 | — | U symbol font of another family stays undecoded (no U map: 2306.04672 `\shuffle`, stmaryrd `\boxslash`; OD #645) | open (from 68v; digest KRN-25) |
@@ -1283,7 +1283,8 @@ Moved whole from `docs/SYNC_STATUS.md` when its ranked rows folded into row R's 
    `\SetSymbolFont{operators}`, the `SFMath` letters), arev.sty, cmbright.sty (:29-33, the `cmbrm`/`cmbrs` symbol fonts)
    and beamer's default sans math (beamerbasefont.sty:205-222, `\SetSymbolFont{operators}{normal}{OT1}{cmss}…` unless
    `professionalfonts`) set a formula's letters and digits in a sans font (pdflatex `pdffonts` CMSS/HFBR); here the
-   letters are `<mi>` italic serif. A formula's token fonts are the
+   letters are `<mi>` italic serif, but for the letters and digits a package gives a font of its own by `\DeclareMathSymbol`
+   (`SFMath`: SYMFAMILY). A formula's token fonts are the
    text default's (OD #780), and none of these bindings declares a sans math version (`\DeclareSymbolFont`/
    `\SetSymbolFont` for `operators`/`letters`). Fix: a binding-level math default (the family of the `operators` and
    `letters` symbol fonts) read where `finalize_rec` resets an `ltx:Math`. Open.
@@ -1330,14 +1331,10 @@ Moved whole from `docs/SYNC_STATUS.md` when its ranked rows folded into row R's 
    "not stretchy in TeX" is no premise (review 89d r1 open question 2); a name some definition makes other than as
    such an accent is left out too, none today (gen_reference_math_slots.py `binding_definitions_otherwise`); guard
    `perfect_kernel_batch89d::package_accent_decodes_by_its_name`). Open: a letter
-   `\DeclareMathSymbol` puts in an upright font is italic (`\DeclareMathSymbol{\myA}{\mathalpha}{operators}{"41}` →
-   `font="italic"` A, pdflatex upright; Euler's α alike; deferred: styling, no content lost; RED repro
-   fonts-nfss/declare_math_symbol_letter_in_an_upright_font_is_upright); a raw `\mathaccent` in a family with no font
-   map is an empty `<XMTok/>` with no Warning, on int120a and 89c alike (newtxsf, `$\mathaccent\numexpr"7000+
-   \symlettersA*256+223\relax{x}$` → pdflatex x̂; OD #27 covers only `\Declare*`; deferred; RED repro
-   fonts-nfss/raw_mathaccent_in_an_unmapped_family_is_counted); mdsymbol's `\widehat`/`\widetilde` in its
-   `largesymbols` (`U/MdSymbolE` "72/"78) decode through cmex's OMX map as ⎷ and ↑, and its `\vec` at "84 — outside
-   cmex's slots — is U+FFFD with the `OMX/cmex` Warning (the `\SetSymbolFont` gap above). Open, each a slot
+   `\DeclareMathSymbol` puts in an upright font is italic: FIXED SYMFAMILY; a raw `\mathaccent` in a family with no font
+   map is U+FFFD with the font's Warning: FIXED SYMFAMILY (repro fonts-nfss/raw_mathaccent_in_an_unmapped_family_is_counted);
+   mdsymbol's `\widehat`, `\widetilde` and `\vec` (`U/MdSymbolE` "72/"78/"84) are the accents of their names: FIXED
+   SYMFAMILY. Open, each a slot
    `\DeclareMathSymbol` declares in a font with no map, now U+FFFD and counted: (B3, HARD, deferred) the layout from the TFM's
    coding scheme: `U/fsy`'s `zplmr7t` says "TEX TEXT" (OT1) and `zplmr7m` "TEX MATH ITALIC" (OML), trustworthy only for
    those two strings — msam10/msbm10/esint10 claim false ones (heppennames2.sty:117-151 via cms-tdr.cls:167;

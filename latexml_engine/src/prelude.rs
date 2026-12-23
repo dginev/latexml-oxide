@@ -119,7 +119,7 @@ pub use crate::base_utilities::*;
 // package-autoload primitive (clear-trigger-globally → load → hoist
 // new defs to global → re-emit). Shared so bindings like `OmniBus.cls`
 // route through the same loop-safe path instead of hand-rolling it.
-pub use crate::tex::def_autoload;
+pub use crate::symbol_fonts::declare_alphabet_digits;
 pub use crate::{
   base_parameter_types::{tex_file_name, with_unexpandable_protect},
   latex_constructs::{
@@ -141,6 +141,7 @@ pub use crate::{
     withdraw_panel_floats_centred, withdraw_panel_page,
   },
   math_common::{augment_delimiter_properties, symbolic_font_size},
+  tex::def_autoload,
   tex_box::{FramedOptions, framed_properties, smash_properties},
   tex_registers::shorthand_def,
 };

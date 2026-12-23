@@ -1,0 +1,11 @@
+% mechanism: `\mathhexbox` is `\mbox{$\m@th\mathchar"#1#2#3$}` (latex.ltx:630): its digits are hexadecimal
+% witness: cs0207008 (oz.sty:249-251), 2102.05422 (z-eves.sty:205-207), 0706.3729 (myart.cls:1867)
+% oracle:  pdflatex 0 errors: "§ ¶ M." (cmsy10 "78 and "7B)
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `§`
+% row:     has `¶`
+\documentclass{article}
+\begin{document}
+\mathhexbox278 \mathhexbox 27B M.
+\end{document}

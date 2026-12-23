@@ -1,0 +1,15 @@
+% mechanism: `\mathhexbox` (latex.ltx:630) with the family of AMSa
+% witness: cs0207008 (oz.sty:249-251 \yen, \checkmark, \circledR), 2102.05422 (z-eves.sty:205-207), 0706.3729 (myart.cls:1867)
+% oracle:  pdflatex 0 errors: MSAM10 check mark, MSAM10 circled R
+% status:  GREEN (SYMFAMILY; RED MATHCHARDEFr0)
+% row:     errors 0
+% row:     has `✓`
+\documentclass{article}
+\DeclareSymbolFont{mya}{U}{msa}{m}{n}
+\makeatletter
+\def\hexnumber@#1{\ifcase#1 0\or 1\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\fi}
+\edef\mycheck{\noexpand\mathhexbox\hexnumber@\symmya 58 }
+\makeatother
+\begin{document}
+Text \mycheck\ end.
+\end{document}

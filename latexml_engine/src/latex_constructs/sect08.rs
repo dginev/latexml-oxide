@@ -3,7 +3,12 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::common::mathchar::math_char_font;
+
 use super::*;
+use crate::symbol_fonts::{
+  declare_mathcode, declare_symbol_font, set_symbol_font, symbol_font_family,
+};
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -959,6 +964,7 @@ pub(crate) fn load() -> Result<()> {
       None => None,
     };
     let binding = reference.as_ref().and_then(|reference| reference.binding.as_ref());
+    let glyph_of_slot = glyph.clone();
     let glyph = glyph.or_else(|| reference.as_ref().and_then(reference_glyph));
     // latex.ltx `\mathchar@type`: the class is a `\math…` cs by meaning OR its number 0-7 (oz.sty:261
     // `\DeclareMathDelimiter\ulcorner{4}{AMSa}{"70}…`); Perl's `$symboltype_roles` names the role of each.
@@ -1002,16 +1008,19 @@ pub(crate) fn load() -> Result<()> {
     if math_italic {
       opts.letters_class = class.and_then(letters_class);
     }
-    // latex.ltx `\set@mathsymbol` makes it `\mathchardef`'d class·"1000 + fam·"100 + slot, the family `\sym<font>`.
-    // Another font's `\sym<font>` is the `\z@` stub below, a `\dimen` the CharDef test rejects, so the symbol keeps
-    // the displaced number (`def_math`; row AMSSYMBOLNUMBERS); the names only bound it to fontmath.ltx:59-62's four.
-    if matches!(font_name.as_str(), "operators" | "letters" | "symbols" | "largesymbols")
-      && let Some(class) = class.map(i64::from)
-      && let Some(Stored::Register(family)) = lookup_meaning(&T_CS!(s!("\\sym{}", font_name)))
-      && family.register_type == RegisterType::CharDef
-      && let Some(family) = family.value.clone().map(NumericOps::value_of)
+    // latex.ltx `\set@mathsymbol`, `\set@mathchar`: the symbol is the number class·"1000 + family·"100 + slot, which
+    // decides its font at each use (1108.3596's `\BFO` in a bold font); a character takes it as its `\mathcode`.
+    if let Some(number) = symbol_font_family(&font_name)
+      .zip(class)
+      .and_then(|(family, class)| {
+        u16::try_from((i64::from(class) << 12) | ((family & 0xF) << 8) | (code.value_of() & 0xFF)).ok()
+      })
     {
-      opts.mathcode = u16::try_from((class << 12) | ((family & 0xF) << 8) | (code.value_of() & 0xFF)).ok();
+      opts.mathcode = Some(number);
+      opts.font = Some(FontDirective::Closure(Rc::new(move |_| Ok((*math_char_font(number)).clone()))));
+      if let Some(character) = cs.with_str(|name| name.parse::<char>().ok()) {
+        declare_mathcode(character, number, glyph_of_slot.as_deref())?;
+      }
     }
     def_math(cs, None, presentation, opts)?;
   });
@@ -1069,26 +1078,11 @@ pub(crate) fn load() -> Result<()> {
   // OXIDIZED_DESIGN_DIVERGENCES #910).
   DefPrimitive!("\\DeclareSymbolFont Expanded ExpandedPartially Expanded Expanded Expanded",
   sub[(name, enc, family, series, shape)] {
-    let name = nfss_name(&name);
-    AssignValue!(&s!("fontdeclaration@{}", name),
-      fontmap!(family => nfss_name(&family),
-        series   => nfss_name(&series),
-        shape    => nfss_name(&shape),
-        encoding => enc.to_string()
-      )
-    );
-    // latex209.def L272-292 declares math fonts then uses
-    //   `\DeclareRobustCommand\it{\normalfont\itshape\mathgroup\symitalic}`.
-    // `\mathgroup` is `Let` to `\fam`, which expects a number. Plain TeX
-    // would `\newfam\itfam` + `\mathchardef\symitalic=\itfam`. Without a number here, papers
-    // using revtex 3.x + `{\it ...}` in math contexts hit `\symitalic`
-    // undefined errors. Witness: cond-mat9911130, math0007178, hep-th9912229.
-    // The number is a family without a font (9, one digit: `\number\symboldoperators16`, 1503.00176), so a character of it keeps the font in force: family 0 set the
-    // letters of `"7\hexnumber@\symitalics61` (aopmath.sty, zed-csp.sty) upright (0802.3137, 1505.04726, 2301.07967).
-    let sym_cs = T_CS!(s!("\\sym{}", name));
-    if !IsDefined!(&sym_cs) {
-      install_definition(Register::new_chardef(sym_cs, Some(Number::new(9).into())), Some(Scope::Global));
-    }
+    // (`\it` of latex209.def:272-292 is `\mathgroup\symitalic`; witnesses cond-mat9911130, math0007178, hep-th9912229;
+    // aopmath.sty's and zed-csp.sty's letters are `"7\hexnumber@\symitalics61`: 0802.3137, 1505.04726, 2301.07967;
+    // a one-digit number beside decimals, `\number\symboldoperators16`: 1503.00176)
+    let (family, series, shape) = (nfss_name(&family), nfss_name(&series), nfss_name(&shape));
+    declare_symbol_font(&nfss_name(&name), [&enc.to_string(), &family, &series, &shape])?;
   });
   // latex.ltx:13719-13731: sets its one argument in the symbol font, through its encoding's map (KNOWN_PERL_ERRORS #1481:
   // Perl finds no font; OXIDIZED_DESIGN_DIVERGENCES #1324). Witnesses 2101.11533 (mathdesign), 2206.07470 (kpfonts).
@@ -1436,7 +1430,11 @@ pub(crate) fn load() -> Result<()> {
   def_primitive_noop("\\DeclareFontEncodingDefaults{}{}")?;
   DefMacro!("\\LastDeclaredEncoding", None, None);
 
-  def_primitive_noop("\\SetSymbolFont{}{}{}{}{}{}")?;
+  DefPrimitive!("\\SetSymbolFont Expanded Expanded ExpandedPartially Expanded Expanded Expanded",
+  sub[(name, version, enc, family, series, shape)] {
+    let (family, series, shape) = (nfss_name(&family), nfss_name(&series), nfss_name(&shape));
+    set_symbol_font(&nfss_name(&name), &nfss_name(&version), [&enc.to_string(), &family, &series, &shape])?;
+  });
   def_primitive_noop("\\SetMathAlphabet{}{}{}{}{}{}")?;
   def_primitive_noop("\\addtoversion{}{}")?;
   def_primitive_noop("\\TextSymbolUnavailable{}")?;
@@ -1454,8 +1452,10 @@ pub(crate) fn load() -> Result<()> {
   // bug fix (brace-wrapped token unwrap; arXiv:2510.20194 witness) from
   // being overridden by an older copy.
 
+  // (families 0-3; latex.ltx:12902 starts the count, which a dump has past them)
   TeX!(
     r#"""
+  \ifx\symoperators\@undefined\count18=-1 \fi
   \DeclareSymbolFont{operators}   {OT1}{cmr} {m}{n}
   \DeclareSymbolFont{letters}     {OML}{cmm} {m}{it}
   \DeclareSymbolFont{symbols}     {OMS}{cmsy}{m}{n}
@@ -2668,9 +2668,8 @@ fn reference_symbol(cs: &Token, code: i64) -> Option<ReferenceSymbol> {
 /// redeclaration in a font we cannot decode: newtxsf's `\grave` `\acute` `\check` `\breve` `\bar` `\mathring` `\hat`
 /// `\dot` `\tilde` in `lettersA` (`U/ntxsfmia` 254/255/186/187/221/222/223/224/219; newtxsf.sty:301-309,
 /// asmeconf.cls:2399-2407's `lettersAB` alike) and `\dot` `\ddot` `\vec` in `symbols` (`LMS/ntxsy` 164/165/174;
-/// :310-311, :1332), mdsymbol's `\vec` in `U/MdSymbolE` "84 (mdsymbol.sty:1959; rendered; not reached while
-/// `\SetSymbolFont{…}{normal}` is unmodelled, the font in force staying OMX/cmex), mathabx's `\widehat` in `U/mathx`
-/// "70 (mathabx.dcl:944, as papers copy it, 2607.15091) and `\dot` `\ddot` in `U/mathb` "39/"3A (mathabx.dcl:193,195).
+/// :310-311, :1332), mdsymbol's `\vec` in `U/MdSymbolE` "84 (mdsymbol.sty:1959; rendered), mathabx's `\widehat` in
+/// `U/mathx` "70 (mathabx.dcl:944, as papers copy it, 2607.15091) and `\dot` `\ddot` in `U/mathb` "39/"3A (mathabx.dcl:193,195).
 /// Witnesses 2106.08363 (296 hats), 1808.01384, 2406.11942, 1902.03183 (eq. 9's `\bar{u}`), 2607.15091.
 /// A name no binding defines as an accent (`\myhat`) and a symbol font never declared (pdflatex: "Symbol font … is not
 /// defined") stay U+FFFD with the font's Warning ([`undecodable_math_slot`]). OXIDIZED_DESIGN_DIVERGENCES #27.
@@ -2765,10 +2764,10 @@ fn undecodable_math_slot(
 /// ([`reference_accent`]); with one, the map says what each slot holds, and an empty slot stays U+FFFD with the
 /// font's Warning ([`undecodable_math_slot`]). OXIDIZED_DESIGN_DIVERGENCES #27.
 fn symbol_font_has_map(encoding: &str, decl: Option<&Rc<Font>>) -> bool {
-  load_font_map(encoding).is_some()
-    || decl
-      .and_then(|font| font.get_family())
-      .is_some_and(|family| lookup_value(&s!("{encoding}_{family}_fontmap")).is_some())
+  match decl {
+    Some(font) => font::has_font_map(encoding, font),
+    None => load_font_map(encoding).is_some(),
+  }
 }
 
 /// Whether a symbol font is known to lack a character at `code` — its family's map records the slot as a gap of the
