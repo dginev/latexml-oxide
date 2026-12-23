@@ -305,6 +305,7 @@ latexml_post/src/writer.rs:1:match fs::OpenOptions::new()  # own behalf: the out
 latexml_post/src/writer.rs:1:match fs::hard_link(src, &path) {  # rows 24-26: an alias of the source find_graphic_file judged, for a converter (Staged::alias)
 latexml_post/src/writer.rs:1:matches!((fs::read(a), fs::read(b)), (Ok(x), Ok(y)) if x == y)  # own behalf: the outputs it writes into the destination
 latexml_post/src/writer.rs:2:if fs::symlink_metadata(&path).is_err() {  # own behalf: the outputs it writes into the destination
+latexml_post/src/xslt.rs:1:&& fs::metadata(&dest).is_ok_and(|m| m.is_file() && m.len() == 0)  # own behalf: the outputs it writes into the destination
 latexml_post/src/xslt.rs:1:fs::canonicalize(path)  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
 latexml_post/src/xslt.rs:1:if !import_src.is_file() {  # row 31: an @import target resolves_inside admitted (copy_css_imports)
 latexml_post/src/xslt.rs:1:if candidate.is_file() {  # own behalf: the stylesheet the operator names (--stylesheet) or the embedded one
