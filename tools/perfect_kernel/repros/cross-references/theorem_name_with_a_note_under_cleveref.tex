@@ -1,0 +1,23 @@
+% witness: cs0603071 (`\newtheorem{scholiumf}[theorem]{Scholium\footnotemark}`) 1310.6804 1903.02095 1805.07521 (a wrapper fills the name)
+% oracle:  pdflatex 0 errors: notes 1 NN. 2 MM. 3 Last. (and one more at each \cref)
+% engines: rust=0 E, 13 notes (MAIN1502); perl 0 E, 7 notes
+% expect:  one note per name: cleveref's names, a `\label[<type>]`'s too, are copies; a name is read at its use
+% status:  GREEN
+% row:     errors 0
+% row:     count 3 `<note `
+% row:     count 2 `<tag role="creftype">Scholium</tag>`
+% row:     has `<tag role="typerefnum">Theorem A</tag>`
+% row:     has `<note mark="3" role="footnote"`
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{hyperref,cleveref}
+\newtheorem{schol}{Scholium\footnotemark}
+\newtheorem*{generic}{\thistheoremname}
+\newenvironment{named}[1]{\def\thistheoremname{#1}\begin{generic}}{\end{generic}}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{schol}\label{t}\footnotetext{NN.}Three.\end{schol}
+\begin{named}{Theorem A\footnote{MM.}}Five.\end{named}
+\begin{thm}\label[schol]{u}Six.\end{thm}
+Text.\footnote{Last.} \cref{t} \cref{u}
+\end{document}

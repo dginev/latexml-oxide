@@ -1,0 +1,21 @@
+% witness: none found (review of THMNAME; an empty `\the<type>` alone: 2605.18870, 2309.15240, 2201.09315)
+% oracle:  pdflatex 0 errors: "Baz . a", "Baz . inner", "Qux . b", "Qux . inner"
+% engines: rust=0 E (MAIN1502); the first THMNAME build ended in Fatal:Timeout:PushbackLimit
+% expect:  a theorem whose name prints its own number, made empty by the author, may stand inside itself
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<theorem `
+% row:     has `inner`
+% row:     has `End.`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{baz}{Baz \thebaz}
+\renewcommand\thebaz{}
+\newtheorem{qux}{Qux \thequx}
+\makeatletter\def\thequx{}\makeatother
+\begin{document}
+\begin{baz}a\begin{baz}inner\end{baz}\end{baz}
+\begin{qux}b\begin{qux}inner\end{qux}\end{qux}
+End.
+\end{document}

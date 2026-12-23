@@ -9,10 +9,23 @@ const REREAD_LABEL: &str = "lx_reread_label";
 /// `\lx@tags{…}` of every form `tag_forms` builds for a type. A label the document wrote (`reread_source`) is typeset
 /// once, by its role-less tag: the forms that re-read it are speculative copies (`\lx@reread@speculative`). A `\cite`'s
 /// forms of a `\bibitem` label are no copy — TeX typesets the label at each `\cite` — and are made by sect11.rs.
+/// A theorem's or caption's name that can act ([`head_name_effects`]) is typeset by its head alone: every form is a copy
+/// (`\lx@name@copy`), the role-less one too (math0211159, math0204018, 2108.03574, cs0603071).
 fn make_tags(ttype: &Tokens, reread_source: bool) -> Result<Tokens> {
-  let mut lx_tags = vec![T_CS!("\\lx@tags"), T_BEGIN!()];
+  let name = if reread_source {
+    NameEffects::default()
+  } else {
+    head_name_effects(&ttype.to_string())
+  };
+  let mut lx_tags = Vec::new();
+  if name.prints_number {
+    lx_tags.extend(Invocation!(T_CS!("\\lx@name@keeps@number"), vec![ttype.clone()]).unlist());
+  }
+  lx_tags.extend([T_CS!("\\lx@tags"), T_BEGIN!()]);
   for (printed_here, form) in tag_forms(ttype, reread_source)? {
-    if reread_source {
+    if name.acts {
+      lx_tags.extend(name_copy(form)?.unlist());
+    } else if reread_source {
       let wrapper = if printed_here {
         "\\lx@reread@label"
       } else {
@@ -475,6 +488,37 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
         Ok(run.read.flatten().into_iter().collect::<Vec<Digested>>())
       },
       None => Ok(reread_copy_box(&digest(copy)?).into_iter().collect()),
+    }
+  });
+  // A tag of a type whose name can act (`make_tags`): `\lx@reread@speculative` for a copy of the head's name. Its Errors
+  // are the head's, reported there; a step in the name makes no tags, of its own type or another's (`making_tags`).
+  DefPrimitive!("\\lx@name@copy{}", sub[(copy)] {
+    making_tags(EVERY_TYPE, || {
+      let kept = match digest_speculatively(copy.clone(), reread_copy_box)? {
+        Some(run) => run.read.flatten(),
+        None => reread_copy_box(&digest(copy)?),
+      };
+      Ok(kept.into_iter().collect::<Vec<Digested>>())
+    })
+  });
+  // A starred theorem's tags are made with `\let\the<type>\@empty` (Perl latex_constructs.pool.ltxml:2976-2979), which
+  // leaves out the number its head does not print; the name keeps the number it prints itself (2105.08532). A number the
+  // author made empty has nothing to keep.
+  DefPrimitive!("\\lx@name@keeps@number{}", sub[(ttype)] {
+    let ttype = ttype.to_string();
+    let number = T_CS!(s!("\\the{}", counter_for_type(&ttype)));
+    let name = T_CS!(s!("\\lx@name@{ttype}"));
+    let empty = T_CS!("\\@empty");
+    if x_equals(&number, &empty)
+      && has_meaning(&name)
+      && let Some(shown) = meaning_outside_group(&number)
+      && lookup_meaning(&empty).as_ref() != Some(&shown)
+    {
+      let (kept, bare) = (T_CS!("\\lx@name@number"), T_CS!("\\lx@name@bare"));
+      assign_meaning(&kept, shown, None);
+      let_i(&bare, &name, None);
+      let body = vec![T_CS!("\\let"), number, kept, bare, T_CS!("\\let"), number, empty];
+      def_macro(name, None, Tokens::new(body), None)?;
     }
   });
   DefMacro!(

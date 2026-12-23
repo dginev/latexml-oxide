@@ -81,6 +81,8 @@ pub use defs::frontmatter_fields::math_symbol_glyph;
 pub use defs::general::split_calls;
 mod frontmatter;
 pub use frontmatter::*;
+mod type_names;
+pub use type_names::{NameEffects, head_name_effects, name_copy};
 mod util_text;
 pub use util_text::*;
 mod fonts_defs;

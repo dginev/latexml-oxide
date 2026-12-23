@@ -2190,7 +2190,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   ("rest /blocks.rs", 2),
   ("rest /boxes_lists.rs", 0),
   ("rest /defs/mod.rs", 0),
-  ("rest /defs/tags_refnums.rs", 0),
+  // (THMNAME, 0 -> 3 and `type_names.rs`: what a theorem's or caption's printed name does when typeset, and the name
+  // `\lx@name@<type>` and number `\the<type>` of a counter's type: no frontmatter decision)
+  ("rest /defs/tags_refnums.rs", 3),
   // (CRASH397B +2: `defined_cs` skips space tokens and takes a CS or active character, by catcode: tex.web §1215's
   // `get_r_token`, a kernel scan, not a frontmatter decision)
   // (FATALSOFT 14 -> 22: `def_parameters_in_order` and `number_def_parameters` read a definition's parameter text by
@@ -2210,6 +2212,7 @@ const TOKEN_READS: &[(&str, usize)] = &[
   ("rest /tokens.rs", 39),
   // (TP1, 25 -> 26: `ink_word_text` read the title-page reading's own marks by their constructors' names; TP1b, 26 -> 25:
   // by definition identity, sect05.rs `title_page_mark`, review revTP1 N2)
+  ("rest /type_names.rs", 8),
   ("rest /util_text.rs", 25),
   // (P4b3 12 -> 9: `marks_lead_every_line`'s scan of each group for a mark replaced by the digested reading,
   // `marks_as_printed`'s `own_level`: no mark in a box beside words)

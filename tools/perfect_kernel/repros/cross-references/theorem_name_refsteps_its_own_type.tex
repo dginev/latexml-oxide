@@ -1,0 +1,21 @@
+% witness: 2105.08532
+% oracle:  pdflatex 0 errors: "Result 1. One. Result 2. Two. See 1, 1, 1." (the step's label is lost in the head's box)
+% engines: rust 1 Fatal (the tags typeset the name, which steps and makes tags); perl 1 Fatal (MAIN1502)
+% expect:  0 errors; the name's step makes no tags inside its own type's
+% status:  GREEN
+% row:     errors 0
+% row:     has `Result 1</text></tag>`
+% row:     has `Result 2</text></tag>`
+% row:     count 2 `<theorem `
+% row:     count 1 `<tag role="typerefnum">Result 1</tag>`
+% row:     count 1 `<tag role="typerefnum">Result 2</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newcounter{result}
+\newtheorem*{result}{\refstepcounter{result}Result~\theresult}
+\begin{document}
+\section{S}\label{s}
+\begin{result}\label{r}One.\end{result}
+\begin{result}\label{q}Two.\end{result}
+See \ref{r}, \ref{q}, \ref{s}.
+\end{document}

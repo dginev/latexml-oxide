@@ -27073,7 +27073,9 @@ and an alignment's cells (a `tabular`).
 `\lx@toc@copy@neutralize` still gobbles the notes, `\label`, `\index` and `\glossary` first, as for a toc copy, so the
 re-read and the toc copy remain one mechanism; toc and caption copies are not speculative (LaTeX typesets a `.toc` entry
 again, with its effects). A label without a control sequence or an active character keeps `\lx@make@tags` and pays
-nothing (`dialect.rs` `label_can_act`); a label without effects gives the same XML as before. Inside another journal
+nothing (`dialect.rs` `label_can_act`); a label without effects gives the same XML as before. A type's own name is typeset
+by its head alone, so where it can act (`type_names.rs`) every tag of a theorem or caption is such a copy, the role-less one too
+(`\lx@name@copy`, KNOWN_PERL_ERRORS #1584). Inside another journal
 (journals do not nest: a document's printing `\title` in a titlepage, sect05.rs `titlepage_class_run`) the copy is
 digested as before and its notes and anchor ids are dropped the same way, but its counter steps cannot be undone there
 (`foo=2`, pdflatex 1). A copy whose held Errors the role-less tag did not raise (a `\string` formatter's `\n`, which

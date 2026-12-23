@@ -1,0 +1,28 @@
+% witness: synthetic, beside 2105.08532 (a `\refstepcounter` in a theorem's name)
+% oracle:  pdflatex 0 errors: "Foo0 1. One. Case1 2. Two. Foo1 2. Three. Aa 1. Four. Bb 2. Five. Total 2 2 1."
+% engines: rust=1 Fatal (Aa and Bb make each other's tags without end) (MAIN1502); perl the same, 1 Fatal
+% expect:  a step in a name makes no tags while the name's copies are made, whatever its type
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag><text font="bold">Foo0 1</text></tag>`
+% row:     has `<tag role="typerefnum">Foo0 1</tag>`
+% row:     has `<tag role="typerefnum">Case1 2</tag>`
+% row:     has `<tag role="typerefnum">Foo1 2</tag>`
+% row:     has `<tag role="typerefnum">Aa 1</tag>`
+% row:     has `<tag role="typerefnum">Bb 2</tag>`
+% row:     has `Total 2 2 1.`
+\documentclass{article}
+\usepackage{amsthm}
+\newcounter{c}
+\newtheorem{case}{\stepcounter{c}Case\arabic{c}}
+\newtheorem{foo}{\refstepcounter{case}Foo\arabic{c}}
+\newtheorem{aaa}{\refstepcounter{bbb}Aa}
+\newtheorem{bbb}{\refstepcounter{aaa}Bb}
+\begin{document}
+\begin{foo}One.\end{foo}
+\begin{case}Two.\end{case}
+\begin{foo}Three.\end{foo}
+\begin{aaa}Four.\end{aaa}
+\begin{bbb}Five.\end{bbb}
+Total \arabic{aaa} \arabic{bbb} \arabic{c}.
+\end{document}
