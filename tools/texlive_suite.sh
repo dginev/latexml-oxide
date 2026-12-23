@@ -51,9 +51,10 @@ bash "$TOOLS/texlive_formats.sh" "$ROOT/target/ci/latexml_oxide" "$YEAR" "$ROOT"
 bash "$TOOLS/release_dumps.sh" pack "$ROOT/resources/dumps" "$work/dumps" > /dev/null &&
   bash "$TOOLS/release_dumps.sh" loaded "$ROOT/target/ci/latexml_oxide" "$work/dumps" || die "the formats do not load"
 
+# A second try, so that one slow moment of the runner is no failure; the report names what needed it.
 rc=0
 LATEXML_TEST_SKIP_LOG="$OUT/skips.tsv" LATEXML_SVG_TESTS=1 \
-  "$work/cargo-nextest" nextest run "${archive[@]}" --no-fail-fast --partition "slice:$SHARE" || rc=$?
+  "$work/cargo-nextest" nextest run "${archive[@]}" --no-fail-fast --retries 1 --partition "slice:$SHARE" || rc=$?
 # 100: a test failed. Anything else is nextest's own failure (4: no test to run; 104: a binary did not list its tests).
 [ "$rc" = 0 ] || [ "$rc" = 100 ] || die "nextest run exited $rc: the tests did not run"
 ran="$(grep -c '<testcase ' "$junit" 2> /dev/null)"

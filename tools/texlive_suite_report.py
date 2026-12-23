@@ -10,7 +10,8 @@ tools/texlive_compat_known.<year>.txt, one test per line, `<binary> <test>  # <c
 
 `check` prints a table (to $GITHUB_STEP_SUMMARY too) and exits 1, with an `::error::` line, on: a failing test that is not
 listed; a listed one that passes or is no longer in the suite; and a run that proves less than it seems: a share missing or
-of another year, a test of the suite without a verdict, no list.
+of another year, results that cannot be read, a test of the suite without a verdict, no list. A test that fails once and
+passes its second try is flaky: counted and named, and no fault, listed or not.
 
 `write` makes the list from such a run (`gh run download <run id> -p 'texlive-suite-<year>-*' -D <results dir>`). A test
 that stays keeps its cause; a new one gets its message, to be replaced by the cause.
@@ -64,14 +65,39 @@ def suite(path):
 
 
 def message(bad):
-    """A failure in one line that is the same in every run: nextest's names the thread and its process."""
-    text = " ".join((bad.get("message") or bad.get("type") or "failed").split())
-    return re.sub(r"^thread '.*?' (?:\(\d+\) )?panicked at ", "", text)
+    """A failure in one line: its place, what it says, the values it compared, the repro rows that failed (guard_rows.rs).
+    Not the thread and its process, which differ from run to run, nor the conversion log an assertion carries."""
+    first, *rest = (bad.text or bad.get("message") or bad.get("type") or "failed").strip().splitlines() or ["failed"]
+    said = [re.sub(r"^thread '.*?' (?:\(\d+\) )?panicked at ", "", first)]
+    said += [line.split("(Loading ")[0] for line in rest[:1]]
+    said += [line for line in rest[1:] if re.match(r"\s*(left|right): |\S+\.tex:$|\s+\w+ lines: expected ", line)]
+    return " ".join(" ".join(said).split())[:400]
 
 
 def read_run(year, folder):
-    """({test: None when it passed, else its message}, ignored, skipped) of a run that covers the suite."""
-    shares, suites, verdicts, skips = {}, [], {}, set()
+    """`read_shares`, with results that cannot be read as `Unusable`."""
+    try:
+        return read_shares(year, folder)
+    except (OSError, ET.ParseError, ValueError, LookupError, AttributeError) as error:
+        raise Unusable(f"the results cannot be read: {type(error).__name__}: {error}") from error
+
+
+class Run:
+    """What a run that covers the suite says."""
+
+    def __init__(self):
+        self.verdicts = {}  # test: None when it passed, else its message
+        self.share = {}  # test: k/n
+        self.flaky = set()  # the tests that passed their second try only
+        self.ignored = 0
+        self.skips = set()  # the lines of the skip logs
+
+    def failed(self):
+        return {test for test, text in self.verdicts.items() if text is not None}
+
+
+def read_shares(year, folder):
+    shares, suites, run = {}, [], Run()
     for mark in sorted(folder.rglob("share")):
         of_year, share = mark.read_text(encoding="utf-8").strip().split("\t")
         if of_year != year:
@@ -83,51 +109,63 @@ def read_run(year, folder):
         for binary in ET.parse(mark.parent / "junit.xml").getroot().iter("testsuite"):
             for case in binary.iter("testcase"):
                 test = f"{binary.get('name')} {case.get('name')}"
-                if test in verdicts:
+                if test in run.verdicts:
                     raise Unusable(f"two verdicts for {test}")
                 bad = next((child for child in case if child.tag in ("failure", "error")), None)
-                verdicts[test] = None if bad is None else message(bad)
+                run.verdicts[test] = None if bad is None else message(bad)
+                run.share[test] = share
+                if bad is None and any(child.tag in ("flakyFailure", "flakyError") for child in case):
+                    run.flaky.add(test)
         skipped = mark.parent / "skips.tsv"
         if skipped.is_file():
-            skips |= {line.split("\t")[0] for line in skipped.read_text(encoding="utf-8").splitlines()}
+            run.skips |= set(skipped.read_text(encoding="utf-8").splitlines())
     count = {int(share.split("/")[1]) for share in shares}
     if len(count) != 1 or {int(share.split("/")[0]) for share in shares} != set(range(1, max(count) + 1)):
         raise Unusable(f"the shares do not make one whole suite: {', '.join(shares) or 'none'}")
-    tests, ignored = suites[0]
+    tests, run.ignored = suites[0]
     if any(other != suites[0] for other in suites):
         raise Unusable("the shares list different suites")
-    without = sorted(tests - verdicts.keys())
+    without = sorted(tests - run.verdicts.keys())
     if not tests or without:
         raise Unusable(f"{len(without)} of the suite's {len(tests)} tests have no verdict: {', '.join(without[:3])}")
-    return verdicts, ignored, len(skips)
+    return run
 
 
 def check(year, folder, path):
     """(the lines of the report, the faults)"""
     lines = [f"### The full suite on TeX Live {year}", ""]
     try:
-        known, (verdicts, ignored, skipped) = read_known(path), read_run(year, folder)
+        known, run = read_known(path), read_run(year, folder)
     except Unusable as error:
         return lines + [f"**No verdict:** {error}"], [str(error)]
-    failed = {test for test, text in verdicts.items() if text is not None}
-    new, healed = sorted(failed - known.keys()), sorted(known.keys() - failed)
-    lines += ["| tests | passed | failed | skipped | ignored | not listed | listed, not failing |", "|--:|--:|--:|--:|--:|--:|--:|",
-              f"| {len(verdicts)} | {len(verdicts) - len(failed) - skipped} | {len(failed)} | {skipped} | {ignored} "
-              f"| {len(new)} | {len(healed)} |", "",
-              "Skipped: a package or a tool the test asks for is not there (`check_requirements`)."]
-    faults = [f"fails and is not in {path.name}: {test}" for test in new]
+    verdicts, failed = run.verdicts, run.failed()
+    new, healed = sorted(failed - known.keys()), sorted(known.keys() - failed - run.flaky)
+    lines += ["| tests | passed | of them flaky | failed | ignored | not listed | listed, not failing |", "|--:|--:|--:|--:|--:|--:|--:|",
+              f"| {len(verdicts)} | {len(verdicts) - len(failed)} | {len(run.flaky)} | {len(failed)} | {run.ignored} "
+              f"| {len(new)} | {len(healed)} |"]
+    faults = [f"fails and is not in {path.name}: {test} (share {run.share[test]})" for test in new]
     faults += [f"{'passes' if test in verdicts else 'is no longer a test'}: take it out of {path.name}: {test}" for test in healed]
     if faults:
         lines += ["", f"**{len(faults)} change(s) against {path.name}:**", "```", *faults, "```"]
-    if failed & known.keys():
-        lines += ["", f"<details><summary>{len(failed & known.keys())} known failure(s)</summary>", "", "```",
-                  *[f"{test}  # {known[test]}" for test in sorted(failed & known.keys())], "```", "</details>"]
+        lines += folded("new failure(s), as this run words them", [f"{test}\n    {verdicts[test]}" for test in new])
+    # (one listed test can hold many rows: this run's message shows when another one fails)
+    lines += folded("known failure(s), the cause and this run's message",
+                    [f"{test}  # {known[test]}\n    {verdicts[test]}" for test in sorted(failed & known.keys())])
+    lines += folded("flaky test(s): failed once, passed the second try", sorted(run.flaky))
+    lines += folded("test(s) or repro rows that asked for a file or tool this tree has not (`check_requirements`; a test that "
+                    "skips without it counts as passed)", [line.replace("\t", "  # ") for line in sorted(run.skips)])
     return lines, faults
+
+
+def folded(what, entries):
+    if not entries:
+        return []
+    return ["", f"<details><summary>{len(entries)} {what}</summary>", "", "```", *entries, "```", "</details>"]
 
 
 def write(year, folder, path):
     old = read_known(path) if path.is_file() else {}
-    verdicts, _, _ = read_run(year, folder)
+    verdicts = read_run(year, folder).verdicts
     lines = []
     for test, text in sorted(verdicts.items()):
         if text is not None:

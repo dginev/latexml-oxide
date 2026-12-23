@@ -126,8 +126,17 @@ year() { # year <list's text> [<command on a copy of the results, in it>]
   (cd "$T/run2" && eval "${2:-true}")
   python3 -I "$report" check 2022 "$T/run2" "$T/known"
 }
-expect 0 "| 4 | 2 | 1 | 1 | 1 | 0 | 0 |" "report: a known failure" year '# none\nb m::bad  # old babel\n'
-expect 1 "fails and is not in known: b m::bad" "report: a new failure" year ''
+expect 0 "| 4 | 3 | 0 | 1 | 1 | 0 | 0 |" "report: a known failure" year '# none\nb m::bad  # old babel\n'
+expect 0 "    x.rs:1: 2 != 3" "report: a known failure shows this run's message" year 'b m::bad  # old babel\n'
+expect 0 "two  # no foo.sty" "report: names what was skipped" year 'b m::bad  # x\n'
+expect 1 "fails and is not in known: b m::bad (share 1/2)" "report: a new failure" year ''
+flaky='sed -i.orig "s/<testcase name=.two.\/>/<testcase name=\"two\"><flakyFailure type=\"x\"\/><\/testcase>/" texlive-suite-2022-2/junit.xml'
+expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a flaky test" year 'b m::bad  # x\n' "$flaky"
+expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a listed flaky test" year 'b m::bad  # x\nc two  # by the load\n' "$flaky"
+expect 1 "the results cannot be read: ParseError" "report: a cut verdict file" \
+  year 'b m::bad  # x\n' 'echo "<testsuites><test" > texlive-suite-2022-2/junit.xml'
+expect 1 "the results cannot be read: FileNotFoundError" "report: a missing verdict file" \
+  year 'b m::bad  # x\n' 'rm texlive-suite-2022-2/junit.xml'
 expect 1 "passes: take it out of known: c m::one" "report: a listed test that passes" year 'b m::bad  # x\nc m::one  # x\n'
 expect 1 "is no longer a test: take it out of known: b gone" "report: a listed test that is gone" year 'b m::bad  # x\nb gone  # x\n'
 expect 1 "known:1: not \`<binary> <test>  # <cause>\`" "report: a test listed without a cause" year 'b m::bad\n'
@@ -141,11 +150,12 @@ expect 1 "0 of the suite's 0 tests" "report: an empty suite" year '' \
 expect 1 "no absent: write it from a run" "report: no list" python3 -I "$report" check 2022 "$T/run" "$T/absent"
 expect 0 "1 failing of 4 tests, 1 without a cause" "report: writes a list" python3 -I "$report" write 2022 "$T/run" "$T/made"
 expect 0 "b m::bad  # cause not known: x.rs:1: 2 != 3" "report: a new entry has the message" cat "$T/made"
-expect 0 "| 4 | 2 | 1 | 1 | 1 | 0 | 0 |" "report: the list it wrote" python3 -I "$report" check 2022 "$T/run" "$T/made"
+expect 0 "| 4 | 3 | 0 | 1 | 1 | 0 | 0 |" "report: the list it wrote" python3 -I "$report" check 2022 "$T/run" "$T/made"
 printf 'b m::bad  # old babel\nc two  # healed\n' > "$T/made"
 expect 0 "1 failing of 4 tests, 0 without a cause" "report: writes over a list" python3 -I "$report" write 2022 "$T/run" "$T/made"
 expect 0 "b m::bad  # old babel" "report: a cause is kept" cat "$T/made"
 for list in "$TOOLS"/texlive_compat_known.*.txt; do
+  [ -e "$list" ] || continue
   expect 0 "" "report: reads $(basename "$list")" python3 -I -B -c 'import sys; from pathlib import Path
 sys.path.insert(0, sys.argv[1]); from texlive_suite_report import read_known; read_known(Path(sys.argv[2]))' "$TOOLS" "$list"
 done

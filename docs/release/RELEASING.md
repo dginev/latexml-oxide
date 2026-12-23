@@ -706,7 +706,9 @@ settings.
    jobs leave out, and compares each year's failures with `tools/texlive_compat_known.<year>.txt`
    (docs/BUILDING.md, "The test suite on another TeX Live year"). A release does not run it yet. **What turns it on:** when
    the four lists hold no test and a weekly run is green, add `full_suite: true` to the `with:` of `texlive-compat` in
-   `release.yml`. From then on a failure on any of these years stops the publication, so no test may be listed again.
+   `release.yml`. From then on an unlisted failure on any of these years stops the publication; list no test again. A failure
+   that was the runner's: run that share again, `gh run rerun --job <id of "Suite on TeX Live YEAR (k/3)">` (the report names
+   the share and follows it); the report's own job alone reads the same results again.
 
    **Rehearse it without a tag:** `gh workflow run release.yml --ref <branch> -f tag=X.Y.Z-rcN`, with the version in
    that branch's `latexml_oxide/Cargo.toml`, runs all of the above but the publish step, `containers` and

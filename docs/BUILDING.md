@@ -163,8 +163,9 @@ A pull request runs the suite on one TeX Live year. Weekly, `texlive-compat.yml`
 2026: one job builds the test binaries, each leg runs a third of them in that year's container (`tools/texlive_suite.sh`),
 and a report per year (`tools/texlive_suite_report.py`, the table in the run's summary) compares the failures with
 `tools/texlive_compat_known.<year>.txt`, one `<binary> <test>  # <cause>` per line. The run is red when an unlisted test
-fails, when a listed one passes again or is gone, and when a share of the suite did not run. A fix takes its tests out of
-the list in the same pull request. The aim is an empty list. To write a year's list from a run, known causes kept:
+fails (twice: a test gets a second try, and the report names the flaky ones), when a listed one passes again or is gone,
+and when a share of the suite did not run. A fix takes its tests out of the list in the same pull request. The aim is an
+empty list. To write a year's list from a run, known causes kept:
 
 ```bash
 gh workflow run texlive-compat.yml --ref <branch>       # both the gate and the suite
