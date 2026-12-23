@@ -4751,6 +4751,8 @@ graphics `util/image.rs:32 image_candidates_with`, `:356 in_graphics_type_order`
   virtual files included; `\InputIfFileExists`, `\usepackage`, `\input` all reach it. The raw `\openin`/`\input`
   primitives resolve through the same FindFile and so see `\input@path` too, which pdfTeX's do not (accepted: more files
   found, none lost). 71 papers in 2609 set it. Witness 2609.02998 (its class style, whose natbib every `\citep` needed).
+  An entry is read at the lookup: expanded (`{\outpath/}`, 2610.06827; a bare macro is an entry too) and without its quotes
+  (LyX's `{\string"my figs/\string"/}`, 0811.2123); repros `macro-state/{input_path_*,attack_input_path_*}`.
   Graphics too (79g; graphics.sty:211-231 tests each name with `\IfFileExists`): the entries after `\graphicspath`, the
   search paths and the source directory (1112.0840's 8 figures in `graphics/` under `\csdef{input@path}{{style/}{graphics/}{}}`),
   and a name looked up unquoted as `\set@curr@file`'s `\unquote@name` drops every `"` (latex.ltx:9654-9666;

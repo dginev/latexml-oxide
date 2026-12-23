@@ -175,6 +175,7 @@ LoadDefinitions!({
   RequirePackage!("ifthen");
   RequirePackage!("calc");
   RequirePackage!("eso-pic");
+  RequirePackage!("etoolbox"); // pdfpages.sty:70
   RequirePackage!("graphicx");
 
   // pdfpages.sty:205 `\includepdfset{keyvals}` accumulates default options

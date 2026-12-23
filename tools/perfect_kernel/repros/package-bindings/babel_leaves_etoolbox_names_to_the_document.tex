@@ -1,0 +1,18 @@
+% mechanism: the silent half of babel_leaves_undef_undefined: the document's own `\csdef`, `\ifblank`, `\appto` are refused under babel
+%   (english alone too), and their text is lost.
+% witness: synthetic (neighbour of 2505.08321)
+% oracle:  pdflatex 0 `!`: "A (w), b, [y], no."
+% engines: rust MAIN1455 0 errors, "A , ."; perl 0 E, as TeX
+% expect:  0 errors; the document's three commands, `\listadd` undefined
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% row:     errors 0
+% row:     has `<p>A (w), b, [y], no.</p>`
+\documentclass{article}
+\usepackage[english]{babel}
+\newcommand{\csdef}[1]{(#1)}
+\newcommand{\ifblank}{b}
+\newcommand{\appto}[1]{[#1]}
+\ifx\listadd\undefined\def\x{no}\else\def\x{yes}\fi
+\begin{document}
+A \csdef{w}, \ifblank, \appto{y}, \x.
+\end{document}

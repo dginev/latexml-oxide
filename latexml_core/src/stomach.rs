@@ -3329,6 +3329,7 @@ pub fn digest_speculatively<T>(
   let resource_fatal_before = resource_fatal_latched();
   let muted = SuppressLogOutputGuard::new(true);
   let depth = get_frame_depth();
+  let align = mark_align_group_count();
   let boxes = box_lists_mark();
   let stomach_mark = StomachMark::take();
   // (the field ledger put back and the boxes it stamped unstamped, as the observer's rehearsal does: a `\usebox` in
@@ -3340,18 +3341,7 @@ pub fn digest_speculatively<T>(
     egroup()?;
     Ok(digested)
   });
-  let unwound = gullet::reading_from_mouth(Mouth::default(), || {
-    new_local_box_list();
-    while get_frame_depth() > depth {
-      let before = get_frame_depth();
-      let nobox = lookup_bool("groupNonBoxing");
-      if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
-        break;
-      }
-    }
-    expire_local_box_list();
-    Ok(())
-  });
+  let unwound = pop_frames_to(depth);
   stomach_mark.restore();
   let read = result.as_ref().ok().map(read);
   drop(ledger_scope);
@@ -3366,6 +3356,7 @@ pub fn digest_speculatively<T>(
     hold.discard();
     unwound?;
     unwind_box_lists_to(boxes);
+    restore_align_group_count(align);
     return Ok(Some(SpeculativeDigest { read: None, errors, undone }));
   }
   if undone {
@@ -3375,6 +3366,61 @@ pub fn digest_speculatively<T>(
   }
   unwound?;
   Ok(Some(SpeculativeDigest { read, errors, undone }))
+}
+
+/// Pop the frames a run left open above `depth`, whatever they print dropped.
+fn pop_frames_to(depth: usize) -> Result<()> {
+  gullet::reading_from_mouth(Mouth::default(), || {
+    new_local_box_list();
+    while get_frame_depth() > depth {
+      let before = get_frame_depth();
+      let nobox = lookup_bool("groupNonBoxing");
+      if pop_stack_frame(nobox).is_err() || get_frame_depth() >= before {
+        break;
+      }
+    }
+    expire_local_box_list();
+    Ok(())
+  })
+}
+
+/// [`digest`], unless the run never ends (a runaway Fatal: pushback, recursion): then `None`, the frames and boxes it left
+/// open dropped and its diagnostics discarded. A run that ends is an ordinary one: its assignments stay, which its boxes
+/// may name by number when the document is built (a formula's `\lx@xmref`, an `\index` entry), and a journal is free for
+/// the runs inside it (a sub-caption's tags), unlike [`digest_speculatively`]'s.
+pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
+  let hold = crate::util::logger::DiagnosticsHold::begin();
+  let resource_fatal_before = resource_fatal_latched();
+  let (depth, align, boxes) = (
+    get_frame_depth(),
+    mark_align_group_count(),
+    box_lists_mark(),
+  );
+  let mark = StomachMark::take();
+  let result = digest(tokens);
+  let runaway = |err: &Error| {
+    matches!(
+      err.category,
+      ErrorCategory::PushbackLimit | ErrorCategory::Recursion
+    )
+  };
+  match result {
+    Err(err) if !resource_fatal_before && runaway(&err) => {
+      unlatch_runaway_fatal();
+      let unwound = pop_frames_to(depth);
+      mark.restore();
+      unwind_box_lists_to(boxes);
+      restore_align_group_count(align);
+      hold.discard();
+      unwound?;
+      Ok(None)
+    },
+    result => {
+      mark.keep();
+      hold.commit();
+      result.map(Some)
+    },
+  }
 }
 
 /// Stomach-level cycle guard: only once `box_list` has grown far past any

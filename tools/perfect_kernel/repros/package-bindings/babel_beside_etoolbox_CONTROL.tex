@@ -1,0 +1,15 @@
+% mechanism: control of babel_leaves_undef_undefined: a document that loads etoolbox itself after babel.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A X, n, n."
+% engines: rust MAIN1455 0 errors, as TeX; perl the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<p>A X, n, n.</p>`
+\documentclass{article}
+\usepackage[french,english]{babel}
+\usepackage{etoolbox}
+\csdef{x}{X}
+\begin{document}
+A \csuse{x}, \ifdefstring{\relax}{a}{y}{n}, \undef\x\ifdefined\x y\else n\fi.
+\end{document}

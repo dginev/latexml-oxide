@@ -1,8 +1,8 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
 //! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings and the `.cls`, `.sty` and `.eps` files it
-//! names beside it, under the repro's `% preload:`, checks every row, and fails once, naming each failing row with all
-//! its failed expectations.
+//! names (and its `% folder:` side folders) beside it, under the repro's `% preload:`, checks every row, and fails once,
+//! naming each failing row with all its failed expectations.
 use std::{
   fmt::Write as _,
   panic::{AssertUnwindSafe, catch_unwind},
@@ -33,10 +33,11 @@ enum Check {
   Count(usize, String),
 }
 
-/// A repro's row: its `% preload:`, its `% requires:` files and its checks.
+/// A repro's row: its `% preload:`, its `% requires:` files, its `% folder:` side folders and its checks.
 struct Row {
   preload:  Option<String>,
   requires: Vec<String>,
+  folders:  Vec<String>,
   checks:   Vec<Check>,
 }
 
@@ -143,6 +144,7 @@ fn fragment(rest: &str) -> Result<String, &'static str> {
 fn parse_row(text: &str) -> Option<Result<Row, String>> {
   let mut preload = None;
   let mut requires = Vec::new();
+  let mut folders = Vec::new();
   let mut checks = Vec::new();
   let mut errors = Vec::new();
   let mut in_header = true;
@@ -157,6 +159,9 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
       }
       if let Some(value) = line.strip_prefix("% requires:").filter(|_| in_header) {
         requires.extend(value.split_whitespace().map(str::to_string));
+      }
+      if let Some(value) = line.strip_prefix("% folder:").filter(|_| in_header) {
+        folders.extend(value.split_whitespace().map(str::to_string));
       }
       continue;
     }
@@ -209,7 +214,12 @@ fn parse_row(text: &str) -> Option<Result<Row, String>> {
     return None;
   }
   Some(if errors.is_empty() {
-    Ok(Row { preload, requires, checks })
+    Ok(Row {
+      preload,
+      requires,
+      folders,
+      checks,
+    })
   } else {
     Err(errors.join("\n  "))
   })
@@ -349,6 +359,27 @@ fn texts(concern: &str, extensions: &[&str]) -> Vec<(String, String)> {
     .collect()
 }
 
+/// Every file of `concern`'s side folder `folder`, as (path from the concern's directory, text).
+fn folder_texts(concern: &str, folder: &str) -> Vec<(String, String)> {
+  let base = Path::new(REPROS).join(concern);
+  let mut waiting = vec![base.join(folder)];
+  let mut found = Vec::new();
+  while let Some(dir) = waiting.pop() {
+    for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("read {}: {e}", dir.display())) {
+      let path = entry.expect("directory entry").path();
+      if path.is_dir() {
+        waiting.push(path);
+      } else {
+        let text =
+          std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+        let name = path.strip_prefix(&base).expect("under the concern");
+        found.push((name.to_string_lossy().into(), text));
+      }
+    }
+  }
+  found
+}
+
 /// The `sources` (`.cls`, `.sty`, `.eps`) the repro `text` names outside its header, and those these name in turn: the ones a
 /// document beside them could load. The rest stay away, so that a row reads no file its repro does not show.
 fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, &'a str)> {
@@ -399,7 +430,13 @@ fn check_concern(concern: &str) {
         if !Requirements::packages(&requires).check(&name) {
           continue;
         }
+        let beside: Vec<(String, String)> = row
+          .folders
+          .iter()
+          .flat_map(|folder| folder_texts(concern, folder))
+          .collect();
         let mut files = side_files(&text, &sources);
+        files.extend(beside.iter().map(|(n, t)| (n.as_str(), t.as_str())));
         files.extend(rhai.iter().map(|(n, t)| (n.as_str(), t.as_str())));
         failures(&text, &row, &files)
       },

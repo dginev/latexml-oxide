@@ -1,0 +1,16 @@
+% mechanism: as glossary_acronym_cited_in_a_description_keeps_its_first_use, for the footnote counter.
+% witness: synthetic (review of FATNEST2)
+% oracle:  pdflatex + makeglossaries 0 `!`: the text's notes are 1 and 2
+% engines: rust MAIN1510 2 and 3, 0 E; perl the same
+% expect:  notes 1 and 2 in the text
+% status:  GREEN (FATNEST2); RED on MAIN1510 -> GREEN
+% row:     errors 0
+% row:     has `A<note mark="1"`
+% row:     count 1 `<note mark="2"`
+% row:     lacks `<note mark="3"`
+\documentclass{article}
+\usepackage{glossaries}
+\newglossaryentry{w}{name={W},description={D\footnote{in the glossary}}}
+\begin{document}
+A\footnote{first} and \gls{w}\footnote{second}.
+\end{document}

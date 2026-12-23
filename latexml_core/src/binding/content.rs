@@ -6636,6 +6636,8 @@ pub fn input_path_entry_allowed(dir: &str, paths: &[String]) -> bool {
 
 /// The entries of `\input@path` (each brace group one directory, as `\tl_map_tokens:Nn` takes them; latex.ltx's
 /// `\@iffileonpath` and l3file's `\file_full_name:n` look a file up under each in turn); none where it is undefined.
+/// Each is read as at the lookup: expanded (`{\outpath/}`, 2610.06827; expl3-code.tex:12600-12611) and without its
+/// quotes (LyX's `{\string"my figs/\string"/}`, 0811.2123).
 pub fn input_path_entries() -> Vec<String> {
   let Some(Stored::Expandable(defn)) = lookup_meaning(&T_CS!("\\input@path")) else {
     return Vec::new();
@@ -6643,32 +6645,45 @@ pub fn input_path_entries() -> Vec<String> {
   let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
     return Vec::new();
   };
-  // `\tl_map_tokens:Nn` takes each brace group as one entry (a bare token would be an entry of its own, never a
-  // directory).
   let mut entries: Vec<String> = Vec::new();
   let mut depth = 0usize;
-  let mut entry = String::new();
+  let mut entry: Vec<Token> = Vec::new();
   for token in body.unlist_ref() {
     match token.get_catcode() {
       Catcode::BEGIN => {
         if depth > 0 {
-          entry.push_str(&token.to_string());
+          entry.push(*token);
         }
         depth += 1;
       },
       Catcode::END if depth > 0 => {
         depth -= 1;
         if depth == 0 {
-          entries.push(std::mem::take(&mut entry));
+          entries.push(input_path_entry(std::mem::take(&mut entry)));
         } else {
-          entry.push_str(&token.to_string());
+          entry.push(*token);
         }
       },
-      _ if depth > 0 => entry.push_str(&token.to_string()),
+      _ if depth > 0 => entry.push(*token),
+      // a bare token is an entry of its own, a directory only when it is a macro (`\def\input@path{\mydir}`)
+      _ if matches!(lookup_meaning(token), Some(Stored::Expandable(_))) => {
+        entries.push(input_path_entry(vec![*token]));
+      },
       _ => {},
     }
   }
   entries
+}
+
+/// One entry of `\input@path` as the directory it names now ([`input_path_entries`]).
+fn input_path_entry(tokens: Vec<Token>) -> String {
+  let tokens = Tokens::new(tokens);
+  let tokens = if tokens.unlist_ref().iter().any(Token::is_active_or_cs) {
+    do_expand(tokens.clone()).unwrap_or(tokens)
+  } else {
+    tokens
+  };
+  tokens.to_string().replace('"', "")
 }
 
 //======================================================================

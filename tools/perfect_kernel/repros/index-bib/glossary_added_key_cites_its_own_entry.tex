@@ -1,0 +1,17 @@
+% mechanism: glossaries stores a field and typesets it on request; ours digests every field when the entry is recorded
+%   (glossaries_sty.rs), and a field that cites its own entry starts the recording again.
+% witness: 2006.02337
+% oracle:  pdflatex 0 `!`: "Use W."
+% engines: rust MAIN1455 Fatal:Stomach:Recursion, nothing after it; perl 0 E (it drops the added key)
+% expect:  0 errors, 0 fatals; the text and the entry's other fields
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% row:     errors 0
+% row:     has `<p>Use <glossaryref inlist="main" key="wi">W</glossaryref>.</p>`
+% row:     has `<glossaryphrase key="wi" role="description">Realization</glossaryphrase>`
+\documentclass{article}
+\usepackage{glossaries}
+\glsaddkey{dimension}{\glsentrytext{\glslabel}}{\glsentryd}{\GLsentryd}{\glsd}{\Glsd}{\GLSd}
+\newglossaryentry{wi}{name={W},dimension={\glsd{wi}},description={Realization}}
+\begin{document}
+Use \gls{wi}.
+\end{document}

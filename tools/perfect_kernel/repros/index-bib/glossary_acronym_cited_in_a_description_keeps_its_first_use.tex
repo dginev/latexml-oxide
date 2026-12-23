@@ -1,0 +1,17 @@
+% mechanism: LaTeX stores a glossary field and typesets it where the glossary is printed; ours digests it when the entry is defined, and
+%   the `\gls` in it used up the acronym's first use.
+% witness: synthetic (review of FATNEST2)
+% oracle:  pdflatex + makeglossaries 0 `!`: "First graphics unit (GPU), then GPU and a card. Glossary card needs a GPU."
+% engines: rust MAIN1510 "First GPU, then GPU and a card. … needs a graphics unit (GPU)", 0 E; perl the same
+% expect:  the long form at the document's first use, the short form in the glossary
+% status:  GREEN (FATNEST2); RED on MAIN1510 -> GREEN
+% row:     errors 0
+% row:     has `First <glossaryref inlist="acronym" key="gpu">graphics unit (GPU)</glossaryref>, then <glossaryref inlist="acronym" key="gpu">GPU</glossaryref>`
+% row:     has `needs a <glossaryref inlist="acronym" key="gpu">GPU</glossaryref>`
+\documentclass{article}
+\usepackage[acronym]{glossaries}
+\newacronym{gpu}{GPU}{graphics unit}
+\newglossaryentry{card}{name={card},description={needs a \gls{gpu}}}
+\begin{document}
+First \gls{gpu}, then \gls{gpu} and a \gls{card}.
+\end{document}

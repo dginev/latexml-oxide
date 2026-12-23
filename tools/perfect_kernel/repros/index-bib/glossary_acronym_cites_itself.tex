@@ -1,0 +1,15 @@
+% mechanism: an acronym's long form that cites the acronym never ended when the entry was recorded: unused then, `\gls{ml}` printed the long
+%   form again. A printed glossary lists used entries, so it prints the short form there.
+% witness: synthetic (review of FATNEST2)
+% oracle:  pdflatex + makeglossaries 0 `!`: "Use ML. Glossary ML machine learning (ML)."
+% engines: rust MAIN1510 Fatal:Stomach:Recursion, nothing after it; perl Fatal (deep recursion)
+% expect:  0 errors, 0 fatals, 0 warnings; the whole description
+% status:  GREEN (FATNEST2); RED on MAIN1510 -> GREEN
+% row:     errors 0
+% row:     has `role="description">machine learning (<glossaryref inlist="main" key="ml">ML</glossaryref>)</glossaryphrase>`
+\documentclass{article}
+\usepackage{glossaries}
+\newacronym{ml}{ML}{machine learning (\gls{ml})}
+\begin{document}
+\glsunset{ml}Use \gls{ml}.
+\end{document}

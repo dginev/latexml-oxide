@@ -1,0 +1,24 @@
+% mechanism: boxes name some of their parts by number (a formula's `\binom`, a sub-figure's tags); a glossary entry
+%   recorded in an undone run gave the numbers back, and the text's next formula took them.
+% witness: 2407.07685; review of FATNEST2
+% oracle:  pdflatex + makeglossaries 0 `!`
+% engines: rust MAIN1510 right; the undone-run form lost the first formula's source, the label and the bracket
+% expect:  every formula its own source, the sub-figure its label
+% status:  GREEN (FATNEST2)
+% row:     errors 0
+% row:     has `tex="\binom{n}{k}`
+% row:     count 1 `tex="\binom{r}{s}"`
+% row:     count 1 `labels="LABEL:sf"`
+% row:     has `<XMTok role="OPEN" stretchy="true">[</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,subcaption,blkarray,glossaries}
+\makeglossaries
+\newglossaryentry{b}{name={B},description={subsets, $\binom{n}{k}=1$}}
+\newglossaryentry{a}{name={A},description={$\begin{blockarray}{cc}a&b\\\begin{block}{[cc]}3&4\\\end{block}\end{blockarray}$}}
+\longnewglossaryentry{f}{name={F}}{Shown.
+  \begin{figure}\begin{subfigure}{2cm}\caption{q}\label{sf}\end{subfigure}\caption{whole}\end{figure} End.}
+\begin{document}
+Use \gls{b}, \gls{a}, \gls{f}. Then $\binom{r}{s}$, panel \ref{sf} and
+$\begin{blockarray}{cc}a&b\\\begin{block}{(cc)}5&6\\\end{block}\end{blockarray}$.
+\printglossaries
+\end{document}

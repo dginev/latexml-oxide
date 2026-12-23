@@ -1,0 +1,15 @@
+% mechanism: control of input_path_entries_are_expanded: literal folders.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A Part one, Name."
+% engines: rust MAIN1455 0 errors, as TeX; perl 2 E
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% folder:  input_path_parts
+% row:     errors 0
+% row:     has `<p>A Part one, Name.</p>`
+\documentclass{article}
+\makeatletter\def\input@path{{./input_path_parts/}{input_path_parts/sub/}}\makeatother
+\usepackage{ipp_names}
+\begin{document}
+A \input{ipp_text.txt}, \ippname.
+\end{document}
