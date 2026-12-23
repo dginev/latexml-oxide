@@ -1,0 +1,20 @@
+% witness: 1403.3323 (`Theorem \tba`), 1108.3536 (`Proposition \refSAISCOR`), math9802093 (`Theorem~4.1 {\rm(\cite{Ja}, Th.~3.8)}`)
+% shape of: 1403.3323 1108.3536 math9802093 1411.5748 math0005252 (`Theorem \newitem` steps a count)
+% oracle:  pdftex (amstex) this file: 0 errors: "Theorem 1. First, number 1." "Proof of (a = b). Done." "After 1."
+% engines: rust MAIN1477 0 E, silent: the headings print their source, "Theorem \Step" and "Proof of {\rm($a=b$)}"; the count stays 0
+% expect:  the heading is read as text, once, before the body (57 of 110 amsppt papers print code in a heading, 658 of 3,272 headings)
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<title>Theorem 1</title>`
+% row:     has `<p>First, number 1.</p>`
+% row:     lacks `$a=b$`
+% row:     has `<p>After 1.</p>`
+\input amstex
+\documentstyle{amsppt}
+\newcount\n
+\define\Step{\global\advance\n1 \the\n}
+\document
+\proclaim{Theorem \Step} First, number \the\n.\endproclaim
+\demo{Proof of {\rm($a=b$)}} Done.\enddemo
+After \the\n.
+\enddocument

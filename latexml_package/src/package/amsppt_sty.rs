@@ -39,8 +39,23 @@ LoadDefinitions!({
   let package_load = |cs: &str| -> Result<String> {
     Ok(if IsDefined!(&T_CS!(cs)) { do_expand(T_CS!(cs))?.to_string() } else { String::new() })
   };
-  if !(package_load("\\@currname")? == "amsppt" && package_load("\\@currext")? == "sty") {
+  let is_package = package_load("\\@currname")? == "amsppt" && package_load("\\@currext")? == "sty";
+  if !is_package {
     latexml_engine::amstex::enter_amstex_format()?;
+    // The amsthm trigger is no AMS-TeX command: label.def tests `\theoremstyle` before it makes its own (0902.2281).
+    if latexml_engine::tex::unfired_autoload_package(&T_CS!("\\theoremstyle")).is_some() {
+      assign_meaning(&T_CS!("\\theoremstyle"), Stored::None, Some(Scope::Global));
+    }
+    // The pool's `\diagram` only stands in for a macro file's: a document may name its own so (math0312174).
+    AssignValue!("\\diagram:locked" => false, Some(Scope::Global));
+    // Nor are LaTeX's sectioning commands: a document's own are its own (label.def's `\newhead\section`, whose
+    // `\theorem[\subsection{…}]` heads a theorem: math0102077), unless a LaTeX class is loaded.
+    let class = lookup_string("lx@document@class");
+    if class.is_empty() || class.starts_with("amsppt") {
+      for cs in ["\\section", "\\subsection", "\\subsubsection", "\\paragraph", "\\appendix"] {
+        AssignValue!(&s!("{cs}:locked") => false, Some(Scope::Global));
+      }
+    }
   }
   // AmSTeX pool is partially ported (~30%); residual undefined-CS
   // errors on amsppt papers (\text, \proof, \theorem env, \endmatrix,
@@ -274,7 +289,11 @@ LoadDefinitions!({
     {\ifx\subjyear@\lx@ppt@subjyear@given\else\lx@ppt@subjyear@given\fi}}%
   \lx@ppt@infer@call{#1}\expandafter\lx@msc@year\expandafter{\subjyear@}\lx@ppt@setyear}
 \def\lx@ppt@setyear#1{\gdef\lx@ppt@year{#1}}
-\def\endtopmatter{\lx@ppt@subjclass@infer\global\let\lx@ppt@subjclass@infer\relax}");
+\def\endtopmatter{\lx@ppt@subjclass@infer\global\let\lx@ppt@subjclass@infer\relax
+  \lx@ppt@stored\thesubjclass@{\lx@add@classification}\lx@ppt@stored\thekeywords@{\lx@add@keywords}%
+  \lx@ppt@stored\thethanks@{\lx@add@pubnote[role=thanks,name={}]}}
+\def\lx@ppt@stored#1#2{\ifx#1\undefined\else\ifx#1\empty@\else#2{#1}\fi\fi}");
+  // (`\lx@ppt@stored`: what a document's own copy of `\subjclass` or `\keywords` stored for :520-523, math0312500)
   // `\subjclass\nofrills …` (:411 `\nofrillscheck`, :80-83): the prefix is `\frills@`'s, which `\nofrills` eats, and the
   // author writes their own (0804.1078's `{{\rm 2000}{\it Mathematics Subject Classification}.\usualspace}`, 1107.2266's
   // `{\it Mathematics Subject Classification \rm(2000).}`): no scheme or name, which said "1991" above the author's
@@ -303,8 +322,7 @@ LoadDefinitions!({
   // `\add@missing` is defined, and otherwise keeps its older `\runaway@{proclaim}` version, a macro gone since amsppt
   // 2.0): the environment-end tracker `\add@missing`/`\envir@end` (amsppt.sty:107-111; `\envir@end` a sentinel for
   // :125-126's `\enddocument␣`, a name with a space), the address count (:330-331), `\ifmonograph@` (:441) and
-  // `\thetranslator@` (:506). The binding's environments close themselves, so `\envir@end` stays the sentinel and no
-  // `\add@missing` fires. Undefined, they were 4 errors in every
+  // `\thetranslator@` (:506). Undefined, they were 4 errors in every
   // `\input amsppt1` paper (alg-geom9505028, alg-geom9606011, 2310.08131, q-alg9505010, q-alg9507011; Perl the same).
   RawTeX!(r"\def\add@missing#1{\expandafter\ifx\envir@end#1\Err@{You seem to have a missing or misspelled
 \expandafter\string\envir@end ...}\envir@end\fi}%
@@ -345,7 +363,19 @@ LoadDefinitions!({
   Let!("\\botcaption", "\\topcaption");
 
   // Section structure — Perl amsppt.sty.ltxml:94-140. A head opens its unit and leaves it open, as amsppt.sty's heads
-  // only set a title (:573-617): the next head at its level or above, or the document's end, closes it (autoClose).
+  // only set a title (:573-617): the next head at its level or above, or the document's end, closes it (autoClose). A
+  // block or list left open ends there with TeX's one error (`\add@missing`; the document's end, :1091-1097).
+  RawTeX!(r"\def\lx@amsppt@close@blocks{\add@missing\endroster \add@missing\enddefinition
+  \add@missing\enddemo \add@missing\endexample \add@missing\endproclaim}");
+  if !is_package {
+    Let!("\\lx@amsppt@enddocument", "\\enddocument");
+    RawTeX!(r"\def\lx@amsppt@close@all{\add@missing\endroster \add@missing\endproclaim \add@missing\enddefinition
+  \add@missing\enddemo \add@missing\endremark \add@missing\endexample}");
+    // (a closure: `\end{document}`, plain's `\end` here, runs no check: math0309287)
+    DefMacro!("\\enddocument", sub[_args] {
+      Ok(Tokens!(T_CS!("\\lx@amsppt@close@all"), T_CS!("\\lx@amsppt@enddocument")))
+    });
+  }
   NewCounter!("chapter", "document", idprefix => "C", nested => vec!["section"]);
   NewCounter!("section", "chapter", idprefix => "S", nested => vec!["subsection"]);
   NewCounter!("subsection", "section", idprefix => "SS", nested => vec!["subsubsection"]);
@@ -355,19 +385,22 @@ LoadDefinitions!({
   Tag!("ltx:subsection", auto_close => true);
   Tag!("ltx:subsubsection", auto_close => true);
 
-  DefConstructor!("\\specialhead Until:\\endspecialhead",
+  DefMacro!("\\specialhead", "\\lx@amsppt@close@blocks\\lx@amsppt@specialhead");
+  DefConstructor!("\\lx@amsppt@specialhead Until:\\endspecialhead",
     "<ltx:chapter inlist='toc' xml:id='#id'>#tags<ltx:title>#1</ltx:title>",
     bounded => true,
     properties => sub[_args] { RefStepID!("chapter") });
   Let!("\\endspecialhead", "\\relax");
-  DefConstructor!("\\head Until:\\endhead",
+  DefMacro!("\\head", "\\lx@amsppt@close@blocks\\lx@amsppt@head");
+  DefConstructor!("\\lx@amsppt@head Until:\\endhead",
     "<ltx:section inlist='toc' xml:id='#id'>#tags<ltx:title>#1</ltx:title>",
     bounded => true,
     properties => sub[_args] { RefStepID!("section") });
   Let!("\\endhead", "\\relax");
   DefMacro!("\\heading Until:\\endheading", "\\head#1\\endhead");
   Let!("\\endheading", "\\relax");
-  DefConstructor!("\\subhead Until:\\endsubhead",
+  DefMacro!("\\subhead", "\\lx@amsppt@close@blocks\\lx@amsppt@subhead");
+  DefConstructor!("\\lx@amsppt@subhead Until:\\endsubhead",
     "<ltx:subsection inlist='toc' xml:id='#id'>#tags<ltx:title>#1</ltx:title>",
     bounded => true,
     properties => sub[_args] { RefStepID!("subsection") });
@@ -390,53 +423,55 @@ LoadDefinitions!({
   }, locked => true);
   DefMacro!("\\subheading@{}{}", "\\subhead#1#2\\endsubhead");
 
-  DefConstructor!("\\subsubhead Until:\\endsubsubhead",
+  DefMacro!("\\subsubhead", "\\lx@amsppt@close@blocks\\lx@amsppt@subsubhead");
+  DefConstructor!("\\lx@amsppt@subsubhead Until:\\endsubsubhead",
     "<ltx:subsubsection inlist='toc' xml:id='#id'>#tags<ltx:title>#1</ltx:title>",
     bounded => true,
     properties => sub[_args] { RefStepID!("subsubsection") });
   Let!("\\endsubsubhead", "\\relax");
 
-  // Theorem-like blocks — Perl amsppt.sty.ltxml:157-235: the body digests in the surrounding mode (`DigestUntil`), each
-  // block numbered by the one `theorem` counter for its id (`Thmx1`, …), math9201249. The title is the argument, as
-  // amsppt.sty:623-688 prints it; Perl prefixes `\definitionname` etc., which amsppt.sty never prints (KNOWN_PERL_ERRORS
-  // #1269).
+  // Theorem-like blocks (amsppt.sty:618-690; Perl amsppt.sty.ltxml:157-235). The close rides on the block's stack entry,
+  // so whatever pops the entry closes it: an own name (math9802092, math-ph9811002, 1403.0435), an end command redefined
+  // over `\revert@envir` (math-ph0206031, 0902.2281, 0812.3258). One counter numbers all (math9201249; KPE #1269, #1558).
   NewCounter!("theorem", "document", idprefix => "Thm");
-  DefConstructor!("\\proclaim Undigested DigestUntil:\\endproclaim",
-    "<ltx:theorem class='ltx_theorem_proclaim' xml:id='#id'>#tags<ltx:title>#1</ltx:title>#2",
-    after_construct => sub[doc,_a] { doc.maybe_close_element("ltx:theorem")?; },
+  DefConstructor!("\\lx@amsppt@theorem{}{}",
+    "<ltx:theorem class='ltx_theorem_#1' xml:id='#id'>#tags<ltx:title>#2</ltx:title>",
     properties => sub[_args] { RefStepID!("theorem") });
-  Let!("\\endproclaim", "\\relax");
+  DefConstructor!("\\lx@amsppt@end@theorem", sub[doc, _args, _props] { doc.maybe_close_element("ltx:theorem")?; });
+  // The heading is typeset once, before the body, in a group (1403.3323 `Theorem \tba`, math0302148 `\let\{\relax Proof`),
+  // as text of the roman font: the stylesheet draws a title. `\nofrills` (:80-85) stands before it (0903.3673).
+  RawTeX!(r"\def\nofrills@@#1{\DN@{#1}\ifx\next\nofrills \let\frills@\eat@
+  \expandafter\expandafter\expandafter\next@\expandafter\eat@
+  \else \let\frills@\identity@\expandafter\next@\fi}
+\def\nofrillscheck#1{\def\nofrills@{\nofrills@@{#1}}\futurelet\next\nofrills@}
+\def\proclaimheadfont@{\bf}\def\remarkheadfont@{\it}
+\def\lx@amsppt@stack#1#2{\envir@stack#1\revert@\expandafter{\the\revert@#2}}
+\def\lx@amsppt@kinds{\def\lx@amsppt@remark@kind{remark}\def\lx@amsppt@definition@kind{definition}}
+\lx@amsppt@kinds
+\def\lx@amsppt@block#1#2{\par
+  \lx@amsppt@theorem{#1}{{\lx@amsppt@rm\ignorespaces#2\unskip}}\lx@amsppt@kinds\ignorespaces}
+\def\proclaim{\add@missing\endroster \add@missing\enddefinition \add@missing\endproclaim
+  \lx@amsppt@stack\endproclaim{\par\lx@amsppt@end@theorem}\nofrillscheck{\lx@amsppt@block{proclaim}}}
+\def\endproclaim{\revert@envir\endproclaim \par\rm}
+\def\remark{\add@missing\endroster \add@missing\endproclaim
+  \lx@amsppt@stack\endremark{\par\lx@amsppt@end@theorem}\nofrillscheck{\lx@amsppt@block\lx@amsppt@remark@kind}}
+\def\endremark{\par\revert@envir\endremark}
+\def\definition{\add@missing\endproclaim \add@missing\endroster \add@missing\enddefinition
+  \lx@amsppt@stack\enddefinition{\par\lx@amsppt@end@theorem}\nofrillscheck{\lx@amsppt@block\lx@amsppt@definition@kind}}
+\def\enddefinition{\revert@envir\enddefinition \par}
+\def\demo{\DN@{\def\lx@amsppt@remark@kind{demonstration}%
+  \ifx\next\nofrills \DN@####1####2{\remark####1{####2}\envir@stack\enddemo \ignorespaces}%
+  \else \DN@####1{\remark{####1}\envir@stack\enddemo \ignorespaces}\fi \next@}\FN@\next@}
+\def\enddemo{\par\revert@envir\enddemo \endremark}
+\def\example{\DN@{\def\lx@amsppt@definition@kind{example}%
+  \ifx\next\nofrills \DN@####1####2{\definition####1{####2}\envir@stack\endexample \ignorespaces}%
+  \else \DN@####1{\definition{####1}\envir@stack\endexample \ignorespaces}\fi \next@}\FN@\next@}
+\def\endexample{\revert@envir\endexample \enddefinition}
+");
 
-  DefConstructor!("\\definition Undigested DigestUntil:\\enddefinition",
-    "<ltx:theorem class='ltx_theorem_definition' xml:id='#id'>#tags<ltx:title>#1</ltx:title>#2",
-    after_construct => sub[doc,_a] { doc.maybe_close_element("ltx:theorem")?; },
-    properties => sub[_args] { RefStepID!("theorem") });
-  Let!("\\enddefinition", "\\relax");
-
-  DefConstructor!("\\remark Undigested DigestUntil:\\endremark",
-    "<ltx:theorem class='ltx_theorem_remark' xml:id='#id'>#tags<ltx:title>#1</ltx:title>#2",
-    after_construct => sub[doc,_a] { doc.maybe_close_element("ltx:theorem")?; },
-    properties => sub[_args] { RefStepID!("theorem") });
-  Let!("\\endremark", "\\relax");
-
-  DefConstructor!("\\example Undigested DigestUntil:\\endexample",
-    "<ltx:theorem class='ltx_theorem_example' xml:id='#id'>#tags<ltx:title>#1</ltx:title>#2",
-    after_construct => sub[doc,_a] { doc.maybe_close_element("ltx:theorem")?; },
-    properties => sub[_args] { RefStepID!("theorem") });
-  Let!("\\endexample", "\\relax");
-
-  DefConstructor!("\\demo Undigested DigestUntil:\\enddemo",
-    "<ltx:theorem class='ltx_theorem_demonstration' xml:id='#id'>#tags<ltx:title>#1</ltx:title>#2",
-    after_construct => sub[doc,_a] { doc.maybe_close_element("ltx:theorem")?; },
-    properties => sub[_args] { RefStepID!("theorem") });
-  Let!("\\enddemo", "\\relax");
-
-  // Lists — Perl amsppt.sty.ltxml L245-259. Faithful Perl port replaces
-  // the prior thin `\begin{enumerate}` wrapper, which left a mode-switch
-  // frame on the stack at `\endroster` time and cascaded `\endgroup`
-  // errors at every subsequent `\endref`/`\end` (math0104021 +
-  // ~similar AmS-TeX papers using \roster). DigestUntil reads the body
-  // in one shot, bounded=>true keeps the entire frame self-contained.
+  // Lists (amsppt.sty:699-751; math0104021, alg-geom9502009): `\roster` opens no group, and its stack entry closes the
+  // list at any group depth (an item's `{\it` left open: alg-geom9511013, math0511546, math9901010; `\roster {\item`:
+  // math0309287). The outer `\item` is plain's after an unbraced inner roster (:744).
   NewCounter!("roster", "document", idprefix => "I");
   NewCounter!("rosteritem", "roster", idprefix => "i");
   // An item closes the one before it, as latex_constructs' Tag has it (latex_constructs.pool.ltxml:1284), which plain
@@ -444,10 +479,41 @@ LoadDefinitions!({
   // math0006111, gr-qc9610061, math9809193).
   Tag!("ltx:item", auto_close => true, auto_open => true);
   DefMacro!("\\therosteritem{}", "\\rom{(#1)}");
-  // amsppt.sty:704-736: `\item[n]` sets the count, `\item"label"` prints `{\rm label}`, a bare `\item` steps the
-  // count; the label is the item's tag (amsppt's `\itembox@`).
-  RawTeX!(r###"\newcount\rostercount@
-\def\roster@item{\FN@\rosteritem@}
+  // The `\@roster@ID` an outer roster's items number by comes back at the inner one's end (math9506206).
+  DefConstructor!("\\lx@amsppt@roster", "<ltx:enumerate xml:id='#id'>",
+    before_digest => {
+      leave_horizontal()?;
+      let_i(&T_CS!("\\lx@amsppt@outer@roster@ID"), &T_CS!("\\@roster@ID"), Some(Scope::Local));
+      let items = lookup_number("\\c@UNrosteritem").unwrap_or_default().value_of();
+      assign_value("amsppt@roster@outer@items", Stored::Int(items), Some(Scope::Local));
+    },
+    properties => sub[_args] { RefStepID!("roster") });
+  DefConstructor!("\\lx@amsppt@end@roster",
+    sub[doc, _args, _props] { doc.maybe_close_element("ltx:enumerate")?; },
+    before_digest => {
+      leave_horizontal()?;
+      let_i(&T_CS!("\\@roster@ID"), &T_CS!("\\lx@amsppt@outer@roster@ID"), Some(Scope::Global));
+      let items = lookup_int("amsppt@roster@outer@items");
+      assign_register("\\c@UNrosteritem", RegisterValue::Number(Number::new(items)), Some(Scope::Global), vec![])?;
+    });
+  DefConstructor!("\\lx@amsppt@roster@item{}",
+    "<ltx:item xml:id='#id'>?#1(<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>)",
+    bounded => true, // (amsppt's `\itembox@` is an `\hbox`: a label's `\bf` ends with it, math9901010)
+    properties => sub[_args] { RefStepID!("rosteritem") });
+  // :704-736: `\item[n]` sets the count, `\item"label"` prints `{\rm label}`, a bare `\item` steps the count; the label
+  // is the item's tag (amsppt's `\itembox@`). A `\runinitem` right after `\roster` is its first item (:705-718).
+  DefMacro!("\\lx@amsppt@roster@start", sub[_args] {
+    Ok(match read_token()? {
+      Some(t) if t == T_CS!("\\runinitem") => Tokens!(T_CS!("\\item")),
+      Some(t) => Tokens!(t),
+      None => Tokens!(),
+    })
+  });
+  RawTeX!(r###"\newcount\rostercount@ \newdimen\rosteritemwd \rosteritemwd16pt
+\let\plainitem@\item
+\def\roster{\lx@amsppt@stack\endroster\lx@amsppt@end@roster \rostercount@\z@ \def\item{\FN@\rosteritem@}%
+  \lx@amsppt@roster \lx@amsppt@roster@start}
+\def\endroster{\revert@envir\endroster \global\rosteritemwd16\p@ \let\item\plainitem@}
 \def\rosteritem@{\DNii@[##1]{\rostercount@##1\relax\lx@amsppt@roster@item{\therosteritem{\number\rostercount@}}}%
  \def\nextiii@"##1"{\lx@amsppt@roster@item{\rm##1}}%
  \def\nextiv@{\advance\rostercount@\@ne\lx@amsppt@roster@item{\therosteritem{\number\rostercount@}}}%
@@ -455,57 +521,6 @@ LoadDefinitions!({
   // amsppt.sty:733-735 `\itembox@`, which the items above stand in for and a macro file extends (label.def's
   // `\toks@\expandafter{\itembox@}`: math0606311, math0102077, 1907.04792, 1007.3028); these items do not call it.
   RawTeX!(r"\def\itembox@{\llap{\hbox to\rosteritemwd{\hss\kern\z@\therosteritem@}\enspace}\ignorespaces}");
-  // The digested body is `#1` (Perl's `#body` is never set for DigestUntil: KPE, every item lost; alg-geom9502009).
-  // The roster's id is stepped at `\roster`, before its items read it, and held for the properties after the body; a
-  // braced nested roster gives the outer's item ids back at its end (math9506206). Unbraced, amsppt.sty:744 makes the
-  // outer `\item` plain's (amsppt_unbraced_nested_roster_outer_item_red).
-  DefConstructor!("\\roster DigestUntil:\\endroster",
-    "<ltx:enumerate xml:id='#id'>#1</ltx:enumerate>",
-    bounded => true,
-    properties => sub[_args] {
-      match lookup_value("amsppt@roster@id") {
-        Some(id) => Ok(stored_map!("id" => id)),
-        None => RefStepID!("roster"), // a body that closed the roster's group early (math0309287's `{\item`)
-      }
-    },
-    after_digest => sub[_whatsit] {
-      if let Some(Stored::Int(items)) = lookup_value("amsppt@roster@outer@items") {
-        let_i(&T_CS!("\\@roster@ID"), &T_CS!("\\lx@amsppt@outer@roster@ID"), Some(Scope::Global));
-        assign_register("\\c@UNrosteritem", RegisterValue::Number(Number::new(items)), Some(Scope::Global), vec![])?;
-      }
-    },
-    before_digest => {
-      if lookup_value("amsppt@roster@id").is_some() {
-        let_i(&T_CS!("\\lx@amsppt@outer@roster@ID"), &T_CS!("\\@roster@ID"), Some(Scope::Local));
-        let items = lookup_number("\\c@UNrosteritem").unwrap_or_default().value_of();
-        assign_value("amsppt@roster@outer@items", Stored::Int(items), Some(Scope::Local));
-      }
-      if let Some(id) = RefStepID!("roster")?.get("id") {
-        assign_value("amsppt@roster@id", id.clone(), Some(Scope::Local));
-      }
-      assign_register("\\rostercount@", RegisterValue::Number(Number::new(0)), Some(Scope::Local), vec![])?;
-      let_i(&T_CS!("\\item"), &T_CS!("\\roster@item"), Some(Scope::Local));
-      // amsppt.sty:705-718: a `\runinitem` right after `\roster` is its first item (run in); elsewhere it is undefined.
-      match read_token()? {
-        Some(t) if t == T_CS!("\\runinitem") => unread_one(T_CS!("\\roster@item")),
-        Some(t) => unread_one(t),
-        None => {},
-      } });
-  DefConstructor!("\\lx@amsppt@roster@item{}",
-    "<ltx:item xml:id='#id'>?#1(<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>)",
-    properties => sub[_args] { RefStepID!("rosteritem") });
-  // amsppt.sty:738-751 `\endroster` opens and closes no group, so it ends the roster at any group depth: met inside a group
-  // its body opened (an item's `{\it` never closed, alg-geom9511013, math0511546, math9901010; `\roster {\item`,
-  // math0309287), that group is closed with a Warning (`until_terminal_inside_group`) and the roster ends there. With no
-  // roster open it is amsppt.sty:120-122 `\revert@envir`'s "AmS-TeX error: Extra \endroster", the text kept.
-  DefPrimitive!("\\endroster", {
-    if !until_terminal_inside_group(&T_CS!("\\endroster"))?
-      && lookup_token("lx@until@terminal") != Some(T_CS!("\\endroster"))
-      && lookup_value("amsppt@roster@id").is_none()
-    {
-      Error!("unexpected", "\\endroster", "AmS-TeX error: Extra \\endroster.");
-    }
-  });
 
   // Perl amsppt.sty.ltxml L261-263: \block — simple block-quote container.
   // Previously unported. DigestUntil parameter type landed in 27cc66b60
@@ -663,10 +678,11 @@ LoadDefinitions!({
     "\\ifx.\\thedocument@id.\\thedocument@id.bib\\else bib\\fi");
 
   // Perl L340-348: \@auto@Refs / \Refs / \endRefs.
-  DefMacro!("\\@auto@Refs", "\\Refs");
-  DefMacro!("\\Refs", "\\@Refs\\def\\@auto@Refs{}");
+  DefMacro!("\\@auto@Refs", "\\lx@amsppt@Refs");
+  DefMacro!("\\lx@amsppt@Refs", "\\@Refs\\def\\@auto@Refs{}");
+  DefMacro!("\\Refs", "\\add@missing\\endroster\\add@missing\\endproclaim\\lx@amsppt@Refs");
   // (amsppt.sty:874: its `\par` closes a reference left open, `\add@missing\endref` there)
-  DefMacro!("\\endRefs", "\\add@missing\\endref\\def\\@auto@Refs{\\Refs}\\end@Refs");
+  DefMacro!("\\endRefs", "\\add@missing\\endref\\def\\@auto@Refs{\\lx@amsppt@Refs}\\end@Refs");
   // The bibliography is back matter, at the place of amsppt's top unit (`\specialhead`'s chapter): amsppt.sty:862-869 sets
   // `\Refs` as a head, so it closes the open heads (as LaTeX's, latex_constructs.pool.ltxml:3935-3946) instead of
   // nesting in the last one, and a heading unit before it heads it (`absorb_bibliography_heading`; math0304264).
@@ -1330,9 +1346,11 @@ LoadDefinitions!({
   DefRegister!("\\headlinespace"       => Dimension::new(0));
   DefRegister!("\\dropfoliodepth"      => Dimension::new(0));
   def_macro_noop("\\widestnumber Token {}")?;
-  def_macro_noop("\\nofrillscheck{}")?;
   def_macro_noop("\\toc Until:\\endtoc")?;
   Let!("\\endtoc", "\\relax");
+  // amsppt.sty:456-487: `\toc@` sets the contents in a box, dropped here as `\toc` is; the box's group holds what the
+  // contents redefine (label.def's `\contents` makes `\section` a contents line: 1306.2002).
+  RawTeX!(r"\def\toc@#1{\setbox\z@\vbox\bgroup\def\endtoc{\par\egroup}}");
   // amsppt.sty:553-557, :561, :572, :594, :607, the heads' internals that documents' own heads and macro files use
   // (math-ph0206031's `\subhead`, label.def's `\make@toc`: 1306.2002, 0712.2290); the binding's heads do not read them.
   RawTeX!(r"\def\headfont@{\smc}\def\specialheadfont@{\bf}\def\subheadfont@{\bf}\def\subsubheadfont@{\it}

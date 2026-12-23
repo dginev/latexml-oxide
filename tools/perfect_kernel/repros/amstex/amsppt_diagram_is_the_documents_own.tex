@@ -1,0 +1,17 @@
+% witness: math0312174 (`\def\diagram{Definition 2.1 }`, a heading's own macro); found by review
+% shape of: math0312174 1106.5517
+% oracle:  pdftex (amstex) this file: 0 errors; "Definition 2.1. Body.", "See Definition 2.1 here."
+% engines: rust MAIN1477 1 E, heading `\diagram`, "missing diagram"; PROCLAIMr0 3 E and an empty heading
+% expect:  the pool's `\diagram` gives way to the document's own
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<title>Definition 2.1</title>`
+% row:     has `See Definition 2.1 here.`
+% row:     lacks `missing diagram`
+\input amstex
+\documentstyle{amsppt}
+\def\diagram{Definition 2.1 }
+\document
+\proclaim{\diagram} Body.\endproclaim
+See \diagram here.
+\enddocument

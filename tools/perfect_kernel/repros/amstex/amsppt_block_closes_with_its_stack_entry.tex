@@ -1,0 +1,24 @@
+% witness: math-ph0206031 (`\def\endremark{\par\revert@envir\endremark\bigskip}`)
+% shape of: math-ph0206031 0902.2281 (label.def's `\endproof` calls `\revert@envir\endproof\enddemo`)
+% oracle:  pdftex (amstex) this file: 0 errors: "Remark 1. One." "After one." "Remark 2. Two." "After two.", each its own paragraph
+% engines: rust MAIN1477 2 E ("AmS-TeX error: Extra \endremark"), the text after and the next remark inside the first
+% expect:  the theorem closes where the stack entry is popped (`\revert@envir`, amsppt.sty:120), not only in our `\endremark`
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     count 2 `<theorem class="ltx_theorem_remark"`
+% row:     has `</theorem> <para xml:id="p1"> <p>After one.</p>`
+% row:     has `</theorem> <para xml:id="p2"> <p>After two.</p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\endremark{\par\revert@envir\endremark\bigskip}
+\catcode`\@=\active
+\document
+\remark{Remark 1} One.
+\endremark
+After one.
+
+\remark{Remark 2} Two.
+\endremark
+After two.
+\enddocument

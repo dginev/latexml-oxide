@@ -1,0 +1,18 @@
+% witness: neighbour of PROCLAIM (no sampled paper leaves a pair open: 0 of 109 have the error in amstex)
+% oracle:  pdftex (amstex) this file: 1 error, "You seem to have a missing or misspelled \endproclaim", at the `\head` (amsppt.sty:585-590); all text kept
+% engines: rust MAIN1477 0 E, structure right, the error missing
+% expect:  one error, not two: the head empties the stack, the next `\proclaim` finds it clean; the second theorem in the section
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 1
+% row:     has `<title>Next head</title>`
+% row:     has `<p>Second.</p> </para> </theorem> <para xml:id="C0.Sx1.p2"> <p>After two.</p>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\proclaim{Theorem 1} First, never closed.
+
+\head Next head\endhead
+Text under it.
+\proclaim{Theorem 2} Second.\endproclaim
+After two.
+\enddocument
