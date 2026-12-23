@@ -1,0 +1,27 @@
+% A size switch after a length, in every kind of argument that holds one: TeX executes it after the length (latex.ltx \@setfontsize:
+% `\ifx\protect\@typeset@protect\let\@currsize#1\fi`). The length ended inside that `\ifx`; we expanded on to its `\fi`, `\tiny` in the `\let` too, for ever.
+% witness: 2310.11324 (`p{0.8cm\tiny}` under a style whose `\tiny` is `\@setsize\tiny…`)
+% oracle:  pdflatex 0 errors; "a b c d e f 28.45274pt g h i"
+% engines: rust 0.8.0: 0 errors; rust MAIN1482: 1 fatal (Fatal:Timeout:PushbackLimit); Perl 0.8.8: 0 errors
+% expect:  0 errors; a warning for each command whose argument holds more than the length
+% status:  RED (MAIN1482) -> GREEN (IFTAIL)
+% row:     errors 0
+% row:     warnings 6
+% row:     has `28.45274pt`
+% row:     has `<text fontsize="60%">e</text>`
+% row:     has `<text fontsize="60%">c</text>`
+\documentclass{article}
+\usepackage{array,longtable}
+\makeatletter\def\tiny{\@setsize\tiny{7pt}\vipt\@vipt}\makeatother
+\newlength\y
+\begin{document}
+\begin{tabular}{p{2cm\tiny}m{2cm\tiny}}a&b\end{tabular}
+\begin{longtable}{p{2cm\tiny}}c\end{longtable}
+\parbox{2cm\tiny}{d}
+\begin{minipage}{2cm\tiny}e\end{minipage}
+\rule{1cm\tiny}{1pt}
+\makebox[1cm\tiny]{f}
+{\setlength\y{1cm\tiny}\the\y}
+g\hspace{1cm\tiny}h
+\raisebox{1pt\tiny}{i}
+\end{document}

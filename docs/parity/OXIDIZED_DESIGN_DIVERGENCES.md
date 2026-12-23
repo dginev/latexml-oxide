@@ -5160,7 +5160,7 @@ verbatim_footnotes_is_package_scoped}` and
 `perfect_kernel_batch54::nicematrix_shortvrb_verbatim_footnotes`.
 **Upstream**: not filed.
 
-### 193. A conditional left open by a re-parsed numeric argument is closed by expansion (Perl leaks the if-frame)
+### 193. A conditional left open by a re-parsed numeric argument is opened again in front of the argument's rest (Perl drops the rest)
 
 **Perl behavior**: `Parameters.pm:78 reparseArgument` reads a `{Dimension}` /
 `{Glue}` / `{Number}` argument in an isolated mouth; when the numeric scan stops
@@ -5169,16 +5169,19 @@ returns without `skip1Space`), `readingFromMouth` (`Gullet.pm:131-146`) discards
 the leftovers unexpanded, so the `\ifx` frame stays on `if_stack`. The witness
 `\parbox[t]{0pt}{s\hspace{\ifx\a\b\Lreg\else\a\U\fi}e}` then reports
 `Extra \else` and, at `\end{document}`, "open conditionals".
-**Rust behavior**: `Parameters::reparse_argument` records the if-depth before the
-isolated mouth and, after the read, expands the remaining tokens of that mouth via
-`read_x_token` until the depth is back — exactly what TeX's `get_x_token` after
-`scan_dimen` does with the trailing `\fi` (tex.web §448/§461). A genuinely
-unbalanced argument (`\hspace{\iftrue 3pt}`) warns `expected:\fi` and drops the
-orphan frames instead of leaking them.
+**Rust behavior**: `read_braced` (parameter.rs) records the if-depth before the
+isolated mouth and, after the read, closes what is still open; the tail opens it again
+(`\iftrue`, `\iffalse\else` in an `\else` part, `\ifcase0 ` in an `\ifcase`; then the rest as
+written), for TeX reads that rest after the command with the conditional still open: a macro
+there may take the `\fi` as its argument's end, or the `\fi` may stand after the argument.
+A rest of spaces and `\relax` up to its `\fi` goes back with the conditional closed.
+Expanding on to the `\fi` ran for ever on a branch that is not only expandable:
+`p{0.8cm\tiny}`, whose `\tiny` is `\ifx…\let\@currsize\tiny\fi` (2310.11324). One that nothing closes (`\hspace{\iftrue 3pt}`) is reported at `\end{document}`,
+as in pdflatex and Perl.
 **Why**: kernel-quality; pdflatex converts the witness with 0 errors and a single
 `\parbox`. The common path (no lingering conditional) is untouched.
 **Witnesses**: typog-example (`tools/perfect_kernel/repros/expansion-primitives/parbox_dimen_conditional_double.tex`).
-**Guard**: `cluster_package_guards::dimension_conditional_in_parbox_does_not_leak_or_duplicate`.
+**Guard**: `cluster_package_guards::dimension_conditional_in_parbox_does_not_leak_or_duplicate`; repros/expansion-primitives/`length_followed_by_a_size_switch`, `length_followed_by_a_macro_that_names_itself`, `length_inside_a_conditional_leaves_its_branch`, `length_before_macros_that_use_its_conditional`, `length_whose_conditional_closes_after_the_argument`.
 **Upstream**: not filed.
 
 ### 195. `\endgroup` against an open math frame inserts the missing `$` (Perl leaves the frame open)
@@ -8191,9 +8194,8 @@ Repro graphics-tikz/picture_line_outside_picture.
 left (Gullet.pm:131-135; KNOWN_PERL_ERRORS #275). TeX never sees those braces — latex.ltx passes the
 argument to `\setlength#1#2{#1 #2\relax}` (:10253) or `\global\csname c@#1\endcsname#2\relax`
 (:10115-10122) — so the rest is read next. `parameter.rs` `read_braced` returns the tail (tokens a
-look-ahead put back, the rest of the argument, and what a conditional cut by the scan still holds —
-it is expanded to its `\fi` there, #193, one expansion at a time so nothing after the `\fi` is
-expanded early: `\setlength{\xd}{\ifx\a\b 1pt\else 3\U\fi\the\xd}` typesets the new value, as
+look-ahead put back, the rest of the argument, and what a conditional cut by the scan still holds,
+unexpanded, #193: `\setlength{\xd}{\ifx\a\b 1pt\else 3\U\fi\the\xd}` typesets the new value, as
 pdflatex, whose dimen scan stops at `3\U`, §455), and `ArgumentTails` holds it until the command's whole
 argument list is read, then puts it back in the input: TeX grabs a macro's arguments before
 scanning any of them (`\@rule[#1]#2#3`, latex.ltx:16360-16366). The tail is read right after the

@@ -1265,46 +1265,24 @@ pub fn read_braced<R>(tokens: Tokens, read: impl FnOnce() -> Result<R>) -> Resul
       let _braced = BracedRead::enter();
       read()?
     };
-    // A conditional opened inside the argument and cut by the scan
-    // (`\hspace{\ifx\a\b\Lreg\else\a\U\fi}`, read_dimension stops at `\U`)
-    // is expanded to its `\fi` HERE, as TeX's `get_x_token` after `scan_dimen`
-    // (tex.web §448/§461) meets it next — the conditional must not outlive the
-    // argument's mouth (OXIDIZED_DESIGN #193; witness typog-example,
-    // `parbox_dimen_conditional_double.tex`). What the taken branch still
-    // holds heads the tail. One expansion at a time, stopping as the frame
-    // closes: what follows the `\fi` is expanded where TeX expands it, after
-    // the command (`\setlength\x{\ifx…\U\fi\the\x}` reads `\x`'s new value).
-    let mut tail = Vec::new();
-    while crate::definition::conditional::if_stack_depth() > init_if_depth {
-      match gullet::read_token()? {
-        Some(token) => {
-          if !gullet::expand_once_partial(token)? {
-            tail.push(token);
-          }
-        },
-        None => {
-          if crate::definition::conditional::if_stack_depth() > init_if_depth {
-            // A genuinely unbalanced argument (`\hspace{\iftrue 3pt}`):
-            // pdflatex reports "\iftrue … was incomplete", Perl warns at
-            // `\end{document}`; say so here, then drop the orphaned frames so
-            // they cannot leak outward.
-            Warn!(
-              "expected",
-              "\\fi",
-              "Missing \\fi: conditional opened inside an argument fell off its end"
-            );
-            while crate::definition::conditional::if_stack_depth() > init_if_depth {
-              pop_if_frame();
-            }
-          }
-          break;
-        },
+    // A conditional opened inside the argument and cut by the scan (`\hspace{\ifx\a\b\Lreg\else\a\U\fi}`, whose dimension
+    // ends at `\U`) must not outlive the argument's mouth (OXIDIZED_DESIGN #193; typog-example): the tail opens it again,
+    // unexpanded, for TeX reads it after the command; expanded here, a `\let\x\tiny` in it ran on (2310.11324).
+    let open = crate::definition::conditional::if_stack_depth().saturating_sub(init_if_depth);
+    if open > 0 {
+      let mut rest = gullet::take_rest_of_mouth();
+      strip_scanned_error_stubs(&mut rest);
+      let kept = crate::definition::conditional::taken_parts(&rest, open);
+      let mut reopened = crate::definition::conditional::close_to_reopen(open);
+      match kept {
+        Some(kept) if kept.iter().all(is_inert_tail_token) => reopened = kept,
+        // (its `\fi` may stand after the argument, or nowhere: then `\end{document}` reports it)
+        _ => reopened.extend(rest),
       }
+      gullet::unread_vec(reopened);
     }
-    if tail.is_empty() {
-      gullet::skip_spaces()?;
-    }
-    tail.extend(gullet::take_rest_of_mouth());
+    gullet::skip_spaces()?;
+    let mut tail = gullet::take_rest_of_mouth();
     strip_scanned_error_stubs(&mut tail);
     Ok((value, tail))
   })
@@ -1469,7 +1447,7 @@ pub const IN_EVERY_CELL: &str = "TeX typesets it in every cell of the column";
 /// with the warning `ArgumentTails` gives when it holds more than spaces and
 /// `\relax`.
 pub fn drop_argument_tail(cs: &Token, tail: Vec<Token>, why: &str) {
-  if let Some(first) = tail.iter().find(|token| !is_inert_tail_token(token)) {
+  if let Some(first) = first_active_tail_token(&tail) {
     Warn!(
       "unexpected",
       first.stringify(),
@@ -1542,7 +1520,7 @@ impl ArgumentTails {
       drop_argument_tail(&defn.get_cs(), tail, why);
       return;
     }
-    if let Some(first) = tail.iter().find(|token| !is_inert_tail_token(token)) {
+    if let Some(first) = first_active_tail_token(&tail) {
       Warn!(
         "unexpected",
         first.stringify(),
@@ -1582,6 +1560,16 @@ fn strip_scanned_error_stubs(tail: &mut Vec<Token>) {
     }
     tail.drain(..=first);
   }
+}
+
+/// The first token of `tail` that does something, apart from the conditionals around it: the one a warning names.
+fn first_active_tail_token(tail: &[Token]) -> Option<&Token> {
+  let mut after_ifcase = false;
+  tail.iter().find(|token| {
+    let number = std::mem::take(&mut after_ifcase);
+    after_ifcase = crate::definition::conditional::opens_ifcase(token);
+    !number && !is_inert_tail_token(token) && lookup_conditional(token).is_none()
+  })
 }
 
 /// A tail token that does nothing when read: a space or `\relax` (`\stretch{1}`
