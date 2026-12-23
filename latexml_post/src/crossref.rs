@@ -24,6 +24,11 @@ use crate::{
   scan::{title_node_text, title_text_content},
 };
 
+mod external_refs;
+pub(crate) use external_refs::is_external_ref;
+pub use external_refs::settle_copies;
+use external_refs::states_number_of;
+
 /// Perl CrossRef.pm `$normaltoctypes` (L202-206): the sectional element types
 /// used by `gentoc_context`'s UPWARD ancestor/sibling enclosure. This is NOT
 /// the normal `gen_toc` path — that filters purely by the TOC's
@@ -2151,20 +2156,22 @@ impl CrossRef {
 
       if id.is_none() {
         if let Some(label) = ref_node.get_attribute("labelref") {
-          if let Some(entry) = self.db.lookup(&label) {
-            if let Some(resolved_id) = entry.get_string("id") {
-              ref_mut.set_attribute("idref", resolved_id).ok();
-              id = Some(resolved_id.to_string());
-            }
-          }
           // A reference printing the text xr imported for another document's label (`ltx_ref_external`, sect11.rs
           // `external_ref_properties`) is not missing; where this document holds the label after all, the text and the
           // class go and the reference is filled from the target here, as LaTeX's own `.aux` redefines the `\r@<label>`
-          // xr made in the preamble.
+          // xr made in the preamble. So it is where the site holds the document xr read (`external_refs`).
           let classes = ref_node.get_attribute("class").unwrap_or_default();
-          let external = classes
-            .split_whitespace()
-            .any(|class| class == "ltx_ref_external");
+          let external = is_external_ref(ref_node);
+          let target = self.db.lookup(&label).and_then(|entry| {
+            let id = entry.get_string("id")?.to_string();
+            Some((id, entry.has_value(crate::site_db::IMPORTED)))
+          });
+          let target =
+            target.filter(|(id, imported)| !external || *imported || self.is_of_document(doc, id));
+          if let Some((resolved_id, _)) = &target {
+            ref_mut.set_attribute("idref", resolved_id).ok();
+            id = Some(resolved_id.clone());
+          }
           if id.is_none() && !external {
             self.note_missing("warn", "Target for Label", &label);
             PostDocument::add_class(&mut ref_mut, "ltx_missing_label");
@@ -2184,9 +2191,16 @@ impl CrossRef {
             } else {
               ref_mut.set_attribute("class", &kept.join(" ")).ok();
             }
-            ref_mut.remove_attribute("href").ok();
-            let children: Vec<Node> = ref_mut.get_child_nodes();
-            doc.remove_nodes(&children);
+            let imported = target.is_some_and(|(_, imported)| imported);
+            if !(imported && self.leads_out_of_the_site(doc, &ref_mut)) {
+              ref_mut.remove_attribute("href").ok();
+            }
+            if !(imported
+              && states_number_of(&self.db, &ref_mut, id.as_deref().unwrap_or_default()))
+            {
+              let children: Vec<Node> = ref_mut.get_child_nodes();
+              doc.remove_nodes(&children);
+            }
           }
         }
       }

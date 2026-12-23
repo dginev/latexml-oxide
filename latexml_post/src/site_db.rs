@@ -8,7 +8,8 @@
 //! view, where each entry keeps this document's writes apart (`object_db/layer.rs`); its own scalars win there, its
 //! list items stand at its place in the order. [`SiteDb::store`] replaces this document's rows by those writes in one
 //! transaction. So a dropped label is gone, two processes never write the same row, and no row depends on what another
-//! document stored. `site_db/view.rs` tells apart the ids two documents share.
+//! document stored. `site_db/view.rs` tells apart the ids two documents share, and gives the labels of a document this
+//! one declares (`\externaldocument`) the names they have here.
 //!
 //! Every walk through the view ends: `ObjectDB::cut_cycles` leaves no circle in it, and the only links made later,
 //! [`SiteDb::hang`]'s and those of an index's entries (`ObjectDB::set_parent`), close none. A Scan writes its own db.
@@ -19,24 +20,31 @@
 
 use std::path::Path;
 
+use latexml_core::util::pathname;
 use rusqlite::{OptionalExtension, params, types::ValueRef};
-use rustc_hash::FxHashMap as HashMap;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
+mod sources;
 mod view;
 
-use self::view::{DocumentRows, Names};
+use self::{
+  sources::Sources,
+  view::{DocumentRows, Import, Names},
+};
 use crate::{
+  external_documents::{DECLARATIONS, ExternalDocument},
   object_db::{Entry, ObjectDB, SITE_DOCUMENT, StoredValue, Value, write_value_json},
   sqlite_store::{SqliteStore, StoreKind},
 };
 
 /// Bump when the tables or the rows' encoding change. Not 1, the number of the document cache and of the render
 /// snapshot (`DBFILE_FORMAT_VERSION`): either, named by mistake, is reported as another version.
-const SITE_DB_VERSION: i32 = 1_025_003;
+const SITE_DB_VERSION: i32 = 1_025_004;
 
 const SCHEMA: &str = "
   CREATE TABLE IF NOT EXISTS documents(
-    doc TEXT PRIMARY KEY NOT NULL, seq INTEGER NOT NULL UNIQUE, rootid TEXT, source TEXT, folder TEXT);
+    doc TEXT PRIMARY KEY NOT NULL, seq INTEGER NOT NULL UNIQUE, rootid TEXT, source TEXT, folder TEXT,
+    source_folder TEXT);
   CREATE TABLE IF NOT EXISTS entries(
     doc TEXT NOT NULL, key TEXT NOT NULL, props TEXT NOT NULL, PRIMARY KEY(doc, key)) WITHOUT ROWID;
   CREATE TABLE IF NOT EXISTS rendered(
@@ -44,6 +52,9 @@ const SCHEMA: &str = "
   CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);";
 
 const SITE_ROOT: &str = "SITE_ROOT";
+
+/// On a `LABEL:` or `BIBLABEL:` entry: another document's, which this one declares (`\externaldocument`).
+pub(crate) const IMPORTED: &str = "imported";
 
 /// What [`SiteDb::load`] does with the rows this document stored before.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -87,30 +98,37 @@ pub struct Stored {
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
 pub struct Origin {
   /// The stem of its source, by which another document may name it (xr's `\externaldocument`).
-  pub source: String,
+  pub source:        String,
   /// The site's folder, its destination being relative to it, from the database's folder.
-  pub folder: Option<String>,
+  pub folder:        Option<String>,
+  /// The folder of its source, from the database's folder; `None` where the source has no place of its own (standard
+  /// input, an archive).
+  pub source_folder: Option<String>,
 }
 
 /// A site's database, open for one document.
 pub struct SiteDb {
-  store:  SqliteStore,
+  store:           SqliteStore,
   /// The site-relative destination of the document before any split, Perl's `DOCUMENT:` key.
-  doc:    String,
-  origin: Origin,
-  known:  bool,
+  doc:             String,
+  origin:          Origin,
+  known:           bool,
   /// The file held another document under this one's name.
-  taken:  bool,
+  taken:           bool,
   /// Per `LABEL:` and `BIBLABEL:` key, the other documents that define it and their ids.
-  labels: HashMap<String, Vec<(String, String)>>,
+  labels:          HashMap<String, Vec<(String, String)>>,
   /// The ids other documents hold under their own name in the last view.
-  others: HashMap<String, usize>,
+  others:          HashMap<String, usize>,
+  /// Where the documents' sources are, and this one among them.
+  sources:         (Sources, usize),
+  /// Whether this document declares itself (`\externaldocument`).
+  declares_itself: bool,
   /// Per page of another document, that document.
-  pages:  HashMap<String, String>,
+  pages:           HashMap<String, String>,
   /// This document's rows as its scan stored them.
-  scan:   HashMap<String, String>,
+  scan:            HashMap<String, String>,
   /// What was said of the file already.
-  warned: Vec<String>,
+  warned:          Vec<String>,
 }
 
 impl SiteDb {
@@ -131,6 +149,8 @@ impl SiteDb {
       taken: false,
       labels: HashMap::default(),
       others: HashMap::default(),
+      sources: (Sources::default(), 0),
+      declares_itself: false,
       pages: HashMap::default(),
       scan: HashMap::default(),
       warned: Vec::new(),
@@ -180,13 +200,23 @@ impl SiteDb {
         Vec::new()
       };
       let rows = self.decode(&mut db, rows, &document.name);
-      documents.push(DocumentRows { name: document.name, rows });
+      let origin = if place == Some(n) {
+        self.origin.clone()
+      } else {
+        document.origin.unwrap_or_default()
+      };
+      documents.push(DocumentRows {
+        name: document.name,
+        origin,
+        rows,
+      });
     }
     // (a document new to the site is its last)
     let place = place.unwrap_or_else(|| {
       documents.push(DocumentRows {
-        name: self.doc.clone(),
-        rows: Vec::new(),
+        name:   self.doc.clone(),
+        origin: self.origin.clone(),
+        rows:   Vec::new(),
       });
       documents.len() - 1
     });
@@ -194,9 +224,12 @@ impl SiteDb {
       let name = self.doc.clone();
       documents[place].rows = self.decode(&mut db, made, &name);
     }
-    let (names, others) = Names::new(&documents, place);
+    let sources = Sources::new(&documents, &self.folder());
+    let (names, others) = Names::new(&documents, place, &sources);
+    self.sources = (sources, place);
     self.others = others;
     self.labels = names.others_labels();
+    self.declares_itself = names.declares_itself();
     self.pages.clear();
     let mut own_rows = Vec::new();
     let mut rooted = false;
@@ -207,11 +240,36 @@ impl SiteDb {
       }
       names.settle(n, &mut document);
       for (key, row) in document.rows {
+        if key == DECLARATIONS {
+          continue;
+        }
         rooted |= key == SITE_ROOT;
         if let Some(page) = key.strip_prefix("DOCUMENT:") {
           self.pages.insert(page.to_string(), document.name.clone());
         }
         db.absorb_row(&key, row, n > place);
+      }
+    }
+    // What this document declares stands before the rest of the site, and yields to its own labels, which TeX reads
+    // later (`\begin{document}`): nobody's own, so no document stores it.
+    let own_labels: HashSet<&String> = (own_rows.iter())
+      .filter(|(_, row)| row.iter().any(|value| value.attr == "id"))
+      .map(|(key, _)| key)
+      .collect();
+    for Import { key, doc, id } in names.imports() {
+      if own_labels.contains(&key) {
+        continue;
+      }
+      let value = |attr: &str, value| StoredValue {
+        attr: attr.to_string(),
+        value,
+        assigned: false,
+      };
+      let mut row = vec![value(IMPORTED, Value::Bool(true))];
+      row.extend((id.as_deref()).map(|id| value("id", Value::from(id))));
+      db.absorb_row(&key, row, false);
+      if let Some(id) = id {
+        self.labels.insert(key, vec![(doc, id)]);
       }
     }
     for (key, row) in own_rows {
@@ -228,6 +286,29 @@ impl SiteDb {
     }
     db
   }
+
+  /// The folder the database is in, links followed.
+  fn folder(&self) -> String {
+    let folder = self.store.file().and_then(Path::parent);
+    folder.map_or_else(String::new, |folder| {
+      pathname::resolved(&folder.to_string_lossy())
+    })
+  }
+
+  /// The `.aux` files xr did not find, of the documents this one declares that the last view does not hold either.
+  pub fn unanswered(&self, declared: &[ExternalDocument]) -> Vec<String> {
+    let (sources, own) = &self.sources;
+    let mut missing: Vec<String> = Vec::new();
+    for ExternalDocument { file, missing: aux, .. } in declared {
+      if !aux.is_empty() && !missing.contains(aux) && sources.named(file, *own).is_none() {
+        missing.push(aux.clone());
+      }
+    }
+    missing
+  }
+
+  /// Whether the entries this document added since the last view are to be read under a prefix too.
+  pub fn declares_itself(&self) -> bool { self.declares_itself }
 
   /// Two documents of one destination within the site have one entry: said by the run that finds the other there.
   fn check_origin(&mut self, stored: &Origin) {
@@ -423,11 +504,13 @@ impl SiteDb {
       },
     };
     let rootid = self.root_id(db);
-    let (doc, Origin { source, folder }) = (self.doc.as_str(), &self.origin);
+    let doc = self.doc.as_str();
+    let Origin { source, folder, source_folder } = &self.origin;
     // (what is said of the document is its scan's: a render from an earlier one leaves it)
     let known = match stage {
       Stage::Scan => {
-        "UPDATE SET rootid = excluded.rootid, source = excluded.source, folder = excluded.folder"
+        "UPDATE SET rootid = excluded.rootid, source = excluded.source, folder = excluded.folder, \
+         source_folder = excluded.source_folder"
       },
       Stage::Render => "NOTHING",
     };
@@ -462,11 +545,11 @@ impl SiteDb {
       drop(insert);
       tx.execute(
         &format!(
-          "INSERT INTO documents(doc, seq, rootid, source, folder)
-           VALUES (?1, (SELECT coalesce(max(seq), 0) + 1 FROM documents), ?2, ?3, ?4)
+          "INSERT INTO documents(doc, seq, rootid, source, folder, source_folder)
+           VALUES (?1, (SELECT coalesce(max(seq), 0) + 1 FROM documents), ?2, ?3, ?4, ?5)
            ON CONFLICT(doc) DO {known}"
         ),
-        params![doc, rootid, source, folder],
+        params![doc, rootid, source, folder, source_folder],
       )?;
       tx.execute(
         "INSERT INTO meta(key, value) VALUES ('latexml_version', ?1)
@@ -643,7 +726,8 @@ fn read_rows(conn: &rusqlite::Connection) -> rusqlite::Result<Rows> {
   let tx = conn.unchecked_transaction()?;
   let mut found = Rows::default();
   let mut index = HashMap::default();
-  let mut documents = tx.prepare("SELECT doc, source, folder FROM documents ORDER BY seq")?;
+  let mut documents =
+    tx.prepare("SELECT doc, source, folder, source_folder FROM documents ORDER BY seq")?;
   let mut rows = documents.query([])?;
   while let Some(row) = rows.next()? {
     match row.get_ref(0)?.as_str() {
@@ -654,6 +738,7 @@ fn read_rows(conn: &rusqlite::Connection) -> rusqlite::Result<Rows> {
           origin: row.get(1).ok().map(|source| Origin {
             source,
             folder: row.get(2).ok().flatten(),
+            source_folder: row.get(3).ok().flatten(),
           }),
           scan:   Vec::new(),
           render: Vec::new(),

@@ -11,6 +11,9 @@ use std::{
 
 use regex::Regex;
 
+#[path = "site/external_documents.rs"]
+mod external_documents;
+
 /// A site's folder, and the binary run in it.
 struct Folder(tempfile::TempDir);
 

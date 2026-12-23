@@ -530,6 +530,7 @@ fn name_unscanned_root(page: &PostDocument, db: &mut ObjectDB) {
     let place = page.site_relative_destination().unwrap_or_default();
     db.register(&format!("DOCUMENT:{place}"), vec![("id", id.into())]);
   }
+  latexml_post::external_documents::note(page, db);
 }
 
 /// Everything the shared pipeline tail (MakeIndex → sweeps → page-major

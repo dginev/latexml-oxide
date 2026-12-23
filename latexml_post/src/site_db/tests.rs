@@ -14,7 +14,7 @@ fn text(s: &str) -> Value { Value::from(s) }
 
 fn open(file: &Path, doc: &str) -> SiteDb {
   let source = doc.trim_end_matches(".html").to_string();
-  SiteDb::open(file, doc, Origin { source, folder: None })
+  SiteDb::open(file, doc, Origin { source, ..Origin::default() })
 }
 
 /// Scan `doc` anew: `write` on the view of the others, stored.

@@ -123,6 +123,17 @@ run scans and renders at once: convert every document twice, and the second roun
   Warning says so. The database may not be the page or the log.
 - The first document scanned is the site's root; the others stand under it in the navigation links.
 - A label means the document's own first. One that only several others define leads to the last of them, with a Warning.
+- `\externaldocument` (xr, xr-hyper) needs no `.aux` file: with `\externaldocument[S-]{supp}` in `main.tex` and
+  `\externaldocument[M-]{main}` in `supp.tex`, the four commands above make `\ref{S-proof}` and `\cite{S-knuth}` lead into
+  `supp.html`. `{supp}` is the source `supp.tex`, not the page, named from the folder of the main `.tex` file
+  (`{../part/supp}`). The declared documents answer before the rest of the site, the last declaration first, but after the
+  document's own labels, also where LaTeX lets a declaration after `\begin{document}` win. An `.aux` file left beside the
+  sources is still read: where it holds another number than the page, the page's is printed, but a label that moved to
+  something else with the same number keeps the old word ("Equation 2" for section 2).
+- After an edit that moves labels, scan that document again (`--prescan`), then render it and those that refer to it
+  (`--noscan`). XML made in a first step must keep the source's name: `{supp}` is `supp.xml`, not `second.xml`.
+- Where a document cites an entry of a `.bib` that belongs to a document rendered after it, render it once more at the
+  end: the entries are made as their document is rendered.
 - An index lists the entries of the whole site, so a run also reports a mistake in an entry that only another document
   prints. Keep the entries of a nomenclature in the document that prints it: those of other documents can be missing.
   `\tableofcontents` lists the document's own sections.
