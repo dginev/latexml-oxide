@@ -289,8 +289,10 @@ latexml_post/src/postscript_fonts.rs:1:&mut std::io::Read::take(std::fs::File::o
 latexml_post/src/postscript_fonts.rs:1:.and_then(|path| std::fs::read_to_string(path).ok())  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
 latexml_post/src/postscript_fonts.rs:1:let bytes = std::fs::read(source).ok()?;  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
 latexml_post/src/postscript_fonts.rs:1:prolog.push_str(&pfb_to_pfa(&std::fs::read(path).ok()?)?);  # own behalf: pdftex.map and its fonts via kpathsea; a figure source judged at rows 24-26
+latexml_post/src/site_db/tests.rs:*:*  # test module (`#[cfg(test)] mod tests;` in site_db.rs), never a conversion
 latexml_post/src/sqlite_store.rs:1:Ok(kind) if !kind.is_file() => return Err("not a regular file".to_string()),  # own behalf: the render database in the destination
 latexml_post/src/sqlite_store.rs:1:if let Ok(conn) = Connection::open_with_flags(file, flags)  # own behalf: post's document cache in the destination directory (CACHE_FILE)
+latexml_post/src/sqlite_store.rs:1:if std::fs::metadata(wal).is_ok_and(|wal| wal.len() > 0) {  # own behalf: the size of the side file of a database just refused
 latexml_post/src/sqlite_store.rs:1:let mut conn = Connection::open(file)?;  # own behalf: post's document cache in the destination directory (CACHE_FILE)
 latexml_post/src/sqlite_store.rs:1:match std::fs::symlink_metadata(file).map(|meta| meta.file_type()) {  # own behalf: the render database in the destination
 latexml_post/src/sqlite_store.rs:2:if !Path::new(&wal).exists() {  # own behalf: the render database in the destination
