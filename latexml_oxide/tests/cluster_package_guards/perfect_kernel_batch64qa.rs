@@ -42,7 +42,7 @@ fn ws_procs_bodymatter_and_table_rules() {
     &xml,
     "tabular",
     &[],
-    r#"<tabular class="ltx_guessed_headers" vattach="middle" xml:id="S1.T1.2"><thead><tr xml:id="S1.T1.2.1"><td align="center" border="t" thead="column" xml:id="S1.T1.2.1.1">A</td><td align="center" border="t" class="ltx_nopad_r" thead="column" xml:id="S1.T1.2.1.2">B</td></tr></thead><tbody><tr xml:id="S1.T1.2.2"><td align="center" border="t" xml:id="S1.T1.2.2.1">1</td><td align="center" border="t" class="ltx_nopad_r" xml:id="S1.T1.2.2.2">2</td></tr><tr xml:id="S1.T1.2.3"><td align="center" border="b" xml:id="S1.T1.2.3.1">3</td><td align="center" border="b" class="ltx_nopad_r" xml:id="S1.T1.2.3.2">4</td></tr></tbody></tabular>"#,
+    r#"<tabular class="ltx_guessed_headers" vattach="middle" xml:id="S1.T1.2"><thead><tr xml:id="S1.T1.2.1"><td align="center" border="t" class="ltx_nopad_l" thead="column" xml:id="S1.T1.2.1.1">A</td><td align="center" border="t" class="ltx_nopad_r" thead="column" xml:id="S1.T1.2.1.2">B</td></tr></thead><tbody><tr xml:id="S1.T1.2.2"><td align="center" border="t" class="ltx_nopad_l" xml:id="S1.T1.2.2.1">1</td><td align="center" border="t" class="ltx_nopad_r" xml:id="S1.T1.2.2.2">2</td></tr><tr xml:id="S1.T1.2.3"><td align="center" border="b" class="ltx_nopad_l" xml:id="S1.T1.2.3.1">3</td><td align="center" border="b" class="ltx_nopad_r" xml:id="S1.T1.2.3.2">4</td></tr></tbody></tabular>"#,
   );
   assert_element(
     &xml,

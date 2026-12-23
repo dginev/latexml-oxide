@@ -3416,9 +3416,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // acts on the meaning, finding 10)
   // (W4F2, +1 each here and in tex_tables.rs: the template skip lists read colortbl's `|` tokens by their `\lx@CT@` prefix)
   // (ARYDSHLN, 16 -> 15 here and 35 -> 33 in tex_tables.rs: both template skip lists read `is_column_rule_token`)
-  ("latexml_core/src/alignment.rs", 15),
+  // (TABLEFTAT, 15 -> 14: `template_has_fill`; normalize.rs, 1 -> 0: `cell_has_intercol`)
+  ("latexml_core/src/alignment.rs", 14),
   ("latexml_core/src/alignment/cell.rs", 1),
-  ("latexml_core/src/alignment/normalize.rs", 1),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX

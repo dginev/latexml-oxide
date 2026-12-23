@@ -1,0 +1,40 @@
+% witness: 1810.00307 (4 tables), 1705.07983, 2008.13150, 2512.23546: `\resizebox{\columnwidth}{!}{\begin{tabu}{lccc}…}`
+% oracle:  pdflatex: A B E J 51, C 479, D G N 200, F H I K L 345pt: only an `X` gives a `tabu` its target (tabu.sty:981-993)
+% engines: rust before TABLEFTAT 51, 51, 478, 375pt for A-D; its round 0 345, 20, 345, 200pt (`\linewidth` always stated)
+% expect:  TeX's widths; the node's frame is around its table
+% row:     errors 0
+% row:     warnings 1
+% row:     has `A:51;`
+% row:     has `B:51;`
+% row:     lacks `C:345;`
+% row:     has `D:200;`
+% row:     has `E:51;`
+% row:     has `F:345;`
+% row:     has `G:200;`
+% row:     has `H:345;`
+% row:     has `I:345;`
+% row:     has `J:51;`
+% row:     has `K:345;`
+% row:     has `L:345;`
+% row:     has `N:200;`
+\documentclass{article}
+\usepackage{tikz,tabu}
+\newcolumntype{Y}{X}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[2]{\W{#1}{\begin{tabu}#2a&b&c\\\end{tabu}}}
+\T{A}{{lcc}}
+\T{B}{ spread 20pt {lcc}}
+\W{C}{\begin{tabu}{l|cccc|c}aaaaaaaaaaaaaaaa&bbbbbbbbbbbbbbbbbbbbbbb&cccccccccccccccccc&dddddddddddddddddddd&e&f\\\end{tabu}}
+\W{D}{\begin{tabu} to 200pt {X[2]c}a&b\\\end{tabu}}
+\T{E}{ to 200pt {lcc}}
+\T{F}{{lXX}}
+\T{G}{ to 200pt {lXX}}
+\T{H}{{*{2}{X}c}}
+\T{I}{{Ycc}}
+\W{J}{\begin{tabu*}{lcc}a&b&c\\\end{tabu*}}
+\T{K}{{X[-1]X[-1]c}}
+\T{L}{ to 0pt {lXX}}
+\W{N}{\begin{tabu*} to 200pt {lXc}a&b&c\\\end{tabu*}}
+\begin{tikzpicture}\node[draw]{\begin{tabu}{lcc}a&b&c\\\end{tabu}};\end{tikzpicture}
+\end{document}

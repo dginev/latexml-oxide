@@ -1,0 +1,28 @@
+% witness: 2001.10603 `{@{}|l|r|@{}}`, 2604.11239 `{@{\extracolsep{\fill}}|lll|}`, 1207.6323 `|c@{}|c@{}|c`, 2605.14321 (`!{\vrule ..}`)
+% oracle:  pdflatex: the widths of the rows; a `|` or `!{..}` after `@{..}` puts the column space back (latex.ltx \@tabclassz,
+%          array.sty \@classx), and `!{x}` has one on each side, none after a last one
+% engines: rust before TABLEFTAT 17, 18, 22, 17, 20, 46, 28, 17, 29, 23, 17: one flag, kept over the rule
+% expect:  TeX's widths; the cell after the rule keeps its left padding
+% row:     errors 0
+% row:     has `A:17;`
+% row:     has `B:18;`
+% row:     has `C:28;`
+% row:     has `D:17;`
+% row:     has `E:20;`
+% row:     has `F:40;`
+% row:     has `G:22;`
+% row:     has `H:11;`
+% row:     has `I:29;`
+% row:     has `J:23;`
+% row:     has `K:11;`
+% row:     has `<td align="left" border="r" class="ltx_nopad_r">one</td>`
+% row:     has `<td align="left">two</td>`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[3]{\W{#1}{\begin{tabular}{#2}#3\end{tabular}}}
+\newcommand\M[3]{\W{#1}{$\begin{array}{#2}#3\end{array}$}}
+\T{A}{@{}|c}{a}\T{B}{@{}|l|@{}}{b}\T{C}{c@{}|c}{a&a}\T{D}{@{}!{}c}{a}\T{E}{@{}!{\hspace{3pt}}l}{a}\T{F}{r!{x}l}{a&b}\T{G}{r!{x}}{a}\T{H}{@{}l|}{a}\T{I}{l|@{}l}{a&b}\T{J}{l@{}|@{}l}{a&b}\T{K}{@{}@{}l}{a}
+\begin{tabular}{l@{}|l}one&two\end{tabular}
+\end{document}

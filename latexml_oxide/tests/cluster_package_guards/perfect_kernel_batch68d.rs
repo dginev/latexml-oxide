@@ -94,13 +94,13 @@ fn braced_package_name_loses_its_braces() {
     &xml,
     "td",
     &["xml:id=\"p1.1.2.1.1.2.1.1.1\""],
-    "<td align=\"center\" class=\"ltx_nopad_r\" xml:id=\"p1.1.2.1.1.2.1.1.1\">a</td>",
+    "<td align=\"center\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p1.1.2.1.1.2.1.1.1\">a</td>",
   );
   assert_element(
     &xml,
     "td",
     &["xml:id=\"p1.1.2.1.1.2.1.2.1\""],
-    "<td align=\"center\" class=\"ltx_nopad_r\" xml:id=\"p1.1.2.1.1.2.1.2.1\">b</td>",
+    "<td align=\"center\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p1.1.2.1.1.2.1.2.1\">b</td>",
   );
 }
 

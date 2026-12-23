@@ -1,0 +1,19 @@
+% witness: none sampled; tabulary.sty `\endtabulary`: only an `L`, `C`, `R` or `J` column shares out the stated width
+% oracle:  pdflatex: A 69 (no such column), C D E 100pt (they do not fit)
+% engines: rust before TABLEFTAT 69 and 714pt for A and C, its round 0 345 and 100pt
+% row:     errors 0
+% row:     has `A:69;`
+% row:     has `C:100;`
+% row:     has `D:100;`
+% row:     has `E:100;`
+\documentclass{article}
+\usepackage{array,tabulary}
+\newcolumntype{K}{>{\bfseries}L}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[2]{\W{#1}{\begin{tabulary}{100pt}{#2}a few words here&some long words that wrap in the column\end{tabulary}}}
+\W{A}{\begin{tabulary}{\linewidth}{lccr}a&b&c&d\end{tabulary}}
+\T{C}{LL}
+\T{D}{*{2}{C}}
+\T{E}{KJ}
+\end{document}

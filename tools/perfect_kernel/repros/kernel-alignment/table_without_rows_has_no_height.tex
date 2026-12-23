@@ -1,0 +1,22 @@
+% witness: none in a paper; the manual of forest (every node without content under its `linguistics` library, `align=center`)
+% oracle:  pdflatex 0 errors: the sizes of the rows below; an \halign without a row is an empty \vbox (tex.web §812), and
+%          `\@array` centres it on the axis (2.5pt); a row that only holds {} or \relax has its strut
+% engines: rust MAIN1515 = 8.5pt+3.5pt, 8.39996pt+3.60004pt, 8.5pt+3.5pt for the tables without a row
+% expect:  0 errors; a table without a row is 0pt high
+% status:  RED (MAIN1515) -> GREEN (TABLEFTAT)
+% row:     errors 0
+% row:     has `c 2.5pt+0.0pt.`
+% row:     has `b 0.0pt+0.0pt.`
+% row:     has `m 2.5pt+0.0pt.`
+% row:     has `r 8.5pt+3.5pt.`
+\documentclass{article}
+\newcommand\size[2]{\setbox0\hbox{#2}#1 \the\ht0+\the\dp0.}
+\begin{document}
+\size{c}{\begin{tabular}{@{}c@{}}\end{tabular}}
+
+\size{b}{\begin{tabular}[b]{@{}c@{}}\end{tabular}}
+
+\size{m}{$\begin{array}{c}\end{array}$}
+
+\size{r}{\begin{tabular}{@{}c@{}}{}\end{tabular}}
+\end{document}

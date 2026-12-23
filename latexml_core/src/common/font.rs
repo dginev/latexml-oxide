@@ -2576,7 +2576,7 @@ fn halign_rows(alignment: &Digested) -> Option<(i64, Vec<VListItem>)> {
   if !alignment.row_glue.joins_list || alignment.normalize().is_err() {
     return None;
   }
-  let width = alignment.get_cached_width().map_or(0, |w| w.value_of());
+  let width = alignment.box_width().map_or(0, |w| w.value_of());
   Some((width, alignment.vertical_list().to_vec()))
 }
 

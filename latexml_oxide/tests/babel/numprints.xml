@@ -661,7 +661,7 @@ vs.
                   </XMDual>
                 </XMath>
               </Math></td>
-            <td align="char:." border="r t" class="ltx_nopad_r"><text class="ltx_number" fontsize="90%"><text align="right" width="25.7pt">123</text><text align="left" width="16.4pt">.45</text>×10<sup>12</sup></text></td>
+            <td align="char:." border="r t" class="ltx_nopad_l ltx_nopad_r"><text class="ltx_number" fontsize="90%"><text align="right" width="25.7pt">123</text><text align="left" width="16.4pt">.45</text>×10<sup>12</sup></text></td>
           </tr>
           <tr>
             <td align="char:." border="b l r" class="ltx_nopad_l ltx_nopad_r"><Math mode="inline" tex="\numprint{12345.678e123}" text="12345.678e123" xml:id="S3.p3.m4">
@@ -747,7 +747,7 @@ vs.
                   </XMDual>
                 </XMath>
               </Math></td>
-            <td align="char:." border="b r" class="ltx_nopad_r"><text class="ltx_number" fontsize="90%"><text align="right" width="25.7pt">12,345</text><text align="left" width="16.4pt">.678</text>×10<sup>123</sup></text></td>
+            <td align="char:." border="b r" class="ltx_nopad_l ltx_nopad_r"><text class="ltx_number" fontsize="90%"><text align="right" width="25.7pt">12,345</text><text align="left" width="16.4pt">.678</text>×10<sup>123</sup></text></td>
           </tr>
         </tbody>
       </tabular>

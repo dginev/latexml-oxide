@@ -43,31 +43,36 @@ LoadDefinitions!({
   // column spec and spilled `o 0.25\linewidth{X[1,$]rr}` into the body — the
   // `$` opened inline math and the whole alignment cascaded (brandeis-
   // problemset example.tex:228, 41 errors; Perl raw-loads tabu.sty and dies).
-  // `to <w>` is `\tabularx{<w>}`; the plain and `spread` forms target
-  // `\linewidth` (spread's natural-width delta is not modeled).
+  // `to <w>` is that width and the plain form `\linewidth`, where the preamble has an `X`: `\tabu@rewriteX`
+  // (tabu.sty:981-993) alone sets a target, else the table is as wide as its content (1810.00307, 1705.07983,
+  // 2008.13150, 2512.23546). `spread`'s delta is not modelled: with an `X` its limit, `\linewidth` (:1513-1516).
   // tabu.sty:616-618: in math mode `{tabu}` is an `array` (`\def\tabu@{\array}\def\endtabu{\endarray}`), its cells
   // math: `$\begin{tabu}{c|c} (u,v) & \pi(u,v)\end{tabu}$` (2010.06598; the text tabular's cells erred "Script ^").
   // A target is read and not modelled. Guard `perfect_kernel_batch68z::tabu_in_math_is_an_array`.
   DefMacro!("\\tabu", "\\lx@tabu@start");
   DefPrimitive!("\\lx@tabu@start", {
     tabu_init()?;
-    let target = match read_keyword(&["to", "spread"])? {
-      Some(_) => {
-        let dim = read_dimension()?;
-        Tokens::new(ExplodeText!(dim.to_string()))
-      },
-      None => Tokens!(T_CS!("\\linewidth")),
-    };
+    let keyword = read_keyword(&["to", "spread"])?;
+    let target = keyword.map(|_| read_dimension()).transpose()?;
     if mode_ends_with("math") {
       let_i(&T_CS!("\\endtabu"), &T_CS!("\\endarray"), None);
       unread(Tokens!(T_CS!("\\array")));
     } else {
-      let mut toks = vec![T_CS!("\\tabularx"), T_BEGIN!()];
-      toks.extend(target.unlist());
+      let mut toks = vec![T_CS!("\\lx@tabu@tabular"), T_BEGIN!()];
+      match target {
+        Some(to) if keyword == Some("to") && to.value_of() != 0 => {
+          toks.extend(ExplodeText!(to.to_string()))
+        },
+        _ => toks.push(T_CS!("\\linewidth")),
+      }
       toks.push(T_END!());
       unread(Tokens::new(toks));
     }
   });
+  DefMacro!(
+    "\\lx@tabu@tabular{}[]{}",
+    "\\let\\verb\\TX@verb\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@begin@alignment"
+  );
   DefMacro!("\\endtabu", "\\endtabularx");
   // tabu.sty:1058-1083 `X[<coef>,<align>,<$>,<p|m|b>]`: the bracket carries a
   // width coefficient (not modelled), an alignment letter, `$` for a MATH
@@ -108,6 +113,7 @@ LoadDefinitions!({
         after: Some(after),
         align: Some(align),
         vattach,
+        takes_stated_width: true,
         ..Cell::default()
       })
     });

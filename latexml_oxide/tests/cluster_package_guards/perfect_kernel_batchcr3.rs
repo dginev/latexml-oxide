@@ -63,14 +63,14 @@ fn imsart_address_after_frontmatter_prints_in_place() {
     "<creator before=\"\u{2003}\u{2003}\" role=\"author\">\n    <personname>Bob Baker</personname>\n    <contact name=\"Email:\u{a0}\" role=\"email\"><text font=\"typewriter\" xml:id=\"id2\">bob@y.org</text></contact>\n  </creator>",
   ]);
   assert_eq!(elements(&xml, "td"), vec![
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p3.1.1.1\">Ann Able</td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p3.1.2.1\">Univ A</td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p3.1.3.1\">e-mail: <text font=\"typewriter\" xml:id=\"p3.1.3.1.1\">ann@x.edu</text></td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p4.1.1.1\">Bob Baker</td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p4.1.2.1\">Univ B</td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p4.1.3.1\">e-mail: <text font=\"typewriter\" xml:id=\"p4.1.3.1.1\">bob@y.org</text></td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p5.1.1.1\">Cid Cole</td>",
-    "<td align=\"left\" class=\"ltx_nopad_r\" xml:id=\"p5.1.2.1\">Univ C</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p3.1.1.1\">Ann Able</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p3.1.2.1\">Univ A</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p3.1.3.1\">e-mail: <text font=\"typewriter\" xml:id=\"p3.1.3.1.1\">ann@x.edu</text></td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p4.1.1.1\">Bob Baker</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p4.1.2.1\">Univ B</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p4.1.3.1\">e-mail: <text font=\"typewriter\" xml:id=\"p4.1.3.1.1\">bob@y.org</text></td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p5.1.1.1\">Cid Cole</td>",
+    "<td align=\"left\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"p5.1.2.1\">Univ C</td>",
   ]);
 }
 

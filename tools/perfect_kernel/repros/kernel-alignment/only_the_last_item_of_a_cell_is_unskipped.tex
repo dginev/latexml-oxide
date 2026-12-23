@@ -1,0 +1,25 @@
+% mechanism: `\unskip` removes a glue only when it is the last item of the cell: `\hspace*` ends in `\hskip\z@skip`, a `\strut`,
+%          a `\label` or a colour after the glue protects it, `\,` is a kern (latex.ltx:16664-16676, tex.web §1105)
+% oracle:  pdflatex: A 55, B 55, C 55, D 43, E 55, F 35, G 55pt
+% engines: rust before this fix 35pt for A-F: `trim_cell_end` walked past the empty box and took the glue before it
+% row:     errors 0
+% row:     has `A:55;`
+% row:     has `B:55;`
+% row:     has `C:55;`
+% row:     has `D:43;`
+% row:     has `E:55;`
+% row:     has `F:35;`
+% row:     has `G:55;`
+\documentclass{article}
+\usepackage{color}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[2]{\W{#1}{\begin{tabular}{ll}#2\end{tabular}}}
+\T{A}{a\hspace*{20pt}&b}
+\T{B}{a\hskip20pt\strut&b}
+\T{C}{a\hspace{20pt}\label{x}&b}
+\T{D}{a\,\,\,\,\,&b}
+\T{E}{a\hspace{20pt}\color{red}&b}
+\T{F}{a\hspace{20pt}{}&b}
+\T{G}{a\hspace{20pt}\hspace{20pt}&b}
+\end{document}

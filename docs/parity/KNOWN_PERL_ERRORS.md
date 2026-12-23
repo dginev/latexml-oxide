@@ -10299,8 +10299,8 @@ Rust (59y, tex_tables.rs `is_space_flagged`, tex_box.rs `is_space_flagged_box`):
 leading peel as content (`<text class="ltx_phantom">0</text>5`); zero-width ones (`\vphantom`, `\mathstrut`) are peeled
 as before — kept, they moved a cell's fill alignment and the header guess. Repros boxes-groups/alignment_cell_phantom
 (cases 1, 3-4), tikz_align_line_padding (cases 1-3); guards `box_primitives::{alignment_cell_phantom,
-tikz_align_line_padding}`. Residuals: a trailing phantom is still dropped, and a row holding only a phantom with it
-(`\lx@column@trimright`; alignment_cell_phantom cases 2, 5); leading control spaces become column padding
+tikz_align_line_padding}`. A trailing phantom stays too (`\lx@column@trimright`, case 2). Residuals: a row holding only a phantom
+is dropped (alignment_cell_phantom case 5); leading control spaces become column padding
 (tikz_align_line_padding case 4, per-column padding); an `\hfill` after a leading phantom is no longer read as the
 cell's fill (`\phantom{0}\hfill 5`: left, where TeX sets the 5 right), as a mid-cell `\hfill` already is not.
 

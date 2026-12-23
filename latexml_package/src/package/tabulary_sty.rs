@@ -14,6 +14,7 @@ fn add_tabulary_column(align: Align) {
       )),
       after: Some(Tokens!(T_END!())),
       align: Some(align),
+      takes_stated_width: true,
       ..Cell::default()
     })
   });
@@ -30,7 +31,7 @@ LoadDefinitions!({
   // (the raw tabulary.sty itself does this; the Perl lock prevents us
   // from losing the binding when the raw sty is loaded alongside).
   DefMacro!("\\tabulary{}[]{}",
-    "\\lx@tabulary@columns\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
+    "\\lx@tabulary@columns\\@tabular@bindings{#3}[vattach=#2,column_width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
     locked => true);
   DefMacro!("\\endtabulary",
     "\\lx@end@alignment\\@end@tabulary",
@@ -42,6 +43,7 @@ LoadDefinitions!({
   DefConstructor!("\\@@tabulary{Dimension} OptionalPosition Undigested DigestedBody",
     "#4",
     reversion => "\\begin{tabulary}{#1}[#2]{#3}#4\\end{tabulary}",
+    sizer => "#4",
     before_digest => { bgroup(); },
     mode => "restricted_horizontal");
 

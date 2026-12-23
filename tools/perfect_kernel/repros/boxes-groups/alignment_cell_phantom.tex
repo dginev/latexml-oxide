@@ -8,13 +8,12 @@
 %   c3 the x centred (`\mathstrut\hfil x`), no header row; c4 "a" not indented (`\vphantom` has no width); c5 a blank
 %   first row, then "12"
 % rows:    c1 GREEN 59y (a leading phantom is the cell's content: `<text class="ltx_phantom">0</text>5`)
-%          c2 RED (a trailing phantom is still dropped: `\lx@column@trimright`, tex_tables.rs:708-722, discards
-%            trailing empty items, a phantom among them)
+%          c2 GREEN TABLEFTAT (`\lx@column@trimright` keeps the empty boxes it passes, a trailing phantom among them)
 %          c3 GREEN (a `\mathstrut` opening a cell is peeled before the fill is seen: the `\hfil` cell is centred, as in
 %            TeX, and no rows become a header; with `\hfill` TeX sets it right — fill orders are not modelled here)
 %          c4 GREEN (a `\vphantom` opening a cell adds no indent)
-%          c5 RED (a row holding only a phantom is lost: `\lx@column@trimright` takes the phantom for empty, as c2)
-% status:  GREEN rows asserted; c2, c5 RED
+%          c5 RED (a row holding only a phantom is lost)
+% status:  GREEN rows asserted; c5 RED
 \documentclass{article}
 \begin{document}
 \begin{tabular}{l}\phantom{0}5\\12\end{tabular}

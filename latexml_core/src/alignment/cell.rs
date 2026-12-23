@@ -88,6 +88,9 @@ pub struct Cell {
   /// The most columns an overprinting cell spans, its own included (a nicematrix `\Block{i-j}`'s `j`); `None` for no
   /// bound.
   pub overprint_columns:   Option<usize>,
+  /// The column takes its width from what the table states (tabu's `X`, tabulary's `L C R J`): a table that states a
+  /// width through such a column alone is as wide as its content without one (`\@tabular@bindings`' `column_width`).
+  pub takes_stated_width:  bool,
 }
 impl Cell {
   /// Marks the column padded on its right when its after tokens hold an intercolumn macro (`\lx@intercol`, or a

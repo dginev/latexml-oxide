@@ -1,0 +1,12 @@
+% witness: normalize.rs `cell_has_intercol` before TABLEFTAT
+% oracle:  pdflatex: the empty row between two rules is as high as its strut (latex.ltx:16567 `\@arstrutbox`)
+% engines: rust and Perl keep it by the column space of its cells, which a table of `@{}` columns has not
+% expect:  each table keeps its blank ruled row
+% row:     errors 0
+% row:     count 4 `<tr`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{@{}l@{}}\hline\\ \hline alpha\\\hline\end{tabular}
+
+\begin{tabular}{@{}l@{}l@{}}\hline&\\ \hline alpha&b\\\hline\end{tabular}
+\end{document}

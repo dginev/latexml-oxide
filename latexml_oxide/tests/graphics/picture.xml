@@ -1099,7 +1099,7 @@ square.</caption>
       <tabular class="ltx_centering ltx_guessed_headers" colsep="3.0pt" rowsep="2.0pt" vattach="middle">
         <thead>
           <tr>
-            <td align="center" border="tt" class="ltx_nopad_r" thead="column row">Diagram</td>
+            <td align="center" border="tt" class="ltx_nopad_l ltx_nopad_r" thead="column row">Diagram</td>
             <td align="left" border="tt" class="ltx_nopad_l" thead="column row"><Math mode="inline" tex="(x_{j},y_{j})" text="vector@(x _ j, y _ j)" xml:id="S4.T1.m1">
                 <XMath>
                   <XMDual>
@@ -1144,7 +1144,7 @@ square.</caption>
         </thead>
         <tbody>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="4" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="4" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic1">
                 <g transform="translate(42,54.25)">
@@ -1407,7 +1407,7 @@ square.</caption>
             <td/>
           </tr>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="2" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="2" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic2">
                 <g transform="translate(42,54.25)">
@@ -1623,7 +1623,7 @@ square.</caption>
               </Math></td>
           </tr>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="4" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="4" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic3">
                 <g transform="translate(42,54.25)">
@@ -1937,7 +1937,7 @@ square.</caption>
             <td/>
           </tr>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="4" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="4" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic4">
                 <g transform="translate(42,54.25)">
@@ -2245,7 +2245,7 @@ square.</caption>
             <td/>
           </tr>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="4" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="4" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic5">
                 <g transform="translate(42,54.25)">
@@ -2552,7 +2552,7 @@ square.</caption>
             <td/>
           </tr>
           <tr>
-            <td align="center" border="t" class="ltx_nopad_r" rowspan="2" thead="row">
+            <td align="center" border="t" class="ltx_nopad_l ltx_nopad_r" rowspan="2" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic6">
                 <g transform="translate(42,54.25)">
@@ -2785,7 +2785,7 @@ square.</caption>
               </Math></td>
           </tr>
           <tr>
-            <td align="center" border="b t" class="ltx_nopad_r" rowspan="4" thead="row">
+            <td align="center" border="b t" class="ltx_nopad_l ltx_nopad_r" rowspan="4" thead="row">
 
 <picture fill="none" height="75.9pt" origin-x="-30.4pt" origin-y="-39.2pt" stroke="none" unitlength="25.3pt" width="60.7pt" xml:id="S4.T1.pic7">
                 <g transform="translate(42,54.25)">

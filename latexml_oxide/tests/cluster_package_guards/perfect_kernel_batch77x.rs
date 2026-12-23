@@ -175,8 +175,8 @@ fn t3_tipa_then_amsmath_align_negspace() {
 }
 
 /// After amsmath re-declares `\!`, a `\!\! &` in a tabular cell is two negative thin spaces and the cell ends at the
-/// `&`, as without tipa. Red (77x r1): 7 Errors, the `&` read as an accent argument, "After text." lost. Witness
-/// 2605.00529. Repro fonts-nfss/t3_tipa_then_amsmath_tabular_negspace.
+/// `&`, as without tipa; the kerns stay, the `\unskip` at the cell's end takes a glue alone. Red (77x r1): 7 Errors, the
+/// `&` read as an accent argument, "After text." lost. Witness 2605.00529. Repro fonts-nfss/t3_tipa_then_amsmath_tabular_negspace.
 #[test]
 fn t3_tipa_then_amsmath_tabular_negspace() {
   if !check_requirements(loads::TIPA) {
@@ -190,7 +190,7 @@ fn t3_tipa_then_amsmath_tabular_negspace() {
       "para",
       "p1",
       "<para xml:id=\"p1\"><tabular vattach=\"middle\"><tbody><tr><td align=\"left\">a \u{200B}\u{200B}<text \
-       fontsize=\"90%\">x</text></td><td align=\"left\">b</td></tr><tr><td align=\"left\">c</td><td \
+       fontsize=\"90%\">x</text>\u{200B}\u{200B}</td><td align=\"left\">b</td></tr><tr><td align=\"left\">c</td><td \
        align=\"left\">d</td></tr></tbody></tabular></para>",
     ),
     (

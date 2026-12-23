@@ -1,0 +1,37 @@
+% witness: 1604.08616 (header cells `\begin{tabular}[c]{@{}c@{}}`), 2402.16192 `{@{}p{0.9\linewidth}@{}}`, 1304.2225 `{@{}l*{15}{..}}`,
+%          1406.5301 `{@{~}r..`, 2001.10150 `{@{\hspace{1pt}}c..`, 2209.07547 `{@{\hskip -0.04in}c`, 0901.4135, 1205.2285 (arrays)
+% oracle:  pdflatex: the widths of the rows; `@{..}` takes the place of the column space (latex.ltx:16632-16700)
+% engines: rust before TABLEFTAT and Perl 6pt more (5 in L, M; 18 in K): Template.pm:78 drops an `@{..}` before the first column
+%          (KNOWN_PERL_ERRORS #1591); N was right by two faults
+% expect:  TeX's widths; the first cell has no padding on its left, and a `\quad` in it is shown
+% row:     errors 0
+% row:     has `A:29;`
+% row:     has `B:20;`
+% row:     has `D:22;`
+% row:     has `E:16;`
+% row:     has `F:22;`
+% row:     has `G:16;`
+% row:     has `H:14;`
+% row:     has `I:13;`
+% row:     has `J:42;`
+% row:     has `K:50;`
+% row:     has `L:5;`
+% row:     has `M:25;`
+% row:     has `N:35;`
+% row:     has `O:5;`
+% row:     has `P:5;`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r">first</td>`
+% row:     has `<td align="left" class="ltx_nopad_l ltx_nopad_r"> sub</td>`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[3]{\W{#1}{\begin{tabular}{#2}#3\end{tabular}}}
+\newcommand\M[3]{\W{#1}{$\begin{array}{#2}#3\end{array}$}}
+\newcolumntype{Y}{@{}l}\newcommand\Hd[1]{\begin{tabular}[c]{@{}c@{}}#1\end{tabular}}
+\T{A}{@{}ll}{a&b}\T{B}{@{}p{20pt}@{}}{a}\T{D}{@{}*{2}{c}@{}}{a&a}\T{E}{*{2}{@{}c}}{a&a}\T{F}{Yc@{}}{a&a}
+\T{G}{@{x}l}{a}\T{H}{@{~}l}{a}\T{I}{@{\hspace{4pt}}c@{\hspace{4pt}}}{a}\T{J}{ll}{\multicolumn{1}{@{}l@{}}{aaaaa}&a}
+\T{K}{@{}cc@{}}{\Hd{N. of\\test}&\Hd{of\\test}}\M{L}{@{}l@{}}{a}\M{M}{@{}ll}{a&b}\T{N}{@{}llr@{}}{a&&b\\a&&b}\T{O}{@{}>{}l@{}}{a}
+\T{P}{@{\hspace{-6pt}}l}{a}
+\begin{tabular}{@{}l@{}}first\\\quad sub\end{tabular}
+\end{document}

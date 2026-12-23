@@ -1,0 +1,30 @@
+% witness: 2606.09074 `\multicolumn{4}{@{}l@{}}{*Note: ..}`, 2507.03048 `\multicolumn{3}{@{}c@{}}{Element 1}`, 0901.4135
+% oracle:  pdflatex: a spanning cell widens the last column it covers by what the columns lack (tex.web 801-804); a cell
+%          and its spaces are one box (`\multicolumn{1}{@{}l}`, F)
+% engines: rust before TABLEFTAT 57, 117, 196, 103, 54, 54, 58, 49; Perl shares the width out (Alignment.pm:559-567,
+%          KNOWN_PERL_ERRORS #1592)
+% expect:  TeX's widths
+% row:     errors 0
+% row:     has `A:57;`
+% row:     has `B:103;`
+% row:     has `C:196;`
+% row:     has `D:96;`
+% row:     has `E:54;`
+% row:     has `F:48;`
+% row:     has `G:58;`
+% row:     has `H:40;`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[3]{\W{#1}{\begin{tabular}{#2}#3\end{tabular}}}
+\newcommand\M[3]{\W{#1}{$\begin{array}{#2}#3\end{array}$}}
+\T{A}{cc}{\multicolumn{2}{c}{aaaaaaaaa}\\a&b}
+\T{B}{lll}{Element&1&2\\\multicolumn{3}{l}{A note that is longer}}
+\T{C}{lccccc}{a&\multicolumn{2}{c}{Long group one}&\multicolumn{2}{c}{Long group two}\\b&1&2&3&4&5}
+\T{D}{llll}{\multicolumn{3}{l}{aaaaaaaaaaaa}&a\\\multicolumn{2}{l}{aaaaaaaaaa}&a&a\\a&a&a&a}
+\T{E}{ll}{\multicolumn{2}{l}{a}\\aaa&aaa}
+\T{F}{ll}{\multicolumn{1}{@{}l}{aaaaa}&a\\aaa&a}
+\M{G}{cc}{\multicolumn{2}{c}{aaaaaaaaa}\\a&b}
+\M{H}{lll}{\lefteqn{aaaaaaaa}\\&a&b}
+\end{document}

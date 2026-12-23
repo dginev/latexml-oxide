@@ -1,0 +1,18 @@
+% witness: 2407.06172 `{@{}c|cccccc@{}}`, 1604.08616 (header cells `{@{}c@{}}`), 2004.14564, 1903.01685 `{|@{}c@{}|`
+% oracle:  pdflatex: the text of a `c` or `r` cell after an `@{}` begins at the rule's end
+% engines: rust before TABLEFTAT: the page's padding on the left, its `\hfil` taken for a column space; Perl marks
+%          the `c` after `l@{}` and every cell of a raw `\halign`
+% expect:  `ltx_nopad_l` on the first cells of `@{}c` and `@{}r` and on the `c` after `l@{}`; none in `{cr}`
+% row:     errors 0
+% row:     count 3 `ltx_nopad_l`
+% row:     has `<td align="center" class="ltx_nopad_l ltx_nopad_r">one</td>`
+% row:     has `<td align="right" class="ltx_nopad_l">two</td>`
+% row:     has `<td align="center" class="ltx_nopad_l">four</td>`
+% row:     has `<td align="center">five</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{@{}c@{}}one\end{tabular}
+\begin{tabular}{@{}r}two\end{tabular}
+\begin{tabular}{l@{}c}three&four\end{tabular}
+\begin{tabular}{cr}five&six\end{tabular}
+\end{document}

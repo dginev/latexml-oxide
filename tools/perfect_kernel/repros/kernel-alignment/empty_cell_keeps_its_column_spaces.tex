@@ -1,0 +1,24 @@
+% witness: a spacer column `a&&b` (2606.26524); a cell ending in `\hspace`, `\quad` or a phantom (0706.0190)
+% oracle:  pdflatex: the widths of the rows; the `\unskip` at the end of a cell removes one glue (latex.ltx:16664-16676)
+% engines: rust before TABLEFTAT: 41, 24, 35, 35, 35, 35, 30, 24, 38: `\lx@column@trimright` removed the column space before an
+%          empty cell, every glue and the empty boxes; Perl (TeX_Tables.pool.ltxml:731-754) keeps those boxes
+% expect:  TeX's widths
+% row:     errors 0
+% row:     has `A:47;`
+% row:     has `B:30;`
+% row:     has `C:55;`
+% row:     has `D:45;`
+% row:     has `E:45;`
+% row:     has `F:48;`
+% row:     has `G:40;`
+% row:     has `H:30;`
+% row:     has `I:38;`
+\documentclass{article}
+\usepackage{array}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[3]{\W{#1}{\begin{tabular}{#2}#3\end{tabular}}}
+\newcommand\M[3]{\W{#1}{$\begin{array}{#2}#3\end{array}$}}
+\T{A}{llr}{a&&b\\a&&b}\T{B}{lr}{&b\\&b}\T{C}{ll}{a\hspace{20pt} &b}\T{D}{ll}{a\hspace{10pt}\hspace{20pt}&b}
+\T{E}{ll}{a\phantom{aa}&b}\T{F}{ll}{a\phantom{aa} \quad&b}\M{G}{ll}{a\quad&b}\T{H}{ll}{\hspace{20pt}&b}\T{I}{ll}{a \mbox{}&b}
+\end{document}

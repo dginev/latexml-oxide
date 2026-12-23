@@ -23,6 +23,7 @@ LoadDefinitions!({
   DefConstructor!("\\@@tabularx{Dimension} OptionalPosition Undigested DigestedBody",
     "#4",
     reversion => "\\begin{tabularx}{#1}[#2]{#3}#4\\end{tabularx}",
+    sizer => "#4",
     before_digest => { bgroup(); },
     mode => "restricted_horizontal");
 
