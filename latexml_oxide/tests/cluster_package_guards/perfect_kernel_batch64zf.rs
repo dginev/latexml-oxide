@@ -538,13 +538,8 @@ fn lstlisting_read_ahead_as_an_argument_is_an_error() {
     1,
     "{log}"
   );
-  // The `\parbox` group the lost body leaves open, reported at `\end{document}`.
-  assert_eq!(warning_count(&log), 1, "{log}");
-  assert_eq!(
-    lines_with(&log, "Warning:unexpected:\\end{document}").len(),
-    1,
-    "{log}"
-  );
+  // The lost body's `\end` is read, so the `\parbox` group closes.
+  assert_eq!(warning_count(&log), 0, "{log}");
   assert_element(
     &xml,
     "inline-block",

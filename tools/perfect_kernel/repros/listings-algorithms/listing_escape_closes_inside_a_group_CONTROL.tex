@@ -1,0 +1,23 @@
+% control of listing_escape_char_in_a_colour_mix: a close that TeX executes inside a group does end the escape, so "braces hide the close" is not
+% the rule: the group's `}` is code again, and the lines after it keep their escapes.
+% witness: 2112.12398 (the option); shapes synthetic
+% oracle:  pdflatex 0 errors: "a bc } d", "e f g", with b bold; then "After."
+% engines: rust MAIN1455: as TeX
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline `
+% row:     has `<text font="bold">b</text>`
+% row:     has `<text font="italic">f</text>`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[escapechar=!]
+a !{\bfseries b!c} d
+e !\textit{f}! g
+\end{lstlisting}
+
+After.
+\end{document}

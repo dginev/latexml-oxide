@@ -1,0 +1,20 @@
+% a tcolorbox listing reads its options as xparse does, past the line end, where listings' own environments stop
+% oracle:  pdflatex (TL 2025) 0 `!`: a box titled "T" with "u v", a box with "u v"
+% expect:  0 errors; `[title=T]` is no code
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `data="dSB2"`
+% row:     lacks `title`
+\documentclass{article}
+\usepackage[listings]{tcolorbox}
+\newtcblisting{ex}[1][]{listing only,#1}
+\begin{document}
+\begin{ex}
+[title=T]
+u v
+\end{ex}
+\begin{ex}
+u v
+\end{ex}
+\end{document}

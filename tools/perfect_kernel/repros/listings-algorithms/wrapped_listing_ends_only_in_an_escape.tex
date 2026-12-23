@@ -1,0 +1,31 @@
+% The wrapper's `\end` ends the listing only where TeX runs it, in an escape: on a line of its own it is code, also in the wrapper; an escape's own
+% environments do not end it; what follows it on its line is text; the wrapper's end code (a caption) runs.
+% shape of: 1007.3961 (none of the 2,252 census papers with listings has the form)
+% oracle:  pdflatex 0 errors: "x p q y" "u v"; "words B." / "\end{pcode}" "w"; "F." / the figure "k" "Figure 1: Cap"
+% expect:  three listings of 2, 2 and 1 lines, the words outside them, the caption
+% status:  RED (MAIN1473) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listing `
+% row:     count 5 `<listingline `
+% row:     has `words B.`
+% row:     has `F.</p>`
+% row:     count 1 `>pcode</text>`
+% row:     has `Cap</caption>`
+% row:     lacks `document</text>`
+\documentclass{article}
+\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[escapechar=@]}{\end{lstlisting}}
+\newenvironment{fcode}{\begin{figure}\begin{lstlisting}[escapechar=@]}{\end{lstlisting}\caption{Cap}\end{figure}}
+\begin{document}
+\begin{pcode}
+x @\begin{tabular}{l}p\\q\end{tabular}@ y
+u @\textit{v}\end{pcode} words B.
+
+\begin{pcode}
+\end{pcode}
+w @\end{pcode}
+F.
+\begin{fcode}
+k @\end{fcode}
+\end{document}

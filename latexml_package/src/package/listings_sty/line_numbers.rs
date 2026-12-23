@@ -182,7 +182,7 @@ pub fn lst_first_number() -> i64 {
 /// (listings.sty:1564-1572), so `{5-6,2-3}` shows 5-7 where this shows the union; the `[interrange]` text between
 /// intervals is not printed; and listings' PreSet hook (:1403-1408) clears `linerange` for each listing, so a global
 /// `\lstset{linerange=...}` does not carry over as it does here.
-fn lst_line_intervals() -> Vec<(i64, i64)> {
+pub(super) fn lst_line_intervals() -> Vec<(i64, i64)> {
   const LAST: i64 = 9_999_999;
   let range = lst_get_literal("linerange");
   // `\lstKV@OptArg[]{#1}`: an optional `[interrange]` comes first.

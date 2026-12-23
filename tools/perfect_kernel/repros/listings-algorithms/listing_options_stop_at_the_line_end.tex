@@ -1,0 +1,38 @@
+% `\@ifnextchar[` stops at the active line end (listings.sty:2206, :2252): the default options, a listing begun by a macro, and
+%   showexpl's environment keep a first line that opens with `[`; a comment hides the line end, so the options may follow it
+% shape of: 1910.02344, 2009.03286, 1706.02645 (`\newcommand{\bcode}{\begin{lstlisting}}`)
+% oracle:  pdflatex (TL 2025) 0 `!`: "1 [a] = 1;" / "[b] = 1;" / "1 [c] = 1;" / "1 d = 1;" / "1 [e] f" and "[e] f"
+% engines: rust MAIN1482 = 0 errors, 2 warnings, "[a] = 1;" lost, "[b] = 1;" lost, "[numbers=left]" printed
+% expect:  0 warnings; five listings of one line
+% status:  RED (MAIN1482) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline `
+% row:     has `data="W2FdID0gMTs="`
+% row:     has `data="W2JdID0gMTs="`
+% row:     has `data="W2NdID0gMTs="`
+% row:     has `data="ZCA9IDE7"`
+% row:     has `data="W2VdIGY="`
+% row:     count 4 `ltx_lst_numbers_left`
+\documentclass{article}
+\usepackage{listings,showexpl}
+\lstnewenvironment{one}[1][numbers=left]{\lstset{#1}}{}
+\newcommand{\bcode}{\begin{lstlisting}}
+\begin{document}
+\begin{one}
+[a] = 1;
+\end{one}
+\bcode
+[b] = 1;
+\end{lstlisting}
+\bcode [numbers=left]
+[c] = 1;
+\end{lstlisting}
+\begin{lstlisting} % the options follow
+  [numbers=left]
+d = 1;
+\end{lstlisting}
+\begin{LTXexample} [numbers=left]
+[e] f
+\end{LTXexample}
+\end{document}

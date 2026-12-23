@@ -1169,11 +1169,14 @@ never looks at the token after `\verbatim@start`, and drops begin-line text with
   (`listings_read_raw_file`). Witness 2412.04705 (arXiv/html_feedback#6735, CRLF Python sources): pdflatex 9 green vs 69
   black glyph groups, both LaTeXML engines all green and slanted; an LF copy rendered right. Guard
   `104_lstinputlisting_range_crlf::crlf_line_comment_style_does_not_bleed_past_its_line`.
+- **A listing in an argument** (`^^J` ends its lines, KNOWN_PERL_ERRORS #1568; 2501.01068): the blank TeX sets before every
+  line, the source's own line end after the `^^J`, is no part of the code. Guard repro
+  `listings-algorithms/lstlisting_in_a_macro_argument`.
 - **Text after `\begin{lstlisting}`** (ex-#521) is dropped with listings' "Package Listings Warning: Text dropped after
   begin of listing" (listings.sty:2142-2145; Perl drops it silently, or keeps it). Not text: a tcolorbox listing box's
-  arguments, options after a space (`\@ifnextchar[` skips it; 1606.07935), a `%` comment while `%` has comment catcode
-  (under doc.sty's `\MakePercentIgnore` it is text). After a begin-line comment the next line is kept as the first
-  line, where pdflatex drops it with the warning (the base kept it too); Perl drops it after a bare
+  arguments, options after a space (read, KNOWN_PERL_ERRORS #1568; 1606.07935), a group taken as `lstlisting`'s second
+  argument (`\begin{lstlisting}{}`; 1007.5406, 1603.08785), a `%` comment while `%` has comment catcode (under doc.sty's
+  `\MakePercentIgnore` it is text). After a begin-line comment the next line is kept as the first line, where pdflatex drops it with the warning (the base kept it too); Perl drops it after a bare
   `\begin{lstlisting}% c` and keeps it after `[language=C] % c`. Flagged on purpose: a single leftover character warns
   where pdflatex is silent (`\begin{lstlisting}d`, catcode-9 `% d`; two characters warn in both) — 2104.03678
   (Favalon-en.tex:663/783 `…{*}]]`, pdflatex takes the `]` as lstlisting's #2, listings.sty:2267-2276); 1606.07935

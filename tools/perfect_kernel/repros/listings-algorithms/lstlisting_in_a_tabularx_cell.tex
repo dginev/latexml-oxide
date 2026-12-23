@@ -1,0 +1,22 @@
+% mechanism: see lstlisting_in_a_table_that_reads_its_body; tabularx reads its body too. Silent here: the source line
+%   itself ("one & \begin{lstlisting}^^J") and the escapes are printed as code
+% oracle:  pdflatex 0 errors; the three lines of code
+% engines: rust MAIN1456: 0 errors, prints "one & \begin{lstlisting} int main() \{^^J"; Perl 0.8.8: 2 errors
+% status:  RED (MAIN1456) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     has `data="aW50IG1haW4oKSB7CiAgcmV0dXJuIDA7Cn0="`
+% row:     lacks `<text class="ltx_lst_identifier">begin</text>`
+% row:     has `After the listing.`
+\documentclass{article}
+\usepackage{listings,tabularx}
+\begin{document}
+\begin{tabularx}{8cm}{lX}
+one & \begin{lstlisting}^^J
+int main() \{^^J
+\ \ return 0;^^J
+\}^^J
+\end{lstlisting}\\
+\end{tabularx}
+
+After the listing.
+\end{document}

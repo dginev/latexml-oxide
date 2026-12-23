@@ -13,7 +13,7 @@
 //! and consume its `tex.sprint` stream; the texlua bridge's tiers are in
 //! docs/perfect_kernel/LUA_REBINDING.md).
 use latexml_package::{
-  package::listings_sty::{listings_read_raw_lines, lst_process_display},
+  package::listings_sty::{listing_options_follow, listings_copy_raw_lines, lst_process_display},
   prelude::*,
 };
 
@@ -28,9 +28,10 @@ LoadDefinitions!({
   // listing, and re-inject the \end so the environment machinery balances.
   DefPrimitive!("\\lx@piton@env{}", sub[(name)] {
     let env_name = name.to_string();
-    let _opt = read_optional(None)?;
+    // (a body's first line may open with `[`)
+    let _opt = if listing_options_follow()? { read_optional(None)? } else { None };
     bgroup();
-    let text = listings_read_raw_lines(&env_name);
+    let text = listings_copy_raw_lines(&env_name, None);
     unread(Tokenize!(TeXString::assembled(s!("\\end{{{env_name}}}"))));
     unread(Tokens::new(lst_process_display(None, &text)));
   });

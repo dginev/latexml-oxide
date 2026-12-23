@@ -1,0 +1,41 @@
+% neighbours of listing_wrapped_ended_inside_its_escape: a wrapper of an `\lstnewenvironment`, a wrapper of a wrapper, one of
+%   `\NewDocumentEnvironment`, in a list item; `\end{lstlisting}` itself in an escape
+% witness: 1007.3961 (the form); shapes synthetic
+% oracle:  pdflatex (TL 2025) 0 `!`: "u v" "after a" / "T" "u" "x" "E after b" / "u" "x" "E after c", item 2 / "u v" "after d"
+% engines: rust MAIN1482 = 0 errors, the rest of the document is code
+% expect:  0 errors; four listings, the words after each outside it
+% status:  RED (MAIN1482) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<listing `
+% row:     count 2 `<text font="italic">v</text>`
+% row:     has `after a`
+% row:     has `E after b`
+% row:     has `E after c`
+% row:     count 2 `<item `
+% row:     has `after d`
+% row:     lacks `>end</text>`
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{my}{\lstset{escapechar=@}}{}
+\newenvironment{wa}{\begin{my}}{\end{my}}
+\newenvironment{inner}{\begin{lstlisting}[escapechar=@]}{\end{lstlisting}}
+\newenvironment{wb}{T\begin{inner}}{\end{inner}E}
+\NewDocumentEnvironment{wc}{}{\begin{lstlisting}[escapechar=@]}{\end{lstlisting}E}
+\begin{document}
+\begin{wa}
+u @\textit{v}\end{wa} after a
+
+\begin{wb}
+u
+x @\end{wb} after b
+\begin{enumerate}
+\item one
+\begin{wc}
+u
+x @\end{wc} after c
+\item two
+\end{enumerate}
+\begin{lstlisting}[escapechar=@]
+u @\textit{v}\end{lstlisting} after d
+\end{document}

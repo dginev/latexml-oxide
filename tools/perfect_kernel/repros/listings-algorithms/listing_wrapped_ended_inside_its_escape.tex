@@ -1,0 +1,21 @@
+% A lstlisting opened by a `\newenvironment` ends when TeX runs `\end{pcode}` in the escape. Our raw read
+% looked for the end line only: the rest of the document goes into the listing, with no Error.
+% witness: 1007.3961
+% oracle:  pdflatex 0 errors; the listing "t(2)." and, below it, the paragraph "After text."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors; a one-line listing, the text a paragraph of its own
+% status:  RED (MAIN1453) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>After text.</p>`
+% row:     count 1 `<listingline `
+% row:     lacks `pcode</text>`
+% row:     lacks `document</text>`
+\documentclass{article}\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[escapechar=@]}{\end{lstlisting}}
+\begin{document}
+\begin{pcode}
+t(2). @\end{pcode}
+
+After text.
+\end{document}

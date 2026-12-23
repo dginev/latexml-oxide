@@ -17,7 +17,7 @@
 use crate::{
   package::listings_sty::{
     listings_read_raw_lines, lst_activate, lst_get_tokens, lst_group_opener,
-    lst_process_display_scoped, lst_run_body_via_input,
+    lst_process_display_scoped, lst_read_environment_arguments, lst_run_body_via_input,
   },
   prelude::*,
 };
@@ -106,9 +106,11 @@ LoadDefinitions!({
   // `\end{document}` and its `\label`s leaked (showexpl-test, 50 % recall; RUST-ONLY).
   {
     let cs = T_CS!("\\begin{LTXexample}");
-    let params = parse_parameters("OptionalKeyVals:LST", &cs, true)?;
+    let keys = parse_parameters("OptionalKeyVals:LST", &cs, true)?.unwrap_or_default();
     let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
-      move |args: Vec<ArgWrap>| {
+      move |_args: Vec<ArgWrap>| {
+        let read = lst_read_environment_arguments(cs, None, false, &keys, &Parameters::default())?;
+        let Some(args) = read else { return Ok(Tokens!()) };
         let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
         bgroup();
         assign_value("current_environment", Stored::String(pin("LTXexample")), None);
@@ -128,7 +130,7 @@ LoadDefinitions!({
         Ok(Tokens::new(out))
       },
     )));
-    def_macro(cs, params, expansion, None)?;
+    def_macro(cs, None, expansion, None)?;
     DefMacro!(T_CS!("\\end{LTXexample}"), None, Tokens!());
   }
   def_macro_noop("\\endLTXexample")?;

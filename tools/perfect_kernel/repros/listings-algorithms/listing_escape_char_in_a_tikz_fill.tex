@@ -1,0 +1,24 @@
+% The loud half of listing_escape_char_in_a_colour_mix: a TikZ picture in an escape opened by `!`, its fill a colour mix. Cut at the first `!`,
+% the picture stays open and takes the rest of the document.
+% witness: 2112.12398 (Figure 1, first three lines)
+% oracle:  pdflatex 0 errors: "x a b y", "z c d w", the nodes on blue and red tints (0.8 0.8 1, 1 0.8 0.8), then "After."
+% engines: rust MAIN1455: 11 errors, 1 warning (Argument of \tikz@fig@scan@options has an extra }), "After." lost; Perl times out (census)
+% expect:  0 errors, 0 warnings; two lines, two pictures, the paragraph after them
+% status:  RED (MAIN1455) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline `
+% row:     count 2 `<picture `
+% row:     has `fill="#CCCCFF"`
+% row:     has `fill="#FFCCCC"`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{listings,tikz}
+\begin{document}
+\begin{lstlisting}[escapechar=!]
+x !\tikz[baseline]{ \node[fill=blue!20,anchor=base] (one) {a b}; }! y
+z !\tikz[baseline]{ \node[fill=red!20,anchor=base] (two) {c d}; }! w
+\end{lstlisting}
+
+After.
+\end{document}

@@ -1,0 +1,25 @@
+% xcolor reads an active `!` in a colour as itself, so `blue!60` in an escape opened by `!` does not end it: the close acts only where TeX executes
+% it (lstmisc.sty:310-330). Ours took the first `!` in the text, also one inside a macro's argument.
+% witness: 2112.12398
+% oracle:  pdflatex 0 errors: "a b c d e f", "g h i j", "k l m n"; PDF colours 0.4 0.4 1, 1 0 0, 1 0.5 0.5, 0.8 1 0.8
+% engines: rust MAIN1455: 0 errors, silently wrong: "a 60}{b c}d\textcolor{red}{e}fg{\color{red50h i j", "k 20}{l m} n", no colour; Perl no output within 60 s
+% expect:  0 errors, 0 warnings; three lines, the four colours (markup of the twin with `escapechar=|`)
+% status:  RED (MAIN1455) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listingline `
+% row:     has `<text color="#6666FF">b c</text>`
+% row:     has `<text color="#FF0000">e</text>`
+% row:     has `<text color="#FF8080">h i</text>`
+% row:     has `<text backgroundcolor="#CCFFCC">l m</text>`
+% row:     lacks `60}`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\lstset{escapechar=!}
+\begin{document}
+\begin{lstlisting}
+a !\textcolor{blue!60}{b c}! d !\textcolor{red}{e}! f
+g !{\color{red!50}h i}! j
+k !\colorbox{green!20}{l m}! n
+\end{lstlisting}
+\end{document}

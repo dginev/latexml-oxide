@@ -1,0 +1,26 @@
+% An escape character in a line `firstline`, `lastline` or `linerange` leaves out opens nothing (`\lst@BeginDropInput`,
+% listings.sty:1371-1381; lstmisc.sty:313 `\lst@ifdropinput`).
+% oracle:  pdflatex 0 errors: "a b c" "d" / "b" "a b c" / "a b c"
+% expect:  5 lines
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline`
+% row:     count 3 `<text font="bold">b</text>`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[escapechar=@,firstline=2]
+mail user@host
+a @\textbf{b}@ c
+d
+\end{lstlisting}
+\begin{lstlisting}[escapechar=@,lastline=2]
+b
+a @\textbf{b}@ c
+mail user@host
+\end{lstlisting}
+\begin{lstlisting}[escapechar=@,linerange={2-2}]
+x @ y
+a @\textbf{b}@ c
+\end{lstlisting}
+\end{document}

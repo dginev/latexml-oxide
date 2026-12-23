@@ -1,0 +1,36 @@
+% A tcolorbox listing's body is copied to a file unread (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735, for every environment of the
+% `listings` library: tcblistingscore.code.tex:275-283), so an escape character opens nothing until the file is typeset, and an
+% `\end` after one does not end the box.
+% oracle:  pdflatex 0 errors: "mail userhost" "ls" "end" / "Write to a@b.org." "Mid" "More." / "mail x y"
+% expect:  three boxes; the second one's text without a stray @; "After." is text
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `More.</p>`
+% row:     has `a@b.org</text>.</p>`
+% row:     has `font="typewriter bold" fontsize="90%">x</text>`
+% row:     has `<p>After.</p>`
+% row:     lacks `<p>@`
+% row:     lacks `ls </p>`
+\documentclass{article}\usepackage{tcolorbox}\tcbuselibrary{listings}
+\lstset{escapechar=@}
+\newtcblisting{codebox}{listing only}
+\newtcblisting{textbox}{text only}
+\begin{document}
+\begin{codebox}
+mail user@host
+\begin{center} ls \end{center}
+end
+\end{codebox}
+\begin{textbox}
+Write to \texttt{a@b.org}.
+
+\begin{center}Mid\end{center}
+More.
+\end{textbox}
+\begin{tcblisting}{listing only}
+mail @\textbf{x}@ y
+\end{tcblisting}
+
+After.
+\end{document}
