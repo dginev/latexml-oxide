@@ -1,0 +1,30 @@
+% witness: 2607.05183 2609.19713 2308.10225 2607.18438 (PGFPATMETA: `patternTransform`)
+% shape of: 2308.10225 (`pattern = {Lines[angle=45, line width=1pt, distance=1.5mm]}`, spaces) 2607.18438 (in a style with `preaction`)
+%          2212.00846 (`patterns.meta` inside an axis) and the manual's `Hatch[angle=…,xshift=…]`, `Dots[…]`
+% oracle:  pdflatex 0 `!`; `\pgfgettransformentries` gives {0.86603}{0.5}{-0.5}{0.86603}{1.0pt}{0.0pt}: the shift is a LENGTH, 1.38px here,
+%          and pgf's own svg driver writes no `patternTransform` scale beside it
+% engines: rust MAIN1471 0 E, silent: no `patternTransform`, and each tile drawn once more in the picture, at its origin
+% expect:  0 errors; three transforms, each tile's drawing once in each picture, inside its symbol; the disc's clip stays
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     has `patternTransform="matrix(0.86`
+% row:     lacks ` 1.0 0.0)" patternUnits`
+% row:     lacks ` 1 0)" patternUnits`
+% row:     has `patternTransform="matrix(0.70`
+% row:     count 1 `<svg:path d="M -3.46 0 L 3.46 0 M 0 -3.46 L 0 3.46" style="fill:none"/>`
+% row:     count 2 `<svg:path d="M -2.95 0 L 2.95 0" style="fill:none"/>`
+% row:     count 1 `<svg:path d="M 1.38 0 C 1.38 0.76 `
+% row:     has `<svg:g clip-path="url(#pgfcp1)">`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\tikzset{base node/.style={draw,preaction={fill=black},pattern = {Lines[angle=45, line width=1pt, distance=1.5mm]}, pattern color = white}}
+\begin{document}
+A \begin{tikzpicture}\clip (0,0) circle (1);
+\fill[pattern={Hatch[angle=30,distance=5pt,xshift=1pt]}] (-1,-1) rectangle (1,1);\end{tikzpicture}
+
+B \tikz\node[base node] {x}; \tikz\node[base node] {y};
+
+C \tikz\draw[pattern={Dots[distance=3pt,radius=1pt]},pattern color=red] (0,0) rectangle (1,1);
+\end{document}

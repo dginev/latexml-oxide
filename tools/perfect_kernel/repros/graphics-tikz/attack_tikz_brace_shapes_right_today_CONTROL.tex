@@ -1,0 +1,34 @@
+% witness: control of PGFKEYSBRACE (brace shapes of papers that are right today and must not move)
+% shape of: 2510.06184 (`{Hooks[right]}->`) 2508.09589 (`{}-{Stealth[…]}`) 2303.03813 (`…, {|-|}`) 1503.01348 (`style=arbi, {black!50!white}`)
+%          2307.05352 2605.11417 (`{GMM circ}/.style=`, `{every node/.style}=`) 1903.01803 (`label={[shift={(…)}]south east:J}`)
+%          2310.05308 (`\foreach \pos/\name in {{(1,1)/a}, …}`) 2102.07596 (`{0,0}/{below left}/blue`) 2110.08325 (`\extensioncolor` as an item)
+% oracle:  pdflatex 0 `!`; the raw loop (LATEXML_PGFKEYS_NATIVE=0) gives the same XML
+% engines: rust MAIN1471 0 E
+% expect:  0 errors and the same markup: an item that only starts or ends with a group, or whose key or value alone is braced, keeps it
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<svg:path d="M 1.73 0 L 78.19 0" style="fill:none"/>`
+% row:     has `<svg:path d="M 0 39.37 L 73.14 39.37" style="fill:none"/>`
+% row:     has `<svg:path d="M 1.25 78.74 L 77.49 78.74" style="fill:none"/>`
+% row:     has `<svg:g color="#8080FF" fill="#8080FF" stroke="#8080FF" stroke-dasharray="3.0pt,3.0pt"`
+% row:     has `<svg:g color="#008000" fill="#008000" stroke="#008000" stroke-width="0.4pt"`
+% row:     has `stroke="#FF0000" transform="matrix(1.5 0.0 0.0 1.5 -5.93 -33.26)">`
+% row:     has `<svg:path d="M 71.16 29.95 h 15.16 v 18.83 h -15.16 Z"`
+% row:     has `<text color="#0000FF">blue</text>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\tikzset{{GMM circ}/.style={draw=red,circle},dash it/.style={dashed}}
+\newcommand\linecolor{green!50!black}
+\begin{document}
+A \tikz{\draw[{Hooks[right]}->] (0,0) -- (2,0); \draw[{}-{Stealth[scale=1.3]}] (0,1) -- (2,1); \draw[very thick, {|-|}] (0,2) -- (2,2);}
+
+B \tikz\draw[style=dash it, {blue!50!white}] (0,0) -- (1,1); \tikz\draw[\linecolor,{\linecolor}] (0,0) -- (1,1);
+
+C \begin{tikzpicture}[{every node/.style}={scale=1.5}]\node[{GMM circ},label={[red,label distance=0mm]270:$x$}] {a};\end{tikzpicture}
+
+D \begin{tikzpicture}
+\foreach \pos/\name in {{(1,1)/a}, {(2,1)/b}} \node[draw] (\name) at \pos {$\name$};
+\foreach \xy/\p/\c in {{0,0}/{below left}/blue, {3,0}/above/red} \fill[\c] (\xy) circle (2pt) node[\p] {\c};
+\end{tikzpicture}
+\end{document}

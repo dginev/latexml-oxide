@@ -1,0 +1,16 @@
+% witness: control of PGFKEYSNATIVE (the items whose braces TeX keeps)
+% oracle:  pdflatex 3 `!` "I do not know the key": '/a/x=b' for `{{x=b}}` (one group lost, the inner stays) and for `{x=b} ,`
+%          (a space follows the group, so TeX's delimited argument keeps the braces), '/a/{x=b}y' for `{x=b}y=c`; "D G[y:c] H"
+% engines: rust MAIN1453 3 E, the same text; perl 3 E
+% expect:  3 errors, as pdflatex: only an item that is exactly one group, with nothing after it, loses its braces
+% status:  CONTROL
+% row:     errors 3
+% row:     has `<p>D G[y:c] H</p>`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/a/x/.code={[x:#1]},/a/y/.code={[y:#1]}}
+\begin{document}
+D\pgfkeys{/a/.cd,{{x=b}}}
+G\pgfkeys{/a/.cd, {x=b} ,y=c}
+H\pgfkeys{/a/.cd,{x=b}y=c}
+\end{document}

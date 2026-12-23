@@ -1640,8 +1640,8 @@ Hello</p>
         <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
-              <svg:pattern height="39" id="pgfpat21" patternUnits="userSpaceOnUse" width="39">
-                <svg:symbol id="pgfsym21">
+              <svg:pattern height="39.37" id="pgfpat21" patternUnits="userSpaceOnUse" width="39.37">
+                <svg:symbol fill-opacity="1" id="pgfsym21" overflow="visible" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt">
                   <svg:g>
                     <svg:path d="M 35.43 19.69 L 6.94 28.94 L 24.55 4.71 L 24.55 34.66 L 6.94 10.43 Z" style="stroke:none"/>
                   </svg:g>
@@ -1677,8 +1677,8 @@ Hello</p>
         <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
-              <svg:pattern height="39" id="pgfpat22" patternUnits="userSpaceOnUse" width="39">
-                <svg:g fill="#000000">
+              <svg:pattern fill="#000000" fill-opacity="1" height="39.37" id="pgfpat22" patternUnits="userSpaceOnUse" stroke="#000000" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt" width="39.37">
+                <svg:g fill="#008000">
                   <svg:path d="M 35.43 19.69 L 6.94 28.94 L 24.55 4.71 L 24.55 34.66 L 6.94 10.43 Z"/>
                 </svg:g>
                 <svg:g/>
@@ -1696,16 +1696,33 @@ Hello</p>
         <svg:svg height="5.73em" overflow="visible" style="font-size:1rem" version="1.1" viewBox="0 0 118.66 79.29" width="8.576em">
           <svg:g fill="#000000" stroke="#000000" stroke-width="0.4pt" transform="translate(0,79.29) matrix(1 0 0 -1 0 0) translate(0.28,0) translate(0,0.28)">
             <svg:defs>
-              <svg:pattern id="pgfupat14" xlink:href="#pgfpat21">
+              <svg:pattern height="39.37" id="pgfpat21a" patternUnits="userSpaceOnUse" width="39.37">
+                <svg:symbol fill-opacity="1" id="pgfsym21a" overflow="visible" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt">
+                  <svg:g>
+                    <svg:path d="M 35.43 19.69 L 6.94 28.94 L 24.55 4.71 L 24.55 34.66 L 6.94 10.43 Z" style="stroke:none"/>
+                  </svg:g>
+                </svg:symbol>
+              </svg:pattern>
+            </svg:defs>
+            <svg:defs>
+              <svg:pattern id="pgfupat14" xlink:href="#pgfpat21a">
                 <svg:g fill="#FF0000" stroke="#FF0000">
-                  <svg:use xlink:href="#pgfsym21"/>
+                  <svg:use xlink:href="#pgfsym21a"/>
                 </svg:g>
               </svg:pattern>
             </svg:defs>
             <svg:g fill="url(#pgfupat14)">
               <svg:path d="M 0 0 M 0 0 L 0 78.74 L 59.06 78.74 L 59.06 0 Z M 59.06 78.74"/>
+              <svg:defs>
+                <svg:pattern fill="#000000" fill-opacity="1" height="39.37" id="pgfpat22a" patternUnits="userSpaceOnUse" stroke="#000000" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt" width="39.37">
+                  <svg:g fill="#008000">
+                    <svg:path d="M 35.43 19.69 L 6.94 28.94 L 24.55 4.71 L 24.55 34.66 L 6.94 10.43 Z"/>
+                  </svg:g>
+                  <svg:g/>
+                </svg:pattern>
+              </svg:defs>
             </svg:g>
-            <svg:g fill="url(#pgfpat22)">
+            <svg:g fill="url(#pgfpat22a)">
               <svg:path d="M 59.06 0 M 59.06 0 L 59.06 78.74 L 118.11 78.74 L 118.11 0 Z M 118.11 78.74"/>
             </svg:g>
           </svg:g>

@@ -1,0 +1,24 @@
+% witness: 1905.00863 2506.22962 2510.27017 2212.00846 (black hatching on a red bar is red and so unseen; PGFPATMETA's constructors)
+% shape of: 1612.02057 (`fill=…,postaction={pattern=north east lines}`) 2510.16663 1905.00863 2206.12224 (`postaction={pattern=…,pattern color=…}`)
+%          2607.18438 (`preaction={fill=black},pattern={Lines[…]},pattern color=white`)
+% oracle:  pdflatex 0 `!`; the page (pdftoppm) shows WHITE lines on the blue square, then RED and then GREEN lines
+% engines: rust MAIN1471 0 E, silent: all lines BLUE: the pattern's symbol is written with the colour in force at its first use
+%          (`<svg:symbol id="pgfsym3"> <svg:g fill="#0000FF" stroke="#0000FF"`), which beats the `pattern color` on the `<svg:use>`
+% expect:  0 errors; an uncoloured pattern's code carries no colour of the picture (pgfsys-common-svg.def:717-723 colours it from outside)
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     has `<svg:g fill="#FFFFFF" stroke="#FFFFFF"> <svg:use xlink:href="#pgfsym3"/>`
+% row:     has `<svg:g fill="#00FF00" stroke="#00FF00"> <svg:use xlink:href="#pgfsym4a"/>`
+% row:     lacks `<svg:symbol id="pgfsym3"> <svg:g fill="#0000FF"`
+% row:     lacks `<svg:symbol id="pgfsym4"> <svg:g fill="#0000FF"`
+% row:     count 1 `<svg:path d="M 0 0 L 4.29 4.29" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\begin{document}
+A \tikz\fill[blue,postaction={pattern=north east lines,pattern color=white}] (0,0) rectangle (1,1);
+
+B \tikz\draw[blue,pattern=north west lines,pattern color=red] (0,0) rectangle (1,1);
+C \tikz\draw[pattern=north west lines,pattern color=green] (0,0) rectangle (1,1);
+\end{document}

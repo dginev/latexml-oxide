@@ -1,0 +1,21 @@
+% witness: 2109.06740 (PGFKEYSBRACE; the limit of the strip)
+% oracle:  pdflatex 0 `!`: the text of the rows: with a space on either side the braces are not the whole argument and stay in the key
+% engines: rust MAIN1453 and perl as TeX
+% expect:  0 errors; a braced item beside a space is not stripped
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `one [unk:a=1:]. two [unk:a=1:]. three [unk:a=1:][a:2]. four [unk:a=5:][unk:a=6:].`
+% row:     has `five [a:1][b:d][a:2,3][b:4][a:5].`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/h/.is family,/h/a/.code={[a:#1]},/h/b/.code={[b:#1]},/h/b/.default=d,/h/.unknown/.code={[unk:\pgfkeyscurrentname:#1]}}
+\begin{document}
+one \pgfkeys{/h, {a=1}}.
+two \pgfkeys{/h,{a=1} }.
+three \pgfkeys{/h,{a=1} ,a=2}.
+four \pgfkeys{/h,
+  {a=5},
+  {a=6}
+}.
+five \pgfkeys{/h,a={1},b,a={2,3}, b = 4 ,a={{5}}}.
+\end{document}

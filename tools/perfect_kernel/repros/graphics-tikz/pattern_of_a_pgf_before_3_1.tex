@@ -1,0 +1,17 @@
+% witness: 1611.01788 (ships pgf 3.0.1a, whose \pgfsys@declarepattern takes nine arguments, no matrix; 8 patterns)
+% oracle:  pgf 3.0.1a pgfcorepatterns.code.tex:158-160; pdflatex 0 `!` on the witness's pattern lines
+% engines: rust MAIN1476 14 E and no AFTER: six more arguments were read from what follows, `\begin{tikzpicture}` among them
+% expect:  0 errors; the pattern holds its path and no transform; the text after the declaration prints
+% status:  GREEN (FATPGF; RED on MAIN1476)
+% row:     errors 0
+% row:     has `AFTER`
+% row:     has `<svg:path d="M 0 4.15 L 8.3 4.15"`
+% row:     lacks `patternTransform`
+\documentclass{article}
+\usepackage{tikz}
+\makeatletter
+\let\pgfsys@patternmatrix\undefined
+\begin{document}
+\pgfsys@declarepattern{77}{0pt}{0pt}{6pt}{6pt}{6pt}{6pt}{\pgfsys@moveto{0pt}{3pt}\pgfsys@lineto{6pt}{3pt}\pgfsys@stroke}{0}AFTER
+\begin{tikzpicture}\pgfsys@setpatternuncolored{77}{0}{0}{1}\pgfsys@rect{0pt}{0pt}{20pt}{20pt}\pgfsys@fill\end{tikzpicture}
+\end{document}

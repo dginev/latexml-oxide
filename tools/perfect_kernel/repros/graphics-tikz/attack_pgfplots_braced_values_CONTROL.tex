@@ -1,0 +1,35 @@
+% witness: control of PGFKEYSBRACE and PGFLIST (pgfplots' braced values, read with key filtering on)
+% shape of: 1811.10797 (`legend entries={{$S^k$},…}`) 1506.05333 (`xticklabels={{$0$},{$\pi$}}`) 2404.12789 (`at={{(0.5,1)}}`)
+%          2309.11017 (`cycle list={{blue},{red}}`) 2004.08311 (`white space chars={{,},\ }`) 2303.00372 (`symbolic x coords`)
+% oracle:  pdflatex 0 `!`: the entries "one, two" and "three", the ticks a,b and c, two lines, blue then red
+% engines: rust MAIN1471 0 E, right; the raw loop gives the same XML
+% expect:  0 errors; each braced entry stays one entry, a comma in it included
+% status:  CONTROL
+% row:     errors 0
+% row:     has `>one, two</svg:foreignObject>`
+% row:     has `>three</svg:foreignObject>`
+% row:     has `>T, U</svg:foreignObject>`
+% row:     has `>a,b</svg:foreignObject>`
+% row:     has `>p, q</svg:foreignObject>`
+% row:     has `<svg:g color="#0000FF" fill="#0000FF" stroke="#0000FF"> <svg:path d="M 0 0 L 144.96 117.9"`
+% row:     has `<svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000"> <svg:path d="M 0 117.9 L 144.96 0"`
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[width=6cm,legend entries={{one, two},{three}},legend style={at={{(0.5,1)}},anchor={south}},
+ xtick={1,2},xticklabels={{a,b},{c}},cycle list={{blue},{red}},title={T, {U}}]
+\addplot coordinates {(1,1) (2,2)};
+\addplot table[x index=0,y index=1,white space chars={{,},\ }] {
+1,2
+2,1
+};
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[ybar,width=6cm,symbolic x coords={{p, q},r},xtick=data]
+\addplot coordinates {({p, q},1) (r,2)};
+\end{axis}
+\end{tikzpicture}
+\end{document}

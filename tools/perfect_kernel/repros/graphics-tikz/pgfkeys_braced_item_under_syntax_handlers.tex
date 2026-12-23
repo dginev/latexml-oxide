@@ -1,0 +1,19 @@
+% witness: 2109.06740 (PGFKEYSBRACE; sibling with the first-char syntax on)
+% oracle:  pdflatex 0 `!`: "one [handler:?x=1][handler:?y]. two [unk:?x:1]. three [a:5][a:6]." (pgfkeys.code.tex:340-357: the handler is chosen by the `{`, then the item is stripped; here a space before `{` is skipped first)
+% engines: rust MAIN1453 0 errors, "two [unk:?x=1:]. three [unk:a=5:][a:6]."; perl as TeX
+% expect:  0 errors; a braced `?x=1` is a key, not a handler item; ` {a=5}` is stripped
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `one [handler:?x=1][handler:?y].`
+% row:     has `two [unk:?x:1].`
+% row:     has `three [a:5][a:6].`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/h/.is family,/h/a/.code={[a:#1]},/h/.unknown/.code={[unk:\pgfkeyscurrentname:#1]},
+ /handlers/first char syntax=true,/handlers/first char syntax/the character ?/.initial=\myh}
+\def\myh#1{[handler:#1]}
+\begin{document}
+one \pgfkeys{/h,?x=1, ?y}.
+two \pgfkeys{/h,{?x=1}}.
+three \pgfkeys{/h, {a=5},a=6}.
+\end{document}

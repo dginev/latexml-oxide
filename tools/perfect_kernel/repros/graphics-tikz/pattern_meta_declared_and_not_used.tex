@@ -1,0 +1,18 @@
+% witness: 2607.05183 (its `\pgfdeclarepattern` in the preamble)
+% oracle:  pdflatex 0 errors, "A B": a declaration draws nothing
+% engines: rust MAIN1453 16 E (`Error:malformed:svg:g <svg:g> isn't allowed in <#Document>`), svg around the document; perl 2 E
+% expect:  0 errors; the paragraph and no svg element
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<p>A B</p>`
+% row:     lacks `<svg:`
+% row:     lacks `<pattern`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\pgfdeclarepattern{name=rising, bottom left={\pgfpoint{0pt}{-0.75pt}}, top right={\pgfpoint{2pt}{0.75pt}},
+  tile size={\pgfpoint{2pt}{2pt}},
+  code={\pgfsetlinewidth{1.5pt}\pgfpathmoveto{\pgfpointorigin}\pgfpathlineto{\pgfpoint{2pt}{0pt}}\pgfusepath{stroke}}}
+\begin{document}
+A B
+\end{document}

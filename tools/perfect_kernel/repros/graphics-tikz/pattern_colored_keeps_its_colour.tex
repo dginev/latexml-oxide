@@ -1,0 +1,19 @@
+% witness: synthetic (a neighbour of PGFPATMETA, found while testing it; the plain `patterns` library, not patterns.meta)
+% oracle:  pdflatex 0 errors, green hatching; pgf's svg driver writes `<g stroke="#0f0">` inside the pattern
+% engines: rust MAIN1453 0 E (silent), the line is black (`<svg:g stroke="#000000">`); perl 0 E, the line green (`#00FF00`) but
+%          drawn in the picture, no `svg:pattern`
+% expect:  0 errors; the pattern's line is green
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<svg:g stroke="#00FF00"> <svg:path d="M 0 0 L 4.15 4.15" style="fill:none"/>`
+% row:     count 1 `<svg:path d="M 0 0 L 4.15 4.15" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\pgfdeclarepatterninherentlycolored{mine}{\pgfpointorigin}{\pgfpoint{3pt}{3pt}}{\pgfpoint{3pt}{3pt}}{%
+  \pgfsetstrokecolor{green}\pgfpathmoveto{\pgfpointorigin}\pgfpathlineto{\pgfpoint{3pt}{3pt}}\pgfusepath{stroke}}
+\begin{document}
+A \begin{tikzpicture}
+\draw[pattern=mine] (0,0) rectangle (1,1);
+\end{tikzpicture} B
+\end{document}

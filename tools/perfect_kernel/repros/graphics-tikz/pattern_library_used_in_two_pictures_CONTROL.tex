@@ -1,0 +1,24 @@
+% witness: control of PGFPATMETA (the plain `patterns` library declares at its first use, inside the picture)
+% oracle:  pdflatex 0 errors, a red and a blue hatched square
+% engines: rust MAIN1453 0 E, right; perl 0 E
+% expect:  0 errors; pattern 3 declared once in each picture, with its line and one coloured copy
+% status:  CONTROL for the shapes; the rows on the second copy are RED on MAIN1476
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     count 1 `id="pgfpat3"`
+% row:     count 1 `id="pgfpat3a"`
+% row:     count 2 `<svg:path d="M 0 0 L 4.29 4.29" style="fill:none"/>`
+% row:     has `<svg:pattern id="pgfupat1" xlink:href="#pgfpat3"> <svg:g fill="#FF0000" stroke="#FF0000">`
+% row:     has `<svg:pattern id="pgfupat2" xlink:href="#pgfpat3a"> <svg:g fill="#0000FF" stroke="#0000FF">`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\begin{document}
+A \begin{tikzpicture}
+\draw[pattern=north east lines,pattern color=red] (0,0) rectangle (1,1);
+\end{tikzpicture} B
+
+C \begin{tikzpicture}
+\draw[pattern=north east lines,pattern color=blue] (0,0) rectangle (1,1);
+\end{tikzpicture} D
+\end{document}

@@ -1,0 +1,21 @@
+% witness: 2507.22541 (the same declaration, after `\begin{document}`)
+% oracle:  pdflatex 0 errors, "A", the hatched square, "B" in one line: a declaration outside a picture draws nothing
+% engines: rust MAIN1453 0 E (silent): the paragraph is wrapped in `<svg:svg>`, a stray line drawn before it, "A" and "B" in a
+%          `foreignObject`; perl 2 E (`<svg:g> isn't allowed in <ltx:document>`)
+% expect:  0 errors; an ordinary paragraph, the pattern's line drawn once (in its symbol)
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<p>A <picture `
+% row:     has `</picture> B</p>`
+% row:     count 1 `<svg:path d="M 0 0 L 2.77 0" style="fill:none"/>`
+% row:     count 1 `id="pgfpat1"`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\begin{document}
+\tikzdeclarepattern{name=rising, bounding box={(0,-0.75pt) and (2pt,0.75pt)}, tile size={(2pt,2pt)},
+  code={\draw [line width=1.5pt] (0,0) -- (2pt,0);}}
+A \begin{tikzpicture}
+\draw[pattern=rising,pattern color=red] (0,0) rectangle (1,1);
+\end{tikzpicture} B
+\end{document}

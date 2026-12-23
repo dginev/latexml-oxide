@@ -1,0 +1,21 @@
+% witness: 2109.06740 (PGFKEYSBRACE; the paper's form, in a node, a style and a picture)
+% oracle:  pdflatex 0 `!`: Aa, Bb and Cc in \huge, Aa not bold (the last `font` wins)
+% engines: rust MAIN1453 14 Errors "I do not know the key '/tikz/big/.style=...'", all three at the normal size, Aa bold; perl 0 errors
+% expect:  0 errors; the three nodes as the same keys without the braces give them
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<text fontsize="207%">Aa</text>`
+% row:     has `<text fontsize="207%">Bb</text>`
+% row:     has `<text fontsize="207%">Cc</text>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\tikzset{{big/.style={font=\huge}}}
+\begin{tikzpicture}
+\node[font=\bfseries,{font=\huge}] {Aa};
+\node[{big}] at (3,0) {Bb};
+\end{tikzpicture}
+\begin{tikzpicture}[scale=2,{every node/.style={font=\huge}}]
+\node {Cc};
+\end{tikzpicture}
+\end{document}

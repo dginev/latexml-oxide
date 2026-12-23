@@ -1,0 +1,22 @@
+% witness: synthetic (siblings of the surrounding colour: the surrounding dash, opacity and line width)
+% oracle:  pdflatex 0 `!`; mutool and Ghostscript draw whole 0.4pt lines, 1bp lines, black half-opaque squares: a pattern's code starts
+%          from the page's graphics state (PDF 32000-1, 8.7.3.1), not the path's. (poppler dashes the first: its own fault)
+% engines: rust MAIN1476 0 E, silent: the lines are dashed, 4pt thick, the squares red and paler
+% expect:  0 errors; the symbol, or the coloured pattern, states what SVG would inherit from the picture
+% status:  GREEN (FATPGF; RED on MAIN1476)
+% row:     errors 0
+% row:     has `<svg:symbol fill-opacity="1" id="pgfsym1" overflow="visible" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt"> <svg:g stroke-width="0.4pt">`
+% row:     has `<svg:symbol fill-opacity="1" id="pgfsym21" overflow="visible" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt"> <svg:g> <svg:path d="M 0 4.15 L 8.3 4.15" style="fill:none"/>`
+% row:     has `<svg:pattern fill="#000000" fill-opacity="1" height="11.07" id="pgfpat22" patternUnits="userSpaceOnUse" stroke="#000000" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt" width="11.07"> <svg:g> <svg:path d="M 0 0 h 5.53 v 5.53 h -5.53 Z" style="stroke:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\pgfdeclarepatternformonly{bare}{\pgfpointorigin}{\pgfpoint{6pt}{6pt}}{\pgfpoint{6pt}{6pt}}%
+ {\pgfpathmoveto{\pgfpoint{0pt}{3pt}}\pgfpathlineto{\pgfpoint{6pt}{3pt}}\pgfusepath{stroke}}
+\pgfdeclarepatterninherentlycolored{squares}{\pgfpointorigin}{\pgfpoint{4pt}{4pt}}{\pgfpoint{8pt}{8pt}}%
+ {\pgfpathrectangle{\pgfpointorigin}{\pgfpoint{4pt}{4pt}}\pgfusepath{fill}}
+\begin{document}
+A \tikz\draw[dashed,pattern=horizontal lines] (0,0) rectangle (1,1);
+B \tikz\draw[line width=4pt,pattern=bare] (0,0) rectangle (1,1);
+C \tikz\draw[red,opacity=.5,pattern=squares] (0,0) rectangle (1,1);
+\end{document}

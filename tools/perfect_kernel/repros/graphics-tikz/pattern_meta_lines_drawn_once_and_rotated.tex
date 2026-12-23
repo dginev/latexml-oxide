@@ -1,0 +1,19 @@
+% witness: 2607.05183 2609.19713 (`pattern={Lines[angle=…]}`)
+% oracle:  pdflatex 0 errors, the square hatched at 45 degrees and nothing else; pgf's svg driver writes the line once, in the
+%          pattern's symbol, and `patternTransform="matrix(0.7071 0.7071 -0.7071 0.7071 0.0 0.0)"` (pgfsys-common-svg.def:706)
+% engines: rust MAIN1453 0 E (silent): a stray 4pt line at the picture's origin and horizontal hatching; perl 0 E, the same
+%          stray line twice and no `svg:pattern`
+% expect:  0 errors; the tile's line once, the pattern rotated
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     count 1 `<svg:path d="M -2.77 0 L 2.77 0" style="fill:none"/>`
+% row:     has `patternTransform="matrix(0.7071`
+% row:     has `<svg:g fill="url(#pgfupat1)">`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\begin{document}
+A \begin{tikzpicture}
+\draw[pattern={Lines[angle=45,distance=4pt]},pattern color=red] (0,0) rectangle (1,1);
+\end{tikzpicture} B
+\end{document}

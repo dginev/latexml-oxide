@@ -27,11 +27,35 @@ use crate::prelude::*;
 /// `pgfkeyCS`, which normalizes the same way).
 fn key_text(t: &Tokens) -> String { t.to_string().replace('\n', " ") }
 
-/// The `\pgfk@<key>` control sequence of a key (Perl `pgfkeyCS`).
-fn pgfkey_cs(key: &Tokens) -> Result<Token> {
-  let key = key_text(&Expand!(key.clone()));
-  Ok(T_CS!(&s!("\\pgfk@{key}")))
+/// Whether a token of `toks` may expand.
+fn holds_macro(toks: &Tokens) -> bool {
+  toks
+    .unlist_ref()
+    .iter()
+    .any(|t| t.get_catcode().is_active_or_cs())
 }
+
+/// The name `\csname …\endcsname` reads from `toks`: an active character keeps its literal form
+/// there (underscore's `_`: 2608.27347).
+fn csname_text(toks: &Tokens) -> Result<String> {
+  Ok(if holds_macro(toks) {
+    key_text(&expand_as_csname_text(toks.clone())?)
+  } else {
+    key_text(toks)
+  })
+}
+
+/// `toks` as `\edef` leaves them: a protected macro (underscore's `_`) stays.
+fn edef_text(toks: Tokens) -> Result<Tokens> {
+  if holds_macro(&toks) {
+    do_expand_partially(toks)
+  } else {
+    Ok(toks)
+  }
+}
+
+/// The `\pgfk@<key>` control sequence of a key (Perl `pgfkeyCS`).
+fn pgfkey_cs(key: &Tokens) -> Result<Token> { Ok(T_CS!(&s!("\\pgfk@{}", csname_text(key)?))) }
 
 /// `\ifcsname …\endcsname`: true once ANY meaning exists — a definition, a
 /// `\csname`-made `\relax`, or a `\let` to a character (pgfplots.code.tex:5332
@@ -249,7 +273,7 @@ fn run_handler(cs: &Token) {
 
 /// `\pgfkeys@unknown` (:494-504).
 fn run_unknown() -> Result<()> {
-  let path = key_text(&Expand!(Tokens!(T_CS!("\\pgfkeyscurrentpath"))));
+  let path = csname_text(&Tokens!(T_CS!("\\pgfkeyscurrentpath")))?;
   let local = T_CS!(&s!("\\pgfk@{path}/.unknown/.@cmd"));
   if has_meaning(&local) {
     run_handler(&local);
@@ -347,7 +371,7 @@ fn split_path(key_toks: &[Token]) -> Result<(String, Vec<Token>, Vec<Token>)> {
   toks.push(T_END!());
   digest(Tokens::new(toks))?;
   def_verbatim(T_CS!("\\pgfkeyscurrentname"), Tokens::new(name.clone()))?;
-  Ok((key_text(&Tokens::new(name)), path, leftover))
+  Ok((csname_text(&Tokens::new(name))?, path, leftover))
 }
 
 // ---------------------------------------------------------------------------
@@ -371,7 +395,7 @@ fn raw_handler_snapshot(name: &str) -> Token { T_CS!(&s!("\\lx@pgfkeys@raw@{name
 /// (parameter-packed, as `\def` reads it: `#1` a reference, `##` a `#`);
 /// `\pgfk@<key>/.@body` holds the code verbatim for `.add code`/`.show code`.
 fn pgfkeysdef(path: &[Token], code: Vec<Token>) -> Result<()> {
-  let key = key_text(&Tokens::new(path.to_vec()));
+  let key = csname_text(&Tokens::new(path.to_vec()))?;
   let cmd = T_CS!(&s!("\\pgfk@{key}/.@cmd"));
   let params = parse_def_parameters(
     &cmd,
@@ -414,7 +438,7 @@ fn native_handler(name: &str, handler: &Token, path: &[Token]) -> Result<bool> {
       .unwrap_or_default()
       .unlist(),
   );
-  let key = key_text(&Tokens::new(path.to_vec()));
+  let key = csname_text(&Tokens::new(path.to_vec()))?;
   match name {
     // :772 `\pgfkeysdef{\pgfkeyscurrentpath}{#1}`
     ".code" => pgfkeysdef(path, arg)?,
@@ -479,9 +503,8 @@ fn trace(key: &str, what: &str) {
 /// Returns whether the key was dispatched (an empty key is skipped, :372).
 fn dispatch_item(item: &[Token]) -> Result<bool> {
   let (raw_key, value) = unpack(item);
-  let key_toks = Expand!(Tokens::new(spdef(raw_key)));
-  let key_str = key_text(&key_toks);
-  if key_str.is_empty() {
+  let key_toks = edef_text(Tokens::new(spdef(raw_key)))?;
+  if key_toks.is_empty() {
     return Ok(false);
   }
   // The inner conditional's `\fi` (:387), behind the handler tokens.
@@ -489,32 +512,69 @@ fn dispatch_item(item: &[Token]) -> Result<bool> {
   // \pgfkeys@add@path@as@needed — the key's own tokens are kept (catcodes
   // and all) for `\pgfkeyscurrentkey`/`RAW` and the path split; the string
   // only names control sequences.
-  let (full_key, full_key_toks) = if key_str.starts_with('/') {
+  let absolute = key_toks
+    .unlist_ref()
+    .first()
+    .is_some_and(|t| t.with_str(|s| s == "/"));
+  let (full_key, full_key_toks, surplus) = if absolute {
     def_verbatim(T_CS!("\\pgfkeyscurrentkeyRAW"), key_toks.clone())?;
     let_i(
       &T_CS!("\\ifpgfkeysaddeddefaultpath"),
       &T_CS!("\\iffalse"),
       None,
     );
-    (key_str, key_toks.unlist())
+    (csname_text(&key_toks)?, key_toks.unlist(), Vec::new())
   } else {
-    // `\pgfkeys@addpath#1\relax` (:540-543) takes the expanded key as a delimited argument, so a key that is one
-    // brace group loses its braces: `\def\RelayedType{{node}}` … `\node[\RelayedType, black]` names the style
-    // `/tikz/node` (2110.08325's `\drawGridVertex`; pdflatex 0 errors).
-    let key_toks = Tokens::new(strip_single_group(key_toks.unlist()));
-    let key_str = key_text(&key_toks);
+    // `\pgfkeys@addpath#1\relax` (:540-543) takes the expanded key as a delimited argument: it ends at its first
+    // `\relax` (`>\relax=latex`, 2406.15539), and one brace group loses its braces: `\def\RelayedType{{node}}` …
+    // `\node[\RelayedType, black]` names `/tikz/node` (2110.08325's `\drawGridVertex`).
+    let (key, surplus) = split_at_relax(key_toks.unlist());
+    let key_toks = Tokens::new(strip_single_group(key));
     def_verbatim(T_CS!("\\pgfkeyscurrentkeyRAW"), key_toks.clone())?;
     let_i(
       &T_CS!("\\ifpgfkeysaddeddefaultpath"),
       &T_CS!("\\iftrue"),
       None,
     );
-    let path_toks = Expand!(Tokens!(T_CS!("\\pgfkeysdefaultpath")));
-    let path = key_text(&path_toks);
+    let path_toks = edef_text(Tokens!(T_CS!("\\pgfkeysdefaultpath")))?;
+    let key_toks = edef_text(key_toks)?;
+    let full_key = csname_text(&path_toks)? + &csname_text(&key_toks)?;
     let mut toks = path_toks.unlist();
     toks.extend(key_toks.unlist());
-    (s!("{path}{key_str}"), toks)
+    (full_key, toks, surplus)
   };
+  dispatch_key(full_key, full_key_toks, value)?;
+  // What stood behind the key's `\relax` is run before the handler.
+  if !surplus.is_empty() {
+    unread(Tokens::new(surplus));
+  }
+  Ok(true)
+}
+
+/// A key's tokens up to its first top-level `\relax`, and those behind it.
+fn split_at_relax(mut key: Vec<Token>) -> (Vec<Token>, Vec<Token>) {
+  let mut depth = 0;
+  let end = key.iter().position(|t| {
+    depth += t.group_step();
+    depth == 0 && is_cs_named(t, "\\relax")
+  });
+  let surplus = match end {
+    Some(end) => {
+      let surplus = key.split_off(end + 1);
+      key.pop();
+      surplus
+    },
+    None => Vec::new(),
+  };
+  (key, surplus)
+}
+
+/// The value and the three cases of the key `full_key` (:373-440).
+fn dispatch_key(
+  full_key: String,
+  full_key_toks: Vec<Token>,
+  value: Option<Vec<Token>>,
+) -> Result<()> {
   def_verbatim(
     T_CS!("\\pgfkeyscurrentkey"),
     Tokens::new(full_key_toks.clone()),
@@ -549,7 +609,7 @@ fn dispatch_item(item: &[Token]) -> Result<bool> {
     unread(mouth::tokenize_internal(
       r"\def\pgf@marshal{\pgfkeysvalueof{/errors/value required/.@cmd}}\expandafter\pgf@marshal\expandafter{\pgfkeyscurrentkey}{}\pgfeov",
     ));
-    return Ok(true);
+    return Ok(());
   }
   // Case one: a command key.
   let cmd = T_CS!(&s!("\\pgfk@{full_key}/.@cmd"));
@@ -557,11 +617,11 @@ fn dispatch_item(item: &[Token]) -> Result<bool> {
     if lookup_meaning(&cmd) == lookup_meaning(&T_CS!("\\relax")) {
       trace(&full_key, "case one, relax -> unknown");
       run_unknown()?;
-      return Ok(true);
+      return Ok(());
     }
     trace(&full_key, "case one");
     run_handler(&cmd);
-    return Ok(true);
+    return Ok(());
   }
   // Case two: a stored value.
   if has_meaning(&cs) {
@@ -575,7 +635,7 @@ fn dispatch_item(item: &[Token]) -> Result<bool> {
     } else {
       let_i(&cs, &T_CS!("\\pgfkeyscurrentvalue"), None);
     }
-    return Ok(true);
+    return Ok(());
   }
   // Case three: a handler named by the last path component.
   let (name, path, leftover) = split_path(&full_key_toks)?;
@@ -595,7 +655,7 @@ fn dispatch_item(item: &[Token]) -> Result<bool> {
   if !leftover.is_empty() {
     unread(Tokens::new(leftover));
   }
-  Ok(true)
+  Ok(())
 }
 
 /// `\pgfkeys@syntax@handlers` (:340-357): with first-char syntax on
@@ -698,7 +758,9 @@ fn parse_step() -> Result<()> {
   // continuation became the key `/robExt/\lx@pgfkeys@set{@}parse` and a
   // recursion Fatal.
   unread(Tokens!(T_CS!("\\fi")));
-  let dispatched = dispatch_item(&item)?;
+  // `\pgfkeys@@normal#1,` (:357): an item that is one group loses its braces before it is split at `=`
+  // (`{inner sep=1pt}`: 2607.04014, 2010.03914, 2404.18795, 2101.09896).
+  let dispatched = dispatch_item(&strip_single_group(item))?;
   unread(Tokens!(T_CS!("\\iftrue")));
   if dispatched {
     unread(Tokens!(T_CS!("\\iftrue")));
@@ -761,8 +823,7 @@ LoadDefinitions!({
     }
     // :29 — the branch selector every case-dispatch step runs.
     DefMacro!("\\pgfkeys@ifcsname{}", sub[(name)] {
-      let name = key_text(&Expand!(name));
-      Ok(first_or_second(csname_defined(&name)))
+      Ok(first_or_second(csname_defined(&csname_text(&name)?)))
     }, locked => true);
     // :213
     DefMacro!("\\pgfkeysifdefined{}", sub[(key)] {
@@ -772,7 +833,7 @@ LoadDefinitions!({
     // :226 — true for command keys too (`/.@cmd`), not for handled keys.
     DefMacro!("\\pgfkeysifassignable{}{}{}", sub[(key, yes, no)] {
       let cs = pgfkey_cs(&key)?;
-      let key_str = key_text(&Expand!(key));
+      let key_str = csname_text(&key)?;
       let cmd = T_CS!(&s!("\\pgfk@{key_str}/.@cmd"));
       Ok(if has_meaning(&cs) || has_meaning(&cmd) { yes } else { no })
     }, locked => true);
@@ -822,7 +883,7 @@ LoadDefinitions!({
       if raw_loop_needed() {
         return Ok(raw_pgfkeys(vec![T_CS!("\\expandafter"), T_CS!("\\pgfkeys@@set"), T_CS!("\\expandafter"), T_BEGIN!(), T_CS!("\\pgfkeysdefaultpath"), T_END!()], list));
       }
-      let saved = Expand!(Tokens!(T_CS!("\\pgfkeysdefaultpath")));
+      let saved = stored_value(&T_CS!("\\pgfkeysdefaultpath"))?.unwrap_or_default();
       let_i(&T_CS!("\\pgfkeysdefaultpath"), &T_CS!("\\pgfkeys@root"), None);
       unread_path_restore(saved);
       unread_list(list);
@@ -847,7 +908,7 @@ LoadDefinitions!({
         prefix.push(T_END!());
         return Ok(raw_pgfkeys(prefix, list));
       }
-      let saved = Expand!(Tokens!(T_CS!("\\pgfkeysdefaultpath")));
+      let saved = stored_value(&T_CS!("\\pgfkeysdefaultpath"))?.unwrap_or_default();
       let mut newpath = path.unlist();
       newpath.push(Token::new("/", Catcode::OTHER));
       def_verbatim(T_CS!("\\pgfkeysdefaultpath"), Tokens::new(newpath))?;
@@ -880,7 +941,7 @@ LoadDefinitions!({
     // its one-step form is `\csname\pgfkeys@ifcsname{…}…\endcsname`, ours
     // the resolved name.
     DefMacro!("\\pgfkeysvalueof{}", sub[(key)] {
-      let key = Expand!(key);
+      let key = expand_as_csname_text(key)?;
       let mut toks = vec![T_CS!("\\csname")];
       if has_meaning(&T_CS!(&s!("\\pgfk@{}", key_text(&key)))) {
         toks.extend(other_chars("pgfk@"));

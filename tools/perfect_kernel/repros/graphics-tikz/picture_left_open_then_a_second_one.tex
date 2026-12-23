@@ -1,0 +1,22 @@
+% mechanism: `\pgfpicture` saves `\setlength` and puts `\pgf@setlength`, which calls the saved one, in its place (pgfcorescopes.code.tex:238-242,
+%   :311-317; `\addtolength`, `\selectfont` alike). A picture an earlier error left open is still open when the next begins: it saves
+%   `\pgf@setlength` as its own original, and the first `\setlength` calls itself without end (OD on the direct nesting: TeX stops at 255 groups).
+%   TeX closes the first picture while it recovers; we stay in it, so a paper with a few Errors gives no document at all.
+% witness: 2607.05393, 2409.20267, 2610.20317 (each finishes, 79, 145 and 71 errors, once a picture no longer saves `\pgf@setlength`)
+% oracle:  pdflatex 5 `!` (the undefined \BODY and its recovery), and ends: "after"
+% engines: rust MAIN1453 14 errors, then no end
+% status:  GREEN (FATPGF; RED on MAIN1453); the error count is what the base gives without the second picture's `\setlength`
+% row:     fatals 0
+% row:     errors 30
+% row:     warnings 2
+% note:    TeX also prints "after"; we lose it inside the open alignment, a fault of its own that no row states
+\documentclass{article}
+\usepackage{tikz}
+\newdimen\foo
+\begin{document}
+\begin{tikzpicture}\matrix{\BODY};\end{tikzpicture}
+
+\begin{tikzpicture}\setlength{\foo}{1cm}\end{tikzpicture}
+
+after
+\end{document}

@@ -1,0 +1,24 @@
+% witness: 1903.01803 1612.02788 2002.08586 2101.04154 2604.05492 2210.14071 (PGFKEYSBRACE; MAIN1471 1-49 Errors each, 0 or 1 with the raw loop)
+% shape of: 1612.02788 (`very thick,->,{bend left = 30}`) 1904.04628 (`{…/.store in=…}`) 2307.05352 (`{GMM circ}/.style=…`)
+% oracle:  pdflatex 0 `!`, the text of the rows; `LATEXML_PGFKEYS_NATIVE=0` prints the same today
+% engines: rust MAIN1471 3 E, `[unk:…]` for almost every braced item
+% expect:  0 errors; the strip comes before the split at `=`, before the handler (`/.style`, `/.code`, `/.get`, `/.expanded`), the choice,
+%          the stored value and the `:` or two-brace arguments; a brace on the KEY alone or the VALUE alone stays as today
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% row:     errors 0
+% row:     has `1 [a:1]. 2 [a:1,b]. 3 [a:1][b:d]. 4 [a:1]. 5 [a:1][b:3]. 6 [a:3][b:4]. 7 [d:3;4].`
+% row:     has `8 [a:5][b:6]. 9 [a:9]. 10 [a:b]. 11 [cx]7. 12 [a:7][a:7]. 13 [a:8]. 14 [a:1][b:3][unk:4].`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/h/.is family,/h/a/.code={[a:#1]},/h/b/.code={[b:#1]},/h/b/.default=d,/h/d/.code 2 args={[d:#1;#2]},
+ /h/.unknown/.code={[unk:\pgfkeyscurrentname]},/h/s/.style={a=1,b=#1},/h/t/.style args={#1:#2}{a=#1,b=#2},
+ /h/c/.is choice,/h/c/x/.code={[cx]},/h/i/.initial=9}
+\begin{document}
+1 \pgfkeys{/h,{ a = 1 }}. 2 \pgfkeys{/h,{a={1,b}}}. 3 \pgfkeys{/h,{},a=1,,{},{ },b}. 4 \pgfkeys{/h,{{a}=1}}.
+5 \pgfkeys{/h,{s=3}}. 6 \pgfkeys{/h,{t=3:4}}. 7 \pgfkeys{/h,{d={3}{4}}}. 8 \pgfkeys{/h,%
+{a=5},%
+{b=6}%
+}. 9 \pgfkeys{/h,{e/.style={a=9}},e}. 10 \pgfkeys{/h,{a=b=c}}. 11 \pgfkeys{/h,{c=x},{i=7}}\pgfkeysgetvalue{/h/i}\z\z.
+12 \def\v{7}\pgfkeys{/h,{z z/.style}={a=7},{z z},{a/.expanded=\v}}. 13 \pgfkeys{/h,{g/.code={[a:#1]}},{g=8}}.
+14 \pgfkeys{/h,{s={3,4}}}.
+\end{document}

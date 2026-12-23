@@ -353,8 +353,8 @@ fn pgf_pattern_declares_its_code_and_nothing_else() {
     "svg:defs",
     &[],
     r#"<svg:defs>
-            <svg:pattern height="4" id="pgfpat3" patternUnits="userSpaceOnUse" width="4">
-              <svg:symbol id="pgfsym3">
+            <svg:pattern height="4.15" id="pgfpat3" patternUnits="userSpaceOnUse" width="4.15">
+              <svg:symbol fill-opacity="1" id="pgfsym3" overflow="visible" stroke-dasharray="none" stroke-opacity="1" stroke-width="1pt">
                 <svg:g stroke-width="0.4pt">
                   <svg:path d="M 0 0 L 4.29 4.29" style="fill:none"/>
                 </svg:g>

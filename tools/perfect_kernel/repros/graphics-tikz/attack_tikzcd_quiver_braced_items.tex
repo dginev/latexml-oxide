@@ -1,0 +1,25 @@
+% witness: 2404.18795 2308.13682 2505.23377 2210.14071 2405.05774 (PGFKEYSBRACE with a quoted label active)
+% shape of: 2404.18795 (`"\HM"',{name=0, anchor=center, inner sep=0}, curve=…`) 2308.13682 (`d,"\beta", {xshift=5ex}`: a space first)
+%          2405.05774 (`dr, bend right = 20, {pos=.4}, "…"`) 2505.23377 (`"{i-\D}"',{pos=0.5}, no head`)
+% oracle:  pdflatex 0 `!`; tikz-cd's `"` turns the first-char syntax on, so the space before `{` is skipped and then the braces go
+%          (pgfkeys.code.tex:340-357): each diagram equals its twin without braces
+% engines: rust MAIN1471 4 E, the labels and arrows stand elsewhere; the raw loop (LATEXML_PGFKEYS_NATIVE=0) 0 E, equal twins
+% expect:  0 errors; both diagrams of each pair the same size, the label moved, the arrow shifted
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% row:     errors 0
+% row:     count 2 `<picture height="67.86" width="87.11"`
+% row:     count 2 `<svg:path d="M 13.05 20.98 L 45.41 20.98"`
+% row:     count 2 `matrix(1.0 0.0 0.0 1.0 26.37 26.12)`
+% row:     count 2 `matrix(1.0 0.0 0.0 1.0 -26.65 -6.94)`
+% row:     count 2 `matrix(1.0 0.0 0.0 1.0 7.57 11.31)`
+\documentclass{article}
+\usepackage{tikz-cd}
+\begin{document}
+A \begin{tikzcd} A \arrow[r,"\beta", {xshift=5ex}] \arrow["f"',{name=0, anchor=center, inner sep=0}, d] & B \\ C \end{tikzcd}
+
+B \begin{tikzcd} A \arrow[r,"\beta", xshift=5ex] \arrow["f"',name=0, anchor=center, inner sep=0, d] & B \\ C \end{tikzcd}
+
+C \begin{tikzcd} A \arrow[dr, bend right = 20, {pos=.2}, "h"'] \arrow["i"',{pos=0.8}, no head, r] & B \\ C & D \end{tikzcd}
+
+D \begin{tikzcd} A \arrow[dr, bend right = 20, pos=.2, "h"'] \arrow["i"',pos=0.8, no head, r] & B \\ C & D \end{tikzcd}
+\end{document}
