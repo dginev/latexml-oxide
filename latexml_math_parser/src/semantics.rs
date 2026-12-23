@@ -1,4 +1,4 @@
-use std::{borrow::Cow, cell::Cell, error::Error, rc::Rc};
+use std::{borrow::Cow, error::Error, rc::Rc};
 
 use latexml_core::{
   common::{
@@ -20,6 +20,7 @@ use crate::{
   util::create_xmrefs,
 };
 
+pub(crate) mod bar_depth;
 mod curry;
 mod from;
 pub mod metadata;
@@ -76,11 +77,13 @@ impl Actions {
           // (`Info:` — captured in the log floor, `--quiet`-gated on stderr, and
           // NOT inflating the warning verdict) instead of a raw `eprintln!` that
           // bypassed the logger and printed unconditionally.
-          log_math_info!(
-            "ambiguous",
-            "action",
-            format!("rule {id:?}: returning first of {more} children; dropped {args:?}")
-          );
+          if !bar_depth::undecided() {
+            log_math_info!(
+              "ambiguous",
+              "action",
+              format!("rule {id:?}: returning first of {more} children; dropped {args:?}")
+            );
+          }
           Ok(args.remove(0))
         },
       }
@@ -6355,23 +6358,6 @@ fn ends_with_bra(xm: &XM) -> bool {
   }
 }
 
-thread_local! {
-  /// Perl `$LaTeXML::MathParser::MAX_ABS_DEPTH` (MathParser.pm:814): how deep bar fences may nest
-  /// in the parse under way — 1, then 2 and 3 on the retries of `MathParser::parse_lexemes`.
-  static MAX_ABS_DEPTH: Cell<u8> = const { Cell::new(1) };
-  /// Perl `SawNotation('AbsFail')` (MathGrammar:412): a bar fence nested deeper than allowed.
-  static ABS_FAIL: Cell<bool> = const { Cell::new(false) };
-}
-
-/// Set how deep bar fences may nest (Perl `MAX_ABS_DEPTH`), clearing `AbsFail`; the previous limit.
-pub(crate) fn set_max_abs_depth(depth: u8) -> u8 {
-  ABS_FAIL.with(|fail| fail.set(false));
-  MAX_ABS_DEPTH.with(|max| max.replace(depth))
-}
-
-/// Did a bar fence nest deeper than allowed since the limit was set (Perl `AbsFail`)?
-pub(crate) fn abs_fail() -> bool { ABS_FAIL.with(Cell::get) }
-
 /// The depth of the bar fences `xm` holds, Perl's `absExpression` nesting (MathGrammar:410-412): a
 /// bar fence's own (`Meta::abs_depth`), through groups and applications — not a script's, whose
 /// `Subscript`/`Superscript` start the count over (:84-89).
@@ -6415,8 +6401,7 @@ fn mark_bar_fence(
 ) -> Result<XM, Box<dyn Error>> {
   if let XM::Dual(_, presentation, _, meta) = &mut fence {
     let depth = abs_depth_within(presentation).saturating_add(1);
-    if depth > MAX_ABS_DEPTH.with(Cell::get) {
-      ABS_FAIL.with(|fail| fail.set(true));
+    if !bar_depth::admits(depth) {
       return Err("bar fence: nested deeper than MAX_ABS_DEPTH (Perl AbsFail)".into());
     }
     meta.bar_fence = true;
@@ -7066,8 +7051,7 @@ pub fn fence(
           {
             let idx = if lex_idx > 0 { lex_idx - 1 } else { 0 };
             if idx < ctxt.nodes.len() {
-              let mut node = ctxt.nodes[idx].clone();
-              let _ = node.set_attribute("role", "MIDDLE");
+              bar_depth::set_source_attribute(&ctxt.nodes[idx], "role", "MIDDLE");
             }
           }
         }
@@ -8983,8 +8967,7 @@ fn mark_inner_possible_function(xm: &mut Option<XM>, nodes: &[XMLNode]) {
         && id > 0
         && id <= nodes.len()
       {
-        let mut node = nodes[id - 1].clone();
-        let _ = node.set_attribute("possibleFunction", "yes");
+        bar_depth::set_source_attribute(&nodes[id - 1], "possibleFunction", "yes");
       }
     },
     Some(XM::Apply(_, args, ..)) => {
@@ -11705,6 +11688,7 @@ fn operand_ends_before(at: usize, nodes: &[XMLNode]) -> bool {
       .rposition(|marker| marker == node)
       .is_some_and(|start| operand_ends_before(start, nodes));
   }
+  note_bar_role_read(&role);
   matches!(
     role.as_str(),
     "UNKNOWN"
@@ -11721,6 +11705,13 @@ fn operand_ends_before(at: usize, nodes: &[XMLNode]) -> bool {
   )
 }
 
+/// A plain bar's role may be one a rejected tree sets (`MIDDLE`), whose write is held back in a trial.
+fn note_bar_role_read(role: &str) {
+  if role == "VERTBAR" {
+    bar_depth::undecided();
+  }
+}
+
 /// Does an operand start right after the node at `at` — one a relation there relates on its right?
 /// A script marker (`e_{<u,i>}`'s end), a sign, a relation, a punctuation
 /// mark or the formula's end starts none: `\lambda<x,y>+\mu<u,v>` keeps its angles. Nor does a
@@ -11728,9 +11719,11 @@ fn operand_ends_before(at: usize, nodes: &[XMLNode]) -> bool {
 /// in the stream (`balance_null_delimiters`, parser.rs).
 fn operand_starts_after(at: usize, nodes: &[XMLNode]) -> bool {
   nodes.get(at + 1).is_some_and(|node| {
+    let role = crate::data::get_grammatical_role(node);
+    note_bar_role_read(&role);
     node.get_parent().is_some()
       && matches!(
-        crate::data::get_grammatical_role(node).as_str(),
+        role.as_str(),
         "UNKNOWN"
           | "ID"
           | "NUMBER"

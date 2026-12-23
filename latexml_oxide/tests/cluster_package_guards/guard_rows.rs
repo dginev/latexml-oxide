@@ -442,6 +442,7 @@ concerns! {
   loader => "loader",
   listings_algorithms => "listings-algorithms",
   macro_state => "macro-state",
+  math_parse => "math-parse",
   package_bindings => "package-bindings",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",

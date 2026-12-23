@@ -2985,8 +2985,8 @@ iterative deepening: `absExpression` nests no bar fence deeper than `MAX_ABS_DEP
 that failed having tried deeper (MathGrammar:410-412, MathParser.pm:813-836) — ported as a prune at the fence
 (`semantics::mark_bar_fence`, `Meta::abs_depth`) and a retry (`MathParser::parse_lexemes`), which also closed a golden residual
 (the kerned triple norm) and made the second chance's worst bar-heavy formulas that parse cheap (10,000+ → 674
-alternatives); one that never parses pays a tree sample per depth attempt, the second chance one budget shared across
-them (`MathParser::second_chance_budget`). When a
+alternatives); one that never parses pays one tree sample, which the deeper attempts judge again without building it
+(`semantics::bar_depth`), and one second-chance budget shared across them (`MathParser::second_chance_budget`). When a
 grammar cleanup changes readings, look for the Perl mechanism that orders them before adding a pragma. Guards
 `perfect_kernel_batch57::{bar_pairs_nest_as_shallow_as_they_can, opfunction_chain_parses_past_the_tree_sampler}`.
 
