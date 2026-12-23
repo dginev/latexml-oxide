@@ -640,9 +640,25 @@ pub(crate) fn load() -> Result<()> {
       None => false,
     })
   }
-  fn wrap_text_command_for_composites(encoding_str: &str, cs_str: &str) -> Result<()> {
+  /// (`cs`: the command as written, for `\DeclareTextCommand`)
+  fn wrap_text_command_for_composites(encoding_str: &str, cs_str: &str, cs: &Tokens) -> Result<()> {
     let ecs = T_CS!(s!("\\{encoding_str}{cs_str}"));
     let orig = T_CS!(s!("\\{encoding_str}{cs_str}@orig"));
+    if !IsDefined!(&ecs) && !IsDefined!(&T_CS!(s!("\\?{cs_str}"))) {
+      // latex.ltx:9917-9922: a command the encoding does not declare is declared, an error for any other argument. Not over
+      // a default: the LuaTeX profile declares tuenc's accents as defaults (latexml_sty `\DeclareUnicodeAccent`).
+      let mut declaration = vec![T_CS!("\\DeclareTextCommand")];
+      declaration.extend(cs.unlist_ref());
+      declaration.push(T_BEGIN!());
+      declaration.extend(Explode!(encoding_str));
+      declaration.extend([T_END!(), T_BEGIN!(), T_CS!("\\@latex@error"), T_BEGIN!()]);
+      declaration.extend(ExplodeText!("Text composite "));
+      declaration.push(T_CS!("\\string"));
+      declaration.extend(cs.unlist_ref());
+      declaration.extend(ExplodeText!(s!(" undeclared in encoding {encoding_str}")));
+      declaration.extend([T_END!(), T_CS!("\\@eha"), T_END!()]);
+      digest(Tokens::new(declaration))?;
+    }
     if !IsDefined!(&ecs) || is_composite_wrapper(&ecs)? {
       return Ok(());
     }
@@ -674,15 +690,20 @@ pub(crate) fn load() -> Result<()> {
     let key = text_composite_key(&encoding_str, &cs_str, &ch);
     if let Some(glyph) = decode_slot(code.value_of(), &encoding_str) {
       def_primitive(key, None, Some(PrimitiveBody::String(glyph)), PrimitiveOptions::default())?;
-      wrap_text_command_for_composites(&encoding_str, &cs_str)?;
+      wrap_text_command_for_composites(&encoding_str, &cs_str, &Tokens!(cs))?;
     }
   }, locked => true);
-  DefPrimitive!("\\DeclareTextCompositeCommand DefToken {} Undigested Undigested", sub[(cs, encoding, ch, cmd)] {
+  // The command is an argument whose string is read inside `\csname` (latex.ltx:9914-9916 `\csname#2\string#1\endcsname`),
+  // so `\my@acc` names itself where `@` is no letter too. Not `\DeclareTextComposite`, which passes it on without
+  // braces (:9949-9956): TeX errs there.
+  DefPrimitive!("\\DeclareTextCompositeCommand {}{} Undigested Undigested", sub[(cs, encoding, ch, cmd)] {
     let encoding_str = Expand!(encoding).to_string();
-    let cs_str = cs.to_string();
+    let mut in_csname = vec![T_CS!("\\string")];
+    in_csname.extend(cs.unlist_ref());
+    let cs_str = do_expand(Tokens::new(in_csname))?.to_string();
     let key = text_composite_key(&encoding_str, &cs_str, &ch);
     def_macro(key, None, ExpansionBody::Tokens(cmd), None)?;
-    wrap_text_command_for_composites(&encoding_str, &cs_str)?;
+    wrap_text_command_for_composites(&encoding_str, &cs_str, &cs)?;
   }, locked => true);
 
   def_primitive_noop("\\UndeclareTextCommand{}{}")?;

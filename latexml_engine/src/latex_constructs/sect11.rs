@@ -109,7 +109,8 @@ pub(crate) fn load() -> Result<()> {
     // latex.ltx:14941-14946 `\begingroup\UseHookWithArguments{label}{1}{#1}` before the `.aux` write, a whatsit of no
     // width: its code's text prints here, and a hook that prints nothing leaves nothing, no list a paragraph would open
     // for (2501.00173's `\label{…}` + `\ ` before a list; QA47B).
-    if hook_has_code("label") {
+    // (`\label` has the hook since the 2023-06-01 release, which brought the command; before it the hook is the document's)
+    if hook_has_code("label") && has_meaning(&T_CS!("\\UseHookWithArguments")) {
       let key = whatsit.get_arg(1).map(|key| key.revert()).transpose()?.unwrap_or_default();
       let mut hook = vec![T_CS!("\\begingroup"), T_CS!("\\UseHookWithArguments"), T_BEGIN!()];
       hook.extend(ExplodeText!("label"));

@@ -1,0 +1,10 @@
+% expect:  a composite of a command the encoding does not declare declares it (latex.ltx `\DeclareTextCompositeCommand`)
+% oracle:  pdflatex 2022-2025 0 !: "[A][A]"; latex.ltx \DeclareTextCompositeCommand declares the command itself (\ifx\reserved@a\relax)
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has `<p>[A][A]</p>`
+\documentclass{article}
+\DeclareTextCompositeCommand{\newx}{OT1}{A}{[A]}
+\begin{document}
+\newx A\newx{A}
+\end{document}

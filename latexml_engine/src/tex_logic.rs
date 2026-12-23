@@ -123,7 +123,7 @@ LoadDefinitions!({
   });
 });
 
-fn compare(u: i64, rel: Token, v: i64) -> Result<bool> {
+pub(crate) fn compare(u: i64, rel: Token, v: i64) -> Result<bool> {
   // NOTE: One would expect this to be best written as an advanced match state::ent
   // however, due to the shallow comparison of Cow<str> the Cow::Borrowed("<") and
   // Cow::Owned("<") variants will NOT be equal via a destructuring match.

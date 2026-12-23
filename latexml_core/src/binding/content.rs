@@ -4822,7 +4822,7 @@ pub fn require_package(name: &str, mut options: RequireOptions) -> Result<()> {
   // Witness 2208.07400 (paper-bundled emnlp2022.sty has
   // \RequirePackage{caption} + others; without scan, \captionsetup
   // and similar are undefined).
-  if !lookup_bool(&s!("{name}.sty.ltxml_loaded")) {
+  if ext == "sty" && !lookup_bool(&s!("{name}.sty.ltxml_loaded")) {
     maybe_require_dependencies(name, "sty");
   }
   result

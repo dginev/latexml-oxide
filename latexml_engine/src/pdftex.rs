@@ -1,6 +1,55 @@
 use std::cmp::Ordering;
 
-use crate::prelude::*;
+use crate::{prelude::*, tex_logic::compare};
+
+/// Whether `token` still means the primitive of its own name (pdftex.web `if_pdfprimitive_code`), which expl3 keeps as
+/// `\tex_<name>:D` (expl3-code.tex:278-1339). That our engine holds it as a primitive says nothing (`\section`). Without
+/// expl3 there is no such list: then an engine command under its own name.
+fn is_tex_primitive(token: &Token) -> bool {
+  if token.get_catcode() != Catcode::CS || !has_meaning(token) {
+    return false;
+  }
+  let name = token.with_str(|cs| cs.strip_prefix('\\').unwrap_or(cs).to_string());
+  if !has_meaning(&T_CS!("\\tex_relax:D")) {
+    return lookup_definition(token).ok().flatten().is_some_and(|defn| {
+      *defn.get_cs() == *token && !matches!(defn.get_expansion(), Some(ExpansionBody::Tokens(_)))
+    });
+  }
+  // macros in LaTeX (`\para_end:`, `\@@underline`, `\@dischyph`), which LaTeXML keeps as the primitives
+  if matches!(name.as_str(), "par" | "underline" | "-") && has_meaning(&T_CS!("\\@@underline")) {
+    return false;
+  }
+  let saved = match name.as_str() {
+    "/" => "italiccorrection",
+    "-" => "hyphen",
+    " " => "space",
+    name => name,
+  };
+  // (`\pdfstrcmp` is `\tex_strcmp:D`, `\ifpdfprimitive` is `\tex_ifprimitive:D`; `\pdfliteral` is `\tex_pdfliteral:D`)
+  [saved.to_string(), saved.replacen("pdf", "", 1)]
+    .iter()
+    .map(|saved| T_CS!(s!("\\tex_{saved}:D")))
+    .any(|saved| has_meaning(&saved) && x_equals(token, &saved))
+}
+
+/// LuaTeX's and XeTeX's names of the pdfTeX conditionals (LuaTeX manual §2.8; XeTeX has `\ifprimitive` alone): under
+/// their profile the pdfTeX names are undefined, so they nest nothing in a skipped branch.
+pub fn rename_engine_conditionals() {
+  for (pdftex, unicode, in_xetex) in [
+    ("\\ifpdfprimitive", "\\ifprimitive", true),
+    ("\\ifpdfabsnum", "\\ifabsnum", false),
+    ("\\ifpdfabsdim", "\\ifabsdim", false),
+  ] {
+    let pdftex = T_CS!(pdftex);
+    let Some(conditional) = lookup_meaning(&pdftex) else {
+      continue;
+    };
+    if in_xetex || !lookup_bool("XETEX_PROFILE") {
+      assign_meaning(&T_CS!(unicode), conditional, Some(Scope::Global));
+    }
+    assign_meaning(&pdftex, Stored::None, Some(Scope::Global));
+  }
+}
 
 LoadDefinitions!({
   // A rough initial draft of the extra commands & registers defined in pdfTeX.
@@ -291,9 +340,15 @@ LoadDefinitions!({
     }
     Tokens!(Explode!(out))
   });
-  // DefMacro!("\\ifpdfprimitive {}",None);
-  // DefMacro!("\\ifpdfabsnum Number"",None);
-  // DefMacro!("\\ifpdfabsdim Dimension"",None);
+  // pdftex.web `if_pdfprimitive_code`, `if_pdfabs_num_code`, `if_pdfabs_dim_code`. Left undefined (as by Perl), one in
+  // a skipped branch does not nest, and the branch ends at its `\fi`.
+  DefConditional!("\\ifpdfprimitive Token", sub[(token)] { is_tex_primitive(&token) });
+  DefConditional!("\\ifpdfabsnum Number Relation Number", sub[(u, rel, v)] {
+    compare(u.value_of().abs(), rel, v.value_of().abs())
+  });
+  DefConditional!("\\ifpdfabsdim Dimension Relation Dimension", sub[(u, rel, v)] {
+    compare(u.value_of().abs(), rel, v.value_of().abs())
+  });
   // pdfTeX §"random numbers": `\pdfuniformdeviate <number>` expands to a
   // pseudo-random integer in [0, number) (negative bounds mirror), and
   // `\pdfnormaldeviate` to a normal deviate scaled by 2^16, both from a

@@ -75,6 +75,7 @@ mod nicetabular_binding;
 mod node_box_append;
 mod noexpand_input_ends;
 mod nul_byte_input;
+mod old_texlive_names;
 mod openright_kernel_contract;
 mod package_leads_56;
 mod picture_makebox_offset;

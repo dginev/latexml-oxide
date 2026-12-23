@@ -1,0 +1,22 @@
+% expect:  `\ifpdfprimitive` nests in skipped text and is true of a primitive under its own name only
+% oracle:  pdflatex 2022-2025 0 !: "EcnHK 1TFFFFFFTFF. 2TTTTTTTTTTTT. 3FFFFFFFFFFFF. 4FFT."
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has `<p>EcnHK 1TFFFFFFTFF.`
+% row:     has `2TTTTTTTTTTTT.`
+% row:     has `3FFFFFFFFFFFF.`
+% row:     has `4FFT.`
+\documentclass{article}
+\long\def\T#1{\ifpdfprimitive#1T\else F\fi}
+\let\mybox\hbox
+\begin{document}
+\iffalse\ifpdfprimitive\hbox A\else B\fi C\else\ifpdfprimitive\foo D\else E\fi\fi
+\ifcase1 \ifpdfprimitive\hbox a\or b\fi\or\ifpdfprimitive\hbox c\else d\fi\or e\fi
+\ifdefined\ifprimitive y\else n\fi
+\iffalse \ifprimitive\hbox G\fi H%
+\ExplSyntaxOn\iffalse\tex_ifprimitive:D\hbox I\fi J\fi K\ExplSyntaxOff{}
+1\T\hbox\T\mybox\T\textbf\T\section\T\input\T\end\T\par\T\relax\T\undefd\T A.
+2\T\fi\T\pdfliteral\T\halign\T\ifpdfprimitive\T\hrule\T\number\T\mathchar\T\ifx\T\everyjob\T\baselineskip\T\write\T\accent.
+3\T\label\T\quad\T\bgroup\T\TeX\T\ref\T\footnote\T\newcommand\T\hphantom\T\centering\T\begin\T\item\T\include.
+4{\let\hbox\relax \let\vbox\vtop \T\hbox\T\vbox}\T\hbox.
+\end{document}

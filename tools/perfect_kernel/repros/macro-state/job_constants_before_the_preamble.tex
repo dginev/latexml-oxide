@@ -1,0 +1,20 @@
+% expect:  the job constants (`\c_sys_year_int`, the shell escape) are set at the start of the job (expl3-code.tex 2022:7598 `\sys_everyjob:`)
+% oracle:  pdflatex 2022-2025 0 !: "[Ynn0MH] [same] [7]"; a second run of the job-start code would redefine constants
+% status:  RED on the 2022 and 2023 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has `[Ynn0MH] [same] [7]`
+\documentclass{article}
+\ExplSyntaxOn
+\cs_new:Npn \att_j: {
+  \int_compare:nNnTF{\c_sys_year_int}>{2020}{Y}{y}
+  \sys_if_shell_unrestricted:TF{U}{n} \sys_if_shell_restricted:TF{R}{n} \int_use:N \c_sys_shell_escape_int
+  \int_compare:nNnTF{\c_sys_month_int*\c_sys_day_int}>{0}{M}{m} \int_compare:nNnTF{\c_sys_hour_int}<{24}{H}{h} }
+\edef\j{\att_j:}
+\sys_gset_rand_seed:n{7} \edef\s{\sys_rand_seed:}
+\ExplSyntaxOff
+\everyjob{\errmessage{too late to run}}
+\usepackage{expl3}
+\begin{document}
+\ExplSyntaxOn \edef\jj{\att_j:} \ExplSyntaxOff
+[\j] [\ifx\j\jj same\else other\fi] [\s]
+\end{document}

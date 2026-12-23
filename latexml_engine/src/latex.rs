@@ -264,8 +264,11 @@ LoadDefinitions!({
   // the date/time constants are never frozen into the dump. Guarded on the hook
   // existing (the latex dump / raw base defines it; a `\csname` fires it whether
   // or not `:`/`_` are catcode-letters, since the name is built char-by-char).
+  // (named `\sys_everyjob:` in TeX Live 2022 and 2023, expl3-code.tex 2023:7744)
   if lookup_meaning(&T_CS!("\\__kernel_sys_everyjob:")).is_some() {
     let _ = raw_tex(r"\csname __kernel_sys_everyjob:\endcsname");
+  } else if lookup_meaning(&T_CS!("\\sys_everyjob:")).is_some() {
+    let _ = raw_tex(r"\csname sys_everyjob:\endcsname");
   }
 
   // The native answer of l3fp's doors, the format complete (the dump does not carry it): OXIDIZED_DESIGN_DIVERGENCES #977.

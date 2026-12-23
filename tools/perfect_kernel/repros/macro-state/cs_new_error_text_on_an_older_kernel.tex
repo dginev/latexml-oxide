@@ -1,0 +1,15 @@
+% expect:  `\cs_new:Npn` of a defined name raises the kernel's message (`\msg_error:nnee` is newer than its 2022 and 2023 kernels)
+% oracle:  pdflatex 2022-2025 1 ! "Control sequence \att_x: already defined."; "[B]"
+% status:  RED on the 2022 and 2023 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 1
+% row:     lacks `undefined`
+% row:     lacks `already-defined`
+% row:     has `<p>[B]</p>`
+\documentclass{article}
+\ExplSyntaxOn
+\cs_new:Npn \att_x: {A} \cs_new:Npn \att_x: {B}
+\def\x{\att_x:}
+\ExplSyntaxOff
+\begin{document}
+[\x]
+\end{document}
