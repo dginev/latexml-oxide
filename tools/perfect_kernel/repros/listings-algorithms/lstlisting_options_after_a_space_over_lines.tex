@@ -1,0 +1,27 @@
+% Options after a space that run over several lines: ours reads one line, so the rest of the options is printed as code. Two spaces, a tab, text after the `]`
+% (dropped, TeX warns too), and an escape character among the options.
+% shape of: 2210.08327 (over two lines), 1711.00795 (two spaces), 2407.14159 (text after the bracket), 2312.12450, 1805.04473, 2007.05556
+% oracle:  pdflatex 0 errors: "1 int e;" (e italic) / "1 int d;" / "1 int f;"
+% expect:  three one-line listings, numbered; one Warning (the text dropped after `[numbers=left]`)
+% status:  RED (MAIN1473) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 3 `<listingline `
+% row:     count 3 `ltx_lst_numbers_left`
+% row:     has `<text font="italic">e</text>`
+% row:     lacks `>escapechar</text>`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting} [ numbers=left,
+  escapechar=@,
+]
+int @\textit{e}@;
+\end{lstlisting}
+\begin{lstlisting}  	[numbers=left]
+int d;
+\end{lstlisting}
+\begin{lstlisting} [numbers=left] int x;
+int f;
+\end{lstlisting}
+\end{document}

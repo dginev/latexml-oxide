@@ -5726,12 +5726,15 @@ c & d \\
     )
     .replace(r"\end{lstlisting} & b", r"\end{lstlisting}} & b");
   let (stderr, _xml) = convert(&control, false);
-  // 64zf: the third is the listing's body, read ahead with the `\parbox` argument and lost
-  // (`Error:expected:\end{lstlisting}`).
+  // The listing's body, read ahead with the `\parbox` argument, is lost; its `\end` is read, so the group closes.
   assert_eq!(
     error_count(&stderr),
-    3,
+    1,
     "CONTROL: pdflatex errors here too\n{stderr}"
+  );
+  assert!(
+    stderr.contains("Error:expected:\\end{lstlisting}"),
+    "{stderr}"
   );
 }
 

@@ -1,0 +1,39 @@
+% The converted characters of a listing inside an argument (listings.sty:174-233): `\{ \% \# \& \$ \_ \\` are the character, `\ ` a space, `^^J` ends a line; runs of
+% spaces have collapsed to one; an environment of `\lstnewenvironment` with options; two listings in one argument; a formula of `mathescape`.
+% shape of: 2501.01068 (longtblr)
+% oracle:  pdflatex 0 errors: "int main() {" "  return 0; % x # & _ \n" "" "  a$b" "}" numbered 1-5; "one", "x = 1;", "between", "int y;", "two"; "x α1 y"
+% expect:  each listing its own, the words between them in place
+% status:  RED (MAIN1473) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `data="aW50IG1haW4oKSB7CiAgcmV0dXJuIDA7ICUgeCAjICYgXyBcbgoKICBhJGIKfQ=="`
+% row:     has `data="eCA9IDE7"`
+% row:     has `data="aW50IHk7"`
+% row:     has `between`
+% row:     has `tex="\alpha_{1}"`
+% row:     has `<p>After the listing.</p>`
+\documentclass{article}
+\usepackage{listings}
+\newcommand{\mybox}[1]{\fbox{\parbox{6cm}{#1}}}
+\lstnewenvironment{cc}[1][]{\lstset{language=C,numbers=left,#1}}{}
+\begin{document}
+\mybox{\begin{cc}[frame=single]^^J
+int main() \{^^J
+\ \ return 0; \% x \# \& \_ \\n^^J
+^^J
+\ \ a\$b^^J
+\}^^J
+\end{cc}}
+
+\mybox{one \begin{lstlisting}^^J
+x = 1;^^J
+\end{lstlisting} between \begin{lstlisting}[language=C]^^J
+int  y;^^J
+\end{lstlisting} two}
+
+\mybox{\begin{lstlisting}[mathescape]^^J
+x $\alpha_1$ y^^J
+\end{lstlisting}}
+
+After the listing.
+\end{document}

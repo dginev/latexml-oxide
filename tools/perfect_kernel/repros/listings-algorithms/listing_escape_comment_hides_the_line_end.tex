@@ -1,0 +1,29 @@
+% The same escape, its line end behind a `%`: the escape goes on, so a macro's argument may run over lines
+% (lstmisc.sty:349-352: the close is the active line end, which a comment hides from TeX). An escape on the last line.
+% witness: 1712.05406 (`//\tline{… %`)
+% oracle:  pdflatex 0 `!`: "if x"; a box "Returns a if it was not in the map"; "y = 1"; "z q"; "after"
+% engines: base prints the escapes as text; the first line-end rule of LISTCODE: 1 error (readBalanced ran out of input)
+% row: errors 0
+% row: warnings 0
+% row: count 4 `<listingline `
+% row: count 1 `ltx_parbox`
+% row: lacks `tline`
+% row: lacks `map}`
+% row: has `<text font="italic">q</text>`
+% row: has `<p>after</p>`
+\documentclass{article}
+\usepackage{listings}
+\newcommand{\tline}[1]{\parbox{5cm}{#1}}
+\lstset{mathescape,escapeinside={//}{\^^M}}
+\begin{document}
+\begin{lstlisting}
+if x
+//\tline{Returns $a$ if it %
+  was not in %
+  the map}
+y = 1
+z // \textit{q}
+\end{lstlisting}
+
+after
+\end{document}

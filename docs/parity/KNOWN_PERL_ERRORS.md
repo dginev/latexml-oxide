@@ -26109,7 +26109,7 @@ cd $\$$HOME/x
 \end{lstlisting}
 \end{document}
 ```
-Ours ends the body at the first close outside a control sequence or comment (listings_sty.rs `lst_escape_close`).
+Ours ends the body at the first close TeX executes (`listings_sty/escapes.rs` `escape_close`; a colour mix's `!`: #1568).
 
 ## 1502. Perl digests a `\bibitem` label alone, so a label's last `\c` errs under hyperref
 

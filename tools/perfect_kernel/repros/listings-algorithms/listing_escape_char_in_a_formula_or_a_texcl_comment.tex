@@ -1,0 +1,38 @@
+% An escape character inside a formula of `mathescape` or a line comment of `texcl` opens nothing: TeX reads both with its own
+% catcodes (lstmisc.sty:298-304, :310-333). In an ordinary comment and a string it does open the escape.
+% oracle:  pdflatex 0 errors: "let S = {x|x > 0} in" "foo b" / "int a; // mail user@host b" "s = "x // y c";" "int b; /* k d */" / "// c e" / "if a|b then" "\end{center}" "fi"
+% expect:  9 lines; the code `\end{center}` ends neither the listing nor the center around it
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<listingline`
+% row:     has `user@host <text font="bold">b</text>`
+% row:     has `<text font="bold">c</text>`
+% row:     has `<text font="bold">d</text>`
+% row:     has `<text font="bold">e</text>`
+% row:     has `tex="S=\{x|x&gt;0\}"`
+% row:     has `tex="a|b"`
+% row:     has `<p>After.</p>`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+\begin{lstlisting}[mathescape,escapechar=|]
+let $S = \{ x | x > 0 \}$ in
+foo |\textbf{b}|
+\end{lstlisting}
+\begin{lstlisting}[language=C,texcl,escapechar=@]
+int a; // mail user@host \textbf{b}
+s = "x // y @\textbf{c}@";
+int b; /* k @\textbf{d}@ */
+\end{lstlisting}
+\begin{lstlisting}[language=C,escapechar=@]
+// c @\textbf{e}@
+\end{lstlisting}
+\begin{center}
+\begin{lstlisting}[mathescape,escapechar=|]
+if $a | b$ then
+  \end{center}
+fi
+\end{lstlisting}
+\end{center}
+After.
+\end{document}

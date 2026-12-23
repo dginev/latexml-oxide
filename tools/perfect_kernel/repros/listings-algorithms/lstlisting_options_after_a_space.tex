@@ -1,0 +1,20 @@
+% witness: 1805.00923 (21 references to listing lines)
+% oracle:  pdflatex 0 errors: "REFS 2, l 1, 2 END" (listings.sty reads the optional argument with \@ifnextchar, which skips spaces)
+% expect:  the options are read, `|` escapes, both labels stand on their lines
+% row:     errors 0
+% row:     lacks `[language=gr`
+% row:     count 1 `labels="LABEL:l1"`
+% row:     count 1 `labels="LABEL:l2"`
+% status:  RED (MAIN1468) -> GREEN (LISTCODE)
+\documentclass{article}
+\usepackage{listings}
+\lstdefinelanguage{gr}{keywords={element}}
+\begin{document}
+\section{One}\section{Two}\label{two}
+\begin{lstlisting} [language=gr,escapechar=|]
+element Vertex end |\label{l1}|
+element Edge end |\label{l2}|
+\end{lstlisting}
+
+REFS \ref{two}, l \ref{l1}, \ref{l2} END
+\end{document}

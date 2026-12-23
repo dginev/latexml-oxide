@@ -1,0 +1,23 @@
+% The form that ends in the Fatal: the second `\begin{pcode}` is then code of the first and its `@\end{pcode}` an escape that closes
+% groups it never opened. The braces around the first one close after it.
+% witness: 1007.3961
+% oracle:  pdflatex 0 errors; "A", "t(2)." , "C D", "t(2).", "B x1"
+% engines: rust MAIN1453: 6 errors, 1 warning (Error:unexpected:\endgroup Attempt to close non-boxing group); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; two listings, the text and the formula outside them
+% status:  RED (MAIN1453) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listing `
+% row:     has `<p>C D</p>`
+% row:     has `<p>B <Math mode="inline" tex="x_{1}"`
+% row:     lacks `document</text>`
+\documentclass{article}\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[escapechar=@]}{\end{lstlisting}}
+\begin{document}
+{A \begin{pcode}
+t(2). @\end{pcode}
+C} D
+\begin{pcode}
+t(2). @\end{pcode}
+B $x_1$
+\end{document}

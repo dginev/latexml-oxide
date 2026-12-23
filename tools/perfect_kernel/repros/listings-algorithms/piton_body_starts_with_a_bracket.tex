@@ -1,0 +1,21 @@
+% piton's environments read no options past the line end either: the first line of a body that opens with `[` was lost
+% oracle:  lualatex (TL 2025) 0 `!`: "[a, b] = f(x)", "c = 1" / "d = 1"
+% engines: rust MAIN1482 = 0 errors, 1 warning, "[a, b] = f(x)" lost
+% expect:  0 warnings; both lines, and the options after a space
+% status:  RED (MAIN1482) -> GREEN (LISTCODE)
+% requires: piton.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `data="W2EsIGJdID0gZih4KQpjID0gMQ=="`
+% row:     has `data="ZCA9IDE="`
+\documentclass{article}
+\usepackage{piton}
+\begin{document}
+\begin{Piton}
+[a, b] = f(x)
+c = 1
+\end{Piton}
+\begin{Piton} [width=5cm]
+d = 1
+\end{Piton}
+\end{document}

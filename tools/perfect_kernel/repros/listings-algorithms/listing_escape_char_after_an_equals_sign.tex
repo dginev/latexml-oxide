@@ -1,0 +1,20 @@
+% With `escapechar=!`, the `!` of `= {red!3}` in the code, after an escape closed, opens the next one: a colour mix needs a brace or a
+% bracket the escape opened. A key's value inside one is a mix.
+% oracle:  pdflatex 0 errors: "a b = red3} c" "d e f" / "x", a node "g" filled blue!20, "y"
+% expect:  3 lines
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listingline`
+% row:     has `<text font="bold">e</text>`
+% row:     has `fill="#CCCCFF"`
+\documentclass{article}\usepackage{tikz,listings}
+\begin{document}
+\begin{lstlisting}[escapechar=!]
+a !$b$ = {red!3} c
+d !\textbf{e}! f
+\end{lstlisting}
+\begin{lstlisting}[escapechar=!]
+x !\tikz\node[fill={blue!20}]{g};! y
+\end{lstlisting}
+\end{document}

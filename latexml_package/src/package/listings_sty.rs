@@ -3,7 +3,11 @@ use latexml_core::common::error::{emit_error, emit_warn};
 
 use crate::prelude::*;
 
+mod begin_line;
+mod escapes;
 mod line_numbers;
+pub use begin_line::listing_options_follow;
+use escapes::{EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape};
 use line_numbers::Lines;
 pub use line_numbers::{lst_first_number, lst_line_number_tokens, lst_shows_lines};
 
@@ -121,14 +125,19 @@ pub fn listings_read_raw_lines(environment: &str) -> String {
 }
 
 pub fn listings_read_raw_lines_with_outer(environment: &str, outer_env: Option<&str>) -> String {
-  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings)
+  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, true)
+}
+
+/// [`listings_read_raw_lines`] for a body its package copies to a file unread, so that no escape opens in it: tcolorbox's
+/// (`\tcbverbatimwrite`, tcolorbox.sty:2726-2735) and piton's, which knows no listings key.
+pub fn listings_copy_raw_lines(environment: &str, outer_env: Option<&str>) -> String {
+  read_raw_lines_scanned(environment, outer_env, BeginLineScanner::Listings, false)
 }
 
 /// Whose scanner reads what is left of the `\begin` line before the body, and so how text found there is reported.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BeginLineScanner {
-  /// listings: dropped with its Warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`); options after a space are
-  /// the environment's (`\@ifnextchar[` skips the space).
+  /// listings: dropped with its Warning (listings.sty:2142-2145 `\lstenv@DroppedWarning`).
   Listings,
   /// fancyvrb's `\FV@BeginScanning` (fancyvrb.sty:365-376), under minted: discarded with `\FV@BadBeginError`'s Error.
   /// `reads_options`: a `[` opening the rest (after spaces) starts options, as `\FV@Environment`'s `\@ifnextchar[`
@@ -139,15 +148,15 @@ pub enum BeginLineScanner {
 
 /// [`listings_read_raw_lines`] for a minted body, whose begin line fancyvrb scans ([`BeginLineScanner::FancyVrb`]).
 pub fn fancyvrb_read_raw_lines(environment: &str, reads_options: bool) -> String {
-  read_raw_lines_scanned(environment, None, BeginLineScanner::FancyVrb {
-    reads_options,
-  })
+  let scanner = BeginLineScanner::FancyVrb { reads_options };
+  read_raw_lines_scanned(environment, None, scanner, false)
 }
 
 fn read_raw_lines_scanned(
   environment: &str,
   outer_env: Option<&str>,
   scanner: BeginLineScanner,
+  escapes_open: bool,
 ) -> String {
   let mut lines = Vec::new();
   // Ignore the remainder of the `\begin{...}` line — real listings drops it —
@@ -171,21 +180,11 @@ fn read_raw_lines_scanned(
   // input` → Fatal). Guard:
   // `perfect_kernel_batch56::forest_docinput_lstenv_writefile_gobbles_doc_percent`.
   let begin = format!("\\begin{{{environment}}}");
-  // The listing's END already read as tokens: its body was tokenized ahead as a
-  // macro argument (`\parbox{3cm}{\begin{lstlisting}…\end{lstlisting}}`), so no
-  // line holds it any more and listings' line scan cannot find its end — TeX
-  // runs out ("Argument of \lst@next has an extra }", listings.sty:2142-2147
-  // dropping the begin line's text). The body is lost, so this is an Error.
-  let end = format!("\\end{{{environment}}}");
-  if pushback_text().contains(&end) {
-    emit_error(
-      "expected",
-      &end,
-      &latexml_core::generate_message!(format!(
-        "{end} was read ahead with the listing's body as a macro argument; listings reads its body \
-         line by line, so the body is lost"
-      )),
-    );
+  // The listing's END already read as tokens, with its body: a macro's argument (`\parbox{3cm}{\begin{lstlisting}…}`).
+  if let Ok(Some(body)) =
+    begin_line::argument_body(environment, scanner == BeginLineScanner::Listings)
+  {
+    return body;
   }
   // fvextra's `\FVExtraReadOArgBeforeVEnv` (a `\newminted` environment, minted.sty:1855-1857) reads the `\begin` line
   // to its end and hands back that line's active end of line (fvextra.sty:496-519): nothing of the line is left. Tested
@@ -198,6 +197,7 @@ fn read_raw_lines_scanned(
         .all(|t| t.get_catcode() == Catcode::SPACE || active_eol(t))
   })
   .unwrap_or(false);
+  let mut ended = false;
   let mut first_line = if pushback_holds_nonspace() && !line_end_only {
     // A begin-line argument the environment's mapping could not consume
     // leaves non-space pushback while the mouth is STILL on the `\begin`
@@ -223,6 +223,8 @@ fn read_raw_lines_scanned(
     // leftover of the \begin line — not content, EXCEPT a tcolorbox listing
     // box's arguments written after `\begin{env}`.
     let leftover = read_raw_line();
+    // (the reader of the options has reported an input that ended in them)
+    ended = leftover.is_none();
     // A tcolorbox listing box reads its arguments from that line; anything else
     // there is dropped, with listings' own warning (listings.sty:2142-2145
     // `\lstenv@DroppedWarning`).
@@ -231,13 +233,9 @@ fn read_raw_lines_scanned(
       Some(Stored::Tokens(_))
     );
     tcb_begin_line_arguments(environment, leftover.as_deref());
-    // An optional argument after a space (`\begin{lstlisting} [frame=single]`) is
-    // still the options to listings (`\@ifnextchar[` skips the space), so no text
-    // is dropped there; this reader leaves them in the line, unread (1606.07935).
+    // (a listing's options, after a space or not, are read already: `listing_options_follow`; 1606.07935)
     let options = |l: &str| match scanner {
-      BeginLineScanner::Listings => {
-        l.starts_with(char::is_whitespace) && l.trim_start().starts_with('[')
-      },
+      BeginLineScanner::Listings => false,
       BeginLineScanner::FancyVrb { reads_options } => {
         reads_options && l.trim_start().starts_with('[')
       },
@@ -253,6 +251,9 @@ fn read_raw_lines_scanned(
     let dropped = leftover
       .as_deref()
       .map(|l| match scanner {
+        BeginLineScanner::Listings if environment == "lstlisting" => {
+          begin_line::after_name_argument(strip_tex_comment(l).trim())
+        },
         BeginLineScanner::Listings => strip_tex_comment(l).trim(),
         BeginLineScanner::FancyVrb { .. } => l.trim(),
       })
@@ -286,38 +287,42 @@ fn read_raw_lines_scanned(
     end_patterns.push(format!(r"\\end\{{{}\}}", regex::escape(outer)));
   }
   let end_re = Regex::new(&end_patterns.join("|")).unwrap();
+  let mut escapes = EscapeScan::new(escapes_open);
   while let Some(line) = first_line.take().or_else(read_raw_line) {
-    if let Some(m) = end_re.find(&line) {
-      let matched_str = m.as_str();
-      let is_outer = outer_env.is_some_and(|outer| matched_str == format!(r"\end{{{outer}}}"));
+    let end = end_re.find(&line).map(|m| {
+      // An enclosing environment's `\end` is still to be read.
+      let is_outer = outer_env.is_some_and(|outer| m.as_str() == s!("\\end{{{outer}}}"));
+      (m.start(), if is_outer { m.start() } else { m.end() })
+    });
+    if let Some(terminator) = escapes.terminator(&line, end) {
       // Whitespace-only text before the terminator is the ordinary
       // `\end{lstlisting}`-on-its-own-line case: contributes no listing line.
-      let before = &line[..m.start()];
-      if !before.trim().is_empty() {
-        lines.push(before.to_string());
+      if !terminator.before.trim().is_empty() {
+        lines.push(terminator.before);
       }
-      if is_outer {
-        let rest = line[m.start()..].to_string();
-        if rest.trim().is_empty() {
-          unread_one(T_CR!());
-        } else if !restore_raw_line_rest(&rest)
-          && let Ok(mouth) = Mouth::new(&rest, None)
-        {
-          open_mouth(mouth, true);
-        }
-      } else {
-        let rest = line[m.end()..].to_string();
-        if rest.trim().is_empty() {
-          unread_one(T_CR!());
-        } else if !restore_raw_line_rest(&rest)
-          && let Ok(mouth) = Mouth::new(&rest, None)
-        {
-          open_mouth(mouth, true);
-        }
+      let rest = &line[terminator.rest..];
+      ended = true;
+      if rest.trim().is_empty() {
+        unread_one(T_CR!());
+      } else if !restore_raw_line_rest(rest)
+        && let Ok(mouth) = Mouth::new(rest, None)
+      {
+        open_mouth(mouth, true);
       }
       break;
     }
     lines.push(line);
+  }
+  if !ended {
+    // (TeX: "job aborted, no legal \end found")
+    let end = s!("\\end{{{environment}}}");
+    emit_error(
+      "expected",
+      &end,
+      &latexml_core::generate_message!(s!(
+        "the input ended before {end}, so the rest of it is this listing's code"
+      )),
+    );
   }
   lines.join("\n")
 }
@@ -942,39 +947,6 @@ fn lst_push_value_locally(list: &str, values: Vec<Token>) {
   let mut combined = prev;
   combined.extend(values);
   assign_value(key, Stored::Tokens(Tokens::new(combined)), None);
-}
-
-/// `escapechar` and `escapeinside` set the one `\lst@DefEsc` (lstmisc.sty:
-/// 336-347): either key first drops the escape delimiter the other (or an
-/// inherited `\lstset`) installed, then installs its own, if any. `next` is
-/// the new delimiter's key, empty when the key clears the escape.
-fn lst_set_defesc(next: &str) {
-  if let Some(Stored::String(prev)) = lookup_value("LST_DEFESC_CURRENT") {
-    let prev = to_string(prev);
-    if prev != next {
-      for k in ["open", "close", "class", "escape"] {
-        assign_value(&s!("LST_DELIM@{prev}@{k}"), Stored::None, None);
-      }
-      if let Some(Stored::Tokens(keys)) = lookup_value("LST_DELIM_KEYS") {
-        let kept: Vec<Token> = keys
-          .unlist_ref()
-          .iter()
-          .filter(|t| t.to_string() != prev)
-          .copied()
-          .collect();
-        assign_value("LST_DELIM_KEYS", Stored::Tokens(Tokens::new(kept)), None);
-      }
-    }
-  }
-  assign_value(
-    "LST_DEFESC_CURRENT",
-    if next.is_empty() {
-      Stored::None
-    } else {
-      Stored::String(pin(next))
-    },
-    None,
-  );
 }
 
 /// Perl: lstSetClassStyle — define properties of a styling class.
@@ -1688,57 +1660,39 @@ fn lst_class_end_with(classname: &str, mut drop_close: bool) -> Vec<Token> {
   result
 }
 
-/// Perl: lstClassProperty — recursive property lookup on class chain.
-fn lst_class_property(classname: &str, property: &str) -> Option<String> {
-  let prop_key = s!("LST_CLASSES@{classname}@{property}");
-  if let Some(val) = lookup_value(&prop_key) {
-    let s = val.to_string();
-    if !s.is_empty() {
-      return Some(s);
-    }
-  }
-  let class_key = s!("LST_CLASSES@{classname}@class");
-  if let Some(parent) = lookup_value(&class_key) {
-    let parent_str = parent.to_string();
-    if !parent_str.is_empty() {
-      return lst_class_property(&parent_str, property);
-    }
-  }
-  None
-}
-
 /// Main listing parser context
 struct LstContext {
-  listing:        String,
-  lines:          Lines,
-  colnum:         i64,
-  mode:           String,
-  linestart:      Option<usize>,
-  emptyfrom:      Option<usize>,
-  lsttokens:      Vec<Token>,
+  listing:         String,
+  lines:           Lines,
+  colnum:          i64,
+  mode:            String,
+  linestart:       Option<usize>,
+  emptyfrom:       Option<usize>,
+  lsttokens:       Vec<Token>,
   // Regexes for current scope
-  id_re:          Option<Regex>,
-  delim_re:       Option<Regex>,
-  escape_re:      Option<Regex>,
-  /// The escapes inside a comment and inside a string: `escape_re`'s, except under `lx@pygments` (`lst_process`).
-  comment_esc_re: Option<Regex>,
-  string_esc_re:  Option<Regex>,
-  quoted_re:      Regex,
-  space_token:    Token,
-  case_sensitive: bool,
+  id_re:           Option<Regex>,
+  delim_re:        Option<Regex>,
+  /// The escapes that open where the reader is, then those of a comment and of a string: the same but for minted
+  /// (`lst_process`).
+  escapes:         Vec<Escape>,
+  comment_escapes: Vec<Escape>,
+  string_escapes:  Vec<Escape>,
+  quoted_re:       Regex,
+  space_token:     Token,
+  case_sensitive:  bool,
   // Perl: lsthk@SelectCharTable — literate substitution patterns (TODO: implement processing)
   #[allow(dead_code)]
-  literate:       Vec<(String, Tokens, bool)>,
+  literate:        Vec<(String, Tokens, bool)>,
   #[allow(dead_code)]
-  literate_re:    Option<Regex>,
+  literate_re:     Option<Regex>,
   /// The last character read leaves `\lst@ifletter` true or `\lst@lastother` one of `)].0123456789}`, so an `[m]`
   /// string delimiter read next opens no string (lstmisc.sty:117-125, `\lst@StringDM@m`).
-  m_blocked:      bool,
+  m_blocked:       bool,
   /// The invisible comments being read, and the token ranges their escapes print.
-  hiding:         usize,
-  kept:           Vec<std::ops::Range<usize>>,
+  hiding:          usize,
+  kept:            Vec<std::ops::Range<usize>>,
   /// An invisible comment opened on this line, so it is no empty line (`\lst@BeginInvisible`'s `\lst@TrackNewLines`).
-  flushed:        bool,
+  flushed:         bool,
 }
 
 /// Perl: lstProcess — main entry point for processing listing text.
@@ -1771,79 +1725,34 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     Regex::new(&id_pattern).ok()
   };
 
-  // Build delimiter regexes from LST_DELIM_KEYS (Perl: $LaTeXML::DELIM_RE, $LaTeXML::ESCAPE_RE)
-  let delim_keys: Vec<String> = match lookup_value("LST_DELIM_KEYS") {
-    Some(Stored::Tokens(t)) => t.unlist_ref().iter().map(|tok| tok.to_string()).collect(),
-    _ => vec![],
-  };
-  // Also check mathescape delimiter ($)
-  let mut all_delim_keys = delim_keys;
-  if let Some(Stored::String(_)) = lookup_value("LST_DELIM@$@open")
-    && !all_delim_keys.iter().any(|k| k == "$")
-  {
-    all_delim_keys.push("$".to_string());
-  }
-  // Perl listings.sty.ltxml:1288
-  //   local $LaTeXML::DELIM_RE = join('|', map { $$delimiters{$_}{open} } sort keys %$delimiters);
-  // The lexical sort matters: leftmost-first regex alternation means short
-  // prefixes that sort before longer ones win, e.g. `<` (XML tag) is matched
-  // before `<!--` (XML comment) so a stray `<!--` is classified as a tag.
-  all_delim_keys.sort();
-
-  // minted's listings (`lx@pygments`) read the escapes as Pygments' LaTeX formatter does (pygments/formatters/latex.py
-  // `LatexEmbeddedLexer`, `format_unencoded`): `escapeinside` outside strings and comments, `mathescape` only in
-  // comments, where it takes `escapeinside`'s place; listings reads both everywhere. A Haskell `$` stays code (2105.01632).
-  let pygments = lst_get_boolean("lx@pygments");
-  let mut delim_opens: Vec<String> = Vec::new();
-  let mut escape_opens: Vec<String> = Vec::new();
-  let mut math_opens: Vec<String> = Vec::new();
-  for key in &all_delim_keys {
-    let open_key = s!("LST_DELIM@{key}@open");
-    if let Some(Stored::String(open_sym)) = lookup_value(&open_key) {
-      let open_re = with(open_sym, |s| s.to_string());
-      let escape_key = s!("LST_DELIM@{key}@escape");
-      if matches!(lookup_value(&escape_key), Some(Stored::Bool(true))) {
-        let math = with_value(&s!("LST_DELIM@{key}@class"), |class| {
-          class.is_some_and(|class| class.eq_text("mathescape"))
-        });
-        if pygments && math {
-          math_opens.push(open_re);
-        } else {
-          escape_opens.push(open_re);
-        }
-      } else {
-        delim_opens.push(open_re);
-      }
-    }
-  }
-  let opens_re = |opens: &[String]| {
-    if opens.is_empty() {
-      None
-    } else {
-      Regex::new(&format!("^({})", opens.join("|"))).ok()
-    }
-  };
-  let (comment_esc_re, string_esc_re) = if pygments {
-    let comment = if math_opens.is_empty() {
-      &escape_opens
-    } else {
-      &math_opens
-    };
-    (opens_re(comment), None)
-  } else {
-    (opens_re(&escape_opens), opens_re(&escape_opens))
-  };
-  // An escape is tried before the other delimiters: listings chains each delimiter onto the meaning its first character
-  // had (lstmisc.sty `\lst@DefDelimB`), and the escape (`\lst@DefEsc`, installed last) is tested first, so
-  // `escapeinside={\#*}{*}` under Python's `#` comments escapes `#*\label{line:degree}*` (2104.08012; pdflatex resolves
-  // `line \ref{line:degree}`), where the lexical order took `#` for a comment and printed the `\label` (KPE #1167).
-  let delim_opens: Vec<String> = escape_opens.iter().cloned().chain(delim_opens).collect();
+  // Perl: $LaTeXML::DELIM_RE, $LaTeXML::ESCAPE_RE. An escape is tested before every delimiter ([`escapes::set_escape`]):
+  // `escapeinside={\#*}{*}` under Python's `#` comments escapes `#*\label{line:degree}*` (2104.08012; KPE #1167), and
+  // `escapeinside=||` under `literate={|}…` runs `|\addred|` (2405.03067).
+  let delim_opens = lst_delimiter_patterns();
   let delim_re = if delim_opens.is_empty() {
     None
   } else {
     Regex::new(&format!("^({})", delim_opens.join("|"))).ok()
   };
-  let escape_re = opens_re(&escape_opens);
+  // minted (`lx@pygments`) reads escapes as Pygments' LaTeX formatter (pygments/formatters/latex.py `format_unencoded`):
+  // `escapeinside` in code, `mathescape` in comments only, in its place; a Haskell `$` stays code (2105.01632). listings
+  // reads both everywhere, but `\lstinline` only `mathescape` (lstmisc.sty:341 empties `\lst@DefEsc` in TextStyle).
+  let (math, evaluate): (Vec<_>, Vec<_>) = escapes().into_iter().partition(|e| e.kind == MATH);
+  let (escapes, comment_escapes, string_escapes) = if lst_get_boolean("lx@pygments") {
+    let comment = if math.is_empty() {
+      evaluate.clone()
+    } else {
+      math
+    };
+    (evaluate, comment, Vec::new())
+  } else {
+    let all = if mode == "inline" {
+      math
+    } else {
+      [math, evaluate].concat()
+    };
+    (all.clone(), all.clone(), all)
+  };
 
   let space_token = if lst_get_boolean("showspaces") {
     T_CS!("\\@lst@visible@space")
@@ -1883,9 +1792,9 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     lsttokens: vec![T_BEGIN!()],
     id_re,
     delim_re,
-    escape_re,
-    comment_esc_re,
-    string_esc_re,
+    escapes,
+    comment_escapes,
+    string_escapes,
     quoted_re: Regex::new(r"^\\\\").unwrap(),
     space_token,
     case_sensitive,
@@ -2013,38 +1922,6 @@ fn lst_process_end_line(ctx: &mut LstContext) {
   ctx.lsttokens.push(T_CS!("\\@lst@endline"));
 }
 
-/// The first match of an escape's `close` in `body` that TeX reads as the character itself: the close is active
-/// while TeX reads the escape (lstmisc.sty:310-330, :349-352), so a control sequence (`\$`, `\\`, `\|`) or a `%`
-/// comment hides it. Perl takes the first match (listings.sty.ltxml:1395; KPE 1501).
-fn lst_escape_close(body: &str, close: &Regex) -> Option<(usize, usize)> {
-  let mut from = 0;
-  'candidates: while let Some(m) = close.find_at(body, from) {
-    let mut at = from;
-    while let Some(offset) = body[at..m.start()].find(['\\', '%']) {
-      let next = at + offset + 1;
-      let rest = &body[next..];
-      let end = if body.as_bytes()[next - 1] == b'%' {
-        rest.find('\n').map_or(body.len(), |len| next + len + 1)
-      } else {
-        match rest.chars().next() {
-          Some(c) if c.is_ascii_alphabetic() => rest
-            .find(|c: char| !c.is_ascii_alphabetic())
-            .map_or(body.len(), |len| next + len),
-          Some(c) => next + c.len_utf8(),
-          None => next,
-        }
-      };
-      if end > m.start() {
-        from = end;
-        continue 'candidates;
-      }
-      at = end;
-    }
-    return Some((m.start(), m.end()));
-  }
-  None
-}
-
 /// Whether the delimiter `open`, read at `column`, opens its span: an `[m]` string not after a letter or one of
 /// `)].0123456789}` (`m_blocked`; lstmisc.sty:117-125), an `[f]` comment only in its column (lstmisc.sty:194-200,
 /// `\lst@CalcColumn`). Otherwise its characters are read as code.
@@ -2060,8 +1937,49 @@ fn lst_delimiter_opens(open: &str, column: i64, m_blocked: bool) -> bool {
   !(matlab && m_blocked) && fixed.is_none_or(|fixed| fixed == column)
 }
 
+/// The opening strings of the listing's delimiters as patterns. Perl's lexical order (listings.sty.ltxml:1288) matters: a
+/// short one before a longer it begins wins, `<` (an XML tag) before `<!--`, so a stray `<!--` is a tag.
+fn lst_delimiter_patterns() -> Vec<String> {
+  let mut keys: Vec<String> = match lookup_value("LST_DELIM_KEYS") {
+    Some(Stored::Tokens(t)) => t.unlist_ref().iter().map(ToString::to_string).collect(),
+    _ => Vec::new(),
+  };
+  keys.sort();
+  (keys.iter())
+    .filter_map(|key| match lookup_value(&s!("LST_DELIM@{key}@open")) {
+      Some(Stored::String(open)) => Some(to_string(open)),
+      _ => None,
+    })
+    .collect()
+}
+
+/// Whether `texcl` makes the comment `open` opens TeX: a visible line comment (lstmisc.sty:298-304), or any that minted's
+/// `texcomments` reads (pygments/formatters/latex.py). Perl takes a block comment and a `moredelim` too.
+fn lst_comment_is_tex(open: &str) -> bool {
+  let key = |key: &str| s!("LST_DELIM@{open}@{key}");
+  let is = |name: &str, text: &str| with_value(&key(name), |v| v.is_some_and(|v| v.eq_text(text)));
+  lst_get_boolean("texcl")
+    && is("kind", "comment")
+    && matches!(lookup_value(&key("invisible")), Some(Stored::Bool(false)))
+    && (is("close", "__NEWLINE__") || lst_get_boolean("lx@pygments"))
+}
+
+/// Takes from `listing` what TeX reads up to `close` ([`escape_close`]), and with it `close`; a line's end stays, to end the
+/// line, and closes at the listing's end as well. `None`: it never closes.
+fn lst_take_tex(listing: &mut String, close: &str) -> Option<String> {
+  let (start, end) = match escape_close(listing, close) {
+    Some((start, _)) if close == LINE_END => (start, start),
+    None if close == LINE_END => (listing.len(), listing.len()),
+    found => found?,
+  };
+  let rest = listing.split_off(end);
+  let mut text = std::mem::replace(listing, rest);
+  text.truncate(start);
+  Some(text)
+}
+
 /// Perl: lstProcess_internal — the recursive descent parser.
-/// Order matches Perl: end_re, literate, delimiters, identifiers, newline, formfeed, whitespace,
+/// Order matches Perl, but for the escapes: end_re, escapes, literate, delimiters, identifiers, newline, formfeed, whitespace,
 /// quoted, default. Returns whether `end_re` closed the span (false: the listing ran out first).
 fn lst_process_internal(
   ctx: &mut LstContext,
@@ -2135,7 +2053,28 @@ fn lst_process_internal(
       }
     }
 
-    // 2. Literate expressions
+    // 2. An escape to TeX (`escapechar`, `escapeinside`, `mathescape`), before all that can print its opening string
+    // (`escapes::set_escape`)
+    if let Some(escape) = (ctx.escapes.iter())
+      .find(|escape| ctx.listing.starts_with(&escape.open))
+      .cloned()
+    {
+      ctx.listing.drain(..escape.open.len());
+      ctx.colnum += escape.open.len() as i64;
+      let printed_from = ctx.lsttokens.len();
+      ctx.lsttokens.extend(lst_class_begin(escape.kind));
+      // Perl: TokenizeBalanced($string); its class's end has the closing tokens (`$` for mathescape).
+      if let Some(text) = lst_take_tex(&mut ctx.listing, &escape.close) {
+        ctx.lsttokens.extend(tokenize_balanced(&text));
+      }
+      ctx.lsttokens.extend(lst_class_end(escape.kind));
+      if ctx.hiding > 0 {
+        ctx.kept.push(printed_from..ctx.lsttokens.len());
+      }
+      continue;
+    }
+
+    // 3. Literate expressions
     // Perl: use LITERATE_INNER_RE inside delimited contexts, LITERATE_RE at top level
     {
       let lit_re = if end_re.is_some() {
@@ -2162,7 +2101,7 @@ fn lst_process_internal(
       }
     }
 
-    // 3. Delimiters — strings, comments, escapes, mathescape
+    // Delimiters — strings, comments
     if let Some(ref delim_re) = ctx.delim_re.clone()
       && let Some(m) = delim_re.find(&ctx.listing)
       && lst_delimiter_opens(m.as_str(), ctx.colnum, m_blocked)
@@ -2210,48 +2149,36 @@ fn lst_process_internal(
         ctx.hiding += 1;
       }
 
-      let printed_from = ctx.lsttokens.len();
       // Perl: lstProcessPush(lstClassBegin($classname))
       // Note: delimiter chars come from begin/end tokens in lstClassBegin/lstClassEnd
       ctx.lsttokens.extend(lst_class_begin(&classname));
 
-      // Check if this is an 'eval' class (mathescape, texcl, escapechar)
-      // `texcl` reads a comment as TeX through `\lst@BeginComment`'s AfterBeginComment hook (lstmisc.sty:181, :298),
-      // which an invisible one never runs.
-      let is_eval =
-        !hidden && lst_class_property(&classname, "eval").is_some_and(|v| v == "true" || v == "1");
-
-      if is_eval {
-        // For eval classes: match until close, then tokenize the content as TeX
-        // Perl: TokenizeBalanced($string) — close delimiter is NOT separately emitted,
-        // because lstClassEnd already provides the closing tokens (e.g. $ for mathescape)
-        if close_re_str == "__NEWLINE__" {
-          // Sentinel: read until newline (for texcl line comments)
-          let content = if let Some(pos) = ctx.listing.find('\n') {
-            let c = ctx.listing[..pos].to_string();
-            ctx.listing = ctx.listing[pos..].to_string();
-            c
-          } else {
-            let c = ctx.listing.clone();
-            ctx.listing.clear();
-            c
-          };
-          let content_tokens = tokenize_balanced(&content);
-          ctx.lsttokens.extend(content_tokens);
+      if lst_comment_is_tex(&open) {
+        // Pygments finds a comment's end as code; listings runs it as TeX, where a `%` hides the line's end.
+        let close = if lst_get_boolean("lx@pygments") {
+          let close = Some(close_re_str.as_str()).filter(|close| *close != "__NEWLINE__");
+          Regex::new(close.unwrap_or("(?m)$")).ok()
         } else {
-          if let Ok(close_re) = Regex::new(&close_re_str)
-            && let Some((start, end)) = lst_escape_close(&ctx.listing, &close_re)
-          {
-            let content = ctx.listing[..start].to_string();
-            ctx.listing = ctx.listing[end..].to_string();
-            // Tokenize the content as real TeX (not raw listing)
-            let content_tokens = tokenize_balanced(&content);
-            ctx.lsttokens.extend(content_tokens);
-            // Note: close delimiter is NOT pushed — lstClassEnd handles it
-          }
+          None
+        };
+        let text = match close {
+          Some(close) => {
+            close
+              .find(&ctx.listing)
+              .map(|m| (m.start(), m.end()))
+              .map(|(start, end)| {
+                let text = ctx.listing[..start].to_string();
+                ctx.listing.drain(..end);
+                text
+              })
+          },
+          None => lst_take_tex(&mut ctx.listing, LINE_END),
+        };
+        if let Some(text) = text {
+          ctx.lsttokens.extend(tokenize_balanced(&text));
         }
       } else {
-        // For non-eval classes (strings, comments): recurse with limited delimiters
+        // Otherwise recurse with limited delimiters
         let recursive_key = s!("LST_DELIM@{open}@recursive");
         let is_recursive = matches!(lookup_value(&recursive_key), Some(Stored::Bool(true)));
         if !close_re_str.is_empty() {
@@ -2266,6 +2193,7 @@ fn lst_process_internal(
           if let Ok(close_re) = Regex::new(&close_re_pattern) {
             // Recurse with appropriate delimiter set
             let saved_delim = ctx.delim_re.clone();
+            let saved_escapes = ctx.escapes.clone();
             let saved_id = ctx.id_re.clone();
             let saved_quoted = ctx.quoted_re.clone();
             let saved_space = ctx.space_token;
@@ -2283,31 +2211,16 @@ fn lst_process_internal(
               // match recursively (so `{foo {bar} baz}`-style nesting works).
               let nested_key = s!("LST_DELIM@{open}@nested");
               let is_nested = matches!(lookup_value(&nested_key), Some(Stored::Bool(true)));
-              let mut alternatives: Vec<String> = Vec::new();
-              let escapes = with_value(&s!("LST_DELIM@{open}@kind"), |kind| match kind {
-                Some(kind) if kind.eq_text("comment") => &ctx.comment_esc_re,
-                Some(kind) if kind.eq_text("string") => &ctx.string_esc_re,
-                _ => &ctx.escape_re,
-              });
-              if let Some(er) = escapes {
-                let s = er.as_str().trim_start_matches("^(").trim_end_matches(')');
-                if !s.is_empty() {
-                  alternatives.push(s.to_string());
-                }
+              match lookup_value(&s!("LST_DELIM@{open}@kind")) {
+                Some(kind) if kind.eq_text("comment") => ctx.escapes = ctx.comment_escapes.clone(),
+                Some(kind) if kind.eq_text("string") => ctx.escapes = ctx.string_escapes.clone(),
+                _ => {},
               }
-              if is_nested {
-                let open_key = s!("LST_DELIM@{open}@open");
-                if let Some(Stored::String(open_re_sym)) = lookup_value(&open_key) {
-                  let open_re = with(open_re_sym, |s| s.to_string());
-                  if !open_re.is_empty() {
-                    alternatives.push(open_re);
-                  }
-                }
-              }
-              ctx.delim_re = if alternatives.is_empty() {
-                None
-              } else {
-                Regex::new(&format!("^({})", alternatives.join("|"))).ok()
+              ctx.delim_re = match lookup_value(&s!("LST_DELIM@{open}@open")) {
+                Some(Stored::String(open)) if is_nested => {
+                  Regex::new(&format!("^({})", to_string(open))).ok()
+                },
+                _ => None,
               };
               ctx.id_re = None;
             }
@@ -2332,6 +2245,7 @@ fn lst_process_internal(
             }
             closed = lst_process_internal(ctx, Some(&close_re), Some(&classname));
             ctx.delim_re = saved_delim;
+            ctx.escapes = saved_escapes;
             ctx.id_re = saved_id;
             ctx.quoted_re = saved_quoted;
             ctx.space_token = saved_space;
@@ -2378,9 +2292,6 @@ fn lst_process_internal(
       ctx
         .lsttokens
         .extend(lst_class_end_with(&classname, drop_close));
-      if is_eval && ctx.hiding > 0 {
-        ctx.kept.push(printed_from..ctx.lsttokens.len());
-      }
       // listings leaves its string or comment mode with `\lst@lastother` empty (lstmisc.sty `\lst@DelimClose`).
       ctx.m_blocked = false;
       continue;
@@ -3396,7 +3307,7 @@ LoadDefinitions!({
     let keys = lst_setcatcodes_params("OptionalKeyVals:LST", &cs)?;
     let expansion: Option<ExpansionBody> = Some(ExpansionBody::Closure(Rc::new(
       move |_args: Vec<ArgWrap>| {
-        let Some(args) = lst_read_under_setcatcodes(cs, false, &keys)? else {
+        let Some(args) = lst_read_environment_arguments(cs, None, false, &keys, &Parameters::default())? else {
           return Ok(Tokens!());
         };
         let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
@@ -3636,21 +3547,15 @@ LoadDefinitions!({
     // env that errored on `\begin{mycode}[caption=...]`. Driver: 2301.10618
     // acmart paper using `\lstnewenvironment{mycode}[1][]{...}` then
     // `\begin{mycode}[caption=...,label=...]`.
-    let has_opt = opt_arg.is_some();
-    let mut param_spec = String::new();
-    if has_opt {
-      let opt_text = opt_arg.as_ref().unwrap().to_string();
-      param_spec.push_str(&format!("[Default:{}]", opt_text));
-      // optional counts as one arg
-      for _ in 1..n { param_spec.push_str("{}"); }
-    } else {
-      for _ in 0..n { param_spec.push_str("{}"); }
-    }
+    // (the optional argument counts as one)
+    let mandatory = "{}".repeat(n.saturating_sub(usize::from(opt_arg.is_some())));
+    // A tcolorbox box reads its options as xparse does, past the line's end.
+    let past_line = start_code.unlist_ref().contains(&T_CS!("\\lxtcblistingmode"));
     let cs = T_CS!(s!("\\begin{{{env_name}}}"));
     let cs_bare = T_CS!(s!("\\{env_name}"));
     // The environment's arguments are read under `\lst@setcatcodes` (listings.sty:2206).
-    let params = lst_setcatcodes_params(&param_spec, &cs)?;
-    let params_bare = lst_setcatcodes_params(&param_spec, &cs_bare)?;
+    let params = (lst_setcatcodes_params("[]", &cs)?, lst_setcatcodes_params(&mandatory, &cs)?);
+    let params_bare = (lst_setcatcodes_params("[]", &cs_bare)?, lst_setcatcodes_params(&mandatory, &cs_bare)?);
     // Move start_code / end_code / env_name directly into the closure
     // capture — none are used outside, so three setup-time clones are
     // avoided per `\lstnewenvironment` definition.
@@ -3679,14 +3584,20 @@ LoadDefinitions!({
     // reading it for `\begin{name}` truncated a top-level listing (and the rest of
     // the document) at `\end{document}`. Guard:
     // `perfect_kernel_batch56::lstnewenvironment_begin_form_keeps_literal_end_document`.
-    let build_expansion = |is_bare: bool, params: Parameters| -> Option<ExpansionBody> {
+    let build_expansion = |is_bare: bool, (options, mandatory): (Parameters, Parameters)| -> Option<ExpansionBody> {
+    let default = opt_arg.clone();
     let closure_env_name = env_name.clone();
     let start_code = start_code.clone();
     let end_code = end_code.clone();
     Some(ExpansionBody::Closure(Rc::new(
       move |_args: Vec<ArgWrap>| {
         let cs = get_current_token().unwrap_or(T_CS!("\\lstnewenvironment"));
-        let Some(args) = lst_read_under_setcatcodes(cs, false, &params)? else {
+        let args = if let Some(default) = &default {
+          lst_read_environment_arguments(cs, Some(default), past_line, &options, &mandatory)?
+        } else {
+          lst_read_under_setcatcodes(cs, false, &mandatory)?
+        };
+        let Some(args) = args else {
           return Ok(Tokens!());
         };
         let sub_args: Vec<Option<Cow<Tokens>>> = args.iter()
@@ -3727,8 +3638,10 @@ LoadDefinitions!({
           end_code.substitute_parameters(&sub_args)
         };
         let outer_str = outer_env.unwrap_or_default();
+        let copied = if past_line { Tokens!(T_OTHER!("1")) } else { Tokens!() };
         out.extend(Invocation!(T_CS!("\\lx@lstenv@body"),
           vec![
+            copied,
             Tokens::new(ExplodeText!(&closure_env_name)),
             Tokens::new(ExplodeText!(&outer_str)),
             end_subst
@@ -3759,7 +3672,8 @@ LoadDefinitions!({
   // inside the `{` group the begin macro opened. Reads the raw listing body,
   // records the end code as the postamble (locally — undone at the `}`),
   // and emits the display followed by that postamble and the closing `}`.
-  DefMacro!("\\lx@lstenv@body{}{}{}", sub[(name, outer, end_code)] {
+  // `copied`: a tcolorbox listing box ([`listings_copy_raw_lines`]).
+  DefMacro!("\\lx@lstenv@body{}{}{}{}", sub[(copied, name, outer, end_code)] {
     let env_name = name.to_string();
     let outer_str = outer.to_string();
     let outer_opt = if outer_str.is_empty() { None } else { Some(outer_str.as_str()) };
@@ -3773,7 +3687,11 @@ LoadDefinitions!({
     // until `Fatal:Stomach:Recursion` (exsheets_en, sweep 39; pdflatex clean,
     // Perl escapes only because it never writes the round-trip file).
     // Guard: `perfect_kernel_batch56::lstnewenvironment_end_code_with_a_listing_does_not_recurse`.
-    let text = listings_read_raw_lines_with_outer(&env_name, outer_opt);
+    let text = if copied.is_empty() {
+      listings_read_raw_lines_with_outer(&env_name, outer_opt)
+    } else {
+      listings_copy_raw_lines(&env_name, outer_opt)
+    };
     // The flag is the environment's own: `\lxtcblistingmode` sets it in a tcolorbox box's start code,
     // and it is taken here — before a diverted body returns below — so a later plain
     // `\lstnewenvironment` (no tcolorbox mode) does not execute its body as well
@@ -4779,27 +4697,10 @@ LoadDefinitions!({
     Tokens!()
   });
 
-  // texcl handler; Perl listings.sty.ltxml:1047-1056 sets the comment classes' `eval` on `true` and deletes it
-  // otherwise, so `texcl=false` turns an inherited `texcl` off (minted's bodies, minted_sty.rs).
-  DefMacro!("\\lst@@texcl Until:\\end", sub [args] {
-    if args[0].eq_text("true") {
-      assign_value("LST_CLASSES@comments@eval", Stored::Bool(true), None);
-    } else {
-      assign_value("LST_CLASSES@comments@eval", Stored::None, None);
-    }
-    Tokens!()
-  });
-
   // mathescape handler
   DefMacro!("\\lst@@mathescape Until:\\end", sub [args] {
     if args[0].eq_text("true") {
-      // Perl replaces the whole entry (listings.sty.ltxml:1062), as `\lst@@escapechar` does.
-      lst_clear_delimiter("$");
-      assign_value("LST_DELIM@$@open", Stored::String(pin("\\$")), None);
-      assign_value("LST_DELIM@$@close", Stored::String(pin("\\$")), None);
-      assign_value("LST_DELIM@$@class", Stored::String(pin("mathescape")), None);
-      assign_value("LST_DELIM@$@escape", Stored::Bool(true), None);
-      assign_value("LST_CLASSES@mathescape@eval", Stored::Bool(true), None);
+      set_escape(MATH, Some(("$", "$")));
       assign_value("LST_CLASSES@mathescape@begin",
         Stored::Tokens(Tokens::new(vec![T_MATH!()])), None);
       assign_value("LST_CLASSES@mathescape@end",
@@ -4808,10 +4709,7 @@ LoadDefinitions!({
       assign_value("LST_CHAR@letter@\\$", Stored::None, None);
     } else {
       // Perl: delete(LookupValue('LST_DELIMITERS')->{'$'})
-      assign_value("LST_DELIM@$@open", Stored::None, None);
-      assign_value("LST_DELIM@$@close", Stored::None, None);
-      assign_value("LST_DELIM@$@class", Stored::None, None);
-      assign_value("LST_DELIM@$@escape", Stored::None, None);
+      set_escape(MATH, None);
     }
     Tokens!()
   });
@@ -4839,21 +4737,10 @@ LoadDefinitions!({
     // `\typeout{* Missing: \PAX@file}` as LaTeX — newpax, `\PAX` undefined).
     // Perl's listings.sty.ltxml:1069 has the same latent gap (SHARED).
     // Guard: `perfect_kernel_batch56::listings_escapechar_empty_clears`.
-    lst_set_defesc(&esc);
+    set_escape(EVALUATE, (!esc.is_empty()).then_some((esc.as_str(), esc.as_str())));
     if !esc.is_empty() {
-      // Perl replaces the whole entry (listings.sty.ltxml:1074): a string or `[f]` comment the same character
-      // opened leaves no `[m]`, column or kind test behind.
-      lst_clear_delimiter(&esc);
-      let esc_re = regex::escape(&esc);
-      assign_value(&s!("LST_DELIM@{esc}@open"), Stored::String(pin(&esc_re)), None);
-      assign_value(&s!("LST_DELIM@{esc}@close"), Stored::String(pin(&esc_re)), None);
-      assign_value(&s!("LST_DELIM@{esc}@class"), Stored::String(pin("evaluate")), None);
-      assign_value(&s!("LST_DELIM@{esc}@escape"), Stored::Bool(true), None);
-      assign_value("LST_CLASSES@evaluate@eval", Stored::Bool(true), None);
       // Perl: delete LookupValue('LST_CHARACTERS')->{letter}{$escapere}
-      assign_value(&s!("LST_CHAR@letter@{esc_re}"), Stored::None, None);
-      // Register in delimiter keys list
-      lst_push_value_locally("LST_DELIM_KEYS", vec![T_OTHER!(&esc)]);
+      assign_value(&s!("LST_CHAR@letter@{}", regex::escape(&esc)), Stored::None, None);
     }
     Tokens!()
   });
@@ -4871,18 +4758,10 @@ LoadDefinitions!({
   DefMacro!("\\lst@@escapeinside@ {} {} Until:\\end", sub [args] {
     let esc1 = lst_deslash(&args[0].to_string());
     let esc2 = lst_deslash(&args[1].to_string());
+    // (`{//*}{\^^M}` closes at the line's end: listings manual, "How to escape to LaTeX"; 1712.05406)
+    let close = if esc2 == "\r" { LINE_END } else { &esc2 };
     let installs = !esc1.is_empty() && !esc2.is_empty();
-    lst_set_defesc(if installs { &esc1 } else { "" });
-    if installs {
-      lst_clear_delimiter(&esc1);
-      assign_value(&s!("LST_DELIM@{esc1}@open"), Stored::String(pin(regex::escape(&esc1))), None);
-      assign_value(&s!("LST_DELIM@{esc1}@close"), Stored::String(pin(regex::escape(&esc2))), None);
-      assign_value(&s!("LST_DELIM@{esc1}@class"), Stored::String(pin("evaluate")), None);
-      assign_value(&s!("LST_DELIM@{esc1}@escape"), Stored::Bool(true), None);
-      assign_value("LST_CLASSES@evaluate@eval", Stored::Bool(true), None);
-      // Register in delimiter keys so it's picked up by delimiter regex builder
-      lst_push_value_locally("LST_DELIM_KEYS", vec![T_OTHER!(&esc1)]);
-    }
+    set_escape(EVALUATE, installs.then_some((esc1.as_str(), close)));
     Tokens!()
   });
   DefMacro!("\\lst@@escapebegin Until:\\end", sub [args] {
@@ -5085,12 +4964,43 @@ fn lst_read_under_setcatcodes(
   is_long: bool,
   params: &Parameters,
 ) -> Result<Option<Vec<ArgWrap>>> {
+  lst_read_call_under_setcatcodes(cs, is_long, || params.read_arguments(None))
+}
+
+fn lst_read_call_under_setcatcodes(
+  cs: Token,
+  is_long: bool,
+  read: impl FnOnce() -> Result<Vec<ArgWrap>>,
+) -> Result<Option<Vec<ArgWrap>>> {
   push_frame();
   assign_catcode('@', Catcode::LETTER, Some(Scope::Local));
   assign_catcode('=', Catcode::OTHER, Some(Scope::Local));
-  let args = read_call_arguments_of(cs, is_long, false, || params.read_arguments(None).map(Some));
+  let args = read_call_arguments_of(cs, is_long, false, || read().map(Some));
   pop_frame()?;
   args
+}
+
+/// A listing environment's arguments, [`lst_read_under_setcatcodes`]: its `options`, `default` where
+/// [`listing_options_follow`] finds none on the line (`past_line`: nor after it), then the `mandatory` ones.
+pub(crate) fn lst_read_environment_arguments(
+  cs: Token,
+  default: Option<&Tokens>,
+  past_line: bool,
+  options: &Parameters,
+  mandatory: &Parameters,
+) -> Result<Option<Vec<ArgWrap>>> {
+  lst_read_call_under_setcatcodes(cs, false, || {
+    let mut args = if past_line || listing_options_follow()? {
+      options.read_arguments(None)?
+    } else {
+      vec![ArgWrap::None]
+    };
+    if let (Some(absent @ ArgWrap::None), Some(default)) = (args.first_mut(), default) {
+      *absent = ArgWrap::Tokens(default.clone());
+    }
+    args.extend(mandatory.read_arguments(None)?);
+    Ok(args)
+  })
 }
 
 /// `spec`'s parameters for [`lst_read_under_setcatcodes`], parsed once where `cs` is defined.

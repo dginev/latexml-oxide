@@ -1,0 +1,38 @@
+% An escape and a language's comment that open with the same string: the escape is taken, whichever key came last
+% (lstmisc.sty:342 adds its hook after listings.sty:1177), and clearing it gives the comment back. `literate` text too (listings.sty:1352).
+% witness: 2405.03067 (`literate={|}…` with `escapeinside=||`: its `|\addred|` was printed as code)
+% oracle:  pdflatex 0 errors: "int d; two" "int e;" / "a // b" "c" / "a = 1 com b" "c = 2" / "ml" "let x = 1 c" / "x lit -"
+% expect:  the same five listings, 9 lines, no line of our own word __NEWLINE__
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 9 `<listingline`
+% row:     has `<text font="bold">lit</text>`
+% row:     lacks `NEWLINE`
+% row:     has `<text font="bold">two</text>`
+% row:     has `<text font="bold">com</text>`
+% row:     has `>ml</emph>`
+% row:     has `//<text class="ltx_lst_space"> </text>b</text>`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+{\lstset{escapeinside={//}{\^^M}}
+\begin{lstlisting}[language=C]
+int d; // \textbf{two}
+int e;
+\end{lstlisting}
+\begin{lstlisting}[language=C,escapeinside={}]
+a // b
+c
+\end{lstlisting}}
+\begin{lstlisting}[escapechar=\#,language=Python]
+a = 1 #\textbf{com}# b
+c = 2
+\end{lstlisting}
+\begin{lstlisting}[escapeinside={(*}{*)},language=ML]
+(* \emph{ml} *)
+let x = 1 (* c *)
+\end{lstlisting}
+\begin{lstlisting}[literate={|}{{+}}1,escapeinside=||]
+x |\textbf{lit}| -
+\end{lstlisting}
+\end{document}

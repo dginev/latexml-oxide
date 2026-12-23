@@ -1,0 +1,34 @@
+% neighbours of listing_escape_char_in_a_colour_mix: a mix chained, with a macro's number, in a key list, of the document's own
+%   colour; `\textbf{wow!3}` and `\textit{a, b!3}` are no mixes: TeX closes the escape there
+% witness: 2112.12398 (the option); shapes synthetic
+% oracle:  pdflatex (TL 2025) 0 `!`: "a xy b", "c z d e f", "g h i", "j q k" / "l wow3 m" / "n a, b3 o"
+% engines: rust MAIN1482 = 0 errors, "60blackx y", "\pct}{h}" and "50}{q}" print
+% expect:  0 errors; the mixes' texts in colour, the escape closed inside the two words
+% status:  RED (MAIN1482) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#000099">x y</text>`
+% row:     has `<text color="#00BFBF">z</text>`
+% row:     has `>h</text>`
+% row:     lacks `pct`
+% row:     has `backgroundcolor="#80FF80"`
+% row:     has `<text font="bold">wow</text>3`
+% row:     has `<text font="italic">a, b</text>3`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\definecolor{mine}{rgb}{0,1,0}
+\newcommand{\pct}{40}
+\begin{document}
+\begin{lstlisting}[escapechar=!]
+a !\textcolor{blue!60!black}{x y}! b
+c !\textcolor{-red!75}{z}! d !\textit{e}! f
+g !\textcolor{red!\pct}{h}! i
+j !\fcolorbox{red!50!blue}{mine!50}{q}! k
+\end{lstlisting}
+\begin{lstlisting}[escapechar=!]
+l !\textbf{wow!3} m
+\end{lstlisting}
+\begin{lstlisting}[escapechar=!]
+n !\textit{a, b!3} o
+\end{lstlisting}
+\end{document}

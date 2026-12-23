@@ -1,0 +1,21 @@
+% The same without `^^J`: TeX looks for `^^J` first (listings.sty:2151 `\lstenv@ProcessJ`), then for the end line, and errs. "The end is in the pushback" is
+% not the test, `^^J` as the next token is: taking the body here would print it on one line without an Error.
+% oracle:  pdflatex 9 errors ("Argument of \lst@next has an extra }", ...)
+% expect:  one Error (3 on MAIN1482, and a box left open), the text after it stays
+% status:  CONTROL
+% row:     errors 1
+% row:     warnings 0
+% row:     lacks `return`
+% row:     has `After the listing.`
+\documentclass{article}
+\usepackage{listings}
+\newcommand{\mybox}[1]{\fbox{\parbox{6cm}{#1}}}
+\begin{document}
+\mybox{\begin{lstlisting}
+int main() {
+  return 0;
+}
+\end{lstlisting}}
+
+After the listing.
+\end{document}

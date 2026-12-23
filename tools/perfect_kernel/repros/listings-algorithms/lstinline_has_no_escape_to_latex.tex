@@ -1,0 +1,20 @@
+% `\lstinline` empties the escape definition (lstmisc.sty: `\lst@AddToHook{TextStyle}{\let\lst@DefEsc\@empty}`), so `escapechar` and `escapeinside`
+% do nothing there and the characters print; only `mathescape` works. Ours runs the escape and drops its delimiters.
+% witness: synthetic (neighbour of 2112.12398)
+% oracle:  pdflatex 0 errors: "A p !\textbf{q}! r.", "B p !\textbf{q}! r.", "C p (*\textbf{q}*) r.", "D p x r." (x in math)
+% engines: rust MAIN1455: 0 errors, silently "p q r" in A, B and C, q bold; Perl the same
+% expect:  0 errors, 0 warnings; the code as typed, the formula in D
+% status:  RED (MAIN1455) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `font="bold"`
+% row:     count 3 `textbf`
+% row:     count 1 `<Math `
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+A \lstinline[escapechar=!]|p !\textbf{q}! r|.
+{\lstset{escapechar=!}B \lstinline|p !\textbf{q}! r|.}
+{\lstset{escapeinside={(*}{*)}}C \lstinline|p (*\textbf{q}*) r|.}
+{\lstset{mathescape}D \lstinline|p $x$ r|.}
+\end{document}

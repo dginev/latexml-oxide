@@ -1,0 +1,28 @@
+% An escape that closes at the line's end: escapeinside={//*}{\^^M} (listings manual, "How to escape to LaTeX": "Here \^^M
+% represents the end of line character"; lstmisc.sty:349-352). The next line is code, a wrapper's \end in it too.
+% witness: 1712.05406 (escapeinside with \^^M).
+% oracle:  pdflatex 0 `!`: "a", see in italics, "b", "after"; c, see in italics, \end{pcode} as code, d, "after two"
+% engines: base prints \textit{see} as text and takes the document after the second listing as code
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<listing `
+% row: count 5 `<listingline `
+% row: count 2 `<text font="italic">see</text>`
+% row: lacks `textit`
+% row: has `<p>after two</p>`
+\documentclass{article}
+\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[escapeinside={//*}{\^^M}]}{\end{lstlisting}}
+\begin{document}
+\begin{lstlisting}[escapeinside={//*}{\^^M}]
+a //* \textit{see}
+b
+\end{lstlisting}
+after
+\begin{pcode}
+c //* \textit{see}
+\end{pcode}
+d //* \end{pcode}
+
+after two
+\end{document}

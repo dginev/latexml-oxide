@@ -1,0 +1,27 @@
+% The same with a two-character `escapeinside`, an ordinary escape before the ending one, and two such listings: the end is found per
+% listing, on a line of code or alone on its line.
+% witness: 1007.3961
+% oracle:  pdflatex 0 errors; "a = 1 note", "b = 2"; "After text."; "c = 3"; "Last text."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors; two listings, the two texts paragraphs
+% status:  RED (MAIN1453) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listing `
+% row:     has `<text font="bold">note</text>`
+% row:     has `<p>After text.</p>`
+% row:     has `<p>Last text.</p>`
+% row:     lacks `pcode</text>`
+\documentclass{article}\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[escapeinside={(*}{*)}]}{\end{lstlisting}}
+\begin{document}
+\begin{pcode}
+a = 1 (*\textbf{note}*)
+b = 2 (*\end{pcode}
+
+After text.
+\begin{pcode}
+c = 3
+(*\end{pcode}
+Last text.
+\end{document}

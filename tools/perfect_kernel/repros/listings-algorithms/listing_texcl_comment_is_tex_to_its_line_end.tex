@@ -1,0 +1,27 @@
+% A line comment under `texcl` is TeX up to its line's end: a `%` in it hides that, and a wrapper's `\end` in it ends the listing
+% (lstmisc.sty:292-304). Only a line comment is: not a `moredelim`.
+% oracle:  pdflatex 0 errors: "int a; // half 50int b;" "int c;" / "x ++ \textbf{x} y" / "int a; // mail", then "After."
+% expect:  the lines 2, 1 and 1; the rest of the document is text
+% status:  RED (LISTCODEr0) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<listingline`
+% row:     has `<text font="bold">y</text>`
+% row:     lacks `<text font="bold">x</text>`
+% row:     has `<p>After.</p>`
+\documentclass{article}\usepackage{listings}
+\newenvironment{pcode}{\begin{lstlisting}[language=C,texcl]}{\end{lstlisting}}
+\begin{document}
+\begin{lstlisting}[language=C,texcl]
+int a; // half 50% of
+int b;
+int c;
+\end{lstlisting}
+\begin{lstlisting}[language=C,texcl,escapechar=@,moredelim={[l][commentstyle]{++}}]
+x ++ \textbf{x} @\textbf{y}@
+\end{lstlisting}
+\begin{pcode}
+int a; // mail \end{pcode}
+
+After.
+\end{document}

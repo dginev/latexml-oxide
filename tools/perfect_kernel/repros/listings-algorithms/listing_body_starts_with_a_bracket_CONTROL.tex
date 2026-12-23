@@ -1,0 +1,32 @@
+% The body's first line opens with `[` (MATLAB, JSON): the active end of the `\begin` line stops `\@ifnextchar` (listings.sty:2206 `\catcode\active=\active`),
+% so it is code. A reader of "options after a space" that skips the line end takes it away. 8 of the 652 census papers with lstlisting.
+% shape of: 1804.01143 2410.02392 2505.23820 2509.00495 2602.03411 2010.07906 2510.15841 2512.13762
+% oracle:  pdflatex 0 errors: "[a, b] = f(x);" "c = 1;" / "[" "[1,2]," "]" / "[h, i]" (blanks after \begin{lstlisting}) / "[k]", numbered 1
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline `
+% row:     has `data="W2EsIGJdID0gZih4KTsKYyA9IDE7"`
+% row:     has `data="WwogIFsxLDJdLApd"`
+% row:     has `data="W2gsIGld"`
+% row:     has `data="W2td"`
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\begin{lstlisting}
+[a, b] = f(x);
+c = 1;
+\end{lstlisting}
+\begin{lstlisting}
+[
+  [1,2],
+]
+\end{lstlisting}
+\begin{lstlisting}  
+[h, i]
+\end{lstlisting}
+\begin{lstlisting}[numbers=left]
+[k]
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: a listing inside an argument ends its lines with `^^J` and escapes special characters (listings.sty:2151-2181
+%   `\lstenv@ProcessJ`, :174-233 `\lst@InsideConvert`). Ours reports the body lost (listings_sty.rs:181) and then reads
+%   raw lines to the end of the file for an end it has already passed.
+% witness: 2501.01068
+% oracle:  pdflatex 0 errors; the three lines of code; "After the listing."
+% engines: rust MAIN1456: 2 errors (Error:expected:\end{lstlisting} ... was read ahead), the rest of the paper lost
+% status:  RED (MAIN1456) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     has `data="aW50IG1haW4oKSB7CiAgcmV0dXJuIDA7Cn0="`
+% row:     has `After the listing.`
+\documentclass{article}
+\usepackage{listings,tabularray}
+\begin{document}
+\begin{tblr}{ll}
+one & \begin{lstlisting}^^J
+int main() \{^^J
+\ \ return 0;^^J
+\}^^J
+\end{lstlisting}\\
+\end{tblr}
+
+After the listing.
+\end{document}

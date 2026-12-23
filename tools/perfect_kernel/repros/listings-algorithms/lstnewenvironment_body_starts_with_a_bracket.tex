@@ -1,0 +1,28 @@
+% The same in an environment of `\lstnewenvironment` with an optional argument: ours looks for the `[` past the line end (`[Default:]`,
+% listings_sty.rs, the \lstnewenvironment primitive), takes the first code line as options and prints the listing without it: a lost line, only Warnings.
+% shape of: 1804.01143's body in 2402.12960's and 2506.19843's environment
+% oracle:  pdflatex 0 errors: "[a, b] = f(x);" "c = 1;" / the same / "1 int d;" (options after a space are read)
+% expect:  0 warnings; both first lines are code
+% status:  RED (MAIN1473) -> GREEN (LISTCODE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline `
+% row:     count 2 `data="W2EsIGJdID0gZih4KTsKYyA9IDE7"`
+% row:     count 1 `ltx_lst_numbers_left`
+\documentclass{article}
+\usepackage{listings}
+\lstnewenvironment{mine}[1][]{\lstset{language=C,#1}}{}
+\lstnewenvironment{two}[2][]{\lstset{language=C,#1}\textbf{#2}}{}
+\begin{document}
+\begin{mine}
+[a, b] = f(x);
+c = 1;
+\end{mine}
+\begin{two}{T}
+[a, b] = f(x);
+c = 1;
+\end{two}
+\begin{mine} [numbers=left]
+int d;
+\end{mine}
+\end{document}
