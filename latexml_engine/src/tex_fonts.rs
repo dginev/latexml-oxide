@@ -415,8 +415,8 @@ LoadDefinitions!({
       '\u{2308}', '\u{2309}', '{', '}',
       // [missing rad frags]     double arrow ext.
       '\u{23B7}', '\u{23B7}', '\u{23B7}', '\u{23B7}', '\u{23B7}', None, None,
-      None, //                        [missing tips for horizontal curly braces]
-      '\u{2191}', '\u{2193}', None, None, None, None, '\u{21D1}', '\u{21D3}'
+      None, // tips of horizontal curly braces: Perl's `\braceld`, `\bracerd`, `\bracelu`, `\braceru`, undef in its map
+      '\u{2191}', '\u{2193}', '\u{239D}', '\u{23A0}', '\u{239B}', '\u{239E}', '\u{21D1}', '\u{21D3}'
     ]
   );
 

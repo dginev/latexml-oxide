@@ -1,0 +1,21 @@
+% mechanism: an alphabet of the math letters' own family (`\DeclareMathAlphabet{\mathbold}{OML}{cmm}{b}{it}`) is in force as `\mathbf`
+%   is, and reads slots of OML; `\bm` forces a series and is no alphabet, each character keeping its family
+% shape of: mathpazo.sty:72 `\mathbold` (0807.0088, 0905.0925), 1809.01293 (`\bm{\theta}` over `\mathchardef\theta="7112`)
+% oracle:  pdflatex 0 `!`: A cmmib x, B cmmib theta, C the same as a subscript, D cmmib theta, E cmbx Gamma
+% base:    MAIN1510 a slot-18 grave accent in B, C and D
+% residual: B and C print theta in the medium series: `Font::specialize` keeps no alphabet's series for lowercase Greek (Perl's rule)
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMTok font="bold italic" role="UNKNOWN">x</XMTok>`
+% row:     count 3 ` name="T" role="UNKNOWN">θ</XMTok>`
+% row:     count 1 `<XMTok font="bold italic" name="T" role="UNKNOWN">θ</XMTok>`
+% row:     count 1 `<XMTok font="bold" name="G" role="UNKNOWN">Γ</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\DeclareMathAlphabet{\mathbold}{OML}{cmm}{b}{it}
+\mathchardef\T="7112
+\mathchardef\G="7000
+\begin{document}
+A $\mathbold{x}$ B $\mathbold{\T}$ C $a_{\mathbold{\T}}$ D $\bm{\T}$ E $\bm{\G}$
+\end{document}

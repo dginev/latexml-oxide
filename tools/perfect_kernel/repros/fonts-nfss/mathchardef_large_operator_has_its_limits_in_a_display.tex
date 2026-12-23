@@ -1,0 +1,14 @@
+% mechanism: `\mathchardef` resolves `scriptpos` and `mathstyle` where it is defined (decode_math_char's `resolve_style_props`), outside a
+%   formula: a sum in a display has its limits beside it. The number read at its use is an operator of the style it stands in
+% shape of: math0303323 (\sum@="1350), quant-ph0403043 (\bigwedge@="1356), astro-ph9609149
+% oracle:  pdflatex 0 `!`: limits above and below in the display and after \displaystyle, beside the sign in the text
+% base:    MAIN1510 scriptpos="post" mathstyle="text" three times; the plan simulated is right
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     count 2 `<XMTok mathstyle="display" meaning="sum" name="S" role="SUMOP" scriptpos="mid">∑</XMTok>`
+% row:     count 1 `<XMTok mathstyle="text" meaning="sum" name="S" role="SUMOP" scriptpos="post">∑</XMTok>`
+\documentclass{article}
+\mathchardef\S="1350
+\begin{document}
+A \[\S_a^b x\] B $\displaystyle\S_a^b x$ C $\S_a^b x$
+\end{document}

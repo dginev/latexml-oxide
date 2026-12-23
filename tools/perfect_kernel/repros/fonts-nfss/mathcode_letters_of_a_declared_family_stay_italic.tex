@@ -1,0 +1,21 @@
+% mechanism: `\DeclareSymbolFont{italics}` gave `\symitalics` the number 0, so letters set by `"7\hexnumber@\symitalics61` read family 0,
+%   the upright one, wherever the family of a class-7 character is read.
+% witness: 0802.3137, 1105.3414, 1505.04726, 1705.06564, 1709.04714, 2102.05422, 2103.04626, 2301.07967, 2405.05690, cs0207008,
+%   cs0408056, cs0506104 (aopmath.sty, zed-csp.sty, oz.sty, struktxf.sty)
+% oracle:  pdflatex 0 `!`: every letter in CMTI but for the bold one
+% engines: rust MAIN1510 upright in text style, italic in scripts; perl "\symitalics undefined"
+% expect:  italic letters, each its own token, in every style; `\mathbf` as before
+% status:  GREEN (MATHCHARDEF); RED on MAIN1510 -> GREEN
+% row:     errors 0
+% row:     count 2 `<XMTok font="italic" role="UNKNOWN">a</XMTok>`
+% row:     count 2 `<XMTok font="italic" role="UNKNOWN">b</XMTok>`
+% row:     lacks `>ab</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">c</XMTok>`
+\documentclass{article}
+\makeatletter
+\DeclareSymbolFont{italics}{\encodingdefault}{\rmdefault}{m}{it}
+\mathcode`a="7\hexnumber@\symitalics61 \mathcode`b="7\hexnumber@\symitalics62
+\makeatother
+\begin{document}
+$a+b$ $\displaystyle a+b$ $\mathbf{c}$
+\end{document}

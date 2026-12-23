@@ -6,7 +6,7 @@ use std::cell::Cell;
 
 use latexml_core::common::{
   font::{delimiter, standard_metrics::STDMETRICS},
-  mathchar::decode_math_char,
+  mathchar::{MathCharProps, decode_math_char},
 };
 
 use crate::{prelude::*, tex_character, tex_fonts::font_state_key};
@@ -1210,29 +1210,7 @@ LoadDefinitions!({
     sizer       => "#1",
     after_digest => sub[whatsit] {
       let n = whatsit.get_arg(1).unwrap().value_of();
-      let props = decode_math_char(n as u16, None)?;
-      if let Some(glyph) = props.glyph {
-        whatsit.set_property("glyph", glyph);
-        whatsit.set_property("font", lookup_font().unwrap().specialize(&glyph.to_string()));
-      }
-      if let Some(ref role) = props.role {
-        whatsit.set_property("role", role.clone());
-      }
-      if let Some(ref meaning) = props.meaning {
-        whatsit.set_property("meaning", meaning.clone());
-      }
-      if let Some(ref name) = props.name {
-        whatsit.set_property("name", name.clone());
-      }
-      if let Some(ref scriptpos) = props.scriptpos {
-        whatsit.set_property("scriptpos", scriptpos.clone());
-      }
-      if let Some(ref mathstyle) = props.mathstyle {
-        whatsit.set_property("mathstyle", mathstyle.clone());
-      }
-      if let Some(ref stretchy) = props.stretchy {
-        whatsit.set_property("stretchy", stretchy.clone());
-      }
+      set_math_char(whatsit, &decode_math_char(n as u16, None)?);
       Ok(Vec::new())
     }
   );
@@ -1244,20 +1222,7 @@ LoadDefinitions!({
   after_digest => sub[whatsit] {
     let mut n = whatsit.get_arg(1).unwrap().value_of();
     n >>= 12;    // Ignore 3 rightmost digits and treat as \mathchar
-    let props = decode_math_char(n as u16, None)?;
-    if let Some(glyph) = props.glyph {
-      whatsit.set_property("glyph", glyph);
-      whatsit.set_property("font", lookup_font().unwrap().specialize(&glyph.to_string()));
-    }
-    if let Some(ref role) = props.role {
-      whatsit.set_property("role", role.clone());
-    }
-    if let Some(ref name) = props.name {
-      whatsit.set_property("name", name.clone());
-    }
-    if let Some(ref stretchy) = props.stretchy {
-      whatsit.set_property("stretchy", stretchy.clone());
-    }
+    set_math_char(whatsit, &decode_math_char(n as u16, None)?);
     Ok(Vec::new())
   });
 
@@ -1268,23 +1233,13 @@ LoadDefinitions!({
     assign_meaning(&newcs, means_relax, None);
     // tex.web §405 `scan_optional_equals`, expanding (see `\chardef`).
     read_keyword(&["="])?;
-    let value = read_number().unwrap_or_default();
-    let props = decode_math_char(value.value_of() as u16, None)?;
-    install_definition(
-      Register::new_math_chardef(
-        newcs,
-        Some(value.into()),
-        props.glyph,
-        props.role.as_deref().map(pin),
-        CharDefProps {
-          meaning: props.meaning.as_deref().map(pin),
-          // chardef_name: synthesized at invoke time from CS name
-          stretchy: props.stretchy.as_deref().map(pin),
-          scriptpos: props.scriptpos.as_deref().map(pin),
-          mathstyle: props.mathstyle.as_deref().map(pin),
-          need_scriptpos: props.need_scriptpos,
-          need_mathstyle: props.need_mathstyle }
-      ), None);
+    let mut value = read_number().unwrap_or_default().value_of();
+    // tex.web §436
+    if !(0..=32_767).contains(&value) {
+      Error!("unexpected", "<number>", s!("Bad mathchar ({value}): it must be between 0 and 32767; changed to 0"));
+      value = 0;
+    }
+    install_definition(Register::new_math_chardef(newcs, Some(Number::new(value).into())), None);
     after_assignment()?;
     Ok(Vec::new())
   });
@@ -1308,7 +1263,11 @@ LoadDefinitions!({
       // Perl: $$acc_props{stretchy} || 'false'
       let stretchy = "false";
       whatsit.set_property("glyph", pin(&display_glyph));
-      whatsit.set_property("font", lookup_font().unwrap().specialize(&display_glyph));
+      let font = props.font.as_ref().unwrap().specialize(&display_glyph);
+      whatsit.set_property("font", font);
+      if let Some(warning) = props.absorb_warning {
+        whatsit.set_property(document::ABSORB_WARNING_PROPERTY, warning);
+      }
       whatsit.set_property("accrole", accrole);
       if let Some(n) = name {
         whatsit.set_property("name", n);
@@ -2703,6 +2662,18 @@ fn scan_command(cs: &Token, nargs: usize, token: Token) -> DelimiterScan {
   }
 }
 
+/// What `\mathchar` and `\delimiter` print: the character of their number, in its family's font merged with the one in
+/// force (Perl TeX_Math.pool.ltxml:580, :592).
+fn set_math_char(whatsit: &mut Whatsit, props: &MathCharProps) {
+  whatsit.set_properties(props.properties());
+  if let Some(glyph) = props.glyph {
+    whatsit.set_property("glyph", glyph);
+    if let Some(font) = props.glyph_font(glyph) {
+      whatsit.set_property("font", (*font).clone());
+    }
+  }
+}
+
 /// tex.web §1160 `scan_delimiter` (Perl's `TeXDelimiter`, TeX_Math.pool.ltxml:712-724): `get_x_token` past blanks and
 /// `\relax`, then a delimiter by meaning — a character with a `\delcode` (or a `\let` copy of one), `\delimiter` or
 /// `\Udelimiter` with their codes, or one of LaTeXML's math symbols (`DefMath`, and the parameterless primitives and
@@ -2753,8 +2724,9 @@ pub fn scan_delimiter() -> Result<Token> {
       let number = read_number()?.value_of();
       SCANNED_DELIMITER_CODE.set(Some((number & 0xFF_FFFF) as u32));
       let code = number >> 12;
+      // (its class is not read, §1160: no `\fam`)
       Ok(delimiter_glyph_token(
-        decode_math_char(code as u16, None)?.glyph,
+        decode_math_char((code & 0xFFF) as u16, None)?.glyph,
       ))
     },
     DelimiterScan::UDelimiter => {

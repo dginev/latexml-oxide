@@ -224,22 +224,12 @@ impl MathPrimitiveOptions {
   }
 }
 
-/// The math code `token` stands for, as a number: the value of a `\mathchardef` (a character definition carrying a
-/// math glyph) or a math symbol's [`MathPrimitiveOptions::mathcode`]; `None` for any other meaning (tex.web §413:
-/// `math_given` is an integer, `char_given` too but is no math symbol).
+/// The math code `token` stands for, as a number: the value of a `\mathchardef` token or a math symbol's
+/// [`MathPrimitiveOptions::mathcode`]; `None` for any other meaning (tex.web §413: `math_given` is an integer, `char_given`
+/// too but is no math symbol).
 pub fn math_code_meaning(token: &Token) -> Option<u16> {
-  use crate::{
-    common::numeric_ops::NumericOps, definition::register::RegisterType, state::with_meaning,
-  };
-  with_meaning(token, |meaning| match meaning? {
-    Stored::Register(register)
-      if register.register_type == RegisterType::CharDef && register.mathglyph.is_some() =>
-    {
-      register
-        .value
-        .as_ref()
-        .and_then(|value| u16::try_from(value.clone().value_of()).ok())
-    },
+  crate::state::with_meaning(token, |meaning| match meaning? {
+    Stored::Register(register) => register.mathchar_code(),
     Stored::MathPrimitive(primitive) => primitive.options.mathcode,
     _ => None,
   })

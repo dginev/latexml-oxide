@@ -11,6 +11,7 @@ use crate::{
     error::*,
     font,
     glue::Glue,
+    mathchar::decode_math_char,
     mudimension::MuDimension,
     muglue::MuGlue,
     number::Number,
@@ -519,14 +520,11 @@ pub struct Register {
   pub setter:             Option<RegisterSetterClosure>,
   /// a default value
   pub default:            Option<RegisterValue>,
-  /// the unicode corresponding to the \mathchar of `value` (for chardef)
-  pub mathglyph:          Option<char>,
+  /// a `\mathchardef` token, not a `\chardef` one: `value` is a math code (Perl CharDef.pm:33, `mode`; tex.web §1222,
+  /// `math_given` and `char_given`)
+  pub mathchar:           bool,
   /// the font encoding whose slot `value` is, for the `\chardef` of a text symbol (`text_symbol_encoding`)
   pub encoding:           Option<SymStr>,
-  /// role attribute for math chardef (e.g. "MULOP", "BINOP")
-  pub role:               Option<SymStr>,
-  /// additional properties for math chardefs (meaning, stretchy, scriptpos, mathstyle, etc.)
-  pub chardef_props:      HashMap<Stored>,
   /// the source point of origin for this register definition
   pub locator:            Locator,
   pub origin:             crate::definition::origin::DefinitionOrigin,
@@ -548,10 +546,8 @@ impl Default for Register {
       setter:        None,
       readonly:      false,
       value:         None,
-      mathglyph:     None,
+      mathchar:      false,
       encoding:      None,
-      role:          None,
-      chardef_props: HashMap::default(),
       address_sym:   Cell::new(None),
       default:       None,
     }
@@ -563,6 +559,7 @@ impl PartialEq for Register {
   fn eq(&self, other: &Register) -> bool {
     let chardef = |r: &Register| matches!(r.register_type, RegisterType::CharDef);
     self.register_type == other.register_type
+      && self.mathchar == other.mathchar
       && self.parameters == other.parameters
       && (self.value == other.value || !(chardef(self) || chardef(other)))
       && self.address == other.address
@@ -674,119 +671,40 @@ impl Definition for Register {
           && !src.contains("Anonymous")
           && !src.contains("literal")
       };
-      let mut props = HashMap::default();
-      if let Some(role) = self.role {
-        props.insert("role", Stored::String(role));
+      if self.mathchar {
+        return self.invoke_mathchar(local);
       }
-      // Copy extra math chardef properties (meaning, stretchy, scriptpos, etc.)
-      // Resolve need_scriptpos/need_mathstyle to actual values (Perl: Package.pm lines 2981-2984)
-      let in_display = state::lookup_string("IN_MATH_DISPLAY") == "true"
-        || state::lookup_font()
-          .map(|f| f.get_mathstyle().map(|s| s.as_ref()) == Some("display"))
-          .unwrap_or(false);
-      for (k, v) in &self.chardef_props {
-        let key_str = arena::with(*k, |s| s.to_string());
-        match key_str.as_str() {
-          "need_scriptpos" => {
-            // Resolve to actual scriptpos value based on display context
-            if !props.contains_key("scriptpos") {
-              let val = if in_display { "mid" } else { "post" };
-              props.insert("scriptpos", Stored::String(arena::pin_static(val)));
-            }
-          },
-          "need_mathstyle" => {
-            // Resolve to actual mathstyle value based on display context
-            if !props.contains_key("mathstyle") {
-              let val = if in_display { "display" } else { "text" };
-              props.insert("mathstyle", Stored::String(arena::pin_static(val)));
-            }
-          },
-          _ => {
-            props.insert_sym(*k, v.clone());
-          },
+      let mut props = HashMap::default();
+      let value = self.value.clone().unwrap().value_of();
+      let declared = self.declared_glyph();
+      // The slot measures a glyph of the font in force only.
+      let slot = declared.map_or(value, |_| i64::from(u32::MAX));
+      let glyph = declared
+        .or_else(|| font::decode_char_code(value, Some(&self.get_cs_name())))
+        .unwrap_or_else(|| pin!(""));
+      // Perl CharDef.pm L61-62: a TEXT \chardef invoked IN math still
+      // gets its unicode math properties, so the dump's `\&` (CD 38)
+      // in `$\&\&$` carries role/meaning instead of injecting a bare
+      // `&` the math parser reads as an alignment tab. Required for
+      // dropping the plain_constructs `\#`/`\&`/… overrides that
+      // shadowed the dump CharDefs (and with them the numeric value —
+      // `\catcode\#14` read 0; varindex family, misdefined:# cluster).
+      if state::lookup_bool("IN_MATH") {
+        let glyph_char = arena::with(glyph, |g| g.chars().next());
+        if let Some(c) = glyph_char
+          && let Some(info) = crate::common::mathchar::unicode_math_properties(c)
+        {
+          if let Some(role) = info.role {
+            props.insert("role", Stored::String(arena::pin(role)));
+          }
+          if let Some(meaning) = info.meaning {
+            props.insert("meaning", Stored::String(arena::pin(meaning)));
+          }
         }
       }
       return Ok(vec![Digested::from(
-        if let Some(mathglyph) = self.mathglyph {
-          // Perl: for math chardefs, synthesize name from CS if no name/meaning set
-          if !props.contains_key("name") {
-            let cs_name = self.get_cs_name();
-            let n = cs_name.trim_start_matches('\\');
-            let has_matching_meaning = props.get("meaning").is_some_and(|m| {
-              if let Stored::String(s) = m {
-                arena::with(*s, |ms| ms == n)
-              } else {
-                false
-              }
-            });
-            if !has_matching_meaning {
-              props.insert("name", Stored::String(arena::pin(n)));
-            }
-          }
-          Tbox::new(
-            arena::pin_char(mathglyph),
-            None,
-            None,
-            if local {
-              Tokens!(
-                T_CS!("\\mathchar"),
-                self.value.as_ref().unwrap().revert()?,
-                T_CS!("\\relax")
-              )
-            } else {
-              Tokens!(self.cs)
-            },
-            props,
-          )
-        } else {
-          let value = self.value.clone().unwrap().value_of();
-          let declared = self.declared_glyph();
-          // The slot measures a glyph of the font in force only.
-          let slot = declared.map_or(value, |_| i64::from(u32::MAX));
-          let glyph = declared
-            .or_else(|| font::decode_char_code(value, Some(&self.get_cs_name())))
-            .unwrap_or_else(|| pin!(""));
-          // Perl CharDef.pm L61-62: a TEXT \chardef invoked IN math still
-          // gets its unicode math properties, so the dump's `\&` (CD 38)
-          // in `$\&\&$` carries role/meaning instead of injecting a bare
-          // `&` the math parser reads as an alignment tab. Required for
-          // dropping the plain_constructs `\#`/`\&`/… overrides that
-          // shadowed the dump CharDefs (and with them the numeric value —
-          // `\catcode\#14` read 0; varindex family, misdefined:# cluster).
-          if state::lookup_bool("IN_MATH") {
-            let glyph_char = arena::with(glyph, |g| g.chars().next());
-            if let Some(c) = glyph_char
-              && let Some(info) = crate::common::mathchar::unicode_math_properties(c)
-            {
-              if let Some(role) = info.role
-                && !props.contains_key("role")
-              {
-                props.insert("role", Stored::String(arena::pin(role)));
-              }
-              if let Some(meaning) = info.meaning
-                && !props.contains_key("meaning")
-              {
-                props.insert("meaning", Stored::String(arena::pin(meaning)));
-              }
-            }
-          }
-          Tbox::new(
-            glyph,
-            None,
-            None,
-            if local {
-              Tokens!(
-                T_CS!("\\char"),
-                self.value.as_ref().unwrap().revert()?,
-                T_CS!("\\relax")
-              )
-            } else {
-              Tokens!(self.cs)
-            },
-            props,
-          )
-          .with_tfm_slot(u32::try_from(slot).unwrap_or(u32::MAX))
-        },
+        Tbox::new(glyph, None, None, self.reversion("\\char", local)?, props)
+          .with_tfm_slot(u32::try_from(slot).unwrap_or(u32::MAX)),
       )]);
     }
 
@@ -854,14 +772,49 @@ impl Definition for Register {
 }
 
 impl Register {
-  /// What a `\chardef` prints here: its math glyph, or its code's glyph in its own encoding or the current font's (as
-  /// `invoke_primitive` digests it); `None` for any other register.
+  /// How a character definition reverts: a document's own as `primitive` and its number, so it stands on its own
+  /// (`local`), any other as its name (Perl CharDef.pm:60, :77).
+  fn reversion(&self, primitive: &'static str, local: bool) -> Result<Tokens> {
+    Ok(match &self.value {
+      Some(value) if local => Tokens!(T_CS!(primitive), value.revert()?, T_CS!("\\relax")),
+      _ => Tokens!(self.cs),
+    })
+  }
+  /// The number of a `\mathchardef` token, 15 bits (tex.web §436); `None` for any other register.
+  pub fn mathchar_code(&self) -> Option<u16> {
+    let value = self.value.as_ref().filter(|_| self.mathchar)?;
+    u16::try_from(value.clone().value_of()).ok()
+  }
+  /// A `\mathchardef` token is its number, decoded where it is used (tex.web §1151; Perl CharDef.pm:67-79), and named
+  /// after its control sequence where that says more than the meaning.
+  fn invoke_mathchar(&self, local: bool) -> Result<Vec<Digested>> {
+    let Some(code) = self.mathchar_code() else {
+      return Ok(Vec::new());
+    };
+    let mut props = decode_math_char(code, None)?;
+    if props.name.is_none() {
+      let cs_name = self.get_cs_name();
+      let name = cs_name.trim_start_matches('\\');
+      if props.meaning.as_deref() != Some(name) {
+        props.name = Some(name.to_string());
+      }
+    }
+    Ok(
+      props
+        .into_box(self.reversion("\\mathchar", local)?, None)
+        .into_iter()
+        .collect(),
+    )
+  }
+  /// What a `\chardef` or `\mathchardef` prints here: its math character, or its code's glyph in its own encoding or
+  /// the current font's (as `invoke_primitive` digests it); `None` for any other register.
   pub fn chardef_glyph(&self) -> Option<SymStr> {
     if !matches!(self.register_type, RegisterType::CharDef) {
       return None;
     }
-    if let Some(glyph) = self.mathglyph {
-      return Some(arena::pin_char(glyph));
+    if self.mathchar {
+      let props = decode_math_char(self.mathchar_code()?, None).ok()?;
+      return props.glyph.map(arena::pin_char);
     }
     self
       .declared_glyph()
@@ -910,22 +863,11 @@ impl Register {
   /// A CharDef is a specialized register;
   /// You can't assign it; when you invoke the control sequence, it returns
   /// the result of evaluating the character (more like a regular primitive).
-  /// When `mathglyph` is provided, it is the unicode corresponding to the `\mathchar` of `value`
-  pub fn new_chardef(
-    cs: Token,
-    value: Option<RegisterValue>,
-    mathglyph: Option<char>,
-    role: Option<SymStr>,
-  ) -> Self {
+  pub fn new_chardef(cs: Token, value: Option<RegisterValue>) -> Self {
     Register {
       cs,
-      parameters: None,
       value,
-      mathglyph,
       encoding: text_symbol_encoding(&cs),
-      role,
-      chardef_props: HashMap::default(),
-      address_sym: Cell::new(None),
       register_type: RegisterType::CharDef,
       readonly: true,
       locator: gullet::get_locator(),
@@ -933,28 +875,12 @@ impl Register {
     }
   }
 
-  /// A math CharDef is like a regular CharDef but stores additional decoded math properties
-  /// (meaning, stretchy, scriptpos, mathstyle, chardef_name, etc.)
-  /// Perl: LaTeXML::Core::Definition::CharDef->new($cs, 'math', $value)
-  pub fn new_math_chardef(
-    cs: Token,
-    value: Option<RegisterValue>,
-    mathglyph: Option<char>,
-    role: Option<SymStr>,
-    props: CharDefProps,
-  ) -> Self {
-    let chardef_props = props.to_hashmap();
+  /// The definition `\mathchardef` makes (Perl: `CharDef->new($cs, 'math', $value)`): the number, no glyph.
+  pub fn new_math_chardef(cs: Token, value: Option<RegisterValue>) -> Self {
     Register {
-      cs,
-      parameters: None,
-      value,
-      mathglyph,
-      role,
-      chardef_props,
-      register_type: RegisterType::CharDef,
-      readonly: true,
-      locator: gullet::get_locator(),
-      ..Register::default()
+      mathchar: true,
+      encoding: None,
+      ..Register::new_chardef(cs, value)
     }
   }
 
@@ -975,43 +901,6 @@ pub(crate) fn text_symbol_encoding(cs: &Token) -> Option<SymStr> {
     (!encoding.is_empty() && !symbol.is_empty()).then(|| encoding.to_string())
   })
   .map(arena::pin)
-}
-
-pub struct CharDefProps {
-  pub meaning:        Option<SymStr>,
-  // pub name: Option<SymStr>,  // chardef_name: synthesized at invoke time from CS name
-  pub stretchy:       Option<SymStr>,
-  pub scriptpos:      Option<SymStr>,
-  pub mathstyle:      Option<SymStr>,
-  pub need_scriptpos: bool,
-  pub need_mathstyle: bool,
-}
-impl CharDefProps {
-  fn to_hashmap(&self) -> HashMap<Stored> {
-    let mut chardef_props = HashMap::default();
-    if let Some(m) = self.meaning {
-      chardef_props.insert("meaning", Stored::String(m));
-    }
-    // if let Some(n) = self.name {
-    //   chardef_props.insert("name", Stored::String(n));
-    // }
-    if let Some(s) = self.stretchy {
-      chardef_props.insert("stretchy", Stored::String(s));
-    }
-    if let Some(sp) = self.scriptpos {
-      chardef_props.insert("scriptpos", Stored::String(sp));
-    }
-    if let Some(ms) = self.mathstyle {
-      chardef_props.insert("mathstyle", Stored::String(ms));
-    }
-    if self.need_scriptpos {
-      chardef_props.insert("need_scriptpos", Stored::Bool(true));
-    }
-    if self.need_mathstyle {
-      chardef_props.insert("need_mathstyle", Stored::Bool(true));
-    }
-    chardef_props
-  }
 }
 
 #[cfg(test)]

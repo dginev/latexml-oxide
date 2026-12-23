@@ -1,0 +1,21 @@
+% mechanism: a `\mathchardef` and a `\chardef` of one number are different meanings (tex.web 1222: math_given, char_given), and `\meaning`
+%   writes `\mathchar"7112` in hexadecimal. Ours compares the value alone (register.rs `PartialEq`) and prints `\char"28946` (as Perl), so
+%   the kernel's `\token_if_mathchardef` is false for one: the brief's "keep `\meaning\X`" keeps a wrong answer
+% shape of: 2606.06712, 2605.03971 (a package that takes the number out of `\meaning`); constants of every expl3 package
+% oracle:  pdflatex 0 `!`: aF. b\mathchar"7112. c\char"41. dTFTF.
+% base:    MAIN1510 aT. b\char"28946. c\char"65. dFTTF.; Perl the same
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510 (KNOWN_PERL_ERRORS #65)
+% row:     errors 0
+% row:     has `aF.`
+% row:     has `eYES.`
+% row:     has `fYES.`
+% row:     has `dTFTF.`
+\documentclass{article}
+\begin{document}
+\chardef\C=65 \mathchardef\D=65 \mathchardef\X="7112
+\edef\m{\meaning\X}\edef\n{\meaning\C}\edef\M{\string\mathchar\string"7112}\edef\N{\string\char\string"41}
+a\ifx\C\D T\else F\fi.
+e\ifx\m\M YES\else NO\fi.
+f\ifx\n\N YES\else NO\fi.
+\ExplSyntaxOn d\token_if_mathchardef:NTF\X{T}{F}\token_if_chardef:NTF\X{T}{F}\token_if_chardef:NTF\C{T}{F}\token_if_mathchardef:NTF\C{T}{F}.\ExplSyntaxOff
+\end{document}

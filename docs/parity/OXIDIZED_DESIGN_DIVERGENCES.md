@@ -131,8 +131,8 @@ OML slot 127 is not in that table, so the OML map's slot 127 is the combining do
   before a combining mark (`latexml_core/src/common/font.rs:2425-2428`), and `\accent127` (`\t{oo}`) finds the tie
   entry by its combiner (`latexml_engine/src/tex_character.rs:535-541`), as Perl's lookup is keyed by both forms
   (Util/Unicode.pm:84-85).
-- Math is not: `\mathchar"117F` decodes through `font::decode_in_font` (`latexml_core/src/common/mathchar.rs:859`,
-  :905) to an `XMTok` of U+0361 alone, where Perl's holds NBSP + U+0361 (same-host probe 2026-11-30).
+- Math is not: `\mathchar"117F` decodes through `font::decode_in_font` (`latexml_core/src/common/mathchar.rs:947`)
+  to an `XMTok` of U+0361 alone, where Perl's holds NBSP + U+0361 (same-host probe 2026-11-30).
 
 ### 9. A constructor's `font` attribute pair is not an XML attribute; the element's font is the whatsit's `font` property
 

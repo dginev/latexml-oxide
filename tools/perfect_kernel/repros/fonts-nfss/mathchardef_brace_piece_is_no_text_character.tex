@@ -1,0 +1,14 @@
+% mechanism: a `\mathchardef` whose slot our font map lacks has no glyph, and "has a glyph" is what tells it from a `\chardef`: it is then
+%   printed as `\char 890`, U+037A, with a message about a character code. The definition must say that it is a math number
+% shape of: cs0605128 (\bracecl="33C, \bracedr="33A; its family 3 slots)
+% oracle:  pdflatex 0 `!`: the left end of a brace (cmex10 slot 7A), nothing in slot 890 of any font
+% base:    MAIN1510 U+037A; \number\braceld 0 and a stray brace piece where TeX reads 890; Perl prints no letter
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     lacks `ͺ`
+% row:     has `n890.`
+\documentclass{article}
+\mathchardef\N="037A
+\begin{document}
+A $x\N y$ B n\number\braceld.
+\end{document}

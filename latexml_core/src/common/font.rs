@@ -1188,6 +1188,8 @@ impl Font {
       .map(|size| size * 10.0 / *STYLE_SIZE.get(style).unwrap_or(&10) as f64)
   }
   pub fn get_flags(&self) -> Option<u8> { self.flags }
+  /// The series is forced (`\bm`, `\boldmath`): a font merged later keeps it.
+  pub fn is_series_forced(&self) -> bool { self.flags.unwrap_or(0) & FLAG_FORCE_SERIES != 0 }
 
   // NOTE: In math, NORMALLY, setting any one of
   //    family, series or shape

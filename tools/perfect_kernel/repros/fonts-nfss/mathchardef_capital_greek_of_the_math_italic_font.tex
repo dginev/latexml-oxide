@@ -1,0 +1,22 @@
+% mechanism: a capital Greek letter has the shape of the family its number names: slot 00 of cmmi is an italic Γ, of cmr an upright one, and
+%   an alphabet (`\mathrm`, `\mathbf`) prints its own. `Font::specialize` alone makes each of them upright, for a letter of no known family
+% shape of: 1901.01593 (lhcb-symbols-def.tex `\PLambda`="7103), 2602.18134, hep-ex0607077 (babarsym.tex `\Upsilon`="7107), 1008.3218
+%   (ptptex.cls `\Xi`="7104)
+% oracle:  pdflatex 0 `!`: Gamma of cmmi (A, B, C), of cmmib (D), of cmr (E, F), of cmbx (G)
+% base:    MAIN1510 upright in A, B, C, E, F, bold upright in D and G
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     count 1 `<XMTok font="italic" name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 1 `<XMTok font="italic" fontsize="70%" name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 1 `<XMTok font="italic">Γ</XMTok>`
+% row:     count 1 `<XMTok font="bold italic" name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 1 `<XMTok name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 1 `<XMTok name="H" role="UNKNOWN">Γ</XMTok>`
+% row:     count 1 `<XMTok font="bold" name="G" role="UNKNOWN">Γ</XMTok>`
+\documentclass{article}
+\usepackage{amsbsy}
+\mathchardef\G="7100
+\mathchardef\H="7000
+\begin{document}
+A $\G$ B $x_{\G}$ C $\mathchar"7100$ D $\boldsymbol{\G}$ E $\H$ F $\mathrm{\G}$ G $\mathbf{\G}$
+\end{document}

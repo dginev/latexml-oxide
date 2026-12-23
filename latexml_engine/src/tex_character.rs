@@ -236,7 +236,7 @@ LoadDefinitions!({
     read_keyword(&["="])?;
     let value = read_number()?;
     install_definition(
-      Register::new_chardef(newcs, Some(value.into()), None, None), None);
+      Register::new_chardef(newcs, Some(value.into())), None);
     after_assignment()?;
     Ok(Vec::new())
   });

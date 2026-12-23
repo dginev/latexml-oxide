@@ -1,0 +1,15 @@
+% mechanism: the same fault without `\mathchardef`: `\mathchar"7112` and `\mathchar"7101` lose their letter wherever the font in force
+%   differs from the formula's first one (mathchar.rs, `use_current_font`). The two rules have to be one
+% shape of: none found: no use of `\mathchar"7...` in the text of 400 census papers; the path every `\mathchardef` would take
+% oracle:  pdflatex 0 `!`: theta and Delta of cmmi four times each
+% base:    MAIN1510 one of each, the others empty tokens; Perl Delta right, theta a grave accent outside the first style
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510 (KNOWN_PERL_ERRORS #1589)
+% row:     errors 0
+% row:     count 4 `>θ</XMTok>`
+% row:     count 4 `>Δ</XMTok>`
+\documentclass{article}
+\begin{document}
+A $\mathchar"7112$ B $x_{\mathchar"7112}$ C $\frac{\mathchar"7112}{2}$ D $\displaystyle\mathchar"7112$
+
+E $\mathchar"7101$ F $x_{\mathchar"7101}$ G $\frac{\mathchar"7101}{2}$ H $\displaystyle\mathchar"7101$
+\end{document}

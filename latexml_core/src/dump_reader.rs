@@ -783,7 +783,7 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
       Ok(true)
     },
     "R" => {
-      // Register: R\tCS\tTYPE\tVALUE[\tMATHGLYPH][\tADDRESS]
+      // Register: R\tCS\tTYPE\tVALUE[\tMATH][\tADDRESS], MATH nonempty for a `\mathchardef`
       // rparts[0] (internal CS name) is redundant with the outer key —
       // same reasoning as the E arm; we skip the decode + alloc.
       // ADDRESS field is a url-encoded address-slot key for allocated
@@ -798,14 +798,11 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
       let r_cs = rit.next().ok_or("Incomplete Register entry")?;
       let r_type = rit.next().ok_or("Incomplete Register entry")?;
       let r_value = rit.next().ok_or("Incomplete Register entry")?;
-      let r_glyph_field = rit.next();
+      let r_math_field = rit.next();
       let r_addr_field = rit.next();
       let rtype = r_type;
       let value_str = r_value;
-      let mathglyph = r_glyph_field
-        .filter(|s| !s.is_empty())
-        .and_then(|s| s.parse::<u32>().ok())
-        .and_then(char::from_u32);
+      let mathchar = r_math_field.is_some_and(|s| !s.is_empty());
       let dump_address: Option<String> = r_addr_field
         .filter(|s| !s.is_empty())
         .map(|s| url_decode(s).into_owned());
@@ -890,7 +887,7 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
         } else {
           reg_value.clone()
         },
-        mathglyph,
+        mathchar,
         encoding: match reg_type {
           RegisterType::CharDef => text_symbol_encoding(&cs_tok),
           _ => None,

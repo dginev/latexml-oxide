@@ -87,11 +87,7 @@ pub fn write_dump(
   )
   .ok();
   writeln!(file, "#     M/T:   T\\t<meaning_token>").ok();
-  writeln!(
-    file,
-    "#     M/R:   R\\t<cs>\\t<rtype>\\t<value>[\\t<mathglyph>]"
-  )
-  .ok();
+  writeln!(file, "#     M/R:   R\\t<cs>\\t<rtype>\\t<value>[\\t<math>]").ok();
   writeln!(
     file,
     "#     M/N:   N                     (None-meaning sentinel)"
@@ -595,7 +591,7 @@ pub(crate) fn serialize_stored(stored: &Stored) -> Option<String> {
       Some(format!("PA\t{}", target_cs))
     },
     Stored::Register(reg) => {
-      // Register: serialize as R\tCS\tTYPE\tVALUE[\tMATHGLYPH]
+      // Register: serialize as R\tCS\tTYPE\tVALUE[\tMATH], MATH `m` for a `\mathchardef`
       //
       // Closure-backed registers can't be serialized directly — but if the
       // dump entry is a `\let`-alias to a closure-Register primitive
@@ -655,14 +651,11 @@ pub(crate) fn serialize_stored(stored: &Stored) -> Option<String> {
       // the CS name's slot (default value), and `\the\m@ne` would yield 0
       // instead of -1. Mirror Perl's `R(C(...),undef,...,address=>'\\count22')`
       // serialization (LaTeXML/Core/Dumper.pm). Format extension:
-      // `R\t<cs>\t<rtype>\t<value>\t<mathglyph_or_empty>\t<address>`.
+      // `R\t<cs>\t<rtype>\t<value>\t<math_or_empty>\t<address>`.
       // If address == cs_name we still serialize an empty 6th field for
       // forward-compat parsers; the reader accepts both 4/5/6-field forms.
       let mut s = format!("R\t{}\t{}\t{}", cs_name, rtype, value_str);
-      let mathglyph_str = match reg.mathglyph {
-        Some(glyph) => format!("{}", glyph as u32),
-        None => String::new(),
-      };
+      let math_field = if reg.mathchar { "m" } else { "" };
       let cs_decoded = arena::with(reg.cs.get_sym(), |s| s.to_string());
       let address_field = if reg.address.is_empty() || reg.address == cs_decoded {
         String::new()
@@ -671,8 +664,8 @@ pub(crate) fn serialize_stored(stored: &Stored) -> Option<String> {
       };
       // Only emit extended fields when needed (keep current format size for
       // the common case)
-      if !mathglyph_str.is_empty() || !address_field.is_empty() {
-        s.push_str(&format!("\t{}", mathglyph_str));
+      if !math_field.is_empty() || !address_field.is_empty() {
+        s.push_str(&format!("\t{math_field}"));
       }
       if !address_field.is_empty() {
         s.push_str(&format!("\t{}", address_field));

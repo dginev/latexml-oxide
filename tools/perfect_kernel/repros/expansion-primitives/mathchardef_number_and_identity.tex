@@ -1,0 +1,22 @@
+% mechanism: what a `\mathchardef` token is besides its glyph: a number wherever TeX scans one, equal by `\ifx` to a token of the same
+%   number, copied by `\let`, unexpandable, local to its group
+% shape of: 1505.04726 (`\mathcode`\@=\spot`), 1904.02582 (\@twopowerfourteen="4000, a constant), 2606.06712 (\std@minus\mathcode`\-), 1811.10950
+% oracle:  pdflatex 0 `!`: the text of the rows
+% base:    MAIN1510 right
+% status:  GREEN on MAIN1510 and with MATHCHARDEF (a control)
+% row:     errors 0
+% row:     has `a28946 28946 28946 28946.`
+% row:     has `bTFTTT.`
+% row:     has `c29220 0.44168pt 28946 8704.`
+% row:     has `d28946 28929 28947.`
+\documentclass{article}
+\mathchardef\X="7112 \mathchardef\Y="7112 \mathchardef\Z="0112 \let\XX=\X \mathchardef\W=\X
+\begin{document}
+\def\T#1#2{\ifx#1#2T\else F\fi}
+a\the\X\ \number\X\ \number\XX\ \number\W.
+b\T\X\Y\T\X\Z\T\X\XX\T\X\W\expandafter\T\csname X\endcsname\Y.
+\count1=\X \dimen1=\X sp \advance\count1\Z \mathcode`x=\X \mathchardef\zi\mathcode`\-
+c\number\count1\ \the\dimen1\ \number\mathcode`x\ \number\zi.
+{\mathchardef\X="1 \global\mathchardef\GG="7101 }\edef\E{\number\X}\mathchardef\X "7113\relax
+d\E\ \number\GG\ \number\X.
+\end{document}

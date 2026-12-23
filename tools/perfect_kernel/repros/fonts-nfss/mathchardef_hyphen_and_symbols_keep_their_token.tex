@@ -1,0 +1,20 @@
+% mechanism: the token of a `\mathchardef` carries name, role (UNKNOWN when TeX's class gives none), meaning and stretchiness;
+%   `\mathchar`'s own constructor writes no name and no role for an ordinary letter. "\X is \mathchar n" by that constructor drops them
+%   (1,868 of 6,776 formulas of the 242-symbol table); the path of `\mathcode` characters keeps them
+% shape of: the 451 of 2,097 papers with a class-0 family-0 number (`\mathchardef\mhyphen="2D`), cond-mat9312003 (\prime@), hep-th9409195
+% oracle:  pdflatex 0 `!`: F-1 score with a hyphen of cmr, proportional sign, prime, phi
+% base:    MAIN1510 right
+% status:  GREEN on MAIN1510 and with MATHCHARDEF (a control)
+% row:     errors 0
+% row:     has `name="mhyphen" role="ADDOP">-</XMTok>`
+% row:     has `name="prp" role="RELOP">∝</XMTok>`
+% row:     has `<XMTok font="italic" name="vphi" role="UNKNOWN">φ</XMTok>`
+% row:     has `name="lbk" role="OPEN" stretchy="false">[</XMTok>`
+\documentclass{article}
+\mathchardef\mhyphen="2D
+\mathchardef\prp="322F
+\mathchardef\vphi="0127
+\mathchardef\lbk="405B
+\begin{document}
+A $\mathrm{F\mhyphen score}$ B $a\prp b$ C $\vphi$ D $\lbk$
+\end{document}

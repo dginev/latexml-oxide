@@ -497,11 +497,11 @@ LoadDefinitions!({
     enter_horizontal => true);
   DefConstructor!("\\italic{}", "#1",
     bounded => true, require_math => true,
-    font => {shape => "italic", series => "medium"},
+    font => {shape => "italic", family => "serif", series => "medium"},
     enter_horizontal => true);
   DefConstructor!("\\slanted{}", "#1",
     bounded => true, require_math => true,
-    font => {shape => "slanted", series => "medium"},
+    font => {shape => "slanted", family => "serif", series => "medium"},
     enter_horizontal => true);
   DefConstructor!("\\boldkey{}", "#1",
     bounded => true, require_math => true,

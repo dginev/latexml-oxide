@@ -1,0 +1,12 @@
+% mechanism: a `\mathchardef` token is its 15-bit number (tex.web §436).
+% witness: synthetic (review of MATHCHARDEF)
+% oracle:  pdflatex 1 `!` "Bad mathchar (40000)", then "xΓy" (the number becomes 0)
+% engines: rust MAIN1510 0 E and a wrong character; perl not run
+% expect:  TeX's error, the character of slot 0
+% status:  GREEN (MATHCHARDEF); RED on MAIN1510 -> GREEN
+% row:     errors 1
+% row:     has `>Γ</XMTok>`
+\documentclass{article}
+\begin{document}
+\mathchardef\B=40000 $x\B y$
+\end{document}
