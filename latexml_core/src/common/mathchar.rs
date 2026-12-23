@@ -1,17 +1,18 @@
 use std::rc::Rc;
 
-use rustc_hash::FxHashMap as HashMap;
-
 use crate::{
   common::{
     arena::{self, SymHashMap},
     error::Result,
+    font::{Font, LettersClass},
+    locator::Locator,
     store::Stored,
   },
   digested::Digested,
   pin, state,
   tbox::Tbox,
   token::Token,
+  tokens::Tokens,
 };
 
 const MATH_CLASS_ROLE: [&str; 8] = ["", "BIGOP", "BINOP", "RELOP", "OPEN", "CLOSE", "PUNCT", ""];
@@ -28,19 +29,18 @@ pub struct MathCharProps {
   pub need_mathstyle: bool,
   pub scriptpos:      Option<String>,
   pub mathstyle:      Option<String>,
-  pub reversion:      Option<crate::tokens::Tokens>,
-  pub font:           Option<crate::common::font::Font>,
+  pub reversion:      Option<Tokens>,
+  pub font:           Option<Font>,
   /// The once-per-font Warning of a letter its alphabet's font cannot decode (`document::absorb_warning`).
   pub absorb_warning: Option<Stored>,
 }
 
 impl MathCharProps {
-  /// Convert need_scriptpos/need_mathstyle flags to actual values based on display mode
+  /// Convert need_scriptpos/need_mathstyle flags to actual values: the style in force (Perl Package.pm:2996), not the
+  /// formula's, so a `\sum` in a script of a display has its limits beside it.
   pub fn resolve_style_props(&mut self) {
-    let in_display = state::lookup_bool("IN_MATH_DISPLAY")
-      || state::lookup_font()
-        .map(|f| f.get_mathstyle().map(|s| s.as_ref()) == Some("display"))
-        .unwrap_or(false);
+    let in_display = state::lookup_font()
+      .is_some_and(|f| f.get_mathstyle().is_some_and(|style| style == "display"));
     if self.need_scriptpos {
       self.scriptpos = Some(if in_display { "mid" } else { "post" }.to_string());
     }
@@ -49,31 +49,51 @@ impl MathCharProps {
     }
   }
 
-  /// Insert all properties into a HashMap for Tbox construction
-  pub fn into_props_map(self) -> HashMap<&'static str, Stored> {
-    let mut props = HashMap::default();
-    if let Some(role) = self.role {
-      props.insert("role", Stored::String(arena::pin(role)));
+  /// The properties of the box or whatsit that prints the character.
+  pub fn properties(&self) -> SymHashMap<Stored> {
+    let mut properties = SymHashMap::default();
+    for (key, value) in [
+      ("role", &self.role),
+      ("meaning", &self.meaning),
+      ("name", &self.name),
+      ("stretchy", &self.stretchy),
+      ("scriptpos", &self.scriptpos),
+      ("mathstyle", &self.mathstyle),
+    ] {
+      if let Some(value) = value {
+        properties.insert(key, Stored::String(arena::pin(value)));
+      }
     }
-    if let Some(meaning) = self.meaning {
-      props.insert("meaning", Stored::String(arena::pin(meaning)));
+    if let Some(warning) = self.absorb_warning.clone() {
+      properties.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
     }
-    if let Some(name) = self.name {
-      props.insert("name", Stored::String(arena::pin(name)));
-    }
-    if let Some(stretchy) = self.stretchy {
-      props.insert("stretchy", Stored::String(arena::pin(stretchy)));
-    }
-    if let Some(scriptpos) = self.scriptpos {
-      props.insert("scriptpos", Stored::String(arena::pin(scriptpos)));
-    }
-    if let Some(mathstyle) = self.mathstyle {
-      props.insert("mathstyle", Stored::String(arena::pin(mathstyle)));
-    }
-    if let Some(warning) = self.absorb_warning {
-      props.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
-    }
-    props
+    properties
+  }
+
+  /// The font the character prints `glyph` in: its family's, which decides the shape of a capital Greek letter too
+  /// (cmmi's Γ, `\mathchardef\G="7100`, is italic; cmr's and an alphabet's are upright).
+  pub fn glyph_font(&self, glyph: char) -> Option<Rc<Font>> {
+    let font = self.font.as_ref()?;
+    Some(Rc::new(font.specialize_letters(
+      glyph.encode_utf8(&mut [0; 4]),
+      LettersClass::Variable,
+    )))
+  }
+
+  /// The box that prints the character; `None` for a number of class 8, which has none.
+  pub fn into_box(self, reversion: Tokens, locator: Option<Locator>) -> Option<Digested> {
+    let glyph = self.glyph?;
+    let font = self.glyph_font(glyph)?;
+    let mut tbox = Tbox::new(
+      arena::pin_char(glyph),
+      Some(Rc::clone(&font)),
+      locator,
+      reversion,
+      self.properties(),
+    );
+    // (`Tbox::new` takes a letter of a math font for one of no known family)
+    tbox.font = font;
+    Some(Digested::from(tbox))
   }
 }
 
@@ -719,10 +739,7 @@ pub fn unicode_math_properties(c: char) -> Option<MathCharProps> {
 
 // Is this "fontinfo" stuff sufficient to maintain a math font "family" ??
 // What we're really after is a connection to a font encoding mapping.
-pub fn decode_math_char(
-  mut n: u16,
-  reversion: Option<crate::tokens::Tokens>,
-) -> Result<MathCharProps> {
+pub fn decode_math_char(mut n: u16, reversion: Option<Tokens>) -> Result<MathCharProps> {
   let class: u16 = n / (16 * 256);
   n %= 16 * 256;
   let mut fam: u16 = n / 256;
@@ -734,13 +751,17 @@ pub fn decode_math_char(
   // stays correct when a document shadows `\fam` (e.g. `\let`/`\renewcommand`),
   // and avoids the spurious `expected:register` warning that `lookup_register`
   // emits per math char when `\fam` is no longer a register.
+  // Outside a formula it is -1: each one starts so (tex.web §1139).
+  let in_math = state::lookup_bool_sym(pin!("IN_MATH"));
   let curfam_val: i32 = state::with_value("fontfamily", |v| match v {
-    Some(Stored::Int(i)) => *i as i32,
-    Some(Stored::Number(n)) => n.0 as i32,
+    Some(Stored::Int(i)) if in_math => *i as i32,
+    Some(Stored::Number(n)) if in_math => n.0 as i32,
     _ => -1,
   });
 
-  if class == 7 && (0..=15).contains(&curfam_val) {
+  // tex.web §1151, §1155: a class-7 number takes the family in force, else its own.
+  let fam_in_force = (0..=15).contains(&curfam_val);
+  if class == 7 && fam_in_force {
     fam = curfam_val as u16;
   }
   n %= 256;
@@ -754,15 +775,22 @@ pub fn decode_math_char(
     _ => Rc::clone(&curfont),
   });
 
-  let mut use_current_font = false;
   let mut maybe_rev = curfam_val >= 0 && fam != 1;
   let mut fontdef_tok: Option<Token> = None;
 
-  // Perl Package.pm:2950-2955 — except a font selected by `\font` (`nfss_font`): it changes only the
-  // text font, and a class-7 character takes its mathcode family (tex.web §1151-1155). Guard
-  // `perfect_kernel_batch58::raw_font_ends_at_a_font_selection`.
-  if class == 7 && curfam_val < 0 && curfont != initfont && curfont.nfss_font.is_none() {
-    use_current_font = true;
+  // A math alphabet (`\mathbf`, `{\bf …}`) selects an encoding, family, series or shape here, where TeX's sets `\fam`.
+  // Perl compares the whole font (Package.pm:2952), so a script or a colour read the slot as an ASCII character
+  // (KNOWN_PERL_ERRORS #1589; 1809.01293, nlin0003050). `\bm` forces a series and is no alphabet; `\font` (`nfss_font`)
+  // changes only the text font (guard `perfect_kernel_batch58::raw_font_ends_at_a_font_selection`).
+  let in_alphabet = class == 7
+    && in_math
+    && !fam_in_force
+    && (curfont.encoding != initfont.encoding
+      || curfont.family != initfont.family
+      || curfont.shape != initfont.shape
+      || curfont.series != initfont.series && !curfont.is_series_forced())
+    && curfont.nfss_font.is_none();
+  if in_alphabet {
     maybe_rev = true;
     fontdef_tok = Some(crate::T_CS!("\\font"));
   }
@@ -822,7 +850,7 @@ pub fn decode_math_char(
 
   let mut f = (*curfont).clone();
   if let Some(ftok) = &fontdef_tok {
-    if use_current_font {
+    if in_alphabet {
       // f is already curfont
     } else {
       // Merge textfont info (family, encoding, etc.) but preserve the current
@@ -860,29 +888,16 @@ pub fn decode_math_char(
 
   let d = f.relative_to(&curfont);
 
-  let mut absorb_warning = None;
-  let glyph = if use_current_font {
-    if let Some(ref data) = curfont.encoding {
-      // A slot the alphabet's encoding has no character for prints U+FFFD and says so once per encoding (kpfonts'
-      // `AMSb` and mathalpha's `U/msb` share one map), as a symbol font does (sect08.rs `undecodable_math_slot`;
-      // mathdesign's `\mdmathbb{d}`). OD #27, #1324.
-      crate::common::font::decode_in_font(n as u8, data, &f, false).or_else(|| {
-        let layout = data.to_string();
-        let message = crate::s!(
-          "Math alphabet encoding {layout} has no Unicode glyph at slot \"{n:02X}: the character {c} prints U+FFFD, \
-           as will any other character this encoding cannot decode"
-        );
-        absorb_warning = Some(crate::document::absorb_warning(
-          &crate::s!("unmapped_math_alphabet_encoding_{layout}"),
-          "missing_font_encoding",
-          &layout,
-          &message,
-        ));
-        Some('\u{FFFD}')
-      })
+  // The encoding whose slot `n` is; none: an unknown font, read as ASCII.
+  let encoding: Option<String> = if in_alphabet {
+    // An alphabet that names no encoding is one of fontmath.ltx's OT1 fonts (`\mathbf`, `\mathrm`, plain's `\bffam`),
+    // or a series of the math letters' OML font (mathpazo's `\mathbold`).
+    let unnamed = if curfont.family.as_deref() == Some("math") {
+      "OML"
     } else {
-      Some(c)
-    }
+      "OT1"
+    };
+    Some(curfont.encoding.as_deref().unwrap_or(unnamed).to_string())
   } else if let Some(ftok) = &fontdef_tok {
     // Extract the encoding BEFORE calling font::decode. font::decode may
     // call preload_font_map which mutates state, and with_font_info holds
@@ -924,19 +939,41 @@ pub fn decode_math_char(
         }
       }
     }
-    if let Some(data) = encoding_opt {
-      crate::common::font::decode_in_font(n as u8, &data, &f, false)
-    } else {
-      Some(c)
-    }
+    encoding_opt
   } else {
-    Some(c)
+    None
   };
+  let mut absorb_warning = None;
+  let glyph = match &encoding {
+    Some(encoding) => crate::common::font::decode_in_font(n as u8, encoding, &f, false),
+    // (a slot ASCII has no character for is OT1's: `\mathaccent` of a declared symbol font's `"16`, 1503.00176)
+    None => Some(c)
+      .filter(|c| !c.is_control())
+      .or_else(|| crate::common::font::decode_in_font(n as u8, "OT1", &f, false)),
+  }
+  .unwrap_or_else(|| {
+    // A slot without a character prints U+FFFD and says so once per encoding (kpfonts' `AMSb` and mathalpha's `U/msb`
+    // share one map), as a symbol font does (sect08.rs `undecodable_math_slot`; mathdesign's `\mdmathbb{d}`). OD #27,
+    // #1324.
+    let layout = encoding.unwrap_or_else(|| crate::s!("family {fam}"));
+    let what = if in_alphabet { "alphabet" } else { "font" };
+    let message = crate::s!(
+      "Math {what} encoding {layout} has no Unicode glyph at slot \"{n:02X}: the character {} prints U+FFFD, as will \
+       any other character this encoding cannot decode",
+      c.escape_debug()
+    );
+    absorb_warning = Some(crate::document::absorb_warning(
+      &crate::s!("unmapped_math_alphabet_encoding_{layout}"),
+      "missing_font_encoding",
+      &layout,
+      &message,
+    ));
+    '\u{FFFD}'
+  });
 
-  let glyph_char = glyph.unwrap_or(c);
-  let charinfo = unicode_math_properties(glyph_char);
+  let charinfo = unicode_math_properties(glyph);
   let mut props = charinfo.clone().unwrap_or_default();
-  props.glyph = glyph;
+  props.glyph = Some(glyph);
 
   let mut role = charinfo.as_ref().and_then(|info| info.role.clone());
   if role.is_none() && !class_role.is_empty() {
@@ -958,7 +995,7 @@ pub fn decode_math_char(
       let mut new_rev = vec![crate::T_BEGIN!(), ftok];
       new_rev.extend(rev.unlist());
       new_rev.push(crate::T_END!());
-      final_reversion = Some(crate::tokens::Tokens::new(new_rev));
+      final_reversion = Some(Tokens::new(new_rev));
     }
     props.reversion = final_reversion;
   }
@@ -973,63 +1010,22 @@ pub fn decode_math_char(
 /// Called from stomach::invoke_token_simple when IN_MATH and mathcode is set.
 /// Perl: decodeMathChar($mathcode, $meaning) in Stomach::invokeToken_simple
 pub fn decode_math_char_for_stomach(mathcode: u16, meaning: Token) -> Result<Option<Digested>> {
-  let props = decode_math_char(mathcode, Some(crate::Tokens!(meaning)))?;
-
-  let glyph = match props.glyph {
-    Some(g) => g,
-    None => return Ok(None),
-  };
-
-  let mut properties = SymHashMap::default();
-  properties.insert("mode", Stored::String(pin!("math")));
-  if let Some(ref role) = props.role {
-    properties.insert("role", Stored::String(arena::pin(role)));
-  }
-  if let Some(ref m) = props.meaning {
-    properties.insert("meaning", Stored::String(arena::pin(m)));
-  }
-  if let Some(ref name) = props.name {
-    properties.insert("name", Stored::String(arena::pin(name)));
-  }
-  if let Some(ref stretchy) = props.stretchy {
-    properties.insert("stretchy", Stored::String(arena::pin(stretchy)));
-  }
-  if let Some(ref scriptpos) = props.scriptpos {
-    properties.insert("scriptpos", Stored::String(arena::pin(scriptpos)));
-  }
-  if let Some(ref mathstyle) = props.mathstyle {
-    properties.insert("mathstyle", Stored::String(arena::pin(mathstyle)));
-  }
-  if let Some(warning) = props.absorb_warning.clone() {
-    properties.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
-  }
-
-  let glyph_sym = arena::pin_char(glyph);
-
-  let font = props
-    .font
-    .map(|f| Rc::new(arena::with(glyph_sym, |s| f.specialize(s))));
+  let mut props = decode_math_char(mathcode, Some(crate::Tokens!(meaning)))?;
   // token-locators: carry the math char's own source origin (matching the text
   // path in `invoke_token_simple`), so math content boxes are located — the
   // basis for a `$…$`-range `ltx:Math` wrapper and in-equation provenance.
   // docs/performance/SOURCE_PROVENANCE.md §3.1.3 / §7 A.3. `None` → falls back to the gullet
   // locator (feature-off identical).
   #[cfg(feature = "token-locators")]
-  let origin_loc: Option<crate::common::locator::Locator> =
-    crate::token::get_token_origin(meaning.loc).map(|o| {
-      arena::with(o.source, |s| {
-        crate::common::locator::Locator::new(s, o.line, o.col, o.line, o.col)
-      })
-    });
+  let origin_loc: Option<Locator> = crate::token::get_token_origin(meaning.loc)
+    .map(|o| arena::with(o.source, |s| Locator::new(s, o.line, o.col, o.line, o.col)));
   #[cfg(not(feature = "token-locators"))]
-  let origin_loc: Option<crate::common::locator::Locator> = None;
-  Ok(Some(Digested::from(Tbox::new(
-    glyph_sym,
-    font,
-    origin_loc,
-    props.reversion.unwrap_or_else(|| crate::Tokens!(meaning)),
-    properties,
-  ))))
+  let origin_loc: Option<Locator> = None;
+  let reversion = props
+    .reversion
+    .take()
+    .unwrap_or_else(|| crate::Tokens!(meaning));
+  Ok(props.into_box(reversion, origin_loc))
 }
 
 #[cfg(test)]
@@ -1103,9 +1099,9 @@ mod tests {
   }
 
   #[test]
-  fn into_props_map_only_includes_set_fields() {
+  fn properties_only_includes_set_fields() {
     // A mostly-empty MathCharProps should produce an empty map —
-    // into_props_map skips None fields.
+    // properties skips None fields.
     let p = MathCharProps {
       role:           Some("RELOP".into()),
       meaning:        Some("equals".into()),
@@ -1120,7 +1116,7 @@ mod tests {
       glyph:          None,
       absorb_warning: None,
     };
-    let m = p.into_props_map();
+    let m = p.properties();
     assert_eq!(m.len(), 2, "only role and meaning should populate");
     assert!(m.contains_key("role"));
     assert!(m.contains_key("meaning"));
@@ -1129,9 +1125,9 @@ mod tests {
   }
 
   #[test]
-  fn into_props_map_empty_when_all_none() {
+  fn properties_empty_when_all_none() {
     let p = MathCharProps::default();
-    let m = p.into_props_map();
+    let m = p.properties();
     assert_eq!(m.len(), 0);
   }
 }

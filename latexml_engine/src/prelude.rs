@@ -62,7 +62,7 @@ pub use latexml_core::{
     expandable::{Expandable, ExpandableOptions},
     math_primitive::{MathPrimitive, MathPrimitiveOptions, math_code_meaning},
     primitive::{Primitive, PrimitiveOptions},
-    register::{CharDefProps, Register, RegisterType, RegisterValue},
+    register::{Register, RegisterType, RegisterValue},
   },
   digested::{Digested, DigestedData},
   document::{

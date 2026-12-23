@@ -1,0 +1,19 @@
+% mechanism: under `\mathbf`, `\bf`, `\mathrm`, `\rm` a class-7 number takes the alphabet's family, whose encoding is OT1. Ours sets no family
+%   and an EMPTY encoding (sect07.rs:1213 `encoding => ""`; plain's `\bf` the same), so `decode_math_char` answers the raw slot: a
+%   control character, no letter. The alphabet's OT1 has to be read there; the other accented slots (cedilla, "7118) go the same way
+% shape of: hep-th0305006 (`{\bf\Gamma}`), cond-mat9609145 (`{\rm\Psi}`), hep-ex0004031 (`{\rm\Gamma}`), 1311.3962 (`\mathbf{\zx}`, "7118)
+% oracle:  pdflatex 0 `!`: Gamma of cmbx10 twice, of cmr10 twice, of cmss10 once, of cmti10 once; a cedilla of cmbx10
+% base:    MAIN1510 right; `\mathchar"7100` in the same places prints nothing
+% status:  GREEN on MAIN1510 and with MATHCHARDEF (a control: decoding at the use must not lose these letters)
+% row:     errors 0
+% row:     count 2 `<XMTok font="bold" name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 2 `<XMTok name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     has `font="sansserif" name="G" role="UNKNOWN">Γ</XMTok>`
+% row:     count 6 `>Γ</XMTok>`
+% row:     has `>¸</XMTok>`
+\documentclass{article}
+\mathchardef\G="7100
+\mathchardef\zx="7118
+\begin{document}
+A $\mathbf{\G}$ B ${\bf\G}$ C $\mathrm{\G}$ D ${\rm\G}$ E $\mathsf{\G}$ F $\mathit{\G}$ G $\mathbf{\zx}$
+\end{document}

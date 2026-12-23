@@ -35,7 +35,7 @@ in the first table.
 | `Core/Token.pm`, `Core/Tokens.pm` | `latexml_core/src/token.rs`, `latexml_core/src/tokens.rs` |
 | `Core/Box.pm`, `Core/List.pm`, `Core/Whatsit.pm`, `Core/Comment.pm` | `latexml_core/src/tbox.rs`, `list.rs`, `whatsit.rs`, `comment.rs` (their shared interface: `digested.rs`) |
 | `Core/Definition.pm`, `Core/Definition/{Expandable,Primitive,Constructor,Conditional,Register}.pm` | `latexml_core/src/definition.rs`, `latexml_core/src/definition/{expandable,primitive,constructor,conditional,register}.rs` |
-| `Core/Definition/CharDef.pm`, `FontDef.pm` | `latexml_core/src/definition/register.rs` (`CharDefProps`), `definition/primitive.rs` (the `\font` id) |
+| `Core/Definition/CharDef.pm`, `FontDef.pm` | `latexml_core/src/definition/register.rs` (`Register::new_chardef`, `new_math_chardef`), `definition/primitive.rs` (the `\font` id) |
 | `Core/Definition/Constructor/Compiler.pm` | `latexml_core/src/binding/def/replacement.rs` (run time), `latexml_codegen/src/constructable.rs` (compile time) |
 | `Core/Parameter.pm`, `Core/Parameters.pm` | `latexml_core/src/parameter.rs`, `latexml_core/src/definition/argument.rs` |
 | `Core/KeyVal.pm`, `Core/KeyVals.pm` | `latexml_core/src/keyval.rs`, `latexml_core/src/keyvals.rs` |

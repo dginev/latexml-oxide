@@ -1,0 +1,14 @@
+% mechanism: a slot our font map has no character for is not dropped in silence: U+FFFD, and one Warning per encoding, as a declared
+%   symbol's is (OXIDIZED_DESIGN_DIVERGENCES #27). cmex10 "75 is the middle of a tall radical sign; Unicode has none
+% shape of: cs0605128 (pieces of cmex10 by number)
+% oracle:  pdflatex 0 `!`: the piece of a radical, three times
+% base:    MAIN1510 nothing at all for the first two, U+0375 of the text font for the third, two Warnings about a character code
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     warnings 1
+% row:     count 3 `>�</XMTok>`
+\documentclass{article}
+\mathchardef\R="0375
+\begin{document}
+A $x\mathchar"0375 y$ B $x_{\mathchar"0375}$ C $x\R y$
+\end{document}

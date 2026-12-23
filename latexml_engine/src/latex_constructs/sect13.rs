@@ -1591,11 +1591,10 @@ pub(crate) fn load() -> Result<()> {
   DefMath!("\\arrowvert", None, "|", role => "VERTBAR");
   DefMath!("\\Arrowvert", None, "\u{2225}", role => "VERTBAR");
 
-  // The following are glyph "pieces"...
-  DefPrimitive!("\\braceld", "\u{239D}"); //   left brace down part
-  DefPrimitive!("\\bracelu", "\u{239B}"); //   left brace up part
-  DefPrimitive!("\\bracerd", "\u{23A0}"); //   right brace down part
-  DefPrimitive!("\\braceru", "\u{239E}"); //   right brace up part
+  // The following are glyph "pieces": the numbers of fontmath.ltx, where Perl's primitives are none (`\number\braceld`).
+  TeX!(
+    r#"\mathchardef\braceld="37A \mathchardef\bracerd="37B \mathchardef\bracelu="37C \mathchardef\braceru="37D "#
+  );
 
   // Perl: plain_constructs.pool.ltxml
   DefMath!("\\cdotp", None, "\u{22C5}", role => "MULOP");

@@ -1,0 +1,20 @@
+% mechanism: `\mathchardef` decodes its number where it is defined (latexml_engine/src/tex_math.rs, `props.glyph` of
+%   `decode_math_char` stored in the CharDef). In text \fam is 0, so a class-7 number takes family 0: OT1 "12 is a grave accent.
+%   TeX keeps the number and reads \fam at each use (tex.web section 1151, `math_given`), and so does Perl (CharDef.pm:68)
+% witness: 1809.01293 (Definitions.tex:620: 1,639 of its theta print as a grave accent), 1311.3962 (100 of 143 Greek letters),
+%   1106.3657 (45 of 45), hep-th9704011 (82 \bbalpha as the ligature ff)
+% shape of: 1809.01293, 1311.3962
+% oracle:  pdflatex 0 `!`: theta, partial, alpha in cmmi10
+% base:    MAIN1510 0 errors, "`", "@" and U+FB00, silently; 0.8.0 the same; Perl right
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     has `name="theta" role="UNKNOWN">θ</XMTok>`
+% row:     has `>∂</XMTok>`
+% row:     count 2 `>α</XMTok>`
+\documentclass{article}
+\mathchardef\theta="7112
+\mathchardef\partial="7140
+\begin{document}
+\mathchardef\za="710B
+A $\theta$ B $\partial$ C $\za$ D ${\mathchardef\zb="710B \zb}$.
+\end{document}

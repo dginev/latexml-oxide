@@ -1,0 +1,18 @@
+% mechanism: `decode_math_char` (latexml_core/src/common/mathchar.rs, `use_current_font`) takes the CURRENT font for a class-7 number
+%   whenever that font differs from the formula's first one in anything: math style, size, colour, `\boldsymbol`. That font has no
+%   encoding, so slot 01 is a control character and the letter is dropped. `\mathchardef` is right here today only because it was decoded
+%   outside the formula; decoding it at its use with `decode_math_char` as it is loses the letter in every script, fraction, array cell
+% shape of: 1901.01593 (\PLambda="7103, 166 letters lost in the simulation), 2602.18134 (36), hep-th0305006 (156), 1809.01293 (\Theta: 750)
+% oracle:  pdflatex 0 `!`: Delta of cmmi in all thirteen places (the cells of eqnarray stand twice in our XML; tex.web 1151: \fam is -1, so the family is the number's own)
+% base:    MAIN1510 right; `\mathchar"7101` in the same places: nothing (attack_mathchar_of_class_seven_in_scripts_and_fractions)
+% status:  GREEN on MAIN1510 and with MATHCHARDEF (a control: decoding at the use must not lose these letters)
+% row:     errors 0
+% row:     count 16 `>Δ</XMTok>`
+\documentclass{article}
+\usepackage{color,amsbsy}
+\mathchardef\PDelta="7101
+\begin{document}
+A $x_{\PDelta} y^{z^{\PDelta}} \frac{\PDelta}{2}$ B $\displaystyle\PDelta$ C $\scriptstyle\PDelta$
+D ${\color{red}\PDelta}$ E $\boldsymbol{\PDelta}$ F $\begin{array}{c}\PDelta\end{array}$ G $\sqrt{\PDelta}$ H ${a\over\PDelta}$
+\begin{eqnarray}\PDelta &=& \PDelta_{\PDelta}\end{eqnarray}
+\end{document}

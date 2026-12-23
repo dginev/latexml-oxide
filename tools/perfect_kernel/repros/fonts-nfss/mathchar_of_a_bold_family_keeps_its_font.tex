@@ -1,0 +1,20 @@
+% mechanism: `\mathchar`, `\mathchardef` and `\delimiter` print the character of the family their number names (tex.web §1151), in that
+%   family's font: ours answered the glyph and dropped the font `decode_math_char` gives with it (Perl TeX_Math.pool.ltxml:580, :592
+%   sets it, CharDef.pm:77 does not)
+% shape of: 1403.2253 (`\mathchar"0\hexnumber@\cmmibfam 0E`), math0410223, 2107.13621, 1801.04145 (`\delimiter` of a declared family)
+% oracle:  pdflatex 0 `!`: A, C, D, E in cmbx10, B in cmss10
+% base:    MAIN1510 A, B, C, D italic, E bold
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     has `<XMTok font="bold">A</XMTok>`
+% row:     has `<XMTok font="sansserif">B</XMTok>`
+% row:     has `<XMTok font="bold" name="bfC" role="UNKNOWN">C</XMTok>`
+% row:     has `<XMTok font="bold">D</XMTok>`
+% row:     has `<XMTok font="bold" role="UNKNOWN">E</XMTok>`
+\documentclass{article}
+\font\bx=cmbx10 \font\ss=cmss10
+\textfont9=\bx \scriptfont9=\bx \textfont10=\ss \scriptfont10=\ss
+\mathchardef\bfC="0943
+\begin{document}
+$\mathchar"0941$ $\mathchar"0A42$ $\bfC$ $\delimiter"0944944 $ ${\fam9 E}$
+\end{document}

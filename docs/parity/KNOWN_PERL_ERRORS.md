@@ -3212,7 +3212,7 @@ PassOptionsToClass providecommand`.
 
 ---
 
-## 65. `\meaning` of a `\chardef` token prints the value in DECIMAL, and says `\char` for `\mathchardef`
+## 65. `\meaning` of a `\chardef` token prints the value in DECIMAL, and says `\char` for `\mathchardef` (FIXED in Rust)
 
 **Perl source:** `LaTeXML/Engine/TeX_Debugging.pool.ltxml` lines 166-168
 
@@ -3240,29 +3240,17 @@ for packages that parse `\meaning` to recover a character code.
 \newcount\mycnt  \mycnt="41
 \chardef\chA\mycnt
 \mathchardef\mcA="0141
-\meaning\chA   % TeX: \char"41      Perl/Rust: \char"65
-\meaning\mcA   % TeX: \mathchar"141 Perl/Rust: \char"321
+\meaning\chA   % TeX: \char"41      Perl: \char"65
+\meaning\mcA   % TeX: \mathchar"141 Perl: \char"321
 ```
 
-**Real-world consequence:** `bxcoloremoji.sty` L1366-1386 builds emoji tag
-codepoints as `E00` concatenated with the `\meaning` tail, expecting hex — so
-`@A` resolves to `E0065` instead of `E0041` (a different tag character). Only
-the rarely used `@!`..`@~` tag range is affected; nothing errors.
+**Real-world consequence:** expl3's `\token_if_mathchardef:NTF` is false for every `\mathchardef` token, and
+`bxcoloremoji.sty` L1366-1386 builds emoji tag codepoints as `E00` concatenated with the `\meaning` tail, expecting hex — so
+`@A` resolves to `E0065` instead of `E0041` (a different tag character).
 
-**Kept as-is in Rust** — deliberately. `latexml_engine/src/tex_debugging.rs`
-ports Perl exactly (`\char` + decimal, unconditionally), because `\meaning`
-output feeds goldens copied from Perl and every corpus baseline; switching to
-hex is a behaviour change with corpus-wide blast radius, not a local fix. The
-Rust `Register` *does* carry a decoded `mathglyph`, so the `\mathchar` arm could
-be revived at any time — that is the divergence the comment at the fix site
-warns against taking accidentally.
-
-Note this entry is about the *format* only. The Rust port separately had no
-chardef arm at all and returned the internal class name `Register`, dropping the
-`"` that packages split on; that was a Rust-only defect, fixed with guard
-`meaning_chardef` (`latexml_oxide/tests/expansion/meaning_chardef.{tex,xml}`).
-Candidate to upstream: both deviations are one-line fixes (`sprintf('%X')` and
-threading the math flag), but they change observable `\meaning` output.
+**Rust** prints TeX's form since MATHCHARDEF (`latexml_engine/src/tex_debugging.rs`, the CharDef's `mathchar` flag). Guards
+`meaning_chardef` (`latexml_oxide/tests/expansion/meaning_chardef.{tex,xml}`; values as pdflatex prints them) and repro
+`expansion-primitives/mathchardef_is_no_chardef`.
 
 ## 66. acmart `\Description` emits the OPTIONAL short argument and discards the mandatory long one
 
@@ -25016,7 +25004,8 @@ $\partial f/\partial x$
 \end{document}
 ```
 Ours gives each symbol the number of the `\mathchardef` it replaces, and the number scanner returns it (OXIDIZED_DESIGN_DIVERGENCES
-#1292; guards `perfect_kernel_batchnumbermathsym`).
+#1292; guards `perfect_kernel_batchnumbermathsym`). `\braceld` and its three fellows, primitives in Perl too
+(latex_constructs.pool.ltxml:5438-5441), are `\mathchardef`s (890-893): repro `fonts-nfss/mathchardef_brace_piece_is_no_text_character`.
 
 ## 1441. Perl leaves a `\label` on an amsmath align-family untagged row on that row
 

@@ -1,0 +1,15 @@
+% mechanism: plain TeX's `\bf` is `\fam\bffam\tenbf`; ours changes the font alone and leaves the family -1, so a class-7 number is read by
+%   the current font, which has no encoding (nothing for "7100); `\fam\bffam`, `\mit` and `\oldstyle` set the family and are right
+% shape of: hep-th0305006, gr-qc9510045 (plain TeX), cond-mat9408092 (plain TeX, \alpha="710B)
+% oracle:  tex 0 `!`: Gamma of cmbx10 (A, B), cmti10 (C), cmr10 (D, E), cmmi10 (F); alpha of cmmi10 (G, H, J)
+% base:    MAIN1510 A-F right, G H J the ligature ff; the plan simulated: A, C, D nothing, H nothing
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     count 6 `>Γ</XMTok>`
+% row:     count 3 `>α</XMTok>`
+\mathchardef\G="7100
+\mathchardef\A="710B
+A ${\bf\G}$ B ${\fam\bffam\G}$ C ${\it\G}$ D ${\rm\G}$ E ${\fam0\G}$ F ${\mit\G}$
+
+G ${\mit\A}$ H $x_\A$ J $\A$
+\bye

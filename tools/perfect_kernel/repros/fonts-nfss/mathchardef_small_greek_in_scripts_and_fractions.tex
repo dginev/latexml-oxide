@@ -1,0 +1,17 @@
+% mechanism: a class-7 number of the math italic family is that letter in every style, size and colour. Decoding it at its use is not
+%   enough: `decode_math_char` takes the current font once the style or the colour differs from the formula's first font, and the letter
+%   is lost (Perl's decodeMathChar has the same test, `$curfont ne $initfont`, and prints a grave accent there)
+% shape of: 1809.01293 (1,639 theta: 44 are right and 1,595 vanish with the plan as written), 1412.2719, nucl-th0101014, hep-th9704011
+% oracle:  pdflatex 0 `!`: theta of cmmi in all twelve places
+% base:    MAIN1510 a grave accent in all; the plan simulated (\def\X{\mathchar"7112}): one theta, the others empty; Perl one theta
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     count 15 `>θ</XMTok>`
+\documentclass{article}
+\usepackage{color,amsbsy}
+\mathchardef\zy="7112
+\begin{document}
+A $\zy$ B $x_{\zy} y^{z^{\zy}} \frac{\zy}{2}$ C $\displaystyle\zy$
+D ${\color{red}\zy}$ E $\boldsymbol{\zy}$ F $\begin{array}{c}\zy\end{array}$ G ${a\over\zy}$
+\begin{eqnarray}\zy &=& \zy_{\zy}\end{eqnarray}
+\end{document}

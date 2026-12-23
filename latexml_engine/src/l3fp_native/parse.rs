@@ -365,9 +365,7 @@ impl Parser {
       return Err(Decline("a the past the expression's end"));
     };
     match lookup_meaning(&t) {
-      Some(Stored::Register(r))
-        if r.parameters.is_none() && r.getter.is_none() && r.mathglyph.is_none() =>
-      {
+      Some(Stored::Register(r)) if r.parameters.is_none() && r.getter.is_none() && !r.mathchar => {
         let value = match (r.register_type, r.value_of(Vec::new())) {
           (RegisterType::Number | RegisterType::CharDef | RegisterType::Dimension, Some(v)) => {
             v.to_string()
@@ -1189,7 +1187,7 @@ impl Parser {
     if r.parameters.is_some() || r.getter.is_some() {
       return self.decline_at(t, "a register with arguments or a computed value");
     }
-    if r.mathglyph.is_some() {
+    if r.mathchar {
       // `\__fp_parse_one_register_special:N`: \pi and \infty
       return self.decline_at(t, "a math character");
     }

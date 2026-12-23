@@ -1,0 +1,15 @@
+% mechanism: a number of class 0 names its family for good: `{\bf\X}` with \X="0141 is the A of cmmi, and "0041 in an italic formula the A
+%   of cmr. `\mathchardef` stores the glyph and prints it in the font of its use
+% shape of: 2109.08655, nucl-ex0609047 (class 0, family 1: 109 of 2,097 papers)
+% oracle:  pdflatex 0 `!`: A of cmmi10 (A, B), A of cmr10 (C, D)
+% base:    MAIN1510 A bold, B upright, C italic, D bold
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510
+% row:     errors 0
+% row:     count 2 `<XMTok font="italic" name="X" role="UNKNOWN">A</XMTok>`
+% row:     count 2 `<XMTok name="Y" role="UNKNOWN">A</XMTok>`
+\documentclass{article}
+\mathchardef\X="0141
+\mathchardef\Y="0041
+\begin{document}
+A ${\bf\X}$ B $\mathrm{\X}$ C $\Y$ D $\mathbf{\Y}$
+\end{document}

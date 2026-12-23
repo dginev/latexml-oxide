@@ -1,0 +1,15 @@
+% mechanism: a character whose `\mathcode` is of class 7 and whose slot is another ASCII character prints that other character in every
+%   script, fraction and `\displaystyle` (mathchar.rs, `use_current_font` without an encoding: the raw slot): the slash of "713D is `=`
+% shape of: nlin0003050, hep-th9803240, nlin0606030, nucl-th0101014 (mbf.sty `\mathcode`/="713D` in its `\mbfplus`)
+% oracle:  pdflatex 0 `!`: a slash of cmmi four times, no equals sign; beta of cmmi twice
+% base:    MAIN1510 `x _ (a = b)`, `(a = b) / 2`; the second beta an empty token
+% status:  GREEN with MATHCHARDEF, RED on MAIN1510 (KNOWN_PERL_ERRORS #1589)
+% row:     errors 0
+% row:     lacks `>=</XMTok>`
+% row:     count 2 `>β</XMTok>`
+\documentclass{article}
+\mathcode`/="713D
+\mathcode`q="710C
+\begin{document}
+A $a/b$ B $x_{a/b}$ C $\frac{a/b}{2}$ D $\displaystyle a/b$ E $q$ F $x_{q}$
+\end{document}

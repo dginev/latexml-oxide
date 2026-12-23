@@ -1080,14 +1080,14 @@ pub(crate) fn load() -> Result<()> {
     // latex209.def L272-292 declares math fonts then uses
     //   `\DeclareRobustCommand\it{\normalfont\itshape\mathgroup\symitalic}`.
     // `\mathgroup` is `Let` to `\fam`, which expects a number. Plain TeX
-    // would `\newfam\itfam` + `\mathchardef\symitalic=\itfam`. Stub `\sym<name>`
-    // as a Let to `\z@` so `\fam\symitalic` parses cleanly (selecting fam 0,
-    // since LaTeXML doesn't track active math fams). Without this, papers
+    // would `\newfam\itfam` + `\mathchardef\symitalic=\itfam`. Without a number here, papers
     // using revtex 3.x + `{\it ...}` in math contexts hit `\symitalic`
     // undefined errors. Witness: cond-mat9911130, math0007178, hep-th9912229.
+    // The number is a family without a font (9, one digit: `\number\symboldoperators16`, 1503.00176), so a character of it keeps the font in force: family 0 set the
+    // letters of `"7\hexnumber@\symitalics61` (aopmath.sty, zed-csp.sty) upright (0802.3137, 1505.04726, 2301.07967).
     let sym_cs = T_CS!(s!("\\sym{}", name));
     if !IsDefined!(&sym_cs) {
-      Let!(&sym_cs, "\\z@");
+      install_definition(Register::new_chardef(sym_cs, Some(Number::new(9).into())), Some(Scope::Global));
     }
   });
   // latex.ltx:13719-13731: sets its one argument in the symbol font, through its encoding's map (KNOWN_PERL_ERRORS #1481:

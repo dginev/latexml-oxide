@@ -125,7 +125,7 @@ LoadDefinitions!({
   // `\ifx`-sentinel stability (1811.00200) hold as before.
   for (cs, code) in [("\\#", 35i64), ("\\&", 38), ("\\%", 37)] {
     let mut reg =
-      Register::new_chardef(T_CS!(cs), Some(Number::new(code).into()), None, None);
+      Register::new_chardef(T_CS!(cs), Some(Number::new(code).into()));
     // Engine-installed: no source locator, so the CharDef reverts as its CS
     // (`tex="\&"`), not `\char 38\relax` (Perl CharDef.pm L52-55 "local").
     reg.locator = Locator::default();
