@@ -142,7 +142,7 @@ fn aastex_d_column_with_arguments_is_dcolumns() {
     &[(
       "table",
       "tab1",
-      r##"<table xml:id="tab1"><tabular vattach="middle"><tbody><tr><td align="left"><Math mode="inline" tex="x" text="x" xml:id="m1"><XMath><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></td><td/><td align="char:." class="ltx_nopad_r"><Math mode="inline" tex="-0.50^{a}" text="- 0.50 ^ a" xml:id="m2"><XMath><XMApp><XMTok meaning="minus" role="ADDOP">-</XMTok><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok meaning="0.50" role="NUMBER">0.50</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok></XMApp></XMApp></XMath></Math></td></tr></tbody></tabular></table>"##,
+      r##"<table xml:id="tab1"><tabular vattach="middle"><tbody><tr><td align="left" class="ltx_nopad_l"><Math mode="inline" tex="x" text="x" xml:id="m1"><XMath><XMTok font="italic" role="UNKNOWN">x</XMTok></XMath></Math></td><td/><td align="char:." class="ltx_nopad_r"><Math mode="inline" tex="-0.50^{a}" text="- 0.50 ^ a" xml:id="m2"><XMath><XMApp><XMTok meaning="minus" role="ADDOP">-</XMTok><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok meaning="0.50" role="NUMBER">0.50</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">a</XMTok></XMApp></XMApp></XMath></Math></td></tr></tbody></tabular></table>"##,
     )],
   );
 }
@@ -178,7 +178,7 @@ fn iopart_row_spacers_are_noalign() {
     &[(
       "para",
       "p1",
-      r##"<para xml:id="p1"><tabular class="ltx_guessed_headers" vattach="middle"><tbody><tr><td align="left" border="t" thead="row">a</td><td align="center" border="t">b</td></tr><tr><td align="left" border="b t" thead="row">c</td><td align="center" border="b t">d</td></tr></tbody></tabular></para>"##,
+      r##"<para xml:id="p1"><tabular class="ltx_guessed_headers" vattach="middle"><tbody><tr><td align="left" border="t" class="ltx_nopad_l" thead="row">a</td><td align="center" border="t">b</td></tr><tr><td align="left" border="b t" class="ltx_nopad_l" thead="row">c</td><td align="center" border="b t">d</td></tr></tbody></tabular></para>"##,
     )],
   );
 }

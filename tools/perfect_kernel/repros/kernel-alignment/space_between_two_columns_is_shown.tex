@@ -1,0 +1,19 @@
+% witness: 2506.17492, 2507.00171, 2504.05952 (`c@{\hskip 0.5cm}c`)
+% oracle:  pdflatex 0 `!`: A 14.2pt, B 28.5pt between the columns; C 0pt and D 1.7pt, less than one column space of 6pt
+% engines: perl `ltx_nopad_l` in the second column of all four, 8px on the page; rust main af93b249379 none in A and B's centred cells
+% expect:  the second column keeps its padding where the author's space is wider than the first one's shows, in a row
+%          whose `\multicolumn` leaves the `@{…}` out too
+% row:     errors 0
+% row:     has `<td align="center">b</td>`
+% row:     has `<td align="left">d</td>`
+% row:     has `<td align="left">f</td>`
+% row:     has `<td align="center" class="ltx_nopad_l">l</td>`
+% row:     has `<td align="center" class="ltx_nopad_l">n</td>`
+% row:     count 2 `ltx_nopad_l`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{c@{\hskip 0.5cm}c}a&b\end{tabular}
+\begin{tabular}{c@{\hspace{1cm}}l}\multicolumn{1}{c}{c}&d\\e&f\end{tabular}
+\begin{tabular}{c@{}c}k&l\end{tabular}
+\begin{tabular}{c@{\,}c}m&n\end{tabular}
+\end{document}

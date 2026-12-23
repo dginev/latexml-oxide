@@ -22,6 +22,7 @@
 
 // keep in until code is completed.
 pub mod cell;
+mod column_space;
 mod normalize;
 pub use normalize::holds_preserved_box;
 mod row_glue;
@@ -34,6 +35,7 @@ use libxml::tree::{Node, NodeType};
 
 use self::{
   cell::Cell,
+  column_space::{PADDED, SHOWN, SHOWN_ALONE, space_before_columns, space_width},
   normalize::*,
   template::{Align, Axis, BorderSpec, ColumnSpec, Row, Template, TemplateConfig},
 };
@@ -49,6 +51,7 @@ use crate::{
   mouth::{Mouth, MouthOptions},
   state::*,
   stomach::*,
+  stored_dimension,
   token::Catcode,
   tokens::Tokens,
 };
@@ -218,11 +221,17 @@ impl Alignment {
   ///   - xml_attributes = hashmap containing attributes for the main XML node
   pub fn new(config: AlignmentConfig) -> Self {
     let template = config.template.unwrap_or_default();
-    // Perl Alignment.pm: Copy width/height/depth from XML attributes to main properties,
-    // but REMOVE them from XML attributes so they don't appear on the element.
+    // Perl Alignment.pm:73-78: a declared width, height or depth is the box's size, not an attribute of the element;
+    // zero is none (Box.pm:288-290).
     let mut xml_attributes = config.xml_attributes;
+    let mut properties = config.properties;
     for key in ["width", "height", "depth"] {
-      xml_attributes.remove(key);
+      if let Some(declared) = xml_attributes.remove(key)
+        && let Ok(size) = declared.parse::<Dimension>()
+        && size.value_of() != 0
+      {
+        properties.insert(key, Stored::Dimension(size));
+      }
     }
     Alignment {
       template,
@@ -247,7 +256,7 @@ impl Alignment {
       in_tabular_head: false,
       is_normalized: false,
       is_halign: false,
-      properties: config.properties,
+      properties,
       xml_attributes,
       rows: VecDeque::new(),
       column_widths: Vec::new(),
@@ -376,6 +385,10 @@ impl Alignment {
   /// What the alignment, once normalized, puts on a vertical list.
   pub fn vertical_list(&self) -> &[VListItem] { &self.vertical_list }
   pub fn get_cached_width(&self) -> Option<Dimension> { self.cached_width }
+  /// The width of its box, once normalized: the declared one, else its content's.
+  pub fn box_width(&self) -> Option<Dimension> {
+    stored_dimension(self.properties.get("width")).or(self.cached_width)
+  }
 
   /// A `\vskip` between rows that its macro only measures (booktabs' around its rules): after the last row, or before
   /// the first. In an open row it is nothing between rows.
@@ -860,9 +873,13 @@ impl BoxOps for Alignment {
     _options: SymHashMap<Stored>,
   ) -> Result<(Dimension, Dimension, Dimension)> {
     normalize_alignment(self)?;
-    let w = self.cached_width.unwrap();
-    let h = self.cached_height.unwrap();
-    let d = self.cached_depth.unwrap();
+    // Perl Box.pm:284-290: a declared size stands for the computed one.
+    let declared = |key: &str, computed: Option<Dimension>| {
+      stored_dimension(self.properties.get(key)).unwrap_or(computed.unwrap_or_default())
+    };
+    let w = self.box_width().unwrap_or_default();
+    let h = declared("height", self.cached_height);
+    let d = declared("depth", self.cached_depth);
     // Store in properties so get_size()'s has_property("cached_width") check works
     self.properties.insert("cached_width", Stored::Dimension(w));
     self
@@ -889,6 +906,7 @@ impl BoxOps for Alignment {
   }
   fn be_absorbed_mut(&mut self, document: &mut Document) -> Result<Vec<Node>> {
     let ismath = self.is_math;
+    let latex_columns = self.row_glue.strut != (0, 0);
     normalize_alignment(self)?;
     // token-locators: the whole table's span (union of all cell spans), stamped
     // on the `tabular` element below. Computed before the mutable `rows` borrow.
@@ -961,6 +979,11 @@ impl BoxOps for Alignment {
     document.disarm_field_box();
     opened?;
 
+    let space_before = if ismath {
+      Vec::new()
+    } else {
+      space_before_columns(rows)
+    };
     for row in rows {
       // token-locators: stamp this `tr` with the row's span before it opens.
       #[cfg(feature = "token-locators")]
@@ -997,7 +1020,7 @@ impl BoxOps for Alignment {
       for before in row.before.iter() {
         document.absorb(before, None)?;
       }
-      for cell in row.get_columns_mut().iter_mut() {
+      for (column, cell) in row.get_columns_mut().iter_mut().enumerate() {
         if cell.skipped {
           continue;
         }
@@ -1100,19 +1123,7 @@ impl BoxOps for Alignment {
         let mut pre_absorb: Option<Digested> = None;
         let mut post_absorb: Option<Digested> = None;
         if !ismath {
-          // 0.2em ≈ 131072 scaled points; 1.5em ≈ 983040 scaled points (at 10pt font)
-          let threshold_02em: i64 = 131072;
-          let threshold_15em: i64 = 983040;
           // Perl: $lpad = ($$cell{lspaces} ? $$cell{lspaces}->getWidth->valueOf : 0)
-          // Note: In Perl, lspaces is populated from \lx@intercol (isSpace, width=tabcolsep)
-          // during cell content extraction. Rust doesn't populate lspaces, so we approximate:
-          // - If template has \lx@intercol → there IS intercolumn padding (assume 0.2em)
-          // - Else if template has \hfil/\hfill → centering fill, treat as padding (prevents
-          //   incorrect ltx_nopad_l for regular centered/right-aligned columns)
-          // - Else → no padding (assume 0, enables ltx_nopad_l)
-          // Perl L338-339: lpad/rpad from extracted lspaces/rspaces width.
-          // When lspaces/rspaces are populated (from cell extraction), use their
-          // actual width. When None, use template heuristic as fallback.
           // Perl L338-339: lpad/rpad from lspaces/rspaces width.
           // In Perl, lspaces is populated from the left-scan of digested cell boxes.
           // The left-scan encounters template-injected boxes (vrules, intercol spaces,
@@ -1125,42 +1136,47 @@ impl BoxOps for Alignment {
           // KNOWN LIMITATION: this fallback over-reports padding for some
           // numprint cells (`\lx@intercol\nprt@begin\ignorespaces`-style
           // before): Perl's extracted lspaces would be undef there → lpad=0 →
-          // ltx_nopad_l added; our heuristic returns threshold_02em → no nopad_l.
+          // ltx_nopad_l added; our heuristic returns PADDED → no nopad_l.
           // Naively removing the heuristic regresses 21 other tabular tests
           // because Rust's extraction doesn't always populate lspaces for
           // cases where Perl's would (`|l|`, `|c|`, `|r|`, p/m/X, etc.). The
           // proper fix is to make lspaces extraction reliable to match Perl's
           // left-scan; until then, this heuristic is load-bearing.
-          let lpad = cell
-            .lspaces
-            .as_ref()
-            .and_then(|ls| ls.get_width(None).ok().flatten())
-            .map(|rv| rv.value_of())
-            .unwrap_or_else(|| {
-              if intercol_reachable_in_before(&cell.before) || template_has_fill(&cell.before) {
-                threshold_02em
-              } else {
-                0
-              }
-            });
-          let rpad = cell
-            .rspaces
-            .as_ref()
-            .and_then(|rs| rs.get_width(None).ok().flatten())
-            .map(|rv| rv.value_of())
-            .unwrap_or_else(|| {
-              // Perl: rpad from rspaces. When not extracted, use template.
-              // Only the after tokens determine right padding.
-              if template_has_intercol(&cell.after) {
-                threshold_02em
-              } else {
-                0
-              }
-            });
+          // - `c@{\hskip 0.5cm}c`: the space belongs to the column before; past what that one's padding shows, this one
+          //   keeps its own (2506.17492, 2507.00171, 2504.05952; Perl has 8px there for the PDF's 19)
+          let lpad = space_width(&cell.lspaces).unwrap_or_else(|| {
+            if intercol_reachable_in_before(&cell.before)
+              || space_before
+                .get(column)
+                .is_some_and(|space| *space >= SHOWN_ALONE)
+            {
+              PADDED
+            } else {
+              0
+            }
+          });
+          let rpad = space_width(&cell.rspaces).unwrap_or_else(|| {
+            // Perl: rpad from rspaces. When not extracted, use template.
+            // Only the after tokens determine right padding.
+            if template_has_intercol(&cell.after) {
+              PADDED
+            } else {
+              0
+            }
+          });
           // Perl L340-341: ltx_nopad_l, unless math mode (Perl: `unless $ismath`)
-          if !ismath && (!empty || has_boxes) && lpad < threshold_02em {
+          // After an `@{…}` the space is the author's alone, a `\quad` or the `@`'s own `\hspace`: shown at the width that
+          // shows it beside a column space of 6pt, where the page's padding would add to it.
+          let author_space = latex_columns
+            && cell.lspaces.is_some()
+            && !intercol_reachable_in_before(&cell.before)
+            && lpad >= SHOWN_ALONE;
+          if author_space {
             classes.push("ltx_nopad_l".to_string());
-          } else if lpad < threshold_15em {
+            pre_absorb = cell.lspaces.take();
+          } else if !ismath && (!empty || has_boxes) && lpad < PADDED {
+            classes.push("ltx_nopad_l".to_string());
+          } else if lpad < SHOWN {
             // In math mode, absorb named spacing (like \quad) as XMHint content
             // even when below the 1.5em threshold. This preserves XMHint for
             // the math parser to convert to lpadding.
@@ -1171,9 +1187,9 @@ impl BoxOps for Alignment {
             pre_absorb = cell.lspaces.take();
           }
           // Perl L344-345: ltx_nopad_r, unless math mode (Perl: `unless $ismath`)
-          if !ismath && (!empty || has_boxes) && rpad < threshold_02em {
+          if !ismath && (!empty || has_boxes) && rpad < PADDED {
             classes.push("ltx_nopad_r".to_string());
-          } else if rpad < threshold_15em {
+          } else if rpad < SHOWN {
             // do nothing — use CSS default padding
           } else {
             post_absorb = cell.rspaces.take();
@@ -1516,22 +1532,6 @@ pub fn matrix_template() -> Template {
 // and also that the data lines will have similar structure,  we'll attempt to
 // recognize groups of header lines and groups data lines, possibly alternating.
 
-/// Check whether a template token list contains fill/spacing commands
-/// like \hfil, \hfill, \hskip, \lx@intercol. Previously used as fallback
-/// for lpad/rpad; now superseded by template_has_intercol for better @{} handling.
-#[allow(dead_code)]
-fn template_has_fill(tokens: &Option<Tokens>) -> bool {
-  if let Some(toks) = tokens {
-    for tok in toks.unlist_ref() {
-      let s = tok.to_string();
-      if s == "\\hfil" || s == "\\hfill" || s == "\\hskip" {
-        return true;
-      }
-    }
-  }
-  false
-}
-
 /// The mapping of the template tokens a binding's column rule puts between the columns besides `\vrule` (colortbl's
 /// paint, arydshln's `\lx@adl@vdashrule`), filled by [`declare_column_rule_token`].
 const COLUMN_RULE_TOKENS: &str = "COLUMN_RULE_TOKENS";
@@ -1576,7 +1576,7 @@ fn intercol_reachable_in_before(tokens: &Option<Tokens>) -> bool {
 }
 
 /// Check if template tokens contain \lx@intercol (intercolumn spacing).
-/// Unlike template_has_fill, this ignores \hfil/\hfill which are alignment fill.
+/// This ignores \hfil/\hfill, which are alignment fill.
 /// \lx@intercol indicates actual intercolumn padding; \hfil is just centering.
 /// For @{}c@{} columns, \lx@intercol is disabled but \hfil remains.
 fn template_has_intercol(tokens: &Option<Tokens>) -> bool {

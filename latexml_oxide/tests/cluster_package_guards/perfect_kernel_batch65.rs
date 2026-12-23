@@ -73,7 +73,7 @@ fn redefined_cr_is_a_macro_not_a_row_end() {
     &xml,
     "tabular",
     &[],
-    r#"<tabular xml:id="p1.1"><tr xml:id="p1.1.1"><td align="left" class="ltx_nopad_l" xml:id="p1.1.1.1">a</td><td align="left" class="ltx_nopad_l" xml:id="p1.1.1.2">b</td><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.1.1.3">z</td></tr><tr xml:id="p1.1.2"><td align="left" class="ltx_nopad_l" xml:id="p1.1.2.1">c</td><td align="left" class="ltx_nopad_l" xml:id="p1.1.2.2">d</td><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.1.2.3">e</td></tr></tabular>"#,
+    r#"<tabular xml:id="p1.1"><tr xml:id="p1.1.1"><td align="left" class="ltx_nopad_l" xml:id="p1.1.1.1">a</td><td align="left" xml:id="p1.1.1.2">b</td><td align="left" class="ltx_nopad_r" xml:id="p1.1.1.3">z</td></tr><tr xml:id="p1.1.2"><td align="left" class="ltx_nopad_l" xml:id="p1.1.2.1">c</td><td align="left" xml:id="p1.1.2.2">d</td><td align="left" class="ltx_nopad_r" xml:id="p1.1.2.3">e</td></tr></tabular>"#,
   );
 }
 
@@ -89,7 +89,7 @@ fn let_copies_of_span_and_cr_keep_their_command() {
     &[],
     // `[c]`, the `\quad` (an em space) of the first column's template, `[d]`
     concat!(
-      r#"<tabular xml:id="p1.1"><tr xml:id="p1.1.1"><td align="left" class="ltx_nopad_l" xml:id="p1.1.1.1">[a]</td><td align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.1.1.2">[b]</td></tr><tr xml:id="p1.1.2"><td align="left" class="ltx_nopad_l ltx_nopad_r" colspan="2" xml:id="p1.1.2.1">[c]"#,
+      r#"<tabular xml:id="p1.1"><tr xml:id="p1.1.1"><td align="left" class="ltx_nopad_l" xml:id="p1.1.1.1">[a]</td><td align="left" class="ltx_nopad_r" xml:id="p1.1.1.2">[b]</td></tr><tr xml:id="p1.1.2"><td align="left" class="ltx_nopad_l ltx_nopad_r" colspan="2" xml:id="p1.1.2.1">[c]"#,
       "\u{2003}",
       r#"[d]</td></tr></tabular>"#
     ),

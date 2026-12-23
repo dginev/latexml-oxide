@@ -238,11 +238,11 @@ fn mathpartir_splits_only_its_own_row_breaks() {
       &[
         concat!(
           r#"tex="\displaystyle\begin{array}[b]{@{}l@{}}\hbox{\small\small{(In)}}\\&#10;\displaystyle\frac{\displaystyle"#,
-          r#"\begin{array}[]{c}p\\&#10;q\end{array}}{\displaystyle\begin{array}[]{c}M\mid N\\&#10;"#,
+          r#"\begin{array}[]{c}p\\&#10;q\end{array}}{\displaystyle\begin{array}[]{c}M\mid N\qquad\\&#10;"#,
           r#"M^{\prime}\mid N^{\prime}\end{array}}\end{array}""#
         ),
-        r#"<XMRow xml:id="p1.m1.1.1.2.1.1.2.2">"#,
-        r#"<XMRow xml:id="p1.m1.1.1.2.1.1.3.2">"#,
+        r#"<XMRow xml:id="p1.m1.2.1.2.1.1.2.2">"#,
+        r#"<XMRow xml:id="p1.m1.2.1.2.1.1.3.2">"#,
       ],
     ),
     (

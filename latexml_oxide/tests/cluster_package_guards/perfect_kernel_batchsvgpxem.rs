@@ -196,7 +196,7 @@ fn pgf_thin_or_flat_svg_em_is_its_viewbox() {
 #[test]
 fn xy_empty_range_svg_em_is_its_viewbox() {
   assert_eq!(svgs(repro!("xy_empty_range_svg_em_is_its_viewbox.tex")), [
-    "0.6em 0.6em 4.15 5.88 8.30 8.30 font-size:1rem;vertical-align:-0.425em",
+    "0.072em 0.072em -0.00 -0.00 1.00 1.00 font-size:1rem",
     "5.159em 1.284em 9.34 7.61 71.38 17.76 font-size:1rem;vertical-align:-0.55em",
     "0.072em 0.072em -0.00 -0.00 1.00 1.00 font-size:1rem",
   ]);

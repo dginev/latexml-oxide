@@ -241,6 +241,8 @@ pub(crate) fn load() -> Result<()> {
   // Keyvals are for attributes for the alignment.
   // Typical keys are width, vattach,...
   DefKeyVal!("tabular", "width", "Dimension");
+  // a `width` only where one of the columns takes it (`Cell::takes_stated_width`)
+  DefKeyVal!("tabular", "column_width", "Dimension");
   // `vattach` is passed internally by `\tabular[]{}` expansion below
   // (`[vattach=#1]\@@tabular...`) but Perl latex_constructs.pool.ltxml
   // also leaves it unregistered (Info-level pass-through). Rust-only
@@ -256,6 +258,11 @@ pub(crate) fn load() -> Result<()> {
     }
     if let Some(va) = attrs.get("vattach") {
       attrs.insert(String::from("vattach"), translate_attachment(va).to_string());
+    }
+    if let Some(width) = attrs.remove("column_width")
+      && template.get_columns().iter().any(|column| column.takes_stated_width)
+    {
+      attrs.insert(String::from("width"), width);
     }
 
     AssignValue!("lx@raw@array@open" => false);
@@ -363,6 +370,7 @@ pub(crate) fn load() -> Result<()> {
     "#4",
     before_digest => { bgroup(); },
     reversion    => r"\begin{tabular*}{#1}[#2]{#3}#4\end{tabular*}",
+    sizer        => "#4",
     mode         => "text",
     enter_horizontal => true);
   DefPrimitive!("\\@end@tabular@", {

@@ -1,0 +1,48 @@
+% witness: 2311.14581 (16 tables `r@{\hskip 0.25cm}|@{\hskip 0.25cm}r…`), 1810.05636 (`|@{\;}r`, 136 cells)
+% oracle:  pdflatex: A 37, B 36, C 29, D 39, F 41, H 35, K 38, L 62, M 38, N 44, O 38, P 32, Q 45pt; the text stands off the rule
+% engines: rust before TABLEFTAT no class on `b` (the page's padding stood for the space), its round 0 `ltx_nopad_l`: the
+%          text is on the rule (0 -> 87 and 0 -> 136 cells); Perl marks it too, it drops the space at the rule
+% expect:  a cell whose `@{…}` holds a space keeps its left padding, or shows a wide one; `@{}` alone takes it away
+% row:     errors 0
+% row:     has `<td align="right">b</td>`
+% row:     has `<td align="center">d</td>`
+% row:     has `<td align="center" class="ltx_nopad_l">f</td>`
+% row:     has `A:37;`
+% row:     has `B:36;`
+% row:     has `C:29;`
+% row:     has `D:39;`
+% row:     has `F:41;`
+% row:     has `H:35;`
+% row:     has `K:38;`
+% row:     has `L:62;`
+% row:     has `M:38;`
+% row:     has `N:44;`
+% row:     has `O:38;`
+% row:     has `P:32;`
+% row:     has `Q:45;`
+\documentclass{article}
+\usepackage{array,colortbl}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\T[2]{\W{#1}{\begin{tabular}{#2}a&b\\c&d\end{tabular}}}
+\begin{tabular}{r@{\hskip 0.25cm}|@{\hskip 0.25cm}r}a&b\end{tabular}
+
+\begin{tabular}{c|@{\hspace{7pt}}c}c&d\end{tabular}
+
+\begin{tabular}{c|@{}c}e&f\end{tabular}
+
+\T{A}{r@{\hskip 0.25cm}|@{\hskip 0.25cm}r}
+\T{B}{c|@{\hspace{7pt}}c}
+\T{C}{c|@{}c}
+\T{D}{l|@{\hskip 1em}l}
+\T{F}{l@{\hskip 12pt}|l}
+\T{H}{l@{\hspace{3pt}\vrule\hspace{9pt}}c}
+\T{K}{l!{\color{red}\vrule}@{\hspace{9pt}}c}
+\T{L}{l|@{\hspace{9pt}}p{30pt}}
+\W{M}{\begin{tabular}{ll}\multicolumn{1}{|@{\hskip 9pt}c}{a}&b\\c&d\end{tabular}}
+\T{N}{l|l|@{\hspace{9pt}}}
+\W{O}{\begin{tabular}{l|@{\hskip 9pt}l}a\\c&d\end{tabular}}
+\W{P}{\begin{tabular}{l|@{\hskip 9pt}l}a&\\c&\end{tabular}}
+% latex.ltx:16607: a space after a `\multicolumn` is ignored (2310.05051)
+\W{Q}{\begin{tabular}{l|l}\multicolumn{1}{c}{abc} & b\\\end{tabular}}
+\end{document}

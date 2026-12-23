@@ -6,11 +6,10 @@ use super::{
   template::{self, Align, BorderSpec, Row},
 };
 use crate::{
-  BoxOps, Tokens,
+  BoxOps,
   common::{
     dimension::Dimension,
     error::*,
-    float::Float,
     font::vlist::{self, VListItem},
     numeric_ops::NumericOps,
     object::Object,
@@ -466,6 +465,8 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
   let nrows = init_rows.len();
   let mut keep = vec![true; nrows];
 
+  let has_strut = alignment.row_glue.strut != (0, 0);
+
   // First pass: determine which rows are prunable
   for i in 0..nrows {
     let row = &init_rows[i];
@@ -481,12 +482,8 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
       if c.skippable && !c.empty {
         check_bracketting = true;
       }
-      // Perl: cells with lspaces (from \lx@intercol) have fullw > 0, making them
-      // empty=false but skippable=true. Rust doesn't populate lspaces from template,
-      // so we check template tokens directly: if before/after has \lx@intercol AND
-      // this is not a pseudorow (\hline creates pseudorows which should always be prunable),
-      // treat as "non-empty" for bracketting purposes.
-      if c.skippable && c.empty && !is_pseudo && cell_has_intercol(c) {
+      // A blank row between two rules shows its strut (latex.ltx:16567 `\@arstrutbox`), whatever its cells' spaces.
+      if c.skippable && c.empty && !is_pseudo && has_strut {
         check_bracketting = true;
       }
       if !c.skippable {
@@ -660,25 +657,6 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
   }
   alignment.rows = filtered;
   Ok(())
-}
-
-/// Check if a cell has \lx@intercol in its before or after template tokens.
-/// In Perl, \lx@intercol presence means lspaces/rspaces are populated with
-/// intercolumn glue (tabcolsep), making fullw > 0 even for empty cells.
-/// Rust doesn't populate lspaces from template, so we check tokens directly.
-fn cell_has_intercol(cell: &Cell) -> bool {
-  fn has_intercol(tokens: &Option<Tokens>) -> bool {
-    if let Some(toks) = tokens {
-      for tok in toks.unlist_ref() {
-        let s = tok.to_string();
-        if s == "\\lx@intercol" || s.contains("intercol") {
-          return true;
-        }
-      }
-    }
-    false
-  }
-  has_intercol(&cell.before) || has_intercol(&cell.after)
 }
 
 /// Scan for and remove empty columns
@@ -942,70 +920,67 @@ fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
 /// Perl: normalize_sum_sizes (Alignment.pm L514-664), the rows' sizes and places being
 /// [`normalize_measure_rows`]'s.
 pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
-  // Perl: indexed arrays for per-column max values
-  let mut colwidths: Vec<i64> = Vec::new();
-  let mut colrights: Vec<i64> = Vec::new();
-  let mut collefts: Vec<i64> = Vec::new();
-  // Uses cell's cached_width
-  // Computes net column sizes & positions
-  for row in &alignment.rows {
-    let ncols = row.get_columns().len();
-    // Perl L534-537: extend column arrays if needed
-    if ncols > colwidths.len() {
-      colwidths.resize(ncols, 0);
-      collefts.resize(ncols, 0);
-      colrights.resize(ncols, 0);
+  // A cell's box is its spaces and its content together (tex.web §796): a column is as wide as its widest box, where
+  // Perl adds up the widest space of each side and the widest content.
+  let content_width = |cell: &Cell| {
+    // an overprinting cell is a box of no width, in its own column alone (`\rlap`, latex.ltx:15800)
+    if cell.overprint {
+      0
+    } else {
+      cell.cached_width.map_or(0, |w| w.value_of())
     }
-    // Perl L542-577: iterate over columns by index
-    for j in 0..ncols {
-      let cell = &row.get_columns()[j];
+  };
+  let box_width = |cell: &Cell| {
+    let (left, right) = (
+      cell.left_padding.unwrap_or(0) as i64,
+      cell.right_padding.unwrap_or(0) as i64,
+    );
+    (left, left + content_width(cell) + right)
+  };
+  let columns = alignment
+    .rows
+    .iter()
+    .map(|row| row.get_columns().len())
+    .max()
+    .unwrap_or(0);
+  let (mut content, mut widths) = (vec![0i64; columns], vec![0i64; columns]);
+  let mut first_left = 0;
+  // Each spanning cell's first and last column and its box's width.
+  let mut spans: Vec<(usize, usize, i64)> = Vec::new();
+  for row in &alignment.rows {
+    for (j, cell) in row.get_columns().iter().enumerate() {
       if cell.skipped || cell.boxes.is_none() {
         continue;
       }
-      let w = cell.cached_width.map(|d| d.value_of()).unwrap_or(0);
-      let r = cell.right_padding.unwrap_or(0) as i64;
-      let l = cell.left_padding.unwrap_or(0) as i64;
-      let cs = cell.colspan.unwrap_or(1);
-      // Perl L555-567: column width tracking
-      if cs == 1 {
-        if w > 0 {
-          colwidths[j] = colwidths[j].max(w);
-        }
-        if l > 0 {
-          collefts[j] = collefts[j].max(l);
-        }
-        if r > 0 {
-          colrights[j] = colrights[j].max(r);
-        }
-      } else {
-        // Perl L559-567: divide up spanned columns
-        let inner_w = w - (cs as i64 - 1) * l - (cs as i64 - 1) * r;
-        let per_col = if cs > 0 { inner_w / cs as i64 } else { 0 };
-        let per_l = if cs > 0 { l / cs as i64 } else { 0 };
-        let per_r = if cs > 0 { r / cs as i64 } else { 0 };
-        for jj in j..std::cmp::min(j + cs, ncols) {
-          if w > 0 {
-            colwidths[jj] = colwidths[jj].max(per_col);
-          }
-          if l > 0 {
-            collefts[jj] = collefts[jj].max(per_l);
-          }
-          if r > 0 {
-            colrights[jj] = colrights[jj].max(per_r);
-          }
-        }
+      let (left, width) = box_width(cell);
+      let span = cell.colspan.unwrap_or(1).max(1);
+      if span > 1 && !cell.overprint {
+        spans.push((j, (j + span).min(columns) - 1, width));
+        continue;
+      }
+      content[j] = content[j].max(content_width(cell));
+      widths[j] = widths[j].max(width);
+      if j == 0 {
+        first_left = first_left.max(left);
       }
     }
   }
-  // Now compute the positions — one entry per col.
-  let mut colpos = Vec::with_capacity(colwidths.len());
-  let mut x: i64 = 0;
-  for j in 0..colwidths.len() {
-    x += collefts[j];
-    colpos.push(Dimension::new(x));
-    x += colwidths[j];
-    x += colrights[j];
+  // tex.web §801-804: a spanning cell widens only the last column it covers, by what the columns together lack. Perl
+  // L559-567 shares its width out among them (KNOWN_PERL_ERRORS #1592).
+  spans.sort_by_key(|&(_, last, _)| last);
+  for (first, last, width) in spans {
+    let lacking = (width - widths[first..=last].iter().sum::<i64>()).max(0);
+    content[last] += lacking;
+    widths[last] += lacking;
   }
+  // Where each column starts, and the end of the last.
+  let mut starts = Vec::with_capacity(columns + 1);
+  let mut x: i64 = 0;
+  for width in &widths {
+    starts.push(x);
+    x += width;
+  }
+  starts.push(x);
   // Perl L610: vattach from $$self{properties}{attributes}{vattach}
   // In Rust, xml_attributes holds what Perl calls properties.attributes
   let vattach = alignment
@@ -1023,7 +998,7 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
   let (h, d) = alignment.row_glue.attach(vattach, axis, list, total);
   alignment.cached_height = Some(Dimension::new(h));
   alignment.cached_depth = Some(Dimension::new(d));
-  alignment.column_widths = colwidths.iter().map(|v| Dimension::new(*v)).collect();
+  alignment.column_widths = content.iter().map(|v| Dimension::new(*v)).collect();
   let kept = |size: fn(&Row) -> Option<Dimension>| {
     alignment
       .rows
@@ -1034,33 +1009,23 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
   let (heights, depths) = (kept(|row| row.cached_height), kept(|row| row.cached_depth));
   (alignment.row_heights, alignment.row_depths) = (heights, depths);
 
-  if colpos.is_empty() {
-    return Ok(());
-  }
   for row in &mut alignment.rows {
-    row.x = Some(colpos[0]);
+    row.x = Some(Dimension::new(first_left));
     row.cached_width = Some(Dimension::new(x));
     let y = row.y;
-    let ncols = row.get_columns().len();
-    for j in 0..ncols {
-      let cell = &row.get_columns()[j];
-      let a = cell.align.clone().unwrap_or(Align::Left);
-      let cached_width = cell.cached_width.unwrap_or_default().value_of();
-      let colposx = colpos.get(j).copied().unwrap_or_default();
-      let colwidth = colwidths.get(j).copied().unwrap_or(0);
+    for (j, cell) in row.get_columns_mut().iter_mut().enumerate() {
+      let (left, width) = box_width(cell);
+      let end = (j + cell.colspan.unwrap_or(1).max(1)).min(columns);
       // Perl L644-647: adjust position according to alignment
-      let colx = if colwidth > 0 && cached_width > 0 && a != Align::Left {
-        let dx = Dimension::new(colwidth - cached_width);
-        match a {
-          Align::Center | Align::Char(_) => colposx.add(dx.multiply(Float::new_f64(0.5))),
-          Align::Right => colposx.add(dx),
-          _ => colposx,
-        }
-      } else {
-        colposx
+      let slack = match cell.align {
+        Some(Align::Center | Align::Char(_)) => (starts[end] - starts[j] - width) / 2,
+        Some(Align::Right) => starts[end] - starts[j] - width,
+        _ => 0,
       };
-      let cell = &mut row.get_columns_mut()[j];
-      cell.x = Some(colx);
+      let shows = cell.cached_width.is_some_and(|w| w.value_of() > 0);
+      cell.x = Some(Dimension::new(
+        starts[j] + left + if shows { slack } else { 0 },
+      ));
       cell.y = y;
     }
   }

@@ -1486,7 +1486,7 @@ fn aipproc_tablehead_position() {
     &xml,
     "td",
     &["xml:id=\"S0.T1.1.1.1\""],
-    "<td align=\"right\" border=\"t\" xml:id=\"S0.T1.1.1.1\"><tabular vattach=\"bottom\" xml:id=\"S0.T1.1.1.1.1\"><tr xml:id=\"S0.T1.1.1.1.1.1\"><td align=\"right\" class=\"ltx_nopad_r\" xml:id=\"S0.T1.1.1.1.1.1.1\">First</td></tr><tr xml:id=\"S0.T1.1.1.1.1.2\"><td align=\"right\" class=\"ltx_nopad_r\" xml:id=\"S0.T1.1.1.1.1.2.1\">head</td></tr></tabular></td>",
+    "<td align=\"right\" border=\"t\" xml:id=\"S0.T1.1.1.1\"><tabular vattach=\"bottom\" xml:id=\"S0.T1.1.1.1.1\"><tr xml:id=\"S0.T1.1.1.1.1.1\"><td align=\"right\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"S0.T1.1.1.1.1.1.1\">First</td></tr><tr xml:id=\"S0.T1.1.1.1.1.2\"><td align=\"right\" class=\"ltx_nopad_l ltx_nopad_r\" xml:id=\"S0.T1.1.1.1.1.2.1\">head</td></tr></tabular></td>",
   );
 }
 

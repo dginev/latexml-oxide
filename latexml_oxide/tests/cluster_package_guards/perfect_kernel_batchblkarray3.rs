@@ -101,7 +101,7 @@ fn blkarray_baenum_numbers_the_rows() {
     &xml,
     "p",
     &[],
-    r##"<p>Text <tabular vattach="middle"><tbody><tr><td align="center"><text width="20.0pt">1</text>:    a</td><td align="center">b</td></tr><tr><td align="center"><text width="20.0pt">2</text>:    c</td><td align="center">d</td></tr></tbody></tabular> after.</p>"##,
+    r##"<p>Text <tabular class="ltx_guessed_headers" vattach="middle"><tbody><tr><td align="center" class="ltx_nopad_l" thead="row"><text width="20.0pt">1</text>:  a</td><td align="center">b</td></tr><tr><td align="center" class="ltx_nopad_l" thead="row"><text width="20.0pt">2</text>:  c</td><td align="center">d</td></tr></tbody></tabular> after.</p>"##,
   );
 }
 

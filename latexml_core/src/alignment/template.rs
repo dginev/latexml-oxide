@@ -191,6 +191,19 @@ impl BorderSpec {
   }
 }
 
+/// The last item of the preamble read so far, which decides where the next one puts the column space: latex.ltx's
+/// `\@lastchclass` (latex.ltx:16632-16700 `\@mkpream`, `\@tabclassz`, `\@classi`; array.sty:123-131, :385-414).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+enum LastItem {
+  #[default]
+  Start,
+  Column,
+  /// A `|`, `!{…}` or another package's rule
+  Rule,
+  /// An `@{…}`
+  At,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct TemplateConfig {
   pub repeating:     Option<bool>,
@@ -206,34 +219,34 @@ pub struct TemplateConfig {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Template {
-  repeating:            bool,
-  pseudorow:            bool,
-  non_repeating:        usize,
-  repeated:             Vec<Cell>,
-  reversion:            Option<Tokens>,
-  columns:              Vec<Cell>,
-  pub tokens:           Vec<Token>,
-  padding:              Option<Dimension>,
+  repeating:         bool,
+  pseudorow:         bool,
+  non_repeating:     usize,
+  repeated:          Vec<Cell>,
+  reversion:         Option<Tokens>,
+  columns:           Vec<Cell>,
+  pub tokens:        Vec<Token>,
+  padding:           Option<Dimension>,
   /// The skips after the row that [`super::Alignment::add_row_skip`] notes.
-  pub skips_after:      Vec<Dimension>,
+  pub skips_after:   Vec<Dimension>,
   /// The row is a `\hline` ([`super::Alignment::note_hline`]).
-  pub hline:            bool,
+  pub hline:         bool,
   /// The row's template strut is `\omit`ted ([`super::Alignment::omit_row_strut`]).
-  pub no_strut:         bool,
-  pub before:           VecDeque<Digested>,
-  pub after:            VecDeque<Digested>,
-  save_before:          VecDeque<Token>,
-  save_between:         VecDeque<Token>,
-  disabled_intercolumn: bool,
-  pub cached_width:     Option<Dimension>,
-  pub cached_height:    Option<Dimension>,
-  pub cached_depth:     Option<Dimension>,
-  pub x:                Option<Dimension>,
-  pub y:                Option<Dimension>,
+  pub no_strut:      bool,
+  pub before:        VecDeque<Digested>,
+  pub after:         VecDeque<Digested>,
+  save_before:       VecDeque<Token>,
+  save_between:      VecDeque<Token>,
+  last_item:         LastItem,
+  pub cached_width:  Option<Dimension>,
+  pub cached_height: Option<Dimension>,
+  pub cached_depth:  Option<Dimension>,
+  pub x:             Option<Dimension>,
+  pub y:             Option<Dimension>,
   /// Per-row properties (e.g. xml:id, tags) set during digestion
   /// and consumed during construction. Perl: $$row{id}, $$row{tags}.
   /// Uses Stored to preserve typed values (esp. Digested for tags).
-  pub properties:       HashMap<String, Stored>,
+  pub properties:    HashMap<String, Stored>,
 }
 
 impl Display for Template {
@@ -263,7 +276,7 @@ impl Template {
       non_repeating,
       save_before,
       save_between,
-      disabled_intercolumn: false,
+      last_item: LastItem::Start,
       before: VecDeque::new(),
       after: VecDeque::new(),
       padding: None,
@@ -292,35 +305,33 @@ impl Template {
   pub fn set_padding(&mut self, d: Dimension) { self.padding = Some(d); }
   pub fn get_padding(&self) -> Option<&Dimension> { self.padding.as_ref() }
 
-  /// Perl Template.pm L76-80: disableIntercolumn
-  /// Only sets the flag when there is a current column.
-  /// Perl: `if (my $col = $$self{current_column}) { $$self{disabled_intercolumn} = 1; }`
-  pub fn disable_intercolumn(&mut self) {
-    if !self.columns.is_empty() || !self.repeated.is_empty() {
-      self.disabled_intercolumn = true;
+  /// Perl Template.pm L76-80: disableIntercolumn. `@{…}` takes the place of the column space on both its sides, before
+  /// the first column too, where Perl's does nothing (KNOWN_PERL_ERRORS #1591); a rule after it brings the space back.
+  pub fn disable_intercolumn(&mut self) { self.last_item = LastItem::At; }
+
+  /// The column added last (Perl's `current_column`).
+  fn current_column_mut(&mut self) -> Option<&mut Cell> {
+    if self.repeating {
+      self.repeated.last_mut()
+    } else {
+      self.columns.last_mut()
+    }
+  }
+
+  /// The column space after the last column, if the preamble's last item is one.
+  fn close_column(&mut self) {
+    if self.last_item == LastItem::Column
+      && let Some(column) = self.current_column_mut()
+    {
+      let mut after = column.after.take().unwrap_or_default().unlist();
+      after.push(T_CS!("\\lx@intercol"));
+      column.after = Some(Tokens::new(after));
+      column.has_intercol_after = true;
     }
   }
 
   /// Perl Template.pm L113-118: finish
-  /// Appends \lx@intercol to last column's after unless disabled_intercolumn
-  pub fn finish(&mut self) {
-    let last = if self.repeating {
-      self.repeated.last_mut()
-    } else {
-      self.columns.last_mut()
-    };
-    if let Some(prev) = last
-      && !self.disabled_intercolumn
-    {
-      // `take()` moves out the current Option<Tokens> (replacing with
-      // None) — we immediately re-assign, so the clone in the old
-      // `.clone().unwrap_or_default().unlist()` was redundant.
-      let mut after = prev.after.take().unwrap_or_default().unlist();
-      after.push(T_CS!("\\lx@intercol"));
-      prev.after = Some(Tokens::new(after));
-      prev.has_intercol_after = true;
-    }
-  }
+  pub fn finish(&mut self) { self.close_column(); }
 
   /// Whether a `>{…}` prefix waits for the next column (`add_column` puts it after that column's own `before`,
   /// followed by `\ignorespaces`).
@@ -345,16 +356,12 @@ impl Template {
 
   // Perl Template.pm L65-74: addBetweenColumn
   pub fn add_between_column(&mut self, tokens: Vec<Token>) {
-    if let Some(current_column) = self.columns.last_mut() {
-      let mut combined = Vec::new();
-      let current_after = current_column.after.take().unwrap_or_default().unlist();
-      combined.extend(current_after);
-      // Perl L69-70: prepend \lx@intercol unless disabled_intercolumn
-      if !self.disabled_intercolumn {
-        combined.push(T_CS!("\\lx@intercol"));
-      }
-      combined.extend(tokens);
-      current_column.after = Some(Tokens::new(combined));
+    self.close_column();
+    self.last_item = LastItem::Rule;
+    if let Some(column) = self.current_column_mut() {
+      let mut after = column.after.take().unwrap_or_default().unlist();
+      after.extend(tokens);
+      column.after = Some(Tokens::new(after));
     } else {
       self.save_between.extend(tokens);
     }
@@ -362,30 +369,17 @@ impl Template {
 
   // Perl Template.pm L82-110: addColumn
   pub fn add_column(&mut self, mut col: Cell) {
-    // Perl L85-87: append \lx@intercol to previous column's after unless disabled_intercolumn
-    if let Some(prev) = if self.repeating {
-      self.repeated.last_mut()
-    } else {
-      self.columns.last_mut()
-    } && !self.disabled_intercolumn
-    {
-      let mut after = prev.after.take().unwrap_or_default().unlist();
-      after.push(T_CS!("\\lx@intercol"));
-      prev.after = Some(Tokens::new(after));
-      prev.has_intercol_after = true;
-    }
+    self.close_column();
     // Perl L88-95: build before from save_between + \lx@intercol + properties before + save_before
     let mut before = Vec::new();
     if !self.save_between.is_empty() {
       before.extend(self.save_between.clone());
     }
-    // Perl L90: push \lx@intercol unless disabled_intercolumn
-    let has_intercol_before = !self.disabled_intercolumn;
+    let has_intercol_before = self.last_item != LastItem::At;
     if has_intercol_before {
       before.push(T_CS!("\\lx@intercol"));
     }
-    // Perl L91: delete disabled_intercolumn
-    self.disabled_intercolumn = false;
+    self.last_item = LastItem::Column;
 
     if let Some(prop_before) = col.before {
       before.extend(prop_before.unlist());

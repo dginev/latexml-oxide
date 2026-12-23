@@ -18,6 +18,8 @@ use latexml_core::{
 
 use crate::prelude::*;
 
+mod cell_end;
+
 /// Whether an `\omit`ted cell of `alignment` is boxed as text (tex.web §789: `\omit` drops the u/v template, so the
 /// cell is restricted horizontal): where the cells' math is their template's `$`, an amsmath alignment
 /// (`template_math`, amsmath_sty.rs) or an `array` (`math_cells_template`, latex.ltx `\@arrayclassz`
@@ -898,6 +900,8 @@ LoadDefinitions!({
     tks.extend(after_cell_unlist(rest.to_vec()));
     tks.push(T_CS!("\\lx@alignment@column@after"));
     tks.extend([T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\lx@multicolumn@cr")]);
+    // latex.ltx:16607: a space after the `\multicolumn` is none of the cell's (2310.05051, 2205.15360, 2105.02436)
+    tks.push(T_CS!("\\ignorespaces"));
     Ok(Tokens::new(tks))
   });
 
@@ -918,18 +922,7 @@ LoadDefinitions!({
   // It is useful as the 1st thing in the rhs template of things like {tabular}.
   // But note that \halign does NOT remove this trailing space!
   DefPrimitive!("\\lx@column@trimright", {
-    let mut save = Vec::new();
-    while let Some(tbox) = pop_box_list() {
-      if tbox.get_property_bool("alignmentSkippable") || tbox.get_property_bool("isFill") {
-        save.push(tbox);
-      } else if !tbox.is_empty()? {
-        push_box_list(tbox);
-        break;
-      }
-    }
-    if !save.is_empty() {
-      extend_box_list(save);
-    }
+    cell_end::trim_cell_end()?;
     Ok(Vec::new())
   });
 });
@@ -1430,7 +1423,8 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
   }
 
   // Debug!("Halign {}: BODY Processing...",alignment) if $LaTeXML::DEBUG{halign};
-  let mut lastwascr = false;
+  // tex.web §774: the preamble ends with `align_peek`, as a `\cr` does; a `\crcr` right after it begins no row.
+  let mut lastwascr = true;
   let mut blank_row = true;
   let mut reversion: Vec<Token> = Vec::new();
   let mut creversion: Vec<Token> = Vec::new();
@@ -2003,6 +1997,19 @@ fn template_pieces(tokens: &[Token]) -> Vec<Range<usize>> {
   pieces
 }
 
+/// What a `\hspace{3pt}` of a column template comes back as: `\hskip 3.0pt`.
+fn template_skip_reversion(piece: &[Token]) -> Option<Vec<Token>> {
+  let (command, length) = piece.split_first()?;
+  let length = Tokens::from(length.to_vec()).to_string();
+  let length = length.trim_matches(['{', '}', ' ']);
+  if !command.defined_as(&T_CS!("\\hspace")) || !Dimension::is_spec(length) {
+    return None;
+  }
+  let mut skip = vec![T_CS!("\\hskip")];
+  skip.extend(length.parse::<Dimension>().ok()?.revert().ok()?.unlist());
+  Some(skip)
+}
+
 // This attempts to trim off the column template parts from contents of the full column,
 // leaving only the author supplied part for a sensible reversion.
 // It's not nearly clever enough, given that macros can be in the template,
@@ -2035,6 +2042,10 @@ pub fn trim_column_template(mut alignment: RefMut<Alignment>, tokens: Tokens) ->
   for piece in template_pieces(&post).into_iter().rev() {
     if tks_vec.ends_with(&post[piece.clone()]) {
       tks_vec.truncate(tks_vec.len() - piece.len());
+    } else if let Some(skip) = template_skip_reversion(&post[piece])
+      && tks_vec.ends_with(&skip)
+    {
+      tks_vec.truncate(tks_vec.len() - skip.len());
     }
   }
   //   Debug("  Trimmed: " . ToString(Tokens(@tokens))) if $LaTeXML::DEBUG{halign};
@@ -2141,8 +2152,14 @@ pub fn extract_alignment_column(
   let (mut left_dashed, mut right_dashed) = (true, true);
   let mut saveleft = VecDeque::new();
   let mut saveright = VecDeque::new();
-  let mut lspaces: Vec<Digested> = Vec::new();
+  // the space after the rule on this column's left (`after_rule`, below)
+  let mut lspaces: Vec<Digested> = alignment
+    .get_column(n0)
+    .and_then(|column| column.lspaces.take())
+    .map(|spaces| spaces.unlist())
+    .unwrap_or_default();
   let mut rspaces: Vec<Digested> = Vec::new();
+  let mut after_rule: Vec<Digested> = Vec::new();
   // Perl L487-489: lspaces to transfer to previous column when vrule found
   let mut prev_rspaces_transfer: Option<Vec<Digested>> = None;
 
@@ -2256,7 +2273,9 @@ pub fn extract_alignment_column(
         }
         border.push('r');
         right_dashed &= last_box.get_property_bool("border_dashed");
-        rspaces.clear(); // Perl L508: discard spacing after rule
+        // Perl L516 drops the space after a rule, "should save for next column?": it is the next column's
+        // (KNOWN_PERL_ERRORS #1591; 2311.14581, 1810.05636).
+        after_rule.splice(0..0, std::mem::take(&mut rspaces));
       },
       _ if is_phantom_with_width(&last_box) => {
         boxes.push_back(last_box);
@@ -2314,6 +2333,13 @@ pub fn extract_alignment_column(
     }
     all_rspaces.extend(transfer);
     prev_col.rspaces = Some(List::new(all_rspaces).into());
+  }
+
+  if !after_rule.is_empty() {
+    match alignment.get_column(n1.max(n0) + 1) {
+      Some(next) => next.lspaces = Some(List::new(after_rule).into()),
+      None => rspaces.extend(after_rule),
+    }
   }
 
   // --- Write phase: apply to current column ---

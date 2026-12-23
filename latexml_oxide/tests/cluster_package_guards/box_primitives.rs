@@ -274,8 +274,8 @@ fn tikz_align_line_padding() {
   );
 }
 
-/// An alignment cell's leading phantom (with a width) is its content, not padding; zero-width phantoms are peeled as
-/// before. Repro boxes-groups/alignment_cell_phantom (c2 RED).
+/// An alignment cell's leading or trailing phantom (with a width) is its content, not padding; zero-width phantoms are
+/// peeled as before. Repro boxes-groups/alignment_cell_phantom (c5 RED).
 #[test]
 fn alignment_cell_phantom() {
   assert_elements(
@@ -286,6 +286,10 @@ fn alignment_cell_phantom() {
       case(
         "p1",
         r##"<para xml:id="p1"><tabular vattach="middle"><tbody><tr><td align="left"><text class="ltx_phantom">0</text>5</td></tr><tr><td align="left">12</td></tr></tbody></tabular></para>"##,
+      ),
+      case(
+        "p2",
+        r##"<para xml:id="p2"><tabular vattach="middle"><tbody><tr><td align="right">5<text class="ltx_phantom">0</text></td></tr><tr><td align="right">12</td></tr></tbody></tabular></para>"##,
       ),
       case(
         "p3",

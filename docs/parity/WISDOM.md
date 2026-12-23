@@ -151,8 +151,8 @@ Rust rewrite of normalize.rs also had to add the missing Perl semantics:
 **vattach** height/depth split (top=all depth, bottom=all height, middle=split at
 math axis; Rust had `cached_depth=0`); **lspaces/rspaces** → cell width +
 `lpadding`/`rpadding`; **border padding** `0.4*UNITY` per border; **first/last-row
-strut** only for non-LaTeX alignments; **colspan>1** distributes excess width
-across spanned columns.
+strut** only for non-LaTeX alignments; **colspan>1** widens the last
+column it covers by what the columns lack (tex.web §801-804; Perl shares it out, KNOWN_PERL_ERRORS #1592).
 
 ---
 

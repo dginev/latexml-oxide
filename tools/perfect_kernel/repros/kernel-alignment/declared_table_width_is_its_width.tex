@@ -1,0 +1,30 @@
+% witness: 2 % of the papers with a `tabular*`, `tabularx` or `tabulary` put it in `\resizebox`, `\scalebox` or a node
+% oracle:  pdflatex: A 200, B 200, C 100, D 100, F 60, G 5, H 50, I 50pt; Perl (Alignment.pm:73-78) A-G alike,
+%          H and I 54 (it measures the `[t]` as text)
+% engines: rust before TABLEFTAT: the content's width, 35, 23, 374, 714, 11, 5, 21, 361pt
+% expect:  a declared width is the box's; no `width` in the XML
+% row:     errors 0
+% row:     has `A:200;`
+% row:     has `B:200;`
+% row:     has `C:100;`
+% row:     has `D:100;`
+% row:     has `F:60;`
+% row:     has `G:5;`
+% row:     has `H:50;`
+% row:     has `I:50;`
+% row:     lacks `width=`
+\documentclass{article}
+\usepackage{tabularx,tabulary}
+\begin{document}
+\newcommand\W[2]{\sbox0{#2}#1:\the\numexpr\dimexpr\wd0\relax/65536\relax;\par}
+\newcommand\Long{some long words that wrap in the column of the table}
+\W{A}{\begin{tabular*}{200pt}{lr}a&b\end{tabular*}}
+\W{B}{\begin{tabular*}{200pt}{l@{\extracolsep{\fill}}r}a&b\end{tabular*}}
+\W{C}{\begin{tabularx}{100pt}{lX}a&\Long\end{tabularx}}
+\W{D}{\begin{tabulary}{100pt}{LL}a few words here&\Long\end{tabulary}}
+\W{F}{\vbox{\halign to 60pt{#\tabskip0pt plus 1fil&#\cr a&b\cr}}}
+\W{G}{\vbox{\halign{#\cr a\cr}}}
+\W{H}{\begin{tabular*}{50pt}[t]{l}x\end{tabular*}}
+\W{I}{\begin{tabularx}{50pt}[t]{X}x\end{tabularx}}
+\begin{tabular*}{200pt}{lr}a&b\end{tabular*}
+\end{document}

@@ -76,9 +76,9 @@ fn everycr_noalign_rule_rules_every_row() {
       "tabular",
       "id1.1",
       "<tabular xml:id=\"id1.1\"><tr xml:id=\"id1.1.1\"><td align=\"left\" border=\"t\" class=\"ltx_nopad_l\" \
-       xml:id=\"id1.1.1.1\">a</td><td align=\"left\" border=\"t\" class=\"ltx_nopad_l ltx_nopad_r\" \
+       xml:id=\"id1.1.1.1\">a</td><td align=\"left\" border=\"t\" class=\"ltx_nopad_r\" \
        xml:id=\"id1.1.1.2\">b</td></tr><tr xml:id=\"id1.1.2\"><td align=\"left\" border=\"b t\" class=\"ltx_nopad_l\" \
-       xml:id=\"id1.1.2.1\">c</td><td align=\"left\" border=\"b t\" class=\"ltx_nopad_l ltx_nopad_r\" \
+       xml:id=\"id1.1.2.1\">c</td><td align=\"left\" border=\"b t\" class=\"ltx_nopad_r\" \
        xml:id=\"id1.1.2.2\">d</td></tr></tabular>",
     )],
   );
