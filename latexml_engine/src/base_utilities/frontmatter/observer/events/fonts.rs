@@ -15,7 +15,9 @@ use std::{
   rc::Rc,
 };
 
-use latexml_core::{document::FIELD_PROV_PROPERTY, token::field_prov_pos};
+use latexml_core::{
+  document::FIELD_PROV_PROPERTY, stomach::group_step_as_meant, token::field_prov_pos,
+};
 
 use super::*;
 
@@ -189,9 +191,9 @@ pub(in crate::base_utilities) fn font_in_effect(
     if let Some(font) = ink(i) {
       return Some(font);
     }
-    match t.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END if depth > 0 => depth -= 1,
+    match group_step_as_meant(t) {
+      1 => depth += 1,
+      -1 if depth > 0 => depth -= 1,
       _ if neutral(i) => {},
       _ => break,
     }
@@ -202,15 +204,15 @@ pub(in crate::base_utilities) fn font_in_effect(
   let mut depth = 0i32;
   let start = scope.start.saturating_sub(base);
   for i in (start..from.min(content.len())).rev() {
-    match content[i].get_catcode() {
-      Catcode::END => depth += 1,
-      Catcode::BEGIN if depth > 0 => depth -= 1,
+    match group_step_as_meant(&content[i]) {
+      -1 => depth += 1,
+      1 if depth > 0 => depth -= 1,
       _ if depth > 0 => {},
       _ => {
         if let Some(font) = ink(i).or_else(|| break_font(i)) {
           return Some(font);
         }
-        if !(content[i].get_catcode() == Catcode::BEGIN || neutral(i)) {
+        if !(group_step_as_meant(&content[i]) == 1 || neutral(i)) {
           return None;
         }
       },

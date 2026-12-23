@@ -49,7 +49,8 @@ use crate::{
           self as events, BreakKind, EventKind, Formula, InkTable, SepKind, font_declaration,
           inked, lex_with_inks, text_font_command,
         },
-        field_notes::{EnvironmentStep, FieldCreator, HeldExpansion},
+        field_notes::{FieldCreator, HeldExpansion},
+        group_steps::FieldFrames,
         ledger::{
           ApiCall, AuthorBlock, MarkLedEntry, Unsaid, annotated_parent, content_text,
           field_stamped, symbol,
@@ -787,31 +788,6 @@ fn own_span(events: &[Event], k: usize, base: usize, done: usize) -> Option<(usi
   (s < t).then_some((s, t))
 }
 
-/// `start`, or the opening brace of the group `start..end` closes where it starts right after that brace, spaces aside: `{\\large
-/// Olga Kichakova}$^{1}$`, its first box's cover from the switch (1208.4825).
-fn in_a_group(tokens: &[Token], start: usize, end: usize) -> usize {
-  let mut depth = 0;
-  let mut lowest = 0;
-  for t in tokens.get(start..end).into_iter().flatten() {
-    depth += t.group_step();
-    lowest = lowest.min(depth);
-  }
-  let mut at = start;
-  for _ in lowest..0 {
-    let Some(before) = tokens[..at]
-      .iter()
-      .rposition(|t| t.get_catcode() != Catcode::SPACE)
-    else {
-      return at;
-    };
-    if tokens[before].get_catcode() != Catcode::BEGIN {
-      return at;
-    }
-    at = before;
-  }
-  at
-}
-
 /// A mark a macro call's expansion prints: no position of its own (`Event::own_at`, a `\\textsuperscript`'s) and no
 /// formula or group but its cover, so its tokens are the call's, at the call's position (`token::inherit_field_prov`):
 /// ptephy's `\\name{…}{1,\\ast}` (`#1\\lx@inst@mark{1}\\lx@inst@mark{\\ast}`) — not a document's `\\nm{Ann Able}{1}`
@@ -916,7 +892,11 @@ fn event_run_at(
     // (a name a creator call in the block printed is the call's name, its argument, the call left out: `\speaker{Ann Able}`
     // written again would add its creator twice, one with no name — the call's role is the creator's, `creator_role`)
     (Some((own, _)), Some((_, last))) if first.creator_call.is_some() => (own, last, false),
-    (Some((own, _)), Some((_, last))) if wider => (own, last, true),
+    // (past an environment the paper's macro opens there, whose call the first letter's cover starts at: `\parbox{…}{\bc Ann Able,
+    // Bob Roe \ec}`, 1207.5684)
+    (Some((own, _)), Some((_, last))) if wider => {
+      (field.past_open_environment(own, last), last, true)
+    },
     (_, Some((_, last))) => (start, end.max(last), true),
     _ => (start, end, true),
   };
@@ -928,7 +908,7 @@ fn event_run_at(
     run_start = run_start.min(s);
     run_end = run_end.max(t);
   }
-  let from = in_a_group(field.tokens, run_start, run_end);
+  let from = field.in_a_group(run_start, run_end);
   let (tokens, balanced_end) = field.content_cut((from, run_end), 0, run_start, cuts)?;
   // (never a run its balance grew over another name, one past the name's own run: an environment the names sit in opening
   // before the first, `\parbox{…}{\vspace{…}\begin{flushleft} Anja von der Linden$^{1,2,3}$\thanks{…}, Mark T. Allen$^{1,2}$,
@@ -1044,11 +1024,7 @@ fn block_names(
       return vec![(None, Vec::new(), None, Vec::new(), Vec::new()); names.len()];
     };
     let Outcome::Events {
-      events,
-      formulas,
-      environments,
-      held,
-      ..
+      events, formulas, frames, held, ..
     } = &block.outcome
     else {
       return vec![(None, Vec::new(), None, Vec::new(), Vec::new()); names.len()];
@@ -1066,7 +1042,7 @@ fn block_names(
       tokens: block.read_tokens().unlist_ref(),
       base: block.range.0,
       formulas,
-      environments,
+      frames,
       held,
       aligned: aligned(events),
       groups: Default::default(),
@@ -1331,10 +1307,7 @@ fn block_names(
             *depth += t.group_step();
             Some(*depth)
           });
-          Some(
-            closes.min().is_some_and(|d| d < 0)
-              && in_a_group(field.tokens, name_from, s) == name_from,
-          )
+          Some(closes.min().is_some_and(|d| d < 0) && field.in_a_group(name_from, s) == name_from)
         };
         if !past_comma
           && (enclosing.contains(&span)
@@ -1877,11 +1850,7 @@ fn span_call_tokens(index: usize, span: (u16, u16)) -> Option<Tokens> {
       return None;
     }
     let Outcome::Events {
-      events,
-      formulas,
-      environments,
-      held,
-      ..
+      events, formulas, frames, held, ..
     } = &block.outcome
     else {
       return None;
@@ -1890,7 +1859,7 @@ fn span_call_tokens(index: usize, span: (u16, u16)) -> Option<Tokens> {
       tokens,
       base: block.range.0,
       formulas,
-      environments,
+      frames,
       held,
       aligned: aligned(events),
       groups: Default::default(),
@@ -1908,16 +1877,17 @@ fn one_address(call: &Tokens, address: &str) -> Result<Tokens> {
     return Ok(call.clone());
   };
   let read = rehearsed(&content)?;
-  let (events, formulas, environments) = read
+  let none = FieldFrames::default();
+  let (events, formulas, frames) = read
     .as_ref()
-    .map_or((&[][..], &[][..], &[][..]), |(e, f, n, _)| {
-      (e.as_slice(), f.as_slice(), n.as_slice())
+    .map_or((&[][..], &[][..], &none), |(e, f, n, _)| {
+      (e.as_slice(), f.as_slice(), n)
     });
   let field = Field {
     tokens: &content,
     base: 0,
     formulas,
-    environments,
+    frames,
     held: &[],
     aligned: aligned(events),
     groups: Default::default(),
@@ -3022,11 +2992,7 @@ fn item_call(
           return None;
         };
         let Outcome::Events {
-          events,
-          formulas,
-          environments,
-          held,
-          ..
+          events, formulas, frames, held, ..
         } = &block.outcome
         else {
           return None;
@@ -3035,7 +3001,7 @@ fn item_call(
           tokens: block.read_tokens().unlist_ref(),
           base: block.range.0,
           formulas,
-          environments,
+          frames,
           held,
           aligned: aligned(events),
           groups: Default::default(),
@@ -3143,7 +3109,7 @@ fn item_call(
 
 /// A call's content as a stamped rehearsal reads it ([`rehearsed`]): its events, formulas, environments and where its inks
 /// printing an `@` print.
-type CallRead = (Vec<Event>, Vec<Formula>, Vec<EnvironmentStep>, InkTable);
+type CallRead = (Vec<Event>, Vec<Formula>, Box<FieldFrames>, InkTable);
 
 /// A creator's role, Perl's `role=` key: its creator call's in the block that printed it (PoS's `\speaker`, 0910.5686,
 /// 1007.2355, 1111.2428, 1111.6944), an API call's own, else `author`.
@@ -3307,10 +3273,10 @@ fn rehearsed_with_expansions(content: &[Token]) -> Result<Option<(CallRead, Vec<
     match rehearse(stamped, None, TitleMarks::Fnsymbol, &[], lex_with_inks)? {
       Rehearsal::Done {
         value: (events, formulas, inks),
-        environments,
+        frames,
         expansions,
         ..
-      } => Some(((events, formulas, environments, inks), expansions)),
+      } => Some(((events, formulas, frames, inks), expansions)),
       Rehearsal::Skipped(_) => None,
     },
   )
@@ -3340,17 +3306,17 @@ fn rehearsed_unfolded(content: &[Token]) -> Result<Option<(Vec<Token>, CallRead)
 /// its address ([`one_address`]).
 fn call_contact(call: &ApiCall, assoc: &Assoc, within: bool) -> Result<Option<Tokens>> {
   let key = plan::contact_key(assoc).1;
-  let Some((events, formulas, environments, _)) = rehearsed(call.content.unlist_ref())? else {
+  let Some((events, formulas, frames, _)) = rehearsed(call.content.unlist_ref())? else {
     return Ok(None);
   };
   let field = Field {
-    tokens:       call.content.unlist_ref(),
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   call.content.unlist_ref(),
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let contact = events.iter().find_map(|e| {
     let (start, end) = e.span?;
@@ -3374,17 +3340,17 @@ type CallNote = (bool, bool, Option<String>, Vec<Token>);
 /// whether it is a `\\footnote`'s, one given its number, and the mark it shows ([`shown_mark`]), as [`note_argument`]
 /// reads a block's note.
 fn call_note(call: &ApiCall, assoc: &Assoc) -> Result<Option<CallNote>> {
-  let Some((events, formulas, environments, _)) = rehearsed(call.content.unlist_ref())? else {
+  let Some((events, formulas, frames, _)) = rehearsed(call.content.unlist_ref())? else {
     return Ok(None);
   };
   let field = Field {
-    tokens:       call.content.unlist_ref(),
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   call.content.unlist_ref(),
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let notes: Vec<&Event> = events
     .iter()
@@ -3444,17 +3410,17 @@ struct CallCuts {
 /// one, nor inside one (`nest`, `Field::formulas`): `$^{1}$Univ X \\begin{tabular}{c}a\\\\ b\\end{tabular}`, `\\begin{ee}a b\\end{ee}`,
 /// `$\\begin{array}{c}a\\end{array}$` (review revZ4a).
 fn call_pieces(call: &ApiCall) -> Result<Vec<Piece>> {
-  let Some((events, formulas, environments, _)) = rehearsed(call.content.unlist_ref())? else {
+  let Some((events, formulas, frames, _)) = rehearsed(call.content.unlist_ref())? else {
     return Ok(Vec::new());
   };
   let field = Field {
-    tokens:       call.content.unlist_ref(),
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   call.content.unlist_ref(),
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let pieces = split_pieces_as(&call.events, &events, &call.role);
   // (a list cut into entries shows the mark each opens with, as the Cut's `_markshown`: 1305.6194, hep-lat0501016)
@@ -3566,7 +3532,7 @@ fn list_item_tokens(
   let (first, last) = (*starts.first()?, *starts.last()?);
   let mut open = Vec::new();
   let mut list: Option<(usize, usize)> = None;
-  for step in field.environments {
+  for step in &field.frames.environments {
     let (Some(from), Some(to)) = (pos(step.start), pos(step.end)) else {
       continue;
     };
@@ -5479,7 +5445,7 @@ fn creator_call_cut(call: &ApiCall) -> Result<Option<Vec<Tokens>>> {
     return Ok(None);
   }
   // (the content rehearsed again for its positions: the ledger's events carry none, `ApiCall::errors`)
-  let Some((content, (events, formulas, environments, _))) = rehearsed_unfolded(content)? else {
+  let Some((content, (events, formulas, frames, _))) = rehearsed_unfolded(content)? else {
     return Ok(None);
   };
   let Some(pieces) = creator_call_pieces(&events).filter(|pieces| pieces.len() == count) else {
@@ -5487,13 +5453,13 @@ fn creator_call_cut(call: &ApiCall) -> Result<Option<Vec<Tokens>>> {
   };
   let own = creator_call_level(&events);
   let field = Field {
-    tokens:       &content,
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   &content,
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let runs = cut_at_separators(
     &field,
@@ -5774,7 +5740,7 @@ fn labelseq_call_cut(call: &ApiCall) -> Result<Option<LabelseqCut>> {
   };
   let content = call.content.unlist_ref();
   // (the content rehearsed again for its positions: the ledger's events carry none, `ApiCall::errors`)
-  let Some((events, formulas, environments, _)) = rehearsed(content)? else {
+  let Some((events, formulas, frames, _)) = rehearsed(content)? else {
     return Ok(None);
   };
   if events
@@ -5800,13 +5766,13 @@ fn labelseq_call_cut(call: &ApiCall) -> Result<Option<LabelseqCut>> {
     return Ok(None);
   }
   let field = Field {
-    tokens:       content,
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   content,
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let Some((runs, by_texts)) = cut_at_separators(&field, &events, 0, &pieces, true, None) else {
     return Ok(None);

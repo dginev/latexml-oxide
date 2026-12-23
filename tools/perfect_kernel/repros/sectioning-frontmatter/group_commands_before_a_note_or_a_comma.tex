@@ -1,0 +1,17 @@
+% mechanism: the name's cut comes at `\thanks`, `\footnotemark` or a comma directly after the group's closer, not at the block's end, so a fix
+%   that only keeps a closer at the end of the name leaves these.
+% witness: shape of 2509.25671, with a note, a mark and a comma list
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 2 errors (\lx@personname …), the markup right; Perl: 0 on the IEEEtran form
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann <text font="italic">Lee</text></personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Note A.</note>`
+% row:     has `<personname>Bob <text font="italic">Roe</text></personname> <note class="ltx_note_frontmatter ltx_thanks_note" idref="id1"`
+% row:     has `<personname>Cid <text font="bold">Poe</text></personname>`
+\documentclass{article}
+\title{T}
+\author{Ann \begingroup\itshape Lee\endgroup\thanks{Note A.}, Bob \begingroup\itshape Roe\endgroup\footnotemark[1], and Cid \bgroup\bfseries Poe\egroup}
+\begin{document}
+\maketitle
+X
+\end{document}

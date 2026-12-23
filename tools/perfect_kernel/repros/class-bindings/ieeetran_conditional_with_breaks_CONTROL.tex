@@ -1,0 +1,19 @@
+% mechanism: branches holding `\\`, a taken one and a skipped one, right today: a fix for the marks must not print the skipped branch nor move
+%   the email or the city.
+% witness: shape of 2306.17536 1509.08145 (`\if…` in the author block)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 0 errors
+% status:  GREEN (MAIN1473, REGFM), control
+% row:     errors 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A<break/>City A<break/>Zip A</contact> <contact name="Email: " role="email">ann@x.org</contact>`
+% row:     has `<personname>Bob Roe</personname> <contact name="Affiliation: " role="affiliation">Univ B</contact> <contact name="Email: " role="email">bob@x.org</contact>`
+% row:     lacks `City B`
+\documentclass[conference]{IEEEtran}
+\title{T}
+\newif\iflong\longtrue \newif\ifs
+\author{\IEEEauthorblockN{Ann Able}\IEEEauthorblockA{Univ A\\ \iflong City A\\ Zip A\\ \fi ann@x.org} \and
+  \IEEEauthorblockN{Bob Roe}\IEEEauthorblockA{Univ B\\ \ifs City B\\ Zip B\\ \fi bob@x.org}}
+\begin{document}
+\maketitle
+X
+\end{document}

@@ -19,8 +19,7 @@ LoadDefinitions!({
   // settings, which this binding's `{tablenotes}` does not run.
   RawTeX!(r"\gdef\TPT@defaults{}");
 
-  // We SHOULD be playing games to link up the \tnote to the item...
-  DefMacro!("\\tnote{}", "\\TPToverlap{\\textsuperscript{\\TPTtagStyle{#1}}}");
+  define_table_notes()?;
   // threeparttable.sty:110 `\@ifundefined{@captype}{\def\@captype{table}}{}`
   // (and :126 `figure` for `measuredfigure`): a `\caption` inside the
   // environment works outside a float, as the package documents; the bare
@@ -37,6 +36,24 @@ LoadDefinitions!({
     },
     // The begin code opens a TeX group of its own: threeparttable.sty:107-109, :156-160 `\TPT@common` (`\vtop\bgroup`, `\color@begingroup`).
     tex_group => { TexGroup::Box });
+  // threeparttable.sty:122 `\newenvironment{measuredfigure}[1][t]`, as `{threeparttable}`.
+  DefEnvironment!("{measuredfigure}[]", "#body",
+    before_digest => {
+      Digest!("\\@ifundefined{@captype}{\\def\\@captype{figure}}{}")?;
+    },
+    // The begin code opens a TeX group of its own: threeparttable.sty:122-128 `\TPT@common`, `\setbox\@tempboxb\hbox\bgroup`,
+    // an LR body.
+    mode => "restricted_horizontal",
+    tex_group => { TexGroup::Box });
+});
+
+/// `\tnote` and `{tablenotes}`, which a class that defines its own before it loads this package loses to it (`sn_jnl_cls.rs`).
+pub fn define_table_notes() -> Result<()> {
+  // We SHOULD be playing games to link up the \tnote to the item...
+  DefMacro!(
+    "\\tnote{}",
+    "\\TPToverlap{\\textsuperscript{\\TPTtagStyle{#1}}}"
+  );
   // Perl L30: DefMacroI('\begin{tablenotes}', '[]', '\begin{itemize}');
   // ie the {tablenotes} env optionally takes [keyvals] (para/flushleft/online/normal)
   // and discards them — the body is just an itemize list. Previously Rust used
@@ -55,14 +72,5 @@ LoadDefinitions!({
   // close (witness 1910.05543: 12 errors, Perl 0). `\begin{itemize}` forces vmode.
   DefMacro!("\\tablenotes[]", "\\begin{itemize}");
   DefMacro!("\\endtablenotes", "\\end{itemize}");
-
-  // threeparttable.sty:122 `\newenvironment{measuredfigure}[1][t]`, as `{threeparttable}`.
-  DefEnvironment!("{measuredfigure}[]", "#body",
-    before_digest => {
-      Digest!("\\@ifundefined{@captype}{\\def\\@captype{figure}}{}")?;
-    },
-    // The begin code opens a TeX group of its own: threeparttable.sty:122-128 `\TPT@common`, `\setbox\@tempboxb\hbox\bgroup`,
-    // an LR body.
-    mode => "restricted_horizontal",
-    tex_group => { TexGroup::Box });
-});
+  Ok(())
+}

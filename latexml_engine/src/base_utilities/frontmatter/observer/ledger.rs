@@ -19,7 +19,8 @@ use latexml_core::{
 use super::{
   emitter::Analysis,
   events::{EmailMeaning, Event, EventKind, HeldError, lex_body_with_inks},
-  field_notes::{EnvironmentStep, FieldCreator, PrintingCall},
+  field_notes::{FieldCreator, PrintingCall},
+  group_steps::FieldFrames,
   rehearsal::{past_line_break, past_tabular_call},
   resolver::{ink_words, printed_words, reads_as},
   *,
@@ -78,8 +79,8 @@ pub(in crate::base_utilities) enum Outcome {
     declarations: Vec<Event>,
     breaks:       Vec<Event>,
     held:         Vec<HeldError>,
-    /// the environments its tokens open and close, what a span's content reads (`emitter::Field`). Not in a dump
-    environments: Vec<EnvironmentStep>,
+    /// the environments and groups its tokens open and close, what a span's content reads (`emitter::Field`). Not in a dump
+    frames:       Box<FieldFrames>,
     /// the creator calls its own expansion made (`field_notes::FieldCreator`), the keyvals the emitter writes on the
     /// creators their Names make (`Event::creator_call`), fixed once rehearsed (a slice: the variant stays under clippy's
     /// `large_enum_variant` bound). Not in a dump

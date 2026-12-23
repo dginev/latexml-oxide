@@ -1,0 +1,18 @@
+% mechanism: `{center}` opened and closed by the paper's own `\bc`/`\ec` in a `\parbox`, names cut at their marks: the first
+%   name's run, from its first letter's cover, took the `\bc` alone. The same block with `\begin{center}`…`\end{center}` written out is green.
+% witness: shape of 2412.20575 (`\name{\begin{center}…}`), astro-ph0010509 1401.2060 (names in a `\parbox`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error (\lx@personname …), names and affiliations right
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     count 2 `<creator`
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob Roe</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+\documentclass{article}
+\title{T}
+\newcommand{\bc}{\begin{center}}\newcommand{\ec}{\end{center}}
+\author{\parbox{\textwidth}{\bc Ann Able$^{1}$, Bob Roe$^{2}$ \ec}\\ $^{1}$Univ A\\ $^{2}$Univ B}
+\begin{document}
+\maketitle
+X
+\end{document}

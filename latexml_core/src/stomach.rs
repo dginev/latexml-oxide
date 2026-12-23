@@ -1838,7 +1838,7 @@ pub fn endgroup() -> Result<()> {
       );
     }
   }
-  if get_current_token().is_some_and(|t| t.defined_as(&T_CS!("\\endgroup"))) {
+  if get_current_token().is_some_and(|t| is_endgroup(&t)) {
     // The author's `\endgroup` whose place an inserted one took ([`OWED_ENDGROUPS`]), met where it cannot close a
     // group: deleted, as tex.web deletes an extra closer ("Extra \endgroup."), a Warning (65d review r3, b3).
     if owed_closers(OWED_ENDGROUPS) > 0 && !lookup_bool_sym(crate::pin!("groupNonBoxing")) {
@@ -4316,8 +4316,7 @@ fn brace_cannot_close() -> Option<&'static str> {
   } else if in_left_group() {
     Some("\\right.")
   } else if (lookup_bool_sym(crate::pin!("groupNonBoxing"))
-    && lookup_token_sym(crate::pin!("groupInitiator"))
-      .is_some_and(|t| t.defined_as(&T_CS!("\\begingroup"))))
+    && lookup_token_sym(crate::pin!("groupInitiator")).is_some_and(|t| is_begingroup(&t)))
     || is_value_bound("lx@group@code", Some(0))
   {
     Some("\\endgroup")
@@ -4349,9 +4348,7 @@ fn off_save_closer_at(n: usize) -> Option<Token> {
     {
       Some(T_END!())
     },
-    Some(Stored::Token(opener)) if opener.defined_as(&T_CS!("\\begingroup")) => {
-      Some(T_CS!("\\endgroup"))
-    },
+    Some(Stored::Token(opener)) if is_begingroup(&opener) => Some(T_CS!("\\endgroup")),
     _ => None,
   }
 }
@@ -4359,9 +4356,40 @@ fn off_save_closer_at(n: usize) -> Option<Token> {
 /// The closer tex.web §1064-1065 `off_save` inserts for the innermost group when the document opened it: `}` for a
 /// `{`/`\bgroup` group, `\endgroup` for a `\begingroup` group (`off_save_closer_at`; the `\left` group's `\right.`
 /// has its own callers, `insert_missing_right_before`). OXIDIZED_DESIGN #553.
-pub fn off_save_closer() -> Option<Token> {
-  off_save_closer_at(0).filter(|closer| *closer != T_CS!("\\right"))
+pub fn off_save_closer() -> Option<Token> { group_closer_at(0) }
+
+/// [`off_save_closer`] of stack frame `n` (0 = innermost).
+fn group_closer_at(n: usize) -> Option<Token> {
+  off_save_closer_at(n).filter(|closer| *closer != T_CS!("\\right"))
 }
+
+/// The token that opened stack frame `n` (0 = innermost), when the frame is a group the document's tokens opened, `{`, `\bgroup`
+/// or `\begingroup` (a `\left` group is a formula's), and the command that closes it.
+pub fn group_commands_at(n: usize) -> Option<(Token, Token)> {
+  let closer = group_closer_at(n)?;
+  let command = if is_endgroup(&closer) {
+    closer
+  } else {
+    T_CS!("\\egroup")
+  };
+  match value_in_frame("groupInitiator", n) {
+    Some(Stored::Token(opener)) => Some((opener, command)),
+    _ => None,
+  }
+}
+
+/// [`Token::group_step`] by the token's meaning: 1 for `{`, `\bgroup`, `\begingroup`, -1 for what closes one, else 0.
+pub fn group_step_as_meant(t: &Token) -> i32 {
+  match t.group_step() {
+    0 if t.defined_as(&T_BEGIN!()) || is_begingroup(t) => 1,
+    0 if t.defined_as(&T_END!()) || is_endgroup(t) => -1,
+    step => step,
+  }
+}
+
+fn is_begingroup(t: &Token) -> bool { t.defined_as(&T_CS!("\\begingroup")) }
+
+fn is_endgroup(t: &Token) -> bool { t.defined_as(&T_CS!("\\endgroup")) }
 
 /// Marks a box's own frame, opened by the box reader (latexml_engine base_utilities boxes_lists.rs), with the depth of
 /// the stack of tokens being invoked there, the depth of the box's reader, for the `}` an `\endgroup` gets ([`endgroup`]).
@@ -4448,7 +4476,7 @@ fn endgroup_inserts_brace() -> bool {
       Some(closer) if gullet::is_right_brace(&closer) && reads_here(below + 1, reader, exact) => {
         (reader, exact) = (below, true);
       },
-      Some(closer) if closer.defined_as(&T_CS!("\\endgroup")) => {
+      Some(closer) if is_endgroup(&closer) => {
         // Not across math: the author's own `\endgroup` would then meet the math shift, where it closed the
         // `\begingroup` before (`x\begingroup{a\endgroup b}c\endgroup` in a formula); a box in math still reaches.
         reaches = reads_here(below, reader, exact) && !mode_outside_is_math(n);
@@ -4479,7 +4507,7 @@ fn mode_outside_is_math(n: usize) -> bool {
 /// #195.
 fn insert_missing_brace_before_endgroup() -> Result<bool> {
   // Only the `\endgroup` read itself: a binding calling `endgroup()` from its own code keeps the Error.
-  let Some(closer) = get_current_token().filter(|t| t.defined_as(&T_CS!("\\endgroup"))) else {
+  let Some(closer) = get_current_token().filter(is_endgroup) else {
     return Ok(false);
   };
   if !endgroup_inserts_brace() {

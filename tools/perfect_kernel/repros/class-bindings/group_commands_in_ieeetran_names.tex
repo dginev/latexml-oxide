@@ -1,0 +1,17 @@
+% mechanism: the same cut in a class whose name is an argument (`\IEEEauthorblockN{…}`): authblk and revtex4-2 err alike, so the fix belongs
+%   where every class's name is built (`\lx@personname`), not in article's splitter.
+% witness: shape of 2509.25671, in IEEEtran
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 2 errors (\lx@personname …), the markup right; Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann <text font="italic">Lee</text></personname> <contact name="Affiliation: " role="affiliation">Univ A<break/>City A</contact>`
+% row:     has `<personname>Bob <text font="italic">Roe</text></personname> <contact name="Affiliation: " role="affiliation">Univ B</contact>`
+\documentclass[onecolumn]{IEEEtran}
+\title{T}
+\author{\IEEEauthorblockN{Ann \begingroup\itshape Lee\endgroup}\IEEEauthorblockA{Univ A\\ City A} \and
+  \IEEEauthorblockN{Bob \bgroup\itshape Roe\egroup}\IEEEauthorblockA{Univ B}}
+\begin{document}
+\maketitle
+X
+\end{document}

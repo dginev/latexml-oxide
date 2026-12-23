@@ -1,0 +1,23 @@
+% mechanism: this copy marks its names `$^{\#}$`; the mark was written into the note's key as a bare `#` (`as_tex`, sn_jnl_cls.rs).
+% witness: 2302.06208
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error (#); Perl: undefined \fnm
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Rob Kem</personname> <note mark="#" role="equal-contributors">These authors contributed equally to this work.</note>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{sn-jnl}[2021/01/01]
+\LoadClass{article}
+\def\artauthors{}
+\newcommand{\fnm}[1]{#1}\newcommand{\sur}[1]{#1}
+\renewcommand{\author}[2][]{\g@addto@macro\artauthors{#2$^{#1}$ }\def\@author{\artauthors}}
+\newcommand{\equalcont}[1]{\gdef\@equalconttext{#1}\g@addto@macro\artauthors{$^{\#}$}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\title{T}
+\author[1]{\fnm{Rob} \sur{Kem}}
+\equalcont{These authors contributed equally to this work.}
+\maketitle
+X
+\end{document}

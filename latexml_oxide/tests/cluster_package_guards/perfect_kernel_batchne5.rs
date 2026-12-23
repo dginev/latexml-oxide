@@ -1,7 +1,7 @@
 //! Guards for NE5: the papers where `=2` failed or erred only there, the flip's no-harm gate. One guard per
 //! mechanism, each off and at `=2`: a declaration whose span holds a macro reading past it can't be replayed, the block
 //! written as Perl's `\lx@add@authors` splits it (2505.04436's and 1511.09009's `\footremember`, a Fatal each; CR7); a name's run holding a conditional cut apart is
-//! its text (1409.0597's `\ifFull and \else \and \fi`); a name's run its balance grew over other names is its text (1208.0597's
+//! what its conditional left (1409.0597's `\ifFull and \else \and \fi`); a name's run its balance grew over other names is its text (1208.0597's
 //! `flushleft` of 13 names).
 
 use latexml::util::test::{convert_files_with_setup_then, error_count, warning_count};
@@ -64,16 +64,12 @@ fn a_declaration_reading_past_its_span_writes_the_block_as_perl_splits_it() {
 
 /// `\ifFull and \else \and \fi Joseph A. Simons` (journal.cls): `=2` wrote the second name from a run holding the `\else
 /// \and \fi` its rehearsal skipped — an `\else` outside a conditional, a tabular's group ended in the wrong mode, 6 Errors,
-/// the name lost (1409.0597). A run holding a conditional cut apart is refused: the name is its text, a counted Warning.
-/// Off is the old reader's, its `\else` creator an Error.
+/// the name lost (1409.0597). A run holding a part of a conditional is cut as the conditional left it (REGFM): the name is
+/// its own tokens, no Warning (it was its plain text, counted).
 #[test]
-fn a_name_run_holding_a_cut_conditional_is_its_text() {
+fn a_name_run_holding_a_cut_conditional_is_what_it_left() {
   let (log, xml) = run(repro!("ne5_cond_cut"));
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains(r#"The frontmatter emitter writes "Joseph A. Simons" as its plain text"#),
-    "{log}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   let dept = "affiliation=Dept. of Computer Science, Univ. of California, Irvine, USA";
   assert_eq!(creators(&xml), [
     row(&["Michael T. Goodrich", dept]),

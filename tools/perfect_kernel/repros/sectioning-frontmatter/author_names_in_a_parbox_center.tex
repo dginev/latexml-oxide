@@ -1,0 +1,16 @@
+% mechanism: the first name's run took the `\bc` that stands for `\begin{center}`, its `\ec` after the last name.
+% witness: 1207.5684
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error(s); Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Roe</personname>`
+\documentclass{article}
+\newcommand{\bc}{\begin{center}}\newcommand{\ec}{\end{center}}
+\title{T}
+\author{\parbox{\textwidth}{\bc Ann Able, Bob Roe \ec}\\ {\small Univ}}
+\begin{document}
+\maketitle
+X
+\end{document}

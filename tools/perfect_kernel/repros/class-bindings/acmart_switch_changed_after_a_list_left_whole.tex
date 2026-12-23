@@ -1,0 +1,20 @@
+% mechanism: the late-switch Error (`check_cut_switches`) is of a list cut by the branch taken; a list the cut leaves whole takes its branch at
+%   `\maketitle`, as LaTeX does
+% witness: synthetic (review of REGFM)
+% oracle:  pdflatex (TeX Live 2025) prints "Hall Q"
+% engines: rust MAIN1473 0 errors, "Hall Q"; an earlier commit of the batch 1 error though "Hall Q" prints
+% status:  GREEN
+% row:     errors 0
+% row:     has `Hall Q`
+% row:     lacks `Hall R`
+\documentclass[sigconf]{acmart}
+\newif\ifshortver
+\begin{document}
+\title{T}
+\author{Ann Able$^1$}
+\author{Bob Roe$^2$}
+\affiliation{\institution{{\parbox{6cm}{$^1$Univ A, City A and $^2$Univ B, City B}}\ifshortver, Hall Q\else, Hall R\fi}\country{X}}
+\shortvertrue
+\maketitle
+Text.
+\end{document}

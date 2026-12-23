@@ -1,0 +1,19 @@
+% mechanism: a name's run that takes a part of a conditional was refused, and the name written as its text; the part the digestion read (its test, the
+%   branch it skipped) is left out instead (`FieldFrames::read_by_a_conditional`).
+% witness: shape of 2306.17536 (names in `\ifarxiv …\fi`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Roe" bold, no "Dan Doe"
+% engines: rust MAIN1473: 0 errors, 1 warning, the bold lost
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator`
+% row:     has `<personname>Bob <text font="bold">Roe</text></personname>`
+% row:     lacks `Dan Doe`
+\documentclass{article}
+\newif\iflong\longtrue
+\title{T}
+\begin{document}
+\author{Ann Able$^1$, \iflong Bob \textbf{Roe}$^2$\else Dan Doe$^2$\fi\\ $^1$Univ A\\ $^2$Univ B}
+\maketitle
+X
+\end{document}

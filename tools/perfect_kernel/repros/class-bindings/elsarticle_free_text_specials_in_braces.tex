@@ -1,0 +1,20 @@
+% mechanism: the bare `&`, `_`, `#` of a free-text affiliation are plain characters in TeX (the text is a string there), at any brace depth;
+%   math between `$` stays math. Only these characters change, not the rest of the text (the CONTROL of this name).
+% witness: shape of 2505.12466 (bare `&`), 2606.15637
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Department of Physics & INFN", "X_Y #1" printed
+% engines: rust MAIN1473: 3 errors (Stray alignment "&"; Script _), "&" lost; Perl: 0 on the first
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `role="affiliation">Department of Physics &amp; INFN, Rome</contact>`
+% row:     has `Stats, X_Y #1</contact>`
+% row:     has `<Math mode="inline" tex="\&amp;"`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author[1]{Ann Able}\author[2]{Bob Roe}
+\affiliation[1]{{Department of Physics & INFN}, Rome}
+\affiliation[2]{School of Math $\&$ Stats, X_Y #1}
+\end{frontmatter}
+X
+\end{document}

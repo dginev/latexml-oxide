@@ -1,0 +1,19 @@
+% mechanism: one group over two of three marked names: the first name's run opens it, the second's closes it, and neither can take the other in.
+%   Each run closes or opens what the digestion says it left open (`Field::groups_paired`). The second affiliation's `\bgroup` kept its
+%   group with the text after it (`Field::in_a_group`).
+% witness: shape of 2509.25671, the commands in macros
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "City A" and "City B" printed
+% engines: rust MAIN1473: 1 error (\lx@personname …), 1 warning, "City B" lost
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname><text font="italic">Ann Able</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic">Univ A</text>, City A</contact>`
+% row:     has `<personname><text font="italic">Bob Roe</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="bold">Univ B</text>, City B</contact>`
+% row:     has `<personname>Cid Poe</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic">Univ A</text>, City A</contact>`
+\documentclass{article}
+\newcommand\bs{\begingroup\itshape}\newcommand\es{\endgroup}
+\title{T}
+\begin{document}
+\author{\bs Ann Able$^{1}$, Bob Roe$^{2}$\es, Cid Poe$^{1}$\\ $^1$\bs Univ A\es, City A\\ $^2$\bgroup\bfseries Univ B\egroup, City B}
+\maketitle
+X
+\end{document}

@@ -57,7 +57,8 @@ use latexml_engine::base_utilities::MARK_FROM_COUNTER;
 use latexml_package::prelude::*;
 
 use crate::shipped_class::{
-  class_code, class_code_argument, class_code_contains, shipped_class_text,
+  class_code, class_code_argument, class_code_contains, class_code_defines_after,
+  class_text_loads_at, shipped_class_text,
 };
 
 /// This binding's frontmatter conventions (OXIDIZED_DESIGN_DIVERGENCES #837): the kernel's, but a name's labels print
@@ -148,6 +149,7 @@ LoadDefinitions!({
       DefMacro!(T_CS!("\\("), None, T_CS!("\\lx@begin@inline@math"), scope => Some(Scope::Global));
       DefMacro!(T_CS!("\\)"), None, T_CS!("\\lx@end@inline@math"), scope => Some(Scope::Global));
     }
+    settle_table_notes()?;
     // `{appendices}` where the paper ships no copy (the class as distributed), as below.
     if !package_loaded("appendix")
       && shipped_class_text("sn-jnl")?
@@ -369,10 +371,8 @@ LoadDefinitions!({
   // papers: 2102.13454, 2108.07431). The table rules: the class as distributed loads booktabs (:307), the copies
   // that do not (2006.16202's, :1292-1309) define its `\toprule`/`\midrule` themselves (13 and 12 papers had them
   // undefined: 2006.16202).
-  RawTeX!(
-    r"\newenvironment{tablenotes}{\list{}{\setlength{\labelsep}{0pt}\setlength{\labelwidth}{0pt}\setlength{\leftmargin}{0pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{-6pt}\setlength{\itemsep}{2pt}\setlength{\partopsep}{0pt}\setlength{\listparindent}{0em}\setlength{\parsep}{0pt}}\item\relax}{\endlist}
-\def\tnote#1{$^{#1}$}"
-  );
+  RawTeX!(OWN_TABLENOTES);
+  RawTeX!(OWN_TNOTE);
   RequirePackage!("booktabs");
   // :1361-1364 `\sidewaystablefn` (74 papers: 1802.08831, 2012.15392, 2102.04394) makes `\footnotetext[a]{text}` in the
   // `{sidewaystable}` print its text in the float under a superscript mark, as the class's renewed `{table}` does in
@@ -596,6 +596,10 @@ LoadDefinitions!({
     );
   }
 });
+
+/// The class's `{tablenotes}` (:1280-1290) and `\tnote` (:1292).
+const OWN_TABLENOTES: &str = r"\def\tablenotes{\list{}{\setlength{\labelsep}{0pt}\setlength{\labelwidth}{0pt}\setlength{\leftmargin}{0pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{-6pt}\setlength{\itemsep}{2pt}\setlength{\partopsep}{0pt}\setlength{\listparindent}{0em}\setlength{\parsep}{0pt}}\item\relax}\def\endtablenotes{\endlist}";
+const OWN_TNOTE: &str = r"\def\tnote#1{$^{#1}$}";
 
 // The binding's record of the author block, as the class's own (`\aucount`, `\if@corauemail`, `\corrauthemail`):
 /// The `\author` calls so far.
@@ -836,7 +840,7 @@ fn print_notes() -> Tokens {
     };
     if requested {
       // (its command prints the glyph after the names: no glyph typed on a name, nor the star's, is it — revSNJNLb S3)
-      let glyph = note_glyph(command);
+      let glyph = note_glyph(command).map(|glyph| as_tex(&glyph));
       tex.push_str(&creators_note(
         &s!("sn:{command}"),
         role,
@@ -904,10 +908,27 @@ fn fallback_notes() -> Tokens {
   Tokens::new(tokenized(&tex))
 }
 
+/// `glyph` as TeX that prints it: a special character as its command (`\#`, 2302.06208's `$^{\#}$`; `\%`).
+fn as_tex(glyph: &str) -> String {
+  let mut tex = String::new();
+  for c in glyph.chars() {
+    if matches!(c, '#' | '%' | '&' | '_' | '$') {
+      tex.push('\\');
+    }
+    tex.push(c);
+  }
+  tex
+}
+
 /// The glyph a note's mark prints (`lx@sn@mark@<command>`, its TeX as the copy appends it, read by
 /// `printed_label_pieces`); none, with a Warning, where it prints no one glyph — its names then link it unmarked.
 fn note_glyph(command: &str) -> Option<String> {
   let mark = lookup_string(&s!("lx@sn@mark@{command}"));
+  // (an escaped special, `$^{\#}$`, is the character: `_` and `$` are no label's elsewhere)
+  let special = |c: &&&str| [s!("$^{{\\{c}}}$"), s!("\\textsuperscript{{\\{c}}}")].contains(&mark);
+  if let Some(glyph) = ["#", "%", "&", "_", "$"].iter().find(special) {
+    return Some(glyph.to_string());
+  }
   let pieces = printed_label_pieces(&Tokens::new(tokenized(&mark))).unwrap_or_default();
   if let [glyph] = pieces.as_slice() {
     // (the pieces key every asterisk `*`: a math one, or `\textasteriskcentered`, prints ∗, which the starred names'
@@ -926,6 +947,34 @@ fn note_glyph(command: &str) -> Option<String> {
     )
   );
   None
+}
+
+/// `\tnote` and `{tablenotes}` as the paper's copy leaves them: the later of its own definition (2202.06416) and threeparttable's
+/// (2502.00464, 2404.02785, 2212.06022, 2302.00316, 2302.06870). Those copies set `{table}` and `{sidewaystable}` in a
+/// `{threeparttable}` (:1341-1362), which shows the package's marks; this binding keeps the kernel's floats, hence the hook.
+fn settle_table_notes() -> Result<()> {
+  let Some(text) = shipped_class_text("sn-jnl")? else {
+    return Ok(());
+  };
+  let Some(loaded) = class_text_loads_at(&text, "threeparttable") else {
+    return Ok(());
+  };
+  if !package_loaded("threeparttable") {
+    return Ok(());
+  }
+  threeparttable_sty::define_table_notes()?;
+  if class_code_defines_after(&text, loaded, "tnote", false) {
+    RawTeX!(OWN_TNOTE);
+  }
+  if class_code_defines_after(&text, loaded, "tablenotes", true) {
+    RawTeX!(OWN_TABLENOTES);
+  }
+  if class_code_contains(&text, "\\begin{threeparttable}") {
+    RawTeX!(
+      r"\AddToHook{env/table/begin}{\let\TPToverlap\relax}\AddToHook{env/sidewaystable/begin}{\let\TPToverlap\relax}"
+    );
+  }
+  Ok(())
 }
 
 /// The mark `command`'s definition in a copy appends to the names (`\g@addto@macro\artauthors{$^{\dagger}$}`,

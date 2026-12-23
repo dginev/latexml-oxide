@@ -1972,7 +1972,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // by one at IO3b: the lexer's arm for the rehearsal's own constructor `\lx@fm@obs@creatorcall`, as the row's others — a
   // binding's own definition, no name a document spells, 0807.4720; by one at CMPJ2: the walker's arm for an enumerate
   // item's whatsit, `\enumerate@item@`, by its definition — where an item starts, `item_led_pieces`, 1212.6367)
-  ("events", 60),
+  // (REGFM, 60 -> 53: `events/fonts.rs` reads a group step by meaning, core's `group_step_as_meant`)
+  ("events", 53),
   // (the "Knowledge in, driver out, one pass" move: from `author_block` with Perl's whole-block fallback and its preparation, kept as its own, 826 = 629 + 197; none added)
   // (raised by one at PF1: `tabular_close_rest` reads the `\end` its copy of the body read, before the copy — no read added)
   // (DEL2, 197 -> 151: the old driver's raw-token preparation deleted)
@@ -2265,10 +2266,12 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // check's Warning — a diagnostic, no decision)
   // (AUTHTABACC, 73 -> 75: `past_what_it_set` reads on past `\a`'s selector, braced or not, by catcode, to the accent's
   // operand the cover of its box stops short of, as it does for `\'`)
-  ("emitter/emit", 75),
+  // (REGFM, 75 -> 73: `in_a_group` moved to `emitter/group_cut.rs`, its brace reads `Token::group_step`)
+  ("emitter/emit", 73),
   // (P1b, 0 -> 1: `emitter/address_cut.rs`'s e-mail of an address taken out of an entry, its text in the font of the ink printing
   // it, `text_tokens` (`printed_text_tokens` since E0h) — RP1's `EntryCut::mail`, row 56's wrapper; the cut itself reads positions, no token)
-  ("emitter/dom+mod", 1),
+  // (REGFM, 1 -> 2: `emitter/group_cut.rs` `in_a_group`, moved from `emit.rs`, skips the spaces before an opener)
+  ("emitter/dom+mod", 2),
   ("emitter/plan", 72),
   // (LO2r2, 0 -> 4: a row line's cut ends at its address's own first token, which the letters check finds; the tokens between the
   // last letter it keeps and that one print no letter, so their kinds say which it keeps — the spacing, separators, commands and
@@ -2485,6 +2488,7 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // (Z4a, 0 -> 2, ruled at Z4ar2: names two kernel definitions (`\begin`, `\end`), not a token's spelling: an environment step by its
   // meaning, a `\let` copy too, what no frame says for a raw environment)
   ("field_notes", 2),
+  ("group_steps", 0),
   // (CK1b 29 -> 30: `ledger::spacing_symbol`'s `'\\'`, a line break parting a word in the content text, review revCK1 3;
   // CL2b 30 -> 31: `LIST_CLEAR`, the API clear in a binding's list setter's definition, cond-mat0605195, as in `TOKEN_READS`;
   // DEL5 31 -> 22: `OWNED_COMMANDS` keeps `\author`, `\email`, `\emailAdd`, the nine setters' owners went with `setter_binding`)

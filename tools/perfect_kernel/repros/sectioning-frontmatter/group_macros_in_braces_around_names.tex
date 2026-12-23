@@ -1,0 +1,18 @@
+% mechanism: the command that opens a brace group is taken with the first name as the group's font switch (`Field::group_switches`), and `\bs` opens a
+%   group of its own there: it is no switch (`Field::opens_a_frame`).
+% witness: shape of 1207.5684 (`{\bc …\ec}`), with a group
+% oracle:  pdflatex (TeX Live 2025) 0 errors, both names italic
+% engines: rust MAIN1473: 1 error (\lx@personname …)
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     count 2 `<creator`
+% row:     has `<personname><text font="italic">Ann Able</text></personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks">N</note>`
+% row:     has `<personname><text font="italic">Bob Roe</text></personname>`
+\documentclass{article}
+\newcommand\bs{\begingroup\itshape}\newcommand\es{\endgroup}
+\title{T}
+\begin{document}
+\author{{\bs Ann Able\thanks{N}, Bob Roe\es}\\ Univ}
+\maketitle
+X
+\end{document}
