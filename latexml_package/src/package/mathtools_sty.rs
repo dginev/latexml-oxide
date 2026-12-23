@@ -1212,9 +1212,10 @@ fn shove_kern(skip: Option<Tokens>) -> Tokens {
   }
 }
 
-/// `before`, the shoved material (`cs{row}`), `after`.
+/// `before`, the row's mark (`cs{}`), the shoved material, `after`. mathtools.sty:618-630 sets the material unbraced, so
+/// a `\left` in it closes in the row's own text (`\shoveleft[1cm]\left.-2 c\right]`, 1007.0116).
 fn shoved(cs: &str, row: Tokens, before: Tokens, after: Tokens) -> Tokens {
-  Tokens!(before, T_CS!(cs), T_BEGIN!(), row, T_END!(), after)
+  Tokens!(before, T_CS!(cs), T_BEGIN!(), T_END!(), row, after)
 }
 
 /// `body` parted at the first `\\` of its own rows, which the second part keeps, or after the last one (`last`); all of

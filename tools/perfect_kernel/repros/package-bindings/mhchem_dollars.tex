@@ -1,0 +1,17 @@
+% mechanism: mhchem reads a `$…$` that is not in braces of its own (mhchem.sty, state `$`); these shapes are right today and are the common ones.
+% shape of: 2512.12866 (`_{$N$}`), 2012.12455 (`_{1-$x$}`), 2503.10232 (`$^{13}$C`), 2409.05340 (an arrow's label)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     has `text="^ 40 Zr _ N"`
+% row:     has `text="Si _ x@Ge _ (1 - x)"`
+% row:     has `text="^ 13 C"`
+% row:     has `text="rightarrow ^ (k _ 1)"`
+% row:     has `text="A ^ (limit-from@(n, +))"`
+% row:     has `text="A _ x"`
+\documentclass{article}
+\usepackage[version=4]{mhchem}\usepackage{amsmath}
+\begin{document}
+\ce{^{40}Zr_{$N$}}, \ce{Si_{$x$}Ge_{1-$x$}}, \ce{$^{13}$C}, \ce{A ->[$k_{1}$] B}, \ce{A^{$n$+}}, \ce{A_{\text{$x$}}}.
+\end{document}

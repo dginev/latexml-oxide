@@ -1,0 +1,14 @@
+% mechanism: multibbl.sty:64 redefines `\bibliographystyle#1#2`; ours calls the kernel's with one.
+% witness: 1408.1718
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 4 error(s); Perl: 1
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `Science`
+\documentclass{article}
+\usepackage{multibbl}
+\newbibliography{M}
+\begin{document}
+\bibliographystyle{M}{Science}
+X \cite{M}{a}
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: a document's own pgf 1.x has no `\ifpgfmathunitsdeclared`; the driver binding's `\pgfsetdash` evaluated its lengths and set it.
+% witness: 0704.2264 cond-mat0610559 math0511304 math0702316
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 6 errors; Perl: no `\pgfsetdash` of its own
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `A[3.0pt,1.0pt;2.0pt]B`
+\documentclass{article}
+\usepackage{graphicx,pgfsys}
+\makeatletter
+\providecommand\pgfsetdash[2]{\pgfsys@setdash{3.0pt,1.0pt}{#2}}
+\@ifundefined{pgf@x}{\newdimen\pgf@x}{}
+\def\pgfsys@setdash#1#2{[#1;#2]}
+\begin{document}
+A\pgfsetdash{{3pt}{1pt}}{2.0pt}B
+\end{document}

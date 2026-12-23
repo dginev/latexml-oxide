@@ -1,0 +1,14 @@
+% mechanism: papers brace the argument of `\shoveleft`/`\shoveright`; the row keeps its side and the `[<skip>]` its kern when the braces go.
+% shape of: 2411.08148 (`\shoveleft[-0.5cm]{…}`), 2602.22834 (both, many rows), 2402.00791, 1601.05624
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     has `text="a = b + c = e"`
+% row:     count 1 `<XMCell align="right">`
+% row:     count 3 `<XMCell align="left">`
+\documentclass{article}
+\usepackage{mathtools}
+\begin{document}
+\begin{equation}\begin{multlined} a \\ \shoveleft{= b} \\ \shoveright{+c} \\ \shoveleft[1cm]{=e}\end{multlined}\end{equation}
+\end{document}

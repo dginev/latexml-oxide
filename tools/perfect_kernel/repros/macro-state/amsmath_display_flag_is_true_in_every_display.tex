@@ -1,0 +1,20 @@
+% mechanism: amsmath.sty:649-650 sets `\if@display` true in `\everydisplay`; amsmath_sty.rs:571 defines the conditional and nothing sets it,
+%   so a macro's display form is never taken: silent, or an extra `\middle`.
+% witness: 2603.29725
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 1 error and 2 wrong branches; Perl: 1 (\if@display undefined)
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `tex="N`
+% row:     has `tex="Y`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\newcommand{\D}{\if@display Y\else N\fi}
+\newcommand{\E}[1]{\if@display\left[#1\right]\else[#1]\fi}
+\makeatother
+\begin{document}
+\[ \D \]
+\begin{equation} \D \end{equation}
+\begin{align} \E{y\middle|x} \end{align}
+\end{document}

@@ -1415,7 +1415,8 @@ LoadDefinitions!({
   //----------------------------------------------------------------------
   // Modulo
 
-  DefMath!("\\pmod{}", r"\;\;(\mathop{{\rm mod}} #1)", role => "MODIFIER"); //  , meaning=>"modulo");
+  // latex.ltx:15560 `\mkern18mu`, no `\;`, which a document may redefine (1709.09267).
+  DefMath!("\\pmod{}", r"\mkern18mu(\mathop{{\rm mod}} #1)", role => "MODIFIER"); //  , meaning=>"modulo");
   DefMath!("\\bmod", "mod", role => "MODIFIEROP", meaning => "modulo");
 
   //======================================================================

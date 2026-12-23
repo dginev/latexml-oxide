@@ -1,0 +1,29 @@
+% mechanism: multibbl.sty:41-74 names the list before the keys, the files and the style; each list is its `<list>.bbl`, or its files.
+% witness: 1408.1718 1503.00960
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "See [1] and [1, p. 3]", then "Main works" with its entry
+% engines: rust MAIN1472: 10 errors; Perl: errs on `\bibliographystyle`'s first argument too
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 2 `bibrefs="k1"`
+% row:     has `, p. 3]</cite>`
+% row:     has `<title>Main works</title>`
+% row:     has `<bibblock> A. Uthor. First.`
+% row:     has `files="mbb-b"`
+% row:     has `<title>Other works</title>`
+\begin{filecontents*}[overwrite]{mbb-b.bib}
+@article{k2,author={B. Uthor},title={Second},year=2002,journal={J}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{mbb-M.bbl}
+\begin{thebibliography}{1}
+\bibitem{k1} A. Uthor. First.
+\end{thebibliography}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{multibbl}
+\newbibliography{mbb-M}\newbibliography{mbb-N}
+\begin{document}
+\bibliographystyle{mbb-M}{plain}\bibliographystyle{mbb-N}{plain}
+See \cite{mbb-M}{k1} and \cite[p.~3]{mbb-M}{k1}.\nocite{mbb-N}{k2}
+\bibliography{mbb-M}{mbb-a}{Main works}
+\bibliography{mbb-N}{mbb-b}{Other works}
+\end{document}

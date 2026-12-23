@@ -1,0 +1,24 @@
+% mechanism: `subpreambles` writes each file's preamble once (standalone.sty `\sa@written@<file>`), so a file included twice allocates its names once.
+%   A preamble made global must not err on `\newcommand`, `\newlength`, `\newcounter`, `\newtheorem` the second time, nor restart the counter.
+% shape of: 1802.01772 (the same sub-file in two nodes)
+% oracle:  pdflatex (TeX Live 2025, second run) 0 errors: "Named" in both figures
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     count 2 `Named`
+\begin{filecontents*}[overwrite]{atk-twice.tex}
+\documentclass{standalone}
+\newcommand\atkname{Named}
+\newlength\atklen \setlength\atklen{1cm}
+\newcounter{atkcnt}
+\newtheorem{atkthm}{Atk}
+\begin{document}
+\atkname
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[subpreambles=true]{standalone}
+\begin{document}
+\begin{figure}\includestandalone{atk-twice}\caption{A}\end{figure}
+\begin{figure}\includestandalone{atk-twice}\caption{B}\end{figure}
+\end{document}

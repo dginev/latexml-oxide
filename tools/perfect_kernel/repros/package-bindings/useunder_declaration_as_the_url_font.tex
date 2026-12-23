@@ -1,0 +1,15 @@
+% mechanism: `\ulined` ends `\UrlFont`, so `\UL@on` takes the url's group (ulem.sty:98-107); ulem_sty.rs:145-160 looks for a `}` the binding's url never shows it.
+% witness: 2509.17641
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 1 error; Perl: undefined \useunder
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `https://a.io`
+\documentclass{article}
+\usepackage[normalem]{ulem}
+\usepackage{url}
+\useunder{\uline}{\ulined}{}
+\DeclareUrlCommand{\bulurl}{\def\UrlFont{\ttfamily\ulined}}
+\begin{document}
+At \bulurl{https://a.io}.
+\end{document}

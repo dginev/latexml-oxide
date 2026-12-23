@@ -1,0 +1,20 @@
+% mechanism: a `\\` in a cell set through a command is dropped without a word: `cmd=\textbf` around `{A\\ B}`, `\emph{C\\[3pt] D}` in a column with a
+%   width. `{\textbf{A\\ B}}` keeps it.
+% shape of: 2607.25933 (`column{1}={font=\bfseries,cmd=\mbox}`), 2308.16907 (`cmd=`), 2311.09782 (`{Sampling\\Strategy}` in columns with a width)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "A" over "B", "C" over "D"
+% engines: rust MAIN1472: 0 errors, "A B" and "C D" on one line; Perl: no tabularray
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `A<break/>B`
+% row:     lacks `C D`
+\documentclass{article}
+\usepackage{tabularray}
+\begin{document}
+\begin{tblr}{cells={cmd=\textbf}}
+ {A\\ B} & x \\
+\end{tblr}
+
+\begin{tblr}{colspec={X[l]Q[l,wd=2cm]}}
+ y & \emph{C \\[3pt] D} \\
+\end{tblr}
+\end{document}

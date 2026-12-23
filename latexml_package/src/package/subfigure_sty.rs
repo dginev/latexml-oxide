@@ -195,6 +195,28 @@ fn subfloat_tokens(
   caption: Option<Tokens>,
   body: Tokens,
 ) -> Tokens {
+  // `[$$]`: set in a box (subfigure.sty `\@make<sub>caption`'s `\sbox`), an empty formula (tex.web §1138), where
+  // the caption's paragraph here opened a display (2003.01824).
+  let empty_formula = |caption: &Tokens| {
+    let caption = caption.unlist_ref();
+    caption
+      .iter()
+      .filter(|t| t.get_catcode() == Catcode::MATH)
+      .count()
+      == 2
+      && caption
+        .iter()
+        .all(|t| matches!(t.get_catcode(), Catcode::MATH | Catcode::SPACE))
+  };
+  let [short, caption] = [short, caption].map(|text| {
+    text.map(|text| {
+      if empty_formula(&text) {
+        Tokens!()
+      } else {
+        text
+      }
+    })
+  });
   let mut tokens = vec![T_CS!(builder), T_BEGIN!()];
   match (short, caption) {
     (short, Some(caption)) => {

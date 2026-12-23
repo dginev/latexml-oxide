@@ -1,0 +1,16 @@
+% mechanism: a space of 10pt or more between two atoms is a punctuation to the parser (util.rs `HINT_PUNCT_THRESHOLD`), and `\mkern18mu` is 10pt. It
+%   must stay inside `\pmod`'s own MODIFIER box, before its parenthesis; as a plain macro `\pmod` reads "fragments@(a equivalent-to b, mod * n)".
+% shape of: 1807.09410 (`\chi \bmod q`), 0801.1416, quant-ph9806007 (`\;\pmod{N}\;.`), 2604.09975 (`(\tau-L)\bmod n`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     count 2 `text="a equivalent-to annotated@(b, pmod@(n))"`
+% row:     has `text="x ^ (a equivalent-to annotated@(b, pmod@(n)))"`
+% row:     has `text="modulo@(n, k)"`
+% row:     has `text="x _ (modulo@(n, k))"`
+\documentclass{article}
+\begin{document}
+$a\equiv b\pmod{n}$, $x^{a\equiv b\pmod n}$, $n\bmod k$, $x_{n\bmod k}$,
+\[ a\equiv b\pmod{n} \]
+\end{document}

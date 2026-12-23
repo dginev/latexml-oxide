@@ -1,0 +1,19 @@
+% mechanism: the sub-file is set in a box, so its `$` opens math of its own; standalone_sty.rs digests it in the display.
+% witness: 2402.01081 2410.11252
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: 1 (no \includestandalone)
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{standalone,graphicx}
+\begin{filecontents*}[overwrite]{samath-a.tex}
+\documentclass{standalone}
+\begin{document}
+$2 x^i$
+\end{document}
+\end{filecontents*}
+\begin{document}
+\begin{equation} \includestandalone{samath-a} = y \end{equation}
+$$ \includestandalone[scale=0.8]{samath-a} $$
+\end{document}

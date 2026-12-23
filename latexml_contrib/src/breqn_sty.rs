@@ -42,6 +42,11 @@ LoadDefinitions!({
   // the packages loaded after (tikz's `_` ran into the PushbackLimit, 2402.13372). From `\begin{document}` mathstyle's
   // catcodes below apply.
   RawTeX!(r"\catcode`\^=7\relax \catcode`\_=8\relax");
+  // cmbase.sym:186 `\DeclareFlexSymbol{|}` (flexisym.sty:244-258) redefines the active `|` as the math symbol: a package
+  // that left it active, program.sty:521-531, no longer reads `|…|` as its variable (2203.05711).
+  if lookup_catcode('|') == Some(Catcode::ACTIVE) {
+    Let!(T_ACTIVE!('|'), T_OTHER!("|"), Scope::Global);
+  }
   // breqn.sty:47-48 `\RequirePackage{amsmath}` and `{graphicx}`, :56 `{keyval,calc}`: a document can rely on them
   // (OXIDIZED_DESIGN #317).
   RequirePackage!("amsmath");

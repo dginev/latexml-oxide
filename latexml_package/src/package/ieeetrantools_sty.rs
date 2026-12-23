@@ -223,6 +223,7 @@ pub fn define_ieeeeqnarray() -> Result<()> {
 \def\theIEEEsubequation{\theequation\alph{IEEEsubequation}}
 \def\theIEEEsubequationdis{(\theIEEEsubequation)}");
   DefPrimitive!("\\@IEEEeqnarray@bindings{}", sub[(cols)] {
+    engine::latex_constructs::set_ams_display_flag();
     def_macro(T_CS!("\\thesubequation"), None, Tokens!(T_CS!("\\theIEEEsubequation")), None)?;
     let columns: Vec<Cell> = ieee_columns(&Expand!(cols))?
       .into_iter()

@@ -1,0 +1,31 @@
+% mechanism: tabularray splits its body itself, so a `\\` in any braces is a break of the cell. Ours reads a braced cell so (`{A\\ B}`,
+%   tex_tables.rs `inside_cell_group`), but not a `\\` in a command's argument, whose braces are gone when the `\\` is met: it ends the row.
+%   The scan of the body counts braces already (`tblr_scan_body`, `tblr_span_cells`); the count is not what is missing.
+% witness: 2310.20563 2509.22154 2502.02871 2506.00317
+% shape of: 2506.00317 (`\textbf{First-Party \\[-1pt] Nested LF}`), 2310.20563 (`\textbf{…\\ …}`), 2503.11722 (`\SetCell` before the text)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: two rows, "A" over "B" in one cell
+% engines: rust MAIN1472: 6 errors, B in a row of its own; Perl: no tabularray
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 6 `<tr`
+% row:     count 1 `<text font="bold">A<break/>B</text>`
+% row:     count 1 `colspan="2"`
+% row:     has `<text font="italic">E<break/>F</text>`
+\documentclass{article}
+\usepackage{tabularray}
+\begin{document}
+\begin{tblr}{ll}
+ \textbf{A\\ B} & C \\
+ D & \textbf{x} \textit{E\\ F} \\
+\end{tblr}
+
+\begin{tblr}{colspec={X[l]Q[l,wd=2cm]}}
+ \textbf{G \\[-1pt] H} & I \\
+ J & K
+\end{tblr}
+
+\begin{tblr}{ll}
+ \SetCell[c=2]{c} \textbf{L\\ M} & \\
+ N & O \\
+\end{tblr}
+\end{document}

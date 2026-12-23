@@ -1,0 +1,12 @@
+% mechanism: a `{$x$}` in a `\ce` subscript is math of its own in a group (mhchem.sty, state `$`).
+% witness: 2105.02097 2012.12455 2412.14534 2509.09345
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: no \ce
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage[version=4]{mhchem}
+\begin{document}
+\ce{Zn_{$x$}N} and \ce{Zn_{1-{$x$}}N}
+\end{document}

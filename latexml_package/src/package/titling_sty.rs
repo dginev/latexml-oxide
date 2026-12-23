@@ -57,7 +57,8 @@ LoadDefinitions!({
   // definition's text instead of looping. Perl (titling.sty.ltxml:85) `\let`s them to `\@title` at `\maketitle`
   // instead, a loop for `\title{\thetitle}` (KNOWN_PERL_ERRORS #636). Run 340: 62 first errors (witnesses
   // 1904.02630, 2008.03410, 2008.01842).
-  RawTeX!(r"\def\lx@titling@nothanks{\def\thanks##1{}\def\thanksmark##1{}\def\thanksgap##1{}}
+  // (`\renewcommand`s, so `\long`: titling.sty:248-250, :255-259)
+  RawTeX!(r"\def\lx@titling@nothanks{\long\def\thanks##1{}\long\def\thanksmark##1{}\long\def\thanksgap##1{}}
 \def\lx@titling@title#1{\begingroup\lx@titling@nothanks\protected@xdef\thetitle{#1}\endgroup}
 \def\lx@titling@author#1{\begingroup\lx@titling@nothanks\def\and{\unskip, }\protected@xdef\theauthor{#1}\endgroup}
 \def\lx@titling@date#1{\begingroup\lx@titling@nothanks\protected@xdef\thedate{#1}\endgroup}
