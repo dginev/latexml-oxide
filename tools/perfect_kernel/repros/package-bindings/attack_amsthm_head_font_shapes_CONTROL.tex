@@ -1,0 +1,31 @@
+% Head fonts of real styles that are no plain switch, right today: a group opened in the font and closed by the punctuation, material in the
+% font, and a document whose `\thm@indent` is `\indent` or a box (30 papers): the token put behind the font must print nothing, so it is
+% not the author's `\thm@indent` as it stands.
+% shape of: 1207.4423 (`{\textsc\bgroup}{.\egroup}`), 2601.08967 (`{$\quad$}`), 1610.07530 and 81 more (lipics: a coloured symbol first),
+%           1204.2000 and 1104.2470 (`\thm@indent`)
+% oracle:  pdflatex 0 errors: "Theorem 1 (Note)." in small caps, "Claim 1.", "> Lemma 1.", "Remark 1."
+% engines: rust MAIN1473 as TeX
+% expect:  green today, stays green: no empty box in a title
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag><text font="smallcaps">Theorem 1</text></tag><text font="smallcaps"> </text>(Note)<text font="smallcaps">.</text></title>`
+% row:     has `<tag>Claim 1</tag>.</title>`
+% row:     has `<tag><text font="italic">Remark 1</text></tag><text font="italic">.</text></title>`
+% row:     has `Lemma 1`
+% row:     lacks `<text width=`
+\documentclass{article}
+\usepackage{amsthm,xcolor}
+\newtheoremstyle{fancy}{}{}{\itshape}{}{\textsc\bgroup}{.\egroup}{ }{}\theoremstyle{fancy}\newtheorem{thm}{Theorem}
+\newtheoremstyle{cla}{13pt}{12pt}{\it}{}{$\quad$}{.}{ }{}\theoremstyle{cla}\newtheorem{claim}{Claim}
+\newtheoremstyle{lip}{}{}{\itshape}{}{\textcolor{gray}{$>$}\nobreakspace\sffamily\bfseries}{.}{ }{}\theoremstyle{lip}\newtheorem{lem}{Lemma}
+\makeatletter
+\def\thm@indent{\hbox to \parindent{}}
+\makeatother
+\theoremstyle{remark}\newtheorem{rem}{Remark}
+\begin{document}
+\begin{thm}[Note] One. \end{thm}
+\begin{claim} Two. \end{claim}
+\begin{lem} Three. \end{lem}
+\begin{rem} Four. \end{rem}
+\end{document}

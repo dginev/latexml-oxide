@@ -1,0 +1,22 @@
+% adjcalc.sty:24-38 loads calc only on its `calc` option or without e-TeX; adjustbox_sty.rs:12 always does, and calc's scanner
+% refuses what TeX's own `\hsize#1` allows: tokens after the dimension, here also through a macro.
+% witness: 2310.11324 (also 2308.05984)
+% oracle:  pdflatex 0 errors; "a", "b b" in tiny typewriter, "c"; "x x" italic, "small" in small caps
+% engines: rust MAIN1453: 3 errors, 0 warnings (Error:unexpected:T_CS[\not@math@alphabet@@] `\not@math@alphabet@@' invalid at this point); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; no font code printed in the cells
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="typewriter" fontsize="50%">b b</text>`
+% row:     has `<p><text font="italic">x x</text></p>`
+% row:     has `<p><text font="smallcaps">small</text></p>`
+% row:     lacks `>cmtt<`
+% row:     lacks `>it<`
+% row:     lacks `>sc<`
+\documentclass{article}
+\usepackage{array}\usepackage[export]{adjustbox}
+\newcommand{\thin}[1]{2cm#1}
+\begin{document}
+\begin{tabular}{@{}cp{4.2cm\ttfamily\tiny}c@{}} a & b b & c \end{tabular}
+\begin{tabular}{p{3cm\itshape}m{\thin{\scshape}}} x x & small \\ \end{tabular}
+\end{document}

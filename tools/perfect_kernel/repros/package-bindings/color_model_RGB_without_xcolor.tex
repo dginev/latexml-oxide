@@ -1,0 +1,16 @@
+% color's driver files define the model `RGB`, components 0-255 (pdftex.def:50 `\color@RGB`); ours read them as `rgb`: white.
+% witness: 2409.15259
+% oracle:  pdflatex 0 errors; "a" on 0.90195 0.96861 0.87842, "b" in 0.12157 0.3059 0.47451
+% engines: rust MAIN1482: #FFFFFF for both, silently
+% expect:  the stated colours
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text backgroundcolor="#E6F7E0">a</text>`
+% row:     has `<text color="#1F4E79">b</text>`
+\documentclass{article}
+\usepackage{color}
+\definecolor{g}{RGB}{230,247,224}
+\begin{document}
+\colorbox{g}{a} {\color[RGB]{31,78,121}b}
+\end{document}

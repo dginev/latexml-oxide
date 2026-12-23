@@ -1,0 +1,16 @@
+% The witness's own shape, adjustbox loaded: green today through adjustbox's calc; it must stay green without it.
+% witness: 2401.06320
+% oracle:  pdflatex 0 errors; "Text."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\usepackage{enumitem,adjustbox}
+\newlist{questions}{description}{1}
+\setlist[questions,1]{labelwidth=\widthof{\bfseries RQ1},leftmargin=!}
+\begin{document}
+Text.
+\end{document}

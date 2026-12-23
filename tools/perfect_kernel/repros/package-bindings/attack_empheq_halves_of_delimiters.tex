@@ -1,0 +1,20 @@
+% `left=` and `right=` are one formula with the display between them (empheq.sty:137, :149-174), so each may hold any number of open halves:
+% a `\left\{` closed by `right={\right.}`, two nested pairs, a pair with text after it. A half is completed in its own box; a pair that is
+% whole inside `left=` stays as it is.
+% shape of: 2502.03917 (`left={\left\{\hspace{1em}},right={\right.}`), 2204.11564, 2512.12541 (text behind), 2511.19353 (a whole pair)
+% oracle:  pdflatex 0 errors: a brace; "f = [{ … }^2 ]^3"; angle brackets and "on Q."; "(x)^s = {"
+% engines: rust MAIN1473: 6 errors, 10 warnings (Error:unexpected:\right Extra \right.)
+% expect:  0 errors; every delimiter once. The 8 warnings are unparsed math, as with both halves completed by hand (`\right.` in left, `\left.` in right)
+% status:  RED (MAIN1473) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 8
+% row:     count 1 `stretchy="true">⟩</XMTok>`
+% row:     lacks `ltx_ERROR`
+\documentclass{article}
+\usepackage{empheq}
+\begin{document}
+\begin{empheq}[left={\left\{\hspace{1em}}, right={\right.}]{align} &a=1\\ &b=2 \end{empheq}
+\begin{empheq}[left={f=\left[\left\{}, right={\right\}^{2}\right]^{3}}]{align*} &c=1\\ &d=2 \end{empheq}
+\begin{empheq}[left=\left\langle,right=\right\rangle\;\mathrm{on}\;Q.]{gather} g=1\\ h=2 \end{empheq}
+\begin{empheq}[left={\left(x\right)^{s} = \empheqlbrace}]{alignat = 2} &k=1\\ &l=2 \end{empheq}
+\end{document}

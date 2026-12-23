@@ -1,0 +1,16 @@
+% Silent form: the base colour exists too, so ours mixes `red!20` (#FFCCCC) where the author defined that very name.
+% witness: 2409.15259
+% oracle:  pdflatex 0 errors; "two" in #010203, "five" (`red!20!white`) mixed, #FFCCCC
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  the defined colour; a longer expression still mixes
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#010203">two</text>`
+% row:     has `<text color="#FFCCCC">five</text>`
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{red!20}{RGB}{1,2,3}
+\begin{document}
+\textcolor{red!20}{two} \textcolor{red!20!white}{five}
+\end{document}

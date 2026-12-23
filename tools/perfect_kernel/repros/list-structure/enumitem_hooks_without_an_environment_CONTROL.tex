@@ -1,0 +1,22 @@
+% `before=\small`, `after=\vspace{2pt}`, and the boxes written around the list by hand.
+% witness: 2308.07061
+% oracle:  pdflatex 0 errors; x y small, "After."; a minipage list, "End."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the size inside the list only
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<text fontsize="90%">`
+% row:     has `<p>After.</p>`
+% row:     count 2 `<itemize `
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{itemize}[before=\small,after=\vspace{2pt}] \item x \item y \end{itemize}
+After.
+
+\begin{minipage}[t]{\hsize}\begin{itemize}\item u \item v \end{itemize}\end{minipage}
+
+End.
+\end{document}

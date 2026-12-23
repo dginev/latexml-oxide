@@ -1,0 +1,17 @@
+% The name alone between spaces, `{ align }`, and a starred one with the count padded on both sides.
+% witness: 2012.13863 (also 2611.11851)
+% oracle:  pdflatex 0 errors; "g = 5 (1)"; "c = 3, d = 4" unnumbered
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:& Stray alignment "&"); Perl 0.8.8, raw styles: 4 errors
+% expect:  0 errors; two equation groups, one number, no stray 2
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<equationgroup class="ltx_eqn_align"`
+% row:     has `text="g = 5"`
+% row:     has `text="d = 4"`
+% row:     count 1 `<tag role="refnum">`
+\documentclass{article}\usepackage{empheq}
+\begin{document}
+\begin{empheq}{ align } & g = 5 \end{empheq}
+\begin{empheq}{ alignat* = 2 } & c = 3, &\quad &d = 4 \end{empheq}
+\end{document}

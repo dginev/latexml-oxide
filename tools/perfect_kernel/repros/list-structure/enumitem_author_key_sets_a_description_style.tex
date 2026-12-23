@@ -1,0 +1,17 @@
+% A description's `style` reached through an author's key (\SetEnumitemKey) or an author's value (\SetEnumitemValue) is that style.
+% witness: synthetic (LONG_TAIL ENUMSTYLEKEYS)
+% oracle:  pdflatex 0 errors; both labels stand on a line of their own when they are wide
+% engines: rust MAIN1482: 1 warning (unknown key), no class; Perl 0.8.8: no such class
+% expect:  0 errors, the class of `style=nextline` on both lists
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `class="ltx_description_nextline"`
+\documentclass{article}
+\usepackage{enumitem}
+\SetEnumitemKey{x}{style=nextline}
+\SetEnumitemValue{style}{mine}{nextline}
+\begin{document}
+\begin{description}[x]\item[A] one\end{description}
+\begin{description}[style=mine]\item[B] two\end{description}
+\end{document}

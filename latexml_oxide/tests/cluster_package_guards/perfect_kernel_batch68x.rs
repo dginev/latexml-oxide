@@ -234,15 +234,16 @@ fn projlib_author_lines_are_the_authors_contacts() {
   if !check_requirements(&["ProjLib.sty", "newpxtext.sty"]) {
     return;
   }
-  // (colorist-fancy's `\setlist`, as before; the packages' five hooks on bound commands do not run (QA47A): Infos for
-  // colorist-fancy's `cmd/printindex/before`, `cmd/maketitle/after` and projlib-author's `cmd/maketitle/before`, and
-  // for its author lines in `cmd/@author/before`/`after`, added in the body and decided when stored (KOMA1F, QAHK;
-  // Warnings before) — the binding carries them as the authors' contacts)
+  // (colorist-fancy's `\setlist` is read where a list begins, and none does: no Warning, as in pdflatex; the packages'
+  // five hooks on bound commands do not run (QA47A): Infos for colorist-fancy's `cmd/printindex/before`,
+  // `cmd/maketitle/after` and projlib-author's `cmd/maketitle/before`, and for its author lines in
+  // `cmd/@author/before`/`after`, added in the body and decided when stored (KOMA1F, QAHK; Warnings before) — the
+  // binding carries them as the authors' contacts)
   let xml = assert_elements_with(
     include_str!("../../../tools/perfect_kernel/repros/class-bindings/projlib_author_address.tex"),
     RAW,
-    (0, 1),
-    &["Missing number (Dimension)"],
+    (0, 0),
+    &[],
     &[],
   );
   assert_element(

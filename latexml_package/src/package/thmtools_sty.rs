@@ -201,7 +201,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
     {
       let mut saved: Vec<(String, Stored)> = Vec::new();
       if let Some(headfont) = kv.as_ref().and_then(|k| k.get_value("headfont")) {
-        saved.push(("\\thm@headfont".into(), Stored::Tokens(headfont.revert().unwrap_or_default())));
+        saved.push(("\\thm@headfont".into(), Stored::Tokens(amsthm_sty::head_font_with_indent(headfont.revert().unwrap_or_default()))));
       }
       if let Some(headpunct) = kv.as_ref().and_then(|k| k.get_value("headpunct")) {
         saved.push(("\\thm@headpunct".into(), Stored::Tokens(headpunct.revert().unwrap_or_default())));
@@ -325,7 +325,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
     let mut saved: Vec<(String, Stored)> = Vec::new();
 
     if let Some(headfont) = kv.as_ref().and_then(|k| k.get_value("headfont")) {
-      saved.push(("\\thm@headfont".into(), Stored::Tokens(headfont.revert().unwrap_or_default())));
+      saved.push(("\\thm@headfont".into(), Stored::Tokens(amsthm_sty::head_font_with_indent(headfont.revert().unwrap_or_default()))));
     }
     if let Some(headpunct) = kv.as_ref().and_then(|k| k.get_value("headpunct")) {
       saved.push(("\\thm@headpunct".into(), Stored::Tokens(headpunct.revert().unwrap_or_default())));

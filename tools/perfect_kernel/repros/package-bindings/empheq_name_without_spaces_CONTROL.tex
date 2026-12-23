@@ -1,0 +1,17 @@
+% `{alignat*=2}` and `{align}`, with spaces in the option list, where they are dropped already.
+% witness: 2012.13863 (also 2611.11851)
+% oracle:  pdflatex 0 errors; "c = 3, d = 4"; "a = 1 (1)", "b = 2 (2)"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; two groups, two numbers
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<equationgroup class="ltx_eqn_align"`
+% row:     has `text="d = 4"`
+% row:     has `text="b = 2"`
+% row:     count 2 `<tag role="refnum">`
+\documentclass{article}\usepackage{empheq}
+\begin{document}
+\begin{empheq}{alignat*=2} & c = 3, &\quad &d = 4 \end{empheq}
+\begin{empheq}[ box = \fbox ]{align} & a = 1\\ & b = 2 \end{empheq}
+\end{document}

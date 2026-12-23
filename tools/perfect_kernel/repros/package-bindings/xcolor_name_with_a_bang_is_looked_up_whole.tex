@@ -1,0 +1,20 @@
+% A colour defined as `pearDark!20` is found by its whole name (xcolor.sty:1039 `\@ifundefinedcolor`) before any `!` mixing; ours splits
+% first and reports `pearDark`.
+% witness: 2409.15259
+% oracle:  pdflatex 0 errors; "one" in #D4E6F1; row "four", box "six" of that colour
+% engines: rust MAIN1453: 3 errors, 0 warnings (Error:unexpected:pearDark Can't find color named 'pearDark'; assuming Black); Perl 0.8.8, raw styles: 3 errors
+% expect:  0 errors; the defined colour, not a grey
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#D4E6F1">one</text>`
+% row:     has `<tr backgroundcolor="#D4E6F1">`
+% row:     has `<text backgroundcolor="#D4E6F1">six</text>`
+% row:     lacks `#CCCCCC`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\definecolor{pearDark!20}{RGB}{212,230,241}
+\begin{document}
+\textcolor{pearDark!20}{one} \colorbox{pearDark!20}{six}
+\begin{tabular}{l}\rowcolor{pearDark!20} four \\ \end{tabular}
+\end{document}

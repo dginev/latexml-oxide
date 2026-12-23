@@ -1,0 +1,16 @@
+% Expressions no one defined as names.
+% witness: 2409.15259
+% oracle:  pdflatex 0 errors; #CCCCFF, #008000, #FFCCCC
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the mixes
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#CCCCFF">three</text>`
+% row:     has `<text color="#008000">four</text>`
+% row:     has `<text color="#FFCCCC">five</text>`
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\textcolor{blue!20}{three} \textcolor{green!50!black}{four} \textcolor{red!20!white}{five}
+\end{document}

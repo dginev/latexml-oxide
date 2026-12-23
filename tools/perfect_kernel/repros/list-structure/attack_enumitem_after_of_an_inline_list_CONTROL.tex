@@ -1,0 +1,17 @@
+% An inline list runs `after` once its last item's box is set (enumitem.sty:1236-1253 `\enit@endinlist`), so the text stands in the
+% paragraph behind the list, as today. `\enit@endlist`'s order is not this one: do not move it into the last `<inline-item>`.
+% shape of: 2410.00726 (`\setlist[enuminline,1]{…,after={.}}` on a `\newlist` of `enumerate*`)
+% oracle:  pdflatex 0 errors: "We (1) x (2) y. Next 1. p! z."
+% engines: rust MAIN1473 as TeX
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</inline-enumerate>. Next`
+% row:     has `</inline-enumerate>! z.</p>`
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\newlist{enuminline}{enumerate*}{2}\setlist[enuminline,1]{label=(\arabic*),after={.}}
+\begin{document}
+We \begin{enuminline} \item x \item y \end{enuminline} Next \begin{enumerate*}[after=!]\item p\end{enumerate*} z.
+\end{document}

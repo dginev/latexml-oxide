@@ -1,0 +1,22 @@
+% The hooks from `\setlist` and on a `\newlist` list, with `{center}` and a `{quote}` that also holds text before the first item.
+% witness: 2308.07061 (also 2312.04159, 2403.09760, 2308.08362, 2409.11864)
+% oracle:  pdflatex 0 errors; "+u +v" centred, "Mid."; "Lead." above "1. p 2. q", "After."
+% engines: rust MAIN1453: 7 errors, 1 warning (Error:unexpected:\end{fitem} Can't close environment fitem;); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; no item in a paragraph, the text after each list outside it
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Mid.</p>`
+% row:     has `<p>Lead.</p>`
+% row:     has `<p>After.</p>`
+% row:     count 2 `<tag>+</tag>`
+% row:     lacks `</item></p>`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{fitem}{itemize}{1}\setlist[fitem]{label=+,before=\begin{center},after=\end{center}}
+\setlist[enumerate]{before={\begin{quote}Lead.},after={\end{quote}}}
+\begin{document}
+\begin{fitem} \item u \item v \end{fitem} Mid.
+\begin{enumerate} \item p \item q \end{enumerate}
+After.
+\end{document}

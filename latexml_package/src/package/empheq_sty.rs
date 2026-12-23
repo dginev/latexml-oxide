@@ -1,3 +1,5 @@
+use latexml_core::stomach::in_left_group;
+
 use crate::prelude::*;
 
 /// The AMS environments empheq's `overload` option gives an optional `[<empheq options>]` (empheq.sty:961-1066, at
@@ -39,16 +41,21 @@ LoadDefinitions!({
   // The options of `{empheq}` and of an overloaded AMS environment (empheq.sty:785-838 `\EQ_options_name:`): `left`
   // and `right` are math set before and after the display, which stays as written — the first and the last cell of
   // the alignment receive them, each digested on its own (`\lx@empheq@box`, below), where empheq.sty:137, :149-174
-  // set `$<left> <display> <right>$` as one formula: a `\left` in `left` meets no `\right` in `right` here
+  // set `$<left> <display> <right>$` as one formula (`\lx@empheq@close@halves`, below)
   // (`\begin{align}[left={F(x)=\empheqlbrace}]`, 1410.0933, 1906.02657, 2210.09120). The `box=`/`innerbox=` options are
   // styling, not kept. Perl's binding (empheq.sty.ltxml) reads and drops them all, the left-hand side too.
   RawTeX!(r"\def\lx@empheq@left{}\def\lx@empheq@right{}%
-    \define@key{lx@EmphEq}{left}{\def\lx@empheq@left{#1}}%
+    \newcount\lx@empheq@halves
+    \define@key{lx@EmphEq}{left}{\def\lx@empheq@left{#1}%
+      \ifx\lx@empheq@left\@empty\else\def\lx@empheq@left{#1\lx@empheq@close@halves}\fi}%
     \define@key{lx@EmphEq}{right}{\def\lx@empheq@right{#1}}%
     \define@key{lx@EmphEq}{box}{}\define@key{lx@EmphEq}{innerbox}{}%
     \define@key{lx@EmphEq}{outerbox}{}\define@key{lx@EmphEq}{marginbox}{}%
-    \def\lx@empheq@setkeys#1{\def\lx@empheq@left{}\def\lx@empheq@right{}\setkeys{lx@EmphEq}{#1}}%
-    \def\lx@empheq@rightbox{\ifx\lx@empheq@right\@empty\else\lx@empheq@box{\lx@empheq@right}\fi}%
+    \def\lx@empheq@setkeys#1{\def\lx@empheq@left{}\def\lx@empheq@right{}\global\lx@empheq@halves\z@
+      \setkeys{lx@EmphEq}{#1}}%
+    \def\lx@empheq@rightbox{\ifx\lx@empheq@right\@empty\else
+      \lx@empheq@box{\let\lx@empheq@TeX@right\right\let\right\lx@empheq@half@right\lx@empheq@right}%
+      \lx@empheq@check@halves\fi}%
     \def\lx@empheq@go#1#2#3{\if\relax\detokenize{#1}\relax\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
       {\csname lx@empheq@AmS@#2\endcsname#3}{\csname lx@empheq@AmS@#2\endcsname#3\lx@empheq@lead{#1}}}%
     \def\lx@empheq@resume{\expandafter\lx@empheq@lead@next\expandafter{\lx@empheq@left}}%
@@ -86,6 +93,31 @@ LoadDefinitions!({
   // group, as it checks BOUND_MODE.
   DefPrimitive!("\\lx@empheq@formula", sub[_args] {
     assign_frame_value("MODE", lookup_mode());
+  });
+
+  // `left=` may hold any number of open `\left`s that `right=` closes (empheq.sty:137, :149-174: one formula). Each half
+  // is completed with a null delimiter in its own box; a `\right` beyond those `left` left open is TeX's error.
+  // 2204.11564, 2502.03917, 2512.12541.
+  DefPrimitive!("\\lx@empheq@close@halves", sub[_args] {
+    if in_left_group() && !x_equals(&T_CS!("\\lx@empheq@right"), &T_CS!("\\@empty")) {
+      add_open_halves(1)?;
+      unread(Tokens!(T_CS!("\\right"), T_OTHER!("."), T_CS!("\\lx@empheq@close@halves")));
+    }
+  });
+  DefPrimitive!("\\lx@empheq@half@right", sub[_args] {
+    let right = T_CS!("\\lx@empheq@TeX@right");
+    if !in_left_group() && open_halves() > 0 {
+      add_open_halves(-1)?;
+      unread(Tokens!(T_CS!("\\left"), T_OTHER!("."), right));
+    } else {
+      unread(Tokens!(right));
+    }
+  });
+  DefPrimitive!("\\lx@empheq@check@halves", sub[_args] {
+    if open_halves() > 0 {
+      Error!("expected", "\\right", "Missing \\right. inserted",
+        "`left=` opens a \\left that `right=` does not close");
+    }
   });
 
   // Every display empheq typesets is set in `{AmSequation*}` (empheq.sty:175-187), whose end empties `\df@label`: a
@@ -143,11 +175,15 @@ LoadDefinitions!({
   DefMacro!("\\empheq[]{}",
     "\\lx@empheq@display\\lx@empheq@setkeys{#1}\\lx@empheq#2==\\end");
 
+  // The name and the count are a key and its value (empheq.sty:837 `\setkeys`), without the spaces around them:
+  // `{alignat = 2}` (2012.13863, 2611.11851).
   RawTeX!(r"\def\lx@empheq #1=#2=#3\end{%
+    \edef\lx@empheq@env{\zap@space#1 \@empty}\edef\lx@empheq@count{\zap@space#2 \@empty}%
     \expandafter\def\expandafter\endempheq\expandafter{\expandafter\lx@empheq@rightbox
-      \csname lx@empheq@AmS@end#1\endcsname}%
-    \if.#2.\def\lx@empheq@args{}\else\def\lx@empheq@args{{#2}}\fi
-    \expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{#1}{\lx@empheq@args}}");
+      \csname lx@empheq@AmS@end\lx@empheq@env\endcsname}%
+    \ifx\lx@empheq@count\@empty\def\lx@empheq@args{}\else
+      \expandafter\def\expandafter\lx@empheq@args\expandafter{\expandafter{\lx@empheq@count}}\fi
+    \expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{\lx@empheq@env}{\lx@empheq@args}}");
 
   // empheq.sty:839-882 `\DeclareLeftDelimiter`/`\DeclareRightDelimiter`: `\empheq<delim>` and `\empheqbig<delim>`
   // (`\empheqlbrace`, `\empheqbigrangle`, …), the delimiter grown to the display's height (`\left#2…\right.`, its
@@ -167,6 +203,23 @@ LoadDefinitions!({
     \DeclareLeftDelimiter{\lceil}\DeclareRightDelimiter{\rceil}%
     \DeclareLeftDelimiter{\lparen}\DeclareRightDelimiter{\rparen}");
 });
+
+/// How many `\left`s of `left=` wait for their `\right` in `right=`.
+fn open_halves() -> i64 {
+  match lookup_register_quiet("\\lx@empheq@halves") {
+    Some(RegisterValue::Number(n)) => n.0,
+    _ => 0,
+  }
+}
+
+fn add_open_halves(n: i64) -> Result<()> {
+  assign_register(
+    "\\lx@empheq@halves",
+    RegisterValue::Number(Number(open_halves() + n)),
+    Some(Scope::Global),
+    vec![],
+  )
+}
 
 /// `\lx@empheq@lead{<left>}`: the `left` material set where the alignment's first cell begins (above);
 /// `\lx@empheq@lead@next` (`first` false) after a leading `\noalign`'s group.

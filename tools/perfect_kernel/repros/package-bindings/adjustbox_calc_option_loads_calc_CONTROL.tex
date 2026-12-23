@@ -1,0 +1,15 @@
+% adjcalc's `calc` option does load calc (adjcalc.sty:38, :43): `\widthof` and calc sums work.
+% witness: 2401.06320
+% oracle:  pdflatex 0 errors; "WIDE x y"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; WIDE, a 2cm minipage
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `WIDE`
+% row:     has `<inline-block class="ltx_minipage" vattach="middle" width="56.9pt"> <p>x y</p>`
+\documentclass{article}
+\usepackage[calc]{adjustbox}
+\begin{document}
+\newlength{\w}\setlength{\w}{\widthof{abc}*2}\ifdim\w>20pt WIDE\else NARROW\fi\ \adjustbox{minipage=3cm-1cm}{x y}
+\end{document}

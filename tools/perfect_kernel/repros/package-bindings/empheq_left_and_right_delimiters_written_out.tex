@@ -1,0 +1,14 @@
+% mechanism: `left=`/`right=` hold a `\left`/`\right` half each, balanced across the display by empheq; ours sets `right=\right\}` alone.
+% witness: 2204.11564
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1467: 1 error; Perl: 0. `\empheqlbrace`/`\empheqrbrace` are fine
+% status:  RED (MAIN1467) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     has `tex="\displaystyle\left\{x:\right.g\leq 1\left.\right\}" text="conditional-set@(x, g &lt;= 1)"`
+\documentclass{article}
+\usepackage{empheq}
+\begin{document}
+\begin{empheq}[left=\left\{ x:, right=\right\}]{align}
+  g \leq 1
+\end{empheq}
+\end{document}

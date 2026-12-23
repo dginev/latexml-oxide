@@ -325,7 +325,7 @@ And more.</p>
               <tag role="refnum">1)</tag>
               <tag role="typerefnum">item 1)</tag>
             </tags>
-            <text>this </text>
+            <text>this, and then </text>
           </inline-item>
           <inline-item xml:id="S4.I2.i2">
             <tags>
@@ -333,7 +333,7 @@ And more.</p>
               <tag role="refnum">2)</tag>
               <tag role="typerefnum">item 2)</tag>
             </tags>
-            <text>that </text>
+            <text>that, and finally </text>
           </inline-item>
           <inline-item xml:id="S4.I2.i3">
             <tags>

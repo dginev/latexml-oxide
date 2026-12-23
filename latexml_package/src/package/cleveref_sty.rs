@@ -32,8 +32,10 @@ LoadDefinitions!({
     if ty.unlist_ref().iter().all(|t| t.get_catcode() == Catcode::SPACE) {
       return Ok(Tokens!());
     }
+    // (a name, expanded and never typeset: cleveref.sty:92-94 `\protected@edef`. `\label[SubFig_a]{…}`, 2608.24495,
+    // 2410.21515, 2307.03701; `\label[\@TYPE]{…}`, 2006.16998)
     let mut out = vec![T_CS!("\\lx@cleverref@labeltype"), T_BEGIN!()];
-    out.extend(ty.unlist());
+    out.extend(Expand!(ty).unlist());
     out.push(T_END!());
     Ok(Tokens::new(out))
   });
@@ -44,7 +46,7 @@ LoadDefinitions!({
   // still in scope, as the kernel's `\lx@label` finds it, `Document::float_to_label_scoped`; else the type went to
   // the object just closed and the label to the one in scope. Guard
   // `perfect_kernel_batch78j::cleveref_label_type_after_a_closed_float_names_the_object_in_scope`)
-  DefConstructor!("\\lx@cleverref@labeltype{}", sub[document, _args, props] {
+  DefConstructor!("\\lx@cleverref@labeltype Undigested", sub[document, _args, props] {
     let roles = cref_label_type_roles();
     let roles: Vec<&str> = roles.iter().map(|(role, _)| *role).collect();
     label_tags_into_object(document, props, &roles, true)?;
@@ -53,7 +55,7 @@ LoadDefinitions!({
   // (a label makes no box, as the kernel's `\lx@label`: KNOWN_PERL_ERRORS #1144)
   sizer => 0,
   properties => sub[args] {
-    let ty = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
+    let ty = args[0].as_ref().and_then(|a| a.raw_tokens()).map(|t| t.to_string()).unwrap_or_default();
     let ty = Tokens::new(ExplodeText!(ty.trim()));
     // Each built as `\lx@make@tags` builds the target's (base_utilities.rs `tag_forms`): a text-mode tag in the
     // neutral font, wherever the label stands (an equation, a theorem's italic body); a form only a reference prints

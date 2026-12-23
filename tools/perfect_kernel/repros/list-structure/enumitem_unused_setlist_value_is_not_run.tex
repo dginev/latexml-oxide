@@ -1,0 +1,17 @@
+% enumitem stores a `\setlist` value and runs it when that list begins (enumitem.sty:977-980); ours runs it at once. In 2401.06320 `\widthof` is undefined
+% in pdflatex too and never executed: adjustbox's calc load hides our early read, so this must be green before that load goes.
+% witness: 2401.06320 (the witness of adjustbox_sty.rs:12; its `researchq` list is never used)
+% oracle:  pdflatex 0 errors, 0 warnings; "Text."
+% engines: rust MAIN1453: 1 error, 1 warning (Error:undefined:\widthof The token T_CS[\widthof] is not defined.); Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{questions}{description}{1}
+\setlist[questions,1]{labelwidth=\widthof{\bfseries RQ1},leftmargin=!}
+\begin{document}
+Text.
+\end{document}

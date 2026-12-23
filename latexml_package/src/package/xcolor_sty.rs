@@ -5,7 +5,8 @@ use latexml_core::common::color::{
 use crate::{
   package::{
     color_sty::{
-      lookup_color_obj, report_unconverted_model, report_unrecognized_model, trim_color_spec,
+      is_declared_color, lookup_color_obj, report_unconverted_model, report_unrecognized_model,
+      trim_color_spec,
     },
     colortbl_sty,
   },
@@ -45,7 +46,7 @@ fn range_reduction(value: f64) -> f64 {
 
 /// Convert from extended model to core model.
 /// Perl: RGB→rgb, HTML→rgb, Hsb→hsb, HSB→hsb, Gray→gray
-fn convert_extended_to_core(model: &str, spec: &str) -> Color {
+pub(crate) fn convert_extended_to_core(model: &str, spec: &str) -> Color {
   // NOTE: lowercase core models (rgb/cmy/cmyk/hsb/gray) use 0..1 components, while
   // uppercase extended models (RGB, HTML, HSB, Gray, ...) use 0..255 / 0..240 etc.
   // Match CASE-SENSITIVELY: do NOT lowercase `model` before dispatching.
@@ -558,8 +559,23 @@ fn convert_to_target_model(color: Color) -> Result<Color> {
   Ok(color.convert(target.trim()))
 }
 
-/// Perl: ParseXColor($models, $specs, $tomodel)
+/// The colour a colour command sets. xcolor.sty:790-808 `\@declaredcolor`: `\color{pearDark!20}` is the colour defined
+/// under that whole name, if one is and no blend is on, before any mixing (2409.15259; Perl always mixes). A colour
+/// being defined (`\colorlet{a}{red!20}`, `\XC@split`) is always the mix: `parse_xcolor_expression`.
 pub(crate) fn parse_xcolor(models: Option<&str>, specs: &str, tomodel: Option<&str>) -> Color {
+  if specs.contains('!')
+    && tomodel.is_none()
+    && models.is_none_or(|models| models.trim().is_empty())
+    && is_declared_color(specs)
+    && !lookup_value("color_blend").is_some_and(|blend| !blend.to_string().is_empty())
+  {
+    return lookup_color_obj(specs);
+  }
+  parse_xcolor_expression(models, specs, tomodel)
+}
+
+/// Perl: ParseXColor($models, $specs, $tomodel)
+fn parse_xcolor_expression(models: Option<&str>, specs: &str, tomodel: Option<&str>) -> Color {
   // Perl ParseXColor (xcolor.sty.ltxml L218-241) has NO entry trim at all;
   // keep only whitespace normalization here.
   let specs = specs.trim();
@@ -939,7 +955,8 @@ LoadDefinitions!({
     let tomodel_str = tomodel_opt.and_then(|m| xc_expand(m).ok()).map(|t| t.to_string());
     // xcolor.sty:625-628: a `\colorlet` that is not a plain alias re-enters
     // `\XC@definecolor`, so the target-model conversion applies here too.
-    let color = convert_to_target_model(parse_xcolor(None, &colordesc_str, tomodel_str.as_deref()))?;
+    let color =
+      convert_to_target_model(parse_xcolor_expression(None, &colordesc_str, tomodel_str.as_deref()))?;
     let scope = if lookup_bool_sym(pin!("xglobal@")) { Some(Scope::Global) } else { None };
     def_color(&name_str, &color, scope)?;
     assign_value_sym(pin!("xglobal@"), false, Some(Scope::Local));

@@ -1,0 +1,18 @@
+% The name of an author's key is read in a \csname, so a macro may hold it (2312.06540's clevethm.sty:105); the key serves \newlist and `resume`.
+% witness: 2312.06540
+% oracle:  pdflatex 0 errors; "T1 one", "See t1." twice
+% engines: rust MAIN1482: 1 warning, labels "1" and "1."; Perl 0.8.8, raw styles: the same
+% expect:  0 errors, pdflatex's labels
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag>T1</tag>`
+% row:     count 2 `<tag role="refnum">t1</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\makeatletter\def\@name{thm}\SetEnumitemKey{\@name}{label=T\arabic*,ref=t\arabic*}\makeatother
+\newlist{prop}{enumerate}{1}\setlist[prop]{thm}
+\begin{document}
+\begin{prop}\item\label{a} one\end{prop}See \ref{a}.
+\begin{enumerate}[thm,resume]\item\label{b} one\end{enumerate}See \ref{b}.
+\end{document}
