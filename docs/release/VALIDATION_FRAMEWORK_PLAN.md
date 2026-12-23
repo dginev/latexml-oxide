@@ -29,18 +29,18 @@ our fork `dginev/barrierlab`, branch `latexml`: ten changes, each drafted as a p
 | Format | Schema | State |
 |---|---|---|
 | LaTeXML XML | our `LaTeXML.rnc`, unchanged | works; does not check ID references yet |
-| HTML | `latexml-html.rnc`: our dialect with its `ltx_` classes, MathML Core, SVG 1.1 | works; 107 of 250 papers valid |
+| HTML | `latexml-html.rnc`: our dialect with its `ltx_` classes, MathML Core, SVG 1.1 | works; 102 of 250 papers valid |
 | MathML Core alone | the W3C's `mathml4-core.rnc`, corrected by the text of the specification | works |
 | XHTML | the HTML dialect with other element names | probed on 9 papers |
 | EPUB pages | the HTML dialect, read as XML | probed on 4 papers |
-| JATS | the official Journal Publishing 1.2 schema with MathML 3, unchanged (32 files, public domain) | probed on 9 papers |
+| JATS | the official Journal Publishing schema with MathML 3, unchanged (34 files, public domain) | probed on 9 papers |
 
 - **Agreement:** the engine gives jing's verdict on 2,178 real pages and 4,000 randomly changed pages and formulas; the
   HTML scanner agrees with html5ever on 2,249 pages, except that it also reports control characters.
 - **Speed:** a 25 MB page takes 0.13 to 0.19 s and 42 to 57 MB of memory; 34 MB of LaTeXML XML takes 0.29 s and 208 MB.
 - **Size:** each compiled schema is about 100 KB, 40 to 50 KB compressed.
-- **JATS probe:** the engine compiles the schema as published and gives jing's verdict on all nine papers. None is
-  valid: every one has a `<title>` directly in `<body>`.
+- **JATS probe:** the engine compiles versions 1.2 and 1.4 as published and gives jing's verdict on all nine papers. None
+  is valid: every one has a `<title>` directly in `<body>`.
 - **XHTML probe:** the pages differ from HTML where the stylesheets test `USE_HTML5`: `div` stands for `article`,
   `section`, `nav`, `header`, `footer`, `figure` and `figcaption`. EPUB pages keep the HTML names, but have a `nav` for the
   table of contents inside the article.
@@ -83,28 +83,31 @@ Each step is one pull request, and only the steps marked * change a conversion's
    can then merge its waiting branch `schema-only-validation`.
 2. **VALXML** — ID and IDREF checks for XML; the guards, CI and `validate.sh` use the crate instead of jing. Every guard
    keeps its count, shown by running both once.
-3. **VALCLI** — `--validate` and `--novalidate`, for the XML and for the output, on the tree in memory.
+3. **VALCLI** — `--validate` and `--novalidate`, for the XML and for the output, on the tree in memory; off by default.
 4. **VALHTML*** — no block element inside a `<span>`: 22 of 250 papers have a table there, 5 a `div`, 5 a `p`.
 5. **VALCORE*** — only MathML Core: `columnspacing` (113 of 250 papers), `columnalign` (100), `align`, `rowspacing`,
    `width`. `LaTeXML.css` and ar5iv-css select on the first two to close the gap at an aligned relation, so both get
-   the same rules on classes first and keep the old ones for published pages. `menclose` stays with row MENC.
+   the same rules on classes first and keep the old ones for published pages. `mathvariant` other than `normal` on `<mi>`
+   (24 papers) goes: the converter already writes a class `ltx_mathvariant_*` beside it, except where a script, fraktur or
+   small-caps font class takes its place, and LaTeXML.css misspells four of the class names (`.ltx_mathvariant-fraktur`).
+   `menclose` stays with row MENC.
 6. **VALXHTML** — the XHTML grammar and the EPUB navigation.
-7. **VALJATS*** — the JATS schema, then the stylesheet's defects. `--format=jats` itself is row CLIFORMATS.
+7. **VALJATS*** — the newest JATS schema, then the stylesheet's version and defects. `--format=jats` itself is
+   row CLIFORMATS.
 8. **SCHEMAMODEL** — `.rnc` to `.rng` and `.rng` to `LaTeXML.model` in Rust, with a drift guard. Independent of the rest.
 
 **Done when** the 250 papers of the measurement above are valid in all four formats or their findings have rows, no test,
 CI job or tool of ours starts Java, and a check of a 25 MB page stays under 0.25 s.
 
-## Open questions
+## Rulings (DG 2026-12-23)
 
-1. **Is `--validate` on by default, as in Perl?** Proposed: off, until VALHTML and VALCORE are in and a corpus run shows
-   how many documents would gain an Error.
-2. **How is the engine published?** crates.io takes no git dependency (B2), so while `relax-ng` is our fork no published
-   crate may depend on the validator, and VALCLI needs that. Proposed: offer the changes upstream now; what is not
-   released there by VALCLI we publish as a crate of our own, as with `marpa-asf`.
-3. **`mathvariant` other than `normal` on `<mi>`:** the W3C's schema file allows it, the specification's text does not.
-   Accepted until ruled (CLAUDE.md "MathML output targets MathML Core").
-4. **Which JATS version?** The stylesheet declares 1.2; 1.3 and 1.4 exist. Proposed: stay with 1.2 for VALJATS.
+1. **`--validate` is off by default**, unlike Perl's.
+2. **The engine's changes are offered upstream**, each after DG's own review. crates.io takes no git dependency (B2), so
+   VALCLI waits until they are released there; what upstream declines we publish as a crate of our own, as with
+   `marpa-asf`.
+3. **We move away from `mathvariant` in favour of CSS.** The validator accepts only what the text of MathML Core keeps:
+   `normal` on `<mi>`.
+4. **JATS moves to the newest version** when VALJATS revises its coverage (1.4 today; the stylesheet declares 1.2).
 
 ## Risks
 

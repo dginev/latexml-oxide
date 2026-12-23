@@ -300,9 +300,10 @@ Removed by Core, and what to emit instead:
 `mi` has `text-transform: math-auto`, so one char renders italic unless told otherwise); every
 other style is carried by the Plane 1 Mathematical Alphanumeric Symbols. So a font-less
 single-char `<mi>` (`\mathrm{d}`) says `normal` and an italic one says nothing (Perl
-MathML.pm:717-719). Known residual, awaiting a ruling: non-`normal` values Perl emits too — on
+MathML.pm:717-719). Known residual: non-`normal` values Perl emits too — on
 `<mn>`/`<mo>`, and on any token whose text Plane 1 cannot carry (`\mathbf{\infty}`), the bold
-kept under `--hackplane1`, every token under `--noplane1`. The spec (W3C CR snapshot and Editor's Draft) is kept locally, uncommitted, in
+kept under `--hackplane1`, every token under `--noplane1`. They give way to CSS (DG 2026-12-23: "move away
+from using mathvariant in favour of CSS"; row VALCORE, v0.8.2). The spec (W3C CR snapshot and Editor's Draft) is kept locally, uncommitted, in
 `background/mathml-core/`.
 
 Do **not** reason from "MathML 3 defines an element for exactly this purpose" —
