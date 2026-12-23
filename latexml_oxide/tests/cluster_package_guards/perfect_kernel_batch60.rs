@@ -484,7 +484,7 @@ fn array_strut_in_a_cell() {
     &[(
       "para",
       "p1",
-      r##"<para class="ltx_noindent" xml:id="p1"><p>pmatrix 11.97221pt/6.97221pt; cases 12.69444pt/7.69444pt; aligned 11.97221pt/6.97221pt.</p></para>"##,
+      r##"<para class="ltx_noindent" xml:id="p1"><p>pmatrix 14.5001pt/9.5001pt; cases 17.50014pt/12.50014pt; aligned 16.0pt/11.0pt.</p></para>"##,
     )],
   );
 }

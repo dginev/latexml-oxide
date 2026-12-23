@@ -5,6 +5,24 @@ use std::collections::hash_map::Entry;
 
 use crate::prelude::*;
 
+/// The size of a matrix or `cases`: its body between its `left` and `right`, grown to it, which the constructor holds as
+/// properties and Perl sizes with neither (KNOWN_PERL_ERRORS #1578).
+fn fenced_alignment_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  let side = |key: &str| match whatsit.get_property(key).as_deref() {
+    Some(Stored::Digested(side)) => Some(side.clone()),
+    _ => None,
+  };
+  let body = match whatsit.get_arg(2) {
+    Some(body) => body.clone().get_size(None)?,
+    None => Default::default(),
+  };
+  font::fenced_size(
+    side("left").as_ref(),
+    (body.0, body.1, body.2),
+    side("right").as_ref(),
+  )
+}
+
 static NAMED_SPACE_CHARS: LazyLock<HashMap<&'static str, &'static str>> = LazyLock::new(|| {
   static_map!("negthinspace" => "", "thinspace" => "\u{2009}",
     "medspace" => "\u{2005}", "thickspace" => "\u{2004}", "space" => " ")
@@ -1008,7 +1026,7 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@gen@matrix@bindings RequiredKeyVals:lx@GEN", sub[(kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
-    use crate::tex_tables::{alignment_bindings, array_strut};
+    use crate::tex_tables::{RowsSetBy, alignment_bindings, array_strut, set_row_glue};
 
     bgroup();
     // style defaults to \textstyle
@@ -1080,8 +1098,13 @@ LoadDefinitions!({
     }
 
     // amsmath's matrices are `\array`s: rows of `\@arstrutbox` height (KNOWN_PERL_ERRORS #445)
+    let scripted = xml_attributes.get("class").is_some_and(|class| class == "ltx_scriptstyle_array");
     let properties = array_strut().map(|strut| stored_map!("strut" => strut)).unwrap_or_default();
     alignment_bindings(template, String::from("math"), properties, xml_attributes);
+    if scripted {
+      let name = kv.get_value("name").map(|name| name.to_string()).unwrap_or_default();
+      set_row_glue(if name == "subarray" { RowsSetBy::Subarray } else { RowsSetBy::SmallMatrix });
+    }
     let_i(&T_CS!("\\\\"), &T_CS!("\\lx@alignment@newline"), None);
     let_i(&T_CS!("\\lx@intercol"), &T_CS!("\\lx@math@intercol"), None);
     // Disable special row treatment (eg. numbering) unless requested
@@ -1095,9 +1118,31 @@ LoadDefinitions!({
 
   DefMacro!(
     "\\lx@gen@plain@matrix{}{}",
-    "\\lx@gen@matrix@bindings{#1}\
+    "\\lx@gen@matrix@bindings{#1}\\lx@gen@plain@matrix@rows{#1}\
       \\lx@gen@plain@matrix@{#1}{\\lx@begin@alignment#2\\lx@end@alignment}\\lx@end@gen@matrix"
   );
+
+  // The rows of plain's `\matrix` and `\cases` under `\normalbaselines` (latex.ltx:15617-15660), which
+  // `\lx@gen@matrix@bindings`, shared with amsmath's `\array`s, does not set.
+  DefPrimitive!("\\lx@gen@plain@matrix@rows RequiredKeyVals:lx@GEN", sub[(kv)] {
+    use crate::tex_tables::{RowsSetBy, set_row_glue, strut_dimensions};
+    use latexml_core::alignment::RowsFrame;
+    let name = kv.get_value("name").map(|name| name.to_string()).unwrap_or_default();
+    let bordered = name == "bordermatrix";
+    let strut = if bordered {
+      strut_dimensions()
+    } else {
+      // `\mathstrut` is `\vphantom(`
+      let k = lookup_font().and_then(|font| font.get_size()).unwrap_or_else(font::defsize) / 10.0;
+      let paren = font::delimiter::math_char_dims(0, 0x28, 0, k);
+      paren.map_or((0, 0), |(_, height, depth)| (height, depth))
+    };
+    let border_gap = bordered.then(|| Dimension::from_str("2pt").unwrap_or_default().value_of());
+    set_row_glue(RowsSetBy::Normal { frame: Some(RowsFrame { strut, border_gap }) });
+  });
+  DefPrimitive!("\\lx@gen@plain@cases@rows", {
+    crate::tex_tables::set_row_glue(crate::tex_tables::RowsSetBy::Normal { frame: None });
+  });
 
   // Perl: Base_XMath.pool.ltxml line 610 — \lx@gen@plain@matrix@
   // The delimiters on a matrix are presumably just for notation or readability (not an operator);
@@ -1115,6 +1160,7 @@ LoadDefinitions!({
      )(\
        #2\
      )",
+    sizer => sub[whatsit] { fenced_alignment_size(whatsit) },
     properties => sub[args] {
       // Perl: properties => sub { %{ $_[1]->getKeyVals }; }
       // Pass all keyval pairs as properties
@@ -1207,6 +1253,7 @@ LoadDefinitions!({
      )(\
        #2\
      )",
+    sizer => sub[whatsit] { fenced_alignment_size(whatsit) },
     properties => sub[args] {
       let mut props = stored_map!();
       if let Some(d) = &args[0]
@@ -1323,7 +1370,7 @@ LoadDefinitions!({
   DefPrimitive!("\\lx@gen@cases@bindings RequiredKeyVals:lx@GEN", sub[(kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
-    use crate::tex_tables::{alignment_bindings, array_strut};
+    use crate::tex_tables::{RowsSetBy, alignment_bindings, array_strut, set_row_glue};
 
     bgroup();
     let style_tok = kv.get_value("style")
@@ -1368,6 +1415,12 @@ LoadDefinitions!({
     // amsmath's `cases` is an `\array`: rows of `\@arstrutbox` height (KNOWN_PERL_ERRORS #445)
     let properties = array_strut().map(|strut| stored_map!("strut" => strut)).unwrap_or_default();
     alignment_bindings(template, String::from("math"), properties, HashMap::default());
+    // mathtools' variants are `\ialign`s under `\spread@equation` (mathtools.sty:995 `\MT_start_cases:nnnn`).
+    let name = kv.get_value("name").map(|name| name.to_string()).unwrap_or_default();
+    set_row_glue(match name.as_str() {
+      "" | "cases" => RowsSetBy::Cases,
+      _ => RowsSetBy::Opened { strut: true },
+    });
     let_i(&T_CS!("\\\\"), &T_CS!("\\lx@alignment@newline"), None);
     let_i(&T_CS!("\\lx@intercol"), &T_CS!("\\lx@math@intercol"), None);
     def_macro(T_CS!("\\lx@alignment@row@before"), None, Tokens!(), None)?;
@@ -1376,7 +1429,7 @@ LoadDefinitions!({
 
   DefMacro!(
     "\\lx@gen@plain@cases{}{}",
-    "\\lx@gen@cases@bindings{#1}\
+    "\\lx@gen@cases@bindings{#1}\\lx@gen@plain@cases@rows\
       \\lx@gen@plain@cases@{#1}{\\lx@begin@alignment#2\\lx@end@alignment}
       \\lx@end@gen@cases"
   );
@@ -1391,6 +1444,7 @@ LoadDefinitions!({
     "<ltx:XMWrap>#left#2#right</ltx:XMWrap>",
     alias => "\\cases",
     reversion => "\\cases{#2}",
+    sizer => sub[whatsit] { fenced_alignment_size(whatsit) },
     properties => sub[args] {
       let mut props = stored_map!();
       if let Some(d) = &args[0]
@@ -1489,6 +1543,7 @@ LoadDefinitions!({
     "<ltx:XMWrap>#left#2#right</ltx:XMWrap>",
     alias => "\\begin{cases}",
     reversion => "\\begin{cases}#2\\end{cases}",
+    sizer => sub[whatsit] { fenced_alignment_size(whatsit) },
     properties => sub[args] {
       let mut props = stored_map!();
       if let Some(d) = &args[0]

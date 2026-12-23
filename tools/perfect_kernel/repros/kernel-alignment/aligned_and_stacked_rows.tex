@@ -1,0 +1,35 @@
+% amsmath's inner displays open their rows up by `\jot` and strut them (amsmath.sty, `\start@aligned`); `\substack`,
+% `smallmatrix` and `\shortstack` set small lines of
+% their own `\baselineskip` (`\shortstack`: `\baselineskip-1pt \lineskip 3pt`). Ours uses the outer one for all.
+% witness: the rows of ROWSTEP (ALIGNLINEGLUE, 2211.09760); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 16+11, B 19+14, C 8.4+18.6, D 20.73+15.73, E
+%          7.19+2.19, F 6.95+1.95, G 26.5+0, H 12.65+7.65
+% engines: rust MAIN1455: 0 errors, A 11.97+6.97, B 11.97+6.97, C 11.97+6.97, D 16.68+11.68, E 10.01+5.01, F 10.01+5.01,
+%          G 30.83+0, H 10.65+5.65; Perl wrong on the same lines, by similar sizes
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{16}{11}{$\begin{aligned}a&=b\\c&=d\end{aligned}$}
+\T{B}{19}{14}{$\begin{aligned}a&=b\\[6pt]c&=d\end{aligned}$}
+\T{C}{8.4}{18.6}{$\begin{aligned}[t]a&=b\\c&=d\end{aligned}$}
+\T{D}{20.73}{15.73}{$\begin{gathered}a\\\displaystyle\frac{A}{B}\end{gathered}$}
+\T{E}{7.19}{2.19}{$\begin{smallmatrix}a\\b\end{smallmatrix}$}
+\T{F}{6.95}{1.95}{$\substack{a\\b}$}
+\T{G}{26.5}{0}{\shortstack{A\\B\\C}}
+\T{H}{12.65}{7.65}{\parbox{2cm}{one\\[4pt]two}}
+\end{document}

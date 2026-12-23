@@ -1,0 +1,38 @@
+% `\shortstack` sets `\baselineskip-1pt \lineskip3pt` (latex.ltx:16818): a real skip, whose glue is `\lineskip`.
+% `compute_boxes_size_stack` (font.rs) reads a negative one as its mark for
+% "glue" or "rule" and puts nothing between the rows. `\substack` and `smallmatrix` compare with a limit of their own
+% (amsmath.sty:1036, :1062 `\lineskiplimit\lineskip`), not 0pt.
+% shape of: 2504.01955 (`\shortstack{…\\[-2pt]…}` in a tikz label), 2508.02256 (in `\multirow`), 1705.03467, 2307.07458,
+%           1612.05374 (`smallmatrix` in xymatrix)
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 24.08+2.86, B 22.08+2.86, C 7.5+14.14, D
+%          11.94+6.94, E 11.06+6.06, F 7.5+2.5, G 14.25+0, H 24+19
+% engines: rust MAIN1473: 0 errors, A 30.83+2.86, B 30.83+2.86, C 7.5+25.19, D 16.82+11.82, E 16.01+11.01, F 10.01+5.01,
+%          G 16.31+0, H 14.65+9.65
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath,mathtools,setspace}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{24.08}{2.86}{\shortstack{Sem\\Pseudo\\$x_j$}}
+\T{B}{22.08}{2.86}{\shortstack{Sem\\[-2pt]Pseudo\\$x_j$}}
+\T{C}{7.5}{14.14}{$\sum_{\substack{i\\j\\k}}x$}
+\T{D}{11.94}{6.94}{$\substack{i<j\\j_k\\k}$}
+\T{E}{11.06}{6.06}{$\begin{smallmatrix}a\\b\\c^2\end{smallmatrix}$}
+\T{F}{7.5}{2.5}{$\begin{psmallmatrix}a\\b\end{psmallmatrix}$}
+\T{G}{14.25}{0.0}{\doublespacing\shortstack{a\\b}}
+\T{H}{24.0}{19.0}{\doublespacing$\begin{aligned}a\\b\end{aligned}$}
+\end{document}

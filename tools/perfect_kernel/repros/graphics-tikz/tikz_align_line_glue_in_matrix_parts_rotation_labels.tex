@@ -1,0 +1,31 @@
+% witness: 2211.09760 Fig. 1 (ALIGNLINEGLUE); the other places a node's `align=` lines stand
+% oracle:  pdflatex 0 errors, 1 page; "A 16 16:" a node in a \matrix cell, "B 16 16:" rotated by 90 (height and width
+%          change places),
+%          "C 24 16:" a split node, "D 16 57:" a label on a path, "E 28 16:" a picture as a line, "F 28 21:" a \Large
+% line
+% engines: rust=0: "A 10 16", "B 16 10", "C 18 16", "D 10 57", "E 17 16", "F 23 21"; perl=0, the same heights
+%          (2026-12-22)
+% expect:  0 errors; TeX's height and width of each picture, in whole points
+% row:     errors 0
+% row:     has `<p>A 16 16: `
+% row:     has `<p>B 16 16: `
+% row:     has `<p>C 24 16: `
+% row:     has `<p>D 16 57: `
+% row:     has `<p>E 28 16: `
+% row:     has `<p>F 28 21: `
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{shapes.multipart}
+\tikzset{every node/.style={inner sep=0pt,outer sep=0pt}}
+\newbox\B
+\newcommand\R[1]{\number\numexpr#1\B/65536\relax}
+\newcommand\T[2]{\setbox\B\hbox{#2}\par#1 \R\ht\ \R\wd: \box\B}
+\begin{document}
+\T{A}{\tikz\matrix{\node[align=left]{one\\two};\\};}
+\T{B}{\tikz\node[rotate=90,align=center]{one\\two};}
+\T{C}{\tikz\node[rectangle split,rectangle split parts=2,align=left]{one\\two\nodepart{second}six};}
+\T{D}{\tikz\path (0,0) -- node[align=center,above] {one\\two} (2,0);}
+\T{E}{\tikz\node[align=left]{\tikz\node[align=left]{one\\two};\\six};}
+\T{F}{\tikz\node[align=left]{one\\{\Large Big}\\two};}
+\end{document}

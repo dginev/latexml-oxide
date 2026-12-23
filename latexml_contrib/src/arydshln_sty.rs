@@ -1,7 +1,7 @@
 //! arydshln.sty: dashed horizontal and vertical rules in `array` and `tabular`. After upstream LaTeXML PR 2889 by
 //! Christopher Smolen (arydshln.sty.ltxml), with the rules drawn dashed: each side a dashed rule borders is a
 //! `border` letter, as for a solid one, and the cell gets the class `ltx_border_<side>_dashed` (OD #1025).
-use latexml_engine::tex_tables::{alignment_to_rule, cline_columns};
+use latexml_engine::tex_tables::{alignment_to_rule, cline_columns, note_rule_width, rule_size};
 use latexml_package::{package::colortbl_sty::rule_paint, prelude::*};
 
 LoadDefinitions!({
@@ -23,13 +23,15 @@ LoadDefinitions!({
   );
   DefMacro!("\\hdashline[]", r"\noalign{\lx@adl@arc\lx@adl@hdashline}");
   DefConstructor!("\\lx@adl@hdashline", "",
-    after_digest => sub[_whatsit] {
+    after_digest => sub[whatsit] {
       if let Some(alignment) = alignment_to_rule() {
-        alignment.alignment_cell().unwrap().borrow_mut().add_dashed_line("t", Vec::new());
+        let mut alignment = alignment.alignment_cell().unwrap().borrow_mut();
+        alignment.add_dashed_line("t", Vec::new());
+        note_rule_width(whatsit, &mut alignment);
       }
     },
     properties => { Ok(stored_map!("isHorizontalRule" => true)) },
-    sizer => 0, alias => "\\hdashline");
+    sizer => sub[whatsit] { rule_size(whatsit) }, alias => "\\hdashline");
   // `\cdashline{a-b}[dash/gap]`, its columns read as `\cline`'s.
   DefMacro!(
     "\\cdashline{}[]",

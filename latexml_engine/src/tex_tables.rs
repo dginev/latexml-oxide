@@ -8,9 +8,12 @@ use std::{
   ops::Range,
 };
 
-use latexml_core::alignment::{
-  AlignmentSteps, EndedRow, MULTICOLUMN_OMITS, holds_preserved_box, is_column_rule_token,
-  read_alignment_template, template::TemplateConfig,
+use latexml_core::{
+  alignment::{
+    AlignmentSteps, EndedRow, MULTICOLUMN_OMITS, RowGlue, RowsFrame, holds_preserved_box,
+    is_column_rule_token, read_alignment_template, template::TemplateConfig,
+  },
+  common::font::{self, delimiter, vlist::InterlineSkips},
 };
 
 use crate::prelude::*;
@@ -329,7 +332,7 @@ LoadDefinitions!({
     if let Some(v) = props.get("vattach") { attr.insert("vattach".to_string(), v.to_string()); }
     insert_block(document, body, attr)?;
   },
-  sizer => "#3", reversion => "#3",
+  sizer => sub[whatsit] { paragraph_cell_size(whatsit) }, reversion => "#3",
   properties => sub[args] {
     let attachment = args[0].as_ref().map(|a| a.to_string()).unwrap_or_default();
     let width = args[1].as_ref().map(|w| w.to_attribute()).unwrap_or_default();
@@ -342,6 +345,13 @@ LoadDefinitions!({
   // `align`, an all-empty row kept). Guard `perfect_kernel_batch78a::multirow_in_a_paragraph_column_spans_its_rows`.
   after_digest => sub[whatsit] {
     whatsit.set_property("paragraph_cell_body", whatsit.get_arg(3).cloned());
+    if let Some(alignment) = lookup_alignment()
+      && let Some(alignment) = alignment.alignment_cell()
+    {
+      let (height, depth) = alignment.borrow().row_glue.strut;
+      whatsit.set_property("strut_height", Stored::Dimension(Dimension::new(height)));
+      whatsit.set_property("strut_depth", Stored::Dimension(Dimension::new(depth)));
+    }
   });
 
   DefColumnType!("*{Number}{}", sub[(n,pattern)] {
@@ -518,6 +528,7 @@ LoadDefinitions!({
         if let Some(Stored::Digested(d)) = v
           && let DigestedData::Alignment(alignment) = d.data() {
             alignment.borrow_mut().is_halign = true;
+            alignment.borrow_mut().row_glue.joins_list = true;
           }
       });
     })?;
@@ -715,14 +726,15 @@ LoadDefinitions!({
   // engine version wins post-dump. Recovers ~50 tabular-using tests.
   DefMacro!("\\hline", "\\noalign{\\@@alignment@hline}");
   DefConstructor!("\\@@alignment@hline", "",
-    after_digest => sub[_whatsit] {
+    after_digest => sub[whatsit] {
       if let Some(alignment_stored) = alignment_to_rule() {
-        alignment_stored.alignment_cell().unwrap().borrow_mut()
-          .add_line("t", Vec::new());
+        let mut alignment = alignment_stored.alignment_cell().unwrap().borrow_mut();
+        alignment.add_line("t", Vec::new());
+        note_rule_width(whatsit, &mut alignment);
       }
     },
     properties =>  { Ok(stored_map!("isHorizontalRule" => true))},
-    sizer      => 0, alias => "\\hline");
+    sizer      => sub[whatsit] { rule_size(whatsit) }, alias => "\\hline");
 
   // Perl: DefMacroI('\lx@alignment@begin@heading', undef, sub { ... in_tabular_head = 1 })
   DefMacro!("\\lx@alignment@begin@heading", {
@@ -1019,30 +1031,247 @@ pub fn array_zeroes_interline() -> bool {
 /// `\baselineskip` is zero, keeps its rows' height. `\baselineskip` (Perl's `alignmentBindings` strut) when `\strutbox` is void or a class made
 /// it something other than a box register (jlreq).
 pub fn array_strut() -> Option<Stored> {
+  let (height, depth) = strut_dimensions();
+  Some(Stored::Dimension(Dimension::new(height + depth)))
+}
+
+/// `\strutbox`'s height and depth, or .7 and .3 of `\baselineskip` ([`array_strut`]).
+pub fn strut_dimensions() -> (i64, i64) {
   let baselineskip = || {
-    lookup_register("\\baselineskip", Vec::new())
-      .ok()
-      .flatten()
-      .map(Stored::from)
+    let skip = register_sp("\\baselineskip");
+    (skip * 7 / 10, skip * 3 / 10)
   };
   if lookup_register_definition(&T_CS!("\\strutbox")).is_none() {
     return baselineskip();
   }
-  let strutbox = lookup_register("\\strutbox", Vec::new())
-    .ok()
-    .flatten()?
-    .value_of();
+  let strutbox = register_sp("\\strutbox");
   let dimension = |cs: &str| {
     lookup_register(cs, vec![ArgWrap::Number(Number(strutbox))])
       .ok()
       .flatten()
-      .map(|value| value.value_of())
-      .unwrap_or(0)
+      .map_or(0, |value| value.value_of())
   };
-  match dimension("\\ht") + dimension("\\dp") {
-    0 => baselineskip(),
-    strut => Some(Stored::Dimension(Dimension::new(strut))),
+  match (dimension("\\ht"), dimension("\\dp")) {
+    (0, 0) => baselineskip(),
+    strut => strut,
   }
+}
+
+/// The size of a paragraph cell: its first line is as high as the row's strut and its last as deep (array.sty:194-201
+/// `\everypar`, `\@finalstrut`; latex.ltx:16756).
+fn paragraph_cell_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  let Some(body) = whatsit.get_arg(3) else {
+    return Ok(Default::default());
+  };
+  let (width, height, depth, ..) = body.clone().get_size(None)?;
+  let strut = |key: &str| match whatsit.get_property(key).as_deref() {
+    Some(Stored::Dimension(size)) => size.value_of(),
+    _ => 0,
+  };
+  let mut lines = Vec::new();
+  lookup_font()
+    .unwrap_or_default()
+    .vertical_items(&body.unlist(), 0, false, &mut lines, &mut 0)?;
+  let (Some(first), Some(last)) = (lines.first(), lines.last()) else {
+    return Ok((width, height, depth));
+  };
+  let mut above = if first.is_line() {
+    (strut("strut_height") - first.height).max(0)
+  } else {
+    0
+  };
+  let mut below = if last.is_line() {
+    (strut("strut_depth") - last.depth).max(0)
+  } else {
+    0
+  };
+  if lines.len() > 1 && whatsit.get_property_string("vattach") == "middle" {
+    above = (above + below) / 2;
+    below = above;
+  }
+  Ok((
+    width,
+    Dimension::new(height.value_of() + above),
+    Dimension::new(depth.value_of() + below),
+  ))
+}
+
+/// The value of the register `cs` in sp; 0 when it is none.
+fn register_sp(cs: &str) -> i64 { lookup_register_quiet(cs).map_or(0, |value| value.value_of()) }
+
+/// The interline values in force, each raised by `jot` (`\openup`, latex.ltx:15565), or `\normalbaselines`'s.
+fn interline_skips(normal: bool, jot: i64) -> InterlineSkips {
+  let skip = |cs: &str| register_sp(cs) + jot;
+  if normal {
+    InterlineSkips {
+      baselineskip:  skip("\\normalbaselineskip"),
+      lineskip:      Some(skip("\\normallineskip")),
+      lineskiplimit: Some(skip("\\normallineskiplimit")),
+    }
+  } else {
+    InterlineSkips {
+      baselineskip:  skip("\\baselineskip"),
+      lineskip:      Some(skip("\\lineskip")),
+      lineskiplimit: Some(skip("\\lineskiplimit")),
+    }
+  }
+}
+
+/// What sets an alignment's rows in TeX, for how they stand on its vertical list ([`RowGlue`]).
+#[derive(Clone, Copy, Debug)]
+pub enum RowsSetBy {
+  /// `\halign` in the interline values in force, with no strut.
+  Halign,
+  /// LaTeX's `\@array`: rows that touch, an `\@arstrutbox` in each (latex.ltx:16567, array.sty:217).
+  Array,
+  /// amsmath's `cases`: an `\@array` under `\def\arraystretch{1.2}` (amsmath.sty:1121).
+  Cases,
+  /// `\openup\jot`, as amsmath's `aligned` and displays and plain's `\eqalign` do, with a strut in each row or none.
+  Opened { strut: bool },
+  /// `\normalbaselines`: plain's `\cases`, and the matrices in their frame.
+  Normal { frame: Option<RowsFrame> },
+  /// amsmath's `smallmatrix` (amsmath.sty:1062).
+  SmallMatrix,
+  /// amsmath's `\substack` and `subarray` (amsmath.sty:1036).
+  Subarray,
+  /// These interline values, as `\oalign`'s.
+  Skips(InterlineSkips),
+}
+
+pub fn row_glue(rows: RowsSetBy) -> RowGlue {
+  let font = lookup_font().unwrap_or_default();
+  // (the text size, in a script too: `\ex@` and the `\fontdimen`s below are the surrounding text's)
+  let style = font.get_mathstyle().map_or("text", |style| style.as_ref());
+  let k = delimiter::design_scale(font.get_size().unwrap_or_else(font::defsize), style);
+  let pt = |x: f64| Dimension::new_f64(x * k * 65536.0).value_of();
+  // `\lineskiplimit\lineskip`
+  let limited = |baselineskip: i64, lineskip: i64| InterlineSkips {
+    baselineskip,
+    lineskip: Some(lineskip),
+    lineskiplimit: Some(lineskip),
+  };
+  let mut glue = RowGlue {
+    axis: Some(font.math_axis()),
+    ..RowGlue::default()
+  };
+  match rows {
+    RowsSetBy::Halign => glue.interline = interline_skips(false, 0),
+    RowsSetBy::Array | RowsSetBy::Cases => {
+      let (height, depth) = strut_dimensions();
+      let stretch = if matches!(rows, RowsSetBy::Cases) {
+        1.2
+      } else {
+        // (none in plain AmSTeX, whose `\matrix` rows are as far apart)
+        let arraystretch = T_CS!("\\arraystretch");
+        let factor = if is_defined_token(&arraystretch) {
+          do_expand(arraystretch)
+            .map(|factor| factor.to_string())
+            .unwrap_or_default()
+        } else {
+          String::new()
+        };
+        factor.trim().parse::<f64>().unwrap_or(1.0)
+      };
+      let stretched = |x: i64| (x as f64 * stretch) as i64;
+      glue.strut = (
+        stretched(height + register_sp("\\extrarowheight")),
+        stretched(depth),
+      );
+      glue.skip_deepens_strut = true;
+    },
+    RowsSetBy::Opened { strut } => {
+      let jot = lookup_dimension_cs("\\jot", true).map_or(0, |jot| jot.value_of());
+      glue.interline = interline_skips(false, jot);
+      if strut {
+        glue.strut = strut_dimensions();
+      }
+    },
+    RowsSetBy::Normal { frame } => {
+      glue.interline = interline_skips(true, 0);
+      glue.frame = frame;
+    },
+    // (its `\ex@` is 1pt at 10pt)
+    RowsSetBy::SmallMatrix => glue.interline = limited(pt(6.0), pt(1.5)),
+    RowsSetBy::Subarray => {
+      glue.interline = limited(
+        delimiter::mathsy(10, 1, k) + delimiter::mathsy(12, 1, k),
+        3 * delimiter::amsmath_script_rule(k),
+      );
+    },
+    RowsSetBy::Skips(interline) => glue.interline = interline,
+  }
+  glue
+}
+
+/// Sets the current alignment's [`RowGlue`], for a binding whose macro sets its rows otherwise than its bindings say.
+pub fn set_row_glue(rows: RowsSetBy) {
+  let glue = row_glue(rows);
+  if let Some(alignment) = lookup_alignment()
+    && let Some(alignment) = alignment.alignment_cell()
+  {
+    alignment.borrow_mut().row_glue = glue;
+  }
+}
+
+/// The state value holding the thickness of the next `\hline`'s rule, for a macro that draws through it (booktabs,
+/// `\Xhline`); without one it is `\arrayrulewidth` thick.
+const RULE_WIDTH: &str = "lx@alignment@rule@width";
+
+/// The state value set where `\hline\hline` leaves a whole `\doublerulesep` between its rules (array.sty:458).
+pub const HLINES_KEEP_RULE: &str = "lx@hlines@keep@rule";
+
+/// The state value holding whether a binding's `\shortstack` stands for a `tabular` (diagbox's heads).
+pub const STACKED_AS_TABULAR: &str = "lx@shortstack@tabular";
+
+pub fn set_next_rule_width(width: Dimension) {
+  assign_value(RULE_WIDTH, Stored::Dimension(width), Some(Scope::Global));
+}
+
+/// Whether the current alignment has no row open: where a macro may [`add_row_skip`] or [`set_next_rule_width`].
+pub fn between_rows() -> bool {
+  lookup_alignment().is_some_and(|alignment| {
+    alignment
+      .alignment_cell()
+      .and_then(|cell| cell.try_borrow().ok())
+      .is_some_and(|alignment| !alignment.is_in_row() && !alignment.is_in_column())
+  })
+}
+
+/// A `\vskip` between the current alignment's rows, for a macro whose binding leaves it out of the output.
+pub fn add_row_skip(skip: Dimension) {
+  if let Some(alignment) = lookup_alignment()
+    && let Some(alignment) = alignment.alignment_cell()
+  {
+    alignment.borrow_mut().add_row_skip(skip);
+  }
+}
+
+/// Notes the thickness of a rule constructor `\hline` stands for on its whatsit, for [`rule_size`], and marks its
+/// row in `alignment` ([`Alignment::note_hline`]).
+pub fn note_rule_width(whatsit: &mut Whatsit, alignment: &mut Alignment) {
+  let width = register_sp("\\arrayrulewidth");
+  let width = if let Some(Stored::Dimension(width)) = lookup_value(RULE_WIDTH) {
+    assign_value(RULE_WIDTH, Stored::None, Some(Scope::Global));
+    width
+  } else {
+    // latex.ltx:16732-16733; array.sty:458 leaves the second `\vskip` out
+    let between = if lookup_bool(HLINES_KEEP_RULE) {
+      0
+    } else {
+      width
+    };
+    alignment.note_hline(Dimension::new(register_sp("\\doublerulesep") - between));
+    Dimension::new(width)
+  };
+  whatsit.set_property("rule_width", Stored::Dimension(width));
+}
+
+pub fn rule_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  let width = match whatsit.get_property("rule_width").as_deref() {
+    Some(Stored::Dimension(width)) => *width,
+    _ => Dimension::default(),
+  };
+  Ok((Dimension::default(), width, Dimension::default()))
 }
 
 /// A new alignment's rows run no row hook of an enclosing one: an `\halign`, `{array}` or `tikzcd` in an `{eqnarray}`
@@ -1066,7 +1295,7 @@ pub fn clear_alignment_row_hooks() {
 pub fn alignment_bindings(
   template: Template,
   mode: String,
-  mut properties: SymHashMap<Stored>,
+  properties: SymHashMap<Stored>,
   xml_attributes: HashMap<String, String>,
 ) {
   let mode = if mode.is_empty() {
@@ -1084,13 +1313,14 @@ pub fn alignment_bindings(
   } else {
     ("ltx:tabular", "ltx:tr", "ltx:td")
   };
-  // Perl alignmentBindings L254: $properties{strut} = LookupRegister('\baselineskip');
-  if !properties.contains_key("strut")
-    && let Ok(Some(bs)) = lookup_register("\\baselineskip", Vec::new())
-  {
-    properties.insert("strut", bs.into());
-  }
-  let alignment = Alignment::new(AlignmentConfig {
+  // Perl alignmentBindings L254: $properties{strut} = LookupRegister('\baselineskip'), a height for every row; TeX's
+  // `\halign` has none (KNOWN_PERL_ERRORS #1578), and a caller's `strut` says its rows are `\@array`'s.
+  let rows = if properties.contains_key("strut") {
+    RowsSetBy::Array
+  } else {
+    RowsSetBy::Halign
+  };
+  let mut alignment = Alignment::new(AlignmentConfig {
     template: Some(template),
     open_container: Rc::new(|document, props| {
       document
@@ -1114,6 +1344,7 @@ pub fn alignment_bindings(
     properties,
     xml_attributes,
   });
+  alignment.row_glue = row_glue(rows);
   assign_alignment(alignment, None);
   clear_alignment_row_hooks();
   // Debug("Halign $alignment: New " . $template->show) if $LaTeXML::DEBUG{halign};
@@ -1478,8 +1709,10 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
             .insert(MULTICOLUMN_OMITS, Stored::Int(multicolumn_omits - 1));
           alignment.borrow_mut().omit_next_column();
         } else if omit_cell_is_text(&alignment.borrow()) {
+          alignment.borrow_mut().omit_row_strut();
           alignment.borrow_mut().omit_next_column_as_text();
         } else {
+          alignment.borrow_mut().omit_row_strut();
           alignment.borrow_mut().omit_next_column();
         }
       } else if token.defined_as(&T_CS!("\\noalign")) {

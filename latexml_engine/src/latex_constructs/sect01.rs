@@ -981,7 +981,14 @@ pub(crate) fn load() -> Result<()> {
     }
   },
     reversion => Tokens!(T_CS!("\\\\"), T_CR!()),
-    properties => { stored_map!("isBreak" => true) },
+    properties => sub[args] {
+      let mut properties = stored_map!("isBreak" => true);
+      if let Some(DigestedData::RegisterValue(skip)) = args[1].as_ref().map(Digested::data) {
+        let skip = Dimension::new(skip.clone().value_of());
+        properties.insert(font::BREAK_SKIP, Stored::Dimension(skip));
+      }
+      Ok(properties)
+    },
   );
   Let!("\\\\", "\\lx@newline");
 

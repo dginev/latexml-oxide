@@ -44,8 +44,6 @@ pub struct Cell {
   pub border_right:        Option<usize>,
   pub border_top:          Option<usize>,
   pub border_bottom:       Option<usize>,
-  pub top_padding:         Option<usize>,
-  pub bottom_padding:      Option<usize>,
   pub right_padding:       Option<usize>,
   pub left_padding:        Option<usize>,
   pub vattach:             Option<String>,

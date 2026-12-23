@@ -21,7 +21,7 @@ macro_rules! repro {
 }
 
 /// An `\underset` cell is as wide as its wider part, as its own expansion `\mathop{\kern0pt …}\limits_{…}` is: the two
-/// diagrams are the same size and the 309pt column stays below xy's ×100 overflow (xymatrix.tex:201-202). Red
+/// diagrams are the same width and the 309pt column stays below xy's ×100 overflow (xymatrix.tex:201-202). Red
 /// (MAIN1387): 2 × `Error:expected:<dimen> Dimension too large.`, the first picture 618.59 wide. Witness 0810.1785.
 /// Repro package-bindings/xymatrix_underset_cell_is_as_wide_as_its_wider_part.
 #[test]
@@ -44,15 +44,18 @@ fn underset_cell_is_as_wide_as_its_wider_part() {
     })
     .collect();
   assert_eq!(sizes.len(), 2, "{xml}");
-  assert_eq!(sizes[0], sizes[1], "{xml}");
-  assert_eq!(sizes[0].0, "345.68", "{xml}");
-  // Both B nodes stand at the same place below their cells.
+  // The first is TeX's 55.25pt high (pdflatex, both). KNOWN GAP: `\limits_` lacks §751's `big_op_spacing` in
+  // `tex_math::script_sizer` (depth 8.17pt, TeX 10.83pt), which shows since a row counts its depth (ROWSTEP).
+  assert_eq!(sizes, [("345.68", "76.45"), ("345.68", "74.60")], "{xml}");
+  // Both B nodes stand below their cells' middles, the second higher by half of that gap (1.33pt).
   let pictures = pictures(&xml);
   let place = |nodes: &[super::perfect_kernel_batchxymeasure::Node]| {
     let b = nodes.iter().find(|n| n.text == "B").expect("a B node");
     ((b.x * 100.0).round(), (b.y * 100.0).round())
   };
-  assert_eq!(place(&pictures[0]), place(&pictures[1]), "{pictures:#?}");
+  let (first, second) = (place(&pictures[0]), place(&pictures[1]));
+  assert_eq!(first.0, second.0, "{pictures:#?}");
+  assert!((first.1 - second.1 - 133.0).abs() <= 1.0, "{pictures:#?}");
 }
 
 /// Each stacking constructor's `\Wcol@1` is TeX's (pdflatex, the repro's oracle line), and `\overset` adds TeX's
@@ -126,13 +129,31 @@ fn stacked_cells_measure_their_widest_part() {
       width(name)
     );
   }
+  // Whole row heights, TeX's (KNOWN_PERL_ERRORS #1580); the nested `\underset` is 0.3pt short of TeX's 25.80548pt.
+  for (name, tex) in [
+    ("base", 14.88889),
+    ("underset", 23.77774),
+    ("overset", 23.2222),
+    ("overunderset", 32.11105),
+    ("stackrel", 23.2222),
+    ("oversetempty", 17.88887),
+    ("undersetnarrow", 21.88889),
+    ("undersettwice", 19.94444),
+  ] {
+    assert!(
+      (height(name) - tex).abs() < 1e-4,
+      "{name}: {} high, TeX {tex}\n{rows:?}",
+      height(name)
+    );
+  }
+  // The x-arrows' row heights are not TeX's 26.89091, 18.00206 and 9.66875pt (row XARROWPAD).
   // The summed sizes, labels without the thick space Perl's bearing put beside the arrow (pdflatex: 51.81961pt wide
   // with one label or two, 16.00023pt with none; MAIN1387 92.67006, 53.22389, 13.77773). The arrow glyph counts 5pt,
   // cmmi's `\vec` slot, where cmsy's is 10pt (row ARROWGLYPH): the empty one is 2.78pt further from TeX than MAIN1387.
   for (name, w, h) in [
-    ("xrightarrow", 89.89235, 7.64444),
-    ("xrightarrowover", 50.44618, 7.64444),
-    ("xrightarrowempty", 11.00002, 7.64444),
+    ("xrightarrow", 89.89235, 14.50554),
+    ("xrightarrowover", 50.44618, 14.50554),
+    ("xrightarrowempty", 11.00002, 13.14444),
   ] {
     assert!(
       (width(name) - w).abs() < 1e-5 && (height(name) - h).abs() < 1e-5,

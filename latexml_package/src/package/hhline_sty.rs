@@ -128,6 +128,13 @@ LoadDefinitions!({
     for meaning in ignored {
       Warn!("unexpected", "\\hhline", s!("Package hhline Warning: {meaning} ignored in \\hhline argument"));
     }
+    // The row's height: a rule's, or two `\doublerulesep` apart (hhline.sty:54-60 `\HH@box`).
+    if engine::tex_tables::between_rows() {
+      let sp = |cs: &str| lookup_register_quiet(cs).map_or(0, |value| value.value_of());
+      let rule = sp("\\arrayrulewidth");
+      let height = if doubled.is_empty() { rule } else { 2 * rule + sp("\\doublerulesep") };
+      engine::tex_tables::add_row_skip(Dimension::new(height));
+    }
     // One `\cline{a-b}` per run of adjacent columns, so the rule reverts as LaTeX writes it (a formula's `tex`).
     let mut code = String::new();
     for columns in [&ruled, &doubled] {

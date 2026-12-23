@@ -279,7 +279,7 @@ fn tikz_alignment_bindings(
   let mut properties = SymHashMap::default();
   properties.insert("preserve_structure", Stored::Bool(true));
 
-  let alignment = Alignment::new(AlignmentConfig {
+  let mut alignment = Alignment::new(AlignmentConfig {
     template: Some(template),
     // Perl L952-975: openTikzAlignment — creates container <svg:g> with Y-flip transform
     open_container: Rc::new(|document, props| {
@@ -394,6 +394,9 @@ fn tikz_alignment_bindings(
     xml_attributes,
   });
 
+  // (pgf's own matrices run under `\offinterlineskip`, pgfmodulematrix.code.tex:181; an `align=` node's lines do not)
+  alignment.row_glue = engine::tex_tables::row_glue(engine::tex_tables::RowsSetBy::Halign);
+  alignment.row_glue.joins_list = true;
   assign_alignment(alignment, None);
   engine::tex_tables::clear_alignment_row_hooks();
   let_i(

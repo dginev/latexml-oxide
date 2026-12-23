@@ -1,0 +1,41 @@
+% The row step under the options papers use, with empty rows in the middle and at the end, scripts, a circled entry, a
+% `smallmatrix` entry under `@!R`, and `\xymatrixrowsep`: each row counts height plus
+% depth (xymatrix.tex:244), an empty one its margins, 6pt.
+% shape of: 1311.7629 (`@-7pt`), hep-th0703182 (`@=2mm`), 1409.3605 (`@R=1.8pc`), 1512.06751 (`\xymatrixrowsep`),
+%           1612.05374 (`@!R=5pt` with `smallmatrix`), 1205.3463 (`&0\ar[d]&`)
+% witness: 2103.15453
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 7.33+65.17, B 7.33+59.17, C 7.33+42.55, D
+%          7.33+104.5, E 7.33+84.81, F 7.33+83.17, G 8.26+63.5, H 7.33+67.17, I 0+7.11
+% engines: rust MAIN1473: 0 errors, A 7.33+54.17, B 7.33+48.17, C 7.33+31.55, D 7.33+89.87, E 7.33+70.13, F 7.33+71.25,
+%          G 11.26+63.5, H 7.33+56.17, I 0+1.78
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1580)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+\documentclass{article}
+\usepackage[all]{xy}
+\usepackage{amsmath}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{7.33}{65.17}{\xymatrix@-7pt{A\\B\\C}}
+\T{B}{7.33}{59.17}{\xymatrix@R-10pt{A\\B\\C}}
+\T{C}{7.33}{42.55}{\xymatrix@=2mm{A&B\\C&D\\E&F}}
+\T{D}{7.33}{104.5}{\xymatrix{&A\\ & \\B&\\&}}
+\T{E}{7.33}{84.81}{\xymatrix{A_{p_q}\\\mathbf{Q}^{X^Y}\\x}}
+\T{F}{7.33}{83.17}{\xymatrix@R+2pt{A\\*+[o][F-]{B}\\C}}
+\T{G}{8.26}{63.5}{\xymatrix@!C=5pt@!R=5pt{{\begin{smallmatrix}1\\2\end{smallmatrix}}\\{\begin{smallmatrix}3\end{smallmatrix}}\\B}}
+\T{H}{7.33}{67.17}{\xymatrixrowsep{1.5pc}\xymatrix{A\\B\\C}}
+\T{I}{0.0}{7.11}{\xymatrix@M=0pt@R=0pt{.\\.\\.\\.}}
+\end{document}

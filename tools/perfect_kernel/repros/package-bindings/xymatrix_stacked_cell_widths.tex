@@ -12,7 +12,8 @@
 %          7.44444pt, the x-arrows 7.64444pt, nested 5.3611pt; perl = sums too
 %          (derived from twice its column half-widths: its x-arrows 2.78pt narrower: 89.89233pt, 50.44616pt, 11.0pt)
 % expect:  0 errors, 0 warnings; TeX's widths for the stacked constructors, the x-arrows MAIN1387's sizes; overset's
-%          Hrow@1 8.33331pt above base's (our \Hrow omits the depth: row XYROWHEIGHT)
+%          Hrow@1 8.33331pt above base's; since ROWSTEP every Hrow@1 is TeX's (KNOWN_PERL_ERRORS #1580) but
+%          undersetnested's, 0.3pt short, and the x-arrows' (14.51, 14.51, 13.14pt; TeX 26.89, 18.00, 9.67: row XARROWPAD)
 % status:  GREEN (XYSTACKSIZER; guard perfect_kernel_batchxystacksizer::stacked_cells_measure_their_widest_part)
 \documentclass{article}
 \usepackage{amsmath}

@@ -73,6 +73,21 @@ pub fn mathex(n: usize, size: MathSize, k: f64) -> i64 {
     .unwrap_or(0)
 }
 
+/// amsmath's `\fontdimen8\scriptfont3`: under its `cmex10=7` default (amsmath.sty:109-114) family 3 is cmex7, 8, 9 or
+/// 10 by the script size, where the kernel keeps cmex10 ([`mathex`]).
+pub fn amsmath_script_rule(k: f64) -> i64 {
+  let at = design_pt(1) * k;
+  let design = (at.floor() as usize).clamp(7, 10);
+  tfm_for(&format!("cmex{design}"))
+    .and_then(|tfm| {
+      tfm
+        .parameters_at((at * 65536.0).round() as i64)
+        .get(7)
+        .copied()
+    })
+    .unwrap_or_else(|| mathex(8, 1, k))
+}
+
 /// Width (with the italic correction, tex.web §752), height and depth of character `c` of family `fam` at math size
 /// `size`.
 pub fn math_char_dims(fam: u32, c: u32, size: MathSize, k: f64) -> Option<(i64, i64, i64)> {

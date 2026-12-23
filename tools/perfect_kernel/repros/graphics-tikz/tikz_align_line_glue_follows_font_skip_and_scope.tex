@@ -1,0 +1,33 @@
+% witness: 2211.09760 Fig. 1, 2604.15727, 2609.20353, 2605.25310 (ALIGNLINEGLUE; `font=\footnotesize`, `\\[…]` lines)
+% oracle:  pdflatex 0 errors, 1 page; heights 22.44 (A, \baselineskip 9.5pt), 21.31 (B), 13.31 (C), 24.20 (D), 41.92 (E,
+%          \lineskip
+%          under \lineskiplimit), 36.46 (F, \lineskip twice), 16.31 (G: a \baselineskip set in a line's own box is
+% gone), 22.31pt (H)
+% engines: rust=0, 14 15 10 15 41 34 10 10; perl=0, the same but E 27 (2026-12-22; C: a negative `\\[…]` moves nothing)
+% expect:  0 errors; TeX's height of each node, in whole points
+% row:     errors 0
+% row:     has `<p>A 22: `
+% row:     has `<p>B 21: `
+% row:     has `<p>C 13: `
+% row:     has `<p>D 24: `
+% row:     has `<p>E 42: `
+% row:     has `<p>F 36: `
+% row:     has `<p>G 16: `
+% row:     has `<p>H 22: `
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+\documentclass{article}
+\usepackage{tikz}
+\newbox\B
+\newcommand\T[3]{\setbox\B\hbox{\begin{tikzpicture}\node[inner sep=0pt,align=left,#2]{#3};\end{tikzpicture}}%
+  \par#1 \number\numexpr\ht\B/65536\relax: \box\B}
+\begin{document}
+\T{A}{font=\footnotesize}{one\\two\\six}
+\T{B}{}{one\\[5pt]two}
+\T{C}{}{one\\[-3pt]two}
+\T{D}{node font=\Large}{one\\two}
+\T{E}{}{$\displaystyle\frac{A}{B}$\\$\displaystyle\frac{A}{B}$}
+\T{F}{}{one\\\begin{tabular}{c}x\\y\end{tabular}\\two}
+\T{G}{}{\baselineskip=20pt one\\two}
+\linespread{1.5}\selectfont
+\T{H}{}{one\\two}
+\end{document}

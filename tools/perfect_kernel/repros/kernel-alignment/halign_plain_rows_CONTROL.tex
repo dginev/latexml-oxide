@@ -1,0 +1,33 @@
+% control of halign_rows_stack_as_lines: `\halign` shapes whose rows stand right today, `\cases` with them.
+% witness: the rows of ROWSTEP (ALIGNLINEGLUE, 2211.09760); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 28.31+0, B 4.31+24, C 24.31+0, D 11.25+0, E
+%          23.31+0, F 19.31+0, G 28.31+0, H 24.2+0, I 11.97+6.97
+% engines: rust MAIN1455: 0 errors, every size as TeX
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN on MAIN1497 and with ROWSTEP; a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+\documentclass{article}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{28.31}{0}{\vbox{\halign{#\cr a\cr b\cr c\cr}}}
+\T{B}{4.31}{24}{\vtop{\halign{#\cr a\cr b\cr c\cr}}}
+\T{C}{24.31}{0}{\vbox{\baselineskip=20pt \halign{#\cr a\cr b\cr}}}
+\T{D}{11.25}{0}{\vbox{\offinterlineskip\halign{#\cr a\cr b\cr}}}
+\T{E}{23.31}{0}{\vbox{\halign{#\cr a\cr\noalign{\vskip 7pt}b\cr}}}
+\T{F}{19.31}{0}{\vbox{\openup 3pt\halign{#\cr a\cr b\cr}}}
+\T{G}{28.31}{0}{\vbox{\halign{#\cr a\cr\noalign{\hbox{x}}b\cr}}}
+\T{H}{24.2}{0}{\vbox{\Large\halign{#\cr a\cr b\cr}}}
+\T{I}{11.97}{6.97}{$\cases{a&b\cr c&d\cr}$}
+\end{document}

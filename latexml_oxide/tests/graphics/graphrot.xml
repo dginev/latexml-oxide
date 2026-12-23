@@ -75,7 +75,7 @@
         <tag role="refnum">2</tag>
         <tag role="typerefnum">Table 2</tag>
       </tags>
-      <inline-block depth="21.7pt" height="25.4pt" width="292.7pt" xscale="1.5" xtranslate="48.8pt" yscale="0.75" ytranslate="7.9pt">
+      <inline-block depth="20.9pt" height="24.7pt" width="292.7pt" xscale="1.5" xtranslate="48.8pt" yscale="0.75" ytranslate="7.6pt">
         <tabular class="ltx_guessed_headers" vattach="middle">
           <tbody>
             <tr>
@@ -122,7 +122,7 @@
         <tag role="refnum">3</tag>
         <tag role="typerefnum">Table 3</tag>
       </tags>
-      <inline-block depth="28.9pt" height="33.9pt" width="195.1pt" xscale="-1" yscale="1">
+      <inline-block depth="27.9pt" height="32.9pt" width="195.1pt" xscale="-1" yscale="1">
         <tabular class="ltx_guessed_headers" vattach="middle">
           <tbody>
             <tr>
@@ -169,7 +169,7 @@
         <tag role="refnum">4</tag>
         <tag role="typerefnum">Table 4</tag>
       </tags>
-      <inline-block angle="45" depth="20.4pt" height="161.9pt" innerdepth="28.9pt" innerheight="33.9pt" innerwidth="195.1pt" width="182.4pt" xtranslate="-6.4pt" ytranslate="-59.8pt">
+      <inline-block angle="45" depth="19.7pt" height="161.2pt" innerdepth="27.9pt" innerheight="32.9pt" innerwidth="195.1pt" width="181.0pt" xtranslate="-7.1pt" ytranslate="-60.1pt">
         <tabular class="ltx_guessed_headers" vattach="middle">
           <tbody>
             <tr>
@@ -395,7 +395,7 @@ the whales Save the whale Save the <ref class="ltx_href" href="http://dlmf.nist.
         </tabular>
       </quote>
     </para>
-    <table angle="90" depth="0.0pt" height="585.8pt" inlist="lot" innerdepth="127.4pt" innerheight="98.6pt" innerwidth="585.8pt" labels="LABEL:rotfloat2" width="226.0pt" xtranslate="-179.9pt" ytranslate="-179.9pt" xml:id="S2.T5">
+    <table angle="90" depth="0.0pt" height="585.8pt" inlist="lot" innerdepth="128.0pt" innerheight="99.1pt" innerwidth="585.8pt" labels="LABEL:rotfloat2" width="227.1pt" xtranslate="-179.4pt" ytranslate="-179.4pt" xml:id="S2.T5">
       <tags>
         <tag>Table 5</tag>
         <tag role="autoref">Table 5</tag>

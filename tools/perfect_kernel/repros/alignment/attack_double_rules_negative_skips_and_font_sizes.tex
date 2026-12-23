@@ -1,0 +1,32 @@
+% Rows as papers space them: a double rule (2pt between, latex.ltx `\@xhline`), an empty row pulled back by `\\[-6pt]`
+% after a rule, `\arraystretch` under 1 (the letters then stand out of the
+% strut), `\noalign{\smallskip}`, and tables in `\scriptsize` and `\Large`, whose centre is the axis of their own size.
+% shape of: 1410.3198 (`\hline\\[-6pt]`, `\\[3.5pt]`), 2302.14162 (`\hline\hline\\[-0.5ex]`), 0912.2043, astro-ph0007442
+%           (`\noalign{\smallskip}`), 1907.13126 (`\arraystretch` 0.9), 1408.5865 (`\hrule height 1.3pt`)
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 17.5+12.5, B 13.65+8.65, C 15.15+10.15, D
+%          25.85+20.85, E 13.75+10.25, F 21.6+14.4
+% engines: rust MAIN1473: 0 errors, A 15.1+10.1, B 8.9+3.9, C 20.5+15.5, D 24.55+19.55, E 14.5+9.5, F 20.5+15.5
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+\documentclass{article}
+\usepackage{array}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{17.5}{12.5}{\begin{tabular}{c}\hline\hline a\\\hline\hline b\\\hline\end{tabular}}
+\T{B}{13.65}{8.65}{\begin{tabular}{c}\hline\\[-6pt]a\\[3.5pt]\hline\end{tabular}}
+\T{C}{15.15}{10.15}{\renewcommand\arraystretch{0.6}\begin{tabular}{c}a\\b\\Ag\end{tabular}}
+\T{D}{25.85}{20.85}{\begin{tabular}{c}\noalign{\smallskip}a\\\noalign{\hrule height1.3pt}b\\\noalign{\smallskip}\hline\noalign{\smallskip}c\end{tabular}}
+\T{E}{13.75}{10.25}{\scriptsize\begin{tabular}{c}a\\b\\c\end{tabular}}
+\T{F}{21.6}{14.4}{\Large\begin{tabular}{c}a\\b\end{tabular}}
+\end{document}

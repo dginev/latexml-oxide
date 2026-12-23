@@ -69,6 +69,65 @@ fn math_alphabet_font(alphabet: &[Token]) -> Result<Option<FontDirective>> {
   Ok(None)
 }
 
+/// The size of a `\shortstack` (latex.ltx:16818): a `\vbox` of its rows, `\\`'s skips between them.
+fn shortstack_size(whatsit: &Whatsit) -> Result<(Dimension, Dimension, Dimension)> {
+  use latexml_core::common::font::vlist::{self, InterlineSkips, VListItem};
+  let pt = |points: i64| points * 65536;
+  let noted = |key: &str| match whatsit.get_property(key).as_deref() {
+    Some(Stored::Dimension(size)) => Some(size.value_of()),
+    _ => None,
+  };
+  let strut = noted("strut_height").zip(noted("strut_depth"));
+  let skips = match strut {
+    Some(_) => InterlineSkips {
+      baselineskip:  0,
+      lineskip:      Some(0),
+      lineskiplimit: Some(0),
+    },
+    None => InterlineSkips {
+      baselineskip:  pt(-1),
+      lineskip:      Some(pt(3)),
+      lineskiplimit: noted("lineskiplimit"),
+    },
+  };
+  let strut = strut.unwrap_or_default();
+  let boxes = whatsit.get_arg(2).map(Digested::unlist).unwrap_or_default();
+  let font = whatsit.get_font()?.unwrap_or_default();
+  let mut list: Vec<VListItem> = Vec::new();
+  let mut width = 0;
+  for row in boxes.split_inclusive(|bx| bx.get_property_bool("isBreak")) {
+    let (cr, row) = match row.split_last() {
+      Some((last, row)) if last.get_property_bool("isBreak") => (Some(last), row),
+      _ => (None, row),
+    };
+    let row = row.to_vec();
+    if cr.is_none() && row.iter().all(|bx| bx.has_property("isSpace")) {
+      break; // (`\crcr` after a `\\` makes no row)
+    }
+    let (w, h, d) = font.compute_boxes_size(&row, SymHashMap::default())?;
+    width = width.max(w.value_of());
+    list.push(VListItem::line_with(
+      skips,
+      w.value_of(),
+      h.value_of().max(strut.0),
+      d.value_of().max(strut.1),
+    ));
+    if let Some(Stored::Dimension(skip)) = cr
+      .and_then(|cr| cr.get_property(font::BREAK_SKIP))
+      .as_deref()
+    {
+      list.push(VListItem::skip(skip.value_of()));
+    }
+  }
+  let (_, total) = vlist::stack(&list, || 0, 0);
+  let (height, depth) = vlist::attach("bottom", 0, &list, total);
+  Ok((
+    Dimension::new(width),
+    Dimension::new(height),
+    Dimension::new(depth),
+  ))
+}
+
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
   // C.14-C.15 Pictures, Fonts, Symbols
@@ -76,17 +135,37 @@ pub(crate) fn load() -> Result<()> {
 
   // Not sure that ltx:p is the best to use here, but ... (see also \vbox, \vtop)
   // This should be fairly compact vertically.
-  DefConstructor!("\\@shortstack@cr",
+  // latex.ltx:16823-16826 `\@stackcr`: `\\*` and `\\[<dim>]`, whose skip is a `\vskip` between the rows (Perl typesets
+  // both, KNOWN_PERL_ERRORS #1579).
+  DefConstructor!("\\@shortstack@cr OptionalMatch:* [Dimension]",
     "</ltx:p><ltx:p>",
-    properties   => { stored_map!("isBreak" => true) },
-    reversion    => Tokens!(T_CS!("\\\\"), T_CR!()),
+    properties   => sub[args] {
+      let mut properties = stored_map!("isBreak" => true);
+      if let Some(DigestedData::RegisterValue(skip)) = args[1].as_ref().map(Digested::data) {
+        properties.insert(font::BREAK_SKIP, Stored::Dimension(Dimension::new(skip.clone().value_of())));
+      }
+      Ok(properties)
+    },
+    reversion    => sub[_whatsit, args] {
+      let mut reversion = vec![T_CS!("\\\\")];
+      if args[0].is_some() {
+        reversion.push(T_OTHER!("*"));
+      }
+      if let Some(skip) = &args[1] {
+        reversion.push(T_OTHER!("["));
+        reversion.extend(skip.revert()?.unlist());
+        reversion.push(T_OTHER!("]"));
+      }
+      reversion.push(T_CR!());
+      Ok(Tokens::new(reversion))
+    },
     before_digest => { egroup()?; },
     after_digest  => { bgroup(); });
 
   DefConstructor!("\\shortstack OptionalPosition {}  OptionalMatch:* [Dimension]",
   "<ltx:inline-block align='#align'><ltx:p>#2</ltx:p></ltx:inline-block>",
   bounded      => true,
-  sizer        => "#2",
+  sizer        => sub[whatsit] { shortstack_size(whatsit) },
   before_digest => {
     // Rebind \\ and \lx@newline to shortstack line break.
     // Matches Perl: only \\ is rebound (Perl does NOT rebind \lx@hidden@cr).
@@ -110,7 +189,16 @@ pub(crate) fn load() -> Result<()> {
         "l" => "left", "r" => "right", _ => ""
       }
     }).unwrap_or("");
-    Ok(stored_map!("align" => align, "vattach" => "bottom"))
+    // (the registers `before_digest` set are gone where the stack is measured)
+    let limit = lookup_register_quiet("\\lineskiplimit").map_or(0, |limit| limit.value_of());
+    let mut properties = stored_map!("align" => align, "vattach" => "bottom",
+      "lineskiplimit" => Stored::Dimension(Dimension::new(limit)));
+    if lookup_bool(crate::tex_tables::STACKED_AS_TABULAR) {
+      let (height, depth) = crate::tex_tables::strut_dimensions();
+      properties.insert("strut_height", Stored::Dimension(Dimension::new(height)));
+      properties.insert("strut_depth", Stored::Dimension(Dimension::new(depth)));
+    }
+    Ok(properties)
   },
   mode => "restricted_horizontal");
 

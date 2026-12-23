@@ -1,0 +1,19 @@
+% witness: 2103.15453
+% oracle:  pdflatex 0 errors
+% engines: rust 0 errors
+% requires: xy.sty
+% row:     errors 0
+% row:     has `<p>After.</p>`
+% status:  GREEN on MAIN1497 and with ROWSTEP; a control
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+Before.
+\[
+\xymatrix@R=10pt{
+\rule[-3pt]{10pt}{10pt}\\
+\rule[-3pt]{10pt}{10pt} \ar@/^/[u]
+}
+\]
+After.
+\end{document}

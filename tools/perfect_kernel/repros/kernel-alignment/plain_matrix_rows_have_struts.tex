@@ -1,0 +1,33 @@
+% The kernel's `\matrix` adds `\mathstrut` rows and `\normalbaselines` (latex.ltx:15634-15636), so its first and last
+% rows are never smaller than a parenthesis;
+% `\pmatrix` has its parentheses, `\bordermatrix` its border row. `\normalbaselines` takes `\linespread` but no outer
+% `\baselineskip`.
+% witness: the rows of ROWSTEP (ALIGNLINEGLUE, 2211.09760); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 13.5+8.5, B 20.5+15.5, C 19.48+14.48, D
+%          22.5+3.5, E 16.5+11.5, F 13.5+8.5, G 10.75+6.75
+% engines: rust MAIN1455: 0 errors, A 10.65+5.65, B 16.65+11.65, C 22.68+17.68, D 11.72+6.72, E 13.65+8.65, F
+%          10.65+5.65, G 8.97+3.97; Perl wrong on the same lines, by similar sizes
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+\documentclass{article}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{13.5}{8.5}{$\matrix{a\cr b\cr}$}
+\T{B}{20.5}{15.5}{$\pmatrix{a\cr b\cr c\cr}$}
+\T{C}{19.48}{14.48}{$\matrix{a\cr\noalign{\vskip 6pt}\displaystyle{A\over B}\cr}$}
+\T{D}{22.5}{3.5}{$\bordermatrix{&1\cr 1&a\cr}$}
+\T{E}{16.5}{11.5}{\linespread{1.5}\selectfont$\matrix{a\cr b\cr}$}
+\T{F}{13.5}{8.5}{\baselineskip=30pt $\matrix{a\cr b\cr}$}
+\T{G}{10.75}{6.75}{\footnotesize$\matrix{a\cr b\cr}$}
+\end{document}

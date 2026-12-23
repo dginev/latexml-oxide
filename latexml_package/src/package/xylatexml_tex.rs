@@ -510,10 +510,11 @@ LoadDefinitions!({
   // Perl L721, which reads the curves' line here: `\lx@xy@buildcircle@` reads the circle's own (`circle_lines`)
   ::latexml_core::stomach::raw_tex(r"\def\buildcircle@{\lx@xy@buildcircle@}")?;
 
-  // Perl L1057-1058: Matrix extension
+  // Perl L1057-1058: Matrix extension. Perl hooks `\prentry@@norm`, which an entry `*[o]{A}` does not run
+  // (xymatrix.tex:137): a matrix of such entries alone was measured as the one before it (KNOWN_PERL_ERRORS #1580).
   ::latexml_core::stomach::raw_tex(concat!(
-    r"\let\lx@xy@prentry@@norm@save\prentry@@norm",
-    r"\def\prentry@@norm{\lx@xy@prentry@@norm@save\lx@xy@notealignment}",
+    r"\let\lx@xy@prentry@@x@save\prentry@@x",
+    r"\def\prentry@@x{\lx@xy@notealignment\lx@xy@prentry@@x@save}",
   ))?;
 
 
@@ -1461,7 +1462,7 @@ LoadDefinitions!({
   });
 
   // \xymatrix@measureit — matrix dimension measurement (Perl L1068-1090)
-  // Feeds the saved alignment's row heights and column widths through xymatrix.tex's size
+  // Feeds the saved alignment's row sizes and column widths through xymatrix.tex's size
   // program (:240-254), whose hooks the @! options rebind (:399-414); 0711.3845 (@!0).
   DefPrimitive!("\\xymatrix@measureit", {
     let alignment_d = lookup_value("xymatrix_alignment")
@@ -1470,17 +1471,23 @@ LoadDefinitions!({
       && let Some(alignment) = alignment_d.alignment_cell() {
         // Normalize to compute row/column dimensions
         alignment.borrow_mut().normalize()?;
-        let row_heights = alignment.borrow().get_row_heights().to_vec();
+        // (height plus depth, xymatrix.tex:244; Perl the height alone, KNOWN_PERL_ERRORS #1580; 2103.15453, 1312.7155)
+        let row_sizes: Vec<Dimension> = alignment
+          .borrow()
+          .get_measured_rows()
+          .iter()
+          .map(|(height, depth)| Dimension::new(height.value_of() + depth.value_of()))
+          .collect();
         let col_widths = alignment.borrow().get_column_widths().to_vec();
         // Add fake last row, since even preserve_structure may remove an empty last row
         // (Perl L1077-1078); global, as the hooks' \xdef/\gdef are.
-        let name = s!("\\Hrow@{}", row_heights.len() + 1);
+        let name = s!("\\Hrow@{}", row_sizes.len() + 1);
         let global = ExpandableOptions { scope: Some(Scope::Global), ..Default::default() };
         def_macro(T_CS!(&name), None, Tokenize!("0pt"), Some(global))?;
         // Rows, then columns, last to first (TeX takes the columns inside row \maxcolrow@; the
         // hooks are maxima and per-index writes); \dimen@ is local to TeX's measuring \vbox.
         let mut program = String::from("\\xdef\\H@max{\\z@}\\xdef\\W@max{\\z@}\\begingroup");
-        for (i, h) in row_heights.iter().enumerate().rev() {
+        for (i, h) in row_sizes.iter().enumerate().rev() {
           program.push_str(&s!("\\global\\Row={}\\relax\\dimen@={}\\relax\\mkHrow@\\mkHmax@", i + 1, h));
         }
         for (j, w) in col_widths.iter().enumerate().rev() {

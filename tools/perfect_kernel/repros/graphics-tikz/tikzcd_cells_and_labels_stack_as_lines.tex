@@ -1,0 +1,32 @@
+% The rows of a tikz-cd label or of a matrix in a cell count in the picture's height as TeX stacks them: an `align=`
+% label by `\baselineskip`, `\substack` by its own, an `array` with its struts. F (a two-line cell) and G (plain cells)
+% stand right on the base. (An `align=` label is still 11pt or 1pt short: its `\hbox` is sized as script, not text.)
+% witness: the rows of ROWSTEP (ALIGNLINEGLUE, 2211.09760); synthetic
+% oracle:  pdflatex 0 errors, "ok" on every line; height+depth in pt: B 17.19, D 24, E 48.83, F 28.46,
+%          G 34.85, H 27
+% engines: rust MAIN1455: 0 errors, B 23.48, D 16.31, E 41.14, H 18.94
+% expect:  0 errors, 0 warnings; each picture within 0.1pt of TeX's total height (a wrong one prints its height and
+%          depth)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>B ok</p>`
+% row:     has `<p>D ok</p>`
+% row:     has `<p>E ok</p>`
+% row:     has `<p>F ok</p>`
+% row:     has `<p>G ok</p>`
+% row:     has `<p>H ok</p>`
+\documentclass{article}
+\usepackage{amsmath,tikz-cd}
+\tikzcdset{every cell/.append style={inner sep=0pt},ampersand replacement=\&}
+\newbox\B
+\newcommand\T[3]{\setbox\B\hbox{#3}\par#1 \dimen0=\ht\B \advance\dimen0\dp\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi
+  \ifdim\dimen0<.1pt ok\else\the\ht\B+\the\dp\B\fi\par}
+\begin{document}
+\T{B}{17.19}{\begin{tikzcd}A\arrow[r,"\substack{x\\y}"]\&B\end{tikzcd}}
+\T{D}{24}{\begin{tikzcd}\begin{array}{c}a\\b\end{array}\arrow[r]\&B\end{tikzcd}}
+\T{E}{48.83}{\begin{tikzcd}\begin{pmatrix}a\\b\end{pmatrix}\arrow[d]\\B\end{tikzcd}}
+\T{F}{28.46}{\begin{tikzcd}|[align=center,text width=1cm]|one\\two\end{tikzcd}}
+\T{G}{34.85}{\begin{tikzcd}A\arrow[r,"x"]\arrow[d]\&B\\C\end{tikzcd}}
+\T{H}{27}{\begin{tikzcd}A\arrow[r]\&\begin{aligned}a&=b\\c&=d\end{aligned}\end{tikzcd}}
+\end{document}

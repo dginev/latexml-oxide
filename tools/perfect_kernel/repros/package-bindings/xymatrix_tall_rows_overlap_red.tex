@@ -1,11 +1,11 @@
 % witness: synthetic (XYROWHEIGHT; no corpus overlap found in 12 papers with multi-line xymatrix entries)
 % oracle:  pdflatex 0 errors; the two 8-line arrays 125.5bp apart, no overlap; with @H=2pc, \Hrow@1 30pt
-% engines: rust (XYMEASURE, = MAIN1210) = 0 errors, the arrays 71.16pt apart while each is 88.3pt tall, so they
+% engines: rust before ROWSTEP (XYMEASURE, = MAIN1210) = 0 errors, the arrays 71.16pt apart while each is 88.3pt tall, so they
 %          overlap by about 17pt; with @H=2pc, \Hrow@1 15.92pt (the alignment's row heights under-measure
 %          multi-line entries and ignore @H and the object margin)
 % expect:  0 errors, 0 warnings; the arrays at least their height apart; with @H=2pc, rows as far apart as pdflatex's
-% status:  RED
-% moves:   v0.8.2 (XYROWHEIGHT: row heights that cover multi-line entries, @H and the object margin)
+% status:  GREEN ROWSTEP (KNOWN_PERL_ERRORS #1580); its two matrices are rows A and B of the guard row file
+%          xymatrix_tall_starred_and_sized_entries.tex
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage[all]{xy}

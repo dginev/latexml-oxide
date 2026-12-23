@@ -1,9 +1,9 @@
-use std::{collections::VecDeque, str::FromStr};
+use std::collections::VecDeque;
 
 use super::{
   Alignment,
   cell::Cell,
-  template::{self, Align, BorderSpec},
+  template::{self, Align, BorderSpec, Row},
 };
 use crate::{
   BoxOps, Tokens,
@@ -11,12 +11,14 @@ use crate::{
     dimension::Dimension,
     error::*,
     float::Float,
-    numeric_ops::{NumericOps, UNITY},
+    font::vlist::{self, VListItem},
+    numeric_ops::NumericOps,
     object::Object,
     store::Stored,
   },
   digested::{Digested, DigestedData},
   list::List,
+  state::lookup_font,
 };
 
 /// Normalize an alignment before construction
@@ -50,6 +52,7 @@ pub fn normalize_alignment(alignment: &mut Alignment) -> Result<()> {
     normalize_cell_sizes(alignment)?;
     normalize_overprint_spans(alignment);
     normalize_mark_spans(alignment)?;
+    normalize_measure_rows(alignment)?;
     normalize_prune_rows(alignment)?;
     normalize_prune_columns(alignment)?;
     normalize_sum_sizes(alignment)?;
@@ -554,21 +557,12 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
     // Find prev kept row
     let prev_kept = (0..i).rev().find(|&k| keep[k]);
 
-    // Perl L760-764: track pruned height/depth
-    let mut pruneh: i64 = 0;
-    let mut pruned: i64 = 0;
     let nc = rows[i].get_columns().len();
 
     if let Some(next_idx) = next_kept {
       // Remove empty row, copy border to NEXT row
       for j in 0..nc {
         let col = &rows[i].get_columns()[j];
-        if let Some(ch) = col.cached_height {
-          pruneh = pruneh.max(ch.value_of());
-        }
-        if let Some(cd) = col.cached_depth {
-          pruned = pruned.max(cd.value_of());
-        }
         // Perl L765-766: decrement rowspan of spanning column
         if !rows[i].is_pseudo()
           && let Some(rowspanned_idx) = col.rowspanned
@@ -604,21 +598,10 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
           }
         }
       }
-      // Perl L773: save padding
-      let prune_both = pruneh + pruned;
-      if prune_both > 0 {
-        rows[next_idx].top_padding = Some(Dimension::new(prune_both));
-      }
     } else if let Some(prev_idx) = prev_kept {
       // Remove empty last row, copy top border to bottom of prev
       for j in 0..nc {
         let col = &rows[i].get_columns()[j];
-        if let Some(ch) = col.cached_height {
-          pruneh = pruneh.max(ch.value_of());
-        }
-        if let Some(cd) = col.cached_depth {
-          pruned = pruned.max(cd.value_of());
-        }
         // Perl L784-785: decrement rowspan
         if !rows[i].is_pseudo()
           && let Some(rowspanned_idx) = col.rowspanned
@@ -648,11 +631,6 @@ pub fn normalize_prune_rows(alignment: &mut Alignment) -> Result<()> {
             .unwrap_or(prev_idx);
           rows[target].get_columns_mut()[j].add_border(&converted_border, color.as_deref(), dashed);
         }
-      }
-      // Perl L794: save padding
-      let prune_both = pruneh + pruned;
-      if prune_both > 0 {
-        rows[prev_idx].bottom_padding = Some(Dimension::new(prune_both));
       }
       // (an empty last row goes, a number with it, as Perl prunes it; the nearest kept real row above records it for
       // the label amsmath or ntheorem makes there, `template::PRUNED_NUMBER_ROW_PROPERTY` and `PRUNED_LAST_ROW_PROPERTY`
@@ -885,30 +863,92 @@ pub fn normalize_prune_columns(alignment: &mut Alignment) -> Result<()> {
   Ok(())
 }
 
-/// Perl: normalize_sum_sizes (Alignment.pm L514-664)
+/// Puts the alignment's rows and the material between them on a vertical list as TeX does (tex.web §679, §785, §799),
+/// before the rows the output drops are pruned: their rules, skips and empty lines have a height. Perl adds up the kept
+/// rows' heights and depths and the pruned rows' sizes (Alignment.pm L579-606, L760-794; KNOWN_PERL_ERRORS #1578).
+fn normalize_measure_rows(alignment: &mut Alignment) -> Result<()> {
+  // Examines: rows' cached_height, cached_depth (per cell), padding, skips_after; row_glue
+  // Sets: vertical_list, measured_rows, cached_height, cached_depth, y (per row)
+  let glue = alignment.row_glue;
+  let font = lookup_font().unwrap_or_default();
+  let skip = |d: &Dimension| VListItem::skip(d.value_of());
+  let mut list: Vec<VListItem> = Vec::new();
+  glue.open_frame(&mut list);
+  list.extend(alignment.leading_skips.iter().map(skip));
+  let mut spans = Vec::with_capacity(alignment.rows.len());
+  let mut measured = Vec::new();
+  for row in &alignment.rows {
+    let start = list.len();
+    if row.is_pseudo() {
+      for cell in row.get_columns() {
+        if let Some(boxes) = &cell.boxes {
+          let baselineskip = glue.interline.baselineskip;
+          let mut lines = Vec::new();
+          font.vertical_items(&boxes.unlist(), baselineskip, false, &mut lines, &mut 0)?;
+          list.extend(lines.into_iter().map(|line| glue.with_skips(line)));
+        }
+      }
+    } else {
+      let (mut h, mut d) = (0, 0);
+      for cell in row.get_columns() {
+        // Perl L569-573: a cell that spans rows sets no row's height
+        if !cell.skipped && cell.boxes.is_some() && cell.rowspan.unwrap_or(1) == 1 {
+          h = h.max(cell.cached_height.map_or(0, |h| h.value_of()));
+          d = d.max(cell.cached_depth.map_or(0, |d| d.value_of()));
+        }
+      }
+      let padding = row.get_padding().map_or(0, |d| d.value_of());
+      if !row.no_strut {
+        h = h.max(glue.strut.0);
+        d = d.max(glue.strut.1);
+      }
+      // `\\[<dim>]`: a deeper strut (latex.ltx:16600 `\@xargarraycr`) or, not above 0pt or in another alignment, a
+      // `\vskip` (:16602 `\@yargarraycr`; amsmath.sty:1181).
+      let deepens = glue.skip_deepens_strut && padding > 0;
+      if deepens {
+        d = d.max(glue.strut.1 + padding);
+      }
+      list.push(VListItem::line_with(glue.interline, 0, h, d));
+      if padding != 0 && !deepens {
+        list.push(VListItem::skip(padding));
+      }
+      measured.push((Dimension::new(h), Dimension::new(d)));
+      if measured.len() == 1 {
+        glue.after_first_row(&mut list);
+      }
+    }
+    spans.push(start..list.len());
+    list.extend(row.skips_after.iter().map(skip));
+  }
+  glue.close_frame(&mut list);
+  let (tops, total) = vlist::stack(&list, || 0, 0);
+  for (row, span) in alignment.rows.iter_mut().zip(spans) {
+    row.y = Some(Dimension::new(
+      tops.get(span.start).copied().unwrap_or(total),
+    ));
+    let items = &list[span];
+    let (h, d) = match items.iter().find(|item| item.is_line()) {
+      Some(line) if !row.is_pseudo() => (line.height, line.depth),
+      _ => (items.iter().map(|item| item.height + item.depth).sum(), 0),
+    };
+    row.cached_height = Some(Dimension::new(h));
+    row.cached_depth = Some(Dimension::new(d));
+  }
+  alignment.vertical_list = list;
+  alignment.measured_rows = measured;
+  Ok(())
+}
+
+/// Perl: normalize_sum_sizes (Alignment.pm L514-664), the rows' sizes and places being
+/// [`normalize_measure_rows`]'s.
 pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
-  let mut rowheights: Vec<i64> = Vec::new();
-  let mut rowdepths: Vec<i64> = Vec::new();
   // Perl: indexed arrays for per-column max values
   let mut colwidths: Vec<i64> = Vec::new();
   let mut colrights: Vec<i64> = Vec::new();
   let mut collefts: Vec<i64> = Vec::new();
-  // Uses cell's cached_width,cached_height,cached_depth
-  // Computes net row & column sizes & positions
-  let strut = match alignment.get_property("strut").as_deref() {
-    Some(Stored::Dimension(d)) => *d,
-    Some(Stored::Glue(g)) => Dimension::new(g.value_of()),
-    Some(Stored::MuGlue(g)) => Dimension::new(g.value_of()),
-    _ => Dimension::new(0),
-  };
-  // Perl: Glue->new($pts * 0.7) uses kround (adds 0.5 before int), not plain truncation
-  let strut_val = strut.value_of() as f64;
-  let hs = Dimension::new((strut_val * 0.7 + 0.5).floor() as i64);
-  let ds = Dimension::new((strut_val * 0.3 + 0.5).floor() as i64);
-  let is_latex = alignment.properties.contains_key("isLaTeX");
-  let nrows = alignment.rows.len();
-
-  for (i, row) in alignment.rows.iter_mut().enumerate() {
+  // Uses cell's cached_width
+  // Computes net column sizes & positions
+  for row in &alignment.rows {
     let ncols = row.get_columns().len();
     // Perl L534-537: extend column arrays if needed
     if ncols > colwidths.len() {
@@ -916,10 +956,6 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
       collefts.resize(ncols, 0);
       colrights.resize(ncols, 0);
     }
-    let (mut rowh, mut rowd): (i64, i64) = (0, 0);
-    let mut rowt = row.top_padding.unwrap_or_default().value_of();
-    let mut rowb = row.bottom_padding.unwrap_or_default().value_of();
-    let (mut bordert, mut borderb) = (false, false);
     // Perl L542-577: iterate over columns by index
     for j in 0..ncols {
       let cell = &row.get_columns()[j];
@@ -927,10 +963,6 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
         continue;
       }
       let w = cell.cached_width.map(|d| d.value_of()).unwrap_or(0);
-      let h = cell.cached_height.map(|d| d.value_of()).unwrap_or(0);
-      let d = cell.cached_depth.map(|d| d.value_of()).unwrap_or(0);
-      let t = cell.top_padding.unwrap_or(0) as i64;
-      let b = cell.bottom_padding.unwrap_or(0) as i64;
       let r = cell.right_padding.unwrap_or(0) as i64;
       let l = cell.left_padding.unwrap_or(0) as i64;
       let cs = cell.colspan.unwrap_or(1);
@@ -963,71 +995,10 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
           }
         }
       }
-      // Perl L569-573: row height/depth
-      if cell.rowspan.unwrap_or(1) == 1 {
-        rowh = rowh.max(h);
-        rowd = rowd.max(d);
-        rowt = rowt.max(t);
-        rowb = rowb.max(b);
-      }
-      // Perl L575-577: border detection
-      if !cell.border.is_empty() {
-        if cell.border.contains('t') || cell.border.contains('T') {
-          bordert = true;
-        }
-        if cell.border.contains('b') || cell.border.contains('B') {
-          borderb = true;
-        }
-      }
-    }
-    // Perl L579-586: first/last row special handling (non-LaTeX only)
-    if i == 0 && !is_latex {
-      row.cached_height = Some(Dimension::new(rowh));
-    } else {
-      row.cached_height = Some(Dimension::new(rowh).larger(hs));
-    }
-    if i == nrows - 1 && !is_latex {
-      row.cached_depth = Some(Dimension::new(rowd));
-    } else {
-      row.cached_depth = Some(Dimension::new(rowd).larger(ds));
-    }
-    // Perl L587-588: border padding (0.4 * UNITY)
-    let border_pad = (0.4 * UNITY as f64) as i64;
-    row.top_padding = Some(Dimension::new(rowt + if bordert { border_pad } else { 0 }));
-    row.bottom_padding = Some(Dimension::new(rowb + if borderb { border_pad } else { 0 }));
-    // Perl L590-591: store row height and depth separately
-    rowdepths.push(row.cached_depth.unwrap().value_of());
-    rowheights.push(row.cached_height.unwrap().value_of());
-  }
-  // Now compute the positions — one entry per row/col.
-  let mut rowpos = Vec::with_capacity(alignment.rows.len());
-  let mut colpos = Vec::with_capacity(
-    alignment
-      .rows
-      .front()
-      .map(|r| r.get_columns().len())
-      .unwrap_or(0),
-  );
-  let mut y: i64 = 0;
-  // Row & column positions: left,top
-  for (i, row) in alignment.rows.iter().enumerate() {
-    if i >= rowheights.len() {
-      break;
-    }
-    if let Some(tp) = row.top_padding {
-      y += tp.value_of();
-    }
-    rowpos.push(Dimension::new(y));
-    if let Some(ch) = row.cached_height {
-      y += ch.value_of();
-    }
-    if let Some(cd) = row.cached_depth {
-      y += cd.value_of();
-    }
-    if let Some(bp) = row.bottom_padding {
-      y += bp.value_of();
     }
   }
+  // Now compute the positions — one entry per col.
+  let mut colpos = Vec::with_capacity(colwidths.len());
   let mut x: i64 = 0;
   for j in 0..colwidths.len() {
     x += collefts[j];
@@ -1038,61 +1009,38 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
   // Perl L610: vattach from $$self{properties}{attributes}{vattach}
   // In Rust, xml_attributes holds what Perl calls properties.attributes
   let vattach = alignment
-    .get_xml_attributes_mut()
+    .xml_attributes
     .get("vattach")
-    .cloned()
-    .unwrap_or_else(|| "middle".to_string());
+    .map_or(alignment.row_glue.vattach, String::as_str);
   alignment.cached_width = Some(Dimension::new(x));
-  match vattach.as_str() {
-    "top" => {
-      let h = rowheights.first().copied().unwrap_or(0);
-      alignment.cached_height = Some(Dimension::new(h));
-      alignment.cached_depth = Some(Dimension::new(y - h));
-    },
-    "bottom" => {
-      let d = rowdepths.last().copied().unwrap_or(0);
-      alignment.cached_height = Some(Dimension::new(y - d));
-      alignment.cached_depth = Some(Dimension::new(d));
-    },
-    _ => {
-      // middle (default)
-      // Perl L622-623: math axis approximation
-      let c = {
-        use crate::state::with_value_sym;
-
-        with_value_sym(crate::pin!("font"), |v_opt| {
-          v_opt.and_then(|v| {
-            if let Stored::Font(f) = v {
-              f.get_size().map(|s| (s * UNITY as f64) as i64 / 2)
-            } else {
-              None
-            }
-          })
-        })
-        .unwrap_or_else(|| {
-          Dimension::from_str("1ex")
-            .map(|d| d.value_of())
-            .unwrap_or(0)
-        })
-      };
-      alignment.cached_height = Some(Dimension::new((y + c) / 2));
-      alignment.cached_depth = Some(Dimension::new((y - c) / 2));
-    },
-  }
+  // Perl L622-623: math axis approximation
+  let axis = alignment
+    .row_glue
+    .axis
+    .unwrap_or_else(|| lookup_font().unwrap_or_default().math_axis());
+  let list = &alignment.vertical_list;
+  let (_, total) = vlist::stack(list, || 0, 0);
+  let (h, d) = alignment.row_glue.attach(vattach, axis, list, total);
+  alignment.cached_height = Some(Dimension::new(h));
+  alignment.cached_depth = Some(Dimension::new(d));
   alignment.column_widths = colwidths.iter().map(|v| Dimension::new(*v)).collect();
-  alignment.row_heights = rowheights.iter().map(|v| Dimension::new(*v)).collect();
-  alignment.row_depths = rowdepths.iter().map(|v| Dimension::new(*v)).collect();
+  let kept = |size: fn(&Row) -> Option<Dimension>| {
+    alignment
+      .rows
+      .iter()
+      .map(|row| size(row).unwrap_or_default())
+      .collect()
+  };
+  let (heights, depths) = (kept(|row| row.cached_height), kept(|row| row.cached_depth));
+  (alignment.row_heights, alignment.row_depths) = (heights, depths);
 
   if colpos.is_empty() {
     return Ok(());
   }
-  for (i, row) in alignment.rows.iter_mut().enumerate() {
-    if i >= rowheights.len() {
-      break;
-    }
+  for row in &mut alignment.rows {
     row.x = Some(colpos[0]);
-    row.y = Some(rowpos[i]);
     row.cached_width = Some(Dimension::new(x));
+    let y = row.y;
     let ncols = row.get_columns().len();
     for j in 0..ncols {
       let cell = &row.get_columns()[j];
@@ -1113,7 +1061,7 @@ pub fn normalize_sum_sizes(alignment: &mut Alignment) -> Result<()> {
       };
       let cell = &mut row.get_columns_mut()[j];
       cell.x = Some(colx);
-      cell.y = Some(rowpos[i]);
+      cell.y = y;
     }
   }
 

@@ -495,6 +495,7 @@ pub(crate) fn load() -> Result<()> {
   });
   DefConstructor!("\\@@array OptionalPosition Undigested DigestedBody",
     "#3",
+    sizer        => "#3",
     before_digest => { bgroup(); },
     reversion    => r"\begin{array}[#1]{#2}#3\end{array}");
 

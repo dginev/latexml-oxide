@@ -249,7 +249,7 @@
           <p>hop</p>
           <p>hop</p>
           <p>hop</p>
-        </inline-block>’ is 16.11116pt x 30.94444pt + 1.94444pt.</p>
+        </inline-block>’ is 16.11116pt x 30.72221pt + 1.94444pt.</p>
     </para>
     <para class="ltx_noindent" xml:id="S5.p10">
       <p>Text: ‘<inline-block class="ltx_minipage" vattach="middle" width="20.0pt">
@@ -558,7 +558,7 @@
               <td align="center">p</td>
             </tr>
           </tbody>
-        </tabular>’ is 37.05559pt x 8.4pt + 15.6pt.</p>
+        </tabular>’ is 37.05559pt x 8.39996pt + 15.60004pt.</p>
     </para>
     <para class="ltx_noindent" xml:id="S7.p5">
       <p>Text: ‘<tabular vattach="bottom">
@@ -572,7 +572,7 @@
               <td align="center">p</td>
             </tr>
           </tbody>
-        </tabular>’ is 37.05559pt x 20.4pt + 3.6pt.</p>
+        </tabular>’ is 37.05559pt x 20.39996pt + 3.60004pt.</p>
     </para>
     <para class="ltx_noindent" xml:id="S7.p6">
       <p>Text: ‘<tabular vattach="middle">

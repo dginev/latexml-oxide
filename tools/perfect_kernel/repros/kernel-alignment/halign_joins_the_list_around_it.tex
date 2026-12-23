@@ -1,0 +1,35 @@
+% An `\halign`'s rows are lines of the vertical list around it (tex.web section 812), whose lines above and below stand off them
+% by the same glue; `\nointerlineskip` acts below the box above it alone, a `\copy` of that box not at all. I, J are plain's displays.
+% witness: 2211.09760 (ALIGNLINEGLUE); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 40.31+0, B 16.31+0, C 40.31+0, D 19.31+0, E
+%          23.25+0, F 20.61+0, G 25.25+0, H 11.25+0, I 11.97+6.97, J 28.5+9.5
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+% row:     has `<p>J ok ok</p>`
+\documentclass{article}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{40.31}{0}{\vbox{\hsize=3cm one\par\halign{#\cr a\cr b\cr}two}}
+\T{B}{16.31}{0}{\vbox{\halign{#\cr a\cr}\halign{#\cr \Large b\cr}}}
+\T{C}{40.31}{0}{\vbox{\halign{#\cr a\cr\noalign{\hbox{X}\hbox{Y}}b\cr}}}
+\T{D}{19.31}{0}{\vbox{\openup3pt\halign{#\cr a\cr b\cr}}}
+\T{E}{23.25}{0}{\vbox{\halign{#\cr a\cr\noalign{\nointerlineskip}b\cr c\cr}}}
+\T{F}{20.61}{0}{\setbox0\hbox{x}\vbox{\copy0\nointerlineskip\copy0\copy0}}
+\T{G}{25.25}{0}{\vbox{\hbox{a}\vskip2pt\nointerlineskip\hbox{b}\hbox{c}}}
+\T{H}{11.25}{0}{\setbox0\vbox{\hbox{a}\nointerlineskip}\vbox{\unvbox0\hbox{b}}}
+\T{I}{11.97}{6.97}{$\cases{a&b\cr c&d\cr}$}
+\T{J}{28.5}{9.5}{$\bordermatrix{&1&2\cr1&a&b\cr2&c&d\cr}$}
+\end{document}

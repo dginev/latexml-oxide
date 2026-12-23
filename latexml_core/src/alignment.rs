@@ -24,6 +24,8 @@
 pub mod cell;
 mod normalize;
 pub use normalize::holds_preserved_box;
+mod row_glue;
+pub use row_glue::{RowGlue, RowsFrame};
 pub mod template;
 
 use std::sync::LazyLock;
@@ -38,7 +40,8 @@ use self::{
 use crate::{
   BoxOps,
   common::{
-    arena::SymHashMap, dimension::Dimension, error::*, numeric_ops::NumericOps, object::Object,
+    arena::SymHashMap, dimension::Dimension, error::*, font::vlist::VListItem,
+    numeric_ops::NumericOps, object::Object,
   },
   digested::Digested,
   document::{Document, get_node_qname, with_node_qname},
@@ -186,6 +189,14 @@ pub struct Alignment {
   column_widths:     Vec<Dimension>,
   row_heights:       Vec<Dimension>,
   row_depths:        Vec<Dimension>,
+  /// How the rows stand on the vertical list, set where the alignment starts.
+  pub row_glue:      RowGlue,
+  /// The skips before the first row ([`Self::add_row_skip`]).
+  leading_skips:     Vec<Dimension>,
+  /// The vertical list its rows and the material between them make, and each row's height and depth on it, the rows
+  /// pruned from the output counted (`normalize_measure_rows`).
+  vertical_list:     Vec<VListItem>,
+  measured_rows:     Vec<(Dimension, Dimension)>,
   // Longtable: stored head/foot rows for reinsertion
   pub head_rows:     Vec<Row>,
   pub foot_rows:     Vec<Row>,
@@ -242,6 +253,10 @@ impl Alignment {
       column_widths: Vec::new(),
       row_heights: Vec::new(),
       row_depths: Vec::new(),
+      row_glue: RowGlue::default(),
+      leading_skips: Vec::new(),
+      vertical_list: Vec::new(),
+      measured_rows: Vec::new(),
       head_rows: Vec::new(),
       foot_rows: Vec::new(),
       row_disposition: None,
@@ -356,6 +371,40 @@ impl Alignment {
   pub fn get_cached_depth(&self) -> Option<Dimension> { self.cached_depth }
   pub fn get_row_heights(&self) -> &[Dimension] { &self.row_heights }
   pub fn get_row_depths(&self) -> &[Dimension] { &self.row_depths }
+  /// Each row's height and depth, the empty rows the output drops too, but no `\noalign`'s material.
+  pub fn get_measured_rows(&self) -> &[(Dimension, Dimension)] { &self.measured_rows }
+  /// What the alignment, once normalized, puts on a vertical list.
+  pub fn vertical_list(&self) -> &[VListItem] { &self.vertical_list }
+  pub fn get_cached_width(&self) -> Option<Dimension> { self.cached_width }
+
+  /// A `\vskip` between rows that its macro only measures (booktabs' around its rules): after the last row, or before
+  /// the first. In an open row it is nothing between rows.
+  pub fn add_row_skip(&mut self, skip: Dimension) {
+    if self.in_row || self.in_column {
+      return;
+    }
+    match self.rows.back_mut() {
+      Some(row) => row.skips_after.push(skip),
+      None => self.leading_skips.push(skip),
+    }
+  }
+
+  /// Marks the open pseudo-row a `\hline`'s; after another one, the two are `skip` apart (latex.ltx:16731 `\@xhline`).
+  pub fn note_hline(&mut self, skip: Dimension) {
+    let Some(current) = self.current_row else {
+      return;
+    };
+    if let Some(row) = self.rows.get_mut(current) {
+      row.hline = true;
+    }
+    if let Some(above) = current.checked_sub(1).and_then(|i| self.rows.get_mut(i))
+      && above.hline
+      && above.skips_after.is_empty()
+    {
+      above.skips_after.push(skip);
+    }
+  }
+
   pub fn get_column_widths(&self) -> &[Dimension] { &self.column_widths }
   /// Run normalization (cell sizes, spans, pruning, positioning).
   /// Perl: $alignment->normalizeAlignment
@@ -510,6 +559,16 @@ impl Alignment {
       && let Some(column) = row.get_column_mut(self.current_column + 1)
     {
       column.omitted = true;
+    }
+  }
+
+  /// An `\omit` of the document's own, no `\multicolumn`'s, heads the next cell: in the first column it drops the
+  /// strut the row's template holds there (latex.ltx `\@mkpream`'s `\@arstrut`, amsmath's `\strut@`).
+  pub fn omit_row_strut(&mut self) {
+    if self.current_column == 0
+      && let Some(row) = self.current_row_mut()
+    {
+      row.no_strut = true;
     }
   }
 

@@ -425,6 +425,7 @@ macro_rules! concerns {
 }
 
 concerns! {
+  alignment => "alignment",
   alignment_bindings => "alignment-bindings",
   amstex => "amstex",
   backend_persona => "backend-persona",

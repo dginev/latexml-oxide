@@ -273,6 +273,7 @@ LoadDefinitions!({
       });
       alignment_bindings(template, String::from("math"),
         SymHashMap::default(), string_map!("vattach" => "baseline"));
+      crate::tex_tables::set_row_glue(crate::tex_tables::RowsSetBy::Opened { strut: true });
     });
 
   DefMacro!(
@@ -295,6 +296,7 @@ LoadDefinitions!({
       });
       alignment_bindings(template, String::from("math"),
         SymHashMap::default(), string_map!("vattach" => "baseline"));
+      crate::tex_tables::set_row_glue(crate::tex_tables::RowsSetBy::Opened { strut: false });
     });
 
   DefMacro!(
@@ -317,6 +319,7 @@ LoadDefinitions!({
       });
       alignment_bindings(template, String::from("math"),
         SymHashMap::default(), string_map!("vattach" => "baseline"));
+      crate::tex_tables::set_row_glue(crate::tex_tables::RowsSetBy::Opened { strut: false });
     });
 
   //======================================================================
@@ -473,6 +476,25 @@ LoadDefinitions!({
   // `\&` block above for the round-trip rationale.
   DefMacro!(T_ACTIVE!('~'), None, "\\lx@NBSP", protected => true);
 
+  // plain.tex's `\prevdepth-1000\p@`, kept, and a mark for the box list, which is measured after `\prevdepth` is gone
+  // (amssymb-like relations drawn as `\vcenter{\hbox{$<$}\nointerlineskip\hbox{$\sim$}}`).
+  DefMacro!("\\nointerlineskip", r"\prevdepth-1000\p@\lx@no@interline@mark");
+  DefPrimitive!("\\lx@no@interline@mark", {
+    // On the box above, so that `\lastbox` finds it; in a `\noalign` that is no box of its list, and a `\copy` is the
+    // register's own box.
+    let marked = !crate::tex_tables::between_rows() && with_own_box_list(|list| {
+      let last = list.last().filter(|last| last.strong_count() == 1);
+      last.is_some_and(|last| last.try_set_property(font::NO_INTERLINE_SKIP, true))
+    });
+    if !marked && lookup_string_from_sym(pin!("MODE")) == "internal_vertical" {
+      Ok(vec![Digested::from(Tbox::new(pin!(""), None, None, Tokens!(), stored_map!(
+        "isEmpty" => true, "alignmentSkippable" => true, font::NO_INTERLINE_SKIP => true
+      )))])
+    } else {
+      Ok(Vec::new())
+    }
+  });
+
   //======================================================================
   // Perl: plain_constructs.pool.ltxml L222-277 — matrix/cases
   //======================================================================
@@ -492,7 +514,7 @@ LoadDefinitions!({
       let matrix = args[0].as_ref().unwrap();
       document.absorb(matrix, None)?;
       // Perl: Extract alignment dimensions for paren sizing
-      // half = (totalHeight - row0Height) / 2 — symmetric strut height
+      // half = what TeX centres on the axis (latex.ltx:15639-15656), the rows under the first — symmetric strut height
       // shift = row0Height - half — yoffset to center parens on data rows
       // h1 = row[1] height — XMWrap height
       let (h1_sp, half_sp, shift_sp) = {
@@ -507,15 +529,12 @@ LoadDefinitions!({
                 let row_heights = alignment.get_row_heights();
                 if row_heights.len() >= 2 {
                   let h0 = row_heights[0].value_of();
-                  let h1 = row_heights[1].value_of();
-                  if let Some(total_h) = alignment.get_cached_height() {
-                    let total = total_h.value_of();
-                    if let Some(total_d) = alignment.get_cached_depth() {
-                      let total_height = total + total_d.value_of(); // getTotalHeight = height + depth
-                      let half = (total_height - h0) / 2;
-                      let shift = h0 - half;
-                      found = (h1, half, shift);
-                    }
+                  let glue = &alignment.row_glue;
+                  let strut = glue.frame.as_ref().map_or(0, |frame| frame.strut.0);
+                  let h1 = row_heights[1].value_of().max(strut);
+                  if let Some(depth) = alignment.get_cached_depth() {
+                    let half = depth.value_of() + glue.axis.unwrap_or_default();
+                    found = (h1, half, h0 - half);
                   }
                 }
               }

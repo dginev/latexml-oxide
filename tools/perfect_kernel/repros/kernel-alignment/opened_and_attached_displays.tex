@@ -1,0 +1,34 @@
+% Displays set in a box: `\openup\jot` with a strut in each row (amsmath's inner displays, mathtools' `dcases`),
+% `[t]`/`[b]`, `\oalign`, `\ooalign`, and a fence as tall as its body.
+% witness: 2211.09760 (ALIGNLINEGLUE); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 8.4+18.6, B 23.4+3.6, C 16+11, D 17.5+12.5,
+%          E 17.5+12.5, F 4.31+8.02, G 6.83+0, H 26.5+21.5, I 20.5+15.5
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+\documentclass{article}
+\usepackage{mathtools}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{8.4}{18.6}{$\begin{gathered}[t]a\\b\end{gathered}$}
+\T{B}{23.4}{3.6}{$\begin{gathered}[b]a\\b\end{gathered}$}
+\T{C}{16}{11}{$\begin{alignedat}{2}a&=b&c&=d\\c&=d\end{alignedat}$}
+\T{D}{17.5}{12.5}{$\begin{dcases}a&x\\c&d\end{dcases}$}
+\T{E}{17.5}{12.5}{$\begin{rcases}a&x\\c&d\end{rcases}$}
+\T{F}{4.31}{8.02}{\oalign{a\cr b\cr}}
+\T{G}{6.83}{0}{\ooalign{A\cr\hidewidth b\hidewidth\cr}}
+\T{H}{26.5}{21.5}{$\begin{pmatrix}a\\b\\c\\d\end{pmatrix}$}
+\T{I}{20.5}{15.5}{$\left(\begin{matrix}a\\b\\c\end{matrix}\right)$}
+\end{document}

@@ -1,0 +1,35 @@
+% A `\hline` or `\cline` in a math array is a row of its own in our alignment and measures as one, about 12pt; TeX adds
+% the rule, 0.4pt, and `\cline` nothing (latex.ltx:16729,
+% :16745 `\noalign{\vskip-\arrayrulewidth}`). Struts given to every row would add 12pt more for each rule. A text
+% `tabular` has its rules right today.
+% shape of: astro-ph0610769 (`\hline\hline` in an array), 1503.04221, math0004134 (`\noalign{\hrule}`), 1703.00124
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 15.1+10.1, B 14.7+9.7, C 20.9+15.9, D
+%          14.5+9.5, E 15.9+10.9, F 14.5+9.5, G 15.1+10.1
+% engines: rust MAIN1473: 0 errors, A 21.1+16.1, B 18.17+13.17, C 29.05+24.05, D 17.97+12.97, E 24.37+19.37, F 14.9+9.9,
+%          G 15.1+10.1; right today: G
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{15.1}{10.1}{$\begin{array}{c}\hline a\\\hline b\\\hline\end{array}$}
+\T{B}{14.7}{9.7}{$\left[\begin{array}{c|c}a&b\\\hline c&d\end{array}\right]$}
+\T{C}{20.9}{15.9}{$\begin{pmatrix}a\\\hline b\\\hline c\end{pmatrix}$}
+\T{D}{14.5}{9.5}{$\begin{array}{cc}a&b\\\cline{2-2} c&d\end{array}$}
+\T{E}{15.9}{10.9}{$\begin{array}{cc}a&b\\\hline\hline c&d\end{array}$}
+\T{F}{14.5}{9.5}{\begin{tabular}{cc}a&b\\\cline{1-1}c&d\\\cline{2-2}\end{tabular}}
+\T{G}{15.1}{10.1}{\begin{tabular}{cc}\hline a&b\\\hline c&d\\\hline\end{tabular}}
+\end{document}

@@ -7559,18 +7559,19 @@ for several (QED symbols, `pspicture`). Related: KNOWN_PERL_ERRORS #1267 (#327, 
   (bfh-ci SciPoster, 11 errors). Guard `perfect_kernel_batch56::rule_box_has_its_size`.
 - **Size arguments read with the box set** (ex-#328, 56kl, theme 11, K18 step 2; latex.ltx:16085-16094
   `\@begin@tempboxa`; Perl KNOWN_PERL_ERRORS #298: `\width` etc. are `0pt` text, read before the box, so `2\width` is
-  20pt). `\makebox`'s and `\framebox`'s width, `\parbox`'s height, `\raisebox`'s `[height]`/`[depth]` and, since 61v (user
+  20pt). `\makebox`'s and `\framebox`'s width, `\raisebox`'s `[height]`/`[depth]` and, since 61v (user
   ruling 2026-10-04, KPE #466, rendered as #438) its raise, and `\Gscale@box@dd`/`@dddd`'s lengths are `TempboxaDimension`
   (a `SetlengthDimension` with `after_box`, base_parameter_types.rs), honoured only by a constructor whose last argument
   is the box: `Parameters::read_arguments_and_digest` keeps the raw tokens, digests the box (a plain `{}` in a group, as
   `\hbox{`), then `within_tempboxa` (parameter.rs) puts it in `\@tempboxa`, digests `\lx@tempboxa@sizes` (latex.ltx:16088-16093
   verbatim, `\def\width{\wd\@tempboxa}`…, exact to the sp) and re-parses each argument through `\setlength` (calc, or a
-  redefined one), before `properties` and the sizer. Outside a box command the four stay Perl's `0pt` stubs.
+  redefined one), before `properties` and the sizer. The `[height]` of `\parbox` and `{minipage}` is read the same way once
+  the body is a `\vbox` (sect12.rs `set_to_stated_height`, KNOWN_PERL_ERRORS #1585). Outside a box command the four stay Perl's `0pt` stubs.
   `\makebox[2\width]{x}` 10.6pt (was 20pt); `\makebox[\value{c}pt]{\stepcounter{c}x}` sees the step; siamart's
   `\raisebox{0pt}[\height][0pt]` (100 papers of the 3,003 sample; 2605.00332, 2605.01276); `\raisebox{-.5\height}{icon}` (13
   papers / 105 uses; 2605.18894, 2605.03941; repro `boxes-groups/raisebox_raise_measures_the_box.tex`). Open:
   `\resizebox{\width}{!}` (`xscale="0"`) and `\resizebox*` through `GraphixDimension`/`\Gscale@@box` (4 papers);
-  `\pic@raisebox` (sect13.rs) and `{minipage}`'s `[height]` (`\endminipage` → `\@iiiparbox`) read the stubs; an empty
+  `\pic@raisebox` (sect13.rs) reads the stubs; an empty
   `\raisebox{d}[]{x}` reads 0pt with "Missing number" (56kj), where latex.ltx's `\@irsbox` (`\ifx\\#2\\`) takes it as not
   given (0 uses; RED `boxes-groups/raisebox_empty_height_is_not_given.tex`). Guard
   `perfect_kernel_batch56::box_size_arguments_measure_the_box`; repros `boxes-groups/{box_size_arguments_measure_the_box,
@@ -7610,8 +7611,8 @@ for several (QED symbols, `pspicture`). Related: KNOWN_PERL_ERRORS #1267 (#327, 
   sets the packed height. `set_specified_height` (tex_box.rs), `compute_boxes_size_stack` (font.rs):
   `\vtop to 50pt{\hbox{A}\hbox{B}}` 6.83pt high, 43.17pt deep; `\vtop{\kern0pt\hbox{A}\hbox{g}}` 0pt, 20.78pt; `\vbox
   to`/`spread` set the height (the port had left Perl's rule out: `\vbox to 50pt` measured 6.83pt). Residual: an
-  `\halign` last in a `\vtop to` (`\vtop to 40pt{\halign{#\cr A\cr B\cr}}` 45.17pt for 33.17pt; `normalize_sum_sizes`,
-  `hack_vbox_attachment`). Repro boxes-groups/box_primitives_unpack (cases 6, 10-14, 17; 15-16 RED); guard
+  `\halign` alone in a `\vtop to` (`\vtop to 40pt{\halign{#\cr A\cr B\cr}}` 45.17pt for 33.17pt;
+  `hack_vbox_attachment`). Repro boxes-groups/box_primitives_unpack (cases 6, 10-14, 16-17; 15 RED); guard
   `box_primitives::unpack`.
 - **A vertical box's own interline parameters** (ex-#421, 59x; tex.web §679 `append_to_vlist`). Perl's `List` records
   only the `\baselineskip` after the box's group (List.pm:52-53) and reads `\lineskip` when measuring. Ours records

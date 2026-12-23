@@ -149,7 +149,11 @@ LoadDefinitions!({
     Tokens::new(result)
   });
 
-  DefMacro!("\\lx@diagbox@head{}{}{}", "{#2\\shortstack[#1]{#3}}");
+  // (diagbox.sty:128-173 sets each head in a `tabular`)
+  DefPrimitive!("\\lx@diagbox@rows", {
+    assign_value(latexml_engine::tex_tables::STACKED_AS_TABULAR, Stored::Bool(true), None);
+  });
+  DefMacro!("\\lx@diagbox@head{}{}{}", "{#2\\lx@diagbox@rows\\shortstack[#1]{#3}}");
 
   // The constructor creates a <picture> with diagonal lines and positioned text.
   // Template creates the picture wrapper with xml:id; afterConstruct fills content.
