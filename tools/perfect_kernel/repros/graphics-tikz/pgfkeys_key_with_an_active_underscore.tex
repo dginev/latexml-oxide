@@ -1,0 +1,25 @@
+% witness: 2608.27347 (`_vertex/.style` under `underscore`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row: pgfkeys `\edef`s the key (pgfkeys.code.tex:369) and names it by
+%          `\csname`, where underscore.sty's active `_` is the character
+% engines: rust MAIN1453 3 E ("I do not know the key '/a\textunderscore b/x'"), and silently "C", "Eno", "F", "G" without their
+%          values; perl 18 E (`\textunderscore should not appear between \csname`)
+% expect:  0 errors; each key found
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<p>A[x:1] B[bc:2] Cone D[bc:3] Eyes Ftwo Gone H[pq]</p>`
+\documentclass{article}
+\usepackage{pgfkeys}
+\usepackage{underscore}
+\def\n{b_c}
+\pgfkeys{/a_b/x/.code={[x:#1]},/a/b_c/.code={[bc:#1]},/a/v_1/.initial=one,/a/s_t/.style={/a/b_c=#1}}
+\pgfkeys{/a/k_1/.is choice,/a/k_1/p_q/.code={[pq]}}
+\begin{document}
+A\pgfkeys{/a_b/x=1}
+B\pgfkeys{/a/\n=2}
+C\pgfkeysvalueof{/a/v_1}
+D\pgfkeys{/a/.cd,s_t=3}
+E\pgfkeysifdefined{/a/v_1}{yes}{no}
+F\pgfkeyssetvalue{/a/w_2}{two}\pgfkeysvalueof{/a/w_2}
+G\pgfkeysgetvalue{/a/v_1}\q\q{}
+H\pgfkeys{/a/k_1=p_q}
+\end{document}

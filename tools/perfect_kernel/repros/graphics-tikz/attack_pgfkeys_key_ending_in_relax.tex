@@ -1,0 +1,19 @@
+% witness: 2406.15539 (PGFKEYSNATIVE's "expand the key as `\edef` and `\csname` do"; 5 E today, arXiv's build is clean)
+% shape of: 2406.15539 (`\begin{tikzpicture}[very thick,>\relax=latex,scale=1.2]`, babel's old advice for an active `>`)
+% oracle:  pdflatex 0 `!`, the text of the row. pgf appends the path with a macro delimited by `\relax` (pgfkeys.code.tex:523-526), so
+%          the key ends at its first `\relax`: a plain `\edef` + `\csname` of the whole key says "Missing \endcsname" instead
+% engines: rust MAIN1471 5 E, "[a:1][unk][unk]" and no arrow head; the raw loop (LATEXML_PGFKEYS_NATIVE=0) is right
+% expect:  0 errors, both arrows alike
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% row:     errors 0
+% row:     has `[a:1][a:2][a:4][a:8]`
+% row:     count 2 `<svg:path d="M 0 0 L 31.4 0" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\pgfkeys{/m/a/.code={[a:#1]},/m/.unknown/.code={[unk]}}\def\k{a}%
+\pgfkeys{/m/.cd,\k=1,a\relax=2,\k\relax=4}\pgfkeys{/m/.cd,a\relax=8}
+
+\tikz[very thick,>\relax=latex]\draw[->] (0,0) -- (1,0);
+\tikz[very thick,>=latex]\draw[->] (0,0) -- (1,0);
+\end{document}

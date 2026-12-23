@@ -1,0 +1,17 @@
+% witness: 2608.27347 (`\tikzset{_vertex/.style=…}` with `underscore`, the style passed on as `h/.style={_vertex}`)
+% oracle:  pdflatex 0 errors, three equal small circles: `_vertex`, `h`, and `vertex` without an underscore
+% engines: rust MAIN1453 2 E ("I do not know the key '/tikz/\textunderscore vertex'"), two nodes without their circle; perl 29 E
+%          (`\textunderscore should not appear between \csname`)
+% expect:  0 errors; three circles
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     count 3 `<svg:path d="M 9.58 0 C 9.58 5.29 5.29 9.58 0 9.58 C`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{underscore}
+\tikzset{_vertex/.style={draw, circle, inner sep=2.5pt}, vertex/.style={draw, circle, inner sep=2.5pt}}
+\begin{document}
+\begin{tikzpicture}\node[_vertex] (v_0) at (0,0) {x};\end{tikzpicture}
+\begin{tikzpicture}[h/.style={_vertex}]\node[h] (v_1) at (0,0) {x};\end{tikzpicture}
+\begin{tikzpicture}\node[vertex] (v_2) at (0,0) {x};\end{tikzpicture}
+\end{document}

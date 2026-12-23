@@ -1,0 +1,14 @@
+% oracle:  pdflatex 5 `!` (the undefined \BODY and its recovery), and ends: "after"
+% mechanism: control: the same without `\setlength`
+% status:  GREEN (MAIN1453)
+% note:    TeX also prints "after"; we lose it inside the open alignment, a fault of its own that no row states
+\documentclass{article}
+\usepackage{tikz}
+\newdimen\foo
+\begin{document}
+\begin{tikzpicture}\matrix{\BODY};\end{tikzpicture}
+
+\begin{tikzpicture}\foo=1cm\relax\end{tikzpicture}
+
+after
+\end{document}

@@ -1,0 +1,30 @@
+% witness: 2507.22541 2507.16475 2607.08568 2608.11358 2609.19713 (`\tikzdeclarepattern` in the preamble; each ends in a Fatal)
+% oracle:  pdflatex 0 errors; pgf's own svg driver (pgfsys-common-svg.def:689-713) writes one `<pattern id="pgfpat1" …
+%          patternTransform="matrix(0.7071 0.7071 -0.7071 0.7071 0.0 0.0)"/>` for both pictures, no path outside it
+% engines: rust MAIN1453 60 E (`Error:malformed:svg:g <svg:g> isn't allowed in <#Document>`), the pictures torn; perl 2 E
+% expect:  0 errors; the pattern declared once in each picture and rotated, its line drawn once there (in the symbol), two pictures in their lines
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     count 1 `id="pgfpat1"`
+% row:     has `patternTransform="matrix(0.7071`
+% row:     count 1 `id="pgfpat1a"`
+% row:     count 2 `<svg:path d="M 0 0 L 2.77 0" style="fill:none"/>`
+% row:     has `<p>A <picture `
+% row:     has `<svg:g fill="url(#pgfupat1)">`
+% row:     has `<svg:g fill="url(#pgfupat2)">`
+% row:     has `</picture> D</p>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\tikzdeclarepattern{name=rising, bounding box={(0,-0.75pt) and (2pt,0.75pt)}, tile size={(2pt,2pt)},
+  tile transformation={rotate=45}, code={\draw [line width=1.5pt] (0,0) -- (2pt,0);}}
+\begin{document}
+A \begin{tikzpicture}
+\draw[pattern=rising,pattern color=red] (0,0) rectangle (1,1);
+\end{tikzpicture} B
+
+C \begin{tikzpicture}
+\draw[pattern=rising,pattern color=blue] (0,0) rectangle (1,1);
+\end{tikzpicture} D
+\end{document}

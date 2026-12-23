@@ -1,0 +1,24 @@
+% witness: 2109.06740 (PGFKEYSBRACE; `{font=\huge}` as an item)
+% oracle:  pdflatex 0 `!`: the text of the rows (pgfkeys.code.tex:357 `\pgfkeys@@normal#1,` strips one brace group that is the whole item)
+% engines: rust MAIN1453 4 Errors "I do not know the key '/h/a=1'", "one .", s=5 loses a=9; perl 0 errors, as TeX
+% expect:  0 errors; every braced item is read as its content
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `one [a:1].`
+% row:     has `two [b:0][b:d][b:2][b:3].`
+% row:     has `three [a:3,a].`
+% row:     has `four [a:9][b:5].`
+% row:     has `five [unk:q:6].`
+% row:     has `six [a:1].`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/h/.is family,/h/a/.code={[a:#1]},/h/b/.code={[b:#1]},/h/b/.default=d,/h/s/.style={{a=9},b=#1},
+  /h/x/.unknown/.code={[unk:\pgfkeyscurrentname:#1]}}
+\begin{document}
+one \pgfkeys{/h,{a=1}}.
+two \pgfkeys{/h,b=0,{b},{b=2},b=3}.
+three \pgfkeys{/h,{a=3,a=4}}.
+four \pgfkeys{/h,s=5}.
+five \pgfqkeys{/h/x}{{q=6}}.
+six \pgfkeys{/h,{a}=1}.
+\end{document}

@@ -8265,8 +8265,13 @@ pgf 3.1's `\pgfsys@declarepattern` has fifteen arguments, a six-entry matrix bef
 now re-entered the input and was warned about; before, the call's unread rest ran the pattern code after
 `\lxSVG@(un)coloredpattern`, which left `<svg:defs><svg:pattern>` open for it, so everything the
 picture drew afterwards (a `\node`'s text) sat inside the invisible `<svg:defs>`. The binding takes
-the fifteen arguments (the matrix is not applied) and the pattern constructors absorb their code and
-close their elements (Perl's templates hold `#4`, pgfsys-latexml.def.ltxml:509-532). Setting a
+the fifteen arguments (nine from an older pgf) and the pattern constructors absorb their code and
+close their elements (Perl's templates hold `#4`, pgfsys-latexml.def.ltxml:509-532). A declaration is kept under
+its number instead of put in the current protocol, which still holds the code when `patterns.meta` declares
+(pgflibrarypatterns.meta.code.tex:209-213), and each picture that uses it holds one copy, so no picture, split page
+or caption depends on another. The copy takes no colour, dash, opacity or line width from the picture (a PDF pattern
+starts from the page's state), has the matrix as `patternTransform`, and its tile is the bounding box where the step
+holds it, a `viewBox` naming it (`pgfsys_latexml_def/patterns.rs`; rows `graphics-tikz/*pattern_*`). Setting a
 pattern also sets the fill a path inherits (`pgf@svg@fillcolor`), since the Rust-only per-path colour
 group of `\lxSVG@drawpath@unclipped` otherwise painted a pattern-filled path in pgf's last solid
 colour: tikz/unit_tests_by_silviu now has Perl's 41 `url(#pgf…)` fills (38 before, with the drawing
@@ -8692,9 +8697,11 @@ to the declared operands is K14 work). Taking every braced length through a rede
 first cut) recursed to the pushback limit inside a nested `\pgfpicture`, whose `\setlength` is
 `\pgf@setlength` saved as its own original (pgfcorescopes.code.tex:238-241): `\pgfsetlinewidth{..}`,
 which TeX reads through pgfmath, called it (arXiv 2605.15377, 2605.22769, pgf-blur's `blur shadow`,
-tikzlibraryshadows.blur.code.tex:181). A declared operand met there still recurses (`\hspace` in the text
-of a node inside a `\pgfpicture` nested directly in a picture): pdflatex dies there too ("TeX capacity
-exceeded [grouping levels=255]"), so the Fatal is faithful. A tikz node's text is typeset with the
+tikzlibraryshadows.blur.code.tex:181). A declared operand met there recurses in pdflatex ("TeX capacity
+exceeded [grouping levels=255]") and not here: a picture begun in an open one puts the original `\setlength`,
+`\addtolength` and `\selectfont` back before it saves them (`\lxSVG@originallengths`, pgf_sty.rs), because the open
+one may be an earlier error's, which TeX has closed by then (2607.05393, 2409.20267, 2610.20317; repro
+`graphics-tikz/picture_left_open_then_a_second_one.tex`). A tikz node's text is typeset with the
 original `\setlength` restored (`\pgfinterruptpicture`, :751), in pdflatex as here. Not yet declared: the
 `p{..}` column width (array.sty's `\@startpbox`, `\setlength\hsize{#1}`) and `\vspace` (a raw
 `\vskip #2\relax` macro; latex.ltx:9361-9373 reads it through `\@vspace@calcify`).

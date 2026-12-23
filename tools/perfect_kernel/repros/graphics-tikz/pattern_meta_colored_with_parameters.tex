@@ -1,0 +1,21 @@
+% witness: synthetic (a neighbour of 2607.08568: `type=colored`, `parameters`, two uses with their own value)
+% oracle:  pdflatex 0 errors; pgf's svg driver declares pgfpat1 (line 1pt) and pgfpat2 (3pt), each line once, inside its pattern
+% engines: rust MAIN1453 0 E (silent), each line twice: once in the pattern, once drawn in the picture; perl 0 E, twice, both in
+%          the picture
+% expect:  0 errors; two patterns, two lines
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 0 L 5.53 0" style="fill:none"/>`
+% row:     has `<svg:g fill="url(#pgfpat1)">`
+% row:     has `<svg:g fill="url(#pgfpat2)">`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns.meta}
+\begin{document}
+A \begin{tikzpicture}
+\tikzdeclarepattern{name=dash, type=colored, parameters={\w}, defaults={w/.store in=\w, w=1pt},
+  bounding box={(0,0) and (4pt,4pt)}, tile size={(4pt,4pt)}, code={\draw[line width=\w] (0,0) -- (4pt,0);}}
+\draw[pattern=dash] (0,0) rectangle (1,1);
+\draw[pattern={dash[w=3pt]}] (1,0) rectangle (2,1);
+\end{tikzpicture} B
+\end{document}

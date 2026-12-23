@@ -1,0 +1,13 @@
+% witness: 2101.09896 2010.03914 (`\tikzstyle{mb} = [circle,{path picture={…}}]`)
+% oracle:  pdflatex 0 errors: the circle with a line clipped to it, "a" in its middle
+% engines: rust MAIN1453 503 E, `Fatal:TooManyErrors:MaxLimit(500) Runaway: same error 'expected:Match'`, no picture; perl 0 E, right
+% expect:  0 errors; the clipped line and the node's text (the markup of the unbraced form, right today)
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<svg:g clip-path="url(#pgfcp1)"> <svg:path d="M -3.46 -2.98 L 35.91 36.39" style="fill:none"/>`
+% row:     has `width="6.92">a</svg:foreignObject>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\tikz{\tikzstyle{mb} = [circle,{path picture={\draw (0,0) -- (1,1);}}]\node[draw,mb] (m) {a};}
+\end{document}

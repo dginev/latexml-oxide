@@ -8020,7 +8020,8 @@ reads a parenthesized group up to its FIRST `)` (:183-184), so `1.5\x*((\value{c
 loses its `-1)`; and a `[Dimension]` read of `\makebox[\widthof{ab}+\widthof{cd}]` stops after the first
 term (pdflatex with calc 38.6pt; Perl 0.0pt). Related binding drift: pgfsys-latexml.def.ltxml:492
 reads `\pgfsys@declarepattern` with nine arguments, pgf 3.1 passes fifteen (a matrix before the code,
-pgfcorepatterns.code.tex:159-164), so a pattern's code is lost and the call's rest runs loose. Rust
+pgfcorepatterns.code.tex:159-164), so a pattern's code is lost and the call's rest runs loose; and :495 puts the
+declaration in the current protocol, so one of `patterns.meta` is drawn in the picture, or before the document. Rust
 (batch 56jr): OXIDIZED_DESIGN_DIVERGENCES #317.
 Repros `expansion-primitives/{braced_value_tail_after_assignment,braced_length_skip_keeps_stretch,
 braced_length_tail_box_commands,calc_braced_length_expression,calc_braced_length_invalid_tail,

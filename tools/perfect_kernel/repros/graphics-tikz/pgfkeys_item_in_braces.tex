@@ -1,0 +1,24 @@
+% witness: 2607.04014 2010.03914 2101.09896 (`{>=Latex}`, `{path picture={…}}` among the options; each ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row: `\pgfkeys@normal#1,` (pgfkeys.code.tex:357-359) reads the item as
+%          a delimited argument, so its one brace group is lost before the split at `=`
+% engines: rust MAIN1453 8 E ("I do not know the key '/a/x={b}'"), "A B[y:c] C E[x:b] F[z:d] I[x:b] J K L M"; perl 0 E, as TeX
+% expect:  0 errors; every handler runs with TeX's value (in J the item is `x=b,y=c`: its value ends at the second `=`)
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     has `<p>A[x:b] B[x:b][y:c] C[x:b,c] E[x:b] F[z:d] I[x:b] J[x:b,y] K[x:b] L[x:b][y:c] M[mx:b]</p>`
+\documentclass{article}
+\usepackage{pgfkeys}
+\pgfkeys{/a/x/.code={[x:#1]},/a/y/.code={[y:#1]},/a/z/.code={[z:#1]},/a/z/.default=d}
+\pgfkeys{/m/.is family,/m/x/.code={[mx:#1]}}
+\begin{document}
+A\pgfkeys{/a/.cd,{x={b}}}
+B\pgfkeys{/a/.cd,{x=b},y=c}
+C\pgfkeys{/a/.cd,{x={b,c}}}
+E\pgfkeys{/a/.cd,{x}=b}
+F\pgfkeys{/a/.cd,{z}}
+I\pgfkeys{/a/.cd,x={{b}}}
+J\pgfkeys{/a/.cd,{x=b,y=c}}
+K\pgfkeys{/a/.cd,{/a/x=b}}
+L\pgfqkeys{/a}{{x=b},{y=c}}
+M\pgfkeys{/m,{x=b}}
+\end{document}

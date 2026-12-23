@@ -1,0 +1,28 @@
+% witness: synthetic (PGFPATMETA: "emit it once at the first use")
+% shape of: 1605.02624 2505.13644 2501.11253 (pictures in `\sbox`/`\savebox`) 1905.00863 (`\addlegendimage` patterns)
+% oracle:  pdflatex 0 `!`, hatching in all three squares (a PDF pattern is a resource of the page, not of the first picture)
+% engines: rust MAIN1471 0 E, silent: the pictures refer to `#pgfpat3` and `#pgfpat21`, which exist nowhere: the squares are empty
+% expect:  0 errors; the declaration stands in each picture that uses it: decide it when the use is built, not when it is digested
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     count 1 `id="pgfpat3"`
+% row:     count 1 `id="pgfsym3"`
+% row:     count 1 `xlink:href="#pgfpat3"`
+% row:     count 1 `id="pgfpat3a"`
+% row:     count 1 `id="pgfsym3a"`
+% row:     count 1 `xlink:href="#pgfpat3a"`
+% row:     count 1 `<svg:path d="M -1.38 0 L 1.38 0" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns,patterns.meta}
+\tikzset{sty/.style={pattern={Lines[angle=45,distance=2pt,line width=1pt]},pattern color=blue}}
+\newsavebox\measure
+\begin{document}
+\savebox\measure{\tikz\draw[pattern=north east lines] (0,0) rectangle (1,1);\tikz\draw[sty] (0,0) rectangle (1,1);}%
+Width \the\wd\measure.
+
+A \tikz\draw[pattern=north east lines] (0,0) rectangle (1,1); B \tikz\draw[pattern=north east lines] (0,0) rectangle (1,1);
+
+C \tikz\draw[sty] (0,0) rectangle (1,1);
+\end{document}

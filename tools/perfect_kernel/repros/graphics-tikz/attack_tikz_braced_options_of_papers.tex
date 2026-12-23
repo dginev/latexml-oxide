@@ -1,0 +1,27 @@
+% witness: 1612.02788 2002.08586 1903.01803 2604.05492 (PGFKEYSBRACE in pictures)
+% shape of: 1612.02788 (`{bend left = 30}` on an edge) 2002.08586 (`{line width=1pt}` among others) 1903.01803 (`{baseline=(current bounding box.north)}`)
+%          2604.05492 (`circle,{#1},{#2}`, both arguments key=value) 2101.04154 (`{postaction=decorate}`)
+% oracle:  pdflatex 0 `!`; in each pair the two pictures are the same, the first with braced options
+% engines: rust MAIN1471 5 E, no pair equal (an item alone in `[…]` is right: that list loses its own braces); the raw loop (LATEXML_PGFKEYS_NATIVE=0) 0 E, every pair equal
+% expect:  0 errors; every pair equal: the bent edge, the 1pt line, the filled node, the raised baseline, the snake
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 0 C 26.59 15.35 52.15 15.35 78.19 0.32" style="fill:none"/>`
+% row:     count 2 `<svg:g fill="#000000" stroke="#000000" stroke-width="1.0pt" `
+% row:     count 2 `<svg:g fill="#FFFF00" stroke="#0000FF">`
+% row:     count 2 `vertical-align:-2.926em"`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing}
+\newcommand\vertexb[2]{\tikz\node[draw,{#1},{#2}] {v};}
+\newcommand\vertexp[2]{\tikz\node[draw,#1,#2] {v};}
+\begin{document}
+A \tikz\path[->,{bend left = 30}] (0,0) edge (2,0); \tikz\path[->,bend left = 30] (0,0) edge (2,0);
+
+B \tikz\draw[thin,{line width=1pt}] (0,0) -- (1,1); \tikz\draw[thin,line width=1pt] (0,0) -- (1,1);
+
+C \vertexb{fill=yellow}{draw=blue} \vertexp{fill=yellow}{draw=blue}
+
+D \begin{tikzpicture}[thick,{baseline=(current bounding box.north)}]\draw (0,0) -- (1,1);\end{tikzpicture}
+\begin{tikzpicture}[thick,baseline=(current bounding box.north)]\draw (0,0) -- (1,1);\end{tikzpicture}
+\end{document}

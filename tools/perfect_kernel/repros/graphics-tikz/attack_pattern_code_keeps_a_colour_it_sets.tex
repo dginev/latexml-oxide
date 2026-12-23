@@ -1,0 +1,23 @@
+% witness: 1904.04628 2001.10240 2011.11016 (`\pgfdeclarepatternformonly[…,\hatchcolor]{…}` with `\pgfsetstrokecolor{\hatchcolor}` in its code)
+% shape of: 1904.04628 (`pattern=flexible hatch north east, hatch color=…`) 2107.05065 (mathcha: `\pgfsetcolor{\tikz@pattern@color}`)
+%          2303.00372 (a two-colour checkerboard)
+% oracle:  pdflatex 0 `!`; the page (pdftoppm) shows RED, then GREEN lines: the colour the code sets wins, `pattern color` (blue) does not
+% engines: rust MAIN1471 0 E, silent: both hatchings black (`<svg:g stroke="#000000" stroke-width="1.0pt">` in the symbol)
+% expect:  0 errors; a FORM-ONLY pattern keeps the colour its own code sets, as an inherently coloured one does; only the colour of
+%          the picture around it stays out. A new value of the variable declares a new pattern
+% status:  GREEN (FATPGF; RED on MAIN1471)
+% row:     errors 0
+% row:     has `stroke="#FF0000"`
+% row:     has `stroke="#00FF00"`
+% row:     count 2 `<svg:path d="M 0 0 L 8.3 8.3" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\tikzset{hatch distance/.store in=\hatchdistance,hatch distance=5pt,hatch color/.store in=\hatchcolor,hatch color=black}
+\pgfdeclarepatternformonly[\hatchdistance,\hatchcolor]{flexible hatch}{\pgfqpoint{0pt}{0pt}}{\pgfqpoint{\hatchdistance}{\hatchdistance}}%
+ {\pgfpoint{\hatchdistance-1pt}{\hatchdistance-1pt}}{\pgfsetlinewidth{1pt}\pgfpathmoveto{\pgfqpoint{0pt}{0pt}}%
+ \pgfpathlineto{\pgfqpoint{\hatchdistance}{\hatchdistance}}\pgfsetstrokecolor{\hatchcolor}\pgfusepath{stroke}}
+\begin{document}
+A \tikz\path[hatch distance=6pt,pattern=flexible hatch,hatch color=red] (0,0) rectangle (1,1);
+B \tikz\path[hatch distance=6pt,pattern=flexible hatch,hatch color=green,pattern color=blue] (0,0) rectangle (1,1);
+\end{document}

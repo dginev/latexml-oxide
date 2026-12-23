@@ -767,7 +767,7 @@ LoadDefinitions!({
   // `\setlength` when one is in force (`read_through_redefined_setlength`,
   // parameter.rs; OXIDIZED_DESIGN #325). A binding's plain `Dimension` stands for
   // no `\setlength`: pgf's `\pgfsetlinewidth` reads through pgfmath, and inside
-  // a nested `\pgfpicture` `\setlength` is `\pgf@setlength` calling itself.
+  // a nested `\pgfpicture` TeX's `\setlength` is `\pgf@setlength` calling itself.
   DefParameterType!(SetlengthDimension, sub[_inner, _extra] { read_dimension()? });
   DefParameterType!(SetlengthGlue, sub[_inner, _extra] { read_glue()? });
   // A box command's size argument, which latex.ltx evaluates after setting the

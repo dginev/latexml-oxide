@@ -1,0 +1,20 @@
+% witness: 2607.04014 (`,{>=Latex}`) 2607.08568 (`{inner sep=1pt}`)
+% oracle:  pdflatex 0 errors; the two pictures of each pair are the same (the first with braced options, the second without)
+% engines: rust MAIN1453 2 E ("I do not know the key '/tikz/inner sep=1pt'", '/tikz/draw=red'), a wide circle, a black line;
+%          perl 0 E, equal pairs
+% expect:  0 errors; both small circles, both red lines
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% row:     errors 0
+% row:     count 2 `<picture height="13.84" width="13.84"`
+% row:     count 2 `<svg:g fill="#000000" stroke="#FF0000" stroke-width="2.0pt" transform="translate(0,81.51) `
+\documentclass{article}
+\usepackage{tikz}
+\tikzstyle{small}=[circle,draw=red,{inner sep=1pt}]
+\tikzstyle{plain}=[circle,draw=red,inner sep=1pt]
+\tikzset{harp/.style={{draw=red},line width=2pt}, harq/.style={draw=red,line width=2pt}}
+\begin{document}
+\begin{tikzpicture}\node[style=small] at (0,0) {x};\end{tikzpicture}
+\begin{tikzpicture}\node[style=plain] at (0,0) {x};\end{tikzpicture}
+\begin{tikzpicture}[{scale=2}]\draw[harp] (0,0) -- (1,1);\end{tikzpicture}
+\begin{tikzpicture}[scale=2]\draw[harq] (0,0) -- (1,1);\end{tikzpicture}
+\end{document}

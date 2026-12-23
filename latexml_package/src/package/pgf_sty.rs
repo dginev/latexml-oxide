@@ -40,6 +40,13 @@ LoadDefinitions!({
   RawTeX!("\\ifx\\XC@mcolor\\relax\\let\\XC@mcolor\\@empty\\fi");
   AddToMacro!("\\XC@mcolor", "\\pgfsetcolor{.}");
 
+  // A picture saves `\setlength` and puts `\pgf@setlength`, which calls the saved one, in its place
+  // (pgfcorescopes.code.tex:311-317). In a picture an earlier error left open (2607.05393, 2409.20267, 2610.20317) that
+  // would save `\pgf@setlength` itself, an endless call: the originals come back first, as at :749-753.
+  RawTeX!(r"\ifdefined\pgf@picture\expandafter\def\expandafter\pgf@picture\expandafter{\expandafter\lxSVG@originallengths\pgf@picture}\fi");
+  DefMacro!("\\lxSVG@originallengths",
+    r"\ifx\setlength\pgf@setlength\let\setlength\pgf@setlengthorig\fi\ifx\addtolength\pgf@addtolength\let\addtolength\pgf@addtolengthorig\fi\ifx\selectfont\pgf@selectfont\let\selectfont\pgf@selectfontorig\fi");
+
   // Stub for tikz externalize library: \beginpgfgraphicnamed{name}...\endpgfgraphicnamed
   // In LaTeX, this checks if the graphic should be externalized. We just process inline.
   def_macro_noop("\\beginpgfgraphicnamed{}")?;

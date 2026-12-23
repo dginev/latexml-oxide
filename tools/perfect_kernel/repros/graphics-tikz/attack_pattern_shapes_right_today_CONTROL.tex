@@ -1,0 +1,33 @@
+% witness: control of PGFPATMETA (patterns declared in the preamble by the old commands, right today)
+% shape of: 1910.12692 (`\foreach \x in {…}{\tikz[overlay]\draw …}` as the pattern's code) 2001.10240 (`[\hatchspread,\hatchthickness]`,
+%          a new pattern per value) 2107.06317 (dots) 1605.02624 (a picture in `\sbox`, used twice)
+% oracle:  pdflatex 0 `!`; five diagonals per tile, a 1pt and a wider hatching, the dots in both copies
+% engines: rust MAIN1471 0 E, right
+% expect:  0 errors and the same markup; the second copy of the box keeps a pattern it can find
+% status:  CONTROL for the shapes; the rows on the second copy are RED on MAIN1476
+% note:    each picture holds its own copy (`…a` is the second), so a split page, an EPUB section and a caption keep their hatching
+% row:     errors 0
+% row:     count 1 `<svg:path d="M 9.84 0 L 39.37 29.53" style="fill:none"/>`
+% row:     count 2 `<svg:path d="M 0 8.3 L 8.3 0" style="fill:none"/>`
+% row:     count 1 `<svg:path d="M 0 12.45 L 12.45 0" style="fill:none"/>`
+% row:     has `<svg:g fill="#0000FF" stroke="#0000FF"> <svg:use xlink:href="#pgfsym24"/>`
+% row:     count 2 `<svg:g fill="#FF0000" stroke="#FF0000"> <svg:use xlink:href="#pgfsym21`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\newlength\hs\tikzset{hatchspread/.code={\setlength{\hs}{#1}},hatchspread=6pt,mystripes dist/.initial=1}
+\pgfdeclarepatternformonly[/tikz/mystripes dist]{mystripes}{\pgfpointorigin}{\pgfpoint{1cm}{1cm}}{\pgfpoint{1cm}{1cm}}%
+ {\foreach \x in {0,0.25,0.5,0.75,1}{\tikz[overlay]\draw[] (\x, 0) -- ++(1-\x,1-\x);}}
+\pgfdeclarepatternformonly[\hs]{custom}{\pgfqpoint{-2pt}{-2pt}}{\pgfqpoint{\dimexpr\hs+2pt}{\dimexpr\hs+2pt}}{\pgfqpoint{\hs}{\hs}}%
+ {\pgfsetlinewidth{1pt}\pgfpathmoveto{\pgfqpoint{0pt}{\hs}}\pgfpathlineto{\pgfqpoint{\hs}{0pt}}\pgfusepath{stroke}}
+\pgfdeclarepatternformonly{coarse dots}{\pgfqpoint{-1pt}{-1pt}}{\pgfqpoint{5pt}{5pt}}{\pgfqpoint{9pt}{9pt}}%
+ {\pgfpathcircle{\pgfqpoint{2pt}{2pt}}{1pt}\pgfusepath{fill}}
+\newsavebox\Y
+\begin{document}
+A \tikz\draw[pattern=mystripes] (0,0) rectangle (1,1);
+
+B \tikz\draw[pattern=custom] (0,0) rectangle (1,1); \tikz\draw[hatchspread=9pt,pattern=custom,pattern color=blue] (0,0) rectangle (1,1);
+\tikz\draw[pattern=custom] (0,0) rectangle (1,1);
+
+C \sbox\Y{\tikz\draw[pattern=coarse dots,pattern color=red] (0,0) rectangle (1,1);}\usebox\Y\ \usebox\Y
+\end{document}

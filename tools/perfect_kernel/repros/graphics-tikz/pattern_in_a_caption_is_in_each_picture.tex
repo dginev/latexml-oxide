@@ -1,0 +1,22 @@
+% witness: synthetic (a legend of hatched squares in a caption, used once more by the next figure)
+% shape of: 1905.00863 (hatched bars in two figures)
+% oracle:  pdflatex 0 `!`; every square is hatched. The `toccaption` is no part of the HTML page, a split page or an EPUB holds one section
+% engines: rust MAIN1476 0 E, silent: the caption's second square and the second figure refer to the `toccaption`'s pattern
+% expect:  0 errors; each picture holds its pattern once, two paths of one picture share it
+% status:  GREEN (FATPGF; RED on MAIN1476)
+% row:     errors 0
+% row:     has `xlink:href="#pgfpat3"> <svg:g fill="#000000" stroke="#000000"> <svg:use xlink:href="#pgfsym3"/>`
+% row:     has `xlink:href="#pgfpat3a"> <svg:g fill="#000000" stroke="#000000"> <svg:use xlink:href="#pgfsym3a"/>`
+% row:     count 1 `id="pgfpat3"`
+% row:     count 1 `id="pgfpat3e"`
+% row:     count 2 `xlink:href="#pgfpat3e"`
+% row:     lacks `id="pgfpat3f"`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns}
+\DeclareRobustCommand\sq{\tikz\draw[pattern=north east lines] (0,0) rectangle (1,1);}
+\begin{document}
+\begin{figure}\sq\caption{Hatched \sq\ and \sq.}\end{figure}
+\begin{figure}\begin{tikzpicture}\draw[pattern=north east lines] (0,0) rectangle (1,1);\draw[pattern=north east lines] (2,0) rectangle (3,1);\end{tikzpicture}
+\end{figure}
+\end{document}

@@ -1,0 +1,21 @@
+% witness: 2607.05183 2609.19713 2212.00846 (`Lines`, `Dots`, `Hatch`: their box is centred on the origin)
+% oracle:  pdflatex 0 `!`: whole lines and whole dots (a PDF tile is its bounding box); in Chrome a tile that starts at the origin shows
+%          a quarter of each dot and broken lines
+% engines: rust MAIN1476 0 E, silent: `height="4" width="4"` (whole pixels) and no box: quarter dots
+% expect:  0 errors; the tile is the box where the step holds it (`dots`, `Lines`), and starts at the origin where the box is
+%          larger than the step (`north east lines`) or starts there (`horizontal lines`); sizes to two decimals
+% status:  GREEN (FATPGF; RED on MAIN1476)
+% row:     errors 0
+% row:     has `<svg:pattern height="4.15" id="pgfpat7" patternUnits="userSpaceOnUse" viewBox="-1.38 -1.38 4.15 4.15" width="4.15" x="-1.38" y="-1.38">`
+% row:     has `patternTransform="matrix(0.7071 0.7071 -0.7071 0.7071 0 0)" patternUnits="userSpaceOnUse" viewBox="-5.53 -5.53 11.07 11.07" width="11.07" x="-5.53" y="-5.53">`
+% row:     has `<svg:pattern height="4.15" id="pgfpat3" patternUnits="userSpaceOnUse" width="4.15">`
+% row:     has `<svg:pattern height="4.15" id="pgfpat1" patternUnits="userSpaceOnUse" width="138.37">`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{patterns,patterns.meta}
+\begin{document}
+A \tikz\draw[pattern=dots] (0,0) rectangle (1,1);
+B \tikz\draw[pattern={Lines[angle=45,distance=8pt]}] (0,0) rectangle (1,1);
+C \tikz\draw[pattern=north east lines] (0,0) rectangle (1,1);
+D \tikz\draw[pattern=horizontal lines] (0,0) rectangle (1,1);
+\end{document}
