@@ -1,0 +1,24 @@
+% mechanism: `mybook.cls` hands the document's options to book (`\LoadClassWithOptions`) and adds a front page; the book binding answers in its place.
+%   When the class is read, the options must reach book once, through the class, and book's binding must still be the one that is loaded.
+% witness: 1912.07718 (memoireuqam1.3.cls on memoir, 5 Errors), 2311.06387 (mnthesis.cls, 14 Errors), 2402.01500 (Article2023.cls on amsart)
+% shape of: 1912.07718
+% oracle:  pdflatex 0 `!`: "Motto: Go.", "Chapter 1", "One", display flush left with its number at the left
+% engines: rust MAIN1468 1 error (\motto undefined); perl the same; under a neutral name GREEN
+% expect:  0 errors; `leqno` and `fleqn` arrive, the chapter is a chapter
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     has `Motto: Go.`
+% row:     has `ltx_fleqn`
+% row:     has `ltx_leqno`
+% row:     has `<chapter `
+\begin{filecontents*}[overwrite]{mybook.cls}
+\ProvidesClass{mybook}
+\LoadClassWithOptions{book}
+\newcommand\motto[1]{\thispagestyle{empty}Motto: #1\clearpage}
+\end{filecontents*}
+\documentclass[openany,fleqn,leqno]{mybook}
+\begin{document}
+\motto{Go.}
+\chapter{One}
+\begin{equation}a\end{equation}
+\end{document}

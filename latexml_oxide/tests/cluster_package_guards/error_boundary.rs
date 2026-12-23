@@ -187,15 +187,14 @@ const BOUNDARY: &[Row] = &[
     )],
   ),
   (
-    "a shipped raw class over report, answered by the prefix alternate `mn` (repro \
+    "a shipped class that only loads another over report, its name beginning with `mn` (repro \
      sectioning-frontmatter/chapter_in_a_class_a_prefix_binding_answers_warns; 0909.2812's shape)",
     "pdflatex 0 `!`, \"Chapter 1 Intro\"; Perl 0 errors (it loads the shipped class)",
     include_str!(
       "../../../tools/perfect_kernel/repros/sectioning-frontmatter/chapter_in_a_class_a_prefix_binding_answers_warns.tex"
     ),
     // On disk, as the witness ships them (and as a pdflatex run of the repro leaves them): its filecontents* then
-    // writes nothing. From filecontents* alone, the dependency scan reads the cached lxphd.cls and loads report, so
-    // `\chapter` is defined and only the missing_file Warning remains (a separate asymmetry, SVCb report).
+    // writes nothing. Neither class defines a name, so mn_lxthesis is no copy of `mn` (OD #1560): report's `\chapter`.
     &[
       (
         "lxphd.cls",
@@ -206,11 +205,8 @@ const BOUNDARY: &[Row] = &[
         "\\NeedsTeXFormat{LaTeX2e}\n\\ProvidesClass{mn_lxthesis}\n\\LoadClass{lxphd}\n",
       ),
     ],
-    (0, 2),
-    &[
-      "Warning:missing_file:mn_lxthesis Can't find binding for class mn_lxthesis (using mn)",
-      "Warning:undefined:\\chapter The binding answering class mn_lxthesis defines no \\chapter; LaTeXML's \\chapter is used",
-    ],
+    (0, 0),
+    &[],
     &[("chapter", "Ch1", CH1)],
   ),
   // --- RC1306 (1306.0471, JINST): a document's `\let\ifpdf\relax` holds when no package reloads iftex at

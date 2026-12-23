@@ -258,25 +258,21 @@ fn neurips_copy_setters_are_contacts() {
 
 /// int23 fix round 2, SHOULD 5 (OXIDIZED_DESIGN_DIVERGENCES #731 rule 0): a copy's declaration is checked against the
 /// binding that answered, not the name asked for. 1705.03989's aaart.cls (amsart renamed, `\ProvidesClass{aaart}`) is
-/// answered by the `aa` binding through the version-name fallback; it shares too few of aa's names and is not read.
-/// pdflatex "READ" (TeX reads the paper's file); the fallback's Warning is Perl's too.
+/// not a copy of aa.cls: it shares too few of the binding's names, so it is read as itself and `aa` is not loaded
+/// (OXIDIZED_DESIGN_DIVERGENCES #1560). pdflatex "READ" (TeX reads the paper's file).
 #[test]
-fn a_renamed_class_under_a_fallback_is_not_read() {
+fn a_renamed_class_under_a_fallback_is_read_as_itself() {
   let (log, xml) = convert_files_with(
-    repro!("stand-in-copies/identity/renamed_class_under_a_fallback_is_not_read.tex"),
+    repro!("stand-in-copies/identity/renamed_class_under_a_fallback_is_read.tex"),
     &[("aaart.cls", repro!("stand-in-copies/identity/aaart.cls"))],
     Some(AR5IV),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains("Can't find binding for class aaart (using aa)"),
-    "{log}"
-  );
+  assert_clean(&log);
   assert_element(
     &xml,
     "p",
     &["xml:id=\"p1.1\""],
-    "<p xml:id=\"p1.1\">NOT READ</p>",
+    "<p xml:id=\"p1.1\">READ</p>",
   );
 }
 

@@ -1,0 +1,11 @@
+% witness: 2104.11299 (Main_Large_Data.tex reads a preamble.tex that is not shipped, beside Main_Large_Data_arXiv.tex)
+% layout:  an archive (or directory) of this folder: large_data_arxiv.tex (the paper), large_data.tex (its
+%          \input{preamble} has no file); no .bbl
+% oracle:  pdflatex large_data_arxiv.tex 0 errors: "CHOSE-MAIN"; large_data.tex: "File `preamble.tex' not found"
+% engines: rust MAIN1453 CHOSE-BROKEN, 1 error (missing_file:preamble); perl the same
+% expect:  large_data_arxiv.tex picked: CHOSE-MAIN (MAIN1453: large_data.tex, first in the alphabet, CHOSE-BROKEN)
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

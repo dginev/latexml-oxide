@@ -15,6 +15,7 @@ extern crate proc_macro; // workaround until proc_macro becomes available normal
 use proc_macro::TokenStream;
 use syn::{DeriveInput, parse_macro_input};
 
+mod binding_names;
 mod constructable;
 mod modelable;
 mod parametrizeable;
@@ -84,4 +85,12 @@ pub fn derive_compile_prototype(input: TokenStream) -> TokenStream {
 pub fn derive_tex_tests(input: TokenStream) -> TokenStream {
   let item = parse_macro_input!(input as DeriveInput);
   testable::compile_tests_at(item)
+}
+
+/// `binding_definitions!("src/package")`: a `&[BindingDefinitions]`, the names each binding module under that directory
+/// of the calling crate defines and what it is built on, with the files its `BINDINGS` rows register it for.
+#[proc_macro]
+pub fn binding_definitions(input: TokenStream) -> TokenStream {
+  let directory = parse_macro_input!(input as syn::LitStr);
+  binding_names::table(&directory.value())
 }

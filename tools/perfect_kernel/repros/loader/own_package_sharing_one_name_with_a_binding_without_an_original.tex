@@ -1,0 +1,20 @@
+% mechanism: `diagrams_new` has no binding, so `find_file_fallback` strips `_new` and loads the binding of `diagrams` (Paul Taylor's), although the
+%   paper ships diagrams_new.sty, another package that declares itself. TeX Live has no diagrams.sty to compare with: OWNFILE's case (c) as ruled
+%   ("no original: the binding, then what it lacks") keeps Taylor's `\diagram`, the one shared name, which opens an alignment nothing closes.
+%   The count is made already (`Info:provide: … defines 1 of the 270 public names its binding defines … not read`): such a file is read raw.
+% witness: 2409.20267 (50 errors, no end; read raw under another name: 0 errors; binding plus missing names: 118 errors, its pictures lost)
+% oracle:  pdflatex 0 `!`: one picture with "set" and "dot", then "after"
+% engines: rust MAIN1453 errors from `\startnewset`, `\vertexdot` undefined
+% status:  GREEN (RED on MAIN1453)
+% row:     errors 0
+% row:     has `set</svg:foreignObject>`
+% row:     has `dot</svg:foreignObject>`
+\documentclass{article}
+\usepackage{diagrams_new}
+\begin{document}
+\begin{tikzpicture}
+\startnewset{set}{\vertexdot{dot}}
+\end{tikzpicture}
+
+after
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: control;
+% oracle:  the same package under a name no binding is near
+% oracle:  pdflatex 0 `!`: one picture with "set" and "dot", then "after"
+% status:  GREEN (MAIN1453)
+% row:     errors 0
+% row:     has `set</svg:foreignObject>`
+% row:     has `dot</svg:foreignObject>`
+\documentclass{article}
+\usepackage{ccladders}
+\begin{document}
+\begin{tikzpicture}
+\startnewset{set}{\vertexdot{dot}}
+\end{tikzpicture}
+
+after
+\end{document}

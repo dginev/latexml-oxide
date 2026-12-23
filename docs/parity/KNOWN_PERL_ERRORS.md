@@ -16986,10 +16986,9 @@ Trigger: `aaart.cls` = amsart.cls with `\ProvidesClass{aaart}`;
 `\documentclass{aaart}\address{X}\subjclass{Y}\begin{document}x\end{document}` — pdflatex 0 errors; Perl (same host) "Can't find
 binding for class aaart (using aa)" and 2 errors (`undefined:\address`, `undefined:\subjclass`).
 
-Rust: the same fallback (content.rs `class_binding_alternate`) and the same 2 Errors (1705.03989); the paper's copy is
-not read over the `aa` binding either (OXIDIZED_DESIGN_DIVERGENCES #744 item 3). Left as Perl: telling a renamed copy of
-another class from a family member (mysvjour3, mn2ebis, IEEEtranTCOM) needs the class text. Guard
-`perfect_kernel_batchint23::a_renamed_class_under_a_fallback_is_not_read`.
+Rust: the shipped class's text tells a renamed copy of the bound class (mysvjour3, mn2ebis, IEEEtranTCOM: the binding) from
+another class (`aaart`: read as itself, 0 Errors, 1705.03989), OXIDIZED_DESIGN_DIVERGENCES #1560. Guard
+`perfect_kernel_batchint23::a_renamed_class_under_a_fallback_is_read_as_itself`.
 
 ## 971. `\setlength` on a non-register drops both arguments with "A <variable> was supposed to be here"
 

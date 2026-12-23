@@ -1,0 +1,16 @@
+% witness: 2402.01500 (Article2023.cls, built on amsart, answered by the article binding)
+% oracle:  pdflatex 0 errors: "To do: prove it.", then "Address: Rue Curie" at the end
+% engines: rust MAIN1453 1 error (undefined \Todo: the article binding answers); perl 2 (\address too)
+% expect:  0 errors, 0 warnings; the class's macro prints, and \address is that of the class it loads (amsart)
+% row:     errors 0
+% row:     has `To do: prove it.`
+% row:     has `Rue Curie`
+% status:  GREEN (RED on MAIN1453)
+\documentclass{Article2023}
+\title{Tides}
+\author{Ann Lee}
+\address{Rue Curie}
+\begin{document}
+\maketitle
+\Todo{prove it.}
+\end{document}

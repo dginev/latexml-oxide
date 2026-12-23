@@ -1,0 +1,13 @@
+% witness: 2502.08012 (main.tex is titled "phase_modulator_supplement"), 2609.01009 (SI.tex for article.tex, arXiv's own toplevel), 2005.10360 2108.06803 2404.11442 2501.07322 (supplement.tex, SI_2022.tex, …_SI_v13.tex, 2-supplement.tex)
+% shape of: 2502.08012
+% layout:  an archive (or directory) of this folder: article.tex (the paper), main.tex (its supplement), each with a .bbl
+% oracle:  pdflatex 0 errors on each: "CHOSE-MAIN" from article.tex
+% expect:  article.tex picked: `is_supplement` (name or \title) among tied candidates, before the common names main/ms/paper and the pdf marker
+% status:  GREEN (RED on MAIN1468: main.tex by its name, "CHOSE-SUPPLEMENT")
+\documentclass{article}
+\title{Tides}
+\begin{document}
+\maketitle
+CHOSE-MAIN \cite{a}
+\input{article.bbl}
+\end{document}

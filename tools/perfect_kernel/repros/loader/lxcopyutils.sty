@@ -1,0 +1,8 @@
+% side file: a renamed jmlrutils.sty (the paper's archive.sty; TeX Live jmlrutils.sty:437-459), read once in TeX
+\ProvidesPackage{jmlrutils}[2020/03/26 v1.27]
+\newcommand\utilsmark{Own copy}
+\let\jmlr@org@newtheorem\newtheorem
+\renewcommand*{\newtheorem}{\@ifstar\jmlr@snewtheorem\jmlr@newtheorem}
+\newcommand*{\jmlr@snewtheorem}[2]{}
+\newcommand{\jmlr@newtheorem}[1]{\jmlr@org@newtheorem{#1}}
+\newtheorem{example}{Example}

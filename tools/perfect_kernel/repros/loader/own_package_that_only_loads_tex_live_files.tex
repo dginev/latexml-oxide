@@ -1,0 +1,18 @@
+% mechanism: mydiagrams.sty defines nothing and loads TeX Live's packages: its own file, not a copy of diagrams.sty
+% witness: 2106.15861 (mydiagrams.sty loads tikz)
+% oracle:  pdflatex 0 errors: "Picture of Aaa."
+% expect:  0 errors, 0 warnings; the document's \diagram, which TeX finds free
+% status:  GREEN (RED on OWNFILEr0: 3 errors)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Picture of Aaa.`
+\begin{filecontents*}[overwrite]{mydiagrams.sty}
+\RequirePackage{amsmath}
+\RequirePackage{graphicx}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{mydiagrams}
+\newcommand\diagram[1]{Picture of #1}
+\begin{document}
+\diagram{Aaa}.
+\end{document}

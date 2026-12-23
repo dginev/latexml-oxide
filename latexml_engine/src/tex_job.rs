@@ -158,8 +158,13 @@ LoadDefinitions!({
   // at the end of `\@load@latex@pool` so we restore our impl after
   // every LaTeX pool load.
   DefMacro!("\\lx@documentstyle@impl[]{}", sub[(options_opt, class_tks)] {
-    use latexml_core::binding::content::{
-      find_file, find_file_fallback_exists, FindFileOptions, load_class,
+    use latexml_core::binding::{
+      content::{
+        find_file, find_file_fallback_exists, papers_own_copy, registered_binding, FindFileOptions,
+        load_class,
+      },
+      own_file::style_is_its_own,
+      virtual_files::vfs_exists,
     };
     // Perl latex_constructs.pool.ltxml:79 — `$class =~ s/\s+//g;`. Strip ALL
     // whitespace (not just leading/trailing as a bare `.trim()` would), so a
@@ -283,22 +288,31 @@ LoadDefinitions!({
     // priority) instead of the local `mn1.sty` whose raw load is suppressed
     // by the default `INCLUDE_STYLES=false` gate. Witness: astro-ph0002213
     // (\documentstyle[epsfig]{mn1} + local mn1.sty + \begin{keywords}/\psfig).
-    let class_sty_binding = find_file(
-      &format!("{}.sty", class),
-      Some(FindFileOptions { notex, ..Default::default() }),
-    ).is_some();
+    // (a `filecontents` file is found whatever `notex` says; it is no binding)
+    let bound = |file: String| {
+      let (stem, ext) = file.rsplit_once('.').unwrap_or((&file, ""));
+      (registered_binding(stem, ext).is_some() || !vfs_exists(&file))
+        && find_file(&file, Some(FindFileOptions { notex, ..Default::default() })).is_some()
+    };
+    let class_sty_binding = bound(format!("{class}.sty"));
     // Pre-flight existence checks must NOT eagerly load the fallback
     // binding (its body would run \LoadClass / \RequirePackage with no
     // option-pass-through, contaminating the actual `\documentstyle`
     // load that happens further below). Fix for the `\psfig` cluster
     // (12 papers) — astro-ph0002213 R=1→0 with this gate change.
-    let class_sty_fallback = find_file_fallback_exists(&class, "sty");
-    let class_cls_binding_exact = find_file(
-      &format!("{}.cls", class),
-      Some(FindFileOptions { notex, ..Default::default() }),
-    ).is_some();
-    let class_cls_via_fallback = find_file_fallback_exists(&class, "cls");
+    // (a `.sty` of its own that only shares a binding's name is the class, as in TeX: math0112009's Article209.sty)
+    let class_cls_shipped = lookup_bool("INCLUDE_CLASSES") && papers_own_copy(&format!("{class}.cls")).is_some();
+    let class_sty_is_its_own = lookup_bool("INCLUDE_CLASSES")
+      && !class_sty_binding
+      && !class_cls_shipped
+      && style_is_its_own(&class);
+    let class_sty_fallback = !class_sty_is_its_own && find_file_fallback_exists(&class, "sty");
+    let class_cls_binding_exact = bound(format!("{class}.cls"));
+    let class_cls_via_fallback = !class_sty_is_its_own && find_file_fallback_exists(&class, "cls");
+    // (a shipped `.cls` goes before the `.sty` of its name: latex209.def:144-150 asks for the `.sty` only where the
+    // `.cls` is missing, astro-ph9704037)
     let class_sty_via_disk = !class_sty_binding
+      && !class_cls_shipped
       && !class_sty_fallback
       && !class_cls_binding_exact
       && !class_cls_via_fallback

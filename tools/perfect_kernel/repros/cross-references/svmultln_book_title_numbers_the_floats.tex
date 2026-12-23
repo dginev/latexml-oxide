@@ -4,15 +4,15 @@
 % expect:  `\title` numbers floats and equations in the chapter, `\title*` alone
 % status:  RED (MAIN1462) -> GREEN (LABELCLS)
 % row:     errors 0
-% row:     warnings 1
-% row:     has `labels="LABEL:sa" xml:id="S1"> <tags> <tag>1.1</tag> <tag role="refnum">1.1</tag>`
-% row:     has `labels="LABEL:fa" xml:id="S1.F1"> <tags> <tag>Figure 1.1</tag> <tag role="refnum">1.1</tag>`
-% row:     has `labels="LABEL:ta" xml:id="S1.T1"> <tags> <tag>Table 1.1</tag> <tag role="refnum">1.1</tag>`
-% row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1.1)</tag> <tag role="refnum">1.1</tag>`
-% row:     has `labels="LABEL:sb" xml:id="S1a"> <tags> <tag>1</tag> <tag role="refnum">1</tag>`
-% row:     has `labels="LABEL:fb" xml:id="S1.F1a"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
-% row:     has `labels="LABEL:tb" xml:id="S1.T1a"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
-% row:     has `labels="LABEL:eb" xml:id="S1.E1a"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
+% row:     warnings 0
+% row:     has `labels="LABEL:sa" xml:id="Ch1.S1"> <tags> <tag>1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:fa" xml:id="Ch1.F1"> <tags> <tag>Figure 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:ta" xml:id="Ch1.T1"> <tags> <tag>Table 1.1</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:ea" xml:id="Ch1.E1"> <tags> <tag>(1.1)</tag> <tag role="refnum">1.1</tag>`
+% row:     has `labels="LABEL:sb" xml:id="Ch1.S1a"> <tags> <tag>1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:fb" xml:id="Ch1.F1a"> <tags> <tag>Figure 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:tb" xml:id="Ch1.T1a"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:eb" xml:id="Ch1.E1a"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag>`
 \begin{filecontents*}[overwrite]{svmultln.cls}
 \ProvidesClass{svmultln}\DeclareOption*{}\ProcessOptions\LoadClass{article}
 \newcounter{chapter}\newcommand\institute[1]{}

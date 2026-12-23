@@ -23,6 +23,7 @@ extern crate latexml_package;
 #[macro_use]
 extern crate latexml_codegen;
 use latexml_core::{
+  binding::{load_once::load_once, own_file::BindingDefinitions},
   common::error::*,
   state::{
     binding_entry_matches as matches_entry, binding_entry_matches_nocase as matches_entry_nocase,
@@ -1073,8 +1074,14 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
       };
       // (the frontmatter observer notes the binding whose load defines `\author`, its conventions' key; under its
       // shadow switch only: OXIDIZED_DESIGN_DIVERGENCES #837 — jpconf, jcappub, jinstpub are contrib bindings)
-      ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
-        with_origin(origin, loader)
+      let siblings = BINDINGS
+        .iter()
+        .filter(|(_, ext, other)| ext == extension && std::ptr::fn_addr_eq(*other, *loader))
+        .map(|(other, ..)| *other);
+      load_once(name, extension, siblings, || {
+        ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
+          with_origin(origin, loader)
+        })
       })
     })
     // biblatex style/variant packages (`biblatex-chicago`, `biblatex-apa`,
@@ -1103,6 +1110,11 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
         .then(|| biblatex_sty::load_variant(&lower[..lower.len() - ".sty".len()]))
     })
 }
+
+/// The names each binding defines (`own_file::add_binding_definitions`).
+pub fn binding_definitions() -> &'static [BindingDefinitions] { DEFINITIONS }
+
+static DEFINITIONS: &[BindingDefinitions] = latexml_codegen::binding_definitions!("src");
 
 /// All registered (name, extension) pairs for this crate's BINDINGS.
 /// Mirror of `latexml_package::binding_names`. Consumed by

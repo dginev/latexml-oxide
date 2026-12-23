@@ -1,0 +1,17 @@
+% mechanism: a file without a code line shares none with TeX Live's file ("0 of its 0 code lines")
+% oracle:  pdflatex 0 errors: "Link to Aaa."
+% expect:  0 errors, 0 warnings; the document's \url, which TeX finds free
+% requires: url.sty
+% status:  GREEN (RED on OWNFILEr0: a link)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Link to Aaa.`
+\begin{filecontents*}[overwrite]{myurl.sty}
+% nothing here yet
+\end{filecontents*}
+\documentclass{article}
+\usepackage{myurl}
+\newcommand\url[1]{Link to #1}
+\begin{document}
+\url{Aaa}.
+\end{document}

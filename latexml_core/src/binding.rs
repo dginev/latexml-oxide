@@ -6,4 +6,6 @@ pub mod virtual_files;
 pub mod def;
 pub mod counter;
 pub mod kernel_autoload;
+pub mod load_once;
+pub mod own_file;
 pub mod store_setters;

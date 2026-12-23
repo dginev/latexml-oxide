@@ -1,0 +1,30 @@
+% mechanism: `articles_notes` begins with `article`: content.rs `class_binding_alternate` takes LaTeX's class, although the shipped class loads
+%   article itself and adds to it. A class that loads the file of the stripped name is an extension: read as itself. For a .sty the loader does so
+%   (step 2, `extension`); a .cls comes through `load_class`, whose first pass is bindings only (`notex_first`), so the extension is announced and not read.
+% witness: 1206.5186 (articles_perso.cls: 2 Errors to 0, 2 authors gained), astro-ph0610322 cs0506049 1706.03530 1402.1986 cs0411087 (article-hermes.cls: 7-18 Errors to 0)
+% shape of: 1206.5186, 1708.01457 (article15.cls: its theorems)
+% oracle:  pdflatex 0 `!`: "Tides", "Ann Lee, Tidal Lab", "1 One", "Lemma 1.1. Low.", "See 1.1."
+% engines: rust MAIN1468 2 errors (\addauth, {lemma} undefined), 1 warning; perl the same 2 (Package.pm:2711-2716); under a neutral name GREEN
+% expect:  0 errors; the class's own theorem number and address
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     has `Tidal Lab`
+% row:     has `<tag role="refnum">1.1</tag>`
+% row:     has `<theorem class="ltx_theorem_lemma"`
+\begin{filecontents*}[overwrite]{articles_notes.cls}
+\ProvidesClass{articles_notes}[2012/01/01 a group's own class]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}
+\ProcessOptions
+\LoadClass[a4paper]{article}
+\newtheorem{lemma}{Lemma}[section]
+\newcommand{\addauth}[2]{\author{#1, #2}}
+\end{filecontents*}
+\documentclass[11pt]{articles_notes}
+\title{Tides}
+\addauth{Ann Lee}{Tidal Lab}
+\begin{document}
+\maketitle
+\section{One}
+\begin{lemma}\label{l}Low.\end{lemma}
+See \ref{l}.
+\end{document}

@@ -1,0 +1,9 @@
+% witness: 1303.0639 (header.tex, another thesis's frame whose 19 chapters are not shipped, sorts before thesis.tex)
+% layout:  an archive of this folder: thesis.tex (the thesis), frame.tex (a frame whose chapters are nowhere)
+% oracle:  pdflatex thesis.tex 0 errors: "CHOSE-MAIN"; frame.tex 0 errors, "No file intro/intro.tex.", no page
+% expect:  thesis.tex picked
+% status:  GREEN (RED on MAIN1478: frame.tex, an empty document)
+\documentclass{book}
+\begin{document}
+CHOSE-MAIN
+\end{document}

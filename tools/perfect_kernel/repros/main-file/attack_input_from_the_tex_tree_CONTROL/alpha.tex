@@ -1,0 +1,14 @@
+% witness: synthetic neighbour of 2104.11299 (a tied candidate with a missing `\input` loses): 1007.0328 1303.0639 1603.00954 2109.13634 2111.04006 2309.16886 2404.00467 are the seven census picks that rule changes, all to the right file
+% layout:  an archive (or directory) of this folder: alpha.tex (the paper), beta.tex (a template, whole); no .bbl
+% oracle:  pdflatex 0 errors on each: "CHOSE-MAIN"
+% expect:  green today, stays green: glyphtounicode and epsf come from the TeX tree, `local` is asked for only when it is there, a commented `\input` is none: no file is missing
+% status:  GREEN (MAIN1468)
+\documentclass{article}
+\input{glyphtounicode}
+\input epsf
+\IfFileExists{local.tex}{\input{local}}{}
+\InputIfFileExists{own}{}{}
+% \input{removed}
+\begin{document}
+CHOSE-MAIN
+\end{document}

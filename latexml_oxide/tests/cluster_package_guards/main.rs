@@ -947,6 +947,8 @@ mod perfect_kernel_batchoverflowwrap;
 /// Batch OVERPICSVG: a picture's `svg:text` holds characters only; a text holding a graphic, formula or nested
 /// text is one `foreignObject` (overpic's base image), and a label's colour fills its text.
 mod perfect_kernel_batchoverpicsvg;
+/// Batch OWNFILE: a shipped file named after a bound one is asked for anew in each document.
+mod perfect_kernel_batchownfile;
 mod perfect_kernel_batchp1;
 mod perfect_kernel_batchp1c;
 mod perfect_kernel_batchp1e;

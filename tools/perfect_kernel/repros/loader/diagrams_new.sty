@@ -1,0 +1,5 @@
+\ProvidesPackage{diagrams_new}[2016/10/18 - diagrammatic algebra representations]
+\RequirePackage{tikz}
+\newcommand{\diagram}[1]{\begin{scope}#1\end{scope}}
+\newcommand{\vertexdot}[1]{\node at (0,0) {#1};}
+\newcommand{\startnewset}[2]{\node at (0,1) {#1};\diagram{#2}}

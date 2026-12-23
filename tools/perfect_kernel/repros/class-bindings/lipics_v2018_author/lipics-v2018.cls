@@ -6,6 +6,8 @@
 \ProvidesClass{lipics-v2018}[2018/01/01 v1.0 test stand-in]
 \LoadClass{article}
 \RequirePackage{hyperref}
+% commands of LIPIcs' interface, unused here: by them the class is a copy of lipics.cls (OXIDIZED_DESIGN #1560)
+\newcommand\ccsdesc[2][100]{}\def\category#1{}\def\relatedversion#1{}\def\supplement#1{}
 \def\lx@test@authors{}
 \def\author#1#2#3#4#5{%
   \g@addto@macro\lx@test@authors{%

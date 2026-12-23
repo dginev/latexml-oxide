@@ -1,0 +1,17 @@
+% witness: 2309.17245 (an \input inside a comment environment)
+% layout:  an archive (or directory) of this folder: draft.tex (the paper), response.tex; no .bbl
+% oracle:  pdflatex draft.tex 0 errors: "CHOSE-MAIN", the verbatim line as it stands
+% expect:  draft.tex picked: no \input that TeX does not run is a missing file
+% status:  GREEN (RED on OWNFILEr0: response.tex)
+\documentclass{article}
+\usepackage{verbatim}
+\begin{document}
+CHOSE-MAIN
+\begin{comment}
+\input{old_introduction}
+\end{comment}
+Write
+\begin{verbatim}
+\input{yourfile}
+\end{verbatim}
+\end{document}

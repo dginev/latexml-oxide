@@ -1,0 +1,24 @@
+% mechanism: chapter_in_a_class_a_prefix_binding_answers_warns with the document's classes already on disk (a pdflatex run
+%   leaves them, and `filecontents*` then writes nothing): the binding `mn` stood in and warned falsely that no \chapter is
+%   defined. The class is read as itself since OXIDIZED_DESIGN #1560
+% witness: 0909.2812 (mn_thesis.cls loads mnphd.cls, which loads report)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors, "Chapter 1 Intro"
+% expect:  classes on disk: 0 errors, 0 warnings, the `chapter` "Chapter 1 Intro"
+% status:  GREEN (OWNFILEr1; RED before); how to run: pdflatex this file once in a fresh dir, then convert there
+% guard:   error_boundary::perfect_kernel_error_boundary
+% preload: ar5iv.sty
+\begin{filecontents*}{lxphd.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{lxphd}
+\LoadClass{report}
+\end{filecontents*}
+\begin{filecontents*}{mn_lxthesis.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{mn_lxthesis}
+\LoadClass{lxphd}
+\end{filecontents*}
+\documentclass{mn_lxthesis}
+\begin{document}
+\chapter{Intro}
+Text.
+\end{document}

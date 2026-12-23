@@ -1,10 +1,10 @@
 % witness: 1605.03267
 % oracle:  pdflatex (TL 2025) 0 `!`; siamltexmm.cls numbers as siamltex; "See 1.1, 2.1, 2.2, 2.1, 2.1, 2.1, A.1."
 % engines: rust MAIN1453 = 0 errors, "See 1, 2, 3, 2.1, 1, 1, 4"; Perl = 0 errors, "1, 2, 3, 2.1, 1, 1, 4" (1 warning: the class is answered by the siamltex binding)
-% expect:  0 errors; as siamltex
+% expect:  0 errors; as siamltex ("Fig. 2.1" is the class's \figurename)
 % status:  RED (MAIN1453, MAIN1462) -> GREEN (LABELCLS)
 % row:     errors 0
-% row:     warnings 1
+% row:     warnings 0
 % row:     has `labels="LABEL:ea" xml:id="S1.E1"> <tags> <tag>(1.1)</tag> <tag role="refnum">1.1</tag>`
 % row:     has `labels="LABEL:eb" xml:id="S2.E1"> <tags> <tag>(2.1)</tag> <tag role="refnum">2.1</tag>`
 % row:     has `labels="LABEL:ec" xml:id="S2.E2"> <tags> <tag>(2.2)</tag> <tag role="refnum">2.2</tag>`
@@ -16,6 +16,8 @@
 % row:     has `labels="LABEL:ed" xml:id="A1.E1"> <tags> <tag>(A.1)</tag> <tag role="refnum">A.1</tag>`
 \begin{filecontents*}[overwrite]{siamltexmm.cls}
 \ProvidesClass{siamltexmm}\LoadClass{article}
+% siamltex.cls's own commands, by which the class is a copy of it (OXIDIZED_DESIGN #1560)
+\newcommand\sixptsize{}\newcommand\slugger[4]{}\newenvironment{AMS}{}{}\renewcommand\figurename{Fig.}
 \@addtoreset{equation}{section}\renewcommand{\theequation}{\thesection.\arabic{equation}}
 \@addtoreset{figure}{section}\renewcommand{\thefigure}{\thesection.\@arabic\c@figure}
 \@addtoreset{table}{section}\renewcommand{\thetable}{\thesection.\@arabic\c@table}

@@ -1,0 +1,19 @@
+% witness: 1705.10699 (myproof.sty beside proof.sty); also 2303.12075, 2604.21064, 2611.30979 (my*.sty)
+% oracle:  pdflatex 0 errors: "Aaa from Bbb. Loud strike of Ccc. host Ddd. Eee proves Fff."
+% engines: rust MAIN1453 4 errors (undefined \infers, \struck, \host, \proves: the proof, cancel and url bindings
+%          answer, the four files beside this one are never read); perl the same 4 errors
+% expect:  0 errors, 0 warnings; a macro of each shipped file prints: no \ProvidesPackage (myproof), a declaration, an
+%          option and the target loaded (mycancel), the prefix `rw` (rwurl), a version and a nested own file (proof2)
+% row:     errors 0
+% row:     has `Aaa from Bbb.`
+% row:     has `Loud strike of Ccc.`
+% row:     has `host Ddd.`
+% row:     has `Eee proves Fff.`
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\usepackage{proof,myproof}
+\usepackage[loud]{mycancel}
+\usepackage{rwurl,proof2}
+\begin{document}
+\infers{Aaa}{Bbb}. \struck{Ccc}. \host{Ddd}. \proves{Eee}{Fff}.
+\end{document}

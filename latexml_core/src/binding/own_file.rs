@@ -1,0 +1,446 @@
+//! Is a shipped file named after a bound one (`myarticle.cls`, `diagrams_new.sty`) a copy of it or a file of its own? TeX
+//! reads the file; Perl always takes the binding of the stripped name or of the class name's beginning
+//! (Package.pm:2188-2226, :2711-2716), and the file's own commands are lost (OXIDIZED_DESIGN_DIVERGENCES #1560).
+use std::sync::{LazyLock, RwLock};
+
+use regex::Regex;
+use rustc_hash::FxHashSet as HashSet;
+
+use crate::{
+  binding::{
+    author_files::{LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
+    content::*,
+  },
+  definition::origin::DefinitionOrigin,
+  state::*,
+  util::pathname,
+};
+
+/// The names one binding module defines and what it is built on, read from its source at build time
+/// (`latexml_codegen::binding_definitions!`): known before the binding is loaded.
+#[derive(Debug)]
+pub struct BindingDefinitions {
+  pub module:        &'static str,
+  /// The files its registry rows answer (`aa.cls`).
+  pub files:         &'static [&'static str],
+  /// Separated by spaces, without the backslash.
+  pub names:         &'static str,
+  /// Files (`OmniBus.cls`) and modules (`aa_support_sty`), separated by spaces.
+  pub built_on:      &'static str,
+  /// It reads the paper's file raw itself, under the name asked for (`shipped_class::requested_shipped_class`).
+  pub reads_request: bool,
+}
+
+static DEFINITIONS: RwLock<Vec<&'static [BindingDefinitions]>> = RwLock::new(Vec::new());
+
+/// Register one crate's table, once a process.
+pub fn add_binding_definitions(table: &'static [BindingDefinitions]) {
+  if let Ok(mut tables) = DEFINITIONS.write()
+    && !tables.iter().any(|known| std::ptr::eq(*known, table))
+  {
+    tables.push(table);
+  }
+}
+
+/// The names the binding of `file` defines, with those of the LaTeXML and author-file bindings it is built on: not a
+/// TeX Live file's it loads.
+fn binding_names_of(file: &str) -> HashSet<&'static str> {
+  let mut names = HashSet::default();
+  let Ok(tables) = DEFINITIONS.read() else {
+    return names;
+  };
+  let modules = || tables.iter().flat_map(|table| table.iter());
+  let ours = |file: &str| {
+    LATEXML_OWN.iter().any(|own| own.eq_ignore_ascii_case(file))
+      || stands_in_for_an_author_file(file)
+  };
+  let mut waiting: Vec<&BindingDefinitions> = modules()
+    .filter(|module| {
+      module
+        .files
+        .iter()
+        .any(|answers| answers.eq_ignore_ascii_case(file))
+    })
+    .collect();
+  let mut seen: HashSet<&str> = waiting.iter().map(|module| module.module).collect();
+  while let Some(module) = waiting.pop() {
+    names.extend(module.names.split_ascii_whitespace());
+    for base in module.built_on.split_ascii_whitespace() {
+      waiting.extend(modules().filter(|other| {
+        let named = if base.contains('.') {
+          other
+            .files
+            .iter()
+            .any(|answers| answers.eq_ignore_ascii_case(base))
+            && ours(base)
+        } else {
+          other.module == base
+            && (other.files.is_empty() || other.files.iter().any(|file| ours(file)))
+        };
+        named && seen.insert(other.module)
+      }));
+    }
+  }
+  names
+}
+
+/// Does the binding of `file` read the file asked for itself, whatever its name (iucr_cls.rs, iucrjournals.cls:
+/// 2608.11466, 2609.21618, 2607.09916, 2503.09183, 2507.03170, 2511.12314, 2509.01370)?
+fn reads_the_request(file: &str) -> bool {
+  DEFINITIONS.read().is_ok_and(|tables| {
+    tables.iter().flat_map(|table| table.iter()).any(|module| {
+      module.reads_request
+        && module
+          .files
+          .iter()
+          .any(|answers| answers.eq_ignore_ascii_case(file))
+    })
+  })
+}
+
+/// Is `name` one LaTeX or its standard classes define, which any class or package may define again?
+fn is_latex_name(name: &str, standard: &HashSet<&str>) -> bool {
+  standard.contains(name)
+    || lookup_definition(&T_CS!(s!("\\{name}")))
+      .ok()
+      .flatten()
+      .is_some_and(|definition| {
+        matches!(
+          definition.get_origin(),
+          DefinitionOrigin::Plain
+            | DefinitionOrigin::LatexDump
+            | DefinitionOrigin::Pool
+            | DefinitionOrigin::Format
+        )
+      })
+}
+
+/// The binding that answers `name`.`ext`, which has none of its own, by its name alone: the version-stripped name's
+/// ([`version_stripped_name`]), or for a class the longest one its name begins with ([`class_binding_alternate`]).
+fn answering_binding(name: &str, ext: &str) -> Option<String> {
+  if registered_binding(name, ext).is_some() {
+    return None;
+  }
+  version_stripped_name(name)
+    .and_then(|base| registered_binding(&base, ext))
+    .or_else(|| {
+      (ext == "cls")
+        .then(|| class_binding_alternate(name))
+        .flatten()
+        .filter(|binding| !is_unrelated_distribution_class(name, binding))
+        .map(str::to_string)
+    })
+}
+
+/// What the file `name`.`ext` the paper ships, answered by a binding of a similar name ([`answering_binding`]), is.
+pub(super) fn undeclared_route(name: &str, ext: &str) -> Option<DeclaredFile> {
+  matches!(ext, "sty" | "cls")
+    .then(|| answering_binding(name, ext))
+    .flatten()
+    .and_then(|binding| route(name, ext, &binding, ext))
+}
+
+/// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
+/// similar name, class or package (math0112009's Article209.sty)?
+pub fn style_is_its_own(name: &str) -> bool {
+  let Some(base) = version_stripped_name(name) else {
+    return false;
+  };
+  ["sty", "cls"]
+    .into_iter()
+    .find_map(|ext| Some((registered_binding(&base, ext)?, ext)))
+    .and_then(|(binding, ext)| route(name, "sty", &binding, ext))
+    .is_some_and(|route| matches!(route, DeclaredFile::Extension(_)))
+}
+
+/// The shipped `name`.`ext` as `binding`.`binding_ext` answers it: a copy, read after the binding and providing what that
+/// lacks (OXIDIZED_DESIGN_DIVERGENCES #731), or a file of its own, read raw ([`is_a_copy`]).
+fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<DeclaredFile> {
+  let path = find_file(
+    name,
+    Some(FindFileOptions {
+      ext_type: Some(ext.to_string().into()),
+      forbid_ltxml: true,
+      search_paths_only: true,
+      ..FindFileOptions::default()
+    }),
+  )
+  .filter(|path| shipped_with_paper(path))?;
+  // (a file TeX Live has under this very name is that file: caption3.sty, revsymb4-2.sty)
+  if tree_file(&s!("{}.{ext}", pathname::file_name(name))).is_some() {
+    return None;
+  }
+  let bound = s!("{binding}.{binding_ext}");
+  // (the binding reads the paper's file, so nothing of it is lost)
+  if reads_the_request(&bound) {
+    return None;
+  }
+  let text = source_text(&path)?;
+  Some(match is_a_copy(name, &text, binding, binding_ext) {
+    (true, why) => DeclaredFile::Copy(binding.to_string(), s!("is a copy of {bound} ({why})")),
+    (false, why) => DeclaredFile::Extension(s!("is no copy of {bound}, read as itself: {why}")),
+  })
+}
+
+/// TeX Live's file of the name `file`, not one of the paper's.
+fn tree_file(file: &str) -> Option<String> {
+  pathname::kpsewhich(&[file]).filter(|tree| !shipped_with_paper(tree))
+}
+
+/// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file (no
+/// copy); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a year
+/// ([`is_of_a_year`]); by the names it defines ([`shares_names`]). Cuts and witnesses: OD #1560.
+fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool, String) {
+  let bound = s!("{binding}.{binding_ext}");
+  if loads_itself(text, binding, binding_ext) || inputs(text, &bound) {
+    return (false, "it loads it".to_string());
+  }
+  if let Some(original) = tree_file(&bound).and_then(|tree| source_text(&tree)) {
+    let (shared, lines) = shared_lines(text, &original);
+    return (
+      half_shared(shared, lines),
+      s!("{shared} of its {lines} code lines are in TeX Live's"),
+    );
+  }
+  if is_of_a_year(pathname::file_name(name).as_str(), binding) {
+    return (true, "a year of it".to_string());
+  }
+  let standard: HashSet<&str> = STANDARD_CLASSES
+    .iter()
+    .flat_map(|class| binding_names_of(class))
+    .collect();
+  let theirs: HashSet<&str> = binding_names_of(&bound)
+    .into_iter()
+    .filter(|name| !is_latex_name(name, &standard))
+    .collect();
+  let own = own_names(text, &standard);
+  if !own.is_empty() || theirs.is_empty() {
+    return shares_names(&own, &theirs, "its");
+  }
+  // (a file that defines nothing is what the shipped files it loads are: imsart2.cls, 1509.07566, all in imsart2.sty;
+  // aipproc2.cls, hep-ph9906224, whose aipproc2.sty is a copy of aipproc.sty; none for 2106.15861's mydiagrams.sty)
+  let loaded = shipped_files_loaded(text);
+  let names: HashSet<String> = loaded
+    .iter()
+    .flat_map(|file| own_names(&file.text, &standard))
+    .collect();
+  if names.is_empty() {
+    return (
+      false,
+      "neither it nor a shipped file it loads defines a name".to_string(),
+    );
+  }
+  let (copy, why) = shares_names(&names, &theirs, "its files'");
+  if !copy
+    && let Some(file) = loaded
+      .iter()
+      .find(|file| !own_names(&file.text, &standard).is_empty() && file.is_a_copy_of(binding))
+  {
+    return (true, s!("it loads {}.{}, a copy too", file.name, file.ext));
+  }
+  (copy, why)
+}
+
+/// Do the names `own` make their file a copy of the binding that defines `theirs`: a quarter of the binding's are among
+/// them, half of them are the binding's, or two at least that are an eighth of the binding's or a fifth of `own`? Also
+/// where the binding has none to compare (tacl2021v1.sty: 2208.01376, 2407.20083).
+fn shares_names(own: &HashSet<String>, theirs: &HashSet<&str>, whose: &str) -> (bool, String) {
+  let shared = own
+    .iter()
+    .filter(|name| theirs.contains(name.as_str()))
+    .count();
+  let copy = theirs.is_empty()
+    || shared * 4 >= theirs.len()
+    || shared * 2 >= own.len()
+    || (shared > 1 && (shared * 8 >= theirs.len() || shared * 5 >= own.len()));
+  let why = s!(
+    "{shared} of {whose} {} names are among the binding's {}",
+    own.len(),
+    theirs.len()
+  );
+  (copy, why)
+}
+
+/// The names `text` defines, LaTeX's own aside, and its theorems': every class with theorems has a `lemma`.
+fn own_names(text: &str, standard: &HashSet<&str>) -> HashSet<String> {
+  let theorems = theorem_names(text);
+  defined_names(text)
+    .iter()
+    .map(|name| name.trim_start_matches('\\'))
+    .filter(|name| {
+      !is_latex_name(name, standard)
+        && !theorems.contains(name.strip_prefix("end").unwrap_or(name))
+        && !theorems.contains(*name)
+    })
+    .map(str::to_string)
+    .collect()
+}
+
+/// A file the paper ships that another one loads ([`shipped_files_loaded`]).
+struct Loaded {
+  name: String,
+  ext:  String,
+  text: String,
+}
+
+impl Loaded {
+  /// Is it a copy of the binding `binding` of its own kind, by its declaration or its text?
+  fn is_a_copy_of(&self, binding: &str) -> bool {
+    match provided_binding(&self.name, &self.ext) {
+      Some(DeclaredFile::Copy(declared, _)) => declared.eq_ignore_ascii_case(binding),
+      Some(DeclaredFile::Extension(_)) => false,
+      None => answering_binding(&self.name, &self.ext)
+        .filter(|answer| answer.eq_ignore_ascii_case(binding))
+        .is_some_and(|answer| is_a_copy(&self.name, &self.text, &answer, &self.ext).0),
+    }
+  }
+}
+
+/// The files the paper ships that `text` loads or reads in, and those they load, each once.
+fn shipped_files_loaded(text: &str) -> Vec<Loaded> {
+  static LOADS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+      r"\\(?:(LoadClass|RequirePackage|usepackage)(?:WithOptions)?\s*(?:\[[^\]]*\]\s*)?\{([^{}]*)\}",
+      r"|(?:@{0,2}input|InputIfFileExists)(?:\s*\{([^{}]*)\}|\s+([^\s{}\\]+)))"
+    ))
+    .expect("a valid pattern")
+  });
+  let mut found: Vec<Loaded> = Vec::new();
+  let mut seen: HashSet<String> = HashSet::default();
+  let mut waiting = vec![text.to_string()];
+  while let Some(text) = waiting.pop() {
+    let code = read_code_lines(&text).join("\n");
+    for load in LOADS.captures_iter(&code) {
+      let files: Vec<String> = match (load.get(1), load.get(2)) {
+        (Some(command), Some(names)) => {
+          let ext = if command.as_str() == "LoadClass" {
+            "cls"
+          } else {
+            "sty"
+          };
+          let names = names.as_str().split(',').map(str::trim);
+          names.map(|name| s!("{name}.{ext}")).collect()
+        },
+        // (TeX looks for `x.tex` before `x`)
+        _ => load
+          .get(3)
+          .or_else(|| load.get(4))
+          .map(|name| name.as_str().trim())
+          .and_then(|name| {
+            [s!("{name}.tex"), name.to_string()]
+              .into_iter()
+              .find(|file| papers_own_copy(file).is_some())
+          })
+          .into_iter()
+          .collect(),
+      };
+      for file in files {
+        if let Some((name, ext)) = file.rsplit_once('.')
+          && let Some(path) = papers_own_copy(&file)
+          && seen.insert(path.clone())
+          && let Some(text) = source_text(&path)
+        {
+          waiting.push(text.clone());
+          found.push(Loaded {
+            name: name.to_string(),
+            ext: ext.to_string(),
+            text,
+          });
+        }
+      }
+    }
+  }
+  found
+}
+
+/// The shipped `.sty` that a shipped class's copy loads and that declares itself `file`, the package the class's binding
+/// reads: read in its place, once, as in TeX (2309.13135: archive.cls, a jmlr.cls, loads archive.sty,
+/// `\ProvidesPackage{jmlrutils}`; OD #1560).
+pub(super) fn renamed_companion(file: &str) -> Option<String> {
+  let target = lookup_string("fallback_provides");
+  let (_, ext) = target.rsplit_once('.')?;
+  let shipped = |name: &str, ext: &str| papers_own_copy(&s!("{name}.{ext}"));
+  if registered_binding(file, "sty").is_some() || shipped(file, "sty").is_some() {
+    return None;
+  }
+  let class = source_text(&shipped(&lookup_string("fallback_request"), ext)?)?;
+  static LOADS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\\RequirePackage(?:WithOptions)?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}")
+      .expect("a valid pattern")
+  });
+  let companion = source_code_lines(&class)
+    .flat_map(|code| LOADS.captures_iter(code))
+    .filter_map(|load| load.get(1))
+    .flat_map(|names| names.as_str().split(','))
+    .map(str::trim)
+    .find(|name| {
+      shipped(name, "sty")
+        .and_then(|path| source_text(&path))
+        .and_then(|text| file_declaration(&text))
+        .is_some_and(|(kind, declared)| kind == "Package" && declared == file)
+    })?;
+  Info!(
+    "provide",
+    companion,
+    s!("The paper's {companion}.sty is read as {file}.sty, the file the {target} binding reads")
+  );
+  Some(companion.to_string())
+}
+
+/// Is `name` that of `binding` with a year after it (`aaai21`, `neurips_2018`, `colm2024_conference`): the binding's file
+/// for one year of its conference or journal?
+fn is_of_a_year(name: &str, binding: &str) -> bool {
+  static YEAR: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[-_.]?(?:(?:19|20)\d\d|\d\d)(?:[-_.][-_.\w]*)?$").expect("a valid pattern")
+  });
+  name
+    .get(..binding.len())
+    .is_some_and(|start| start.eq_ignore_ascii_case(binding))
+    && YEAR.is_match(&name[binding.len()..])
+}
+
+/// The environments `text` declares by `\newtheorem`.
+fn theorem_names(text: &str) -> HashSet<&str> {
+  static THEOREM: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\\newtheorem\*?\s*\{([A-Za-z]+)\}").expect("a valid pattern"));
+  source_code_lines(text)
+    .flat_map(|code| THEOREM.captures_iter(code))
+    .filter_map(|theorem| theorem.get(1))
+    .map(|name| name.as_str())
+    .collect()
+}
+
+/// How many of the code lines of `text` are `original`'s, and how many it has.
+fn shared_lines(text: &str, original: &str) -> (usize, usize) {
+  let original: HashSet<&str> = code_lines(original).collect();
+  code_lines(text).fold((0, 0), |(shared, lines), line| {
+    (shared + usize::from(original.contains(line)), lines + 1)
+  })
+}
+
+/// Is `text` a copy of `original` by its code lines: at least half are `original`'s?
+pub(super) fn shares_its_lines(text: &str, original: &str) -> bool {
+  let (shared, lines) = shared_lines(text, original);
+  half_shared(shared, lines)
+}
+
+/// Are the `shared` lines at least half of `lines`? A file without a code line shares none.
+fn half_shared(shared: usize, lines: usize) -> bool { shared > 0 && shared * 2 >= lines }
+
+/// The lines of `text` TeX reads as code, trimmed, the empty ones left out.
+fn code_lines(text: &str) -> impl Iterator<Item = &str> {
+  source_code_lines(text)
+    .map(str::trim)
+    .filter(|line| !line.is_empty())
+}
+
+/// Does `text` `\input` the file `file`?
+fn inputs(text: &str, file: &str) -> bool {
+  let Ok(input) = Regex::new(&s!(
+    r"\\(?:@{{0,2}}input|InputIfFileExists)\s*\{{?\s*(?i:{})(?:[\s}}\\]|$)",
+    regex::escape(file)
+  )) else {
+    return false;
+  };
+  source_code_lines(text).any(|code| input.is_match(code))
+}

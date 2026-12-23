@@ -16,7 +16,8 @@
 //!     `\documentclass` in its first 64 KiB). Each file is read line by line up to the line that decides.
 //!     Files vetoed by `\input` / `\include` references are excluded; `\documentclass` / `\documentstyle`
 //!     and Mac-classic markers boost the score; bibtex / metafont / %auto-ignore / withdrawal sentinels
-//!     disqualify. Ties go by depth, `.bbl`, `\begin{document}`, pdf markers, common names, the alphabet.
+//!     disqualify. Ties go by depth, a candidate another one reads in, `.bbl`, `\begin{document}`, a missing
+//!     `\input`, supplements, pdf markers, common names, manuals, the alphabet (`main_tex/ties.rs`).
 //!
 //! Returns the absolute path of the chosen entry as a `PathBuf`. The
 //! `Err` arm carries a Perl-canonical `Fatal:invalid:not_tex_source`
@@ -29,6 +30,8 @@ use std::{
 };
 
 use regex::Regex;
+
+mod ties;
 
 /// Discover the main `.tex` file inside `dir`, mirroring the binary's
 /// `--whatsin=directory` heuristic. The returned path is rooted at
@@ -177,6 +180,8 @@ fn choose_main(
     candidates.retain(|f| f.strip_prefix(dir).unwrap_or(f).components().count() == min_depth);
   }
 
+  ties::drop_parts(&mut candidates, dir, confined);
+
   // OXIDIZED_DESIGN #132 (surpass-perl): the `.bbl`-sibling heuristic runs
   // BEFORE the pdf-`\includegraphics` heuristic — Perl (Pack.pm L197-204)
   // runs them in the opposite order. arXiv requires the compiled `<main>.bbl`
@@ -238,6 +243,8 @@ fn choose_main(
       candidates = documents;
     }
   }
+  ties::drop_incomplete(&mut candidates, dir, confined);
+  ties::drop_supplements(&mut candidates);
 
   if candidates.len() > 1 {
     let pdf_candidates: Vec<PathBuf> = candidates
@@ -266,6 +273,7 @@ fn choose_main(
     }
   }
 
+  ties::drop_manuals(&mut candidates, dir, confined);
   // The alphabet, as Perl's final tie-break, not a filter on names such as `template`: 2107.07756's
   // `quantum-template.tex` sorts before `quantumarticle.tex`, the paper.
   candidates.sort();
@@ -310,6 +318,8 @@ pub fn find_top_level_texs(dir: &Path, confined: bool) -> Result<Vec<PathBuf>, S
   // multi-top-level fingerprint. Include `main` even if it ships no `.bbl`
   // (inline bibliography) so a `.bbl`-backed supplement can still attach to it.
   let mut set = top_level_bbl_docs(dir, &main, confined);
+  // (a file the main reads in is printed there: 1902.03515's appendix_1.tex)
+  set.retain(|f| f == &main || !ties::reads_in(&main, f, dir, confined));
   if !set.contains(&main) {
     set.push(main.clone());
   }
@@ -672,12 +682,19 @@ fn is_common_main_name(path: &Path) -> bool {
     .is_some_and(|n| n == "main.tex" || n == "ms.tex" || n == "paper.tex")
 }
 
-/// A top-level `.tex` reads as Supplementary Material when its filename or its
-/// `\title` announces it (`supplement`/`supporting`/`supplemental`/`appendix`/
-/// delimited `SI`/`SM`). Used only among *already* `.bbl`-backed sibling
-/// documents, so this classifies main-vs-supplement; it never promotes a
-/// template into a document.
+/// A top-level `.tex` reads as Supplementary Material when its filename or its `\title` announces it
+/// ([`says_supplement`]), or its name by a delimited `SI`/`SM`. Asked of a directory's several documents; between two
+/// candidate main files the short form alone is no evidence (`ties::drop_supplements`).
 fn is_supplement(path: &Path) -> bool {
+  path
+    .file_stem()
+    .and_then(|s| s.to_str())
+    .is_some_and(|stem| RE_SUPP_SHORT_NAME.is_match(stem))
+    || says_supplement(path)
+}
+
+/// Does the file's name (`supplement`, `supporting`, `appendix`) or `\title` say that it is a supplement?
+fn says_supplement(path: &Path) -> bool {
   if let Some(stem) = path.file_stem().and_then(|s| s.to_str())
     && RE_SUPP_NAME.is_match(stem)
   {
@@ -1022,11 +1039,12 @@ fn opens_in(file: &Path, dir: &Path, confined: bool) -> bool {
 /// outside it never picks the main file.
 fn has_bbl(file: &Path, dir: &Path, confined: bool) -> bool {
   let bbl = file.with_extension("bbl");
-  if confined {
+  let ships = if confined {
     opens_in(&bbl, dir, true)
   } else {
     bbl.exists()
-  }
+  };
+  ships && !ties::is_bibtex_style(&bbl)
 }
 
 /// The text of the `00README` file `name` in `dir`; `confined`, only when it opens inside it (as `collect_tex_files`
@@ -1204,9 +1222,11 @@ static RE_PDFOUTPUT: LazyLock<Regex> =
 // (`paper_SI`, `supplement`, `z_SI_renamed`, `Supplemental_Materials`) — the
 // short `si`/`sm` forms only as delimited tokens so they can't match a substring.
 static RE_SUPP_NAME: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"(?i)(^|[_-])(supp(lement(ary|al)?)?|supporting|supplemental|appendix|si|sm)([_-]|$)")
+  Regex::new(r"(?i)(^|[_-])(supp(lement(ary|al)?)?|supporting|supplemental|appendix)([_-]|$)")
     .unwrap()
 });
+static RE_SUPP_SHORT_NAME: LazyLock<Regex> =
+  LazyLock::new(|| Regex::new(r"(?i)(^|[_-])(si|sm)([_-]|$)").unwrap());
 // Supplement `\title` text ("Supplementary Information for …", "SUPPLEMENTAL
 // MATERIALS", "Supporting Information", "Supplemental Materials for:").
 static RE_SUPP_TITLE: LazyLock<Regex> = LazyLock::new(|| {

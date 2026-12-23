@@ -1,0 +1,24 @@
+% mechanism: the same fault by the other road, `version_stripped_name` (`article15` to `article`): step 3 of the loader answers before `load_class`
+%   reads any file. Both roads need the test "the file loads the stripped name's file".
+% witness: 1708.01457 (article15.cls: 4 Errors, its theorem environments), 2109.12570 2309.11919 (myarticle.cls), 1701.08973 (MyArticle.cls)
+% shape of: 1708.01457
+% oracle:  pdflatex 0 `!`, 1 warning (the class provides eurocg16): "1 One", "Definition 1. A tide.", "Proof. By the moon."
+% engines: rust MAIN1468 2 errors ({defini}, {myproof} undefined); perl the same 2; under a neutral name GREEN
+% expect:  0 errors; the class's own environments
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<theorem class="ltx_theorem_defini"`
+% row:     has `By the moon.`
+\begin{filecontents*}[overwrite]{article15.cls}
+\ProvidesClass{eurocg16}[2016/01/01 a workshop's class]
+\LoadClass[twocolumn]{article}
+\newtheorem{defini}{Definition}
+\newenvironment{myproof}{\par\noindent\textit{Proof. }}{\par}
+\end{filecontents*}
+\documentclass{article15}
+\begin{document}
+\section{One}
+\begin{defini}A tide.\end{defini}
+\begin{myproof}By the moon.\end{myproof}
+\end{document}

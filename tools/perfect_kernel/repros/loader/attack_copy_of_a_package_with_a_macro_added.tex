@@ -1,0 +1,24 @@
+% mechanism: `mybbold` is stripped to `bbold` and answered by that binding; the shipped file is bbold.sty (every line) and one more macro, never read.
+%   Case (b): the binding, then what it lacks.
+% witness: chao-dyn9909026 (mybbold.sty), 2501.12231 (algorithmic-mine.sty, 0.97: 12 Errors), 1609.07301 (uiucthesis2009.cls, 0.93), 1410.4725 (myalgpseudocode.sty, 0.96: 7 Errors)
+% shape of: chao-dyn9909026
+% oracle:  pdflatex 0 `!`: "Unit" and a blackboard 1, then a blackboard A
+% engines: rust MAIN1468 1 error (\unit undefined); perl the same (Package.pm:2191-2226)
+% expect:  0 errors; the added macro prints and `\mathbb` keeps the binding's double-struck A
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     has `Unit`
+% row:     has `font="blackboard"`
+\begin{filecontents*}[overwrite]{mybbold.sty}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mybbold}[1994/04/06 Bbold symbol package]
+\newcommand{\bbfamily}{\fontencoding{U}\fontfamily{bbold}\selectfont}
+\newcommand{\textbb}[1]{{\bbfamily#1}}
+\DeclareMathAlphabet{\mathbb}{U}{bbold}{m}{n}
+\newcommand{\unit}{Unit $\mathbb{1}$}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{mybbold}
+\begin{document}
+\unit, $\mathbb{A}$
+\end{document}

@@ -53,6 +53,10 @@ pub const FORMER_TEX_LIVE: &[(&str, &str)] = &[
   ("undertilde.sty", "2007-2009"),
 ];
 
+/// LaTeX's standard classes whose names any class may define again ([`crate::binding::own_file`]); report's are among
+/// them.
+pub const STANDARD_CLASSES: &[&str] = &["article.cls", "book.cls"];
+
 /// LaTeXML's own `.cls`/`.sty`/`.tex` bindings that TeX Live does not distribute: they are the files they are named
 /// for — LaTeXML's styles (`latexml.sty`, `lxRDFa.sty`, `ar5iv.sty`, `latexmlman.sty`, `xylatexml.tex`), its fallback
 /// class `OmniBus.cls`, the shared cores the class bindings load (`ams_core.cls`, the `_support` styles) and the test

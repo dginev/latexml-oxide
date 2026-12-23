@@ -175,7 +175,7 @@ fn assert_files_elements(
 /// chapter in its place, numbered by a counter of its own (the class made none): `<chapter>` "Chapter 1 Hello", where
 /// pdflatex sets the class's "PROVIDEDCHAP Hello" — a raw class's chapters stay LaTeXML's, as scrbook's do
 /// (`perfect_kernel_batch56::koma_part_is_a_part`). A class answered by a binding not its own words the Warning without
-/// claiming TeX errs (72b review finding 1: 0909.2812, mn_thesis bound by the prefix alternate `mn`; here IEEEtranLX).
+/// claiming TeX errs (72b review finding 1: 0909.2812, whose mn_thesis was bound by the prefix alternate `mn`; here IEEEtranLX).
 #[test]
 fn a_raw_class_meets_chapter_undefined_while_it_loads() {
   let cls = "\\ProvidesClass{lxrawone}\n\\@ifundefined{chapter}{\\def\\clsx{S}}{\\def\\clsx{C}}\n\

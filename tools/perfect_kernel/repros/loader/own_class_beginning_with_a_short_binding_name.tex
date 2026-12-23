@@ -1,0 +1,26 @@
+% witness: 2601.17318 (aamm.cls -> our `aa`), 2507.23738 (spieman.cls -> our `spie`, its {video} float lost)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Example 1.1", "Figure 1", "Figure 2", "Figure 3", "Home: Paris"; "See 1.1, 2, 3."
+% engines: rust MAIN1467 = 3 errors, "Example 1", {video} and \home undefined; Perl = 4 errors, "1, -, 2" (Package.pm:2711-2716); content.rs:5773 `class_binding_alternate`; log "not the file its binding stands in for, not read"
+% expect:  0 errors; the shipped class is read: its theorem numbers, its {video} float, its \home
+% status:  GREEN (RED on MAIN1467)
+% row:     errors 0
+% row:     has `<tag role="refnum">1.1</tag>`
+% row:     has `<tag role="refnum">3</tag>`
+% row:     has `Home: Paris`
+\begin{filecontents*}[overwrite]{aazz.cls}
+\ProvidesClass{aazz}[2020/01/01 a journal's own class]
+\LoadClass{article}
+\RequirePackage{amsthm}
+\newtheorem{example}{Example}[section]
+\newenvironment{video}{\@float{figure}}{\end@float}
+\newcommand\home[1]{Home: #1}
+\end{filecontents*}
+\documentclass{aazz}
+\begin{document}
+\section{One}
+\begin{example}\label{e}E\end{example}
+\begin{figure}x\caption{A}\end{figure}
+\begin{video}x\caption{V}\label{v}\end{video}
+\begin{figure}x\caption{B}\label{b}\end{figure}
+\home{Paris} See \ref{e}, \ref{v}, \ref{b}.
+\end{document}

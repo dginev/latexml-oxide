@@ -1,0 +1,13 @@
+% witness: 2405.21016 (cas-refs.bbl is a copy of model1-num-names.bst; Transaction.tex ships no .bbl)
+% layout:  an archive (or directory) of this folder: transaction.tex (the paper), cas-refs.tex (a template),
+%          cas-refs.bbl (a .bst's text)
+% oracle:  pdflatex transaction.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1453 CHOSE-TEMPLATE; perl CHOSE-MAIN (its pdf-figure rule runs before the .bbl rule)
+% expect:  transaction.tex picked: CHOSE-MAIN (MAIN1453: cas-refs.tex, the only one with a .bbl, CHOSE-TEMPLATE)
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+CHOSE-MAIN
+\ifnum1=2 \includegraphics{data.png}\fi
+\end{document}

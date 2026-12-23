@@ -1,0 +1,14 @@
+% mechanism: `./xcolor` is xcolor, loaded already: the new option of the repeat is processed (xcolor's options are keys, xcolor.sty
+%   `\ProcessKeyOptions`; latex.ltx:18752-18762), as for a repeat by the bare name.
+% witness: 2503.24141 (LOADONCE's neighbour: options on the second spelling)
+% oracle:  pdflatex 0 `!`: a cell with a yellow ground, "x"
+% expect:  0 errors; the cell has its ground
+% status:  CONTROL, GREEN (MAIN1478): must stay green
+% row:     errors 0
+% row:     has `backgroundcolor="#FFFF00"`
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage[table]{./xcolor}
+\begin{document}
+\begin{tabular}{c}\cellcolor{yellow}x\end{tabular}
+\end{document}

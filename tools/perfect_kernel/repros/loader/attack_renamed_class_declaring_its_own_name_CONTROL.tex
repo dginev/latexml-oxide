@@ -1,0 +1,43 @@
+% mechanism: `mySvjour` declares its own name and defines 2 of the 75 public names the binding assigns itself, so the rule written for diagrams_new
+%   ("no TeX Live original, own name, next to none of the names: read raw") takes it too: its `\abstract` is svjour's bare `\trivlist`.
+%   Counted from the file's side it is svjour's: 63 of its 146 names have a meaning under the binding they lack in article (diagrams_new: next to none).
+% witness: 2605.07470 (`<abstract>` lost read raw), 1705.04339 (svjour3mod.cls 3 of 93; 3 of 5 contacts lost), 2503.23788 1103.5056 (mnrsas.cls, mnarxiv.cls 1 of 19; keywords lost)
+% shape of: 2605.07470
+% oracle:  pdflatex 0 `!`: "Tides", "Ann Lee", "Tidal Lab", "Abstract Short.", "Keywords moon", "Body."
+% engines: rust MAIN1468 as TeX (the binding); under a neutral name (read raw) the keywords are a paragraph; perl 0 errors
+% expect:  the keywords element stays (read raw, this small file loses only that; the real one its <abstract> too)
+% status:  CONTROL, GREEN (MAIN1468): must stay green
+% row:     errors 0
+% row:     count 1 `<abstract `
+% row:     has `role="affiliation">Tidal Lab</contact>`
+% row:     has `<keywords name="Keywords: ">moon</keywords>`
+\begin{filecontents*}[overwrite]{mySvjour.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{mySvjour}[2007/05/08 v3.2 a group's copy]
+\LoadClass{article}
+\def\keywordname{{\bfseries Keywords}}
+\def\keywords#1{\par\addvspace\baselineskip\noindent\keywordname\enspace\ignorespaces#1}
+\def\email#1{\emailname: #1}\def\emailname{E-mail}
+\def\subtitle#1{\gdef\@subtitle{#1}}\def\@subtitle{}
+\def\titlerunning#1{\gdef\@titlerunning{#1}}
+\def\authorrunning#1{\gdef\@authorrunning{#1}}
+\def\inst#1{\unskip$^{#1}$}
+\def\institute#1{\gdef\@institute{#1}}
+\def\acknowledgement{\par\addvspace{17pt}\small\rmfamily\trivlist\item[]}
+\def\endacknowledgement{\endtrivlist\addvspace{6pt}}
+\def\abstract{\topsep=0pt\partopsep=0pt\parsep=0pt\itemsep=0pt\relax
+\trivlist\item[\hskip\labelsep{\bfseries\abstractname}]}
+\def\endabstract{\endtrivlist\addvspace{3mm}}
+\def\maketitle{\par{\bfseries\@title\par}\@author\par\@institute\par}
+\end{filecontents*}
+\documentclass{mySvjour}
+\begin{document}
+\title{Tides}
+\author{Ann Lee}
+\institute{Tidal Lab}
+\maketitle
+\begin{abstract}Short.\end{abstract}
+\keywords{moon}
+
+Body.
+\end{document}

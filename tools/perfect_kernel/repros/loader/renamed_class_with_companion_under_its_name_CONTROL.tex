@@ -1,0 +1,24 @@
+% Control of renamed_class_loads_its_renamed_companion_once: the companion keeps its name (jmlrutils.sty, written
+% here), so the binding's own request finds the paper's file and it is read once.
+% oracle:  pdflatex 0 errors: "Example 1 Body of it." / "Own copy"
+% requires: algorithm2e.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Body of it.`
+% row:     has `Own copy`
+% row:     count 1 `<theorem `
+\begin{filecontents}[noheader,overwrite]{jmlrutils.sty}
+% side file: a renamed jmlrutils.sty (the paper's archive.sty; TeX Live jmlrutils.sty:437-459), read once in TeX
+\ProvidesPackage{jmlrutils}[2020/03/26 v1.27]
+\newcommand\utilsmark{Own copy}
+\let\jmlr@org@newtheorem\newtheorem
+\renewcommand*{\newtheorem}{\@ifstar\jmlr@snewtheorem\jmlr@newtheorem}
+\newcommand*{\jmlr@snewtheorem}[2]{}
+\newcommand{\jmlr@newtheorem}[1]{\jmlr@org@newtheorem{#1}}
+\newtheorem{example}{Example}
+\end{filecontents}
+\documentclass{lxcopyclassb}
+\begin{document}
+\begin{example}Body of it.\end{example}
+\utilsmark
+\end{document}

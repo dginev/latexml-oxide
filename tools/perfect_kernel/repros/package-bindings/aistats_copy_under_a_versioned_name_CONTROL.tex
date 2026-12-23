@@ -1,0 +1,26 @@
+% mechanism: two versions of the style, each a copy with its own `\aistatstitle`: the binding serves both, and the second title is in place.
+% witness: 2510.26560 (BINDINGTWICE; no foreign file)
+% oracle:  pdflatex 0 `!`: "On Networks", "Body.", "Supplementary Material", "More."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the first title is the document's
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<title>On Networks</title>`
+% row:     has `<p align="center"><text font="bold" fontsize="144%">Supplementary Material</text></p>`
+\begin{filecontents*}[overwrite]{aistats2026.sty}
+\ProvidesPackage{aistats2026}[2026/08/29 stand-in]
+\long\def\aistatstitle#1{\twocolumn[\begin{center}{\Large\bfseries #1\par}\end{center}]}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{aistats2026_fixed.sty}
+\ProvidesPackage{aistats2026_fixed}
+\long\def\aistatstitle#1{\twocolumn[\begin{center}{\Large\bfseries #1\par}\end{center}]}
+\end{filecontents*}
+\documentclass[twoside]{article}
+\usepackage{aistats2026}
+\usepackage{aistats2026_fixed}
+\begin{document}
+\aistatstitle{On Networks}
+Body.
+\aistatstitle{Supplementary Material}
+More.
+\end{document}

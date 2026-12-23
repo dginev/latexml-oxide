@@ -2,10 +2,10 @@
 % oracle:  pdflatex (TL 2025) 0 `!`, with the papers' svmultln.cls and svlnbip.clo as with these cut ones (.cls:157-165, 793-812,
 %          1825-1827, 1902-1923; .clo:222): "See 1, 1, 1." The option's `\title` numbers no chapter
 % engines: rust LABELNUM1r0 = 0 errors, "See 1.1, 1.1, 1"; MAIN1453 = "1.1, 1, 1"; Perl not run
-% expect:  0 errors, 1 warning (no binding for svmultln, svmult's used); section, listing and figure 1
+% expect:  0 errors, no warning (the class is a copy, read after the svmult binding, OD #1560); section, listing and figure 1
 % status:  RED (LABELNUM1r0) -> GREEN (LABELNUM1r1)
 % row:     errors 0
-% row:     warnings 1
+% row:     warnings 0
 % row:     has `<tag close=" ">1</tag>One</title>`
 % row:     has `<caption><tag close=": ">Listing 1</tag>L</caption>`
 % row:     has `<caption><tag close=": ">Figure 1</tag>F</caption>`

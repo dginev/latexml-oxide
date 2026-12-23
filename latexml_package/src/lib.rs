@@ -34,6 +34,7 @@ pub mod xmath_helpers;
 pub mod package;
 
 use latexml_core::{
+  binding::{load_once::load_once, own_file::BindingDefinitions},
   common::error::Result,
   state::{
     CopySignature, binding_entry_matches as matches_entry,
@@ -1313,8 +1314,14 @@ pub fn dispatch(filename: &str) -> Option<Result<()>> {
     };
     // (the frontmatter observer notes the binding whose load defines `\author`, its conventions' key; under its
     // shadow switch only: OXIDIZED_DESIGN_DIVERGENCES #837)
-    ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
-      with_origin(origin, loader)
+    let siblings = BINDINGS
+      .iter()
+      .filter(|(_, ext, other)| ext == extension && std::ptr::fn_addr_eq(*other, *loader))
+      .map(|(other, ..)| *other);
+    load_once(name, extension, siblings, || {
+      ::latexml_engine::base_utilities::note_binding_load(name, extension, || {
+        with_origin(origin, loader)
+      })
     })
   })
 }
@@ -1341,6 +1348,11 @@ static COPY_SIGNATURES: [CopySignature; 1] = [CopySignature::new(
   package::amsthm_sty::COPY_SIGNATURE,
   package::amsthm_sty::COPY_MARKS,
 )];
+
+/// The names each binding defines (`own_file::add_binding_definitions`).
+pub fn binding_definitions() -> &'static [BindingDefinitions] { DEFINITIONS }
+
+static DEFINITIONS: &[BindingDefinitions] = latexml_codegen::binding_definitions!("src/package");
 
 /// All registered (name, extension) pairs across the BINDINGS table.
 /// Consumed by `find_file(notex=true)` to discover whether a compiled
