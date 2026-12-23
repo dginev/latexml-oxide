@@ -1,0 +1,18 @@
+% witness: 0903.3673 1103.5316 alg-geom9502009 math0210423 (headings that read "\nofrills")
+% shape of: 0903.3673 1103.5316
+% oracle:  pdftex (amstex) this file: 0 errors: headings "Theorem 5" (no point added) and "Remark"; amsppt.sty:84, :623-633 `\nofrillscheck`
+% engines: rust MAIN1477 0 E, silent: the heading prints "\nofrills" and the real one is body text
+% expect:  the braced text after `\nofrills` is the title
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     lacks `\nofrills`
+% row:     has `<title>Theorem 5</title>`
+% row:     has `<title>Remark</title>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\proclaim\nofrills{Theorem 5} Fifth.\endproclaim
+After five.
+\remark\nofrills{Remark} Rem.\endremark
+After.
+\enddocument

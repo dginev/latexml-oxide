@@ -135,8 +135,8 @@ fn restatable_in_a_wrapper_theorem_is_numbered_by_its_counter() {
   assert_eq!(theorem_numbers(&xml), ["1.1", "1.2", "1.1", "2.1"], "{xml}");
 }
 
-/// amsppt's `\endroster` (amsppt.sty:738-751, no group of its own) ends the roster at any group depth: met inside a
-/// group the roster's body opened, it closes that group with a Warning (`until_terminal_inside_group`). Red (REGFIXJ3):
+/// amsppt's `\endroster` (amsppt.sty:738-751, no group of its own) ends the roster at any group depth, silently, and
+/// leaves a group the roster's body opened open, as TeX does: the text after stays italic (PROCLAIM). Red (REGFIXJ3):
 /// the roster ran to the document's end, "malformed: ltx:document … enumerate". Two shapes on the one path: the last
 /// item's `{\it` never closed (alg-geom9511013, math0511546, math9901010) and `\roster {\item…` (math0309287). Distinct
 /// from `perfect_kernel_batchregfixi::amsppt_input_roster_items_close` and the #868 roster guards: an unbalanced body.
@@ -147,19 +147,18 @@ fn endroster_ends_the_roster_inside_a_group() {
     repro!("amstex/amsppt_roster_endroster_inside_an_items_group.tex"),
     Some("ar5iv.sty"),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(log.contains(r"Warning:unexpected:\endroster"), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
     "para",
     &["xml:id=\"p1\""],
-    r#"<para xml:id="p1"><enumerate xml:id="Ix1"><item xml:id="Ix1.ix1"><tags><tag>[S-D]</tag></tags><para xml:id="Ix1.ix1.p1"><p xml:id="Ix1.ix1.p1.1">B. St.-Donat, <text font="italic" xml:id="Ix1.ix1.p1.1.1">Sur les equations, C.R. Acad. Sci. Paris </text><text font="bold" xml:id="Ix1.ix1.p1.1.2">274</text><text font="italic" xml:id="Ix1.ix1.p1.1.3"> (1972).</text></p></para></item></enumerate><p xml:id="p1.1">After.</p></para>"#,
+    r#"<para xml:id="p1"><enumerate xml:id="Ix1"><item xml:id="Ix1.ix1"><tags><tag>[S-D]</tag></tags><para xml:id="Ix1.ix1.p1"><p xml:id="Ix1.ix1.p1.1">B. St.-Donat, <text font="italic" xml:id="Ix1.ix1.p1.1.1">Sur les equations, C.R. Acad. Sci. Paris </text><text font="bold" xml:id="Ix1.ix1.p1.1.2">274</text><text font="italic" xml:id="Ix1.ix1.p1.1.3"> (1972).</text></p></para></item></enumerate><p xml:id="p1.1"><text font="italic" xml:id="p1.1.1">After.</text></p></para>"#,
   );
   let (log, xml) = convert_with(
     repro!("amstex/amsppt_roster_open_brace_red.tex"),
     Some("ar5iv.sty"),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert_element(
     &xml,
     "section",
@@ -173,7 +172,7 @@ fn endroster_ends_the_roster_inside_a_group() {
   );
   assert_eq!((error_count(&log), warning_count(&log)), (1, 0), "{log}");
   assert!(
-    log.contains(r"Error:unexpected:\endroster AmS-TeX error: Extra \endroster."),
+    log.contains(r"Error:errmessage:\errmessage AmS-TeX error: Extra \endroster"),
     "{log}"
   );
   assert!(xml.contains("Before. After stray."), "{xml}");

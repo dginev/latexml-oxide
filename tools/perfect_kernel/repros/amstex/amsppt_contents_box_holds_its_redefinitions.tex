@@ -1,0 +1,19 @@
+% witness: 1306.2002 (label.def's `\contents … \endcontents` over amsppt's `\toc@ … \endtoc`: every later section was lost)
+% oracle:  pdftex (amstex) this file: 0 errors, the contents box dropped by this file (no `\topmatter`), the head "Intro"
+% engines: rust MAIN1477 1 E (undefined `\toc@`), "Contents x" printed, the head read as a contents line
+% expect:  `\toc@` opens a box, `\endtoc` closes it (amsppt.sty:477-501), what the contents redefine ends there
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<title>Intro</title>`
+% row:     lacks `Contents`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\contents{\toc@{Contents}\def\heading##1\endheading{[##1]}}
+\def\endcontents{\endtoc}
+\catcode`\@=\active
+\document
+\contents x\endcontents
+\heading Intro\endheading
+Text.
+\enddocument

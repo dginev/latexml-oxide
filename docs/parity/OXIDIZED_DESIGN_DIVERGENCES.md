@@ -23523,17 +23523,12 @@ shorthand tokenized before the reader (`~`, slovak `-`, in a `\footnote`'s URL) 
 latin1_undefined_byte_in_a_url_errs_once}` (repros `unicode-catcodes/latin1_undefined_byte_in_{pdf_key,text_errs,
 url_errs,href_errs}.tex`); `perfect_kernel_batchregfixv::{href_tilde_in_a_footnote_under_babel,
 babel_shorthand_in_a_footnote_url}` (repros `package-bindings/hyperref_{href_babel_tilde,url_babel_shorthand}_in_footnote.tex`).
-### 1117. amsppt's `\endroster` inside an open group closes that group (REGFIXP)
+### 1117. amsppt's `\endroster` inside an open group: no longer a divergence (REGFIXP, PROCLAIM)
 
-**Rule.** amsppt.sty:738-751's `\endroster` opens and closes no group, so TeX ends the roster at whatever group depth it
-is met; the binding's `\roster DigestUntil:\endroster` digests a `{` group in its body whole, so an `\endroster` inside
-one ended nothing and the roster ran to the document's end ("malformed: ltx:document … enumerate"). `\endroster` is a
-primitive calling `until_terminal_inside_group`: met inside a group the roster's body opened, it closes that group with
-a Warning and ends the roster. TeX keeps the group open (the last item's `{\it` italicizes the rest of the document,
-"(\end occurred inside a group at level 1)"); ours ends it with the roster, the text after it upright. Witnesses
-alg-geom9511013, math0511546, math9901010 (a last item's open `{\it`/`{\text`), math0309287 (`\roster {\item`).
-**Guard** `perfect_kernel_batchregfixp::endroster_ends_the_roster_inside_a_group` (repros
-`amstex/amsppt_roster_endroster_inside_an_items_group.tex`, `amstex/amsppt_roster_open_brace_red.tex`).
+amsppt.sty:738-751's `\endroster` opens and closes no group, so the roster ends at whatever group depth it is met and the group stays open
+(a last item's `{\it` italicizes what follows). REGFIXP closed that group with a Warning, as the binding read `\roster` to a delimiter;
+since PROCLAIM the roster's entry on amsppt's stack closes it, as in TeX. Witnesses alg-geom9511013, math0511546, math9901010, math0309287.
+**Guard** `perfect_kernel_batchregfixp::endroster_ends_the_roster_inside_a_group`.
 
 ### 1124. An environment started by `\start@gather` closes the binding's `{gather}` where its end closes the `\halign` (REGFIXR, REGFIXR2)
 

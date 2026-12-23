@@ -1,0 +1,26 @@
+% witness: math9901010 (`\roster \item"{\bf 1.}"`: 4,434 bold words for 1,146, its title and author too, 0 Errors); found by review
+% shape of: math9901010 math9612223 1307.5223
+% oracle:  pdftex (amstex) this file: 0 errors; the labels bold and italic, "Tail text.", "More text.", the title and the author in roman,
+%          "tail" italic: `\itembox@` is an `\hbox` (amsppt.sty:733-735)
+% engines: rust MAIN1477 GREEN (its `\roster` was a group); PROCLAIMr0 all text after the first roster bold
+% expect:  a label's font ends with the label; the font around a roster goes on after it
+% status:  GREEN (MAIN1477) -> RED (PROCLAIMr0) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<p>Tail text.</p>`
+% row:     has `<p>More text.</p>`
+% row:     has `<personname>Aa</personname>`
+% row:     has `<title>Tee</title>`
+% row:     has `<text font="italic">tail</text>`
+\input amstex
+\documentstyle{amsppt}
+\topmatter\title Tee\endtitle\author Aa\endauthor\endtopmatter
+\document
+\head One\endhead
+\roster \item"{\bf 1.}" zed \endroster
+Tail text.
+\subhead Sub\endsubhead
+\roster \item"\it (b)" yy \endroster
+More text.
+
+{\it Before \roster\item"(a)" aa\endroster tail}
+\enddocument

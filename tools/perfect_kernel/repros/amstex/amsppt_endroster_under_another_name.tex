@@ -1,0 +1,22 @@
+% witness: 0812.3258 (`\def\Dashes{\widestnumber\item{--}\roster} \def\endDashes{\endroster}`); the `\let` is the plan's neighbour
+% shape of: 0812.3258 0902.2281
+% oracle:  pdftex (amstex) this file: 0 errors: "(1) one", then "Middle.", "(1) two", then "Last." outside the lists
+% engines: rust MAIN1477 1 E (malformed: "enumerate" left open), "Last." inside the second list
+% expect:  both lists close; "Last." a paragraph of its own
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     count 2 `<enumerate `
+% row:     has `</enumerate> </para> <para xml:id="p4"> <p>Last.</p>`
+\input amstex
+\documentstyle{amsppt}
+\def\Dashes{\roster}\def\endDashes{\endroster}
+\let\rost\roster \let\endrost\endroster
+\document
+\Dashes\item one\endDashes
+
+Middle.
+
+\rost\item two\endrost
+
+Last.
+\enddocument

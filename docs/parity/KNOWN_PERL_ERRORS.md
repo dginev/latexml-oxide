@@ -23242,12 +23242,11 @@ is `\hskip 1em\relax`, ends a `\demo`. Minimal trigger:
 ```
 
 Perl (same host): Claim 20 ends at `\quad`, so `$(b=2).$` falls into Outer and Claim 20's own `\enddemo` closes Outer;
-Claim 21 lands outside it. Rust (`amsppt_sty.rs`, `DigestUntil:\enddemo` on the token itself): Claim 20 keeps
+Claim 21 lands outside it. Rust (`amsppt_sty.rs`, amsppt's own stack, closed by the command `\enddemo`): Claim 20 keeps
 `$(b=2).$`, and Claim 21 nests in the unclosed Outer, as the source has it. Witness alg-geom9502009 (an unclosed
 `\demo{Proofs of the Claims}` before 48 claim proofs: Perl nests 19 where the source opens 49; the cut falls at a
 `\quad` in Claim 20, line 1372). The same meaning comparison is why Perl ends a `\let` alias such as
-`\let\endpro=\endproclaim` (1403.0435), which Rust does not (LONG_TAIL AMSPR): a fix that compares by meaning must
-first give `\enddemo`/`\endproclaim` definitions of their own. Found by Gemini (AMSPR.1), checked on the trigger.
+`\let\endpro=\endproclaim` (1403.0435); in Rust the end is a command, whatever its name. Found by Gemini (AMSPR.1).
 
 ## 1343. Perl reads `.//x` as the absolute `/x`, so finds it only from the working directory
 

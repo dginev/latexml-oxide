@@ -6,8 +6,10 @@
 %          (malformed: `ltx:section` in `ltx:p`; `ltx:document` closes an open `enumerate`), section 2 inside item (2)'s
 %          paragraph; the round-2 base = 0 errors, everything after `\roster` lost
 % expect:  1 error (the missing `\endroster`); the roster closed at `\endproclaim`, "After." after the theorem, section 2 a sibling
-% status:  RED (fix/amsppt-ids-sections)
-% moves:   post-merge (`DigestUntil` has no `\add@missing`: a block's end closes an open inner block)
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 1
+% row:     has `<p>Two.</p> </para> </item> </enumerate> </para> </theorem>`
+% row:     has `<p>After.</p> </para> </section> <section`
 \input amstex
 \documentstyle{amsppt}
 \document
