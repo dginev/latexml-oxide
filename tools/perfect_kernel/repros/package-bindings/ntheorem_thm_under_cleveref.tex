@@ -1,0 +1,29 @@
+% ntheorem.sty:870 `\@thm{<type>}{<counter>}{<title>}` stays in force after cleveref, which redefines it (cleveref.sty:3005-3045).
+% witness: 2402.05535 (its `proof` calls `\@thm{proof}{proof}{#1}` under ntheorem and cleveref) 1104.0081
+% oracle:  pdflatex 0 errors: "Lemma 1. One. Proof. First. [square] Sketch. Second. [square] lemma 1"
+% engines: rust MAIN1473 3 E (`\if@thmmarks`, `\theproof`, `\theorem@indent` undefined); perl not run
+% expect:  0 errors: cleveref.sty:3005-3045 replaces ntheorem's `\@thm` by its own copy, which reads ntheorem's internals;
+%          the binding's three-argument form must be the one in force after cleveref too
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<ERROR`
+% row:     lacks `>proof`
+% row:     has `<text font="bold">Sketch</text></tag><text font="bold">.</text></title>`
+% row:     has `First.`
+% row:     has `Second.`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\usepackage[amsmath,amsthm,thmmarks]{ntheorem}
+\usepackage{cleveref}
+\makeatletter
+\renewenvironment{proof}[1][\proofname]{\th@nonumberplain\normalfont
+  \theoremsymbol{\ensuremath{_\blacksquare}}\@thm{proof}{proof}{#1}}{\@endtheorem}
+\makeatother
+\newtheorem{lem}{Lemma}
+\begin{document}
+\begin{lem}\label{l}One.\end{lem}
+\begin{proof}First.\end{proof}
+\begin{proof}[Sketch]Second.\end{proof}
+\cref{l}
+\end{document}

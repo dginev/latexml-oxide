@@ -121,6 +121,8 @@ LoadDefinitions!({
     InputDefinitions!("cleveref", noltxml => true, extension => Some(Cow::Borrowed("sty")));
     Ok(())
   })?;
+  // cleveref.sty:3034's copy of ntheorem's `\@thm` reads ntheorem's own macros: the binding's stays (1104.0081, 2402.05535).
+  RawTeX!(r"\@ifpackageloaded{ntheorem}{\global\let\@thm\lx@ntheorem@thm}{}");
   // `\cref@constructprefix` (cleveref.sty:369-385), which every `\refstepcounter` runs (:178), computed natively
   // (`cref_construct_prefix`) where the file's fifteen macros it runs are the 0.21.4 release's own, token for token
   // (kept as `\lx@cref@release@<name>`; a paper's own edited copy fails the test, whatever its version label); any

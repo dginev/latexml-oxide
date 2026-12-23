@@ -1,0 +1,28 @@
+% `\patchcmd{\@thm}` leaves `\newtheorem`'s theorems as they are.
+% witness: 1906.09162 2101.02945 2305.15412 2308.06985 2607.27600 2608.21960 (`\patchcmd{\@thm}`)
+% shape of: 1906.09162 (`\AtBeginEnvironment{thm}{\patchcmd\@thm{\trivlist}{\list{}{…}}…}`), 2308.06985 (":" for ".")
+% oracle:  pdflatex 0 errors: "Theorem 1 (Note): One. Lemma 2: Two. After."
+% engines: rust MAIN1473 0 E, the theorems whole, "." for ":" (the patch meets nothing; not this batch's to build)
+% expect:  patches of the new `\@thm` that now succeed must neither break nor nest an ordinary theorem
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<theorem `
+% row:     count 0 `<itemize`
+% row:     has `<tag role="refnum">2</tag>`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\makeatletter
+\AtBeginDocument{\patchcmd{\@thm}{\thm@headpunct{.}}{\thm@headpunct{:}}{}{}}
+\AtBeginDocument{\patchcmd{\@thm}{\thm@notefont{\fontseries\mddefault\upshape}}{}{}{}}
+\AtBeginEnvironment{thm}{\patchcmd\@thm{\trivlist}{\list{}{\leftmargin0pt\itemindent0em}}{}{}%
+  \patchcmd\endthm{\endtrivlist}{\endlist}{}{}}
+\makeatother
+\begin{document}
+\begin{thm}[Note]One.\end{thm}
+\begin{lem}Two.\end{lem}
+After.
+\end{document}

@@ -1,0 +1,29 @@
+% `\@endtheorem` still ends the kernel's `\@begintheorem`.
+% witness: 1806.05322 2205.03523 2207.06687 2609.12186 1812.03871 2601.01569 (`{oneshot}`: `\@begintheorem{#1}{\unskip}`)
+% shape of: 1812.03871 0802.1851 cs0701196 (a `\@begintheorem` of the paper's own, below)
+% oracle:  pdflatex 0 errors: "Theorem 1 One. Theorem 1 again Two. After. Remark 1. Three. Last."
+% engines: rust MAIN1473 0 E, right; perl not run
+% expect:  `\@endtheorem` closes what is open: a theorem of the new `\@thm`, else the kernel's `\trivlist`
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">Theorem 1 again</text></tag>`
+% row:     count 1 `<itemize class="ltx_trivlist"`
+% row:     count 2 `<theorem `
+% row:     has `</itemize> <p>After.</p>`
+\documentclass{article}
+\makeatletter
+\newenvironment{oneshot}[1]{\@begintheorem{#1}{\unskip}}{\@endtheorem}
+\makeatother
+\newtheorem{thm}{Theorem}
+\newtheorem{rem}{Remark}
+\begin{document}
+\begin{thm}One.\end{thm}
+\begin{oneshot}{Theorem 1 again}Two.\end{oneshot}
+After.
+\makeatletter
+\def\@begintheorem#1#2{\trivlist\item[\hskip\labelsep{\sc #1\ #2.}]\sl}
+\makeatother
+\begin{rem}Three.\end{rem}
+Last.
+\end{document}
