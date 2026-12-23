@@ -94,17 +94,8 @@ pub(crate) fn activate_french_active_punct() {
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // Many TL2025 babel language files (e.g. babel-italian italian.ldf,
-  // babel-spanish spanish.ldf) use etoolbox CSes like \ifdefstring inside
-  // hooks (e.g. `\bbl@beforestart`) and queue `\AtEndOfPackage{
-  // \RequirePackage{etoolbox}}` to satisfy them. Our `\AtEndOfPackage`
-  // machinery for raw-loaded `.ldf` chains doesn't reliably fire that
-  // queued load before babel hooks evaluate, so the test paper 0710.5177
-  // (`[english,italian]{article}`) fails with `\ifdefstring` undefined
-  // at `\bbl@beforestart`. Pre-loading etoolbox once for any babel-driven
-  // language tag closes that window. (Slight Perl divergence: Perl's
-  // `\AtEndOfPackage` chain succeeds organically.)
-  RequirePackage!("etoolbox");
+  // etoolbox is not babel's: italian.ldf:176 and occitan.ldf:131 load it themselves (0710.5177), and a document under
+  // any other language may define `\undef` or `\ifblank` itself (1709.00744; Perl loads none here either).
 
   // Pre-define `\bbl@languages` as an empty stub so any babel-XX.tex
   // language file that references it at L21 (e.g. babel-german.tex,

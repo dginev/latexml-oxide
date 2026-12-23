@@ -1,0 +1,16 @@
+% mechanism: a description that prints itself by `\glsentrydesc` (the boxes repeat, not the token stack): left out of the record.
+% witness: synthetic (neighbour of 2006.02337)
+% oracle:  pdflatex 0 `!`: "Use W, B."
+% engines: rust MAIN1505 Fatal:Stomach:Recursion, nothing after it
+% expect:  0 errors, 0 fatals; every entry recorded, without the field that prints itself
+% status:  GREEN (FATNEST2); RED on MAIN1505 -> GREEN
+% row:     errors 0
+% row:     lacks `D of`
+% row:     has `key="wi" role="name">W</glossaryphrase>`
+% row:     has `role="description">see <glossaryref inlist="main" key="wi">W</glossaryref>`
+\documentclass{article}
+\usepackage{glossaries}
+\newglossaryentry{wi}{name={W},description={D of \glsentrydesc{wi}}}\newglossaryentry{b}{name={B},description={see \gls{wi}}}
+\begin{document}
+Use \gls{wi}, \gls{b}.
+\end{document}

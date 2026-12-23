@@ -1,0 +1,16 @@
+% mechanism: control of babel_leaves_undef_undefined: italian.ldf needs etoolbox's `\ifdefstring` and loads the package itself
+%   (`\AtEndOfPackage`); ours loads it for all languages because that load came too late (babel_support_sty.rs:93-106).
+% witness: 0710.5177 (`[english,italian]`)
+% oracle:  pdflatex 0 `!`: "A Capitolo." and italian.ldf's own warning on guillemets under OT1
+% engines: rust MAIN1455 0 errors, the same 1 Warning; perl 0 errors
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% requires: italian.ldf
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>A Capitolo.</p>`
+\documentclass{article}
+\usepackage[english,italian]{babel}
+\begin{document}
+A \chaptername.
+\end{document}

@@ -1,0 +1,27 @@
+% mechanism: an `\index` entry waits for `\printindex`, its box names it by a number; recording the glossary entry in an
+%   undone run gave that number back, and the text's next `\index` took it.
+% witness: 1409.6985
+% oracle:  pdflatex + makeglossaries + makeindex 0 `!`: the index lists Boltz and coll
+% engines: rust MAIN1510 right; the first form of FATNEST2 printed coll twice, no Boltz
+% expect:  one mark each
+% status:  GREEN (FATNEST2)
+% row:     errors 0
+% row:     count 1 `<indexphrase key="Boltz"`
+% row:     count 1 `<indexphrase key="coll"`
+% row:     count 1 `bibrefs="a"`
+% row:     count 1 `bibrefs="b"`
+\documentclass{article}
+\usepackage{makeidx}\makeindex
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{be}{name={Be}, description={\index{Boltz} a law}}
+\newglossaryentry{ke}{name={Ke}, description={a mass \cite{b}}}
+\begin{document}
+\textbf{coll}\index{coll|textbf} \gls{be} \gls{ke} \cite{a}
+\printglossaries
+\begin{thebibliography}{9}
+\bibitem{a} First.
+\bibitem{b} Second.
+\end{thebibliography}
+\printindex
+\end{document}

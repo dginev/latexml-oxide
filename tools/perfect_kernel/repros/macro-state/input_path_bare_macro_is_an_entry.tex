@@ -1,0 +1,17 @@
+% mechanism: `\tl_map_tokens:Nn \input@path` takes a bare macro as one entry, a folder's name when it expands to one; a folder without its last
+%   slash gets one (`\__file_full_name_slash:n`); a macro with an argument and a conditional in an entry.
+% witness: synthetic (neighbour of 2610.06827)
+% oracle:  pdflatex 0 `!`: "A plain, Part one, Name, missing."
+% engines: rust MAIN1505 3 E (missing_file atk_plain.txt, ipp_text.txt, \ippname undefined)
+% expect:  0 errors, 0 warnings; the three files, and the test of a file in none of the folders
+% status:  GREEN (FATNEST2); RED on MAIN1505 -> GREEN
+% folder:  attack_path_parts input_path_parts
+% row:     errors 0
+% row:     has `<p>A plain, Part one, Name, missing.</p>`
+\documentclass{article}
+\def\mine{attack_path_parts}\def\parts#1{input_path_#1}\newif\ifsub\subtrue
+\makeatletter\def\input@path{\mine{\parts{parts}}{\parts{parts}/\ifsub sub\else none\fi/}}\makeatother
+\usepackage{ipp_names}
+\begin{document}
+A \input{atk_plain.txt}, \input{ipp_text.txt}, \ippname, \IfFileExists{ipp_none.txt}{found}{missing}.
+\end{document}

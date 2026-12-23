@@ -16,6 +16,7 @@ LoadDefinitions!({
   RequirePackage!("xcolor", options => vec!["dvipsnames".to_string(), "usenames".to_string()]);
   RequirePackage!("eurosym");
   RequirePackage!("cancel");
+  RequirePackage!("etoolbox"); // teubner.sty:50, through texvc.sty:30
 
   // Math operators (Perl L39-55)
   DefMath!("\\sgn", None, "sgn", role => "OPFUNCTION", meaning => "sign");

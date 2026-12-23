@@ -1,0 +1,17 @@
+% mechanism: pdfpages loads etoolbox itself (pdfpages.sty:70); our binding did not, and babel, which brought it by mistake, hid that.
+% witness: synthetic (neighbour of 1709.00744)
+% oracle:  pdflatex 0 `!`: "Note: old and new. EMPTY. FULL x."
+% engines: rust MAIN1505 0 errors with babel, 2 or 1 without it, and with it once babel loads no etoolbox
+% expect:  0 errors; the text of the PDF
+% status:  GREEN (FATNEST2)
+% row:     errors 0
+% row:     has `<p>Note: old and new. EMPTY. FULL x.</p>`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{pdfpages}
+\newcommand\mynote{old}
+\apptocmd{\mynote}{ and new}{}{}
+\newcommand\sho[1]{\ifstrempty{#1}{EMPTY}{FULL #1}}
+\begin{document}
+Note: \mynote. \sho{}. \sho{x}.
+\end{document}

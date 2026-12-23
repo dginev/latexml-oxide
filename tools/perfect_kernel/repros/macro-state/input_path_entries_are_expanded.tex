@@ -1,0 +1,17 @@
+% mechanism: LaTeX looks a file up under each entry of `\input@path`, expanded (`\@iffileonpath`, an `\openin` name); ours writes an
+%   entry's tokens down as they stand (binding/content.rs `input_path_entries`), so a macro in it is no directory.
+% witness: 2610.06827
+% oracle:  pdflatex 0 `!`: "A Part one, Name, found."
+% engines: rust MAIN1455 2 E (missing_file ipp_text.txt, \ippname undefined), "missing"; perl 2 E, the same
+% expect:  0 errors, 0 warnings; the file, the package and the test under the two folders
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% folder:  input_path_parts
+% row:     errors 0
+% row:     has `<p>A Part one, Name, found.</p>`
+\documentclass{article}
+\def\base{.}\def\parts{\base/input_path_parts}
+\makeatletter\def\input@path{{\parts/}{\parts/sub/}}\makeatother
+\usepackage{ipp_names}
+\begin{document}
+A \input{ipp_text.txt}, \ippname, \IfFileExists{ipp_text.txt}{found}{missing}.
+\end{document}

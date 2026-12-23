@@ -1,0 +1,26 @@
+% mechanism: loops of six entries, by links, and of three entries that read two fields twice each, by expansion; the fields that lead
+%   back to themselves are left out of the record, the other fields stay.
+% witness: synthetic (neighbours of 2006.02337)
+% oracle:  pdflatex 0 `!`: "Use An, Xn, Kn."
+% engines: rust MAIN1505 Fatal:Stomach:Recursion, nothing after it
+% expect:  0 errors, 0 fatals; only `k` has a symbol
+% status:  GREEN (FATNEST2); RED on MAIN1505 -> GREEN
+% row:     errors 0
+% row:     count 1 `role="symbol"`
+% row:     has `role="description">Sixth</glossaryphrase>`
+% row:     has `key="x" role="description">T <emph font="italic">kk</emph>, <emph font="italic">kk</emph> E</glossaryphrase>`
+\documentclass{article}
+\usepackage{glossaries}
+\newglossaryentry{a}{name={An},symbol={a\glssymbol{b}},description={First}}
+\newglossaryentry{b}{name={Bn},symbol={b\glssymbol{c}},description={Second}}
+\newglossaryentry{c}{name={Cn},symbol={c\glssymbol{d}},description={Third}}
+\newglossaryentry{d}{name={Dn},symbol={d\glssymbol{e}},description={Fourth}}
+\newglossaryentry{e}{name={En},symbol={e\glssymbol{f}},description={Fifth}}
+\newglossaryentry{f}{name={Fn},symbol={f\glssymbol{a}},description={Sixth}}
+\newglossaryentry{x}{name={Xn},symbol={x\glsentrysymbol{y}\glsentrysymbol{z}\glsentrysymbol{y}\glsentrysymbol{z}},description={T \glsentrysymbol{k}, \glsentrysymbol{k} E}}
+\newglossaryentry{y}{name={Yn},symbol={y\glsentrysymbol{x}\glsentrysymbol{z}\glsentrysymbol{x}\glsentrysymbol{z}},description={Eighth}}
+\newglossaryentry{z}{name={Zn},symbol={z\glsentrysymbol{x}\glsentrysymbol{y}\glsentrysymbol{x}\glsentrysymbol{y}},description={Ninth}}
+\newglossaryentry{k}{name={Kn},symbol={\emph{kk}},description={Tenth}}
+\begin{document}
+Use \gls{a}, \gls{x}, \gls{k}.
+\end{document}

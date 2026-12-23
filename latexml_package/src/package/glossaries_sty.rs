@@ -8,7 +8,11 @@
 //!
 //! This Rust file mirrors the Perl 1:1.
 
-use latexml_core::{definition::argument::ArgWrap, digested::DigestedData};
+use latexml_core::{
+  definition::argument::ArgWrap,
+  digested::DigestedData,
+  stomach::{digest_if_it_ends, digest_speculatively},
+};
 
 use crate::{
   engine::{
@@ -89,6 +93,34 @@ fn macro_calls_postdescription(
     }
   }
   Ok(Some(false))
+}
+
+/// `keyvals` without the fields whose record never ends (`symbol={\glssymbol{wi}}` in the entry `wi`, 2006.02337): TeX can
+/// print one only where the state has changed by then (`\glsunset`). `record` is the call that digests a list of fields.
+fn fields_that_end(
+  key: &str,
+  keyvals: Tokens,
+  record: impl Fn(Tokens) -> Result<Tokens>,
+) -> Result<Tokens> {
+  let mut kept = Vec::new();
+  for field in split_tokens(keyvals, vec![T_OTHER!(",").into()]) {
+    let run = digest_speculatively(record(field.clone())?, |_| ())?;
+    if run.is_none_or(|run| run.read.is_some()) {
+      kept.extend(field.unlist());
+      kept.push(T_OTHER!(","));
+    } else {
+      let field = field.to_string();
+      let name = field.split('=').next().unwrap_or_default().trim();
+      Warn!(
+        "recursion",
+        "glossaries",
+        s!(
+          "The {name} of the glossary entry '{key}' leads back to itself and is left out of the glossary"
+        )
+      );
+    }
+  }
+  Ok(Tokens::new(kept))
 }
 
 #[rustfmt::skip]
@@ -407,16 +439,24 @@ LoadDefinitions!({
   // Repro index-bib/unused_glossary_entry_raises_nothing.
   DefPrimitive!("\\lx@glossaries@newentry{}{}{}", sub[(list, key, keyvals)] {
     let key_text = Expand!(key.clone()).to_string();
-    let mut call = vec![T_CS!("\\lx@glossaries@newentry@"), T_BEGIN!()];
-    call.extend(list.unlist());
-    call.extend([T_END!(), T_BEGIN!()]);
-    call.extend(key.unlist());
-    call.extend([T_END!(), T_BEGIN!()]);
-    call.extend(keyvals.unlist());
-    call.push(T_END!());
+    let record = |fields: Tokens| -> Result<Tokens> {
+      let entry = Invocation!(T_CS!("\\lx@glossaries@newentry@"), vec![list.clone(), key.clone(), fields]);
+      // (a `{` would show in the `tex` of a formula around the entry: 1009.5431)
+      let entry = [&[T_CS!("\\begingroup"), T_CS!("\\lx@glossaries@all@used")], entry.unlist_ref().as_slice(), &[T_CS!("\\endgroup")]]
+        .concat();
+      Ok(Invocation!(T_CS!("\\lx@glossaries@stored"), vec![Tokens::new(entry)]))
+    };
+    // (a note in a field is numbered where the glossary prints it, not here)
+    let notes = counter_value("footnote")?;
     let hold = util::logger::DiagnosticsHold::begin();
-    // (an entry made in a formula is no part of it: 1009.5431)
-    let digested = digest_stored_entry(Tokens::new(call));
+    let digested = digest_if_it_ends(record(keyvals.clone())?).and_then(|entry| match entry {
+      Some(entry) => Ok(entry),
+      None => {
+        let entry = record(fields_that_end(&key_text, keyvals, record)?)?;
+        digest_if_it_ends(entry.clone())?.map_or_else(|| digest(entry), Ok)
+      },
+    });
+    set_counter("footnote", notes)?;
     if hold.errors_raised() + hold.warnings_raised() == 0 {
       hold.commit();
     } else if let Some(deferred) = hold.defer() {
@@ -425,6 +465,13 @@ LoadDefinitions!({
     }
     Ok(vec![digested?])
   });
+  // A printed glossary lists the entries the document used, so a `\gls` in a field prints there as one used before:
+  // `long={machine learning (\gls{ml})}` in the entry `ml` ends (glossaries.sty:2054).
+  // Nor does the entry's record use one up: LaTeX has not typeset it yet (KPE #1587).
+  RawTeX!(r"\def\lx@glossaries@all@used{\def\ifglsused##1##2##3{##2}\let\glsunset\@gobble\let\glslocalunset\@gobble
+  \let\glsreset\@gobble\let\glslocalreset\@gobble}");
+  // (an entry made in a formula is no part of it: 1009.5431)
+  DefPrimitive!("\\lx@glossaries@stored{}", sub[(entry)] { Ok(vec![digest_stored_entry(entry)?]) });
   DefConstructor!("\\lx@glossaries@newentry@{} ExpandedSemiverbatim RequiredKeyVals",
     sub[document, args, _props] {
       let list = args[0].as_ref().map(|d| d.to_string()).unwrap_or_else(|| "main".to_string());

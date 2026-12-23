@@ -1,0 +1,16 @@
+% mechanism: as glossary_added_key_cites_its_own_entry, for glossaries' own `symbol` key.
+% witness: synthetic (neighbour of 2006.02337)
+% oracle:  pdflatex 0 `!`: "Use W (Realization)."
+% engines: rust MAIN1455 Fatal:Stomach:Recursion, nothing after it; perl Fatal (deep recursion)
+% expect:  0 errors, 0 fatals; the text; the entry's record without the field, which TeX would never end
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% row:     errors 0
+% row:     has `<p>Use <glossaryref inlist="main" key="wi">W</glossaryref> (Realization).</p>`
+% row:     has `role="description">Realization</glossaryphrase>`
+% row:     lacks `role="symbol"`
+\documentclass{article}
+\usepackage{glossaries}
+\newglossaryentry{wi}{name={W},symbol={\glssymbol{wi}},description={Realization}}
+\begin{document}
+Use \gls{wi} (\glsentrydesc{wi}).
+\end{document}

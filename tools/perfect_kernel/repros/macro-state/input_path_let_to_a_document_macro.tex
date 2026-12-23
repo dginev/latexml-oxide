@@ -1,0 +1,15 @@
+% mechanism: as input_path_entries_are_expanded, `\input@path` being a `\let` copy of the document's list.
+% witness: synthetic (neighbour of 2610.06827)
+% oracle:  pdflatex 0 `!`: "A Part one."
+% engines: rust MAIN1455 1 E (missing_file ipp_text.txt); perl 1 E
+% expect:  0 errors; the file's text
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% folder:  input_path_parts
+% row:     errors 0
+% row:     has `<p>A Part one.</p>`
+\documentclass{article}
+\newcommand{\parts}{input_path_parts}\newcommand{\allparts}{{\parts/sub/}{\parts/}}
+\makeatletter\let\input@path\allparts\makeatother
+\begin{document}
+A \input{ipp_text.txt}.
+\end{document}

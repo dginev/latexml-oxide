@@ -1,0 +1,18 @@
+% mechanism: LyX writes a folder with a space as `{\string"my figs/\string"/}`: expanded, the entry holds the quotes, and TeX's file name drops
+%   them (`"my figs/"/atk_spaced.txt`). Expanding the entry alone (item 1) leaves the quotes in the folder's name.
+% witness: synthetic (neighbour of 2610.06827); shape of: 0811.2123 (LyX), 2508.14481 (an `\edef` that keeps the old entries), 2211.08945 (no last slash)
+% oracle:  pdflatex 0 `!`: "A spaced, plain, found."
+% engines: rust MAIN1502 1 E (missing_file atk_spaced.txt), though the entry is expanded already (`\edef`)
+% expect:  0 errors, 0 warnings; both files and the test
+% status:  GREEN (FATNEST2); RED on MAIN1502 -> GREEN
+% folder:  attack_path_parts
+% row:     errors 0
+% row:     has `<p>A spaced, plain, found.</p>`
+\documentclass{article}
+\makeatletter
+\def\input@path{{attack_path_parts}}
+\edef\input@path{{\string"attack_path_parts/my figs/\string"/}\input@path}
+\makeatother
+\begin{document}
+A \input{atk_spaced.txt}, \input{atk_plain.txt}, \IfFileExists{atk_spaced.txt}{found}{missing}.
+\end{document}

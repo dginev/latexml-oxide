@@ -1,0 +1,16 @@
+% mechanism: babel does not load etoolbox; ours does for every language (babel_support_sty.rs:107), so `\undef` is a command and the
+%   idiom `\let\see\undef` no longer makes `\see` undefined.
+% witness: 2505.08321
+% oracle:  pdflatex 0 `!`: "A (x)."
+% engines: rust MAIN1455 2 E (Missing control sequence inserted), `\etb@undefined`; perl 0 E, as TeX
+% expect:  0 errors; the document's `\providecommand`
+% status:  GREEN (FATNEST2); RED on MAIN1455 -> GREEN
+% row:     errors 0
+% row:     has `<p>A (x).</p>`
+\documentclass{article}
+\usepackage[french,english]{babel}
+\let\see\undef
+\providecommand\see[1]{(#1)}
+\begin{document}
+A \see{x}.
+\end{document}

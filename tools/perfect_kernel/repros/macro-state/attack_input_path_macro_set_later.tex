@@ -1,0 +1,22 @@
+% mechanism: an entry is expanded when a file is looked up, not when `\input@path` is defined: the folder macro is defined after the path, changed
+%   in the document, and itself made of two macros; `\jobname` and an empty macro are entries' parts too.
+% witness: 2610.06827 (`\def\outpath{\bpath/output}`); shape of: 1101.3319 (`\import{\imgdir/}{…}`)
+% oracle:  pdflatex 0 `!`: "A missing, plain; missing; plain."
+% engines: rust MAIN1502 1 E (missing_file atk_plain.txt)
+% expect:  0 errors, 0 warnings; the folder of the moment
+% status:  GREEN (FATNEST2); RED on MAIN1502 -> GREEN
+% folder:  attack_path_parts
+% row:     errors 0
+% row:     has `<p>A missing, plain; missing; plain.</p>`
+\documentclass{article}
+\usepackage{import}
+\makeatletter
+\def\input@path{{\nothing\atkfolder/}{no-\jobname/}}
+\makeatother
+\def\nothing{}\def\atkbase{attack_path_parts}\def\atkfolder{\atkbase-none}
+\begin{document}
+A \IfFileExists{atk_plain.txt}{found}{missing},
+\def\atkfolder{./\atkbase}\input{atk_plain.txt};
+\def\atkfolder{\atkbase-none}\IfFileExists{atk_plain.txt}{found}{missing};
+\import{\atkbase/}{atk_plain.txt}.
+\end{document}

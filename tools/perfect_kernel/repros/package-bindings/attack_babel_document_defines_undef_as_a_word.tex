@@ -1,0 +1,18 @@
+% mechanism: as babel_leaves_undef_undefined, the harm in real papers: the document's `\newcommand{\undef}{…}` is refused in silence and etoolbox's
+%   `\undef` eats the `$` that follows, so the next words are a formula; `\babelprovide[import]{italian}` reads no .ldf, so no etoolbox either.
+% witness: 1709.00744 (20 Errors today, 0 without babel's etoolbox; pdflatex 0)
+% oracle:  pdflatex 0 `!`: "Denote by u, 1 an undefined value and words. B b."
+% engines: rust MAIN1502 2 E (Missing control sequence inserted), the words after `\undef` set as mathematics; right without babel
+% expect:  0 errors, 0 warnings; the document's two commands
+% status:  GREEN (FATNEST2); RED on MAIN1502 -> GREEN
+% row:     errors 0
+% row:     has `<XMTok font="sansserif" role="UNKNOWN">u</XMTok>`
+% row:     has `an undefined value and words. B b.`
+\documentclass{article}
+\usepackage[british]{babel}
+\babelprovide[import]{italian}
+\newcommand{\undef}{{\sf u}}
+\newcommand{\ifblank}{b}
+\begin{document}
+Denote by $\undef$, $1$ an undefined value and words. B \ifblank.
+\end{document}

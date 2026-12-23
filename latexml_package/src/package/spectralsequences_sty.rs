@@ -16,6 +16,7 @@ use crate::prelude::*;
 
 LoadDefinitions!({
   // Skip the expl3 raw-load entirely. Stub user-facing macros below.
+  RequirePackage!("etoolbox"); // spectralsequences.sty:29
 
   // Top-level spectralsequences environment — silently drop body
   // (it would render as TikZ; the math content is in the picture).

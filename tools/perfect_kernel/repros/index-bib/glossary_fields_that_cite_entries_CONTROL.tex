@@ -1,0 +1,24 @@
+% mechanism: control of glossary_added_key_cites_its_own_entry: fields that end: `\gls` of the own entry in a description, of two
+%   entries in each other's added key, an added key's default; one field read forty times in a value (no loop).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Use Aa (see Bb), Bb: (see Aa), C: what C means, none, P."
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `Aa</glossaryref> (see <glossaryref inlist="main" key="bb">Bb</glossaryref>), `
+% row:     has `what <glossaryref inlist="main" key="cc">C</glossaryref> means, `
+% row:     has `role="unit">see <glossaryref inlist="main" key="aa">Aa</glossaryref>`
+% row:     has `none`
+% row:     has `<emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> <emph font="italic">sy</emph> E</glossaryphrase>`
+\documentclass{article}
+\usepackage{glossaries}
+\glsaddkey{unit}{none}{\glsentryunit}{\Glsentryunit}{\glsunit}{\Glsunit}{\GLSunit}
+\newglossaryentry{aa}{name={Aa},unit={see \gls{bb}},description={First}}
+\newglossaryentry{bb}{name={Bb},unit={see \gls{aa}},description={Second}}
+\newglossaryentry{cc}{name={C},description={what \gls{cc} means}}
+\newglossaryentry{m}{name={M},symbol={\emph{sy}},description={d}}
+\newglossaryentry{p}{name={P},description={B \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} \glsentrysymbol{m} E}}
+\begin{document}
+Use \gls{aa} (\glsentryunit{aa}), \gls{bb}: (\glsentryunit{bb}), \gls{cc}: \glsentrydesc{cc}, \glsentryunit{cc}, \gls{p}.
+\end{document}
