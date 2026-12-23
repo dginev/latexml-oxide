@@ -1,0 +1,30 @@
+% witness: 0906.3289, 0805.4255, physics0303110 (comment after the box); shape of: 2402.13399 (0.5bp off), hep-ex0703011 (whole page)
+% oracle:  latex + dvips 0 errors: blue left, green right in all five
+% engines: rust MAIN1478 = 1 is red (HiRes line before the box); 2 (both boxes in the trailer), 3 (less than 1bp apart), 4 (a HiRes line inside an embedded file) and 5 are right and must stay
+% expect:  0 errors, 0 warnings; 5 of `width:10.037em; height:5.019em`; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.25 0.5 blue
+% pixel: 1 0.75 0.5 green
+% pixel: 2 0.25 0.5 blue
+% pixel: 2 0.75 0.5 green
+% pixel: 3 0.25 0.5 blue
+% pixel: 3 0.75 0.5 green
+% pixel: 4 0.25 0.5 blue
+% pixel: 4 0.75 0.5 green
+% pixel: 5 0.25 0.5 blue
+% pixel: 5 0.75 0.5 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{hires_before.eps}
+
+\includegraphics{hires_trailer.eps}
+
+\includegraphics{hires_near.eps}
+
+\includegraphics{hires_embedded.eps}
+
+\includegraphics{plain.eps}
+\end{document}

@@ -695,7 +695,17 @@ LoadDefinitions!({
       let path = args[3].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
       let path = path.trim().to_string();
       let candidates = util::image::image_candidates(&path);
-      Ok(stored_map!("graphic" => path, "candidates" => candidates, "options" => ""))
+      // Perl graphicS_options (graphics.sty.ltxml:266-273). The corners `[llx,lly][urx,ury]`, or `[urx,ury]` from 0,0,
+      // are the bounding box (graphics.sty `\Gin@iii`), which the star clips to; Perl writes them as a `viewport`.
+      let given = |at: usize| args[at].as_ref().map(|a| a.to_string().replace(',', " "));
+      let corner = |at: usize| given(at).filter(|corner| !corner.trim().is_empty());
+      let star = args[0].as_ref().is_some_and(|star| !star.to_string().is_empty());
+      let options = match (star, corner(1), corner(2)) {
+        (true, Some(low), Some(high)) => format!("bb={low} {high}, clip"),
+        (true, Some(high), None) => format!("bb=0 0 {high}, clip"),
+        _ => String::new(),
+      };
+      Ok(stored_map!("graphic" => path, "candidates" => candidates, "options" => options))
     },
     after_digest => sub[whatsit] {
       psfrag_sty::psfrag_graphic(whatsit);

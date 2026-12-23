@@ -20,6 +20,9 @@ use crate::{
   whatsit::Whatsit,
 };
 
+mod window;
+pub use window::{crop_window, graphicx_ops_for, graphicx_ops_of_candidates, is_crop};
+
 /// Perl: `image_candidates($path)` (Util::Image L43-57).
 ///
 /// Returns comma-separated list of candidate paths for `path`, searching
@@ -602,7 +605,8 @@ pub fn to_bp(x: &str) -> f64 {
 
 /// Does every key of a graphic's `options` size its box as pdfTeX would (`IMAGE_SIZED`): a key
 /// [`parse_graphicx_options`] applies, or one graphicx leaves the box's size to (`clip`, `draft`, …)? A key it does not
-/// apply (adjustbox's `\includegraphics` export keys, `max width=5cm`; `bb`, `natwidth`) leaves the box unmeasured.
+/// apply (adjustbox's `\includegraphics` export keys, `max width=5cm`), or only for some files (`bb`, `natwidth`:
+/// [`graphicx_ops_for`]), leaves the box unmeasured.
 pub fn graphicx_options_sized(options: &str) -> bool {
   options.split(',').all(|option| {
     let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
@@ -846,16 +850,18 @@ pub fn apply_graphicx_ops(
 /// `(x, y, width, height)` from its top-left corner; `None` when the box keeps
 /// the whole image or no pixel of it. Port of Perl `image_graphicx_complex`'s
 /// trim/clip arm (`Util/Image.pm` L400-418): TeX measures the box from the
-/// lower-left corner and ImageMagick from the upper-left, and the box is
-/// clamped to the image, never padded. `px_per_bp` is the raster's own
-/// resolution over 72 (DIVERGENCES #337: Perl divides by 72.27 and reads the
-/// resolution without its unit).
+/// lower-left corner and ImageMagick from the upper-left. `px_per_bp` is the
+/// raster's own resolution over 72 (DIVERGENCES #337: Perl divides by 72.27 and
+/// reads the resolution without its unit). A window past an edge of the image
+/// keeps its size, as in TeX, so `x` and `y` may be negative (Perl cuts it to the
+/// image); one with a side of over 4096 pixels, and of the image's, is cut.
 pub fn graphicx_crop_rect(
   w: u32,
   h: u32,
   op: &GraphicxOp,
   px_per_bp: f64,
-) -> Option<(u32, u32, u32, u32)> {
+) -> Option<(i32, i32, u32, u32)> {
+  const MAX_SIDE: f64 = 4096.0;
   let (wf, hf) = (w as f64, h as f64);
   // A length in pt reaches here as bp through 72/72.27, so a whole number of
   // pixels can land a hair off it (`100.375pt` is 100.00000000000001bp):
@@ -879,13 +885,33 @@ pub fn graphicx_crop_rect(
     ),
     _ => return None,
   };
-  if !(x0 > 0.0 || y0 > 0.0 || x0 + ww < wf || y0 + hh < hf) {
-    return None;
-  }
-  let (x, y) = (x0.max(0.0), y0.max(0.0));
-  let cw = (ww + x0.min(0.0)).min(wf - x);
-  let ch = (hh + y0.min(0.0)).min(hf - y);
-  (cw >= 1.0 && ch >= 1.0).then_some((x as u32, y as u32, cw as u32, ch as u32))
+  let cut = ww > MAX_SIDE.max(wf) || hh > MAX_SIDE.max(hf);
+  // The kept span of a side `size` long; a pixel past its edge is the rounding's.
+  let span = |from: f64, length: f64, size: f64| {
+    let (from, to) = (from, from + length);
+    (
+      if cut || from >= -1.0 {
+        from.max(0.0)
+      } else {
+        from
+      },
+      if cut || to <= size + 1.0 {
+        to.min(size)
+      } else {
+        to
+      },
+    )
+  };
+  let ((left, right), (top, bottom)) = (span(x0, ww, wf), span(y0, hh, hf));
+  let whole = left == 0.0 && top == 0.0 && right == wf && bottom == hf;
+  let empty = right - left < 1.0 || bottom - top < 1.0;
+  let apart = left >= wf || top >= hf || right <= 0.0 || bottom <= 0.0;
+  (!whole && !empty && !apart).then_some((
+    left as i32,
+    top as i32,
+    (right - left) as u32,
+    (bottom - top) as u32,
+  ))
 }
 
 /// A raster's own resolution in dots per inch, `(x, y)`, as pdfTeX reads it
@@ -1276,7 +1302,8 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
   };
   // pdfTeX/graphics.sty box sizing in pt (verified against `\the\wd` under pdflatex): with an explicit `width=`, the
   // box width IS the request and the natural size only fills in the height via the aspect ratio.
-  let (bw, bh) = graphicx_box_pt(nw_pt, nh_pt, &options);
+  let ops = graphicx_ops_of_candidates(&options, &candidates, &source_dir);
+  let (bw, bh) = graphicx_box_pt(nw_pt, nh_pt, &ops);
   whatsit.set_property("cached_width", Stored::Dimension(bw));
   whatsit.set_property("cached_height", Stored::Dimension(bh));
   whatsit.set_property("cached_depth", Stored::Dimension(Dimension::default()));
@@ -1673,18 +1700,12 @@ fn pt_to_dim(pt: f64) -> Dimension { Dimension::new((pt * 65536.0).round() as i6
 /// natural (pt) size, matching pdfTeX/graphics.sty box sizing. Verified against
 /// `\the\wd` under pdflatex: an explicit `width=` sets the box width outright,
 /// the natural size only supplying the missing dimension via the aspect ratio.
-fn graphicx_box_pt(nw: f64, nh: f64, options: &str) -> (Dimension, Dimension) {
+fn graphicx_box_pt(nw: f64, nh: f64, ops: &[GraphicxOp]) -> (Dimension, Dimension) {
   // The same algebra as the pixel branch, in pt and without quantization:
   // options arrive in bp, and 1bp = 72.27/72 pt. Rounding a typeset box to a
   // whole device pixel — which is what the pixel branch's `ceil` amounts to —
   // would throw away four digits of a TeX dimension for nothing.
-  let (bw, bh) = apply_graphicx_ops(
-    nw,
-    nh,
-    &parse_graphicx_options(options),
-    72.27 / 72.0,
-    false,
-  );
+  let (bw, bh) = apply_graphicx_ops(nw, nh, ops, 72.27 / 72.0, false);
   (pt_to_dim(bw), pt_to_dim(bh))
 }
 
@@ -3036,7 +3057,7 @@ mod sizing_characterization_tests {
   fn graphicx_box_pt_table() {
     let pt = |d: Dimension| d.value_of() as f64 / 65536.0;
     let case = |opts: &str| {
-      let (w, h) = graphicx_box_pt(200.0, 100.0, opts);
+      let (w, h) = graphicx_box_pt(200.0, 100.0, &parse_graphicx_options(opts));
       (pt(w), pt(h))
     };
     let near = |got: (f64, f64), want: (f64, f64), label: &str| {
@@ -3090,7 +3111,7 @@ mod sizing_characterization_tests {
     // A degenerate natural size carries no aspect ratio, and a lone `width=`
     // always wants one — Perl abandons the computation rather than guess
     // (`Util/Image.pm` L234), reporting nothing, i.e. a zero box.
-    let (w, h) = graphicx_box_pt(0.0, 0.0, "width=100pt");
+    let (w, h) = graphicx_box_pt(0.0, 0.0, &parse_graphicx_options("width=100pt"));
     near((pt(w), pt(h)), (0.0, 0.0), "zero natural height");
   }
 
@@ -3268,7 +3289,7 @@ mod sizing_characterization_tests {
     );
     let nothing = GraphicxOp::Trim { l: 0.0, b: 0.0, r: 0.0, t: 0.0 };
     assert_eq!(graphicx_crop_rect(200, 100, &nothing, 1.0), None);
-    // A viewport reaching past the image is clamped, never padded.
+    // A viewport reaching past the image keeps its size, as pdflatex prints it (Perl cuts it to the image).
     let past = GraphicxOp::Clip {
       l: -20.0,
       b: 0.0,
@@ -3277,8 +3298,16 @@ mod sizing_characterization_tests {
     };
     assert_eq!(
       graphicx_crop_rect(200, 100, &past, 1.0),
-      Some((0, 0, 50, 100))
+      Some((-20, 0, 70, 100))
     );
+    // One that shows none of the image crops nothing.
+    let apart = GraphicxOp::Clip {
+      l: 300.0,
+      b: 0.0,
+      r: 400.0,
+      t: 100.0,
+    };
+    assert_eq!(graphicx_crop_rect(200, 100, &apart, 1.0), None);
     // 2510.17772 Fig 7: `trim=90 30 50 50` on a 3000×1500 raster at 300 dpi.
     let witness = GraphicxOp::Trim {
       l: 90.0,

@@ -184,7 +184,9 @@ pub(crate) fn epsfbox_properties(
     options = if bb.is_empty() {
       "clip".to_string()
     } else {
-      format!("viewport={}, clip", bb)
+      // epsf.tex gives the `[bb]` to dvips as `llx`…`ury`, in the file's own coordinates (hep-ph0701164);
+      // Perl's `viewport=` counts from the file's box.
+      format!("bb={bb}, clip")
     };
   }
   let reg_dim = |name: &str| -> Option<Dimension> {

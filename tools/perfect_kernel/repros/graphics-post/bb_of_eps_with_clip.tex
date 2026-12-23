@@ -1,0 +1,59 @@
+% witness: 0903.4432, 1207.6084 (five figures blank), 1504.01234 (a box of the same size at another origin), astro-ph0212058
+% shape of: 1207.6084 (bp units, scale), 1112.1165 (angle, both sizes), 0807.2295 (epsfig, inches), astro-ph0212058 (corner form)
+% oracle:  latex + dvips 0 errors; trim and viewport count from the corner of `bb`; the order of the keys does not matter except angle against width
+% engines: rust MAIN1478 = `bb` ignored: whole file, or trim and viewport from the wrong corner; Perl the same (Image.pm:130-140)
+% expect:  0 errors, 0 warnings; 5 of `width:10.037em; height:5.019em`; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.1 0.1 blue
+% pixel: 1 0.9 0.9 blue
+% pixel: 1 0.9 0.1 blue
+% pixel: 2 0.1 0.1 green
+% pixel: 2 0.9 0.9 green
+% pixel: 2 0.9 0.1 green
+% pixel: 3 0.1 0.9 blue
+% pixel: 3 0.4 0.9 green
+% pixel: 3 0.9 0.5 yellow
+% pixel: 4 0.05 0.95 yellow
+% pixel: 4 0.3 0.6 blue
+% pixel: 4 0.95 0.05 yellow
+% pixel: 5 0.1 0.1 green
+% pixel: 5 0.9 0.9 green
+% pixel: 5 0.9 0.1 green
+% pixel: 6 0.1 0.1 green
+% pixel: 6 0.9 0.9 green
+% pixel: 6 0.9 0.1 green
+% pixel: 7 0.1 0.1 green
+% pixel: 7 0.9 0.9 green
+% pixel: 7 0.9 0.1 green
+% pixel: 8 0.1 0.5 red
+% pixel: 8 0.9 0.5 blue
+% pixel: 9 0.1 0.5 blue
+% pixel: 9 0.9 0.5 red
+% pixel: 10 0.1 0.1 green
+% pixel: 10 0.9 0.9 green
+% pixel: 10 0.9 0.1 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[bb=50 50 150 100,clip]{quarters.eps}
+
+\includegraphics[bb=150bp 50bp 250bp 100bp,clip,width=3cm]{quarters.eps}
+
+\includegraphics[bb=100 50 300 150,clip]{quarters.eps}
+
+\includegraphics[clip,bb=0 0 300 200]{quarters.eps}
+
+\includegraphics[trim=100 0 0 50,bb=50 50 250 150,clip]{quarters.eps}
+
+\includegraphics[bb=100 50 250 150,viewport=50 0 150 50,clip]{quarters.eps}
+
+\includegraphics[bbllx=150,bblly=50,bburx=250,bbury=100,clip]{quarters.eps}
+
+\includegraphics[bb=50 50 150 150,clip,angle=90]{quarters.eps}
+
+\includegraphics[angle=-90,bb=50 50 150 150,width=3cm,clip]{quarters.eps}
+
+\includegraphics*[150,50][250,100]{quarters.eps}
+\end{document}

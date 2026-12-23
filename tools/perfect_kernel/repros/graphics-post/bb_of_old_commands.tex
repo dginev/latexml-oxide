@@ -1,0 +1,35 @@
+% witness: hep-ph0701164, physics0004062, cond-mat0204571 (epsfbox[…]), 0807.2295, hep-ex9701006 (epsfig, psfig)
+% shape of: physics0004062 (\epsfbox[50 470 550 700]), hep-ex9701006 (truein and bp), 0807.2295 (angle, clip=)
+% oracle:  latex + dvips 0 errors
+% engines: rust MAIN1478 = 3-5 the whole file; 1 and 2 the wrong part: epsf_sty.rs:187 writes `[…]` as `viewport=`, counted from the file's corner
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.1 0.1 green
+% pixel: 1 0.9 0.9 green
+% pixel: 1 0.9 0.1 green
+% pixel: 2 0.1 0.1 blue
+% pixel: 2 0.9 0.9 blue
+% pixel: 2 0.9 0.1 blue
+% pixel: 3 0.1 0.1 green
+% pixel: 3 0.9 0.9 green
+% pixel: 3 0.9 0.1 green
+% pixel: 4 0.1 0.1 red
+% pixel: 4 0.9 0.9 red
+% pixel: 4 0.9 0.1 red
+% pixel: 5 0.1 0.5 red
+% pixel: 5 0.9 0.5 blue
+\documentclass{article}
+\usepackage{graphicx,epsfig}
+\begin{document}
+\epsfclipon\epsfbox[150 50 250 100]{quarters.eps}\epsfclipoff
+
+\epsfxsize=3cm\epsfclipon\epsffile[50 50 150 100]{quarters.eps}\epsfclipoff
+
+\psfig{figure=quarters.eps,bbllx=150pt,bblly=50pt,bburx=250pt,bbury=100pt,clip=,width=4cm}
+
+\epsfig{file=quarters.eps,bbllx=50,bblly=100,bburx=150,bbury=150,clip=}
+
+\epsfig{file=quarters.eps,bbllx=50bp,bblly=50bp,bburx=150bp,bbury=150bp,angle=90,width=3cm,clip=}
+\end{document}

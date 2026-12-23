@@ -1,0 +1,30 @@
+% witness: 1210.3633 (viewport = 150 -10 300 565), 1401.6947 (278 -10 556 277,clip), astro-ph0601014 (bb=-40 …), hep-ph0701164 (\epsffile[-100 150 595 662])
+% oracle:  latex + dvips 0 errors: the window is not cut to the file's box; what the file draws there shows
+% engines: rust MAIN1478 = clamped to the box, so the picture is enlarged and off its place (graphicx_crop_rect); Perl the same
+% expect:  0 errors, 0 warnings; 1 of `width:15.056em; height:10.037em`; 2 of `width:20.075em; height:10.037em`; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.1 0.9 yellow
+% pixel: 1 0.9 0.1 blue
+% pixel: 1 0.1 0.2 yellow
+% pixel: 2 0.25 0.9 yellow
+% pixel: 2 0.75 0.9 blue
+% pixel: 2 0.75 0.1 red
+% pixel: 3 0.25 0.75 black
+% pixel: 3 0.75 0.75 yellow
+% pixel: 3 0.25 0.25 yellow
+% pixel: 4 0.1 0.1 blue
+% pixel: 4 0.9 0.9 blue
+% pixel: 4 0.9 0.1 blue
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[viewport=-50 -50 100 50,clip]{quarters.eps}
+
+\includegraphics[trim=-100 0 100 0,clip]{quarters.eps}
+
+\includegraphics[trim=100 50 -100 -50,clip]{quarters.eps}
+
+\includegraphics[viewport=0 0 100 50,clip]{quarters.eps}
+\end{document}

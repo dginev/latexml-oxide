@@ -113,7 +113,6 @@ Windows graphics-delegate names:
 | ImageMagick | `magick` — NOT `convert` (Windows `convert.exe` is the System32 filesystem tool) |
 | Ghostscript | `gswin64c` / `gswin32c` / `mgs` (MiKTeX) / TL's bundled `rungs` |
 | PDF | `mutool` (MuPDF), `pdftocairo` (poppler) |
-| ps2pdf | a `.bat` on TL-Windows (spawned via `cmd.exe`; watch CVE-2024-24576 strict arg-escaping — fall back to direct `gs -sDEVICE=pdfwrite` if rejected) |
 
 ### Tests
 

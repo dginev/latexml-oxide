@@ -1,0 +1,23 @@
+% witness: 1503.06368, astro-ph0610156 (gnuplot, two pages); 0803.3838 (no showpage, no EPSF)
+% oracle:  latex + dvips 0 errors: dvips defines showpage as {}, so both pages are drawn in one box: blue, green and a black spot in the middle; files without a showpage are drawn too
+% engines: rust MAIN1478 = image 1 without the spot, 3 the whole page (gs writes no page, then convert knows no EPSF box); 2 right
+% expect:  0 errors, 0 warnings; 3 of `width:10.037em; height:5.019em`; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% pixel: 1 0.25 0.8 blue
+% pixel: 1 0.75 0.8 green
+% pixel: 1 0.5 0.5 black
+% pixel: 2 0.25 0.5 blue
+% pixel: 2 0.75 0.5 green
+% pixel: 3 0.25 0.5 blue
+% pixel: 3 0.75 0.5 green
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{two_pages.ps}
+
+\includegraphics{no_showpage.eps}
+
+\includegraphics{bare.eps}
+\end{document}

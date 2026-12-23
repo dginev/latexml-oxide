@@ -478,6 +478,7 @@ mod perfect_kernel_batchauthgdef;
 /// once.
 mod perfect_kernel_batchautorefself;
 mod perfect_kernel_batchbackmatter;
+mod perfect_kernel_batchbbwindow;
 mod perfect_kernel_batchbc1;
 /// BEAMERMODE: beamer's `\mode<spec>` for another mode skips whole lines up to a stop mark (beamer-theme-albi 2.0);
 /// the class options `handout` and `trans` set the mode every `<…>` is read for, by beamerbasedecode.sty's rules.

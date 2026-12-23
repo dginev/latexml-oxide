@@ -11153,8 +11153,8 @@ fn amsmath_tags_follow_its_own_options() {
 }
 
 /// A natural-size vector figure's `em` box is its natural size under the ops
-/// the post-processor applies to its pixels — `trim`/`viewport` (clamped, never
-/// padded) and `angle` — so the cropped or turned figure is not stretched back
+/// the post-processor applies to its pixels — `trim`/`viewport`, past the page too,
+/// and `angle` — so the cropped or turned figure is not stretched back
 /// into the whole page's box (review of batch 56kx; 2605.06510).
 #[test]
 fn a_natural_figure_box_follows_its_crop_and_turn() {
@@ -11181,7 +11181,8 @@ fn a_natural_figure_box_follows_its_crop_and_turn() {
   assert_eq!(trimmed, "width:10.037em; height:10.037em");
   // The turn's bounding box, through sin/cos: 10.0375em rounds up here.
   assert_eq!(turned, "width:10.038em; height:20.075em");
-  assert_eq!(padded, whole, "a negative trim pads nothing");
+  // pdflatex, latex: 200.75pt x 140.525pt (Perl clamps the trim to the page).
+  assert_eq!(padded, "width:20.075em; height:14.053em");
 }
 
 /// `\meaning` of a macro coded in Rust prints Perl's `CODE(…)` with its name for the address, the same on every run

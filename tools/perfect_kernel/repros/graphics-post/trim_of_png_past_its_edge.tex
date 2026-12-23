@@ -1,0 +1,16 @@
+% witness: 2605.06510 (`trim=0cm -4cm 0cm 0cm`), 2309.08772
+% oracle:  pdflatex 0 errors: a negative trim leaves a margin; the picture keeps its scale
+% engines: rust MAIN1478 = clamped to the picture, enlarged; Perl the same (Image.pm:404-418)
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% tex: pdftex
+% pixel: 1 0.25 0.9 white
+% pixel: 1 0.75 0.9 blue
+% pixel: 1 0.75 0.1 red
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[trim=-100 0 100 0,clip]{quarters_72.png}
+\end{document}

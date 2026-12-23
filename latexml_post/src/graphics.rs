@@ -20,6 +20,9 @@ use crate::{
   resource_cache::{Output, Proposal, Request, ResourceName},
 };
 
+mod postscript;
+use postscript::{Window, read_postscript_bounding_box};
+
 thread_local! {
   /// The most recent converter-subprocess diagnostic on this thread: the program
   /// name plus its captured stderr (or the spawn error). Surfaced into the
@@ -95,7 +98,7 @@ fn gs_program() -> &'static str {
 /// `gs_program`) map to the same Ghostscript hint.
 fn missing_tool_hint(prog: &str) -> Option<&'static str> {
   Some(match prog {
-    "gs" | "gswin64c" | "gswin32c" | "mgs" | "rungs" | "ps2pdf" => {
+    "gs" | "gswin64c" | "gswin32c" | "mgs" | "rungs" => {
       "install Ghostscript (apt `ghostscript`, brew `ghostscript`) for PDF/PostScript conversion"
     },
     "mutool" => "install MuPDF (apt `mupdf-tools`, brew `mupdf-tools`) for fast PDF rendering",
@@ -198,6 +201,8 @@ struct ConvertJob {
   copy_source:  bool,
   /// The ops to apply to the raster's pixels ([`Graphics::physical_ops`]).
   ops:          Vec<GraphicxOp>,
+  /// The part of a PostScript file `ops` keeps ([`Graphics::postscript_window`]).
+  window:       Option<Window>,
   /// The density the source is rendered at ([`Graphics::raster_density_for_source`]), read once for the render, its
   /// cache key and the crop.
   density:      u32,
@@ -906,16 +911,16 @@ impl Graphics {
     crate::graphics_cache::SourceDigest::of_file(Path::new(path))
   }
 
-  /// The graphicx ops that change a raster's pixels, in order: a
-  /// `trim`/`viewport` crop and an `angle=` turn — Perl's non-trivial ops
+  /// The graphicx ops that change the pixels of `source`, in order: a
+  /// `bb`/`trim`/`viewport` window and an `angle=` turn — Perl's non-trivial ops
   /// (`image_graphicx_is_trivial`, `Util/Image.pm` L282-284), less `page`,
   /// which only picks the source page, and `reflect`, which Rust never applied.
-  fn physical_ops(options: &str) -> Vec<GraphicxOp> {
-    latexml_core::util::image::parse_graphicx_options(options)
+  fn physical_ops(options: &str, source: &str) -> Vec<GraphicxOp> {
+    latexml_core::util::image::graphicx_ops_for(options, Path::new(source))
       .into_iter()
       .filter(|op| match op {
-        // `trim=0 0 0 0` (common with `clip`) and negative amounts crop nothing.
-        GraphicxOp::Trim { l, b, r, t } => [l, b, r, t].iter().any(|v| **v > 0.0),
+        // `trim=0 0 0 0` (common with `clip`) crops nothing; a negative amount adds a margin, as in TeX.
+        GraphicxOp::Trim { l, b, r, t } => [l, b, r, t].iter().any(|v| **v != 0.0),
         GraphicxOp::Clip { .. } => true,
         GraphicxOp::Rotate(angle) => angle.abs() > 0.5,
         _ => false,
@@ -927,7 +932,7 @@ impl Graphics {
   /// vector counterpart of [`Self::transform_raster_inplace`]'s `-crop`. The
   /// render's root `viewBox` spans the page in bp (`mutool`, `pdftocairo`), so
   /// the box narrows the `viewBox`, and `width`/`height` shrink with it in
-  /// their own units. Clamped to the page, never padded, as the raster crop.
+  /// their own units. A box past the page keeps its size, as in TeX.
   /// `Ok(None)` when the box keeps the whole page; `Err` when the root lacks a
   /// usable `viewBox`, `width` or `height`, and the caller renders a raster to
   /// crop instead. Witness 2605.06510 (`trim=0cm 0.25cm 0cm 0.1cm,clip` on PDF legends).
@@ -945,16 +950,14 @@ impl Graphics {
     };
     // The kept box, from the page's top-left corner, in bp.
     let (x0, y0, x1, y1) = match *op {
-      GraphicxOp::Trim { l, b, r, t } => (l.max(0.0), t.max(0.0), vw - r.max(0.0), vh - b.max(0.0)),
-      GraphicxOp::Clip { l, b, r, t } => {
-        (l.max(0.0), (vh - t).max(0.0), r.min(vw), (vh - b).min(vh))
-      },
+      GraphicxOp::Trim { l, b, r, t } => (l, t, vw - r, vh - b),
+      GraphicxOp::Clip { l, b, r, t } => (l, vh - t, r, vh - b),
       _ => return Ok(None),
     };
-    if x1 - x0 <= 0.0 || y1 - y0 <= 0.0 {
+    if x1 - x0 <= 0.0 || y1 - y0 <= 0.0 || x0 >= vw || y0 >= vh || x1 <= 0.0 || y1 <= 0.0 {
       return Err("the box keeps nothing".to_string());
     }
-    if x0 <= 0.0 && y0 <= 0.0 && x1 >= vw && y1 >= vh {
+    if [x0, y0, x1 - vw, y1 - vh].iter().all(|v| v.abs() < 1e-6) {
       return Ok(None);
     }
     let number = |v: f64| {
@@ -1071,13 +1074,25 @@ impl Graphics {
     let mut cmd = std::process::Command::new(im_convert_program());
     cmd.arg(dest);
     if let Some((x, y, cw, ch)) = crop {
+      let past = x < 0
+        || y < 0
+        || i64::from(x) + i64::from(cw) > i64::from(w)
+        || i64::from(y) + i64::from(ch) > i64::from(h);
       // `+repage` first as well: a PNG `oFFs` or GIF page offset would
       // otherwise place the crop on the virtual canvas.
-      cmd
-        .arg("+repage")
-        .arg("-crop")
-        .arg(format!("{cw}x{ch}+{x}+{y}"))
-        .arg("+repage");
+      cmd.arg("+repage");
+      if past {
+        // `-extent` adds what lies past the image: clear, or white where the format has no clear pixel.
+        let opaque = ["jpg", "jpeg"].contains(&ext_from_path(dest));
+        cmd.args([
+          "-background",
+          if opaque { "white" } else { "none" },
+          "-extent",
+        ]);
+      } else {
+        cmd.arg("-crop");
+      }
+      cmd.arg(format!("{cw}x{ch}{x:+}{y:+}")).arg("+repage");
     }
     if angle.abs() > 0.5 {
       cmd.arg("-rotate").arg(format!("{}", -angle));
@@ -1303,7 +1318,7 @@ impl Graphics {
         None => props.as_ref().is_some_and(|p| p.unit == "point"),
       };
       let ops = if needs_conversion || raster {
-        Self::physical_ops(&options)
+        Self::physical_ops(&options, &source)
       } else {
         Vec::new()
       };
@@ -1574,8 +1589,14 @@ impl Graphics {
                 } else {
                   Self::raster_ppi(&source)
                 };
+                let window = if needs_conversion && page.is_none() {
+                  Self::postscript_window(&source, &ops)
+                } else {
+                  None
+                };
                 let job = ConvertJob {
                   job_id,
+                  window,
                   copy_source: !needs_conversion && page.is_none(),
                   source,
                   digest,
@@ -1737,6 +1758,11 @@ impl Graphics {
             ext_from_path(&path.to_string_lossy())
           } else {
             "svg"
+          },
+          method: if raster {
+            Self::raster_method(&source)
+          } else {
+            ""
           },
         };
         let digest = digests.of(Path::new(&source));
@@ -2081,7 +2107,7 @@ impl Graphics {
   /// Without that, ImageMagick's `convert` was spawning `gs` and dying
   /// on SIGKILL while leaving gs orphaned — those gs processes held on
   /// for 10+ minutes per pathological PDF and stalled large sandbox
-  /// runs. The same hardening protects mutool / pdftocairo / ps2pdf.
+  /// runs. The same hardening protects mutool / pdftocairo.
   fn run_with_timeout(
     mut cmd: std::process::Command,
     timeout: std::time::Duration,
@@ -2379,7 +2405,10 @@ impl Graphics {
     })
   }
 
-  fn raster_density_for_source(source: &str) -> u32 {
+  fn raster_density_for_source(source: &str) -> u32 { Self::raster_density_for(source, None) }
+
+  /// The density `source` is rendered at, or the `(width, height)` part of it, in bp.
+  fn raster_density_for(source: &str, part: Option<(f64, f64)>) -> u32 {
     // `LATEXML_RASTER_DENSITY` overrides the default DPI globally for
     // benchmarking and quality/perf tradeoff exploration. Clamped to
     // [50, 600]. Unset → `DEFAULT_RASTER_DENSITY` (120; Perl's `$DPI` is 100, `Util/Image.pm` L37).
@@ -2408,7 +2437,7 @@ impl Graphics {
       Some(GraphicContent::Pdf) => latexml_core::util::image::read_pdf_page_box(Path::new(source)),
       _ => None,
     };
-    let Some((w_pt, h_pt)) = page_box else {
+    let Some((w_pt, h_pt)) = part.or(page_box) else {
       return base;
     };
     let max_pt = w_pt.max(h_pt);
@@ -2418,54 +2447,6 @@ impl Graphics {
 
     let max_density = ((Self::MAX_RASTER_DIMENSION_PX as f64) * 72.0 / max_pt).floor() as u32;
     base.min(max_density.max(1))
-  }
-
-  /// Returns true when the PS / EPS file's DSC header declares
-  /// `%%Orientation: Landscape`. PGPLOT and a handful of older
-  /// scientific renderers emit landscape PS files with a portrait
-  /// `%%BoundingBox` — content is drawn rotated 90° on the page, and
-  /// PS-level renderers (gs, IM) ignore the Orientation hint, producing
-  /// visibly upside-down output. ps2pdf is the one tool in the chain
-  /// that honors the comment by writing `/Rotate 90` into the PDF
-  /// header; pdftocairo then renders the rotated PDF correctly.
-  ///
-  /// Witness: astro-ph0103041 NickMorgan.fig2.ps. Only the first ~80
-  /// lines of the DSC prologue are scanned because all conforming PS
-  /// files emit `%%Orientation:` early.
-  fn postscript_is_landscape(source: &str) -> bool {
-    let Ok(file) = std::fs::File::open(source) else {
-      return false;
-    };
-    use std::io::BufRead;
-    let reader = std::io::BufReader::new(file);
-    for line in reader.lines().take(80).map_while(Result::ok) {
-      if let Some(rest) = line.strip_prefix("%%Orientation:") {
-        return rest.trim().eq_ignore_ascii_case("Landscape");
-      }
-    }
-    false
-  }
-
-  fn should_try_eps_pdf_path(source: &str, page: Option<u32>) -> bool {
-    // DISABLED 2026-05-12 after 1303.5091 regression.
-    //
-    // The `ps2pdf -dEPSCrop` step injects `/Rotate N` PDF annotations
-    // based on EPS internal orientation hints. PDF's `/Rotate` is
-    // CLOCKWISE (per PDF spec), but graphicx `angle=N` is
-    // COUNTER-CLOCKWISE — these are OPPOSITE conventions. After
-    // pdftocairo respects /Rotate, applying our `angle` rotation on
-    // top yields content that's 180° off (upside-down).
-    //
-    // Perl LaTeXML doesn't use ps2pdf — it uses ImageMagick `convert`
-    // (which spawns Ghostscript via the EPS delegate) directly, and
-    // ImageMagick's Rotate takes degrees in CCW = matches graphicx.
-    //
-    // Match that: route EPS through the `convert` path, which is
-    // slower than ps2pdf+pdftocairo but produces correctly-oriented
-    // output. The performance hit only affects EPS-source documents
-    // (rare in the canvas — PDF dominates modern arXiv).
-    let _ = (source, page);
-    false
   }
 
   /// Whether to attempt the poppler `pdftocairo --png` fast-path for a PDF
@@ -2598,181 +2579,6 @@ impl Graphics {
     installed
   }
 
-  /// Some EPS files make ImageMagick/Ghostscript spend tens of seconds in
-  /// direct rasterization. Converting EPS to a cropped PDF first and then
-  /// rasterizing the PDF via poppler is much faster for those cases, while
-  /// still falling back to ImageMagick if either helper is unavailable.
-  fn convert_eps_via_pdf(source: &str, dest: &str, density: u32) -> bool {
-    let dest_path = Path::new(dest);
-    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
-    let stem = crate::writer::bounded_name(
-      dest_path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image"),
-    );
-    let unique = Self::unique_staging_tag();
-    let tmp_pdf = parent.join(format!(".{}.{}.pdf", stem, unique));
-    let tmp_prefix = parent.join(format!(".{}.{}.pdftocairo", stem, unique));
-    let tmp_png = PathBuf::from(format!("{}.png", tmp_prefix.to_string_lossy()));
-    let _on_exit_pdf = latexml_core::watchdog::remove_on_exit(&tmp_pdf);
-    let _on_exit_png = latexml_core::watchdog::remove_on_exit(&tmp_png);
-    let timeout = std::time::Duration::from_secs(20);
-
-    let cleanup = |tmp_pdf: &Path, tmp_png: &Path| {
-      let _ = std::fs::remove_file(tmp_pdf);
-      let _ = std::fs::remove_file(tmp_png);
-    };
-
-    let mut ps2pdf = std::process::Command::new("ps2pdf");
-    ps2pdf.arg("-dEPSCrop").arg(source).arg(&tmp_pdf);
-    let ps2pdf_ok = Self::run_with_timeout(ps2pdf, timeout)
-      .map(|status| status.success())
-      .unwrap_or(false)
-      && tmp_pdf.exists();
-    if !ps2pdf_ok {
-      cleanup(&tmp_pdf, &tmp_png);
-      return false;
-    }
-
-    let mut pdftocairo = std::process::Command::new("pdftocairo");
-    pdftocairo
-      .arg("-singlefile")
-      .arg("-png")
-      .arg("-r")
-      .arg(density.to_string())
-      .arg(&tmp_pdf)
-      .arg(&tmp_prefix);
-    let cairo_ok = Self::run_with_timeout(pdftocairo, timeout)
-      .map(|status| status.success())
-      .unwrap_or(false)
-      && tmp_png.exists();
-    if !cairo_ok {
-      cleanup(&tmp_pdf, &tmp_png);
-      return false;
-    }
-
-    let installed = std::fs::rename(&tmp_png, dest).is_ok();
-    cleanup(&tmp_pdf, &tmp_png);
-    installed
-  }
-
-  /// Direct Ghostscript rasterization for EPS/PS sources, bypassing
-  /// ImageMagick's wrapper.
-  ///
-  /// `convert` for EPS already shells out to `gs` internally, so by
-  /// invoking `gs` ourselves we save the IM read-pipeline overhead
-  /// (~50-200 ms per image on the canvas). gs's `Rotate` direction is
-  /// CCW — same as graphicx and IM — so this matches the Perl
-  /// `image_graphicx_complex` semantics exactly. No /Rotate metadata
-  /// is produced (gs writes PNG/JPG directly), so we don't inherit
-  /// the rotation-mismatch bug from the disabled ps2pdf path.
-  fn convert_eps_via_gs(source: &str, dest: &str, density: u32) -> bool {
-    let dest_path = Path::new(dest);
-    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
-    let stem = crate::writer::bounded_name(
-      dest_path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image"),
-    );
-    let unique = Self::unique_staging_tag();
-    // gs picks its output extension from the device, not the path, so
-    // we pass it whatever name and rename atomically at the end.
-    let tmp = parent.join(format!(".{}.{}.gs", stem, unique));
-    let _on_exit = latexml_core::watchdog::remove_on_exit(&tmp);
-    let timeout = std::time::Duration::from_secs(30);
-    let dest_lc = dest.to_lowercase();
-    // pngalpha matches IM's `ps:alpha` delegate (the default EPS→PNG
-    // path). It produces an RGBA PNG where blank canvas is transparent
-    // — important for plot backgrounds matching document background.
-    // png16m would force a white background regardless of source.
-    let device = if dest_lc.ends_with(".jpg") || dest_lc.ends_with(".jpeg") {
-      "jpeg"
-    } else {
-      "pngalpha"
-    };
-
-    let mut cmd = std::process::Command::new(gs_program());
-    cmd
-      .arg("-q")
-      .arg("-dNOPAUSE")
-      .arg("-dBATCH")
-      .arg("-dSAFER")
-      // Antialiasing — IM passes these through its delegate by
-      // default. Without them gs produces aliased, jagged output
-      // that's visibly worse than `convert`. 4 = max quality;
-      // 2 = balanced; 1 = off. Matches IM's delegate.xml defaults.
-      .arg("-dTextAlphaBits=4")
-      .arg("-dGraphicsAlphaBits=4")
-      // Render the entire page in memory rather than band-by-band.
-      // Eliminates seam artifacts on large pages. Mirrors IM's
-      // delegate.xml: -dMaxBitmap=500000000.
-      .arg("-dMaxBitmap=500000000")
-      .arg("-dAlignToPixels=0")
-      .arg("-dGridFitTT=2")
-      // -dEPSCrop here means "honor the EPS BoundingBox when rendering"
-      // (a gs rendering flag), NOT the ps2pdf flag that injected
-      // /Rotate in the earlier disabled path. gs writing PNG never
-      // produces PDF metadata, so this is safe.
-      .arg("-dEPSCrop");
-    // When the EPS declares a `%%BoundingBox`, force the device
-    // page-size to match it AND lock it via `-dFIXEDMEDIA`. Some EPS
-    // files (notably `pswrite`-output, e.g. AFPL Ghostscript-generated
-    // figures like astro-ph0503029/figure7.eps) embed their own
-    // `setpagedevice` calls that override `-dEPSCrop` and force a full
-    // US-Letter page (612 × 792 pt), so the content lands at the bottom
-    // of a 1020 × 1320 px canvas with a 968-pixel blank above it.
-    // `-dFIXEDMEDIA` makes gs ignore the embedded `setpagedevice` and
-    // honour our explicit dimensions. Witness: astro-ph0503029 fig 7.
-    //
-    // When the BoundingBox is offset from origin (e.g.
-    // `%%BoundingBox: 117 242 524 567` in hep-ph0608319/data6.ps),
-    // FIXED page-size alone isn't enough — content drawn at PS
-    // (117, 242) lands OUTSIDE a (407, 325) page. Translate via
-    // PostScript `-c "<x0_neg> <y0_neg> translate"` BEFORE the EPS
-    // file is interpreted, shifting the content to origin (0, 0).
-    // PS `-c` snippet executes after the device init but before the
-    // file load. Witness: hep-ph0608319/data6.ps (`(atend)` header,
-    // real BBox `117 242 524 567`) — without translate the rendered
-    // 992 × 1403 letter page has a tiny content blob; with translate
-    // we get a tight 407 × 325 pt crop matching what convert produces.
-    // Device init flags must precede `-c` / `-f` because gs `-f`
-    // takes the NEXT argument as a file to interpret; anything after
-    // `-f` is no longer parsed as an option.
-    cmd
-      .arg(format!("-sDEVICE={}", device))
-      .arg(format!("-r{}", density))
-      .arg(format!("-sOutputFile={}", tmp.display()));
-    let bbox_full = read_postscript_bounding_box_full(source);
-    if let Some((x0, y0, w_pt, h_pt)) = bbox_full {
-      let w = w_pt.max(1.0).ceil() as u32;
-      let h = h_pt.max(1.0).ceil() as u32;
-      cmd
-        .arg("-dFIXEDMEDIA")
-        .arg(format!("-dDEVICEWIDTHPOINTS={}", w))
-        .arg(format!("-dDEVICEHEIGHTPOINTS={}", h));
-      if x0.abs() > 0.5 || y0.abs() > 0.5 {
-        cmd
-          .arg("-c")
-          .arg(format!("{} {} translate", -x0, -y0))
-          .arg("-f");
-      }
-    }
-    cmd.arg(source);
-    let gs_ok = Self::run_with_timeout(cmd, timeout)
-      .map(|s| s.success())
-      .unwrap_or(false)
-      && tmp.exists();
-    if !gs_ok {
-      let _ = std::fs::remove_file(&tmp);
-      return false;
-    }
-    let installed = std::fs::rename(&tmp, dest).is_ok();
-    let _ = std::fs::remove_file(&tmp);
-    installed
-  }
-
   /// On Windows, a short-named link (or copy) of `source` in the temporary directory, never the user's project, when
   /// its full path reaches MAX_PATH (260): the converters (ImageMagick, mutool, Ghostscript) cannot open such a path,
   /// and a figure name of ~220 characters in a temp directory reaches it. Removed when dropped, or by an exit's sweep.
@@ -2792,7 +2598,7 @@ impl Graphics {
   fn reachable_source(_source: &str) -> Option<crate::writer::Staged> { None }
 
   /// `source` as a converter's argument: a relative name led by `./`, so that a source file named `-o.pdf` or
-  /// `|cmd.pdf` is a file to mutool, pdftocairo, Ghostscript and ps2pdf (no option) and to ImageMagick (no pipe).
+  /// `|cmd.pdf` is a file to mutool, pdftocairo and Ghostscript (no option) and to ImageMagick (no pipe).
   fn file_arg(source: &str) -> std::borrow::Cow<'_, str> {
     match Path::new(source).components().next() {
       Some(std::path::Component::Normal(_)) => Path::new(".")
@@ -2809,7 +2615,14 @@ impl Graphics {
   /// `page` is 1-based (graphicx convention); converted to 0-based for ImageMagick.
   /// `dest` is the job's private staged file (`writer::Staged`), as for [`Self::convert_image_svg`]:
   /// the converters write and remove it freely, and the worker installs it.
-  fn convert_image(source: &str, dest: &str, density: u32, page: Option<u32>) -> bool {
+  /// `window` is the part of a PostScript file to draw, which Ghostscript alone can.
+  fn convert_image(
+    source: &str,
+    dest: &str,
+    density: u32,
+    page: Option<u32>,
+    window: Option<Window>,
+  ) -> bool {
     let alias = Self::reachable_source(source);
     let source = Self::file_arg(
       alias
@@ -2830,11 +2643,18 @@ impl Graphics {
       dest,
       density,
       page,
+      window,
     )
   }
 
   /// [`Self::convert_image`] of the file `source` as it is, a drawn one at `density`.
-  fn convert_image_from(source: &str, dest: &str, density: u32, page: Option<u32>) -> bool {
+  fn convert_image_from(
+    source: &str,
+    dest: &str,
+    density: u32,
+    page: Option<u32>,
+    window: Option<Window>,
+  ) -> bool {
     // Build the source argument with optional page selector
     // Perl: image_read reads "$source[$page]" where $page = ($page // 1) - 1
     let source_arg = if let Some(p) = page {
@@ -2847,44 +2667,18 @@ impl Graphics {
         source.to_string()
       }
     };
-    // Shell out to convert (matching Perl's approach)
-    // -define pdf:use-cropbox=true matches Perl's Image::Magick option (line 466)
-    if Self::should_try_eps_pdf_path(source, page)
-      && Self::convert_eps_via_pdf(source, dest, density)
+    // PostScript is drawn by Ghostscript directly, as dvips draws it, whatever its `%%Orientation:` says: an unturned
+    // landscape plot lies on its side here as in its PDF (astro-ph0103041 NickMorgan.fig2.ps; DG 2026-12-21), and one
+    // the document turns is turned once (1001.1015, cond-mat0411138). `convert` takes what Ghostscript fails on, and a
+    // `page=` (its `[N]`).
+    if Self::is_postscript(source)
+      && page.is_none()
+      && Self::convert_eps_via_gs(source, dest, density, window)
     {
       return true;
     }
-    // Fast EPS/PS path: skip the ImageMagick wrapper and call `gs`
-    // directly. Same renderer, same CCW Rotate convention; ~50-200 ms
-    // saved per image. Falls through to `convert` on any failure.
-    // Only attempted when no page selector is present (EPS is
-    // single-page; PS multi-page handled by `convert`'s `[N]` syntax).
-    //
-    // EXCEPT: when the PS file declares `%%Orientation: Landscape` in
-    // its header comments — typical of PGPLOT output, e.g.
-    // astro-ph0103041 NickMorgan.fig2.ps. Direct gs / convert ignore
-    // the Orientation comment and render at literal portrait BBox
-    // coordinates, producing visibly upside-down output. ps2pdf
-    // honors %%Orientation and writes `/Rotate 90` into the resulting
-    // PDF; pdftocairo then honors the PDF rotation and emits
-    // correctly-oriented landscape pixels. Route those through the
-    // pdf-intermediate path. The earlier disabled `should_try_eps_pdf_path`
-    // was about an ORTHOGONAL bug (graphicx angle= compounding with
-    // ps2pdf-injected /Rotate on portrait files) — the 1303.5091 EPS
-    // files have NO `%%Orientation:` comment, so they go through the
-    // gs path as before.
-    let src_lc = source.to_lowercase();
-    let is_postscript = src_lc.ends_with(".eps")
-      || src_lc.ends_with(".epsi")
-      || src_lc.ends_with(".epsf")
-      || src_lc.ends_with(".ps");
-    if is_postscript && page.is_none() {
-      if Self::postscript_is_landscape(source) && Self::convert_eps_via_pdf(source, dest, density) {
-        return true;
-      }
-      if Self::convert_eps_via_gs(source, dest, density) {
-        return true;
-      }
+    if window.is_some() {
+      return false;
     }
     // For PDF sources, try fast subprocess rasterizers in measured-
     // speed order. Subprocess (not linked) so library license doesn't
@@ -2904,6 +2698,8 @@ impl Graphics {
         return true;
       }
     }
+    // Shell out to convert (matching Perl's approach); -define pdf:use-cropbox=true matches Perl's Image::Magick
+    // option (line 466).
     // Wall-clock timeout to bound `gs`-via-`convert` runaways on
     // pathological PDFs (raster-heavy or with broken xref tables).
     // Matches the vector-SVG path's defensive bound; without this, an
@@ -3318,28 +3114,6 @@ fn ext_from_path(path: &str) -> &'static str {
   }
 }
 
-/// Returns the EPS BoundingBox as `(x0, y0, w, h)` where (x0, y0) is
-/// the lower-left corner of the content in PS coords and (w, h) is
-/// the content extent. Callers needing only the extent can ignore the
-/// origin via `_`-destructuring or `.map(|(_, _, w, h)| (w, h))`.
-///
-/// The DSC comments are read by `latexml_core`'s byte scanner
-/// ([`latexml_core::util::image::read_postscript_boxes`]: `(atend)` trailers,
-/// DOS EPS headers, CR line ends, non-UTF-8 neighbours). `%%BoundingBox:` wins
-/// here; `%%HiResBoundingBox:` is the fallback when it is missing.
-fn read_postscript_bounding_box_full(source: &str) -> Option<(f64, f64, f64, f64)> {
-  let boxes = latexml_core::util::image::read_postscript_boxes(Path::new(source))?;
-  let (x0, y0, x1, y1) = boxes.bounding_box.or(boxes.hires_bounding_box)?;
-  Some((x0, y0, (x1 - x0).abs(), (y1 - y0).abs()))
-}
-
-/// Legacy width/height-only accessor for callers that don't need the
-/// origin offset. Use `read_postscript_bounding_box_full` when you
-/// need to translate the content to PS origin (0, 0).
-fn read_postscript_bounding_box(source: &str) -> Option<(f64, f64)> {
-  read_postscript_bounding_box_full(source).map(|(_, _, w, h)| (w, h))
-}
-
 impl Processor for Graphics {
   fn get_name(&self) -> &str { &self.name }
 
@@ -3473,6 +3247,7 @@ impl Processor for Graphics {
                       svg_paths,
                       copy_source,
                       ops,
+                      window,
                       density,
                       ppi,
                       sizing,
@@ -3501,6 +3276,7 @@ impl Processor for Graphics {
                         page:    *page,
                         density: 0,
                         ext:     "svg",
+                        method:  "",
                       };
                       let svg_res = crate::graphics_cache::with_cache_dims(
                         cache_policy,
@@ -3669,7 +3445,49 @@ impl Processor for Graphics {
                     } else {
                       let staged = crate::writer::Staged::beside(Path::new(abs_dest_str));
                       let stage = staged.path().to_string_lossy().into_owned();
-                      let raster_res = if *copy_source {
+                      let windowed = window.and_then(|part| {
+                        let [x0, y0, x1, y1] = part;
+                        let density = Self::raster_density_for(source, Some((x1 - x0, y1 - y0)));
+                        let raster_key = crate::graphics_cache::RenderKey {
+                          page: None,
+                          density,
+                          ext: ext_from_path(abs_dest_str),
+                          method: &Self::window_method(source, &part),
+                        };
+                        let drawn = crate::graphics_cache::with_cache_dims(
+                          cache_policy,
+                          source,
+                          digest.as_ref(),
+                          &stage,
+                          raster_key,
+                          || {
+                            subproc_ref.fetch_add(1, Ordering::Relaxed);
+                            Self::convert_image(source, &stage, density, None, Some(part))
+                          },
+                          || {
+                            Self::read_image_dimensions(&stage).map(|(w, h)| {
+                              crate::graphics_cache::CachedDims { width: w, height: h }
+                            })
+                          },
+                        );
+                        matches!(drawn, crate::graphics_cache::ConvertResult::Ok { .. })
+                          .then_some((drawn, density))
+                      });
+                      // What Ghostscript drew needs no crop, and has its own density.
+                      let (ops, ppi) = match &windowed {
+                        Some((_, density)) => (
+                          &ops
+                            .iter()
+                            .filter(|op| !latexml_core::util::image::is_crop(op))
+                            .cloned()
+                            .collect::<Vec<_>>(),
+                          (f64::from(*density), f64::from(*density)),
+                        ),
+                        None => (ops, *ppi),
+                      };
+                      let raster_res = if let Some((drawn, _)) = windowed {
+                        drawn
+                      } else if *copy_source {
                         match std::fs::copy(source, &stage)
                           .inspect_err(|e| record_converter_diag(format!("copy {source}: {e}")))
                         {
@@ -3681,10 +3499,13 @@ impl Processor for Graphics {
                           Err(_) => crate::graphics_cache::ConvertResult::Failed,
                         }
                       } else {
+                        // Ghostscript failed on the window: `convert` draws the page, to be cropped.
+                        let page = page.or(window.map(|_| 1));
                         let raster_key = crate::graphics_cache::RenderKey {
-                          page:    *page,
+                          page,
                           density: *density,
-                          ext:     ext_from_path(abs_dest_str),
+                          ext: ext_from_path(abs_dest_str),
+                          method: Self::raster_method(source),
                         };
                         crate::graphics_cache::with_cache_dims(
                           cache_policy,
@@ -3694,7 +3515,7 @@ impl Processor for Graphics {
                           raster_key,
                           || {
                             subproc_ref.fetch_add(1, Ordering::Relaxed);
-                            Self::convert_image(source, &stage, *density, *page)
+                            Self::convert_image(source, &stage, *density, page, None)
                           },
                           || {
                             Self::read_image_dimensions(&stage).map(|(w, h)| {
@@ -3727,7 +3548,7 @@ impl Processor for Graphics {
                           staged.install(dest)
                         };
                         match installed {
-                          Ok(()) => Some(raw_dims),
+                          Ok(()) => Some((raw_dims, ppi)),
                           Err(e) => {
                             record_converter_diag(format!("install {abs_dest_str}: {e}"));
                             None
@@ -3739,12 +3560,12 @@ impl Processor for Graphics {
                     };
                     let outcome = if let Some(o) = svg_outcome {
                       o
-                    } else if let Some(raw_dims) = raster_dims {
+                    } else if let Some((raw_dims, ppi)) = raster_dims {
                       ConvertOutcome {
                         job_id: *job_id,
                         imagesrc: Some(rel_dest.clone()),
                         raw_dims,
-                        ppi: *ppi,
+                        ppi,
                       }
                     } else {
                       // Final-failure: every conversion path exhausted. Mirror
@@ -3910,8 +3731,7 @@ impl Processor for Graphics {
           };
           // Plan::Copy fires for web-native sources whose pixels stay as they
           // are: a raster to crop or turn took Plan::Convert above, so any trim
-          // left here crops nothing (`trim=0 0 0 0`, or negative: Perl pads
-          // nothing either). A non-raster source keeps Perl's refusal
+          // left here crops nothing (`trim=0 0 0 0`). A non-raster source keeps Perl's refusal
           // (`Post/Graphics.pm` L264-271): it warns `limitation` and keeps only
           // the scaling (`image_graphicx_trivialize`, `Util/Image.pm`
           // L290-292). Handing an SVG to `convert` would write a raster under
@@ -3978,8 +3798,7 @@ impl Processor for Graphics {
               // (`transform_raster_inplace`, `crop_svg`); `raw_dims` is
               // the cropped size before the turn, so the display size applies
               // every op but the crop, in key order. A trim that crops nothing
-              // (the whole image, or a negative one) sizes nothing either: Perl
-              // shows the processed image at its own size.
+              // (the whole image) sizes nothing either.
               let ops: Vec<GraphicxOp> = latexml_core::util::image::parse_graphicx_options(options)
                 .into_iter()
                 .filter(|op| !matches!(op, GraphicxOp::Trim { .. } | GraphicxOp::Clip { .. }))
@@ -4039,7 +3858,7 @@ pub(crate) fn document_parameter(doc: &PostDocument, param: &str) -> Option<f64>
 
 #[cfg(test)]
 mod tests {
-  use super::*;
+  use super::{postscript::read_postscript_bounding_box_full, *};
   // `EnvGuard` (env mutation, serialised + restored) and `TempDir` (unique
   // name, removed on drop including on panic) are shared with
   // `graphics_cache::tests`; see that module for the rationale. `EnvGuard` is
@@ -4499,6 +4318,10 @@ endobj
     let mut perms = std::fs::metadata(&fake_convert).unwrap().permissions();
     perms.set_mode(0o755);
     std::fs::set_permissions(&fake_convert, perms).unwrap();
+    // (Ghostscript, tried first on PostScript by content, fails here: the shim is what runs)
+    let fake_gs = tmp.join("gs");
+    std::fs::write(&fake_gs, "#!/bin/sh\nexit 1\n").unwrap();
+    std::fs::set_permissions(&fake_gs, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     let old_path = std::env::var("PATH").unwrap_or_default();
     let mut env = EnvGuard::acquire();
@@ -4614,6 +4437,20 @@ endobj
       t: 100.0,
     };
     assert_eq!(Graphics::crop_svg(&root("200", "100"), &whole), Ok(None));
+    // Past the page: a margin, as pdflatex prints it (2605.06510's colorbars, `trim=0cm -4cm 0cm 0cm`).
+    let past = GraphicxOp::Trim {
+      l: 100.0,
+      b: 50.0,
+      r: -100.0,
+      t: -50.0,
+    };
+    let text = Graphics::crop_svg(&root("200", "100"), &past)
+      .unwrap()
+      .unwrap();
+    assert!(
+      text.contains(r#"width="200" height="100" viewBox="100 -50 200 100""#),
+      "{text}"
+    );
   }
 
   /// `trim=`/`viewport=` crop a raster's pixels (Perl `Util/Image.pm` L400-418
@@ -5272,6 +5109,7 @@ endobj
   <graphics graphic="img" candidates="{0}" options="trim=100.375pt 0.0pt 0.0pt 50.1875pt,clip=true" xml:id="g1"/>
   <graphics graphic="img" candidates="{0}" options="trim=0.0pt 0.0pt 0.0pt 0.0pt,clip=true" xml:id="g2"/>
   <graphics graphic="x1" candidates="{1}" xml:id="g3"/>
+  <graphics graphic="img" candidates="{0}" options="trim=-100.375pt 0.0pt 0.0pt 0.0pt,clip=true" xml:id="g4"/>
 </document>"#,
       img.display(),
       authors_x1.display()
@@ -5288,9 +5126,14 @@ endobj
     let out = graphics.process(doc, nodes).unwrap()[0].to_xml_string();
     assert_eq!(get_status(LogStatus::Warning), warnings, "{out}");
     let invocations = std::fs::read_to_string(&log).unwrap_or_default();
-    assert_eq!(invocations.lines().count(), 1, "{invocations}");
+    assert_eq!(invocations.lines().count(), 2, "{invocations}");
     assert!(
       invocations.contains("-crop 100x50+100+50 +repage"),
+      "{invocations}"
+    );
+    // A negative trim adds a margin, as pdflatex prints it (Perl clamps the box).
+    assert!(
+      invocations.contains("-background none -extent 300x100-100+0 +repage"),
       "{invocations}"
     );
     // 72 dpi pixels shown at 96.
@@ -5298,6 +5141,7 @@ endobj
       ("g1", "x2.png", 133, 67),
       ("g2", "img.png", 267, 133),
       ("g3", "x1.png", 267, 133),
+      ("g4", "x3.png", 400, 133),
     ] {
       let at = out.find(&format!(r#"xml:id="{id}""#)).unwrap();
       let element = &out[out[..at].rfind('<').unwrap()..at + out[at..].find('>').unwrap()];
@@ -5777,6 +5621,10 @@ endobj
     let mut perms = std::fs::metadata(&fake_convert).unwrap().permissions();
     perms.set_mode(0o755);
     std::fs::set_permissions(&fake_convert, perms).unwrap();
+    // (Ghostscript, tried first on PostScript by content, fails here: the shim is what runs)
+    let fake_gs = tmp.join("gs");
+    std::fs::write(&fake_gs, "#!/bin/sh\nexit 1\n").unwrap();
+    std::fs::set_permissions(&fake_gs, std::fs::Permissions::from_mode(0o755)).unwrap();
     let mut env = EnvGuard::acquire();
     let old_path = std::env::var("PATH").unwrap_or_default();
     env.set("PATH", &format!("{}:{}", tmp.path().display(), old_path));
@@ -6147,7 +5995,6 @@ endobj
         .contains("poppler-utils")
     );
     assert!(missing_tool_hint("gs").unwrap().contains("ghostscript"));
-    assert!(missing_tool_hint("ps2pdf").unwrap().contains("ghostscript"));
     assert!(
       missing_tool_hint("convert")
         .unwrap()

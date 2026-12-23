@@ -1,0 +1,427 @@
+//! A PostScript figure (EPS, PS) drawn as dvips draws it, by one Ghostscript call.
+
+use std::path::Path;
+
+use latexml_core::util::image::{
+  GraphicContent, GraphicxOp, crop_window, graphic_content, read_postscript_boxes,
+};
+
+use super::{Graphics, gs_program};
+
+/// Mixed into the cache key of a PostScript raster: changed whenever cached ones must not be served again (a figure
+/// that sets its own page was cached blank).
+const RASTER_METHOD: &str = "dvips-prologue-2026-12-22";
+
+/// What dvips takes from an included file before it reads it, so that the file neither resets the matrix nor clears the
+/// page (special.pro `@setspecial`: the first four; `@SpecialDefaults`: the page sizes; astro-ph0503029 Fig 7,
+/// 1207.6084, 1012.3355, 1303.5091). `quit` prints the page first; the `save` after it holds the corner against a lone
+/// `grestoreall`. `showpage` runs once, after the file, which may have none (0803.3838, hep-lat0004021, hep-th0105012,
+/// hep-th9804056) or several (1503.06368). A box off the origin: hep-ph0608319/data6.ps, `117 242 524 567`.
+const PROLOGUE: &str = "/setpagedevice{pop}def /showpage{}def /erasepage{}def /copypage{}def \
+                        /letter{}def /note{}def /a4{}def /legal{}def \
+                        /quit{systemdict/showpage get exec systemdict/quit get exec}def";
+
+/// The part of a PostScript file that is drawn, by its lower left and upper right corner (bp, the file's coordinates).
+pub(super) type Window = [f64; 4];
+
+impl Graphics {
+  /// Whether `source` is PostScript, by its name or by its content (a `.pstex`, a `.postscript`).
+  pub(super) fn is_postscript(source: &str) -> bool {
+    let name = source.to_lowercase();
+    [".eps", ".epsi", ".epsf", ".ps"]
+      .iter()
+      .any(|ext| name.ends_with(ext))
+      || graphic_content(Path::new(source)) == Some(GraphicContent::PostScript)
+  }
+
+  /// The [`crate::graphics_cache::RenderKey::method`] of the raster of `source`.
+  pub(super) fn raster_method(source: &str) -> &'static str {
+    if Self::is_postscript(source) {
+      RASTER_METHOD
+    } else {
+      ""
+    }
+  }
+
+  /// [`Self::raster_method`] of one `window` of `source`: each window of a file is cached on its own.
+  pub(super) fn window_method(source: &str, window: &Window) -> String {
+    format!("{} {window:?}", Self::raster_method(source))
+  }
+
+  /// The window the crop among `ops` opens on the PostScript file `source`, in the file's coordinates. The drawing may
+  /// go on past the file's box, so the window is drawn, never cut from a render of the box (1001.4155, 1207.6084).
+  pub(super) fn postscript_window(source: &str, ops: &[GraphicxOp]) -> Option<Window> {
+    if graphic_content(Path::new(source)) != Some(GraphicContent::PostScript) {
+      return None;
+    }
+    let (x0, y0, w, h) = read_postscript_bounding_box_full(source).unwrap_or_default();
+    let [l, b, r, t] = ops.iter().find_map(|op| crop_window(op, w, h))?;
+    // TeX's largest length: a wider window is a slip, and the file's box is cropped as any image is.
+    const MAX_SIDE: f64 = 16384.0;
+    let window = [l + x0, b + y0, r + x0, t + y0];
+    (window.iter().all(|v| v.is_finite()) && r - l <= MAX_SIDE && t - b <= MAX_SIDE)
+      .then_some(window)
+  }
+
+  /// Draw the `window` of a PostScript file, or its `%%BoundingBox`, on a page of that size (OD #1561): without
+  /// ImageMagick, which adds 50-200 ms a figure, and without `-dEPSCrop`, which takes the corner from a
+  /// `%%HiResBoundingBox` that TeX and dvips do not read (physics0303110, blank). Only graphicx's `angle` turns it.
+  pub(super) fn convert_eps_via_gs(
+    source: &str,
+    dest: &str,
+    density: u32,
+    window: Option<Window>,
+  ) -> bool {
+    let dest_path = Path::new(dest);
+    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
+    let stem = crate::writer::bounded_name(
+      dest_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("image"),
+    );
+    // Ghostscript takes the format from the device, not from the name, so the name is ours; renamed at the end.
+    let tmp = parent.join(format!(".{}.{}.gs", stem, Self::unique_staging_tag()));
+    let _on_exit = latexml_core::watchdog::remove_on_exit(&tmp);
+    let dest_lc = dest.to_lowercase();
+    // `pngalpha`, as ImageMagick's delegate: the page's ground stays transparent (`png16m` would paint it white).
+    let device = if dest_lc.ends_with(".jpg") || dest_lc.ends_with(".jpeg") {
+      "jpeg"
+    } else {
+      "pngalpha"
+    };
+    let mut cmd = std::process::Command::new(gs_program());
+    // The file is untrusted: `-dSAFER`. The antialiasing, bitmap and grid settings are ImageMagick's delegate.xml's.
+    cmd.args([
+      "-q",
+      "-dNOPAUSE",
+      "-dBATCH",
+      "-dSAFER",
+      "-dTextAlphaBits=4",
+      "-dGraphicsAlphaBits=4",
+      "-dMaxBitmap=500000000",
+      "-dAlignToPixels=0",
+      "-dGridFitTT=2",
+    ]);
+    cmd
+      .arg(format!("-sDEVICE={device}"))
+      .arg(format!("-r{density}"))
+      .arg(format!("-sOutputFile={}", tmp.display()));
+    let page = match window {
+      Some([x0, y0, x1, y1]) => Some((x0, y0, x1 - x0, y1 - y0)),
+      None => read_postscript_bounding_box_full(source)
+        .filter(|(x0, y0, w, h)| x0.is_finite() && y0.is_finite() && *w > 0.0 && *h > 0.0)
+        .map(|(x0, y0, w, h)| (x0, y0, w.max(1.0).ceil(), h.max(1.0).ceil())),
+    };
+    match page {
+      Some((x0, y0, w, h)) => {
+        cmd
+          .args(["-dNOEPS", "-dFIXEDMEDIA"])
+          .arg(format!("-dDEVICEWIDTHPOINTS={w}"))
+          .arg(format!("-dDEVICEHEIGHTPOINTS={h}"))
+          .arg("-c")
+          .arg(format!("{PROLOGUE} {} {} translate save pop", -x0, -y0))
+          .arg("-f")
+          .arg(source)
+          .args(["-c", "systemdict /showpage get exec"]);
+      },
+      // No box: the page the file or Ghostscript chooses (TeX errs).
+      _ => {
+        cmd.arg(source);
+      },
+    }
+    let gs_ok = Self::run_with_timeout(cmd, std::time::Duration::from_secs(30))
+      .is_some_and(|status| status.success())
+      && tmp.exists();
+    let installed = gs_ok && std::fs::rename(&tmp, dest).is_ok();
+    let _ = std::fs::remove_file(&tmp);
+    installed
+  }
+}
+
+/// The box a PostScript figure is drawn in, as `(x0, y0, w, h)` in its own coordinates (bp): its `%%BoundingBox`, else,
+/// where TeX finds no size, its `%%HiResBoundingBox` ([`read_postscript_boxes`]).
+pub(super) fn read_postscript_bounding_box_full(source: &str) -> Option<(f64, f64, f64, f64)> {
+  let boxes = read_postscript_boxes(Path::new(source))?;
+  let (x0, y0, x1, y1) = boxes.bounding_box.or(boxes.hires_bounding_box)?;
+  Some((x0, y0, (x1 - x0).abs(), (y1 - y0).abs()))
+}
+
+/// The width and height of [`read_postscript_bounding_box_full`].
+pub(super) fn read_postscript_bounding_box(source: &str) -> Option<(f64, f64)> {
+  read_postscript_bounding_box_full(source).map(|(_, _, w, h)| (w, h))
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+  use std::{io::Read, path::PathBuf};
+
+  use super::*;
+  use crate::{
+    document::{PostDocument, PostDocumentOptions},
+    processor::Processor,
+    test_env::TempDir,
+  };
+
+  /// Whether Ghostscript runs; else a visible `SKIP`.
+  pub(in crate::graphics) fn ghostscript_or_skip(test: &str) -> bool {
+    let runs = std::process::Command::new(gs_program())
+      .arg("--version")
+      .output()
+      .is_ok_and(|out| out.status.success());
+    if !runs {
+      eprintln!("SKIP {test}: no Ghostscript (`{}`)", gs_program());
+    }
+    runs
+  }
+
+  /// The colour names of an 8-bit RGBA PNG (Ghostscript's `pngalpha`) at `points`, shares of its size from its top
+  /// left corner; what is transparent is `white`.
+  pub(in crate::graphics) fn colours(png: &Path, points: &[(f64, f64)]) -> Vec<&'static str> {
+    let bytes = std::fs::read(png).unwrap();
+    let word = |at: usize| u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+    let (width, height) = (word(16), word(20));
+    assert_eq!(&bytes[24..26], &[8, 6], "8-bit RGBA");
+    let (mut packed, mut at) = (Vec::new(), 8);
+    while at < bytes.len() {
+      if &bytes[at + 4..at + 8] == b"IDAT" {
+        packed.extend_from_slice(&bytes[at + 8..at + 8 + word(at)]);
+      }
+      at += 12 + word(at);
+    }
+    let mut raw = Vec::new();
+    flate2::read::ZlibDecoder::new(&packed[..])
+      .read_to_end(&mut raw)
+      .unwrap();
+    let stride = 4 * width;
+    let mut rows = vec![vec![0u8; stride]; height + 1];
+    for y in 0..height {
+      let line = &raw[y * (stride + 1)..(y + 1) * (stride + 1)];
+      for x in 0..stride {
+        let left = if x >= 4 { rows[y + 1][x - 4] } else { 0 };
+        let (up, corner) = (rows[y][x], if x >= 4 { rows[y][x - 4] } else { 0 });
+        let (a, b, c) = (i32::from(left), i32::from(up), i32::from(corner));
+        let predicted = match line[0] {
+          0 => 0,
+          1 => left,
+          2 => up,
+          3 => ((a + b) / 2) as u8,
+          _ => [(b - c, left), (a - c, up), (a + b - 2 * c, corner)]
+            .iter()
+            .min_by_key(|(d, _)| d.abs())
+            .map_or(0, |(_, v)| *v),
+        };
+        rows[y + 1][x] = line[x + 1].wrapping_add(predicted);
+      }
+    }
+    points
+      .iter()
+      .map(|(x, y)| {
+        let (px, py) = ((x * width as f64) as usize, (y * height as f64) as usize);
+        match &rows[py + 1][4 * px..4 * px + 4] {
+          [_, _, _, 0] | [255, 255, 255, 255] => "white",
+          [0, 0, 255, 255] => "blue",
+          [0, 255, 0, 255] => "green",
+          [255, 0, 0, 255] => "red",
+          [255, 255, 0, 255] => "yellow",
+          [0, 0, 0, 255] => "black",
+          _ => "another",
+        }
+      })
+      .collect()
+  }
+
+  /// `file` included with `options`, through the graphics pass: its image, and the node's XML.
+  pub(in crate::graphics) fn included(dir: &Path, file: &str, options: &str) -> (PathBuf, String) {
+    let xml = format!(
+      r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><graphics graphic="{file}" candidates="{}" options="{options}"/></document>"#,
+      dir.join(file).display()
+    );
+    let doc = PostDocument::new_from_string(&xml, PostDocumentOptions {
+      destination: Some(dir.join("out").join("out.html").display().to_string()),
+      source_directory: Some(dir.display().to_string()),
+      ..Default::default()
+    })
+    .expect("parse");
+    std::fs::create_dir_all(dir.join("out")).unwrap();
+    let mut graphics =
+      Graphics::new(None, true).with_cache_policy(crate::graphics_cache::CachePolicy::Bypass);
+    let nodes = graphics.to_process(&doc);
+    let out = graphics.process(doc, nodes).expect("graphics process")[0].to_xml_string();
+    let image = out
+      .split_once("imagesrc=\"")
+      .and_then(|(_, rest)| rest.split_once('"'))
+      .map(|(name, _)| dir.join("out").join(name))
+      .unwrap_or_else(|| panic!("no image: {out}"));
+    (image, out)
+  }
+
+  /// A figure drawn the old way, or another window of the file, is never served from the cache.
+  #[test]
+  fn the_cache_key_names_the_method_and_the_window() {
+    let (left, right) = ([0.0, 0.0, 50.0, 50.0], [50.0, 0.0, 100.0, 50.0]);
+    assert_ne!(Graphics::raster_method("a.eps"), "");
+    assert_eq!(Graphics::raster_method("a.png"), "");
+    assert_ne!(
+      Graphics::window_method("a.eps", &left),
+      Graphics::window_method("a.eps", &right)
+    );
+    assert_ne!(
+      Graphics::window_method("a.eps", &left),
+      Graphics::raster_method("a.eps")
+    );
+  }
+
+  /// The box 50 150 150 200 of each file is blue on its left and green on its right, on a red page, as latex and dvips
+  /// print it: whatever the file does to the page, however it ends, and whatever box its other comments name.
+  #[test]
+  fn a_postscript_figure_is_drawn_as_dvips_draws_it() {
+    if !ghostscript_or_skip("a_postscript_figure_is_drawn_as_dvips_draws_it") {
+      return;
+    }
+    const EPSF: &str = "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 50 150 150 200\n%%EndComments\n";
+    const DRAWING: &str = "1 0 0 setrgbcolor 0 0 612 792 rectfill\n\
+      0 0 1 setrgbcolor 50 150 50 50 rectfill\n0 1 0 setrgbcolor 100 150 50 50 rectfill\n";
+    const HIRES: &str = "%!PS-Adobe-3.0 EPSF-3.0\n%%HiResBoundingBox: 0 0 612 792\n\
+      %%BoundingBox: 50 150 150 200\n%%EndComments\n";
+    const BARE: &str = "%!\n%%BoundingBox: 50 150 150 200\n%%EndComments\n";
+    let tmp = TempDir::new("post_dvips_prologue");
+    let files = [
+      // (0806.3331, 1207.6084)
+      (
+        "page.eps",
+        format!("{EPSF}<< /PageSize [612 792] >> setpagedevice\n{DRAWING}showpage\n"),
+      ),
+      // (hep-ph0007234; no `showpage`: 0803.3838)
+      ("a4.ps", format!("{BARE}a4\n{DRAWING}")),
+      // (physics0303110)
+      ("hires.eps", format!("{HIRES}{DRAWING}showpage\n")),
+      ("quit.eps", format!("{EPSF}{DRAWING}quit\n")),
+      (
+        "own.eps",
+        format!("{EPSF}20 dict begin 1 2 /showpage{{pop pop}}def\n{DRAWING}showpage\n"),
+      ),
+      (
+        "restored.eps",
+        format!("{EPSF}gsave 2 2 scale grestoreall\n{DRAWING}showpage\n"),
+      ),
+      ("content.pstex", format!("{EPSF}a4\n{DRAWING}showpage\n")),
+    ];
+    for (name, text) in &files {
+      std::fs::write(tmp.join(name), text).unwrap();
+      let (image, out) = included(tmp.path(), name, "");
+      let seen = colours(&image, &[(0.25, 0.5), (0.75, 0.5)]);
+      assert_eq!(seen, ["blue", "green"], "{name}: {out}");
+      assert!(
+        out.contains(r#"imageheight="66" imagewidth="134""#)
+          || out.contains(r#"imagewidth="134" imageheight="66""#),
+        "{name}: {out}"
+      );
+    }
+    // dvips defines `showpage` away, so a file's pages are drawn over each other (1503.06368, astro-ph0610156).
+    let pages = format!("{BARE}{DRAWING}showpage\n0 setgray 95 170 10 10 rectfill\nshowpage\n");
+    std::fs::write(tmp.join("pages.ps"), pages).unwrap();
+    let (image, out) = included(tmp.path(), "pages.ps", "");
+    let seen = colours(&image, &[(0.25, 0.8), (0.5, 0.5), (0.75, 0.8)]);
+    assert_eq!(seen, ["blue", "black", "green"], "{out}");
+  }
+
+  /// `%%Orientation: Landscape` turns nothing: the drawing (blue below, green above) lies as the file draws it, on the
+  /// page of its box, until the document turns it (cond-mat0411138, 1001.1015: the whole page turned, the plot in a
+  /// corner of it).
+  #[test]
+  fn an_orientation_comment_turns_nothing() {
+    if !ghostscript_or_skip("an_orientation_comment_turns_nothing") {
+      return;
+    }
+    let tmp = TempDir::new("post_landscape");
+    std::fs::write(
+      tmp.join("plot.ps"),
+      "%!PS-Adobe-3.0\n%%BoundingBox: 50 50 150 250\n%%Orientation: Landscape\n%%EndComments\n\
+       0 0 1 setrgbcolor 50 50 100 100 rectfill\n0 1 0 setrgbcolor 50 150 100 100 rectfill\nshowpage\n",
+    )
+    .unwrap();
+    let (image, out) = included(tmp.path(), "plot.ps", "");
+    assert_eq!(
+      colours(&image, &[(0.5, 0.25), (0.5, 0.75)]),
+      ["green", "blue"],
+      "{out}"
+    );
+    assert_eq!(
+      imagesize::size(&image).map(|s| (s.width, s.height)).ok(),
+      Some((167, 333))
+    );
+  }
+
+  /// A PostScript file with the box 50 150 250 250, its quarters red, green (above), blue and black (below), on a yellow
+  /// page: a window shows what the file draws there, also past its box, as latex and dvips print it.
+  #[test]
+  fn a_window_of_a_postscript_figure_shows_what_lies_in_it() {
+    if !ghostscript_or_skip("a_window_of_a_postscript_figure_shows_what_lies_in_it") {
+      return;
+    }
+    let tmp = TempDir::new("post_window");
+    let quarters = "1 1 0 setrgbcolor 0 0 612 792 rectfill\n1 0 0 setrgbcolor 50 200 100 50 rectfill\n\
+      0 1 0 setrgbcolor 150 200 100 50 rectfill\n0 0 1 setrgbcolor 50 150 100 50 rectfill\n\
+      0 setgray 150 150 100 50 rectfill\nshowpage\n";
+    let boxed =
+      format!("%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 50 150 250 250\n%%EndComments\n{quarters}");
+    std::fs::write(tmp.join("four.eps"), boxed).unwrap();
+    std::fs::write(tmp.join("nobox.ps"), format!("%!\n{quarters}")).unwrap();
+    let corners = [(0.1, 0.1), (0.9, 0.1), (0.1, 0.9), (0.9, 0.9)];
+    for (file, options, seen, (width, height)) in [
+      // `bb` with `clip` (1207.6084, hep-th0310124), in the file's coordinates.
+      (
+        "four.eps",
+        "bb=150 200 250 250,clip",
+        ["green"; 4],
+        (167, 83),
+      ),
+      (
+        "four.eps",
+        "bbllx=50,bblly=150,bburx=150,bbury=200,clip=",
+        ["blue"; 4],
+        (167, 83),
+      ),
+      ("nobox.ps", "bb=50 200 150 250,clip", ["red"; 4], (167, 83)),
+      // Past the box: what the file draws there, and the size TeX gives it.
+      (
+        "four.eps",
+        "bb=0 150 100 200,clip",
+        ["yellow", "blue", "yellow", "blue"],
+        (167, 83),
+      ),
+      (
+        "four.eps",
+        "trim=-50 0 100 0,clip",
+        ["yellow", "red", "yellow", "blue"],
+        (250, 167),
+      ),
+      (
+        "four.eps",
+        "viewport=100 0 300 100,clip",
+        ["green", "yellow", "black", "yellow"],
+        (333, 167),
+      ),
+      // Without `clip` the whole drawing stays (1504.01234, hep-th0611027).
+      (
+        "four.eps",
+        "bb=150 200 250 250",
+        ["red", "green", "blue", "black"],
+        (333, 167),
+      ),
+    ] {
+      let (image, out) = included(tmp.path(), file, options);
+      assert_eq!(colours(&image, &corners), seen, "{file} {options}: {out}");
+      let size = imagesize::size(&image).unwrap();
+      assert!(
+        size.width.abs_diff(width) <= 1 && size.height.abs_diff(height) <= 1,
+        "{file} {options}: {size:?}"
+      );
+    }
+    // Cut once, by Ghostscript, then turned.
+    let (image, out) = included(tmp.path(), "four.eps", "bb=50 150 150 200,clip,angle=90");
+    let size = imagesize::size(&image).unwrap();
+    assert_eq!((size.width, size.height), (83, 167), "{out}");
+  }
+}

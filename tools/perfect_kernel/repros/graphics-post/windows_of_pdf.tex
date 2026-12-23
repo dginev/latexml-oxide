@@ -1,0 +1,46 @@
+% witness: 1804.03292, 2009.08580, 1805.09229 (bb with clip), 2309.08772 (bb a little larger than the page)
+% oracle:  pdflatex 0 errors: `bb` is `viewport` (pdftex.def:186-190) and the last of bb, viewport and trim wins; no yellow, the margin past the page is white
+% engines: rust MAIN1478 = bb ignored; a window past the page clamped. rows.py copies no *.pdf: use the pixel checker
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>`, image n at x, y as shares of its
+%          size from the top left (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1478) -> GREEN (BBWINDOW), by pixel
+% preload: ar5iv.sty
+% tex: pdftex
+% pixel: 1 0.1 0.1 blue
+% pixel: 1 0.9 0.9 blue
+% pixel: 1 0.9 0.1 blue
+% pixel: 2 0.1 0.1 green
+% pixel: 2 0.9 0.9 green
+% pixel: 2 0.9 0.1 green
+% pixel: 3 0.1 0.1 green
+% pixel: 3 0.9 0.9 green
+% pixel: 3 0.9 0.1 green
+% pixel: 4 0.1 0.1 blue
+% pixel: 4 0.9 0.9 blue
+% pixel: 4 0.9 0.1 blue
+% pixel: 5 0.1 0.1 red
+% pixel: 5 0.9 0.9 red
+% pixel: 5 0.9 0.1 red
+% pixel: 6 0.1 0.9 white
+% pixel: 6 0.9 0.1 blue
+% pixel: 6 0.1 0.2 white
+% pixel: 7 0.25 0.75 black
+% pixel: 7 0.75 0.75 white
+% pixel: 7 0.25 0.25 white
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[bb=0 0 100 50,clip]{page.pdf}
+
+\includegraphics[bb=100 0 200 50,clip,width=3cm]{page.pdf}
+
+\includegraphics[bb=50 0 200 100,trim=100 0 0 50,clip]{page.pdf}
+
+\includegraphics[bb=50 50 150 100,viewport=0 0 100 50,clip]{page.pdf}
+
+\includegraphics[trim=100 0 0 50,bb=0 50 100 100,clip]{page.pdf}
+
+\includegraphics[viewport=-50 -50 100 50,clip]{page.pdf}
+
+\includegraphics[trim=100 50 -100 -50,clip]{page.pdf}
+\end{document}
