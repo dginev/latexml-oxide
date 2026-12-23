@@ -21,7 +21,8 @@
 //! # Modules
 //!
 //! - Infrastructure: [`document`] (`PostDocument`: the XML, ids, XPath), [`processor`] (the `Processor` trait),
-//!   [`math_processor`], [`object_db`] (cross-page data), [`radix`] (id suffixes), [`diag`] (diagnostics).
+//!   [`math_processor`], [`object_db`] (cross-page data), [`site_db`] (the same,
+//!   shared by a site's documents), [`radix`] (id suffixes), [`diag`] (diagnostics).
 //! - Structure: [`scan`], [`split`], [`stream_split`] (the split of a core result on disk), [`crossref`],
 //!   [`make_bibliography`], [`make_index`], [`collector`].
 //! - Math: [`mathml`] (Presentation and Content MathML), [`unicode_math`], [`open_math`], [`tex_math`], [`xmath`],
@@ -69,6 +70,7 @@ mod postscript_fonts;
 pub mod resource_cache;
 pub mod scan;
 pub mod schema_docs;
+pub mod site_db; // The database the documents of one site share.
 pub mod split;
 pub mod sqlite_store;
 pub mod stream_split;

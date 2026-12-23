@@ -15,11 +15,34 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+/// How a store's Warnings name its file, and what they say of one it cannot use.
+pub(crate) struct StoreKind {
+  /// The Warnings' object, and the file's name in their text.
+  pub object:   &'static str,
+  pub name:     &'static str,
+  /// What follows for the run, and what the user can do.
+  pub unusable: &'static str,
+  /// The same for one that fails later, and what to add when its entries could not be copied to memory.
+  pub failed:   &'static str,
+  pub lost:     &'static str,
+}
+
+/// A cache of ours, under a name of ours: deleting it loses nothing.
+const CACHE: StoreKind = StoreKind {
+  object:   "cache",
+  name:     "cache",
+  unusable: "this run's entries are kept in memory only. Delete the file when no conversion is using it, and the next \
+             run makes a new one",
+  failed:   "this run's further entries are kept in memory only",
+  lost:     ", and its earlier ones are lost",
+};
+
 /// An open store: its connection and the file it reads, when not in memory.
 pub struct SqliteStore {
   conn:      Connection,
   file:      Option<PathBuf>,
   schema:    &'static str,
+  kind:      StoreKind,
   fell_back: bool,
   /// Declared after `conn`, so dropped once the connection is closed.
   wal_check: WalCheck,
@@ -33,16 +56,27 @@ impl SqliteStore {
   /// Open `file` (`None`: in memory) with `schema` (its statements idempotent) at schema `version`. A file that
   /// cannot be opened, or holds another version, is reported (Warning) and left alone; the store is then in memory.
   pub fn open(file: Option<&Path>, schema: &'static str, version: i32) -> Self {
+    Self::open_as(CACHE, file, schema, version)
+  }
+
+  /// [`Self::open`] for a file that is no cache, its Warnings worded by `kind`.
+  pub(crate) fn open_as(
+    kind: StoreKind,
+    file: Option<&Path>,
+    schema: &'static str,
+    version: i32,
+  ) -> Self {
     let conn = file.and_then(|file| match Self::open_file(file, schema, version) {
       Ok(conn) => Some(conn),
       Err(e) => {
         Warn!(
           "I/O",
-          "cache",
-          "Can't use the cache {} ({}); this run's entries are kept in memory only. Delete the file when no \
-           conversion is using it, and the next run makes a new one",
+          kind.object,
+          "Can't use the {} {} ({}); {}",
+          kind.name,
           file.display(),
-          e
+          e,
+          kind.unusable
         );
         None
       },
@@ -55,6 +89,7 @@ impl SqliteStore {
       conn,
       file,
       schema,
+      kind,
       fell_back,
       wal_check,
     }
@@ -99,6 +134,29 @@ impl SqliteStore {
   fn open_once(file: &Path, schema: &str, version: i32) -> Result<Connection, OpenError> {
     let mut conn = Connection::open(file)?;
     conn.busy_timeout(BUSY_TIMEOUT)?;
+    // Before anything is written: a file refused stays as it is, its journal mode too. Version and tables are read in
+    // one transaction, as another process writes them.
+    let tx = conn.unchecked_transaction()?;
+    let found: i32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let tables = Self::has_schema(&tx)?;
+    drop(tx);
+    let refused = match found {
+      0 if tables => Some(OpenError::Foreign),
+      0 => None,
+      found => (found != version).then_some(OpenError::Version(found)),
+    };
+    if let Some(refused) = refused {
+      // Nor does the close fold in what its program left in the `-wal` file.
+      let mut wal = file.as_os_str().to_owned();
+      wal.push("-wal");
+      if std::fs::metadata(wal).is_ok_and(|wal| wal.len() > 0) {
+        conn.set_db_config(
+          rusqlite::config::DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE,
+          true,
+        )?;
+      }
+      return Err(refused);
+    }
     // A file in WAL already is not asked again. Where WAL cannot be set SQLite grants another mode, or errs (no shared
     // memory): the file keeps its own; only a busy file is tried again.
     let mode: String = conn.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
@@ -109,23 +167,14 @@ impl SqliteStore {
       return Err(e.into());
     }
     conn.pragma_update(None, "synchronous", "NORMAL")?;
-    let found: i32 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
     if found == version {
       return Ok(conn);
-    }
-    if found != 0 {
-      return Err(OpenError::Version(found));
     }
     // A new file gets the schema under the write lock, read again there: another process may have made it meanwhile.
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     match tx.pragma_query_value(None, "user_version", |row| row.get(0))? {
       0 => {
-        let tables: i64 = tx.query_row(
-          "SELECT count(*) FROM sqlite_master WHERE type = 'table'",
-          [],
-          |row| row.get(0),
-        )?;
-        if tables > 0 {
+        if Self::has_schema(&tx)? {
           return Err(OpenError::Foreign);
         }
         tx.execute_batch(&format!("{schema} PRAGMA user_version = {version};"))?;
@@ -135,6 +184,13 @@ impl SqliteStore {
     }
     tx.commit()?;
     Ok(conn)
+  }
+
+  /// Whether the file already holds a schema, if only of views.
+  fn has_schema(conn: &Connection) -> rusqlite::Result<bool> {
+    conn.query_row("SELECT count(*) > 0 FROM sqlite_master", [], |row| {
+      row.get(0)
+    })
   }
 
   fn in_memory(schema: &str) -> Connection {
@@ -205,15 +261,13 @@ impl SqliteStore {
     let kept = result.is_some();
     Warn!(
       "I/O",
-      "cache",
-      "The cache {} failed ({}); this run's further entries are kept in memory only{}",
+      self.kind.object,
+      "The {} {} failed ({}); {}{}",
+      self.kind.name,
       file.display(),
       e,
-      if kept {
-        ""
-      } else {
-        ", and its earlier ones are lost"
-      }
+      self.kind.failed,
+      if kept { "" } else { self.kind.lost }
     );
     if kept {
       return result;
