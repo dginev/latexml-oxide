@@ -1,0 +1,105 @@
+# Tests known to fail on TeX Live 2023 in texlive-compat.yml's weekly run of the full suite. The aim: none.
+# One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
+latexml util::test::requirements::tests::requirement_forms  # the test looks for cargo, which the job's container does not have
+latexml::86_tikz ac_drive_components_test  # the picture differs in this year's circuitikz: a labelled node has no `\vphantom{+}` yet
+latexml::cluster_package_guards case_change_equivalents::declared_equivalent_is_substituted_before_expansion  # textalpha.sty has no `\DeclareCaseChangeEquivalent` before 2024
+latexml::cluster_package_guards case_change_equivalents::letterlike_table_and_title_case_switch  # textalpha.sty has no `\DeclareCaseChangeEquivalent` before 2024
+latexml::cluster_package_guards class_census::documentmetadata_loads_pdfmanagement  # the version of pdfmanagement-testphase the document asks for is 2025's
+latexml::cluster_package_guards class_census::l3text_case_change_accented  # the test's document uses `\text_titlecase_all:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards class_census::l3text_codepoint_layer_token_lists  # our l3text case overrides use names of the 2025 kernel; the test's `\text_titlecase_all:n` is from 2024
+latexml::cluster_package_guards class_census::nlctuserguide_entries_defined_in_run  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards class_census::underscore_first_aid_file_name  # the kernel has no first aid for underscore before 2025
+latexml::cluster_package_guards datatool_native_load::default_csv_load_matches_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::options_and_reloads_stay_raw  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::string_comparisons_match_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards error_boundary::perfect_kernel_error_boundary  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards greek_text::declared_composite_on_a_punctuation_key  # the expected text is not in the same Unicode normal form
+latexml::cluster_package_guards greek_text::redeclared_text_command_is_rewrapped  # Greek accents of this year's textalpha are not composed
+latexml::cluster_package_guards guard_rows::boxes_groups  # the empty pgfplots legend: 0 errors in pdflatex before pgfplots 1.18.2, 10 after
+latexml::cluster_package_guards guard_rows::expansion_primitives  # the document uses `\@firstoffive`, which the kernel has from 2024
+latexml::cluster_package_guards guard_rows::listings_algorithms  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards guard_rows::package_bindings  # two documents: a babel warning only 2025 gives, and bytefield's lengths, 262 in pdflatex before 2025
+latexml::cluster_package_guards package_leads_56::missing_listing_file_is_an_io_error  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch52::tagpdf_role_namespace_props_are_populated  # the role lists of this year's tagpdf differ
+latexml::cluster_package_guards perfect_kernel_batch52::until_miss_at_eof_l3prg_loop_is_abandoned  # the l3prg loop ends without an error before 2024, in pdflatex too
+latexml::cluster_package_guards perfect_kernel_batch54::backquote_brace_charcode_keeps_align_state  # the test's document uses `\tl_replace_all:NVn`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch54::capture_box_closes_its_descendants  # an older verbatimbox calls readarray's deprecated `\getargsC`; pdflatex errs too
+latexml::cluster_package_guards perfect_kernel_batch54::centering_is_expandable_for_expl3_v_expansion  # the test's document uses `\tl_if_in:nVTF`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch54::hobby_code_tex_raw_loads  # hobby's version differs, and is read from the file by the test's text
+latexml::cluster_package_guards perfect_kernel_batch54::maketitle_cleanup_yields_to_a_class_redefinition  # the test's document uses schooldocs' `\schooldocstitles`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch56::bare_babel_takes_the_class_language  # our own warning that the binding of ngerman.ldf loads twice
+latexml::cluster_package_guards perfect_kernel_batch56::changetext_under_memoir_halves_the_two_column_line  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch56::codehigh_dochighinput_is_bounded  # this year has no fontscale.sty
+latexml::cluster_package_guards perfect_kernel_batch56::errmessage_counts_toward_the_error_breaker  # csvsimple-l3 raises 3 errors here and 101 in 2025
+latexml::cluster_package_guards perfect_kernel_batch56::meaning_prints_delimiter_control_words_with_a_space  # this year has no enverb.sty
+latexml::cluster_package_guards perfect_kernel_batch56::newtcbinputlisting_finds_its_file_through_kpathsea  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch56::polyglossia_script_check_passes_without_font  # this year has no the fontspec commands that polyglossia's binding needs
+latexml::cluster_package_guards perfect_kernel_batch56::raw_tcblisting_minted_engine_reads_its_listing_file  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch56::testphase_tagging_sockets_and_block_templates_are_declared  # this year has no block templates of 2025
+latexml::cluster_package_guards perfect_kernel_batch56::tikzcd_matrix_inside_an_amsmath_cell_closes_its_math  # zx-calculus has other options before 2024; pdflatex errs too
+latexml::cluster_package_guards perfect_kernel_batch57::tabularray_caption_library_lists_its_tables  # this year has no tblr-extras.sty
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_begin_line_edge_cases  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_keeps_its_hypertarget  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch59::tcb_listing_label_names_its_listing  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch61::class_copyright_lines_are_frontmatter_notes  # the expected value is TeX Live 2025's: the licence words of ltnews.cls
+latexml::cluster_package_guards perfect_kernel_batch61::the_2609_classes_load_their_packages_and_commands  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch61::unicode_profiles_are_opentype_engines  # the test's document uses `\sys_if_engine_opentype:TF`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batch66h::scrhack_patches_newfloat  # float.hak does not know our `\newfloat` (its text is compared) and warns
+latexml::cluster_package_guards perfect_kernel_batch68d::author_file_stand_ins_are_bindings_outside_tex_live  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68d::every_binding_outside_tex_live_is_listed  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68g::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch68g::llncs_spothm_section_reset  # the expected value is TeX Live 2025's: llncs.cls prints "Hypothesis 3" before 2024
+latexml::cluster_package_guards perfect_kernel_batch68u::lni_authors_carry_email_orcid_and_affiliation  # the test's document uses lni.cls's `\affil`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch68x::a_class_a_binding_reads_raw_reroutes_its_stores  # the test's document uses lni.cls's `\affil`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batch70a::amsthm_proof_style_is_binding_private  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batch76a::alignments_after_a_pseudocode_block_are_unaffected  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_halign_redefinition_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_pseudocode_in_a_tikz_node_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_empty_optional_is_empty  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_keeps_its_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_leading_o_absent_is_no_value  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::new_tcb_listing_leading_optional_keeps_its_default  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_follows_its_mode  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_keeps_its_label  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_keeps_its_title  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcblisting_keeps_its_counted_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcblisting_without_a_counter_has_an_empty_counter  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::plain_lstnewenvironment_after_a_diverted_tcb_box_does_not_run_its_body  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::plain_lstnewenvironment_after_a_tcb_box_does_not_run_its_body  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::raw_tcblisting_read_back_is_not_listed  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::tcb_box_title_replaces_the_listings_title  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77m::tcb_box_title_stays_above_under_captionpos_b  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch77v::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch78g::tcb_listing_box_label_takes_the_box_number  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch78g::tcb_theorem_cref_names_the_box_type  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batch78j::cleveref_label_format_expanded_once  # cleveref's number of warnings differs in this year
+latexml::cluster_package_guards perfect_kernel_batchalgo397::forest_library_loads_the_library_file  # the test's document uses `\socket_new:nn`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchblockplace::a_block_contact_note_sits_under_the_names  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::counter_in_its_own_reset_list_is_reset_once  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::stepcounter_of_a_counter_in_its_own_reset_list_terminates  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchfmwitness::author_segmentation_witnesses  # ascelike.cls loads authblk only in 2025
+latexml::cluster_package_guards perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description  # glossaries has no `tree*` style before 2025
+latexml::cluster_package_guards perfect_kernel_batchloopfix::hyperref_leaves_refstepcounter_to_the_kernel  # pdflatex runs out of stack in this year too
+latexml::cluster_package_guards perfect_kernel_batchluafont::batchluafont_font_lang_vf_calls_need_the_engine  # the expected value is TeX Live 2025's: the warnings of babel-bidi-basic.lua
+latexml::cluster_package_guards perfect_kernel_batchm1::the_block_instances_of_the_file_are_declared  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchm3::a_tcolorbox_keytheorem_keeps_its_head_and_body  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchmintedkeys::inputminted_applies_its_options  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchp2::a_changed_name_of_l3fp_is_left_to_the_macros  # the test's document uses `\fp_new_variable:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchp2::a_stored_form_not_canonical_is_the_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchp2::the_doors_stay_the_formats_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchp2::what_it_declines_is_the_raw_macros  # the test's document uses `\fp_new_variable:n`, which this year does not have (from 2024)
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_command_hook_rows  # before 2025 `\AtBeginDocument` is for the preamble only
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_ctex_luatex_selectfont_chunk_voided  # ctex for LuaTeX calls `\tex_ifabsnum:D`, which our LuaTeX profile lacks before 2025
+latexml::cluster_package_guards perfect_kernel_batchqa47rb::batchqa47rb_showstream_and_family_value_rows  # the expected value is TeX Live 2025's: `\showstream`, -1 in pdflatex before 2025
+latexml::cluster_package_guards perfect_kernel_batchrawbind2::an_old_copernicus_copy_gets_its_english_section_names  # the expected value is TeX Live 2025's: pdflatex too prints "Introduction" with this babel
+latexml::cluster_package_guards perfect_kernel_batchregfixj::enddocument_hook_scans_the_kernel_tail  # the expected value is TeX Live 2025's: pre-2024 kernels add a call to the hook's text
+latexml::cluster_package_guards perfect_kernel_batchsbx1::sandbox_2605_rows  # the test counts a warning too many: this year's tcolorbox loads shellesc, which warns that shell escape is off
+latexml::cluster_package_guards perfect_kernel_batchseclua::batchseclua_lua_interpreter_restarts_and_owns_its_pipe  # this LuaTeX has no `img` library in texlua
+latexml::cluster_package_guards perfect_kernel_batchtitlesec::titlesec_keeps_the_command_where_sectsty_does_not_work  # an older memoir warns once more
+latexml::cluster_package_guards perfect_kernel_batchvarw::varwidth_takes_its_widest_line  # algxpar numbers its paragraphs differently
+latexml::cluster_package_guards perfect_kernel_batchverbstytab::moreverb_tab_follows_its_catcode  # the expected value is TeX Live 2025's: the tab's catcode in moreverb
+latexml::cluster_package_guards perfect_kernel_batchz2::a_declarations_end_holds_what_it_read_inside_a_call  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_batchz2::a_kernel_macro_a_papers_macro_reaches_declares_what_it_names  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_gemini::notebeamer_pagecount_dvips_fallback  # this year has no notebeamer.sty
+latexml_post graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg  # row MUTOOLPNG: the container's mutool writes another image type
+latexml_post::integration note_marks_open_their_content_as_a_popover  # the container's libxml2 writes `href=" "` as `href=""`

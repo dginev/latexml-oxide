@@ -1,0 +1,52 @@
+# Tests known to fail on TeX Live 2024 in texlive-compat.yml's weekly run of the full suite. The aim: none.
+# One per line, `<binary> <test>  # <cause>`. tools/texlive_suite_report.py reads it, and writes it from a run.
+latexml util::test::requirements::tests::requirement_forms  # the test looks for cargo, which the job's container does not have
+latexml::cluster_package_guards class_census::documentmetadata_loads_pdfmanagement  # the version of pdfmanagement-testphase the document asks for is 2025's
+latexml::cluster_package_guards class_census::l3text_codepoint_layer_token_lists  # our l3text case overrides use names of the 2025 kernel; the test's `\text_titlecase_all:n` is from 2024
+latexml::cluster_package_guards class_census::underscore_first_aid_file_name  # the kernel has no first aid for underscore before 2025
+latexml::cluster_package_guards datatool_native_load::default_csv_load_matches_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::options_and_reloads_stay_raw  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards datatool_native_load::string_comparisons_match_the_raw_engine  # datatool's native reader falls back to `\DTLread`, which only version 3 (2025) defines
+latexml::cluster_package_guards guard_rows::boxes_groups  # the empty pgfplots legend: 0 errors in pdflatex before pgfplots 1.18.2, 10 after
+latexml::cluster_package_guards guard_rows::package_bindings  # two documents: a babel warning only 2025 gives, and bytefield's lengths, 262 in pdflatex before 2025
+latexml::cluster_package_guards perfect_kernel_batch56::bare_babel_takes_the_class_language  # our own warning that the binding of ngerman.ldf loads twice
+latexml::cluster_package_guards perfect_kernel_batch56::changetext_under_memoir_halves_the_two_column_line  # row ENDCLEARPAGE: a page break after the document's end, from this year's pgf (or memoir)
+latexml::cluster_package_guards perfect_kernel_batch56::errmessage_counts_toward_the_error_breaker  # csvsimple-l3 raises 3 errors here and 101 in 2025
+latexml::cluster_package_guards perfect_kernel_batch56::meaning_prints_delimiter_control_words_with_a_space  # this year has no enverb.sty
+latexml::cluster_package_guards perfect_kernel_batch56::testphase_tagging_sockets_and_block_templates_are_declared  # this year has no block templates of 2025
+latexml::cluster_package_guards perfect_kernel_batch61::class_copyright_lines_are_frontmatter_notes  # the expected value is TeX Live 2025's: the licence words of ltnews.cls
+latexml::cluster_package_guards perfect_kernel_batch61::unicode_profiles_are_opentype_engines  # the test's document uses `\sys_if_engine_opentype:TF`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batch66h::scrhack_patches_newfloat  # float.hak does not know our `\newfloat` (its text is compared) and warns
+latexml::cluster_package_guards perfect_kernel_batch68d::author_file_stand_ins_are_bindings_outside_tex_live  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68d::every_binding_outside_tex_live_is_listed  # the expected value is TeX Live 2025's: the list of classes outside TeX Live
+latexml::cluster_package_guards perfect_kernel_batch68g::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch68x::cjs_rcs_abstracts_and_keywords_are_frontmatter  # an older memoir gives no deprecation warning
+latexml::cluster_package_guards perfect_kernel_batch70a::amsthm_proof_style_is_binding_private  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batch76a::alignments_after_a_pseudocode_block_are_unaffected  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_halign_redefinition_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch76a::cryptocode_pseudocode_in_a_tikz_node_numbers_every_line  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77m::newtcbinputlisting_keeps_its_title  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch77v::llncs_alias_newcounter  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batch78j::cleveref_label_format_expanded_once  # cleveref's number of warnings differs in this year
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::counter_in_its_own_reset_list_is_reset_once  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchcrash397b::stepcounter_of_a_counter_in_its_own_reset_list_terminates  # an older kernel's `\newcounter` does not warn that the counter exists
+latexml::cluster_package_guards perfect_kernel_batchfmwitness::author_segmentation_witnesses  # ascelike.cls loads authblk only in 2025
+latexml::cluster_package_guards perfect_kernel_batchglspostdot::glossary_descriptions_end_with_the_post_description  # glossaries has no `tree*` style before 2025
+latexml::cluster_package_guards perfect_kernel_batchloopfix::hyperref_leaves_refstepcounter_to_the_kernel  # pdflatex runs out of stack in this year too
+latexml::cluster_package_guards perfect_kernel_batchm1::the_block_instances_of_the_file_are_declared  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchm3::a_tcolorbox_keytheorem_keeps_its_head_and_body  # this year has no keytheorems.sty
+latexml::cluster_package_guards perfect_kernel_batchp2::a_stored_form_not_canonical_is_the_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchp2::the_doors_stay_the_formats_macros  # the test's document uses l3fp's `\__fp_sep:`, which this year does not have (from 2025)
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_command_hook_rows  # before 2025 `\AtBeginDocument` is for the preamble only
+latexml::cluster_package_guards perfect_kernel_batchqa47a::batchqa47a_ctex_luatex_selectfont_chunk_voided  # ctex for LuaTeX calls `\tex_ifabsnum:D`, which our LuaTeX profile lacks before 2025
+latexml::cluster_package_guards perfect_kernel_batchqa47rb::batchqa47rb_showstream_and_family_value_rows  # the expected value is TeX Live 2025's: `\showstream`, -1 in pdflatex before 2025
+latexml::cluster_package_guards perfect_kernel_batchrawbind2::an_old_copernicus_copy_gets_its_english_section_names  # the expected value is TeX Live 2025's: pdflatex too prints "Introduction" with this babel
+latexml::cluster_package_guards perfect_kernel_batchseclua::batchseclua_lua_interpreter_restarts_and_owns_its_pipe  # this LuaTeX has no `img` library in texlua
+latexml::cluster_package_guards perfect_kernel_batchtitlesec::titlesec_keeps_the_command_where_sectsty_does_not_work  # an older memoir warns once more
+latexml::cluster_package_guards perfect_kernel_batchvarw::varwidth_takes_its_widest_line  # algxpar numbers its paragraphs differently
+latexml::cluster_package_guards perfect_kernel_batchverbstytab::moreverb_tab_follows_its_catcode  # the expected value is TeX Live 2025's: the tab's catcode in moreverb
+latexml::cluster_package_guards perfect_kernel_batchz2::a_declarations_end_holds_what_it_read_inside_a_call  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_batchz2::a_kernel_macro_a_papers_macro_reaches_declares_what_it_names  # `\AtBeginDocument` holds other code before 2025, so the names read differ
+latexml::cluster_package_guards perfect_kernel_gemini::notebeamer_pagecount_dvips_fallback  # this year has no notebeamer.sty
+latexml_post graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg  # row MUTOOLPNG: the container's mutool writes another image type
+latexml_post::integration note_marks_open_their_content_as_a_popover  # the container's libxml2 writes `href=" "` as `href=""`
