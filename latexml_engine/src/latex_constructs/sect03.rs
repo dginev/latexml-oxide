@@ -5,6 +5,24 @@
 
 use super::*;
 
+/// Keeps in `\lx@last@counted@note` the id of a note or mark that took its number off the footnote counter: a class's
+/// `\@footnotemark\@footnotetext` at that number names it again (`\sidenote[1]` after note 1).
+fn note_counted(note_type: &str, given: Option<&Digested>) -> Result<()> {
+  if note_type == "footnote" && given.is_none() {
+    let id = do_expand(T_CS!("\\thefootnote@ID"))?;
+    def_macro(
+      T_CS!("\\lx@last@counted@note"),
+      None,
+      id,
+      Some(ExpandableOptions {
+        scope: Some(Scope::Global),
+        ..Default::default()
+      }),
+    )?;
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -210,6 +228,7 @@ pub(crate) fn load() -> Result<()> {
     let arg3 = footnote_tag(&note_type, args[2].as_ref(), &number)?;
     let mut props = make_note_tags(&note_type, arg1, arg3)?;
     footnote_pairing(&mut props, &note_type, args[2].as_ref(), &number)?;
+    note_counted(&note_type, args[2].as_ref())?;
     drop_unknown_title_mark(&mut props);
     props.insert("list", digest_text(Tokens!(T_CS!(s!("\\ext@{note_type}"))))?.into());
     props.insert("role", note_type.into());
@@ -236,6 +255,7 @@ pub(crate) fn load() -> Result<()> {
     };
     let mut props = make_note_tags(&note_type, arg1, arg3)?;
     footnote_pairing(&mut props, &note_type, args[2].as_ref(), &number)?;
+    note_counted(&note_type, args[2].as_ref())?;
     drop_unknown_title_mark(&mut props);
     props.insert("role", s!("{note_type}mark").into());
     props.insert("list", digest_text(Tokens!(T_CS!(s!("\\ext@{note_type}"))))?.into());
@@ -400,6 +420,37 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\lx@footnotetext@fnmark", "\\lx@current@footnotetext[\\@thefnmark]");
   // we don't implement the internals directly, so lock them to the latexml variant
   Let!("\\@thefnmark", "\\lx@notemark{footnote}");
+
+  // latex.ltx:17649-17657: `\footnote` ends in `\@footnotemark\@footnotetext{…}`, which note commands copy (tufte-common.def:1063,
+  // suftesi.cls:2809): one marked note, not a superscript and a note printing the mark again. A mark alone stays latex.ltx's.
+  // `\lx@note@tail`: what a binding sets at its end (tufte's citations). `\@footnotetext` let to `\@gobble` is that one's.
+  Let!("\\lx@kernel@footnotemark", "\\@footnotemark");
+  Let!("\\lx@kernel@footnotetext", "\\@footnotetext");
+  DefMacro!("\\@footnotemark", r"\futurelet\@let@token\lx@footnotemark@or@pair");
+  Let!("\\lx@footnotemark", "\\@footnotemark");
+  DefMacro!("\\lx@footnotemark@or@pair",
+    r"\ifx\@let@token\lx@kernel@footnotetext\expandafter\lx@footnote@pair\else\expandafter\lx@kernel@footnotemark\fi");
+  DefMacro!("\\lx@footnote@pair DefToken", r"\@ifnextchar[\lx@footnote@pair@opt\lx@footnote@pair@");
+  DefMacro!("\\lx@footnote@pair@opt[]", "\\lx@footnote@pair@");
+  def_macro_noop("\\lx@note@tail")?;
+  // The mark is the counter's, which no note has taken yet: give the step back to `\footnote`, for its id and label.
+  // Else it is given, printed as it is, in a minipage too.
+  def_macro_noop("\\lx@last@counted@note")?;
+  // The note stands in the paragraph it begins (`\leavevmode`, latex.ltx:17684), where text would: in front of the first
+  // word, not under the heading (2309.03201, 2203.04155 note 45). Opened by hand, as the note is allowed outside it too.
+  DefConstructor!("\\lx@begin@line", sub[document] {
+    if document.drops_whitespace_here()
+      && document::can_contain_node_somehow(document.get_node(), "#PCDATA").is_some()
+    {
+      let line = document.find_insertion_point("#PCDATA", None)?;
+      document.set_node(&line);
+    }
+  }, enter_horizontal => true, reversion => "");
+  DefMacro!("\\lx@footnote@pair@{}",
+    r"\ifmmode\else\lx@begin@line\fi\begingroup\protected@xdef\lx@notemark@counted{\thempfn}\xdef\lx@note@next@id{\thefootnote@ID}\endgroup
+      \if\ifx\lx@notemark@counted\@thefnmark\ifx\lx@note@next@id\lx@last@counted@note1\else0\fi\else1\fi0%
+        \addtocounter{\@mpfn}{\m@ne}\lx@current@footnote{#1\lx@note@tail}%
+      \else\begingroup\def\@mpfn{footnote}\lx@current@footnote[\@thefnmark]{#1\lx@note@tail}\endgroup\fi");
 
   // \@makefntext: article.cls L207/609 wraps the footnote body content
   // (mark + text) for emission inside the footnote area. Packages like

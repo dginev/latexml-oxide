@@ -7,8 +7,10 @@ pub mod ark_fontmap;
 pub mod asmejour_cls;
 pub mod cp852_def;
 pub mod csquotes_def;
+pub mod margin_floats;
 pub mod t3enc_def;
 pub mod t5enc_def;
+pub mod tufte_common_def;
 // Supported package bindings
 pub mod a0poster_cls;
 pub mod a0size_sty;

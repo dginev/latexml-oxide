@@ -1,0 +1,29 @@
+% `\@footnotemark\@footnotetext{…}` (latex.ltx:17649-17657) as the first thing of a paragraph: the note is in the paragraph,
+% which keeps its `\noindent`; in a `\parbox` too, with no empty paragraph before it; in a formula it opens no text box.
+% shape of: 2309.03201, 2203.04155 note 45 (tufte's `\sidenote`), suftesi.cls:2809
+% oracle:  pdflatex 0 `!`: "1 first", "2 noin", "3 par", "4 quoted", "x5 y"
+% engines: rust MAIN1502: superscripts; TUFTE2r1: notes 1 to 4 outside the paragraph, "noin" without its `\noindent`
+% status:  RED (TUFTE2r1) -> GREEN (TUFTE2r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A.</note> first</p>`
+% row:     has `<para class="ltx_noindent" xml:id="S1.p2"> <p><note mark="2" role="footnote"`
+% row:     has `width="113.8pt"> <p><note mark="3" role="footnote"`
+% row:     has `P.</note> par</p>`
+% row:     has `<quote> <p><note mark="4" role="footnote"`
+% row:     has `text="x * y"`
+% row:     lacks `<p/>`
+\documentclass{article}
+\makeatletter
+\newcommand\sn[1]{\stepcounter\@mpfn\protected@xdef\@thefnmark{\thempfn}\@footnotemark\@footnotetext{#1}}
+\makeatother
+\begin{document}
+\section{H}
+\sn{A.} first
+
+\noindent\sn{N.} noin
+
+\parbox{4cm}{\sn{P.} par}
+\begin{quote}\sn{Q.} quoted\end{quote}
+$x\sn{M.}y$
+\end{document}

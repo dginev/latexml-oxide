@@ -1,0 +1,25 @@
+% CONTROL. tufte-book's `\maketitle` is a title page of `\thanklessauthor`, `\thanklesstitle`, `\thanklesspublisher`
+% (tufte-common.def:1541-1555), in which `\thanks` is swallowed: it takes no number, and the first note of the text is 1.
+% Only the title BLOCK (tufte-handout, `notitlepage`: :1560 ff.) runs `\thanks` = `\footnote` (:575). "`\thanks` steps the
+% note counter" (item 4) makes every note of such a book one too high; `\maketitle` has to step it, by the thanks it sets.
+% shape of: 1203.4558 (tufte-book, `\title{…\thanks{…}}`), 1801.06050 and 2203.04155 (handouts: the other side)
+% oracle:  pdflatex 0 `!`: "ANN ABLE", "MY TITLE", "PUB CO", "Aa1", margin "1 First note."
+% engines: rust MAIN1476 = 0 errors, first note 1
+% status:  GREEN (MAIN1501: the class's raw code) -> GREEN (TUFTE2r2); TUFTE2r1 printed "MY TITLE" a second time
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `mark="1" role="footnote"`
+% row:     lacks `mark="2"`
+% row:     has `Thanks text.`
+% row:     lacks `MY TITLE`
+% row:     lacks `ANN ABLE`
+% row:     count 1 `PUB CO`
+\documentclass{tufte-book}
+\title{My Title\thanks{Thanks text.}}
+\author{Ann Able}
+\publisher{Pub Co}
+\begin{document}
+\maketitle
+Aa\footnote{First note.}
+\end{document}

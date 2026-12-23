@@ -1,0 +1,33 @@
+% tufte's notes where papers put them: two in a row (the class's comma between the marks), one with a label and a `\par`,
+% in an item, in a group whose size and definitions stay its own, `\marginnote` with its offset and a `\cite`, a note
+% citing twice: the citations stand in the note, in the class's order, and no note is left beside it.
+% (4 warnings: bibentry's own and three keys without a `.bbl` entry)
+% shape of: 2512.12049 (`\sidenote[][2cm]`), 2006.06514 (`\cite` in notes), 1903.05175
+% oracle:  pdflatex 0 `!`: "Aa1 again1 bb2 , 3 See 1", "It4 em", "Be", "Dd5", "Q6 A. W."
+% engines: rust MAIN1501 = superscripts beside `footnotetext` notes, the citations in margin notes of their own
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 4
+% row:     has `Aa<note labels="LABEL:n1" mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `again<note mark="1" role="footnote"`
+% row:     has `</note><sup>,</sup><note mark="3" role="footnote" xml:id="footnote3">`
+% row:     has `It<note mark="4" role="footnote"`
+% row:     has `Q<note mark="6" role="footnote"`
+% row:     has `s</text></note>A</text>. W.`
+% row:     count 7 `role="footnote"`
+% row:     count 1 `role="margin"`
+% row:     lacks `role="footnotetext"`
+% row:     lacks `1cm`
+% row:     has `See <ref labelref="LABEL:n1"/>`
+\documentclass{tufte-handout}
+\begin{document}
+Aa\sidenote{One\label{n1}.} again\sidenote[1]{Given one.} bb\sidenote{Two \emph{x}.}\sidenote{Three.} See \ref{n1}.
+\begin{itemize}\item It\sidenote{Li1.\par Li2.} em \item B\marginnote[1cm]{MN \cite{k}.} e\end{itemize}
+Dd\footnote{See \cite{k} and \cite{m}, too.}
+
+{\def\x{A}\Large Q\sidenote{\def\x{B}\tiny s}\x}. W.
+\begin{thebibliography}{9}\bibitem[Kk(2001)]{k} Kk. Title.
+
+\bibitem[Mm(2002)]{m} Mm. Other.\end{thebibliography}
+\end{document}

@@ -1,0 +1,30 @@
+% A margin float with its offset, in the middle of a paragraph and in a list item: a `<figure>` and a `<table>` of their
+% own, the item still one item, the paragraph's two halves in order, the next figure 2. The offset (`[-2cm]`, `[1pt]`) is
+% no placement (acmart's constructor, which the plan copies, writes `placement='#1'`).
+% shape of: 1902.01989, 1511.03550 (`[-10cm]`), 2009.12107 (`margintable[1pt]`, caption first), 1903.05175 (`[-3\baselineskip]`), 2309.03201
+% oracle:  pdflatex 0 `!`: "Aa bb cc, see 1 and 1.", "It goes on.", margin "Figure 1: Mcap.", "Table 1: Tcap."; "Figure 2: Main."
+% engines: rust MAIN1476 = 0 errors, both inside a margin note, in a minipage of width 0.0pt
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `ltx_marginfigure`
+% row:     has `ltx_margintable`
+% row:     lacks `role="margin"`
+% row:     lacks `width="0.0pt"`
+% row:     lacks `placement=`
+% row:     has `options="width=144.0pt,keepaspectratio=true"`
+% row:     count 1 `<item `
+% row:     has `<caption><tag close=": ">Figure 1</tag>Mcap.</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Tcap.</caption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Main.</caption>`
+\documentclass{tufte-handout}
+\usepackage{graphicx}
+\begin{document}
+Aa bb
+\begin{marginfigure}[-2cm]\includegraphics[width=\linewidth]{example-image-a}\caption[Sh]{Mcap.}\label{m}\end{marginfigure}
+cc, see \ref{m} and \ref{t}.
+\begin{itemize}\item It
+\begin{margintable}[1pt]\caption{Tcap.}\label{t}\begin{tabular}{l}q\\r\end{tabular}\end{margintable} goes on.\end{itemize}
+\begin{figure}x\caption{Main.}\end{figure}
+\end{document}

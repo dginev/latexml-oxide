@@ -1,0 +1,31 @@
+% `\@footnotemark\@footnotetext{…}` in a row (latex.ltx:17649-17657, the end of `\footnote`) where a note may stand: the
+% counter's mark, a mark given by hand, the last number again, in a minipage (its letters), and `\footnote` beside them:
+% each one marked note, the counts as TeX's. A mark alone, and a text alone, stay the two things they are.
+% shape of: tufte-common.def:1060-1070 (`\sidenote[1]` after note 1; tufte in a minipage is an error of its own)
+% oracle:  pdflatex 0 `!`: "Mpab" with "a In mp. b In mp2.", "B1 C* D1 H2", "Mpax", "Es F G"; foot "s Late."
+% engines: rust MAIN1501 = 0 errors, superscripts and `footnotetext` notes
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `C<note mark="*" role="footnote"`
+% row:     has `D<note mark="1" role="footnote"`
+% row:     has `H<note mark="2" role="footnote" xml:id="footnote2">`
+% row:     has `Mq<note mark="a" role="footnote"`
+% row:     has `r<note mark="x" role="footnote"`
+% row:     has `E<sup>s</sup> F`
+% row:     count 1 `<sup>`
+% row:     count 1 `role="footnotetext"`
+\documentclass{article}
+\makeatletter
+\def\mynote#1{\stepcounter\@mpfn\protected@xdef\@thefnmark{\thempfn}\@footnotemark\@footnotetext{#1}}
+\def\hand#1#2{\def\@thefnmark{#1}\@footnotemark\@footnotetext{#2}}
+\begin{document}
+\begin{minipage}{4cm}Mp\footnote{In mp.}\footnote[2]{In mp2.}\end{minipage}
+
+B\mynote{My.} C\hand{*}{Hand.} D\hand{1}{Again one.} H\footnote{Plain.}
+
+\begin{minipage}{4cm}Mq\mynote{In mp.} r\hand{x}{In mp2.}\end{minipage}
+
+\def\@thefnmark{s}E\@footnotemark{} F \@footnotetext{Late.} G
+\end{document}

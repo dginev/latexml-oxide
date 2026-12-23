@@ -1,0 +1,26 @@
+% CONTROL. What the document loads after the class has the last word: marginnote.sty in place of the class's command
+% (`\let\marginnote\relax\usepackage{marginnote}`: its offset is the LAST argument), and tufte-handout-local.tex, which the
+% class reads at its very end (tufte-handout.cls:30-33): a binding that loads the raw class and THEN redefines `\sidenote`,
+% `\marginnote`, `\caption` or `\maketitle`, or locks them, undoes both.
+% shape of: 2406.08929 (tufte-handout-local.tex redefines `\maketitle` and the float's `\caption`; `\let\Tuftemarginnote\marginnote`), 2502.05244, 1903.05175
+% oracle:  pdflatex 0 `!`: margin "Local: Sn.", "Pack.", "Class."; no "[1cm]", no "2pt"
+% engines: rust MAIN1476 = 0 errors, the same texts
+% status:  GREEN (MAIN1501: the class's raw code) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Local: Sn.`
+% row:     has `Pack.`
+% row:     has `Class.`
+% row:     lacks `1cm`
+% row:     lacks `2pt`
+\begin{filecontents}[overwrite]{tufte-handout-local.tex}
+\renewcommand{\sidenote}[2][]{\marginpar{Local: #2}}
+\end{filecontents}
+\documentclass{tufte-handout}
+\let\Tn\marginnote
+\let\marginnote\relax
+\usepackage{marginnote}
+\begin{document}
+Aa\sidenote{Sn.} Bb\marginnote{Pack.}[1cm] Cc\Tn[2pt]{Class.} Dd.
+\end{document}

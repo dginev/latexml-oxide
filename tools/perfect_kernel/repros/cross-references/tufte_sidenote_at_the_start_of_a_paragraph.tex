@@ -1,0 +1,26 @@
+% A side note that begins a paragraph or an item stands in that paragraph, in front of its first word, as text would
+% (`\leavevmode`, tufte-common.def:976), not under the heading or beside the item's text.
+% witness: 2309.03201 ("33 found in their classic study" under a heading), 2203.04155 note 45 (after a display)
+% oracle:  pdflatex 0 `!`: the mark, then "found in their study.", one paragraph; "• 2 word"; "3 after it"
+% engines: rust MAIN1502: the mark in the paragraph (a superscript beside a second note); TUFTE2r1: the note under `<section>`
+% status:  RED (TUFTE2r1) -> GREEN (TUFTE2r2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p><note mark="1" role="footnote"`
+% row:     has `<p><note mark="2" role="footnote"`
+% row:     has `<p><note mark="3" role="footnote"`
+% row:     count 3 `<note `
+% row:     has `A study.</note> found in their study.</p>`
+% row:     has `In an item.</note> word</p>`
+% row:     has `Displayed.</note> after it.</p>`
+\documentclass{tufte-handout}
+\begin{document}
+\section{Why it matters}
+\sidenote{A study.} found in their study.
+\begin{itemize}
+\item \sidenote{In an item.} word
+\end{itemize}
+\[a=b\]
+\sidenote{Displayed.} after it.
+\end{document}

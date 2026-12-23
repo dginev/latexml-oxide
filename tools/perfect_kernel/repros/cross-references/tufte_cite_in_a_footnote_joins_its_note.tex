@@ -1,0 +1,22 @@
+% In a tufte note `\cite` collects its key and the entry is printed under the note's text (tufte-common.def:1082
+% `\footnote` = `\@tufte@sidenote`, :1050 `\let\cite\@tufte@infootnote@cite`). Our `\footnote` is the kernel's, so the
+% `\cite` in it opens a sidenote of its own and takes a number: the footnote is 2, the next one 3.
+% witness: 1905.05241, 2208.10932 (6 such notes), 2509.19320 (5), 2309.03201 (2)
+% oracle:  pdflatex 0 `!`: "Aa1 Bb2", margin "1 Foot end.", "2 Next."
+% engines: rust MAIN1473 = 0 errors, marks 2 and 3, a note marked 1 inside note 2; perl raw = 3 errors, the same marks
+% expect:  marks 1 and 2, no note inside a note (2 warnings: bibentry's own and the key without a `.bbl` entry)
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 2
+% row:     has `Aa<note mark="1" role="footnote"`
+% row:     has `Bb<note mark="2" role="footnote"`
+% row:     lacks `role="footnotetext"`
+\documentclass{tufte-handout}
+\begin{document}
+Aa\footnote{Foot\cite{k} end.} Bb\footnote{Next.}
+\bibliographystyle{plainnat}
+\begin{thebibliography}{1}
+\bibitem[Able(2001)]{k} A. Able. First paper.
+\end{thebibliography}
+\end{document}

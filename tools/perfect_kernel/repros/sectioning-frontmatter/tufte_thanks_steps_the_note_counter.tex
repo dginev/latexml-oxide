@@ -1,0 +1,21 @@
+% tufte's `\thanks` is `\footnote` (tufte-common.def:575), so it takes note number 1 and the first note of the text is
+% 2. Ours is a frontmatter note without a number: every note of the text is one too low.
+% witness: 2203.04155 (45 notes, each one too low), 2004.12959, sample-handout.tex
+% oracle:  pdflatex 0 `!`: "My Title1", "Aa2", margin "1 Thanks text.", "2 First note."
+% engines: rust MAIN1473 = 0 errors, first note 1; perl raw = 2 errors, first note 1
+% expect:  the first note of the text is 2, the thanks text still a frontmatter note
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Aa<note mark="2" role="footnote"`
+% row:     has `Thanks text.</pubnote>`
+% row:     has `<title class="ltx_align_left">My Title</title>`
+\documentclass{tufte-handout}
+\title{My Title\thanks{Thanks text.}}
+\author{Ann Able}
+\date{May 2020}
+\begin{document}
+\maketitle
+Aa\footnote{First note.}
+\end{document}

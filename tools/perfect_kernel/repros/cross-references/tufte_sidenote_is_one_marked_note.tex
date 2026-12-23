@@ -1,0 +1,21 @@
+% tufte's `\sidenote` steps the footnote counter and calls `\@footnotemark\@footnotetext[<offset>]{<text>}`
+% (tufte-common.def:1049-1079): one mark, one note. Ours prints a bare superscript and a `footnotetext` note with the
+% same mark beside it ("11" on the page), then an empty margin note. The class's `\footnote` is right today.
+% witness: 2203.04155 (37 `\sidenote`), 2007.14442 (70), 2004.05631 (42), 1208.3870 (11), sample-handout.tex
+% oracle:  pdflatex 0 `!`: "Aa1 Bb7 Cc2 Dd Ee.", margin "1 One.", "7 Seven.", "2 Two.", "Margin."
+% engines: rust MAIN1473 = 0 errors, 2 bare `<sup>` beside 2 `footnotetext` notes, 3 empty margin notes; perl raw =
+%          2 errors, the same
+% expect:  each sidenote as `\footnote` gives it; one margin note
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Aa<note mark="1" role="footnote"`
+% row:     has `Bb<note mark="7" role="footnote"`
+% row:     has `Cc<note mark="2" role="footnote"`
+% row:     lacks `<sup>`
+% row:     count 1 `role="margin"`
+\documentclass{tufte-handout}
+\begin{document}
+Aa\sidenote{One.} Bb\sidenote[7]{Seven.} Cc\footnote{Two.} Dd\marginnote{Margin.} Ee.
+\end{document}

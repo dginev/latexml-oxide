@@ -990,7 +990,7 @@ raw mode.
 | `yfonts` | `.sty` | ported |  |
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (122)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (123)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1104,6 +1104,7 @@ raw mode.
 | `tikzlibrarytrees` | `.code.tex` | beyond Perl, raw + overrides |  |
 | `ts1` | `.fontmap` | ported |  |
 | `tu` | `.fontmap` | beyond Perl |  |
+| `tufte-common` | `.def` | beyond Perl, raw + overrides |  |
 | `turkish` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `txtbabel` | `.def` | ported, raw + overrides |  |
 | `u` | `.fontmap` | beyond Perl |  |
