@@ -5,7 +5,13 @@
 
 use std::cell::RefCell;
 
-use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
+use latexml_core::{
+  definition::{
+    expandable::SpecialCall,
+    origin::{DefinitionOrigin, with_origin},
+  },
+  state::locked_binding_token,
+};
 
 use super::*;
 
@@ -1059,14 +1065,10 @@ pub(crate) fn load() -> Result<()> {
     // `\global\let\thetitle\@title` (0907.1044).
     r"\lx@sealed@class@call{title}{#1}{#2}{\lx@replay@class@setter{title}{#1}{#2}\gdef\@shorttitle{#1}\gdef\@title{#2}\ifx.#1.\else\lx@add@toctitle{#1}\fi\expandafter\lx@add@title\expandafter{\@title}\lx@field@mark\gdef\@title{title}\expandafter\lx@title@after\expandafter{\@title}}",
     locked => true);
-  // The class's own call (`sealed_class_call`) when the document body sealed this one off; inside the document's
-  // `{titlepage}`, the class's own printing call and then the kernel's (`titlepage_class_call`); else the kernel's.
+  // The class's own call (`sealed_class_call`) when the document body sealed this one off; else the kernel's.
   DefMacro!("\\lx@sealed@class@call{}{}{}{}", sub[(name, opt, arg, kernel)] {
     let name = name.to_string();
-    Ok(match sealed_class_call(&name, &opt, &arg, &kernel) {
-      Some(call) => call,
-      None => titlepage_class_call(&name, &opt, &arg, &kernel).unwrap_or(kernel),
-    })
+    Ok(sealed_class_call(&name, &opt, &arg, &kernel).unwrap_or(kernel))
   });
   DefPrimitive!("\\lx@sealed@class@run{}{}{}", sub[(name, opt, arg)] {
     sealed_class_run(&name.to_string(), opt, arg)
@@ -1074,15 +1076,35 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@sealed@storing@run{}{}{}", sub[(name, opt, arg)] {
     sealed_storing_run(&name.to_string(), opt, arg)
   });
-  // The same `{titlepage}` rule for a binding's own `\title[]{}` (revtex4_support, ams_support, iopart_support,
-  // mn2e_support): its body is the kernel's part.
-  DefMacro!("\\lx@titlepage@class@call{}{}{}{}", sub[(name, opt, arg, kernel)] {
-    Ok(titlepage_class_call(&name.to_string(), &opt, &arg, &kernel).unwrap_or(kernel))
+  // `\title` and `\author`, the kernel's or a binding's own, on a cover (`route_cover_setters`): at each call the
+  // class's or the document's own where the lock refused one, else the setter itself, its arguments not yet read.
+  DefMacro!("\\lx@cover@title", sub[_args] { Ok(Tokens!(cover_setter("title"))) });
+  DefMacro!("\\lx@cover@author", sub[_args] { Ok(Tokens!(cover_setter("author"))) });
+  DefMacro!("\\lx@cover@class@title[]{}", sub[(opt, arg)] {
+    titlepage_class_call("title", opt, arg)
+  });
+  DefMacro!("\\lx@cover@class@author[]{}", sub[(opt, arg)] {
+    titlepage_class_call("author", opt, arg)
   });
   DefPrimitive!("\\lx@titlepage@class@run{}{}{}", sub[(name, opt, arg)] {
     titlepage_class_run(&name.to_string(), opt, arg)
   });
-  // The class's own `\title` printed on the cover (`titlepage_class_run`) is built between these two marks: empty
+  DefMacro!("\\lx@cover@label", sub[_args] {
+    // (a note's text is set under the counter `\@mpfn` names, `set_footnote_current_counter`)
+    let in_note = do_expand(T_CS!("\\@currentcounter"))? == do_expand(T_CS!("\\@mpfn"))?;
+    Ok(Tokens!(T_CS!(if in_note { "\\lx@label" } else { "\\@gobble" })))
+  });
+  // A contact setter's own line on the cover (frontmatter_stores.rs `api_branch`).
+  DefPrimitive!("\\lx@cover@print{}", sub[(call)] {
+    let journal = begin_assignment_journal();
+    let printed = cover_print(|| digest(call))?;
+    if let Some(journal) = journal {
+      note_printed_counts(&journal, false);
+      journal.keep();
+    }
+    between_cover_marks(printed)
+  });
+  // The class's own setter printed on the cover (`cover_print`) is built between these two marks: empty
   // internal elements (`_Capture_`-suffixed, admitted anywhere by the model, model.rs `can_contain_sym`, so no paragraph
   // opens or closes for them; a stray one the core finalize drops), between which the print lies in document order —
   // elements and bare text alike. The print stays only on a cover that stays one: base_utilities.rs
@@ -1105,17 +1127,6 @@ pub(crate) fn load() -> Result<()> {
     },
     reversion => ""
   );
-  // The kernel's part of a `{titlepage}` call (`titlepage_class_call`), unless the class's own command just ran it
-  // (a class `\title` that calls a saved kernel `\title`): the frontmatter takes the title once.
-  DefMacro!("\\lx@titlepage@kernel{}", sub[(kernel)] {
-    Ok(if lookup_bool("lx_sealed_class_call_reached_kernel") {
-      // (no kernel part, so no replay to take the cover run's mark)
-      AssignValue!("lx_titlepage_class_ran" => false, Some(Scope::Global));
-      Tokens::default()
-    } else {
-      kernel
-    })
-  });
   // The author of the sectional unit the call stands in (`sealed_class_run`, user ruling 2026-10-11): an
   // `ltx:creator` among the unit's front matter (after its tags, title and earlier creators;
   // LaTeXML-structure.rnc:666), `#1` its label (`before`, `span.ltx_author_before` in HTML). Outside a sectional
@@ -1274,21 +1285,7 @@ pub(crate) fn load() -> Result<()> {
     if let Some((store, helper)) = REPLAY_HELPER.with(|c| c.borrow_mut().take()) {
       assign_internal(TableName::Meaning, meaning_key(&store), helper, Some(Scope::Local));
     }
-    for cs in FRONTMATTER_ENTRY_POINTS {
-      let token = T_CS!(cs);
-      if let Some(definition) = lookup_definition(&token)? {
-        let params = definition.get_parameters().cloned();
-        def_macro(token, params, ExpansionBody::Tokens(Tokens::default()), None)?;
-      }
-    }
-    // …and the kernel's `\maketitle`, which a class's begin code may call (cmmse2008.cls:146
-    // `\newenvironment{abstract}{\maketitle\makeauthors…`, 0806.4576): run in the replay, it placed the title and
-    // authors in the discarded output and kept its cleanup. An empty macro, not `\relax`, which the AMS classes'
-    // `\ifx\maketitle\relax` reads as a `\maketitle` already run ("Abstract should precede \maketitle", cmfne.cls,
-    // 2210.02246); assigned, as the lock refuses the class's own `\def\maketitle` (state.rs `install_definition`).
-    let maketitle = T_CS!("\\maketitle");
-    let inert = Expandable::new(maketitle, None, Some(ExpansionBody::Tokens(Tokens::default())), None)?;
-    assign_meaning(&maketitle, Stored::Expandable(Rc::new(inert)), Some(Scope::Local));
+    inert_frontmatter()?;
   });
   DefMacro!("\\author[]{}",
     r"\lx@sealed@class@call{author}{#1}{#2}{\lx@replay@class@setter{author}{#1}{#2}\lx@author@flush\def\@shortauthor{#1}\def\@author{#2}\lx@author@before\lx@author@box\lx@author@keys@from\expandafter\lx@add@authors@adaptive\expandafter{\@author}\lx@author@keys{#1}\lx@field@mark\def\@author{author}\expandafter\lx@author@after\expandafter{\@author}\lx@author@handed\lx@author@trailing}",
@@ -2104,9 +2101,10 @@ pub(crate) fn load() -> Result<()> {
       // cond-mat9607110, hep-lat0402021 (run 336, ~1,078 papers).
       Let!("\\centering", "\\@empty");
       // A cover the document lays out (not a `\maketitle` deposit's, which builds no `ltx:titlepage`): the kernel
-      // `\title` called in it also runs the class's own refused printing `\title` there (`titlepage_class_call`).
-      if !lookup_bool("lx_depositing_frontmatter_fields") {
+      // `\title` and `\author` called in it also run the class's own refused printing ones (`titlepage_class_call`).
+      if !lookup_bool("lx_depositing_frontmatter_fields") && !lookup_bool("lx_titlepage_cover") {
         assign_value("lx_titlepage_cover", true, Some(Scope::Local));
+        route_cover_setters()?;
       }
       assign_value("frontmatter_deferred", true, Some(Scope::Global));
       AddToMacro!("\\lx@maketitle@body", "\\unwind@titlepage");
@@ -2161,6 +2159,7 @@ pub(crate) fn load() -> Result<()> {
     mode => "internal_vertical"
   );
 
+  Let!("\\lx@kernel@titlepage", "\\titlepage");
   Tag!("ltx:titlepage", auto_close => true);
 
   // `\maybe@end@title` is a Rust-only addition (not in Perl); defined in
@@ -2184,7 +2183,7 @@ pub(crate) fn load() -> Result<()> {
     if let Some(titlepage) = document.maybe_close_element("ltx:titlepage")? {
       // The unwound cover no longer stands in for the document's `<ltx:title>`, which the HTML then displays: the
       // class's own printing `\title` run on it goes (OXIDIZED_DESIGN #629; review probe p13).
-      drop_cover_title_ink(document, &titlepage);
+      drop_cover_title_ink(document, &titlepage)?;
       let parent = titlepage.get_parent();
       let children: Vec<Node> = titlepage
         .get_child_nodes()
@@ -3674,12 +3673,8 @@ fn replay_dropped_class_code(
   {
     return Ok(None);
   }
-  // the kernel's part of a `{titlepage}` call whose class `\title` just ran on the cover (`titlepage_class_run`)
-  if setter && name == "title" && lookup_bool("lx_titlepage_class_ran") {
-    AssignValue!("lx_titlepage_class_ran" => false, Some(Scope::Global));
-    return Ok(None);
-  }
-  // …or whose class command just ran in place after the document body began (`sealed_storing_run`)
+  // the kernel's part of a call whose class command just ran in place: on the cover (`titlepage_class_run`), or after
+  // the document body began (`sealed_storing_run`)
   if setter && lookup_string("lx_sealed_class_ran") == name {
     assign_value(
       "lx_sealed_class_ran",
@@ -4141,32 +4136,30 @@ fn sealed_class_call(name: &str, opt: &Tokens, arg: &Tokens, kernel: &Tokens) ->
   }
   dropped_class_setter(name)?;
   // A class command that stores what it is given is the class's frontmatter setter: run in place, kept when it prints
-  // and dropped whole when it does not (`sealed_storing_run`). Inside the document's `{titlepage}`, a storing `\title`
-  // is the cover's (`titlepage_class_call`).
+  // and dropped whole when it does not (`sealed_storing_run`).
   let stores = class_command_stores(name);
-  if stores && name == "title" && lookup_bool("lx_titlepage_cover") {
-    return None;
-  }
-  let mut call = vec![
-    T_CS!(if stores {
-      "\\lx@sealed@storing@run"
-    } else {
-      "\\lx@sealed@class@run"
-    }),
-    T_BEGIN!(),
-  ];
-  call.extend(mouth::tokenize(TeXString::assembled(name.to_string())).unlist());
-  call.push(T_END!());
-  call.push(T_BEGIN!());
-  call.extend(opt.unlist_ref().iter().copied());
-  call.push(T_END!());
-  call.push(T_BEGIN!());
-  call.extend(arg.unlist_ref().iter().copied());
-  call.push(T_END!());
+  let run = T_CS!(if stores {
+    "\\lx@sealed@storing@run"
+  } else {
+    "\\lx@sealed@class@run"
+  });
+  let mut call = class_run_call(run, name, opt, arg);
   if stores {
     call.extend(kernel.unlist_ref().iter().copied());
   }
   Some(Tokens::new(call))
+}
+
+/// The call `run{<name>}{<opt>}{<arg>}` of a primitive that runs the class's own `\<name>`.
+fn class_run_call(run: Token, name: &str, opt: &Tokens, arg: &Tokens) -> Vec<Token> {
+  let name = mouth::tokenize(TeXString::assembled(name.to_string()));
+  let mut call = vec![run];
+  for argument in [&name, opt, arg] {
+    call.push(T_BEGIN!());
+    call.extend(argument.unlist_ref().iter().copied());
+    call.push(T_END!());
+  }
+  call
 }
 
 /// [`sealed_class_call`]'s run of a class command that stores what it is given (`class_command_stores`), before the
@@ -4331,6 +4324,20 @@ fn sealed_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digested
   Ok(out)
 }
 
+/// The call `cs[opt]{arg}`, without an empty `opt`.
+fn setter_call(cs: Token, opt: &Tokens, arg: &Tokens) -> Tokens {
+  let mut call = vec![cs];
+  if !opt.is_empty() {
+    call.push(T_OTHER!("["));
+    call.extend(opt.unlist_ref().iter().copied());
+    call.push(T_OTHER!("]"));
+  }
+  call.push(T_BEGIN!());
+  call.extend(arg.unlist_ref().iter().copied());
+  call.push(T_END!());
+  Tokens::new(call)
+}
+
 /// The class's own refused `\<name>` (`\lx@dropped@<name>[opt]{arg}`), digested where the call stands, its output
 /// kept; `None` without a class definition a call can be handed to ([`dropped_class_setter`]). While it runs, a call of
 /// the kernel's command (a saved `\let\origtitle\title`) reaches the kernel's and is recorded
@@ -4339,113 +4346,141 @@ fn run_dropped_class_command(name: &str, opt: &Tokens, arg: &Tokens) -> Result<O
   let Some((takes_opt, _)) = dropped_class_setter(name) else {
     return Ok(None);
   };
-  let mut call = vec![T_CS!(s!("\\lx@dropped@{name}"))];
-  if takes_opt && !opt.is_empty() {
-    call.push(T_OTHER!("["));
-    call.extend(opt.unlist_ref().iter().copied());
-    call.push(T_OTHER!("]"));
-  }
-  call.push(T_BEGIN!());
-  call.extend(arg.unlist_ref().iter().copied());
-  call.push(T_END!());
+  let opt = if takes_opt {
+    opt.clone()
+  } else {
+    Tokens::default()
+  };
+  let call = setter_call(T_CS!(s!("\\lx@dropped@{name}")), &opt, arg);
   AssignValue!("lx_sealed_class_call" => true, Some(Scope::Global));
   AssignValue!("lx_sealed_class_call_reached_kernel" => false, Some(Scope::Global));
-  let digested = digest(Tokens::new(call));
+  let digested = digest(call);
   AssignValue!("lx_sealed_class_call" => false, Some(Scope::Global));
   Ok(Some(digested?))
 }
 
-/// A `\title` called inside the document's `{titlepage}` (68t, title study rule R2): when a class, style or the
-/// document itself `\def`s a `\title` that typesets its argument where it stands instead of keeping it — cernart.cls:217
-/// `\def\title#1{\vskip1em\begin{center}\normalsize\bf#1\end{center}\vskip1.5em}`, asp2006.sty:157, pdproc.sty:61, a
-/// document's `\def\title#1{\begin{center}{\large #1}\end{center}}` (gr-qc9404034.tex:96) — the lock refuses the
-/// definition (state.rs, `\lx@dropped@title`) and the kernel keeps the title for the frontmatter. Outside a titlepage
-/// the frontmatter's title, placed first, is the one the PDF prints there. Inside one, pdflatex prints the title on the
-/// cover, and the HTML shows the cover in place of the document's `<ltx:title>`
-/// (LaTeXML-structure-xhtml.xsl:374-375, Perl's :358-359: a document title with an `ltx:titlepage` sibling is not
-/// displayed), so with only the kernel's call the HTML shows no title at all (0904.2708 cernart, gr-qc9404034; Perl the
-/// same). The call stands for what the document's machinery prints: the class's own `\title` runs at the call, its
-/// output kept on the cover ([`titlepage_class_run`]), and the kernel's still keeps the title (metadata). Whatever
-/// else the class's `\title` does: one that only stores prints nothing at its call and is undone, one that stores and
-/// prints (`\gdef\@title{#1}\centerline{#1}`) prints. Only `\title`: the XSLT hides no other field beside a titlepage, so a refused printing `\author` or `\address`
-/// (gr-qc9404034.tex:97-98) would print a second copy of the author the document's frontmatter shows. Not inside a
-/// `\maketitle` deposit's titlepage (`lx_depositing_frontmatter_fields`, no `ltx:titlepage`) and not while a class
-/// command runs. OXIDIZED_DESIGN #629.
-fn titlepage_class_call(name: &str, opt: &Tokens, arg: &Tokens, kernel: &Tokens) -> Option<Tokens> {
-  if name != "title"
-    || !lookup_bool("lx_titlepage_cover")
-    || !lookup_bool(&s!("\\{name}:redefined"))
-    || lookup_bool("lx_sealed_class_call")
-    || lookup_bool("lx_replaying_class_setter")
-  {
-    return None;
+/// On a cover, `\title` and `\author` go through `\lx@cover@<name>`, which decides at the call ([`cover_setter`]), so a
+/// definition made inside the cover is met too. The setter, the kernel's or a binding's, waits as
+/// `\lx@cover@kernel@<name>`; `\<name>` is a value (`SpecialCall::YieldsCalls`, OXIDIZED_DESIGN #500) handing its calls
+/// over, so one the document gives it (`\def\title{X}`, 2609.21998) stands or takes its place as anywhere. #629.
+fn route_cover_setters() -> Result<()> {
+  // (the meaning itself, no `\let`: a copy of a setter stands for it as it was, `setter_as_copied`)
+  let set = |to: &Token, from: &Token, scope| {
+    assign_meaning(
+      to,
+      lookup_meaning(from).unwrap_or(Stored::None),
+      Some(scope),
+    );
+  };
+  for name in ["title", "author"] {
+    let setter = T_CS!(s!("\\{name}"));
+    let handler = locked_binding_token(&setter);
+    let stands = matches!(lookup_meaning(&setter), Some(Stored::Expandable(d)) if d.yields_calls());
+    if !stands {
+      set(&handler, &setter, Scope::Global);
+      let mut value = with_origin(DefinitionOrigin::Pool, || {
+        Expandable::new(setter, None, Some(handler.into()), None)
+      })?;
+      value.special_call = SpecialCall::YieldsCalls;
+      assign_meaning(
+        &setter,
+        Stored::Expandable(Rc::new(value)),
+        Some(Scope::Local),
+      );
+    }
+    // (global: the kernel's part may run after the cover, `\def\author#1{#1\end{titlepage}}`; each cover sets it anew)
+    set(
+      &T_CS!(s!("\\lx@cover@kernel@{name}")),
+      &handler,
+      Scope::Global,
+    );
+    set(&handler, &T_CS!(s!("\\lx@cover@{name}")), Scope::Local);
   }
-  dropped_class_setter(name)?;
-  let mut call = vec![T_CS!("\\lx@titlepage@class@run"), T_BEGIN!()];
-  call.extend(mouth::tokenize(TeXString::assembled(name.to_string())).unlist());
-  call.push(T_END!());
-  call.push(T_BEGIN!());
-  call.extend(opt.unlist_ref().iter().copied());
-  call.push(T_END!());
-  call.push(T_BEGIN!());
-  call.extend(arg.unlist_ref().iter().copied());
-  call.push(T_END!());
-  call.push(T_CS!("\\lx@titlepage@kernel"));
-  call.push(T_BEGIN!());
-  call.extend(kernel.unlist_ref().iter().copied());
-  call.push(T_END!());
-  Some(Tokens::new(call))
+  Ok(())
 }
 
-/// What the kernel's copy of a `\title` argument owns, gobbled while the class's own `\title` prints it on the cover
-/// ([`titlepage_class_run`]): its notes, marks, labels and index entries — the argument is digested twice, and the
-/// second digestion's `\label` put the title's label on `<ltx:document>` (a `\ref` to it then rendered the title, where
-/// pdflatex prints nothing) and its `\thanks` a second `ltx:pubnote` (review probe p5). The same list the `\maketitle`
-/// deposits (`\let\thanks\@gobble`) and the setter replay (`replay_class_setter`) gobble, with `\index`.
-const COVER_PRINT_GOBBLED: [(&str, &str); 5] = [
-  ("\\thanks", "\\@gobble"),
-  ("\\footnote", "\\@gobble"),
-  ("\\footnotemark", "\\relax"),
-  ("\\label", "\\@gobble"),
+/// What a cover's call of `\<name>` runs ([`route_cover_setters`]): the definition the lock refused, where it can take
+/// the call ([`dropped_class_setter`]: cernart.cls:217, 0904.2708; gr-qc9404034; glas.sty, 1006.5322), else the setter.
+/// Not while a class command runs, nor for a field the document body sealed off (`sealed_class_call`, a supplement's).
+fn cover_setter(name: &str) -> Token {
+  let (tag, role) = if name == "title" {
+    ("ltx:title", "")
+  } else {
+    ("ltx:creator", "author")
+  };
+  let own = lookup_bool(&s!("\\{name}:redefined"))
+    && !lookup_bool("lx_sealed_class_call")
+    && !lookup_bool("lx_replaying_class_setter")
+    && !frontmatter_entry_sealed(tag, role)
+    && dropped_class_setter(name).is_some();
+  let part = if own { "class" } else { "kernel" };
+  T_CS!(s!("\\lx@cover@{part}@{name}"))
+}
+
+/// A cover's call of the class's own `\title` or `\author` ([`cover_setter`]): it runs at the call and prints there
+/// ([`titlepage_class_run`]), as in TeX; the kernel's keeps the field as metadata, which the HTML hides beside a cover
+/// (LaTeXML-structure-xhtml.xsl, the `ltx:title` template; Perl's :358-359).
+fn titlepage_class_call(name: &str, opt: Option<Tokens>, arg: Tokens) -> Result<Tokens> {
+  let opt = opt.unwrap_or_default();
+  let kernel = setter_call(T_CS!(s!("\\lx@cover@kernel@{name}")), &opt, &arg);
+  let mut call = class_run_call(T_CS!("\\lx@titlepage@class@run"), name, &opt, &arg);
+  call.extend(kernel.unlist());
+  Ok(Tokens::new(call))
+}
+
+/// What a print on a cover ([`cover_print`]) reads otherwise: the field's `\label` and `\index` entries are the
+/// metadata copy's (review probe p5: a second `\label` named `<ltx:document>`), a note's `\label` names the note, and a
+/// `\thanks` sets its note where TeX sets its mark.
+const COVER_PRINT_MEANINGS: [(&str, &str); 3] = [
+  ("\\thanks", "\\footnote"),
+  ("\\label", "\\lx@cover@label"),
   ("\\index", "\\@gobble"),
 ];
 
-/// [`titlepage_class_call`]'s run: the class's own `\title`, printed on the cover where the call stands, between the
-/// cover-title marks (`\lx@cover@title@begin`/`@end`, which `drop_cover_title_ink` reads when the cover stops being
-/// one), with the argument's side effects gobbled ([`COVER_PRINT_GOBBLED`]). A `\title` that typesets nothing (a
-/// frontmatter setter: dp_delphi.cls `\def\title#1{\xdef\@title{\@title \par #1}}`, hep-ex0404013) shows nothing at
-/// its call, so the run is undone, its assignments with it (`AssignmentJournalGuard::rollback`) and its diagnostics
-/// held and discarded: such a setter keeps its value only through the kernel's `\title`, as it does outside a
-/// titlepage. One that both stores and prints (`\def\title#1{\gdef\@title{#1}\centerline{#1}}`, review probe p2;
-/// cernphprep.cls:285's CERN header and title, `\gdef\Title{#1}`: 1205.3963, 2112.00610) keeps
-/// what it printed and stored, as in pdflatex; the kernel's part then sets the same `\@title`. A run that called the
-/// kernel's own `\title` (a saved `\let\oldtitle\title`) handed the title to the frontmatter: kept, and the kernel's
-/// part is not run again (`\lx@titlepage@kernel`). When no journal can open (one is already open), a `\title` that may
-/// store ([`class_command_stores`]) is not run, since it could not be undone.
+/// `run`, digested as a print on the cover ([`COVER_PRINT_MEANINGS`]), its notes live; a saved copy of the kernel's
+/// setter it calls (`\let\oldauthor\author`) adds nothing, the metadata being the kernel's part's. The meanings are
+/// masked where they are bound, as the print may leave a group open (`\def\title#1{\begin{center}#1}`) or close one.
+fn cover_print<T>(run: impl FnOnce() -> Result<T>) -> Result<T> {
+  let mut masks = Vec::new();
+  for (cs, to) in COVER_PRINT_MEANINGS {
+    masks.push((T_CS!(cs), lookup_meaning(&T_CS!(to))));
+  }
+  for cs in FRONTMATTER_ENTRY_POINTS {
+    masks.push((T_CS!(cs), inert_copy(&T_CS!(cs))?));
+  }
+  let masked: Vec<_> = masks
+    .into_iter()
+    .filter_map(|(cs, mask)| MaskedMeaning::over(&cs, mask?))
+    .collect();
+  let out = run();
+  masked.into_iter().for_each(MaskedMeaning::unmask);
+  out
+}
+
+/// A print on the cover between the cover marks, which `settle_cover_title_ink` reads at the end of the document.
+fn between_cover_marks(printed: Digested) -> Result<Vec<Digested>> {
+  let begin = digest(Tokens!(T_CS!("\\lx@cover@title@begin")))?;
+  let end = digest(Tokens!(T_CS!("\\lx@cover@title@end")))?;
+  Ok(vec![begin, printed, end])
+}
+
+/// [`titlepage_class_call`]'s run: the class's own `\<name>`, printed on the cover where the call stands, between the
+/// cover marks. One that typesets nothing (a frontmatter setter: dp_delphi.cls `\def\title#1{\xdef\@title{\@title \par
+/// #1}}`, hep-ex0404013) is undone, its assignments (`AssignmentJournalGuard::rollback`) and diagnostics with it, and
+/// keeps its value through the kernel's part, as outside a titlepage. One that stores and prints (review probe p2;
+/// cernphprep.cls:285: 1205.3963, 2112.00610) keeps both, as in pdflatex. When no journal can open (one is already
+/// open), a command that may store ([`class_command_stores`]) is not run, since it could not be undone.
 fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Digested>> {
   let journal = begin_assignment_journal();
   if journal.is_none() && class_command_stores(name) {
     return Ok(Vec::new());
   }
   let hold = util::logger::DiagnosticsHold::begin();
-  let gobbled: Vec<(Token, Option<Stored>)> = COVER_PRINT_GOBBLED
-    .iter()
-    .map(|(cs, _)| (T_CS!(*cs), lookup_meaning(&T_CS!(*cs))))
-    .collect();
-  for (cs, to) in COVER_PRINT_GOBBLED {
-    let_definition(&T_CS!(cs), &T_CS!(to), None);
-  }
   let start = TitleRunStart::take();
-  let run = run_dropped_class_command(name, &opt, &arg);
-  // (the gobbled meanings are restored before an `Err` of the unwinding propagates)
-  let ran_away = start.ran_away(run.is_err());
-  for (cs, meaning) in gobbled {
-    assign_meaning(&cs, meaning.unwrap_or(Stored::None), None);
-  }
-  let ran_away = ran_away?;
+  let run = cover_print(|| run_dropped_class_command(name, &opt, &arg));
+  let ran_away = start.ran_away(run.is_err())?;
   if ran_away {
     let undone = journal.is_some_and(|journal| journal.rollback());
-    AssignValue!("lx_sealed_class_call_reached_kernel" => false, Some(Scope::Global));
     hold.discard();
     Info!(
       "frontmatter",
@@ -4467,12 +4502,8 @@ fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Diges
       return other.map(|_| Vec::new());
     },
   };
-  let reached_kernel = lookup_bool("lx_sealed_class_call_reached_kernel");
-  if !typesets_content(&digested) && !reached_kernel {
-    let undone = journal.is_some_and(|journal| journal.rollback());
-    // the run reached no kernel `\title`, whatever an earlier call left in the flag the rollback restored
-    AssignValue!("lx_sealed_class_call_reached_kernel" => false, Some(Scope::Global));
-    if undone {
+  if !typesets_content(&digested) {
+    if journal.is_some_and(|journal| journal.rollback()) {
       hold.discard();
     } else {
       hold.commit();
@@ -4480,15 +4511,17 @@ fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Diges
     return Ok(Vec::new());
   }
   if let Some(journal) = journal {
+    note_printed_counts(&journal, name == "title");
     journal.keep();
   }
   hold.commit();
-  // The class's `\title` ran here and stays run: the kernel's part that follows does not replay it a second time
+  // The class's command ran here and stays run: the kernel's part that follows does not replay it a second time
   // (`replay_dropped_class_code`; a counter it steps would count twice, int26 review p10).
-  AssignValue!("lx_titlepage_class_ran" => true, Some(Scope::Global));
-  if !typesets_content(&digested) {
-    return Ok(Vec::new());
-  }
+  assign_value(
+    "lx_sealed_class_ran",
+    Stored::String(pin(name)),
+    Some(Scope::Global),
+  );
   Info!(
     "frontmatter",
     "titlepage",
@@ -4496,9 +4529,7 @@ fn titlepage_class_run(name: &str, opt: Tokens, arg: Tokens) -> Result<Vec<Diges
       "\\{name} inside {{titlepage}} runs the class's own \\{name} there, which prints it on the cover; the kernel keeps it as the document's metadata"
     )
   );
-  let begin = digest(Tokens!(T_CS!("\\lx@cover@title@begin")))?;
-  let end = digest(Tokens!(T_CS!("\\lx@cover@title@end")))?;
-  Ok(vec![begin, digested, end])
+  between_cover_marks(digested)
 }
 
 /// The default of the optional argument of the class's own `\<name>` (`\lx@dropped@<name>`): a `\newcommand`'s
@@ -5477,9 +5508,34 @@ fn same_meaning(a: Option<&Stored>, b: Option<&Stored>) -> bool {
   }
 }
 
-/// The kernel's frontmatter entry points a replayed class setter must not reach (`replay_class_setter`): made inert in
-/// the replay's group by `\lx@replay@inert`, each reading its arguments as before and adding nothing.
-const FRONTMATTER_ENTRY_POINTS: [&str; 15] = [
+/// Each of [`FRONTMATTER_ENTRY_POINTS`] a local no-op ([`inert_copy`]).
+fn inert_frontmatter() -> Result<()> {
+  for cs in FRONTMATTER_ENTRY_POINTS {
+    if let Some(inert) = inert_copy(&T_CS!(cs))? {
+      assign_meaning(&T_CS!(cs), inert, Some(Scope::Local));
+    }
+  }
+  Ok(())
+}
+
+/// A copy of the definition of `cs` that reads its arguments and does nothing; `None` where it has none.
+fn inert_copy(cs: &Token) -> Result<Option<Stored>> {
+  let Some(definition) = lookup_definition(cs)? else {
+    return Ok(None);
+  };
+  let empty = Some(ExpansionBody::Tokens(Tokens::default()));
+  let inert = Expandable::new(*cs, definition.get_parameters().cloned(), empty, None)?;
+  Ok(Some(Stored::Expandable(Rc::new(inert))))
+}
+
+/// The kernel's frontmatter entry points a replayed class setter (`replay_class_setter`, in the replay's group,
+/// `\lx@replay@inert`) and a class's print on a cover (`cover_print`) must not reach: the kernel's part has the field. The
+/// kernel's `\maketitle` with them, which a class's begin code or a printing `\author` may call (cmmse2008.cls:146
+/// `\newenvironment{abstract}{\maketitle\makeauthors…`, 0806.4576): it placed the title and authors in the discarded
+/// output and kept its cleanup. An empty macro, not `\relax`, which the AMS classes' `\ifx\maketitle\relax` reads as a
+/// `\maketitle` already run ("Abstract should precede \maketitle", cmfne.cls, 2210.02246).
+const FRONTMATTER_ENTRY_POINTS: [&str; 16] = [
+  "\\maketitle",
   "\\lx@add@frontmatter",
   "\\lx@add@frontmatter@container",
   "\\lx@add@frontmatter@now",

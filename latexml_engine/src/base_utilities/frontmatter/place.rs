@@ -555,6 +555,109 @@ impl Drop for FlushMeanings {
   }
 }
 
+/// What the prints on a cover counted since the last flush ([`note_printed_counts`]).
+const PRINTED_COUNTS: &str = "lx_cover_printed_counts";
+/// Is a flush digesting the copies of fields a cover printed (`Recount`)? Each of their notes steps the footnote
+/// counter then, as it did in the print (`title_note_steps`).
+pub const RECOUNTING_PRINTED: &str = "lx_recounting_printed_fields";
+
+/// The counts (number registers) the prints changed, in order: each with its value before and after a print.
+#[derive(Clone, Default)]
+struct PrintedCounts {
+  /// did a title print, and did another field (an author, an address)?
+  title: bool,
+  other: bool,
+  runs:  Vec<(SymStr, Stored, Stored)>,
+}
+
+/// Notes what the print on a cover that `journal` watched counted, a `title`'s or another field's.
+pub fn note_printed_counts(journal: &AssignmentJournalGuard, title: bool) {
+  let mut printed = match lookup_value(PRINTED_COUNTS) {
+    Some(Stored::Opaque(printed)) => printed.downcast_ref::<PrintedCounts>().cloned(),
+    _ => None,
+  }
+  .unwrap_or_default();
+  printed.title |= title;
+  printed.other |= !title;
+  for (register, before) in journal.assigned(TableName::Value) {
+    if let (Some(before @ Stored::Number(_)), Some(after)) = (before, count_now(register))
+      && before != after
+    {
+      printed.runs.push((register, before, after));
+    }
+  }
+  assign_value(
+    PRINTED_COUNTS,
+    Stored::Opaque(Rc::new(printed)),
+    Some(Scope::Global),
+  );
+}
+
+fn count_now(register: SymStr) -> Option<Stored> { with_value_sym(register, |v| v.cloned()) }
+
+fn set_counts(counts: Vec<(SymStr, Stored)>) {
+  for (register, count) in counts {
+    assign_value_sym(register, count, Some(Scope::InPlace));
+  }
+}
+
+/// A flush over the metadata copies of fields a cover printed, digested a second time: each copy counts as its print
+/// did, so its marks have the print's numbers, and the flush leaves the counts as they stood: TeX counts a field once.
+struct Recount {
+  printed:  PrintedCounts,
+  standing: Vec<(SymStr, Stored)>,
+}
+
+impl Recount {
+  fn begin() -> Option<Self> {
+    let Some(Stored::Opaque(printed)) = remove_value(PRINTED_COUNTS) else {
+      return None;
+    };
+    let printed = printed.downcast_ref::<PrintedCounts>()?.clone();
+    let mut standing: Vec<(SymStr, Stored)> = Vec::new();
+    for (register, before, _) in &printed.runs {
+      if !standing.iter().any(|(known, _)| known == register) {
+        standing.push((*register, count_now(*register)?));
+        set_counts(vec![(*register, before.clone())]);
+      }
+    }
+    (!standing.is_empty()).then_some(Recount { printed, standing })
+  }
+
+  /// Digests one queued entry; one of a field no print set counts nothing, as in TeX.
+  fn digest(&mut self, entry: RawFrontmatter) -> Result<()> {
+    let printed = match entry.0.as_str() {
+      "ltx:title" => self.printed.title,
+      _ => self.printed.other,
+    };
+    if printed {
+      self.enter_next_runs();
+      return digest_queued_entry(entry);
+    }
+    let registers = self.standing.iter().map(|(register, _)| *register);
+    let counts = registers
+      .filter_map(|register| Some((register, count_now(register)?)))
+      .collect();
+    digest_queued_entry(entry)?;
+    set_counts(counts);
+    Ok(())
+  }
+
+  /// Where the copies counted a print to its end, the next one counts from where its own print began.
+  fn enter_next_runs(&mut self) {
+    for (register, _) in &self.standing {
+      let runs = &mut self.printed.runs;
+      let mut own = (0..runs.len()).filter(|i| runs[*i].0 == *register);
+      if let (Some(done), Some(next)) = (own.next(), own.next())
+        && count_now(*register).as_ref() == Some(&runs[done].2)
+      {
+        set_counts(vec![(*register, runs[next].1.clone())]);
+        runs.remove(done);
+      }
+    }
+  }
+}
+
 /// Digest FrontMatter (if not already?)
 /// Perl: digestFrontMatter().
 pub fn digest_front_matter() -> Result<()> {
@@ -567,6 +670,7 @@ pub fn digest_front_matter() -> Result<()> {
   if outermost {
     check_cut_switches()?;
   }
+  let mut recount = if outermost { Recount::begin() } else { None };
   // (what the abstract's command form added before this flush is no longer in Perl's queue: [`COMMAND_FORM`])
   let flushes = lookup_int(FRONTMATTER_FLUSHES);
   assign_value(FRONTMATTER_FLUSHES, flushes + 1, Some(Scope::Global));
@@ -579,6 +683,9 @@ pub fn digest_front_matter() -> Result<()> {
   // every path out, an `Err` one too)
   let recorder = FlushMeanings::begin();
   bgroup();
+  if recount.is_some() {
+    assign_value(RECOUNTING_PRINTED, true, Some(Scope::Local));
+  }
   // (the title block is set across a two-column page, as `\twocolumn[\@maketitle]` sets it: `set_title_block_width`)
   crate::latex_constructs::set_title_block_width()?;
   // (the `\thefootnote` in force, which a title field's marks are told against: `enter_title_footnotes`)
@@ -724,7 +831,10 @@ pub fn digest_front_matter() -> Result<()> {
         Stored::String(pin(respell.as_deref().unwrap_or(""))),
         Some(Scope::Local),
       );
-      digest_queued_entry(entry)?;
+      match recount.as_mut() {
+        Some(recount) => recount.digest(entry)?,
+        None => digest_queued_entry(entry)?,
+      }
     }
     assign_value(ENTRY_RESPELL, Stored::String(pin("")), Some(Scope::Local));
   }
@@ -854,6 +964,9 @@ pub fn digest_front_matter() -> Result<()> {
     Some(Scope::Global),
   );
   egroup()?;
+  if let Some(recount) = recount {
+    set_counts(recount.standing);
+  }
   Ok(())
 }
 

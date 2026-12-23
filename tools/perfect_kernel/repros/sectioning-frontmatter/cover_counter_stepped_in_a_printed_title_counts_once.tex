@@ -1,0 +1,20 @@
+% A counter of the document's own stepped in a printed `\title`: the metadata copy leaves it as the print did.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Big Title 1", "Foo is 1.", "Body1"
+% status:  RED (MAIN1515: "Foo is 2.", the title's text the copy's; COVERCREATOR r1: "Foo is 2.") -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `Big Title 1`
+% row: has `Foo is 1.`
+% row: has `Body<note mark="1" role="footnote"`
+\documentclass{article}
+\newcounter{foo}
+\def\title#1{\begin{center}\textbf{#1}\end{center}}
+\begin{document}
+\begin{titlepage}
+\title{Big Title \stepcounter{foo}\arabic{foo}}
+\end{titlepage}
+\section{One}
+Foo is \arabic{foo}. Body\footnote{First}.
+\end{document}

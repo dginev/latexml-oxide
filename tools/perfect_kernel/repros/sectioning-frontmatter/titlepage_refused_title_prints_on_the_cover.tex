@@ -6,8 +6,8 @@
 % engines: rust 67int13 = 0 errors, the title nowhere on the cover and the document `ltx:title` hidden by the XSLT
 %          beside the `ltx:titlepage` (no visible title); Perl 0.8.8 the same
 % expect:  0 errors, 0 warnings; the titlepage carries the class's centered title ink once; the document `ltx:title`
-%          stays (metadata); the author once, as the frontmatter's `ltx:creator` (the refused `\author` is not run)
-% status:  RED (67int13) -> GREEN (68t)
+%          stays (metadata); the author in small caps on the cover, and the frontmatter's `ltx:creator` (metadata)
+% status:  RED (67int13) -> GREEN (68t); the author RED (MAIN1513) -> GREEN (COVERCREATOR)
 \documentclass{article}
 \def\title#1{\begin{center}{\large #1}\end{center}}
 \def\author#1{\begin{center}{\sc #1}\end{center}}

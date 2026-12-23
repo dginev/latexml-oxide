@@ -1,0 +1,26 @@
+% `\def\title{X}` makes `\title` a value (OD #500: the binding only owns its braced calls), which a cover reads as TeX
+% does, before a `}`, a `\\` or a blank line, and the text after the cover too.
+% witness: 2609.21998 (main.tex:59 `{\Large \textbf{\title} \par}`)
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able / Prompt photons / Paris", "By Ann Able."
+% status:  GREEN (MAIN1513) -> RED (COVERCREATOR r0: 4 Errors, `Argument of \title has an extra }`) -> GREEN (r1)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `Prompt photons`
+% row: count 2 `Ann Able`
+% row: lacks `<title/>`
+% row: lacks `<creator`
+\documentclass{article}
+\def\title{Prompt photons}
+\def\author{Ann Able}
+\begin{document}
+\begin{titlepage}
+\begin{center}{\Large \title}
+
+\textbf{\author}
+
+\title\\ Paris\end{center}
+\end{titlepage}
+\section{Intro}
+By \textbf{\author}.
+\end{document}

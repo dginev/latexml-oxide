@@ -1,0 +1,25 @@
+% A document's printing `\author` over a binding's own (REVTeX's), calling a saved copy of it: the cover prints it, one creator.
+% witness: gr-qc9404034 (REVTeX 3; its own `\def\author`)
+% oracle:  pdflatex 0 `!`: the title and "Ann Able" on the cover
+% engines: MAIN1513 no name on the cover
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `Ann Able`
+% row: count 1 `<creator`
+\documentclass[prd]{revtex4-1}
+\def\title#1{\begin{center}\Large\bf #1\end{center}}
+\let\savedauthor\author
+\def\author#1{\savedauthor{#1}\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\title{Prompt photons}
+\author{Ann Able}
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

@@ -1,6 +1,7 @@
 //! Cover-title and field ink: the marked ink of `\title`/`\author` lifted into the front matter.
 
 use super::*;
+use crate::latex_constructs::FOOTNOTE_VALUE;
 
 /// A `{titlepage}` built AFTER body content began cannot be the schema's leading
 /// `ltx:titlepage` (`document_model` admits it only in the front group): a leaked
@@ -64,7 +65,7 @@ pub fn demote_stranded_titlepage(document: &mut Document) -> Result<()> {
   }
   // A demoted cover no longer stands in for the document's `<ltx:title>`, which the HTML then displays: the class's
   // own printing `\title` run on it would be a second copy (OXIDIZED_DESIGN #629).
-  drop_cover_title_ink(document, &titlepage);
+  drop_cover_title_ink(document, &titlepage)?;
   if all_held {
     normalize_titlepage_layout_children(document, &titlepage)?;
     let mut para = document.rename_node(titlepage, "ltx:para", true)?;
@@ -133,9 +134,9 @@ fn para_holds_demoted(child: &Node) -> bool {
   }
 }
 
-/// The marks around the class's own printing `\title` run on a cover (sect05.rs `\lx@cover@title@begin`/`@end`,
-/// `titlepage_class_run`): empty internal elements, admitted anywhere by the model (`_Capture_`-suffixed), never in the
-/// output (removed here; a stray one the core finalize drops).
+/// The marks around a print on a cover, a class's own `\title`, `\author` or address (sect05.rs `between_cover_marks`):
+/// empty internal elements, admitted anywhere by the model (`_Capture_`-suffixed), never in the output (removed here; a
+/// stray one the core finalize drops).
 pub const COVER_TITLE_BEGIN: &str = "ltx:_CoverTitleBegin_Capture_";
 /// See [`COVER_TITLE_BEGIN`].
 pub const COVER_TITLE_END: &str = "ltx:_CoverTitleEnd_Capture_";
@@ -147,11 +148,11 @@ pub const COVER_TITLE_END: &str = "ltx:_CoverTitleEnd_Capture_";
 /// (LaTeXML-structure-xhtml.xsl:374-375 hides it only beside an `ltx:titlepage`): `\unwind@titlepage` (a `\maketitle`
 /// inside the cover), [`demote_stranded_titlepage`], and [`settle_cover_title_ink`]. An unmatched mark is removed
 /// alone. OXIDIZED_DESIGN #629.
-pub fn drop_cover_title_ink(document: &mut Document, scope: &Node) {
+pub fn drop_cover_title_ink(document: &mut Document, scope: &Node) -> Result<()> {
   let begin_q = pin(COVER_TITLE_BEGIN);
   let marks = cover_title_marks(document, scope);
   if marks.is_empty() {
-    return;
+    return Ok(());
   }
   let mut doomed: Vec<Node> = Vec::new();
   let mut chains: Vec<Vec<Node>> = Vec::new();
@@ -171,7 +172,52 @@ pub fn drop_cover_title_ink(document: &mut Document, scope: &Node) {
     }
   }
   doomed.extend(open);
+  let kept = give_back_note_texts(document, &doomed)?;
+  doomed.retain(|node| node.get_parent().is_some() && !kept.contains(node));
   remove_marked_ink(document, doomed, chains, |_| true);
+  Ok(())
+}
+
+/// The notes of a print that goes: the text of each goes to the metadata copy's `\footnotemark`s of its number, the
+/// copies counting as the prints did (`Recount`). A text the title block has neither so nor as a contact stays where the
+/// print stood, as its `\footnotetext`: returned.
+fn give_back_note_texts(document: &mut Document, print: &[Node]) -> Result<Vec<Node>> {
+  const TITLE_BLOCK: &str =
+    "/ltx:document/*[self::ltx:title or self::ltx:creator or self::ltx:pubnote]";
+  let mut kept = Vec::new();
+  for node in print {
+    for mut note in document.findnodes("descendant-or-self::ltx:note[@role='footnote']", Some(node))
+    {
+      for tags in document.findnodes("ltx:tags", Some(&note)) {
+        document.remove_node(tags);
+      }
+      note.set_attribute("role", "footnotetext")?;
+      let value = note.get_attribute(FOOTNOTE_VALUE).unwrap_or_default();
+      let mark = document.findnode(
+        &s!("{TITLE_BLOCK}//ltx:note[@role='footnotemark'][@{FOOTNOTE_VALUE}='{value}']"),
+        None,
+      );
+      if let Some(mark) = mark {
+        note.set_attribute("mark", &mark.get_attribute("mark").unwrap_or_default())?;
+        note.remove_attribute("_fncounted")?; // (its number is now given, `same_count`)
+        relocate_footnote(document, &mut note)?;
+      }
+      let text = note.get_content();
+      if note.get_parent().is_some()
+        && !document
+          .findnodes(TITLE_BLOCK, None)
+          .iter()
+          .any(|field| field.get_content().contains(text.trim()))
+      {
+        if note != *node {
+          note.unlink_node();
+          node.clone().add_prev_sibling(&mut note)?;
+        }
+        kept.push(note);
+      }
+    }
+  }
+  Ok(kept)
 }
 
 /// Remove the `doomed` nodes (marks and the ink between them), then the marks' ancestors (`chains`) the removal leaves
@@ -301,27 +347,47 @@ fn marked_range(scope: &Node, begin: &Node, end: &Node) -> Vec<Node> {
 }
 
 /// At `\end{document}`, the cover-title marks still in the tree (OXIDIZED_DESIGN #629), by the XSLT's own test
-/// (LaTeXML-structure-xhtml.xsl:374-375): while the document has a top-level `ltx:titlepage`, its `<ltx:title>` is not
-/// displayed and the class's print is the title the page shows — kept, its marks removed, wherever the cover's
-/// typesetting put it (a `\vbox` print the absorber set beside an emptied cover: hep-th0010274); without one (a
-/// titlepage nested in a section or a box, every cover unwound or demoted) the title is displayed and the print goes
-/// ([`drop_cover_title_ink`]).
-pub fn settle_cover_title_ink(document: &mut Document) {
+/// (LaTeXML-structure-xhtml.xsl, the `ltx:title` template): while the document has an `ltx:title` and a top-level
+/// `ltx:titlepage`, title and creators are not displayed and the class's print is what the page shows — kept, its marks
+/// removed, wherever the cover's typesetting put it (a `\vbox` print the absorber set beside an emptied cover:
+/// hep-th0010274); without one (a titlepage nested in a section or a box, every cover unwound or demoted) or without a
+/// title (hep-ph0008103) they are displayed and the print goes ([`drop_cover_title_ink`]).
+pub fn settle_cover_title_ink(document: &mut Document) -> Result<()> {
   // (no cover-title mark made: none to settle, either way below)
   if !(document.made_mark(COVER_TITLE_BEGIN) || document.made_mark(COVER_TITLE_END)) {
-    return;
+    return Ok(());
   }
   let Some(root) = document.get_document().get_root_element() else {
-    return;
+    return Ok(());
   };
   // (a titlepage continuing the title block or set before it stands for no title: OXIDIZED_DESIGN_DIVERGENCES #903, QA91)
-  if title_standing_titlepage(document).is_some() {
+  let titled = document.findnode("/ltx:document/ltx:title", None).is_some();
+  if titled && title_standing_titlepage(document).is_some() {
     for mark in cover_title_marks(document, &root) {
       document.remove_node(mark);
     }
+    // (the cover prints the note: the metadata copy's would be a second one, 1204.5221)
+    let words = |document: &mut Document, note: &Node| {
+      let mut text = String::new();
+      text_outside(
+        note,
+        &document.findnodes(".//ltx:tags", Some(note)),
+        &mut text,
+      );
+      text.split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    let notes = document.findnodes("/ltx:document/ltx:titlepage//ltx:note", None);
+    let printed: Vec<_> = notes.iter().map(|note| words(document, note)).collect();
+    for pubnote in document.findnodes("/ltx:document/ltx:pubnote", None) {
+      let text = words(document, &pubnote);
+      if !text.is_empty() && printed.contains(&text) {
+        document.remove_node(pubnote);
+      }
+    }
   } else {
-    drop_cover_title_ink(document, &root);
+    drop_cover_title_ink(document, &root)?;
   }
+  Ok(())
 }
 
 /// The field runs' marks (core `Document::absorb`, [`document::FIELD_MARK_TARGET`]): processing instructions

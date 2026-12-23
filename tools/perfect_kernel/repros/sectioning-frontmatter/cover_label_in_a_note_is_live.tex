@@ -1,0 +1,23 @@
+% A `\label` in an `\author`'s footnote on a cover names the live note (`\lx@cover@label`); one in the field outside a note is
+% the metadata copy's.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able1", "See note 1.", "Body2 text, note 1."
+% status:  RED (MAIN1513, COVERCREATOR r0: "LABEL:fa" on the page) -> GREEN (r1)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `<note labels="LABEL:fa" mark="1" role="footnote"`
+% row: count 1 `labels=`
+% row: has `Body<note mark="2" role="footnote"`
+\documentclass{article}
+\def\title#1{\begin{center}\Large #1\end{center}}
+\def\author#1{\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\title{Prompt photons\label{ti}}
+\author{Ann Able\footnote{ann@x.org\label{fa}}}
+See note \ref{fa}.
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text, note \ref{fa}.
+\end{document}

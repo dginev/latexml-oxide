@@ -1,0 +1,19 @@
+% The same, both setters printing: each author on the cover and a creator.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Big Title / Ann Able / Bob Bell"
+% status:  RED (MAIN1515: no author on the cover; COVERCREATOR r1: one creator) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<personname>Ann Able</personname>`
+% row: count 1 `<personname>Bob Bell</personname>`
+% row: count 2 `Bob Bell`
+\documentclass{article}
+\def\title#1{\begin{center}{\Large\bfseries #1}\par}
+\def\author#1{\textsc{#1}\par}
+\begin{document}
+\begin{titlepage}\title{Big Title}\author{Ann Able}\end{center}
+\author{Bob Bell}
+\end{titlepage}
+\section{One}Body\footnote{First}.
+\end{document}

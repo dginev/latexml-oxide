@@ -1,0 +1,25 @@
+% `\footnotemark[n]` in a printing `\author`, `\footnotetext[n]` after it, no `\title`: the print is dropped at the end
+% (`settle_cover_title_ink`), and the text that joined its mark goes to the creator's (`give_back_note_texts`).
+% witness: none known; the same with `\maketitle` in the cover (`\unwind@titlepage`)
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able1 and Bob Baker2", feet "1 ann@x.org", "2 bob@x.org", "Body1 text."
+% status:  GREEN (MAIN1513) -> RED (COVERCREATOR r0) -> GREEN (r1)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: lacks `role="footnotemark"`
+% row: count 1 `ann@x.org`
+% row: count 1 `bob@x.org`
+% row: has `Body<note mark="1" role="footnote"`
+\documentclass{article}
+\def\title#1{\begin{center}\Large\bf #1\end{center}}
+\def\author#1{\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\begin{center}Prompt photons\end{center}
+\author{Ann Able\footnotemark[1] and Bob Baker\footnotemark[2]}
+\footnotetext[1]{ann@x.org}
+\footnotetext[2]{bob@x.org}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

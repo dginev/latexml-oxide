@@ -15514,8 +15514,8 @@ Text.
 
 The same for a `\title` that both stores and prints (`\def\title#1{\gdef\@title{#1}\centerline{#1}}`): Perl never runs a
 refused definition, so nothing prints. Rust (68t): the class's own `\title` runs at the call inside the titlepage (a
-run that prints nothing is undone), the kernel keeps the structured title (OXIDIZED_DESIGN_DIVERGENCES #629).
-Witnesses 0904.2708 (cernart.cls:217), gr-qc9404034.
+run that prints nothing is undone), the kernel keeps the structured title (OXIDIZED_DESIGN_DIVERGENCES #629). A
+printing `\author` is lost the same way, with its notes. Witnesses 0904.2708 (cernart.cls:217), gr-qc9404034, 1006.5322.
 
 ## 835. Under raw class loading, a `\keywords` a class defines only inside its abstract is undefined
 

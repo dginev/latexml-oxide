@@ -305,6 +305,11 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
       let name_tokens = Tokens::new(Explode!(&name));
       out_tokens.extend(Invocation!(T_CS!("\\lx@float@end@unrun"), vec![name_tokens]).unlist());
     } else {
+      // (…and its end code before the cover ends: paper2e.sty:41-50 sets the footnotes back, 1204.5221)
+      let own_end = T_CS!("\\endtitlepage");
+      if name == "titlepage" && changed_from_declaration(&own_end, &Tokens::default(), &[&t]) {
+        out_tokens.push(own_end);
+      }
       out_tokens.push(t);
     }
     out_tokens.extend(use_hook("after"));
@@ -765,7 +770,10 @@ pub(crate) fn load() -> Result<()> {
     // the declaration's own, running them is running the constructors, which `\begin{X}` keeps
     // ([`theorem_runs_its_macros`]). KNOWN_PERL_ERRORS #1187; guards
     // `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`, class-bindings `*theorem*_patched*`.
-    if name != "document" && is_defined(&begin_name) && theorem_runs_its_macros(&name, &T_CS!(begin_name.clone())) {
+    if name != "document"
+      && is_defined(&begin_name)
+      && theorem_runs_its_macros(&name, &T_CS!(begin_name.clone()))
+    {
       let mut tks = begin_environment_by_macro(&name, env.clone())?;
       let start = tks.pop();
       tks.extend(Invocation!(T_CS!("\\lx@env@indirected"), vec![env]).unlist());
@@ -785,7 +793,13 @@ pub(crate) fn load() -> Result<()> {
         tks.extend(hooks_initialize_all_tokens());
         tks.extend(use_hook("begin"));
       }
-      tks.push(T_CS!(begin_name));
+      let begin_name = T_CS!(begin_name);
+      tks.push(begin_name);
+      // A `{titlepage}` of the class's or the document's own runs its code on the cover, with its arguments, as LaTeX's
+      // `\begin` does: headers (l3_title.sty:35, hep-ex9909044; glas.sty:44, 1006.5322) and counters. OD #629.
+      if name == "titlepage" && changed_from_declaration(&T_CS!("\\titlepage"), &Tokens::default(), &[&begin_name]) {
+        tks.push(T_CS!("\\titlepage"));
+      }
       if name == "document" {
         // Inside the constructor's own group: this document opened none. `\document` is read now, before the
         // constructor's walk lets it to `\@notprerr` (a nested document meets that, which is no wrapper either).
@@ -1072,13 +1086,18 @@ fn is_user_document_macro(cs: &Token, alias: &Token) -> bool {
 /// Does `\begin{X}` run the theorem's `\X` and `\endX` (KNOWN_PERL_ERRORS #1187)? When either is neither the
 /// declaration's own (`\X` → `\lx@thm{X}`, `\endX` → `\lx@env@bare@end@X`, mod.rs `define_new_theorem`), nor a `\let`
 /// copy of it, nor a constructor of the environment (`\csletcs`); nor a body naming the macro itself, a loop. A capture
-/// with more (`\toks0\expandafter{\X …}`) is the document's, which runs as TeX runs it.
+/// with more (`\toks0\expandafter{\X …}`) is the document's, which runs as TeX runs it. So does a `\titlepage` that opens
+/// the kernel's by a copy (`\let\oldtp\titlepage`), which the constructor would open twice (OD #629).
 fn theorem_runs_its_macros(name: &str, begin: &Token) -> bool {
   let start_constructor = theorem_start_constructor(name);
-  if !is_defined_token(&start_constructor) {
-    return false;
-  }
   let start = T_CS!(s!("\\{name}"));
+  if !is_defined_token(&start_constructor) {
+    let kernel = T_CS!("\\lx@kernel@titlepage");
+    return name == "titlepage"
+      && matches!(lookup_definition(&start), Ok(Some(own))
+        if matches!(own.get_expansion(), Some(ExpansionBody::Tokens(body))
+          if body.unlist_ref().iter().any(|token| x_equals(token, &kernel))));
+  }
   changed_from_declaration(&start, &theorem_start_body(name), &[
     begin,
     &start_constructor,

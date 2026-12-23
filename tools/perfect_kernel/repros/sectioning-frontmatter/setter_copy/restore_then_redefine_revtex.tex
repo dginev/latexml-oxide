@@ -1,6 +1,6 @@
-% A class binding's title setter (`\lx@titlepage@class@call`, revtex4_support_sty.rs; ams, iopart and mn2e share the
+% A class binding's title setter (`\lx@replay@class@setter`, revtex4_support_sty.rs; ams, iopart and mn2e share the
 % shape) restored from its frozen copy, then redefined again: the second redefinition is refused afresh and replays.
-% witness: synthetic (review SETCOPY B1, the `\lx@titlepage@class@call` sibling; amsart's `\title[]{}` copy loops in
+% witness: synthetic (review SETCOPY B1, the `\lx@replay@class@setter` sibling; amsart's `\title[]{}` copy loops in
 % TeX itself, `\@protected@testopt` re-reading `\title`, so revtex4-2 stands for the family)
 % oracle:  pdflatex 0 errors: "My Title / Ann Able / Second: My Title."
 % engines: rust (main 8b298f9c0d6) = "Second: My Title."; SETCOPY round 0 = "Second: .", 0 E 0 W

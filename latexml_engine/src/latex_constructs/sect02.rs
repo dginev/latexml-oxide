@@ -682,7 +682,7 @@ pub(crate) fn load() -> Result<()> {
       // `\title` print then goes, below).
       settle_covers_beside_the_title(document)?;
       // A class's `\title` print on a cover stays only beside a top-level `ltx:titlepage` (OXIDIZED_DESIGN #629).
-      settle_cover_title_ink(document);
+      settle_cover_title_ink(document)?;
       // A field print no placement settled keeps its ink (`\lx@field@mark`, OXIDIZED_DESIGN #715).
       settle_field_marks(document);
       // When groups or environments were abandoned (before_digest below),

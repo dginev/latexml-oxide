@@ -1,0 +1,33 @@
+% A class's printing `\author` runs once a call, in place, its note live: the counters are TeX's in the body (OD #629).
+% `count 2`: the cover and the creator's metadata, hidden beside the cover.
+% witness: gr-qc9404034, 1204.5221; seven L3 papers (l3_title.sty:60-68, `tabular` and `\@thanks`: hep-ex9909044)
+% oracle:  pdflatex 0 `!`: "Author 1: Ann Able1", "Author 2: Bob Baker2", feet "1 E-mail: ann@x.org", "2 Grant A.", "Authors: 2.", "Body3 text."
+% engines: MAIN1513 no name on the cover, the body note 1
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `Author 1: Ann Able<note mark="1" role="footnote"`
+% row: has `Author 2: Bob Baker<note mark="2" role="footnote"`
+% row: count 2 `Bob Baker`
+% row: count 2 `Grant A.`
+% row: has `Authors: 2.`
+% row: has `Body<note mark="3" role="footnote"`
+\documentclass{article}
+\makeatletter
+\newcounter{auth}
+\def\title#1{\begin{center}\Large\bf #1\end{center}}
+\def\author#1{\stepcounter{auth}\begin{center}\begin{tabular}[t]{c}Author \arabic{auth}: #1\end{tabular}\par\end{center}\@thanks\gdef\@thanks{}}
+\makeatother
+\begin{document}
+\begin{titlepage}
+\title{Prompt photons}
+\author{Ann Able\footnote{E-mail: ann@x.org}}
+\author{Bob Baker\thanks{Grant A.}}
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Authors: \arabic{auth}. Body\footnote{Body note.} text.
+\end{document}

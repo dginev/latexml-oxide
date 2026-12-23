@@ -1,0 +1,32 @@
+% The same package, no `\title` call: with no `ltx:title` the page prints the creators after the cover, so the in-place print goes
+% (`settle_cover_title_ink`); its note has stepped the counter, as in TeX.
+% witness: hep-ph0008103 (paper2e.sty)
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able / Institute One, Paris1", "Body2 text."
+% engines: MAIN1513 each once, after the cover, the body note 1
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `Ann Able`
+% row: count 1 `Institute One, Paris`
+% row: count 1 `Permanent address: Rome`
+% row: has `Body<note mark="2" role="footnote"`
+\begin{filecontents*}[overwrite]{covauth.sty}
+\renewcommand{\title}[1]{\begin{center}\Large\bf #1\end{center}}
+\renewcommand{\author}[1]{\begin{center}#1\end{center}}
+\newcommand{\address}[1]{\vspace{-1em}\begin{center}\it #1\\ \end{center}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{covauth}
+\begin{document}
+\begin{titlepage}
+\begin{center}Prompt photons\end{center}
+\author{Ann Able}
+\address{Institute One, Paris\footnote{Permanent address: Rome}}
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

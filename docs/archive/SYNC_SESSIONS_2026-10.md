@@ -2267,7 +2267,7 @@ space where it is digested (1601.02132), and arxbj's IMS markup through a bindin
   byte-identical HTML. OXIDIZED_DESIGN_DIVERGENCES #629 (#146 note), KNOWN_PERL_ERRORS #828. Repro
   sectioning-frontmatter/titlepage_refused_title_prints_on_the_cover RED (67int13) → GREEN; round 2 repros
   sectioning-frontmatter/{titlepage_unwound_cover_drops_the_class_title_print,
-  titlepage_demoted_cover_drops_the_class_title_text, titlepage_class_title_print_gobbles_label_and_thanks,
+  titlepage_demoted_cover_drops_the_class_title_text, titlepage_class_title_print_gobbles_its_label,
   titlepage_storing_class_title_prints_on_the_cover} RED (68t r1) → GREEN; guards `perfect_kernel_batch68t` (10, five
   with an HTML one-visible-title assertion). Round 2 A/B (105 review papers + 4 witnesses, 67int15 vs 68t r2): 51
   identical, 58 changed, all words gained, 0 rc/E/F/W deltas; visible titles 0 → 1 in 53 (hep-th0010274's print beside

@@ -7043,6 +7043,40 @@ pub fn assign_meaning<T: Into<Stored>>(token: &Token, meaning: T, scope: Option<
   state_mut!().assign_internal(TableName::Meaning, csname_sym, meaning, scope);
 }
 
+/// A control sequence's binding under another meaning ([`MaskedMeaning::over`]).
+pub struct MaskedMeaning {
+  key:  SymStr,
+  /// the binding's place, counted from the outermost
+  at:   usize,
+  own:  Stored,
+  mask: Stored,
+}
+
+impl MaskedMeaning {
+  /// Gives the binding of `token` in force, whichever group made it, the meaning `mask` until [`MaskedMeaning::unmask`]
+  /// (Rust-only): code run between the two may leave a group open or close one. `None`: unbound, nothing masked.
+  pub fn over(token: &Token, mask: Stored) -> Option<Self> {
+    let key = meaning_key(token);
+    let mut state = state_mut!();
+    let at = state.meaning.get(&key)?.len().checked_sub(1)?;
+    state.journal_touch(TableName::Meaning, key);
+    let own = std::mem::replace(state.meaning.get_mut(&key)?.front_mut()?, mask.clone());
+    Some(MaskedMeaning { key, at, own, mask })
+  }
+
+  /// Gives the binding its own meaning back; one whose group has ended, or that was assigned since, stays as it is.
+  pub fn unmask(self) {
+    let mut state = state_mut!();
+    state.journal_touch(TableName::Meaning, self.key);
+    if let Some(bindings) = state.meaning.get_mut(&self.key)
+      && let Some(place) = bindings.len().checked_sub(self.at + 1)
+      && bindings[place] == self.mask
+    {
+      bindings[place] = self.own;
+    }
+  }
+}
+
 /// Re-point every `\let` copy of `cs`'s current definition — any other meaning bound to that very
 /// definition (the same `Rc`: taken while it was in force, and not redefined since) — to `new`.
 /// Each binding is replaced in place, so a copy keeps its scope: a local copy stays local, and one
@@ -8721,12 +8755,7 @@ fn setter_as_copied(meaning: Stored) -> Stored {
   let tokens = body.unlist_ref();
   // (the setters' bodies open with their call wrapper or the replay itself; one name test for every other macro)
   let opens_setter = tokens.first().is_some_and(|t| {
-    t.with_str(|s| {
-      matches!(
-        s,
-        "\\lx@sealed@class@call" | "\\lx@titlepage@class@call" | "\\lx@replay@class@setter"
-      )
-    })
+    t.with_str(|s| matches!(s, "\\lx@sealed@class@call" | "\\lx@replay@class@setter"))
   });
   let Some((name, close)) = setter_call_name(tokens).filter(|_| opens_setter) else {
     return meaning;
