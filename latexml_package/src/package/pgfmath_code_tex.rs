@@ -13,6 +13,9 @@ use latexml_core::common::{
 
 use crate::prelude::*;
 
+mod pgf_macros;
+pub(crate) use pgf_macros::needs_pgfs_parser;
+
 const PI: f64 = std::f64::consts::PI;
 const E_CONST: f64 = std::f64::consts::E;
 const LOG2: f64 = std::f64::consts::LN_2;
@@ -1512,98 +1515,25 @@ const PGF_UNITS: &[&str] = &[
   "ex", "em", "pt", "pc", "in", "bp", "cm", "mm", "dd", "cc", "sp",
 ];
 
-/// Check if name is a known built-in function (Perl L720)
-fn is_builtin_function(name: &str) -> bool {
-  matches!(
-    name,
-    "abs"
-      | "acos"
-      | "array"
-      | "dim"
-      | "asin"
-      | "atan2"
-      | "atan"
-      | "angle"
-      | "bin"
-      | "ceil"
-      | "cos"
-      | "cosec"
-      | "cosh"
-      | "cot"
-      | "deg"
-      | "exp"
-      | "factorial"
-      | "floor"
-      | "frac"
-      | "gcd"
-      | "hex"
-      | "Hex"
-      | "int"
-      | "ifthenelse"
-      | "iseven"
-      | "isodd"
-      | "isprime"
-      | "ln"
-      | "log10"
-      | "log2"
-      | "max"
-      | "min"
-      | "mod"
-      | "Mod"
-      | "neg"
-      | "not"
-      | "oct"
-      | "pow"
-      | "rad"
-      | "random"
-      | "real"
-      | "round"
-      | "scalar"
-      | "sec"
-      | "sign"
-      | "sin"
-      | "sinh"
-      | "sqrt"
-      | "subtract"
-      | "tan"
-      | "tanh"
-      | "add"
-      | "and"
-      | "divide"
-      | "div"
-      | "equal"
-      | "greater"
-      | "less"
-      | "multiply"
-      | "notequal"
-      | "notgreater"
-      | "notless"
-      | "or"
-      | "veclen"
-  )
+macro_rules! name_list {
+  ($(#[$doc:meta])* $test:ident, $all:ident: $($name:literal)*) => {
+    const $all: &[&str] = &[$($name),*];
+    $(#[$doc])*
+    fn $test(name: &str) -> bool { matches!(name, $($name)|*) }
+  };
 }
 
-/// Check if name is a known constant (zero-arity function) (Perl L717)
-fn is_builtin_constant(name: &str) -> bool {
-  matches!(
-    name,
-    "e" | "pi" | "false" | "rand" | "rnd" | "true" | "axis_height" | "rule_thickness"
-  )
+name_list! {
+  /// A function the native parser computes (Perl L720). `random` and the base conversions run pgf's macros: their
+  /// numbers and digits are pgf's (`pgfmathfunctions.random.code.tex`, `pgfmathfunctions.base.code.tex`).
+  is_builtin_function, NATIVE_FUNCTIONS:
+  "abs" "acos" "array" "dim" "asin" "atan2" "atan" "angle" "ceil" "cos" "cosec" "cosh" "cot" "deg" "exp" "factorial" "floor" "frac" "gcd" "int" "ifthenelse" "iseven" "isodd" "isprime" "ln" "log10" "log2" "max" "min" "mod" "Mod" "neg" "not" "pow" "rad" "real" "round" "scalar" "sec" "sign" "sin" "sinh" "sqrt" "subtract" "tan" "tanh" "add" "and" "divide" "div" "equal" "greater" "less" "multiply" "notequal" "notgreater" "notless" "or" "veclen"
 }
 
-/// Apply a built-in pgf math function (Perl L556-647)
-/// pgf's `min`/`max` list fold (pgfmathfunctions.misc.code.tex:292-336): every
-/// argument against the sentinel; a lone comma-less argument is scanned one
-/// token at a time by `\pgfmathmin@@#1{}` — its decimal digits.
-fn pgfmath_fold_list(args: &[f64], sentinel: f64, pick: fn(f64, f64) -> f64) -> f64 {
-  if args.len() == 1 {
-    let text = format!("{}", args[0].trunc().abs() as i64);
-    return text
-      .bytes()
-      .map(|b| f64::from(b - b'0'))
-      .fold(sentinel, pick);
-  }
-  args.iter().copied().fold(sentinel, pick)
+name_list! {
+  /// A constant, a function without arguments, the native parser computes (Perl L717); `rnd` and `rand` are pgf's.
+  is_builtin_constant, NATIVE_CONSTANTS:
+  "e" "pi" "false" "true" "axis_height" "rule_thickness"
 }
 
 /// pgf's functions that compute on scaled points, each a `\pgfmath<name>@` and the parser's `<name>(…)`: resolved from
@@ -1725,8 +1655,8 @@ fn pgfmath_apply_sp(name: &str, args: &[f64]) -> Option<Sp> {
   PgfFn::named(name)?.apply(a, b)
 }
 
-/// Apply a built-in function: on scaled points ([`pgfmath_apply_sp`]) unless pgf's fpu parses (`exact` false), where
-/// the floats are Perl's.
+/// Apply a built-in function (Perl L556-647): on scaled points ([`pgfmath_apply_sp`]) unless pgf's fpu parses
+/// (`exact` false), where the floats are Perl's.
 fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
   if exact && let Some(value) = pgfmath_apply_sp(name, args) {
     return value.points();
@@ -1739,8 +1669,6 @@ fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
     "pi" => PI,
     "false" => 0.0,
     "true" => 1.0,
-    "rand" => 0.0, // deterministic
-    "rnd" => 0.5,  // deterministic
     "axis_height" => 2.5,
     "rule_thickness" => 0.39998,
     // Arithmetic
@@ -1864,12 +1792,10 @@ fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
     // every argument past the second (ribbonproofs.sty:1213
     // `min(\@leftPositions)` → wrong `\@stepLeft`, a ribbon re-started
     // "already active" and a `\fi`/`\iffalse` cascade inside the tikz
-    // `\foreach`; ribbonproofsmanual 3, pdflatex clean). A SINGLE comma-less
-    // argument reaches `\pgfmathmin@@#1{}` unbraced, so pgf consumes it one
-    // TOKEN at a time — `min(20)` is `min(2,0)` = 0, `max(20)` = 2 (pdflatex
-    // verified); reproduced over the integer's digits.
-    "max" => pgfmath_fold_list(args, -16383.0, f64::max),
-    "min" => pgfmath_fold_list(args, 16383.0, f64::min),
+    // `\foreach`; ribbonproofsmanual 3, pdflatex clean). A single argument
+    // goes to pgf's macro (`function_call`).
+    "max" => args.iter().copied().fold(-16383.0, f64::max),
+    "min" => args.iter().copied().fold(16383.0, f64::min),
     "iseven" => {
       if (a as i64) % 2 == 0 {
         1.0
@@ -1884,13 +1810,11 @@ fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
         0.0
       }
     },
-    "hex" | "Hex" | "oct" | "bin" => a, // formatting functions — return value
     "ifthenelse" => {
       let c = args.get(2).copied().unwrap_or(0.0);
       if a != 0.0 { b } else { c }
     },
     "veclen" => (a * a + b * b).sqrt(),
-    "scalar" => a,                   // just returns the value
     "frac" => a - (a as i64 as f64), // fractional part
     _ => {
       // Try user-defined function; if neither built-in nor user-defined,
@@ -1907,7 +1831,8 @@ fn pgfmath_apply_fn(name: &str, args: &[f64], exact: bool) -> f64 {
 ///
 /// An argument with text (`arg_texts`, [`pgf_decimal`]) is passed as that text, one in integer form (`arg_ints`) as an
 /// integer (`7`, not `7.0`), and the result's own form is returned with it: a body whose `\pgfmathresult` is an
-/// integer literal (`\pgfmathparse{#1>0}`, `\def\pgfmathresult{1}`) yields an integer, as pgf leaves it.
+/// integer literal (`\pgfmathparse{#1>0}`, `\def\pgfmathresult{1}`) yields an integer, as pgf leaves it. A function of
+/// one argument, or of any number (`...`), takes several as one list, `{1}{2}` (1606.07046's `strcat("a","b")`).
 fn pgfmath_apply_user(
   name: &str,
   args: &[f64],
@@ -1922,6 +1847,10 @@ fn pgfmath_apply_user(
   }
   // Build invocation tokens: \pgfmath{name}@{arg1}{arg2}...
   let mut tokens: Vec<Token> = vec![cs_tok];
+  let list = args.len() > 1 && pgf_macros::arity(name) == Some(1);
+  if list {
+    tokens.push(T_BEGIN!());
+  }
   for (k, arg) in args.iter().enumerate() {
     let text = arg_texts.get(k).cloned().flatten();
     let int = arg_ints.get(k).copied().unwrap_or(false);
@@ -1929,11 +1858,15 @@ fn pgfmath_apply_user(
     tokens.extend(pgfmath_operand_tokens(*arg, int, text));
     tokens.push(T_END!());
   }
+  if list {
+    tokens.push(T_END!());
+  }
   // pgf's parser leaves the argument in `\pgfmathresult`, `{0.5}{4}` for several (pgfmathparser.code.tex:938, :964-979),
   // and a body that sets none returns it.
   let _ = match args.len() {
     0 => Ok(()),
     1 => def_pgfmath_result(tokens[2..tokens.len() - 1].to_vec()),
+    _ if list => def_pgfmath_result(tokens[2..tokens.len() - 1].to_vec()),
     _ => def_pgfmath_result(tokens[1..].to_vec()),
   };
   // Reset the global `\ifpgfmathunitsdeclared` flag BEFORE digesting the body
@@ -1961,14 +1894,11 @@ fn pgfmath_apply_user(
   };
   let s = result_tokens.to_string();
   let s = s.trim();
-  match s.parse::<f64>() {
-    Ok(value) => UserApply::Value(
-      value,
-      s.parse::<i64>().is_ok(),
-      pgf_decimal(s).is_some().then(|| s.to_string()),
-    ),
+  // (only a decimal is a number: `hex(485)` is the text `1e5`)
+  match pgf_decimal(s).map(|_| s.parse::<f64>()) {
+    Some(Ok(value)) => UserApply::Value(value, s.parse::<i64>().is_ok(), Some(s.to_string())),
     // (its commands kept, as the parse's own argument is read)
-    Err(_) => UserApply::Text(
+    _ => UserApply::Text(
       pgfmath_edef(Tokens::from(vec![T_CS!("\\pgfmathresult")]))
         .map(|kept| pgfmath_input_text(kept).trim().to_string())
         .unwrap_or_default(),
@@ -2004,48 +1934,6 @@ fn pgfmath_apply_user_reported(
       (0.0, false, None)
     },
   }
-}
-
-/// Check if a name is a user-defined pgf constant (arity 0)
-/// Perl: sub pgfmath_checkuserconstant (L540-546)
-fn is_user_constant(name: &str) -> bool {
-  let cs = format!("\\pgfmath@function@{}", name);
-  let tok = T_CS!(&cs);
-  if lookup_definition(&tok).ok().flatten().is_none() {
-    return false;
-  }
-  // Check arity — must be 0 for constant
-  let arity_cs = format!("\\pgfmath@operation@{}@arity", name);
-  let arity_tok = T_CS!(&arity_cs);
-  if let Ok(Some(_)) = lookup_definition(&arity_tok)
-    && let Ok(expanded) = do_expand(Tokens::from(vec![arity_tok]))
-  {
-    let s = expanded.to_string();
-    let arity: usize = s.trim().parse().unwrap_or(0);
-    return arity == 0;
-  }
-  // No arity defined — treat as constant
-  true
-}
-
-/// Check if a name is a user-defined pgf function (arity > 0)
-/// Perl: sub pgfmath_checkuserfunction (L548-554)
-fn is_user_function(name: &str) -> bool {
-  let cs = format!("\\pgfmath@function@{}", name);
-  let tok = T_CS!(&cs);
-  if lookup_definition(&tok).ok().flatten().is_none() {
-    return false;
-  }
-  let arity_cs = format!("\\pgfmath@operation@{}@arity", name);
-  let arity_tok = T_CS!(&arity_cs);
-  if let Ok(Some(_)) = lookup_definition(&arity_tok)
-    && let Ok(expanded) = do_expand(Tokens::from(vec![arity_tok]))
-  {
-    let s = expanded.to_string();
-    let arity: usize = s.trim().parse().unwrap_or(0);
-    return arity > 0;
-  }
-  false
 }
 
 // ==================== Recursive Descent Parser ====================
@@ -2090,8 +1978,8 @@ mod pgfmath_grammar {
   };
 
   use super::{
-    PGF_UNITS, Sp, is_builtin_constant, is_builtin_function, is_user_constant, is_user_function,
-    pgf_divide, pgfmath_apply_fn, pgfmath_arith, pgfmath_cmp_op, pgfmath_convert, pgfmath_divide,
+    PGF_UNITS, Sp, is_builtin_constant, is_builtin_function, pgf_divide, pgf_macros,
+    pgfmath_apply_fn, pgfmath_arith, pgfmath_cmp_op, pgfmath_convert, pgfmath_divide,
     pgfmath_factorial, pgfmath_register_lookup,
   };
 
@@ -2316,6 +2204,7 @@ mod pgfmath_grammar {
   }
 
   /// The tokens of a value, as elements: `\pgfmatharray@@`'s undelimited argument skips spaces, and takes a group whole.
+  /// A robust command is `\protect` and its inner command in pgf's `\protected@edef` (2607.05393's `"\phantom{64}"`).
   fn text_tokens(text: &str) -> Vec<ArrayElement> {
     let mut tokens = Vec::new();
     let mut rest = text.trim_start();
@@ -2326,6 +2215,9 @@ mod pgfmath_grammar {
         token_width(rest)
       };
       let (token, tail) = rest.split_at(width);
+      if c == '\\' && pgf_macros::stands_for_a_robust_command(token) {
+        tokens.push(ArrayElement::Text("\\protect".to_string()));
+      }
       tokens.push(ArrayElement::Text(
         token
           .strip_prefix('{')
@@ -2423,6 +2315,15 @@ mod pgfmath_grammar {
     })
   }
 
+  /// `array(…)` opens every lone inner list, as TeX strips the braces of an argument that is one group
+  /// (`\pgfmath@function@@@@process`): `array({{{1,2,3}}},1)` is 2. The index form `{{1,2,3}}[0]` keeps it.
+  fn lone_lists_opened(mut elements: Vec<ArrayElement>) -> Vec<ArrayElement> {
+    while let [ArrayElement::Array(inner)] = elements.as_mut_slice() {
+      elements = std::mem::take(inner);
+    }
+    elements
+  }
+
   /// `elements[index]` of a list as pgf holds it. A list of one is no group of groups: `\pgfmatharray@@` indexes the tokens
   /// of its value, `{"ab"}[1]` is `b`, `{1cm}[0]` is `2` (pgfmathfunctions.misc.code.tex:243-262), and one such list inside
   /// another is that value's group, `{{"ab"}}[0]` is `ab`.
@@ -2436,6 +2337,9 @@ mod pgfmath_grammar {
       _ => array_element(elements, index),
     }
   }
+
+  /// A function's argument: its value, integer form and text.
+  type Argument = (f64, bool, Option<String>);
 
   /// The value of a whole array element: a number as it is, text in the result, an array as its text.
   fn array_value(i: &mut In, value: ArrayElement) -> f64 {
@@ -2950,13 +2854,15 @@ mod pgfmath_grammar {
       {
         return Ok(super::pgfmath_sizer(&name, text));
       }
-      if is_builtin_function(&name) {
-        return function_call(i, &name);
+      if is_native(i, &name) {
+        return if is_builtin_function(&name) {
+          function_call(i, &name, true)
+        } else {
+          Ok(apply_builtin(i, &name, &[], None))
+        };
       }
-      if is_builtin_constant(&name) {
-        return Ok(apply_builtin(i, &name, &[], None));
-      }
-      if is_user_function(&name) {
+      let arity = pgf_macros::arity(&name);
+      if arity.is_some_and(|arguments| arguments > 0) {
         // A user function whose TeX body may declare units — inherit them
         // afterwards (see `absorb_units_flag`). Builtin functions above must
         // NOT absorb: they compute purely in Rust and never touch the global
@@ -2966,11 +2872,11 @@ mod pgfmath_grammar {
         // is why #249's recdescent — which absorbed for builtins too — never
         // tripped; the golden corpus runs evals back-to-back without that
         // reset and exposes the staleness.)
-        let v = function_call(i, &name)?;
+        let v = function_call(i, &name, false)?;
         absorb_units_flag(i);
         return Ok(v);
       }
-      if is_user_constant(&name) {
+      if arity.is_some() {
         // A 0-arg user pseudo-constant whose body may parse a unit'd value
         // (e.g. `pgfplotsbarwidthgeneric`). Inherit its units flag — see
         // `absorb_units_flag`. Builtin constants above are pure and need no
@@ -3036,8 +2942,51 @@ mod pgfmath_grammar {
     first(i) == Some(b'{')
   }
 
-  /// FUNCTION '(' formula (',' formula)* ')' | FUNCTION simplefactor
-  fn function_call(i: &mut In, name: &str) -> ModalResult<f64> {
+  /// Whether the native parser computes `name`: unless the document changed its macro (the fpu's are its own).
+  fn is_native(i: &In, name: &str) -> bool {
+    (is_builtin_function(name) || is_builtin_constant(name))
+      && (!i.state.exact || pgf_macros::is_unchanged(name))
+  }
+
+  /// Whether an operand ends before it began: pgf reads an empty one there (pgfmathparser.code.tex:426-540), and calls
+  /// `random*2` as `random()*2` (1805.03929).
+  fn operand_is_empty(i: &mut In) -> bool {
+    sb(i);
+    match first(i) {
+      None => true,
+      Some(b'!') => second(i) == Some(b'='),
+      Some(byte) => b"*/^=<>?:,)]&|".contains(&byte),
+    }
+  }
+
+  /// An argument of a function: its value, integer form and text. pgf hands a function its operands' `\pgfmathresult`
+  /// (`f(sqrt(2))`'s `#1` is 1.41421, `f("a")`'s a), and `ifthenelse` and `scalar` return theirs as it is
+  /// (pgfmathfunctions.comparison.code.tex:77-86), text too, so those want no number.
+  fn argument(i: &mut In, name: &str, native: bool, at: usize) -> ModalResult<Argument> {
+    if !native && operand_is_empty(i) {
+      return Ok((0.0, false, Some(String::new())));
+    }
+    let input = i.input;
+    let value = formula_carrying(i, b"]")?;
+    let text = match name {
+      _ if !native => i.state.text_result.take(),
+      "scalar" | "ifthenelse" if at > 0 || name == "scalar" => {
+        let text = i.state.text_result.take();
+        text.or_else(|| decimal_literal(input, i.input).map(str::to_string))
+      },
+      "min" | "max" if at == 0 && !comma_follows(i) => i.state.text_result.take(),
+      _ => operand_text(i),
+    };
+    Ok((value, i.state.int_result, text))
+  }
+
+  fn comma_follows(i: &mut In) -> bool {
+    sb(i);
+    first(i) == Some(b',')
+  }
+
+  /// FUNCTION '(' formula (',' formula)* ')' | FUNCTION simplefactor; `native` for a function computed here.
+  fn function_call(i: &mut In, name: &str, native: bool) -> ModalResult<f64> {
     sb(i);
     // `array({e0,e1,…}, index)` — the one builtin whose FIRST argument is a
     // brace-delimited expression list, not a formula (pgfmathfunctions.code
@@ -3047,7 +2996,7 @@ mod pgfmath_grammar {
     // `round(255*array({\colorspec},0))`.
     // `dim({…})`, the number of its elements (pgfmathfunctions.misc.code.tex:269-290): an array's, or 1 for any other
     // value (tikzpingus.sty's lists; `dim(5)`).
-    if name == "dim" && first(i) == Some(b'(') {
+    if native && name == "dim" && first(i) == Some(b'(') {
       bump(i, 1);
       let count = if brace_follows(i) {
         array_literal(i)?.len()
@@ -3061,7 +3010,7 @@ mod pgfmath_grammar {
       i.state.int_result = true;
       return Ok(count as f64);
     }
-    if name == "array" && first(i) == Some(b'(') {
+    if native && name == "array" && first(i) == Some(b'(') {
       bump(i, 1);
       if brace_follows(i) {
         let elements = array_literal(i)?;
@@ -3070,7 +3019,7 @@ mod pgfmath_grammar {
         number_wanted(i);
         sb(i);
         eat(i, b')');
-        let element = list_element(elements, index);
+        let element = list_element(lone_lists_opened(elements), index);
         return Ok(array_value(i, element));
       }
       sb(i);
@@ -3107,59 +3056,36 @@ mod pgfmath_grammar {
     }
     if first(i) == Some(b'(') {
       bump(i, 1);
-      let user = !is_builtin_function(name);
-      let mut args = vec![formula_carrying(i, b"]")?];
-      // Each argument's text and integer form: pgf hands a function its operands' `\pgfmathresult` (`f(sqrt(2))`'s
-      // `#1` is 1.41421, `f("a")`'s a), and `ifthenelse` returns its chosen argument as it is
-      // (pgfmathfunctions.comparison.code.tex:77-86), text too, so its branches want no number.
-      let mut arg_texts = vec![if user {
-        i.state.text_result.take()
-      } else {
-        operand_text(i)
-      }];
-      let mut arg_ints = vec![i.state.int_result];
-      loop {
-        sb(i);
-        if eat(i, b',') {
-          i.state.left = Some((
-            args[args.len() - 1],
-            arg_ints[args.len() - 1],
-            arg_texts[args.len() - 1].clone(),
-          ));
-          let input = i.input;
-          match formula_carrying(i, b"]") {
-            Ok(arg) => {
-              arg_texts.push(if user {
-                i.state.text_result.take()
-              } else if name == "ifthenelse" {
-                let text = i.state.text_result.take();
-                text.or_else(|| decimal_literal(input, i.input).map(str::to_string))
-              } else {
-                operand_text(i)
-              });
-              args.push(arg);
-              arg_ints.push(i.state.int_result);
-            },
-            _ => {
-              break;
-            },
-          }
-        } else {
+      let (value, int, text) = argument(i, name, native, 0)?;
+      let (mut args, mut arg_ints, mut arg_texts) = (vec![value], vec![int], vec![text]);
+      while comma_follows(i) {
+        bump(i, 1);
+        let last = args.len() - 1;
+        i.state.left = Some((args[last], arg_ints[last], arg_texts[last].clone()));
+        let Ok((value, int, text)) = argument(i, name, native, last + 1) else {
           break;
-        }
+        };
+        args.push(value);
+        arg_ints.push(int);
+        arg_texts.push(text);
       }
       sb(i);
       eat(i, b')');
-      if args.len() > 1 && (user || name == "ifthenelse") {
+      if args.len() > 1 && (!native || name == "ifthenelse") {
         // `,` strips each side (`\pgfmath@collect@`, pgfmathparser.code.tex:957-974).
         for text in arg_texts.iter_mut().flatten() {
           *text = collected_string(text);
         }
       }
-      if user {
+      // `min(20)`: pgf's macro walks the tokens of an argument that is no list, `min(2,0)`.
+      let lone = args.len() == 1 && matches!(name, "min" | "max") && i.state.exact;
+      if !native || lone {
         open_parse_group(i);
         let result = super::pgfmath_apply_user_reported(name, &args, &arg_ints, &arg_texts);
         return Ok(user_result(i, result));
+      }
+      if name == "scalar" {
+        return Ok(scalar(i, args[0], arg_ints[0], arg_texts.swap_remove(0)));
       }
       if name == "ifthenelse" && args.len() == 3 {
         let chosen = if args[0] != 0.0 { 1 } else { 2 };
@@ -3172,16 +3098,33 @@ mod pgfmath_grammar {
         .flatten();
       return Ok(apply_builtin(i, name, &args, operand.as_deref()));
     }
-    let arg = simplefactor(i)?;
-    if !is_builtin_function(name) {
+    let empty = !native && operand_is_empty(i);
+    if empty {
+      i.state.text_result = Some(String::new());
+      i.state.int_result = false;
+    }
+    let arg = if empty { 0.0 } else { simplefactor(i)? };
+    let lone = matches!(name, "min" | "max") && i.state.exact;
+    if !native || lone {
       let text = i.state.text_result.take();
       open_parse_group(i);
       let int = i.state.int_result;
       let result = super::pgfmath_apply_user_reported(name, &[arg], &[int], &[text]);
       return Ok(user_result(i, result));
     }
+    if name == "scalar" {
+      let (int, text) = (i.state.int_result, i.state.text_result.take());
+      return Ok(scalar(i, arg, int, text));
+    }
     let text = operand_text(i);
     Ok(apply_builtin(i, name, &[arg], text.as_deref()))
+  }
+
+  /// `scalar`: its argument as it is, and the units read so far forgotten (pgfmathfunctions.misc.code.tex:350-353;
+  /// 2508.04092's `scalar(atan2(\y1,\x1))`).
+  fn scalar(i: &mut In, value: f64, int: bool, text: Option<String>) -> f64 {
+    i.state.units_declared = false;
+    user_result(i, (value, int, text))
   }
 
   /// The value a user function's body left, its integer form and its text set.
@@ -3232,9 +3175,9 @@ mod pgfmath_grammar {
         // Integer-literal results in pgf (`\def\pgfmathresult{1}`, no
         // `\pgfmath@tonumber`): `sign` (pgfmathfunctions.basic.code.tex:312-
         // 325), `iseven`/`isodd`/`isprime`/`gcd`/`div` (integerarithmetics),
-        // `scalar`, `true`/`false`. Probed against pdflatex/pgf TL2025
+        // `true`/`false`. Probed against pdflatex/pgf TL2025
         // (2026-09-03): `sign(-2.5)`=`-1`, `iseven(4)`=`1`, `gcd(12,18)`=`6`,
-        // `div(7,2)`=`3`, `scalar(3)`=`3`, `true`=`1` — while `floor`/`ceil`/
+        // `div(7,2)`=`3`, `true`=`1` — while `floor`/`ceil`/
         // `round`/`abs`/`max`/`min`/`factorial` keep the `.0`. tikzbricks.sty:
         // 146-151 does `\ifnum\brick@sin<0` on `sign(sin(…))` and the former
         // `-1.0` broke at the `.` ("Expected a relational token", tikzbricks
@@ -3246,7 +3189,6 @@ mod pgfmath_grammar {
         | "isprime"
         | "gcd"
         | "div"
-        | "scalar"
         | "true"
         | "false"
     );
@@ -3317,6 +3259,15 @@ mod pgfmath_grammar {
         .count();
       if digits > 0 {
         let exponent = &i.input[end..end + digits];
+        if i.state.exact {
+          let power = exponent.parse::<i64>().unwrap_or(i64::MAX);
+          if let Some(value) =
+            pgf_macros::scientific(&number, if negative { -power } else { power })
+          {
+            bump(i, end + digits);
+            return Some((value.points(), Literal::Scientific));
+          }
+        }
         let sign = if negative { "-" } else { "" };
         let value = format!("{number}e{sign}{exponent}")
           .parse::<f64>()
@@ -3530,14 +3481,9 @@ fn format_parse_result(result: f64, input: &str) -> String {
     result.clamp(-MAX_PGF_NUMBER, MAX_PGF_NUMBER)
   };
 
-  // Integer result
+  // (Perl keeps an integer for an input that opens with `int(`, `int(5)*1` too, 5.0 in pgf; the parse says so here)
   if result == (result as i64) as f64 {
-    let i = result as i64;
-    // Perl: $result .= '.0' unless $input =~ /^int\(/;
-    if input.starts_with("int(") {
-      return format!("{}", i);
-    }
-    return format!("{}.0", i);
+    return format!("{}.0", result as i64);
   }
 
   // pgf prints its register (`\pgfmath@returnone`, tex.web §103); Perl's sprintf("%.5f") in the fpu.
@@ -3603,7 +3549,7 @@ fn calc_compat_expand(expanded: Tokens) -> Result<Tokens> {
 /// The argument as pgf's parser gets it: `\pgfmath@catcodes` lets an active `"` be `\pgfmath@char@quote`, then
 /// `\pgfmath@protected@edef` (pgfmathparser.code.tex:33-41, :55), so a `\protected` or robust command stands. Perl
 /// expands it all (KNOWN_PERL_ERRORS #1515; 2605.25983, 2607.00661). Without a macro to expand, the plain read.
-fn expand_pgfmath_argument(tokens: Tokens) -> Result<Tokens> {
+pub(crate) fn expand_pgfmath_argument(tokens: Tokens) -> Result<Tokens> {
   if !tokens
     .unlist_ref()
     .iter()
@@ -3625,6 +3571,12 @@ fn expand_pgfmath_argument(tokens: Tokens) -> Result<Tokens> {
 /// `\pgfmath@protected@edef`: LaTeX's `\protected@edef` where it is defined, else `\edef` (pgfmathparser.code.tex:11-14).
 fn pgfmath_edef(tokens: Tokens) -> Result<Tokens> {
   with_unexpandable_protect(|| do_expand_partially(tokens))
+}
+
+/// Whether `\pgfmathparse` is the native parser still: the fpu lets it to its own (pgflibraryfpu.code.tex:400), and a
+/// document may. The commands built on it take their native path only then, else pgf's body.
+pub(crate) fn parses_natively() -> bool {
+  x_equals(&T_CS!("\\pgfmathparse"), &T_CS!("\\lx@pgfmath@parse"))
 }
 
 /// Perl's `sub pgfmathparse` (pgfmath.code.tex.ltxml:316-394), which `\pgfmathparse`, `\lx@pgfmath@parseX` and
@@ -3831,13 +3783,9 @@ LoadDefinitions!({
   DefPrimitive!("\\pgfmathlogten@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Log10, &[a])?; });
   DefPrimitive!("\\pgfmathsqrt@ {}", sub[(a)] { set_pgfmath_fn_result(PgfFn::Sqrt, &[a])?; });
 
-  // Random
-  DefPrimitive!("\\pgfmathrnd@", sub[_args] {
-    set_pgfmath_result(0.5)?; // deterministic for reproducibility
-  });
-  DefPrimitive!("\\pgfmathrand@", sub[_args] {
-    set_pgfmath_result(0.0)?; // deterministic
-  });
+  // Random numbers are pgf's own (pgfmathfunctions.random.code.tex); only its default seed, `\time*\year`, is fixed, so
+  // that a conversion is reproducible (2606.21656's seeded points equal the PDF's).
+  RawTeX!(r"\gdef\pgfmath@rnd@z{2026}");
 
   // `reciprocal(0)` is 1, pgf's `\divide` by 0 leaving its 1pt ([`pgfmath_divide`] warns).
   DefPrimitive!("\\pgfmathreciprocal@ {}", sub[(a)] {
@@ -3877,10 +3825,19 @@ LoadDefinitions!({
   // ==================== pgfmathparse override ====================
   // Perl L401-403: DefMacro('\lx@pgfmath@parse{}', sub { ... }), a primitive here (`def_pgfmath_result`); pgf's
   // parse ends with `\endgroup\ignorespaces` (pgfmathparser.code.tex:146-149).
+  // pgf's own parser is kept for what ours does not read (`needs_pgfs_parser`).
+  if !parses_natively() {
+    Let!("\\lx@pgfmath@texparse", "\\pgfmathparse");
+  }
   DefPrimitive!("\\lx@pgfmath@parse {}", sub[(tokens)] {
-    let (result, _units) = pgfmathparse(tokens)?;
-    set_pgfmath_result_str(&result)?;
-    pgfmath_ignorespaces()?;
+    let expanded = expand_pgfmath_argument(tokens)?;
+    if needs_pgfs_parser(&expanded) {
+      unread(Tokens!(T_CS!("\\lx@pgfmath@texparse"), T_BEGIN!(), expanded, T_END!()));
+    } else {
+      let (result, _units) = pgfmathparse_expanded(expanded)?;
+      set_pgfmath_result_str(&result)?;
+      pgfmath_ignorespaces()?;
+    }
   });
 
   // Perl L442: Let('\pgfmathparse', '\lx@pgfmath@parse');
@@ -3895,10 +3852,6 @@ LoadDefinitions!({
   // Perl L425: save original \pgfmathparse
   Let!("\\@orig@pgfmathparse", "\\pgfmathparse");
 
-  // Override \pgfmathsincos to use our native sin/cos (for direct calls)
-  DefMacro!("\\pgfmathsincos{}",
-    "\\pgfmathparse{sin(#1)}\\let\\pgfmathresulty\\pgfmathresult\\pgfmathparse{cos(#1)}\\let\\pgfmathresultx\\pgfmathresult");
-
   // ==================== \pgfmathsetlength ====================
   // Perl L405-423: DefPrimitive('\pgfmathsetlength DefToken {}', sub { ... })
   //
@@ -3910,6 +3863,9 @@ LoadDefinitions!({
   //   2. If #2 starts with '+', treats it as plain glue (readGlue)
   //   3. Otherwise, evaluates via pgfmathparse and converts to Dimension
   //   4. Assigns the result to register #1
+  // Without a `+`, and with a `\pgfmathparse` that is not ours, pgf's own body runs ([`parses_natively`]).
+  RawTeX!(r"\def\lx@pgfmath@setlength#1#2{\pgfmathparse{#2}\lx@pgfmath@assignlength{#1}}");
+  RawTeX!(r"\def\lx@pgfmath@assignlength#1{\ifpgfmathmathunitsdeclared#1\pgfmathresult mu\relax\else#1\pgfmathresult pt\relax\fi\ignorespaces}");
   DefPrimitive!("\\pgfmathsetlength DefToken {}", sub[(register, tokens)] {
     // EXPAND before testing the leading-'+' fast-path. pgf fast-paths a
     // '+'-prefixed (relative/glue) value through native glue reading, which CAN
@@ -3924,6 +3880,7 @@ LoadDefinitions!({
     // runaway. Expanding first lets the '+' surface (pdflatex ground truth:
     // `\pgfmathsetlength\d{+.5\wd0}` = 3.75pt). Witnesses: arXiv 1709.07916 /
     // 1912.13052 / 2004.14791 / 1312.6499 (STABILITY_WITNESSES Cluster E).
+    let written = (!parses_natively()).then(|| tokens.clone());
     let toks: Vec<Token> =
       expand_pgfmath_argument(tokens)?
         .unlist_ref()
@@ -3979,11 +3936,20 @@ LoadDefinitions!({
       if !rest.is_empty() {
         unread(Tokens::new(rest));
       }
+    } else if let Some(written) =
+      written.or_else(|| { let list = Tokens::new(toks.clone()); needs_pgfs_parser(&list).then_some(list) })
+    {
+      unread(Tokens!(T_CS!("\\lx@pgfmath@setlength"), T_BEGIN!(), register, T_END!(), T_BEGIN!(), written, T_END!()));
     } else {
       // pgf's `\pgfmathparse{#2}` (pgfmathcalc.code.tex:40) on the tokens expanded above; its units are
       // `\pgfmath@selectfont`'s (`pgfmath_convert`), and it sets both units flags globally.
       let (result_str, _units) = pgfmathparse_expanded(Tokens::new(toks))?;
-      let value: f64 = result_str.parse().unwrap_or(0.0);
+      set_pgfmath_result_str(&result_str)?;
+      let Ok(value) = result_str.parse::<f64>() else {
+        // No number: TeX reads `\pgfmathresult pt` and says so.
+        unread(Tokens!(T_CS!("\\lx@pgfmath@assignlength"), T_BEGIN!(), register, T_END!()));
+        return Ok(Vec::new());
+      };
 
       // Perl L419-422: check \ifpgfmathmathunitsdeclared for mu units
       let cs = register.to_string();
@@ -4045,6 +4011,7 @@ LoadDefinitions!({
     }
   });
 
+  pgf_macros::take_snapshots();
 });
 
 #[cfg(test)]
@@ -4371,9 +4338,6 @@ mod pgfmath_golden_tests {
       super::pgfmath_apply_fn("max", &[10.0, 20.0, 30.0], true),
       30.0
     );
-    // A lone comma-less argument is scanned token by token: `min(2,0)`.
-    assert_eq!(super::pgfmath_apply_fn("min", &[20.0], true), 0.0);
-    assert_eq!(super::pgfmath_apply_fn("max", &[20.0], true), 2.0);
     assert_eq!(
       super::pgfmath_apply_fn("max", &[1.0, 2.0, 3.0, 4.0, 5.0], true),
       5.0

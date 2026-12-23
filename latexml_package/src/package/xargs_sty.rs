@@ -12,10 +12,6 @@ LoadDefinitions!({
     DefKeyVal!("xargs", key, "");
   }
 
-  DefParameterType!(XArgsOptional, sub[_inner, extra] {
-    xargs_optional_value(read_optional(None)?, extra)
-  },
-  optional => true);
   // An optional argument of a command read by `\xargs@read` (one after its first is optional, xargs.sty:205-212):
   // `\xargs@ifnextchar` (:64-87) peeks past spaces and puts them back where no `[` follows, so `\ry{i} \ry{i}[j]`
   // keeps its space (KNOWN_PERL_ERRORS #1304). Extras: the default, and `usedefault`'s flag where given.
@@ -32,11 +28,7 @@ LoadDefinitions!({
         },
       }
     };
-    if extra.len() > 1 {
-      xargs_optional_value(value, extra)
-    } else {
-      value.or_else(|| extra.first().cloned()).unwrap_or_default()
-    }
+    xargs_optional_value(value, extra)
   },
   optional => true);
 
@@ -155,17 +147,15 @@ fn define_xargs(
   Ok(())
 }
 
-/// `usedefault` (xargs.sty:53-63 `\xargs@grab@opt`, :100-101): an optional argument equal to the flag (empty where the key has no
-/// value) is the default.
+/// An optional argument that is not given has its default, and so has one equal to the flag of `usedefault`
+/// (xargs.sty:53-63 `\xargs@grab@opt`, :100-101; an empty flag where the key has no value). Perl's `XArgsOptional` leaves an
+/// omitted one empty (KNOWN_PERL_ERRORS #1561; 2205.06535, 1711.11210).
 fn xargs_optional_value(value: Option<Tokens>, extra: &[Tokens]) -> Tokens {
-  let default = extra.first().cloned().unwrap_or_default();
-  let usedefault = extra.get(1).map(Tokens::to_string).unwrap_or_default();
-  let value = value.unwrap_or_default();
-  if value.to_string() == usedefault {
-    default
-  } else {
-    value
-  }
+  let flag = extra.get(1).map(Tokens::to_string);
+  value
+    .filter(|value| flag.is_none_or(|flag| value.to_string() != flag))
+    .or_else(|| extra.first().cloned())
+    .unwrap_or_default()
 }
 
 // generate paramlist
@@ -178,12 +168,9 @@ fn convert_xargs_args(nargs: usize, keyval: Option<&KeyVals>) -> Result<Option<P
       .map(|kv| kv.get_value(&i.to_string()))
       .unwrap_or(None)
     {
-      let usedef_opt = keyval
-        .map(|kv| kv.get_value("usedefault"))
-        .unwrap_or_default();
       if xargs_read {
         let mut extra = vec![val.revert()?];
-        if let Some(usedef) = usedef_opt {
+        if let Some(usedef) = keyval.and_then(|kv| kv.get_value("usedefault")) {
           extra.push(usedef.revert()?);
         }
         paramlist.push(Parameter::new(
@@ -191,13 +178,8 @@ fn convert_xargs_args(nargs: usize, keyval: Option<&KeyVals>) -> Result<Option<P
           &s!("XArgsReadOptional:{val}"),
           Some(extra),
         )?);
-      } else if let Some(usedef) = usedef_opt {
-        paramlist.push(Parameter::new(
-          "XArgsOptional",
-          &s!("XArgsOptional:{val}|{usedef}"),
-          Some(vec![val.revert()?, usedef.revert()?]),
-        )?);
       } else {
+        // only the first is optional: LaTeX's `\@protected@testopt`, which knows no flag (:205-208)
         paramlist.push(Parameter::new(
           "Optional",
           &s!("Optional:{val}"),

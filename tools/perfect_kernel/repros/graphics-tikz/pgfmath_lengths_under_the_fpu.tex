@@ -1,0 +1,21 @@
+% witness: 2512.14980 2611.24656 (PGFSETMACRO), the neighbour the plan does not name: `\pgfmathsetlength` and `\pgfmathsetlengthmacro`
+% shape of: 2512.14980 (a value of the fpu, `1Y3.7e1]`, handed on) 1506.04334 2007.14442 2007.08360 (`\pgfmathsetlengthmacro` of a formula)
+% oracle:  pdflatex 0 `!`, the text of the row: pgfmathcalc.code.tex:30-52 calls the CURRENT `\pgfmathparse`, as `\pgfmathsetmacro` does
+% engines: rust MAIN1473 0 E, silent: `1 1.0pt; 1.0pt; 0.0pt; 1.0pt; 36.0pt; 36; 148.41316pt; 28.45274pt;`: our own `\pgfmathsetlength`
+%          (pgfmath_code_tex.rs:3913) calls the native parser and reads the float's first digit; with pgf's `\pgfmathsetmacro` alone it is the same
+% expect:  0 errors; one rule for the four native callers: outside our own `\pgfmathparse` they use the one in force
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 37.0pt; 74.0pt; 36.0pt; 36.0pt; 36.0pt; 36; 148.412pt; 28.45274pt;`
+\documentclass{article}
+\usepackage{pgf}\usepgflibrary{fpu}
+\pgfmathdeclarefunction{wrap}{1}{\pgfmathparse{#1 - 1}}
+\newdimen\mydim
+\newcommand\A[1]{\pgfmathsetlength\mydim{#1}\the\mydim; }
+\newcommand\B[1]{\pgfmathsetlengthmacro\v{#1}\v; }
+\newcommand\C[1]{\mydim=0pt\pgfmathaddtolength\mydim{#1}\the\mydim; }
+\newcommand\I[1]{\pgfmathtruncatemacro\v{#1}\v; }
+\begin{document}
+\pgfkeys{/pgf/fpu=true}\pgfmathfloatparsenumber{37}\let\u\pgfmathresult\pgfkeys{/pgf/fpu/output format=fixed}%
+1 \A{\u}\A{\u*2}\A{wrap(\u)}\B{\u-1}\C{\u-1}\I{\u-1}\A{exp(5)}\A{1cm}
+\end{document}

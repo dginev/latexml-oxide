@@ -1,0 +1,23 @@
+% witness: 1901.03968 (`random(1, 5)` in a style's name, "dot1.0"; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints the text of the first row, the same on every run (the ranges hold one value):
+%          pgfmathfunctions.random.code.tex:147-171 ends in `\pgfmathrandominteger`, whose result is a count
+% engines: rust MAIN1453 0 E (silent), e.g. "A[3.0] B[1.0] C[1.0] D[1.0] E[-1.0] F[7.0] G[4] H[8] I[no]": a decimal, and a
+%          value of 1..a (the first argument taken as the end); perl 1 E, decimals
+% expect:  0 errors; an integer of the range
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>A[4] B[1] C[5] D[2] E[-2] F[10.0] G[6] H[8] I[yes]</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+A\pv{random(4,4)}
+B\pv{random(1)}
+C\pgfmathsetmacro\s{random(5, 5)}[\s]
+D\pv{random (2,2)}
+E\pv{random(-2,-2)}
+F\pv{random(9,9)+1}
+G\pgfmathrandom{6,6}[\pgfmathresult]
+H\pgfmathrandominteger{\s}{8}{8}[\s]
+I\pv{random(7,7)==7 ? "yes" : "no"}
+\end{document}

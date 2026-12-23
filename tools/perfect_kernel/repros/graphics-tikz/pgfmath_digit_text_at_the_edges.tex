@@ -1,0 +1,16 @@
+% witness: 1812.08106 (`bin`, the only census paper: `\StrLeft{\pgfmathresult}` of `bin(\bbtwotoh+\i-1)`)
+% shape of: 1812.08106; the edges of pgf's own file (pgfmathfunctions.base.code.tex:17-60, `\pgfmath@ensurenumberlength`)
+% oracle:  pdflatex 0 `!`, the text of the row. The argument is an integer register: `hex(int(65535))` is no dimension and is `ffff`, 15.9 is cut to
+%          15; the length set by `\pgfmathsetbasenumberlength` holds for the functions; the text goes on as text (a count, a condition, a name)
+% engines: rust MAIN1473 3 E ("Dimension too large: 65535.0", a relational token), `1 5.0; 16383.99998; 15.9; 5; 0; -5.0; 16; 6.0; 5.0; ; 4660.0; 101; 0.0;`
+% expect:  0 errors; the digits of pgf's own `\pgfmathdectobase`
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 0101; ffff; f; 101; 1; -101.0; 10; 110.0; 101; yes; 1234; 101; 0;`
+\documentclass{article}
+\usepackage{pgf}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+1 {\pgfmathsetbasenumberlength{4}\T{bin(5)}}\T{hex(65535)}\T{hex(15.9)}\pgfmathtruncatemacro\v{bin(5)}\v; \T{bin(5)>100}\T{-bin(5)}\T{int(hex(16))}%
+\T{bin(3)*bin(2)}\T{bin 5}\pgfmathparse{hex(16)}\ifnum\pgfmathresult=10 yes\fi; \T{hex(4660)}\pgfmathbin{5}\pgfmathresult; \T{oct(0)}
+\end{document}

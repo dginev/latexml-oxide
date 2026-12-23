@@ -1,0 +1,26 @@
+% witness: 2108.03787 (the moon's age, `\pgfmathsetmacro\lunarage{mod(…)}` under the fpu) 2605.28205 (`log2(\tick+0.001)/10+1.1`)
+% shape of: 2108.03787 (`\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=fixed}…\pgfmathsetmacro…\pgfkeys{/pgf/fpu=false}`) 2605.28205 (memory ticks)
+%          2509.20478 (the fpu on and off in one macro) 1810.06314 (`16383+1`)
+% oracle:  pdflatex 0 `!`, the text of the rows: the fpu's digits, `5.0000000000` for a 5 (no integer form: `\ifnum` on it would err)
+% engines: rust MAIN1473 0 E, silent: `1 6.0; 5; 8103.08393; …`: not the fpu's digits; the moon's `mod` 27.21127 for pgf's -2.3194 (its float `mod` takes the quotient of the integer parts, 499 and 29)
+% expect:  0 errors; back in pgf's own arithmetic after `fpu=false`, and after the group
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 6.0000000000; 5.0000000000; 8102.94000000000; 16384.000000000; 300000.00000; 3.000000000; 1.0000000000; 28.45274000000000; 9999.997000000000; inf;`
+% row:     has `2 -2.3194000000000; 0.88066; 2; `
+% row:     has `8,102.94`
+% row:     has `; 4.85155e8; 5.0e0; 6.0; 6.0; 5;`
+\documentclass{article}
+\usepackage{pgf}\usepgflibrary{fpu}
+\newcommand\M[1]{\pgfmathsetmacro\v{#1}\v; }
+\newcommand\I[1]{\pgfmathtruncatemacro\v{#1}\v; }
+\newcommand\F{\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=fixed}}
+\begin{document}
+1 {\F\M{2*3}\M{5}\M{exp(9)}\M{16383+1}\M{100000*3}\M{int(7/2)}\M{2<3}\M{1cm}\M{sqrt(1e8)}\M{1/0}}
+
+2 {\F\pgfmathsetmacro\days{500-(7/24+11/(24*60))}\M{mod(\days,29.530588853)}\let\age\v\pgfkeys{/pgf/fpu=false}\M{ifthenelse(\age<=14,cos(360*(\age/29.53)),1)}}%
+{\F\I{log2(2048+0.001)/10+1.1}\pgfmathparse{2048/pow(1024,\v-1)}\pgfmathprintnumber{\pgfmathresult}; }
+
+3 {\pgfkeys{/pgf/fpu}\pgfmathsetmacro\v{0.5}\M{\v*2}\pgfmathsetmacro\w{exp(9)}\pgfmathprintnumber{\w}; }{\pgfkeys{/pgf/fpu,/pgf/fpu/output format=sci}\M{exp(20)}\M{5}}%
+{\F}\M{2*3}{\F\pgfkeys{/pgf/fpu=false}\M{2*3}\M{5}}
+\end{document}

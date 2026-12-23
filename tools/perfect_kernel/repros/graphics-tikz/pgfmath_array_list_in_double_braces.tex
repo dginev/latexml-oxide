@@ -1,0 +1,24 @@
+% mechanism: `array({{1,2,3}},i)`: the inner braces are a list, the outer a group; the walk of `\pgfmatharray@@#1`
+%   (pgfmathfunctions.misc.code.tex:243-262) takes the lone group's contents as the list. Ours keeps a list of one list (`list_element`,
+%   pgfmath_code_tex.rs:2423, right for the other form, `{{1,2,3}}[i]`, where pgf errs too).
+% witness: synthetic (neighbour of 2607.05393; no paper of the 6,200 TikZ papers scanned writes it)
+% oracle:  pdflatex 0 `!`: 2 1 b green {3}{4} 2 b ab 6.0
+% engines: rust MAIN1453 "Array index out of bounds" and 0, index 0 the whole list {1}{2}{3}; perl a parse error for each
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `V 2 1 b green 34 2 b ab 6.0.`
+\documentclass{article}
+\usepackage{pgf}
+\def\names{{"red","blue","green"}}
+\def\A#1{\pgfmathparse{#1}\pgfmathresult}
+\begin{document}
+V \A{array({{1,2,3}},1)}
+\A{array({{1,2,3}},0)}
+\A{array({{"a","b"}},1)}
+\A{array({\names},2)}
+\A{array({{{1,2},{3,4}}},1)}
+\A{array({{{1,2,3}}},1)}
+\A{array({{"ab"}},1)}
+\A{array({{"a b","y"}},0)}
+\A{array({{1,2,3}},1)+array({{4,5}},0)}.
+\end{document}

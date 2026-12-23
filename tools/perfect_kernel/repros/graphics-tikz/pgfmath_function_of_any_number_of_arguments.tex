@@ -1,0 +1,22 @@
+% witness: 1606.07046 (forest.sty:2078 `\pgfmathdeclarefunction{strcat}{...}`; forest of TeX Live has it too)
+% shape of: 1606.07046 (`strcat("a",…)`), pgf's own form for `min`, `max` and `random` (`{...}`)
+% oracle:  pdflatex 0 `!`, the text of the row: the body gets one argument, `{1}{2}{3}` (pgfmathparser.code.tex:938-1000)
+% engines: rust MAIN1473 0 E, silent: `1 a; a; 2.0; 4.0; [1]; [a];`: the arity `...` is read as 0 or 1 and the rest is dropped
+% expect:  0 errors; a comma list for such a function is what PGFLIST makes of `\pgfmathparse{12,7}`
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `1 ab; a2.0c; 12.0; 4.0; [1][2][3]; [a][b];`
+\documentclass{article}
+\usepackage{pgf}
+\makeatletter
+\def\join#1{\ifx\@nil#1\else#1\expandafter\join\fi}
+\pgfmathdeclarefunction{strcat}{...}{\edef\pgfmathresult{\join#1\@nil}}
+\def\summ#1{\ifx\@nil#1\else\advance\pgf@x#1pt \expandafter\summ\fi}
+\pgfmathdeclarefunction{addup}{...}{\begingroup\pgf@x=0pt \summ#1\@nil\pgfmath@returnone\pgf@x\endgroup}
+\def\boxd#1{\ifx\@nil#1\else[#1]\expandafter\boxd\fi}
+\pgfmathdeclarefunction{boxes}{...}{\edef\pgfmathresult{\boxd#1\@nil}}
+\makeatother
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+1 \T{strcat("a","b")}\T{strcat("a",1+1,"c")}\T{addup(1,2,3)*2}\T{addup(4)}\T{boxes(1,2,3)}\T{boxes("a","b")}
+\end{document}

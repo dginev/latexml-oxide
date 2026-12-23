@@ -1,0 +1,13 @@
+% witness: 2501.18373 (PGFRAND; sibling: the state between the parser's functions and pgf's macros)
+% oracle:  pdflatex 0 `!`: the text of the row (the seed is set locally by `\def`, the generator steps it by `\xdef`)
+% engines: rust MAIN1453 0 errors: "1.0, 83.0, 0.5, 0.5, 0.5, 4, 0.5."; perl 0 errors: "1.0, 60.0, 0.24364, ..."
+% expect:  0 errors; an integer without ".0", a seed expression, a seed in a group, a macro between two functions
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>4, 83, 0.26582, 0.7309, 0.87343, 1, 0.15553.</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\def\t#1{\pgfmathparse{#1}\pgfmathresult}
+\begin{document}
+\pgfmathsetseed{7}\t{random(1,6)}, \t{random(100)}, {\pgfmathsetseed{9}\t{rnd}}, \t{rnd}, \pgfmathsetseed{3.7*2}\t{rnd}, \pgfmathrandominteger{\x}{1}{6}\x, \t{rnd}.
+\end{document}

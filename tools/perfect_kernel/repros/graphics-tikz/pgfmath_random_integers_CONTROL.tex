@@ -1,0 +1,15 @@
+% witness: 2501.18373 (PGFRAND; pgf's own macros, read raw)
+% oracle:  pdflatex 0 `!`: "48, 83. blue, blue. 487347. 48. 4."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the same numbers
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<p>48, 83. blue, blue. 487347. 48.</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\begin{document}
+\pgfmathsetseed{7}\pgfmathrandominteger{\x}{1}{100}\x, \pgfmathrandominteger{\x}{1}{100}\x.
+\pgfmathsetseed{7}\pgfmathdeclarerandomlist{L}{{red}{green}{blue}{gray}{pink}}\pgfmathrandomitem{\x}{L}\x, \pgfmathrandomitem{\x}{L}\x.
+\pgfmathsetseed{7}\pgfmathgeneratepseudorandomnumber\pgfmathresult.
+\pgfmathsetseed{7}\pgfmathrandom{100}\pgfmathresult.
+\end{document}

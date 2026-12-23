@@ -15,10 +15,19 @@ LoadDefinitions!({
   // tikz/pgf loops that reuse the same CS (e.g. \foreach \n …). The
   // Rust port had dropped the scope, leaking redefinitions upward past
   // the begingroup/endgroup wrapper. Restore Scope::Local to match Perl.
+  // While `\pgfmathparse` is not ours (the fpu's, a document's), pgf's own body (pgfmathcalc.code.tex:197-203) runs it:
+  // our parser read the float `1Y3.7e1]` as its first digit (2512.14980, 2611.24656; Perl too).
+  RawTeX!(r"\def\lx@pgfmath@setmacro#1#2{\begingroup\pgfmathparse{#2}\let#1=\pgfmathresult\pgfmath@smuggleone{#1}\endgroup}");
   DefPrimitive!("\\pgfmathsetmacro{}{}", sub[(cs, expression)] {
+    let native = pgfmath_code_tex::parses_natively();
+    let expression = if native { pgfmath_code_tex::expand_pgfmath_argument(expression)? } else { expression };
+    if !native || pgfmath_code_tex::needs_pgfs_parser(&expression) {
+      unread(Tokens!(T_CS!("\\lx@pgfmath@setmacro"), T_BEGIN!(), cs, T_END!(), T_BEGIN!(), expression, T_END!()));
+      return Ok(Vec::new());
+    }
     // Perl L26-28: the parse runs in the group (pgfmath.code.tex.ltxml's `sub pgfmathparse`, as `\pgfmathparse`'s).
     bgroup();
-    let parsed = pgfmath_code_tex::pgfmathparse(expression);
+    let parsed = pgfmath_code_tex::pgfmathparse_expanded(expression);
     egroup()?;
     let (result, _units) = parsed?;
     let read = mouth::tokenize_internal(TeXString::assembled(result.clone()));

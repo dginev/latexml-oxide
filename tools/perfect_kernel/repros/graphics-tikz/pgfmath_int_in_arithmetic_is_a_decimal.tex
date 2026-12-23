@@ -1,0 +1,16 @@
+% witness: synthetic (a neighbour of PGFMATHINT, from its value table: line Q of rnd3.tex)
+% oracle:  pdflatex 0 errors, prints the text of the first row: only a function's own result is an integer (`int`, K); an
+%          operation prints its register, with the point
+% engines: rust MAIN1453 0 E (silent), "A[5] B[10] C[5.0] D[6] F[3] H[5] J[4] K[5] M[15]": `int`'s integer form outlives the
+%          operation when it is the left operand; perl 0 E, the same
+% expect:  0 errors; a decimal after every operation
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `<p>A[5.0] B[10.0] C[5.0] D[6.0] F[3.0] H[5.0] J[4.0] K[5] M[15.0]</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+A\pv{int(5)*1} B\pv{int(5)*2} C\pv{1*int(5)} D\pv{int(5)+1} F\pv{int(6)/2} H\pv{int(5)-0} J\pv{int(2)^2}
+K\pv{(int(5))} M\pgfmathsetmacro\s{int(5)*3}[\s]
+\end{document}

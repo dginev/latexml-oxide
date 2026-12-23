@@ -1,0 +1,35 @@
+% witness: control of PGFLIST, PGFMATHINT, PGFRAND and PGFSETMACRO: 71 values that are right today and stay as they are
+% shape of: 2005.05388 (`int(1) : int(0)`) 1910.12658 (`ifthenelse(atan2(0,1)==90,…)`) 2306.13982 2207.07825 (`exp`, `ln`, `sqrt`) 1811.01404 (`Mod`)
+% oracle:  pdflatex 0 `!`, the text of the rows, to the last digit
+% engines: rust MAIN1473 0 E, the same text
+% expect:  0 errors; the same digits from `\pgfmathparse` and from `\pgfmathsetmacro` (where the two differ the first is printed too, in parentheses)
+% status:  CONTROL
+% row:     errors 0
+% row:     has `1 -1.0; 2.0; 0.75; 359.5; -3; 2; 1.41411; 0.125; -8.0; 10000.0; 499.9939; -1.0;`
+% row:     has `2 7.0; 3; b; 1.0; 1500.0; 100.0; 1.025; 16383.9; 0.0; 0.01526; 0.99998; 14400.0;`
+% row:     has `3 100.00000; 8103.07903; 0.00012; -6.87737; 2.99991; 2.99997; -0.98482; 0.99992; 574.69522; 30.0; 180.0; -135.0;`
+% row:     has `4 1.17519; 0.7615; 179.99962; 120.0; 5040.0; 6; 0; 1; 0.14; -3.0; -2.0; -3.0;`
+% row:     has `5 3.0; -2; 3.0; -1; 0; 1; 85.35826; 3; 28.45274; 51.21494; 2.54; 3.0;`
+% row:     has `6 -3.0; 23; y; 12.0; 0; -5.0; 0.25; 3; 0.0; 0.0; 0.0;`
+\documentclass{article}
+\usepackage{pgf}
+\newcommand\T[1]{\pgfmathparse{#1}\let\w\pgfmathresult\pgfmathsetmacro\v{#1}\v\ifx\v\w\else(\w)\fi; }
+\begin{document}
+1 \T{mod(-7,3)}\T{Mod(-7,3)}\T{mod(7.5,2.25)}\T{Mod(-0.5,360)}\T{div(-7,2)}\T{div(7.9,2.9)}%
+\T{pow(2,0.5)}\T{pow(2,-3)}\T{pow(-2,3)}\T{10^4}\T{veclen(300,400)}\T{min(3,2,-1,7,2)}
+
+2 \T{max(3,2,-1,7,2)}\T{{1,3,5}[1]}\T{{"a","b"}[1]}\T{1.0e0}\T{1.5e3}\T{1e2}%
+\T{2.5e-2+1}\T{16383.9}\T{0.00001*0.5}\T{0.000015*1000}\T{1/3*3}\T{120*120}
+
+3 \T{sqrt(10000)}\T{exp(9)}\T{exp(-9)}\T{ln(0.001)}\T{log10(1000)}\T{log2(8)}%
+\T{sin(1000)}\T{cos(-720.5)}\T{tan(89.9)}\T{asin(0.5)}\T{acos(-1)}\T{atan2(-1,-1)}
+
+4 \T{sinh(1)}\T{tanh(1)}\T{pi r}\T{5!}\T{7!}\T{gcd(12,18)}%
+\T{isprime(91)}\T{isodd(-3)}\T{frac(-3.14)}\T{floor(-2.5)}\T{ceil(-2.5)}\T{round(-2.5)}
+
+5 \T{round(2.5)}\T{int(-2.9)}\T{real(3)}\T{sign(-3cm)}\T{1.00001==1}\T{0.1+0.2==0.3}%
+\T{1<2?3cm:4}\T{0?1:2?3:4}\T{1cm}\T{1.5cm+3mm}\T{1in/1cm}\T{-(-3)}
+
+6 \T{- 3}\T{2 3}\T{ifthenelse(1>2,"x","y")}\T{ifthenelse(0,5,6)*2}\T{and(1,0)}\T{neg(5)}%
+\T{reciprocal(4)}\T{dim({1,2,3})}\T{rnd*0}\T{rand*0}\T{0*rnd}
+\end{document}

@@ -1,0 +1,16 @@
+% witness: control of PGFMATHINT (the lines of its value table that are right today)
+% oracle:  pdflatex 0 errors, prints the text of the first row
+% engines: rust MAIN1453 0 E, the same text; perl 0 E, "2.0" for gcd, isodd, div and the comparisons
+% expect:  0 errors; integers where pgf returns one, decimals where it prints its register
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<p>F[6.0] G[2] H[1] I[3.0] J[3.0] K[3] L[1.0] M[1] N[0] O[1] P[1] Q[5] R[6.0] S[1] T[1] U[3.0] V[-1.0] W[5.0] X[2] Y[110] Z[1e]</p>`
+\documentclass{article}
+\usepackage{pgfmath}
+\newcommand\pv[1]{\pgfmathparse{#1}[\pgfmathresult]}
+\begin{document}
+F\pv{factorial(3)} G\pv{gcd(4,6)} H\pv{isodd(3)} I\pv{floor(3.2)} J\pv{round(3.2)} K\pv{div(7,2)} L\pv{Mod(7,2)}
+M\pv{3>2} N\pv{not(1)} O\pv{isprime(5)} P\pv{sign(5)} Q\pv{int(5)} R\pv{ceil(5.2)} S\pv{true} T\pv{and(1,1)}
+U\pv{max(1,3)} V\pv{-(3>2)} W\pv{abs(-5)} X\pv{1?2:3}
+Y\pgfmathbin{6}[\pgfmathresult] Z\pgfmathdectobase{\s}{30}{16}[\s]
+\end{document}

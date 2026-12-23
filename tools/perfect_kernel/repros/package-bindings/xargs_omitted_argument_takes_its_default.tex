@@ -1,0 +1,31 @@
+% An optional argument of a \newcommandx command that is not given has its default, also with `usedefault`; the flag is
+% read only where an argument after the first is optional (xargs.sty:53-63, :205-212; else \@protected@testopt).
+% 2205.06535 draws its merge point with \merge[2][1=.4cm,usedefault=@].
+% row: errors 0
+% row: has `<p>a: [.5:a] [@:b] [z:c] [:d]`
+% row: has `<p>b: [a:.5] [b:.5] [c:z] [d:]`
+% row: has `<p>c: [A:a:C] [A:b:C] [:c:] [A:d:z] [A:e:C]`
+% row: has `<p>d: [A:a:C] [@:b:@] [A:c:C] [A:d:z] [A:e:C]`
+% row: has `<p>f: [a:D] [b:D] [c:xy]`
+% row: has `<p>g: [.5:a] [:b] [ :c]`
+\documentclass{article}
+\usepackage{xargs}
+\newcommandx{\ma}[2][1=.5,usedefault=@]{[#1:#2]}
+\newcommandx{\mb}[2][2=.5,usedefault=@]{[#1:#2]}
+\newcommandx{\mc}[3][1=A,3=C,usedefault=@]{[#1:#2:#3]}
+\newcommandx{\md}[3][1=A,3=C,usedefault]{[#1:#2:#3]}
+\newcommandx{\mf}[2][2=D,usedefault={x y}]{[#1:#2]}
+\newcommandx{\mg}[2][1=.5,usedefault]{[#1:#2]}
+\begin{document}
+a: \ma{a} \ma[@]{b} \ma[z]{c} \ma[]{d}
+
+b: \mb{a} \mb{b}[@] \mb{c}[z] \mb{d}[]
+
+c: \mc{a} \mc[@]{b}[@] \mc[]{c}[] \mc{d}[z] \mc[@]{e}
+
+d: \md{a} \md[@]{b}[@] \md[]{c}[] \md{d}[z] \md[]{e}
+
+f: \mf{a} \mf{b}[x y] \mf{c}[xy]
+
+g: \mg{a} \mg[]{b} \mg[ ]{c}
+\end{document}

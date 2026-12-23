@@ -1,0 +1,41 @@
+% witness: 1608.04963 1503.08562 2606.21656 2409.07148 2603.24891 2111.00282 (PGFRAND: the random numbers of real figures)
+% shape of: 1608.04963 (`to [out=90+rand*15, in=270+rand*15]`, row A) 1503.08562 (`plot [samples=100] (\x, {(\x)^(-1)+ (rnd-0.5)/1.5})`, B)
+%          2606.21656 (800 times `\pgfmathparse{rnd}\let\U\pgfmathresult`, C) 2409.07148 (`-- ++(rand * #3, rand * #3)`, D)
+%          2603.24891 (`\addplot[domain=-3:0] {(rand - 0.5)*0.2}`, E), a polar point (F)
+% oracle:  pdflatex 0 `!`; each path twice, by `rnd`/`rand` and by a copy of pgf's own code on pgf's own generator (random.code.tex:88-140)
+% engines: rust MAIN1473 0 E, silent: the first of each pair is drawn with rnd = 0.5 and rand = 0.0
+% expect:  0 errors; both paths of a pair are equal: the native numbers are pgf's, and as many are taken as pgf takes
+% status:  RED (MAIN1473) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 0 C 23.02 -0.76 36.07 -1.34 59.06 0 C 57.78 22.99 56.3 36.19 59.06 59.06"`
+% row:     count 2 `<svg:path d="M 11.81 121.68 L 38.39 39.63 L 64.96 33.77 L 91.53 29.08 L 118.11 18.96"`
+% row:     count 2 `<svg:path d="M 0 0 L 48.32 55.57 L -9.23 1.66 L 4.6 -4.47 L 48.91 -11.69"`
+% row:     count 2 `<svg:path d="M 0 0 L 8.36 -18.03 L 36.97 20.57 L 52.56 4.63 L 69.44 11.23"`
+% row:     count 2 `<svg:path d="M 0 47.02 L 33.65 50.77 L 67.29 50.67 L 100.94 43.46 L 134.58 50.74"`
+% row:     count 2 `<svg:path d="M 27.56 -28.11 L 13.32 -3.13 L 22.84 21.63 L 39.37 0"`
+\documentclass{article}
+\usepackage{pgfplots}\pgfplotsset{compat=1.17}
+\makeatletter
+\pgfmathdeclarefunction{Zrnd}{0}{\begingroup\pgfmathgeneratepseudorandomnumber\c@pgfmath@counta\pgfmathresult\c@pgfmath@countb\c@pgfmath@counta
+\divide\c@pgfmath@countb100001\relax\multiply\c@pgfmath@countb-100001\relax\advance\c@pgfmath@countb\c@pgfmath@counta
+\advance\c@pgfmath@countb1000000\relax\expandafter\pgfmathrnd@@\the\c@pgfmath@countb\pgfmath@\pgfmath@returnone\pgfmath@x\endgroup}
+\pgfmathdeclarefunction{Zrand}{0}{\begingroup\pgfmathgeneratepseudorandomnumber\c@pgfmath@counta\pgfmathresult\c@pgfmath@countb\c@pgfmath@counta
+\divide\c@pgfmath@countb200001\relax\multiply\c@pgfmath@countb-200001\relax\advance\c@pgfmath@countb\c@pgfmath@counta\advance\c@pgfmath@countb-100000\relax
+\ifnum\c@pgfmath@countb<0\relax\advance\c@pgfmath@countb-1000000\relax\else\advance\c@pgfmath@countb1000000\relax\fi
+\expandafter\pgfmathrand@@\the\c@pgfmath@countb\pgfmath@\pgfmath@returnone\pgfmath@x\endgroup}
+\makeatother
+\newcommand\two[1]{\begingroup\def\n{rnd}\def\r{rand}\pgfmathsetseed{7}#1\def\n{Zrnd}\def\r{Zrand}\pgfmathsetseed{7}#1\endgroup}
+\begin{document}
+A \two{\tikz\draw (0,0) to [out=0+\r*15, in=180+\r*15] (1.5,0) to [out=90+\r*15, in=270+\r*15] (1.5,1.5);}
+
+B \two{\tikz\draw[domain=0.3:3] plot [samples=5] (\x, {(\x)^(-1)+ (\n-0.5)/1.5});}
+
+C \two{\tikz\draw (0,0) \foreach \i in {1,...,4} {\pgfextra{\pgfmathparse{\n}\let\U\pgfmathresult\pgfmathparse{2.2*pow(\U,1.2)}\let\R\pgfmathresult
+\pgfmathparse{\n*360}\let\a\pgfmathresult\pgfmathparse{\R*cos(\a)}\let\x\pgfmathresult\pgfmathparse{\R*sin(\a)}\let\y\pgfmathresult} -- (\x,\y)};}
+
+D \two{\tikz\draw (0,0) \foreach \x in {1,...,4} { -- ++(\r * 1, \r * 1)};}
+
+E \two{\begin{tikzpicture}\begin{axis}[xmin=-3,xmax=0,ymin=-1,ymax=1,width=5cm,hide axis]\addplot[domain=-3:0,samples=5] {(\r - 0.5)*0.2};\end{axis}\end{tikzpicture}}
+
+F \two{\tikz\draw (\n*360:1) -- (\n*360:\n) -- ({\n>0.5?1:\n},{max(\n,\r)}) -- (1,{\n<0.3?0:\n});}
+\end{document}

@@ -1,0 +1,23 @@
+% witness: control of PGFRAND, PGFLIST and PGFSETMACRO (evaluations of papers that must keep their digits when the evaluator changes)
+% shape of: 2206.10204 2501.12938 (coordinates by `\pgfmathsetmacro`) 1503.05001 2202.03884 (`min(…)`, `max(…)` in a
+%          `plot`) 2402.03138 (`rnd` inside a file name) 1805.04473 (`rand`, `rnd1` as node names) 2606.21656 (`declare function`)
+% oracle:  pdflatex 0 `!`; each path twice, by formula and by its numbers
+% engines: rust MAIN1471 0 E, right
+% expect:  0 errors and the same markup; a name that contains `rand` or `rnd` never reaches the generator; a point with a comma is no list
+% status:  CONTROL
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 0 0 L 19.69 39.37 L 39.37 59.06 L 59.06 59.06"`
+% row:     count 2 `<svg:path d="M 0 0 L 78.74 -39.37"`
+% row:     has `<text color="#0000FF">ok</text>`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\begin{document}
+A \tikz[declare function={f(\x)=min(2*\x,1.5);}]\draw plot[domain=0:1.5,samples=4] (\x,{f(\x)});
+\tikz\draw (0,0) -- (0.5,1) -- (1,1.5) -- (1.5,1.5);
+
+B \begin{tikzpicture}\coordinate (rand) at (0,0);\coordinate (rnd1) at ({max(1,2)},{min(3,-1)});\draw (rand) -- (rnd1);\end{tikzpicture}
+\begin{tikzpicture}\foreach \i/\r in {1/2} {\pgfmathsetmacro\a{\r*cos(0)}\pgfmathsetmacro\b{-\i}\draw (0,0) -- ($(0,0)+(\a,\b)$);}\end{tikzpicture}
+
+C \pgfmathsetmacro\c{0<1 && !(2==3) ? "blue" : "red"}\tikz\node[\c] {ok};
+\end{document}

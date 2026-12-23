@@ -1,0 +1,22 @@
+% witness: 2512.14980 (`\addplot ({rr(x)}, {x})` with functions that pass their values through `\pgfmathsetmacro`; Fatal)
+% oracle:  pdflatex 0 errors; the two plots are the same line, (4,0) (7,3) (10,6)
+% engines: rust MAIN1453 3 E (`Could not parse input '' as a floating point number`), the first plot empty, 1 warning; perl 3 E
+% expect:  0 errors; both red lines, at the same points
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% requires: pgfplots.sty
+% row:     errors 0
+% row:     count 2 `<svg:path d="M 53.96 0 L 94.44 112.08 L 134.91 224.15" style="fill:none"/>`
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfmathdeclarefunction{wrap}{1}{\pgfmathparse{#1 - 1}}
+\pgfmathdeclarefunction{two}{2}{\pgfmathparse{#1 + #2}}
+\pgfmathdeclarefunction{rr}{1}{\pgfmathsetmacro{\u}{wrap(#1)}\pgfmathsetmacro{\B}{two(\u,5)}\pgfmathparse{\B}}
+\begin{document}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=20,ymin=0,ymax=6]
+\addplot[red,domain=0:6,samples=3] ({rr(x)}, {x});
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}\begin{axis}[xmin=0,xmax=20,ymin=0,ymax=6]
+\addplot[red] coordinates {(4,0) (7,3) (10,6)};
+\end{axis}\end{tikzpicture}
+\end{document}

@@ -1,0 +1,28 @@
+% witness: 2401.15024 1901.03968 2111.00282 2607.00897 (PGFRAND and PGFMATHINT without a seed; 9 of the 15 papers one scan of 6,190 found drawing with random)
+% shape of: 2401.15024 (`\whileboolexpr{test{\ifnumequal{\first}{\second}}}{\pgfmathsetmacro{\second}{random(1, 4)}}`)
+%          2111.00282 (`\pgfmathparse{random(5)} \ifnum\pgfmathresult=1`) 1901.03968 (`dot\sy` from `random(1, 5)`)
+%          2607.00897 (`\node (a\i) at ({-2 + rand}, {2 - \i})`), none with a seed
+% oracle:  pdflatex 0 `!`, the text of the rows on every run: no digit is stated, only what holds for every seed
+% engines: rust MAIN1471 183 E ("Expected a relational token … Got \".\"": `1.0` in `\ifnum`), the seven nodes in one column
+% expect:  0 errors whatever fixed default seed is chosen; the loop ends, the numbers are integers in their range and not all equal, the seven nodes are not in one column
+% status:  RED (MAIN1471) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     fatals 0
+% row:     has `pair: differs. range: in. ints: ok. values: vary.`
+% row:     has `column: bent.`
+\documentclass{article}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\begin{document}
+\pgfmathsetmacro{\first}{random(1, 4)}\pgfmathsetmacro{\second}{random(1, 4)}%
+\whileboolexpr{test {\ifnumequal{\first}{\second}}}{\pgfmathsetmacro{\second}{random(1, 4)}}%
+pair: \ifnum\first=\second same\else differs\fi.
+\def\bad{in}\def\vary{equal}\pgfmathparse{random(5)}\let\one\pgfmathresult
+\foreach \i in {1,...,60}{\pgfmathparse{random(5)}\ifnum\pgfmathresult<1 \gdef\bad{out}\fi\ifnum\pgfmathresult>5 \gdef\bad{out}\fi
+\ifnum\pgfmathresult=\one\else\gdef\vary{vary}\fi}%
+range: \bad. \pgfmathparse{random(1, 5)}
+ints: \ifnum\pgfmathresult>0ok\fi. values: \vary.
+\begin{tikzpicture}[overlay]\foreach \i in {1,...,7} \path ({-2 + rand}, {2 - \i}) coordinate (a\i);
+\path (a1);\pgfgetlastxy\xa\ya \path (a2);\pgfgetlastxy\xb\yb
+\xdef\col{\ifdim\xa=\xb straight\else bent\fi}\end{tikzpicture}column: \col.
+\end{document}

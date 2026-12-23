@@ -471,8 +471,8 @@ const BOUNDARY: &[Row] = &[
       "Error:pgfmath:overflow Dimension too large: 16761.0",
       "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
       "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
-      "Error:pgfmath:overflow Dimension too large: 20000. Input was: 20000pt",
       "Error:pgfmath:overflow Dimension too large: 16384.99998",
+      "Error:expected:<dimen> Dimension too large.",
       "Error:expected:<dimen> Dimension too large.",
     ],
     &[

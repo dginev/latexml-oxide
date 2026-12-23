@@ -1,0 +1,29 @@
+% mechanism: pgf's `array` walks the tokens of its list (pgfmathfunctions.misc.code.tex:240-262); a list of one string is that string, so index 0
+%   is its first token. pgf holds the string `\protected@edef`-expanded (pgfmathparser.code.tex:11-14), where a robust command is
+%   `\protect \textbf␣`: index 0 is `\protect`, which prints nothing. Our \textbf and \phantom are bindings without that `\protect`, so index 0 is the
+%   bare command, and the label `["\textbf"]` then takes the brace that closes it.
+% witness: 2607.05393 (`xlabel={{"\phantom{64}"}}` for PlotNeuralNet's RightBandedBox: 61 errors, no end; 0 errors with `"\protect"` there)
+% oracle:  pdflatex 0 `!`: P0 `\protect `, P1 `\textbf  `, P2 `x`, P3 `\protect `; the second picture shows "(c)" alone
+% engines: rust MAIN1453 P0 `\textbf `, P1 `x`, P2 0 with an error, P3 `\phantom `, and 3 errors more from the label; perl 4 parse errors
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `P0macro:-&gt;\protect P1macro:-&gt;\textbf P2macro:-&gt;x P3macro:-&gt;\protect .`
+% row:     has `(c)`
+% row:     lacks `64`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{tikz}
+\usetikzlibrary{quotes}
+\def\A#1{\pgfmathparse{array(#1)}\meaning\pgfmathresult}
+\begin{document}
+P0\A{{"\textbf{x}"},0}
+P1\A{{"\textbf{x}"},1}
+P2\A{{"\textbf{x}"},2}
+P3\A{{"\phantom{y}"},0}.
+
+\def\boxlabels{"\textbf{64}"}
+\begin{tikzpicture}
+\foreach[count=\i, evaluate=\i as \xlabel using {array({\boxlabels},\i-1)}] \x in {3} {\path (0,0) edge ["\xlabel"] (1,1);}
+\node{(c)};
+\end{tikzpicture}
+\end{document}

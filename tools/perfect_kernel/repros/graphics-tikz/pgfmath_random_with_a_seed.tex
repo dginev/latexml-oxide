@@ -1,0 +1,21 @@
+% witness: 2501.18373 (PGFRAND)
+% oracle:  pdflatex 0 `!`: the text of the rows (pgfmathfunctions.random.code.tex: one generator, `\pgfmath@rnd@z`, behind every form)
+% engines: rust MAIN1453 0 errors: "a 0.0; b 0.5; c 1.0; d 83.0; e 0.0; f 0.0." "g 0.0; h 0.5; i 48; j blue, blue, pink; k 2092732350"; perl 1 error (`random()`), its own random numbers, c 1.0
+% expect:  0 errors; with the seed 7 every number is pdflatex's
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `a -0.12656; b 0.1361; c 6; d 60; e 0.11423; f -6.54785.`
+% row:     has `g -0.12656; h 0.1361; i 98; j pink, red, red; k 1823581793.`
+\documentclass{article}
+\usepackage{pgfmath}
+\def\t#1{\pgfmathparse{#1}\pgfmathresult}
+\begin{document}
+\pgfmathsetseed{7}
+a \t{rand}; b \t{rnd}; c \t{random(1,6)}; d \t{random(100)}; e \t{random()}; f \t{rand*360}.
+
+\pgfmathsetseed{7}
+g \pgfmathrand\pgfmathresult; h \pgfmathrnd\pgfmathresult; i \pgfmathrandominteger{\x}{1}{100}\x;
+\pgfmathdeclarerandomlist{L}{{red}{green}{blue}{gray}{pink}}%
+j \pgfmathrandomitem{\x}{L}\x, \pgfmathrandomitem{\x}{L}\x, \pgfmathrandomitem{\x}{L}\x;
+k \pgfmathgeneratepseudorandomnumber\pgfmathresult.
+\end{document}

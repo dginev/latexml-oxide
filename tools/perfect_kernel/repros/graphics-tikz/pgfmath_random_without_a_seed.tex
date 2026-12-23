@@ -1,0 +1,15 @@
+% witness: 2501.18373 (PGFRAND; no `\pgfmathsetseed`)
+% oracle:  pdflatex 0 `!`: "rand: differs, differs; rnd: differs, differs."
+% engines: rust MAIN1453 0 errors: "same" four times (rand = 0.0, rnd = 0.5); perl as TeX
+% expect:  0 errors; two successive numbers differ
+% status:  RED (MAIN1453) -> GREEN (PGFMATH)
+% row:     errors 0
+% row:     has `rand: differs, differs; rnd: differs, differs.`
+\documentclass{article}
+\usepackage{pgfmath}
+\begin{document}
+\pgfmathsetmacro\a{rand}\pgfmathsetmacro\b{rand}\pgfmathsetmacro\c{rand}
+rand: \ifx\a\b same\else differs\fi, \ifx\b\c same\else differs\fi;
+\pgfmathsetmacro\a{rnd}\pgfmathsetmacro\b{rnd}\pgfmathsetmacro\c{rnd}
+rnd: \ifx\a\b same\else differs\fi, \ifx\b\c same\else differs\fi.
+\end{document}
