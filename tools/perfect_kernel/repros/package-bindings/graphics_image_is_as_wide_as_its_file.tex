@@ -1,0 +1,45 @@
+% witness: 0808.0693, 1503.05333, q-bio0611062, hep-th0404156, cond-mat0306438, math0112263, 1905.00803, math/0411343, 1908.11728
+% shape of: 0808.0693 (\resizebox{w}{!}), 1503.05333 (\resizebox* in \hbox to), q-bio0611062 (270 around \resizebox),
+%          hep-th0404156 (\scalebox around \rotatebox{0}), cond-mat0306438 (in a formula), 1908.11728 (in a caption),
+%          math0112263, 1103.0651 (\put{\scalebox{0.35}})
+% oracle:  pdflatex 0 errors: W, I and G 321.19922pt x 240.8994pt; the boxes 170.7x128.1, 75.9x56.9, 160.6x120.5, 128.1x0+170.7,
+%          192.7x144.5, 170.7x128.1, 112.4x84.3 (picture), 32.1x24.1 (caption, heading)
+% engines: rust MAIN1488 = the typeset file name's box (a \resizebox scaled 7 times too large); Perl the image's (graphics.sty.ltxml:295)
+% expect:  the box of a plain-graphics image is the image's, in every box and through graphics.sty's inner commands
+% status:  RED (MAIN1488) -> GREEN (GFXSIZER)
+% requires: graphics.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `W 321.2pt, 240.9pt, 0.0pt.`
+% row:     has `I 321.2pt, 240.9pt. G 321.2pt, 240.9pt.`
+% row:     count 3 `height="128.0pt" width="170.7pt" xscale="0.5314`
+% row:     has `height="56.9pt" width="75.9pt" xscale="0.2362`
+% row:     has `height="120.5pt" width="160.6pt" xscale="0.499999`
+% row:     has `angle="270" depth="170.7pt" height="0.0pt"`
+% row:     has `height="144.5pt" width="192.7pt" xscale="0.6"`
+% row:     count 3 `height="24.1pt" width="32.1pt" xscale="0.1"`
+% row:     has `height="84.3pt" width="112.4pt" xscale="0.35"`
+\documentclass{article}
+\usepackage{graphics}
+\begin{document}
+\section{Head \scalebox{.1}{\includegraphics{example-image-a}}}
+\setbox0\hbox{\includegraphics{example-image-a}}W \the\wd0, \the\ht0, \the\dp0.
+
+\makeatletter\setbox0\hbox{\Gin@i{example-image-a}}I \the\wd0, \the\ht0.
+\setbox0\hbox{\Ginclude@graphics{example-image-a}}G \the\wd0, \the\ht0.\makeatother
+
+\resizebox{6cm}{!}{\includegraphics{example-image-a}}
+
+\hbox to 5cm{\resizebox*{!}{2cm}{\includegraphics{example-image-a}}}
+
+\resizebox{0.5\width}{!}{\includegraphics{example-image-a}}
+
+\rotatebox{270}{\resizebox{6cm}{!}{\includegraphics{example-image-a}}}
+
+\scalebox{.6}{\rotatebox{0}{\includegraphics{example-image-a}}}
+
+$x=\resizebox{6cm}{!}{\includegraphics{example-image-a}}+y$
+
+\begin{picture}(200,60)\put(0,0){\scalebox{.35}{\includegraphics{example-image-a}}}\end{picture}
+\begin{figure}Body.\caption{Cap \scalebox{.1}{\includegraphics{example-image-a}}}\end{figure}
+\end{document}

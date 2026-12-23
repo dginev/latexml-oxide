@@ -134,8 +134,8 @@ fn epsfbox_input_sty_reads_the_shipped_copy() {
   assert_eq!(
     xml_elements(&xml, "graphics", &[]),
     [
-      r#"<graphics graphic="a.eps" options="width=100.0pt" xml:id="S0.F1.sf1.g1"/>"#,
-      r#"<graphics graphic="b.eps" options="width=100.0pt" xml:id="S0.F1.sf2.g1"/>"#,
+      r#"<graphics graphic="a.eps" options="width=100.0pt" panelwidth="0.29" xml:id="S0.F1.sf1.g1"/>"#,
+      r#"<graphics graphic="b.eps" options="width=100.0pt" panelwidth="0.29" xml:id="S0.F1.sf2.g1"/>"#,
     ],
     "{xml}"
   );
@@ -152,8 +152,8 @@ fn epsfbox_psfrag_wrapper_resets_locally() {
   assert_eq!(
     xml_elements(&xml, "graphics", &[]),
     [
-      r#"<graphics graphic="a.eps" options="width=100.0pt" xml:id="S0.F1.sf1.g1"/>"#,
-      r#"<graphics graphic="b.eps" options="width=100.0pt" xml:id="S0.F1.sf2.g1"/>"#,
+      r#"<graphics graphic="a.eps" options="width=100.0pt" panelwidth="0.29" xml:id="S0.F1.sf1.g1"/>"#,
+      r#"<graphics graphic="b.eps" options="width=100.0pt" panelwidth="0.29" xml:id="S0.F1.sf2.g1"/>"#,
     ],
     "{xml}"
   );

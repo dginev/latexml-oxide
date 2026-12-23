@@ -1,0 +1,18 @@
+% witness: hep-lat9910004 (six figures, `%%BoundingBox: 0 536866338 0 0` from plot2ps)
+% oracle:  latex 0 errors: A 195.1pt x 198.7pt, the line drawn from corner to corner
+% engines: rust MAIN1491 = "failed to convert source asset", no image; Perl: not run
+% expect:  the corners of \epsfbox are the window that is drawn
+% status:  RED (MAIN1491) -> GREEN (GFXSIZER)
+% requires: epsf.sty
+% page:    an image 260 px wide
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A 195.1`
+% row:     has `options="bb=10 30 560 590, clip,width=`
+\documentclass{article}
+\usepackage{epsf}
+\begin{document}
+\setbox0\hbox{\epsfxsize=2.7in \epsfbox[10 30 560 590]{empty_bounding_box.eps}}A \the\wd0, \the\ht0.
+
+\box0
+\end{document}

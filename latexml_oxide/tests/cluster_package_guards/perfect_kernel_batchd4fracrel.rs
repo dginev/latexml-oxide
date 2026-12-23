@@ -157,14 +157,14 @@ fn each_sized_thing_states_its_fraction_of_its_line_box() {
 
 /// A sized thing whose width is no fraction of a relative chain states one only on TeX's page (batch 2b; article's
 /// 345pt, pdflatex): an absolute width (0.412), a natural size (0.931), a `\psfig` of `width=5cm` (its keys now
-/// declared); an `\epsfbox` at `\epsfxsize`, whose box no image sizer measured (ours 64.9pt, pdflatex 142.26pt),
-/// leaves its float without a line, counted; a `{picture}(100,50)` 0.29 and a `\resizebox`'s graphic 1 (batch 3b); a
+/// declared); an `\epsfbox` at `\epsfxsize`, measured since GFXSIZER (F4 142.26pt, 0.412; F6 0.5; before, withheld and
+/// counted, the 2 and 2 of the `Info:` lines now gone); a `{picture}(100,50)` 0.29 and a `\resizebox`'s graphic 1 (batch 3b); a
 /// matrix of absolute widths keeps its class and `panelcols` and loses its widths and fill; a `tabular` of panels in a sub-figure
 /// states nothing. A `\psfig` of `0.5\linewidth` is exact, and one of `totalheight=0.3\linewidth` (F11 0.4; red on
 /// D4FRACREL 93999eb0373, an untyped key that lost its length). Red (main 31b1d854284: F3, F4, F6 `panelline` 1, F9
 /// `panelwidth` 0.33 and `panelfill` 0.66, no `Info:figure:panelwidth` line; F5's graphic none).
 #[test]
-fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
+fn a_sized_thing_of_no_relative_width_states_its_share_on_texs_page() {
   if skip_without_mwe(&["example-image.pdf", "example-image-a.pdf"]) {
     return;
   }
@@ -176,12 +176,12 @@ fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
     "graphics panelwidth=0.931",
     "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.412",
-    "figure",
-    "graphics",
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=0.412",
     "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.5",
-    "figure",
-    "graphics",
+    "figure panelcolumn=34.5 panelline=1",
+    "graphics panelwidth=0.5",
     "figure panelcolumn=34.5 panelline=1",
     "picture panelwidth=0.29",
     "figure panelcolumn=34.5 panelline=1",
@@ -198,7 +198,7 @@ fn a_sized_thing_of_no_exact_width_states_none_and_is_counted() {
     "figure panelcolumn=34.5 panelline=1",
     "graphics panelwidth=0.4",
   ]);
-  assert_eq!(counted(&log), counted_lines(2, 2), "{log}");
+  assert!(counted(&log).is_empty(), "{log}");
 }
 
 /// On a declared page whose column the registers are not (`[twocolumn]{article}`: 229.5pt, the registers 345pt) the

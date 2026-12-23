@@ -1195,8 +1195,24 @@ pub fn postscript_boxes_of_candidates(candidates: &str) -> Option<PostScriptBoxe
   })
 }
 
+/// Whether the first of `candidates` that can be read is a PostScript file that states no box, or an empty one
+/// ([`read_postscript_size_bp`]): only its caller's corners say what to draw.
+pub fn is_postscript_without_size(candidates: &str) -> bool {
+  let source_dir = state::lookup_string("SOURCEDIRECTORY");
+  candidates
+    .split(',')
+    .map(str::trim)
+    .filter(|candidate| !candidate.is_empty())
+    .map(|candidate| resolve_candidate(candidate, &source_dir))
+    .filter(|path| crate::util::pathname::read_allowed(&path.to_string_lossy()))
+    .find_map(|path| Some((graphic_content(&path)?, path)))
+    .is_some_and(|(content, path)| {
+      matches!(content, GraphicContent::PostScript) && read_postscript_size_bp(&path).is_none()
+    })
+}
+
 /// The property `image_graphicx_sizer` marks a graphic's box with: its size is the image's under its keys, as
-/// pdfTeX's, not a box of its arguments (an `\epsfbox`, epsf.sty.ltxml:47-48), nor of keys it does not apply
+/// pdfTeX's, not a box of its arguments, nor of keys it does not apply
 /// ([`graphicx_options_sized`]).
 pub const IMAGE_SIZED: &str = "image_sized";
 
@@ -1207,7 +1223,15 @@ pub const IMAGE_SIZED: &str = "image_sized";
 /// writes back `cached_width`, `cached_height`, `cached_depth` on the
 /// whatsit so downstream getSize() consumers (pgf, tikz) see the correct
 /// box dimensions.
-pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
+pub fn image_graphicx_sizer(whatsit: &mut Whatsit) { size_graphic(whatsit, None) }
+
+/// [`image_graphicx_sizer`] on the natural width and height (in pt) that the caller states, not the file's: `\epsfbox`'s
+/// corners, or its default for a file without a box.
+pub fn image_sizer_on_box(whatsit: &mut Whatsit, width: f64, height: f64) {
+  size_graphic(whatsit, Some((width, height)));
+}
+
+fn size_graphic(whatsit: &mut Whatsit, stated: Option<(f64, f64)>) {
   let candidates = whatsit
     .get_property("candidates")
     .map(|c| c.to_string())
@@ -1219,7 +1243,10 @@ pub fn image_graphicx_sizer(whatsit: &mut Whatsit) {
 
   // The first candidate whose size can be read decides, whatever its type (`first_natural_size`).
   let source_dir = state::lookup_string("SOURCEDIRECTORY");
-  let natural = first_natural_size(&candidates, &source_dir);
+  let natural = match stated {
+    Some((width, height)) => Some((Natural::Points(width, height), PathBuf::new())),
+    None => first_natural_size(&candidates, &source_dir),
+  };
 
   let (nw_pt, nh_pt) = match natural {
     // Beyond Perl (OXIDIZED_DESIGN_DIVERGENCES #1188): a raster is as long as pdfTeX sets it, its pixels at its own

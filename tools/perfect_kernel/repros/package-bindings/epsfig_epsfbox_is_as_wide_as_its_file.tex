@@ -1,0 +1,27 @@
+% witness: hep-th9505169, cond-mat9404006, math0106037, cond-mat9712182, cond-mat0305647, 1112.1180, hep-ph0310206, cmp-lg9704014
+% shape of: cond-mat9404006 (\hbox to with \epsfxsize), 1112.1180 (\raisebox{-12mm}{\epsfysize=36mm\epsfbox}), hep-ph0310206 (\setbox)
+% oracle:  latex 0 errors: A 321.19922pt x 240.8994pt; B 113.81102pt x 85.4pt; C 75.9pt x 56.90552pt; the \resizebox 170.7x128.1pt;
+%          the \raisebox 28.5pt lower
+% engines: rust MAIN1488 = the file name's box. Perl: epsfig's `\epsfbox` does nothing (epsfig.sty.ltxml:69, KNOWN_PERL_ERRORS #574)
+% expect:  an \epsfbox is as wide as its image under \epsfxsize and \epsfysize
+% status:  RED (MAIN1488) -> GREEN (GFXSIZER)
+% requires: epsfig.sty example-image.eps
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A 321.2pt, 240.9pt, 0.0pt.`
+% row:     has `B 113.8`
+% row:     has `C 75.8`
+% row:     has `height="128.0pt" width="170.7pt" xscale="0.5314`
+\documentclass{article}
+\usepackage{epsfig}
+\begin{document}
+\setbox0\hbox{\epsfbox{example-image.eps}}A \the\wd0, \the\ht0, \the\dp0. \box0
+
+\setbox0\hbox{\epsfxsize=4cm\epsfbox{example-image.eps}}B \the\wd0, \the\ht0. \box0
+
+\setbox0\hbox{\epsfysize=2cm\epsffile{example-image.eps}}C \the\wd0, \the\ht0. \box0
+
+\resizebox{6cm}{!}{\epsfbox{example-image.eps}}
+
+\setbox0\hbox{\raisebox{-1cm}{\epsfysize=2cm\epsfbox{example-image.eps}}}D \the\ht0, \the\dp0. \box0
+\end{document}

@@ -163,13 +163,13 @@ This is random text. This is random text. This is random text.</p>
           </Math>)</p>
       </para>
     </logical-block>
-    <figure inlist="lof" xml:id="S3.F1">
+    <figure inlist="lof" panelcolumn="34.5" panelline="1" xml:id="S3.F1">
       <tags>
         <tag>Figure 1</tag>
         <tag role="refnum">1</tag>
         <tag role="typerefnum">Figure 1</tag>
       </tags>
-      <graphics candidates="foo.png" class="ltx_centering" graphic="foo" xml:id="S3.F1.g1"/>
+      <graphics candidates="foo.png" class="ltx_centering" graphic="foo" panelwidth="0.113" xml:id="S3.F1.g1"/>
       <toccaption class="ltx_centering"><tag close=" ">1</tag>This is random text. This is random text. This is random text.</toccaption>
       <caption class="ltx_centering"><tag close=": ">Figure 1</tag>This is random text. This is random text. This is random text.</caption>
     </figure>
@@ -199,7 +199,7 @@ This is random text. This is random text. This is random text.</p>
       <graphics candidates="foo.png" graphic="foo" xml:id="S4.p1.g1"/>
     </para>
     <para xml:id="S4.p2">
-      <inline-block depth="0.0pt" height="13.9pt" width="40.0pt" xscale="3.0" xtranslate="13.3pt" yscale="2.0" ytranslate="-3.5pt">
+      <inline-block depth="0.0pt" height="40.2pt" width="117.4pt" xscale="3.0" xtranslate="39.1pt" yscale="2.0" ytranslate="-10.0pt">
         <graphics candidates="foo.png" graphic="foo" xml:id="S4.p2.g1"/>
       </inline-block>
     </para>

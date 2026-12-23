@@ -1,6 +1,6 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
-//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings and the `.cls` and `.sty` files it
+//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings and the `.cls`, `.sty` and `.eps` files it
 //! names beside it, under the repro's `% preload:`, checks every row, and fails once, naming each failing row with all
 //! its failed expectations.
 use std::{
@@ -349,7 +349,7 @@ fn texts(concern: &str, extensions: &[&str]) -> Vec<(String, String)> {
     .collect()
 }
 
-/// The `sources` (`.cls`, `.sty`) the repro `text` names outside its header, and those these name in turn: the ones a
+/// The `sources` (`.cls`, `.sty`, `.eps`) the repro `text` names outside its header, and those these name in turn: the ones a
 /// document beside them could load. The rest stay away, so that a row reads no file its repro does not show.
 fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, &'a str)> {
   let code = |text: &str| -> String {
@@ -381,7 +381,7 @@ fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, 
 /// Checks every row of `concern`, then fails once with each failing row and its failed expectations.
 fn check_concern(concern: &str) {
   let rhai = texts(concern, &["rhai"]);
-  let sources = texts(concern, &["cls", "sty"]);
+  let sources = texts(concern, &["cls", "sty", "eps"]);
   let mut rows = 0;
   let mut report = String::new();
   for path in repros(concern, "tex") {

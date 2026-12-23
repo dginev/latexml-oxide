@@ -1,15 +1,15 @@
 % witness: FIGURE_MODEL.md batch 3a FRACTION-REL, rule 14 (brief BRIEF_D4FRACREL_2026-12-01; Gemini D4FRACREL.1 Q1c for
 %          F3-F6): a sized thing of no exact width states none and is counted; a relative `\psfig` is exact
 % oracle:  pdflatex 0 errors (F5 `\psfig` at 172.5pt of 345pt; F11 `totalheight=0.3\linewidth` of a 4:3 image 138pt,
-%          0.4)
+%          0.4; the `\epsfbox` of F4 142.26pt, F6 172.5pt)
 % engines: rust main 31b1d854284 = F3, F4, F5, F6 `panelline` 1 (an `\epsfbox` or `\psfig` width read as relative), F9
 %          `panelwidth` 0.33 on each panel and `panelfill` 0.66; Perl 0.8.8 = no grid markup
 % expect:  0 errors, 0 warnings; F5 `panelline` 1 and its graphic 0.5; F11 `panelline` 1 and its graphic 0.4 (Gemini
 %          D4FRACREL.3 Q2: `totalheight` was an untyped key, its `\linewidth` lost, so withheld); on article's page, TeX's
 %          (D4LINEPAGE2), F1 and F3 0.412, F2 0.931, F9's four 0.33 (fill 0.66), each float `panelline` 1; F4 and F6
-%          (`\epsfbox`, a box no image sizer measured) no line; FRACFOLD: F7 (a picture, 100pt) 0.29, F8 (a
-%          folded resize) 1: Info 2 sized floats, 2 sized things
-% status:  GREEN (D4FRACREL; FRACFOLD)
+%          (`\epsfbox`, measured since GFXSIZER) 0.412 and 0.5; FRACFOLD: F7 (a picture, 100pt) 0.29, F8 (a
+%          folded resize) 1; no Info line, nothing is withheld
+% status:  GREEN (D4FRACREL; FRACFOLD; GFXSIZER)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{graphicx}\usepackage{epsfig}\usepackage{subcaption}

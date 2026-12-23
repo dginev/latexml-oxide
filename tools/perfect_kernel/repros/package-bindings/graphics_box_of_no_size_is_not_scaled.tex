@@ -1,0 +1,36 @@
+% witness: 1007.0328, 2408.00175 (a boxed image whose file is not there)
+% oracle:  latex 0 errors: A, B and C are the stated 170.7x85.4pt (it reads the file our sizer does not)
+% engines: rust MAIN1488 = xscale="11188078", an element 974 million px wide: a size of 0 divides as 1sp, Perl's `|| 1`
+%          (graphics.sty.ltxml:131), where graphics.sty:580-585 `\Gscale@div` takes scale 1; D as wide as the
+%          arguments' text (12.8pt, 17.8pt); E 1, `\Gscale@div` testing the wrong length for 0 (graphics.sty.ltxml:333)
+% expect:  an image whose size is not known keeps its own scale in the box's stated size; a turned one has no width
+% status:  RED (MAIN1488) -> GREEN (GFXSIZER)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `11188078`
+% row:     lacks `5594039`
+% row:     has `<inline-block width="170.7pt" xscale="1" yscale="1">`
+% row:     has `<inline-block height="85.4pt" width="170.7pt" xscale="1" yscale="1">`
+% row:     has `<inline-block height="85.4pt" xscale="1" yscale="1"> <inline-block> <graphics`
+% row:     has `D 0.0pt, 0.0pt, 0.0pt.`
+% row:     has `E 0.`
+\begin{filecontents*}{unread.eps}
+%!PS-Adobe-3.0 EPSF-3.0
+%%BoundingBox: 0 0 200 100
+%%EndComments
+0 0 1 setrgbcolor 0 0 200 100 rectfill
+showpage
+\end{filecontents*}
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+A \resizebox{6cm}{!}{\includegraphics{unread.eps}}
+
+B \resizebox{6cm}{3cm}{\includegraphics{unread.eps}}
+
+C \resizebox*{!}{3cm}{\rotatebox{0}{\includegraphics{unread.eps}}}
+
+\setbox0\hbox{\scalebox{2}{}}\setbox2\hbox{\rotatebox{90}{}}\setbox4\hbox{\reflectbox{}}D \the\wd0, \the\wd2, \the\wd4.
+
+\makeatletter\setlength\@tempdima{0pt}\setlength\@tempdimb{6pt}\Gscale@div\x\@tempdima\@tempdimb E \x.
+\end{document}

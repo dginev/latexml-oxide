@@ -6,6 +6,13 @@ use latexml_core::common::{
 
 use crate::prelude::*;
 
+/// The size of a box of nothing, kept off its element: without one the box would be measured as its arguments' text.
+fn zero_size() -> Vec<(&'static str, Stored)> {
+  ["cached_width", "cached_height", "cached_depth"]
+    .map(|key| (key, Stored::Dimension(Dimension::default())))
+    .to_vec()
+}
+
 /// Perl: graphics_scaledbox_props($box, $xscale, $yscale) in graphics.sty.ltxml L63-81
 /// Computes scaled dimensions and translation offsets for \scalebox.
 pub fn scaled_properties(
@@ -18,7 +25,7 @@ pub fn scaled_properties(
   let h = h_dim.value_of() as f64;
   let d = d_dim.value_of() as f64;
   if w == 0.0 && h == 0.0 && d == 0.0 {
-    return Ok(Vec::new());
+    return Ok(zero_size());
   }
   let sw = w * xscale;
   let sh = h * yscale;
@@ -50,6 +57,54 @@ pub fn scaled_properties(
     properties.push(("inexact", Stored::from("glue")));
   }
   Ok(properties)
+}
+
+/// The scale that makes a box `size` long `wanted`, 1 for a box of none: `\Gscale@div`'s "Division by 0" (graphics.sty
+/// :580-585), where Perl divides by 1sp (`|| 1`, graphics.sty.ltxml:131).
+fn length_ratio(wanted: f64, size: f64) -> f64 { if size == 0.0 { 1.0 } else { wanted / size } }
+
+/// The length a digested argument is, in sp; `None` for a `!`. `\resizebox`'s is the text `GraphixDimension` spells.
+fn length_of(argument: Option<&Digested>) -> Option<f64> {
+  let argument = argument?;
+  let length = match argument.get_dimension() {
+    Some(length) => length,
+    None => {
+      let spelled = argument.to_string();
+      if spelled.is_empty() || !Dimension::is_spec(&spelled) {
+        return None;
+      }
+      spelled.parse().ok()?
+    },
+  };
+  Some(length.value_of() as f64)
+}
+
+/// Whether a `\Gscale@@box`'s first argument is the star's `\totalheight`.
+fn is_total_height(height_type: &Digested) -> bool {
+  height_type
+    .raw_tokens()
+    .is_some_and(|h| h.equals(Tokens!(T_CS!("\\totalheight"))))
+}
+
+/// Whether `body` holds a graphic whose size could not be read (`image_graphicx_sizer`: a width of 0).
+fn holds_unread_graphic(body: &Digested) -> bool {
+  match body.data() {
+    DigestedData::List(list) => list.borrow().boxes.iter().any(holds_unread_graphic),
+    DigestedData::Whatsit(whatsit) => {
+      let whatsit = whatsit.borrow();
+      let unread = whatsit.has_property("candidates")
+        && matches!(whatsit.get_property("cached_width").as_deref(),
+          Some(Stored::Dimension(width)) if width.value_of() == 0);
+      unread
+        || matches!(whatsit.get_body(), Ok(Some(body)) if holds_unread_graphic(&body))
+        || whatsit
+          .get_args()
+          .iter()
+          .flatten()
+          .any(holds_unread_graphic)
+    },
+    _ => false,
+  }
 }
 
 /// The state values a `\Gscale@@box` reads its sizes' exactness from (`RESIZED_UNKNOWN`): a size read of a length that
@@ -152,7 +207,7 @@ pub fn rotated_properties_with(
   let h = h_dim.value_of() as f64;
   let d = d_dim.value_of() as f64;
   if w == 0.0 && h == 0.0 && d == 0.0 {
-    return Ok(Vec::new());
+    return Ok(zero_size());
   }
   let (mut x0, mut y0) = (0.0, 0.0);
   if let Some(keys) = &options.keys {
@@ -285,12 +340,8 @@ LoadDefinitions!({
   mode => "restricted_horizontal", enter_horizontal => true,
   before_digest => { begin_length_reads(); },
   after_digest => sub[whatsit] {
-    let parse_pt = |a: Option<&Digested>| -> f64 {
-      a.and_then(|x| x.to_attribute().trim_end_matches("pt").parse::<f64>().ok()).unwrap_or(0.0)
-    };
-    let num = parse_pt(whatsit.get_arg(1));
-    let denom = parse_pt(whatsit.get_arg(2));
-    let scale = if denom != 0.0 { num / denom } else { 1.0 };
+    let length = |at: usize| length_of(whatsit.get_arg(at)).unwrap_or(0.0);
+    let scale = length_ratio(length(1), length(2));
     whatsit.set_property("xscale", Stored::from(perl_g15(scale)));
     whatsit.set_property("yscale", Stored::from(perl_g15(scale)));
     whatsit.set_property("resizedto", Stored::from(if lengths_read_exactly() { "!" } else { RESIZED_UNKNOWN }));
@@ -307,15 +358,8 @@ LoadDefinitions!({
   mode => "restricted_horizontal", enter_horizontal => true,
   before_digest => { begin_length_reads(); },
   after_digest => sub[whatsit] {
-    let parse_pt = |a: Option<&Digested>| -> f64 {
-      a.and_then(|x| x.to_attribute().trim_end_matches("pt").parse::<f64>().ok()).unwrap_or(0.0)
-    };
-    let xn = parse_pt(whatsit.get_arg(1));
-    let xd = parse_pt(whatsit.get_arg(2));
-    let yn = parse_pt(whatsit.get_arg(3));
-    let yd = parse_pt(whatsit.get_arg(4));
-    let xscale = if xd != 0.0 { xn / xd } else { 1.0 };
-    let yscale = if yd != 0.0 { yn / yd } else { 1.0 };
+    let length = |at: usize| length_of(whatsit.get_arg(at)).unwrap_or(0.0);
+    let (xscale, yscale) = (length_ratio(length(1), length(2)), length_ratio(length(3), length(4)));
     whatsit.set_property("xscale", Stored::from(perl_g15(xscale)));
     whatsit.set_property("yscale", Stored::from(perl_g15(yscale)));
     whatsit.set_property("resizedto", Stored::from(if lengths_read_exactly() { "!" } else { RESIZED_UNKNOWN }));
@@ -333,8 +377,8 @@ LoadDefinitions!({
     skip_spaces()?;
     let next = read_x_token(Some(false), false, None)?;
     if next.is_none() || next.as_ref().is_some_and(|t| t.text == pin!("!")) {
-      // ! or end-of-input: "let other dimensions determine size"
-      Ok(Tokens!())
+      // ! or end-of-input: "let other dimensions determine size". (The `!` stays, for the reversion; no length.)
+      Ok(next.map(|t| Tokens!(t)).unwrap_or_default())
     } else {
       // Unread and read a Dimension
       if let Some(tok) = next {
@@ -358,9 +402,9 @@ LoadDefinitions!({
         // (global: the lengths are read in a group of their own, after the box)
         assign_value(RESIZE_INEXACT, true, Some(Scope::Global));
       }
-      // Return the raw sp value as tokens for lossless round-trip.
-      // to_attribute() rounds to 1 decimal pt, losing precision in scale calculations.
-      Ok(Tokenize!(TeXString::assembled(dim.value_of().to_string())))
+      // Tokens, "368.57141pt" (five digits keep every sp), for the reversion: a typed length would be compared with the
+      // author's tokens where a float folds the box, and a `\figwidth` of the paper's own withheld (astro-ph0102008).
+      Ok(Tokenize!(TeXString::assembled(dim.to_string())))
     }
   }, optional => true, after_box => true);
 
@@ -438,44 +482,40 @@ LoadDefinitions!({
   // so its star is never total.
   DefConstructor!("\\Gscale@@box Undigested {GraphixDimension}{GraphixDimension} HBoxPlain", "<ltx:inline-block xscale='#xscale' yscale='#yscale' width='#width' height='#height' depth='#depth' xtranslate='#xtranslate' ytranslate='#ytranslate' _contentwidth='#contentwidth' _resizedto='#resizedto' _inexact='#inexact'>#4</ltx:inline-block>",
   mode => "restricted_horizontal", enter_horizontal => true,
-  // Perl L124: reversion => '\resizebox{#2}{#3}{#4}' so the `tex=`
-  // attribute serializes back to the author-facing \resizebox shape
-  // rather than the internal \Gscale@@box dispatcher + heighttype arg.
-  reversion => "\\resizebox{#2}{#3}{#4}",
+  // Perl L124: reversion => '\resizebox{#2}{#3}{#4}', the author's command; the star too, which Perl drops: a mark read
+  // again would be scaled by `\height` (2611.19830).
+  reversion => sub[_whatsit, args] {
+    let total = args.first().and_then(Option::as_ref).is_some_and(is_total_height);
+    let mut tokens = vec![T_CS!("\\resizebox")];
+    if total {
+      tokens.push(T_OTHER!("*"));
+    }
+    for arg in args.iter().skip(1) {
+      tokens.push(T_BEGIN!());
+      if let Some(arg) = arg {
+        tokens.extend(arg.revert()?.unlist());
+      }
+      tokens.push(T_END!());
+    }
+    Ok(Tokens::new(tokens))
+  },
   before_digest => {
     begin_length_reads();
     assign_value(RESIZE_INEXACT, false, Some(Scope::Global));
   },
   after_digest => sub[whatsit] {
-    let heighttype = whatsit.get_arg(1);
-    let use_totalheight = heighttype
-      .and_then(|h| h.raw_tokens())
-      .is_some_and(|h| h.equals(Tokens!(T_CS!("\\totalheight"))));
-    let target_width = whatsit.get_arg(2);
-    let target_height = whatsit.get_arg(3);
+    let use_totalheight = whatsit.get_arg(1).is_some_and(is_total_height);
     if let Some(body) = whatsit.get_arg(4).cloned() {
       let (w_dim, h_dim, d_dim, _, _, _) = body.clone().get_size(None)?;
       let w = w_dim.value_of() as f64;
       let mut h = h_dim.value_of() as f64;
       let d = d_dim.value_of() as f64;
       if use_totalheight { h += d; }
-      // GraphixDimension stores raw sp value as token string
-      let tw: Option<f64> = target_width.and_then(|a| {
-        let s = a.to_attribute();
-        if s.is_empty() { None } else {
-          s.parse::<f64>().ok()
-        }
-      });
-      let th: Option<f64> = target_height.and_then(|a| {
-        let s = a.to_attribute();
-        if s.is_empty() { None } else {
-          s.parse::<f64>().ok()
-        }
-      });
+      let (tw, th) = (length_of(whatsit.get_arg(2)), length_of(whatsit.get_arg(3)));
       let mut xscale = 1.0_f64;
       let mut yscale = 1.0_f64;
-      if let Some(tw_val) = tw { xscale = tw_val / (if w != 0.0 { w } else { 1.0 }); }
-      if let Some(th_val) = th { yscale = th_val / (if h != 0.0 { h } else { 1.0 }); }
+      if let Some(tw_val) = tw { xscale = length_ratio(tw_val, w); }
+      if let Some(th_val) = th { yscale = length_ratio(th_val, h); }
       if tw.is_some() && th.is_none() { yscale = xscale; }
       if th.is_some() && tw.is_none() { xscale = yscale; }
       whatsit.set_property("xscale", Stored::from(perl_g15(xscale)));
@@ -490,6 +530,14 @@ LoadDefinitions!({
         None => "!".to_string(),
       };
       whatsit.set_property("resizedto", Stored::from(resized_to));
+      // (its graphic's size is not known, the box's is: 1007.0328, 2408.00175)
+      if (w, h, d) == (0.0, 0.0, 0.0) && holds_unread_graphic(&body) {
+        for (key, stated) in [("width", tw), ("height", th)] {
+          if let Some(stated) = stated {
+            whatsit.set_property(key, Stored::Dimension(Dimension::new(stated as i64)));
+          }
+        }
+      }
       if let Ok(props) = scaled_properties(body, xscale, yscale) {
         for (k, v) in props {
           whatsit.set_property(k, v);
@@ -585,14 +633,19 @@ LoadDefinitions!({
   mode => "restricted_horizontal", enter_horizontal => true,
   after_digest => sub[whatsit] {
     if let Some(mut body) = whatsit.get_arg(1).cloned()
-      && let Ok((w, h, d, _, _, _)) = body.get_size(None)
-        && (w.value_of() != 0 || h.value_of() != 0 || d.value_of() != 0) {
+      && let Ok((w, h, d, _, _, _)) = body.get_size(None) {
+        if w.value_of() == 0 && h.value_of() == 0 && d.value_of() == 0 {
+          for (key, value) in zero_size() {
+            whatsit.set_property(key, value);
+          }
+        } else {
           whatsit.set_property("width", Stored::Dimension(w));
           whatsit.set_property("height", Stored::Dimension(h));
           whatsit.set_property("depth", Stored::Dimension(d));
           whatsit.set_property("xscale", Stored::from("-1".to_string()));
           whatsit.set_property("yscale", Stored::from("1".to_string()));
         }
+      }
   });
 
   // == Graphics path and inclusion ==
@@ -707,7 +760,11 @@ LoadDefinitions!({
       };
       Ok(stored_map!("graphic" => path, "candidates" => candidates, "options" => options))
     },
+    // Perl `sizer => \&image_graphicx_sizer` (graphics.sty.ltxml:295): without it the box is the file name's text
+    // (0808.0693, 1503.05333, cond-mat0306438, math0112263, math/0411343). Corners without a star give no size, as in Perl:
+    // the whole picture is drawn, and a box of the corners' size would misplace it (1103.3534, hep-ph9908511).
     after_digest => sub[whatsit] {
+      util::image::image_graphicx_sizer(whatsit);
       psfrag_sty::psfrag_graphic(whatsit);
     },
     alias => "\\includegraphics");
@@ -833,13 +890,10 @@ LoadDefinitions!({
   //   DefMacro($cs, Tokens(Explode(($n == 0 ? 1 : $n / $d)))); });
   // \Gscale@div{\cs}{\dima}{\dimb} : \cs = \dima / \dimb.
   // Port matches the multido_sty \multido@step@d pattern (DefToken {Dimension}
-  // arg + runtime DefMacro! install). Perl's `$n / $d` is a Perl scalar
-  // division so we cast to f64; mirror the "0 divisor → 1" guard.
+  // arg + runtime DefMacro! install). Perl tests the dividend, not the divisor, for 0.
   DefPrimitive!("\\Gscale@div DefToken {Dimension} {Dimension}",
     sub[(cs, num, denom)] {
-    let n = num.value_of() as f64;
-    let d = denom.value_of() as f64;
-    let ratio = if n == 0.0 { 1.0 } else { n / d };
+    let ratio = length_ratio(num.value_of() as f64, denom.value_of() as f64);
     DefMacro!(cs, None, Tokens!(Explode!(format!("{ratio}"))));
   });
 

@@ -1,0 +1,23 @@
+% witness: synthetic (a file of the 1990s without %%BoundingBox; found in review)
+% oracle:  latex 0 errors ("Can't find a bounding box comment"): A 144.4pt x 200.0pt; B 469.7pt x 650.4pt; C 171.4pt x 200.0pt; the
+%          \resizebox 170.7pt wide, its scale 0.363
+% engines: rust MAIN1491 = the file name's width; Perl the same
+% expect:  epsf's default corners, 72 72 540 720 (epsf.tex:295-298), size the box
+% status:  RED (GFXSIZER r0) -> GREEN (GFXSIZER)
+% requires: epsf.sty graphics.sty
+% row:     errors 0
+% row:     has `A 144.4`
+% row:     has `B 469.7`
+% row:     has `C 171.4`
+% row:     has `xscale="0.3634`
+\documentclass{article}
+\usepackage{graphics,epsf}
+\begin{document}
+\setbox0\hbox{\epsfysize=200pt\epsfbox{no_bounding_box.eps}}A \the\wd0, \the\ht0.
+
+\setbox0\hbox{\epsfbox{no_bounding_box.eps}}B \the\wd0, \the\ht0.
+
+\setbox0\hbox{\epsfysize=200pt\epsfbox[20 30 620 730]{no_bounding_box.eps}}C \the\wd0, \the\ht0.
+
+\resizebox{6cm}{!}{\epsfbox{no_bounding_box.eps}}
+\end{document}

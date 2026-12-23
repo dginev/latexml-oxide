@@ -1,0 +1,29 @@
+% witness: 1203.5125 S4.F3 (batch 3b, FRACFOLD round 1's review): under `graphics` an image without keys is measured as
+%          under `graphicx` (GFXSIZER), so each thing of a box of several states its share
+% oracle:  pdflatex 0 errors, `\wd` over 345pt: F1 0.36 0.64; F2 0.428 0.572; F3 0.5; F4 0.667 0.333
+% engines: rust FRACFOLDr1 = F1 0.547 0.453, F2 0.268 0.732, F3 and F4 as pdflatex; round 2 withheld F1's and F2's; GFXSIZER all as
+%          pdflatex; Perl 0.8.8 = no grid markup
+% expect:  0 errors, 0 warnings
+% status:  RED (FRACFOLDr1) -> GREEN (FRACFOLD round 2; GFXSIZER)
+% preload: ar5iv.sty
+% requires: graphics.sty example-image-a.pdf example-image-9x16.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<inline-block panelwidth="1" xml:id=`
+% row:     has `options="scale=0.6874" panelwidth="0.36"`
+% row:     has `options="scale=0.6874" panelwidth="0.64"`
+% row:     has `options="scale=0.8172" panelwidth="0.428"`
+% row:     has `options="scale=0.6144" panelwidth="0.572"`
+% row:     has `options="scale=0.537" panelwidth="0.5" xml:id="S0.F3.g1"/>`
+% row:     has `options="scale=0.7161" panelwidth="0.667" xml:id="S0.F4.g1"/>`
+% row:     has `options="scale=0.6365" panelwidth="0.333" xml:id="S0.F4.g2"/>`
+% row:     count 10 `panelwidth=`
+\documentclass{article}
+\usepackage{graphics}
+\begin{document}
+Words.
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image-9x16}\includegraphics{example-image-a}}\caption{Two.}\end{figure}
+\begin{figure}\resizebox{\hsize}{!}{\includegraphics{example-image-9x16}\resizebox{.7\hsize}{!}{\includegraphics{example-image-a}}}\caption{One in a box of its own.}\end{figure}
+\begin{figure}\resizebox{.5\hsize}{!}{\includegraphics{example-image-a}}\caption{One.}\end{figure}
+\begin{figure}\resizebox{\hsize}{!}{\resizebox{.6\hsize}{!}{\includegraphics{example-image-a}}\resizebox{.3\hsize}{!}{\includegraphics{example-image-9x16}}}\caption{Boxes that state their widths.}\end{figure}
+\end{document}

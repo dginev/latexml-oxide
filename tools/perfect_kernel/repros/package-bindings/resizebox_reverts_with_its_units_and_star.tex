@@ -1,0 +1,24 @@
+% witness: 2408.06274, 2506.13699, 1902.00435, 2512.16626, 2302.07644
+% shape of: 2506.13699 (\resizebox{1.3\width}{!}{$\sum$} in a formula), 1902.00435 (\resizebox{6pt}{!} in an \overset)
+% oracle:  pdflatex 0 errors; the lengths are 6.8pt (.68em), 20.0pt (2em), 8.6pt (2ex), 6pt
+% engines: rust MAIN1488 = tex="\resizebox{}{445640}{X}" (a bare count of sp, nothing for !, the star lost); Perl {}{6.79993pt}, the
+%          star lost too (graphics.sty.ltxml:124)
+% expect:  a length with its unit, `!` for !, the star; the scale from the exact lengths
+% status:  RED (MAIN1488) -> GREEN (GFXSIZER)
+% requires: graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `\resizebox{!}{6.79993pt}{X}`
+% row:     has `\resizebox{20.00003pt}{!}{Y}`
+% row:     has `\resizebox*{!}{8.61108pt}{gX}`
+% row:     has `\resizebox{6.0pt}{3.0pt}{Z}`
+% row:     has `\resizebox{!}{!}{W}`
+% row:     has `xscale="0.531496026895374"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$\resizebox{!}{.68em}{X}+a$ and $\resizebox{2em}{!}{Y}+a$ and $\resizebox*{!}{2ex}{gX}+a$ and $\resizebox{6pt}{3pt}{Z}+a$
+and $\resizebox{!}{!}{W}+a$
+
+\resizebox{6cm}{!}{\includegraphics{example-image-a.pdf}}
+\end{document}
