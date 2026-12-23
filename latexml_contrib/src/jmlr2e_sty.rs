@@ -1,15 +1,17 @@
 //! Stub for jmlr2e.sty / jmlr2e_preprint.sty (JMLR / PMLR author-block macros).
 //!
 //! These styles are used by Journal of Machine Learning Research and
-//! related Proceedings of Machine Learning Research papers. Define the
-//! \name / \addr / \email author-block font switches as identity so
-//! `\author{\name Foo \email a@b.c \\ \addr Place}` parses cleanly.
+//! related Proceedings of Machine Learning Research papers. \name, \addr
+//! and \email are the author block's font switches; `\author` parts an
+//! e-mail from the name before it (`jmlr_authors::parted_emails`).
 use latexml_package::{
   prelude::*,
   shipped_class::{
     FNSYMBOL_TITLE_MARKS, class_code, declare_stand_in_copy_title_marks, shipped_copy_text,
   },
 };
+
+use crate::jmlr_authors::{parted_emails, shared_rows};
 
 LoadDefinitions!({
   RequirePackage!("natbib");
@@ -33,6 +35,14 @@ LoadDefinitions!({
   def_macro_noop("\\name")?;
   def_macro_noop("\\addr")?;
   def_macro_noop("\\email")?;
+  Let!("\\lx@jmlr@author", "\\author");
+  DefMacro!("\\author[]{}", sub[(short, block)] {
+    let block = parted_emails(&block);
+    Ok(match shared_rows(&block) {
+      Some(calls) => calls,
+      None => Invocation!(T_CS!("\\lx@jmlr@author"), vec![short, Some(block)]),
+    })
+  });
   // (a space; a `" "` string body would tokenize as an empty line, `\par`: KNOWN_PERL_ERRORS #984)
   DefMacro!(T_CS!("\\And"), None, Tokens!(T_SPACE!()));
 

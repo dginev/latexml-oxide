@@ -1,0 +1,26 @@
+% mechanism: `\footnotemark[n]` is the mark `\thefootnote` prints, read from its box: with `\ensuremath` in `\thefootnote` its text is the
+%   glyph, not the source. An entry starts at a `\footnotemark[n]` only, not at another superscript.
+% witness: synthetic (review of CLASSTITLES)
+% oracle:  pdflatex 0 `!`: "Ann Able∗, Bob Baker† and Cy Cole‡", "∗Univ A, 5th Avenue", "†Univ B", "‡Univ C"
+% engines: rust CLASSTITLESr1 every institute with every author, "$*$ Univ A", and "5" / "th Avenue" apart
+% expect:  one institute each
+% status:  GREEN (CLASSTITLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator`
+% row:     count 1 `Univ A, 5`
+% row:     count 1 `th</sup> Avenue</contact>`
+% row:     count 1 `Univ B</contact>`
+% row:     count 1 `Univ C</contact>`
+\documentclass{geophysics}
+\renewcommand{\thefootnote}{\ensuremath{\fnsymbol{footnote}}}
+\begin{document}
+\title{T}
+\address{\footnotemark[1]Univ A, 5\textsuperscript{th} Avenue \\ \footnotemark[2]Univ B \\ \footnotemark[3]Univ C}
+\author{Ann Able\footnotemark[1], Bob Baker\footnotemark[2] and Cy Cole\footnotemark[3]}
+\begin{abstract}
+Summary.
+\end{abstract}
+Body.
+\end{document}

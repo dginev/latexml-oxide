@@ -1,0 +1,25 @@
+% mechanism: memsait.sty:344-346, :420-424 (LaTeX 2.09): `{opening}` stands in the preamble and `\begin{document}`
+%   prints it; the names' marks name the lines of the `\institute`
+% witness: astro-ph0006391, astro-ph0007431, astro-ph9901183 (`$1$. Dept`)
+% oracle: pdflatex 0 `!`: "T", "S", "ANN ABLE1, BOB BAKER1,2", "1 Univ A", "2 Univ B", "(May 1)", "Body."
+% status: GREEN (RED on MAIN1506: no affiliation)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T</title>`
+% row: count 1 `<subtitle>S</subtitle>`
+% row: count 2 `<creator`
+% row: count 2 `</sup> Univ A</contact>`
+% row: count 1 `</sup> Univ B</contact>`
+% row: count 1 `role="received">May 1</date>`
+\documentstyle{memsait}
+\begin{opening}
+\title{T}
+\subtitle{S}
+\author{Ann Able$^{1}$, Bob Baker$^{1,2}$}
+\institute{$^{1}$ Univ A \\ $^{2}$ Univ B}
+\received{May 1}
+\end{opening}
+\begin{document}
+Body.
+\end{document}

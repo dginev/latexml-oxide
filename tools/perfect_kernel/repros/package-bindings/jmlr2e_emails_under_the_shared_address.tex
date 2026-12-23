@@ -1,0 +1,22 @@
+% mechanism: jmlr2e.sty:269-274: an `\email` under an `\addr` is a line of the names over it, one address each here
+% witness: synthetic (no paper of 65 has the e-mail list under the address)
+% oracle: pdflatex 0 `!` with a paper's jmlr2e.sty beside it: "Ann Able", "Bob Baker", "Univ A", "{a,b}@x.org"
+% status: GREEN (RED on CLASSTITLESr0: Ann has both addresses, and a Warning)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<creator`
+% row: has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> <contact name="Email: " role="email">a@x.org</contact> </creator>`
+% row: has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> <contact name="Email: " role="email">b@x.org</contact> </creator>`
+\documentclass[twoside,11pt]{article}
+\usepackage{jmlr2e}
+\begin{document}
+\title{T}
+\author{\name Ann Able \\
+       \name Bob Baker \\
+       \addr Univ A \\
+       \email \{a,b\}@x.org}
+\editor{}
+\maketitle
+Body.
+\end{document}

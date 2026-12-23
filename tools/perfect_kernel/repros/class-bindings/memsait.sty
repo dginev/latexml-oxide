@@ -1,0 +1,16 @@
+% Written for the memsait repros beside it, not the journal's file: `{opening}` stands in the preamble, and
+% `\begin{document}` prints what it stored, as memsait.sty:339-346, :369-430 do.
+\input{article.cls}
+\def\@opening{}
+\long\def\opening#1\end#2{\gdef\@opening{#1}\end{#2}}
+\def\endopening{}
+\def\@pubdate{}
+\def\received#1{\gdef\@pubdate{(#1)}}
+\def\mem@title#1{{\Large #1\par}}
+\def\mem@subtitle#1{{\large #1\par}}
+\def\mem@author#1{{\uppercase{#1}\par}}
+\def\institute#1{{\it #1\par}}
+\let\mem@document\document
+\def\document{\mem@document
+  \begingroup\let\title\mem@title\let\subtitle\mem@subtitle\let\author\mem@author\def\and{ }%
+  \centering\@opening\@pubdate\par\endgroup}

@@ -1,0 +1,29 @@
+% mechanism: jmlr2e: a `\name` after an `\addr` starts the next author without an `\AND`, and an `\addr` after a stray
+%   `\AND` is the name's before it
+% witness: 2507.06764, 2005.07890 (`\\ \\ \name`), 2106.06524 (`\AND \addr`)
+% oracle: pdflatex 0 `!` with a paper's jmlr2e.sty beside it: "Ann Able able@x.edu / Univ A", "Bob Baker baker@y.edu / Univ B",
+%   "Cy Cole cole@z.edu", "Lab C"
+% status: GREEN (RED on MAIN1506: Ann's row is all three lines, "Lab C" is an author)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: has `<personname>Ann Able</personname> <contact name="Email: " role="email">able@x.edu</contact> <contact name="Affiliation: " role="affiliation">Univ A</contact> </creator>`
+% row: has `<personname>Bob Baker</personname> <contact name="Email: " role="email">baker@y.edu</contact> <contact name="Affiliation: " role="affiliation">Univ B</contact> </creator>`
+% row: has `<personname>Cy Cole</personname> <contact name="Email: " role="email">cole@z.edu</contact> <contact name="Affiliation: " role="affiliation">Lab C</contact> </creator>`
+\documentclass[twoside,11pt]{article}
+\usepackage{jmlr2e}
+\begin{document}
+\title{T}
+\author{\name Ann Able \email able@x.edu\\
+       \addr Univ A \\ \\
+       \name Bob Baker \email baker@y.edu\\
+       \addr Univ B
+       \AND
+       \name Cy Cole \email cole@z.edu
+       \AND
+       \addr Lab C}
+\editor{}
+\maketitle
+Body.
+\end{document}

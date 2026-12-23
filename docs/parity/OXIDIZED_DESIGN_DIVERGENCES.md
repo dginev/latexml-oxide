@@ -21331,7 +21331,7 @@ latex_constructs.pool.ltxml:503-527); acmart's `\authornote` is a contact, `\aut
   class no binding declares the marks of, the class file's own `\maketitle` is unknown, its title notes stepping no
   counter here (`title_marks_unknown`: `\maketitle:redefined@class`; aiaa-tc's `\fnsymbol`, "Ann Able*, Bob Baker†";
   scrartcl's, where Perl's number key wrote `\footnotemark[1]` "1", the advisor's I-3; geophysics's, 2006.10886,
-  2403.07393; a bound class's own `\maketitle`, elsarticle's or llncs's, keeps Perl's marks). So no `\thanks` note (`title_marks_declared`), no kernel `\footnotemark`/`\footnote`/
+  2403.07393, until `geophysics_cls.rs` declared its marks the body's; a bound class's own `\maketitle`, elsarticle's or llncs's, keeps Perl's marks). So no `\thanks` note (`title_marks_declared`), no kernel `\footnotemark`/`\footnote`/
   `\footnotetext` of a title field (`drop_unknown_title_mark`: no `mark`, no tags, its text paired by the counter value
   `_fnvalue`) and no acmart `\authornote` (`acm_note_mark`) carries one — unless the document set `\thefootnote` itself
   in the field since it began (aiaa-tc's `\thanksibid{2}`, `\renewcommand\thefootnote{\fnsymbol{aiaa@cthanks}}
@@ -23399,6 +23399,11 @@ comment, each body ending with its `(OD #N)`.
 | bxjsarticle.cls, bxjsbook.cls, bxjsreport.cls, bxjsslide.cls | `bxjsarticle_cls.rs`, `bxjsbook_cls.rs`, `bxjsreport_cls.rs`, `bxjsslide_cls.rs` | The bxjs classes are read raw with their octet macro `\!` taking one character, so the Western date in their pdfTeX `\bxjs@today` is pdflatex's (Perl: no binding) | #1497 |
 | ifacconf.cls | `ifacconf_cls.rs` | ifacconf.cls is read raw with elsart's author block: an `\address[label]` is the contact of the authors who list its label, one nobody lists stays where the raw class prints it; a copy with another author block keeps its own (Perl: no binding, one creator "[") | KNOWN_PERL_ERRORS #1528 |
 | lstautogobble.sty | `lstautogobble_sty.rs` | lstaddons' `autogobble` and `ungobble` keys, read by listings' own gobbling: the raw file measures the first line inside listings' reader | — |
+| geophysics.cls | `geophysics_cls.rs` | the names, `\address` and `\email` are the frontmatter once `{abstract}` or `\maketitle` prints the title page; an address entry is that of the names whose mark it opens with, a `\footnotemark[n]` as `\thefootnote` prints it (Perl: no binding; the addresses lost) | — |
+| els-mrw.cls | `els_mrw_cls.rs` | `\chapter` is the article's title, `\address[n]` the affiliation the names' numbers show, the copyright and article-tag lines are kept (Perl: no binding) | — |
+| memsait.sty (or a paper's own memsait.cls), BSAXPwork.sty, BSAXwork.sty, AGILEpsr.sty, agile7th.sty, BZpap.sty | `memsait_sty.rs` | `{opening}` is the title page; an `\institute` is of the authors given since the one before it (Perl: no binding; the title page lost) | — |
+| bullsrsl.cls | `bullsrsl_cls.rs` | `\author[<keys>]{First}{Family}` is one author, linked by its keys to `\affiliation[n]`, `\correspondance` and the co-first note (Perl: no binding) | — |
+| jmlr2e.sty | `jmlr2e_sty.rs`, `jmlr_authors.rs` | each `\name` of the author block is an author, with the `\addr`s under it (Perl: no binding; the names over one address one author) | — |
 
 ### 1103. natbib's repeat-load Option clash only where TeX sees the loads (REGFIXC)
 

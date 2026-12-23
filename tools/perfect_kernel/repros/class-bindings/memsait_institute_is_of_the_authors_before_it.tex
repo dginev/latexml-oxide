@@ -1,0 +1,21 @@
+% mechanism: memsait.sty:379-387: `\author` and `\institute` print in turn: an institute is the authors' before it
+% witness: astro-ph9801319
+% oracle: pdflatex 0 `!`: "T", "ANN ABLE", "Univ A", "BOB BAKER", "Univ B", "Body."
+% status: GREEN (RED on MAIN1506: no affiliation)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<creator`
+% row: has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> </creator>`
+% row: has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ B</contact> </creator>`
+\documentstyle{memsait}
+\begin{opening}
+\title{T}
+\author{Ann Able}
+\institute{Univ A}
+\author{Bob Baker}
+\institute{Univ B}
+\end{opening}
+\begin{document}
+Body.
+\end{document}

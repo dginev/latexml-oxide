@@ -1,0 +1,27 @@
+% mechanism: latex.ltx:17678-17682 `\@xfootnotemark` prints `\thefootnote` with the counter at `n`: under `\fnsymbol` the
+%   `\footnotemark[1]` of a name and of an address entry is an asterisk, another mark than a typed `$^1$`
+% witness: 2402.02116, 1901.07659
+% oracle: pdflatex 0 `!`: "Ann Able1∗†, Bob Baker1,2 and Cy Cole1", "1Univ A", "2Univ B", "∗Corresponding author.",
+%   "†E-mail: able@x.edu"
+% status: GREEN (RED on CLASSTITLESr0: Univ B is Ann's too, and all three are the corresponding author)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: count 3 `>1</sup>Univ A</contact>`
+% row: count 1 `>2</sup>Univ B</contact>`
+% row: count 1 `mark="*" role="thanks"`
+% row: count 1 `>Corresponding author.</note>`
+% row: count 1 `<personname>Ann Able</personname> <note mark="†" role="footnotemark"`
+% row: count 1 `role="email">able@x.edu</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker<`
+\documentclass{geophysics}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}
+\address{$^1$Univ A \\ $^2$Univ B \\ \footnotemark[1] Corresponding author. \\ \footnotemark[2] E-mail: able@x.edu}
+\author{Ann Able$^1$\footnotemark[1]\footnotemark[2], Bob Baker$^{1,2}$ and Cy Cole$^1$}
+\begin{abstract}
+Summary.
+\end{abstract}
+Body.
+\end{document}

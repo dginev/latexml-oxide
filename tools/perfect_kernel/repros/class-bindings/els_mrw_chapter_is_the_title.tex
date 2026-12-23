@@ -1,0 +1,33 @@
+% mechanism: els-mrw.cls:106-129, :257-315: `\chapter` is the article's title, a `\footnote` after it the title's note; `\author[1,2]`
+%   prints the letters of the `\address[n]`s it names, one of them an e-mail; the copyright line and the tag follow
+% witness: 2406.02071, 2502.18025 (the note), 2411.06882 (the e-mail), 2410.10314
+% oracle: pdflatex 0 `!`: "T1", "Ann Ableab Bob Bakerac", "aUniv A", "bann@x.edu", "cUniv C", "© 20xx Elsevier Ltd.", "Reprint", "Contents"
+% status: GREEN (RED on MAIN1506: the title is "Glossary", no affiliation)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T<`
+% row: count 1 `Handbook article`
+% row: count 2 `<creator`
+% row: count 2 `role="affiliation">Univ A</contact>`
+% row: count 1 `ann@x.edu</text></contact>`
+% row: count 1 `role="affiliation">Univ C</contact>`
+% row: count 1 `20xx Elsevier Ltd.`
+% row: count 1 `Reprint`
+% row: count 1 `<title>Contents</title>`
+% row: count 1 `Glossary</title>`
+\documentclass{els-mrw}
+\begin{document}
+\chapter[Short]{T}\footnote{Handbook article}\label{chap1}
+\author[1,2]{Ann Able}
+\author*[1,3]{Bob Baker}
+\address[1]{\orgname{Univ A}}
+\address[2]{{\tt ann@x.edu}}
+\address*[3]{Univ C}
+\articletag{Reprint}
+\maketitle
+\begin{glossary}[Glossary]
+Term.
+\end{glossary}
+Body.
+\end{document}

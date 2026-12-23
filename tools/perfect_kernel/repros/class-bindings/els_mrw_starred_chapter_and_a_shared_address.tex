@@ -1,0 +1,21 @@
+% mechanism: els-mrw.cls:106-129: `\chapter*` is the title as `\chapter` is; two names of one `\address`
+% witness: 2403.00157 (`\chapter*`)
+% oracle: pdflatex 0 `!`: "T of Two", "Ann Ablea Bob Bakera", "aUniv A"
+% status: GREEN (RED on MAIN1506: the title is "One")
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T of Two</title>`
+% row: count 2 `<creator`
+% row: count 2 `role="affiliation">Univ A</contact>`
+% row: count 1 `One</title>`
+\documentclass{els-mrw}
+\begin{document}
+\chapter*{T of Two}
+\author[1]{Ann Able}
+\author[1]{Bob Baker}
+\address[1]{Univ A}
+\maketitle
+\section{One}
+Body.
+\end{document}

@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (239)
+## Classes (242)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -79,6 +79,7 @@ raw mode.
 | `bmvc2k` | `.cls` | contributed | Stub for bmvc2k.cls (BMVC British Machine Vision Conference). |
 | `book` | `.cls` | ported |  |
 | `brief` | `.cls` | contributed, raw + overrides |  |
+| `bullsrsl` | `.cls` | contributed |  |
 | `bxjsarticle` | `.cls` | contributed |  |
 | `bxjsbook` | `.cls` | contributed |  |
 | `bxjsreport` | `.cls` | contributed |  |
@@ -108,6 +109,7 @@ raw mode.
 | `egpubl` | `.cls` | contributed | Stub for egpubl.cls (Eurographics conference proceedings). |
 | `ejpecp` | `.cls` | contributed | Stub for ejpecp.cls (Electronic Journal of Probability / Communications in Probability). |
 | `elife` | `.cls` | contributed | Stub for elife.cls (eLife journal class). |
+| `els-mrw` | `.cls` | contributed |  |
 | `elsart` | `.cls` | ported |  |
 | `elsart1p` | `.cls` | beyond Perl | *alias of* `elsart.cls` |
 | `elsart3p` | `.cls` | beyond Perl | *alias of* `elsart.cls` |
@@ -130,6 +132,7 @@ raw mode.
 | `gen-j-l` | `.cls` | ported |  |
 | `gen-m-l` | `.cls` | ported |  |
 | `gen-p-l` | `.cls` | ported |  |
+| `geophysics` | `.cls` | contributed |  |
 | `gretsi` | `.cls` | contributed |  |
 | `gtpart` | `.cls` | contributed |  |
 | `hha` | `.cls` | contributed |  |
@@ -275,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (710)
+## Packages (716)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -302,6 +305,8 @@ raw mode.
 | `ae` | `.sty` | ported |  |
 | `aecompl` | `.sty` | ported |  |
 | `afterpage` | `.sty` | ported |  |
+| `agile7th` | `.sty` | contributed | *alias of* `memsait.sty` |
+| `AGILEpsr` | `.sty` | contributed | *alias of* `memsait.sty` |
 | `aipproc` | `.sty` | ported |  |
 | `aistats` | `.sty` | contributed, raw + overrides |  |
 | `aistats2026` | `.sty` | contributed, raw + overrides | *alias of* `aistats.sty` |
@@ -392,7 +397,10 @@ raw mode.
 | `braket` | `.sty` | ported |  |
 | `breakurl` | `.sty` | ported |  |
 | `breqn` | `.sty` | contributed |  |
+| `BSAXPwork` | `.sty` | contributed | *alias of* `memsait.sty` |
+| `BSAXwork` | `.sty` | contributed | *alias of* `memsait.sty` |
 | `bussproofs` | `.sty` | contributed, raw + overrides |  |
+| `BZpap` | `.sty` | contributed | *alias of* `memsait.sty` |
 | `calc` | `.sty` | ported |  |
 | `calrsfs` | `.sty` | ported |  |
 | `cancel` | `.sty` | ported |  |
@@ -698,6 +706,7 @@ raw mode.
 | `mciteplus` | `.sty` | contributed |  |
 | `mdframed` | `.sty` | contributed |  |
 | `mdwtab` | `.sty` | beyond Perl |  |
+| `memsait` | `.sty` | contributed |  |
 | `mfirstuc` | `.sty` | beyond Perl, raw + overrides |  |
 | `mhchem` | `.sty` | contributed, raw + overrides |  |
 | `mhsetup` | `.sty` | beyond Perl, raw + overrides |  |
