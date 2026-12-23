@@ -563,7 +563,7 @@ raw mode.
 | `fontspec` | `.sty` | ported |  |
 | `footmisc` | `.sty` | ported |  |
 | `footnote` | `.sty` | ported |  |
-| `forest` | `.sty` | contributed |  |
+| `forest` | `.sty` | contributed, raw + overrides |  |
 | `fourier` | `.sty` | ported |  |
 | `fp` | `.sty` | contributed, raw + overrides |  |
 | `framed` | `.sty` | ported |  |

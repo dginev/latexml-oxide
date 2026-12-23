@@ -4,8 +4,9 @@
 % oracle:  pdflatex 0 errors (forest-doc.pdf ships in TL)
 % engines: rust=502 (501x Error:expected:} + Fatal:TooManyErrors), perl=31 (dies earlier
 %          on forest.sty RAW load: Fatal:misdefined:\forestversion). pdflatex clean.
-% expect:  0 errors; the forestexample tree is discarded by the forest stub, no cascade.
-% status:  RED (b56i)
+% expect:  the listing, the tree VP over DP and V drawn from the written file, no cascade; 1 Error stays, lstdoc's
+%          `\lst@InstallKeywords` (lstmisc.sty:618), which the listings binding lacks
+% status:  GREEN (b56i cascade; the tree drawn since FOREST)
 % mechanism: forest-doc.sty:48 \lstnewenvironment{forestexample}[1][]{...} + \lstset{gobble=2}
 %   writes the body to \jobname.tmp (\lst@BeginAlsoWriteFile:59) and re-inputs it
 %   (\lst@sampleInput, forest-doc.sty:142) to draw the tree. When the OPTIONAL [..] is
@@ -13,8 +14,7 @@
 %   so listings_read_raw_lines keeps line 1 with its leading `%` stripped, but reads
 %   lines 2+ RAW (with the doc `%` comment prefix). lst_writefile_tee (listings_sty.rs:3843)
 %   writes that RAW text UNGOBBLED, so on re-input the leading `%` comments out
-%   `\end{forest}` on line 2+; the forest stub's bgroup (discard_env.rs:60) never closes
-%   -> readBalanced-at-EOF (gullet.rs:1757) fires 501x -> Fatal:TooManyErrors.
+%   `\end{forest}` on line 2+ and the environment never closes: 501 Errors at the file's end, then a Fatal.
 \documentclass{ltxdoc}
 \begin{filecontents*}{fdtx.dtx}
 % \iffalse

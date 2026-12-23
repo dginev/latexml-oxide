@@ -1,10 +1,14 @@
-% witness: 2305.14297 (NSARK.tex:61-80, 119, 351: `decision tree/.style={for tree={…,math content}}`, node `\hphantom{.}^{[\mu]}`)
-% oracle: pdflatex (clean); engine: pdflatex
-% expect: 0 errors; each node's content is a formula; "AFTERWORDS survive."
-% mechanism: forest.sty:3944-3946 `content format`, the code a node's content is typeset through; `math content` makes
-%   it `\ensuremath{\forestoption{content}}`. The binding (forest_sty.rs) digested the bare label, so its scripts were
-%   text. Fixed: the node's `content format` is applied before digestion (forest_sty.rs `format_content`).
-% status:  GREEN
+% mechanism: `math content` is a content format, `\ensuremath{…}` around each node's text (forest.sty:3944-3946).
+% witness: 2305.14297 (NSARK.tex:61-80, 119, 351: `decision tree/.style={for tree={…,math content}}`)
+% oracle:  pdflatex 0 `!`: x^[μ] over y_[ν], then the sentence
+% engines: rust until MAIN1511: 0 E, the formulas in a list
+% status:  RED (MAIN1511: no picture) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 0
+% row:     has `<Math mode="inline" tex="x^{[\mu]}"`
+% row:     has `<Math mode="inline" tex="y_{[\nu]}"`
+% row:     count 1 `<svg:path`
+% row:     has `AFTERWORDS survive.`
 \documentclass{article}
 \usepackage{forest}
 \forestset{dtree/.style={for tree={math content}}}

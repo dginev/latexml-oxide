@@ -18,8 +18,8 @@
 //!
 //! Perl has no chemnum binding. When `\cmpd{x.a}` is a compound's first use, its output is wrapped in
 //! `xml:id="cmpd.x"`, so a later `\refcmpd{x}` resolves (chemnum.sty:1324, 1358, 1370-1378); with hyperref a point
-//! target is placed instead. `\cmpdinit` is accepted without chemnum.sty:181-191's deprecation warning. Guards
-//! `forest_chemnum::*`; the forest half of the entry is in `forest_sty.rs`. (OD #302)
+//! target is placed instead. `\cmpdinit` is accepted without chemnum.sty:181-191's deprecation warning. Guard
+//! `forest_chemnum::chemnum_refcmpd_resolves_in_html`. (OD #302)
 
 use latexml_package::prelude::*;
 

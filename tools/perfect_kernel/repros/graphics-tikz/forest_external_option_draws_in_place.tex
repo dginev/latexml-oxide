@@ -1,0 +1,19 @@
+% mechanism: with the option `external` and `\tikzexternalize`, forest sets a tree only in a second TeX run started by a
+%   system call (forest.sty:8541-8606). No such run exists here: the binding switches the option off after the load.
+% witness: forest/forest-doc (section Externalization); no census paper
+% oracle:  pdflatex -shell-escape, not run (without it 9 `!`): AAA over BBB, QQQ
+% engines: rust until MAIN1511: 1 E, `\tikzexternalize` undefined; the raw package alone loses the tree without a message
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 0
+% row:     has `>AAA<`
+% row:     has `>BBB<`
+% row:     has `>QQQ<`
+% row:     count 1 `<svg:path`
+\documentclass{article}
+\usepackage[external]{forest}
+\tikzexternalize
+\begin{document}
+\begin{forest} [AAA [BBB]] \end{forest}
+\begin{tikzpicture}\node{QQQ};\end{tikzpicture}
+\end{document}

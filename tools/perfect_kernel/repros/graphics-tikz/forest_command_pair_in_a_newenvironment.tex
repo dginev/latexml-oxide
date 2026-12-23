@@ -1,0 +1,21 @@
+% mechanism: `\forest … \endforest` is the environment's own pair (forest.sty:8506 `\NewDocumentEnvironment`), which an
+%   environment of the document or a class builds on.
+% witness: 2408.15150 (its taxonomy figure), 2412.10588 (prooftrees), neoschool.cls:8567-8581
+% oracle:  pdflatex 0 `!`: RLF over REW and TRA; a fraction in a node
+% engines: rust until MAIN1511: 0 E, 1 W, the tree dropped
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 0
+% row:     has `>RLF<`
+% row:     has `>REW<`
+% row:     has `>TRA<`
+% row:     has `tex="\frac{1}{3}"`
+% row:     count 3 `<svg:path`
+% row:     lacks `{forest}`
+\documentclass{article}
+\usepackage{forest}
+\bracketset{action character=@}
+\newenvironment{taxonomy}{\forest for tree={grow'=0,anchor=west}}{\endforest}
+\begin{document}
+\begin{taxonomy} [RLF [REW][TRA [$\frac{1}{3}$]]] \end{taxonomy}
+\end{document}

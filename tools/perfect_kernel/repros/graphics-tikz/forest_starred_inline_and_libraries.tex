@@ -1,19 +1,18 @@
-% witness: forest/forest-doc (forest-doc.tex:1933-1947 `\Forest*` in running text, :56-57
-%          `\useforestlibrary`, :1853 `\forestapplylibrarydefaults{linguistics}`)
-% oracle:  pdflatex 0 errors
-% engines: rust=2 (tip 56ir: Error:undefined:\forestapplylibrarydefaults and
-%          \forest@iflibraryloaded)
-% expect:  0 errors; every form's tree is an <inline-block class="ltx_forest_tree"> inside its
-%          <p>, the environment's too (`text \begin{forest}…\end{forest} more` stays one
-%          paragraph); LOADED printed for both libraries
-% status:  GREEN
-% mechanism: forest.sty:8506-8514 — the `{forest}` environment runs `\forest@env`, `\Forest`
-%   runs `\forest@env` for the star and `\forest@group@env` (:8528, `{\forest@env{#1}}`)
-%   otherwise: the star only drops a group (forest-doc.tex:1927-1929); every form draws an
-%   inline box. A style a tree defines (`vptier`) is local to it (forest-doc.tex:2545).
-%   :140-161 package options name libraries, :162-172 `\useforestlibrary` /
-%   `\forestapplylibrarydefaults`, recorded as `\forest@libraries@loaded@<lib>` (:173-177);
-%   linguistics' `sn edges`/`nice empty nodes` are preamble keys of the keylist parser.
+% mechanism: `\Forest*`, `\Forest` and `{forest}` each draw a box in the line (forest.sty:8506-8514, :8528; the star drops only
+%   a group), and a library loads by a package option, `\useforestlibrary` or its star (:140-177).
+% witness: forest/forest-doc (forest-doc.tex:1933-1947, :56-57, :1853)
+% oracle:  pdflatex 0 `!`: the three trees, each in its line of text; "LOADED LOADED"
+% engines: rust until MAIN1511: 0 E, three nested lists
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty forest-lib-edges.sty forest-lib-linguistics.sty
+% row:     errors 0
+% row:     has `<p>We create a <picture`
+% row:     has `</picture> and merge it.</p>`
+% row:     has `<p>The tree <picture`
+% row:     has `</picture> stays inline.</p>`
+% row:     count 3 `<picture`
+% row:     count 6 `<svg:path`
+% row:     has `<p>LOADED LOADED</p>`
 \documentclass{article}
 \usepackage[edges]{forest}
 \useforestlibrary{linguistics}

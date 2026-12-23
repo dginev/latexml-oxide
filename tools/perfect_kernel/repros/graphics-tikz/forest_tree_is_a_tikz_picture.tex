@@ -1,0 +1,36 @@
+% mechanism: forest.sty draws a tree with TikZ, so a tree is a picture with its edges, wherever a box may stand: in a line,
+%   a frame, a table cell, a figure and its caption, a formula, a TikZ node (two trees side by side; 2512.10472, 2507.18885).
+% witness: 2212.04612, 2301.00234, 2309.07864 (taxonomy figures shown as one run of words; ar5iv issues 339, 382, 409);
+%   forest-quickstart, fragoli, milsymb (0 Errors on a tree)
+% oracle:  pdflatex 0 `!`: each word once, 8 trees with 11 edges, 1 line of the picture
+% engines: rust until MAIN1511: 0 E, nested lists without a line
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 0
+% row:     has `<p>Before <picture`
+% row:     has `</picture> after.</p>`
+% row:     has `framed="rectangle"><picture`
+% row:     has `<td align="center"><picture`
+% row:     has `<picture class="ltx_centering"`
+% row:     has `<XMText><picture`
+% row:     count 1 `>BBB<`
+% row:     count 1 `>TTT<`
+% row:     count 1 `>WWW<`
+% row:     count 13 `<svg:path`
+\documentclass{article}
+\usepackage{forest}
+\begin{document}
+Before \begin{forest} [AAA [BBB][CCC]] \end{forest} after.
+
+\fbox{\begin{forest}[DDD[EEE]]\end{forest}}
+\begin{tabular}{c}\begin{forest}[FFF[GGG]]\end{forest}\\\end{tabular}
+$a=\Forest{[HHH[III]]}$
+
+\begin{figure}\centering\begin{forest}[JJJ[KKK]]\end{forest}\caption{In \Forest{[LLL[MMM]]}}\end{figure}
+
+\begin{tikzpicture}
+\node at (0,0) {\begin{forest} [RRR [SSS][TTT]] \end{forest}};
+\node at (4,0) {\begin{forest} [UUU [VVV][WWW]] \end{forest}};
+\draw (-1,-2) -- (5,-2);
+\end{tikzpicture}
+\end{document}

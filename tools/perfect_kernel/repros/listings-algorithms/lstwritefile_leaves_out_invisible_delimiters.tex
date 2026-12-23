@@ -1,0 +1,39 @@
+% witness: forest-doc (TeX Live's manual of forest: each example is written to a file and read back)
+% oracle:  pdflatex 0 errors: the files read back print "code: a b c." "string: d ”=e=” f." "comment: g hi." "gobbled: j k l.";
+%          lstmisc.sty:44-64 writes a listing's characters in `\lst@Append`, which an invisible delimiter never reaches (its
+%          text does), after `gobble` took the line's first columns: a .dtx file's `%` opens no comment
+% engines: rust base = "a =b= c." and "g ¡*h*¿i.", the marks written too; perl = 6 errors (`\lst@BeginWriteFile` undefined)
+% expect:  0 errors, 0 warnings; no mark of an invisible delimiter in the file, a visible string keeps its characters
+% status:  RED -> GREEN (FOREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `code: a b c.`
+% row:     has `string: d ”=e=” f.`
+% row:     has `comment: g hi.`
+% row:     has `gobbled: j k l.`
+\documentclass{article}
+\usepackage[writefile]{listings}
+\lstset{moredelim=[is][\bfseries]{=}{=},morestring=[b]",morecomment=[is]{<*}{*>}}
+\makeatletter
+\lstnewenvironment{wf}{\lst@BeginWriteFile{\jobname.wf}}{\lst@EndWriteFile}
+\lstnewenvironment{wfa}{\lst@BeginAlsoWriteFile{\jobname.wf}}{\lst@EndWriteFile}
+\makeatother
+\begin{document}
+\begin{wf}
+code: a =b= c.
+\end{wf}
+\input{\jobname.wf}
+\begin{wfa}
+string: d "=e=" f.
+\end{wfa}
+\input{\jobname.wf}
+\begin{wfa}
+comment: g <*h*>i.
+\end{wfa}
+\input{\jobname.wf}
+\lstset{language=TeX,gobble=2,moredelim=[is][\bfseries]{=}{=}}
+\begin{wfa}
+% gobbled: j =k= l.
+\end{wfa}
+\input{\jobname.wf}
+\end{document}

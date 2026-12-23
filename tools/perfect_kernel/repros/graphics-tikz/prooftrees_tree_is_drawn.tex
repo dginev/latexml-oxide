@@ -1,0 +1,17 @@
+% mechanism: prooftrees reads its trees through `\forest … \endforest` (forest.sty:8506) and forest's styles.
+% witness: 2412.10588 (24 trees), 2606.20837
+% oracle:  pdflatex 0 `!`: PPP with "Ass.", QQQ with "Rule", the line numbers 1 and 2
+% engines: rust until MAIN1511: 0 E, 1 W, the tree dropped
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: prooftrees.sty forest.sty
+% row:     errors 0
+% row:     has `PPP`
+% row:     has `QQQ`
+% row:     has `Ass.`
+% row:     has `Rule`
+% row:     lacks `{forest}`
+\documentclass{article}
+\usepackage[tableaux]{prooftrees}
+\begin{document}
+\begin{tableau}{} [{PPP}, just={Ass.} [{QQQ}, just={Rule}]] \end{tableau}
+\end{document}

@@ -89,16 +89,11 @@ too (oracle exit 1); a basename fallback would be a beyond-oracle divergence, no
 `pdf comment` needs `-shell-escape` (tcblistingscore.code.tex:167-181): beamertheme-rainbow/-spectrum/-tcolorbox docs and
 didec are in `shell_escape_excluded.tsv`.
 
-## D10. forest.sty — native tree model (standing side goal, user 2026-09-05; SYNC R8b)
+## D10. forest.sty — runs raw (side goal of 2026-09-05, reached)
 
-`latexml_contrib/src/forest_sty.rs` parses the bracket grammar (forest.sty:1413-1655, `{forest}` :8506-8515, `\Forest`
-:8666-8680) into nested `<ltx:inline-enumerate class="ltx_forest_children">` / `<ltx:inline-item class="ltx_forest_node">`;
-labels digest as TeX (56bu), the node keys `edge label`/`tier`/`phantom`/`name` and `\forestset` styles are structure, every
-form is an `ltx:inline-block`, key processing is bounded (56iz; DIVERGENCES #302) — the "native tree model" shape; Perl
-raw-loads forest and dies on `\forestversion`. Open: drawing/layout fidelity (forest's packing, forest-lib-edges/-linguistics),
-forest-doc's `\DocInput` gaps (`\@escapeifif`, `\forest@file@copy`; lualatex-unclean, out of scope). Witnesses
-forest-quickstart (99.7 % at s134), fragoli_doc (91.7 %). Guards `perfect_kernel_batch54::forest_bare_cs_form_discards_body`,
-`perfect_kernel_batch56::{forest_stub_is_a_warning, forest_three_level_semantic_tree, forest_docinput_lstenv_writefile_gobbles_doc_percent}`.
+`latexml_contrib/src/forest_sty.rs` loads the real package; a tree is a TikZ picture. A model of its keys on our side lost
+words with every key it lacked: do not write one again. Open: forest-doc.tex itself (LSTWRITEINVIS). Repros
+`graphics-tikz/{forest_*,prooftrees_*}.tex`, guard `perfect_kernel_batch56::forest_docinput_lstenv_writefile_gobbles_doc_percent`.
 
 ## D11. Quick-failure registry — fast fatals that still owe a root cause (user directive 2026-09-05)
 

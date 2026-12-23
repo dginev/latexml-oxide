@@ -1,8 +1,8 @@
 //! Shared helper: discard an environment body by reading tokens up to
 //! matching `\end{kind}`. Mirrors the Perl `discard_env_body` closures
 //! used in ar5iv-bindings/nicematrix / forest / diagrams / pb-diagram
-//! stub packages. Here the users are pb-diagram's stub and the body readers
-//! of forest and animate; Paul Taylor's `diagrams` is a native binding
+//! stub packages. Here the users are pb-diagram's stub and animate's body
+//! reader; Paul Taylor's `diagrams` is a native binding
 //! (diagrams_tex.rs, OXIDIZED_DESIGN_DIVERGENCES #589).
 //!
 //! Perl reference (identical across those stubs):
@@ -33,8 +33,8 @@ static REPORTED: DocumentState<HashSet<String>> = DocumentState::new("discard_en
 /// Read the raw (unexpanded) tokens of the current environment body up to
 /// the first `\end{kind}`, which is consumed and not returned; an `\end` of
 /// another environment inside the body is kept. The one mechanism behind
-/// every binding that captures or discards a body wholesale (forest's bracket
-/// parser, animate's frame discard, the stub discards below) — batch 56bc.
+/// every binding that captures or discards a body wholesale (animate's frame
+/// discard, the stub discard below) — batch 56bc.
 /// `read_balanced(…, false, false)`: the `{` after `\end` was just consumed,
 /// so the balanced read starts inside it (Perl's argless `readBalanced`).
 pub fn read_env_body_tokens(kind: &str) -> Result<Vec<Token>> {
@@ -69,7 +69,7 @@ pub fn discard_env_body(kind: &str, source: &str) -> Result<()> {
   Ok(())
 }
 
-/// The one-per-kind stub diagnostic shared by the discard helpers.
+/// The one-per-kind stub diagnostic.
 fn report_stub_once(kind: &str, source: &str) -> Result<()> {
   let first_time = REPORTED.update(|set| {
     if set.contains(kind) {
@@ -85,23 +85,8 @@ fn report_stub_once(kind: &str, source: &str) -> Result<()> {
       "{} has no support in {}, this is a stub binding.",
       kind, source
     );
-    // A Warn, not an Error: the body IS discarded cleanly, and the ar5iv
-    // binding's Error (forest.sty.ltxml:37-38) was the only diagnostic of
-    // forest-quickstart, fragoli_doc and milsymb (pdflatex clean; sweep #41).
-    // Guard: `perfect_kernel_batch56::forest_stub_is_a_warning`.
+    // A Warn, not the Perl stubs' Error: the body is discarded cleanly.
     Warn!("undefined", &obj, msg);
   }
-  Ok(())
-}
-
-/// Discard the body of the BARE-CS environment form `\<kind> … \end<kind>`
-/// (what `\NewDocumentEnvironment` defines alongside `\begin{<kind>}`):
-/// raw, non-expanding scan up to the `end_cs` token, sharing the
-/// one-per-kind stub report with [`discard_env_body`].
-pub fn discard_body_until_cs(kind: &str, end_cs: &str, source: &str) -> Result<()> {
-  bgroup();
-  report_stub_once(kind, source)?;
-  let _body = read_until(&Tokens!(T_CS!(end_cs)))?;
-  egroup()?;
   Ok(())
 }

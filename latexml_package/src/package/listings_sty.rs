@@ -11,6 +11,7 @@ mod line_labels;
 mod line_numbers;
 mod named_ranges;
 mod short_inline;
+mod written;
 pub use begin_line::listing_options_follow;
 use escapes::{EVALUATE, Escape, EscapeScan, LINE_END, MATH, escape_close, escapes, set_escape};
 use line_numbers::Lines;
@@ -5188,13 +5189,14 @@ fn lst_writefile_tee(text: &str) -> bool {
   // per-line `gobble` was applied, so the written file holds the gobbled
   // text — what `\lst@sampleInput` (lstdoc.sty:187-192) re-inputs as code.
   let gobble = gobble::columns(text);
-  let mut mirrored = vfs_read(&file).unwrap_or_default();
+  let mut gobbled = String::with_capacity(text.len() + 1);
   for line in text.split('\n') {
     let mut line = line.to_string();
     gobble::gobble_line(&mut line, gobble);
-    mirrored.push_str(&line);
-    mirrored.push('\n');
+    gobbled.push_str(&line);
+    gobbled.push('\n');
   }
+  let mirrored = vfs_read(&file).unwrap_or_default() + &written::written(&gobbled);
   vfs_store(&file, &mirrored);
   lookup_bool("LST@WF@also")
 }

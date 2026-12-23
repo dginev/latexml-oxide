@@ -81,13 +81,13 @@ fn forest_library_loads_the_library_file() {
     Some("<p xml:id=\"p1.1\">Made by the demo library: LOADED.</p>"),
     "{xml}"
   );
-  assert_eq!(xml.matches("class=\"ltx_forest_tree\"").count(), 1, "{xml}");
+  assert_eq!(xml.matches("<svg:path").count(), 1, "{xml}");
 }
 
 /// prooftrees 0.9.2 (TL 2026; prooftrees.sty:44-48) loads forest's `ext.tagging` library and plugs into its socket
-/// (:1115): 0 errors. Its tree is forest's bare `\forest` form, which the binding discards with one Warning
-/// (forest_sty.rs `\forest`, a known stub). Red (main 917 on the distro TL): `Socket 'tagsupport/forest/setup'
-/// undeclared!`. Witness 2606.20837. Skipped where forest-ext's library is absent (TL 2025).
+/// (:1115); the tree is drawn. Red (main 917 on the distro TL): `Socket 'tagsupport/forest/setup' undeclared!`.
+/// Witness 2606.20837. Skipped where forest-ext's library is absent (TL 2025); every TeX Live's prooftrees:
+/// `graphics-tikz/prooftrees_tree_is_drawn.tex`.
 #[test]
 fn prooftrees_loads_forests_tagging_library() {
   if !Requirements::packages(&["forest-lib-ext.tagging.sty"]).met() {
@@ -98,16 +98,15 @@ fn prooftrees_loads_forests_tagging_library() {
 \usepackage{prooftrees}
 \begin{document}
 \begin{prooftree}{}
-  [p \lor q, just=Ass. [p] [q]]
+  [p \lor q, just=Ass. [r] [s]]
 \end{prooftree}
 \end{document}",
     &[],
     Some(PRELOAD),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert_eq!(
-    xml_element(&xml, "para", &[]).as_deref(),
-    Some("<para xml:id=\"p1\"><ERROR xml:id=\"p1.1\">{forest}</ERROR></para>"),
-    "{xml}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert!(xml.contains("Ass."), "{xml}");
+  for formula in [r#"tex="p\lor q""#, r#"tex="r""#, r#"tex="s""#] {
+    assert_eq!(xml.matches(formula).count(), 1, "{formula}: {xml}");
+  }
 }

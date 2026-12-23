@@ -1,0 +1,14 @@
+% mechanism: a node key neither forest nor TikZ knows is pgfkeys' Error, as in TeX; the tree is drawn.
+% witness: synthetic (any misspelt key)
+% oracle:  pdflatex 1 `!`: "Package pgfkeys Error: I do not know the key '/tikz/nosuchkey'"; AAA and BBB print
+% engines: rust until MAIN1511: 0 E, silent
+% status:  RED (MAIN1511) -> GREEN (FOREST)
+% requires: forest.sty
+% row:     errors 1
+% row:     has `>AAA<`
+% row:     has `>BBB<`
+\documentclass{article}
+\usepackage{forest}
+\begin{document}
+\begin{forest} [AAA,nosuchkey=3 [BBB]] \end{forest}
+\end{document}

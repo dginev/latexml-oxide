@@ -1842,20 +1842,17 @@ fn forest_docinput_lstenv_writefile_gobbles_doc_percent() {
   let (stderr, xml) = convert(tex, true);
   assert!(!stderr.contains("Fatal:"), "{stderr}");
   assert!(!stderr.contains("ran out of input"), "{stderr}");
-  // Three binding gaps, pdflatex clean (SYNC_STATUS "forest binding gaps"): forest.sty:203
-  // `\@escapeifif` and :8430 `\forest@file@copy` (forest-index.sty:407, 459, 477; RUST-ONLY, the
-  // stub binding), lstmisc.sty:618 `\lst@InstallKeywords` (lstdoc.sty:178; SHARED with Perl).
-  assert_eq!(error_count(&stderr), 3, "{stderr}");
-  for cs in [
-    "\\lst@InstallKeywords",
-    "\\@escapeifif",
-    "\\forest@file@copy",
-  ] {
-    assert!(
-      stderr.contains(&format!("Error:undefined:{cs}")),
-      "{stderr}"
-    );
+  // One binding gap, pdflatex clean: lstmisc.sty:618 `\lst@InstallKeywords` (lstdoc.sty:178; SHARED with Perl).
+  assert_eq!(error_count(&stderr), 1, "{stderr}");
+  assert!(
+    stderr.contains("Error:undefined:\\lst@InstallKeywords"),
+    "{stderr}"
+  );
+  // The written file is read back: the tree VP over DP and V, two edges.
+  for node in ["VP", "DP", "V"].map(|n| format!(">{n}</svg:foreignObject>")) {
+    assert_eq!(xml.matches(&node).count(), 1, "{node}: {xml}");
   }
+  assert_eq!(xml.matches("<svg:path").count(), 2, "{xml}");
   assert!(xml.contains("<section"), "{xml}");
   // base64 of the gobbled first line "\begin{forest}" is what the listing
   // data starts with — line 1 lost neither its `\b` nor its indentation.
@@ -2175,122 +2172,6 @@ fn hashful_begin_document_chunk_under_a_package_label() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(!stderr.contains("g__hook_"), "{stderr}");
   assert!(xml.contains("[v] (w)"), "{xml}");
-}
-
-/// The forest discard stub warns instead of erroring: the body is discarded
-/// cleanly (forest-quickstart, fragoli_doc, milsymb; pdflatex clean). The
-/// diagrams stub it shared this with is a binding since 67d (`perfect_kernel_batch67d`).
-#[test]
-fn forest_stub_is_a_warning() {
-  let tex = r"\documentclass{article}
-\usepackage{forest}
-\begin{document}
-Before.
-\begin{forest}
-[VP [V [sees]] [NP [DP [the]] [NP [dog]]]]
-\end{forest}
-After.
-\end{document}
-";
-  let (stderr, xml) = convert(tex, true);
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("Before.") && xml.contains("After."), "{xml}");
-}
-
-/// forest.sty:1413-1655 (bracket reader), 8506-8515 (\NewDocumentEnvironment{forest}),
-/// 8666-8680 (\Forest): parses the bracket grammar [label, options [child]...]
-/// into a semantic tree of nested <ltx:inline-enumerate class="ltx_forest_children">
-/// and <ltx:inline-item class="ltx_forest_node">.
-#[test]
-fn forest_three_level_semantic_tree() {
-  let tex = r"\documentclass{article}
-\usepackage{forest}
-\begin{document}
-\begin{forest}
-[Root, for tree={draw}
-  [Child1
-    [Grandchild1]
-    [$x^2$]
-  ]
-  [Child2
-    [Grandchild3]
-  ]
-]
-\end{forest}
-\Forest(stages={foo}){ [TreeRoot [ChildLeaf]] }
-\end{document}
-";
-  let (stderr, xml) = convert(tex, true);
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("Root"), "Root node missing: {xml}");
-  assert!(xml.contains("Child1"), "Child1 node missing: {xml}");
-  assert!(xml.contains("Child2"), "Child2 node missing: {xml}");
-  assert!(
-    xml.contains("Grandchild1"),
-    "Grandchild1 node missing: {xml}"
-  );
-  assert!(
-    xml.contains("<Math"),
-    "Math element for $x^2$ missing: {xml}"
-  );
-  assert!(
-    xml.contains("Grandchild3"),
-    "Grandchild3 node missing: {xml}"
-  );
-  assert!(
-    xml.contains("TreeRoot"),
-    "TreeRoot from \\Forest missing: {xml}"
-  );
-  assert!(
-    xml.contains("ChildLeaf"),
-    "ChildLeaf from \\Forest missing: {xml}"
-  );
-  assert!(
-    xml.contains("<inline-enumerate class=\"ltx_forest\""),
-    "inline forest list missing: {xml}"
-  );
-  // Sweep 63: a block wrapper was rejected inside text, cells and figures
-  // (forest-doc 13→133, milsymb 0→1); every form's `ltx_forest_tree`
-  // wrapper is an inline-block, as pdflatex draws the tree as an inline box
-  // (forest.sty:8506-8514, P7).
-  let tex = "\\documentclass{article}\n\\usepackage{forest}\n\\begin{document}\n\\fbox{\\begin{forest}[A[B][C]]\\end{forest}}\n\\begin{tabular}{c}\\begin{forest}[D[E]]\\end{forest}\\\\\\end{tabular}\n\\begin{figure}\\centering\\begin{forest}[F[G]]\\end{forest}\\caption{c}\\end{figure}\n\\end{document}\n";
-  let (stderr, xml) = convert(tex, true);
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  // The `\fbox` frame lands on the wrapper, the cell holds the wrapper
-  // directly, and `\centering` aligns it in the figure.
-  assert!(
-    xml.contains("<inline-block class=\"ltx_forest_tree\" framed=\"rectangle\">"),
-    "fbox: {xml}"
-  );
-  assert!(
-    xml.contains("<td align=\"center\"><inline-block class=\"ltx_forest_tree\">"),
-    "cell: {xml}"
-  );
-  let fig = xml
-    .find("<figure")
-    .unwrap_or_else(|| panic!("figure: {xml}"));
-  assert!(
-    xml[fig..].contains("<inline-block align=\"center\" class=\"ltx_forest_tree\">"),
-    "figure: {xml}"
-  );
-  if let Some(n) = latexml::util::test::rng_error_count(&xml) {
-    assert_eq!(n, 0, "schema-invalid: {xml}");
-  }
-  for label in ["A", "B", "C", "D", "E", "F", "G"] {
-    assert!(
-      xml.contains(&format!("ltx_forest_node_content\">{label}<")),
-      "{label}: {xml}"
-    );
-  }
-  assert!(
-    xml.contains("ltx_forest_children"),
-    "ltx_forest_children missing: {xml}"
-  );
-  assert_eq!(
-    xml.matches("ltx_forest_children").count(),
-    3,
-    "expected 3 child lists: {xml}"
-  );
 }
 
 /// `{subeqnarray}` (subeqnarray.sty:33-41) is eqnarray with `\slabel`
@@ -5609,21 +5490,6 @@ fn raw_option_record_exists_for_an_optionless_load() {
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(stderr.contains("RAW=DEF"), "{stderr}");
   assert!(xml.contains("<p>x</p>"), "{xml}");
-}
-
-/// Batch 56bv: a forest node label with `#`, `&` or an alignment primitive is
-/// not plain horizontal content — it is kept as a string instead of being
-/// digested (forest-doc.tex:1055 `[…=#1]`, :3142 a tabular in a node), while
-/// a plain label still digests (`$x^2$` → `<Math>`); `\bracketResume` exists.
-#[test]
-fn forest_non_label_streams_stay_strings() {
-  let tex = "\\documentclass{article}\n\\usepackage{forest}\n\\begin{document}\n\\begin{forest}\n[root [a\\#1b] [x&y\\\\\\hline z] [$x^2$] [one\\\\two, align=center]]\n\\end{forest}\n\\end{document}\n".replace("a\\#1b", "a#1b");
-  let (stderr, xml) = convert(&tex, true);
-  assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert!(xml.contains("<Math"), "{xml}");
-  assert!(xml.contains("a#1b"), "{xml}");
-  // A multi-line node label still digests its `\\` to a break.
-  assert!(xml.contains("<break"), "{xml}");
 }
 
 /// Batch 56bx: a `filecontents` capture ends at `\end{<current
