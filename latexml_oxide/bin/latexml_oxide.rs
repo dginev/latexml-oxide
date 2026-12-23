@@ -10,14 +10,11 @@ use std::{
 use clap::Parser;
 use latexml::{
   alloc_hook::HookedAlloc,
+  config::{self, Prepared, UserOptions},
   converter::Converter,
   streaming_restart::{release_before_rerun, resolve_streaming, restart_budget, restart_watermark},
 };
-use latexml_core::common::{
-  Config, DataSize, DigestionMode, OutputFormat, RUNAWAY_ABSORB_LIMIT, RUNAWAY_IF_LIMIT,
-  error::emit_info,
-};
-use latexml_post::extract::Whatsout;
+use latexml_core::common::{Config, OutputFormat, error::emit_info};
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
 /// which dominates multi-process workloads (seen as 3.4x slowdown at 16 workers).
@@ -37,102 +34,6 @@ fn xslt_parameter_arg(param: &str) -> Result<String, String> {
   match latexml::post::parse_xslt_parameter(param) {
     Some(_) => Ok(param.to_string()),
     None => Err("not in recognized format: 'name:value' (or 'name=value')".to_string()),
-  }
-}
-
-/// Accepted `--format` values (case-insensitive, normalized to lowercase; `html`
-/// is `html5`, Perl `Config.pm` L436). Matches `post::default_stylesheet` plus
-/// `xml`; Perl `Config.pm` L550 similarly rejects an unrecognized target format.
-fn format_arg(raw: &str) -> Result<String, String> {
-  let lower = raw.to_ascii_lowercase();
-  match lower.as_str() {
-    "html" => Ok("html5".to_string()),
-    "html5" | "xhtml" | "xml" | "epub" | "epub3" => Ok(lower),
-    _ => Err(format!(
-      "unrecognized format '{raw}' (expected one of: html5, html, xhtml, xml, epub, epub3)"
-    )),
-  }
-}
-
-/// Perl `Config.pm` `_checkOptionValue` (L604-609): the first choice `value` is a prefix of, else a usage error
-/// naming the choices (Perl croaks).
-fn check_option_value(option: &str, value: &str, choices: &[&str]) -> Result<String, String> {
-  choices
-    .iter()
-    .find(|choice| !value.is_empty() && choice.starts_with(value))
-    .map(|choice| choice.to_string())
-    .ok_or_else(|| {
-      format!(
-        "Value for {option}, {value}, doesn't match {}",
-        choices.join(", ")
-      )
-    })
-}
-
-/// The sectioning levels `--splitat` names (Perl's `splitancestors` keys, Config.pm L496-501), shallowest first.
-const SPLIT_LEVELS: [&str; 5] = ["part", "chapter", "section", "subsection", "subsubsection"];
-
-/// `--splitat` of a splitting run: a level, or a prefix of one, the shallowest (Config.pm L509
-/// `_checkOptionValue`, whose hash order leaves `sub` to chance). Any other element name still splits at
-/// it, with the Warning returned beside it: Perl refuses it, and `--splitpath` is its form.
-fn resolve_splitat(value: &str) -> (&str, Option<String>) {
-  match check_option_value("--splitat", value, &SPLIT_LEVELS) {
-    Ok(level) => (
-      SPLIT_LEVELS
-        .iter()
-        .find(|l| **l == level)
-        .copied()
-        .unwrap_or(value),
-      None,
-    ),
-    Err(message) => (
-      value,
-      Some(format!(
-        "{message}; splitting at //ltx:{value} (--splitpath='//ltx:{value}' says so)"
-      )),
-    ),
-  }
-}
-
-/// `--splitnaming`: a naming strategy, or a prefix of one (Config.pm L507).
-fn splitnaming_arg(raw: &str) -> Result<String, String> {
-  check_option_value("--splitnaming", raw, &[
-    "id",
-    "idrelative",
-    "label",
-    "labelrelative",
-  ])
-}
-
-/// `--navigationtoc`: lowercased, one of `navtocstyles` (Config.pm L472-480); `none` asks for none.
-fn navigationtoc_arg(raw: &str) -> Result<String, String> {
-  let lower = raw.to_lowercase();
-  match lower.as_str() {
-    "context" | "normal" | "none" => Ok(lower),
-    _ => Err(format!("{raw} is not a recognized style of navigation TOC")),
-  }
-}
-
-/// Accepted `--whatsin` values (case-insensitive, normalized to lowercase).
-fn whatsin_arg(raw: &str) -> Result<String, String> {
-  let lower = raw.to_ascii_lowercase();
-  match lower.as_str() {
-    "document" | "fragment" | "math" | "archive" | "directory" | "xml" => Ok(lower),
-    _ => Err(format!(
-      "unrecognized --whatsin '{raw}' (expected one of: document, fragment, math, archive, directory, xml)"
-    )),
-  }
-}
-
-/// Accepted `--whatsout` values (case-insensitive, normalized to lowercase).
-/// Delegates to `Whatsout::from_cli` so `archive::*` variants stay in sync.
-fn whatsout_arg(raw: &str) -> Result<String, String> {
-  let lower = raw.to_ascii_lowercase();
-  match Whatsout::from_cli(&lower) {
-    Some(_) => Ok(lower),
-    None => Err(format!(
-      "unrecognized --whatsout '{raw}' (expected one of: document, fragment, math, archive)"
-    )),
   }
 }
 
@@ -170,7 +71,7 @@ struct Cli {
 
   /// Output format: html5, html, xhtml, xml, epub, epub3. Inferred from the
   /// --dest extension when omitted; falls back to xml.
-  #[arg(long, value_parser = format_arg)]
+  #[arg(long, value_parser = config::format_arg)]
   format: Option<String>,
 
   /// Shortcut for --format=xml: emit the raw LaTeXML XML with no HTML
@@ -383,7 +284,7 @@ struct Cli {
   /// embeddable inline snippet), `math` (just the math subtree), or `archive`
   /// (the page + resources zipped — also implied by a `.zip` --dest, and writes
   /// `<source-name>.zip` when --dest is omitted).
-  #[arg(long, value_name = "TYPE", value_parser = whatsout_arg)]
+  #[arg(long, value_name = "TYPE", value_parser = config::whatsout_arg)]
   whatsout: Option<String>,
 
   /// Shortcut for --whatsout=fragment: emit an embeddable inline snippet.
@@ -471,7 +372,7 @@ struct Cli {
 
   /// Navigation table-of-contents style of a split site: context, normal or
   /// none (the default; case-insensitive).
-  #[arg(long, alias = "navtoc", value_name = "STYLE", value_parser = navigationtoc_arg)]
+  #[arg(long, alias = "navtoc", value_name = "STYLE", value_parser = config::navigationtoc_arg)]
   navigationtoc: Option<String>,
 
   /// Cross-reference URL style for the serving environment: `server` (strip a
@@ -509,7 +410,7 @@ struct Cli {
   /// implied by a trailing `/`), or `xml` (an already-converted LaTeXML core
   /// document to post-process directly — forces the XML-input path regardless of
   /// the file's extension; also implied by a `.xml`/`*-xml`/`*_xml` extension).
-  #[arg(long, value_name = "TYPE", value_parser = whatsin_arg)]
+  #[arg(long, value_name = "TYPE", value_parser = config::whatsin_arg)]
   whatsin: Option<String>,
 
   /// TeX file effectively prepended to the document (implies --whatsin=fragment).
@@ -751,137 +652,81 @@ fn chosen_by_clap(pos: bool, neg: bool) -> Option<bool> {
   pos.then_some(true).or(neg.then_some(false))
 }
 
-/// The `--opt`/`--noopt` flag pairs resolved once from the raw [`Cli`], mirroring
-/// Perl `Common/Config.pm`'s `_prepare_options` (L369): every pair is collapsed to
-/// its rightmost-wins value (via [`chosen_by_clap`]) and its static default applied
-/// here, in **one place**, instead of re-deciding at each construction site.
-///
-/// Two options — `post` and `pmml` — carry a *format-dependent* default (post is
-/// implied by an HTML destination/requested reps; pmml is defaulted on by the
-/// format), so this keeps only the user's explicit tri-state choice for them and
-/// leaves the default to be applied where the output format is known — exactly as
-/// Perl resolves `format` first, then the post-format defaults, within the same
-/// `_prepare_options`. Every other pair has a static default and is fully resolved.
-struct ResolvedOptions {
-  /// Core tri-states (`None` ⇒ leave the engine/state default untouched).
-  include_comments:  Option<bool>,
-  nomathparse:       Option<bool>,
-  number_sections:   Option<bool>,
-  /// Whether output splitting is enabled (Perl `split!` + `split*`-implies rule).
-  split_enabled:     bool,
-  /// User's explicit `--post`/`--nopost` choice; format-dependent default applied
-  /// at the post-processing site.
-  post:              Option<bool>,
-  /// User's explicit `--pmml`/`--nopmml` choice; format-dependent default applied
-  /// at the post-processing site.
-  pmml:              Option<bool>,
-  /// Post reps/flags with static defaults, fully resolved.
-  cmml:              bool,
-  keep_xmath:        bool,
-  mathtex:           bool,
-  unicodemath:       bool,
-  noinvisibletimes:  bool,
-  plane1:            bool,
-  hackplane1:        bool,
-  default_resources: bool,
-  graphicimages:     bool,
-}
-
-impl ResolvedOptions {
-  /// Resolve all `--opt`/`--noopt` pairs from the parsed [`Cli`] — the single
-  /// `_prepare_options`-shaped step. The `chosen_by_clap` folds live only here.
-  fn from_cli(cli: &Cli) -> Self {
-    ResolvedOptions {
-      // Perl Core.pm L45 `comments!`; `noparse`/`parse` (mathparse); `numbersections!`
-      // (default on). `None` leaves the setting unset (Rust comments default OFF —
-      // OXIDIZED_DESIGN #2).
-      include_comments:  chosen_by_clap(cli.comments, cli.nocomments),
-      nomathparse:       chosen_by_clap(cli.nomathparse, cli.mathparse),
-      number_sections:   chosen_by_clap(cli.numbersections, cli.nonumbersections),
-      // Perl `Common/Config.pm` L124-130: `split!` is last-wins; the value options
-      // `--splitat`/`--splitpath`/`--splitnaming` do `split = 1 unless defined split`,
-      // i.e. they enable splitting ONLY when neither `--split` nor `--nosplit`
-      // decided it (a split! always overwrites; a split* never overwrites a decided
-      // value, so only the split! pair's order — which clap resolves — matters).
-      split_enabled:     chosen_by_clap(cli.split, cli.nosplit)
-        .unwrap_or(cli.splitat.is_some() || cli.splitnaming.is_some() || cli.splitpath.is_some()),
-      post:              chosen_by_clap(cli.post, cli.nopost),
-      pmml:              chosen_by_clap(cli.pmml, cli.nopmml),
-      cmml:              chosen_by_clap(cli.cmml, cli.nocmml).unwrap_or(false),
-      keep_xmath:        chosen_by_clap(cli.keep_xmath, cli.noxmath).unwrap_or(false),
-      mathtex:           chosen_by_clap(cli.mathtex, cli.nomathtex).unwrap_or(false),
-      unicodemath:       chosen_by_clap(cli.unicodemath, cli.nounicodemath).unwrap_or(false),
-      noinvisibletimes:  chosen_by_clap(cli.noinvisibletimes, cli.invisibletimes).unwrap_or(false),
-      // Perl `MathML.pm` L70: `--hackplane1` forces plane1 on; otherwise the
-      // pair is last-wins over a default-on.
-      plane1:            chosen_by_clap(cli.hackplane1, cli.nohackplane1) == Some(true)
-        || chosen_by_clap(cli.plane1, cli.noplane1).unwrap_or(true),
-      hackplane1:        chosen_by_clap(cli.hackplane1, cli.nohackplane1).unwrap_or(false),
-      default_resources: chosen_by_clap(cli.defaultresources, cli.nodefaultresources)
-        .unwrap_or(true),
-      graphicimages:     chosen_by_clap(cli.graphicimages, cli.nographicimages).unwrap_or(true),
-    }
-  }
-}
-
-/// The output format: `--format`, `--xml`, else the `--dest` extension's (Perl Config.pm L408-441).
-fn output_format(cli: &Cli) -> Option<String> {
-  cli
-    .format
-    .clone()
+/// The options as given (Perl's `$$opts` after `getopt`), every field named: each `--opt`/`--noopt` pair folded to its
+/// last value. What they come to is [`config::prepare`]'s.
+fn user_options(cli: &Cli) -> UserOptions {
+  UserOptions {
+    // Perl Config.pm L213: the argument, unless `--source` names it.
+    source:                    cli
+      .source
+      .clone()
+      .or_else(|| cli.source_positional.first().cloned()),
+    r#type:                    cli.bibtex.then(|| "BibTeX".to_string()),
+    whatsin:                   cli.whatsin.clone(),
+    whatsout:                  cli.whatsout.clone(),
+    embed:                     cli.embed,
+    preamble:                  cli.preamble.clone(),
+    postamble:                 cli.postamble.clone(),
+    destination:               cli.dest.clone(),
+    sitedirectory:             cli.sitedirectory.clone(),
+    sourcedirectory:           cli.sourcedirectory.clone(),
     // `--xml` is Perl's shortcut for `--format=xml` (Config.pm L59).
-    .or_else(|| cli.xml.then(|| "xml".to_string()))
-    .or_else(|| {
-      let ext = Path::new(cli.dest.as_deref()?).extension()?.to_str()?;
-      Some(match ext.to_lowercase().as_str() {
-        "html" | "htm" => "html5".to_string(), // Perl L435: html → html5
-        "zip" => "html5".to_string(),          // Perl L431: zip → html5
-        "epub" | "mobi" => "epub".to_string(),
-        other => other.to_string(),
-      })
-    })
-}
-
-fn is_epub_format(format: Option<&str>) -> bool {
-  format.is_some_and(|f| f.eq_ignore_ascii_case("epub") || f.eq_ignore_ascii_case("epub3"))
-}
-
-/// `--whatsout <mode>` (Perl Pack.pm, Config.pm L421-439). An explicit one wins; otherwise a `.zip` destination implies
-/// `archive` (Config.pm L421-426). Unknown values fall back to `document`, like Perl `pack_collection`.
-fn output_extent(cli: &Cli) -> Whatsout {
-  let to_zip = |dest: &str| dest.to_ascii_lowercase().ends_with(".zip");
-  match cli.whatsout.as_deref() {
-    // An EPUB is always an archive (Config.pm L439), the container Manifest::Epub lays out (issue 807).
-    _ if is_epub_format(output_format(cli).as_deref()) => Whatsout::Archive,
-    Some(s) => Whatsout::from_cli(s).unwrap_or_default(),
-    None if cli.dest.as_deref().is_some_and(to_zip) => Whatsout::Archive,
-    // `--embed` is Perl's shortcut for `--whatsout=fragment` (Config.pm L72).
-    None if cli.embed => Whatsout::Fragment,
-    None => Whatsout::Document,
+    format:                    cli
+      .format
+      .clone()
+      .or_else(|| cli.xml.then(|| "xml".to_string())),
+    // Perl Config.pm L53-54: each --verbose adds one, each --quiet takes one away.
+    verbosity:                 i32::from(cli.verbose) - i32::from(cli.quiet),
+    strict:                    cli.strict.then_some(true),
+    comments:                  chosen_by_clap(cli.comments, cli.nocomments),
+    includestyles:             chosen_by_clap(cli.includestyles, cli.noincludestyles),
+    perl_defaults:             cli.init.is_some(),
+    inputencoding:             cli.inputencoding.clone(),
+    documentid:                cli.documentid.clone(),
+    preload:                   cli.preload_files.clone(),
+    paths:                     cli.search_paths.clone(),
+    mathparse:                 chosen_by_clap(cli.mathparse, cli.nomathparse),
+    numbersections:            chosen_by_clap(cli.numbersections, cli.nonumbersections),
+    // `--source-map` flag OR `LATEXML_SOURCE_MAP` env enables locator tracking + emission; otherwise leave unset
+    // (off). The env reads once here, off the hot path. See `docs/performance/SOURCE_PROVENANCE.md`.
+    source_map:                (cli.source_map || std::env::var_os("LATEXML_SOURCE_MAP").is_some())
+      .then_some(true),
+    post:                      chosen_by_clap(cli.post, cli.nopost),
+    pmml:                      chosen_by_clap(cli.pmml, cli.nopmml),
+    cmml:                      chosen_by_clap(cli.cmml, cli.nocmml),
+    xmath:                     chosen_by_clap(cli.keep_xmath, cli.noxmath),
+    mathtex:                   chosen_by_clap(cli.mathtex, cli.nomathtex),
+    unicodemath:               chosen_by_clap(cli.unicodemath, cli.nounicodemath),
+    invisibletimes:            chosen_by_clap(cli.invisibletimes, cli.noinvisibletimes),
+    plane1:                    chosen_by_clap(cli.plane1, cli.noplane1),
+    hackplane1:                chosen_by_clap(cli.hackplane1, cli.nohackplane1),
+    stylesheet:                cli.stylesheet.clone(),
+    xsltparameters:            cli.xslt_parameters.clone(),
+    css:                       cli.css_files.clone(),
+    javascript:                cli.js_files.clone(),
+    defaultresources:          chosen_by_clap(cli.defaultresources, cli.nodefaultresources),
+    icon:                      cli.icon.clone(),
+    timestamp:                 cli.timestamp.clone(),
+    schemadocs:                cli.schemadocs,
+    split:                     chosen_by_clap(cli.split, cli.nosplit),
+    splitat:                   cli.splitat.clone(),
+    splitpath:                 cli.splitpath.clone(),
+    splitnaming:               cli.splitnaming.clone(),
+    urlstyle:                  cli.urlstyle.clone(),
+    navtoc:                    cli.navigationtoc.clone(),
+    dographics:                chosen_by_clap(cli.graphicimages, cli.nographicimages),
+    graphics_svg_threshold_kb: Some(cli.graphics_svg_threshold_kb),
+    cache:                     chosen_by_clap(cli.cache, cli.nocache),
   }
 }
 
-/// Whether the core's document is post-processed: Perl's `post!`, whose default depends on the requested reps and the
-/// output format (Config.pm L447-455). An `.xml` input always is: there is nothing else to do with it.
-fn post_follows(cli: &Cli, resolved: &ResolvedOptions, xml_input: bool) -> bool {
-  let format = output_format(cli);
-  let is_html_format = matches!(
-    format.as_deref(),
-    Some("html5") | Some("html") | Some("xhtml") | Some("epub") | Some("epub3")
-  );
-  resolved.post.unwrap_or(
-    resolved.pmml.unwrap_or(false)
-      || resolved.cmml
-      // Perl Config.pm L447-449: any requested math format implies post.
-      || resolved.unicodemath
-      || cli.stylesheet.is_some()
-      || latexml::post::default_stylesheet(format.as_deref()).is_some()
-      || is_html_format
-      || resolved.split_enabled
-      || xml_input
-      // Perl Config.pm L454: any non-`document` whatsout forces post.
-      || output_extent(cli).requires_post(),
-  )
+/// [`config::prepare`], a refusal ending in clap's usage error.
+fn prepare_or_exit(given: UserOptions) -> Prepared {
+  config::prepare(given).unwrap_or_else(|message| {
+    <Cli as clap::CommandFactory>::command()
+      .error(clap::error::ErrorKind::ValueValidation, message)
+      .exit()
+  })
 }
 
 /// Resolve the `--max-memory` ceiling in MiB.
@@ -1073,35 +918,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   // a REPORT increment), so every final-status declaration folds
   // `max(REPORT, phase codes)`, exactly as cortex_worker does.
   let mut phase_status_max: usize = 0;
-  let mut cli = Cli::parse();
-  // Perl `Config.pm` L395-397: the destination and the source and site directories are canonical before anything reads
-  // them, so the CLI and post write one spelling (`~/out/index.html`, `./out/index.html`; issue 1006).
-  for path in [
-    &mut cli.dest,
-    &mut cli.sitedirectory,
-    &mut cli.sourcedirectory,
-  ] {
-    if let Some(path) = path.as_mut() {
-      *path = latexml_core::util::pathname::canonical(path);
-    }
-  }
-  // Perl `_prepare_options`: collapse every `--opt`/`--noopt` pair to its
-  // rightmost-wins value once, up front. The rest of `real_main` reads `resolved`
-  // rather than re-deciding at each site.
-  let resolved = ResolvedOptions::from_cli(&cli);
-  // Perl checks `--splitnaming` only when it splits, and croaks on an unknown one (Config.pm L496-507).
-  let split_naming = match cli
-    .splitnaming
-    .as_deref()
-    .filter(|_| resolved.split_enabled)
-    .map(splitnaming_arg)
-    .transpose()
-  {
-    Ok(naming) => naming,
-    Err(message) => <Cli as clap::CommandFactory>::command()
-      .error(clap::error::ErrorKind::ValueValidation, message)
-      .exit(),
-  };
+  let cli = Cli::parse();
+  // Every option is decided here, before anything is opened; the source is known in full only below.
+  let given = user_options(&cli);
+  let prepared = prepare_or_exit(given.clone());
 
   // Before `prepare_session`: `tex.rs`/`latex.rs`'s LoadFormat split stops after the bootstrap pool in `--init`, as
   // pre-loading `plain_base`/`latex_base` would pollute `ini_tex::dump_format`'s snapshot (the
@@ -1147,12 +967,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     None
   };
 
-  // Initialize logger with verbosity level
-  // Perl Config.pm L53-54: each --verbose adds one, each --quiet takes one away. Below 0 Perl prints nothing on
-  // stderr (Common/Error.pm `_printline`: `$VERBOSITY >= 0`); ours keeps Errors, Fatals and the verdict there, the
-  // success-rate signal (DG 2026-08-02, OXIDIZED_DESIGN_DIVERGENCES #1158). The log keeps its Info floor.
-  let verbosity = i32::from(cli.verbose) - i32::from(cli.quiet);
-  let log_level = match verbosity {
+  // Below 0 Perl prints nothing on stderr (Common/Error.pm `_printline`: `$VERBOSITY >= 0`); ours keeps Errors, Fatals
+  // and the verdict there, the success-rate signal (DG 2026-08-02, OXIDIZED_DESIGN_DIVERGENCES #1158). The log keeps
+  // its Info floor.
+  let log_level = match prepared.verbosity {
     v if v < 0 => log::LevelFilter::Error,
     0 => log::LevelFilter::Info,
     _ => log::LevelFilter::Debug,
@@ -1175,7 +993,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
 
   // Codegen mode — handle early, no source file needed
   if let Some(dump_path) = cli.codegen {
-    let output = cli.dest.unwrap_or_else(|| "latex_dump.rs".to_string());
+    let output = prepared
+      .destination
+      .unwrap_or_else(|| "latex_dump.rs".to_string());
     match latexml::ini_tex::codegen_from_dump(&dump_path, &output) {
       Ok(count) => {
         eprintln!("Codegen complete: {} entries → {}", count, output);
@@ -1218,7 +1038,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     }
     cli.source_positional[0].clone()
   };
-  let target = cli.dest.clone();
+  let target = prepared.destination.clone();
 
   // Named from the source ARGUMENT (bin/latexmlc:107-117 `pathname_split($source)`), before an archive or a
   // directory resolves it to its main file, so a run that fails to open its input and one that converts write the
@@ -1238,10 +1058,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     Some(default_log_name(&source))
   });
 
-  let dest_format = output_format(&cli);
-  let is_epub = is_epub_format(dest_format.as_deref());
-  let whatsout_mode = output_extent(&cli);
-  let is_archive_out = whatsout_mode.is_archive();
+  let is_epub = prepared.is_epub();
+  let is_archive_out = prepared.whatsout.is_archive();
   // Perl latexmlc:111-134 `$keep_log_file` (#2855): an archive packs its log, so an existing external log of that name
   // is kept; EPUB writes its log outside the container, never over an existing file (OXIDIZED_DESIGN_DIVERGENCES #1037).
   let external_log: Option<String> = cli_log
@@ -1377,7 +1195,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         .as_deref()
         .map(|dest| pathname::directory(&pathname::absolute(dest))),
     };
-    let site = cli
+    let site = prepared
       .sitedirectory
       .as_deref()
       .map(pathname::absolute)
@@ -1389,7 +1207,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       paths: cli
         .search_paths
         .iter()
-        .chain(&cli.sourcedirectory)
+        .chain(&prepared.sourcedirectory)
         .cloned()
         .collect(),
     }
@@ -1423,130 +1241,40 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   let telemetry_source = source.clone();
 
   // Prepare converter
-  let preload = if cli.preload_files.is_empty() {
-    None
-  } else {
-    Some(cli.preload_files.clone())
-  };
   let search_paths = if path_flags.is_empty() {
     None
   } else {
     Some(path_flags)
   };
 
-  // Perl `Common/Config.pm:24,216`: `$is_bibtex = qr/(^literal:\s*@)|(\.bib$)/`.
-  // `--bibtex` forces the type; otherwise auto-detect when the
-  // source ends in `.bib` or begins with `literal:@`.
-  let is_literal_bib = {
-    let trimmed = source.trim_start_matches("literal:");
-    trimmed.trim_start().starts_with('@') && trimmed.len() < source.len()
-  };
-  let mode = if cli.bibtex || source.ends_with(".bib") || is_literal_bib {
-    Some(DigestionMode::BibTeX)
-  } else {
-    None
-  };
-
-  // Map `--whatsin` to the core input-chunk size (Perl Config.pm
-  // L399-404 + LaTeXML.pm:165-194). `archive`/`directory` have already
-  // been resolved to a concrete main `.tex` above, so the core digests
-  // them as a plain document; only `math`/`fragment` change the core's
-  // preamble/postamble wrapping. When `--whatsin` is unset, a supplied
-  // `--preamble`/`--postamble` implies a `fragment` input.
-  let whatsin_size = match cli.whatsin.as_deref() {
-    Some("math") => DataSize::Math,
-    Some("fragment") => DataSize::Fragment,
-    Some("document") | Some("archive") | Some("directory") => DataSize::Document,
-    None if cli.preamble.is_some() || cli.postamble.is_some() => DataSize::Fragment,
-    _ => DataSize::Document,
-  };
-
-  // `--whatsin=xml` forces the already-converted-XML input path regardless of the
-  // file's extension (Perl-style: the input analog of `--format` for output),
-  // covering a core document under a name `is_xml_input` doesn't recognise (#655).
-  let xml_input = is_xml_input(&source) || cli.whatsin.as_deref() == Some("xml");
-  // Perl checks `--splitat` only when it splits (Config.pm L496-510).
-  let mut splitat_warning = None;
-  let split_xpath = if resolved.split_enabled {
-    cli.splitpath.clone().or_else(|| {
-      let (splitat, warning) = cli
-        .splitat
-        .as_deref()
-        .map_or(("section", None), resolve_splitat);
-      splitat_warning = warning;
-      Some(make_splitpaths(splitat))
-    })
-  } else {
-    None
-  };
+  // Decided again now that the input is a file: its name says whether it is TeX, BibTeX or converted XML.
+  let mut prepared = prepare_or_exit(UserOptions {
+    source: Some(source.clone()),
+    ..given
+  });
+  let xml_input = prepared.xml_input;
+  let split_enabled = prepared.split;
   // A split run that posts to its `--dest` (no archive, no joined supplements) serializes its core result straight
   // into the handoff file the streaming split reads: never a document-sized `String` (issue 777).
   let core_handoff = if cli.init.is_none()
     && !xml_input
     && supplement_sources.is_empty()
     && !is_archive_out
-    && resolved.post != Some(false)
+    && let Some(plan) = &prepared.post
   {
-    latexml::post::reserve_core_handoff(
-      resolved.split_enabled,
-      target.as_deref(),
-      split_xpath.as_deref(),
-    )
+    latexml::post::reserve_core_handoff(plan.split, target.as_deref(), plan.split_xpath.as_deref())
   } else {
     None
   };
-  let document = cli.init.is_none();
-  let do_post = post_follows(&cli, &resolved, xml_input);
   let opts = Config {
-    verbosity,
-    format: OutputFormat::HTML5,
-    whatsin: whatsin_size,
-    whatsout: DataSize::Document,
-    preamble: cli.preamble.clone(),
-    postamble: cli.postamble.clone(),
-    mode,
-    bindings_dispatch: Some(Rc::new(latexml_package::dispatch)),
-    extra_bindings_dispatch: Some(Rc::new(latexml_contrib::dispatch)),
-    preload,
     search_paths,
-    // Perl Core.pm L45 INCLUDE_COMMENTS / L63-65 mathparse — resolved once in
-    // `ResolvedOptions`. `None` leaves the setting unset (Rust comments default
-    // OFF — OXIDIZED_DESIGN #2).
-    include_comments: resolved.include_comments,
-    // Perl Core.pm L43: STRICT; L55-57: INCLUDE_STYLES/INCLUDE_CLASSES.
-    strict: if cli.strict { Some(true) } else { None },
-    // Raw `.sty`/`.cls` loading and ar5iv.sty's runaway limits are this front end's default for a document
-    // (OD #1080); a format build (`--init`) keeps Perl's, so the dumps stay Perl's. A latexml.sty preload's
-    // `norawstyles`/`norawclasses` and limit options load after and win.
-    include_styles: if document {
-      Some(!cli.noincludestyles)
-    } else {
-      cli.includestyles.then_some(true)
-    },
-    if_limit: document.then_some(RUNAWAY_IF_LIMIT),
-    absorb_limit: document.then_some(RUNAWAY_ABSORB_LIMIT),
-    nomathparse: resolved.nomathparse,
-    // `--source-map` flag OR `LATEXML_SOURCE_MAP` env enables locator
-    // tracking + emission; otherwise leave unset (off). The env reads
-    // once here, off the hot path. See `docs/performance/SOURCE_PROVENANCE.md`.
-    source_map: if cli.source_map || std::env::var_os("LATEXML_SOURCE_MAP").is_some() {
-      Some(true)
-    } else {
-      None
-    },
-    // Perl Config.pm L57 / Core.pm L60-61: --inputencoding seeds State
-    // PERL_INPUT_ENCODING, which the Mouth reads to decode source bytes
-    // (default utf-8 when unset).
-    inputencoding: cli.inputencoding.clone(),
     streaming: resolve_streaming(cli.streaming, resolve_max_memory(cli.max_memory), &source),
     source_date_epoch,
     handoff_file: core_handoff
       .as_ref()
       .map(|staged| staged.path().to_string()),
-    // Perl Core.pm L48: in State before Base_Schema defines `\thedocument@ID` from it.
-    documentid: cli.documentid.clone(),
     confinement,
-    post_follows: do_post,
+    ..prepared.core_config()
   };
   let mut converter = Converter::from_config(opts.clone());
   // Skip engine init for already-converted XML input: post-processing is pure
@@ -1570,7 +1298,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         ),
       );
     }
-    if let Some(warning) = splitat_warning {
+    if let Some(warning) = prepared.splitat_warning.take() {
       latexml_core::common::error::warn_at_session_start("unexpected", "splitat", warning);
     }
   }
@@ -1605,7 +1333,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       );
     }
   }
-  apply_document_state(cli.nobibtex, resolved.number_sections);
+  apply_document_state(cli.nobibtex, prepared.numbersections);
 
   if cli.init.is_some() {
     // Init mode: process file and dump state
@@ -1654,7 +1382,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     // `--streaming=false` keeps the core eager: no watermark, so no switch to streaming pass 1.
     if cli.streaming == Some(false) {
       latexml_core::stomach::set_spill_disabled(true);
-    } else if resolved.split_enabled && std::env::var_os("LATEXML_SPILL_AT_MIB").is_none() {
+    } else if split_enabled && std::env::var_os("LATEXML_SPILL_AT_MIB").is_none() {
       latexml_core::stomach::set_spill_watermark_override(split_spill_watermark());
     }
 
@@ -1721,7 +1449,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
             }
             // The fresh session starts from an empty State: re-apply every
             // per-document knob the first session received.
-            apply_document_state(cli.nobibtex, resolved.number_sections);
+            apply_document_state(cli.nobibtex, prepared.numbersections);
             apply_token_limit(cli.token_limit);
             emit_info(
               "streaming",
@@ -1764,7 +1492,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
             }
             // A fresh session reset thread-local state — re-apply the shared
             // per-document flags before converting this supplement.
-            apply_document_state(cli.nobibtex, resolved.number_sections);
+            apply_document_state(cli.nobibtex, prepared.numbersections);
             apply_token_limit(cli.token_limit);
             let r = sconv.convert(supp.clone());
             status_max = status_max.max(r.status_code);
@@ -1813,39 +1541,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     let core_handoff =
       latexml::post::used_core_handoff(core_handoff, response.handoff_file.as_deref());
     if let Some(xml) = response.result {
-      let inferred_format: Option<String> = dest_format
-        .clone()
-        // `--whatsout=archive` with no `--dest`/`--format` still wants a
-        // web bundle — default it to html5, matching the `--dest *.zip`
-        // inference above (a `.zip` dest already maps to html5).
-        .or_else(|| {
-          if is_archive_out {
-            Some("html5".to_string())
-          } else {
-            None
-          }
-        });
-
-      // Auto-select stylesheet from format (Perl Config.pm L543-551)
-      // Shared with the library entrypoint via `post::default_stylesheet` so
-      // the CLI and `latexml::api` never disagree on the per-format sheet.
-      let effective_stylesheet = cli.stylesheet.clone().or_else(|| {
-        latexml::post::default_stylesheet(inferred_format.as_deref()).map(String::from)
-      });
-
-      // Auto-enable post-processing when dest implies HTML (Perl Config.pm L448-455)
-      let is_html_format = matches!(
-        inferred_format.as_deref(),
-        Some("html5") | Some("html") | Some("xhtml") | Some("epub") | Some("epub3")
-      );
-      // XML-input mode implies post-processing — there's nothing to
-      // convert (the file is already converted XML), so the only
-      // meaningful action is to run the post-pipeline on it.
-      // Matches the always-on post-processing behaviour of the now-
-      // retired `latexmlpost_oxide` binary.
-      let xml_input_mode = xml_input;
-      let split_enabled = resolved.split_enabled;
-      if do_post {
+      // The plan is there when post-processing follows: always for an XML input, the job of the now-retired
+      // `latexmlpost_oxide` binary.
+      if let Some(mut plan) = prepared.post {
         post_ran = true;
         // Perl LaTeXML.pm:429 passes opts{sourcedirectory} to Post as
         // `sourceDirectory`; when omitted, Post derives it from the source
@@ -1853,7 +1551,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         // if given, else fall back to the source file's own directory.
         // Made absolute, which is ours: Perl's `pathname_canonical` (Config.pm L395-397, Pathname.pm:108-130)
         // only collapses `.`/`..`; so a relative value never leaks into the output paths computed from it.
-        let source_dir = cli
+        let source_dir = prepared
           .sourcedirectory
           .as_deref()
           .map(absolute_path)
@@ -1918,76 +1616,15 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           target.clone()
         };
 
-        // latexmlpost_oxide's default was "if no --pmml AND no
-        // --stylesheet, default pmml = true". Apply the same rule for
-        // XML-input mode so `latexml_oxide foo.xml --dest out.html`
-        // does something useful out of the box. (`resolved.pmml` is `None` here
-        // — else this default branch is not taken — so no `!cli.pmml` guard.)
-        let default_pmml_for_xml_input = xml_input_mode && effective_stylesheet.is_none();
-        let post_opts = PostOptions {
-          // `--pmml`/`--nopmml` is last-wins (resolved in `ResolvedOptions`); when
-          // neither is given, a rep may be defaulted on by the format/--post.
-          pmml: resolved.pmml.unwrap_or(
-            resolved.post.unwrap_or(false) || is_html_format || default_pmml_for_xml_input,
-          ),
-          cmml: resolved.cmml,
-          keep_xmath: resolved.keep_xmath,
-          stylesheet: effective_stylesheet.as_deref(),
-          destination: dest_for_post.as_deref(),
-          source_directory: Some(&source_dir),
-          // Perl LaTeXML.pm:430 `siteDirectory`; None ⇒ Post defaults it to the
-          // destination's directory (document.rs / Perl Config.pm L466-469).
-          site_directory: cli.sitedirectory.as_deref(),
-          search_paths: &cli.search_paths,
-          default_resources: resolved.default_resources,
-          css_files: &cli.css_files,
-          js_files: &cli.js_files,
-          noinvisibletimes: resolved.noinvisibletimes,
-          mathtex: resolved.mathtex,
-          unicodemath: resolved.unicodemath,
-          plane1: resolved.plane1,
-          hackplane1: resolved.hackplane1,
-          // Perl `--urlstyle` (Config.pm L482 defaults to `server`; we default
-          // to `file` — no trailing-index stripping, safest for local `file://`
-          // viewing — OXIDIZED_DESIGN #134). clap already restricted the value to
-          // the three valid tags, so `from_cli` never returns None here.
-          url_style: cli
-            .urlstyle
-            .as_deref()
-            .and_then(latexml_post::crossref::UrlStyle::from_cli)
-            .unwrap_or(latexml_post::crossref::UrlStyle::File),
-          // Config.pm L478: `none` asks for no navigation TOC.
-          navigationtoc: cli.navigationtoc.as_deref().filter(|n| *n != "none"),
-          // Config.pm L436 `is_html`: an `html*` format serializes as HTML, any other as XML.
-          is_html: Some(
-            inferred_format
-              .as_deref()
-              .is_some_and(|f| f.starts_with("html")),
-          ),
-          schemadocs: cli.schemadocs,
-          split: split_enabled,
-          split_xpath,
-          split_naming: split_naming.as_deref(),
-          xslt_parameters: &cli.xslt_parameters,
-          graphics_svg_threshold_kb: cli.graphics_svg_threshold_kb,
-          graphicimages: resolved.graphicimages,
-          // Perl `if ($timestamp)`: "0" (and empty) means "omit the timestamp".
-          timestamp: cli
-            .timestamp
-            .as_deref()
-            .filter(|t| !t.is_empty() && *t != "0"),
-          icon: cli.icon.as_deref(),
-          whatsout: whatsout_mode,
-          // A zip or an EPUB is made in a directory of its own, removed once packed: a cache there serves no later
-          // run.
-          nocache: is_archive_out || chosen_by_clap(cli.cache, cli.nocache) == Some(false),
-        };
+        plan.source_directory = Some(source_dir);
+        plan.destination.clone_from(&dest_for_post);
+        let post_opts = plan.options();
         // Drop dead core TeX state right after `MakeBibliography` (before
         // `parallel_render` sizes the worker fleet and before render phases)
         // on split runs or >256 MiB RSS so stale TeX memory doesn't starve
         // post-processing, while keeping `STATE`/`VFS_KEY`/macros alive for
         // recursive `.bib` digestion and paying zero teardown on small papers.
-        let _core_release_guard = (!xml_input_mode
+        let _core_release_guard = (!xml_input
           && (split_enabled || latexml_core::watchdog::process_rss_kb().unwrap_or(0) > 256 * 1024))
           .then(latexml::post::arm_core_release_after_bib);
         // XML-input mode parses the (possibly huge) source straight from disk
@@ -1997,7 +1634,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         let mut epub_title = None;
         let mut epub_xml = None;
         if is_epub {
-          let core = if xml_input_mode {
+          let core = if xml_input {
             std::fs::read_to_string(&source_for_post)?
           } else {
             xml.clone()
@@ -2014,7 +1651,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         }
         let post = if let Some(core) = epub_xml.as_deref() {
           latexml::post::run_post_processing_logged(core, &post_opts)
-        } else if xml_input_mode {
+        } else if xml_input {
           latexml::post::run_post_processing_from_file_logged(&source_for_post, &post_opts)
         } else if let Some(staged) = core_handoff {
           // The core serialized its result into the handoff file: post reads it from there.
@@ -2316,8 +1953,6 @@ fn read_max_rss_kb() -> u64 {
     .unwrap_or(0)
 }
 
-use latexml::post::PostOptions;
-
 /// Assemble the persisted conversion log: core conversion log followed by the
 /// captured post-phase log (Graphics/MathML/XSLT). Mirrors Perl `LaTeXML.pm`,
 /// whose single `flush_log()` after `convert_post` returns both phases in one
@@ -2334,41 +1969,6 @@ fn assemble_conversion_log(core_log: &str, post_log: &str) -> String {
 // `ensure_parent_dir` now lives in `latexml_post::writer` so all
 // post-processing binaries share one implementation. Perl analog:
 // `LaTeXML::Post::Writer`.
-
-fn make_splitpaths(splitat: &str) -> String {
-  let ancestors: &[&str] = match splitat {
-    "part" => &[],
-    "chapter" => &["part"],
-    "section" => &["part", "chapter"],
-    "subsection" => &["part", "chapter", "section"],
-    "subsubsection" => &["part", "chapter", "section", "subsection"],
-    _ => &["part", "chapter"],
-  };
-  let back = ["bibliography", "appendix", "index"];
-  let mut paths = Vec::new();
-  let all_units: Vec<&str> = std::iter::once(splitat)
-    .chain(ancestors.iter().copied())
-    .collect();
-  for unit in &all_units {
-    paths.push(format!("//ltx:{}", unit));
-    for b in &back {
-      let mut conditions = vec![format!("preceding-sibling::ltx:{}", unit)];
-      let unit_ancestors: &[&str] = match *unit {
-        "part" => &[],
-        "chapter" => &["part"],
-        "section" => &["part", "chapter"],
-        "subsection" => &["part", "chapter", "section"],
-        "subsubsection" => &["part", "chapter", "section", "subsection"],
-        _ => &[],
-      };
-      for anc in unit_ancestors {
-        conditions.push(format!("parent::ltx:{}", anc));
-      }
-      paths.push(format!("//ltx:{}[{}]", b, conditions.join(" or ")));
-    }
-  }
-  paths.join(" | ")
-}
 
 /// Lay out the EPUB container in `site` around the post-processed `root` (Manifest::Epub) and zip it to `epub_path`
 /// (Pack/Zip.pm `get_archive`). The spine is `pages`, the documents post wrote in Split's order (the root, then each
@@ -2392,29 +1992,6 @@ fn write_epub(
     .ok()
     .and_then(|s| s.trim().parse::<u64>().ok());
   latexml_post::pack::pack_directory(site, epub_path, source_date_epoch)
-}
-
-/// Unpack a ZIP (primary) or tar.gz archive into a temp directory.
-/// Returns (TempDir, main_tex_path).
-///
-/// Port of Perl LaTeXML::Util::Pack::unpack_source.
-/// Detect whether `source` is already-converted LaTeXML XML — i.e. a
-/// `.xml` file — so the TeX → XML converter front-end can be skipped
-/// and the file fed straight to post-processing. Matches what Perl
-/// `latexmlpost` accepts and replaces the separate (now retired)
-/// `latexmlpost_oxide` binary.
-fn is_xml_input(source: &str) -> bool {
-  Path::new(source)
-    .extension()
-    .and_then(|e| e.to_str())
-    .is_some_and(|ext| {
-      // `xml` itself, or any compound extension ending in `-xml`/`_xml`
-      // (e.g. `.preprocessed-xml`, `.core_xml`) — an already-converted
-      // LaTeXML core document under a project-specific name (#655). Force it
-      // explicitly with `--whatsin=xml` for names outside this pattern.
-      let ext = ext.to_ascii_lowercase();
-      ext == "xml" || ext.ends_with("-xml") || ext.ends_with("_xml")
-    })
 }
 
 /// `process::exit` skips destructors, so an archive's unpacked sources (`--whatsin=archive`, a `TempDir`) are removed
@@ -2529,6 +2106,10 @@ fn fatal_before_conversion(
   exit_removing(archive_tempdir, 1)
 }
 
+/// Unpack a ZIP (primary) or tar.gz archive into a temp directory.
+/// Returns (TempDir, main_tex_path).
+///
+/// Port of Perl LaTeXML::Util::Pack::unpack_source.
 fn unpack_archive(
   archive_path: &str,
 ) -> Result<
@@ -2865,8 +2446,13 @@ mod boolean_flag_last_wins_tests {
     Cli::parse_from(argv)
   }
 
-  /// Resolved `split_enabled` for a flag list — exercises the real resolution path.
-  fn split_on(flags: &[&str]) -> bool { ResolvedOptions::from_cli(&cli(flags)).split_enabled }
+  /// What a flag list comes to: the real resolution path.
+  fn prepared(flags: &[&str]) -> Prepared {
+    config::prepare(user_options(&cli(flags))).expect("accepted options")
+  }
+
+  /// Is the output split?
+  fn split_on(flags: &[&str]) -> bool { prepared(flags).split }
 
   #[test]
   fn chosen_by_clap_reads_back_the_resolved_pair() {
@@ -2904,10 +2490,7 @@ mod boolean_flag_last_wins_tests {
   }
 
   /// `Config::post_follows` for a flag list, as `real_main` sets it.
-  fn posts(flags: &[&str]) -> bool {
-    let cli = cli(flags);
-    post_follows(&cli, &ResolvedOptions::from_cli(&cli), false)
-  }
+  fn posts(flags: &[&str]) -> bool { prepared(flags).core_config().post_follows }
 
   /// The time budget of math parsing leaves time for post-processing only where it follows: an `.xml` output stopped with
   /// most of the limit left (2204.05240, 2611.10069, 2609.34830, 2312.17275 at 60 s).
@@ -2937,12 +2520,9 @@ mod boolean_flag_last_wins_tests {
     ] {
       assert!(posts(html), "{html:?}");
     }
-    let xml_input = cli(&["--dest=x.xml"]);
-    assert!(post_follows(
-      &xml_input,
-      &ResolvedOptions::from_cli(&xml_input),
-      true
-    ));
+    let xml_input = Cli::parse_from(["latexml_oxide", "--dest=x.xml", "core.xml"]);
+    let prepared = config::prepare(user_options(&xml_input)).expect("accepted options");
+    assert!(prepared.core_config().post_follows);
   }
 
   /// Every negatable pair resolves to its rightmost occurrence. Guards each
@@ -3019,40 +2599,49 @@ mod boolean_flag_last_wins_tests {
     );
   }
 
-  /// The single `_prepare_options`-shaped resolve folds the whole `Cli` at once:
-  /// static defaults for untouched pairs, rightmost-wins for the given ones.
+  /// The options as given fold the whole `Cli` at once: unset for untouched pairs, rightmost-wins for the given ones;
+  /// `prepare` then gives the untouched ones their defaults.
   #[test]
   fn resolved_options_applies_defaults_and_last_wins() {
+    let given = user_options(&cli(&[]));
+    assert_eq!(given, UserOptions {
+      source: Some("src.tex".to_string()),
+      graphics_svg_threshold_kb: Some(0),
+      ..UserOptions::default()
+    });
     // No flags: default-on options on, default-off off, tri-states unset.
-    let r = ResolvedOptions::from_cli(&cli(&[]));
-    assert!(r.plane1, "plane1 defaults ON");
-    assert!(r.graphicimages, "graphicimages defaults ON");
-    assert!(!r.cmml);
-    assert!(!r.keep_xmath);
-    assert!(!r.mathtex);
-    assert!(!r.unicodemath);
-    assert!(!r.noinvisibletimes);
-    assert!(r.default_resources, "default_resources defaults ON");
-    assert!(!r.split_enabled);
-    assert_eq!(r.post, None);
-    assert_eq!(r.pmml, None);
-    assert_eq!(r.include_comments, None);
-    assert_eq!(r.nomathparse, None);
-    assert_eq!(r.number_sections, None);
+    let r = prepared(&["--format=html5"]);
+    let plan = r.post.as_ref().expect("html is post-processed");
+    assert!(plan.plane1, "plane1 defaults ON");
+    assert!(plan.graphicimages, "graphicimages defaults ON");
+    assert!(!plan.cmml);
+    assert!(!plan.keep_xmath);
+    assert!(!plan.mathtex);
+    assert!(!plan.unicodemath);
+    assert!(!plan.noinvisibletimes);
+    assert!(plan.default_resources, "default_resources defaults ON");
+    assert!(!r.split);
+    assert_eq!(r.comments, None);
+    assert_eq!(r.mathparse, None);
+    assert_eq!(r.numbersections, None);
 
     // Rightmost-wins flows through the resolve step.
-    assert!(
-      ResolvedOptions::from_cli(&cli(&["--nographicimages", "--graphicimages"])).graphicimages
-    );
-    assert!(!ResolvedOptions::from_cli(&cli(&["--plane1", "--noplane1"])).plane1);
+    let plan = |flags: &[&str]| {
+      let flags = [&["--format=html5"][..], flags].concat();
+      prepared(&flags).post.expect("html is post-processed")
+    };
+    assert!(plan(&["--nographicimages", "--graphicimages"]).graphicimages);
+    assert!(!plan(&["--plane1", "--noplane1"]).plane1);
+    assert!(!plan(&["--pmml", "--nopmml"]).pmml);
+    assert!(plan(&["--nosplit", "--split"]).split);
+    assert!(plan(&["--invisibletimes", "--noinvisibletimes"]).noinvisibletimes);
     assert_eq!(
-      ResolvedOptions::from_cli(&cli(&["--pmml", "--nopmml"])).pmml,
+      user_options(&cli(&["--mathparse", "--nomathparse"])).mathparse,
       Some(false)
     );
-    assert!(ResolvedOptions::from_cli(&cli(&["--nosplit", "--split"])).split_enabled);
 
     // --hackplane1 forces plane1 on even against a later --noplane1 (Perl MathML.pm L70).
-    assert!(ResolvedOptions::from_cli(&cli(&["--noplane1", "--hackplane1"])).plane1);
+    assert!(plan(&["--noplane1", "--hackplane1"]).plane1);
   }
 
   /// Each --verbose adds one and each --quiet takes one away (Perl Config.pm L53-54), `-vv` included.

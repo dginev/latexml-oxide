@@ -44,7 +44,7 @@ in the first table.
 | `Core/MuDimension.pm`, `Core/MuGlue.pm`, `Core/Pair.pm`, `Core/PairList.pm` | `latexml_core/src/common/{mudimension,muglue,pair}.rs` |
 | `Core/Array.pm` | — (a token stream of `{…}` groups: `latexml_engine/src/base_parameter_types.rs` `CommaList`) |
 | `Core/Dumper.pm` | `latexml_core/src/dump_writer.rs` (writes), `latexml_core/src/dump_reader.rs` (applies; see "The dump") |
-| `Common/Config.pm` | `latexml_core/src/common.rs` (`Config`); the options: `latexml_oxide/bin/latexml_oxide.rs` |
+| `Common/Config.pm` | `latexml_core/src/common.rs` (`Config`); the options: `latexml_oxide/bin/latexml_oxide.rs`; what they come to (`_prepare_options`), for every front end: `latexml_oxide/src/config.rs` |
 | `Common/Color.pm`, `Common/Color/*` | `latexml_core/src/common/color.rs` |
 | `Common/{Dimension,Glue,Number,Float}.pm` | `latexml_core/src/common/{dimension,glue,number,float}.rs` |
 | `Common/Error.pm` | `latexml_core/src/common/error.rs`, `latexml_core/src/util/logger.rs` |

@@ -38,13 +38,11 @@ static GLOBAL: HookedAlloc<mimalloc::MiMalloc> = HookedAlloc::new(mimalloc::MiMa
 #[global_allocator]
 static GLOBAL: HookedAlloc<tikv_jemallocator::Jemalloc> =
   HookedAlloc::new(tikv_jemallocator::Jemalloc);
-use std::{process, rc::Rc};
+use std::process;
 
 use clap::Parser;
-use latexml::converter::Converter;
-use latexml_core::common::{
-  Config, DataSize, OutputFormat, RUNAWAY_ABSORB_LIMIT, RUNAWAY_IF_LIMIT,
-};
+use latexml::{config::UserOptions, converter::Converter};
+use latexml_core::common::Config;
 use pericortex::worker::Worker;
 use tempfile::TempDir;
 
@@ -286,6 +284,27 @@ impl ConversionProfile {
     )
   }
 
+  /// The options a paper is converted with, matching CorTeX's `tex_to_html`: the full html5 document with its figures,
+  /// no locators, no favicon or timestamp. The per-paper paths are the caller's.
+  fn user_options(&self, verbosity: i32) -> UserOptions {
+    UserOptions {
+      verbosity,
+      format: Some("html5".to_string()),
+      comments: Some(false),
+      preload: self.preloads.clone(),
+      perl_defaults: !self.cli_defaults,
+      // Presentation MathML only, as Perl's CorTeX run (no Content MathML in its output) and ar5iv.sty, whose sole math
+      // tweak is `intent=":literal"` on it.
+      pmml: Some(self.pmml),
+      mathtex: Some(self.mathtex),
+      invisibletimes: Some(!self.noinvisibletimes),
+      defaultresources: Some(self.default_resources),
+      // Every paper gets a fresh, packed directory: its cache stays in memory.
+      cache: Some(false),
+      ..UserOptions::default()
+    }
+  }
+
   /// Set this thread's cooperative memory fuse from `--max-rss-mb`, and with it the streaming watermarks
   /// (`streaming_restart::restart_watermark`, `stomach::spill_watermark_bytes`), as the CLI does from `--max-memory`
   /// (`stomach::apply_memory_ceiling`). The fuse is thread-local, so each conversion arms it on its own thread; without
@@ -433,35 +452,12 @@ impl LatexmlWorker {
     let mut search_paths = vec![source_dir.clone()];
     search_paths.extend(self.search_paths.iter().cloned());
 
-    let cli_defaults = self.profile.cli_defaults;
+    let prepared = latexml::config::prepare(self.profile.user_options(self.verbosity))?;
     let opts = Config {
-      verbosity:               self.verbosity,
-      format:                  OutputFormat::HTML5,
-      whatsin:                 DataSize::Document,
-      whatsout:                DataSize::Document,
-      preamble:                None,
-      postamble:               None,
-      mode:                    None,
-      bindings_dispatch:       Some(Rc::new(latexml_package::dispatch)),
-      extra_bindings_dispatch: Some(Rc::new(latexml_contrib::dispatch)),
-      preload:                 Some(self.profile.preloads.clone()),
-      search_paths:            Some(search_paths),
-      include_comments:        Some(false),
-      strict:                  None,
-      include_styles:          cli_defaults.then_some(true),
-      if_limit:                cli_defaults.then_some(RUNAWAY_IF_LIMIT),
-      absorb_limit:            cli_defaults.then_some(RUNAWAY_ABSORB_LIMIT),
-      nomathparse:             None,
-      // Corpus/parity sweeps never emit locators — keep the zero-cost path.
-      source_map:              None,
-      // Corpus sweeps don't override input decoding — default (UTF-8) applies.
-      inputencoding:           None,
-      streaming:               None,
-      source_date_epoch:       bundle_date,
-      handoff_file:            None,
-      documentid:              None,
-      confinement:             Some(confinement),
-      post_follows:            true,
+      search_paths: Some(search_paths),
+      source_date_epoch: bundle_date,
+      confinement: Some(confinement),
+      ..prepared.core_config()
     };
 
     let mut converter = Converter::from_config(opts.clone());
@@ -541,56 +537,10 @@ impl LatexmlWorker {
     let dest_html_str = dest_html.to_string_lossy().to_string();
 
     // 5. Post-process: MathML + XSLT (matching CorTeX tex_to_html settings)
-    let post = latexml::post::run_post_processing_logged(&xml, &latexml::post::PostOptions {
-      pmml:                      self.profile.pmml,
-      // Presentation MathML only — matches Perl LaTeXML's CorTeX `tex_to_html`
-      // (whose output carries zero Content MathML) and the ar5iv profile, whose
-      // sole math tweak is ar5iv.sty's `intent=":literal"` on the presentation
-      // tree. Emitting Content MathML here was wrong on two counts: (1) it is
-      // not part of this profile, and (2) the pmml+cmml two-pass chain never
-      // folds the content tree into `<m:annotation-xml>` (combine_parallel is
-      // unwired in latexml_post), so it leaked as an orphan `<apply>` sibling of
-      // `<m:semantics>` that browsers render as stray text after every formula.
-      cmml:                      false,
-      keep_xmath:                false,
-      stylesheet:                latexml::post::default_stylesheet(Some("html5")),
-      destination:               Some(&dest_html_str),
-      source_directory:          Some(&source_dir),
-      site_directory:            None,
-      search_paths:              &[],
-      default_resources:         self.profile.default_resources,
-      css_files:                 &[],
-      js_files:                  &[],
-      noinvisibletimes:          self.profile.noinvisibletimes,
-      plane1:                    true,
-      hackplane1:                false,
-      mathtex:                   self.profile.mathtex,
-      unicodemath:               false,
-      url_style:                 latexml_post::crossref::UrlStyle::File,
-      navigationtoc:             None,
-      is_html:                   Some(true),
-      split:                     false,
-      split_xpath:               None,
-      split_naming:              None,
-      xslt_parameters:           &[],
-      schemadocs:                false,
-      // Vector-SVG fast path. 0 = auto: every PDF at most 500 KiB, raster-bearing
-      // ones included (PR 816), goes through the vector-SVG converters (mutool →
-      // pdftocairo), PNG on failure or an enlarged raster (PERFORMANCE.md §"Vector-SVG
-      // fast path").
-      // A positive integer is an explicit KB threshold;
-      // `LATEXML_GRAPHICS_VECTOR_AUTO_OFF=1` disables the auto default.
-      graphics_svg_threshold_kb: 0,
-      // Canvas-bulk path: always convert graphics; no favicon/timestamp.
-      graphicimages:             true,
-      timestamp:                 None,
-      icon:                      None,
-      // cortex_worker is the canvas-bulk path — always emit the full
-      // document, never the fragment / math extraction variants.
-      whatsout:                  latexml_post::extract::Whatsout::Document,
-      // Every paper gets a fresh, packed directory: its cache stays in memory.
-      nocache:                   true,
-    });
+    let mut plan = prepared.post.ok_or("the worker's profile is html5")?;
+    plan.destination = Some(dest_html_str);
+    plan.source_directory = Some(source_dir);
+    let post = latexml::post::run_post_processing_logged(&xml, &plan.options());
 
     // 6. Get log and status (Perl: status line is last line of log).
     //

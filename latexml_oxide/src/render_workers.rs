@@ -39,6 +39,8 @@ use latexml_core::{
 use latexml_post::object_db::{DbAttachOptions, ObjectDB};
 use serde::{Deserialize, Serialize};
 
+use crate::config::PostPlan;
+
 /// Fewer spilled pages than this and the db save + child spawn overhead beats
 /// the parallel win — the serial path is taken regardless of the jobs knob.
 pub(crate) const MIN_PAGES_FOR_PARALLEL: usize = 64;
@@ -135,64 +137,46 @@ pub struct PageJob {
 #[derive(Serialize, Deserialize, Clone, Default)]
 pub struct RenderManifest {
   /// The saved ObjectDB (SQLite, attached readonly by each worker).
-  pub dbfile:                    PathBuf,
-  pub navigation_toc:            Option<String>,
-  /// Cross-reference URL style as its canonical CLI tag (`UrlStyle::as_cli` /
-  /// `from_cli` round-trip), serialized across the worker manifest.
-  pub url_style:                 String,
+  pub dbfile:         PathBuf,
+  /// The run's options, as its post-processing was called with them; what they came to on the way is in the fields
+  /// below.
+  pub plan:           PostPlan,
   /// Output file extension CrossRef strips for `--urlstyle` (Perl `extension`).
-  pub out_extension:             String,
-  pub graphicimages:             bool,
-  pub graphics_svg_threshold_kb: u32,
-  pub pmml:                      bool,
-  pub cmml:                      bool,
-  pub keep_xmath:                bool,
-  /// Already-inverted from the CLI's `noinvisibletimes`.
-  pub invisible_times:           bool,
-  pub plane1:                    bool,
-  pub hackplane1:                bool,
-  pub mathtex:                   bool,
-  pub unicodemath:               bool,
-  pub intent_literal:            bool,
-  pub stylesheet:                Option<String>,
+  pub out_extension:  String,
+  pub intent_literal: bool,
   /// The fully-resolved XSLT parameter map (CSS/JS/LATEXML_VERSION/user
   /// overrides), captured after the parent computed it.
-  pub xslt_params:               Vec<(String, String)>,
-  pub default_resources:         bool,
+  pub xslt_params:    Vec<(String, String)>,
   /// The resolved stylesheet/resource search paths the parent's `XSLT::new`
   /// received.
-  pub searchpaths:               Vec<String>,
+  pub searchpaths:    Vec<String>,
   /// Run the SVG processor before MathML (the parent's `svg`).
-  pub svg:                       bool,
+  pub svg:            bool,
   /// Serialize the pages as HTML (Perl `is_html`).
-  pub is_html_out:               bool,
-  pub schemadocs:                bool,
-  /// [`latexml_post::extract::Whatsout`] as its canonical CLI tag
-  /// (`as_cli`/`from_cli` round-trip).
-  pub whatsout:                  String,
-  pub page_opts:                 PageOpts,
-  pub pages:                     Vec<PageJob>,
+  pub is_html_out:    bool,
+  pub page_opts:      PageOpts,
+  pub pages:          Vec<PageJob>,
   /// This worker's share of the run's memory budget, in KiB (0 = none): its
   /// watchdog's ceiling, so the fleet stays within `--max-memory`.
   #[serde(default)]
-  pub max_rss_kb:                u64,
+  pub max_rss_kb:     u64,
   /// The parent's STATE values the render reads: a worker is a fresh process, whose STATE
   /// holds none (MathML's `<mpadded>` widths read `NOMINAL_FONT_SIZE`).
   #[serde(default)]
-  pub post_values:               latexml_core::PostStateValues,
+  pub post_values:    latexml_core::PostStateValues,
   /// The names the parent gave every page's images before the render (`Graphics::plan_names`): (destination
   /// directory, key, destination, vector render). A worker looks them up, so a page's names never depend on which
   /// worker renders it (issue 995).
   #[serde(default)]
-  pub resource_names:            Vec<(String, String, String, Option<String>)>,
+  pub resource_names: Vec<(String, String, String, Option<String>)>,
   /// The parent's stderr verbosity (`LevelFilter` name: `ERROR` under `--quiet`, `DEBUG` under `--verbose`). The
   /// worker logs at it, never below `Info`, so its folded log is the serial render's.
   #[serde(default)]
-  pub log_level:                 String,
+  pub log_level:      String,
   /// The parent's read confinement (OXIDIZED_DESIGN_DIVERGENCES #1183): a worker is a fresh process, confined to the
   /// same roots before it reads anything, so a parallel render refuses what the serial one does.
   #[serde(default)]
-  pub confinement:               Option<latexml_core::util::pathname::ConfinementSnapshot>,
+  pub confinement:    Option<latexml_core::util::pathname::ConfinementSnapshot>,
 }
 
 /// The parent-side result of a parallel render in which workers were actually
@@ -987,10 +971,7 @@ fn test_fault() -> Option<String> { std::env::var("LATEXML_RENDER_WORKER_TEST_AB
 /// [`crate::post::render_spilled_page`]. Returns the pages written, and whether a Fatal discards them;
 /// `Err` = the worker could not set up (see `print_setup_failure`).
 fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), String> {
-  use latexml_post::{
-    crossref::{CrossRef, UrlStyle},
-    processor::Processor,
-  };
+  use latexml_post::{crossref::CrossRef, processor::Processor};
   #[cfg(feature = "test-utils")]
   let m = RenderManifest {
     dbfile: if test_fault().as_deref() == Some("attach") {
@@ -1012,19 +993,18 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
       ));
     },
   };
-  let url_style = UrlStyle::from_cli(&m.url_style).unwrap_or(UrlStyle::File);
-  let mut crossref = CrossRef::new(db, url_style, true);
+  let mut crossref = CrossRef::new(db, m.plan.url_style, true);
   crossref.set_extension(&m.out_extension);
-  if let Some(navtoc) = m.navigation_toc.as_deref() {
+  if let Some(navtoc) = m.plan.navigationtoc.as_deref() {
     crossref.set_navigation_toc(navtoc);
   }
   // The worker's own handle on the destination's cache (Perl's document cache), shared by its pages and Graphics.
   let mut page_opts: latexml_post::document::PostDocumentOptions = m.page_opts.clone().into();
   let cache = latexml_post::document::DocCache::new(page_opts.nocache);
   page_opts.cache = Some(cache.clone());
-  let graphics = m.graphicimages.then(|| {
+  let graphics = m.plan.graphicimages.then(|| {
     latexml_post::graphics::Graphics::new(None, true)
-      .with_svg_threshold_kb(m.graphics_svg_threshold_kb)
+      .with_svg_threshold_kb(m.plan.graphics_svg_threshold_kb)
       .with_planned_names(m.resource_names.clone())
       .with_doc_cache(cache.clone())
   });
@@ -1036,25 +1016,25 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
     processors.push(Box::new(latexml_post::svg::SVG::new()));
   }
   let math_formats = crate::post::MathFormats {
-    pmml:            m.pmml,
-    cmml:            m.cmml,
-    unicodemath:     m.unicodemath,
-    keep_xmath:      m.keep_xmath,
-    invisible_times: m.invisible_times,
-    plane1:          m.plane1,
-    hackplane1:      m.hackplane1,
-    mathtex:         m.mathtex,
+    pmml:            m.plan.pmml,
+    cmml:            m.plan.cmml,
+    unicodemath:     m.plan.unicodemath,
+    keep_xmath:      m.plan.keep_xmath,
+    invisible_times: !m.plan.noinvisibletimes,
+    plane1:          m.plan.plane1,
+    hackplane1:      m.plan.hackplane1,
+    mathtex:         m.plan.mathtex,
     intent_literal:  m.intent_literal,
   };
   if let Some(math) = math_formats.processor() {
     processors.push(math);
   }
-  if let Some(xsl_path) = m.stylesheet.as_deref() {
+  if let Some(xsl_path) = m.plan.stylesheet.as_deref() {
     let params: rustc_hash::FxHashMap<String, String> = m.xslt_params.iter().cloned().collect();
     match latexml_post::xslt::XSLT::new(
       xsl_path,
       params,
-      !m.default_resources,
+      !m.plan.default_resources,
       None,
       m.searchpaths.clone(),
     ) {
@@ -1065,8 +1045,8 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
   let ctx = crate::post::PageRenderCtx {
     page_opts,
     is_html_out: m.is_html_out,
-    schemadocs: m.schemadocs,
-    whatsout: latexml_post::extract::Whatsout::from_cli(&m.whatsout).unwrap_or_default(),
+    schemadocs: m.plan.schemadocs,
+    whatsout: m.plan.whatsout,
     remove_spilled: false,
   };
   let mut procs = crate::post::PageProcessors {
