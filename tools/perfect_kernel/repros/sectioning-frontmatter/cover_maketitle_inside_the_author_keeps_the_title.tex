@@ -1,0 +1,16 @@
+% `\author` calls `\maketitle`: it makes nothing in the print, the document's title and creator stay.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Ann Able", then "Big Title / Ann Able / date"; "Body1"
+% status:  GREEN (MAIN1515) -> RED (COVERCREATOR r1: no title) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>Big Title</title>`
+% row: count 1 `<creator`
+\documentclass{article}
+\def\author#1{\gdef\@author{#1}\begin{center}\textsc{#1}\end{center}\maketitle}
+\begin{document}
+\begin{titlepage}\title{Big Title}\author{Ann Able}
+\end{titlepage}
+\section{One}Body\footnote{First}.
+\end{document}

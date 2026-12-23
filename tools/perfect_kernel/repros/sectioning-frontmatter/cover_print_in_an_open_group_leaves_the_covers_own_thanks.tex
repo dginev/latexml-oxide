@@ -1,0 +1,23 @@
+% A cover's own `\thanks`, local to a group, around a printing `\title` that leaves a group open: the print's `\thanks` takes its
+% place and gives it back (`MaskedMeaning`), in the open group, after it, and not beyond the cover's group.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Big TitleInside (own: X) / Still (own: Y)", "Ann Able1", foot "1 note", "Later. See 1."
+% status:  RED (MAIN1515: "Still", its note lost; COVERCREATOR r1: "Still1") -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `Inside (own: X)`
+% row: has `Still (own: Y)`
+% row: has `Ann Able<note mark="1" role="footnote"`
+% row: count 1 `labels="LABEL:l1"`
+\documentclass{article}
+\def\title#1{\begin{center}\textbf{#1}}
+\def\author#1{\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\begingroup\renewcommand\thanks[1]{ (own: #1)}\title{Big Title}Inside\thanks{X}\end{center}Still\thanks{Y}\endgroup
+\author{Ann Able\thanks{note}}
+\end{titlepage}
+\section{One}\label{l1}
+Later. See \ref{l1}.
+\end{document}

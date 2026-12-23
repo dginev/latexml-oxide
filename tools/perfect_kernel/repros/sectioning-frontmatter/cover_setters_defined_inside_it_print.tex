@@ -1,0 +1,26 @@
+% `\def\title`, `\def\author` after `\begin{titlepage}` print at their calls (`cover_setter` decides there, not when the cover
+% opens); a value given inside a second cover (`\gdef\title{…}`) stands there and after it.
+% witness: none known (none in 1,202 `{titlepage}` papers)
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able", "Second photons", "See Second photons."
+% status:  title GREEN (MAIN1513) -> RED (COVERCREATOR r0) -> GREEN (r1); author RED -> GREEN (r1)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `Prompt photons`
+% row: count 2 `Ann Able`
+% row: count 2 `Second photons`
+\documentclass{article}
+\begin{document}
+\begin{titlepage}
+\def\title#1{\begin{center}\Large\bf #1\end{center}}
+\def\author#1{\begin{center}#1\end{center}}
+\title{Prompt photons}
+\author{Ann Able}
+\end{titlepage}
+\begin{titlepage}
+\gdef\title{Second photons}
+{\Large \title}
+\end{titlepage}
+\section{Intro}
+See \textit{\title}.
+\end{document}

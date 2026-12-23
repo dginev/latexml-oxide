@@ -10759,7 +10759,7 @@ empty `<document/>`, 0 errors). (c) What a begin code binds in its own groups is
 `tail_reads_ahead` steps over a `\def`-family definer: its target is no command the code runs. Guards
 `perfect_kernel_batch74a::{class_abstract_begin_code_calling_maketitle_keeps_the_frontmatter,
 class_abstract_begin_code_local_definition_reaches_the_body, braceless_abstract_does_not_replay_the_class_begin_code}`.
-**int26, `\title`**: the kernel's `\title` (and the support bindings' `\lx@titlepage@class@call` `\title` — ams_support,
+**int26, `\title`**: the kernel's `\title` (and the support bindings' own `\title` — ams_support,
 revtex4_support, iopart_support, mn2e_support) replays the refused `\title` too, as `\author` does: the cvpr
 template's `\renewcommand{\title}[1]{\titleold{#1}\newcommand{\thetitle}{#1}}` (cvpr.sty:596-597 and its renamed
 copies; in the preamble), whose `\maketitlesupplementary` prints `\thetitle` (`undefined:\thetitle`: 2308.03900,
@@ -13288,7 +13288,17 @@ Repro class-bindings/svmult_aas/svmult_class_commands; guard `perfect_kernel_bat
 
 ### 624. → #459 (amsppt's author list is one creator a name; the addresses after a block naming several pair with its names in order or are shared)
 
-### 629. A refused printing `\title` called inside the document's `{titlepage}` prints there (Perl: no visible title)
+### 629. Inside the document's `{titlepage}` the class's own `\title`, `\author`, address and `{titlepage}` code print there (Perl: none of it visible)
+
+**The rule.** On a cover the class's and the document's own code runs once and prints where it stands, as TeX does; our
+copy of a field is metadata, which the stylesheet hides beside a cover (LaTeXML-structure-xhtml.xsl, the `ltx:title`
+template: title, creators and dates). `\begin{titlepage}` runs a redefined `\titlepage` with its arguments and
+`\end{titlepage}` its `\endtitlepage` (sect01.rs: l3_title.sty's header, hep-ex9909044; glas.sty's, 1006.5322;
+paper2e.sty's counter reset, 1204.5221). On a cover `\title` and `\author`, the kernel's or a binding's, ask at each call
+for a refused definition and run it (`route_cover_setters`, `cover_setter`: glas.sty; gr-qc9404034 over REVTeX), one made
+inside the cover too; a value (`\def\title{X}`, #500; 2609.21998) stands as anywhere. `api_branch` prints a rerouted
+`\address` in place beside its API call. Their notes are live, their labels too, and a pubnote repeating one goes. Guards:
+the `cover_*` rows of sectioning-frontmatter.
 
 When a class, style or the document `\def`s a `\title` that typesets its argument where it stands instead of storing
 it — cernart.cls:217 `\def\title#1{\vskip1em\begin{center}\normalsize\bf#1\end{center}\vskip1.5em}`, asp2006.sty:157,
@@ -13308,17 +13318,16 @@ held and discarded — so it keeps its value only through the kernel's `\title`,
 and prints (`\def\title#1{\gdef\@title{#1}\centerline{#1}}`, review probe p2; cernphprep.cls:285, the CERN preprint
 header and title of the ALICE/COMPASS papers 1205.3963, 1205.5121, 1503.00681, 2112.00610) keeps what it printed and
 stored, as in pdflatex (round 1 ran only a `\title` that stores nothing, `class_command_stores`, and showed 0 titles there). A class
-`\title` that calls a saved kernel `\title` hands the title to the frontmatter once (`\lx@titlepage@kernel` skips the
-kernel's part); when no assignment journal can open, a `\title` that may store is not run. The print is the class's
-typesetting of an argument the kernel's copy also digests, so the kernel's copy owns the argument's side effects:
-`\thanks`, `\footnote`, `\label` and `\index` are `\@gobble`d and `\footnotemark` is `\relax` during the print
-(`COVER_PRINT_GOBBLED`, the list of the `\maketitle` deposits and of `replay_class_setter`) — before, a `\label` in the
-title argument labelled `<ltx:document>` (a `\ref` rendered the title text, pdflatex "See .") and a `\thanks` made a
-second `ltx:pubnote` (probe p5). The bindings' own `\title[]{}` (revtex4_support — `\documentstyle{revtex}`,
-gr-qc9404034 —, ams_support, iopart_support, mn2e_support) take the same rule (`\lx@titlepage@class@call`). Only
-`\title`: the XSLT hides no other field beside a titlepage, so a refused printing `\author`/`\address` there
-(gr-qc9404034.tex:97-98, cernart.cls:220) is not run — the frontmatter's `ltx:creator` is its one displayed copy. The
-title-ink dedup never searches a document with a titlepage (#146).
+`\title` or `\author` that calls a saved copy of the kernel's or the binding's adds nothing by it (`cover_print`, the
+frontmatter and `\maketitle` inert as in the replay): the kernel's part owns the metadata; the print may leave a group open or
+close one (`\def\title#1{\begin{center}#1}`), so each meaning is masked where it is bound (`MaskedMeaning`); when no assignment journal can open, a `\title` that may store is not run. The print is the class's
+typesetting of an argument the kernel's copy also digests, and the kernel's copy keeps its labels and index entries:
+`\label` (outside a note, `\lx@cover@label`) and `\index` are `\@gobble`d during the print (`COVER_PRINT_MEANINGS`) — before, a `\label` in the title
+argument labelled `<ltx:document>` (a `\ref` rendered the title text, pdflatex "See .", probe p5). Its notes are the
+print's, as in TeX: a `\footnote` is live and steps the counter, a `\thanks` sets its note at its mark. The kernel's copy,
+digested at the flush, counts as its print did and leaves the counts as they stood (`Recount`): a bare `\footnotemark` or a
+`\stepcounter` in the field counts once. The title-ink
+dedup never searches a document with a titlepage (#146).
 
 The print stays only on a cover that stays one. It is built between two empty Rust-only marker elements
 (`\lx@cover@title@begin`/`@end`, reverting as nothing; `ltx:_CoverTitleBegin_Capture_`/`ltx:_CoverTitleEnd_Capture_`,
@@ -13330,19 +13339,20 @@ and no paragraph opens or closes for them, and the paragraph trims reach past th
 mark goes alone. It is called wherever a `{titlepage}` stops standing in for the document's `<ltx:title>`, which the
 HTML then displays: `\unwind@titlepage` (`\begin{titlepage}\title{X}\maketitle\end{titlepage}`, probe p13: 2 visible
 titles in round 1), `demote_stranded_titlepage` (a titlepage after body content, #257), and at `\end{document}`
-`settle_cover_title_ink` (`\lx@finalize@document`), by the XSLT's own test: while the document has a top-level
-`ltx:titlepage` (its title hidden) the marks are removed and the print kept, wherever the cover's typesetting put it
+`settle_cover_title_ink` (`\lx@finalize@document`), by the XSLT's own test: while the document has an `ltx:title` and a
+top-level `ltx:titlepage` (the title hidden; without a title the creators show, hep-ph0008103) the marks are removed and the print kept, wherever the cover's typesetting put it
 (hep-th0010274's `\vbox{\center\LARGE{#1}}` print set beside an emptied cover); without one (a titlepage nested in a
-section or box, every cover unwound or demoted) the print goes.
+section or box, every cover unwound or demoted) the print goes, and the text a `\footnotetext` gave its mark goes to the
+metadata's mark (`give_back_note_texts`).
 A stray mark never reaches the output (the core finalize drops an empty `_Capture_` element). Witnesses 0904.2708
 (cernart), gr-qc9404034: 0 → 1 visible title, 0 errors either side. Repros sectioning-frontmatter/
 {titlepage_refused_title_prints_on_the_cover, titlepage_unwound_cover_drops_the_class_title_print,
-titlepage_demoted_cover_drops_the_class_title_text, titlepage_class_title_print_gobbles_label_and_thanks,
+titlepage_demoted_cover_drops_the_class_title_text, titlepage_class_title_print_gobbles_its_label,
 titlepage_storing_class_title_prints_on_the_cover}; guards `perfect_kernel_batch68t::{titlepage_refused_title_prints_on_the_cover,
 refused_title_outside_titlepage_is_the_frontmatter_title, refused_storing_title_in_titlepage_prints_nothing,
 binding_title_in_titlepage_runs_the_refused_printing_title, stranded_titlepage_drops_the_class_title_print,
 titlepage_unwound_cover_drops_the_class_title_print, titlepage_demoted_cover_drops_the_class_title_text,
-titlepage_class_title_print_gobbles_label_and_thanks, titlepage_storing_class_title_prints_on_the_cover,
+titlepage_class_title_print_gobbles_its_label, titlepage_storing_class_title_prints_on_the_cover,
 titlepage_class_title_calling_the_kernel_title_adds_it_once}` (HTML: one visible title).
 
 ### 634. → #767 (A raw class's keywords reach the frontmatter: the `\keywords` its abstract defines for its body, and a `{keywords}` that only typesets a label (Perl: undefined, or the class's run-in heading))
@@ -22428,7 +22438,7 @@ refusal replayed the later class definition too: tocbase.cls:647-677 `\let\orig@
 appending to `\toc@authors`, then `\orig@author{\toc@authors}` made `\toc@authors` contain itself, a box runaway
 (`Fatal:Stomach:Recursion`; 1811.06821, 1811.11810, 1904.05269, 2011.14174 aic.cls; 1905.07135, 2311.03341 toc); a `\title`
 copy the same (`Error:recursion:\toc@title`, no title). **Rust.** state.rs `let_i` (`setter_as_copied`): a copy of a
-macro whose body opens with `\lx@sealed@class@call`/`\lx@titlepage@class@call`/`\lx@replay@class@setter{<name>}`,
+macro whose body opens with `\lx@sealed@class@call`/`\lx@replay@class@setter{<name>}`,
 taken while `\<name>:redefined` is unset, gets the body wrapped as `\lx@setter@as@copied{<name>}{<body>}`, same
 parameters (one string test on the first token for every other `\let`). That primitive (sect05.rs) digests the body
 with `\lx@dropped@<name>` and `\<name>:redefined{,@class,@document,@nargs,@in,@default}` hidden (`HiddenRefusal`,

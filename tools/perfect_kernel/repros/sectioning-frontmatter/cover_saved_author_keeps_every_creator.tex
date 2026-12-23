@@ -1,0 +1,28 @@
+% A printing `\author` around a saved copy of the kernel's, called once an author: the copy adds nothing during the print
+% (`cover_print`), the kernel's part of each call adds its creator.
+% witness: none in 1,202 `{titlepage}` papers
+% oracle:  pdflatex 0 `!`: "Prompt photons / Ann Able / Bob Baker / Cy Cole"
+% status:  creators GREEN (MAIN1513) -> RED (COVERCREATOR r0: 1) -> GREEN (r1); the cover's names RED (MAIN1513) -> GREEN
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: count 2 `Prompt photons`
+% row: count 2 `Ann Able`
+% row: count 2 `Bob Baker`
+% row: count 2 `Cy Cole`
+\documentclass{article}
+\let\oldauthor\author
+\let\oldtitle\title
+\renewcommand{\title}[1]{\oldtitle{#1}\begin{center}\Large #1\end{center}}
+\renewcommand{\author}[1]{\oldauthor{#1}\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\title{Prompt photons}
+\author{Ann Able}
+\author{Bob Baker}
+\author{Cy Cole}
+\end{titlepage}
+\section{Intro}
+Body text.
+\end{document}

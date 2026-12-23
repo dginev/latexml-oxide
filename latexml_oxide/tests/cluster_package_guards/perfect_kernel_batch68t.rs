@@ -34,15 +34,14 @@ fn visible_in_html(source: &str, title: &str) -> usize {
 
 /// The document's own printing `\title` called inside `{titlepage}` prints the title on the cover, as pdflatex does;
 /// the document's `ltx:title` stays beside the titlepage (metadata: the XSLT shows the cover in its place), and the
-/// title-ink dedup leaves the cover alone. The refused printing `\author` is not run: the author is the frontmatter's
-/// `ltx:creator`, once.
+/// title-ink dedup leaves the cover alone. The refused printing `\author` prints there too, its `ltx:creator` metadata.
 #[test]
 fn titlepage_refused_title_prints_on_the_cover() {
   let xml = clean(include_str!(
     "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlepage_refused_title_prints_on_the_cover.tex"
   ));
   assert!(
-    xml.contains(r#"<titlepage xml:id="id1"> <p xml:id="id1.1">TIT/HEP-253</p> <p align="center" xml:id="id1.2"><text fontsize="120%" xml:id="id1.2.1">Static axisymmetric spacetimes</text></p> <abstract inlist="toc" xml:id="abstract1"> <p xml:id="abstract1.1">The conditions are presented.</p> </abstract> </titlepage> <title>Static axisymmetric spacetimes</title> <creator role="author"> <personname>M. Tanimoto</personname> </creator> <section"#),
+    xml.contains(r#"<titlepage xml:id="id1"> <p xml:id="id1.1">TIT/HEP-253</p> <p align="center" xml:id="id1.2"><text fontsize="120%" xml:id="id1.2.1">Static axisymmetric spacetimes</text></p> <p align="center" xml:id="id1.3"><text font="smallcaps" xml:id="id1.3.1">M. Tanimoto</text></p> <abstract inlist="toc" xml:id="abstract1"> <p xml:id="abstract1.1">The conditions are presented.</p> </abstract> </titlepage> <title>Static axisymmetric spacetimes</title> <creator role="author"> <personname>M. Tanimoto</personname> </creator> <section"#),
     "{xml}"
   );
   assert_eq!(
@@ -50,7 +49,7 @@ fn titlepage_refused_title_prints_on_the_cover() {
     2,
     "{xml}"
   );
-  assert_eq!(xml.matches("M. Tanimoto").count(), 1, "{xml}");
+  assert_eq!(xml.matches("M. Tanimoto").count(), 2, "{xml}");
   assert!(
     !xml.contains("_lx_cover") && !xml.contains("Capture"),
     "{xml}"
@@ -219,19 +218,22 @@ fn titlepage_demoted_cover_drops_the_class_title_text() {
   assert_eq!(visible_in_html(source, "Static axisymmetric spacetimes"), 1);
 }
 
-/// Round 2 (review probe p5): the print runs with the argument's `\label`, `\thanks`, `\footnote`, `\footnotemark` and
-/// `\index` gobbled — the kernel's copy owns them: one `ltx:pubnote`, no label on `ltx:document`. pdflatex: the cover
-/// "Static spacetimes" with its footnote, and "See ." for the `\ref`.
+/// Round 2 (review probe p5): the print runs with the argument's `\label` and `\index` gobbled (no label on
+/// `ltx:document`), its `\thanks` note live at its mark, as pdflatex marks it, and no `ltx:pubnote` repeats it.
+/// pdflatex: the cover "Static spacetimes" with its footnote mark 1, and "See ." for the `\ref`.
 #[test]
-fn titlepage_class_title_print_gobbles_label_and_thanks() {
+fn titlepage_class_title_print_gobbles_its_label() {
   let xml = clean(include_str!(
-    "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlepage_class_title_print_gobbles_label_and_thanks.tex"
+    "../../../tools/perfect_kernel/repros/sectioning-frontmatter/titlepage_class_title_print_gobbles_its_label.tex"
   ));
   assert!(
-    xml.contains(r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"> <titlepage xml:id="id1"> <p align="center" xml:id="id1.1"><text fontsize="120%" xml:id="id1.1.1">Static spacetimes</text></p> <p xml:id="id1.2">Cover text.</p> </titlepage> <title>Static spacetimes</title> <pubnote role="thanks">Supported by X.</pubnote> <section"#),
+    xml.contains(r#"<text fontsize="120%" xml:id="id1.1.1">Static spacetimes<note mark="1" role="footnote" xml:id="footnote1">"#),
     "{xml}"
   );
-  assert_eq!(xml.matches("<pubnote").count(), 1, "{xml}");
+  assert!(
+    xml.contains(r#"</p> <p xml:id="id1.2">Cover text.</p> </titlepage> <title>Static spacetimes</title> <section"#),
+    "{xml}"
+  );
   assert_eq!(xml.matches("Supported by X.").count(), 1, "{xml}");
   assert!(!xml.contains("labels="), "{xml}");
 }
@@ -252,9 +254,8 @@ fn titlepage_storing_class_title_prints_on_the_cover() {
   assert_eq!(visible_in_html(source, "Static axisymmetric spacetimes"), 1);
 }
 
-/// Round 2: a printing `\title` that calls the saved kernel `\title` (`\let\oldtitle\title`) prints on the cover and
-/// hands the title to the frontmatter once (`\lx@titlepage@kernel` skips the kernel's part). pdflatex: the centered title
-/// on the cover.
+/// Round 2: a printing `\title` that calls the saved kernel `\title` (`\let\oldtitle\title`) prints on the cover, and the
+/// frontmatter has the title once (the copy adds nothing, `cover_print`). pdflatex: the centered title on the cover.
 #[test]
 fn titlepage_class_title_calling_the_kernel_title_adds_it_once() {
   let source = r"\documentclass{article}

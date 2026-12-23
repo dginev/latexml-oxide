@@ -3533,7 +3533,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD r2, 185 -> 186: the lock's record of `\rmdefault` & co., the names the lock itself holds, ends with its group)
   // (NUMBERS r1, 186 -> 192: `keep_refused_heading` copies the refused body token by token (catcodes, the argument tokens),
   // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
-  ("latexml_core/src/state.rs", 192),
+  // (COVERCREATOR, 192 -> 191: `setter_as_copied` names one replay macro less)
+  ("latexml_core/src/state.rs", 191),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3634,7 +3635,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (REGTAILFM, 272 -> 274: the replay gate's `newif_switches` — `\newif`, a definer of its table read as the table
   // is, and the `\<x>true`/`\<x>false` names it makes, latex.ltx:1338 `\@if` — snapshotmfo.cls:346-355)
   // (OLDTLKERNEL, 274 -> 275: `\@pkgextension`, which `\RequirePackage` reads)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 275),
+  // (COVERCREATOR r1, 275 -> 279: `route_cover_setters` reads and sets the meanings of `\title` and `\author` as
+  // `lookup_meaning`/`assign_meaning` do, which the over-approximate count takes for a spelling; none is read; r2, 279 -> 278)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 278),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,

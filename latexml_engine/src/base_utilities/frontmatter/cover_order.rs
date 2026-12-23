@@ -101,8 +101,7 @@ pub(in crate::base_utilities) fn title_standing_titlepage(document: &mut Documen
 
 /// Where a `\maketitle` printed the title block too, a cover lacking the title's or an author's name's words stands
 /// for no title, so the HTML shows both as pdflatex does (OD #1225; 2306.06021, 2010.09227). A cover printing them all
-/// still stands (hep-th9608143, 1202.4064). A class's printing `\author` on a cover is not run yet (COVERCREATOR,
-/// 1006.5322).
+/// still stands (hep-th9608143, 1202.4064), a class's `\author` print among them (OD #629, 1006.5322).
 pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   if !lookup_bool("lx_frontmatter_here_digested") {
     return Ok(());

@@ -1,0 +1,21 @@
+% A printing `\title` that opens a group the document closes: the inert entry points (`cover_print`) are the binding's again after
+% the print, in the group left open and outside it.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Big Title"; the other fields stored
+% status:  GREEN (MAIN1515) -> RED (COVERCREATOR r1: no author, contact, keywords, PACS) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<personname>Ann Able</personname>`
+% row: count 1 `Univ of X</contact>`
+% row: count 1 `ann@x.org</contact>`
+% row: count 1 `>kwone</keywords>`
+% row: count 1 `>01.02</classification>`
+\documentclass{revtex4-2}
+\def\title#1{\begin{center}{\Large\bfseries #1}\par}
+\begin{document}
+\begin{titlepage}\title{Big Title}\end{center}
+\author{Ann Able}\affiliation{Univ of X}\email{ann@x.org}\pacs{01.02}\keywords{kwone}
+\end{titlepage}
+\section{One}Body\footnote{First}.
+\end{document}

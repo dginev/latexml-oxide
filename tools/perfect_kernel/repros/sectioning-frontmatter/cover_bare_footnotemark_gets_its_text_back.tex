@@ -1,0 +1,28 @@
+% The same with bare `\footnotemark`s: the creators' copies count as the prints did (`Recount`), so each text goes to the mark of its
+% number, and a `\footnote`'s own text stays its author's.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Ann Able1 / Bob Baker2 / Cy Cole3", feet "1 ann@x.org", "2 bob@x.org", "3 cy@x.org", "Body4 text."
+% status:  RED (MAIN1513: two marks without a text, the texts after the cover; COVERCREATOR r0: no text) -> GREEN (r1)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: lacks `role="footnotemark"`
+% row: lacks `role="footnotetext"`
+% row: count 1 `ann@x.org`
+% row: count 1 `bob@x.org`
+% row: count 1 `cy@x.org`
+% row: has `Body<note mark="4" role="footnote"`
+\documentclass{article}
+\def\author#1{\begin{center}#1\end{center}}
+\begin{document}
+\begin{titlepage}
+\begin{center}Prompt photons\end{center}
+\author{Ann Able\footnote{ann@x.org}}
+\author{Bob Baker\footnotemark}
+\footnotetext{bob@x.org}
+\author{Cy Cole\footnotemark}
+\footnotetext{cy@x.org}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

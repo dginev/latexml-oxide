@@ -1,0 +1,26 @@
+% The class's own `{titlepage}` code: `\begin{titlepage}` runs `\titlepage` with its arguments (a laboratory's header), `\end{titlepage}`
+% runs `\endtitlepage` (a footnote counter set back), as latex.ltx's `\begin` and `\end` do. OD #629.
+% witness: hep-ex9909044 (l3_title.sty:35-44), 1006.5322 (glas.sty:44, two arguments), 1204.5221 (paper2e.sty:41-50)
+% oracle:  pdflatex 0 `!`: "EUROPEAN ORGANIZATION / CERN-EP/99-120", the cover note "*", the title page's last line, then "Body1 text."
+% engines: MAIN1513 neither header nor last line, no Warning
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `EUROPEAN ORGANIZATION`
+% row: count 1 `CERN-EP/99-120`
+% row: count 1 `Geneva 1999`
+% row: has `Cover<note mark="*" role="footnote"`
+% row: has `Body<note mark="1" role="footnote"`
+\documentclass{article}
+\renewenvironment{titlepage}[1]{\clearpage\renewcommand{\thefootnote}{\fnsymbol{footnote}}\begin{center}EUROPEAN ORGANIZATION\end{center}#1\par}{\par Geneva 1999\newpage\setcounter{footnote}{0}}
+\begin{document}
+\begin{titlepage}{CERN-EP/99-120}
+Cover\footnote{Cover note.} text.
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

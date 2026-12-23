@@ -1,0 +1,18 @@
+% A bare `\footnotemark` in a printing `\author` steps the counter in the print alone: the metadata copy counts from where the
+% print began and leaves the count as it stands (place.rs `Recount`).
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Ann Able1 / Bob Bell2", feet "2 bob@x.org", "1 ann@x.org", "Body3", foot "3 First"
+% status:  RED (COVERCREATOR r1: body note 5) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `Body<note mark="3" role="footnote"`
+\documentclass{article}
+\def\title#1{\begin{center}\textbf{#1}\end{center}}
+\def\author#1{\begin{center}\textsc{#1}\end{center}}
+\begin{document}
+\begin{titlepage}\title{Big Title}\author{Ann Able\footnotemark}\author{Bob Bell\footnotemark}
+\footnotetext[2]{bob@x.org}\footnotetext[1]{ann@x.org}
+\end{titlepage}
+\section{One}Body\footnote{First}.
+\end{document}

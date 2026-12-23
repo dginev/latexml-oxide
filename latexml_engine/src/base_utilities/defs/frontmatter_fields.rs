@@ -1118,10 +1118,11 @@ pub(in crate::base_utilities) const TITLE_MARK_STEP: &str = "\\lx@title@mark@ste
 
 /// Whether a note made in the title block steps the footnote counter there (`\lx@title@footnote@step`): the class's
 /// title marks its notes (`lx_title_counts_footnotes`, `latex_constructs::declare_title_footnote_counting`) and its
-/// `\maketitle` digests the field (`lx_frontmatter_explicit`) — the title, an author or the date.
+/// `\maketitle` digests the field (`lx_frontmatter_explicit`), or a cover printed it ([`RECOUNTING_PRINTED`]) — the
+/// title, an author or the date.
 fn title_note_steps() -> bool {
-  lookup_bool("lx_title_counts_footnotes")
-    && lookup_bool("lx_frontmatter_explicit")
+  (lookup_bool(RECOUNTING_PRINTED)
+    || (lookup_bool("lx_title_counts_footnotes") && lookup_bool("lx_frontmatter_explicit")))
     && matches!(
       lookup_string("lx_frontmatter_item").as_str(),
       "ltx:creator" | "ltx:title" | "ltx:date"

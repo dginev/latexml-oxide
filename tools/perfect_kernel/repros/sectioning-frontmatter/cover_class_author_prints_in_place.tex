@@ -1,9 +1,6 @@
 % A package whose own `\title` and `\author` print where they stand (glas.sty:84-88), both called in a `{titlepage}`,
-% no `\maketitle`: the lock refuses them; the class's `\title` print runs on the cover in place (`titlepage_class_call`,
-% OD #629), its `\author` does not, so the cover lacks the author pdflatex prints there and the HTML loses it.
-% design: run a class's printing `\author` on the cover in place as OD #629 runs `\title` (extend
-%   `titlepage_class_call` to `author`); the cover then prints title and author in PDF order and keeps standing.
-%   Classing the cover instead (`ltx_titlepage_before`) moves the title block below the abstract (COVER review B1).
+% no `\maketitle`: the lock refuses them, and both run on the cover in place (`titlepage_class_call`, OD #629).
+% design: classing the cover instead (`ltx_titlepage_before`) moves the title block below the abstract (COVER review B1).
 % witness: 1006.5322 (glas.sty; "D.H. Saxon", "On Behalf of the H1 and ZEUS collaborations"); sibling
 %   `titlepage_refused_title_prints_on_the_cover.tex` (perfect_kernel_batch68t)
 % oracle:  pdflatex 0 errors: page 1 "GLAS-PPE/2010-06", "Prompt photon production at HERA", "D.H. Saxon",
@@ -13,8 +10,11 @@
 %          beside any titlepage (LaTeXML-structure-xhtml.xsl:359)
 % expect:  0 errors, 0 warnings; the cover, standing, prints "GLAS-PPE/2010-06", the title, "D.H. Saxon", "University
 %          of Glasgow", the collaboration line and the abstract, in that order
-% status:  RED (MAINDEC04, COVER; row COVERCREATOR)
+% status:  RED (MAINDEC04, COVER, MAIN1513) -> GREEN (COVERCREATOR)
 % preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `Prompt photon production at HERA</text></p> <p align="center" xml:id="id1.3">D.H. Saxon</p> <p align="center" xml:id="id1.4">University of Glasgow</p> <p align="center" xml:id="id1.5"><text font="italic" xml:id="id1.5.1">On Behalf of the H1 and ZEUS collaborations</text></p> <abstract`
 \documentclass{article}
 \makeatletter
 \def\title#1{\vskip1em\begin{center}\large\bfseries#1\end{center}\vskip1.5em}

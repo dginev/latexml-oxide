@@ -1,0 +1,34 @@
+% A package's `\address` that breaks its line is a contact of the creator (`class_contact`): on a cover the package's own line prints
+% too, its note live, and the pubnote that repeats the note goes. `\author` stands before `\title`, so the cover is settled at the
+% end of the document (OD #629).
+% witness: 1204.5221, hep-ph0409274, hep-th0512212 (paper2e.sty:72); physics0401064 (`\author` before `\title`)
+% oracle:  pdflatex 0 `!`: "Ann Able", "Institute One, Paris1", foot "1 Permanent address: Rome", "Prompt photons", "Body2 text."
+% engines: MAIN1513 no name, no address; `<pubnote>Permanent address: Rome</pubnote>`, body note 1
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: has `<p align="center" xml:id="id1.1">Ann Able</p>`
+% row: count 2 `Ann Able`
+% row: has `Institute One, Paris<note mark="1" role="footnote"`
+% row: lacks `<pubnote`
+% row: has `Body<note mark="2" role="footnote"`
+\begin{filecontents*}[overwrite]{covauth.sty}
+\renewcommand{\title}[1]{\begin{center}\Large\bf #1\end{center}}
+\renewcommand{\author}[1]{\begin{center}#1\end{center}}
+\newcommand{\address}[1]{\vspace{-1em}\begin{center}\it #1\\ \end{center}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{covauth}
+\begin{document}
+\begin{titlepage}
+\author{Ann Able}
+\address{Institute One, Paris\footnote{Permanent address: Rome}}
+\title{Prompt photons}
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}

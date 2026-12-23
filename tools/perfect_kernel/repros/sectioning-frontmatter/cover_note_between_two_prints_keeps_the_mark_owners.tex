@@ -1,0 +1,39 @@
+% A note of the text between two printing `\author`s, bare marks, the prints dropped (no title): each copy counts as its own print
+% did, so each text goes back to its own author, and the body's notes go on from the prints'.
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Ann Able1", "Funded2", "Bob Bell3"; feet "2 Grant", "1 ann@x.org", "3 bob@x.org"; "Mid4", "Cy Cole5",
+%          foot "5 cy@x.org"; "Body6"
+% status:  RED (MAIN1515: three texts after the cover; COVERCREATOR r1: cy@x.org at Ann, body note 9) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: lacks `role="footnotemark"`
+% row: lacks `role="footnotetext"`
+% row: has `Ann Able</personname> <note mark="*" role="footnote"`
+% row: has `footnote *</tag> </tags>ann@x.org</note>`
+% row: has `Bob Bell</personname> <note mark="‡" role="footnote"`
+% row: has `footnote ‡</tag> </tags>bob@x.org</note>`
+% row: has `Cy Cole</personname> <note mark="¶" role="footnote"`
+% row: has `footnote ¶</tag> </tags>cy@x.org</note>`
+% row: has `Funded<note mark="2" role="footnote"`
+% row: has `Mid<note mark="4" role="footnote"`
+% row: has `Body<note mark="6" role="footnote"`
+\documentclass{article}
+\def\author#1{\begin{center}\textsc{#1}\end{center}}
+\begin{document}
+\begin{titlepage}
+\begin{center}Preprint\end{center}
+\author{Ann Able\footnotemark}
+Funded\footnote{Grant}.
+\author{Bob Bell\footnotemark}
+\footnotetext[1]{ann@x.org}\footnotetext[3]{bob@x.org}
+\end{titlepage}
+Mid\footnote{Mid note}.
+\begin{titlepage}
+\begin{center}Second\end{center}
+\author{Cy Cole\footnotemark}
+\footnotetext{cy@x.org}
+\end{titlepage}
+\section{One}
+Body\footnote{First}.
+\end{document}

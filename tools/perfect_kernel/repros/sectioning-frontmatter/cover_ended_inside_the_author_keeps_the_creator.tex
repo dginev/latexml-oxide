@@ -1,0 +1,16 @@
+% `\author` ends the cover: the kernel's part, which runs after it, is still known (`\lx@cover@kernel@author`).
+% witness: none known
+% oracle:  pdflatex 0 `!`: "Ann Able1", foot "1 ann@x.org", "Body2", foot "2 First"
+% status:  RED (MAIN1515: 1 Warning, no name on the cover; COVERCREATOR r1: 1 Error, no creator) -> GREEN (r2)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<personname>Ann Able</personname>`
+% row: has `Body<note mark="2" role="footnote"`
+% row: lacks `<ERROR`
+\documentclass{article}
+\def\author#1{\begin{center}#1\end{center}\end{titlepage}}
+\begin{document}
+\begin{titlepage}\title{Big Title}\author{Ann Able\footnote{ann@x.org}}
+\section{One}Body\footnote{First}.
+\end{document}

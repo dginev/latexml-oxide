@@ -2463,6 +2463,15 @@ fn api_branch(api: Tokens, class: &Tokens, in_place: bool) -> Result<Tokens> {
   let optional = api.unlist_ref().first() == Some(&T_CS!("\\lx@class@contact@optional"));
   let line = last_group(class);
   let placed = by_its_label(api, line)?;
+  if optional || in_place {
+    // On a cover the class prints the line where TeX does, and the API's is metadata (OD #629; 1204.5221).
+    if in_place && !optional && lookup_bool("lx_titlepage_cover") {
+      let mut tokens = Invocation!(T_CS!("\\lx@cover@print"), vec![Some(class.clone())]).unlist();
+      tokens.extend(placed.unlist());
+      return Ok(Tokens::new(tokens));
+    }
+    return Ok(placed);
+  }
   let class = class.unlist_ref();
   // (the class call, `\lx@class@contact@<name>…{<line>}`, up to its line's opening brace)
   let (Some(Some(Stored::Tokens(author_stores))), Some(head)) = (
@@ -2473,9 +2482,6 @@ fn api_branch(api: Tokens, class: &Tokens, in_place: bool) -> Result<Tokens> {
   ) else {
     return Ok(placed);
   };
-  if optional || in_place {
-    return Ok(placed);
-  }
   let kept: Vec<(Token, Token)> = author_stores
     .unlist_ref()
     .iter()

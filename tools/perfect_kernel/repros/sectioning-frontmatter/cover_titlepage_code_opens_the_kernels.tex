@@ -1,0 +1,28 @@
+% A document's `{titlepage}` around a copy of the kernel's: LaTeX's `\begin` runs `\titlepage` alone, whose copy opens the one cover.
+% witness: none (COVERCREATOR probe p01)
+% oracle:  pdflatex 0 `!`: "HEADER", the title, the name
+% engines: MAIN1513 no HEADER, no name on the cover
+% status:  RED (MAIN1513) -> GREEN (COVERCREATOR)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `HEADER`
+% row: count 1 `<titlepage`
+% row: count 2 `Ann Able`
+\documentclass{article}
+\def\title#1{\begin{center}\Large\bf #1\end{center}}
+\def\author#1{\begin{center}#1\end{center}}
+\let\oldtitlepage\titlepage
+\let\oldendtitlepage\endtitlepage
+\renewenvironment{titlepage}{\oldtitlepage HEADER\par}{\oldendtitlepage}
+\begin{document}
+\begin{titlepage}
+\title{Prompt photons}
+\author{Ann Able}
+\begin{abstract}
+We study photons.
+\end{abstract}
+\end{titlepage}
+\section{Intro}
+Body\footnote{Body note.} text.
+\end{document}
