@@ -13,6 +13,8 @@
 #          sum of `<dumps dir>/latex.<Y>.dump.txt`). hello.tex, tools/notex_smoke.sh's article and
 #          tools/artifact_check/expl3_ltcmd_hooks.tex convert with no Error or Fatal and keep their text, and hello
 #          and the expl3 document with no Warning.
+#          With ARTIFACT_CHECK_DEV_BINARY set the binary embeds no format: the third argument is the directory of the
+#          formats to hand it (LATEXML_DUMP_DIR), both must load from there, and no sum is compared (CI.yml `notex-format`).
 #   tex    The binary sees the TeX tree on PATH, with a fresh LATEXML_FORMAT_CACHE: hello.tex builds both formats
 #          into it (no `Warning:dump:build_failed`) and loads neither embedded one,
 #          and tools/artifact_check/raw_package.tex (raw xparse.sty, which
@@ -21,7 +23,7 @@
 #
 # Both modes then run tools/release_smoke.sh (resources/ moved aside, the bundled ar5iv.css) on the same view of the
 # machine, unless ARTIFACT_CHECK_DEV_BINARY is set: a binary not built for a release bundles no ar5iv.css
-# (tools/texlive_compat.sh). The repository's resources/ is moved aside throughout: a binary built in this checkout
+# (tools/texlive_compat.sh, CI.yml `notex-format`). The repository's resources/ is moved aside throughout: a binary built in this checkout
 # would otherwise find its dev-tree dumps (the dump search's `$CARGO_MANIFEST_DIR/../resources/dumps` step) before the
 # embedded ones or the cache. Logs are read ANSI-stripped; every check prints one PASS/FAIL/NOTE line; a FAIL exits 1.
 #
@@ -69,9 +71,18 @@ restore() {
 }
 trap restore EXIT
 
+# The formats a development binary is handed, copied before resources/ is moved aside.
+formats=""
+if [ "$MODE" = notex ] && [ -n "${ARTIFACT_CHECK_DEV_BINARY:-}" ]; then
+  formats="$WORK/handed-formats"
+  mkdir "$formats"
+  cp "$EXPECT"/plain.*.dump.txt "$EXPECT"/latex.*.dump.txt "$formats" ||
+    { echo "::error::ARTIFACT_CHECK_DEV_BINARY needs a directory with both format dumps, not \"$EXPECT\""; exit 2; }
+fi
+
 # The expected sum, or the sums of a dumps directory's latex dumps by year, read before resources/ is moved aside.
 : > "$WORK/expected"
-if [ -n "$EXPECT" ]; then
+if [ -n "$EXPECT" ] && [ -z "$formats" ]; then
   if grep -qE '^[0-9a-f]{64}$' <<<"$EXPECT"; then
     echo "any $EXPECT" > "$WORK/expected"
   elif [ -d "$EXPECT" ]; then
@@ -111,6 +122,7 @@ WRAP="$WORK/latexml_oxide"
     fi
     printf ' PATH=/nonexistent TEXMFCNF=/nonexistent NO_COLOR=1 HOME=%q TMPDIR=%q' \
       "$(native "$WORK/home")" "$(native "$WORK/tmp")"
+    [ -z "$formats" ] || printf ' LATEXML_DUMP_DIR=%q' "$(native "$formats")"
     # Windows: SYSTEMROOT/WINDIR as the runner has them, and fresh temp and profile directories.
     if command -v cygpath > /dev/null 2>&1; then
       printf ' SYSTEMROOT=%q WINDIR=%q TMP=%q TEMP=%q USERPROFILE=%q LOCALAPPDATA=%q APPDATA=%q' \
@@ -207,41 +219,52 @@ echo "artifact_check $MODE: $BIN"
 
 if [ "$MODE" = notex ]; then
   convert hello "$HELLO"
-  emb="$(grep -m1 '^Info:latex_dump:embedded using embedded TL[0-9]\{4\}' "$WORK/out/hello.txt")"
-  year="$(printf '%s' "$emb" | sed -n 's/.*using embedded TL\([0-9]\{4\}\).*/\1/p')"
-  loaded="$(loaded_latex hello)"
-  backend="$(grep -m1 '^Info:kpathsea:backend' "$WORK/out/hello.txt" | cut -d' ' -f2-)"
-  if [ -z "$year" ]; then
-    fail format "no \"using embedded TL<year>\" line: ${loaded:-no latex dump loaded (the no-dump branch)}; kpathsea: ${backend:-?}"
-  elif ! grep -qE "Loaded [0-9]+ entries from <embedded TL$year> \(.*, 0 errors\)" <<<"$loaded"; then
-    fail format "TL$year embedded, but the load reads \"${loaded:-nothing}\""
-  else
-    entries="$(printf '%s' "$loaded" | sed 's/.*Loaded \([0-9]*\) entries.*/\1/')"
-    pass format "embedded TL$year, $entries entries, 0 errors; kpathsea: ${backend:-?}"
-  fi
-  plain="$(loaded_plain hello)"
-  if grep -qE '^Loaded [0-9]+ entries from <embedded TL[0-9]{4}> \(.*, 0 errors\)' <<<"$plain"; then
-    pass format-plain "$plain"
-  else
-    fail format-plain "the load reads \"${plain:-nothing}\", not the embedded plain dump"
-  fi
-  if [ -n "$year" ]; then
-    dump="$(ls "$WORK/tmp"/latexml-oxide-dumps-*/latex."$year".dump.txt 2> /dev/null | head -n 1)"
-    want="$(awk -v y="$year" '$1 == y || $1 == "any" { print $2; exit }' "$WORK/expected")"
-    if [ -z "$dump" ]; then
-      fail dump-sha256 "no decompressed latex.$year.dump.txt under the temp dir"
-    else
-      got="$(sha256 < "$dump")"
-      if [ -z "$want" ]; then
-        if [ -s "$WORK/expected" ]; then
-          fail dump-sha256 "no expected sum for TL$year (got $got)"
-        else
-          note dump-sha256 "latex.$year.dump.txt $got (no expected sum given)"
-        fi
-      elif [ "$got" = "$want" ]; then
-        pass dump-sha256 "latex.$year.dump.txt $got"
+  if [ -n "$formats" ]; then
+    for kind in latex plain; do
+      load="$(loaded_$kind hello)"
+      if grep -qE "Loaded [0-9]+ entries from .*handed-formats.*$kind\\.[0-9]{4}\\.dump\\.txt \\(.*, 0 errors\\)" <<<"$load"; then
+        pass "format-$kind" "$(basename "${load%% (*}"), 0 errors"
       else
-        fail dump-sha256 "latex.$year.dump.txt is $got, expected $want"
+        fail "format-$kind" "the load reads \"${load:-nothing}\", not the format it was handed"
+      fi
+    done
+  else
+    emb="$(grep -m1 '^Info:latex_dump:embedded using embedded TL[0-9]\{4\}' "$WORK/out/hello.txt")"
+    year="$(printf '%s' "$emb" | sed -n 's/.*using embedded TL\([0-9]\{4\}\).*/\1/p')"
+    loaded="$(loaded_latex hello)"
+    backend="$(grep -m1 '^Info:kpathsea:backend' "$WORK/out/hello.txt" | cut -d' ' -f2-)"
+    if [ -z "$year" ]; then
+      fail format "no \"using embedded TL<year>\" line: ${loaded:-no latex dump loaded (the no-dump branch)}; kpathsea: ${backend:-?}"
+    elif ! grep -qE "Loaded [0-9]+ entries from <embedded TL$year> \(.*, 0 errors\)" <<<"$loaded"; then
+      fail format "TL$year embedded, but the load reads \"${loaded:-nothing}\""
+    else
+      entries="$(printf '%s' "$loaded" | sed 's/.*Loaded \([0-9]*\) entries.*/\1/')"
+      pass format "embedded TL$year, $entries entries, 0 errors; kpathsea: ${backend:-?}"
+    fi
+    plain="$(loaded_plain hello)"
+    if grep -qE '^Loaded [0-9]+ entries from <embedded TL[0-9]{4}> \(.*, 0 errors\)' <<<"$plain"; then
+      pass format-plain "$plain"
+    else
+      fail format-plain "the load reads \"${plain:-nothing}\", not the embedded plain dump"
+    fi
+    if [ -n "$year" ]; then
+      dump="$(ls "$WORK/tmp"/latexml-oxide-dumps-*/latex."$year".dump.txt 2> /dev/null | head -n 1)"
+      want="$(awk -v y="$year" '$1 == y || $1 == "any" { print $2; exit }' "$WORK/expected")"
+      if [ -z "$dump" ]; then
+        fail dump-sha256 "no decompressed latex.$year.dump.txt under the temp dir"
+      else
+        got="$(sha256 < "$dump")"
+        if [ -z "$want" ]; then
+          if [ -s "$WORK/expected" ]; then
+            fail dump-sha256 "no expected sum for TL$year (got $got)"
+          else
+            note dump-sha256 "latex.$year.dump.txt $got (no expected sum given)"
+          fi
+        elif [ "$got" = "$want" ]; then
+          pass dump-sha256 "latex.$year.dump.txt $got"
+        else
+          fail dump-sha256 "latex.$year.dump.txt is $got, expected $want"
+        fi
       fi
     fi
   fi

@@ -375,6 +375,42 @@ jobs:
           cargo build ${locked[@]+"${locked[@]}"} --profile ci --bin latexml_oxide
       - name: convert without TeX Live
         run: tools/notex_smoke.sh target/ci/latexml_oxide
+      - name: hand the binary to notex-format
+        uses: actions/upload-artifact@v5
+        with:
+          name: notex-binary
+          path: target/ci/latexml_oxide
+          retention-days: 1
+
+  # `notex` converts on the no-dump branch; a shipped binary has a format. Here `notex`'s binary loads the formats `cortex`
+  # built, with no TeX in sight, and hello.tex and an expl3 document convert without a Warning. Every release leg runs the
+  # same tools/artifact_check.sh on the binary it ships.
+  notex-format:
+    name: no TeX Live (on a format)
+    needs: [changes, notex, cortex]
+    if: needs.changes.outputs.not_docs == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: install dependencies (no TeX Live)
+        timeout-minutes: 15
+        run: tools/ci_apt_install.sh libxml2-dev libxslt1-dev
+      - uses: actions/download-artifact@v6
+        with:
+          name: notex-binary
+          path: notex
+      - uses: actions/download-artifact@v6
+        with:
+          name: notex-formats
+          path: notex/formats
+      # An artifact keeps no mode bits.
+      - name: make the binary executable
+        run: chmod +x notex/latexml_oxide
+      - name: convert on the formats
+        env:
+          ARTIFACT_CHECK_DEV_BINARY: "1"
+        run: bash tools/artifact_check.sh notex/latexml_oxide notex notex/formats
 
   # A docs-only diff skips every job above, but these tests READ prose: the byte-copies of
   # docs/ENVIRONMENT.md and docs/INTERMEDIATE_FILES.md, the docs tree's reachability and link check from
@@ -904,6 +940,12 @@ jobs:
         env:
           PROFILE: ci
         run: tools/make_formats.sh
+      - name: hand the formats to notex-format
+        uses: actions/upload-artifact@v5
+        with:
+          name: notex-formats
+          path: resources/dumps
+          retention-days: 1
       - name: install cargo-nextest
         uses: taiki-e/install-action@nextest
       - name: cortex_worker tests
@@ -1178,7 +1220,7 @@ jobs:
   # The required check. `nightly-lint`/`nightly-test` are deliberately absent: they report, they do not block.
   ci-success:
     name: CI success
-    needs: [changes, lint, miri, notex, docs-guards, asan, test, cortex, macos-build, macos]
+    needs: [changes, lint, miri, notex, notex-format, docs-guards, asan, test, cortex, macos-build, macos]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
