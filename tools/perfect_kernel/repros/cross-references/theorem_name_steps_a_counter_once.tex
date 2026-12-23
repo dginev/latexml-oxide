@@ -1,0 +1,31 @@
+% witness: math0211159 (`\newtheorem*{intropar}{\addtocounter{thm}{1}\arabic{thm}}`)
+% oracle:  pdflatex 0 errors: "1 AAA", "2 (note). BBB", "Case 1", "Theorem 3. DDD", "1 Lemma!. EEE", "Total 1 1."
+% engines: rust=0 E, "3", "6", "Case 3", "Theorem 7" (MAIN1502); perl the same for the first two
+% expect:  the name runs once, in the head; a tag that typesets it prints the head's number
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag><text font="bold">1</text></tag>`
+% row:     has `<tag role="typerefnum">1</tag>`
+% row:     has `<tag><text font="bold">2</text></tag>`
+% row:     has `<tag role="typerefnum">2</tag>`
+% row:     has `<tag><text font="bold">Case 1</text></tag>`
+% row:     has `<tag role="typerefnum">Case 1</tag>`
+% row:     has `<tag role="typerefnum">Theorem 3</tag>`
+% row:     has `<tag><text font="bold">1 Lemma!</text></tag>`
+% row:     has `Total 1 1.`
+\documentclass{article}
+\usepackage{amsthm}
+\newcount\mycnt \newcounter{l}
+\newtheorem{thm}{Theorem}
+\newtheorem*{intropar}{\addtocounter{thm}{1}\arabic{thm}}
+\newtheorem*{gl}{\global\advance\mycnt by1 Case \the\mycnt}
+\swapnumbers
+\newtheorem{lem}{\stepcounter{l}Lemma!}
+\begin{document}
+\begin{intropar}AAA\end{intropar}
+\begin{intropar}[note]BBB\end{intropar}
+\begin{gl}CCC\end{gl}
+\begin{thm}DDD\end{thm}
+\begin{lem}EEE\end{lem}
+Total \arabic{l} \the\mycnt.
+\end{document}

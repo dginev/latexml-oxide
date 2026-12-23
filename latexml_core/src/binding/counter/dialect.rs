@@ -1682,18 +1682,24 @@ pub fn label_calls_fnum(counter: &str, label: &[Token]) -> bool {
 /// The counter types whose tags are being digested now, innermost last ([`making_tags`]).
 const TAGS_IN_PROGRESS: &str = "lx_tags_in_progress";
 
+/// Every type, for [`making_tags`]: a copy whose text alone is kept, where the tags of any step would go nowhere.
+pub const EVERY_TYPE: &str = "*";
+
 /// Whether the tags of counter type `ctype` are being digested ([`making_tags`]).
 fn tags_in_progress(ctype: &str) -> bool {
   match lookup_value(TAGS_IN_PROGRESS) {
-    Some(Stored::String(types)) => arena::to_string(types).split(',').any(|t| t == ctype),
+    Some(Stored::String(types)) => arena::to_string(types)
+      .split(',')
+      .any(|t| t == ctype || t == EVERY_TYPE),
     _ => false,
   }
 }
 
 /// Digest an `\item[…]`'s tags of `ctype` with `digest`. A step of the same type inside its label, which TeX typesets
 /// once and LaTeXML formats again in each tag, makes no tags of its own: an `\item[\refstepcounter{\@listctr}…]` read
-/// itself in `\fnum@enumi` without end (witness 1704.06431; Perl's deep recursion, KNOWN_PERL_ERRORS #1338).
-fn making_tags<T>(ctype: &str, digest: impl FnOnce() -> Result<T>) -> Result<T> {
+/// itself in `\fnum@enumi` without end (witness 1704.06431; Perl's deep recursion, KNOWN_PERL_ERRORS #1338). So does a
+/// theorem's name (`\lx@name@copy`, [`EVERY_TYPE`]): `\newtheorem*{result}{\refstepcounter{result}…}` (2105.08532).
+pub fn making_tags<T>(ctype: &str, digest: impl FnOnce() -> Result<T>) -> Result<T> {
   let before = lookup_string(TAGS_IN_PROGRESS);
   let now = if before.is_empty() {
     ctype.to_string()

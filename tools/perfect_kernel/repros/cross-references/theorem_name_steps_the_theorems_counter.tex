@@ -1,0 +1,26 @@
+% witness: math0204018 (`\newtheorem{examplea}[…]{\addtocounter{thm}{1}Example}`) 2108.03574 (two other counters)
+% oracle:  pdflatex 0 errors: "Example 2. One. Problem 3. Two. Theorem 4. Three. See 1, 3, 4. Count 1.": the label is made
+%          before the name runs (`\refstepcounter`), the printed number after it
+% engines: rust=0 E: "Example 4", "Problem 5", "Count 3" (MAIN1502); perl 0 E: titles 4, 5, 6, refnums 2, 5, 6, "Count 3"
+% expect:  title 2 with refnum 1
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag><text font="bold">Example 2</text></tag>`
+% row:     has `<tag><text font="bold">Problem 3</text></tag>`
+% row:     has `<tag><text font="bold">Theorem 4</text></tag>`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `<tag role="refnum">3</tag>`
+% row:     has `<tag role="refnum">4</tag>`
+% row:     has `Count 1.`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\newcounter{open}
+\newtheorem{exa}[thm]{\addtocounter{thm}{1}Example}
+\newtheorem{prob}[thm]{\addtocounter{open}{1}\bfseries Problem}
+\begin{document}
+\begin{exa}\label{e}One.\end{exa}
+\begin{prob}\label{p}Two.\end{prob}
+\begin{thm}\label{t}Three.\end{thm}
+See \ref{e}, \ref{p}, \ref{t}. Count \arabic{open}.
+\end{document}

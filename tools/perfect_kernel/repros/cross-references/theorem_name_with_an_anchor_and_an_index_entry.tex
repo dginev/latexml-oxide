@@ -1,0 +1,20 @@
+% witness: 2407.09636 (`\newtheorem*{mainproblem}{\hypertarget{h:problem}{Main Problem}}`) math9502218 (`\index` in a name)
+% oracle:  pdflatex 0 errors: "Theorem. One. Open Problem 1. Two. See main."; one destination `h:t`, one .idx line
+% engines: rust=0 E: three anchors, the link going to a hidden tag's, three index marks (MAIN1502); perl 0 E, the same three and three
+% expect:  one anchor, in the title, which the link meets; one index entry
+% status:  GREEN
+% row:     errors 0
+% row:     count 1 `<anchor `
+% row:     count 1 `<indexmark`
+% row:     has `<tag role="typerefnum">Theorem</tag>`
+\documentclass{article}
+\usepackage{amsthm,makeidx,hyperref}
+\makeindex
+\newtheorem*{mainthm}{\hypertarget{h:t}{Theorem}}
+\newtheorem{ind}{\sc Open Problem\index{Open}}
+\begin{document}
+\begin{mainthm}One.\end{mainthm}
+\begin{ind}Two.\end{ind}
+See \hyperlink{h:t}{main}.
+\printindex
+\end{document}

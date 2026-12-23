@@ -1,0 +1,21 @@
+% witness: 2105.08532 (`\newcounter{result}` beside `\newtheorem*{result}`)
+% oracle:  pdflatex 0 errors: "Result 1. One. Result 2. Two. Theorem 1. Three."
+% engines: rust=0 E: titles "Result 3", "Result 6", tags "Result " (MAIN1502); perl the same
+% expect:  a starred theorem's tags leave out the number its head does not print, not the one its name prints
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag><text font="bold">Result 1</text></tag>`
+% row:     has `<tag><text font="bold">Result 2</text></tag>`
+% row:     has `<tag role="typerefnum">Result 1</tag>`
+% row:     has `<tag role="typerefnum">Result 2</tag>`
+% row:     has `<tag role="typerefnum">Theorem 1</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newcounter{result}
+\newtheorem*{result}{Result~\stepcounter{result}\theresult}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{result}One.\end{result}
+\begin{result}Two.\end{result}
+\begin{thm}Three.\end{thm}
+\end{document}

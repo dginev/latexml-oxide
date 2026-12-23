@@ -1,0 +1,32 @@
+% witness: 2606.11263 1703.00281 1306.1505 2112.07409 1511.00176 1808.08468 1602.06192 0809.5152 funct-an9405004 1805.07521
+% oracle:  pdflatex 0 errors (the numbers and words below)
+% engines: rust=0 E (MAIN1502)
+% expect:  the same tags whether a name is read as a copy or not
+% status:  CONTROL
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     count 17 `<theorem `
+% row:     has `<tag role="typerefnum">D<text fontsize="80%">EFINITION</text> 1</tag>`
+% row:     has `<tag role="typerefnum">Theorem <ref labelref="LABEL:m"/> (restated)</tag>`
+% row:     has `<tag role="typerefnum">Toks <emph font="italic">name</emph></tag>`
+% row:     has `<tag role="typerefnum">EXAMPLE 1</tag>`
+% row:     has `<tag role="typerefnum">Example 1 (continued)</tag>`
+% row:     has `<tag role="typerefnum">Théorème 1</tag>`
+\documentclass{article}
+\usepackage[french,english]{babel}
+\usepackage{amsthm,amssymb,xcolor,amsmath}
+\usepackage{hyperref,cleveref}
+\newif\ifremark\newcommand{\theoremname}{Theorem}\newtoks\nt \nt{Toks \emph{name}}\newcommand\thisname{}
+\newtheorem{xa}{\bf Theorem}\newtheorem{xb}{\protect\theoremname}\newtheorem{xc}{\noindent D{\footnotesize EFINITION}}
+\newtheorem{xd}{\sf \textcolor{blue}{Lemma}}\newtheorem{xe}{$\diamond$}\newtheorem{xf}{Al\i\ \c{s}t\i rma}
+\newtheorem{xg}{\iflanguage{french}{Fait}{Th\'eor\`eme}}\newtheorem*{xh}{Theorem \ref{m} (restated)}\newtheorem*{yi}{\cref{m}}
+\newtheorem{xj}{Theorem~\cite{k}}\newtheorem{xk}{\global\remarktrue{\bf Remark}}\newtheorem{xl}{\uppercase{Example}}
+\newtheorem*{xm}{\the\nt}\newtheorem*{xn}{\thisname}\newtheorem*{xo}{Conjecture~\ref{m}$\mathbf{'}$}
+\newtheorem*{xp}{Proof of \hyperref[m]{Theorem~\ref*{m}}}\newtheorem*{xq}{Example \thexa\ (continued)}
+\begin{document}
+\begin{xa}\label{m}X\end{xa}\begin{xb}[N]X\end{xb}\begin{xc}X\end{xc}\begin{xd}X\end{xd}\begin{xe}X\end{xe}\begin{xf}X\end{xf}
+\begin{xg}X\end{xg}\begin{xh}X\end{xh}\begin{yi}X\end{yi}\begin{xj}X\end{xj}\begin{xk}X\end{xk}\begin{xl}X\end{xl}\begin{xm}X\end{xm}
+\renewcommand\thisname{Thm \emph{A} \cite{k}}\begin{xn}X\end{xn}\begin{xo}X\end{xo}\begin{xp}X\end{xp}\begin{xq}X\end{xq}
+\begin{thebibliography}{9}\bibitem{k}K.\end{thebibliography}
+\end{document}

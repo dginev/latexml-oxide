@@ -865,6 +865,7 @@ fn cref_label_type_roles() -> Vec<(&'static str, String)> {
 /// target's (base_utilities `tag_forms`), held where the role's are (`type_tag_deferred`).
 fn cref_label_type_tags(ty: &Tokens) -> Result<Vec<Digested>> {
   let mut tags = Vec::new();
+  let name_acts = head_name_effects(&ty.to_string()).acts;
   for (role, formatter) in cref_label_type_roles() {
     let constructor = if with_mapping("type_tag_deferred", role, |held| held.is_some()) {
       "\\lx@tag@intags@held"
@@ -877,7 +878,8 @@ fn cref_label_type_tags(ty: &Tokens) -> Result<Vec<Digested>> {
     tokens.extend([T_OTHER!("]"), T_BEGIN!(), T_CS!(formatter), T_BEGIN!()]);
     tokens.extend(ty.clone().unlist());
     tokens.extend([T_END!(), T_END!(), T_CS!("\\endgroup")]);
-    tags.push(Digest!(Tokens::new(tokens))?);
+    let form = Tokens::new(tokens);
+    tags.push(Digest!(if name_acts { name_copy(form)? } else { form })?);
   }
   Ok(tags)
 }

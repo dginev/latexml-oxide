@@ -6231,6 +6231,21 @@ pub fn meaning_is_group_local(token: &Token) -> bool {
     .any(|frame| frame.meaning.get(&key).is_some_and(|count| *count > 0))
 }
 
+/// The meaning `token` has outside the innermost group, whatever that group made of it; `None` when it had none.
+pub fn meaning_outside_group(token: &Token) -> Option<Stored> {
+  let key = meaning_key(token);
+  let state = state!();
+  let made = state
+    .undo
+    .front()
+    .and_then(|frame| frame.meaning.get(&key).copied())
+    .unwrap_or(0);
+  match state.meaning.get(&key).and_then(|values| values.get(made)) {
+    None | Some(Stored::None) => None,
+    Some(meaning) => Some(meaning.clone()),
+  }
+}
+
 /// Closure-based variant of `lookup_meaning` — avoids the per-call
 /// `Stored::clone()` when the caller only needs to *inspect* the
 /// meaning (e.g. extract a CS Token from an Expandable/Primitive

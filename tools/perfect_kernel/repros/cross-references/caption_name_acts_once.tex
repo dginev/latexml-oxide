@@ -1,0 +1,34 @@
+% witness: 1004.3630 1306.5288 (acmsmall.cls `\fnum@figure`: `\ifcontinued\global\continuedfalse\addtocounter{figure}{-1}…`)
+% oracle:  pdflatex 0 errors: "Fig. 1: one", "Fig. 1—Continued: two", "Fig. 2: three", "Tab1 1: four", "Tab2 2: five", "Prog1 1: six",
+%          "Prog2 2: seven"
+% engines: rust=0 E: the tag took "Continued" and the caption printed "Fig. 1"; "Tab3 1", "Prog3 1" (MAIN1502); perl the same
+% expect:  a caption's label runs once, where the caption prints it
+% status:  GREEN
+% row:     errors 0
+% row:     has `<tag close=": ">Fig. 1—<text font="italic">Continued</text></tag>`
+% row:     has `<tag close=": ">Fig. 2</tag>`
+% row:     has `<tag close=": ">Tab1 1</tag>`
+% row:     has `<tag close=": ">Tab2 2</tag>`
+% row:     has `<tag role="typerefnum">Tab2 2</tag>`
+% row:     has `<tag close=": ">Prog2 2</tag>`
+% row:     has `Total 2 2.`
+\documentclass{article}
+\usepackage{float}
+\newif\ifcontinued \newcounter{c}\newcounter{d}
+\renewcommand\tablename{\stepcounter{c}Tab\arabic{c}}
+\newfloat{prog}{h}{lop} \floatname{prog}{\stepcounter{d}Prog\arabic{d}}
+\makeatletter
+\def\fnum@figure{\ifcontinued\global\continuedfalse\addtocounter{figure}{-1}%
+Fig.~\thefigure---{\it Continued}\else Fig.~\thefigure\fi}
+\makeatother
+\begin{document}
+\begin{figure}[h]A\caption{one}\end{figure}
+\continuedtrue
+\begin{figure}[h]B\caption{two}\end{figure}
+\begin{figure}[h]C\caption{three}\end{figure}
+\begin{table}[h]D\caption{four}\end{table}
+\begin{table}[h]E\caption{five}\end{table}
+\begin{prog}F\caption{six}\end{prog}
+\begin{prog}G\caption{seven}\end{prog}
+Total \arabic{c} \arabic{d}.
+\end{document}
