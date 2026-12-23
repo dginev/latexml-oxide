@@ -2852,8 +2852,8 @@ parser-library question the issue raised is settled: **clap 4 derive**.
 Durable deferrals (feature absent by design or blocked, so the flag stays a hard
 error): `--profile`/`--mode` → planned as **TOML** profiles deserialized into the
 clap option struct, not Perl `.opt` ([`OXIDIZED_DESIGN_FUTURE_WORK.md`](OXIDIZED_DESIGN_FUTURE_WORK.md)
-"TOML profiles"); `--validate`/`--novalidate` waits on the rust-libxml fork's safe
-RelaxNG interface (`Post::Document::validate()` is a stub); `--svg` is **redundant**
+"TOML profiles"); `--validate`/`--novalidate` waits on row VALCLI
+([`VALIDATION_FRAMEWORK_PLAN.md`](../release/VALIDATION_FRAMEWORK_PLAN.md); `PostDocument::validate` is a stub); `--svg` is **redundant**
 — the HTML5 XSLT already renders `<ltx:picture>` as inline `<svg>`, so the
 standalone `svg.rs` post-processor would only produce divergent, unverified output;
 `--output` is an intentional non-goal (we keep `--destination`/`--dest`). Everything
