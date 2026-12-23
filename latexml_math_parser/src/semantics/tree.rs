@@ -13,6 +13,7 @@ use rustc_hash::FxHashMap as HashMap;
 
 use super::{
   ActionContext,
+  bar_depth::{is_stand_in, undecided},
   curry::{CurryConstraint, CurryConstraints, CurryTerm},
   metadata::Meta,
 };
@@ -2350,6 +2351,9 @@ impl XM {
         if let Some(node) = ctxt.document.lookup_id(refprops.id.as_ref().unwrap()) {
           Ok(Some(node.clone()))
         } else {
+          if refprops.id.as_deref().is_some_and(is_stand_in) {
+            undecided();
+          }
           // Perl: Error("expected", 'id', undef, "Cannot find a node with xml:id=...").
           // For now return None so upstream continues without a realized node;
           // a hard failure would abort the entire math parse.

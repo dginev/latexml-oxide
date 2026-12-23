@@ -31,7 +31,7 @@ use rustc_hash::FxHashMap as HashMap;
 use crate::{
   grammar::builder::init_grammar,
   pragmatics::ValidationPragmatics,
-  semantics::*,
+  semantics::{bar_depth::*, *},
   util::{
     filter_hints, filter_hints_beside, get_xmhint_spacing, is_lexed_apart,
     node_to_grammar_lexemes_from,
@@ -39,6 +39,7 @@ use crate::{
 };
 
 mod budget;
+mod forest;
 mod nested;
 pub use nested::formula_reads;
 
@@ -339,6 +340,16 @@ thread_local! {
 pub fn set_parse_deadlines_override(limit: Option<std::time::Duration>) {
   PARSE_DEADLINES_OVERRIDE.with(|c| c.set(limit));
 }
+
+thread_local! {
+  /// The trees sampled so far, for a test that counts them (in the conversion's thread).
+  static SAMPLED_TREES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The trees the tree iterator gave the semantic actions so far, in this thread.
+pub fn sampled_trees() -> usize { SAMPLED_TREES.with(std::cell::Cell::get) }
+
+fn count_sampled_tree() { SAMPLED_TREES.with(|trees| trees.set(trees.get() + 1)); }
 
 /// A wall-clock limit of the parse: `default`, unless a test overrides them all.
 fn parse_deadline(default: std::time::Duration) -> std::time::Duration {
@@ -978,6 +989,9 @@ pub struct MathParser {
   /// across its `MAX_ABS_DEPTH` attempts, so a deeper attempt goes on where the last one stopped
   /// and a formula that never parses costs one budget, not three (57am review round 7).
   second_chance_budget:      Option<crate::asf_traverser::AsfBudget>,
+  /// The trees the last of these attempts sampled and rejected, which a deeper attempt judges without sampling them
+  /// again (`semantics::bar_depth`).
+  bar_sample:                Option<Sample>,
   /// Perl `$LaTeXML::MathParser::STRICT`: 1 while a formula is parsed (MathParser.pm:252), 0
   /// while an XMWrap inside it is (:387). A failed parse is reported only under it (:864).
   strict:                    bool,
@@ -1144,6 +1158,7 @@ impl MathParser {
       defer_unparsed_warning: false,
       deferred_unparsed_warning: None,
       second_chance_budget: None,
+      bar_sample: None,
       strict: false,
       unparsed: false,
       in_phantom: false,
@@ -3212,6 +3227,24 @@ impl MathParser {
     let mut prune_reasons: rustc_hash::FxHashMap<String, usize> = rustc_hash::FxHashMap::default();
 
     if *PARSE_VIA_HYBRID {
+      // The sample of a shallower attempt, if its trees are rejected at this depth too and no more are needed.
+      let mut resampled = self
+        .bar_sample
+        .take()
+        .filter(|sample| sample.rejects_all(max_abs_depth()));
+      // The forest, read ahead of the sample's rest.
+      let mut ahead: Option<forest::Ahead> = None;
+      if let Some(sample) = &mut resampled {
+        sample.take_over(document)?;
+        if sample.ended {
+          if self.may_read_forest(sample.and_nodes) {
+            ahead = Some(self.read_forest_ahead(input, nodes, document, sample.and_nodes)?);
+          }
+          if !ahead.as_mut().is_some_and(forest::Ahead::settles) {
+            resampled = None;
+          }
+        }
+      }
       // Hybrid path: one recognizer pass, one bocage, then route by
       // raw Marpa ambiguity. Unambiguous formulae use the cheaper
       // legacy Step/value action path; ambiguous formulae use ASF.
@@ -3237,15 +3270,17 @@ impl MathParser {
       let mut sampled_and_nodes: Option<usize> = None;
       // The tree iterator stopped at `max_unique` distinct readings with trees still to come.
       let mut sample_cut_short = false;
-      let hybrid_result = self.engine.parse_hybrid_with_and_node_limit(
-        CountingTokens {
-          inner: ByteScanner::new(Cursor::new(input)),
-          count: consumed.clone(),
-        },
-        (),
-        &mut traverser,
-        hybrid_and_node_limit(),
-      );
+      let hybrid_result = resampled.is_none().then(|| {
+        self.engine.parse_hybrid_with_and_node_limit(
+          CountingTokens {
+            inner: ByteScanner::new(Cursor::new(input)),
+            count: consumed.clone(),
+          },
+          (),
+          &mut traverser,
+          hybrid_and_node_limit(),
+        )
+      });
       if *PARSE_LEXEMES_DBG {
         eprintln!("PARSE_LEXEMES_RECOGNIZED");
       }
@@ -3263,12 +3298,22 @@ impl MathParser {
       // prefix and its tail would be silently dropped — reject so the caller
       // falls to the token-preserving kludge / ltx_math_unparsed, matching
       // Perl's no-silent-loss behaviour (witness `+ - a` → was `list@(+, -)`).
-      if consumed.get() < input.trim_end().len() {
+      if hybrid_result.is_some() && consumed.get() < input.trim_end().len() {
         self.warn_unspanned(input);
         return Err("Failed to find a parse spanning all input tokens".into());
       }
       match hybrid_result {
-        Ok(HybridParseResult::Unambiguous(mut tree_iter)) => {
+        None => {
+          #[allow(clippy::drop_non_drop)]
+          drop(traverser);
+          record_ambiguity_metric(2, input);
+          if let Some(sample) = resampled {
+            sampled_and_nodes = Some(sample.and_nodes);
+            pruned_trees = sample.trees;
+            self.bar_sample = Some(sample);
+          }
+        },
+        Some(Ok(HybridParseResult::Unambiguous(mut tree_iter))) => {
           // Release `traverser`'s borrow of the recognizer before re-borrowing
           // below; `drop` is the intent even though the type has no Drop impl.
           #[allow(clippy::drop_non_drop)]
@@ -3310,7 +3355,7 @@ impl MathParser {
             ParseOutcome::Multiple(_) => unreachable!("tree path cannot produce multiple outcomes"),
           }
         },
-        Ok(HybridParseResult::Ambiguous(alts, _state)) => {
+        Some(Ok(HybridParseResult::Ambiguous(alts, _state))) => {
           record_ambiguity_metric(2, input);
           pruned_trees = traverser.pruned_count;
           if std::env::var("LATEXML_MARPA_ASF_AUDIT").is_ok() {
@@ -3331,7 +3376,7 @@ impl MathParser {
             }
           }
         },
-        Ok(HybridParseResult::AmbiguousTree(tree_iter, stats)) => {
+        Some(Ok(HybridParseResult::AmbiguousTree(tree_iter, stats))) => {
           sampled_and_nodes = Some(stats.and_node_count);
           // Large-bocage fallback: codex's marpa commit 5f6a19e routes
           // bocages whose `and_node_count` exceeds `*HYBRID_AND_NODE_LIMIT`
@@ -3359,13 +3404,29 @@ impl MathParser {
           let max_unique = 10;
           let max_since_unique = 256;
           let mut since_unique = 0usize;
+          let mut settled = false;
+          let may_look_ahead = self.may_read_forest(stats.and_node_count);
+          begin_sample(stats.and_node_count);
           for val in tree_iter {
             // First, so a sample whose tenth reading arrives as another cap runs out is known cut.
             if parses.len() >= max_unique {
               sample_cut_short = true;
               break;
             }
-            if ok_trees + pruned_trees >= max_trees || start.elapsed() > max_time {
+            if may_look_ahead
+              && ahead.is_none()
+              && ok_trees == 0
+              && pruned_trees >= forest::FOREST_FIRST_TREES
+            {
+              ahead = Some(self.read_forest_ahead(input, nodes, document, stats.and_node_count)?);
+            }
+            if ok_trees == 0 && ahead.as_mut().is_some_and(forest::Ahead::settles) {
+              settled = true;
+              break;
+            }
+            // (the clock of this depth's judgements alone)
+            let elapsed = start.elapsed().saturating_sub(time_aside());
+            if ok_trees + pruned_trees >= max_trees || elapsed > max_time {
               break;
             }
             if !parses.is_empty() && since_unique >= max_since_unique {
@@ -3373,16 +3434,17 @@ impl MathParser {
             }
             if parses.is_empty()
               && pruned_trees > pruned_only_count_threshold
-              && start.elapsed() > pruned_only_time_budget
+              && elapsed > pruned_only_time_budget
             {
               break;
             }
-            match self.actions.get_tree(
+            count_sampled_tree();
+            match judge(self.actions.get_tree(
               TreeBuilder::clone(&self.builder),
               val,
               self.expert_pragmatics.as_slice(),
               ActionContext { nodes, document },
-            ) {
+            )) {
               Ok(Some(tree)) => {
                 ok_trees += 1;
                 if parses.insert(tree) {
@@ -3404,8 +3466,9 @@ impl MathParser {
               },
             }
           }
+          self.bar_sample = end_sample(settled);
         },
-        Err(e) => {
+        Some(Err(e)) => {
           // A Timeout-class error here is a RESOURCE fatal raised inside a
           // semantics action (e.g. the gullet cycle guard during
           // `create_xmrefs`→`get_xmarg_id` expansion), not a semantic parse
@@ -3451,64 +3514,22 @@ impl MathParser {
         // An earlier `MAX_ABS_DEPTH` attempt spent the formula's budget.
         second_chance = Some("budget spent".to_string());
       } else if second_chance_due {
-        // The counts carry over from an earlier attempt; the deadline, a safety net, is the
-        // attempt's own, so the tree samples between attempts do not spend it (review round 8).
-        let deadline = std::time::Instant::now() + parse_deadline(ASF_SECOND_CHANCE_TIME);
-        let budget = match self.second_chance_budget.take() {
-          Some(budget) => crate::asf_traverser::AsfBudget { deadline, ..budget },
-          None => crate::asf_traverser::AsfBudget {
-            attempts: ASF_SECOND_CHANCE_ATTEMPTS,
-            alternatives: asf_second_chance_alternatives(),
-            deadline,
-            exhausted: false,
-          },
+        let forest = match ahead.and_then(|ahead| ahead.forest) {
+          Some(forest) => forest,
+          None => self.read_forest(
+            input,
+            nodes,
+            document,
+            sampled_and_nodes.unwrap_or_default(),
+          )?,
         };
-        let alternatives_before = budget.alternatives;
-        let mut traverser = crate::asf_traverser::MathTraverser {
-          actions: &self.actions,
-          pragmas: self.expert_pragmatics.as_slice(),
-          builder: &self.builder,
-          nodes,
-          document,
-          pruned_count: 0,
-          budget: Some(budget),
-          letter_readings: holds_letter_readings(input),
-          differential_letters: holds_differential_letters(input),
-        };
-        let consumed = Rc::new(std::cell::Cell::new(0usize));
-        let second_chance_result = self.engine.parse_hybrid_with_and_node_limit(
-          CountingTokens {
-            inner: ByteScanner::new(Cursor::new(input)),
-            count: consumed,
-          },
-          (),
-          &mut traverser,
-          None,
-        );
-        if std::env::var("LATEXML_MARPA_ASF_AUDIT").is_ok() {
-          eprintln!(
-            "ASF_SECOND_CHANCE: and_nodes={:?} attempts_left={:?} alternatives_left={:?} spent={} in {:?}",
-            sampled_and_nodes,
-            traverser.budget.as_ref().map(|b| b.attempts),
-            traverser.budget.as_ref().map(|b| b.alternatives),
-            traverser.budget_spent(),
-            start.elapsed(),
-          );
-        }
-        let spent = traverser.budget_spent();
-        let second_pruned = traverser.pruned_count;
-        let budget_left = traverser.budget.take();
-        let used =
-          alternatives_before - budget_left.as_ref().map_or(0, |budget| budget.alternatives);
-        self.second_chance_budget = budget_left;
-        match second_chance_result {
+        let forest = self.take_forest(forest, document)?;
+        let used = forest.used;
+        match forest.outcome {
           // Cut short, the readings are an arbitrary part of the whole: none is kept (a cut sample
           // stays the answer).
-          Ok(HybridParseResult::Ambiguous(..)) if spent => {
-            second_chance = Some("budget spent".to_string())
-          },
-          Ok(HybridParseResult::Ambiguous(alts, _state)) => {
-            let alts_vec = Rc::try_unwrap(alts).unwrap_or_else(|rc| (*rc).clone());
+          Some(_) if forest.spent => second_chance = Some("budget spent".to_string()),
+          Some(Ok(alts_vec)) => {
             // ASF read the whole bocage: the readings the sample missed join it, after the
             // sample's own and in ASF's order, and the counts are ASF's, so the formula reports as
             // through ASF alone. The sample's order stays first: where the student pragmas leave
@@ -3520,7 +3541,7 @@ impl MathParser {
             if completes_sample {
               ok_trees = 0;
               deduped = 0;
-              pruned_trees = second_pruned;
+              pruned_trees = forest.pruned;
               let mut readings = UniqueTrees::default();
               for tree in alts_vec.into_iter().flatten() {
                 if readings.insert(tree) {
@@ -3551,17 +3572,8 @@ impl MathParser {
               format!("parsed, {used} alternatives")
             });
           },
-          // The same ambiguous bocage, now with no AND-node limit: ASF's is the only answer.
-          Ok(HybridParseResult::Unambiguous(_) | HybridParseResult::AmbiguousTree(..)) => {},
-          Err(e) => {
-            second_chance = Some(if spent { "budget spent" } else { "no parse" }.to_string());
-            // A resource fatal propagates, as from the first pass.
-            if let Some(err) = latexml_core::common::error::take_last_resource_fatal()
-              .or_else(|| resource_fatal_from_message(&e.to_string()))
-            {
-              return Err(err);
-            }
-          },
+          Some(Err(_)) => second_chance = Some("no parse".to_string()),
+          None => {},
         }
       }
     } else if *PARSE_VIA_ASF {
@@ -4013,6 +4025,7 @@ impl MathParser {
     let outer_depth = set_max_abs_depth(1);
     let outer_defer = self.defer_unparsed_warning;
     let outer_budget = self.second_chance_budget.take();
+    let outer_sample = self.bar_sample.take();
     let mut depth = 1;
     let outcome = loop {
       self.defer_unparsed_warning = outer_defer || depth < MAX_ABS_DEPTH_RETRY;
@@ -4032,6 +4045,7 @@ impl MathParser {
     };
     self.defer_unparsed_warning = outer_defer;
     self.second_chance_budget = outer_budget;
+    self.bar_sample = outer_sample;
     set_max_abs_depth(outer_depth);
     if let Some((formula, message)) = self.deferred_unparsed_warning.take() {
       if outer_defer {
@@ -4554,9 +4568,6 @@ const KLUDGE_PENDING: &str = "_kludgepending";
 /// Marks a fence token `balance_null_delimiters` supplied for TeX's null delimiter; `parse_single` drops it from the
 /// parsed tree.
 const NULL_DELIMITER: &str = "_nulldelimiter";
-
-/// Perl's deepest `MAX_ABS_DEPTH` retry (MathParser.pm:833, `< 3`).
-const MAX_ABS_DEPTH_RETRY: u8 = 3;
 
 /// Records `formula` in the conversion-wide [`WARNED_FORMULAS`] set and returns whether this is its
 /// FIRST sighting: we warn once per distinct lexeme string per conversion, where Perl warns for

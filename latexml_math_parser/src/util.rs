@@ -11,6 +11,7 @@ use crate::{
   data::{get_grammatical_role, get_token_meaning, resolve_xmref},
   semantics::{
     ActionContext, XProps,
+    bar_depth::{source_id, undecided},
     tree::{XM, lookup_lex_node},
   },
 };
@@ -2643,12 +2644,14 @@ pub fn create_xmrefs(args: &mut [&mut XM], ctxt: ActionContext) -> Result<Vec<XM
             //   "Cannot find a node with xml:id='$idref'", ...)
             // We don't always have an idref string at this layer; the
             // lookup error itself carries enough context.
-            log_math_error!(
-              "expected",
-              "id",
-              "create_xmrefs: skipping lexeme with invalid node lookup: {}",
-              e
-            );
+            if !undecided() {
+              log_math_error!(
+                "expected",
+                "id",
+                "create_xmrefs: skipping lexeme with invalid node lookup: {}",
+                e
+              );
+            }
             continue;
           },
         };
@@ -2673,25 +2676,12 @@ pub fn create_xmrefs(args: &mut [&mut XM], ctxt: ActionContext) -> Result<Vec<XM
           continue;
         }
 
-        // NS-aware read (xml:id = local "id" in XML_NS; the bare
-        // get_attribute("xml:id") form always returns None, which sent
-        // every node — id or not — through the generate_id branch).
-        match node.get_attribute_ns("id", latexml_core::common::xml::XML_NS) {
-          //  already has id, so refer to it.
-          Some(id) => refs.push(XM::Ref(XProps {
+        // The id it has, or a new one, so we can reference it.
+        if let Some(id) = source_id(node, document)? {
+          refs.push(XM::Ref(XProps {
             id: Some(Cow::Owned(id)),
             ..XProps::default()
-          })),
-          None => {
-            // Generate xml:id for this node so we can reference it
-            document.generate_id(&mut node.clone(), "")?;
-            if let Some(id) = node.get_attribute_ns("id", latexml_core::common::xml::XML_NS) {
-              refs.push(XM::Ref(XProps {
-                id: Some(Cow::Owned(id)),
-                ..XProps::default()
-              }));
-            }
-          },
+          }));
         }
       },
       XM::Apply(_op, _args, props, _meta) => {

@@ -1,0 +1,24 @@
+% witness: MATHSAMPLE (2026-12-23): 2501.00690, 2604.12091 (row MATHTAIL): formulas with many plain `|`, whose sample
+%          rejects thousands of trees before the forest gives the reading, or shows that there is none
+% oracle:  pdflatex 0 errors, one page
+% engines: rust MAIN1507: 4,194, more than 5,000 and 3,392 trees; the forest read after 200 rejected ones settles the
+%          formula, once the sample has numbered the nodes the forest refers to (xml:id in order of first reference)
+% expect:  the readings and ids of MAIN1507; the count of the trees built is the guard's
+%          (perfect_kernel_batchmathsample.rs)
+% status:  GREEN rows; the count RED on MAIN1507
+% row: errors 0
+% row: warnings 3
+% row: count 1 `ltx_math_unparsed`
+% row: has `text="absolute-value@(a) + absolute-value@(b) + absolute-value@(c) + absolute-value@(d) + absolute-value@(e) + absolute-value@(f) + absolute-value@(g) + absolute-value@(h) + absolute-value@(i) + absolute-value@(j) + absolute-value@(k) + absolute-value@(l)"`
+% row: has `text="absolute-value@(absolute-value@(x) - absolute-value@(y)) + absolute-value@(a _ 1) + absolute-value@(a _ 2) + absolute-value@(a _ 3) + absolute-value@(a _ 4) + absolute-value@(a _ 5) + absolute-value@(a _ 6) + absolute-value@(a _ 7) + absolute-value@(a _ 8) + absolute-value@(a _ 9) + absolute-value@(a _ 10)"`
+% row: has `<XMDual xml:id="p3.m1.4">`
+% row: has `<XMApp xml:id="p3.m1.5">`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+$|a|+|b|+|c|+|d|+|e|+|f|+|g|+|h|+|i|+|j|+|k|+|l|$
+
+$||x|-|y||+|a_{1}|+|a_{2}|+|a_{3}|+|a_{4}|+|a_{5}|+|a_{6}|+|a_{7}|+|a_{8}|+|a_{9}|+|a_{10}|$
+
+$b|f<a|a^2||||f(u|x)|||_{|b|}E(E(g\psi||\hat{x}|)||P(a^2|z)|_1)<|g|x|_1<|\{y|x\}|\leq a|f(x)$
+\end{document}

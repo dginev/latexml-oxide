@@ -1,0 +1,25 @@
+% witness: MATHSAMPLE (2026-12-23): 2202.05585, 2307.06609, 2310.08196, 2409.02585, 2501.00690, 2604.12091, 1508.07800,
+%          2106.09072 (row MATHTAIL): formulas with many plain `|`, whose rejected trees were built whole up to three times
+% oracle:  pdflatex 0 errors, one page. Perl's MAX_ABS_DEPTH retries (MathParser.pm:813-836)
+% engines: rust MAIN1507: the first formula builds 332 trees at each of the three depths (996), all rejected; the second
+%          39 at each (117). The recognizer reads the tokens alone, so the depths sample the same trees
+% expect:  the readings and marks of MAIN1507 (the first four stay unparsed); the count of the trees built is the guard's
+%          (perfect_kernel_batchmathsample.rs)
+% status:  GREEN rows; the count RED on MAIN1507
+% row: errors 0
+% row: warnings 5
+% row: count 4 `ltx_math_unparsed`
+% row: has `text="absolute-value@(absolute-value@(x) - absolute-value@(y)) + absolute-value@(a) + absolute-value@(b) + absolute-value@(c) + absolute-value@(d) + absolute-value@(e)"`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+$|||x|-|y||-|z||+|a|+|b|+|c|+|d|=|e$
+
+$|||x|-|y||-|z||+|a|+|b|=|d$
+
+$||x|-|y||+\{u|v\}+|a|+|b|+|c|=|d$
+
+$||x|-|y||=\{u|v\}+|a|+|b|+|c|+|d|=|e$
+
+$||x|-|y||+|a|+|b|+|c|+|d|+|e|$
+\end{document}

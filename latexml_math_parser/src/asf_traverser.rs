@@ -117,6 +117,7 @@ pub struct MathTraverser<'a> {
 /// the counts are what bound it. A traversal cut short anywhere is `exhausted`: its readings are an
 /// arbitrary part of the whole, so the caller discards them — the formula has no parse, or keeps
 /// the tree iterator's sample if that was cut short at `max_unique`.
+#[derive(Clone, Copy)]
 pub struct AsfBudget {
   pub attempts:     usize,
   pub alternatives: usize,

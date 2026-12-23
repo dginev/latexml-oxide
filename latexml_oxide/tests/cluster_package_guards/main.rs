@@ -849,6 +849,8 @@ mod perfect_kernel_batchmarkkey1;
 mod perfect_kernel_batchmarkscale;
 /// MATHKLUDGEHINT: a space of 10pt or more stays in a formula that does not parse, as Perl's kludge keeps it.
 mod perfect_kernel_batchmathkludgehint;
+/// MATHSAMPLE: the deeper readings of a formula's bars judge the trees already sampled.
+mod perfect_kernel_batchmathsample;
 mod perfect_kernel_batchmathsize;
 /// MB1: the one label rule of the Kind step's lines — a labelled line named after the class's name of the entry, a
 /// mailbox link line's as an e-mail label's; OD #992.
