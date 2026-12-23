@@ -52,6 +52,7 @@ pub(super) fn post_logged(xml: &str, source_directory: &str) -> (String, String)
     icon:                      None,
     whatsout:                  latexml_post::extract::Whatsout::default(),
     nocache:                   false,
+    site:                      None,
   };
   let out = latexml::post::run_post_processing(xml, &opts);
   (out, latexml_core::util::logger::flush_log())

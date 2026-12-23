@@ -189,6 +189,9 @@ pub struct Config {
   /// Whether the caller post-processes the result under the same time limit: math parsing then stops early enough for
   /// both (`stomach::time_budget`). `true` unless the caller knows that the XML is its output.
   pub post_follows:            bool,
+  /// Whether the document is one of several that share a database (`--dbfile`): what only another of them prints, an
+  /// index entry or a cited `\bibitem`'s number, is then typeset all the same (State `SITE_DOCUMENT`).
+  pub site:                    bool,
 }
 /// The front ends' default `\if` runaway ceiling, which ar5iv.sty's `iflimit` also passes (`latexml_contrib/src/
 /// ar5iv_sty.rs`, the arXiv fleet's profile). The counter accumulates over the whole document, so a long pgf-heavy
@@ -226,6 +229,7 @@ impl Default for Config {
       documentid:              None,
       confinement:             None,
       post_follows:            true,
+      site:                    false,
     }
   }
 }

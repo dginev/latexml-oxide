@@ -7,15 +7,15 @@ use super::{Entry, HashMap, ObjectDB, Value};
 #[derive(Debug, Clone)]
 pub(super) struct SiteLayer {
   /// Every write of this document, made here as on an empty entry.
-  own:     Entry,
+  pub(super) own:     Entry,
   /// Per attribute this document wrote, the others' value.
-  others:  HashMap<String, Option<Value>>,
+  pub(super) others:  HashMap<String, Option<Value>>,
   /// Per list, how many of the others' items (the last) come from documents after this one.
-  later:   HashMap<String, usize>,
+  pub(super) later:   HashMap<String, usize>,
   /// Per list this document adds to, where its next item goes: before those of the later documents.
-  place:   HashMap<String, usize>,
+  pub(super) place:   HashMap<String, usize>,
   /// Whether this document registered the entry, be it with no value (Scan's `FULLENTRY`).
-  touched: bool,
+  pub(super) touched: bool,
 }
 
 /// One attribute of a stored row.
@@ -91,8 +91,8 @@ impl Entry {
       let seen = self
         .push_new_seen
         .entry(attr.to_string())
-        .or_insert_with(|| items.iter().map(Value::to_string).collect());
-      if seen.insert(value.to_string()) {
+        .or_insert_with(|| items.iter().map(Value::item_key).collect());
+      if seen.insert(value.item_key()) {
         items.insert(*place, value);
         *place += 1;
       } else if *place < items.len() {
@@ -153,6 +153,14 @@ impl Entry {
 }
 
 impl ObjectDB {
+  /// The pages this document writes, by their places in the site: its `DOCUMENT:` entries.
+  pub fn own_pages(&self) -> std::collections::BTreeSet<String> {
+    let entries = self.objects.iter().filter(|(_, entry)| entry.is_own());
+    entries
+      .filter_map(|(key, _)| Some(key.strip_prefix("DOCUMENT:")?.to_string()))
+      .collect()
+  }
+
   /// Merge another document's row: rows come in the site's order, `later` once this document's place is passed.
   pub(crate) fn absorb_row(&mut self, key: &str, row: Vec<StoredValue>, later: bool) {
     let entry = self

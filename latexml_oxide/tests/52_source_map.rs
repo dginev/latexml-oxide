@@ -77,6 +77,7 @@ fn html_from(xml: &str) -> String {
     icon:                      None,
     whatsout:                  latexml_post::extract::Whatsout::default(),
     nocache:                   false,
+    site:                      None,
   };
   latexml::post::run_post_processing(xml, &opts)
 }

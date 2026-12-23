@@ -142,6 +142,10 @@ fn user_options() -> UserOptions {
     // The client supplies its own preview styling.
     defaultresources: Some(false),
     cache: Some(false),
+    // A preview is of one document, whose site's database no keystroke may write.
+    dbfile: None,
+    prescan: false,
+    scan: None,
     ..UserOptions::default()
   }
 }
@@ -213,6 +217,12 @@ mod tests {
   fn basename_extraction() {
     assert_eq!(basename("/home/u/proj/main.tex"), "main.tex");
     assert_eq!(basename("main.tex"), "main.tex");
+  }
+
+  /// The server's documents share no site's database.
+  #[test]
+  fn a_preview_has_no_site_database() {
+    assert_eq!(prepared().post.expect("the preview is html5").site, None);
   }
 
   #[test]

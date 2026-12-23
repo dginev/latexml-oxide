@@ -14725,7 +14725,8 @@ rationalization (C, DEFER).
   makeidx/imakeidx `\printindex`, the `.ind`/`.gls` stand-in `\lx@makeindex@output`, nomencl's `\printnomenclature`; the
   anchors absorb the marks, so a list keeps its marks where the entries stood. A list never printed gives no
   `<ltx:indexmark>`/`<ltx:glossarydefinition>` and no HTML head keywords from index phrases — the accepted cost (main
-  session 2026-10-18; raw undigested marks declined); `\glossary` likewise (main-session call 2026-10-18). A nomencl entry
+  session 2026-10-18; raw undigested marks declined); `\glossary` likewise (main-session call 2026-10-18). A document of a site
+  (`--dbfile`) digests every pending entry at `\end{document}`, since another may print it (#1563). A nomencl entry
   makeindex would reject (a second `|` or `@` in its prefix, symbol, description, or table-mode unit and note,
   nomencl.sty:228-232; "Extra `|'", the `.ilg`) is left out with a Warning. Streaming (and the adaptive eager phase's soft
   yield) digests every pending entry at a yield, as Perl does: a streamed conversion holds marks of an unprinted list,

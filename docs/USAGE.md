@@ -99,6 +99,40 @@ links read `sec_intro.html#eq:one`, not `#E1`: stable fragments that survive ren
 written, relative to its page's own label (`\label{sec:intro.a}` on the page `sec:intro` is `#a`), and unlabelled
 elements keep `p1`, `E1` and the like. Perl LaTeXML does the same and leaves it undocumented.
 
+## A site of several documents
+
+Papers, chapters or a paper and its supplement, each converted by itself, refer into one another through a database they
+share (`--dbfile`). Scan each into it, the main document first and any document before those whose ids extend its own
+(`main` before `main.b`), then render each:
+
+```bash
+latexml_oxide --dbfile=site/site.db --documentid=main --dest=site/index.html --prescan main.tex
+latexml_oxide --dbfile=site/site.db --documentid=supp --dest=site/supp.html  --prescan supp.tex
+latexml_oxide --dbfile=site/site.db --documentid=main --dest=site/index.html --noscan  main.tex
+latexml_oxide --dbfile=site/site.db --documentid=supp --dest=site/supp.html  --noscan  supp.tex
+```
+
+`\ref`, `\eqref`, `\nameref`, `\autoref`, `\cref` and `\cite` then find the other document's labels and entries, with
+their numbers and titles. `--prescan` writes no page; `--noscan` renders from the scan the database holds. With neither, a
+run scans and renders at once: convert every document twice, and the second round has all the links.
+
+- Give every document an id of its own, `--documentid`, and the same one in every command: two documents with the
+  same id have no links to each other in their navigation, and split into pages they overwrite each other's; a Warning says so.
+- A document is known by its `--dest`. When they are in several folders, say in every command which folder is the site:
+  `--sitedirectory=site --dest=site/part/supp.html`. Without it `a/index.html` and `b/index.html` are one document, and a
+  Warning says so. The database may not be the page or the log.
+- The first document scanned is the site's root; the others stand under it in the navigation links.
+- A label means the document's own first. One that only several others define leads to the last of them, with a Warning.
+- An index lists the entries of the whole site, so a run also reports a mistake in an entry that only another document
+  prints. Keep the entries of a nomenclature in the document that prints it: those of other documents can be missing.
+  `\tableofcontents` lists the document's own sections.
+- A bibliography lists what its own document cites, and what the documents without a bibliography cite. After an edit that
+  adds or drops a citation, scan the edited document again (`--prescan`), then render the bibliography's document, then
+  every document that cites into it: until then a page keeps the numbers of the old list.
+- A document renamed or removed stays in the database: delete the file and scan again.
+- Convert the `.tex` files as above, not a mix of `.tex` files and core XML made earlier: the XML of a document that
+  prints no index holds no index entries.
+
 ## Your own bindings (`.rhai`)
 
 A binding tells the converter what a package's or class's commands mean. Add your own without a recompile as a Rhai

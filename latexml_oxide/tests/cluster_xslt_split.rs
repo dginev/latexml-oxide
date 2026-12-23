@@ -480,6 +480,7 @@ mod xslt_failure_is_fatal {
       icon:                      None,
       whatsout:                  latexml_post::extract::Whatsout::default(),
       nocache:                   false,
+      site:                      None,
     }
   }
 

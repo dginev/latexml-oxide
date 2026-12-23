@@ -1282,7 +1282,7 @@ impl DigestionAPI for Core {
       request.clone()
     } else {
       let path = Path::new(&canonical_request);
-      dir_opt = path.parent();
+      dir_opt = pathname::source_directory(path);
       match path.file_stem() {
         None => String::from("missing_name"),
         Some(pf) => pf.to_str().unwrap().to_string(),
@@ -2256,7 +2256,10 @@ impl DigestionAPI for Core {
         ..PathnameFindOptions::default()
       }) {
         request = pathname;
-        dir = pathname::directory(&request);
+        // (standard input's is the working directory, below)
+        if !pathname::is_stdin_file(Path::new(&request)) {
+          dir = pathname::directory(&request);
+        }
         name = pathname::file_stem(&request);
         // Perl Core.pm L195-200 unshifts the SOURCE file's directory onto
         // SEARCHPATHS so subsequent `\input`-style lookups resolve relative

@@ -18,6 +18,9 @@ use latexml_post::{
   processor::Processor,
 };
 
+pub(crate) mod site;
+pub use site::SitePlan;
+
 // Process-once cached env var (see WISDOM #56 — getenv hot-path race).
 static POST_AUDIT: LazyLock<bool> = LazyLock::new(|| std::env::var("LATEXML_POST_AUDIT").is_ok());
 
@@ -124,6 +127,8 @@ pub struct PostOptions<'a> {
   /// Keep the destination's cache (Perl's document cache, `LaTeXML-oxide.cache`) in memory, writing no file (Perl's
   /// `nocache`, `Post.pm` L678): the cortex worker, whose every paper gets a fresh directory that is packed.
   pub nocache:                   bool,
+  /// The database this document shares with the others of its site (Perl `--dbfile`); `None`: it has none.
+  pub site:                      Option<&'a SitePlan>,
 }
 
 impl Default for PostOptions<'_> {
@@ -159,6 +164,7 @@ impl Default for PostOptions<'_> {
       icon:                      None,
       whatsout:                  latexml_post::extract::Whatsout::Document,
       nocache:                   false,
+      site:                      None,
     }
   }
 }
@@ -316,6 +322,9 @@ pub struct PostOutcome {
   /// The pages written, in the order the post pipeline produced them — Split's (the root, then each page
   /// before its children), the order Perl's `@docs` reaches `Manifest::Epub::process` in for the EPUB spine.
   pub pages:       Vec<String>,
+  /// There is nothing to write, not even an empty page: the document was scanned into its site's database only
+  /// (Perl `--prescan`).
+  pub no_output:   bool,
 }
 
 /// Run post-processing while capturing its log into a fresh thread-local
@@ -346,7 +355,13 @@ fn run_post_processing_impl_logged(input: PostInput, opts: &PostOptions) -> Post
   let html = run_post_processing_impl(input, opts, &mut pages);
   let log = latexml_core::util::logger::flush_log();
   let status_code = latexml_core::common::error::get_status_code();
-  PostOutcome { html, log, status_code, pages }
+  PostOutcome {
+    html,
+    log,
+    status_code,
+    pages,
+    no_output: opts.site.is_some_and(|site| site.prescan),
+  }
 }
 
 /// Where the post-pipeline reads its already-converted LaTeXML XML from.
@@ -508,6 +523,15 @@ fn page_placeholder_probes(d: &PostDocument) -> (bool, bool) {
   )
 }
 
+/// The id Scan gives a page's root, for a document rendered from its earlier scan (`--noscan`): on the page, and in `db`.
+fn name_unscanned_root(page: &PostDocument, db: &mut ObjectDB) {
+  if let Some(root) = page.get_document_element() {
+    let id = latexml_post::scan::name_root(&root);
+    let place = page.site_relative_destination().unwrap_or_default();
+    db.register(&format!("DOCUMENT:{place}"), vec![("id", id.into())]);
+  }
+}
+
 /// Everything the shared pipeline tail (MakeIndex → sweeps → page-major
 /// render) needs from a front-end: spilled pages plus the scanned ObjectDB.
 /// Produced by BOTH front-ends — the streaming split and the whole-DOM
@@ -526,15 +550,15 @@ struct PostFront {
 /// flight (I/O, resource ceiling), already reported via `post_error`; the
 /// caller bails out. With `dom_fallback` (an input below
 /// [`STREAM_SPLIT_DOM_FALLBACK_LIMIT`]) a failed stream is `Ok(None)` instead,
-/// reported at Info.
+/// reported at Info. Without `scan` the pages are those of a scan the site's database holds: the db has their ids only.
 fn try_streaming_front(
   path: &str,
-  split_xpath: &str,
-  split_naming: Option<&str>,
+  (split_xpath, split_naming): (&str, Option<&str>),
   page_opts: &PostDocumentOptions,
   spill_dir: &std::path::Path,
   dom_fallback: bool,
   mut graphics: Option<&mut latexml_post::graphics::Graphics>,
+  scan: bool,
 ) -> Result<Option<PostFront>, ()> {
   let naming = resolve_split_naming(split_naming);
   telemetry::phase_enter(Phase::Split);
@@ -640,7 +664,14 @@ fn try_streaming_front(
       .get_document_element()
       .and_then(|r| latexml_post::document::get_xml_id(&r))
       .is_none();
-    let nodes = scanner.to_process(&page_doc);
+    if !scan {
+      name_unscanned_root(&page_doc, &mut scanner.db);
+    }
+    let nodes = if scan {
+      scanner.to_process(&page_doc)
+    } else {
+      Vec::new()
+    };
     let has_scan_nodes = !nodes.is_empty();
     let processed = if !has_scan_nodes {
       vec![page_doc]
@@ -656,6 +687,8 @@ fn try_streaming_front(
     };
     let scan_placeholders = if has_scan_nodes {
       scanner.last_page_placeholders()
+    } else if let (false, Some(page)) = (scan, processed.first()) {
+      page_placeholder_probes(page)
     } else {
       (false, false)
     };
@@ -826,7 +859,13 @@ pub fn run_post_processing_owned_logged(xml: String, opts: &PostOptions) -> Post
   };
   let log = latexml_core::util::logger::flush_log();
   let status_code = latexml_core::common::error::get_status_code();
-  PostOutcome { html, log, status_code, pages }
+  PostOutcome {
+    html,
+    log,
+    status_code,
+    pages,
+    no_output: opts.site.is_some_and(|site| site.prescan),
+  }
 }
 
 /// [`run_post_processing_owned_logged`] for a core result the conversion serialized into `staged`
@@ -857,7 +896,13 @@ pub fn run_post_processing_staged_logged(staged: StagedHandoff, opts: &PostOptio
   };
   let log = latexml_core::util::logger::flush_log();
   let status_code = latexml_core::common::error::get_status_code();
-  PostOutcome { html, log, status_code, pages }
+  PostOutcome {
+    html,
+    log,
+    status_code,
+    pages,
+    no_output: opts.site.is_some_and(|site| site.prescan),
+  }
 }
 
 /// `written` collects the pages written, in the pipeline's order (see [`PostOutcome::pages`]).
@@ -923,6 +968,7 @@ fn run_post_processing_inner(
     icon,
     whatsout,
     nocache,
+    site: site_plan,
   } = *opts;
   // Perl `Common/Config.pm` L395-397: the destination and the source and site directories are canonical before post
   // reads them, so the root's spelling is its split pages' (`./out/index.html` is `out/index.html`, issue 1006).
@@ -932,6 +978,17 @@ fn run_post_processing_inner(
     canonical(source_directory),
     canonical(site_directory),
   );
+  // Documents compare their places by absolute paths.
+  let (destination, site_directory) = match site_plan {
+    Some(plan) => {
+      let (dest, site) = site::places(plan, destination.as_deref(), site_directory.as_deref());
+      (dest, Some(site))
+    },
+    None => (destination, site_directory),
+  };
+  // A prescan writes the database only: no page, image or cache.
+  let prescan = site_plan.is_some_and(|plan| plan.prescan);
+  let nocache = nocache || prescan;
   let (destination, source_directory, site_directory) = (
     destination.as_deref(),
     source_directory.as_deref(),
@@ -1047,7 +1104,14 @@ fn run_post_processing_inner(
   // `--nographicimages` skips the phase wholesale, leaving the raw
   // `<ltx:graphics>` references in the output untouched. Made here: the pages of a split name their images as they
   // are spilled (`Graphics::plan_names`, issue 995).
-  let mut graphics_proc = graphicimages.then(|| {
+  let mut site = site_plan.map(|plan| {
+    let doc = destination.zip(site_directory);
+    let doc = doc.map(|(dest, directory)| latexml_post::document::pathdiff(dest, directory));
+    let folder = site_directory.filter(|_| !whatsout.is_archive());
+    site::Site::open(plan, doc.as_deref(), folder)
+  });
+  let scan = !site.as_ref().is_some_and(site::Site::is_scanned);
+  let mut graphics_proc = (graphicimages && !prescan).then(|| {
     latexml_post::graphics::Graphics::new(None, true)
       .with_svg_threshold_kb(graphics_svg_threshold_kb)
       .with_doc_cache(run_cache.clone())
@@ -1060,12 +1124,12 @@ fn run_post_processing_inner(
   {
     match try_streaming_front(
       path,
-      xpath,
-      split_naming,
+      (xpath, split_naming),
       &page_opts,
       page_spill.path(),
       len < STREAM_SPLIT_DOM_FALLBACK_LIMIT,
       graphics_proc.as_mut(),
+      scan,
     ) {
       Ok(front) => front,
       Err(()) => return fallback(),
@@ -1203,13 +1267,19 @@ fn run_post_processing_inner(
       latexml_post::scan::Scan::new(ObjectDB::new()).with_label_ids(label_ids(split_naming));
     telemetry::phase_enter(Phase::PostScan);
     let t_scan = audit_start("Scan");
-    docs = match run_phase(docs, &mut scanner, "Scan") {
-      Ok(d) => d,
-      Err(()) => {
-        telemetry::phase_exit();
-        return fallback();
-      },
-    };
+    if scan {
+      docs = match run_phase(docs, &mut scanner, "Scan") {
+        Ok(d) => d,
+        Err(()) => {
+          telemetry::phase_exit();
+          return fallback();
+        },
+      };
+    } else {
+      for page in &docs {
+        name_unscanned_root(page, &mut scanner.db);
+      }
+    }
     audit_end(t_scan);
     telemetry::phase_exit();
 
@@ -1279,9 +1349,19 @@ fn run_post_processing_inner(
   }; // ==== end of the whole-DOM front-end ====
   let PostFront {
     mut spilled_pages,
-    db,
+    mut db,
     intent_literal,
   } = front;
+  if let Some(site) = &mut site {
+    let pages = spilled_pages.iter().filter_map(|page| {
+      let dest = page.destination.as_deref()?;
+      Some(latexml_post::document::pathdiff(dest, site_directory?))
+    });
+    db = site.view(db, pages.collect());
+    if prescan {
+      return String::new();
+    }
+  }
 
   // Phase 2b: MakeIndex (Perl LaTeXML.pm L466-470)
   //   Runs BEFORE MakeBibliography in Perl. Populates `<ltx:indexlist>`
@@ -1455,7 +1535,7 @@ fn run_post_processing_inner(
       xsl_path,
       xslt_params,
       !default_resources,
-      None,
+      site::resource_directory(whatsout, destination, site_directory),
       searchpaths,
     ) {
       Ok(xslt) => processors.push(Box::new(xslt)),
@@ -1586,6 +1666,10 @@ fn run_post_processing_inner(
   if bib_result.is_err() {
     return fallback();
   }
+  let mut db = bibmaker.db;
+  if let Some(mut site) = site {
+    db = site.finish(db);
+  }
   // MakeBibliography (the last post-phase that can read `STATE`, `VFS_KEY`, or
   // run a recursive `.bib` session) is finished. On large/split one-shot CLI
   // runs, release dead core TeX engine state + arena + malloc trim BEFORE
@@ -1654,7 +1738,7 @@ fn run_post_processing_inner(
       page_jobs,
       render_jobs,
       page_spill.path(),
-      &bibmaker.db,
+      &db,
     );
     audit_end(t_pages);
     if let Some(result) = outcome.as_ref().filter(|r| r.abandoned) {
@@ -1682,7 +1766,7 @@ fn run_post_processing_inner(
     // the spilled pages on disk.
   }
 
-  let crossref = build_crossref(bibmaker.db);
+  let crossref = build_crossref(db);
   let ctx = PageRenderCtx {
     page_opts: page_opts.clone(),
     is_html_out,

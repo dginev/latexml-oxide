@@ -505,7 +505,7 @@
       <xsl:call-template name="authors">
         <xsl:with-param name="context" select="$context"/>
       </xsl:call-template>
-      <xsl:if test="not($maketitle_has_up_nav)">
+      <xsl:if test="parent::ltx:document or not($maketitle_has_up_nav)">
         <xsl:call-template name="dates">
           <xsl:with-param name="context" select="$context"/>
           <xsl:with-param name="dates" select="../ltx:date"/>
@@ -737,7 +737,7 @@
     <xsl:call-template name="authors">
       <xsl:with-param name="context" select="$context"/>
     </xsl:call-template>
-    <xsl:if test="not($maketitle_has_up_nav)">
+    <xsl:if test="parent::ltx:document or not($maketitle_has_up_nav)">
       <xsl:call-template name="dates">
         <xsl:with-param name="context" select="$context"/>
         <xsl:with-param name="dates" select="../ltx:date"/>

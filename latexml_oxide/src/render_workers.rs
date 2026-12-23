@@ -1035,7 +1035,11 @@ fn render_manifest_pages(m: RenderManifest) -> Result<(Vec<String>, bool), Strin
       xsl_path,
       params,
       !m.plan.default_resources,
-      None,
+      crate::post::site::resource_directory(
+        m.plan.whatsout,
+        m.plan.destination.as_deref(),
+        m.plan.site_directory.as_deref(),
+      ),
       m.searchpaths.clone(),
     ) {
       Ok(xslt) => processors.push(Box::new(xslt)),

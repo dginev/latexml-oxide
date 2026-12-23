@@ -5,6 +5,9 @@
 //! economy. All members are subprocess- or few-conversion tests, so
 //! co-locating them in one process stays far under the RSS fuse.
 
+#[path = "cluster_cli/site.rs"]
+mod site;
+
 mod hello {
   use latexml::converter::Converter;
   use latexml_core::common::{Config, OutputFormat};

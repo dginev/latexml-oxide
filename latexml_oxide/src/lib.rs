@@ -46,6 +46,7 @@ pub mod multidoc;
 pub mod post;
 pub mod render_workers;
 pub mod source_date;
+pub mod stdin_source;
 pub mod streaming_restart;
 pub mod util;
 

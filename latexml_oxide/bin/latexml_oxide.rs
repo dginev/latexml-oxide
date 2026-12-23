@@ -53,8 +53,9 @@ fn xslt_parameter_arg(param: &str) -> Result<String, String> {
   )
 )]
 struct Cli {
-  /// The TeX/LaTeX source file(s) to convert (overridden by --source). A `.bib`,
-  /// a `.zip`/`.tar.gz` archive, or a directory is auto-detected. Several files
+  /// The TeX/LaTeX source file(s) to convert (overridden by --source); `-` reads
+  /// standard input. A `.bib`, a `.zip`/`.tar.gz` archive, or a directory is
+  /// auto-detected. Several files
   /// given side-by-side (`main.tex supplement.tex`) are converted independently
   /// and joined into one document, main first, the rest as appendices.
   #[arg(value_name = "SOURCE")]
@@ -455,6 +456,29 @@ struct Cli {
   #[arg(long, value_name = "XPATH")]
   splitpath: Option<String>,
 
+  // === Several documents of one site ===
+  /// The database the documents of one site share, so that a reference can lead
+  /// into another of them: a file made when missing. Each document is known in
+  /// it by its --dest, relative to --sitedirectory (docs/USAGE.md, "A site of
+  /// several documents").
+  #[arg(long, value_name = "FILE", overrides_with = "dbfile")]
+  dbfile: Option<String>,
+
+  /// Only scan the document into --dbfile, for the site's other documents to
+  /// refer to; no page is written.
+  #[arg(long)]
+  prescan: bool,
+
+  /// Scan the document for its ids and labels (the default). If both are given,
+  /// the last one wins.
+  #[arg(long, overrides_with = "noscan")]
+  scan: bool,
+
+  /// Render the document from the scan --dbfile holds of it (made by --prescan
+  /// or an earlier run).
+  #[arg(long, overrides_with = "scan")]
+  noscan: bool,
+
   // === Verbosity ===
   /// Increase output verbosity (repeatable: each -v counts, as in Perl; -v shows Debug lines)
   #[arg(short = 'v', long, action = clap::ArgAction::Count)]
@@ -717,12 +741,24 @@ fn user_options(cli: &Cli) -> UserOptions {
     dographics:                chosen_by_clap(cli.graphicimages, cli.nographicimages),
     graphics_svg_threshold_kb: Some(cli.graphics_svg_threshold_kb),
     cache:                     chosen_by_clap(cli.cache, cli.nocache),
+    dbfile:                    cli.dbfile.clone(),
+    prescan:                   cli.prescan,
+    scan:                      chosen_by_clap(cli.scan, cli.noscan),
   }
 }
 
-/// [`config::prepare`], a refusal ending in clap's usage error.
+fn refuse(message: &str) -> ! {
+  eprintln!("Error: {message}");
+  process::exit(1)
+}
+
+/// [`config::prepare`], a refusal ending in clap's usage error; one of a site's options as latexmlpost's, exit 1.
 fn prepare_or_exit(given: UserOptions) -> Prepared {
+  let of_a_site = given.dbfile.is_some() || given.prescan || given.scan == Some(false);
   config::prepare(given).unwrap_or_else(|message| {
+    if of_a_site {
+      refuse(&message);
+    }
     <Cli as clap::CommandFactory>::command()
       .error(clap::error::ErrorKind::ValueValidation, message)
       .exit()
@@ -1057,6 +1093,11 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     }
     Some(default_log_name(&source))
   });
+  if let (Some(dbfile), Some(log)) = (&cli.dbfile, &cli_log)
+    && let Err(message) = config::keep_database(dbfile, "the log (--log)", log)
+  {
+    refuse(&message);
+  }
 
   let is_epub = prepared.is_epub();
   let is_archive_out = prepared.whatsout.is_archive();
@@ -1094,6 +1135,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     || source.ends_with(".tgz")
     || source.ends_with(".zip")
     || source.ends_with(".tar");
+  // Standard input: a file of its own from here on, whose directory is the working directory.
+  let from_stdin = source == "-" && cli.init.is_none() && !is_archive_mode;
   // The source's date (`latexml::source_date`): ar5iv's archival clock for `\today`.
   let mut source_date_epoch = None;
   // The confined source root (OXIDIZED_DESIGN_DIVERGENCES #1183): an archive's unpacked tree, an input directory.
@@ -1118,12 +1161,18 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     _archive_on_exit = Some(on_exit);
     archive_tempdir = Some(tempdir);
     main_tex
+  } else if from_stdin {
+    let stdin = latexml::stdin_source::read()?;
+    _archive_on_exit = Some(stdin.exit);
+    archive_tempdir = Some(stdin.dir);
+    stdin.path
   } else {
     source
   };
 
   // --whatsin=directory: auto-detect from trailing / or explicit flag
-  let is_directory_mode = cli.whatsin.as_deref() == Some("directory") || source.ends_with('/');
+  let is_directory_mode =
+    !from_stdin && (cli.whatsin.as_deref() == Some("directory") || source.ends_with('/'));
   let source = if is_directory_mode {
     let dir_path = Path::new(&source);
     if let Ok(abs_source) = latexml_core::util::pathname::canonicalize(dir_path) {
@@ -1153,7 +1202,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     source
   };
   // A single-file input dates by its own modification time; an archive's extracted main file never does.
-  if !is_archive_mode && !is_directory_mode && Path::new(&source).is_file() {
+  if !is_archive_mode && !is_directory_mode && !from_stdin && Path::new(&source).is_file() {
     source_date_epoch = latexml::source_date::of_file(Path::new(&source));
   }
 
@@ -1163,7 +1212,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   if cli.paranoid_input && cli.init.is_none() && source_root.is_none() {
     use latexml_core::util::pathname;
     if !pathname::is_literaldata(&source) {
-      let dir = pathname::directory(&pathname::absolute(&source));
+      let dir = source_directory(&source);
       let is_cwd = pathname::canonicalize(".").ok() == pathname::canonicalize(&dir).ok();
       if !is_cwd && !path_flags.contains(&dir) {
         path_flags.insert(0, dir.clone());
@@ -1185,10 +1234,10 @@ fn real_main() -> Result<(), Box<dyn Error>> {
   // --paranoid-input. Held across the core, a streaming restart and post.
   let confinement = (cli.init.is_none() && (is_archive_mode || cli.paranoid_input)).then(|| {
     use latexml_core::util::pathname;
-    let source = source_root.clone().or_else(|| {
-      (!pathname::is_literaldata(&source))
-        .then(|| pathname::directory(&pathname::absolute(&source)))
-    });
+    let stdin_or_source = source.clone();
+    let source = source_root
+      .clone()
+      .or_else(|| (!pathname::is_literaldata(&source)).then(|| source_directory(&source)));
     let destination = match resource_tempdir.as_ref() {
       Some(staging) => Some(staging.path().to_string_lossy().into_owned()),
       None => target
@@ -1209,6 +1258,8 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         .iter()
         .chain(&prepared.sourcedirectory)
         .cloned()
+        // (the folder of the file that holds standard input)
+        .chain(from_stdin.then(|| pathname::directory(&stdin_or_source)))
         .collect(),
     }
   });
@@ -1556,8 +1607,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           .as_deref()
           .map(absolute_path)
           .unwrap_or_else(|| {
-            Path::new(&source_for_post)
-              .parent()
+            latexml_core::util::pathname::source_directory(Path::new(&source_for_post))
               .map(|p| p.to_string_lossy().to_string())
               .unwrap_or_else(|| ".".to_string())
           });
@@ -1567,22 +1617,11 @@ fn real_main() -> Result<(), Box<dyn Error>> {
         // a placeholder `<source-name>.zip`; mirror that so an archive
         // job always lands a file rather than dumping HTML to stdout.
         let zip_dest: Option<String> = if is_archive_out {
-          Some(match &target {
-            // Perl latexmlc writes the archive to the destination as named.
-            Some(t) if is_epub => t.clone(),
-            Some(t) if t.to_ascii_lowercase().ends_with(".zip") => t.clone(),
-            Some(t) => format!(
-              "{}.zip",
-              t.trim_end_matches(".html").trim_end_matches(".xml")
-            ),
-            None => {
-              let stem = Path::new(&source_for_post)
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("document");
-              format!("{stem}.{}", if is_epub { "epub" } else { "zip" })
-            },
-          })
+          Some(config::archive_name(
+            target.as_deref(),
+            &source_for_post,
+            is_epub,
+          ))
         } else {
           None
         };
@@ -1618,6 +1657,13 @@ fn real_main() -> Result<(), Box<dyn Error>> {
 
         plan.source_directory = Some(source_dir);
         plan.destination.clone_from(&dest_for_post);
+        // The staging directory is the site of what an archive packs (LaTeXML.pm:200): its pages' places in it are
+        // what a site directory or a database reads.
+        if let Some(staging) = resource_tempdir.as_ref()
+          && (plan.site_directory.is_some() || plan.site.is_some())
+        {
+          plan.site_directory = Some(staging.path().to_string_lossy().into_owned());
+        }
         let post_opts = plan.options();
         // Drop dead core TeX state right after `MakeBibliography` (before
         // `parallel_render` sizes the worker fleet and before render phases)
@@ -1677,7 +1723,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           latexml_core::common::error::conversion_status_line(combined_status_code);
         post_log = post.log;
         let post_pages = post.pages;
-        if let (Some(epub_dest), true) = (zip_dest.as_deref(), is_epub) {
+        if post.no_output {
+          // A prescan: the page of an earlier run stays, and no archive is packed.
+        } else if let (Some(epub_dest), true) = (zip_dest.as_deref(), is_epub) {
           latexml_post::writer::ensure_parent_dir(epub_dest)?;
           if let (Some(site), Some(root)) = (resource_tempdir.as_ref(), dest_for_post.as_deref()) {
             latexml_core::util::logger::bind_log();
@@ -2005,6 +2053,16 @@ fn exit_removing(archive_tempdir: &mut Option<tempfile::TempDir>, code: i32) -> 
   process::exit(code)
 }
 
+/// The absolute directory `source`'s own files are looked for in.
+fn source_directory(source: &str) -> String {
+  use latexml_core::util::pathname;
+  let source = pathname::absolute(source);
+  if pathname::is_stdin_file(Path::new(&source)) {
+    return pathname::absolute(".");
+  }
+  pathname::directory(&source)
+}
+
 /// `dir` made absolute against the working directory, its `.`/`..` kept (no symlink is resolved).
 fn absolute_path(dir: &str) -> String {
   std::path::absolute(dir).map_or_else(|_| dir.to_string(), |p| p.to_string_lossy().into_owned())
@@ -2015,7 +2073,7 @@ fn absolute_path(dir: &str) -> String {
 /// argument's with its LAST extension stripped (Util/Pathname.pm:101 `pathname_split`:
 /// `paper.tar.gz` gives `paper.tar.latexml.log`).
 fn default_log_name(source: &str) -> String {
-  if source.starts_with("literal:") {
+  if source.starts_with("literal:") || source == "-" {
     return "latexml.log".to_string();
   }
   match Path::new(source.trim_end_matches('/'))

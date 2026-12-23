@@ -15,7 +15,7 @@ use latexml_core::{
 use latexml_post::{crossref::UrlStyle, extract::Whatsout};
 use serde::{Deserialize, Serialize};
 
-use crate::post::{PostOptions, default_stylesheet};
+use crate::post::{PostOptions, SitePlan, default_stylesheet};
 
 /// The options as given, under Perl's names (`Config.pm` `getopt_specification`, L43-161). `None` is "not given",
 /// where Perl tests `defined`; a `--opt`/`--noopt` pair arrives as its last value on the command line.
@@ -77,6 +77,10 @@ pub struct UserOptions {
   pub graphics_svg_threshold_kb: Option<u32>,
   /// `--cache`: keep `LaTeXML-oxide.cache` in the destination.
   pub cache:                     Option<bool>,
+  /// `--dbfile`: the database the documents of one site share.
+  pub dbfile:                    Option<String>,
+  pub prescan:                   bool,
+  pub scan:                      Option<bool>,
 }
 
 /// What the options come to.
@@ -148,6 +152,34 @@ pub struct PostPlan {
   #[serde(with = "whatsout_word")]
   pub whatsout:                  Whatsout,
   pub nocache:                   bool,
+  pub site:                      Option<SitePlan>,
+}
+
+/// The archive that is written: a `.zip` (an EPUB, anything) as named, a page's name with `.zip` for its extension, else
+/// one named after the source (LaTeXML.pm:185-187).
+pub fn archive_name(destination: Option<&str>, source: &str, epub: bool) -> String {
+  match destination {
+    Some(name) if epub || name.to_ascii_lowercase().ends_with(".zip") => name.to_string(),
+    Some(name) => format!(
+      "{}.zip",
+      name.trim_end_matches(".html").trim_end_matches(".xml")
+    ),
+    None => {
+      let stem = Path::new(source).file_stem().and_then(|stem| stem.to_str());
+      let extension = if epub { "epub" } else { "zip" };
+      format!("{}.{extension}", stem.unwrap_or("document"))
+    },
+  }
+}
+
+/// Refuse to write `file`, what `option` names, over the site's database.
+pub fn keep_database(dbfile: &str, option: &str, file: &str) -> Result<(), String> {
+  if pathname::resolved(dbfile) == pathname::resolved(file) {
+    return Err(format!(
+      "--dbfile and {option} are the same file, {file}: the site's database would be overwritten"
+    ));
+  }
+  Ok(())
 }
 
 /// Perl's `_prepare_options`, in its order. `Err` is a refusal: Perl croaks, a front end makes it a usage error.
@@ -203,6 +235,9 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
     dographics,
     graphics_svg_threshold_kb,
     cache,
+    dbfile,
+    prescan,
+    scan,
   } = given;
   // L213-216 (`read`, before `_prepare_options`): the source's name can say what the input is. An `.xml` input is ours.
   let source = source.as_deref().unwrap_or_default();
@@ -219,6 +254,11 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
   let destination = canonical(destination);
   let sourcedirectory = canonical(sourcedirectory);
   let sitedirectory = canonical(sitedirectory);
+  // (Getopt::Long's words; an empty path names no file)
+  if dbfile.as_deref() == Some("") {
+    return Err("Option dbfile requires an argument".to_string());
+  }
+  let dbfile = canonical(dbfile);
 
   // L399-404: a preamble or postamble implies a fragment.
   let whatsin = whatsin.unwrap_or_else(|| {
@@ -256,7 +296,7 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
   let split = split.unwrap_or(splitat.is_some() || splitnaming.is_some() || splitpath.is_some());
 
   // L448-455: a math format, a stylesheet, a web format or an extent other than `document` implies post. Ours adds a
-  // split and an XML input, which has nothing else to do.
+  // split and an XML input, which has nothing else to do, and a site's database, which post-processing keeps.
   let post = given_post.unwrap_or(
     pmml == Some(true)
       || cmml == Some(true)
@@ -265,8 +305,44 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
       || is_web
       || split
       || xml_input
-      || whatsout.requires_post(),
+      || whatsout.requires_post()
+      || dbfile.is_some()
+      || prescan,
   );
+
+  // L144-145, L513-519. Perl scans, and cross-references, by default. A document is known in its site by its
+  // destination, so a prescan needs one; latexmlpost files them all under an empty name.
+  let scan = scan.unwrap_or(true);
+  if prescan && !scan {
+    return Err("Makes no sense to --prescan with scanning disabled (--noscan)".to_string());
+  }
+  if prescan && dbfile.is_none() {
+    return Err("Cannot prescan documents (--prescan) without specifying --dbfile".to_string());
+  }
+  if prescan && destination.is_none() {
+    return Err("Must supply --destination when using --prescan".to_string());
+  }
+  if !scan && dbfile.is_none() {
+    return Err("Cannot cross-reference (--crossref) without --scan or --dbfile ".to_string());
+  }
+  if dbfile.is_some() && !post {
+    return Err("Cannot use --dbfile without post-processing (--nopost)".to_string());
+  }
+  if let Some(dbfile) = &dbfile {
+    let packed = whatsout
+      .is_archive()
+      .then(|| archive_name(destination.as_deref(), source, is_epub_format(&format)));
+    for file in destination.iter().chain(&packed) {
+      keep_database(dbfile, "--destination", file)?;
+    }
+  }
+  let site = dbfile.map(|dbfile| SitePlan {
+    dbfile,
+    // (standard input has no name)
+    source: pathname::file_stem(if source == "-" { "" } else { source }),
+    prescan,
+    scan,
+  });
 
   // L466-469: the site directory's default (the destination's) is `PostDocument::new`'s, since an archive's destination
   // is only known once it is staged. L470: the source directory's is the caller's (Post.pm L727-729).
@@ -346,6 +422,7 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
       whatsout,
       // An archive is made in a directory of its own, removed once packed: a cache there serves no later run.
       nocache: whatsout.is_archive() || cache == Some(false),
+      site,
     }
   });
 
@@ -436,6 +513,7 @@ impl Prepared {
       documentid:              self.documentid.clone(),
       confinement:             None,
       post_follows:            self.post.is_some(),
+      site:                    self.post.as_ref().is_some_and(|post| post.site.is_some()),
     }
   }
 }
@@ -474,6 +552,7 @@ impl PostPlan {
       icon:                      self.icon.as_deref(),
       whatsout:                  self.whatsout,
       nocache:                   self.nocache,
+      site:                      self.site.as_ref(),
     }
   }
 }
@@ -513,6 +592,7 @@ impl From<&PostOptions<'_>> for PostPlan {
       icon:                      owned(options.icon),
       whatsout:                  options.whatsout,
       nocache:                   options.nocache,
+      site:                      options.site.cloned(),
     }
   }
 }
@@ -886,6 +966,65 @@ mod tests {
             ..html()
           })
         },
+      ),
+      (
+        "L144-146, L395 a site's database posts whatever the destination, and is scanned into",
+        UserOptions {
+          source: text("in/doc.a.tex"),
+          dbfile: text("./x/../site/s.db"),
+          ..to("a.xml")
+        },
+        posted("xml", PostPlan {
+          destination: text("a.xml"),
+          site: Some(SitePlan {
+            dbfile:  "site/s.db".to_string(),
+            source:  "doc.a".to_string(),
+            prescan: false,
+            scan:    true,
+          }),
+          ..bare()
+        }),
+      ),
+      (
+        "L144-145 the document is only scanned",
+        UserOptions {
+          dbfile: text("s.db"),
+          prescan: true,
+          scan: Some(true),
+          ..to("a.xml")
+        },
+        posted("xml", PostPlan {
+          destination: text("a.xml"),
+          site: Some(SitePlan {
+            dbfile:  "s.db".to_string(),
+            source:  String::new(),
+            prescan: true,
+            scan:    true,
+          }),
+          ..bare()
+        }),
+      ),
+      (
+        "L144 --noscan renders from the database, and to standard output",
+        UserOptions {
+          dbfile: text("s.db"),
+          scan: Some(false),
+          ..html5()
+        },
+        posted("html5", PostPlan {
+          site: Some(SitePlan {
+            dbfile:  "s.db".to_string(),
+            source:  String::new(),
+            prescan: false,
+            scan:    false,
+          }),
+          ..html()
+        }),
+      ),
+      (
+        "L144 --scan alone is the default",
+        UserOptions { scan: Some(true), ..html5() },
+        posted("html5", html()),
       ),
       (
         "L399-404 a preamble makes a fragment",
@@ -1355,6 +1494,49 @@ mod tests {
         },
         "Value for --splitnaming, , doesn't match id, idrelative, label, labelrelative",
       ),
+      // A site's options (L516-524), a destination's extension that posts nothing notwithstanding.
+      (
+        UserOptions {
+          prescan: true,
+          scan: Some(false),
+          ..to("x.xml")
+        },
+        "Makes no sense to --prescan with scanning disabled (--noscan)",
+      ),
+      (
+        UserOptions { prescan: true, ..given() },
+        "Cannot prescan documents (--prescan) without specifying --dbfile",
+      ),
+      (
+        UserOptions {
+          scan: Some(false),
+          ..to("x.html")
+        },
+        "Cannot cross-reference (--crossref) without --scan or --dbfile ",
+      ),
+      (
+        UserOptions {
+          dbfile: text(""),
+          ..to("x.html")
+        },
+        "Option dbfile requires an argument",
+      ),
+      (
+        UserOptions {
+          prescan: true,
+          dbfile: text("s.db"),
+          ..given()
+        },
+        "Must supply --destination when using --prescan",
+      ),
+      (
+        UserOptions {
+          dbfile: text("s.db"),
+          post: Some(false),
+          ..to("x.html")
+        },
+        "Cannot use --dbfile without post-processing (--nopost)",
+      ),
     ];
     for (given, message) in rows {
       assert_eq!(prepare(given), Err(message.to_string()));
@@ -1394,6 +1576,12 @@ mod tests {
       graphicimages:             false,
       timestamp:                 text("t"),
       icon:                      text("i"),
+      site:                      Some(SitePlan {
+        dbfile:  "é \"s\".db".to_string(),
+        source:  "a".to_string(),
+        prescan: true,
+        scan:    false,
+      }),
       whatsout:                  Whatsout::Fragment,
       nocache:                   true,
     };

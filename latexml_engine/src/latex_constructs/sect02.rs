@@ -612,6 +612,10 @@ pub(crate) fn load() -> Result<()> {
     if let Some(ops) = lookup_tokens("@after@enddocument@hooks") {
       toks.extend(ops.unlist());
     }
+    // Another document of the site may print what this one does not (OXIDIZED_DESIGN_DIVERGENCES #738).
+    if lookup_bool("SITE_DOCUMENT") {
+      toks.push(T_CS!("\\lx@deferred@print@pending"));
+    }
     unread(Tokens::new(toks));
     Ok(Vec::new())
   });

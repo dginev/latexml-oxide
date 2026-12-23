@@ -141,7 +141,7 @@ latexml_oxide/bin/cortex_worker/exit_report.rs:*:*  # own behalf: the worker's e
 latexml_oxide/bin/genschema_oxide.rs:*:*  # the schema documentation generator, never a conversion
 latexml_oxide/bin/latexml_oxide.rs:1:&& Path::new(lp).is_file()  # own behalf: the operator's --log file (kept or replaced)
 latexml_oxide/bin/latexml_oxide.rs:1:.filter(|lp| !(is_archive_out && Path::new(lp).is_file()));  # own behalf: the operator's --log file (kept or replaced)
-latexml_oxide/bin/latexml_oxide.rs:1:if !is_archive_mode && !is_directory_mode && Path::new(&source).is_file() {  # own behalf: the operator's input file, as named on the command line
+latexml_oxide/bin/latexml_oxide.rs:1:if !is_archive_mode && !is_directory_mode && !from_stdin && Path::new(&source).is_file() {  # own behalf: the operator's input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:1:if Path::new(&source).is_file() && latexml::main_tex::is_pdf_magic(Path::new(&source)) {  # own behalf: the operator's input file, as named on the command line (its first five bytes)
 latexml_oxide/bin/latexml_oxide.rs:1:if let Ok(mut fh) = std::fs::OpenOptions::new()  # own behalf: the operator's LATEXML_TELEMETRY_OUT file, appended to
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").map(|s| s.trim().to_string())  # own behalf: the host name for telemetry

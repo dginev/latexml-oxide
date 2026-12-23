@@ -14,6 +14,7 @@ turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/lat
 | File | Where | What it holds |
 |---|---|---|
 | `LaTeXML-oxide.cache` (and, while a run has it open, `-wal`/`-shm`) | the destination directory | The names given to the document's images (Perl latexmlpost's `LaTeXML.cache`, as SQLite), so a reconversion reuses them and documents converted into one folder never share a name. Not written under `--nocache`, for a `.zip` or EPUB destination, nor by `cortex_worker` or the editor server; deleting it only means names are given afresh, past the files already in the folder. |
+| the `--dbfile` (and, while a run has it open, `-wal`/`-shm`) | where you name it | What each document of a site stored for the others (SQLite). Deleted, every document must be scanned again. |
 | `graphics/<aa>/<hash>.<ext>`, its `.dims` sidecar, `.prune.lock`, `.usage` | `$XDG_CACHE_HOME/latexml-oxide/` (`LATEXML_GRAPHICS_CACHE_DIR` moves it) | Converted images keyed by their content, reused by later conversions; each destination gets its own copy. Capped at `LATEXML_GRAPHICS_CACHE_MAX_MB` (2048 MiB): `.usage` tallies the bytes, and a prune past the cap leaves 90 % of it; `LATEXML_GRAPHICS_CACHE_OFF=1` turns it off. |
 | `<version>-<executable>-<tree>/` with `.lock`, `.last_used`, `.inuse`, `.partial`, `.attempts.*`, `.failed.*` files; `.binaries/` (with `.last_prune`, `.prune.lock`) | `$LATEXML_FORMAT_CACHE`, else the first of `$XDG_CACHE_HOME/latexml-oxide/formats/`, `~/.cache/latexml-oxide/formats/` the user can create and write, else `$TMPDIR/latexml-oxide-formats-<uid>/` | Format dumps built for a TeX tree. One set per binary build (named by the executable's content, so a copy of the binary shares it; `.binaries/` remembers each file's digest) and tree. Pruned once a day: another build's or tree's set unused for 30 days goes, except the three last used; a directory not named as a set or holding other files is never removed (one that gains another file while it is being pruned stays, renamed `.trash-…`). |
 | `latexml-oxide-dumps-<hash>-<uid>/<kind>.<year>.dump.txt` | `$TMPDIR` | The binary's embedded dumps, unpacked once (only where the TeX tree cannot supply the format) so concurrent processes share them. Not pruned. |
@@ -24,6 +25,7 @@ turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/lat
 | File | Where | When |
 |---|---|---|
 | `.tmpXXXXXX/` | `$TMPDIR` | The source is a `.zip` or `.tar(.gz)` archive: it is unpacked here. |
+| `latexml-stdin-XXXXXX/` | `$TMPDIR` | The source is `-`: standard input is kept here. |
 | `.latexml-spill-<pid>-<seq>/segment-*.xml` | the source directory, else `$TMPDIR` when that is not writable | A very large document is converted in streaming mode. |
 | `.latexml-writable-<pid>` | the source directory | Checks that the directory is writable; removed at once. |
 | `latexml-post-handoff-<pid>.xml` | beside the destination, else `$TMPDIR` | The core result, handed to post-processing. |
@@ -32,7 +34,7 @@ turn off a cache are described in [ENVIRONMENT.md](https://github.com/dginev/lat
 | `.<stem>.<pid>-<seq>.mutool_svg/`, `.mutool.png`, `.pdftocairo.png`, Ghostscript temporaries (`.gs`), `.<stem>.<n>.fonts.eps` | the destination directory | Converting a PDF, PostScript or EPS image. ImageMagick and Ghostscript also keep their own temporaries in `$TMPDIR`. |
 | `.tmpXXXXXX/` (`mimetype`, `META-INF/`, `OPS/`, …) | `$TMPDIR` | Assembling a `.zip` or EPUB destination. |
 
-The log, `<name>.latexml.log` (`latexml.log` for literal input), is written to the current directory unless `--log`
+The log, `<name>.latexml.log` (`latexml.log` for literal and standard input), is written to the current directory unless `--log`
 names another file; each run replaces it.
 
 ## Written by the document itself
