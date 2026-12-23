@@ -6,12 +6,14 @@
 % engines: rust MAIN1348 = 0 errors, marks ".0pt0" and ".22636pt14"; perl (--includestyles) 2 errors (hardwrap),
 %          both marks dropped
 % expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); marks 1 and 2
-% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN); one marked note each (TUFTE2)
 % requires: tufte-handout.cls
 % row:     errors 0
 % row:     warnings 1
-% row:     has `<note mark="1" role="footnotetext" xml:id="footnotex1">First note.</note>`
-% row:     has `<note mark="2" role="footnotetext" xml:id="footnotex2">Second note.</note>`
+% row:     has `Plain<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `First note.</note> and`
+% row:     has `offset<note mark="2" role="footnote" xml:id="footnote2">`
+% row:     has `Second note.</note> text.`
 % row:     lacks `pt0`
 % row:     lacks `.22636pt`
 \documentclass{tufte-handout}

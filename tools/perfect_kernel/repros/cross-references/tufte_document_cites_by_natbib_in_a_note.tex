@@ -1,0 +1,30 @@
+% The recipe tufte papers copy for a citation in the text and its entry in the margin: natbib's `\cite` under a name of
+% its own (natbib.sty:694-701 `\NAT@cites`), called by the class's `\@tufte@infootnote@cite`, redefined. `\NAT@cites` was
+% undefined: its `\begingroup` stayed open, and with it the note's group.
+% witness: 1203.4558 (16 Errors), 1901.11040, 2006.06514
+% oracle:  pdflatex 0 `!`: "Aa1 Bb2 Cc Dd", margin "1 See [Able, 2001, p. 3] end.", "2 Able [2001] so.", "Mn Able [2001]."
+% engines: rust MAIN1501 = Error undefined \NAT@cites, groups left open
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 3
+% row:     count 2 `role="footnote"`
+% row:     count 2 `role="margin"`
+% row:     lacks `role="footnotetext"`
+% row:     count 3 `<cite class="ltx_citemacro_cite`
+% row:     has `, p. 3`
+% row:     has `Last.`
+\documentclass{tufte-handout}
+\setcitestyle{authoryear,square}
+\makeatletter
+\DeclareRobustCommand\natcite{\begingroup\let\NAT@ctype\z@\NAT@partrue\NAT@swatrue
+  \@ifstar{\NAT@fulltrue\NAT@cites}{\NAT@fullfalse\NAT@cites}}
+\renewcommand{\@tufte@infootnote@cite}[1]{\natcite{#1}\@tufte@add@citation{#1}}
+\makeatother
+\begin{document}
+Aa\sidenote{See \natcite[p.~3]{k} end.} Bb\footnote{\cite{k} so.} Cc\marginnote{Mn \cite{k}.} Dd\marginnote{Last.}
+\bibliographystyle{plainnat}
+\begin{thebibliography}{1}
+\bibitem[Able(2001)]{k} A. Able. First paper.
+\end{thebibliography}
+\end{document}

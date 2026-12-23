@@ -1294,6 +1294,8 @@ mod perfect_kernel_batchtitlefig;
 /// TITLESEC: a titlesec format applies only while titlesec holds the command; a later `\@startsection` definition or
 /// sectsty's load gives it back to LaTeX (OD #1143, KPE #1317).
 mod perfect_kernel_batchtitlesec;
+/// TUFTE2: a renamed tufte-common.def takes the binding by its `\ProvidesFile`.
+mod perfect_kernel_batchtufte2;
 /// TWOCOLPAGE: the line registers are the page — `\columnwidth`/`\hsize`/`\linewidth` as latex.ltx sets them at
 /// `\begin{document}` and `\twocolumn`/`\onecolumn`, a two-column class's declared page its `\textwidth` (OD #1329).
 mod perfect_kernel_batchtwocolpage;

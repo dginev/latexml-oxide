@@ -660,6 +660,11 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("applemac", "def", package::applemac_def::load_definitions),
   ("cp852", "def", package::cp852_def::load_definitions),
   ("csquotes", "def", package::csquotes_def::load_definitions),
+  (
+    "tufte-common",
+    "def",
+    package::tufte_common_def::load_definitions,
+  ),
   ("latin10", "def", package::latin10_def::load_definitions),
   ("t3enc", "def", package::t3enc_def::load_definitions),
   ("t5enc", "def", package::t5enc_def::load_definitions),

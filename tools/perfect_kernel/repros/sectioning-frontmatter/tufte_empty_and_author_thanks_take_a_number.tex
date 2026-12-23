@@ -1,0 +1,21 @@
+% In the title block each `\thanks` steps the counter, the author's too, and an EMPTY one as well: its mark stands in the
+% title. Ours drops the empty note, so a rule that counts the notes we keep starts one too low. `\plainauthor` is the
+% optional argument, `\thanklessauthor` the author without the note.
+% shape of: 2203.04155 (`\title{…\thanks{}}`, 45 numbers), 1801.06050 (`\author[choko]{…\thanks{…}}`), 2006.06514, 2003.08270
+% oracle:  pdflatex 0 `!`: "My Title1", "Ann Able2", "Aa3 By Ann Able/A. Able, My Title/My Title."
+% engines: rust MAIN1476 = 0 errors, first note 1, "By /, /."
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `mark="3" role="footnote"`
+% row:     has `By Ann Able/A. Able, My Title/My Title.`
+% row:     has `Anote.`
+\documentclass{tufte-handout}
+\title{My Title\thanks{}}
+\author[A. Able]{Ann Able\thanks{Anote.}}
+\date{May 2020}
+\begin{document}
+\maketitle
+Aa\footnote{First note.} By \thanklessauthor/\plainauthor, \thanklesstitle/\plaintitle.
+\end{document}

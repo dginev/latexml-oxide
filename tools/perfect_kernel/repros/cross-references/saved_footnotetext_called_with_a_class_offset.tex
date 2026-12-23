@@ -4,12 +4,14 @@
 % oracle:  pdflatex 0 `!`: "A1 B2", margin notes "1 First." and "2 Saved."
 % engines: rust MAIN1348 = 0 errors, the saved note marked "1cm"; perl not run
 % expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); marks 1 and 2
-% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN)
+% status:  RED (MAIN1348) -> GREEN (FOOTMARKDIMEN); one marked note each (TUFTE2)
 % requires: tufte-handout.cls
 % row:     errors 0
 % row:     warnings 1
-% row:     has `<note mark="1" role="footnotetext" xml:id="footnotex1">First.</note>`
-% row:     has `<note mark="2" role="footnotetext" xml:id="footnotex2">Saved.</note>`
+% row:     has `A<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `First.</note> B`
+% row:     has `B<note mark="2" role="footnote" xml:id="footnote2">`
+% row:     has `Saved.</note>`
 % row:     lacks `1cm`
 \documentclass{tufte-handout}
 \makeatletter

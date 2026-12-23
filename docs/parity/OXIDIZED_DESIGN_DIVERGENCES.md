@@ -23337,6 +23337,7 @@ comment, each body ending with its `(OD #N)`.
 | algpseudocodex.sty | `algpseudocodex_sty.rs` | algpseudocodex.sty package binding | #214 |
 | algorithm2e.sty | `algorithm2e_sty.rs` | algorithm2e's `{procedure}`/`{function}` are bound like `{algorithm}` (Perl: raw, the caption lost) | #279 |
 | quotchap.sty | `quotchap_sty.rs` | quotchap's quotations are epigraphs where they are written (Perl: lost) | #287 |
+| tufte-common.def (tufte-book, tufte-handout, copies) | `tufte_common_def.rs`, `margin_floats.rs` | the file is read raw, a paper's copy too; its sidenotes, marginnotes, caption offsets, margin floats and title fields join the kernel's | — |
 | versonotes.sty | `versonotes_sty.rs` | versonotes' notes are margin notes where they are written (Perl: lost) | #290 |
 | nlctuserguide.sty | `nlctuserguide_sty.rs` | nlctuserguide defines its glossary entries in the run (Perl: none defined) | #292 |
 | forest.sty, chemnum.sty | `forest_sty.rs`, `chemnum_sty.rs` | forest trees are nested inline lists with bounded key processing; chemnum's first use of a compound carries its id (Perl: no forest or chemnum binding) | #302 |
@@ -25842,8 +25843,8 @@ line as a fraction of the running-text column at the float) and `panelfill` (`an
 exact. A float of text, tabulars or rules alone carries neither (a float of two text minipages loses the
 `panelline`/`panelfill` #887 gave it; no sheet read them). Margin floats are not of the model (rule 27): acmart's
 `{marginfigure}`/`{margintable}` mark their whatsit (`declare_margin_float`), and such a float and its sub-floats state
-nothing and are not counted. tufte-latex, sidenotes, marginnote, marginfix and mparhack create no float element of their
-own (a captioned box inside `\marginpar`, tufte-common.def:1110-1123, sidenotes.sty:110-120). A wrap float of `{0pt}` (a
+nothing and are not counted, and so do tufte's (`package/margin_floats.rs`). sidenotes, marginnote, marginfix and mparhack
+create no float element of their own (a captioned box inside `\marginpar`, sidenotes.sty:110-120). A wrap float of `{0pt}` (a
 `float` placement and no `%` width) is excluded alike, its sub-floats with it.
 
 The outermost sized float's line is exact only through **a wholly relative chain**, on any page, declared or not:
@@ -28941,6 +28942,12 @@ with `\number` (`footnote_number_digits`; tex.web §429 coerces a dimen or glue 
 `\c@footnote #1\relax` does), not with `\the`, whose unit was left as text. A token register is no number: TeX puts
 it back with "Missing number, treated as zero" (tex.web §415), and so does `tex_footnote_number`, a Warning per note,
 the note marked 0.
+
+`\@footnotemark` and `\@footnotetext` in a row are LaTeX's own `\footnote` (latex.ltx:17649-17657), which note commands of
+classes and documents copy: together they are one note with its mark (`role="footnote"`), where Perl prints a superscript
+and beside it a `footnotetext` that prints the mark again (TUFTE2). `\@footnotemark` peeks for its partner; a mark or a
+text alone is as above. Guard rows `cross-references/{footnotemark_worker_and_text_are_one_note,
+footnotemark_and_text_pair_in_every_place}`.
 
 Witnesses 2004.05631 (ar5iv issue 333: 42 sidenotes marked ".0pt0", ".22636pt14" and so on, now 1, 2, 3 per chapter
 as each in-text mark), 2007.14442, 2309.03201, 2512.12049 (every tufte sidenote). Guard rows in

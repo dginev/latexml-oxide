@@ -1,0 +1,27 @@
+% In 19 of 23 uses (6 papers) the first argument is EMPTY, `\caption[][6pt]{…}`: the list then takes the full caption
+% (`\ifthenelse{\isempty{#1}}{…#3}`, tufte-common.def:1207-1213), not an empty entry. The offset is any dimension,
+% `-1\baselineskip` and `.25in` too; a `\label` may stand first (the class stores it, :1215) and the starred floats and
+% tables take the same arguments. One optional argument alone is the short title.
+% shape of: 1507.00966 (`[][-28pt]`), 1208.3870 (`table*`), 2101.00863 and 2512.07035 (`\baselineskip`), 1810.08725 (both arguments), 2608.03496
+% oracle:  pdflatex 0 `!`: list "1 Only offset. / 2 Sh / 3 Just short"; "Figure 1: Only offset.", "Table 1: Tab offset.", "See 1, 2, 1."
+% engines: rust MAIN1476 = 0 errors, captions "[", list "[", then "6pt]Only offset."
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<toccaption><tag close=" ">1</tag>Only offset.</toccaption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Only offset.</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Sh</toccaption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Both.</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Tab offset.</caption>`
+% row:     has `<caption><tag close=": ">Figure 3</tag>Plain long.</caption>`
+% row:     lacks `6pt`
+\documentclass{tufte-book}
+\begin{document}
+\listoffigures
+\begin{figure}\label{a}xx\caption[][6pt]{Only offset.}\end{figure}
+\begin{figure*}[h]yy\caption[Sh][-1\baselineskip]{Both.}\label{b}\end{figure*}
+\begin{table}\caption[][.25in]{Tab offset.}\label{c}zz\end{table}
+\begin{figure}ww\caption[Just short]{Plain long.}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

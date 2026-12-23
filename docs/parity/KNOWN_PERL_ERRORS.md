@@ -25543,7 +25543,8 @@ Plain\sidenote{First note.} and offset\sidenote[][.5cm]{Second note.} text.
 ```
 The kernel face, `\footnotetext[\myoff]` with `\newlength{\myoff}\setlength{\myoff}{.5cm}`, gives Perl 0 errors and a
 Warning "Missing number (Dimension), treated as zero" per `[…]`, every mark dropped, where pdflatex marks it 932339 (the sp value). Surpassed: OXIDIZED_DESIGN_DIVERGENCES
-#1311. Witness 2004.05631 (ar5iv issue 333).
+#1311. Witness 2004.05631 (ar5iv issue 333). The note's own `\@footnotemark` before it (as in `\footnote`,
+latex.ltx:17651) is a superscript beside the note, which prints its mark again: ours is one note.
 
 ## 1468. Perl looks up `\input{ {f}}` as the name ` {f}`, where LaTeX opens `f.tex`
 

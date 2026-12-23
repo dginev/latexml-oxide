@@ -1,0 +1,18 @@
+% A `\@footnotetext` let to `\@gobble` before `\@footnotemark\@footnotetext{…}` (showexpl.sty:110's way to drop the notes of
+% a second typesetting) drops the text in TeX and leaves the mark: the pair is one note only while it is the kernel's.
+% oracle:  pdflatex 0 `!`: "Text1 on.", "Then2 end.", foot "2 Kept."
+% engines: rust MAIN1502: as TeX; TUFTE2r1: "Dropped." is a note
+% status:  RED (TUFTE2r1) -> GREEN (TUFTE2r2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text<sup>1</sup> on.`
+% row:     lacks `Dropped.`
+% row:     has `Then<note mark="2" role="footnote"`
+\documentclass{article}
+\begin{document}
+{\makeatletter\let\@footnotetext\@gobble
+\newcommand\sn[1]{\stepcounter\@mpfn\protected@xdef\@thefnmark{\thempfn}\@footnotemark\@footnotetext{#1}}\makeatother
+Text\sn{Dropped.} on.}
+
+Then\footnote{Kept.} end.
+\end{document}

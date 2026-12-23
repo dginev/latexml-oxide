@@ -1,0 +1,23 @@
+% CONTROL for `\cite`, RED only for the doubled marks. Under `nobib` (24 of the 89 tufte papers name it)
+% every `\let\cite…` of the class stands under `\boolean{@tufte@loadnatbib}` (tufte-common.def:957, :1050, :1073,
+% :1088, :1094): `\cite` is LaTeX's or biblatex's, in a note, after a note, with its own `[p. 2]`. The overlay the plan
+% calls proven (`scratch_RCTUFTE/proto/pre.tex`) does it always: here 1 Error (`\bibentry` undefined), "see p. 2]k", and
+% every later `\cite` a note of its own.
+% shape of: 2208.10932, 2311.03913 (`\footnote{… \cite[Definition 1.49 (c)]{…}}`), 2104.07936, 2204.02778, 2512.07035
+% oracle:  pdflatex 0 `!`: "Aa1 Bb [1, p. 3]. Cc Dd [1].", margin "1 First, see [1, p. 2]." and "Mn [1]."
+% engines: rust MAIN1476 = 0 errors, citations right; the note is a bare `<sup>1</sup>` and a `footnotetext`
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     count 4 `<cite class="ltx_citemacro_cite">`
+% row:     has `, p. 2]</cite>`
+% row:     has `, p. 3]</cite>`
+% row:     lacks `\bibentry`
+% row:     lacks `<sup>`
+% row:     count 1 `role="footnote"`
+% row:     count 1 `role="margin"`
+\documentclass[nobib]{tufte-handout}
+\begin{document}
+Aa\sidenote{First, see \cite[p.~2]{k}.} Bb \cite[p.~3]{k}. Cc\marginnote{Mn \cite{k}.} Dd \cite{k}.
+\begin{thebibliography}{9}\bibitem{k} Kk.\end{thebibliography}
+\end{document}

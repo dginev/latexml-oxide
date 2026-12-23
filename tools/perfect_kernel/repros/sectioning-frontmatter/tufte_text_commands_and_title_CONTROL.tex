@@ -1,0 +1,25 @@
+% CONTROL. tufte's title page fields, `\newthought`, `\allcaps`, `\smallcaps` and `fullwidth` (tufte-common.def:620,
+% :779, :1375, :1541) as they convert today from the raw class.
+% witness: sample-book.tex, 1905.05241
+% oracle:  pdflatex 0 `!`: author, title and publisher in capitals on the title page; "In his later" in small capitals,
+%          "CAPS HERE", "small caps", "Wide text."
+% engines: rust MAIN1473 = as TeX, the title and author as frontmatter
+% expect:  as today
+% status:  GREEN (MAIN1501: the class's raw code) -> GREEN (TUFTE2)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<title class="ltx_align_left">My Title</title>`
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `PUB HOUSE`
+% row:     has `<text font="smallcaps">In his later</text> books CAPS HERE and <text font="smallcaps">small caps</text>.`
+% row:     has `Wide text.`
+\documentclass{tufte-book}
+\title{My Title}
+\author{Ann Able}
+\publisher{Pub House}
+\begin{document}
+\maketitle
+\newthought{In his later} books \allcaps{caps here} and \smallcaps{Small Caps}.
+\begin{fullwidth}Wide text.\end{fullwidth}
+\end{document}

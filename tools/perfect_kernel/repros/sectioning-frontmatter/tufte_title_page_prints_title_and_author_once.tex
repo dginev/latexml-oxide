@@ -1,0 +1,26 @@
+% tufte-book's own title page (`\maketitlepage`, tufte-common.def:1541-1555) prints title and author, which ours holds as
+% frontmatter: while it runs `\thanklesstitle` and `\thanklessauthor` are empty, whatever they hold (a size, an accent, a
+% `\thanks`); its publisher stays, and the copyright page after it names the author.
+% witness: 1203.4558 1511.03457 1611.00685 (title), 2403.00457 (author), 2004.05631 (both, its own copy of the page)
+% oracle:  pdflatex 0 `!`: "PAUL FRANÇOIS AND VICTORIA MO", "WAVES THINGS", "PUB CO", each once; "Copyright Paul François …"
+% engines: rust MAIN1502: once; TUFTE2r1: a second time in the body, in capitals
+% status:  RED (TUFTE2r1) -> GREEN (TUFTE2r2)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Waves`
+% row:     lacks `WAVES`
+% row:     lacks `VICTORIA`
+% row:     count 1 `PUB CO`
+% row:     has `Copyright Paul François and Victoria Mo.`
+% row:     has `goes on.`
+\documentclass{tufte-book}
+\title{Waves \Huge Things}
+\author{Paul Fran\c cois and Victoria Mo}
+\publisher{Pub Co}
+\begin{document}
+\maketitle
+Copyright \thanklessauthor.
+
+Text\sidenote{One.} goes on.
+\end{document}

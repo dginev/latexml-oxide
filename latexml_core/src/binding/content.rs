@@ -1471,8 +1471,7 @@ fn input_definitions_impl(
       if let Some(fallback) = route {
         // Load the fallback binding once: a binding the document already loaded under its own name is not run again
         // (Perl `loadLTXML`, Package.pm:2328-2330).
-        let ext_suffix = if as_type == "sty" { ".sty" } else { ".cls" };
-        let fallback_name = fallback.trim_end_matches(ext_suffix).to_string();
+        let fallback_name = fallback.trim_end_matches(&s!(".{as_type}")).to_string();
         // The request the fallback answers, for a binding that reads its version from its name: Perl's `\@currname`
         // holds the request while the fallback loads (Package.pm:2618 defines it from `$name`), ours the fallback's
         // name. neurips_sty.rs reads the year of `Styles/neurips_2026` here (2609.20831).
@@ -1506,7 +1505,7 @@ fn input_definitions_impl(
         // never saw `epsfig` → `\compat@loadpackages` after-hook never fired
         // → `\psfig` undefined. Witness: astro-ph0002213.
         let fb_result = input_definitions(&fallback_name, InputDefinitionOptions {
-          extension: Some(Cow::Borrowed(if as_type == "sty" { "sty" } else { "cls" })),
+          extension: Some(Cow::Owned(as_type.to_string())),
           options: original_options,
           after: original_after,
           handleoptions: options.handleoptions,
@@ -3239,7 +3238,8 @@ fn format_module_path(request: &str, file: &str, path: String, module: &FormatMo
 /// A file that loads the file it declares, with a load of its own kind ([`loads_itself`]), is its extension, read raw
 /// as itself (#731 rule 12): aalongtable.sty (1406.2868, 1412.3469); imsart-altered.cls stays a copy (2405.11676).
 pub(super) fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
-  if !matches!(ext, "sty" | "cls") {
+  // (a `.def` too, by its `\ProvidesFile{<name>.def}`: tufte-common-tai.def, issue 1027, 2004.05631)
+  if !matches!(ext, "sty" | "cls" | "def") {
     return None;
   }
   // (the search paths only, no kpsewhich: a file the paper ships is in its source directory or a `{filecontents}` one)

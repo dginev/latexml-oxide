@@ -1,0 +1,19 @@
+% tufte's `\title` and `\author` also define `\thanklesstitle`, `\thanklessauthor` and `\plainauthor`
+% (tufte-common.def:577-606), which a copyright page prints. Our replay of the class's setter is refused: its body says
+% `\ifthenelse{\isempty{#1}}`, and xifthen defines `\isempty` only inside `\ifthenelse` (xifthen.sty:184 `\TE@hook`).
+% witness: sample-book.tex; 1511.03457, 1603.04929, 1709.06005, 2309.03201, 2512.12049 print it in the text
+% oracle:  pdflatex 0 `!`: "Copyright Ann Able, My Title, Ann Able."
+% engines: rust MAIN1473 = 0 errors, "Copyright , , ."; perl raw = 2 errors, "Copyright , , ."
+% expect:  the three texts
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Copyright Ann Able, <emph font="italic">My Title</emph>, Ann Able.`
+% row:     count 1 `<personname>Ann Able</personname>`
+\documentclass{tufte-book}
+\title{My Title}
+\author{Ann Able}
+\begin{document}
+Copyright \thanklessauthor, \emph{\thanklesstitle}, \plainauthor.
+\end{document}

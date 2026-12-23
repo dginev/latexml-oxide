@@ -6,15 +6,18 @@
 % engines: rust MAIN1348 = 0 errors, marks ".0pt0"; FOOTMARKDIMEN r0 "One." moved to the `\footnotemark[1]`,
 %          "Given three." to Xx's mark; perl not run
 % expect:  0 errors; 1 warning (tufte's bibentry `\nobibliography*`, pdflatex's too); each text at its sidenote
-% status:  RED (FOOTMARKDIMEN r0) -> GREEN (FOOTMARKDIMEN r1)
+% status:  RED (FOOTMARKDIMEN r0) -> GREEN (FOOTMARKDIMEN r1); one marked note each (TUFTE2)
 % requires: tufte-handout.cls
 % row:     errors 0
 % row:     warnings 1
-% row:     has `<note mark="1" role="footnotetext" xml:id="footnotex1">One.</note>`
-% row:     has `<note mark="2" role="footnotetext" xml:id="footnotex2">Two.</note>`
-% row:     has `Cc again<note mark="1" role="footnotemark" xml:id="footnotex3"><tags> <tag>1</tag> <tag role="autoref">footnote 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags></note> and Dd.`
+% row:     has `Aa<note mark="1" role="footnote" xml:id="footnote1">`
+% row:     has `One.</note> Bb`
+% row:     has `Bb<note mark="2" role="footnote" xml:id="footnote2">`
+% row:     has `Two.</note> Cc`
+% row:     has `Cc again<note mark="1" role="footnotemark" xml:id="footnotex1"><tags> <tag>1</tag> <tag role="autoref">footnote 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags></note> and Dd.`
 % row:     has `Xx<note mark="3" role="footnotemark" xml:id="footnote3"><tags> <tag>3</tag> <tag role="autoref">footnote 3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">footnote 3</tag> </tags></note>`
-% row:     has `<note mark="3" role="footnotetext" xml:id="footnotex4">Given three.</note>`
+% row:     has `Ee<note mark="3" role="footnote" xml:id="footnotex2">`
+% row:     has `Given three.</note>`
 \documentclass{tufte-handout}
 \begin{document}
 Aa\sidenote{One.} Bb\sidenote{Two.} Cc again\footnotemark[1] and Dd.

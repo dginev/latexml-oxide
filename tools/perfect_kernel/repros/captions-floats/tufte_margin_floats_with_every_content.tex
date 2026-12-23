@@ -1,0 +1,41 @@
+% tufte's margin floats: two captions in one, none, in a quotation, an offset with a sign and a register, and the main
+% floats' `\caption` with spaces before its arguments and inside a minipage; the counts and lists as TeX's.
+% shape of: 2001.01879 (`[-2\baselineskip]`), 1709.06005 (86 `marginfigure`s), 2502.05244 (no caption), 2305.05576
+% oracle:  pdflatex 0 `!`: Figures 1 to 5 "Cap.", "Two.", "Three.", "In mp.", "Spaces.", Tables 1 "MT.", 2 "Plain.";
+%          list of figures "Cap.", "S2", "Three.", "In mp.", "Q"
+% engines: rust MAIN1501 = 0 errors, margin floats inside margin notes, "Q" lost to "[2pt]" printed
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-book.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 3 `ltx_marginfigure`
+% row:     count 1 `ltx_margintable`
+% row:     lacks `role="margin"`
+% row:     has `<tag close=": ">Figure 1</tag>Cap.</caption>`
+% row:     has `<tag close=": ">Figure 3</tag>Three.</caption>`
+% row:     has `<tag close=": ">Table 1</tag>MT.</caption>`
+% row:     has `<tag close=": ">Figure 4</tag>In mp.</caption>`
+% row:     has `<tag close=" ">4</tag>In mp.</toccaption>`
+% row:     has `<tag close=" ">5</tag>Q</toccaption>`
+% row:     has `<tag close=": ">Figure 5</tag>Spaces.</caption>`
+% row:     has `<text fontsize="80%">No caption here.</text>`
+% row:     lacks `2pt`
+\documentclass{tufte-book}
+\usepackage{graphicx}
+\begin{document}
+\chapter{One}
+Para one \begin{marginfigure}\includegraphics[width=\textwidth]{example-image-a}\caption{Cap.}\label{m}\end{marginfigure} goes on. See \ref{m}, \ref{c1}, \ref{t}.
+
+\begin{marginfigure}[-2\baselineskip]
+\centering
+\includegraphics[width=\columnwidth]{example-image-a}
+\caption[S2]{Two.}
+\includegraphics[width=\linewidth]{example-image-b}
+\caption{Three.}
+\end{marginfigure}
+\begin{quote}Qu \begin{margintable}\begin{tabular}{l}a\\b\end{tabular}\caption{MT.}\label{t}\end{margintable} ote.\end{quote}
+\begin{figure}\begin{minipage}{.5\textwidth}\includegraphics[width=\linewidth]{example-image-a}\caption[][1cm]{In mp.}\label{c1}\end{minipage}\end{figure}
+\begin{figure*}[t]\includegraphics{example-image-a}\caption [Q] [2pt] {Spaces.}\end{figure*}
+\begin{table}[h]\caption{Plain.}\begin{tabular}{l}a\end{tabular}\end{table}
+\begin{marginfigure}No caption here.\end{marginfigure}
+\end{document}

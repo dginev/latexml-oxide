@@ -1181,6 +1181,13 @@ LoadDefinitions!({
     cite_by_flags(pre, post, keys)
   });
   Let!("\\NAT@citexnum", "\\NAT@citetp");
+  // natbib.sty:690, :697-701: `\cite`'s own, behind the copy of `\cite` the tufte recipe for a cite with its entry in the
+  // margin keeps (`\natcite`, 1203.4558: undefined, its `\begingroup` stayed open and the margin notes after it were lost).
+  Let!("\\NAT@@citetp", "\\NAT@citetp");
+  DefMacro!(
+    "\\NAT@cites",
+    r"\@ifnextchar[{\NAT@citetp}{\ifNAT@numbers\else\NAT@swafalse\fi\NAT@citetp}"
+  );
 
   //======================================================================
   // 2.9 Selecting Citation Punctuation

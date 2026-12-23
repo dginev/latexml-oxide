@@ -1,0 +1,23 @@
+% Documents change how a citation is set in the margin by redefining the class's own workers with `\renewcommand`
+% (`\@tufte@normal@cite`, `\@tufte@infootnote@cite`, `\@tufte@add@citation`, `\@tufte@print@citations`): a binding keeps
+% the names and calls them, else the document's version is an undefined-command Error or does nothing. The new worker is
+% reached after the first note (`\let\cite\@tufte@normal@cite`, :1074). Two notes in a row are "3,4".
+% shape of: 1901.11040, 2006.06514 (`\renewcommand{\@tufte@normal@cite}[2][0pt]{…\sidenote[][#1]{…}}`), 1203.4558 (`\@tufte@infootnote@cite`)
+% oracle:  pdflatex 0 `!`: "Aa1 Bb2 Cc3,4 Dd.", notes "One.", "Mine k.", "Two.", "Three."
+% engines: rust MAIN1476 = 0 errors, the four texts, each a bare `<sup>`, a `footnotetext` and an empty margin note
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Mine k.`
+% row:     count 4 `role="footnote"`
+% row:     has `mark="4" role="footnote"`
+% row:     lacks `role="margin"`
+\documentclass{tufte-handout}
+\makeatletter
+\renewcommand{\@tufte@normal@cite}[2][0pt]{\sidenote[][#1]{Mine #2.}}
+\makeatother
+\begin{document}
+Aa\sidenote{One.} Bb\cite[1cm]{k} Cc\sidenote{Two.}\sidenote{Three.} Dd.
+\begin{thebibliography}{9}\bibitem[Kk(2001)]{k} Kk.\end{thebibliography}
+\end{document}

@@ -1,0 +1,19 @@
+% In tufte's floats `\caption[<short>][<offset>]{<text>}` takes a second option, the caption's shift in the margin
+% (tufte-common.def:1207-1213, :1247). Our figure is the kernel's, whose `\caption` takes "[" as the caption and leaves
+% "6pt]Long caption." in the figure.
+% witness: sample-book.tex Figure 3; 1208.3870, 1507.00966, 1810.08725, 2101.00863, 2403.00457, 2512.07035, 2608.03496
+% oracle:  pdflatex 0 `!`: list "1 Short.", "Figure 1: Long caption."
+% engines: rust MAIN1473 = 0 errors, caption "[", paragraph "6pt]Long caption."; perl raw = 2 errors, the same text
+% expect:  the caption whole, the offset printed nowhere
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<caption><tag close=": ">Figure 1</tag>Long caption.</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Short.</toccaption>`
+% row:     lacks `6pt`
+\documentclass{tufte-handout}
+\begin{document}
+\listoffigures
+\begin{figure}x\caption[Short.][6pt]{Long caption.}\end{figure}
+\end{document}

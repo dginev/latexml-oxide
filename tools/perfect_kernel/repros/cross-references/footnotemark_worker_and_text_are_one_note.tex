@@ -1,0 +1,20 @@
+% latex.ltx's `\footnote` is `\stepcounter\@mpfn … \@footnotemark\@footnotetext{…}`, and note commands of classes and
+% documents copy that body (tufte-common.def:1060-1064, article class here). Ours prints a bare superscript and beside
+% it a `footnotetext` note that prints the same mark again ("22"), where `\footnote` gives one marked note.
+% witness: tufte's `\sidenote` (tufte_sidenote_is_one_marked_note): 2203.04155, 2007.14442
+% oracle:  pdflatex 0 `!`: "Aa1 Bb2 Cc.", foot "1 One.", "2 Two."
+% engines: rust MAIN1473 = 0 errors, `<sup>2</sup><note mark="2" role="footnotetext">`; perl = 0 errors, the same
+% expect:  `Bb<note mark="2" role="footnote">`, no superscript of its own
+% status:  RED (MAIN1501) -> GREEN (TUFTE2)
+% row:     errors 0
+% row:     has `Aa<note mark="1" role="footnote"`
+% row:     has `Bb<note mark="2" role="footnote"`
+% row:     lacks `<sup>`
+% row:     has `Two.</note> Cc.`
+\documentclass{article}
+\makeatletter
+\newcommand\sn[1]{\stepcounter\@mpfn\protected@xdef\@thefnmark{\thempfn}\@footnotemark\@footnotetext{#1}}
+\makeatother
+\begin{document}
+Aa\footnote{One.} Bb\sn{Two.} Cc.
+\end{document}
