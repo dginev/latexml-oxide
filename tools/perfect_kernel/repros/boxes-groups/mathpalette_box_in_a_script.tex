@@ -1,0 +1,11 @@
+% \mathpalette passes \scriptstyle to a box: 7pt (CMMI7, CMSY7).
+% row: errors 0
+% row: lacks `fontsize="49%"`
+\documentclass{article}
+\makeatletter
+\def\boxed@@#1#2{\hbox{$\m@th#1#2$}}
+\def\inbox#1{\mathpalette\boxed@@{#1}}
+\makeatother
+\begin{document}
+$z_{\inbox{y}}$ and $\inbox{y}$
+\end{document}

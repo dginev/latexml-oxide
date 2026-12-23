@@ -1,0 +1,13 @@
+% mechanism: a part of \over, \choose, \binom is digested before it is one; `adjust_mathstyle` (tex_math.rs) then shrinks the formula in an
+%   \mbox, which TeX leaves alone, and leaves \text's words, which TeX sets at 7
+% witness: synthetic
+% oracle:  pdflatex, mutool: y 10, k 7; ab 7, k 7; y 10, k 7
+% row: errors 0
+% row: count 4 `fontsize="70%"`
+% row: has `<XMTok font="italic" role="UNKNOWN">y</XMTok>`
+% row: has `<text fontsize="70%">ab</text>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+${\mbox{$y$}\over k}$ ${\text{ab}\over k}$ $\binom{\mbox{$y$}}{k}$
+\end{document}

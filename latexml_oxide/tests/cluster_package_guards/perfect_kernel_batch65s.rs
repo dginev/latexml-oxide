@@ -56,20 +56,20 @@ fn amsmath_let_math_cr_splits_the_rows() {
     r#"<XMArray vattach="bottom" xml:id="S0.Ex1.m1.1.1.1.3">
                 <XMRow xml:id="S0.Ex1.m1.1.1.1.3.1">
                   <XMCell align="right" class="ltx_nopad_r" xml:id="S0.Ex1.m1.1.1.1.3.1.1">
-                    <XMTok font="italic" fontsize="49%" role="UNKNOWN">i</XMTok>
+                    <XMTok font="italic" fontsize="70%" role="UNKNOWN">i</XMTok>
                   </XMCell>
                   <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.m1.1.1.1.3.1.2">
-                    <XMTok fontsize="49%" meaning="less-than" role="RELOP">&lt;</XMTok>
-                    <XMTok font="italic" fontsize="49%" role="UNKNOWN">n</XMTok>
+                    <XMTok fontsize="70%" meaning="less-than" role="RELOP">&lt;</XMTok>
+                    <XMTok font="italic" fontsize="70%" role="UNKNOWN">n</XMTok>
                   </XMCell>
                 </XMRow>
                 <XMRow xml:id="S0.Ex1.m1.1.1.1.3.2">
                   <XMCell align="right" class="ltx_nopad_r" xml:id="S0.Ex1.m1.1.1.1.3.2.1">
-                    <XMTok font="italic" fontsize="49%" role="UNKNOWN">j</XMTok>
+                    <XMTok font="italic" fontsize="70%" role="UNKNOWN">j</XMTok>
                   </XMCell>
                   <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="S0.Ex1.m1.1.1.1.3.2.2">
-                    <XMTok fontsize="49%" meaning="less-than" role="RELOP">&lt;</XMTok>
-                    <XMTok font="italic" fontsize="49%" role="UNKNOWN">m</XMTok>
+                    <XMTok fontsize="70%" meaning="less-than" role="RELOP">&lt;</XMTok>
+                    <XMTok font="italic" fontsize="70%" role="UNKNOWN">m</XMTok>
                   </XMCell>
                 </XMRow>
               </XMArray>"#,

@@ -1,0 +1,15 @@
+% mechanism: `\over` and `\choose` restyle their top after its boxes are made: a `\text` in it shrinks each time it becomes
+%   part of one more (amstext.sty:28-39, a \mathchoice), an `\mbox` never does (tex_math.rs `adjust_mathstyle`)
+% witness: synthetic; `\over` with boxes: 2110.05296
+% oracle:  pdflatex, mutool: a 5, b 5, k 7; c 7, d 10
+% row: errors 0
+% row: has `<XMText><text fontsize="50%">a</text></XMText>`
+% row: has `<text fontsize="70%">c</text>`
+% row: has `>d</XMText>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+${{\text{a}\over b}\over k}$
+
+$\text{c}\choose\mbox{d}$
+\end{document}

@@ -1,0 +1,8 @@
+% With amsmath too, \mbox and \hbox in a script are set at the text size (CMR10).
+% row: errors 0
+% row: lacks `fontsize="70%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$x_{\mbox{max}}$ $x_{\hbox{max}}$
+\end{document}

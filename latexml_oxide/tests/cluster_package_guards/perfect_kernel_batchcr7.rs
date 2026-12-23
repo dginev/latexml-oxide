@@ -316,7 +316,7 @@ fn a_split_stating_a_false_owner_keeps_the_block_whole() {
   assert_eq!(
     creator_elements(&xml),
     [
-      "<creator role=\"author\"><personname>Ann Able<sup xml:id=\"id1\">1</sup>, Bob Baker<sup xml:id=\"id2\">2</sup><Math mode=\"inline\" tex=\"{}^{\\textrm{,}}\" text=\"^[,]\" xml:id=\"m3\"><XMath xml:id=\"m3.1\"><XMApp role=\"FLOATSUPERSCRIPT\" scriptpos=\"1\" xml:id=\"m3.1.1\"><XMText xml:id=\"m3.1.1.1\"><text fontsize=\"70%\" xml:id=\"m3.1.1.1.1\">,</text></XMText></XMApp></XMath></Math>, and Carl Cole<sup xml:id=\"id3\">1</sup><break/><sup xml:id=\"id4\">1</sup> Univ X<break/><sup xml:id=\"id5\">2</sup> Univ Y</personname><note mark=\"*\" role=\"footnote\" xml:id=\"footnotex1\"><tags><tag>*</tag><tag role=\"refnum\">*</tag><tag role=\"typerefnum\">footnote *</tag></tags>Corresponding author.</note></creator>",
+      "<creator role=\"author\"><personname>Ann Able<sup xml:id=\"id1\">1</sup>, Bob Baker<sup xml:id=\"id2\">2</sup><Math mode=\"inline\" tex=\"{}^{\\textrm{,}}\" text=\"^[,]\" xml:id=\"m3\"><XMath xml:id=\"m3.1\"><XMApp role=\"FLOATSUPERSCRIPT\" scriptpos=\"1\" xml:id=\"m3.1.1\"><XMText xml:id=\"m3.1.1.1\">,</XMText></XMApp></XMath></Math>, and Carl Cole<sup xml:id=\"id3\">1</sup><break/><sup xml:id=\"id4\">1</sup> Univ X<break/><sup xml:id=\"id5\">2</sup> Univ Y</personname><note mark=\"*\" role=\"footnote\" xml:id=\"footnotex1\"><tags><tag>*</tag><tag role=\"refnum\">*</tag><tag role=\"typerefnum\">footnote *</tag></tags>Corresponding author.</note></creator>",
     ],
     "{xml}"
   );

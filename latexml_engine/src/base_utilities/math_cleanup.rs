@@ -1,10 +1,7 @@
 //! Math cleanup: `cleanup_math`, Meta content floated out of math, `cleanup_xmtext`.
 
 use super::{
-  math_boxes::{
-    BoxTransform, box_transform, keeps_script_size, resize, scale_length, script_size,
-    state_box_size,
-  },
+  math_boxes::{BoxTransform, box_transform, scale_length, state_box_size},
   *,
 };
 
@@ -339,11 +336,8 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
 
   // A single "simple" element, with a single child
   let mut children;
-  // A scaled box's factor, once one is unwrapped; the size of the script a transformed box is in.
+  // A scaled box's factor, once one is unwrapped.
   let mut factor: Option<f64> = None;
-  let mut script: Option<Option<f64>> = None;
-  let mut own_font: Option<Option<String>> = None;
-  let mut keeps_size = false;
   loop {
     children = text_node.get_child_nodes();
     if (children.len() != 1)
@@ -358,23 +352,6 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
     }
     let child = children[0].clone();
     let transform = box_transform(document, &child);
-    let own_font = own_font.get_or_insert_with(|| {
-      keeps_size = keeps_script_size(&child);
-      text_node.get_attribute("_font")
-    });
-    if matches!(transform, BoxTransform::Turned | BoxTransform::Scaled(_)) && script.is_none() {
-      let size = script_size(
-        document,
-        &text_node,
-        own_font.as_deref(),
-        &child,
-        keeps_size,
-      );
-      if let Some(size) = &size {
-        resize(document, &mut text_node, size, size.script)?;
-      }
-      script = Some(size.map(|size| if keeps_size { size.style() } else { 1.0 }));
-    }
     // Perl unwraps a turned or mirrored box too, and prints the opposite relation (OXIDIZED_DESIGN_DIVERGENCES #1543).
     if matches!(transform, BoxTransform::Turned | BoxTransform::Drawing) {
       break;
@@ -416,9 +393,7 @@ fn cleanup_xmtext(document: &mut Document, mut text_node: Node) -> Result<()> {
     }
     document.unwrap_nodes(child)?;
   }
-  let script = script.flatten();
-  let factor = factor.unwrap_or(1.0) * script.unwrap_or(1.0);
-  if script.is_some() || factor != 1.0 {
+  if let Some(factor) = factor.filter(|factor| *factor != 1.0) {
     state_box_size(document, &mut text_node, factor)?;
   }
 

@@ -1,0 +1,11 @@
+% oracle:  pdflatex 0 `!`: `(1)`, k, a and 2 at 6.97pt
+% engines: rust main af93b249379 sets `(1)` at 10pt
+% expect:  `\eqref` in the top of an `\over` is sized as `\textrm` is
+% row:     errors 0
+% row:     count 6 `fontsize="70%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\label{q}z\end{equation}
+${\eqref{q}\over k}$ ${\textrm{a}\over 2}$
+\end{document}

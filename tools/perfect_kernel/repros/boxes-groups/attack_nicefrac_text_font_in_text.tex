@@ -1,0 +1,11 @@
+% mechanism: in text, nicefrac.sty sets both parts in \fontsize{\sf@size}{0} with the font of its option; the binding sets them as scripts
+%   of a formula, where the option's \texttt is now a box at the text size (golden math/niceunits changes: do not regenerate it so)
+% witness: synthetic (tests/math/niceunits.tex)
+% oracle:  pdflatex, mutool: a 7, b 7 (CMTT8 at 7)
+% row: errors 0
+% row: count 2 `fontsize="70%"`
+\documentclass{article}
+\usepackage{nicefrac}
+\begin{document}
+\nicefrac[\texttt]{a}{b}
+\end{document}

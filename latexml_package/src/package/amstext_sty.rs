@@ -1,9 +1,11 @@
+use latexml_engine::text_box_args::text_box_properties;
+
 use crate::prelude::*;
 LoadDefinitions!({
   RequirePackage!("amsgen");
 
   define_amstext_text()?;
-  // amstext.sty:31 (a `\textrm` in a script is set in its size: math_boxes.rs `keeps_script_size`)
+  // amstext.sty:31 (a `\textrm` in a script is set in its size: `follow_nfss_text_size`)
   Let!("\\nfss@text", "\\text");
 });
 
@@ -27,7 +29,9 @@ pub fn define_amstext_text() -> Result<()> {
 
 /// The `\lx@text` box `\text{#1}` sets its argument in (amstext_sty.rs, revtex4_support_sty.rs), reverting to `\text`.
 pub fn define_text_constructor() -> Result<()> {
-  DefConstructor!("\\lx@text HBoxPlain", "<ltx:text _noautoclose='1' _script_text='1'>#1</ltx:text>",
-    alias => "\\text", mode => "restricted_horizontal", enter_horizontal => true);
+  DefConstructor!("\\lx@text HBoxPlain", "<ltx:text _noautoclose='1'>#1</ltx:text>",
+    alias => "\\text", mode => "restricted_horizontal", enter_horizontal => true,
+    properties => { text_box_properties() },
+    before_digest => { follow_script_size(); });
   Ok(())
 }

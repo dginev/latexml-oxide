@@ -1,0 +1,11 @@
+% mechanism: as text_in_a_small_box_of_a_formula, in a script: \mbox{\text{max}} is 10pt, \mbox{\small\text{max}} 9pt, \parbox{…}{\text{max}} 10pt
+% witness: synthetic
+% oracle:  pdflatex, mutool: max 10, 9, 10, 10
+% row: errors 0
+% row: lacks `fontsize="70%"`
+% row: count 1 `fontsize="90%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$x_{\mbox{\text{max}}}$ $x_{\mbox{\small\text{max}}}$ $x_{\parbox{3em}{\text{max}}}$ $x_{\raisebox{0pt}{\text{max}}}$
+\end{document}

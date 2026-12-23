@@ -3,7 +3,7 @@
 % witness: 2306.09570, 2501.04786, 1806.05309, 2303.16653 (S4.F4)
 % oracle:  pdflatex, `mutool draw -F stext`: R 7, + 7, ab 5.6, R 7, R 5, R 5; an `\mbox` around or instead 10; R 7, ab 5.6
 % engines: rust (690adf5f381) R 10, + 10, ab 8, R 10, R 10, R 10; R 10; R 10, ab 8; MAIN1453 unscaled, 7 and 5
-% expect:  the script's size on the wrapper: 70%, 50%, times the factor
+% expect:  the script's size on the content, 70% and 50%, the factor on the wrapper
 % status:  GREEN (SCALEBOXMATH round 1; RED on 690adf5f381; `% size:` by browser_check/drawn_sizes.mjs)
 % size:    1: x=10 R=7
 % size:    2: S=10 +=7
@@ -15,10 +15,11 @@
 % size:    8: x=10 R=7
 % size:    9: x=10 ab=5.6
 % row:     errors 0
-% row:     count 4 `cssstyle="font-size:70%"`
-% row:     count 2 `cssstyle="font-size:56%"`
-% row:     count 2 `cssstyle="font-size:50%"`
-% row:     count 1 `cssstyle="font-size:100%"`
+% row:     count 3 `<text fontsize="70%">R</text>`
+% row:     count 2 `<text fontsize="50%">R</text>`
+% row:     has `<XMText cssstyle="font-size:80%"><text fontsize="70%">ab</text></XMText>`
+% row:     has `<XMText cssstyle="font-size:80%"><text font="bold" fontsize="70%">ab</text></XMText>`
+% row:     has `<p>R</p>`
 \documentclass{article}
 \usepackage{graphicx,amsmath}
 \begin{document}

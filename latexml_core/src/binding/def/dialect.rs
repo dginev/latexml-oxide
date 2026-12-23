@@ -614,6 +614,9 @@ pub fn def_primitive(
       let ends_in_selectfont = is_size_switch && paramlist.is_none();
       let merge_font_closure = before_digest_simple!({
         merge_font_ref(&chosen_font);
+        if is_size_switch || chosen_font.name.is_some() {
+          merge_text_font_of_formula(&chosen_font);
+        }
         if is_size_switch {
           let_i(&T_CS!("\\@currsize"), &cs, None);
         }

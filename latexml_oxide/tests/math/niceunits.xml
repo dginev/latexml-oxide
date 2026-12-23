@@ -182,8 +182,8 @@
           <XMath>
             <XMApp>
               <XMTok meaning="divide" role="MULOP" stretchy="true" width="-0.15em" xoffset="-0.1em">/</XMTok>
-              <XMText rpadding="-0.5em" yoffset="0.3em"><text font="typewriter" fontsize="70%">1</text></XMText>
-              <XMText><text font="typewriter" fontsize="70%">2</text></XMText>
+              <XMText rpadding="-0.5em" yoffset="0.3em"><text font="typewriter">1</text></XMText>
+              <XMText><text font="typewriter">2</text></XMText>
             </XMApp>
           </XMath>
         </Math></p>

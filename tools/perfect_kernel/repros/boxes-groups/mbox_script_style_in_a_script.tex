@@ -1,0 +1,10 @@
+% tex.web 1076: an \hbox in a formula starts in the text font at the text size, whatever the style around it;
+% \scriptstyle in it is 7pt, once (pdflatex: CMMI7). We take the script size first: 49%.
+% row: errors 0
+% row: lacks `fontsize="49%"`
+% row: count 7 `fontsize="70%"`
+\documentclass{article}
+\begin{document}
+$z_{\mbox{$\scriptstyle y$}}$ $z^{\hbox{$\scriptstyle y$}}$ $\stackrel{\mbox{$\scriptstyle y$}}{=}$
+$\frac{\mbox{$\scriptstyle y$}}{a}$ $z_{\rlap{$\scriptstyle y$}}$ $z_{\raisebox{1pt}{$\scriptstyle y$}}$
+\end{document}

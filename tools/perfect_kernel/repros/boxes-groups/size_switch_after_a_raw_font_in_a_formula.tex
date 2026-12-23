@@ -1,0 +1,10 @@
+% oracle:  pdflatex 0 `!`: a cmbx8, b cmr9, d cmr7
+% engines: rust right before HBOXSCRIPT
+% expect:  a size switch ends in `\selectfont` (latex.ltx:14103), which leaves the `\font` identifier's weight
+% row:     errors 0
+% row:     count 1 `font="bold"`
+\documentclass{article}
+\font\ebf=cmbx8
+\begin{document}
+$\ebf\hbox{a}\small\hbox{b}$ $x_{\ebf\scriptsize\hbox{d}}$ c
+\end{document}

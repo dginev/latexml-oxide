@@ -2152,7 +2152,7 @@
       <title><tag close=" ">1.4</tag>Quick quad text</title>
       <para class="ltx_noindent" xml:id="S1.SS4.p1">
         <equation xml:id="S1.Ex19">
-          <Math class="ltx_math_unparsed" mode="display" tex="[\quad\mbox{word or phrase}\quad][\mbox{word or phrase}\quad]" xml:id="S1.Ex19.m1">
+          <Math class="ltx_math_unparsed" mode="display" tex="[\quad\text{word or phrase}\quad][\text{word or phrase}\quad]" xml:id="S1.Ex19.m1">
             <XMath>
               <XMWrap>
                 <XMTok role="OPEN" stretchy="false">[</XMTok>
@@ -2172,7 +2172,7 @@
       </para>
       <para class="ltx_noindent" xml:id="S1.SS4.p2">
         <equation xml:id="S1.Ex20">
-          <Math class="ltx_math_unparsed" mode="display" tex="[,\quad],[\quad\mbox{c.c.}\quad],[\mbox{\quad if\quad}],[\mbox{\quad then\quad}],[\mbox{\quad else\quad}],[\mbox{\quad otherwise\quad}],[\mbox{\quad unless\quad}],[\mbox{\quad given\quad}]" xml:id="S1.Ex20.m1">
+          <Math class="ltx_math_unparsed" mode="display" tex="[,\quad],[\quad\text{c.c.}\quad],[\text{\quad if\quad}],[\text{\quad then\quad}],[\text{\quad else\quad}],[\text{\quad otherwise\quad}],[\text{\quad unless\quad}],[\text{\quad given\quad}]" xml:id="S1.Ex20.m1">
             <XMath>
               <XMWrap>
                 <XMTok role="OPEN" stretchy="false">[</XMTok>
@@ -2226,7 +2226,7 @@
           </Math>
         </equation>
         <equation xml:id="S1.Ex21">
-          <Math mode="display" tex="[\mbox{\quad using\quad}],[\mbox{\quad assume\quad}],[\mbox{\quad since\quad}],[\mbox{\quad let\quad}],[\mbox{\quad for\quad}],[\mbox{\quad all\quad}],[\mbox{\quad even\quad}],[\mbox{\quad odd\quad}]," text="list@(delimited-[]@([ using ]), delimited-[]@([ assume ]), delimited-[]@([ since ]), delimited-[]@([ let ]), delimited-[]@([ for ]), delimited-[]@([ all ]), delimited-[]@([ even ]), delimited-[]@([ odd ]))" xml:id="S1.Ex21.m1">
+          <Math mode="display" tex="[\text{\quad using\quad}],[\text{\quad assume\quad}],[\text{\quad since\quad}],[\text{\quad let\quad}],[\text{\quad for\quad}],[\text{\quad all\quad}],[\text{\quad even\quad}],[\text{\quad odd\quad}]," text="list@(delimited-[]@([ using ]), delimited-[]@([ assume ]), delimited-[]@([ since ]), delimited-[]@([ let ]), delimited-[]@([ for ]), delimited-[]@([ all ]), delimited-[]@([ even ]), delimited-[]@([ odd ]))" xml:id="S1.Ex21.m1">
             <XMath>
               <XMDual>
                 <XMRef idref="S1.Ex21.m1.1"/>
@@ -2348,7 +2348,7 @@
           </Math>
         </equation>
         <equation xml:id="S1.Ex22">
-          <Math mode="display" tex="[\mbox{\quad integer\quad}],[\mbox{\quad and\quad}],[\mbox{\quad or\quad}],[\mbox{\quad as\quad}],[\mbox{\quad in\quad}]" text="list@(delimited-[]@([ integer ]), delimited-[]@([ and ]), delimited-[]@([ or ]), delimited-[]@([ as ]), delimited-[]@([ in ]))" xml:id="S1.Ex22.m1">
+          <Math mode="display" tex="[\text{\quad integer\quad}],[\text{\quad and\quad}],[\text{\quad or\quad}],[\text{\quad as\quad}],[\text{\quad in\quad}]" text="list@(delimited-[]@([ integer ]), delimited-[]@([ and ]), delimited-[]@([ or ]), delimited-[]@([ as ]), delimited-[]@([ in ]))" xml:id="S1.Ex22.m1">
             <XMath>
               <XMDual>
                 <XMApp>
@@ -3225,7 +3225,7 @@
       <title><tag close=" ">1.6</tag>Dirac bra-ket notation</title>
       <para class="ltx_noindent" xml:id="S1.SS6.p1">
         <equation xml:id="S1.Ex30">
-          <Math mode="display" tex="\bra{\phi}\ket{\psi}\quad\mbox{as opposed to}\quad\bra{\phi}\ket{\psi}" text="fragments@(inner-product@(phi, psi), [as opposed to], inner-product@(phi, psi))" xml:id="S1.Ex30.m1">
+          <Math mode="display" tex="\bra{\phi}\ket{\psi}\quad\text{as opposed to}\quad\bra{\phi}\ket{\psi}" text="fragments@(inner-product@(phi, psi), [as opposed to], inner-product@(phi, psi))" xml:id="S1.Ex30.m1">
             <XMath>
               <XMDual>
                 <XMApp>
@@ -3272,7 +3272,7 @@
           </Math>
         </equation>
         <equation xml:id="S1.Ex31">
-          <Math mode="display" tex="\bra{\phi}\outerproduct{\psi}{\xi}.\quad\mbox{as opposed to}\quad\bra{\phi}\ket{\psi}\bra{\xi}" text="fragments@(bra@(phi) * outer-product@(psi, xi), [as opposed to], inner-product@(phi, psi) * bra@(xi))" xml:id="S1.Ex31.m1">
+          <Math mode="display" tex="\bra{\phi}\outerproduct{\psi}{\xi}.\quad\text{as opposed to}\quad\bra{\phi}\ket{\psi}\bra{\xi}" text="fragments@(bra@(phi) * outer-product@(psi, xi), [as opposed to], inner-product@(phi, psi) * bra@(xi))" xml:id="S1.Ex31.m1">
             <XMath>
               <XMDual>
                 <XMApp>

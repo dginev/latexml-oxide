@@ -622,7 +622,7 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="63%" width="6.2pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p3.m2.m3">
+                        <XMText><text align="right" fontsize="90%" width="8.3pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p3.m2.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="12" role="NUMBER">12</XMTok>
                               </XMath>
@@ -651,11 +651,11 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="63%" width="6.2pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p3.m3.m3">
+                        <XMText><text align="right" fontsize="90%" width="8.3pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p3.m3.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="12" role="NUMBER">12</XMTok>
                               </XMath>
-                            </Math></text><text align="left" width="3.5pt"/></XMText>
+                            </Math></text><text align="left" width="4.5pt"/></XMText>
                       </XMApp>
                     </XMApp>
                   </XMDual>
@@ -708,7 +708,7 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="63%" width="6.2pt"><Math mode="inline" tex="\scriptstyle 123" text="123" xml:id="S3.p3.m5.m3">
+                        <XMText><text align="right" fontsize="90%" width="8.3pt"><Math mode="inline" tex="\scriptstyle 123" text="123" xml:id="S3.p3.m5.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="123" role="NUMBER">123</XMTok>
                               </XMath>
@@ -737,11 +737,11 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="63%" width="6.2pt"><Math mode="inline" tex="\scriptstyle 123" text="123" xml:id="S3.p3.m6.m3">
+                        <XMText><text align="right" fontsize="90%" width="8.3pt"><Math mode="inline" tex="\scriptstyle 123" text="123" xml:id="S3.p3.m6.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="123" role="NUMBER">123</XMTok>
                               </XMath>
-                            </Math></text><text align="left" width="3.5pt"/></XMText>
+                            </Math></text><text align="left" width="4.5pt"/></XMText>
                       </XMApp>
                     </XMApp>
                   </XMDual>
@@ -834,7 +834,7 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="70%" width="2.3pt"><Math mode="inline" tex="\scriptstyle 3" text="3" xml:id="S3.p4.m3.m3">
+                        <XMText><text align="right" width="3.9pt"><Math mode="inline" tex="\scriptstyle 3" text="3" xml:id="S3.p4.m3.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="3" role="NUMBER">3</XMTok>
                               </XMath>
@@ -904,17 +904,17 @@ vs.
                               <XMTok meaning=".1" role="NUMBER">.1</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMHint name="hphantom" width="20.5pt">
+                      <XMHint name="hphantom" width="22.2pt">
                         <XMArg>
                           <XMTok role="UNKNOWN">×</XMTok>
                           <XMApp>
                             <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                             <XMTok meaning="10" role="NUMBER">10</XMTok>
-                            <XMText><text align="right" fontsize="70%" width="2.3pt"><Math mode="inline" tex="\scriptstyle 0" text="0" xml:id="S3.p4.m7.m3">
+                            <XMText><text align="right" width="3.9pt"><Math mode="inline" tex="\scriptstyle 0" text="0" xml:id="S3.p4.m7.m3">
                                   <XMath>
                                     <XMTok fontsize="70%" meaning="0" role="NUMBER">0</XMTok>
                                   </XMath>
-                                </Math></text><text align="left" fontsize="70%" width="0.0pt"><Math mode="inline" tex="\scriptstyle 1" text="1" xml:id="S3.p4.m7.m4">
+                                </Math></text><text align="left" width="0.0pt"><Math mode="inline" tex="\scriptstyle 1" text="1" xml:id="S3.p4.m7.m4">
                                   <XMath>
                                     <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
                                   </XMath>
@@ -986,17 +986,17 @@ vs.
                               <XMTok meaning=".1" role="NUMBER">.1</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMHint name="hphantom" width="20.5pt">
+                      <XMHint name="hphantom" width="22.2pt">
                         <XMArg>
                           <XMTok color="#0000FF" role="UNKNOWN">×</XMTok>
                           <XMApp color="#0000FF">
                             <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                             <XMTok meaning="10" role="NUMBER">10</XMTok>
-                            <XMText><text align="right" fontsize="70%" width="2.3pt"><Math mode="inline" tex="\scriptstyle 0" text="0" xml:id="S3.p4.m11.m3">
+                            <XMText><text align="right" width="3.9pt"><Math mode="inline" tex="\scriptstyle 0" text="0" xml:id="S3.p4.m11.m3">
                                   <XMath>
                                     <XMTok fontsize="70%" meaning="0" role="NUMBER">0</XMTok>
                                   </XMath>
-                                </Math></text><text align="left" fontsize="70%" width="0.0pt"><Math mode="inline" tex="\scriptstyle 1" text="1" xml:id="S3.p4.m11.m4">
+                                </Math></text><text align="left" width="0.0pt"><Math mode="inline" tex="\scriptstyle 1" text="1" xml:id="S3.p4.m11.m4">
                                   <XMath>
                                     <XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok>
                                   </XMath>
@@ -1104,7 +1104,7 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="70%" width="4.5pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p6.m1.m3">
+                        <XMText><text align="right" width="7.8pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p6.m1.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="12" role="NUMBER">12</XMTok>
                               </XMath>
@@ -1187,7 +1187,7 @@ vs.
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
-                        <XMText><text align="right" fontsize="70%" width="4.5pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p6.m4.m3">
+                        <XMText><text align="right" width="7.8pt"><Math mode="inline" tex="\scriptstyle 12" text="12" xml:id="S3.p6.m4.m3">
                               <XMath>
                                 <XMTok fontsize="70%" meaning="12" role="NUMBER">12</XMTok>
                               </XMath>

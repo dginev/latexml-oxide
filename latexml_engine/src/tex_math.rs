@@ -9,7 +9,9 @@ use latexml_core::common::{
   mathchar::{MathCharProps, decode_math_char},
 };
 
-use crate::{prelude::*, tex_character, tex_fonts::font_state_key};
+use crate::{
+  prelude::*, tex_character, tex_fonts::font_state_key, text_box_args::restyle_text_box,
+};
 
 /// Perl's mergeLimits (TeX_Math.pool.ltxml): walks backward through the
 /// digest list, extracts any existing script level from the previous
@@ -3016,6 +3018,10 @@ fn adjust_mathstyle_rec(
     }
     // Perl L1019: next if $box->getProperty('own_mathstyle');
     if box_item.get_property("own_mathstyle").is_some() {
+      continue;
+    }
+    // (Perl goes into an `\mbox`, and leaves a `\text`'s words at the text's size)
+    if restyle_text_box(box_item, |style| mathstyle_adjust(outerstyle, style)) {
       continue;
     }
     match box_item.data() {

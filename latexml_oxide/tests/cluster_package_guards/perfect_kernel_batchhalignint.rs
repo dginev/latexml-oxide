@@ -48,12 +48,12 @@ fn text_leaving_a_picture_sets_halign_as_tex() {
             <XMArray role="RELOP" vattach="top" xml:id="p1.pic1.m5.1.1">
             <XMRow xml:id="p1.pic1.m5.1.1.1">
             <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.pic1.m5.1.1.1.1">
-            <XMTok fontsize="49%" name="rightarrow" role="ARROW">→</XMTok>
+            <XMTok fontsize="70%" name="rightarrow" role="ARROW">→</XMTok>
             </XMCell>
             </XMRow>
             <XMRow xml:id="p1.pic1.m5.1.1.2">
             <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.pic1.m5.1.1.2.1">
-            <XMTok fontsize="49%" name="mid" role="VERTBAR">∣</XMTok>
+            <XMTok fontsize="70%" name="mid" role="VERTBAR">∣</XMTok>
             </XMCell>
             </XMRow>
             </XMArray>
@@ -124,12 +124,12 @@ fn text_leaving_a_picture_sets_halign_as_tex() {
             <XMArray vattach="top" xml:id="p1.pic1.m1.1.1.3">
             <XMRow xml:id="p1.pic1.m1.1.1.3.1">
             <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.pic1.m1.1.1.3.1.1">
-            <XMText xml:id="p1.pic1.m1.1.1.3.1.1.1"><text fontsize="70%" xml:id="p1.pic1.m1.1.1.3.1.1.1.1">a</text></XMText>
+            <XMText xml:id="p1.pic1.m1.1.1.3.1.1.1">a</XMText>
             </XMCell>
             </XMRow>
             <XMRow xml:id="p1.pic1.m1.1.1.3.2">
             <XMCell align="left" class="ltx_nopad_l ltx_nopad_r" xml:id="p1.pic1.m1.1.1.3.2.1">
-            <XMText xml:id="p1.pic1.m1.1.1.3.2.1.1"><text fontsize="70%" xml:id="p1.pic1.m1.1.1.3.2.1.1.1">b</text></XMText>
+            <XMText xml:id="p1.pic1.m1.1.1.3.2.1.1">b</XMText>
             </XMCell>
             </XMRow>
             </XMArray>

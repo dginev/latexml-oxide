@@ -4,6 +4,7 @@
 //! definitions run in the original order from `super::load_definitions`.
 
 use super::*;
+use crate::text_box_args::{follow_nfss_text_size, text_box_properties};
 
 /// Keeps in `\lx@last@counted@note` the id of a note or mark that took its number off the footnote counter: a class's
 /// `\@footnotemark\@footnotetext` at that number names it again (`\sidenote[1]` after note 1).
@@ -110,6 +111,7 @@ pub(crate) fn load() -> Result<()> {
     enter_horizontal => true,
     font=> { emph => true },
     alias => "\\emph",
+    properties => { text_box_properties() },
     // In math, `\DeclareTextFontCommand`'s `\emph` typesets its argument as text (latex.ltx
     // `\text@command` → `\nfss@text`, an `\mbox`), as `\textit@math` does: in
     // `$\emph{P$\bar{3}$m1}$` the inner `$` opens a formula, not closes the outer one (2502.18190,
@@ -117,6 +119,7 @@ pub(crate) fn load() -> Result<()> {
     before_digest => {
       if lookup_bool_sym(pin!("IN_MATH")) {
         begin_mode("restricted_horizontal")?;
+        follow_nfss_text_size();
         assign_frame_value("lx@emph@text", Stored::Bool(true));
         // Leaving math restores the text font from before the formula, over the emphasis the
         // declared `font` merged just before: toggle it again, so `$\emph{G}$` in an italic

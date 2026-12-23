@@ -1311,6 +1311,7 @@ LoadDefinitions!({
       && points > 0.0
     {
       MergeFont!(size => points);
+      merge_text_font_of_formula(&fontmap!(size => points));
     }
   });
 

@@ -1,0 +1,14 @@
+% mechanism: a size switch in a formula changes the text font (latex.ltx:14103 `\@setfontsize`; `\@nomath` only warns), so an \hbox after
+%   it takes that size; a box font read from `savedfont` alone is 10pt
+% witness: 1609.02787, 1701.01386, nlin0202015, 1103.3534, 1307.0549, 2004.09485, 1311.0967, hep-ph0601157
+% oracle:  pdflatex, mutool: max 7, 7, 5, 8; 9
+% row: errors 0
+% row: count 2 `fontsize="70%"`
+% row: count 1 `fontsize="50%"`
+% row: count 1 `fontsize="80%"`
+% row: count 1 `fontsize="90%"`
+\documentclass{article}
+\begin{document}
+$x_{\scriptsize\mbox{max}}$ $x_{\scriptsize{\mbox{max}}}$ $x_{\tiny\hbox{max}}$ $x_{{\footnotesize\fbox{max}}}$
+\[ {\small \mbox{max}} \]
+\end{document}

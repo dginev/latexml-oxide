@@ -1,0 +1,11 @@
+% mechanism: scalerel's \ThisStyle is a \mathchoice that names the style (scalerel.sty:172-180), so \SavedStyle is \scriptstyle in a script;
+%   the binding fixes it at T (scalerel_sty.rs), which only the box's wrong start at 7pt hid
+% witness: 2602.22834 (115 formulas), 2205.04567, 2004.13862, 2308.13439, 2210.07016, 2405.19034
+% oracle:  pdflatex, mutool: y 7 in the \mbox; \scalerel*{y}{X} 7.6, \scaleto{y}{4pt} 6.4 (no larger than the script's by much)
+% row: errors 0
+% row: count 3 `fontsize="70%"`
+\documentclass{article}
+\usepackage{scalerel}
+\begin{document}
+$x_{\ThisStyle{\mbox{$\SavedStyle y$}}}$ $x^{\scalerel*{y}{X}}$ $x^{\scaleto{y}{4pt}}$
+\end{document}

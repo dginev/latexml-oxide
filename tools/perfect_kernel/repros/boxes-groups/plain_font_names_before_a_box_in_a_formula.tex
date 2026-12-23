@@ -1,0 +1,8 @@
+% oracle:  pdftex 0 `!`: a cmr7, b cmr5, c cmbx7
+% engines: rust right before HBOXSCRIPT
+% expect:  plain's own font names, which come from the format, size a box of the formula (tex.web 1217, 1076)
+% row:     errors 0
+% row:     count 2 `fontsize="70%"`
+% row:     count 1 `fontsize="50%"`
+A $x_{\sevenrm\hbox{a}}$ $y_{\fiverm\hbox{b}}$ $z_{\sevenbf\hbox{c}}$ d
+\bye
