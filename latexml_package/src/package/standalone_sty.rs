@@ -120,6 +120,24 @@ LoadDefinitions!({
     skip_spaces()?;
     unread_vec(direct);
   });
+  // `<command>` with its `{<names>}` or `[<names>]` (tikz.code.tex:5559) at a sub-file's own level: what the library
+  // defines goes to the outermost level. In its body too, where TeX has it from the other sub-files' preambles, read at
+  // the document's `\begin{document}` (2009.04992). An author's own group keeps TeX's scope.
+  DefPrimitive!("\\lx@standalone@library DefToken", sub[(command)] {
+    let names = match read_optional(None)? {
+      Some(names) => names,
+      None => read_arg(ExpansionLevel::Off)?,
+    };
+    let mut call = vec![command, T_BEGIN!()];
+    call.extend(names.unlist());
+    call.push(T_END!());
+    let before = is_scope_active(subfile_scope_here()).then(snapshot_top_frame_keys);
+    let loaded = digest(Tokens::new(call))?;
+    if let Some(before) = before {
+      hoist_top_frame_package_load(before);
+    }
+    Ok(vec![loaded])
+  });
   // (where a sub-file with no `\begin{document}` ends)
   DefPrimitive!("\\lx@subfile@preamble@end", {
     end_preamble_mode();
@@ -212,6 +230,7 @@ LoadDefinitions!({
       }
       assign_value(PREAMBLE_IN_PLACE, true, Some(Scope::Local));
       new_local_box_list();
+      share_library_loads()?;
     } else {
       // (`\sa@gobble#1\begin#2`'s delimiter matches outside braces only)
       let mut depth = 0usize;
@@ -293,7 +312,13 @@ LoadDefinitions!({
         .join(",");
       s!("\\includegraphics[{options}]{{{base}}}")
     } else {
-      let body = s!("{{\\input{{{tex}}}}}");
+      // gincltex.sty:45-56 `\sbox`: the sub-file is set in a box, so in a formula its `$` opens math of its own
+      // (2402.01081, 2410.11252). A plain `\input` of it is unboxed, and stays the formula's math.
+      let body = if lookup_bool("IN_MATH") {
+        s!("{{\\hbox{{\\input{{{tex}}}}}}}")
+      } else {
+        s!("{{\\input{{{tex}}}}}")
+      };
       match (value("width"), value("height"), value("scale")) {
         (None, None, None) => body,
         (None, None, Some(scale)) => s!("\\scalebox{{{scale}}}{body}"),
@@ -307,6 +332,32 @@ LoadDefinitions!({
     Ok(mouth::tokenize_internal(TeXString::assembled(source)))
   });
 });
+
+/// The commands that load a pgf library once, at the outermost level of a document (tikz.code.tex:5559,
+/// pgfutil-common.tex:361, pgfplots.code.tex `\usepgfplotslibrary`).
+const LIBRARY_COMMANDS: [&str; 3] = ["usetikzlibrary", "usepgflibrary", "usepgfplotslibrary"];
+
+/// In the bracket of a sub-file's preamble run in place, each library command defined outside it keeps what it loads
+/// (`\lx@standalone@library`): a library's definitions went with the bracket, its "loaded" mark stayed, and the next
+/// sub-file had neither (2009.04992, 2407.04856, 2509.22233, 2604.02226, 1812.04728; OXIDIZED_DESIGN_DIVERGENCES #65).
+fn share_library_loads() -> Result<()> {
+  for name in LIBRARY_COMMANDS {
+    let command = T_CS!(s!("\\{name}"));
+    let original = T_CS!(s!("\\lx@standalone@{name}"));
+    // (inside another sub-file's preamble it is this one already)
+    if !has_meaning(&command) || has_meaning(&original) {
+      continue;
+    }
+    Let!(original, command);
+    def_macro(
+      command,
+      None,
+      Tokens!(T_CS!("\\lx@standalone@library"), original),
+      None,
+    )?;
+  }
+  Ok(())
+}
 
 /// A preamble run in place ends: its boxes (a package's record) join the list the sub-file is read in, whose mode and
 /// paragraph are in force again.

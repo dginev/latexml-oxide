@@ -1,0 +1,21 @@
+% expect:  `\DeclareTextCompositeCommand` names the command by its characters: one with `@` where `@` is no letter
+% oracle:  pdflatex 2022-2025 0 !: "[OA][OA](B)(ı)[e]Y. {TA}{B}{i}{i}Z." ({B} is T1's own command)
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has `<p>[OA][OA](B)(ı)[e]Y. {TA}{B}{i}{i}Z.</p>`
+\documentclass{article}
+\usepackage[T1,OT1]{fontenc}
+\makeatletter
+\DeclareTextCommand{\my@acc}{OT1}[1]{(#1)}
+\DeclareTextCommand{\my@acc}{T1}[1]{\{#1\}}
+\DeclareTextComposite{\my@acc}{T1}{Q}{`Z}
+\DeclareTextComposite{\my@acc}{OT1}{Q}{`Y}
+\newcommand\acc{\my@acc}
+\makeatother
+\DeclareTextCompositeCommand{\my@acc}{T1}{\i}{\{i\}}
+\DeclareTextCompositeCommand{\my@acc}{T1}{A}{\{TA\}}
+\DeclareTextCompositeCommand{\my@acc}{OT1}{A}{[OA]}
+\DeclareTextCompositeCommand{\my@acc}{OT1}{}{[e]}
+\begin{document}
+\acc A\acc{A}\acc B\acc\i\acc{}\acc Q. {\fontencoding{T1}\selectfont\acc A\acc B\acc\i\acc{\i}\acc Q.}
+\end{document}

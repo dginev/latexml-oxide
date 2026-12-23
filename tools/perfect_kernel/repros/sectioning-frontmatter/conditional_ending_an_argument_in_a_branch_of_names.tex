@@ -1,0 +1,18 @@
+% mechanism: as in conditional_ending_an_argument_in_an_affiliation, inside the branch of another conditional that holds the names
+% witness: synthetic (review of REGFM)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Ann Able Smith1, Bob Roe2, Carl Cole1"
+% engines: rust MAIN1473 the three names with 2 warnings; an earlier commit of the batch 1 error, "Smith" and Carl Cole lost
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator`
+% row:     has `Smith`
+% row:     has `Carl Cole`
+\documentclass{article}
+\newif\ifsv
+\begin{document}
+\title{T}
+\author{\ifsv Anon \else Ann \emph{Able\ifsv x\fi} Smith$^1$, Bob Roe$^2$, \fi Carl Cole$^1$\\ $^1$Univ A\\ $^2$Univ B}
+\maketitle
+Text.
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: a constructor that puts an argument in a script reads it in the text style, so the XML gives the symbol the text's size;
+%   the page drew it smaller only because MathML shrinks a script that states no size of its own
+% witness: astro-ph0406112 (`18\fs0`)
+% oracle:  pdflatex 0 errors; ″, s and the 0 of \cancelto 7pt in text, that 0 10pt in a display (cancel.sty:37-45, [smaller])
+% engines: MAIN1467 and perl no `fontsize` (aas_support.sty.ltxml:497, cancel.sty.ltxml)
+% expect:  `fontsize="70%"` on the three, none in the display
+% status:  GREEN (MATHSIZE; RED on MAIN1467)
+% requires: aastex701.cls
+% size:    1: 1=10 .=10 ′′=7 5=10
+% size:    2: 2=10 .=10 s=7 3=10
+% size:    3: x=10 0=7
+% size:    4: y=10 1=10
+% row:     errors 0
+% row:     count 3 `fontsize="70%"`
+\documentclass{aastex701}
+\usepackage{cancel}
+\begin{document}
+$1\farcs5$ $2\fs3$ $\cancelto{0}{x}$ \[\cancelto{1}{y}\]
+\end{document}

@@ -1,0 +1,14 @@
+% expect:  the `label` hook a document makes itself runs once, where the kernel's `\label` has none (before 2023-06-01)
+% oracle:  pdflatex 2022-2025 0 !: "See 1 [u]."
+% status:  RED on the 2022 and 2023 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     lacks `label1`
+% row:     has `<ref labelref="LABEL:s"/> [u].`
+\documentclass{article}
+\IfHookExistsTF{label}{}{\NewHook{label}\makeatletter
+  \let\attlabel\label\def\label#1{\UseHook{label}\attlabel{#1}}\makeatother}
+\newcommand\used{}
+\AddToHook{label}{\xdef\used{\used u}}
+\begin{document}
+\section{A}\label{s} See \ref{s} [\used].
+\end{document}

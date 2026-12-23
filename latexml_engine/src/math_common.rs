@@ -32,9 +32,13 @@ use crate::{prelude::*, text_box_args::holds_formula};
 /// `\big(` came out at 48% instead of 120%, i.e. SMALLER than the surrounding
 /// text rather than half again as large. pdflatex renders `\big(` visibly
 /// larger than an adjacent `(`, and Perl agrees at 120%.
+///
+/// In larger text it is that text's size: `\left` takes the first of the delimiter's variants, the text font's
+/// onward, that is tall enough (tex.web §706), so `\big` never draws a smaller one.
 pub fn symbolic_font_size(symbolic: &str) -> Font {
+  let text = lookup_font().and_then(|font| font.size).unwrap_or(0.0);
   Font {
-    size: Some(font::rationalize_font_size(symbolic)),
+    size: Some(font::rationalize_font_size(symbolic).max(text)),
     ..Font::default()
   }
 }
@@ -1411,7 +1415,8 @@ LoadDefinitions!({
   //----------------------------------------------------------------------
   // Modulo
 
-  DefMath!("\\pmod{}", r"\;\;(\mathop{{\rm mod}} #1)", role => "MODIFIER"); //  , meaning=>"modulo");
+  // latex.ltx:15560 `\mkern18mu`, no `\;`, which a document may redefine (1709.09267).
+  DefMath!("\\pmod{}", r"\mkern18mu(\mathop{{\rm mod}} #1)", role => "MODIFIER"); //  , meaning=>"modulo");
   DefMath!("\\bmod", "mod", role => "MODIFIEROP", meaning => "modulo");
 
   //======================================================================

@@ -1,0 +1,18 @@
+% mechanism: the group commands stand inside the paper's own macros, so a count of `\bgroup`/`\egroup`/`\begingroup`/`\endgroup` in the
+%   name's tokens (or in `Token::group_step`, which argument readers outside the frontmatter share) sees nothing; only what digestion
+%   recorded (as `Field::environments_closed` does for environments) shows that the cut at the mark or at `\and` takes the closer away.
+% witness: shape of 2509.25671, the commands in macros
+% oracle:  pdflatex (TeX Live 2025) 0 errors, both family names bold
+% engines: rust MAIN1473: 2 errors (\lx@personname Attempt to end mode restricted_horizontal), the markup right; Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann <text font="bold">Lee</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob <text font="bold">Roe</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+\documentclass{article}
+\title{T}
+\newcommand{\bs}{\bgroup\bfseries}\newcommand{\es}{\egroup}
+\author{Ann \bs Lee\es$^{1}$, Bob \bs Roe\es$^{2}$\\ $^{1}$Univ A\\ $^{2}$Univ B}
+\begin{document}
+\maketitle
+X
+\end{document}

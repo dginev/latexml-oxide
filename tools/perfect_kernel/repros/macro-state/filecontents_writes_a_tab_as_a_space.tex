@@ -1,0 +1,13 @@
+% expect:  `filecontents` writes a tab as a space (latex.ltx `\filec@ntents`: "Tab has been converted to Blank Space")
+% oracle:  pdflatex 2022-2025 0 `!`: "a b"
+% status:  RED on every format, the tab kept (MAIN1470) -> GREEN (OLDTLKERNEL)
+% row:     errors 0
+% row:     has ` data="YSBi" `
+\begin{filecontents*}[overwrite]{fctab.txt}
+a	b
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\begin{document}
+\lstinputlisting{fctab.txt}
+\end{document}

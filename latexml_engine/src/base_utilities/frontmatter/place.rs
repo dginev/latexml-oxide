@@ -564,6 +564,9 @@ pub fn digest_front_matter() -> Result<()> {
   if outermost && let Some(call) = take_author_body_reread() {
     digest(call)?;
   }
+  if outermost {
+    check_cut_switches()?;
+  }
   // (what the abstract's command form added before this flush is no longer in Perl's queue: [`COMMAND_FORM`])
   let flushes = lookup_int(FRONTMATTER_FLUSHES);
   assign_value(FRONTMATTER_FLUSHES, flushes + 1, Some(Scope::Global));

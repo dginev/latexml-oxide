@@ -162,6 +162,7 @@ LoadDefinitions!({
   }
   ProcessOptions!();
   DefPrimitive!("\\@numcases@bindings{}", sub[(lhs)] {
+    engine::latex_constructs::set_ams_display_flag();
     numcases_bindings(lhs)?;
   });
 

@@ -1,8 +1,8 @@
 % A verbatim line's tab follows its catcode, as TeX reads it (latex.ltx:318-319 `\dospecials` makes it other,
 % :15430-15434 `\@vobeytabs` active): moreverb.sty:26's `\verbatimwrite` writes it (other), `\verbatimtabinput` and
 % `\listinginput` indent 8/16 columns; moreverb.sty:42-60's active tab stops set `{listing}` and `{verbatimtab}`;
-% `{listing*}` (no `\@vobeyspaces`) prints the other tab, OT1 slot 9 `Ψ`; with moreverb loaded a `{verbatim}` tab
-% only fills `\toks@`: nothing.
+% `{listing*}` (no `\@vobeyspaces`) prints the other tab, OT1 slot 9 `Ψ`, or `␣` from v2.3b (2026/10/26)
+% on; with moreverb loaded a `{verbatim}` tab only fills `\toks@`: nothing.
 % witness: synthetic (review of VERBSTYTAB, B1 and S2)
 % oracle:  pdflatex 0 errors: "        if x:", "                return 1" twice (numbered 1-2 the second time);
 %          "1 x       y", "2 ab              c"; "a   b", "abc d"; "1 pΨq"; "mn"

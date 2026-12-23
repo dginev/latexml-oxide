@@ -1332,6 +1332,12 @@ tables are likewise untouched (`state.rs`: "callers that need to promote
 Value/Catcode/etc. should add parallel helpers"), so a package that also sets a
 length keeps the macro and loses the value.
 
+**A pgf library is hoisted whole** (`standalone_sty.rs` `\lx@standalone@library`: `\usetikzlibrary`,
+`\usepgflibrary`, `\usepgfplotslibrary` at the sub-file's own level). pgf marks it loaded globally
+(tikz.code.tex:5567), so the bracket took its definitions while no later sub-file loaded them again (2009.04992,
+2407.04856, 2509.22233, 2604.02226, 1812.04728). An author's own group keeps TeX's scope. Guards: repros
+`package-bindings/standalone_subpreamble_library_*`.
+
 ### 66. `insertXML` accepts a document fragment, not only a single root
 
 **Perl.** `LaTeXML::Common::XML::Parser::parseChunk` (`Common/XML/Parser.pm:36-39`)
@@ -23309,6 +23315,7 @@ comment, each body ending with its `(OD #N)`.
 | spconf.sty | `spconf_sty.rs` | spconf.sty's `keywords` block becomes `ltx:keywords` frontmatter, not inline body text | #82 |
 | amsrefs.sty | `amsrefs_sty.rs` | amsrefs `{bibsection}` is a bound environment | #118 |
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
+| multibbl.sty | `multibbl_sty.rs` | `\cite`, `\nocite`, `\bibliography` and `\bibliographystyle` name their list first; the list is its `<list>.bbl`, or its files | — |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
 | minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |
@@ -23523,17 +23530,12 @@ shorthand tokenized before the reader (`~`, slovak `-`, in a `\footnote`'s URL) 
 latin1_undefined_byte_in_a_url_errs_once}` (repros `unicode-catcodes/latin1_undefined_byte_in_{pdf_key,text_errs,
 url_errs,href_errs}.tex`); `perfect_kernel_batchregfixv::{href_tilde_in_a_footnote_under_babel,
 babel_shorthand_in_a_footnote_url}` (repros `package-bindings/hyperref_{href_babel_tilde,url_babel_shorthand}_in_footnote.tex`).
-### 1117. amsppt's `\endroster` inside an open group closes that group (REGFIXP)
+### 1117. amsppt's `\endroster` inside an open group: no longer a divergence (REGFIXP, PROCLAIM)
 
-**Rule.** amsppt.sty:738-751's `\endroster` opens and closes no group, so TeX ends the roster at whatever group depth it
-is met; the binding's `\roster DigestUntil:\endroster` digests a `{` group in its body whole, so an `\endroster` inside
-one ended nothing and the roster ran to the document's end ("malformed: ltx:document … enumerate"). `\endroster` is a
-primitive calling `until_terminal_inside_group`: met inside a group the roster's body opened, it closes that group with
-a Warning and ends the roster. TeX keeps the group open (the last item's `{\it` italicizes the rest of the document,
-"(\end occurred inside a group at level 1)"); ours ends it with the roster, the text after it upright. Witnesses
-alg-geom9511013, math0511546, math9901010 (a last item's open `{\it`/`{\text`), math0309287 (`\roster {\item`).
-**Guard** `perfect_kernel_batchregfixp::endroster_ends_the_roster_inside_a_group` (repros
-`amstex/amsppt_roster_endroster_inside_an_items_group.tex`, `amstex/amsppt_roster_open_brace_red.tex`).
+amsppt.sty:738-751's `\endroster` opens and closes no group, so the roster ends at whatever group depth it is met and the group stays open
+(a last item's `{\it` italicizes what follows). REGFIXP closed that group with a Warning, as the binding read `\roster` to a delimiter;
+since PROCLAIM the roster's entry on amsppt's stack closes it, as in TeX. Witnesses alg-geom9511013, math0511546, math9901010, math0309287.
+**Guard** `perfect_kernel_batchregfixp::endroster_ends_the_roster_inside_a_group`.
 
 ### 1124. An environment started by `\start@gather` closes the binding's `{gather}` where its end closes the `\halign` (REGFIXR, REGFIXR2)
 

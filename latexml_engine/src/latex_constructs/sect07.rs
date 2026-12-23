@@ -309,6 +309,15 @@ fn equation_numbering_counts(counter: &str) -> bool {
   )
 }
 
+/// amsmath's `\if@display` is true in a display that is an alignment (`$$\halign`), which runs no `\everydisplay` here
+/// (amsmath.sty:649-650); nothing without amsmath, which declares it. Called by the bindings of each such display: a
+/// wrapper saved by `\let` loops once amsmath is loaded twice (2511.10625, 2510.19963).
+pub fn set_ams_display_flag() {
+  if is_defined("\\if@display") {
+    Let!("\\if@display", "\\iftrue");
+  }
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -773,6 +782,7 @@ pub(crate) fn load() -> Result<()> {
   // Perl: latex_constructs.pool.ltxml lines 2262-2335
   // eqnarray and eqnarray* — alignment-based environments
   DefPrimitive!("\\@eqnarray@bindings", {
+    set_ams_display_flag();
     eqnarray_bindings()?;
   });
 

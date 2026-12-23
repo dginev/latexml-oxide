@@ -1,0 +1,16 @@
+% mechanism: program.sty makes `|` active; breqn's cmbase.sym:186, :307 makes it a math symbol again. The breqn binding does not.
+% witness: 2203.05711
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 3 error(s); Perl: 0
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{program}
+\let\implies\relax
+\usepackage{amsmath}
+\usepackage{breqn}
+\begin{document}
+$P(C_{text} | K_{text})$
+\end{document}

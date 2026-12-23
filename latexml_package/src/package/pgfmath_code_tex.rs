@@ -3638,16 +3638,16 @@ pub(crate) fn pgfmathparse(tokens: Tokens) -> Result<(String, bool)> {
 pub(crate) fn pgfmathparse_expanded(expanded: Tokens) -> Result<(String, bool)> {
   let (result, units) =
     pgfmathparse_eval_with_units(&pgfmath_input_text(calc_compat_expand(expanded)?));
-  set_condition(
-    &T_CS!("\\ifpgfmathunitsdeclared"),
-    units,
-    Some(Scope::Global),
-  );
-  set_condition(
-    &T_CS!("\\ifpgfmathmathunitsdeclared"),
-    false,
-    Some(Scope::Global),
-  );
+  // (a document's own pgf 1.x, whose `\pgfsetdash` alone comes here, has neither: 0704.2264, cond-mat0610559,
+  // math0511304, math0702316)
+  for (flag, value) in [
+    ("\\ifpgfmathunitsdeclared", units),
+    ("\\ifpgfmathmathunitsdeclared", false),
+  ] {
+    if is_defined(flag) {
+      set_condition(&T_CS!(flag), value, Some(Scope::Global));
+    }
+  }
   Ok((result, units))
 }
 

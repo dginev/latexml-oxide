@@ -1,0 +1,45 @@
+% expect:  `\RequirePackage` loads `<name>.\@pkgextension`, read at each load (polyglossia's `gloss-french.lde`)
+% oracle:  pdflatex 2022-2025 0 !: "[alltt.lde;blue;red;end;] [lde] [nL] v"
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% requires: alltt.sty moreverb.sty
+% row:     errors 0
+% row:     has `[alltt.lde;blue;red;end;] [lde] [nL]`
+% row:     has `<verbatim font="typewriter">v</verbatim>`
+\begin{filecontents*}[overwrite]{alltt.lde}
+\ProvidesPackage{alltt}
+\edef\got{\got\@currname.\@currext;}
+\DeclareOption*{\edef\got{\got\CurrentOption;}}
+\ProcessOptions
+\AtEndOfPackage{\edef\got{\got end;}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{attk.lde}
+\ProvidesPackage{attk}
+\def\@pkgextension{sty}% restored within the file, as polyglossia's .lde files do
+\RequirePackage{moreverb}
+\DeclareOption{red}{\def\gotk{lde}}
+\ProcessOptions
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{attk.sty}
+\ProvidesPackage{attk}
+\def\gotk{sty}
+\end{filecontents*}
+\documentclass{article}
+\makeatletter
+\def\got{}
+\usepackage{alltt}
+\def\@pkgextension{lde}
+\PassOptionsToPackage{blue}{alltt}
+\usepackage[red]{alltt}
+\usepackage{alltt}
+\RequirePackage[red]{attk}
+\edef\x{\@ifpackageloaded{attk}{S}{n}\@ifl@aded{lde}{attk}{L}{n}}
+\usepackage{alltt}
+\makeatother
+\begin{document}
+[\got] [\gotk] [\x]
+\begin{alltt}v\end{alltt}
+\begin{verbatimtab}
+w
+\end{verbatimtab}
+\end{document}

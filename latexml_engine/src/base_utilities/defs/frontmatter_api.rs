@@ -126,6 +126,11 @@ pub(in crate::base_utilities) fn cut_list(
     );
     return Ok(Some(Tokens::new(Vec::new())));
   }
+  // (a conditional's branch taken before the cut, which would part `\ifshortver $^1$… \else $^1$… \fi` at its marks: 2501.12046)
+  let (list, first_start, switched) = match list_branches_taken(&list, first_start.unwrap_or(0))? {
+    Some((taken, dropped)) => (taken, first_start.map(|at| at - dropped), Some(list)),
+    None => (list, first_start, None),
+  };
   // (the parts after a wrapper that holds the entries, `\institution{$^1$A \quad $^2$B}\country{X}`: an address part
   // every entry shares, repeated on each as the opening declarations are; a part holding a link, `\country{Project page:
   // \href{…}{…}}`, the block's, once — review rev99a S3, 2506.18881)
@@ -176,6 +181,9 @@ pub(in crate::base_utilities) fn cut_list(
   // entries the cutter's lines do not part: the observer reads it whole by its marks — a list in a `\parbox`, 2608.21425)
   if (cut.get() == 0 && entries.get() < 2) || (!parameters.every_mark && cut.get() < 2) {
     return Ok(None);
+  }
+  if let Some(switched) = switched {
+    note_cut_switches(&switched);
   }
   place_uncut_copies(parenttag, role, &key, &requested)?;
   for part in block_parts {

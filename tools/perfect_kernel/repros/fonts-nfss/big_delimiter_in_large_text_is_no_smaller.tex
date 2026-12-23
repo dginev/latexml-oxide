@@ -1,0 +1,15 @@
+% mechanism: `\big` is 12pt whatever the text's size, so in 14.4pt text it was 83 % of its neighbours; TeX's is `\left(` to a height,
+%   whose first variant is the text font's (tex.web §706; fontmath.ltx, amsmath.sty `\bBigg@`)
+% witness: synthetic
+% oracle:  pdflatex 0 errors; every symbol of 1 14.4pt (mutool), the brackets of 2 larger than 10pt
+% engines: MAIN1467 `fontsize="83%"` in the XML, 14.4pt in the page; perl 83% (Font.pm:266, `size => 'big'`)
+% expect:  the rows
+% status:  GREEN (MATHSIZE round 1; RED on MAIN1467)
+% row:     errors 0
+% row:     lacks `fontsize="83%"`
+% row:     count 2 `fontsize="120%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+{\Large text $\bigl(a\bigr)$} and $\bigl(a\bigr)$
+\end{document}

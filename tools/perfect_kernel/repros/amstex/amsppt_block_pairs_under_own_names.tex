@@ -1,0 +1,35 @@
+% witness: math-ph9811002 (`\let\enddefi\enddemo`, `\let\endrem\enddemo`), math9802092
+% shape of: math-ph9811002 math9802092 1403.0435
+% oracle:  pdftex (amstex) this file: 0 errors: five headed blocks side by side, "After …" between them outside each
+% engines: rust MAIN1477 0 E, a Warning each ("body should have ended with"): each block is inside the one before (five deep), "One.After one." in one paragraph
+% expect:  every pair closes by its command; `\enddemo` and `\endexample` each pop two entries (amsppt.sty:654-664, :680-689)
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<p>One.</p> </para> </theorem> <para xml:id="p1"> <p>After one.</p>`
+% row:     has `<p>Two.</p> </para> </theorem> <para xml:id="p2"> <p>After two.</p>`
+% row:     has `<p>Three.</p> </para> </theorem> <para xml:id="p3"> <p>After three.</p>`
+% row:     has `<p>Four.</p> </para> </theorem> <para xml:id="p4"> <p>After four.</p>`
+% row:     has `<p>Five.</p> </para> </theorem> <para xml:id="p5"> <p>After five.</p>`
+\input amstex
+\documentstyle{amsppt}
+\let\dm\demo \let\enddm\enddemo
+\let\exs\example \let\endexs\endexample
+\let\df\definition \let\enddf\enddefinition
+\let\tm\proclaim \let\endtm\endproclaim
+\let\rk\remark \let\endrk\endremark
+\document
+\dm{Proof 1} One.\enddm
+After one.
+
+\exs{Example 2} Two.\endexs
+After two.
+
+\df{Definition 3} Three.\enddf
+After three.
+
+\rk{Remark 4} Four.\endrk
+After four.
+
+\tm{Theorem 5} Five.\endtm
+After five.
+\enddocument

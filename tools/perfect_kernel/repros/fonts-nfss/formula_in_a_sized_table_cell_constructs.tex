@@ -1,0 +1,27 @@
+% mechanism: as formula_in_a_sized_table_cell_has_one_size, in the constructs a narrow fix would miss: limits, a binomial, `\left`,
+%   a root's index, nested scripts, a script on text, a bar, `\bigl`, a size set by `\fontsize` or by the column
+% witness: 2112.05664
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool, 0.01pt)
+% engines: rust every script at 7pt or drawn right only inside an mrow, every fence and the bar at 10pt; perl the same, and x at 10pt under `\fontsize{12}`
+% expect:  `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467, where the XML rows are green)
+% size:    1: ∑=7 i=5 n=5 x=7
+% size:    2: (=7 n=5 k=5 )=7
+% size:    3: (=7 1=5 S=5 )=7
+% size:    4: x=7 3=5
+% size:    5: a=7 b=5 c=5
+% size:    6: max=7 i=5
+% size:    7: x=7 2=5 ¯=7
+% size:    8: (=7 x=7 )=7
+% size:    9: x=12 2=8
+% size:    10: x=7 2=5
+% row:     errors 0
+% row:     has `text="binomial@(n, k)"`
+\documentclass{article}
+\usepackage{amsmath,array}
+\begin{document}
+{\scriptsize\begin{tabular}{c} $\sum_{i}^n x$ \\ $\binom{n}{k}$ \\ $\left(\frac{1}{S}\right)$ \\ $\sqrt[3]{x}$ \\ $a^{b^c}$ \\
+ $\text{max}_i$ \\ $\overline{x^2}$ \\ $\bigl(x\bigr)$ \end{tabular}}
+
+{\fontsize{12}{14}\selectfont\begin{tabular}{c} $x^2$ \end{tabular}} \begin{tabular}{>{\scriptsize}c} $x^2$ \end{tabular}
+\end{document}

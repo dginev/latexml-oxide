@@ -1295,7 +1295,8 @@ LoadDefinitions!({
   // Perl 98f6e5de (2025-08-12) added `sizer => '#2'` so the sizer is the
   // symbol body (e.g. `d` in `\fd`), not the whole reversion — otherwise
   // nested fstack expressions miscompute layout width.
-  DefConstructor!("\\aas@@fstack Undigested {}",
+  // `$.\!\!^{#1}$` (aastex701.cls:8237): the symbol is a superscript, of its size (astro-ph0406112); Perl reads `{}`.
+  DefConstructor!("\\aas@@fstack Undigested InScriptStyle",
     "<ltx:XMApp role='POSTFIX'>\
        <ltx:XMTok role='SUPERSCRIPTOP' scriptpos='#scriptpos'/>\
        <ltx:XMTok>.</ltx:XMTok>\

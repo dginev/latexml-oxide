@@ -1,0 +1,17 @@
+% mechanism: one group around two marked names: neither name closes what it opens, and both are right today. A rule "keep the closer with
+%   the name before it" must not move the second name, its mark or its affiliation.
+% witness: shape of 1901.06146 (one box around the author line)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 0 errors
+% status:  GREEN (MAIN1473, REGFM), control
+% row:     errors 0
+% row:     count 2 `<creator`
+% row:     has `<personname><text fontsize="120%">Ann Able</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname><text fontsize="120%">Bob Roe</text></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact>`
+\documentclass{article}
+\title{T}
+\author{\begingroup\large Ann Able$^1$, Bob Roe$^2$\endgroup\\ $^1$Univ A\\ $^2$Univ B}
+\begin{document}
+\maketitle
+X
+\end{document}

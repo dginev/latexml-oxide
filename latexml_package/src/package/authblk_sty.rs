@@ -61,6 +61,9 @@ LoadDefinitions!({
   //  \author[mark]{name} : REPEATED
   //  \affil[mark]{affil} : REPEATED, attaches to author with same mark
   define_author_and_affil()?;
+  // authblk.sty:114 replaces the `\author` titling (loaded before) appended to: what titling set there goes with it
+  // (its argument ends at a `\par`, which authblk's takes: 2201.07319).
+  RawTeX!(r"\@ifundefined{lx@titling@author@slot}{}{\let\lx@author@after\lx@titling@author@slot}");
 
   // authblk.sty's internal state, which documents copying its `\affil` code (a `\email` or second
   // `\affil` command built from it, as ACL/NAACL templates do: `\xdef\AB@authors{\the\@temptokena

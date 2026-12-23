@@ -1,0 +1,17 @@
+% mechanism: the parse action that joins `'''` into one token (`combine_supop_post`) gave it no font, so no size: the page
+%   would draw it at the text's size, as an unsized symbol of a script is (`x_{\textstyle y}`)
+% witness: 2609.20603
+% oracle:  pdflatex 0 errors; the primes 7pt, in the table 5pt (mutool)
+% engines: MAIN1467 none on the first, 70% on the second (the cell's, drawn at 7pt); perl not run
+% expect:  the size of the primes joined
+% status:  GREEN (MATHSIZE; RED on MAIN1467)
+% size:    1: g=10 ′′′=7
+% size:    2: g=7 ′′′=5
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<XMTok fontsize="70%" name="prime3"`
+% row:     has `<XMTok fontsize="49%" name="prime3"`
+\documentclass{article}
+\begin{document}
+$g'''$ {\scriptsize\begin{tabular}{c} $g'''$ \end{tabular}}
+\end{document}

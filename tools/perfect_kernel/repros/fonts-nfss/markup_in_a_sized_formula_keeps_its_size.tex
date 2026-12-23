@@ -1,0 +1,26 @@
+% mechanism: as formula_in_a_sized_table_cell_has_one_size, where a size meets another: markup that states its own (`\ref`, `\emph`), a
+%   table set in the text size in a script, TeX's 5pt floor (fontmath.ltx `\DeclareMathSizes`), sizes nested in text, a style by hand
+%   in a script of a script of a script (TeX has no size past the second)
+% witness: 2112.05664; 1002.1482 (`{}^{{}^{{}_{\scriptstyle-}}}`)
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool, 0.01pt)
+% engines: MAIN1467 1 4.9pt, abc 4.9pt, a and b of the matrix 7pt, d and e 3.75pt, the 2 of y 7pt (the d right); perl as MAIN1467
+% expect:  `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467)
+% size:    1: x=7 +=7 ab=7 1=7
+% size:    2: x=10 abc=7
+% size:    3: x=10 a=10 b=10
+% size:    4: x=5 2=5 +=5 c=5 d=5 e=5
+% size:    5: z=10 2=7
+% size:    6: (=10 y=7 2=5 +=10 z=10 )=10
+% size:    7: a=10 b=7 c=5 d=7
+% row:     errors 0
+% row:     has `fontsize="35%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{A}\label{s}
+{\scriptsize\begin{tabular}{c} $x+\mbox{ab \ref{s}}$ \end{tabular}} $x_{\emph{abc}}$ $x_{\begin{matrix}a\\ b\end{matrix}}$
+
+{\tiny\begin{tabular}{c} $x^2+c^{d^e}$ \end{tabular}} $\text{{\scriptsize\textbf{a {\normalsize b $z^2$}}}}$
+$\bigl(\hbox{\scriptsize $y^2$}+z\bigr)$ $a_{b_{c_{\scriptstyle d}}}$
+\end{document}

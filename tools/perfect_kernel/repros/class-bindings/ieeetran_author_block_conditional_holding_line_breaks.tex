@@ -1,0 +1,17 @@
+% mechanism: the affiliation list is cut at each mark (`$^1$`), inside the branches of `\ifshortver…\else…\fi`: a piece kept the `\fi`
+%   alone. The branch the digestion skipped is out of the pieces (`FieldFrames::read_by_a_conditional`).
+% witness: 2501.12046
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error(s); Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `City Institute`
+% row:     lacks `Dep `
+\documentclass[onecolumn]{IEEEtran}
+\newif\ifshortver
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Chih Wei Ling$^{1}$}\IEEEauthorblockA{\ifshortver $^1$Department of CS \\ Dep \\ \else $^1$Department of CS, \\ $^2$City Institute \\ \fi $^5$School of IS}}
+\maketitle
+Text.
+\end{document}

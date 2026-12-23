@@ -2735,12 +2735,12 @@ fn labelled_entries(
       let block = block.borrow();
       let (base, tokens) = block.as_ref()?;
       let content = tokens.unlist_ref();
-      let environments = field_notes::field_environments();
+      let frames = field_notes::field_frames();
       let field = emitter::Field {
         tokens: content,
         base: *base,
         formulas,
-        environments: &environments,
+        frames: &frames,
         held: &[],
         aligned: true,
         groups: Default::default(),
@@ -2919,12 +2919,12 @@ fn lead_fonts(digested: &Digested, events: &mut [Event], formulas: &[Formula]) {
       start: *base,
     };
     let content = tokens.unlist_ref();
-    let environments = field_notes::field_environments();
+    let frames = field_notes::field_frames();
     let field = emitter::Field {
       tokens: content,
       base: *base,
       formulas,
-      environments: &environments,
+      frames: &frames,
       held: &[],
       aligned: true,
       groups: Default::default(),

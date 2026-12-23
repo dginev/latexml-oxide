@@ -6,7 +6,7 @@
 %          rust REGFIXJ3 = 1 error (malformed: `ltx:document` closes an open `enumerate`), 1 warning (`\endroster` body
 %          should have ended with `\endroster`): `DigestUntil` digests the `{` group whole, so the `\endroster` inside it
 %          ended nothing and the roster ran to the document's end
-% expect:  0 errors, 1 warning (`\endroster` inside 1 open group: closing it); the roster's one item, then "After." after it
+% expect:  0 errors, 0 warnings; the roster's one item, then "After." after it, italic as printed (REGFIXP closed the group)
 % status:  RED (REGFIXJ3) -> GREEN (REGFIXP; guard perfect_kernel_batchregfixp::endroster_ends_the_roster_inside_a_group)
 \input amstex
 \documentstyle{amsppt}

@@ -20,7 +20,7 @@ use latexml_core::{definition::origin::DefinitionOrigin, token::AUTHOR_PROV_POS_
 
 use super::{
   events::{Event, EventKind, SepKind, lex_events},
-  field_notes::EnvironmentStep,
+  group_steps::FieldFrames,
   ledger::field_stamped,
   policy::TitleMarks,
   rehearsal::{Rehearsal, for_a_query, rehearse},
@@ -132,20 +132,21 @@ fn printing_token(content: &[Token], span: Option<(u16, u16)>, command: &'static
   }
 }
 
-/// A separator's span `span` past the environments closed right before it (`environments`, the rehearsal's steps): its
+/// A separator's span `span` past the environments and groups closed right before it (`frames`, the rehearsal's): its
 /// own run of the argument. An invocation making no box leaves its cover for the next box (core
 /// `token::field_cover_pending_merge`, OD #715), so a separator's box covers an `\end{tabular}` glued to it
 /// (`\end{tabular}\and`, `\end{tabular}%⏎\and`; `\end{tabular}\relax\and` covers the `\relax` too, which is the
 /// separator's as a font switch before a name is the name's). Those tokens close the table and are the environment's,
 /// as the emitter's balanced runs take them (`emitter::Field::balanced`), not the separator's. A step reaching the span's
 /// end leaves it whole: the separator keeps a token.
-fn own_run(environments: &[EnvironmentStep], span: Option<(u16, u16)>) -> Option<(u16, u16)> {
+fn own_run(frames: &FieldFrames, span: Option<(u16, u16)>) -> Option<(u16, u16)> {
   let (mut s, t) = span?;
-  while let Some(step) = environments
-    .iter()
-    .find(|step| !step.opens && step.start <= s && s < step.end && step.end < t)
+  while let Some(end) = frames
+    .closing_runs()
+    .find(|&(from, to)| from <= s && s < to && to < t)
+    .map(|(_, to)| to)
   {
-    s = step.end;
+    s = end;
   }
   Some((s, t))
 }
@@ -191,10 +192,10 @@ pub fn argument_separators_at_every_level(arg: &Tokens) -> Result<Option<Vec<Arg
   separators_of(arg, true)
 }
 
-/// An argument as a query's rehearsal reads it ([`read_argument`]): its events and the environments it opens and closes.
+/// An argument as a query's rehearsal reads it ([`read_argument`]): its events and the environments and groups it opens and closes.
 pub(in crate::base_utilities) struct ArgumentReading {
-  pub events:       Vec<Event>,
-  pub environments: Vec<EnvironmentStep>,
+  pub events: Vec<Event>,
+  pub frames: Box<FieldFrames>,
 }
 
 /// The one rehearsal of an argument the queries read (separators, marks; OXIDIZED_DESIGN_DIVERGENCES #995, Option C
@@ -226,24 +227,24 @@ pub(in crate::base_utilities) fn read_argument(arg: &Tokens) -> Result<Option<Ar
   let Rehearsal::Done {
     value: events,
     left_open: false,
-    environments,
+    frames,
     ..
   } = read
   else {
     return Ok(None);
   };
-  Ok(Some(ArgumentReading { events, environments }))
+  Ok(Some(ArgumentReading { events, frames }))
 }
 
 /// [`argument_separators`], at `arg`'s own level or (`every_level`) at all of them.
 fn separators_of(arg: &Tokens, every_level: bool) -> Result<Option<Vec<ArgSeparator>>> {
-  let Some(ArgumentReading { events, environments }) = read_argument(arg)? else {
+  let Some(ArgumentReading { events, frames }) = read_argument(arg)? else {
     return Ok(None);
   };
   let content = arg.unlist_ref();
   let separators = events.iter().filter_map(|e| match e.kind {
     EventKind::Sep(SepKind::And(command)) if every_level || e.nest == 0 => {
-      let run = own_run(&environments, e.span);
+      let run = own_run(&frames, e.span);
       Some(ArgSeparator {
         command,
         meaning: meaning_of(&printing_token(content, run, command)),

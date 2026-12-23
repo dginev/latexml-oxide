@@ -1,0 +1,17 @@
+% mechanism: amsmath's `\pmod` is `\pod{{\operator@font mod}\mkern6mu#1}` with `\if@display\mkern18mu\else\mkern8mu\fi` (amsmath.sty:907-909): 8mu in
+%   text and scripts, 18mu in a display. The kernel's flat `\mkern18mu` (latex.ltx:15560) would double the gap of every inline `\pmod` of an amsmath
+%   paper: 580 of the 629 census papers with `\pmod` load an ams package or mathtools. It needs `\if@display` first.
+% shape of: 2303.02369 (`\equiv 2\pmod 2` inline), 2608.16034 (`\chi\pmod q`), 0801.1416 (`\pmod{\alpha - \sigma^{2i+1}}` in a display)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: the box of `\pmod n` is 40.7pt in text, 46.3pt in a display; "(mod n)" alone is 36.3pt
+% engines: rust MAIN1472: 5.6pt everywhere; Perl: the same `\;\;` (math_common.pool.ltxml:777)
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 2 `lpadding="4.4pt"`
+% row:     count 1 `lpadding="10.0pt"`
+% row:     count 2 `text="a equivalent-to annotated@(b, pmod@(n))"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$a\equiv b\pmod{n}$, $\chi\pmod q$,
+\[ a\equiv b\pmod{n} \]
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: a sub-caption wider than its panel is set again as a paragraph (caption.sty, subfigure.sty `\@make…caption`), where a `\\` breaks the
+%   line. Setting every sub-caption in restricted mode to cure `[$$]` would drop it. `[$…$]` captions are the common ones (21 census papers).
+% shape of: 1607.05979 (`[$H_T$ distribution in …]`), 2506.13200, 2302.12769
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "A long first line" over "second line"
+% engines: rust MAIN1472: 0 errors
+% status:  CONTROL (GREEN MAIN1472 and REGBIND)
+% row:     errors 0
+% row:     has `A long first line<break/>second line`
+% row:     has `tex="\Pi^{-}(x)-x"`
+\documentclass{article}
+\usepackage{graphicx,subfigure}
+\usepackage[font=small]{caption}
+\begin{document}
+\begin{figure}
+\subfigure[A long first line\\second line]{\includegraphics[width=3cm]{example-image}}
+\subfigure[ $\Pi^-(x)-x$]{\includegraphics[width=3cm]{example-image}}
+\caption{C}
+\end{figure}
+\end{document}

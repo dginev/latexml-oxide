@@ -1,0 +1,20 @@
+% mechanism: a `\\` in braces that a command or an environment of the cell makes the row end of an alignment or a box of its own stays that one's.
+% shape of: 2607.25933 (\shortstack), 2403.06461 (\makecell)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 5 errors (the captioned table); Perl: no tabularray
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `<p>U</p> <p>V</p>`
+% row:     has `<p>K</p> <p>L</p>`
+% row:     has `<text font="bold">e<break/>f</text>`
+\documentclass{article}
+\usepackage{tabularray}
+\begin{document}
+\begin{tblr}{ll}
+ \emph{\shortstack{U\\ V}} & \parbox{2cm}{K\\ L} \\
+ \textbf{\begin{tabular}{l}Q\\ R\end{tabular}} & {W\\*[2pt] X} \\
+\end{tblr}
+\begin{longtblr}[caption={Cap}]{ll}
+ \textbf{e\\ f} & g \\
+\end{longtblr}
+\end{document}

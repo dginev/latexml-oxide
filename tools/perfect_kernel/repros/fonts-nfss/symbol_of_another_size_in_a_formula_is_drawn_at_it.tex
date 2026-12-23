@@ -1,0 +1,25 @@
+% mechanism: `resolve_token_size` (presentation.rs, before MATHSIZE) writes a symbol's size against the SCRIPT size, but CSS applies it to the
+%   parent's: a direct child of msup, msub, mfrac is not shrunk once it has its own size, so the script of a sized box, of a
+%   `smallmatrix` cell or after `\scriptstyle` is as large as its base; `\textstyle` in a script writes no size and shrinks
+% witness: 2112.05664
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool, 0.01pt)
+% engines: rust 7pt for each 5, 7pt for the y of `x_{\textstyle y}`; perl the same but y at 14pt
+% expect:  `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467, where the XML rows are green)
+% size:    1: 1=5 S=5 +=7 x=7 2=5 +=10 y=7 3=5
+% size:    2: (=10 a=7 2=5 b=7 )=10
+% size:    3: x=7 2=5 +=10 b=10
+% size:    4: a=10 x=7 2=5
+% size:    5: x=10 y=10
+% row:     errors 0
+% row:     count 6 `fontsize="49%"`
+% row:     has `text="1 / S + x ^ 2 + y ^ 3"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\hbox{\scriptsize $\frac{1}{S} + x^2$} + \mbox{\scriptsize $y^3$}$
+
+$\bigl(\begin{smallmatrix}a^2\\ b\end{smallmatrix}\bigr)$
+
+${\scriptstyle x^2} + b$, $a^{\mbox{\scriptsize $x^2$}}$, $x_{\textstyle y}$
+\end{document}

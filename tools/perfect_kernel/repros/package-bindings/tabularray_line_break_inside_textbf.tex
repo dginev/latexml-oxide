@@ -1,0 +1,15 @@
+% mechanism: a `\\` within braces in a `tblr` cell is a line break of the cell, not the row's end.
+% witness: 2310.20563 2509.22154
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: no tabularray
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     count 1 `<tr`
+% row:     count 2 `<td`
+\documentclass{article}
+\usepackage{tabularray}
+\begin{document}
+\begin{tblr}{ll}
+ \textbf{A\\ B} & C \\
+\end{tblr}
+\end{document}

@@ -288,6 +288,7 @@ pub mod moduli_cls;
 pub mod morefloats_sty;
 pub mod mrm_cls;
 pub mod mssymb_tex;
+pub mod multibbl_sty;
 pub mod multibib_sty;
 pub mod nag_sty;
 pub mod nature_pre_cls;
@@ -734,6 +735,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("tagpdf", "sty", tagpdf_sty::load_definitions),
   ("textpos", "sty", textpos_sty::load_definitions),
   ("ijsra", "cls", ijsra_cls::load_definitions),
+  ("multibbl", "sty", multibbl_sty::load_definitions),
   ("multibib", "sty", multibib_sty::load_definitions),
   ("nomentbl", "sty", nomentbl_sty::load_definitions),
   ("titleps", "sty", titleps_sty::load_definitions),

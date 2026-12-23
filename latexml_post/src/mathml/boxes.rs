@@ -46,32 +46,6 @@ fn element(tag: &str, children: Vec<NodeData>) -> NodeData {
   }
 }
 
-/// Draws `result` at `factor` times the size around it. `shrunk`: that size is a script's, which CSS gives an element
-/// only while it states none of its own, so a row around it takes it.
-pub(super) fn draw_at_size(mut result: NodeData, factor: f64, shrunk: bool) -> NodeData {
-  if (factor - 1.0).abs() < 1e-3 {
-    return result;
-  }
-  // An `m:mstyle`'s `scriptlevel` is a size of its own.
-  if !matches!(&result, NodeData::Element { tag, .. } if tag.starts_with("m:") && tag != "m:mstyle")
-  {
-    result = element("m:mrow", vec![result]);
-  }
-  if let NodeData::Element { attributes, .. } = &mut result {
-    let attributes = attributes.get_or_insert_with(HashMap::default);
-    let own = attributes
-      .get("mathsize")
-      .and_then(|size| size.strip_suffix("em"))
-      .and_then(|size| size.parse::<f64>().ok())
-      .unwrap_or(1.0);
-    attributes.insert("mathsize".to_string(), format!("{:.3}em", own * factor));
-  }
-  if shrunk {
-    result = element("m:mrow", vec![result]);
-  }
-  result
-}
-
 /// Does the `ltx:inline-block` turn, mirror or scale its content?
 pub(super) fn is_transformed_box(doc: &PostDocument, node: &Node) -> bool {
   doc.is_qname(node, "ltx:inline-block")
@@ -110,6 +84,20 @@ fn is_blank(node: &NodeData) -> bool {
     NodeData::Element { tag, children, .. } => {
       matches!(tag.as_str(), "ltx:p" | "ltx:text" | "ltx:inline-block")
         && children.iter().all(is_blank)
+    },
+    _ => false,
+  }
+}
+
+/// Text, or an element whose text comes later (`ltx:ref`): what is drawn in a font.
+pub(super) fn holds_text(node: &NodeData) -> bool {
+  match node {
+    NodeData::Text(text) => !text.trim().is_empty(),
+    NodeData::Element { tag, children, .. } => {
+      children.iter().any(holds_text)
+        || children.is_empty()
+          && !is_blank(node)
+          && !matches!(tag.as_str(), "ltx:graphics" | "ltx:rule")
     },
     _ => false,
   }

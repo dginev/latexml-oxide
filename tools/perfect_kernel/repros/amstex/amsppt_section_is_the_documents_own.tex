@@ -1,0 +1,16 @@
+% witness: math0102077 0902.2281 1306.2002 (label.def's `\newhead\section\section\endhead`; `\theorem[\subsection{Main theorem}]`)
+% oracle:  pdftex (amstex) this file: 0 errors, the head "1. Intro", "1.1. Main theorem. Body."
+% engines: rust MAIN1477 0 E, the head unnumbered: LaTeX's lock refuses the document's `\section`, and the heading prints its source
+% expect:  an AMS-TeX document's `\section` is its own: amsppt has none
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<title>1. Intro</title>`
+% row:     has `<title>1.1. Main theorem</title>`
+\input amstex
+\documentstyle{amsppt}
+\def\section#1{\heading 1. #1\endheading}
+\def\subsection#1{1.1. #1}
+\document
+\section{Intro}
+\proclaim{\subsection{Main theorem}} Body.\endproclaim
+\enddocument

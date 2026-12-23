@@ -1,0 +1,21 @@
+% witness: 0902.2281 (its headings after the first are slanted: `<title font="slanted">`)
+% shape of: 0902.2281 0812.3258
+% oracle:  pdftex (amstex) this file: 0 errors: "After one." and "After two." upright: `\endproclaim` is `\revert@envir\endproclaim \par\rm…` (amsppt.sty:634)
+% engines: rust MAIN1477 0 E, silent: the text after is slanted, then bold, and so is the next heading
+% expect:  `\endproclaim` returns to `\rm`; `\endremark`, `\enddemo`, `\enddefinition` do not (amsppt.sty:649, :664, :678)
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<p>After one.</p>`
+% row:     has `<title>Theorem 2</title>`
+% row:     has `<p>After two.</p>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\proclaim{Theorem 1}\sl Slanted body.\endproclaim
+After one.
+
+\proclaim{Theorem 2} \bf Bold body.
+\endproclaim
+
+After two.
+\enddocument

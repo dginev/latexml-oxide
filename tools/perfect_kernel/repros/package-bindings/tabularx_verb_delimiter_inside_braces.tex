@@ -1,0 +1,17 @@
+% mechanism: `\TX@vb` (tabularx.sty:209) reads a delimited argument, so a `|` within braces does not end it;
+%   tabularx_sty.rs:16 `verb_group(true)` stops at the first `|`.
+% witness: 2609.37740
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 1 error(s); Perl: 0
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `n_{a|b}`
+% row:     has `>{c|{d|e}|f}g</verbatim> h`
+\documentclass{article}
+\usepackage{tabularx}
+\begin{document}
+\begin{tabularx}{4cm}{X}
+\verb|n_{a|b}| \\
+\verb|{c|{d|e}|f}g| h \\
+\end{tabularx}
+\end{document}

@@ -33,3 +33,22 @@ fn batchpgf1007_calc_real_ratio_yield() {
     assert_element(&xml, "para", &[&format!("xml:id=\"{id}\"")], element);
   }
 }
+
+/// A picture an earlier error left open is still open when the next begins; `\setlength` there called itself without
+/// end (2607.05393, 2409.20267, 2610.20317). It now adds nothing to the Errors of the same file without `\setlength`,
+/// whose number depends on the pgf version.
+#[test]
+fn a_picture_left_open_adds_no_error_to_the_next() {
+  let [(log, _), (control, _)] = [
+    include_str!(
+      "../../../tools/perfect_kernel/repros/graphics-tikz/picture_left_open_then_a_second_one.tex"
+    ),
+    include_str!(
+      "../../../tools/perfect_kernel/repros/graphics-tikz/picture_left_open_then_a_second_one_CONTROL.tex"
+    ),
+  ]
+  .map(|tex| convert_files_with(tex, &[], Some("[rawstyles,rawclasses]latexml.sty")));
+  assert!(!log.contains("Fatal:"), "{log}");
+  assert!(error_count(&control) > 0, "{control}");
+  assert_eq!(error_count(&log), error_count(&control), "{log}");
+}

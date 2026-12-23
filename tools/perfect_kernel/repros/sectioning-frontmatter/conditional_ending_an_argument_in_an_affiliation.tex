@@ -1,0 +1,21 @@
+% mechanism: `\emph`, `\underline`, `\href`, `\thanks` digest their argument in a mouth of their own, so a conditional that ends the argument
+%   leaves no input: that is the argument's end, not the field's.
+% witness: synthetic (review of REGFM; 20 papers end an argument of an author block with a conditional)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "1Univ A, City A" and "2Univ B, City B"
+% engines: rust MAIN1473 right; an earlier commit of the batch 6 errors, "City A" and "Univ B, City B" lost
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<emph font="italic">Univ A</emph>, City A`
+% row:     has `Univ B, City B`
+% row:     count 2 `<creator`
+% row:     has `<p>Text.</p>`
+\documentclass[conference]{IEEEtran}
+\newif\ifsv
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able$^{1}$, Bob Roe$^{2}$}
+\IEEEauthorblockA{$^1$\emph{Univ A\ifsv x\fi}, City A\\ $^2$Univ B, City B}}
+\maketitle
+Text.
+\end{document}

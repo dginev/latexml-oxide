@@ -5,8 +5,10 @@
 % engines: Perl 0.8.8 = 0 errors, every item lost (KNOWN_PERL_ERRORS #1270); rust fix/amsppt-ids-sections = 0 errors, the third
 %          item tagged "(3)" (invented) with the text "Three." (the restore at amsppt_sty.rs's `\roster` gives the roster `\item` back)
 % expect:  0 errors; no tag "(3)": the third item labelled "T" with the text "hree.", as amstex prints it
-% status:  RED (fix/amsppt-ids-sections)
-% moves:   post-merge (give the roster `\item` back only when a group closes around the inner roster)
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     lacks `(3)`
+% row:     has `<p>Three.</p>`
 \input amstex
 \documentstyle{amsppt}
 \document

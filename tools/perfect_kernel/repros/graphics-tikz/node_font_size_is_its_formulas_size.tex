@@ -1,0 +1,19 @@
+% mechanism: as fonts-nfss/formula_in_a_sized_table_cell_has_one_size: a TikZ node's `font=\scriptsize` is on no text element around
+%   its formula, so each symbol is sized and the scripts do not shrink; `scale=` is a transform and is right
+% witness: 2112.05664 (Figure 2's legend)
+% oracle:  pdflatex 0 errors; font=: 7pt with 5pt scripts and fraction parts; scale=0.5: 5pt with 3.5pt
+% engines: rust the exponent, 1 and S of the first node at 6.7pt; perl the whole node at 4.7pt
+% expect:  `% size:` (browser_check/drawn_sizes.mjs, which follows the drawing's scale)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467, where the XML rows are green)
+% html:    count 2 `<msup><mi>x</mi><mn>2</mn></msup>`
+% size:    1: x=7 2=5 +=7 1=5 S=5
+% size:    2: x=5 2=3.5 +=5 1=3.5 S=3.5
+% row:     errors 0
+% row:     count 2 `text="x ^ 2 + 1 / S"`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}\node[draw,font=\scriptsize] {$x^2 + \frac{1}{S}$};\end{tikzpicture}
+
+\begin{tikzpicture}\node[draw,scale=0.5] {$x^2 + \frac{1}{S}$};\end{tikzpicture}
+\end{document}

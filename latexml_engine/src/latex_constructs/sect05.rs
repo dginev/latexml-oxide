@@ -79,13 +79,32 @@ fn require_package_with_rollback(
   options: Vec<String>,
   request: Option<&str>,
 ) -> Result<()> {
+  let extension = Some(Cow::Owned(package_extension()?));
   pkgcls_set_request(request);
   let result = require_package(package, RequireOptions {
     options,
+    extension,
     ..RequireOptions::default()
   });
   pkgcls_clear_request();
   result
+}
+/// The extension of the files `\usepackage` and `\RequirePackage` load, read at each load (latex.ltx:18627
+/// `\@fileswithoptions\@pkgextension`): polyglossia.sty 2023:1175-1186 sets it to `lde` around the
+/// `\RequirePackage{gloss-<language>}` of a language file.
+fn package_extension() -> Result<String> {
+  let extension = do_expand(T_CS!("\\@pkgextension"))?.to_string();
+  Ok(if extension.is_empty() {
+    "sty".to_string()
+  } else {
+    extension
+  })
+}
+/// The name of a `\DeclareOption`, expanded as `\csname ds@#1\endcsname` (latex.ltx:18538) reads it.
+fn declared_option_name(option: Tokens) -> Result<String> {
+  unread_one(T_CS!("\\endcsname"));
+  unread(option);
+  Ok(read_cs_name()?.with_str(|name| name.strip_prefix('\\').unwrap_or(name).to_string()))
 }
 /// latex.ltx:19216-19222 `\pkgcls@use@this@release`: load the chosen release
 /// and abort the rest of the current file. `\@@input` reads that very file, so
@@ -372,11 +391,19 @@ pub(crate) fn load() -> Result<()> {
     Ok(body)
   });
 
-  DefPrimitive!("\\DeclareOption{}{}", sub[(option, code)] {
-    let option_str = option.to_string();
-    if option_str == "*" {
+  // latex.ltx:18532-18538: `\@ifstar` looks for the star, so an option may be named `*`; the name is read expanded
+  // (`\xdef\@declaredoptions`, `\csname ds@#1\endcsname`), as xcolor.sty:115's driver loop and babel.sty's
+  // `\DeclareOption{\bbl@opt@main}` write it. Perl compares and stores the name unexpanded (Package.pm:2419-2423).
+  DefPrimitive!("\\DeclareOption OptionalMatch:*", sub[(star)] {
+    if star.is_some() {
+      let code = read_required_arg(ExpansionLevel::Off, "{}")?;
       DeclareOption!(None, code);
-    } else if option_str.is_empty() {
+      return Ok(Vec::new());
+    }
+    let option = read_required_arg(ExpansionLevel::Off, "{}")?;
+    let code = read_required_arg(ExpansionLevel::Off, "{}")?;
+    let option_str = declared_option_name(option)?;
+    if option_str.is_empty() {
       // latex.ltx:18535-18538 `\@declareoption`: `\DeclareOption{}` defines `\ds@`, not the default handler that an
       // empty name is to a binding's `DeclareOption` (and to Perl's `\DeclareOption`, latex_constructs.pool.ltxml:874).
       push_value("@declaredoptions", "")?;
@@ -411,7 +438,7 @@ pub(crate) fn load() -> Result<()> {
     let name_str = Expand!(name).to_string().replace(' ', "");
     let raw = raw_option_argument(options.clone())?;
     let opts = split_trim_options(&protected_xdef_options(options)?.untex());
-    pass_options_with_raw(&name_str, "sty", opts, raw)?;
+    pass_options_with_raw(&name_str, &package_extension()?, opts, raw)?;
   });
 
   DefPrimitive!("\\PassOptionsToClass{}{}", sub[(options, name)] {
@@ -444,7 +471,11 @@ pub(crate) fn load() -> Result<()> {
   after_digest => sub[whatsit] {
     let pkg_arg: Option<&Digested> = whatsit.get_arg(1);
     let pkg = pkg_arg.map(|c| c.to_string().replace(' ', "")).unwrap_or_default();
-    require_package_with_options(&pkg)?;
+    require_package(&pkg, RequireOptions {
+      options: calling_file_options()?,
+      extension: Some(Cow::Owned(package_extension()?)),
+      ..RequireOptions::default()
+    })?;
   }
   );
 

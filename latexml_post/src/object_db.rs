@@ -18,6 +18,9 @@
 use libxml::tree::Node;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet};
 
+mod layer;
+pub(crate) use layer::StoredValue;
+
 /// A single entry in the ObjectDB.
 ///
 /// Port of `LaTeXML::Util::ObjectDB::Entry`.
@@ -33,6 +36,8 @@ pub struct Entry {
   /// attribute's set is dropped whenever another method writes that attribute, and rebuilt from
   /// the list on the next `push_new`.
   push_new_seen: HashMap<String, FxHashSet<String>>,
+  /// In a view of a site ([`crate::site_db`]), what tells this document's writes from the other documents'.
+  site:          Option<Box<layer::SiteLayer>>,
 }
 
 /// A value stored in an Entry.
@@ -132,6 +137,7 @@ impl Entry {
       key:           key.to_string(),
       values:        HashMap::default(),
       push_new_seen: HashMap::default(),
+      site:          None,
     }
   }
 
@@ -176,20 +182,15 @@ impl Entry {
   /// Port of `Entry::setValues`.
   pub fn set_values(&mut self, pairs: Vec<(&str, Value)>) {
     for (key, value) in pairs {
-      self.push_new_seen.remove(key);
-      match value {
-        Value::Null => {
-          self.values.remove(key);
-        },
-        _ => {
-          self.values.insert(key.to_string(), value);
-        },
-      }
+      self.set_value(key, value);
     }
   }
 
   /// Set a single value.
   pub fn set_value(&mut self, attr: &str, value: Value) {
+    if self.site.is_some() {
+      return self.write_own(attr, |own| own.set_value(attr, value));
+    }
     self.push_new_seen.remove(attr);
     match value {
       Value::Null => {
@@ -205,6 +206,9 @@ impl Entry {
   ///
   /// Port of `Entry::pushValues`.
   pub fn push_values(&mut self, attr: &str, values: Vec<Value>) {
+    if self.site.is_some() {
+      return self.push_new_own(attr, values);
+    }
     self.push_new_seen.remove(attr);
     let list = self
       .values
@@ -221,6 +225,13 @@ impl Entry {
   ///
   /// Port of `Entry::pushNew`.
   pub fn push_new(&mut self, attr: &str, values: Vec<Value>) {
+    if self.site.is_some() {
+      return self.push_new_own(attr, values);
+    }
+    self.push_new_here(attr, values);
+  }
+
+  fn push_new_here(&mut self, attr: &str, values: Vec<Value>) {
     let list = self
       .values
       .entry(attr.to_string())
@@ -246,6 +257,13 @@ impl Entry {
     if keys.is_empty() {
       return;
     }
+    if self.site.is_some() {
+      return self.note_own_association(keys);
+    }
+    self.note_association_here(keys);
+  }
+
+  fn note_association_here(&mut self, keys: &[&str]) {
     self.push_new_seen.remove(keys[0]);
     if keys.len() == 1 {
       self.values.insert(keys[0].to_string(), Value::Bool(true));
@@ -337,6 +355,9 @@ impl ObjectDB {
     self.xml_holder.as_mut()
   }
 
+  /// The document that owns the stored nodes, for encoding them.
+  pub(crate) fn xml_holder(&self) -> Option<&libxml::tree::Document> { self.xml_holder.as_ref() }
+
   /// Adopt an XML node for storage: deep-copy it into a document the DB owns
   /// and return the [`Value::Xml`] wrapping the copy. This is the ONLY way a
   /// node enters the DB (`From<Node> for Value` was removed on purpose), so
@@ -384,6 +405,7 @@ impl ObjectDB {
       .objects
       .entry(key.to_string())
       .or_insert_with(|| Entry::new(key));
+    entry.touch();
     if !props.is_empty() {
       entry.set_values(props);
     }
@@ -727,7 +749,11 @@ impl ObjectDB {
     Ok(entry)
   }
 
-  fn json_to_value(&mut self, jv: &serde_json::Value, key: &str) -> Result<Value, String> {
+  pub(crate) fn json_to_value(
+    &mut self,
+    jv: &serde_json::Value,
+    key: &str,
+  ) -> Result<Value, String> {
     use serde_json::Value as J;
     let J::Object(o) = jv else {
       return match jv {
@@ -810,7 +836,7 @@ fn write_map_json(
   Ok(())
 }
 
-fn write_value_json(
+pub(crate) fn write_value_json(
   out: &mut Vec<u8>,
   holder: Option<&libxml::tree::Document>,
   value: &Value,

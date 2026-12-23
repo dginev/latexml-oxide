@@ -1,0 +1,14 @@
+% expect:  LuaTeX has `\ifprimitive` and no `\ifpdfprimitive`
+% oracle:  lualatex 2022-2025 0 !: "ETFFFFTnJ"
+% status:  RED on every format (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [luatex,rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     has `<p>ETFFFFTnJ</p>`
+\documentclass{article}
+\def\T#1{\ifprimitive#1T\else F\fi}
+\begin{document}
+\iffalse\ifprimitive\hbox A\else B\fi C\else\ifprimitive\foo D\else E\fi\fi
+\T\hbox\T\textbf\T\section\T\undefd\T\input\T\fi
+\ifdefined\ifpdfprimitive y\else n\fi
+\iffalse \ifpdfprimitive\hbox G\fi J
+\end{document}

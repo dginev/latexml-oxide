@@ -1,0 +1,13 @@
+% mechanism: `\pmod` puts `\mkern18mu` (plain.tex:1118, amsmath.sty:880-890), no `\;`; math_common.rs:1413 builds it from `\;`.
+% witness: 1709.09267
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1472: 2 error(s); Perl: 0
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\;}{\,\middle\vert\,}
+\begin{document}
+$0\pmod 2$ and $\Pr\left[a\;b\right]$.
+\end{document}

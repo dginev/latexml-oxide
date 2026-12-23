@@ -12872,7 +12872,7 @@ mod sect13;
 use reference_math_slots::{
   BindingToken, ReferenceSymbol, reference_math_accent, reference_math_slot,
 };
-pub use sect07::prepare_latex_equation_counter;
+pub use sect07::{prepare_latex_equation_counter, set_ams_display_flag};
 pub use sect08::{
   declare_bound_text_symbols, declare_capital_greek, declare_capital_greek_named,
   define_optional_internal,

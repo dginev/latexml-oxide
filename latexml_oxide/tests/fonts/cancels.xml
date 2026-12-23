@@ -97,7 +97,7 @@
                         <XMTok font="italic" role="UNKNOWN">c</XMTok>
                       </XMApp>
                     </XMApp>
-                    <XMTok font="italic" name="phi" role="UNKNOWN">ϕ</XMTok>
+                    <XMTok font="italic" fontsize="70%" name="phi" role="UNKNOWN">ϕ</XMTok>
                   </XMApp>
                   <XMTok font="italic" role="UNKNOWN">d</XMTok>
                 </XMApp>
@@ -185,7 +185,7 @@
                         <XMTok font="italic" role="UNKNOWN">c</XMTok>
                       </XMApp>
                     </XMApp>
-                    <XMTok font="italic" name="phi" role="UNKNOWN">ϕ</XMTok>
+                    <XMTok font="italic" fontsize="70%" name="phi" role="UNKNOWN">ϕ</XMTok>
                   </XMApp>
                   <XMTok font="italic" role="UNKNOWN">d</XMTok>
                 </XMApp>

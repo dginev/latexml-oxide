@@ -1,0 +1,20 @@
+% expect:  code in the `label` hook leaves the labels their names, in a heading, a caption, `align` and a note
+% oracle:  pdflatex 2022-2025 0 !: "See section 1, section 1, A. Figure 1 ... (2)"
+% status:  RED on the 2022 and 2023 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     lacks `UseHook`
+% row:     lacks `label1`
+% row:     has `<caption><tag close=": ">Figure 1</tag>c</caption>`
+% row:     has `labels="LABEL:s LABEL:t"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\AddToHook{label}{\def\lbl{x}}
+\AddToHook{label}{\relax}
+\begin{document}
+\section{A\label{t}}\label{s} See \cref{s}, \autoref{t}, \nameref{s}.
+\begin{figure}F\caption{c\label{f}}\end{figure}\Cref{f}
+\begin{align}a\label{e1}\\b\label{e2}\end{align}\eqref{e2}\footnote{n\label{n}}\ref{n}
+\end{document}

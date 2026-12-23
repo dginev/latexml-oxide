@@ -1,0 +1,17 @@
+% witness: synthetic (sibling of amsppt_block_unclosed_before_a_head.tex: `\Refs`, `\enddocument`; amsppt.sty:863, :1091-1097)
+% oracle:  pdftex (amstex) this file: 2 errors, "missing or misspelled \endproclaim" at `\Refs`, "… \endroster" at `\enddocument`
+% engines: rust MAIN1477 1 E (malformed: `ltx:document` closes an open `enumerate`), 2 W ("body should have ended with")
+% expect:  one error each; the references a sibling of the theorem, the list closed
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 2
+% row:     has `<p>First.</p> </para> </theorem> <bibliography `
+% row:     has `<p>one</p> </para> </item> </enumerate>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\proclaim{Theorem 1} First.
+\Refs
+\ref\no 1\by A\paper P\endref
+\endRefs
+\roster \item one
+\enddocument

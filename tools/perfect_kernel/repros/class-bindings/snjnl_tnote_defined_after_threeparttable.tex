@@ -1,0 +1,25 @@
+% mechanism: this copy loads threeparttable first (:315) and defines `\def\tnote#1{$^{#1}$}` after it (:1300), so the class's stands: the
+%   later definition wins (`settle_table_notes`, sn_jnl_cls.rs).
+% witness: shape of 2202.06416 (this order); 2404.02785 2502.00464 2212.06022 2302.00316 2302.06870 have the other order
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "x1", "y†", "Text2" with raised marks
+% engines: rust MAIN1473: 0 errors, no mark in the output; Perl: \tnote undefined
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `x<sup>`
+% row:     has `†`
+% row:     has `Text<sup>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\ProvidesClass{sn-jnl}[2021/01/01]
+\LoadClass{article}
+\RequirePackage[flushleft]{threeparttable}
+\def\tnote#1{$^{#1}$}%%
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\begin{table}
+\begin{tabular}{cc}
+x\tnote{1} & y\tnote{\dagger} \\
+\end{tabular}
+\end{table}
+Text\tnote{2}.
+\end{document}

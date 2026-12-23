@@ -14,6 +14,7 @@ pub mod content;
 pub mod linebreaker;
 pub mod operator_dictionary;
 pub mod presentation;
+mod sizes;
 
 use latexml_core::common::xml::name_is;
 use libxml::tree::Node;
@@ -335,7 +336,7 @@ impl MathProcessor for MathML {
   }
 
   fn outer_wrapper(&self, _doc: &PostDocument, xmath: &Node, conversion: NodeData) -> NodeData {
-    let mut attrs = math_wrapper_attributes(xmath);
+    let mut attrs = math_wrapper_attributes(xmath, &conversion);
 
     // ar5iv.sty.ltxml: intent=":literal" for all math elements
     if self.intent_literal {
@@ -430,7 +431,7 @@ pub struct TextAttrs {
 impl TextAttrs {
   /// Overlay `node`'s own presentation attributes, as Perl `pmml_text_aux`
   /// L1041-1045 does: an attribute PRESENT on the element wins over what was
-  /// inherited; an absent one leaves the inherited value in place.
+  /// inherited; an absent one leaves the inherited value in place. A size counts from the inherited one.
   fn overlay(&self, node: &Node) -> Self {
     let pick = |cur: &Option<String>, name: &str| -> Option<String> {
       node
@@ -440,7 +441,7 @@ impl TextAttrs {
     };
     Self {
       font:            pick(&self.font, "font"),
-      fontsize:        pick(&self.fontsize, "fontsize"),
+      fontsize:        sizes::nested(&self.fontsize, node.get_attribute("fontsize")),
       color:           pick(&self.color, "color"),
       backgroundcolor: pick(&self.backgroundcolor, "backgroundcolor"),
       opacity:         pick(&self.opacity, "opacity"),
@@ -518,7 +519,6 @@ fn stylize_text_content(
     .clone()
     .or_else(|| attr_of("font"))
     .or_else(presentation::ctx_text_font);
-  let size = attrs.fontsize.clone().or_else(|| attr_of("fontsize"));
   let color = attrs
     .color
     .clone()
@@ -621,21 +621,11 @@ fn stylize_text_content(
   // size (nor stretchiness, which an `m:mtext` could not carry anyway). Note
   // this is a NARROWER class than the `\p{Format}` test above — only the three
   // invisible operators — so the two cannot be folded together.
-  let size = size.filter(|_| !text.chars().all(|c| matches!(c, '\u{2061}'..='\u{2063}')));
-
-  // Perl L779-797: emit a size only when it differs from the style's nominal
-  // size, re-expressed relative to a script context and converted to em. The
-  // `stretchyhack` minsize/maxsize arm needs `$issymm`, which for a non-`m:mo`
-  // tag reduces to `$text eq '/'` (L703) — `$islargeop` needs a SUMOP/INTOP
-  // role and `$props{symmetric}` is `m:mo`-only.
-  if let Some(s) = size.filter(|s| s != presentation::context_size()) {
-    let s = presentation::resolve_size(s);
-    if text == "/" {
-      out.insert("minsize".to_string(), s.clone());
-      out.insert("maxsize".to_string(), s);
-    } else {
-      out.insert("mathsize".to_string(), s);
-    }
+  let is_invisible_operator = |c: char| matches!(c, '\u{2061}'..='\u{2063}');
+  // Perl L779-797: a size only where it differs from the style's nominal size (`sizes`).
+  // The raw markup of an element states its own (`pmml_text_aux`).
+  if node.is_none() && !text.chars().all(is_invisible_operator) {
+    sizes::note_size(&mut out, attrs.fontsize.clone(), false);
   }
   if let Some(c) = color {
     out.insert("mathcolor".to_string(), c);
@@ -1028,6 +1018,7 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
     Some(NodeType::ElementNode) => {
       // Perl L1041-1045: the element's own font/fontsize/color/backgroundcolor/
       // opacity join the inherited set for everything below it.
+      let outer = attrs;
       let attrs = attrs.overlay(node);
       let tag = doc.get_qname(node).unwrap_or_default();
       match tag.as_str() {
@@ -1035,7 +1026,9 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           // Nested math: convert XMath if present
           match doc.findnode_at("ltx:XMath", node) {
             Some(xmath) => {
-              vec![presentation::convert_to_pmml(doc, &xmath)]
+              vec![sizes::in_text(attrs.fontsize.as_deref(), || {
+                presentation::convert_in_formula(doc, &xmath)
+              })]
             },
             // Perl L1051-1052: no XMath left means this Math was already
             // converted on an earlier pass — hand back the existing
@@ -1129,7 +1122,14 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
           let (_, mut attributes) = stylize_text_content(Some(node), &attrs, &node.get_content());
           let mut cloned = rebuild_text_subtree_with_doc(node, true, Some(doc))
             .unwrap_or_else(|| NodeData::Text("\u{00A0}".to_string()));
-          boxes::place_transformed_boxes(&mut cloned, presentation::style_scale());
+          // Text in it has the sizes the markup states, not the script's.
+          let scale = if boxes::holds_text(&cloned) {
+            sizes::note_raw(&mut attributes, outer.fontsize.as_deref());
+            1.0
+          } else {
+            presentation::style_scale()
+          };
+          boxes::place_transformed_boxes(&mut cloned, scale);
           if boxes::is_transformed_box(doc, node) {
             attributes.insert(boxes::TRANSFORMED.to_string(), "1".to_string());
           }
@@ -1148,7 +1148,7 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
 /// The `m:math` wrapper's attributes, read from the XMath's `ltx:Math` parent: Perl
 /// `MathML::outerWrapper` (Post/MathML.pm L77-97), less the processor's own `intent`. Shared
 /// by `outer_wrapper` and the nested math of an `m:mtext` (`nested_xmath_to_mathml`).
-fn math_wrapper_attributes(xmath: &Node) -> HashMap<String, String> {
+fn math_wrapper_attributes(xmath: &Node, conversion: &NodeData) -> HashMap<String, String> {
   let mut attrs = HashMap::default();
   // Determine display mode and alttext from parent Math element
   // Port of MathML::outerWrapper (L77-100)
@@ -1169,6 +1169,9 @@ fn math_wrapper_attributes(xmath: &Node) -> HashMap<String, String> {
     }
     if let Some(class) = math.get_attribute("class") {
       attrs.insert("class".to_string(), class);
+    }
+    if let Some(size) = sizes::formula_size(conversion) {
+      attrs.insert("mathsize".to_string(), size);
     }
 
     // Image fallback (Perl L81-87): when the `--mathimages` post-processor has
@@ -1229,10 +1232,11 @@ fn math_wrapper_attributes(xmath: &Node) -> HashMap<String, String> {
 /// re-enters MathML inside the HTML `<span>` of an inline-block or a picture label
 /// (arXiv html_feedback #6847 / OXIDIZED_DESIGN #101).
 fn nested_xmath_to_mathml(doc: &PostDocument, xmath: &Node) -> NodeData {
+  let conversion = presentation::convert_to_pmml(doc, xmath);
   NodeData::Element {
     tag:        "m:math".to_string(),
-    attributes: Some(math_wrapper_attributes(xmath)),
-    children:   vec![presentation::convert_to_pmml(doc, xmath)],
+    attributes: Some(math_wrapper_attributes(xmath, &conversion)),
+    children:   vec![conversion],
   }
 }
 

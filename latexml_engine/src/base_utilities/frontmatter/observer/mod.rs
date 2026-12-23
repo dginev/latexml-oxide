@@ -36,6 +36,7 @@ pub(in crate::base_utilities) mod argument_marks;
 pub(in crate::base_utilities) mod emitter;
 pub(in crate::base_utilities) mod events;
 pub(in crate::base_utilities) mod field_notes;
+pub(in crate::base_utilities) mod group_steps;
 pub(in crate::base_utilities) mod ledger;
 pub(in crate::base_utilities) mod marks;
 pub(in crate::base_utilities) mod policy;
@@ -50,9 +51,10 @@ pub(in crate::base_utilities) mod separators;
 // (for the bindings, which ask what an argument's separators mean: Option C P2, OXIDIZED_DESIGN_DIVERGENCES #995)
 // (the marks query, Option C F0)
 pub use argument_marks::{
-  ListMarks, PrintedMark, RequestedEntries, argument_marks, is_label_mark, leads_with_label,
-  list_marks, marks_as_printed, prints_list_marks, prints_marks, prints_marks_and_labels,
-  prints_requested_marks, requested_entry_labels,
+  ListMarks, PrintedMark, RequestedEntries, argument_marks, check_cut_switches, is_label_mark,
+  leads_with_label, list_branches_taken, list_marks, marks_as_printed, note_cut_switches,
+  prints_list_marks, prints_marks, prints_marks_and_labels, prints_requested_marks,
+  requested_entry_labels,
 };
 pub(in crate::base_utilities) use argument_marks::{
   argument_marks_and_name, argument_name_text, count_unread as count_unread_marks,

@@ -125,9 +125,15 @@ pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
 /// `\RequirePackage[colorlinks=true,⏎ linkcolor=blue, …]{hyperref}`)? A load inside a conditional or a hook
 /// (`\IfFileExists`, `\AtBeginDocument`) counts; `\RequirePackageWithOptions` does not.
 pub fn class_text_loads(text: &str, package: &str) -> bool {
+  class_text_loads_at(text, package).is_some()
+}
+
+/// Where in `text`'s [`class_code`] it first loads `package` ([`class_text_loads`]).
+pub fn class_text_loads_at(text: &str, package: &str) -> Option<usize> {
   let code = class_code(text);
-  ["\\RequirePackage", "\\usepackage"].iter().any(|command| {
-    code.match_indices(command).any(|(at, _)| {
+  let commands = ["\\RequirePackage", "\\usepackage"].iter();
+  let loads = commands.filter_map(|command| {
+    code.match_indices(command).map(|(at, _)| at).find(|at| {
       let rest = code[at + command.len()..].trim_start();
       let rest = match rest.strip_prefix('[') {
         Some(options) => options
@@ -142,6 +148,24 @@ pub fn class_text_loads(text: &str, package: &str) -> bool {
         .and_then(|list| list.split_once('}'))
         .is_some_and(|(list, _)| list.split(',').any(|name| name.trim() == package))
     })
+  });
+  loads.min()
+}
+
+/// Whether `text` (a class file's) defines `\cs` or, `environment`, the environment `cs` after `at` ([`class_code`]'s index).
+pub fn class_code_defines_after(text: &str, at: usize, cs: &str, environment: bool) -> bool {
+  let name = regex::escape(cs);
+  let definition = if environment {
+    s!(r"\\(?:re)?newenvironment\*?\s*\{{{name}\}}")
+  } else {
+    s!(
+      r"\\(?:def|gdef|(?:re)?newcommand\*?|DeclareRobustCommand\*?)\s*\{{?\s*\\{name}(?:[^A-Za-z@]|$)"
+    )
+  };
+  Regex::new(&definition).is_ok_and(|definition| {
+    definition
+      .find_iter(&class_code(text))
+      .any(|found| found.start() > at)
   })
 }
 
@@ -471,9 +495,22 @@ pub fn class_code(text: &str) -> String {
   text
     .split("\r\n")
     .flat_map(|chunk| chunk.split(['\n', '\r']))
-    .map(|line| line.split('%').next().unwrap_or_default())
+    .map(before_comment)
     .collect::<Vec<_>>()
     .join("\n")
+}
+
+/// `line` before its comment: at a `%` no backslash escapes (`$^{\%}$`, a mark; `\\%`, a break and a comment).
+fn before_comment(line: &str) -> &str {
+  let mut escaped = false;
+  for (i, c) in line.char_indices() {
+    match c {
+      '%' if !escaped => return &line[..i],
+      '\\' => escaped = !escaped,
+      _ => escaped = false,
+    }
+  }
+  line
 }
 
 /// `name` without a `.cls` extension, in any case.

@@ -1,0 +1,16 @@
+% mechanism: post writes a scaled token's `cssstyle="font-size:130%"` as `mathsize`, but not on an operator that stands first in its
+%   row (the prefix form) nor on one of another size (`a\scalebox{1.3}{$\mid$}b` without \mathbin loses it in the parse: row CONDSCALE)
+% witness: 2205.00680 (`& \mathbin{\scalebox{1.3}{$\mid$}}` in every row of its grammars, \small)
+% oracle:  pdflatex 0 errors; the bar is 1.3 times the text's in all three
+% engines: MAIN1467 draws the first alone at 1.3; perl none
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467)
+% html:    count 2 `mathsize="1.300em"`
+% html:    count 1 `mathsize="1.170em"`
+% row:     errors 0
+% row:     count 5 `cssstyle="font-size:130%"`
+\documentclass{article}\usepackage{graphicx,amsmath}
+\begin{document}
+A $a\mathbin{\scalebox{1.3}{$\mid$}}b$.
+\begin{align*} H & \mathbin{\scalebox{1.3}{$\mid$}} b \end{align*}
+{\small\begin{align*} G & \mathbin{\scalebox{1.3}{$\mid$}} b \end{align*}}
+\end{document}

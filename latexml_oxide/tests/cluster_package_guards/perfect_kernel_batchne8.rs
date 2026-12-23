@@ -1,6 +1,6 @@
 //! Guards for NE8 (`agent_reports/2026-11-09_brief_NE8.md`, review revX4 2): a name's run holding an `\if…` whose `\fi`
-//! is outside it is refused as an `\else`/`\fi` cut from its `\if` is (NE5, 1409.0597) — digested apart, it stays open to
-//! the end of the document. (The IJCAI address section, revX4 1, is `perfect_kernel_batchne6`'s re-expected guard.)
+//! is outside it is cut as its conditional left it, as an `\else`/`\fi` cut from its `\if` is (NE5, 1409.0597) — digested
+//! apart, it stayed open to the end of the document. (The IJCAI address section, revX4 1, is `perfect_kernel_batchne6`'s re-expected guard.)
 
 use latexml::util::test::{convert_files_with_setup_then, error_count, warning_count};
 
@@ -16,11 +16,10 @@ fn run(tex: &str) -> (String, String) {
 }
 
 /// `\newif\iffull\fulltrue` and `\iffull Bob Baker\fnm{2}\fi`: `=2` wrote the name from the run `\iffull Bob Baker`, its
-/// `\fi` outside it, and the conditional stayed open ("Attempt to end document with open … conditionals", off none). An
-/// opener cut from its `\fi` is refused too (`content::conditional_cut`): the name is its text, a counted Warning, the
-/// creators off's.
+/// `\fi` outside it, and the conditional stayed open ("Attempt to end document with open … conditionals", off none). The
+/// run is what the conditional left (REGFM): the name's own tokens, no Warning (it was its plain text, counted).
 #[test]
-fn a_name_run_holding_an_open_conditional_is_its_text() {
+fn a_name_run_holding_an_open_conditional_is_what_it_left() {
   let tex = include_str!(
     "../../../tools/perfect_kernel/repros/sectioning-frontmatter/ne8_cond_opener_cut.tex"
   );
@@ -30,11 +29,7 @@ fn a_name_run_holding_an_open_conditional_is_its_text() {
     row(&["Carl Cole", "affiliation=Univ A"]),
   ];
   let (log, xml) = run(tex);
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains(r#"The frontmatter emitter writes "Bob Baker" as its plain text"#),
-    "{log}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
     !log.contains("open groups, environments or conditionals"),
     "{log}"

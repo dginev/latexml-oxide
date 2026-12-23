@@ -1,0 +1,26 @@
+% mechanism: `\if@display` is true in IEEEtrantools' and cases' displays too: each opens a `$$` (IEEEtrantools.sty `\IEEEeqnarray`, cases.sty
+%   `\numc@cases`); ours are alignments and run no `\everydisplay`, so amsmath's `\pmod` took its text space there.
+% witness: synthetic (review of REGBIND, 2026-12-22)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: Y in every display, N in the last line
+% engines: rust MAIN1472: 0 errors, N everywhere; Perl: \if@display undefined
+% requires: IEEEtrantools.sty cases.sty
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     lacks `dN`
+% row:     has `adY`
+% row:     has `bdY`
+% row:     has `cdY`
+% row:     has `xtN`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[retainorgcmds]{IEEEtrantools}
+\usepackage{cases}
+\makeatletter
+\newcommand\D[1]{\text{#1\if@display Y\else N\fi}}
+\makeatother
+\begin{document}
+\begin{IEEEeqnarray}{rCl} \D{ad} & = & x \pmod 3 \end{IEEEeqnarray}
+\begin{numcases}{f=} \D{bd} & if $x$ \\ 2 & else \end{numcases}
+\begin{subnumcases}{g=} \D{cd} & if $x$ \\ 2 & else \end{subnumcases}
+Then \D{xt}.
+\end{document}

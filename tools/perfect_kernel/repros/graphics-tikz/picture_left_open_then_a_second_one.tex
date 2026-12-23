@@ -5,10 +5,8 @@
 % witness: 2607.05393, 2409.20267, 2610.20317 (each finishes, 79, 145 and 71 errors, once a picture no longer saves `\pgf@setlength`)
 % oracle:  pdflatex 5 `!` (the undefined \BODY and its recovery), and ends: "after"
 % engines: rust MAIN1453 14 errors, then no end
-% status:  GREEN (FATPGF; RED on MAIN1453); the error count is what the base gives without the second picture's `\setlength`
-% row:     fatals 0
-% row:     errors 30
-% row:     warnings 2
+% status:  GREEN (FATPGF; RED on MAIN1453)
+% guard:   `a_picture_left_open_adds_no_error_to_the_next`: the Errors of the control file, whatever their number (30 on TeX Live 2025, 29 on 2026)
 % note:    TeX also prints "after"; we lose it inside the open alignment, a fault of its own that no row states
 \documentclass{article}
 \usepackage{tikz}

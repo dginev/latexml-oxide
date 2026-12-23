@@ -1,0 +1,31 @@
+% mechanism: `\includestandalone` sets the sub-file in an `\hbox`: its `$` opens inline math of its own in a display, in `aligned` and in a script,
+%   and its words are text, not math letters.
+% witness: 2410.11252
+% shape of: 2410.11252 (`$2\dist(<picture>)=…$` in `aligned` after a `\label`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "2d = e", "a if n > 0 holds b", b with the subscript "2d = e"
+% engines: rust MAIN1472: 4 errors; Perl: no \includestandalone
+% status:  RED (MAIN1472) -> GREEN (REGBIND)
+% row:     errors 0
+% row:     has `if <Math mode="inline" tex="n&gt;0"`
+% row:     lacks `= e</XMText>`
+\begin{filecontents*}[overwrite]{atk-eq.tex}
+\documentclass{standalone}
+\begin{document}
+
+$2 d = e$
+
+\end{document}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{atk-words.tex}
+\documentclass{standalone}
+\begin{document}
+if $n>0$ holds
+\end{document}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{standalone}
+\begin{document}
+\begin{equation*}\begin{aligned}\label{a} \includestandalone{atk-eq} \end{aligned}\end{equation*}
+\[ a \includestandalone{atk-words} b_{\includestandalone{atk-eq}} \]
+\end{document}

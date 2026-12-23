@@ -691,10 +691,10 @@ settings.
    need `windows-tex` to succeed. In a release a job of `ci` that was skipped fails `ci` (`CI success`), but for `docs-guards`, which runs on docs-only diffs alone. `tools/check_workflows.py` (in lint)
    tries every result of every job against both.
 
-   **Time.** 0.8.1-rc2, the last release whose `release` job built the x86_64 files, took 83 minutes, the last 13.5 of
-   them that job's. Those files are now built beside the other legs. The Intel-macOS leg's fat-LTO `maxperf` build on
-   the slower `macos-15-intel` runner is the longest leg (35 minutes in that run, 120 allowed); `windows-tex` takes
-   about an hour more when no TeX Live is cached for Windows.
+   **Time.** A rehearsal on `main` (2026-12-22, `04e1882a3e2`) took 74 minutes; 0.8.1-rc2, whose `release` job still
+   built the x86_64 files, took 83. The longest leg is the build of the Windows test archive (58 minutes, then 15 for
+   its shards); the Intel-macOS build on the slower `macos-15-intel` runner took 39 (120 allowed), the Windows artifact 26
+   and `windows-tex` 15 after it (about an hour more when no TeX Live is cached for Windows), Linux 12.
 
    **The TeX Live gate** (`texlive-compat.yml`) runs this tree's binary in the containers of the five newest TeX Live
    years (`ghcr.io/tkw1536/texlive-docker:YYYY`, currently 2022–2026), with `tools/texlive_compat.sh`: both `--init`

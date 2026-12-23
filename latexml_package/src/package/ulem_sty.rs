@@ -114,8 +114,16 @@ LoadDefinitions!({
   // end, where latex.ltx:16664-16676 closes the template's `{…}` around the body (2312.12023
   // `\multicolumn{1}{c|}{\ul 29.9970}`: a balanced read ran out of input there). Any other `ucmd` takes the rest of the
   // group read as its argument.
+  // As (part of) `\UrlFont` the group is the url's (url.sty:128-133), whose text ends at its `\UrlRight` (2509.17641).
   DefMacro!("\\lx@ulem@declaration{}", sub[(ucmd)] {
     let ucmd_v = ucmd.unlist();
+    if let Some(url) = read_url_text()? {
+      let mut out = ucmd_v;
+      out.push(T_BEGIN!());
+      out.extend(url);
+      out.push(T_END!());
+      return Ok(Tokens::new(out));
+    }
     if let [target] = ucmd_v.as_slice() {
       for line in ["uline", "uuline", "uwave", "sout", "xout", "dashuline", "dotuline"] {
         if x_equals(target, &T_CS!(&format!("\\lx@ulem@{line}"))) {
@@ -226,3 +234,24 @@ LoadDefinitions!({
   def_macro_noop("\\UL@setULdepth")?;
   DefMacro!("\\ULset", "\\UL@setULdepth\\ULon");
 });
+
+/// The rest of a url's text, when a declaration is made in its `\UrlFont`: the font's own commands after it, `\UrlLeft`,
+/// the url, `\UrlRight` (url_sty.rs, hyperref_sty.rs). `None`, with nothing read, anywhere else.
+fn read_url_text() -> Result<Option<Vec<Token>>> {
+  /// A `\UrlFont` puts at most this many tokens between the declaration and `\UrlLeft`.
+  const FONT_TOKENS: usize = 16;
+  let (left, right) = (T_CS!("\\UrlLeft"), T_CS!("\\UrlRight"));
+  let mut text = Vec::new();
+  while text.len() < FONT_TOKENS || text.contains(&left) {
+    let Some(token) = read_token()? else { break };
+    text.push(token);
+    if token == right && text.contains(&left) {
+      return Ok(Some(text));
+    }
+    if is_right_brace(&token) {
+      break;
+    }
+  }
+  unread_vec(text);
+  Ok(None)
+}

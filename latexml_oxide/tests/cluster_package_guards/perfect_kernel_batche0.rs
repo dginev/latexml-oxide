@@ -1977,7 +1977,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // by one at IO3b: the lexer's arm for the rehearsal's own constructor `\lx@fm@obs@creatorcall`, as the row's others — a
   // binding's own definition, no name a document spells, 0807.4720; by one at CMPJ2: the walker's arm for an enumerate
   // item's whatsit, `\enumerate@item@`, by its definition — where an item starts, `item_led_pieces`, 1212.6367)
-  ("events", 60),
+  // (REGFM, 60 -> 53: `events/fonts.rs` reads a group step by meaning, core's `group_step_as_meant`)
+  ("events", 53),
   // (the "Knowledge in, driver out, one pass" move: from `author_block` with Perl's whole-block fallback and its preparation, kept as its own, 826 = 629 + 197; none added)
   // (raised by one at PF1: `tabular_close_rest` reads the `\end` its copy of the body read, before the copy — no read added)
   // (DEL2, 197 -> 151: the old driver's raw-token preparation deleted)
@@ -2270,10 +2271,12 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // check's Warning — a diagnostic, no decision)
   // (AUTHTABACC, 73 -> 75: `past_what_it_set` reads on past `\a`'s selector, braced or not, by catcode, to the accent's
   // operand the cover of its box stops short of, as it does for `\'`)
-  ("emitter/emit", 75),
+  // (REGFM, 75 -> 73: `in_a_group` moved to `emitter/group_cut.rs`, its brace reads `Token::group_step`)
+  ("emitter/emit", 73),
   // (P1b, 0 -> 1: `emitter/address_cut.rs`'s e-mail of an address taken out of an entry, its text in the font of the ink printing
   // it, `text_tokens` (`printed_text_tokens` since E0h) — RP1's `EntryCut::mail`, row 56's wrapper; the cut itself reads positions, no token)
-  ("emitter/dom+mod", 1),
+  // (REGFM, 1 -> 2: `emitter/group_cut.rs` `in_a_group`, moved from `emit.rs`, skips the spaces before an opener)
+  ("emitter/dom+mod", 2),
   ("emitter/plan", 72),
   // (LO2r2, 0 -> 4: a row line's cut ends at its address's own first token, which the letters check finds; the tokens between the
   // last letter it keeps and that one print no letter, so their kinds say which it keeps — the spacing, separators, commands and
@@ -2490,6 +2493,7 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // (Z4a, 0 -> 2, ruled at Z4ar2: names two kernel definitions (`\begin`, `\end`), not a token's spelling: an environment step by its
   // meaning, a `\let` copy too, what no frame says for a raw environment)
   ("field_notes", 2),
+  ("group_steps", 0),
   // (CK1b 29 -> 30: `ledger::spacing_symbol`'s `'\\'`, a line break parting a word in the content text, review revCK1 3;
   // CL2b 30 -> 31: `LIST_CLEAR`, the API clear in a binding's list setter's definition, cond-mat0605195, as in `TOKEN_READS`;
   // DEL5 31 -> 22: `OWNED_COMMANDS` keeps `\author`, `\email`, `\emailAdd`, the nine setters' owners went with `setter_binding`)
@@ -3342,7 +3346,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // LOOP423C1 +4, no decision by spelling: `compatibility_redefinition_loops` walks a redefinition's head macros by
   // meaning (`lookup_meaning`, a `\relax` meaning passed over, a space by catcode) and stops where the walk names the
   // command being defined, which is what loops (OXIDIZED_DESIGN_DIVERGENCES #1319).
-  ("latexml_core/src/binding/def/dialect.rs", 50),
+  // (OLDTLKERNEL, 50 -> 51: `\__hook_use_once_clear:n`, a call of an older kernel's own)
+  ("latexml_core/src/binding/def/dialect.rs", 51),
   ("latexml_core/src/binding/def/replacement.rs", 3),
   // (MEMB, +1: store_setters.rs builds a setter's CS token from its probed symbol, `Catcode::CS` a construction, no read)
   ("latexml_core/src/binding/store_setters.rs", 1),
@@ -3466,9 +3471,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),
   ("latexml_engine/src/l3fp_native/parse.rs", 73),
-  ("latexml_engine/src/latex.rs", 2),
+  // (OLDTLKERNEL, 2 -> 3: `\sys_everyjob:`, the older name of the job-start hook)
+  ("latexml_engine/src/latex.rs", 3),
   ("latexml_engine/src/latex_base.rs", 1),
-  ("latexml_engine/src/latex_bootstrap.rs", 5),
+  // (OLDTLKERNEL, 5 -> 6: `\fmtversion`, read in `kernel_at_least`)
+  ("latexml_engine/src/latex_bootstrap.rs", 6),
   // REGCDE +1: `disable_preamble_commands`' table of Perl's 7 loaders (latex_constructs.pool.ltxml:155 `onlyPreamble`'s
   // callers), which keep Perl's recovery by DG's ruling (b) of 2026-11-15: Perl's data, by name as Perl's is.
   // (PRESBX +22: `maketitle_marks` reads what a refused `\maketitle` assigns, an assignment's target being a name —
@@ -3526,7 +3533,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // restore of what the replay stepped, not a decision on a spelling)
   // (REGTAILFM, 272 -> 274: the replay gate's `newif_switches` — `\newif`, a definer of its table read as the table
   // is, and the `\<x>true`/`\<x>false` names it makes, latex.ltx:1338 `\@if` — snapshotmfo.cls:346-355)
-  ("latexml_engine/src/latex_constructs/sect05.rs", 274),
+  // (OLDTLKERNEL, 274 -> 275: `\@pkgextension`, which `\RequirePackage` reads)
+  ("latexml_engine/src/latex_constructs/sect05.rs", 275),
   // (OVERFLOWWRAP, 12 -> 21: `obeyed_space_breaks` reads `\@xobeysp` by meaning, as TeX's line breaker does — catcodes,
   // `lookup_meaning`, and tex.web §440-445's digits and signs of a `\penalty`'s number — which the pattern counts)
   // (OVERFLOWWRAP r1, 21 -> 33: the same reader takes a box's group whole and reads a number as `scan_int` does — `'`,
@@ -3550,7 +3558,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
   // meaning, as TeX does, tex.web §370)
-  ("latexml_engine/src/latex_constructs/sect11.rs", 29),
+  // (OLDTLKERNEL, 29 -> 30: whether the kernel has `\UseHookWithArguments`)
+  ("latexml_engine/src/latex_constructs/sect11.rs", 30),
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 5),
   ("latexml_engine/src/latex_constructs/sect13.rs", 33),
@@ -3566,7 +3575,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs_rust_only.rs", 20),
   ("latexml_engine/src/latex_kernel.rs", 3),
   ("latexml_engine/src/math_common.rs", 10),
-  ("latexml_engine/src/pdftex.rs", 3),
+  // (OLDTLKERNEL, 3 -> 13: `\ifpdfprimitive` asks for a primitive by its name, against its `\tex_…:D`; the LuaTeX and XeTeX names)
+  ("latexml_engine/src/pdftex.rs", 13),
   ("latexml_engine/src/plain_base.rs", 3),
   ("latexml_engine/src/plain_constructs.rs", 2),
   ("latexml_engine/src/pre_bibtex.rs", 2),

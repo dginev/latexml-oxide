@@ -14,7 +14,7 @@ LoadDefinitions!({
     "\\tabularx{}[]{}",
     "\\let\\verb\\TX@verb\\let\\NC@rewrite@X\\lx@tabularx@X\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabularx{#1}[#2]{#3}\\lx@begin@alignment"
   );
-  DefMacro!("\\TX@verb", { engine::latex_constructs::verb_group(true)? });
+  DefMacro!("\\TX@verb", { braced_verb_group()? });
   DefMacro!("\\endtabularx", "\\lx@end@alignment\\@end@tabularx");
   DefPrimitive!(T_CS!("\\@end@tabularx"), None, {
     egroup()?;
@@ -46,3 +46,59 @@ LoadDefinitions!({
   });
   Let!("\\lx@tabularx@X", "\\NC@rewrite@X");
 });
+
+/// tabularx's `\verb`: `\TX@vb` (tabularx.sty:209) reads a delimited argument, so a delimiter within braces does not end
+/// it (`\verb|n_{a|b}|`, 2609.37740; tex.web §399). The kernel's reading stops at the first delimiter: while the text read
+/// leaves a brace open, the delimiter was the text's and the reading goes on to the next.
+fn braced_verb_group() -> Result<Tokens> {
+  use engine::latex_constructs::read_verb_invocation;
+  let Some(mut verb) = read_verb_invocation(true)? else {
+    return Ok(Tokens!());
+  };
+  while let Some((delimiter, body)) = verb_parts(&verb)
+    && leaves_brace_open(&body)
+  {
+    unread_one(delimiter);
+    let Some((_, more)) = read_verb_invocation(true)?.and_then(|next| verb_parts(&next)) else {
+      break;
+    };
+    verb.pop();
+    verb.push(delimiter);
+    verb.extend(more);
+    verb.push(T_END!());
+  }
+  let mut result = vec![T_CS!("\\lx@hidden@bgroup")];
+  result.extend(verb);
+  result.push(T_CS!("\\verb@egroup"));
+  Ok(Tokens::new(result))
+}
+
+/// The delimiter and the text of a read `\verb`: the last two arguments of its `\@internal@verb{<star>}{<delimiter>}{<text>}`.
+fn verb_parts(verb: &[Token]) -> Option<(Token, Vec<Token>)> {
+  let start = verb.iter().position(|t| *t == T_CS!("\\@internal@verb"))? + 1;
+  // `{}` or `{*}`
+  let star = 2 + usize::from(verb.get(start + 1)?.get_catcode() != Catcode::END);
+  let delimiter = *verb.get(start + star + 1)?;
+  Some((
+    delimiter,
+    verb.get(start + star + 4..verb.len() - 1)?.to_vec(),
+  ))
+}
+
+/// Whether verbatim text opens a brace it does not close; an escaped one (`\{`) is a command to TeX, which read the
+/// text before its catcodes changed.
+fn leaves_brace_open(body: &[Token]) -> bool {
+  let (mut depth, mut escaped) = (0i32, false);
+  for t in body {
+    let brace = t.with_str(|s| match s {
+      "{" => 1,
+      "}" => -1,
+      _ => 0,
+    });
+    if !escaped {
+      depth += brace;
+    }
+    escaped = !escaped && t.get_catcode() != Catcode::CS && t.with_str(|s| s == "\\");
+  }
+  depth > 0
+}

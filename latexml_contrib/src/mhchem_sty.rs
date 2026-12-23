@@ -131,6 +131,7 @@ fn braced(tokens: &mut impl Iterator<Item = Token>) -> Option<Vec<Token>> {
 /// whole formula (`\ce{^{95}MoO4^{2-}}`, `\ce{Fe(CN)6^{3-}}`). `None` (mhchem's own output) when the list
 /// has no unit, an argument is not braced, or a macro of the list expands to a math shift.
 fn semantic_formula(result: &[Token]) -> Option<Vec<Token>> {
+  let result = &inner_formulas(result);
   if shifts_math(result, false, &mut Vec::new()) {
     return None;
   }
@@ -263,6 +264,60 @@ fn semantic_formula(result: &[Token]) -> Option<Vec<Token>> {
     },
     None => Some(body),
   }
+}
+
+/// The list with each `$…$` in braces of its own (`Zn_{1-{$x$}}`), which mhchem's parser leaves unread, written as one it
+/// reads (`\__mhchem_cg_withinMathTokens:n`, mhchem.sty:2335): the units here are math already (2105.02097, 2012.12455,
+/// 2509.09345). A `$` in a command's argument is that command's (`\text{$x$}`), but where the math around holds in it.
+fn inner_formulas(tokens: &[Token]) -> Vec<Token> {
+  let ours = |t: &Token| t.with_str(|s| s.starts_with("\\__mhchem_"));
+  let math_argument = |t: &Token| {
+    ["\\bm", "\\boldsymbol", "\\textcolor"]
+      .iter()
+      .any(|name| is_defined(name) && x_equals(t, &T_CS!(*name)))
+  };
+  // each open group: whether its text is the formula's, and the command it is an argument of
+  let mut groups: Vec<bool> = Vec::new();
+  // whether a `{` here opens a group of the formula's text: not after a command, nor after its argument
+  let mut plain = true;
+  let mut out = Vec::with_capacity(tokens.len());
+  let mut i = 0;
+  while let Some(t) = tokens.get(i) {
+    i += 1;
+    let in_formula = groups.iter().all(|open| *open);
+    match t.get_catcode() {
+      Catcode::BEGIN => {
+        groups.push(plain);
+        plain = true;
+      },
+      Catcode::END => plain = groups.pop().unwrap_or(true),
+      Catcode::CS => plain = ours(t) || math_argument(t),
+      Catcode::SPACE => {},
+      Catcode::MATH if in_formula => {
+        plain = true;
+        let mut depth = 0isize;
+        let end = tokens[i..].iter().position(|t| {
+          match t.get_catcode() {
+            Catcode::BEGIN => depth += 1,
+            Catcode::END => depth -= 1,
+            _ => {},
+          }
+          depth < 0 || (depth == 0 && t.get_catcode() == Catcode::MATH)
+        });
+        if let Some(len) = end.filter(|len| tokens[i + len].get_catcode() == Catcode::MATH) {
+          out.extend(call(
+            "\\__mhchem_cg_withinMathTokens:n",
+            tokens[i..i + len].to_vec(),
+          ));
+          i += len + 1;
+          continue;
+        }
+      },
+      _ => plain = true,
+    }
+    out.push(*t);
+  }
+  out
 }
 
 /// Whether a macro of `tokens` expands (as `\edef` would, a protected macro kept) to a math shift, `$`, `\(` or `\)`;

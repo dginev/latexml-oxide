@@ -1,0 +1,24 @@
+% mechanism: as formula_in_a_sized_table_cell_has_one_size: a display in small text has no sized text element around it either
+% witness: 2112.05664
+% oracle:  pdflatex 0 errors; align in \footnotesize 8pt with 6pt scripts, equation in \small 9pt with 6pt, \scriptsize 7pt with 5pt
+% engines: rust exponents and subscripts as large as their base, fences 10pt; perl the same `mathsize`
+% expect:  `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE, HTML; RED on MAIN1467, where the XML rows are green)
+% html:    has `<msup><mi>a</mi><mn>2</mn></msup>`
+% size:    1: a=8 2=6
+% size:    2: ==8 b=8 c=8
+% size:    3: d=8 i=6
+% size:    4: ==8 x=8 3=5
+% size:    5: a=9 2=6 ==9 b=9 c=9
+% size:    6: ∑=7 i=5 ==5 1=5 n=5 x=7 i=5 +=7 (=7 1=7 S=7 )=7
+% row:     errors 0
+% row:     has `text="d _ i"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+{\footnotesize\begin{align} a^2 &= \frac{b}{c}\\ d_i &= \sqrt[3]{x}\end{align}}
+
+{\small\begin{equation} a^2 = \frac{b}{c} \end{equation}}
+
+{\scriptsize\begin{equation*} \sum_{i=1}^n x_i + \left(\frac{1}{S}\right) \end{equation*}}
+\end{document}

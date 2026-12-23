@@ -2145,6 +2145,7 @@ pub fn combine_supop_post(xm: &mut XM, nodes: &[libxml::tree::Node]) -> Result<(
                   role: Some(Cow::Borrowed("SUPOP")),
                   name: Some(Cow::Owned(format!("prime{count}"))),
                   content: Some(Cow::Owned(text)),
+                  fontref: items.first().and_then(|item| prime_font(item, nodes)),
                   ..XProps::default()
                 },
                 Meta::default(),
@@ -2163,6 +2164,18 @@ pub fn combine_supop_post(xm: &mut XM, nodes: &[libxml::tree::Node]) -> Result<(
     _ => {},
   }
   Ok(())
+}
+
+/// The `_font` of a prime of the source, for the token that joins it to others.
+fn prime_font(prime: &XM, nodes: &[libxml::tree::Node]) -> Option<Cow<'static, str>> {
+  match prime {
+    XM::Lexeme(lex, _) => lookup_lex_node(lex, nodes)
+      .ok()?
+      .get_attribute("_font")
+      .map(Cow::Owned),
+    XM::Token(props, _) => props.fontref.clone(),
+    _ => None,
+  }
 }
 
 fn get_xm_role(xm: &XM) -> Option<String> {
@@ -5971,6 +5984,7 @@ pub fn combine_supops(
       role: Some(Cow::Borrowed("SUPOP")),
       name: Some(Cow::Owned(format!("prime{count}"))),
       content: Some(Cow::Owned(combined_text)),
+      fontref: prime_font(&right, ctxt.nodes), // its size: `g'''` in a script (2609.20603)
       ..XProps::default()
     },
     Meta::default(),

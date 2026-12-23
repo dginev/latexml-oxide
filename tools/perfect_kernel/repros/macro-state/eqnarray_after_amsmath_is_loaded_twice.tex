@@ -1,0 +1,24 @@
+% mechanism: a class or package binding lends amsmath's commands, then the document loads amsmath: its binding runs twice. The
+%   display flag of `{eqnarray}` was set by a wrapper saved with `\let`, which the second run made call itself.
+% witness: 2511.10625 (imsart), 2510.19963 (achemso, mhchem)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "Y" in the display, "N" in the text, equation (1)
+% engines: rust MAIN1472: 0 errors, N in both; REGBIND 3e86d8e8a09: Fatal:Timeout:Recursion
+% requires: achemso.cls amsmath.sty
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 1
+% row:     has `inY`
+% row:     has `outN`
+\documentclass{achemso}
+\usepackage{amsmath}
+\makeatletter
+\newcommand\D[1]{\text{#1\if@display Y\else N\fi}}
+\makeatother
+\author{A. Author}
+\email{a@b.de}
+\affiliation{Place}
+\title{Title}
+\begin{document}
+\begin{eqnarray} \D{in} & = & b \end{eqnarray}
+Then \D{out}.
+\end{document}

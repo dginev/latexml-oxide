@@ -1,0 +1,13 @@
+% witness: 0902.2281 0812.3258 (label.def's `\newtheorem` makes `\theoremstyle` unless one is defined)
+% oracle:  pdftex (amstex) this file: 0 errors, "Theorem 7. Body."
+% engines: rust MAIN1477 0 E, silent: the heading's source; with the heading typeset, amsthm was loaded and the heading empty
+% expect:  LaTeX's `\theoremstyle` is no AMS-TeX command: the document's test finds it free
+% status:  RED (MAIN1477) -> GREEN (PROCLAIM)
+% row:     errors 0
+% row:     has `<title>Theorem 7</title>`
+\input amstex
+\documentstyle{amsppt}
+\ifx\undefined\theoremstyle \def\theoremstyle#1{Theorem #1}\fi
+\document
+\proclaim{\theoremstyle{7}} Body.\endproclaim
+\enddocument

@@ -1,5 +1,7 @@
 //! Red/green guards for batch PICPOST (rows PICARROWS, PICDISPLAY): the SVG stage draws the arrowheads a picture's
 //! `terminators` ask for, as paths of TeX's size in the line's colour (OD #1525).
+use latexml::util::test::check_requirements;
+
 use super::{
   perfect_kernel_batch46::{error_count, warning_count},
   perfect_kernel_batchoverpicsvg::html_of,
@@ -147,6 +149,9 @@ fn pict2e_vectors_have_heads() {
 /// points into the line; none at a `-` or `|`.
 #[test]
 fn pstricks_objects_have_heads() {
+  if !check_requirements(&["pstricks.sty"]) {
+    return;
+  }
   let html = clean_html(repro!("graphics-tikz/pstricks_arrowheads.tex"));
   assert_eq!(paths(&html), [
     "black none M 0,0 78.74,39.37",
@@ -205,6 +210,9 @@ fn attribute_names(html: &str, name: &str) -> Vec<String> {
 /// (epubcheck RSC-005 in an EPUB's page).
 #[test]
 fn shapes_have_svg_geometry_only() {
+  if !check_requirements(&["pstricks.sty"]) {
+    return;
+  }
   let html = clean_html(
     r"\documentclass{article}\usepackage{pstricks}\begin{document}
 \begin{picture}(40,20)\put(10,10){\circle*{5}}\end{picture}

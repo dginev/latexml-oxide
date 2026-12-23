@@ -4782,7 +4782,7 @@ const CLASS: &[Row] = &[
   Row {
     repro:      "fmmarks_llncs_ifdefined_names_keep_marks",
     tex:        repro!("fmmarks_llncs_ifdefined_names_keep_marks"),
-    warnings:   1,
+    warnings:   0,
     creators:   &[
       r#"Ann Able ; thanks[⋆]=Ann note. | affiliation=Lab A"#,
       r#"Bob Baker ; thanks[⋆⋆]=Bob note. | affiliation=Lab A"#,
@@ -4799,7 +4799,7 @@ const CLASS: &[Row] = &[
   Row {
     repro:      "fmmarks_llncs_ifx_names_keep_marks",
     tex:        repro!("fmmarks_llncs_ifx_names_keep_marks"),
-    warnings:   1,
+    warnings:   0,
     creators:   &[
       r#"Ann Able ; thanks[⋆]=Ann note. | affiliation=Lab A"#,
       r#"Bob Baker ; thanks[⋆⋆]=Bob note. | affiliation=Lab A"#,

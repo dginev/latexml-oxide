@@ -1,0 +1,22 @@
+% expect:  a class's `\NewDocumentEnvironment{table}` is the first definition: our pool's own is none (no `\__cmd_new_env:nnnn` in the 2023-11-01 kernel)
+% oracle:  pdflatex 2022-2025 0 !: "TBodyE", "[dm]x[/m]", "Abs"
+% status:  RED on the 2022-2024 formats (MAIN1470) -> GREEN (OLDTLKERNEL)
+% preload: [rawstyles,rawclasses]latexml.sty
+% row:     errors 0
+% row:     has `<table`
+% row:     has `<abstract`
+% row:     has `<p>[dm]x[/m]</p>`
+\begin{filecontents*}[overwrite]{attenv.cls}
+\ProvidesClass{attenv}
+\RequirePackage{xparse}
+\renewcommand\normalsize{\fontsize{10}{12}\selectfont}\normalsize
+\NewDocumentEnvironment{abstract}{}{}{}
+\NewDocumentEnvironment{table}{o}{T}{E}
+\NewDocumentEnvironment{own}{O{d}m}{[#1#2]}{[/#2]}
+\end{filecontents*}
+\documentclass{attenv}
+\begin{document}
+\begin{table}Body\end{table}
+\begin{own}{m}x\end{own}
+\begin{abstract}Abs\end{abstract}
+\end{document}
