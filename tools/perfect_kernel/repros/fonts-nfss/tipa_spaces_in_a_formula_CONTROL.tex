@@ -1,0 +1,16 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors (tipa.sty:388-457: in a formula `\;`, `\!`, `\:` and `\*` set their letter, no more)
+% engines: rust base (236dd09c2a3) the same
+% expect:  they are `\UseTextAccent` calls too, but no accents: a letter stays the formula's, in no box. amsmath comes first: loaded after tipa it takes the names back
+% status:  GREEN (236dd09c2a3), must stay GREEN
+% requires: tipa.sty
+% row:     errors 0
+% row:     count 1 `text="a * b * c * d * e"`
+% row:     has `text="p@(q + r)"`
+% row:     lacks `<XMText`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{tipa}
+\begin{document}
+$a\;b\!c\:d\*e$ and $p\;(q+r)$.
+\end{document}

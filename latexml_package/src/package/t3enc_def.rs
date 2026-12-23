@@ -152,7 +152,17 @@ LoadDefinitions!({
     let value = lookup_string(MARK_KEY);
     assign_value(MARK_KEY, String::new(), Some(Scope::Global));
     let (mark, standalone) = value.split_once('\t').unwrap_or_default();
-    tipa_accented(T_CS!("\\lx@tipa@accent@apply"), mark, standalone, &[], letter.unlist(), &[])
+    // (what the author wrote in a formula, `\UseTextAccent`; an accent inside this one has its own)
+    let name = T_CS!("\\lx@text@accent@name");
+    let written = match lookup_definition(&name)?.as_deref().and_then(Definition::get_expansion) {
+      Some(ExpansionBody::Tokens(written)) => written.unlist_ref().first().copied(),
+      _ => None,
+    };
+    if written.is_some() {
+      def_macro(name, None, ExpansionBody::Tokens(Tokens!()), None)?;
+    }
+    let accent = written.unwrap_or_else(|| T_CS!("\\lx@tipa@accent@apply"));
+    tipa_accented(accent, mark, standalone, &[], letter.unlist(), &[])
   }, protected => true);
 
   // t3enc.def:268-294: the `a` form's accent is slot #4 of the font #2 selects; the `b` form's is material, set raw.

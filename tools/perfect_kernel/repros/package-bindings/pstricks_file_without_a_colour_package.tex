@@ -1,0 +1,18 @@
+% witness: synthetic (math0007003, math0506528, cond-mat0103307 `\input` the file: one error each)
+% oracle:  latex 0 errors: a grey g, a red m, own(x) (pstricks-color.tex:105-109 defines the colours itself)
+% engines: rust base (236dd09c2a3) `\definecolor`, then `\color` undefined; "gray" and "mine" typeset; perl 4 errors
+% expect:  pstricks_tex.rs borrows color.sty, so a `\textcolor` of the document's own still counts
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% requires: pstricks.tex
+% row:     errors 0
+% row:     has `<text color="#808080">g</text>`
+% row:     has `<text color="#FF0000">m</text>`
+% row:     has `own(x)`
+\documentclass{article}
+\usepackage{iftex}
+\makeatletter\newif\ifpst@useCalc\newif\ifpst@psfonts\newif\ifpst@xetex\newif\ifpst@autopdf\makeatother
+\input pstricks.tex
+\newcommand\textcolor[2]{own(#2)}
+\begin{document}
+a \psframebox{framed} {\gray g} \psset{linecolor=darkgray} \newrgbcolor{mine}{1 0 0}{\mine m} \textcolor{red}{x}
+\end{document}

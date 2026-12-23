@@ -114,14 +114,14 @@ fn cleveref_crefalias_names_the_type() {
 }
 
 /// graphics.sty:66-107: `\Gin@driver` is pdftex.def for PDF output, so trimclip reads tc-pdftex.def and no pgf
-/// (2202.10115, 2306.09847, 2507.09618).
+/// (2202.10115, 2306.09847, 2507.09618). The `{adjustbox}` stays in the line, as in pdflatex (KNOWN_PERL_ERRORS #1583).
 #[test]
 fn adjustbox_clipping_driver_is_pdftex() {
   let xml = clean!("package-bindings/adjustbox_clipping_driver_is_pdftex.tex");
   assert!(xml.contains("no pgf; driver pdftex.def.</p>"), "{xml}");
   assert!(
     xml.contains(
-      r#"<p xml:id="p1.2"><text xml:id="p1.2.1"><text width="0.0pt" yoffset="-1.0pt" xml:id="p1.2.1.1">Box</text> </text></p>"#
+      r#"<p xml:id="p1.2"><text xml:id="p1.2.1"><text width="0.0pt" yoffset="-1.0pt" xml:id="p1.2.1.1">Box</text> </text> <text xml:id="p1.2.2"><inline-block "#
     ),
     "{xml}"
   );

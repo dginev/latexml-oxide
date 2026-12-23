@@ -1,0 +1,25 @@
+% witness: 2512.19790 (101 errors and a Fatal)
+% oracle:  pdflatex 0 errors on TeX Live 2025: the words, not their lengths (until 2024 pstricks.tex:2605 defines `\clipbox` and trimclip errs)
+% engines: rust base (236dd09c2a3) 3 errors: pstricks' binding defined `\clipbox[]{}` (Perl pstricks_support.sty.ltxml:995 too), so the lengths were its text
+% expect:  every form of trimclip.sty:95-109 behind pstricks: `\clipbox`, its star, `{clipbox}`, nested, in a formula
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% requires: pst-code-box.tex
+% row:     errors 0
+% row:     has `clipped words`
+% row:     has `star words`
+% row:     has `env words`
+% row:     has `nested`
+% row:     lacks `1pt 2pt 3pt 4pt`
+% row:     lacks `>2pt`
+% row:     lacks `<picture`
+% row:     has `<p>last.</p>`
+\documentclass{article}
+\usepackage{pstricks}
+\usepackage{trimclip}
+\begin{document}
+A \clipbox{1pt 2pt 3pt 4pt}{clipped words}, \clipbox*{0pt 0pt {\width} {\height}}{star words},
+\begin{clipbox}{2pt 2pt 2pt 2pt}env words\end{clipbox},
+\clipbox{2pt}{\fbox{framed \clipbox{2pt}{nested}}}, $x\clipbox{2pt}{$y$}$.
+
+last.
+\end{document}

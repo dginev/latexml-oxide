@@ -140,18 +140,42 @@ LoadDefinitions!({
       combining: combiningchar,
       standalone: standalonechar.clone(),
       text: false,
+      outer: None,
     };
     if let Some(formula) = accent_on_formula(&on, &letter)? {
       return Ok(vec![formula]);
     }
-    Ok(vec![Digested::from(apply_accent(letter.clone(), &combining, &standalonechar, Some(
-      Tokens!(T_CS!(accent.to_string()),T_BEGIN!(),letter,T_END!())))?)])
+    let written = after_font_setup(&letter);
+    let set = digest(letter)?;
+    // (a box or an `\ensuremath` has no string but its source: the accent goes on the letter in it)
+    if !lookup_bool_sym(pin!("IN_MATH")) && holds_a_construct(&set) {
+      return Ok(vec![accent_in_box(&on, written)?]);
+    }
+    Ok(vec![Digested::from(accent_box(set, &combining, &standalonechar, MarkPlace::Nearest, Some(
+      Tokens!(T_CS!(accent.to_string()),T_BEGIN!(),written,T_END!())))?)])
   });
   // The same in the math a text's `\'{$x$}` becomes: no accent of LaTeX's is allowed there but in a box.
   DefPrimitive!("\\lx@applyaccent@in@box DefToken Token Token {}",
   sub[(accent, combining, standalone, letter)] {
-    let on = AccentCall { accent, combining, standalone: standalone.to_string(), text: true };
+    let standalone = standalone.to_string();
+    let on = AccentCall { accent, combining, standalone, text: true, outer: None };
     Ok(accent_on_formula(&on, &letter)?.into_iter().collect::<Vec<_>>())
+  });
+  // The accent on the letter a search found: it is set as it is, never searched, so each search ends.
+  DefPrimitive!("\\lx@applyaccent@on@letter DefToken Token Token {}",
+  sub[(accent, combining, standalone, letter)] {
+    let set = digest(letter)?;
+    let written = set.revert()?;
+    let standalone = standalone.to_string();
+    // (a character command may set a construct: the accent stands before it, as `make_accent` sets it)
+    if holds_a_construct(&set) {
+      let written = Tokens!(accent, T_BEGIN!(), T_END!());
+      let alone = Tbox::new(pin(&standalone), None, None, written, SymHashMap::default());
+      return Ok(vec![Digested::from(alone), set]);
+    }
+    let combining = combining.to_string();
+    Ok(vec![Digested::from(accent_box(set, &combining, &standalone, MarkPlace::Outside, Some(
+      Tokens!(accent, T_BEGIN!(), written, T_END!())))?)])
   });
   // A text accent over the formula `#4`, in math; `#1` is what the author wrote.
   DefConstructor!("\\lx@accented@formula Undigested Undigested Undigested {}",
@@ -347,39 +371,62 @@ LoadDefinitions!({
   DefRegister!("\\newlinechar", Number!(-1));
 });
 
-/// An accent command: its name, combining and standalone character, and whether its formula stands in a text.
+/// An accent command: its name, combining and standalone character, whether its formula stands in a text, and the
+/// accent whose argument it is part of (`\'` of `\'{\"{\mbox{e}}}`).
 #[derive(Clone)]
 struct AccentCall {
   accent:     Token,
   combining:  Token,
   standalone: String,
   text:       bool,
+  outer:      Option<Rc<AccentCall>>,
 }
 
 impl AccentCall {
-  /// The accent on `letter`.
-  fn on(&self, letter: Vec<Token>) -> Vec<Token> {
-    let command = if self.text {
-      "\\lx@applyaccent@in@box"
-    } else {
-      "\\lx@applyaccent"
-    };
+  /// This accent alone on `letter`, by `command`.
+  fn by(&self, command: &str, letter: Vec<Token>) -> Vec<Token> {
     let mut tokens = vec![
       T_CS!(command),
       self.accent,
       self.combining,
       T_OTHER!(&self.standalone),
-      T_BEGIN!(),
     ];
-    tokens.extend(letter);
-    tokens.push(T_END!());
+    tokens.extend(braced(letter));
     tokens
+  }
+
+  /// This accent alone on a formula, or on nothing.
+  fn alone(&self, formula: Vec<Token>) -> Vec<Token> {
+    let command = if self.text {
+      "\\lx@applyaccent@in@box"
+    } else {
+      "\\lx@applyaccent"
+    };
+    self.by(command, formula)
+  }
+
+  /// This accent and those outside it on a formula.
+  fn on_formula(&self, formula: Vec<Token>) -> Vec<Token> {
+    let accented = self.alone(formula);
+    match &self.outer {
+      Some(outer) => outer.on_formula(accented),
+      None => accented,
+    }
+  }
+
+  /// This accent and those outside it on the letter found, the innermost nearest to it.
+  fn on_letter(&self, letter: Vec<Token>) -> Vec<Token> {
+    let accented = self.by("\\lx@applyaccent@on@letter", letter);
+    match &self.outer {
+      Some(outer) => outer.on_letter(accented),
+      None => accented,
+    }
   }
 }
 
 /// `letter` past the `\fontencoding{\@curr@enc}\selectfont` that `\UseTextAccent` starts it with (sect08.rs), which
 /// changes no formula.
-fn after_font_setup(letter: &Tokens) -> Tokens {
+pub(crate) fn after_font_setup(letter: &Tokens) -> Tokens {
   let tokens = letter.unlist_ref();
   let (encoding, select) = (T_CS!("\\fontencoding"), T_CS!("\\selectfont"));
   if tokens.first().is_some_and(|t| t.defined_as(&encoding))
@@ -432,6 +479,22 @@ fn read_formula_body() -> Result<Option<Vec<Token>>> {
   Ok(None)
 }
 
+/// `tokens` with each accent this module applies under the author's name of it (`\'{x}`).
+fn accents_as_written(tokens: Tokens) -> Vec<Token> {
+  let mut written = Vec::with_capacity(tokens.len());
+  let mut rest = tokens.unlist().into_iter();
+  while let Some(token) = rest.next() {
+    if sets_on_letter(&token) || token.defined_as(&T_CS!("\\lx@applyaccent")) {
+      written.extend(rest.next());
+      // (its marks)
+      rest.by_ref().take(2).for_each(drop);
+    } else {
+      written.push(token);
+    }
+  }
+  written
+}
+
 /// Whether an argument of this type is typeset text.
 fn is_text_parameter(parameter: &Parameter) -> bool {
   with(parameter.name, |name| {
@@ -471,13 +534,20 @@ fn read_written_arguments(defn: &dyn Definition) -> Result<Option<Vec<Token>>> {
   Ok(Some(written))
 }
 
-/// The text of a command whose last argument is one: the last `{…}` of `written`, taken from it.
+/// The text of a command whose last argument is one: the last `{…}` or token of `written`, taken from it.
 fn take_text(defn: &dyn Definition, written: &mut Vec<Token>) -> Option<Tokens> {
   let parameters = defn.get_parameters()?;
   let last = parameters.get_parameters().last()?;
   // (`{Number}` is a `Plain` with an inner type: a value, no text)
-  if last.inner.is_some() || !is_text_parameter(last) || written.last()?.group_step() >= 0 {
+  if last.inner.is_some() || !is_text_parameter(last) {
     return None;
+  }
+  let end = written.last()?;
+  if end.group_step() >= 0 {
+    if end.defined_as(&T_BEGIN!()) || end.defined_as(&T_END!()) {
+      return None; // (`\mbox\bgroup e\egroup`: no `{…}` to take)
+    }
+    return written.pop().map(Tokens::from);
   }
   let mut depth = 0;
   let start = written.iter().rposition(|t| {
@@ -537,6 +607,7 @@ fn accent_head(token: Token, defn: &dyn Definition, tokens: &mut Vec<Token>) -> 
   } else {
     None
   };
+  let conditionals = if_stack_snapshot();
   // (its diagnostics are raised when the accented text is digested)
   let hold = util::logger::DiagnosticsHold::begin();
   let set = match &written {
@@ -553,8 +624,9 @@ fn accent_head(token: Token, defn: &dyn Definition, tokens: &mut Vec<Token>) -> 
   let sets = !set?.trim().is_empty();
   if written.is_none() {
     let rest = read_rest()?;
-    if !ahead.ends_with(&rest) {
-      // (it expanded what follows it)
+    if !ahead.ends_with(&rest) || if_stack_depth() != conditionals.len() {
+      // (it expanded what follows it, a `\fi` too: `\ifhmode\spacefactor\@x@sf\fi`, latex.ltx `\@footnotemark`)
+      restore_if_stack(conditionals);
       unread_vec(ahead);
       return Ok(Head::Other);
     }
@@ -581,6 +653,17 @@ fn accent_target(call: &AccentCall, argument: Tokens) -> Result<AccentTarget> {
   egroup()?;
   target
 }
+
+/// Whether `token` is a robust command that only leads to `\lx@applyaccent`: an accent of ours (`DefAccent!`), LaTeX's
+/// `\UseTextAccent`, which reads its third argument itself, tipa's.
+fn is_accent_command(token: &Token) -> bool {
+  token.with_str(is_accent_inner)
+    || token.defined_as(&T_CS!("\\UseTextAccent "))
+    || token.defined_as(&T_CS!("\\lx@tipa@accent@apply"))
+}
+
+/// Whether `token` is the accent a search has set on its letter.
+fn sets_on_letter(token: &Token) -> bool { token.defined_as(&T_CS!("\\lx@applyaccent@on@letter")) }
 
 fn find_accent_target(call: &AccentCall, argument: Tokens) -> Result<AccentTarget> {
   reading_from_mouth(Mouth::default(), move || {
@@ -612,7 +695,7 @@ fn find_accent_target(call: &AccentCall, argument: Tokens) -> Result<AccentTarge
         if all_space(&tokens) && all_space(&rest) {
           return Ok(AccentTarget::Formula(Tokens::new(formula), letter));
         }
-        tokens.extend(call.on(letter));
+        tokens.extend(call.on_formula(letter));
         tokens.extend(rest);
         return Ok(AccentTarget::Letter(tokens));
       } else if token.group_step() > 0 {
@@ -626,29 +709,72 @@ fn find_accent_target(call: &AccentCall, argument: Tokens) -> Result<AccentTarge
         }
         // (a robust command with a text, `\textit`, is entered)
         if defn.is_expandable() && !(defn.is_protected() && defn.get_num_args() > 0) {
-          if !expand_once_partial(token)? {
-            tokens.push(token);
-            break;
+          if expand_once_partial(token)? {
+            continue;
           }
+          // (a robust command without an argument, `\ensuremath`'s inner one, expands where it is executed)
+          if defn.get_num_args() == 0 {
+            unread(defn.invoke(true)?);
+            continue;
+          }
+          tokens.push(token);
+          break;
+        }
+        if is_accent_command(&token) {
+          unread(defn.invoke(true)?);
           continue;
         }
-        // An accent in the accent (`\'{\"{$x$}}`) is the letter; over a formula, a formula.
-        if token.defined_as(&T_CS!("\\lx@applyaccent")) || token.with_str(is_accent_inner) {
-          let mut whole = vec![token];
-          whole.extend(read_written_arguments(defn.as_ref())?.unwrap_or_default());
-          let rest = read_rest()?;
-          if holds_formula(&Tokens::new(whole.clone())) && all_space(&tokens) && all_space(&rest) {
-            return Ok(AccentTarget::Formula(Tokens::new(whole.clone()), whole));
+        // An accent in the accent: both go on the letter in it, so the search continues in a part of its input.
+        if sets_on_letter(&token) || token.defined_as(&T_CS!("\\lx@applyaccent")) {
+          let (Some(accent), Some(combining), Some(standalone)) =
+            (read_token()?, read_token()?, read_token()?)
+          else {
+            break;
+          };
+          let inner = AccentCall {
+            accent,
+            combining,
+            standalone: standalone.to_string(),
+            text: false,
+            outer: Some(Rc::new(call.clone())),
+          };
+          let letter = read_arg(ExpansionLevel::Off)?;
+          if sets_on_letter(&token) {
+            tokens.extend(inner.on_letter(letter.unlist()));
+            tokens.extend(read_rest()?);
+            return Ok(AccentTarget::Letter(tokens));
           }
-          tokens.extend(call.on(whole));
-          tokens.extend(rest);
+          match accent_target(&inner, letter)? {
+            AccentTarget::Formula(_, formula) => {
+              let accented = inner.alone(formula);
+              let rest = read_rest()?;
+              if all_space(&tokens) && all_space(&rest) {
+                return Ok(AccentTarget::Formula(
+                  Tokens::new(accented.clone()),
+                  accented,
+                ));
+              }
+              tokens.extend(call.on_formula(accented));
+              tokens.extend(rest);
+            },
+            AccentTarget::Letter(group) => {
+              tokens.extend(braced(group));
+              tokens.extend(read_rest()?);
+            },
+            // (the inner accent stands alone, a character for this one)
+            AccentTarget::Nothing(group) => {
+              tokens.extend(call.on_letter(vec![standalone]));
+              tokens.extend(braced(group));
+              tokens.extend(read_rest()?);
+            },
+          }
           return Ok(AccentTarget::Letter(tokens));
         }
         let start = tokens.len();
         match accent_head(token, defn.as_ref(), &mut tokens)? {
           Head::Character => {
             let letter = tokens.split_off(start);
-            tokens.extend(call.on(letter));
+            tokens.extend(call.on_letter(letter));
             tokens.extend(read_rest()?);
             return Ok(AccentTarget::Letter(tokens));
           },
@@ -657,12 +783,12 @@ fn find_accent_target(call: &AccentCall, argument: Tokens) -> Result<AccentTarge
           Head::Other => break,
         }
       } else {
-        tokens.extend(call.on(vec![token]));
+        tokens.extend(call.on_letter(vec![token]));
         tokens.extend(read_rest()?);
         return Ok(AccentTarget::Letter(tokens));
       }
       let (group, found) = match accent_target(call, group)? {
-        AccentTarget::Formula(_, letter) => (call.on(letter), true),
+        AccentTarget::Formula(_, letter) => (call.on_formula(letter), true),
         AccentTarget::Letter(group) => (group, true),
         AccentTarget::Nothing(group) => (group, false),
       };
@@ -685,6 +811,24 @@ fn accent_on_formula(call: &AccentCall, letter: &Tokens) -> Result<Option<Digest
   if !holds_formula(&letter) {
     return Ok(None);
   }
+  accent_in_box(call, letter).map(Some)
+}
+
+/// Whether what is set holds a construct (a box, a formula), whose string is its source.
+fn holds_a_construct(set: &Digested) -> bool {
+  match set.data() {
+    DigestedData::List(list) => list
+      .borrow()
+      .unlist_ref()
+      .iter()
+      .any(|item| holds_a_construct(item)),
+    DigestedData::Whatsit(_) => !set.to_string().trim().is_empty(),
+    _ => false,
+  }
+}
+
+/// [`accent_on_formula`] for a letter that needs it.
+fn accent_in_box(call: &AccentCall, letter: Tokens) -> Result<Digested> {
   let math = lookup_bool_sym(pin!("IN_MATH"));
   // (the box's `\ifmmode` is false)
   let target = if math {
@@ -703,28 +847,33 @@ fn accent_on_formula(call: &AccentCall, letter: &Tokens) -> Result<Option<Digest
     };
     body.push(T_CS!("\\hbox"));
     body.extend(braced(tokens));
-    digest(Tokens::new(body)).map(Some)
+    digest(Tokens::new(body))
   };
   let formula = match target {
-    AccentTarget::Formula(formula, _) => formula,
+    // (`\ensuremath`'s formula starts with a `\relax`)
+    AccentTarget::Formula(formula, _) => match formula.unlist_ref().as_slice() {
+      [first, rest @ ..] if first.defined_as(&TOKEN_RELAX) => Tokens::new(rest.to_vec()),
+      _ => formula,
+    },
     AccentTarget::Letter(tokens) => return boxed(tokens),
-    // (`make_accent` without a character: the accent alone, then the rest)
-    AccentTarget::Nothing(mut tokens) => {
-      tokens.insert(0, T_OTHER!(&call.standalone));
-      return boxed(tokens);
+    // (`make_accent` without a character: the accent alone, as the font has it (`~` in typewriter, 1008.0790), then the rest)
+    AccentTarget::Nothing(tokens) => {
+      let mut alone = call.alone(Vec::new());
+      alone.extend(tokens);
+      return boxed(alone);
     },
   };
   if formula.is_empty() {
-    return Ok(Some(digest(Tokens::new(call.on(Vec::new())))?));
+    return digest(Tokens::new(call.alone(Vec::new())));
   }
   if !math {
     let mut tokens = vec![T_MATH!()];
-    tokens.extend(AccentCall { text: true, ..call.clone() }.on(letter.unlist()));
+    tokens.extend(AccentCall { text: true, ..call.clone() }.alone(letter.unlist()));
     tokens.push(T_MATH!());
-    return Ok(Some(digest(Tokens::new(tokens))?));
+    return digest(Tokens::new(tokens));
   }
   let mut written = vec![call.accent];
-  written.extend(braced(letter.unlist()));
+  written.extend(braced(accents_as_written(letter)));
   if call.text {
     written = braced(written);
     written.insert(0, T_CS!("\\hbox"));
@@ -739,13 +888,14 @@ fn accent_on_formula(call: &AccentCall, letter: &Tokens) -> Result<Option<Digest
         symbol,
         &call.combining.to_string(),
         &call.standalone,
+        MarkPlace::Nearest,
         Some(Tokens::new(written)),
       )?;
       // (the symbol's own: `P̧` is no single letter to specialize the math font by)
       if let Some(font) = font {
         accented.font = font;
       }
-      return Ok(Some(Digested::from(accented)));
+      return Ok(Digested::from(accented));
     }
   }
   let mut tokens = vec![T_CS!("\\lx@accented@formula")];
@@ -757,7 +907,7 @@ fn accent_on_formula(call: &AccentCall, letter: &Tokens) -> Result<Option<Digest
   ] {
     tokens.extend(braced(operand));
   }
-  Ok(Some(digest(Tokens::new(tokens))?))
+  digest(Tokens::new(tokens))
 }
 
 // Create a box applying an accent to a letter
@@ -769,7 +919,22 @@ pub fn apply_accent(
   standalonechar: &str,
   reversion: Option<Tokens>,
 ) -> Result<Tbox> {
-  accent_box(digest(letter)?, combining, standalonechar, reversion)
+  accent_box(
+    digest(letter)?,
+    combining,
+    standalonechar,
+    MarkPlace::Nearest,
+    reversion,
+  )
+}
+
+/// Where a mark goes on a letter that has marks already (Unicode orders marks of one side outward from the letter).
+#[derive(Clone, Copy, PartialEq)]
+enum MarkPlace {
+  /// Next to the letter, as Perl writes it (TeX_Character.pool.ltxml `applyAccent`).
+  Nearest,
+  /// Outside its marks, as an outer accent stands.
+  Outside,
 }
 
 /// [`apply_accent`] on the digested letter.
@@ -777,6 +942,7 @@ fn accent_box(
   letter_box: Digested,
   combining: &str,
   standalonechar: &str,
+  place: MarkPlace,
   reversion: Option<Tokens>,
 ) -> Result<Tbox> {
   let locator = letter_box.get_locator();
@@ -838,6 +1004,16 @@ fn accent_box(
 
   let text = if string.chars().all(|l| l.is_whitespace()) {
     standalonechar.to_string()
+  } else if place == MarkPlace::Outside {
+    let marked = string
+      .char_indices()
+      .skip(1)
+      .find(|(_, c)| canonical_combining_class(*c) == 0)
+      .map_or(string.len(), |(at, _)| at);
+    let (letter, rest) = string.split_at(marked);
+    format!("{letter}{effective_combiner}{rest}")
+      .nfc()
+      .collect()
   } else {
     let mut letters = string.chars();
     let lead_letter = letters.next().unwrap();

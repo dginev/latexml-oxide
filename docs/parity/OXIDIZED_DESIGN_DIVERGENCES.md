@@ -15624,9 +15624,9 @@ with a Warning (witnesses 2601.19932, 2602.10003). t3enc.def or tone.sty read a 
 tipa.sty) keeps the commands the binding saved the first time (saving its own wrappers made them expand to themselves:
 Fatal:Timeout). sect08.rs: `\DeclareTextAccentDefault` is latex.ltx's, `\UseTextAccent` is robust as latex.ltx's
 `\DeclareRobustCommand*` (an alignment's look-ahead for `\omit` stops at it), restores the caller's encoding for the
-argument (`\textsubring{g}` in T1 text is g̥, not ɡ̥) and calls `\<enc>\cs` directly — with no such command, or in math,
-the argument alone: tipa's `\;` `\!` `\:` in `$a\;b$` set the letters as pdflatex does, while an accent proper in a
-formula loses its mark (`$\textsubring{n}$` is n, pdflatex n̥ with "invalid in math mode": residual). It reads its
+argument (`\textsubring{g}` in T1 text is g̥, not ɡ̥) and calls `\<enc>\cs` directly, in math too (`$\textsubring{n}$` is n̥ in an
+`\hbox`, t3enc.def:268-294; 1108.1912) — with no such command, or in math one that only hands its argument on (tipa's `\;`
+`\!` `\:` `\*`), the argument alone: `$a\;b$` sets the letters as pdflatex does. It reads its
 argument (#3) itself: an `&`, `$`, `}`, `\end` or, in an alignment, a row end is not taken — pdflatex reads it and errs,
 losing the cell, formula or group it ends (amsmath loaded before tipa: `\!\! &`, `,\;$x$`; witness 2609.13770's
 `\crefname{section}{\S\!}`; 2605.00132 and 2607.12821 exercise the robust form and its math path) — the
@@ -27744,10 +27744,10 @@ for `\~{\^{o}}` U+02DC then o U+0302.
 same). We keep the reading the author meant, an acute over the macron'd letter.
 **Order**: the outer mark is inserted right after the base character, so where the inner mark has no precomposed form
 the marks come out innermost-last: `\'{\=x}` → x U+0301 U+0304, the acute nearest the letter, where the author's
-nesting puts the macron nearest it (row NESTACCENTINNER).
+nesting puts the macron nearest it (row NESTACCENTINNER). Over a box or an `\ensuremath` (`\'{\"{\mbox{e}}}`), whose
+letter is searched for, the marks come out innermost-first (`MarkPlace::Outside`).
 **Witness**: `A \'{\=x} B \=x C \'{x} D \~{\^{o}} E.` in an article (pdflatex 0 `!`) gives "A x́̄ B x̄ C x́ D ỗ E."
-(x U+0301 U+0304, x U+0304, x U+0301, U+1ED7), 0 Errors. No guard yet (the output is Perl's and unchanged): row
-NESTACCENTGUARD adds one.
+(x U+0301 U+0304, x U+0304, x U+0301, U+1ED7), 0 Errors. **Guard**: `fonts-nfss/nested_accents_over_a_box`.
 **Upstream**: none: ours and Perl agree; DG's ruling keeps Perl's reading over TeX's.
 
 ### 1279. A raw class that inlines amsthm loads the amsthm binding first, which keeps its `\newtheorem` against the copy's (AMSTHMMARKUP)

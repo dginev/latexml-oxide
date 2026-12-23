@@ -1,0 +1,16 @@
+% witness: synthetic (review of FTMFOLLOW, finding 2, the row CLIPBOXPLAIN)
+% oracle:  tex 0 errors on TeX Live 2022-2024 (pstricks.tex:2605 `\clipbox`), undefined on 2025, whose name is `\psclipbox`
+% engines: rust MAIN1502 0 errors, but a picture that swallows the text behind the box; FTMFOLLOWr0 `\clipbox` undefined
+% mechanism: pstricks_support_sty.rs: a plain TeX document has no \begin{document}, so the older name is given at once
+% preload: none
+% requires: pstricks.tex
+% status:  RED (c78fddfab1f) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<picture`
+% row:     lacks `2pt`
+% row:     has `clipped`
+% row:     has `after.`
+\input pstricks
+Before \clipbox[2pt]{clipped} mid \clipbox{more words} after.
+\bye

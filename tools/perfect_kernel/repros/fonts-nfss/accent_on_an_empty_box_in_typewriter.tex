@@ -1,0 +1,16 @@
+% An accent on a box that holds no letter is the font's own character: `~` in typewriter (`\~{\rule{0pt}{0pt}}` in a web
+% address). And `\mbox\bgroup…\egroup` is no text the search may take: the mark stands before it.
+% witness: 1008.0790, math0601339 (`math.mit.edu/\~{\rule{0pt}{0pt}}rstan`)
+% oracle:  pdflatex 0 `!`: "a/~ann a/~bob a/~cid", "´efg last word."
+% engines: rust MAIN1502 "a/~\mbox{}bob a/~\rule{0.0pt}{0.0pt}cid"; FTMFOLLOWr1 "a/˜bob a/˜cid", "ef´g"
+% mechanism: tex_character.rs `accent_in_box` (`AccentTarget::Nothing`), `take_text`
+% status:  RED (c78fddfab1f) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `a/~ann a/~bob a/~<rule`
+% row:     has `´efg last word.`
+% row:     lacks `˜`
+\documentclass{article}
+\begin{document}
+\texttt{a/\~{}ann a/\~{\mbox{}}bob a/\~{\rule{0pt}{0pt}}cid} \'{\mbox\bgroup ef\egroup g} last word.
+\end{document}

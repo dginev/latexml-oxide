@@ -1,0 +1,26 @@
+% witness: 2306.01527 (its sibling in text)
+% oracle:  pdflatex 0 errors: each box stands in its line, in a paragraph, an item, a `\parbox` and nested (adjustbox.sty:94-126, collectbox.sty:205-216: no `\par`), and two images side by side
+% engines: rust base (236dd09c2a3) 0 errors, breaks the paragraph before every box and stacks the images; perl the same
+% expect:  no `\par` in text either
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     has `<p>x <inline-block`
+% row:     has `<p>item <inline-block`
+% row:     has `<p>box <inline-block`
+% row:     has `<p>out <inline-block`
+% row:     lacks `<p>x</p>`
+% row:     has `panelcols="2"`
+\documentclass{article}
+\usepackage{adjustbox}
+\begin{document}
+x \begin{adjustbox}{frame}one\end{adjustbox} y.
+\begin{itemize}\item item \begin{adjustbox}{frame}two\end{adjustbox} t\end{itemize}
+\parbox{3cm}{box \begin{adjustbox}{frame}three\end{adjustbox} t}
+
+out \begin{adjustbox}{frame}four \begin{adjustbox}{frame}five\end{adjustbox} er\end{adjustbox} t.
+\begin{figure}[h]
+\begin{adjustbox}{width=.4\textwidth}\rule{1cm}{1cm}\end{adjustbox}\hfill
+\begin{adjustbox}{width=.4\textwidth}\rule{1cm}{1cm}\end{adjustbox}
+\caption{Two}
+\end{figure}
+\end{document}

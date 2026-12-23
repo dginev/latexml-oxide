@@ -784,14 +784,14 @@ pub(crate) fn load() -> Result<()> {
   // tipa.sty:429-458 (amsmath loaded before tipa) is read in the cell's formula. The encoding's own command is called
   // directly, as `\UseTextSymbol` above does: an encoding without it (`\DeclareTextAccentDefault{\figurecircled}
   // {MDB}`, mathdesign.sty:214, with no MDB command) would re-enter the dispatcher, so the argument is set alone. In
-  // math the argument is set alone too: tipa's `\;` `\!` `\:` in a formula (`$a\;b\!c\:d$` with tipa.sty and no
-  // amsmath: pdflatex "abcd", no retroflex ɖ); an accent proper in a formula loses its mark (`$\textsubring{n}$` is n,
-  // pdflatex n̥ with "invalid in math mode"). The argument (#3) is undelimited: an `&`, `$`, `}`, `\end` or, in an
-  // alignment, a row end after the accent would be read as it — pdflatex errs, and the cell, formula or group it ends
-  // is lost (tipa's `\!\! &` with amsmath loaded before tipa) — so the accent takes no argument there, sets the accent
-  // alone (`\T3\!{}` nothing) and says so. Perl latex_constructs.pool.ltxml:2643 reads two arguments and substitutes a
-  // third (KNOWN_PERL_ERRORS #1004). Guards `perfect_kernel_batch77x::t3_accent_outside_t3_text`,
-  // `t3_tipa_after_amsmath_accent_at_boundary`.
+  // math the accent command is run as in text: tipa's sets its letter in an `\hbox` itself (t3enc.def:268-294;
+  // `$\textroundcap{$x$}$`, 1108.1912), its `\;` `\!` `\:` `\*` only hand it on (tipa.sty:388-457), so it is set
+  // alone (`$a\;b\!c\:d$` with tipa.sty and no amsmath: pdflatex "abcd", no retroflex ɖ). The argument (#3) is
+  // undelimited: an `&`, `$`, `}`, `\end` or, in an alignment, a row end after the accent would be read as it — pdflatex
+  // errs, and the cell, formula or group it ends is lost (tipa's `\!\! &` with amsmath loaded before tipa) — so the
+  // accent takes no argument there, sets the accent alone (`\T3\!{}` nothing) and says so. Perl
+  // latex_constructs.pool.ltxml:2643 reads two arguments and substitutes a third (KNOWN_PERL_ERRORS #1004). Guards
+  // `perfect_kernel_batch77x::t3_accent_outside_t3_text`, `t3_tipa_after_amsmath_accent_at_boundary`.
   DefMacro!("\\UseTextAccent{}{}", sub[(enc, cs)] {
     let enc_str = Expand!(enc).to_string();
     let cs_str = cs.to_string();
@@ -814,13 +814,20 @@ pub(crate) fn load() -> Result<()> {
       },
       None => Tokens!(),
     };
-    if lookup_bool("IN_MATH") || lookup_definition(&ecs)?.is_none() {
+    let math = lookup_bool("IN_MATH");
+    if lookup_definition(&ecs)?.is_none() || (math && hands_on_its_argument(&ecs)?) {
       return Ok(arg);
     }
     let mut toks = vec![
       T_BEGIN!(), T_CS!("\\edef"), T_CS!("\\@curr@enc"), T_BEGIN!(), T_CS!("\\cf@encoding"), T_END!(),
-      T_CS!("\\fontencoding"), T_BEGIN!(),
     ];
+    // (the author's name of the accent, for the formula's `tex`: t3enc_def.rs)
+    if math {
+      toks.extend([T_CS!("\\def"), T_CS!("\\lx@text@accent@name"), T_BEGIN!()]);
+      toks.extend(cs.unlist());
+      toks.push(T_END!());
+    }
+    toks.extend([T_CS!("\\fontencoding"), T_BEGIN!()]);
     toks.extend(Explode!(enc_str));
     toks.extend([T_END!(), T_CS!("\\selectfont"), ecs, T_BEGIN!(), T_CS!("\\fontencoding"), T_BEGIN!(),
       T_CS!("\\@curr@enc"), T_END!(), T_CS!("\\selectfont")]);
@@ -2245,6 +2252,28 @@ fn ends_accent_argument(token: &Token) -> bool {
       && ["\\\\", "\\cr", "\\crcr", "\\tabularnewline"]
         .iter()
         .any(|row_end| *token == T_CS!(*row_end)))
+}
+
+/// Whether an encoding's one-argument command sets its argument and nothing else, its font aside (tipa.sty:429
+/// `\DeclareTextCommand{\;}{T3}[1]{#1}`, :389 `\*`); its composites are looked past.
+fn hands_on_its_argument(ecs: &Token) -> Result<bool> {
+  let declared = match lookup_definition(&T_CS!(s!("{ecs}@orig")))? {
+    Some(defn) => Some(defn),
+    None => lookup_definition(ecs)?,
+  };
+  let Some(ExpansionBody::Tokens(body)) = declared.as_deref().and_then(Definition::get_expansion)
+  else {
+    return Ok(false);
+  };
+  let bare = body.unlist_ref();
+  let bare = match bare.as_slice() {
+    [first, inner @ .., _] if first.group_step() > 0 => Tokens::new(inner.to_vec()),
+    _ => body.clone(),
+  };
+  Ok(matches!(
+    crate::tex_character::after_font_setup(&bare).unlist_ref().as_slice(),
+    [only] if only.get_catcode() == Catcode::ARG
+  ))
 }
 
 /// The encoding dispatcher a declared text command becomes (latex.ltx `\@changed@cmd`, :9871-9888): while typesetting,

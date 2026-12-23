@@ -1,0 +1,26 @@
+% witness: synthetic (review of FTMFOLLOW, finding 1; the row ACCENTNESTBOX)
+% oracle:  pdflatex 0 errors: every mark stands before its letter, the inner one nearest to it, and the text goes on
+% engines: rust MAIN1502 0 errors, prints the source ("\́̈mbox{e}"); FTMFOLLOWr0 Fatal:Stomach:Recursion, the rest is lost
+% mechanism: tex_character.rs `find_accent_target`: an accent in an accent's argument is entered, both go on the letter in it by \lx@applyaccent@on@letter, which searches no more
+% status:  RED (c78fddfab1f) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="tilde@(έ)"`
+% row:     has `tex="\hbox{\~{\'{$\relax\varepsilon$}}}"`
+% row:     has `ë́</emph> two. ë́ three. ṣ́ four. <sup>ḗ</sup> five.`
+% row:     has `five. ´̈<text class="ltx_LaTeX_logo"`
+% row:     has `six. ǘ seven. ẹ̈́ eight. ş́ nine. ě̃̂̈́ ten. ó͡o eleven.`
+% row:     has `text="underdot@(x́)"`
+% row:     has `y twelve.`
+% row:     has `ỗ last word.`
+% row:     count 1 `´`
+% row:     lacks `˜`
+% row:     lacks `mbox{`
+\documentclass{article}
+\newcommand{\eps}{\ensuremath{\varepsilon}}
+\begin{document}
+Ewe \~{\'{\eps}} one. \'{\"{\emph{e}}} two. \'{\"{\mbox{e}}} three. \'{\d{\mbox{s}}} four.
+\'{\={\textsuperscript{e}}} five. \"{\'{\LaTeX}} six. \'{\mbox{\"{\mbox{u}}}} seven. \'{\"{\d{\mbox{e}}}} eight.
+\c{\'{\mbox{s}}} nine. \'{\"{\^{\~{\v{\mbox{e}}}}}} ten. \'{\t{\mbox{oo}}} eleven. \d{\'{\ensuremath{x}}y} twelve.
+\'{\=x} \~{\^{o}} last word.
+\end{document}

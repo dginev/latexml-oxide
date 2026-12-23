@@ -1,0 +1,16 @@
+% witness: synthetic (review of FTMFOLLOW, finding 3, the row ACCENTFOOTREF)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1502 0 errors, prints the source; FTMFOLLOWr0 6 errors "Didn't expect a \fi": one per accent, but for the \else one 2
+% mechanism: tex_character.rs `accent_head`: a number read ahead expands the \fi behind it; the search puts back the conditional with the tokens
+% status:  RED (c78fddfab1f) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref labelref="LABEL:x"/></sup> one.`
+% row:     has `B yes.`
+% row:     lacks `mbox{`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+A \'{\footref{x}} one. \'{\ifhmode\count0=1\fi\mbox{o}} \'{\ifhmode\count0=1\else\fi\mbox{o}} \'{\iftrue\ifhmode\count0=1\fi\fi\mbox{u}} B \ifhmode yes\else no\fi.
+\section{S}\label{x}
+\end{document}

@@ -1,0 +1,15 @@
+% witness: synthetic
+% oracle:  pdflatex 0 errors on TeX Live 2025: own(words), where the name is free (until 2024 pstricks.tex:2605 has it and the `\newcommand` errs)
+% engines: rust base (236dd09c2a3) refuses the `\newcommand`, silently: "own(" is lost; perl the same
+% expect:  the older releases' `\clipbox`, given at `\begin{document}`, yields to the document's own, even later
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% requires: pst-code-box.tex
+% row:     errors 0
+% row:     has `own(words)`
+% row:     lacks `<picture`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\newcommand\clipbox[1]{own(#1)}
+A \clipbox{words} b.
+\end{document}
