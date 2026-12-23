@@ -301,6 +301,10 @@ impl ConversionProfile {
       defaultresources: Some(self.default_resources),
       // Every paper gets a fresh, packed directory: its cache stays in memory.
       cache: Some(false),
+      // A paper is a site of its own.
+      dbfile: None,
+      prescan: false,
+      scan: None,
       ..UserOptions::default()
     }
   }
@@ -1926,6 +1930,16 @@ mod cli_tests {
     ];
     set_memory_cap(None);
     armed
+  }
+
+  /// The papers of a run share no site's database, whatever the profile.
+  #[test]
+  fn a_paper_has_no_site_database() {
+    for profile in ["ar5iv", "generic"] {
+      let given = ConversionProfile::of(&parse(&["--profile", profile])).user_options(0);
+      let prepared = latexml::config::prepare(given).expect("the worker's own options are valid");
+      assert_eq!(prepared.post.expect("the worker posts").site, None);
+    }
   }
 
   /// `--max-rss-mb` is the worker's one memory knob in every mode (row R CORTEXRSS): the fuse is its value, the restart

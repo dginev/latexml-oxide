@@ -460,7 +460,7 @@ impl MakeIndex {
     entry.set_value("fragid", Value::from(id));
     entry.set_value("id", Value::from(id));
     if !parent.is_empty() {
-      entry.set_value("parent", Value::from(parent));
+      self.db.set_parent(id, parent);
     }
   }
 

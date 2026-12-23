@@ -19,7 +19,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   document::{NodeData, PostDocument, get_xml_id},
-  object_db::{Entry, ObjectDB, Value},
+  object_db::{Entry, ObjectDB, SITE_DOCUMENT, Value},
   processor::{ProcessResult, Processor},
   scan::{title_node_text, title_text_content},
 };
@@ -1827,7 +1827,10 @@ impl CrossRef {
   fn get_root_page_id(&self, start_id: &str) -> String {
     let mut root_id = start_id.to_string();
     let mut cursor = start_id.to_string();
-    while let Some(page_id) = self.parent_page_of(&cursor) {
+    // (no further than the document: see `gen_toc`)
+    while !self.is_document_of_site(&cursor)
+      && let Some(page_id) = self.parent_page_of(&cursor)
+    {
       root_id = page_id.clone();
       cursor = page_id;
     }
@@ -1838,6 +1841,14 @@ impl CrossRef {
       .and_then(|e| e.get_string("pageid"))
       .map(String::from)
       .unwrap_or(root_id)
+  }
+
+  /// Whether `id` is the root of a document of a site ([`crate::site_db`]).
+  fn is_document_of_site(&self, id: &str) -> bool {
+    self
+      .db
+      .lookup(&format!("ID:{id}"))
+      .is_some_and(|entry| entry.has_value(SITE_DOCUMENT))
   }
 
   /// One `getRootPage` step (Perl L182-184): the `pageid` of this entry's
@@ -1889,6 +1900,9 @@ impl CrossRef {
       entry
         .get_children()
         .iter()
+        // A document of a site lists its own sections in its `\tableofcontents`; the navigation bar's context TOC, which
+        // is local to a page, also shows the site's other documents (OD #1563).
+        .filter(|child_id| localto.is_some() || !self.is_document_of_site(child_id))
         .flat_map(|child_id| self.gen_toc(child_id, show, types, lists, localto, selfid))
         .collect()
     } else {

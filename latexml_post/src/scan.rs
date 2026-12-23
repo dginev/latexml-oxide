@@ -11,7 +11,7 @@ use rustc_hash::FxHashMap as HashMap;
 
 use crate::{
   document::{PostDocument, is_ltx},
-  object_db::{ObjectDB, Value},
+  object_db::{Entry, ObjectDB, Value},
   processor::{ProcessResult, Processor},
 };
 
@@ -351,26 +351,7 @@ impl Scan {
 
   /// Add an ID as a child of a parent entry.
   fn add_as_child(&mut self, id: &str, parent_id: Option<&str>) {
-    let mut current_parent = parent_id.map(String::from);
-    while let Some(ref pid) = current_parent {
-      let key = format!("ID:{}", pid);
-      let has_children = self
-        .db
-        .lookup(&key)
-        .map(|e| e.has_value("children"))
-        .unwrap_or(false);
-      if has_children {
-        if let Some(entry_mut) = self.db.lookup_mut(&key) {
-          entry_mut.push_new("children", vec![Value::from(id)]);
-        }
-        return;
-      }
-      let parent = self
-        .db
-        .lookup(&key)
-        .and_then(|e| e.get_string("parent").map(String::from));
-      current_parent = parent;
-    }
+    add_as_child(&mut self.db, id, parent_id);
   }
 
   // ======================================================================
@@ -800,8 +781,7 @@ impl Scan {
     node: &Node,
     parent_id: Option<&str>,
   ) {
-    let exists = self.db.lookup(key).is_some();
-    if !exists {
+    if !self.db.lookup(key).is_some_and(Entry::is_own) {
       // Perl registers `phrases => [@phrases]` — the ltx:indexphrase
       // NODES — so MakeIndex can key the tree off their `key`
       // attributes and re-render the phrases with their markup
@@ -1013,6 +993,37 @@ impl Scan {
   }
 }
 
+/// The id of a page's root, `Document` where it has none (Scan.pm:73-92).
+pub fn name_root(root: &Node) -> String {
+  get_xml_id(root).unwrap_or_else(|| {
+    let mut root_mut = root.clone();
+    root_mut.set_attribute("xml:id", "Document").ok();
+    "Document".to_string()
+  })
+}
+
+/// Add an ID as a child of a parent entry, the nearest that has children (Perl `addAsChild`).
+pub(crate) fn add_as_child(db: &mut ObjectDB, id: &str, parent_id: Option<&str>) {
+  let mut current_parent = parent_id.map(String::from);
+  while let Some(ref pid) = current_parent {
+    let key = format!("ID:{}", pid);
+    let has_children = db
+      .lookup(&key)
+      .map(|e| e.has_value("children"))
+      .unwrap_or(false);
+    if has_children {
+      if let Some(entry_mut) = db.lookup_mut(&key) {
+        entry_mut.push_new("children", vec![Value::from(id)]);
+      }
+      return;
+    }
+    let parent = db
+      .lookup(&key)
+      .and_then(|e| e.get_string("parent").map(String::from));
+    current_parent = parent;
+  }
+}
+
 /// The first of a `labels` attribute's labels, its `LABEL:` prefix dropped (Perl `Scan.pm` L178-179).
 fn first_label(labels: Option<&str>) -> Option<String> {
   let first = labels?.split_whitespace().next()?;
@@ -1031,11 +1042,7 @@ impl Processor for Scan {
       None => return Ok(vec![doc]),
     };
 
-    let id = get_xml_id(&root).unwrap_or_else(|| {
-      let mut root_mut = root.clone();
-      root_mut.set_attribute("xml:id", "Document").ok();
-      "Document".to_string()
-    });
+    let id = name_root(&root);
 
     if self.db.lookup("SITE_ROOT").is_none() {
       self

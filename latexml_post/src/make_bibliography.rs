@@ -20,7 +20,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   document::{NodeData, PostDocument, PostDocumentOptions},
-  object_db::ObjectDB,
+  object_db::{Entry, ObjectDB},
   processor::{ProcessResult, Processor, find_documentclass_and_packages},
   radix::radix_alpha,
 };
@@ -610,7 +610,9 @@ impl MakeBibliography {
       let Some((list, bibkey)) = rest.split_once(':') else {
         continue;
       };
-      if !lists.contains(&list) {
+      // (another document of the site that prints its own bibliography, and lends no citations)
+      let lent = |entry: &Entry| entry.is_own() || entry.has_value("referrers");
+      if !lists.contains(&list) || !self.db.lookup(db_key).is_some_and(lent) {
         continue;
       }
       if bibkey == "*" {
@@ -619,6 +621,26 @@ impl MakeBibliography {
       keys.push(bibkey.to_string());
     }
     (!keys.is_empty()).then_some(keys)
+  }
+
+  /// Whether this document cites `key` itself.
+  fn cites(&self, lists: &[&str], key: &str) -> bool {
+    lists.iter().any(|list| {
+      self
+        .db
+        .lookup(&format!("BIBLABEL:{list}:{key}"))
+        .is_none_or(|entry| entry.own_value("referrers").is_some())
+    })
+  }
+
+  /// Whether another document of the site prints a bibliography.
+  fn site_has_bibliographies(&self) -> bool {
+    self.db.keys_iter().any(|key| {
+      key.starts_with("ID:")
+        && self.db.lookup(key).is_some_and(|entry| {
+          !entry.is_own() && entry.get_string("type") == Some("ltx:bibliography")
+        })
+    })
   }
 
   fn get_bib_entries(
@@ -935,6 +957,10 @@ impl MakeBibliography {
       }
     }
 
+    // What only the site's other documents cite may stand in the bibliography of a third.
+    if missing_keys.iter().any(|key| !self.cites(&lists, key)) && self.site_has_bibliographies() {
+      missing_keys.retain(|key| self.cites(&lists, key));
+    }
     if !missing_keys.is_empty() {
       Warn!(
         "bibliography",
@@ -1959,7 +1985,7 @@ impl Processor for MakeBibliography {
             entry.set_value("droppedyear", crate::object_db::Value::from(year.as_str()));
           }
         }
-      } else if self.db.lookup(&key).is_none() {
+      } else if !self.db.lookup(&key).is_some_and(Entry::is_own) {
         // A non-bibitem id-bearing node (an ltx:Math in a title, a styled
         // ltx:text, …) cloned into the generated bibliography: register its
         // id/fragid so CrossRef can stamp it (Perl's rescan covers these too).

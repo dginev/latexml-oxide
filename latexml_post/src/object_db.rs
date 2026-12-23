@@ -18,6 +18,7 @@
 use libxml::tree::Node;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet};
 
+mod cycles;
 mod layer;
 pub(crate) use layer::StoredValue;
 
@@ -101,6 +102,20 @@ impl From<&str> for Value {
 
 impl From<String> for Value {
   fn from(s: String) -> Self { Value::String(s) }
+}
+
+impl Value {
+  /// What tells an item of a list from the others ([`Entry::push_new`]): its text, and the `name` a node prints before
+  /// it (`\index{a|see{b}}` beside `\index{a|seealso{b}}`). Perl compares the nodes themselves.
+  pub(crate) fn item_key(&self) -> String {
+    match self {
+      Value::Xml(node) => {
+        let name = node.get_attribute("name").unwrap_or_default();
+        format!("{name}\u{0}{}", node.get_content())
+      },
+      value => value.to_string(),
+    }
+  }
 }
 
 impl std::fmt::Display for Value {
@@ -240,9 +255,9 @@ impl Entry {
       let seen = self
         .push_new_seen
         .entry(attr.to_string())
-        .or_insert_with(|| items.iter().map(Value::to_string).collect());
+        .or_insert_with(|| items.iter().map(Value::item_key).collect());
       for v in values {
-        if seen.insert(v.to_string()) {
+        if seen.insert(v.item_key()) {
           items.push(v);
         }
       }
@@ -300,6 +315,10 @@ impl Entry {
     }
   }
 }
+
+/// The attribute of the `ID:` entry that is a site document's root ([`crate::site_db`]): the document's site-relative
+/// destination.
+pub const SITE_DOCUMENT: &str = "sitedocument";
 
 /// The Object Database.
 ///

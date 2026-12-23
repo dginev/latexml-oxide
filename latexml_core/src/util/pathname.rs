@@ -1268,6 +1268,33 @@ pub fn file_stem(pathname: &str) -> String {
   }
 }
 
+/// The file that holds what was read from standard input.
+static STDIN_FILE: OnceLock<PathBuf> = OnceLock::new();
+
+/// Let `file` stand in for standard input, once per process: its directory is the working directory
+/// ([`source_directory`]).
+pub fn set_stdin_file(file: &Path) {
+  let file = canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+  let _ = STDIN_FILE.set(file);
+}
+
+/// Whether `file` stands in for standard input.
+pub fn is_stdin_file(file: &Path) -> bool {
+  STDIN_FILE
+    .get()
+    .is_some_and(|stdin| stdin == file || canonicalize(file).is_ok_and(|file| *stdin == file))
+}
+
+/// The directory the main source file `file` stands in, whose files it names: its own, or the working directory for
+/// what was read from standard input.
+pub fn source_directory(file: &Path) -> Option<PathBuf> {
+  if is_stdin_file(file) {
+    env::current_dir().ok()
+  } else {
+    file.parent().map(Path::to_path_buf)
+  }
+}
+
 /// obtain the directory portion of a pathname (via `Path::parent`)
 /// Matches Perl's pathname_directory.
 pub fn directory(pathname: &str) -> String {

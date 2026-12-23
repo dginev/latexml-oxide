@@ -102,6 +102,7 @@ fn post_opts<'a>(dest: &'a str, src_dir: &'a str) -> PostOptions<'a> {
     icon:                      None,
     whatsout:                  latexml_post::extract::Whatsout::default(),
     nocache:                   false,
+    site:                      None,
   }
 }
 

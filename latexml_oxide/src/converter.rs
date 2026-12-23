@@ -231,7 +231,7 @@ fn compile_route(source: &str) -> CompileRoute {
     None => {
       let path = std::path::Path::new(source);
       match read_source_file(path) {
-        Some(text) => (text, path.parent().map(std::path::Path::to_path_buf)),
+        Some(text) => (text, pathname::source_directory(path)),
         None => return CompileRoute::default(),
       }
     },
@@ -790,6 +790,9 @@ impl Converter {
       self.compile_route.amstex,
       Some(state::Scope::Global),
     );
+    if self.opts.site {
+      state::assign_value("SITE_DOCUMENT", true, Some(state::Scope::Global));
+    }
     // Warm libkpathsea's per-format lazy-init tables before the first file
     // lookup, matching the CLI binaries (`latexml_oxide.rs` / `cortex_worker.rs`
     // spawn this at startup). The library entry — tests via the trip harness,

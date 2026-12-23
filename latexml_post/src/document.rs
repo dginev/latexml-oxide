@@ -2615,7 +2615,7 @@ pub fn escape_xml(s: &str) -> String {
 }
 
 /// Compute a relative path from `base` to `path`.
-fn pathdiff(path: &str, base: &str) -> String {
+pub fn pathdiff(path: &str, base: &str) -> String {
   let p = Path::new(path);
   let b = Path::new(base);
   if let Ok(rel) = p.strip_prefix(b) {

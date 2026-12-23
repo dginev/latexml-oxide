@@ -1545,6 +1545,10 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@deferred@print@list{}", sub[(list)] {
     resolve_deferred_prints(Some(list.to_string().trim()))?;
   });
+  // Print every list, at the end of a document of a site: its index may be another document's.
+  DefPrimitive!("\\lx@deferred@print@pending", {
+    resolve_deferred_prints(None)?;
+  });
 
   // `\lx@index@inlist{list}{phrases}` — `\index` into the named list `list` (imakeidx's `\index[name]{…}`,
   // imakeidx_sty.rs): its marks are collected by an `ltx:index` listing `list`, not by the main index.
