@@ -990,32 +990,38 @@ LoadDefinitions!({
     }
   });
   DefColumnType!("d", { build_d_columns(); });
-  DefMacro!("\\aas@start@D@column XUntil:\\aas@end@D@column", sub[args] {
-    let cell = args[0].clone().into_tokens_result()?.unlist();
-    let start = cell.iter().position(|t| t.get_catcode() != Catcode::SPACE).unwrap_or(cell.len());
-    let mut depth = 0usize;
-    let mut word_end = cell.len();
-    let mut point = None;
-    for (i, token) in cell.iter().enumerate().skip(start) {
-      match token.get_catcode() {
-        Catcode::BEGIN => depth += 1,
-        Catcode::END => depth = depth.saturating_sub(1),
-        Catcode::SPACE if depth == 0 => {
-          word_end = i;
-          break;
-        },
-        Catcode::OTHER if depth == 0 && point.is_none() && token.with_str(|s| s == ".") => point = Some(i),
-        _ => {},
+  // The word is read unexpanded, as `\zdoit#1 ` takes it (a `\substack` in it: 2102.12609, 2004.13722; aastex7.cls's
+  // `\bf0.\bf038`, 2511.07554), and no further: the rest is the cell's ordinary text. TeX reads on over a row end
+  // written without a space before it; ours ends the word there, as the collcell scan does (1712.01997, 2308.10484).
+  DefMacro!("\\aas@start@D@column", sub[_args] {
+    let stops = ["\\aas@end@D@column", "\\lx@column@trimright", "\\lx@alignment@newline", "\\tabularnewline",
+      "\\enddata", "\\end"].map(|cs| T_CS!(cs));
+    let mut parts: [Vec<Token>; 2] = Default::default();
+    let mut part = 0;
+    skip_spaces()?;
+    while let Some(token) = read_token_across_input_ends()? {
+      let named = token.meaning_name();
+      if token.get_catcode() == Catcode::SPACE
+        || stops.iter().any(|cs| token.spelled_as(cs) || named.as_ref().is_some_and(|n| n.spelled_as(cs)))
+      {
+        unread_one(token);
+        break;
+      }
+      if part == 0 && token == T_OTHER!(".") {
+        part = 1;
+      } else {
+        parts[part].push(token);
+        if token.get_catcode() == Catcode::BEGIN {
+          parts[part].extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+          parts[part].push(T_END!());
+        }
       }
     }
-    let (integer, fraction) = match point {
-      Some(point) => (&cell[start..point], &cell[point + 1..word_end]),
-      None => (&cell[start..word_end], &cell[word_end..word_end]),
-    };
-    let math = |part: &[Token], out: &mut Vec<Token>| {
+    let [integer, fraction] = parts;
+    let math = |part: Vec<Token>, out: &mut Vec<Token>| {
       if !part.is_empty() {
         out.extend([T_BEGIN!(), T_CS!("\\let"), T_ACTIVE!('$'), T_CS!("\\relax"), T_CS!("\\savedollar")]);
-        out.extend_from_slice(part);
+        out.extend(part);
         out.extend([T_CS!("\\savedollar"), T_END!()]);
       }
     };
@@ -1028,7 +1034,6 @@ LoadDefinitions!({
       out.push(T_OTHER!("."));
       math(fraction, &mut out);
     }
-    out.extend_from_slice(&cell[word_end..]);
     Ok(Tokens::new(out))
   });
   def_primitive_noop("\\aas@end@D@column")?;

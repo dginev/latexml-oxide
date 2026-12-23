@@ -1,0 +1,18 @@
+% `\dots` peeks at the token after it; a row end in any spelling is not that token: `\\[2pt]`, `\\*[3pt]`, `\\\hline`, `\cr`, the table's
+% end, a starred matrix's `r` column, and the `\\` of a multline, whose two lines became one.
+% witness: 1001.4334 (`r@{}`), 1908.05235 (`\dots\\ \dots` in a multline)
+% oracle:  pdflatex 0 errors; a…, b…, a rule, c…, d…; "1 … / 2 …"; e… over f; L = C… over …E
+% engines: rust MAIN1487: 9 errors (Error:unexpected:\noalign); the rows and the multline's two lines run together
+% status:  RED (MAIN1487) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[a * dots], [b * dots], [], [c * dots], [d * dots]]"`
+% row:     has `Array[[1, dots], [2, dots], [3, 4 * dots]]`
+% row:     has `text="Array[[e * dots], [f]]"`
+% row:     count 12 `<XMRow>`
+\documentclass{article}\usepackage{amsmath,array,mathtools}\begin{document}
+$\begin{array}{r@{}} a\dots \\[2pt] b\dots\\\hline c\dots\\*[3pt] d\dots\end{array}$
+$\begin{pmatrix*}[r] 1&\dots\\ 2&\dots\cr 3&4\dots \end{pmatrix*}$
+$\begin{array}{r@{}}{e\dots}\\ f\end{array}$
+\begin{multline*} L=C\dots\\ \dots E\end{multline*}
+\end{document}

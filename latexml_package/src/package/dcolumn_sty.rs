@@ -105,17 +105,14 @@ LoadDefinitions!({
       assign_meaning(&T_CS!("\\DC@saved@dollar"), dollar, None);
     }
     let_i(&T_MATH!(), &T_CS!("\\lx@DC@dollar"), None);
-    // Perl: return Tokens(LookupValue('IN_MATH') ? () : T_CS('\lx@begin@inline@math'));
-    // FAITHFUL: no `DC_started_math` flag. Perl's \DC@ / \DC@end are symmetric by
-    // construction — \DC@ begins inline math unless already IN_MATH, and \DC@end
-    // ALWAYS ends inline math. The earlier Rust guard flag desynced across
-    // consecutive D columns (a global value read back in a different cell scope),
-    // leaking the math-mode frame so a later \endgroup/\end{...} failed with
-    // "close a group that switched to mode display_math" (witness 1805.00875:
-    // `D{.}{}{3}` followed by `D{.}{.}{-1}` — Perl 0, Rust was 5).
+    // Perl's `\DC@end` always ends a formula, the array's own where the column stands in math (astro-ph0610769, 1108.2932,
+    // 2512.21141). dcolumn.sty opens a box here and `\let`s the `\DC@end` that closes it (:54, :72), local to the cell: a
+    // global flag desynced across consecutive D columns (1805.00875).
     if lookup_bool_sym(pin!("IN_MATH")) {
+      let_i(&T_CS!("\\DC@end"), &T_CS!("\\lx@DC@end@open"), None);
       Ok(Tokens::default())
     } else {
+      let_i(&T_CS!("\\DC@end"), &T_CS!("\\lx@DC@end@math"), None);
       Ok(Tokens!(T_CS!("\\lx@begin@inline@math")))
     }
   });
@@ -140,12 +137,16 @@ LoadDefinitions!({
     assign_value("lx_dc_inner_math", true, None);
   });
 
-  // Perl: \DC@end — restores $ and ALWAYS ends inline math (unconditional).
-  DefMacro!("\\DC@end", sub[_args] {
+  // The two `\DC@end`s: `$` is itself again, and the formula `\DC@` opened ends, or the one it stands in stays open.
+  DefMacro!("\\lx@DC@end@math", sub[_args] {
     let_i(&T_MATH!(), &T_CS!("\\DC@saved@dollar"), None);
-    // Perl: return (T_CS('\lx@end@inline@math'));
     Ok(Tokens!(T_CS!("\\lx@end@inline@math")))
   });
+  DefMacro!("\\lx@DC@end@open", sub[_args] {
+    let_i(&T_MATH!(), &T_CS!("\\DC@saved@dollar"), None);
+    Ok(Tokens!())
+  });
+  Let!("\\DC@end", "\\lx@DC@end@math");
 
   // Perl: DefColumnType('D{}{}{}', ...) — decimal alignment column
   // Perl: align => 'char:' . absorbedString(Tokens(T_CS('\ensuremath'), T_BEGIN, $todelim, T_END))

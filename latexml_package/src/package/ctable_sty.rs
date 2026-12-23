@@ -39,6 +39,8 @@ LoadDefinitions!({
   RequirePackage!("tabularx");
   RequirePackage!("booktabs");
   RequirePackage!("rotating");
+  // ctable.sty:185 `\newcolumntype{Y}{X}` (2601.04291).
+  DefMacro!("\\NC@rewrite@Y", "X");
 
   // Native \ctable implementation:
   // KeyVals for CT (options to \ctable) and suCT (options to \setupctable)

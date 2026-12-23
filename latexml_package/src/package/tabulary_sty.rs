@@ -1,5 +1,24 @@
 use crate::{engine::tex_tables::restore_dollar_outside_alignment, prelude::*};
 
+/// Like l, c, r, j, but set like p without an explicit width. The paragraph box's `\parindent\z@` is `\@startpbox`'s
+/// `\@arrayparboxrestore` (latex.ltx:16278).
+fn add_tabulary_column(align: Align) {
+  with_building_template(|template| {
+    template.add_column(Cell {
+      before: Some(Tokens!(
+        T_CS!("\\vtop"),
+        T_BEGIN!(),
+        T_CS!("\\lx@restore@interline"),
+        T_CS!("\\parindent"),
+        T_CS!("\\z@")
+      )),
+      after: Some(Tokens!(T_END!())),
+      align: Some(align),
+      ..Cell::default()
+    })
+  });
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: tabulary.sty.ltxml
@@ -11,7 +30,7 @@ LoadDefinitions!({
   // (the raw tabulary.sty itself does this; the Perl lock prevents us
   // from losing the binding when the raw sty is loaded alongside).
   DefMacro!("\\tabulary{}[]{}",
-    "\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
+    "\\lx@tabulary@columns\\@tabular@bindings{#3}[vattach=#2,width=#1]\\@@tabulary{#1}[#2]{#3}\\lx@begin@alignment",
     locked => true);
   DefMacro!("\\endtabulary",
     "\\lx@end@alignment\\@end@tabulary",
@@ -26,71 +45,20 @@ LoadDefinitions!({
     before_digest => { bgroup(); },
     mode => "restricted_horizontal");
 
-  // Like l,c,r,j, but set like p w/o explicit width... The paragraph box's `\parindent\z@` (tabulary.sty's p column,
-  // `\@startpbox`'s `\@arrayparboxrestore`, latex.ltx:16278).
-  DefColumnType!("L", {
-    with_building_template(|template| {
-      template.add_column(Cell {
-        before: Some(Tokens!(
-          T_CS!("\\vtop"),
-          T_BEGIN!(),
-          T_CS!("\\lx@restore@interline"),
-          T_CS!("\\parindent"),
-          T_CS!("\\z@")
-        )),
-        after: Some(Tokens!(T_END!())),
-        align: Some(Align::Left),
-        ..Cell::default()
-      })
-    });
-  });
-  DefColumnType!("C", {
-    with_building_template(|template| {
-      template.add_column(Cell {
-        before: Some(Tokens!(
-          T_CS!("\\vtop"),
-          T_BEGIN!(),
-          T_CS!("\\lx@restore@interline"),
-          T_CS!("\\parindent"),
-          T_CS!("\\z@")
-        )),
-        after: Some(Tokens!(T_END!())),
-        align: Some(Align::Center),
-        ..Cell::default()
-      })
-    });
-  });
-  DefColumnType!("R", {
-    with_building_template(|template| {
-      template.add_column(Cell {
-        before: Some(Tokens!(
-          T_CS!("\\vtop"),
-          T_BEGIN!(),
-          T_CS!("\\lx@restore@interline"),
-          T_CS!("\\parindent"),
-          T_CS!("\\z@")
-        )),
-        after: Some(Tokens!(T_END!())),
-        align: Some(Align::Right),
-        ..Cell::default()
-      })
-    });
-  });
-  DefColumnType!("J", {
-    with_building_template(|template| {
-      template.add_column(Cell {
-        before: Some(Tokens!(
-          T_CS!("\\vtop"),
-          T_BEGIN!(),
-          T_CS!("\\lx@restore@interline"),
-          T_CS!("\\parindent"),
-          T_CS!("\\z@")
-        )),
-        after: Some(Tokens!(T_END!())),
-        align: Some(Align::Justify),
-        ..Cell::default()
-      })
-    });
+  // tabulary.sty:244-285 reads `L`, `C`, `R` and `J` where no `\newcolumntype` has rewritten the letter (array.sty's
+  // `\@mkpream`): an author's own column stands, inside `{tabulary}` and outside (2107.00400, 2503.09572, 1807.07984,
+  // 2004.01997, 2106.13878). Perl's four are global (tabulary.sty.ltxml:41-60; KNOWN_PERL_ERRORS #1563).
+  DefMacro!("\\lx@tabulary@column@L", { add_tabulary_column(Align::Left); });
+  DefMacro!("\\lx@tabulary@column@C", { add_tabulary_column(Align::Center); });
+  DefMacro!("\\lx@tabulary@column@R", { add_tabulary_column(Align::Right); });
+  DefMacro!("\\lx@tabulary@column@J", { add_tabulary_column(Align::Justify); });
+  DefPrimitive!("\\lx@tabulary@columns", {
+    for letter in ["L", "C", "R", "J"] {
+      let column = T_CS!(s!("\\NC@rewrite@{letter}"));
+      if !has_meaning(&column) || x_equals(&column, &T_CS!(s!("\\lx@IEEE@column@{letter}"))) {
+        let_i(&column, &T_CS!(s!("\\lx@tabulary@column@{letter}")), None);
+      }
+    }
   });
 
   // stub in for macros that try to redefine it.

@@ -1,0 +1,16 @@
+% aastex701.cls:11980-11991: `\zdoit#1 ` reads the `D` cell as written. Ours reads it `XUntil` (aas_support_sty.rs:993), which
+% expands `\substack` before the cell's own math starts.
+% witness: 2102.12609 (also 2004.13722)
+% oracle:  pdflatex 0 errors; "2.0" with a over b, then "3.25"
+% engines: rust MAIN1453: 12 errors, 2 warnings (Error:unexpected:} Attempt to close a group that switched to mode restricted_horizontal); Perl 0.8.8, raw styles: 4 errors
+% expect:  0 errors; both rows, the substack beside the fraction
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tr>`
+% row:     has `text="0 * list@(Array[[a], [b]])"`
+% row:     has `tex="25" text="25"`
+\documentclass{aastex701}\usepackage{amsmath}
+\begin{document}
+\begin{tabular}{D} \decimals $2.0\substack{a\\b}$ \\ 3.25 \\ \end{tabular}
+\end{document}

@@ -1,0 +1,14 @@
+% The same `Y` under `>{…}` and between rules, where a dropped letter also shifts the modifier and the rule to the next column.
+% witness: 2601.04291
+% oracle:  pdflatex 0 errors; "a b|c", b italic
+% engines: rust MAIN1453: 2 errors, 2 warnings (Error:unexpected:& Extra alignment tab '&'); Perl 0.8.8, raw styles: 0 errors (without them, the package unread: 2)
+% expect:  0 errors; `>{\itshape}Y|Y` gives what `>{\itshape}X|X` gives
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left" border="r"><inline-block vattach="top"> <p><text font="italic">b</text></p> </inline-block></td>`
+% row:     has `<inline-block vattach="top"> <p>c</p> </inline-block>`
+\documentclass{article}\usepackage{tabularx,ctable}
+\begin{document}
+\begin{tabularx}{8cm}{l>{\itshape}Y|Y} a&b&c\end{tabularx}
+\end{document}

@@ -1,0 +1,20 @@
+% `D` cells that are right today: `\bf` with the binding's meaning, `\mathbf`, scripts from a macro, text after the number, a note mark.
+% witness: 2511.07554
+% oracle:  pdflatex 0 errors; "0.038", "6.5", "2.0" with scripts a b, "3.5 x", "4.5c"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 3 errors
+% expect:  0 errors; the point splits each cell
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold" meaning="038" role="NUMBER">038</XMTok>`
+% row:     has `tex="\mathbf{6}" text="6"`
+% row:     has `tex="0^{a}_{b}"`
+% row:     has `</Math> x</td>`
+% row:     has `<note mark="c" role="footnotemark"/>`
+% row:     count 5 `class="ltx_noleftpad">.<Math `
+\documentclass{aastex701}
+\newcommand{\up}[2]{^{#1}_{#2}}
+\begin{document}
+\begin{tabular}{lD} \decimals
+A & \bf0.\bf038 \\ B & \mathbf{6}.\mathbf{5} \\ C & 2.0\up{a}{b} \\ D & 3.5 x \\ E & 4.5\tablenotemark{c} \\ \end{tabular}
+\end{document}

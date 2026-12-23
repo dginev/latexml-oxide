@@ -1,0 +1,20 @@
+% mdwtab.sty:338 `\coldef !#1{\tabruletype{#1}}` sets the text of `!{…}` in the rule's place in every row. Ours skips `!` as unknown and
+% loses it: no Error.
+% witness: 2201.09663 (also 2204.06724; fitch.sty over mdwtab, never finish)
+% oracle:  pdflatex 0 errors; "A a", "A b"; "A a B b CDc", "A d B e CDf"
+% engines: rust MAIN1453: 0 errors, 6 warnings (Warning:unexpected:! Unrecognized tabular template "!"); Perl 0.8.8, raw styles: 6 errors (without them, the package unread: 0)
+% expect:  the text of `!{…}` in both rows, as array's `!` column gives it
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>A a</td>`
+% row:     has `>A b</td>`
+% row:     has `>A c B</td>`
+% row:     has `>A f B</td>`
+\documentclass{article}
+\usepackage{mdwtab}
+\newcommand{\fc}{\ifnum1=1 A\else B\fi}
+\begin{document}
+\begin{tabular}{!{\fc}l} a \\ b \\ \end{tabular}
+\begin{tabular}{!{A}l!{B}r|} c & d \\ f & g \\ \end{tabular}
+\end{document}

@@ -275,7 +275,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (706)
+## Packages (707)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -718,6 +718,7 @@ raw mode.
 | `nameref` | `.sty` | ported |  |
 | `natbib` | `.sty` | ported |  |
 | `nccfoots` | `.sty` | beyond Perl, raw + overrides |  |
+| `nccmath` | `.sty` | contributed, raw + overrides |  |
 | `needspace` | `.sty` | contributed, raw + overrides |  |
 | `neurips` | `.sty` | ported |  |
 | `neurips_2019` | `.sty` | ported | *alias of* `neurips.sty` |

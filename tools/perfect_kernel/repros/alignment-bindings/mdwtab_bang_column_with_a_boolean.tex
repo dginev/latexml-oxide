@@ -1,0 +1,17 @@
+% The same column with ifthen's `\ifthenelse` in it: read as column letters the tokens run and `\fi` has no `\if`.
+% witness: 2201.09663 (also 2204.06724; fitch.sty over mdwtab, never finish)
+% oracle:  pdflatex 0 errors; "AB a", "AB b"
+% engines: rust MAIN1453: 6 errors, 81 warnings (Error:unexpected:fi Didn't expect a "T_CS[\\@tabular@bindings]" since we seem not to be in a conditi); Perl 0.8.8, raw styles: 4 errors (without them, the package unread: 0)
+% expect:  0 errors; AB before each cell
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>AB a</td>`
+% row:     has `>AB b</td>`
+\documentclass{article}
+\usepackage{mdwtab,ifthen}
+\newboolean{myb}\setboolean{myb}{true}
+\newcommand{\fc}{\ifthenelse{\boolean{myb}}{A}{}B}
+\begin{document}
+\begin{tabular}{!{\fc}l} a \\ b \\ \end{tabular}
+\end{document}

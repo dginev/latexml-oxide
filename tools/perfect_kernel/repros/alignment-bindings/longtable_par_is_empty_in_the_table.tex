@@ -1,0 +1,25 @@
+% In a longtable `\par` is empty (longtable.sty:175 `\m@th\let\par\@empty`), so an expanded definition in a cell drops
+% it; a `p` cell and a `\parbox` have their own `\par` again
+% (`\@arrayparboxrestore`, latex.ltx:16275 `\let\par\@@par`). The binding leaves `\par` as it was: a short macro
+% given the expanded text ends in "Paragraph ended before \show@it was complete", and the cell loses its text.
+% witness: 2509.19607 (simplebnf.sty's `\tl_set:Nx` in its table: 21 such Errors once the copied environment works)
+% oracle:  pdflatex 0 errors: cells "[ab]" and "p"; the p cell in two paragraphs "One." "Two."
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     has `[ab]`
+% row:     has `One.`
+% row:     has `Two.`
+% row:     lacks `One.Two.`
+% row:     lacks `Three.Four.`
+\documentclass{article}
+\usepackage{longtable}
+\newcommand\showit{}
+\def\showit#1{[#1]}
+\newcommand\keep[1]{\edef\kept{#1}\expandafter\showit\expandafter{\kept}}
+\begin{document}
+\begin{longtable}{lp{3cm}}
+\keep{a\empty\csname par\endcsname b}&p\\
+second&One.\par Two.\\
+third \parbox{2cm}{Three.\par Four.}&q\\
+\end{longtable}
+\end{document}

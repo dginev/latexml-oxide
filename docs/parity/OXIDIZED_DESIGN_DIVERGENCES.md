@@ -23311,6 +23311,7 @@ comment, each body ending with its `(OD #N)`.
 | amsrefs.sty | `amsrefs_sty.rs` | amsrefs `{bibsection}` is a bound environment | #118 |
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
 | multibbl.sty | `multibbl_sty.rs` | `\cite`, `\nocite`, `\bibliography` and `\bibliographystyle` name their list first; the list is its `<list>.bbl`, or its files | — |
+| nccmath.sty | `nccmath_sty.rs` | the package is read as it is; `\eqs` and `\eqs*` are eqnarray and eqnarray* as a command | — |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
 | tabto.sty | `tabto_sty.rs` | `\tabto` (tabto-ltx) approximated as `\hfill` — right-justified algorithm comments flush inline | #151 |
 | minted.sty | `minted_sty.rs` | `minted` renders Pygments syntax colors from the cache a paper ships, in either minted 2 or minted 3 layout, under its `cachedir` and the style in force | #157 |

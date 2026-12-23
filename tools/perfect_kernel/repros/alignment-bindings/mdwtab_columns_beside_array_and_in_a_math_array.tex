@@ -1,0 +1,19 @@
+% mdwtab after array.sty: `M` in an array is the plain column and `T` a box of text (mdwtab.sty:330-337), a `\multicolumn` takes `Mc`, and the
+% row end holds after two `>{…}` before one column (:92-104, :484), in a longtable and in a nested table too.
+% witness: 2601.16039, 2203.17076
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1487: 5 errors, 4 warnings
+% status:  RED (MAIN1487) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[x _ 1, [word], y ^ 2], [x _ 2, [more], z]]"`
+% row:     has `<td align="center" colspan="2" thead="column row"><Math mode="inline" tex="q^{2}"`
+% row:     count 11 `<tr>`
+% row:     has `<p align="center">n3</p>`
+\documentclass{article}\usepackage{array,mdwtab,longtable}\begin{document}
+$\begin{array}{Mc|Tr|c} x_1 & word & y^2\\ x_2 & more & z\end{array}$
+\begin{tabular}{M{c}|l}\multicolumn{2}{Mc}{q^2}\\\hline r^2 & s\\ \vgap{3pt} v & w\end{tabular}
+\begin{tabular}{>{\raggedright}>{\itshape}m{2cm}l} a & b\\ c & d\end{tabular}
+\begin{longtable}{>{\centering}p{2cm}l} e & f\\ g & h\\ \end{longtable}
+\begin{tabular}{l} o\\ \begin{tabular}{>{\centering}m{1cm}r} n1 & n2\\ n3 & n4\end{tabular}\end{tabular}
+\end{document}

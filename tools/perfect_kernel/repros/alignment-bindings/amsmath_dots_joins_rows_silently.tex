@@ -1,0 +1,16 @@
+% Silent form of amsmath_dots_before_a_row_end_in_a_bare_right_column: one column, so no `&` complains; after `\\`, `\cr` and
+% `\tabularnewline` the rows run into one cell with no Error.
+% witness: 1001.4334
+% oracle:  pdflatex 0 errors; "1...", "4...", "5"; "6...", "7"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  rows kept apart, as in an `r` column
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[1 * dots], [4 * dots], [5]]"`
+% row:     has `text="Array[[6 * dots], [7]]"`
+% row:     count 5 `<XMRow>`
+\documentclass{article}\usepackage{amsmath}\begin{document}
+\[\begin{array}{r@{}}1 \dots \\ 4 \dots\cr 5\end{array}\]
+\[\begin{array}{r@{}}6 \dots \tabularnewline 7\end{array}\]
+\end{document}

@@ -1,0 +1,17 @@
+% The unbraced form `\collectcell\hc`, one token, as the package manual writes it.
+% witness: 2402.11406 (also 2610.12847, 2611.30012, 2509.19354)
+% oracle:  pdflatex 0 errors; "x [1]", "y [3]", p bold
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 10 errors
+% expect:  0 errors; the macro applied to each cell
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="right">[1]</td>`
+% row:     has `<td align="right">[3]</td>`
+% row:     has `<text font="bold">p</text>`
+\documentclass{article}\usepackage{collcell,array}
+\newcommand{\hc}[1]{[#1]}\newcolumntype{H}{>{\collectcell\hc}r<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{l H} x & 1 \\ y & 3 \\ \end{tabular}
+\begin{tabular}{>{\collectcell\textbf}l<{\endcollectcell}l} p & q \end{tabular}
+\end{document}

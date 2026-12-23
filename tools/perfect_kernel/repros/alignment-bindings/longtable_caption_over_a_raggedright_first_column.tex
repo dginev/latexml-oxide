@@ -1,0 +1,23 @@
+% longtable's `\caption` is a `\multicolumn` over all columns (longtable.sty:475-476 `\LT@mcol\LT@cols c`), whose `\omit` drops the first column's `>{\raggedright}`: the `\\` after it
+% is the table's row end. Ours digests the caption inside a cell of that column, where `\raggedright` has made `\\` a line break: no row ends, the rule after it is misplaced.
+% shape of: 2603.15432 (`{>{\raggedright}p{0.43\textwidth} …}`, `\caption{…}\label{…} \\ \toprule`)
+% witness: 2603.15432
+% oracle:  pdflatex 0 errors; "Table 1: Cap one.", "a b", "c d"
+% engines: rust MAIN1473: 1 error (Error:unexpected:\noalign \noalign cannot be used here), 1 warning; Perl 0 errors (its `\raggedright` leaves `\\` alone)
+% expect:  0 errors; the caption, then a table of two rows
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Cap one.</caption>`
+% row:     count 2 `<tr>`
+\documentclass{article}
+\usepackage{longtable,array,booktabs}
+\begin{document}
+\begin{longtable}{>{\raggedright}p{3cm}l}
+\caption{Cap one.}\label{t} \\
+\toprule
+a & b \\
+\midrule
+c & d \\
+\end{longtable}
+\end{document}

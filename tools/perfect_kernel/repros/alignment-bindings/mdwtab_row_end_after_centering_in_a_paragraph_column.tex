@@ -1,0 +1,18 @@
+% mdwtab.sty:484 puts `\tab@setcr` (:855 `\let\\\tabularnewline`) into every cell after the user's `>{…}` (:92-104 `\tab@commit`),
+% so `\centering` cannot take `\\`; :871-872 mark array.sty as loaded, so a later `\usepackage{array}` reads nothing.
+% witness: 2203.17076 (also 1608.08644)
+% oracle:  pdflatex 0 errors; "p q r", "a b c", "d e f" (with array alone: "Extra alignment tab")
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:& Extra alignment tab '&'); Perl 0.8.8, raw styles: 4 errors (without them, the package unread: 0)
+% expect:  0 errors; three rows of three cells
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<tr>`
+% row:     count 9 `<td `
+% row:     has `<p align="center">a</p>`
+% row:     has `<p class="ltx_align_right">r</p> </inline-block></td> </tr>`
+\documentclass{article}
+\usepackage{mdwtab}\usepackage{array}
+\begin{document}
+\begin{tabular}{*{2}{>{\centering}m{1cm}}>{\raggedleft}p{1cm}} p & q & r\\[2pt] a & b & c \tabularnewline d & e & f \\ \end{tabular}
+\end{document}

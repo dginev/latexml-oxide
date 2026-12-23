@@ -1852,7 +1852,8 @@ fn positional_keyval_sets(source: &RustSource) -> Vec<String> {
 /// of a token by name), which a document's macro `\and` has too (its call, no ink), so the repro keeps its output.
 const TOKEN_READS: &[(&str, usize)] = &[
   ("aa_cls.rs", 5),
-  ("aas_support_sty.rs", 17),
+  // (FATCOL, 17 -> 16: the `D` cell's word is read from the input, not cut out of its expansion)
+  ("aas_support_sty.rs", 16),
   // (REGTAILFM, 20 -> 8: the comma test `separates_names` moved to fallback's `parts_author_names`)
   ("acmart_cls.rs", 8),
   ("address_lists", 0),
@@ -3605,7 +3606,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_registers.rs", 5),
   // (GA4, 38 -> 34: the longtable keys and the `\noalign\\` spelling left the kernel alignment)
   // (W4F2, 34 -> 35: colortbl's `|` tokens, `\lx@CT@`, in `template_after_fill_defeated`)
-  ("latexml_engine/src/tex_tables.rs", 33),
+  // (FATCOL, 33 -> 39: `template_pieces` cuts a column template at its braces and brackets, which TeX reads by catcode)
+  ("latexml_engine/src/tex_tables.rs", 39),
 ];
 
 #[test]

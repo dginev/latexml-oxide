@@ -1,0 +1,22 @@
+% dcolumn.sty:43-80: each `\DC@` variant opens its own box and `\let`s the `\DC@end` that closes it; in an `array` already in math
+% there is no inline math to end, yet ours ends one after every `D` cell (dcolumn_sty.rs:144-148).
+% witness: 0811.2967 (also hep-lat0607018, astro-ph0610769, 0809.2083, 1104.5393, 1108.2932, 1808.09364, 2402.11246, 2604.09865, 1804.05226, 2512.21141)
+% oracle:  pdflatex 0 errors; "1.5 a", "22.75 b1", then "x1"; display "a 1.5 7,25", "b 22.7 8,5"
+% engines: rust MAIN1453: 6 errors, 2 warnings (Error:unexpected:\lx@end@inline@math@atgroup Attempt to end mode math); Perl 0.8.8, raw styles: 6 errors
+% expect:  0 errors; two whole arrays, no stray `$` in their tex=
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[1.5, a], [22.75, b _ 1]]"`
+% row:     has `text="Array[[a, 1.5, list@(7, 25)], [b, 22.7, list@(8, 5)]]"`
+% row:     lacks `$&amp;`
+% row:     lacks `$\end{array}`
+% row:     count 2 `<XMArray `
+% row:     has `<p>then <Math `
+\documentclass{article}\usepackage{dcolumn}
+\newcolumntype{d}[1]{D{.}{\cdot}{#1}}
+\begin{document}
+$\begin{array}{D{.}{.}{2}|c} 1.5 & a\\ 22.75 & b_1 \end{array}$
+\[\begin{array}{l d{1} D{,}{,}{-1}} a & 1.5 & 7,25 \\ b & 22.7 & 8,5 \end{array}\]
+then $x_1$.
+\end{document}

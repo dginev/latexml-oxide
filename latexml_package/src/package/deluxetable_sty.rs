@@ -303,12 +303,14 @@ LoadDefinitions!({
     Ok(Invocation!(T_CS!(cs), vec![Some(caption)]))
   });
   DefMacro!("\\lx@deluxe@caption@infloat{}", r"\iflx@deluxe@persistent\gdef\lx@deluxe@caption{#1}\fi\caption{#1}");
-  // At the table's start, inside its group: AASTeX 6+ take the store as this table's pending caption and empty it;
+  // At the table's start, inside its group: AASTeX 6+ take the store as this table's pending caption and empty it, and
+  // give `\tablecaption` and `\tablehead` their own meaning back (aastex701.cls:11303, :11333), which a supertabular.sty
+  // loaded after the class replaced (2603.20487);
   // a `\caption` the table sets marks its caption printed.
   DefMacro!("\\lx@deluxe@stored@caption",
     r"\lx@deluxe@intabletrue\global\lx@deluxe@printedfalse\global\lx@deluxe@emptyheadfalse\global\let\lx@deluxe@own\@empty\global\let\lx@deluxe@late\@empty
 \iflx@deluxe@persistent\global\let\lx@deluxe@pending\@empty\else\global\let\lx@deluxe@pending\lx@deluxe@caption
-\global\let\lx@deluxe@caption\@empty\fi
+\global\let\lx@deluxe@caption\@empty\let\tablecaption\lx@deluxe@tablecaption\let\tablehead\lx@deluxe@tablehead\fi
 \ifx\caption\lx@deluxe@caption@mark\else\let\lx@deluxe@caption@orig\caption\let\caption\lx@deluxe@caption@mark\fi");
   // The marking `\caption`, wrapped once: a deluxetable begun inside another's group (an author's runaway argument
   // swallowing `\end{deluxetable}`: 0903.2259) finds `\caption` already wrapped, and re-wrapping it would make the
@@ -344,8 +346,9 @@ LoadDefinitions!({
 \iflx@deluxe@emptyhead\global\lx@deluxe@emptyheadfalse\lx@deluxe@caption@orig{}\fi\global\lx@deluxe@longfalse");
   Let!("\\tablecaption", "\\lx@deluxe@tablecaption");
 
-  DefMacro!("\\tablehead{}",
+  DefMacro!("\\lx@deluxe@tablehead{}",
     "\\def\\@deluxetable@header{\\lx@alignment@begin@heading#1\\\\\\hline\\lx@alignment@end@heading}");
+  Let!("\\tablehead", "\\lx@deluxe@tablehead");
   DefMacro!("\\colhead{}", "\\multicolumn{1}{c}{#1}");
   DefMacro!("\\twocolhead{}", "\\multicolumn{2}{c}{\\hss #1 \\hss}");
   DefMacro!("\\nocolhead{}", "\\multicolumn{1}{h}{#1}");

@@ -1,0 +1,23 @@
+% Only a row's first cell ends the alignment at a right brace (tex.web §785 `align_peek`). After an `&`, `fin_col`
+%   (§791) runs `init_col` (§788) with no such test: the u-part goes in first, and an `\egroup` heading the cell closes
+%   the group the u-part opened. Ours and Perl test it in every cell (tex_tables.rs `digest_alignment_column`
+%   `last_is_end`; TeX_Tables.pool.ltxml:400), so the table ends there and its rest is read outside an alignment.
+% witness: 1306.3000 (tap.tex's `\-` in a cell is `\endcell…\begincell`, its template `\begincell#\endcell`)
+% oracle:  pdflatex 0 `!`: rows a Q c / d Q e / f g h; the last table one row, i j k (`\egroup` in the middle)
+% engines: rust MAIN1453 3 errors ("Stray alignment", "\omit cannot be used here"), one cell; Perl 6 and more
+% expect:  0 errors, 0 warnings; 4 rows, 12 cells
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<tr `
+% row:     count 12 `<td `
+\documentclass{article}
+\begin{document}
+\vbox{\halign{#&\hbox\bgroup#\egroup&#\cr
+a&\egroup Q\hbox\bgroup&c\cr
+d&\egroup Q\hbox\bgroup&\omit e\cr
+f&g&h\cr}}
+
+\vbox{\halign{#&\bgroup#\egroup&#\cr i&j\egroup\bgroup&\omit k\cr}}
+\end{document}

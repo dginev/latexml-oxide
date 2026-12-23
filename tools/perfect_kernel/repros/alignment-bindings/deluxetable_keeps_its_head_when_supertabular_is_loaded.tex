@@ -1,0 +1,16 @@
+% Silent form: with supertabular loaded, a deluxetable loses its column heads and nothing is reported, whether or not a supertabular
+% follows.
+% witness: 2603.20487
+% oracle:  pdflatex 0 errors; "a b", "1 2"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  a header row a b, as without supertabular
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `thead="column">a</td>`
+% row:     has `thead="column">b</td>`
+% row:     count 2 `<tr>`
+\documentclass{aastex701}\usepackage{supertabular}
+\begin{document}
+\begin{deluxetable}{cc}\tablehead{\colhead{a} & \colhead{b}}\startdata 1 & 2 \enddata\end{deluxetable}
+\end{document}

@@ -1,0 +1,31 @@
+% `\collectcell` with a braced argument beside the plain form: after `\centering` in a `p` column, with `\num`, a footnote and an empty cell, under `\multicolumn`, before
+% `\\[2pt]` and as the last cell without `\\`. The argument is what stands in front of the collected cell (collcell.sty:89 `\ccell@swap`).
+% shape of: 2309.17381 (`>{\centering\arraybackslash\collectcell\MyScale}m{…}`), 2402.18865 (`\centering\collectcell\stats`), 1810.03652, 1801.02608 (empty cells)
+% witness: 2402.11406
+% oracle:  pdflatex 0 errors; "(k:a) [b] c 1.50", "(k:) [] 2", "mm 5", "(k:x) [y] w 7"
+% engines: rust MAIN1473: 12 errors (Argument of \two has an extra }), Perl 21; the braced columns lose their macro
+% expect:  0 errors; every collected cell wrapped, the `\multicolumn` cells bare
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>(k:a)</td>`
+% row:     has `>(k:)</td>`
+% row:     has `[b]</p>`
+% row:     has `>(k:x)</td>`
+% row:     has `[y<note`
+% row:     has `>mm</td>`
+\documentclass{article}
+\usepackage{array,collcell,siunitx}
+\newcommand\foo[1]{[#1]}
+\newcommand\two[2]{(#1:#2)}
+\newcolumntype{F}{>{\collectcell{\two{k}}}c<{\endcollectcell}}
+\newcolumntype{G}[1]{>{\centering\arraybackslash\collectcell{\foo}}p{#1}<{\endcollectcell}}
+\newcolumntype{N}{>{\collectcell\num}r<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{FG{2cm}cN}
+a & b & c & 1.50\\\hline
+ & & & 2\\[2pt]
+\multicolumn{3}{c}{mm} & 5\\
+x & y\footnote{note} & w & 7
+\end{tabular}
+\end{document}
