@@ -881,7 +881,7 @@ fn phantom_beside_a_boxed_script_keeps_its_ids() {
       "p9.m1",
       r"Y^{\hbox{$\phantom{x}{}^{F}$}X}=1",
       "<mrow><msup><mi>Y</mi><mrow><mphantom><mi>x</mi></mphantom><mmultiscripts><mi>X</mi><mprescripts></mprescripts>\
-       <mrow></mrow><mi mathsize=\"0.980em\">F</mi></mmultiscripts></mrow></msup><mo>=</mo><mn>1</mn></mrow>\
+       <mrow></mrow><mi>F</mi></mmultiscripts></mrow></msup><mo>=</mo><mn>1</mn></mrow>\
        <annotation-xml encoding=\"MathML-Content\"><apply><eq></eq><apply><csymbol cd=\"ambiguous\">superscript</csymbol>\
        <ci>𝑌</ci><apply><csymbol cd=\"ambiguous\">superscript</csymbol><ci>𝑋</ci><ci>𝐹</ci></apply></apply><cn \
        type=\"integer\">1</cn></apply></annotation-xml>",
@@ -889,8 +889,8 @@ fn phantom_beside_a_boxed_script_keeps_its_ids() {
     (
       "p10.m1",
       r"\underset{\hbox{$\phantom{x}{}^{F}$}}{=}",
-      "<munder accentunder=\"true\"><mo>=</mo><mrow><mphantom><mi mathsize=\"0.700em\">x</mi></mphantom><msup><mrow>\
-       </mrow><mi mathsize=\"0.700em\">F</mi></msup></mrow></munder><annotation-xml encoding=\"MathML-Content\"><apply>\
+      "<munder accentunder=\"true\"><mo>=</mo><mrow mathsize=\"0.700em\" scriptlevel=\"+0\">\
+       <mphantom><mi>x</mi></mphantom><msup><mrow></mrow><mi>F</mi></msup></mrow></munder><annotation-xml encoding=\"MathML-Content\"><apply>\
        <apply><ci>𝐹</ci></apply><eq></eq></apply></annotation-xml>",
     ),
   ] {

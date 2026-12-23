@@ -1,0 +1,21 @@
+% mechanism: a label is an `accent` in the page, whose size CSS inherits, and a script in TeX (plain.tex `\buildrel`, amsmath.sty
+%   `\ext@arrow`): its own size is stated, and what stands in it shrinks from that
+% witness: 2409.02265, 2112.02394, 2106.12500, 1407.3238
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool)
+% engines: MAIN1467 b right in 1 and 2, the fraction 7pt, the sum 10pt and its limit 7pt; MATHSIZE's first round b 7pt; perl not run
+% expect:  `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MATHSIZE round 1, HTML; RED on MAIN1467 and on its round 0)
+% size:    1: A=10 →=10 f=7 a=5 b=5 B=10
+% size:    2: B=10 f=7 a=5 b=5
+% size:    3: A=10 →=10 a=5 b=5 B=10
+% size:    4: A=10 →=10 ∑=7 i=5 a=7 B=10
+% size:    5: A=10 →=10 g=7 a=5 f=7 B=10
+% size:    6: A=10 →=10 a=7 c=7 d=5 B=10
+% size:    7: x=10 ^=10 y=10 ¯=10 x=7 ^=7
+% row:     errors 0
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$A\xrightarrow{f_{a_b}}B$ $\overset{f_{a_b}}{B}$ $A\xrightarrow{\frac{a}{b}}B$ $A\xrightarrow{\sum_i a}B$ $A\xrightarrow[g_a]{f}B$
+$A\xrightarrow{\text{a $c_d$}}B$ $\hat x\bar{y}_{\hat x}$
+\end{document}

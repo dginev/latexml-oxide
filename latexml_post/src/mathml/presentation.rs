@@ -16,7 +16,7 @@ use latexml_core::common::{float::perl_g15, xml::name_is};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
-use super::{boxes, operator_dictionary};
+use super::{boxes, operator_dictionary, sizes};
 use crate::document::{NodeData, PostDocument, XMBranch, element_children, element_children_iter};
 
 // Thread-local flag for invisible times emission.
@@ -42,9 +42,7 @@ thread_local! {
   /// ancestor chain; `pmml` L332-335 locally rebinds them from each node on
   /// the way down). A token missing its own attribute styles from context —
   /// e.g. `{\color{red}$a+b$}` colors every token. (audit F8b; the SIZE/
-  /// DESIRED_SIZE half is deliberately NOT ported: our engine stamps
-  /// absolute fontsize on tokens, which the mathsize context gate already
-  /// compensates.)
+  /// DESIRED_SIZE half is `sizes`: our engine stamps absolute fontsize on tokens.)
   static CTX_FONT: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
   /// The font of the text around the formula (Perl's `$LaTeXML::MathML::FONT`, MathML.pm:278), which an `XMText`'s
   /// content is written against and its `m:mtext` falls back to; the tokens' own context is `CTX_FONT`, read inside
@@ -55,10 +53,10 @@ thread_local! {
   static CTX_OPACITY: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
   /// Current math style context, tracking Perl's `$LaTeXML::MathML::STYLE` /
   /// `$LaTeXML::MathML::SIZE`. Stepped down inside sub/superscripts (`pmml_scriptsize`)
-  /// and fraction parts (`pmml_smaller`); its `size_percent()` is the contextual size a
-  /// token's `fontsize` is compared against, so a token only emits an explicit
-  /// `mathsize` when it *differs* from what the surrounding script/fraction structure
-  /// already implies (Perl `stylizeContent` L777). Reset to `Display` at each
+  /// and fraction parts (`pmml_smaller`); its `style_scale()` is the contextual size a
+  /// token's `fontsize` is compared against (`sizes`; Perl `stylizeContent` L777), so
+  /// only one that *differs* from what the surrounding script/fraction structure
+  /// already implies is written. Reset to `Display` at each
   /// `convert_to_pmml` entry.
   static CURRENT_STYLE: Cell<MathStyle> = const { Cell::new(MathStyle::Display) };
 }
@@ -114,10 +112,6 @@ pub(super) fn style_scale() -> f64 {
     MathStyle::Display | MathStyle::Text => 1.0,
   }
 }
-
-/// The contextual font size (e.g. "100%", "70%", "50%") implied by the current math style.
-/// A token whose own `fontsize` equals this needs no explicit `mathsize` attribute.
-fn current_context_size() -> &'static str { CURRENT_STYLE.with(|s| s.get().size_percent()) }
 
 /// Math style levels.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -229,6 +223,7 @@ fn maybe_style_wrap(result: NodeData, ostyle: MathStyle, nstyle: Option<MathStyl
   if style_attrs.is_empty() {
     return result;
   }
+  sizes::note_restyled();
   NodeData::Element {
     tag:        "m:mstyle".to_string(),
     attributes: Some(HashMap::from_iter(
@@ -413,6 +408,23 @@ fn get_operator_role(doc: &PostDocument, node: &Node) -> Option<String> {
 /// Entry point for Presentation MathML conversion.
 /// Port of `MathML::Presentation::convertNode` + `pmml_top`.
 pub fn convert_to_pmml(doc: &PostDocument, xmath: &Node) -> NodeData {
+  sizes::for_formula(|| {
+    let mut result = convert_in_formula(doc, xmath);
+    sizes::settle(&mut result, is_display(xmath));
+    clean_internal_attrs(&mut result);
+    result
+  })
+}
+
+fn is_display(xmath: &Node) -> bool {
+  xmath
+    .get_parent()
+    .and_then(|p| p.get_attribute("mode"))
+    .is_some_and(|m| m == "display")
+}
+
+/// `convert_to_pmml` for a formula whose symbols stand in the formula around it, which settles their sizes.
+pub(super) fn convert_in_formula(doc: &PostDocument, xmath: &Node) -> NodeData {
   // Reentrancy-safe: `convert_to_pmml` can run WHILE an outer conversion is in
   // progress — a nested `ltx:Math` inside a \parbox/\mbox/inline-block that
   // itself sits in math (arXiv html_feedback #6847). This function overwrites
@@ -430,12 +442,8 @@ pub fn convert_to_pmml(doc: &PostDocument, xmath: &Node) -> NodeData {
   // starts in displaystyle, everything else in textstyle. Both are 100% size,
   // but the mathstyle transitions (m:mstyle wraps for \tfrac/\dfrac/
   // \displaystyle, audit F7) key off this baseline.
-  let mode_is_display = xmath
-    .get_parent()
-    .and_then(|p| p.get_attribute("mode"))
-    .is_some_and(|m| m == "display");
   CURRENT_STYLE.with(|s| {
-    s.set(if mode_is_display {
+    s.set(if is_display(xmath) {
       MathStyle::Display
     } else {
       MathStyle::Text
@@ -473,8 +481,8 @@ pub fn convert_to_pmml(doc: &PostDocument, xmath: &Node) -> NodeData {
   // Adjust spacing to match TeX rules (Perl's adjust_spacing)
   adjust_spacing(&mut result);
   boxes::set_noted_spaces(&mut result);
-  // Clean up internal _role/_lspace/_rspace before serialization
-  clean_internal_attrs(&mut result);
+  // The formula around it has its own spacing walk; what it needs of this one's symbols are the sizes.
+  clean_spacing_attrs(&mut result);
 
   // Restore the caller's inherited context (see the reentrancy note above).
   CURRENT_STYLE.with(|s| s.set(saved_style));
@@ -488,7 +496,11 @@ pub fn convert_to_pmml(doc: &PostDocument, xmath: &Node) -> NodeData {
 
 /// Presentation conversion of a node for use as ci CONTENT by the content
 /// side (Perl `cmml_decoratedSymbol` L1403 calls pmml($item)).
-pub(super) fn pmml_for_ci(doc: &PostDocument, node: &Node) -> NodeData { pmml(doc, node) }
+pub(super) fn pmml_for_ci(doc: &PostDocument, node: &Node) -> NodeData {
+  let mut symbol = sizes::for_formula(|| pmml(doc, node));
+  sizes::settle_alone(&mut symbol);
+  symbol
+}
 
 /// Bind the top-level conversion context for the CONTENT pipeline.
 ///
@@ -535,16 +547,25 @@ pub(super) fn ctx_bgcolor() -> Option<String> { ctx_get(&CTX_BGCOLOR) }
 /// The inherited opacity context (Perl `|| $LaTeXML::MathML::OPACITY`).
 pub(super) fn ctx_opacity() -> Option<String> { ctx_get(&CTX_OPACITY) }
 
-/// The current style's nominal size, as a percentage string — Perl's
-/// `$LaTeXML::MathML::SIZE || 'text'` comparand in `stylizeContent` L779-781.
-pub(super) fn context_size() -> &'static str { current_context_size() }
-
-/// `resolve_token_size`, for the `m:mtext` arm of `stylizeContent`.
-pub(super) fn resolve_size(s: String) -> String { resolve_token_size(s) }
-
 /// `pmml_maybe_resize`, for the `ltx:text` arm of `pmml_text_aux` (Perl L1059).
 pub(super) fn maybe_resize(doc: &PostDocument, node: &Node, result: NodeData) -> NodeData {
   pmml_maybe_resize(doc, node, result)
+}
+
+/// Converts `node` as the sized box it may be: in a script too that is set in the text size, and its content (`boxes`).
+fn in_box(node: &Node, convert: impl FnOnce() -> NodeData) -> NodeData {
+  let Some(percent) = boxes::box_size(node) else {
+    return convert();
+  };
+  let outer_style = CURRENT_STYLE.with(|s| s.get());
+  let around = style_scale();
+  if around < 1.0 {
+    CURRENT_STYLE.with(|s| s.set(MathStyle::Text));
+  }
+  let (mut result, size) = sizes::scaled(percent / 100.0, convert);
+  CURRENT_STYLE.with(|s| s.set(outer_style));
+  sizes::note_box(&mut result, size);
+  result
 }
 
 /// Core dispatch: convert a single XMath node to Presentation MathML.
@@ -556,19 +577,7 @@ fn pmml(doc: &PostDocument, node: &Node) -> NodeData {
   let saved_color = ctx_rebind(&CTX_COLOR, node.get_attribute("color"));
   let saved_bg = ctx_rebind(&CTX_BGCOLOR, node.get_attribute("backgroundcolor"));
   let saved_op = ctx_rebind(&CTX_OPACITY, node.get_attribute("opacity"));
-  // A sized box in a script is set in the text size, and its content too (`boxes`).
-  let box_size = boxes::box_size(node);
-  let outer_style = CURRENT_STYLE.with(|s| s.get());
-  let around = style_scale();
-  let in_script = around < 1.0;
-  if box_size.is_some() && in_script {
-    CURRENT_STYLE.with(|s| s.set(MathStyle::Text));
-  }
-  let mut result = pmml_inner(doc, node);
-  CURRENT_STYLE.with(|s| s.set(outer_style));
-  if let Some(percent) = box_size {
-    result = boxes::draw_at_size(result, percent / 100.0 / around, in_script);
-  }
+  let mut result = in_box(node, || pmml_inner(doc, node));
   ctx_set(&CTX_COLOR, saved_color);
   ctx_set(&CTX_BGCOLOR, saved_bg);
   ctx_set(&CTX_OPACITY, saved_op);
@@ -1093,7 +1102,7 @@ fn pmml_apply_dispatch(
             .get_attribute("color")
             .or_else(|| ctx_get(&CTX_COLOR))
             .map(|c| HashMap::from_iter([("mathcolor".to_string(), c)])),
-          children:   vec![pmml(doc, &args[1]), pmml_scriptsize(doc, &args[0])],
+          children:   vec![pmml(doc, &args[1]), pmml_root_index(doc, &args[0])],
         }
       } else {
         // Generic application: op(arg1, arg2, ...). Insert FUNCTION APPLICATION
@@ -1144,6 +1153,7 @@ fn pmml_token(doc: &PostDocument, node: &Node) -> NodeData {
       if style_attrs.is_empty() {
         result
       } else {
+        sizes::note_restyled();
         NodeData::Element {
           tag:        "m:mstyle".to_string(),
           attributes: Some(HashMap::from_iter(
@@ -1159,32 +1169,8 @@ fn pmml_token(doc: &PostDocument, node: &Node) -> NodeData {
   }
 }
 
-/// Resolve a token's explicit fontsize for emission (Perl `stylizeContent`
-/// L782-792): a %-size in script context is re-expressed relative to the
-/// script style's nominal size, then any %-size is converted to em ("safari
-/// apparently ignores %").
-fn resolve_token_size(mut s: String) -> String {
-  if let Some(req) = s.strip_suffix('%') {
-    let ctx = current_context_size().trim_end_matches('%');
-    if matches!(
-      CURRENT_STYLE.with(|c| c.get()),
-      MathStyle::Script | MathStyle::ScriptScript
-    ) && let (Ok(req), Ok(ex)) = (req.parse::<f64>(), ctx.parse::<f64>())
-      && ex != 0.0
-    {
-      s = format!("{}%", (100.0 * req / ex) as i32);
-    }
-    if let Some(pct) = s.strip_suffix('%')
-      && let Ok(pct) = pct.parse::<f64>()
-    {
-      s = fmt_em(pct / 100.0);
-    }
-  }
-  s
-}
-
 /// A Format character (Unicode Cf) of those that occur in math: invisible operators, ZWSP, …
-fn is_format_char(c: char) -> bool {
+pub(super) fn is_format_char(c: char) -> bool {
   matches!(c,
     '\u{00AD}' | '\u{200B}'..='\u{200F}' | '\u{2060}'..='\u{2064}' | '\u{FEFF}')
 }
@@ -1498,15 +1484,9 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
     }
   }
 
-  // Perl emits mathsize for ALL token types, not just m:mo (witness:
-  // smallmatrix cells get mathsize="0.700em"). The context gate compensates
-  // for our engine stamping absolute fontsize="70%" on script tokens where
-  // Perl's leaves them bare — a matching size must NOT be re-emitted.
-  if tag != "m:mo"
-    && let Some(size) = node.get_attribute("fontsize")
-    && size != current_context_size()
-  {
-    attrs.insert("mathsize".to_string(), resolve_token_size(size));
+  // Perl sizes ALL token types, not just m:mo.
+  if tag != "m:mo" && !is_format_only {
+    sizes::note_size(&mut attrs, node.get_attribute("fontsize"), false);
   }
 
   // Operator-specific attributes: the mo half of Perl `stylizeContent`
@@ -1525,57 +1505,31 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
       .get_attribute("scriptpos")
       .unwrap_or_else(|| "post".to_string());
 
-    // Perl L774-778: ignore size when stretching; invisible operators get
-    // neither size nor stretchiness.
-    let mut size = node.get_attribute("fontsize");
-    if stretchy {
-      size = None;
-    }
     // Include U+200B: under --noinvisibletimes the ⁢ was already replaced by
-    // ZWSP above, and its size/stretchiness must still be cleared (Perl runs
-    // this check on the ORIGINAL text before replacing).
+    // ZWSP above, and its size/stretchiness must still be cleared (Perl L774-778
+    // runs this check on the ORIGINAL text before replacing).
     let is_invisible = !text.is_empty()
       && text
         .chars()
         .all(|c| matches!(c, '\u{2061}'..='\u{2063}' | '\u{200B}'));
     if is_invisible {
       stretchy = false;
-      size = None;
-    }
-
-    // Perl L779-798: size resolution. Emit only when the token's size
-    // differs from the current contextual size (inside a script the msup/
-    // msub structure already shrinks it — a matching "70%" must NOT be
-    // re-emitted); a differing %-size in script context is re-expressed
-    // relative to the script's nominal size, then converted to em ("safari
-    // apparently ignores %"). Symmetric-wanting delimiters at explicit
-    // sizes use the minsize/maxsize stretchyhack ("Thanks Peter
-    // Krautzberger") instead of mathsize.
-    let mut props_stretchy = props.stretchy;
-    let mut stretchyhack = false;
-    let resolved_size = size
-      .filter(|s| s != current_context_size())
-      .map(resolve_token_size);
-    if let Some(size) = resolved_size {
-      if is_symm || props.symmetric {
-        stretchyhack = true;
+    } else {
+      sizes::note_size(&mut attrs, node.get_attribute("fontsize"), stretchy);
+      if !stretchy && !is_largeop && !props.largeop && (is_symm || props.symmetric) {
         // Force the attribute to avoid browser bugs (esp "|").
-        if !matches!(text.as_str(), "(" | ")" | "[" | "]" | "{" | "}") {
-          props_stretchy = false;
-        }
-        stretchy = true; // pretend we asked for stretchy
-        attrs.insert("minsize".to_string(), size.clone());
-        attrs.insert("maxsize".to_string(), size);
-      } else {
-        stretchy = false; // size specifically set → don't stretch it
-        attrs.insert("mathsize".to_string(), size);
+        let bracket = matches!(text.as_str(), "(" | ")" | "[" | "]" | "{" | "}");
+        sizes::note_fence(
+          &mut attrs,
+          !(bracket && props.stretchy),
+          is_symm && !props.symmetric,
+        );
       }
     }
-    let _ = stretchyhack;
 
     // Perl L811-826: emit operator-dictionary attributes only where the
     // wanted value differs from what the dictionary already implies (xor).
-    if stretchy != props_stretchy {
+    if stretchy != props.stretchy {
       attrs.insert(
         "stretchy".to_string(),
         (if stretchy { "true" } else { "false" }).to_string(),
@@ -1602,7 +1556,7 @@ fn pmml_token_inner(doc: &PostDocument, node: &Node, role_override: Option<&str>
     if is_largeop {
       attrs.insert("_largeop".to_string(), "1".to_string()); // For needsMathstyle
     }
-    if is_symm && !props.symmetric && (stretchy || props_stretchy) {
+    if is_symm && !props.symmetric && (stretchy || props.stretchy) {
       attrs.insert("symmetric".to_string(), "true".to_string());
     }
     // If an operator has specifically located its scripts, don't let MathML
@@ -1747,6 +1701,7 @@ fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
   };
   if let Some(width) = width {
     padded.insert("width".to_string(), width);
+    padded.insert(sizes::MEASURED.to_string(), style_scale().to_string());
   }
   if padded.is_empty() {
     return phantom;
@@ -1813,7 +1768,7 @@ fn is_phantom_operator(node: &NodeData) -> bool {
 /// The core `mo` of a phantom's lone operator (`is_phantom_operator`): a phantom of it is an embellished operator, which
 /// the row around it spaces by the `mo`'s `lspace`/`rspace` and, a fence, stretches; TeX's box of it is an Ord, unspaced
 /// and of its own size (`a\vphantom{=}b`, `\sqrt{\vphantom{\int}x}`, `\left(\mathstrut\frac12\right)`). A sized
-/// delimiter (`minsize`/`maxsize`: `\vphantom{\Bigl(}`) keeps its stretch, which they fix, so it follows U+2060 in an
+/// delimiter (`\vphantom{\Bigl(}`) keeps its stretch, which they fix, so it follows U+2060 in an
 /// `<mrow>`, no longer an embellished operator the row's fences would leave out of their stretch.
 fn quiet_phantom_operator(node: &mut NodeData) {
   let text = get_node_text(node);
@@ -1830,6 +1785,7 @@ fn quiet_phantom_operator(node: &mut NodeData) {
     return;
   }
   let attrs = attributes.get_or_insert_with(HashMap::default);
+  let enlarged = sizes::is_enlarged_fence(attrs);
   attrs.insert("lspace".to_string(), "0em".to_string());
   attrs.insert("rspace".to_string(), "0em".to_string());
   let role = attrs.get("_role").map_or("ATOM", String::as_str);
@@ -1837,10 +1793,10 @@ fn quiet_phantom_operator(node: &mut NodeData) {
     Some(stretchy) => stretchy == "true",
     None => operator_dictionary::opdict_lookup(&text, role).stretchy,
   };
-  if !stretchy {
+  if !stretchy && !enlarged {
     return;
   }
-  if !attrs.contains_key("maxsize") {
+  if !enlarged {
     attrs.insert("stretchy".to_string(), "false".to_string());
     return;
   }
@@ -2074,6 +2030,13 @@ fn pmml_scriptsize(doc: &PostDocument, node: &Node) -> NodeData {
   r
 }
 
+/// A root's index, which MathML and TeX set in scriptscript style (latex.ltx `\root`), and the XML, as Perl
+/// (`\sqrt`'s `OptionalInScriptStyle`, math_common.pool.ltxml:698), in script style.
+fn pmml_root_index(doc: &PostDocument, node: &Node) -> NodeData {
+  let xml = if style_scale() < 1.0 { 0.5 } else { 0.7 };
+  sizes::scaled(0.5 / xml, || pmml_scriptsize(doc, node)).0
+}
+
 /// Convert node at smaller size (fraction numerator/denominator). Port of Perl
 /// `pmml_smaller`: steps the style down one level for the duration of the recursion.
 fn pmml_smaller(doc: &PostDocument, node: &Node) -> NodeData {
@@ -2122,7 +2085,7 @@ fn pmml_infix(doc: &PostDocument, op: &Node, args: &[Node]) -> NodeData {
     // operator renders normally, exactly as Perl's ternary does.
     [arg] => {
       let op_prefix = if name_is(op, "XMTok") {
-        pmml_token_inner(doc, op, Some("OPERATOR"))
+        in_box(op, || pmml_token_inner(doc, op, Some("OPERATOR")))
       } else {
         pmml(doc, op)
       };
@@ -2213,6 +2176,9 @@ fn pmml_script_full(doc: &PostDocument, op: &Node, base: &Node, script: &Node) -
     .and_then(MathStyle::from_attr);
   if let Some(b) = bstyle {
     CURRENT_STYLE.with(|s| s.set(b));
+    if b != ostyle {
+      sizes::note_restyled();
+    }
   }
   let base_mml = pmml(doc, &inner_base);
   CURRENT_STYLE.with(|s| s.set(ostyle));
@@ -3547,7 +3513,11 @@ fn adjust_pair(
 }
 
 /// Clean up internal _role/_lspace/_rspace attributes before serialization.
-pub fn clean_internal_attrs(node: &mut NodeData) {
+pub fn clean_internal_attrs(node: &mut NodeData) { clean_attrs(node, true); }
+
+fn clean_spacing_attrs(node: &mut NodeData) { clean_attrs(node, false); }
+
+fn clean_attrs(node: &mut NodeData, with_sizes: bool) {
   if let NodeData::Element { attributes, children, .. } = node {
     if let Some(attrs) = attributes {
       attrs.remove("_role");
@@ -3558,12 +3528,15 @@ pub fn clean_internal_attrs(node: &mut NodeData) {
       attrs.remove("_rpadding");
       attrs.remove("_ignorable");
       attrs.remove(boxes::TRANSFORMED);
+      if with_sizes {
+        sizes::clean(attrs);
+      }
       if attrs.is_empty() {
         *attributes = None;
       }
     }
     for child in children {
-      clean_internal_attrs(child);
+      clean_attrs(child, with_sizes);
     }
   }
 }

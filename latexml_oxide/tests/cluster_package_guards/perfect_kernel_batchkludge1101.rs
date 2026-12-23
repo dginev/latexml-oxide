@@ -108,9 +108,10 @@ fn failed_cell_and_wrap_fence_their_brackets() {
     "block",
     // A box scaled by 1 states no size: its content has it (OXIDIZED_DESIGN_DIVERGENCES #1543).
     "<mtable displaystyle=\"true\"><mtr><mtd><mrow><munder accentunder=\"true\"><mn>676767</mn>\
-     <mtable class=\"ltx_scriptstyle_array\" displaystyle=\"true\"><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">91\
-     </mn></mtd></mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">78</mn></mtd>\
-     </mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn mathsize=\"0.700em\">13</mn></mtd></mtr>\
+     <mtable class=\"ltx_scriptstyle_array\" displaystyle=\"true\" mathsize=\"0.700em\" scriptlevel=\"+0\"><mtr>\
+     <mtd class=\"ltx_align_left\" columnalign=\"left\"><mn>91\
+     </mn></mtd></mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn>78</mn></mtd>\
+     </mtr><mtr><mtd class=\"ltx_align_left\" columnalign=\"left\"><mn>13</mn></mtd></mtr>\
      </mtable></munder><mo>=</mo><mrow><mo>[</mo><mo lspace=\"0em\" rspace=\"0em\">\u{22c5}</mo><mn>67</mn><mo>]</mo>\
      </mrow></mrow></mtd></mtr></mtable>",
   );

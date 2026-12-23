@@ -106,7 +106,8 @@ LoadDefinitions!({
   });
 
   // \cancelto{value}{expression} — math mode only
-  DefConstructor!("\\cancelto{}{}",
+  // The value is one style smaller, a fraction's step: cancel.sty:37-45, the default [smaller]; Perl reads `{}`.
+  DefConstructor!("\\cancelto InFractionStyle {}",
   "<ltx:XMApp>\
     <ltx:XMTok role='SUPERSCRIPTOP'/>\
     <ltx:XMApp>\

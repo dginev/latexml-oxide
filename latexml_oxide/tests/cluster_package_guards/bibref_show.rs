@@ -643,7 +643,7 @@ fn class_cites_print_the_entry_label() {
         "../../../tools/perfect_kernel/repros/index-bib/class_cite_prints_the_entry_number.tex"
       ),
       0,
-      r##"<p class="ltx_p">Ref. <a href="#bib.bib1" title="" class="ltx_ref">1</a>,<a href="#bib.bib2" title="" class="ltx_ref">2</a>; <a href="#bib.bib1" title="" class="ltx_ref">1</a><a href="#bib.bib2" title="" class="ltx_ref">2</a>; <math id="p1.m1" class="ltx_Math" alttext="x^{\hbox{\@@bibref{}{a}{}{}}}" display="inline"><msup><mi>x</mi><mtext><a href="#bib.bib1" title="" class="ltx_ref">1</a></mtext></msup></math>.</p>"##,
+      r##"<p class="ltx_p">Ref. <a href="#bib.bib1" title="" class="ltx_ref">1</a>,<a href="#bib.bib2" title="" class="ltx_ref">2</a>; <a href="#bib.bib1" title="" class="ltx_ref">1</a><a href="#bib.bib2" title="" class="ltx_ref">2</a>; <math id="p1.m1" class="ltx_Math" alttext="x^{\hbox{\@@bibref{}{a}{}{}}}" display="inline"><msup><mi>x</mi><mtext mathsize="1.000em" scriptlevel="+0"><a href="#bib.bib1" title="" class="ltx_ref">1</a></mtext></msup></math>.</p>"##,
     ),
   ];
   for (tex, warnings, paragraph) in rows {

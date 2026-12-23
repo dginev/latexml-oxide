@@ -1,0 +1,25 @@
+% mechanism: what formula_in_a_sized_table_cell_has_one_size must leave byte-identical: a formula whose size is its context's, in
+%   normal or sized running text, a heading, a caption, a footnote, a table of normal size
+% witness: 2112.05664
+% oracle:  pdflatex 0 errors; the sizes of the `% size:` lines (mutool)
+% engines: rust (MAIN1453) as the lines say
+% expect:  no `mathsize` at all; `% size:` (browser_check/drawn_sizes.mjs)
+% status:  GREEN (MAIN1453, XML and HTML)
+% html:    lacks `mathsize=`
+% html:    lacks `minsize=`
+% html:    count 6 `<msup><mi>x</mi><mn>2</mn></msup>`
+% size:    1: x=14.35 2=10
+% size:    2: x=10 2=7 a=10 b=7 c=5 1=7 S=7
+% size:    3: x=7 2=5 (=7 a=7 i=5 )=7 1=5 S=5
+% size:    4: x=10 2=7
+% row:     errors 0
+% row:     count 5 `text="x ^ 2"`
+\documentclass{article}
+\begin{document}
+\section{On $x^2$}
+Text $x^2 a^{b^c} \frac{1}{S}$ and {\scriptsize text $x^2 (a_i) \frac{1}{S}$ text}
+
+\begin{tabular}{c} $x^2$ \end{tabular} and a note\footnote{Note $x^2$.}
+
+\begin{table}\caption{On $x^2$}\end{table}
+\end{document}
