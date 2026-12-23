@@ -109,7 +109,8 @@ fn kernel_fancyvrb_listings_tabs_unchanged() {
 /// moreverb (round 1 review, B1 and S2): a verbatim line's tab follows its catcode. `\verbatimwrite` keeps it other
 /// (moreverb.sty:26) and writes it, so `\verbatimtabinput` and `\listinginput` indent 8 and 16 columns; `{listing}` and
 /// `{verbatimtab}` run the active tab's tab stops (moreverb.sty:42-60); `{listing*}` prints the other tab as OT1 slot 9
-/// `Ψ`; a `{verbatim}` tab only fills moreverb's `\toks@`. pdflatex alike, its spaces U+00A0 here.
+/// `Ψ`, from moreverb v2.3b (2026/10/26) on as `␣`; a `{verbatim}` tab only fills moreverb's `\toks@`. pdflatex alike,
+/// its spaces U+00A0 here.
 #[test]
 fn moreverb_tab_follows_its_catcode() {
   if !latexml::util::test::check_requirements(&["moreverb.sty"]) {
@@ -131,6 +132,13 @@ fn moreverb_tab_follows_its_catcode() {
     )
   };
   let nb = |n: usize| "\u{a0}".repeat(n);
+  // v2.3b's `\listingcont*` runs `\@setupverbvisiblespace\@vobeyspaces`
+  let moreverb = latexml::util::test::kpse_text("moreverb.sty").expect("moreverb.sty");
+  let star_tab = if moreverb.contains(r"\@setupverbvisiblespace\@vobeyspaces") {
+    "p\u{2423}q"
+  } else {
+    "p\u{3a8}q"
+  };
   assert_eq!(
     elements(&xml, "p"),
     [
@@ -145,7 +153,7 @@ fn moreverb_tab_follows_its_catcode() {
       tt(&format!("a{}b", nb(3))),
       tt(&format!("abc{}d", nb(1))),
       line(1, ""),
-      line(2, "p\u{3a8}q"),
+      line(2, star_tab),
     ],
     "{xml}"
   );
