@@ -14671,8 +14671,7 @@ by `perfect_kernel_batch67p::theorem_style_taken_at_newtheorem`); a style the cl
 theorem.sty's `\theoremstyle{foo}` loses its body font (`\th@foo` runs inside `\the\thm@bodyfont`, too late), a
 combination LaTeX rejects anyway. Applying binding styles at use time would make the saved body font call
 `\th@<style>`, which a redefined `\th@<style>` that does not reset `\thm@bodyfont` turns into a loop. After theorem.sty
-and amsthm, `\@thm` is the kernel's two-argument one: neither our amsthm binding nor Perl's defines amsthm.sty:129's
-three-argument `\@thm`, which only raw environment code calls. The Perl test golden latexml_oxide/tests/theorem/theorem.xml changed where pdflatex agrees:
+and amsthm, `\@thm` is amsthm's three-argument one (entry 1574); Perl's stays the kernel's. The Perl test golden latexml_oxide/tests/theorem/theorem.xml changed where pdflatex agrees:
 its last theorem (`\theoremstyle{definition}` after `\theorembodyfont{\itshape}`) is italic (CMTI10). Witnesses:
 1507.02955 (cc), 1911.07591 (fundam), 1911.07501, 1911.10645 (ifacconf), 2211.14033, 2512.06733, 2603.11260,
 2603.11265 (ifacconf + amsthm), math0505657. Repros package-bindings/{theorem_bodyfont_internals,

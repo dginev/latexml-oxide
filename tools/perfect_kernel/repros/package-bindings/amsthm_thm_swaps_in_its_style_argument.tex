@@ -1,0 +1,24 @@
+% amsthm.sty:130-150 `\@thm{<style code>}{<counter>}{<title>}` called by a document: `\thm@swap` read after the style code.
+% witness: 1801.04607 (the same style file: `\@thm{\let \thm@swap …}`); amsthm.sty:173-190 writes it for `\swapnumbers`
+% shape of: 1801.04607 1711.10661 1901.00988 1902.01765 2209.01584
+% oracle:  pdflatex 0 errors: "1 Lemma. One." "Lemma 2. Two." "Theorem 3. Three."
+% engines: rust MAIN1473 errors (`\thm@swap`, `\@thm` read with two arguments)
+% expect:  0 errors; `\thm@swap` is read AFTER the style code ran, and is `N` outside a theorem (amsthm.sty:214)
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>1 Lemma</tag>`
+% row:     has `<tag>Lemma 2</tag>`
+% row:     has `<tag>Theorem 3</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\@namedef{swp}{\@thm{\let\thm@swap\@firstoftwo\th@plain}{thm}{Lemma}}
+\@namedef{lem}{\@thm{\let\thm@swap\@gobble\th@plain}{thm}{Lemma}}
+\makeatother
+\begin{document}
+\begin{swp}One.\end{swp}
+\begin{lem}Two.\end{lem}
+\begin{thm}Three.\end{thm}
+\end{document}

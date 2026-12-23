@@ -172,6 +172,9 @@ LoadDefinitions!({
     let_i(&T_CS!(s!("\\lx@theorem@th@{name_str}")), &style_cs, None);
   });
 
+  // (theorem.sty:114 `\gdef\@thm#1#2`, over an amsthm loaded before it)
+  RawTeX!(r"\@ifundefined{lx@amsthm@kernel@thm}{}{\global\let\@thm\lx@amsthm@kernel@thm}");
+
   RawTeX!(r"\lx@theorem@newtheoremstyle{plain}{\itshape}{\lx@makerunin}{N}");
   RawTeX!(r"\lx@theorem@newtheoremstyle{break}{\slshape}{}{N}");
   RawTeX!(r"\lx@theorem@newtheoremstyle{change}{\slshape}{\lx@makerunin}{S}");

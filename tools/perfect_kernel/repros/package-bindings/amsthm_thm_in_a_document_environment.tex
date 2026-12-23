@@ -1,0 +1,25 @@
+% amsthm.sty:130-150 `\@thm{<style code>}{<counter>}{<title>}` called by a document: no `\thm@swap` in the style code, a counter that is no theorem's.
+% witness: synthetic (a neighbour of AMSTHMRAWTHM: no `\thm@swap` in the first argument, amsthm's own styles, another counter)
+% oracle:  pdflatex 0 errors: "Theorem 1.1. First." "Claim 1.2. Second." "Definition 1. Third."
+% engines: rust MAIN1453 3 E (`Error:unexpected:\the} You can't use } after \the`), everything after the first theorem lost; perl 3 E and a Fatal
+% expect:  0 errors; three theorems with TeX's numbers
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<theorem `
+% row:     has `<tag>Claim 1.2</tag> <tag role="refnum">1.2</tag>`
+% row:     has `<tag>Definition 1</tag> <tag role="refnum">1</tag>`
+% row:     has `Third.`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}[section]
+\makeatletter
+\newenvironment{claim}{\@thm{\th@remark}{thm}{Claim}}{\@endtheorem}
+\newenvironment{defn}{\@thm{\th@definition}{equation}{Definition}}{\@endtheorem}
+\makeatother
+\begin{document}
+\section{S}
+\begin{thm}First.\end{thm}
+\begin{claim}Second.\end{claim}
+\begin{defn}Third.\end{defn}
+\end{document}

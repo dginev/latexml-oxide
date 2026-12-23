@@ -1,0 +1,28 @@
+% amsart carries amsthm's text (amsart.cls:1511) and its `\@thm{<style code>}{<counter>}{<title>}`.
+% witness: 1801.04607 1711.10661 1901.00988 1902.01765 2209.01584 2410.20094 (all six are amsart papers)
+% shape of: 1801.04607 (`\@namedef{lem}`, `\let\endlem\@endtheorem`), 1902.01765 (`\@thm` with an empty counter)
+% oracle:  pdflatex 0 errors: "Theorem 1. One. Lemma 2 (Note). Two. Claim. Three. Theorem 3. Four. See 2."
+% engines: rust MAIN1473 10 E (`Error:undefined:\thm@swap`), the document lost after "Two."; perl 8 E, 1 Fatal
+% expect:  0 errors; amsart.cls:1511 holds amsthm's text and loads no amsthm.sty (it sets \ver@amsthm.sty, :41), so "the class
+%          loads amsthm" must include the AMS classes and their copies
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<theorem `
+% row:     has `<tag role="refnum">2</tag>`
+% row:     has `<tag role="refnum">3</tag>`
+% row:     has `See <ref labelref="LABEL:a"/>.`
+\documentclass{amsart}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\@namedef{lem}{\@thm{\let\thm@swap\@gobble\th@plain}{thm}{Lemma}}
+\let\endlem\@endtheorem
+\newenvironment{clm}{\@thm{\th@remark}{}{Claim}}{\@endtheorem}
+\makeatother
+\begin{document}
+\begin{thm}One.\end{thm}
+\begin{lem}[Note]\label{a}Two.\end{lem}
+\begin{clm}Three.\end{clm}
+\begin{thm}Four.\end{thm}
+See \ref{a}.
+\end{document}

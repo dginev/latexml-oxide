@@ -1,5 +1,7 @@
 use crate::{engine::latex_constructs::*, prelude::*};
 
+pub mod raw_theorem;
+
 /// amsthm.sty's interface in a class's code, which routes the class to this binding (`copy_signatures`, lib.rs; core
 /// `route_inlined_bindings`): its `\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}…}` (amsthm.sty:77),
 /// `\newcommand{\newtheoremstyle}[9]` (:236) or `\newenvironment{proof}[1][\proofname]` (:431). OXIDIZED_DESIGN_DIVERGENCES
@@ -99,14 +101,14 @@ LoadDefinitions!({
       assign_register("\\thm@style",
         RegisterValue::Tokens(mouth::tokenize(style_tex)),
         None, vec![])?;
-      digest(Tokens::new(vec![style_cs]))?;
+      raw_theorem::declare_theorem_style(style_cs)?;
     } else {
       Warn!("undefined", "theoremstyle",
         s!("Unknown theorem style '{style}', reverting to 'plain'."));
       assign_register("\\thm@style",
         RegisterValue::Tokens(mouth::tokenize("plain")),
         None, vec![])?;
-      digest(Tokens::new(vec![T_CS!("\\th@plain")]))?;
+      raw_theorem::declare_theorem_style(T_CS!("\\th@plain"))?;
     }
   });
 
@@ -119,7 +121,9 @@ LoadDefinitions!({
       })
       .unwrap_or(false);
     AssignValue!("thm@swap" => !cur);
-    Ok(Tokens!())
+    // (amsthm.sty:213, for a document's copy of `\if S\thm@swap`)
+    let swap = T_LETTER!(if cur { "N" } else { "S" });
+    Ok(Tokens!(T_CS!("\\def"), T_CS!("\\thm@swap"), T_BEGIN!(), swap, T_END!()))
   });
 
   // \newtheoremstyle{name}{spaceabove}{spacebelow}{bodyfont}{indent}{headfont}{headpunct}{spaceafter}{headspec}
@@ -169,7 +173,7 @@ LoadDefinitions!({
       None,
       Some(ExpansionBody::Closure(Rc::new(move |_args| {
         use_theorem_style(&name_for_closure);
-        Ok(Tokens!())
+        Ok(raw_theorem::amsthm_style_code())
       })))
     );
   });
@@ -189,6 +193,11 @@ LoadDefinitions!({
   def_macro_noop("\\thmhead{}{}{}")?;
   def_macro_noop("\\swappedhead{}{}{}")?;
   def_macro_noop("\\thmheadnl")?;
+
+  // amsthm.sty:130-150 `\@thm` itself (1801.04607); a borrow leaves the kernel's, as theorem.sty and the classes have.
+  if !borrowing {
+    raw_theorem::define_amsthm_thm()?;
+  }
 
   //======================================================================
   // Proofs

@@ -1,0 +1,28 @@
+% The kernel's `\@thm{<counter>}{<title>}` (latex.ltx:17176) under spie, whose binding loads amsthm and whose class does not.
+% witness: synthetic (a counter named with `_`, one with an active character)
+% oracle:  pdflatex 0 errors: "Claim 1. First. Claim 2 (Note). Second. Main 1. Third. Main 2. Fourth."
+% engines: rust MAIN1495 0 E, right
+% expect:  a first argument without a command is a counter's name, so the call stays the kernel's
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Claim 2`
+% row:     has `(Note)`
+% row:     has `Second.`
+% row:     has `Main 2`
+% row:     has `<p><text font="italic">Fourth.</text></p>`
+% row:     lacks `main_thm`
+\documentclass{spie}
+\newcounter{claim}
+\newcounter{main_thm}
+\makeatletter
+\newenvironment{claim}{\@thm{claim}{Claim}}{\@endtheorem}
+\newenvironment{main}{\@thm{main_thm}{Main}}{\@endtheorem}
+\makeatother
+\expandafter\def\csname themain_thm\endcsname{\arabic{main_thm}}
+\begin{document}
+\begin{claim}First.\end{claim}
+\begin{claim}[Note]Second.\end{claim}
+\begin{main}Third.\end{main}
+\begin{main}Fourth.\end{main}
+\end{document}

@@ -1,0 +1,30 @@
+% amsthm.sty:130-150 `\@thm{<style code>}{<counter>}{<title>}` called by a document: the title at each use, the counter's number, the note.
+% witness: 1801.04607 1711.10661 1901.00988 1902.01765 2209.01584 2410.20094 (one style file; each ends in a Fatal)
+% oracle:  pdflatex 0 errors: "Proposition 1. First text. Lemma 2 (Note). Second text. Lemma. Third text. Proposition 3. Fourth.
+%          See 2.": amsthm's `\@thm{style}{counter}{name}` (amsthm.sty:130-150)
+% engines: rust MAIN1453 10 E (`Error:undefined:\thm@swap`), the document cut after "Second text."; perl 8 E and a Fatal
+% expect:  0 errors; two theorems as `\newtheorem` makes them (the markup is that of `\newtheorem{x}[prop]{Lemma}` in this style)
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>Lemma 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Lemma 2</tag>`
+% row:     has `<tag><text font="smallcaps">Lemma 2</text></tag><text font="smallcaps"> </text>(Note)<text font="smallcaps">.</text></title>`
+% row:     has `<tag><text font="smallcaps">Lemma</text></tag><text font="smallcaps">.</text></title>`
+% row:     count 4 `<theorem `
+% row:     has `<tag role="refnum">3</tag>`
+% row:     has `See <ref labelref="LABEL:a"/>.`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{mine}{10pt}{10pt}{\itshape}{}{\scshape}{.}{.5em}{}
+\newtheorem{prop}{Proposition}
+\makeatletter
+\@namedef{lem}{\@thm{\let \thm@swap \@gobble \th@mine }{prop}{Lemma}}
+\@namedef{lem*}{\@thm{\th@mine }{}{Lemma}}
+\makeatother
+\begin{document}
+\begin{prop}First text.\end{prop}
+\begin{lem}[Note]\label{a}Second text.\end{lem}
+\begin{lem*}Third text.\end{lem*}
+\begin{prop}Fourth.\end{prop}
+See~\ref{a}.
+\end{document}

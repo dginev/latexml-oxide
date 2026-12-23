@@ -31,6 +31,7 @@ LoadDefinitions!({
   // which the binding takes from the borrowed amsthm; they are ntheorem's own then, so a later package's
   // `\newenvironment{proof}` is refused, as LaTeX refuses it (`claim_borrowed_meanings`).
   DeclareOption!("amsthm", sub {
+    AssignValue!("ntheorem_amsthm_option" => true, Some(Scope::Global));
     claim_borrowed_meanings(&[
       "\\swapnumbers", "\\openbox", "\\proofname",
       "\\proof", "\\endproof", "\\begin{proof}", "\\end{proof}",
@@ -178,7 +179,7 @@ LoadDefinitions!({
   DefMacro!(
     "\\renewtheorem OptionalMatch:* {}",
     "\\@ifundefined{#2}{\\PackageError{ntheorem}{Theorem keyword #2 undefined}\\@ehc}{}\
-     \\expandafter\\let\\csname #2\\endcsname\\relax\\expandafter\\let\\csname #2*\\endcsname\\relax\\newtheorem#1{#2}"
+     \\lx@ntheorem@renews{#2}\\expandafter\\let\\csname #2\\endcsname\\relax\\expandafter\\let\\csname #2*\\endcsname\\relax\\newtheorem#1{#2}"
   );
 
   //======================================================================
@@ -207,7 +208,7 @@ LoadDefinitions!({
       None,
       Some(ExpansionBody::Closure(Rc::new(move |_args| {
         use_theorem_style(&style_for_closure);
-        Ok(Tokens!())
+        amsthm_sty::raw_theorem::ntheorem_style_code(&style_for_closure)
       })))
     );
   });
@@ -236,7 +237,7 @@ LoadDefinitions!({
       None,
       Some(ExpansionBody::Closure(Rc::new(move |_args| {
         use_theorem_style(&style_for_closure);
-        Ok(Tokens!())
+        amsthm_sty::raw_theorem::ntheorem_style_code(&style_for_closure)
       })))
     );
   });
@@ -335,7 +336,7 @@ LoadDefinitions!({
       None,
       Some(ExpansionBody::Closure(Rc::new(move |_args| {
         use_theorem_style(&name_for_closure);
-        Ok(Tokens!())
+        amsthm_sty::raw_theorem::ntheorem_style_code(&name_for_closure)
       })))
     );
   });
@@ -350,6 +351,12 @@ LoadDefinitions!({
   RawTeX!(r"\lx@ntheorem@newtheoremstyle{nonumberbreak}{\bfseries}{\slshape}{}{N}{}");
   RawTeX!(r"\lx@ntheorem@newtheoremstyle{empty}{}{}{\lx@makerunin}{N}{}");
   RawTeX!(r"\lx@ntheorem@newtheoremstyle{emptybreak}{}{}{}{N}{}");
+
+  // ntheorem.sty:870-905 `\@thm{<type>}{<counter>}{<title>}`, called by a document (1104.0081, 2402.05535).
+  amsthm_sty::raw_theorem::define_ntheorem_thm()?;
+  if lookup_bool("ntheorem_amsthm_option") {
+    amsthm_sty::raw_theorem::define_ntheorem_amsthm_option()?;
+  }
 
   // Start off as plain style.
   use_theorem_style("plain");

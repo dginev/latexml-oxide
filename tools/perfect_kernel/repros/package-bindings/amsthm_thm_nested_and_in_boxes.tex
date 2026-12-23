@@ -1,0 +1,34 @@
+% amsthm.sty:133 `\@thm` is a `\trivlist`: what `\@endtheorem` closes is the innermost thing open, a theorem of either kind or a list.
+% witness: synthetic (neighbours of 1801.04607's `\@thm`)
+% oracle:  pdflatex 0 errors: "Lemma 1. One. PF. Inner. rest. Lemma 2 (Note). Remark 3. Deep. Theorem 4. Ordinary. Last. After.
+%          Lemma 5. No end. Then. Lemma 6. Cell. Theorem 7. End."; every body but the remark's italic, "rest." small and italic
+% engines: rust MAIN1495 3 errors, the text after the first theorem lost
+% expect:  0 errors; each text in its own theorem; `\small` keeps the style's shape
+% status:  RED (MAIN1495) -> GREEN (THMRAW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<theorem `
+% row:     has `<text font="italic">Inner.</text></p> </para> </item> </itemize> <p><text font="italic" fontsize="90%">rest.</text></p>`
+% row:     has `<p>Deep.</p>`
+% row:     has `<p><text font="italic">Last.</text></p> </para> </theorem> <para xml:id="p1"> <p>After.</p>`
+% row:     has `<p><text font="italic">No end.</text></p> </para> </theorem> <para xml:id="p2"> <p>Then. <tabular`
+% row:     has `<p><text font="italic">Cell.</text></p>`
+% row:     has `<tag>Theorem 7</tag>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\newenvironment{lem}{\@thm{\th@plain}{thm}{Lemma}}{\@endtheorem}
+\newenvironment{open}{\@thm{\th@plain}{thm}{Lemma}}{}
+\newenvironment{rmk}{\@thm{\th@plain\upshape}{thm}{Remark}}{\@endtheorem}
+\newenvironment{pf}{\trivlist\item[\hskip\labelsep PF.]}{\endtrivlist}
+\makeatother
+\begin{document}
+\begin{lem}One. \begin{pf}Inner.\end{pf} \small rest.\end{lem}
+\begin{lem}[Note]\begin{rmk}Deep.\end{rmk}\begin{thm}Ordinary.\end{thm}Last.\end{lem}
+After.
+\begin{open}No end.\end{open}
+Then.
+\begin{tabular}{p{4cm}}\begin{lem}Cell.\end{lem}\end{tabular}
+\begin{thm}End.\end{thm}
+\end{document}

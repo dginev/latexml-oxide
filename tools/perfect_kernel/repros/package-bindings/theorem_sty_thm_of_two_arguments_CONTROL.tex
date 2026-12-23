@@ -1,0 +1,25 @@
+% theorem.sty:114 keeps the kernel's `\@thm{<counter>}{<title>}`.
+% witness: 1507.02955 (ccthm.sty, whose styles take `\@thm{counter}{name}` as delimited arguments)
+% shape of: 0706.4018 0804.0987 (arximspdf.cls: `\th@<style>\@thm{counter}{name}`)
+% oracle:  pdflatex 0 errors: "Theorem 1 One. Claim 1 Two. Claim 2 (Note) Three."
+% engines: rust MAIN1473 0 E, right (our theorem.sty borrows amsthm); perl not run
+% expect:  a borrowed amsthm installs no three-argument `\@thm` (theorem.sty:114 has two arguments)
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">Claim 1</text></tag>`
+% row:     has `<tag><text font="bold">Claim 2 (Note)</text></tag>`
+% row:     has `Three.`
+% row:     has `<tag role="typerefnum">Theorem 1</tag>`
+\documentclass{article}
+\usepackage{theorem}
+\newtheorem{thm}{Theorem}
+\newcounter{claim}
+\makeatletter
+\newenvironment{claim}{\th@plain\@thm{claim}{Claim}}{\@endtheorem}
+\makeatother
+\begin{document}
+\begin{thm}One.\end{thm}
+\begin{claim}Two.\end{claim}
+\begin{claim}[Note]Three.\end{claim}
+\end{document}
