@@ -1,0 +1,34 @@
+% mechanism: geophysics.cls:389 stores `\address`, `{abstract}` (:414-425) prints it; its entries, each led by a
+%   `\footnotemark[n]`, are parted by `\\`, an empty line or nothing at all
+% witness: 2212.04567, 1911.01192, 2604.17235, 2104.02750, 2303.01009 (`\\` and nothing in one `\address`)
+% oracle: pdflatex 0 `!`: "T", "Ann Able*, Bob Baker*† and Cy Cole‡§", "*Univ A, Rome", "†Univ B", "‡Univ C", "§Univ D"
+%   (a mark is `\thefootnote` with the counter at `n`, latex.ltx:17678-17682 `\@xfootnotemark`)
+% status: GREEN (RED on MAIN1506: no affiliation, a lost mark's Warning each; on CLASSTITLESr0: "1Univ A")
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T</title>`
+% row: count 3 `<creator`
+% row: count 2 `>*</sup> Univ A, Rome</contact>`
+% row: count 1 `>†</sup>Univ B</contact>`
+% row: count 1 `>‡</sup>Univ C</contact>`
+% row: count 1 `>§</sup>Univ D</contact>`
+% row: count 1 `<abstract`
+\documentclass{geophysics}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\begin{document}
+\title{T}
+\address{
+\footnotemark[1] Univ A,
+Rome \\
+\footnotemark[2]Univ B
+
+\footnotemark[3]Univ C
+\footnotemark[4]Univ D
+}
+\author{Ann Able\footnotemark[1], Bob Baker\footnotemark[1]\footnotemark[2] and Cy Cole\footnotemark[3] \footnotemark[4]}
+\begin{abstract}
+Summary.
+\end{abstract}
+Body.
+\end{document}

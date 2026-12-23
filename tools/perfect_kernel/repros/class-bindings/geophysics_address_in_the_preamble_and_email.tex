@@ -1,0 +1,23 @@
+% mechanism: seg.sty:46 stores `\email` as geophysics.cls:389 does `\address`; both come before the names, here in the
+%   preamble, and are given once although `\maketitle` and `{abstract}` both reach the title page
+% witness: 2002.03163 (the preamble), 2204.07103 (`\email`)
+% oracle: pdflatex 0 `!`: "T", "Ann Able", "Univ A", "able@x.edu"
+% status: GREEN (RED on MAIN1506: neither address)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<creator`
+% row: count 1 `role="affiliation">Univ A</contact>`
+% row: count 1 `role="email">able@x.edu</contact>`
+\documentclass{geophysics}
+\title{T}
+\address{Univ A}
+\email{able@x.edu}
+\author{Ann Able}
+\begin{document}
+\maketitle
+\begin{abstract}
+Summary.
+\end{abstract}
+Body.
+\end{document}

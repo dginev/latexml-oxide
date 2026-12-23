@@ -1,0 +1,27 @@
+% mechanism: bullsrsl.cls:611 ends `\maketitle` with `\global\let\maketitle\relax`: the `\correspondance` and `\maketitle` a
+%   template left further down add nothing
+% witness: 2610.10364
+% oracle: pdflatex 0 `!`: "T", "Ann Able1,*", "1Univ A", "Correspondance to: able@x.edu", "Body.", "End."
+% status: GREEN (RED on CLASSTITLESr0: a second note and `your@email.address`)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T</title>`
+% row: count 1 `<creator`
+% row: count 1 `role="email">able@x.edu</contact> </creator>`
+% row: lacks `your@email.address`
+% row: count 1 `>Body.</p>`
+% row: count 1 `>End.</p>`
+\documentclass[english]{bullsrsl}
+\begin{document}
+\title{T}
+\author[affil=1,corresponding]{Ann}{Able}
+\affiliation[1]{Univ A}
+\correspondance{able@x.edu}
+\maketitle
+Body.
+
+\correspondance{your@email.address}
+\maketitle
+End.
+\end{document}

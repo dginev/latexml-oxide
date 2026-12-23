@@ -443,8 +443,8 @@ fn note_number(number: Option<&Digested>) -> Option<i64> {
 
 /// The footnote mark `\thefootnote` prints with the counter at `value`, in a group of its own (the rehearsal steps
 /// nothing); the number as it is where the format has no LaTeX footnote counter.
-fn printed_footnote_mark(value: i64) -> Result<String> {
-  if !FOOTNOTE_BASE_DEFINED.with(Cell::get) {
+pub fn printed_footnote_mark(value: i64) -> Result<String> {
+  if footnote_counter().is_none() {
     return Ok(value.to_string());
   }
   let mut print = vec![T_BEGIN!(), T_CS!("\\c@footnote")];

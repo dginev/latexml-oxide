@@ -1,0 +1,24 @@
+% mechanism: bullsrsl.cls:485-582: an `\affiliation` without a number is every author's; `\correspondance` lists one
+%   address for each corresponding author, in either order
+% witness: 2311.10493 (no number; its `{authorcontributions}` counts the authors), 2302.02166 (two addresses), 2609.13955 (in the other order)
+% oracle: pdflatex 0 `!`: "T", "Ann Able,* Bob Baker Cy Cole,*", "Univ A", "* Corresponding author: cole@z.edu; able@x.edu"
+% status: GREEN (RED on MAIN1506: the affiliations are the family names)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: count 3 `role="affiliation">Univ A</contact>`
+% row: has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> <note class="ltx_note_frontmatter ltx_thanks_correspondence" role="thanks" xml:id="id1">Corresponding author</note> <contact name="Email: " role="email">able@x.edu</contact> </creator>`
+% row: has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> </creator>`
+% row: has `Corresponding author</note> <contact name="Email: " role="email">cole@z.edu</contact> </creator>`
+\documentclass[english]{bullsrsl}
+\begin{document}
+\title{T}
+\author[corresponding]{Ann}{Able}
+\author{Bob}{Baker}
+\author[corresponding]{Cy}{Cole}
+\affiliation{Univ A}
+\correspondance{cole@z.edu; able@x.edu}
+\maketitle
+Body.
+\end{document}

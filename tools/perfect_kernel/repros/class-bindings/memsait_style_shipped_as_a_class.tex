@@ -1,0 +1,20 @@
+% mechanism: latex209.def:144-150: `\documentstyle{X}` reads `X.cls` where there is one: a paper's own class is read, not
+%   OmniBus in its place
+% witness: astro-ph9612002 (memsait.cls, its `\oddpagefooter`)
+% oracle: pdflatex 0 `!`: "T", "ANN ABLE", "Univ A", "Meeting. Body."
+% status: GREEN (RED on CLASSTITLESr0: a missing file's Warning and `\meeting` undefined; on MAIN1506: no title)
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<title>T</title>`
+% row: has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> </creator>`
+% row: count 1 `>Meeting. Body.</p>`
+\documentstyle{BZpap}
+\begin{opening}
+\title{T}
+\author{Ann Able}
+\institute{Univ A}
+\end{opening}
+\begin{document}
+\meeting\ Body.
+\end{document}

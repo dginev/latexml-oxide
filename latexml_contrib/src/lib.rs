@@ -179,10 +179,12 @@ pub mod usenix_sty;
 // ed_sty: consolidated into latexml_package (Perl Package/ed.sty.ltxml)
 pub mod bfhlayout_sty;
 pub mod brief_cls;
+pub mod bullsrsl_cls;
 pub mod edpsmath_cls;
 pub mod egpubl_cls;
 pub mod ejpecp_cls;
 pub mod elife_cls;
+pub mod els_mrw_cls;
 pub mod emlines_sty;
 pub mod entics_cls;
 pub mod envmath_sty;
@@ -202,6 +204,7 @@ pub mod fp_sty;
 pub mod fullname_sty;
 pub mod g_brief2_cls;
 pub mod g_brief_cls;
+pub mod geophysics_cls;
 pub mod getfiledate_sty;
 pub mod glyphtounicode_tex;
 pub mod gretsi_cls;
@@ -282,6 +285,7 @@ pub mod mciteplus_sty;
 pub mod mdframed_sty;
 pub mod mdpi_cls;
 pub mod memoir_cls;
+pub mod memsait_sty;
 pub mod mhchem_sty;
 pub mod minted_frozencache;
 pub mod minted_sty;
@@ -378,6 +382,7 @@ pub mod ws_rv_har_sty;
 pub mod xecjk_sty;
 // scipost_cls: removed — SciPost.cls (and SciPostMod variants) raw-load like
 // Perl (no binding). See the registration site below. Task #273.
+mod jmlr_authors;
 pub mod ltxtable_sty;
 pub mod paspconf_sty;
 pub mod pnas_new_cls;
@@ -984,6 +989,15 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("sn-jnl", "cls", sn_jnl_cls::load_definitions),
   ("smfart", "cls", smfart_cls::load_definitions),
   ("solarphysics", "cls", solarphysics_cls::load_definitions),
+  ("bullsrsl", "cls", bullsrsl_cls::load_definitions),
+  ("els-mrw", "cls", els_mrw_cls::load_definitions),
+  ("geophysics", "cls", geophysics_cls::load_definitions),
+  ("memsait", "sty", memsait_sty::load_definitions),
+  ("BSAXPwork", "sty", memsait_sty::load_definitions),
+  ("BSAXwork", "sty", memsait_sty::load_definitions),
+  ("AGILEpsr", "sty", memsait_sty::load_definitions),
+  ("agile7th", "sty", memsait_sty::load_definitions),
+  ("BZpap", "sty", memsait_sty::load_definitions),
   ("spie", "cls", spie_cls::load_definitions),
   ("svproc", "cls", svproc_cls::load_definitions),
   ("uai2025", "cls", uai2025_cls::load_definitions),

@@ -1,0 +1,20 @@
+% mechanism: jmlr2e's `\email` starts with an `\hfill`; as a gap between two authors it made one of any text that is no plain address.
+% witness: 2103.04550 (`\name Zhengyuan Zhou\email zzhou@…`, no space before `\email`)
+% oracle:  pdflatex 0 `!` with 1201.0490's jmlr2e.sty beside it: three authors, the text at the right margin
+% engines: rust CLASSTITLESr1 four authors, "ann at x dot org" the second, r2 "cy at z dot org"; MAIN1510 three
+% expect:  three authors
+% status:  GREEN (CLASSTITLES)
+% row:     errors 0
+% row:     count 3 `<creator`
+% row:     lacks `<personname>ann at`
+% row:     lacks `<personname>cy at`
+% row:     has `<personname>Bob Baker</personname>`
+\documentclass{article}
+\usepackage{jmlr2e}
+\begin{document}
+\title{T}
+\author{\name Ann Able \email ann at x dot org \\ \addr Univ A \AND \name Bob Baker\email bob@y.org \\ \addr Univ B
+  \AND \name Cy Clark {\email cy at z dot org} \\ \addr Univ C}
+\maketitle
+Body.
+\end{document}

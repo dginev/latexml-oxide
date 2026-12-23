@@ -1,0 +1,21 @@
+% mechanism: AMSPPTRESRES: a `\ref` without `\key` and `\no` prints no label (amsppt.sty:1011 prints a set key box only)
+% witness: 1609.00533 (16 of 16 entries), q-alg9707017 (13 of 13), math-ph0103029 (8 of 9)
+% oracle:  pdftex (\input amstex) 0 `!`: "A. Author, First, J (1990).", "[W] B. Writer, …", "3. C. Cole, …"
+% engines: Perl tags the first "0" (amsppt.sty.ltxml:345, 379 `\the@bibitem`, a counter nothing steps)
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<bibitem`
+% row: count 2 `<bibitem key="`
+% row: count 2 `<tag role="refnum">`
+% row: has `<tag role="refnum">W</tag>`
+% row: has `<tag role="refnum">3</tag>`
+\input amstex
+\documentstyle{amsppt}
+\document
+Text.
+\Refs
+\ref\by A. Author\paper First\jour J\yr 1990\endref
+\ref\key W\by B. Writer\paper Second\jour K\yr 1991\endref
+\ref\no 3\by C. Cole\paper Third\jour L\yr 1992\endref
+\endRefs
+\enddocument

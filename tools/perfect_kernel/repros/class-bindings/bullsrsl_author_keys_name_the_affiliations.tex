@@ -1,0 +1,33 @@
+% mechanism: bullsrsl.cls:290-292, :326-465: `\author[<keys>]{First}{Family}` is one name; `affil` numbers its `\affiliation[n]`s,
+%   `cofirst` and `corresponding` its two notes; `\date` prints nothing (:643)
+% witness: 2405.12817, 2609.13955, 2401.09046
+% oracle: pdflatex 0 `!`: "T", "Ann Able1,2,§,* Bob Baker1,§", "1Univ A", "2Univ B", "§ Co-first authors", "* Corresponding author: a@x.edu"
+% status: GREEN (RED on MAIN1506: the affiliations are "Able" and "Baker")
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 2 `<creator`
+% row: count 1 `<personname>Ann Able</personname>`
+% row: count 1 `<personname>Bob Baker</personname>`
+% row: count 2 `role="affiliation">Univ A</contact>`
+% row: count 1 `role="affiliation">Univ B</contact>`
+% row: count 2 `Co-first authors`
+% row: has `role="thanks" xml:id="id2">Corresponding author</note> <contact name="Email: " role="email">a@x.edu</contact>`
+% row: count 1 `a@x.edu`
+% row: lacks `May 1`
+\documentclass[english]{bullsrsl}
+\begin{document}
+\title{T}
+\author[affil={1,2},corresponding,cofirst]{Ann}{Able}
+\author[affil=1,cofirst=true]{Bob}{Baker}
+\affiliation[1]{Univ A}
+\affiliation[2]{Univ B}
+\correspondance{a@x.edu}
+\date{May 1}
+\maketitle
+\begin{furtherinformation}
+\begin{authorcontributions}
+All wrote.
+\end{authorcontributions}
+\end{furtherinformation}
+\end{document}

@@ -1,0 +1,34 @@
+% mechanism: jmlr2e.sty:269-274: `\name`, `\email`, `\addr` are fonts and only `\AND` starts a row, so an `\addr`, its lines
+%   together, is the address of every `\name` over it; its `\thanks` prints once; a
+%   mark alone after `\name` is that of the line its `\addr` prints
+% witness: 1201.0490, 1702.07694, 2009.07660, 2404.01832, 2511.10879, 1512.04829 (two `\addr`s in a row),
+%   2305.12056 (the mark's line)
+% oracle: pdflatex 0 `!` with a paper's jmlr2e.sty beside it: "Ann Able able@x.edu / Bob Baker baker@x.edu / Lab A* / Rome /
+%   Lab B", "Cy Cole♣ cole@y.edu / Univ C / ♣ Corresponding author.",
+%   "* Now at D."
+% status: GREEN (RED on MAIN1506: one author, "Ann Able able@x.edu Bob Baker …")
+% preload: ar5iv.sty
+% row: errors 0
+% row: warnings 0
+% row: count 3 `<creator`
+% row: has `<personname>Ann Able</personname> <contact name="Email: " role="email">able@x.edu</contact> <contact name="Affiliation: " role="affiliation">Lab A<break/>Rome</contact> <contact name="Affiliation: " role="affiliation">Lab B</contact> </creator>`
+% row: has `<personname>Bob Baker</personname> <contact name="Email: " role="email">baker@x.edu</contact> <contact name="Affiliation: " role="affiliation">Lab A<break/>Rome</contact> <contact name="Affiliation: " role="affiliation">Lab B</contact> </creator>`
+% row: has `<personname>Cy Cole</personname> <contact name="Email: " role="email">cole@y.edu</contact> <contact name="Affiliation: " role="affiliation">Univ C</contact> <note class="ltx_note_frontmatter ltx_thanks_correspondence" mark="♣" role="thanks" xml:id="id1">Corresponding author.</note> </creator>`
+% row: count 1 `Now at D.`
+\documentclass[twoside,11pt]{article}
+\usepackage{jmlr2e}
+\begin{document}
+\title{T}
+\author{\name Ann Able \email able@x.edu\\
+       \name Bob Baker\email baker@x.edu\\
+       \addr Lab A\thanks{Now at D.}\\
+       Rome\\
+       \addr Lab B
+       \AND
+       \name Cy Cole $^\clubsuit$ \email cole@y.edu\\
+       \addr Univ C\\
+       \name $^\clubsuit$ \addr Corresponding author.}
+\editor{}
+\maketitle
+Body.
+\end{document}

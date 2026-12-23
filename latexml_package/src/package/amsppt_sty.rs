@@ -706,12 +706,8 @@ LoadDefinitions!({
 
   // Perl L375-379: `\@bibitem` / `\@bibblock` constructors. RefStepID
   // assigns `xml:id` from the @bibitem counter.
-  // (`amsbibitem@item`: the reference `\ref` opened, whose number tags it when it has no `\key` or `\no`)
   DefConstructor!("\\@bibitem", "<ltx:bibitem xml:id='#id'>",
-    properties => sub[_args] {
-      assign_value("amsbibitem@item", Stored::Bool(true), None);
-      ref_step_id("@bibitem")
-    });
+    properties => sub[_args] { ref_step_id("@bibitem") });
   DefConstructor!("\\@end@bibitem", "</ltx:bibitem>");
   DefConstructor!("\\@bibblock", "<ltx:bibblock>");
   DefConstructor!("\\@end@bibblock", "</ltx:bibblock>");
@@ -895,12 +891,11 @@ LoadDefinitions!({
     let mut fill = Fill { body: Vec::new(), bare: true, start: true };
 
     // Tag at start (skip if this is a `\moreref` continuation).
-    // (fields an `\endref` closes outside a reference, after a blank line closed it, have no number: amsppt prints
-    // no key there, :1011)
+    // (a reference without `\key` or `\no` has no label: amsppt.sty:1011 prints a set key box only; Perl L379's
+    // `\the@bibitem`, a counter nothing steps, tagged each "0": 1609.00533, q-alg9707017, math-ph0103029)
     let is_moreref = take_field("moreref").is_some();
-    let number = || lookup_bool("amsbibitem@item").then(|| Tokens!(T_CS!("\\the@bibitem")));
     if !is_moreref
-      && let Some(tag_value) = [take_field("key"), take_field("refnum")].into_iter().flatten().next().or_else(number)
+      && let Some(tag_value) = [take_field("key"), take_field("refnum")].into_iter().flatten().next()
     {
       fill.body.push(T_CS!("\\@bibitem@tag"));
       fill.body.push(T_BEGIN!());
