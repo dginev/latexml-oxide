@@ -253,10 +253,7 @@ impl MathFormats {
 /// `embed:///` name served from the binary, never a copy on disk (#806). Returns `None` for a
 /// format with no default (e.g. `xml`), so a caller keeps `--stylesheet` / no post.
 ///
-/// SINGLE SOURCE OF TRUTH shared by the CLI (`bin/latexml_oxide.rs` picks
-/// `effective_stylesheet` when `--stylesheet` is unset) and the library
-/// (`crate::api::convert_to_html`), so the two can never disagree on which
-/// sheet an `html5`/`xhtml`/`epub` job gets.
+/// Read by [`crate::config::prepare`] alone, for every front end.
 pub fn default_stylesheet(format: Option<&str>) -> Option<&'static str> {
   match format {
     // Config.pm L436: `html` is html5.
@@ -1630,28 +1627,13 @@ fn run_post_processing_inner(
     let manifest = crate::render_workers::RenderManifest {
       // Filled in by `parallel_render` once the db is saved.
       dbfile: std::path::PathBuf::new(),
-      navigation_toc: navigationtoc.map(String::from),
-      url_style: url_style.as_cli().to_string(),
+      plan: opts.into(),
       out_extension: out_extension.clone(),
-      graphicimages,
-      graphics_svg_threshold_kb,
-      pmml,
-      cmml,
-      keep_xmath,
-      invisible_times: !noinvisibletimes,
-      plane1,
-      hackplane1,
-      mathtex,
-      unicodemath,
       intent_literal,
-      stylesheet: stylesheet.map(String::from),
       xslt_params: manifest_xslt_params,
-      default_resources,
       searchpaths: manifest_searchpaths,
       svg,
       is_html_out,
-      schemadocs,
-      whatsout: whatsout.as_cli().to_string(),
       page_opts: (&page_opts).into(),
       pages: Vec::new(),
       // Filled in by `parallel_render` once the fleet is sized.

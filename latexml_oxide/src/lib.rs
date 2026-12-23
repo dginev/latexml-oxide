@@ -31,6 +31,7 @@ pub mod environment {}
 #[doc = include_str!("INTERMEDIATE_FILES.md")]
 pub mod intermediate_files {}
 pub mod bib_session;
+pub mod config;
 #[cfg(feature = "test-utils")]
 pub mod conformance;
 pub mod converter;

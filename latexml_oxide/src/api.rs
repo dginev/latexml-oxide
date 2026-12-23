@@ -51,38 +51,39 @@
 //! For finer control (preloads, search paths, encoding, whatsin/out, split,
 //! …), drive [`crate::converter::Converter`] and [`crate::post`] directly; this
 //! module is the batteries-included entrypoint.
+//!
+//! [`Config`]: latexml_core::common::Config
 
 use std::{
   panic::{self, AssertUnwindSafe},
-  rc::Rc,
   sync::{Mutex, MutexGuard, PoisonError, mpsc},
   time::Duration,
 };
 
-use latexml_core::common::{Config, OutputFormat};
-
 use crate::{
+  config::{UserOptions, prepare},
   converter::{ConversionResponse, Converter},
   post,
 };
 
-/// Build the standard library `Config`: quiet, LaTeX mode, with the package +
-/// contrib binding-dispatch chain a normal conversion uses.
-fn library_config(format: OutputFormat) -> Config {
-  Config {
-    // Quiet by default: a library caller doesn't want progress notes on stderr.
-    // The per-conversion log is still captured internally and returned in the
-    // error path. Callers wanting logs can use `Converter` directly.
+/// The library's options for LaTeX source converted to `format`, the CLI's defaults (raw `.sty`/`.cls` loading and
+/// ar5iv.sty's runaway limits, OD #1080). Quiet: a library caller doesn't want progress notes on stderr; the
+/// per-conversion log is still captured and returned in the error path (`Converter` gives it directly).
+fn library_options(format: &str) -> UserOptions {
+  UserOptions {
     verbosity: -1,
-    post_follows: !matches!(format, OutputFormat::XML),
-    format,
-    bindings_dispatch: Some(Rc::new(latexml_package::dispatch)),
-    extra_bindings_dispatch: Some(Rc::new(latexml_contrib::dispatch)),
-    // The CLI's defaults: raw `.sty`/`.cls` loading and ar5iv.sty's runaway limits (OD #1080).
-    include_styles: Some(true),
-    if_limit: Some(latexml_core::common::RUNAWAY_IF_LIMIT),
-    absorb_limit: Some(latexml_core::common::RUNAWAY_ABSORB_LIMIT),
-    ..Config::default()
+    r#type: Some("LaTeX".to_string()),
+    format: Some(format.to_string()),
+    ..UserOptions::default()
+  }
+}
+
+/// [`convert_to_html_with`]'s options, with no destination: no images are written, the raw graphics references stay.
+fn html_options(options: &HtmlOptions) -> UserOptions {
+  UserOptions {
+    defaultresources: Some(options.default_resources),
+    dographics: Some(false),
+    ..library_options("html5")
   }
 }
 
@@ -326,7 +327,7 @@ pub fn convert_to_xml(tex: &str) -> Result<String, String> {
 
 /// The conversion [`convert_to_xml`] runs on its worker.
 fn xml_job(tex: &str) -> Result<String, String> {
-  let opts = library_config(OutputFormat::XML);
+  let opts = prepare(library_options("xml"))?.core_config();
   let mut converter = Converter::from_config(opts.clone());
   converter.note_main_source(&format!("literal:{tex}"));
   converter
@@ -397,7 +398,8 @@ pub fn convert_to_html_with(tex: &str, options: &HtmlOptions) -> Result<String, 
 
 /// The conversion [`convert_to_html_with`] runs on its worker.
 fn html_job(tex: &str, options: &HtmlOptions) -> Result<String, String> {
-  let opts = library_config(OutputFormat::HTML5);
+  let prepared = prepare(html_options(options))?;
+  let opts = prepared.core_config();
   let mut converter = Converter::from_config(opts.clone());
   converter.note_main_source(&format!("literal:{tex}"));
   converter
@@ -408,22 +410,8 @@ fn html_job(tex: &str, options: &HtmlOptions) -> Result<String, String> {
     "conversion failed before post-processing",
   )?;
 
-  let post_opts = html_post_options(options.default_resources);
-  post_result(post::run_post_processing_logged(&xml, &post_opts))
-}
-
-/// The post-processing [`convert_to_html_with`] runs: the CLI's `html5` defaults, no destination.
-fn html_post_options(default_resources: bool) -> post::PostOptions<'static> {
-  post::PostOptions {
-    pmml: true,
-    // Same per-format sheet the CLI uses (shared source of truth).
-    stylesheet: post::default_stylesheet(Some("html5")),
-    is_html: Some(true),
-    default_resources,
-    // No destination to write images to; keep the raw graphics references.
-    graphicimages: false,
-    ..post::PostOptions::default()
-  }
+  let plan = prepared.post.ok_or("html5 is post-processed")?;
+  post_result(post::run_post_processing_logged(&xml, &plan.options()))
 }
 
 /// The HTML, or post's log when post-processing died (`Fatal:post:convert`, #782) and left no
@@ -446,8 +434,16 @@ mod tests {
   };
 
   use super::*;
+  use crate::config::PostPlan;
 
   const DOC: &str = r"\documentclass{article}\begin{document}Hello \(x^2\)\end{document}";
+
+  /// The post-processing of `convert_to_html_with` without the default resources.
+  fn html_plan() -> PostPlan {
+    let options = HtmlOptions::default().with_default_resources(false);
+    let prepared = prepare(html_options(&options)).expect("the library's own options");
+    prepared.post.expect("html5 is post-processed")
+  }
 
   /// The process's resident set, where it measures only this test: under nextest (one process per test). Under
   /// `cargo test` the binary's other converting tests run alongside and grow the same resident set, so the bound is
@@ -499,10 +495,9 @@ mod tests {
     let xsl = xsl.to_string_lossy().into_owned();
     let xml = "<?xml version=\"1.0\"?><document xmlns=\"http://dlmf.nist.gov/LaTeXML\"><para><p>Hi</p></para></document>";
     let result = on_worker(move || {
-      post_result(post::run_post_processing_logged(xml, &post::PostOptions {
-        stylesheet: Some(&xsl),
-        ..html_post_options(false)
-      }))
+      let mut plan = html_plan();
+      plan.stylesheet = Some(xsl);
+      post_result(post::run_post_processing_logged(xml, &plan.options()))
     });
     let log = result.expect_err("a post Fatal is an Err");
     assert_eq!(log.matches("Fatal:post:convert").count(), 1, "{log}");
@@ -524,14 +519,14 @@ mod tests {
         .collect::<String>()
     );
     let (core_log, result) = on_worker(move || {
-      let opts = library_config(OutputFormat::HTML5);
+      let opts = prepare(library_options("html5"))?.core_config();
       let mut converter = Converter::from_config(opts.clone());
       converter.prepare_session(&opts).expect("session");
       let response = converter.convert(format!("literal:{tex}"));
       let xml = response.result.expect("the rescued document");
       let post = post_result(post::run_post_processing_logged(
         &xml,
-        &html_post_options(false),
+        &html_plan().options(),
       ));
       Ok(((response.status_code, response.log), post))
     })

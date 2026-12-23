@@ -22501,8 +22501,8 @@ sets them (latexml.sty.ltxml:97-108). The arXiv fleet has always run with `--pre
 480,000,000), `absorblimit=1299999` and `pushbacklimit=5000000` (`ar5iv_sty.rs`; it also passed `tokenlimit=999999999`
 before v0.8.1, OD #1158).
 
-**Rust (DG 2026-11-18).** `latexml_oxide`, the library API (`api::library_config`), cortex's generic profile and the
-LSP pass `Config.include_styles = Some(true)`, `Config.absorb_limit` = ar5iv's 1,299,999 and `Config.if_limit` = ten
+**Rust (DG 2026-11-18).** `latexml_oxide`, the library API, cortex's generic profile and the LSP pass (through
+`config::prepare`) `Config.include_styles = Some(true)`, `Config.absorb_limit` = ar5iv's 1,299,999 and `Config.if_limit` = ten
 times ar5iv's then 48,000,000 (480,000,000: the `\if` count accumulates over the whole document, and at 48,000,000 the TeX Live
 manual tkz-grapheur-doc-fr lost its last picture and section while the unlimited default converted it; DG 2026-11-18;
 ar5iv.sty passes the same constant since DG 2026-11-23, after 2302.07562 hit `IfLimit` at 120 s and converts in 128 s)
@@ -22985,8 +22985,8 @@ MathML, which no browser renders: W3C MathML Core lists no Content MathML elemen
 without changing the page. Perl's `--post`/XML-input runs add `pmml` only for HTML/JATS (Config.pm:567-568), so there
 a named format is the primary.
 
-**Rust.** `ResolvedOptions`/`PostOptions::pmml` (`bin/latexml_oxide.rs`) and `post::MathFormats` (shared by the
-page-render workers). `--unicodemath` alone, like `--mathtex`, needs `--nopmml` to get Perl's output.
+**Rust.** `config::prepare` (`PostPlan::pmml`) and `post::MathFormats` (shared by the page-render workers).
+`--unicodemath` alone, like `--mathtex`, needs `--nopmml` to get Perl's output.
 **Guards**: `cluster_cli::unicodemath_output::{unicodemath_annotates_presentation_mathml,
 unicodemath_sits_between_content_mathml_and_tex, unicodemath_through_the_page_render_workers_matches_serial}`.
 

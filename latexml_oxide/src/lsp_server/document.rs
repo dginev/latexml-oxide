@@ -2,9 +2,11 @@
 //! split, source-map decoder ring, post-processing to HTML5, engine
 //! `Config`, and the dependency snapshot keying the warm cache.
 
-use std::{collections::BTreeSet, rc::Rc};
+use std::collections::BTreeSet;
 
-use latexml_core::common::{Config, DataSize, OutputFormat};
+use latexml_core::common::Config;
+
+use crate::config::{Prepared, UserOptions, prepare};
 
 // ======================================================================
 // URI / config / dependency helpers.
@@ -120,99 +122,43 @@ pub(crate) fn collect_sources(uri: &str) -> Vec<String> {
 /// caller folds its `Fatal:post:convert` into the diagnostics instead of a blank preview.
 pub(crate) fn post_process_html(core_xml: &str, uri: &str) -> crate::post::PostOutcome {
   let file_path = get_file_path(uri);
-  let source_dir = std::path::Path::new(&file_path)
+  let mut plan = prepared().post.expect("the preview is html5");
+  plan.source_directory = std::path::Path::new(&file_path)
     .parent()
     .and_then(|p| p.to_str())
     .map(String::from);
-  crate::post::run_post_processing_logged(core_xml, &crate::post::PostOptions {
-    pmml:                      true,
-    cmml:                      false,
-    keep_xmath:                false,
-    stylesheet:                crate::post::default_stylesheet(Some("html5")),
-    destination:               None,
-    source_directory:          source_dir.as_deref(),
-    site_directory:            None,
-    search_paths:              &[],
-    // The server returns HTML as a string with no destination — it must never
-    // write CSS/JS resource files to disk (would pollute the cwd). The client
-    // supplies its own preview styling.
-    default_resources:         false,
-    css_files:                 &[],
-    js_files:                  &[],
-    noinvisibletimes:          false,
-    plane1:                    true,
-    hackplane1:                false,
-    mathtex:                   false,
-    unicodemath:               false,
-    url_style:                 latexml_post::crossref::UrlStyle::File,
-    navigationtoc:             None,
-    is_html:                   Some(true),
-    schemadocs:                false,
-    split:                     false,
-    split_xpath:               None,
-    split_naming:              None,
-    xslt_parameters:           &[],
-    graphics_svg_threshold_kb: 0,
-    graphicimages:             true,
-    timestamp:                 None,
-    icon:                      None,
-    whatsout:                  latexml_post::extract::Whatsout::Document,
-    // No destination, no file: the cache stays in memory.
-    nocache:                   true,
-  })
+  crate::post::run_post_processing_logged(core_xml, &plan.options())
 }
 
+/// The server's options. It backs the ar5iv-editor: the ar5iv.sty preload handles raw `.sty` files, so a paper's
+/// *local, binding-less* packages (a bundled `mystyle.sty`) load, as in the ar5iv conversion workflow.
+fn user_options() -> UserOptions {
+  UserOptions {
+    format: Some("html5".to_string()),
+    preload: vec!["ar5iv.sty".to_string()],
+    // The preview shows the parsed MathML and its source-mapped tokens; math parsing stays on.
+    source_map: Some(true),
+    // The HTML goes back as a string, with no destination: no CSS/JS or cache file may land in the working directory.
+    // The client supplies its own preview styling.
+    defaultresources: Some(false),
+    cache: Some(false),
+    ..UserOptions::default()
+  }
+}
+
+fn prepared() -> Prepared { prepare(user_options()).expect("the server's own options are valid") }
+
+/// The core's configuration for the buffer `uri`, its directory on the search path. A buffer is no dated source bundle:
+/// ar5iv keeps Perl's empty `\today`.
 pub(crate) fn make_config(uri: &str) -> Config {
   let file_path = get_file_path(uri);
-  let dir_path = std::path::Path::new(&file_path).parent();
-  let mut search_paths = Vec::new();
-  if let Some(parent) = dir_path
-    && let Some(p_str) = parent.to_str()
-    && !p_str.is_empty()
-  {
-    search_paths.push(p_str.to_string());
-  }
-
+  let parent = std::path::Path::new(&file_path)
+    .parent()
+    .and_then(|p| p.to_str())
+    .filter(|p| !p.is_empty());
   Config {
-    verbosity:               0,
-    format:                  OutputFormat::HTML5,
-    whatsin:                 DataSize::Document,
-    whatsout:                DataSize::Document,
-    preamble:                None,
-    postamble:               None,
-    mode:                    None,
-    bindings_dispatch:       Some(Rc::new(latexml_package::dispatch)),
-    extra_bindings_dispatch: Some(Rc::new(latexml_contrib::dispatch)),
-    // Preload ar5iv.sty: this server backs the ar5iv-editor, and ar5iv.sty
-    // enables raw `.sty` handling so a paper's *local, binding-less* packages
-    // (e.g. a bundled `mystyle.sty`) load instead of being skipped with a
-    // missing-file warning. Mirrors the sandbox/ar5iv conversion workflow.
-    preload:                 Some(vec!["ar5iv.sty".to_string()]),
-    search_paths:            if search_paths.is_empty() {
-      None
-    } else {
-      Some(search_paths)
-    },
-    include_comments:        None,
-    strict:                  None,
-    // The CLI's defaults (OD #1080); the ar5iv.sty preload sets the same.
-    include_styles:          Some(true),
-    if_limit:                Some(latexml_core::common::RUNAWAY_IF_LIMIT),
-    absorb_limit:            Some(latexml_core::common::RUNAWAY_ABSORB_LIMIT),
-    // Math parsing is always ON in the server: the parsed MathML (and its
-    // source-mapped tokens) is one of the features this preview showcases, so
-    // we deliberately do not expose a disable knob here.
-    nomathparse:             None,
-    source_map:              Some(true),
-    // Server input is editor buffer text (already UTF-8); no override needed.
-    inputencoding:           None,
-    streaming:               None,
-    // An editor buffer is no dated source bundle: ar5iv keeps Perl's empty `\today`.
-    source_date_epoch:       None,
-    handoff_file:            None,
-    documentid:              None,
-    confinement:             None,
-    post_follows:            true,
+    search_paths: parent.map(|p| vec![p.to_string()]),
+    ..prepared().core_config()
   }
 }
 

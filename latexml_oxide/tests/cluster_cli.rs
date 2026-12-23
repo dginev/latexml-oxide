@@ -2249,8 +2249,8 @@ mod cli_options_consumed {
       "these CLI options are parsed but NEVER consumed — no-op flags still shown \
        in --help: {dead:?}\n\
        Wire each to behavior (read `cli.<field>` somewhere) or remove the field \
-       from the Cli struct. The Debug derive masks the dead_code warning, so this \
-       test is the only thing that catches them."
+       from the Cli struct. The Debug derive masks the dead_code warning. (An option \
+       handed to `config::prepare` without a rule there fails clippy instead.)"
     );
   }
 
