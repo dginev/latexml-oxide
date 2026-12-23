@@ -168,7 +168,7 @@ fn revtex_maketitle_switches_the_author_block_off() {
       repro!(class: "revtex_author_renewed_after_maketitle").to_string(),
       &[],
       "Ann Able 1 , Bob Baker 2 1 Univ X Text.",
-      r#"Ann Able<sup xml:id="p1.1.1"><text font="italic" xml:id="p1.1.1.1">1</text></sup>, Bob Baker<sup"#,
+      r#"Ann Able<sup xml:id="p1.1.1">1</sup>, Bob Baker<sup"#,
     ),
     (
       "date after maketitle",

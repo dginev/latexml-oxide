@@ -239,14 +239,14 @@ fn ptephy_symbol_marks_and_legend_lines() {
   ));
   // (P4b2b: the names' printed marks, as pdflatex prints them)
   assert_eq!(creators(&xml), vec![
-    "<creator role=\"author\"><personname>A.\u{a0}One</personname><note mark=\"†\" role=\"footnotemark\" xml:id=\"id1\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">1</text></sup>University One, City One</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><note mark=\"∗\" role=\"footnotemark\" xml:id=\"id3\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\"><text font=\"italic\" xml:id=\"id4.1\">2</text></sup>University Two, City Two</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id5\"><text font=\"italic\" xml:id=\"id5.1\">2</text></sup>University Two, City Two</contact></creator>",
+    "<creator role=\"author\"><personname>A.\u{a0}One</personname><note mark=\"†\" role=\"footnotemark\" xml:id=\"id1\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\">1</sup>University One, City One</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><note mark=\"∗\" role=\"footnotemark\" xml:id=\"id3\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\">2</sup>University Two, City Two</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id5\">2</sup>University Two, City Two</contact></creator>",
   ]);
   // (P4b2b: the ids renumbered after the names' printed marks)
   assert_eq!(xml_elements(&xml, "pubnote", &[]), vec![
-    "<pubnote><sup xml:id=\"id6\"><text font=\"italic\" xml:id=\"id6.1\">∗</text></sup>Deceased, August 2020.</pubnote>",
-    "<pubnote><sup xml:id=\"id7\"><text font=\"italic\" xml:id=\"id7.1\">†</text></sup>Deceased, April 2021.</pubnote>",
+    "<pubnote><sup xml:id=\"id6\">∗</sup>Deceased, August 2020.</pubnote>",
+    "<pubnote><sup xml:id=\"id7\">†</sup>Deceased, April 2021.</pubnote>",
   ]);
 }
 
@@ -291,10 +291,10 @@ fn ptephy_name_lines_after_break_stay_names() {
   ));
   // (P4b2b: the names' printed marks, as pdflatex prints them)
   assert_eq!(creators(&xml), [
-    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\"><text font=\"italic\" xml:id=\"id1.1\">1</text></sup>Univ A</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">2</text></sup>Univ B</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">1</text></sup>Univ A</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>D.\u{a0}Four</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\"><text font=\"italic\" xml:id=\"id4.1\">2</text></sup>Univ B</contact></creator>",
+    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\">1</sup>Univ A</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\">2</sup>Univ B</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\">1</sup>Univ A</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>D.\u{a0}Four</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\">2</sup>Univ B</contact></creator>",
   ]);
   assert_no_element(&xml, "pubnote", &[]);
 }
@@ -322,8 +322,8 @@ fn ptephy_textsuperscript_legend_line() {
   ));
   // (P4b2b: the names' printed marks, as pdflatex prints them)
   assert_eq!(creators(&xml), vec![
-    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\"><text font=\"italic\" xml:id=\"id1.1\">1</text></sup>Univ A</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><note mark=\"∗\" role=\"footnotemark\" xml:id=\"id2\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">2</text></sup>Univ B</contact></creator>",
+    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\">1</sup>Univ A</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><note mark=\"∗\" role=\"footnotemark\" xml:id=\"id2\"/><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\">2</sup>Univ B</contact></creator>",
   ]);
   // (P4b2b: the ids renumbered after the names' printed marks)
   assert_eq!(xml_elements(&xml, "pubnote", &[]), vec![
@@ -451,9 +451,9 @@ fn ptephy_affil_list_goes_to_marked_names() {
   ));
   // (P4b2b: the names' printed marks, as pdflatex prints them)
   assert_eq!(creators(&xml), vec![
-    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\"><text font=\"italic\" xml:id=\"id1.1\">1</text></sup>University One, City One</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">2</text></sup>University Two, City Two</contact><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">3</text></sup>University Three, City Three</contact></creator>",
-    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\"><text font=\"italic\" xml:id=\"id4.1\">3</text></sup>University Three, City Three</contact></creator>",
+    "<creator role=\"author\"><personname>A.\u{a0}One</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id1\">1</sup>University One, City One</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>B.\u{a0}Two</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id2\">2</sup>University Two, City Two</contact><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id3\">3</sup>University Three, City Three</contact></creator>",
+    "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>C.\u{a0}Three</personname><contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\">3</sup>University Three, City Three</contact></creator>",
   ]);
 }
 

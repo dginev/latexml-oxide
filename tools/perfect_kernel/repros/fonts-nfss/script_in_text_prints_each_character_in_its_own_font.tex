@@ -1,0 +1,18 @@
+% mechanism: a formula that is only a script (`cm$^{-2}$`) becomes text; each character keeps the font TeX sets it in
+%   (tex.web §1151-§1155: a class-7 digit is family 0, a letter family 1), at the script's size, and its minus is a minus.
+% witness: 2102.08130 1705.10325 0904.1127 1709.06468 1601.05354 (80, 71, 78, 33 and 27 such scripts)
+% oracle:  pdflatex (TL 2025): 0 `!`; CMSY7 minus, CMR7 digits and \mathrm, CMMI7 letters, CMBX7 for \mathbf and \bf
+% row: errors 0
+% row: has `cm<sup>−2</sup>`
+% row: has `H<sub>2</sub>O`
+% row: has `n<sub><text font="italic">tot</text></sub>`
+% row: has `4<sup>th</sup>`
+% row: has `f<sup>2<text font="italic">n</text></sup>`
+% row: has `u<sup><text font="bold">3</text></sup>`
+% row: has `v<sub><text font="bold">2</text></sub>`
+% row: has `Bi<sub>2−<text font="italic">x</text></sub>`
+% row: lacks `fontsize`
+\documentclass{article}
+\begin{document}
+cm$^{-2}$, H$_{2}$O, n$_{tot}$, 4$^{\mathrm{th}}$, f$^{2n}$, u$^{\bf 3}$, v$_{\mathbf{2}}$, Bi$_{2-x}$.
+\end{document}

@@ -842,7 +842,7 @@ do not block the E/F rerun.
 - **A mark formula rewritten into a superscript keeps its italic digits (94a r9 residual P8; since 93a)**: `Ann Able$^{1,\dagger\dagger}$` → `<sup><text font="italic">1</text></sup>`, pdflatex's digits upright (math digits are upright).
 - Pinned as the known residual by the rv11 and rv15 rows of `perfect_kernel_batch94a::a_legend_of_several_symbols_shows_its_mark` and the rows of `a_repeated_symbol_beside_a_legend_is_its_own_mark` (update them with the fix);
 - no catalog repro of its own, since those guard rows pin it
-- State: OPEN
+- State: CLOSED (SUPIT, 2026-12-23: each character prints in its own font)
 
 ### just.cls binding (91a; cpc-hepnp.cls under the PhiPsi15 name) — the residual
 

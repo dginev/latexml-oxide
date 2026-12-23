@@ -944,8 +944,8 @@
       </equation>
       <equation xml:id="S0.E15.x3">
         <tags>
-          <tag>(15a<sup><text font="italic">′</text></sup>)</tag>
-          <tag role="refnum">15a<sup><text font="italic">′</text></sup></tag>
+          <tag>(15a<sup>′</sup>)</tag>
+          <tag role="refnum">15a<sup>′</sup></tag>
         </tags>
         <Math mode="display" tex="N=15a" text="N = 15 * a" xml:id="S0.E15.x3.m3">
           <XMath>
@@ -963,8 +963,8 @@
       </equation>
       <equation xml:id="S0.E15.x4">
         <tags>
-          <tag>(15a<sup><text font="italic">′′</text></sup>)</tag>
-          <tag role="refnum">15a<sup><text font="italic">′′</text></sup></tag>
+          <tag>(15a<sup>′′</sup>)</tag>
+          <tag role="refnum">15a<sup>′′</sup></tag>
         </tags>
         <Math mode="display" tex="N=15b" text="N = 15 * b" xml:id="S0.E15.x4.m3">
           <XMath>

@@ -267,9 +267,9 @@ the whales Save the whale Save the <ref class="ltx_href" href="http://dlmf.nist.
                 </inline-block>—</text></td>
           </tr>
           <tr>
-            <td align="center" border="l r">0<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="r">-40<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="r">-80<sup><text font="italic" fontsize="90%">o</text></sup></td>
+            <td align="center" border="l r">0<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="r">-40<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="r">-80<sup><text fontsize="90%">o</text></sup></td>
           </tr>
           <tr>
             <td align="center" border="l r t"><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">—<inline-block angle="-120" depth="82.2pt" height="11.2pt" innerdepth="22.4pt" innerheight="27.4pt" innerwidth="79.1pt" width="82.6pt" xtranslate="1.8pt" ytranslate="-21.8pt">
@@ -292,9 +292,9 @@ the whales Save the whale Save the <ref class="ltx_href" href="http://dlmf.nist.
                 </inline-block>—</text></td>
           </tr>
           <tr>
-            <td align="center" border="l r">120<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="r">-160<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="r">-200<sup><text font="italic" fontsize="90%">o</text></sup></td>
+            <td align="center" border="l r">120<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="r">-160<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="r">-200<sup><text fontsize="90%">o</text></sup></td>
           </tr>
           <tr>
             <td align="center" border="l r t"><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">—<inline-block angle="-240" depth="13.7pt" height="79.7pt" innerdepth="22.4pt" innerheight="27.4pt" innerwidth="79.1pt" width="82.6pt" xtranslate="1.8pt" ytranslate="-21.8pt">
@@ -317,9 +317,9 @@ the whales Save the whale Save the <ref class="ltx_href" href="http://dlmf.nist.
                 </inline-block>—</text></td>
           </tr>
           <tr>
-            <td align="center" border="b l r">-240<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="b r">-280<sup><text font="italic" fontsize="90%">o</text></sup></td>
-            <td align="center" border="b r">-320<sup><text font="italic" fontsize="90%">o</text></sup></td>
+            <td align="center" border="b l r">-240<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="b r">-280<sup><text fontsize="90%">o</text></sup></td>
+            <td align="center" border="b r">-320<sup><text fontsize="90%">o</text></sup></td>
           </tr>
         </tbody>
       </tabular>

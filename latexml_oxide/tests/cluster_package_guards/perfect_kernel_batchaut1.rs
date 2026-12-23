@@ -131,8 +131,7 @@ fn a_macro_of_names_is_read_as_its_inline_twin() {
         r#"<creator before="  " role="author"><personname><text fontsize="91%">Bob Baker</text></personname><note mark="‡" role="footnotemark"><tags><tag>‡</tag><tag role="refnum">‡</tag><tag role="typerefnum">footnote ‡</tag></tags></note><contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text fontsize="91%"> Univ Z</text></contact></creator>"#,
       ]),
     },
-    // (a kept mark past a gap or a comma shown as a request; the glued ones' italic is RED
-    // `omnibus_author_math_mark_in_the_name_run_is_italic_red`, pinned as today)
+    // (a kept mark past a gap or a comma shown as a request)
     Row {
       repro:    repro!(
         "class-bindings/author_one_block/omnibus_author_macro_of_names_mark_after_a_gap_is_shown"
@@ -204,10 +203,9 @@ fn a_declaration_is_replayed_as_far_as_its_call_read() {
       files:    &[],
       counts:   (0, 1),
       lines:    &[],
-      // (the italic mark as pinned above: RED `omnibus_author_math_mark_in_the_name_run_is_italic_red`)
       creators: Creators::Whole(&[
         r#"<creator role="author"><personname>Ann Lee</personname><note mark="1" role="footnotemark"/></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Ray<sup><text font="italic">2</text></sup> (with Ann Lee)</personname></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Ray<sup>2</sup> (with Ann Lee)</personname></creator>"#,
       ]),
     },
     // (the date the source's, "12 May 2008": the date lost and "may 2008" unclaimed were two of CAU1's three Warnings)

@@ -610,15 +610,14 @@ fn authblk_marked_affil_keeps_its_comma() {
 /// A superscript inside a name, a letter on each side (`Craig M$^{\mathrm{c}}$Rae`, 2505.09041), beside a marked
 /// authblk author: the name's spelling, shown in place, not an affiliation request. A name whose superscript text
 /// follows is no list (`author_marks_end_name`, 77n r4), so it stays whole as int32a writes it; read as a mark on the
-/// list path it left the name, "Craig MRae" (`rewrite_in_word_superscripts` keeps it there, 77n r3). The italic "c" is
-/// int32a's font residual, not pdflatex's: `$^{\mathrm{c}}$` prints an upright c (77n r4 review). Ann Able's Univ X
-/// before Univ Y, as authblk prints them (since 99a r2 in print order, R8: `relocate::at_queue_position`, OD #954).
+/// list path it left the name, "Craig MRae" (`rewrite_in_word_superscripts` keeps it there, 77n r3). The "c" is upright,
+/// as `$^{\mathrm{c}}$` prints it. Ann Able's Univ X before Univ Y, as authblk prints them (since 99a r2 in print order, R8: `relocate::at_queue_position`, OD #954).
 #[test]
 fn authblk_superscript_inside_a_name_stays() {
   // (P4c: the lists' printed marks shown in the pins below, as pdflatex prints them — P4S Q1)
   let xml = convert_repro!("author_authblk_superscript_inside_a_name.tex");
   assert_eq!(creators(&xml), [
-    r#"<creator role="author"> <personname>Craig M<sup xml:id="id1"><text font="italic" xml:id="id1.1">c</text></sup>Rae</personname> <note class="ltx_note_frontmatter ltx_thanks_note" role="thanks" xml:id="id2">Electronic address: craig@x.org</note> <contact name="Affiliation: " role="affiliation">Univ Y</contact> </creator>"#,
+    r#"<creator role="author"> <personname>Craig M<sup xml:id="id1">c</sup>Rae</personname> <note class="ltx_note_frontmatter ltx_thanks_note" role="thanks" xml:id="id2">Electronic address: craig@x.org</note> <contact name="Affiliation: " role="affiliation">Univ Y</contact> </creator>"#,
     r#"<creator before=" " role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">1</sup>Univ X</contact> <contact name="Affiliation: " role="affiliation">Univ Y</contact> </creator>"#,
   ]);
 }
@@ -885,9 +884,9 @@ fn authblk_glued_braced_symbol_mark() {
   // (P4c: the lists' printed marks shown in the pins below, as pdflatex prints them — P4S Q1)
   let xml = convert_repro!("author_authblk_glued_braced_symbol_mark.tex");
   assert_eq!(creators(&xml), [
-    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" fontsize="90%" xml:id="id1.1">1</text></sup><text fontsize="90%" xml:id="id2">Univ X</text></contact> </creator>"#,
-    r#"<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" fontsize="90%" xml:id="id3.1">1</text></sup><text fontsize="90%" xml:id="id4">Univ X</text></contact> </creator>"#,
-    r#"<creator before=" " role="author"> <personname>Cat Cole</personname> <note mark="†" role="footnotemark" xml:id="id5"/> <contact name="Affiliation: " role="affiliation"><sup xml:id="id6"><text font="italic" fontsize="90%" xml:id="id6.1">1</text></sup><text fontsize="90%" xml:id="id7">Univ X</text></contact> </creator>"#,
+    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text fontsize="90%" xml:id="id1.1">1</text></sup><text fontsize="90%" xml:id="id2">Univ X</text></contact> </creator>"#,
+    r#"<creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text fontsize="90%" xml:id="id3.1">1</text></sup><text fontsize="90%" xml:id="id4">Univ X</text></contact> </creator>"#,
+    r#"<creator before=" " role="author"> <personname>Cat Cole</personname> <note mark="†" role="footnotemark" xml:id="id5"/> <contact name="Affiliation: " role="affiliation"><sup xml:id="id6"><text fontsize="90%" xml:id="id6.1">1</text></sup><text fontsize="90%" xml:id="id7">Univ X</text></contact> </creator>"#,
   ]);
 }
 

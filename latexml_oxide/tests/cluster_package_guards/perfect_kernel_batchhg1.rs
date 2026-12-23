@@ -275,9 +275,9 @@ fn hollow_guards_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>A. Able</personname><contact name="Address: " role="address"><sup><text font="italic">1</text></sup> Institute of One</contact></creator>"#,
-        r#"<creator before=", " role="author"><personname>B. in der Baker</personname><contact name="Address: " role="address"><sup><text font="italic">2</text></sup> University of Two</contact></creator>"#,
-        r#"<creator before=" and " role="author"><personname>C. Cole</personname><contact name="Address: " role="address"><sup><text font="italic">1</text></sup> Institute of One</contact></creator>"#,
+        r#"<creator role="author"><personname>A. Able</personname><contact name="Address: " role="address"><sup>1</sup> Institute of One</contact></creator>"#,
+        r#"<creator before=", " role="author"><personname>B. in der Baker</personname><contact name="Address: " role="address"><sup>2</sup> University of Two</contact></creator>"#,
+        r#"<creator before=" and " role="author"><personname>C. Cole</personname><contact name="Address: " role="address"><sup>1</sup> Institute of One</contact></creator>"#,
       ]),
     },
     Row {
@@ -288,8 +288,8 @@ fn hollow_guards_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>A. Able</personname><contact name="Address: " role="address"><sup><text font="italic">1</text></sup> Institute of One</contact></creator>"#,
-        r#"<creator before=", " role="author"><personname>B. in der Baker</personname><contact name="Address: " role="address"><sup><text font="italic">2</text></sup> University of Two</contact></creator>"#,
+        r#"<creator role="author"><personname>A. Able</personname><contact name="Address: " role="address"><sup>1</sup> Institute of One</contact></creator>"#,
+        r#"<creator before=", " role="author"><personname>B. in der Baker</personname><contact name="Address: " role="address"><sup>2</sup> University of Two</contact></creator>"#,
         r#"<creator before=" and " role="author"><personname>the XYZ Team</personname></creator>"#,
       ]),
     },
@@ -525,8 +525,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>A. One</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup>Alpha University, Beijing</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>B. Two</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Beta Institute, Rome</contact></creator>"#,
+        r#"<creator role="author"><personname>A. One</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Alpha University, Beijing</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>B. Two</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Beta Institute, Rome</contact></creator>"#,
       ]),
     },
     // (98e's `\affiliation` sibling in a `\parbox`, whose guard ran only at =0 after DEL1: each name its line; Bob
@@ -537,8 +537,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup>Univ A, Town</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ B, City</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B, City</contact></creator>"#,
       ]),
     },
     // (P4b4a2: the box's `[t]` sibling — a line set wholly in a box is cut in its body, the box dropped, each piece alike)
@@ -548,8 +548,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup>Univ A, Town</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ B, City</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B, City</contact></creator>"#,
       ]),
     },
     // (P4b4a3, revP4b4a B2: the declarations a cut box body opens with, on every piece, 2608.21425; and a line's, unboxed)
@@ -559,8 +559,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic" fontsize="70%">1</text></sup><text fontsize="70%">Univ A, Town</text></contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic" fontsize="70%">2</text></sup><text fontsize="70%">Univ B, City</text></contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text fontsize="70%">1</text></sup><text fontsize="70%">Univ A, Town</text></contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text fontsize="70%">2</text></sup><text fontsize="70%">Univ B, City</text></contact></creator>"#,
       ]),
     },
     Row {
@@ -581,8 +581,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">Dept of Physics, <sup><text font="italic">1</text></sup>Univ A</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ B</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">Dept of Physics, <sup>1</sup>Univ A</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B</contact></creator>"#,
       ]),
     },
     Row {
@@ -591,8 +591,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">…<sup><text font="italic">1</text></sup>Univ A</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ B</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">…<sup>1</sup>Univ A</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B</contact></creator>"#,
       ]),
     },
     Row {
@@ -601,8 +601,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">Dept of Physics, <sup><text font="italic">1</text></sup>Univ A</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ B</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation">Dept of Physics, <sup>1</sup>Univ A</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B</contact></creator>"#,
       ]),
     },
     // (P4b4f, int166a's P4b4a regressions (CL166): a line of addresses read by its tokens, 1506.02349; a name's glued
@@ -628,8 +628,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup>Univ Alpha</contact><contact name="E-mail " role="email">ann@x.org</contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup>Univ Beta</contact><contact name="E-mail " role="email">bob@y.org</contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ Alpha</contact><contact name="E-mail " role="email">ann@x.org</contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ Beta</contact><contact name="E-mail " role="email">bob@y.org</contact></creator>"#,
       ]),
     },
     Row {
@@ -729,8 +729,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup><text font="typewriter">Univ Alpha</text></contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup><text font="typewriter">Univ Beta</text></contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup><text font="typewriter">Univ Alpha</text></contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup><text font="typewriter">Univ Beta</text></contact></creator>"#,
       ]),
     },
     // (P6c: a `\let` copy of `\tt` is the declaration, the one reader by meaning, `frontmatter_stores::font_declaration`)
@@ -742,8 +742,8 @@ fn marked_blocks_restored_read_as_printed() {
       counts:   (0, 0),
       lines:    &[],
       creators: Creators::Whole(&[
-        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">1</text></sup><text font="typewriter">Univ Alpha</text></contact></creator>"#,
-        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup><text font="italic">2</text></sup><text font="typewriter">Univ Beta</text></contact></creator>"#,
+        r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup><text font="typewriter">Univ Alpha</text></contact></creator>"#,
+        r#"<creator before="  " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup><text font="typewriter">Univ Beta</text></contact></creator>"#,
       ]),
     },
     Row {
@@ -1067,7 +1067,7 @@ fn reds_keep_their_counts_and_right_parts() {
       lines:    &[],
       creators: Creators::Hold(&[
         // (P4c: the list's printed mark shown, as pdflatex prints it — P4S Q1)
-        r#"role="affiliation"><sup><text font="italic">1</text></sup>Institute of One</contact>"#,
+        r#"role="affiliation"><sup>1</sup>Institute of One</contact>"#,
         r#"b.baker@two.edu"#,
       ]),
     },

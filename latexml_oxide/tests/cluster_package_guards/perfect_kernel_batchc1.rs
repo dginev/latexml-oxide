@@ -57,7 +57,7 @@ fn marked_block(names: usize) -> (String, String) {
     tex.push_str(&format!("\\author{{{}$^{{{n}}}$}}\n", name(n)));
     let before = if n == 1 { "" } else { r#" before=" ""# };
     expected.push(format!(
-      r#"<creator{before} role="author"> <personname>{}</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id{n}"><text font="italic" xml:id="id{n}.1">{n}</text></sup>University {n}, Town</contact> </creator>"#,
+      r#"<creator{before} role="author"> <personname>{}</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id{n}">{n}</sup>University {n}, Town</contact> </creator>"#,
       name(n),
     ));
   }
@@ -125,7 +125,7 @@ fn a_changed_meaning_reads_the_names_again() {
   ));
   assert_eq!(
     creators,
-    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ Z</contact> <contact name="Address: " role="address"><sup xml:id="id2">1</sup>Univ A</contact> </creator> <creator before=" and " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address"><sup xml:id="id3">2</sup>Univ B</contact> </creator>"#
+    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address"><sup xml:id="id1">1</sup>Univ Z</contact> <contact name="Address: " role="address"><sup xml:id="id2">1</sup>Univ A</contact> </creator> <creator before=" and " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address"><sup xml:id="id3">2</sup>Univ B</contact> </creator>"#
   );
   assert_eq!(log.matches("FRONT cut address at its marks").count(), 0);
 }
@@ -140,7 +140,7 @@ fn a_removal_forgets_the_reading() {
   ));
   assert_eq!(
     creators,
-    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ Z</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">1</text></sup>Univ A</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" xml:id="id3.1">2</text></sup>Univ B</contact> </creator>"#
+    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ Z</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">1</sup>Univ A</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">2</sup>Univ B</contact> </creator>"#
   );
   assert_eq!(log.matches("FRONT cut affiliation at its marks").count(), 1);
 }
@@ -1025,15 +1025,13 @@ fn marked_list_cut_as_its_binding_declares() {
     ),
   ];
   // (the shown marks whole: each entry's `<sup>` opens its contact, as the name's closes its name)
-  let whole_contacts: &[(&str, &[&str])] = &[(
-    "llncs_marked_institute_entries_show_their_marks",
-    &[
-      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup><text font=\"italic\">1</text></sup>Univ A, Town \
+  let whole_contacts: &[(&str, &[&str])] =
+    &[("llncs_marked_institute_entries_show_their_marks", &[
+      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup>1</sup>Univ A, Town \
        A</contact>",
-      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup><text font=\"italic\">2</text></sup>Univ B, Town \
+      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup>2</sup>Univ B, Town \
        B</contact>",
-    ],
-  )];
+    ])];
   let contact = regex::Regex::new(r"(?s)<contact\b.*?</contact>").expect("regex");
   let mut failures = Vec::new();
   for ((name, tex), warnings, expected, expected_notes) in rows {
@@ -1264,7 +1262,7 @@ fn authblk_names_show_their_printed_marks() {
     if *name == "authblk_hand_marks_answered_shown" {
       assert_eq!(
         creators(&xml),
-        r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ A, Town A</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">2</text></sup>Univ B, Town B</contact> </creator>"#,
+        r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ A, Town A</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Univ B, Town B</contact> </creator>"#,
         "{name}"
       );
     }

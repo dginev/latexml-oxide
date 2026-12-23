@@ -31,7 +31,7 @@ fn aas_macros_copy_adds_its_extras() {
     &xml,
     "p",
     &["xml:id=\"p1.1\""],
-    "<p xml:id=\"p1.1\">Speed 5\u{2009}km\u{a0}s<sup xml:id=\"p1.1.1\"><text font=\"italic\" xml:id=\"p1.1.1.1\">-1</text></sup> in \
+    "<p xml:id=\"p1.1\">Speed 5\u{2009}km\u{a0}s<sup xml:id=\"p1.1.1\">−1</sup> in \
      AJ.</p>",
   );
   assert!(

@@ -1,0 +1,14 @@
+% mechanism: Perl's rewrite of a floating superscript into text (TeX_Math.pool.ltxml:527-550) gives the whole script the
+%   math default font, italic, so `word$^{2}$` has an italic 2; TeX sets a digit upright (math family 0). Each character
+%   now keeps the font its formula set (tex_math.rs, KNOWN_PERL_ERRORS #1235).
+% witness: 2102.08130, 1705.10325, 0904.1127
+% oracle:  pdflatex (TL 2025, -no-shell-escape) 0 `!`: the superscript digits in CMR7, also inside `\textit`
+% engines: Perl `<sup><text font="italic">2</text></sup>`
+% expect:  `Plain word<sup>2</sup>`; inside `\textit` the digit says `upright`
+% status:  GREEN (SUPIT)
+% row:     has `Plain word<sup>2</sup> and`
+% row:     has `italic word<sup><text font="upright">3</text></sup>`
+\documentclass{article}
+\begin{document}
+Plain word$^{2}$ and \textit{italic word$^{3}$} and $x^{4}$.
+\end{document}

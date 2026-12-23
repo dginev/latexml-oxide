@@ -174,7 +174,7 @@ fn spconf_unshown_label_keeps_the_address_note() {
   assert_address_note_whole(
     repro!("spconf_unshown_label_keeps_the_address_note"),
     "<note role=\"address\" xml:id=\"id4\"><sup xml:id=\"id4.1\">1</sup>Univ A<break/><sup \
-     xml:id=\"id4.2\"><text font=\"italic\" xml:id=\"id4.2.1\">23</text></sup>Univ B</note>",
+     xml:id=\"id4.2\">23</sup>Univ B</note>",
   );
 }
 

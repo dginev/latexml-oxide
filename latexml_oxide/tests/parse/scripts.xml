@@ -116,10 +116,10 @@
       </Math></p>
   </para>
   <para xml:id="p10">
-    <p><sub><text font="italic">x&lt;3,&gt;0</text></sub></p>
+    <p><sub><text font="italic">x</text>&lt;3,&gt;0</sub></p>
   </para>
   <para xml:id="p11">
-    <p><sup><text font="italic">′′′</text></sup></p>
+    <p><sup>′′′</sup></p>
   </para>
   <para xml:id="p12">
     <p><Math mode="inline" tex="\mathrm{Na}^{+}" text="Na ^ +" xml:id="p12.m1">

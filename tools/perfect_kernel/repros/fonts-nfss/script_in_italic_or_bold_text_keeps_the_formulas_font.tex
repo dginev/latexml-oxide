@@ -1,0 +1,13 @@
+% mechanism: a formula does not take the text's shape or weight: the digit of `\textit{word$^{3}$}` is CMR7, upright.
+% oracle:  pdflatex (TL 2025): 0 `!`; CMR7 for the three digits, CMMI7 for the letter, CMBX7 for the last digit
+% row: errors 0
+% row: has `word<sup><text font="upright">3</text></sup>`
+% row: has `name<sup><text font="medium">1</text></sup>`
+% row: has `sans<sup><text font="serif">2</text></sup>`
+% row: has `last<sup><text font="bold">4</text></sup>`
+% row: has `most<sup>n<text font="upright">+1</text></sup>`
+% row: lacks `<sup><text font="italic">`
+\documentclass{article}
+\begin{document}
+\textit{word$^{3}$} \textbf{name$^{1}$} \textsf{sans$^{2}$} \emph{most$^{n+1}$} \boldmath last$^{4}$
+\end{document}
