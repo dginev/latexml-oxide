@@ -108,7 +108,7 @@ const TITLEPAGE: &str = r#"<titlepage class="ltx_titlepage_continued" xml:id="id
     <itemize xml:id="p1.1">
       <item xml:id="S0.I1.i1">
         <tags>
-          <tag><sup xml:id="S0.I1.i1.1"><text font="italic" xml:id="S0.I1.i1.1.1">1</text></sup></tag>
+          <tag><sup xml:id="S0.I1.i1.1">1</sup></tag>
           <tag role="autoref">item 1<text xml:id="S0.I1.i1.2"/></tag>
           <tag role="refnum">1</tag>
           <tag role="typerefnum">item 1</tag>
@@ -119,7 +119,7 @@ const TITLEPAGE: &str = r#"<titlepage class="ltx_titlepage_continued" xml:id="id
       </item>
       <item xml:id="S0.I1.i2">
         <tags>
-          <tag><sup xml:id="S0.I1.i2.1"><text font="italic" xml:id="S0.I1.i2.1.1">2</text></sup></tag>
+          <tag><sup xml:id="S0.I1.i2.1">2</sup></tag>
           <tag role="autoref">item 2<text xml:id="S0.I1.i2.2"/></tag>
           <tag role="refnum">2</tag>
           <tag role="typerefnum">item 2</tag>

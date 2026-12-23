@@ -5867,26 +5867,6 @@ impl Document {
         observe(self, node);
       }
     }
-    // Stamp the DIGESTED BOX's math-font verdict on XMArg elements before
-    // their boxes are purged: the FLOATSUPERSCRIPT rewrite (tex_math.rs)
-    // decides `<text font="italic">` wrapping from the box font's family,
-    // and a fragment re-materialized in pass 2 has no boxes. An attr carries
-    // the EXACT verdict (an ancestor-`_font` approximation mis-wrapped
-    // text-mode superscripts — sweep witness tests/math/niceunits.tex).
-    for node in run.iter() {
-      for mut xmarg in self.findnodes("descendant-or-self::ltx:XMArg", Some(node)) {
-        if let Some(tbox) = self.get_node_box(&xmarg)
-          && let Ok(Some(font)) = tbox.get_font()
-          && font
-            .get_family()
-            .map(|f| f.as_ref() == "math")
-            .unwrap_or(false)
-        {
-          let _ = xmarg.set_attribute("_boxfont_math", "1");
-        }
-      }
-    }
-
     // What eager finalize reads above the run, for pass 2: the font it declares there, and the element it mints the
     // run's id-less top nodes under (2507.13358).
     let spill_parent = run.first().and_then(|n| n.get_parent());

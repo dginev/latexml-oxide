@@ -60,7 +60,7 @@ fn the_emit_is_the_old_markup() {
       // (the name alone, its label consumed by the affiliation it holds, PURE)
       "<personname>Ann Able</personname>",
       // (P4c: the list's printed mark shown, as pdflatex prints it — P4S Q1)
-      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup><text font=\"italic\">2</text></sup>Univ B</contact>",
+      "<contact name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup>2</sup>Univ B</contact>",
     ],
   );
   same_markup(repro!("emit_marks_a_block_answers_or_shows"), &[

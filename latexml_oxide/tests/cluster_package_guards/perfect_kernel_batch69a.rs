@@ -184,7 +184,7 @@ fn arrayrulecolor_reads_to_the_brace() {
 fn dcolumn_text_box_dollar_is_a_math_shift() {
   let xml = clean!("package-bindings/dcolumn_text_box_dollar.tex");
   assert_all(&xml, &[
-    r#"<XMText xml:id="p1.m2.1.1.3"> kg m<sup xml:id="p1.m2.1.1.3.1"><text xml:id="p1.m2.1.1.3.1.1">-3</text></sup></XMText>"#,
+    r#"<XMText xml:id="p1.m2.1.1.3"> kg m<sup xml:id="p1.m2.1.1.3.1">−3</sup></XMText>"#,
   ]);
 }
 

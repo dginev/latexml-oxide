@@ -758,9 +758,6 @@ fn a_legend_of_several_symbols_shows_its_mark() {
     "mark=∗ Equal contribution",
     "mark=∗∗ Corresponding author",
   ]);
-  // (the rows below, rv15 and rv11, pin a known residual too: a mark formula rewritten into a superscript keeps the
-  // formula's italic digits, `<sup><text font="italic">1</text></sup>`, where pdflatex's are upright — since 93a,
-  // SYNC_STATUS "A mark formula rewritten into a superscript keeps its italic digits"; update them with its fix)
 }
 
 /// The mark a legend note shows, taken from the name's superscript, leaves the superscript's font (review rev94a r6 N1,

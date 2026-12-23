@@ -316,7 +316,7 @@ fn a_split_stating_a_false_owner_keeps_the_block_whole() {
   assert_eq!(
     creator_elements(&xml),
     [
-      "<creator role=\"author\"><personname>Ann Able<sup xml:id=\"id1\"><text font=\"italic\" xml:id=\"id1.1\">1</text></sup>, Bob Baker<sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">2</text></sup><Math mode=\"inline\" tex=\"{}^{\\textrm{,}}\" text=\"^[,]\" xml:id=\"m3\"><XMath xml:id=\"m3.1\"><XMApp role=\"FLOATSUPERSCRIPT\" scriptpos=\"1\" xml:id=\"m3.1.1\"><XMText xml:id=\"m3.1.1.1\"><text fontsize=\"70%\" xml:id=\"m3.1.1.1.1\">,</text></XMText></XMApp></XMath></Math>, and Carl Cole<sup xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">1</text></sup><break/><sup xml:id=\"id4\"><text font=\"italic\" xml:id=\"id4.1\">1</text></sup> Univ X<break/><sup xml:id=\"id5\"><text font=\"italic\" xml:id=\"id5.1\">2</text></sup> Univ Y</personname><note mark=\"*\" role=\"footnote\" xml:id=\"footnotex1\"><tags><tag>*</tag><tag role=\"refnum\">*</tag><tag role=\"typerefnum\">footnote *</tag></tags>Corresponding author.</note></creator>",
+      "<creator role=\"author\"><personname>Ann Able<sup xml:id=\"id1\">1</sup>, Bob Baker<sup xml:id=\"id2\">2</sup><Math mode=\"inline\" tex=\"{}^{\\textrm{,}}\" text=\"^[,]\" xml:id=\"m3\"><XMath xml:id=\"m3.1\"><XMApp role=\"FLOATSUPERSCRIPT\" scriptpos=\"1\" xml:id=\"m3.1.1\"><XMText xml:id=\"m3.1.1.1\"><text fontsize=\"70%\" xml:id=\"m3.1.1.1.1\">,</text></XMText></XMApp></XMath></Math>, and Carl Cole<sup xml:id=\"id3\">1</sup><break/><sup xml:id=\"id4\">1</sup> Univ X<break/><sup xml:id=\"id5\">2</sup> Univ Y</personname><note mark=\"*\" role=\"footnote\" xml:id=\"footnotex1\"><tags><tag>*</tag><tag role=\"refnum\">*</tag><tag role=\"typerefnum\">footnote *</tag></tags>Corresponding author.</note></creator>",
     ],
     "{xml}"
   );
@@ -337,7 +337,7 @@ fn a_split_giving_a_note_to_a_name_not_printing_its_mark_keeps_the_block_whole()
     creator_elements(&xml),
     [
       "<creator role=\"author\"><personname>Ann Able<sup xml:id=\"id1\">∗</sup>, Bob Baker, Carl \
-      Cole<sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">†</text></sup><break/><text \
+      Cole<sup xml:id=\"id2\">†</sup><break/><text \
       font=\"italic\" xml:id=\"id3\">Univ X</text></personname><note class=\"ltx_note_frontmatter \
       ltx_thanks_note\" mark=\"*\" role=\"thanks\" xml:id=\"id4\">Permanent address: Univ \
       Z.</note><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" mark=\"†\" \
@@ -456,25 +456,21 @@ fn a_definition_its_call_prints_takes_effect_in_order() {
     // (the base's reading kept: the marks on the names as affiliations and the content check's "1 2" are its own)
     (repro!("footremember_unread_on_a_marked_names_line"), 2, false, &row(&[
       "<creator role=\"author\"><personname>Ann Able</personname><contact name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id1\"><text font=\"italic\" \
-       xml:id=\"id1.1\">1</text></sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">1</text></sup> Univ \
+       role=\"affiliation\"><sup xml:id=\"id1\">1</sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"><sup xml:id=\"id2\">1</sup> Univ \
        X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup \
-       xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">2</text></sup> Univ Y</contact></creator>",
+       xml:id=\"id3\">2</sup> Univ Y</contact></creator>",
       "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Bob Baker</personname><contact \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\"><text font=\"italic\" \
-       xml:id=\"id4.1\">2</text></sup></contact><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\">2</sup></contact><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" \
        mark=\"*\" role=\"thanks\" xml:id=\"id5\">Corresponding author.</note><contact class=\"ltx_author_line\" \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id6\"><text font=\"italic\" \
-       xml:id=\"id6.1\">1</text></sup> Univ X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id7\"><text font=\"italic\" xml:id=\"id7.1\">2</text></sup> Univ \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id6\">1</sup> Univ X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"><sup xml:id=\"id7\">2</sup> Univ \
        Y</contact></creator>",
       "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Carl Cole</personname><contact \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id8\"><text font=\"italic\" \
-       xml:id=\"id8.1\">1</text></sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id9\"><text font=\"italic\" xml:id=\"id9.1\">1</text></sup> Univ \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id8\">1</sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"><sup xml:id=\"id9\">1</sup> Univ \
        X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup \
-       xml:id=\"id10\"><text font=\"italic\" xml:id=\"id10.1\">2</text></sup> Univ Y</contact></creator>",
+       xml:id=\"id10\">2</sup> Univ Y</contact></creator>",
     ])),
     // (`{\em Univ X}` italic, as pdflatex prints it: SMALLREGR's EMIT, the run digested in the font before its `\em`)
     (repro!("footremember_unread_after_a_comma"), 1, false, &row(&[
@@ -491,25 +487,21 @@ fn a_definition_its_call_prints_takes_effect_in_order() {
     // (as the unread line, Carl Cole's recalled mark counted by the given-marks Warning)
     (repro!("footrecall_read_where_the_split_would_be_whole"), 3, false, &row(&[
       "<creator role=\"author\"><personname>Ann Able</personname><contact name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id1\"><text font=\"italic\" \
-       xml:id=\"id1.1\">1</text></sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"> <sup xml:id=\"id2\"><text font=\"italic\" xml:id=\"id2.1\">1</text></sup> Univ \
+       role=\"affiliation\"><sup xml:id=\"id1\">1</sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"> <sup xml:id=\"id2\">1</sup> Univ \
        X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup \
-       xml:id=\"id3\"><text font=\"italic\" xml:id=\"id3.1\">2</text></sup> Univ Y</contact></creator>",
+       xml:id=\"id3\">2</sup> Univ Y</contact></creator>",
       "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Bob Baker</personname><contact \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\"><text font=\"italic\" \
-       xml:id=\"id4.1\">2</text></sup></contact><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id4\">2</sup></contact><note class=\"ltx_note_frontmatter ltx_thanks_correspondence\" \
        mark=\"*\" role=\"thanks\" xml:id=\"id5\">Corresponding author.</note><contact class=\"ltx_author_line\" \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"> <sup xml:id=\"id6\"><text font=\"italic\" \
-       xml:id=\"id6.1\">1</text></sup> Univ X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"><sup xml:id=\"id7\"><text font=\"italic\" xml:id=\"id7.1\">2</text></sup> Univ \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"> <sup xml:id=\"id6\">1</sup> Univ X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"><sup xml:id=\"id7\">2</sup> Univ \
        Y</contact></creator>",
       "<creator before=\"\u{2003}\u{2003}\" role=\"author\"><personname>Carl Cole</personname><contact \
-       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id8\"><text font=\"italic\" \
-       xml:id=\"id8.1\">1</text></sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
-       role=\"affiliation\"> <sup xml:id=\"id9\"><text font=\"italic\" xml:id=\"id9.1\">1</text></sup> Univ \
+       name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup xml:id=\"id8\">1</sup></contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" \
+       role=\"affiliation\"> <sup xml:id=\"id9\">1</sup> Univ \
        X</contact><contact class=\"ltx_author_line\" name=\"Affiliation:\u{a0}\" role=\"affiliation\"><sup \
-       xml:id=\"id10\"><text font=\"italic\" xml:id=\"id10.1\">2</text></sup> Univ Y</contact></creator>",
+       xml:id=\"id10\">2</sup> Univ Y</contact></creator>",
     ])),
     // (OMNT: under scrarticle, a raw class file loading scrartcl, the title block is scrartcl's, so the remembered
     // counter is 1 and each recall "∗"; 2407.13730, 2606.19583)

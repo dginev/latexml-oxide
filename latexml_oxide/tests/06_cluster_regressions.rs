@@ -2215,3 +2215,26 @@ fn minted_frozencache_colors_from_pygments_cache_157() {
     "control minted block did not render via the listings fallback:\n{html2}"
   );
 }
+
+/// Under `--comments` a source comment inside a formula that is only a script stays out of the script's text: the text
+/// takes the formula's characters one by one (tex_math.rs, FLOATSUPERSCRIPT). pdflatex prints "a+b".
+#[test]
+fn a_comment_inside_a_script_in_text_is_not_printed() {
+  let workdir = tempfile::tempdir().expect("create tempdir");
+  std::fs::write(
+    workdir.path().join("t.tex"),
+    "\\documentclass{article}\n\\begin{document}\nx$^{% lead\na+% mid\nb}$\n\\end{document}\n",
+  )
+  .expect("write the source");
+  let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
+    .args(["t.tex", "--dest", "t.xml", "--comments", "--timeout=110"])
+    .current_dir(workdir.path())
+    .output()
+    .expect("spawn latexml_oxide");
+  let stderr = String::from_utf8_lossy(&output.stderr);
+  let xml = std::fs::read_to_string(workdir.path().join("t.xml")).unwrap_or_default();
+  assert!(
+    xml.contains(r#"<sup><text font="italic">a</text>+<text font="italic">b</text></sup>"#),
+    "{xml}\n{stderr}"
+  );
+}

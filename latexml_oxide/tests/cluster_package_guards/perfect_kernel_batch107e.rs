@@ -90,7 +90,7 @@ fn a_revtex_call_is_cut_at_its_spaced_marks() {
   // (P4c: the lists' printed marks shown in the pins below, as pdflatex prints them — P4S Q1)
   assert_eq!(
     clean_creators(repro!("cut_revtex_spaced_math_marks_after_semicolons")),
-    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ A, Lisbon, Portugal</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">2</text></sup>Dept B, Ghent University, Belgium</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" xml:id="id3.1">3</text></sup>Dept C, Univ D, Madrid, Spain</contact> </creator>"#
+    r#"<creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ A, Lisbon, Portugal</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Dept B, Ghent University, Belgium</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">3</sup>Dept C, Univ D, Madrid, Spain</contact> </creator>"#
   );
   assert_eq!(
     clean_creators(repro!("cut_revtex_semicolon_one_entry_control")),
@@ -142,6 +142,6 @@ fn an_unmarked_head_over_an_unreadable_tail_is_the_blocks() {
     clean_creators(repro!(
       "cut_revtex_unmarked_head_unreadable_tail_is_the_blocks"
     )),
-    r#"<creator role="author"> <personname>Ann Lee</personname> <note mark="1,2" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Ray</personname> <note mark="2,3" role="footnotemark" xml:id="id2"/> </creator> <creator before=" " role="author"> <personname>Cy Do</personname> </creator> <creator role="author"> <contact name="Affiliation: " role="affiliation">Univ A, Nagoya<break/><sup xml:id="id3"><text font="italic" xml:id="id3.1">2</text></sup>Univ B<break/><inline-block class="ltx_parbox" vattach="middle" width="510.0pt" xml:id="id4"> <p xml:id="id4.1"><sup xml:id="id4.1.1"><text font="italic" xml:id="id4.1.1.1">3</text></sup>Inst C</p> <p xml:id="id4.2"><sup xml:id="id4.2.1"><text font="italic" xml:id="id4.2.1.1">4</text></sup>Lab D</p> </inline-block></contact> </creator>"#
+    r#"<creator role="author"> <personname>Ann Lee</personname> <note mark="1,2" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Ray</personname> <note mark="2,3" role="footnotemark" xml:id="id2"/> </creator> <creator before=" " role="author"> <personname>Cy Do</personname> </creator> <creator role="author"> <contact name="Affiliation: " role="affiliation">Univ A, Nagoya<break/><sup xml:id="id3">2</sup>Univ B<break/><inline-block class="ltx_parbox" vattach="middle" width="510.0pt" xml:id="id4"> <p xml:id="id4.1"><sup xml:id="id4.1.1">3</sup>Inst C</p> <p xml:id="id4.2"><sup xml:id="id4.2.1">4</sup>Lab D</p> </inline-block></contact> </creator>"#
   );
 }

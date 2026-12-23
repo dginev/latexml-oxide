@@ -130,15 +130,13 @@ fn iucr_author_note_after_email() {
     &xml,
     "p",
     &["xml:id=\"p1.1\""],
-    "<p align=\"center\" xml:id=\"p1.1\"><sup xml:id=\"p1.1.1\"><text font=\"italic\" \
-     xml:id=\"p1.1.1.1\">†</text></sup>These authors contributed equally.</p>",
+    "<p align=\"center\" xml:id=\"p1.1\"><sup xml:id=\"p1.1.1\">†</sup>These authors contributed equally.</p>",
   );
   assert_element(
     &xml,
     "p",
     &["xml:id=\"p1.2\""],
-    "<p align=\"center\" xml:id=\"p1.2\"><sup xml:id=\"p1.2.1\"><text font=\"italic\" \
-     xml:id=\"p1.2.1.1\">‡</text></sup>Present address: CERN.</p>",
+    "<p align=\"center\" xml:id=\"p1.2\"><sup xml:id=\"p1.2.1\">‡</sup>Present address: CERN.</p>",
   );
 }
 

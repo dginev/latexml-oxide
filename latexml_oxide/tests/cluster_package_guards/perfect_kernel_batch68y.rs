@@ -21,7 +21,7 @@ fn aa_tablefootmark_sets_the_mark_in_text() {
     &[(
       "table",
       "tab1",
-      r##"<table xml:id="tab1"><tabular vattach="middle"><tbody><tr><td align="center">Shift<note mark="a" role="footnote" xml:id="footnotex1"><tags><tag>a</tag><tag role="refnum">a</tag><tag role="typerefnum">footnote a</tag></tags>Modified Julian date.</note></td><td align="center">b<note mark="${}^{\dagger}$" role="footnote" xml:id="footnotex2"><tags><tag><sup><text font="italic">†</text></sup></tag><tag role="refnum"><sup><text font="italic">†</text></sup></tag><tag role="typerefnum">footnote <sup><text font="italic">†</text></sup></tag></tags>Second.</note></td></tr></tbody></tabular><note mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags><text font="bold">Notes.</text>  </note></table>"##,
+      r##"<table xml:id="tab1"><tabular vattach="middle"><tbody><tr><td align="center">Shift<note mark="a" role="footnote" xml:id="footnotex1"><tags><tag>a</tag><tag role="refnum">a</tag><tag role="typerefnum">footnote a</tag></tags>Modified Julian date.</note></td><td align="center">b<note mark="${}^{\dagger}$" role="footnote" xml:id="footnotex2"><tags><tag><sup>†</sup></tag><tag role="refnum"><sup>†</sup></tag><tag role="typerefnum">footnote <sup>†</sup></tag></tags>Second.</note></td></tr></tbody></tabular><note mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags><text font="bold">Notes.</text>  </note></table>"##,
     )],
   );
 }

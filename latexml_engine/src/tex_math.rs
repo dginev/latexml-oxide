@@ -2327,72 +2327,33 @@ LoadDefinitions!({
             replaced = true;
           } else {
             // Original frontmatter case: a plain-text float (all XMTok), e.g. an
-            // author affiliation mark. Extract its text into the sup/sub.
+            // author affiliation mark. Its characters go into the sup/sub.
             let only_xmtok_grandchildren = xmarg_children.iter().all(|c| {
               c.get_child_nodes().into_iter()
                 .filter(|n| n.get_type() == Some(NodeType::ElementNode))
                 .all(|gc| document::with_node_qname(&gc, |q| q == "ltx:XMTok"))
             });
             if !only_xmtok_grandchildren { return restore(document, math); }
-            if let Some(xmarg) = xmarg_children.first() {
-              let text = xmarg.get_content();
-              let font_attr = {
-                let from_attr = xmarg.get_child_nodes().into_iter()
-                  .filter(|n| n.get_type() == Some(NodeType::ElementNode))
-                  .find_map(|n| {
-                    let attr = n.get_attribute("font");
-                    if attr.is_some() { return attr; }
-                    let node_font = document.get_node_font(&n);
-                    node_font.get_shape().and_then(|s|
-                      if s.as_ref() == "italic" { Some("italic".to_string()) } else { None }
-                    )
-                  });
-                if from_attr.is_some() {
-                  from_attr
-                } else {
-                  // The box's verdict is authoritative when the box exists —
-                  // including its NEGATIVE verdict (a non-math family yields
-                  // no wrapper: latin1's `²`/`³` text superscripts). Only when
-                  // the box is GONE — streaming pass 2, where `node_boxes` is
-                  // pointer-keyed and purged at spill — is the same fact
-                  // recovered from the enclosing `ltx:Math`'s `_font`. Sweep
-                  // witnesses: tests/structure/eqnums.tex,
-                  // tests/graphics/graphrot.tex (wrapper vanished in spilled
-                  // fragments); tests/encoding/latin1.xml (the fallback must
-                  // NOT override a present box's negative verdict).
-                  let is_math_font = |font: &Font| {
-                    font.get_family().map(|f| f.as_ref() == "math").unwrap_or(false)
-                  };
-                  match document.get_node_box(xmarg) {
-                    Some(tbox) => tbox.get_font().ok().flatten().and_then(|font| {
-                      if is_math_font(&font) {
-                        Some("italic".to_string())
-                      } else {
-                        None
-                      }
-                    }),
-                    // Streaming pass 2: the box was purged at spill, but its
-                    // EXACT verdict was stamped on the XMArg then (see
-                    // `spill_run`) — an ancestor-font approximation
-                    // mis-wrapped text-mode superscripts (niceunits).
-                    None => xmarg
-                      .get_attribute("_boxfont_math")
-                      .map(|_| "italic".to_string()),
-                  }
-                }
-              };
-              document.open_element(qname, None, None)?;
-              if let Some(ref font) = font_attr {
-                let mut text_node = document.open_element("ltx:text", None, None)?;
-                document.set_attribute(&mut text_node, "font", font)?;
-                document.get_node_mut().append_text(&text)?;
-                document.close_element("ltx:text")?;
-              } else {
-                document.get_node_mut().append_text(&text)?;
+            // Each character in its formula font (tex.web §1151: `2` upright, `n` italic; KNOWN_PERL_ERRORS #1235), the
+            // size and emphasis the sup/sub's; the minus as in latexml_post's MathML. Witnesses 2102.08130, 1705.10325,
+            // 0904.1127.
+            let context = document.get_node_font(document.get_node()).clone();
+            document.open_element(qname, None, Some(&context))?;
+            for character in content_box.get_child_nodes() {
+              // (a source comment or a mark for the document's own use prints nothing)
+              if matches!(character.get_type(), Some(NodeType::CommentNode | NodeType::PiNode)) {
+                continue;
               }
-              document.close_element(qname)?;
-              replaced = true;
+              let mut font = document.get_node_font(&character).clone();
+              (font.size, font.flags) = (context.size, context.flags);
+              let text = match character.get_attribute("role").as_deref() {
+                Some("ADDOP") if character.get_content() == "-" => String::from("\u{2212}"),
+                _ => character.get_content(),
+              };
+              document.open_text(&text, &font)?;
             }
+            document.close_element(qname)?;
+            replaced = true;
           }
         }
       }

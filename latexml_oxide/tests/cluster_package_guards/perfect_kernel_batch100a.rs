@@ -86,7 +86,7 @@ fn a_displaced_line_led_by_an_unrequested_symbol_stays_the_classs() {
       repro!("displaced_line_led_by_an_unrequested_symbol_stays_the_classs"),
       0
     ),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <note mark="1" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="2" role="footnotemark" xml:id="id2"/> </creator> <para xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text fontsize="90%" xml:id="p1.1.1.1">1</text></sup><text font="italic" fontsize="90%" xml:id="p1.1.2">Univ A, Town<break/><sup xml:id="p1.1.2.1">2</sup>Univ B, City<break/><sup xml:id="p1.1.2.2">†</sup>Deceased</text></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p2"> <p xml:id="p2.1">Text.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <note mark="1" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="2" role="footnotemark" xml:id="id2"/> </creator> <para xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text fontsize="90%" xml:id="p1.1.1.1">1</text></sup><text font="italic" fontsize="90%" xml:id="p1.1.2">Univ A, Town<break/><sup xml:id="p1.1.2.1"><text font="upright" xml:id="p1.1.2.1.1">2</text></sup>Univ B, City<break/><sup xml:id="p1.1.2.2"><text font="upright" xml:id="p1.1.2.2.1">†</text></sup>Deceased</text></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p2"> <p xml:id="p2.1">Text.</p> </para>"#
   );
 }
 

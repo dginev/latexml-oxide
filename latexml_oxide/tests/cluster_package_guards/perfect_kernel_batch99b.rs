@@ -69,7 +69,7 @@ fn a_marked_address_store_the_class_title_page_prints_is_each_authors_line() {
       repro!("displaced_marked_address_store_printed_by_the_class_title_page"),
       0
     ),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address"><sup xml:id="id2"><text font="italic" xml:id="id2.1">2</text></sup>Univ B, City</contact> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address"><sup xml:id="id1">1</sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Address: " role="address"><sup xml:id="id2">2</sup>Univ B, City</contact> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
   );
   assert_eq!(
     converted(
@@ -104,7 +104,7 @@ fn a_run_in_institute_store_holding_several_marks_is_cut_at_the_block() {
       repro!("displaced_run_in_institutes_are_cut_at_the_block"),
       0
     ),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1"><text font="italic" xml:id="id1.1">1</text></sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2"><text font="italic" xml:id="id2.1">2</text></sup>Univ B, City</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3"><text font="italic" xml:id="id3.1">1</text></sup>Univ A, Town</contact> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Univ B, City</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">1</sup>Univ A, Town</contact> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
   );
 }
 
@@ -129,14 +129,14 @@ fn a_begin_code_note_waits_for_the_document_to_open_the_environment() {
       repro!("net_title_note_register_without_the_abstract_is_no_note"),
       0
     ),
-    r#"<title>A Title<sup xml:id="id1"><text font="italic" xml:id="id1.1">∗</text></sup></title> <creator role="author"> <personname>Ann Able</personname> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text without any abstract.</p> </para>"#
+    r#"<title>A Title<sup xml:id="id1">∗</sup></title> <creator role="author"> <personname>Ann Able</personname> </creator> <para xml:id="p1"> <p xml:id="p1.1">Text without any abstract.</p> </para>"#
   );
   assert_eq!(
     converted(
       repro!("net_title_note_register_abstract_before_maketitle_is_no_note"),
       0
     ),
-    r#"<title>A Title<sup xml:id="id1"><text font="italic" xml:id="id1.1">∗</text></sup></title> <creator role="author"> <personname>Ann Able</personname> </creator> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">An abstract.</p> </abstract> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
+    r#"<title>A Title<sup xml:id="id1">∗</sup></title> <creator role="author"> <personname>Ann Able</personname> </creator> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">An abstract.</p> </abstract> <para xml:id="p1"> <p xml:id="p1.1">Text.</p> </para>"#
   );
 }
 
@@ -166,7 +166,7 @@ fn an_and_list_in_a_displaced_store_goes_by_the_class_numbers_or_stays_the_class
       repro!("displaced_class_numbered_and_institutes_go_by_their_numbers"),
       0
     ),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Univ B, City</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">1</sup>Univ A, Town</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id4">2</sup>Univ B, City</contact> </creator> <para class="ltx_noindent" xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text font="italic" fontsize="90%" xml:id="p1.1.1.1">1</text></sup></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p2"> <p xml:id="p2.1">Text.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id1">1</sup>Univ A, Town</contact> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id2">2</sup>Univ B, City</contact> </creator> <creator before=" " role="author"> <personname>Cy Cole</personname> <contact name="Affiliation: " role="affiliation"><sup xml:id="id3">1</sup>Univ A, Town</contact> <contact name="Affiliation: " role="affiliation"><sup xml:id="id4">2</sup>Univ B, City</contact> </creator> <para class="ltx_noindent" xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text fontsize="90%" xml:id="p1.1.1.1">1</text></sup></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p2"> <p xml:id="p2.1">Text.</p> </para>"#
   );
   assert_eq!(
     converted(
@@ -180,7 +180,7 @@ fn an_and_list_in_a_displaced_store_goes_by_the_class_numbers_or_stays_the_class
       repro!("displaced_lines_a_title_page_separator_numbers_stay_the_classs"),
       0
     ),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <note mark="1" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="2" role="footnotemark" xml:id="id2"/> </creator> <para class="ltx_noindent" xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text font="italic" fontsize="90%" xml:id="p1.1.1.1">1</text></sup><text fontsize="90%" xml:id="p1.1.2"> </text><text font="italic" fontsize="90%" xml:id="p1.1.3">Univ A, Town</text></p> </para> <para class="ltx_noindent" xml:id="p2"> <p xml:id="p2.1"><sup xml:id="p2.1.1"><text font="italic" fontsize="90%" xml:id="p2.1.1.1">2</text></sup><text font="italic" fontsize="90%" xml:id="p2.1.2"> Univ B, City</text></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p3"> <p xml:id="p3.1">Text.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <note mark="1" role="footnotemark" xml:id="id1"/> </creator> <creator before=" " role="author"> <personname>Bob Baker</personname> <note mark="2" role="footnotemark" xml:id="id2"/> </creator> <para class="ltx_noindent" xml:id="p1"> <p xml:id="p1.1"><sup xml:id="p1.1.1"><text fontsize="90%" xml:id="p1.1.1.1">1</text></sup><text fontsize="90%" xml:id="p1.1.2"> </text><text font="italic" fontsize="90%" xml:id="p1.1.3">Univ A, Town</text></p> </para> <para class="ltx_noindent" xml:id="p2"> <p xml:id="p2.1"><sup xml:id="p2.1.1"><text fontsize="90%" xml:id="p2.1.1.1">2</text></sup><text font="italic" fontsize="90%" xml:id="p2.1.2"> Univ B, City</text></p> </para> <para cssstyle="--ltx-skip-before:10.0pt" xml:id="p3"> <p xml:id="p3.1">Text.</p> </para>"#
   );
 }
 

@@ -1,0 +1,16 @@
+% mechanism: a formula mark at the end of a name (`Ann Able\,$^{2}$`: OmniBus, Frontiers' raw class) is the name's note
+%   mark, shown as a superscript of its own; it is no part of the name
+% witness: 2209.05831, 2112.09018, 2206.01053 (Frontiers `\Authors`); synthetic
+% oracle:  pdflatex (TL 2025, -no-shell-escape; article, the class missing here) 0 errors: "Ann Able 2", the 2 upright
+% expect:  the name without its mark, and the mark as a note
+% status:  GREEN (MAIN1518)
+% row:     warnings 1
+% row:     has `<personname>Ann Able</personname> <note mark="2" role="footnotemark" xml:id="id1"/>`
+% preload: ar5iv.sty
+\documentclass{nosuchclass}
+\begin{document}
+\title{T}
+\author{Ann Able\,$^{2}$}
+\maketitle
+Text.
+\end{document}

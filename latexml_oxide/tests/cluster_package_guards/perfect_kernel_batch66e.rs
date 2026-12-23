@@ -57,7 +57,7 @@ fn amstex_display_tag_is_a_text_tag() {
   for (id, tags) in [
     (
       "equationx1",
-      "<tags>\n        <tag>(1.2<sup xml:id=\"equationx1.1\"><text font=\"italic\" xml:id=\"equationx1.1.1\">\u{2032}</text></sup>)</tag>\n        <tag role=\"refnum\">1.2<sup xml:id=\"equationx1.2\"><text font=\"italic\" xml:id=\"equationx1.2.1\">\u{2032}</text></sup></tag>\n      </tags>",
+      "<tags>\n        <tag>(1.2<sup xml:id=\"equationx1.1\">\u{2032}</sup>)</tag>\n        <tag role=\"refnum\">1.2<sup xml:id=\"equationx1.2\">\u{2032}</sup></tag>\n      </tags>",
     ),
     (
       "equationx3",
@@ -99,7 +99,7 @@ fn amstex_align_row_tags_run_to_the_row_end() {
     ),
     (
       "equationx1Xa",
-      "<tags>\n          <tag>(6.17<sup xml:id=\"equationx1Xa.1\"><text font=\"italic\" xml:id=\"equationx1Xa.1.1\">\u{2032}</text></sup>)</tag>\n          <tag role=\"refnum\">6.17<sup xml:id=\"equationx1Xa.2\"><text font=\"italic\" xml:id=\"equationx1Xa.2.1\">\u{2032}</text></sup></tag>\n        </tags>",
+      "<tags>\n          <tag>(6.17<sup xml:id=\"equationx1Xa.1\">\u{2032}</sup>)</tag>\n          <tag role=\"refnum\">6.17<sup xml:id=\"equationx1Xa.2\">\u{2032}</sup></tag>\n        </tags>",
     ),
     (
       "equationx1Xb",
@@ -179,7 +179,7 @@ fn plain_amstex_tags_need_no_latex_pool() {
   assert_tags_on(
     &xml,
     "id1.4",
-    "<tags>\n        <tag>(1.2<sup xml:id=\"id1.4.2\"><text font=\"italic\" xml:id=\"id1.4.2.1\">\u{2032}</text></sup>)</tag>\n        <tag role=\"refnum\">1.2<sup xml:id=\"id1.4.3\"><text font=\"italic\" xml:id=\"id1.4.3.1\">\u{2032}</text></sup></tag>\n      </tags>",
+    "<tags>\n        <tag>(1.2<sup xml:id=\"id1.4.2\">\u{2032}</sup>)</tag>\n        <tag role=\"refnum\">1.2<sup xml:id=\"id1.4.3\">\u{2032}</sup></tag>\n      </tags>",
   );
   assert!(
     xml.contains("<equation xml:id=\"id1.6.1\">\n        <tags>\n          <tag>(2.1)</tag>\n          <tag role=\"refnum\">2.1</tag>\n        </tags>"),
@@ -875,7 +875,7 @@ fn amstex_tag_in_latex_equation() {
   assert_tags_on(
     &xml,
     "S0.Ex1",
-    "<tags>\n        <tag>(3.1<sup xml:id=\"S0.Ex1.1\"><text font=\"italic\" xml:id=\"S0.Ex1.1.1\">\u{2032}</text></sup>)</tag>\n        <tag role=\"refnum\">3.1<sup xml:id=\"S0.Ex1.2\"><text font=\"italic\" xml:id=\"S0.Ex1.2.1\">\u{2032}</text></sup></tag>\n      </tags>",
+    "<tags>\n        <tag>(3.1<sup xml:id=\"S0.Ex1.1\">\u{2032}</sup>)</tag>\n        <tag role=\"refnum\">3.1<sup xml:id=\"S0.Ex1.2\">\u{2032}</sup></tag>\n      </tags>",
   );
   assert_tags_on(
     &xml,

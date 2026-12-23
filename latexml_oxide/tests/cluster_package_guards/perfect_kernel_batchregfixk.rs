@@ -31,8 +31,8 @@ fn etalchar_label_cited_after_its_bbl_group() {
     &xml,
     "bibitem",
     &[r#"key="arora""#],
-    "<bibitem key=\"arora\" xml:id=\"bib.bibx1\"><tags><tag>[ADH<sup xml:id=\"bib.bibx1.1\"><text font=\"italic\" xml:id=\"bib.bibx1.1.1\">+</text></sup>19]</tag>\
-     <tag role=\"refnum\">ADH<sup xml:id=\"bib.bibx1.2\"><text font=\"italic\" xml:id=\"bib.bibx1.2.1\">+</text></sup>19</tag></tags>\
+    "<bibitem key=\"arora\" xml:id=\"bib.bibx1\"><tags><tag>[ADH<sup xml:id=\"bib.bibx1.1\">+</sup>19]</tag>\
+     <tag role=\"refnum\">ADH<sup xml:id=\"bib.bibx1.2\">+</sup>19</tag></tags>\
      <bibblock><text fontsize=\"90%\" xml:id=\"bib.bibx1.3\">\nS.\u{a0}Arora et al.\n</text></bibblock>\
      <bibblock><text fontsize=\"90%\" xml:id=\"bib.bibx1.4\">Fine-grained analysis.\n</text></bibblock></bibitem>",
   );
