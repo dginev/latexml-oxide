@@ -1247,6 +1247,17 @@ pub fn find(pathname: &str, options: PathnameFindOptions) -> Option<String> {
 /// A path TeX could open as a file: it exists and is not a directory (kpathsea's `READABLE`).
 pub fn is_readable_file(path: &str) -> bool { std::fs::metadata(path).is_ok_and(|m| !m.is_dir()) }
 
+/// The main source file `request` names, `<request>.<extension>` first (Perl Core.pm:124-126, `digestFile`).
+pub fn find_source(request: &str, extension: &str) -> Option<String> {
+  let base = request
+    .strip_suffix(extension)
+    .and_then(|base| base.strip_suffix('.'));
+  find(base.unwrap_or(request), PathnameFindOptions {
+    extensions: Some(vec![extension.to_string(), String::new()]),
+    ..PathnameFindOptions::default()
+  })
+}
+
 /// transform to a canonical file name, via `Path::file_name`
 pub fn file_name(pathname: &str) -> String {
   let canonical_pathname = canonical(pathname);

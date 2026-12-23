@@ -8,30 +8,61 @@ use latexml_package::prelude::*;
 
 #[rustfmt::skip]
 LoadDefinitions!({
-  // xr.sty:44-47 (v6; xr-hyper.sty:38-41 alike): `\externaldocument[prefix][nocite]{file}[url]` reads `file.aux` and
-  // every `.aux` it `\@input`s, each `\newlabel{l}{{text}{page}…}` defining `\r@<prefix>l` (`\XR@test`), so `\ref{l}`
-  // prints the other document's number. The raw package's `\r@…` never reached our `\ref`, a constructor post resolves:
-  // each such reference was a missing label where pdflatex prints "Fig. S3" (1307.3388, 1608.05314; 21 of the census's 125
-  // `\externaldocument` papers ship the external `.aux`, the rest print "??" in pdflatex too). The labels are recorded
-  // for `\ref` and `\eqref`, their text typeset as TeX (sect11.rs `record_external_label`), and cleveref's `<label>@cref`
-  // records and hyperref's anchors for `\cref` and `\autoref`, which name the type (2412.14256, 2508.18808, 2402.05535);
-  // the `\bibcite`s v6 imports too (unless the second argument says `nocite`) are not. Where the URL is given its anchors are linked; the default, `file.pdf`, names no
-  // page of ours. The file is Semiverbatim so a name with `_` (`ex_supplement`) does not leak the underscore into text
-  // mode (witness 2402.12241); xr v5 read `[prefix]{file}` only (xr-2023-07-04.sty:46-48), which this reads too.
-  DefPrimitive!("\\externaldocument[][] Semiverbatim OptionalSemiverbatim", sub[(prefix, _nocite, file, url)] {
-    let prefix = prefix.map(|tokens| do_expand(tokens).map(|t| t.to_string())).transpose()?.unwrap_or_default();
-    let url = url.map(|tokens| tokens.to_string());
-    import_external_document(prefix.trim(), file.to_string().trim(), url.as_deref().map(str::trim));
+  // xr.sty:44-114, xr-hyper.sty:38-41, v5's `[prefix]{file}`: `file.aux`'s labels, under the prefix, with their cleveref
+  // types and anchors (1307.3388, 1608.05314, 2412.14256, 2508.18808, 2402.05535; 2402.12241's name has a `_`); in a site
+  // (`--dbfile`, issue 1025) post's database answers for the document (OXIDIZED_DESIGN_DIVERGENCES #891).
+  DefPrimitive!("\\externaldocument[][] Semiverbatim OptionalSemiverbatim", sub[(prefix, nocite, file, url)] {
+    // (all three expanded, the prefix as it stands: `\set@curr@file` and `\XR@test`'s `\csname` and `\protected@xdef`,
+    // xr.sty:58-107; 2204.06320's `[\wRef]`, 1912.00312's class with `\csname the@file\endcsname` in both)
+    let expanded = |tokens: Tokens| do_expand(tokens).map(|t| t.to_string());
+    let prefix = prefix.map(expanded).transpose()?.unwrap_or_default();
+    let file = expanded(file)?;
+    let url = url.map(expanded).transpose()?;
+    // `\set@curr@file` unquotes the name (latex.ltx:9654-9666)
+    let file = file.trim().replace('"', "");
+    let url = url.as_deref().map_or("", str::trim);
+    let missing = import_external_document(&prefix, &file, Some(url).filter(|url| !url.is_empty()));
+    // (in a site, post says which documents neither an `.aux` nor the database answers for)
+    if !lookup_bool("SITE_DOCUMENT") {
+      for aux in &missing {
+        emit_warn("missing_file", aux, &s!("No file {aux}; labels not imported (xr)"));
+      }
+    }
+    // (`\ifx\XR@nocite\XR@@nocite`)
+    let nocite = nocite.map(|word| word.to_string()).filter(|word| word == "nocite").unwrap_or_default();
+    let mut declaration = vec![T_CS!("\\lx@externaldocument")];
+    for value in [file.as_str(), &missing.join(", "), &nocite, &prefix] {
+      declaration.push(T_BEGIN!());
+      declaration.extend(Explode!(value));
+      declaration.push(T_END!());
+    }
+    unread(Tokens::new(declaration));
   });
+  // A processing instruction, as `\graphicspath`'s (graphics_sty.rs).
+  DefConstructor!("\\lx@externaldocument Undigested Undigested Undigested Undigested",
+    sub[document, args, _props] {
+      let mut attributes = HashMap::default();
+      for (name, value) in ["externaldocument", "missing", "nocite", "prefix"].iter().zip(args) {
+        let value = value.as_ref().map(|value| value.to_string()).unwrap_or_default();
+        if !value.is_empty() {
+          let value = value.replace('&', "&amp;").replace('"', "&quot;").replace('>', "&gt;");
+          attributes.insert((*name).to_string(), value);
+        }
+      }
+      document.insert_pi("latexml", Some(attributes))?;
+    },
+    properties => { Ok(stored_map!("alignmentSkippable" => true)) },
+    reversion => "", sizer => 0);
   Let!("\\externalcitedocument", "\\externaldocument");
 });
 
 /// `\XR@@`/`\XR@loop` (xr.sty:57-80): the labels of `file.aux` and of the `.aux` files it `\@input`s (each named from
-/// the directory of the file that inputs it, `\filename@area`), recorded under `prefix`; a missing file warns, as xr's
-/// "No file …  LABELS NOT IMPORTED" does.
-fn import_external_document(prefix: &str, file: &str, url: Option<&str>) {
-  // `\set@curr@file` unquotes the name (latex.ltx:9654-9666); `\XR@next\@curr@file.aux` appends `.aux` to all of it
-  let mut queue = vec![s!("{}.aux", file.replace('"', ""))];
+/// the directory of the file that inputs it, `\filename@area`), recorded under `prefix`. Returns those that are not
+/// there, for xr's "No file …  LABELS NOT IMPORTED".
+fn import_external_document(prefix: &str, file: &str, url: Option<&str>) -> Vec<String> {
+  // `\XR@next\@curr@file.aux` appends `.aux` to all of the name
+  let mut queue = vec![s!("{file}.aux")];
+  let mut missing = Vec::new();
   let mut seen = Vec::new();
   while let Some(aux) = queue.pop() {
     if seen.contains(&aux) {
@@ -45,12 +76,9 @@ fn import_external_document(prefix: &str, file: &str, url: Option<&str>) {
         ..FindFileOptions::default()
       }),
     );
-    let Some(text) = found.and_then(|path| std::fs::read_to_string(path).ok()) else {
-      emit_warn(
-        "missing_file",
-        &aux,
-        &s!("No file {aux}; labels not imported (xr)"),
-      );
+    let read = |path: String| vfs_read(&path).or_else(|| std::fs::read_to_string(path).ok());
+    let Some(text) = found.and_then(read) else {
+      missing.push(aux);
       continue;
     };
     let area = aux.rfind('/').map_or("", |slash| &aux[..=slash]);
@@ -67,4 +95,5 @@ fn import_external_document(prefix: &str, file: &str, url: Option<&str>) {
       }
     }
   }
+  missing
 }

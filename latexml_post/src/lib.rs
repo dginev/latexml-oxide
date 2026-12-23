@@ -53,6 +53,7 @@ pub mod radix;
 // Concrete post-processors (alphabetical)
 pub mod collector;
 pub mod crossref;
+pub mod external_documents;
 pub mod extract;
 pub mod graphics;
 pub mod graphics_cache; // Content-addressed cache for graphics phase subprocs.

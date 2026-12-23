@@ -17576,8 +17576,16 @@ and the number in the type's label format, or the document's `\crefformat` for i
 `external_autoref_text`, hyperref.sty `\HyRef@testreftype`): "fig. S1", "Equation (S2)", "subsection II-A". A label with
 no `@cref` record prints "??" under `\cref` in pdflatex and stays a missing label here. 2412.14256 19 → 0 unresolved
 references, 2508.18808 88 → 0, 2402.05535 41 → 14, 2608.12136 64 → 22 (the rest name labels the shipped `.aux` lacks, or
-an `\aux` round trip, `\clonelabel`, which pdflatex resolves on its second run). Not imported: the `\bibcite`s v6 also
-reads. Repros package-bindings/xr_external_document_labels, package-bindings/xr_external_cref_autoref; guards
+an `\aux` round trip, `\clonelabel`, which pdflatex resolves on its second run). Not imported: an `.aux`'s `\bibcite`s,
+which v6 also reads. The file, the prefix and the URL are expanded (`\set@curr@file`, `\XR@test`).
+In a site (`--dbfile`, #1563) the database answers for a declared document we converted (issue 1025): the declaration goes
+to post as `<?latexml externaldocument=…?>`, and the site's view defines each label and bibliography entry of that document
+under the prefix, as `\XR@test` does (`site_db/view.rs` `imports`); `{file}` is a path from the main source's folder. Unlike
+TeX, the number is the page's beside an older `.aux` (whose text stays where it states that number, and where the page has
+the label no more), a declaration in the body never beats an own label, and a title another document prints reads its own
+document's prefixes.
+Repros package-bindings/xr_external_document_labels, package-bindings/xr_external_cref_autoref,
+cross-references/xr_declaration_is_expanded; guards `cluster_cli::site::external_documents::*`,
 `perfect_kernel_batch79g::{xr_prints_the_other_documents_numbers, xr_yields_to_a_label_of_this_document}`,
 `perfect_kernel_batch79h::xr_cref_and_autoref_name_the_other_documents_types`.
 

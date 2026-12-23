@@ -1043,6 +1043,7 @@ impl Processor for Scan {
     };
 
     let id = name_root(&root);
+    crate::external_documents::note(&doc, &mut self.db);
 
     if self.db.lookup("SITE_ROOT").is_none() {
       self

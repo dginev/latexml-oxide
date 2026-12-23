@@ -1655,6 +1655,17 @@ fn real_main() -> Result<(), Box<dyn Error>> {
           target.clone()
         };
 
+        // The source as it was opened (a directory's main file); an archive's and standard input's stand nowhere.
+        if let Some(site) = &mut plan.site
+          && archive_tempdir.is_none()
+        {
+          let opened = (!xml_input)
+            .then(|| latexml_core::util::pathname::find_source(&source_for_post, "tex"))
+            .flatten();
+          site.source =
+            latexml_core::util::pathname::file_stem(opened.as_deref().unwrap_or(&source_for_post));
+          site.folder = Some(source_dir.clone());
+        }
         plan.source_directory = Some(source_dir);
         plan.destination.clone_from(&dest_for_post);
         // The staging directory is the site of what an archive packs (LaTeXML.pm:200): its pages' places in it are

@@ -1,15 +1,32 @@
 //! The other documents' rows as one document of the site sees them: whose an id is, where a title's reference leads.
 
+use std::collections::BTreeMap;
+
+use latexml_core::common::cleaners::{clean_bib_key, clean_label};
 use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
-use super::{StoredValue, defines};
-use crate::object_db::Value;
+use super::{Origin, StoredValue, defines, sources::Sources};
+use crate::{
+  crossref::is_external_ref,
+  external_documents::{DECLARATIONS, ExternalDocument, read_all},
+  object_db::Value,
+};
 
 /// One document's decoded rows.
 pub(super) struct DocumentRows {
-  pub name: String,
-  pub rows: Vec<(String, Vec<StoredValue>)>,
+  pub name:   String,
+  pub origin: Origin,
+  pub rows:   Vec<(String, Vec<StoredValue>)>,
+}
+
+/// A label another document defines, under the name a declaration gives it.
+pub(super) struct Import {
+  pub key: String,
+  /// The document it is of.
+  pub doc: String,
+  /// None yet, for an entry of a bibliography not made.
+  pub id:  Option<String>,
 }
 
 /// Whose the ids and labels of a site are, seen from the document at `own`.
@@ -23,17 +40,27 @@ pub(super) struct Names {
   shared:    HashMap<String, Vec<usize>>,
   /// Per label (`LABEL:`, `BIBLABEL:`), the documents that define it and their ids.
   labels:    HashMap<String, Vec<(usize, String)>>,
+  /// Per document, those of the site it declares (`\externaldocument`), in order.
+  declared:  HashMap<usize, Vec<(usize, ExternalDocument)>>,
+  /// Per document, the labels those give it: the document each is of, and its name there.
+  imports:   HashMap<usize, BTreeMap<String, (usize, String)>>,
 }
 
 impl Names {
   /// Also the ids the other documents hold under their own name.
-  pub(super) fn new(documents: &[DocumentRows], own: usize) -> (Self, HashMap<String, usize>) {
+  pub(super) fn new(
+    documents: &[DocumentRows],
+    own: usize,
+    sources: &Sources,
+  ) -> (Self, HashMap<String, usize>) {
     let mut first: HashMap<String, usize> = HashMap::default();
     let mut names = Names {
       documents: documents.iter().map(|doc| doc.name.clone()).collect(),
       own,
       shared: HashMap::default(),
       labels: HashMap::default(),
+      declared: HashMap::default(),
+      imports: HashMap::default(),
     };
     for (n, document) in documents.iter().enumerate() {
       for (key, row) in &document.rows {
@@ -63,9 +90,20 @@ impl Names {
           let targets = names.labels.entry(key.clone()).or_default();
           targets.retain(|(doc, _)| *doc != n);
           targets.push((n, id.to_string()));
+        } else if key == DECLARATIONS
+          && let Some(row) = row.iter().find(|value| value.attr == "declared")
+        {
+          let found = read_all(&row.value).into_iter();
+          let found =
+            found.filter_map(|declared| Some((sources.named(&declared.file, n)?, declared)));
+          names.declared.insert(n, found.collect());
         }
       }
     }
+    let imports = names.declared.iter();
+    names.imports = imports
+      .map(|(n, declared)| (*n, names.imported(declared, documents)))
+      .collect();
     first.retain(|id, n| *n != own && !names.shared.get(id).is_some_and(|all| all.contains(&own)));
     (names, first)
   }
@@ -82,14 +120,77 @@ impl Names {
     (meant != keeps).then(|| format!("{}#{id}", self.documents[meant]))
   }
 
-  /// The id here of the `label` that `from` refers to: its own, else the last other document's.
-  fn label_target(&self, label: &str, from: usize) -> Option<String> {
-    let targets = self.labels.get(label)?;
-    let (doc, id) = targets
-      .iter()
-      .find(|(doc, _)| *doc == from)
-      .or_else(|| targets.last())?;
-    Some(self.renamed(id, *doc).unwrap_or_else(|| id.clone()))
+  /// The id `doc` gives the `label`, as it stands here.
+  fn target_in(&self, label: &str, doc: usize) -> Option<String> {
+    let (_, id) = self.labels.get(label)?.iter().find(|(n, _)| *n == doc)?;
+    Some(self.renamed(id, doc).unwrap_or_else(|| id.clone()))
+  }
+
+  /// The id here of the `label` that `from` refers to: its own, else that of the last document it declares, else the
+  /// last other document's, but for a reference that prints what xr read (`external`).
+  fn label_target(&self, label: &str, from: usize, external: bool) -> Option<String> {
+    let declared = || {
+      let (doc, there) = self.imports.get(&from)?.get(label)?;
+      self.target_in(there, *doc)
+    };
+    self.target_in(label, from).or_else(declared).or_else(|| {
+      let others = self.labels.get(label).filter(|_| !external);
+      self.target_in(label, others?.last()?.0)
+    })
+  }
+
+  /// Whether this document declares itself, so that what it adds is its import too.
+  pub(super) fn declares_itself(&self) -> bool {
+    let declared = self.declared.get(&self.own);
+    declared.is_some_and(|declared| declared.iter().any(|(doc, _)| *doc == self.own))
+  }
+
+  /// What xr's `\XR@test` defines in a document with these declarations (xr.sty:86-114): every label of each declared
+  /// document, and unless `nocite` the entries of its bibliography, after its prefix; of two that give one name the later
+  /// stands. A key that is only cited there is an entry still to be made.
+  fn imported(
+    &self,
+    declared: &[(usize, ExternalDocument)],
+    documents: &[DocumentRows],
+  ) -> BTreeMap<String, (usize, String)> {
+    let mut found = BTreeMap::default();
+    for (doc, declared) in declared {
+      let prefix = &declared.prefix;
+      for (label, _) in &documents[*doc].rows {
+        let defined = self.target_in(label, *doc).is_some();
+        let key = if let Some(name) = label.strip_prefix("LABEL:").filter(|_| defined) {
+          clean_label(&format!("{prefix}{name}"), None).into_owned()
+        } else if let Some((list, key)) = label
+          .strip_prefix("BIBLABEL:")
+          .filter(|_| !declared.nocite)
+          .and_then(|rest| rest.split_once(':'))
+        {
+          format!(
+            "BIBLABEL:{list}:{}",
+            clean_bib_key(&format!("{prefix}{key}"))
+          )
+        } else {
+          continue;
+        };
+        let named = (*doc, label.clone());
+        if defined {
+          found.insert(key, named);
+        } else {
+          found.entry(key).or_insert(named);
+        }
+      }
+    }
+    found
+  }
+
+  /// What this document imports.
+  pub(super) fn imports(&self) -> impl Iterator<Item = Import> {
+    let imports = self.imports.get(&self.own).into_iter().flatten();
+    imports.map(|(key, (doc, there))| Import {
+      key: key.clone(),
+      doc: self.documents[*doc].clone(),
+      id:  self.target_in(there, *doc),
+    })
   }
 
   /// Per label, the other documents that define it and the ids there.
@@ -122,8 +223,11 @@ impl Names {
       {
         *key = format!("ID:{name}");
       }
-      // Whose citations a bibliography lists: its own document's, and those of the documents that print none.
-      if has_bibliography && key.starts_with("BIBLABEL:") {
+      // Whose citations a bibliography lists: its own document's, and those of the documents that print none, but for a
+      // key those import under another name.
+      let imported = self.imports.get(&from).and_then(|all| all.get(key));
+      let elsewhere = imported.is_some_and(|(_, there)| there != key);
+      if (has_bibliography || elsewhere) && key.starts_with("BIBLABEL:") {
         row.retain(|value| value.attr != "referrers");
       }
       for value in row.iter_mut() {
@@ -175,7 +279,7 @@ impl Names {
         node.set_attribute("idref", &name).ok();
       }
     } else if let Some(label) = node.get_attribute("labelref")
-      && let Some(id) = self.label_target(&label, from)
+      && let Some(id) = self.label_target(&label, from, is_external_ref(node))
     {
       node.set_attribute("idref", &id).ok();
     }

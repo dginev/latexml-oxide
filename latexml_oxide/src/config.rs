@@ -340,6 +340,8 @@ pub fn prepare(given: UserOptions) -> Result<Prepared, String> {
     dbfile,
     // (standard input has no name)
     source: pathname::file_stem(if source == "-" { "" } else { source }),
+    // (the caller's, who opens the source)
+    folder: None,
     prescan,
     scan,
   });
@@ -979,6 +981,7 @@ mod tests {
           site: Some(SitePlan {
             dbfile:  "site/s.db".to_string(),
             source:  "doc.a".to_string(),
+            folder:  None,
             prescan: false,
             scan:    true,
           }),
@@ -998,6 +1001,7 @@ mod tests {
           site: Some(SitePlan {
             dbfile:  "s.db".to_string(),
             source:  String::new(),
+            folder:  None,
             prescan: true,
             scan:    true,
           }),
@@ -1015,6 +1019,7 @@ mod tests {
           site: Some(SitePlan {
             dbfile:  "s.db".to_string(),
             source:  String::new(),
+            folder:  None,
             prescan: false,
             scan:    false,
           }),
@@ -1579,6 +1584,7 @@ mod tests {
       site:                      Some(SitePlan {
         dbfile:  "é \"s\".db".to_string(),
         source:  "a".to_string(),
+        folder:  text("dir"),
         prescan: true,
         scan:    false,
       }),

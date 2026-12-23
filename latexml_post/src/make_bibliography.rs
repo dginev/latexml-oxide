@@ -633,6 +633,14 @@ impl MakeBibliography {
     })
   }
 
+  /// Whether `key` is an entry of a document this one declares (`\externaldocument`).
+  fn imported(&self, lists: &[&str], key: &str) -> bool {
+    lists.iter().any(|list| {
+      let entry = self.db.lookup(&format!("BIBLABEL:{list}:{key}"));
+      entry.is_some_and(|entry| entry.has_value(crate::site_db::IMPORTED))
+    })
+  }
+
   /// Whether another document of the site prints a bibliography.
   fn site_has_bibliographies(&self) -> bool {
     self.db.keys_iter().any(|key| {
@@ -957,6 +965,8 @@ impl MakeBibliography {
       }
     }
 
+    // A key of a document this one declares is answered there (xr.sty:104, `\XR@test`'s `\bibcite`).
+    missing_keys.retain(|key| !self.imported(&lists, key));
     // What only the site's other documents cite may stand in the bibliography of a third.
     if missing_keys.iter().any(|key| !self.cites(&lists, key)) && self.site_has_bibliographies() {
       missing_keys.retain(|key| self.cites(&lists, key));

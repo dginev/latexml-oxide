@@ -15,7 +15,7 @@ latexml_contrib/src/script_bindings/api_doc.rs:*:*  # documentation generator (t
 latexml_contrib/src/script_bindings/mod.rs:1:let src = std::fs::read_to_string(path)?;  # row 4: a .rhai binding pathname::find returned (find_rhai_binding)
 latexml_contrib/src/script_bindings/tests.rs:*:*  # test module (`#[cfg(test)] mod tests;` in script_bindings/mod.rs), never a conversion
 latexml_contrib/src/supported_packages_doc.rs:*:*  # documentation generator (a test writes the supported-packages page), never a conversion
-latexml_contrib/src/xr_sty.rs:1:let Some(text) = found.and_then(|path| std::fs::read_to_string(path).ok()) else {  # row 9: find_file's judged answer
+latexml_contrib/src/xr_sty.rs:1:let read = |path: String| vfs_read(&path).or_else(|| std::fs::read_to_string(path).ok());  # row 9: find_file's judged answer
 latexml_core/src/binding/content.rs:1:&& std::fs::canonicalize(&directory).is_ok_and(|directory| {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
 latexml_core/src/binding/content.rs:1:.or_else(|| std::fs::read(&path).ok());  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)
 latexml_core/src/binding/content.rs:1:None => match std::fs::read(&path) {  # row 9: find_file's judged answer (read as found, or a containment test of it; no bytes of another file)

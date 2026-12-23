@@ -21,7 +21,7 @@ use latexml_core::{
   stomach,
   token::Token,
   tokens::Tokens,
-  util::{pathname, pathname::PathnameFindOptions},
+  util::pathname,
 };
 use latexml_math_parser::MathParser;
 use libxml::error::XmlErrorLevel;
@@ -2259,17 +2259,7 @@ impl DigestionAPI for Core {
       // ext = mode.extension();
       name = request.clone();
     } else {
-      let ext_str = s!(".{}", mode.extension());
-      let request_base = if request.ends_with(&ext_str) {
-        request[0..request.len() - ext_str.len()].to_string()
-      } else {
-        request
-      };
-
-      if let Some(pathname) = pathname::find(&request_base, PathnameFindOptions {
-        extensions: Some(vec![mode.extension(), String::new()]),
-        ..PathnameFindOptions::default()
-      }) {
+      if let Some(pathname) = pathname::find_source(&request, &mode.extension()) {
         request = pathname;
         // (standard input's is the working directory, below)
         if !pathname::is_stdin_file(Path::new(&request)) {
@@ -2291,6 +2281,8 @@ impl DigestionAPI for Core {
         }
       // ext = pathname::extension(&request);
       } else {
+        let ext_str = s!(".{}", mode.extension());
+        let request_base = request.strip_suffix(&ext_str).unwrap_or(&request);
         let message = s!("Can't find {} file {} ", mode, request_base);
         fatal!(Core, MissingFile, message);
       }

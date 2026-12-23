@@ -1,0 +1,26 @@
+% witness: 2204.06320 (`[\wRef]`), 1912.00312, 2108.12618 (nowfnt.cls:1493, `\csname …\endcsname` in prefix and name)
+% oracle:  pdflatex 0 errors; "Input 7. Class 7. Url 7. Space 7." (xr.sty: `\set@curr@file`, `\csname r@\XR@prefix…`,
+%          `\protected@xdef` with `\XR@URL`)
+% engines: rust MAIN1517 = four missing labels, "No file \stem.aux"; Perl has no xr binding
+% expect:  0 errors, 0 warnings; the file, the prefix and the URL are expanded, and the prefix keeps its space
+% status:  RED (MAIN1517) -> GREEN (XRDB)
+% preload: ar5iv.sty
+% row:     has `Input <ref class="ltx_ref_external" labelref="LABEL:I-sec:a">7</ref>`
+% row:     has `Class <ref class="ltx_ref_external" labelref="LABEL:C-My_File-sec:a">7</ref>`
+% row:     has `Url <ref class="ltx_ref_external" href="http://example.org/#section.7" labelref="LABEL:U-sec:a">7</ref>`
+% row:     has `Space <ref class="ltx_ref_external" labelref="LABEL:Sup:_sec:a">7</ref>`
+\begin{filecontents}{My_File.aux}
+\newlabel{sec:a}{{7}{1}{A}{section.7}{}}
+\end{filecontents}
+\documentclass{article}
+\usepackage{xr-hyper,hyperref}
+\newcommand\stem{My_File}\newcommand\wRef{http://example.org/}
+\makeatletter\expandafter\def\csname the@file\endcsname{My_File}
+\externaldocument[C-\csname the@file\endcsname-]{\csname the@file\endcsname}
+\makeatother
+\externaldocument[I-]{\stem}
+\externaldocument[U-]{My_File}[\wRef]
+\externaldocument[Sup: ]{"My_File"}
+\begin{document}
+Input \ref{I-sec:a}. Class \ref{C-My_File-sec:a}. Url \ref{U-sec:a}. Space \ref{Sup: sec:a}.
+\end{document}

@@ -5,6 +5,7 @@ use std::{collections::BTreeSet, path::Path};
 
 use latexml_core::{Info, Warn, common::error::emit_error, util::pathname};
 use latexml_post::{
+  external_documents::{ExternalDocument, declared},
   extract::Whatsout,
   object_db::ObjectDB,
   site_db::{Origin, OwnRows, SiteDb, Stage},
@@ -18,6 +19,8 @@ pub struct SitePlan {
   pub dbfile:  String,
   /// The stem of the document's source.
   pub source:  String,
+  /// The folder of that source, where it has one of its own (neither standard input nor an archive).
+  pub folder:  Option<String>,
   /// `--prescan`: scan the document into the database, and write nothing else.
   pub prescan: bool,
   /// `--scan`, on by default; `--noscan` renders the document from the scan the database holds.
@@ -28,13 +31,15 @@ pub struct SitePlan {
 const ROOT_TRIES: usize = 3;
 
 pub(super) struct Site {
-  db:      SiteDb,
-  file:    String,
-  prescan: bool,
+  db:       SiteDb,
+  file:     String,
+  prescan:  bool,
   /// Without a destination a document has no name in the site: it reads the others, and is stored for none.
-  stored:  bool,
+  stored:   bool,
   /// The view of a document rendered from its earlier scan.
-  scanned: Option<ObjectDB>,
+  scanned:  Option<ObjectDB>,
+  /// What this run's document declares (`\externaldocument`).
+  declared: Vec<ExternalDocument>,
 }
 
 /// `path` as the site compares it: absolute (latexmlpost's way, where latexmlc keys a relative destination under an
@@ -90,17 +95,20 @@ impl Site {
   /// reported, and made.
   pub(super) fn open(plan: &SitePlan, doc: Option<&str>, directory: Option<&str>) -> Self {
     let file = absolute(&plan.dbfile);
+    // (from the database's folder, so that a site can be moved)
+    let from_database = |folder: &str| {
+      let beside = pathname::directory(&pathname::resolved(&file));
+      let folder = pathname::relative(&pathname::resolved(folder), &beside);
+      if folder.is_empty() {
+        ".".to_string()
+      } else {
+        folder
+      }
+    };
     let origin = Origin {
-      source: plan.source.clone(),
-      folder: directory.map(|directory| {
-        let beside = pathname::directory(&pathname::resolved(&file));
-        let folder = pathname::relative(&pathname::resolved(directory), &beside);
-        if folder.is_empty() {
-          ".".to_string()
-        } else {
-          folder
-        }
-      }),
+      source:        plan.source.clone(),
+      folder:        directory.map(from_database),
+      source_folder: plan.folder.as_deref().map(from_database),
     };
     // LaTeXML.pm:448-450. A directory that cannot be made shows at the open.
     if let Some(parent) = Path::new(&file).parent().filter(|_| doc.is_some()) {
@@ -139,6 +147,7 @@ impl Site {
       prescan: plan.prescan,
       stored: doc.is_some(),
       scanned,
+      declared: Vec::new(),
     }
   }
 
@@ -149,6 +158,7 @@ impl Site {
   /// whatever they stored; with `--noscan`, the ids of its pages only): stored, unless the run stores nothing. `pages`
   /// are the document's, within the site.
   pub(super) fn view(&mut self, own: ObjectDB, pages: BTreeSet<String>) -> ObjectDB {
+    self.declared = declared(&own);
     if let Some(view) = self.scanned.take() {
       let scanned = view.own_pages();
       if self.db.check_scan(&view, &own) && !scanned.is_empty() && scanned != pages {
@@ -212,11 +222,19 @@ impl Site {
   /// Once the index and the bibliography are made, the last to write into `db`: their entries stored, and the labels
   /// the site leaves open reported, once for the run.
   pub(super) fn finish(&mut self, mut db: ObjectDB) -> ObjectDB {
-    if self.db.shares_ids(&db) {
+    if self.db.shares_ids(&db) || self.db.declares_itself() {
       db = self.db.load_with(&db);
     }
     if self.stored {
       self.db.store(&db, Stage::Render);
+    }
+    // (xr's Warning, xr.sty:82, which the core leaves to post in a site)
+    for aux in self.db.unanswered(&self.declared) {
+      Warn!(
+        "missing_file",
+        aux,
+        format!("No file {aux}; labels not imported (xr)")
+      );
     }
     let ambiguous = self.db.ambiguous(&db);
     if !ambiguous.is_empty() {
@@ -233,6 +251,7 @@ impl Site {
         )
       );
     }
+    latexml_post::crossref::settle_copies(&db);
     db
   }
 }
