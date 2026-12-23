@@ -1153,7 +1153,7 @@ mod whole_tests {
         declarations: Vec::new(),
         breaks: Vec::new(),
         held: Vec::new(),
-        environments: Vec::new(),
+        frames: Default::default(),
         creators: Box::new([]),
         unread: None,
         unsaid: None,

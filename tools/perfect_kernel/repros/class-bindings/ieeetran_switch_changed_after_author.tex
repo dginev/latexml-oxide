@@ -1,0 +1,18 @@
+% mechanism: the affiliations are cut where `\author` stands, by the branch its switch chooses there; LaTeX chooses at `\maketitle`. A switch changed
+%   between the two is an Error (`check_cut_switches`), never another branch's affiliations without a word.
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "1Univ A" and "2Univ B"
+% engines: rust MAIN1473: 1 error (Didn't expect a \fi), Bob Roe with both branches' affiliations
+% status:  KNOWN RED: the Error names the cause; a route read again at `\maketitle` (`\lx@IEEE@author@reread`) would take the right branch
+% row:     errors 1
+% row:     lacks `Univ A`
+\documentclass{IEEEtran}
+\newif\ifs
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able$^{1}$, Bob Roe$^{2}$}\IEEEauthorblockA{%
+  \ifs $^1$Univ A \\ $^2$Univ B \else $^1$Univ Y \\ $^2$Univ Z \fi}}
+\strue
+\maketitle
+X
+\end{document}

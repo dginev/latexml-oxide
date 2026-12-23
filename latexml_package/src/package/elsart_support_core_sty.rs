@@ -293,7 +293,7 @@ pub fn stm_affiliation(raw: Tokens, elsarticle: bool) -> Result<Tokens> {
     .iter()
     .all(|item| top_level_items(item, '=').len() < 2)
   {
-    return Ok(raw);
+    return Ok(Tokens::new(as_key_text(raw.unlist_ref())));
   }
   // `\__reset_affiliation:` (cas-common.sty:1164-1172) before each `\affiliation`
   let mut separators: [Vec<Token>; 6] = [
@@ -344,8 +344,11 @@ pub fn stm_affiliation(raw: Tokens, elsarticle: bool) -> Result<Tokens> {
     };
     match value_key {
       Some(slot) => parts.push((value.unwrap_or_default(), Some(slot))),
-      // the unknown key's value, or its own text (`\l_keys_key_tl`)
-      None => parts.push((value.filter(|v| !v.is_empty()).unwrap_or(key), None)),
+      // the unknown key's value, or its own text (`\l_keys_key_tl`, a string)
+      None => {
+        let text = value.filter(|v| !v.is_empty());
+        parts.push((text.unwrap_or_else(|| as_key_text(&key)), None));
+      },
     }
   }
   // A separator separates: none follows a last part that is not the country, where the class, expecting a `country`
@@ -371,6 +374,35 @@ pub fn stm_affiliation(raw: Tokens, elsarticle: bool) -> Result<Tokens> {
     out.pop();
   }
   Ok(Tokens::new(out))
+}
+
+/// `tokens`, a key's own text, its bare `&`, `_`, `^` and `#` outside math as characters: l3keys hands a key on as its string
+/// (elsarticle.cls:423-433 `\l_keys_key_tl`), where they mean nothing (2410.13041, 2505.12466, 2507.04851, 2512.14155). The rest is
+/// typeset (OXIDIZED_DESIGN_DIVERGENCES #472), so what a formula, an `\ensuremath` or an environment holds keeps its meaning.
+fn as_key_text(tokens: &[Token]) -> Vec<Token> {
+  let is = |t: &Token, cs: &str| t.get_catcode() == Catcode::CS && t.defined_as(&T_CS!(cs));
+  // (`math`: the formula's `$` or `\(` not closed yet; `own`: the environments open; `group`: how deep in the `\ensuremath`'s)
+  let (mut math, mut own, mut group, mut ensured) = (false, 0usize, 0i32, false);
+  let mut out = Vec::with_capacity(tokens.len());
+  for t in tokens {
+    let kept = math || own > 0 || group > 0;
+    match t.get_catcode() {
+      Catcode::MATH => math = !math,
+      Catcode::CS if is(t, "\\(") || is(t, "\\[") => math = true,
+      Catcode::CS if is(t, "\\)") || is(t, "\\]") => math = false,
+      Catcode::CS if is(t, "\\begin") => own += 1,
+      Catcode::CS if is(t, "\\end") => own = own.saturating_sub(1),
+      Catcode::BEGIN | Catcode::END if ensured || group > 0 => group += t.group_step(),
+      Catcode::ALIGN | Catcode::SUB | Catcode::SUPER | Catcode::PARAM if !kept => {
+        out.push(T_OTHER!(t.with_str(ToString::to_string)));
+        continue;
+      },
+      _ => {},
+    }
+    ensured = is(t, "\\ensuremath") || (ensured && t.get_catcode() == Catcode::SPACE);
+    out.push(*t);
+  }
+  out
 }
 
 /// `tokens` split at each brace-depth-0 character `c`, each part without its surrounding spaces.

@@ -1,0 +1,24 @@
+% mechanism: copies that define `\tnote` and then load threeparttable (2404.02785 :1336) have its `\textsuperscript{…}`; the binding kept
+%   `$^{#1}$`, so math in the mark, or the mark in math, broke. The class's `{table}` is a `{threeparttable}` (:1347), which shows the
+%   package's marks: without that, a mark is dropped in silence, as in this file.
+% witness: 2502.00464 2404.02785
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 0 errors, no mark at all here; 49 and 1 errors in the papers; Perl: class unknown
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `†`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\ProvidesClass{sn-jnl}[2021/01/01]
+\LoadClass{article}
+\RequirePackage{threeparttable}
+\let\tableorg\table \let\endtableorg\endtable
+\renewenvironment{table}[1][]{\begin{tableorg}[#1]\begin{threeparttable}}{\end{threeparttable}\end{tableorg}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\begin{table}
+\begin{tabular}{cc}
+$x$\tnote{$\dagger$} & $y\tnote{1}$ \\ a & b \\
+\end{tabular}
+\end{table}
+\end{document}

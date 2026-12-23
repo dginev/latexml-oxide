@@ -1,11 +1,11 @@
-% mechanism: a name's run holding an `\if...` whose `\fi` is outside the run (an opener cut from its `\fi`) is refused, the
-%   name written as its text, counted (`emitter::content::conditional_cut`, symmetric now: an unbalanced opener cuts too)
+% mechanism: a name's run holding an `\if...` whose `\fi` is outside the run (an opener cut from its `\fi`) is cut as the
+%   conditional left it (`group_steps::FieldFrames::read_by_a_conditional`)
 % witness: synthetic (review revX4 2, `scratch_revX4/syn/c1.tex`); sibling of 1409.0597's `\else ... \fi` (ne5_cond_cut)
 % oracle:  pdflatex 0 errors; "T", "Ann Able1", "Bob Baker2", "Carl Cole1", "1Univ A", "2Univ B"
 % engines: rust off: 0 errors, 0 warnings; rust =2 (int153f): Warning "Attempt to end document with open groups,
 %   environments or conditionals" (the name run `\iffull Bob Baker` digested apart)
-% expect:  =2: 0 errors, 1 warning ("Bob Baker" its text), the creators off's; off unchanged
-% status:  RED (int153f) -> GREEN (perfect_kernel_batchne8::a_name_run_holding_an_open_conditional_is_its_text)
+% expect:  0 errors, 0 warnings, the three names with their affiliations
+% status:  RED (int153f) -> GREEN (perfect_kernel_batchne8::a_name_run_holding_an_open_conditional_is_what_it_left)
 % preload: ar5iv.sty
 \documentclass{article}
 \newif\iffull \fulltrue

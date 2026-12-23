@@ -136,11 +136,7 @@ pub(super) fn block_span_tokens(
       return None;
     };
     let Outcome::Events {
-      events,
-      formulas,
-      environments,
-      held,
-      ..
+      events, formulas, frames, held, ..
     } = &block.outcome
     else {
       return None;
@@ -149,7 +145,7 @@ pub(super) fn block_span_tokens(
       tokens: block.read_tokens().unlist_ref(),
       base: block.range.0,
       formulas,
-      environments,
+      frames,
       held,
       aligned: aligned(events),
       groups: Default::default(),

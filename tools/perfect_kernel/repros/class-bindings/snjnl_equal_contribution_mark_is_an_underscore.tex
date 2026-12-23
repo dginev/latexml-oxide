@@ -1,0 +1,26 @@
+% mechanism: `$^{\_}$` is the character `_`, which no label reader takes for a mark: the names showed none, with a Warning (`note_glyph`,
+%   sn_jnl_cls.rs; `\$` alike).
+% witness: shape of 2302.06208 (`$^{\#}$`), with `\_`
+% oracle:  pdflatex (TeX Live 2025) 0 errors, a raised underscore at both names
+% engines: rust MAIN1473: 0 errors, 1 warning, no mark
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Rob Kem</personname> <note mark="_" role="equal-contributors" xml:id="id1">Equal.</note>`
+% row:     has `<personname>Ann Lee</personname> <note idref="id1" mark="_" role="equal-contributors">Equal.</note>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{sn-jnl}[2021/01/01]
+\LoadClass{article}
+\def\artauthors{}
+\newcommand{\fnm}[1]{#1}\newcommand{\sur}[1]{#1}
+\renewcommand{\author}[2][]{\g@addto@macro\artauthors{#2$^{#1}$ }\def\@author{\artauthors}}
+\newcommand{\equalcont}[1]{\gdef\@equalconttext{#1}\g@addto@macro\artauthors{$^{\_}$}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\title{T}
+\author[1]{\fnm{Rob} \sur{Kem}}\equalcont{Equal.}
+\author[1]{\fnm{Ann} \sur{Lee}}\equalcont{Equal.}
+\maketitle
+X
+\end{document}

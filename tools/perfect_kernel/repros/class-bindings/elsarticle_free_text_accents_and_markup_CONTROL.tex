@@ -1,0 +1,24 @@
+% mechanism: elsarticle.cls:423-433 prints a keyless `\affiliation` as a string: pdflatex shows `\& INFN`, `Universit\'e`, `$^1$School`,
+%   `\textit {City D}` with their backslashes and drops the commas. OD #472 keeps the words typeset; "print it as its string" would
+%   turn every affiliation below into TeX source.
+% witness: shape of 2006.14886 2305.14954 2211.08651 2510.25109 2606.15637
+% oracle:  pdflatex (TeX Live 2025) 0 errors (prints the source text)
+% engines: rust MAIN1473: 0 errors, the words typeset
+% status:  GREEN (MAIN1473, REGFM), control
+% row:     errors 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Department of Physics &amp; INFN, Rome, Italy</contact>`
+% row:     has `<personname>Bob Roe</personname> <contact name="Affiliation: " role="affiliation">Université de Liège, Département X, Liège</contact>`
+% row:     has `<personname>Cid Poe</personname> <contact name="Affiliation: " role="affiliation"><sup>1</sup>School of Physics, China</contact>`
+% row:     has `<personname>Dan Doe</personname> <contact name="Affiliation: " role="affiliation">Univ D, <text font="italic">City D</text></contact>`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author[1]{Ann Able}\author[2]{Bob Roe}\author[3]{Cid Poe}\author[4]{Dan Doe}
+\affiliation[1]{Department of Physics \& INFN, Rome, Italy}
+\affiliation[2]{Universit\'e de Li\`ege, D\'epartement~X, Li\`ege}
+\affiliation[3]{$^1$School of Physics, China}
+\affiliation[4]{Univ D, \textit{City D}}
+\end{frontmatter}
+X
+\end{document}

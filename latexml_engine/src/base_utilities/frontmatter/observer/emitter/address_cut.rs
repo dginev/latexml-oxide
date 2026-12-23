@@ -85,7 +85,7 @@ fn entry_cut(taken: &Taken, names: &[&str]) -> Result<Option<EntryCut>> {
       let Outcome::Events {
         events,
         formulas,
-        environments,
+        frames,
         inks,
         held,
         ..
@@ -97,7 +97,7 @@ fn entry_cut(taken: &Taken, names: &[&str]) -> Result<Option<EntryCut>> {
         tokens: block.read_tokens().unlist_ref(),
         base: block.range.0,
         formulas,
-        environments,
+        frames,
         held,
         aligned: aligned(events),
         groups: Default::default(),
@@ -198,17 +198,17 @@ fn api_cut(index: usize, (taken, spells): (&Taken, &dyn Fn(&str) -> bool)) -> Re
   let Some((before, content, after)) = last_argument(&command) else {
     return Ok(None);
   };
-  let Some((events, formulas, environments, inks)) = rehearsed(&content)? else {
+  let Some((events, formulas, frames, inks)) = rehearsed(&content)? else {
     return Ok(None);
   };
   let field = Field {
-    tokens:       &content,
-    base:         0,
-    formulas:     &formulas,
-    environments: &environments,
-    held:         &[],
-    aligned:      aligned(&events),
-    groups:       Default::default(),
+    tokens:   &content,
+    base:     0,
+    formulas: &formulas,
+    frames:   &frames,
+    held:     &[],
+    aligned:  aligned(&events),
+    groups:   Default::default(),
   };
   let apart = |e: &Event| {
     e.kind == EventKind::Contact && matches!(e.role.as_deref(), Some("email" | "orcid"))
@@ -730,11 +730,7 @@ pub(super) fn span_tokens_within(
       return None;
     };
     let Outcome::Events {
-      events,
-      formulas,
-      environments,
-      held,
-      ..
+      events, formulas, frames, held, ..
     } = &block.outcome
     else {
       return None;
@@ -746,7 +742,7 @@ pub(super) fn span_tokens_within(
         tokens: all,
         base: block.range.0,
         formulas,
-        environments,
+        frames,
         held,
         aligned: aligned(events),
         groups: Default::default(),
@@ -763,7 +759,7 @@ pub(super) fn span_tokens_within(
       tokens: all.get(from..to)?,
       base: block.range.0 + from,
       formulas: &formulas[first..first + count],
-      environments,
+      frames,
       held,
       aligned: aligned(events),
       groups: Default::default(),

@@ -8,6 +8,7 @@ use latexml_core::definition::PrimitiveBody;
 
 use super::{
   events::{self, Event, EventKind, is_mark_char, opening_ink},
+  group_steps::conditional_of,
   rehearsal,
   separators::{ArgumentReading, read_argument},
   *,
@@ -500,6 +501,53 @@ pub struct RequestedEntries {
   pub labels:      Vec<(String, Vec<usize>)>,
   /// where the mark opening the list's first entry stands in it, when its entries are cut
   pub first_start: Option<usize>,
+}
+
+/// `arg` as its conditionals left it when it was read, and how many of its tokens before `at` that took out
+/// (`FieldFrames::branches_taken`); `None` for a list without one, or one no cut of its text takes out.
+pub fn list_branches_taken(arg: &Tokens, at: usize) -> Result<Option<(Tokens, usize)>> {
+  if arg.unlist_ref().iter().all(|t| conditional_of(t).is_none()) {
+    return Ok(None);
+  }
+  Ok(read_argument(arg)?.and_then(|read| read.frames.branches_taken(arg.unlist_ref(), at)))
+}
+
+/// The conditionals a cut list was read by, each with what its token meant then.
+const CUT_SWITCHES: &str = "lx_fm_cut_switches";
+
+/// Note the conditionals of `list`, cut by the branches they take now ([`check_cut_switches`]).
+pub fn note_cut_switches(list: &Tokens) {
+  let mut switches = lookup_tokens(CUT_SWITCHES).map_or_else(Vec::new, Tokens::unlist);
+  for t in list.unlist_ref() {
+    if conditional_of(t).is_some()
+      && let Some(meant) = t.meaning_name()
+    {
+      switches.extend([*t, meant]);
+    }
+  }
+  assign_value(CUT_SWITCHES, Tokens::new(switches), Some(Scope::Global));
+}
+
+/// At the flush: an Error where a switch no longer means what it did when a list was cut by it (`\author{…\ifshortver…}
+/// \shortvertrue\maketitle`), since LaTeX takes the branch at `\maketitle` and the entries are another's.
+pub fn check_cut_switches() -> Result<()> {
+  let Some(Stored::Tokens(switches)) = remove_value(CUT_SWITCHES) else {
+    return Ok(());
+  };
+  for pair in switches.unlist_ref().chunks(2) {
+    if let [switch, meant] = pair
+      && switch.meaning_name() != Some(*meant)
+    {
+      Error!(
+        "unexpected",
+        switch,
+        s!(
+          "{switch} changed after the affiliations it chooses were read: they are of its other branch"
+        )
+      );
+    }
+  }
+  Ok(())
 }
 
 /// The labels, distinct, set by the marks that open the entries of a list `arg`, its entries as the observer cuts an API

@@ -12,7 +12,7 @@ use latexml_core::definition::origin::DefinitionOrigin;
 use super::{
   super::{
     events::{EventKind, HeldError},
-    field_notes::EnvironmentStep,
+    group_steps::{FieldFrames, conditional_of},
   },
   emit::leading_spaces,
   plan::reads_as_alignment,
@@ -22,17 +22,17 @@ use super::{
 /// A field's tokens as a rehearsal read them: `tokens[0]` at position `base`, and its formulas (`events::lex_with_formulas`:
 /// outermost, in order).
 pub(in crate::base_utilities::frontmatter::observer) struct Field<'a> {
-  pub tokens:       &'a [Token],
-  pub base:         usize,
-  pub formulas:     &'a [Formula],
-  /// the environments they open and close, as the digestion's frames say it (`field_notes::EnvironmentStep`)
-  pub environments: &'a [EnvironmentStep],
+  pub tokens:   &'a [Token],
+  pub base:     usize,
+  pub formulas: &'a [Formula],
+  /// the environments and groups they open and close, as the digestion's frames say it (`group_steps::FieldFrames`)
+  pub frames:   &'a FieldFrames,
   /// the errors its rehearsal held, where (`events::HeldError`; none for a call's rehearsal)
-  pub held:         &'a [HeldError],
+  pub held:     &'a [HeldError],
   /// whether their digestion holds an alignment ([`aligned`])
-  pub aligned:      bool,
+  pub aligned:  bool,
   /// their groups as the braces open them, read once for the field ([`Groups`])
-  pub groups:       Groups,
+  pub groups:   Groups,
 }
 
 /// A field's groups as its braces open and close them, read once as far as asked, not again from its start for each
@@ -287,14 +287,6 @@ fn tail(cs: &Token) -> Tail {
   Tail::Unknown
 }
 
-/// A conditional's part `t` is, by its meaning now.
-fn conditional_of(t: &Token) -> Option<ConditionalType> {
-  lookup_definition(t)
-    .ok()
-    .flatten()
-    .and_then(|meaning| meaning.get_conditional_type())
-}
-
 /// Where `tokens` hold a conditional cut apart, by their meanings now: an `\else`, `\or` or `\fi` whose `\if…` is not
 /// theirs, or an `\if…` whose `\fi` is not theirs — digested apart, the one errs ("not in a conditional"), the other
 /// stays open to the end of the document (`\iffull Bob Baker\fnm{2}\fi`'s name run `\iffull Bob Baker`, review revX4 2).
@@ -379,7 +371,8 @@ impl Field<'_> {
         .tokens
         .get(switches.clone())?
         .iter()
-        .all(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::SPACE)))
+        .all(|t| matches!(t.get_catcode(), Catcode::CS | Catcode::SPACE))
+      && !self.opens_a_frame(&switches))
     .then_some(switches)
   }
 
@@ -489,7 +482,10 @@ impl Field<'_> {
     {
       return None;
     }
-    if cuts.is_empty() && self.held.is_empty() {
+    // (a conditional the run holds a part of, as the digestion took it: its test and the branch it skipped out, `\ifFull and
+    // \else \and \fi Joseph A. Simons`, 1409.0597; the affiliations of 2501.12046, cut at their marks in a branch)
+    let apart = conditional_cut(&content[start..end]).is_some();
+    if cuts.is_empty() && self.held.is_empty() && !apart {
       tokens.extend_from_slice(&content[start..end]);
     } else {
       // (a script character its rehearsal read outside math, in no formula, an error held there, is the character that rehearsal printed:
@@ -497,7 +493,8 @@ impl Field<'_> {
       // digested apart as a script it erred again, once per piece (2204.01080). `\lx@fm@script@char` prints it and
       // counts the recovery, a Warning. An `_` a verbatim argument reads as a character holds no error: `\url{a_b}` stays)
       let cut = |i: &usize| cuts.iter().any(|&(s, t)| (s..t).contains(i));
-      for i in (start..end).filter(|i| !cut(i)) {
+      let read = |i: &usize| apart && self.frames.read_by_a_conditional(self.base + i);
+      for i in (start..end).filter(|i| !cut(i) && !read(i)) {
         let t = content[i];
         if matches!(t.get_catcode(), Catcode::SUPER | Catcode::SUB)
           && self.formula_at(i).is_none()
@@ -524,9 +521,8 @@ impl Field<'_> {
     // (nor a run a macro of which reads past its end, by its meaning, which the run is digested under: `\def\authord#1#2{…}`'s
     // `\authord{Anh Thu Nguyen}`, its second argument the affiliation's piece, read the item's closing brace (an undefined
     // `\@undefined` and a group ended in the wrong mode, 2209.12410) — its caller writes the item's text, counted)
-    // (nor a run holding a conditional cut apart, an `\else` whose `\if` is not the run's: `\ifFull and \else \and \fi
-    // Joseph A. Simons`, whose name's run took the `\else \and \fi` the rehearsal skipped, an Error and a tabular's group
-    // ended in the wrong mode (1409.0597) — its caller writes the item's text, counted)
+    // (nor a run still holding a conditional cut apart, a part of which a macro holds: an Error — its caller writes the item's
+    // text, counted)
     if let Some(at) = conditional_cut(&tokens) {
       DebugFeature!(
         "frontmatter",
@@ -561,7 +557,10 @@ impl Field<'_> {
       );
       return None;
     }
-    Some((Tokens::new(tokens), end))
+    Some((
+      Tokens::new(self.groups_paired(tokens, (start, end), cuts)),
+      end,
+    ))
   }
 
   /// `end` moved past the undefined commands right after it, each one its rehearsal held an Error at (one past a space or
@@ -618,7 +617,7 @@ impl Field<'_> {
     let at = |p: u16| usize::from(p).checked_sub(self.base);
     let mut held = Vec::new();
     let mut open = Vec::new();
-    for step in self.environments {
+    for step in &self.frames.environments {
       let (Some(from), Some(to)) = (at(step.start), at(step.end)) else {
         continue;
       };
@@ -680,7 +679,8 @@ impl Field<'_> {
       }
     }
     let end = past_closers(content, end, depth)?;
-    let mut end = self.environments_closed(start, end)?;
+    let end = self.environments_closed(start, end)?;
+    let mut end = self.past_group_closers(start, end);
     // (a formula the digested list did not say, its shifts in pairs all the same)
     let run = &content[start..end];
     let spelled = |name| run.iter().filter(|t| is_cs(t, name)).count();
@@ -708,7 +708,7 @@ impl Field<'_> {
     // and a macro pair count, a `\begin` under `\detokenize` doesn't)
     let at = |p: u16| usize::from(p).checked_sub(self.base);
     let mut environments = 0i32;
-    for step in self.environments {
+    for step in &self.frames.environments {
       // (one a formula holds is the formula's, taken whole: `$\begin{array}{c}a\end{array}$`, review revZ4a)
       let Some(from) = at(step.start).filter(|&from| self.formula_at(from).is_none()) else {
         continue;
@@ -751,7 +751,7 @@ impl Field<'_> {
   /// which print nothing (1507.02068, 2609.17357).
   pub(super) fn past_open_environment(&self, start: usize, end: usize) -> usize {
     let at = |p: u16| usize::from(p).saturating_sub(self.base);
-    let environments = self.environments;
+    let environments = &self.frames.environments;
     let mut from = start;
     for (n, step) in environments.iter().enumerate() {
       if step.opens && at(step.start) == from && at(step.end) < end {
@@ -819,7 +819,7 @@ impl Field<'_> {
     (self.environments_closed(start, end)? == end).then_some(())?;
     let mut out: Vec<Token> = reopen.into_iter().rev().flatten().collect();
     out.extend_from_slice(&all[start..end]);
-    Some(out)
+    Some(self.groups_paired(out, (start, end), &[]))
   }
 }
 

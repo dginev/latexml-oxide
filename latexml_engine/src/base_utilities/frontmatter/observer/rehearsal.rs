@@ -28,9 +28,10 @@ use super::{
     lex_events,
   },
   field_notes::{
-    EnvironmentStep, FieldCreator, FieldNotesHookGuard, HeldExpansion, PrintingCall,
-    field_notes_begin, field_notes_end, note_creator_call,
+    FieldCreator, FieldNotesHookGuard, HeldExpansion, PrintingCall, field_notes_begin,
+    field_notes_end, note_creator_call,
   },
+  group_steps::FieldFrames,
   ledger::{SkipReason, Unsaid, annotated_parent, email_meaning},
   policy::TitleMarks,
   *,
@@ -1225,8 +1226,8 @@ pub(in crate::base_utilities) enum Rehearsal<R> {
     breaks:       Vec<Event>,
     /// the errors held, by the positions they were raised at, in order (none positioned for tokens without positions)
     held:         Vec<HeldError>,
-    /// the environments its tokens open and close ([`EnvironmentStep`])
-    environments: Vec<EnvironmentStep>,
+    /// the environments and groups its tokens open and close ([`FieldFrames`])
+    frames:       Box<FieldFrames>,
     /// the creator calls its own expansion made, which no box says the keyvals of ([`FieldCreator`])
     creators:     Vec<FieldCreator>,
     /// whether the run left a group open — its frames not back where they started, the mode it switched to not ended (an
@@ -1338,7 +1339,7 @@ pub(in crate::base_utilities) fn rehearse_call(
       declarations: Vec::new(),
       breaks:       Vec::new(),
       held:         Vec::new(),
-      environments: Vec::new(),
+      frames:       Default::default(),
       creators:     Vec::new(),
       left_open:    false,
       unsaid:       None,
@@ -1357,7 +1358,7 @@ pub(in crate::base_utilities) fn rehearse_call(
     declarations,
     breaks,
     held,
-    environments,
+    frames,
     creators,
     left_open: false,
     unsaid: None,
@@ -1367,7 +1368,7 @@ pub(in crate::base_utilities) fn rehearse_call(
     && declarations.is_empty()
     && breaks.is_empty()
     && held.is_empty()
-    && environments.is_empty()
+    && frames.is_empty()
     && creators.is_empty()
     && queued.is_empty()
     && expansions.is_empty()
@@ -1490,6 +1491,7 @@ pub(in crate::base_utilities) fn rehearse<R>(
   truncate_token_stack(tokens_depth);
   expire_current_token();
   let notes = field_notes_end();
+  let frames = Box::new(notes.frames());
   let value = match &result {
     Ok(digested) => Some((
       inspect(digested),
@@ -1578,7 +1580,7 @@ pub(in crate::base_utilities) fn rehearse<R>(
       declarations,
       breaks,
       held,
-      environments: notes.environments,
+      frames,
       creators: notes.creators,
       left_open,
       unsaid: Unsaid {

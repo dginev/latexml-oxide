@@ -1,0 +1,19 @@
+% mechanism: `\IEEEauthorblockA` is cut at each mark (`$^1$`), and a cut inside a branch parts `\if…` from its `\fi`: an affiliation was
+%   lost. A break `\\` alone in a branch is right (ieeetran_conditional_with_breaks_CONTROL.tex).
+% witness: shape of 2501.12046, with marks; 1407.0449 1603.08997 (`\if…` in the block)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "1Univ A" and "2Univ B"
+% engines: rust MAIN1473: 1 error ("Didn't expect a \fi"), Ann Able without an affiliation
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A</contact>`
+% row:     has `<personname>Bob Roe</personname> <contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B`
+% row:     lacks `Univ Z`
+\documentclass[onecolumn]{IEEEtran}
+\newif\ifs
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able$^{1}$, Bob Roe$^{2}$}\IEEEauthorblockA{%
+  \ifs $^1$Univ Y \\ $^2$Univ Z \\ \else $^1$Univ A \\ $^2$Univ B \fi}}
+\maketitle
+X
+\end{document}

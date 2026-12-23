@@ -1,0 +1,15 @@
+% mechanism: the name's cut left a final `\endgroup`/`\egroup` outside: a count of its tokens sees braces only. The digestion's record of
+%   the groups commands open and close (`observer::group_steps`) takes the closer in (`Field::past_group_closers`).
+% witness: 2509.25671
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error(s); Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     count 2 `<creator`
+\documentclass{article}
+\title{T}
+\author{Ann \begingroup\itshape Lee\endgroup \and Bob \bgroup\itshape Roe\egroup}
+\begin{document}
+\maketitle
+X
+\end{document}

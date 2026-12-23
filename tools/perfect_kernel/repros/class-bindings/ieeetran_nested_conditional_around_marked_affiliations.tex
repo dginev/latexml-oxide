@@ -1,0 +1,19 @@
+% mechanism: a conditional inside the taken branch of another, and an address after both: each test and skipped branch goes, the rest stays.
+% witness: shape of 2501.12046, nested
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "1Univ A", "2Univ B, City B", the address
+% engines: rust MAIN1473: 1 error (Didn't expect a \fi), Ann Able without an affiliation
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A</contact> <contact name="Email: " role="email">ann@x.org</contact>`
+% row:     has `<sup>2</sup>Univ B, City B</contact>`
+% row:     lacks `Univ Y`
+% row:     lacks `Town`
+\documentclass{IEEEtran}
+\newif\ifs\newif\ift\ttrue
+\begin{document}
+\title{T}
+\author{\IEEEauthorblockN{Ann Able$^{1}$, Bob Roe$^{2}$}\IEEEauthorblockA{%
+  \ifs $^1$Univ Y \\ \else $^1$Univ A \\ $^2$Univ B, \ift City B\else Town\fi\fi \\ ann@x.org}}
+\maketitle
+X
+\end{document}

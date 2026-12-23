@@ -1,0 +1,17 @@
+% mechanism: free text is an unknown key, printed as its string (elsarticle.cls:423-433 `\l_keys_key_tl`), so its `&` prints
+%   (`as_key_text`, elsart_support_core_sty.rs).
+% witness: 2410.13041 2507.04851 2512.14155
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1473: 1 error(s); Perl: 0
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `Physics &amp; INFN`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author[2]{Ann}
+\affiliation[2]{Department of Physics & INFN, Rome, Italy.}
+\end{frontmatter}
+X
+\end{document}

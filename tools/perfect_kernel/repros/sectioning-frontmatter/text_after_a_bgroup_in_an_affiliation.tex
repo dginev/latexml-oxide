@@ -1,0 +1,16 @@
+% mechanism: the text after an `\egroup` in an affiliation line is dropped with a Warning and no Error; after an `\endgroup` or a `}` it stays.
+%   The two kinds need the same rule.
+% witness: shape of 2509.25671, in the affiliation
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Univ A, City A" and "Univ B, City B"
+% engines: rust MAIN1473: 0 errors, 1 warning, "City B" lost
+% status:  RED (MAIN1473) -> GREEN (REGFM)
+% row:     errors 0
+% row:     has `<text font="italic">Univ A</text>, City A</contact>`
+% row:     has `<text font="italic">Univ B</text>, City B</contact>`
+\documentclass{article}
+\title{T}
+\author{Ann Able\\ \begingroup\itshape Univ A\endgroup, City A \and Bob Roe\\ \bgroup\itshape Univ B\egroup, City B}
+\begin{document}
+\maketitle
+X
+\end{document}

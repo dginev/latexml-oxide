@@ -12,13 +12,14 @@ use latexml_core::{
     store::Stored,
   },
   definition::{
-    ExpansionBody, argument::ArgWrap, expandable::Expandable, origin::DefinitionOrigin,
+    ExpansionBody, argument::ArgWrap, conditional::ConditionalType, expandable::Expandable,
+    origin::DefinitionOrigin,
   },
   digested::{Digested, DigestedData},
   document::FIELD_FORMULA_START_PROPERTY,
-  gullet::{mouth_depth, pushback_is_empty, pushback_len},
+  gullet::{mouth_depth, pushback_is_empty, pushback_len, with_pushback},
   keyvals::KeyVals,
-  state::{self, MeaningAssigned, lookup_definition},
+  state::{self, MeaningAssigned, if_stack_depth, lookup_definition},
   stomach::{field_position_encloses, field_token_encloses, token_stack_depth},
   token::{
     Catcode, FieldCover, FieldInvocation, TOKEN_EXPANDAFTER, Token, field_cover_pending,
@@ -27,7 +28,11 @@ use latexml_core::{
   tokens::Tokens,
 };
 
-use super::{events::BreakKind, rehearsal::footnote_counter};
+use super::{
+  events::BreakKind,
+  group_steps::{FieldFrames, GroupNotes, conditional_of},
+  rehearsal::footnote_counter,
+};
 use crate::base_utilities::clean_frontmatter_labels;
 
 /// A definition made while a rehearsal digests a field's tokens ([`FieldNotes`]): what no box says, a definition printing
@@ -89,6 +94,25 @@ pub struct FieldCreator {
   pub start:       u16,
   /// one past the last position
   pub end:         u16,
+}
+
+impl FieldNotes {
+  /// The environments and the groups the field's tokens opened and closed; the group an environment's own code opens is the
+  /// environment's.
+  pub fn frames(&self) -> FieldFrames {
+    let environments = self.environments.clone();
+    let mut groups = self.groups.steps().to_vec();
+    groups.retain(|group| {
+      !environments
+        .iter()
+        .any(|step| step.opens && step.start == group.opens)
+    });
+    FieldFrames {
+      environments,
+      groups,
+      conditionals: self.conditionals.clone(),
+    }
+  }
 }
 
 impl FieldCreator {
@@ -174,6 +198,12 @@ pub struct FieldNotes {
   open_heard:        usize,
   token_heard:       Option<(u16, u16, bool, bool)>,
   meaning_heard:     Option<(u16, u16)>,
+  /// the groups commands open and close ([`GroupNotes`])
+  pub groups:        GroupNotes,
+  /// what the conditionals read ([`FieldFrames::conditionals`])
+  conditionals:      Vec<(u16, u16)>,
+  /// how many conditionals the last expansion left open
+  conditionals_open: usize,
   /// `\c@footnote` as the last invocation left it (`None`: the format has none), and the positions `start..end` of the
   /// invocations that moved it, making no box: an assignment of the register, whatever spells it
   /// (`\addtocounter{footnote}{-2}`, `\setcounter`, `\global\advance\c@footnote`), which no event says. The rehearsal's
@@ -304,6 +334,9 @@ fn note_environment(token: &Token, pos: u16, reach: u16, expanded: bool) {
   });
 }
 
+/// Note the groups the token at `pos` opened or closed ([`GroupNotes::heard`]).
+fn note_groups(pos: u16) { FIELD_NOTES.with(|notes| notes.borrow_mut().groups.heard(pos)); }
+
 /// Note a creator call the notes' tokens make ([`FieldCreator`]): its keyvals and the positions of its name's tokens of the
 /// field. A name none of whose tokens is the field's is no name the block's events can say.
 pub fn note_creator_call(keys: &KeyVals, name: &Tokens) -> Result<()> {
@@ -335,10 +368,8 @@ pub fn note_creator_call(keys: &KeyVals, name: &Tokens) -> Result<()> {
   Ok(())
 }
 
-/// The environment steps noted so far ([`FieldNotes::environments`]), for what reads a span while the notes are open.
-pub fn field_environments() -> Vec<EnvironmentStep> {
-  FIELD_NOTES.with(|notes| notes.borrow().environments.clone())
-}
+/// The environments and groups noted so far ([`FieldNotes::frames`]), for what reads a span while the notes are open.
+pub fn field_frames() -> FieldFrames { FIELD_NOTES.with(|notes| notes.borrow().frames()) }
 
 thread_local! {
   /// The notes being taken ([`field_notes_begin`]).
@@ -368,6 +399,8 @@ pub fn field_notes_begin(
       errors_seen: REPORT.borrow().error,
       depth: state::get_frame_depth(),
       frames_heard: state::get_frame_depth(),
+      groups: GroupNotes::begin(),
+      conditionals_open: if_stack_depth(),
       open_heard: environments_open(),
       stack: token_stack_depth(),
       footnote: footnote_counter(),
@@ -547,6 +580,19 @@ fn balanced_reach(field: &[Option<Token>], start: u16, reach: u16) -> u16 {
   }
 }
 
+/// The brace closing the group around `pos`, or past the field where none does: where a conditional ends that leaves no input, the
+/// whole argument a command digests in a mouth of its own (`\emph{Univ A\ifsv x\fi}, City A`) or the whole field.
+fn close_around(field: &[Option<Token>], pos: u16) -> u16 {
+  let mut depth = 0i32;
+  for (at, token) in field.iter().enumerate().skip(usize::from(pos) + 1) {
+    depth += token.map_or(0, |t| t.group_step());
+    if depth < 0 {
+      return u16::try_from(at).unwrap_or(u16::MAX);
+    }
+  }
+  u16::MAX
+}
+
 /// What the field hands a call at `pos` reading up to `reach`: its arguments' tokens.
 fn handed_to_a_call(field: &[Option<Token>], pos: u16, reach: u16) -> &[Option<Token>] {
   field
@@ -695,6 +741,18 @@ fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
       .flatten()
       .as_ref()
       == Some(token);
+    // (an `\else`, `\or` or `\fi` that closed none is an Error of its own, no part of a conditional: 2412.20920)
+    let depth = if_stack_depth();
+    let closed = depth < std::mem::replace(&mut notes.conditionals_open, depth);
+    if own && conditional_of(token).is_some_and(|kind| kind == ConditionalType::If || closed) {
+      let ends = with_pushback(|input| input.last().is_none_or(|next| next.prov == 0));
+      let end = if ends == Some(true) && conditional_of(token) != Some(ConditionalType::Fi) {
+        close_around(&notes.field, pos)
+      } else {
+        cover.end
+      };
+      notes.conditionals.push((pos, end.max(pos + 1)));
+    }
     if own && !in_a_definition(&notes.declarations, pos) {
       let call = (pos, cover.end.max(pos + 1));
       notes.last_call = Some(call);
@@ -825,6 +883,7 @@ fn field_notes_after(token: &Token, cover: FieldCover, invocation: FieldInvocati
 fn field_invocation(token: &Token, cover: FieldCover, result: &[Digested]) {
   let pos = field_prov_pos(token.prov);
   note_environment(token, pos, cover.end, false);
+  note_groups(pos);
   // (the opening shift's invocation holds the box its closing shift made: the formula starts here)
   for digested in result {
     if matches!(digested.data(), DigestedData::Whatsit(w) if w.borrow().is_math()) {
