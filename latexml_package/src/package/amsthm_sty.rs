@@ -158,7 +158,7 @@ LoadDefinitions!({
 
     save_theorem_style(&name_str, vec![
       ("\\thm@bodyfont".into(), Stored::Tokens(bodyfont)),
-      ("\\thm@headfont".into(), Stored::Tokens(headfont)),
+      ("\\thm@headfont".into(), Stored::Tokens(head_font_with_indent(headfont))),
       ("\\thm@headpunct".into(), Stored::Tokens(headpunct)),
       ("\\thm@headformatter".into(), headformatter_stored),
       ("\\thm@headstyling".into(), Stored::Tokens(headstyling)),
@@ -174,6 +174,8 @@ LoadDefinitions!({
     );
   });
 
+  // (`head_font_with_indent`)
+  def_macro_noop("\\lx@thm@indent")?;
   // The default theorem styles
   RawTeX!(r"\newtheoremstyle{plain}{}{}{\itshape}{}{\bfseries}{.}{}{}");
   RawTeX!(r"\newtheoremstyle{definition}{}{}{\normalfont}{}{\bfseries}{.}{}{}");
@@ -425,6 +427,19 @@ LoadDefinitions!({
     DefRegister!("\\theorempostskipamount" => Glue::new(0));
   }
 });
+
+/// amsthm.sty:167 sets a head as `\the\thm@headfont \thm@indent …`, so a head font ending in a command with an argument
+/// (`\MakeUppercase`) takes the indent and never the title (math0005260, math0510598, math0510608). Here a token that
+/// prints nothing stands for the indent (documents redefine `\thm@indent`, some as a box: 1204.2000).
+pub fn head_font_with_indent(head_font: Tokens) -> Tokens {
+  // (thmtools over another theorem package: no amsthm head)
+  if head_font.is_empty() || !is_defined("\\lx@thm@indent") {
+    return head_font;
+  }
+  let mut tokens = head_font.unlist();
+  tokens.push(T_CS!("\\lx@thm@indent"));
+  Tokens::new(tokens)
+}
 
 /// The thm-patch `[proof]` hooks `\thmt@proof@<point>` named by `points`, digested in order, when thmtools wrapped
 /// this proof (`thmt@proof@hooks`, thmtools_sty.rs); none otherwise.

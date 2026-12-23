@@ -1,0 +1,19 @@
+% enumitem.sty:1127-1129: `\enit@endlist` runs `after` before `\endlist`, so inside the list environment; ours (enumitem_sty.rs near
+% 468) runs it after the environment check, which meets the `{minipage}` or `{multicols}` `before` opened.
+% witness: 2308.07061 (also 2312.04159, 2403.09760, 2308.08362, 2409.11864)
+% oracle:  pdflatex 0 errors; two bullets and "One."; two columns of one bullet and "Two."
+% engines: rust MAIN1453: 6 errors, 1 warning (Error:unexpected:\end{itemize} Can't close environment itemize;); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the lists closed before the text that follows
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `</itemize> </inline-block></p> <p>One.</p>`
+% row:     has `<p>Two.</p>`
+% row:     count 4 `<tag>•</tag>`
+% row:     has `<inline-block class="ltx_minipage"`
+\documentclass{article}
+\usepackage{enumitem,multicol}
+\begin{document}
+\begin{itemize}[before={\begin{minipage}[t]{\hsize}},after={\end{minipage}}] \item x \item y \end{itemize} One.
+\begin{itemize}[before={\begin{multicols}{2}},after={\end{multicols}}] \item u \item v \end{itemize} Two.
+\end{document}

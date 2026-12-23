@@ -1,0 +1,32 @@
+% What `after` holds in most papers prints nothing: negative space, a strut, a paragraph end, a counter handed back. Moved into the last
+% item it must leave no empty paragraph there, and the equation after the list must go on from the list's number.
+% shape of: 2211.00361, 2312.03691, 2404.15303, 2311.00652, 2607.13087 (`\vspace`), 2412.10610 (`\strut` in a cell), 1812.04506 (counters),
+%           2605.25168 (`\@@par` and a macro)
+% oracle:  pdflatex 0 errors: (1), items (2) (3) with (a) below, equation (4); "y", "Next."; two cells of two bullets
+% engines: rust MAIN1473 as TeX; also with the code written by hand before `\end{enumerate}`
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>(4)</tag>`
+% row:     has `<p>y</p> </para> </item> </enumerate>`
+% row:     has `<p>s</p> </para> </item> </itemize>`
+% row:     has `<p>v</p> </para> </item> </itemize>`
+% row:     has `<p>Next.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{tabitem}{itemize}{1}\setlist[tabitem]{label=\textbullet,nosep,after=\strut}
+\begin{document}
+\begin{equation}a\end{equation}
+\begin{enumerate}[label=(\arabic*),before={\setcounter{enumi}{\value{equation}}},after={\setcounter{equation}{\value{enumi}}}]
+\item x \item z \begin{enumerate}\item w\end{enumerate} \end{enumerate}
+\begin{equation}b\end{equation}
+\begin{enumerate}[before=\vspace{-1em},after=\vspace{-1.3\baselineskip}] \item x \item y
+\end{enumerate}
+\begin{tabular}{p{3cm}l} \begin{tabitem} \item u \item v \end{tabitem} & t \end{tabular}
+\makeatletter
+\begin{itemize}[after={\@@par\def\x{}}] \item r \item s
+
+\end{itemize}
+Next.
+\end{document}

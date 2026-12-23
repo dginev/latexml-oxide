@@ -1,0 +1,20 @@
+% amsthm.sty:167 `\the\thm@headfont \thm@indent`: a head font ending in `\MakeUppercase` takes `\thm@indent` and nothing else. Our title
+% puts `\lx@tag{` there (latex_constructs/mod.rs:4804, :4839), whose brace it swallows; the next theorem lands inside this one.
+% witness: math0005260 (also math0510598, math0510608)
+% oracle:  pdflatex 0 errors; "Remark 1 (a note). We note.", "Observation. We see.", not uppercase
+% engines: rust MAIN1453: 6 errors, 1 warning (Error:unexpected:} Attempt to close a group that switched to mode restricted_horizontal); Perl 0.8.8, raw styles: 6 errors
+% expect:  0 errors; the titles an empty head font gives, theorems side by side
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag>Remark 1</tag> (a note).</title>`
+% row:     has `<title class="ltx_runin"><tag>Observation</tag>.</title>`
+% row:     lacks `</theorem> </theorem>`
+% row:     lacks `REMARK`
+\documentclass{article}\usepackage{amsthm}
+\newtheoremstyle{r}{}{}{}{}{\MakeUppercase}{.}{ }{}\theoremstyle{r}
+\newtheorem{rem}{Remark}\newtheorem*{obs}{Observation}
+\begin{document}
+\begin{rem}[a note] We note. \end{rem}
+\begin{obs} We see. \end{obs}
+\end{document}

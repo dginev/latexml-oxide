@@ -1,0 +1,17 @@
+% \SetEnumitemKey refuses a name that is already a key, enumitem's own or the author's (enumitem.sty:785-789), and keeps the first meaning.
+% witness: synthetic (review of FATLIST)
+% oracle:  pdflatex 2 errors ("Duplicated key 'label'", "Duplicated key 'x'"); "1. one"
+% engines: rust MAIN1482: 0 errors, 1 warning; Perl 0.8.8: 0 errors
+% expect:  pdflatex's 2 errors
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<tag>1.</tag>`
+\documentclass{article}
+\usepackage{enumitem}
+\SetEnumitemKey{label}{nosep}
+\SetEnumitemKey{x}{nosep}
+\SetEnumitemKey{x}{noitemsep}
+\begin{document}
+\begin{enumerate}[x]\item one\end{enumerate}
+\end{document}

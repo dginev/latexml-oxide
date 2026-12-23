@@ -1,0 +1,17 @@
+% Types without an underscore, declared and built in.
+% witness: 2608.24495
+% oracle:  pdflatex 0 errors; "See thing 1, table 2."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the types on the labels
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="creftype">thing</tag>`
+% row:     has `<tag role="creftype">table</tag>`
+\documentclass{article}\usepackage[nameinlink]{cleveref}
+\crefname{mytype}{thing}{things}
+\begin{document}
+\begin{figure} x\caption{A}\label[mytype]{fa}\end{figure}
+\begin{figure} y\caption{B}\label[table]{fb}\end{figure}
+See \cref{fa}, \cref{fb}.
+\end{document}

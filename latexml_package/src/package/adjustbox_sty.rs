@@ -3,13 +3,9 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: adjustbox.sty.ltxml
-  // adjustbox.sty `\RequirePackage{adjcalc}` + `\RequirePackage{calc}` at its top —
-  // calc supplies \widthof/\heightof/\depthof. The raw InputDefinitions below does not
-  // reliably propagate adjustbox's own `\RequirePackage{calc}`, so docs that use
-  // \widthof (e.g. via enumitem `labelwidth=\widthof{...}`) without explicitly loading
-  // calc get \widthof undefined. Load calc explicitly first (faithful — adjustbox
-  // requires it). Witness 2401.06320. RUST-ONLY (Perl loads calc via adjustbox).
-  RequirePackage!("calc");
+  // No calc: the adjcalc.sty adjustbox reads loads it on its `calc` option or without e-TeX only (adjcalc.sty:24-43), so
+  // `p{4.2cm\ttfamily\tiny}` keeps TeX's own reading and `\widthof` is undefined, as in pdflatex (2310.11324, 2308.05984,
+  // 2308.04030). 2401.06320's `\setlist{labelwidth=\widthof{…}}` is for a list it never begins (enumitem_sty.rs).
   // Its trimclip reads the clipping driver graphics chose (`\Gin@driver`, graphics_sty.rs; trimclip.sty:24, :252-258):
   // tc-pdftex.def for PDF output, as pdflatex, and no pgf. With the driver empty it read its fall-back, tc-pgf.def,
   // and pgf, whose code a class leaving `|` active broke (sn-jnl's program.sty:521; 2202.10115, 2306.09847,

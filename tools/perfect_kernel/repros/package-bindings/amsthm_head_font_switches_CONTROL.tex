@@ -1,0 +1,19 @@
+% Head fonts that are switches, an empty one, the plain style and `{proof}`.
+% witness: math0005260 (also math0510598, math0510608)
+% oracle:  pdflatex 0 errors; "Upper 1. We up.", "Plain 1 We go.", "Proof. We do."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; heads as today
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Upper 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<title class="ltx_runin"><tag>Empty 1</tag>.</title>`
+% row:     has `<title class="ltx_runin" font="italic">Proof.</title>`
+\documentclass{article}\usepackage{amsthm}
+\newtheoremstyle{u}{}{}{}{}{\bfseries}{.}{ }{}\theoremstyle{u}\newtheorem{upp}{Upper}
+\newtheoremstyle{e}{}{}{}{}{}{.}{ }{}\theoremstyle{e}\newtheorem{emp}{Empty}
+\begin{document}
+\begin{upp} We up. \end{upp}
+\begin{emp} We go. \end{emp}
+\begin{proof} We do. \end{proof}
+\end{document}

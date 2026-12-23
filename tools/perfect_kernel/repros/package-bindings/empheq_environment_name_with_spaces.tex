@@ -1,0 +1,18 @@
+% empheq.sty:837 reads its argument with `\setkeys`, which drops the spaces around key and value; our `#1=#2=#3\end` (empheq_sty.rs:146)
+% keeps them, finds no environment `alignat ` and sets the body as text.
+% witness: 2012.13863 (also 2611.11851)
+% oracle:  pdflatex 0 errors; two rows numbered (1) and (2)
+% engines: rust MAIN1453: 5 errors, 0 warnings (Error:unexpected:_ Script _ can only appear in math mode); Perl 0.8.8, raw styles: 10 errors
+% expect:  0 errors; what `{alignat=2}` gives
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equationgroup class="ltx_eqn_align"`
+% row:     has `<equation labels="LABEL:a"`
+% row:     has `text="F _ 1 &lt;= C _ 2"`
+% row:     has `text="G _ 1 &lt;= D"`
+% row:     count 2 `<tag role="refnum">`
+\documentclass{article}\usepackage{empheq}
+\begin{document}
+\begin{empheq}{alignat = 2} & F_1 \le C_2, &\quad &e \in (0,1),\label{a}\\ &G_1 \le D & & e_2 \end{empheq}
+\end{document}

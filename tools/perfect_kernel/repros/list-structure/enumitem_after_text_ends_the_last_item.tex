@@ -1,0 +1,21 @@
+% Silent form of the same order: text in `after` belongs to the last item (`\enit@after \endlist`), ours prints it after the list, joined
+% to the next paragraph.
+% witness: 2308.07061 (also 2312.04159, 2403.09760, 2308.08362, 2409.11864)
+% oracle:  pdflatex 0 errors; "y Tail." in the item, "Next." below; "k v End.", "Last."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  the text at the end of the last item
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>y Tail.</p>`
+% row:     has `<p>Next.</p>`
+% row:     has `<p>v End.</p>`
+% row:     has `<p>Last.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{itemize}[after={Tail.}] \item x \item y \end{itemize}
+Next.
+\begin{description}[after={ End.}] \item[k] v \end{description}
+Last.
+\end{document}

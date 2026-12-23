@@ -1,0 +1,21 @@
+% The other title form, a ninth argument of `\newtheoremstyle` (`\thmname`, `\thmnumber`, `\thmnote`); there the swallowed brace puts the
+% parts out of order, " ()Fact1b note:". `\swapnumbers` is the same head.
+% witness: math0005260 (also math0510598, math0510608)
+% oracle:  pdflatex 0 errors; "Fact 1 (b note): We know.", body italic; "1 Swapped. We swap."
+% engines: rust MAIN1453: 9 errors, 1 warning (Error:unexpected:} Argument of \@gobble has an extra }); Perl 0.8.8, raw styles: 19 errors, 1 Fatal
+% expect:  0 errors; the title in the author's order
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin">Fact 1 (b note):</title>`
+% row:     has `<title class="ltx_runin"><tag>1 Swapped</tag>.</title>`
+% row:     has `<p><text font="italic">We know.</text></p>`
+% row:     lacks `</theorem> </theorem>`
+\documentclass{article}\usepackage{amsthm}
+\newtheoremstyle{s}{}{}{\itshape}{}{\MakeUppercase}{:}{ }{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\theoremstyle{s}\newtheorem{fact}{Fact}
+\newtheoremstyle{r}{}{}{}{}{\MakeUppercase}{.}{ }{}\swapnumbers\theoremstyle{r}\newtheorem{swp}{Swapped}
+\begin{document}
+\begin{fact}[b note] We know. \end{fact}
+\begin{swp} We swap. \end{swp}
+\end{document}

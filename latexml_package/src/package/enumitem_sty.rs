@@ -7,6 +7,10 @@ use latexml_core::{
 
 use crate::prelude::*;
 
+mod author_keys;
+mod before_code;
+mod item_joins;
+
 /// Perl: beginEnumItemize($type, $counter, $keys) — enumitem.sty.ltxml L80-112. `enit_type`: the list's
 /// kind, enumitem's `\enit@type` (enumitem.sty:130, :944 `\let\enit@type#1`): 0 an enumerate (or an
 /// enumerate-type `\newlist`), the only kind whose label and ref enumitem reads for `*` counters
@@ -18,6 +22,7 @@ fn begin_enum_itemize(
   itype: &str,
   counter: &str,
   enit_type: i64,
+  inline: bool,
   keys: Option<&KeyVals>,
 ) -> Result<SymHashMap<Stored>> {
   let enumerate_type = enit_type == 0;
@@ -56,27 +61,7 @@ fn begin_enum_itemize(
   } else {
     level
   };
-  let mut hash = merged_enumitem_keyvals(itype, key_level, listdepth, keys);
-
-  // The short label the `EnumitemKeyVals` parameter found is the list's first key, `label=` (enumitem.sty:660-681
-  // `\enit@first`): an enumerate's with its `\SetEnumerateShortLabel` marks replaced (`(a)` → `(\alph*)`), any other
-  // list's as written; a `label`/`label*` among the list's own keys comes after it and wins. As a label, it is the
-  // reference too (:519-521): `[(a)]` refers as "(a)". Perl set it as the enumerate package's style
-  // (enumitem.sty.ltxml:88-93, `setEnumerationStyle`), whose `\theenumi` is the bare "a" (KNOWN_PERL_ERRORS #808).
-  // Repro package-bindings/enumitem_shortlabel_ref.
-  if let Some(template) = keys
-    .and_then(|kv| kv.get_value(SHORTLABEL_KEY))
-    .and_then(argwrap_to_tokens)
-    && !keys.is_some_and(|kv| kv.get_value("label").is_some() || kv.get_value("label*").is_some())
-  {
-    let label = if enumerate_type {
-      enumerate_short_label(&template)?
-    } else {
-      template
-    };
-    hash.remove("label*");
-    hash.insert("label".to_string(), ArgWrap::Tokens(label));
-  }
+  let hash = merged_enumitem_keyvals(itype, enit_type, key_level, listdepth, keys)?;
 
   // Build BeginItemizeOptions from the merged hash
   let mut opts = BeginItemizeOptions::default();
@@ -266,35 +251,36 @@ fn begin_enum_itemize(
     props.insert("class", classes.join(" ").into());
   }
 
-  // Execute list-level `before` and `first` key code at list start
-  // (order per enumitem.sty:1030-1060 \enit@before … \enit@first).
+  if inline {
+    item_joins::install(&hash)?;
+  }
+
+  // List-level `before` and `first` key code at list start (order per enumitem.sty:1030-1060 \enit@before …
+  // \enit@first).
   let mut start_tokens = Vec::new();
-  if let Some(b) = hash.get("before").and_then(argwrap_to_tokens) {
-    start_tokens.extend(b.unlist());
+  if let Some(before) = hash.get("before").and_then(argwrap_to_tokens)
+    && !before.is_empty()
+  {
+    start_tokens = if inline {
+      before.unlist()
+    } else {
+      before_code::before_list(before, enit_type, &mut props)
+    };
   }
-  if let Some(b) = hash.get("before*").and_then(argwrap_to_tokens) {
-    start_tokens.extend(b.unlist());
-  }
-  if let Some(f) = hash.get("first").and_then(argwrap_to_tokens) {
-    start_tokens.extend(f.unlist());
-  }
-  if let Some(f) = hash.get("first*").and_then(argwrap_to_tokens) {
-    start_tokens.extend(f.unlist());
+  if let Some(first) = hash.get("first").and_then(argwrap_to_tokens) {
+    start_tokens.extend(first.unlist());
   }
   if !start_tokens.is_empty() {
     unread(Tokens::new(start_tokens));
   }
 
-  // Store list-level `after` key code for execution at list end.
-  let mut after_tokens = Vec::new();
-  if let Some(a) = hash.get("after").and_then(argwrap_to_tokens) {
-    after_tokens.extend(a.unlist());
-  }
-  if let Some(a) = hash.get("after*").and_then(argwrap_to_tokens) {
-    after_tokens.extend(a.unlist());
-  }
-  if !after_tokens.is_empty() {
-    props.insert("after", Stored::Tokens(Tokens::new(after_tokens)));
+  let after = hash.get("after").and_then(argwrap_to_tokens);
+  if inline {
+    if let Some(after) = after {
+      props.insert("after", Stored::Tokens(after));
+    }
+  } else {
+    set_after_code(itype, after)?;
   }
 
   Ok(props)
@@ -448,6 +434,39 @@ fn normalize_label(label: &Tokens, usecounter: &str) -> Result<Tokens> {
   })
 }
 
+/// enumitem.sty:1127-1129 `\enit@endlist`: `after` runs inside a block list, before `\end`'s environment check, so the
+/// list's own ends (`\end{itemize}`, `\enditemize`) read it first; a list of that name inside has its own back.
+/// 2308.07061, 2312.04159, 2403.09760, 2308.08362, 2409.11864, 2504.01349.
+fn set_after_code(name: &str, after: Option<Tokens>) -> Result<()> {
+  let flag = s!("enumitem_after_{name}");
+  let set = lookup_bool(&flag);
+  if after.is_none() && !set {
+    return Ok(());
+  }
+  assign_value(&flag, after.is_some(), None);
+  let _unlocked = local_state_unlocked_guard(true);
+  for end in [s!("\\end{{{name}}}"), s!("\\end{name}")] {
+    let own = T_CS!(s!("\\lx@enit@own@{}", &end[1..]));
+    let end = T_CS!(end);
+    if !set {
+      let_i(&own, &end, None);
+    }
+    match &after {
+      Some(after) => {
+        let code = Tokens!(after.clone(), own);
+        def_macro(
+          end,
+          None,
+          ExpansionBody::Closure(Rc::new(move |_args| Ok(code.clone()))),
+          None,
+        )?;
+      },
+      None => let_i(&end, &own, None),
+    }
+  }
+  Ok(())
+}
+
 /// Perl: endEnumItemize($whatsit) — enumitem.sty.ltxml L121-126
 fn end_enum_itemize(whatsit: &mut Whatsit) -> Result<Vec<Digested>> {
   if let Some(series) = whatsit.get_property("series") {
@@ -494,122 +513,93 @@ fn enumitem_is_list_name(name: &str) -> bool {
     || has_value(&s!("enumitem_list_{name}"))
 }
 
-/// Perl: store_enumitem_defaults($name, $kv) — enumitem.sty.ltxml L228-237
-fn store_enumitem_defaults(name: &str, kv: &KeyVals, scope: Option<Scope>) {
-  // Load existing keys directly inside the state/arena closure pair —
-  // the intermediate keys_str String is avoided; we split the interned
-  // &str and collect owned keys straight into the Vec.
-  let mut keys: Vec<String> = with_value(&s!("{name}@keys"), |v| match v {
-    Some(Stored::String(s)) => with(*s, |ks| {
-      ks.split(',')
-        .filter(|k| !k.is_empty())
-        .map(String::from)
-        .collect()
-    }),
-    _ => Vec::new(),
-  });
+/// enumitem.sty:1597-1612 `\enit@saveset`: `\setlist`'s keys are stored as written, with a local `\def`, and
+/// `\setlist*`'s appended to them; nothing in them is read before a list begins (`merged_enumitem_keyvals`). Perl's
+/// `store_enumitem_defaults` (enumitem.sty.ltxml L228-237) reads each value here (2401.06320's never used `\widthof`).
+fn store_enumitem_defaults(name: &str, keys: &Tokens, append: bool) {
+  let stored = match lookup_value(name) {
+    Some(Stored::Tokens(before)) if append => {
+      let mut all = before.unlist();
+      all.push(T_OTHER!(","));
+      all.extend_from_slice(keys.unlist_ref());
+      Tokens::new(all)
+    },
+    _ => keys.clone(),
+  };
+  assign_value(name, Stored::Tokens(stored), None);
+}
 
-  for (key, val) in kv.get_pairs() {
-    let val_key = s!("{name}@{key}");
-    match val {
-      ArgWrap::Tokens(t) => {
-        assign_value(&val_key, Stored::Tokens(t.clone()), scope);
-      },
-      ArgWrap::None => {
-        assign_value(&val_key, Stored::None, scope);
-      },
-      _ => {
-        assign_value(&val_key, Stored::String(pin(val.to_string())), scope);
-      },
-    }
-    // `\setlist*` appends its keys (enumitem.sty:1603-1611): a key stored again applies after the others (`merge_key`).
-    keys.retain(|k| k != key);
-    keys.push(key.clone());
-    // `style=multiline`'s `parleft` alignment outlives a `style` appended after it (`merge_key`).
-    if is_multiline_style(key, val) {
-      assign_value(
-        &s!("{name}@align"),
-        Stored::Tokens(TokenizeInternal!("parleft")),
-        scope,
-      );
-      keys.retain(|k| k != "align");
-      keys.push("align".to_string());
-    }
-  }
-  assign_value(
-    &s!("{name}@keys"),
-    Stored::String(pin(keys.join(","))),
-    scope,
-  );
+/// A stored key list read as a list's own options are.
+fn read_enumitem_keys(keys: Tokens) -> Result<KeyVals> {
+  let keys = if has_value("enumitem@shortlabels") {
+    mark_short_label(keys)
+  } else {
+    keys
+  };
+  let keys = author_keys::write_out(keys);
+  reading_from_mouth(Mouth::default(), || {
+    unread(Tokens!(T_BEGIN!(), keys, T_END!()));
+    keyvals_aux(Some(T_END!()), KVSpec {
+      prefix: Some("enumitem".to_string()),
+      ..KVSpec::default()
+    })
+  })
 }
 
 /// Perl: merged_enumitem_keyvals($name, $level, $argkv) — enumitem.sty.ltxml L239-249
 ///
 /// enumitem.sty:977-980 applies the stored keys of `list`, `list<\@listdepth>`, the list's
-/// name, then the name at its level; Perl's took the first and the last two.
+/// name, then the name at its level; Perl's took the first and the last two. The values are read here, where the list
+/// begins (`store_enumitem_defaults`).
 fn merged_enumitem_keyvals(
   name: &str,
+  enit_type: i64,
   level: i64,
   listdepth: i64,
   argkv: Option<&KeyVals>,
-) -> rustc_hash::FxHashMap<String, ArgWrap> {
+) -> Result<rustc_hash::FxHashMap<String, ArgWrap>> {
   let mut hash = rustc_hash::FxHashMap::default();
+  let mut merge = |keys: &KeyVals| -> Result<()> {
+    for (key, value) in keys.get_pairs() {
+      // The short label a key list begins with is its first key, `label=` (enumitem.sty:660-681 `\enit@first`): an
+      // enumerate's with its `\SetEnumerateShortLabel` marks replaced (`(a)` → `(\alph*)`), any other list's as
+      // written; a `label`/`label*` after it wins. As a label, it is the reference too (:519-521): `[(a)]` refers as
+      // "(a)". Perl set it as the enumerate package's style (enumitem.sty.ltxml:88-93, `setEnumerationStyle`), whose
+      // `\theenumi` is the bare "a" (KNOWN_PERL_ERRORS #808). Repro package-bindings/enumitem_shortlabel_ref.
+      if key == SHORTLABEL_KEY {
+        if let Some(template) = argwrap_to_tokens(value) {
+          let label = if enit_type == 0 {
+            enumerate_short_label(&template)?
+          } else {
+            template
+          };
+          merge_key(&mut hash, "label", ArgWrap::Tokens(label));
+        }
+      } else {
+        merge_key(&mut hash, key, value.clone());
+      }
+    }
+    Ok(())
+  };
 
   let name = enumitem_setlist_name(name);
-  let default_names = [
+  for stored in [
     enumitem_defaults_key("list", 0),
     enumitem_defaults_key("list", listdepth),
     enumitem_defaults_key(name, 0),
     enumitem_defaults_key(name, level),
-  ];
-
-  for def_name in &default_names {
-    // with_value pulls the keys-string out of the Stored::String arm
-    // without cloning the envelope; the per-key inner lookup still
-    // needs to produce an owned ArgWrap, so we pay the clone there.
-    // Collect keys as owned Vec<String> inside state+arena closures
-    // so the split happens on the interned &str and the owned
-    // intermediary is smaller (Vec<String> of just the keys, not
-    // the whole comma-separated string plus allocs).
-    let keys: Vec<String> = with_value(&s!("{def_name}@keys"), |v| match v {
-      Some(Stored::String(s)) => with(*s, |ks| {
-        ks.split(',')
-          .filter(|k| !k.is_empty())
-          .map(String::from)
-          .collect()
-      }),
-      _ => Vec::new(),
-    });
-    if keys.is_empty() {
-      continue;
-    }
-    for key in &keys {
-      if !key.is_empty() {
-        let val_key = s!("{def_name}@{key}");
-        if let Some(val) = lookup_value(&val_key) {
-          let aw = match val {
-            Stored::Tokens(t) => ArgWrap::Tokens(t),
-            Stored::Number(n) => ArgWrap::Number(n),
-            Stored::None => ArgWrap::None,
-            Stored::String(s) => ArgWrap::Tokens(with(s, |t| {
-              mouth::tokenize_internal(TeXString::assembled(t.to_string()))
-            })),
-            _ => ArgWrap::None,
-          };
-          merge_key(&mut hash, key, aw);
-        }
-      }
+  ] {
+    if let Some(Stored::Tokens(keys)) = lookup_value(&stored)
+      && !keys.is_empty()
+    {
+      merge(&read_enumitem_keys(keys)?)?;
     }
   }
-
-  // Merge argument keyvals last (highest priority)
+  // The list's own keys last (highest priority)
   if let Some(kv) = argkv {
-    for (key, val) in kv.get_pairs() {
-      merge_key(&mut hash, key, val.clone());
-    }
+    merge(kv)?;
   }
-
-  hash
+  Ok(hash)
 }
 
 /// A key merged as enumitem applies it, in order: `wide` and `fullwidth` set `\leftmargin\z@` (enumitem.sty:745-758),
@@ -625,10 +615,26 @@ fn merge_key(hash: &mut rustc_hash::FxHashMap<String, ArgWrap>, key: &str, value
   if matches!(key, "wide" | "fullwidth") {
     hash.remove("leftmargin");
   }
-  // `font` and `format` are one key, `\enit@format` (:446-451): the later one wins.
+  // `font` and `format` are one key, `\enit@format` (:446-451), as `label` and `label*` are, `\@itemlabel` (:519-521):
+  // the later one wins.
   if matches!(key, "font" | "format") {
     hash.remove("font");
     hash.remove("format");
+  }
+  if matches!(key, "label" | "label*") {
+    hash.remove("label");
+    hash.remove("label*");
+  }
+  // `before*`, `after*`, `first*` add to the code set so far (:692-720).
+  if let Some(base @ ("before" | "after" | "first")) = key.strip_suffix('*') {
+    let mut code = hash
+      .get(base)
+      .and_then(argwrap_to_tokens)
+      .unwrap_or_default()
+      .unlist();
+    code.extend(argwrap_to_tokens(&value).unwrap_or_default().unlist());
+    hash.insert(base.to_string(), ArgWrap::Tokens(Tokens::new(code)));
+    return;
   }
   hash.insert(key.to_string(), value);
 }
@@ -700,17 +706,12 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
   let elem_open = s!("ltx:{elementname}");
   let elem_close = elem_open.clone();
   let replacement: ReplacementClosure = Rc::new(move |document, _args, props| {
+    if !is_inline {
+      return before_code::construct_list(document, &elem_open, props);
+    }
     let mut av: HashMap<String, String> = HashMap::default();
     if let Some(id) = props.get("id") {
       av.insert("xml:id".into(), id.to_string());
-    }
-    // A block list's `class` and `cssstyle`, as the standard lists' (`begin_enum_itemize`); an inline one sets none.
-    if !is_inline {
-      for attr in ["class", "cssstyle"] {
-        if let Some(value) = props.get(attr) {
-          av.insert(attr.into(), value.to_string());
-        }
-      }
     }
     document.open_element(&elem_open, Some(av), None)?;
     if let Some(body) = props.get("body") {
@@ -731,19 +732,23 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
   };
   let properties: PropertiesClosure = Rc::new(move |args| {
     let kv = extract_keyvals(args);
-    begin_enum_itemize(&ln, &ln, enit_type, kv.as_ref())
+    begin_enum_itemize(&ln, &ln, enit_type, is_inline, kv.as_ref())
   });
 
   // Perl #2798: a block list ends with \par; an INLINE list must NOT \par
   // (it would break the surrounding paragraph) — mirrors the standard
   // itemize*/enumerate*/description* inline envs, which carry no before_digest_end.
-  // No before_digest_end \par: Perl list environments have none — an
+  // No \par in before_digest_end: Perl list environments have none — an
   // isolated Digest(\par) resets MODE to the bound vertical mode, which
   // DEFUSES the env-end leave_horizontal_internal repack; item text then
   // stays as bare char boxes and the vertical sizer stacks each as a line
   // (952pt for a 16-word item; witness 2605.02240's 12000pt tcolorbox
   // frames). endMode does the repacking, exactly like Perl.
-  let before_digest_end: Vec<BeforeDigestClosure> = Vec::new();
+  let before_digest_end: Vec<BeforeDigestClosure> = if is_inline {
+    vec![Rc::new(item_joins::finish)]
+  } else {
+    Vec::new()
+  };
 
   let after_digest_body: DigestionClosure =
     Rc::new(|whatsit: &mut Whatsit| end_enum_itemize(whatsit));
@@ -795,10 +800,7 @@ fn mark_short_label(list: Tokens) -> Tokens {
   let first = &toks[..end];
   let key = Tokens::new(first.to_vec()).to_string();
   let key = key.trim();
-  if key.is_empty()
-    || first.contains(&T_OTHER!("="))
-    || has_meaning(&T_CS!(s!("\\KV@enumitem@{key}")))
-  {
+  if key.is_empty() || first.contains(&T_OTHER!("=")) || author_keys::is_known(key) {
     return Tokens::new(toks);
   }
   let mut marked = mouth::tokenize_internal(TeXString::assembled(s!("{SHORTLABEL_KEY}="))).unlist();
@@ -846,10 +848,14 @@ LoadDefinitions!({
   // A list's `[keys]`, with enumitem's short label marked when `shortlabels` is on.
   DefParameterType!(EnumitemKeyVals, sub[_inner, _extra] {
     if if_next(T_OTHER!("["))? {
-      if has_value("enumitem@shortlabels") {
-        let list = read_optional(None)?.unwrap_or(Tokens!());
+      let short_labels = has_value("enumitem@shortlabels");
+      if short_labels || author_keys::any() {
+        let mut list = read_optional(None)?.unwrap_or(Tokens!());
+        if short_labels {
+          list = mark_short_label(list);
+        }
         let mut again = vec![T_OTHER!("[")];
-        again.extend(mark_short_label(list).unlist());
+        again.extend(author_keys::write_out(list).unlist());
         again.push(T_OTHER!("]"));
         unread(Tokens::new(again));
       }
@@ -863,6 +869,19 @@ LoadDefinitions!({
   }, optional => true,
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))
+  });
+
+  // enumitem.sty:281-296 `\enit@calcset`: `*` and `!` ask for a computed length, any other value is one.
+  DefParameterType!(EnumitemLength, sub[_inner, _extra] {
+    match read_token()? {
+      Some(flag) if flag == T_OTHER!("*") || flag == T_OTHER!("!") => ArgWrap::Tokens(Tokens!(flag)),
+      first => {
+        if let Some(first) = first {
+          unread_one(first);
+        }
+        read_dimension()?.into()
+      },
+    }
   });
 
   // KeyVals
@@ -882,7 +901,7 @@ LoadDefinitions!({
   DefKeyVal!("enumitem", "afterlabel", "UndigestedKey");
   DefKeyVal!("enumitem", "mode", "UndigestedKey");
   DefKeyVal!("enumitem", "align", "UndigestedKey");
-  DefKeyVal!("enumitem", "labelindent", "Dimension");
+  DefKeyVal!("enumitem", "labelindent", "EnumitemLength");
   // enumitem.sty:139 `\newlength\labelindent`, the list's label indent, which documents set directly
   // (`\labelindent=10pt`; run 340: 51 first errors, witnesses 2508.14310, 2103.17124, 2411.13397); and
   // :969 `\let\enit@format\@firstofone`, the `font` key's label format (:448-451), which classes' own
@@ -892,9 +911,9 @@ LoadDefinitions!({
   RawTeX!(r"\@ifundefined{labelindent}{\newlength\labelindent}{}\let\enit@format\@firstofone");
   DefKeyVal!("enumitem", "left", "Dimension");
   DefKeyVal!("enumitem", "leftmargin", "UndigestedKey");
-  DefKeyVal!("enumitem", "itemindent", "Dimension");
-  DefKeyVal!("enumitem", "labelsep", "Dimension");
-  DefKeyVal!("enumitem", "labelwidth", "Dimension");
+  DefKeyVal!("enumitem", "itemindent", "EnumitemLength");
+  DefKeyVal!("enumitem", "labelsep", "EnumitemLength");
+  DefKeyVal!("enumitem", "labelwidth", "EnumitemLength");
   DefKeyVal!("enumitem", "widest", "UndigestedKey");
   DefKeyVal!("enumitem", "beginpenalty", "Number");
   DefKeyVal!("enumitem", "midpenalty", "Number");
@@ -923,33 +942,39 @@ LoadDefinitions!({
   // matching note on `{itemize}` in latex_constructs.rs.
   if !has_value("enumitem@loadonly") {
     DefEnvironment!("{itemize} EnumitemKeyVals",
-      "<ltx:itemize xml:id='#id' class='#class' cssstyle='#cssstyle'>#body</ltx:itemize>",
+      sub[document, _args, props] {
+        before_code::construct_list(document, "ltx:itemize", props)
+      },
       before_digest => { def_macro_identity("\\makelabel{}")?; },
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("itemize", "@item", 1, kv.as_ref())
+        begin_enum_itemize("itemize", "@item", 1, false, kv.as_ref())
       },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       mode => "internal_vertical",
       locked => true
     );
     DefEnvironment!("{enumerate} EnumitemKeyVals",
-      "<ltx:enumerate xml:id='#id' class='#class' cssstyle='#cssstyle'>#body</ltx:enumerate>",
+      sub[document, _args, props] {
+        before_code::construct_list(document, "ltx:enumerate", props)
+      },
       before_digest => { def_macro_identity("\\makelabel{}")?; },
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("enumerate", "enum", 0, kv.as_ref())
+        begin_enum_itemize("enumerate", "enum", 0, false, kv.as_ref())
       },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       mode => "internal_vertical",
       locked => true
     );
     DefEnvironment!("{description} EnumitemKeyVals",
-      "<ltx:description xml:id='#id' class='#class' cssstyle='#cssstyle'>#body</ltx:description>",
+      sub[document, _args, props] {
+        before_code::construct_list(document, "ltx:description", props)
+      },
       before_digest => { Let!("\\makelabel", "\\descriptionlabel"); },
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("description", "@desc", 2, kv.as_ref())
+        begin_enum_itemize("description", "@desc", 2, false, kv.as_ref())
       },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       mode => "internal_vertical",
@@ -963,8 +988,9 @@ LoadDefinitions!({
       before_digest => { def_macro_identity("\\makelabel{}")?; },
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("inline@itemize", "@item", 1, kv.as_ref())
+        begin_enum_itemize("inline@itemize", "@item", 1, true, kv.as_ref())
       },
+      before_digest_end => { item_joins::finish()? },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       // Perl #2798: inline lists are inline blocks — internal_vertical but NO
       // leaveHorizontal (they stay inside the surrounding paragraph).
@@ -975,8 +1001,9 @@ LoadDefinitions!({
       before_digest => { def_macro_identity("\\makelabel{}")?; },
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("inline@enumerate", "enum", 0, kv.as_ref())
+        begin_enum_itemize("inline@enumerate", "enum", 0, true, kv.as_ref())
       },
+      before_digest_end => { item_joins::finish()? },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       // Perl #2798: inline lists stay inside the surrounding paragraph.
       mode => "inline_internal_vertical"
@@ -985,8 +1012,9 @@ LoadDefinitions!({
       "<ltx:inline-description xml:id='#id' class='#class' cssstyle='#cssstyle'>#body</ltx:inline-description>",
       properties => sub[args] {
         let kv = extract_keyvals(args);
-        begin_enum_itemize("inline@description", "@desc", 2, kv.as_ref())
+        begin_enum_itemize("inline@description", "@desc", 2, true, kv.as_ref())
       },
+      before_digest_end => { item_joins::finish()? },
       after_digest_body => sub[whatsit] { end_enum_itemize(whatsit) },
       // Perl #2798: inline lists stay inside the surrounding paragraph.
       mode => "inline_internal_vertical"
@@ -1041,7 +1069,7 @@ LoadDefinitions!({
     out.push(T_END!());
     Ok(Tokens::new(out))
   });
-  DefPrimitive!("\\lx@enit@setlist OptionalMatch:* Optional RequiredKeyVals:enumitem", sub[(star, names, kv)] {
+  DefPrimitive!("\\lx@enit@setlist OptionalMatch:* Optional {}", sub[(star, names, keys)] {
     let names = match names {
       Some(t) => Expand!(t).to_string(),
       None => String::new(),
@@ -1066,16 +1094,13 @@ LoadDefinitions!({
     }
     for list in &lists {
       for &level in &levels {
-        let key = enumitem_defaults_key(list, level);
-        // `\enit@saveset` (enumitem.sty:1597-1612) stores with a local `\def`: a `\setlist` in a
-        // group ends with it.
-        if star.is_none() {
-          assign_value(&s!("{key}@keys"), Stored::String(pin("")), None);
-        }
-        store_enumitem_defaults(&key, &kv, None);
+        store_enumitem_defaults(&enumitem_defaults_key(list, level), &keys, star.is_some());
       }
     }
   });
+
+  before_code::load_definitions()?;
+  item_joins::load_definitions()?;
 
   // Obsolete shorthands
   // enumitem.sty:1700-1705: `\newcommand\setenumerate[1][0]{\setlist[enumerate,#1]}` — the level
@@ -1114,7 +1139,8 @@ LoadDefinitions!({
   // Not-yet-handled bits
   def_macro_noop("\\SetLabelAlign{}{}")?;
   def_macro_noop("\\EnumitemId")?;
-  def_macro_noop("\\SetEnumitemKey{}{}")?;
+  DefPrimitive!("\\SetEnumitemKey{}{}", sub[(name, keys)] { author_keys::define_key(name, keys)?; });
+  DefPrimitive!("\\SetEnumitemValue{}{}{}", sub[(key, name, value)] { author_keys::define_value(key, name, value)?; });
   // enumitem.sty:633-652, the short label marks an enumerate's short label replaces (`enumerate_short_label`).
   RawTeX!(r"\let\enit@marklist\@empty
   \newcommand\SetEnumerateShortLabel[2]{\let\enit@a\@empty
@@ -1125,7 +1151,6 @@ LoadDefinitions!({
     \let\enit@marklist\enit@a}
   \SetEnumerateShortLabel{a}{\alph*}\SetEnumerateShortLabel{A}{\Alph*}\SetEnumerateShortLabel{i}{\roman*}
   \SetEnumerateShortLabel{I}{\Roman*}\SetEnumerateShortLabel{1}{\arabic*}");
-  def_macro_noop("\\SetEnumitemValue{}{}{}")?;
   def_macro_noop("\\SetEnumitemSize{}{}")?;
   // enumitem.sty:575-598 `\@ifstar\enit@addcounter@s\enit@addcounter`: the command and its
   // internal form join the label list (a local `\edef`, :582), starred or not. Perl's `{}{}{}`

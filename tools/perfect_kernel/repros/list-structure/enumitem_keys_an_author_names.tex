@@ -1,0 +1,30 @@
+% \SetEnumitemKey{<name>}{<keys>} makes <name> a key that stands for <keys> (#1 its value), \SetEnumitemValue names a value (enumitem.sty:766-789); under
+% `shortlabels` such a name is no label template (enumitem.sty:660). Ours ignored both: `[r]` printed the label "r", `[tight]` the label "tight".
+% witness: 2101.07400 (`r`, `a`, `nl`), 2605.25168 (`abc`), 2304.07028, 2312.06540
+% oracle:  pdflatex 0 errors; (i) (ii) 1. (iv) 1) (A)
+% engines: rust MAIN1482: 0 errors, 3 warnings, labels "r", "tight", "numeric"; Perl 0.8.8, raw styles: the same
+% expect:  0 errors, pdflatex's labels
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>(i)</tag>`
+% row:     has `<tag>(ii)</tag>`
+% row:     has `<tag>1.</tag>`
+% row:     has `<tag role="refnum">(iv)</tag>`
+% row:     has `<tag role="refnum">1)</tag>`
+% row:     has `<tag role="refnum">(A)</tag>`
+% row:     lacks `<tag>r</tag>`
+\documentclass{article}
+\usepackage[shortlabels]{enumitem}
+\SetEnumitemKey{r}{label=(\roman*)}
+\SetEnumitemKey{tight}{nosep,leftmargin=*}
+\SetEnumitemKey{from}{start=#1,tight}
+\SetEnumitemKey{nl}{nolistsep}
+\SetEnumitemValue{label}{numeric}{\arabic*)}
+\begin{document}
+\begin{enumerate}[r]\item\label{a} one\item two\end{enumerate}See \ref{a}.
+\begin{enumerate}[tight]\item one\end{enumerate}
+\begin{enumerate}[from=4,r]\item\label{b} four\end{enumerate}See \ref{b}.
+\begin{enumerate}[label=numeric,nl]\item\label{c} num\end{enumerate}See \ref{c}.
+\begin{enumerate}[(A)]\item\label{d} short\end{enumerate}See \ref{d}.
+\end{document}

@@ -1,0 +1,20 @@
+% cleveref.sty:82-95 `\label[type]{key}`: the type goes into an `\edef` and the .aux, it is never typeset; ours digests it as text, where
+% `_` is an Error.
+% witness: 2608.24495
+% oracle:  pdflatex 0 errors; "See gadget 1 and 1." ("??" and a warning for `\cref` to the undeclared SubFig_a)
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:_ Script _ can only appear in math mode); Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors; the declared type on the label, both labels kept
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="creftype">gadget</tag>`
+% row:     has `labels="LABEL:fc"`
+% row:     has `labels="LABEL:s_a"`
+% row:     lacks `SubFig`
+\documentclass{article}\usepackage[nameinlink]{cleveref}
+\crefname{my_type}{gadget}{gadgets}
+\begin{document}
+\begin{figure} z\caption{C}\label[my_type]{fc}\end{figure}
+\section{S}\label[SubFig_a]{s_a}
+See \cref{fc} and \ref{s_a}.
+\end{document}

@@ -1,0 +1,17 @@
+% expect:  enumitem's `itemjoin` prints between the items of an inline list and `itemjoin*` before the last one
+% oracle:  pdflatex 0 !: "Take (a) one; (b) two; and (c) three. Take 1. red, or 2. blue."
+% status:  RED (MAIN1473, silent: the words are lost) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     has `; and`
+% row:     has `, or`
+% row:     count 5 `<inline-item`
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\begin{document}
+Take \begin{enumerate*}[label=(\alph*),itemjoin={{; }},itemjoin*={{; and }}]
+\item one \item two \item three
+\end{enumerate*}.
+Take \begin{enumerate*}[itemjoin*={{, or }}]
+\item red \item blue
+\end{enumerate*}.
+\end{document}

@@ -1,0 +1,20 @@
+% The setting of the papers that lose most: the hooked list is a whole `p` cell, so an environment left open takes the table with it.
+% shape of: 2308.08362 (`\setlist`), 2409.11864 (list option), 2312.04159
+% oracle:  pdflatex 0 errors: a ruled table, x and y bulleted beside b, then c and d; "End."
+% engines: rust MAIN1473: 10 errors, 2 warnings, an empty document
+% expect:  0 errors; two rows of two cells, the text after the table
+% status:  RED (MAIN1473) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tr>`
+% row:     count 4 `<td `
+% row:     count 2 `<tag>•</tag>`
+% row:     has `<p>End.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\setlist[itemize]{nosep,leftmargin=*,before={\begin{minipage}[t]{\hsize}},after={\end{minipage}}}
+\begin{document}
+\begin{tabular}{|p{3cm}|l|}
+\begin{itemize} \item x \item y \end{itemize} & b \\ c & d
+\end{tabular} End.
+\end{document}

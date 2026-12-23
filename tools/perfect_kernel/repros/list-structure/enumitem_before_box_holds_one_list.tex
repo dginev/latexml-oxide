@@ -1,0 +1,17 @@
+% Silent: `before={\begin{minipage}..}` alone (the body closes it). The box opens before the first item, so TeX sets one list in one box;
+% ours opens an item for the box and a second `itemize` in it.
+% witness: 2308.07061
+% oracle:  pdflatex 0 errors; two bullets x, y, then "C"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 3 errors
+% expect:  one list of two items
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<itemize`
+% row:     count 2 `<item `
+% row:     has `<p>C</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\begin{document}
+\begin{itemize}[before={\begin{minipage}[t]{\hsize}},after={}] \item x \item y \end{minipage}\end{itemize} C
+\end{document}

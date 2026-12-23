@@ -13470,8 +13470,9 @@ holding `B`); a tab or `\cr`, written or from a macro (`\newcommand\TT{A & B}`, 
 one "Stray alignment" Error, its text kept (pdflatex 2 `!`, one per box: empheq sets `left` twice; a `\cr` is no Error,
 as anywhere outside an alignment, TeX_Tables.pool's `\cr`); an alignment of `left`'s own (`pmatrix` in a macro,
 `\bordermatrix`) takes its own tabs (pdflatex 0 `!`); a declaration (`\bf`) ends with the box, where TeX's carries on
-into `right`; a fence split across the two (`left={\left\{}, right={\right.}`) is unpaired: an "Extra \right." Error
-where pdflatex has none (row EMPHEQLRPAIR, repro empheq_left_right_fence_pair_red, its rows at 1 Error and 3 Warnings).
+into `right`; each half of a fence split across the two (`left={\left\{}, right={\right.}`) is completed with an empty
+delimiter in its own box (`\lx@empheq@close@halves`; repros empheq_left_right_fence_pair_red,
+attack_empheq_halves_of_delimiters), its formula unparsed where TeX's is one fence.
 The box's group is bound as its formula's (`\lx@empheq@formula` binds MODE in the frame, not switching it), as TeX's
 `$…$` is a `math_shift_group`, so a `\right` with no `\left` there is that Error alone (tex.web §1192), not the "Missing
 \endgroup inserted" and "Extra \endgroup." Warnings a `\begingroup` group's `off_save` gives (2502.03917); `\endgroup`
@@ -25558,7 +25559,7 @@ its label alignment is `parleft`, and else the class `ltx_description_nextline` 
 beside `ltx_leftmargin_flush`; the keys come from `\setlist` (any level), `\setlist*` or the list's own.
 `style=multiline` is `align=parleft` and `labelwidth=!` (enumitem.sty:476-478): the `style` key resets the box and
 next-line flags (:456-462) but not the alignment, so a later `style=nextline` or `standard` keeps the parboxed label
-and a later `align` replaces it (`merge_key`; `store_enumitem_defaults` keeps it under a `\setlist*`-appended style).
+and a later `align` replaces it (`merge_key`).
 `standard`, `normal`, a bare `style`, `unboxed` and `sameline` add none: the label runs in, as without the key
 (`sameline` is the stylesheet's existing layout).
 An enumerate's or itemize's `style` adds none (there enumitem sets only the label's width and alignment; the

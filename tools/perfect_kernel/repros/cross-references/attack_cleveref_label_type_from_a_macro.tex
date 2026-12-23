@@ -1,0 +1,26 @@
+% The type goes through an `\edef` (cleveref.sty:82-95): a macro that holds the type, or a wrapper's `#1`, is expanded. Taking the
+% argument's tokens "as written" would name the type `\@TYPE`.
+% shape of: 2006.16998 (`\label[\@TYPE]{…}`), 1601.07010 (tcolorbox.sty `\label[\kvtcb@label@type]{#1}`), 2509.11321 (wrapper), 2409.06317
+% oracle:  pdflatex 0 errors: "See gadget 1, step 2, section 3."
+% engines: rust MAIN1473: 1 error (Error:unexpected:_ Script _ can only appear in math mode)
+% expect:  0 errors; the declared names on the three labels
+% status:  RED (MAIN1473) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="creftype">gadget</tag>`
+% row:     has `<tag role="creftype">step</tag>`
+% row:     has `<tag role="creftype">section</tag>`
+% row:     lacks `TYPE`
+\documentclass{article}\usepackage[nameinlink]{cleveref}
+\crefname{my_type}{gadget}{gadgets}\crefname{state_step2.1}{step}{steps}
+\makeatletter
+\def\@TYPE{my_type}
+\newcommand\typed[2]{\label[#1]{#2}}
+\newcommand\eqlabel[1]{\label[\@TYPE]{#1}}
+\makeatother
+\begin{document}
+\section{S}\eqlabel{sa}
+\section{T}\typed{state_step2.1}{sb}
+\section{U}\label[section]{sc}
+See \cref{sa}, \cref{sb}, \cref{sc}.
+\end{document}

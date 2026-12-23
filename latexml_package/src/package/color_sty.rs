@@ -41,6 +41,10 @@ pub fn parse_color(model: Option<&str>, spec: &str) -> Color {
     return xcolor_sty::parse_xcolor(Some(model), spec, None);
   }
   if let Some(model) = model {
+    // `RGB`, components 0-255, is no `rgb`: every driver file defines it (pdftex.def:50 `\color@RGB`; 2409.15259).
+    if model.trim() == "RGB" {
+      return xcolor_sty::convert_extended_to_core("RGB", spec);
+    }
     let model_lc = model.to_lowercase();
     if model_lc == "named" {
       let key = format!("named_{spec}");
@@ -197,7 +201,7 @@ pub(crate) fn report_unconverted_model(model: &str) {
 /// Returns Some(Color) if `name` contains `!` and parses cleanly,
 /// else None (caller treats `name` as a plain named color).
 fn try_color_algebra(name: &str) -> Option<Color> {
-  if !name.contains('!') {
+  if !name.contains('!') || is_declared_color(name) {
     return None;
   }
   let parts: Vec<&str> = name.split('!').map(str::trim).collect();
@@ -235,6 +239,11 @@ fn try_color_algebra(name: &str) -> Option<Color> {
 /// The state key of a named color (one spelling per name: `Tokens`' Display
 /// is the token→string boundary that normalizes it).
 pub fn color_key(name: &str) -> String { s!("color_{}", name.trim()) }
+
+/// Whether a colour of exactly this name is defined, `!` and all (`\definecolor{pearDark!20}{…}`, 2409.15259, 1908.11728).
+pub fn is_declared_color(name: &str) -> bool {
+  has_value(&color_key(name)) || is_defined_token(&T_CS!(s!("\\\\color@{}", name.trim())))
+}
 
 fn lookup_color_obj_no_algebra(name: &str) -> Color {
   let name = name.trim();

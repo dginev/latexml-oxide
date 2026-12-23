@@ -1,0 +1,18 @@
+% adjustbox alone defines no `\widthof` (adjcalc.sty:33 takes the e-TeX branch), so a document's `\providecommand{\widthof}` wins.
+% Silent today: our calc load has taken the name.
+% witness: 2310.11324 (also 2308.05984)
+% oracle:  pdflatex 0 errors; "UNDEF", "own abc"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  the document's macro is used
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `UNDEF`
+% row:     has `own abc`
+\documentclass{article}
+\usepackage[export]{adjustbox}
+\begin{document}
+\ifx\widthof\undefined UNDEF\else DEF\fi
+
+\providecommand{\widthof}[1]{own #1}\widthof{abc}
+\end{document}

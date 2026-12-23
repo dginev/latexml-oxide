@@ -1,0 +1,22 @@
+% A key named by \SetEnumitemKey is no short label in \setlist either: the items keep their numbers.
+% witness: synthetic (review of FATLIST); the key is as 2101.07400's
+% oracle:  pdflatex 0 errors; 1. 2. (I), a bullet, "T"
+% engines: rust MAIN1482: 1 warning (unknown key), right labels; Perl 0.8.8, raw styles: the same
+% expect:  0 errors, pdflatex's labels
+% status:  RED (MAIN1482, by its warning; the first round of FATLIST by the label "tight") -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>1.</tag>`
+% row:     has `<tag>2.</tag>`
+% row:     has `<tag>(I)</tag>`
+% row:     has `<tag>•</tag>`
+% row:     lacks `ight</tag>`
+\documentclass{article}
+\usepackage[shortlabels]{enumitem}
+\SetEnumitemKey{tight}{nosep,leftmargin=*}
+\setlist{tight}
+\setlist[enumerate,2]{tight,label=(\Roman*)}
+\begin{document}
+\begin{enumerate}\item\label{a} one\item two\begin{enumerate}\item\label{b} in\end{enumerate}\end{enumerate}
+\begin{itemize}\item bullet\end{itemize}\begin{description}\item[T] text\end{description}See \ref{a}, \ref{b}.
+\end{document}

@@ -1,0 +1,23 @@
+% The hooks of a list an author's environment opens, once through `\itemize … \enditemize` (no `\end{itemize}` is ever read), once through
+% `\begin … \end`: the hook must run in the list's own end code, not in `\end`. A list inside must not run the outer list's `after`.
+% shape of: 2308.07061, 2504.01349 (`before=\begin{minipage}`), 1703.00124 and 2411.00367 (hooks inside `\newenvironment`), 2605.25168
+% oracle:  pdflatex 0 errors: bullets x (dash "in" below) and "y Tail.", "One."; "(a) p", "(b) q" in a quote, "Two."
+% engines: rust MAIN1473: 6 errors, 1 warning (Error:unexpected:\end{minipage} Can't close environment minipage;)
+% expect:  0 errors; "Tail." once, at the end of the last item; the text after each list outside it
+% status:  RED (MAIN1473) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>y Tail.</p>`
+% row:     count 1 `Tail.`
+% row:     has `<p>in</p>`
+% row:     has `<p>One.</p>`
+% row:     has `</enumerate> </quote> <p>Two.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\newenvironment{pts}[1]{\itemize[before={\begin{minipage}[t]{\hsize}},after={Tail.\end{minipage}}]}{\enditemize}
+\newenvironment{alts}{\begin{enumerate}[label=(\alph*),before={\begin{quote}},after={\end{quote}}]}{\end{enumerate}}
+\begin{document}
+\begin{pts}{} \item x \begin{itemize}\item in \end{itemize} \item y \end{pts} One.
+
+\begin{alts} \item p \item q \end{alts} Two.
+\end{document}

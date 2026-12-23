@@ -1,0 +1,15 @@
+% A font switch before the macro, `\bfseries\MakeUppercase`: the switch holds for the head, the macro takes the indent.
+% witness: math0005260 (also math0510598, math0510608)
+% oracle:  pdflatex 0 errors; "Upper 1. We up.", head bold, not uppercase
+% engines: rust MAIN1453: 3 errors, 1 warning (Error:unexpected:} Attempt to close a group that switched to mode restricted_horizontal); Perl 0.8.8, raw styles: 3 errors
+% expect:  0 errors; the title `\bfseries` alone gives
+% status:  RED (MAIN1453) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Upper 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<p>We up.</p>`
+\documentclass{article}\usepackage{amsthm}
+\newtheoremstyle{u}{}{}{}{\parindent}{\bfseries\MakeUppercase}{.}{ }{}\theoremstyle{u}\newtheorem{upp}{Upper}
+\begin{document}
+\begin{upp} We up. \end{upp}
+\end{document}

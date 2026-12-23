@@ -1106,11 +1106,12 @@ fn enumitem_before_after_first_key_code() {
   assert_eq!(error_count(&w_stderr), 0, "{w_stderr}");
   assert!(w_xml.contains("pfcasesnonumi"), "{w_xml}");
 
-  // 2. Inline key execution: before, before*, first, after.
+  // 2. Inline key execution: before, before*, first, after. (`after` runs in the list's group, enumitem.sty:1127-1129:
+  // with `\def` pdflatex errs "Undefined control sequence" at the `\testa` outside)
   let keys_tex = r"\documentclass{article}
 \usepackage{enumitem}
 \begin{document}
-\begin{itemize}[before=\def\testb{B1},before*=\def\testbb{B2},first=\def\testf{F},after=\def\testa{A}]
+\begin{itemize}[before=\def\testb{B1},before*=\def\testbb{B2},first=\def\testf{F},after=\gdef\testa{A}]
 \item \testb-\testbb-\testf
 \end{itemize}
 \testa

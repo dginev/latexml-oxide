@@ -1,0 +1,25 @@
+% adjustbox's own lengths take sums without calc (adjcalc.sty: `\glueexpr`), in the rotated column heads of a much-copied recipe above all:
+% dropping the calc load must not change them.
+% shape of: 1507.00043, 1703.03916, 1712.00617, 1902.04999, 1908.10835 and 12 more (`lap=\width-(#2)`), 2302.04012 (`width=\columnwidth*2`),
+%           2203.02539 (`totalheight=\textheight-2\baselineskip`), 2404.10913
+% oracle:  pdflatex 0 errors: two turned heads over 1 and 2, "X y", "Z y", "W y"
+% engines: rust MAIN1473 as TeX, also with calc's definitions taken back after adjustbox
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Aaa</p>`
+% row:     has `X y`
+% row:     has `Z y`
+% row:     has `W y`
+\documentclass{article}
+\usepackage{adjustbox,array}
+\newcolumntype{R}[2]{>{\adjustbox{angle=#1,lap=\width-(#2)}\bgroup}l<{\egroup}}
+\newcommand*\rot{\multicolumn{1}{R{45}{1em}}}
+\begin{document}
+\begin{tabular}{ll} \rot{Aaa} & \rot{Bbb} \\ 1 & 2 \end{tabular}
+
+\begin{adjustbox}{width=\columnwidth-1cm,center} X y \end{adjustbox}
+\begin{adjustbox}{totalheight=\textheight-2\baselineskip,width=\columnwidth*2/3,keepaspectratio} Z y \end{adjustbox}
+\adjustbox{minipage=\linewidth-2em,margin=1ex+2pt}{W y}
+\end{document}

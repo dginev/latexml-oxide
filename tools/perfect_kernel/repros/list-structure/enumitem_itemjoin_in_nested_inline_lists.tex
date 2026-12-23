@@ -1,0 +1,21 @@
+% An inline list's joins are its own: one inside without `itemjoin` ends without touching the outer list's last join, one with
+% its own prints those; `itemjoin*` stands before the last item only, a plain space before the others (enumitem.sty:953, :1236-1253).
+% shape of: 2302.08993, 2410.00726 (`itemjoin={{; }}, itemjoin*={{; and }}`)
+% oracle:  pdflatex 0 errors: "1. a; 2. b • x • y; 3. c (a) p, (b) q and 4. d. 1. a 2. b and 3. c."
+% engines: rust MAIN1482: 0 errors, every join lost; Perl alike (KNOWN_PERL_ERRORS #1565)
+% expect:  the joins of the oracle
+% status:  RED (MAIN1482) -> GREEN (FATLIST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text>a; </text>`
+% row:     has `</inline-itemize>; </text>`
+% row:     has `<text>p, </text>`
+% row:     has `</inline-enumerate> and </text>`
+% row:     has `<text>b and </text>`
+\documentclass{article}
+\usepackage[inline]{enumitem}
+\begin{document}
+\begin{enumerate*}[itemjoin={{; }},itemjoin*={{ and }}]\item a\item b \begin{itemize*}\item x\item y\end{itemize*}\item c
+\begin{enumerate*}[itemjoin={{, }}]\item p\item q\end{enumerate*}\item d\end{enumerate*}.
+\begin{enumerate*}[itemjoin*={{ and }}]\item a\item b\item c\end{enumerate*}.
+\end{document}
