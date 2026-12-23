@@ -1,0 +1,28 @@
+% witness: 2306.01527 (1,001 errors and a Fatal)
+% oracle:  pdflatex 0 errors: the box stands in the formula, in a script, in a display, and holds paragraphs, a list or a table
+% engines: rust base (236dd09c2a3) 10 errors: the `\par` the binding put before the environment (Perl adjustbox.sty.ltxml:31 too) ended the formula
+% expect:  eight formulas, the text behind them is text
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     count 1 `<itemize `
+% row:     count 1 `<XMArray `
+% row:     has `>first<`
+% row:     has `>second<`
+% row:     has `behind one.`
+% row:     has `behind two.`
+% row:     has `behind three.`
+% row:     has `<p>after.</p>`
+\documentclass{article}
+\usepackage{amsmath,adjustbox}
+\newcommand{\blackp}{{\begin{adjustbox}{trim= 0 0 0 0}\rule{4pt}{4pt}\end{adjustbox}}}
+\begin{document}
+A $a\blackp b$, $\eta^{\blackp}_{x}$ and $\eta_{\blackp,1}$.
+\begin{equation}
+  a = \blackp + c
+\end{equation}
+$x\begin{adjustbox}{minipage=2cm}first\par second\end{adjustbox}y$ behind one.
+$x\begin{adjustbox}{minipage=3cm}\begin{itemize}\item li\end{itemize}\end{adjustbox}y$ behind two.
+$x\begin{adjustbox}{tabular=cc,frame}v&w\end{adjustbox}y$ behind three.
+
+after.
+\end{document}

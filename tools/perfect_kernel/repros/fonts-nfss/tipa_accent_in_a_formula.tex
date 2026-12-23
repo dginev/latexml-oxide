@@ -1,0 +1,30 @@
+% witness: 1108.1912 (`$\textroundcap{$x$}$`: 101 errors and a Fatal)
+% oracle:  pdflatex 0 errors: a cap over x, g, v, w, h, q and k, a ring under n and m
+% engines: rust base (236dd09c2a3) 2 errors: `\UseTextAccent` returned the bare argument, so a letter lost its accent and a `$` closed the formula; perl 1 error
+% mechanism: sect08.rs `\UseTextAccent` runs the accent in a formula too (latex.ltx:9958); t3enc.def:268-294 sets the letter in an `\hbox`
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% requires: tipa.sty
+% row:     errors 0
+% row:     has `text="x̑ + 1"`
+% row:     has `text="[g̑] + 1"`
+% row:     has `tex="{\hbox{\textroundcap{g}}}+1"`
+% row:     has `v̑`
+% row:     has `w̑`
+% row:     has `text="y _ [n̥]"`
+% row:     has `text="h̑ / 2"`
+% row:     has `m̥`
+% row:     has `q̑`
+% row:     has `k̑`
+% row:     count 1 `<equationgroup `
+% row:     has `<p>after.</p>`
+\documentclass{article}
+\usepackage{tipa,amsmath}
+\newcommand\capped[1]{\textroundcap{$#1$}}
+\begin{document}
+A $\textroundcap{$x$}+1$, $\textroundcap{g}+1$, $\textroundcap{\mbox{$v$}}$, $\textroundcap{\textit{$w$}}$.
+
+B $y_{\textsubring{n}}$, $\frac{\textroundcap{$h$}}{2}$, $\capped{k}$, $\text{\textsubring{$m$}}$.
+\begin{align} \textroundcap{$q$} &= 1 \end{align}
+
+after.
+\end{document}

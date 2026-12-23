@@ -3557,7 +3557,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FONTENCMAP, 62 -> 63: `declared_glyph` reads whether an encoding's command is a `\chardef` by meaning,
   // `lookup_meaning`, which the `meaning(` pattern counts; no token spelling is read)
   // (PROTECTDISPATCH, 63 -> 62: one reader of the text commands' dispatcher, `text_command_dispatched_name` in mod.rs)
-  ("latexml_engine/src/latex_constructs/sect08.rs", 62),
+  // (FTMFOLLOW, 62 -> 63: `hands_on_its_argument` tells the parameter slot in a stored macro body, `Catcode::ARG`, which
+  // no document token has)
+  ("latexml_engine/src/latex_constructs/sect08.rs", 63),
   ("latexml_engine/src/latex_constructs/sect09.rs", 1),
   ("latexml_engine/src/latex_constructs/sect10.rs", 3),
   // (JOVCITEBCA r2, 28 -> 29: `label_macros_from_refused_cite`'s head test, `has_meaning`; a definedness test reads the
@@ -3590,7 +3592,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (EOFPUTBACK fix 1, -1 each: `\string`'s and `\meaning`'s end-of-input `\relax` is `gullet::token_or_relax`'s)
   // (FATTEXTMATH, 8 -> 11: an accent's argument is searched for its letter: a command's kind, `with_meaning`, and the
   // group commands' table, `defined_as`, are meanings; an accent's inner command is known by the name `DefAccent!` gave it)
-  ("latexml_engine/src/tex_character.rs", 11),
+  // (FTMFOLLOW, 11 -> 12: `holds_a_construct` asks whether a digested construct has any source, `to_string().trim()`; no token)
+  ("latexml_engine/src/tex_character.rs", 12),
   // (MEANINGPROTECT, 18 -> 20: `\meaning`'s robust-wrapper text names `\N␣` and `\N code` from the definition's name,
   // as latex.ltx's `\MakeRobust` names `\N␣`, and reads both by meaning, `has_meaning`)
   // (MEANINGPROTECT r2, 20 -> 21: `robust_binding_inner` reads the binding by meaning, `lookup_meaning`, for etoolbox's

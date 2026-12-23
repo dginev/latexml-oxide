@@ -12,10 +12,8 @@ LoadDefinitions!({
   // 2507.09618, 6 errors each): that load read `|` as other here before the driver was given.
   InputDefinitions!("adjustbox", noltxml => true, extension => Some(Cow::Borrowed("sty")));
 
-  // Some strategic redefinitions
-  // collectbox's approach to starting a block for environments isn't quite working; Force a \par
-  Let!("\\lx@save@@adjustbox", "\\@adjustbox");
-  DefMacro!("\\@adjustbox", "\\ifcollectboxenv\\par\\fi\\lx@save@@adjustbox");
+  // No `\par` before the environment, which Perl forces (adjustbox.sty.ltxml:31, KNOWN_PERL_ERRORS #1583): the box
+  // stands in its line (adjustbox.sty:94-126, collectbox.sty:205-216 `\noindent`), in a formula too (2306.01527).
 
   // A Gin key that adjustbox leaves to graphicx (adjustbox.sty:144) reaches no box here (row ADJBOXSIZE; Perl the same):
   // the box it should size or turn states nothing (`\Gscale@@box`). The lengths of `max width=` & co. are read before

@@ -12,6 +12,8 @@
 //! not from Perl's own `setGraphParams` store (:318-342): this port keeps the
 //! real `\psset`, so `\pslinewidth`, `\pslinecolor`, `\pslinestyle`,
 //! `\psk@fillstylename`, `\psfillcolor`, `\psk@dash`, … are the state.
+use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
+
 use super::{
   color_sty::{color_key, lookup_color_obj},
   xcolor_sty::parse_xcolor,
@@ -1734,13 +1736,24 @@ LoadDefinitions!({
   DefEnvironment!("{psclip}{}",
     "<ltx:clip><ltx:clippath>#1</ltx:clippath>#body</ltx:clip>");
 
-  // Perl pstricks_support.sty.ltxml L995:
-  //   DefConstructor('\clipbox [PSDimension] {}',
-  //     "<ltx:g bclip='&ptValue(#1)'>#2</ltx:g>");
-  // `bclip` is not an `ltx:g` attribute in the schema (LaTeXML-picture.rnc
-  // PictureGroup.attributes), so the model drops it, in Perl too: the
-  // wrapper keeps the <ltx:g> nesting and passes the raw optional argument.
-  DefConstructor!("\\clipbox[]{}", "<ltx:g bclip='#1'>#2</ltx:g>");
+  // No `\clipbox[]{}` of ours (Perl L995 defines one, KNOWN_PERL_ERRORS #1582): the raw pstricks.tex has its own until
+  // TeX Live 2024 (:2605), and from 2025 the name is trimclip's or the document's (2512.19790), `\psclipbox`
+  // (pst-code-box.tex:168) being pstricks's. A document for the older one gets it at `\begin{document}`, if the name is
+  // still free, as a stub: the document's own `\newcommand` wins.
+  DefPrimitive!("\\lx@ps@older@clipbox", {
+    if !IsDefined!(&T_CS!("\\clipbox")) && IsDefined!(&T_CS!("\\psclipbox")) {
+      with_origin(DefinitionOrigin::Stub, || -> Result<()> {
+        DefMacro!("\\clipbox", "\\psclipbox");
+        Ok(())
+      })?;
+    }
+  });
+  // (a plain TeX or AMS-TeX document has no `\begin{document}`: at once)
+  if plain_tex_document() || lookup_bool("AmSTeX.pool_loaded") {
+    RawTeX!(r"\lx@ps@older@clipbox");
+  } else {
+    RawTeX!(r"\ifdefined\AtBeginDocument\AtBeginDocument{\lx@ps@older@clipbox}\fi");
+  }
 
   // Arrow tips
   def_macro_noop("\\psoverlay{}")?;

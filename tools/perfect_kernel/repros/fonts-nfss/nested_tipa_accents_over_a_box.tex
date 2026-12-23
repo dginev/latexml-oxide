@@ -1,0 +1,18 @@
+% witness: synthetic (review of FTMFOLLOW, finding 1: tipa's accents, in text and in a formula)
+% oracle:  pdflatex 0 errors: the inner mark nearest to the letter (under n first the bar, then the ring)
+% engines: rust MAIN1502 0 errors, prints the source or loses the marks; FTMFOLLOWr0 sets outer marks beside the letter (`˜<sup>é`)
+% mechanism: tex_character.rs `is_accent_command`: \UseTextAccent and t3enc's accents are expanded up to their \lx@applyaccent
+% requires: tipa.sty
+% status:  RED (c78fddfab1f) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<sup>é̃</sup> one.</text> n̠̥ two.`
+% row:     has `n̠̥</text> three.`
+% row:     has `<sup>ñ̥́</sup> four.</text> é̐ last word.`
+% row:     lacks `mbox{`
+\documentclass{article}
+\usepackage{tipa}
+\begin{document}
+\textipa{\~{\'{\super{e}}} one.} \textsubring{\textsubbar{\mbox{n}}} two. $\textsubring{\textsubbar{\mbox{n}}}$ three.
+\textipa{\'{\~{\textsubring{\super n}}} four.} \'{\textdotbreve{\mbox{e}}} last word.
+\end{document}

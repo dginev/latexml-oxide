@@ -1,0 +1,17 @@
+% witness: synthetic
+% oracle:  latex 0 errors on TeX Live 2022-2024 (pstricks.tex:2605 `\clipbox[<dimen>]{<text>}`): both texts in their line; 2025 renamed it `\psclipbox` (pst-code-box.tex:168)
+% engines: rust base (236dd09c2a3) 0 errors, but a picture that swallows the text behind the box (Perl the same)
+% expect:  pstricks's own box, on every release
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     has `clipped`
+% row:     has `more words`
+% row:     has `after.</p>`
+% row:     lacks `>2pt`
+% row:     lacks `<picture`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+Before \clipbox[2pt]{clipped} mid \clipbox{more words} after.
+\end{document}

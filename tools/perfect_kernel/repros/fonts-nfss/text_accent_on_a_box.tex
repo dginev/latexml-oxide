@@ -1,0 +1,18 @@
+% witness: synthetic (row ACCENTENSURE; sibling of 1108.1912)
+% oracle:  pdflatex 0 errors: the accent stands on the letter of each box and formula
+% engines: rust base (236dd09c2a3) 0 errors, prints the source: "$́x$", "\́mbox{e}"; perl 1 error for the formulas
+% mechanism: tex_character.rs: what is set holds a box or a formula, which has no string but its source, so the accent is put on the letter in it
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% row:     errors 0
+% row:     has `text="x́"`
+% row:     has `text="ý"`
+% row:     has `é`
+% row:     has `<sup>ó</sup>`
+% row:     has `ü`
+% row:     has `text="acute@(z _ 1)"`
+% row:     lacks `>$`
+% row:     lacks `mbox{`
+\documentclass{article}
+\begin{document}
+A \'{\ensuremath{x}}, \'{\(y\)}, \'{\mbox{e}}, \'{\textsuperscript{o}}, \"{\fbox{u}}, \'{\ensuremath{z_1}} B.
+\end{document}
