@@ -1,0 +1,11 @@
+% mechanism: amsmath's \eqref is \textup{\tagform@{…}} (amsmath.sty:1281), so \nfss@text = \text: the script's size, not a box at the text's
+% witness: 2605.13107, 2306.01831, 1408.2406, 2111.13223, 2405.19034 (63 of 3,000 papers with \eqref)
+% oracle:  pdflatex twice, mutool: (1) 7 in each
+% row: errors 0
+% row: count 6 `fontsize="70%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}x\label{e}\end{equation}
+$a\overset{\eqref{e}}{=}b$ $a\stackrel{\eqref{e}}{\le}b$
+\end{document}

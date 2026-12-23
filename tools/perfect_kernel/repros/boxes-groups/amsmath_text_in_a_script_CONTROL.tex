@@ -1,0 +1,10 @@
+% amsmath: \text follows the script (CMR7; its $\scriptstyle y$ is CMMI5), and so do \textrm and \textbf,
+% whose \nfss@text is \text (amstext.sty); \mbox does not.
+% row: errors 0
+% row: count 4 `fontsize="70%"`
+% row: count 1 `fontsize="49%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$x_{\text{max}}$ $x_{\text{$y$}}$ $x_{\textrm{max}}$ $x_{\textbf{max}}$ $x_{\text{$\scriptstyle y$}}$
+\end{document}

@@ -1,0 +1,9 @@
+% The bold vector of many classes (\mathchoice of \mbox): 7pt in a script (CMMIB7), 5pt in a script of a script.
+% row: errors 0
+% row: count 1 `fontsize="50%"`
+% row: count 4 `fontsize="70%"`
+\documentclass{article}
+\def\bvec#1{\mathchoice{\mbox{\boldmath$\displaystyle#1$}}{\mbox{\boldmath$\textstyle#1$}}{\mbox{\boldmath$\scriptstyle#1$}}{\mbox{\boldmath$\scriptscriptstyle#1$}}}
+\begin{document}
+$z_{\bvec x}$ and $\frac{\bvec y}{a}$ and $w^{z_{\bvec x}}$
+\end{document}

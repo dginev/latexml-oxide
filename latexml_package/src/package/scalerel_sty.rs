@@ -40,11 +40,18 @@ LoadDefinitions!({
   // the style scale factors, `\@obj` (re-enters MATH around the object when
   // called from math mode, so `\scaleobj{2}{\sum_{i=0}^{n}}` keeps its
   // scripts instead of "Script _ can only appear in math mode"), `\SavedStyle`,
-  // `\ThisStyle` and `\Isnextbyte`. `\ThisStyle` is simplified from the
-  // four-way `\mathchoice` (:172-186) to an `\ifmmode` test with the text
-  // style: the engine's `\mathchoice` digests all four branches and this
-  // binding does not honour the scale anyway. Witness scalerel.tex:422-508.
+  // `\ThisStyle` and `\Isnextbyte`. `\ThisStyle` names the style in force where the package runs its argument in the
+  // four branches of a `\mathchoice` (:172-186). (`1ex` in a script is the script font's here: no factor.) Witnesses scalerel.tex:422-508, 2602.22834.
   // Guard: `perfect_kernel_batch54::scalerel_low_level_api_and_math_objects`.
+  DefMacro!("\\lx@scalerel@style", sub[_args] {
+    let font = lookup_font();
+    Ok(Tokens!(T_LETTER!(match font.as_ref().and_then(|font| font.get_mathstyle()).map(|style| style.as_ref()) {
+      Some("display") => "D",
+      Some("script") => "S",
+      Some("scriptscript") => "s",
+      _ => "T",
+    })))
+  });
   RawTeX!(r"\global\newlength\thesrwidth
 \global\newlength\thesrheight
 \global\newlength\srblobheight
@@ -72,8 +79,9 @@ LoadDefinitions!({
 \def\@mstyles{\scriptscriptstyle}
 \def\SavedStyle{\csname @mstyle\m@switch\endcsname}
 \newcommand\ThisStyle[1]{%
-  \ifmmode\def\@mmode{T}\else\def\@mmode{F}\fi
-  \edef\m@switch{T}\LMex=1ex\relax\LMpt=1pt\relax#1}
+  \ifmmode\def\@mmode{T}\edef\m@switch{\lx@scalerel@style}\else\def\@mmode{F}\edef\m@switch{T}\fi
+  \LMex=1ex\relax
+  \LMpt=\if S\m@switch\scriptstyleScaleFactor\else\if s\m@switch\scriptscriptstyleScaleFactor\else1\fi\fi pt\relax#1}
 \let\sv@ThisStyle\ThisStyle
 \newcommand\discernmathstyle{\let\ThisStyle\sv@ThisStyle}
 \newcommand\ignoremathstyle[1][T]{%

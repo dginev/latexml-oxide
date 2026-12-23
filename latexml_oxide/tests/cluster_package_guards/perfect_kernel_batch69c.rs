@@ -108,7 +108,7 @@ fn dollar_in_proof_and_accents_hbox_math_is_text() {
     &xml,
     "XMText",
     &["role=\"UNDERACCENT\""],
-    r#"<XMText role="UNDERACCENT"><text fontsize="70%">.</text></XMText>"#,
+    r#"<XMText role="UNDERACCENT">.</XMText>"#,
   );
 }
 

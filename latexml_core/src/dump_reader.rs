@@ -722,7 +722,8 @@ fn load_meaning(key: &str, data: &str) -> Result<bool, String> {
       let merge_closure: BeforeDigestClosure = std::rc::Rc::new(move || {
         state::assign_value("current_FontDef", Stored::Token(cs_for_fontdef), None);
         if let Some(Stored::Font(f)) = state::lookup_value(&font_id_str) {
-          crate::binding::content::merge_font((*f).clone());
+          crate::binding::content::merge_font_ref(&f);
+          crate::stomach::merge_text_font_of_formula(&f);
         }
         Ok(Vec::new())
       });

@@ -1,0 +1,11 @@
+% mechanism: what must stay: boxes at the formula's own size, and commands that name or follow the style
+% witness: synthetic
+% oracle:  pdflatex, mutool: a 10, b 10, c 9, d 7, e 7, f 7, g 7, h 7, y 7, i 5
+% row: errors 0
+% row: count 6 `fontsize="70%"`
+% row: count 1 `fontsize="50%"`
+\documentclass{article}
+\usepackage{amsmath,mathtools,siunitx}
+\begin{document}
+$\mbox{a}\text{b}$ {\small $\mbox{c}$} $x_{\text{\textbf{d}}}$ $x_{\mathrlap{e}}$ $x_{\smash{f}}$ $x_{\operatorname{g}}$ $x_{\unit{h}}$ $x_{y_{\text{i}}}$
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: with the text size the measured width of a script is TeX's: tables, \resizebox and pictures around it get nearer, not worse
+% witness: 1906.08746 (\resizebox factor 0.571 to 0.560)
+% oracle:  pdflatex: 24.8, 31.6, 36.8, 21.0 pt (rounded)
+% row: errors 0
+% row: has `A24.8`
+% row: has `B31.6`
+% row: has `C36.8`
+% row: has `D21.0`
+\documentclass{article}
+\def\W#1{\setbox0\hbox{$#1$}\dimen0=\wd0 \advance\dimen0 .05pt \the\dimen0 \par}
+\begin{document}
+A\W{x_{\mbox{max}}}
+B\W{x_{\fbox{max}}}
+C\W{x_{\begin{tabular}{c}max\end{tabular}}}
+D\W{x_{\hbox{\scriptsize max}}}
+\end{document}

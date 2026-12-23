@@ -1731,7 +1731,7 @@ impl Font {
 
   /// This font with the NFSS font a `\font` identifier replaced (`nfss_font`) back in force: its
   /// family, series, shape, size and encoding, no `name`.
-  fn nfss_restored(&self) -> Font {
+  pub(crate) fn nfss_restored(&self) -> Font {
     let mut base = self.clone();
     base.name = None;
     base.nfss_font = None;

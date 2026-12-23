@@ -26,6 +26,8 @@
 //! Witnesses 2411.17873 and 2412.00464 (amsmath's own `\ext@arrow 0359\rightarrowfill@…`), 1308.1071 (extpfeil's
 //! `\xmapsto`), 2606.01903 (extpfeil's `\xtwoheadleftarrow`: same-host Perl 0.8.8, ar5iv profile, 258 errors with
 //! `MAX_ERRORS` lifted, `Fatal:too_many_errors` at 102 under the cap of 100; here 0). (OD #81)
+use latexml_engine::text_box_args::{follow_nfss_text_size, text_box_properties};
+
 use crate::prelude::*;
 //**********************************************************************
 // See amsldoc
@@ -2277,11 +2279,13 @@ LoadDefinitions!({
     "(?#reftext(<ltx:ref class='#refclass' labelref='#label' ?#refhref(href='#refhref')() _force_font='true'>#reftext</ltx:ref>)\
      (<ltx:ref labelref='#label' _force_font='true'/>))",
     mode => "restricted_horizontal", enter_horizontal => true,
+    before_digest => { follow_nfss_text_size(); },  // amsmath.sty:1281 `\textup{\tagform@{…}}`
     properties => sub[args] {
       unpack_opt_ref!(args => label_opt);
       let label = clean_label(&label_opt.as_ref().unwrap().to_string(), None).into_owned();
       let mut props = stored_map!("label" => Stored::String(pin(&label)));
       latexml_engine::latex_constructs::external_ref_properties(&label, false, &mut props)?;
+      props.0.extend(text_box_properties()?.0);
       Ok(props)
   });
   DefMacro!("\\thetag{}", "{\\rm #1}");

@@ -2,13 +2,13 @@
 %   the other side of box_in_text_of_a_script_keeps_its_size
 % oracle:  pdflatex, `mutool draw -F stext`: R 10, ab 8, R 10
 % engines: rust (690adf5f381) the same
-% expect:  100%, 80%, 100%
+% expect:  no size of a script on them, 80% on the scaled one
 % status:  GREEN (SCALEBOXMATH round 1; `% size:` by browser_check/drawn_sizes.mjs)
 % size:    1: x=10 R=10
 % size:    2: x=10 ab=8
 % size:    3: R=10 c=7
 % row:     errors 0
-% row:     count 2 `cssstyle="font-size:100%"`
+% row:     count 2 `<p>R</p>`
 % row:     count 1 `cssstyle="font-size:80%"`
 \documentclass{article}
 \usepackage{graphicx}

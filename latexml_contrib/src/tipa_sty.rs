@@ -23,6 +23,8 @@ LoadDefinitions!({
   DefConstructor!("\\lx@tipa@text{}",
   "<ltx:text xml:lang='und-fonipa' class='ltx_tipa' _noautoclose='1'>#1</ltx:text>",
   mode => "text", bounded => true,
+  properties => { latexml_engine::text_box_args::text_box_properties() },
+  before_digest => { follow_script_size(); },  // (tipa.sty:75 opens no box)
   reversion => sub[_whatsit, args] {
     let text = match &args[0] { Some(arg) => arg.to_string(), None => String::new() };
     Ok(Tokens!(T_OTHER!(text)))

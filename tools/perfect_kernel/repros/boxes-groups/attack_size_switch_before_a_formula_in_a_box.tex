@@ -1,0 +1,10 @@
+% mechanism: as size_switch_before_a_box_in_a_script, a formula in the box, and an array in it: the size of the switch, once
+% witness: 1203.5750, hep-th0209230
+% oracle:  pdflatex, mutool: y 7, i 7, j 7, z 7 with its subscript 5 (ours 4.9, as every script of 7pt text)
+% row: errors 0
+% row: count 4 `fontsize="70%"`
+% row: count 1 `fontsize="49%"`
+\documentclass{article}
+\begin{document}
+$x_{\scriptsize\mbox{$y$}}$ $\sum_{\scriptsize\hbox{$\begin{array}{c}i\\j\end{array}$}}$ $x_{\scriptsize\mbox{$z_z$}}$
+\end{document}

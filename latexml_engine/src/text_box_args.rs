@@ -88,3 +88,107 @@ pub fn font_command_as_box(command: &Token) -> Result<Option<Tokens>> {
   boxed.push(T_END!());
   Ok(Some(Tokens::new(boxed)))
 }
+
+/// In a box a text font command (`\textrm`, `\emph`, `\eqref`'s `\textup`) opens in a formula: `\nfss@text`
+/// (latex.ltx:14203), which with amstext is `\text` (amstext.sty:30) and follows the script, else an `\mbox`.
+pub fn follow_nfss_text_size() {
+  if x_equals(&T_CS!("\\nfss@text"), &T_CS!("\\text")) {
+    follow_script_size();
+  }
+}
+
+/// On the whatsit of a box sized by the style around it: that style.
+const SIZED_BY: &str = "sized_by_mathstyle";
+
+/// The properties of a `\text`'s whatsit: the style it is sized by ([`follow_script_size`]), for [`restyle_text_box`].
+pub fn text_box_properties() -> Result<SymHashMap<Stored>> {
+  let mut properties = SymHashMap::default();
+  if let Some(style) = followed_style() {
+    properties.insert(SIZED_BY, Stored::String(pin(style)));
+  }
+  Ok(properties)
+}
+
+/// Where the numerator of an `\over` becomes one, after its boxes are made: a text box in it keeps its size, as TeX's
+/// `\hbox` in any style, and a `\text` takes the size of the style `restyled` makes of its own (amstext.sty:28-39, a
+/// `\mathchoice`). False for what is no text box.
+pub fn restyle_text_box(boxed: &Digested, restyled: impl Fn(&str) -> &'static str) -> bool {
+  let is_text = match boxed.data() {
+    DigestedData::Whatsit(whatsit) => matches!(
+      whatsit.borrow().properties.get("isMath"),
+      Some(Stored::Bool(false))
+    ),
+    DigestedData::List(_) => {
+      let mode = boxed.get_property_string("mode");
+      mode.ends_with("horizontal") || mode.ends_with("vertical")
+    },
+    _ => false,
+  };
+  if is_text && let Some(style) = boxed.get_property(SIZED_BY) {
+    let style = style.to_string();
+    let style_now = restyled(&style);
+    let size_in = |style: &str| {
+      Font::math_default()
+        .merge(fontmap!(mathstyle => style.to_string()))
+        .size
+    };
+    if let (Some(size), Some(before), Some(after)) = (
+      boxed.get_font().ok().flatten().and_then(|font| font.size),
+      size_in(&style),
+      size_in(style_now),
+    ) && before != after
+    {
+      scale_text(boxed, size, after / before);
+      if let DigestedData::Whatsit(whatsit) = boxed.data() {
+        // (`{{\text{a}\over b}\over k}`: twice a part)
+        let mut whatsit = whatsit.borrow_mut();
+        whatsit
+          .properties
+          .insert(SIZED_BY, Stored::String(pin(style_now)));
+      }
+    }
+  }
+  is_text
+}
+
+/// Scales what stands in a text of `size`, its formulas' scripts too; what has a size of its own keeps it.
+fn scale_text(boxed: &Digested, size: f64, factor: f64) {
+  let scaled = |font: &Font| {
+    let text_size = font.text_style_size()?;
+    ((text_size - size).abs() < 1e-6 * size).then(|| {
+      let size = font.size.map(|size| (size * factor * 1e6).round() / 1e6);
+      Rc::new(Font { size, ..font.clone() })
+    })
+  };
+  let parts: Vec<Digested> = match boxed.data() {
+    DigestedData::TBox(tbox) => {
+      let mut tbox = tbox.borrow_mut();
+      if let Some(font) = scaled(&tbox.font) {
+        tbox.font = font;
+      }
+      return;
+    },
+    DigestedData::List(list) => list.borrow().boxes.clone(),
+    DigestedData::Whatsit(whatsit) => {
+      let mut whatsit = whatsit.borrow_mut();
+      if let Some(Stored::Font(font)) = whatsit.properties.get("font")
+        && let Some(font) = scaled(font)
+      {
+        whatsit.properties.insert("font", Stored::Font(font));
+      }
+      let args = whatsit.get_args().iter().flatten().cloned();
+      let properties = whatsit
+        .properties
+        .iter()
+        .filter_map(|(_, value)| match value {
+          Stored::Digested(part) => Some(part.clone()),
+          _ => None,
+        });
+      args.chain(properties).collect()
+    },
+    _ => return,
+  };
+  for part in parts {
+    scale_text(&part, size, factor);
+  }
+}

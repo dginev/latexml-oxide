@@ -1,0 +1,7 @@
+% pdflatex sets each word in CMR10: a box in a script does not shrink.
+% row: errors 0
+% row: lacks `fontsize="70%"`
+\documentclass{article}
+\begin{document}
+$x_{\mbox{max}}$ $x^{\hbox{max}}$ $x_{\textrm{max}}$ $x_{\fbox{max}}$ $x_{\parbox{3em}{max}}$
+\end{document}

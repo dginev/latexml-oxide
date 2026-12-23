@@ -1,0 +1,10 @@
+% mechanism: physics.sty's \qqtext is \text{#2} between quads; the binding writes \mbox (physics_sty.rs `\qqtext`)
+% witness: synthetic (no script use in 2,000 papers)
+% oracle:  pdflatex, mutool: max 7
+% row: errors 0
+% row: count 1 `fontsize="70%"`
+\documentclass{article}
+\usepackage{physics}
+\begin{document}
+$x_{\qq*{max}}$
+\end{document}

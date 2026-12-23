@@ -70,8 +70,8 @@ fn cmpj_address_marks_print_the_second_run() {
         one("A. One", 1, "70%", "la"),
         one("B. Two", 3, "70%", "lb"),
         "<personname>C. Three<sup xml:id=\"id5\"><text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id5.1\"><ref \
-         labelref=\"LABEL:la\"/></text>,<text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id5.2\"><ref \
-         labelref=\"LABEL:lb\"/></text></sup></personname>"
+         labelref=\"LABEL:la\"/></text><text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id5.2\">,<text \
+         xml:id=\"id5.2.1\"><ref labelref=\"LABEL:lb\"/></text></text></sup></personname>"
           .to_string(),
       ],
       &[&["A. One", ONE], &["B. Two", TWO], &["C. Three ,", ONE, TWO]],
@@ -118,8 +118,8 @@ fn cmpj_address_marks_print_the_second_run() {
       repro!("cmpj_refaddr_one_name_both_addresses"),
       vec![
         "<personname>A. One<sup xml:id=\"id1\"><text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id1.1\"><ref \
-         labelref=\"LABEL:la\"/></text>,<text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id1.2\"><ref \
-         labelref=\"LABEL:lb\"/></text></sup></personname>"
+         labelref=\"LABEL:la\"/></text><text font=\"sansserif\" fontsize=\"70%\" xml:id=\"id1.2\">,<text \
+         xml:id=\"id1.2.1\"><ref labelref=\"LABEL:lb\"/></text></text></sup></personname>"
           .to_string(),
       ],
       &[&["A. One ,", ONE, TWO]],

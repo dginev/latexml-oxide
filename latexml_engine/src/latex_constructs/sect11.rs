@@ -6,6 +6,7 @@
 use latexml_core::binding::counter::dialect::{label_can_act, make_tags_for};
 
 use super::{bibcite_store, *};
+use crate::text_box_args::text_box_properties;
 
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
@@ -1099,7 +1100,9 @@ pub(crate) fn load() -> Result<()> {
   // the bindings' `\cite`, calling `\@@cite`, then called itself without end (2305.06365, revtex4-2 + natbib,
   // `PushbackLimit`; Perl alike, KPE #476; OXIDIZED_DESIGN_DIVERGENCES #443).
   DefConstructor!("\\lx@@cite[]{}", "<ltx:cite ?#1(class='ltx_citemacro_#1')>#2</ltx:cite>",
-    alias => "\\cite", mode => "text", enter_horizontal => true);
+    alias => "\\cite", mode => "text", enter_horizontal => true,
+    properties => { text_box_properties() },
+    before_digest => { follow_script_size(); });  // (latex.ltx's `\@cite` opens no box)
   Let!("\\@@cite", "\\lx@@cite");
 
   // \@@bibref{what to show}{bibkeys}{phrase1}{phrase2}

@@ -1091,13 +1091,13 @@ LoadDefinitions!({
   // Intentional — WISDOM #44, see physics umbrella L178.
   // Quick quad text
   // Perl: OptionalMatch:* — * means no leading \quad
-  // \mbox is used instead of \text for proper text mode handling
+  // physics.sty:377-402 sets the text in `\text`, which follows a script, no `\mbox`.
   DefPrimitive!("\\qqtext", {
     let star = phys_read_star()?;
     let arg = read_arg(ExpansionLevel::Off)?;
     let mut tks = Vec::new();
     if !star { tks.push(T_CS!("\\quad")); }
-    tks.push(T_CS!("\\mbox"));
+    tks.push(T_CS!("\\text"));
     tks.push(T_BEGIN!());
     tks.extend(arg.unlist());
     tks.push(T_END!());
@@ -1110,7 +1110,7 @@ LoadDefinitions!({
     let star = phys_read_star()?;
     let mut tks = Vec::new();
     if !star { tks.push(T_CS!("\\quad")); }
-    tks.push(T_CS!("\\mbox"));
+    tks.push(T_CS!("\\text"));
     tks.push(T_BEGIN!());
     tks.extend(Tokenize!("c.c.").unlist());
     tks.push(T_END!());
@@ -1119,11 +1119,11 @@ LoadDefinitions!({
   });
   Let!("\\qq", "\\qqtext");
   Let!("\\qc", "\\qcomma");
-  // physics.sty:383-401: each `\q<word>` is ltcmd `s`, `\mbox{<\quad unless starred><word>\quad}`;
+  // physics.sty:383-401: each `\q<word>` is ltcmd `s`, `\text{<\quad unless starred><word>\quad}`;
   // the star is looked for past spaces (`phys_read_star`), as for `\qqtext`/`\qcc` above. Perl's
   // `OptionalMatch:*` (physics.sty.ltxml, foreach word) reads only the next token.
   DefMacro!("\\lx@physics@qword{}", sub[(word)] {
-    let mut tks = vec![T_CS!("\\mbox"), T_BEGIN!()];
+    let mut tks = vec![T_CS!("\\text"), T_BEGIN!()];
     if !phys_read_star()? {
       tks.push(T_CS!("\\quad"));
     }

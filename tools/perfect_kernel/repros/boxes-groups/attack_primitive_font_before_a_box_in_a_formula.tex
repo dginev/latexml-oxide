@@ -1,0 +1,11 @@
+% mechanism: `\font` and `\fontsize…\selectfont` in a formula change the current text font too (tex.web 1217), which the \hbox takes (1076)
+% witness: synthetic (plain TeX's `{\sevenrm\hbox{…}}`)
+% oracle:  pdflatex, mutool: max 7 (CMR7), max 8 (CMR8)
+% row: errors 0
+% row: count 1 `fontsize="70%"`
+% row: count 1 `fontsize="80%"`
+\documentclass{article}
+\font\sevq=cmr7
+\begin{document}
+$x_{\sevq\hbox{max}}$ $x_{\fontsize{8}{8}\selectfont\mbox{max}}$
+\end{document}

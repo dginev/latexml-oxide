@@ -1,0 +1,15 @@
+% mechanism: amstext's \text follows the script only in math (`\ifmmode`, amstext.sty:28); in a box of the formula it is an \mbox in the
+%   size in force there. No script is needed: the saved "font around" of an outer formula must not reach it
+% witness: synthetic; 1110.4868 has the nested form in a script
+% oracle:  pdflatex, mutool: b 9, 5, 9, 8, 14.4
+% row: errors 0
+% row: count 2 `fontsize="90%"`
+% row: count 1 `fontsize="50%"`
+% row: count 1 `fontsize="80%"`
+% row: count 1 `fontsize="144%"`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\[ \mbox{\small\text{b}} \]
+$\mbox{\tiny\text{b}}$ $\begin{minipage}{5em}\small\text{b}\end{minipage}$ $\vcenter{\hbox{\footnotesize\text{b}}}$ $\mbox{\Large\text{b}}$
+\end{document}

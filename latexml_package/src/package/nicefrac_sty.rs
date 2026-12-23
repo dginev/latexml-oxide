@@ -22,6 +22,14 @@ LoadDefinitions!({
     Ok(())
   });
 
+  // nicefrac.sty:87-105: a part of the text form is set in `\fontsize\sf@size\z@\selectfont`, so a box in it is as large
+  // as the part (`\nicefrac[\texttt]{a}{b}`, `\nicefrac{$r_4$}{$r_1$}`).
+  DefPrimitive!("\\lx@nicefrac@textsize", {
+    if let Some(size) = lookup_font().and_then(|font| font.size) {
+      merge_text_font_of_formula(&fontmap!(size => size));
+    }
+  });
+
   // Inline nicefrac: up-shifted numerator with /
   DefConstructor!("\\ltx@nicefrac@inline InFractionStyle InFractionStyle",
     "<ltx:XMApp>\
@@ -73,16 +81,16 @@ LoadDefinitions!({
   // (1810.02697); a part without one keeps the reading as math in the text font.
   DefMacro!("\\lx@nicefrac@part{}", sub[(part)] {
     let form = if holds_formula(&part) { T_CS!("\\mbox") } else { T_CS!("\\nf@mathcopytextfont") };
-    Tokens!(form, T_BEGIN!(), part, T_END!())
+    Tokens!(T_CS!("\\lx@nicefrac@textsize"), form, T_BEGIN!(), part, T_END!())
   });
 
   // Note: use math mode, but inherit text font when in text mode. Robust, as nicefrac.sty:32 declares it: an
   // `\xymatrix` cell starts at its `\protect` (2111.02490).
   DefMacro!("\\@UnitsNiceFrac Optional {}{}",
-    "\\ifmmode\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@inline{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}$\\fi\\fi",
+    "\\ifmmode\\ltx@nicefrac@inline{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@inline{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@inline{\\lx@nicefrac@textsize#1{#2}}{\\lx@nicefrac@textsize#1{#3}}$\\fi\\fi",
     robust => true);
   DefMacro!("\\@UnitsNiceFrac@bevelled Optional {}{}",
-    "\\ifmmode\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@bevelled{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}$\\fi\\fi",
+    "\\ifmmode\\ltx@nicefrac@bevelled{#1{#2}}{#1{#3}}\\else\\if.#1.$\\ltx@nicefrac@bevelled{\\lx@nicefrac@part{#2}}{\\lx@nicefrac@part{#3}}$\\else$\\ltx@nicefrac@bevelled{\\lx@nicefrac@textsize#1{#2}}{\\lx@nicefrac@textsize#1{#3}}$\\fi\\fi",
     robust => true);
 
   Let!("\\@UnitsUglyFrac", "\\@UnitsNiceFrac");

@@ -1,0 +1,12 @@
+% mechanism: a box that starts at the text size needs no enlarging: `math_boxes.rs` `resize` takes the 7pt of \scriptstyle for the box's start
+%   and makes it 10 (with the plan, unless that code goes too)
+% witness: synthetic (\mathpalette with \reflectbox: many class macros)
+% oracle:  pdflatex, mutool: y 5.6; y 10 with its subscript 7
+% row: errors 0
+% row: has `cssstyle="font-size:80%" font="italic" fontsize="70%"`
+% row: count 2 `fontsize="70%"`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$x_{\scalebox{0.8}{$\scriptstyle y$}}$ $x_{\reflectbox{$y_y$}}$
+\end{document}

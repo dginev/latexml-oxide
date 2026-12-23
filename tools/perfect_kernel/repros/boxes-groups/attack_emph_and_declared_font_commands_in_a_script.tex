@@ -1,0 +1,11 @@
+% mechanism: \emph and every \DeclareTextFontCommand set their argument in \nfss@text (latex.ltx:14203), \text with amstext (amstext.sty:30)
+% witness: 2209.07228, 2606.15393, 2104.11375, 2201.08616, 2309.17251
+% oracle:  pdflatex, mutool: max 7, max 7
+% row: errors 0
+% row: count 2 `fontsize="70%"`
+\documentclass{article}
+\usepackage{amsmath}
+\DeclareTextFontCommand{\textlab}{\sffamily}
+\begin{document}
+$x_{\emph{max}}$ $x_{\textlab{max}}$
+\end{document}

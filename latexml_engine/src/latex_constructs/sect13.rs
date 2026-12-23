@@ -10,6 +10,7 @@ use crate::{
   base_parameter_types::default_units,
   base_utilities::{shown_arguments, unitlength_sp},
   tex_box::tex_height_and_depth,
+  text_box_args::{follow_nfss_text_size, text_box_properties},
 };
 
 /// `\unitlength` in pt, to the sp: Perl's `picScale` multiplies the register
@@ -1316,44 +1317,54 @@ pub(crate) fn load() -> Result<()> {
   );
 
   // If these series or shapes appear in math, they revert it to roman, medium, upright (?)
-  DefConstructor!("\\textmd@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+  DefConstructor!("\\textmd@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { series => "medium" }, alias => "\\textmd",
-    before_digest => { DefMacro!("\\f@series", "m"); });
-  DefConstructor!("\\textbf@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@series", "m"); });
+  DefConstructor!("\\textbf@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { series => "bold" }, alias => "\\textbf",
-    before_digest => { DefMacro!("\\f@series", "b"); });
-  DefConstructor!("\\textrm@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@series", "b"); });
+  DefConstructor!("\\textrm@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>",
     mode => "text", bounded => true, font => { family => "serif" }, alias => "\\textrm",
-    before_digest => { DefMacro!("\\f@family", "cm"); });
-  DefConstructor!("\\textsf@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@family", "cm"); });
+  DefConstructor!("\\textsf@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { family => "sansserif" }, alias => "\\textsf",
-    before_digest => { DefMacro!("\\f@family", "cmss"); });
-  DefConstructor!("\\texttt@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@family", "cmss"); });
+  DefConstructor!("\\texttt@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { family => "typewriter" }, alias => "\\texttt",
-    before_digest => { DefMacro!("\\f@family", "cmtt"); });
-  DefConstructor!("\\textup@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@family", "cmtt"); });
+  DefConstructor!("\\textup@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "upright" }, alias => "\\textup",
-    before_digest => { DefMacro!("\\f@shape", ""); });
-  DefConstructor!("\\textit@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@shape", ""); });
+  DefConstructor!("\\textit@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "italic" }, alias => "\\textit",
     // Perl: `DefMacro('\f@shape', 'it')` (latex_constructs.pool.ltxml L5255) —
     // `it`, not `i`. Both keys map to `italic` in FONT_SHAPE, so this is only
     // visible to code that reads `\f@shape` textually; the sibling
     // `\textsl@math`/`\textsc@math` already use Perl's `sl`/`sc`.
-    before_digest => { DefMacro!("\\f@shape", "it"); });
-  DefConstructor!("\\textsl@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@shape", "it"); });
+  DefConstructor!("\\textsl@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "slanted" }, alias => "\\textsl",
-    before_digest => { DefMacro!("\\f@shape", "sl"); });
-  DefConstructor!("\\textsc@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode => "text",
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@shape", "sl"); });
+  DefConstructor!("\\textsc@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode => "text",
     bounded      => true, font => { shape => "smallcaps" }, alias => "\\textsc",
-    before_digest => { DefMacro!("\\f@shape", "sc"); });
+    properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size(); DefMacro!("\\f@shape", "sc"); });
   // `\f@family` is `\normalfont`'s `\rmdefault` (latex.ltx `\textnormal`);
   // Perl's `cmtt` (latex_constructs.pool.ltxml:5267) contradicts its own
   // serif font and, now that a size switch re-selects `\f@family`
   // (dialect.rs), would turn `\textnormal{\small x}` typewriter.
-  DefConstructor!("\\textnormal@math{}", "<ltx:text _noautoclose='1' _nfss_text='1'>#1</ltx:text>", mode =>
+  DefConstructor!("\\textnormal@math{}", "<ltx:text _noautoclose='1'>#1</ltx:text>", mode =>
   "text",   bounded => true, font => { family => "serif", series => "medium", shape => "upright"
-  }, alias => "\\textnormal",   before_digest => {
+  }, alias => "\\textnormal",   properties => { text_box_properties() },
+    before_digest => { follow_nfss_text_size();
     DefMacro!("\\f@family", "cmr");
     DefMacro!("\\f@series", "m");
     DefMacro!("\\f@shape",  "n"); });
@@ -1436,7 +1447,8 @@ pub(crate) fn load() -> Result<()> {
     DefConstructor!(cs, params,
       "?#isMath(<ltx:text _noautoclose='1'>#1</ltx:text>)(#1)",
       mode => "text", bounded => true,
-      before_digest => { Digest!(font_toks.clone())?; });
+      properties => { text_box_properties() },
+      before_digest => { follow_nfss_text_size(); Digest!(font_toks.clone())?; });
   });
 
   // Perl L5373: \newfont{cmd}{fontname} — legacy LaTeX font command

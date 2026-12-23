@@ -1,0 +1,10 @@
+% mechanism: the other side of emph_and_declared_font_commands_in_a_script: \nfss@text is an \mbox (latex.ltx:14112), the text size
+% witness: synthetic
+% oracle:  pdflatex, mutool: max 10, max 10
+% row: errors 0
+% row: lacks `fontsize="70%"`
+\documentclass{article}
+\DeclareTextFontCommand{\textlab}{\sffamily}
+\begin{document}
+$x_{\emph{max}}$ $x_{\textlab{max}}$
+\end{document}
