@@ -66,7 +66,9 @@ section is a ≤~100-line curated summary; the detailed entries are the version'
 entry files each PR adds to `docs/release/unreleased/`, folded into `docs/release/CHANGES_vX.Y.Z.md` as `### X.Y.Z-rcN` by this
 PR, per `docs/release/RELEASING.md` step 2; the same fold appends the OD and KNOWN_PERL_ERRORS entry files of
 `docs/parity/unreleased/` to their registries),
-land the subcrate bumps. PR → green CI (validates the pin resolves) → merge → tag `X.Y.Z-rcN`
+land the subcrate bumps. PR → green CI (validates the pin resolves) → merge → **rehearse** from a branch at that commit, never
+from `main` or a tag (a second run there cancels the first): `gh workflow run release.yml --ref <branch> -f tag=X.Y.Z-rcN`
+runs everything but the publication; read its summary → tag `X.Y.Z-rcN`
 → `release.yml` builds a **draft** across all 5 platforms. This is the real risk gate:
 **macOS x86_64 (Intel) fat-LTO is the OOM long pole** — confirm it's green before promoting.
 Verify the draft has all 17 assets, `BUILD-INPUTS` and `Cargo.lock` among them:
