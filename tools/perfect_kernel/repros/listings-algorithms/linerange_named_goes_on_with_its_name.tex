@@ -1,0 +1,51 @@
+% `name=q` goes on with the number of the last `q` before a named range too, each range from that number; `\lstinputlisting` neither reads nor keeps the
+% number of a name (listings.sty:2116-2124: no `\lst@SetFirstNumber`).
+% oracle:  pdflatex 0 errors: "1 a" "2 b"; "3 //p" "4 c" "5 //q" "3 //r" "4 d" "5 //s"; "1 f" "2 //p"; "6 e"; "8 g"
+% expect:  those numbers
+% status:  RED (LISTSHOWr0: 2 to 7, 8, 9, 10) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 12 `<listingline `
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 2</tag> </tags><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 3</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">c</text></listingline>`
+% row:     has `line 5</tag> </tags>//<text class="ltx_lst_identifier">q</text></listingline>`
+% row:     has `line 3</tag> </tags>//<text class="ltx_lst_identifier">r</text></listingline>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">d</text></listingline>`
+% row:     has `line 5</tag> </tags>//<text class="ltx_lst_identifier">s</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">f</text></listingline>`
+% row:     has `line 2</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 6</tag> </tags><text class="ltx_lst_identifier">e</text></listingline>`
+% row:     has `line 8</tag> </tags><text class="ltx_lst_identifier">g</text></listingline>`
+\begin{filecontents*}[overwrite]{namelisting.txt}
+f
+//p
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangeprefix=//,numbers=left}
+\begin{document}
+\begin{lstlisting}[name=q]
+a
+b
+\end{lstlisting}
+\begin{lstlisting}[name=q,linerange={p-q,r-s}]
+x
+//p
+c
+//q
+//r
+d
+//s
+\end{lstlisting}
+\lstinputlisting[name=q]{namelisting.txt}
+\begin{lstlisting}[name=q]
+e
+\end{lstlisting}
+\begin{lstlisting}[name=q,linerange=p-q,includerangemarker=false]
+//p
+g
+//q
+\end{lstlisting}
+\end{document}

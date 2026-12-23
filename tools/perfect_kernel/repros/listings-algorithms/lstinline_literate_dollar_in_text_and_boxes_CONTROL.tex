@@ -1,0 +1,15 @@
+% The same literate in text, in an `\hbox` and in amsmath's `\text` inside a formula.
+% witness: 1902.06950
+% oracle:  pdflatex 0 errors; "f -> g", "h -> k", "m -> n"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; three arrows, six spaces
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<Math mode="inline" tex="\rightarrow" text="rightarrow"`
+% row:     count 6 `<text class="ltx_lst_space"> </text>`
+\documentclass{article}\usepackage{amsmath,listings}
+\lstset{literate={->}{{$\rightarrow$}}2}
+\begin{document}
+A \lstinline{f -> g} B $\hbox{\lstinline{h -> k}}$ C $\text{\lstinline{m -> n}}$ D.
+\end{document}

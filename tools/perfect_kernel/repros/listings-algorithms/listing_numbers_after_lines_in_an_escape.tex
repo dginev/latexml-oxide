@@ -1,0 +1,41 @@
+% The ends of line TeX reads inside an escape, a long one's or those a `%` hides, end no line of the listing: the numbers after it do not count
+% them, `linerange` does.
+% shape of: 1712.05406 (`escapeinside={//}{\^^M}` with `% …` in the escapes; its thesis numbers 1,162 lines)
+% oracle:  pdflatex 0 errors: "1 a xy z" "2 c"; "3 d xy z"; "4 g"; "5 h // x i" "6 j"; "7 k"
+% expect:  those lines
+% status:  RED (MAIN1500, LISTSHOWr0: 1 2, 4 5, 6, 7 8, 10) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline `
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">a</text>`
+% row:     has `line 2</tag> </tags><text class="ltx_lst_identifier">c</text>`
+% row:     has `line 3</tag> </tags><text class="ltx_lst_identifier">d</text>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">g</text>`
+% row:     has `line 5</tag> </tags><text class="ltx_lst_identifier">h</text>`
+% row:     has `line 6</tag> </tags><text class="ltx_lst_identifier">j</text>`
+% row:     has `line 7</tag> </tags><text class="ltx_lst_identifier">k</text>`
+\documentclass{article}\usepackage{listings}\lstset{numbers=left,firstnumber=last,escapeinside={(*}{*)}}
+\begin{document}
+\begin{lstlisting}[firstnumber=1]
+a (*x
+y*) z
+c
+\end{lstlisting}
+\begin{lstlisting}[linerange={1-2}]
+d (*x
+y*) z
+e
+f
+\end{lstlisting}
+\begin{lstlisting}
+g
+\end{lstlisting}
+\begin{lstlisting}[language=C,texcl]
+h // x %
+i
+j
+\end{lstlisting}
+\begin{lstlisting}
+k
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,54 @@
+% What a label in an escape names beside the line's number (lstmisc.sty:1223-1229): a macro's label, one in a group or a formula names the line; an
+% escape's own `\refstepcounter`, `\@currentlabel`, equation or footnote its own number, and the next line's label the line again; a `texcl`
+% comment's label; two labels on one line. A tcolorbox box's own label names the box, or the section where the box has no number.
+% shape of: 1807.05030, 1712.05406 (`texcl`), 2309.11151 (labels beside other escapes), 1408.3270 (a macro around the label)
+% oracle:  pdflatex 0 errors, 2nd run: "a3 b3 c41 d5 eZZ f7 g1 h1 i2 j1 k2 l1 m2 n1"
+% expect:  those refnums on the elements the labels name; `e` keeps its line, without a number (ours has no element for the text)
+% status:  RED (MAIN1496) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<listingline labels="LABEL:a LABEL:b" xml:id="lstnumberx3"><tags> <tag role="refnum">3</tag>`
+% row:     has `<listingline labels="LABEL:c" xml:id="lstnumberx4"><tags> <tag role="refnum">41</tag>`
+% row:     has `<listingline labels="LABEL:d" xml:id="lstnumberx5"><tags> <tag role="refnum">5</tag>`
+% row:     has `<listingline labels="LABEL:e" xml:id="lstnumberx6"><text`
+% row:     has `<listingline labels="LABEL:f" xml:id="lstnumberx7"><tags> <tag role="refnum">7</tag>`
+% row:     has `<listingline labels="LABEL:i" xml:id="lstnumberx11"><tags> <tag role="refnum">2</tag>`
+% row:     count 0 `<listingline labels="LABEL:g`
+% row:     count 0 `<listingline labels="LABEL:h`
+% row:     has `<listingline labels="LABEL:j" xml:id="lstnumberx12"><tags> <tag role="refnum">1</tag>`
+% row:     has `<listingline labels="LABEL:k" xml:id="lstnumberx13"><tags> <tag role="refnum">2</tag>`
+% row:     has `<listingline labels="LABEL:l" xml:id="lstnumberx14"><text`
+% row:     has `<listingline labels="LABEL:m" xml:id="lstnumberx15"><tags> <tag role="refnum">2</tag>`
+\documentclass{article}
+\usepackage[many,listings]{tcolorbox}
+\newcounter{foo}\newcommand\lbl[1]{\label{#1}}
+\newtcblisting[auto counter]{tb}[2][]{listing only,title={T \thetcbcounter},label={#2}}
+\newtcblisting{tn}[2][]{listing only,label={#2}}
+\lstset{escapechar=!}
+\begin{document}
+\section{S}\setcounter{foo}{40}
+\begin{lstlisting}[caption={C}]
+p
+q
+r !\label{a}! s !\lbl{b}!
+t !\refstepcounter{foo}\label{c}!
+!{\bfseries u\label{d}}!
+v !\makeatletter\def\@currentlabel{ZZ}\label{e}!
+w !$x\label{f}$!
+x !\begin{minipage}{3cm}\begin{equation}m\label{g}\end{equation}\end{minipage}!
+y !\footnote{z\label{h}}!
+\end{lstlisting}
+\begin{lstlisting}[texcl,language=C++]
+p
+q // r \label{i}
+\end{lstlisting}
+\begin{tb}{j}
+p
+q !\label{k}!
+\end{tb}
+\begin{tn}{l}
+p
+q !\label{m}!
+\end{tn}
+See \label{n} a\ref{a} b\ref{b} c\ref{c} d\ref{d} e\ref{e} f\ref{f} g\ref{g} h\ref{h} i\ref{i} j\ref{j} k\ref{k} l\ref{l} m\ref{m} n\ref{n}
+\end{document}

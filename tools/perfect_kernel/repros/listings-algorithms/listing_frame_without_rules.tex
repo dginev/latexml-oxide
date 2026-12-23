@@ -1,0 +1,29 @@
+% `framerule=0pt` draws no frame: a background with the frame's space alone (lstmisc.sty:1507-1530 sets the rules `\lst@framerule` thick). The
+% key's default, .4pt, and any other width draw it.
+% witness: 1807.08242 (lipics-v2018.cls:554-556, the class's own `\lstset`)
+% oracle:  pdflatex 0 errors, the page drawn: grey without a rule; a blue frame; a red frame
+% expect:  one listing with a background and no frame, two framed
+% status:  RED (MAIN1496: three frames) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<listing `
+% row:     count 2 `framed="rectangle"`
+% row:     count 1 `framecolor="#0000FF"`
+% row:     count 1 `framecolor="#FF0000"`
+% row:     count 2 `framecolor`
+% row:     count 1 `backgroundcolor="#D9D9DB"`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\begin{document}
+{\lstset{backgroundcolor=\color[rgb]{0.85,0.85,0.86},frame=single,framerule=0pt}
+\begin{lstlisting}
+one
+\end{lstlisting}
+}
+\begin{lstlisting}[frame=single,basicstyle=\color{blue}]
+two
+\end{lstlisting}
+\begin{lstlisting}[frame=single,framerule=1pt,rulecolor=\color{red}]
+three
+\end{lstlisting}
+\end{document}

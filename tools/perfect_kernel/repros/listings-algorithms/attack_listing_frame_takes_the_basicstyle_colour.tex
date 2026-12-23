@@ -1,0 +1,30 @@
+% The other half of "basicstyle runs first" (listings.sty:1386): with no `rulecolor` the frame has basicstyle's colour, and `.` in a `backgroundcolor` or
+% `rulecolor` mix is that colour. A frame colour resolved after basicstyle from the text around the listing is wrong for both.
+% shape of: 1807.08242 2407.17431 2102.13183 2601.18631 (13 census papers: a coloured basicstyle, a frame, no rulecolor)
+% oracle:  pdflatex 0 errors: PDF strokes the first frame 1 0 0; the second 1 0.5 0.5; the third 0 1 0; the fourth 0 0 1 (the text's)
+% expect:  those four frame colours
+% status:  RED (MAIN1473) -> GREEN (LISTSHOW): #000000, #808080, #00FF00, #0000FF
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `framecolor="#FF0000"`
+% row:     count 1 `framecolor="#FF8080"`
+% row:     count 1 `framecolor="#00FF00"`
+% row:     count 1 `framecolor="#0000FF"`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\begin{document}
+\begin{lstlisting}[basicstyle=\color{red}\ttfamily,frame=single]
+a
+\end{lstlisting}
+\begin{lstlisting}[basicstyle=\color{red},frame=single,rulecolor=\color{.!50}]
+b
+\end{lstlisting}
+\begin{lstlisting}[basicstyle=\color{red},frame=single,rulecolor=\color{green}]
+c
+\end{lstlisting}
+{\color{blue}
+\begin{lstlisting}[frame=single]
+d
+\end{lstlisting}
+}
+\end{document}

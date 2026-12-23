@@ -1,0 +1,26 @@
+% The visible half of listing_label_hook_sees_its_counter: zref-clever takes the name before a number from `\@currentcounter`. A captioned listing
+% in section 1 is called "section 1".
+% witness: 2411.00037 (the counter); zref-clever synthetic
+% oracle:  pdflatex 0 errors, second run: "See listing 1, figure 1 and equation (1)."
+% engines: rust MAIN1455: 0 errors, the listing's zcname tag is "section", as in "See section 1"; figure and equation right; Perl has no binding
+% expect:  0 errors, 0 warnings; the listing's tags as the figure's, with "listing"
+% status:  RED (MAIN1455) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="zcname">listing</tag>`
+% row:     has `<tag role="zctype">listing</tag>`
+% row:     has `<tag role="zcname">figure</tag>`
+% row:     has `<tag role="zcname">equation</tag>`
+% row:     lacks `<tag role="zcname">section</tag>`
+\documentclass{article}
+\usepackage{listings}
+\usepackage{zref-clever}
+\begin{document}
+\section{S}
+\begin{lstlisting}[label={a},caption={One}]
+x
+\end{lstlisting}
+\begin{figure}F\caption{Two}\label{b}\end{figure}
+\begin{equation}x\label{c}\end{equation}
+See \zcref{a}, \zcref{b} and \zcref{c}.
+\end{document}

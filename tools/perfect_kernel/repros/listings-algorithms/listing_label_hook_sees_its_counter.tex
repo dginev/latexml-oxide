@@ -1,0 +1,35 @@
+% A captioned listing steps `lstlisting` before its label (listings.sty:1639, `\refstepcounter`), so `\@currentcounter` names it in the label hook;
+% a label in an escape sees `lstnumber` (lstmisc.sty:1229). Ours leaves the counter of what stands before the listing.
+% witness: 2411.00037 (`\AddToHook{label}{\cref@updatelabeldata{\@currentcounter}}`)
+% oracle:  pdflatex 0 errors: "Seen [lstlisting][section][lstlisting][lstlisting][lstnumber][lstlisting]."
+% engines: rust MAIN1455: 0 errors, "Seen [][section][section][section][lstlisting][section]."; Perl runs no label hook ("Seen .")
+% expect:  0 errors, 0 warnings; TeX's six names (the second listing has a title and no number)
+% status:  RED (MAIN1455) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Seen [lstlisting][section][lstlisting][lstlisting][lstnumber][lstlisting].`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\newcommand\seen{}
+\AddToHook{label}{\xdef\seen{\seen[\@currentcounter]}}
+\makeatother
+\begin{document}
+\begin{lstlisting}[label={a},caption={One}]
+x
+\end{lstlisting}
+\section{S}
+\begin{lstlisting}[label={b},title={Two}]
+x
+\end{lstlisting}
+\begin{lstlisting}[float,label={c},caption={Three},captionpos=b]
+x
+\end{lstlisting}
+\begin{lstlisting}[label={d},caption={Four},escapechar=!]
+x !\label{e}!
+\end{lstlisting}
+\begin{lstlisting}[caption={[Short]Five},label=f]
+x
+\end{lstlisting}
+Seen \seen.
+\end{document}

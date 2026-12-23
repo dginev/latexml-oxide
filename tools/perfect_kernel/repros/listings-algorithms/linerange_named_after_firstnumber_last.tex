@@ -1,0 +1,41 @@
+% `firstnumber=last` before a range named by its marker: `\lst@InitLstNumber` (listings.sty:1500-1510) runs at each marker and lowers the counter twice, so
+% each range starts two below the next number, one below without its markers; the marker's own line left out at the end is counted.
+% oracle:  pdflatex 0 errors: "20 o" "21 //p"; "20 //p" "21 a" "22 //q" "21 //r" "22 b" "23 //s"; "23 a" "23 b"; "25 o"
+% expect:  those numbers
+% status:  RED (LISTSHOWr0: 22 to 27, 28, 29) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<listingline `
+% row:     has `line 20</tag> </tags><text class="ltx_lst_identifier">o</text></listingline>`
+% row:     has `line 21</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 20</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 21</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 22</tag> </tags>//<text class="ltx_lst_identifier">q</text></listingline>`
+% row:     has `line 21</tag> </tags>//<text class="ltx_lst_identifier">r</text></listingline>`
+% row:     has `line 22</tag> </tags><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 23</tag> </tags>//<text class="ltx_lst_identifier">s</text></listingline>`
+% row:     has `line 23</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 23</tag> </tags><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 25</tag> </tags><text class="ltx_lst_identifier">o</text></listingline>`
+\begin{filecontents*}[overwrite]{lastlisting.txt}
+o
+//p
+a
+//q
+//r
+b
+//s
+z
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangeprefix=//,numbers=left}
+\begin{document}
+\lstinputlisting[firstline=1,lastline=2,firstnumber=20]{lastlisting.txt}
+
+\lstinputlisting[linerange={p-q,r-s},firstnumber=last]{lastlisting.txt}
+
+\lstinputlisting[linerange={p-q,r-s},firstnumber=last,includerangemarker=false]{lastlisting.txt}
+
+\lstinputlisting[lastline=1,firstnumber=last]{lastlisting.txt}
+\end{document}

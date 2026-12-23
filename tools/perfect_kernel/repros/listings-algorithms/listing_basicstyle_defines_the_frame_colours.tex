@@ -1,0 +1,21 @@
+% listings.sty:1384-1386: the Init hook runs `\lst@basicstyle` first, so colours it defines are there for `rulecolor` and
+% `backgroundcolor`; ours resolved those two before it digested basicstyle.
+% witness: 2204.08775 (also 2407.16032, 2007.14822, 2310.16866)
+% oracle:  pdflatex 0 errors; "x = 1" in a #DD0000 frame on #F2F2F2
+% engines: rust MAIN1453: 3 errors, 0 warnings (Error:unexpected:myback Can't find color named 'myback'; assuming Black); Perl 0.8.8, raw styles: 2 errors
+% expect:  0 errors; both colours, as with colours defined in the preamble
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `framecolor="#DD0000"`
+% row:     has `backgroundcolor="#F2F2F2"`
+% row:     has `<text class="ltx_lst_identifier" font="typewriter">x</text>`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\newcommand\loadcolours{\definecolor{myrule}{HTML}{DD0000}\definecolor{myback}{HTML}{F2F2F2}}
+\lstset{basicstyle={\loadcolours\ttfamily},frame=single,rulecolor=\color{myrule},backgroundcolor=\color{myback}}
+\begin{document}
+\begin{lstlisting}
+x = 1
+\end{lstlisting}
+\end{document}

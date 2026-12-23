@@ -1,0 +1,16 @@
+% The bare forms, one deleted and one kept, with options, and a quote in braces.
+% witness: 1105.4136 (its `{\"}`)
+% oracle:  pdflatex 0 errors; "F u v G. H int z I. J w K."
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; three inline listings
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `F <text class="ltx_lstlisting"><text class="ltx_lst_identifier">u</text>`
+% row:     has `H <text class="ltx_lst_language_C ltx_lstlisting"><text class="ltx_lst_keyword" font="bold">int</text>`
+% row:     has `J <text class="ltx_lst_identifier ltx_lstlisting">w</text> K.`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+\lstMakeShortInline|
+F |u v| G. \lstDeleteShortInline| \lstMakeShortInline[language=C]! H !int z! I. \lstMakeShortInline{"}J "w" K.
+\end{document}

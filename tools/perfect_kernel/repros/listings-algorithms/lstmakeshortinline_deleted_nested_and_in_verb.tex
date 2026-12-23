@@ -1,0 +1,18 @@
+% listings.sty:1996-2063 sets the character globally, puts it among `\dospecials` and gives an active character its old meaning back; a second
+% `\lstMakeShortInline` of one character and a `\lstDeleteShortInline` of one that is none are package errors and change nothing.
+% shape of: 1210.5980 (`\|`), 1105.4136 (`{\"}`)
+% oracle:  pdflatex 2 errors (both on purpose); "A u v B a|b C a|b. D x E k F [G] H."
+% expect:  2 errors; the same text, `u v`, `x` and `k` as inline listings
+% status:  RED (MAIN1496) -> GREEN (LISTSHOW)
+% row:     errors 2
+% row:     has `A <text class="ltx_lstlisting"><text class="ltx_lst_identifier">u</text>`
+% row:     has `B <verbatim font="typewriter">a|b</verbatim> C a|b.`
+% row:     has `D <text class="ltx_lst_identifier ltx_lstlisting">x</text> E <text class="ltx_lst_identifier ltx_lstlisting">k</text> F [G] H.`
+\documentclass{article}\usepackage[T1]{fontenc}\usepackage{listings}
+\catcode`\!=13 \def!#1!{[#1]}
+\begin{document}
+{\lstMakeShortInline\|}\lstMakeShortInline[language=C]\|
+A |u v| B \verb"a|b" \lstDeleteShortInline\|C a|b.
+\lstDeleteShortInline+
+\lstMakeShortInline! D !x! E \lstinline\+k+ \lstDeleteShortInline!F !G! H.
+\end{document}

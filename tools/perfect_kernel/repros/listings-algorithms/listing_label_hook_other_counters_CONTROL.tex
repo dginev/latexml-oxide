@@ -1,0 +1,33 @@
+% control of listing_label_hook_sees_its_counter: a listing's counter must not leak to the labels after it, and one without a caption has none.
+% witness: 2411.00037
+% oracle:  pdflatex 0 errors: "Seen [][section][section][equation][figure][enumi]. Now ()."
+% engines: rust MAIN1455: as TeX
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Seen [][section][section][equation][figure][enumi]. Now ().`
+\documentclass{article}
+\usepackage{listings}
+\makeatletter
+\newcommand\seen{}
+\AddToHook{label}{\xdef\seen{\seen[\@currentcounter]}}
+\newcommand\now{\@currentcounter}
+\makeatother
+\begin{document}
+\begin{lstlisting}[label={a}]
+x
+\end{lstlisting}
+{\begin{lstlisting}[caption={C}]
+x
+\end{lstlisting}
+\xdef\kept{\now}}
+\section{S}\label{b}
+\begin{lstlisting}[label={c}]
+x
+\end{lstlisting}
+\begin{equation}x\label{d}\end{equation}
+\begin{figure}\caption{x}\label{e}\end{figure}
+\begin{enumerate}\item\label{f}y\end{enumerate}
+Seen \seen. Now (\kept).
+\end{document}

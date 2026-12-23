@@ -1,0 +1,40 @@
+% `includerangemarker` is true by default (listings.sty:1431): the marker is printed, from its first character (what stands before it on the line is not), the
+% rest of its line too; the last line ends with the end marker. A range `name` alone is `name-name` (:1476-1479); a name that is not in the file prints nothing.
+% shape of: 1811.00890 1910.11924 2001.02659 (prefixes and suffixes), 1511.04380
+% oracle:  pdflatex 0 errors: "(* begin two *) tail" "beta" "gamma (* end two *)" / "alpha" / nothing / "eps" "(* end three *)" "zeta"
+% expect:  those lines
+% status:  RED (MAIN1473) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline `
+% row:     count 1 `>tail<`
+% row:     count 1 `>gamma<`
+% row:     count 1 `>alpha<`
+% row:     count 1 `>zeta<`
+% row:     lacks `>before<`
+% row:     lacks `>after<`
+\begin{filecontents*}[overwrite]{attackrange.txt}
+head
+(* begin one *)
+alpha
+(* end one *)
+before (* begin two *) tail
+beta
+gamma (* end two *) after
+(* begin three *)
+eps
+(* end three *)
+zeta
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangebeginprefix=(*\ begin\ ,rangeendprefix=(*\ end\ ,rangesuffix=\ *)}
+\begin{document}
+\lstinputlisting[linerange=two-two]{attackrange.txt}
+
+\lstinputlisting[linerange=one,includerangemarker=false]{attackrange.txt}
+
+\lstinputlisting[linerange=nope-nope]{attackrange.txt}
+
+\lstinputlisting[linerange=three-,includerangemarker=false]{attackrange.txt}
+\end{document}

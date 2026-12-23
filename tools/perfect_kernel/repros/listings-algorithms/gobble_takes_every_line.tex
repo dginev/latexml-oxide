@@ -1,0 +1,65 @@
+% `gobble=n` takes n characters off every line shown, the first too, up to its end; a tab counts `tabsize` wherever it stands and leaves what is over; the
+% begin marker's line keeps its start, an end marker gobbled is none (listings.sty:1855-1885).
+% shape of: 16 census papers (`\lstset{…,gobble=4}` for indented code)
+% oracle:  pdflatex 0 errors: "1 a" "2" "3 b" "4 z" "5 5678" "6   c"; "1       t" (six spaces) "2 u"; "1 l" "2 m"; "2 //p" "3 n" "4 q" "5 v //q"; "2 w"; "1   f"
+% expect:  those lines
+% status:  RED (MAIN1500, LISTSHOWr0: "1     a" "2 b" "3 z" "4 5678" "5   c") -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 16 `<listingline `
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">a</text></listingline>`
+% row:     has `line 2</tag> </tags></listingline>`
+% row:     has `line 3</tag> </tags><text class="ltx_lst_identifier">b</text></listingline>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">z</text></listingline>`
+% row:     has `line 5</tag> </tags>5678</listingline>`
+% row:     has `line 6</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">c</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣␣␣␣␣</text><text class="ltx_lst_identifier">t</text></listingline>`
+% row:     has `line 2</tag> </tags><text class="ltx_lst_identifier">u</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_identifier">l</text></listingline>`
+% row:     has `line 2</tag> </tags>m</listingline>`
+% row:     has `line 2</tag> </tags>//<text class="ltx_lst_identifier">p</text></listingline>`
+% row:     has `line 3</tag> </tags><text class="ltx_lst_identifier">n</text></listingline>`
+% row:     has `line 4</tag> </tags><text class="ltx_lst_identifier">q</text></listingline>`
+% row:     has `line 5</tag> </tags><text class="ltx_lst_identifier">v</text><text class="ltx_lst_space">␣</text>//<text class="ltx_lst_identifier">q</text></listingline>`
+% row:     has `line 2</tag> </tags><text class="ltx_lst_identifier">w</text></listingline>`
+% row:     has `line 1</tag> </tags><text class="ltx_lst_space">␣␣</text><text class="ltx_lst_identifier">f</text></listingline>`
+\begin{filecontents*}[overwrite]{gobblelisting.txt}
+  f
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\lstset{numbers=left,rangeprefix=//,keepspaces,columns=fullflexible,showspaces}
+\begin{document}
+\begin{lstlisting}[gobble=4]
+    a
+
+    b
+  xyz
+12345678
+      c
+\end{lstlisting}
+\begin{lstlisting}[gobble=2]
+	t
+  u
+\end{lstlisting}
+\begin{lstlisting}[gobble=2,escapechar=|,linerange={2-2,4-4}]
+  x
+  l
+  x
+  |m|
+\end{lstlisting}
+\begin{lstlisting}[gobble=2,linerange=p-q]
+  x
+  x //p
+  n
+//q
+  v //q
+  x
+\end{lstlisting}
+\begin{lstlisting}[gobble=2,linerange=p-q,includerangemarker=false]
+//p
+  w
+  //q
+\end{lstlisting}
+\lstinputlisting[gobble=2]{gobblelisting.txt}
+\end{document}

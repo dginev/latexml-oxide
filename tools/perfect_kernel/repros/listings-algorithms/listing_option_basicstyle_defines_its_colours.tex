@@ -1,0 +1,24 @@
+% The same from one listing's options, basicstyle written last; and the definitions are local to that listing: the next one, with the
+% preamble's `myback`, has the preamble's colour.
+% witness: 2204.08775 (also 2407.16032, 2007.14822, 2310.16866)
+% oracle:  pdflatex 0 errors; "x = 1" framed #DD0000 on #F2F2F2; "y = 2" on #00FF00
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:myrule Can't find color named 'myrule'; assuming Black); Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors; each listing its own background
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `framecolor="#DD0000"`
+% row:     count 1 `backgroundcolor="#F2F2F2"`
+% row:     count 1 `backgroundcolor="#00FF00"`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\definecolor{myback}{HTML}{00FF00}
+\newcommand\lc{\definecolor{myrule}{HTML}{DD0000}\definecolor{myback}{HTML}{F2F2F2}}
+\begin{document}
+\begin{lstlisting}[frame=single,rulecolor=\color{myrule},backgroundcolor=\color{myback},basicstyle={\lc\ttfamily}]
+x = 1
+\end{lstlisting}
+\begin{lstlisting}[backgroundcolor=\color{myback}]
+y = 2
+\end{lstlisting}
+\end{document}

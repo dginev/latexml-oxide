@@ -16,7 +16,7 @@
 
 use crate::{
   package::listings_sty::{
-    listings_read_raw_lines, lst_activate, lst_get_tokens, lst_group_opener,
+    listings_read_raw_lines, lst_activate, lst_get_tokens, lst_group_opener, lst_preset,
     lst_process_display_scoped, lst_read_environment_arguments, lst_run_body_via_input,
   },
   prelude::*,
@@ -114,6 +114,7 @@ LoadDefinitions!({
         let kv: Option<KeyVals> = args.into_iter().next().unwrap_or_default().into();
         bgroup();
         assign_value("current_environment", Stored::String(pin("LTXexample")), None);
+        lst_preset();
         lst_activate(kv.as_ref());
         let text = listings_read_raw_lines("LTXexample");
         let name = lst_get_tokens("name");

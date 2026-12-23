@@ -1,7 +1,10 @@
 //! The lines a listing shows, selected by `\lst@lineno` (the source's line: `firstline`, `lastline`, `linerange`), and
 //! the numbers they print, `\c@lstnumber` (`firstnumber`, stepped by each printed line). Perl keeps one count for both
 //! (listings.sty.ltxml:1255-1330; KNOWN_PERL_ERRORS #1542). Repros `listings-algorithms/listings_{line,first}*` (2307.14799).
-use super::{invoke, lst_get_boolean, lst_get_literal, lst_get_number};
+use super::{
+  invoke, lst_get_boolean, lst_get_literal, lst_get_number,
+  named_ranges::{FirstNumber, Item, NamedRanges, RangeStart, items},
+};
 use crate::prelude::*;
 
 /// The number a listing with `firstnumber=last` starts with: the number after the last line's (`\c@lstnumber` as the
@@ -18,6 +21,9 @@ const PRINTED_NUMBER: &str = "LISTINGS_PRINTED_NUMBER";
 
 /// Set, in its group, by `\lstinputlisting`: the text's last line end closes its last line ([`source_lines`]).
 pub(super) const SOURCE_IS_FILE: &str = "LISTINGS_SOURCE_IS_FILE";
+
+/// The last line of a range without one (listings.sty:1406).
+pub(super) const LAST: i64 = 9_999_999;
 
 /// The lines of a listing's `text`: an environment's comes without its last line end, a file's whole.
 pub(super) fn source_lines(text: &str) -> i64 {
@@ -38,15 +44,14 @@ fn state_int(key: &str) -> Option<i64> {
 
 fn next_number(name: &str) -> Option<i64> { state_int(&s!("{NEXT_NUMBER}{name}")) }
 
-/// The number the listings of this `name` go on with, when `firstnumber=auto` and one came before.
-fn continued_number() -> Option<i64> {
-  let name = lst_get_literal("name");
-  if name.is_empty() {
-    None
-  } else {
-    next_number(&s!("_{name}"))
-  }
+/// The `name` an environment's listings are numbered on under (listings.sty:2281-2287 `\lst@SetFirstNumber`,
+/// `\lst@SaveFirstNumber`): `\lstinputlisting` runs neither.
+fn numbered_name() -> Option<String> {
+  Some(lst_get_literal("name")).filter(|name| !name.is_empty() && !lookup_bool(SOURCE_IS_FILE))
 }
+
+/// The number the listings of this `name` go on with, when `firstnumber=auto` and one came before.
+pub(super) fn continued_number() -> Option<i64> { next_number(&s!("_{}", numbered_name()?)) }
 
 /// Where a listing's reader is ([module docs](self)).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -61,6 +66,10 @@ pub(super) struct Line {
 pub(super) struct Lines {
   pub(super) line: Line,
   intervals:       Vec<(i64, i64)>,
+  /// The first line of each named range.
+  starts:          Vec<RangeStart>,
+  /// The last range ends before its end marker's line, which is counted ([`Lines::save_next_number`]).
+  marker_line:     bool,
   /// `consecutivenumbers` (listings.sty:1549-1552): false, the first line after a skipped one prints its source line.
   consecutive:     bool,
   /// The skipped lines reached the end of the source: the line being read is none.
@@ -68,7 +77,8 @@ pub(super) struct Lines {
 }
 
 impl Lines {
-  pub(super) fn new() -> Self {
+  /// `named`: the ranges of a `linerange` that names one.
+  pub(super) fn new(named: Option<NamedRanges>) -> Self {
     // minted's listings (`lx@pygments`) are fancyvrb's, which numbers by the source line unless told otherwise.
     let minted = lst_get_boolean("lx@pygments");
     let auto = lst_get_literal("firstnumber") == "auto";
@@ -84,9 +94,15 @@ impl Lines {
       first + (-first).rem_euclid(step)
     };
     assign_value(PRINTED_NUMBER, Stored::Int(printed), None);
+    let named = named.unwrap_or_else(|| NamedRanges {
+      intervals: lst_line_intervals(),
+      ..NamedRanges::default()
+    });
     Lines {
       line:        Line { source: 1, number: first },
-      intervals:   lst_line_intervals(),
+      intervals:   named.intervals,
+      starts:      named.starts,
+      marker_line: named.marker_line,
       consecutive: lst_get_boolean("consecutivenumbers") && !(minted && auto),
       ended:       false,
     }
@@ -106,6 +122,11 @@ impl Lines {
     self.line.number += 1;
   }
 
+  /// An escape read `text`: the lines it ends (after a `%`, or in a long one) are the source's, but take no number (1712.05406).
+  pub(super) fn escape(&mut self, text: &str) {
+    self.line.source += text.matches('\n').count() as i64;
+  }
+
   /// Drops the lines of `listing` before the next one shown; whether that changed the number to print.
   pub(super) fn skip_hidden(&mut self, listing: &mut String) -> bool {
     let from = self.line.source;
@@ -116,16 +137,26 @@ impl Lines {
     }
     let skipped = self.line.source > from;
     self.ended = skipped && listing.is_empty();
-    let renumbered = skipped && !self.ended && !self.consecutive;
-    if renumbered {
-      // (`stepnumber` counts the lines printed)
-      if !lst_get_boolean("lx@pygments") {
-        let printed = state_int(PRINTED_NUMBER).unwrap_or(1) + self.line.source - self.line.number;
-        assign_value(PRINTED_NUMBER, Stored::Int(printed), None);
-      }
-      self.line.number = self.line.source;
+    let source = self.line.source;
+    let named = (self.starts.iter()).find(|start| start.line == source && !listing.is_empty());
+    let number = match named.map(|start| start.number) {
+      Some(FirstNumber::Is(number)) => number,
+      Some(FirstNumber::Below(lines)) => self.line.number - lines,
+      None if skipped && !self.ended && !self.consecutive => source,
+      None => return false,
+    };
+    // (`stepnumber` counts the lines printed)
+    if !lst_get_boolean("lx@pygments") {
+      let printed = state_int(PRINTED_NUMBER).unwrap_or(1) + number - self.line.number;
+      assign_value(PRINTED_NUMBER, Stored::Int(printed), None);
     }
-    renumbered
+    self.line.number = number;
+    true
+  }
+
+  /// Whether the line being read starts at its range's marker: the marker's line is read already, so not gobbled.
+  pub(super) fn at_marker(&self) -> bool {
+    (self.starts.iter()).any(|start| start.line == self.line.source && start.at_marker)
   }
 
   /// Keeps the number the next listing goes on with, once the listing is read: `total` lines, the blank ones at its
@@ -141,6 +172,7 @@ impl Lines {
           .filter(|&line| self.shows(line))
           .count() as i64
     };
+    let next = next + i64::from(self.marker_line);
     let last_line = if inline {
       1
     } else {
@@ -151,8 +183,7 @@ impl Lines {
         + 1
     };
     assign_value(LAST_LINE, Stored::Int(last_line), Some(Scope::Global));
-    let name = lst_get_literal("name");
-    let named = (!name.is_empty()).then(|| s!("_{name}"));
+    let named = numbered_name().map(|name| s!("_{name}"));
     for key in std::iter::once(String::new()).chain(named) {
       assign_value(
         &s!("{NEXT_NUMBER}{key}"),
@@ -174,48 +205,15 @@ pub fn lst_first_number() -> i64 {
   }
 }
 
-/// The line intervals a listing shows (listings.sty:1412-1460, `\lst@GLI@`; Perl listings.sty.ltxml:1270-1272):
-/// each `linerange` item `a-b`, `a-` (to the end), `-b` (from the first line) or `N` (that line); without one,
-/// `firstline`-`lastline`. `\lstinputlisting[linerange=...]` showed the whole file (2601.09829, html_feedback #6950).
-/// A marker item (`rangeprefix`, non-numeric) selects lines by their text, which is not modelled: the listing shows
-/// whole, as before. Not modelled either: listings walks the intervals in order and only skips forward
-/// (listings.sty:1564-1572), so `{5-6,2-3}` shows 5-7 where this shows the union; the `[interrange]` text between
-/// intervals is not printed; and listings' PreSet hook (:1403-1408) clears `linerange` for each listing, so a global
-/// `\lstset{linerange=...}` does not carry over as it does here.
+/// The line intervals a listing shows: `linerange`'s ([`items`]; 2601.09829, html_feedback #6950), or `firstline`-`lastline`.
+/// A named one needs the text (`named_ranges`): all lines count as shown. Not modelled: listings only skips forward
+/// (listings.sty:1564-1572), so `{5-6,2-3}` shows 5-7 where this shows the union; nor is `[interrange]`'s text printed.
 pub(super) fn lst_line_intervals() -> Vec<(i64, i64)> {
-  const LAST: i64 = 9_999_999;
-  let range = lst_get_literal("linerange");
-  // `\lstKV@OptArg[]{#1}`: an optional `[interrange]` comes first.
-  let range = match range.trim().strip_prefix('[') {
-    Some(rest) => rest.split_once(']').map_or("", |(_, items)| items),
-    None => range.trim(),
-  };
-  let number = |text: &str| text.trim().parse::<i64>().ok();
   let mut lines = Vec::new();
-  for item in range
-    .split(',')
-    .map(str::trim)
-    .filter(|item| !item.is_empty())
-  {
-    let interval = match item.split_once('-') {
-      None => number(item).map(|n| (n, n)),
-      Some((first, last)) => {
-        let first = if first.trim().is_empty() {
-          Some(1)
-        } else {
-          number(first)
-        };
-        let last = if last.trim().is_empty() {
-          Some(LAST)
-        } else {
-          number(last)
-        };
-        first.zip(last)
-      },
-    };
-    match interval {
-      Some(interval) => lines.push(interval),
-      None => return vec![(1, LAST)],
+  for item in items() {
+    match item {
+      Item::Lines(first, last) => lines.push((first, last)),
+      Item::Named(..) => return vec![(1, LAST)],
     }
   }
   if lines.is_empty() {

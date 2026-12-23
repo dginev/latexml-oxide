@@ -136,6 +136,8 @@ enum MintedKey {
   Font,
   /// fvextra's `curlyquotes` (fvextra.sty:2228-2239): listings' `upquote`, its negation.
   CurlyQuotes,
+  /// `gobble`, `gobblefilter`: listings' `gobble`, by the loaded minted (`gobble_columns`).
+  Gobble,
   /// Recorded and dropped.
   Ignored,
 }
@@ -150,7 +152,6 @@ const MINTED_SAME_KEYS: &[&str] = &[
   "frame",
   "framerule",
   "framesep",
-  "gobble",
   "lastline",
   "numberfirstline",
   "numbers",
@@ -216,7 +217,6 @@ const MINTED_IGNORED_KEYS: &[&str] = &[
   "extrakeywordstype",
   "formatcom",
   "funcnamehighlighting",
-  "gobblefilter",
   "highlightcolor",
   "highlightlines",
   "ignorelexererrors",
@@ -266,6 +266,7 @@ fn minted_key(key: &str) -> Option<MintedKey> {
     "stepnumberfromfirst" => MintedKey::StepFromFirst,
     "fontencoding" | "fontfamily" | "fontseries" | "fontshape" | "fontsize" => MintedKey::Font,
     "curlyquotes" => MintedKey::CurlyQuotes,
+    "gobble" | "gobblefilter" => MintedKey::Gobble,
     _ if MINTED_SAME_KEYS.contains(&key) => MintedKey::Same,
     _ if MINTED_IGNORED_KEYS.contains(&key) => MintedKey::Ignored,
     _ => return None,
@@ -457,8 +458,7 @@ fn minted_cached_display(
 }
 
 /// minted's options turned into listings keys: each key by its [`MintedKey`]; a key minted does not declare passes on
-/// as written, for listings to know or warn about. `display`: drawn as a display; an inline listing draws no background
-/// and must not set listings' (global, kept for the next display listing: `\lst@@@set@background`).
+/// as written, for listings to know or warn about. `display`: drawn as a display; an inline listing draws no background.
 fn minted_options_as_listings(opts: &Tokens, display: bool) -> Vec<Token> {
   let mut out: Vec<Token> = Vec::new();
   let push = |out: &mut Vec<Token>, item: Vec<Token>| {
@@ -503,7 +503,7 @@ fn minted_options_as_listings(opts: &Tokens, display: bool) -> Vec<Token> {
       },
       Some(MintedKey::StepNumber) => step = value,
       Some(MintedKey::StepFromFirst) => from_first = !is_false(&value),
-      Some(MintedKey::Font | MintedKey::CurlyQuotes | MintedKey::Ignored) => {},
+      Some(MintedKey::Font | MintedKey::CurlyQuotes | MintedKey::Gobble | MintedKey::Ignored) => {},
     }
   }
   if !font.is_empty() {
@@ -571,11 +571,11 @@ fn minted_options(lang: Option<&Tokens>, inline: bool, own: &[Option<&Tokens>]) 
 }
 
 /// The listings keys a minted listing runs under: `<MINTED_LST_RESET>,language=<lang>,<its options as listings keys>`;
-/// `inline`: `\setmintedinline`'s scopes apply; `display`: drawn as a display.
+/// `inline`: `\setmintedinline`'s scopes apply; `display`: the minted whose display it is.
 fn minted_lst_keys(
   lang: Option<&Tokens>,
   inline: bool,
-  display: bool,
+  display: Option<MintedVersion>,
   own: &[Option<&Tokens>],
 ) -> Vec<Token> {
   let mut kv: Vec<Token> = TokenizeInternal!(MINTED_LST_RESET).unlist();
@@ -591,10 +591,19 @@ fn minted_lst_keys(
     kv.extend(Tokenize!(",language=").unlist());
     kv.extend(lang.unlist_ref().iter().cloned());
   }
-  let opts = minted_options_as_listings(&minted_options(lang, inline, own), display);
+  let opts = minted_options_as_listings(&minted_options(lang, inline, own), display.is_some());
   if !opts.is_empty() {
     kv.push(T_OTHER!(","));
     kv.extend(opts);
+  }
+  if let Some(version) = display
+    && let Some(listing) = minted_cache_style(lang, inline, own)
+  {
+    let columns = match version {
+      MintedVersion::V2 => listing.gobble.minted2,
+      MintedVersion::V3 => listing.gobble.minted3,
+    };
+    kv.extend(ExplodeText!(s!(",gobble={columns}")));
   }
   kv
 }
@@ -726,7 +735,7 @@ fn minted_set_options(lang: Option<&Tokens>, opts: &Tokens, inline: bool) {
 /// `\lstinline[<the listings keys>]`, the inline listing a `\mint`/`\mintinline` stands in for.
 fn minted_lstinline(lang: &Tokens, inline: bool, own: &[Option<&Tokens>]) -> Tokens {
   let mut out = vec![T_CS!("\\lstinline"), T_OTHER!("[")];
-  out.extend(minted_lst_keys(Some(lang), inline, false, own));
+  out.extend(minted_lst_keys(Some(lang), inline, None, own));
   out.push(T_OTHER!("]"));
   Tokens::new(out)
 }
@@ -1067,7 +1076,7 @@ LoadDefinitions!({
         // old plain rendering rather than erroring. The `[opts]` still ride along
         // for `escapeinside`/`mathescape` (html_feedback#1028); `linenos` numbers the lines (2112.05682,
         // ar5iv issue 193); `fontsize` sets the font, `bgcolor`… no longer warn (2103.00587, 2111.00655).
-        let kv = minted_lst_keys(lang.as_ref(), false, true, &[opts.as_ref()]);
+        let kv = minted_lst_keys(lang.as_ref(), false, Some(version), &[opts.as_ref()]);
         let _ = digest(Tokens::new(
           std::iter::once(T_CS!("\\lstset"))
             .chain(std::iter::once(T_BEGIN!()))
@@ -1206,7 +1215,7 @@ fn minted_inputminted(
   // file's second line. tcolorbox's minted engine hands every listing minted's own keys (`autogobble`, `fontsize`,
   // tcbminted.code.tex:114). Guard
   // `perfect_kernel_batchmintedkeys::inputminted_applies_its_options`.
-  let kv = minted_lst_keys(Some(&lang), false, true, &[opts.as_ref()]);
+  let kv = minted_lst_keys(Some(&lang), false, Some(version), &[opts.as_ref()]);
   bgroup();
   let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
   reset.extend(kv.iter().cloned());

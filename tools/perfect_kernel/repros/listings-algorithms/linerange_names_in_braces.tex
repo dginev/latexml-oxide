@@ -1,0 +1,36 @@
+% TeX reads the parts of `linerange` as delimited arguments (listings.sty:1434-1437), so braces around a name go and protect a `-` or a `,` in it.
+% witness: 2203.00145 (gtaba.mac:68, `\lstinputlisting[linerange={#1}-END]{…}` in a macro, names with `_`: 178 listings)
+% oracle:  pdflatex 0 errors: "alpha" / "beta" / "beta" / "gamma" / "alpha" "beta"
+% expect:  those lines
+% status:  RED (MAIN1496: the whole file each time) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listing `
+% row:     count 6 `<listingline `
+% row:     count 2 `>alpha<`
+% row:     count 3 `>beta<`
+% row:     count 1 `>gamma<`
+\begin{filecontents*}[overwrite]{bracednames.txt}
+head
+(* {FIRST_ONE} *)
+alpha
+(* {END} *)
+(* {a-b} *)
+beta
+(* {END} *)
+(* {c,d} *)
+gamma
+(* {END} *)
+foot
+\end{filecontents*}
+\documentclass{article}
+\usepackage{listings}
+\newcommand\excerpt[1]{\lstinputlisting[linerange={#1}-END]{bracednames.txt}}
+\lstset{includerangemarker=false,rangeprefix=\(*\ \{,rangesuffix=\}\ *\)}
+\begin{document}
+\excerpt{FIRST_ONE}
+\excerpt{a-b}
+\lstinputlisting[linerange={{a-b}-{END}}]{bracednames.txt}
+\lstinputlisting[linerange={{c,d}-END}]{bracednames.txt}
+\lstinputlisting[linerange={{FIRST_ONE}-END,{{a-b}-END}}]{bracednames.txt}
+\end{document}

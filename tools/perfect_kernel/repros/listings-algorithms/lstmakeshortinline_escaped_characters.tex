@@ -1,0 +1,16 @@
+% Silent: every escaped character is ignored the same way, not only `#`: `\|` with and without options, printed as its text glyph.
+% witness: 1210.5980
+% oracle:  pdflatex 0 errors; "F u v G. H int z I.", int bold
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  two inline listings, no delimiter printed
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `F <text class="ltx_lstlisting"><text class="ltx_lst_identifier">u</text>`
+% row:     has `H <text class="ltx_lst_language_C ltx_lstlisting"><text class="ltx_lst_keyword" font="bold">int</text>`
+% row:     lacks `!`
+% row:     lacks `—`
+\documentclass{article}\usepackage{listings}
+\begin{document}
+\lstMakeShortInline\| F |u v| G. \lstMakeShortInline[language=C]\! H !int z! I.
+\end{document}

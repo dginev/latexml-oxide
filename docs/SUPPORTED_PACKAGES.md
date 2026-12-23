@@ -275,7 +275,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (709)
+## Packages (710)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -666,6 +666,7 @@ raw mode.
 | `lmodern` | `.sty` | ported |  |
 | `longtable` | `.sty` | ported |  |
 | `lscape` | `.sty` | ported |  |
+| `lstautogobble` | `.sty` | beyond Perl |  |
 | `ltablex` | `.sty` | contributed |  |
 | `ltxcmds` | `.sty` | ported, raw + overrides |  |
 | `ltxtable` | `.sty` | contributed |  |

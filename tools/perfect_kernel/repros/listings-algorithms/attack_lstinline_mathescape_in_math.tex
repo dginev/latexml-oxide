@@ -1,0 +1,23 @@
+% The other `$` of an inline listing in a formula: `mathescape` (lstmisc.sty:353-356 sets its own `\hbox{$...$}`), as a macro uses it; the plan names the
+% literate's `$` only. The listing is one `\hbox` in TeX: both kinds need the text mode.
+% shape of: 1304.5661 (`\newcommand{\cl}[1]{\lstinline[mathescape]@#1@}`), 1905.06944 and 2307.14799 (`\text{\code{a}}` in a formula, right today)
+% oracle:  pdflatex 0 errors: "A x = p b1 q." "B p != r y2." "C p x1 q." "D x = p z1 q."
+% expect:  0 errors; the formulas inside, the code around them, two outer formulas with a relation
+% status:  RED (MAIN1473) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="b_{1}"`
+% row:     has `tex="y_{2}"`
+% row:     has `tex="x_{1}"`
+% row:     has `tex="z_{1}"`
+% row:     has `role="RELOP"`
+% row:     lacks `}$$`
+\documentclass{article}
+\usepackage{amsmath,listings}
+\newcommand{\cl}[1]{\lstinline[mathescape]@#1@}
+\begin{document}
+A $x=\lstinline[mathescape]|p $b_1$ q|$.
+B $\cl{p}\neq\cl{r $y_2$}$.
+C \cl{p $x_1$ q}.
+D $x=\text{\cl{p $z_1$ q}}$.
+\end{document}

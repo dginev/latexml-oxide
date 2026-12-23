@@ -1,0 +1,17 @@
+% listings sets its output in an `\hbox`, so a literate replacement's `$` opens math there even when `\lstinline` stands in a formula, and
+% the code's spaces show. Ours runs it in the formula: the `$` ends it.
+% witness: 1902.06950
+% oracle:  pdflatex 0 errors; "xf -> g", "h k" with its space
+% engines: rust MAIN1453: 2 errors, 2 warnings (Error:unexpected:\lx@end@inline@math@atgroup Attempt to end mode math); Perl 0.8.8, raw styles: 7 errors
+% expect:  0 errors; the literate a formula of its own, the spaces kept, as `\lstinline` in `\hbox` gives them
+% status:  RED (MAIN1453) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<Math mode="inline" tex="\rightarrow" text="rightarrow"`
+% row:     count 3 `<text class="ltx_lst_space"> </text>`
+% row:     lacks `}$$`
+\documentclass{article}\usepackage{amsmath,listings}
+\lstset{literate={->}{{$\rightarrow$}}2}
+\begin{document}
+A $x \lstinline{f -> g}$ B $\lstinline{h k}$.
+\end{document}

@@ -7485,8 +7485,8 @@ key is set, so a colour defined later in the preamble errs: easybase.sty:2419
 defined at :2439 (easybook). Trigger: `\lstset{frame=single, rulecolor=\color{later}}`
 then `\definecolor{later}{HTML}{C00000}` (Perl and Rust: "color 'later' is undefined",
 pdflatex clean). **Rust (FIXED, batch 56ia):** the keys keep the tokens and
-`lst_extract_color` resolves them at the listing. Guard
-`class_census::listings_color_resolved_at_listing`.
+`listings_sty/colours.rs` resolves them at the listing, after its `basicstyle`, whose colour a frame without
+`rulecolor` has (LISTSHOW). Guard `class_census::listings_color_resolved_at_listing`; repros `listing_*colour*.tex`.
 
 ## 242. The beamer binding does not load scrlfile (FIXED in Rust)
 
@@ -18026,7 +18026,8 @@ labelled the enclosing section, its `\ref` the section's number. Minimal trigger
 — pdflatex "1", Perl and the Rust port before 78g "2"; also `\newcounter{c}\begin{picture}(10,10)\put(0,0){\refstepcounter{c}
 \label{d}}\end{picture}`. Fixed in Rust (78g, OXIDIZED_DESIGN_DIVERGENCES #813): the label names the box, which takes the
 step's number; also an unnumbered display's (`\[ a=b \refstepcounter{equation}\label{e1} \]`, pdflatex 21; Perl the
-section's). Residuals (OD #813): a raw step in running text, a second step in one picture, an unnumbered listing line.
+section's). Residuals (OD #813): a raw step in running text, a second step in one picture. An
+unnumbered listing line's label names the line since LISTSHOW (`listing_line_labels_in_contexts.tex`; Perl the section's).
 Guards `perfect_kernel_batch78g`.
 
 ## 1048. A restated theorem prints "See ⟨ref⟩" for its statement

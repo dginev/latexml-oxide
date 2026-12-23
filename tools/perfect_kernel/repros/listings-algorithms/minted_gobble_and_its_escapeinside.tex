@@ -1,0 +1,21 @@
+% minted's `gobble=n` cuts n characters off every line, the first and the blank ones too, a tab one; minted 2 cuts none under a pair in `escapeinside`
+% (Pygments bypasses its filters, minted2.sty:640), minted 3 does (latexminted 0.6.0 command_highlight.py `preprocess_code`).
+% witness: 1807.03757 (minted 2: `memcpy` under `gobble=4,escapeinside=~~`), 2109.13319 (`gobble=6`: the first line was not cut)
+% oracle:  minted 3 of TeX Live 2025 (its own `gobble` without Pygments; latexminted cuts the same): "if (x) {" "  y;" "bc;" "" "}"; "(z) {"
+% expect:  those lines; beside a minted 2.9 the last is "if (z) {"
+% status:  RED (MAIN1500: "    if (x) {" "  y;" "bc;" "}"; "if (z) {") -> GREEN (LISTSHOW)
+% guard:   perfect_kernel_batchminteddispatch::minted_gobbles_every_line_by_its_version
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[gobble=4]{text}
+    if (x) {
+      y;
+  zabc;
+
+    }
+\end{minted}
+\begin{minted}[gobble=3,escapeinside=~~]{text}
+if (z) {
+\end{minted}
+\end{document}

@@ -1,0 +1,41 @@
+% Named ranges in `lstlisting` itself, the end marker indented and in a comment of the language, numbers beside it, two ranges, a number beside a name.
+% shape of: 1910.11924 (rangeprefix=/*\ , several ranges in one key), 2001.02659 (linerange={#1})
+% oracle:  pdflatex 0 errors: "3 int y;" / "1 int x;" "2 // a" "3 int y;" "4 // b" / "3 int y;" "6 int w;"
+% expect:  the source's line numbers, seven lines
+% status:  RED (MAIN1473) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `<listingline `
+% row:     count 3 `<tag>3</tag>`
+% row:     count 1 `<tag>6</tag>`
+% row:     lacks `<tag>5</tag>`
+% row:     lacks `>z<`
+\documentclass{article}
+\usepackage{listings}
+\lstset{rangeprefix=//\ ,language=C++,numbers=left}
+\begin{document}
+\begin{lstlisting}[linerange=a-b,includerangemarker=false]
+int x;
+// a
+int y;
+  // b
+int z;
+\end{lstlisting}
+\begin{lstlisting}[linerange={1-1,a-b}]
+int x;
+// a
+int y;
+// b
+int z;
+\end{lstlisting}
+\begin{lstlisting}[linerange={a-b,c-d},includerangemarker=false]
+int x;
+// a
+int y;
+// b
+// c
+int w;
+// d
+int z;
+\end{lstlisting}
+\end{document}

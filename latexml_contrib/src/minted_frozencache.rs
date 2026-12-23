@@ -661,7 +661,11 @@ fn emit_seg(cache: &CacheData, seg: &Seg, upquote: bool, out: &mut Vec<Token>) {
 /// `\@lst@endline`, `\lx@lst@stepnumber` between them), so `linenos` keeps its numbers (2103.00587).
 fn build_block_body(cache: &CacheData, lines: &[Line], upquote: bool) -> Vec<Token> {
   let first = lst_first_number();
-  let mut out = vec![T_CS!("\\lx@lst@setnumber"), T_BEGIN!()];
+  let mut out = vec![
+    T_CS!("\\lst@@@set@backgroundcolor"),
+    T_CS!("\\lx@lst@setnumber"),
+    T_BEGIN!(),
+  ];
   out.extend(ExplodeText!(&first.to_string()));
   out.push(T_END!());
   for (number, line) in (first..).zip(lines) {

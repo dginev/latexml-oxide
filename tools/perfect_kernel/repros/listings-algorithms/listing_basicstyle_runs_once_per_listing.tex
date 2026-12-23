@@ -1,0 +1,24 @@
+% A style set 200 times by `\lstset`, each before a listing: its `basicstyle` runs once in each listing, whatever colours the style names.
+% shape of: 2512.22417, 2405.19270, 1710.07629 (one `\lstset{style=…}` per listing; the listings' cost grew as n squared)
+% oracle:  pdflatex 0 errors: "200 runs, 200 lines", the last listing yellow in a red frame
+% expect:  that, and both colours on every listing
+% status:  RED (LISTSHOWr0: 20500 runs, MAIN1500: 200) -> GREEN (LISTSHOW)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `200 runs, 200 lines`
+% row:     count 200 `backgroundcolor="#FFFF00"`
+% row:     count 200 `framecolor="#FF0000"`
+\begin{filecontents*}[overwrite]{oncelisting.txt}
+x
+\end{filecontents*}
+\documentclass{article}
+\usepackage{xcolor,listings}
+\newcounter{runs}\newcounter{lines}
+\lstdefinestyle{s}{basicstyle=\stepcounter{runs}\ttfamily\small,backgroundcolor=\color{yellow},frame=single,
+  rulecolor=\color{red},language=C}
+\begin{document}
+\loop\ifnum\value{lines}<200 \stepcounter{lines}%
+  \lstset{style=s}\lstinputlisting{oncelisting.txt}
+\repeat
+\arabic{runs} runs, \arabic{lines} lines
+\end{document}

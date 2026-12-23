@@ -217,3 +217,36 @@ fn minted_begin_line_after_an_open_escape_group_keeps_the_body() {
     );
   }
 }
+
+/// `gobble=n` cuts every line, the first and the blank ones too; under a pair in `escapeinside` minted 2 cuts none
+/// (1807.03757), minted 3 does. RED on MAIN1500: the first line uncut and the blank one gone, under both.
+#[test]
+fn minted_gobbles_every_line_by_its_version() {
+  let tex = include_str!(
+    "../../../tools/perfect_kernel/repros/listings-algorithms/minted_gobble_and_its_escapeinside.tex"
+  );
+  for (minted, escaping) in [(MINTED_2_9, "if (z) {"), (MINTED_3_7, "(z) {")] {
+    let Some((log, xml)) = convert_beside(tex, minted) else {
+      return;
+    };
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+    let doc = roxmltree::Document::parse(&xml).unwrap();
+    let lines: Vec<String> = doc
+      .descendants()
+      .filter(|node| {
+        node.has_tag_name((
+          doc.root_element().tag_name().namespace().unwrap(),
+          "listingline",
+        ))
+      })
+      .map(|line| {
+        line
+          .descendants()
+          .filter(|n| n.is_text())
+          .filter_map(|n| n.text())
+          .collect()
+      })
+      .collect();
+    assert_eq!(lines, ["if (x) {", "  y;", "bc;", "", "}", escaping]);
+  }
+}
