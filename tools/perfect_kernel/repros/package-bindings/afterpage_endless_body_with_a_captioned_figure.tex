@@ -1,0 +1,18 @@
+% mechanism: as `afterpage_endless_body_with_the_page_number`, with a numbered figure on every page.
+% oracle:  pdflatex 0 !, 4 pages: Figures 1 to 3
+% engines: rust Fatal; with a flush of 400 pages that keeps it, 401 figures
+% row:     errors 0
+% row:     warnings 1
+% row:     lacks `Figure 40`
+% row:     has `Page 3.`
+% row:     has `Sketch.</caption>`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Next}{\begin{figure}[t]\centering XX\caption{Sketch.}\end{figure}\afterpage{\Next}}
+\begin{document}
+\section{A}
+\afterpage{\Next}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}

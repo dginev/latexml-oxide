@@ -1,0 +1,25 @@
+% witness: synthetic (found beside 2407.12677; every `word\marginnote{…} word` with no space before the note)
+% oracle:  pdflatex 0 errors, 1 page: "A words kept.", "C words kept.", "D words kept.", "E words kept.", "F words kept." (marginnote.sty:357-361
+%          gives the space back that \@ifnextchar skips in looking for the shift)
+% engines: rust=0 perl=0, both "A wordskept." and "D wordskept." (2026-12-22)
+% expect:  0 errors; the space after the note in A and D, as after a shift (C) and after \marginpar (E); one space, before the note, in F
+% row:     errors 0
+% row:     has `<p>n1</p> </para> </inline-logical-block></note> kept.`
+% row:     has `<p>n3</p> </para> </inline-logical-block></note> kept.`
+% row:     has `<p>n4</p> </para> </inline-logical-block></note> kept.`
+% row:     has `<p>n5</p> </para> </inline-logical-block></note> kept.`
+% row:     has `<p>n6</p> </para> </inline-logical-block></note>kept.`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{marginnote}
+\begin{document}
+A words\marginnote{n1} kept.
+
+C words\marginnote{n3}[1cm] kept.
+
+D words\marginnote[n4]{n4} kept.
+
+E words\marginpar{n5} kept.
+
+F words \marginnote{n6} kept.
+\end{document}

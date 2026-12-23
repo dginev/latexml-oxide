@@ -1,0 +1,18 @@
+% mechanism: a body that prints a running line and places the float pinned to a page is taken back whole, its float with it.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 5 pages, Figure 1 "Held." on page 3
+% engines: rust Fatal; no figure where the body is left out whole
+% expect:  the rows: the figure, and no line beyond the last page that placed one
+% row:     errors 0
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Held.</caption>`
+% row:     lacks `Sheet 5.`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Check}{Sheet \thepage.
+  \ifnum\value{page}=3 \begin{figure}[t]\caption{Held.}\end{figure}\fi
+  \afterpage{\Check}}
+\begin{document}
+\afterpage{\Check}
+Page 1.\newpage Page 2.\newpage Page 3.\newpage Page 4.
+\end{document}

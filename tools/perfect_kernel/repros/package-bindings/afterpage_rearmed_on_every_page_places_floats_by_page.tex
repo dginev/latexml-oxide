@@ -1,0 +1,23 @@
+% witness: 2611.41502, 2611.15154, 2610.08444 (floats stored under a page's name, a body on every page that places that page's)
+% oracle:  pdflatex 0 errors, 5 pages: "Second page." in Table 1 on page 2, "Fourth page." in Table 2 on page 4, "Page 5."
+% engines: rust: Fatal:Timeout:Recursion (from \Tick; \Check alone: the 60 s time limit), no text; perl=0, both tables dropped (2026-12-22)
+% expect:  0 errors; both tables, each once, in this order (the body does nothing at first: it must still run for the later pages)
+% row:     errors 0
+% row:     count 2 `<table `
+% row:     count 1 `<tag close=": ">Table 1</tag>Second page.</caption>`
+% row:     count 1 `<tag close=": ">Table 2</tag>Fourth page.</caption>`
+% row:     has `<p>Page 5.</p>`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{afterpage}
+\makeatletter
+\newcommand{\Pin}[2]{\global\@namedef{pin@#1}{\begin{table}[t]\caption{#2}\end{table}}}
+\newcommand{\Run}{\@ifundefined{pin@\number\value{page}}{}{\@nameuse{pin@\number\value{page}}}}
+\newcommand{\Check}{\afterpage{\Run\Check}}
+\newcommand{\Tick}{\relax\afterpage{\Tick}}
+\makeatother
+\Pin{2}{Second page.}\Pin{4}{Fourth page.}
+\begin{document}
+\Tick\Check
+Page 1.\newpage Page \thepage.\newpage Page \thepage.\newpage Page \thepage.\newpage Page \thepage.
+\end{document}

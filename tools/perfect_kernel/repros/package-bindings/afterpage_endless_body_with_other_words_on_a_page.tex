@@ -1,0 +1,16 @@
+% mechanism: an endless body whose words are not those of its first setting loses some on the pages after the text: one Warning says so (a
+%   running line whose copies differ in numbers only gives none).
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 4 pages: "Right side.", "Left side.", "Right side."
+% engines: rust Fatal
+% expect:  the rows
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Right side.`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand{\Note}{\ifodd\value{page}Left\else Right\fi\ side. \afterpage{\Note}}
+\begin{document}
+\afterpage{\Note}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}

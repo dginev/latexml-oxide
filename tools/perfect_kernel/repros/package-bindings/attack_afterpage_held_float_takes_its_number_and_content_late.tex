@@ -1,0 +1,23 @@
+% mechanism: a float held back until page 4 is made on page 4: it is Figure 2, after the figure of page 1, and holds what the document
+%   defines up to there. A chain run to its end where it is first met gives Figure 1 and the old content, with 0 Errors.
+% shape of: 2610.08444 (its 6 main figures misnumbered so), 2611.22281 (`\SetPinHook` after the call: a table and a figure lost)
+% oracle:  pdflatex 0 `!`, 5 pages: "Figure 1: Early.", "LATER", "Figure 2: Late.", "P4 Figures 1 and 2."
+% engines: rust Fatal:Timeout:PushbackLimit
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1502)
+% row:     errors 0
+% row:     count 2 `<figure `
+% row:     has `<tag close=": ">Figure 1</tag>Early.</caption>`
+% row:     has `<p>LATER</p>`
+% row:     has `<tag close=": ">Figure 2</tag>Late.</caption>`
+% row:     has `P4 Figures <ref labelref="LABEL:e"/> and <ref labelref="LABEL:l"/>.`
+\documentclass{article}\usepackage{afterpage}
+\newcommand\hook{}
+\newcommand\late{\ifnum\value{page}<4\relax\afterpage{\late}\else
+  \begin{figure}[t]L\hook\caption{Late.}\label{l}\end{figure}\fi}
+\begin{document}
+\section{One}\late P1
+\begin{figure}[t]E\caption{Early.}\label{e}\end{figure}
+\newpage\section{Two}P2\renewcommand\hook{ATER}
+\newpage P3\newpage\section{Three}P4 Figures \ref{e} and \ref{l}.\newpage P5
+\end{document}

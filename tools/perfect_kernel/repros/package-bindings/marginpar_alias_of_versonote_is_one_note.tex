@@ -1,0 +1,15 @@
+% witness: synthetic (versonotes_sty.rs has the shape of 2407.12677's marginnote binding)
+% oracle:  pdflatex 0 errors, 1 page: "Words kept."; the note goes to the facing page through the .aux (versonotes.sty:42-45)
+% engines: rust: Fatal:Timeout:Recursion, no text; perl: 1 error, \versonote undefined (no binding) (2026-12-22)
+% expect:  0 errors; one margin note
+% requires: versonotes.sty
+% row:     errors 0
+% row:     count 1 `role="margin"`
+% row:     has `<p>n one</p>`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{versonotes}
+\renewcommand{\marginpar}{\versonote}
+\begin{document}
+Words\marginpar{n one} kept.
+\end{document}

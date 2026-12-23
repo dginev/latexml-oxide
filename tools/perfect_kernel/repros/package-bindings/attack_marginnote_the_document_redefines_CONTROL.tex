@@ -1,0 +1,22 @@
+% mechanism: control: a document's own `\marginnote` over `\marginpar`, a wrapped `\marginpar`, and `\let\marginnote` to the saved one keep
+%   their definitions (the private constructors serve only the package's own `\marginnote`).
+% shape of: 1406.1831 (`\renewcommand\marginpar` over the saved one), 2305.13793 (`\marginnote` over `\marginpar`)
+% oracle:  pdflatex 0 `!`: "A b. C." with "MN x", "q", "z"
+% engines: rust 0 errors
+% expect:  the rows
+% status:  GREEN (MAIN1502), a control
+% row:     errors 0
+% row:     count 4 `role="margin"`
+% row:     has `<p>MN x</p>`
+% row:     has `<p>p</p>`
+% row:     has `<p>q</p>`
+% row:     has `<p>z</p>`
+\documentclass{article}\usepackage{marginnote}
+\let\oldmarginpar\marginpar
+\renewcommand\marginpar[2][]{\oldmarginpar[\raggedleft #1]{\raggedright #2}}
+\newcommand\early{\marginnote{e}}
+\renewcommand\marginnote[1]{\marginpar{MN #1}}
+\begin{document}
+A\marginnote{x} b\marginpar[p]{q}.
+\let\marginnote\oldmarginpar C\marginnote{z}.
+\end{document}

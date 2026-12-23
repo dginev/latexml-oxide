@@ -1,0 +1,18 @@
+% mechanism: a queue still placing floats 400 pages after the text cannot be told from one that never ends: what it would set there is left out,
+%   and one Warning says so.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages, Figures 1 and 2 (the text is two pages long)
+% engines: rust 402 figures
+% expect:  the rows: the figure of the call, and the Warning
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<figure `
+% status:  GREEN (BMMARGIN); MAIN1504 sets all 402 at the call, before "Page 1."
+\documentclass{article}
+\usepackage{afterpage}
+\newcounter{a}
+\newcommand{\Queue}{\stepcounter{a}\ifnum\value{a}<403 \begin{figure}[t]\caption{Float \arabic{a}}\end{figure}\afterpage{\Queue}\fi}
+\begin{document}
+\afterpage{\Queue}
+Page 1.\newpage Page 2.
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: a body that calls `\afterpage` again on every page and prints the page: the pages after the text take it back.
+% oracle:  pdflatex 0 !, 4 pages: Sheet 2., Sheet 3., Sheet 4. (3)
+% engines: rust Fatal; with a flush of 400 pages that keeps it, Sheet 2 to 402
+% row:     errors 0
+% row:     lacks `Sheet 40`
+% row:     has `Page 3.`
+% row:     has `Sheet 2.`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Tick}{Sheet \thepage. \afterpage{\Tick}}
+\begin{document}
+\afterpage{\Tick}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: two calls of `\afterpage` with one body are two texts.
+% oracle:  pdflatex 0 !, both ornaments, one from each `\afterpage`
+% engines: rust Fatal; with a repeated text set once, one
+% row:     errors 0
+% row:     count 2 `* * *`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\At}[2]{\ifnum\value{page}<#1\relax\afterpage{\At{#1}{#2}}\else#2\fi}
+\begin{document}
+\At{3}{A rule stands here.}
+\At{4}{\begin{center}* * *\end{center}}
+Page 1.\At{4}{\begin{center}* * *\end{center}}
+\section{One}\newpage \section{Two}\newpage \section{Three}\newpage \section{Four} x
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: the text goes on on the page the waiting bodies have reached: a float the appendix pins to `\value{page}+3` waits for a page still
+%   to come. With the page of the text left behind the chain's, the pinned page has gone by and the figure is lost with 0 Errors.
+% shape of: 2611.41502 (`\PinFloat{\the\numexpr\value{page}+3\relax}` in the appendix: Figure 15 lost)
+% oracle:  pdflatex 0 `!`, 6 pages: "Pinned." in Figure 1 on page 5
+% engines: rust Fatal:Timeout:Convert
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Pinned.</caption>`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\makeatletter
+\newcommand\Pin[2]{\expandafter\gdef\csname pin@#1\endcsname{#2}}
+\newcommand\Run{\@ifundefined{pin@\number\value{page}}{}{\@nameuse{pin@\number\value{page}}}}
+\newcommand\Check{\afterpage{\Run\Check}}
+\makeatother
+\begin{document}
+\Check
+A \section{One} B
+\begin{thebibliography}{9}\bibitem{a} Bib.\end{thebibliography}
+\clearpage\appendix\section{App} C
+\Pin{\the\numexpr\value{page}+3\relax}{\begin{figure}F\caption{Pinned.}\end{figure}}
+\clearpage D \clearpage E \clearpage F \clearpage G
+\end{document}

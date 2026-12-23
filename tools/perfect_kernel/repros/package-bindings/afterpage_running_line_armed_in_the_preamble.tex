@@ -1,0 +1,16 @@
+% mechanism: a running line armed in the preamble (or by a body that sets nothing itself) has no call that sets it; with no heading in the text
+%   the take-back removes its only copies, so the line is nowhere.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 4 pages, "Running note." on pages 2 to 4
+% engines: rust Fatal; nowhere where the line is left out whole
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `Running note.`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Note}{Running note. \afterpage{\Note}}
+\afterpage{\Note}
+\begin{document}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}

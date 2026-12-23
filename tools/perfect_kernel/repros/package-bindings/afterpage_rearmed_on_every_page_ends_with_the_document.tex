@@ -1,0 +1,18 @@
+% witness: 2611.41502, 1912.01249 (a body that re-arms itself without a condition, or with one no later page meets)
+% oracle:  pdflatex 0 errors, 4 pages: "Page 1." to "Page 4."; LATE is never printed (`=3` is first tested after page 4) and the
+%          end of the document ends both chains (\AP@ stays undone, afterpage.sty:113)
+% engines: rust: Fatal:Timeout:Recursion, no text; perl=0 (2026-12-22)
+% expect:  0 errors, in a second or two; the four pages' text, no LATE
+% row:     errors 0
+% row:     has `<p>Page 1.</p>`
+% row:     has `<p>Page 4.</p>`
+% row:     lacks `LATE`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Tick}{\relax\afterpage{\Tick}}
+\newcommand{\Late}{\ifnum\value{page}=3\relax LATE\else\afterpage{\Late}\fi}
+\begin{document}
+\Tick
+Page 1.\newpage Page \thepage.\newpage Page \thepage.\newpage Page \thepage.\Late
+\end{document}

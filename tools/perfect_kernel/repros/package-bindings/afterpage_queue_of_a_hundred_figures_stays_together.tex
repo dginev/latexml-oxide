@@ -1,0 +1,19 @@
+% mechanism: a body that sets a figure on each page until its queue is empty ends, so all of it is content: before the bibliography too, where a
+%   body that only waits is left after 60 pages.
+% shape of: 2011.14989 (queuepage.sty), with a longer queue
+% oracle:  pdflatex 0 `!`, 4 pages: Figures 1 and 2 (the document ends before the others)
+% engines: rust 0 errors, all 100 at the call, before "Page 1."; with a flush of 60 pages, Figures 62 to 100 after the references
+% expect:  the rows
+% row:     errors 0
+% row:     count 100 `<figure `
+% row:     has `Queue 100.</caption> </figure> <bibliography `
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcounter{q}
+\newcommand\Queue{\stepcounter{q}\begin{figure}[p]Q\caption{Queue \arabic{q}.}\end{figure}\ifnum\value{q}<100 \afterpage{\Queue}\fi}
+\begin{document}
+\afterpage{\Queue}
+Page 1.
+\begin{thebibliography}{1}\bibitem{x} X\end{thebibliography}
+\newpage Page 2.
+\end{document}

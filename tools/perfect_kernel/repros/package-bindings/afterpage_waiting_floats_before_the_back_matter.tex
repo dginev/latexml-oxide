@@ -1,0 +1,26 @@
+% mechanism: what still waits is set before the bibliography and before `\appendix`, never behind them; a heading in a box turns no page: the
+%   first figure is not in the `\parbox`.
+% shape of: 2610.08444, 2611.22281, 2611.01701 (floats waiting at `\bibliography`)
+% oracle:  pdflatex 0 `!`, 9 pages: InBox, Figure 1 on page 3, "Text at 5.", the references, Table 1 on page 8, then the appendix
+% engines: rust Fatal:Timeout:PushbackLimit
+% expect:  the rows
+% row:     errors 0
+% row:     has `<caption><tag close=": ">Figure 1</tag>Three.</caption> </figure> <section inlist="toc" xml:id="S1">`
+% row:     has `<p>Text at 5.</p> </para> </section> <bibliography `
+% row:     has `<caption><tag close=": ">Table 1</tag>Eight.</caption> </table> <appendix `
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand\late[2]{\ifnum\value{page}<#1\relax\afterpage{\late{#1}{#2}}\else#2\fi}
+\begin{document}
+\late{3}{\begin{figure}F\caption{Three.}\end{figure}}
+\late{5}{Text at 5.}
+A \parbox{5cm}{\section*{InBox} mp}
+
+\clearpage B \clearpage C \clearpage D \clearpage
+\section{One} E
+\begin{thebibliography}{9}\bibitem{a} Bib.\end{thebibliography}
+\late{8}{\begin{table}T\caption{Eight.}\end{table}}
+\clearpage F \clearpage G \clearpage H \clearpage
+\appendix
+\section{App} I
+\end{document}

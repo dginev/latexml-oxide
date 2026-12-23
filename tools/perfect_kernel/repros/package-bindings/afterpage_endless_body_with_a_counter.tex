@@ -1,0 +1,17 @@
+% mechanism: as `afterpage_endless_body_with_the_page_number`, with a counter of its own.
+% oracle:  pdflatex 0 !, 4 pages: TICK1. to TICK3.
+% engines: rust Fatal; with a flush of 400 pages that keeps it, TICK1 to TICK401
+% row:     errors 0
+% row:     lacks `TICK40`
+% row:     has `Page 3.`
+% row:     has `TICK1.`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcounter{n}
+\newcommand{\Tick}{\stepcounter{n}TICK\arabic{n}. \afterpage{\Tick}}
+\begin{document}
+\afterpage{\Tick}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}
