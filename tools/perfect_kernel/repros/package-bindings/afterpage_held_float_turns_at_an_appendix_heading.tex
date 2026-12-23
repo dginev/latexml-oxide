@@ -1,0 +1,17 @@
+% mechanism: after \appendix a \section's unit is `appendix`, which turns no page, so a float held in \afterpage stays until the end.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`: "Figure 1: Held." before C, "Figure 2: Own." in D
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Held.</caption>`
+% row:     count 1 `<caption><tag close=": ">Figure 2</tag>Own.</caption>`
+% status:  RED on the first rounds of this batch, GREEN on main and with the fix
+\documentclass{article}\usepackage{afterpage}
+\begin{document}
+\section{One}Page 1.
+\appendix
+\clearpage\section{A}Text A.\afterpage{\afterpage{\begin{figure}[t]F\caption{Held.}\end{figure}}}
+\clearpage\section{B}Text B.
+\clearpage\section{C}Text C.
+\clearpage\section{D}\begin{figure}[t]G\caption{Own.}\end{figure}
+\end{document}

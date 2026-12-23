@@ -1,0 +1,23 @@
+% witness: 1912.01249, 2611.41502 (`\if@firstcolumn` asked in the body: the float goes to a page's second column)
+% oracle:  pdflatex 0 errors, 2 pages: Figure 1 at the top of the second column of page 2, over "Col 4."
+% engines: rust: Fatal:Timeout:PushbackLimit, no text; perl=0, the figure dropped (2026-12-22)
+% expect:  0 errors; the figure once, its reference resolved (our page has no columns: a chain ended without it loses it)
+% row:     errors 0
+% row:     count 1 `<figure `
+% row:     count 1 `BOXED`
+% row:     has `Second column.</caption>`
+% row:     has `<p>Col 4, Figure <ref labelref="LABEL:f"/>.</p>`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass[twocolumn]{article}
+\usepackage{afterpage}
+\makeatletter
+\newsavebox\Held
+\newcommand{\Delay}{\ifnum\value{page}<2\relax\afterpage{\Delay}\else
+  \if@firstcolumn\afterpage{\Delay}\else
+  \begin{figure}[t]\box\Held\caption{Second column.}\label{f}\end{figure}\fi\fi}
+\makeatother
+\begin{document}
+\setbox\Held\hbox{BOXED}
+\Delay
+Col 1.\newpage Col 2.\newpage Col 3.\newpage Col 4, Figure \ref{f}.
+\end{document}

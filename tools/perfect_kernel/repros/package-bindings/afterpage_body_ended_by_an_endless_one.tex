@@ -1,0 +1,19 @@
+% mechanism: a body that ends only by the counter an endless one steps never ends without it: the trial is made again without the endless one,
+%   so its text is not set 400 times.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages: "Run 1. Bee." and "Run 2. Bee.", no figure
+% engines: rust Fatal
+% expect:  the rows: each set once, at its call
+% row:     errors 0
+% row:     count 1 `Run `
+% row:     count 1 `Bee.`
+% row:     lacks `<figure `
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcounter{n}
+\newcommand{\A}{\stepcounter{n}Run \arabic{n}. \afterpage{\A}}
+\newcommand{\B}{\ifnum\value{n}<30 Bee. \afterpage{\B}\else\begin{figure}[t]F\caption{Bfig.}\end{figure}\fi}
+\begin{document}
+\afterpage{\A}\afterpage{\B}
+Page 1.\newpage Page 2.
+\end{document}

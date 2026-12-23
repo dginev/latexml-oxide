@@ -1,0 +1,17 @@
+% mechanism: an endless body is taken back before the bibliography too, and is over for the whole document.
+% oracle:  pdflatex 0 !, 3 pages
+% engines: rust Fatal; with flushes that keep it, 61 notes before the references and 400 after
+% row:     errors 0
+% row:     lacks `sheet 40`
+% row:     has `sheet 1<`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcounter{pg}
+\newcommand{\Foot}{\stepcounter{pg}\marginpar{sheet \arabic{pg}}\afterpage{\Foot}}
+\begin{document}
+\afterpage{\Foot}
+Page 1.\newpage Page 2.
+\begin{thebibliography}{1}\bibitem{x} X\end{thebibliography}
+\end{document}

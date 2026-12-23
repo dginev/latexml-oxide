@@ -1,0 +1,16 @@
+% mechanism: a body that calls `\afterpage` with itself twice waits two, four, eight … times: it never ends, whatever page it is on.
+% shape of: synthetic (a watermark armed again by the body it is in)
+% oracle:  pdflatex 0 `!`, 4 pages: X2, X3 twice, X4 four times
+% engines: rust Fatal
+% expect:  the rows
+% row:     errors 0
+% row:     has `X2`
+% row:     lacks `X9`
+% row:     has `<p>Page 3.</p>`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand\Tick{X\thepage\afterpage{\Tick}\afterpage{\Tick}}
+\begin{document}
+\afterpage{\Tick}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}

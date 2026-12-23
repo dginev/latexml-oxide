@@ -1,0 +1,25 @@
+% witness: synthetic (control of 2611.01701; 1802.05913, 1808.06649 use \afterpage without re-arming it)
+% oracle:  pdflatex 0 errors, 5 pages: TICK1, TICK2, TICK3 on pages 2 to 4 (the same body three times, a counter ends it), PLAIN,
+%          OUTER and INNER once, Table 1, "Page 5."
+% engines: rust=0; perl=0, every body dropped (2026-12-22)
+% expect:  0 errors; every body's text once: a repeated body that changes a counter runs again
+% row:     errors 0
+% row:     count 1 `TICK1`
+% row:     count 1 `TICK2`
+% row:     count 1 `TICK3`
+% row:     lacks `TICK4`
+% row:     count 1 `PLAIN`
+% row:     count 1 `OUTER`
+% row:     count 1 `INNER`
+% row:     count 1 `<table `
+% row:     has `<p>Page 5.</p>`
+% status:  GREEN (MAIN1453), must stay
+\documentclass{article}
+\usepackage{afterpage}
+\newcounter{n}
+\newcommand{\Tick}{\stepcounter{n}TICK\arabic{n}\ifnum\value{n}<3 \afterpage{\Tick}\fi}
+\begin{document}
+\afterpage{\Tick}\afterpage{PLAIN\begin{table}[t]T\caption{Tab.}\end{table}}
+\afterpage{OUTER\afterpage{INNER}}
+Page 1.\newpage Page \thepage.\newpage Page \thepage.\newpage Page \thepage.\newpage Page \thepage.
+\end{document}

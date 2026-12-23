@@ -1,0 +1,20 @@
+% mechanism: a body on every page (a watermark) is set at its call and at each heading, never on the pages after the text; the float that waits
+%   beside it for page 90 is still set, since we cannot tell how many pages the PDF has.
+% shape of: 2611.41502 (`\pin@check` on every page); the text on every page: synthetic
+% oracle:  pdflatex 0 `!`, 2 pages: "WATERMARK" on every page after the first, SAME twice, no figure (page 90 is never reached)
+% engines: rust Fatal:Stomach:Recursion
+% expect:  the rows: the call and two headings give three
+% row:     errors 0
+% row:     count 3 `<p>WATERMARK</p>`
+% row:     count 2 `<p>SAME</p>`
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Ninety</caption>`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand\W{WATERMARK\afterpage{\W}}
+\newcommand\late[2]{\ifnum\value{page}<#1\relax\afterpage{\late{#1}{#2}}\else#2\fi}
+\begin{document}
+\afterpage{\W}\afterpage{SAME}\afterpage{SAME}
+\late{90}{\begin{figure}F\caption{Ninety}\end{figure}}
+\section{One} B
+\section{Two} C
+\end{document}

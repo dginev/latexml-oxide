@@ -1,0 +1,19 @@
+% mechanism: the body of `\afterpage` is set in a group (afterpage.sty:85 `{#1\par}`); ours runs it bare, so a font, a definition or a length
+%   of the body stays in force for the rest of the document, silently.
+% shape of: 2209.15212 (`\renewcommand{\arraystretch}{1.5}` in the body), 1808.06649, 2510.00850
+% oracle:  pdflatex 0 `!`: "One old. Two old.", "Three old, 1."; "In new." and "Small." on page 2
+% engines: rust 0 errors, "Two new." and all that follows bold
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1502)
+% row:     errors 0
+% row:     count 1 `In new.`
+% row:     has `Two old.`
+% row:     has `Three old, 1.`
+% row:     lacks `<text font="bold" fontsize="90%">Three`
+\documentclass{article}\usepackage{afterpage}
+\def\x{old}
+\begin{document}
+One \x. \afterpage{\def\x{new}\bfseries In \x.}Two \x.
+
+\afterpage{\renewcommand{\arraystretch}{2}\small Small.\par}Three \x, \arraystretch.
+\end{document}

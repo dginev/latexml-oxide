@@ -1,0 +1,18 @@
+% mechanism: a body that only checks the page and places the float pinned to one is taken for endless text when it holds a command that prints
+%   nothing but that `first_ink` calls ink (`\centering`, `\label`, `\index`, `\addcontentsline`, `\hypertarget`, `\nocite`): its float is lost.
+% shape of: 2611.41502, 2011.14989 (the check on every page); the `\centering`: synthetic
+% oracle:  pdflatex 0 `!`, 4 pages, Figure 1 "Held." on page 3
+% engines: rust Fatal; no figure where a body that sets anything on every page is left out whole
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Held.</caption>`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Check}{\centering
+  \ifnum\value{page}=3 \begin{figure}[t]\caption{Held.}\end{figure}\fi
+  \afterpage{\Check}}
+\begin{document}
+\afterpage{\Check}
+Page 1.\newpage Page 2.\newpage Page 3.\newpage Page 4.
+\end{document}

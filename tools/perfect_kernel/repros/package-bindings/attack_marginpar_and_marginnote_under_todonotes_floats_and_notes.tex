@@ -1,0 +1,23 @@
+% mechanism: `\let\marginpar\marginnote`, globally and again in a group, with the left note, the offset argument, after a formula, in a
+%   figure, in a minipage, and with todonotes, which calls the public `\marginpar` itself.
+% shape of: 2102.02145 (`\let` in a `\todo` wrapper), 2505.13036, 2206.15351, 2504.17756 (`\marginnote{#1}[0cm]`)
+% oracle:  pdflatex 0 `!`: "Text more. Math x end. M box" with the notes r, R t, m, d, f, mp in the margin
+% engines: rust Fatal:Timeout
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1502)
+% row:     errors 0
+% row:     count 6 `role="margin"`
+% row:     count 1 `<p>R t</p>`
+% row:     count 1 `<p>m</p>`
+% row:     count 1 `<p>f</p>`
+% row:     count 1 `<p>mp</p>`
+% row:     count 1 `role="todo"`
+% row:     lacks `[1cm]`
+\documentclass{article}\usepackage{marginnote,todonotes}
+\let\marginpar\marginnote
+\newcommand\remark[2][]{{\let\marginpar\marginnote\marginpar{R #2}}}
+\begin{document}
+Text\marginpar[l]{r} more\remark{t}. Math $x$\marginpar{m}[1cm] end\todo{d}.
+\begin{figure}F\marginpar{f}\caption{Cap.}\end{figure}
+\begin{minipage}{4cm}M\marginpar{mp} box\end{minipage}
+\end{document}

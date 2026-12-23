@@ -1,0 +1,19 @@
+% witness: 2407.12677, 2206.15351, 2102.02145, 2401.01283 (`\let\marginpar\marginnote`)
+% oracle:  pdflatex 0 errors, 1 page: "Words kept too." with "n one", "right two" and "n three" in the margin
+%          (marginnote.sty:380-459 sets its own boxes, never \marginpar)
+% engines: rust: Fatal:Timeout:PushbackLimit, no text; perl loops too, killed at 100 s (marginnote.sty.ltxml:37-40 calls \marginpar) (2026-12-22)
+% expect:  0 errors; the notes' markup as without the \let: a left text and a right text are two notes, a shift adds nothing
+% row:     errors 0
+% row:     count 4 `role="margin"`
+% row:     has `<note class="ltx_marginpar" role="margin"><inline-logical-block> <para class="ltx_align_left" xml:id="p1.p1"> <p>n one</p>`
+% row:     has `<p>left two</p>`
+% row:     has `<p>right two</p>`
+% row:     has `<p>n three</p>`
+% row:     lacks `1cm`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{marginnote}
+\let\marginpar\marginnote
+\begin{document}
+Words\marginnote{n one} kept\marginpar[left two]{right two} too.\marginpar{n three}[1cm]
+\end{document}

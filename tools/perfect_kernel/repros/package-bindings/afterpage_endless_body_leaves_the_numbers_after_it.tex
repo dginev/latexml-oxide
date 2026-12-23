@@ -1,0 +1,30 @@
+% mechanism: what an endless body set before the bibliography is taken back with its numbers: tables, sections, footnotes and equations after it
+%   count as without it, and the float that waited beside it for page 30 stays, before the references.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages; without `\Tick`: Figure 1, Section 1, footnote 1, Table 1, equation (1)
+% engines: rust Fatal; with a flush that keeps the body, hundreds of each
+% expect:  the rows: `\Tick` set once, at its call
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<table `
+% row:     has `<caption><tag close=": ">Table 2</tag>Mine.</caption>`
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Thirty.</caption>`
+% row:     has `</figure> </section> <bibliography `
+% row:     has `<tag close=" ">2</tag>Last</title>`
+% row:     has `<tag>(2)</tag>`
+% row:     count 1 `Aside.`
+% row:     lacks `LABEL:t40`
+% row:     has `See <ref labelref="LABEL:m"/>.`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand\late[2]{\ifnum\value{page}<#1\relax\afterpage{\late{#1}{#2}}\else#2\fi}
+\newcommand\Tick{\begin{table}[t]T\caption{Tick.}\label{t\thepage}\end{table}\refstepcounter{equation}\footnotetext{Aside.}%
+  \addcontentsline{toc}{section}{Tick}\section{Tick}\afterpage{\Tick}}
+\begin{document}
+\afterpage{\Tick}\late{30}{\begin{figure}F\caption{Thirty.}\end{figure}}
+Page 1.\newpage Page 2.
+\begin{thebibliography}{1}\bibitem{x} X\end{thebibliography}
+\begin{table}M\caption{Mine.}\label{m}\end{table}
+See \ref{m}.\begin{equation}q\end{equation}
+\section{Last} End\footnote{Foot.}
+\end{document}

@@ -14,5 +14,6 @@ use latexml_package::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   InputDefinitions!("versonotes", noltxml => true, extension => Some(Cow::Borrowed("sty")));
-  DefMacro!("\\versonote{}", "\\marginpar{#1}");
+  // the private constructor: a document's `\renewcommand\marginpar{\versonote}` must not call itself (KPE #1586)
+  DefMacro!("\\versonote{}", "\\lx@marginpar{#1}");
 });

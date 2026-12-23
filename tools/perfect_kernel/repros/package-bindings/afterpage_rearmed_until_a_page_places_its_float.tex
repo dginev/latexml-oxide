@@ -1,0 +1,28 @@
+% witness: 2611.01701, 2611.40339, 2610.39882, 2611.28697, 2611.22281 (a float held back until `\value{page}` reaches N)
+% oracle:  pdflatex 0 errors, 4 pages: Figure 1 on page 3 (a body met in a body runs one page later, afterpage.sty:75-90), the
+%          saved box in Figure 2 on page 4, "Page 4 has Figures 1 and 2."
+% engines: rust: Fatal:Timeout:PushbackLimit, no text; perl=0, both figures dropped (afterpage.sty.ltxml:20) (2026-12-22)
+% expect:  0 errors; each figure once, both references resolved, the page number of the text untouched by the bodies
+% row:     errors 0
+% row:     count 2 `<figure `
+% row:     count 1 `Held back.</caption>`
+% row:     count 1 `Saved box.</caption>`
+% row:     count 1 `BOXED`
+% row:     has `labels="LABEL:fa"`
+% row:     has `labels="LABEL:fb"`
+% row:     has `<p>Page 2.</p>`
+% row:     has `<p>Page 4 has Figures <ref labelref="LABEL:fa"/> and <ref labelref="LABEL:fb"/>.</p>`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\LateFigure}{\ifnum\value{page}<3\relax\afterpage{\LateFigure}\else
+  \begin{figure}[t]\centering X\caption{Held back.}\label{fa}\end{figure}\fi}
+\newsavebox\Held
+\newcommand{\AtPage}[2]{\ifnum\value{page}<#1\relax\afterpage{\AtPage{#1}{#2}}\else#2\fi}
+\begin{document}
+\sbox\Held{BOXED}
+\LateFigure
+\afterpage{\AtPage{4}{\begin{figure}[t]\usebox\Held\caption{Saved box.}\label{fb}\end{figure}}}
+Page 1.\newpage Page \thepage.\newpage Page \thepage.\newpage
+Page \thepage\ has Figures \ref{fa} and \ref{fb}.
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: `\appendix` in an `\item[…]` label sets what waits; the label's copy, read inside an assignment journal, sets nothing of it again.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages: Figure 1 on page 3, "Lab text"
+% engines: rust two figures
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `<figure `
+% row:     has `<tag role="typerefnum">item Lab</tag>`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcommand{\Fig}{\begin{figure}[t]F\caption{Held.}\end{figure}}
+\begin{document}
+Page 1.
+\begin{description}\item[\afterpage{\afterpage{\Fig}}\appendix Lab] text\end{description}
+\newpage Page 2.\newpage Page 3.
+\end{document}

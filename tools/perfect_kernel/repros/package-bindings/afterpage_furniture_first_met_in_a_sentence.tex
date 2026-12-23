@@ -1,0 +1,16 @@
+% mechanism: a running line is set where it is first met and at each heading after it, first met in a sentence or not.
+% oracle:  pdflatex 0 !, 3 pages, the line on pages 2 and 3
+% engines: rust Fatal
+% row:     errors 0
+% row:     count 2 `Draft of today`
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}
+\usepackage{afterpage}
+\newcommand{\Draft}{\noindent\textbf{Draft of today}\par\afterpage{\Draft}}
+\begin{document}
+\section{One}
+First sentence \afterpage{\Draft}goes on here.
+\newpage
+\section{Two} Second.
+\end{document}
