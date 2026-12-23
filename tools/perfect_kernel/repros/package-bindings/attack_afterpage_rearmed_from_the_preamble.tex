@@ -1,0 +1,19 @@
+% mechanism: the chain starts in the preamble, before the page and the document exist; the table belongs to page 3.
+% shape of: 2610.39882 (`\afterpage{\queueperformancetable}`), 2609.37681 (`\afterpage{\restoregeometry}`)
+% oracle:  pdflatex 0 `!`, 3 pages: the abstract, P1, P2, then "Table 1: Held." and "P3 Table 1."
+% engines: rust Fatal:Timeout:PushbackLimit
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1502)
+% row:     errors 0
+% row:     count 1 `<table `
+% row:     has `<tag close=": ">Table 1</tag>Held.</caption>`
+% row:     has `<p>Abs.</p>`
+% row:     has `<p>P3 Table <ref labelref="LABEL:t"/>.</p>`
+\documentclass{article}\usepackage{afterpage}
+\newcommand{\queuetable}{\ifnum\value{page}<3\relax\afterpage{\queuetable}\else
+  \begin{table}[t]\caption{Held.}\label{t}T\end{table}\fi}
+\afterpage{\queuetable}
+\begin{document}
+\begin{abstract}Abs.\end{abstract}
+P1\newpage P2\newpage P3 Table \ref{t}.
+\end{document}

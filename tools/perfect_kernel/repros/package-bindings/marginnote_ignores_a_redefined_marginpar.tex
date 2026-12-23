@@ -1,0 +1,20 @@
+% witness: synthetic (2407.12677's cause without its loop: \marginnote ends in the public \marginpar)
+% oracle:  pdflatex 0 errors, 1 page: "Words kept too." with "n one" and "right two" in the margin; marginnote.sty never calls the
+%          document's \marginpar (here the usual wrapper over the saved kernel command)
+% engines: rust=0 perl=0, both "OWN n one", "OWN [" and in the text "left two]right two" (2026-12-22)
+% expect:  0 errors; the notes as without the wrapper, which only the document's own call goes through
+% row:     errors 0
+% row:     count 4 `role="margin"`
+% row:     has `<p>n one</p>`
+% row:     has `<note class="ltx_marginpar_left" role="margin">`
+% row:     has `<note class="ltx_marginpar_right" role="margin">`
+% row:     has `<p>right two</p>`
+% row:     count 1 `OWN `
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{marginnote}
+\let\oldmarginpar\marginpar
+\renewcommand\marginpar[1]{\oldmarginpar{OWN #1}}
+\begin{document}
+Words\marginnote{n one} kept\marginnote[left two]{right two} too.\marginpar{n three}
+\end{document}

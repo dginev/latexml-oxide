@@ -5863,19 +5863,23 @@ catcode-2 characters differ from Perl, which fails those identically (SHARED).
 Witnesses chemexec/chemnum/carbohydrates (25 → 6), abntexto-exemplo (Fatal → 0).
 Guard `delimited_read_keeps_a_groups_own_close_token`. Batch 56bt.
 
-### 225. `\afterpage` runs its body in place
+### 225. `\afterpage` runs its body in place, and a body met in a body a page later
 
-**Perl behavior**: afterpage.sty.ltxml:20 `DefRegister('\afterpage' => Tokens())` —
-the argument is dropped.
-**Rust behavior**: `\afterpage{…}` is `\gdef\lx@afterpage@body{#1}\lx@afterpage@body`
-(afterpage.sty:83 stores the body by `\gdef`, halving `##` to `#`, and typesets
-it after the page; a web document has no page, so the body runs at once).
-Only with the package loaded — an undefined `\afterpage` stays an error, as in
-LaTeX and Perl (sesamath-doc-fr relies on a missing sesamath-doc.sty; SHARED).
-**Why**: the content is part of the document; dropping it loses text.
-Guard `afterpage_body_undoubles_parameter_hashes`. Gemini round 10 N5, merged
-with the autoload removed.
-
+**Perl behavior**: afterpage.sty.ltxml:20 `DefRegister('\afterpage' => Tokens())`: the argument is dropped.
+**Rust behavior**: the body is stored by `\gdef` (`##` halved, afterpage.sty:83) and runs at once, in a group (:85), with `\c@page` one page on. An
+`\afterpage` met in a running body, or in the preamble, waits. An approximation, since we have no pages: each part, chapter, section, subsection
+or appendix heading turns one page (in two columns, one column), and the text goes on on the page reached. `\newpage` and `\clearpage` turn no page of the chain (tried,
+worse). The bibliography and `\appendix` turn up to 60 pages, more while a body still sets something; the end of the document up to 400.
+A trial of those pages, undone (`stomach::digest_speculatively`), first learns which bodies never end: one that calls `\afterpage` again and still
+sets something 400 pages on, whose text belongs to the pages. The run then sets every other body whole, and an endless one up to the last page on
+which it placed a float, its floats only; one that had set nothing yet (armed in the preamble) also keeps its first setting. Left out is its other
+text, and all its floats where they never stop (a queue of more than 400 too): one Warning per flush where floats, or words other than its last
+ones (digits aside), are left out. A body that only waits is no endless one. Inside another journal (the copy of an `\item[… \appendix]` label)
+nothing is set: the bodies wait for the next flush.
+**Why**: dropping loses text; a body that re-arms itself until `\value{page}` reaches N never ended. In nine of ten such papers every captioned
+figure and table of the PDF is in the page, and 5 of their 278 labels carry another number by this rule (the tenth, 2611.41502: row AUXASKED). A body whose page the PDF never reaches is set here.
+Only with the package loaded, as in LaTeX (sesamath-doc-fr, SHARED). Guards `afterpage_body_undoubles_parameter_hashes`, repros
+`package-bindings/*afterpage_*`. 2611.01701, 2611.40339, 2611.41502, 2610.08444, 2611.22281, 2611.15154, 2611.28697, 2610.39882, 1912.01249, 2011.14989.
 
 ### 226. `\begin{document}` walks latex.ltx's `\@preamblecmds`: the preamble-only commands err in the body, and `\@preamblecmds` is `\@notprerr`
 

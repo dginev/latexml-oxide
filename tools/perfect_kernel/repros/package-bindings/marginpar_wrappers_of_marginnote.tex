@@ -1,0 +1,16 @@
+% witness: 2407.12677 (mnotes.sty:78 `\renewcommand\marginpar{\marginnote}`), 1504.04581, 2402.19080
+% oracle:  pdflatex 0 errors, 1 page: "Words kept." with "n one" and "TODO: n two" in the margin
+% engines: rust: Fatal:Timeout:PushbackLimit, no text; perl loops too, killed at 40 s (2026-12-22)
+% expect:  0 errors; one note for each call, through a \renewcommand with an argument, a font and a command of the paper's own
+% row:     errors 0
+% row:     count 2 `role="margin"`
+% row:     has `<p>n one</p>`
+% row:     has `TODO: n two`
+% status:  GREEN (BMMARGIN); RED (MAIN1453)
+\documentclass{article}
+\usepackage{marginnote}
+\renewcommand{\marginpar}[1]{\marginnote{#1}}
+\newcommand{\todo}[1]{\marginpar{TODO: #1}}
+\begin{document}
+Words\marginpar{n one} kept.\todo{n two}
+\end{document}

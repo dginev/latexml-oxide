@@ -1,0 +1,17 @@
+% mechanism: a heading turns the page of what waits, whatever else the hook before headings holds: an item with an argument too.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages: One, Figure 1 on page 3 (the hook is LaTeXML's own: `\@ifundefined` in pdflatex)
+% engines: rust Fatal; with the hook's tokens read up to the heading, the figure in Section 2
+% expect:  the rows
+% row:     errors 0
+% row:     has `Three.</caption> </figure> <section inlist="toc" xml:id="S1">`
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\makeatletter
+\@ifundefined{@startsection@hook}{}{\g@addto@macro\@startsection@hook{\@gobble{x}}}
+\makeatother
+\newcommand\late[2]{\ifnum\value{page}<#1\relax\afterpage{\late{#1}{#2}}\else#2\fi}
+\begin{document}
+\late{3}{\begin{figure}F\caption{Three.}\end{figure}}
+Page 1.\newpage\section{One} Page 2.\newpage\section{Two} Page 3.
+\end{document}

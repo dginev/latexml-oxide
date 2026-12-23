@@ -1,0 +1,17 @@
+% witness: synthetic (control of 2407.12677: what is right today)
+% oracle:  pdflatex 0 errors, 1 page; every note once
+% engines: rust=0 perl=0 (2026-12-22)
+% expect:  0 errors; one note for `n one` and for `n three`, a left and a right one for `[left two]{right two}`
+% row:     errors 0
+% row:     count 4 `role="margin"`
+% row:     has `<note class="ltx_marginpar" role="margin"><inline-logical-block> <para class="ltx_align_left" xml:id="p1.p1"> <p>n one</p>`
+% row:     has `<note class="ltx_marginpar_left" role="margin">`
+% row:     has `<note class="ltx_marginpar_right" role="margin">`
+% row:     has `<p>right two</p>`
+% row:     has `<p>n three</p>`
+% status:  GREEN (MAIN1453), must stay
+\documentclass{article}
+\usepackage{marginnote}
+\begin{document}
+Words\marginnote{n one} kept\marginnote[left two]{right two} too.\marginpar{n three}
+\end{document}

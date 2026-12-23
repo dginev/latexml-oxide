@@ -1,0 +1,19 @@
+% mechanism: a float that waits in `\afterpage` is digested inside the flush's assignment journal; `digest_speculatively` opens none there, so the
+%   reference form of an `\item[…]` label steps the document's counter again (OD #1250: a label acts once). No chain here is endless.
+% shape of: nested `\afterpage` 1802.05913; a numbered requirement label: synthetic
+% oracle:  pdflatex 0 `!`, 4 pages: "R1 Fast." and "R2 Small." on page 3
+% engines: rust R1, R2; with the flush kept from inside a journal R1, R3
+% expect:  the rows
+% row:     errors 0
+% row:     has `R1</text></tag>`
+% row:     has `R2</text></tag>`
+% row:     lacks `R3</text></tag>`
+% status:  GREEN (BMMARGIN, MAIN1504); RED where a waiting body is kept from inside an assignment journal
+\documentclass{article}
+\usepackage{afterpage}
+\newcounter{req}
+\newcommand{\Req}{\stepcounter{req}R\arabic{req}}
+\newcommand{\Tab}{\begin{table}[t]\begin{description}\item[\Req] Fast.\item[\Req] Small.\end{description}\caption{Needs}\end{table}}
+\begin{document}
+Page 1.\afterpage{\afterpage{\Tab}}\newpage Page 2.\newpage Page 3.\newpage Page 4.
+\end{document}

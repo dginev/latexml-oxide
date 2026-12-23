@@ -1,0 +1,18 @@
+% mechanism: after \appendix a book's \chapter has the unit `appendix` too: it turns a page of what waits in \afterpage
+% shape of: synthetic (sibling of afterpage_held_float_turns_at_an_appendix_heading)
+% oracle:  pdflatex 0 `!`: "Figure A.1: Held." before B, "Figure D.1: Own."
+% expect:  the rows
+% row:     errors 0
+% row:     count 1 `Held.</caption>`
+% row:     has `<tag close=": ">Figure A.1</tag>Held.</caption>`
+% row:     has `<tag close=": ">Figure D.1</tag>Own.</caption>`
+\documentclass[oneside]{book}\usepackage{afterpage}
+\begin{document}
+\chapter{One}Page 1.
+\appendix
+\chapter{A}Text A.\afterpage{\afterpage{\begin{figure}[t]F\caption{Held.}\end{figure}}}
+\clearpage Two.\clearpage Three.\clearpage Four.
+\chapter{B}Text B.
+\chapter{C}Text C.
+\chapter{D}\begin{figure}[t]G\caption{Own.}\end{figure}
+\end{document}

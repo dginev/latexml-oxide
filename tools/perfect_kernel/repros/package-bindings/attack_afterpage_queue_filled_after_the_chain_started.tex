@@ -1,0 +1,23 @@
+% mechanism: a body that re-arms itself for ever, from the preamble, and prints what the document has queued since: it does nothing at
+%   first, so "a body that changes nothing is not run again" loses both figures with 0 Errors.
+% shape of: 2011.14989 (queuepage.sty), 2611.41502 (`\pin@check`)
+% oracle:  pdflatex 0 `!`, 7 pages: P1, Figure 1, P2, Figure 2, P3, P4, P5
+% engines: rust Fatal:Timeout:Convert
+% expect:  the rows
+% status:  GREEN (BMMARGIN); RED (MAIN1502)
+% row:     errors 0
+% row:     count 2 `<figure `
+% row:     count 1 `<tag close=": ">Figure 1</tag>First.</caption>`
+% row:     count 1 `<tag close=": ">Figure 2</tag>Second.</caption>`
+% row:     has `<p>P5</p>`
+\documentclass{article}\usepackage{afterpage}
+\makeatletter
+\newcounter{top}\newcounter{bot}
+\newcommand\queue[1]{\global\long\@namedef{q@\thetop}{#1}\stepcounter{top}}
+\newcommand\popone{\ifnum\value{bot}<\value{top}\@nameuse{q@\thebot}\stepcounter{bot}\clearpage\fi\afterpage{\popone}}
+\makeatother
+\afterpage{\popone}
+\begin{document}
+P1\queue{\begin{figure}[!p]A\caption{First.}\end{figure}}\queue{\begin{figure}[!p]B\caption{Second.}\end{figure}}
+\newpage P2\newpage P3\newpage P4\newpage P5
+\end{document}

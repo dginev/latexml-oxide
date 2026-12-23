@@ -1,0 +1,15 @@
+% mechanism: as `afterpage_waiting_float_with_a_counter_in_its_item_label`, for amsmath's `\tag`: its reference form steps no counter.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 4 pages: (1') and (2')
+% engines: rust (1'), (2'); with the flush kept from inside a journal (1'), (3')
+% expect:  the rows
+% row:     errors 0
+% row:     has `<tag>(1’)</tag>`
+% row:     has `<tag>(2’)</tag>`
+% status:  GREEN (BMMARGIN, MAIN1504); RED where a waiting body is kept from inside an assignment journal
+\documentclass{article}\usepackage{amsmath,afterpage}
+\newcounter{req}\newcommand{\nexttag}{\stepcounter{req}\arabic{req}'}
+\newcommand{\Tab}{\begin{table}[t]\begin{align}a&=b\tag{\nexttag}\\c&=d\tag{\nexttag}\end{align}\caption{Needs}\end{table}}
+\begin{document}
+Page 1.\afterpage{\afterpage{\Tab}}\newpage Page 2.\newpage Page 3.\newpage Page 4.
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: as `afterpage_waiting_float_with_a_counter_in_its_item_label`, set by the flush before the bibliography.
+% shape of: synthetic
+% oracle:  pdflatex 0 `!`, 3 pages: "R1 Fast.", "R2 Small.", then the references
+% engines: rust the table at its call, not before the references; with the flush kept from inside a journal R1, R3
+% expect:  the rows
+% row:     errors 0
+% row:     has `R1</text></tag>`
+% row:     has `R2</text></tag>`
+% row:     has `Needs</caption> </table> <bibliography `
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\newcounter{req}\newcommand{\Req}{\stepcounter{req}R\arabic{req}}
+\newcommand{\Tab}{\begin{table}[t]\begin{description}\item[\Req] Fast.\item[\Req] Small.\end{description}\caption{Needs}\end{table}}
+\begin{document}
+Page 1.\afterpage{\afterpage{\Tab}}\newpage Page 2.\newpage Page 3.
+\begin{thebibliography}{9}\bibitem{a} A. Ref.\end{thebibliography}
+\end{document}

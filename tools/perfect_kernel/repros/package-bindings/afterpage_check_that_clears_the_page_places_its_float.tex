@@ -1,0 +1,20 @@
+% mechanism: a body that ends each page and places the float pinned to a page: a page break is no text, so the body only waits, its float
+%   stays, and the pages after the last float leave no page breaks.
+% shape of: 2611.41502, 2011.14989 (`\clearpage` in the body)
+% oracle:  pdflatex 0 `!`, 4 pages: "Page 1." to "Page 3.", Figure 1 on page 4
+% engines: rust Fatal; with a page break read as text, no figure
+% expect:  the rows: a page break from the call, two from the text, one after the figure
+% row:     errors 0
+% row:     count 1 `<caption><tag close=": ">Figure 1</tag>Four.</caption>`
+% row:     count 4 `<pagination `
+% status:  GREEN (BMMARGIN); RED (MAIN1504)
+\documentclass{article}\usepackage{afterpage}
+\makeatletter
+\newcommand\Run{\@ifundefined{pin@\number\value{page}}{}{\@nameuse{pin@\number\value{page}}}}
+\@namedef{pin@4}{\begin{figure}F\caption{Four.}\end{figure}}
+\makeatother
+\newcommand\Check{\Run\clearpage\afterpage{\Check}}
+\begin{document}
+\afterpage{\Check}
+Page 1.\newpage Page 2.\newpage Page 3.
+\end{document}
