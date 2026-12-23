@@ -14685,7 +14685,7 @@ precedent, batch 53) and koma_script.rs adds the semantic layer the article, rep
    is left to KOMA: a back-matter chapter is numbered (2508.01496's appendix
    "Appendix A", PDF "Appendix"), its sections keep KOMA's numbers ("13", as scrbook.cls numbers them; with the flag
    set there, every reference to them lost its number: -201 words); a section inside a front-matter chapter is
-   unnumbered (KOMA "1"). book_cls.rs's `no_number_chapters` (78a, KNOWN_PERL_ERRORS #1016) does not serve here: an
+   unnumbered (KOMA "1"). book_cls.rs's `chapters_wait_for_main_matter` (78a, KNOWN_PERL_ERRORS #1016) does not serve here: an
    unnumbered KOMA chapter still resets the counters within it (scrbook.cls:5573-5600, `\cl@<chapter>` with
    `\@stpelt` from v3.15), which the kernel's unnumbered unit does not, so 2508.01496's appendix figures would number
    on from the last main chapter (16 figures off by one; PDF "Figure 1" … "Figure 16").

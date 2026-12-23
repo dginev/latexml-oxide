@@ -1,0 +1,19 @@
+% The fault of renewed_mainmatter_numbers_its_chapters under scrbook, whose binding marks the front matter too
+% (koma_script.rs `koma_book_matter`): the class's own `\mainmatter` sets `\@mainmattertrue` and nothing else.
+% oracle:  pdflatex 0 `!`: "Pre", "1 One", "1.1 Msec"
+% engines: rust MAIN1491 = 0 errors, "One" and "Msec" without numbers
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `<title>Pre</title>`
+% row:     has `<title><tag close=" ">Chapter 1</tag>One</title>`
+% row:     has `<title><tag close=" ">1.1</tag>Msec</title>`
+\documentclass{scrbook}
+\makeatletter
+\renewcommand\mainmatter{\cleardoublepage\@mainmattertrue\pagenumbering{arabic}}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Pre}Pp.
+\mainmatter
+\chapter{One}Oo.\section{Msec}Mm.
+\end{document}

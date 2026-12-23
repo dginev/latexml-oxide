@@ -1,0 +1,21 @@
+% marginnote.sty:319-343 works where `\marginpar` cannot (a caption, a tabular cell, a minipage) and sets its text at the
+% same `\marginparwidth`; its binding calls our `\marginpar`. In a cell `\\` is the note's own line break.
+% shape of: 1502.02800 (`\begin{minipage}{\marginparwidth}` in `\marginnote`), 2607.18610 (`\parbox[t]{\marginparwidth}`), 2402.19080 (`\let\marginpar\marginnote`)
+% oracle:  pdflatex 0 `!`: "M 60.0pt." in the paragraph, "N 60.0pt." in the minipage, "one" over "two" beside the cell
+% engines: rust MAIN1476 = 0 errors, M 345.0pt, N 100.0pt
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `M 60.0pt.`
+% row:     has `N 60.0pt.`
+% row:     has `one<break/>two`
+% row:     has `after 100.0pt.`
+\documentclass{article}
+\usepackage{marginnote}
+\begin{document}
+\setlength\marginparwidth{60pt}
+Aa\marginnote{M \the\linewidth.}[1cm] Bb.
+
+\begin{minipage}{100pt}Mm\marginnote{N \the\linewidth.} after \the\linewidth.\end{minipage}
+
+\begin{tabular}{l}a\marginnote{one\\two}\\c\end{tabular}
+\end{document}

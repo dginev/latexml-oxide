@@ -215,17 +215,45 @@ includeall,layout,layoutwidth,layoutsize,layouthoffset,layoutoffset\do{%
   \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@unknown}}\@tempa}
 % The keys that set the paper, a margin or the layout otherwise than computed here: no column is stated from their page
 % (\lx@page@layout@inexact); nor from a key that is none of geometry's, an error in TeX (\lx@Gm@check). The rest move
-% no text width (geometry.sty:483-606): vertical, notes, columns' sides, driver, display.
-\@for\Gm@k:=paper,papername,innermargin,outermargin,ignoremp,ignoreall,layoutheight,layoutname,mag,truedimen,pass,reset\do{%
+% no text width (geometry.sty:483-606): vertical, columns' sides, driver, display.
+\@for\Gm@k:=paper,papername,innermargin,outermargin,ignoremp,ignoreall,layoutheight,layoutname,mag,truedimen\do{%
   \edef\@tempa{\noexpand\define@key{Gm}{\Gm@k}[]{\noexpand\lx@page@layout@inexact}}\@tempa}
 \@for\Gm@k:=includehead,includefoot,includeheadfoot,ignorehead,ignorefoot,ignoreheadfoot,heightrounded,lines,vscale,%
 vdivide,vmarginratio,vratio,vcentering,hratio,ratio,layoutvoffset,twoside,asymmetric,headheight,headsep,footskip,head,%
-foot,nohead,nofoot,noheadfoot,footnotesep,marginparwidth,marginpar,marginparsep,nomarginpar,hoffset,voffset,offset,%
-reversemp,reversemarginpar,driver,dvips,dvipdfm,dvipdfmx,xdvipdfmx,pdftex,luatex,xetex,vtex,verbose,resetpaper,%
+foot,nohead,nofoot,noheadfoot,footnotesep,hoffset,voffset,offset,%
+driver,dvips,dvipdfm,dvipdfmx,xdvipdfmx,pdftex,luatex,xetex,vtex,verbose,resetpaper,%
 showframe,showcrop\do{\@namedef{lx@Gm@inert@\Gm@k}{}}
 \long\def\lx@Gm@check#1{\@for\lx@Gm@a:=#1\do{\expandafter\lx@Gm@check@\lx@Gm@a=\@nil}}
 \long\def\lx@Gm@check@#1=#2\@nil{\edef\lx@Gm@b{\zap@space#1 \@empty}\ifx\lx@Gm@b\@empty\else
   \@ifundefined{KV@Gm@\lx@Gm@b}{\@ifundefined{lx@Gm@inert@\lx@Gm@b}{\lx@page@layout@inexact}{}}{}\fi}
+% The marginal notes' registers and side (geometry.sty:564-568, :580-583; the tufte classes' `marginparwidth=12pc`):
+% lengths wait in \Gm@dimlist until the page is set (:360-367), and `pass` leaves the class's (:763-768).
+\newtoks\Gm@dimlist \newif\ifGm@pass
+\def\Gm@setlength#1#2{\let\Gm@len=\relax
+  \edef\addtolist{\noexpand\Gm@dimlist={\the\Gm@dimlist\Gm@len{#1}{#2}}}\addtolist}
+\def\Gm@expandlengths{\def\Gm@len##1##2{\setlength{##1}{##2}}\the\Gm@dimlist}
+\def\Gm@doif#1#2#3{\lowercase{\def\Gm@bool{#2}}\ifx\Gm@bool\@empty\let\Gm@bool\Gm@true\fi
+  \ifx\Gm@bool\Gm@true#3\else\ifx\Gm@bool\Gm@false#3\else\Gm@warning{`#1' should be set to `true' or `false'}\fi\fi}
+\def\Gm@true{true}\def\Gm@false{false}
+\define@key{Gm}{marginparwidth}{\Gm@setlength\marginparwidth{#1}}
+\let\KV@Gm@marginpar\KV@Gm@marginparwidth
+\define@key{Gm}{marginparsep}{\Gm@setlength\marginparsep{#1}}
+\define@key{Gm}{nomarginpar}[true]{\Gm@doif{nomarginpar}{#1}{\ifx\Gm@bool\Gm@true
+  \Gm@setlength\marginparwidth\z@\Gm@setlength\marginparsep\z@\fi}}
+\define@key{Gm}{reversemp}[true]{\Gm@doif{reversemp}{#1}{\csname @reversemargin\Gm@bool\endcsname}}
+\define@key{Gm}{reversemarginpar}[true]{\Gm@doif{reversemarginpar}{#1}{\csname @reversemargin\Gm@bool\endcsname}}
+\define@key{Gm}{pass}[true]{\ifGm@preamble{pass}{\lx@page@layout@inexact
+  \Gm@doif{pass}{#1}{\csname Gm@pass\Gm@bool\endcsname}}}
+% (`reset` of the page's other keys is not computed: its page stays inexact; :607-608 \Gm@restore@org, \Gm@initall)
+\define@key{Gm}{reset}[true]{\ifGm@preamble{reset}{\lx@page@layout@inexact
+  \Gm@doif{reset}{#1}{\ifx\Gm@bool\Gm@true\lx@Gm@org@mp\Gm@passfalse\Gm@dimlist{}\fi}}}
+% The two registers and the side as they stand, for \Gm@restore@org, \Gm@restore@pkg and \savegeometry (:98-114).
+\def\lx@Gm@savemp{\marginparwidth\the\marginparwidth\relax\marginparsep\the\marginparsep\relax
+  \expandafter\noexpand\csname @reversemargin\if@reversemargin true\else false\fi\endcsname}
+\edef\lx@Gm@org@mp{\lx@Gm@savemp}
+\expandafter\let\expandafter\lx@Gm@org@side\csname @reversemargin\if@reversemargin true\else false\fi\endcsname
+% (\newgeometry puts back the lengths of the preamble's end, the side of this load: :1010)
+\AtBeginDocument{\edef\lx@Gm@org@mp{\lx@Gm@savemp\noexpand\lx@Gm@org@side}}
 % A margin ratio places the text block; it sets the width only where no width nor both side margins do (geometry.sty
 % :248-312 \Gm@detall), as at elsarticle.cls:1253-1296's `textwidth=…,centering` it does not (\Gm@recalc).
 \newif\iflx@Gm@ratio
@@ -242,6 +270,7 @@ showframe,showcrop\do{\@namedef{lx@Gm@inert@\Gm@k}{}}
 % Both margins set the width, a width given too (geometry.sty:309-311 "Over-specification … is ignored"): a class's
 % `textwidth=522pt` under a document's `\geometry{margin=1in}` (elsarticle 5p, pdflatex 452.968pt).
 \def\Gm@recalc{%
+  \ifGm@pass\lx@Gm@org@mp\else\Gm@expandlengths\fi
   \ifGm@lset\ifGm@rset
     \Gm@tw=\Gm@pw \advance\Gm@tw-\Gm@l \advance\Gm@tw-\Gm@r
     \advance\Gm@tw-\Gm@bindingoffset
@@ -266,17 +295,17 @@ showframe,showcrop\do{\@namedef{lx@Gm@inert@\Gm@k}{}}
 % \newgeometry sets the page from its own keys alone (geometry.sty:1130-1133, :118-144; `margin=1in` then textwidth=5in
 % is 5in). A width left to the ratio, or columns other than those of geometry's load (:114) the binding keeps the
 % class's: no line or width is stated from that page (FIGURE_MODEL.md §7 row 2b).
-\def\Gm@restore@org{\columnsep\lx@Gm@org@columnsep
+\def\Gm@restore@org{\columnsep\lx@Gm@org@columnsep\lx@Gm@org@mp
   \edef\@tempa{\iflx@page@twocolumn1\else0\fi}\ifx\@tempa\lx@Gm@org@twocolumn\else\lx@page@unknown\fi}
 % The vertical flags stay set: geometry.sty resets them too, but the binding computes no vertical ratio (\Gm@detall,
 % :248-312), so a lone `top=` would keep the preamble's height; the old opposite margin is nearer TeX (GEOMNEWVRATIO).
 \def\Gm@initnewgm{\let\lx@Gm@kind\@empty\let\lx@Gm@scale\@empty\Gm@lsetfalse\Gm@rsetfalse\Gm@twsetfalse\Gm@thsetfalse
-  \lx@Gm@ratiofalse\Gm@bindingoffset\z@}
+  \lx@Gm@ratiofalse\Gm@bindingoffset\z@\Gm@passfalse\Gm@dimlist{}}
 \def\newgeometry#1{\lx@Gm@check{#1}\Gm@restore@org\Gm@initnewgm\Gm@newgmtrue\setkeys*{Gm}{#1}\Gm@newgmfalse\Gm@recalc
   \ifGm@twset\else\ifGm@lset\ifGm@rset\else\lx@page@unknown\fi\else\lx@page@unknown\fi\fi\Gm@svgpage}
 % geometry.sty:1106-1107, :1141-1157: \restoregeometry restores the page as of \begin{document}, \loadgeometry one
 % \savegeometry saved (the last page set, a later package's too: \Gm@save reads the kernel's registers).
-\def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}}
+\def\Gm@savepage{\noexpand\lx@svgpage@set{\the\dimexpr\lx@svgpage@tw\relax}{\the\dimexpr\lx@svgpage@th\relax}\lx@Gm@savemp}
 % Neither puts back the column flag and \columnsep geometry.sty:107, :114 save (row GEOMRESTORECOLS): no line or width
 % is stated from the page after them (\lx@page@unknown, FIGURE_MODEL.md §7 row 2b).
 \def\restoregeometry{\Gm@restore@pkg\lx@page@unknown}

@@ -1,0 +1,16 @@
+% geometry's `reset` puts the margin-note registers and side back as the class had them and drops what the keys before it
+% set (geometry.sty:607-608 `\Gm@restore@org\Gm@initall`; manual section 6: "switches to the settings before geometry is
+% loaded"); the keys after it count.
+% oracle:  pdflatex 0 `!`: "33.0pt/7.0pt/norev."
+% engines: rust MAIN1491 = 0 errors, "33.0pt/3.0pt/norev."
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `33.0pt/7.0pt/norev.`
+\documentclass{article}
+\setlength\marginparwidth{33pt}\setlength\marginparsep{3pt}
+\usepackage[margin=1in,marginparwidth=90pt,marginparsep=20pt,reversemarginpar]{geometry}
+\geometry{reset,margin=1in,marginparsep=7pt}
+\makeatletter\newcommand\Show{\the\marginparwidth/\the\marginparsep/\if@reversemargin rev\else norev\fi.}\makeatother
+\begin{document}
+\Show
+\end{document}

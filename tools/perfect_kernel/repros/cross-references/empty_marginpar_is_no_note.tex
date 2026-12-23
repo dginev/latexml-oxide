@@ -1,0 +1,16 @@
+% A `\marginpar` whose box holds nothing prints nothing. Ours writes a note for it, which the page shows as a mark
+% (a dagger) that opens an empty box. tufte puts one after every `\sidenote`, `\cite` and `\marginnote`
+% (tufte-common.def:922-944 `\@tufte@print@citations`, called at :1072 and :1093).
+% witness: 1905.05241 (257 empty notes), 1611.00685 (67), 2203.04155 (45), 2512.12049 (41), 2007.14442 (37)
+% oracle:  pdflatex 0 `!`: "Aa Bb Cc Dd." and one margin note "Text."
+% engines: rust MAIN1473 = 0 errors, 3 notes, 2 empty; perl = 0 errors, the same (shared)
+% expect:  one note
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     count 1 `role="margin"`
+% row:     has `<p>Text.</p>`
+% row:     has `Dd.`
+\documentclass{article}
+\begin{document}
+Aa\marginpar{\vspace*{2pt}} Bb\marginpar{Text.} Cc\marginpar{} Dd.
+\end{document}

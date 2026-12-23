@@ -74,6 +74,7 @@ LoadDefinitions!({
   ProcessOptions!();
   // Perl svmult.cls.ltxml L34: LoadClass('book', withoptions => 1)
   LoadClass!("book", withoptions => true);
+  AssignValue!("chapters_wait_for_main_matter" => false, Scope::Global);
   // svmult.cls:478-484 `\backmatter` keeps its `\@mainmatterfalse` commented out and its `\@chapter` (:592) steps the
   // counter whatever the matter: a back-matter chapter stays numbered ("Chapter 2 Afterword"; 1905.01770's copy), not
   // book's unnumbered one (book_cls.rs, KNOWN_PERL_ERRORS #1016) — Perl's book no-op, as before. svmono.cls:418 sets

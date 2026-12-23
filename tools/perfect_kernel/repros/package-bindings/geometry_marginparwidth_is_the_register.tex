@@ -1,0 +1,15 @@
+% geometry's `marginparwidth` and `marginparsep` keys set the registers (geometry.sty:564-567); our binding lists both
+% as keys that move nothing (geometry_sty.rs `lx@Gm@inert@`), so a class or a document that sets its margin column by
+% geometry reads 0pt: every `\begin{minipage}{\marginparwidth}` is of no width.
+% witness: the tufte classes (tufte-common.def:446-459: 12pc, 2pc); 2512.12049, 1905.05241, 2004.12959
+% oracle:  pdflatex 0 `!`: "Width 100.0pt, sep 20.0pt."
+% engines: rust MAIN1473 = 0 errors, "Width 0.0pt, sep 0.0pt."; perl = 0 errors, the same (shared)
+% expect:  the two values
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `Width 100.0pt, sep 20.0pt.`
+\documentclass{article}
+\usepackage[marginparwidth=100pt,marginparsep=20pt]{geometry}
+\begin{document}
+Width \the\marginparwidth, sep \the\marginparsep.
+\end{document}

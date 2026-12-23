@@ -1,0 +1,22 @@
+% CONTROL for the numbers. KOMA's back-matter chapter has no number either (scrbook.cls:5573-5576), but it DOES start the
+% counters within the chapter again (:5590-5600), as book's does not. Ours numbers these chapters today ("Chapter 2
+% Tables", koma_script.rs:121-137 says why) and so prints the right figure numbers; `\if@mainmatter` tested in the shared
+% dispatcher takes the chapter's number away without that reset: Figures 2 and 3.
+% shape of: 2508.01496 (sections and figures of a back-matter appendix), 2201.04136 (scrbook), 9 scrbook papers with matter commands
+% oracle:  pdflatex 0 `!`: "Tables", "1 Tsec", "Figure 1: Tcap."; "Data", "1 Dsec", "Figure 1: Dcap."; "See 1.1, 1, 1."
+% engines: rust MAIN1476 = 0 errors, the same section and figure numbers; "Chapter 2 Tables" for "Tables" (known)
+% status:  CONTROL (GREEN before and after TUFTE1)
+% row:     errors 0
+% row:     has `<caption><tag close=": ">Figure 1.1</tag>Cap.</caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Tcap.</caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Dcap.</caption>`
+% row:     has `<title><tag close=" ">1</tag>Dsec</title>`
+\documentclass{scrbook}
+\begin{document}
+\mainmatter
+\chapter{Intro}Aa.\begin{figure}x\caption{Cap.}\label{f}\end{figure}
+\backmatter
+\chapter{Tables}\section{Tsec}\begin{figure}x\caption{Tcap.}\label{t}\end{figure}
+\chapter{Data}\section{Dsec}\begin{figure}x\caption{Dcap.}\label{d}\end{figure}
+See \ref{f}, \ref{t}, \ref{d}.
+\end{document}

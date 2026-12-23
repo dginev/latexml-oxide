@@ -1,0 +1,23 @@
+% tufte's `marginfigure` sets its content in `\begin{minipage}{\marginparwidth}` (tufte-common.def:1110-1140), the
+% width geometry's `marginparwidth=12pc` gives (:446-459). Ours is 0pt, so the image is written 0pt wide: a 1x1 pixel
+% picture on the page. Number, caption and `\ref` are right.
+% witness: 2512.12049 (27 images of width 0), 1905.05241 (14), 2505.15023 (14), 2004.12959 (4), 1208.3870, 1902.01989
+% oracle:  pdflatex 0 `!`: `\linewidth` = `\marginparwidth` = 144.0pt; "Figure 1: Cap." and the image in the margin
+% engines: rust MAIN1473 = 0 errors, minipage `width="0.0pt"`, image `width=0.0pt`; perl raw = 5 errors, minipage 0.0pt
+% expect:  the image and its box 144pt wide
+% status:  GREEN (TUFTE1; RED before)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `options="width=144.0pt,keepaspectratio=true"`
+% row:     lacks `width="0.0pt"`
+% row:     lacks `width=0.0pt`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap.</caption>`
+% row:     count 1 `labels="LABEL:f"`
+\documentclass{tufte-handout}
+\usepackage{graphicx}
+\begin{document}
+See \ref{f}.
+\begin{marginfigure}\includegraphics[width=\linewidth]{example-image-a}\caption{Cap.}\label{f}\end{marginfigure}
+\typeout{MPW \the\marginparwidth}
+\end{document}

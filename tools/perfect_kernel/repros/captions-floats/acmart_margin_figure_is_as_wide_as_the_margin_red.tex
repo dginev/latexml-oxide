@@ -1,0 +1,18 @@
+% Acmart's margin figure (acmart_cls.rs:484-502) is set in a
+% `\marginpar` (acmart.cls:991-1001), so at `\marginparwidth`, 170pt under `sigchi-a`. Ours takes the class's paper
+% to geometry but not its margin column, and `before_xfloat("figure", false)` sets the float at the COLUMN width: an image
+% of `width=\marginparwidth` is written 0pt wide, one of `width=\linewidth` twice too wide. The environment
+% has to set its measure after `before_xfloat` (row ACMARTMARGIN).
+% shape of: 1905.03640 (two images of `width=\marginparwidth`: `width=0.0pt` in the page today)
+% oracle:  pdflatex 0 `!`: `\marginparwidth` and `\linewidth` in the figure 170.0pt
+% engines: rust MAIN1476 = 0 errors, `width=0.0pt` and `width=360.0pt`
+% expect:  0 errors; both images `width=170.0pt`, two `ltx_marginfigure`
+% status:  RED (TUFTE1)
+% requires: acmart.cls
+\documentclass[sigchi-a]{acmart}
+\begin{document}
+\title{Tt}\author{Ann Able}\maketitle
+Aa.
+\begin{marginfigure}\includegraphics[width=\linewidth]{example-image-a}\caption{Mc.}\end{marginfigure}
+\begin{marginfigure}\includegraphics[width=\marginparwidth]{example-image-a}\caption{Md.}\end{marginfigure}
+\end{document}

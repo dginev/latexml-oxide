@@ -1,0 +1,23 @@
+% `\@savemarbox` (latex.ltx:17600-17605) sets EACH box of a marginal note in a group of its own at `\hsize\marginparwidth`
+% with `\@parboxrestore`: `\hsize`, `\linewidth` are the register, `\parindent` is 0, `\columnwidth` stays the column's;
+% the register is read when the note is called (a class wraps `\marginpar` in a group that sets it), and nothing of it is
+% left after the note, in a list neither.
+% shape of: 2409.04353 (MRM.cls: `\begingroup\marginparwidth=2.5pc\oldmarginpar…`), 1007.4470, 1711.04496 (both arguments), 2510.06184 (in an item)
+% oracle:  pdflatex 0 `!`: P 65.0/65.0/345.0/0.0; Q 30.0; R 65.0 with `[…]`; after the note 345.0 and 15.0
+% engines: rust MAIN1476 = 0 errors, 345.0pt (320pt in the item), parindent 15.0pt
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `P 65.0pt/65.0pt/345.0pt/0.0pt.`
+% row:     has `Q 30.0pt.`
+% row:     has `R 65.0pt.`
+% row:     has `S 65.0pt.`
+% row:     has `After 345.0pt/345.0pt/15.0pt.`
+\documentclass{article}
+\begin{document}
+\setlength\marginparwidth{65pt}
+Aa\marginpar{P \the\hsize/\the\linewidth/\the\columnwidth/\the\parindent.}
+Bb\begingroup\marginparwidth=30pt\marginpar{Q \the\linewidth.}\endgroup
+Cc\marginpar[L \the\linewidth.]{R \the\linewidth.}
+After \the\hsize/\the\linewidth/\the\parindent.
+\begin{itemize}\item It\marginpar{S \the\linewidth.}\end{itemize}
+\end{document}

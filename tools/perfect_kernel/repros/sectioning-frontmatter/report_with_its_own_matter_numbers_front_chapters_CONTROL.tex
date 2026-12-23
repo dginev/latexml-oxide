@@ -1,0 +1,23 @@
+% CONTROL. report.cls has no `\if@mainmatter` and its `\@chapter` (report.cls, no test) numbers every chapter; a document
+% or class that adds the flag and the matter commands by itself changes only its page numbers and headings.
+% shape of: 1011.6384 (report; quotchap_Bert.sty says `\newif\if@mainmatter`)
+% oracle:  pdflatex 0 `!`: "Chapter 1 Summary", "Chapter 2 Intro", "In 2.1", "Figure 2.1: Cap."
+% engines: rust MAIN1476 = the same
+% status:  CONTROL (GREEN before and after TUFTE1)
+% row:     errors 0
+% row:     has `<title><tag close=" ">Chapter 1</tag>Summary</title>`
+% row:     has `<title><tag close=" ">Chapter 2</tag>Intro</title>`
+% row:     has `<caption><tag close=": ">Figure 2.1</tag>Cap.</caption>`
+\documentclass{report}
+\makeatletter
+\newif\if@mainmatter \@mainmattertrue
+\newcommand\frontmatter{\cleardoublepage\@mainmatterfalse\pagenumbering{roman}}
+\newcommand\mainmatter{\cleardoublepage\@mainmattertrue\pagenumbering{arabic}}
+\makeatother
+\begin{document}
+\frontmatter
+\chapter{Summary}Su.
+\mainmatter
+\chapter{Intro}In \ref{f}.
+\begin{figure}x\caption{Cap.}\label{f}\end{figure}
+\end{document}

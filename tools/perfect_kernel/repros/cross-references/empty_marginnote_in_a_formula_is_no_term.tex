@@ -1,0 +1,15 @@
+% A note called from a formula stands in an `ltx:XMText` of its own; one that prints nothing takes it along, or the
+% formula reads "a times []" (a first draft of TUFTE1 did).
+% shape of: 2002.06461 (`#1\marginnote{$#1$}` inside `$…$`), with an empty argument
+% oracle:  pdflatex 0 `!`: "a + b and c = d.", the margin "x"
+% engines: rust MAIN1491 = 0 errors, 3 notes
+% status:  GREEN (TUFTE1; RED before)
+% row:     errors 0
+% row:     has `text="a + b"`
+% row:     has `text="c = d"`
+% row:     count 1 `role="margin"`
+\documentclass{article}
+\usepackage{marginnote}
+\begin{document}
+Aa $a\marginnote{}+b$ and $c\marginnote{x}=\marginnote{\mbox{}}d$.
+\end{document}

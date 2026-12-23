@@ -190,11 +190,11 @@ pub(crate) fn load() -> Result<()> {
         tokens.extend(type_tokens.unlist());
         tokens.extend(vec![T_END!(), T_BEGIN!(), T_END!()]);
       } else if empty_type || level_int > CounterValue!("secnumdepth").value_of() ||
-        lookup_bool("no_number_sections") ||
-        // A class whose chapters are numbered in the main matter only (book.cls:355-366 `\@chapter`'s
-        // `\if@mainmatter`, after `\backmatter`; book_cls.rs): the chapter level (an appendix's too), the other
-        // levels numbered still.
-        (level_int == 0 && lookup_bool("no_number_chapters")) {
+        // (a binding's `\frontmatter` until the main matter begins, by a class's own `\mainmatter` too: 1510.08532)
+        (lookup_bool("no_number_sections") && !(lookup_bool("unnumbered_front_matter") && in_main_matter())) ||
+        // (the chapter level, an appendix's too; the other levels are numbered still, "0.1")
+        (level_int == 0 && matches!(stype.as_str(), "chapter" | "appendix")
+          && !in_main_matter() && chapters_wait_for_main_matter()) {
         // No number, but in TOC
         tokens = vec![
           T_CS!("\\par"), T_CS!("\\lx@trivlist@end@group"), T_CS!("\\@startsection@hook"), T_CS!("\\@@unnumbered@section"),
@@ -860,4 +860,16 @@ pub fn insert_toc(
     document.set_node(&save);
   }
   Ok(())
+}
+
+/// Whether `\if@mainmatter` holds; so it does in a class without the flag.
+fn in_main_matter() -> bool { !x_equals(&T_CS!("\\if@mainmatter"), &T_CS!("\\iffalse")) }
+
+/// Whether a chapter has a number in the main matter only: a `\@chapter` that tests `\if@mainmatter` (book.cls:355-366)
+/// says so, one that steps the counter untested does not (report.cls; 1501.00202, 1812.04149, astro-ph0110361), and
+/// LaTeXML's own, or one wrapped around it, does as the class's binding says (book_cls.rs).
+fn chapters_wait_for_main_matter() -> bool {
+  let worker = |name: &str| body_mentions(&T_CS!("\\@chapter"), name);
+  let steps = worker("\\refstepcounter") || worker("\\stepcounter");
+  worker("\\if@mainmatter") || (!steps && lookup_bool("chapters_wait_for_main_matter"))
 }

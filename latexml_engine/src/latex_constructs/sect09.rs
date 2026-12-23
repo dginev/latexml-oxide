@@ -6,6 +6,8 @@
 use super::*;
 use crate::latex_constructs_rust_only::{TOC_COPY_CAPTION_LABEL, TOC_COPY_OF_CAPTION};
 
+mod marginpar;
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -761,7 +763,10 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!("\\lx@marginpar[]{}", r###"?#1(<ltx:note role='margin' class='ltx_marginpar_left'><ltx:inline-logical-block>#1</ltx:inline-logical-block></ltx:note>?#2(<ltx:note role='margin' class='ltx_marginpar_right'><ltx:inline-logical-block>#2</ltx:inline-logical-block></ltx:note>))(<ltx:note role='margin' class='ltx_marginpar'><ltx:inline-logical-block>#2</ltx:inline-logical-block></ltx:note>)"###,
     mode => "inline_internal_vertical",
     bounded => true, reversion => r"\marginpar[#1]{#2}",
+    before_digest => { marginpar::set_marginpar_measure()?; },
     sizer => sub[_whatsit] { Ok(out_of_line_size()) });
+  Tag!("ltx:note", after_close_late => sub[document, node] { marginpar::drop_unprinted_marginpar(document, node)?; });
+  Tag!("ltx:XMath", after_close => sub[document, node] { marginpar::drop_emptied_holders(document, node)?; });
 
   DefRegister!("\\marginparpush", Dimension::new(0));
 
