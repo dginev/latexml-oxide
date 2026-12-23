@@ -533,11 +533,11 @@ impl XSLT {
 
     match find_resource_file(src, info, &search_paths) {
       Some((path, found_under)) => {
-        if crate::writer::same_file(&path, &dest) {
+        if crate::writer::is_destination(Path::new(&path), Path::new(&dest)) {
           // The search-path match IS the destination: it is used as-is (Perl skips the copy, XSLT.pm:118) unless
-          // it is #312's empty leftover, which the embedded bytes repair.
+          // it is #312's empty leftover, which the embedded bytes repair (one that cannot be read now is no leftover).
           if let Some(bytes) = embedded_resources::bundled(src, basename)
-            && crate::writer::needs_write(Path::new(&dest))
+            && fs::metadata(&dest).is_ok_and(|m| m.is_file() && m.len() == 0)
           {
             ensure_parent(&dest);
             note_resource_copy();
@@ -759,7 +759,7 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
       placed = false;
       continue;
     }
-    if !crate::writer::same_file(&import_src, &import_dest) {
+    if !crate::writer::is_destination(&import_src, &import_dest) {
       if let Some(parent) = import_dest.parent() {
         let _ = fs::create_dir_all(parent);
       }

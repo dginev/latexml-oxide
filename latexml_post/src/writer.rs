@@ -319,6 +319,14 @@ pub fn same_file(a: impl AsRef<Path>, b: impl AsRef<Path>) -> bool {
   latexml_core::util::pathname::same_file(a, b)
 }
 
+/// Whether `found`, a file just seen on disk, is `dest`: the same absolute path, else [`same_file`]. On Windows the system
+/// cannot open a file while another process replaces it, and a stylesheet several documents write into one folder then
+/// went to [`copy_atomic`], which refuses it with a Warning. A `..` stays on Unix: a link may stand before it.
+pub fn is_destination(found: &Path, dest: &Path) -> bool {
+  matches!((std::path::absolute(found), std::path::absolute(dest)), (Ok(a), Ok(b)) if a == b)
+    || same_file(found, dest)
+}
+
 /// Atomically write `bytes` to `dest` through a [`Staged`] file.
 ///
 /// Safe when multiple parallel render workers publish the same shared resource
@@ -465,6 +473,44 @@ mod tests {
   fn output_format_variants() {
     let _ = OutputFormat::Xml;
     let _ = OutputFormat::Html;
+  }
+
+  /// A file the system cannot answer for (here a missing one; on Windows one that another process is replacing) is its
+  /// own destination, which [`same_file`] denies.
+  #[test]
+  fn a_found_file_is_its_destination_without_asking_the_system() {
+    let here = std::env::current_dir().unwrap();
+    let found = Path::new("./no-such-sheet.css");
+    for dest in [
+      found,
+      Path::new("no-such-sheet.css"),
+      &here.join("no-such-sheet.css"),
+    ] {
+      assert!(!same_file(found, dest));
+      assert!(is_destination(found, dest), "{}", dest.display());
+    }
+    assert!(!is_destination(found, Path::new("./no-such-sheet.js")));
+    assert!(!is_destination(found, Path::new("sub/no-such-sheet.css")));
+  }
+
+  /// `link/../mine.css` lies beside the folder the link leads to, not beside the link.
+  #[cfg(unix)]
+  #[test]
+  fn a_link_before_dot_dot_is_no_destination() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir_all(root.join("sub/inner")).unwrap();
+    std::os::unix::fs::symlink("sub/inner", root.join("link")).unwrap();
+    fs::write(root.join("sub/mine.css"), "p {}").unwrap();
+    fs::write(root.join("mine.css"), "old").unwrap();
+    assert!(!is_destination(
+      &root.join("link/../mine.css"),
+      &root.join("mine.css")
+    ));
+    assert!(is_destination(
+      &root.join("link/../mine.css"),
+      &root.join("sub/mine.css")
+    ));
   }
 
   #[test]
