@@ -1687,6 +1687,41 @@ mod whatsinout {
     );
   }
 
+  /// `--split` into a `.zip`: every page the main one links to is in the archive (Perl's `get_archive` packs the whole
+  /// site); only the main one was.
+  #[test]
+  fn split_archive_holds_every_page() {
+    let work = tempfile::tempdir().expect("tempdir");
+    std::fs::write(
+      work.path().join("doc.tex"),
+      "\\documentclass{article}\\begin{document}\\section{One}\\label{a}See \\ref{b}.\n\\section{Two}\\label{b}See \\ref{a}.\n\\end{document}\n",
+    )
+    .unwrap();
+    let out = run(work.path(), &["doc.tex", "--split", "--dest=site.zip"]);
+    assert!(out.status.success(), "stderr:\n{}", stderr_of(&out));
+    let f = std::fs::File::open(work.path().join("site.zip")).unwrap();
+    let mut archive = zip::ZipArchive::new(f).expect("valid zip");
+    let mut names: Vec<String> = (0..archive.len())
+      .map(|i| archive.by_index(i).unwrap().name().unwrap().to_string())
+      .filter(|name| name.ends_with(".html"))
+      .collect();
+    names.sort();
+    assert_eq!(names, ["S1.html", "S2.html", "site.html"]);
+    for (page, link) in [
+      ("site.html", "href=\"S1.html\""),
+      ("S1.html", "href=\"S2.html\""),
+      ("S2.html", "href=\"site.html\""),
+    ] {
+      let mut html = String::new();
+      archive
+        .by_name(page)
+        .unwrap()
+        .read_to_string(&mut html)
+        .unwrap();
+      assert!(html.contains(link), "{page} lacks {link}:\n{html}");
+    }
+  }
+
   /// Upstream #2855 (Perl latexmlc:111-134 `$keep_log_file`): an archive output keeps an existing external log of the
   /// log's name — a `.zip` packs its log as the `--log` basename (Perl t/932_zip.t); EPUB writes it outside the
   /// container, never over an existing file (OXIDIZED_DESIGN_DIVERGENCES #1037).
