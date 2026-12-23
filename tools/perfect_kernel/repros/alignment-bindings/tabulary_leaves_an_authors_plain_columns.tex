@@ -1,0 +1,22 @@
+% Silent twin of tabulary_leaves_an_authors_parametrised_column: argument-less `L`, `J` of the author are replaced without an Error,
+% their fonts and alignment lost, before and after a `{tabulary}`.
+% witness: 2107.00400
+% oracle:  pdflatex 0 errors; a, h bold, b, i italic; `C R` of the `{tabulary}` between are tabulary's
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  bold and italic cells outside `{tabulary}`
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left"><text font="bold">a</text></td> <td align="right"><text font="italic">b</text></td>`
+% row:     has `<td align="left"><text font="bold">h</text></td> <td align="right"><text font="italic">i</text></td>`
+% row:     has `<td align="center"><inline-block vattach="top"> <p>e</p>`
+% row:     has `<td align="right"><inline-block vattach="top"> <p>f</p>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{L}{>{\bfseries}l}\newcolumntype{J}{>{\itshape}r}
+\usepackage{tabulary}
+\begin{document}
+\begin{tabular}{LJ} a & b \end{tabular}
+\begin{tabulary}{5cm}{CR} e & f \end{tabulary}
+\begin{tabular}{LJ} h & i \end{tabular}
+\end{document}

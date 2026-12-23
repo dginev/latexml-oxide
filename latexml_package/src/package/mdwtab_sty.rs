@@ -24,9 +24,31 @@
 //!
 //! Witness: canvas-3 stage-26 0910.3293 (uses `\usepackage{mathenv}`
 //! which `\RequirePackage{mdwtab}`).
+use std::collections::VecDeque;
+
 use crate::prelude::*;
 
 LoadDefinitions!({
+  // mdwtab has array's column types (mdwtab.sty:332-352) and `\newcolumntype` (:310) of its own and marks array.sty as
+  // loaded (:871-872); array's binding gives them (2203.17076, 1608.08644; `!{…}`: 2201.09663, 2204.06724).
+  RequirePackage!("array");
+  // :484 `\tab@midtext` puts `\tab@setcr` (:855) after the user's `>{…}` in every cell, so `\centering` there does not
+  // take the row's `\\`.
+  RawTeX!(r"\def\tab@setcr{\let\\\tabularnewline}");
+  DefColumnType!(">{}", sub[(before)] {
+    let mut before = VecDeque::from(before.unlist());
+    before.push_back(T_CS!("\\tab@setcr"));
+    with_building_template(|template| template.add_before_column(before));
+  });
+  // :330-337 `T` and `M`, an `l`, `c` or `r` whose cell is text or math whatever the table is: `Mc`, `Tl` (2601.16039).
+  RawTeX!(
+    r"\def\tab@bmaths{\ifmmode\let\tab@emaths\relax\else\def\tab@emaths{$}$\fi}
+\def\tab@btext{\ifmmode\hbox\bgroup\let\tab@etext\egroup\else\let\tab@etext\relax\fi}"
+  );
+  DefMacro!("\\NC@rewrite@M{}", r">{\tab@bmaths}#1<{\tab@emaths}");
+  DefMacro!("\\NC@rewrite@T{}", r">{\tab@btext}#1<{\tab@etext}");
+  // :737-764 `\vgap[<cols>]{<dim>}`, between rows: space, its rules cut in the columns named. Print only.
+  def_macro_noop("\\vgap[]{}")?;
   // mdwtab.sty:418-423 `\array` → `\tab@array`, whose `\tab@left` for the `c`, `t` and `b` positions is
   // `\leavevmode\hbox\bgroup$\@arrayleft\vcenter\bgroup` (`\vtop`, `\vbox`; mdwtab.sty:505-529): the array enters
   // math itself, so in text it is a formula of its own without the kernel's "Missing $ inserted" for a `[c]` array

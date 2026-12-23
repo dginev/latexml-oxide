@@ -1,0 +1,24 @@
+% supertabular takes more than `\tablehead`: its `\tablecaption` too. aastex's deluxetable `\let`s both back (aastex701.cls:11303 `\let\tablecaption\deluxetablecaption`,
+% :11333 `\let\tablehead\ztablehead`). Ours loses the deluxetable's caption and number, and the tables after it are numbered from 1 again.
+% shape of: 2603.20487 (aastex with supertabular), 1902.02820 (`\tablecaption` in each deluxetable)
+% witness: 2603.20487
+% oracle:  pdflatex 0 errors; "Table 1. Deluxe cap", "Table 2. Super cap", "Table 3. Second cap"
+% engines: rust MAIN1473: 0 errors; no caption on the two deluxetables, "Table 1 Super cap"; Perl the same
+% expect:  three captions, numbers 1, 2, 3, in order
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Deluxe cap</caption>`
+% row:     has `Super cap</caption>`
+% row:     has `Second cap</caption>`
+% row:     has `<tag>Table 3</tag>`
+% row:     count 3 `</caption>`
+\documentclass{aastex701}\usepackage{supertabular}
+\begin{document}
+\begin{deluxetable}{cc}\tablecaption{Deluxe cap}\tablehead{\colhead{a} & \colhead{b}}\startdata 1 & 2 \enddata\end{deluxetable}
+
+\tablecaption{Super cap}\tablehead{h & i \\}
+\begin{supertabular}{cc} x & z\\ y & w\\ \end{supertabular}
+
+\begin{deluxetable*}{cc}\tablehead{\colhead{c} & \colhead{d}}\tablecaption{Second cap}\startdata 3 & 4 \enddata\end{deluxetable*}
+\end{document}

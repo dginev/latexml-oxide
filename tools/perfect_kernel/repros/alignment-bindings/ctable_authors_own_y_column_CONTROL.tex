@@ -1,0 +1,16 @@
+% An author's `Y` declared after ctable stays the author's; `X` beside it.
+% witness: 2601.04291
+% oracle:  pdflatex 0 errors; "a b", a bold; "c d"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; a bold left column
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left"><text font="bold">a</text></td>`
+% row:     has `<inline-block vattach="top"> <p>d</p> </inline-block>`
+\documentclass{article}\usepackage{tabularx,ctable}
+\renewcommand{\arraystretch}{1}\newcolumntype{Y}{>{\bfseries}l}
+\begin{document}
+\begin{tabular}{Yc} a & b \end{tabular}
+\begin{tabularx}{8cm}{lX} c&d\end{tabularx}
+\end{document}

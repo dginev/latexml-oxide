@@ -1,0 +1,15 @@
+% supertabular's own `\tablehead`, outside a deluxetable, heads the supertabular under aastex too.
+% witness: 2603.20487
+% oracle:  pdflatex 0 errors; "h i", "x z", "y w"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the head h i once
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="center" thead="column">h</td> <td align="center" thead="column">i</td>`
+% row:     count 3 `<tr>`
+\documentclass{aastex701}\usepackage{supertabular}
+\begin{document}
+\tablehead{h & i \\}
+\begin{supertabular}{cc} x & z\\ y & w\\ \end{supertabular}
+\end{document}

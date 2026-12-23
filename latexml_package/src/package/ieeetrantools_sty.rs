@@ -437,6 +437,10 @@ pub fn define_ieeeeqnarray() -> Result<()> {
       })
     });
   });
+  // No `\newcolumntype` of the class: a `{tabulary}` takes its own three over these (`\lx@tabulary@columns`; 2411.17424).
+  for letter in ["L", "C", "R"] {
+    let_i(&T_CS!(s!("\\lx@IEEE@column@{letter}")), &T_CS!(s!("\\NC@rewrite@{letter}")), None);
+  }
   Ok(())
 }
 

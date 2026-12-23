@@ -1,0 +1,19 @@
+% nccmath's redefined `{eqnarray}` and `{eqnarray*}` (nccmath.sty:389-392). Its raw load leaves one Warning (`\endmathdisplay@a` differs)
+% that pdflatex does not print.
+% witness: 1710.07165 (also 1803.11434)
+% oracle:  pdflatex 0 errors, 0 warnings; "p = q", "r = s (1)", "B 1.", "x = y"
+% engines: rust MAIN1453: 0 errors, 1 warning; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; one number
+% status:  GREEN (MAIN1453; no-regression control)
+% requires: nccmath.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<equationgroup class="ltx_eqn_eqnarray"`
+% row:     has `<equation labels="LABEL:b"`
+% row:     count 1 `<tag role="refnum">`
+\documentclass{article}
+\usepackage{amsmath,nccmath}
+\begin{document}
+A \begin{eqnarray}p &=& q \nonumber\\ r &=& s \label{b}\end{eqnarray} B~\ref{b}.
+\begin{eqnarray*}x &=& y\end{eqnarray*}
+\end{document}

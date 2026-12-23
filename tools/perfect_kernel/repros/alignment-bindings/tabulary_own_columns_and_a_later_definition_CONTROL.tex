@@ -1,0 +1,18 @@
+% tabulary's four columns inside `{tabulary}`, and an author's `C` declared after the package.
+% witness: 2107.00400
+% oracle:  pdflatex 0 errors; "d e f g", "a b"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; L C R J aligned, the author's C bold
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left"><inline-block vattach="top"> <p>d</p>`
+% row:     has `<td align="center"><inline-block vattach="top"> <p>e</p>`
+% row:     has `<td align="right"><inline-block vattach="top"> <p>f</p>`
+% row:     has `<text font="bold">b</text>`
+\documentclass{article}
+\usepackage{tabulary}
+\begin{document}
+\begin{tabulary}{5cm}{LCRJ} d & e & f & g \end{tabulary}
+\newcolumntype{C}{>{\bfseries}r}\begin{tabular}{lC} a & b \end{tabular}
+\end{document}

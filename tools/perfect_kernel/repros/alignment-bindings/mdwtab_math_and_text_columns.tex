@@ -1,0 +1,27 @@
+% mdwtab has more of its own than array's types: `Mc` sets a column in math, `Tl` in text (mdwtab.sty:330-331), `\newcolumntype` (:310, undefined here with mdwtab alone) and
+% `\vgap[cols]{dim}` between rows (simulated in 2601.16039: 13 Errors to 0). Beside them `!{\vrule width…}`, `>{$}l<{$}`, `\multicolumn` over an `m` with `\centering`.
+% shape of: 2601.16039 (`{|Mc|Mc||Mc|Mc|}`, `\vgap[0,1,2,3,4]{12pt}`, `\multicolumn{2}{|m{…}||}{\centering …}`), 2506.00192 (`!{\vrule width1.4pt}c`), 2109.04207 (`>{$}l<{$} @{…} l`)
+% witness: 2203.17076
+% oracle:  pdflatex 0 errors; "x1 b", "wide y", "p = q r", "[s] t"
+% engines: rust MAIN1473: 6 errors (`\newcolumntype`, `\vgap` undefined; Script _ can only appear in math mode), "Unrecognized tabular template"; Perl 11 errors
+% expect:  0 errors; `x_1` and `z^2` as formulas, `b` as text
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="x_{1}"`
+% row:     has `tex="z^{2}"`
+% row:     has `>b</td>`
+% row:     has `>wide</p>`
+% row:     has `>[s]</td>`
+% row:     lacks `<ERROR`
+% row:     count 4 `<tr>`
+\documentclass{article}
+\usepackage{mdwtab}
+\newcolumntype{Q}[1]{>{[}#1<{]}}
+\begin{document}
+\begin{tabular}{|Mc|Tl|Mr|} x_1 & b & z^2\\ \vgap[0,1]{2pt} \multicolumn{2}{|m{2cm}|}{\centering wide} & y\\\end{tabular}
+
+\begin{tabular}{!{\vrule width1.4pt}c!{\vrule width1.4pt}>{$}l<{$}@{ = }l} p & q & r\\\end{tabular}
+
+\begin{tabular}{Q{c}l} s & t\end{tabular}
+\end{document}

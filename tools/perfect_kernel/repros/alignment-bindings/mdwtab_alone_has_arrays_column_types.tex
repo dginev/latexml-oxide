@@ -1,0 +1,18 @@
+% mdwtab without array: its own `>`, `<`, `m`, `b`, `!` (mdwtab.sty:338-350). Ours leaves them unknown (Warnings only) and drops fonts,
+% widths and the material in the rule.
+% witness: 2203.17076 (also 1608.08644)
+% oracle:  pdflatex 0 errors; "a bx : c", "d ex : f", b and e bold; "p q", "r s"
+% engines: rust MAIN1453: 0 errors, 24 warnings (Warning:unexpected:> Unrecognized tabular template ">"); Perl 0.8.8, raw styles: 6 errors (without them, the package unread: 0)
+% expect:  0 warnings; bold cells, the `x`, the `:` and the width kept
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="bold">bx</text> :</td>`
+% row:     has `<text font="bold">ex</text> :</td>`
+% row:     count 2 `width="56.9pt">`
+\documentclass{article}
+\usepackage{mdwtab}
+\begin{document}
+\begin{tabular}{|c>{\bfseries}l<{x}!{:}r|} a & b & c \\ d & e & f \\ \end{tabular}
+\begin{tabular}{l>{\raggedright}b{2cm}} p & q \\ r & s \\ \end{tabular}
+\end{document}

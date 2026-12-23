@@ -1,0 +1,23 @@
+% An author's `\newcolumntype{L}` is rewritten by array's `\@mkpream` before tabulary's `\@testpach` sees the letter: inside `{tabulary}` too the author's column
+% wins, whichever came first. tabulary's own `L C R J` serve only the letters nobody defined. "tabulary's columns exist inside `{tabulary}` only" must not override.
+% shape of: 2503.09572 (`L`, `C` with `>{\columncolor}`), 1807.07984, 2004.01997, 2106.13878
+% witness: 2107.00400
+% oracle:  pdflatex 0 errors; "[a] (b) c d", "[x] (y) z"
+% engines: rust MAIN1473: 0 errors, `L` (defined before the package) loses its brackets inside and outside the environment; Perl the same
+% expect:  0 errors; the author's brackets in every `L` and parentheses in every `C`; tabulary's `R`, `J` boxes
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left">[a]</td> <td align="center">(b)</td> <td align="right"><inline-block vattach="top"> <p>c</p>`
+% row:     has `<td align="left">[x]</td> <td align="center">(y)</td>`
+% row:     has `<td align="left">[m]</td>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{L}{>{[}l<{]}}
+\usepackage{tabulary}
+\newcolumntype{C}{>{(}c<{)}}
+\begin{document}
+\begin{tabulary}{5cm}{LCRJ} a & b & c & d \end{tabulary}
+
+\begin{tabulary}{5cm}{RJ} \begin{tabular}{LC} x & y\end{tabular} & \multicolumn{1}{L}{m} \end{tabulary}
+\end{document}

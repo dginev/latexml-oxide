@@ -1,0 +1,14 @@
+% amsmath's `\dots` peeks at the next token; ours stops only at `&` (amsmath_sty.rs:829-850), so in an `r@{}` column (nothing after the
+% cell) it digests the `\\` as a token of the formula and the next row joins this one.
+% witness: 1001.4334
+% oracle:  pdflatex 0 errors; "1 2 ...", "4 5 6"
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:& Extra alignment tab '&'); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; two rows of three cells, as in an `r` column
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[a]] * Array[[1, 2, dots], [4, 5, 6]]"`
+% row:     count 3 `<XMRow>`
+\documentclass{article}\usepackage{amsmath}\begin{document}
+$\begin{array}{r@{}}a\end{array}\begin{array}{r@{}r@{}r@{}}1&2&\dots \\4&5&6\end{array}$
+\end{document}

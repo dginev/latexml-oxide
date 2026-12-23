@@ -1,0 +1,27 @@
+% `D` in text tables through other column types: a bold column written with `\DC@` and `\DC@end` themselves, a one-argument `d`, a comma column, `\multicolumn`
+% over each, `$…$` in a cell, a footnote with decimals, a coloured row; the decimal point is ordinary again after the table.
+% shape of: 0902.3369 (`d[1]`, `.`, `,`), 2311.15635 (`d`, `e`, own `\DC@endright`), 1206.1778
+% witness: 1805.00875
+% oracle:  pdflatex 0 errors; "a 1.25 3,50 7.8", "b 2.75 1,2 -", "c 9.1 3.4", "then 1.5"
+% engines: rust MAIN1473: 0 errors, right; the same with the plan simulated
+% expect:  as today
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMTok font="bold" meaning="1.25" role="NUMBER">1.25</XMTok>`
+% row:     has `<XMTok font="bold" meaning="2.75" role="NUMBER">2.75</XMTok>`
+% row:     has `<Math mode="inline" tex="3,50" text="list@(3, 50)"`
+% row:     has `tex="9.1"`
+% row:     has `<p>then 1.5 and on.</p>`
+% row:     count 3 `<td align="char:."`
+\documentclass{article}
+\usepackage{array,dcolumn,colortbl}
+\newcolumntype{d}[1]{D{.}{.}{#1}}
+\newcolumntype{,}{D{,}{,}{2}}
+\makeatletter
+\newcolumntype{B}[3]{>{\boldmath\DC@{#1}{#2}{#3}}c<{\DC@end}}
+\makeatother
+\begin{document}
+\begin{tabular}{lB{.}{.}{2},d{3}} a & 1.25 & 3,50 & 7.8\\ b & \multicolumn{1}{B{.}{.}{2}}{2.75} & 1,2 & \multicolumn{1}{c}{--}\\
+c & $9.1$ & & 3.4\footnote{See 1.2.}\\ \rowcolor{red} d & 1.1 & 2,2 & 3.3\end{tabular} then 1.5 and on.
+\end{document}

@@ -1,0 +1,19 @@
+% tabulary.sty defines no column type: `L C R J` are cases of `\TY@classz` (:61, inside `{tabulary}`). Ours are global column types
+% (tabulary_sty.rs:63), loaded after the author's `R[1]` they take its name.
+% witness: 2107.00400
+% oracle:  pdflatex 0 errors; "a b c", b and c in 0.8cm columns
+% engines: rust MAIN1453: 1 error, 6 warnings (Error:expected:m Missing argument of the column type 'm' at the end of the tabular template; token i); Perl 0.8.8, raw styles: 1 error
+% expect:  0 errors; two p columns, no brace read as a column
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<inline-block vattach="top" width="22.8pt">`
+% row:     has `>b</p>`
+% row:     has `>c</p>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft}p{#1}}
+\usepackage{tabulary}
+\begin{document}
+\begin{tabular}{lR{0.8cm}R{0.8cm}} a & b & c \end{tabular}
+\end{document}

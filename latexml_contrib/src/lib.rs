@@ -292,6 +292,7 @@ pub mod multibbl_sty;
 pub mod multibib_sty;
 pub mod nag_sty;
 pub mod nature_pre_cls;
+pub mod nccmath_sty;
 pub mod needspace_sty;
 pub mod newpxmath_sty;
 pub mod nicematrix_sty;
@@ -570,6 +571,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("piton", "sty", piton_sty::load_definitions),
   ("unicode-math", "sty", unicode_math_sty::load_definitions),
   ("luatexbase", "sty", luatexbase_sty::load_definitions),
+  ("nccmath", "sty", nccmath_sty::load_definitions),
   ("needspace", "sty", needspace_sty::load_definitions),
   ("nlctuserguide", "sty", nlctuserguide_sty::load_definitions),
   ("phyzzx", "plus", phyzzx_plus::load_definitions),

@@ -1,0 +1,58 @@
+% `\let\par\@empty` (longtable.sty:175) holds for the table's own level only: a `p` or `m` cell, a minipage in a head, a `\parbox`, a nested table's `p` cell, a list and
+% `\multicolumn` over `p` restore `\par` (latex.ltx:16275), while a blank line in an `l` cell, or before a rule, is nothing.
+% shape of: 2202.11511 (pandoc: `\begin{minipage}[b]{\linewidth}\raggedright` heads, `p` cells with `\real`), 1909.04591, 2210.14939
+% witness: 2509.19607
+% oracle:  pdflatex 0 errors; each pair of words on two lines, "l-cell here" on one
+% engines: rust MAIN1473: 0 errors, right; also with both parts of the plan simulated (without the second part they merge)
+% expect:  as today
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Head one</p>`
+% row:     has `>alpha</p> <p`
+% row:     has `<p>gamma</p> <p>delta</p>`
+% row:     has `<p>epsilon</p> <p>zeta</p>`
+% row:     has `>l-cell here</td>`
+% row:     has `<p>eta</p> <p>theta</p>`
+% row:     has `<p>nu</p> <p>xi</p>`
+% row:     has `<p>pi</p> <p>rho</p>`
+% row:     has `<p>After one.</p>`
+\documentclass{article}
+\usepackage{longtable,array,booktabs}
+\begin{document}
+\begin{longtable}[]{@{}>{\raggedright\arraybackslash}p{3cm}lm{2cm}@{}}
+\caption{Cap one.}\\
+\toprule
+\begin{minipage}[b]{\linewidth}\raggedright
+Head one
+
+Head two
+\end{minipage} & H & M \\
+
+\midrule
+\endhead
+
+alpha
+
+beta & \begin{minipage}{2cm}gamma
+
+delta\end{minipage} & epsilon
+
+zeta \\
+
+second & l-cell
+
+here & \parbox{2cm}{eta
+
+theta}\\
+\begin{itemize}\item lambda
+
+mu\end{itemize} & \begin{tabular}{p{2cm}}nu
+
+xi\end{tabular} & o\\
+\multicolumn{2}{p{3cm}}{pi
+
+rho} & s\\
+\end{longtable}
+After one.
+\end{document}

@@ -1,0 +1,19 @@
+% supertabular.sty `\tablehead` and aastex's share a name; aastex701.cls:11402 `\let`s its own inside `{deluxetable}`. Ours stores the
+% deluxetable's head in supertabular's (supertabular_sty.rs), and its `&` lands in the next one-column table.
+% witness: 2603.20487
+% oracle:  pdflatex 0 errors; "a b", "1 2"; then "x", "y"
+% engines: rust MAIN1453: 1 error, 0 warnings (Error:unexpected:& Extra alignment tab '&'); Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; the head in its deluxetable, two one-cell rows after it
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `thead="column">a</td>`
+% row:     has `thead="column">b</td>`
+% row:     has `>x</td> </tr>`
+% row:     lacks `b x`
+% row:     count 1 `>a</td>`
+\documentclass{aastex701}\usepackage{supertabular}
+\begin{document}
+\begin{deluxetable}{cc}\tablehead{\colhead{a} & \colhead{b}}\startdata 1 & 2 \enddata\end{deluxetable}
+\begin{supertabular}{c} x\\ y\\ \end{supertabular}
+\end{document}

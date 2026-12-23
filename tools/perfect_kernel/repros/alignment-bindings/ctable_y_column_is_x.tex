@@ -1,0 +1,17 @@
+% ctable.sty:185 `\newcolumntype{Y}{X}` is missing from ctable_sty.rs, so `Y` is dropped from the template, in `\ctable` too.
+% witness: 2601.04291
+% oracle:  pdflatex 0 errors; "a b c"; "A B C", "d e f" under "Table 1: Cap"
+% engines: rust MAIN1453: 6 errors, 4 warnings (Error:unexpected:& Extra alignment tab '&'); Perl 0.8.8, raw styles: 0 errors, 1 Fatal (without them, the package unread: 10)
+% expect:  0 errors; the cells an `X` column gives
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<inline-block vattach="top"> <p>b</p> </inline-block>`
+% row:     has `<inline-block vattach="top"> <p>c</p> </inline-block>`
+% row:     has `<inline-block vattach="top"> <p>B</p> </inline-block>`
+% row:     has `<inline-block vattach="top"> <p>f</p> </inline-block>`
+\documentclass{article}\usepackage{tabularx,ctable}
+\begin{document}
+\begin{tabularx}{8cm}{lYY} a&b&c\end{tabularx}
+\ctable[caption={Cap},width=8cm]{lYY}{}{\FL A & B & C \ML d & e & f \LL}
+\end{document}

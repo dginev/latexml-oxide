@@ -1,0 +1,23 @@
+% The optional column skip (nccmath.sty:386), `\nonumber`, a label on the second row and a `\ref` to it, then nccmath's own eqnarray,
+% whose count goes on.
+% witness: 1710.07165 (also 1803.11434)
+% oracle:  pdflatex 0 errors; "p = q", "r = s (1)", "B 1.", "u = v (2)"
+% engines: rust MAIN1453: 7 errors, 1 warning (Error:undefined:\column@plus The token T_CS[\column@plus] is not defined.); Perl 0.8.8, raw styles: 19 errors (without them, the package unread: 5)
+% expect:  0 errors; numbers 1 and 2 only, the skip not printed
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% requires: nccmath.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<equation labels="LABEL:b"`
+% row:     has `text="p = q"`
+% row:     has `text="r = s"`
+% row:     has `text="u = v"`
+% row:     count 2 `<tag role="refnum">`
+% row:     lacks `4pt`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{amsmath,nccmath}
+\begin{document}
+A \eqs[4pt]{p &=& q \nonumber\\ r &=& s \label{b}} B~\ref{b}.
+\begin{eqnarray} u &=& v \end{eqnarray}
+\end{document}

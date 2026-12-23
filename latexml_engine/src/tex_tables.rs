@@ -5,6 +5,7 @@
 use std::{
   cell::{RefCell, RefMut},
   collections::VecDeque,
+  ops::Range,
 };
 
 use latexml_core::alignment::{
@@ -302,13 +303,13 @@ LoadDefinitions!({
   // a p cell (`\\@startpbox`, :16755), tabularx's X and tabulary's columns, `\\parbox` and minipage set them back. So
   // does `\\everypar{}` (:16279) here, `\\parbox`'s and minipage's: an enclosing paragraph's `\\everypar` stays out of
   // the box (`perfect_kernel_batchm3::a_box_restore_clears_everypar`).
-  // Repro kernel-alignment/colortbl_noalign_idiom.
+  // Repro kernel-alignment/colortbl_noalign_idiom. And `\let\par\@@par` (:16275) over a longtable's empty `\par`.
   DefPrimitive!("\\lx@array@keeps@interline", {
     assign_value("lx@array@keeps@interline", Stored::Bool(true), None);
   });
   DefMacro!(
     "\\lx@restore@interline",
-    "\\lineskip\\normallineskip\\lineskiplimit\\normallineskiplimit\\baselineskip\\normalbaselineskip"
+    "\\ifx\\par\\@empty\\let\\par\\@@par\\fi\\lineskip\\normallineskip\\lineskiplimit\\normallineskiplimit\\baselineskip\\normalbaselineskip"
   );
   // `\\@arrayparboxrestore`'s `\\linewidth\\hsize`, `\\@totalleftmargin\\z@`, `\\parindent\\z@` and `\\parskip\\z@skip`
   // (latex.ltx:16278-16281): `width=\\linewidth` in the cell is the column's (issue 778; Perl sets `\\hsize` alone,
@@ -1607,7 +1608,11 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
     //     Debug("Halign $alignment: COLUMN end scan at " . Stringify($token)) if
     // $LaTeXML::DEBUG{halign};
     // Perl L395: $token->defined_as(T_END) — recognizes \egroup as column end (any catcode-2 character, §1068)
-    let last_is_end = last_token.as_ref().map(is_right_brace).unwrap_or(false)
+    // …where a row begins (tex.web §785 `align_peek`). After an `&` the cell begins untested (§791, §788): the brace closes
+    // a group of the u-part (1306.3000, tap.tex's `\begincell#\endcell`), or the alignment if that left none open.
+    let head_is_brace = last_token.as_ref().is_some_and(is_right_brace);
+    let brace_heads_a_later_cell = head_is_brace && alignment.borrow().is_in_row();
+    let last_is_end = (head_is_brace && !brace_heads_a_later_cell)
       || last_token == Some(T_CS!("\\lx@close@alignment"));
     if last_token.is_none() || last_is_end {
       // Material between the last row and the alignment's end — a `\label` after the final `\\` (`… \\ \label{c}
@@ -1673,9 +1678,14 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
     );
     // eprintln!("Halign: COLUMN preload at {}", to_unread.stringify());
     unread(to_unread);
+    let cell_level = get_boxing_level();
     while let Some(token) = read_x_token(Some(true), false, Some(false))? {
       if align_error(&token)? {
         continue;
+      }
+      if brace_heads_a_later_cell && is_right_brace(&token) && get_boxing_level() == cell_level {
+        expire_local_box_list();
+        return Ok((None, Some(token), None, false));
       }
       if let Some((_atoken, vtype, hidden)) = is_column_end(&token) {
         if vtype == "span" {
@@ -1719,39 +1729,79 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
   }
 }
 
+/// A column template cut into what [`trim_column_template`] compares: a control sequence with the `{…}` and `[…]` after
+/// it, else one token. A group the template leaves open (`\vtop{`) is no argument.
+fn template_pieces(tokens: &[Token]) -> Vec<Range<usize>> {
+  let step = |t: &Token| match t.get_catcode() {
+    Catcode::BEGIN => 1,
+    Catcode::END => -1,
+    _ => 0,
+  };
+  let argument_end = |from: usize| -> Option<usize> {
+    let first = tokens.get(from)?;
+    let bracket = *first == T_OTHER!("[");
+    if !bracket && step(first) != 1 {
+      return None;
+    }
+    let mut level = 0;
+    for (at, t) in tokens.iter().enumerate().skip(from) {
+      level += step(t);
+      if level < 0 {
+        return None;
+      }
+      if level == 0 && (!bracket || *t == T_OTHER!("]")) {
+        return Some(at + 1);
+      }
+    }
+    None
+  };
+  let mut pieces = Vec::with_capacity(tokens.len());
+  let mut at = 0;
+  while at < tokens.len() {
+    let mut end = at + 1;
+    if tokens[at].get_catcode() == Catcode::CS {
+      while let Some(next) = argument_end(end) {
+        end = next;
+      }
+    }
+    pieces.push(at..end);
+    at = end;
+  }
+  pieces
+}
+
 // This attempts to trim off the column template parts from contents of the full column,
 // leaving only the author supplied part for a sensible reversion.
 // It's not nearly clever enough, given that macros can be in the template,
 // but works surprisingly well so far.
 // A better alternative might be based on sneaking some Marker tokens/boxes through
 // but they would likely interfere with the macros tehmselves.
+// Perl compares token by token, so an argument of a macro that is not in the cell (`D{.}{.}{1}`, `\hspace{3pt}`) ate the
+// cell's own `1` or `3` (KNOWN_PERL_ERRORS #1562; astro-ph0610769): a control sequence goes with its arguments.
 pub fn trim_column_template(mut alignment: RefMut<Alignment>, tokens: Tokens) -> Tokens {
   if let Some(row) = alignment.current_row()
     && row.is_pseudo()
   {
     return tokens;
   }
-  let mut pre = alignment.get_column_before().unlist();
-  let mut post = alignment.get_column_after().unlist();
-  //   Debug("Halign $alignment: COLUMN Compare:\n"
-  //       . "  Column: " . ToString(Tokens(@tokens)) . "\n"
-  //       . "  Before: " . ToString(Tokens(@pre)) . "\n"
-  //       . "  After : " . ToString(Tokens(@post)) . "\n") if $LaTeXML::DEBUG{halign};
+  let pre = alignment.get_column_before().unlist();
+  let post = alignment.get_column_after().unlist();
   let mut tks_vec = tokens.unlist();
-  while !pre.is_empty() && !tks_vec.is_empty() {
-    let t = pre.remove(0);
-    if let Some(tks_first) = tks_vec.first()
-      && t == *tks_first
-    {
-      tks_vec.remove(0);
+  let mut start = 0;
+  for piece in template_pieces(&pre) {
+    if piece.len() > 1 && tks_vec.get(start) != Some(&pre[piece.start]) {
+      continue;
+    }
+    for t in &pre[piece] {
+      if tks_vec.get(start) == Some(t) {
+        start += 1;
+      }
     }
   }
-  while !post.is_empty() && !tks_vec.is_empty() {
-    let t = post.pop().unwrap();
-    if let Some(tks_last) = tks_vec.last()
-      && t == *tks_last
-    {
-      tks_vec.pop();
+  tks_vec.drain(..start);
+  for piece in template_pieces(&post).into_iter().rev() {
+    if tks_vec.ends_with(&post[piece.clone()]) {
+      tks_vec.truncate(tks_vec.len() - piece.len());
     }
   }
   //   Debug("  Trimmed: " . ToString(Tokens(@tokens))) if $LaTeXML::DEBUG{halign};

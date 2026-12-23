@@ -1,0 +1,16 @@
+% `\dots` at a row end in `r` and `c@{}` columns, and `\cdots` in `r@{}`.
+% witness: 1001.4334
+% oracle:  pdflatex 0 errors; three two-row arrays
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; rows kept
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="Array[[1 * dots], [2]]"`
+% row:     has `text="Array[[3 * dots], [4]]"`
+% row:     has `text="Array[[5 * cdots], [6]]"`
+\documentclass{article}\usepackage{amsmath}\begin{document}
+\[\begin{array}{r}1 \dots\\ 2\end{array}\]
+\[\begin{array}{c@{}}3 \dots\cr 4\end{array}\]
+\[\begin{array}{r@{}}5 \cdots\\ 6\end{array}\]
+\end{document}

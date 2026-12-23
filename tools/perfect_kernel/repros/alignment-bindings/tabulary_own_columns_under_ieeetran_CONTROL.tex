@@ -1,0 +1,17 @@
+% IEEEtran's binding has `L`, `C` and `R` columns that the class does not (they are IEEEeqnarray's, IEEEtran.cls:3196), so a `{tabulary}`
+% keeps its own three there, paragraph columns; an author's `\newcolumntype` still wins.
+% witness: 2411.17424
+% oracle:  pdflatex 0 errors
+% status:  GREEN (MAIN1487; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<inline-block vattach="top">`
+% row:     has `<Math mode="inline" tex="x_{1}"`
+\documentclass{IEEEtran}
+\usepackage{array,tabulary}
+\begin{document}
+\begin{tabulary}{5cm}{|L|C|} a & b\\ \end{tabulary}
+\begin{IEEEeqnarray}{RCL} y&=&z \end{IEEEeqnarray}
+\begin{tabulary}{5cm}{R|J} c & d\\ \end{tabulary}
+{\newcolumntype{C}{>{$}c<{$}}\begin{tabulary}{5cm}{C} x_1\\ \end{tabulary}}
+\end{document}

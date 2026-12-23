@@ -1,0 +1,31 @@
+% The class reads a `D` cell unexpanded up to its first space (`\zdoit#1 `, aastex701.cls:11987), not up to the column's end: `\enddata` and `\\` are macros, and an
+% unexpanded read to `\aas@end@D@column` takes the rest of the document with them (simulated: "Missing argument Until", every later word lost).
+% shape of: 1712.01997, 2308.10484 (no `\\` before `\enddata`), 1702.04182 (`0. ~(fixed)`), 2601.13302 (nine `D` columns), 2206.07055
+% witness: 2102.12609
+% oracle:  pdflatex 0 errors; "A 1.25 2.5", "B . 4", "C 0(fixed) 1.5", "D -3.1 4.5a", "E 6.1 7.1", "After."
+% engines: rust MAIN1473: 0 errors, right
+% expect:  as today: every number split at its point, the text after the first space kept, the paragraph after the table outside it
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 7 `class="ltx_noleftpad">.<Math `
+% row:     has `(fixed)</td>`
+% row:     has `<XMTok meaning="7" role="NUMBER">7</XMTok>`
+% row:     has `</table> <para xml:id="p1"> <p>After.</p>`
+\documentclass{aastex701}
+\newcommand\pmv[2]{#1^{+#2}_{-#2}}
+\begin{document}
+\begin{deluxetable}{lDD}
+\tablehead{\colhead{n} & \multicolumn2c{a} & \multicolumn2c{b}}
+\decimals
+\startdata
+A & 1.25 & 2.5 \\
+B & . & 4 \\
+C & 0. (fixed) & \pmv{1.5}{2} \\
+\hline
+D & -3.1 & 4.5\tablenotemark{a} \\
+E & 6.1 & 7.1
+\enddata
+\end{deluxetable}
+After.
+\end{document}

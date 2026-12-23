@@ -1,0 +1,17 @@
+% Consecutive `D` columns of a text tabular, each opening and closing its own math (the case a global flag broke).
+% witness: 1805.00875
+% oracle:  pdflatex 0 errors; "1.5 22.7 b1", "3.25 4.5 c", then "x1"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 0 errors
+% expect:  0 errors; four numbers in math
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1.5" text="1.5"`
+% row:     has `tex="4.5" text="4.5"`
+% row:     has `text="22.7"`
+% row:     has `text="3.25"`
+% row:     has `<p>then <Math `
+\documentclass{article}\usepackage{dcolumn}
+\begin{document}
+\begin{tabular}{D{.}{.}{2}D{.}{.}{-1}c} 1.5 & 22.7 & $b$ \\ 3.25 & 4.5 & c \end{tabular} then $x_1$.
+\end{document}

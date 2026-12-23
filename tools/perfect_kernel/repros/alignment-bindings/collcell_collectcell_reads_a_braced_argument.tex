@@ -1,0 +1,16 @@
+% collcell.sty:76, :89: `\collectcell#1#2\ignorespaces` reads an argument and runs `#1{cell}`; ours reads one token, so `{\hc}`
+% gives `\hc` a lone `{` (latexml_contrib collcell_sty.rs:112).
+% witness: 2402.11406 (also 2610.12847, 2611.30012, 2509.19354)
+% oracle:  pdflatex 0 errors; "x [1]", "y [3]"
+% engines: rust MAIN1453: 4 errors, 0 warnings (Error:unexpected:} Argument of \hc has an extra }); Perl 0.8.8, raw styles: 9 errors (without them, the package unread: 2)
+% expect:  0 errors; the macro applied to each cell
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="right">[1]</td>`
+% row:     has `<td align="right">[3]</td>`
+\documentclass{article}\usepackage{collcell,array}
+\newcommand{\hc}[1]{[#1]}\newcolumntype{H}{>{\collectcell{\hc}}r<{\endcollectcell}}
+\begin{document}
+\begin{tabular}{l H} x & 1 \\ y & 3 \\ \end{tabular}
+\end{document}

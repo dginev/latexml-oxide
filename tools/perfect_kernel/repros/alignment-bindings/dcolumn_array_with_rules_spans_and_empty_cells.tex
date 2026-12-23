@@ -1,0 +1,30 @@
+% `D` columns of a math array under a double rule, beside `\multicolumn` cells with text of their own, empty cells, a `\multirow`, and through a one-argument `d`.
+% Each `\DC@end` ends what its own `\DC@` opened: here nothing.
+% shape of: astro-ph0610769 (`D{-}{-}{-1}D{+}{\pm}{-1}`, `\hline\hline`, `\mbox` heads), 0902.3369 (`d[1]`), 2207.14062 (`\multirow` in a decimal table)
+% witness: astro-ph0610769
+% oracle:  pdflatex 0 errors; "0-1 12±3 4.56", "7±8", "9 5 .5", "none y 1.5"
+% engines: rust MAIN1473: 14 errors (Error:unexpected:\lx@end@inline@math@atgroup); with the plan simulated in the preamble: 0; Perl 14 errors
+% expect:  0 errors; the numbers in their cells, no stray `$` in `tex=`
+% status:  RED (MAIN1473) -> GREEN (FATCOL)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `$&amp;`
+% row:     has `<XMCell align="char:±" border="r"> <XMTok meaning="12.3" role="NUMBER">12±3</XMTok> </XMCell> <XMCell align="char:."> <XMTok meaning="4.56" role="NUMBER">4.56</XMTok>`
+% row:     has `<XMTok meaning=".5" role="NUMBER">.5</XMTok>`
+% row:     has `<XMText>none <Math mode="inline" tex="y"`
+% row:     has `[a, 1.2, 3.4], [b, 5.6, 7.8]`
+\documentclass{article}
+\usepackage{amsmath,array,dcolumn,multirow}
+\newcolumntype{d}[1]{D{.}{.}{#1}}
+\begin{document}
+$\begin{array}{D{-}{-}{-1}D{+}{\pm}{-1}|d{2}}
+\hline\hline
+\multicolumn{1}{c}{\rm Radius} & \multicolumn{1}{c}{\mbox{Surface $x_1$}} & \multicolumn{1}{c}{C}\\
+0-1 & 12+3 & 4.56\\\hline
+& 7+8 & \\
+\multirow{2}{*}{9} & 5 & .5\\
+\multicolumn{2}{c|}{\text{none $y$}} & 1.5
+\end{array}$
+
+$\left(\begin{array}{lD{.}{.}{1}D{.}{\cdot}{1}} a & 1.2 & 3.4\\ b & 5.6 & 7.8\end{array}\right)$
+\end{document}

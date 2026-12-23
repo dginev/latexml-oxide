@@ -1,0 +1,20 @@
+% Control of longtable_par_is_empty_in_the_table: no `\par` in the expanded text; the `p` cell's paragraphs as there.
+% oracle:  pdflatex 0 errors
+% status:  GREEN (MAIN1473; no-regression control)
+% row:     errors 0
+% row:     has `[ab]`
+% row:     has `One.`
+% row:     has `Two.`
+% row:     lacks `One.Two.`
+% row:     lacks `Three.Four.`
+\documentclass{article}
+\usepackage{longtable}
+\def\showit#1{[#1]}
+\newcommand\keep[1]{\edef\kept{#1}\expandafter\showit\expandafter{\kept}}
+\begin{document}
+\begin{longtable}{lp{3cm}}
+\keep{a\empty b}&p\\
+second&One.\par Two.\\
+third \parbox{2cm}{Three.\par Four.}&q\\
+\end{longtable}
+\end{document}

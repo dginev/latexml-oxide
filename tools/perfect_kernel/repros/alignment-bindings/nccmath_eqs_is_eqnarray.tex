@@ -1,0 +1,22 @@
+% nccmath.sty:385-387 `\eqs[..]{..}` and `\eqs*{..}` are eqnarray and eqnarray* in one command; read raw they call `\column@plus` and
+% `\make@display@tag`, amsmath internals we lack.
+% witness: 1710.07165 (also 1803.11434)
+% oracle:  pdflatex 0 errors; "a = b (1)", "c = d (2)", "and", "x = y" unnumbered
+% engines: rust MAIN1453: 9 errors, 1 warning (Error:undefined:\column@plus The token T_CS[\column@plus] is not defined.); Perl 0.8.8, raw styles: 23 errors (without them, the package unread: 7)
+% expect:  0 errors; the equation groups eqnarray and eqnarray* give
+% status:  RED (MAIN1453) -> GREEN (FATCOL)
+% requires: nccmath.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<equationgroup class="ltx_eqn_eqnarray"`
+% row:     has `<equation labels="LABEL:a"`
+% row:     has `text="a = b"`
+% row:     has `text="c = d"`
+% row:     has `text="x = y"`
+% row:     count 2 `<tag role="refnum">`
+% row:     lacks `<ERROR`
+\documentclass{article}
+\usepackage{amsmath,nccmath}
+\begin{document}
+Text \eqs{ a &=& b \label{a}\\ c &=& d } and \eqs*{x &=& y}.
+\end{document}

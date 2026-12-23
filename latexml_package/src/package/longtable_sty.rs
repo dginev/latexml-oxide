@@ -91,6 +91,8 @@ LoadDefinitions!({
       let_i(&T_CS!("\\pagebreak"), &T_CS!("\\@gobble@optional"), None);
       let_i(&T_CS!("\\nopagebreak"), &T_CS!("\\@gobble@optional"), None);
       let_i(&T_CS!("\\newpage"), &T_CS!("\\lx@LT@newpage"), None);
+      // longtable.sty:175 `\let\par\@empty`: an `\edef` in a cell drops a blank line (2509.19607).
+      let_i(&T_CS!("\\par"), &T_CS!("\\@empty"), None);
     },
     after_digest => sub[whatsit] {
       // Insert properties from LONGTABLE_PROPERTIES
@@ -350,6 +352,9 @@ LoadDefinitions!({
       );
     } else {
       dispose_current_row(RowDisposition::Route(caption_row_notes));
+      // The caption is a `\multicolumn` (longtable.sty:475-476 `\LT@mcol\LT@cols c`): its `\omit` drops the first
+      // column's `>{\raggedright}`, so the `\\` after it is the table's own (2603.15432).
+      let_i(&T_CS!("\\\\"), &T_CS!("\\tabularnewline"), None);
     }
     Ok(())
   });

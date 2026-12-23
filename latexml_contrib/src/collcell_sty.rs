@@ -109,7 +109,8 @@ LoadDefinitions!({
   // `\unskip` (collcell.sty:62-64 `\collcell@beforeuser`/`@afteruser`). Since the template's `\ignorespaces`
   // (63v, OXIDIZED_DESIGN #473) the macro was handed it and the trim marks, `\ifdim\ignorespaces 0.2pt<…`
   // (1912.00582, 2604.02352).
-  DefMacro!("\\collectcell Token", sub[(xfer)] {
+  // `#1` is an argument (`\collectcell{\two{k}}`), run as `#1{<cell>}` (:89 `\ccell@swap`; 2402.11406, 2509.19354).
+  DefMacro!("\\collectcell{}", sub[(xfer)] {
     let endcollect = T_CS!("\\endcollectcell");
     let cci = T_CS!("\\cci");
     let delimiter = T_CS!("\\ignorespaces");
@@ -206,7 +207,8 @@ LoadDefinitions!({
     while cell.last().map(|t| t.get_catcode() == Catcode::SPACE).unwrap_or(false) {
       cell.pop();
     }
-    let mut out = vec![xfer, T_BEGIN!()];
+    let mut out = xfer.unlist();
+    out.push(T_BEGIN!());
     out.extend(cell.into_iter().skip_while(|t| t.get_catcode() == Catcode::SPACE));
     out.push(T_END!());
     if trimmed {

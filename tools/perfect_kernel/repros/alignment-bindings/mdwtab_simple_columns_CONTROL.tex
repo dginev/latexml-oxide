@@ -1,0 +1,16 @@
+% mdwtab with letters, a `p` column, bars and `\hline`; array's `\arraybackslash` columns without mdwtab stay as they are.
+% witness: 2203.17076 (also 1608.08644)
+% oracle:  pdflatex 0 errors; "a b", "c d"
+% engines: rust MAIN1453: 0 errors, 0 warnings; Perl 0.8.8, raw styles: 2 errors
+% expect:  0 errors; two rows
+% status:  GREEN (MAIN1453; no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tr>`
+% row:     count 2 `<inline-block vattach="top" width="56.9pt">`
+% row:     has `<p>d</p>`
+\documentclass{article}
+\usepackage{mdwtab}
+\begin{document}
+\begin{tabular}{l|p{2cm}} a & b \\ \hline c & d \\ \end{tabular}
+\end{document}
