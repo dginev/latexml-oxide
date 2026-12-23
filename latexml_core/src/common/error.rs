@@ -819,6 +819,7 @@ pub fn resource_fatal_copy(e: &Error) -> Option<Error> {
     C::Recursion => C::Recursion,
     C::IfLimit => C::IfLimit,
     C::MemoryBudget => C::MemoryBudget,
+    C::TimeBudget => C::TimeBudget,
     C::Convert => C::Convert,
     _ => return None,
   };
@@ -1549,6 +1550,8 @@ pub enum ErrorCategory {
   PushbackLimit,
   IfLimit,
   MemoryBudget,
+  /// Math parsing stopped so that the document is written before the time limit (`stomach::time_budget`).
+  TimeBudget,
   /// A budgeted run of digestion read all it may ([`crate::gullet::read_budget`]): the run ends, nothing else does. No
   /// Fatal: never logged, never latched.
   ReadBudget,
@@ -1633,6 +1636,7 @@ impl fmt::Display for ErrorCategory {
       PushbackLimit => write!(f, "pushback_limit"),
       IfLimit => write!(f, "if_limit"),
       MemoryBudget => write!(f, "memory_budget"),
+      TimeBudget => write!(f, "time_budget"),
       ReadBudget => write!(f, "read_budget"),
       StreamingRestart => write!(f, "streaming-restart"),
       Named(name) => write!(f, "{name}"),

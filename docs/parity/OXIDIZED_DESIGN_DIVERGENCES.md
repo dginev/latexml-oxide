@@ -29501,6 +29501,14 @@ read before each formula, nested ones too, every 10 ms at most (1805.03107 ended
 the fuse stopped, whose Fatal is then the only one. So formulas that need 80 to 100 % of the ceiling, once read whole,
 stop there. A single formula larger than the last fifth, or the steps after the stop, can still reach the ceiling: no
 document then. The deadline stays the watchdog's, whose exit writes no document; the parser checks it only where none runs.
+So math parsing stops before it (`Timeout:TimeBudget`, `stomach::time_budget`; Perl's alarm stops it at the limit and
+finishes the document after, LaTeXML.pm:273-283): where the time left is under 135 µs per element of the tree it began
+with plus 10 s, unless the formulas left, at the pace so far, and 80 µs per element fit in it. Where no post-processing
+follows (`Config::post_follows`, false where the CLI does none: XML output, `--nopost`), a quarter of both figures plus 2 s: finalize and the
+writing. A streamed run has one budget for its segments and its spine: the pace is that of the formulas alone, without the
+work between two segments, and a finished segment, finalized already, no longer counts for that quarter. A run that stops
+and still reaches the limit logs both Fatals (`Timeout:TimeBudget`, then the watchdog's) and writes no document. Guards
+`core_interface::math_stop::tests::the_time_budget_*`, `113_streaming_core::the_time_budget_*`.
 
 The cheap partial (pass 2 and finalize skipped, the segments spliced raw) stays for two stops:
 - the RSS fuse (`Timeout:MemoryBudget`), where every further phase allocates at the ceiling;

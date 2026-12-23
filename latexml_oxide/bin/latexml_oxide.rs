@@ -17,6 +17,7 @@ use latexml_core::common::{
   Config, DataSize, DigestionMode, OutputFormat, RUNAWAY_ABSORB_LIMIT, RUNAWAY_IF_LIMIT,
   error::emit_info,
 };
+use latexml_post::extract::Whatsout;
 
 /// Per-process allocator: mimalloc avoids glibc's arena-mutex contention
 /// which dominates multi-process workloads (seen as 3.4x slowdown at 16 workers).
@@ -127,7 +128,7 @@ fn whatsin_arg(raw: &str) -> Result<String, String> {
 /// Delegates to `Whatsout::from_cli` so `archive::*` variants stay in sync.
 fn whatsout_arg(raw: &str) -> Result<String, String> {
   let lower = raw.to_ascii_lowercase();
-  match latexml_post::extract::Whatsout::from_cli(&lower) {
+  match Whatsout::from_cli(&lower) {
     Some(_) => Ok(lower),
     None => Err(format!(
       "unrecognized --whatsout '{raw}' (expected one of: document, fragment, math, archive)"
@@ -823,6 +824,66 @@ impl ResolvedOptions {
   }
 }
 
+/// The output format: `--format`, `--xml`, else the `--dest` extension's (Perl Config.pm L408-441).
+fn output_format(cli: &Cli) -> Option<String> {
+  cli
+    .format
+    .clone()
+    // `--xml` is Perl's shortcut for `--format=xml` (Config.pm L59).
+    .or_else(|| cli.xml.then(|| "xml".to_string()))
+    .or_else(|| {
+      let ext = Path::new(cli.dest.as_deref()?).extension()?.to_str()?;
+      Some(match ext.to_lowercase().as_str() {
+        "html" | "htm" => "html5".to_string(), // Perl L435: html → html5
+        "zip" => "html5".to_string(),          // Perl L431: zip → html5
+        "epub" | "mobi" => "epub".to_string(),
+        other => other.to_string(),
+      })
+    })
+}
+
+fn is_epub_format(format: Option<&str>) -> bool {
+  format.is_some_and(|f| f.eq_ignore_ascii_case("epub") || f.eq_ignore_ascii_case("epub3"))
+}
+
+/// `--whatsout <mode>` (Perl Pack.pm, Config.pm L421-439). An explicit one wins; otherwise a `.zip` destination implies
+/// `archive` (Config.pm L421-426). Unknown values fall back to `document`, like Perl `pack_collection`.
+fn output_extent(cli: &Cli) -> Whatsout {
+  let to_zip = |dest: &str| dest.to_ascii_lowercase().ends_with(".zip");
+  match cli.whatsout.as_deref() {
+    // An EPUB is always an archive (Config.pm L439), the container Manifest::Epub lays out (issue 807).
+    _ if is_epub_format(output_format(cli).as_deref()) => Whatsout::Archive,
+    Some(s) => Whatsout::from_cli(s).unwrap_or_default(),
+    None if cli.dest.as_deref().is_some_and(to_zip) => Whatsout::Archive,
+    // `--embed` is Perl's shortcut for `--whatsout=fragment` (Config.pm L72).
+    None if cli.embed => Whatsout::Fragment,
+    None => Whatsout::Document,
+  }
+}
+
+/// Whether the core's document is post-processed: Perl's `post!`, whose default depends on the requested reps and the
+/// output format (Config.pm L447-455). An `.xml` input always is: there is nothing else to do with it.
+fn post_follows(cli: &Cli, resolved: &ResolvedOptions, xml_input: bool) -> bool {
+  let format = output_format(cli);
+  let is_html_format = matches!(
+    format.as_deref(),
+    Some("html5") | Some("html") | Some("xhtml") | Some("epub") | Some("epub3")
+  );
+  resolved.post.unwrap_or(
+    resolved.pmml.unwrap_or(false)
+      || resolved.cmml
+      // Perl Config.pm L447-449: any requested math format implies post.
+      || resolved.unicodemath
+      || cli.stylesheet.is_some()
+      || latexml::post::default_stylesheet(format.as_deref()).is_some()
+      || is_html_format
+      || resolved.split_enabled
+      || xml_input
+      // Perl Config.pm L454: any non-`document` whatsout forces post.
+      || output_extent(cli).requires_post(),
+  )
+}
+
 /// Resolve the `--max-memory` ceiling in MiB.
 ///
 /// `None` (flag and env both unset) means "derive it from this machine as it
@@ -1177,54 +1238,9 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     Some(default_log_name(&source))
   });
 
-  // Resolve `--whatsout <mode>` (Perl Pack.pm `whatsout` option +
-  // Config.pm L421-439). Explicit `--whatsout` wins; otherwise a `.zip`
-  // destination extension implies `archive` (Config.pm L421-426).
-  // Unknown explicit values fall back to `document`, like Perl
-  // `pack_collection`. Hoisted here (rather than inside the post block)
-  // so both the post stage and the post-run `--log` guard can see it.
-  let dest_ext_is_zip = target
-    .as_deref()
-    .is_some_and(|t| t.to_ascii_lowercase().ends_with(".zip"));
-  // Infer format from --dest extension if --format not specified (Perl Config.pm L408-441)
-  let dest_format: Option<String> = cli
-    .format
-    .clone()
-    // `--xml` is Perl's shortcut for `--format=xml` (Config.pm L59).
-    .or(if cli.xml {
-      Some("xml".to_string())
-    } else {
-      None
-    })
-    .or_else(|| {
-      target.as_ref().and_then(|dest| {
-        Path::new(dest)
-          .extension()
-          .and_then(|ext| ext.to_str())
-          .map(|ext| {
-            match ext.to_lowercase().as_str() {
-              "html" | "htm" => "html5".to_string(), // Perl L435: html → html5
-              "xhtml" => "xhtml".to_string(),
-              "xml" => "xml".to_string(),
-              "zip" => "html5".to_string(), // Perl L431: zip → html5
-              "epub" | "mobi" => "epub".to_string(),
-              other => other.to_string(),
-            }
-          })
-      })
-    });
-  // An EPUB is always an archive (Config.pm L439), the container Manifest::Epub lays out (issue 807).
-  let is_epub = dest_format
-    .as_deref()
-    .is_some_and(|f| f.eq_ignore_ascii_case("epub") || f.eq_ignore_ascii_case("epub3"));
-  let whatsout_mode = match cli.whatsout.as_deref() {
-    _ if is_epub => latexml_post::extract::Whatsout::Archive,
-    Some(s) => latexml_post::extract::Whatsout::from_cli(s).unwrap_or_default(),
-    None if dest_ext_is_zip => latexml_post::extract::Whatsout::Archive,
-    // `--embed` is Perl's shortcut for `--whatsout=fragment` (Config.pm L72).
-    None if cli.embed => latexml_post::extract::Whatsout::Fragment,
-    None => latexml_post::extract::Whatsout::Document,
-  };
+  let dest_format = output_format(&cli);
+  let is_epub = is_epub_format(dest_format.as_deref());
+  let whatsout_mode = output_extent(&cli);
   let is_archive_out = whatsout_mode.is_archive();
   // Perl latexmlc:111-134 `$keep_log_file` (#2855): an archive packs its log, so an existing external log of that name
   // is kept; EPUB writes its log outside the container, never over an existing file (OXIDIZED_DESIGN_DIVERGENCES #1037).
@@ -1480,6 +1496,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     None
   };
   let document = cli.init.is_none();
+  let do_post = post_follows(&cli, &resolved, xml_input);
   let opts = Config {
     verbosity,
     format: OutputFormat::HTML5,
@@ -1529,6 +1546,7 @@ fn real_main() -> Result<(), Box<dyn Error>> {
     // Perl Core.pm L48: in State before Base_Schema defines `\thedocument@ID` from it.
     documentid: cli.documentid.clone(),
     confinement,
+    post_follows: do_post,
   };
   let mut converter = Converter::from_config(opts.clone());
   // Skip engine init for already-converted XML input: post-processing is pure
@@ -1827,22 +1845,6 @@ fn real_main() -> Result<(), Box<dyn Error>> {
       // retired `latexmlpost_oxide` binary.
       let xml_input_mode = xml_input;
       let split_enabled = resolved.split_enabled;
-      // Perl `post!` is last-wins (resolved in `ResolvedOptions`); its
-      // format-dependent default — post is implied by requested reps / an
-      // HTML-ish destination — is applied here, where the format is known.
-      let do_post = resolved.post.unwrap_or(
-        resolved.pmml.unwrap_or(false)
-          || resolved.cmml
-          // Perl Config.pm L447-449: any requested math format implies post.
-          || resolved.unicodemath
-          || effective_stylesheet.is_some()
-          || is_html_format
-          || split_enabled
-          || xml_input_mode
-          // Perl Config.pm L454: any non-`document` whatsout forces post.
-          || whatsout_mode.requires_post(),
-      );
-
       if do_post {
         post_ran = true;
         // Perl LaTeXML.pm:429 passes opts{sourcedirectory} to Post as
@@ -2899,6 +2901,48 @@ mod boolean_flag_last_wins_tests {
     assert!(split_on(&["--split", "--splitat", "section"]));
     // Neither split! nor split*: off.
     assert!(!split_on(&[]));
+  }
+
+  /// `Config::post_follows` for a flag list, as `real_main` sets it.
+  fn posts(flags: &[&str]) -> bool {
+    let cli = cli(flags);
+    post_follows(&cli, &ResolvedOptions::from_cli(&cli), false)
+  }
+
+  /// The time budget of math parsing leaves time for post-processing only where it follows: an `.xml` output stopped with
+  /// most of the limit left (2204.05240, 2611.10069, 2609.34830, 2312.17275 at 60 s).
+  #[test]
+  fn an_xml_output_is_known_not_to_be_post_processed_before_the_conversion() {
+    for xml in [
+      &[][..],
+      &["--dest=x.xml"],
+      &["--xml"],
+      &["--format=xml"],
+      &["--format=xml", "--dest=x.html"],
+      &["--dest=x.html", "--nopost"],
+    ] {
+      assert!(!posts(xml), "{xml:?}");
+    }
+    for html in [
+      &["--dest=x.html"][..],
+      &["--dest=x.xhtml"],
+      &["--dest=x.zip"],
+      &["--dest=x.epub"],
+      &["--format=html5"],
+      &["--dest=x.xml", "--post"],
+      &["--dest=x.xml", "--pmml"],
+      &["--dest=x.xml", "--split"],
+      &["--dest=x.xml", "--stylesheet=s.xsl"],
+      &["--dest=x.xml", "--embed"],
+    ] {
+      assert!(posts(html), "{html:?}");
+    }
+    let xml_input = cli(&["--dest=x.xml"]);
+    assert!(post_follows(
+      &xml_input,
+      &ResolvedOptions::from_cli(&xml_input),
+      true
+    ));
   }
 
   /// Every negatable pair resolves to its rightmost occurrence. Guards each

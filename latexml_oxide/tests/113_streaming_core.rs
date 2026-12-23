@@ -91,6 +91,228 @@ fn streaming_math_dense_is_byte_identical_to_eager() {
   );
 }
 
+/// One time budget holds for the segments and the spine: it counts the formulas of both, and where it stops math parsing
+/// the segments not reached are finished with the rest (2309.15933 and 2402.12051, streamed, ended with no document).
+#[test]
+fn the_time_budget_of_a_streamed_run_is_the_whole_documents() {
+  use std::{cell::Cell, time::Duration};
+
+  use latexml_math_parser::formula_reads;
+  const READ: usize = 5;
+  std::thread_local!(static STOP_AT: Cell<usize> = const { Cell::new(0) });
+  let (xml, log, status, spills) = std::thread::Builder::new()
+    .stack_size(64 * 1024 * 1024)
+    .spawn(|| {
+      latexml::util::test::init_test_rss_cap();
+      let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
+      let mut c = Converter::from_config(Config {
+        format: OutputFormat::XML,
+        streaming: Some(3),
+        extra_bindings_dispatch: Some(std::rc::Rc::new(latexml_contrib::dispatch)),
+        ..Config::default()
+      });
+      c.initialize_session().expect("initialize");
+      STOP_AT.set(formula_reads() + READ);
+      latexml_core::watchdog::set_time_left_override(Some(|| {
+        let running = formula_reads() < STOP_AT.get();
+        Duration::from_secs(if running { 1000 } else { 1 })
+      }));
+      let r = c.convert(String::from("tests/streaming/math_dense.tex"));
+      latexml_core::watchdog::set_time_left_override(None);
+      let spills = latexml_core::document::spilled_segment_count();
+      latexml_core::reset_thread_engine();
+      (r.result, r.log, r.status_code, spills)
+    })
+    .expect("spawn conversion thread")
+    .join()
+    .expect("conversion thread panicked");
+  let xml = xml.expect("the document is written");
+  assert!(spills > 1, "streaming must actually spill: {spills}");
+  assert_eq!(status, 3, "{log}");
+  let formulas = xml.matches("<XMath").count();
+  let fatals: Vec<&str> = log.lines().filter(|l| l.contains("Fatal:")).collect();
+  assert_eq!(fatals.len(), 1, "{log}");
+  assert!(
+    fatals[0].contains("Fatal:Timeout:TimeBudget")
+      && fatals[0].contains(&format!("{} of {formulas} formulas", formulas - READ)),
+    "{formulas} formulas: {log}"
+  );
+  let parsed = xml.split("<Math ").skip(1);
+  assert_eq!(
+    parsed
+      .filter(|m| m[..m.find('>').expect("a start tag")].contains(" text="))
+      .count(),
+    READ,
+    "{xml}"
+  );
+  assert!(!xml.contains(" _"), "every segment is finalized: {xml}");
+}
+
+/// The pace of the formulas leaves out the work on the segments between them: where only that takes time, every formula is
+/// read (2308.09670, 1906.02170 and 2101.02031 lost over nine tenths of theirs, though they ended in time).
+#[test]
+fn the_time_budget_leaves_out_the_work_between_the_segments() {
+  use std::{cell::Cell, time::Duration};
+
+  // 300 s pass before each segment's formulas and none within them; 5 s are left at the end.
+  std::thread_local!(static SEGMENTS: Cell<(u32, u64)> = const { Cell::new((0, 0)) });
+  let (xml, log, status, segments) = std::thread::Builder::new()
+    .stack_size(64 * 1024 * 1024)
+    .spawn(|| {
+      latexml::util::test::init_test_rss_cap();
+      let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
+      let mut c = Converter::from_config(Config {
+        format: OutputFormat::XML,
+        streaming: Some(3),
+        extra_bindings_dispatch: Some(std::rc::Rc::new(latexml_contrib::dispatch)),
+        ..Config::default()
+      });
+      c.initialize_session().expect("initialize");
+      latexml_core::watchdog::set_time_left_override(Some(|| {
+        let formulas = latexml_core::telemetry::with(|t| t.formulae);
+        let (counted, mut segments) = SEGMENTS.get();
+        if formulas > counted {
+          segments += 1;
+          SEGMENTS.set((formulas, segments));
+        }
+        Duration::from_secs(1000_u64.saturating_sub(300 * segments).max(5))
+      }));
+      let r = c.convert(String::from("tests/streaming/math_dense.tex"));
+      latexml_core::watchdog::set_time_left_override(None);
+      latexml_core::reset_thread_engine();
+      (r.result, r.log, r.status_code, SEGMENTS.get().1)
+    })
+    .expect("spawn conversion thread")
+    .join()
+    .expect("conversion thread panicked");
+  assert!(
+    segments > 4,
+    "formulas are read after the time ran low: {segments}"
+  );
+  assert_eq!(status, 0, "{log}");
+  let xml = xml.expect("the document is written");
+  assert_eq!(
+    xml.matches(" text=").count(),
+    xml.matches("<Math ").count(),
+    "{xml}"
+  );
+}
+
+/// The seconds to the deadline once so many formulas are read.
+type Clock = fn(usize) -> u64;
+
+/// `math_dense` with `left(formulas read)` seconds to the deadline: the XML, the log, the status, and what `then` returns
+/// on the engine the conversion leaves live.
+fn on_a_clock<T: Send + 'static>(
+  config: Config,
+  left: Clock,
+  then: fn() -> T,
+) -> (String, String, usize, T) {
+  use std::cell::Cell;
+
+  use latexml_core::watchdog::set_time_left_override;
+  use latexml_math_parser::formula_reads;
+  std::thread_local!(static CLOCK: Cell<(usize, Clock)> = const { Cell::new((0, |_| 0)) });
+  let (streaming, post_follows) = (config.streaming, config.post_follows);
+  std::thread::Builder::new()
+    .stack_size(64 * 1024 * 1024)
+    .spawn(move || {
+      latexml::util::test::init_test_rss_cap();
+      let _ = latexml_core::util::logger::init(log::LevelFilter::Warn);
+      let mut c = Converter::from_config(Config {
+        format: OutputFormat::XML,
+        extra_bindings_dispatch: Some(std::rc::Rc::new(latexml_contrib::dispatch)),
+        streaming,
+        post_follows,
+        ..Config::default()
+      });
+      c.initialize_session().expect("initialize");
+      CLOCK.set((formula_reads(), left));
+      set_time_left_override(Some(|| {
+        let (first, left) = CLOCK.get();
+        std::time::Duration::from_secs(left(formula_reads() - first))
+      }));
+      let r = c.convert(String::from("tests/streaming/math_dense.tex"));
+      let after = then();
+      set_time_left_override(None);
+      latexml_core::reset_thread_engine();
+      let xml = r.result.expect("the document is written");
+      (xml, r.log, r.status_code, after)
+    })
+    .expect("spawn conversion thread")
+    .join()
+    .expect("conversion thread panicked")
+}
+
+/// The time post-processing needs is kept only where it follows (`Config::post_follows`): with XML output the same clock
+/// lets every formula be read (2204.05240 lost 9,010 of 9,485 with 52 of its 60 s left).
+#[test]
+fn the_time_budget_keeps_time_for_post_processing_only_where_it_follows() {
+  // Five seconds a formula, then 8 s that stay: too few for the page, enough for the XML.
+  let left = |read: usize| 40_u64.saturating_sub(5 * read as u64).max(8);
+  for streaming in [None, Some(3)] {
+    let run = |post_follows| {
+      let config = Config {
+        streaming,
+        post_follows,
+        ..Config::default()
+      };
+      let (xml, log, status, ()) = on_a_clock(config, left, || ());
+      (xml.matches(" text=").count(), xml, log, status)
+    };
+    let (parsed, xml, log, status) = run(false);
+    assert_eq!(status, 0, "{log}");
+    assert_eq!(parsed, xml.matches("<Math ").count(), "{xml}");
+    let (parsed, _, log, status) = run(true);
+    assert_eq!(status, 3, "{log}");
+    assert_eq!(parsed, 6, "{log}");
+    assert_eq!(log.matches("Fatal:Timeout:TimeBudget").count(), 1, "{log}");
+  }
+}
+
+/// What a streamed run spilled is that document's: a second one read on its live engine, as a `.bib` is, has a budget of
+/// its own (`bib_session`).
+#[test]
+fn the_time_budget_of_a_document_after_a_streamed_one_is_its_own() {
+  use latexml::core_interface::{DigestionAPI, DigestionOptions};
+  use latexml_core::common::DigestionMode;
+
+  let config = Config {
+    streaming: Some(3),
+    ..Config::default()
+  };
+  // Six seconds a formula once the second document's four begin: 9 s are left for the last.
+  let left = |read: usize| match read {
+    0..FORMULAS => 1000,
+    read => 27_u64.saturating_sub(6 * (read - FORMULAS) as u64),
+  };
+  let (first, log, status, second) = on_a_clock(config, left, || {
+    assert!(latexml_core::document::spilled_segment_count() > 1);
+    latexml_core::util::logger::bind_log();
+    let mut core = latexml_core::Core { preload: Vec::new() };
+    let source = String::from("literal:$a+b$, $a+c$, $b+c$ and $a+b+c$.");
+    let digested = core.digest_file(source, DigestionOptions {
+      mode: Some(DigestionMode::TeX),
+      noinitialize: Some(true),
+      ..DigestionOptions::default()
+    });
+    let document = core.convert_document(digested.expect("digested"));
+    let xml = document.expect("converted").serialize_to_string();
+    (xml, latexml_core::util::logger::flush_log())
+  });
+  assert_eq!(
+    (status, first.matches("<XMath").count()),
+    (0, FORMULAS),
+    "{log}"
+  );
+  let (xml, log) = second;
+  assert!(!log.contains("Fatal:"), "{log}");
+  assert_eq!(xml.matches(" text=").count(), 4, "{xml}");
+}
+
+/// The formulas of `math_dense`.
+const FORMULAS: usize = 30;
+
 /// The math parser's `d`-token evidence is the whole document's in both modes: the lone `\rho_t\,dt` of the first
 /// section reads as a differential from the integral of the last, though pass 2 parses its segment before the spine
 /// that holds the evidence (`Document::spill_observer`, `latexml_math_parser::read_differential_evidence`).

@@ -212,6 +212,7 @@ pub(crate) fn make_config(uri: &str) -> Config {
     handoff_file:            None,
     documentid:              None,
     confinement:             None,
+    post_follows:            true,
   }
 }
 

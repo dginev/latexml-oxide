@@ -74,6 +74,7 @@ fn library_config(format: OutputFormat) -> Config {
     // The per-conversion log is still captured internally and returned in the
     // error path. Callers wanting logs can use `Converter` directly.
     verbosity: -1,
+    post_follows: !matches!(format, OutputFormat::XML),
     format,
     bindings_dispatch: Some(Rc::new(latexml_package::dispatch)),
     extra_bindings_dispatch: Some(Rc::new(latexml_contrib::dispatch)),

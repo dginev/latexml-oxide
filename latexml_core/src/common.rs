@@ -186,6 +186,9 @@ pub struct Config {
   /// A confined conversion's read roots (`crate::util::pathname::confine`; OXIDIZED_DESIGN_DIVERGENCES #1183): every
   /// archive input, and `--paranoid-input`. The front end holds the guard across the core, a restart and post.
   pub confinement:             Option<crate::util::pathname::InputConfinement>,
+  /// Whether the caller post-processes the result under the same time limit: math parsing then stops early enough for
+  /// both (`stomach::time_budget`). `true` unless the caller knows that the XML is its output.
+  pub post_follows:            bool,
 }
 /// The front ends' default `\if` runaway ceiling, which ar5iv.sty's `iflimit` also passes (`latexml_contrib/src/
 /// ar5iv_sty.rs`, the arXiv fleet's profile). The counter accumulates over the whole document, so a long pgf-heavy
@@ -222,6 +225,7 @@ impl Default for Config {
       handoff_file:            None,
       documentid:              None,
       confinement:             None,
+      post_follows:            true,
     }
   }
 }

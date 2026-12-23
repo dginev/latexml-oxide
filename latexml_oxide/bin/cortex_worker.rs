@@ -461,6 +461,7 @@ impl LatexmlWorker {
       handoff_file:            None,
       documentid:              None,
       confinement:             Some(confinement),
+      post_follows:            true,
     };
 
     let mut converter = Converter::from_config(opts.clone());

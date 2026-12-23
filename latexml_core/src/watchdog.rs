@@ -57,6 +57,7 @@
 //! on every supported OS; other targets fall back to `None` (time guard only).
 
 use std::{
+  cell::{Cell, RefCell},
   sync::{
     Arc,
     atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering},
@@ -810,7 +811,7 @@ pub fn alloc_failed(layout: std::alloc::Layout) -> ! {
 std::thread_local! {
   /// Whether this thread is inside the allocation-failure hook (const-initialized, no destructor:
   /// reading it allocates nothing).
-  static IN_ALLOC_FAILURE_HOOK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+  static IN_ALLOC_FAILURE_HOOK: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The first call of a binary's allocation-failure hook. The hook then runs alone and without
@@ -1125,6 +1126,56 @@ pub fn setup_past_bound() -> Option<(&'static str, Duration)> {
   (depth > 0 && ran >= bound).then_some((what, bound))
 }
 
+/// A watchdog's deadline: when it ends the process.
+#[derive(Clone, Copy)]
+struct Deadline {
+  at:           Instant,
+  /// [`time_off_the_clock`] when it was set.
+  off_at_set:   Duration,
+  timeout_secs: u64,
+}
+
+impl Deadline {
+  /// `timeout_secs` from now; `None` for 0.
+  fn after(timeout_secs: u64) -> Option<Self> {
+    (timeout_secs > 0).then(|| Deadline {
+      at: Instant::now() + Duration::from_secs(timeout_secs),
+      off_at_set: time_off_the_clock(),
+      timeout_secs,
+    })
+  }
+
+  fn passed(&self) -> bool { deadline_passed(self.at, self.off_at_set) }
+
+  fn left(&self) -> Duration {
+    (self.at + time_off_the_clock().saturating_sub(self.off_at_set))
+      .saturating_duration_since(Instant::now())
+  }
+}
+
+thread_local! {
+  /// The deadline of the watchdog this thread armed for its conversion, and whether that watchdog was cancelled.
+  static MY_DEADLINE: RefCell<Option<(Deadline, Arc<AtomicBool>)>> = const { RefCell::new(None) };
+  /// A test's clock in place of [`MY_DEADLINE`]'s.
+  static TIME_LEFT_OVERRIDE: Cell<Option<fn() -> Duration>> = const { Cell::new(None) };
+}
+
+/// The time until the watchdog this thread armed ends the process; `None` where none runs, or with no time limit.
+pub fn time_left() -> Option<Duration> {
+  if let Some(clock) = TIME_LEFT_OVERRIDE.get() {
+    return Some(clock());
+  }
+  MY_DEADLINE.with_borrow(|armed| {
+    armed
+      .as_ref()
+      .filter(|(_, cancelled)| !cancelled.load(Ordering::Relaxed))
+      .map(|(deadline, _)| deadline.left())
+  })
+}
+
+/// Let `clock` answer [`time_left`] on this thread, so that a test depends on no host's speed; `None`: the watchdog.
+pub fn set_time_left_override(clock: Option<fn() -> Duration>) { TIME_LEFT_OVERRIDE.set(clock); }
+
 pub struct Watchdog {
   cancelled: Arc<AtomicBool>,
 }
@@ -1143,17 +1194,21 @@ impl Watchdog {
   /// On a time breach it exits [`EXIT_TIMEOUT`]; on a memory breach,
   /// [`EXIT_OOM`]. The memory guard is inactive where [`process_rss_kb`]
   /// returns `None` (non-Linux); see the module portability note.
+  ///
+  /// It is armed on the thread that converts, which reads the deadline ([`time_left`]).
   pub fn with_limits(
     timeout_secs: u64,
     max_rss_kb: u64,
     memory_knob: Option<&'static str>,
   ) -> Self {
     let cancelled = Arc::new(AtomicBool::new(false));
-    if timeout_secs > 0 || max_rss_kb > 0 {
+    let deadline = Deadline::after(timeout_secs);
+    MY_DEADLINE.set(deadline.map(|deadline| (deadline, cancelled.clone())));
+    if deadline.is_some() || max_rss_kb > 0 {
       let c = cancelled.clone();
       thread::Builder::new()
         .name("latexml-watchdog".to_string())
-        .spawn(move || Self::run(c, timeout_secs, max_rss_kb, memory_knob))
+        .spawn(move || Self::run(c, deadline, max_rss_kb, memory_knob))
         .expect("watchdog thread spawn failed");
     }
     Self { cancelled }
@@ -1161,16 +1216,10 @@ impl Watchdog {
 
   fn run(
     cancelled: Arc<AtomicBool>,
-    timeout_secs: u64,
+    deadline: Option<Deadline>,
     max_rss_kb: u64,
     memory_knob: Option<&'static str>,
   ) {
-    let deadline = (timeout_secs > 0).then(|| {
-      (
-        Instant::now() + Duration::from_secs(timeout_secs),
-        time_off_the_clock(),
-      )
-    });
     let poll_interval = Duration::from_millis(100);
     let poll_ns = u64::try_from(poll_interval.as_nanos()).unwrap_or(u64::MAX);
     let _clock = CoarseClock::keep();
@@ -1186,13 +1235,18 @@ impl Watchdog {
       let cooperative_grace = cooperative_ns
         .is_some_and(|ns| !cooperative_was_past && ns <= now_ns.saturating_add(poll_ns));
       cooperative_was_past = cooperative_ns.is_some_and(|ns| now_ns > ns);
-      let breach = deadline.and_then(|(deadline, off_at_set)| match setup_past_bound() {
+      let breach = deadline.and_then(|deadline| match setup_past_bound() {
         Some((what, bound)) => Some(format!(
-          "{what} ran past its own bound of {}s (kept off the {timeout_secs}s timeout)",
-          bound.as_secs()
+          "{what} ran past its own bound of {}s (kept off the {}s timeout)",
+          bound.as_secs(),
+          deadline.timeout_secs
         )),
-        None => (deadline_passed(deadline, off_at_set) && !cooperative_grace)
-          .then(|| format!("main-level wall-clock timeout after {timeout_secs}s")),
+        None => (deadline.passed() && !cooperative_grace).then(|| {
+          format!(
+            "main-level wall-clock timeout after {}s",
+            deadline.timeout_secs
+          )
+        }),
       });
       if let Some(breach) = breach {
         // Claimed first: a normal end claimed before it (the result being written) stands the breach down.
@@ -1284,8 +1338,8 @@ mod tests {
       let _ = std::io::stdout().write_all(b"buffered-stdout");
       let cancelled = Arc::new(AtomicBool::new(false));
       match breach.as_str() {
-        "timeout" => Watchdog::run(cancelled, 1, 0, None),
-        _ => Watchdog::run(cancelled, 0, 1, Some("--max-memory")),
+        "timeout" => Watchdog::run(cancelled, Deadline::after(1), 0, None),
+        _ => Watchdog::run(cancelled, None, 1, Some("--max-memory")),
       }
       unreachable!("the breach exits");
     }
@@ -1339,7 +1393,12 @@ mod tests {
         write_stderr_unlocked(format_args!("hook-ran\n"))
       }));
       claim_normal_end();
-      Watchdog::run(Arc::new(AtomicBool::new(false)), 1, 0, None);
+      Watchdog::run(
+        Arc::new(AtomicBool::new(false)),
+        Deadline::after(1),
+        0,
+        None,
+      );
       write_stderr_unlocked(format_args!("stood-down\n"));
       park_if_exiting();
       exit_now(0);
@@ -1637,6 +1696,25 @@ mod tests {
     // Explicit drop after cancel remains idempotent.
     drop(w);
     assert!(cancelled_ref.load(Ordering::Relaxed));
+  }
+
+  /// Each thread reads the deadline of the watchdog it armed last, and none once that is cancelled or has no limit:
+  /// `cortex_worker` converts paper after paper on several threads.
+  #[test]
+  fn the_time_left_is_the_threads_own_watchdogs() {
+    let whole = |left: Option<Duration>| left.map(|left| left.as_secs() / 100);
+    assert_eq!(time_left(), None);
+    let first = Watchdog::new(1099);
+    assert_eq!(whole(time_left()), Some(10));
+    thread::spawn(|| assert_eq!(time_left(), None))
+      .join()
+      .unwrap();
+    drop(first);
+    assert_eq!(time_left(), None, "cancelled");
+    let _second = Watchdog::new(2099);
+    assert_eq!(whole(time_left()), Some(20), "the next conversion's own");
+    let _third = Watchdog::with_limits(0, u64::MAX, None);
+    assert_eq!(time_left(), None, "no time limit");
   }
 
   #[test]
