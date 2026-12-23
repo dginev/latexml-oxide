@@ -450,7 +450,7 @@ pub(crate) fn load() -> Result<()> {
       }
       // OXIDIZED_DESIGN #179: `\chapter` exists only where the class has chapters (`settle_chapter_after_class_load`);
       // a class answered by a binding not its own (an alternate, a versioned fallback) says so in the chapterless
-      // Warning, as the real class may have chapters (0909.2812: mn_thesis.cls → mnphd.cls → report, bound as `mn`).
+      // Warning, as the real class may have chapters (0909.2812's mn_thesis.cls, bound as `mn` until #1560).
       if !binding_loaded(&s!("{base}.cls")) && !raw_loaded(&s!("{base}.cls")) {
         assign_value("\\chapter:class@stood@in", class_name.clone(), Some(Scope::Global));
       }

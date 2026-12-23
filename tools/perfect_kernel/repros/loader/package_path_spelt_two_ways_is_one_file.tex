@@ -1,0 +1,24 @@
+% mechanism: LaTeX keys a loaded file by its name without the directory (`\@currname`, latex.ltx:18736-18750), so `./gmx` and `.//gmx` are
+%   one package. Keyed by the request as written, the file was read twice: `\let\origfrac\frac` took the redefined `\frac`, which calls itself.
+% witness: 2503.24141 (`macros//gm` after `macros/gm`)
+% oracle:  pdflatex 0 `!`, 1 warning (the package provides `gmx'): "Read once.", the fraction
+% engines: rust MAIN1478 Fatal:Timeout, no text; perl 0 errors (it reads no raw package)
+% expect:  0 errors; the file is read once
+% status:  GREEN (RED on MAIN1478)
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `Read once.`
+% row:     count 1 `meaning="divide"`
+\begin{filecontents*}[overwrite]{gmx.sty}
+\ProvidesPackage{gmx}
+\let\origfrac\frac
+\renewcommand\frac[2]{\origfrac{#1}{#2}}
+\AtBeginDocument{Read once. }
+\end{filecontents*}
+\documentclass{article}
+\usepackage{./gmx}
+\usepackage{.//gmx}
+\usepackage{gmx}
+\begin{document}
+$\frac12$
+\end{document}

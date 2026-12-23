@@ -6,7 +6,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 // use crate::util::pathname::PathnameFindOptions;
 use crate::Digested;
 use crate::{
-  binding::def::dialect::def_macro,
+  binding::{def::dialect::def_macro, load_once},
   common::{
     BindingSource, arena,
     arena::SymStr,
@@ -113,6 +113,8 @@ pub struct InputDefinitionOptions {
   /// The binding's own raw file is a module the LaTeX format holds: while the format holds it, the read takes the TeX
   /// tree's file, not a paper's copy (`format_module_path`).
   pub format_module:    Option<FormatModule>,
+  /// What the shipped file behind this request is, where the caller has worked it out already (`load_class`).
+  pub shipped_route:    Option<ShippedRoute>,
 }
 
 /// A module the LaTeX format holds (OXIDIZED_DESIGN_DIVERGENCES #1142): `marker` is a control sequence the format
@@ -145,6 +147,7 @@ impl Default for InputDefinitionOptions {
       searchpaths_only: false,
       nested_class:     false,
       format_module:    None,
+      shipped_route:    None,
     }
   }
 }
@@ -404,7 +407,14 @@ fn input_definitions_impl(
   // [`routed_copy_request`])
   let routed_copy = (options.noltxml && requested_by_binding && !options.reread && !real_file)
     .then(|| routed_copy_request(trimmed, options.extension.as_deref()))
-    .flatten();
+    .flatten()
+    .or_else(|| {
+      (requested_by_binding && !options.reread && !real_file)
+        .then_some(options.extension.as_deref())
+        .flatten()
+        .filter(|ext| *ext == "sty")
+        .and_then(|_| super::own_file::renamed_companion(trimmed))
+    });
   // (a module the format holds reads the tree's file, whichever copy the request found: [`format_module_path`])
   let format_module = options.format_module.filter(format_holds).map(|module| {
     (
@@ -420,10 +430,13 @@ fn input_definitions_impl(
     let ext = options.extension.as_deref().unwrap_or_default();
     SubstitutedRead::enter(s!("{}.{ext}", file_stem(trimmed)))
   });
-  let name: &str = routed_copy
-    .as_deref()
-    .or(currname_request.as_deref())
-    .unwrap_or(trimmed);
+  let name = load_once::plain_path(
+    routed_copy
+      .as_deref()
+      .or(currname_request.as_deref())
+      .unwrap_or(trimmed),
+  );
+  let name: &str = &name;
   // A re-read (`input`) is raw-only, but not a binding loading its own name.
   if options.reread {
     options.noltxml = true;
@@ -918,6 +931,14 @@ fn input_definitions_impl(
     apply_new_options_on_reload(&filename)?;
     return Ok(());
   }
+  // (loaded as `./macros/gm`, asked for as `macros/gm`)
+  if !options.reloadable
+    && let Some(spelling) =
+      load_once::other_spelling(&filename).filter(|file| already_handled(file))
+  {
+    apply_new_options_on_reload(&spelling)?;
+    return Ok(());
+  }
   // Also check without extension (Perl checks name_loaded too)
   if !options.reloadable && name != filename && already_handled(name) {
     apply_new_options_on_reload(&filename)?;
@@ -1148,6 +1169,7 @@ fn input_definitions_impl(
   let reads_papers_copy = crate::binding::author_files::reads_the_papers_copy(&filename);
   // (a binding of an author file that answers only in its absence, and only to the class option asking for it: the file
   // found is read, as TeX reads it, `author_files::BOUND_WHERE_ABSENT`)
+  load_once::take_repeat();
   let loaded = if options.noltxml || crate::binding::author_files::binding_stands_aside(&filename) {
     None
   } else {
@@ -1203,6 +1225,30 @@ fn input_definitions_impl(
   };
   if let Some(before) = setters_before {
     crate::binding::store_setters::mark_bound(&before)?;
+  }
+  // (an earlier load of the binding's own file answered: this request's options are a repeat load's; those of a file of
+  // another name, TeX's own load of it, clash with none)
+  if let Some(earlier) = load_once::take_repeat()
+    && options.handleoptions
+    && !original_options.is_empty()
+    && lookup_bool(&s!("{earlier}_loaded"))
+    && let Some((stem, ext)) = earlier.rsplit_once('.')
+  {
+    let renamed_key = s!("{earlier}:options_of_a_renamed_copy");
+    let was_renamed = lookup_bool(&renamed_key);
+    if file_stem(name) != stem {
+      assign_value(&renamed_key, true, Some(Scope::Global));
+    }
+    let applied = input_definitions(stem, InputDefinitionOptions {
+      extension: Some(Cow::Owned(ext.to_string())),
+      options: original_options.clone(),
+      handleoptions: true,
+      noerror: true,
+      notex: true,
+      ..InputDefinitionOptions::default()
+    });
+    assign_value(&renamed_key, was_renamed, Some(Scope::Global));
+    applied?;
   }
   // (no binding: the raw read below marks its own)
   if loaded.is_none() && still_loading_mark(&filename, &loading_mark) {
@@ -1324,12 +1370,37 @@ fn input_definitions_impl(
     // ([`provided_binding`]; OXIDIZED_DESIGN_DIVERGENCES #731): ahead of every raw read, as a binding always wins over
     // a shipped copy (user rulings 2026-10-17, 2026-10-20), and of the versioned fallback, which reads no copy.
     // (a file that loads what it declares is an extension of that file, read raw as itself, never routed to a fallback)
+    // (the text alone decides only where a binding of a similar name would answer: a raw file's own request reads the
+    // file, below)
     let (provides, extension) = match (!options.noltxml && !interpretable)
-      .then(|| provided_binding(name, &as_type))
+      .then(|| {
+        let by_declaration_only = interpreting && !options.notex;
+        match options.shipped_route.take() {
+          Some(route) => route
+            .file
+            .filter(|_| route.by_declaration || !by_declaration_only),
+          None if by_declaration_only => provided_binding(name, &as_type),
+          None => shipped_file_route(name, &as_type).file,
+        }
+      })
       .flatten()
     {
-      Some(DeclaredFile::Copy(binding, declared)) => (Some((binding, declared)), false),
-      Some(DeclaredFile::Extension) => (None, true),
+      Some(DeclaredFile::Copy(binding, why)) => (Some((binding, why)), false),
+      // (where no raw file may be read, `INCLUDE_STYLES` unset, the binding still answers)
+      Some(DeclaredFile::Extension(_))
+        if options.notex
+          && !lookup_bool(if as_type == "cls" {
+            "INCLUDE_CLASSES"
+          } else {
+            "INCLUDE_STYLES"
+          }) =>
+      {
+        (None, false)
+      },
+      Some(DeclaredFile::Extension(why)) => {
+        Info!("provide", name, s!("The paper's {filename} {why}"));
+        (None, true)
+      },
       None => (None, false),
     };
     let found_raw =
@@ -1350,10 +1421,9 @@ fn input_definitions_impl(
     // Step 3: Try fallback (strip version suffixes / dir prefix) before raw TeX.
     // Perl Package.pm L2118-2121: FindFile_fallback.
     //
-    // Design policy: bindings ALWAYS win over local raw .sty/.cls files.
-    // The `.rs` bindings are hand-tuned for the conversion, so if a
-    // fallback name resolves to a registered binding we dispatch there
-    // unconditionally. Raw TeX is the last-resort path (Step 4).
+    // Design policy: a binding wins over a local raw .sty/.cls file, unless
+    // the file is another one than the binding stands for (`shipped_file_route`,
+    // OXIDIZED_DESIGN_DIVERGENCES #1560). Raw TeX is the last-resort path (Step 4).
     //
     // Two flavors are recorded via [`FallbackKind`] for informational
     // log messages only — both always fire when the binding exists:
@@ -1366,12 +1436,15 @@ fn input_definitions_impl(
     //     this name).
     let found_raw = if found_raw.is_some() {
       found_raw
+    } else if extension && options.notex {
+      // (asked for as a binding only: `\input myunits.sty` reads the file itself next, 1209.0482, 1612.00620)
+      None
     } else if !options.noltxml && !interpretable {
       // Perl L2119: `(!noltxml && !$interpretable && FindFile_fallback)` —
       // an INTERPRETABLE source must NOT be version-stripped to a fallback
       // binding; it falls through to the raw-TeX/kpsewhich path below.
       let route = match &provides {
-        Some((binding, declared)) => {
+        Some((binding, why)) => {
           let fallback = s!("{binding}.{as_type}");
           // (where the binding reads its file raw, the copy is read there: `routed_copy_request`'s Info)
           let action = if lookup_bool(&s!("{fallback}_loaded")) {
@@ -1382,7 +1455,7 @@ fn input_definitions_impl(
           Info!(
             "fallback",
             name,
-            s!("The paper's {filename} declares itself {declared}: {action}")
+            s!("The paper's {filename} {why}: {action}")
           );
           Some(fallback)
         },
@@ -1924,6 +1997,7 @@ fn _load_binding(internal: bool, request: &str, reloadable: bool) -> Result<Opti
       }
       let _in_progress_guard = InProgressGuard(request_key);
       let _request_guard = BindingRequestGuard::enter(request);
+      let _once = load_once::Request::enter(request, reloadable);
       // Perl loadLTXML's `(Loading <path>...` opens before the binding runs (Core/Mouth/Binding.pm:31), so what it
       // loads nests inside; the dispatcher both finds and runs the binding, so the note waits to know (#945).
       let note = DeferredNote::begin(&s!("Loading {}", binding_note_name(request, None)));
@@ -1931,7 +2005,16 @@ fn _load_binding(internal: bool, request: &str, reloadable: bool) -> Result<Opti
       if let Some(Ok(Some(source))) = &result_opt {
         rename_deferred_note(&s!("Loading {}", binding_note_name(request, Some(source))));
       }
-      note.end(result_opt.is_some());
+      let answered = load_once::take_answered();
+      note.end(result_opt.is_some() && answered.is_none());
+      if let Some(earlier) = answered {
+        Info!(
+          "ignore",
+          request,
+          s!("The binding of {earlier} answers {request}: it is loaded already, not run again")
+        );
+        load_once::note_repeat(earlier);
+      }
       match result_opt {
         Some(result) => {
           // Here and only here we are certain we have binding support.
@@ -3068,7 +3151,7 @@ pub fn papers_own_copy(file: &str) -> Option<String> {
 
 /// Is the file at `path` one the paper ships: a `{filecontents}` virtual file, or one under the document's own source
 /// directory (`SOURCEDIRECTORY`), not TeX Live's?
-fn shipped_with_paper(path: &str) -> bool {
+pub(super) fn shipped_with_paper(path: &str) -> bool {
   crate::binding::virtual_files::vfs_read(path).is_some() || {
     let dir = lookup_string("SOURCEDIRECTORY");
     let canonical =
@@ -3155,7 +3238,7 @@ fn format_module_path(request: &str, file: &str, path: String, module: &FormatMo
 ///
 /// A file that loads the file it declares, with a load of its own kind ([`loads_itself`]), is its extension, read raw
 /// as itself (#731 rule 12): aalongtable.sty (1406.2868, 1412.3469); imsart-altered.cls stays a copy (2405.11676).
-fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
+pub(super) fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
   if !matches!(ext, "sty" | "cls") {
     return None;
   }
@@ -3199,13 +3282,7 @@ fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
   if declared.is_empty() || declared.starts_with('\\') || declared.eq_ignore_ascii_case(request) {
     return None;
   }
-  let registered = get_binding_names().iter().find_map(|names| {
-    names
-      .iter()
-      .find(|(n, e)| n.eq_ignore_ascii_case(declared) && *e == ext)
-      .map(|(n, _)| (*n).to_string())
-  });
-  let binding = match registered {
+  let binding = match registered_binding(declared, ext) {
     Some(binding) => binding,
     None => {
       let (fallback, _) = find_file_fallback(declared, ext)?;
@@ -3220,25 +3297,52 @@ fn provided_binding(name: &str, ext: &str) -> Option<DeclaredFile> {
     return None;
   }
   if loads_itself(&text, declared, ext) || loads_itself(&text, &binding, ext) {
-    Info!(
-      "provide",
-      name,
-      s!(
-        "The paper's {request}.{ext} declares itself {declared} and loads it: an extension of {declared}, \
-         read as itself"
-      )
-    );
-    return Some(DeclaredFile::Extension);
+    return Some(DeclaredFile::Extension(s!(
+      "declares itself {declared} and loads it: an extension of {declared}, read as itself"
+    )));
   }
-  Some(DeclaredFile::Copy(binding, declared.to_string()))
+  Some(DeclaredFile::Copy(
+    binding,
+    s!("declares itself {declared}"),
+  ))
+}
+
+/// The registered name of the compiled binding `name`.`ext`, matched as a request is, without regard to case.
+pub fn registered_binding(name: &str, ext: &str) -> Option<String> {
+  get_binding_names().iter().find_map(|names| {
+    names
+      .iter()
+      .find(|(known, kind)| known.eq_ignore_ascii_case(name) && *kind == ext)
+      .map(|(known, _)| (*known).to_string())
+  })
+}
+
+/// What the shipped file behind a request with no binding of its own is: by its declaration ([`provided_binding`]),
+/// else by its text ([`super::own_file`]).
+fn shipped_file_route(name: &str, ext: &str) -> ShippedRoute {
+  let declared = provided_binding(name, ext);
+  ShippedRoute {
+    by_declaration: declared.is_some(),
+    file:           declared.or_else(|| super::own_file::undeclared_route(name, ext)),
+  }
+}
+
+/// What the shipped file behind a request is (`shipped_file_route`). [`load_class`] hands it to the one load it asks
+/// for; it is kept nowhere, so a file written later in the run, or another document's, is read anew.
+#[derive(Debug)]
+pub struct ShippedRoute {
+  file:           Option<DeclaredFile>,
+  by_declaration: bool,
 }
 
 /// What a shipped file's declaration of a bound file makes of its request ([`provided_binding`]).
-enum DeclaredFile {
-  /// The binding that answers the request, and the declared name: the file is read after it as its stand-in's copy.
+#[derive(Debug)]
+pub(super) enum DeclaredFile {
+  /// The binding that answers the request, and why, for the log: the file is read after it as its stand-in's copy.
   Copy(String, String),
-  /// The file loads the file it declares: an extension of it, read raw as the requested file.
-  Extension,
+  /// The file loads the file it declares, an extension of it, or is one of its own ([`super::own_file`]): read raw as
+  /// the requested file; with the reason, for the log.
+  Extension(String),
 }
 
 /// Is the binding `name` loading now the one a shipped copy's declaration routed its request to
@@ -3321,7 +3425,7 @@ fn loads_file(text: &str, name: &str) -> bool {
 /// name, not the class (imsart.cls:149). A load's options and name may run over lines. A load after `\protect`,
 /// `\string`, `\token_to_str:N` or `\cs_to_str:N` is text, a message's, not code: natbib.sty:171 and :283's
 /// `\PackageError`s, which renamed natbib copies carry; `\noexpand` defers a load an `\edef` still makes.
-fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
+pub(super) fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
   let commands = match ext {
     "sty" => "RequirePackageWithOptions|RequirePackage|usepackage",
     "cls" => "LoadClassWithOptions|LoadClass",
@@ -3358,9 +3462,13 @@ fn reads_as_the_file(text: &str, file: &str) -> bool {
   .and_then(|path| source_text(&path)) else {
     return true;
   };
-  let (copy, original) = (names_read_as(text), names_read_as(&original));
-  let shared = copy.intersection(&original).count();
-  shared > 0 && shared * 4 >= copy.len().min(original.len())
+  let (copy, names) = (names_read_as(text), names_read_as(&original));
+  // (files that define their commands by another's declarators have no name to compare: 1410.4725's myalgpseudocode.sty)
+  if copy.is_empty() && names.is_empty() {
+    return super::own_file::shares_its_lines(text, &original);
+  }
+  let shared = copy.intersection(&names).count();
+  shared > 0 && shared * 4 >= copy.len().min(names.len())
 }
 
 /// The names the TeX source `text` defines ([`defined_names`]); for a file that defines none itself, those of the
@@ -3545,7 +3653,7 @@ fn route_inlined_bindings(request: &str, path: &str) -> Result<Vec<&'static str>
 }
 
 /// The text of the file at `path`: a `{filecontents}` virtual file, else the file on disk, each byte a character.
-fn source_text(path: &str) -> Option<String> {
+pub(super) fn source_text(path: &str) -> Option<String> {
   crate::binding::virtual_files::vfs_read(path).or_else(|| {
     std::fs::read(path)
       .ok()
@@ -3555,7 +3663,7 @@ fn source_text(path: &str) -> Option<String> {
 
 /// The code of each line of `text`, its `%` comment dropped; a line ends at CR or LF, as in TeX (2402.17342's
 /// sn-jnl.cls has CR-only ends).
-fn source_code_lines(text: &str) -> impl Iterator<Item = &str> {
+pub(super) fn source_code_lines(text: &str) -> impl Iterator<Item = &str> {
   text
     .split(['\n', '\r'])
     .map(|line| line.split('%').next().unwrap_or(""))
@@ -3598,7 +3706,7 @@ fn file_stem(name: &str) -> &str {
 /// with parameters or in another file is not found, and the macro's own name is returned. Later declarations do not
 /// count: a class may carry the packages it is built on (qm2008_abs.cls, a REVTeX 4 copy, embeds textcase.sty's
 /// `\ProvidesPackage{textcase}`, :3680).
-fn file_declaration(text: &str) -> Option<(&'static str, String)> {
+pub(super) fn file_declaration(text: &str) -> Option<(&'static str, String)> {
   file_declarations(text).into_iter().next()
 }
 
@@ -3647,7 +3755,7 @@ fn file_declarations(text: &str) -> Vec<(&'static str, String)> {
 /// alone outside any brace group and any conditional, after which a `.dtx`-style trailer documents the file. An
 /// `\endinput` between an `\if…` and its `\fi` may not run, and the code after it is read: a file's load guard,
 /// `\ifx\x\undefined\else` `\endinput` `\fi` (tex.web §378, §362: `\endinput` ends the file at its line's end).
-fn read_code_lines(text: &str) -> Vec<&str> {
+pub(super) fn read_code_lines(text: &str) -> Vec<&str> {
   let lines: Vec<&str> = source_code_lines(text).collect();
   let (mut braces, mut conditionals) = (0_i64, 0_i64);
   for (index, code) in lines.iter().enumerate() {
@@ -3697,7 +3805,7 @@ fn conditional_steps(code: &str) -> impl Iterator<Item = i64> + '_ {
 
 /// The names the TeX source `text` defines, read as text: a `\def`, `\let`, `\newcommand`, `\newif`, register or
 /// environment, theorem or counter declaration of a name of letters ([`copy_is_the_stood_in_file`]).
-fn defined_names(text: &str) -> HashSet<String> {
+pub(super) fn defined_names(text: &str) -> HashSet<String> {
   static DEFINED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
       r"\\(?:[egx]?def|let|(?:re|provide)?newcommand\*?|DeclareRobustCommand\*?|(?:New|Renew|Provide|Declare)DocumentCommand|newif|chardef|mathchardef|newlength|newcount|newdimen|newskip|newtoks|newbox)\s*\{?\s*(\\[A-Za-z]+)(?:[^A-Za-z@]|$)|\\(?:(?:re)?newenvironment\*?|(?:New|Renew|Provide|Declare)DocumentEnvironment)\s*\{([A-Za-z]+)\}|\\newtheorem\*?\s*\{([A-Za-z]+)\}|\\newcounter\s*\{([A-Za-z]+)\}",
@@ -5671,7 +5779,7 @@ pub fn require_resource_with<K: AsRef<str>, V: Into<String>>(
 
 /// Does the class `name` resolve to a file of the TeX distribution, neither beside the document (its own directory or
 /// below it, a `filecontents` one) nor beside `binding`'s own class?
-fn is_unrelated_distribution_class(name: &str, binding: &str) -> bool {
+pub(super) fn is_unrelated_distribution_class(name: &str, binding: &str) -> bool {
   let Some(path) = find_file(
     name,
     Some(FindFileOptions {
@@ -5775,7 +5883,7 @@ fn declared_other_format(name: &str) -> Option<String> {
 /// Rust-only step: one equal to it but for case (2406.08163); `None` → OmniBus. A path-prefixed class whose basename
 /// names a binding (`misc/ieeetran` → `IEEEtran`, 2105.02087) never gets here: [`class_binding_for_path`] loads that
 /// binding first.
-fn class_binding_alternate(name: &str) -> Option<&'static str> {
+pub(super) fn class_binding_alternate(name: &str) -> Option<&'static str> {
   let mut sorted: Vec<&'static str> = get_class_binding_names()
     .into_iter()
     .filter(|n| *n != "OmniBus" && *n != name)
@@ -5935,8 +6043,15 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
   // `bookcover`, `beamerswitch`, `bookshelf`, `postcards`, `aalok`, `anima` took `book`, `beamer`, `pos`, `aa`, `an` and
   // lost their commands (sweep #150; docs/perfect_kernel/MANUAL_REGRESSIONS.md cluster A). Perl reads the file first,
   // too (Package.pm:2700-2716: the prefix scan is the no-file branch).
-  let alternate =
-    class_binding_alternate(name).filter(|binding| !is_unrelated_distribution_class(name, binding));
+  // A class the paper ships that only shares the binding's name, or loads the class it extends, is read as itself
+  // ([`super::own_file`]).
+  let shipped_route = (!notex_default && registered_binding(name, "cls").is_none())
+    .then(|| shipped_file_route(name, "cls"));
+  let its_own = shipped_route
+    .as_ref()
+    .is_some_and(|route| matches!(route.file, Some(DeclaredFile::Extension(_))));
+  let alternate = class_binding_alternate(name)
+    .filter(|binding| !its_own && !is_unrelated_distribution_class(name, binding));
   let other_format = (!notex_default && alternate.is_none())
     .then(|| declared_other_format(name))
     .flatten();
@@ -5957,6 +6072,7 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
     handleoptions: true,
     noerror: true,
     nested_class,
+    shipped_route,
     ..InputDefinitionOptions::default()
   });
   // A Fatal raised while the class loaded (an unbalanced expansion, a bail)
@@ -5973,13 +6089,15 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
   //   mn2ebis.cls   → starts with "mn2e"   → binding: mn2e
   //   IEEEtranTCOM.cls → starts with "IEEEtran" → binding: IEEEtran
   // Fall through to OmniBus only when nothing matches.
-  let will_fallback = (result.is_err()
-    || (!lookup_bool(&format!("{name}.cls_loaded"))
-      && !lookup_bool(&format!("{name}.cls_raw_loaded"))))
-    && name != "OmniBus"
+  // (a class not found is warned of and the alternate asked for even where OmniBus, loaded already, answers with nothing
+  // new: Package.pm:2715-2733; its Err ended the conversion, astro-ph9704037, 2402.09201)
+  let will_fallback = name != "OmniBus"
     && name != "article"
-    && !lookup_bool("OmniBus.cls_loaded")
-    && !lookup_bool("OmniBus.cls_raw_loaded");
+    && (result.is_err()
+      || (!lookup_bool(&format!("{name}.cls_loaded"))
+        && !lookup_bool(&format!("{name}.cls_raw_loaded"))
+        && !lookup_bool("OmniBus.cls_loaded")
+        && !lookup_bool("OmniBus.cls_raw_loaded")));
 
   // Perl Package.pm L2679 (LoadClass branch): scan the raw .cls for
   // \usepackage/\RequirePackage/\LoadClass dependencies when no .cls.ltxml
@@ -6267,11 +6385,10 @@ pub fn version_stripped_name(name: &str) -> Option<String> {
 /// 2105.02087 (misc/ieeetran → IEEEtran binding); 2405.18387
 /// (assets/equations → equations binding).
 ///
-/// Both kinds win unconditionally over local raw `.sty`/`.cls` files
-/// at the call site (see `input_definitions` Step 3): the `.rs`
-/// bindings are hand-tuned for the conversion, so a binding match
-/// always supersedes a co-located vendored copy. The variant is
-/// preserved for diagnostics and potential future policy tweaks.
+/// Both kinds win over local raw `.sty`/`.cls` files at the call site (see
+/// `input_definitions` Step 3), which asks first whether the shipped file is
+/// its own (OXIDIZED_DESIGN_DIVERGENCES #1560). The variant is preserved for
+/// diagnostics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FallbackKind {
   Versioned,

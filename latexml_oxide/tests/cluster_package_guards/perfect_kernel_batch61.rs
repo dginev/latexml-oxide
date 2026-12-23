@@ -3044,35 +3044,42 @@ fn ieeetran_eps_source_loads_dvips_graphicx() {
 
 /// 62k: with `localrawclasses` a shipped class still takes a binding reached by Perl's prefix alternate, or by the
 /// case-insensitive step Rust adds (`class_binding_alternate`; DIVERGENCES #444), or the binding a path-prefixed class
-/// names by its basename (`class_binding_for_path`, 68d): `IEEEtranTCOM.cls` and `misc/ieeetran.cls` keep the IEEEtran
-/// binding and are not read (2105.02087). The stub classes error if read raw. Only the alternate warns; the basename
-/// binding is the request's own file, as in Perl (Package.pm:2125-2128).
+/// names by its basename (`class_binding_for_path`, 68d): `misc/ieeetran.cls` keeps the IEEEtran binding and is not read
+/// (2105.02087; the stub errs if read raw), the request's own file, as in Perl (Package.pm:2125-2128);
+/// `IEEEtranTCOM.cls`, half its lines IEEEtran.cls's (:232-233), is a copy, read after the binding (OD #1560).
 #[test]
 fn a_shipped_class_with_an_alternate_binding_keeps_it() {
   const READ_RAW: &str =
     "\\ProvidesClass{stub}\\errmessage{the shipped class was read raw}\\LoadClass{article}\n";
-  for (class, file, warnings) in [
-    ("IEEEtranTCOM", "IEEEtranTCOM.cls", 1),
-    ("misc/ieeetran", "misc/ieeetran.cls", 0),
+  const COPY: &str = "\\ProvidesClass{IEEEtranTCOM}\n\\newif\\ifCLASSOPTIONonecolumn       \\CLASSOPTIONonecolumnfalse\n\
+                      \\newif\\ifCLASSOPTIONtwocolumn       \\CLASSOPTIONtwocolumntrue\n\\newcommand\\tcom{Comm.}\n";
+  for (class, file, text, route) in [
+    (
+      "IEEEtranTCOM",
+      "IEEEtranTCOM.cls",
+      COPY,
+      "loading the IEEEtran.cls binding",
+    ),
+    (
+      "misc/ieeetran",
+      "misc/ieeetran.cls",
+      READ_RAW,
+      "(Loading IEEEtran_cls.rs",
+    ),
   ] {
     let (log, xml) = convert_files_with(
       &format!(
         "\\documentclass{{{class}}}\n\\begin{{document}}\n\\begin{{IEEEkeywords}}\nstars\n\\end{{IEEEkeywords}}\n\\end{{document}}\n"
       ),
-      &[(file, READ_RAW)],
+      &[(file, text)],
       Some("ar5iv.sty"),
     );
-    // The alternate's one warning is its notice: "Can't find binding for class … (using IEEEtran)".
     assert_eq!(
       (error_count(&log), warning_count(&log)),
-      (0, warnings),
+      (0, 0),
       "{class}: {log}"
     );
-    assert_eq!(
-      log.contains("(using IEEEtran)"),
-      warnings == 1,
-      "{class}: {log}"
-    );
+    assert!(log.contains(route), "{class}: {log}");
     assert_element(
       &xml,
       "keywords",

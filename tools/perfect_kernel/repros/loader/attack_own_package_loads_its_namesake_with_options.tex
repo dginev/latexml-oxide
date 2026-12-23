@@ -1,0 +1,32 @@
+% mechanism: a paper's `mynatbib.sty` loads natbib itself with the options the paper wants, `mycaption.sty` hands its own on
+%   (`\RequirePackageWithOptions`). The binding of the stripped name is loaded in the file's place, without those options, and the later plain
+%   `\usepackage{natbib}` finds it loaded. The load-once keys must not mark natbib.sty loaded before the file's own request has given its options.
+% witness: synthetic; the files that load their namesake: 2006.08919 2003.10779 2210.05855 (my-cleveref.sty), 1412.0034 2206.13919 (mytikz.sty, tikz loaded again), 1911.05773 (myamsart.cls)
+% shape of: 1412.0034 (the document loads both names), 1907.09685 (mybiblatex.sty with options)
+% oracle:  pdflatex (two runs) 0 `!`: "Figure 1. A tide.", "Source: Lee", "own [1], Lee [1]"
+% engines: rust MAIN1468 2 errors (\source, \citeown undefined), author-year citations; perl the same 2; under neutral names GREEN
+% expect:  0 errors; numeric square citations, a period after "Figure 1"
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     has `Source: Lee`
+% row:     has `<caption><tag close=". ">Figure 1</tag>A tide.</caption>`
+% row:     has `own <cite class="ltx_citemacro_citep">[<bibref`
+\begin{filecontents*}[overwrite]{mycaption.sty}
+\ProvidesPackage{mycaption}
+\RequirePackageWithOptions{caption}
+\newcommand\source[1]{\par Source: #1}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{mynatbib.sty}
+\ProvidesPackage{mynatbib}
+\RequirePackage[numbers,square]{natbib}
+\newcommand\citeown[1]{own \citep{#1}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[labelsep=period]{mycaption}
+\usepackage{mynatbib}
+\usepackage{natbib}
+\begin{document}
+\begin{figure}x\caption{A tide.}\source{Lee}\end{figure}
+\citeown{a}, \citet{a}
+\begin{thebibliography}{1}\bibitem[Lee(2001)]{a}Lee.\end{thebibliography}
+\end{document}

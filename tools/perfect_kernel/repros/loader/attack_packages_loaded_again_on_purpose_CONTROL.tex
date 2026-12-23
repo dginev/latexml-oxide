@@ -1,0 +1,20 @@
+% mechanism: LOADONCE's neighbours: fontenc un-marks itself (fontenc.sty: `\global\let\ver@fontenc.sty\relax`) and every request runs, inputenc's
+%   encoding is changed by a second file, and `\input{epsf.sty}` after `\usepackage{epsf}` reads the file again (TeX's `\input` knows no "loaded").
+%   A key under the resolved name must not stop them, nor may `\input` of a bound name under a second key load the binding twice.
+% witness: 0812.1323 0812.1578 1109.2167 (epsf), 0712.0396 1108.5182 (slashed.sty); the census has 101 such `\input`s after a load by name
+% shape of: 0812.1323
+% oracle:  pdflatex 0 `!`: "Привет", "Grüße", "x"
+% engines: rust MAIN1468 as TeX; perl 0 errors
+% expect:  0 errors; both encodings are declared
+% status:  CONTROL, GREEN (MAIN1468): must stay green
+% row:     errors 0
+% row:     has `Привет`
+% row:     has `Grüße`
+\documentclass{article}
+\usepackage[T2A]{fontenc}
+\usepackage[T1]{fontenc}
+\usepackage{epsf}
+\input{epsf.sty}
+\begin{document}
+{\fontencoding{T2A}\selectfont \CYRP\cyrr\cyri\cyrv\cyre\cyrt} Gr\"u\ss e x
+\end{document}

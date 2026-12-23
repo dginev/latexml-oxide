@@ -1,0 +1,20 @@
+% witness: 1609.00522, 1705.10699 (their cause with the files written by the document itself, so that this repro needs
+%          no file beside it)
+% oracle:  pdflatex 0 errors: "own blue mark. Aaa follows Bbb."
+% engines: rust MAIN1453 2 errors (undefined \ownmark, \follows: the article and cancel bindings answer); perl the same
+% expect:  0 errors, 0 warnings; a macro of each written file prints
+% row:     errors 0
+% row:     has `own blue mark. Aaa follows Bbb.`
+% status:  GREEN (RED on MAIN1453)
+\begin{filecontents*}[overwrite]{articlev2.cls}
+\LoadClass{article}
+\newcommand\ownmark[1]{own #1 mark}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{cancel-new.sty}
+\newcommand\follows[2]{#1 follows #2}
+\end{filecontents*}
+\documentclass{articlev2}
+\usepackage{cancel-new}
+\begin{document}
+\ownmark{blue}. \follows{Aaa}{Bbb}.
+\end{document}

@@ -1,0 +1,20 @@
+% mechanism: a class without a name of its own, nor a shipped file with one, was a copy of the binding its name begins
+%          with ("0 of its 0 names"); it is its own
+% witness: 0909.2812's shape (mn_thesis.cls)
+% oracle:  pdflatex 0 errors: "1 Tides" / "Body, own mark Aaa."
+% expect:  0 errors, 0 warnings; article's section, and the document's \plate, which the mn binding defines
+% status:  GREEN (RED on OWNFILEr0: "Body, Aaa.")
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Body, own mark Aaa.`
+% row:     count 1 `<section `
+\begin{filecontents*}[overwrite]{mnplain.cls}
+\ProvidesClass{mnplain}
+\LoadClass{article}
+\end{filecontents*}
+\documentclass{mnplain}
+\newcommand\plate[1]{own mark #1}
+\begin{document}
+\section{Tides}
+Body, \plate{Aaa}.
+\end{document}

@@ -1,0 +1,15 @@
+% mechanism: a `\LoadClass` of a class that is nowhere, while OmniBus stands in already, warns and goes on (Package.pm:2715-2733); its Err ended the
+%   conversion (content.rs `load_class`).
+% layout:  shimzz.sty beside it: `\LoadClass{nowherezz}`
+% witness: astro-ph9704037 and 2402.09201 (a nested class not shipped)
+% oracle:  pdflatex 1 `!` ("File `nowherezz.cls' not found"), then "Body." when the name is skipped
+% engines: rust MAIN1478 Fatal:Document:Generic, no page; perl 1 warning and the text
+% expect:  the text, and the missing class named by a warning
+% status:  GREEN (RED on MAIN1478)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Body.`
+\documentstyle{shimzz}
+\begin{document}
+Body.
+\end{document}

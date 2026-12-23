@@ -1,0 +1,19 @@
+% witness: 1206.0536 (mysvjour3.cls declares itself svjour3: that declaration, not the name, picks the binding)
+% oracle:  pdflatex 0 errors, 1 warning (the class provides `svjour3'): "Tides", "Ann Lee, Tidal Lab", "Abstract.
+%          Short."
+% engines: rust MAIN1453 0 errors, 1 warning, frontmatter whole (the svjour3 binding is kept); perl the same, no warning
+% expect:  green today, stays green: a renamed copy of a class keeps its binding, so the institute is a contact and the
+%          abstract an <abstract>
+% row:     errors 0
+% row:     warnings 1
+% row:     has `role="affiliation">Tidal Lab</contact>`
+% row:     count 1 `<abstract `
+% status:  GREEN (MAIN1453)
+\documentclass{mysvjour3}
+\title{Tides}
+\author{Ann Lee}
+\institute{Tidal Lab}
+\begin{document}
+\abstract{Short.}
+\maketitle
+\end{document}

@@ -1,0 +1,14 @@
+% witness: 1705.10699 (the silent form: the paper's file and the binding define the same command)
+% oracle:  pdflatex 0 errors: "The norm of Aaa and Bbb then Ccc."
+% engines: rust MAIN1453 0 errors, silently wrong: the physics binding sets
+%           ‖Aaa‖ and [Bbb,Ccc] as math; perl 2 errors (XMDual in p)
+% expect:  0 errors, 0 warnings; the shipped file's \norm and \comm print, not the physics package's
+% requires: physics.sty
+% row:     errors 0
+% row:     has `The norm of Aaa and Bbb then Ccc.`
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\usepackage{myphysics}
+\begin{document}
+The \norm{Aaa} and \comm{Bbb}{Ccc}.
+\end{document}

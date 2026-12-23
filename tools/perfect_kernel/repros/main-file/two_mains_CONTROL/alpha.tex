@@ -1,0 +1,11 @@
+% witness: 2107.07756 (the alphabet decides between two level documents)
+% layout:  an archive (or directory) of this folder: alpha.tex, beta.tex, two whole documents with no .bbl, no
+%          missing file, no telling name
+% oracle:  pdflatex 0 errors on each
+% engines: rust MAIN1453 CHOSE-MAIN; perl CHOSE-MAIN
+% expect:  green today, stays green: alpha.tex picked, CHOSE-MAIN
+% status:  GREEN (MAIN1453)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

@@ -1,0 +1,15 @@
+% witness: 2212.12466 (SAVEONCE, row PGFCASE; one load)
+% oracle:  pdflatex 0 `!`: a red line, a blue x, a red square
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the colours
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000"> <svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/>`
+% row:     has `<text color="#0000FF">x</text>`
+% row:     has `<svg:g fill="#FF0000" stroke="#FF0000" stroke-width="0.4pt" transform="translate(0,39.37) matrix(1 0 0 -1 0 0)"> <svg:path d="M 0 0 h 39.37 v 39.37 h -39.37 Z" style="stroke:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A \begin{tikzpicture}\draw[red] (0,0) -- (1,1);\node[blue] at (2,0) {x};\end{tikzpicture} C
+\begin{pgfpicture}\pgfsetcolor{red}\pgfpathrectangle{\pgfpointorigin}{\pgfpoint{1cm}{1cm}}\pgfusepath{fill}\end{pgfpicture}
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: as aistats_binding_loaded_twice_by_a_prefixed_name, without a loop: the paper's own `my<name>.sty` beside the document is
+%   replaced by the binding of `<name>`, for every bound name (content.rs `version_stripped_name`, Perl Package.pm FindFile_fallback).
+% witness: synthetic (neighbour of 2510.26560, BINDINGTWICE)
+% oracle:  pdflatex 0 `!`: "A. Local note. Second note."
+% engines: rust MAIN1453 2 errors, `\localnote` and `\secondnote` undefined; perl the same 2
+% expect:  0 errors; the packages' own text
+% status:  GREEN (RED on MAIN1453)
+% row:     errors 0
+% row:     has `<p>A. Local note. Second note.</p>`
+\begin{filecontents*}[overwrite]{myaistats26.sty}
+\ProvidesPackage{myaistats26}
+\newcommand{\localnote}{Local note.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{mycaption.sty}
+\ProvidesPackage{mycaption}
+\newcommand{\secondnote}{Second note.}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{myaistats26,mycaption}
+\begin{document}
+A. \localnote{} \secondnote
+\end{document}

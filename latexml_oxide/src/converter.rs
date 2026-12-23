@@ -4,6 +4,7 @@ use std::{rc::Rc, sync::LazyLock};
 
 use latexml_core::{
   Core, CoreOptions, Debug, Error, Fatal, Info, Note, Warn,
+  binding::own_file::add_binding_definitions,
   common::{
     BindingDispatcher, BindingSource, Config, DataSize, DigestionMode, OutputFormat, arena,
     error::*, object::Object,
@@ -613,6 +614,7 @@ pub(crate) fn install_binding_dispatch(extra: Option<BindingDispatcher>) {
   // class-filtered `state::get_class_binding_names()` view. Source of
   // truth: `latexml_package::BINDINGS`.
   add_binding_names(latexml_package::binding_names());
+  add_binding_definitions(latexml_package::binding_definitions());
   // (a raw class carrying a binding's interface loads the binding first: `route_inlined_bindings`)
   add_copy_signatures(latexml_package::copy_signatures());
 }
@@ -632,6 +634,7 @@ pub(crate) fn install_binding_dispatch(extra: Option<BindingDispatcher>) {
 pub(crate) fn install_default_binding_chain(extra: Option<BindingDispatcher>) {
   install_binding_dispatch(extra);
   add_binding_names(latexml_contrib::binding_names());
+  add_binding_definitions(latexml_contrib::binding_definitions());
 }
 
 /// Warns, in the conversion's log, that the format loaded from [`format_fallback`] because no dump matching this TeX

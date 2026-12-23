@@ -4886,7 +4886,7 @@ definition goes through: 0907.3938's `\let\chapter\part`), and a `\let\chapter\X
 `\@ifundefined{chapter}` is how LaTeX code tells them apart. Of the 12 papers of the 3,000-paper projection sample with
 `Error:undefined:\chapter` on 67int21, 5 call `\chapter` in a class without chapters, where pdflatex stops at each call
 (0907.3938, 1403.2269, 1511.03874, 1606.03650, 2504.00704); 0909.2812 compiles clean (its mn_thesis.cls loads report
-through mnphd.cls; its binding here is the prefix alternate `mn`); 0802.3014 and 1507.01872 call it in preamble package
+through mnphd.cls, and is read as itself, #1560); 0802.3014 and 1507.01872 call it in preamble package
 code (pretex's `\UInewAction`); 4 are plain-TeX phyzzx documents (hep-th9303147, hep-th9308050, hep-th9312154,
 hep-th9412062). A call keeps its chapter through #734.
 **Consequence** (batch 64h): a package's own no-chapters branch can then make a bare count register — tcilatex's
@@ -14529,11 +14529,10 @@ a renamed copy that `\ProvidesClass` the same name is still read on the provides
   undefined (2606.16349 recall 95.9 → 14.6; 2308.11432); an `\input` copy (`.tex`) restores nothing. (3) Rule 0's
   declaration counts the requested file's name only when the binding is of that name: the class prefix fallback
   (Package.pm:2700-2716) answered 1705.03989's aaart.cls (amsart declaring `aaart`) with `aa`, read as aa.cls (2 → 5
-  Errors); now the command-set test (1 of aa's 30 names: not read); the 2 remaining Errors (`\address`, `\subjclass`;
-  pdflatex 0) are the fallback's, Perl's too (KNOWN_PERL_ERRORS #970). Guards
-  `perfect_kernel_batchint23::{a_copy_option_file_keeps_the_bindings_title, a_renamed_class_under_a_fallback_is_not_read}`,
+  Errors); now the command-set test (1 of aa's 30 names); such a class is read as itself, without the binding (#1560). Guards
+  `perfect_kernel_batchint23::{a_copy_option_file_keeps_the_bindings_title, a_renamed_class_under_a_fallback_is_read_as_itself}`,
   `perfect_kernel_batch72a::copy_identity_by_declaration_and_command_set`; repros `stand-in-copies/option_files/`,
-  `stand-in-copies/identity/{declared_expl_class_is_read,renamed_class_under_a_fallback_is_not_read}`.
+  `stand-in-copies/identity/{declared_expl_class_is_read,renamed_class_under_a_fallback_is_read}`.
 
 Costs (instructions, 72a r3 vs 67int21, faithful loads): atlasdoc papers +26-33 % in r3-r7, its `\LoadClass{scrartcl}`
 (atlasdoc.cls:319, KOMA's 22 files), +0.8-3.8 % in r8, where the binding's base class stood for it, and back with r9,
@@ -14582,8 +14581,8 @@ answers at once until a stand-in is named) the stand-in is read in its place: La
 undefined control sequence; LaTeXML's \chapter is used"; when the class was answered by a binding not its own (a prefix
 alternate or a versioned fallback: neither `<class>.cls.ltxml_loaded` nor `<class>.cls_raw_loaded`, recorded at
 `\documentclass` as `\chapter:class@stood@in`), "The binding answering class <class> defines no \chapter; LaTeXML's
-\chapter is used", which claims nothing about TeX: the real class may have chapters (0909.2812's mn_thesis.cls has them
-through mnphd.cls → report, bound by the prefix alternate `mn`; its report now comes from the dependency scan).
+\chapter is used", which claims nothing about TeX: the real class may have chapters (a class the paper does not
+ship; 0909.2812's mn_thesis.cls, once bound by the prefix alternate `mn`, is read as itself, its chapters report's: #1560).
 The chapters carry LaTeXML's labels ("Chapter 1", refnum, typerefnum, toc title), which the PDF never shows: pdflatex
 stops at the call and sets the title as text (user ruling 2026-10-17: the fallback is LaTeXML's ordinary numbered
 chapter). The user ruling supplies LaTeXML's chapter "at `\begin{document}`"; it is supplied there as a stand-in rather
@@ -14611,7 +14610,7 @@ a_preamble_chapter_errs_and_the_body_chapter_reads_the_stand_in, a_raw_class_mee
 appendices_follow_the_class_chapters}`; `error_boundary::perfect_kernel_error_boundary` (both sides, each row with
 its pdflatex and Perl oracle: article `\chapter`, `\chapter*` and jmlr at 0 errors 1 Warning where pdflatex errs;
 report, book, report `\chapter*`, amsbook, scrbook and a document's own `\chapter` at 0/0; 0909.2812's shape, a shipped
-raw class over report answered by the prefix alternate `mn`, at 0 errors 2 Warnings); repros
+class that only loads another over report, its name beginning with `mn`, at 0/0 since #1560); repros
 sectioning-frontmatter/{chapter_call_in_a_chapterless_class, chapter_undefined_in_a_chapterless_class,
 chapter_in_the_preamble_errs_and_the_body_chapter_converts, appendix_after_a_chapter_in_a_chapterless_class,
 chapter_star_in_a_chapterless_class, chapter_in_a_class_a_prefix_binding_answers_warns}.
@@ -23628,7 +23627,10 @@ that type where the copy loads it (`loads_file`): imsart_cls.rs's imsart.sty is 
 (imsart-altered.cls:149 `\RequirePackage{imsart-altered}`), not the unaltered imsart.sty beside it: both were read,
 each with the same natbib load (imsart.sty:4689, imsart-altered.sty:4689), and the document's
 `\RequirePackage[numbers]{natbib}` was an option clash; a class declaring imsart that loads imsart keeps the paper's
-imsart.sty, not an author's myims.sty beside it. **Rule W covers the requests the text tests miss**: while a copy is
+imsart.sty, not an author's myims.sty beside it. A package without a binding that the binding asks for, shipped under
+another name only (2309.13135: archive.cls, a jmlr.cls, loads archive.sty, `\ProvidesPackage{jmlrutils}`), is read there
+(`own_file::renamed_companion`; COMPANIONTWICE, before: both files, `\let\jmlr@org@newtheorem\newtheorem` run twice, no
+end). **Rule W covers the requests the text tests miss**: while a copy is
 read in the binding's place, its own request for the file (`SubstitutedRead`) reads the real file raw, the binding not
 entered again — TeX reads the wrapper, then the file (its first cases, `\RequirePackageWithOptions{csquotes}` and
 `\LoadClassWithOptions{smfart}`, are extensions since AALONGEXT). W opens only for a routed copy, so a wrapper the
@@ -28687,6 +28689,12 @@ content_tests_read_a_bounded_stream}`,
 `perfect_kernel_batchmainpickfollow::{batchmainpickfollow_a_directory_input_logs_the_follower_cap,
 batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_worker's
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
+
+**Further tie-breaks** (`main_tex/ties.rs`, OWNFILE): of the tied candidates one that another reads in is its part (before the `.bbl`
+filter; 1902.03515, 1906.09200); a `.bbl` that is a BibTeX style is none (2405.21016); after the `\begin{document}` cut, one whose
+`\input` is nowhere, or that has none of its several `\include`s, loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245), then a supplement by
+name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442); a class's manual, which prints a `\documentclass` line, loses before the alphabet (1212.6165). Guard
+`main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.
 
 ### 1307. `\usepackage{hepunits}` without a 2.0-only option reads hepunits 1.1.1 beside TL's 2.0.0 (HEPUNITS)
 

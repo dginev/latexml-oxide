@@ -1,0 +1,14 @@
+% witness: 1702.05093 (its myunits.sty, here without the directory that shields it today)
+% oracle:  pdflatex 0 errors: "Force 5 dynes, one femtocoulomb."
+% engines: rust MAIN1453 1 error (undefined \fC), "Force 5" with the word lost; perl the same
+% expect:  0 errors, 0 warnings; "5 dynes" (the units binding defines few public names, so the coverage test may call a file
+%          sharing one of them a copy; not measured)
+% requires: units.sty
+% row:     errors 0
+% row:     has `Force 5 dynes, one femtocoulomb.`
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\usepackage{myunits}
+\begin{document}
+Force \unit{5}, one \fC.
+\end{document}

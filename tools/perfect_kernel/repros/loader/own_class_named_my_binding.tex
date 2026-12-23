@@ -1,0 +1,17 @@
+% witness: 1609.00522 (myarticle.cls, its own counter and macros)
+% oracle:  pdflatex 0 errors: title "Tides", "Abstract", "Short.", then "own blue mark 0"
+% engines: rust MAIN1453 1 error (undefined \ownmark: the article binding answers, myarticle.cls beside this file is
+%          never read); perl the same
+% expect:  0 errors, 0 warnings; the class's macro prints and the title and abstract stay frontmatter
+% row:     errors 0
+% row:     has `own blue mark 0`
+% row:     has `<title>Tides</title>`
+% row:     count 1 `<abstract `
+% status:  GREEN (RED on MAIN1453)
+\documentclass{myarticle}
+\title{Tides}
+\begin{document}
+\maketitle
+\begin{abstract}Short.\end{abstract}
+\ownmark{blue}
+\end{document}

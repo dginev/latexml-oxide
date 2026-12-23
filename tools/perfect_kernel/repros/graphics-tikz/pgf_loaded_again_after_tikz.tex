@@ -1,0 +1,19 @@
+% witness: 2212.12466 (SAVEONCE, row PGFCASE; sibling: after tikz)
+% oracle:  pdflatex 0 `!`: a red line and a blue x between A and C
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit, no XML; perl 0 errors
+% expect:  0 errors; the picture tikz alone gives
+% status:  GREEN (RED on MAIN1453)
+% row:     errors 0
+% row:     has `<svg:g color="#FF0000" fill="#FF0000" stroke="#FF0000"> <svg:path d="M 0 0 L 39.37 39.37" style="fill:none"/>`
+% row:     has `<text color="#0000FF">x</text>`
+\begin{filecontents*}[overwrite]{PGF.sty}
+\ProvidesPackage{PGF}
+\RequirePackage{pgfcore}
+\usepgfmodule{shapes,plot}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{PGF}
+\begin{document}
+A \begin{tikzpicture}\draw[red] (0,0) -- (1,1);\node[blue] at (2,0) {x};\end{tikzpicture} C
+\end{document}

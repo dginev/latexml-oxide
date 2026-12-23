@@ -225,7 +225,7 @@ fn aistats_family_answers_every_year() {
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert!(log.contains("falling back to aistats.sty"), "{log}");
+  assert!(log.contains("loading the aistats.sty binding"), "{log}");
   assert_eq!(
     frontmatter(&xml),
     r#"<title>T</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> </creator>"#,
@@ -250,7 +250,7 @@ fn colm_family_answers_every_year() {
     Some("ar5iv.sty"),
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert!(log.contains("falling back to colm.sty"), "{log}");
+  assert!(log.contains("loading the colm.sty binding"), "{log}");
   assert_element(
     &xml,
     "para",

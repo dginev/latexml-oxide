@@ -1,0 +1,10 @@
+% witness: 1902.03515 (main_5.tex reads appendix_1.tex; as a directory it was converted a second time after the main file)
+% layout:  an archive (or directory) of this folder: tides.tex (the paper), appendix_1.tex (its last section), each with a .bbl
+% oracle:  pdflatex tides.tex 0 errors: "CHOSE-MAIN" then "CHOSE-PART", once
+% expect:  tides.tex picked, and the only document of the directory
+% status:  GREEN (RED on MAIN1478: the directory's documents were tides.tex and appendix_1.tex, "CHOSE-PART" twice)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\input{appendix_1}
+\end{document}

@@ -1,0 +1,41 @@
+% mechanism: `spieman` begins with our `spie` (content.rs `class_binding_alternate`). It has 0.6-0.7 of its code lines from TeX Live's spie.cls,
+%   so "under 0.8: read raw" and "fails the identity test: read raw" both take the binding away, and with it the keywords element.
+% witness: 2105.09864 2004.03936 2101.01272 2105.12942 2105.14355 2107.04195 2507.09059 2507.23738 (share 0.58; read raw, all 8 lose `<classification>`;
+%   binding first, then the class's own names: 2507.23738 keeps it, 3 Errors to 0)
+% shape of: 2105.09864
+% oracle:  pdflatex 0 `!`: "Tides", "Abstract. Short.", "Keywords: moon, sea.", "Body."
+% engines: rust MAIN1468 as TeX (the binding), 1 warning that the class has none; OWNFILE reads the class after the binding, no warning; read raw (the file under a neutral name) "Keywords:" is a paragraph; perl 0 errors
+% expect:  the binding's markup stays
+% status:  CONTROL, GREEN (MAIN1468): must stay green
+% row:     errors 0
+% row:     warnings 0
+% row:     has `scheme="keywords">moon, sea</classification>`
+% row:     count 1 `<abstract `
+\begin{filecontents*}[overwrite]{spieman.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{spieman}[2015/07/24  v1.10 SPIE manuscript class]
+\LoadClassWithOptions{article}
+\RequirePackage{ifthen}
+\headheight 0in \headsep 0in
+\date{}
+\setlength{\abovecaptionskip}{0ex}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.60}
+\renewcommand{\topfraction}{0.90}
+\renewcommand{\bottomfraction}{0.90}
+\setcounter{totalnumber}{3}
+\setcounter{topnumber}{2}
+\setcounter{bottomnumber}{2}
+\newcommand{\linkable}[1]{\underline{#1}}
+\def\keywords#1{\par\noindent{\bfseries Keywords: }#1.\par}
+\renewenvironment{abstract}{\par\noindent{\bfseries Abstract. }}{\par}
+\end{filecontents*}
+\documentclass{spieman}
+\title{Tides}
+\author{Ann Lee}
+\begin{document}
+\maketitle
+\begin{abstract}Short.\end{abstract}
+\keywords{moon, sea}
+Body.
+\end{document}

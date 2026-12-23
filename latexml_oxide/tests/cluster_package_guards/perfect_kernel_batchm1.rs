@@ -56,7 +56,7 @@ fn a_renamed_copy_beside_the_document_keeps_the_binding() {
     "renamed_class_copy_beside_the_document_keeps_the_binding"
   ));
   assert!(
-    log.contains("Can't find binding for class bookofmine (using book)"),
+    log.contains("is a copy of book.cls") && log.contains("loading the book.cls binding"),
     "{log}"
   );
 }

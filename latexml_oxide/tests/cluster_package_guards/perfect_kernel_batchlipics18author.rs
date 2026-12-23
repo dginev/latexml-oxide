@@ -111,7 +111,7 @@ fn lipics_v2018_copy_author_reads_five_parts() {
 
 /// A renamed copy whose five-part `\author` gathers the funding into the class's Funding paragraph (lipics-v2019.cls
 /// :618-633, 1902.11263's copy) is read by its copy as lipics-v2019 is by its name: the creator with its affiliation and
-/// email, the funding the "name: funding" note; the one Warning the prefix fallback's (no binding of its own).
+/// email, the funding the "name: funding" note; no Warning: the copy is read after the binding (OD #1560).
 #[test]
 fn lipics_v2019_style_copy_author_funding_note() {
   let (log, xml) = convert_files_with(
@@ -119,11 +119,8 @@ fn lipics_v2019_style_copy_author_funding_note() {
     &[("lipics_v2019_style.cls", repro!("lipics_v2019_style.cls"))],
     Some("ar5iv.sty"),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains("Warning:missing_file:lipics_v2019_style"),
-    "{log}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert!(log.contains("loading the lipics.cls binding"), "{log}");
   assert_eq!(
     creators(&xml),
     vec![strings(&[
@@ -157,11 +154,8 @@ fn lipics_v2019_style_copy_anonymous_option() {
     &[("lipics_v2019_style.cls", repro!("lipics_v2019_style.cls"))],
     Some("ar5iv.sty"),
   );
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-  assert!(
-    log.contains("Warning:missing_file:lipics_v2019_style"),
-    "{log}"
-  );
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert!(log.contains("loading the lipics.cls binding"), "{log}");
   assert_eq!(
     creators(&xml),
     vec![strings(&[

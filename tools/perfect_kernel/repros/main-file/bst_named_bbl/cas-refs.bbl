@@ -1,0 +1,6 @@
+%% This is file `model1-num-names.bst'
+ENTRY
+  { author title year }
+  {}
+  { label }
+READ

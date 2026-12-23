@@ -1,0 +1,18 @@
+% A renamed class whose companion package is renamed too: lxcopyclass.cls `\ProvidesClass{jmlr}` loads lxcopyutils.sty
+% `\ProvidesPackage{jmlrutils}`. Our jmlr binding answers and reads TeX Live's jmlrutils.sty raw, then the class's copy is
+% read and loads the companion: jmlrutils' code runs a second time, `\let\jmlr@org@newtheorem\newtheorem`
+% (jmlrutils.sty:437) then saves the package's own wrapper, and `\newtheorem` calls itself for ever. TeX reads one copy.
+% witness: 2309.13135 (archive.cls, archive.sty)
+% oracle:  pdflatex 0 errors: "Example 1 Body of it." / "Own copy"
+% status:  GREEN (RED on MAIN1453: no Error, no end)
+% requires: algorithm2e.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     has `Body of it.`
+% row:     has `Own copy`
+% row:     count 1 `<theorem `
+\documentclass{lxcopyclass}
+\begin{document}
+\begin{example}Body of it.\end{example}
+\utilsmark
+\end{document}

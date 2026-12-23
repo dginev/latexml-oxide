@@ -1,8 +1,10 @@
 % An author's copy beside the document under a name the binding's prefixes keeps the binding (OD #444, IEEEtranTCOM.cls).
 % witness: none here (2105.02087's shape); control for distribution_class_named_after_a_binding.tex
-% expect:  "Can't find binding for class bookofmine (using book)"
+% expect:  the Info "bookofmine.cls is a copy of book.cls … loading the book.cls binding" (OD #1560)
 \begin{filecontents*}[force]{bookofmine.cls}
 \ProvidesClass{bookofmine}
+\newif\if@titlepage
+\newif\if@openright
 \end{filecontents*}
 \documentclass{bookofmine}
 \begin{document}

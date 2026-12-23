@@ -1,0 +1,27 @@
+% mechanism: `myaistats26` is stripped to `aistats` (content.rs `version_stripped_name`), so the binding loads a second time and saves its
+%   own `\aistatstitle` as the copy's (aistats_sty.rs, `\lx@aistats@title@inplace`); the second title calls itself.
+% witness: 2510.26560 (BINDINGTWICE; its myaistats26.sty holds the paper's own macros and is its own file since OWNFILE)
+% oracle:  pdflatex 0 `!`: "On Networks", "Body.", "Supplementary Material", "More."
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 1 error (`\aistatstitle` undefined: no binding)
+% expect:  0 errors; the document without the second package
+% status:  GREEN (RED on MAIN1453)
+% row:     errors 0
+% row:     has `<title>On Networks</title>`
+% row:     has `<p align="center"><text font="bold" fontsize="144%">Supplementary Material</text></p>`
+% row:     has `<p>More.</p>`
+\begin{filecontents*}[overwrite]{aistats2026.sty}
+\ProvidesPackage{aistats2026}[2026/08/29 stand-in]
+\long\def\aistatstitle#1{\twocolumn[\begin{center}{\Large\bfseries #1\par}\end{center}]}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{myaistats26.sty}
+\ProvidesPackage{myaistats26}
+\end{filecontents*}
+\documentclass[twoside]{article}
+\usepackage{aistats2026}
+\usepackage{myaistats26}
+\begin{document}
+\aistatstitle{On Networks}
+Body.
+\aistatstitle{Supplementary Material}
+More.
+\end{document}

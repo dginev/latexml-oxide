@@ -1,0 +1,5 @@
+\ProvidesPackage{mycancel}
+\DeclareOption{loud}{\def\voice{Loud}}
+\ProcessOptions\relax
+\RequirePackage{cancel}
+\newcommand\struck[1]{\voice\ strike of #1}

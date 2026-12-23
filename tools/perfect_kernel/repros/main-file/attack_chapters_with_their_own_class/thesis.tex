@@ -1,0 +1,12 @@
+% witness: 1906.09200 (Intro.tex picked, main_2.tex is the thesis, 210 pages), 1906.08355 (2.1_extrapolation.tex for 0_main.tex), 2307.07324 (aps.tex for 1main.tex), 1502.05436
+% shape of: 1906.09200 (subfiles: each chapter opens with `\documentclass[thesis]{subfiles}`)
+% layout:  an archive (or directory) of this folder: thesis.tex (the paper), chapter.tex (its `\subfile`); no .bbl
+% oracle:  pdflatex thesis.tex 0 errors: "CHOSE-MAIN" then "CHOSE-PART"
+% expect:  thesis.tex picked: a tied candidate loses to the one that reads it, by \subfile (and \subfileinclude, \import) as by \input, on a line after its \documentclass
+% status:  GREEN (RED on MAIN1468: chapter.tex, first in the alphabet, "CHOSE-PART" only)
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+CHOSE-MAIN
+\subfile{chapter}
+\end{document}

@@ -1,0 +1,42 @@
+% mechanism: a renamed imsart.cls defines no name of its own: all is in the imsart2.sty beside it. "Declares its own name and shares none of the binding's
+%   public names" (0 of 87) would read it raw, and the affiliations and authors go; a file that defines nothing is no evidence against the binding.
+%   Today the binding answers and the companion is loaded for its dependencies, but its own `{supplement}` stays undefined.
+% witness: 1509.07566 (imsart2.cls: 7 Errors today, 45 read raw with 2 authors and 6 contacts lost, 0 with the binding and then the file), 1706.02645 (imsart-custom.cls: 1, 4, 0)
+% shape of: 1509.07566
+% oracle:  pdflatex 0 `!`: "Tides", "Ann Lee", "Tidal Lab", "Supplement: Tables.", "Body."
+% engines: rust MAIN1468 2 errors ({supplement}, \sdescription undefined), 1 warning; perl the same 2
+% expect:  0 errors; the address is a contact and the own environment prints. Both roads pass this small file; the loss when read raw needs the real 1509.07566
+% status:  GREEN (RED on MAIN1468)
+% row:     errors 0
+% row:     has `role="address">Tidal Lab</contact>`
+% row:     has `Tables.`
+\begin{filecontents*}[overwrite]{imsart2.cls}
+\ProvidesClass{imsart2}[2010/04/27 driver class for package imsart2.sty]
+\DeclareOption*{\PassOptionsToPackage{\CurrentOption}{imsart2}}
+\ProcessOptions
+\LoadClass{article}
+\RequirePackage{imsart2}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{imsart2.sty}
+\ProvidesPackage{imsart2}[2010/04/27 a renamed copy]
+\newenvironment{frontmatter}{}{}
+\newenvironment{aug}{}{}
+\renewcommand\author[1]{\par#1\par}
+\newcommand\address[1]{\par#1\par}
+\newcommand\fnms[1]{#1}\newcommand\snm[1]{#1}
+\renewcommand\title[1]{\par{\bfseries#1}\par}
+\newenvironment{supplement}{\par\textit{Supplement: }}{\par}
+\newcommand\sdescription[1]{#1}
+\end{filecontents*}
+\documentclass{imsart2}
+\begin{document}
+\begin{frontmatter}
+\title{Tides}
+\begin{aug}
+\author{\fnms{Ann} \snm{Lee}}
+\address{Tidal Lab}
+\end{aug}
+\end{frontmatter}
+\begin{supplement}\sdescription{Tables.}\end{supplement}
+Body.
+\end{document}

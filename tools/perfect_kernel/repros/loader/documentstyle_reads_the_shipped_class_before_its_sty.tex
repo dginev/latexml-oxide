@@ -1,0 +1,22 @@
+% mechanism: `\documentstyle{X}` reads X.cls, and X.sty only where there is no X.cls (latex209.def:141-152 `\@missingfileerror`). The paper ships both; the
+%   .sty is a shim that loads the class by the name it had in the author's directory, which is not shipped.
+% witness: astro-ph9704037 (Fatal, no page)
+% oracle:  pdflatex 0 `!`, 1 warning (the class provides another name): "Own class. Body."
+% engines: rust MAIN1478 Fatal:Document:Generic "File not found: corbinszz.cls"; perl reads neither (the binding or OmniBus)
+% expect:  0 errors, no Fatal; the class's own command prints
+% status:  GREEN (RED on MAIN1478)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Own class. Body.`
+\begin{filecontents*}[overwrite]{shippedzz.cls}
+\ProvidesClass{corbinszz}
+\LoadClass{article}
+\newcommand\ownword{Own class.}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{shippedzz.sty}
+\LoadClass{corbinszz}
+\end{filecontents*}
+\documentstyle{shippedzz}
+\begin{document}
+\ownword\ Body.
+\end{document}

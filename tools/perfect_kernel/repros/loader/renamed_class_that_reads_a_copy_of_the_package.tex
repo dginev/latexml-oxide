@@ -1,0 +1,35 @@
+% mechanism: aipproc2.cls defines nothing and reads, through a file more, aipproc2.sty, a copy of aipproc.sty whose names are not those of
+%          aipproc.cls: the class is a copy too
+% witness: hep-ph9906224 (aipproc2.cls, asked for there by \documentstyle)
+% oracle:  pdflatex 0 errors: "Tides" / "Ann Lee" / "Keywords: ebb, flow" / "Body."
+% expect:  0 errors; the aipproc binding answers (its Info line names the copy); the keywords are marked
+% status:  GREEN (RED where only the names of the files it loads count)
+% row:     errors 0
+% row:     count 1 `<keywords`
+\begin{filecontents*}[overwrite]{aipproc2.cls}
+\LoadClass{article}
+\input{aipprocbase}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{aipprocbase.tex}
+\input{aipproc2.sty}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{aipproc2.sty}
+\ifx\aipprocread\undefined\else\input{aipprocbase}\fi
+\def\aipprocread{}
+\newcommand\keywords[1]{\par Keywords: #1\par}
+\newcommand\lefthead[1]{}
+\newcommand\righthead[1]{}
+\newcommand\eqsecnum{}
+\newcommand\tightenlines{}
+\newcommand\wideabs[1]{#1}
+\newcommand\receipt[1]{}
+\end{filecontents*}
+\documentclass{aipproc2}
+\begin{document}
+\title{Tides}
+\author{Ann Lee}
+\maketitle
+\keywords{ebb, flow}
+\tightenlines
+Body.
+\end{document}

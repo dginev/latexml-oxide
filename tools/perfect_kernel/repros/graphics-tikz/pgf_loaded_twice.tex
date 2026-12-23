@@ -1,0 +1,17 @@
+% witness: 2212.12466, 2402.05454, 2504.01741, 2609.39281 (SAVEONCE, row PGFCASE; a shipped PGF.sty beside pgf)
+% oracle:  pdflatex 0 `!`: a red square between A and C
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit (`\pgfsetcolor@orig` calls itself, pgf_sty.rs:27), no XML; perl 0 errors
+% expect:  0 errors; the picture pgf alone gives
+% status:  GREEN (RED on MAIN1453)
+% row:     errors 0
+% row:     has `<svg:g fill="#FF0000" stroke="#FF0000" stroke-width="0.4pt" transform="translate(0,39.37) matrix(1 0 0 -1 0 0)"> <svg:path d="M 0 0 h 39.37 v 39.37 h -39.37 Z" style="stroke:none"/>`
+\begin{filecontents*}[overwrite]{PGF.sty}
+\ProvidesPackage{PGF}
+\RequirePackage{pgfcore}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{pgf}
+\usepackage{PGF}
+\begin{document}
+A \begin{pgfpicture}\pgfsetcolor{red}\pgfpathrectangle{\pgfpointorigin}{\pgfpoint{1cm}{1cm}}\pgfusepath{fill}\end{pgfpicture} C
+\end{document}

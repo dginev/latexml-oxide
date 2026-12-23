@@ -1,0 +1,13 @@
+% witness: 1212.6165 (manptpj.tex, the manual of the shipped ptptex.cls, beside the paper ym2v2.tex)
+% layout:  an archive (or directory) of this folder: ym2v2.tex (the paper, which includes the shipped m0.eps),
+%          manown.tex (the class's manual, which
+%          includes no file and prints \begin{document} in a verbatim), own.cls, m0.eps; no .bbl
+% oracle:  latex ym2v2.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1453 CHOSE-MANUAL (no .bbl, no pdf marker: the alphabet decided); perl the same
+% expect:  ym2v2.tex picked: CHOSE-MAIN (MAIN1453: manown.tex, first in the alphabet, CHOSE-MANUAL)
+% status:  GREEN (RED on MAIN1453)
+\documentclass{own}
+\begin{document}
+CHOSE-MAIN
+\includegraphics{m0.eps}
+\end{document}

@@ -51,7 +51,7 @@ pub(crate) fn load() -> Result<()> {
     let message = if stood_in.is_empty() {
       s!("The class defines no \\chapter, so TeX stops here with an undefined control sequence; LaTeXML's \\chapter is used")
     } else {
-      // (0909.2812: mn_thesis.cls loads report through mnphd.cls; its binding here is the prefix alternate `mn`)
+      // (a class the paper does not ship; 0909.2812's mn_thesis.cls, once so answered by `mn`, is read as itself, #1560)
       s!("The binding answering class {stood_in} defines no \\chapter; LaTeXML's \\chapter is used")
     };
     kernel_chapter_with_warning("undefined", &message)

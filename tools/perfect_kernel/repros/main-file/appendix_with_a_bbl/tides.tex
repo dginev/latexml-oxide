@@ -1,0 +1,11 @@
+% witness: 1902.03515 (the tie-break of the batch's brief, `is_supplement`, for a supplement no file reads in)
+% layout:  an archive (or directory) of this folder: tides.tex (the paper), appendix_1.tex (a document of its own),
+%          tides.bbl, appendix_1.bbl
+% oracle:  pdflatex 0 errors on each: "CHOSE-MAIN"; "CHOSE-APPENDIX"
+% engines: rust MAIN1453 .zip: CHOSE-APPENDIX; --whatsin=directory: both, main first; perl CHOSE-APPENDIX
+% expect:  tides.tex picked: CHOSE-MAIN (MAIN1453: appendix_1.tex, first in the alphabet, CHOSE-APPENDIX)
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

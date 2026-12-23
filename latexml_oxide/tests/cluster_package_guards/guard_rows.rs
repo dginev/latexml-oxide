@@ -1,7 +1,8 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
-//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings beside it, under the repro's
-//! `% preload:`, checks every row, and fails once, naming each failing row with all its failed expectations.
+//! every row's repro as [`convert_files_with`] does, its concern's `.rhai` bindings and the `.cls` and `.sty` files it
+//! names beside it, under the repro's `% preload:`, checks every row, and fails once, naming each failing row with all
+//! its failed expectations.
 use std::{
   fmt::Write as _,
   panic::{AssertUnwindSafe, catch_unwind},
@@ -236,17 +237,17 @@ fn class_lines(log: &str, class: &str) -> usize {
     .count()
 }
 
-/// Converts the row's repro, `bindings` beside it, and returns its failed expectations; the XML is read without its
+/// Converts the row's repro, `files` beside it, and returns its failed expectations; the XML is read without its
 /// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
 /// one space, as the fragments are written.
-fn failures(text: &str, row: &Row, bindings: &[(&str, &str)]) -> Vec<String> {
+fn failures(text: &str, row: &Row, files: &[(&str, &str)]) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
   let (log, xml) = match catch_unwind(AssertUnwindSafe(|| {
-    convert_files_with(text, bindings, preload)
+    convert_files_with(text, files, preload)
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
@@ -335,18 +336,52 @@ fn repros(concern: &str, extension: &str) -> Vec<PathBuf> {
   found
 }
 
+/// The files of the extensions in `extensions` beside `concern`'s repros, as (name, text): a legacy-encoded one is
+/// left out.
+fn texts(concern: &str, extensions: &[&str]) -> Vec<(String, String)> {
+  extensions
+    .iter()
+    .flat_map(|extension| repros(concern, extension))
+    .filter_map(|p| {
+      let text = std::fs::read_to_string(&p).ok()?;
+      Some((p.file_name()?.to_string_lossy().into(), text))
+    })
+    .collect()
+}
+
+/// The `sources` (`.cls`, `.sty`) the repro `text` names outside its header, and those these name in turn: the ones a
+/// document beside them could load. The rest stay away, so that a row reads no file its repro does not show.
+fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, &'a str)> {
+  let code = |text: &str| -> String {
+    text
+      .lines()
+      .filter(|line| !line.starts_with('%'))
+      .flat_map(|line| [line, "\n"])
+      .collect()
+  };
+  let names = |text: &str, file: &str| {
+    let stem = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+    text
+      .split(|c: char| !(c.is_alphanumeric() || "-_.".contains(c)))
+      .any(|word| word == stem || word == file)
+  };
+  let mut waiting = vec![code(text)];
+  let mut found: Vec<(&str, &str)> = Vec::new();
+  while let Some(text) = waiting.pop() {
+    for (file, source) in sources {
+      if names(&text, file) && !found.iter().any(|(known, _)| known == file) {
+        found.push((file, source));
+        waiting.push(code(source));
+      }
+    }
+  }
+  found
+}
+
 /// Checks every row of `concern`, then fails once with each failing row and its failed expectations.
 fn check_concern(concern: &str) {
-  let rhai: Vec<(String, String)> = repros(concern, "rhai")
-    .iter()
-    .map(|p| {
-      (
-        p.file_name().unwrap().to_string_lossy().into(),
-        std::fs::read_to_string(p).unwrap(),
-      )
-    })
-    .collect();
-  let bindings: Vec<(&str, &str)> = rhai.iter().map(|(n, t)| (n.as_str(), t.as_str())).collect();
+  let rhai = texts(concern, &["rhai"]);
+  let sources = texts(concern, &["cls", "sty"]);
   let mut rows = 0;
   let mut report = String::new();
   for path in repros(concern, "tex") {
@@ -364,7 +399,9 @@ fn check_concern(concern: &str) {
         if !Requirements::packages(&requires).check(&name) {
           continue;
         }
-        failures(&text, &row, &bindings)
+        let mut files = side_files(&text, &sources);
+        files.extend(rhai.iter().map(|(n, t)| (n.as_str(), t.as_str())));
+        failures(&text, &row, &files)
       },
     };
     rows += 1;
@@ -401,6 +438,7 @@ concerns! {
   index_bib => "index-bib",
   kernel_alignment => "kernel-alignment",
   list_structure => "list-structure",
+  loader => "loader",
   listings_algorithms => "listings-algorithms",
   macro_state => "macro-state",
   package_bindings => "package-bindings",

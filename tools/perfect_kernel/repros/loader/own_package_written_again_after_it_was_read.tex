@@ -1,0 +1,22 @@
+% mechanism: what a shipped file is (a copy of a bound one, or its own) is worked out for one load and not remembered: the
+%          document reads cancel-new.sty, a file of its own, and then writes a copy of cancel.sty under that name
+% oracle:  pdflatex 0 errors: "Aaa follows Bbb." and a struck out x
+% expect:  0 errors, 1 warning (latex:provides, as pdflatex: cancel-new asked for, cancel provided); the cancel binding answers
+%          the second file. No-regression guard: GREEN on OWNFILEr0 (RED on MAIN1478: \follows undefined)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Aaa follows Bbb.`
+% row:     count 1 `enclose="updiagonalstrike"`
+\begin{filecontents*}[overwrite]{cancel-new.sty}
+\newcommand\follows[2]{#1 follows #2}
+\end{filecontents*}
+\documentclass{article}
+\input{cancel-new.sty}
+\begin{filecontents*}[overwrite]{cancel-new.sty}
+\ProvidesPackage{cancel}[2013/04/12 v2.2 Cancel math terms]
+\newcommand\cancel[1]{\mathord{\ooalign{$#1$\cr\hss$/$\hss}}}
+\end{filecontents*}
+\usepackage{cancel-new}
+\begin{document}
+\follows{Aaa}{Bbb}. $\cancel{x}$
+\end{document}

@@ -1,0 +1,16 @@
+% witness: math0112009 (\documentstyle{czjphys209}, the paper ships czjphys209.sty and no .cls)
+% oracle:  pdflatex 0 errors, 1 warning ("inputting article.cls instead of obsolete article.sty"): "Evidence of waves.
+%          Aaa from Bbb."; the LaTeX 2.09 mode reads article209.sty
+% engines: rust MAIN1453 2 errors (undefined \evidence, \infers: the article class and the proof binding answer the
+%          document style `article209` and its option `myproof`; neither shipped file is read); perl 1 (\infers: it
+%          reads article209.sty)
+% expect:  0 errors, that one warning; the macros of both shipped .sty files print
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Evidence of waves.`
+% row:     has `Aaa from Bbb.`
+% status:  GREEN (RED on MAIN1453)
+\documentstyle[myproof]{article209}
+\begin{document}
+\evidence{waves}. \infers{Aaa}{Bbb}.
+\end{document}

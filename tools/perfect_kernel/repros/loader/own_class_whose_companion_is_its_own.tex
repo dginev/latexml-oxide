@@ -1,0 +1,26 @@
+% mechanism: a class without a name of its own is judged by the shipped files it loads: here the author's own commands,
+%          one of them (\plate) a name of the mn binding's too
+% shape of: 0909.2812, 1509.07566
+% oracle:  pdflatex 0 errors: "1 Tides" / "Aaa (checked), Bbb (open), own mark Ccc."
+% expect:  0 errors, 0 warnings
+% status:  GREEN (RED on OWNFILEr0: ", Ccc.")
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Aaa (checked), Bbb (open), own mark Ccc.`
+\begin{filecontents*}[overwrite]{mnnotes.cls}
+\ProvidesClass{mnnotes}
+\LoadClass{article}
+\RequirePackage[draft]{lxnotes}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lxnotes.sty}
+\ProvidesPackage{lxnotes}
+\DeclareOption*{}\ProcessOptions
+\newcommand\checkedclaim[1]{#1 (checked)}
+\newcommand\openclaim[1]{#1 (open)}
+\newcommand\plate[1]{own mark #1}
+\end{filecontents*}
+\documentclass{mnnotes}
+\begin{document}
+\section{Tides}
+\checkedclaim{Aaa}, \openclaim{Bbb}, \plate{Ccc}.
+\end{document}

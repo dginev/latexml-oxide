@@ -1,0 +1,13 @@
+% witness: 1902.03515 (main_5.tex reads appendix_1.tex, whose \documentclass sits in \iffalse; both have a .bbl)
+% layout:  an archive (or directory) of this folder: tides.tex (the paper), extra.tex (its last section), tides.bbl,
+%          extra.bbl
+% oracle:  pdflatex tides.tex 0 errors: "CHOSE-MAIN" then "CHOSE-PART"
+% engines: rust MAIN1453 .zip and directory: CHOSE-PART, 1 error; perl the same (scoring stops at the main's
+%          \documentclass)
+% expect:  tides.tex picked: CHOSE-MAIN (MAIN1453: extra.tex, first in the alphabet, "CHOSE-PART" only)
+% status:  GREEN (RED on MAIN1453)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\input{extra}
+\end{document}
