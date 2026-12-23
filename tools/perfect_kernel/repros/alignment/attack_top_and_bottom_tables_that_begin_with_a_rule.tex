@@ -1,0 +1,33 @@
+% `[t]` is a `\vtop`, as high as its first item: a `\hline` first makes the table 0.4pt high, `\toprule` (a skip first)
+% 0pt (tex.web §1087); `[b]` with a last `\hline` is 0pt deep.
+% Ours takes the first row's height and the last row's depth.
+% shape of: 2306.13794, 2503.13751, 2311.15635 (`[t]…\toprule`), 2512.13522 (`[t]…\hline`), 0804.2737, 2308.01663
+%           (`[b]…\hline`)
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 0.4+24.4, B 24.8+0, C 0+30.12, D 0.4+24, E
+%          8.4+16, F 20.8+3.6
+% engines: rust MAIN1473: 0 errors, A 8.4+16.4, B 21.2+3.6, C 8.4+16.4, D 6.15+24.4, E 8.4+16, F 20.8+3.6; right today:
+%          E, F
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+\documentclass{article}
+\usepackage{array,booktabs}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{0.4}{24.4}{\begin{tabular}[t]{c}\hline a\\b\\\hline\end{tabular}}
+\T{B}{24.8}{0.0}{\begin{tabular}[b]{c}\hline a\\b\\\hline\end{tabular}}
+\T{C}{0.0}{30.12}{\begin{tabular}[t]{c}\toprule a\\b\\\bottomrule\end{tabular}}
+\T{D}{0.4}{24.0}{$\begin{array}[t]{c}\hline a\\b\end{array}$}
+\T{E}{8.4}{16.0}{\begin{tabular}[t]{c}a\\\hline b\\\end{tabular}}
+\T{F}{20.8}{3.6}{\begin{tabular}[b]{c}\hline a\\b\end{tabular}}
+\end{document}

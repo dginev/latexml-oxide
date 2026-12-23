@@ -40,7 +40,7 @@ use crate::prelude::*;
 /// Perl: amsAlignmentBindings($template, %properties) — amsmath.sty.ltxml lines 107-120
 /// Simple alignment bindings for ams environments (no equation rearrangement)
 fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String, String>) {
-  use crate::engine::tex_tables::{alignment_bindings, array_strut};
+  use crate::engine::tex_tables::{RowsSetBy, alignment_bindings, array_strut, set_row_glue};
   // Its `\label`s are amsmath's `\label@in@display`, made after the cell's group (`hold_raw_refstep_for_display`):
   // an `{aligned}`/`{split}` in an `{equation*}` names the step held at its start (pdflatex 44), a `{multline}`'s none
   // (`\math@cr@@@align`'s display tag only under `\iftag@`, amsmath.sty:1833-1843; review probe rev78g2 al.tex
@@ -77,6 +77,7 @@ fn ams_alignment_bindings(template: Template, mut xml_attributes: HashMap<String
     }
   }
   alignment_bindings(template, String::from("math"), properties, xml_attributes);
+  set_row_glue(RowsSetBy::Opened { strut: true });
   // Perl: amsAlignmentBindings calls alignmentBindings('math') which sets
   // Let(T_MATH, '\lx@dollar@in@mathmode'). Perl does NOT override it back.
   // The \lx@dollar@in@mathmode handles nested math/text correctly using
@@ -143,7 +144,7 @@ fn ams_rearrangeable_bindings(
     .ok()
     .and_then(|props| props.get("id").map(ToString::to_string));
   // Create alignment with equationgroup/equation/_Capture_ hooks
-  let alignment = Alignment::new(AlignmentConfig {
+  let mut alignment = Alignment::new(AlignmentConfig {
     template: Some(template),
     open_container: Rc::new(move |document, mut props| {
       if let Some(id) = &group_id {
@@ -216,6 +217,8 @@ fn ams_rearrangeable_bindings(
     properties,
     xml_attributes,
   });
+  alignment.row_glue =
+    engine::tex_tables::row_glue(engine::tex_tables::RowsSetBy::Opened { strut: true });
   assign_alignment(alignment, None);
   // NOTE: Perl's amsRearrangeableBindings does NOT set Let(T_MATH, '\lx@dollar@in@mathmode').
   // That letdef is only in alignmentBindings (for {tabular}/{array}/{eqnarray}).
@@ -459,10 +462,18 @@ fn ams_start_box(opt: Option<Tokens>, open: Vec<Token>) -> Tokens {
   let Some(opt) = opt else {
     return Tokens::new(open);
   };
+  let attach = opt.clone();
   let mut tokens = vec![T_CS!("\\lx@ams@start@box"), T_BEGIN!()];
   tokens.extend(opt.unlist());
   tokens.push(T_END!());
-  tokens.extend(open);
+  for token in open {
+    tokens.push(token);
+    if token == T_CS!("\\@ams@aligned@bindings") {
+      tokens.extend([T_CS!("\\lx@ams@rows@attach"), T_BEGIN!()]);
+      tokens.extend(attach.unlist_ref().iter().copied());
+      tokens.push(T_END!());
+    }
+  }
   tokens.push(T_CS!("\\ams@return@opt@arg"));
   Tokens::new(tokens)
 }
@@ -2173,6 +2184,19 @@ LoadDefinitions!({
   DefMacro!("\\endalignedat",
     "\\lx@hidden@cr{}\\lx@end@alignment\\@end@amsaligned\\lx@hidden@egroup",
     locked => true);
+  // amsmath.sty:1443-1447: `[t]` is `\vtop`, `[b]` `\vbox`
+  DefPrimitive!("\\lx@ams@rows@attach{}", sub[(position)] {
+    let vattach = match position.to_string().as_str() {
+      "t" => "top",
+      "b" => "bottom",
+      _ => "",
+    };
+    if let Some(alignment) = lookup_alignment()
+      && let Some(alignment) = alignment.alignment_cell()
+    {
+      alignment.borrow_mut().row_glue.vattach = vattach;
+    }
+  });
   DefPrimitive!("\\@end@amsaligned", {
     egroup()?;
   });

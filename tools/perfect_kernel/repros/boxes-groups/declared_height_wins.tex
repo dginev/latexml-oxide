@@ -1,0 +1,49 @@
+% A `\parbox` or minipage with a [height] is exactly that high, whatever it holds: latex.ltx:16247 `\@iiiparbox` sets a
+% `\vbox to`, `\vtop to` or `\vcenter to` box, its contents placed by the `\vss` of [inner-pos].
+% witness: 2609.33213 Fig. 1 (its 48mm cards grew by their `\\[3pt]` and covered the text below), 2005.10360, 2109.02775
+% oracle:  pdflatex 0 errors; the sizes of the rows, which the page prints
+% engines: rust MAIN1502: the larger of content and height for a `\parbox` (A 16.65+11.65), no [height] for a minipage;
+%          Perl the same (Font.pm:697-703, latex_constructs.pool.ltxml:4771)
+% expect:  0 errors, 0 warnings; TeX's height and depth
+% status:  GREEN with ROWSTEP round 1, RED on MAIN1502 (KNOWN_PERL_ERRORS #1585)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=12.5pt+7.5pt;`
+% row:     has `B=4.30554pt+15.69446pt;`
+% row:     has `C=12.5pt+7.5pt;`
+% row:     has `D=20.0pt+0.0pt;`
+% row:     has `E=32.5pt+27.5pt;`
+% row:     has `F=0.0pt+60.0pt;`
+% row:     has `G=12.5pt+7.5pt;`
+% row:     has `H=12.5pt+7.5pt;`
+% row:     has `I=40.0pt+1.94444pt;`
+% row:     has `J=12.5pt+7.5pt;`
+% row:     has `K=0.0pt+38.30554pt;`
+% row:     has `L=22.0pt+17.0pt;`
+% row:     has `M=0.0pt+61.94444pt;`
+% row:     has `N=12.5pt+7.5pt;`
+% row:     has `O=4.30554pt+45.69446pt;`
+% row:     has `P=4.30554pt+24.0pt;`
+\documentclass{article}
+\usepackage{calc}
+\newlength\bh \setlength\bh{33pt}
+\begin{document}
+\newcommand\m[2]{\setbox0\hbox{#2}#1=\the\ht0+\the\dp0;}
+\m{A}{\parbox[c][20pt][t]{38mm}{a\\[3pt]b\\c}}
+\m{B}{\parbox[t][20pt][t]{38mm}{a\\b\\c}}
+\m{C}{\begin{minipage}[c][20pt][t]{38mm}a\\b\\c\end{minipage}}
+\m{D}{\parbox[b][20pt][c]{38mm}{a\\b\\c}}
+\m{E}{\parbox[c][60pt][t]{38mm}{a\\b\\c}}
+\m{F}{\parbox[t][60pt][b]{38mm}{a\\b\\c}}
+\m{G}{\parbox[c][20pt][s]{38mm}{a}}
+\m{H}{\parbox[c][20pt]{38mm}{}}
+\m{I}{\parbox[b][40pt][b]{38mm}{a\\b\\g}}
+\m{J}{\parbox[c][20pt][t]{38mm}{\begin{tabular}{l}a\\b\\c\end{tabular}}}
+\m{K}{\parbox[t][\height+10pt][b]{38mm}{a\\b\\c}}
+\m{L}{\begin{minipage}[c][\bh+3pt*2]{38mm}a\\g\end{minipage}}
+\m{M}{\begin{minipage}[t][60pt][b]{38mm}a\\b\\g\end{minipage}}
+\m{N}{\begin{minipage}[c][20pt][t]{38mm}\hrule a\\b\\c\end{minipage}}
+% (pbox.sty:53 passes its positions as macros; `[\relax]` states no height)
+\newcommand\pt{t}\m{O}{\parbox[\pt][50pt][\pt]{38mm}{a\\b\\g}}
+\m{P}{\parbox[t][\relax]{38mm}{a\\b\\c}}
+\end{document}

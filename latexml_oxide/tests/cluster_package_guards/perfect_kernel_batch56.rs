@@ -10814,7 +10814,7 @@ fn a_node_takes_its_boxs_declared_size() {
         "../../../tools/perfect_kernel/repros/graphics-tikz/node_string_declared_size_falls_to_measured.tex"
       ),
       &[
-        r#"<svg:foreignObject class="ltx_nopad" height="9.61" overflow="visible" style="--ltx-fo-width:2.06em;--ltx-fo-height:0.69em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="28.44">"#,
+        r#"<svg:foreignObject class="ltx_nopad" height="16.6" overflow="visible" style="--ltx-fo-width:2.06em;--ltx-fo-height:0.84em;--ltx-fo-depth:0.36em;font-size:10pt;" transform="matrix(1 0 0 -1 0 11.62)" width="28.44">"#,
         r#"<svg:foreignObject height="12.3" overflow="visible" style="--ltx-fo-width:3em;--ltx-fo-height:0.69em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="41.51">"#,
       ],
     ),

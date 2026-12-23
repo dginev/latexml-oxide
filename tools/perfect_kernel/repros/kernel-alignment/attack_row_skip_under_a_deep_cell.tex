@@ -1,0 +1,36 @@
+% `\\[5pt]` in an `array` or `tabular` deepens the row's strut (latex.ltx:16600 `\@xargarraycr`: a rule as deep as the
+% skip plus the strut's depth): under a cell deeper than that it
+% adds nothing, so the row is the larger of the two, not their sum. A negative skip and amsmath's `aligned`,
+% `\substack`, `smallmatrix` do add (`\noalign{\vskip}`).
+% shape of: 2312.10015 (`\dfrac{…}{…}, \\[10pt]` in an array), 1801.09538 (`\\ [3mm]`), 2607.21828 (`bmatrix`,
+%           `\\[1.5mm]`), 2605.27097 (`aligned[b]`, `\\[-1ex]`), 2508.17139
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 19.6+14.6, B 18.73+13.73, C 24.52+19.52, D
+%          21.3+16.3, E 23.73+18.73, F 22.77+6.86, G 20.5+15.5
+% engines: rust MAIN1473: 0 errors, A 18.73+13.73, B 16.93+11.93, C 17.75+12.75, D 24.5+19.5, E 16.93+11.93, F
+%          16.49+11.49, G 19.67+14.67
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath,array}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{19.6}{14.6}{\begin{tabular}{c}a$\displaystyle\frac{A}{B}$\\[5pt]b\end{tabular}}
+\T{B}{18.73}{13.73}{$\begin{array}{c}\displaystyle\frac{A}{B}\\[2pt]b\end{array}$}
+\T{C}{24.52}{19.52}{$\begin{bmatrix}4&0\\[4pt]0&\frac12\\[4pt]0&1\end{bmatrix}$}
+\T{D}{21.3}{16.3}{\begin{tabular}{c}\rule[-10pt]{1pt}{20pt}\\[8pt]b\\[-8pt]c\end{tabular}}
+\T{E}{23.73}{18.73}{$\begin{aligned}\displaystyle\frac{A}{B}\\[6pt]b\end{aligned}$}
+\T{F}{22.77}{6.86}{$\begin{aligned}[b]t_0&=0\\[-1ex]t_1&=\frac{a}{b}\end{aligned}$}
+\T{G}{20.5}{15.5}{\begin{tabular}{p{1cm}}a b c d e f g\\[2pt]b\end{tabular}}
+\end{document}

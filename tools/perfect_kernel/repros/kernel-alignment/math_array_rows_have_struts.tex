@@ -1,0 +1,35 @@
+% An `array`, and every amsmath matrix built on it, sets `\@arstrut` in each row (latex.ltx, `\@array`): 8.4pt+3.6pt at
+% 10pt, times `\arraystretch`, plus `\\[...]`; C, a cell taller than the strut. (`\displaystyle\sum`, sized as the text
+% operator, still makes its row 8pt short: glyph sizing.)
+% witness: the rows of ROWSTEP (ALIGNLINEGLUE, 2211.09760); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 14.5+9.5, B 17+12, C 18.5+13.5, D 14.5+9.5,
+%          E 20.5+15.5, F 19+14, G 20.5+15.5, H 17.5+12.5
+% engines: rust MAIN1455: 0 errors, A 10.65+5.65, B 10.65+5.65, D 10.65+5.65, E 16.65+11.65, F
+%          17.72+12.72, G 10.65+5.65, H 11.97+6.97; Perl wrong on the same lines, by similar sizes
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{14.5}{9.5}{$\begin{array}{c}a\\b\end{array}$}
+\T{B}{17}{12}{$\begin{array}{c}a\\[5pt]b\end{array}$}
+\T{C}{18.5}{13.5}{$\begin{array}{c}\rule[-8pt]{1pt}{20pt}\\b\end{array}$}
+\T{D}{14.5}{9.5}{$\begin{matrix}a\\b\end{matrix}$}
+\T{E}{20.5}{15.5}{$\begin{pmatrix}a\\b\\c\end{pmatrix}$}
+\T{F}{19}{14}{$\begin{bmatrix}1&2\\3&4\\[-3pt]5&6\end{bmatrix}$}
+\T{G}{20.5}{15.5}{\renewcommand\arraystretch{1.5}$\begin{pmatrix}a\\b\end{pmatrix}$}
+\T{H}{17.5}{12.5}{$\begin{cases}a&b\\c&d\end{cases}$}
+\end{document}

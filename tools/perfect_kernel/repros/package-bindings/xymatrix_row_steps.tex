@@ -1,0 +1,41 @@
+% xymatrix sets the step between two rows from the depth of a row and the height of the next (xymatrix.tex:244, `\dp4` +
+% `\ht4`). Ours passes the height alone, so each step
+% is short by a depth: rows of one letter are 36.83pt apart in TeX (24pt + 12.83pt; A less B), 31.33pt here; with
+% `@R=5pt` 17.83pt and 12.33pt.
+% witness: the rows of ROWSTEP (XYROWDEPTH: 1312.7155, 1104.3607, 2410.23965); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 7.33+79.17, B 7.33+42.33, C 4.81+91.24, D
+%          7.33+41.17, E 7.33+113.28, F 7.33+24.33, G 3.42+40.25, H 7.33+42.33, I 12.22+42.33, J 5.33+3.5
+% engines: rust MAIN1455: 0 errors, A 7.33+68.17, B 7.33+36.83, C 4.81+72.4, D 7.33+30.17, E 7.33+88.56, F 7.33+14.58, G
+%          3.42+34.96, H 7.33+36.83, I 12.22+36.83; right today: J; Perl the same steps
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1580)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+% row:     has `<p>J ok ok</p>`
+\documentclass{article}
+\usepackage[all]{xy}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{7.33}{79.17}{\xymatrix{A\\B\\C}}
+\T{B}{7.33}{42.33}{\xymatrix{A\\B}}
+\T{C}{4.81}{91.24}{\xymatrix{y\\\displaystyle\frac{A}{B}\\x}}
+\T{D}{7.33}{41.17}{\xymatrix@R=5pt{A\\B\\C}}
+\T{E}{7.33}{113.28}{\xymatrix@!R{A\\B\\\displaystyle\frac{A}{B}}}
+\T{F}{7.33}{24.33}{\xymatrix@R=0pt{A\\ \\C}}
+\T{G}{3.42}{40.25}{\xymatrix{*[o]{A}\\*+[F]{B}}}
+\T{H}{7.33}{42.33}{\xymatrix@C=0pt{A\ar@/^1pc/[r]&B\\C&D}}
+\T{I}{12.22}{42.33}{\xymatrix{A\ar[r]^f\ar[d]_g&B\ar[d]\\C\ar[r]&D}}
+\T{J}{5.33}{3.5}{\xymatrix@1{A\ar[r]&B}}
+\end{document}

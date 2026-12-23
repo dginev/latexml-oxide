@@ -214,8 +214,12 @@ pub struct Template {
   columns:              Vec<Cell>,
   pub tokens:           Vec<Token>,
   padding:              Option<Dimension>,
-  pub top_padding:      Option<Dimension>,
-  pub bottom_padding:   Option<Dimension>,
+  /// The skips after the row that [`super::Alignment::add_row_skip`] notes.
+  pub skips_after:      Vec<Dimension>,
+  /// The row is a `\hline` ([`super::Alignment::note_hline`]).
+  pub hline:            bool,
+  /// The row's template strut is `\omit`ted ([`super::Alignment::omit_row_strut`]).
+  pub no_strut:         bool,
   pub before:           VecDeque<Digested>,
   pub after:            VecDeque<Digested>,
   save_before:          VecDeque<Token>,
@@ -263,8 +267,9 @@ impl Template {
       before: VecDeque::new(),
       after: VecDeque::new(),
       padding: None,
-      top_padding: None,
-      bottom_padding: None,
+      skips_after: Vec::new(),
+      hline: false,
+      no_strut: false,
       cached_width: None,
       cached_height: None,
       cached_depth: None,

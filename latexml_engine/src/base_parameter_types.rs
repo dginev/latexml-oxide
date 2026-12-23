@@ -772,7 +772,7 @@ LoadDefinitions!({
   DefParameterType!(SetlengthGlue, sub[_inner, _extra] { read_glue()? });
   // A box command's size argument, which latex.ltx evaluates after setting the
   // box (`\@begin@tempboxa`, 16085-16094: `\@imakebox`, `\@iframebox`,
-  // `\@iiiparbox`'s height, `\@irsbox`/`\@iirsbox`): read as a
+  // `\@irsbox`/`\@iirsbox`; a `\parbox`'s height: `set_to_stated_height`): read as a
   // `SetlengthDimension` once the box is digested, with `\width`/`\height`/
   // `\depth`/`\totalheight` measuring it (`after_box`,
   // `Parameters::read_arguments_and_digest`). Only a constructor whose last

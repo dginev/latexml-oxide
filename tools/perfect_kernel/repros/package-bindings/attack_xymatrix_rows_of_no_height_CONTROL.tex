@@ -1,0 +1,25 @@
+% Entries of size zero (`@*=<0em>`, as qcircuit has them) and `@!0` have no height and no depth: the row step is `@R`
+% alone, today and after the depths are added.
+% shape of: 1412.8766 (qcircuit, `\xymatrix @*=<0em>`), 1304.3390 (quipper, `@R=.5\size`), 0711.3845 (`@!0`)
+% witness: 2103.15453
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 0.92+19.08, B 7.33+53.5, C 0.92+8.25
+% engines: rust MAIN1473: 0 errors, every line right
+% expect:  as today
+% status:  GREEN on MAIN1497 and with ROWSTEP; a control
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+\documentclass{article}
+\usepackage[all]{xy}
+\usepackage{amsmath}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{0.92}{19.08}{\xymatrix@*=<0em>@R=1em{A\\B\\C}}
+\T{B}{7.33}{53.5}{\xymatrix@!0{A\\B\\C}}
+\T{C}{0.92}{8.25}{\xymatrix@*=<0em>@C=1em@R=.7em{&\ar@{-}[r]&B\\C\ar@{-}[u]&&D}}
+\end{document}

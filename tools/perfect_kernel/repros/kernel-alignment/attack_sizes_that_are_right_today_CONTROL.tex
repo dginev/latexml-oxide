@@ -1,0 +1,39 @@
+% Alignments that measure right today and stay so: a nested table with a rule, a `\multirow`, `\makecell`, cells with
+% struts or rules taller than a row (no `\lineskip` between a table's rows),
+% `\offinterlineskip` in an `\halign`, `\noalign{\medskip}` in an array, double spacing, coloured rows.
+% shape of: 1809.08205 (nested `[c]{@{}l@{}}`), quant-ph9911038 (`\rule[-4pt]{0pt}{12pt}`), 2210.13523
+%           (`\noalign{\medskip}` in arrays), 1804.07952 (llncs `\gid`), 2508.02256
+% witness: 2211.09760
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 20.7+15.7, B 14.5+9.5, C 14.5+9.5, D
+%          21.76+16.76, E 36.1+31.1, F 6.83+13.08, G 17.5+12.5, H 22.5+17.5, I 14.5+9.5
+% engines: rust MAIN1473: 0 errors, every line right
+% expect:  as today
+% status:  GREEN on MAIN1497 and with ROWSTEP; a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+\documentclass{article}
+\usepackage{amsmath,array,multirow,makecell,setspace,colortbl}
+\def\off#1{\vtop{\offinterlineskip\halign{##\cr#1\crcr}}}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{20.7}{15.7}{\begin{tabular}{l}x\\\begin{tabular}[c]{@{}l@{}}a\\b\end{tabular}\\\hline\end{tabular}}
+\T{B}{14.5}{9.5}{\begin{tabular}{ll}\multirow{2}{*}{X}&b\\&c\end{tabular}}
+\T{C}{14.5}{9.5}{\makecell{a\\b}}
+\T{D}{21.76}{16.76}{\begin{tabular}{l}\rule[-4pt]{0pt}{22pt}a\\\rule{0pt}{3ex}b\end{tabular}}
+\T{E}{36.1}{31.1}{\begin{tabular}{l}\rule{3pt}{20pt}\\\rule{3pt}{20pt}\\\rule[-9pt]{3pt}{20pt}\end{tabular}}
+\T{F}{6.83}{13.08}{\off{A\cr y\cr C}}
+\T{G}{17.5}{12.5}{$\left\{\begin{array}{@{}l@{}}a\\ \noalign{\medskip}b\end{array}\right.$}
+\T{H}{22.5}{17.5}{\doublespacing\begin{tabular}{c}a\\b\end{tabular}}
+\T{I}{14.5}{9.5}{\begin{tabular}{c}\rowcolor{red}a\\\rowcolor{blue}b\\\end{tabular}}
+\end{document}

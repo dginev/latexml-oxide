@@ -1,0 +1,16 @@
+% `\\[5pt]` and `\\*[2pt]` in a `\shortstack` are `\noalign{\vskip...}` (latex.ltx:16824-16826, `\@stackcr`). Ours reads
+% `\\` alone there and prints the bracket.
+% witness: synthetic (found with aligned_and_stacked_rows, 2026-12-22)
+% oracle:  pdflatex 0 errors: "a" over "b" twice, then "c" over "d"; no bracket, no star
+% engines: rust MAIN1455: 0 errors, silently "[5pt]b" and "*[2pt]b"; Perl the same
+% expect:  0 errors, 0 warnings; the second line is the letter
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1579)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<p>b</p>`
+% row:     count 1 `<p>d</p>`
+% row:     lacks `pt]`
+\documentclass{article}
+\begin{document}
+A \shortstack{a\\[5pt]b}, B \shortstack[l]{a\\*[2pt]b}, C \shortstack{c\\d}.
+\end{document}

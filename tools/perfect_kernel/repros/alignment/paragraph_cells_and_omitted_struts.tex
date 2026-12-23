@@ -1,0 +1,29 @@
+% A `p{}` cell has the row's strut on its first line and on its last (array.sty:194-201), so a table in it is not deepened
+% twice; `\omit` drops the template's strut; `\\[2mm]` in a `\parbox` is a skip between its lines.
+% witness: 2211.09760 (ALIGNLINEGLUE); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 14.9+9.9, B 26.5+21.5, C 20.5+15.5, D
+%          11.97+6.97, E 14.7+9.7, F 4.31+29.69, G 14.5+9.5
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+\documentclass{article}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{14.9}{9.9}{\begin{tabular}{|p{2cm}|}\hline\begin{tabular}{c}x\\y\end{tabular}\\\hline\end{tabular}}
+\T{B}{26.5}{21.5}{\begin{tabular}{p{2cm}c}one\newline two\newline three&b\\c&d\end{tabular}}
+\T{C}{20.5}{15.5}{\begin{tabular}{p{2cm}}one\par two\\c\end{tabular}}
+\T{D}{11.97}{6.97}{\begin{tabular}{c}a\\\omit\hfil b\hfil\\\end{tabular}}
+\T{E}{14.7}{9.7}{\begin{tabular}{c}a\\ \\\hline\end{tabular}}
+\T{F}{4.31}{29.69}{\parbox[t]{3cm}{one\\[2mm]two\\three}}
+\T{G}{14.5}{9.5}{\begin{minipage}{3cm}\begin{tabular}{c}a\\b\end{tabular}\end{minipage}}
+\end{document}

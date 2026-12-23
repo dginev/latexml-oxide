@@ -19,6 +19,18 @@ LoadDefinitions!({
   //     Let('@', '\cd@'); });
   DefPrimitive!(T_CS!("\\lx@ams@CD@bindings"), None, {
     Let!("\\\\", "\\lx@alignment@newline@noskip");
+    // amscd.sty:97-98 `\baselineskip20\ex@ \lineskip3\ex@ \lineskiplimit3\ex@`, `\ex@` 1pt at 10pt
+    let ex = lookup_font()
+      .and_then(|font| font.get_size())
+      .unwrap_or(10.0)
+      * 6553.6;
+    engine::tex_tables::set_row_glue(engine::tex_tables::RowsSetBy::Skips(
+      font::vlist::InterlineSkips {
+        baselineskip:  (20.0 * ex) as i64,
+        lineskip:      Some((3.0 * ex) as i64),
+        lineskiplimit: Some((3.0 * ex) as i64),
+      },
+    ));
     assign_mathcode('@', 0x8000u16, None);
     Let!("@", "\\cd@");
     // amscd.sty:89-91: inside `{CD}` `\ampersand@` is `&` and `\ifCD@` is true.

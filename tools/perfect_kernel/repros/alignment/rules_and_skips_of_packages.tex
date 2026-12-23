@@ -1,0 +1,32 @@
+% The rules and skips packages draw between rows count with their own thickness: array's double `\hline` (a whole
+% `\doublerulesep`, array.sty:458), booktabs' rules and spaces, `\hhline`, `\Xhline`, `\hdashline`.
+% witness: 2211.09760 (ALIGNLINEGLUE); synthetic
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 17.5+12.5, B 43.98+38.98, C 31.92+26.92, D
+%          0+35.14, E 10.1+5.1, F 16.5+11.5, G 14.7+9.7, H 18.7+13.7
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1578)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+\documentclass{article}
+\usepackage{array,booktabs,makecell,hhline,arydshln}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{17.5}{12.5}{\begin{tabular}{c}\hline\hline a\\\hline\hline b\\\hline\end{tabular}}
+\T{B}{43.98}{38.98}{\begin{tabular}{cc}\toprule a&b\\\cmidrule(lr){1-1}\cmidrule(lr){2-2}c&d\\\midrule e&f\\\addlinespace g&h\\\addlinespace[2pt]i&j\\\bottomrule\end{tabular}}
+\T{C}{31.92}{26.92}{\begin{tabular}{cc}\toprule[1pt] a&b\\\midrule\midrule c&d\\\specialrule{2pt}{3pt}{4pt}e&f\\\bottomrule\end{tabular}}
+\T{D}{0}{35.14}{\begin{tabular}[t]{c}\toprule a\\\midrule b\\\bottomrule\end{tabular}}
+\T{E}{10.1}{5.1}{\begin{tabular}{cc}\hhline{==}a&b\\\hhline{--}\end{tabular}}
+\T{F}{16.5}{11.5}{\begin{tabular}{cc}\Xhline{2pt}a&b\\\Xhline{2pt}c&d\\\end{tabular}}
+\T{G}{14.7}{9.7}{\begin{tabular}{cc}a&b\\\hdashline c&d\\\end{tabular}}
+\T{H}{18.7}{13.7}{\setlength\extrarowheight{4pt}\begin{tabular}{c}a\\\hline b\end{tabular}}
+\end{document}

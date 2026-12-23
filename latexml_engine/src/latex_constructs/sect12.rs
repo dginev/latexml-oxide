@@ -3,7 +3,11 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
-use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
+use latexml_core::{
+  common::font::vlist::VSet,
+  definition::origin::{DefinitionOrigin, with_origin},
+  parameter::within_tempboxa,
+};
 
 use super::*;
 
@@ -143,6 +147,81 @@ fn assign_braced_length(target: Tokens, length: Tokens, add: bool) -> Result<()>
   }
   unread_vec(tail);
   Ok(())
+}
+
+/// The whatsit property of a box set to a stated height: where its contents stand in it (`VSet::from_position`).
+const STATED_POSITION: &str = "stated_position";
+
+/// The `[height]` (argument 2) and `[inner-pos]` (3, else the box's own, 1) of a `\parbox` or minipage: `body`, packed as
+/// a `\vbox` that `\height` measures, is set `to` that height (latex.ltx:16247-16274 `\@iiiparbox`), whatever it holds.
+/// Perl only grows a `\parbox` to it, and reads no minipage's (KNOWN_PERL_ERRORS #1585).
+fn set_to_stated_height(whatsit: &mut Whatsit, body: Option<Digested>) -> Result<()> {
+  let stated = match whatsit.get_arg(2) {
+    Some(height) => height.revert()?,
+    None => return Ok(()),
+  };
+  // (`\ifx\relax#2`, latex.ltx:16254: `[\relax]` states none)
+  let states_none = |first: &Token| first.defined_as(&T_CS!("\\relax"));
+  let Some(body) = body.filter(|_| !stated.unlist_ref().first().is_none_or(states_none)) else {
+    return Ok(());
+  };
+  let mut vbox = match body.data() {
+    DigestedData::List(list) => list.borrow().clone(),
+    _ => List::new(vec![body.clone()]),
+  };
+  vbox.set_property("mode", "internal_vertical");
+  vbox.set_property("vattach", "bottom");
+  let kind = RegisterType::Dimension;
+  let height = within_tempboxa(Some(&Digested::from(vbox.clone())), || {
+    let (height, _) = read_braced(stated, || match read_through_redefined_setlength(kind)? {
+      Some(height) => Ok(height),
+      None => read_length_value(kind),
+    })?;
+    Ok(Dimension::new(height.value_of()))
+  })?;
+  let letter = |n| {
+    let position = whatsit.get_arg(n).map(|arg| arg.to_string());
+    position.filter(|position| !position.is_empty())
+  };
+  let position = Stored::from(letter(3).or_else(|| letter(1)).unwrap_or_default());
+  if let Some(vattach) = whatsit.get_property("vattach").map(|v| v.into_owned()) {
+    vbox.set_property("vattach", vattach);
+  }
+  let options = stored_map!("totalheight" => height, "inner_position" => position.clone());
+  let (_, height, depth) = vbox.compute_size(options)?;
+  whatsit.set_height(height);
+  whatsit.set_depth(depth);
+  whatsit.set_property(STATED_POSITION, position);
+  Ok(())
+}
+
+/// In a picture, whose boxes stand at TeX's places, a box that is a node's own content keeps its height, its text where `\vss` puts
+/// them and running over it where they are higher (2609.33213 Fig. 1). On a page the browser's text sets the height.
+fn note_stated_height(
+  document: &Document,
+  props: &SymHashMap<Stored>,
+  attr: &mut HashMap<String, String>,
+) {
+  let Some(position) = props.get(STATED_POSITION).filter(|_| in_svg(document)) else {
+    return;
+  };
+  let size = |key: &str| match props.get(key) {
+    Some(Stored::Dimension(size)) => size.value_of(),
+    _ => 0,
+  };
+  let height = Dimension::new(size("height") + size("depth")).px_value(Some(2));
+  let place = match VSet::from_position(&position.to_string()) {
+    VSet::Middle => ";align-content:unsafe center",
+    VSet::Bottom => ";align-content:unsafe end",
+    VSet::Top | VSet::Spread => "",
+  };
+  let given = attr
+    .remove("cssstyle")
+    .map_or_else(String::new, |style| style + ";");
+  attr.insert(
+    "cssstyle".to_string(),
+    s!("{given}height:{height}px{place}"),
+  );
 }
 
 #[rustfmt::skip]
@@ -788,12 +867,13 @@ pub(crate) fn load() -> Result<()> {
     "\\lx@parbox@restore{}",
     r"\setlength\hsize{#1}\linewidth\hsize\@totalleftmargin\z@\parindent\z@\parskip\z@skip\everypar{}\lx@restore@interline"
   );
-  DefConstructor!("\\lx@parbox OptionalPosition [TempboxaDimension] OptionalUndigested {SetlengthDimension} VBoxContents",
+  DefConstructor!("\\lx@parbox OptionalPosition OptionalUndigested OptionalPosition {SetlengthDimension} VBoxContents",
     sub[document, args, props] {
       let body = args[4].as_ref().unwrap();
       let mut attr = string_map!("class" => "ltx_parbox");
       if let Some(w) = props.get("width") { attr.insert("width".to_string(), w.to_attribute()); }
       if let Some(v) = props.get("vattach") { attr.insert("vattach".to_string(), v.to_string()); }
+      note_stated_height(document, props, &mut attr);
       note_panel_width_delta(props, &mut attr);
       // Between paragraphs the parbox starts one (`enter_horizontal` below).
       insert_block_in_paragraph(document, body, attr, props)?;
@@ -808,16 +888,12 @@ pub(crate) fn load() -> Result<()> {
       if let Some(width) = args[3].as_ref().and_then(|w| w.get_dimension()) {
         props.insert("width", Stored::Dimension(width));
       }
-      // Perl: totalheight => $_[2] — the optional [height] argument.
-      if let Some(th) = args[1].as_ref().and_then(|a| a.get_dimension()) {
-        props.insert("totalheight", Stored::Dimension(th));
-      }
       Ok(props)
     },
     // Perl: sizer => '#5' + Box::computeSizeStore (Box.pm L267-287): size the
     // BODY through font computeBoxesSize with the whatsit's own sizing
-    // properties riding in the options — `vattach` the stack split,
-    // `totalheight` the final divide; the body list breaks its lines at its
+    // properties riding in the options — `vattach` the stack split (its
+    // [height] is `set_to_stated_height`'s); the body list breaks its lines at its
     // own width (Font.pm:683, never an option's); the REQUESTED width wins
     // while computed height/depth are adopted. (The previous hand-rolled estimate here — unwrapped-width /
     // width, ceil, × baselineskip — predated the #2798 computeBoxesSize port
@@ -834,11 +910,6 @@ pub(crate) fn load() -> Result<()> {
         && let Stored::String(s) = &*v
       {
         opts.insert("vattach", Stored::String(*s));
-      }
-      if let Some(th) = whatsit.get_property("totalheight")
-        && let Stored::Dimension(d) = &*th
-      {
-        opts.insert("totalheight", Stored::Dimension(*d));
       }
       if let Some(body) = whatsit.get_arg(5) {
         let (bw, h, d) = body.compute_size(opts)?;
@@ -890,6 +961,7 @@ pub(crate) fn load() -> Result<()> {
     },
     after_digest => sub[whatsit] {
       end_caption_box(whatsit)?;
+      set_to_stated_height(whatsit, whatsit.get_arg(5).cloned())?;
     },
     // A Fatal in its body ends the caption box there too (OD #251).
     salvage_close => sub[whatsit] {
@@ -933,6 +1005,7 @@ pub(crate) fn load() -> Result<()> {
           format!("width:max-content;max-width:{}", given.to_attribute()));
       }
       attr.insert("vattach".to_string(), vattach.to_string());
+      note_stated_height(document, props, &mut attr);
       note_panel_width_delta(props, &mut attr);
       if let Some(Stored::Digested(body)) = props.get("body") {
         // Between paragraphs the minipage starts one (`enter_horizontal` below).
@@ -1002,6 +1075,9 @@ pub(crate) fn load() -> Result<()> {
           let mut body = body;
           body.set_property("vattach", vattach);
         }
+      if let Some(Stored::Digested(body)) = whatsit.properties.get("body").cloned() {
+        set_to_stated_height(whatsit, Some(body))?;
+      }
       if whatsit.get_property_bool("natural_width") {
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
         minipage_takes_natural_width(whatsit)?;

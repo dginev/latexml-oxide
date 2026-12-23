@@ -1,0 +1,35 @@
+% Entries of several lines stand a row step apart that covers them (ours overlapped by 17pt); `@H`, `@M`, `@!` size rows with
+% their depth; a matrix of `*…` entries alone is measured itself, not as the matrix before it (xymatrix.tex:137, :244).
+% witness: synthetic (XYROWHEIGHT; no corpus overlap found in 12 papers with multi-line xymatrix entries); 2103.15453
+% oracle:  pdflatex 0 errors, "ok ok" on every line; height+depth in pt: A 51+177, B 15.92+68.08, C 14.33+63.33, D
+%          7.33+75.93, E 9.08+47.49, F 7.33+65.11, G 3.42+33.67, H 6.42+43.25, I 1.75+38.92
+% expect:  0 errors, 0 warnings; each box within 0.1pt of TeX's height and depth (a wrong size prints itself)
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1580)
+% requires: xy.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A ok ok</p>`
+% row:     has `<p>B ok ok</p>`
+% row:     has `<p>C ok ok</p>`
+% row:     has `<p>D ok ok</p>`
+% row:     has `<p>E ok ok</p>`
+% row:     has `<p>F ok ok</p>`
+% row:     has `<p>G ok ok</p>`
+% row:     has `<p>H ok ok</p>`
+% row:     has `<p>I ok ok</p>`
+\documentclass{article}
+\usepackage[all]{xy}
+\newbox\B
+\def\near#1#2{\dimen0=#1\B \advance\dimen0 -#2pt \ifdim\dimen0<0pt \dimen0=-\dimen0\relax\fi \ifdim\dimen0<.1pt ok\else\the#1\B\fi}
+\newcommand\T[4]{\setbox\B\hbox{#4}\par#1 \near\ht{#2} \near\dp{#3}\par}
+\begin{document}
+\T{A}{51}{177}{\xymatrix{{\begin{array}{c}a\\b\\c\\d\\e\\f\\g\\h\end{array}}\ar[d]\\{\begin{array}{c}p\\q\\r\\s\\t\\u\\v\\w\end{array}}}}
+\T{B}{15.92}{68.08}{\xymatrix@H=2pc{A\ar[d]\\B}}
+\T{C}{14.33}{63.33}{\xymatrix@M=10pt{A\\B}}
+\T{D}{7.33}{75.93}{\xymatrix@!{A&BBBBB\\C&D}}
+\T{E}{9.08}{47.49}{\xymatrix{\txt{two\\lines}\ar[d]\\B}}
+\T{F}{7.33}{65.11}{\xymatrix@dr{A&B\\C&D}}
+\T{G}{3.42}{33.67}{\xymatrix{*[o]{A}\\*[o]{y}}}
+\T{H}{6.42}{43.25}{\xymatrix{*+[F]{A}&*{x}\\*+[F]{B}&*{y}}}
+\T{I}{1.75}{38.92}{\xymatrix{\\A}}
+\end{document}

@@ -3,6 +3,25 @@
 //! Core plain TeX definitions (Appendix B of The TeXbook)
 use crate::prelude::*;
 
+/// The rows of `\oalign`: `\vtop{\baselineskip\z@skip \lineskip.25ex` (latex.ltx:632), and `\ooalign`'s
+/// `\lineskiplimit-\maxdimen`, under which they lie on top of each other.
+fn set_oalign_glue(lineskiplimit: i64) {
+  use latexml_core::common::font::vlist::InterlineSkips;
+
+  use crate::tex_tables::{RowsSetBy, set_row_glue};
+  let ex = lookup_font().map_or(0, |font| font.get_ex_height());
+  set_row_glue(RowsSetBy::Skips(InterlineSkips {
+    baselineskip:  0,
+    lineskip:      Some(ex as i64 / 4),
+    lineskiplimit: Some(lineskiplimit),
+  }));
+  if let Some(alignment) = lookup_alignment()
+    && let Some(alignment) = alignment.alignment_cell()
+  {
+    alignment.borrow_mut().row_glue.vattach = "top";
+  }
+}
+
 LoadDefinitions!({
   // Perl: plain_base.pool.ltxml — definitions only (no LoadPool calls)
   // bootstrap/dump/constructs are loaded by tex.rs (= LoadFormat('plain'))
@@ -198,6 +217,7 @@ LoadDefinitions!({
     use latexml_core::alignment::parse_alignment_template;
     if let Ok(template) = parse_alignment_template("l") {
       alignment_bindings(template, String::new(), SymHashMap::default(), HashMap::default());
+      set_oalign_glue(lookup_register_quiet("\\lineskiplimit").map_or(0, |limit| limit.value_of()));
     }
   });
 
@@ -213,6 +233,7 @@ LoadDefinitions!({
     use latexml_core::alignment::parse_alignment_template;
     if let Ok(template) = parse_alignment_template("l") {
       alignment_bindings(template, String::new(), SymHashMap::default(), HashMap::default());
+      set_oalign_glue(-0x3FFF_FFFF);
     }
   });
 

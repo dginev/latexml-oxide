@@ -2,6 +2,7 @@
 %   driver trims it there (xypdf-cu.tex:179, Perl xylatexml.tex.ltxml:694); ours read a cs named `\dimen5`, so 0
 % witness: 2006.01613 Example 11.7 (ar5iv issue 393)
 % oracle:  pdflatex 0 `!`; xypdf and Perl draw M 7.61 -4.01 ... 89.24 -4.01, and two segments beside the label
+%          (from -33.14bp to -30.43bp = our -46.03 and -42.27; ours stood 7.61 higher until ROWSTEP counted a row's depth)
 % engines: rust MAIN1440 `M 0 0 ... 96.86 0`, from centre to centre, and the labelled curve twice, through its label
 % expect:  the curve starts and ends at its objects' edges and breaks at the label
 % status:  RED (MAIN1440) -> GREEN (XYCURVE)
@@ -11,8 +12,8 @@
 % row:     warnings 0
 % row:     count 3 ` C `
 % row:     has `d="M 7.614382771151152 -4.009026717031185 C 34.82445420871817 -17.112963127367426 62.034525646285196 -17.112963127367426 89.24459708385223 -4.009026717031185"`
-% row:     has `d="M 7.614403884737789 -38.41741658748227 C 12.101948929308064 -36.30787369224134 16.589493973878337 -35.05372664600846 21.07706013203525 -34.65499656237028"`
-% row:     has `d="M 27.352419238673118 -34.65499656237028 C 31.841948960387263 -35.053895554701555 36.331478682101405 -36.30897159874645 40.82098729022891 -38.42020358091835"`
+% row:     has `d="M 7.614403884737789 -46.02776666358577 C 12.101948929308064 -43.91822376834484 16.589493973878337 -42.66407672211196 21.07706013203525 -42.26534663847378"`
+% row:     has `d="M 27.352419238673118 -42.26534663847378 C 31.841948960387263 -42.664245630805055 36.331478682101405 -43.919321674849954 40.82098729022891 -46.03055365702185"`
 \documentclass{article}
 \usepackage[all]{xy}
 \begin{document}

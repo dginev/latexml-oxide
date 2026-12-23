@@ -20,9 +20,9 @@
 %          c10-c11 GREEN 59w (R5: a `\vtop to`/`spread` keeps its first box's height, the rest goes into its depth,
 %            §1087 `d := x + d - h`; Perl set the height, DIVERGENCES #420) · c12 GREEN (`\vbox spread`)
 %          c13-c14 GREEN 59w (§1087: a `\vtop` whose first item is glue or a kern is 0pt high, `\kern0pt` included)
-%          c15-c16 [6.83331pt,33.16669pt] / [6.83331pt,23.16669pt] RED (rust 45.16669pt / 35.16669pt: an `\halign` as
-%            the last item fixes its top/bottom split when first measured, top-attached, so the packed depth below its
-%            last row is not known; DIVERGENCES #420)
+%          c15 [6.83331pt,33.16669pt] RED (rust 45.16669pt: an `\halign` alone in the box is measured top-attached, so the
+%            packed depth below its last row is not known; DIVERGENCES #420) · c16 [6.83331pt,23.16669pt] GREEN ROWSTEP
+%            (its rows are lines of the list, §812; KNOWN_PERL_ERRORS #1578)
 %          c17 GREEN 59w (§1087: a `\vtop` whose first item is a penalty is 0pt high)
 %          c18-c19 GREEN 59w (§1096: `\leavevmode\par` leaves a line, so the box after it is a `\baselineskip` below)
 %          c20 GREEN 59w (`\vphantom` has no width, latex.ltx:15613 `\finph@nt`; Perl's had the argument's, KPE #433)

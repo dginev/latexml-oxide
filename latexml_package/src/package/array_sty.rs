@@ -25,6 +25,8 @@ LoadDefinitions!({
 
   // Perl L18: DefRegister('\extrarowheight' => Dimension('0pt'));
   DefRegister!("\\extrarowheight" => Dimension::new(0));
+  // array.sty:458 `\@xhline`: no `\vskip-\arrayrulewidth` between two `\hline`s.
+  assign_value(latexml_engine::tex_tables::HLINES_KEEP_RULE, Stored::Bool(true), Some(Scope::Global));
 
   // Not sure how to effect these
   DefMacro!("\\firsthline", "\\hline");

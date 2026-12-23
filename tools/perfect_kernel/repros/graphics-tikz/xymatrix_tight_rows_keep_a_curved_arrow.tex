@@ -1,0 +1,20 @@
+% witness: 2103.15453 (51 Errors, 41 % of its words; 0 Errors with every @R= raised by 8.6pt)
+% oracle:  xymatrix.tex:244 sets the row step from the depth and the height, so these rows do not hide each other and
+%          xycurve.tex:1129 finds both edges; pdflatex 0 errors
+% engines: rust 3 Errors (\splineedges@ undefined: the row step lacks the depth, 3.5pt for 12pt), perl 10
+% requires: xy.sty
+% row:     errors 0
+% row:     has `<p>After.</p>`
+% status:  GREEN with ROWSTEP, RED on MAIN1497 (KNOWN_PERL_ERRORS #1580)
+\documentclass{article}
+\usepackage[all]{xy}
+\begin{document}
+Before.
+\[
+\xymatrix@R=-4pt{
+\rule[-3pt]{10pt}{10pt}\\
+\rule[-3pt]{10pt}{10pt} \ar@/^/[u]
+}
+\]
+After.
+\end{document}

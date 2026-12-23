@@ -1,0 +1,32 @@
+% A box with a [height] in a TikZ node: the node has that height, not the contents', and the page keeps the box's height
+% and the place of its contents ([t], [c] or [b]), which run over it where they are higher, as in the PDF.
+% witness: 2609.33213 Fig. 1 (cards `\parbox[c][48mm][t]`: the text of the panel below them was covered)
+% oracle:  pdflatex 0 errors; the pictures are A 36.45, B 28.45, C 85.36, D 85.36, E 40.0pt high (minimum height
+%          stays a minimum)
+% engines: rust MAIN1502: 0 errors, A 47.92, C and D 16.31 (the minipage's [height] not read); Perl the same rule
+% expect:  0 errors, 0 warnings; TeX's heights, and each box its own height and place in the picture
+% status:  GREEN with ROWSTEP round 1, RED on MAIN1502 (KNOWN_PERL_ERRORS #1585)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=36.45273pt;`
+% row:     has `B=28.45273pt;`
+% row:     has `C=85.35825pt;`
+% row:     has `D=85.35825pt;`
+% row:     has `E=40.0pt;`
+% row:     has `<inline-block class="ltx_parbox" cssstyle="height:39.37px" vattach="middle" width="5.69em"`
+% row:     has `<inline-block class="ltx_parbox" cssstyle="height:39.37px;align-content:unsafe center" vattach="middle" width="5.69em"`
+% row:     has `<inline-block class="ltx_minipage" cssstyle="height:118.11px;align-content:unsafe center" vattach="middle" width="5.69em"`
+% row:     has `<inline-block class="ltx_minipage" cssstyle="height:118.11px;align-content:unsafe end" vattach="top" width="5.69em"`
+% row:     has `<inline-block class="ltx_minipage" cssstyle="height:13.84px" vattach="middle" width="5.69em"`
+% row:     has `<inline-block class="ltx_parbox" vattach="middle" width="56.9pt"`
+\documentclass{article}
+\usepackage{tikz}
+\newcommand\m[2]{\setbox0\hbox{\tikz\node[inner sep=0pt]{#2};}\par#1=\the\ht0;\par\box0 }
+\begin{document}
+\setbox0\hbox{\tikz\node[inner sep=4pt]{\parbox[c][10mm][t]{20mm}{a\\b\\c\\d}};}A=\the\ht0;\par\box0
+\m{B}{\parbox[c][10mm][c]{20mm}{a\\b\\c\\d}}
+\m{C}{\begin{minipage}[c][3cm][c]{2cm}a\\b\end{minipage}}
+\m{D}{\begin{minipage}[t][3cm][b]{2cm}a\\b\end{minipage}}
+\setbox0\hbox{\tikz\node[inner sep=0pt,minimum height=40pt]{\begin{minipage}[c][10pt][t]{2cm}a\\b\end{minipage}};}\par E=\the\ht0;\par\box0
+\par In the text: \parbox[c][10mm][t]{20mm}{a\\b\\c\\d}
+\end{document}

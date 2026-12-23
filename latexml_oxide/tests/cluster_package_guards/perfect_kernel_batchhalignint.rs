@@ -241,16 +241,16 @@ fn text_leaving_a_picture_sets_halign_as_tex() {
           "svg:g",
           &[
             r#"class="ltx_tikzmatrix""#,
-            r#"transform="matrix(1 0 0 -1 0 21.76)""#,
+            r#"transform="matrix(1 0 0 -1 0 26.06)""#,
           ],
           r#"
-            <svg:g class="ltx_tikzmatrix" transform="matrix(1 0 0 -1 0 21.76)">
+            <svg:g class="ltx_tikzmatrix" transform="matrix(1 0 0 -1 0 26.06)">
             <svg:g class="ltx_tikzmatrix_row" transform="matrix(1 0 0 1 0 9.46)">
             <svg:g class="ltx_tikzmatrix_col ltx_nopad_r" transform="matrix(1 0 0 -1 0 0)">
             <svg:foreignObject height="12.15" overflow="visible" style="--ltx-fo-width:1.78em;--ltx-fo-height:0.68em;--ltx-fo-depth:0.19em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.46)" width="24.6">Top</svg:foreignObject>
             </svg:g>
             </svg:g>
-            <svg:g class="ltx_tikzmatrix_row" transform="matrix(1 0 0 1 0 21.76)">
+            <svg:g class="ltx_tikzmatrix_row" transform="matrix(1 0 0 1 0 26.06)">
             <svg:g class="ltx_tikzmatrix_col ltx_nopad_r" transform="matrix(1 0 0 -1 0.19 0)">
             <svg:foreignObject height="9.61" overflow="visible" style="--ltx-fo-width:1.67em;--ltx-fo-height:0.69em;--ltx-fo-depth:0em;font-size:10pt;" transform="matrix(1 0 0 -1 0 9.61)" width="23.06">mid</svg:foreignObject>
             </svg:g>

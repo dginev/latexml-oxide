@@ -33,6 +33,7 @@ pub mod coverage;
 pub mod delimiter;
 pub mod standard_metrics;
 pub mod tfm;
+pub mod vlist;
 
 /// The family and encoding `decode_fontname` gives a font name (`None`: not a font name).
 type NamedFontClass = Option<(Option<Cow<'static, str>>, Option<Cow<'static, str>>)>;
@@ -43,6 +44,7 @@ thread_local! {
     std::cell::RefCell::new(HashMap::default());
 }
 use standard_metrics::{MetricData, STDMETRICS};
+use vlist::{VListItem, VListKind, VSet};
 
 use crate::pin;
 
@@ -1979,7 +1981,14 @@ impl Font {
     // is the faithful analogue, since Perl's `List()` returns a lone box of the
     // list's mode itself (List.pm:41-44). `List::compute_size` floors a
     // horizontal list's height and depth after it, as `hpack` does.
+    // A box set to a declared height is packed again, one item or many.
+    let declared_height = match options.get("totalheight") {
+      Some(Stored::Dimension(d)) => Some(d.value_of()),
+      Some(Stored::Int(i)) => Some(*i),
+      _ => None,
+    };
     if let [single] = boxes
+      && declared_height.is_none()
       && !matches!(single.data(), DigestedData::List(_))
     {
       let mut bx_clone = single.clone();
@@ -2017,87 +2026,10 @@ impl Font {
       _ => 12 * UNITY,
     };
     let mut maxwidth: i64 = 0;
-    // Perl #2798: lines are now [baseline, wd, ht, dp] (per-line baseline; -1 = no
-    // inter-line adjustment, e.g. \vskip / \hrule).
-    let mut lines: Vec<[i64; 4]> = Vec::new();
+    // Perl #2798: lines are now [baseline, wd, ht, dp] (`VListItem`).
+    let mut lines: Vec<VListItem> = Vec::new();
     if mode_str.ends_with("vertical") {
-      // Perl: For vertical, ALL boxes are lines. (Rust makes the box-list match
-      // Perl's structure BEFORE this point: a text-mode `{...}` group that
-      // breaks a paragraph repacks the outer paragraph at digestion — see
-      // `tex_box.rs` `{` primitive R2 / OXIDIZED_DESIGN #100 — so no run of loose
-      // characters ever reaches here to be mis-counted one-line-per-glyph.)
-      for bx in boxes {
-        // A penalty, like glue, makes a top-attached box 0pt high when it comes first (tex.web §1087).
-        if bx.get_property_bool("isPenalty") {
-          if lines.is_empty() && vattach == "top" {
-            lines.push([-1, 0, 0, 0]);
-          }
-          continue;
-        }
-        if bx.has_property("isEmpty") {
-          continue;
-        }
-        // Perl: a horizontal sub-List WITH a width is formatted as a paragraph.
-        if matches!(bx.data(), DigestedData::List(_))
-          && bx
-            .get_property("mode")
-            .map(|v| v.to_string())
-            .unwrap_or_default()
-            == "horizontal"
-          && let Some(w) = bx.get_property("width").and_then(|v| match &*v {
-            Stored::Dimension(d) => Some(d.value_of()),
-            Stored::Int(i) => Some(*i),
-            _ => None,
-          })
-        {
-          if w > maxwidth {
-            maxwidth = w;
-          }
-          let sub_baseline = bx
-            .get_property("baseline")
-            .and_then(|v| match &*v {
-              Stored::Dimension(d) => Some(d.value_of()),
-              Stored::Int(i) => Some(*i),
-              _ => None,
-            })
-            .unwrap_or(baseline);
-          let items = bx.unlist();
-          if items.is_empty() {
-            // A paragraph's empty line (stomach.rs `end_graf`, `\leavevmode\par`): no height, but a line on the
-            // list, so the next box is a `\baselineskip` below it (tex.web §1096).
-            lines.push([sub_baseline, w, 0, 0]);
-          } else {
-            lines.extend(self.linebreak_paragraph(&items, w, sub_baseline)?);
-          }
-          continue;
-        }
-        // Perl: single box → one line, with baseline (or -1 for vskip/rule).
-        // DIVERGENCE from Perl #2798 (upstream candidate): Perl folds vskips
-        // and rules into one `-1` flag and RESETS prevdepth for both, so any
-        // glue item between lines silently disables \baselineskip accounting
-        // — a stack of N verbatim lines interleaved with fancyvrb's interline
-        // vspace measures as Σ(h+d) ≈ N×6pt instead of N×\baselineskip
-        // (witness 2605.00468: 49-line Prompt boxes budgeted at half their
-        // TeX height; content spilled through every following box). TeX truth
-        // (tex.web vpack): \prevdepth is TRANSPARENT to glue — only a BOX
-        // updates it (to its depth), and only \hrule disables it (sentinel
-        // \prevdepth = -1000pt). Encode vskip as -1 (transparent) and rule
-        // as -2 (reset) so the stack can honor both.
-        let (w, h, d) = self.compute_boxes_size_box(bx)?;
-        let bs = if bx.get_property_bool("isHorizontalRule") {
-          -2
-        } else if bx.get_property_bool("isVerticalSpace") {
-          -1
-        } else {
-          baseline
-        };
-        // A leading skip or kern sets a top-attached box's height to 0pt even when it is empty (tex.web §1087):
-        // `\vtop{\kern0pt …}`, as `\vspace{0pt}` atop a `[t]` minipage, puts the reference point at the top.
-        let leading_skip = bs == -1 && lines.is_empty() && vattach == "top";
-        if w != 0 || h != 0 || d != 0 || leading_skip {
-          lines.push([bs, w, h, d]);
-        }
-      }
+      self.vertical_items(boxes, baseline, vattach == "top", &mut lines, &mut maxwidth)?;
     } else if let Some(w) = para_width {
       // Perl: proper paragraph — flatten, split into words, break into lines.
       if w > maxwidth {
@@ -2119,8 +2051,7 @@ impl Font {
       lines = Self::compute_boxes_size_lines(None, baseline, &words);
     }
     // Perl: stack up the multiple lines; mathaxis = size/4.
-    let size = self.get_size().unwrap_or_else(defsize) as i64;
-    let mathaxis = size * UNITY / 4;
+    let mathaxis = self.math_axis();
     static SIZE_TRACE: LazyLock<bool> = LazyLock::new(|| std::env::var("LXML_SIZE_TRACE").is_ok());
     if *SIZE_TRACE {
       eprintln!(
@@ -2129,12 +2060,10 @@ impl Font {
         boxes.len(),
         lines
           .iter()
-          .map(|l| [
-            l[0] as f64 / 65536.0,
-            l[1] as f64 / 65536.0,
-            l[2] as f64 / 65536.0,
-            l[3] as f64 / 65536.0
-          ])
+          .map(|l| (
+            l.kind,
+            [l.width, l.height, l.depth].map(|sp| sp as f64 / 65536.0)
+          ))
           .collect::<Vec<_>>()
       );
     }
@@ -2152,36 +2081,144 @@ impl Font {
     {
       wd = maxwidth;
     }
-    // Perl: divide up totalheight, if requested.
-    if let Some(th) = options.get("totalheight").and_then(|v| match v {
-      Stored::Dimension(d) => Some(d.value_of()),
-      Stored::Int(i) => Some(*i),
-      _ => None,
-    }) {
-      let diff = th - ht - dp;
-      if diff > 0 {
-        match vattach.as_str() {
-          "bottom" => ht += diff,
-          "middle" => {
-            ht += diff / 2;
-            dp += diff / 2;
-          },
-          _ => dp += diff,
-        }
-      }
+    // DIVERGENCE from Perl (Font.pm:697-703, KNOWN_PERL_ERRORS #1585), which only grows a box to its declared height:
+    // TeX sets it `to` that height, whatever it holds.
+    if let Some(height) = declared_height {
+      let inner = match options.get("inner_position") {
+        Some(Stored::String(s)) => arena::with(*s, VSet::from_position),
+        _ => VSet::Middle,
+      };
+      (ht, dp) = vlist::attach_to(&vattach, mathaxis, &lines, height, inner);
     }
     Ok((Dimension::new(wd), Dimension::new(ht), Dimension::new(dp)))
   }
 
+  /// The items of a vertical list, for a `\vtop` when `top`; `maxwidth` grows to the widest paragraph's width.
+  pub fn vertical_items(
+    &self,
+    boxes: &[Digested],
+    baseline: i64,
+    top: bool,
+    lines: &mut Vec<VListItem>,
+    maxwidth: &mut i64,
+  ) -> Result<()> {
+    // Perl: For vertical, ALL boxes are lines. (Rust makes the box-list match
+    // Perl's structure BEFORE this point: a text-mode `{...}` group that
+    // breaks a paragraph repacks the outer paragraph at digestion — see
+    // `tex_box.rs` `{` primitive R2 / OXIDIZED_DESIGN #100 — so no run of loose
+    // characters ever reaches here to be mis-counted one-line-per-glyph.)
+    let no_interline_item = || VListItem {
+      kind: VListKind::NoInterline,
+      ..VListItem::skip(0)
+    };
+    let mut no_interline = false;
+    for bx in boxes {
+      if no_interline {
+        lines.push(no_interline_item());
+      }
+      no_interline = bx.get_property_bool(NO_INTERLINE_SKIP);
+      // A penalty, like glue, makes a top-attached box 0pt high when it comes first (tex.web §1087).
+      if bx.get_property_bool("isPenalty") {
+        if lines.is_empty() && top {
+          lines.push(VListItem::skip(0));
+        }
+        continue;
+      }
+      if bx.has_property("isEmpty") {
+        continue;
+      }
+      // An `\halign`'s rows join the list around it (tex.web §812 `fin_align`), whose lines are above and below them.
+      if let Some(rows) = bx
+        .get_property("alignment")
+        .and_then(|alignment| match &*alignment {
+          Stored::Digested(alignment) => halign_rows(alignment),
+          _ => None,
+        })
+      {
+        *maxwidth = max(rows.0, *maxwidth);
+        lines.extend(rows.1);
+        continue;
+      }
+      // Perl: a horizontal sub-List WITH a width is formatted as a paragraph.
+      if matches!(bx.data(), DigestedData::List(_))
+        && bx
+          .get_property("mode")
+          .map(|v| v.to_string())
+          .unwrap_or_default()
+          == "horizontal"
+        && let Some(w) = bx.get_property("width").and_then(|v| match &*v {
+          Stored::Dimension(d) => Some(d.value_of()),
+          Stored::Int(i) => Some(*i),
+          _ => None,
+        })
+      {
+        *maxwidth = max(w, *maxwidth);
+        let sub_baseline = bx
+          .get_property("baseline")
+          .and_then(|v| match &*v {
+            Stored::Dimension(d) => Some(d.value_of()),
+            Stored::Int(i) => Some(*i),
+            _ => None,
+          })
+          .unwrap_or(baseline);
+        let items = bx.unlist();
+        if items.is_empty() {
+          // A paragraph's empty line (stomach.rs `end_graf`, `\leavevmode\par`): no height, but a line on the
+          // list, so the next box is a `\baselineskip` below it (tex.web §1096).
+          lines.push(VListItem::line(sub_baseline, w, 0, 0));
+        } else {
+          lines.extend(self.linebreak_paragraph(&items, w, sub_baseline)?);
+        }
+        continue;
+      }
+      // Perl: single box → one line, with its baseline, but none for a vskip or rule. DIVERGENCE from Perl #2798: they
+      // are two kinds (`VListKind`), so a skip between lines keeps their `\baselineskip` (witness 2605.00468: a 49-line
+      // Prompt box of verbatim lines and fancyvrb's interline vspace measured half its height).
+      let (w, mut h, d) = self.compute_boxes_size_box(bx)?;
+      // (`\hrule` holds an unstated thickness as the output's `1px`; TeX's is 0.4pt, tex.web §463)
+      if bx.get_property_bool("isHorizontalRule") && bx.get_property_string("rheight") == "1px" {
+        h = 26214;
+      }
+      let is_skip = bx.get_property_bool("isVerticalSpace");
+      let item = if bx.get_property_bool("isHorizontalRule") {
+        VListItem {
+          kind:   VListKind::Rule,
+          width:  w,
+          height: h,
+          depth:  d,
+        }
+      } else if is_skip {
+        VListItem {
+          kind:   VListKind::Skip,
+          width:  w,
+          height: h,
+          depth:  d,
+        }
+      } else {
+        VListItem::line(baseline, w, h, d)
+      };
+      // A leading skip or kern sets a top-attached box's height to 0pt even when it is empty (tex.web §1087):
+      // `\vtop{\kern0pt …}`, as `\vspace{0pt}` atop a `[t]` minipage, puts the reference point at the top.
+      let leading_skip = is_skip && lines.is_empty() && top;
+      if w != 0 || h != 0 || d != 0 || leading_skip {
+        lines.push(item);
+      }
+    }
+    if no_interline {
+      lines.push(no_interline_item());
+    }
+    Ok(())
+  }
+
   /// Perl #2798: linebreak_paragraph — format a horizontal list (with width) as
   /// a paragraph: flatten nested horizontal Lists + sizing-flattenable Whatsits,
-  /// split into words, then break into lines. Returns [baseline, wd, ht, dp] lines.
+  /// split into words, then break into lines. Returns its lines.
   fn linebreak_paragraph(
     &self,
     boxes: &[Digested],
     width: i64,
     baseline: i64,
-  ) -> Result<Vec<[i64; 4]>> {
+  ) -> Result<Vec<VListItem>> {
     let flat = Self::flatten_paragraph(boxes);
     let flat_refs: Vec<&Digested> = flat.iter().collect();
     let words = self.compute_boxes_size_words(&flat_refs)?;
@@ -2285,6 +2322,10 @@ impl Font {
           prevspace = -1.0;
         } else {
           prevspace = -1.0;
+        }
+        // `\\[<dim>]`'s `\vskip` between the two lines (latex.ltx:9251 `\@gnewline`)
+        if let Some(Stored::Dimension(skip)) = bx.get_property(BREAK_SKIP).as_deref() {
+          words.push([BREAK_SKIP_SPACE, skip.value_of() as f64, 0.0, 0.0]);
         }
       }
       // Perl L723-728: isSpace (but not isVerticalSpace) — word boundary. A space-like box declaring a height or depth
@@ -2431,22 +2472,32 @@ impl Font {
   }
 
   /// Perl #2798: collect_lines — break words into lines per `wrapwidth` (if any)
-  /// or explicit breaks. Each line is `[baseline, wd, ht, dp]`; the per-line
-  /// `baseline` drives inter-line spacing in `compute_boxes_size_stack`.
+  /// or explicit breaks. Each line's `baseline` drives the inter-line spacing in `compute_boxes_size_stack`.
   fn compute_boxes_size_lines(
     wrapwidth: Option<i64>,
     baseline: i64,
     words: &[[f64; 4]],
-  ) -> Vec<[i64; 4]> {
-    let mut lines: Vec<[i64; 4]> = Vec::new();
+  ) -> Vec<VListItem> {
+    let mut lines: Vec<VListItem> = Vec::new();
     let fuzz = UNITY as f64; // 1pt
     let (mut wd, mut ht, mut dp): (f64, i64, i64) = (0.0, 0, 0);
     for item in words {
       let (space, w, h, d) = (item[0], item[1], item[2] as i64, item[3] as i64);
+      if space == BREAK_SKIP_SPACE {
+        // (outside a paragraph, `\\` starts no line)
+        if wrapwidth.is_some() {
+          if wd != 0.0 {
+            lines.push(VListItem::line(baseline, kround(wd), ht, dp));
+            (wd, ht, dp) = (0.0, 0, 0);
+          }
+          lines.push(VListItem::skip(w as i64));
+        }
+        continue;
+      }
       // Forced linebreak (space == -1) or wrapped linebreak.
       if space == -1.0 || wrapwidth.is_some_and(|ww| wd + space * 0.5 + w > ww as f64 + fuzz) {
         if wd != 0.0 {
-          lines.push([baseline, kround(wd), ht, dp]);
+          lines.push(VListItem::line(baseline, kround(wd), ht, dp));
         }
         wd = w;
         ht = h;
@@ -2458,90 +2509,101 @@ impl Font {
       }
     }
     if wd != 0.0 || ht != 0 || dp != 0 {
-      lines.push([baseline, kround(wd), ht, dp]);
+      lines.push(VListItem::line(baseline, kround(wd), ht, dp));
     }
     lines
   }
 
-  /// Perl #2798: stack_lines — sum a stack of `[baseline, wd, ht, dp]` lines:
-  /// `wd` is the max, inter-line spacing uses each line's `baseline` (`bs < 0` =
-  /// no adjustment), and `ht`/`dp` are split per `vattach` (`mathaxis` = size/4).
+  /// The height of the math axis at this size, Perl's quarter of it (cmsy's `\fontdimen22`), in sp.
+  pub fn math_axis(&self) -> i64 {
+    (self.get_size().unwrap_or_else(defsize) * UNITY as f64 / 4.0) as i64
+  }
+
+  /// Perl #2798: stack_lines — the size of a stack of lines: `wd` is the max, the glue between them is `vlist::stack`'s,
+  /// and `ht`/`dp` are split per `vattach`.
   fn compute_boxes_size_stack(
     vattach: &str,
     mathaxis: i64,
-    lines: &[[i64; 4]],
+    lines: &[VListItem],
     (lineskip, lineskiplimit): (Option<i64>, Option<i64>),
   ) -> (i64, i64, i64) {
-    let nlines = lines.len();
-    if nlines == 0 {
-      return (0, 0, 0);
-    }
-    // tex.web §1087: a `\vtop` is as high as its first item when that is a box or rule, else 0pt high — a leading
-    // skip, kern or penalty goes into its depth (`\vtop{\vskip5pt\hbox{A}}` is 0pt high, 11.83pt deep).
-    let leading_skip = vattach == "top" && lines[0][0] == -1;
-    if nlines == 1 && !leading_skip {
-      let [_bs, w, h, d] = lines[0];
-      return (w, h, d);
+    match lines {
+      [] => return (0, 0, 0),
+      [only] if only.kind != VListKind::Skip || vattach != "top" => {
+        return (only.width, only.height, only.depth);
+      },
+      _ => {},
     }
     // Perl: $lineskip = lookupDefinition('\lineskip')->valueOf->valueOf — the box's own when it recorded them.
-    let register = |cs: &str| {
-      lookup_definition(&T_CS!(cs))
-        .ok()
-        .flatten()
-        .and_then(|def| def.value_of(Vec::new()))
-        .map(|v| v.value_of())
-        .unwrap_or(0)
+    let lineskip = || {
+      lineskip.unwrap_or_else(|| {
+        lookup_definition(&T_CS!("\\lineskip"))
+          .ok()
+          .flatten()
+          .and_then(|def| def.value_of(Vec::new()))
+          .map(|v| v.value_of())
+          .unwrap_or(0)
+      })
     };
-    let lineskip = lineskip.unwrap_or_else(|| register("\\lineskip"));
     // A list that recorded no limit is stacked with LaTeX's 0pt, not the limit in force where it is measured: a
     // minipage measured inside an `\offinterlineskip` group (`\maxdimen`) lost its interline glue
     // (OXIDIZED_DESIGN_DIVERGENCES #421).
-    let lineskiplimit = lineskiplimit.unwrap_or(0);
-    let mut wd: i64 = 0;
-    let mut prevdepth: i64 = -99999;
-    let mut th: i64 = 0;
-    for line in lines {
-      let [bs, w, h, d] = *line;
-      wd = max(w, wd);
-      th += h + d;
-      // tex.web §679: `\baselineskip` less the depth above and the height below, `\lineskip` when that is under
-      // `\lineskiplimit`.
-      if prevdepth >= 0 && bs >= 0 {
-        let gap = bs - prevdepth - h;
-        th += if gap >= lineskiplimit { gap } else { lineskip };
-      }
-      // TeX vpack \prevdepth discipline (divergence from Perl #2798 — see
-      // the vertical branch above): boxes set prevdepth to their depth;
-      // glue (bs == -1) is TRANSPARENT (prevdepth unchanged, so the next
-      // box still receives \baselineskip accounting across the skip);
-      // rules (bs == -2) disable it (TeX's \prevdepth = -1000pt sentinel).
-      prevdepth = if bs >= 0 {
-        d
-      } else if bs == -1 {
-        prevdepth
-      } else {
-        -99999
-      };
-    }
-    let (ht, dp) = match vattach {
-      "middle" => (th / 2 + mathaxis, th / 2 - mathaxis),
-      "bottom" => {
-        let d = lines[nlines - 1][3];
-        (th - d, d)
-      },
-      _ if leading_skip => (0, th),
-      // else (baseline / top): align to baseline of top row.
-      _ => {
-        let h = lines[0][2];
-        (h, th - h)
-      },
-    };
+    let (_, total) = vlist::stack(lines, lineskip, lineskiplimit.unwrap_or(0));
+    let wd = lines
+      .iter()
+      .map(|line| line.width)
+      .max()
+      .unwrap_or(0)
+      .max(0);
+    let (ht, dp) = vlist::attach(vattach, mathaxis, lines, total);
     (wd, ht, dp)
   }
 }
 
+/// The property of a line break holding the skip after its line, `\\[<dim>]`'s.
+pub const BREAK_SKIP: &str = "break_skip";
+/// The space of a "word" that is a [`BREAK_SKIP`] (-1 is a break).
+const BREAK_SKIP_SPACE: f64 = -2.0;
+
+/// The mark `\nointerlineskip` leaves on the box above it (or in a box of its own): a list records no `\prevdepth`.
+pub const NO_INTERLINE_SKIP: &str = "no_interline_skip";
+
+/// The rows of `alignment` when an `\halign` made it, with its width.
+fn halign_rows(alignment: &Digested) -> Option<(i64, Vec<VListItem>)> {
+  let mut alignment = alignment.alignment_cell()?.try_borrow_mut().ok()?;
+  if !alignment.row_glue.joins_list || alignment.normalize().is_err() {
+    return None;
+  }
+  let width = alignment.get_cached_width().map_or(0, |w| w.value_of());
+  Some((width, alignment.vertical_list().to_vec()))
+}
+
 /// Whether `bx` is a `\left`, `\middle` or `\right` (`side`) in math.
 fn is_side(bx: &Digested, side: &str) -> bool { bx.get_property_string("left_right") == side }
+
+/// The size of `\left`, a `body` of that size and `\right`, each delimiter grown to the body (tex.web §762); beside one
+/// delimiter a missing one is the null delimiter.
+pub fn fenced_size(
+  left: Option<&Digested>,
+  (width, height, depth): (Dimension, Dimension, Dimension),
+  right: Option<&Digested>,
+) -> Result<(Dimension, Dimension, Dimension)> {
+  let (max_h, max_d) = (height.value_of(), depth.value_of());
+  let (mut w, mut h, mut d) = (width.value_of(), max_h, max_d);
+  if left.is_some() != right.is_some() {
+    w += lookup_register_quiet("\\nulldelimiterspace").map_or(0, |space| space.value_of());
+  }
+  for side in [left, right].into_iter().flatten() {
+    let boxes = side.unlist();
+    let side = match boxes.as_slice() {
+      [only] => only,
+      _ => side,
+    };
+    let size = delimiter_size(side, max_h, max_d)?;
+    (w, h, d) = (w + size.0, max(h, size.1), max(d, size.2));
+  }
+  Ok((Dimension::new(w), Dimension::new(h), Dimension::new(d)))
+}
 
 /// A `\left`/`\middle`/`\right` delimiter `bx` around a subformula `max_h` high and `max_d` deep, as tex.web §762
 /// sizes it: its `delcode` (see [`delimiter::delimiter_code`]) at the target height, `\nulldelimiterspace` wide for

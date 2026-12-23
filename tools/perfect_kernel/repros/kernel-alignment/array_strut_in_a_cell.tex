@@ -2,10 +2,10 @@
 % height, and `aligned`'s rows carry `\strut@` (:714-718), both `\strutbox`'s copies: in a table cell, where `\@array`
 % zeroed `\baselineskip`, they keep their rows' height. 60l's first cut read the strut from the zero `\baselineskip`
 % (pmatrix 9.44pt/4.44pt; review 60l r1 finding 1); `array_strut` reads `\strutbox`.
-% status:  GREEN 60l (no regression; the sizes are 60m's, below pdflatex's — math sizing, not this mechanism)
+% status:  GREEN 60l (the strut); ROWSTEP: pdflatex's sizes (KNOWN_PERL_ERRORS #1578)
 % oracle:  pdflatex 0 errors: pmatrix 14.50012pt/9.5001pt; cases 17.50015pt/12.50014pt; aligned 16.0pt/11.0pt
 % engines: rust 60m: pmatrix 11.97221pt/6.97221pt; cases 12.69444pt/7.69444pt; aligned 11.97221pt/6.97221pt
-% expect:  0 errors; rust 60m's sizes (the strut is kept)
+% expect:  0 errors; pdflatex's sizes
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}

@@ -18,12 +18,18 @@ LoadDefinitions!({
   // `\lx@begin@alignment ... mode-switch to restricted_horizontal due
   // to \@@tabular` cascade.
   //
-  // Override `\Xhline{w}` to plain `\hline` (drop the width argument).
+  // Override `\Xhline{w}` to plain `\hline` (the width is measured only).
   // For HTML/XML output the rule-width distinction is moot — all
   // table rules render as a single CSS border. Same for `\Xcline{a-b}`.
   // Witness: 2503.09172 (warning_papers_3) — 18 errors, all rooted
   // here.
-  DefMacro!("\\Xhline{}", "\\hline", locked => true);
+  DefMacro!("\\Xhline{}", sub[(width)] {
+    use latexml_engine::tex_tables::{between_rows, set_next_rule_width};
+    if between_rows() {
+      set_next_rule_width(read_braced(width, read_dimension)?.0);
+    }
+    Ok(Tokens!(T_CS!("\\hline")))
+  }, locked => true);
   // `\Xcline{a-b}{w}` — second arg is rule width, ignored for HTML/XML.
   // Without consuming `{w}`, the leftover `{0.5pt}` slipped into the next
   // tabular cell and triggered `\omit cannot be used here` cascades
