@@ -56,7 +56,7 @@
       <p>citeauthor: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="Authors" yyseparator=","/></cite> vs. <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="Authors" yyseparator=","/>, A</cite> vs. <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="Authors" yyseparator=","/>, B</cite>.</p>
     </para>
     <para xml:id="S1.p6">
-      <p>citefullauthor: <cite class="ltx_citemacro_citefullauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/></cite> vs. <cite class="ltx_citemacro_citefullauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/>, A</cite> vs. <cite class="ltx_citemacro_citefullauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/>, B</cite>.</p>
+      <p>citefullauthor: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/></cite> vs. <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/>, A</cite> vs. <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Car1999" separator=";" show="FullAuthors" yyseparator=","/>, B</cite>.</p>
     </para>
     <para xml:id="S1.p7">
       <p>citeyear: <cite class="ltx_citemacro_citeyear"><bibref bibrefs="Car1999" separator=";" show="Year" yyseparator=","/></cite> vs. <cite class="ltx_citemacro_citeyear"><bibref bibrefs="Car1999" separator=";" show="Year" yyseparator=","/>, A</cite> vs. <cite class="ltx_citemacro_citeyear"><bibref bibrefs="Car1999" separator=";" show="Year" yyseparator=","/>, B</cite>.</p>
@@ -112,7 +112,7 @@
       <p>citeauthor: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Beat1964" separator=";" show="Authors" yyseparator=","/></cite></p>
     </para>
     <para xml:id="S1.p18">
-      <p>citefullauthor: <cite class="ltx_citemacro_citefullauthor"><bibref bibrefs="Beat1964" separator=";" show="FullAuthors" yyseparator=","/></cite></p>
+      <p>citefullauthor: <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="Beat1964" separator=";" show="FullAuthors" yyseparator=","/></cite></p>
     </para>
   </section>
   <bibliography inlist="toc" xml:id="bib">

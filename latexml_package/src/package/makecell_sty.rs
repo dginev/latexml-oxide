@@ -18,9 +18,12 @@ LoadDefinitions!({
   // `\lx@begin@alignment ... mode-switch to restricted_horizontal due
   // to \@@tabular` cascade.
   //
-  // Override `\Xhline{w}` to plain `\hline` (the width is measured only).
+  // Override `\Xhline{w}` to the kernel's one rule (the width is measured only).
   // For HTML/XML output the rule-width distinction is moot — all
   // table rules render as a single CSS border. Same for `\Xcline{a-b}`.
+  // As makecell.sty:365-379, it draws the rule itself: authors make the public
+  // `\hline` an `\Xhline` (2304.03068, 1808.07832, 2412.04915) or two rules
+  // (2202.10325, 2101.09605, before makecell loads).
   // Witness: 2503.09172 (warning_papers_3) — 18 errors, all rooted
   // here.
   DefMacro!("\\Xhline{}", sub[(width)] {
@@ -28,13 +31,13 @@ LoadDefinitions!({
     if between_rows() {
       set_next_rule_width(read_braced(width, read_dimension)?.0);
     }
-    Ok(Tokens!(T_CS!("\\hline")))
+    Ok(Tokens!(T_CS!("\\noalign"), T_BEGIN!(), T_CS!("\\@@alignment@hline"), T_END!()))
   }, locked => true);
   // `\Xcline{a-b}{w}` — second arg is rule width, ignored for HTML/XML.
   // Without consuming `{w}`, the leftover `{0.5pt}` slipped into the next
   // tabular cell and triggered `\omit cannot be used here` cascades
   // (witness 2512.08643).
-  DefMacro!("\\Xcline{}{}", "\\cline{#1}", locked => true);
+  DefMacro!("\\Xcline{}{}", r"\noalign{\lx@cline{#1}}", locked => true);
 
   // Mark thead et.al as headers (row & column).
   // Perl is DefMacroI with an imperative sub body (no token return);

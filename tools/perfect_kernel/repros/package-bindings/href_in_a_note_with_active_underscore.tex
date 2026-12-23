@@ -1,0 +1,14 @@
+% witness: 2010.14697 (GB4EURL; sibling: `\href`)
+% oracle:  pdflatex 0 `!`: the note "See text."
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit after "undefined:\reserved@d", no XML; perl Fatal (time out) after the same Error
+% expect:  0 errors; the link with its `_`
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% requires: gb4e.sty
+% row:     errors 0
+% row:     has `See <ref class="ltx_href" href="http://a.b/w_c.html">text</ref>.</note> B.`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{gb4e}
+\begin{document}
+A.\footnote{See \href{http://a.b/w_c.html}{text}.} B.
+\end{document}

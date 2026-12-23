@@ -1,0 +1,16 @@
+% witness: 2010.14697 (GB4EURL; green because `\nolinkurl` reads as `Semiverbatim`: HYPERREFPCT's new reader must keep it)
+% oracle:  pdflatex 0 `!`: the note "See w_e, http://a.b/w_d.html."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; both with their `_`; gb4e's subscript in math
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% requires: gb4e.sty
+% row:     errors 0
+% row:     has `See <ref class="ltx_nolink" href="w_e">w_e</ref>.</note>`
+% row:     has `B <ref class="ltx_url" font="typewriter" href="http://a.b/w_c.html">http://a.b/w_c.html</ref>`
+% row:     has `tex="x_{1}"`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{gb4e}
+\begin{document}
+A.\footnote{See \nolinkurl{w_e}.} B \url{http://a.b/w_c.html} and $x_1$.
+\end{document}

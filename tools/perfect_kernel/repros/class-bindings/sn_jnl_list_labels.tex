@@ -1,0 +1,30 @@
+% witness: 1912.12759 (SNJNLABELS; sibling without a loop: the class's own labels)
+% oracle:  pdflatex 0 `!`, with the real sn-jnl.cls (:1043-1046) as with the lines of it below: labels 1., (a), (i), (A); \ref{s2} = "11a"
+% engines: rust MAIN1453 0 errors, article's labels: "i.", "A.", refnum 1a; perl the same
+% expect:  0 errors; the class's labels
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<tag>(a)</tag>`
+% row:     has `<tag role="refnum">11a</tag>`
+% row:     has `<tag>(i)</tag>`
+% row:     has `<tag>(A)</tag>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\ProvidesClass{sn-jnl}
+\LoadClass{article}
+\def\labelenumii{(\alph{enumii})}\def\theenumii{\theenumi\alph{enumii}}
+\def\labelenumiii{(\roman{enumiii})}\def\theenumiii{\theenumii.\roman{enumiii}}
+\def\labelenumiv{(\Alph{enumiv})}\def\theenumiv{\theenumiii.\Alph{enumiv}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\begin{document}
+\begin{enumerate}
+\item A
+\begin{enumerate}
+\item B \label{s2}
+\begin{enumerate}
+\item C
+\begin{enumerate}
+\item D
+\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+see \ref{s2}.
+\end{document}

@@ -1,0 +1,13 @@
+% witness: 2304.03068 (XHLINE; sibling, `\Xcline`)
+% oracle:  pdflatex 0 `!`: a, b over c, d with one rule, above d (makecell.sty:368-369 draws its own)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 17 token(s)", no XML; perl 0 errors
+% expect:  0 errors; the table that `\Xcline` gives with `\cline` untouched
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<td align="left">c</td> <td align="left" border="t">d</td>`
+\documentclass{article}
+\usepackage{makecell}
+\renewcommand{\cline}[1]{\Xcline{#1}{1pt}}
+\begin{document}
+\begin{tabular}{ll}a & b\\ \cline{2-2} c & d\\\end{tabular}
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 2402.12704 (SAVEONCE; no copy)
+% oracle:  pdflatex 0 `!`: "while not converged do", "A", "end while"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; one listing of three lines
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<text font="bold">while</text> not converged <text font="bold">do</text> </listingline>`
+% row:     has `</tags> A </listingline>`
+% row:     count 3 `<listingline `
+\documentclass{article}
+\usepackage{algorithm,algcompatible}
+\begin{document}
+\begin{algorithm}
+\begin{algorithmic}
+\WHILE{not converged}
+\STATE A
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+\end{document}

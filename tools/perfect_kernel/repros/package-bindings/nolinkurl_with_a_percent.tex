@@ -1,0 +1,16 @@
+% witness: 2105.09302 (HYPERREFPCT; `\nolinkurl` in a list item)
+% oracle:  pdflatex 0 `!`: "A (23*12-e)%23 B. C http://a.b/x%23y D." (hyperref.sty:4799 `\hyper@normalise`: `%` is a character)
+% engines: rust MAIN1453 2 Errors "Gullet->readBalanced ran out of input", the rest of the file in the link; perl 9 errors
+% expect:  0 errors; the `%` and all after it kept
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `%23</ref> B.</p>`
+% row:     has `<p>C <ref class="ltx_url" font="typewriter" href="http://a.b/x%23y">http://a.b/x%23y</ref> D.</p>`
+% row:     count 2 `<ref `
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+A \nolinkurl{(23*12 - e)%23} B.
+
+C \url{http://a.b/x%23y} D.
+\end{document}

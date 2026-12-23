@@ -18,7 +18,7 @@ LoadDefinitions!({
   // #654) made an `\href` written as the link to `\href` an endless loop (2401.05832, a Fatal timeout). Without
   // hyperref (no `\hyper@linkurl`), `\href` as before.
   DefMacro!(
-    "\\burlalt Semiverbatim Semiverbatim",
+    "\\burlalt HyperSemiverbatim HyperSemiverbatim",
     "\\ifx\\hyper@linkurl\\@undefined\\href{#2}{#1}\\else\\hyper@linkurl{\\Hurl{#1}}{#2}\\fi"
   );
   Let!("\\urlalt", "\\burlalt");

@@ -1,0 +1,31 @@
+% The ICML copy of algorithmic.sty (it only loads algpseudocode), listings in and outside {algorithm}: one wrapper, not two in a chain.
+% shape of: 2402.12704 (its algorithmic.sty), 2601.22385 (both packages)
+% oracle:  pdflatex 0 `!`: "1: A", "2: B" in the float, then "C" and "D"
+% engines: rust MAIN1502 Fatal Recursion. With two saved names and both wrappers run, the ids outside are algx2 and algx4
+% expect:  algx1 and algx2, as algpseudocode alone gives
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     count 4 `<listingline xml:id="alg`
+% row:     has `<listingline xml:id="algx1.l1">`
+% row:     has `<listingline xml:id="algx2.l1">`
+% row:     count 4 `<listingline `
+\begin{filecontents*}[overwrite]{algorithmic.sty}
+\ProvidesPackage{algorithmic}
+\RequirePackage{algpseudocode}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithm}
+\begin{algorithmic}[1]
+\State A\\B
+\end{algorithmic}
+\end{algorithm}
+\begin{algorithmic}
+\State C
+\end{algorithmic}
+\begin{algorithmic}
+\State D
+\end{algorithmic}
+\end{document}

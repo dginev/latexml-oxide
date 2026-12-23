@@ -1,0 +1,16 @@
+% witness: 1712.03853, 1510.06955 (CITEAUTHOR)
+% oracle:  pdflatex 0 `!`: "As Van Dyck says." (natbib.sty:731-733 calls its own reader, not `\citeauthor`)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no XML; perl Fatal (time out)
+% expect:  0 errors; the citation `\citeauthor` gives
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<p>As <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite> says.</p>`
+\documentclass{article}
+\usepackage{natbib}
+\renewcommand\citeauthor\Citeauthor
+\begin{document}
+As \citeauthor{a} says.
+\begin{thebibliography}{1}
+\bibitem[van Dyck(1999)van Dyck and Roe]{a} van Dyck, T.
+\end{thebibliography}
+\end{document}

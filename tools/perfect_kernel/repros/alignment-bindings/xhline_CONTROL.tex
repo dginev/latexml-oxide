@@ -1,0 +1,15 @@
+% witness: 2304.03068 (XHLINE; nothing redefined)
+% oracle:  pdflatex 0 `!`: three rules in the first table, one above d in the second
+% engines: rust MAIN1453 as TeX; perl 3 errors
+% expect:  0 errors; the borders
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<td align="left" border="t">a</td>`
+% row:     has `<td align="left" border="b t">d</td>`
+% row:     has `<td align="left">c</td> <td align="left" border="t">d</td>`
+\documentclass{article}
+\usepackage{makecell}
+\begin{document}
+\begin{tabular}{ll}\Xhline{1pt} a & b\\ \Xhline{1pt} c & d\\ \Xhline{1pt}\end{tabular}
+\begin{tabular}{ll}a & b\\ \Xcline{2-2}{1pt} c & d\\\end{tabular}
+\end{document}

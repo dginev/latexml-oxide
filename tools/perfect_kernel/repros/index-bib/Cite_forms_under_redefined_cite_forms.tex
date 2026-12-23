@@ -1,0 +1,20 @@
+% witness: 1712.03853 (CITEAUTHOR; sibling: every capital form)
+% oracle:  pdflatex 0 `!`: "A Van Dyck (1999). B (Van Dyck, 1999). C Van Dyck 1999. D Van Dyck, 1999. E Van Dyck. F Van Dyck and Roe."
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no XML (at E: A to D alone convert); perl Fatal (time out, at C)
+% expect:  0 errors; each citation as the capital form gives it with nothing redefined
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `A <cite class="ltx_citemacro_citet"><bibref bibrefs="a" separator=";" show="Authors Phrase1YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref></cite>. B`
+% row:     has `B <cite class="ltx_citemacro_citep">(<bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>)</cite>. C`
+% row:     has `D <cite class="ltx_citemacro_citep"><bibref bibrefs="a" separator=";" show="AuthorsPhrase1Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref></cite>. E`
+% row:     has `E <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="Authors" yyseparator=","/></cite>. F <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="FullAuthors" yyseparator=","/></cite>.`
+\documentclass{article}
+\usepackage{natbib}
+\renewcommand\citet{\Citet}\renewcommand\citep{\Citep}\renewcommand\citealt{\Citealt}
+\renewcommand\citealp{\Citealp}\renewcommand\citeauthor{\Citeauthor}
+\begin{document}
+A \citet{a}. B \citep{a}. C \citealt{a}. D \citealp{a}. E \citeauthor{a}. F \citeauthor*{a}.
+\begin{thebibliography}{1}
+\bibitem[van Dyck(1999)van Dyck and Roe]{a} van Dyck, T.
+\end{thebibliography}
+\end{document}

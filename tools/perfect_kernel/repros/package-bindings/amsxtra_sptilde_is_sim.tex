@@ -1,0 +1,15 @@
+% witness: 1512.01416 (SPTILDE; the silent half: no active `~`)
+% oracle:  pdflatex 0 `!`: a and b with the same superscript, U+223C (amsxtra.sty:31 `\def\sptilde{^\sim}`)
+% engines: rust MAIN1453 0 errors, `tex="a^{~}"`, the character `~`; perl the same (amsxtra.sty.ltxml:24)
+% expect:  0 errors; the token `b^\sim` gives
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `tex="a^{\sim}"`
+% row:     has `<XMTok font="italic" role="UNKNOWN">a</XMTok> <XMTok fontsize="70%" meaning="similar-to" name="sim" role="RELOP">∼</XMTok>`
+% row:     has `<XMTok font="italic" role="UNKNOWN">b</XMTok> <XMTok fontsize="70%" meaning="similar-to" name="sim" role="RELOP">∼</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,amsxtra}
+\begin{document}
+$a\sptilde$
+$b^\sim$
+\end{document}

@@ -1,0 +1,22 @@
+% natbib.sty's `\citefullauthor` IS `\citeauthor*`, the public name: an author's redefinition takes effect there, and not in `\Citeauthor`.
+% shape of: 2211.06953 (`\let\oldciteauthor\citeauthor \def\citeauthor#1{…}`)
+% oracle:  pdflatex 0 `!`: "A Xvan Dyck and Roe. B Van Dyck and Roe. C Xvan Dyck."
+% engines: rust MAIN1502 0 errors: A without the X
+% expect:  X before A and C, none before B
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<p>A X<cite`
+% row:     has `B <cite class="ltx_citemacro_citeauthor"><bibref bibrefs="a" separator=";" show="FullAuthors" yyseparator=","/></cite>. C X<cite`
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\let\oldciteauthor\citeauthor
+\def\citeauthor{X\oldciteauthor}
+\makeatother
+\DeclareRobustCommand\starred{}
+\begin{document}
+A \citefullauthor{a}. B \Citeauthor*{a}. C \citeauthor{a}.
+\begin{thebibliography}{1}
+\bibitem[van Dyck(1999)van Dyck and Roe]{a} T.
+\end{thebibliography}
+\end{document}

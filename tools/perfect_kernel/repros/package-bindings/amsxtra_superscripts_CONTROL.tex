@@ -1,0 +1,14 @@
+% witness: 1512.01416 (SPTILDE; its neighbours in amsxtra.sty:30-34)
+% oracle:  pdflatex 0 `!`: a and b with a superscript U+2228, c with a breve
+% engines: rust MAIN1453 0 errors
+% expect:  0 errors; `\vee` twice, `\smile`
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `tex="a^{\vee}"`
+% row:     has `tex="b^{\vee}"`
+% row:     has `tex="c^{\smile}"`
+\documentclass{article}
+\usepackage{amsmath,amsxtra}
+\begin{document}
+$a\spcheck$ $b^\vee$ $c\spbreve$
+\end{document}

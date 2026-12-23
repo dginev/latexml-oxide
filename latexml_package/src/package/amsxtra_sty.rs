@@ -11,8 +11,9 @@ LoadDefinitions!({
   // unintended \hat-accent node semantically distinct from the Perl output.
   DefMacro!("\\sphat", None, Tokens!(T_SUPER!(), T_OTHER!("^")));
   DefMacro!("\\spcheck", "^{\\vee}");
-  // Perl L25: Tokens(T_SUPER, T_OTHER('~')) — superscript + literal tilde.
-  DefMacro!("\\sptilde", None, Tokens!(T_SUPER!(), T_OTHER!("~")));
+  // amsxtra.sty:31. Perl L25 superscripts a literal `~`, which an author's active math `~` runs again
+  // (1512.01416, KNOWN_PERL_ERRORS #1595).
+  DefMacro!("\\sptilde", "^{\\sim}");
   // amsxtra.sty:32-34 superscripts text-font periods in a box (`^{\hbox{\raise\ex@\hbox{\normalfont .}}}`; the raise
   // is presentation). Perl's `^{\dot}` gave the accent the group's `}` as its argument: "Missing { inserted" at the next
   // `&`, the alignment unclosed (0907.3938's `\rbar1{(\T\lm)\spdot}` in {align*}).

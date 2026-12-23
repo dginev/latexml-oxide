@@ -1,0 +1,14 @@
+% witness: 2304.03068, 1808.07832, 2412.04915 (XHLINE)
+% oracle:  pdflatex 0 `!`: a, b over c, d with a rule above, between and below (makecell.sty:365 draws its own `\hrule`)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 6 token(s)", no XML; perl 3 errors
+% expect:  0 errors; the table that `\hline` itself gives
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<td align="left" border="t">a</td> <td align="left" border="t">b</td>`
+% row:     has `<td align="left" border="b t">c</td> <td align="left" border="b t">d</td>`
+\documentclass{article}
+\usepackage{makecell}
+\renewcommand{\hline}{\Xhline{2\arrayrulewidth}}
+\begin{document}
+\begin{tabular}{ll}\hline a & b\\ \hline c & d\\ \hline\end{tabular}
+\end{document}

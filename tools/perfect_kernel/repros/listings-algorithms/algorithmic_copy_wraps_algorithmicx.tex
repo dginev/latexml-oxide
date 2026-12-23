@@ -1,0 +1,27 @@
+% An algorithmic.sty of the paper's own that loads algpseudocode and wraps its \algorithmic: both bindings save to
+% \lx@orig@algorithmic, so the second save calls itself.
+% shape of: 2402.12704 (its algorithmic.sty), with the wrapper written in the copy
+% oracle:  pdflatex 0 `!`: "1: a", "See 1."
+% engines: rust main af93b249379: endless
+% status:  FIXED
+% row:     errors 0
+% row:     has `<listingline labels="LABEL:l:a"`
+% row:     has `>1:</text>`
+% row:     count 1 `<listingline `
+\begin{filecontents*}[overwrite]{algorithmic.sty}
+\ProvidesPackage{algorithmic}
+\RequirePackage{algpseudocode}
+\let\oldalg\algorithmic
+\def\algorithmic{\small\oldalg}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\begin{document}
+\begin{algorithm}\caption{C}
+\begin{algorithmic}[1]
+\State a\label{l:a}
+\end{algorithmic}
+\end{algorithm}
+See \ref{l:a}.
+\end{document}

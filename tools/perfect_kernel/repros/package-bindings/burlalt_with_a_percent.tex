@@ -1,0 +1,14 @@
+% breakurl's `\burlalt` reads its address through `\hyper@normalise` (breakurl.sty:50).
+% witness: synthetic (HYPERREFPCT; sibling)
+% oracle:  pdflatex 0 `!`: "A shown%23 B."
+% engines: rust MAIN1516 4 Errors "readBalanced ran out of input", the rest of the file in the link
+% expect:  0 errors; the link and the text after it
+% status:  RED (MAIN1516) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `A <ref class="ltx_url" font="typewriter" href="http://a.b/t%23">shown%23</ref> B.</p>`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{breakurl}
+\begin{document}
+A \burlalt{shown%23}{http://a.b/t\%23} B.
+\end{document}

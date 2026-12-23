@@ -1,0 +1,15 @@
+% makecell loaded after `\hline` was redefined: a copy saved at makecell's load is the author's, not the kernel's.
+% shape of: 2202.10325 (rvdtx.sty `\let\shline\hline\def\hline{…\shline…}`), 2101.09605 (imsart.sty), cond-mat0107323
+% oracle:  pdflatex 0 `!`: the PDF holds one rule above a (`\Xhline`) and two below (makecell.sty:365 draws its own `\hrule`)
+% engines: rust MAIN1502 0 errors, two rules above and two below
+% expect:  border "bb t"
+% status:  RED (MAIN1502) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<td align="left" border="bb t">a</td>`
+\documentclass{article}
+\let\shline\hline
+\def\hline{\shline\shline}
+\usepackage{makecell}
+\begin{document}
+\begin{tabular}{l}\Xhline{1pt} a\\ \hline\end{tabular}
+\end{document}

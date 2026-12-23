@@ -3884,8 +3884,8 @@ literal href text `\def` instead of executing. To keep the escapes resolving so 
 unchanged, the reader now expands url.sty's escape set (`\%`, `\#`, `\&`, `\_`, `\~`,
 `\textasciitilde`, `\^`, `\textasciicircum`, `\textbackslash`, `\\`) to their character *during* the
 partial read (mirroring `url.sty`'s first pass), leaving only genuine leftovers as CS to stringify.
-Two sites, kept consistent so `\url` and `\href` agree: `\lx@hyper@url` (`hyperref_sty.rs`, the
-hyperref `\url`) and the `HyperVerbatim` parameter type (`base_parameter_types.rs`, backing `\href`).
+One reader does it for `\url`, `\href`, `\nolinkurl`, `\hyperimage` and `\burlalt`: `normalise_hyper_url`
+(`latexml_engine/src/hyper_url.rs`; KNOWN_PERL_ERRORS #1593).
 Plain `url.sty` without hyperref already did this (it recatcodes the whole argument to `other`), so
 this brings the hyperref path into line with it — and with pdflatex.
 
@@ -3897,10 +3897,7 @@ lost data. Consistent with #144 (which fixed the T1 ASCII *display* of verbatim/
 was the font side, this is the token side.
 
 **Scope / limitation.** `\path` already stringified leftovers (plain `url.sty`'s `\lx@url@url`
-recatcodes its whole argument to `other`), so it was never affected. `\nolinkurl` still digests a
-leftover primitive (SHARED-FAILURE with Perl — both truncate `\nolinkurl{…n=\def}` to `n=`): it reads
-through the generic `Semiverbatim` *parameter type*, so bringing it in line would mean changing that
-shared reader — out of this ticket's scope, left as parity.
+recatcodes its whole argument to `other`), so it was never affected. `\hyperbaseurl` keeps its own reader.
 
 **Witnesses**: issue #723 rebuttal (reporter xworld21 / Vincenzo Mantova), comment 5380586287:
 `\url{https://www.google.com/search?q=\def}` lost the `\def` and errored while pdflatex kept it.

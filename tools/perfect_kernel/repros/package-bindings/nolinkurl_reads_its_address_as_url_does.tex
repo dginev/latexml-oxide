@@ -1,0 +1,27 @@
+% `\nolinkurl` and `\url` with a macro for the address, a broken line, a table cell and a note (hyperref.sty:4604-4660, :4799).
+% witness: 2105.09302 (HYPERREFPCT; siblings of its shape)
+% oracle:  pdflatex 0 `!`: "A http://a.b/xy. B x%y. C http://a.b/f_oo. D http://a.b/f_oo. E a_b#c~d. F t.", the cell "a%b&c"
+% engines: rust MAIN1516 3 Errors: B takes the rest of the file, D's address is `\foo`
+% expect:  0 errors; each address as TeX reads it
+% status:  RED (MAIN1516) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `A <ref class="ltx_nolink" href="http://a.b/xy">http://a.b/xy</ref>. B <ref class="ltx_nolink" href="x% y">x% y</ref>.`
+% row:     has `C <ref class="ltx_nolink" href="http://a.b/f_oo">http://a.b/f_oo</ref>. D <ref class="ltx_url" font="typewriter" href="http://a.b/f_oo">http://a.b/f_oo</ref>.`
+% row:     has `E <ref class="ltx_nolink" href="a_b#c~d">a_b#c~d</ref>. F <ref class="ltx_href" href="http://a.b/xyz#frag%20q">t</ref>.`
+% row:     has `<ref class="ltx_nolink" href="a%b&amp;c">a%b&amp;c</ref></td>`
+\documentclass{article}
+\usepackage{hyperref}
+\newcommand\foo{http://a.b/f_oo}
+\newcommand\myurl[1]{\nolinkurl{#1}}
+\begin{document}
+A \nolinkurl{http://a.b/x%  
+     y}.
+B \nolinkurl{x% y}.
+C \nolinkurl\foo.
+D \url\foo.
+E \myurl{a\_b\#c~d}.
+F \href{http://a.b/x%
+y%
+z#frag%20q}{t}.
+\begin{tabular}{l}\nolinkurl{a%b&c}\end{tabular}
+\end{document}

@@ -1,0 +1,27 @@
+% witness: 1912.12759 (SNJNLABELS)
+% oracle:  pdflatex 0 `!`, with the real sn-jnl.cls (:1043-1046) as with the lines of it below: "1. A", "(a) B", "see 1(a)."
+% engines: rust MAIN1453 Fatal:Stomach:MemoryBudget "Box-list runaway" (article's `\labelenumii` holds `\theenumii`), B lost; perl Fatal (time out)
+% expect:  0 errors; the item "(a)", referred to as 1(a)
+% status:  RED (MAIN1453) -> GREEN (LOOPBIND)
+% row:     errors 0
+% row:     has `<tag>(a)</tag>`
+% row:     has `<tag role="refnum">1(a)</tag>`
+% row:     has `<p>B</p>`
+\begin{filecontents*}[overwrite]{sn-jnl.cls}
+\ProvidesClass{sn-jnl}
+\LoadClass{article}
+\def\labelenumii{(\alph{enumii})}\def\theenumii{\theenumi\alph{enumii}}
+\def\labelenumiii{(\roman{enumiii})}\def\theenumiii{\theenumii.\roman{enumiii}}
+\def\labelenumiv{(\Alph{enumiv})}\def\theenumiv{\theenumiii.\Alph{enumiv}}
+\end{filecontents*}
+\documentclass{sn-jnl}
+\renewcommand{\theenumii}{\labelenumii}
+\begin{document}
+\begin{enumerate}
+\item A
+\begin{enumerate}
+\item B \label{s2}
+\end{enumerate}
+\end{enumerate}
+see \ref{s2}.
+\end{document}
