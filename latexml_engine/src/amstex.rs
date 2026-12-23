@@ -345,6 +345,8 @@ LoadDefinitions!({
   // `@-` a hyphen, en or em dash in a box). amstex.tex:69-71's
   // `\FN@` looks ahead into `\next` (the amsmath binding's amsgen `\FN@` into `\@let@token`), as these connectors and a
   // document's own AMS-TeX macros test (math0005042's lamstex arrows: `\def\ARROW@{\ifx\next)…`); :166 `\relaxnext@`.
+  // (:77-78 `\setbox@ne`, `\wd@ne`, one name each, beside amsgen's `\setboxz@h`: 0706.1907)
+  RawTeX!(r"\def\setbox@ne{\setbox\@ne}\def\wd@ne{\wd\@ne}");
   RawTeX!(r#"\def\FN@{\futurelet\next}\def\DN@{\def\next@}\def\DNii@{\def\nextii@}\def\relaxnext@{\let\next\relax}
 \atdef@;{\leavevmode\null;}\atdef@:{\leavevmode\null:}\atdef@?{\leavevmode\null?}
 \atdef@-{\relaxnext@\leavevmode

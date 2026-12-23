@@ -1,0 +1,26 @@
+% witness: astro-ph0112170 astro-ph0207221 (their onecolfloat.sty:15 redefines `{references}`; each ends in a Fatal).
+%          refsonecolumn.sty, written here, stands for it
+% oracle:  pdflatex with emulateapj.sty (not in TeX Live; the paper's copy) 0 errors: "Text. REFERENCES Armand 1994 Bernstein 1998"
+% engines: rust MAIN1453 2 E (`Error:malformed:ltx:bibitem \bibitem outside any list`), the heading a centred paragraph; perl 2 E
+% expect:  0 errors; one titled bibliography of two entries, as without the style
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 1 `<bibliography `
+% row:     has `<title>References</title>`
+% row:     count 2 `<bibitem `
+% row:     has `<bibblock>Bernstein 1998 </bibblock>`
+\begin{filecontents}{refsonecolumn.sty}
+\ProvidesPackage{refsonecolumn}
+\renewenvironment{references}[0]{\vspace{1ex}\centerline{REFERENCES}\def\refpar{\par\hangindent=1.2em}}{}
+\end{filecontents}
+\documentclass{article}
+\usepackage{emulateapj}
+\usepackage{refsonecolumn}
+\begin{document}
+Text.
+\begin{references}
+\reference{}{Armand 1994}
+
+\reference{}{Bernstein 1998}
+\end{references}
+\end{document}

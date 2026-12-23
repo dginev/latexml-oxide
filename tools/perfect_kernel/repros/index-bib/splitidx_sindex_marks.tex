@@ -1,0 +1,16 @@
+% witness: 1406.3514 (91 `\sindex`), 2208.03817 (304); no showidx needed
+% shape of: 1406.3514 2208.03817 2504.16617
+% oracle:  pdflatex 0 errors: "A B C"; the .idx file has the three entries
+% engines: rust MAIN1473 0 E, silent: the mark of `\index` only; both `\sindex` entries are lost
+% expect:  0 errors; three index marks, no index word in the text (a showidx binding alone cannot give them)
+% status:  GREEN (RED on MAIN1493)
+% requires: splitidx.sty
+% row:     errors 0
+% row:     count 3 `<indexmark`
+\documentclass{article}
+\usepackage{splitidx}
+\makeindex
+\begin{document}
+A\sindex{prevention} B\sindex{detection} C\index{forensics}
+\printindex
+\end{document}

@@ -3210,6 +3210,10 @@ LoadDefinitions!({
   let v2_release = six_v2_release_requested();
   assign_value("lx@six@v2", v2_release, Some(Scope::Global));
   RequirePackage!("expl3");
+  // siunitx-v2.sty:17, whose `g` argument type a document's `\NewDocumentCommand{\Section}{mg}` uses (2109.02367).
+  if v2_release {
+    RequirePackage!("xparse");
+  }
   RequirePackage!("xcolor");
   RequirePackage!("amstext");
   RequirePackage!("array");

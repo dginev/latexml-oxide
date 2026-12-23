@@ -1,0 +1,17 @@
+% witness: 2508.10692 (`\renewcommand{\bf}{{\boldsymbol{f}}}`)
+% shape of: 2508.10692 2505.04171 (`\renewcommand{\bf}{}`)
+% oracle:  pdflatex 0 errors, "Algorithm 1: Rule", the label bold: algorithm2e.sty never calls `\bf`
+% engines: rust MAIN1473 0 E, silent: an "f" stands before "Algorithm 1" in the label, which is not bold
+% expect:  0 errors; the label of the unchanged document
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `<caption><tag close=": "><text font="bold">Algorithm 1</text></tag>Rule</caption>`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{algorithm2e}
+\renewcommand{\bf}{\ensuremath{\boldsymbol{f}}}
+\begin{document}
+\begin{algorithm}\caption{Rule}
+do it
+\end{algorithm}
+\end{document}

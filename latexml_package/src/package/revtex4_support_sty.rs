@@ -711,6 +711,10 @@ LoadDefinitions!({
 }");
   def_macro_noop("\\replace@environment{}{}")?;
   def_macro_noop("\\glet@environment{}{}")?;
+  // ltxutil's repair of an old LaTeX's `{eqnarray}`, which every REVTeX 4 keeps under this name where the kernel's needs
+  // none (revtex4-2.cls:376-417; `\eqncolsep` stays undefined there): a preamble that repeats the repair lets
+  // `\eqnarray` to it (2611.28691).
+  Let!("\\eqnarray@fleqn@fixed", "\\eqnarray");
 });
 
 /// The REVTeX 3 option handlers this binding defines (Perl L372-393), for a `\documentstyle[aps,…]{revtex}` to consume.

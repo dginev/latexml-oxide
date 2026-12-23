@@ -1,0 +1,13 @@
+% witness: synthetic (a neighbour of 1112.3840: another option than `2cell`)
+% oracle:  pdflatex 0 errors, a crossing
+% engines: rust MAIN1453 1 E (`Error:undefined:\vcross`), an empty picture; perl 1 E
+% expect:  0 errors; the drawing `\usepackage[knot,arc]{xy}` alone gives
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `<picture class="ltx_markedasmath" height="33.21" width="33.21"`
+\documentclass{article}
+\usepackage{xypic}
+\usepackage[knot,arc]{xy}
+\begin{document}
+$\xy 0;/r2pc/: \vcross \endxy$
+\end{document}

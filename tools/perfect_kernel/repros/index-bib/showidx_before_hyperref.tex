@@ -1,0 +1,18 @@
+% witness: 2504.16617 (174 pages; it ended in a Fatal)
+% oracle:  pdflatex 0 errors, "A", "B to C": showidx.sty:57 gives `\@wrindex` two arguments, hyperref.sty:7943, loaded later,
+%          puts the one-argument form back, which splitidx's `\sindex` calls
+% engines: rust MAIN1493 12 E (`Error:expected:{`), no index mark
+% expect:  0 errors; three index marks (kept only when an index is printed: `\printindex`), no word of them in the text
+% status:  GREEN (RED on MAIN1493)
+% requires: splitidx.sty
+% row:     errors 0
+% row:     count 3 `<indexmark`
+% row:     has `<p>B<indexmark>`
+\documentclass{scrbook}
+\usepackage[makeindex,useindex]{splitidx}\usepackage{showidx}\usepackage{hyperref}
+\begin{document}
+A\sindex{prevention}
+
+B\sindex{detection}\sindex{forensics} to C
+\printindex
+\end{document}

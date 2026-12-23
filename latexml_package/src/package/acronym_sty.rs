@@ -106,6 +106,12 @@ LoadDefinitions!({
     "\\lx@acronym{\\aclI}{#1}{acronym}{long-indefinite}"
   );
 
+  // acronym.sty:440 `\AC@get{\fn@<key>}{\@firstoftwo or \@secondoftwo}{<key>}` prints the short or the long form, which
+  // a document's own `\AC@acs` calls to drop the `\mbox` (1912.02083).
+  RawTeX!(
+    r"\newcommand*\AC@get[3]{\ifx#2\@secondoftwo\lx@acronym{\acl}{#3}{acronym}{long}\else\lx@acronym{\acs}{#3}{acronym}{short}\fi}"
+  );
+
   // Short form
   DefMacro!(
     "\\acs OptionalMatch:*",

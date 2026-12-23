@@ -275,7 +275,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (707)
+## Packages (709)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -846,6 +846,7 @@ raw mode.
 | `shapepar` | `.sty` | beyond Perl |  |
 | `shellesc` | `.sty` | beyond Perl, raw + overrides |  |
 | `showexpl` | `.sty` | beyond Perl |  |
+| `showidx` | `.sty` | contributed, raw + overrides |  |
 | `showkeys` | `.sty` | ported |  |
 | `siamproceedings` | `.sty` | contributed |  |
 | `sidecap` | `.sty` | ported |  |
@@ -858,6 +859,7 @@ raw mode.
 | `sourcecodepro` | `.sty` | contributed, raw + overrides |  |
 | `spconf` | `.sty` | contributed |  |
 | `spectralsequences` | `.sty` | beyond Perl |  |
+| `splitidx` | `.sty` | contributed, raw + overrides |  |
 | `spotcolor` | `.sty` | contributed, raw + overrides |  |
 | `sprocl` | `.sty` | contributed |  |
 | `srcltx` | `.sty` | ported |  |

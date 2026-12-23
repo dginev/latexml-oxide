@@ -1,0 +1,19 @@
+% witness: 2006.16205 (`\newcommand\Subsection[2]{\subsection{#2}\label{sec:#1}}`)
+% shape of: 2006.16205 1908.02523 2604.13683 1711.09640 2003.10933
+% oracle:  pdflatex (article in place of interact, which has neither name) 0 errors: "1.1 Data", "Setup. Text."
+% engines: rust MAIN1473 0 E, silent: the title is "a", "Data" is text, no label; `\Paragraph{Setup.}` is a paragraph unit
+% expect:  0 errors; the document's definitions
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `Data</title>`
+% row:     has `LABEL:sec:a`
+% row:     lacks `<paragraph `
+% row:     has `<text font="bold">Setup.</text>`
+\documentclass{interact}
+\newcommand\Subsection[2]{\subsection{#2}\label{sec:#1}}
+\newcommand{\Paragraph}[1]{\smallskip\noindent{\bf #1}}
+\begin{document}
+\section{One}
+\Subsection{a}{Data}
+\Paragraph{Setup.} Text.
+\end{document}

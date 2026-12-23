@@ -1,0 +1,13 @@
+% witness: 1112.3840 1203.5071 (the record behind their dropped options, without a picture)
+% oracle:  pdflatex 0 errors, "NOT LOADED": xypic.sty `\input`s xy.sty
+% engines: rust MAIN1493 0 E, silent: "LOADED"
+% expect:  0 errors; package xy counts as not loaded
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `<p>NOT LOADED</p>`
+\documentclass{article}
+\usepackage{xypic}
+\begin{document}
+\makeatletter
+\@ifpackageloaded{xy}{LOADED}{NOT LOADED}
+\end{document}

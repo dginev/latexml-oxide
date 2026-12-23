@@ -1,0 +1,16 @@
+% witness: math0003117 (`\documentclass{memoir}` with `[algo2e]{algorithm2e}`; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, "Algorithm 1: Rule" with a bold "Algorithm 1": algorithm2e uses `\textbf`, memoir refuses `\bf`
+% engines: rust MAIN1453 2 E (`Class memoir Error: Font command \bf is not supported`) and the label not bold; perl's binding has
+%          the same `\bf` (algorithm2e.sty.ltxml:59) and errs 89 times under raw memoir
+% expect:  0 errors; the bold label (the markup is article's). The one warning (`\@iffirstamp`) is memoir's own load, today too
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<caption><tag close=": "><text font="bold">Algorithm 1</text></tag>Rule</caption>`
+\documentclass{memoir}
+\usepackage[algo2e]{algorithm2e}
+\begin{document}
+\begin{algorithm2e}\caption{Rule}
+do it
+\end{algorithm2e}
+\end{document}

@@ -1,0 +1,25 @@
+% witness: 1406.3514 (`[split,idxcommands]{splitidx}`, `\newindex[Subject Index]{notions}`, 74 `\sindex[notions]{…}`)
+% oracle:  pdflatex 0 errors; "alpha" is written to the index `sym`, "group!abelian" to `notions`, "plain" and "third" to the
+%          index without a shortcut, whose own is `idx` (splitidx.sty:112, :236)
+% engines: rust MAIN1493 0 E, silent: none of the entries is in the document
+% expect:  0 errors; each entry marks its own index, each index printed under its name
+% status:  GREEN (RED on MAIN1493)
+% requires: splitidx.sty
+% row:     errors 0
+% row:     has `A<indexmark inlist="sym"> <indexphrase key="alpha">alpha</indexphrase> </indexmark>`
+% row:     count 2 `<indexmark inlist="notions">`
+% row:     has `<indexmark> <indexphrase key="plain">plain</indexphrase> </indexmark>`
+% row:     has `<indexmark> <indexphrase key="third">third</indexphrase> </indexmark>`
+% row:     has `<index lists="sym" xml:id="idx.sym"> <title>Symbol Index</title>`
+% row:     has `<index lists="notions" xml:id="idx.notions"> <title>Subjects</title>`
+\documentclass{article}
+\usepackage[idxcommands]{splitidx}
+\makeindex
+\newindex[Symbols]{sym}
+\newindex[Subjects]{notions}
+\begin{document}
+A\sindex[sym]{alpha} B\sindex[notions]{group!abelian} C\notions{ring} D\sindex{plain} E\sindex[idx]{third}.
+\printindex
+\printindex[sym][Symbol Index]
+\printindex[notions]
+\end{document}

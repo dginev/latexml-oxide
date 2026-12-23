@@ -1,0 +1,16 @@
+% witness: 1112.3840 1203.5071 (`\usepackage{xypic}`, then `\usepackage[cmtip,all,2cell]{xy}`; each ends in a Fatal)
+% oracle:  pdflatex 0 errors, J and K joined by two curved arrows: xypic.sty `\input`s xy.sty, so LaTeX has not loaded package xy
+%          and the later `\usepackage` runs its options
+% engines: rust MAIN1453 1 E (`Error:undefined:\rtwocell`), no arrow; perl 2 E
+% expect:  0 errors; the drawing `\usepackage[all,2cell]{xy}` alone gives (its size, its first curve)
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `<picture class="ltx_markedasmath" height="50.52" width="71.56"`
+% row:     has `<svg:path d="M 8.653319028793932 6.678586384229711 C 19.`
+\documentclass{article}
+\usepackage{xypic}
+\usepackage[all,2cell]{xy}
+\UseAllTwocells
+\begin{document}
+$\xymatrix{J \rtwocell^u_v {\alpha}& K}$
+\end{document}

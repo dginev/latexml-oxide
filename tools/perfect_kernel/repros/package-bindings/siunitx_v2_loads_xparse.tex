@@ -1,0 +1,14 @@
+% witness: 2109.02367 (`\NewDocumentCommand{\Section}{mg}{…}` after `\usepackage{siunitx}[=v2]`; it ended in a Fatal)
+% oracle:  pdflatex 0 errors: "A one. A one(two)."
+% engines: rust MAIN1493 an Error at the definition (`Invalid argument type 'g'`), then `\Fig` undefined
+% expect:  0 errors; the optional braced argument read
+% status:  GREEN (RED on MAIN1493)
+% requires: siunitx-v2.sty xparse.sty
+% row:     errors 0
+% row:     has `<p>A one. A one(two).</p>`
+\documentclass{article}
+\usepackage{siunitx}[=v2]
+\NewDocumentCommand{\Fig}{mg}{A #1\IfValueT{#2}{(#2)}}
+\begin{document}
+\Fig{one}. \Fig{one}{two}.
+\end{document}

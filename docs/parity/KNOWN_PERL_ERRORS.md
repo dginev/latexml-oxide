@@ -15449,6 +15449,10 @@ nameref.sty.ltxml reimplements `\nameref` as one constructor and defines none of
 `\nameref{x}` — pdflatex the title, Perl undefined `\T@nameref` (`\strip@period` 17 papers: 1310.1737, 1805.08920,
 1910.09092; `\T@nameref` 2404.09236, 2503.18999, 2511.11546; `\label@hook` 2511.17271). Fixed in Rust (nameref_sty.rs).
 Repro package-bindings/nameref_internals; guard `perfect_kernel_batch68j::nameref_internals_defined`.
+Nor does it define `\T@ref`, `\T@pageref`, `\T@Ref` (nameref.sty:316-346) and the starred `\@refstar`, `\@pagerefstar`,
+`\@Refstar`, which a document's own `\ref` calls (2205.15141 1612.02057 2209.15133); defined in Rust on the kernel's reference
+constructor, so a `\ref` redefined through them does not call itself. Repros `cross-references/nameref_all_reference_internals`,
+`nameref_internals_in_a_document_ref`, `nameref_internals_under_a_redefined_ref`.
 
 ## 822. sidecap.sty's binding lacks `\sidecaptionsep` and does not load ragged2e
 

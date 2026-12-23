@@ -1,0 +1,14 @@
+% witness: control of XYPICSTATE (xy alone)
+% oracle:  pdflatex 0 errors, J and K joined by two curved arrows
+% engines: rust MAIN1453 0 E, right
+% expect:  0 errors; the drawing's size and first curve
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<picture class="ltx_markedasmath" height="50.52" width="71.56"`
+% row:     has `<svg:path d="M 8.653319028793932 6.678586384229711 C 19.`
+\documentclass{article}
+\usepackage[all,2cell]{xy}
+\UseAllTwocells
+\begin{document}
+$\xymatrix{J \rtwocell^u_v {\alpha}& K}$
+\end{document}

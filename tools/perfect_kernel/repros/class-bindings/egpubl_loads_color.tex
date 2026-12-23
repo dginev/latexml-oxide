@@ -1,0 +1,19 @@
+% witness: 2009.02494 (Inkscape's `.pdf_tex` files test for `\color`; it ends in a Fatal)
+% oracle:  pdflatex with egpubl.cls (not in TeX Live; the paper's copy) 0 errors, a red "word" and a blue "text": the preamble's
+%          `\PrintedOrElectronic` loads hyperref with `colorlinks` (egpubl.cls:2047-2055), which loads color. Without that command
+%          pdflatex has no `\color` either
+% engines: rust MAIN1453 2 E (`Error:undefined:\textcolor`, `Error:errmessage:\errmessage Color is not loaded`); perl 5 E without the class file
+% expect:  0 errors; the two coloured words
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     has `<text color="#FF0000">word</text>`
+% row:     has `<text color="#0000FF">text</text>`
+\documentclass{egpubl}
+\WsPaper
+\BibtexOrBiblatex
+\electronicVersion
+\PrintedOrElectronic
+\begin{document}
+\providecommand\color[2][]{\errmessage{Color is not loaded}}
+\textcolor{red}{word} {\color[rgb]{0,0,1}text}
+\end{document}

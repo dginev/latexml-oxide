@@ -1,0 +1,19 @@
+% witness: 1305.0576 (`\catcode`\@=12 \input xy`); every `\usepackage{xy}` is read while `@` is a letter
+% shape of: 1305.0576 0806.3484 1208.5625 1612.05297 1803.00800
+% oracle:  pdflatex 0 errors, the square A B C D with an arrow A to B labelled q, twice the same
+% engines: rust MAIN1473 0 E, right
+% expect:  `\addAT@` is built with `@` as "other" for a package load, never with the letter in force there
+% status:  CONTROL
+% row:     errors 0
+% row:     count 2 `<picture `
+% row:     count 2 `text="A"`
+% row:     lacks `@R`
+\documentclass{article}
+\usepackage{xypic}
+\makeatletter
+\usepackage[all]{xy}
+\makeatother
+\begin{document}
+\[\xymatrix@R=4mm{ A \ar[r]^q & B\\ C & D}\]
+\[\xymatrix@C=8mm@R=4mm{ A \ar[r]^q & B\\ C & D}\]
+\end{document}

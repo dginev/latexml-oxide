@@ -436,8 +436,7 @@ LoadDefinitions!({
   //   `\hyperpage{95}`, `\hyperpage{3--5}`, `\hyperpage{3, 5}`, `\hyperindexformat{\textbf}{42}`
   //   (0712.1142, 0804.2154, 0907.3749, 1011.1558, 1310.3213, 1707.07140). The page number stays text:
   //   `\HyInd@pagelink` links it to the PDF page anchor `page.<n>` (:8062), which an XML document has none of.
-  // - :8126-8134 the starred references (2204.02601 `\let\ref\@refstar`), the kernel's unlinked `\ref*` forms
-  //   as they stand when hyperref loads, so a document that lets `\ref` to one of them does not call itself.
+  // (:8126-8134, the starred references `\@refstar` …, are nameref_sty.rs's.)
   with_hyperref_catcodes(|| {
     RawTeX!(
       r"\def\Hy@Error{\PackageError{hyperref}}\def\Hy@Warning{\PackageWarning{hyperref}}
@@ -474,8 +473,7 @@ LoadDefinitions!({
 \def\HyInd@removespaces#1 #2\@nil{\toks@=\expandafter{\the\toks@#1}%
   \ifx\\#2\\\edef\x{\the\toks@}\ifx\x\@empty\else\the\toks@\fi
   \else\Hy@ReturnAfterFi{\HyInd@removespaces#2\@nil}\fi}
-\let\lx@HyRef@ref\ref\let\lx@HyRef@nameref\nameref
-\def\@refstar#1{\lx@HyRef@ref*{#1}}\def\@pagerefstar#1{\lx@HyRef@ref*{#1}}\def\@namerefstar#1{\lx@HyRef@nameref*{#1}}"
+"
     );
     Ok(())
   })?;

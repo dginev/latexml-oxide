@@ -1,0 +1,14 @@
+% witness: control of the `\bf` in algorithm2e's caption (article)
+% oracle:  pdflatex 0 errors, "Algorithm 1: Rule" with a bold "Algorithm 1"
+% engines: rust MAIN1453 0 E, right
+% expect:  0 errors; the bold label
+% status:  CONTROL
+% row:     errors 0
+% row:     has `<caption><tag close=": "><text font="bold">Algorithm 1</text></tag>Rule</caption>`
+\documentclass{article}
+\usepackage{algorithm2e}
+\begin{document}
+\begin{algorithm}\caption{Rule}
+do it
+\end{algorithm}
+\end{document}

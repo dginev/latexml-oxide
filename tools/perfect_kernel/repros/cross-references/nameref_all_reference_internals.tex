@@ -1,0 +1,17 @@
+% witness: synthetic (a neighbour of 2205.15141: every internal of nameref.sty:316-361, not the paper's two only)
+% oracle:  pdflatex 0 errors, "A 1 B 1 C One D 1 E 1 F One G 1." twice: each internal prints what its command prints
+% engines: rust MAIN1453 5 E (`Error:undefined:` `\T@ref`, `\T@pageref`, `\@refstar`, `\@pagerefstar`, `\T@Ref`); perl 7 E
+% expect:  0 errors; the two paragraphs hold the same references
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 2 `A <ref labelref="LABEL:a"/> B <ref labelref="LABEL:a"/> C <ref class="ltx_refmacro_nameref" labelref="LABEL:a" show="title"/> D <ref class="ltx_nolink" labelref="LABEL:a"/> E <ref class="ltx_nolink" labelref="LABEL:a"/> F <ref class="ltx_refmacro_nameref ltx_nolink" labelref="LABEL:a" show="title"/> G <ref labelref="LABEL:a"/>.`
+\documentclass{article}
+\usepackage{nameref}
+\begin{document}
+\makeatletter
+\section{One}\label{a}
+A \T@ref{a} B \T@pageref{a} C \T@nameref{a} D \@refstar{a} E \@pagerefstar{a} F \@namerefstar{a} G \T@Ref{a}.
+\makeatother
+
+A \ref{a} B \pageref{a} C \nameref{a} D \ref*{a} E \pageref*{a} F \nameref*{a} G \Ref{a}.
+\end{document}

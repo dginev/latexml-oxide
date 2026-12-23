@@ -1,0 +1,19 @@
+% witness: 1811.08870 2509.16807 (makeidx, hyperref and showidx, plain `\index`)
+% shape of: 1811.08870 2509.16807
+% oracle:  pdflatex 0 errors: "A B C" in the text, the index words in the margin only
+% engines: rust MAIN1473 0 E, silent: the words are in the running text (a small box after "A" and after "B"), no index mark
+% expect:  0 errors; two index marks, no index word in the text (we keep marks only when an index is printed)
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 2 `<indexmark`
+% row:     has `<indexphrase key="prevention">prevention</indexphrase>`
+% row:     lacks `ltx_align_left`
+\documentclass{article}
+\usepackage{makeidx}
+\usepackage{hyperref}
+\usepackage{showidx}
+\makeindex
+\begin{document}
+A\index{prevention} B\index{det!x|textbf} C
+\printindex
+\end{document}

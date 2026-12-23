@@ -139,6 +139,12 @@ LoadDefinitions!({
     out.push(T_END!());
     Ok(Tokens::new(out))
   });
+  define_named_index_print()?;
+});
+
+/// `\lx@imakeidx@print{<name>}`: the index of the entries `\lx@index@inlist{<name>}` filed, under `\indexname`
+/// (splitidx_sty.rs prints its own with it).
+pub(crate) fn define_named_index_print() -> Result<()> {
   // The list name is read Semiverbatim, so it is its characters under any encoding (an LGR document's `subject` would
   // read back as Greek and miss the marks' `inlist`, which `\@index` takes from the source tokens).
   DefConstructor!("\\lx@imakeidx@print Semiverbatim",
@@ -163,4 +169,5 @@ LoadDefinitions!({
   before_construct => sub[doc, whatsit] {
     adjust_backmatter_element(doc, whatsit)?;
   });
-});
+  Ok(())
+}

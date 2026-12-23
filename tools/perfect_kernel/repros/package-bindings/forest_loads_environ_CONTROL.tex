@@ -1,0 +1,13 @@
+% mechanism: control of forest_loads_environ: the paper loads environ itself
+% oracle:  pdflatex 0 `!`: "word word"
+% status:  CONTROL
+% requires: forest.sty environ.sty elocalloc.sty inlinedef.sty
+% row:     errors 0
+% row:     has `<p>word word</p>`
+\documentclass{article}
+\usepackage[edges]{forest}
+\usepackage{environ}
+\NewEnviron{twice}{\BODY{} \BODY}
+\begin{document}
+\begin{twice}word\end{twice}
+\end{document}

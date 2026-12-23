@@ -1,0 +1,20 @@
+% witness: 2212.01716 (`\def\Section {\S}`), 1202.1391 (cernall.sty: `\providecommand\Subsection{Subsection}`)
+% shape of: 2212.01716 0812.1578 astro-ph0608157 2506.13150 1202.1391 1212.2548 1605.04692 1608.02433
+% oracle:  pdflatex (article in place of interact) 0 errors: "See §2 and Subsection 3."
+% engines: rust MAIN1473 0 E, silent: an empty numbered section and subsection in place of the two words
+% expect:  0 errors; a package's definition wins too, not only a document's `\newcommand`
+% status:  GREEN (RED on MAIN1493)
+% row:     errors 0
+% row:     count 1 `<section `
+% row:     lacks `<subsection `
+% row:     has `Subsection 3.`
+\begin{filecontents}{attackcern.sty}
+\ProvidesPackage{attackcern}
+\providecommand\Subsection{Subsection}
+\end{filecontents}
+\documentclass{interact}
+\usepackage{attackcern}
+\def\Section {\S}
+\begin{document}
+\section{One} See \Section2 and \Subsection~3.
+\end{document}
