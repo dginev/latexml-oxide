@@ -9993,12 +9993,12 @@ tree's packages it is the wrong one — `expl3.sty` refuses it ("Mismatched LaTe
 the 2609 release ended 12,144 papers as Error that way (a `/usr/local/texlive/2025` dump, `/usr/share/texlive`
 packages; SYNC 62u).
 
-**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx` +
-`expl3-code.tex`, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
+**Rust** (batch 62u): `--init` records the format files a dump was built from (`# source` header lines: `latex.ltx`,
+`expl3-code.tex`, `language.dat`, babel's `hyphen.cfg` and the first-aid file, or `plain.tex`, by size and CRC-32), looked up by tree subpath (`base/latex.ltx`) so a document's
 own copy in `.` never stands for the tree's. Every loader passes over a dump this process's tree does not have the same
 files for (`dump_paths::dump_matches_tree`); when none matches, `latexml::format_dumps` builds the format once, in
 process and from a directory with no TeX files as fmtutil does, into a per-user cache (`$LATEXML_FORMAT_CACHE`, else
-`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, under a file lock, owner-checked), keeps it only if
+`~/.cache/latexml-oxide/formats/<version>-<executable digest>-<tree>/`, on Windows under `%LOCALAPPDATA%`; under a file lock, owner-checked), keeps it only if
 the build logged no error (as `tools/make_formats.sh` requires) and `latex.ltx` reached its `\dump` (initex writes no
 format without it, tex.web §1335; Perl's `DumpFile` writes one), and loads it; a dump on disk the configuration names
 is used before the cache's. If the build fails, the binary's embedded dump, or where it embeds none the base branch,
@@ -10009,7 +10009,7 @@ status from 0 to 1, so a degraded host is visible in every status, the canvas ru
 given for either format's failure, whichever the document loads). A release binary's embedded dumps serve only a
 machine whose TeX tree cannot supply the format (DG 2026-11-27): no tree, one without the format's source, or one it
 does not build from; every other tree builds plain and latex on the first conversion (~11 s release), a matching stamp
-notwithstanding, as the stamps cover 2 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
+notwithstanding, as the stamps cover 5 of the ~240 files a latex build reads. Witnesses 2607.28725, 2609.40175.
 
 **The cache's key and pruning** (issue 1023). `<executable>` is the first 16 hex digits of the executable's SHA-256 (on
 Linux read through `/proc/self/exe`, so a binary replaced under its running process still names itself). The key was
@@ -10020,10 +10020,10 @@ the cache, by the file's identity (Unix: device, inode, size, mtime, ctime; else
 time), so each file is read once (~40 ms for the 75 MB release binary) and then costs a stat and a 64-byte read. An
 executable this user cannot read (installed 0711) is keyed by `m<size>.<mtime>` in hex, the old key under a name no
 digest prefix takes; it brings back issue 1023's collision for such installs, two equal-size builds under an
-mtime-normalising packager sharing a key (row FMTCACHEKEY-RESIDUAL). No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
+mtime-normalising packager sharing a key. No build-id fast path: Windows MSVC release builds carry none (`debug = false`, `strip`), and one
 mechanism serves every OS. Off Unix the memo's identity is path, size, mtime and creation time: NTFS file-system
 tunnelling (a file replaced under the same name within 15 s keeps its creation time) together with an mtime-normalising
-packager could hand a new build an old build's digest (also row FMTCACHEKEY-RESIDUAL). Each use stamps the directory's
+packager could hand a new build an old build's digest. Each use stamps the directory's
 `.last_used` (at most once a day, under a shared lock on its `.lock`; a `--server` at every conversion), and a process
 holds a shared lock on its `.inuse` for its whole life (it reads its dumps again for each conversion), taken before
 it finds its dumps and checked to be still the directory's file (a pruner may rename the directory between the open
