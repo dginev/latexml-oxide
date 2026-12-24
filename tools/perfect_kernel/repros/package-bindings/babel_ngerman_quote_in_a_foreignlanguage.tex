@@ -1,0 +1,15 @@
+% mechanism: with babel's [ngerman,english] and no `\useshorthands`, German's `"` holds inside `\foreignlanguage{ngerman}` only; ours
+%   gives it one language late.
+% witness: synthetic (neighbour of 2308.08572)
+% oracle:  pdflatex 0 `!`: a-umlaut in the German text, `"a` with a plain quote after it
+% engines: rust MAIN1455 0 errors, the plain quote in the German text and a-umlaut after it; perl not run
+% expect:  0 errors; as TeX
+% status:  GREEN (FATENG2)
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     has `<text xml:lang="de">ä</text> ”a.</p>`
+\documentclass{article}
+\usepackage[ngerman,english]{babel}
+\begin{document}
+A \foreignlanguage{ngerman}{"a} "a.
+\end{document}

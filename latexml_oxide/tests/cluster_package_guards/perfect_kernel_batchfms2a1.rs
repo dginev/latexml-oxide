@@ -516,7 +516,7 @@ fn the_rehearsal_leaves_nothing_behind() {
       "1 section 1 1 §1 1 Introduction Body text.",
       (0, 0),
     ),
-    // (the `\aftergroup` once leaked "LEAKED" into the body; the one Warning counts the LEAKED box the creators lack,
+    // (the `\aftergroup` once leaked "LEAKED" into the body; the one Warning counts the LEAKED the creators lack,
     // where pdflatex prints LEAKED on the title page)
     (
       include_str!(

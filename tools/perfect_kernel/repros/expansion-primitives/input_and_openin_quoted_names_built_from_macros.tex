@@ -1,0 +1,21 @@
+% mechanism: a quoted file name whose quotes hold a macro or only a part of the name, for `\openin` and `\input` (one reader, TeXFileName;
+%   tex.ch more_name); beside them names that are read today: a macro that ends in a blank, a name that begins with `=`.
+% shape of: 2611.36126, 2201.10426 (`data/rate region/S14/...`), 1907.05255 (`\input{\foldtex ackn.tex}`), 2404.01875 (a quoted name)
+% oracle:  pdflatex 0 `!`: "AY BY C[ab] D EY FY G[c] H."
+% engines: rust 1 E (Can't find TeX file quoted_names/a), the rest of each name typeset
+% expect:  the rows
+% status:  GREEN (FATENG2)
+% folder:  quoted_names
+% row:     errors 0
+% row:     has `<p>AY BY C[ab] D EY FY G[c] H.</p>`
+\documentclass{article}
+\newread\r \def\T{\ifeof\r N\else Y\fi\closein\r}
+\def\dir{quoted_names/}\def\ext{.dat }
+\begin{document}
+A\openin\r="\dir a b.dat"\relax\T{}
+B\openin\r=\dir"a b".dat \T{}
+C\input "\dir a b.tex" D
+E\openin\r \dir a\ext\T{}
+F\openin\r=\dir =x.dat \T{}
+G\input\dir c H.
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: the silent half of array_package_cell_is_a_group: a cell's `\aftergroup` token comes at the cell's end; ours prints it
+%   before the table (without the array package too: aftergroup_material_ends_its_cell_red, row AMSTHMEMBEDAFTERCELL).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Z", then the rows "a bx | c" and "d | e fy" (the x stands before the 2 cm gap)
+% engines: rust MAIN1455 0 errors, "Z xy" before the table; perl puts each in the next cell
+% expect:  0 errors; both letters in their cells
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `>a bx</td>`
+% row:     has `<td align="center">e fy</td>`
+% row:     lacks `Z x`
+\documentclass{article}\usepackage{array}
+\begin{document}
+Z \begin{tabular}{l@{\hskip2cm}c}
+a\aftergroup x b & c \\
+d & e\aftergroup y f \\
+\end{tabular}
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: the source of a `\noalign` in a math alignment is `\noalign{…}` with its material, that of a `\noalign` macro (`\hline`,
+%   booktabs' `\midrule`, which reverts as `\hline`) the macro, that of an empty one nothing; none adds a
+%   `\cr`, which would set an empty row (tex_tables.rs `revert_noalign`).
+% witness: 2109.00445 (`\noalign{\kern-0.7pt}`)
+% oracle:  pdflatex 0 `!`; with a `\cr` after the `\hline` it sets one more, empty, row
+% engines: rust FATENG2 r1's first version `\noalign{\hline}` for the `\midrule` once `\hline` is redefined;
+%   rust MAIN1528 `\matrix{a\cr\vskip 2.0pt\cr b\cr\cr c\cr}` and `\hline\cr a\\ \hline\cr b`; perl not run (its rule: TeX_Tables.pool.ltxml:393)
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `tex="\matrix{a\cr\noalign{\vskip 2.0pt}b\cr c\cr}"`
+% row:     has `tex="\begin{array}[]{c}\hline a\\&#10;\hline b\\&#10;\cline{1-1}\end{array}"`
+% row:     has `tex="\begin{array}[]{c}a\\&#10;\hline b\end{array}"`
+\documentclass{article}\usepackage{booktabs}
+\begin{document}
+$\matrix{a\cr\noalign{\vskip2pt}b\cr\noalign{}c\cr}$ and
+$\begin{array}{c}\hline a\\\hline b\\\cline{1-1}\end{array}$ and
+\let\hline\midrule$\begin{array}{c}a\\\midrule b\end{array}$
+\end{document}

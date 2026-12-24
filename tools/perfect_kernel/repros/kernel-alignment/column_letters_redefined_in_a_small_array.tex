@@ -1,0 +1,15 @@
+% witness: 2401.06008 (mymath.sty:85-95 and its use at fringe_presentations.tex:1249)
+% oracle:  pdflatex 0 `!`, 1 page; the redefinition is local to the box: the later array is in text style
+% engines: rust MAIN1502 never ends (Fatal:timeout:wallclock); perl the same
+% expect:  0 errors; two arrays, the second with ordinary columns
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     count 2 `<XMArray`
+\documentclass{article}
+\usepackage{array}
+\newenvironment{smallarray}[1]{\vcenter\bgroup
+ \newcolumntype{r}{>{\scriptstyle}{r}}\hbox\bgroup$\array{@{}#1@{}}}{\endarray$\egroup\egroup}
+\begin{document}
+$\left(\begin{smallarray}{rr|r}1&0&2\\0&1&3\end{smallarray}\right)
+ \begin{array}{rr}4&5\end{array}$
+\end{document}

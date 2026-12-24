@@ -1,0 +1,18 @@
+% mechanism: a package adds to colortbl's `\CT@everycr` (colortbl.sty:117-118), which TikZ's node text runs at each `\\`.
+% witness: 2610.12728 (fibres.sty:88, sections/06-merge.tex:143)
+% oracle:  pdflatex 0 `!`, 1 page: a node of two lines, One over Two
+% engines: rust MAIN1502 never ends (Fatal:timeout); perl not run
+% expect:  0 errors; both lines
+% status:  GREEN (FATENG2)
+% requires: tikz.sty
+% row:     errors 0
+% row:     has `transform="matrix(1 0 0 -1 0 9.46)" width="24.6">One</svg:foreignObject> </svg:g> </svg:g> <svg:g class="ltx_tikzmatrix_row" transform="matrix(1 0 0 1 0 26.06)">`
+% row:     has `width="26.91">Two</svg:foreignObject> </svg:g> </svg:g> </svg:g>`
+\documentclass{article}
+\usepackage{colortbl,tikz}
+\makeatletter
+\CT@everycr{\noalign{\global\let\CT@row@color\relax}\the\everycr}
+\makeatother
+\begin{document}
+\begin{tikzpicture}\node[align=left] {One\\ Two};\end{tikzpicture}
+\end{document}

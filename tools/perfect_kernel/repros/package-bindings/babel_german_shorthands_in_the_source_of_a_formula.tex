@@ -1,0 +1,16 @@
+% mechanism: the German `"` in a formula's text reverts as what it prints: the `.ldf`'s hyphenation aids (`\bbl@allowhyphens`,
+%   `\-`, `\hskip\z@skip`, `\discretionary`; ngermanb.ldf:216-248) are not in `tex=` (german_shorthands.rs).
+% witness: 1608.00933
+% oracle:  pdflatex 0 `!`: "x für größer a-b cd ef gh i-j k/l"
+% engines: rust MAIN1535 as here but for `"/`; FATENG2 r1 `\mbox{fü\hskip 0.0ptr}`
+% status:  GREEN (FATENG2)
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     has ` tex="x\ \mbox{für}" `
+% row:     has ` tex="x\ \mbox{größ er}" `
+% row:     has ` tex="x\ \mbox{a-b cd ef gh i-j k/l}" `
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\begin{document}
+$x\ \mbox{f"ur}$ $x\ \mbox{gr"o"s er}$ $x\ \mbox{a"=b c"-d e""f g"|h i"~j k"/l}$
+\end{document}

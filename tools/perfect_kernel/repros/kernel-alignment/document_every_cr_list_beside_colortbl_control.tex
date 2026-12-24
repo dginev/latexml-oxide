@@ -1,0 +1,15 @@
+% witness: twin of colortbl_every_cr_list_names_the_document_list: `\everycr` itself, with colortbl loaded
+% oracle:  pdflatex 0 `!`, 1 page: "Counted 3."
+% engines: rust MAIN1502 0 errors, "Counted 3."
+% expect:  0 errors; still 3 once `\everycr` is a register of its own
+% status:  GREEN (MAIN1502)
+% row:     errors 0
+% row:     has `Counted 3.`
+\documentclass{article}
+\usepackage{colortbl}
+\newcount\rows
+\everycr{\noalign{\global\advance\rows1 }}
+\begin{document}
+\vbox{\halign{#&\quad#\cr a&b\cr c&d\cr}}
+Counted \the\rows.
+\end{document}

@@ -1,0 +1,14 @@
+% mechanism: `\vert` is a macro in LaTeX (fontmath.ltx:469), so `\ifx|\vert` is false; ours is `\let`-like to
+%   the character. The other delimiter and symbol names are right today.
+% witness: 2410.08677
+% oracle:  pdflatex 0 `!`: "A N, N N N N N, Y."
+% engines: rust MAIN1455 0 errors, "A Y, N N N N N, Y."; perl the same for `\vert`
+% expect:  0 errors; the sentence
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<p>A N, N N N N N, Y.</p>`
+\documentclass{article}
+\newcommand{\T}[2]{\ifx#1#2Y\else N\fi}
+\begin{document}
+A \T|\vert, \T|\mid{} \T/\slash{} \T[\lbrack{} \T*\ast{} \T<\langle, \T\vert\vert.
+\end{document}

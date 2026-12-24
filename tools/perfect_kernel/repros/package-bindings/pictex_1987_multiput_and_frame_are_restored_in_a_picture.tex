@@ -1,0 +1,24 @@
+% mechanism: as pictex_1987_put_is_restored_in_a_picture, for `\multiput` and `\frame` (prepicte.tex saves both).
+% witness: 1805.09284, 1310.8338
+% oracle:  pdflatex 0 `!`: three a, a framed b, then "(c at 3)[d]."
+% engines: rust MAIN1455 1 E (Missing argument Match:!), the rest of the file in the picture; perl not run
+% expect:  0 errors; the picture of a document without the redefinitions
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     count 3 `<text>a</text>`
+% row:     has `transform="translate(27.67,0)"> <text>a</text>`
+% row:     has `<rect fill="none" height="6.9pt"`
+% row:     has `<p>(c at 3)[d].</p>`
+\documentclass{article}
+\makeatletter
+\let\latexmultiput\multiput \let\latexframe\frame \let\latex@picture\@picture
+\def\@picture(#1,#2)(#3,#4){\latex@picture(#1,#2)(#3,#4)\let\multiput\latexmultiput\let\frame\latexframe\ignorespaces}
+\makeatother
+\def\multiput#1 at #2 {(#1 at #2)}\def\frame !#1!{[#1]}
+\begin{document}
+\begin{picture}(30,10)
+\multiput(0,0)(10,0){3}{a}
+\put(0,2){\frame{b}}
+\end{picture}
+\multiput {c} at 3 \frame !d!.
+\end{document}

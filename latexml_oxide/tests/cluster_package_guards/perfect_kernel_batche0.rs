@@ -3421,6 +3421,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (TABLEFTAT, 15 -> 14: `template_has_fill`; normalize.rs, 1 -> 0: `cell_has_intercol`)
   ("latexml_core/src/alignment.rs", 14),
   ("latexml_core/src/alignment/cell.rs", 1),
+  // (FATENG2, 0 -> 1: `group_cell` reads by its catcode the `}` that closes the paragraph box a column left open)
+  ("latexml_core/src/alignment/template.rs", 1),
   // (int/regfix6, 45 -> 46: `defined_names` skips an expansion primitive after a `\def` in a file's source text — a regex
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
@@ -3573,7 +3575,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (TLMANREG, 66 -> 65: a braced coordinate is read as one balanced group, no closing-brace test by catcode)
   // (LOOPBIND, 65 -> 64: `HyperVerbatim`'s address reading moved to hyper_url.rs, the one reader; its two tables of escapes are
   // definitions, what it compares is the `%`, the line end and the leftover control sequences hyperref.sty compares)
-  ("latexml_engine/src/base_parameter_types.rs", 64),
+  // (FATENG2, 64 -> 66: a file name is characters: tex.web §526 skips blanks by catcode, tex.ch `more_name` tests `"`)
+  ("latexml_engine/src/base_parameter_types.rs", 66),
   ("latexml_engine/src/base_xmath.rs", 13),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
   // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
@@ -3636,6 +3639,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD, 227 -> 228: the glue test of a box opens a whatsit whose definition is `\hbox`, a meaning)
   // (FRACFOLD r2, 228 -> 229: `sets_text` asks whether a digested box's text is empty, no token)
   ("latexml_engine/src/latex_constructs/mod.rs", 229),
+  ("latexml_engine/src/latex_constructs/picture_lets.rs", 1),
   // (ENDXREDEF, 8 -> 9: `FLOAT_CLOSERS`, the closers a raw `\endX` names, by name as the let reroutes the name)
   ("latexml_engine/src/latex_constructs/sect01.rs", 9),
   // (REGCDE -2: the walk's `\@preamblecmds` `\let` moved to core `preamble_commands`)
@@ -3689,7 +3693,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (FRACFOLD, 4 -> 5: a length register's definition names the register that was set, a meaning)
   ("latexml_engine/src/latex_constructs/sect12.rs", 5),
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)
-  ("latexml_engine/src/latex_constructs/sect13.rs", 29),
+  // (FATENG2, 29 -> 26: PiCTeX's saved names went; picture_lets.rs reads `\@picture`'s own meaning)
+  ("latexml_engine/src/latex_constructs/sect13.rs", 26),
   // (QAB4c +1: `title_mark` builds the reading's `\@title` mark, `\def\@title{\lx@title@page@title…}`, as `author_marks`
   // builds `\@author`'s; a construction, no decision on a spelling)
   (
@@ -3742,7 +3747,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (GA4, 38 -> 34: the longtable keys and the `\noalign\\` spelling left the kernel alignment)
   // (W4F2, 34 -> 35: colortbl's `|` tokens, `\lx@CT@`, in `template_after_fill_defeated`)
   // (FATCOL, 33 -> 39: `template_pieces` cuts a column template at its braces and brackets, which TeX reads by catcode)
-  ("latexml_engine/src/tex_tables.rs", 39),
+  // (FATENG2, 39 -> 40: `give_the_box_a_row_ends_brace` passes spaces by catcode and `\relax` by meaning, tex.web §403)
+  ("latexml_engine/src/tex_tables.rs", 40),
 ];
 
 #[test]

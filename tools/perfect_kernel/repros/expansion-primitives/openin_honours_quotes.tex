@@ -1,0 +1,15 @@
+% mechanism: a quoted file name holds spaces (TeX Live's `more_name`); ours ends the name at the space.
+% witness: 2611.36126
+% oracle:  pdflatex 0 `!`: "AY BY."
+% engines: rust MAIN1455 1 E (Script _ can only appear in math mode), `Adata_2.csv" N`; perl 1 E, alike
+% expect:  0 errors; both files found
+% status:  GREEN (FATENG2)
+% folder:  quoted_names
+% row:     errors 0
+% row:     has `<p>AY BY.</p>`
+\documentclass{article}
+\newread\r \def\T{\ifeof\r N\else Y\fi\closein\r}
+\begin{document}
+A\openin\r="quoted_names/openin data_2.csv" \T{}
+B\openin\r="quoted_names/openin_data_1.csv" \T.
+\end{document}

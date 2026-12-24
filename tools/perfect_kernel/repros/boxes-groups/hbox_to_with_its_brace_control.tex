@@ -1,0 +1,18 @@
+% mechanism: control of hbox_to_before_a_tabular_row_end: the same boxes with their braces.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: rows "a b", "c d", "e f"
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     count 3 `<tr>`
+% row:     has `<td align="center">b<text width="28.5pt"/></td>`
+% row:     has `<td align="center">d</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{cc}
+a & b\hbox to 1cm{} \\
+c & d\vbox to 1cm{} \\
+e & f
+\end{tabular}
+\end{document}

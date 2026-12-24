@@ -413,6 +413,7 @@ pub(crate) fn load() -> Result<()> {
           .add_line("t", cols_vec);
       }
     },
+    properties => { Ok(stored_map!(crate::tex_tables::NOALIGN_MACRO => true)) },
     sizer      => 0, alias => "\\cline",
     // properties => { "isHorizontalRule" => true }
   );

@@ -1,0 +1,18 @@
+% mechanism: LaTeX's {picture} gives nothing back: a document's own `\put` and `\frame` stay in force in it. Only the PiCTeX of 1987 restores
+%   them, in its own `\@picture`; a {picture} that always does so breaks this file.
+% shape of: 2306.07276 (`\def\frame{f}`), math0102053 and math0603468 (own `\put`, `\multiput`, `\framebox`)
+% oracle:  pdflatex 0 `!`: a bold "[a]"
+% engines: rust 0 errors, as TeX
+% expect:  the rows
+% status:  GREEN (MAIN1502), a control
+% row:     errors 0
+% row:     has `<text font="bold">[a]</text>`
+\documentclass{article}
+\let\kernelput\put
+\begin{document}
+\renewcommand\frame[1]{[#1]}
+\def\put(#1,#2)#3{\kernelput(#1,#2){\textbf{#3}}}
+\begin{picture}(20,20)
+\put(5,0){\frame{a}}
+\end{picture}
+\end{document}

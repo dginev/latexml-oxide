@@ -1,0 +1,16 @@
+% mechanism: `\usepackage{german}` after babel's english: german.sty makes `"` active with its shorthands; ours leaves it `\relax`
+%   at `\begin{document}` (german_sty.rs).
+% witness: 1110.0423
+% oracle:  pdflatex 0 `!`: a-umlaut, sharp s, x in German quotes, u-umlaut
+% engines: rust MAIN1455 0 errors, "A a s 'x' u." (the letters unaccented); perl 0 errors, the quotes printed as they are
+% expect:  0 errors; the text of german.sty alone
+% status:  GREEN (FATENG2)
+% requires: german.sty
+% row:     errors 0
+% row:     has `<p>A ä ß „x“ ü.</p>`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{german}
+\begin{document}
+A "a "s "`x"' "u.
+\end{document}

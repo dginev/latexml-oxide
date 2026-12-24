@@ -1,0 +1,17 @@
+% mechanism: ngerman.sty's own `"` table has the consonants of the old orthography, with the new spelling (`"l` is `ll`, `"c` a `c`, in
+%   math the letter; ngerman.sty:459-474); babel's ngermanb.ldf has none. Its `"` is active in every language.
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: "Müller Zucker Schifffahrt Rollladen „q“ l", twice
+% engines: rust MAIN1528 "Zucker Schiffahrt" and after english "Muller"; FATENG2 r0 a quote before each consonant
+% status:  GREEN (FATENG2)
+% requires: ngerman.sty
+% row:     errors 0
+% row:     count 2 `Müller Zucker Schifffahrt Rollladen „q“ <Math mode="inline" tex="l"`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{ngerman}
+\begin{document}
+M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+
+\selectlanguage{english}M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+\end{document}

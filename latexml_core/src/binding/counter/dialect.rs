@@ -556,7 +556,7 @@ pub fn ref_step_counter(ctype: &str, noreset: bool) -> Result<HashMap<Stored>> {
   let ctype = strip_counter_type_sentinel(ctype);
   let ctr = counter_for_type(ctype);
   step_counter(&ctr, noreset)?;
-  label_stepped_counter(ctype, &ctr)
+  label_stepped_counter(ctype, &ctr, false)
 }
 
 thread_local! {
@@ -943,7 +943,7 @@ pub fn ref_step_counter_planned(
   digested?;
   match REFSTEP_PROPS.with(|slot| slot.borrow_mut().remove(&ctr)) {
     Some(props) => Ok(props),
-    None => label_stepped_counter(ctype, &ctr),
+    None => label_stepped_counter(ctype, &ctr, false),
   }
 }
 
@@ -1078,10 +1078,44 @@ pub fn keep_latest_refstep_in_scope() {
   }
 }
 
+/// Runs `digest_label` with `\the<ctr>` (`the_ctr`) as `\ensuremath{\the<ctr>}`.
+fn with_math_label<R>(
+  ctr: &str,
+  the_ctr: Token,
+  digest_label: impl Fn() -> Result<R>,
+) -> Result<R> {
+  push_frame();
+  let saved = T_CS!(s!("\\lx@the@in@math@{ctr}"));
+  let math_label = Tokens::new(vec![T_CS!("\\ensuremath"), T_BEGIN!(), saved, T_END!()]);
+  // (a label whose digest left a group open — a `\p@equation` taking nine arguments ate the closing braces,
+  // 1902.09345 — keeps the frame this pushed, and with it the math label: saved again, the label would call
+  // itself, `\@ensuremath` for ever)
+  let label = if matches!(lookup_meaning(&the_ctr), Some(Stored::Expandable(ref d))
+    if matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if *body == math_label))
+  {
+    digest_label()
+  } else {
+    let_i(&saved, &the_ctr, Some(Scope::Local));
+    def_macro(
+      the_ctr,
+      None,
+      math_label,
+      Some(ExpandableOptions {
+        scope: Some(Scope::Local),
+        ..ExpandableOptions::default()
+      }),
+    )
+    .and_then(|()| digest_label())
+  };
+  pop_frame()?;
+  label
+}
+
 /// The labelling half of `\refstepcounter` (latex.ltx:14956-14967, after its `\stepcounter`):
 /// `\@currentlabel`, `\@currentID`, the tags and the counter's scope, for the counter `ctr` just
-/// stepped for `ctype`. Returns the `tags` and `id` properties.
-pub fn label_stepped_counter(ctype: &str, ctr: &str) -> Result<HashMap<Stored>> {
+/// stepped for `ctype`. Returns the `tags` and `id` properties. `raw`: a `\refstepcounter` no constructor takes, whose
+/// label only a `\ref` prints.
+pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMap<Stored>> {
   let ctr = ctr.to_string();
   // A step is the current label's now (`note_raw_refstep` records it again for a raw one); global, as this port's
   // `\@currentlabel` is.
@@ -1145,51 +1179,27 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str) -> Result<HashMap<Stored>> 
     };
     Ok((refnum, stomach::digest(invocation)?))
   };
-  // TeX keeps the label unexpanded (`\@currentlabel`, latex.ltx:14963-14967) and typesets it only where `\ref`
-  // prints it; Perl digests it as text here (Package.pm:770 `DigestText`). A step made in math whose label text
-  // cannot set (`\renewcommand{\theconsta}{{\kappa_{\arabic{consta}}}}`, `$\refstepcounter{consta}…$`: three "Script _
-  // can only appear in math mode" per step, 1609.03070, 1904.00290) is the author's math: its digest is discarded and
-  // the label set as `\ensuremath{\the<ctr>}`, local to the label (OXIDIZED_DESIGN #748; guard
-  // `perfect_kernel_batch73b::refstepcounter_in_math_sets_a_math_label`). A label text sets keeps Perl's digest.
-  let (refnum, tags) = if lookup_bool("IN_MATH") {
+  // A label text cannot set (`c_{\arabic{c}}`; 1609.03070, 1904.00290) is set in math for a step made in math, and for
+  // a raw one in text if math sets it cleanly (1004.0035); an `\item`, a heading, a caption or a theorem prints its
+  // label in text, where TeX errs too. OXIDIZED_DESIGN #748; `perfect_kernel_batch73b::refstepcounter_in_math_sets_a_math_label`.
+  let in_math = lookup_bool("IN_MATH");
+  let (refnum, tags) = if raw || in_math {
     let hold = crate::util::logger::DiagnosticsHold::begin();
-    match digest_label() {
-      Ok(label) if hold.errors_raised() == 0 => {
+    let label = digest_label();
+    if hold.errors_raised() == 0 || label.is_err() {
+      hold.commit();
+      label?
+    } else {
+      hold.discard();
+      let hold = crate::util::logger::DiagnosticsHold::begin();
+      let label = with_math_label(&ctr, the_ctr_cs, digest_label);
+      if hold.errors_raised() == 0 || label.is_err() || in_math {
         hold.commit();
-        label
-      },
-      Err(err) => {
-        hold.commit();
-        return Err(err);
-      },
-      Ok(_) => {
-        hold.discard();
-        push_frame();
-        let saved = T_CS!(s!("\\lx@the@in@math@{ctr}"));
-        let math_label = Tokens::new(vec![T_CS!("\\ensuremath"), T_BEGIN!(), saved, T_END!()]);
-        // (a label whose digest left a group open — a `\p@equation` taking nine arguments ate the closing braces,
-        // 1902.09345 — keeps the frame this pushed, and with it the math label: saved again, the label would call
-        // itself, `\@ensuremath` for ever)
-        let label = if matches!(lookup_meaning(&the_ctr_cs), Some(Stored::Expandable(ref d))
-          if matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body)) if *body == math_label))
-        {
-          digest_label()
-        } else {
-          let_i(&saved, &the_ctr_cs, Some(Scope::Local));
-          def_macro(
-            the_ctr_cs,
-            None,
-            math_label,
-            Some(ExpandableOptions {
-              scope: Some(Scope::Local),
-              ..ExpandableOptions::default()
-            }),
-          )
-          .and_then(|()| digest_label())
-        };
-        pop_frame()?;
         label?
-      },
+      } else {
+        hold.discard();
+        digest_label()?
+      }
     }
   } else {
     digest_label()?

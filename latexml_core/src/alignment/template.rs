@@ -7,7 +7,14 @@ use std::{
 use rustc_hash::FxHashMap as HashMap;
 
 use super::cell::Cell;
-use crate::{Digested, common::dimension::Dimension, state::Stored, token::Token, tokens::Tokens};
+use crate::{
+  Digested,
+  binding::def::dialect::is_defined,
+  common::dimension::Dimension,
+  state::Stored,
+  token::{Catcode, Token},
+  tokens::Tokens,
+};
 
 // ??
 pub type Row = Template;
@@ -204,6 +211,33 @@ enum LastItem {
   At,
 }
 
+/// Puts array.sty's `\d@llarbegin…\d@llarend` group (array.sty:146-152, :189-191, :422, :464-474) around `>{…}`, cell and
+/// `<{…}`: within the column type's fills, or in the paragraph box it leaves open, whose paragraph ends first (`\@endpbox`'s
+/// `\color@endgroup`). A cell may end it by `\aftergroup\endgroup` (2412.05244), a `>{\lrbox0}l<{\endlrbox}` too (2106.01404).
+fn group_cell(col: &mut Cell) {
+  let mut before = col.before.take().unwrap_or_default().unlist();
+  let mut after = col.after.take().unwrap_or_default().unlist();
+  let boxed = after
+    .first()
+    .is_some_and(|t| t.get_catcode() == Catcode::END);
+  let (open, close) = if boxed {
+    (before.len(), 0)
+  } else {
+    let not_fill = |t: &Token| !super::is_fill(t);
+    (
+      before.iter().position(not_fill).unwrap_or(before.len()),
+      after.iter().rposition(not_fill).map_or(0, |last| last + 1),
+    )
+  };
+  before.insert(open, T_CS!("\\begingroup"));
+  after.insert(close, T_CS!("\\endgroup"));
+  if boxed {
+    after.insert(close, T_CS!("\\lx@alignment@cell@endgraf"));
+  }
+  col.before = Some(Tokens::new(before));
+  col.after = Some(Tokens::new(after));
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct TemplateConfig {
   pub repeating:     Option<bool>,
@@ -381,6 +415,10 @@ impl Template {
     }
     self.last_item = LastItem::Column;
 
+    // array.sty defines `\d@llarbegin` (:279); the kernel's template has a brace pair, the cell's own frame here
+    if is_defined("\\d@llarbegin") {
+      group_cell(&mut col);
+    }
     if let Some(prop_before) = col.before {
       before.extend(prop_before.unlist());
     }

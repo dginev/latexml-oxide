@@ -1503,6 +1503,10 @@ LoadDefinitions!({
     // `\pratendGeneratePrefixFile`); Perl's `readXToken(0)` leaves it
     // unexpanded. OXIDIZED_DESIGN_DIVERGENCES #197.
     let mut next = read_x_token(Some(false), false, Some(true))?;
+    // §526 skips the blanks that expansion brings too, `\openin\r=\CSV` with a `\CSV` that opens with one (2204.08929)
+    while next.is_some_and(|t| t.get_catcode() == SPACE) {
+      next = read_x_token(Some(false), false, Some(true))?;
+    }
     // TeX Live's braced file name (`\input{name}`, `\tex_input:D {name}`):
     // the group up to its matching `}` IS the name, spaces included, and the
     // scan stops there. It read on past the `}` until a space or control
@@ -1534,9 +1538,16 @@ LoadDefinitions!({
         tokens.push(token);
       }
     }
+    // TeX Live's quotes (tex.ch `more_name`) are no part of the name, a space between them is (2611.36126)
+    let mut quoted = false;
     while let Some(token) = next {
       let cc = token.get_catcode();
-      if matches!(cc, SPACE | EOL | COMMENT | CS) {
+      if token == T_OTHER!("\"") {
+        quoted = !quoted;
+        next = read_x_token(Some(false), false, Some(true))?;
+        continue;
+      }
+      if matches!(cc, EOL | COMMENT | CS) || (cc == SPACE && !quoted) {
         if matches!(cc, CS) {
           unread_one(token);
         }
@@ -1545,13 +1556,6 @@ LoadDefinitions!({
       tokens.push(token);
       check_token_list(tokens.len())?;
       next = read_x_token(Some(false), false, Some(true))?;
-    }
-    // Strip outer "" ???
-    let quote = T_OTHER!("\"");
-    if tokens.len() > 1 && tokens.first().unwrap() == &quote
-      && tokens.last().unwrap() == &quote {
-      tokens.remove(0);
-      tokens.pop();
     }
     tokens
   });

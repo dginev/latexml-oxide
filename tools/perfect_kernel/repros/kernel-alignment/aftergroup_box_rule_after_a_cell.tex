@@ -3,9 +3,8 @@
 % engines: rust MAINDEC09d and AMSTHMEMBED r1 = Fatal (panic "RefCell already mutably borrowed", tex_box.rs `\hrule`'s
 %   between-rows test while `end_column` digested the list under the alignment's borrow); perl not run
 % expect:  0 errors 0 warnings; the 2x2 tabular whole (a c / b d), each `\x` box kept once, its `\hrule` the box's
-%   material (no border). Placement is row AMSTHMEMBEDAFTERCELL: the boxes are set before the tabular, where TeX sets
-%   each at the end of its cell (`aftergroup_material_ends_its_cell_red.tex`)
-% status:  RED (r1) -> GREEN (AMSTHMEMBED r2)
+%   material (no border), at the end of its cell (`aftergroup_material_ends_its_cell.tex`)
+% status:  RED (r1) -> GREEN (AMSTHMEMBED r2; the place FATENG2)
 \documentclass{article}
 \begin{document}
 \def\x{\hbox{\vbox{\hrule width 1em}}}

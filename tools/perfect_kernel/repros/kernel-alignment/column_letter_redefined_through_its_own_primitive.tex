@@ -1,0 +1,14 @@
+% witness: 2401.06008 (mymath.sty:89-91, a `smallarray` whose l, c, r become `>{\scriptstyle}{l}`…; endless at 180 s, 12 s and 0 Errors without the three lines)
+% oracle:  pdflatex 0 `!`, 1 page: bold a and c in centred columns. array.sty:356-362 rewrites a column letter only outside braces (`\NC@find` is delimited by it), then `\@testpach` (:401) takes `{c}` as the primitive c
+% engines: rust MAIN1502 never ends (Fatal:timeout:wallclock, no XML): the template reader opens the braces and finds the new type again; perl the same (Alignment.pm:916, memory Fatal)
+% expect:  0 errors; the column is centred and its cells bold
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     count 2 `<td align="center"`
+% row:     has `<text font="bold">a</text>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{c}{>{\bfseries}{c}}
+\begin{document}
+\begin{tabular}{@{}cl}a&b\\c&d\end{tabular}
+\end{document}

@@ -1,0 +1,13 @@
+% mechanism: an `\item` prints its label in text, where `_` is an error in TeX; the math label of OXIDIZED_DESIGN #748 is for a raw
+%   `\refstepcounter`, whose label only a `\ref` prints (counter/dialect.rs `label_stepped_counter`).
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 4 `!` (Missing $ inserted; Extra }, or forgotten $), "Step" upright
+% engines: rust MAIN1528 4 E; FATENG2 r0 0 E, the label a formula S*t*e*p_1
+% status:  GREEN (FATENG2; pdflatex errs on purpose)
+% row:     errors 4
+% row:     lacks `text="S * t * e * p _ 1"`
+\documentclass{article}
+\renewcommand\theenumi{Step_\arabic{enumi}}
+\begin{document}
+\begin{enumerate}\item x\end{enumerate}
+\end{document}

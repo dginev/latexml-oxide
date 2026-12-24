@@ -1,0 +1,20 @@
+% mechanism: both `.ldf` files declare the gender marks `": "* "_ "x` (germanb.ldf:241-244, ngermanb.ldf:247-256), and only germanb.ldf the
+%   consonants (german_shorthands.rs).
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: `a:b a*b a_b a*b ckl` and `a:b a*b a_b a*b "ck"l`
+% engines: rust FATENG2 r0 the marks with a quote under german; MAIN1528 without the marks
+% expect:  the 1 warning is babel's about its `german`
+% status:  GREEN (FATENG2)
+% requires: german.ldf ngerman.ldf
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<p>a:b a*b a_b a*b ckl</p>`
+% row:     has `<p>a:b a*b a_b a*b "ck"l</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman,german]{babel}
+\begin{document}
+a":b a"*b a"_b a"xb "ck"l
+
+\selectlanguage{ngerman}a":b a"*b a"_b a"xb "ck"l
+\end{document}

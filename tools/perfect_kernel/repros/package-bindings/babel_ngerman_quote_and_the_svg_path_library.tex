@@ -1,0 +1,24 @@
+% mechanism: as babel_ngerman_loaded_has_initiated_its_quote: `"` is active in the preamble, where tikz's svg.path library builds its
+%   parser with `"` as the hexadecimal mark.
+% witness: 2308.08572
+% oracle:  pdflatex 0 `!`: "A", a filled triangle, "B"
+% engines: rust MAIN1455 1001 E (No rule for parser 'svgpath'...) and Fatal:TooManyErrors:MaxLimit(1000); perl 0 E
+% expect:  0 errors; the triangle, the text after it. The 1 warning (`\pgf@lib@svg@relative` misdefined) comes with the
+%          library in any document today: drop the row when it is gone
+% status:  GREEN (FATENG2)
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<svg:path d="M 0 0 L 13.84 0 L 13.84 13.84 Z"`
+% row:     has `</picture> B</p>`
+\documentclass{article}
+\usepackage[ngerman,english]{babel}
+\useshorthands*{"}
+\addto\extrasenglish{\languageshorthands{ngerman}}
+\usepackage{tikz}
+\usetikzlibrary{svg.path}
+\begin{document}
+A \begin{tikzpicture}
+\fill svg{M0,0 L10,0 L10,10 z};
+\end{tikzpicture} B
+\end{document}

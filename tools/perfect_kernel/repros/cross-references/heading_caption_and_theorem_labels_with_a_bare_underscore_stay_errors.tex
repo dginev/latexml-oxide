@@ -1,0 +1,15 @@
+% mechanism: as item_label_with_a_bare_underscore_stays_an_error, for a heading, a caption and a theorem.
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 12 `!` (Missing $ inserted; Extra }, or forgotten $)
+% engines: rust MAIN1528 17 E; FATENG2 r0 5 E, each label a formula
+% status:  GREEN (FATENG2; pdflatex errs on purpose)
+% row:     errors 17
+% row:     lacks `text="S * e * c _ 1"`
+\documentclass{article}
+\renewcommand\thesection{Sec_\arabic{section}}\renewcommand\thefigure{Fig_\arabic{figure}}
+\newtheorem{T}{Thm}\renewcommand\theT{Th_\arabic{T}}
+\begin{document}
+\section{One}
+\begin{T}x\end{T}
+\begin{figure}x\caption{c}\end{figure}
+\end{document}

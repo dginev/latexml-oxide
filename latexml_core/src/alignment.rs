@@ -52,7 +52,7 @@ use crate::{
   state::*,
   stomach::*,
   stored_dimension,
-  token::Catcode,
+  token::{Catcode, Token},
   tokens::Tokens,
 };
 
@@ -659,10 +659,16 @@ impl Alignment {
     {
       if !column.omitted {
         // Possible \lx@column@trimright ??? (if LaTeX style???)
-        Tokens!(
-          column.after.clone().unwrap_or_default().unlist(),
-          T_CS!("\\lx@alignment@column@after")
-        )
+        let mut after = column.after.clone().unwrap_or_default().unlist();
+        if !self.has_property(HALIGN_CELLS) && !cell_after_group().is_empty() {
+          let end = column.suffix_at.or_else(|| after.iter().position(is_fill));
+          after.insert(
+            end.unwrap_or(after.len()),
+            T_CS!("\\lx@alignment@cell@unsave"),
+          );
+        }
+        after.push(T_CS!("\\lx@alignment@column@after"));
+        Tokens::new(after)
       } else if column.omit_text_box {
         Tokens!(T_END!())
       } else {
@@ -706,6 +712,77 @@ pub trait AlignmentSteps {
   fn end_row(&self) -> Result<()>;
   fn start_column(&self, pseudorow: bool) -> Result<()>;
   fn end_column(&self) -> Result<()>;
+  /// The end of the group LaTeX's template puts around a cell (latex.ltx:16664-16676 `{…\@sharp…}`): what the cell
+  /// assigned ends, then its `\aftergroup` tokens are read, still in the cell (tex.web §282). Whether it held any:
+  /// without them the frame stays as it is.
+  fn unsave_cell(&self) -> Result<bool>;
+  /// The same where the column ends, for the tokens a group of the template's own left (`$…\qedhere$`, math0511271; babel's
+  /// `\selectlanguage` in a cell, babel.def:738-742, guard
+  /// `perfect_kernel_batch54::aftergroup_in_a_tabular_cell_fires_inside_the_cell`).
+  fn finish_cell_group(&self) -> Result<()>;
+}
+
+/// Property of an `\halign`'s own alignment: its cells have no group but the align group, whose `\aftergroup` tokens are
+/// read once the cell has ended and head the next one (tex.web §791). LaTeX's templates brace the cell.
+pub const HALIGN_CELLS: &str = "halign_cells";
+
+/// The `\aftergroup` tokens waiting for the end of the cell's own frame, where that is the group open.
+fn cell_after_group() -> Vec<Token> {
+  if !after_group_waits() || !is_value_bound("alignCellGroup", Some(0)) {
+    return Vec::new();
+  }
+  let Some(Stored::VecDequeStored(after)) = lookup_value("afterGroup") else {
+    return Vec::new();
+  };
+  after
+    .into_iter()
+    .flat_map(|entry| match entry {
+      Stored::Tokens(tokens) => tokens.unlist(),
+      Stored::Token(token) => vec![token],
+      _ => Vec::new(),
+    })
+    .collect()
+}
+
+/// Whether the group open here holds `\aftergroup` tokens.
+fn after_group_waits() -> bool {
+  with_value_sym(
+    crate::pin!("afterGroup"),
+    |after| matches!(after, Some(Stored::VecDequeStored(tokens)) if !tokens.is_empty()),
+  )
+}
+
+/// A template's `\hfil` or `\hfill` by meaning (a `\let\myhfil\hfil` copy too), as Perl's `defined_as(T_hfil)`
+/// (TeX_Tables.pool.ltxml:762).
+pub fn is_fill(t: &Token) -> bool {
+  t.defined_as(&T_CS!("\\hfil")) || t.defined_as(&T_CS!("\\hfill"))
+}
+
+/// Opens a cell's frame; `column` is where the cell starts.
+fn open_cell_frame(column: usize) {
+  bgroup();
+  // Note: a VERY round-about way of tracking the column spanning!
+  assign_value_sym(crate::pin!("alignmentStartColumn"), column, None);
+  assign_frame_value_sym(crate::pin!("alignCellGroup"), true);
+}
+
+/// Ends the cell's frame and opens it again, returning the `\aftergroup` tokens it held; without any, nothing.
+fn reopen_cell_frame() -> Result<Tokens> {
+  let after = cell_after_group();
+  if !after.is_empty() {
+    assign_value(
+      "afterGroup",
+      Stored::VecDequeStored(VecDeque::new()),
+      Some(Scope::Local),
+    );
+    let column = lookup_int("alignmentStartColumn") as usize;
+    let brace_open = lookup_bool(TEMPLATE_BRACE_OPEN);
+    assign_value(TEMPLATE_BRACE_OPEN, false, None);
+    egroup()?;
+    open_cell_frame(column);
+    assign_value(TEMPLATE_BRACE_OPEN, brace_open, None);
+  }
+  Ok(Tokens::new(after))
 }
 
 impl AlignmentSteps for RefCell<Alignment> {
@@ -752,23 +829,14 @@ impl AlignmentSteps for RefCell<Alignment> {
     } else if pseudorow {
       self.borrow_mut().current_row_mut().unwrap().set_pseudo();
     }
-    bgroup(); // Grouping around CELL!
     let mut alignment = self.borrow_mut();
-    // Note: a VERY round-about way of tracking the column spanning!
-    assign_value(
-      "alignmentStartColumn",
-      alignment.current_column_number(),
-      None,
-    );
+    open_cell_frame(alignment.current_column_number()); // Grouping around CELL!
     alignment.cell_start_column = alignment.current_column_number();
     alignment.cell_in_math = lookup_bool("IN_MATH");
     // Propagate `?` so a TooManyErrors Fatal (e.g. from a runaway
     // `&` storm in a malformed alignment, paper 1112.6246) actually
     // aborts rather than getting silently swallowed by `let _ =`.
     let _colspec = alignment.next_column()?;
-    // Mark the cell frame: its `\aftergroup` tokens are run at the cell's
-    // end (see `end_column`).
-    assign_frame_value_sym(crate::pin!("alignCellGroup"), true);
     // The cell frame is the template's brace pair (latex.ltx:16666 `\@tabclassz`'s `\@preamble{…\@sharp…}`, see
     // `end_column`), so it carries the template-brace mark: a cell's stray `}` closes that `{` and leaves the frame
     // (`stomach::close_template_brace`); the column end then meets the count −1 (tex.web §1127 `align_error`, "Missing {
@@ -776,7 +844,7 @@ impl AlignmentSteps for RefCell<Alignment> {
     // popped the cell frame and the column bookkeeping bound in it, and a `{a & b}` or `a & b}` row lost its first cell
     // to a spanning second one (`colspan="2"`). Guard
     // `perfect_kernel_batch70b::tabular_stray_close_brace_keeps_its_cells`.
-    assign_value(TEMPLATE_BRACE_OPEN, true, None);
+    assign_value_sym(crate::pin!("lx@template@brace@open"), true, None);
     set_align_group_count(1000000);
     alignment.in_column = true;
     Ok(())
@@ -789,53 +857,37 @@ impl AlignmentSteps for RefCell<Alignment> {
     // The template's `}` (see `start_column`): when the cell's own `}` closed the template's `{` and a `{` was
     // inserted after it (tex.web §1127 `align_error`), that `{` is the group open at the cell's end, and this `}`
     // closes it. Then the cell frame is popped as itself, never taken for a template brace again.
-    if !is_value_bound("alignCellGroup", Some(0))
+    let mut in_cell_frame = is_value_bound("alignCellGroup", Some(0));
+    if !in_cell_frame
       && !lookup_bool(TEMPLATE_BRACE_OPEN)
       && off_save_closer().is_some_and(|closer| closer == T_END!())
     {
       egroup()?;
+      in_cell_frame = is_value_bound("alignCellGroup", Some(0));
     }
-    if is_value_bound("alignCellGroup", Some(0)) {
-      assign_value(TEMPLATE_BRACE_OPEN, false, None);
-    }
-    // `\aftergroup` IN A CELL FIRES INSIDE THE CELL. LaTeX's tabular/array
-    // entry template wraps every entry in a brace group (latex.ltx
-    // `\@classz`: `{\hfil\hskip1sp\ignorespaces\@sharp\unskip\hfil}`), so an
-    // `\aftergroup` in the entry binds to THAT group and its tokens run at
-    // the entry's `}` — while the cell is still open, before `&`/`\cr` is
-    // acted on (tex.web §282 `unsave` back-inputs them; a bare `\halign`
-    // has no such group and the tokens would start the next cell/row).
-    // The cell frame here is that group, but `egroup` unread its tokens
-    // AFTER the column had ended, so they were read as the NEXT cell — and
-    // after the last cell they opened a spurious one: babel.def:738-742
-    // `\selectlanguage` = `\aftergroup\bbl@pop@language…` in a tabular
-    // cell (uantwerpenexam.cls:426 `\engdut`, uantwerpenexam-example2 41;
-    // derivative 101; Perl identical) ended with "`\@end@tabular` Attempt
-    // to close boxing group". So run the cell frame's `\aftergroup` list
-    // now, inside the cell. Guard:
-    // `perfect_kernel_batch54::aftergroup_in_a_tabular_cell_fires_inside_the_cell`.
-    if is_value_bound("alignCellGroup", Some(0))
-      && let Some(Stored::VecDequeStored(after)) = lookup_value("afterGroup")
-      && !after.is_empty()
-    {
-      assign_value(
-        "afterGroup",
-        Stored::VecDequeStored(VecDeque::new()),
-        Some(Scope::Local),
-      );
-      let mut toks: Vec<crate::token::Token> = Vec::new();
-      for entry in after {
-        match entry {
-          Stored::Tokens(t) => toks.extend(t.unlist()),
-          Stored::Token(t) => toks.push(t),
-          _ => {},
-        }
-      }
-      let digested = digest(Tokens::new(toks))?;
-      push_box_list(digested);
+    if in_cell_frame {
+      assign_value_sym(crate::pin!("lx@template@brace@open"), false, None);
     }
     egroup()?; // Grouping around CELL!
     self.borrow_mut().in_column = false;
+    Ok(())
+  }
+
+  fn unsave_cell(&self) -> Result<bool> {
+    let after = reopen_cell_frame()?;
+    let unsaved = !after.is_empty();
+    gullet::unread(after);
+    Ok(unsaved)
+  }
+
+  fn finish_cell_group(&self) -> Result<()> {
+    if after_group_waits() && !self.borrow().has_property(HALIGN_CELLS) {
+      let after = reopen_cell_frame()?;
+      if !after.is_empty() {
+        let digested = digest(after)?;
+        push_box_list(digested);
+      }
+    }
     Ok(())
   }
 }
@@ -1419,31 +1471,18 @@ fn parse_alignment_template_tokens() -> Result<()> {
     if cc == Catcode::SPACE || cc == Catcode::END {
     } else {
       match lookup_expandable(&T_CS!(s!("\\NC@rewrite@{op}")), None)? {
-        Some(defn) if takes_required_argument(defn.as_ref()) && template_is_exhausted()? => {
-          // The template ended where the column type wanted its argument:
-          // latex.ltx `\@mkpream` ends on class 2/3, "Missing @-exp/p-arg in
-          // array arg" (latex.ltx:16643-16644, `\@preamerr` 8997-9003); array
-          // "Missing arg: token ignored" (array.sty:331, 414). The column is
-          // dropped, as array drops it.
-          Error!(
-            "expected",
-            op,
-            s!(
-              "Missing argument of the column type '{op}' at the end of the tabular template; token ignored"
-            )
-          );
-        },
-        Some(defn) => {
-          let invoked =
-            crate::parameter::dropping_argument_tails(crate::parameter::IN_EVERY_CELL, || {
-              defn.invoke(true)
-            })?;
-          gullet::unread(invoked);
-        },
+        Some(defn) => run_column_type(&op, defn.as_ref())?,
         _ => {
           if cc == Catcode::BEGIN {
             let balanced_arg = gullet::read_balanced(ExpansionLevel::Off, false, false)?;
-            if !balanced_arg.is_empty() {
+            // array.sty:356-362 rewrites a letter outside braces only, `\@testpach` (:56-81) then takes `{c}` as the
+            // primitive column: `\newcolumntype{c}{>{\bfseries}{c}}` does not name itself (2401.06008).
+            if let [letter] = balanced_arg.unlist_ref().as_slice()
+              && let Some(defn) =
+                lookup_expandable(&primitive_column_name(&letter.to_string()), None)?
+            {
+              run_column_type(letter, defn.as_ref())?;
+            } else if !balanced_arg.is_empty() {
               gullet::unread(balanced_arg);
             }
           } else if cc.is_active_or_cs()
@@ -1483,6 +1522,33 @@ fn parse_alignment_template_tokens() -> Result<()> {
   }
   Ok(())
 }
+
+/// Runs the column type `defn` the template names by `op`.
+fn run_column_type(op: &Token, defn: &dyn crate::definition::Definition) -> Result<()> {
+  if takes_required_argument(defn) && template_is_exhausted()? {
+    // The template ended where the column type wanted its argument:
+    // latex.ltx `\@mkpream` ends on class 2/3, "Missing @-exp/p-arg in
+    // array arg" (latex.ltx:16643-16644, `\@preamerr` 8997-9003); array
+    // "Missing arg: token ignored" (array.sty:331, 414). The column is
+    // dropped, as array drops it.
+    Error!(
+      "expected",
+      op,
+      s!(
+        "Missing argument of the column type '{op}' at the end of the tabular template; token ignored"
+      )
+    );
+    return Ok(());
+  }
+  let invoked = crate::parameter::dropping_argument_tails(crate::parameter::IN_EVERY_CELL, || {
+    defn.invoke(true)
+  })?;
+  gullet::unread(invoked);
+  Ok(())
+}
+
+/// Where `\newcolumntype` keeps the primitive column `letter` a document redefines (`parse_alignment_template_tokens`).
+pub fn primitive_column_name(letter: &str) -> Token { T_CS!(s!("\\lx@NC@primitive@{letter}")) }
 
 /// Whether `defn` reads an argument it cannot do without (any parameter that
 /// is neither optional nor valueless).

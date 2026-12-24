@@ -17012,7 +17012,7 @@ sub/superscript argument"). Guard `perfect_kernel_batch73b::declared_math_alphab
 
 Package.pm:770 `my $refnum = DigestText(T_CS("\\the$ctr"))` (and `\lx@make@tags`) sets the label in text mode wherever
 the step is; TeX keeps `\@currentlabel` unexpanded and typesets it only where `\ref` prints it. A label written for
-math errs at every step made in a formula.
+math errs at every step made in a formula, and at one made in text (`A\refstepcounter{c}`, 1004.0035: pdflatex 0, Perl 4).
 
 Trigger: `\documentclass{article}\newcounter{c}\renewcommand{\thec}{{\kappa_{\arabic{c}}}}\begin{document}
 $\refstepcounter{c}x$\end{document}` — pdflatex 0 errors; Perl 3 errors ("Script _ can only appear in math mode").

@@ -1,0 +1,15 @@
+% mechanism: as refstepcounter_in_text_of_a_counter_printed_in_math, with `\mathcal`, a superscript and the section's number; the
+%   counter is stepped twice.
+% witness: synthetic (neighbour of 1004.0035)
+% oracle:  pdflatex 0 `!`: "1 One", "Text with K^1_1 and K^1_2." (K caligraphic)
+% engines: rust MAIN1455 12 E (Script ^ can only appear in math mode) and 6 Warnings (\mathcal should only appear in math mode); perl not run
+% expect:  0 errors, 0 warnings; two references
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `labelref="LABEL:a"/> and <ref class="ltx_markedasmath" font="italic" labelref="LABEL:b"/>.</p>`
+\documentclass{article}
+\newcounter{C}[section]\renewcommand{\theC}{\mathcal{K}^{\arabic{section}}_{\arabic{C}}}
+\begin{document}
+\section{One}
+\refstepcounter{C}\label{a}\refstepcounter{C}\label{b}Text with $\ref{a}$ and $\ref{b}$.
+\end{document}

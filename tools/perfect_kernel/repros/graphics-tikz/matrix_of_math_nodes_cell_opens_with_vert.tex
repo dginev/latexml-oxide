@@ -1,0 +1,15 @@
+% mechanism: tikz's matrix library tests a cell's first token by `\ifx|`; our `\vert` is `\ifx`-equal to a `|` character
+%   (math_common.rs), so the cell is read as `|options|`.
+% witness: 2410.08677
+% oracle:  pdflatex 0 `!`: the cells "|0|" and "b"
+% engines: rust MAIN1455 2 E (Missing argument Match:|), the first cell lost; perl 2 E
+% expect:  0 errors; both cells
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `text="absolute-value@(0)"`
+% row:     has `tex="{b}" text="b"`
+\documentclass{article}
+\usepackage{tikz}\usetikzlibrary{matrix}
+\begin{document}
+\begin{tikzpicture}\matrix[matrix of math nodes]{ \vert 0 \vert & b \\ }; \end{tikzpicture}
+\end{document}

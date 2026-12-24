@@ -44,26 +44,10 @@ LoadDefinitions!({
   RawTeX!(r"\providecommand\dategerman{\def\today{\number\day.~\month@german\space\number\year}}");
   RawTeX!(r"\providecommand\captionsngerman{\captionsgerman}");
   RawTeX!(r"\providecommand\datengerman{\dategerman}");
-  // germanb.ldf language hooks — see the matching note in ngerman_sty.rs.
-  RawTeX!(r#"\providecommand\extrasgerman{\@ifundefined{languageshorthands}{}{\languageshorthands{german}\bbl@activate{"}}}"#);
-  RawTeX!(r#"\providecommand\noextrasgerman{\@ifundefined{bbl@deactivate}{}{\bbl@deactivate{"}}}"#);
+  german_shorthands::define_quote_shorthands("german")?;
   RawTeX!(r"\providecommand\extrasngerman{\extrasgerman}");
   RawTeX!(r"\providecommand\noextrasngerman{\noextrasgerman}");
 
-  // The `"` shorthand dispatch (`\lx@german@dq@dispatch`), `\mdqon` and
-  // `\mdqoff` live in babel_support_sty.rs: they belong to babel's German
-  // (every `\usepackage[ngerman]{babel}` document, not only german.sty).
-  // germanb.ldf L173: `\def\dq{"}` — `\dq` yields a literal double-quote (the
-  // saved catcode-12 `"`, since `"` itself becomes the active shorthand). Map to
-  // `\textquotedbl`, LaTeXML's literal double-quote. (An earlier note recorded
-  // `\dq` as "actively undefined after this binding runs" — that was while the
-  // binding truncated past L57, before `\bbl@allowhyphens` below was added; the
-  // truncation is resolved, so this now sticks.)
-  RawTeX!(r"\providecommand\dq{\textquotedbl}");
-  // germanb.ldf helper stubs — no-op in Rust (no hyphenation / ligature phase).
-  RawTeX!(r"\providecommand\bbl@allowhyphens{}");
-  RawTeX!(r"\providecommand\bbl@ss{\ss}\providecommand\bbl@SS{SS}");
-  RawTeX!(r"\providecommand\bbl@sz{\ss}\providecommand\bbl@SZ{SZ}");
   // german.sty:314-319, 662-671: the user-level switches. `\germanTeX` is
   // what the kernel's first aid (latex2e-first-aid-for-external-files.ltx:160-166,
   // `file/german.sty/after`) runs once our binding reports the file's version

@@ -1,0 +1,16 @@
+% mechanism: the ß of `"s` is a letter, not the document's character 223, which applemac's table makes the ligature fl
+%   (german_shorthands.rs `\lx@german@ss`).
+% oracle:  pdflatex 0 `!`: "Straße größer STRASSE", and "groß" in the formula's box
+% engines: rust MAIN1535 as here; FATENG2 r2 "Strafle"
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Straße größer`
+% row:     lacks `Strafl`
+% row:     has ` tex="x_{\mbox{groß}}" `
+\documentclass{article}
+\usepackage[applemac]{inputenc}
+\usepackage[ngerman]{babel}
+\begin{document}
+Stra"se gr"o"ser $x_{\mbox{gro"s}}$
+\end{document}

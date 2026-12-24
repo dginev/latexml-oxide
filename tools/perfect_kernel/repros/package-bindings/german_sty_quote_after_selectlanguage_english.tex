@@ -1,0 +1,18 @@
+% mechanism: german.sty's `"` is active in every language (german.sty:562-570: no `\noextras` turns it off), with its own table.
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: "Müller Zucker Schiffahrt Rolladen „q“ l", twice
+% engines: rust MAIN1528 "Muller" after english; FATENG2 r0 `M"uller`
+% expect:  the 1 warning is babel's about its own `german`, which this binding loads (german_alone_gives_its_quote_back)
+% status:  GREEN (FATENG2)
+% requires: german.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `Müller Zucker Schiffahrt Rolladen „q“ <Math mode="inline" tex="l"`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{german}
+\begin{document}
+M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+
+\selectlanguage{english}M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+\end{document}

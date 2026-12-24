@@ -14891,20 +14891,23 @@ as before (sect13.rs `math_alphabet_font`); in text the alphabet warns "should o
 ones. KNOWN_PERL_ERRORS #972. Guard `perfect_kernel_batch73b::declared_math_alphabet_takes_one_argument`; repro
 `fonts-nfss/declared_math_alphabet_takes_one_argument`.
 
-### 748. A counter stepped in math whose label text cannot set is labelled as math
+### 748. A stepped counter whose label text cannot set is labelled as math
 
 **Decision** (73b; rc_struct6 row 5): `label_stepped_counter` (counter/dialect.rs) digests the step's refnum and tags
 (Package.pm:770 `DigestText(T_CS("\\the$ctr"))`, then `\lx@make@tags`) as text. TeX keeps `\@currentlabel`
-unexpanded (latex.ltx:14963-14967) and typesets it only where `\ref` prints it. For a step made in math, the text digest
+unexpanded (latex.ltx:14963-14967) and typesets it only where `\ref` prints it. The text digest
 is held (`DiagnosticsHold`); if it raised an Error, it is discarded and the label digested again with `\the<ctr>` as
 `\ensuremath{\the<ctr>}`, local to the label. `\renewcommand{\theconsta}{{\kappa_{\arabic{consta}}}}` with
 `\refstepcounter{consta}` in a formula raised three "Script _ can only appear in math mode" per step (1609.03070: 93,
-1904.00290: 57). A label text sets keeps Perl's digest, byte-identical (an equation stepped in math keeps its text tags).
+1904.00290: 57). A raw `\refstepcounter` in text (FATENG2; 1004.0035: 101), whose label only a `\ref` prints, takes the math
+label only where it sets without an Error. Any other step in text (an `\item`, a heading, a caption, a theorem) prints its label
+in text and keeps the text digest and its Errors, as TeX errs there. A label text sets keeps Perl's digest, byte-identical (an equation stepped in math keeps its text tags).
 Not the 70c timing redesign (labels digested only where printed): a mechanism-local fallback. Part of the surpass: a
 `\ref` to such a label in text now prints the math label, where TeX typesets `\@currentlabel` (`{\kappa_{1}}`) in text
 and errs ("Missing $ inserted"). KNOWN_PERL_ERRORS #973.
-Guard `perfect_kernel_batch73b::refstepcounter_in_math_sets_a_math_label`; repro
-`macro-state/refstepcounter_in_math_sets_a_math_label`.
+Guard `perfect_kernel_batch73b::refstepcounter_in_math_sets_a_math_label`; repros
+`macro-state/refstepcounter_in_math_sets_a_math_label`, `cross-references/refstepcounter_in_text_of_a_counter_printed_in_math`,
+`…/item_label_with_a_bare_underscore_stays_an_error`.
 
 ### 750. → #738 (A `\bibitem` label's reference forms are typeset only where a `\cite` prints them)
 

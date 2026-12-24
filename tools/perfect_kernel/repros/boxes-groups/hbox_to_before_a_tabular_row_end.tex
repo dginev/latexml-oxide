@@ -1,0 +1,23 @@
+% mechanism: `\hbox to 1cm` at a cell's end finds its `{` in `\\`, whose body opens `{\ifnum0=`}\fi` (latex.ltx `\@tabularcr`), so
+%   the box is empty and the row ends. Ours looks for the brace before it expands `\\`.
+% witness: 1712.06366
+% oracle:  pdflatex 0 `!`: rows "a b", "c d", "g h", "e f"
+% engines: rust MAIN1455 12 E (Missing { inserted), one cell left; perl 4 E
+% expect:  0 errors; four rows of two cells
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     count 4 `<tr>`
+% row:     has `<td align="center">b`
+% row:     has `<td align="center">d`
+% row:     has `<td align="center">h`
+% row:     has `<td align="center">e</td> <td align="center">f</td>`
+\documentclass{article}
+\begin{document}
+\begin{tabular}{cc}
+a & b\hbox to 1cm
+\\
+c & d\vbox to 1cm \\
+g & h\vtop\\
+e & f
+\end{tabular}
+\end{document}

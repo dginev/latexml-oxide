@@ -1,0 +1,18 @@
+% mechanism: ngermanb.ldf:122 runs `\initiate@active@char{"}`, so a later `\useshorthands*{"}` leaves the category alone until
+%   `\begin{document}` (babel.sty:1204-1208) and english takes German's shorthands; ours never marks it (`\active@char"`).
+% witness: 2308.08572
+% oracle:  pdflatex 0 `!`: "Cat 12.", then a-umlaut and x in German quotes
+% engines: rust MAIN1455 0 errors, "Cat 13." and the quotes printed as they are; perl 0 errors, as TeX
+% expect:  0 errors; category 12 in the preamble, the shorthands in the text
+% status:  GREEN (FATENG2)
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     has `<p>Cat 12. ä „x“.</p>`
+\documentclass{article}
+\usepackage[ngerman,english]{babel}
+\useshorthands*{"}
+\addto\extrasenglish{\languageshorthands{ngerman}}
+\edef\x{\the\catcode`\"}
+\begin{document}
+Cat \x. "a "`x"'.
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: control of the two files above: names that are read today: plain, braced with a space, through `\input` and
+%   `\IfFileExists`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "AY BY CY D x,y E."
+% engines: rust MAIN1455 0 errors, as TeX; perl 1 E (the braced name)
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% folder:  quoted_names
+% row:     errors 0
+% row:     has `<p>AY BY CY D x,y E.</p>`
+\documentclass{article}
+\newcommand{\CSV}{
+quoted_names/openin_data_1.csv
+}
+\newread\r \def\T{\ifeof\r N\else Y\fi\closein\r}
+\begin{document}
+A\openin\r=quoted_names/openin_data_1.csv \T{}
+B\openin\r={quoted_names/openin data_2.csv}\T{}
+C\IfFileExists{quoted_names/openin data_2.csv}{Y}{N}
+D \input{\CSV} E.
+\end{document}

@@ -1,0 +1,18 @@
+% mechanism: as german_after_babel_english_keeps_its_quote: xy's arrow feature reads `"` by its category, so the wrong `"` errs.
+% witness: 1110.0423
+% oracle:  pdflatex 0 `!`: x, an arrow with "a" above, y
+% engines: rust MAIN1455 3 E (Missing argument Match:"), the picture itself as without german.sty; perl 0 E
+% expect:  0 errors; the three labels
+% status:  GREEN (FATENG2)
+% requires: german.sty xy.sty
+% row:     errors 0
+% row:     has `tex="\textstyle{x}"`
+% row:     has `tex="\scriptstyle{a}"`
+% row:     has `tex="\textstyle{y}"`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{german}
+\usepackage[arrow,matrix]{xy}
+\begin{document}
+$\xymatrix{ x \ar[r]^a & y }$
+\end{document}

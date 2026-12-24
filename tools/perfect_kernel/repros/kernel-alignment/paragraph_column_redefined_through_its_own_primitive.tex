@@ -1,0 +1,13 @@
+% witness: synthetic (the shape with an argument)
+% oracle:  pdflatex 0 `!`, 1 page: a raggedright 2cm paragraph column
+% engines: rust MAIN1502 never ends (Fatal:timeout:wallclock)
+% expect:  0 errors; the cell's words
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `some words`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{p}[1]{>{\raggedright\arraybackslash}{p}{#1}}
+\begin{document}
+\begin{tabular}{p{2cm}l}some words&b\end{tabular}
+\end{document}

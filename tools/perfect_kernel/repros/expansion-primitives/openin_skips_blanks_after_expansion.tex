@@ -1,0 +1,20 @@
+% mechanism: `\openin` reads its file name as tex.web §526: blanks before it are skipped after expansion, and a macro may open with
+%   one. Ours takes the first blank as the end of an empty name and typesets the rest (tex_file_io.rs `\openin`).
+% witness: 2204.08929, 2611.36126
+% oracle:  pdflatex 0 `!`: "AY BY CN."
+% engines: rust MAIN1455 6 E (Script _ can only appear in math mode), "Aopenin_data_1.csv Y ..."; perl alike
+% expect:  0 errors; both names found, the missing one not
+% status:  GREEN (FATENG2)
+% folder:  quoted_names
+% row:     errors 0
+% row:     has `<p>AY BY CN.</p>`
+\documentclass{article}
+\newcommand{\CSV}{
+quoted_names/openin_data_1.csv
+}
+\newread\r \def\T{\ifeof\r N\else Y\fi\closein\r}
+\begin{document}
+A\openin\r=\CSV\relax\T{}
+B\openin\r= \space quoted_names/openin_data_1.csv \T{}
+C\openin\r= \space quoted_names/openin_data_9.csv \T.
+\end{document}
