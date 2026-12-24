@@ -338,7 +338,7 @@ fn a_label_makes_no_box() {
 
 /// A sub-float holding nothing but its number — `\subfloat{\label{…}}`, a label's anchor — is no panel: three such
 /// `\labelphantom`s before the one graphic that draws every panel are one line, the graphic (pdflatex). They keep
-/// their numbers and labels (`\ref{fig:setupc}` is 1c) and take no place in a row; the float has one panel, so no
+/// their numbers and labels (`\ref{fig:setupc}` is 1c) and take no place in a row and no margin (FLOATCAPS); the float has one panel, so no
 /// grid. Red (int71a: the 2nd and 3rd panels beside the graphic; Perl: each a row of its own). Witness 2208.08007
 /// Figs 1, 2, S2, S5. Repro captions-floats/a_label_only_sub_float_is_no_panel.
 #[test]
@@ -351,7 +351,7 @@ fn a_label_only_sub_float_is_no_panel() {
   ));
   let anchor = |n: u32, letter: char| {
     format!(
-      "<figure align=\"center\" labels=\"LABEL:fig:setup{letter}\" xml:id=\"S0.F1.sf{n}\"><tags><tag>({letter})</tag><tag \
+      "<figure align=\"center\" cssstyle=\"margin:0\" labels=\"LABEL:fig:setup{letter}\" xml:id=\"S0.F1.sf{n}\"><tags><tag>({letter})</tag><tag \
        role=\"autoref\">1{letter}<text xml:id=\"S0.F1.sf{n}.1\"/></tag><tag role=\"refnum\">1{letter}</tag></tags></figure>"
     )
   };

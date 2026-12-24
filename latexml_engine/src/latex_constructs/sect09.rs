@@ -58,7 +58,7 @@ pub(crate) fn load() -> Result<()> {
   // ("Missing argument Until:[", cond-mat0307356; Perl's `\@caption{\@captype}`, pool:3166, alike).
   DefMacro!(
     "\\caption",
-    r"\lx@donecaptiontrue\@ifundefined{@captype}{\@@generic@caption}{\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}"
+    r"\lx@donecaptiontrue\@ifundefined{@captype}{\@@generic@caption}{\lx@caption@step\expandafter\@dblarg\expandafter{\expandafter\@caption\expandafter{\@captype}}}"
   );
   // The kernel `\caption` under a name of its own, for a binding that interprets a class raw and puts it back
   // (pasj00_cls.rs: PASJ's own `\caption` bypasses `\@caption`, the one path that builds `<caption>`; 1310.7069).
@@ -191,60 +191,33 @@ pub(crate) fn load() -> Result<()> {
   // table sizes the table, not its caption (2503.21200, 2206.03178; Perl's caption takes it, KNOWN_PERL_ERRORS #1532).
   DefMacro!(
     "\\@caption@@@{}{}{}",
-    r"\@@add@caption@counters\lx@setfloatcapt{\begingroup\normalsize\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}\endgroup}"
+    r"\lx@caption@number\lx@setfloatcapt{\begingroup\normalsize\@@toccaption{\lx@format@toctitle@@{#1}{\lx@toc@copy@text{#2}{#3}}}\lx@@caption{\lx@format@caption@@{#1}{#3}}\endgroup}"
   );
 
-  // Note that the counters only get incremented by \caption, NOT by \table, \figure, etc.
-  // Perl: latex_constructs.pool.ltxml L3250-3258
-  // Checks PREINCREMENTED_ first (set by beforeFloat with preincrement option).
-  DefPrimitive!("\\@@add@caption@counters", {
-    // Perl: $type = ToString(Digest(T_CS('\@captype')))
-    // Rust port had used `stomach::digest`, but stomach::digest's
-    // `read_x_token` loop in vmode (figure-environment body is vmode)
-    // can leak a trailing `\par` token into the result when the captype
-    // expansion completes — the digester continues reading beyond the
-    // expansion and picks up an environment-emitted `\par`. Use
-    // `do_expand` instead: it expands the macro one level (`\@captype`
-    // → "figure" letter tokens) and stops, mirroring Perl's `ToString`
-    // of the captype's body without invoking stomach digestion.
-    // Witness: math0010095 BoxedEPS+figure+caption produced
-    // `\thefigure\par` undefined errors when captype was "figure\par".
+  // The counter steps in `\caption` (latex.ltx:17391-17393), never in `\@caption`, where Perl steps it
+  // (latex_constructs.pool.ltxml:3187): a `\caption` that steps itself counted twice (topcapt.sty; 2203.10653,
+  // astro-ph0003435, 2002.12146). `\lx@caption@step` leaves the step's tags for the `\@caption` after it.
+  DefPrimitive!("\\lx@caption@step", {
     let captype = do_expand(T_CS!("\\@captype"))?.to_string();
-    let prekey = s!("PREINCREMENTED_{captype}");
-    let props = match remove_value(&prekey) {
-      // (a sub-float stepped the counter in its own group, where its `\@currentcounter` ended: the caption is where
-      // latex.ltx:17391-17396 `\refstepcounter\@captype` sets it, :14961; 2604.12359's figure of subfigures)
-      Some(Stored::HashStored(pre)) => {
-        def_macro(
-          T_CS!("\\@currentcounter"),
-          None,
-          Tokens::new(ExplodeText!(&captype)),
-          None,
-        )?;
-        pre
-      },
-      _ => step_float_counter(&captype)?,
+    let props = step_float_counter(&captype)?;
+    assign_value(STEPPED_CAPTION, Stored::HashStored(props), Some(Scope::Local));
+  });
+  DefPrimitive!("\\lx@caption@number", {
+    // (expanded, not digested: in vertical mode the digester reads on past the type, to a `\par`; math0010095)
+    let captype = do_expand(T_CS!("\\@captype"))?.to_string();
+    // (a `\label` in the caption's text, read after the step, may name the number: LABEL_MAPPING_HOOK, Package.pm:790-812)
+    let props = match lookup_value(STEPPED_CAPTION) {
+      Some(Stored::HashStored(props)) if !has_value("PEEKED_LABEL") => props,
+      _ => label_stepped_counter(&captype, &counter_for_type(&captype), false)?,
     };
-    // The list's extension, read as `\@captype` is above: digested, its letters began a paragraph in the float's
-    // vertical list, whose horizontal mode outlived the counters, and the caption's box then ended that paragraph with
-    // a `\par` (an aas `\references` entry in a table, `perfect_kernel_batch64x::bibitem_after_a_float_reopens_the_list`).
-    let inlist = do_expand(T_CS!(s!("\\ext@{}", captype)))?.to_string();
-    assign_value(
-      &s!("{}_tags", captype),
-      props.get("tags"),
-      Some(Scope::Global),
-    );
-    // A sectioning unit in the float's body fixed the float's id first (`pin_float_id_before_its_sectioning`).
-    let pinned = remove_value(&s!("lx@float@pinned@id@{captype}"));
-    assign_value(
-      &s!("{}_id", captype),
-      pinned.as_ref().or(props.get("id")),
-      Some(Scope::Global),
-    );
-    assign_value(&s!("{}_inlist", captype), inlist, Some(Scope::Global));
-    // How many captions of the type were made, for a box that holds one (`end_caption_box`).
-    let count = s!("{CAPTION_COUNT_PREFIX}{captype}");
-    assign_value(&count, lookup_int(&count) + 1, Some(Scope::Global));
+    assign_value(STEPPED_CAPTION, Stored::None, Some(Scope::Local));
+    keep_number_of_caption(&captype, &props)?;
+  });
+  // Both, for the numbers the bindings give a float without a `\@caption`.
+  DefPrimitive!("\\@@add@caption@counters", {
+    let captype = do_expand(T_CS!("\\@captype"))?.to_string();
+    let props = step_float_counter(&captype)?;
+    keep_caption_number(&captype, &props)?;
   });
 
   DefConstructor!("\\@@generic@caption[]{}", "<ltx:text class='ltx_caption'>#2</ltx:text>",
@@ -276,24 +249,9 @@ pub(crate) fn load() -> Result<()> {
 
   // Note that even without \caption, we'd probably like to have xml:id.
   // Perl: BuildPanelsAndID + collapseFloat (afterClose hooks)
-  Tag!("ltx:figure", after_close => sub[document, node, whatsit] {
-    document.generate_id(node, "fig")?;
-    let layout = arrange_panels(document, node, whatsit)?;
-    collapse_float(document, node)?;
-    annotate_panel_grid(document, node, &layout)?;
-  });
-  Tag!("ltx:table",  after_close => sub[document, node, whatsit] {
-    document.generate_id(node, "tab")?;
-    let layout = arrange_panels(document, node, whatsit)?;
-    collapse_float(document, node)?;
-    annotate_panel_grid(document, node, &layout)?;
-  });
-  Tag!("ltx:float",  after_close => sub[document, node, whatsit] {
-    document.generate_id(node, "tab")?;
-    let layout = arrange_panels(document, node, whatsit)?;
-    collapse_float(document, node)?;
-    annotate_panel_grid(document, node, &layout)?;
-  });
+  Tag!("ltx:figure", after_close => sub[document, node, whatsit] { close_float(document, node, whatsit, "fig")?; });
+  Tag!("ltx:table",  after_close => sub[document, node, whatsit] { close_float(document, node, whatsit, "tab")?; });
+  Tag!("ltx:float",  after_close => sub[document, node, whatsit] { close_float(document, node, whatsit, "tab")?; });
   // The sized floats left on today's rules, once per document (FIGURE_MODEL.md §3.2).
   Tag!("ltx:document", after_close => sub[_document, _node] {
     report_inexact_panel_lines();
@@ -344,37 +302,21 @@ pub(crate) fn load() -> Result<()> {
     // A sub-float's caption (`\subcaption`'s `\@captype` is `sub<type>`, one prefix: Perl subcaption.sty.ltxml:50-53)
     // becomes the element of its parent type, as `{subfigure}` is an `ltx:figure` (subcaption.sty.ltxml:60-68;
     // 2609.33998's teaser).
-    let float_tag = props.get("captype").map(|t| {
-      let captype = t.to_string();
-      match captype.strip_prefix("sub").unwrap_or(&captype) {
-        "figure" => "ltx:figure",
-        "table" => "ltx:table",
-        _ => "ltx:float",
-      }
-    });
-    if !caption_can_float(document, "ltx:caption")
+    let float_tag = props.get("captype").map(|t| caption_float_element(&t.to_string()));
+    if (!caption_can_float(document, "ltx:caption") || makes_its_subfloat(props))
       && let Some(float_tag) = float_tag
-      && let Some(Stored::String(id)) = props.get("float_id")
+      && props.get("float_id").is_some()
       && caption_can_float(document, float_tag)
     {
       let save = document.float_to_element(float_tag, true)?;
-      let mut attrs = string_map!("xml:id" => with(*id, |s| s.to_string()));
-      if let Some(inlist) = props.get("float_inlist") {
-        let inlist = inlist.to_string();
-        if !inlist.trim().is_empty() {
-          attrs.insert("inlist".to_string(), inlist);
+      let mut float = open_caption_float(document, float_tag, props)?;
+      if makes_its_subfloat(props) {
+        for mark in [CAPTION_ONLY, OWN_PARAGRAPH] {
+          float.set_attribute(mark, "true")?;
         }
       }
-      // (a float a caption makes in a box is set where the box stands: `IN_PLACE_FLOAT`)
-      attrs.insert(IN_PLACE_FLOAT.to_string(), "true".to_string());
-      document.open_element(float_tag, Some(attrs), None)?;
-      if let Some(Stored::Digested(tags)) = props.get("float_tags") {
-        document.absorb(tags, None)?;
-      }
       if let Some(Stored::Digested(toccaption)) = unplaced_toccaption {
-        document.open_element("ltx:toccaption", None, None)?;
-        document.absorb(&toccaption, None)?;
-        document.close_element("ltx:toccaption")?;
+        absorb_list_entry(document, Some(&toccaption))?;
       }
       document.open_element("ltx:caption", None, None)?;
       if let Some(ref body) = body {
@@ -418,17 +360,38 @@ pub(crate) fn load() -> Result<()> {
       // Keyed exactly as `\@@add@caption@counters` stores them (untrimmed).
       let captype = do_expand(T_CS!("\\@captype"))?.to_string();
       if !captype.trim().is_empty() {
-        for (prop, suffix) in [("float_tags", "tags"), ("float_id", "id"), ("float_inlist", "inlist")] {
+        for (prop, suffix) in [("float_tags", "tags"), ("float_id", "id"), ("float_inlist", "inlist"), ("float_refstep", REFSTEP)] {
           if let Some(value) = remove_value(&s!("{captype}_{suffix}")) {
             map.insert(prop, value);
           }
         }
         map.insert("captype", Stored::String(pin(captype.trim())));
       }
+      return Ok(map);
     }
-    Ok(map)
+    // In a float, a sub-caption with no sub-float around it takes its own.
+    Ok(subcaption_float_props(true))
   });
   Let!("\\@@caption", "\\lx@@caption");
+  // A `\phantomsubcaption` with no sub-float around it: the number its labels name, on a sub-float that shows nothing
+  // (2008.12750), as `\subfloat{\label{…}}` makes.
+  DefConstructor!("\\lx@phantom@subcaption", sub[document, _args, props] {
+    if makes_its_subfloat(props)
+      && let Some(float_tag) = props.get("captype").map(|t| caption_float_element(&t.to_string()))
+      && caption_can_float(document, float_tag)
+    {
+      let save = document.float_to_element(float_tag, true)?;
+      open_caption_float(document, float_tag, props)?;
+      document.close_element(float_tag)?;
+      if let Some(save) = save {
+        document.set_node(&save);
+      }
+    }
+  },
+  properties => sub[_args] {
+    note_bare_subcaption(&do_expand(T_CS!("\\@captype"))?.to_string());
+    Ok(subcaption_float_props(true))
+  });
   // With no ancestor to hold it, the entry waits for the `\lx@@caption` that follows: a caption in a box that is not a
   // float becomes that float (above), whose list entry it is — LaTeX's `\caption` writes the `\addcontentsline` there
   // too (latex.ltx:17391-17399), and without it the list of figures showed the float's number alone
@@ -443,7 +406,7 @@ pub(crate) fn load() -> Result<()> {
       Some(Stored::Digested(caption)) => Some(caption.clone()),
       _ => None,
     };
-    if caption_can_float(document, "ltx:toccaption") {
+    if !makes_its_subfloat(props) && caption_can_float(document, "ltx:toccaption") {
       // (the HTML does not show the entry, LaTeXML-para-xhtml.xsl:221: its words, without its number, are counted)
       let words = body.as_ref().map(|body| ink_words(&caption_text_without_tag(body).0)).unwrap_or_default();
       if salvaged && caption.is_none() && !words.is_empty() {
@@ -455,11 +418,7 @@ pub(crate) fn load() -> Result<()> {
         ));
       }
       let save = document.float_to_element("ltx:toccaption", true)?;
-      document.open_element("ltx:toccaption", None, None)?;
-      if let Some(ref body) = body {
-        document.absorb(body, None)?;
-      }
-      document.close_element("ltx:toccaption")?;
+      absorb_list_entry(document, body.as_ref())?;
       if let Some(save) = save {
         document.set_node(&save);
       }
@@ -475,6 +434,7 @@ pub(crate) fn load() -> Result<()> {
       document.absorb(&caption, None)?;
     }
   },
+  properties => { subcaption_float_props(false) },
   // The salvage (OD #251, #1185) makes the caption `\@caption@@@` never reached, in its format, from the entry's text
   // without the entry's number (`\lx@format@toctitle@@`'s tag): the typeset caption's words are the ones the HTML shows.
   // Only from the kernel's copy of the caption's text, after its number: not a `[short]` (no `\lx@toc@copy@caption`
@@ -539,7 +499,7 @@ pub(crate) fn load() -> Result<()> {
   }, sizer => 0);
 
   // Perl: latex_constructs.pool.ltxml L3450-3458
-  // Uses beforeFloat('figure') / afterFloat — sets LAST_FLOATTYPE, rescues counters.
+  // Uses beforeFloat('figure') / afterFloat (the captions' numbers: float_captions.rs).
   // The floats carry the `^^` float-up marker (`float_to_element` with
   // close-if-possible, Perl `floatToElement($tag,1)`): auto-closable
   // ancestors (`ltx:p`, `ltx:para`) are CLOSED so reading order is kept
@@ -773,6 +733,8 @@ pub(crate) fn load() -> Result<()> {
   Ok(())
 }
 
+/// The step `\lx@caption@step` made, for the `\@caption` after it.
+const STEPPED_CAPTION: &str = "lx@caption@stepped";
 /// The caption a salvage made from a caption's list entry (`\@@toccaption`'s properties, OD #251).
 const SALVAGED_CAPTION: &str = "lx@salvaged@caption";
 /// The entry's text it is made from, which `\lx@caption@salvaged@text` gives.

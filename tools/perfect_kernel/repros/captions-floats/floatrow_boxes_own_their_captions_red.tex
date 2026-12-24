@@ -1,0 +1,15 @@
+% shape of: 1702.04225, 1705.06212, 2007.00280, 2209.10412, 2310.15055 (two `\ffigbox` in a floatrow)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Figure 1: L. Figure 2: R. Figure 3: Next."; "See 1, 2, 3."
+% engines: rust MAIN1541 = FLOATCAPS = 0 errors, "See 2, 2, 3": both labels on the outer figure
+% expect:  0 errors; each box is its caption's float: floatrow's `\vbox`es are no boxes `begin_caption_box` knows
+% status:  RED
+\documentclass{article}
+\usepackage{floatrow}
+\begin{document}
+\begin{figure}\begin{floatrow}
+\ffigbox{\caption{L.}\label{l}}{x}
+\ffigbox{\caption{R.}\label{r}}{y}
+\end{floatrow}\end{figure}
+\begin{figure}x\caption{Next.}\label{n}\end{figure}
+See \ref{l}, \ref{r}, \ref{n}.
+\end{document}

@@ -1,0 +1,21 @@
+% A `\caption` and a `\captionof{table}` in one minipage of a figure: the table's caption makes its own float, the figure's
+% names the box, and each label its own number (CREFTWOCAP).
+% oracle:  pdflatex (TL 2025) 0 `!`: "See 1, 1, 2; fig. 1, table 1."
+% engines: rust MAIN1541 = 0 errors, one panel with both `tags`; `\cref{fa}` "table 1"
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `LABEL:fa LABEL:ta`
+% row:     lacks `</tags> <tags>`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+\documentclass{article}
+\usepackage{caption}
+\usepackage{cleveref}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.6\textwidth}x\caption{F.}\label{fa}\begin{tabular}{l}y\end{tabular}\captionof{table}{T.}\label{ta}\end{minipage}
+\end{figure}
+\begin{figure}x\caption{N.}\label{n}\end{figure}
+See \ref{fa}, \ref{ta}, \ref{n}; \cref{fa}, \cref{ta}.
+\end{document}

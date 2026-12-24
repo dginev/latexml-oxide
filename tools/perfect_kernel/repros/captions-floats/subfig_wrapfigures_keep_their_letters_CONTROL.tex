@@ -1,0 +1,26 @@
+% shape of: 1503.00327 (`\subfloat`s in a wrapfigure; it has a caption, these have none)
+% oracle:  pdflatex (TL 2025) 0 `!`; `\endwrapfigure` calls no `\end@float`, so subfig.sty:601-612 resets nothing; "See 1a, 1b, 1c, 1d, 1."
+% engines: rust MAIN1468 = 0 errors, the same; with a reset at every float environment's end (simulated) "1a, 1b, 1a, 1b, 1"
+%          Perl 0.8.8 = 0 errors, right
+% expect:  0 errors; cause L resets at `\end@float` and `\end@dblfloat` only
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">1c</tag>`
+% row:     count 1 `<tag role="refnum">1d</tag>`
+\documentclass{article}
+\usepackage{subfig,wrapfig}
+\begin{document}
+\begin{wrapfigure}{r}{.4\textwidth}
+\subfloat[A]{x\label{a}}\subfloat[B]{y\label{b}}
+\end{wrapfigure}
+Text.
+
+\begin{wrapfigure}{r}{.4\textwidth}
+\subfloat[C]{x\label{c}}\subfloat[D]{y\label{d}}
+\caption{Main.}\label{m}
+\end{wrapfigure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{m}.
+\end{document}

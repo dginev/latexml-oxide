@@ -1,0 +1,33 @@
+% shape of: 1905.03319 (`\subcaptionbox`), 2305.17244, 2506.14851 (subfig)
+% oracle:  pdflatex (TL 2025) 0 `!`; "(a) A. (b) B. Figure 1: L.  (a) C. (b) D. Figure 2: R."; "See 1a, 1b, 1, 2a, 2b, 2."
+% engines: rust MAIN1468 = 0 errors, "See 1, 1b, 1, 2, 1d, 2"; the second box prints "(c) C.", "(d) D."
+%          Perl 0.8.8 = 0 errors, "1(a), 1(b), 2, 1(c), 1(d), 2"
+% expect:  0 errors; causes F and G together, G inside a box: with F alone the second box stays (c), (d) of figure 1
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">2a</tag>`
+% row:     count 1 `<tag role="refnum">2b</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     lacks `(c)`
+% row:     lacks `(d)`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.45\textwidth}
+\begin{subfigure}{.4\textwidth}x\caption{A.}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}x\caption{B.}\label{b}\end{subfigure}
+\caption{L.}\label{l}
+\end{minipage}
+\begin{minipage}{.45\textwidth}
+\subcaptionbox{C.\label{c}}{x}
+\subcaptionbox{D.\label{d}}{x}
+\caption{R.}\label{r}
+\end{minipage}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{l}, \ref{c}, \ref{d}, \ref{r}.
+\end{document}

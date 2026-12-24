@@ -1,0 +1,23 @@
+% witness: 1910.02034, 1905.00863, 2108.03787
+% oracle:  pdflatex (TL 2025) 0 `!`; "(a) One. (b) Two. Figure 1: Main. See 1a, 1b, 1."
+% engines: rust MAIN1467 = 0 errors, "See 1, 1b, 1": sub-figure (a) holds both "Figure 1" and "(a)" and both labels; Perl = 0 errors, right
+% expect:  0 errors; the number and the label m belong to the figure (or the minipage's panel), sub-figure (a) keeps its own
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `LABEL:a LABEL:m`
+% row:     has `xml:id="S0.F1.sf1"> <tags> <tag><text fontsize="90%">(a)</text></tag>`
+% row:     count 1 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">1a</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{\textwidth}
+\begin{subfigure}{.4\textwidth}x\caption{One.}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}y\caption{Two.}\label{b}\end{subfigure}
+\caption{Main.}\label{m}
+\end{minipage}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

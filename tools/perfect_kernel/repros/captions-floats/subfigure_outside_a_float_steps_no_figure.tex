@@ -1,0 +1,18 @@
+% oracle:  pdflatex (TL 2025) 3 `!` (`\@captype` is undefined, subcaption.sty:97-109; the text is typeset), "See 1, 2."
+% engines: rust MAIN1541 = "1, 2"; the first round = "2, 3"
+% status:  RED (FLOATCAPS round 0; green on MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     lacks `<tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{center}
+\begin{subfigure}{3cm}A\caption{Sub.}\end{subfigure}
+\captionof{figure}{Main.}\label{m}
+\end{center}
+\begin{figure}B\caption{Next.}\label{n}\end{figure}
+See \ref{m}, \ref{n}.
+\end{document}

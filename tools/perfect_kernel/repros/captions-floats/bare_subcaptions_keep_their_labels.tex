@@ -1,0 +1,37 @@
+% shape of: 2002.03043, 2605.18872 (`C S S`), 2411.17966, 2005.07112 (a `\subcaption*` note under the table),
+%          2104.10753, 2108.13066 (`\subcaption`s in a `center` or `multicols` group, the `\caption` after it), 1712.06061, 2009.02376 (in TikZ nodes)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 1a, 1b, 2, 3, 1a, 1b, 1."
+% engines: rust MAIN1468 = 0 errors, "See 1b, 1b, 1b, 2a, 3, 1, 1, 1": all three labels are on the table, which is numbered 1b; the note is "(a) Notes."
+%          Perl 0.8.8 = 0 errors, the same faults, "1(b), 1(b), 1(b), 2(a), 3, 1, 1, 1"
+% expect:  0 errors; cause C as briefed gives table 1 its number back and then a and b both read "1": each needs its own number
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 2 `<tag role="refnum">1a</tag>`
+% row:     count 2 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     lacks `LABEL:b LABEL:t`
+% row:     lacks `LABEL:a LABEL:b`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{table}
+\caption{Main.}\label{t}
+\subcaption{One}\label{a}\begin{tabular}{l}A\end{tabular}
+
+\subcaption{Two}\label{b}\begin{tabular}{l}B\end{tabular}
+\end{table}
+\begin{table}\caption{Next.}\label{n}\begin{tabular}{l}C\end{tabular}\subcaption*{Notes.}\end{table}
+\begin{table}\caption{Last.}\label{o}\begin{tabular}{l}C\end{tabular}\end{table}
+\begin{figure}
+\begin{center}
+x\subcaption{Three}\label{c}
+
+y\subcaption{Four}\label{d}
+\end{center}
+\caption{Fig.}\label{f}
+\end{figure}
+See \ref{t}, \ref{a}, \ref{b}, \ref{n}, \ref{o}, \ref{c}, \ref{d}, \ref{f}.
+\end{document}

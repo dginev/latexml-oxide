@@ -1,0 +1,25 @@
+% witness: none (seen beside 2202.12336; known without rows: subfig_subfloats_restart_in_each_figure.tex)
+% oracle:  pdflatex (TL 2025) 0 `!`; subfig.sty:601-612 (`\end@float` zeroes every sub-counter); second table "3a, 3b", figures "1a, 1b"
+% engines: rust MAIN1467 = 0 errors, "3c, 3d", "1c, 1d"; Perl = 0 errors, the same
+% expect:  0 errors; the letters start at (a) in each float
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag role="refnum">2a</tag>`
+% row:     has `<tag role="refnum">2b</tag>`
+% row:     lacks `<tag role="refnum">2c</tag>`
+% row:     has `<tag role="refnum">1a</tag>`
+% row:     lacks `<tag role="refnum">1c</tag>`
+\documentclass{article}
+\usepackage{subfig}
+\begin{document}
+\begin{table}\caption{Main}
+\subfloat[A]{x\label{a}}\subfloat[B]{y\label{b}}\end{table}
+\begin{table}
+\subfloat[A]{x\label{c}}\subfloat[B]{y\label{d}}\caption{Main two}\end{table}
+\begin{figure}
+\subfloat[A]{x}\subfloat[B]{y}\end{figure}
+\begin{figure}
+\subfloat[A]{x\label{i}}\subfloat[B]{y\label{j}}\caption{Fig}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{i}, \ref{j}.
+\end{document}

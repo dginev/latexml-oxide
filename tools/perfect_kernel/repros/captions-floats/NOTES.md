@@ -1016,7 +1016,7 @@ outer figure until 62q (`minipage_captions_label_their_panels`). Guard `perfect_
 PASJ's `\caption[<number>]` shows that number and steps nothing (pasj01.cls:906-908); the kernel `\caption` the binding
 puts back reads `[…]` as the short caption, steps the counter and numbers the figure 2. Rare (0 of 16 sampled PASJ
 papers). Fix direction: in the binding, a `[` form that captions with a preset tag instead of stepping
-(`PREINCREMENTED_<captype>` is the kernel's hook for a tag decided before the caption).
+(`\@caption` without `\lx@caption@step` before it steps nothing and takes the counter's number).
 
 ## minipage_captions_label_their_panels (RED 62p → GREEN 62q)
 Two captioned minipages side by side in one figure: each becomes a figure panel, but both `\label`s land on the outer

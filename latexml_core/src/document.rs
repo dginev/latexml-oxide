@@ -279,6 +279,9 @@ pub struct Document {
   /// ([`note_raw_refstep_object`](Self::note_raw_refstep_object)): an algorithm2e line. A label after the step names
   /// it wherever the label stands ([`float_to_label_scoped`](Self::float_to_label_scoped)).
   raw_refstep_objects:           HashMap<i64, Node>,
+  /// The float a caption's counter step numbered, by the step's serial (`binding::counter::refstep_in_scope`), for the
+  /// `\label`s after the caption wherever they stand ([`refstep_object`](Self::refstep_object)).
+  refstep_objects:               HashMap<i64, Node>,
   /// The keys a `\label` has placed ([`release_earlier_label_holders`](Self::release_earlier_label_holders)).
   placed_labels:                 rustc_hash::FxHashSet<String>,
   /// Streaming pass 2 only: the recorded qname of the fragment's REAL parent
@@ -804,6 +807,7 @@ impl Document {
       spill_flat: false,
       fragment_ancestor_ids: rustc_hash::FxHashSet::default(),
       raw_refstep_objects: HashMap::default(),
+      refstep_objects: HashMap::default(),
       placed_labels: rustc_hash::FxHashSet::default(),
       fragment_parent_qname: None,
       defer_root_after_open: false,
@@ -8378,6 +8382,21 @@ impl Document {
       //  $self->getInsertionContext());
       None
     }
+  }
+
+  /// `object` carries the number of the counter step `serial`, which a `\label` in that step's scope names
+  /// (latex.ltx:14963-14967 `\@currentlabel`).
+  pub fn note_refstep_object(&mut self, serial: i64, object: &Node) {
+    self.refstep_objects.insert(serial, object.clone());
+  }
+
+  /// The element [`note_refstep_object`](Self::note_refstep_object) recorded for the step, if it still stands.
+  pub fn refstep_object(&self, serial: i64) -> Option<Node> {
+    self
+      .refstep_objects
+      .get(&serial)
+      .filter(|object| object.get_parent().is_some())
+      .cloned()
   }
 
   /// The object a label after a raw counter step names (the node [`float_to_label_for`](Self::float_to_label_for)

@@ -1,0 +1,17 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1b."
+% engines: rust MAIN1541 = "1b, 1b, 1b"; the first round = m on a figure with no number
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `labels="LABEL:b LABEL:m" xml:id="S0.F1.sf2"`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+A\subcaption{One}\label{a}
+B\subcaption{Two}\label{b}
+\caption*{No number.}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

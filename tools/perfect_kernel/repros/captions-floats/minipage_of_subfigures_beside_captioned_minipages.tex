@@ -1,0 +1,30 @@
+% shape of: 2410.07145, 2010.01003, 2510.23974 (a figure beside it), 2104.01001, 2404.08533 (a `\captionof{table}` beside it)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 1, 2, 1, 3."
+% engines: rust MAIN1468 = 0 errors, "See 1, 1b, 1, 2, 1, 3"
+%          Perl 0.8.8 = 0 errors, "1(a), 1(b), 2, 2, 1, 3"
+% expect:  0 errors; the first box is figure 1 with its label, not the whole float; the figure and the table beside it keep theirs
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `<tag role="refnum">1a</tag>`
+% row:     lacks `LABEL:a LABEL:l`
+% row:     has `labels="LABEL:r" panelwidth="0.3" vattach="middle" width="103.5pt" xml:id="S0.F2"`
+% row:     has `labels="LABEL:t" panelwidth="0.3" vattach="middle" width="103.5pt" xml:id="S0.T1"`
+% row:     has `labels="LABEL:l" panelcols="2"`
+% row:     count 1 `<tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.3\textwidth}
+\begin{subfigure}{.4\textwidth}x\caption{A.}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}x\caption{B.}\label{b}\end{subfigure}
+\caption{L.}\label{l}
+\end{minipage}
+\begin{minipage}{.3\textwidth}x\caption{R.}\label{r}\end{minipage}
+\begin{minipage}{.3\textwidth}\begin{tabular}{l}A\end{tabular}\captionof{table}{T.}\label{t}\end{minipage}
+\end{figure}
+\begin{figure}x\caption{Next.}\label{n}\end{figure}
+See \ref{a}, \ref{b}, \ref{l}, \ref{r}, \ref{t}, \ref{n}.
+\end{document}

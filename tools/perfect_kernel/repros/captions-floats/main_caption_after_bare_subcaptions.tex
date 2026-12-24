@@ -1,0 +1,27 @@
+% shape of: 2108.08560 (`\subcaption` straight in the figure, `\caption` after it; most papers have a group around it: next file, bare_…)
+% oracle:  pdflatex (TL 2025) 0 `!`; "(a) One (b) Two (c) Main.", "Table 2: Next.", "Table 3: Last."; `\subcaption` is `\setcaptionsubtype*\caption` (subcaption.sty:240-251): the sub-type lasts to the end of the group
+% engines: rust MAIN1468 = 0 errors, "(c) Main." right, then "Table 1: Next.", "Table 2: Last.": two tables 1, every later table one behind
+%          (`after_float` clears `PREINCREMENTED_subtable`, the step waits in `PREINCREMENTED_table` for the next table)
+%          Perl 0.8.8 = 0 errors, the same, "1, 2"
+% expect:  0 errors; the caption stays "(c)" ("keep the sub-type apart from \@captype" would print "Table 1: Main."); the next table is 2
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `(c)`
+% row:     has `<tag>Table 2</tag>`
+% row:     has `<tag>Table 3</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     lacks `<tag close=": ">Table 1</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{table}
+\subcaption{One}\label{a}\begin{tabular}{l}A\end{tabular}
+
+\subcaption{Two}\label{b}\begin{tabular}{l}B\end{tabular}
+\caption{Main.}
+\end{table}
+\begin{table}\caption{Next.}\label{n}\begin{tabular}{l}C\end{tabular}\end{table}
+\begin{table}\caption{Last.}\label{o}\begin{tabular}{l}C\end{tabular}\end{table}
+See \ref{n}, \ref{o}.
+\end{document}
