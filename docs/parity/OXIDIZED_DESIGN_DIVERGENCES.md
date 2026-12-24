@@ -28094,7 +28094,8 @@ holds, the subfile's body (all of a subfile without a `\documentclass`, else wha
   subfile's own `\documentclass` closes the group: one in a file the body `\input`s is read a mouth deeper and leaves it
   open. What the subfile defines before its `\documentclass` (`\providecommand{\main}{..}` ahead of
   `\documentclass[\main/main.tex]{subfiles}`) is carried over the close, so its preamble and body have it; it then
-  outlives the subfile, as before the group (pdflatex: it ends with the group).
+  outlives the subfile, as before the group (pdflatex: it ends with the group). A `{filecontents}` in it that holds
+  `\begin{document}` ends the preamble there, as subfiles.sty's skip does (`cache_filecontents`; 2402.12769).
 A `\subfile` in the main preamble used as a file of definitions (`\subfile{defs}`, body-only) now has them end with the
 group, as pdflatex's "Undefined control sequence" where the document uses them.
 `\subfix` (subfiles.sty:132, `\import@path#1`) is bound with it. An appendix unit that lands in a list item's inline

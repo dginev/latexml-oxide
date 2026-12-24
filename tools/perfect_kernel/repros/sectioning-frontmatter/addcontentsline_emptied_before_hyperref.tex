@@ -1,0 +1,17 @@
+% A style empties `\addcontentsline`, hyperref (hyperref.sty:7709-7710) defines it anew: the starred section is in the contents.
+% shape of: 1402.4624 (icml2014.sty), 2203.08174 (iclr2021), 2007.16006 (acl2020), 1911.08522 (aaai20)
+% oracle:  pdflatex 0 `!`: the contents hold "1 One" and "Extra"
+% engines: rust MAIN1532 0 errors: the section has no `inlist`, so no entry; Perl the same (KNOWN_PERL_ERRORS #1617)
+% expect:  the kernel's `\addcontentsline`
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<section inlist="toc" xml:id="Sx1">`
+\documentclass{article}
+\makeatletter\def\addcontentsline#1#2#3{}\makeatother
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\section{One}
+\section*{Extra}\addcontentsline{toc}{section}{Extra}
+Text.
+\end{document}

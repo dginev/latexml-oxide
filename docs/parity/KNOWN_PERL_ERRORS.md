@@ -11091,8 +11091,7 @@ now chosen by `\if\relax\detokenize{#2}\relax\expandafter\@firstoftwo\else\expan
 theirs the same way, and subfigure's `\subfigure`/`\subtable` (Perl subfigure.sty.ltxml:142-168 tested the caption
 itself with `\ifx.#2.\ifx.#1.`). Perl's own trigger is a document's `[short]` opening with a conditional,
 `\caption[\ifdefined\x A\fi]{B}`, which reaches pool:3189 in Perl too (and `\caption[.]{B}` lists B there); the
-same shape remains in `\captionbox[list]` (caption_sty.rs) and `\subcaptionbox[list]` (subcaption_sty.rs), which test a
-document's own `[list]`. Guard
+same shape remains in `\captionbox[list]` (caption_sty.rs), which tests a document's own `[list]`. Guard
 `perfect_kernel_batch61::captions_and_2609_class_commands_keep_their_text`.
 
 ## 469. The standard classes' `oneside`/`twoside` options do nothing

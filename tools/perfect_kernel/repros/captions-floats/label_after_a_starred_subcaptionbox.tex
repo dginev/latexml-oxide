@@ -1,0 +1,18 @@
+% A `\label` after the last `\subcaptionbox*` of a table names the table, not that panel.
+% witness: 2312.00252 (Table 4: base links S4.T4, LOOPONEr0 its last panel S4.T4.tab4)
+% oracle:  pdflatex 0 `!`: "Ref 1."; hyperref's destination is table.1 (`\caption*` steps nothing, \@currentHref stays)
+% row:     errors 0
+% row:     count 0 `<table class="ltx_figure_panel" labels=`
+% row:     has `<table class="ltx_panels_gallery" inlist="lot" labels="LABEL:t"`
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\begin{document}
+\begin{table}[h]
+\caption{Tab}
+\subcaptionbox*{One}{A}
+\subcaptionbox*{Two}{B}
+\label{t}
+\end{table}
+Ref \ref{t}.
+\end{document}

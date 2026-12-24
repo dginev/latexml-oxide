@@ -29,6 +29,12 @@ LoadDefinitions!({
   // mathpazo.sym:49 reads it (`\cs_gset:cpx{mg@Greek}{\hexnumber@\symupright}`) under `\usepackage[mathpazo]{flexisym}`
   // (breqn). Perl's binding declares none (2605.15826, 2605.30950: `\symupright` undefined).
   RawTeX!(r"\DeclareSymbolFont{upright}{OT1}{zplm}{m}{n}\SetSymbolFont{upright}{bold}{OT1}{zplm}{b}{n}");
+  // mathpazo.sty:76-80, 97-98: these characters have their math codes back, over an active colon (commath's:
+  // 2208.09934, whose tikz options read it as `\ordinarycolon`).
+  RawTeX!(r#"\DeclareMathSymbol{!}{\mathclose}{upright}{"21}\DeclareMathSymbol{+}{\mathbin}{upright}{"2B}
+\DeclareMathSymbol{:}{\mathrel}{upright}{"3A}\DeclareMathSymbol{=}{\mathrel}{upright}{"3D}
+\DeclareMathSymbol{?}{\mathclose}{upright}{"3F}\DeclareMathSymbol{,}{\mathpunct}{operators}{44}
+\DeclareMathSymbol{.}{\mathord}{operators}{46}"#);
   // mathpazo.sty:72 `\DeclareMathAlphabet{\mathbold}{OML}{zplm}{b}{it}`: bold italic math letters (72 papers;
   // 0807.0088, 0905.0925). The `\PazoBB` alphabet (:101-103, the blackboard letters `\mathbb` is made to call,
   // unless `noBBpl`) is the binding's `\mathbb`. Perl's binding defines neither (KNOWN_PERL_ERRORS #761).

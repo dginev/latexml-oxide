@@ -200,6 +200,10 @@ LoadDefinitions!({
     );
   }
 
+  // hyperref.sty:7709-7760 defines `\addcontentsline` anew, over a style's empty one (1402.4624's icml2014.sty,
+  // 1911.08522, 2007.16006, 2203.08174) and an author's wrapper, which calls itself when made again (2510.23476).
+  RawTeX!(r"\@ifundefined{hyper@nopatch@toc}{\let\addcontentsline\lx@addcontentsline}{}");
+
   // The PDF info-string macros hyperref keeps beside the keyvals
   // (hyperref.sty:3979-3992): `\pdfstringdef\@pdf<key>{…}` in each metadata
   // key handler (L3543-3596, L3853 `\edef\@pdflang`), defaulting to `\@empty`.

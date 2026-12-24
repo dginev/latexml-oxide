@@ -643,6 +643,8 @@ pub(crate) fn load() -> Result<()> {
       }
     }
   );
+  // The kernel's own under a private name, for hyperref, which defines the command anew when it loads (hyperref_sty.rs).
+  Let!("\\lx@addcontentsline", "\\addcontentsline");
 
   //======================================================================
   // C.4.4 Style registers

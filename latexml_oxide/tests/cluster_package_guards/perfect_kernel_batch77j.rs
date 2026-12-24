@@ -124,7 +124,10 @@ fn nomenclature_prefix_is_a_string() {
     None,
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  assert!(xml.contains(r#"role="sort">Enc_Aut<Math"#), "{xml}");
+  assert!(
+    xml.contains(r#"role="sort">Enc_Aut$E$</glossaryphrase>"#),
+    "{xml}"
+  );
   assert!(xml.contains("Energy"), "{xml}");
 }
 

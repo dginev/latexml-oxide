@@ -1,0 +1,28 @@
+% The sort key of `\nomenclature` is the string makeindex reads, prefix and symbol; nothing in it is typeset.
+% witness: 1710.08566 (a wrapper puts the description, `${n\choose k}$` in it, into the prefix: endless loop); 0810.5645 (`[\Psi]`)
+% oracle:  pdflatex + makeindex 0 `!`: nlo keys `SdA ${n\atopwithdelims ()k}$$k$`, `Scomplement of $\im  (\phi )$$W$`,
+%          `Bx`, `Ay`, `\Psi a_b$\Psi$`; the entries print in the order Ψ, y, x, W, k (ours after the post stage too)
+% engines: rust MAIN1532 Fatal PushbackLimit (without the loop, both `\nomprefix` keys start with `A`)
+% expect:  string keys, each prefix as it stood at its entry; no entry rejected for a name inside `\im`
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `role="sort">SdA ${n\choose k}$$k$</glossaryphrase>`
+% row:     has `role="sort">Bx</glossaryphrase>`
+% row:     has `role="sort">Ay</glossaryphrase>`
+% row:     has `role="sort">\Psi a_b$\Psi $</glossaryphrase>`
+% row:     count 5 `role="name"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{nomencl}
+\DeclareMathOperator{\im}{im}
+\makenomenclature
+\newcommand\Nomenclature[3][X]{\nomenclature[#1#3]{#2}{#3}}
+\begin{document}
+Text.
+\Nomenclature[Sd]{$k$}{A ${n\choose k}$}
+\Nomenclature[S]{$W$}{complement of $\im(\phi)$}
+\renewcommand{\nomprefix}{B}\nomenclature{x}{first}
+\renewcommand{\nomprefix}{A}\nomenclature{y}{second}
+\nomenclature[\Psi a_b]{$\Psi$}{morphism}
+\printnomenclature
+\end{document}

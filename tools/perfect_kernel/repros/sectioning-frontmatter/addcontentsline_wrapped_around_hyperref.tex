@@ -1,0 +1,19 @@
+% An author's wrapper of `\addcontentsline`, made before hyperref and again after it, wraps two different commands.
+% witness: 2510.23476 (the style and the paper make the same wrapper: endless loop)
+% oracle:  pdflatex 0 `!`: the contents hold "Appendix"
+% engines: rust MAIN1532 Fatal Recursion; Perl never ends (KNOWN_PERL_ERRORS #1617)
+% expect:  one entry
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<section inlist="toc" xml:id="Sx1">`
+\documentclass{article}
+\let\orig\addcontentsline
+\renewcommand{\addcontentsline}[3]{\orig{#1}{#2}{#3}}
+\usepackage{hyperref}
+\let\orig\addcontentsline
+\renewcommand{\addcontentsline}[3]{\orig{#1}{#2}{#3}}
+\begin{document}
+\tableofcontents
+\section*{Appendix}\addcontentsline{toc}{section}{Appendix}
+Text.
+\end{document}

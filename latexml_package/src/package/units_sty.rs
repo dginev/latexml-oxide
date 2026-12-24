@@ -33,11 +33,11 @@ LoadDefinitions!({
     reversion => "#1"
   );
 
-  DefMacro!("\\unit Optional {}",
-    "\\ifx.#1.\\else#1\\ltx@units@spacing\\fi\\lx@units@assertunits{\\ifmmode\\mathrm{#2}\\else #2\\fi}");
-
-  DefMacro!("\\unitfrac Optional {}{}",
-    "\\ifx.#1.\\else#1\\ltx@units@spacing\\fi\\lx@units@assertunits{\\ifmmode\\nicefrac[\\mathrm]{#2}{#3}\\else\\nicefrac{#2}{#3}\\fi}");
+  // units.sty:41-73, its own test for an empty value: Perl's `\ifx.#1.` ate a value's leading point (`\unit[.5]{K}`) and
+  // left its `\else` to a `\unit` nested in the value (1103.6221; KNOWN_PERL_ERRORS #1615).
+  RawTeX!(r"\def\lx@units@value#1{\begingroup\def\0{#1}\expandafter\endgroup\ifx\0\@empty\else#1\ltx@units@spacing\fi}
+\DeclareRobustCommand*{\unit}[2][]{\lx@units@value{#1}\lx@units@assertunits{\ifmmode\mathrm{#2}\else#2\fi}}
+\DeclareRobustCommand*{\unitfrac}[3][]{\lx@units@value{#1}\lx@units@assertunits{\ifmmode\nicefrac[\mathrm]{#2}{#3}\else\nicefrac{#2}{#3}\fi}}");
 
   DefConstructor!("\\lx@units@assertunits {}",
     "#1",

@@ -1,0 +1,19 @@
+% titletoc, then hyperref: a line written with `\addcontentsline` still joins the partial list open there.
+% shape of: a starred section, `\startcontents`, then the line, with hyperref loaded last (a side case of KPE #1617's cure)
+% oracle:  pdflatex 0 `!`: the partial list holds "1 One" and "Star"
+% engines: rust MAIN1532 right; a no-regression row: hyperref's own `\addcontentsline` would drop titletoc's mark
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<section inlist="toc toc@sections@1" xml:id="Sx1">`
+\documentclass{article}
+\usepackage{titletoc}
+\usepackage{hyperref}
+\begin{document}
+\section*{Star}
+\startcontents[sections]
+\printcontents[sections]{l}{1}{}
+\addcontentsline{toc}{section}{Star}
+\section{One}
+\stopcontents[sections]
+Text.
+\end{document}

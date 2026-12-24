@@ -60,7 +60,7 @@ LoadDefinitions!({
     // Make \end{document} close this fake \begin{document}
     Let!(
       "\\end{document}",
-      "\\lx@subfiles@fake@enddocument",
+      "\\lx@subfiles@enddocument",
       Scope::Global
     );
     assign_value("inPreamble", false, None);
@@ -74,6 +74,11 @@ LoadDefinitions!({
     begin_mode("internal_vertical")?;
   });
 
+  // subfiles.sty:95-97: the subfile ends at its `\end{document}`, what follows it in the file is not read.
+  DefMacro!(
+    "\\lx@subfiles@enddocument",
+    "\\lx@subfiles@fake@enddocument\\endinput\\ignorespaces"
+  );
   DefPrimitive!("\\lx@subfiles@fake@enddocument", {
     let nesting = lookup_int("subfiles_nesting") - 1;
     AssignValue!("subfiles_nesting" => nesting, Some(Scope::Global));

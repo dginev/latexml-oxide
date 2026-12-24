@@ -1,0 +1,25 @@
+% `\subcaptionbox` makes its own box (subcaption.sty:112-168 `\parbox`): the author's `\subfigure` or `\subtable` may wrap it.
+% witness: 2610.20675 (`\renewcommand{\subfigure}[2][]{\subcaptionbox{#1}{#2}}`: endless loop)
+% oracle:  pdflatex 0 `!`: "(a) Create", "Figure 1: B", "(a) Count", "Table 1: C"
+% engines: rust MAIN1532 Fatal PushbackLimit; Perl the same (KNOWN_PERL_ERRORS #1616)
+% expect:  one panel with its caption in each float
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Create</text></caption>`
+% row:     has `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Count</text></caption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>B</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>C</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\renewcommand{\subfigure}[2][]{\subcaptionbox{#1}{#2}}
+\renewcommand{\subtable}[2][]{\subcaptionbox{#1}{#2}}
+\begin{document}
+\begin{figure}
+\subfigure[Create]{A}
+\caption{B}
+\end{figure}
+\begin{table}
+\subtable[Count]{A}
+\caption{C}
+\end{table}
+\end{document}

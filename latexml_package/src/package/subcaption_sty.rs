@@ -135,7 +135,20 @@ fn define_sub_type_environment(sub_type: &str) -> Result<()> {
     options,
   );
   declare_panel_parbox_width(&s!("\\begin{{{sub_type}}}"), 4);
+  keep_sub_type_box(sub_type);
   Ok(())
+}
+
+/// The binding's own box of a sub-type under a private name, for `\subcaptionbox`: `\<sub_type>` is the author's to
+/// redefine.
+fn keep_sub_type_box(sub_type: &str) {
+  for name in [sub_type.to_string(), s!("end{sub_type}")] {
+    let_i(
+      &T_CS!(s!("\\lx@subcaption@{name}")),
+      &T_CS!(s!("\\{name}")),
+      None,
+    );
+  }
 }
 
 #[rustfmt::skip]
@@ -506,21 +519,26 @@ LoadDefinitions!({
   });
 
   //======================================================================
-  // \subcaptionbox — delegates to sub<captype> environment
+  // \subcaptionbox — subcaption.sty:112-168 `\caption@ibox\setcaptionsubtype`: `*{caption}` or `[list]{caption}`, `[width][inner]{body}`
+  // in a `\parbox` of its own, never the public `\subfigure`/`\subtable`, which an author may wrap around it
+  // (2610.20675). The sub-float is that box (`\lx@subcaption@parbox`, `subfloat_minipage_width`); the star is
+  // `\caption*`'s, which prints no label (`\caption@withoptargs`; 2312.00252, 1902.01922).
   DefMacro!("\\subcaptionbox",
     "\\expandafter\\@@subcaptionbox\\expandafter{\\@captype}"
   );
-  // The sub-float is the box's `\parbox` (`subfloat_minipage_width`).
   DefPrimitive!("\\lx@subcaption@parbox", {
     assign_value("lx@subcaption@parbox", true, Some(Scope::Local));
   });
-  DefMacro!("\\@@subcaptionbox{} []{} Optional:0pt []{}",
-    "\\begingroup\\lx@subcaption@parbox\\csname sub#1\\endcsname{#4}\
-     #6\
-     \\caption{#3}\
-     \\ifx.#2.\\else\\lx@subcaption@addinlist{#2}\\fi\
-     \\csname endsub#1\\endcsname\\endgroup"
+  DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{} Optional:0pt []{}",
+    "\\begingroup\\lx@subcaption@parbox\\csname lx@subcaption@sub#1\\endcsname{#5}\
+     #7\
+     \\caption#2{#4}\
+     \\if\\relax\\detokenize{#3}\\relax\\else\\lx@subcaption@addinlist{#3}\\fi\
+     \\csname lx@subcaption@endsub#1\\endcsname\\endgroup"
   );
+  for sub_type in ["subfigure", "subtable"] {
+    keep_sub_type_box(sub_type);
+  }
 
   //======================================================================
   // Perl L116-117: \lx@subcaption@addinlist — `^ inlist='#1'` floats from the CURRENT node

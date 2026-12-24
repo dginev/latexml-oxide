@@ -1,0 +1,18 @@
+% units.sty tests a value with `\ifx\0\@empty`: a value may start with a point, or hold a `\unit` of its own.
+% witness: 1103.6221 (`\unit[x\unit[3]{m}]{s}`)
+% oracle:  pdflatex 0 `!`: "At .5 K", "A .5 K. B kg. C 7 m. D x3 m s, .5 m/s"
+% engines: rust MAIN1532 2 Errors (Extra \else) and "5.K"; Perl the same (KNOWN_PERL_ERRORS #1615)
+% expect:  the point in front, in a heading too; the nested value whole
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `</tag>At .5 K</title>`
+% row:     has `<p>A .5 K. B kg. C 7 m.`
+% row:     has `tex="x3\,\mathrm{m}\,\mathrm{s}"`
+% row:     has `tex=".5\,\nicefrac{\mathrm{m}}{\mathrm{s}}"`
+\documentclass{article}
+\usepackage{units}
+\begin{document}
+\section{At \unit[.5]{K}}
+A \unit[.5]{K}. B \unit[]{kg}. C \unit[7]{m}.
+D $\unit[x\unit[3]{m}]{s}$, $\unitfrac[.5]{m}{s}$
+\end{document}

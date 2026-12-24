@@ -108,8 +108,10 @@ LoadDefinitions!({
         }
       }
     });
-  RawTeX!(r"\let\lx@ttl@addcontentsline\addcontentsline
-\def\addcontentsline#1#2#3{\lx@ttl@addcontentsline{#1}{#2}{#3}\lx@ttl@listed}");
+  // (both names: a hyperref loaded later puts the kernel's back)
+  RawTeX!(r"\def\lx@ttl@wrap#1#2{\let#2#1\def#1##1##2##3{#2{##1}{##2}{##3}\lx@ttl@listed}}
+\lx@ttl@wrap\addcontentsline\lx@ttl@addcontentsline
+\lx@ttl@wrap\lx@addcontentsline\lx@ttl@kernel@addcontentsline");
   DefConstructor!("\\lx@ttl@listed", sub[document] {
     if let Some(save) = document.float_to_label() {
       let mut node = document.get_node().clone();

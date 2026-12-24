@@ -1,0 +1,31 @@
+% A subfile ends at its `\end{document}` (subfiles.sty:95-97 `\endinput`); what follows in its file is not read.
+% shape of: 2401.15572 (a {filecontents} of data in a subfiles paper), 2402.12769 (its `\end{filecontents}` after the body)
+% oracle:  pdflatex 0 `!`: "Main word. Sub word. After word."
+% engines: rust MAIN1532 0 errors, "Tail junk." printed; so does Perl with the subfile on disk (KNOWN_PERL_ERRORS #1618)
+% expect:  the subfile's body alone; the {filecontents} of its skipped preamble is not run as text
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<p>Sub word.</p>`
+% row:     count 1 `After word.`
+% row:     lacks `Tail junk.`
+% row:     lacks `@article`
+\begin{filecontents*}[overwrite]{zzsubend.tex}
+\documentclass[subfile_ends_at_its_end_document]{subfiles}
+\begin{filecontents}{zzrefs.bib}
+% \begin{document}
+@article{k_1, author={A. B & C_d}, title={T #1}}
+\end{filecontents}
+\begin{document}
+Sub word.
+\end{document}
+Tail junk.
+\end{filecontents*}
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Main word.
+
+\subfile{zzsubend}
+
+After word.
+\end{document}

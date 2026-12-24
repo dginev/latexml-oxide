@@ -1,0 +1,22 @@
+% `\subcaptionbox*{caption}[width]{body}`: a caption with no label (subcaption.sty:167-168 `\caption@withoptargs`).
+% witness: 2312.00252 (4 panels), 1902.01922 (2): "(a) *", the caption printed as the body, the body outside
+% oracle:  pdflatex 0 `!`: "A B C", under them "(a) One", "Star" and "Wide"
+% engines: rust MAIN1532 0 errors: panels "(b) *" and "(c) *"; Perl the same (KNOWN_PERL_ERRORS #1616)
+% expect:  one lettered panel; "Star" and "Wide" captions without a tag
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     lacks `>*<`
+% row:     has `<p>B</p> <caption>Star</caption>`
+% row:     has `<p>C</p> <caption>Wide</caption>`
+% row:     count 1 `role="refnum">1a<`
+% row:     count 0 `role="refnum">1b<`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\subcaptionbox{One}{A}
+\subcaptionbox*{Star}{B}
+\subcaptionbox*{Wide}[2cm]{C}
+\caption{D}
+\end{figure}
+\end{document}
