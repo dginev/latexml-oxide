@@ -87,7 +87,7 @@ LoadDefinitions!({
   // mciteplus sends every citation through `\\mciteCiteA` (mciteplus.sty:1020; natbib's commands :1079-1084): a key
   // with a leading `*` (`\\@mciteCheckKey`, :757-762) joins the previous entry's group, written to the aux as a
   // `\\citation` (:764) in its place among the others, so bibtex lists it, but left out of the citation the text prints
-  // (:567-568). So every key, the `*` stripped, is cited in order for the bibliography (`\\lx@mark@nocite` where it
+  // (:567-568). So every key, the `*` stripped, is cited in order for the bibliography (`\\lx@mark@cite` where it
   // stands, not `\\nocite`'s mark at `\\end{document}`: an unsorted style numbers them in citation order), and the
   // citation keeps the unstarred ones: `\cite{a,*b,c,*d}` prints [1, 3]. An empty or blank key (`\cite{a,}`, which
   // mciteplus rejects) adds nothing (the `\@empty` sentinel); a starred key before any unstarred one raises
@@ -98,7 +98,7 @@ LoadDefinitions!({
   \@for\lx@mciteplus@key:=#2\do{\ifx\lx@mciteplus@key\@empty\else
     \expandafter\lx@mciteplus@sort\lx@mciteplus@key\@empty\@nil\fi}%
   \edef\lx@mciteplus@next{%
-    \ifx\lx@mciteplus@starred\@empty\else\noexpand\lx@mark@nocite{\lx@mciteplus@all}\fi
+    \ifx\lx@mciteplus@starred\@empty\else\noexpand\lx@mark@cite{\lx@mciteplus@all}\fi
     \noexpand\lx@mciteplus@bibref{\unexpanded{#1}}{\lx@mciteplus@heads}{\unexpanded{#3}}{\unexpanded{#4}}}%
   \lx@mciteplus@next}
 \def\lx@mciteplus@sort#1#2\@nil{%

@@ -1255,15 +1255,14 @@ pub(crate) fn load() -> Result<()> {
   DefConstructor!(
     "\\lx@mark@nocite Semiverbatim",
     "<ltx:cite><ltx:bibref show='nothing' bibrefs='#bibrefs' inlist='#bibunit'/></ltx:cite>",
-    properties => sub[args] {
-      let key = args[0].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
-      // Perl CleanBibKey: trim + remove internal spaces
-      let bibrefs: String = key.chars().filter(|c| !c.is_whitespace()).collect();
-      crate::aux_record::note_citation(&bibrefs)?;
-      let bibunit = lookup_value("CITE_UNIT")
-        .map(|v| v.to_string()).unwrap_or_default();
-      Ok(stored_map!("bibrefs" => bibrefs, "bibunit" => bibunit))
-    }
+    properties => sub[args] { unprinted_citation(args[0].as_ref()) }
+  );
+  // A citation that stands here and prints nothing (a figure's source, mciteplus' `*key`): unlike `\nocite`'s, its
+  // `ltx:cite` names a citing command, so post's `Scan` notes the place for the entry's "Cited by".
+  DefConstructor!(
+    "\\lx@mark@cite Semiverbatim",
+    "<ltx:cite class='ltx_citemacro_cite'><ltx:bibref show='nothing' bibrefs='#bibrefs' inlist='#bibunit'/></ltx:cite>",
+    properties => sub[args] { unprinted_citation(args[0].as_ref()) }
   );
 
   // #======================================================================
@@ -2211,6 +2210,22 @@ pub fn multline_takes_carried_label(
     clear_carried_label();
   }
   Ok(())
+}
+
+/// The keys and the list of a citation that prints nothing (`\lx@mark@nocite`, `\lx@mark@cite`), noted for the `.aux`.
+fn unprinted_citation(key: Option<&Digested>) -> Result<SymHashMap<Stored>> {
+  // Perl CleanBibKey: trim + remove internal spaces
+  let bibrefs: String = key
+    .map(|k| k.to_attribute())
+    .unwrap_or_default()
+    .chars()
+    .filter(|c| !c.is_whitespace())
+    .collect();
+  crate::aux_record::note_citation(&bibrefs)?;
+  let bibunit = lookup_value("CITE_UNIT")
+    .map(|v| v.to_string())
+    .unwrap_or_default();
+  Ok(stored_map!("bibrefs" => bibrefs, "bibunit" => bibunit))
 }
 
 /// The `class` of a citation's `ltx:bibref` that says how its numbers print (the post stage's `make_bibcite`, where

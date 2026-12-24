@@ -857,9 +857,10 @@ impl MakeBibliography {
           .map(|v| v.is_truthy())
           .unwrap_or(false);
         if has_refs {
+          let mut asked_for = false;
           // Filter referrers: walk up parent chain, skip if inside ltx:bibitem
           if let Some(crate::object_db::Value::Hash(refs)) = bentry.get_value("referrers") {
-            for ref_id in refs.keys() {
+            for (ref_id, place) in refs {
               let mut rid = ref_id.clone();
               let mut is_from_bib = false;
               while let Some(entry) = self.db.lookup(&format!("ID:{}", rid)) {
@@ -910,15 +911,15 @@ impl MakeBibliography {
                     db_index:     usize::MAX,
                   });
                 entry.cited_key = Some(bibkey.to_string());
-                entry.referrers.insert(ref_id.clone());
+                asked_for = true;
+                // (a hash: only a `\nocite` stands there, `Scan::bibref_handler`)
+                if !matches!(place, crate::object_db::Value::Hash(_)) {
+                  entry.referrers.insert(ref_id.clone());
+                }
               }
             }
           }
-          if entries
-            .get(&lc_key)
-            .map(|e| !e.referrers.is_empty())
-            .unwrap_or(false)
-          {
+          if asked_for {
             queue.push(bibkey.to_string());
           }
         }
