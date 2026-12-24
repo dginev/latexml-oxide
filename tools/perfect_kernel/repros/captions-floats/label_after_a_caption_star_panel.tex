@@ -1,0 +1,16 @@
+% The same after a `{subtable}` whose caption is `\caption*` (red on the base too).
+% oracle:  pdflatex 0 `!`: "Ref 1."
+% row:     errors 0
+% row:     has `<table class="ltx_panels_gallery" inlist="lot" labels="LABEL:t"`
+\documentclass{article}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\begin{document}
+\begin{table}[h]
+\caption{Tab}
+\begin{subtable}{3cm}A\caption*{One}\end{subtable}
+\begin{subtable}{3cm}B\caption*{Two}\end{subtable}
+\label{t}
+\end{table}
+Ref \ref{t}.
+\end{document}

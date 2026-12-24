@@ -1,0 +1,17 @@
+% mathpazo.sty:76-80 gives `:` its math code back after commath made it active.
+% witness: 2208.09934 (commath, then mathpazo; tikz-bayesnet's plate reads the colon: endless loop)
+% oracle:  pdflatex 0 `!`: `\the\mathcode` is 13370, "a : b", "a := b"
+% engines: rust MAIN1532 math code 32768, `a\mathrel{\mathop{\ordinarycolon}}=b`; Perl right
+% expect:  the colon of mathpazo alone
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<p>13370. `
+% row:     has `tex="a:b"`
+% row:     has `<XMTok meaning="assign" role="RELOP">:=</XMTok>`
+% row:     has `tex="c=d+e!"`
+\documentclass{article}
+\usepackage{commath}
+\usepackage{mathpazo}
+\begin{document}
+\the\mathcode`\:. $a:b$ and $a:=b$ and $c=d+e!$.
+\end{document}

@@ -1553,7 +1553,7 @@ fn nomencl_prefix_sanitized() {
     &xml,
     "glossaryphrase",
     &["role=\"name\""],
-    "<glossaryphrase key=\"nomencl.1\" role=\"name\"><Math mode=\"inline\" tex=\"x_{\\beta}\" text=\"x _ beta\" xml:id=\"p1.m2\"><XMath xml:id=\"p1.m2.1\"><XMApp xml:id=\"p1.m2.1.1\"><XMTok role=\"SUBSCRIPTOP\" scriptpos=\"post1\"/><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMTok font=\"italic\" fontsize=\"70%\" name=\"beta\" role=\"UNKNOWN\">\u{3b2}</XMTok></XMApp></XMath></Math></glossaryphrase>",
+    "<glossaryphrase key=\"nomencl.1\" role=\"name\"><Math mode=\"inline\" tex=\"x_{\\beta}\" text=\"x _ beta\" xml:id=\"p1.m1\"><XMath xml:id=\"p1.m1.1\"><XMApp xml:id=\"p1.m1.1.1\"><XMTok role=\"SUBSCRIPTOP\" scriptpos=\"post1\"/><XMTok font=\"italic\" role=\"UNKNOWN\">x</XMTok><XMTok font=\"italic\" fontsize=\"70%\" name=\"beta\" role=\"UNKNOWN\">\u{3b2}</XMTok></XMApp></XMath></Math></glossaryphrase>",
   );
 }
 

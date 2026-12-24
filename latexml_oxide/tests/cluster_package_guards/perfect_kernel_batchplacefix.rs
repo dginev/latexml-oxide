@@ -90,7 +90,7 @@ fn nomenclature_in_a_box_stays_in_the_box() {
     &xml,
     "table",
     &[],
-    r##"<table fragid="S1.tab1" placement="t" xml:id="S1.tab1"><block cssstyle="padding:9.0pt" framecolor="#000000" framed="rectangle"><p><text font="bold">Nomenclature</text></p><description class="ltx_nomenclature" fragid="glo.nomenclature" xml:id="glo.nomenclature"><item fragid="glo.nomenclature.nomencl.1" xml:id="glo.nomenclature.nomencl.1"><tags><tag><Math mode="inline" tex="Q" text="Q" xml:id="S1.p1.m3a"><XMath><XMTok font="italic" role="UNKNOWN">Q</XMTok></XMath></Math></tag></tags><para><p>heat</p></para></item></description></block></table>"##,
+    r##"<table fragid="S1.tab1" placement="t" xml:id="S1.tab1"><block cssstyle="padding:9.0pt" framecolor="#000000" framed="rectangle"><p><text font="bold">Nomenclature</text></p><description class="ltx_nomenclature" fragid="glo.nomenclature" xml:id="glo.nomenclature"><item fragid="glo.nomenclature.nomencl.1" xml:id="glo.nomenclature.nomencl.1"><tags><tag><Math mode="inline" tex="Q" text="Q" xml:id="S1.p1.m2a"><XMath><XMTok font="italic" role="UNKNOWN">Q</XMTok></XMath></Math></tag></tags><para><p>heat</p></para></item></description></block></table>"##,
   );
 }
 

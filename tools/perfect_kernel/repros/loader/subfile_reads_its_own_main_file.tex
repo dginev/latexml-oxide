@@ -1,0 +1,22 @@
+% A paper whose main file holds its body in a {filecontents} of its own name and reads itself with \subfile.
+% witness: 2402.12769
+% oracle:  pdflatex 0 `!`, 1 page: "Body word. After word." (subfiles.sty:91-102 skips to the first \begin{document}, which
+%          stands inside the {filecontents}: no environment there)
+% engines: rust MAIN1532 1 Fatal (Mouth:Recursion, 15 input levels), no text; Perl right
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     count 1 `Body word.`
+% row:     count 1 `After word.`
+\documentclass{article}
+\usepackage{subfiles}
+\begin{filecontents}{subfile_reads_its_own_main_file.tex}
+\documentclass{article}
+\begin{document}
+Body word.
+\end{document}
+\end{filecontents}
+\begin{document}
+\subfile{subfile_reads_its_own_main_file}
+
+After word.
+\end{document}

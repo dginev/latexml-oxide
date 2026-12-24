@@ -126,7 +126,7 @@ fn nomentbl_unit_column_is_a_siunitx_unit() {
     &xml,
     "glossaryphrase",
     &[r#"role="unit""#],
-    r#"<glossaryphrase key="nomencl.1" role="unit"><Math mode="inline" tex="\mathrm{m}" text="meter" xml:id="m3"><XMath><XMTok class="ltx_unit" meaning="meter" role="ID">m</XMTok></XMath></Math></glossaryphrase>"#,
+    r#"<glossaryphrase key="nomencl.1" role="unit"><Math mode="inline" tex="\mathrm{m}" text="meter" xml:id="m2"><XMath><XMTok class="ltx_unit" meaning="meter" role="ID">m</XMTok></XMath></Math></glossaryphrase>"#,
   );
   // A blank unit (`{ }`) keeps no unit phrase, as `\unit{ }` prints nothing.
   latexml::util::test::assert_element(

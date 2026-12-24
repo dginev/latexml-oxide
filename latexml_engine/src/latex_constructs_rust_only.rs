@@ -1103,8 +1103,19 @@ LoadDefinitions!({
     // captured the rest of the document (Fatal `Document:Malformed`: 1909.03404, 2311.02007, 2503.03764). A prefix of
     // spaces only is not written (LaTeX writes it, a blank last line). OXIDIZED_DESIGN #572; guard
     // `perfect_kernel_batch66d::filecontents_ends_mid_line`.
+    // subfiles.sty:91-102 skips a subfile's preamble to the first `\begin{document}`, whatever holds it: there the
+    // subfile's body begins (2402.12769, a main file that reads itself, its body in a {filecontents} of its own name).
+    let skipped = lookup_bool("lx@subpreamble@skipped");
     while let Some(line) = read_raw_line() {
-      let Some(at) = line.find(end_marker.as_str()) else {
+      let ended = line.find(end_marker.as_str());
+      if let Some(body) = line.find("\\begin{document}").filter(|_| skipped)
+        && ended.is_none_or(|end| body < end)
+        && !line[..body].contains('%')
+      {
+        restore_raw_line_rest(&line[body..]);
+        return Ok(());
+      }
+      let Some(at) = ended else {
         lines.push(line);
         continue;
       };

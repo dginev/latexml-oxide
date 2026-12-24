@@ -62,8 +62,8 @@ LoadDefinitions!({
   // Guard: `package_leads_56::nomentbl_unit_column_is_a_siunitx_unit`.
   // The entry is typeset only where `\printnomenclature` prints the list (user ruling 2026-10-18,
   // OXIDIZED_DESIGN_DIVERGENCES #738): TeX writes it to the `.nlo` (nomencl.sty:208-245) and typesets it only from the
-  // `.nls`, so it is kept raw (`\lx@defer@print`, sect11.rs) with the equation number it was written with
-  // (`\theequation`, expanded by the write), and digested when the list is printed — before the entries too, as in
+  // `.nls`, so it is kept raw (`\lx@defer@print`, sect11.rs) with `\theequation` and the prefix as the
+  // write expands them (`\protected@write`), and digested when the list is printed — before the entries too, as in
   // 2506.02168, whose `\printnomenclature` stands ahead of them (a printed entry's errors are TeX's: its
   // `\nomenclature{\|\cdot\|_p}` symbol sets `\|` and `_` outside math). Guard:
   // `perfect_kernel_batch73a::nomenclature_entry_is_typeset_only_when_printed`.
@@ -76,12 +76,12 @@ LoadDefinitions!({
 \expandafter\let\expandafter\lx@nomencl@ifblankF\csname tl_if_blank:nF\endcsname
 \def\lx@nomencl@prefixed[#1]{\endgroup\lx@nomencl@entry[#1]}
 \def\lx@nomencl@entry[#1]#2#3{\if@nomentbl\expandafter\lx@nomencl@entrytbl\else\expandafter\lx@nomencl@entryplain\fi{#1}{#2}{#3}}
-\def\lx@nomencl@entrytbl#1#2#3#4#5{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entrytbl@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}{#4}{#5}}
-\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\lx@nomencl@ifblankF{#6}{#6}}{\lx@nomencl@group{#2}}}}{}}}
+\def\lx@nomencl@entrytbl#1{\protected@edef\lx@nomencl@written{{\theequation}{#1}}\expandafter\lx@nomencl@entrytbl@\lx@nomencl@written}
+\def\lx@nomencl@entrytbl@#1#2#3#4#5#6{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4#5#6}{\lx@nomencl@set{\lx@nomencl@definition{\detokenize{#2#3}}{#3}{{#4\nomeqref{#1}}}{\lx@nomencl@unit{#5}}{\lx@nomencl@ifblankF{#6}{#6}}{\lx@nomencl@group{#2}}}}{}}}
 \def\lx@nomencl@unit#1{\lx@nomencl@ifblankF{#1}{\unit{#1}}}
-\def\lx@nomencl@entryplain#1#2#3{\protected@edef\lx@nomencl@eq{\theequation}\expandafter\lx@nomencl@entryplain@\expandafter{\lx@nomencl@eq}{#1}{#2}{#3}}
-\def\lx@nomencl@entryplain@#1#2#3#4{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4}{\lx@nomencl@set{\lx@nomencl@definition{#2}{#3}{{#4\nomeqref{#1}}}{}{}{\lx@nomencl@group{#2}}}}{}}}
-\def\lx@nomencl@group#1{\begingroup\edef\lx@nomencl@pfx{#1}\ifx\lx@nomencl@pfx\@empty\else
+\def\lx@nomencl@entryplain#1{\protected@edef\lx@nomencl@written{{\theequation}{#1}}\expandafter\lx@nomencl@entryplain@\lx@nomencl@written}
+\def\lx@nomencl@entryplain@#1#2#3#4{\lx@defer@print{nomenclature}{\lx@nomencl@ifaccepted{#2}{#3}{#4}{\lx@nomencl@set{\lx@nomencl@definition{\detokenize{#2#3}}{#3}{{#4\nomeqref{#1}}}{}{}{\lx@nomencl@group{#2}}}}{}}}
+\def\lx@nomencl@group#1{\begingroup\def\lx@nomencl@pfx{#1}\ifx\lx@nomencl@pfx\@empty\else
   \ifx\nomgroup\lx@nomencl@ownnomgroup\expandafter\lx@nomencl@group@\lx@nomencl@pfx\@nil\fi\fi\endgroup}
 \let\lx@nomencl@ownnomgroup\nomgroup
 \def\lx@nomencl@group@#1#2\@nil{\if@nomentbl\def\item&\multicolumn##1##2##3{##3}\else\def\item[##1]{##1}\fi
@@ -99,6 +99,10 @@ LoadDefinitions!({
     let mut extra = None;
     for part in [&prefix, &symbol, &description] {
       for token in part.unlist_ref() {
+        // (a longer name holding `@` is one our own macros expand the prefix to: `\im` of 1710.08566)
+        if token.get_catcode() == Catcode::CS && token.with_str(|text| text.chars().count() > 2) {
+          continue;
+        }
         if let Some(special) = token.with_str(|text| text.chars().find(|c| matches!(c, '|' | '@'))) {
           extra.get_or_insert(special);
         }
@@ -113,12 +117,12 @@ LoadDefinitions!({
       },
     })
   });
-  // The sort prefix (#1) is only written to the `.nlo` for makeindex (nomencl.sty `\nomenclature[#1]`), never typeset,
-  // so it is read as a string: `\nomenclature[Enc_Aut]{…}` raised "Script _ can only appear in math mode" where pdflatex
-  // is silent (2105.05016).
+  // The sort key (#1) is the string makeindex reads, never typeset: the prefix expanded, the symbol as written
+  // (nomencl.sty:227-245 `#1\nom@verb\@tempa`). Digested, `\nomenclature[Enc_Aut]{…}` erred (2105.05016) and a prefix
+  // holding `${n\choose k}$` never ended (1710.08566).
   DefConstructor!("\\lx@nomencl@definition Semiverbatim{}{}{}{}{}",
     "<ltx:glossarydefinition key='#key' inlist='nomenclature'>\
-     <ltx:glossaryphrase key='#key' role='sort'>#1#2</ltx:glossaryphrase>\
+     <ltx:glossaryphrase key='#key' role='sort'>#1</ltx:glossaryphrase>\
      <ltx:glossaryphrase key='#key' role='name'>#2</ltx:glossaryphrase>\
      <ltx:glossaryphrase key='#key' role='description'>#3</ltx:glossaryphrase>\
      ?#4(<ltx:glossaryphrase key='#key' role='unit'>#4</ltx:glossaryphrase>)()\

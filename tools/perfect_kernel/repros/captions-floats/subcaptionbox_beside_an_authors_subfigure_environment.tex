@@ -1,0 +1,20 @@
+% The author's own {subfigure} is not the box of `\subcaptionbox`: the numbers stay those of the panels.
+% shape of: 2610.20675, the environment form
+% oracle:  pdflatex 0 `!`: "[P] A", "(a) Create", "Figure 1: B"
+% engines: rust MAIN1532 0 errors: "[A]" with the caption "Figure 1: Create", then "Figure 2: B" (KNOWN_PERL_ERRORS #1616)
+% expect:  one panel, 1a; one figure, number 1 (the author's brackets around P are lost: row RENEWQUOTE)
+% status:  GREEN (LOOPONE)
+% row:     errors 0
+% row:     has `<tag role="refnum">1a</tag>`
+% row:     lacks `[A`
+% row:     has `<caption><tag close=": ">Figure 1</tag>B</caption>`
+\documentclass{article}
+\usepackage{subcaption}
+\renewenvironment{subfigure}[1]{[}{]}
+\begin{document}
+\begin{figure}
+\begin{subfigure}{3cm}P\end{subfigure}
+\subcaptionbox{Create}{A}
+\caption{B}
+\end{figure}
+\end{document}

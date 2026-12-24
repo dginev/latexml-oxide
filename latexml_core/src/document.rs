@@ -8327,6 +8327,8 @@ impl Document {
       self
         .node
         .get_last_child()
+        // (a closed sub-float with no number stepped nothing: `\caption*`, 2312.00252's Table 4; the float's label then)
+        .filter(|last| !(is_unnumbered_sub_float(last) && may_label(&self.node)))
         .unwrap_or_else(|| self.node.clone())
     } else {
       self.node.clone()
@@ -9204,6 +9206,20 @@ pub fn sym_can_contain_somehow(tag: SymStr, child: SymStr) -> Option<Option<SymS
     true => Some(None),
     false => can_contain_indirect(tag, child).map(Some),
   }
+}
+
+/// Is `node` a float inside a float that carries no number (no `ltx:tags`)?
+fn is_unnumbered_sub_float(node: &Node) -> bool {
+  let is_float = |node: &Node| {
+    let qname = get_node_qname(node);
+    qname == pin!("ltx:figure") || qname == pin!("ltx:table") || qname == pin!("ltx:float")
+  };
+  is_float(node)
+    && node.get_parent().is_some_and(|parent| is_float(&parent))
+    && node
+      .get_child_elements()
+      .iter()
+      .all(|child| get_node_qname(child) != pin!("ltx:tags"))
 }
 
 pub fn can_node_have_attribute(node: &Node, attrib: &str) -> bool {
