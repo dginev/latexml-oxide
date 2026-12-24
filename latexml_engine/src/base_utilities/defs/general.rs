@@ -6,6 +6,71 @@ use super::{
   *,
 };
 
+/// Is the control sequence of the name `name` undefined, or no more than an autoload's trigger? `as_tex`: or one that only
+/// LaTeXML defines ([`is_addition`])?
+fn test_undefined(name: Tokens, as_tex: bool) -> Result<bool> {
+  // (a line's end in the name is a space, as `read_cs_name` reads it; 0802.2598)
+  let cs = T_CS!(s!("\\{}", Expand!(name).to_string().replace('\n', " ")));
+  // Autoload triggers (declared via `def_autoload` at tex.rs:238-247)
+  // install a closure under the trigger CS so the package auto-loads on
+  // first invocation. Perl scopes the equivalent `DefAutoload` entries
+  // to `OmniBus.cls.ltxml`, so for non-OmniBus papers Perl sees these
+  // CSes as truly undefined. Mirror Perl by treating an unfired
+  // autoload trigger as "undefined" in `\@ifundefined`. We must NOT
+  // overwrite the trigger CS with `\relax` in this case (the kernel
+  // `\csname X\endcsname \ifx \relax` idiom DOES overwrite, but doing
+  // so here would destroy the autoload — subsequent use of the trigger
+  // CS would no-op instead of loading its package). Driver:
+  // arXiv:2507.23241v1 (smfart.cls) — line 373's
+  // `\@ifundefined{numberwithin}` branches wrong when our preloaded
+  // `\numberwithin` autoload makes the CS "look" defined, then the
+  // `\@gobbletwo` branch eats `\ifx \relax` and orphans `\else` / `\fi`.
+  // An autoload TRIGGER counts as "undefined" only while UNFIRED — i.e. its
+  // target package has not yet loaded. `def_autoload` stores the package name
+  // (`.sty`) as a String; once `<pkg>.sty_loaded`/`_raw_loaded` is set the
+  // trigger CS holds the package's real definition and must read as DEFINED
+  // (fixes `\@ifundefined{align}` after `\usepackage{amsmath}`). `.pool`
+  // triggers keep the legacy Bool form and stay "undefined until used".
+  let is_autoload = cs.with_cs_name(|cs_name| {
+    let flagged = match lookup_value(&s!("{cs_name}:autoload")) {
+      Some(Stored::String(pkg_sym)) => {
+        let pkg = with(pkg_sym, |s| s.to_string());
+        !load_recorded(&s!("{pkg}.sty"))
+      },
+      Some(Stored::Bool(b)) => b,
+      _ => false,
+    };
+    // The flag is only meaningful while the CS still HOLDS the trigger
+    // definition. The kernel dump redefines some trigger CSes itself
+    // (`\ProvidesExplPackage` et al. are real latex.ltx macros) — then
+    // the CS is genuinely defined regardless of the package flag. Compare
+    // definition identity against the snapshot def_autoload stored.
+    flagged
+      && match lookup_value(&s!("{cs_name}:autoload_trigger")) {
+        Some(Stored::Expandable(trigger)) => with_meaning(
+          &cs,
+          |m| matches!(m, Some(Stored::Expandable(current)) if Rc::ptr_eq(current, &trigger)),
+        ),
+        None => true, // legacy trigger without snapshot: old behavior
+        _ => false,
+      }
+  });
+  if is_autoload || (as_tex && is_addition(&cs)) {
+    return Ok(true);
+  }
+  // No `\relax` pollution of the probed name. latex.ltx:1729-1737 defines
+  // `\@ifundefined` with `\ifcsname` precisely so a probe leaves the name
+  // undefined (the `\csname…\endcsname\relax` form at :1738 is only the
+  // pre-`\ifcsname` fallback, and Perl Base_Utility.pool:23-31 still
+  // pollutes). polyglossia's gloss-*.ldf:591 `\@ifundefined
+  // {initiate@active@char}{\input{babelsh.def}}{}` then hands babelsh.def:1
+  // `\ifx\initiate@active@char\@undefined\else\bbl@afterfi\endinput\fi` a
+  // `\relax`-valued name, so the shorthand file early-exits with
+  // `\bbl@afterfi` undefined (hang, sample; 19 gloss files load it this
+  // way). Guard: `perfect_kernel_batch54::ifundefined_does_not_define_the_name`.
+  Ok(!IsDefined!(&cs) && !crate::latex_constructs::bibcite_defines(&cs)?)
+}
+
 pub(in crate::base_utilities) fn load() -> Result<()> {
   //======================================================================
   // LaTeX has a very particular, but useful, notion of "Undefined",
@@ -15,73 +80,21 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // \relax
   // Perl Base_Utility.pool.ltxml L23-31
   DefMacro!("\\lx@ifundefined{}{}{}", sub[(name, if_token, else_token)] {
-    // (a line's end in the name is a space, as `read_cs_name` reads it; 0802.2598)
-    let cs = T_CS!(s!("\\{}", Expand!(name).to_string().replace('\n', " ")));
-    // Autoload triggers (declared via `def_autoload` at tex.rs:238-247)
-    // install a closure under the trigger CS so the package auto-loads on
-    // first invocation. Perl scopes the equivalent `DefAutoload` entries
-    // to `OmniBus.cls.ltxml`, so for non-OmniBus papers Perl sees these
-    // CSes as truly undefined. Mirror Perl by treating an unfired
-    // autoload trigger as "undefined" in `\@ifundefined`. We must NOT
-    // overwrite the trigger CS with `\relax` in this case (the kernel
-    // `\csname X\endcsname \ifx \relax` idiom DOES overwrite, but doing
-    // so here would destroy the autoload — subsequent use of the trigger
-    // CS would no-op instead of loading its package). Driver:
-    // arXiv:2507.23241v1 (smfart.cls) — line 373's
-    // `\@ifundefined{numberwithin}` branches wrong when our preloaded
-    // `\numberwithin` autoload makes the CS "look" defined, then the
-    // `\@gobbletwo` branch eats `\ifx \relax` and orphans `\else` / `\fi`.
-    // An autoload TRIGGER counts as "undefined" only while UNFIRED — i.e. its
-    // target package has not yet loaded. `def_autoload` stores the package name
-    // (`.sty`) as a String; once `<pkg>.sty_loaded`/`_raw_loaded` is set the
-    // trigger CS holds the package's real definition and must read as DEFINED
-    // (fixes `\@ifundefined{align}` after `\usepackage{amsmath}`). `.pool`
-    // triggers keep the legacy Bool form and stay "undefined until used".
-    let is_autoload = cs.with_cs_name(|cs_name| {
-      let flagged = match lookup_value(&s!("{cs_name}:autoload")) {
-        Some(Stored::String(pkg_sym)) => {
-          let pkg = with(pkg_sym, |s| s.to_string());
-          !load_recorded(&s!("{pkg}.sty"))
-        },
-        Some(Stored::Bool(b)) => b,
-        _ => false,
-      };
-      // The flag is only meaningful while the CS still HOLDS the trigger
-      // definition. The kernel dump redefines some trigger CSes itself
-      // (`\ProvidesExplPackage` et al. are real latex.ltx macros) — then
-      // the CS is genuinely defined regardless of the package flag. Compare
-      // definition identity against the snapshot def_autoload stored.
-      flagged
-        && match lookup_value(&s!("{cs_name}:autoload_trigger")) {
-          Some(Stored::Expandable(trigger)) => with_meaning(&cs, |m| {
-            matches!(m, Some(Stored::Expandable(current)) if Rc::ptr_eq(current, &trigger))
-          }),
-          None => true, // legacy trigger without snapshot: old behavior
-          _ => false,
-        }
-    });
-    if (IsDefined!(&cs) && !is_autoload) || crate::latex_constructs::bibcite_defines(&cs)? {
-      Ok(else_token)
-    } else {
-      // No `\relax` pollution of the probed name. latex.ltx:1729-1737 defines
-      // `\@ifundefined` with `\ifcsname` precisely so a probe leaves the name
-      // undefined (the `\csname…\endcsname\relax` form at :1738 is only the
-      // pre-`\ifcsname` fallback, and Perl Base_Utility.pool:23-31 still
-      // pollutes). polyglossia's gloss-*.ldf:591 `\@ifundefined
-      // {initiate@active@char}{\input{babelsh.def}}{}` then hands babelsh.def:1
-      // `\ifx\initiate@active@char\@undefined\else\bbl@afterfi\endinput\fi` a
-      // `\relax`-valued name, so the shorthand file early-exits with
-      // `\bbl@afterfi` undefined (hang, sample; 19 gloss files load it this
-      // way). Guard: `perfect_kernel_batch54::ifundefined_does_not_define_the_name`.
-      Ok(if_token)
-    }
+    let undefined = test_undefined(name, false)?;
+    Ok(if undefined { if_token } else { else_token })
   }, locked=>true);
+  // A file's or the document's `\@ifundefined`: nor does TeX know a name only LaTeXML defines (`binding::additions`).
+  // LaTeXML's own code asks the test above, whichever of the two it writes (`mouth::kernel_tests`).
+  DefMacro!("\\lx@tex@ifundefined{}{}{}", sub[(name, if_token, else_token)] {
+    let undefined = test_undefined(name, true)?;
+    Ok(if undefined { if_token } else { else_token })
+  });
   // \@ifundefined is a LaTeX-kernel macro, but our amsppt / amssymb
   // bindings invoke it from Plain-TeX/AMSTeX context too — and those
   // contexts don't load latex_constructs (which has the same Let).
   // Surfacing it here makes it available regardless of which constructs
   // pool is loaded. Surpasses Perl's Base_Utility.pool.ltxml gap.
-  Let!("\\@ifundefined", "\\lx@ifundefined");
+  Let!("\\@ifundefined", "\\lx@tex@ifundefined");
 
   // Dash and space primitives used by ligatures and other mechanisms.
   // Perl Base_Utility.pool.ltxml L44-45

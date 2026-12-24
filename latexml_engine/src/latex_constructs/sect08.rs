@@ -1449,18 +1449,8 @@ pub(crate) fn load() -> Result<()> {
   def_primitive_noop("\\addtoversion{}{}")?;
   def_primitive_noop("\\TextSymbolUnavailable{}")?;
 
-  // LaTeX3 ltcmd: \NewCommandCopy and \DeclareCommandCopy
-  // These are semantic \let equivalents from the 2023+ LaTeX kernel.
-  // Not in Perl LaTeXML (too new), but needed for modern packages (tcolorbox, etc.).
-  //
-  // ltcmd defines them as `\NewDocumentCommand \NewCommandCopy { m m }` —
-  // both args are mandatory, accepting either `\foo` (bare token) or
-  // `{\foo}` (brace-wrapped token). Real arxmliv usage is the brace
-  // \NewCommandCopy / \DeclareCommandCopy / \ShowCommand defined in
-  // `latex_constructs_rust_only.rs` (modern LaTeX 2023+ kernel CSes;
-  // not in Perl). Moved there for single-source-of-truth and to keep
-  // bug fix (brace-wrapped token unwrap; arXiv:2510.20194 witness) from
-  // being overridden by an older copy.
+  // LaTeX3 ltcmd's `\NewCommandCopy`, `\DeclareCommandCopy` and `\ShowCommand` are in `latex_constructs_rust_only.rs`: the
+  // kernel's own copy, from the dump, a `\let` only without it (2510.20194, 2610.06276).
 
   // (families 0-3; latex.ltx:12902 starts the count, which a dump has past them)
   TeX!(

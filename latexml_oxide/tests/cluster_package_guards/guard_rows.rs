@@ -469,6 +469,8 @@ concerns! {
   boxes_groups => "boxes-groups",
   captions_floats => "captions-floats",
   class_bindings => "class-bindings",
+  class_bindings_imsart => "class-bindings/imsart_bfnm",
+  class_bindings_neurips => "class-bindings/neurips_ack",
   cross_references => "cross-references",
   expansion_primitives => "expansion-primitives",
   fonts_nfss => "fonts-nfss",

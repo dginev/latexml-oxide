@@ -4866,17 +4866,13 @@ under its `chapter` option (kluwer.cls:135-136, :2464-2508, :2704-2708: sections
 `\appendix`, :2780-2787, letters the chapters). A binding that needs the kernel's chapter during its own load reads
 `\lx@kernel@chapter` (amsart_cls.rs `\specialsection`, Perl `Let('\specialsection','\chapter')`). A document that calls
 `\chapter` in a class without chapters reads LaTeXML's chapter, the name still undefined (#734). The LaTeX 2.09
-`\documentstyle` path keeps the kernel's `\chapter` in every class (only a `\documentclass` retracts and settles,
-`\chapter:settles`); there the answer is stored where the class's load ends — the end-of-class hook, after
-latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the style options (tex_job.rs
-`\lx@latex@ix@store@chapters`, sect01.rs `store_chapter_after_latex_ix_class_load`, `\chapter:stored`, which
-`class_defines_chapter` reads as it reads a settled answer; the refusals recorded before the class load are cleared) —
-so `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A Extra
-A.1 T" (probe rev72b/r2/d209; 72b r2 read the unset stored answer: "Chapter 2 Extra", "A T"), and the lock's refusal of
-a document's own `\def\chapter` (with its `\newcounter{chapter}`) under `\documentstyle{article}` is no class's
-chapters, its appendix "A X" as pdflatex (probe rev72b/r3/d209u, repro
-sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter; 72b r3, testing on every read, "Appendix
-1.A"). Residual: a standalone raw class's own `\def`/`\newcommand` of
+`\documentstyle` path does the same: it clears `\chapter` before the class loads and settles where the class's load
+ends — the end-of-class hook, after latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the
+style options (tex_job.rs `\lx@latex@ix@settle@chapters`) — so under `\documentstyle{article}` a style's
+`\@ifundefined{chapter}` is true (math30.sty:133: "Theorem 1-1", dg-ga9609001) and the document's own `\def\chapter`
+goes through, its appendix "A X" (repro sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter),
+while `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A
+Extra A.1 T" (probe rev72b/r2/d209). Residual: a standalone raw class's own `\def`/`\newcommand` of
 `\chapter`, made before any `\LoadClass`, is replaced by LaTeXML's chapter, as the lock replaces every raw sectioning
 definition (Perl State.pm:502-517): `\providecommand\chapter{\par\noindent PROVIDEDCHAP }` is `<chapter>` "Chapter 1
 Hello" where pdflatex sets "PROVIDEDCHAP Hello" (probe rev72b/p/r1). Two cases keep the class's own body: a class that

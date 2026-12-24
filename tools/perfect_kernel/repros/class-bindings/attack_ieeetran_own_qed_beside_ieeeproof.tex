@@ -1,0 +1,19 @@
+% mechanism: IEEEtran.cls has no `\qed` (`\IEEEQED`); ours has, so the author's `\newcommand` is refused. When it yields,
+%   `IEEEproof` must keep the class's own end mark (IEEEtran.cls: `\IEEEQEDhere`, never `\qed`): our proofs run amsthm's end.
+% shape of: 1611.05014, 0904.0494, 1607.00298, 1411.0729
+% witness: 1611.05014, 1607.00298
+% oracle:  pdflatex 0 `!`: "Proof: B." with a black square at the line's end, then "Use MYQED."
+% engines: rust MAIN1473 0 errors, "Use ∎."
+% expect:  0 errors; the author's mark in the sentence only
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     has `<p>Use MYQED.</p>`
+% row:     count 1 `MYQED`
+\documentclass{IEEEtran}
+\newcommand{\qed}{MYQED}
+\begin{document}
+\begin{IEEEproof}B.\end{IEEEproof}
+
+Use \qed.
+\end{document}

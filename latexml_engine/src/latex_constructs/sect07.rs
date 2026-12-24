@@ -977,7 +977,12 @@ pub(crate) fn load() -> Result<()> {
   });
 
   // Perl: latex_constructs.pool.ltxml L1971-1973
-  NewCounter!("subequation", "equation", idprefix => "E", idwithin => "equation");
+  // (stands as the format's, being on TeX's reset list of `equation`: a class's own `\addtocounter` steps it and asks for
+  // `\c@subequation`, asl.cls:521; 2004.09110, 2312.05929)
+  definition::origin::with_origin(definition::origin::DefinitionOrigin::LatexDump, || -> Result<()> {
+    NewCounter!("subequation", "equation", idprefix => "E", idwithin => "equation");
+    Ok(())
+  })?;
   // A kernel stub (`DefinitionOrigin::Stub`): latex.ltx has no `\thesubequation`, so a document's or a raw file's
   // `\newcommand` defines it (gr-qc0309110's inlined subeqn.sty; refused, `\theequation` looped through it).
   definition::origin::with_origin(definition::origin::DefinitionOrigin::Stub, || -> Result<()> {

@@ -154,6 +154,14 @@ pub(crate) fn load() -> Result<()> {
       if !stype.is_empty() && !is_known_section_type(&stype) && stype != "app" {
         assign_mapping("SECTION_ELEMENT", &stype, Some(pin(section_element_for_level(level_int))));
       }
+      // `\chapter` and `\part` set their heading through `\secdef` (book.cls, amsbook.cls:968-971): where the caller let it
+      // away, they are the page break alone (amsbook.cls:1025 `\let\secdef\@gobbletwo \chapter`; math0110244), the head
+      // then set by `\@makeschapterhead` (the starred form here).
+      if flag.is_none() && matches!(stype.as_str(), "chapter" | "part")
+        && x_equals(&T_CS!("\\secdef"), &T_CS!("\\@gobbletwo"))
+      {
+        return Ok(Tokens!(T_CS!("\\par")));
+      }
       // An empty type names no unit and no counter — latex.ltx `\@sect` reaches `\refstepcounter{#1}` only at a level
       // within secnumdepth, where pdflatex rejects an empty one (`\refstepcounter{}`: no counter '') — so the heading
       // is an unnumbered `subparagraph`, the lowest unit, which closes nothing above it: amsart's `\@starttoc` heads its

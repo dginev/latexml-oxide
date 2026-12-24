@@ -1,0 +1,18 @@
+% mechanism: `\let\secdef\@gobbletwo` turns the real `\chapter` into its page break alone; ours is locked and does not go through
+%   `\secdef`, so it takes the next token as its title.
+% witness: math0110244 (amsr.cls:1073)
+% oracle:  pdflatex 0 `!`: the unnumbered heading "Foo", then "A Text."
+% engines: rust MAIN1455 6 E (Expected opening '{'), "Chapter 1" with no title, `\zz` undefined; perl 9 E
+% expect:  0 errors; one chapter, "Foo", and the text
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     count 1 `<chapter `
+% row:     has `<title>Foo</title>`
+% row:     has `<p>A Text.</p>`
+\documentclass{amsbook}
+\makeatletter
+\def\listoffoo{\begingroup\let\secdef\@gobbletwo\chapter\def\zz{A}\@makeschapterhead{Foo}\zz\endgroup}
+\makeatother
+\begin{document}
+\listoffoo\ Text.
+\end{document}

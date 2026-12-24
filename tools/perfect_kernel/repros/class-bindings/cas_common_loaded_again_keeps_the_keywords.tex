@@ -1,0 +1,25 @@
+% witness: 2505.02980 (7 keywords)
+% oracle:  pdflatex (0 `!`) prints "Keywords: alpha beta"; the class has loaded cas-common.sty, which is not read again
+% engines: MAIN1545 keeps the keywords, with 3 Errors from reading the package again; the first rounds of this fix lost them
+% expect:  0 errors, the keywords in the front matter
+% status:  GREEN
+% requires: cas-sc.cls
+% row: errors 0
+% row: has `scheme="keywords"`
+% row: has `alpha`
+% row: has `beta`
+\documentclass[a4paper,fleqn]{cas-sc}
+\usepackage{cas-common}
+\begin{document}
+\title[mode=title]{T}
+\author[1]{A. Monaco}
+\affiliation[1]{organization={Univ}}
+\begin{abstract}
+Abs.
+\end{abstract}
+\begin{keywords}
+alpha \sep beta
+\end{keywords}
+\maketitle
+Text.
+\end{document}

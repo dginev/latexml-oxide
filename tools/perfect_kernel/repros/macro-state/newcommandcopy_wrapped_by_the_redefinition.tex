@@ -1,0 +1,15 @@
+% mechanism: as newcommandcopy_keeps_the_copied_body: the redefinition calls the copy, which is the redefinition here: a loop.
+% witness: 2610.06276
+% oracle:  pdflatex 0 `!`: "A [x:a] STAR[x:b] [c:d]."
+% engines: rust MAIN1455 101 E and Fatal:TooManyErrors:MaxLimit(100); perl 101 E, 1 F
+% expect:  0 errors; the wrapped command prints
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>A [x:a] STAR[x:b] [c:d].</p>`
+\documentclass{article}
+\NewDocumentCommand{\foo}{O{x}m}{[#1:#2]}
+\NewCommandCopy{\oldfoo}{\foo}
+\RenewDocumentCommand{\foo}{s}{\IfBooleanTF{#1}{STAR\oldfoo}{\oldfoo}}
+\begin{document}
+A \foo{a} \foo*{b} \foo[c]{d}.
+\end{document}

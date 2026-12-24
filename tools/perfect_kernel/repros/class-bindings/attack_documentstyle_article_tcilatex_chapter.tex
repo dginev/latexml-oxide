@@ -1,0 +1,24 @@
+% mechanism: tcilatex tests `\@ifundefined{chapter}` and, where the class has none, makes its own `\chapter` and a bare count
+%   `\c@chapter`. Under `\documentclass{article}` that works; under `\documentstyle{article}` our `\chapter` is there, and locked.
+%   When it is retracted, the appendix must stay "Appendix A" (no `\thechapter`: has_chapter_counter, latex_constructs/mod.rs).
+% shape of: hep-th9608092, dg-ga9701007, hep-th0101088, math-ph0303005, quant-ph9704020, quant-ph9707030, hep-th9405156
+% witness: hep-th9608092, dg-ga9701007
+% oracle:  pdflatex 0 `!`: "1 One", "(Chapter head:)Two", "A App"
+% engines: rust MAIN1473 1 E (`\thechapter` undefined), a chapter titled "Chapter \thechapter"
+% expect:  0 errors; tcilatex's line, no chapter, the appendix numbered A
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `(Chapter head:)Two`
+% row:     lacks `<chapter`
+% row:     has `<tag role="refnum">A</tag>`
+\documentstyle[12pt]{article}
+\makeatletter
+\@ifundefined{chapter}{\def\chapter#1{\par(Chapter head:)#1\par }%
+ \newcount\c@chapter}{}%
+\makeatother
+\begin{document}
+\section{One} Text.
+
+\chapter{Two}
+\appendix \section{App} X
+\end{document}

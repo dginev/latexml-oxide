@@ -8,7 +8,7 @@
 % witness: synthetic (the P2 plan's query, agent_reports/2026-11-10_P2P_report.md S6)
 % oracle:  pdflatex (TL 2025, -no-shell-escape) 0 errors: `\lx@fm@separators` provided as the kernel title's author
 %   tabular, each line prints its names in columns ("Ann Able  Bob Baker"), as the kernel `\and` parts them (`\And`
-%   and `\AND`, which LaTeX's kernel lacks, provided as `\and`, as `latex_constructs/sect05.rs` `\let`s them); the
+%   and `\AND`, which LaTeX's kernel lacks, made where undefined as `\and`, as `latex_constructs/sect05.rs` `\let`s them); the
 %   `\parbox` line's columns inside the box
 % engines: Perl 0.8.8: no such query (not run); base int157a (a8826e189a): `\lx@fm@separators` undefined, the provided
 %   tabular; P20: each line's list below
@@ -19,8 +19,8 @@
 \providecommand\lx@fm@separators[1]{\begin{tabular}[t]{c}#1\end{tabular}}
 \newcommand\sep[1]{[\lx@fm@separators{#1}]}
 \makeatother
-\providecommand\And{\and}
-\providecommand\AND{\and}
+\ifdefined\And\else\newcommand\And{\and}\fi
+\ifdefined\AND\else\newcommand\AND{\and}\fi
 \newcommand\aut{Ann Able \and Bob Baker}
 \let\nx\and
 \begin{document}

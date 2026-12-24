@@ -220,12 +220,11 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 /// Mirror of Perl `isDefinableLaTeX` (latex_constructs.pool.ltxml:2519-2524), except that an active character is
 /// admitted as LaTeX's `\@ifdefinable` admits it (OD #1230).
 /// Returns `(definable, plain_origin)`:
-///   * `definable` — Perl's bool result. The CS is either undefined, or its prior definition came
-///     from the plain pool (allowed to be overridden by LaTeX-pool `\newcommand`).
-///   * `plain_origin` — Rust-only flag. True when the prior definition came from plain. Callers use
-///     it to bypass any `<cs>:locked` guard installed on plain-pool CSes (Rust-specific lock
-///     mechanism not present in Perl). False when the CS was undefined (no prior locator → no lock
-///     to bypass).
+///   * `definable` — Perl's bool result. The CS is either undefined, or its prior definition is an
+///     addition to TeX's names that yields (`binding::additions::addition_yields`).
+///   * `plain_origin` — Rust-only flag. True when an addition yields. Callers use it to bypass any
+///     `<cs>:locked` guard installed on it (Rust-specific lock mechanism not present in Perl).
+///     False when the CS was undefined (no lock to bypass).
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
   definable_latex(cs, is_definable(cs))
 }
@@ -268,16 +267,14 @@ fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
   // as well, since the real class or style defines the name (copernicus.cls:1673), and so does what a binding borrows
   // from a package the real one does not load (`DefinitionOrigin::Borrowed`, `require_package_borrowed`: in LaTeX the
   // name does not exist) — cc.cls's ccproof.sty:56 `\newenvironment{proof}` after theorem.sty (1507.02955).
-  // So does a stub back in force at a group's end, whose standing the group's local definition cleared (no group end
-  // restores it): `\makebox[2cm]{x}` binds `\width` locally (`\lx@tempboxa@sizes`). By meaning, as TeX: a `\let` copy
-  // of the stub is the stub (latex.ltx leaves `\width` undefined, and so its copy).
-  let restored_stub = || -> Result<bool> {
+  // So does, by meaning, as TeX, a `\let` copy of the stub (latex.ltx leaves `\width` undefined, and so its copy).
+  let stub_copy = || -> Result<bool> {
     Ok(
       lookup_definition(cs)?
         .is_some_and(|prev| prev.get_origin() == definition::origin::DefinitionOrigin::Stub),
     )
   };
-  if is_fallback_meaning(cs) || restored_stub()? {
+  if is_fallback_meaning(cs) || stub_copy()? {
     use definition::origin::DefinitionOrigin;
     let origin = definition::origin::current_origin();
     if origin == DefinitionOrigin::Document
@@ -303,8 +300,11 @@ fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {
   if standard_class_binding_name(cs) || routed_copy_text_name_yields(cs) {
     return Ok((true, false));
   }
-  let plain = defined_by_plain(cs)?;
-  Ok((plain, plain))
+  // A name only LaTeXML defines yields, its lock too (`binding::additions`): plain TeX's that LaTeX lacks (Perl's rule
+  // asks where the definition came from, so it admits LaTeX's own `\d` and `\matrix`), and what the kernel pool or the
+  // class's binding adds to the class (1702.03656's `\part` under IEEEtran, 1001.1857's `\volume` under elsarticle).
+  let yields = addition_yields(cs);
+  Ok((yields, yields))
 }
 
 /// Whether `cs`'s definition came from plain. Perl reads the definition's source (`=~ /^plain/`); Rust pools carry no
@@ -12874,8 +12874,8 @@ pub use bibcite_store::bibcite_defines;
 mod sect01;
 pub(crate) use sect01::make_missing_float_counters;
 pub use sect01::{
-  CLASS_DECLARED, note_document_class, settle_chapter_after_class_load,
-  store_chapter_after_latex_ix_class_load,
+  CLASS_DECLARED, note_document_class, retract_chapter_before_class_load,
+  settle_chapter_after_class_load,
 };
 mod sect02;
 mod sect03;

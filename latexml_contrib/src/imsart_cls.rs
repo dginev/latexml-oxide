@@ -7,7 +7,10 @@
 //! The title page maps onto the frontmatter API as the class prints it (OD #460's rule): `\ead`, `\author[A]`,
 //! `\address[A]`, `\thanksref`, `\arxiv`; Perl loses or garbles them. witnesses, guards and detail:
 //! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #466. (OD #466)
-use latexml_package::{package::ims_support_sty::vtex_keyword_markup, prelude::*};
+use latexml_package::{
+  package::ims_support_sty::{self, vtex_keyword_markup},
+  prelude::*,
+};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -102,87 +105,75 @@ LoadDefinitions!({
   // {\@barticle}{\@barticle[]}}` `\def\@barticle[#1]{…}`), which the `.bbl`s fill with the entry's key list,
   // `\begin{barticle}[author]`: read as text it printed "[author]" before every structured entry (0906.4329,
   // 1010.4313, 1202.6182). `{binproceedings}` and `{bmanual}` (:2633, :2706) were missing.
-  DefEnvironment!("{barticle}[]", "#body");
-  DefEnvironment!("{bbook}[]", "#body");
-  DefEnvironment!("{bbooklet}[]", "#body");
-  DefEnvironment!("{binbook}[]", "#body");
-  DefEnvironment!("{bincollection}[]", "#body");
-  DefEnvironment!("{binproceedings}[]", "#body");
-  DefEnvironment!("{bmanual}[]", "#body");
-  DefEnvironment!("{bunpublished}[]", "#body");
-  DefEnvironment!("{bmisc}[]", "#body");
-  DefEnvironment!("{bproceedings}[]", "#body");
-  DefEnvironment!("{bphdthesis}[]", "#body");
-  DefEnvironment!("{bmastersthesis}[]", "#body");
-  DefEnvironment!("{btechreport}[]", "#body");
+  macro_rules! entries {
+    ($($proto:literal),*) => { $(DefEnvironment!($proto, "#body",
+      before_digest => { Digest!("\\lx@ims@fields")?; });)* };
+  }
+  entries!(
+    "{barticle}[]",
+    "{bbook}[]",
+    "{bbooklet}[]",
+    "{binbook}[]",
+    "{bincollection}[]",
+    "{binproceedings}[]",
+    "{bmanual}[]",
+    "{bunpublished}[]",
+    "{bmisc}[]",
+    "{bproceedings}[]",
+    "{bphdthesis}[]",
+    "{bmastersthesis}[]",
+    "{btechreport}[]"
+  );
   // imsart.sty :2514 `\let\endbibitem\relax`: the `.bbl`s close every `\bibitem` with `\endbibitem`
   // (0906.4329, 1010.4313, 1202.6182).
   Let!("\\endbibitem", "\\relax");
 
-  // IMS bibliography field-tagging macros — imsart.sty defines these
-  // as NLM/JATS-style 1-arg setters inside `{barticle}` etc. envs:
-  // \bauthor{name}, \binits{initials}, \bfnm{first}, \bsnm{surname},
-  // \byear{2024}, \bvolume{42}, \bissue{3}, \bpages{1-20},
-  // \bjournal{Annals}, \bpublisher{Springer}, \bseries{Lecture Notes},
-  // \btitle{...}, \bmrnumber{...}, etc. Raw imsart.sty defines them,
-  // but its preamble has complex catcode/group state that sometimes
-  // fails mid-load, leaving these undefined. Provide content-
-  // preserving stubs that emit args inline so the substantive
-  // bibliography text survives. Witness 2305.13037, 2306.02821.
-  def_macro_identity("\\bauthor{}")?;
-  def_macro_identity("\\binits{}")?;
-  def_macro_identity("\\bfnm{}")?;
-  def_macro_identity("\\bsnm{}")?;
-  def_macro_identity("\\byear{}")?;
-  def_macro_identity("\\bvolume{}")?;
-  def_macro_identity("\\bissue{}")?;
-  def_macro_identity("\\bpages{}")?;
-  def_macro_identity("\\bjournal{}")?;
-  def_macro_identity("\\bpublisher{}")?;
-  def_macro_identity("\\bseries{}")?;
-  def_macro_identity("\\btitle{}")?;
-  def_macro_identity("\\bmrnumber{}")?;
-  def_macro_identity("\\bedition{}")?;
-  def_macro_identity("\\beditor{}")?;
-  def_macro_identity("\\beditortype{}")?;
-  def_macro_identity("\\baddress{}")?;
-  def_macro_identity("\\borganization{}")?;
-  def_macro_identity("\\bcollaboration{}")?;
-  // Except `\bdoi`, which imsart.sty gobbles "for compatibility with old bibtex style" (:2583 `\def\bdoi#1{\ignorespaces}`,
+  // The fields of a structured reference exist inside its entry only (imsart.sty :4247 `\common@pub@types`, which every
+  // `\@barticle` runs, :4277-4461), so a `\bfnm` or `\bsnm` of the author's stays theirs in the text (2305.09745). Each
+  // prints its text; ours are set by the entry, as the raw imsart.sty may stop mid-load (2305.13037, 2306.02821), and
+  // include `\betal` (1912.11583) and `\bbooktitle` (2006.02044). An author or editor prints surname and initials
+  // (`\bbl@bauthor`, `\bbl@beditor`, :4185-4206; `ims_support_sty::IMS_NAME`).
+  RawTeX!(ims_support_sty::IMS_NAME);
+  let fields: String = [
+    "byear",
+    "bvolume",
+    "bissue",
+    "bpages",
+    "bjournal",
+    "bpublisher",
+    "bseries",
+    "btitle",
+    "bmrnumber",
+    "bedition",
+    "beditortype",
+    "baddress",
+    "borganization",
+    "bcollaboration",
+    "burl",
+    "bothertype",
+    "bnote",
+    "btype",
+    "betal",
+    "banumber",
+    "bbooktitle",
+    "bchapter",
+    "bhowpublished",
+    "binstitution",
+    "bisbn",
+    "blocation",
+    "bnumber",
+    "bschool",
+  ]
+  .iter()
+  .map(|field| s!(r"\let\{field}\@firstofone"))
+  .collect();
+  RawTeX!(&s!(
+    r"\def\lx@ims@fields{{\let\bauthor\lx@ims@name\let\beditor\lx@ims@name{fields}}}"
+  ));
+  // `\bdoi`, which imsart.sty gobbles "for compatibility with old bibtex style" (:2583 `\def\bdoi#1{\ignorespaces}`,
   // :4151 in later copies): printed, its DOI's `_` raised "Script _ can only appear in math mode" (1405.0671,
   // 1511.07613, 2110.07639; OXIDIZED_DESIGN #551). Guard `perfect_kernel_batch65m::imsart_bdoi_is_gobbled`.
   DefMacro!("\\bdoi{}", "\\ignorespaces");
-  def_macro_identity("\\burl{}")?;
-  def_macro_identity("\\bothertype{}")?;
-  def_macro_identity("\\bparticle{}")?;
-  def_macro_identity("\\bnote{}")?;
-  def_macro_identity("\\btype{}")?;
-  // imsart.sty `\common@pub@types` also `\let`s these to `\@firstofone`
-  // (identity), but they were missing from the list above — so an imsart
-  // `.bbl` using `\begin{barticle}…\betal{…}` (bold-"et al." separator) or
-  // `\banumber{…}` saw them undefined. Witness 1912.11583 (`\betal`, 1 error
-  // → 0). Mirror `\common@pub@types`.
-  def_macro_identity("\\betal{}")?;
-  def_macro_identity("\\banumber{}")?;
-  // Additional imsart bibliography field macros. The bundled imsart.cls/sty
-  // `\let`s each of these to `\@firstofone` (identity) inside its bib setup
-  // (or applies a style via `\set@bibl@cmd`, e.g. `\bbooktitle` → \itshape —
-  // we keep content-preserving identity, matching the sibling stubs above).
-  // They were missing, so an imsart `.bbl` using `\bbooktitle{…}` (book title
-  // in an `In …` reference), `\bchapter`, `\bschool` (theses), etc. saw them
-  // undefined. Witness 2006.02044 (`\bbooktitle`, 1 error → 0; Perl errors on
-  // ALL 28 imsart `\b*`/`{b*}` constructs, so this also surpasses Perl). NB:
-  // `\bmisc` is intentionally NOT added as a macro — it would clobber the
-  // `{bmisc}` environment defined above.
-  def_macro_identity("\\bbooktitle{}")?;
-  def_macro_identity("\\bchapter{}")?;
-  def_macro_identity("\\bhowpublished{}")?;
-  def_macro_identity("\\binstitution{}")?;
-  def_macro_identity("\\bisbn{}")?;
-  def_macro_identity("\\blocation{}")?;
-  def_macro_identity("\\bnumber{}")?;
-  def_macro_identity("\\bschool{}")?;
-  def_macro_identity("\\bsuffix{}")?;
 });
 
 /// imsart.sty's commands the binding owns: its frontmatter and its keyword blocks, defined before the class reads

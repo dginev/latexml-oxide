@@ -1,0 +1,15 @@
+% mechanism: LaTeX has no `\eqalign` (plain TeX's); `\newcommand` takes it (`definable_latex`, latex_constructs/mod.rs), but
+%   `\NewDocumentCommand` keeps our plain-TeX one, silently (`\lx@if@pooldefined`, latex_constructs_rust_only.rs).
+% witness: 2610.08347
+% oracle:  pdflatex 0 `!`: "A [a] and (b:c)."
+% engines: rust MAIN1455 0 errors, an alignment in a formula that swallows the rest of the line; perl 1 E
+% expect:  0 errors; the document's definitions
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>A [a] and (b:c).</p>`
+\documentclass{article}
+\NewDocumentCommand{\eqalign}{m}{[#1]}
+\NewDocumentCommand{\eqalignno}{O{b} m}{(#1:#2)}
+\begin{document}
+A \eqalign{a} and \eqalignno{c}.
+\end{document}

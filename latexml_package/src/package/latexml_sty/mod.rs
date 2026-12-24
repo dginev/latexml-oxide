@@ -1,4 +1,7 @@
-use latexml_core::parameter::{Parameter, Parameters};
+use latexml_core::{
+  definition::origin::{DefinitionOrigin, with_origin},
+  parameter::{Parameter, Parameters},
+};
 
 use crate::prelude::*;
 
@@ -1228,22 +1231,6 @@ LoadDefinitions!({
     declare_box.map(|b| vec![b]).unwrap_or_default()
   });
 
-  // Perl latexml.sty L106-108: \URL[text]{href}
-  DefConstructor!("\\URL[] Verbatim",
-    "<ltx:ref href='#href'>?#1(#1)(#href)</ltx:ref>",
-    enter_horizontal => true,
-    properties => sub[_args] {
-      let mut href_str = _args
-        .get(1)
-        .and_then(|a| a.as_ref())
-        .map(|a| a.to_string())
-        .unwrap_or_default();
-      // Perl: CleanURL — strip whitespace/newlines from URLs
-      href_str = href_str.replace(['\n', '\r'], "").trim().to_string();
-      Ok(stored_map!("href" => href_str))
-    }
-  );
-
   // Perl latexml.sty.ltxml L122-134: the LaTeXML-logo trio.
   // \LaTeXML expands to \LaTeXML@logo, which lays out a stylized
   // nested-ltx:text pattern (the classic Lamport-style kerning). The
@@ -1336,18 +1323,37 @@ LoadDefinitions!({
   // expression associated with id. Thin wrapper around \lx@xmref.
   DefMacro!("\\LXMRef{}", "\\lx@xmref{#1}");
 
-  // Perl latexml.sty L109-116: acronym shortcuts. Prior Rust stopped at
-  // \XML / \SGML / \HTML — the remaining \XHTML / \XSLT / \CSS / \MathML
-  // / \OpenMath were missing, so documents using them hit undefined-CS
-  // errors.
-  DefMacro!("\\XML", "\\textsc{xml}");
-  DefMacro!("\\SGML", "\\textsc{sgml}");
-  DefMacro!("\\HTML", "\\textsc{html}");
-  DefMacro!("\\XHTML", "\\textsc{xhtml}");
-  DefMacro!("\\XSLT", "\\textsc{xslt}");
-  DefMacro!("\\CSS", "\\textsc{css}");
-  DefMacro!("\\MathML", "\\texttt{MathML}");
-  DefMacro!("\\OpenMath", "\\texttt{OpenMath}");
+  // Words a paper that did not ask for this package (a preload) may well define itself: they yield to it.
+  with_origin(DefinitionOrigin::Stub, || -> Result<()> {
+    // Perl latexml.sty L106-108: \URL[text]{href}
+    DefConstructor!("\\URL[] Verbatim",
+      "<ltx:ref href='#href'>?#1(#1)(#href)</ltx:ref>",
+      enter_horizontal => true,
+      properties => sub[_args] {
+        let mut href_str = _args
+          .get(1)
+          .and_then(|a| a.as_ref())
+          .map(|a| a.to_string())
+          .unwrap_or_default();
+        // Perl: CleanURL — strip whitespace/newlines from URLs
+        href_str = href_str.replace(['\n', '\r'], "").trim().to_string();
+        Ok(stored_map!("href" => href_str))
+      }
+    );
+    // Perl latexml.sty L109-116: acronym shortcuts. Prior Rust stopped at
+    // \XML / \SGML / \HTML — the remaining \XHTML / \XSLT / \CSS / \MathML
+    // / \OpenMath were missing, so documents using them hit undefined-CS
+    // errors.
+    DefMacro!("\\XML", "\\textsc{xml}");
+    DefMacro!("\\SGML", "\\textsc{sgml}");
+    DefMacro!("\\HTML", "\\textsc{html}");
+    DefMacro!("\\XHTML", "\\textsc{xhtml}");
+    DefMacro!("\\XSLT", "\\textsc{xslt}");
+    DefMacro!("\\CSS", "\\textsc{css}");
+    DefMacro!("\\MathML", "\\texttt{MathML}");
+    DefMacro!("\\OpenMath", "\\texttt{OpenMath}");
+    Ok(())
+  })?;
 
   // Diagnostic constructor: emits a marker that gets filled with the Marpa parse tree count
   // for the preceding formula, after math parsing completes.

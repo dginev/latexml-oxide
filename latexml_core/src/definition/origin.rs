@@ -99,6 +99,29 @@ impl Drop for OriginGuard {
 }
 
 thread_local! {
+  static OVER_FORMAT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Are the kernel's constructs loading over the LaTeX format's dump ([`OverFormatGuard`])?
+pub fn over_format() -> bool { OVER_FORMAT.with(|c| c.get()) }
+
+/// RAII guard: the kernel's constructs load over the LaTeX format's dump, so a name they define is LaTeX's where the
+/// dump has it, and else LaTeXML's addition (`state::addition_layer`).
+pub struct OverFormatGuard(bool);
+
+impl OverFormatGuard {
+  pub fn new() -> Self { OverFormatGuard(OVER_FORMAT.with(|c| c.replace(true))) }
+}
+
+impl Default for OverFormatGuard {
+  fn default() -> Self { Self::new() }
+}
+
+impl Drop for OverFormatGuard {
+  fn drop(&mut self) { OVER_FORMAT.with(|c| c.set(self.0)); }
+}
+
+thread_local! {
   static PROVIDE_ONLY: Cell<bool> = const { Cell::new(false) };
 }
 

@@ -1,0 +1,16 @@
+% mechanism: a class with latex.ltx's old `\addtocounter` and `\stepcounter` (asl.cls:513-521) tests `\@ifundefined{c@#1}` for every
+%   counter on `\cl@equation` and `\cl@section`; ours hold `subequation` and `@itemizei`, which TeX has not: they test as defined.
+% witness: 2004.09110, 2312.05929 (synthetic reduction)
+% oracle:  pdflatex 0 `!`: "Done 1."
+% expect:  the same, no "No counter … defined"
+% status:  RED on FATNAMESr1, this batch's own build (2 Errors) -> GREEN (FATNAMES); MAIN1539 GREEN
+% row:     errors 0
+% row:     has `<p>Done 1.</p>`
+\documentclass{article}
+\makeatletter
+\def\addtocounter#1#2{\@ifundefined{c@#1}{\@nocounterr{#1}}{\global\advance\csname c@#1\endcsname#2\relax}}
+\def\stepcounter#1{\addtocounter{#1}\@ne\begingroup\let\@elt\@stpelt\csname cl@#1\endcsname\endgroup}
+\makeatother
+\begin{document}
+\stepcounter{section}\stepcounter{equation}Done \theequation.
+\end{document}

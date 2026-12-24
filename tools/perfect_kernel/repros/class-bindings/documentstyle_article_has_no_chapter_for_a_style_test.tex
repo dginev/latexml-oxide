@@ -1,0 +1,18 @@
+% mechanism: `\documentstyle{article}` defines no `\chapter`, ours does; a style's `\@ifundefined{chapter}` takes the book branch.
+% witness: dg-ga9609001 (its math30.sty:133 picks the theorem numbering so)
+% oracle:  pdflatex 0 `!`: "Theorem 1-1 Text."
+% engines: rust MAIN1455 0 errors, "Theorem 1"; perl the same
+% expect:  0 errors; the theorem numbered 1-1
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<tag role="refnum">1-1</tag>`
+% row:     has `<tag><text font="bold">Theorem 1-1</text></tag>`
+\documentstyle{article}
+\newtheorem{thm}{Theorem}
+\makeatletter
+\@ifundefined{chapter}{\def\thethm{\thesection-\arabic{thm}}}{\def\thethm{\arabic{thm}}}
+\makeatother
+\begin{document}
+\section{One}
+\begin{thm}Text.\end{thm}
+\end{document}

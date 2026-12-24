@@ -5483,7 +5483,11 @@ fn digest_body(terminal_opt: Option<Token>, in_paragraph: bool) -> Result<Vec<Di
 /// Perl `RawTeX` (Package.pm:981-997): a convenience function for including chunks of raw TeX (or LaTeX) code
 /// It is useful for copying portions of the normal
 /// implementation that can be handled simply using macros and primitives.
-pub fn raw_tex(text: &str) -> Result<()> {
+pub fn raw_tex(text: &str) -> Result<()> { raw_tex_of_file(&crate::mouth::kernel_tests(text)) }
+
+/// [`raw_tex`] of code copied from a file, its own `\@ifundefined` kept: a binding compares the file's macro with it
+/// (cleveref_sty.rs).
+pub fn raw_tex_of_file(text: &str) -> Result<()> {
   // It could be as simple as this, except if catcodes get changed, it's too late!!!
   //  Digest(TokenizeInternal($text));
   let raw_tex_mouth = Mouth::new(

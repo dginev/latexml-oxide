@@ -214,6 +214,10 @@ LoadDefinitions!({
   // heading.
   DefEnvironment!("{ack}", "#body",
     before_digest => { unread_one(T_CS!("\\acksection")); });
+  // `\ack` as a command, without arguments: `\NewEnviron{ack}{\acksection…\BODY}` (neurips_2021.sty) collects up to the
+  // `\end` of the environment it stands in and sets it after the heading, so the heading alone (2202.10720; braced text
+  // stays a group: 2406.14183, 2305.19059).
+  DefMacro!("\\ack", "\\acksection");
 
   // {hide} environment. Perl (neurips.sty.ltxml L59) defines it
   // UNCONDITIONALLY, but the raw neurips_2023.sty (L336-390) only runs
