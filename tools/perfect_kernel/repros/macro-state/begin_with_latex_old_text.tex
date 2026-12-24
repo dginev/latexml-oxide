@@ -1,0 +1,27 @@
+% A package writes \begin again with LaTeX's own text; \end stays the kernel's: each environment closes.
+% witness: 2609.01113 (96 Errors), 2608.02935 (95), 2608.21950 (72), 2604.16970 (93) (arabtex), nlin0502027 (rcdcom.sty)
+% oracle:  pdflatex, 0 errors
+% row:     errors 0
+% row:     count 1 `<figure`
+% row:     count 1 `<table`
+% row:     count 1 `<enumerate`
+% row:     has `after everything`
+\documentclass[twocolumn]{article}
+\newtheorem{thm}{Theorem}
+\newenvironment{own}{\begin{quote}\itshape}{\end{quote}}
+\makeatletter
+\def\begin#1{\@ifundefined{#1}%
+  {\def\reserved@a{\@latex@error{Environment #1 undefined}\@eha}}%
+  {\def\reserved@a{\def\@currenvir{#1}\edef\@currenvline{\on@line}\csname #1\endcsname}}%
+  \@ignorefalse\begingroup\@endpefalse\reserved@a}
+\makeatother
+\begin{document}
+\begin{abstract}An abstract.\end{abstract}
+\begin{figure*}wide\caption{A figure}\end{figure*}
+\begin{table}[t]\caption{A table}\begin{tabular}{ll}a&b\\c&d\end{tabular}\end{table}
+\begin{enumerate}\item one \begin{own}inside\end{own}\item two\end{enumerate}
+\begin{thm}[Name]A theorem.\end{thm}
+\begin{equation}a=b\end{equation}
+\begin{center}\begin{minipage}{3cm}small\end{minipage}\end{center}
+after everything
+\end{document}

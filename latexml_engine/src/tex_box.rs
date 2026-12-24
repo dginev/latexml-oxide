@@ -914,6 +914,14 @@ pub fn framed_properties(options: FramedOptions) -> SymHashMap<Stored> {
   props
 }
 
+/// The colour a rule is painted in: the text's, unless black (Perl TeX_Box.pool.ltxml, `\vrule` and `\hrule`).
+pub(crate) fn rule_color() -> Option<String> {
+  lookup_font()
+    .and_then(|font| font.color)
+    .filter(|color| *color != common::color::BLACK)
+    .map(|color| color.to_attribute())
+}
+
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   // Box Family of primitive control sequences
@@ -2108,12 +2116,9 @@ LoadDefinitions!({
         whatsit.set_property("isVerticalRule", true);
       }
     }
-    // Set color from current font (Perl: only if NOT black)
-    if let Some(font) = lookup_font()
-      && let Some(color) = font.color
-        && color != common::color::BLACK {
-          whatsit.set_property("color", color.to_attribute());
-        }
+    if let Some(color) = rule_color() {
+      whatsit.set_property("color", color);
+    }
     Ok(Vec::new())
   });
 
@@ -2209,12 +2214,9 @@ LoadDefinitions!({
       }
     }
     // Outside alignment: isHorizontalRule is NOT set, so template outputs <ltx:rule>
-    // Set color from current font (Perl: only if NOT black)
-    if let Some(font) = lookup_font()
-      && let Some(color) = font.color
-        && color != common::color::BLACK {
-          whatsit.set_property("color", color.to_attribute());
-        }
+    if let Some(color) = rule_color() {
+      whatsit.set_property("color", color);
+    }
     Ok(Vec::new())
   });
 

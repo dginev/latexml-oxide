@@ -3255,7 +3255,20 @@ fn after_digest_verbatim(starred: bool, whatsit: &mut Whatsit) -> Result<()> {
       if remaining.trim().is_empty() {
         unread_one(T_CR!());
       } else {
-        open_mouth(Mouth::new(remaining, None)?, true);
+        // The line goes on in its own input, undecoded, so a `\begin{verbatim}` in it reads the lines after (1004.3169).
+        // Found from the line's end (a `\verb|\end{verbatim}|` may stand before), and only where it reads the same: the
+        // rest of a macro's argument is no part of the line.
+        let rest_length = remaining.chars().count();
+        let raw = peek_raw_current_line().and_then(|line| {
+          let rest_start = line.char_indices().rev().nth(rest_length - 1)?.0;
+          let (before, rest) = line.split_at(rest_start);
+          let same = |(raw, decoded): (char, char)| raw == decoded || !raw.is_ascii();
+          (before.ends_with(end) && rest.chars().zip(remaining.chars()).all(same))
+            .then(|| rest.to_string())
+        });
+        if !raw.is_some_and(|rest| restore_raw_line_rest(&rest)) {
+          open_mouth(Mouth::new(remaining, None)?, true);
+        }
       }
       // Hand `\end{verbatim}` back to the CURRENT `\end` macro instead of
       // consuming it here: latex.ltx:15438 `\def\@xverbatim#1\end{verbatim}
