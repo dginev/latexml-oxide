@@ -1,0 +1,21 @@
+% mechanism: under `anonymous` the class prints a placeholder for the acknowledgements, as for the related version and the
+%          supplement (oasics-v2021.cls, lipics-v2021.cls:461; not lipics-v2018.cls)
+% witness: by source; no census paper
+% oracle:  pdflatex 0 `!` (with lipics-v2021.cls): "Acknowledgements Anonymous acknowledgements"
+% engines: Perl has no lipics binding; rust MAIN1560: the text, naming the people of an anonymous paper
+% expect:  the placeholder; the names stay out, those of a call in the body too
+% status:  RED (MAIN1560) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `name="Acknowledgements" xml:id="acknowledgements1">Anonymous acknowledgements</acknowledgements>`
+% row:     lacks `Carl`
+% row:     lacks `Dora`
+\documentclass[a4paper,UKenglish,anonymous]{oasics-v2021}
+\title{T}\author{Ann Able}{Univ X}{a@x.edu}{}{Grant 1}\Copyright{Ann Able}\ccsdesc{Theory}\keywords{k}
+\acknowledgements{We thank Carl.}
+\begin{document}
+\maketitle
+\begin{abstract}Text.\end{abstract}
+\section{One}Body.
+\acknowledgements{We thank Dora.}
+\end{document}

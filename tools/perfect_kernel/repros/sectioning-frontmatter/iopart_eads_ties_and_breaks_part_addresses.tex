@@ -1,0 +1,31 @@
+% mechanism: a tie beside an address of `\eads` or `\ead`, a line break or an `\hspace` between two of `\eads` prints a blank
+%          (iopart.cls:362-363): no part of the address nor of its link
+% witness: cond-mat0407201 (`,~\mailto{anita@…}`), cond-mat0511434, hep-th0512236, quant-ph0309118 (`\\`),
+%          2301.02398, 1302.7174 (a bare list)
+% oracle:  pdflatex 0 `!`: "E-mail: able@x.edu , baker@y.edu and cole@z.edu, dunn@x.edu", "E-mail: earl@y.edu, ford@z.edu
+%          and gray@x.edu", "E-mail: hill@y.edu"
+% engines: rust MAIN1560: a paragraph ", and", the bare list in it, `~hill@y.edu`; FMBINDr0: `able@x.edu~`, `~hill@y.edu`
+% expect:  each address alone on the author it spells, no paragraph before the section
+% status:  RED (MAIN1560 and FMBINDr0) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 8 `<creator `
+% row:     count 8 `role="email"`
+% row:     has `<text font="typewriter">able@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">baker@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">cole@z.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">dunn@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">earl@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">ford@z.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">gray@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">hill@y.edu</text></contact> </creator> <section `
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able, Bob Baker, Cat Cole, Dan Dunn, Eve Earl, Fay Ford, Gus Gray and Hal Hill}
+\address{Univ X}
+\eads{\mailto{able@x.edu}~, ~\mailto{baker@y.edu}~and \mailto{cole@z.edu},\\ \hspace{1.2cm}\mailto{dunn@x.edu}\linebreak}
+\eads{earl@y.edu,~ford@z.edu~and gray@x.edu~}
+\ead{~hill@y.edu}
+\section{One}Body.
+\end{document}

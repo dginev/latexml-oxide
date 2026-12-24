@@ -1,0 +1,20 @@
+% mechanism: a call after the title page, which the class stores and never prints (lipics-v2021.cls:987, read at the
+%          `\end{abstract}` before it), keeps its words where it stands, under the class's heading
+% witness: by source; every census paper calls it in the preamble
+% oracle:  pdflatex 0 `!` (with the class): "Body. More body.", the text nowhere
+% engines: Perl has no lipics binding; rust MAIN1560: the text in place, no heading
+% expect:  the text after the paragraph it follows
+% status:  RED (MAIN1560: no heading) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<acknowledgements`
+% row:     has `<p>Body.</p> </para> <acknowledgements inlist="toc" name="Acknowledgements" xml:id="S1.acknowledgements1">We thank Carl.</acknowledgements>`
+\documentclass[a4paper,UKenglish]{lipics-v2021}
+\title{T}\author{Ann Able}{Univ X}{a@x.edu}{}{Grant 1}\Copyright{Ann Able}\ccsdesc{Theory}\keywords{k}
+\begin{document}
+\maketitle
+\begin{abstract}Text.\end{abstract}
+\section{One}Body.
+\acknowledgements{We thank Carl.}
+More body.
+\end{document}

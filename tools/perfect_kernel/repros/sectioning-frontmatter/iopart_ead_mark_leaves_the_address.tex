@@ -1,0 +1,30 @@
+% mechanism: iopart.cls:363 `\def\ead#1` reads an ordinary argument: the mark typed on an address prints as a superscript, the
+%          number of its address block, which several authors bear; a Semiverbatim argument kept it as characters. The
+%          mark leaves the address, the spelling places it; a formula round the address or inside it prints its glyphs
+% witness: 2103.16428 (`srashidi@…$^{1}$`), 2309.01872, 1705.08023, 1701.00607 (`${}^1$`), 2608.12119, 1308.1047, 2212.08033,
+%          2102.13606, 2302.13309, nlin0606006 (`$kp_{\_}hk2002@…$`)
+% oracle:  pdflatex 0 `!`: "E-mail: a able@x.edu1", "1 baker@y.edu, *cole@z.edu, c dunn@y.edu2", "e earl@y.edu", "f ford@y.edu"
+% engines: Perl (iopart_support.sty.ltxml:54) and rust MAIN1560: `$^1$` in the address (KNOWN_PERL_ERRORS #1643)
+% expect:  each address once, without its mark, on the author it spells
+% status:  RED (MAIN1560) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 6 `<creator `
+% row:     count 6 `role="email"`
+% row:     has `Ann Able</personname> <contact name="Affiliation: " role="affiliation"><sup>1</sup> Univ X</contact> <contact name="Email: " role="email"><text font="typewriter">a_able@x.edu</text></contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Affiliation: " role="affiliation"><sup>1</sup> Univ X</contact> <contact name="Email: " role="email"><text font="typewriter">baker@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">cole@z.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">c_dunn@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">e_earl@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">f_ford@y.edu</text></contact> </creator>`
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able$^1$, Bob Baker$^1$, Cat Cole$^1$, Dan Dunn$^1$, Eve Earl$^1$ and Fay Ford$^1$}
+\address{$^1$ Univ X}
+\ead{a\_able@x.edu$^{1}$}
+\ead{${}^1$baker@y.edu, *cole@z.edu,\, c\_dunn@y.edu\textsuperscript{2}}
+\ead{$e_{\_}earl@y.edu$}
+\ead{f$\_$ford@y.edu}
+\section{One}Body.
+\end{document}

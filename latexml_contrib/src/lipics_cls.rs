@@ -286,12 +286,6 @@ LoadDefinitions!({
     "\\supplementdetails[]{} Semiverbatim",
     "\\lx@lipics@supplementdetails{#1}{#2}{#3}"
   );
-  // \acknowledgements{text} — render as structural ltx:acknowledgements
-  // (post-processors map to canonical role/styling).
-  DefConstructor!(
-    "\\acknowledgements{}",
-    "<ltx:acknowledgements>#1</ltx:acknowledgements>"
-  );
   // The metadata the class prints after the abstract under the copy's headings (lipics-v2021.cls:423-462, :858-998;
   // lipics-v2018.cls:390-432, :683-710; OXIDIZED_DESIGN_DIVERGENCES #1315); 1912.06110, 1712.05513, 2107.00761.
   let ccs_entries = v2019_or_later
@@ -358,6 +352,26 @@ LoadDefinitions!({
 \def\lx@lipics@{role}#1{{\lx@lipics@pubnote{{{role}}}{{{name}}}{{#1}}}}")
     });
   }
+  // `\acknowledgements` stores its text (a later call replaces it) and the class prints it when not empty after the
+  // funding, under its heading (lipics-v2021.cls:455-461, :987-992; 1904.02809, 2312.16253, 2405.01174; empty 2002.08086):
+  // printed here behind the title block. A call after it, which the class never prints, keeps its words where it stands.
+  let shown = if anonymous && placeholder("{Anonymous acknowledgement") {
+    "Anonymous acknowledgements"
+  } else {
+    r"\@acknowledgements"
+  };
+  let heading = copy_heading(copy, "acknowledgements", "Acknowledgements");
+  metadata.push_str(&format!(
+    r"
+\let\@acknowledgements\@empty
+\long\def\acknowledgements#1{{\def\@acknowledgements{{#1}}\ifx\lx@lipics@titled\relax\lx@lipics@acknowledgements\fi}}
+\def\lx@lipics@acknowledgements{{\ifx\@acknowledgements\@empty\else
+\begingroup\expandafter\lx@lipics@acknowledged\expandafter{{{shown}}}{{{heading}}}\endgroup\global\let\@acknowledgements\@empty\fi}}"
+  ));
+  DefConstructor!(
+    "\\lx@lipics@acknowledged{}{}",
+    "<ltx:acknowledgements name='#2'>#1</ltx:acknowledgements>"
+  );
   RawTeX!(&metadata);
   DefMacro!("\\ccsdesc[]{}", sub[(_weight, description)] {
     let levels = ccs_levels(&description);
@@ -655,9 +669,13 @@ LoadDefinitions!({
   // when page 1 ships (a `\hideLIPIcs` after `\maketitle` hides them), where a `\maketitle` gave the page its footer
   AddToMacro!(
     "\\lx@maketitle@body",
-    "\\global\\let\\lx@lipics@titled\\relax"
+    "\\global\\let\\lx@lipics@titled\\relax\\lx@lipics@acknowledgements"
   );
-  RawTeX!(r"\AtEndDocument{\ifx\lx@lipics@titled\relax\lx@lipics@doi\lx@lipics@copyrightline\fi}");
+  // (without a `\maketitle`, where the class prints them: lipics-v2021.cls:455-461)
+  AddToMacro!("\\end{abstract}", "\\lx@lipics@acknowledgements");
+  RawTeX!(
+    r"\AtEndDocument{\lx@lipics@acknowledgements\ifx\lx@lipics@titled\relax\lx@lipics@doi\lx@lipics@copyrightline\fi}"
+  );
 });
 
 /// The heading the paper's copy of the class prints as `\<name>Heading` (`\def\supplementHeading{…\bfseries Supplement

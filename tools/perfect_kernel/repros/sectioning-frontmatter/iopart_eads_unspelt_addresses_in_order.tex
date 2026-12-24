@@ -1,0 +1,21 @@
+% mechanism: a space alone parts two addresses of `\eads` (iopart.cls:362): each address is a call, so those no name spells are
+%          the authors' in order
+% witness: cond-mat0506659 (`brov@…` left Ivan Brovchenko for a nameless creator), 1207.1747 (`\mailto{a,b}`)
+% oracle:  pdflatex 0 `!`: "E-mail: q1@x.edu,q2@y.edu q3@z.edu, q4@z.edu"
+% engines: rust MAIN1560: all four on a nameless creator, a paragraph ","; FMBINDr0: the same creator
+% expect:  one address on each author, no paragraph before the section
+% status:  RED (MAIN1560 and FMBINDr0) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `Ann Able</personname> <contact name="Email: " role="email"><text font="typewriter">q1@x.edu</text></contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Email: " role="email"><text font="typewriter">q2@y.edu</text></contact> </creator>`
+% row:     has `Cat Cole</personname> <contact name="Email: " role="email"><text font="typewriter">q3@z.edu</text></contact> </creator>`
+% row:     has `Dan Dunn</personname> <contact name="Email: " role="email"><text font="typewriter">q4@z.edu</text></contact> </creator> <section `
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able, Bob Baker, Cat Cole and Dan Dunn}
+\eads{\mailto{q1@x.edu},\mailto{q2@y.edu} \mailto{q3@z.edu, q4@z.edu}}
+\section{One}Body.
+\end{document}

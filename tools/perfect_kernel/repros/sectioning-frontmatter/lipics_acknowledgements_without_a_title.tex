@@ -1,0 +1,17 @@
+% mechanism: the class prints the stored text at `\end{abstract}` (lipics-v2021.cls:455-461), with no `\maketitle` too
+% witness: by source; none of 118 LIPIcs papers leaves the title out
+% oracle:  pdflatex 0 `!` (with the class): "Funding Ann Able: Grant 1", "Acknowledgements We thank Carl.", "1 One"
+% engines: Perl has no lipics binding; rust MAIN1560: there without the heading; FMBINDr0: at the end of the document
+% expect:  the text under its heading between the funding and the first section
+% status:  RED (MAIN1560 and FMBINDr0) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<acknowledgements`
+% row:     has `: Grant 1</note> <acknowledgements inlist="toc" name="Acknowledgements" xml:id="acknowledgements1">We thank Carl.</acknowledgements> <section `
+\documentclass[a4paper,UKenglish]{lipics-v2021}
+\title{T}\author{Ann Able}{Univ X}{a@x.edu}{}{Grant 1}\Copyright{Ann Able}\ccsdesc{Theory}\keywords{k}
+\acknowledgements{We thank Carl.}
+\begin{document}
+\begin{abstract}Text.\end{abstract}
+\section{One}Body.
+\end{document}

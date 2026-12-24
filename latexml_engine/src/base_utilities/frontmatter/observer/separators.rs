@@ -272,6 +272,20 @@ pub fn separators_only(arg: &Tokens) -> Result<bool> {
   Ok(events.iter().any(parts) && events.iter().all(|e| matches!(e.kind, EventKind::Sep(_))))
 }
 
+/// Whether the reading reads `arg` as what stands between two addresses of one line: separators ([`separators_only`]),
+/// spacing, line breaks and marks, and nothing printed besides; `false` where no rehearsal could be made (iopart's `\eads`).
+pub fn separators_and_marks_only(arg: &Tokens) -> Result<bool> {
+  Ok(read_argument(arg)?.is_some_and(|read| {
+    let parts = |e: &Event| {
+      matches!(
+        e.kind,
+        EventKind::Sep(_) | EventKind::Break | EventKind::Mark
+      )
+    };
+    read.events.iter().all(parts)
+  }))
+}
+
 /// The TeX front-end, `\lx@fm@separators{<tokens>}`: [`argument_separators`]' meanings by name, comma-separated.
 pub(in crate::base_utilities) fn load() -> Result<()> {
   DefMacro!("\\lx@fm@separators{}", sub[(arg)] {

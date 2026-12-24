@@ -1,0 +1,26 @@
+% mechanism: `\acknowledgements` stores its text, the last call's, and the class prints it as the last of the metadata,
+%          under its heading, inside the abstract's group (lipics-v2021.cls:455-461, :987-992); the binding printed each call where
+%          it stood, above the title, with no heading
+% witness: 1904.02809, 2003.00965, 2204.14024, 2312.16253, 2405.01174; 2405.19270 (the text uses a macro defined after it)
+% oracle:  pdflatex 0 `!` (with the class): "Funding Ann Able: Grant 1 / Acknowledgements We thank Eve.1 IN", "(OUT 10)"
+% engines: Perl has no lipics binding; rust MAIN1560: both calls above the title, no heading
+% expect:  one element, the last of the metadata, Eve and the footnote in it; its `\def` and size stay in it
+% status:  RED (MAIN1560) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<acknowledgements`
+% row:     has `</pubnote> <acknowledgements inlist="toc" name="Acknowledgements" xml:id="acknowledgements1">We thank Eve.<note `
+% row:     has `A note.</note><text fontsize="50%"> IN</text></acknowledgements>`
+% row:     has `<p>(OUT 10)</p>`
+% row:     lacks `Carl`
+\documentclass[a4paper,UKenglish]{lipics-v2021}
+\title{T}\author{Ann Able}{Univ X}{a@x.edu}{}{Grant 1}\Copyright{Ann Able}\ccsdesc{Theory}\keywords{k}
+\acknowledgements{We thank Carl.}\def\who{Dora}
+\acknowledgements{We thank \who.\footnote{A note.}\def\zz{IN}\tiny{} \zz}\def\who{Eve}\def\zz{OUT}
+\makeatletter\def\size{\f@size}\makeatother
+\begin{document}
+\maketitle
+(\zz{} \size)
+\begin{abstract}Text.\end{abstract}
+\section{One}Body.
+\end{document}

@@ -27,6 +27,7 @@ pub mod prelude;
 pub mod continued_caption;
 pub mod float_description;
 mod key_lists;
+pub mod names_line;
 pub mod shipped_class;
 // XMath helper functions for building XMDual token streams
 pub mod xmath_helpers;
