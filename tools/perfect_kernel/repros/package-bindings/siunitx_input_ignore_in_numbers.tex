@@ -1,0 +1,22 @@
+% The key in the number reader: `\num`, `\qty`, letters, per column and in a group; each setting replaces the default `\,` (siunitx.sty:2898).
+% witness: 2205.13673 (also 2207.03020, 2307.07960)
+% oracle:  pdflatex 0 errors; "1234", "0.1452", "12.5", "3.25", "56", "78 m", "1234.5"
+% engines: rust MAIN1453: 5 errors, 1 warning (Error:unexpected:! Not matched in \num: !234); Perl 0.8.8, raw styles: 5 errors
+% expect:  0 errors; whole numbers
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="1234"`
+% row:     has `text="0.1452"`
+% row:     has `text="12.5"`
+% row:     has `text="3.25"`
+% row:     has `text="56"`
+% row:     has `text="78 * meter"`
+% row:     has `text="1234.5"`
+\documentclass{article}\usepackage{siunitx}
+\begin{document}
+\num[input-ignore={!}]{1!234} \num[input-ignore={^}]{0.145^2}
+\begin{tabular}{S[input-ignore={abc}]} 1a2.5b \\ 3.25 \\ \end{tabular}
+{\sisetup{input-ignore={a}} \num{5a6} \qty{7a8}{\metre}} \num{1\,234.5}
+\end{document}

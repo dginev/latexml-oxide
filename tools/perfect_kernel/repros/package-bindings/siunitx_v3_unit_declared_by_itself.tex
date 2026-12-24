@@ -1,0 +1,29 @@
+% mechanism: a unit declared through itself, at once or over others, would be read for ever: the reading it had stays, else the document's own
+%   command is its symbol, else siunitx's Error where it prints, with its name
+% witness: 2406.02389 (`\DeclareSIUnit\eV{\eV}`, not used)
+% oracle:  pdflatex TL 2025 (version 3): "TeX capacity exceeded" for each; [=v2] prints "5 m", "5 km"
+% engines: rust MAIN1556: 0 errors for \metre and \Msun, 1 for \foo; SIURAWr0: no end, no output
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 1
+% row:     warnings 0
+% row:     has `text="5 * meter"`
+% row:     has `text="6 * kilometer"`
+% row:     has `text="7 * bar"`
+% row:     has `text="8 * day"`
+% row:     has `text="9 * Msun * power@(second, - 1)"`
+% row:     has `text="10 * foo"`
+\documentclass{article}
+\usepackage{siunitx}
+\DeclareSIUnit\metre{\meter}
+\DeclareSIUnit\bar{\milli\bar}
+\DeclareSIUnit\second{\second}
+\DeclareSIUnit\hour{\minute}
+\DeclareSIUnit\minute{\day}
+\DeclareSIUnit\day{\hour}
+\newcommand\Msun{M_\odot}
+\DeclareSIUnit\Msun{\Msun}
+\DeclareSIUnit\foo{\kilo\foo}
+\begin{document}
+\SI{5}{\metre} \SI{6}{\kilo\metre} \SI{7}{\bar} \SI{8}{\hour} \SI{9}{\Msun\per\second} \SI{10}{\foo}
+\end{document}

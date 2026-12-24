@@ -1,0 +1,17 @@
+% mechanism: `range-open-phrase` is text, its space kept (siunitx.sty:4670); the exponent after `output-exponent-marker` is a signed number, with a minus
+% witness: 1702.01284 (`output-exponent-marker=E`)
+% oracle:  pdflatex 0 errors, "from 5 to 100", "1.5E−3"
+% engines: rust SIURAWr0: letters f, r, o, m multiplied; a hyphen of role ID
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<XMText role="PUNCT">from </XMText>`
+% row:     has `text="range@(5, 100)"`
+% row:     has `text="1.5E-3"`
+% row:     has `<XMTok meaning="minus" role="ADDOP">-</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\numrange[range-open-phrase={from }]{5}{100} \num[output-exponent-marker=E]{1.5e-3}
+\end{document}

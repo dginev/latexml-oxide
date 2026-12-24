@@ -1,0 +1,19 @@
+% Text beside or instead of the number in `\tablenum` stays text, as in an S cell; `\num`'s reader reports it and multiplies the letters.
+% witness: 2510.21652
+% oracle:  pdflatex 0 errors; "x4.5y", "txt" upright, twice
+% engines: rust MAIN1453: 2 errors, 0 warnings (Error:unexpected:x Not matched in \num: x 4.5 y); Perl 0.8.8, raw styles: 2 errors
+% expect:  text, no product of letters
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>txt</td>`
+% row:     lacks `text="x * 4.5 * y"`
+% row:     lacks `text="t * x * t"`
+% row:     lacks `tex="{txt}"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\begin{tabular}{S[table-format=2.1]} x 4.5 y \\ {txt} \\ \end{tabular}
+\tablenum{x 4.5 y} A \tablenum{{txt}} B
+\end{document}

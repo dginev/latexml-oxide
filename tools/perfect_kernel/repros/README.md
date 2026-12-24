@@ -64,6 +64,7 @@ outputs) stays a Rust guard.
 ```latex
 % preload: ar5iv.sty                                  <- the conversion's preload, as repros.sh reads it
 % requires: kotex.sty                                 <- header only: files the host tree must have, else skipped visibly
+%                                                          (`texlive>=2024`: that year or later)
 % folder:  input_path_parts                           <- header only: a folder beside the repro (text files), written beside it;
 %                                                          its name holds no space (name the parent of one that does)
 % row:     errors 0                                   <- lines of `Error:<category>:`; also `warnings`, `fatals`

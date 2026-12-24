@@ -1,0 +1,28 @@
+% witness: 2401.17237
+% shape of: 2401.17237 (31 digits); the carries are not from a paper
+% oracle: pdflatex: 10.00, 100, 0.10, 0.356823400452454, 123456789012345678901234.6, 123000000000000000000000000, 0.2, 0.3
+% engines: MAIN1510 unrounded
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: count 1 `>10.00</XMTok>`
+% row: count 1 `>100</XMTok>`
+% row: count 1 `>0.10</XMTok>`
+% row: has `0.356`
+% row: lacks `38`
+% row: count 1 `>0.2</XMTok>`
+% row: count 1 `>0.3</XMTok>`
+% row: has `456789012345678901234.6`
+% row: lacks `.56`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\sisetup{group-digits=none}
+\num[round-mode=places,round-precision=2]{9.996} \num[round-mode=figures,round-precision=2]{99.96}
+\num[round-mode=figures,round-precision=2]{0.0996}
+$\approx \num[round-precision=15,round-mode=places]{0.3568234004524540428094709313813}$,
+\num[round-mode=places,round-precision=1]{123456789012345678901234.56}
+\num[round-mode=figures,round-precision=3]{123456789012345678901234567}
+\num[round-mode=places,round-precision=1,round-half=even]{0.25} \num[round-mode=places,round-precision=1,round-half=even]{0.2501}
+\end{document}

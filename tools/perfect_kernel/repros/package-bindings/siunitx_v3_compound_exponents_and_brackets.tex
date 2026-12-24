@@ -1,0 +1,29 @@
+% mechanism: an exponent or a unit taken out of a list or a range (siunitx.sty:4356-4690) multiplies the whole list; the first item is
+%   formatted apart from the others (:4356), `8.3e6` was a formula without its powers
+% witness: 2108.09405 (`\SIrange[range-phrase=\mbox{\ and\ }]{8.3e6}{1.2e19}{\GeV\per\square\c}`)
+% oracle:  pdflatex 0 errors, "(1, 2 and 5) × 10^3", "1.0 ± 0.2 to 3.0 ± 0.4 m" with no brackets
+% engines: rust MAIN1556: 0 errors, 2 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="range@((8.3 * power@(10, 6)) * kilogram, (1.2 * power@(10, 19)) * kilogram)"`
+% row:     has `text="list@(1, 2, 5) * power@(10, 3)"`
+% row:     has `text="range@(1, 2) * power@(10, 3)"`
+% row:     has `text="(range@(1, 2) * power@(10, 3)) * meter"`
+% row:     has `text="list@(1, 2, 3) * meter"`
+% row:     has `text="(2 * 3) * power@(meter, 2)"`
+% row:     has `text="(2 * meter) * (3 * meter)"`
+% row:     has `text="range@(plus-or-minus@(1, 2), plus-or-minus@(3, 4))"`
+% row:     has `text="range@(1.0 plus-or-minus 0.2, 3.0 plus-or-minus 0.4) * meter"`
+% row:     has `text="7 * meter"`
+% row:     has `tex="5\text{ by }100" text="5 * 100"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \SIrange[range-phrase=\mbox{\ and\ }]{8.3e6}{1.2e19}{\kg} B \numlist[list-exponents=combine-bracket]{1e3;2e3;5e3}
+C \numrange[range-exponents=combine]{1e3}{2e3} D \qtyrange[range-exponents=combine-bracket,range-units=single]{1e3}{2e3}{\metre}
+E \qtylist[list-units=bracket]{1;2;3}{\metre} F \qtyproduct[product-units=power]{2 x 3}{\metre} G \qtyproduct{2 x 3}{\metre}
+H \numrange{1(2)}{3(4)} I \qtyrange[separate-uncertainty=true,range-units=single]{1.0(2)}{3.0(4)}{\metre} J \qtylist{7}{\metre}
+K \numproduct[product-mode=phrase]{5 x 100}
+\end{document}

@@ -1,0 +1,21 @@
+% witness: 1702.01284
+% shape of: 1702.01284, 2405.04152
+% oracle: pdflatex: 1.2345×10^4, 12.345×10^3, 123.45×10^2, 1500, 1.23456789×10^8, 1.5 (exponent dropped), 1 (zero exponent not printed)
+% engines: MAIN1510 numbers as typed; `\num{1e0}` prints 1×10^0
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: count 1 `>1.2345</XMTok>`
+% row: count 1 `>12.345</XMTok>`
+% row: count 1 `>123.45</XMTok>`
+% row: count 1 `>1500</XMTok>`
+% row: count 1 `>1.5</XMTok>`
+% row: count 1 `>1</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\num[scientific-notation=true]{12345} \num[exponent-mode=engineering]{12345}
+\num[exponent-mode=fixed,fixed-exponent=2]{12345} \num[exponent-mode=fixed,fixed-exponent=0]{1.5e3}
+\num[drop-exponent]{1.5e3} \num{1e0}
+\end{document}

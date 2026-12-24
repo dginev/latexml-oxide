@@ -1,0 +1,19 @@
+% witness: 2502.09132
+% shape of: 2502.09132, 2410.19257
+% oracle: pdflatex: 0.814 +0.096 -0.068 ± 0.003; (2.6 +1.7 -1.1)×10^7 m
+% engines: MAIN1510: 2 Errors `Not matched in \num: :68)(3)`, digits run together. The real package prints the right digits but 2 `unparsed_math` Warnings: `2.6^{+1.7}_{-1.1}` has no parse, siunitx or not
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: has `0.096`
+% row: has `0.068`
+% row: has `0.003`
+% row: has `1.7`
+% row: has `1.1`
+% row: lacks `list@`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\num{0.814(96:68)(3)} and \qty[separate-uncertainty=true]{2.6(1.7:1.1)e7}{\metre}
+\end{document}

@@ -1,0 +1,25 @@
+% witness: 2511.21609 (`\newcommand\Square[1]{+(-#1,-#1) rectangle +(#1,#1)}` in its pictures; it ends in a Fatal)
+% oracle:  pdflatex 0 errors, prints "ssq free" and two equal red squares: `\Square` and `\ssquare` are version-1 units, declared
+%          by siunitx-version-1.cfg:667-668 only
+% engines: rust MAIN1453 2 E (`Error:undefined:\pgf@let@token`, "Giving up on this path"), "ssq taken", the first square lost;
+%          perl 0 E
+% expect:  0 errors; `\Square` undefined after `\usepackage{siunitx}`, the document's own drawn as the second picture
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty tikz.sty texlive>=2024
+% row:     errors 0
+% row:     has `ssq free`
+% row:     count 2 `L -19.37 19.37 L 19.37 19.37 L 19.37 -19.37 Z M 19.37 19.37" style="fill:none"/>`
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{siunitx}
+\newcommand\ssquare{ssq}
+\begin{document}
+\ssquare\ \ifdefined\Square taken\else free\fi
+\begin{tikzpicture}
+\newcommand\Square[1]{+(-#1,-#1) rectangle +(#1,#1)}
+\draw[red] (0,0) \Square{14pt};
+\end{tikzpicture}
+\begin{tikzpicture}
+\draw[red] (0,0) +(-14pt,-14pt) rectangle +(14pt,14pt);
+\end{tikzpicture}
+\end{document}

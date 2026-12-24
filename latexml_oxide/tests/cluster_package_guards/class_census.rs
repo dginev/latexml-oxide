@@ -582,6 +582,9 @@ fn geometry_length_expression() {
 /// `12.3(4)` separate is `12.3 ± 0.4`, not `12.3 ± 4`.
 #[test]
 fn siunitx_v3_keys() {
+  if !super::perfect_kernel_batchsiuraw::siunitx_is_read_itself() {
+    return;
+  }
   let tex = include_str!("../../../tools/perfect_kernel/repros/macro-state/siunitx_v3_keys.tex");
   let (stderr, xml) = convert_with(tex, None);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
@@ -594,22 +597,22 @@ fn siunitx_v3_keys() {
   assert_eq!(
     texs,
     [
-      "3,14",
-      r"1,5\text{\cdot}{10}^{3}",
+      r"3\mathord{,}14",
+      r"1\mathord{,}5\cdot{10}^{3}",
       "3.14",
       "1",
       "2",
       "1.50",
       "1.50",
       "5.00",
-      r"1.00\text{\times}{10}^{3}",
+      r"1.00\times{10}^{3}",
       r"12.3\pm 0.4",
       "12.0(4)",
       "5",
       "{10}^{3}",
       "12.3(4)",
       "12.30(45)",
-      r"(1.23\pm 0.04)\text{\times}{10}^{3}",
+      r"(1.23\pm 0.04)\times{10}^{3}",
     ],
     "{xml}"
   );

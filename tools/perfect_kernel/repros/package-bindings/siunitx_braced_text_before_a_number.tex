@@ -1,0 +1,17 @@
+% witness: 1505.00292
+% shape of: 1505.00292, 2605.02837
+% oracle: pdflatex: ≈80 m, ∼10 m, 0 `!`: a braced group before the digits is printed
+% engines: MAIN1510 an Error for each
+% expect: the rows
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row: errors 0
+% row: has `≈`
+% row: has `∼`
+% row: has `>80</XMTok>`
+% row: has `>10</XMTok>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\SI{{\approx}80}{\metre} and \SI{{\raise.17ex\hbox{$\scriptstyle\sim$}}10}{\metre}
+\end{document}

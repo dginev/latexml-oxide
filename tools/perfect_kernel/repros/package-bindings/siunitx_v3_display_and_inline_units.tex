@@ -1,0 +1,20 @@
+% mechanism: `per-mode=symbol-or-fraction` gives a unit a display and an inline form in `\mathchoice` (siunitx.sty:7170), kept only where
+%   the two differ
+% witness: 2008.12750
+% oracle:  pdflatex 0 errors, "m/s" in text, a fraction in the display
+% engines: rust MAIN1556: 0 errors, 0 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="3 * (meter / second)"`
+% row:     has `text="3 * millimeter"`
+% row:     has `text="4 * (meter / second)"`
+% row:     has `text="5 * (meter / second)"`
+\documentclass{article}
+\usepackage{siunitx}
+\sisetup{per-mode=symbol-or-fraction}
+\begin{document}
+A \SI{3}{\metre\per\second} B \SI{3}{\mm} C \SI[per-mode=fraction]{4}{\metre\per\second}
+\[ \SI{5}{\metre\per\second} \]
+\end{document}

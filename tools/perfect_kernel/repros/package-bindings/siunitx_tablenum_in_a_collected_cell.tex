@@ -1,0 +1,23 @@
+% witness: 2510.21652 (tables A01c, A01d: 575 of the 693 decimals of its PDF are missing today; with this and the number code run, 5)
+% shape of: 2510.21652 (`U{…}{…}` column: collcell gives the cell to a macro, which gives both halves to \tablenum)
+% oracle: pdflatex 0 errors: "30.0 ± 11.9", "0.403 ± 0.053"
+% engines: MAIN1510: 0 errors, unrounded; the paper itself is Fatal (>100 Errors `Not matched in \num: \B90.6667`)
+% expect: \tablenum expands its argument, reads options out of a macro, and rounds
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty collcell.sty texlive>=2024
+% row: errors 0
+% row: warnings 0
+% row: count 1 `>30.0</XMTok>`
+% row: count 1 `>11.9</XMTok>`
+% row: count 1 `>0.403</XMTok>`
+% row: count 1 `>0.053</XMTok>`
+\documentclass{article}
+\usepackage{siunitx,collcell}
+\newcommand\pc[1]{\halves#1\relax}
+\def\halves#1 +- #2\relax{\def\x{#1}\def\y{#2}\expandafter\tablenum\expandafter[\ops]{\x}\,$\pm$\,\expandafter\tablenum\expandafter[\ops]{\y}}
+\newcolumntype{U}[1]{>{\def\ops{#1}\collectcell\pc}c<{\endcollectcell}}
+\newcolumntype{A}{U{table-format=2.1,round-mode=places,round-precision=1}}
+\newcolumntype{B}{U{table-format=1.3{*},round-mode=places,round-precision=3}}
+\begin{document}
+\begin{tabular}{AB} 30.0039 +- 11.9339 & 0.4034 +- 0.0526 \end{tabular}
+\end{document}

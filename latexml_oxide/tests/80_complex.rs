@@ -36,9 +36,23 @@ static REQUIRES: &RequirementTable = &[
   ),
   (
     "si",
-    Requirements::packages(&["siunitx.sty"]).texlive_min(2015),
+    Requirements::packages(&["siunitx.sty"])
+      .texlive_min(2015)
+      .golden_variant("siunitx-3.3", "siunitx.sty", is_siunitx_3_3),
+  ),
+  (
+    "siunitx_v3",
+    Requirements::packages(&["siunitx.sty"]).golden_variant(
+      "siunitx-3.3",
+      "siunitx.sty",
+      is_siunitx_3_3,
+    ),
   ),
 ];
+
+/// A siunitx that version3.rs reads itself: its own rounding, brackets and product units (pdflatex); the main golden is
+/// version2.rs's, which an older siunitx keeps.
+fn is_siunitx_3_3(text: &str) -> bool { text.contains(r"\__siunitx_compound_quantity_auxii:nn ") }
 
 pub fn complex_tests_dispatch(filename: &str) -> Option<Result<()>> {
   match filename {

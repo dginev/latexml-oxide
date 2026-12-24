@@ -1,0 +1,26 @@
+% mechanism: a complex number is one operand, each part with its own uncertainty, its power of ten and unit beside it; modulus and angle are one number;
+%   a refused one is siunitx's Error and prints as written
+% witness: synthetic
+% oracle:  pdflatex the same ink, 1 "Invalid number" (the number left out)
+% engines: rust SIURAWr0: `1 + 2 * imaginary-unit * z`, `… + 2 * 1 * imaginary-unit`, `2 ## angle ## 30 * degree ## ohm`
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 1
+% row:     warnings 0
+% row:     has `text="(1 + 2 * imaginary-unit) * z"`
+% row:     has `text="(1 + 2 * imaginary-unit) ^ 2"`
+% row:     has `text="x = - (1 + 2 * imaginary-unit) cdot (3 - imaginary-unit)"`
+% row:     has `text="plus-or-minus@(1, 1) + plus-or-minus@(2, 1) * imaginary-unit"`
+% row:     has `text="((1.0 plus-or-minus 0.1) - (2.00 plus-or-minus 0.03) * imaginary-unit) * ohm"`
+% row:     has `text="((1 + 2 * imaginary-unit) * power@(10, 3)) * ohm"`
+% row:     has `text="-1.5 * imaginary-unit"`
+% row:     has `text="z * complex-polar@(2, 30 * degree)"`
+% row:     has `text="complex-polar@(2, 30 * degree) * ohm"`
+% row:     has `tex="1e3+2i"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+$\complexnum{1+2i}z$ $\complexnum{1+2i}^2$ $x=-\complexnum{1+2i}\cdot\complexnum{3-i}$ \complexnum{1(1)+2(1)i}
+\complexqty[separate-uncertainty]{1.0(1)-2.00(3)i}{\ohm} \complexqty{1+2ie3}{\ohm} \complexnum{-1.5i}
+$z\complexnum{2:30}$ \complexqty{2:30}{\ohm} \complexnum{1e3+2i}
+\end{document}

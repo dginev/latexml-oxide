@@ -1,0 +1,24 @@
+% mechanism: siunitx-version-1.cfg's unit names (`\micron`, `\femtobarn`, `\arcsec`) and `\amu`, which version 3 no longer declares, are declared
+%   where a unit first names one, directly or in its own declaration; elsewhere the document's command stays its own
+% witness: 2412.06573 (`\micron` of aastex631.cls), 2302.00450 (`\arcsec` of aa.cls), 1807.02836
+% oracle:  siunitx-v2.sty with siunitx-version-1.cfg ([=v2], alsoload=hep): 0 errors, "μm", "fb−1", "″"
+% engines: rust MAIN1556: 0 errors, 0 warnings
+% status:  GREEN (SIURAW)
+% requires: siunitx.sty texlive>=2024
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="micrometer"`
+% row:     has `text="4 * micrometer"`
+% row:     has `text="5 * power@(femtobarn, - 1)"`
+% row:     has `text="4 * arcsecond"`
+% row:     has `text="4 * power@(centimeter, 3)"`
+% row:     has `text="4 * second"`
+% row:     has `text="mu"`
+% row:     has `text="2 * atomicmassunit"`
+\documentclass{article}
+\usepackage{siunitx}
+\newcommand\micron{\ensuremath{\mu}m}
+\DeclareSIUnit\invfb{\per\femtobarn}
+\begin{document}
+A \si{\micron} B \SI{4}{\micron} C \SI{5}{\invfb} D \SI{4}{\arcsec} E \SI{4}{\cmc} F \SI{4}{\Sec} G 3\,\micron\ H \SI{2}{\csname amu\endcsname}
+\end{document}
