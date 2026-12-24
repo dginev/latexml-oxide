@@ -1,0 +1,25 @@
+% mechanism: the document's `\DeclareFieldFormat{postnote}` prints the note, within its group, and `{multipostnote}`, an alias of it, follows
+%   (biblatex.def:490); a format for another field, or for one entry type (`[book]`, not modelled), changes nothing here.
+% witness: 1505.05688 (129 bare section numbers), 1711.03472, 2510.03459, 2602.03088
+% oracle:  pdflatex + bibtex 0 `!`: "[1, 2.8]", "[1, 7, 1, Thm. 2, 9]", "[1, p. 5]"
+% engines: rust MAIN1535 the bare notes, "5" too; perl 2 Errors, no binding
+% expect:  the same words
+% status:  RED (MAIN1535: "5") -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, 2.8]`
+% row:     has `, 7, `
+% row:     has `, Thm. 2, 9]`
+% row:     has `, p. 5]`
+% row:     count 1 `p. `
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\DeclareFieldFormat{pages}{#1}
+\begin{document}
+{\DeclareFieldFormat{postnote}{#1}A \cite[2.8]{toth}, B \cites()(9)[7]{toth}[Thm. 2]{toth}}, C \cite[5]{toth}.
+\printbibliography
+\end{document}

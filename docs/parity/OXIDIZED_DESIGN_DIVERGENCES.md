@@ -28242,14 +28242,7 @@ Error, never a false one. In a real paragraph (`Text \moveright 5pt\hbox{ab} mor
 `\parbox`'s text) pdflatex errs and ours does not; this is missed by design. Elsewhere TeX is in vertical mode and ours
 is in a paragraph:
 - after a heading (`\section`, `\section*`, `\paragraph`; row HEADINGMODE);
-- in an `\insert` body (tex.web §1099; row INSERTMODE);
-- in an algorithm listing, where our algorithm2e binding lets `\par` and `\strut` be `\lx@algo@par` and
-  `\lx@algo@strut` (algorithm2e_sty.rs:414, 417). `\lx@algo@strut` swallows the `\par` after it (:657), so the old
-  algorithm2e's raw block code `\strut\par\nointerlineskip\al@push{\skiprule}` (0908.3066's shipped algorithm2e.sty
-  v3.9 :953-955; `\al@push` is `\moveright`, :946) leaves the listing line horizontal where TeX's `\par` ends it
-  (`a\strut\par\ifvmode V\else H\fi` in a listing: pdflatex "V", ours "H"). TL 2025's blocks are the binding's own
-  (`\algocf@Vline`, `\algocf@Noline`: algorithm2e_sty.rs:788-795) and never reach `\algocf@push` (:1780); their XML is
-  main cbb4cba440f's in `lined`, `noline` and `vlined`.
+- in an `\insert` body (tex.web §1099; row INSERTMODE).
 
 Taking the Error branch there printed the dimen as text, or read `\skiprule` as an assignment (Missing number). Where
 TeX is in horizontal mode and ours is vertical (a footnote's text, the line after display math: rows FOOTNOTEMODE,

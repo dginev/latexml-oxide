@@ -187,6 +187,9 @@ fn tree_file(file: &str) -> Option<String> {
   pathname::kpsewhich(&[file]).filter(|tree| !shipped_with_paper(tree))
 }
 
+/// The text of TeX Live's file of the name `file`, not of one of the paper's (confined by `kpsewhich`), each byte a character.
+pub fn tree_text(file: &str) -> Option<String> { source_text(&tree_file(file)?) }
+
 /// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file (no
 /// copy); half of its code lines are TeX Live's bound file's, where there is one; it is the bound file of a year
 /// ([`is_of_a_year`]); by the names it defines ([`shares_names`]). Cuts and witnesses: OD #1560.
@@ -195,7 +198,7 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
   if loads_itself(text, binding, binding_ext) || inputs(text, &bound) {
     return (false, "it loads it".to_string());
   }
-  if let Some(original) = tree_file(&bound).and_then(|tree| source_text(&tree)) {
+  if let Some(original) = tree_text(&bound) {
     let (shared, lines) = shared_lines(text, &original);
     return (
       half_shared(shared, lines),

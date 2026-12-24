@@ -1,0 +1,22 @@
+% mechanism: a citation style declares its own `postnote` format; its `.cbx` and `.bbx` are read, so the declaration holds: oxref.bbx:785
+%   prints "p." only for an entry with a pagination field. The standard styles declare none.
+% witness: 2603.10734 (style=oxyear), 1806.01221 (biblatex-chicago)
+% oracle:  pdflatex + biber 0 `!`: "Toth (2014: 183)", no "p."
+% engines: rust MAIN1535 no "p.", by accident; a prefix without the declaration gives one
+% expect:  no "p."
+% status:  GREEN before and after (LISTCITE; red with `\DeclareFieldFormat` discarded, as on MAIN1535, under the prefix)
+% requires: oxyear.cbx
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, 183`
+% row:     lacks `p. 183`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[backend=bibtex,style=oxyear]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \textcite[183]{toth}.
+\printbibliography
+\end{document}

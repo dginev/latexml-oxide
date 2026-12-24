@@ -1,0 +1,19 @@
+% mechanism: `autolang=other` (or `langname`) switches to the `language` option's (biblatex.sty:15441-15452).
+% witness: synthetic (review of LISTCITE)
+% oracle:  pdflatex + biber 0 `!`: "[1, p. 3]"
+% engines: rust LISTCITE r1 the same
+% expect:  the same words
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     has `, p. 3]`
+% row:     lacks `S. 3`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[ngerman]{babel}
+\usepackage[backend=bibtex,language=english,autolang=other]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \cite[3]{toth}.
+\end{document}

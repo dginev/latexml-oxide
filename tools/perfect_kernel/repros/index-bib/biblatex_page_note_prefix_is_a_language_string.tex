@@ -1,0 +1,26 @@
+% mechanism: the prefix is a localisation string: the document's (`\DefineBibliographyStrings`), for the language it names or one that inherits
+%   from it (american.lbx:6 `\InheritBibliographyStrings{english}`), else the language file's (german.lbx:376-377, ngerman.lbx:7 `inherit`).
+% witness: 34 of 725 census papers set `page = {}, pages = {}` (1509.07152, 1606.03977, 2007.14701) or `page = {p\adddot}` (2501.04885)
+% oracle:  pdflatex + bibtex 0 `!`: "[1, P. 183]", "[1, S. 184]", "[1, S. 185-190]" (en dash), "[1, P. 186]"
+% engines: rust MAIN1535 the bare numbers
+% expect:  the same words
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% requires: german.ldf ngerman.ldf german.lbx american.lbx
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, P. 183]`
+% row:     has `, S. 184]`
+% row:     has `, S. 185–190]`
+% row:     has `, P. 186]`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[ngerman,american]{babel}
+\usepackage[backend=bibtex,autolang=other]{biblatex}
+\addbibresource{\jobname.bib}
+\DefineBibliographyStrings{english}{page={P\adddot}}
+\begin{document}
+A \cite[183]{toth}. \begin{otherlanguage}{ngerman}B \cite[184]{toth}, \cite[185-190]{toth}.\end{otherlanguage} C \cite[186]{toth}.
+\printbibliography
+\end{document}

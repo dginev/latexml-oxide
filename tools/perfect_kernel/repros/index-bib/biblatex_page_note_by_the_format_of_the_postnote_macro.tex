@@ -1,0 +1,23 @@
+% mechanism: a style whose `postnote` macro prints by a format of its own (mla.cbx:285-290 `\printfield[ibidpostnote]{postnote}`) takes that one, here without prefix
+% witness: synthetic
+% oracle:  pdflatex + biber 0 `!`: "3", "3-5" (en dash), "see xii"
+% engines: rust LISTCITEr0 "p. 3", "pp. 3-5"; MAIN1535 the bare numbers
+% expect:  the same words
+% status:  RED (LISTCITEr0) -> GREEN (LISTCITE)
+% requires: mla.cbx mla.bbx
+% row:     errors 0
+% row:     warnings 0
+% row:     has `/>, 3]`
+% row:     has `/>, 3–5]`
+% row:     lacks `p.`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+@book{knuth, author={Knuth, Donald}, title={The Book}, year=1984, publisher={AW}}
+\end{filecontents*}
+\usepackage[style=mla]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \autocite[3]{toth}. B \autocite[3--5]{knuth}. C \autocite[see][xii]{knuth}.
+\printbibliography
+\end{document}

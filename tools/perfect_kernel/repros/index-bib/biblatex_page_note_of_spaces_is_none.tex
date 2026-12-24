@@ -1,0 +1,22 @@
+% mechanism: a postnote of nothing but spaces is no postnote (`\iffieldundef{postnote}`, biblatex.def:2705); a `~` is one, as in TeX
+% witness: 2210.12082 (`\citep[e.g. theorem 6.1 of][ ]{x}`, twice)
+% oracle:  pdflatex + bibtex 0 `!`: "(see Fejes Tóth, 1964)", "(see Fejes Tóth, 1964, pp. )", no note, "Knuth, 1984, p. 5"
+% engines: rust LISTCITEr0 "p. " after each; MAIN1535 a comma
+% expect:  no note, but for B and the second key of D
+% status:  RED (LISTCITEr0) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `, p`
+% row:     has `, pp. )`
+% row:     has `, p. 5`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+@book{knuth, author={Knuth, Donald}, title={The Book}, year=1984, publisher={AW}}
+\end{filecontents*}
+\usepackage[backend=bibtex,style=authoryear,natbib=true]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \citep[see][ ]{toth}, B \citep[see][~]{toth}, C \cite[ ]{toth}, D \cites[see][ ]{toth}[][5]{knuth}.
+\printbibliography
+\end{document}
