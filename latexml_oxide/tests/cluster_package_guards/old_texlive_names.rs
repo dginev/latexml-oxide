@@ -75,6 +75,11 @@ const REASONS: &[(&str, usize, &str)] = &[
     "tested; an older year has `\\sys_everyjob:`",
   ),
   (
+    "latex_constructs_rust_only.rs NewEnvironmentCopy declare@environmentcopy __cmd_provide_env:nnnn",
+    6,
+    "tested (`\\ifdefined`, `\\cs_if_exist:NT`)",
+  ),
+  (
     "latex_constructs/mod.rs text_case_switch:nnnn",
     1,
     "tested by its reader",

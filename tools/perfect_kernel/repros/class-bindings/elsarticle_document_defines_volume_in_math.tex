@@ -1,0 +1,17 @@
+% mechanism: elsarticle.cls defines no `\volume`; elsart_support_core_sty.rs does (a one-argument frontmatter command), so the
+%   author's `\newcommand` is refused and `\volume$ and $` eats the formula's end.
+% witness: 1001.1857, 1307.5638
+% oracle:  pdflatex 0 `!`: "Figure 1: V and T" (V and T math italic)
+% engines: rust MAIN1455 2 E (Extra }, or forgotten $), caption "and" as a formula, then "T"; perl 20 E
+% expect:  0 errors; the caption of the twin named `\Volume`
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     count 2 `<Math mode="inline" tex="V" text="V" `
+% row:     count 2 `<Math mode="inline" tex="T" text="T" `
+% row:     lacks `role="volume"`
+\documentclass{elsarticle}
+\newcommand{\volume}{\ensuremath{V}}
+\begin{document}
+\begin{figure}\caption{$\volume$ and $T$}\end{figure}
+\end{document}

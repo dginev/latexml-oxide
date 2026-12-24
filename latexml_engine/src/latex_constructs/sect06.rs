@@ -358,7 +358,11 @@ pub(crate) fn load() -> Result<()> {
   // These counters are ONLY used for id's of ALL the various itemize, enumerate, etc elements
   // Only create the 1st level (so that binding style can start numbering 'within' appropriately)
   // Additional ones created by need.
-  NewCounter!("@itemizei",   "section",      idprefix => "I");
+  // (stands as the format's, being on TeX's reset list of `section`, as sect07.rs's `subequation`)
+  definition::origin::with_origin(definition::origin::DefinitionOrigin::LatexDump, || -> Result<()> {
+    NewCounter!("@itemizei", "section", idprefix => "I");
+    Ok(())
+  })?;
 
   // Perl latex_constructs.pool L1450-1455 (CURRENT upstream — the old port
   // here implemented a pre-#2798 constructor that closed ltx:p/ltx:para at

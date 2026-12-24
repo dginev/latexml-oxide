@@ -1,0 +1,19 @@
+% mechanism: imsart.sty's `\bbl@bauthor` gobbles the first name (`\let\bfnm\@gobble`, :4195); imsart_cls.rs prints it
+%   (`\bfnm` is the identity there; ims_support_sty.rs has it right).
+% witness: synthetic (found beside 2305.09745)
+% oracle:  pdflatex 0 `!`: "[1] Adler, J. (2010)."
+% engines: rust MAIN1455 0 errors, "Adler, JeremyJ. (2010)."; perl 0 errors, as TeX
+% expect:  0 errors; the initials alone
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<bibblock> Adler, J. (2010). </bibblock>`
+\documentclass{imsart}
+\begin{document}
+A \cite{a}.
+\begin{thebibliography}{1}
+\bibitem{a}
+\begin{barticle}
+\bauthor{\bsnm{Adler}, \bfnm{Jeremy}\binits{J.}} (\byear{2010}).
+\end{barticle}
+\end{thebibliography}
+\end{document}

@@ -1975,9 +1975,21 @@ pub fn tokenize_internal(text: impl Into<TeXString>) -> Tokens {
     return NO_TOKENS;
   }
   use_sty_state();
-  let result = Mouth::new(text.as_str(), None).unwrap().read_tokens();
+  let result = Mouth::new(&kernel_tests(text.as_str()), None)
+    .unwrap()
+    .read_tokens();
   use_main_state();
   result
+}
+
+/// LaTeXML's own code (`text`: a binding's, the pool's) asks what LaTeXML defines, `\lx@ifundefined`, also from a macro
+/// body the document runs later; `\@ifundefined` answers a file's or the document's code as TeX does.
+pub fn kernel_tests(text: &str) -> std::borrow::Cow<'_, str> {
+  if text.contains("\\@ifundefined") {
+    std::borrow::Cow::Owned(text.replace("\\@ifundefined", "\\lx@ifundefined"))
+  } else {
+    std::borrow::Cow::Borrowed(text)
+  }
 }
 
 /// The character `\endlinechar` ends each input line with (tex.web §362: none when it is outside 0..255).

@@ -1,0 +1,21 @@
+% mechanism: latex.ltx's `\NewCommandCopy` refuses a name by `\@ifundefined` (`\declare@commandcopy`); names only we define
+%   (`\eqalign`, elsarticle's `\note`, `\email`) are not undefined here, so the kernel's code taken as it is drops these copies
+%   (measured with latex.ltx:1541's definition in the preamble: three lost, silently). It must ask what `\newcommand` asks.
+% shape of: 2608.27943 (`\NewCommandCopy{\MakeTextUppercase}{\MakeUppercase}`)
+% witness: 2608.27943
+% oracle:  pdflatex 0 `!`: "A F, F, F, X."
+% engines: rust MAIN1473 0 errors, as TeX (a plain `\let`)
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `<p>A F, F, F, X.</p>`
+\documentclass{elsarticle}
+\newcommand{\foo}{F}
+\NewCommandCopy{\eqalign}{\foo}
+\NewCommandCopy{\note}{\foo}
+\NewCommandCopy{\email}{\foo}
+\NewCommandCopy{\MakeTextUppercase}{\MakeUppercase}
+\begin{document}
+A \eqalign, \note, \email, \MakeTextUppercase{x}.
+\end{document}

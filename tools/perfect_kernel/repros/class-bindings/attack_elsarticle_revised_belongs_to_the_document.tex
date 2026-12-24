@@ -1,0 +1,20 @@
+% mechanism: as elsarticle_front_matter_names_belong_to_the_document, for names its table does not list: `\revised`, which authors
+%   use to colour changed text, `\communicated`, `\dedicated` (elsart_support_core_sty.rs; none in elsarticle.cls).
+%   Today the marked words leave the sentence for the front matter.
+% shape of: 1501.03323 (`\newcommand{\revised}[1]{\textcolor{blue}{{#1}}}`), 1908.11728
+% witness: 1501.03323, 1908.11728
+% oracle:  pdflatex 0 `!`: "We changed this and (that), [so]."
+% engines: rust MAIN1473 0 errors, "We and"; the words in `<date role="revised">` and other front matter
+% expect:  0 errors; the sentence
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `<p>We changed this and (that), [so].</p>`
+% row:     lacks `role="revised"`
+\documentclass{elsarticle}
+\newcommand{\revised}[1]{{#1}}
+\newcommand{\communicated}[1]{(#1)}
+\newcommand{\dedicated}[1]{[#1]}
+\begin{document}
+We \revised{changed this} and \communicated{that}, \dedicated{so}.
+\end{document}

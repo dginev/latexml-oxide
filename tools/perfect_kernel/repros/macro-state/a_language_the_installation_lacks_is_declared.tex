@@ -1,0 +1,20 @@
+% The kernel numbers the languages babel asks for (`\@ifundefined{l@german}`) also where the TeX installation has no
+% patterns for them, as Perl does (latex_constructs.pool.ltxml:5778-5830). Such a number stands for the format's: the
+% test finds it, and babel's German works without texlive-lang-german. `ukrainiane` is in no language.dat, so it shows
+% the same on a full TeX Live.
+% witness: cluster_regressions/thousands_separator_eu.tex on an apt TeX Live without the German package
+% oracle: pdflatex prints "missing": its format has no such language
+% engines: pdflatex
+% status: fixed
+% row: errors 0
+% row: has `ukrainiane: declared`
+% row: has `nosuchlanguage: missing`
+\documentclass{article}
+\makeatletter
+\newcommand\asked[1]{#1: \@ifundefined{l@#1}{missing}{declared}}
+\makeatother
+\begin{document}
+\asked{ukrainiane}
+
+\asked{nosuchlanguage}
+\end{document}

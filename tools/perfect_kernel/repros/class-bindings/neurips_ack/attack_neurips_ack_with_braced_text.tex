@@ -1,0 +1,24 @@
+% mechanism: as neurips_ack_as_a_command, with the text in braces, as `\acks{…}` of other styles takes it: `\ack` takes no argument
+%   (environ collects up to `\end{document}`), so the braces are a group and what follows, headings and displays, is set after it.
+% shape of: 2406.14183, 2305.19059 (`\ack{MF is supported by …}`, then the bibliography)
+% witness: 2406.14183, 2305.19059 (103 Errors)
+% oracle:  pdflatex 0 `!`: the heading, "We thank all.", "1 Two", "We have", the display, "and c."
+% engines: rust MAIN1473 1 E (Script ^ can only appear in math mode)
+% expect:  0 errors, the text once, the display is one
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<title>Acknowledgments and Disclosure of Funding</title>`
+% row:     count 1 `We thank all.`
+% row:     has `<p>We have</p> <equation xml:id="S1.Ex1"> <Math mode="display" tex="a^{2}=b"`
+\documentclass{article}
+\usepackage[final]{neurips_2021}
+\begin{document}
+Text.
+
+\ack{We thank all.}
+
+\section{Two}
+We have
+$$ a^2 = b $$
+and $c$.
+\end{document}

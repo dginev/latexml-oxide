@@ -1,0 +1,17 @@
+% mechanism: a name the class's files mention but do not define (`\AND`: ifthen's `\let\AND\and` stands in `\ifthenelse`; `\DOTSB`:
+%   amsmath's `\let\DOTSB\relax`) was taken for TeX's, and the document's `\NewDocumentCommand` for a second definition of it.
+% witness: none (review of FATNAMES, p/f1)
+% oracle:  pdflatex 0 `!`: "A MYAND, B." (ours keeps its `\AND`, as `\newcommand` does: OD #1571)
+% engines: rust FATNAMESr5 3 E (Command '\AND' already defined, …); MAIN1539 0 E; perl not run
+% expect:  no Error, as TeX reports none
+% status:  RED (FATNAMESr5) -> GREEN (FATNAMES r1)
+% requires: acmart.cls
+% row:     errors 0
+% row:     has `B.</p>`
+\documentclass{acmart}
+\NewDocumentCommand{\AND}{}{MYAND}
+\NewDocumentCommand{\DOTSB}{}{D}
+\NewDocumentCommand{\shorttitle}{}{ST}
+\begin{document}
+A \AND, B.
+\end{document}

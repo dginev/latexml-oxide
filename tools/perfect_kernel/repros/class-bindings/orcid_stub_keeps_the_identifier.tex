@@ -1,0 +1,22 @@
+% witness: 2507.12116 (265 authors; the Euclid template)
+% oracle:  pdflatex prints no identifier: the template's `\orcid` drops it
+% engines: MAIN1539 keeps the identifier as the author's; the first rounds of this fix lost it and warned of missing words
+% expect:  0 errors, 0 warnings, both identifiers on their authors
+% status:  GREEN
+% row: errors 0
+% row: warnings 0
+% row: has `0000-0003-2083-7564`
+% row: has `0000-0002-2539-2472`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}
+\LoadClass{article}
+\newcommand{\inst}[1]{}
+\end{filecontents*}
+\documentclass{aa}
+\newcommand{\orcid}[1]{}
+\title{T}
+\author{A. Monaco\orcid{0000-0003-2083-7564}\inst{1} \and B. Rossi\orcid{0000-0002-2539-2472}\inst{1}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

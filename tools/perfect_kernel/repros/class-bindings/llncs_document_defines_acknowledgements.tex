@@ -1,0 +1,16 @@
+% mechanism: llncs.cls defines no `\acknowledgements`; our binding does, so the author's `\newcommand` is refused (the pattern of
+%   elsarticle_front_matter_names_belong_to_the_document in a third class).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "We (A: a)."
+% engines: rust MAIN1455 0 errors: "We", then an acknowledgements block "a."; perl the same
+% expect:  0 errors; the sentence
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% requires: llncs.cls
+% row:     errors 0
+% row:     has `<p>We (A: a).</p>`
+% row:     lacks `<acknowledgements`
+\documentclass{llncs}
+\newcommand{\acknowledgements}[1]{(A: #1)}
+\begin{document}
+We \acknowledgements{a}.
+\end{document}

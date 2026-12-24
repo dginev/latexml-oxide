@@ -228,7 +228,13 @@ pub struct UndoFrame {
   delcode:      AssignmentCount,
   stash:        AssignmentCount,
   stash_active: AssignmentCount,
+  /// the standings ([`State::fallback_meanings`]) the names had outside this group, of those it changed: its end puts them
+  /// back with the meanings (`State::restand`)
+  standings:    rustc_hash::FxHashMap<SymStr, Standing>,
 }
+
+/// A meaning's standing in [`State::fallback_meanings`], `None` where it has none.
+type Standing = Option<crate::definition::origin::DefinitionOrigin>;
 
 /// The next `UndoFrame::id`.
 static NEXT_FRAME_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -248,6 +254,7 @@ impl Default for UndoFrame {
       delcode:      AssignmentCount::default(),
       stash:        AssignmentCount::default(),
       stash_active: AssignmentCount::default(),
+      standings:    rustc_hash::FxHashMap::default(),
     }
   }
 }
@@ -313,11 +320,10 @@ pub struct AssignmentJournal {
   /// the ids of the frames open when it began, from the bottom of the stack
   frames:         Vec<u64>,
   saved:          rustc_hash::FxHashMap<(TableName, SymStr), JournalEntry>,
-  /// each meaning's standing as a fallback guess, a kernel stub or a borrowed package's then (`fallback_meanings`),
-  /// which an assignment changes beside the meaning and no group end puts back: the meaning a rehearsal `\let`s and
-  /// rolls back keeps it (an OmniBus `\AND`, which algorithmic's `\newcommand{\AND}` may replace — siamart220329,
-  /// 2409.10200; FM S2a.2 r9)
-  fallback: rustc_hash::FxHashMap<SymStr, Option<crate::definition::origin::DefinitionOrigin>>,
+  /// each meaning's standing then (`fallback_meanings`), and those its frames put back at their end, by the frame's id: the
+  /// meaning a rehearsal `\let`s and rolls back keeps it (an OmniBus `\AND`, which algorithmic's `\newcommand{\AND}` may
+  /// replace — siamart220329, 2409.10200; FM S2a.2 r9)
+  standings:      rustc_hash::FxHashMap<SymStr, (Standing, Vec<(u64, Standing)>)>,
   /// each box whose `\\wd`, `\\ht` or `\\dp` was set, the property's value then, oldest first: a property of the box itself, which
   /// a register's binding shares ([`journal_box_dimension`])
   box_dimensions: Vec<(Digested, &'static str, Option<Stored>)>,
@@ -446,7 +452,8 @@ pub struct State {
   pub label_mapping_hook:      Option<LabelMappingHook>,
   /// The names whose current meaning a fallback class installed (`DefinitionOrigin::Fallback`, OmniBus), a kernel stub
   /// or a borrow, with that origin, until something else assigns them: a document's `\newcommand` may define them
-  /// (`is_fallback_meaning`, `fallback_meaning_origin`).
+  /// (`is_fallback_meaning`, `fallback_meaning_origin`). Also the standing of the names LaTeXML's own code makes over the
+  /// LaTeX format, as `Plain`, `Pool`, `Binding` or `LatexDump` (`standing_of_our_own`; `addition_layer`).
   pub fallback_meanings: rustc_hash::FxHashMap<SymStr, crate::definition::origin::DefinitionOrigin>,
   /// The names assigned while a provide-only load lives ([`ProvideOnlyGuard`](crate::definition::origin::ProvideOnlyGuard)):
   /// the load's own definitions, which it may define again (`provide_only_declines`).
@@ -1186,12 +1193,20 @@ impl State {
       .filter(|frame| journal.frames.contains(&frame.id))
       .filter_map(|frame| frame.table(table_name).get(&key).map(|n| (frame.id, *n)))
       .collect();
-    let standing =
-      (table_name == TableName::Meaning).then(|| self.fallback_meanings.get(&key).copied());
+    let standings = (table_name == TableName::Meaning).then(|| {
+      let outside = self
+        .undo
+        .iter()
+        .filter_map(|frame| Some((frame.id, *frame.standings.get(&key)?)));
+      (
+        self.fallback_meanings.get(&key).copied(),
+        outside.collect::<Vec<_>>(),
+      )
+    });
     if let Some(journal) = self.journal.as_mut() {
       journal.saved.insert((table_name, key), (values, counts));
-      if let Some(standing) = standing {
-        journal.fallback.insert(key, standing);
+      if let Some(standings) = standings {
+        journal.standings.insert(key, standings);
       }
     }
   }
@@ -1275,6 +1290,67 @@ impl State {
     }
   }
 
+  /// The standing of a meaning LaTeXML's own code gives `key` ([`State::fallback_meanings`]): `Plain`, a plain TeX name the
+  /// LaTeX format has not taken; `Pool` or `Binding`, one the kernel or a class's binding made where TeX has none, or over
+  /// such a one; `LatexDump`, the kernel's own version of a name of the format (`\d`, made again by the plain pool).
+  fn standing_of_our_own(
+    &self,
+    origin: crate::definition::origin::DefinitionOrigin,
+    key: SymStr,
+  ) -> Option<crate::definition::origin::DefinitionOrigin> {
+    use crate::definition::origin::{DefinitionOrigin, over_format};
+    let stands = match origin {
+      DefinitionOrigin::Plain => true,
+      DefinitionOrigin::Pool => over_format() || !self.class_load_frames.is_empty(),
+      DefinitionOrigin::Binding => !self.class_load_frames.is_empty(),
+      _ => false,
+    };
+    if !stands {
+      return None;
+    }
+    let standing = self.fallback_meanings.get(&key).copied();
+    if matches!(
+      standing,
+      Some(DefinitionOrigin::Plain | DefinitionOrigin::LatexDump)
+    ) {
+      return standing;
+    }
+    match self.meaning.get(&key).and_then(|stack| stack.front()) {
+      Some(prior) if definition_origin(prior) == Some(DefinitionOrigin::LatexDump) => {
+        Some(DefinitionOrigin::LatexDump)
+      },
+      None | Some(Stored::None) => Some(origin),
+      _ => (standing.is_some() || origin == DefinitionOrigin::Plain).then_some(origin),
+    }
+  }
+
+  /// Set `key`'s standing; the one it had.
+  fn set_standing(&mut self, key: SymStr, standing: Standing) -> Standing {
+    match standing {
+      Some(origin) => self.fallback_meanings.insert(key, origin),
+      None if self.fallback_meanings.is_empty() => None,
+      None => self.fallback_meanings.remove(&key),
+    }
+  }
+
+  /// Give the meaning of `key`, assigned now, its standing; a group the assignment ends with keeps the one it hides.
+  fn restand(&mut self, key: SymStr, standing: Standing, global: bool) {
+    let mut outside = self.set_standing(key, standing);
+    // (the bottom frame does not end)
+    let groups = self.undo.len().saturating_sub(1);
+    for frame in self.undo.iter_mut().take(groups) {
+      if !global || frame.locked {
+        if outside != standing {
+          frame.standings.entry(key).or_insert(outside);
+        }
+        break;
+      }
+      if !frame.standings.is_empty() {
+        outside = frame.standings.remove(&key).unwrap_or(outside);
+      }
+    }
+  }
+
   pub(crate) fn assign_internal(
     &mut self,
     table_name: TableName,
@@ -1282,8 +1358,7 @@ impl State {
     value: Stored,
     mut scope_opt: Option<Scope>,
   ) {
-    // (a meaning a fallback class, a kernel stub or a borrowed package installs, until anything else assigns the name:
-    // `fallback_meanings`; an open journal records the standing first)
+    let mut standing = None;
     if table_name == TableName::Meaning {
       self.journal_touch(table_name, key);
       let origin = crate::definition::origin::current_origin();
@@ -1299,16 +1374,13 @@ impl State {
       {
         self.watch_meaning(watched.select, key, &value);
       }
-      if matches!(
-        origin,
+      // (a meaning a fallback class, a kernel stub or a borrowed package installs, until anything else assigns the name)
+      standing = match origin {
         crate::definition::origin::DefinitionOrigin::Fallback
-          | crate::definition::origin::DefinitionOrigin::Stub
-          | crate::definition::origin::DefinitionOrigin::Borrowed
-      ) {
-        self.fallback_meanings.insert(key, origin);
-      } else if !self.fallback_meanings.is_empty() {
-        self.fallback_meanings.remove(&key);
-      }
+        | crate::definition::origin::DefinitionOrigin::Stub
+        | crate::definition::origin::DefinitionOrigin::Borrowed => Some(origin),
+        _ => self.standing_of_our_own(origin, key),
+      };
       if crate::definition::origin::provide_only() {
         self.provide_only_assigned.insert(key);
       }
@@ -1420,6 +1492,10 @@ impl State {
       scope = Scope::Global;
     }
     self.journal_touch_assignment(table_name, key, matches!(scope, Scope::Global));
+    // (a named scope's waits in its stash, and is assigned when the scope is active)
+    if table_name == TableName::Meaning && !matches!(scope, Scope::Named(_)) {
+      self.restand(key, standing, matches!(scope, Scope::Global));
+    }
     match scope {
       Scope::Global => {
         // Remove bindings made in all frames down-to & including the next lower locked frame (State.pm:156-168);
@@ -4081,16 +4157,10 @@ fn class_layer_definition(token: &Token) -> bool {
 /// (`settle_chapter_after_class_load`, latexml_engine sect01.rs, [`CLASS_HAS_CHAPTERS`]); while a class loads, the
 /// test made now ([`class_has_chapters_now`]), as a class's own `\@ifundefined{chapter}` is answered by what it has
 /// defined so far. Not a `chapter` counter alone: WileyNJDv5.cls:5728 and MRM.cls:2160 `\newcounter{chapter}[part]` with
-/// no `\chapter` (2609.08425, 2506.14995: "REFERENCES"; 2211.16474: "Appendix A"). A LaTeX 2.09 `\documentstyle`
-/// document never settles (only a `\documentclass` retracts and settles, `\chapter:settles`); its class's end stores
-/// the answer (`\chapter:stored`, `store_chapter_after_latex_ix_class_load`, latexml_engine sect01.rs), so
-/// `\documentstyle[appendix]{report}` numbers its appendix chapters "Appendix A" and `\documentstyle{article}` with the
-/// document's own `\newcounter{chapter}` + `\def\chapter` letters its appendix "A", as pdflatex. Before any class load
-/// (plain TeX), the test made now.
+/// no `\chapter` (2609.08425, 2506.14995: "REFERENCES"; 2211.16474: "Appendix A"). Before any class load (plain TeX), the
+/// test made now.
 pub fn class_defines_chapter() -> bool {
-  if crate::binding::content::class_loading()
-    || !(lookup_bool("\\chapter:settles") || lookup_bool("\\chapter:stored"))
-  {
+  if crate::binding::content::class_loading() || !lookup_bool("\\chapter:settles") {
     class_has_chapters_now()
   } else {
     lookup_bool(CLASS_HAS_CHAPTERS)
@@ -4589,10 +4659,7 @@ pub fn keeping_load_records<R>(file: &str, read: impl FnOnce() -> R) -> R {
 /// Is `token`'s current meaning a fallback class's guess (`DefinitionOrigin::Fallback`), a kernel stub
 /// (`DefinitionOrigin::Stub`) or a borrowed package's (`DefinitionOrigin::Borrowed`), which a document's own
 /// `\newcommand` may replace?
-pub fn is_fallback_meaning(token: &Token) -> bool {
-  let state = state!();
-  !state.fallback_meanings.is_empty() && state.fallback_meanings.contains_key(&meaning_key(token))
-}
+pub fn is_fallback_meaning(token: &Token) -> bool { fallback_meaning_origin(token).is_some() }
 
 /// The origin of `token`'s current meaning when it is a fallback guess, a kernel stub or a borrowed package's
 /// ([`is_fallback_meaning`]): `Fallback`, `Stub` or `Borrowed`, whatever kind of definition it is (only macros record
@@ -4600,6 +4667,37 @@ pub fn is_fallback_meaning(token: &Token) -> bool {
 pub fn fallback_meaning_origin(
   token: &Token,
 ) -> Option<crate::definition::origin::DefinitionOrigin> {
+  use crate::definition::origin::DefinitionOrigin;
+  meaning_standing(token).filter(|origin| {
+    matches!(
+      origin,
+      DefinitionOrigin::Fallback | DefinitionOrigin::Stub | DefinitionOrigin::Borrowed
+    )
+  })
+}
+
+/// Whose addition `token`'s current meaning is: `Plain`, `Pool` or `Binding` for a name the LaTeX format lacks that plain
+/// TeX, LaTeXML's kernel or a class's binding made; whether TeX has it is for `binding::additions` to say.
+pub fn addition_layer(token: &Token) -> Option<crate::definition::origin::DefinitionOrigin> {
+  use crate::definition::origin::DefinitionOrigin;
+  meaning_standing(token).filter(|origin| {
+    matches!(
+      origin,
+      DefinitionOrigin::Plain | DefinitionOrigin::Pool | DefinitionOrigin::Binding
+    )
+  })
+}
+
+/// Is `token`'s current meaning the LaTeX format's, or LaTeXML's kernel's version of it?
+pub fn is_format_name(token: &Token) -> bool {
+  use crate::definition::origin::DefinitionOrigin;
+  meaning_standing(token) == Some(DefinitionOrigin::LatexDump)
+    || lookup_meaning(token)
+      .is_some_and(|meaning| definition_origin(&meaning) == Some(DefinitionOrigin::LatexDump))
+}
+
+/// `token`'s standing in [`State::fallback_meanings`].
+fn meaning_standing(token: &Token) -> Option<crate::definition::origin::DefinitionOrigin> {
   let state = state!();
   if state.fallback_meanings.is_empty() {
     return None;
@@ -6709,13 +6807,16 @@ pub fn locks_take_hold() {
 
 /// Whether the document redefines a guess of the fallback class, which wins under OmniBus (BM Q3.12, DG 2026-11-14):
 /// OmniBus sets `GUESSES_REDEFINABLE` for a class with no binding, so its locks yield to the document's own text — not
-/// to hook code (apacite's `\AtBeginDocument{\providecommand{\doi}…}` keeps OmniBus's `\doi`).
+/// to hook code (apacite's `\AtBeginDocument{\providecommand{\doi}…}` keeps OmniBus's `\doi`). Also a name only LaTeXML
+/// defines (`binding::additions::is_addition`), whatever the class.
 pub fn document_redefines_guess(token: &Token) -> bool {
   crate::definition::origin::current_origin()
     == crate::definition::origin::DefinitionOrigin::Document
     && !state_is_relocked()
-    && fallback_meaning_origin(token) == Some(crate::definition::origin::DefinitionOrigin::Fallback)
-    && lookup_bool("GUESSES_REDEFINABLE")
+    && ((fallback_meaning_origin(token)
+      == Some(crate::definition::origin::DefinitionOrigin::Fallback)
+      && lookup_bool("GUESSES_REDEFINABLE"))
+      || crate::binding::additions::is_addition(token))
 }
 
 /// [`install_definition`]'s verdict, in the locked state, on a redefinition of `cs`: [`lock_holds_against`] read
@@ -7181,7 +7282,7 @@ pub fn remove_meaning_global(token: &Token) {
 /// `rebind_let_copies`, the graphics path list), of a font's parameter array (`set_font_parameter`, saved as a copy), an input
 /// stream's mouth (`input_stream_to_change`) and a box register's dimensions (`journal_box_dimension`), each edited in place,
 /// and of a name's standing in the fallback-guess set
-/// (`AssignmentJournal::fallback`, FM S2a.2 r9: siamart's `\AND`, 2409.10200). Not of what lives outside the tables: the
+/// (`AssignmentJournal::standings`, FM S2a.2 r9: siamart's `\AND`, 2409.10200). Not of what lives outside the tables: the
 /// provide-only and stand-in name sets, which change only while a package or class loads. Made for the replay of a refused
 /// frontmatter setter (sect05.rs `replay_class_setter`), which a setter that errs half-way must not leave half-done
 /// (jsty3-author.sty:542's expl3 author list, which its printer then looped over: 2607.24171). `None`, recording
@@ -7197,7 +7298,7 @@ pub fn begin_assignment_journal() -> Option<AssignmentJournalGuard> {
     meaning_log: None,
     frames,
     saved: rustc_hash::FxHashMap::default(),
-    fallback: rustc_hash::FxHashMap::default(),
+    standings: rustc_hash::FxHashMap::default(),
     box_dimensions: Vec::new(),
     watch: WATCH.get(),
   });
@@ -7410,14 +7511,13 @@ impl AssignmentJournalGuard {
         }
       }
     }
-    for (key, standing) in journal.fallback {
-      match standing {
-        Some(origin) => {
-          state.fallback_meanings.insert(key, origin);
-        },
-        None => {
-          state.fallback_meanings.remove(&key);
-        },
+    for (key, (standing, outside)) in journal.standings {
+      state.set_standing(key, standing);
+      for frame in state.undo.iter_mut() {
+        frame.standings.remove(&key);
+        if let Some((_, standing)) = outside.iter().find(|(at, _)| *at == frame.id) {
+          frame.standings.insert(key, *standing);
+        }
       }
     }
     for (a_box, property, value) in journal.box_dimensions.into_iter().rev() {
@@ -7919,11 +8019,7 @@ fn hoist_top_frame_delta(
       let mut state = state_mut!();
       state.assign_internal(table, key, value, Some(Scope::Global));
       if table == TableName::Meaning {
-        if let Some(origin) = fallback {
-          state.fallback_meanings.insert(key, origin);
-        } else {
-          state.fallback_meanings.remove(&key);
-        }
+        state.set_standing(key, fallback);
       }
     }
   }
@@ -7964,6 +8060,9 @@ pub fn pop_frame() -> Result<()> {
           named_table.pop_front();
         }
       }
+    }
+    for (key, standing) in popped_frame.standings {
+      state.set_standing(key, standing);
     }
   }
   Ok(())
@@ -10063,10 +10162,47 @@ mod let_copy_tests {
 mod assignment_journal_tests {
   use super::*;
 
-  /// A rollback puts back a meaning's standing as a fallback guess with the meaning (`fallback_meanings`): a group-local
-  /// `\let` of it under the journal cleared the standing, which the group's end does not put back (FM S2a.2 r9: the
-  /// observer rehearsal's `\let\AND`, OmniBus's `\AND` under the siamart binding, 2409.10200); and a name the journal
-  /// saw become a guess is none after it.
+  /// A group's end puts back a meaning's standing (`fallback_meanings`) with the meaning, each group its own; a global
+  /// assignment ends the ones it hides.
+  #[test]
+  fn a_group_end_restores_the_standing() {
+    use crate::definition::origin::{DefinitionOrigin, with_origin};
+    let guess = T_CS!("\\r1_group_standing_probe");
+    let assign = |origin, scope| {
+      with_origin(origin, || let_i(&guess, &T_LETTER!("x"), scope));
+    };
+    assign(DefinitionOrigin::Fallback, Some(Scope::Global));
+    push_frame();
+    assign(DefinitionOrigin::Document, None);
+    assign(DefinitionOrigin::Document, None);
+    assert!(!is_fallback_meaning(&guess), "the group's own");
+    push_frame();
+    assign(DefinitionOrigin::Stub, None);
+    let journal = begin_assignment_journal().expect("no journal open");
+    assign(DefinitionOrigin::Document, Some(Scope::Global));
+    assert!(!is_fallback_meaning(&guess));
+    assert!(journal.rollback(), "the frames it began with are open");
+    assert_eq!(
+      fallback_meaning_origin(&guess),
+      Some(DefinitionOrigin::Stub)
+    );
+    assert!(pop_frame().is_ok());
+    assert!(!is_fallback_meaning(&guess), "the outer group's own again");
+    assert!(pop_frame().is_ok());
+    assert_eq!(
+      fallback_meaning_origin(&guess),
+      Some(DefinitionOrigin::Fallback)
+    );
+    push_frame();
+    assign(DefinitionOrigin::Document, None);
+    assign(DefinitionOrigin::Document, Some(Scope::Global));
+    assert!(pop_frame().is_ok());
+    assert!(!is_fallback_meaning(&guess), "globally the document's");
+  }
+
+  /// A rollback puts back a meaning's standing as a fallback guess with the meaning (`fallback_meanings`): a `\let` of it
+  /// under the journal cleared the standing (FM S2a.2 r9: the observer rehearsal's `\let\AND`, OmniBus's `\AND` under
+  /// the siamart binding, 2409.10200); and a name the journal saw become a guess is none after it.
   #[test]
   fn rollback_restores_a_fallback_standing() {
     use crate::definition::origin::{DefinitionOrigin, with_origin};
@@ -10077,16 +10213,11 @@ mod assignment_journal_tests {
     });
     assert!(is_fallback_meaning(&guess));
     let journal = begin_assignment_journal().expect("no journal open");
-    push_frame();
-    let_i(&guess, &T_LETTER!("y"), None);
+    let_i(&guess, &T_LETTER!("y"), Some(Scope::Global));
     with_origin(DefinitionOrigin::Fallback, || {
       let_i(&fresh, &T_LETTER!("z"), Some(Scope::Global))
     });
-    assert!(pop_frame().is_ok());
-    assert!(
-      !is_fallback_meaning(&guess),
-      "the group's end leaves the standing cleared"
-    );
+    assert!(!is_fallback_meaning(&guess), "the document's");
     assert!(journal.rollback(), "the frames it began with are open");
     assert!(is_fallback_meaning(&guess), "the rollback puts it back");
     assert!(!is_fallback_meaning(&fresh) && lookup_meaning(&fresh).is_none());

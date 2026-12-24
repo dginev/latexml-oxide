@@ -1,0 +1,5 @@
+\ProvidesPackage{neurips_2021}
+\RequirePackage{environ,natbib}
+\DeclareOption{final}{}\ProcessOptions
+\newcommand{\acksection}{\section*{Acknowledgments and Disclosure of Funding}}
+\NewEnviron{ack}{\acksection\BODY}

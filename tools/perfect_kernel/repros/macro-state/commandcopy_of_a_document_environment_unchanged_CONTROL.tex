@@ -1,0 +1,13 @@
+% Control of commandcopy_of_a_document_environment: the original is not redefined, so the copy's old name does no harm.
+% oracle:  pdflatex 0 errors: "Begin(x)[Body text.]End."
+% row:     errors 0
+% row:     has `Begin(x)[Body text.]End.`
+\documentclass{article}
+\NewDocumentEnvironment{foo}{O{x} +b}{Begin(#1)[#2]}{End.}
+\NewCommandCopy{\oldfoo}{\foo}
+\NewCommandCopy{\endoldfoo}{\endfoo}
+\begin{document}
+\begin{oldfoo}
+Body text.
+\end{oldfoo}
+\end{document}

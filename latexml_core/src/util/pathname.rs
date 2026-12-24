@@ -14,7 +14,7 @@ mod confinement;
 pub use confinement::{
   ConfinementGuard, ConfinementSnapshot, InputConfinement, confine, confinement_snapshot,
   cwd_allowed, is_confined, is_kpse_path_var, own_behalf, probing, read_allowed, read_roots,
-  refuse, refused_exists, refused_inside, requested_as, resume, search_dir_allowed,
+  refuse, refused_exists, refused_inside, requested_as, resume, search_dir_allowed, unreported,
 };
 
 /// configuration for filesystem search.

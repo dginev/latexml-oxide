@@ -104,7 +104,8 @@ LoadDefinitions!({
   // Perl `LoadFormat('latex')` strict split:
   //   if dump available: bootstrap → dump → constructs (NO base)
   //   else:              bootstrap → base → constructs (NO dump)
-  if !*NODUMP && latex_dump_available() {
+  let dumped = !*NODUMP && latex_dump_available();
+  if dumped {
     if let Err(e) = crate::latex_dump::load_definitions() {
       Warn!("latex_dump", "load", s!("{}", e));
     }
@@ -225,6 +226,8 @@ LoadDefinitions!({
     }
   }
 
+  // (over the dump, what the constructs define is LaTeX's name or LaTeXML's addition: `binding::additions`)
+  let over_format = dumped.then(definition::origin::OverFormatGuard::new);
   InnerPool!(latex_constructs);
 
   // Rust-only overrides — loaded LAST so they can patch CSes set up by
@@ -232,6 +235,7 @@ LoadDefinitions!({
   // call, definitions in `latex_constructs_rust_only.rs` (e.g.
   // `\UseRawInputEncoding`, `\ltx@hard@MessageBreak`) never register.
   InnerPool!(latex_constructs_rust_only);
+  drop(over_format);
 
   // Retry any PA/MPA let-aliases whose target wasn't defined at
   // dump-load time (they were queued rather than silently dropped).

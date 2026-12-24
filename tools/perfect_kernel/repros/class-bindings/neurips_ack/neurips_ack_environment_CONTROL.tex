@@ -1,0 +1,21 @@
+% mechanism: control of neurips_ack_as_a_command: `\ack` as the environment it is.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: the heading, "We thank all.", the display a^2 = b, "1 Two", "More."
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<title>Acknowledgments and Disclosure of Funding</title>`
+% row:     has `<p>We thank all.</p> <equation xml:id="Sx1.Ex1"> <Math mode="display" tex="a^{2}=b"`
+% row:     has `</tag>Two</title>`
+\documentclass{article}
+\usepackage[final]{neurips_2021}
+\begin{document}
+Text.
+\begin{ack}
+We thank all.
+$$ a^2 = b $$
+\end{ack}
+\section{Two}
+More.
+\end{document}

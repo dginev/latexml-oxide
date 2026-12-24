@@ -1,0 +1,15 @@
+% mechanism: boundary of newdocumentcommand_takes_a_plain_tex_name: `\cases` exists in LaTeX, which refuses the definition with an
+%   Error and keeps its own.
+% witness: synthetic
+% oracle:  pdflatex 1 `!` (Command '\cases' already defined): the brace with "a b"
+% engines: rust MAIN1455 0 errors, the definition refused silently; perl the same
+% expect:  1 error, as TeX; the kernel's `\cases` typeset
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 1
+% row:     has `tex="\cases{a&amp;b\cr}"`
+% row:     lacks `[a`
+\documentclass{article}
+\NewDocumentCommand{\cases}{m}{[#1]}
+\begin{document}
+A $\cases{a & b\cr}$ b.
+\end{document}

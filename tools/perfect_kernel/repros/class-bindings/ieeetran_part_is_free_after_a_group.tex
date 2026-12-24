@@ -1,0 +1,18 @@
+% mechanism: as yielded_name_yields_in_every_group: `\part` and `\subparagraph`, defined in a group and again after it.
+% witness: none (review of FATNAMES, p/f5)
+% oracle:  pdflatex 0 `!`: "L M", "A", the fraction dp/dt with partials, "b SP."
+% engines: rust FATNAMESr5 "Part I" as a heading; perl the same
+% expect:  0 errors; the document's definitions, no `<part>`
+% status:  RED (FATNAMESr5) -> GREEN (FATNAMES r1)
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     has `<Math mode="inline" tex="\frac{\partial p}{\partial t}"`
+% row:     has `</Math> b SP.</p>`
+% row:     lacks `<part `
+\documentclass{IEEEtran}
+\begin{document}
+{\newcommand{\part}{L}\part} \begin{center}\def\subparagraph{M}\subparagraph\end{center}
+\newcommand{\part}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\subparagraph}{SP}
+A $\part{p}{t}$ b \subparagraph.
+\end{document}
