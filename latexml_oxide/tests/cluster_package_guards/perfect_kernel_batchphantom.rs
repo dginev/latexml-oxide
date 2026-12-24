@@ -16,7 +16,10 @@ const REPRO: &str = include_str!(
 fn html() -> String { html_of(REPRO) }
 
 /// `source` converted to HTML as `html` does.
-pub(super) fn html_of(source: &str) -> String {
+pub(super) fn html_of(source: &str) -> String { html_with_warnings(source, 0) }
+
+/// …with as many warnings as `warnings` says (a formula the parser cannot read).
+pub(super) fn html_with_warnings(source: &str, warnings: usize) -> String {
   let workdir = tempfile::tempdir().expect("create tempdir");
   std::fs::write(workdir.path().join("t.tex"), source).expect("write t.tex");
   let output = std::process::Command::new(env!("CARGO_BIN_EXE_latexml_oxide"))
@@ -32,7 +35,11 @@ pub(super) fn html_of(source: &str) -> String {
     .output()
     .expect("spawn latexml_oxide");
   let log = String::from_utf8_lossy(&output.stderr).replace('\u{1b}', "");
-  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    (error_count(&log), warning_count(&log)),
+    (0, warnings),
+    "{log}"
+  );
   std::fs::read_to_string(workdir.path().join("t.html")).expect("read t.html")
 }
 

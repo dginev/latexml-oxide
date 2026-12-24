@@ -1068,7 +1068,8 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
               current = c.get_next_sibling();
             }
           }
-          vec![presentation::maybe_resize(doc, node, pmml_row(results))]
+          let content = presentation::phantom_in_text(node, pmml_row(results));
+          vec![presentation::maybe_resize(doc, node, content)]
         },
         "ltx:picture" => {
           // Picture in text: wrap in mtext. Eagerly materialize the picture
@@ -1130,9 +1131,6 @@ pub fn pmml_text_aux(doc: &PostDocument, node: &Node, attrs: &TextAttrs) -> Vec<
             presentation::style_scale()
           };
           boxes::place_transformed_boxes(&mut cloned, scale);
-          if boxes::is_transformed_box(doc, node) {
-            attributes.insert(boxes::TRANSFORMED.to_string(), "1".to_string());
-          }
           vec![NodeData::Element {
             tag:        "m:mtext".to_string(),
             attributes: (!attributes.is_empty()).then_some(attributes),

@@ -99,7 +99,7 @@ fn core_k_operators_have_no_operator_space() {
       "p1.m8",
       "\\lim_{x\\to 0+}f",
       format!(
-        "<mrow><msub><mo>lim</mo><mrow><mi>x</mi><mo stretchy=\"false\">→</mo><mrow><mn>0</mn>{k}+</mo></mrow></mrow></\
+        "<mrow><msub><mo rspace=\"0.167em\">lim</mo><mrow><mi>x</mi><mo stretchy=\"false\">→</mo><mrow><mn>0</mn>{k}+</mo></mrow></mrow></\
          msub><mi>f</mi></mrow>"
       ),
     ),

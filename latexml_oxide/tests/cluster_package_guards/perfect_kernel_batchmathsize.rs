@@ -3,11 +3,14 @@
 //! script's with `scriptlevel="+0"` (Firefox ignores the size otherwise). The XML was right before
 //! (the repros' `% row:` lines), so these read the page; the repros' `% size:` lines hold the sizes TeX draws.
 //! 2112.05664 (Figure 2's legend).
-use super::perfect_kernel_batchphantom::html_of;
+use super::perfect_kernel_batchphantom::html_with_warnings;
 
 /// Each formula of the page: the `mathsize` of its `<math>`, and its content.
-fn formulas(repro: &str) -> Vec<(String, String)> {
-  let html = html_of(repro)
+pub(super) fn formulas(repro: &str) -> Vec<(String, String)> { formulas_with_warnings(repro, 0) }
+
+/// …of a page converted with as many warnings as `warnings` says.
+pub(super) fn formulas_with_warnings(repro: &str, warnings: usize) -> Vec<(String, String)> {
+  let html = html_with_warnings(repro, warnings)
     .split_whitespace()
     .collect::<Vec<_>>()
     .join(" ");
@@ -275,7 +278,7 @@ fn an_operator_with_limits_in_a_script_has_the_script_s_size() {
       ),
       (
         "",
-        "<msub><mi>x</mi><mrow><msub><mo>lim</mo><mi>n</mi></msub><mi>a</mi></mrow></msub>"
+        "<msub><mi>x</mi><mrow><msub><mo rspace=\"0.167em\">lim</mo><mi>n</mi></msub><mi>a</mi></mrow></msub>"
       ),
       (
         "0.700em",

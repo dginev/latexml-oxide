@@ -930,7 +930,7 @@ mod transformed_box_in_a_formula {
   /// `body` between two spaces of `em`, the ones TeX sets around an atom of the box's class.
   fn spaced(em: &str, body: &str) -> String {
     let space = format!(r#"<mspace style="width:{em};" width="{em}"></mspace>"#);
-    format!("<mrow>{space}{body}{space}</mrow>")
+    format!("{space}{body}{space}")
   }
 
   /// 2006.01613: the box is kept, spaced by its class; the operator in it brings no space of its own. A box turned a
@@ -1016,10 +1016,10 @@ mod transformed_box_in_a_formula {
       r"\in",
       r#"<mo lspace="0em" rspace="0em">∈</mo>"#,
     );
-    let mirrored = spaced("0.278em", &format!("<mtext>{mirrored}</mtext>")).replacen(
-      "<mrow>",
-      "<mrow mathsize=\"0.600em\">",
-      1,
+    // (the relation's spaces are of the size around the box)
+    let mirrored = spaced(
+      "0.278em",
+      &format!("<mtext mathsize=\"0.600em\">{mirrored}</mtext>"),
     );
     assert_eq!(formulas!("scaled_boxes_nest_in_a_formula"), [
       math(

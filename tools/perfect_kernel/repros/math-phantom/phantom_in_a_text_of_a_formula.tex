@@ -1,0 +1,15 @@
+% A phantom inside `\text` or `\mbox` in a formula is its box, not its text.
+% witness: 2003.02320 ("yI" printed 20 times), 2004.03535, 1506.07222, 2203.05593
+% oracle:  pdflatex 0 errors: "lat", "ab" with a gap, "=b"; no "yI", "Q" or "R"
+% engines: rust MAIN1531: prints "yIlat", "aQb", "Rb"; Perl prints them too (KNOWN_PERL_ERRORS #1622)
+% expect:  each phantom an `<mphantom>`, the `\vphantom` in a box without width
+% status:  RED (MAIN1531) -> GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$x=\text{\vphantom{yI}lat}$
+
+$x=\text{a\hphantom{Q}b}$
+
+$x=\mbox{\phantom{R}b}$
+\end{document}

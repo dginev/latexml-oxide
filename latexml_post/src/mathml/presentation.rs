@@ -1684,11 +1684,6 @@ fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
   } else {
     phantom_spacing_as_width(node, &mut content)
   };
-  let phantom = NodeData::Element {
-    tag:        "m:mphantom".to_string(),
-    attributes: None,
-    children:   vec![content],
-  };
   // With a unit: the XSLT's styling of a size reads its unit (LaTeXML-common.xsl `f:adddim` knows pt and px; a bare `0` gave NaN).
   let zero = || "0pt".to_string();
   let mut padded = match name.as_deref() {
@@ -1703,6 +1698,16 @@ fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
     padded.insert("width".to_string(), width);
     padded.insert(sizes::MEASURED.to_string(), style_scale().to_string());
   }
+  phantom_box(content, padded)
+}
+
+/// `content`, invisible, in a box of the stated sizes.
+fn phantom_box(content: NodeData, padded: HashMap<String, String>) -> NodeData {
+  let phantom = NodeData::Element {
+    tag:        "m:mphantom".to_string(),
+    attributes: None,
+    children:   vec![content],
+  };
   if padded.is_empty() {
     return phantom;
   }
@@ -1711,6 +1716,21 @@ fn pmml_phantom(doc: &PostDocument, node: &Node) -> NodeData {
     attributes: Some(padded),
     children:   vec![phantom],
   }
+}
+
+/// The content of an `ltx:text` in a formula's text, invisible when the text is a phantom (math_common.rs): Perl prints it,
+/// `h_{\text{ip\hphantom{p}}}` as "ipp" (KNOWN_PERL_ERRORS #1622).
+pub(super) fn phantom_in_text(node: &Node, content: NodeData) -> NodeData {
+  let class = node.get_attribute("class").unwrap_or_default();
+  let is = |name: &str| class.split_ascii_whitespace().any(|word| word == name);
+  if !is("ltx_phantom") {
+    return content;
+  }
+  let mut padded = HashMap::default();
+  if is("ltx_vphantom") {
+    padded.insert("width".to_string(), "0pt".to_string());
+  }
+  phantom_box(content, padded)
 }
 
 /// The width of a phantom's box when its items carry spacing (an `lpadding`/`rpadding`: `\phantom{b\,c}`,
@@ -2869,10 +2889,9 @@ fn role_to_atom_type(role: &str) -> &'static str {
     "OPEN" => "Open",
     "CLOSE" => "Close",
     "PUNCT" | "VERTBAR" | "PERIOD" => "Punct",
-    "ARRAY" | "POSTSUBSCRIPT" | "POSTSUPERSCRIPT" | "FLOATSUPERSCRIPT" | "FLOATSUBSCRIPT" => {
-      "Inner"
-    },
-    "MIDDLE" => "Ord",
+    "POSTSUBSCRIPT" | "POSTSUPERSCRIPT" | "FLOATSUPERSCRIPT" | "FLOATSUBSCRIPT" => "Inner",
+    // An array is a `\vcenter`, which TeX spaces as an Ord (tex.web §761); Perl has Inner.
+    "ARRAY" | "MIDDLE" => "Ord",
     _ => "Ord",
   }
 }
@@ -3178,29 +3197,9 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
     },
     WalkType::Mrow => {
       let mut queue: VecDeque<Vec<usize>> = (0..nch).map(|i| child_path(&path, i)).collect();
-      // First prev: unwrap leading nested mrows (Perl L1105-1108).
-      let mut first = None;
-      while let Some(p) = queue.pop_front() {
-        let unwrap = match node_at(root, &p) {
-          NodeData::Element { tag, children, .. } if tag == "m:mrow" => Some(children.len()),
-          _ => None,
-        };
-        match unwrap {
-          Some(n) => {
-            for i in (0..n).rev() {
-              queue.push_front(child_path(&p, i));
-            }
-          },
-          None => {
-            first = Some(p);
-            break;
-          },
-        }
-      }
-      let Some(first) = first else { return };
-      space_walk(root, first.clone());
-      // The visually adjacent atoms, each with the invisible operator before it.
-      let mut items: Vec<(Option<Vec<usize>>, Vec<usize>)> = vec![(None, first)];
+      // The visually adjacent atoms, each with the invisible operator before it. The first is unwrapped like the
+      // others (Perl keeps its script whole, L1105-1108).
+      let mut items: Vec<(Option<Vec<usize>>, Vec<usize>)> = Vec::new();
       while let Some(popped) = queue.pop_front() {
         let mut next = popped;
         // Save an invisible operator as the potential target for lspace
@@ -3225,14 +3224,7 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
           NodeData::Element { tag, children, .. } => {
             if tag == "m:mrow" {
               Kind::Mrow(children.len())
-            } else if !children.is_empty()
-              && (tag.starts_with("m:msup")
-                || tag.starts_with("m:msub")
-                || tag.starts_with("m:munder")
-                || tag.starts_with("m:mover")
-                || tag.starts_with("m:mmultiscripts"))
-            {
-              // Prefix match like Perl's regex — covers msubsup/munderover.
+            } else if !children.is_empty() && is_script_tag(tag) {
               // A CHILDLESS script element (malformed input) is treated as
               // Plain — streaming its base would index children[0] (Perl's
               // undef-shift exits silently).
@@ -3246,6 +3238,7 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
         match kind {
           Kind::Mrow(n) => {
             // Unwrap into the stream; the invisible op goes back in front.
+            hand_padding_to_edges(root, &next, n);
             for i in (0..n).rev() {
               queue.push_front(child_path(&next, i));
             }
@@ -3259,7 +3252,15 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
             for i in 1..n {
               space_walk(root, child_path(&next, i));
             }
-            queue.push_front(child_path(&next, 0));
+            hand_padding_to_edges(root, &next, 1);
+            let base = child_path(&next, 0);
+            if matches!(node_at(root, &base), NodeData::Element { tag, children, .. } if tag == "m:mrow" && children.is_empty())
+            {
+              // An absent base is an Ord in TeX's list (`{}_5\times S`, hep-th0402149 `AdS$_3\times S^2$`).
+              items.push((invisop, base));
+              continue;
+            }
+            queue.push_front(base);
             if let Some(iv) = invisop {
               queue.push_front(iv);
             }
@@ -3288,10 +3289,15 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
           }
         }
       }
-      // A converted atom's pairs read TeX's classes (`|⊥⟩`, 2405.12855: `|` is an Ord); the others the role table.
+      // The pairs of a converted atom or of an absent base (the one `mrow` left) read TeX's classes (`|⊥⟩`, 2405.12855,
+      // and `\|\cdot\|_1`: a bar is an Ord); the others the role table.
+      let absent = |i: usize| get_node_tag(node_at(root, &items[i].1)) == "m:mrow";
+      let by_class: Vec<bool> = (0..items.len())
+        .map(|i| converted(i) || absent(i))
+        .collect();
       for (i, (invisop, next)) in items.iter().enumerate().skip(1) {
         let prev = &items[i - 1].1;
-        let types = if converted(i - 1) || converted(i) {
+        let types = if by_class[i - 1] || by_class[i] {
           &classes
         } else {
           &roles
@@ -3302,16 +3308,82 @@ fn space_walk(root: &mut NodeData, path: Vec<usize>) {
   }
 }
 
+/// A script element, whose base stands in its row; a prefix match like Perl's covers `msubsup` and `munderover`.
+fn is_script_tag(tag: &str) -> bool {
+  ["m:msup", "m:msub", "m:munder", "m:mover", "m:mmultiscripts"]
+    .iter()
+    .any(|script| tag.starts_with(script))
+}
+
+/// Is the item the base of a script, or the end of a row that is one?
+fn is_script_base(root: &NodeData, item: &[usize]) -> bool {
+  let Some((&index, around)) = item.split_last() else {
+    return false;
+  };
+  match node_at(root, around) {
+    NodeData::Element { tag, .. } if is_script_tag(tag) => index == 0,
+    NodeData::Element { tag, children, .. } => {
+      tag == "m:mrow" && index + 1 == children.len() && is_script_base(root, around)
+    },
+    _ => false,
+  }
+}
+
+/// Hands the author's space beside an unwrapped row, or a script whose base is streamed, to the atoms at its edges (its
+/// first `n` children): Perl's walk forgets it, `a_i\,b_i\,c_i` keeps the first space only (KNOWN_PERL_ERRORS #1619).
+fn hand_padding_to_edges(root: &mut NodeData, path: &[usize], n: usize) {
+  let Some(last) = n.checked_sub(1) else { return };
+  for (side, child) in [("_lpadding", 0), ("_rpadding", last)] {
+    let width = get_node_attr_f64(node_at(root, path), side);
+    if width != 0.0 {
+      let edge = node_at_mut(root, &child_path(path, child));
+      let sum = width + get_node_attr_f64(edge, side);
+      set_node_attr(edge, side, &fmt_em(sum));
+    }
+  }
+}
+
+/// Does an operator stand in the item's own row?
+fn holds_operator(node: &NodeData) -> bool {
+  match node {
+    NodeData::Element { tag, .. } if tag == "m:mo" => true,
+    NodeData::Element { tag, children, .. } if is_script_tag(tag) => {
+      children.first().is_some_and(holds_operator)
+    },
+    NodeData::Element { tag, children, .. } => {
+      matches!(tag.as_str(), "m:mrow" | "m:mpadded" | "m:mstyle")
+        && children.iter().any(holds_operator)
+    },
+    _ => false,
+  }
+}
+
+/// Is it the [`invisible_operand`], which stands for one that is not there?
+fn is_invisible_operand(node: &NodeData) -> bool {
+  get_node_tag(node) == "m:mphantom" && get_node_text(node) == INVISIBLE_OPERAND_TEXT
+}
+
 /// The TeX atom type of a walk item, by its tag or its (embellished) operator's role (Perl adjust_pair L1229-1230).
-/// A Core-K operator in a Bin role (`/` MULOP) is TeX's Ord (issue 789); a kept Rel or Punct (`\mathrel{/}`,
+/// A Core-K glyph in a Bin role (`/` MULOP, also siunitx's `m/s`) is TeX's Ord (issue 789); a kept Rel or Punct (`\mathrel{/}`,
 /// `\mathpunct{/}`) spaces by its class over the forced zero (revMML2).
 fn item_atom_type(root: &NodeData, path: &[usize]) -> &'static str {
   let inner = descend_embellishers(root, path.to_vec());
   let node = node_at(root, &inner);
   let tag = get_node_tag(node);
   let role = get_node_attr(node, "_role").unwrap_or_else(|| "ATOM".to_string());
+  // With a script, `∇_μ A`; the bare ones follow their role still (row MML729).
+  if is_script_base(root, path)
+    && matches!(get_node_text(node).as_str(), "∇" | "∀" | "∃" | "∄" | "¬")
+  {
+    return "Ord";
+  }
+  // Text that begins with its own space is spaced already: siunitx's `\,` of `15\,m`, its ` to ` (2603.08366).
+  let text = get_node_text(node);
+  if tag == "m:mtext" && text.starts_with(char::is_whitespace) {
+    return "Ord";
+  }
   m_atom_type(tag).unwrap_or_else(|| match role_to_atom_type(&role) {
-    "Bin" if tag == "m:mo" && is_core_k_glyph(&get_node_text(node), &role) => "Ord",
+    "Bin" if is_core_k_glyph(&text, &role) => "Ord",
     class => class,
   })
 }
@@ -3390,7 +3462,18 @@ fn adjust_pair(
   // compute_size L1135-1145: atoms only, string metrics of the default math
   // font, with the ridiculous-but-Perl minimum-10pt hack for mathscript); a
   // picture, graphic or rule counts its declared width (`atom_box_parts`).
-  if target < 0.0 {
+  if target < 0.0 && is_script_base(root, prev) {
+    // Narrower, the base of a script would pull the script onto itself (`f_i\!\left(x\right)`), and a tall fence with
+    // one (`\left(…\right)^2\!c`) no longer stretch: an operator gives up its own space, no more (`\sum_t\!\!f`).
+    for (item, tag, own, side) in [
+      (prev, prev_tag, prev_dict_right, "rspace"),
+      (next, next_tag, next_dict_left, "lspace"),
+    ] {
+      if tag == "m:mo" && own > SPACING_EPSILON {
+        set_node_attr(node_at_mut(root, item), side, "0em");
+      }
+    }
+  } else if target < 0.0 {
     let sizeable = match node_at(root, prev) {
       NodeData::Element { tag, attributes, .. } if walk_type(tag) == WalkType::Atom => Some(
         attributes
@@ -3476,33 +3559,27 @@ fn adjust_pair(
     set_node_attr(node_at_mut(root, prev), "rspace", &fmt_em(target));
   } else if next_tag == "m:mo" {
     set_node_attr(node_at_mut(root, next), "lspace", &fmt_em(target));
-  } else if target > SPACING_EPSILON
-    && get_node_attr(node_at(root, next), boxes::TRANSFORMED).is_some()
+  } else if let own = [prev, next]
+    .map(|item| node_at(root, item))
+    .iter()
+    .any(|item| holds_operator(item) || is_invisible_operand(item))
+    && let space = target - default - if own { tex_space } else { 0.0 }
+    && space > SPACING_EPSILON
   {
-    set_node_attr(
-      node_at_mut(root, next),
-      boxes::SPACE_BEFORE,
-      &fmt_em(target),
-    );
-  } else if target > SPACING_EPSILON
-    && get_node_attr(node_at(root, prev), boxes::TRANSFORMED).is_some()
-  {
-    // The space stands after the box's scripts.
+    // Neither side has an `lspace` or `rspace`: an `m:mspace`, after the scripts and rows that end with `prev`. (An
+    // operator in a raised row sets the space of its class itself: `a\raisebox{1pt}{$=\phantom{x}$}b`; TeX has no
+    // operand, so no pair, where ours stands for an absent one.)
     let mut outer = prev;
-    while let Some((0, around)) = outer.split_last()
-      && !matches!(
-        get_node_tag(node_at(root, around)),
-        "m:mrow" | "m:mpadded" | "m:mstyle" | "m:mtd"
-      )
-      && !around.is_empty()
+    while let Some((&index, around)) = outer.split_last()
+      && match node_at(root, around) {
+        NodeData::Element { tag, .. } if is_script_tag(tag) => index == 0,
+        NodeData::Element { tag, children, .. } => tag == "m:mrow" && index + 1 == children.len(),
+        _ => false,
+      }
     {
       outer = around;
     }
-    set_node_attr(
-      node_at_mut(root, outer),
-      boxes::SPACE_AFTER,
-      &fmt_em(target),
-    );
+    set_node_attr(node_at_mut(root, outer), boxes::SPACE_AFTER, &fmt_em(space));
   } else if (target - default).abs() > SPACING_FUDGE {
     Info!(
       "ignored",
@@ -3527,7 +3604,6 @@ fn clean_attrs(node: &mut NodeData, with_sizes: bool) {
       attrs.remove("_lpadding");
       attrs.remove("_rpadding");
       attrs.remove("_ignorable");
-      attrs.remove(boxes::TRANSFORMED);
       if with_sizes {
         sizes::clean(attrs);
       }
@@ -3705,7 +3781,8 @@ mod tests {
     assert_eq!(role_to_atom_type("CLOSE"), "Close");
     assert_eq!(role_to_atom_type("SUMOP"), "Op");
     assert_eq!(role_to_atom_type("PUNCT"), "Punct");
-    assert_eq!(role_to_atom_type("ARRAY"), "Inner");
+    // (Perl: Inner; TeX spaces the `\vcenter` of an array as an Ord, KNOWN_PERL_ERRORS #1619)
+    assert_eq!(role_to_atom_type("ARRAY"), "Ord");
     assert_eq!(role_to_atom_type("no-such-role"), "Ord");
   }
 

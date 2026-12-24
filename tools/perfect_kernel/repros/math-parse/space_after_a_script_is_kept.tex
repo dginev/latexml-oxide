@@ -1,0 +1,15 @@
+% witness: 2605.01755 (`\beta_1s\,g_1(i)=v_1`), 1305.1321, hep-ph9604441, 2503.21101, 2601.22385
+% oracle:  pdflatex 0 errors; a thin space between all three factors of A and B; after the sum of C the author's thick
+%          space beside TeX's own thin one, 0.167em + 0.278em
+% engines: rust 358575cd9db = the space after the first factor only, none after the sum; Perl 0.8.8 = the same
+%          (Post/MathML.pm:1100-1131: the walk unwraps a script to its base and forgets the script's padding)
+% expect:  0 errors; every space, on the invisible times beside it, or on the operator for the sum
+% status:  RED (358575cd9db) -> GREEN (HINTSPACE)
+\documentclass{article}
+\begin{document}
+A $a_i\,b_i\,c_i$
+
+B $a_i\,b^2\,\frac{1}{2}\,c$
+
+C $\sum_i\;x_i$
+\end{document}
