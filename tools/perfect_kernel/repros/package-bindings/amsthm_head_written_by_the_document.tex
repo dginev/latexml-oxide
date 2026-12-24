@@ -1,0 +1,35 @@
+% A document's own `\thmhead` is the head of every unswapped theorem, a starred one's number is empty (amsthm.sty:144),
+% and an amsthm copy patched in place is the document's (`\patchcmd`).
+% shape of: 1907.01398, 2304.02524 (`\def\thmhead`), 2408.08472 (`\patchcmd`)
+% oracle:  pdflatex 0 errors: "HEAD Lemma 1 (n)."; "HEAD Fact."; "C Claim."; "Own Case no 1; n."; "1. Swap (n)."
+% engines: rust MAIN1531 0 errors: "Lemma 1 (n).", "C Claim 0.", "1 Swap (n)."; Perl the same (amsthm.sty.ltxml `\thmhead` a no-op)
+% expect:  the document's heads; a tag where the name and the number stand side by side before the note
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title class="ltx_runin"><text font="bold">HEAD </text><tag><text font="bold">Lemma 1</text></tag><text font="bold"> (n).</text></title>`
+% row:     has `<title class="ltx_runin"><text font="bold">HEAD </text><tag><text font="bold">Fact</text></tag><text font="bold">.</text></title>`
+% row:     has `>C Claim.</title>`
+% row:     has `>Own Case no 1; n.</title>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">1. Swap</text></tag><text font="bold"> </text>(n)<text font="bold">.</text></title>`
+% row:     lacks `Claim 0`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\newtheoremstyle{cl}{}{}{\normalfont}{}{\sffamily}{.}{ }{C \thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\theoremstyle{cl}\newtheorem*{claim}{Claim}
+\makeatletter
+\def\thmhead#1#2#3{HEAD \thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\def\ownhead#1#2#3{Own \thmname{#1} no \thmnumber{#2}\thmnote{; #3}}
+\def\th@own{\let\thmhead\ownhead\normalfont}
+\patchcmd{\swappedhead}{\thmnumber{#2}}{\thmnumber{#2.}}{}{\undefinedhead}
+\makeatother
+\theoremstyle{plain}\newtheorem{lemma}{Lemma}\newtheorem*{fact}{Fact}
+\theoremstyle{own}\newtheorem{case}{Case}
+\theoremstyle{plain}\swapnumbers\newtheorem{swap}{Swap}
+\begin{document}
+\begin{lemma}[n] A. \end{lemma}
+\begin{fact} B. \end{fact}
+\begin{claim} C. \end{claim}
+\begin{case}[n] D. \end{case}
+\begin{swap}[n] E. \end{swap}
+\end{document}

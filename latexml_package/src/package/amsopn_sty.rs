@@ -174,9 +174,10 @@ LoadDefinitions!({
     role => "LIMITOP", meaning => "limit-supremum");
   DefMath!("\\varliminf", "\\underline{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "limit-infimum");
-  DefMath!("\\varinjlim", "\\underrightarrow{\\operatorname{lim}}",
+  // (amsopn.sty:92-104 draws its own arrow, whatever a document makes of `\underrightarrow`)
+  DefMath!("\\varinjlim", "\\lx@math@underrightarrow{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "injective-limit");
-  DefMath!("\\varprojlim", "\\underleftarrow{\\operatorname{lim}}",
+  DefMath!("\\varprojlim", "\\lx@math@underleftarrow{\\operatorname{lim}}",
     role => "LIMITOP", meaning => "projective-limit");
 
   // amsopn.sty:92-97 `\varlim@{<style>}{<fill>\<style>}`, the builder of `\varinjlim`/`\varprojlim` (an
@@ -186,7 +187,7 @@ LoadDefinitions!({
   // amsmath's `\underarrow@` chooses it (amsmath_sty.rs). Perl's binding lacks it (KNOWN_PERL_ERRORS #696).
   RawTeX!(
     r"\def\varlim@#1#2{\lx@varlim@#2\relax}
-\def\lx@varlim@#1#2\relax{\ifx#1\leftarrowfill@\underleftarrow{\operatorname{lim}}\else\underrightarrow{\operatorname{lim}}\fi}"
+\def\lx@varlim@#1#2\relax{\ifx#1\leftarrowfill@\lx@math@underleftarrow{\operatorname{lim}}\else\lx@math@underrightarrow{\operatorname{lim}}\fi}"
   );
   // amsopn.sty:105-108, `\varliminf@`/`\varlimsup@{<style>}` (an `\operator@font lim` under or over a
   // rule), the builders of `\varliminf`/`\varlimsup` that papers call to define their own (`\renewcommand{\limsup}{

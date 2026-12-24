@@ -1,0 +1,28 @@
+% Head specs papers give beside `\swapnumbers`: the number first already, everything in `\textbf`, a bare note for named theorems (starred:
+% never swapped), and a theorem without a name. Numbered ones get `\swappedhead` (amsthm.sty:158-161), the starred one keeps its head.
+% shape of: 1212.6151, 1909.08324, 1409.2054, 0910.4680, 1210.7469, 1702.08816 (`\newtheorem{p}[subsection]{\ {\ }}`)
+% oracle:  pdflatex 0 errors: "1 Aaa (Note) One.", "2 Bbb Two.", "3 Three.", "Big. Four."
+% engines: rust MAIN1473 0 errors, silently wrong: "(1) Aaa Note", "Bbb 2 ()", "(3)"
+% expect:  0 errors, 0 warnings; no custom head on the numbered ones
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">1 Aaa</text></tag><text font="bold"> </text>(Note)</title>`
+% row:     has `<tag><text font="bold">2 Bbb</text></tag></title>`
+% row:     has `<tag><text font="bold">3</text></tag></title>`
+% row:     has `>Big.</title>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{num}{}{}{\itshape}{}{\bfseries}{}{ }{\thmnumber{(#2)}\thmname{ #1}\thmnote{ #3}}
+\newtheoremstyle{bf}{}{}{\itshape}{}{\bfseries}{}{.5em}{\textbf{\thmname{#1}\thmnumber{ #2} (\thmnote{ #3})}}
+\newtheoremstyle{named}{}{}{\itshape}{}{\itshape}{.}{ }{\thmnote{#3}}
+\swapnumbers
+\theoremstyle{num}\newtheorem{aaa}{Aaa}\newtheorem{p}[aaa]{}
+\theoremstyle{bf}\newtheorem{bbb}[aaa]{Bbb}
+\theoremstyle{named}\newtheorem*{nnn}{}
+\begin{document}
+\begin{aaa}[Note] One. \end{aaa}
+\begin{bbb} Two. \end{bbb}
+\begin{p} Three. \end{p}
+\begin{nnn}[Big] Four. \end{nnn}
+\end{document}

@@ -1,0 +1,24 @@
+% A class read beside its binding ends with `\theoremstyle{remark}` over its own `\th@remark` (lipics-v2016.cls:480-507): a theorem
+% the paper declares has that style, and again after its own `\theoremstyle{remark}`, though the name `\th@remark` is the binding's
+% by then. Side file lipics.cls.
+% shape of: 1507.05544, 1804.10044, 1709.10285, 1812.11119; 1902.08149 (its own `\theoremstyle`)
+% oracle:  pdflatex 0 errors: "• Observation 1.", "• Note 1." sans serif, bodies upright; "Fact 1." bold, italic
+% engines: rust MAIN1535 the head alike, the body italic; FATNEST1m1 "Observation 1.", "Note 1." italic, no bullet
+% expect:  the class's style
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `• <tag><text font="sansserif">Observation 1</text></tag><text font="sansserif">.</text></title>`
+% row:     has `<p>a</p>`
+% row:     has `• <tag><text font="sansserif">Note 1</text></tag><text font="sansserif">.</text></title>`
+% row:     has `<p>b</p>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Fact 1</text></tag>`
+\documentclass{lipics}
+\newtheorem{obs}{Observation}
+\theoremstyle{plain}\newtheorem{fact}{Fact}
+\theoremstyle{remark}\newtheorem{note}{Note}
+\begin{document}
+\begin{obs} a \end{obs}
+\begin{note} b \end{note}
+\begin{fact} c \end{fact}
+\end{document}

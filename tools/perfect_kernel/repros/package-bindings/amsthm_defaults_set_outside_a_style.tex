@@ -1,0 +1,29 @@
+% A document's `\thm@headfont` outside a style is the head font of every style that sets none (`plain`, `definition`); its
+% `\thm@notefont` and `\thm@headpunct` are not used, as `\@thm` sets both anew (amsthm.sty:136-137), unless `\@thm` is patched.
+% oracle:  pdflatex 0 errors: "Aa 1 (n) :" small capitals; "Bb 1 (n) :" italic; "Cc 1 (n) :" small capitals; "Dd 1 (n) !" typewriter
+% engines: rust MAIN1531: the patch fails; "Aa 1 (n)?" with the note in typewriter, "Bb 1 (n).", "Cc 1 (n)." bold
+% expect:  the four heads
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="smallcaps">Aa 1</text></tag><text font="smallcaps"> </text>(n)<text font="smallcaps"> :</text></title>`
+% row:     has `<tag><text font="italic">Bb 1</text></tag><text font="italic"> </text>(n)<text font="italic"> :</text></title>`
+% row:     has `<tag><text font="smallcaps">Cc 1</text></tag><text font="smallcaps"> </text>(n)<text font="smallcaps"> :</text></title>`
+% row:     has `<tag><text font="typewriter">Dd 1</text></tag><text font="typewriter"> (n) !</text></title>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\makeatletter
+\patchcmd{\@thm}{\thm@headpunct{.}}{\thm@headpunct{ :}}{}{\undefinedpatch}
+\thm@headfont{\scshape}\thm@notefont{\ttfamily}\thm@headpunct{?}
+\newtheorem{taa}{Aa}
+\theoremstyle{remark}\newtheorem{tbb}{Bb}
+\theoremstyle{definition}\newtheorem{tcc}{Cc}
+\newtheoremstyle{x}{}{}{}{}{\ttfamily}{ !}{ }{}
+\theoremstyle{x}\newtheorem{tdd}{Dd}
+\makeatother
+\begin{document}
+\begin{taa}[n] a. \end{taa}
+\begin{tbb}[n] b. \end{tbb}
+\begin{tcc}[n] c. \end{tcc}
+\begin{tdd}[n] d. \end{tdd}
+\end{document}

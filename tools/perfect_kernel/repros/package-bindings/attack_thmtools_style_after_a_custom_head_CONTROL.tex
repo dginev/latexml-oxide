@@ -1,0 +1,25 @@
+% The trap behind the file above: a `\declaretheoremstyle` saves no head format, so once `\thm@headformatter` is kept, a style declared
+% while a custom head is in force inherits it and every "Theorem 1" becomes the bare note. Its style must store an empty head format.
+% shape of: 2603.29809, 2606.02143 (a `\newtheoremstyle` for named theorems beside thmtools' own styles)
+% oracle:  pdflatex 0 errors: "Theorem 1. One.", "Lemma 2 (Key). Two.", "Fact. Three."
+% engines: rust MAIN1473 as TeX; with `\thm@headformatter` added to the list and nothing else, the lemma's head is "Key."
+% expect:  green today, stays green
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">Theorem 1</text></tag><text font="bold">.</text></title>`
+% row:     has `<tag><text font="bold">Lemma 2</text></tag><text font="bold"> </text>(Key)<text font="bold">.</text></title>`
+% row:     has `<tag><text font="bold">Fact</text></tag><text font="bold">.</text></title>`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\newtheoremstyle{named}{}{}{\itshape}{}{\bfseries}{.}{.5em}{\thmnote{#3}}
+\theoremstyle{named}\newtheorem*{namedthm}{Named}
+\declaretheoremstyle[headfont=\bfseries,bodyfont=\itshape]{mine}
+\declaretheorem[style=mine]{theorem}
+\declaretheorem[style=mine,sibling=theorem]{lemma}
+\declaretheorem[style=mine,numbered=no]{fact}
+\begin{document}
+\begin{theorem} One. \end{theorem}
+\begin{lemma}[Key] Two. \end{lemma}
+\begin{fact} Three. \end{fact}
+\end{document}

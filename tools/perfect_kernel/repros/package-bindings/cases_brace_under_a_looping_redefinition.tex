@@ -1,0 +1,15 @@
+% witness: 1903.05518 (\def\{{\left\{})
+% oracle:  pdflatex 0 errors: x = a left brace before the rows 1 a, 2 b
+% engines: rust MAIN1453 Fatal:Stomach:Recursion after 199 warnings (\left: Missing delimiter); perl
+%          Fatal:internal:<recursion>
+% expect:  0 errors, 0 warnings; cases' brace is \lbrace (amsmath.sty:1123), whatever \{ is
+% row:     errors 0
+% row:     count 1 `<XMTok role="OPEN" stretchy="true">{</XMTok>`
+% row:     has `text="x = cases@(1, a, 2, b)"`
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsmath}
+\def\{{\left\{}
+\begin{document}
+\[ x = \begin{cases} 1 & a \\ 2 & b \end{cases} \]
+\end{document}

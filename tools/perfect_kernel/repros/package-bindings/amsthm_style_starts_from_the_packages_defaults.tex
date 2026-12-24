@@ -1,0 +1,43 @@
+% amsthm.sty:130-141 `\@thm` runs `\th@<style>` in each theorem's group, over its own `\thm@notefont` and `\thm@headpunct{.}` and
+% the document's `\thm@headfont`: nothing a style sets reaches the next one, and a style named as a theorem stays itself.
+% oracle:  pdflatex 0 errors: "Aa 1 (n):" small capitals, body upright; "Bb 1 (n)." small capitals, italic; "Cc 1 (n)." all bold,
+%          slanted; "Ee 1 (n) !" sans serif, a line of its own; "Dd 1 (n)." italic; "definition 1 (n)." italic; "Ff 1 (n)." upright
+% engines: rust MAIN1531 0 errors: note of Dd to Ff bold, Aa italic, Bb with a colon, Dd on Ee's line break, Ff italic
+% expect:  each style alone
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="smallcaps">Aa 1</text></tag><text font="smallcaps"> </text>(n)<text font="smallcaps">:</text></title>`
+% row:     has `<p>a.</p>`
+% row:     has `<tag><text font="smallcaps">Bb 1</text></tag><text font="smallcaps"> </text>(n)<text font="smallcaps">.</text></title>`
+% row:     has `<text font="italic">b.</text>`
+% row:     has `<tag><text font="bold">Cc 1</text></tag><text font="bold"> (n).</text></title>`
+% row:     has `<text font="slanted">c.</text>`
+% row:     has `<title><tag><text font="sansserif">Ee 1</text></tag><text font="sansserif"> (n) !</text></title>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Dd 1</text></tag><text font="bold"> </text>(n)<text font="bold">.</text></title>`
+% row:     has `<text font="italic">g.</text>`
+% row:     has `<p>f.</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\th@owna{\normalfont\thm@headfont{\scshape}\thm@headpunct{:}}
+\def\th@ownb{\thm@headfont{\scshape}\itshape}
+\def\th@ownc{\thm@notefont{\bfseries}\slshape}
+\makeatother
+\newtheoremstyle{line}{}{}{\normalfont}{}{\sffamily}{ !}{\newline}{}
+\theoremstyle{owna}\newtheorem{taa}{Aa}
+\theoremstyle{ownb}\newtheorem{tbb}{Bb}
+\theoremstyle{ownc}\newtheorem{tcc}{Cc}
+\theoremstyle{line}\newtheorem{tee}{Ee}
+\theoremstyle{plain}\newtheorem{tdd}{Dd}
+\newtheorem{definition}{definition}
+\theoremstyle{definition}\newtheorem{tff}{Ff}
+\begin{document}
+\begin{taa}[n] a. \end{taa}
+\begin{tbb}[n] b. \end{tbb}
+\begin{tcc}[n] c. \end{tcc}
+\begin{tee}[n] e. \end{tee}
+\begin{tdd}[n] d. \end{tdd}
+\begin{definition}[n] g. \end{definition}
+\begin{tff}[n] f. \end{tff}
+\end{document}

@@ -1,0 +1,15 @@
+% witness: 2102.05545 (its neighbour: the package forms, which put @ back)
+% oracle:  pdflatex 0 errors: "at 12, 12."
+% engines: rust MAIN1453 as TeX; perl the same
+% expect:  green today, stays green: \usepackage{tikz} and \usetikzlibrary leave @ an other character
+% row:     errors 0
+% row:     has `at 12, 12.`
+% status:  CONTROL
+\documentclass{article}
+\usepackage{pgf}
+\usepackage{tikz}
+\edef\one{\the\catcode`\@}
+\usetikzlibrary{calc}
+\begin{document}
+at \one, \the\catcode`\@.
+\end{document}

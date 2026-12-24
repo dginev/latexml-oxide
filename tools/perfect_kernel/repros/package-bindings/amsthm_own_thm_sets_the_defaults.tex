@@ -1,0 +1,26 @@
+% A document that writes `\@thm` whole gives each theorem its own defaults before the style runs (a class's copy: the row THMOWNTHM).
+% shape of: jfl.cls:1523-1545, which 0906.3885 has in its class
+% oracle:  pdflatex 0 errors: "Aa 1 (n):" sans serif, "(n)" bold; "Bb 1 (n):" the same, its text upright; "Cc 1 (n):" italic, "(n)" bold italic
+% engines: rust FATNEST1r0 "Aa 1 (n)." all bold, "Cc 1 (n)." all italic
+% expect:  the colon, the sans serif head and the bold note
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="sansserif">Aa 1</text></tag><text font="sansserif"> <text font="bold">(n)</text>:</text></title>`
+% row:     has `<tag><text font="sansserif">Bb 1</text></tag><text font="sansserif"> <text font="bold">(n)</text>:</text></title>`
+% row:     has `<tag><text font="italic">Cc 1</text></tag><text font="italic"> <text font="bold">(n)</text>:</text></title>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\@thm#1#2#3{\ifhmode\unskip\unskip\par\fi\normalfont\trivlist\let\thmheadnl\relax\let\thm@swap\@gobble
+\thm@notefont{\bfseries}\thm@headpunct{:}\thm@headfont{\sffamily}\thm@headsep 5pt\thm@space@setup#1\@topsep\thm@preskip\@topsepadd\thm@postskip
+\def\@tempa{#2}\ifx\@empty\@tempa\def\@tempa{\@oparg{\@begintheorem{#3}{}}[]}\else\refstepcounter{#2}\def\@tempa{\@oparg{\@begintheorem{#3}{\csname the#2\endcsname}}[]}\fi\@tempa}
+\makeatother
+\newtheorem{taa}{Aa}
+\theoremstyle{definition}\newtheorem{tbb}{Bb}
+\theoremstyle{remark}\newtheorem{tcc}{Cc}
+\begin{document}
+\begin{taa}[n] a. \end{taa}
+\begin{tbb}[n] b. \end{tbb}
+\begin{tcc}[n] c. \end{tcc}
+\end{document}

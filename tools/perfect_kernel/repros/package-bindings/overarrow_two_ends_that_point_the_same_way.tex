@@ -1,0 +1,19 @@
+% A fill whose two ends point the same way is an arrow that way (a tail or a hook and a head), not a two-headed one.
+% oracle:  pdflatex 0 errors: a tailed right arrow, a hooked right arrow, a left arrow with a tail
+% engines: rust MAIN1531 a right arrow on all three
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `↔`
+% row:     count 2 `>→</XMTok>`
+% row:     count 1 `>←</XMTok>`
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\makeatletter
+\newcommand{\tail}{\mathpalette{\overarrow@{\arrowfill@\rightarrowtail\relbar\rightarrow}}}
+\newcommand{\hookr}{\mathpalette{\overarrow@{\arrowfill@\hookrightarrow\relbar\rightarrow}}}
+\newcommand{\lonly}{\mathpalette{\overarrow@{\arrowfill@\leftarrow\relbar\leftarrowtail}}}
+\makeatother
+\begin{document}
+$\tail{ABCD}$, $\hookr{ABCD}$, $\lonly{ABCD}$.
+\end{document}

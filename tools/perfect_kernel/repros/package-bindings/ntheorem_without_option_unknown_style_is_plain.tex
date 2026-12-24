@@ -1,0 +1,27 @@
+% Without that option ntheorem has no `definition` nor `remark`: ntheorem.sty:572 `\theoremstyle` takes `plain` with a warning and
+% leaves the fonts of `\theoremheaderfont` and `\theorembodyfont` as they are.
+% shape of: 1607.00819, 2609.23812
+% oracle:  pdflatex 0 errors, "Unknown theoremstyle `definition'. Using `plain'": "Definition 1", "Remark 1" bold, then "Note 1" sans
+%          serif; every body italic
+% engines: rust MAIN1535 no warning, the note bold with an upright body; FATNEST1m1 the last two bodies upright
+% expect:  as pdflatex, and its warning
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 2
+% row:     has `<tag><text font="bold">Remark 1</text></tag>`
+% row:     has `<text font="italic">b `
+% row:     has `<tag><text font="sansserif">Note 1</text></tag>`
+% row:     has `<text font="italic">c `
+\documentclass{article}
+\usepackage{ntheorem}
+\theorembodyfont{\itshape}
+\newtheorem{definition}{Definition}
+\theoremstyle{definition}
+\newtheorem{Remark}{Remark}
+\theoremstyle{plain}\theoremheaderfont{\sffamily}\theorembodyfont{\itshape}
+\theoremstyle{remark}\newtheorem{note}{Note}
+\begin{document}
+\begin{definition} a \end{definition}
+\begin{Remark} b \end{Remark}
+\begin{note} c \end{note}
+\end{document}

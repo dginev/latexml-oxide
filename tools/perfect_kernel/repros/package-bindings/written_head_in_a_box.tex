@@ -1,0 +1,29 @@
+% A written head that sets `\thmname{…}\thmnumber{…}\thmnote{…}` in a box of its own (`\hbox`, `\fbox`) or in a font command. No tag
+% may stand in the box's element, so its name and number are text there; in the font command they are the theorem's tag.
+% oracle:  pdflatex 0 errors: "Aa 1 (n).", "Bb 1 (n)." framed, "Cc 1 (n)." in small capitals
+% engines: rust MAIN1535 0 errors, amsthm's own head; FATNEST1m1 0 errors, no tag in the small capitals
+% expect:  the document's heads, 0 errors
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Aa 1 (n).</title>`
+% row:     has `framed="rectangle">Bb 1 (n)</text>.</title>`
+% row:     has `<tag><text font="smallcaps">Cc 1</text></tag><text font="smallcaps"> (n)</text>.</title>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\heada#1#2#3{\hbox{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}}
+\def\headb#1#2#3{\fbox{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}}
+\def\headc#1#2#3{\textsc{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}}
+\def\th@aa{\let\thmhead\heada}
+\def\th@bb{\let\thmhead\headb}
+\def\th@cc{\let\thmhead\headc}
+\makeatother
+\theoremstyle{aa}\newtheorem{xa}{Aa}
+\theoremstyle{bb}\newtheorem{xb}{Bb}
+\theoremstyle{cc}\newtheorem{xc}{Cc}
+\begin{document}
+\begin{xa}[n] a \end{xa}
+\begin{xb}[n] b \end{xb}
+\begin{xc}[n] c \end{xc}
+\end{document}

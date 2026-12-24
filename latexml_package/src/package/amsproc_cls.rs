@@ -14,4 +14,6 @@ LoadDefinitions!({
   LoadClass!("ams_core", withoptions => true);
   // amsproc.cls:229-230: the class's own indent, 18pt (amsart.cls:251's 12pt is ams_core's).
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");
+  // amsproc.cls:1454 (amsbook.cls:1467): theorem heads in small capitals, amsart's are bold
+  RawTeX!(r"\def\lx@ams@class@headfont{\scshape}");
 });

@@ -1,0 +1,16 @@
+% witness: 2211.02954 (\renewcommand{\[}{\left\[} in a preamble that loads autonum)
+% oracle:  pdflatex 0 errors: the displays "c = d" and "f = g"
+% engines: rust MAIN1453 Fatal:Stomach:Recursion after 397 warnings (\left: Missing delimiter), no text; perl reads
+%          the raw autonum: two displays (3 errors, all a font of etextools)
+% expect:  0 errors, 0 warnings; \[..\] is a display again (autonum.sty:132 redefines it at \begin{document})
+% row:     errors 0
+% row:     has `text="c = d"`
+% row:     has `text="f = g"`
+% status:  GREEN
+\documentclass{article}
+\usepackage{autonum}
+\renewcommand{\[}{\left\[}
+\begin{document}
+\[ c = d \]
+\begin{align} f &= g \end{align}
+\end{document}

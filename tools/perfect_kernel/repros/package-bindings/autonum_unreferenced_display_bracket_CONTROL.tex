@@ -1,0 +1,15 @@
+% witness: 2211.02954 (what a fix must not do)
+% oracle:  pdflatex 0 errors: the display "c = d" without a number
+% engines: rust MAIN1453 as TeX; perl numbers it (2)
+% expect:  green today, stays green: autonum.sty:132 makes \[..\] an equation, whose number autonum then drops; our
+%          binding
+%          drops none (OXIDIZED_DESIGN_DIVERGENCES #895), so \[..\] must stay the unnumbered display
+% row:     errors 0
+% row:     has `text="c = d"`
+% row:     lacks `role="refnum"`
+% status:  CONTROL
+\documentclass{article}
+\usepackage{autonum}
+\begin{document}
+\[ c = d \]
+\end{document}

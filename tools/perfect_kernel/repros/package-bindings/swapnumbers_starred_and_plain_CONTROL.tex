@@ -1,0 +1,20 @@
+% witness: 1702.08816 (its neighbours: a starred theorem is not swapped, amsthm's own styles are)
+% oracle:  pdflatex 0 errors: "CUSTOM Ccc", "1 Eee (Note).", "Fff."
+% engines: rust MAIN1453 as TeX; perl the same
+% expect:  green today, stays green: the custom head of a starred theorem survives \swapnumbers
+% row:     errors 0
+% row:     has `CUSTOM Ccc</title>`
+% row:     has `<tag>1 Eee</tag>`
+% row:     has `<tag>Fff</tag>`
+% status:  CONTROL
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{notes}{12pt}{12pt}{}{}{\bfseries}{}{ }{CUSTOM \thmname{#1}}
+\swapnumbers
+\theoremstyle{notes} \newtheorem*{ccc}{Ccc}
+\theoremstyle{plain} \newtheorem{eee}{Eee} \newtheorem*{fff}{Fff}
+\begin{document}
+\begin{ccc} Three. \end{ccc}
+\begin{eee}[Note] Five. \end{eee}
+\begin{fff} Six. \end{fff}
+\end{document}

@@ -1,0 +1,19 @@
+% witness: 2211.02954 (the silent form: a redefinition that does not loop)
+% oracle:  pdflatex 0 errors: the displays "c = d" and "f = g", no parenthesis; the second, referenced, is numbered (1)
+% engines: rust MAIN1453 0 errors, silently wrong: "( c = d )" as running text; perl reads the raw autonum: two
+%          displays (3 errors, all a font of etextools)
+% expect:  0 errors, 0 warnings; two displays, no parenthesis
+% row:     errors 0
+% row:     has `text="c = d"`
+% row:     has `text="f = g"`
+% row:     count 2 `<Math mode="display"`
+% row:     lacks `( `
+% status:  GREEN
+\documentclass{article}
+\usepackage{autonum}
+\renewcommand{\[}{(}
+\renewcommand{\]}{)}
+\begin{document}
+\[ c = d \]
+\[ f = g \label{f} \] See \ref{f}.
+\end{document}

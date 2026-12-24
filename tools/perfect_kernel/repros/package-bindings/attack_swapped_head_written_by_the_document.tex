@@ -1,0 +1,22 @@
+% `\swappedhead` is a user-level macro of amsthm (amsthm.sty:158) that papers and classes rewrite for the point after the number; the plan
+% puts our fixed swapped head there (`\swappedhead` is a no-op in our binding, so `\patchcmd` on it fails too).
+% shape of: 0910.4680, 1210.7469, math0408011, 1407.7827, 1904.04628; smfart's own `{#2.}` (0802.2481 and 16 more); 2408.08472 patches it
+% oracle:  pdflatex 0 errors: "1. Algorithm. One.", "2. Algorithm (Note). Two."
+% engines: rust MAIN1473 0 errors: "1 Algorithm.", "2 Algorithm (Note)."
+% expect:  the point after the number
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1. Algorithm`
+% row:     has `2. Algorithm`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\swappedhead#1#2#3{\thmnumber{#2\@ifnotempty{#1}{.\ }}\thmname{#1}\thmnote{ {\the\thm@notefont(#3)}}}
+\makeatother
+\swapnumbers
+\newtheorem{alg}{Algorithm}
+\begin{document}
+\begin{alg} One. \end{alg}
+\begin{alg}[Note] Two. \end{alg}
+\end{document}

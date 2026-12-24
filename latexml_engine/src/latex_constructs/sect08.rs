@@ -1714,14 +1714,15 @@ pub(crate) fn load() -> Result<()> {
     let starred = flag.as_ref().is_some_and(|f| !f.is_empty());
     let parent = reset.as_ref().filter(|t| !t.is_empty());
     thmt_newtheorem_predefinition(starred, &thmset, otherthmset.as_ref(), typ.as_ref(), parent)?;
-    define_new_theorem(
+    in_theorem_style(|| define_new_theorem(
       flag.filter(|f| !f.is_empty()),
       thmset,
       otherthmset,
       typ,
       reset.filter(|t| !t.is_empty()),
       None, // \newtheorem body font comes from \theoremstyle, not a per-theorem arg
-    )?;
+    ))?;
+    thmt_newtheorem_postdefinition()?;
     // Reset these!
     assign_register("\\thm@prework",
       RegisterValue::Tokens(Tokens!()), None, vec![])?;

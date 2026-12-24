@@ -69,6 +69,8 @@ LoadDefinitions!({
   RequirePackage!("ams_support");
   // amsbook.cls:222-223: the class's own indent, 18pt, after the base class's size file.
   RawTeX!(r"\normalparindent=18pt \parindent=\normalparindent");
+  // amsbook.cls:1467 (amsproc.cls:1454): theorem heads in small capitals, amsart's are bold
+  RawTeX!(r"\def\lx@ams@class@headfont{\scshape}");
   ams_support_sty::amsart_author_storage()?;
   ams_support_sty::amsart_uppercase_nonmath()?;
   ams_support_sty::ams_class_caption_format()?;

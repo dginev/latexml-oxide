@@ -1,0 +1,19 @@
+% witness: 1702.08816, 1901.08833, 2008.02635, 2008.10089, 2202.02803, 2307.09043, 1704.06775
+% oracle:  pdflatex 0 errors: "1. Remark. Body text."
+% engines: rust MAIN1453 Fatal:Stomach:Recursion (tokens on stack: \begin{remark}), body lost; perl
+%          Fatal:perl:deep_recursion
+% expect:  0 errors, 0 warnings; one theorem, "Remark" and the body in it (amsthm.sty:158-171: \swappedhead, never the
+%          head given as argument 9, here \remark, the theorem's own opening command)
+% row:     errors 0
+% row:     count 1 `<theorem `
+% row:     has `Remark.`
+% row:     has `<p>Body text.</p>`
+% status:  GREEN
+\documentclass{amsart}
+\newtheoremstyle{notes}{12pt}{12pt}{}{}{\bf}{}{ }{\remark}
+\swapnumbers
+\theoremstyle{notes}
+\newtheorem{remark}{\ {\bf Remark.}}
+\begin{document}
+\begin{remark} Body text. \end{remark}
+\end{document}
