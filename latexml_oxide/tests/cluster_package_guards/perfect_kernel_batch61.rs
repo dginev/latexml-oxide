@@ -4388,12 +4388,12 @@ fn class_endminipage_does_not_replace_the_environment() {
     (
       "p",
       "p1.pic1.1.2",
-      "<p xml:id=\"p1.pic1.1.2\">First line</p>",
+      "<p align=\"center\" xml:id=\"p1.pic1.1.2\">First line</p>",
     ),
     (
       "p",
       "p1.pic1.1.3",
-      "<p xml:id=\"p1.pic1.1.3\">second line</p>",
+      "<p align=\"center\" xml:id=\"p1.pic1.1.3\">second line</p>",
     ),
     (
       "p",

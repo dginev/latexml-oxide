@@ -1,0 +1,51 @@
+% witness: 2609.04047, 2403.12078, 2305.13998, 2509.25473 (centred `text width` nodes; an image or a list in one)
+% requires: example-image-a.pdf example-image-b.pdf
+% oracle:  pdflatex 0 `!`: centred are the image alone on its line, "words", "ten", "Outer … end", "around", "last" and "nested", also what
+%          `\noindent` opens ("opened", "two", the second image); a {tabbing} is a \trivlist too (latex.ltx:16468);
+%          at the left stand the lists, the quotation, the theorem (latex.ltx:15888 `\@trivlist` sets the skips back), the {flushleft},
+%          the \raggedright paragraph and what `execute at begin node` aligned; a node in a centred node has its own alignment
+% engines: rust=0, nothing centred before TIKZNODETEXT; perl=0, nothing centred
+% expect:  as TeX sets it; a \parbox's text stays at the left too (the page's part: guard cluster_cli::browser_render_pictures)
+% status:  GREEN (guard_rows)
+% row:     errors 0
+% row:     count 1 `class="ltx_centering" graphic="example-image-a"`
+% row:     count 1 `class="ltx_centering" graphic="example-image-b"`
+% row:     count 2 `ltx_centering`
+% row:     count 12 `<p align="center">`
+% row:     has `<p align="center">opened</p>`
+% row:     has `<p align="center">two</p>`
+% row:     has `<p align="center">words</p>`
+% row:     has `<p align="center"><text font="bold">ten</text></p>`
+% row:     has `<p align="center">Outer `
+% row:     has `<p align="center">before</p>`
+% row:     has `<p align="center">after</p>`
+% row:     has `<p align="center">last</p>`
+% row:     has `<p align="center">around `
+% row:     has `<p align="center">nested</p>`
+% row:     has `<p align="center">below</p>`
+% row:     has `<p align="left">flush</p>`
+% row:     has `<p class="ltx_align_left">ragged</p>`
+% row:     has `<p class="ltx_align_left">begin</p>`
+% row:     has `<p class="ltx_align_left">plain</p>`
+\documentclass{article}
+\usepackage{tikz,graphicx}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{tikzpicture}[every node/.style={text width=4.5cm,align=center}]
+\node at (0,0) {\includegraphics[width=1cm]{example-image-a}\\ words\\[-3pt] \textbf{ten}};
+\node at (6,0) {Outer \parbox{2cm}{Inner words in a box} end};
+\node at (0,-3) {before\begin{itemize}\item First\end{itemize}after};
+\node at (6,-3) {\begin{quote}quoted\end{quote}};
+\node at (0,-5) {\begin{thm}stated\end{thm}};
+\node at (6,-5) {\begin{flushleft}flush\end{flushleft}};
+\node at (0,-7) {{\raggedright ragged\par}last};
+\node[execute at begin node=\raggedright] at (6,-7) {begin};
+\node at (0,-9) {around \tikz\node[align=left,text width=1cm]{plain};};
+\node[align=left] at (6,-9) {\tikz\node[align=flush center,text width=1cm]{nested};};
+\node[label={[align=center]below:below},align=justify] at (0,-11) {just};
+\node at (6,-11) {\noindent opened};
+\node at (0,-13) {one\\\noindent two};
+\node at (6,-13) {\noindent\includegraphics[width=1cm]{example-image-b}};
+\node at (0,-15) {\begin{tabbing}tab \= stop\end{tabbing}};
+\end{tikzpicture}
+\end{document}

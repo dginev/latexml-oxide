@@ -738,6 +738,14 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
 foreignObject {
     translate: 0 0.1em;
     --ltx-fo-width: 100%; }
+/* latexml-oxide local delta (not in vanilla LaTeXML.css; 2310.18274 Fig. 2): a drawing's text TeX set in an \hbox does not
+   wrap, a \scalebox's and an \fbox's neither; what TeX set to a width does (minipage, \parbox, p{} cell), as does a note.
+   :where keeps a program's own white-space the stronger. A \parbox takes no centring from the text around it. */
+svg .ltx_foreignobject_content,
+svg .ltx_foreignobject_content :where(.ltx_transformed_inner,.ltx_inline-block:not(.ltx_minipage,.ltx_parbox)) > .ltx_p:where(:not(.ltx_minipage,.ltx_parbox)) { white-space:nowrap; }
+svg .ltx_foreignobject_content :where(.ltx_minipage,.ltx_parbox,.ltx_note_content),
+svg .ltx_foreignobject_content :where(.ltx_minipage,.ltx_parbox,.ltx_td,.ltx_note_content) .ltx_p { white-space:normal; }
+:where(svg .ltx_foreignobject_content .ltx_parbox) { text-align:justify; }
 /* Use flex to vertically center foreignObject,
    to accommodate potentially tall line-box */
 .ltx_foreignobject_container {
@@ -926,8 +934,8 @@ cite                 { font-style: normal; }
 /* Hmm.... is this right in general? */
 .ltx_centering  { display:block; margin:auto; text-align:center; }
 /* latexml-oxide local delta (ar5iv-css #109's twin): a centred drawing alone in the text stands in a box of its own size,
-   where margins on the drawing move nothing: the box is centred (2004.05631). */
-.ltx_para > .ltx_inline-block:has(> .ltx_picture.ltx_centering:only-child) { display:block; width:fit-content; margin-inline:auto; }
+   where margins on the drawing move nothing: the box is centred (2004.05631), unless another stands on its line. */
+:is(.ltx_para,.ltx_minipage) > .ltx_inline-block:has(> .ltx_picture.ltx_centering:only-child):not(.ltx_inline-block + *,:has(+ .ltx_inline-block)) { display:block; width:fit-content; margin-inline:auto; }
 /* latexml-oxide local delta (issue #1134, OXIDIZED_DESIGN_DIVERGENCES #1200): a lone box set flush left or right
    sits at that margin on a line of its own; a box inside a line of text keeps its place in the line. */
 :is(.ltx_graphics,.ltx_tabular).ltx_align_left:not(.ltx_p > *)  { display:block; margin-right:auto; }

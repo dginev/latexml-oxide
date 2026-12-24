@@ -33,3 +33,52 @@ fn pictures_stay_in_their_panel_and_place() {
     "the text away from its image: {stdout}"
   );
 }
+
+/// A node text TeX set in an `\hbox` stays one line (2201.11903 Fig. 2), a paragraph in a node wraps (each sort of cell and
+/// box that has a width), a `\parbox` in a centred node is not centred, and a program keeps its indents (2502.02508).
+#[test]
+fn a_one_line_node_text_does_not_wrap() {
+  let measured = super::browser_harness::render_and_measure(
+    "TIKZNODETEXT",
+    include_str!(
+      "../../../tools/perfect_kernel/repros/graphics-tikz/tikz_one_line_node_text_stays_one_line.tex"
+    ),
+    "measure_node_text.js",
+  );
+  let Some(stdout) = measured else { return };
+  let page: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse the measures");
+  let lines = page["lines"].as_object().expect("the drawings' texts");
+  let wrong: Vec<_> = lines
+    .iter()
+    .filter(|(text, rows)| {
+      let rows = rows.as_u64().unwrap_or(0);
+      if text.starts_with("One ") {
+        rows != 1
+      } else {
+        rows < 2
+      }
+    })
+    .collect();
+  assert_eq!((lines.len(), wrong), (29, vec![]), "{stdout}");
+  let centred = page["centred"].as_f64().expect("the parbox's rows");
+  assert!(centred < 1.0, "a parbox's rows are centred: {stdout}");
+  assert_eq!(
+    page["kept"],
+    serde_json::json!(["pre-wrap", "pre"]),
+    "{stdout}"
+  );
+  // (a centred minipage's lone picture, then two on one line)
+  let placed: Vec<Vec<[f64; 3]>> =
+    serde_json::from_value(page["placed"].clone()).expect("the minipages' pictures");
+  let [lone, pair] = &placed[..] else {
+    panic!("two minipages hold pictures: {stdout}")
+  };
+  assert!(
+    lone[0][0] > 10.0 && (lone[0][0] - lone[0][1]).abs() < 1.0,
+    "a lone picture stands in the middle: {stdout}"
+  );
+  assert!(
+    pair.len() == 2 && (pair[0][2] - pair[1][2]).abs() < 1.0,
+    "two pictures stand side by side: {stdout}"
+  );
+}

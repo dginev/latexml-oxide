@@ -1,5 +1,36 @@
 use crate::prelude::*;
 
+/// Marks a centred node's paragraphs, and what stands alone on a line of one (an image), as `\centering` marks them, but not
+/// what sets its own skips: a list or a theorem (latex.ltx:15888 `\@trivlist`), a display, a paragraph the text aligned itself.
+fn centre_node_paragraphs(document: &mut Document) -> Result<()> {
+  let here = document.get_element();
+  // (the minipage, still in construction: `insert_block`; `\noindent` opens a `<para>` round its paragraph)
+  let lines = document.findnodes(
+    "ancestor-or-self::ltx:_CaptureBlock_[1]/ltx:*|ancestor-or-self::ltx:_CaptureBlock_[1]/ltx:para/ltx:*",
+    here.as_ref(),
+  );
+  for mut line in lines {
+    let qname = document::get_node_qname(&line);
+    // (the first paragraph is TikZ's own empty `\leavevmode\hbox{}`)
+    let in_paragraph = if qname == pin!("ltx:p") {
+      line.get_first_child().is_some()
+    } else {
+      document::can_contain_qsym(pin!("ltx:p"), qname)
+    };
+    // (`{tabbing}` is a `\trivlist`, latex.ltx:16468)
+    let own_skips = line.has_attribute("align")
+      || line.get_attribute("class").is_some_and(|classes| {
+        classes
+          .split_whitespace()
+          .any(|class| matches!(class, "ltx_align_left" | "ltx_align_right" | "ltx_tabbing"))
+      });
+    if in_paragraph && !own_skips {
+      set_align_or_class(document, &mut line, "center", "ltx_centering")?;
+    }
+  }
+  Ok(())
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: tikz.sty.ltxml (57 lines)
@@ -34,6 +65,21 @@ LoadDefinitions!({
   // (`\lxSVG@uninstallcommands`; OXIDIZED_DESIGN_DIVERGENCES #1167).
   if !substitute_in_macro("\\tikz@align@end@check", "\\halign", "\\lxSVG@halign")? {
     Info!("unexpected", "\\tikz@align@end@check", "No \\halign in tikz's align= line code; its lines are a tabular");
+  }
+  // A `text width` node's paragraphs are centred by glue alone (`text centered`, `text badly centered`, tikz.code.tex:
+  // 1142-1155, which `align=center` and `align=flush center` run): where the option left the same stretch on both sides,
+  // the text is marked (2102.04360 Figs. 3-13). The skips start at zero, as the minipage's `\@parboxrestore` sets them
+  // (latex.ltx:16282): a node in a centred node does not take its glue.
+  RawTeX!(r"\def\lx@tikz@text@action{\leftskip\z@skip\rightskip\z@skip\tikz@text@action
+    \ifdim\gluestretch\leftskip>\z@\ifdim\gluestretch\leftskip=\gluestretch\rightskip\lx@tikz@centred@text\fi\fi}");
+  DefPrimitive!("\\lx@tikz@centred@text", sub[_args] {
+    unshift_value("beforeAfterGroup", vec![T_CS!("\\lx@tikz@centre@paragraphs")]);
+  });
+  DefConstructor!("\\lx@tikz@centre@paragraphs", sub[document] { centre_node_paragraphs(document)?; });
+  for starter in ["\\tikz@do@fig", "\\tikz@nodepart@continue"] {
+    if !substitute_in_macro(starter, "\\tikz@text@action", "\\lx@tikz@text@action")? {
+      Info!("unexpected", starter, "No \\tikz@text@action in tikz's node code; a centred text width node is not marked");
+    }
   }
   // `\path`, `\node`, `\draw`, … exist only inside a `tikzpicture` (tikz.code.tex:1730 `\tikz@installcommands`): the
   // `\maketitle` replay gate reads a `tikzpicture` in a class's title body as one unit
