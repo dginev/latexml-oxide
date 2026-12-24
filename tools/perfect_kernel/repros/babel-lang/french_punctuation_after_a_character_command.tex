@@ -1,0 +1,41 @@
+% mechanism: a character command starts a paragraph (tex.web §1090 for a `\chardef` token, CharDef.pm:64), so the French
+%          space stands before the `;` after it; ours stayed in vertical mode for `\ldots`, `\&`, `\%`, `\#`, `\$`, `\_`, `\i`, `\ding`
+% witness: 1403.1171 (`{\ldots}; but we differ`)
+% oracle:  pdflatex 0 `!`: a space before each `;`, none in the last paragraph, which starts with it
+% engines: rust MAIN1563: right (it set the space everywhere, also at a paragraph's start); FRENCHOFFr0: no space
+% expect:  "…;" with its space for every opener
+% status:  RED (FRENCHOFFr0) -> GREEN (FRENCHOFF)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `… ;1`
+% row:     has `&amp; ;2`
+% row:     has `% ;3`
+% row:     has `# ;4`
+% row:     has `$ ;5`
+% row:     has `_ ;6`
+% row:     has `ı ;7`
+% row:     has `✓ ;8`
+% row:     has `<p>;9`
+% requires: pifont.sty french.ldf
+\documentclass{article}
+\usepackage{pifont}
+\usepackage[french]{babel}
+\begin{document}
+{\ldots};1
+
+\&;2
+
+\%;3
+
+\#;4
+
+\$;5
+
+\_;6
+
+\i;7
+
+\ding{51};8
+
+;9
+\end{document}

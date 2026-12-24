@@ -1,0 +1,14 @@
+% `\shorthandoff{:;!?}` holds until `\shorthandon` or the end of its group, also over `\selectlanguage{french}`.
+% witness: 2106.14417 (the same mechanism through `\NoAutoSpacing`)
+% oracle:  pdflatex 0 errors; "Un : deux", "Un: deux", "Cinq: six", "Sept : huit"; Perl the same
+% engines: rust MAIN1563: "Cinq : six"
+% status:  GREEN (rust MAIN1563: red)
+% requires: french.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Trois: quatre`
+% row:     has `Cinq: six`
+% row:     lacks `Sept: huit`
+\documentclass{article}\usepackage[french]{babel}\begin{document}
+Un: deux. \shorthandoff{:;!?}Trois: quatre. \selectlanguage{french}Cinq: six. \shorthandon{:}Sept: huit.
+\end{document}
