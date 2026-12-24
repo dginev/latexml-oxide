@@ -191,14 +191,17 @@ LoadDefinitions!({
   // COMBINING COMMA BELOW
   DefAccent!("\\lfhook", '\u{0326}', ",", below => true);
 
-  // (protected, as LaTeX's `\DeclareTextCommand` ones are robust: a cell that begins with one is looked at unexpanded)
+  // (as `DefAccent!` does: a plain macro over a protected one, `\b`'s meaning in LaTeX too: a cell that begins with one is
+  // looked at unexpanded, and TikZ's `\tikzmath{\b1 = 2;}` asks whether `\meaning\b` starts with "macro", 2206.13919)
+  DefMacro!("\\d", r"\lxaccentd");
+  DefMacro!("\\b", r"\lxaccentb");
   DefMacro!(
-    "\\d{}",
+    "\\lxaccentd{}",
     r"\ifmmode\@math@daccent{#1}\else\@text@daccent{#1}\fi",
     protected => true
   );
   DefMacro!(
-    "\\b{}",
+    "\\lxaccentb{}",
     r"\ifmmode\@math@baccent{#1}\else\@text@baccent{#1}\fi",
     protected => true
   );

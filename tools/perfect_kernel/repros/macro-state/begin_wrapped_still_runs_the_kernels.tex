@@ -1,0 +1,17 @@
+% Control: a wrapper that calls the saved \begin (imsart.sty:393, aastex701.cls:7200, adassconf.sty:1579) stays clean.
+% witness: 0711.1965, 2101.09605, 2509.23168, 1001.1192
+% oracle:  pdflatex, 0 errors
+% row:     errors 0
+% row:     count 1 `<figure`
+% row:     has `after everything`
+\documentclass{article}
+\makeatletter
+\let\org@begin\begin\let\org@end\end
+\def\begin#1{\@ifundefined{pseudo@#1}{\org@begin{#1}}{\csname pseudo@#1\endcsname[0]\relax}}
+\def\end#1{\@ifundefined{pseudo@#1}{\org@end{#1}}{\csname pseudo@#1\endcsname[1]\relax}}
+\makeatother
+\begin{document}
+\begin{figure}[h]one\caption{A figure}\end{figure}
+\begin{enumerate}\item one\end{enumerate}
+after everything
+\end{document}

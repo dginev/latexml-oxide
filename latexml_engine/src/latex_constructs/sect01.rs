@@ -213,6 +213,15 @@ fn raw_env_end(name: &str) -> Vec<Token> {
   closers
 }
 
+/// Did a `\begin` written again with LaTeX's own text begin `name` (arabtex's alatex.sty:113, rcdcom.sty:292)? It sets
+/// `\@currenvir` alone; ours sets `current_environment` too (2609.01113, 2608.02935, 2608.21950, 2604.16970).
+fn begun_by_latex_begin(name: &str) -> Result<bool> {
+  // (names, as `\@checkend` compares them, latex.ltx:15394)
+  let ours = lookup_string_from_sym(pin!("current_environment"));
+  let current = Expand!(Tokens!(T_CS!("\\@currenvir"))).to_string();
+  Ok(ours != name && current == name)
+}
+
 /// What `\end{<env>}` expands to, typesetting (latex.ltx:15382-15393 `\end `).
 fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
   let name = Expand!(env).to_string();
@@ -283,7 +292,9 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
     }
     return Ok(Tokens::new(tks));
   }
-  if name != "document" && lookup_bool(&s!("lx@env@indirected@{name}")) {
+  if name != "document"
+    && (lookup_bool(&s!("lx@env@indirected@{name}")) || begun_by_latex_begin(&name)?)
+  {
     // the begin took LaTeX's indirection (see `\begin`): `\endX`, then the begin's group closes
     out_tokens = end_environment_by_macro(&name);
   } else if is_defined_token(&t) {

@@ -1106,7 +1106,7 @@ pub(crate) fn load() -> Result<()> {
   // (tex.web §653; Perl ignores the raise; DIVERGENCES #298). Guard:
   // `perfect_kernel_batch56::rule_box_has_its_size`.
   DefConstructor!("\\rule[SetlengthDimension]{SetlengthDimension}{SetlengthDimension}",
-    "<ltx:rule ?#offset(yoffset='#offset') width='#rwidth' height='#rheight'/>",
+    "<ltx:rule ?#offset(yoffset='#offset') width='#rwidth' height='#rheight' ?#color(color='#color')/>",
     enter_horizontal => true,
     properties => sub[args] {
       let dim = |i: usize| args[i].as_ref().and_then(|a| a.get_dimension()).unwrap_or_default();
@@ -1118,7 +1118,13 @@ pub(crate) fn load() -> Result<()> {
         "rheight" => args[2].as_ref().map(|a| a.to_attribute()).unwrap_or_default(),
         "width" => width,
         "height" => Dimension::new((height.value_of() + raise.value_of()).max(0)),
-        "depth" => depth
+        "depth" => depth,
+        // (a `\vrule`, latex.ltx:16371, in the text's colour: 2003.04755; Perl's `\rule` paints black. Not a strut.)
+        "color" => (width.value_of() > 0 && height.value_of() > 0)
+          .then(crate::tex_box::rule_color)
+          .flatten()
+          .filter(|color| color != "#000000")
+          .unwrap_or_default()
       ))
     }
   );

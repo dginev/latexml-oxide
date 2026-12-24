@@ -1,0 +1,22 @@
+% `\end{verbatim}\begin{verbatim}` on one line: the second one reads the lines after, as TeX's rest of a line is the line itself.
+% witness: 1004.3169 (a Fatal, 52,624 words now), cs0006038 (10 Errors)
+% oracle:  pdflatex 0 errors: "one", "two", "three $x_1$", "after", "Use \end{verbatim} like", "foo", "tail one"
+% engines: rust MAIN1533: the second body is typeset as text; Perl reads it right
+% expect:  four verbatims and a `\verb`, the text after each ordinary and once
+% status:  RED (MAIN1533) -> GREEN
+% row:     errors 0
+% row:     count 5 `<verbatim font="typewriter"`
+% row:     has `three $x_1$`
+% row:     count 1 `tail one`
+\documentclass{article}
+\begin{document}
+\begin{verbatim}
+one
+\end{verbatim}\begin{verbatim}
+two
+\end{verbatim} \begin{verbatim}
+three $x_1$
+\end{verbatim} after $y$.
+
+Use \verb|\end{verbatim}| like \begin{verbatim}foo\end{verbatim} tail one $z$.
+\end{document}

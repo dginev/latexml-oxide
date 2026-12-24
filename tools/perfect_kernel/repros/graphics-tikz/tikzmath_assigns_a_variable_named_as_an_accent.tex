@@ -1,0 +1,16 @@
+% `\tikzmath{\b1 = -1.5;}`: tikzlibrarymath takes a name for a variable when its `\meaning` starts with "macro"; a
+% `\protected macro` is read as a keyword.
+% witness: 2206.13919 (501 Errors and a Fatal, 35,000 words lost)
+% oracle:  pdflatex 0 errors: "-3.0, 3, -1.5, 2."
+% engines: rust MAIN1531 501 errors and a Fatal; Perl 0 errors
+% expect:  the four values
+% status:  RED (MAIN1533) -> GREEN
+% requires: tikz.sty
+% row:     errors 0
+% row:     has `-3.0, 3, -1.5, 2.`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{math}
+\begin{document}
+\tikzmath{\a1 = -3; \a2 = 3; \b1 = -1.5; \d1 = 2;}\a1, \a2, \b1, \d1.
+\end{document}

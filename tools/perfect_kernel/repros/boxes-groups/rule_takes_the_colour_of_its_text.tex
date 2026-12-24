@@ -1,0 +1,15 @@
+% `\rule` is a `\vrule` (latex.ltx:16362-16371), painted in the colour of the text around it; a strut has nothing to paint.
+% witness: 2003.04755 (Table 9: twelve coloured bars came out black; ar5iv issue 269)
+% oracle:  pdflatex 0 errors: a red, a blue and a black bar
+% engines: rust MAIN1533 0 errors, no colour; Perl the same
+% expect:  two coloured rules, the third and the strut without a colour
+% status:  RED (MAIN1533) -> GREEN
+% row:     errors 0
+% row:     count 1 `<rule color="#FF0000"`
+% row:     count 1 `<rule color="#0000FF"`
+% row:     count 2 `<rule height=`
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+{\color{red}\rule{1cm}{2mm}} a \textcolor{blue}{\rule[1pt]{1cm}{2mm}} b \rule{1cm}{2mm} c {\color{red}\rule{0pt}{5mm}d}
+\end{document}

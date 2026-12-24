@@ -1,0 +1,23 @@
+% arabtex's alatex.sty:105-135: both \begin and \end written again with LaTeX's own text.
+% witness: 2609.01113, 2608.02935, 2608.21950, 2604.16970
+% oracle:  pdflatex, 0 errors
+% row:     errors 0
+% row:     count 1 `<figure`
+% row:     count 1 `<itemize`
+% row:     has `after everything`
+\documentclass{article}
+\makeatletter
+\def\end#1{\csname end#1\endcsname\@checkend{#1}\expandafter\endgroup\if@endpe\@doendpe\fi
+  \if@ignore\@ignorefalse\ignorespaces\fi}
+\def\begin#1{\@ifundefined{#1}%
+  {\def\reserved@a{\@latex@error{Environment #1 undefined}\@eha}}%
+  {\def\reserved@a{\def\@currenvir{#1}\edef\@currenvline{\on@line}\csname #1\endcsname}}%
+  \@ignorefalse\begingroup\@endpefalse\reserved@a}
+\makeatother
+\begin{document}
+\begin{figure}[h]one\caption{A figure}\end{figure}
+\begin{itemize}\item one\item two\end{itemize}
+\begin{equation}a=b\end{equation}
+\begin{tabular}{l}cell\end{tabular}
+after everything
+\end{document}
