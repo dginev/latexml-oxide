@@ -149,3 +149,15 @@ fn a_table_in_a_list_a_quote_or_a_theorem_in_a_box_spans() {
 fn a_table_in_a_heading_or_a_note_stays_inline() {
   assert_tables!("table_in_inline_content_stays_inline", ["span"; 5]);
 }
+
+/// A cell whose drawing holds a table ends in one `<template>`, else Firefox keeps the rest of the page in that cell; a
+/// drawing in running text needs none, nor does an EPUB's XHTML. The parsed tree is checked in `browser/box_tables.rs`.
+#[test]
+fn a_table_in_a_drawing_closes_its_cell_in_firefox() {
+  let html = html_of(include_str!(
+    "../../../tools/perfect_kernel/repros/alignment/table_in_a_drawing_in_a_cell.tex"
+  ));
+  // The cells of `Key`, of `Nested`, of its node's own tabular, and of the display.
+  assert_eq!(html.matches("<template></template></td>").count(), 4);
+  assert_eq!(html.matches("<template").count(), 4);
+}

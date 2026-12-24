@@ -788,6 +788,19 @@ fn copy_css_imports(src: &Path, dest: &Path, roots: &Roots, seen: &mut HashSet<P
   placed
 }
 
+/// Firefox's HTML parser never leaves a table cell once a `<table>` ends inside an `<svg>` or `<math>` of it; the end tag
+/// of a `<template>` at the cell's end resets it (OXIDIZED_DESIGN_DIVERGENCES #1581). XHTML has namespaces, so no name
+/// matches there. Witnesses: 2003.02320 (Table 4), 2202.05701, 0706.0907, 1403.6291, 0909.1923.
+fn close_cells_for_gecko(page: &mut PostDocument) {
+  for mut cell in page.findnodes(
+    "//table/ancestor::*[self::svg or self::math][1]/ancestor::*[self::td or self::th][1]",
+  ) {
+    if let Ok(mut mark) = Node::new("template", None, page.get_document()) {
+      let _ = cell.add_child(&mut mark);
+    }
+  }
+}
+
 /// LaTeXML's `data:` namespace, whose attributes the html5 sheets copy as `data-*` (LaTeXML-common.xsl
 /// copy-attribute).
 const DATA_NS: &str = "http://dlmf.nist.gov/LaTeXML/data";
@@ -996,7 +1009,7 @@ impl Processor for XSLT {
       ));
     }
 
-    let result_doc = PostDocument::new_transformed(result_doc, PostDocumentOptions {
+    let mut result_doc = PostDocument::new_transformed(result_doc, PostDocumentOptions {
       destination: doc.destination.clone(),
       destination_directory: doc.destination_directory.clone(),
       site_directory: doc.site_directory.clone(),
@@ -1005,6 +1018,7 @@ impl Processor for XSLT {
       searchpaths: Some(doc.searchpaths.clone()),
       ..PostDocumentOptions::default()
     });
+    close_cells_for_gecko(&mut result_doc);
 
     Ok(vec![result_doc])
   }
