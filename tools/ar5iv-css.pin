@@ -1,6 +1,6 @@
 # The ar5iv-css release whose dist/ar5iv.min.css release builds embed as the bundled `ar5iv.css`
 # (docs/release/RELEASING.md "The bundled ar5iv.css"). Read by tools/fetch_ar5iv_css.sh, which fetches the file at
 # the commit (immutable; the tag is the name it is known by) and checks the SHA-256. Bump all three lines together.
-AR5IV_CSS_TAG=0.9.10
-AR5IV_CSS_COMMIT=4c40a5f56632d0103733e446bc9949bdf4446b71
-AR5IV_CSS_SHA256=400069f9361b9bfa0ceaa221edf2dac7a83f03e6e888037aada1ef2bb90da3af
+AR5IV_CSS_TAG=0.9.12
+AR5IV_CSS_COMMIT=72e8e998f0def806a950e12901adf83ca34e7995
+AR5IV_CSS_SHA256=d8df4245859e08fa776c6ca9dfb60246fd93eb625abcc2ca729635f7dfd7063c
