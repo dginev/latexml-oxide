@@ -56,6 +56,7 @@ LoadDefinitions!({
     || bundled_aastex_is_6_plus();
   // aastex63.cls:253-254 (aastex6 … aastex701; no 5.x or emulateapj option): `trackchanges` makes `\added` & co. print
   // their marks (aas_support_sty.rs `define_edit_marks`).
+  assign_value(aas_support_sty::AASTEX_6_PLUS, aastex6_plus, Some(Scope::Global));
   if aastex6_plus {
     RawTeX!(r"\newif\iftrack");
     DeclareOption!("trackchanges", "\\global\\tracktrue");

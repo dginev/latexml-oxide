@@ -1,0 +1,22 @@
+% witness: synthetic (the shape of ws-rv9x6.cls 2015:1055-1097 and rsauthor.cls, in a class whose binding has article's `\appendix`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A.1, A.1."
+% engines: rust MAIN1521 = A, 2; LABELCLASSm1 = .1, .1
+% status:  RED (LABELCLASS 4e582e2f128) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<tag role="refnum">A.1</tag>`
+% row:     lacks `<tag role="refnum">.1</tag>`
+\begin{filecontents*}[overwrite]{ptephy.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ptephy}[2012/04/01]
+\LoadClass{article}
+\newcounter{appendix}\renewcommand\theappendix{\Alph{appendix}}
+\renewcommand\appendix{\par\refstepcounter{appendix}\setcounter{section}{0}\setcounter{equation}{0}%
+\renewcommand\thesection{\theappendix.\arabic{section}}\renewcommand\theequation{\theappendix.\arabic{equation}}}
+\end{filecontents*}
+\documentclass{ptephy}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}
+\appendix
+\section{T}\label{a}\begin{equation}x\label{b}\end{equation}
+See \ref{a}, \ref{b}.
+\end{document}

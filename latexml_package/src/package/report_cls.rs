@@ -208,7 +208,10 @@ LoadDefinitions!({
   AssignMapping!("BACKMATTER_ELEMENT", "ltx:bibliography" => "ltx:chapter");
 
   Tag!("ltx:appendix", auto_close => true);
-  DefMacro!("\\appendix", "\\@appendix\\gdef\\@chapapp{\\appendixname}");
+  DefMacro!(
+    "\\appendix",
+    "\\lx@class@appendix{chapter}{\\gdef\\@chapapp{\\appendixname}}"
+  );
   DefPrimitive!("\\@appendix", {
     start_appendices("chapter");
   });

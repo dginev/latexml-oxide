@@ -6,6 +6,9 @@ use crate::{
   prelude::*,
 };
 
+/// The value `aastex.cls`'s binding sets: whether the class is AASTeX 6 or later.
+pub const AASTEX_6_PLUS: &str = "lx@aastex@6@plus";
+
 /// Whether `digested` holds a table float of its own — the `{table}` a deluxetable opens (`{longrotatetable}`).
 fn holds_table_float(digested: &Digested) -> bool {
   match digested.data() {
@@ -677,6 +680,9 @@ LoadDefinitions!({
     }
   });
   DefMacro!("\\appendix", "\\lx@aas@appendix@columns\\@appendix");
+  // AASTeX 6 and later restart the equations once, at `\appendix`, and count them through the appendix sections: A1, A2,
+  // B3 (aastex61.cls:1118-1124 `\setcounter{equation}{0}`, no `\@addtoreset`; 2102.01697, 2604.03390, 2202.11721).
+  // AASTeX 5, as Perl's binding, in each section.
   // `\@appendix` starts section-numbered appendices, then re-scopes the
   // equation counter to reset within each appendix section. Perl uses
   // `scope => 'global'` on the `\theequation` redefinition so the new
@@ -687,15 +693,21 @@ LoadDefinitions!({
   // uses a dash separator.
   DefPrimitive!("\\@appendix", {
     start_appendices("section");
-    // Perl L248 passes `idprefix => 'E'` so appendix equations get
-    // xml:ids like `S1.E2`. Without the prefix, Rust falls back to the
-    // default (empty) and collides with body-equation ids once the
-    // document reaches its second appendix.
-    new_counter(
-      "equation",
-      "section",
-      Some(NewCounterOptions { idprefix: "E", ..Default::default() }),
-    )?;
+    if lookup_bool(AASTEX_6_PLUS) {
+      set_counter("equation", Number::new(0))?;
+      // (each further `\appendix` starts at A again, aastex631.cls:1336-1343)
+      RawTeX!(r"\gdef\@appendix{\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}}");
+    } else {
+      // Perl L248 passes `idprefix => 'E'` so appendix equations get
+      // xml:ids like `S1.E2`. Without the prefix, Rust falls back to the
+      // default (empty) and collides with body-equation ids once the
+      // document reaches its second appendix.
+      new_counter(
+        "equation",
+        "section",
+        Some(NewCounterOptions { idprefix: "E", ..Default::default() }),
+      )?;
+    }
     def_macro(
       T_CS!("\\theequation"),
       None,

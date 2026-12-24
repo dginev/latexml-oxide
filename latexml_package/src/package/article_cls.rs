@@ -155,7 +155,7 @@ LoadDefinitions!( {
   AssignMapping!("BACKMATTER_ELEMENT", "ltx:bibliography" => "ltx:section");
 
   Tag!("ltx:appendix", auto_close => true);
-  DefMacro!("\\appendix", "\\@appendix");
+  DefMacro!("\\appendix", "\\lx@class@appendix{section}{}");
 
   // Actually we should be using section counter
   DefPrimitive!("\\@appendix", { start_appendices("section"); });

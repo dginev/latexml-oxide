@@ -34,7 +34,81 @@ LoadDefinitions!({
     if let Some(meaning) = thesection {
       assign_meaning(&T_CS!("\\thesection"), meaning, Some(Scope::Global));
     }
+    // The floats and equations restart in each chapter where the copy's do (ws-rv9x6.cls 2015:745, :979; not in 1994's,
+    // nucl-th0305084), and print its number as the copy's `\the<counter>` say once its options are read: always
+    // (0810.4952), under `addchapnum`, or never (1306.1667).
+    if shipped_copy_text("cls")?.is_none_or(|text| {
+      class_code_contains(&text, r"{figure}[chapter]")
+        || class_code_contains(&text, r"\LoadClass{book}")
+    }) {
+      RawTeX!(
+        r"\@addtoreset{equation}{chapter}\@addtoreset{figure}{chapter}\@addtoreset{table}{chapter}"
+      );
+    }
+    RawTeX!(r"\AtEndOfClass{\lx@ws@numbers@of@copy}");
+    DefPrimitive!("\\lx@ws@numbers@of@copy", {
+      // (a copy built on book has book's numbers where it states none)
+      let on_book = shipped_copy_text("cls")?
+        .is_some_and(|text| class_code_contains(&text, r"\LoadClass{book}"));
+      for counter in ["section", "equation", "figure", "table"] {
+        let the = T_CS!(s!("\\the{counter}"));
+        if let Some(copys) = copy_own_definition(&the) {
+          assign_meaning(&the, copys, Some(Scope::Global));
+        } else if on_book {
+          def_macro(
+            the,
+            None,
+            mouth::tokenize_internal(TeXString::assembled(s!(
+              "\\thechapter.\\arabic{{{counter}}}"
+            ))),
+            Some(ExpandableOptions {
+              scope: Some(Scope::Global),
+              ..Default::default()
+            }),
+          )?;
+        }
+      }
+    });
   }
+  // The copies with a counter for the appendices, told by what they define once read: `appendixc` and
+  // ws-procs9x6.cls:1226-1245's `\appendix{title}`, sections going on after it; `appendix` and ws-rv9x6.cls
+  // 2015:1055-1097's `{appendix}[title]`, sections "A.1" within it (1807.01378). The other copies' `\appendix` runs as
+  // they write it (`\lx@class@appendix`).
+  RawTeX!(r"\AtEndOfClass{\lx@ws@appendices@of@copy}");
+  DefPrimitive!("\\lx@ws@appendices@of@copy", {
+    let by_heading = has_meaning(&T_CS!("\\c@appendixc"));
+    let environment =
+      has_meaning(&T_CS!("\\c@appendix")) && copy_own_definition(&T_CS!("\\endappendix")).is_some();
+    if !by_heading && !environment {
+      return Ok(Vec::new());
+    }
+    let counter = if by_heading { "appendixc" } else { "appendix" };
+    NewCounter!(counter, if by_heading { "document" } else { "chapter" }, idprefix => "A", nested => vec!["section"]);
+    AssignMapping!("counter_for_type", "appendix" => counter);
+    AssignMapping!("BACKMATTER_ELEMENT", "ltx:appendix" => "ltx:section");
+    DefConstructor!("\\lx@ws@close@appendix", sub[document, _args, _props] {
+      document.maybe_close_element("ltx:appendix")?;
+    });
+    RawTeX!(&s!(
+      r"\def\the{counter}{{\Alph{{{counter}}}}}\def\lx@ws@appendix@heading{{\@startsection{{appendix}}{{1}}{{}}{{}}{{}}{{}}}}"
+    ));
+    RawTeX!(if by_heading {
+      // (an `\appendix` without its argument, `\appendix \section{…}`, heads an untitled appendix)
+      r"\def\appendix{\@ifnextchar\bgroup\lx@ws@appendix{\lx@ws@appendix{}}}
+\def\lx@ws@appendix#1{\lx@ws@appendix@heading{#1}\setcounter{equation}{0}\setcounter{figure}{0}\setcounter{table}{0}%
+\def\theequation{\theappendixc.\arabic{equation}}\def\thefigure{\theappendixc\arabic{figure}}%
+\def\thetable{\theappendixc\arabic{table}}\lx@ws@appendix@theorem{lemma}\lx@ws@appendix@theorem{theorem}%
+\lx@ws@appendix@theorem{corollary}\lx@ws@appendix@theorem{definition}}
+\def\lx@ws@appendix@theorem#1{\@ifundefined{c@#1}{}{\setcounter{#1}{0}\@namedef{the#1}{\theappendixc.\arabic{#1}}}}"
+    } else {
+      r"\def\appendix{\@ifnextchar[\lx@ws@appendix{\par\refstepcounter{appendix}\lx@ws@appendix@numbers}}
+\def\lx@ws@appendix[#1]{\lx@ws@appendix@heading{#1}\lx@ws@appendix@numbers}
+\def\endappendix{\par\lx@ws@close@appendix}
+\def\lx@ws@appendix@numbers{\setcounter{section}{0}\setcounter{equation}{0}\setcounter{figure}{0}\setcounter{table}{0}%
+\def\thesection{\theappendix.\arabic{section}}\def\theequation{\theappendix.\arabic{equation}}%
+\def\thefigure{\theappendix.\arabic{figure}}\def\thetable{\theappendix.\arabic{table}}}"
+    });
+  });
   // ws-rv9x6.cls:1524-1528 (0706.1148's copy) `\usepackage[figuresright]{rotating}`, `{amsfonts,amssymb,amsmath}`,
   // `{boxedminipage}`, `{makeidx}`, `{url}`: a review-volume chapter ends with `\printindex` without loading makeidx
   // (33 ws-rv9x6 papers of run 353; 0706.1148, 0810.2192, 0901.1361). The paper's copy decides, for these three classes

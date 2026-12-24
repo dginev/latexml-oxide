@@ -1,0 +1,29 @@
+% witness: 1908.10649 (`\theequation` redefined in each appendix), 2209.00197 (text after the environment)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See B.1, 3, 2."
+% engines: rust MAIN1518 = 0 errors, B.1, C, B.2
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">B.1</tag>`
+% row:     has `<tag role="refnum">3</tag>`
+% row:     lacks `<tag role="refnum">C</tag>`
+% row:     has `<tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{informs.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{informs}[2012/08/09 v0.95]
+\LoadClass{article}
+\newenvironment{APPENDIX}[1]{\par\def\testAPP{#1}\noindent\textbf{Appendix\ifx\testAPP\@empty\else. #1\fi}\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\newenvironment{APPENDICES}{\par
+\setcounter{section}{0}\setcounter{subsection}{0}\renewcommand\thesection{\@Alph\c@section}}{\par}
+\end{filecontents*}
+\documentclass[moor]{informs}
+\begin{document}
+\section{One}
+\begin{APPENDICES}
+\section{A}\begin{equation}x\end{equation}
+\section{B}\setcounter{equation}{0}\renewcommand{\theequation}{B.\arabic{equation}}
+\begin{equation}x\label{e}\end{equation}
+\end{APPENDICES}
+\section{After}\label{s}\begin{equation}x\label{f}\end{equation}
+See \ref{e}, \ref{s}, \ref{f}.
+\end{document}

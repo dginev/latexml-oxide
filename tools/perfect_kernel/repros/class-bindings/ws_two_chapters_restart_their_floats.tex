@@ -1,0 +1,23 @@
+% witness: 1611.09911 (`master`: a chapter file of a volume), 0810.4952
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2.1, 2.1."
+% engines: rust MAIN1518 = 0 errors, 2, 2
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<tag role="refnum">2.1</tag>`
+% row:     lacks `<tag role="refnum">2.2</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{ws-rv9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-rv9x6}[1996/05/26 v1.3r]
+\LoadClass{book}
+\end{filecontents*}
+\documentclass{ws-rv9x6}
+\begin{document}
+\chapter{One}
+\begin{equation}x\end{equation}
+\begin{figure}X\caption{f}\end{figure}
+\chapter[Short]{Two}
+\begin{equation}x\label{e}\end{equation}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+See \ref{e}, \ref{f}.
+\end{document}

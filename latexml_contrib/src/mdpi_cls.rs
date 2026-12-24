@@ -647,10 +647,33 @@ LoadDefinitions!({
     "\\acknowledgments{}",
     "<ltx:acknowledgements>#1</ltx:acknowledgements>"
   );
-  // \appendixtitles{Yes|No} / \appendixstart — appendix-numbering
-  // toggle. No-op (we don't replay mdpi's appendix counter dance).
-  def_macro_noop("\\appendixtitles{}")?;
-  def_macro_noop("\\appendixstart")?;
+  // `\appendixtitles{yes|no}`: whether the appendix headings print a period after the letter.
+  // (the copy's `\appendix` tests it for its subsections: "Appendix A.1.", 1911.07521)
+  DefMacro!("\\appendixtitles{}", "\\gdef\\@appendixtitles{#1}");
+  // `\appendix` numbers as the paper's copy says (the standard classes' `\lx@class@appendix`: the 2015-16 copies rename
+  // nothing, 2017-20 rename and restart, later ones leave the restart to `\appendixstart`); so does its `\appendixstart`.
+  // Without a copy, the class of 2026 (mdpi.cls 01/06/2026).
+  RawTeX!(r"\AtEndOfClass{\lx@mdpi@appendix}");
+  DefPrimitive!("\\lx@mdpi@appendix", {
+    if copy_own_appendix().is_none() {
+      RawTeX!(
+        r"\def\lx@mdpi@numbered{figure,table,scheme,chart,boxenv,equation,theorem,lemma,corollary,proposition,%
+characterization,property,problem,example,examplesanddefinitions,remark,definition,hypothesis,notation,algorithm}
+\def\lx@mdpi@each#1{\@for\lx@mdpi@counter:=\lx@mdpi@numbered\do{\@ifundefined{c@\lx@mdpi@counter}{}{%
+\expandafter#1\expandafter{\lx@mdpi@counter}}}}
+\def\lx@mdpi@restart#1{\setcounter{#1}{0}}
+\def\lx@mdpi@rename#1{\expandafter\gdef\csname the#1\endcsname{A\arabic{#1}}}
+\def\appendixstart{\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{subsubsection}{0}%
+\lx@mdpi@each\lx@mdpi@restart}
+\def\appendix{\lx@open@appendix{section}\gdef\thesection{\@Alph\c@section}%
+\gdef\thesubsection{\@Alph\c@section.\@arabic\c@subsection}\setcounter{section}{0}\setcounter{subsection}{0}%
+\lx@mdpi@each\lx@mdpi@rename}"
+      );
+    }
+    if !IsDefined!(&T_CS!("\\appendixstart")) {
+      def_macro_noop("\\appendixstart")?;
+    }
+  });
 });
 
 /// The journal table the copy `class` (of mdpi.cls) inputs (2208.12066's :74 `\input{Definitions/journalnames}`), if any.

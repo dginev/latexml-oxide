@@ -3534,7 +3534,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERS r1, 186 -> 192: `keep_refused_heading` copies the refused body token by token (catcodes, the argument tokens),
   // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
   // (COVERCREATOR, 192 -> 191: `setter_as_copied` names one replay macro less)
-  ("latexml_core/src/state.rs", 191),
+  // (LABELCLASS, 191 -> 192: a copy's refused `\\newcommand\\appendix` is kept if its body holds no parameter token)
+  ("latexml_core/src/state.rs", 192),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
@@ -3608,6 +3609,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BIBCITESTORE round 2, 33 -> 36: the commands that read a counter are told by meaning, from a table of names; an
   // active character is told by its catcode)
   ("latexml_engine/src/latex_constructs/bibcite_store.rs", 36),
+  // (LABELCLASS: whether the appendices are open and whether `\\the<unit>` is still the class's, both by meaning, `x_equals`)
+  ("latexml_engine/src/latex_constructs/copy_appendix.rs", 2),
   // (NUMBERS r1: the reader of a refused heading definition takes arguments as tex.web §392-393 does, by catcode; what it
   // decides on is meaning, `defined_as` and `x_equals`; a counter's name is text to LaTeX, `\\csname c@<name>`)
   ("latexml_engine/src/latex_constructs/heading_number.rs", 10),

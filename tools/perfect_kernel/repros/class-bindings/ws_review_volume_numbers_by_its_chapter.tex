@@ -1,0 +1,28 @@
+% witness: 0810.4952 (27 labels; its older copy has no switch and always numbers by chapter)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 1.1, 1.1.1, 1.1, 1.1."
+% engines: rust MAIN1517 = 0 errors, 1, 1, 1.1, 1, 1
+% row:     errors 0
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     count 4 `<tag role="refnum">1.1</tag>`
+% row:     has `<tag role="refnum">1.1.1</tag>`
+\begin{filecontents*}[overwrite]{ws-rv9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-rv9x6}[2006/01/01 ws]
+\LoadClass{book}
+\newif\if@addchapnum
+\DeclareOption{addchapnum}{\@addchapnumtrue}
+\ProcessOptions
+\if@addchapnum\else
+\renewcommand\thesection{\arabic{section}}\renewcommand\theequation{\arabic{equation}}\renewcommand\thefigure{\arabic{figure}}
+\fi
+\end{filecontents*}
+\documentclass[addchapnum]{ws-rv9x6}
+\begin{document}
+\chapter[Short]{A Chapter}\label{ch}
+\section{A}\label{a}
+\subsection{A1}\label{a1}
+\begin{equation}x\label{e}\end{equation}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+\begin{table}X\caption{f}\label{t}\end{table}
+See \ref{ch}, \ref{a}, \ref{a1}, \ref{e}, \ref{f}.
+\end{document}

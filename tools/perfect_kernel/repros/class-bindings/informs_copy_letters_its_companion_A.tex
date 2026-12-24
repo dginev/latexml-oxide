@@ -1,0 +1,30 @@
+% witness: 2204.11374 (276 labels; its informs3.cls writes "A." where the class has "EC.")
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A.1, A.1, A.1, A.1."
+% engines: rust MAIN1518 = 0 errors, EC.1 four times
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     lacks `EC.`
+% row:     count 4 `<tag role="refnum">A.1</tag>`
+\begin{filecontents*}[overwrite]{informs3.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{informs3}[2012/08/09 v0.95]
+\LoadClass{article}
+\def\TheoremsNumberedThrough{\newtheorem{theorem}{Theorem}\def\ECHowTheorems{%
+\setcounter{theorem}{0}\let\oldthetheorem=\thetheorem\def\thetheorem{A.\oldthetheorem}}}
+\def\EquationsNumberedThrough{\def\ECHowEquations{%
+\setcounter{equation}{0}\let\oldtheequation=\theequation\def\theequation{A.\oldtheequation}}}
+\def\ECHowSections{\setcounter{section}{0}\renewcommand\thesection{A.\@arabic\c@section}}
+\def\ECSwitch{\ECHowTheorems\ECHowEquations\ECHowSections
+\setcounter{figure}{0}\renewcommand\thefigure{A.\@arabic\c@figure}}
+\def\ECHead#1{\par\noindent{\bf #1\par}}
+\end{filecontents*}
+\documentclass[opre,nonblindrev]{informs3}
+\TheoremsNumberedThrough\EquationsNumberedThrough
+\begin{document}
+\section{One}
+\ECSwitch
+\ECHead{Appendix}
+\section{B}\label{s}\begin{equation}x\label{e}\end{equation}\begin{theorem}x\label{h}\end{theorem}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+See \ref{s}, \ref{e}, \ref{h}, \ref{f}.
+\end{document}

@@ -1,0 +1,27 @@
+% witness: 1306.1667 (42 labels right today), 1206.5011, 1305.0637, 1704.00059
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2, 1, 1, 1."
+% engines: rust MAIN1518 = 0 errors, the same
+% status:  CONTROL (green on 8a48d060452)
+% row:     errors 0
+% row:     count 3 `<tag role="refnum">1</tag>`
+% row:     lacks `<tag role="refnum">2.1</tag>`
+\begin{filecontents*}[overwrite]{ws-rv9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-rv9x6}[2009/09/30 v2]
+\LoadClass{book}
+\newif\if@addchapnum
+\DeclareOption{addchapnum}{\@addchapnumtrue}
+\ProcessOptions
+\if@addchapnum\else\renewcommand\thechapter{\arabic{chapter}}
+\renewcommand\thesection{\arabic{section}}\renewcommand\theequation{\arabic{equation}}\renewcommand\thefigure{\arabic{figure}}
+\fi
+\end{filecontents*}
+\documentclass{ws-rv9x6}
+\begin{document}
+\setcounter{chapter}{1}
+\chapter[Short]{A Chapter}\label{c}
+\section{A}\label{a}
+\begin{equation}x\label{e}\end{equation}
+\begin{figure}X\caption{f}\label{f}\end{figure}
+See \ref{c}, \ref{a}, \ref{e}, \ref{f}.
+\end{document}

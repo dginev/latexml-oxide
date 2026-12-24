@@ -1,0 +1,24 @@
+% witness: synthetic (ws-rv9x6.cls 2015, one space added in `\def\@bappendix [#1]`)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, A.1."
+% engines: rust MAIN1521 = 1, 2; LABELCLASSm1 = empty, .1
+% status:  RED (LABELCLASS 4e582e2f128) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 1 `<tag role="refnum">A</tag>`
+% row:     count 1 `<tag role="refnum">A.1</tag>`
+\begin{filecontents*}[overwrite]{ws-rv9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-rv9x6}[2012/04/01]
+\LoadClass{article}
+\newcounter{chapter}\newcounter{appendix}[chapter]\renewcommand\theappendix{\Alph{appendix}}
+\def\appendix{\@ifnextchar[{\@bappendix}{\@nappendix}}\def\endappendix{}
+\def\@bappendix [#1]{\par\refstepcounter{appendix}\section*{Appendix~\theappendix.~~#1}\@nappendix@}
+\def\@nappendix{\par\refstepcounter{appendix}\@nappendix@}
+\def\@nappendix@{\setcounter{equation}{0}\renewcommand\theequation{\theappendix.\arabic{equation}}}
+\end{filecontents*}
+\documentclass{ws-rv9x6}
+\begin{document}
+\begin{appendix}[Rules]\label{a}
+\begin{equation}x\label{b}\end{equation}
+\end{appendix}
+See \ref{a}, \ref{b}.
+\end{document}

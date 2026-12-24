@@ -1,0 +1,33 @@
+% witness: arXiv 1302.5413 (arximspdf.cls:1975-1997; the PDF heads its three appendices "APPENDIX A: ...")
+% oracle:  pdflatex (TL 2025) 0 `!`; headings "Appendix A One", "Appendix B Two", "A.1 Three" before it; "See A, A.1, B."
+% engines: rust MAIN1523 right (never ran the copy); LABELCLASSm4 = two sections headed "A One", "B Two"
+% status:  RED (LABELCLASS 735558fac51) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     count 2 `<appendix inlist="toc"`
+% row:     has `<tag close=" ">Appendix B</tag>Two`
+% row:     has `<tag role="refnum">A.1</tag>`
+% row:     count 1 `<section inlist="toc"`
+\begin{filecontents*}[overwrite]{arximspdf.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{arximspdf}[2012/04/10]
+\LoadClass{article}
+\def\section@prefix{}
+\def\@seccntformat#1{\ifnum\pdfstrcmp{#1}{section}=0 \section@prefix\fi\csname the#1\endcsname\ }
+\def\specialsection{\@startsection{section}{1}{\z@}{12pt}{6pt}{\normalfont\bfseries}}
+\renewcommand\appendix{\par
+  \let\section\specialsection
+  \def\section{\@ifnextchar*{\@appsectionstar}{\@appsectionnostar}}%
+  \def\section@prefix{\appendixname\ }%
+  \setcounter{section}{0}\setcounter{subsection}{0}%
+  \gdef\thesection{\@Alph\c@section}}
+\def\@appsectionstar*#1{\specialsection*{#1}}
+\def\@appsectionnostar#1{\specialsection{#1}}
+\end{filecontents*}
+\documentclass{arximspdf}
+\begin{document}
+\section{First} Text.
+\appendix
+\section{One}\label{a} Text.
+\subsection{Three}\label{b} Text.
+\section{Two}\label{c} See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

@@ -1,0 +1,30 @@
+% witness: synthetic (ws-procs9x6.cls:1226-1245, ws-procs961x669, ws-procs11x85)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A, A.1, A1, B, B.1, 2."
+% engines: rust 8a48d060452 = 0 errors, 1, 2, 2, 1, 3, A: the title is text and the sections are lettered
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<title><tag close=" ">Appendix A</tag>First</title>`
+% row:     count 1 `<tag role="refnum">A.1</tag>`
+% row:     count 1 `<tag role="refnum">A1</tag>`
+% row:     count 1 `<tag role="refnum">B.1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{ws-procs9x6.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ws-procs9x6}[2016/01/01]
+\LoadClass{article}
+\let\appendix\undefined
+\newcounter{appendixc}\renewcommand{\theappendixc}{\Alph{appendixc}}
+\newcommand{\appendix}[1]{\refstepcounter{appendixc}\setcounter{figure}{0}\setcounter{equation}{0}
+\renewcommand{\thefigure}{\Alph{appendixc}\arabic{figure}}\renewcommand{\theappendixc}{\Alph{appendixc}}
+\renewcommand{\theequation}{\Alph{appendixc}.\arabic{equation}}\noindent{\bfseries\appendixname~\theappendixc. #1}\par}
+\end{filecontents*}
+\documentclass{ws-procs9x6}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}
+\appendix{First}\label{s}
+\begin{equation}x\label{a}\end{equation}\begin{figure}X\caption{f}\label{f}\end{figure}
+\appendix{Second}\label{t}
+\begin{equation}x\label{b}\end{equation}
+\section{Two}\label{u}
+See \ref{s}, \ref{a}, \ref{f}, \ref{t}, \ref{b}, \ref{u}.
+\end{document}

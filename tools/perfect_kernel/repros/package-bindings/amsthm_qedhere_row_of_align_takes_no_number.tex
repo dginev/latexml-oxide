@@ -1,0 +1,24 @@
+% witness: 2208.06467 (33 labels one too high once amsbook's equations run through the book)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 2, 3, 4."
+% engines: rust MAIN1518 = 0 errors, 3, 5, 7
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">4</tag>`
+% row:     lacks `<tag role="refnum">5</tag>`
+% row:     has `<equation labels="LABEL:s" xml:id="S0.E4">`
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\begin{document}
+\begin{proof}
+\begin{align} a &= b \\ &= c \qedhere \end{align}
+\end{proof}
+\begin{equation}x\label{e}\end{equation}
+\begin{proof}
+\begin{align} a &= b \qedhere \\ &= c \label{m} \end{align}
+\end{proof}
+\begin{proof}
+\begin{equation} \begin{split} a &= b \\ &= c \qedhere \end{split} \end{equation}
+\end{proof}
+\begin{equation}x\label{s}\end{equation}
+See \ref{e}, \ref{m}, \ref{s}.
+\end{document}

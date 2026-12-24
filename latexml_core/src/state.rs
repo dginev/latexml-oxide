@@ -543,6 +543,8 @@ pub struct CopyProvidesRecord {
   pub title_page:    Vec<Tokens>,
   /// The copy's own last `\maketitle` body, one of [`Self::title_page`] ([`copy_provides_maketitle`]).
   pub maketitle:     Option<Tokens>,
+  /// The body of the copy's own last `\appendix` ([`copy_own_appendix`]).
+  pub appendix:      Option<Tokens>,
   /// The classes the copy's own code loaded (`\LoadClass`, and the classes loaded inside it: [`ClassLoadFrame`]): the
   /// real class has the names they define ([`copy_provides_text_default_clashes`]).
   pub loads_classes: Vec<String>,
@@ -2653,10 +2655,16 @@ fn counter_part(name: &str) -> Option<String> {
 /// Keep a stand-in copy's own title page (`\maketitle`, `\@maketitle`), defined while it is read
 /// ([`install_definition`], `\newcommand`'s refusal), whether the binding's lock refuses it or the overlay holds it:
 /// what it prints decides which of the copy's setter defaults the document shows (`frontmatter_stores::copy_title_page_prints`,
-/// latexml_engine).
+/// latexml_engine). Its `\appendix` too, for [`copy_own_appendix`].
 pub fn note_copy_provides_title_page(token: &Token, body: &Tokens) {
   let id = crate::definition::origin::copy_provides();
   if id == 0 || !matches!(token.get_catcode(), Catcode::CS) {
+    return;
+  }
+  if token.with_cs_name(|name| name == "\\appendix") {
+    if let Some(copy) = state_mut!().copy_provides_copies.get_mut(id as usize - 1) {
+      copy.appendix = Some(body.clone());
+    }
     return;
   }
   if !token.with_cs_name(|name| matches!(name, "\\maketitle" | "\\@maketitle")) {
@@ -4188,6 +4196,48 @@ pub fn copy_kept_meaning(token: &Token) -> Option<Stored> {
         .is_some_and(|kept| same_meaning(kept, &current))
     })
     .and_then(|copy| copy.overlay.get(&key).cloned())
+}
+
+/// The meaning the latest stand-in copy that redefined `token` for its own code only gave it, for a binding that takes
+/// it over once the copy is read (ws-rv9x6's `\the<counter>`).
+pub fn copy_own_definition(token: &Token) -> Option<Stored> {
+  let key = meaning_key(token);
+  state!()
+    .copy_provides_copies
+    .iter()
+    .rev()
+    .find(|copy| copy.declined.contains(&key))
+    .and_then(|copy| copy.overlay.get(&key).cloned())
+}
+
+/// The `\appendix` the latest stand-in copy that defines one gave it, for the binding's own to run (latexml_engine
+/// `copy_appendix`): the definition kept for the copy's own code, or the body of a `\newcommand\appendix` refused beside
+/// ours, which a class built on no standard class gives (ws-ijmpa.cls:898), if it takes no argument.
+pub fn copy_own_appendix() -> Option<Stored> {
+  let key = meaning_key(&T_CS!("\\appendix"));
+  let (kept, body) = state!()
+    .copy_provides_copies
+    .iter()
+    .rev()
+    .find(|copy| copy.declined.contains(&key) || copy.appendix.is_some())
+    .map(|copy| {
+      let kept = copy
+        .declined
+        .contains(&key)
+        .then(|| copy.overlay.get(&key).cloned())
+        .flatten();
+      (kept, copy.appendix.clone())
+    })?;
+  kept.or_else(|| {
+    body
+      .filter(|body| {
+        !body
+          .unlist_ref()
+          .iter()
+          .any(crate::tokens::is_parameter_token)
+      })
+      .map(Stored::Tokens)
+  })
 }
 
 /// Is `token`'s current meaning owned by LaTeXML's semantic layer, for [`note_copy_provides_assignment`]? Either the

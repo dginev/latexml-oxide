@@ -10,6 +10,16 @@ use crate::symbol_fonts::{
   declare_mathcode, declare_symbol_font, set_symbol_font, symbol_font_family,
 };
 
+/// The counter a document's own `\refstepcounter{X}` steps: X where it is a counter (a class's `\newcounter{appendix}`,
+/// whose type counts with `section` once the appendices open), else the one its type counts with.
+fn counter_of_raw_step(ctype: &str) -> String {
+  if counter_is_defined(ctype) && !is_counter_alias(ctype) {
+    ctype.to_string()
+  } else {
+    counter_for_type(ctype)
+  }
+}
+
 #[rustfmt::skip]
 pub(crate) fn load() -> Result<()> {
   // ======================================================================
@@ -1861,9 +1871,9 @@ pub(crate) fn load() -> Result<()> {
     let ctype = Expand!(ctype).to_string();
     let ctype = strip_counter_type_sentinel(&ctype);
     let ctr = counter_for_type(ctype);
-    let (label, label_type) = match take_pending_step(&ctr) {
-      Some(planned) => ("\\lx@refstepcounter@label@planned", planned),
-      None => ("\\lx@refstepcounter@label", ctype.to_string()),
+    let (ctr, label, label_type) = match take_pending_step(&ctr) {
+      Some(planned) => (ctr, "\\lx@refstepcounter@label@planned", planned),
+      None => (counter_of_raw_step(ctype), "\\lx@refstepcounter@label", ctype.to_string()),
     };
     // latex.ltx `\refstepcounter` steps `#1` as given: the name in letters.
     let mut tokens = vec![T_CS!("\\stepcounter"), T_BEGIN!()];
@@ -1878,7 +1888,7 @@ pub(crate) fn load() -> Result<()> {
   // (`\newtcolorbox[auto counter]`), 2402.06608 (`[blend into=figures]`), 2609.20563 (`\newtcblisting`).
   DefPrimitive!("\\lx@refstepcounter@label{}", sub[(ctype)] {
     let ctype = Expand!(ctype).to_string();
-    let ctr = counter_for_type(&ctype);
+    let ctr = counter_of_raw_step(&ctype);
     let props = label_stepped_counter(&ctype, &ctr)?;
     note_raw_refstep(&ctr, &props);
   });

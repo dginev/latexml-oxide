@@ -1,0 +1,22 @@
+% witness: 2412.10100 (the class copy)
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A.1, B.1."
+% engines: rust MAIN1518 = 0 errors, 2, 3
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">A.1</tag>`
+% row:     has `<tag role="refnum">B.1</tag>`
+\begin{filecontents*}[overwrite]{appolb.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{appolb}[2020/01/01]
+\LoadClass{article}
+\renewcommand\appendix{\par\setcounter{section}{0}\setcounter{subsection}{0}%
+\renewcommand\thesection{\@Alph\c@section}\def\theequation{\thesection.\@arabic\c@equation}\@addtoreset{equation}{section}}
+\end{filecontents*}
+\documentclass{appolb}
+\begin{document}
+\section{One}\begin{equation}x\end{equation}
+\appendix
+\section{A}\begin{equation}x\label{a}\end{equation}
+\section{B}\begin{equation}x\label{b}\end{equation}
+See \ref{a}, \ref{b}.
+\end{document}

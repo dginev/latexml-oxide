@@ -1,0 +1,27 @@
+% witness: 2007.03948 (3 tables), 2105.00032
+% oracle:  pdflatex (TL 2025) 0 `!`; "See A1, 2."
+% engines: rust MAIN1518 = 0 errors, 2, 2
+% status:  RED (8a48d060452) -> GREEN (LABELCLASS)
+% row:     errors 0
+% row:     has `<tag role="refnum">A1</tag>`
+% row:     has `<tag role="refnum">2</tag>`
+\begin{filecontents*}[overwrite]{mdpi.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{mdpi}[02/18/2021 MDPI paper class]
+\LoadClass{article}
+\RequirePackage{newfloat}
+\newcommand{\appendixtitles}[1]{}\newcommand{\Title}[1]{\title{#1}}\newcommand{\Author}[1]{\author{#1}}
+\DeclareFloatingEnvironment[name=Table]{specialtable}
+\newcommand{\appendixstart}{\setcounter{section}{0}\setcounter{specialtable}{0}}
+\renewcommand{\appendix}{\gdef\thesection{\@Alph\c@section}\renewcommand{\thespecialtable}{A\arabic{specialtable}}}
+\end{filecontents*}
+\documentclass[entropy,article]{mdpi}
+\Title{T}\Author{A}
+\begin{document}
+\section{One}
+\begin{specialtable}\caption{a}X\end{specialtable}\begin{table}\caption{b}X\end{table}
+\appendixstart\appendix
+\section{App}
+\begin{specialtable}\caption{c}\label{s}X\end{specialtable}\begin{table}\caption{d}\label{t}X\end{table}
+See \ref{s}, \ref{t}.
+\end{document}
