@@ -1,0 +1,22 @@
+% witness: 0812.2480 (svmult.cls's `{prob}{\nocaption}`), 1410.6039 (svjour3)
+% shape:   `\nocaption`, a class name renewed by the paper, `\spdefaulttheorem` on the theorem counter
+% oracle:  pdflatex, svjour3.cls v3.2 (:806, :824-846, :916): "Theorem 1", "Fact 2" bold, "1", "2 (Hard)" bold without a name,
+%          "Beispiel 3 (Two)" italic
+% row: errors 0
+% row: warnings 0
+% row: has `font="bold"><tag>Fact 2</tag></title>`
+% row: has `font="bold"><tag>1</tag></title>`
+% row: has `font="bold"><tag>2</tag> (Hard)</title>`
+% row: has `font="italic"><tag>Beispiel 3</tag> (Two)</title>`
+% status:  FIXED
+\documentclass[envcountsame]{svjour3}
+\spnewtheorem{task}{\nocaption}{\bfseries}{\rmfamily}
+\spdefaulttheorem{fact}{Fact}{\bfseries}{\itshape}
+\renewcommand\examplename{Beispiel}
+\begin{document}
+\begin{theorem} Tbody.\end{theorem}
+\begin{fact} Fbody.\end{fact}
+\begin{task} Kbody.\end{task}
+\begin{task}[Hard] Nbody.\end{task}
+\begin{example}[Two] Ebody.\end{example}
+\end{document}

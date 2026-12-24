@@ -93,8 +93,7 @@ pub fn svjour_definitions(class: &str) -> Result<()> {
   // The class's theorem set (svjour3.cls:885-933, svjour.cls:756-792), numbered as the options say: `{theorem}`
   // within the section ("1.1") under envcountsect, else on its own ("1") and reset by each section under
   // envcountreset; the others on the theorem counter under envcountsame ("Theorem 1, Lemma 2"), within the section
-  // under envcountsect, else each on its own counter (reset by each section under envcountreset). sv_support's
-  // `\@ifundefined` set (svmult's, `{theorem}` within the section) then skips them. Perl's binding gave every class
+  // under envcountsect, else each on its own counter (reset by each section under envcountreset). Perl's binding gave every class
   // `{theorem}` within the section whatever the options (sv_support.sty.ltxml:216; svjour.cls.ltxml:24-26 "These could
   // affect numbering"; 1604.08616: "Theorem 3.1" where the PDF prints 1): KNOWN_PERL_ERRORS #1100. A counter reset
   // by each section is declared within it (`\lx@svjour@reset`) and printed alone, "1", so its ids carry the section,
@@ -103,20 +102,22 @@ pub fn svjour_definitions(class: &str) -> Result<()> {
   // svjour2 and svjour3): empty, "." only under envcountsect (and numbook), so a paper's own
   // `\newtheorem{x}{X}[section]` prints "11", "A1", as pdflatex (KNOWN_PERL_ERRORS #1111). Guards
   // `perfect_kernel_batch78q::{svjour_theorem_counters, theorem_counter_separator_is_the_class_s}`.
+  sv_support_sty::theorems::define_class_theorems()?;
   RawTeX!(r"\if@numbook\renewcommand\thefigure{\thesection.\@arabic\c@figure}\renewcommand\thetable{\thesection.\@arabic\c@table}%
 \renewcommand\theequation{\thesection.\@arabic\c@equation}%
 \@addtoreset{figure}{section}\@addtoreset{table}{section}\@addtoreset{equation}{section}\fi
 \def\@thmcountersep{}\if@envcntsect\def\@thmcountersep{.}\fi
-\def\lx@svjour@reset#1#2{\newtheorem{#1}{#2}[section]\expandafter\gdef\csname the#1\endcsname{\arabic{#1}}}
-\if@envcntsect\newtheorem{theorem}{Theorem}[section]\else\if@envcntreset\lx@svjour@reset{theorem}{Theorem}\else
-  \newtheorem{theorem}{Theorem}\fi\fi
-\def\lx@svjour@theorem#1#2{\if@envcntsame\newtheorem{#1}[theorem]{#2}\else\if@envcntsect\newtheorem{#1}{#2}[section]\else
-  \if@envcntreset\lx@svjour@reset{#1}{#2}\else\newtheorem{#1}{#2}\fi\fi\fi}
-\lx@svjour@theorem{case}{Case}\lx@svjour@theorem{conjecture}{Conjecture}\lx@svjour@theorem{corollary}{Corollary}%
-\lx@svjour@theorem{definition}{Definition}\lx@svjour@theorem{example}{Example}\lx@svjour@theorem{exercise}{Exercise}%
-\lx@svjour@theorem{lemma}{Lemma}\lx@svjour@theorem{note}{Note}\lx@svjour@theorem{problem}{Problem}%
-\lx@svjour@theorem{property}{Property}\lx@svjour@theorem{proposition}{Proposition}\lx@svjour@theorem{question}{Question}%
-\lx@svjour@theorem{solution}{Solution}\lx@svjour@theorem{remark}{Remark}");
+\def\lx@svjour@reset#1#2#3#4{\lx@spnewtheorem{#1}{#2}[section]{#3}{#4}\expandafter\gdef\csname the#1\endcsname{\arabic{#1}}}
+\if@envcntsect\lx@spnewtheorem{theorem}{Theorem}[section]{\bfseries}{\itshape}\else
+  \if@envcntreset\lx@svjour@reset{theorem}{Theorem}{\bfseries}{\itshape}\else
+    \lx@spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}\fi\fi
+\def\spn@wtheorem#1#2#3#4{\expandafter\@ifdefinable\csname #1\endcsname{\if@envcntsame\lx@spnewtheorem{#1}[theorem]{#2}{#3}{#4}\else
+  \if@envcntsect\lx@spnewtheorem{#1}{#2}[section]{#3}{#4}\else
+    \if@envcntreset\lx@svjour@reset{#1}{#2}{#3}{#4}\else\lx@spnewtheorem{#1}{#2}{#3}{#4}\fi\fi\fi}}");
+  // (svjour.cls:720 sets `{definition}` italic, svjour2.cls and svjour3.cls:921 upright)
+  let definition = if class == "svjour" { "\\itshape" } else { "\\rmfamily" };
+  let set = sv_support_sty::theorems::shared_theorem_set(definition, "\\bfseries");
+  sv_support_sty::theorems::define_theorem_set(class, &set)?;
   RequirePackage!("sv_support");
   // svjour.cls:546-556 (svjour3.cls:631-641): `\vec`, upright bold letters (`\mbox{\boldmath$\mathbf{#1}$}`) or, without
   // `\if@mathematic` (svjour.cls:38, svjour3.cls:45: true), bold italic (`\mbox{\boldmath$#1$}`), not the kernel's arrow

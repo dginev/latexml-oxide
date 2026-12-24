@@ -91,7 +91,7 @@ fn llncs_numbering_default() {
   );
   // The class's `{definition}` has an italic body (llncs.cls:1160 `{\bfseries}{\itshape}`; Perl's binding upright).
   assert!(
-    xml.contains(r#"<title class="ltx_runin"><tag><text font="bold" xml:id="Thmdefinition1.1">Definition 1</text></tag></title> <para xml:id="Thmdefinition1.p1"> <p xml:id="Thmdefinition1.p1.1"><text font="italic" xml:id="Thmdefinition1.p1.1.1">e</text></p> </para> </theorem>"#),
+    xml.contains(r#"<title class="ltx_runin" font="bold"><tag>Definition 1</tag>.</title> <para xml:id="Thmdefinition1.p1"> <p xml:id="Thmdefinition1.p1.1"><text font="italic" xml:id="Thmdefinition1.p1.1.1">e</text></p> </para> </theorem>"#),
     "{xml}"
   );
 }
@@ -353,7 +353,7 @@ fn llncs_aliascntresetthe() {
     assert_eq!(
       theorem_head(&xml, &format!(r#"labels="LABEL:{label}""#)),
       format!(
-        r#"<theorem class="ltx_theorem_{env}" inlist="thm theorem:{env}" labels="LABEL:{label}" xml:id="{id}"> <tags> <tag>{autoref}</tag> <tag role="autoref">{autoref}<text xml:id="{id}.1"/></tag> <tag role="refnum">{number}</tag> <tag role="typerefnum">{autoref}</tag> </tags> <title class="ltx_runin"><tag><text font="bold" xml:id="{id}.2">{autoref}</text></tag></title>"#
+        r#"<theorem class="ltx_theorem_{env}" inlist="thm theorem:{env}" labels="LABEL:{label}" xml:id="{id}"> <tags> <tag>{autoref}</tag> <tag role="autoref">{autoref}<text xml:id="{id}.1"/></tag> <tag role="refnum">{number}</tag> <tag role="typerefnum">{autoref}</tag> </tags> <title class="ltx_runin" font="bold"><tag>{autoref}</tag>.</title>"#
       ),
       "{label}: {xml}"
     );
@@ -373,18 +373,18 @@ fn llncs_renamed_theorem_title() {
   ] {
     let number = autoref.split_once(' ').unwrap().1;
     let id = format!("Thmtheorem{number}");
+    let font = if env == "remark" { "italic" } else { "bold" };
     assert_eq!(
       theorem_head(&xml, &format!(r#"labels="LABEL:{label}""#)),
       format!(
-        r#"<theorem class="ltx_theorem_{env}" inlist="thm theorem:{env}" labels="LABEL:{label}" xml:id="{id}"> <tags> <tag>{autoref}</tag> <tag role="autoref">{autoref}<text xml:id="{id}.1"/></tag> <tag role="refnum">{number}</tag> <tag role="typerefnum">{autoref}</tag> </tags> <title class="ltx_runin"><tag><text font="bold" xml:id="{id}.2">{autoref}</text></tag></title>"#
+        r#"<theorem class="ltx_theorem_{env}" inlist="thm theorem:{env}" labels="LABEL:{label}" xml:id="{id}"> <tags> <tag>{autoref}</tag> <tag role="autoref">{autoref}<text xml:id="{id}.1"/></tag> <tag role="refnum">{number}</tag> <tag role="typerefnum">{autoref}</tag> </tags> <title class="ltx_runin" font="{font}"><tag>{autoref}</tag>.</title>"#
       ),
       "{label}: {xml}"
     );
   }
   assert!(
-    theorem_head(&xml, r#"class="ltx_theorem_proof""#).ends_with(
-      r#"<title class="ltx_runin"><tag><text font="bold" xml:id="Thmproofx1.2">Preuve</text></tag></title>"#
-    ),
+    theorem_head(&xml, r#"class="ltx_theorem_proof""#)
+      .ends_with(r#"<title class="ltx_runin" font="italic"><tag>Preuve</tag>.</title>"#),
     "{xml}"
   );
 }

@@ -404,6 +404,6 @@ An inline proof.
     &xml,
     "theorem",
     &["xml:id=\"Thmproofx2\""],
-    r#"<theorem class="ltx_theorem_proof" inlist="thm theorem:proof" xml:id="Thmproofx2"><tags><tag>Proof</tag><tag role="typerefnum">Proof</tag></tags><title class="ltx_runin"><tag><text font="bold" xml:id="Thmproofx2.1">Proof</text></tag></title><para xml:id="Thmproofx2.p1"><p xml:id="Thmproofx2.p1.1">Because.</p></para></theorem>"#,
+    r#"<theorem class="ltx_theorem_proof" inlist="thm theorem:proof" xml:id="Thmproofx2"><tags><tag>Proof</tag><tag role="typerefnum">Proof</tag></tags><title class="ltx_runin" font="italic"><tag>Proof</tag>.</title><para xml:id="Thmproofx2.p1"><p xml:id="Thmproofx2.p1.1">Because.</p></para></theorem>"#,
   );
 }

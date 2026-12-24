@@ -1,0 +1,34 @@
+% witness: 2407.03666 (llncs.cls with `{remark}` bold over italic, `{conjecture}` too and its own `{observation}`), 2503.04577, 2605.12819
+% shape:   a paper's edited copy of the class (its definer in short): other fonts, a theorem of its own, a commented line
+% oracle:  pdflatex, TL 2025: "Example 1." italic, "Remark 1." bold over an italic body, "Observation 1." bold, "Lemma 1." bold
+% row: errors 0
+% row: warnings 0
+% row: has `font="italic"><tag>Example 1</tag>.</title>`
+% row: has `font="bold"><tag>Remark 1</tag>.</title>`
+% row: has `<text font="italic">Rbody.`
+% row: has `font="bold"><tag>Observation 1</tag>.</title>`
+% row: has `font="bold"><tag>Lemma 1</tag>.</title>`
+% row: count 3 `<text font="italic">`
+% status:  FIXED
+\begin{filecontents}{svmult.cls}
+\ProvidesClass{svmult}\LoadClass{article}
+\def\@thmcounterend{.}
+\def\@spynthm#1#2#3#4{\expandafter\@ifdefinable\csname #1\endcsname
+   {\@definecounter{#1}\expandafter\xdef\csname the#1\endcsname{\@thmcounter{#1}}%
+   \expandafter\xdef\csname #1name\endcsname{#2}%
+   \global\@namedef{#1}{\@spthm{#1}{\csname #1name\endcsname}{#3}{#4}}\global\@namedef{end#1}{\endtrivlist}}}
+\def\@spthm#1#2#3#4{\refstepcounter{#1}\trivlist\item[\hskip\labelsep{#3#2\ \csname the#1\endcsname\@thmcounterend}]#4\ignorespaces}
+\let\spn@wtheorem=\@spynthm
+\spn@wtheorem{example}{Example}{\itshape}{\rmfamily}
+\spn@wtheorem{lemma}{Lemma}{\bfseries}{\itshape}
+%\spn@wtheorem{remark}{Remark}{\itshape}{\rmfamily}
+\spn@wtheorem{remark}{Remark}{\bfseries}{\itshape}
+\spn@wtheorem{observation}{Observation}{\bfseries}{\itshape}
+\end{filecontents}
+\documentclass{svmult}
+\begin{document}
+\begin{example} Ebody.\end{example}
+\begin{remark} Rbody.\end{remark}
+\begin{observation} Obody.\end{observation}
+\begin{lemma} Lbody.\end{lemma}
+\end{document}

@@ -457,8 +457,7 @@ LoadDefinitions!({
   sv_support_sty::numbering::number_the_contributions()?;
 
   // Theorem-family \xxxname definitions. The class's `\spnewtheorem` is ported further below (its branches over the
-  // `\lx@spnewtheorem` primitive, via define_new_theorem), and the theorem environments are installed there with
-  // their per-theorem bodyfont honored (capfont/title font is still ignored).
+  // `\lx@spnewtheorem` primitive), and the theorem environments are installed there.
   RawTeX!(r#"\def\theoremname{Theorem}
 \def\claimname{Claim}
 \def\proofname{Proof}
@@ -479,28 +478,7 @@ LoadDefinitions!({
   // The theorem environments themselves are installed with `\spnewtheorem` and `\spn@wtheorem` (below, after
   // the primitive is defined), numbered by the class's options as llncs.cls numbers them.
 
-  // `\lx@spnewtheorem*{env}[numberedlike]{caption}[within]{capfont}{bodyfont}` defines the environment the class's
-  // `\spnewtheorem` branches (below) define. Perl llncs.cls.ltxml L101-157 is this as `\spnewtheorem` itself:
-  // `DefMacro('\spnewtheorem ...', sub { ... DefMacroI + NewCounter + MergeFont ... })` — a macro whose
-  // body imperatively installs new CSes/env bindings + counters.
-  // Rust uses DefPrimitive (stomach-level) because the installation
-  // needs to happen at digest-stable time so subsequent uses of the
-  // new `{env}` work. WISDOM #44: kind flip is intentional —
-  // it is a preamble-declaration only, never
-  // captured by `\edef`/`\ifx`. The per-theorem `bodyfont` is honored
-  // (Perl L144 `afterDigestBegin => sub { Digest($bodyfont); }`): e.g.
-  // `proof`/`case` pass `\rmfamily` = upright body, overriding the amsthm
-  // default `\itshape`. `capfont` (the title font) is still ignored.
-  DefPrimitive!("\\lx@spnewtheorem OptionalMatch:* {}[]{}[] {}{}", sub[(flag, thmset, otherthmset, typ, reset, _capfont, bodyfont)] {
-    sv_support_sty::numbering::in_the_class_style(|| engine::latex_constructs::define_new_theorem(
-      flag.filter(|f| !f.is_empty()),
-      thmset,
-      otherthmset.filter(|t| !t.is_empty()),
-      if typ.is_empty() { None } else { Some(typ) },
-      reset.filter(|t| !t.is_empty()),
-      Some(bodyfont).filter(|t| !t.is_empty()),
-    ))?;
-  });
+  sv_support_sty::theorems::define_class_theorems()?;
   // llncs.cls:1061 (the block :1060-1125, TL 2025 v2.26): `\spnewtheorem` is the class's, dispatching on its `*` and
   // `[`s to `\@sthm`/`\@Ynthm` (unnumbered), `\@spothm{env}[numberedlike]{caption}{capfont}{bodyfont}` (another
   // theorem's counter), `\@spxnthm{env}{caption}[within]{capfont}{bodyfont}` (a counter within `within`) and
@@ -519,12 +497,12 @@ LoadDefinitions!({
 \def\@spnthm#1#2{\@ifnextchar[{\@spxnthm{#1}{#2}}{\@spynthm{#1}{#2}}}
 \def\@Sthm#1{\@ifnextchar[{\@spothm{#1}}{\@spnthm{#1}}}
 \def\@spynthm#1#2#3#4{\expandafter\@ifdefinable\csname #1\endcsname
-  {\expandafter\xdef\csname #1name\endcsname{#2}\lx@spnewtheorem{#1}{\csname #1name\endcsname}{#3}{#4}}}
+  {\lx@spnewtheorem{#1}{#2}{#3}{#4}}}
 \def\@spxnthm#1#2[#3]#4#5{\expandafter\@ifdefinable\csname #1\endcsname
-  {\expandafter\xdef\csname #1name\endcsname{#2}\lx@spnewtheorem{#1}{\csname #1name\endcsname}[#3]{#4}{#5}}}
+  {\lx@spnewtheorem{#1}{#2}[#3]{#4}{#5}}}
 \def\@sthm#1#2{\@Ynthm{#1}{#2}}
 \def\@Ynthm#1#2#3#4{\expandafter\@ifdefinable\csname #1\endcsname
-  {\expandafter\xdef\csname #1name\endcsname{#2}\lx@spnewtheorem*{#1}{\csname #1name\endcsname}{#3}{#4}}}");
+  {\lx@spnewtheorem*{#1}{#2}{#3}{#4}}}");
   Let!("\\spdefaulttheorem", "\\spnewtheorem");
   // `\@spothm` differs between versions; the paper's copy of the class decides (the TL 2025 v2.26 one without a
   // copy). Each raises the class's "No theorem environment `#2' defined" (an Error) for an undefined counter `#2`.
@@ -560,9 +538,9 @@ LoadDefinitions!({
     .map_or((true, true), |body| (body.contains("\\newaliascnt"), body.contains("\\@addtoreset")));
   let reset = if section_reset { r"\if@envcntsect\@addtoreset{#1}{section}\fi" } else { "" };
   let define = if alias {
-    s!(r"\lx@llncs@newaliascnt{{#1}}{{#2}}\expandafter\xdef\csname #1name\endcsname{{#3}}{reset}\lx@spnewtheorem{{#1}}[#1]{{\csname #1name\endcsname}}{{#4}}{{#5}}")
+    s!(r"\lx@llncs@newaliascnt{{#1}}{{#2}}{reset}\lx@spnewtheorem{{#1}}[#1]{{#3}}{{#4}}{{#5}}")
   } else {
-    r"\expandafter\xdef\csname #1name\endcsname{#3}\lx@spnewtheorem{#1}[#2]{\csname #1name\endcsname}{#4}{#5}".to_string()
+    r"\lx@spnewtheorem{#1}[#2]{#3}{#4}{#5}".to_string()
   };
   RawTeX!(&s!(r"\def\@spothm#1[#2]#3#4#5{{\@ifundefined{{c@#2}}{{\@latexerr{{No theorem environment `#2' defined}}\@eha}}{{\expandafter\@ifdefinable\csname #1\endcsname{{{define}}}}}}}"));
   RawTeX!(r"\if@envcntsame\def\spn@wtheorem#1#2#3#4{\@spothm{#1}[theorem]{#2}{#3}{#4}}
@@ -576,10 +554,7 @@ LoadDefinitions!({
   // envcountreset, by chapter otherwise); `{claim}` and `{proof}` unnumbered; the rest through `\spn@wtheorem`
   // (the theorem counter under envcountsame, by section under envcountsect, on their own otherwise). pdflatex,
   // TL 2025 v2.26: "Theorem 1, Lemma 1, Theorem 2" by default, "Theorem 1, Lemma 2" under envcountsame, "1.1"
-  // under envcountsect (0906.4121's "Fact 3.1"). The capfont/bodyfont pairs are the class's, the same in every
-  // shipped copy: `{definition}`'s body is italic (Perl's binding, upright). The `\@ifundefined` guards are a
-  // Rust-only defensive keep (skip an env a preloaded package already defined); a plain `\documentclass{llncs}`
-  // load pre-defines none of them. The separator between a within-counter's number and its own, `\@thmcountersep`,
+  // under envcountsect (0906.4121's "Fact 3.1"). The separator between a within-counter's number and its own, `\@thmcountersep`,
   // is the class's (llncs.cls:1058, :1141; every one of 613 census copies): empty, "." only under envcountsect, so a
   // paper's own `\newtheorem{x}{X}[section]` prints "11", "A1", as pdflatex (KNOWN_PERL_ERRORS #1111). Guard
   // `perfect_kernel_batch78q::theorem_counter_separator_is_the_class_s`.
@@ -589,23 +564,9 @@ LoadDefinitions!({
 \else
   \spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}
   \if@envcntreset\@addtoreset{theorem}{section}\else\@addtoreset{theorem}{chapter}\fi
-\fi}{}
-\@ifundefined{claim}{\spnewtheorem*{claim}{Claim}{\itshape}{\rmfamily}}{}
-\@ifundefined{proof}{\spnewtheorem*{proof}{Proof}{\itshape}{\rmfamily}}{}
-\@ifundefined{case}{\spn@wtheorem{case}{Case}{\itshape}{\rmfamily}}{}
-\@ifundefined{conjecture}{\spn@wtheorem{conjecture}{Conjecture}{\itshape}{\rmfamily}}{}
-\@ifundefined{corollary}{\spn@wtheorem{corollary}{Corollary}{\bfseries}{\itshape}}{}
-\@ifundefined{definition}{\spn@wtheorem{definition}{Definition}{\bfseries}{\itshape}}{}
-\@ifundefined{example}{\spn@wtheorem{example}{Example}{\itshape}{\rmfamily}}{}
-\@ifundefined{exercise}{\spn@wtheorem{exercise}{Exercise}{\itshape}{\rmfamily}}{}
-\@ifundefined{lemma}{\spn@wtheorem{lemma}{Lemma}{\bfseries}{\itshape}}{}
-\@ifundefined{note}{\spn@wtheorem{note}{Note}{\itshape}{\rmfamily}}{}
-\@ifundefined{problem}{\spn@wtheorem{problem}{Problem}{\itshape}{\rmfamily}}{}
-\@ifundefined{property}{\spn@wtheorem{property}{Property}{\itshape}{\rmfamily}}{}
-\@ifundefined{proposition}{\spn@wtheorem{proposition}{Proposition}{\bfseries}{\itshape}}{}
-\@ifundefined{question}{\spn@wtheorem{question}{Question}{\itshape}{\rmfamily}}{}
-\@ifundefined{solution}{\spn@wtheorem{solution}{Solution}{\itshape}{\rmfamily}}{}
-\@ifundefined{remark}{\spn@wtheorem{remark}{Remark}{\itshape}{\rmfamily}}{}"#);
+\fi}{}"#);
+  let set = sv_support_sty::theorems::shared_theorem_set("\\itshape", "\\itshape");
+  sv_support_sty::theorems::define_theorem_set("llncs", &set)?;
   // llncs.cls:1059, :1100-1139: the class's theorem starts, which a paper's own environments call, closed by
   // `\@endtheorem` (1505.02579 definitions.sty:60 `\@namedef{#4}{\@Thm{#1\space\ref{#4}}{#2}{#3}}`).
   RawTeX!(r"\def\@thmcounterend{.}

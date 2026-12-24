@@ -1,0 +1,31 @@
+% witness: 2205.00680, 2010.04721 (llncs and svmult papers that load amsthm)
+% shape:   the class's theorems beside amsthm's `\theoremstyle{remark}` and, after it, `\swapnumbers`
+% oracle:  pdflatex, TL 2025: "Example 1." italic over an upright body, "Observation 1 (Seen)." bold over an italic one; the paper's own
+%          `\newtheorem` takes amsthm's head, "Fact 1 (Known).", swapped "1 Rule."; the class's stays "Step 1."
+% row: errors 0
+% row: warnings 0
+% row: has `font="italic"><tag>Example 1</tag>.</title>`
+% row: has `font="bold"><tag>Observation 1</tag> (Seen).</title>`
+% row: has `<text font="italic">Obody.`
+% row: has `Fact 1</text></tag>`
+% row: count 1 `<text font="italic">Obody.`
+% row: lacks `<text font="italic">Ebody.`
+% row: has `font="bold"><tag>Step 1</tag>.</title>`
+% row: has `1 Rule`
+% status:  FIXED
+\documentclass{llncs}
+\let\proof\relax\let\endproof\relax
+\usepackage{amsthm}
+\theoremstyle{remark}
+\newtheorem{fact}{Fact}
+\spnewtheorem{obs}{Observation}{\bfseries}{\itshape}
+\swapnumbers
+\newtheorem{rule1}{Rule}
+\spnewtheorem{step}{Step}{\bfseries}{\rmfamily}
+\begin{document}
+\begin{example} Ebody.\end{example}
+\begin{obs}[Seen] Obody.\end{obs}
+\begin{fact}[Known] Fbody.\end{fact}
+\begin{rule1} Xbody.\end{rule1}
+\begin{step} Sbody.\end{step}
+\end{document}
