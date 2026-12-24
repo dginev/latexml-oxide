@@ -99,8 +99,8 @@ pub fn shipped_copy_text(ext: &str) -> Result<Option<String>> {
   })
 }
 
-/// The text of the file `file` of type `ext` in the paper's source (not a binding), its bytes read as Latin-1
-/// characters, or the virtual file a `{filecontents}` wrote. A binding that serves every version of a generic file
+/// The text of the file `file` of type `ext` in the paper's source (not a binding), decoded as the mouth decodes a
+/// file it reads, or the virtual file a `{filecontents}` wrote. A binding that serves every version of a generic file
 /// reads the copy TeX would load where the versions conflict (epsf's size reset, `epsf_sty`).
 pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
   find_file(
@@ -115,7 +115,7 @@ pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
     vfs_read(&path).or_else(|| {
       std::fs::read(path)
         .ok()
-        .map(|bytes| bytes.iter().map(|&b| b as char).collect::<String>())
+        .map(|bytes| mouth::decode_input_bytes(&bytes))
     })
   })
 }
@@ -478,19 +478,41 @@ pub fn class_options() -> Result<Vec<String>> {
 /// as an intern at Westlake University.}`, 2606.24824's copy :598).
 pub fn class_code_argument(text: &str, call: &str) -> Option<String> {
   let code = class_code(text);
-  code.match_indices(call).find_map(|(at, _)| {
-    let rest = code[at + call.len()..].strip_prefix('{')?;
-    let mut depth = 0usize;
-    for (i, c) in rest.char_indices() {
-      match c {
-        '{' => depth += 1,
-        '}' if depth == 0 => return Some(rest[..i].to_string()),
-        '}' => depth -= 1,
-        _ => {},
+  code
+    .match_indices(call)
+    .find_map(|(at, _)| braced(&code[at + call.len()..]).map(|(argument, _)| argument.to_string()))
+}
+
+/// The calls of `command` in `text` (a class file's) outside a comment that are followed by `arguments` braced
+/// arguments: what follows the command in each, as written (`{case}{Case}{\\itshape}{\\rmfamily}`).
+pub fn class_code_calls(text: &str, command: &str, arguments: usize) -> Vec<String> {
+  let code = class_code(text);
+  code
+    .match_indices(command)
+    .filter_map(|(at, _)| {
+      let call = &code[at + command.len()..];
+      let mut rest = call;
+      for _ in 0..arguments {
+        (_, rest) = braced(rest.trim_start())?;
       }
+      Some(call[..call.len() - rest.len()].to_string())
+    })
+    .collect()
+}
+
+/// The braced text that begins `text`, its braces balanced, and what follows it.
+fn braced(text: &str) -> Option<(&str, &str)> {
+  let inner = text.strip_prefix('{')?;
+  let mut depth = 0usize;
+  for (i, c) in inner.char_indices() {
+    match c {
+      '{' => depth += 1,
+      '}' if depth == 0 => return Some((&inner[..i], &inner[i + 1..])),
+      '}' => depth -= 1,
+      _ => {},
     }
-    None
-  })
+  }
+  None
 }
 
 /// `text` without its comments (`%` to the end of the line). A line ends where TeX Live's TeX ends it, at a carriage

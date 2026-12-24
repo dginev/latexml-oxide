@@ -38,7 +38,9 @@ LoadDefinitions!({
   // `undefined:\includegraphics` and cascade (`_` in text mode). Mirror the
   // OmniBus outcome. Witness 2004.07524 (svproc proceedings with `\includegraphics`).
   RequirePackage!("graphicx");
-  svmult_cls::theorems::define_theorem_set()?;
+  RawTeX!(r"\def\@thmcounterend{.}");
+  let set = sv_support_sty::theorems::shared_theorem_set("\\itshape", "\\itshape");
+  svmult_cls::theorems::define_theorem_set("svproc", &set)?;
   RequirePackage!("sv_support");
   // svproc.cls:1061, :1135: a theorem within a counter is "11", without a separator, unless `envcountsect` sets one.
   RawTeX!(r"\if@envcntshowhiercnt\def\@thmcountersep{.}\else\def\@thmcountersep{}\fi");

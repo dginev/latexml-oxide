@@ -381,8 +381,8 @@ fn svjour_theorem_counters() {
       "Thmtheorem2",
       "<theorem class=\"ltx_theorem_theorem\" inlist=\"thm theorem:theorem\" labels=\"LABEL:t2\" xml:id=\"Thmtheorem2\">\
  <tags><tag>Theorem 2</tag><tag role=\"refnum\">2</tag><tag role=\"typerefnum\">Theorem 2</tag></tags>\
- <title class=\"ltx_runin\"><tag><text font=\"bold\" xml:id=\"Thmtheorem2.1\">Theorem 2</text></tag>\
- </title><para xml:id=\"Thmtheorem2.p1\"><p xml:id=\"Thmtheorem2.p1.1\">\
+ <title class=\"ltx_runin\" font=\"bold\"><tag>Theorem 2</tag></title>\
+ <para xml:id=\"Thmtheorem2.p1\"><p xml:id=\"Thmtheorem2.p1.1\">\
  <text font=\"italic\" xml:id=\"Thmtheorem2.p1.1.1\">C.</text></p></para></theorem>",
     )],
   );
@@ -394,9 +394,9 @@ fn svjour_theorem_counters() {
       "Thmtheorem4",
       "<theorem class=\"ltx_theorem_definition\" inlist=\"thm theorem:definition\" labels=\"LABEL:d1\" xml:id=\"Thmtheorem4\">\
  <tags><tag>Definition 4</tag><tag role=\"refnum\">4</tag><tag role=\"typerefnum\">Definition 4</tag>\
- </tags><title class=\"ltx_runin\"><tag><text font=\"bold\" xml:id=\"Thmtheorem4.1\">Definition 4</text>\
- </tag></title><para xml:id=\"Thmtheorem4.p1\"><p xml:id=\"Thmtheorem4.p1.1\">\
- <text font=\"italic\" xml:id=\"Thmtheorem4.p1.1.1\">D.</text></p></para></theorem>",
+ </tags><title class=\"ltx_runin\" font=\"bold\"><tag>Definition 4</tag></title>\
+ <para xml:id=\"Thmtheorem4.p1\"><p xml:id=\"Thmtheorem4.p1.1\">\
+ D.</p></para></theorem>",
     )],
   );
   assert_numbers(
@@ -407,8 +407,8 @@ fn svjour_theorem_counters() {
       "S2.Thmlemma1",
       "<theorem class=\"ltx_theorem_lemma\" inlist=\"thm theorem:lemma\" labels=\"LABEL:l2\" xml:id=\"S2.Thmlemma1\">\
  <tags><tag>Lemma 2.1</tag><tag role=\"refnum\">2.1</tag><tag role=\"typerefnum\">Lemma 2.1</tag></tags>\
- <title class=\"ltx_runin\"><tag><text font=\"bold\" xml:id=\"S2.Thmlemma1.1\">Lemma 2.1</text></tag>\
- </title><para xml:id=\"S2.Thmlemma1.p1\"><p xml:id=\"S2.Thmlemma1.p1.1\">\
+ <title class=\"ltx_runin\" font=\"bold\"><tag>Lemma 2.1</tag></title>\
+ <para xml:id=\"S2.Thmlemma1.p1\"><p xml:id=\"S2.Thmlemma1.p1.1\">\
  <text font=\"italic\" xml:id=\"S2.Thmlemma1.p1.1.1\">E.</text></p></para></theorem>",
     )],
   );
@@ -420,8 +420,8 @@ fn svjour_theorem_counters() {
       "S2.Thmtheorem1",
       "<theorem class=\"ltx_theorem_theorem\" inlist=\"thm theorem:theorem\" labels=\"LABEL:t2\" xml:id=\"S2.Thmtheorem1\">\
  <tags><tag>Theorem 1</tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Theorem 1</tag></tags>\
- <title class=\"ltx_runin\"><tag><text font=\"bold\" xml:id=\"S2.Thmtheorem1.1\">Theorem 1</text></tag>\
- </title><para xml:id=\"S2.Thmtheorem1.p1\"><p xml:id=\"S2.Thmtheorem1.p1.1\">\
+ <title class=\"ltx_runin\" font=\"bold\"><tag>Theorem 1</tag></title>\
+ <para xml:id=\"S2.Thmtheorem1.p1\"><p xml:id=\"S2.Thmtheorem1.p1.1\">\
  <text font=\"italic\" xml:id=\"S2.Thmtheorem1.p1.1.1\">C.</text></p></para></theorem>",
     )],
   );

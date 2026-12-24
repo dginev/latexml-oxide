@@ -1,0 +1,34 @@
+% witness: 2202.12012 (ar5iv issue 373), 0708.1921, 2407.21129
+% shape:   tac.cls's theorems: the number first, small capitals, the optional note upright in brackets after the period
+% oracle:  pdflatex 0 errors with 2202.12012's tac.cls (:143-204): "1.1. Definition. A slanted body.", "1.3. Theorem. [Credit]Noted body.", "1.4. Theorem. [1]Cited body."
+% row: errors 0
+% row: has `font="smallcaps">1.1. Definition.</title>`
+% row: has `<text font="italic">A slanted body.`
+% row: has `font="smallcaps">1.2. Remark.</title>`
+% row: lacks `<text font="italic">An upright body.`
+% row: has `1.3. Theorem. <text font="upright">[Credit]</text></title>`
+% row: count 0 `([Credit])`
+% row: count 0 `(Credit)`
+% row: lacks `<text font="italic">Upright and noted.`
+% row: has `font="smallcaps">1.6.1. Lemma.</title>`
+% row: lacks `<text font="italic">Deep upright.`
+% row: has `<tag role="typerefnum">Definition 1.1</tag>`
+% status:  FIXED
+\documentclass{tac}
+\title{T}\author{A. Author}\address{Here}\eaddress{a@b.c}\amsclass{18}\keywords{k}\copyrightyear{2020}
+\begin{document}
+\maketitle
+\section{One}
+\begin{definition}\label{d}A slanted body.\end{definition}
+\begin{remark}An upright body.\end{remark}
+\begin{theorem}[Credit]Noted body.\end{theorem}
+\begin{theorem}[\cite{k}]Cited body.\end{theorem}
+\begin{example}[Credit]Upright and noted.\end{example}
+See \ref{d}.
+\subsection{Plain heading}
+Text.
+\thirdleveltheorems
+\begin{lemma}Deep body.\end{lemma}
+\begin{notation}Deep upright.\end{notation}
+\begin{thebibliography}{9}\bibitem{k} K.\end{thebibliography}
+\end{document}

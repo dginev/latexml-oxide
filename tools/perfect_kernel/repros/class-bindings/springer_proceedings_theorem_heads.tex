@@ -1,0 +1,36 @@
+% witness: 2205.00680 ("Example 1." italic), 1701.01390 (`{\bf}{\rm}`), 2203.01272 (an empty body font)
+% shape:   llncs's own theorems, a paper's `\spnewtheorem` and its plain `\newtheorem`
+% oracle:  pdflatex, TL 2025 llncs.cls (:1059, :1112-1138): "Theorem 1.", "Lemma 1 (Zorn)." bold, "Example 1.", "Remark 1 (Two).",
+%          "Proof." italic over an upright body, "Observation 1." in small capitals, "Fact 1" bold without a stop
+% row: errors 0
+% row: warnings 0
+% row: has `font="bold"><tag>Theorem 1</tag>.</title>`
+% row: has `font="bold"><tag>Lemma 1</tag> (Zorn).</title>`
+% row: has `font="italic"><tag>Example 1</tag>.</title>`
+% row: has `font="italic"><tag>Remark 1</tag> (Two).</title>`
+% row: has `font="italic"><tag>Proof</tag>.</title>`
+% row: has `font="smallcaps"><tag>Observation 1</tag>.</title>`
+% row: has `font="bold"><tag>Assumption 1</tag>.</title>`
+% row: has `font="italic"><tag>Counterexample 2</tag>.</title>`
+% row: has `Fact 1</text></tag></title>`
+% row: has `<text font="italic">Tbody.`
+% row: has `<text font="italic">Lbody.`
+% row: has `<text font="italic">Fbody.`
+% row: count 3 `<text font="italic">`
+% status:  FIXED
+\documentclass{llncs}
+\spnewtheorem{obs}{Observation}{\scshape}{\rmfamily}
+\spnewtheorem{assumption}{Assumption}{\bf}{\rm}
+\spnewtheorem{counter}[example]{Counterexample}{\itshape}{}
+\newtheorem{fact}{Fact}
+\begin{document}
+\begin{theorem} Tbody.\end{theorem}
+\begin{lemma}[Zorn] Lbody.\end{lemma}
+\begin{example} Ebody.\end{example}
+\begin{remark}[Two] Rbody.\end{remark}
+\begin{proof} Pbody.\end{proof}
+\begin{obs} Obody.\end{obs}
+\begin{assumption} Abody.\end{assumption}
+\begin{counter} Cbody.\end{counter}
+\begin{fact} Fbody.\end{fact}
+\end{document}

@@ -1,0 +1,21 @@
+% witness: 2202.12012 (ar5iv issue 373)
+% shape:   a document's own theorems under tac.cls: `\newtheorem` slanted, `\newtheoremrm` upright, `\theoremstyle` without effect
+% oracle:  pdflatex 0 errors with 2202.12012's tac.cls: "1.1. Claim." slanted, "1.2. Case." upright, "1.3. Setup." slanted (tac.cls:174-188)
+% row: errors 0
+% row: has `font="smallcaps">1.1. Claim.</title>`
+% row: has `<text font="italic">Claim body.`
+% row: has `font="smallcaps">1.2. Case.</title>`
+% row: lacks `<text font="italic">Case body.`
+% row: has `<text font="italic">Setup body.`
+% status:  FIXED
+\documentclass{tac}
+\newtheorem{claim}{Claim}
+\newtheoremrm{case}[theorem]{Case}
+\theoremstyle{definition}
+\newtheorem{setup}{Setup}
+\begin{document}
+\section{One}
+\begin{claim}Claim body.\end{claim}
+\begin{case}Case body.\end{case}
+\begin{setup}Setup body.\end{setup}
+\end{document}
