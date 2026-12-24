@@ -1416,9 +1416,9 @@ LoadDefinitions!({
   // package loader no-ops a re-require, so this is a faithful
   // transcription, not a repeated load.
   RequirePackage!("url");
-  DefConstructor!("\\anchor Semiverbatim Semiverbatim", "<ltx:ref href='#1'>#2</ltx:ref>",
+  DefConstructor!("\\anchor Semiverbatim Semiverbatim:typeset", "<ltx:ref href='#1'>#2</ltx:ref>",
     enter_horizontal => true);
-  DefConstructor!("\\@@email Semiverbatim", "<ltx:ref href='mailto:#1'>#1</ltx:ref>",
+  DefConstructor!("\\@@email Semiverbatim:typeset", "<ltx:ref href='mailto:#1'>#1</ltx:ref>",
     enter_horizontal => true);
 
   // Misc

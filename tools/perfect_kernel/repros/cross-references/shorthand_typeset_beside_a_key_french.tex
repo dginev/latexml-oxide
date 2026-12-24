@@ -1,0 +1,20 @@
+% mechanism: only a key is read with its shorthands other: in a TikZ node and its `label=` option the active `:` and `;` are
+%   typeset with their French space, and the `\ref` between them keeps its key.
+% witness: shape of 2301.09118 (synthetic drawing)
+% oracle:  pdflatex 0 `!`: "oui : non" above "Oui ; non 1"
+% engines: rust MAIN1563 0 errors, key "s_:x"
+% expect:  0 errors; both texts with their spaces, the key as written
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     has `oui : non`
+% row:     has `Oui ; non <ref labelref="LABEL:s:x"/>`
+\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{tikz}\usetikzlibrary{babel}
+\newcommand\x[1]{#1}
+\begin{document}
+\begin{tikzpicture}
+\node[label=above:{oui : non}] (n) at (0,0) {Oui ; non \x{\ref{s:x}}};\draw (n) -- (30:1);
+\end{tikzpicture}
+\section{A\label{s:x}}
+\end{document}

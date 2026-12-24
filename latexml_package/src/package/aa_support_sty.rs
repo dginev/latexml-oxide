@@ -104,7 +104,7 @@ LoadDefinitions!({
   // `\lx@add@contact[role=email]{#1}` (aa_support.sty.ltxml:109) is the kernel's `\lx@add@email` (Base_Utility.pool.ltxml
   // :655, the same contact): said so, it is a class e-mail command the shared row and the author block's lines read
   // (`is_email_command`), as llncs's (review rev92c r2 B-2: 1312.1871, 2310.16880).
-  DefMacro!("\\email Semiverbatim", "\\lx@add@email{\\lx@address@urlfont{#1}}");
+  DefMacro!("\\email Semiverbatim:typeset", "\\lx@add@email{\\lx@address@urlfont{#1}}");
   // aa.cls 2026 (:812): `\corrauth{<email>}` is `\thanks{Corresponding author: <email>}` on the current author.
   // 58 2609 papers (2609.06653).
   DefMacro!("\\corrauth{}", "\\lx@add@contact[role=corresponding,name={Corresponding author: }]{#1}");
@@ -513,7 +513,7 @@ LoadDefinitions!({
   // so `\object{M31} is` keeps its space (OXIDIZED_DESIGN_DIVERGENCES #1079).
   //======================================================================
 
-  DefConstructor!("\\object Semiverbatim",
+  DefConstructor!("\\object Semiverbatim:typeset",
     "<ltx:text class='ltx_ast_objectname' _noautoclose='1'>#1</ltx:text>",
     enter_horizontal => true);
   def_macro_noop("\\listofobjects")?;

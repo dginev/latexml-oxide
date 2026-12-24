@@ -252,7 +252,7 @@ LoadDefinitions!({
   // API (elsart_support_core_sty.rs; an empty `role` before), in the typewriter type cas-common.sty sets it in; the
   // HTML link is made of the address text inside it (LaTeXML-structure-xhtml.xsl `contact-address`).
   DefMacro!(
-    "\\ead Optional:email Semiverbatim",
+    "\\ead Optional:email Semiverbatim:typeset",
     "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}"
   );
   // \sep — author/affil separator that cas-common defines.

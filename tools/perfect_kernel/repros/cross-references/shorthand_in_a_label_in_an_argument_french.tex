@@ -1,0 +1,28 @@
+% mechanism: as shorthand_in_a_key_in_an_argument_french, for a `\label` read inside an argument: the label got the bad key
+%   and every `\ref` to it pointed nowhere; thmtools' `label=` value is read again as a key (`Parameter::reparse`).
+% witness: 1912.07718, 2301.09118; shapes of 2012.06038, 1410.7554 (`\caption`), 2503.16507 (`\subfloat`)
+% oracle:  pdflatex 0 `!`: every reference has its number
+% engines: rust MAIN1563 0 errors, labels "fig_:a"; perl right but for `\subfloat` and the theorem, whose labels it loses
+% expect:  0 errors; seven labels as written
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     lacks `_:`
+% row:     has `labels="LABEL:s:x"`
+% row:     has `labels="LABEL:fig:a"`
+% row:     has `labels="LABEL:fig:c"`
+% row:     has `labels="LABEL:fig:b"`
+% row:     has `labels="LABEL:fig:e"`
+% row:     has `labels="LABEL:tab:a"`
+% row:     has `labels="LABEL:thm:a"`
+\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{subcaption,amsthm,thmtools}
+\declaretheorem{thm}
+\begin{document}
+\section{Un \label{s:x}}
+\begin{figure}\subcaptionbox{Cap\label{fig:a}}{X}\subfloat[Cap\label{fig:c}]{Y}\caption{T\label{fig:b}}\end{figure}
+\begin{center}X\captionof{figure}{Un \label{fig:e}}\end{center}
+\begin{table}\caption[court]{long \ref{fig:a}\label{tab:a}}X\end{table}
+\begin{thm}[label=thm:a]X\end{thm}
+A \ref{fig:a}, \ref{fig:b}, \ref{fig:c}, \ref{fig:e}, \ref{tab:a}, \ref{thm:a}, \ref{s:x}.
+\end{document}

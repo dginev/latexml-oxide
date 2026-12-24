@@ -1,0 +1,15 @@
+% mechanism: `\email` reads a semiverbatim argument and typesets it (`Semiverbatim:typeset`), so its shorthands keep their
+%   meaning, where those of a key are characters.
+% witness: synthetic (no census paper found with it)
+% oracle:  pdflatex 0 `!`: "Universität Köln Jo Müller, a@b.de"
+% engines: rust MAIN1563 0 errors, as TeX; perl "Jo M”uller"
+% expect:  0 errors; the umlaut
+% status:  GREEN (MAIN1563), a control: red if every active character of a semiverbatim argument becomes other
+% row:     errors 0
+% row:     has `Jo Müller, a@b.de`
+\documentclass{llncs}
+\usepackage[ngerman]{babel}
+\begin{document}
+\title{T}\author{Jo M"uller}\institute{Universit"at K"oln \email{Jo M"uller, a@b.de}}\maketitle
+Text.
+\end{document}

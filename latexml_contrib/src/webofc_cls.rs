@@ -52,7 +52,7 @@ LoadDefinitions!({
     "\\author[]{}",
     "\\lx@clear@creators[role=author]\\lx@add@author@split{#2}\\lx@author@trailing"
   );
-  DefMacro!("\\email Semiverbatim", "\\lx@add@email{#1}");
+  DefMacro!("\\email Semiverbatim:typeset", "\\lx@add@email{#1}");
   def_macro_noop("\\sidecaption")?;
   caption_sty::class_makecaption_label("\\bfseries", ". ", true)?;
 });

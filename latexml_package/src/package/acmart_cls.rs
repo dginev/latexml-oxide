@@ -280,7 +280,7 @@ yysep={,},notesep={, }}}
   DefMacro!("\\editor{}",                "\\lx@add@creator[role=editor]{#1}");
   DefMacro!("\\affiliation{}",           "\\lx@add@contact[role=affiliation,annotate=new]{#1}");
   DefMacro!("\\additionalaffiliation{}", "\\lx@add@contact[role=altaffiliation]{#1}");
-  DefMacro!("\\email [] Semiverbatim",   "\\lx@add@contact[role=email,name={email: }]{#2}");
+  DefMacro!("\\email [] Semiverbatim:typeset",   "\\lx@add@contact[role=email,name={email: }]{#2}");
   DefMacro!("\\orcid{}",                 "\\lx@add@orcid{#1}");
 
   //======================================================================

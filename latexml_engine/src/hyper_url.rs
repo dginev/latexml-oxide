@@ -9,11 +9,6 @@ use crate::prelude::*;
 /// `\meaning` prints it (digested, a `\def` truncated the address, #723); a robust command's `\protect` goes (OD #1112).
 pub fn normalise_hyper_url(raw: Tokens) -> Result<Tokens> {
   begin_semiverbatim(Some(&['%']));
-  // An active character read before the reader (an address in a note or a cell) is its character: babel's or `\nobreakspace`'s
-  // `~` (2605.13298; KNOWN_PERL_ERRORS #1306), gb4e's `_` (gb4e.sty:139-147; 2010.14697, 2403.17553, 2504.00977).
-  for c in ['%', '#', '_', '&', '$', '~'] {
-    let_i(&T_ACTIVE!(c), &T_OTHER!(c.to_string()), None);
-  }
   for (escape, c) in [
     ("\\%", "%"),
     ("\\#", "#"),
@@ -35,7 +30,10 @@ pub fn normalise_hyper_url(raw: Tokens) -> Result<Tokens> {
     let_i(&T_CS!(escape), &T_CS!(same), None);
   }
   url_string_messages()?;
-  url_safe_actives()?;
+  // An active character read before the reader (an address in a note or a cell) is its character: a babel shorthand
+  // (hyperref.sty:4627 `\Hy@safe@activestrue`), `~` (2605.13298; KNOWN_PERL_ERRORS #1306), gb4e's `_`
+  // (gb4e.sty:139-147; 2010.14697, 2403.17553, 2504.00977).
+  let _shorthands = InertShorthands::begin(true);
   let mut address = vec![T_BEGIN!()];
   address.extend(without_percent_line_ends(raw.unlist()));
   address.push(T_END!());

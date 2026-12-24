@@ -633,7 +633,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // `\email{$\{$a,b$\}$@x}` prints "{a,b}@x", which the class's verbatim reading kept as "${$a,b$}$@x": llncs's
   // 1106.2694, 2308.00146, 1602.04934 — [`math_braces_as_printed`]; a formula of glyphs its glyphs, `$\sim$` "∼",
   // 1301.1466, math0608476 — [`address_as_printed`])
-  DefMacro!("\\lx@add@email [] Semiverbatim", sub[(attr, address)] {
+  DefMacro!("\\lx@add@email [] Semiverbatim:typeset", sub[(attr, address)] {
     let address: Tokens = address;
     let mut keyvals: Vec<Token> = mouth::tokenize_internal("role=email,").unlist();
     if let Some(attr) = attr {
@@ -867,7 +867,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   });
   // Rust-only (OXIDIZED_DESIGN_DIVERGENCES #972): an address a binding prints itself, as the e-mail and URL contacts read
   // it ([`address_as_printed`]: a formula of glyphs its glyphs) — imsart's `\printead` in an address printed in place.
-  DefMacro!("\\lx@address@printed Semiverbatim", sub[(address)] {
+  DefMacro!("\\lx@address@printed Semiverbatim:typeset", sub[(address)] {
     Ok(address_as_printed(&address))
   });
   // Rust-only: an email or web address set as a class sets it with `\url`, `\texttt` or `\ttfamily` — url.sty's

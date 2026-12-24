@@ -60,7 +60,7 @@ LoadDefinitions!({
   // \ead[label]{email} provides email address for the preceding \author (no marks used), set in typewriter type
   // (elsarticle.cls:215-219 `{\ttfamily\expandafter\strip@prefix\meaning\@@tmp}`, :232-235 a `[url]`'s;
   // 1601.03650 `vuongbv_56@…`)
-  DefMacro!("\\ead Optional:email Semiverbatim",
+  DefMacro!("\\ead Optional:email Semiverbatim:typeset",
     "\\lx@add@contact[role=#1]{\\lx@address@urlfont{#2}}");
   // \affiliation[label]{text-OR-keyvals} !!  (Perl PR #2767)
   DefMacro!("\\affiliation OptionalSemiverbatim {}",

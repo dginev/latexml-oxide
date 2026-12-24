@@ -527,6 +527,31 @@ impl Drop for OperandRead {
   fn drop(&mut self) { READING_OPERAND.set(self.0); }
 }
 
+thread_local! {
+  /// Whether the expansion under way is a key's ([`InertShorthands`]).
+  static INERT_SHORTHANDS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// RAII marker for the expansion of a key, address or file name: a shorthand is its character, as under babel's
+/// `\@safe@activestrue` (babel.sty:3629-3683), so `\label{\K}` with `\newcommand\K{eq<<0}` has the key `eq<<0`.
+pub struct InertShorthands(bool);
+impl InertShorthands {
+  /// Until dropped, an expanding read gives a shorthand as its character if `inert`, and expands it if not.
+  pub fn begin(inert: bool) -> Self { InertShorthands(INERT_SHORTHANDS.replace(inert)) }
+}
+impl Drop for InertShorthands {
+  fn drop(&mut self) { INERT_SHORTHANDS.set(self.0); }
+}
+/// `token`'s character, where it is a shorthand in a key's expansion.
+#[inline]
+fn shorthand_in_a_key(token: &Token) -> Option<Token> {
+  if INERT_SHORTHANDS.get() {
+    token.inert_shorthand()
+  } else {
+    None
+  }
+}
+
 /// The guards of a read ahead of a quantity's operand that expands as the operand's does: an assignment's optional `=`
 /// (tex.web §405 `scan_optional_equals`), the `by` of `\advance`, `\multiply` and `\divide` (§1236 `scan_keyword`),
 /// whose first non-matching token is the operand's. Only while `OPERAND_VALUES` holds values (the deposit).
@@ -2959,6 +2984,9 @@ pub fn read_x_token(
       }
     }
     if token.get_catcode().is_active_or_cs() {
+      if let Some(character) = shorthand_in_a_key(&token) {
+        return Ok(Some(character));
+      }
       // Read the meaning via closure so we can branch on the borrowed
       // Stored without cloning (Stored::clone was ~1% of total on
       // siunitx-heavy profiles; this site fires on every CS/ACTIVE
@@ -3622,6 +3650,10 @@ pub fn read_balanced_with_close(
           }
           // Note: use general-purpose lookup, since we may reexamine $defn below
           if expansion_level != Off && cc.is_active_or_cs() {
+            if let Some(character) = shorthand_in_a_key(&token) {
+              tokens.push(character);
+              continue;
+            }
             // Borrow the stored meaning via with_meaning so the Stored
             // enum is not cloned per token. We extract (a) whether a
             // meaning exists at all (for the undefined-CS diagnostic

@@ -33,7 +33,7 @@ LoadDefinitions!({
   );
   DefMacro!("\\orcid{}", "\\lx@add@orcid{#1}");
   DefMacro!(
-    "\\email [] Semiverbatim",
+    "\\email [] Semiverbatim:typeset",
     "\\lx@add@contact[role=email,name={email: }]{#2}"
   );
 });

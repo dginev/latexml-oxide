@@ -364,7 +364,7 @@ LoadDefinitions!({
   DefMacro!("\\orcidID{}", "\\lx@add@orcid{#1}");
   // \email, \url, \mail should be within an institute in \institute!!
   // llncs.cls:897 `\def\email#1{{\tt#1}}` (2101.08426, 2501.08296)
-  DefMacro!("\\email Semiverbatim", "\\lx@add@email[name={\\emailname~}]{\\lx@address@urlfont{#1}}");
+  DefMacro!("\\email Semiverbatim:typeset", "\\lx@add@email[name={\\emailname~}]{\\lx@address@urlfont{#1}}");
   DefMacro!("\\url Semiverbatim",   "\\lx@add@url{#1}");
   DefMacro!("\\mail {}",            "\\lx@add@address[name={\\mailname~}]{#1}");
   DefMacro!("\\keywordname",        "\\textbf{Keywords}");

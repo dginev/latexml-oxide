@@ -3564,7 +3564,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_core/src/tbox.rs", 2),
   ("latexml_core/src/telemetry.rs", 1),
   // (FONTIDENT, 77 -> 74: `defined_as` is `spelled_as` or its `meaning_name` spelled so, one lookup for several tests)
-  ("latexml_core/src/token.rs", 74),
+  // (ACTIVEKEY, 74 -> 75: `inert_shorthand` asks for the catcode ACTIVE, which is what neutralizing goes by, Perl
+  // Token.pm:277-283; its meaning is the shorthand a key must not run)
+  ("latexml_core/src/token.rs", 75),
   // (MEMA, 49 -> 48: `untex` writes each token's `Display` into a reused buffer, an output and not a decision)
   // (LOOPENG, 48 -> 50: `untex` writes the command a private name stands for, an output and not a decision)
   ("latexml_core/src/tokens.rs", 50),
