@@ -64,6 +64,64 @@ pub struct BibConversionRequest {
   /// `bibtex(1)` does from the `.aux`'s `\citation` records. `None` means no
   /// citation record was available, or the document said `\nocite{*}`.
   pub wanted_keys:  Option<Vec<String>>,
+  /// The style and the citations of the list to run its `.bst` for, or `None` when some of its entries are not raw
+  /// `.bib` data (a compiled `.bib.xml`) and no style can order the whole.
+  pub list:         Option<BibListRequest>,
+}
+
+/// What BibTeX reads of a list in the `.aux`, as the document's XML has it; the live session knows more.
+#[derive(Debug, Clone, Default)]
+pub struct BibListRequest {
+  /// `ltx:bibliography@bibstyle`.
+  pub bibstyle: Option<String>,
+  /// `ltx:bibliography@lists`.
+  pub lists:    String,
+  /// The keys the document cites, in document order (`*` for all).
+  pub cited:    Vec<String>,
+}
+
+/// The bibliography a raw `.bib` became.
+pub struct BibConversion {
+  /// The `ltx:bibentry`s.
+  pub entries: PostDocument,
+  /// The list the document's BibTeX style makes of them, when it was run.
+  pub listing: Option<BibListing>,
+}
+
+/// The list a BibTeX style makes: which works, in what order, under which labels.
+pub struct BibListing {
+  pub keys:   Vec<String>,
+  /// The works the style read and lists not (IEEEtran's `@IEEEtranBSTCTL`): not missing.
+  pub silent: Vec<String>,
+  /// The `ltx:bibitem`s of the style's `\\bibitem[label]{key}`s, without text.
+  pub heads:  Option<PostDocument>,
+}
+
+impl BibListing {
+  /// `keys` with their places.
+  fn order(&self) -> HashMap<String, usize> {
+    let mut order: HashMap<String, usize> = HashMap::default();
+    for key in &self.keys {
+      let next = order.len();
+      order.entry(key.to_lowercase()).or_insert(next);
+    }
+    order
+  }
+
+  /// The tags of each work, by key.
+  fn tags(&self) -> HashMap<String, Node> {
+    let Some(heads) = &self.heads else {
+      return HashMap::default();
+    };
+    let tags = |item: Node| {
+      let key = item.get_attribute("key")?.to_lowercase();
+      heads.findnode_at("ltx:tags", &item).map(|tags| (key, tags))
+    };
+    let mut items = heads.findnodes("//ltx:bibitem");
+    // (the first of a key)
+    items.reverse();
+    items.into_iter().filter_map(tags).collect()
+  }
 }
 
 /// Convert raw BibTeX into a document containing `ltx:bibentry` elements.
@@ -72,7 +130,7 @@ pub struct BibConversionRequest {
 /// and `convert_document`, which live in `latexml_oxide` (depending the other
 /// way would be a cycle). The orchestrating binary installs an implementation
 /// with [`set_bib_converter`] before running the pipeline.
-pub type BibConverterFn = fn(&BibConversionRequest) -> Option<PostDocument>;
+pub type BibConverterFn = fn(&BibConversionRequest) -> Option<BibConversion>;
 
 thread_local! {
   static BIB_CONVERTER: std::cell::Cell<Option<BibConverterFn>> =
@@ -221,6 +279,8 @@ struct BibEntryData {
   citations:    Vec<String>,
   /// The bibentry XML node (from .bib.xml), if available.
   bibentry:     Option<Node>,
+  /// The `ltx:tags` its BibTeX style labels it with ([`BibListing`]).
+  style_tags:   Option<Node>,
   /// The entry's position in the database (`.bib` order; `usize::MAX` when it has none): BibTeX's order for the
   /// entries no citation places in an unsorted style ([`order_entry_keys`]).
   db_index:     usize,
@@ -298,7 +358,9 @@ impl MakeBibliography {
     doc: &PostDocument,
     bib_node: &Node,
     wanted_keys: Option<&Vec<String>>,
-  ) -> Vec<PostDocument> {
+    lists: &str,
+  ) -> (Vec<PostDocument>, Option<BibListing>) {
+    let mut listing = None;
     let mut bibnames: Vec<String> = Vec::new();
     let mut from_bibliography = false;
 
@@ -488,9 +550,17 @@ impl MakeBibliography {
             search_paths: search_paths.to_vec(),
             preloads,
             wanted_keys: wanted_keys.cloned(),
+            list: bibs.is_empty().then(|| BibListRequest {
+              bibstyle: bib_node.get_attribute("bibstyle"),
+              lists:    lists.to_string(),
+              cited:    self.cited_in_order(doc, wanted_keys),
+            }),
           };
           match convert(&request) {
-            Some(bibdoc) => bibs.push(bibdoc),
+            Some(converted) => {
+              bibs.push(converted.entries);
+              listing = converted.listing;
+            },
             None => Error!(
               "bibliography",
               "convert",
@@ -517,7 +587,24 @@ impl MakeBibliography {
       "MakeBibliography: using {} bibliographies",
       bibs.len()
     );
-    bibs
+    (bibs, listing)
+  }
+
+  /// `wanted` (all, for `None`) in the order of the document's citations, those another document lends last.
+  fn cited_in_order(&self, doc: &PostDocument, wanted: Option<&Vec<String>>) -> Vec<String> {
+    let Some(wanted) = wanted else {
+      return vec!["*".to_string()];
+    };
+    let order = citation_order(doc);
+    let mut keys = wanted.clone();
+    keys.sort();
+    keys.sort_by_key(|key| {
+      order
+        .get(&key.to_lowercase())
+        .copied()
+        .unwrap_or(usize::MAX)
+    });
+    keys
   }
 
   /// Collect all cited bibliography entries.
@@ -572,6 +659,7 @@ impl MakeBibliography {
         bibreferrers: HashSet::default(),
         citations,
         bibentry: Some(bibentry.clone()),
+        style_tags: None,
         db_index,
       });
     }
@@ -655,7 +743,11 @@ impl MakeBibliography {
     &self,
     doc: &PostDocument,
     bib_node: &Node,
-  ) -> (HashMap<String, BibEntryData>, Vec<PostDocument>) {
+  ) -> (
+    HashMap<String, BibEntryData>,
+    Vec<PostDocument>,
+    Option<BibListing>,
+  ) {
     let lists_str = bib_node
       .get_attribute("lists")
       .unwrap_or_else(|| "bibliography".to_string());
@@ -666,7 +758,8 @@ impl MakeBibliography {
     // Import bibentry nodes into the main document so that XPath queries
     // (which use the main document's namespace context) work correctly.
     let mut entries: HashMap<String, BibEntryData> = HashMap::default();
-    let bib_docs = self.get_bibliographies(doc, bib_node, self.cited_keys(&lists).as_ref());
+    let (bib_docs, style_listing) =
+      self.get_bibliographies(doc, bib_node, self.cited_keys(&lists).as_ref(), &lists_str);
     for bibdoc in &bib_docs {
       Self::scan_bibentries(&mut entries, bibdoc);
     }
@@ -813,6 +906,7 @@ impl MakeBibliography {
                     bibreferrers: HashSet::default(),
                     citations:    Vec::new(),
                     bibentry:     None,
+                    style_tags:   None,
                     db_index:     usize::MAX,
                   });
                 entry.cited_key = Some(bibkey.to_string());
@@ -863,6 +957,25 @@ impl MakeBibliography {
       let listed: HashSet<String> = listing.iter().map(|key| key.to_lowercase()).collect();
       queue.retain(|key| listed.contains(&key.to_lowercase()));
       queue.extend(listing);
+    }
+
+    // So is the list the document's BibTeX style makes: a cited work it leaves out is not printed (a `crossref` parent
+    // one child names, 2511.10863), and one it adds is.
+    if let Some(listing) = &style_listing {
+      let silent: HashSet<String> = listing
+        .silent
+        .iter()
+        .map(|key| key.to_lowercase())
+        .collect();
+      queue.retain(|key| !silent.contains(&key.to_lowercase()));
+      let queued: HashSet<String> = queue.iter().map(|key| key.to_lowercase()).collect();
+      queue.extend(
+        listing
+          .keys
+          .iter()
+          .filter(|key| !queued.contains(&key.to_lowercase()))
+          .cloned(),
+      );
     }
 
     // Step 3: Process queue — transitively include cited entries.
@@ -941,8 +1054,9 @@ impl MakeBibliography {
 
             // Enqueue transitive citations
             let citations = entry.citations.clone();
-            for c in &citations {
-              queue.push(c.clone());
+            // (the style has listed what its entries cite)
+            if style_listing.is_none() {
+              queue.extend(citations.iter().cloned());
             }
             included.insert(sort_key, entry);
           } else {
@@ -1052,7 +1166,7 @@ impl MakeBibliography {
     // `--splitbibliography` is on. It happens in `process`, alongside the walk
     // that builds the biblists.
 
-    (included, bib_docs)
+    (included, bib_docs, style_listing)
   }
 
   /// Format a bibliography list.
@@ -1263,6 +1377,19 @@ impl MakeBibliography {
       },
     }
 
+    // The style's own label takes the place of ours; the title is no part of a `\bibitem`'s. The author and the year stay
+    // ours unless natbib took them from the label (`key`): abntex2-alf.bst gives them in the entry's text
+    // (`\abntrefinfo`), a jurabib label in jurabib's own fields.
+    if let Some(style_tags) = &entry.style_tags {
+      let given = style_tags.get_child_elements();
+      let kept = if gives_role(style_tags, "key") && !entry.has_nameless_label() {
+        &["title"][..]
+      } else {
+        &["title", "authors", "fullauthors", "year"]
+      };
+      tags.retain(|tag| kept.iter().any(|role| has_role(tag, role)));
+      tags.splice(0..0, given.into_iter().map(NodeData::XmlNode));
+    }
     if !tags.is_empty() {
       children.push(NodeData::Element {
         tag:        "ltx:tags".to_string(),
@@ -1734,7 +1861,7 @@ impl Processor for MakeBibliography {
       };
 
       // bib_docs must be kept alive as long as entries (bibentry Nodes reference them)
-      let (mut entries, _bib_docs) = self.get_bib_entries(&doc, bib);
+      let (mut entries, _bib_docs, style_listing) = self.get_bib_entries(&doc, bib);
       if entries.is_empty() {
         Info!(
           "bibliography",
@@ -1809,7 +1936,14 @@ impl Processor for MakeBibliography {
           }
           order
         })
+        .or_else(|| style_listing.as_ref().map(BibListing::order))
         .or(cite_order);
+      if let Some(listing) = &style_listing {
+        let mut tags = listing.tags();
+        for entry in entries.values_mut() {
+          entry.style_tags = tags.remove(&entry.bib_key.to_lowercase());
+        }
+      }
       let prints_urls = bib
         .get_attribute("bibstyle")
         .as_deref()
@@ -1920,11 +2054,15 @@ impl Processor for MakeBibliography {
           ("fragid", crate::object_db::Value::from(bibitem_id.as_str())),
         ];
         // A labelled entry is cited by its label (its refnum), not a number.
-        if entry_given_label(entry, &style).is_none() {
+        // (a style's label brings its number, if it has one: the rescan below)
+        if entry.style_tags.is_none() && entry_given_label(entry, &style).is_none() {
           values.push((
             "number",
             crate::object_db::Value::from(entry.shown_number().to_string().as_str()),
           ));
+        }
+        if entry.has_nameless_label() {
+          values.push(("namelesslabel", crate::object_db::Value::from(true)));
         }
         self.db.register(&format!("ID:{}", bibitem_id), values);
       }
@@ -4413,8 +4551,35 @@ fn clone_entry(e: &BibEntryData) -> BibEntryData {
     bibreferrers: e.bibreferrers.clone(),
     citations:    e.citations.clone(),
     bibentry:     e.bibentry.clone(),
+    style_tags:   e.style_tags.clone(),
     db_index:     e.db_index,
   }
+}
+
+impl BibEntryData {
+  /// Whether natbib found no author and year in the label of the entry's style (`[Knu84]`, or none): its citations are
+  /// numbers then, whatever `authors` and `year` tags of ours the entry has beside it (crossref.rs `force_numeric`).
+  fn has_nameless_label(&self) -> bool {
+    let nameless = |tags| {
+      gives_role(tags, "key")
+        && !["authors", "fullauthors", "year"]
+          .iter()
+          .any(|role| gives_role(tags, role))
+    };
+    self.style_tags.as_ref().is_some_and(nameless)
+  }
+}
+
+/// Whether the `ltx:tags` node `tags` has a tag of the role `role`.
+fn gives_role(tags: &Node, role: &str) -> bool {
+  let has = |tag: &Node| tag.get_attribute("role").as_deref() == Some(role);
+  tags.get_child_elements().iter().any(has)
+}
+
+/// Whether `data` is a tag of the role `role`.
+fn has_role(data: &NodeData, role: &str) -> bool {
+  matches!(data, NodeData::Element { attributes: Some(attributes), .. }
+    if attributes.get("role").is_some_and(|given| given == role))
 }
 
 /// Create a bibblock element with xml:space="preserve".

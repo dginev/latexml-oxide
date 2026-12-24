@@ -1684,6 +1684,10 @@ pub(crate) fn document_writes_a_word_of(tex: &str) -> bool {
 /// others are the class's own text (a label, a placeholder at its class default, a running head's words), tallied in
 /// an Info (`frontmatter:class_text`, the placeholder ruling pending). Writes nothing.
 pub fn check_title_page_words(document: &Document) -> Result<()> {
+  // (a bibliography is a document of its own, which holds none of them)
+  if crate::aux_record::reading_bibliography() {
+    return Ok(());
+  }
   check_budget_warning();
   rehearsal::rehearsal_budget_warning();
   // (and after it what the document gave its frontmatter commands, the second source: [`note_frontmatter_entry`])

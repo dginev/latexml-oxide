@@ -107,7 +107,7 @@ fn crossref_child_sees_its_parent_and_skips_the_host_title() {
     &html,
     "li",
     &[r#"id="bib.bib2""#],
-    r##"<li id="bib.bib2" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r##"<li id="bib.bib2" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Bob Author</span><span class="ltx_text ltx_bib_year"> (2001)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">One chapter</span>.

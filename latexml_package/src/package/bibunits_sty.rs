@@ -4,7 +4,7 @@ LoadDefinitions!({
   DefRegister!("\\@bibunitauxcnt", Number::new(0));
   DefMacro!("\\bu@unitname", None, "bu\\the\\@bibunitauxcnt");
   def_macro_noop("\\bu@bibdata")?;
-  def_macro_noop("\\bu@bibstyle")?;
+  DefMacro!("\\bu@bibstyle", "plain");
 
   DeclareOption!("globalcitecopy", {
     AssignValue!("CITE_UNIT_GLOBAL" => true);
@@ -77,7 +77,7 @@ LoadDefinitions!({
   DefMacro!("\\@bibunit", "\\lx@startbibunit\\old@bibunit");
 
   DefPrimitive!("\\lx@startbibunit", {
-    start_bibunit()?;
+    start_bibunit(&Expand!(T_CS!("\\bu@bibstyle")).to_string())?;
   });
 
   // Perl bibunits.sty.ltxml L72-76: {bibunit}[] env has afterDigestBegin
@@ -98,7 +98,7 @@ LoadDefinitions!({
     if !style.is_empty() {
       engine::latex_constructs::set_bibstyle(&style);
     }
-    start_bibunit()?;
+    start_bibunit(&style)?;
   },
   before_digest_end => { end_bibunit(); },
   // `{bibunit}` wraps block-level bibliography content — and, via apxproof
@@ -169,10 +169,12 @@ LoadDefinitions!({
 });
 
 /// Perl `startBibunit`: step the counter and stamp `CITE_UNIT`. The unit opens globally, as
-/// bibunits.sty's `\bibunit` does `\global\let\cite\bu@cite`, whatever group it starts in.
-fn start_bibunit() -> Result<()> {
+/// bibunits.sty's `\bibunit` does `\global\let\cite\bu@cite`, whatever group it starts in. `style` is the unit's, not the
+/// document's (:258, :277; `plain` by default, :231).
+fn start_bibunit(style: &str) -> Result<()> {
   Digest!("\\global\\advance\\@bibunitauxcnt1")?;
   let unit = Digest!("\\bu@unitname")?.to_string();
+  engine::aux_record::note_style_of(&unit, style);
   let cite_unit = if lookup_bool("CITE_UNIT_GLOBAL") {
     s!("bibliography {unit}")
   } else {

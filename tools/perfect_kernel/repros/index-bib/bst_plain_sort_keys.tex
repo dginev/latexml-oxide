@@ -1,0 +1,22 @@
+% plain.bst sorts by its own key: the von part first (`de la Cruz` under d), accents dropped by `purify$`, a raw UTF-8 letter after z, a hyphen as a space, `key` for a work without author.
+% shape of: the 160 of 205 papers whose list order differs from BibTeX (table in the report)
+% list: cruz ecl eva ledo led zed org ang
+% cites: See [8], [1], [2], [6], [7], [5], [4], [3]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ang cruz ecl eva ledo led org zed; cites See [1], [2], [3], [8], [7], [6], [5], [4]. End.
+\begin{filecontents*}[overwrite]{bst_plain_sort_keys.bib}
+@misc{ang, author={Ångström, A.}, title={One}, year={2001}}
+@misc{cruz, author={de la Cruz, J.}, title={Two}, year={2002}}
+@misc{ecl, author={{\'E}clair, B.}, title={Three}, year={2003}}
+@misc{zed, author={Zed, C.}, title={Four}, year={2004}}
+@manual{org, key={Mango}, organization={The Zoo}, title={Five}, year={2005}}
+@misc{led, author={Lederer, D.}, title={Six}, year={2006}}
+@misc{ledo, author={Le-Donne, E.}, title={Seven}, year={2007}}
+@misc{eva, author={Evans, E.}, title={Eight}, year={2008}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{ang}, \cite{cruz}, \cite{ecl}, \cite{zed}, \cite{org}, \cite{led}, \cite{ledo}, \cite{eva}. End.
+\bibliographystyle{plain}\bibliography{bst_plain_sort_keys}
+\end{document}

@@ -106,7 +106,7 @@ latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:.is_file()  
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:.then(|| std::fs::canonicalize(&source_directory).ok())  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
 latexml_engine/src/base_utilities/frontmatter/title_page_check.rs:1:std::fs::canonicalize(file).is_ok_and(|path| path.starts_with(directory))  # row 9: raw_read_paths (files already read, find_file-judged) and SOURCEDIRECTORY containment
-latexml_engine/src/bibtex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer (.bst)
+latexml_engine/src/bibtex/bst/mod.rs:1:Some(Style::parse(&std::fs::read(path).ok()?))  # row 9: find_file's judged answer (.bst)
 latexml_engine/src/dump_paths.rs:1:let Ok(entries) = std::fs::read_dir(dir) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
 latexml_engine/src/dump_paths.rs:1:let Ok(file) = std::fs::File::open(path) else {  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
 latexml_engine/src/dump_paths.rs:1:Some(Self::of_data(name, std::fs::read(path).ok()?, path))  # own behalf: the engine dumps (LATEXML_DUMP_DIR, the dump cache)
@@ -130,7 +130,6 @@ latexml_engine/src/pdftex.rs:1:|| std::fs::File::open(path)  # row 9: find_file'
 latexml_engine/src/plain_dump.rs:1:if dev.is_dir()  # own behalf: the plain dump
 latexml_engine/src/plain_dump.rs:1:if pb.is_file() && crate::dump_paths::dump_file_matches_tree(&pb, "plain") {  # own behalf: the plain dump
 latexml_engine/src/plain_dump.rs:1:match std::fs::read_to_string(&path) {  # own behalf: the plain dump
-latexml_engine/src/pre_bibtex.rs:1:let bytes = std::fs::read(path).ok()?;  # row 9: find_file's judged answer (.bib, .bst)
 latexml_engine/src/pre_bibtex.rs:1:let content = latexml_core::mouth::decode_input_bytes(&std::fs::read(path)?);  # row 9: find_file's judged answer (.bib, .bst)
 latexml_engine/src/tex_file_io.rs:1:None if std::path::Path::new(&path).is_file() => None,  # row 9: find_file's judged answer (\openin), opened by a judged Mouth
 latexml_oxide/bin/ab_audit/report.rs:*:*  # the ab_audit binary (an A/B comparator of two builds' outputs), never a conversion
@@ -154,6 +153,7 @@ latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/etc/hostname").ma
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string("/proc/self/status")  # own behalf: the process's own memory status (/proc/self)
 latexml_oxide/bin/latexml_oxide.rs:1:std::fs::read_to_string(&source_for_post)?  # own behalf: the operator's --whatsin=xml input file, as named on the command line
 latexml_oxide/bin/latexml_oxide.rs:3:let file = File::open(archive_path)?;  # own behalf: the operator's input archive (unpacked by unpack_zip/unpack_tar, no link out)
+latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => std::fs::read(path).ok(),  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
 latexml_oxide/src/bib_session.rs:1:RawBibSource::Path(path) => match std::fs::read(path) {  # row 28: a .bib path the bibliography lookup returned (requested_as + pathname::find)
 latexml_oxide/src/converter.rs:1:&& std::fs::metadata(candidate).is_ok_and(|m| m.is_file() && m.len() <= MAX_SOURCE_BYTES)  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)
 latexml_oxide/src/converter.rs:1:.and_then(|candidate| std::fs::read(candidate).ok())  # row 35: the compile-route and figure pre-scan, read_allowed on the name opened (read_source_file, is_file)

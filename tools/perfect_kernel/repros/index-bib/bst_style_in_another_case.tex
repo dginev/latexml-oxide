@@ -1,0 +1,12 @@
+% a style (`BST_Revplain`) and a `.bib` named in another case than their files: kpathsea finds both beside the paper.
+% shape of: 2607.25635 (`IEEETran`), 2603.05547 (`ieeetran`), 2609.05466 (`References`)
+% list: dan ann
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [1], [2]. End.
+\documentclass{article}
+\begin{document}
+See \cite{ann}, \cite{dan}. End.
+\bibliographystyle{BST_Revplain}\bibliography{BST_Another_Case}
+\end{document}

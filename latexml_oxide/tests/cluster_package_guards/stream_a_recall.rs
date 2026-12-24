@@ -382,7 +382,7 @@ fn each_bibliography_reads_its_own_files() {
     &html,
     "li",
     &[r#"id="biba.bib1""#],
-    r##"<li class="ltx_bibitem ltx_bib_book" id="biba.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r##"<li class="ltx_bibitem ltx_bib_book" id="biba.bib1"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Donald Knuth</span><span class="ltx_text ltx_bib_year"> (1986)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and typesetting</span>.
@@ -458,7 +458,7 @@ fn a_citation_of_another_lists_item_is_missing_here() {
     r##"<section id="bib" class="ltx_bibliography">
 <h2 class="ltx_title ltx_title_bibliography">References</h2>
 <ul id="bib.L1" class="ltx_biblist">
-<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Donald Knuth</span><span class="ltx_text ltx_bib_year"> (1986)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Computers and typesetting</span>.
@@ -493,6 +493,9 @@ const RECASE_BIB: &str = include_str!(
 /// (The logo's "X 2" gap is U+2002 EN SPACE, as `\LaTeXe` sets it.)
 #[test]
 fn bib_title_recase_keeps_undefined_control_words() {
+  if !check_requirements(&["unsrtdin.bst"]) {
+    return;
+  }
   let (stderr, html) = convert_html(RECASE, &[(
     "bib_title_recase_keeps_control_words.bib",
     RECASE_BIB,
@@ -503,7 +506,7 @@ fn bib_title_recase_keeps_undefined_control_words() {
     &html,
     "li",
     &[r#"id="bib.bib1""#],
-    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib1"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib1"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Keith Reckdahl</span><span class="ltx_text ltx_bib_year"> (2006)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Using imported graphics in <span class="ltx_text ltx_LaTeX_logo" style="letter-spacing:-0.2em; margin-right:0.1em;">L<span class="ltx_text" style="vertical-align:0.4ex;font-variant:small-caps;;">a</span>T<span class="ltx_text" style="vertical-align:-0.2ex;font-variant:small-caps;font-size:120%;">e</span>X 2<span class="ltx_text" style="vertical-align:-0.3ex;font-style:italic;">ε</span></span></span>.
@@ -513,7 +516,7 @@ fn bib_title_recase_keeps_undefined_control_words() {
     &html,
     "li",
     &[r#"id="bib.bib2""#],
-    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib2"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r##"<li class="ltx_bibitem ltx_bib_misc" id="bib.bib2"><span class="ltx_tag ltx_tag_bibitem">[2]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Bernd Raichle</span><span class="ltx_text ltx_bib_year"> (1998)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">German <span class="ltx_text ltx_TeX_logo" style="letter-spacing:-0.2em; margin-right:0.2em;">T<span class="ltx_text" style="vertical-align:-0.2ex;font-variant:small-caps;font-size:120%;;">e</span>X</span> and Østergaard</span>.

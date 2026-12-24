@@ -1239,7 +1239,7 @@ pub(crate) fn load() -> Result<()> {
     font            => { family => "typewriter", series => "medium", shape => "upright", encoding => "ASCII" },
     enter_horizontal => true,
     before_construct => sub[doc,_whatsit] {
-      if !document::can_contain(doc.get_element().as_ref().unwrap(), "#PCDATA") {
+      if doc.get_element().is_none_or(|element| !document::can_contain(&element, "#PCDATA")) {
         doc.open_element("ltx:p", None, None)?;
       }
     },

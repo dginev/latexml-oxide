@@ -2753,6 +2753,7 @@ impl CrossRef {
     // A textual numeric show keeps its brackets for an entry with not even a key tag to name it by
     // ([`nameless_numeric_show`]; natbib's `\bibitem[Knu84]{k}` is collapsed still).
     let nameless_form = nameless_numeric_show(&show).is_some();
+    let names_and_year = show.contains("Author") && show.contains("Year");
     let force_numeric = show_wants_ay
       && !ids.is_empty()
       && ids.iter().all(|id| {
@@ -2765,9 +2766,10 @@ impl CrossRef {
               e.get_value(k)
                 .is_some_and(|v| !v.to_string().trim().is_empty())
             };
-            !nonempty("authors")
-              && !nonempty("fullauthors")
-              && !nonempty("year")
+            let nameless = !nonempty("authors") && !nonempty("fullauthors") && !nonempty("year");
+            // (names of ours beside a style's label without any: `\citeauthor` prints them)
+            let nameless_label = names_and_year && nonempty("namelesslabel");
+            (nameless || nameless_label)
               && (nonempty("number") || nonempty("refnum"))
               && !(nameless_form && !nonempty("keytag"))
           },

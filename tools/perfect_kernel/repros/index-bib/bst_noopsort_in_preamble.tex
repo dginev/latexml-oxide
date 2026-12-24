@@ -1,0 +1,17 @@
+% `\noopsort` defined in `@preamble`: `purify$` keeps its argument in the sort key, the page does not show it.
+% shape of: 
+% list: one two
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list two one; cites See [1], [2]. End.
+\begin{filecontents*}[overwrite]{bst_noopsort_in_preamble.bib}
+@preamble{"\providecommand{\noopsort}[1]{} "}
+@book{two, author={Knuth, D.}, title={Volume Two}, publisher={P}, year={{\noopsort{1973b}}1981}}
+@book{one, author={Knuth, D.}, title={Volume Zed One}, publisher={P}, year={{\noopsort{1973a}}1997}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{two}, \cite{one}. End.
+\bibliographystyle{plain}\bibliography{bst_noopsort_in_preamble}
+\end{document}

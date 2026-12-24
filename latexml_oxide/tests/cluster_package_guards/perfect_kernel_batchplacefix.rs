@@ -23,7 +23,7 @@ fn bibtex_undefined_month_is_a_warning() {
     &html,
     "bibitem",
     &[],
-    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="a" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
+    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="a" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
   );
 }
 

@@ -186,8 +186,8 @@ fn extractcolorspec_command_after_a_space() {
 
 /// alpha.bst:1047's year part, `purify$ #-1 #2 substring$`, on five year shapes (the review's probe): two, three and
 /// four digits, a lettered year, a word. Distinct from the panic guard: the rule itself, where Perl's `substr($yrtext,
-/// 2, 2)` gives `[BRO9]`, `[KNU]` (KNOWN_PERL_ERRORS #1288). `{2023a}` keeps its four-digit year, as the year tag does
-/// (BibTeX: `Smi3a`), so an amsrefs `date={2010nov}` stays `10` (2308.14725). Red: round 0 printed Perl's labels.
+/// 2, 2)` gives `[BRO9]`, `[KNU]` (KNOWN_PERL_ERRORS #1288). The labels are alpha.bst's own since it is run (BSTRUN1);
+/// ours, where no style is, keeps the four-digit year of an amsrefs `date={2010nov}` as `10` (2308.14725).
 #[test]
 fn alpha_label_year_is_bibtex_s() {
   let tex = repro!("index-bib/alpha_label_year_is_bibtex_s.tex");
@@ -198,13 +198,13 @@ fn alpha_label_year_is_bibtex_s() {
     .join("\n");
   let html = html_of(tex, &[("a.bib", &bib)]);
   let labels: Vec<&str> = html
-    .split(r#"ltx_bib_abbrv ltx_role_refnum ltx_tag_bibitem">"#)
+    .split(r#"class="ltx_tag ltx_tag_bibitem">"#)
     .skip(1)
     .filter_map(|s| s.split('<').next())
     .collect();
   assert_eq!(
     labels,
-    ["[BRO99]", "[JONss]", "[KNU99]", "[LAM94]", "[SMI23]"],
+    ["[Bro99]", "[Jonss]", "[Knu99]", "[Lam94]", "[Smi3a]"],
     "{html}"
   );
 }

@@ -3174,13 +3174,16 @@ Entries no citation places — `\nocite{*}`'s, crossref parents — follow in da
 Rust alphabetized them. A key repeated in a later `.bib` keeps its first position.
 Guard `06_cluster_bibliography::unsrt_nocite_star_lists_the_rest_in_database_order`.
 
-**Residual** (shared with Perl, out of scope): `\nocite{key}` is deferred to
-end-of-document in both engines (`\nocite`→`@at@end@document`), so a mid-document
-`\nocite`'d entry lands after the cited ones rather than at bibtex's `\nocite`
-position; likewise bibtex keeps citation order only for the citations before a
-`\nocite{*}` and lists everything after it — later `\cite`s too — in database order,
-where those keep their citation order here. The reported `\cite`-order case is
-exact.
+**The style itself** (BSTRUN1): where the document's `.bst` is found, all this is the fallback. The style is run
+(`latexml_engine/src/bibtex/bst/`, after bibtex.web), and its list is the References: the works it writes a `\bibitem`
+for, in its order, with its labels, `\nocite` and `\nocite{*}` in their places (`aux_record.rs` keeps the `\citation`s
+and the first `\bibstyle`). The entries' text stays MakeBibliography's. With no style, no `.bst`, one that does not
+end or passes another limit (`bst/limits.rs`: steps, memory, entries times fields), or labels TeX cannot read (it
+reads without end or stops in a Fatal, `stomach::run_dispensable`): one Warning and the order above, for that list and the document's
+later ones. The memory and the time of the whole conversion stay its Fatals. Where natbib finds no names in a label, `\citeauthor`, `\citeyear` and the `crossref`
+phrase take ours (natbib prints "(author?)"). A `crossref` parent the style does not list is not listed, its data
+printed in the entry (2511.10863). Guards `06_cluster_bibliography::lists_follow_their_style_*` (repros
+`index-bib/bst_*`), `::numeric_labels_leave_the_names_to_the_bib`, `bibtex::bst::tests`.
 
 **Witnesses**: arXiv 2510.05438 (html_feedback#6294) — `\documentclass{IEEEtran}`,
 `\bibliographystyle{IEEEtran}`, `\bibliography{…}`, 17 entries; oxide's numbered

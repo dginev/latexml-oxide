@@ -37,6 +37,8 @@ LoadDefinitions!({
   RequirePackage!("amssymb");
   RequirePackage!("hyperref");
   RequirePackage!("natbib");
+  // jmlr.cls:178 `\bibliographystyle{plainnat}`: the first in the `.aux`, so a document's own is refused.
+  latexml_engine::aux_record::note_style("plainnat");
   // (jmlr.cls:150 `\RequirePackage{natbib}`: the class's own load, so a document's `\usepackage[numbers]{natbib}` is
   // LaTeX's "Option clash", its options dropped — binding/content.rs `apply_new_options_on_reload`)
   if crate::shipped_class::shipped_copy_makes_load("cls", &[r"\RequirePackage{natbib}"])? {

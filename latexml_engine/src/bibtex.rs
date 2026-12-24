@@ -33,6 +33,7 @@ use rustc_hash::FxHashSet;
 
 use crate::prelude::*;
 
+pub mod bst;
 mod field_bounds;
 mod identifier;
 use identifier::{identifier_data, identifier_in_markup, url_in_markup};
@@ -357,7 +358,7 @@ const BIB_DATA_CARET: &str = "\\textasciicircum{}";
 ///
 /// An UNMATCHED `$` is data too, and gets the same treatment — see
 /// [`demote_unmatched_dollars`].
-fn escape_bib_data_specials(value: &str) -> String { scan_bib_data(value, false).text }
+pub(crate) fn escape_bib_data_specials(value: &str) -> String { scan_bib_data(value, false).text }
 
 /// [`escape_bib_data_specials`]'s text with what was found on the way. `read_once`: the value goes to TeX as text, so
 /// its `\verb` reads its own argument; a title or name is tokenized first.
@@ -1269,31 +1270,7 @@ pub fn define_biblatex_fields(declared: Option<&FxHashSet<String>>) -> Result<()
 /// `ENTRY { … }` field list of `<style>.bst`, lowercased, which is what bibtex(1) copies from a `.bib` entry for the
 /// style to print. `None` without a style or a `.bst` on the search path.
 pub fn bst_declared_fields() -> Option<FxHashSet<String>> {
-  static ENTRY: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?i)\bENTRY\s*\{([^}]*)\}").unwrap());
-  let style = lookup_string("BIBSTYLE");
-  // (`\bibliographystyle{myalpha.bst}`, 2511.23185: kpathsea takes a name already ending in `.bst` as it is)
-  let style = style.trim();
-  let style = style.strip_suffix(".bst").unwrap_or(style);
-  if style.is_empty() {
-    return None;
-  }
-  let path = find_file(&s!("{style}.bst"), None)?;
-  let bytes = std::fs::read(path).ok()?;
-  let text = String::from_utf8_lossy(&bytes);
-  // `%` comments outside the list's words are BibTeX's too (a field list may carry them)
-  let code: String = text
-    .lines()
-    .map(|line| line.split('%').next().unwrap_or_default())
-    .collect::<Vec<_>>()
-    .join("\n");
-  let fields = ENTRY.captures(&code)?;
-  Some(
-    fields[1]
-      .split_whitespace()
-      .map(str::to_lowercase)
-      .collect(),
-  )
+  Some(bst::find_style(&lookup_string("BIBSTYLE"))?.declared_fields())
 }
 
 /// Perl: `copyCrossrefFields(@fields)` — for each named field, if

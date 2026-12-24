@@ -1,0 +1,24 @@
+% a style that writes `\verb` before its list: it stands where no element is open yet.
+% list: dan ann
+% cites: See [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on BSTRUN1r1, a panic; `@preamble{"\verb|x|"}` with plain on MAIN1560 too)
+\begin{filecontents*}[overwrite]{bst_verb_before_the_list.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{bst_verb_before_the_list.bst}
+ENTRY {title}{}{}
+READ
+FUNCTION {begin}{ "\verb|abc|" write$ newline$ "\begin{thebibliography}{9}" write$ newline$ }
+FUNCTION {item}{ "\bibitem{" cite$ * "}" * write$ newline$ title write$ newline$ }
+FUNCTION {end}{ "\end{thebibliography}" write$ newline$ }
+EXECUTE {begin} ITERATE {item} EXECUTE {end}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{bst_verb_before_the_list}\bibliography{bst_verb_before_the_list}
+\end{document}

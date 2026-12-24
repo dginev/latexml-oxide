@@ -33,7 +33,10 @@
 //! - `skip_junk` is greedy: everything up to the next `@` is discarded (Perl L335-346: "anything
 //!   until @ as an implied comment").
 
-use std::{cell::RefCell, collections::VecDeque};
+use std::{
+  cell::{Cell, RefCell},
+  collections::VecDeque,
+};
 
 use latexml_core::s;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -44,6 +47,8 @@ thread_local! {
   /// The cited-key filter for the next `.bib` digestion — see
   /// [`set_wanted_keys`]. `None` means "digest every entry".
   static WANTED_KEYS: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
+  /// Whether [`WANTED_KEYS`] is the whole list, as the document's BibTeX style made it ([`set_listed_keys`]).
+  static KEYS_ARE_THE_LIST: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Restrict the next [`PreBibTeX::to_tex`] to the entries a document actually
@@ -76,8 +81,17 @@ pub fn set_wanted_keys(keys: Option<Vec<String>>) {
   });
 }
 
+/// [`set_wanted_keys`] for the list a BibTeX style made: an entry whose `crossref` parent is not in it stands alone.
+pub fn set_listed_keys(keys: Vec<String>) {
+  set_wanted_keys(Some(keys));
+  KEYS_ARE_THE_LIST.set(true);
+}
+
 /// Drop the cited-key filter installed by [`set_wanted_keys`].
-pub fn clear_wanted_keys() { WANTED_KEYS.with(|w| *w.borrow_mut() = None); }
+pub fn clear_wanted_keys() {
+  WANTED_KEYS.with(|w| *w.borrow_mut() = None);
+  KEYS_ARE_THE_LIST.set(false);
+}
 
 /// Default `@string`-style macros, populated on every new
 /// `PreBibTeX`. Mirrors Perl L34-57 `%default_macros`.
@@ -128,110 +142,24 @@ fn default_macros() -> HashMap<String, String> {
     .collect()
 }
 
-/// The `MACRO {name} {"value"}` definitions of the `.bst` named `style`,
-/// found beside the document or through kpathsea as `\bibliographystyle` would
-/// find it; `None` when there is no style name or no such file. Names are
-/// lower-cased, as BibTeX macro names are case-insensitive (and
-/// `parse_field_name` lower-cases uses).
+/// The `MACRO {name} {"value"}` definitions of the `.bst` named `style`, found beside the document or through kpathsea;
+/// `None` when there is no style name or no such file. Names are in lower case, as BibTeX macro names are
+/// case-insensitive (and `parse_field_name` lower-cases uses).
 fn bst_macros(style: &str) -> Option<HashMap<String, String>> {
-  use latexml_core::binding::content::{FindFileOptions, find_file};
-  if style.trim().is_empty() {
-    return None;
-  }
-  let path = find_file(
-    style.trim(),
-    Some(FindFileOptions {
-      ext_type: Some("bst".into()),
-      ..FindFileOptions::default()
-    }),
-  )?;
-  let bytes = std::fs::read(path).ok()?;
-  Some(parse_bst_macros(&latexml_core::mouth::decode_input_bytes(
-    &bytes,
-  )))
+  Some(macro_values(crate::bibtex::bst::find_style(style)?))
 }
 
-/// Scan `.bst` source for its `MACRO {name} {"value"}` commands (btxhak.tex:230-236;
-/// command names ignore case, :170-171). A `%` outside a string literal
-/// comments out the rest of its line (:117-118); a quoted literal is skipped
-/// whole, so a `MACRO` spelled inside one is not a command.
-fn parse_bst_macros(bst: &str) -> HashMap<String, String> {
-  let mut macros = HashMap::default();
-  let chars: Vec<char> = bst.chars().collect();
-  let skip_white = |mut i: usize| {
-    while i < chars.len() {
-      if chars[i] == '%' {
-        while i < chars.len() && chars[i] != '\n' {
-          i += 1;
-        }
-      } else if chars[i].is_whitespace() {
-        i += 1;
-      } else {
-        break;
-      }
-    }
-    i
-  };
-  // `{ <name> }` at `i` (after white space): the name and the index past `}`.
-  let braced = |i: usize| -> Option<(String, usize)> {
-    let i = skip_white(i);
-    if chars.get(i) != Some(&'{') {
-      return None;
-    }
-    let end = i + 1 + chars[i + 1..].iter().position(|&c| c == '}')?;
-    Some((chars[i + 1..end].iter().collect(), end + 1))
-  };
-  // `{ "<value>" }` at `i`: the value, read to its closing quote (a bst string
-  // has no escape, and braces in it are TeX: `{"S{\'e}ances"}`, besjournals.bst),
-  // and the index past `}`.
-  let quoted = |i: usize| -> Option<(String, usize)> {
-    let i = skip_white(i);
-    if chars.get(i) != Some(&'{') {
-      return None;
-    }
-    let open = skip_white(i + 1);
-    if chars.get(open) != Some(&'"') {
-      return None;
-    }
-    let close = open + 1 + chars[open + 1..].iter().position(|&c| c == '"')?;
-    let end = skip_white(close + 1);
-    (chars.get(end) == Some(&'}')).then(|| (chars[open + 1..close].iter().collect(), end + 1))
-  };
-  let mut i = 0;
-  while i < chars.len() {
-    i = skip_white(i);
-    let Some(&c) = chars.get(i) else { break };
-    if c == '"' {
-      i += 1
-        + chars[i + 1..]
-          .iter()
-          .position(|&c| c == '"')
-          .map_or(chars.len(), |p| p + 1);
-      continue;
-    }
-    if !(c.is_alphanumeric() || c == '.' || c == '$' || c == '_') {
-      i += 1;
-      continue;
-    }
-    let start = i;
-    while i < chars.len() && !chars[i].is_whitespace() && !matches!(chars[i], '{' | '}' | '%' | '"')
-    {
-      i += 1;
-    }
-    let word: String = chars[start..i].iter().collect();
-    if !word.eq_ignore_ascii_case("MACRO") {
-      continue;
-    }
-    let Some((name, after_name)) = braced(i) else {
-      continue;
-    };
-    let Some((value, after_value)) = quoted(after_name) else {
-      continue;
-    };
-    i = after_value;
-    macros.insert(name.trim().to_ascii_lowercase(), value);
-  }
-  macros
+fn macro_values(style: crate::bibtex::bst::Style) -> HashMap<String, String> {
+  style
+    .macros
+    .into_iter()
+    .map(|(name, value)| {
+      (
+        name,
+        latexml_core::mouth::decode_input_bytes(&value).to_string(),
+      )
+    })
+    .collect()
 }
 
 /// Match Perl's `%CLOSE = ("{" => "}", "(" => ")")` (L154).
@@ -1017,6 +945,26 @@ impl PreBibTeX {
     if !self.parsed {
       self.parse_top_level()?;
     }
+    // BibTeX keeps the first of a repeated key and skips the rest ("Repeated entry"), where Perl's registry keeps the
+    // last (KNOWN_PERL_ERRORS #1642); biber's list is as before.
+    if !self.percent_comments {
+      let mut known: HashSet<String> = HashSet::default();
+      self.entries.retain(|entry| {
+        let first = known.insert(entry.key.to_lowercase());
+        if !first {
+          latexml_core::Info!(
+            "bibtex",
+            &entry.key,
+            s!("Repeated entry '{}': the first is used", entry.key)
+          );
+        }
+        first
+      });
+    }
+    let wanted = WANTED_KEYS.with(|w| w.borrow().clone());
+    if let Some(listed) = wanted.as_ref().filter(|_| KEYS_ARE_THE_LIST.get()) {
+      self.inherit_from_unlisted(listed);
+    }
     for parsed in &self.entries {
       let mut entry = BibEntry::new(parsed.key.clone(), parsed.entry_type.clone());
       // Perl `Pre::BibTeX::Entry::new` stores both processed `fields`
@@ -1033,7 +981,6 @@ impl PreBibTeX {
       }
       register_entry(&parsed.key, entry);
     }
-    let wanted = WANTED_KEYS.with(|w| w.borrow().clone());
     let selected = wanted.as_ref().map(|w| self.select_cited(w));
     if let (Some(sel), Some(_)) = (selected.as_ref(), wanted.as_ref()) {
       latexml_core::Info!(
@@ -1087,6 +1034,38 @@ impl PreBibTeX {
     Ok(out)
   }
 
+  /// BibTeX's `crossref` (btxdoc.tex §2.1.5): an entry takes the fields it lacks from its parent, and where the parent
+  /// is not in the list itself the field is gone, so the style prints the parent's data and no "See [parent]"
+  /// (2511.10863).
+  fn inherit_from_unlisted(&mut self, listed: &HashSet<String>) {
+    let mut places: HashMap<String, usize> = HashMap::default();
+    for (i, entry) in self.entries.iter().enumerate() {
+      places.entry(entry.key.to_lowercase()).or_insert(i);
+    }
+    for i in 0..self.entries.len() {
+      let entry = &self.entries[i];
+      if !listed.contains(&entry.key.to_lowercase()) {
+        continue;
+      }
+      let Some((_, parent)) = entry.fields.iter().find(|(name, _)| name == "crossref") else {
+        continue;
+      };
+      let parent = parent.trim_matches(is_bib_white).to_lowercase();
+      let Some(&place) = places.get(&parent).filter(|_| !listed.contains(&parent)) else {
+        continue;
+      };
+      let inherited: Vec<(String, String)> = self.entries[place]
+        .fields
+        .iter()
+        .filter(|(name, _)| !entry.fields.iter().any(|(own, _)| own == name))
+        .cloned()
+        .collect();
+      let entry = &mut self.entries[i];
+      entry.fields.retain(|(name, _)| name != "crossref");
+      entry.fields.extend(inherited);
+    }
+  }
+
   /// Indices of the entries to digest: those `wanted` by the citing document,
   /// closed transitively over `crossref` targets and `\cite`s made from inside
   /// an already-selected entry.
@@ -1108,13 +1087,15 @@ impl PreBibTeX {
     let mut selected: HashSet<usize> = HashSet::default();
     let mut queue: Vec<String> = wanted.iter().cloned().collect();
     while let Some(key) = queue.pop() {
-      let Some(&i) = by_key.get(&key) else { continue };
+      let Some(&i) = by_key.get(&key.to_lowercase()) else {
+        continue;
+      };
       if !selected.insert(i) {
         continue;
       }
       for (name, value) in &self.entries[i].fields {
         if name == "crossref" {
-          queue.push(value.trim_matches(is_bib_white).to_lowercase());
+          queue.push(value.trim_matches(is_bib_white).to_string());
         } else {
           collect_cited_keys(value, &mut queue);
         }
@@ -1132,10 +1113,9 @@ impl PreBibTeX {
 /// Guard: `perfect_kernel_batch64::byte_mouth_bib_field_last_character`.
 fn is_bib_white(c: char) -> bool { c.is_ascii_whitespace() }
 
-/// Push every key of every `\cite`-family call in `value` onto `out`,
-/// lowercased. Deliberately loose — over-collecting only keeps an extra entry,
+/// Push every key of every `\cite`-family call in `value` onto `out`. Deliberately loose — over-collecting only keeps an extra entry,
 /// while missing one would silently drop it from the bibliography.
-fn collect_cited_keys(value: &str, out: &mut Vec<String>) {
+pub(crate) fn collect_cited_keys(value: &str, out: &mut Vec<String>) {
   let mut rest = value;
   while let Some(at) = rest.find("\\cite") {
     rest = &rest[at + "\\cite".len()..];
@@ -1159,7 +1139,7 @@ fn collect_cited_keys(value: &str, out: &mut Vec<String>) {
     for k in stripped[..end].split(',') {
       let k = k.trim_matches(is_bib_white);
       if !k.is_empty() {
-        out.push(k.to_lowercase());
+        out.push(k.to_string());
       }
     }
   }
@@ -1529,8 +1509,8 @@ mod tests {
 
   #[test]
   fn bst_macros_are_read_with_comments_and_strings_skipped() {
-    let macros = parse_bst_macros(
-      r#"% MACRO {commented} {"no"}
+    let macros = macro_values(crate::bibtex::bst::Style::parse(
+      br#"% MACRO {commented} {"no"}
 MACRO {jan} {"Jan."}
 macro {ApJ}
   { "Astrophys. J." }
@@ -1539,7 +1519,7 @@ MACRO {mnras} {"MNRAS"} % trailing comment
 MACRO {cra} {"Comptes Rendus des S{\'e}ances de l'Acad{\'e}mie"}
 MACRO {andgeo} {"Annales de Geophysique"}
 "#,
-    );
+    ));
     assert_eq!(macros.len(), 5, "{macros:?}");
     // A brace in a value is TeX, kept as bibtex passes it on.
     assert_eq!(
@@ -1824,7 +1804,7 @@ value} }
 
     let mut got = Vec::new();
     collect_cited_keys(r"\cite*{Star} and \citeyear{Y}", &mut got);
-    assert_eq!(got, vec!["star", "y"]);
+    assert_eq!(got, vec!["Star", "Y"]);
 
     // No key list, and an unterminated optional argument: neither may panic.
     let mut got = Vec::new();

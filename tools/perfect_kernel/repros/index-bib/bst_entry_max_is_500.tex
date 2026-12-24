@@ -1,0 +1,16 @@
+% `entry.max$` is 500 in TeX Live (texmf.cnf `ent_str_size`), not 250: two author lists that differ first at byte 330 of the sort key are sorted by it.
+% shape of: 2512.11039 (collaboration lists)
+% list: q p
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list q p; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_entry_max_is_500.bib}
+@misc{p, author={Longnameaaaaaa, A. and Longnamebbbbbb, A. and Longnamecccccc, A. and Longnamedddddd, A. and Longnameeeeeee, A. and Longnameffffff, A. and Longnamegggggg, A. and Longnamehhhhhh, A. and Longnameiiiiii, A. and Longnamejjjjjj, A. and Longnamekkkkkk, A. and Longnamellllll, A. and Longnamemmmmmm, A. and Longnamennnnnn, A. and Longnameoooooo, A. and Longnamepppppp, A. and Longnameqqqqqq, A. and Zoe, A.}, title={Aaa}, year={2001}}
+@misc{q, author={Longnameaaaaaa, A. and Longnamebbbbbb, A. and Longnamecccccc, A. and Longnamedddddd, A. and Longnameeeeeee, A. and Longnameffffff, A. and Longnamegggggg, A. and Longnamehhhhhh, A. and Longnameiiiiii, A. and Longnamejjjjjj, A. and Longnamekkkkkk, A. and Longnamellllll, A. and Longnamemmmmmm, A. and Longnamennnnnn, A. and Longnameoooooo, A. and Longnamepppppp, A. and Longnameqqqqqq, A. and Abe, A.}, title={Zzz}, year={2002}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{p}, \cite{q}. End.
+\bibliographystyle{plain}\bibliography{bst_entry_max_is_500}
+\end{document}

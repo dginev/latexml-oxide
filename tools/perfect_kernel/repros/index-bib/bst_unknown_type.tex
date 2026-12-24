@@ -1,0 +1,20 @@
+% entry types the style lacks (`@software`, `@online`) run `default.type`; they are sorted and numbered with the rest.
+% shape of: 
+% list: o bob s
+% cites: See [3], [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list o bob s; cites See [3], [1], [2]. End.
+\begin{filecontents*}[overwrite]{bst_unknown_type.bib}
+@software{s, author={Cat, C.}, title={Tool}, year={2020}}
+@online{o, author={Abe, A.}, title={Page}, url={https://example.org}, year={2021}}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{s}, \cite{o}, \cite{bob}. End.
+\bibliographystyle{plain}\bibliography{bst_unknown_type}
+\end{document}

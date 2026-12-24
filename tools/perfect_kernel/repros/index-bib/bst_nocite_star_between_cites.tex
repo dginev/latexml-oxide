@@ -1,0 +1,18 @@
+% `\nocite{*}` between two `\cite`s, unsorted style: the keys cited before the star first, then the rest in `.bib` order, the later `\cite` too.
+% shape of: 2608.12412, 2609.16048, 2602.14936, 2605.20558 (star), the position is synthetic
+% list: dan ann bob cat
+% cites: See [1]. See [4]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list dan cat ann bob; cites See [1]. See [2]. End.
+\begin{filecontents*}[overwrite]{bst_nocite_star_between_cites.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}. \nocite{*} See \cite{cat}. End.
+\bibliographystyle{unsrt}\bibliography{bst_nocite_star_between_cites}
+\end{document}

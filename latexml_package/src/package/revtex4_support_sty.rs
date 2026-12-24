@@ -782,9 +782,13 @@ pub(crate) fn define_float_repair() -> Result<()> {
 /// version's `\substyle@post` ("4-1", "4-2", or "" for REVTeX 4.0). Witness
 /// 2603.22119 (revtex4-1, no `\bibliographystyle`).
 pub(crate) fn record_implicit_bibstyle(post: &str) {
+  assign_value("lx@aux@bibstyle@last", true, Some(Scope::Global));
   let authoryear = lookup_string("revtex_cite_style") == "authoryear";
   let style = match lookup_string("revtex_society").as_str() {
+    "rmp" => s!("apsrmp{post}"),
     "" | "aps" => s!("apsrev{post}"),
+    // (REVTeX 4.0 knows no aip: aps.rtx:568)
+    _ if post.is_empty() => s!("apsrev"),
     "aip" if authoryear => s!("aipauth{post}"),
     "aip" => s!("aipnum{post}"),
     _ => return,

@@ -7,6 +7,7 @@
 %          location; perl: neither (raw bib-data)
 % expect:  clean (0 errors, 0 warnings); the entry holds "Berlin, Germany", no "Accessed"
 % status:  GREEN (78i: on the BibTeX route a biblatex field is read when the style's .bst ENTRY list declares it)
+% requires: ACM-Reference-Format.bst
 \begin{filecontents*}[overwrite]{bst_declared_biblatex_field_is_printed.bib}
 @inproceedings{a, author={Ann Able}, title={Paper}, booktitle={Proc. of the Conference}, year=2001, pages={1--2},
   location={Berlin, Germany}, urldate={2020-01-01}, publisher={ACM}, address={New York, NY, USA}}

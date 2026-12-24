@@ -229,9 +229,8 @@ H <cite class="ltx_cite ltx_citemacro_citet"><a href="#bib.bib3" title="" class=
 
 /// natbib numbers mode: `\citet`'s `number` role links each number and
 /// absorbs the next same-author entry, "Smith [2, 3]" (CrossRef.pm:617-622).
-/// An entry with no authors, full authors or key keeps the brackets around its
-/// number, the others their names: "Smith [2], [1]" (pdflatex "Smith [2], ano
-/// [1]", plainnat's key-prefix label); Perl demotes the whole citation to
+/// An entry with no authors, full authors or key has its style's own label,
+/// the key's first letters: "Smith [2], ano [1]" (pdflatex the same; plainnat.bst runs, BSTRUN1); Perl demotes the whole citation to
 /// refnum, "2, 1" (:542; OXIDIZED_DESIGN_DIVERGENCES #786, 78a r2). Otherwise
 /// byte-identical to same-host Perl 0.8.8; the tip linked "Smith [2]" per entry.
 #[test]
@@ -246,7 +245,7 @@ fn natbib_numbers_citet_merges_same_authors() {
     &html,
     "p",
     &[r#"class="ltx_p""#],
-    r##"<p class="ltx_p">Text <cite class="ltx_cite ltx_citemacro_citet">Smith [<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>, <a href="#bib.bib2" title="Second paper" class="ltx_ref">3</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">[<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>, <a href="#bib.bib2" title="Second paper" class="ltx_ref">3</a>]</cite> and <cite class="ltx_cite ltx_citemacro_citet">Smith [<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>], [<a href="#bib.bib3" title="Anonymous notes" class="ltx_ref">1</a>]</cite>.</p>"##,
+    r##"<p class="ltx_p">Text <cite class="ltx_cite ltx_citemacro_citet">Smith [<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>, <a href="#bib.bib2" title="Second paper" class="ltx_ref">3</a>]</cite> and <cite class="ltx_cite ltx_cite_numeric ltx_citemacro_citep">[<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>, <a href="#bib.bib2" title="Second paper" class="ltx_ref">3</a>]</cite> and <cite class="ltx_cite ltx_citemacro_citet">Smith [<a href="#bib.bib1" title="First paper" class="ltx_ref">2</a>], ano [<a href="#bib.bib3" title="Anonymous notes" class="ltx_ref">1</a>]</cite>.</p>"##,
   );
 }
 
@@ -455,7 +454,7 @@ fn key_less_citations_keep_their_notes() {
 /// Each bibliography item's label and title, in the order the page lists them.
 fn listed(html: &str) -> Vec<(String, String)> {
   use latexml::util::test::xml_elements;
-  let tags = xml_elements(html, "span", &[r#"class="ltx_tag ltx_bib_key"#]);
+  let tags = xml_elements(html, "span", &["ltx_tag_bibitem\""]);
   let titles = xml_elements(html, "span", &[r#"class="ltx_text ltx_bib_title""#]);
   assert_eq!(tags.len(), titles.len(), "{html}");
   let text = |span: &str| span[span.find('>').unwrap() + 1..span.rfind("</").unwrap()].to_string();

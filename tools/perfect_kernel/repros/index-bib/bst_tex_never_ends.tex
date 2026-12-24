@@ -1,0 +1,24 @@
+% a style that writes TeX that never ends: one Warning, no Fatal, and our own list (`stomach::run_dispensable`).
+% list: (none: TeX stops at "capacity exceeded")
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex, the second run stops
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on BSTRUN1r1, Fatal:Timeout:Recursion and no list): list ann dan
+\begin{filecontents*}[overwrite]{bst_tex_never_ends.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{bst_tex_never_ends.bst}
+ENTRY {title}{}{}
+READ
+FUNCTION {begin}{ "\def\x{\iftrue\x}\x" write$ newline$ "\begin{thebibliography}{9}" write$ newline$ }
+FUNCTION {item}{ "\bibitem{" cite$ * "}" * write$ newline$ title write$ newline$ }
+FUNCTION {end}{ "\end{thebibliography}" write$ newline$ }
+EXECUTE {begin} ITERATE {item} EXECUTE {end}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{bst_tex_never_ends}\bibliography{bst_tex_never_ends}
+\end{document}

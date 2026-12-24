@@ -3440,37 +3440,69 @@ fn pop_frames_to(depth: usize) -> Result<()> {
 /// may name by number when the document is built (a formula's `\lx@xmref`, an `\index` entry), and a journal is free for
 /// the runs inside it (a sub-caption's tags), unlike [`digest_speculatively`]'s.
 pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
-  let hold = crate::util::logger::DiagnosticsHold::begin();
   let resource_fatal_before = resource_fatal_latched();
+  run_unless(
+    || digest(tokens),
+    |result, _| {
+      let runaway = result.as_ref().is_err_and(|err| {
+        matches!(
+          err.category,
+          ErrorCategory::PushbackLimit | ErrorCategory::Recursion
+        )
+      });
+      if runaway && !resource_fatal_before {
+        unlatch_runaway_fatal();
+      }
+      runaway && !resource_fatal_before
+    },
+  )
+}
+
+/// `run`, of TeX the document can do without (what a `.bst` wrote), unless it reads more than `reads` tokens or raises a
+/// Fatal: then `None`, undone as in [`digest_if_it_ends`]. A limit of the conversion (its memory, its deadline) stays
+/// the document's Fatal.
+pub fn run_dispensable<T>(reads: usize, run: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
+  let resource_fatal_before = resource_fatal_latched();
+  run_unless(
+    || {
+      let budget = gullet::read_budget(reads);
+      let result = run();
+      budget.end();
+      result
+    },
+    |result, hold| {
+      (result.is_err() || hold.fatal_raised())
+        && !resource_fatal_before
+        && (!resource_fatal_latched() || unlatch_runaway_fatal())
+    },
+  )
+}
+
+/// `run`, or `None` where `failed` says so of its result: the frames, boxes, conditionals and diagnostics it left dropped.
+fn run_unless<T>(
+  run: impl FnOnce() -> Result<T>,
+  failed: impl FnOnce(&Result<T>, &crate::util::logger::DiagnosticsHold) -> bool,
+) -> Result<Option<T>> {
+  let hold = crate::util::logger::DiagnosticsHold::begin();
   let (depth, align, boxes) = (
     get_frame_depth(),
     mark_align_group_count(),
     box_lists_mark(),
   );
   let mark = StomachMark::take();
-  let result = digest(tokens);
-  let runaway = |err: &Error| {
-    matches!(
-      err.category,
-      ErrorCategory::PushbackLimit | ErrorCategory::Recursion
-    )
-  };
-  match result {
-    Err(err) if !resource_fatal_before && runaway(&err) => {
-      unlatch_runaway_fatal();
-      let unwound = pop_frames_to(depth);
-      mark.restore();
-      unwind_box_lists_to(boxes);
-      restore_align_group_count(align);
-      hold.discard();
-      unwound?;
-      Ok(None)
-    },
-    result => {
-      mark.keep();
-      hold.commit();
-      result.map(Some)
-    },
+  let result = run();
+  if failed(&result, &hold) {
+    let unwound = pop_frames_to(depth);
+    mark.restore();
+    unwind_box_lists_to(boxes);
+    restore_align_group_count(align);
+    hold.discard();
+    unwound?;
+    Ok(None)
+  } else {
+    mark.keep();
+    hold.commit();
+    result.map(Some)
   }
 }
 

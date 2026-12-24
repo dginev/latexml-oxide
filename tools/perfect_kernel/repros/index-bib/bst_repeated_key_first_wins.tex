@@ -1,0 +1,21 @@
+% the same key in two files of one `\bibliography{a,b}`: BibTeX keeps the first (`Repeated entry`), also for the sort.
+% shape of: 2607.12533, 2604.03390, 2601.00476 (several files)
+% list: ann bob
+% cites: See [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: Repeated entry---line 1 of file bst_repeated_key_b.bib Repeated entry---line 1 of file bst_repeated_key_b.bib
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list bob ann; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_repeated_key_a.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{bst_repeated_key_b.bib}
+@misc{ann, author={Zzz, Z.}, title={Second copy}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{ann}, \cite{bob}. End.
+\bibliographystyle{plain}\bibliography{bst_repeated_key_a,bst_repeated_key_b}
+\end{document}

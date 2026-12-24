@@ -104,12 +104,12 @@ fn bib_parse_errors_are_reported() {
   assert!(!post_log.contains("Error:unexpected:jan"), "{post_log}");
   assert_eq!(
     xml_element(&html, "li", &["id=\"bib.bib1\""]).unwrap_or_default(),
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">A. Author</span><span class=\"ltx_text ltx_bib_year\"> (2001)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Title a</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">apj</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">A. Author</span><span class=\"ltx_text ltx_bib_year\"> (2001)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Title a</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">apj</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
     "{html}"
   );
   assert_eq!(
     xml_element(&html, "li", &["id=\"bib.bib2\""]).unwrap_or_default(),
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib2\"><span class=\"ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem\">[2]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">C. Author</span><span class=\"ltx_text ltx_bib_year\"> (2003)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Title c</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib2\"><span class=\"ltx_tag ltx_tag_bibitem\">[3]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">C. Author</span><span class=\"ltx_text ltx_bib_year\"> (2003)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Title c</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
     "{html}"
   );
   assert!(
@@ -617,7 +617,7 @@ fn revtex_implicit_bibstyle_defines_its_macros() {
   assert_eq!(warning_count(&post_log), 1, "{post_log}");
   assert_eq!(
     xml_element(&html, "li", &["id=\"bib.bib1\""]).unwrap_or_default(),
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">P. Author</span><span class=\"ltx_text ltx_bib_year\"> (2001)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">T</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">Phys. Rev. Lett.</span> <span class=\"ltx_text ltx_bib_volume\">1</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_role_refnum ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">P. Author</span><span class=\"ltx_text ltx_bib_year\"> (2001)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">T</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">Phys. Rev. Lett.</span> <span class=\"ltx_text ltx_bib_volume\">1</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
     "{html}"
   );
 }
@@ -681,7 +681,7 @@ fn bst_macros_after_a_braced_value_resolve() {
   assert_eq!(warning_count(&post_log), 0, "{post_log}");
   assert_eq!(
     xml_element(&html, "li", &["id=\"bib.bib1\""]).unwrap_or_default(),
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_author-year ltx_role_refnum ltx_tag_bibitem\">Author (2001)</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">A. Author</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">T</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">Annales de Geophysique</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_role_refnum ltx_tag_bibitem\">Author (2001)</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">A. Author</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">T</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">Annales de Geophysique</span>.</span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
     "{html}"
   );
 }

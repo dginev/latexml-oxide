@@ -81,10 +81,10 @@ fn convert_split_html(tex: &str, files: &[(&str, &str)]) -> (String, String) {
 }
 
 /// The rendered entry of `bib_given_names.bib` with `authors` in its first
-/// bibblock (`title` as the style's reader cases it).
-fn castro_bibitem(authors: &str, title: &str) -> String {
+/// bibblock (`title` as the style's reader cases it) and its label's classes: a `.bst`'s own `\bibitem`, or ours.
+fn castro_bibitem(label: &str, authors: &str, title: &str) -> String {
   format!(
-    r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="{label}">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">{authors}</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">{title}</span>.
@@ -97,7 +97,10 @@ fn castro_bibitem(authors: &str, title: &str) -> String {
 const FULL: &str = "Adam-Troy Castro and Toni Morrison";
 const INITIALS: &str = "A. Castro and T. Morrison";
 
-fn assert_castro(stderr: &str, html: &str, authors: &str, title: &str) {
+const BST: &str = "ltx_tag ltx_tag_bibitem";
+const BIBLATEX: &str = "ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem";
+
+fn assert_castro(label: &str, stderr: &str, html: &str, authors: &str, title: &str) {
   assert_eq!(error_count(stderr), 0, "{stderr}");
   assert_eq!(warning_count(stderr), 0, "{stderr}");
   assert_eq!(html.matches("class=\"ltx_bibitem ").count(), 1, "{html}");
@@ -105,7 +108,7 @@ fn assert_castro(stderr: &str, html: &str, authors: &str, title: &str) {
     html,
     "li",
     &[r#"class="ltx_bibitem"#],
-    &castro_bibitem(authors, title),
+    &castro_bibitem(label, authors, title),
   );
 }
 
@@ -120,9 +123,9 @@ fn bst_full_name_template_spells_given_names_out() {
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_plain.tex");
   let files = [("bib_given_names.bib", GIVEN_BIB)];
   let (stderr, html) = convert_html(tex, &files);
-  assert_castro(&stderr, &html, FULL, "With unclean hands");
+  assert_castro(BST, &stderr, &html, FULL, "With unclean hands");
   let (stderr, html) = convert_split_html(tex, &files);
-  assert_castro(&stderr, &html, FULL, "With unclean hands");
+  assert_castro(BST, &stderr, &html, FULL, "With unclean hands");
 }
 
 /// CONTROL: abbrv.bst:191 `{f.~}{vv~}{ll}{, jj}` asks for initials, which stay
@@ -133,7 +136,7 @@ fn bst_initials_template_abbreviates_given_names() {
   let tex =
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_abbrv.tex");
   let (stderr, html) = convert_html(tex, &[("bib_given_names.bib", GIVEN_BIB)]);
-  assert_castro(&stderr, &html, INITIALS, "With unclean hands");
+  assert_castro(BST, &stderr, &html, INITIALS, "With unclean hands");
 }
 
 /// biblatex spells given names out by default (`giveninits=false`), as
@@ -145,9 +148,9 @@ fn biblatex_default_spells_given_names_out() {
     include_str!("../../../tools/perfect_kernel/repros/index-bib/bib_given_names_biblatex.tex");
   let files = [("bib_given_names.bib", GIVEN_BIB)];
   let (stderr, html) = convert_html(tex, &files);
-  assert_castro(&stderr, &html, FULL, "With Unclean Hands");
+  assert_castro(BIBLATEX, &stderr, &html, FULL, "With Unclean Hands");
   let (stderr, html) = convert_split_html(tex, &files);
-  assert_castro(&stderr, &html, FULL, "With Unclean Hands");
+  assert_castro(BIBLATEX, &stderr, &html, FULL, "With Unclean Hands");
 }
 
 /// biblatex's `giveninits` (or its legacy alias `firstinits`,
@@ -171,11 +174,11 @@ fn biblatex_giveninits_abbreviates_given_names() {
   ] {
     let tex = tex.replace(package, setting);
     let (stderr, html) = convert_html(&tex, &files);
-    assert_castro(&stderr, &html, authors, "With Unclean Hands");
+    assert_castro(BIBLATEX, &stderr, &html, authors, "With Unclean Hands");
   }
   let tex = tex.replace(package, r"\usepackage[giveninits=true]{biblatex}");
   let (stderr, html) = convert_split_html(&tex, &files);
-  assert_castro(&stderr, &html, INITIALS, "With Unclean Hands");
+  assert_castro(BIBLATEX, &stderr, &html, INITIALS, "With Unclean Hands");
 }
 
 /// The style decides (P2 review): a native style's .bbx, which the binding
@@ -199,7 +202,7 @@ fn biblatex_style_decides_given_names() {
   ] {
     let tex = tex.replace("style=ieee", &format!("style={style}"));
     let (stderr, html) = convert_html(&tex, &files);
-    assert_castro(&stderr, &html, authors, "With Unclean Hands");
+    assert_castro(BIBLATEX, &stderr, &html, authors, "With Unclean Hands");
   }
   // The same rule without a style file, so it runs where biblatex-cse (2025)
   // is not installed (CI's TeX Live): an `author` format that prints
@@ -211,9 +214,9 @@ fn biblatex_style_decides_given_names() {
   );
   assert!(own_format.contains("DeclareNameFormat"), "{own_format}");
   let (stderr, html) = convert_html(&own_format, &files);
-  assert_castro(&stderr, &html, FULL, "With Unclean Hands");
+  assert_castro(BIBLATEX, &stderr, &html, FULL, "With Unclean Hands");
   let (stderr, html) = convert_split_html(tex, &files);
-  assert_castro(&stderr, &html, INITIALS, "With Unclean Hands");
+  assert_castro(BIBLATEX, &stderr, &html, INITIALS, "With Unclean Hands");
   // apa is an author-year style: the tag carries the names.
   let tex = tex.replace("style=ieee", "style=apa");
   let (stderr, html) = convert_html(&tex, &files);
@@ -249,7 +252,7 @@ fn bst_name_list_with_others_is_comma_separated() {
     let tex = tex.replace("{abbrv}", &format!("{{{style}}}"));
     let (stderr, html) = convert_html(&tex, &[("bib_names_etal.bib", bib)]);
     let authors = format!(r#"{authors}<span class="ltx_text ltx_bib_etal">et al.</span>"#);
-    assert_castro(&stderr, &html, &authors, "With unclean hands");
+    assert_castro(BST, &stderr, &html, &authors, "With unclean hands");
   }
 }
 
@@ -501,7 +504,7 @@ fn classic_host_rows_are_unchanged() {
   for (id, bibitem) in [
     (
       "bib.bib1",
-      r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+      r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">A. Able</span><span class="ltx_text ltx_bib_year"> (2001)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Part title</span>.
@@ -513,7 +516,7 @@ fn classic_host_rows_are_unchanged() {
     ),
     (
       "bib.bib2",
-      r#"<li id="bib.bib2" class="ltx_bibitem ltx_bib_article"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+      r#"<li id="bib.bib2" class="ltx_bibitem ltx_bib_article"><span class="ltx_tag ltx_tag_bibitem">[2]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">C. Cole</span><span class="ltx_text ltx_bib_year"> (2002)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Paper title</span>.
@@ -523,7 +526,7 @@ fn classic_host_rows_are_unchanged() {
     ),
     (
       "bib.bib3",
-      r#"<li id="bib.bib3" class="ltx_bibitem ltx_bib_inproceedings"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
+      r#"<li id="bib.bib3" class="ltx_bibitem ltx_bib_inproceedings"><span class="ltx_tag ltx_tag_bibitem">[3]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">D. Dunn</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Talk</span>.
@@ -613,7 +616,7 @@ fn title_mark_takes_no_period_bst() {
   for (id, bibitem) in [
     (
       "bib.bib1",
-      r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+      r#"<li id="bib.bib1" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Alice Adams</span><span class="ltx_text ltx_bib_year"> (2001)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">What is this?</span>
@@ -623,7 +626,7 @@ fn title_mark_takes_no_period_bst() {
     ),
     (
       "bib.bib2",
-      r#"<li id="bib.bib2" class="ltx_bibitem ltx_bib_article"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+      r#"<li id="bib.bib2" class="ltx_bibitem ltx_bib_article"><span class="ltx_tag ltx_tag_bibitem">[2]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Bob Brown</span><span class="ltx_text ltx_bib_year"> (2002)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Is it so?</span>
@@ -633,7 +636,7 @@ fn title_mark_takes_no_period_bst() {
     ),
     (
       "bib.bib3",
-      r#"<li id="bib.bib3" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
+      r#"<li id="bib.bib3" class="ltx_bibitem ltx_bib_book"><span class="ltx_tag ltx_tag_bibitem">[3]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Carl Cole</span><span class="ltx_text ltx_bib_year"> (2003)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Stop!</span>
@@ -1026,7 +1029,7 @@ fn bst_incollection_prints_its_host_edition() {
     &html,
     "li",
     &[r#"id="bib.bib1""#],
-    r##"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+    r##"<li id="bib.bib1" class="ltx_bibitem ltx_bib_incollection"><span class="ltx_tag ltx_tag_bibitem">[1]</span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">Ann Author</span><span class="ltx_text ltx_bib_year"> (2007)</span>
 </span>
 <span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Chapter</span>.

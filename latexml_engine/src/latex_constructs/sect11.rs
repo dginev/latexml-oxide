@@ -343,7 +343,7 @@ pub(crate) fn load() -> Result<()> {
     }
   },
     after_digest => sub[whatsit] {
-      let style = whatsit.get_arg(1).map(|a| a.to_string()).unwrap_or_default();
+      let style = whatsit.get_property("style").map(|style| style.to_string()).unwrap_or_default();
       assign_value("BIBSTYLE", pin(&style), Some(Scope::Global));
       if let Some((cs, so)) = lookup_bibstyle_params(&style) {
         assign_value("CITE_STYLE", pin(cs), None);
@@ -355,7 +355,7 @@ pub(crate) fn load() -> Result<()> {
     properties => sub[args] {
       unpack_opt_ref!(args => style_opt);
       let style = style_opt.as_ref().map_or(String::new(), |s| s.to_string());
-      Ok(stored_map!("style" => Stored::String(pin(&style))))
+      Ok(stored_map!("style" => Stored::String(pin(crate::aux_record::noted_style().unwrap_or(style)))))
     }
   );
 
@@ -369,14 +369,42 @@ pub(crate) fn load() -> Result<()> {
   // natbib/revtex arm of #6294). CITE_STYLE is deliberately NOT set here —
   // natbib owns numbers-vs-author-year via its options.
   DefPrimitive!("\\lx@record@bibstyle{}", sub[(style)] {
+    let style = crate::aux_record::note_style(&Expand!(style).to_string());
+    record_bibstyle(&style, Some(Scope::Global));
+  });
+  // (a package's own default, which a document's `\bibliographystyle` replaces: abntex2cite)
+  DefPrimitive!("\\lx@default@bibstyle{}", sub[(style)] {
     record_bibstyle(&Expand!(style).to_string(), Some(Scope::Global));
   });
+  // A style named after its list (natbib's `\bibstyle` writes no attribute; the ICLR, ICML and AASTeX templates).
+  DefMacro!("\\lx@late@bibstyle", sub[_args] {
+    Ok(if lookup_int("n_bibliographies") > 0 { Tokens!(T_CS!("\\lx@set@bibstyle")) } else { Tokens!() })
+  });
+  DefConstructor!("\\lx@set@bibstyle", sub[document, _whatsit, props] {
+    let (style, unit) = (prop_string!(props, "style"), prop_string!(props, "unit"));
+    let sort = lookup_bibstyle_params(&style).map(|(_, sort)| sort);
+    for mut bib in document.findnodes("//ltx:bibliography[@files]", None) {
+      let lists = bib.get_attribute("lists");
+      if lists.as_deref().unwrap_or(crate::aux_record::MAIN_UNIT) == unit
+        && (bib.get_attribute("bibstyle").is_none() || crate::aux_record::last_style_wins()) {
+        document.set_attribute(&mut bib, "bibstyle", &style)?;
+        if let Some(sort) = sort {
+          document.set_attribute(&mut bib, "sort", sort)?;
+        }
+      }
+    }
+  },
+    properties => sub[_args] {
+      Ok(stored_map!("style" => crate::aux_record::noted_style().unwrap_or_default(),
+        "unit" => crate::aux_record::unit()))
+    }
+  );
   // `\bibliographystyle` only writes `\bibstyle{…}` to the .aux (latex.ltx:17779-17787), which the next run reads with
   // the meaning `\bibstyle` has then (natbib's `\bibstyle@<name>` hooks). So a `\bibstyle` let to `\bibliographystyle`
   // (1907.07592) writes the line once more and ends.
   DefMacro!(
     "\\bibliographystyle Semiverbatim",
-    "\\lx@record@bibstyle{#1}\\lx@read@bibstyle{#1}"
+    "\\lx@record@bibstyle{#1}\\lx@read@bibstyle{#1}\\lx@late@bibstyle"
   );
   RawTeX!(r"\protected\def\lx@read@bibstyle#1{\let\lx@read@bibstyle\@gobble\bibstyle{#1}\let\lx@read@bibstyle\lx@reads@bibstyle}
 \let\lx@reads@bibstyle\lx@read@bibstyle");
@@ -1120,6 +1148,7 @@ pub(crate) fn load() -> Result<()> {
     properties => sub[args] {
       unref!(args => show, keys, _phrase1, _phrase2);
       let bibrefs = clean_bib_key(&keys.to_string());
+      crate::aux_record::note_citation(&bibrefs)?;
       // (a citation of a phrase alone prints none of the entries' tags)
       let show = show.to_string();
       if !show.eq_ignore_ascii_case("phrase1") {
@@ -1209,6 +1238,7 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!("\\nocite{}", sub[args] {
     let key = args.first().map(|a| a.revert().unwrap_or_default()).unwrap_or_default();
     let key = do_expand_partially(key).unwrap_or_default();
+    crate::aux_record::note_citation(&clean_bib_key(&key.to_string()))?;
     let mut toks = vec![T_CS!("\\lx@mark@nocite"), T_BEGIN!()];
     toks.extend(key.unlist());
     toks.push(T_END!());
@@ -1229,6 +1259,7 @@ pub(crate) fn load() -> Result<()> {
       let key = args[0].as_ref().map(|a| a.to_attribute()).unwrap_or_default();
       // Perl CleanBibKey: trim + remove internal spaces
       let bibrefs: String = key.chars().filter(|c| !c.is_whitespace()).collect();
+      crate::aux_record::note_citation(&bibrefs)?;
       let bibunit = lookup_value("CITE_UNIT")
         .map(|v| v.to_string()).unwrap_or_default();
       Ok(stored_map!("bibrefs" => bibrefs, "bibunit" => bibunit))

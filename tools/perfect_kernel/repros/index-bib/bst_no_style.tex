@@ -1,0 +1,18 @@
+% no `\bibliographystyle` at all: BibTeX stops (`I found no \bibstyle command`) and TeX prints no list; ours keeps its own list (today's path), with one Warning at most.
+% shape of: 2011.14024
+% list: (none: BibTeX writes no .bbl)
+% cites: See [?], [?]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: I found no \bibstyle command---while reading file bst_no_style.aux I found no \bibstyle command---while reading file bst_no_style.aux
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_no_style.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliography{bst_no_style}
+\end{document}

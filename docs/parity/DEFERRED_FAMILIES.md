@@ -127,13 +127,12 @@ recovery cases are recorded here with their witnesses. Each OPEN_ROWS row named 
 
 ## Deep deferred families (parked — large or shared; dedicated sessions)
 
-- **Native `.bst` interpretation — started (DG 2026-12-24; deferred until then).** A small interpreter runs the paper's
-  own style when a source has a `.bib` and no `.bbl`: since November 2026 most new arXiv papers do. Stage 1 (v0.8.1 if
-  its comparison is clean by 2027-01-03, else v0.8.2) takes only each list's order and labels from the style. Stage 2
-  (v0.8.2) prints the style's own text, with no-ink macros that carry the `.bib` fields into the markup (LaTeXML pull
-  request 1955). Until stage 2, `arXiv:2605.16562` (LNCS, `splncs04.bst`) without its `.bbl` still differs from the PDF
-  in the entries' text: "External Links:" prefixes for inline links, a DOI as bare text. With a `.bbl` (`latex main &&
-  bibtex main`) it matches.
+- **Native `.bst` interpretation — stage 1 done (BSTRUN1), stage 2 in v0.8.2 (DG 2026-12-24).** A source with a `.bib`
+  and no `.bbl` takes each list's members, order and labels from the paper's own style, run by
+  `latexml_engine/src/bibtex/bst/`; since November 2026 most new arXiv papers are such. Stage 2 prints the style's own
+  text, with no-ink macros that carry the `.bib` fields into the markup (LaTeXML pull request 1955). Until then the
+  entries' text is `MakeBibliography`'s: "External Links:" prefixes for inline links, a DOI as bare text. **Witness:
+  arXiv:2605.16562** (LNCS, `splncs04.bst`): with a `bibtex`-generated `main.bbl` the entries match the PDF too.
   NOTE: two *native-pipeline* bib bugs surfaced by the same witness were genuine and have
   been FIXED (they did NOT need `.bst`): (1) the duplicate Note/External-Links bibblock
   (`8ffca54713`); (2) brace-protected corporate authors mis-split into initials

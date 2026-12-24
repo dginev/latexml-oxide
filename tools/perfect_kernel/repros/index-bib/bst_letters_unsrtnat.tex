@@ -1,0 +1,17 @@
+% unsrtnat has no letters by title: the first cited gets a.
+% shape of: 
+% list: y x
+% cites: See Li (2020a), Li (2020b). End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list x y; cites See Li (2020b), Li (2020a). End.
+\begin{filecontents*}[overwrite]{bst_letters_unsrtnat.bib}
+@article{x, author={Li, Wei}, title={Apple}, journal={J}, year={2020}}
+@article{y, author={Li, Wei}, title={Zebra}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{y}, \citet{x}. End.
+\bibliographystyle{unsrtnat}\bibliography{bst_letters_unsrtnat}
+\end{document}

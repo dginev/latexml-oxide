@@ -1,0 +1,18 @@
+% `\bibliographystyle` after `\bibliography` and inside a group: BibTeX reads it from the `.aux` all the same.
+% shape of: 
+% list: dan ann
+% cites: See [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list dan ann; cites See [1], [2]. End.
+\begin{filecontents*}[overwrite]{bst_style_after_bibliography.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliography{bst_style_after_bibliography}{\bibliographystyle{unsrt}}
+\end{document}

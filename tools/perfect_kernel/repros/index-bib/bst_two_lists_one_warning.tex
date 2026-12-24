@@ -1,0 +1,24 @@
+% a style that passes a limit is given up for the document: one Warning, whatever the number of its lists.
+% list: (none: BibTeX does not end)
+% cites: See [?]. See [?]. End.
+% oracle: pdflatex + bibtex on bu1 and bu2 (stopped after 20 s), 0 `!`
+% requires: bibunits.sty
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on BSTRUN1r1, two Warnings): list dan ann
+\begin{filecontents*}[overwrite]{twolists.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{twolists.bst}
+ENTRY {title}{}{}
+FUNCTION {item}{ { #1 } { "x" } while$ }
+READ
+ITERATE {item}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{bibunits}
+\begin{document}
+\begin{bibunit}[twolists]See \cite{dan}.\putbib[twolists]\end{bibunit}
+\begin{bibunit}[twolists]See \cite{ann}.\putbib[twolists]\end{bibunit} End.
+\end{document}

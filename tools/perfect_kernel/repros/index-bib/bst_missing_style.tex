@@ -1,0 +1,18 @@
+% a style neither the paper nor TeX Live has: BibTeX writes no list; ours keeps its own with one Warning, no Error.
+% shape of: 2605.16192 (`aasjournal`, not in TeX Live)
+% list: (none: BibTeX writes no .bbl)
+% cites: See [?], [?]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: I couldn't open style file nosuchstyle.bst I found no style file---while reading file bst_missing_style.aux
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_missing_style.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{nosuchstyle}\bibliography{bst_missing_style}
+\end{document}

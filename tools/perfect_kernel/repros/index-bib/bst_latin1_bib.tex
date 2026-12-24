@@ -1,0 +1,13 @@
+% a `.bib` in Latin-1 with raw accented letters: BibTeX sorts bytes, `\xc5ngstr\xf6m` after `Zed`.
+% shape of: 2609.34248
+% list: zed ang
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ang zed; cites See [1], [2]. End.
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\begin{document}
+See \cite{ang}, \cite{zed}. End.
+\bibliographystyle{plain}\bibliography{bst_latin1}
+\end{document}

@@ -1,0 +1,20 @@
+% `\bstctlcite` writes a `\citation` of an `@IEEEtranBSTCTL` entry that prints no `\bibitem`: no missing key, no number, no Warning.
+% shape of: IEEEtran_bst_HOWTO
+% list: dan ann
+% cites: See [1], [2]. End.
+% requires: IEEEtran.bst
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list dan ann; cites See [1], [2]. End.
+\begin{filecontents*}[overwrite]{bst_IEEE_control_entry.bib}
+@IEEEtranBSTCTL{ctl, CTLuse_forced_etal={yes}, CTLmax_names_forced_etal={3}, CTLnames_show_etal={1}}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{IEEEtran}
+\begin{document}
+\bstctlcite{ctl}See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{IEEEtran}\bibliography{bst_IEEE_control_entry}
+\end{document}

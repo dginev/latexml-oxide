@@ -1,0 +1,18 @@
+% `\bibliographystyle` twice: BibTeX reports `another \bibstyle command` and keeps the first.
+% shape of: 2603.23201, 2605.06418, 2607.23967 (two styles named; here both run)
+% list: dan ann
+% cites: See [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: Illegal, another \bibstyle command---line 5 of file bst_style_twice Illegal, another \bibstyle command---line 5 of file bst_style_twice
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_style_twice.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\bibliographystyle{unsrt}See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{plain}\bibliography{bst_style_twice}
+\end{document}

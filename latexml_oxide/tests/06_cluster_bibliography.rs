@@ -11,7 +11,7 @@ use cluster::{
   convert_to_xml, convert_to_xml_ar5iv, convert_to_xml_contrib, convert_to_xml_contrib_clean,
   convert_to_xml_contrib_clean_logging, post_with,
 };
-use latexml::util::test::check_requirements;
+use latexml::util::test::{Requirements, check_requirements};
 
 /// bbl/bib precedence matrix for `\lx@ifusebbl` (latex_constructs.rs) — the
 /// decision seam behind `\bibliography`. The clauses are arbitrary tokens, so
@@ -1317,7 +1317,7 @@ fn bibunits_cite_resolves_against_the_main_bibliography() {
         &x,
         "bibitem",
         &[],
-        r##"<bibitem class="ltx_bib_article" key="Smith2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">On examples</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">J. Smith</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On examples</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Repro</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+        r##"<bibitem class="ltx_bib_article" key="Smith2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">On examples</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">John Smith</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On examples</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Repro</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
       );
     }
   }
@@ -1340,7 +1340,7 @@ fn non_utf8_bib_file_still_yields_a_bibliography() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="Cafe2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Café</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">On legacy encodings</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">André Café</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On legacy encodings</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Bytes</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="Cafe2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Café</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">On legacy encodings</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">André Café</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On legacy encodings</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Bytes</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The Latin-1 fallback is lossless byte -> char, so the accent survives to
   // the rendered entry rather than collapsing to U+FFFD. Only the SURNAME is
@@ -1392,7 +1392,7 @@ fn bib_field_bbl_fallbacks_render_without_a_url_package() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_misc" key="urlnopkg" type="misc" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Doe</tag><tag class="ltx_bib_year" role="year">2026</tag><tag class="ltx_bib_title" role="title">A web thing</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2026)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A web thing</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref href="https://example.org/nopkg" font="typewriter" class="ltx_nolink ltx_url">https://example.org/nopkg</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_misc" key="urlnopkg" type="misc" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Doe</tag><tag class="ltx_bib_year" role="year">2026</tag><tag class="ltx_bib_title" role="title">A web thing</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2026)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A web thing</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref href="https://example.org/nopkg" font="typewriter" class="ltx_nolink ltx_url">https://example.org/nopkg</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The recovered content must be THERE ...
   assert!(
@@ -1426,7 +1426,7 @@ fn bib_field_markup_survives_into_the_bibliography() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="urlnote2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Doe</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">A plain title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A plain title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Things</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref class="ltx_url" href="https://example.org/a" font="typewriter">https://example.org/a</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="urlnote2020" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="autoref">1</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Doe</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">A plain title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Jane Doe</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A plain title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Things</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref class="ltx_url" href="https://example.org/a" font="typewriter">https://example.org/a</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The whole point: no TeX source may leak into the rendered entries.
   for leak in ["\\urlhttps", "\\url{", "\\href", "\\emph"] {
@@ -1527,7 +1527,7 @@ fn bib_abstract_percent_does_not_sink_the_entry() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="emptyabstract" type="article" xml:id="bib.bib4" fragid="bib.bib4"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Chen</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">An entry whose abstract field is empty</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Wei Chen</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">An entry whose abstract field is empty</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="emptyabstract" type="article" xml:id="bib.bib4" fragid="bib.bib4"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Chen</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">An entry whose abstract field is empty</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Wei Chen</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">An entry whose abstract field is empty</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Containment is the whole point: the entry AFTER the runaway must survive.
   // Before the fix every one of these was gone together.
@@ -1711,7 +1711,7 @@ fn bib_unmatched_dollar_does_not_leak_math() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="straynodigit" type="article" xml:id="bib.bib3" fragid="bib.bib3"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Diallo</tag><tag class="ltx_bib_year" role="year">2021</tag><tag class="ltx_bib_title" role="title">A stray $ shift with no amount after it</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">C. Diallo</text><text class="ltx_bib_year"> (2021)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A stray $ shift with no amount after it</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Typesetting Notes</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="straynodigit" type="article" xml:id="bib.bib3" fragid="bib.bib3"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Diallo</tag><tag class="ltx_bib_year" role="year">2021</tag><tag class="ltx_bib_title" role="title">A stray $ shift with no amount after it</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">C. Diallo</text><text class="ltx_bib_year"> (2021)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A stray $ shift with no amount after it</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Typesetting Notes</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Every entry survives — `aftermath` sits after all three stray-`$` entries.
   for needle in [
@@ -1770,7 +1770,7 @@ fn bib_field_specials_are_data_not_tex() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="preescaped" type="article" xml:id="bib.bib6" fragid="bib.bib6"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Bergström</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Nils Bergström</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="preescaped" type="article" xml:id="bib.bib6" fragid="bib.bib6"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Bergström</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Nils Bergström</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">AT&amp;T dataset at1g01010_v2 at 95% with #3 replicates ^ caret</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Bibliographies</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // All ten entries arrive — `Gilakjani` is the containment canary.
   for needle in [
@@ -1901,12 +1901,12 @@ fn bib_field_specials_are_data_not_tex() {
 #[test]
 fn bib_name_space_form_accent_survives_reversion() {
   let x = convert_and_post("tests/cluster_regressions/bib_accent_space_form.tex");
-  // accent fixture: no bibliography at all: the WHOLE first <bibitem> element is pinned.
+  // accent fixture: no bibliography at all: one WHOLE <bibitem> element is pinned.
   latexml::util::test::assert_element(
     &x,
     "bibitem",
-    &[],
-    r##"<bibitem class="ltx_bib_article" key="cedilla" type="article" xml:id="bib.bib2" fragid="bib.bib2"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Gonçalves</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">Cedilla, space form</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ana Gonçalves</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Cedilla, space form</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Accents</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    &["key=\"cedilla\""],
+    r##"<bibitem class="ltx_bib_article" key="cedilla" type="article" xml:id="bib.bib2" fragid="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Gonçalves</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">Cedilla, space form</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ana Gonçalves</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Cedilla, space form</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Accents</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The accents must have COMPOSED, not merely survived as source.
   for (name, ch) in [
@@ -1973,7 +1973,7 @@ fn bib_field_blank_line_does_not_inject_a_bibitem() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_misc" key="BertiRingdown" type="misc" xml:id="bib.bib4" fragid="bib.bib4"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref href="https://pages.jh.edu/eberti2/ringdown" class="ltx_nolink ltx_url" font="typewriter">https://pages.jh.edu/eberti2/ringdown</ref> <break/><ref font="typewriter" href="https://centra.tecnico.ulisboa.pt/network/grit/files/ringdown" class="ltx_nolink ltx_url">https://centra.tecnico.ulisboa.pt/network/grit/files/ringdown</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_misc" key="BertiRingdown" type="misc" xml:id="bib.bib4" fragid="bib.bib4"><tags><tag>[1]</tag><tag role="refnum">1</tag></tags><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref href="https://pages.jh.edu/eberti2/ringdown" class="ltx_nolink ltx_url" font="typewriter">https://pages.jh.edu/eberti2/ringdown</ref> <break/><ref font="typewriter" href="https://centra.tecnico.ulisboa.pt/network/grit/files/ringdown" class="ltx_nolink ltx_url">https://centra.tecnico.ulisboa.pt/network/grit/files/ringdown</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Every entry must arrive, including the canary AFTER the injected item.
   for needle in ["Tao", "Santos", "Girolami", "Fixture"] {
@@ -2062,7 +2062,7 @@ fn active_at_catcode_does_not_corrupt_bibtex_wrapper() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="alpha" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Anderson</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">Alpha title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Anderson</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Alpha title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal One</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="alpha" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Anderson</tag><tag class="ltx_bib_year" role="year">2020</tag><tag class="ltx_bib_title" role="title">Alpha title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Anderson</text><text class="ltx_bib_year"> (2020)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Alpha title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal One</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // Both entries must arrive — the `@` in `\begin{bibtex@bibliography}` no longer
   // eats the wrapper. Titles are recased (MakeBibliography lowercases all but the
@@ -2230,7 +2230,7 @@ fn bib_mathscinet_package_supplies_its_transliteration_glyphs() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="dbarrev" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">A mathscinet glyph macro in a reviewer name</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A mathscinet glyph macro in a reviewer name</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=MR4567890">MathReview (Dragomir Ž. Đoković)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="dbarrev" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">A mathscinet glyph macro in a reviewer name</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A mathscinet glyph macro in a reviewer name</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=MR4567890">MathReview (Dragomir Ž. Đoković)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -2273,7 +2273,7 @@ fn bib_mathscinet_macro_yields_to_the_authors_own_definition() {
     &x,
     "bibitem",
     &[],
-    r##"<bibitem class="ltx_bib_article" key="plainref" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">An entry with nothing special in it</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">F. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">An entry with nothing special in it</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" key="plainref" type="article" xml:id="bib.bib1" fragid="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">An entry with nothing special in it</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">F. Author</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">An entry with nothing special in it</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Reviews</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -2380,26 +2380,17 @@ fn cluster_bib_alpha_style_labels() {
   // Gap 1 — `\bibliographystyle{alpha}` (CITE_STYLE=AY) is Perl's ABBREVIATED
   // label branch, not the spelled-out author-year one.
   assert!(
-    labels.iter().all(|(c, _)| c == "ltx_bib_abbrv"),
-    "every refnum should be an abbreviated alpha label, got {labels:?}\n{x}"
-  );
-  assert!(
     !x.contains("ltx_bib_author-year"),
     "an alpha bibliography must not emit author-year refnums:\n{x}"
   );
 
-  // Gap 4 — collation: `ångström` sorts between `adams` and `baker`, not after
-  // every ASCII letter as a codepoint sort would place it. (The numbering that
-  // rides on the same order is asserted by construction: the labels are read in
-  // document order.)
-  // Gap 2 — the two `Smith`-led entries share Perl's short-form `{ay}`, so they
-  // are disambiguated `a`/`b`; a full-author key never collides.
-  // Also covers the `make_alpha_label` char-boundary panic: `Ångström`'s
-  // multi-byte initial used to be byte-sliced.
+  // The order and the labels are alpha.bst's own, as pdflatex + bibtex print them (BSTRUN1): `sort.format$` counts the
+  // bytes of `Ångström`, so it comes after every ASCII letter, and the label's half `n…` is `Ån`.
+  // Perl's own: "ADA01", "ÅNG02", "BAK03", "SBC99a", "SDE99b".
   let texts: Vec<&str> = labels.iter().map(|(_, t)| t.as_str()).collect();
   assert_eq!(
     texts,
-    vec!["ADA01", "\u{c5}NG02", "BAK03", "SBC99a", "SDE99b"],
+    vec!["Ada01", "Bak03", "SBC99", "SDE99", "\u{c5}n02"],
     "bibitem order and alpha labels:\n{x}"
   );
 
@@ -2982,6 +2973,9 @@ fn cluster_bib_revtex4_family_numeric_by_default() {
       "{class} must default to citestyle=\"numbers\":\n{core}"
     );
   }
+  if !check_requirements(&["apsrev4-2.bst"]) {
+    return;
+  }
   // Full render for the witness class: numeric refnum (`ltx_bib_key` `[N]`),
   // never author-year.
   let x = convert_and_post_clean("tests/cluster_regressions/revtex4_2_numeric_cite.tex");
@@ -2990,7 +2984,7 @@ fn cluster_bib_revtex4_family_numeric_by_default() {
     "revtex4-2 rendered an author-year bibliography instead of numeric:\n{x}"
   );
   assert!(
-    x.contains("ltx_bib_key"),
+    x.contains(r#"<tag role="refnum">[1]</tag>"#),
     "revtex4-2 bibliography is missing the numeric `[N]` refnum:\n{x}"
   );
 }
@@ -3135,7 +3129,13 @@ fn reference_list_order(xml: &str) -> Vec<(u32, String)> {
 /// gamma=[1], alpha=[2], beta=[3] (alphabetical would be alpha/beta/gamma).
 #[test]
 fn cluster_bib_unsrt_citation_order() {
-  for tex in ["cite_order_unsrt.tex", "cite_order_ieeetran.tex"] {
+  for (tex, bst) in [
+    ("cite_order_unsrt.tex", "unsrt.bst"),
+    ("cite_order_ieeetran.tex", "IEEEtran.bst"),
+  ] {
+    if !check_requirements(&[bst]) {
+      continue;
+    }
     let x = convert_and_post_clean(&format!("tests/cluster_regressions/{tex}"));
     // Inline cites in reading order (gamma, alpha, beta) read [1], [2], [3].
     let nums: Vec<u32> = inline_cite_texts(&x)
@@ -3401,18 +3401,18 @@ fn cluster_bib_natbib_numeric_sorted_stays_alphabetical() {
   );
 }
 
-/// Control 2: default natbib (AUTHOR-YEAR) + ieeetr must NOT be reordered — an
-/// author-year list is always alphabetical by author regardless of the `.bst`
-/// sort flag (the `citestyle="numbers"` guard). Guards against the natbib
-/// bibstyle-recording leaking citation-order into author-year mode.
+/// Control 2: the `.bst` alone orders the list, whatever natbib prints: author-year natbib + ieeetr is in citation
+/// order, as pdflatex + bibtex print it, "(1), then (2), and finally (3)" (BSTRUN1; before, alphabetical).
 #[test]
-fn cluster_bib_natbib_authoryear_stays_alphabetical() {
+fn cluster_bib_natbib_authoryear_keeps_the_style_s_order() {
   let x = convert_and_post_clean("tests/cluster_regressions/natbib_ay_ieeetr.tex");
   assert_eq!(
     reference_list_keys(&x),
-    vec!["alpha", "beta", "gamma"],
-    "author-year natbib must stay alphabetical, not citation-ordered\n{x}"
+    vec!["gamma", "alpha", "beta"],
+    "ieeetr does not sort\n{x}"
   );
+  // (a label natbib finds no names in is a number: `\NAT@force@numbers`; 2604.21752, 2605.09054)
+  assert_eq!(cites(&x), vec!["1", "2", "3"], "{x}");
 }
 
 /// biblatex's public formatting family (`\mkbibemph`, `\mkbibbold`, …) and its
@@ -3497,7 +3497,7 @@ fn bib_entries_digest_in_the_default_font() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">First title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">First title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">visible, nested</text></bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">First title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">First title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">visible, nested</text></bibblock></bibitem>"##,
   );
   assert!(x.contains("key=\"b\""), "second entry lost:\n{x}");
 }
@@ -3516,7 +3516,7 @@ fn bib_entries_take_the_defaults_where_the_bibliography_stands() {
     &after,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Serif title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Serif title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag><text font="sansserif">[1]</text></tag><tag role="refnum"><text font="sansserif">1</text></tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Serif title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Serif title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   // The sans document's title and publisher are sans, as the PDF. Its author names and year, which the post stage
   // builds (`ltx_bib_author`, `ltx_bib_year`), are not yet: SYNC_STATUS "Font-Selection Chain Residuals" 5, left out
@@ -3548,13 +3548,13 @@ fn bib_field_trailing_control_space_survives_trimming() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_report" fragid="bib.bib1" key="a" type="report" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">1958</tag><tag class="ltx_bib_type" role="bibtype">Memo No. </tag><tag class="ltx_bib_title" role="title">Report title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">X Author</text><text class="ltx_bib_year"> (1958)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Report title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_type">Memo No. </text></bibblock><bibblock xml:space="preserve">Technical Report <text class="ltx_bib_number">5</text>,  <text class="ltx_bib_publisher">Inst</text>,  <text class="ltx_bib_place">City</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_report" fragid="bib.bib1" key="a" type="report" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">1958</tag><tag class="ltx_bib_title" role="title">Report title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">X Author</text><text class="ltx_bib_year"> (1958)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Report title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_type">Memo No. </text></bibblock><bibblock xml:space="preserve">Technical Report <text class="ltx_bib_number">5</text>,  <text class="ltx_bib_publisher">Inst</text>,  <text class="ltx_bib_place">City</text>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"b\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="b" type="book" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Writer</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">Book title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Y Writer</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Book title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Pub</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="b" type="book" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Writer</tag><tag class="ltx_bib_year" role="year">2000</tag><tag class="ltx_bib_title" role="title">Book title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Y Writer</text><text class="ltx_bib_year"> (2000)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Book title</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Pub</text>.</bibblock></bibitem>"##,
   );
 }
 
@@ -3569,7 +3569,7 @@ fn filecontents_bib_feeds_the_bibliography() {
     &x,
     "bibitem",
     &["key=\"a\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Written inline</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Written inline</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="a" type="book" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Written inline</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Alpha Author</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Written inline</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">P</text>.</bibblock></bibitem>"##,
   );
 }
 
@@ -3619,7 +3619,7 @@ fn abntex2cite_bibliography_runs_the_bib_session() {
     &x,
     "bibitem",
     &["key=\"abnt1\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="abnt1" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">A numbered reference</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Author</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A numbered reference</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Standards</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="abnt1" type="article" xml:id="bib.bib1"><tags><tag>1  </tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">A numbered reference</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A. Author</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A numbered reference</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Standards</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
@@ -3651,13 +3651,13 @@ fn abntex2cite_prints_its_fields_and_year_citations() {
     &x,
     "bibitem",
     &["key=\"alpha1994\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="alpha1994" type="book" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Faria</tag><tag class="ltx_bib_year" role="year">1994</tag><tag class="ltx_bib_title" role="title">Direitos humanos</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">J. E. Faria</text><text class="ltx_bib_year"> (1994)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Direitos humanos</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Malheiros</text>, <text class="ltx_bib_place">São Paulo</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib2" key="alpha1994" type="book" xml:id="bib.bib2"><tags><tag>1  </tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Faria</tag><tag class="ltx_bib_year" role="year">1994</tag><tag class="ltx_bib_title" role="title">Direitos humanos</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">J. E. Faria</text><text class="ltx_bib_year"> (1994)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Direitos humanos</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Malheiros</text>, <text class="ltx_bib_place">São Paulo</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"zeta1998\""],
-    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="zeta1998" type="book" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_year" role="year">1998</tag><tag class="ltx_bib_title" role="title">Central do brasil</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_year"> (1998)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Central do brasil</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Riofilme</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Roteiro de Marcos Bernstein. il. 21 cm. Filme premiado em Berlim</text></bibblock><bibblock xml:space="preserve">Accessed: <text class="ltx_bib_accessed">10 mar. 2002</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="http://www.example.org/filme">http://www.example.org/filme</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_book" fragid="bib.bib1" key="zeta1998" type="book" xml:id="bib.bib1"><tags><tag>2  </tag><tag role="refnum">2</tag><tag class="ltx_bib_year" role="year">1998</tag><tag class="ltx_bib_title" role="title">Central do brasil</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_year"> (1998)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Central do brasil</text>.</bibblock><bibblock xml:space="preserve"> <text class="ltx_bib_publisher">Riofilme</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Roteiro de Marcos Bernstein. il. 21 cm. Filme premiado em Berlim</text></bibblock><bibblock xml:space="preserve">Accessed: <text class="ltx_bib_accessed">10 mar. 2002</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="ltx_bib_external" href="http://www.example.org/filme">http://www.example.org/filme</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
@@ -3765,7 +3765,7 @@ fn mciteplus_starred_keys_join_the_bibliography() {
     &x,
     "bibitem",
     &["key=\"b\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="b" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Bravo</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Starred tail entry</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Bob Bravo</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Starred tail entry</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="b" type="article" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Bravo</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">Starred tail entry</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Bob Bravo</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Starred tail entry</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
@@ -3785,7 +3785,7 @@ fn nocite_in_atenddocument_cites() {
     &x,
     "bibitem",
     &["key=\"sloman\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="sloman" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Sloman</tag><tag class="ltx_bib_year" role="year">1999</tag><tag class="ltx_bib_title" role="title">Review of affective computing</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Aaron Sloman</text><text class="ltx_bib_year"> (1999)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Review of affective computing</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">AI Magazine</text>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="sloman" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Sloman</tag><tag class="ltx_bib_year" role="year">1999</tag><tag class="ltx_bib_title" role="title">Review of affective computing</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Aaron Sloman</text><text class="ltx_bib_year"> (1999)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Review of affective computing</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">AI Magazine</text>.</bibblock></bibitem>"##,
   );
 }
 
@@ -3869,7 +3869,7 @@ fn raw_bibliography_override_cannot_lose_the_bib_session() {
     &x,
     "bibitem",
     &["key=\"abnt1\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="abnt1" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">A numbered reference</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ann Author</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A numbered reference</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Standards</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="abnt1" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Author</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">A numbered reference</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ann Author</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A numbered reference</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Journal of Standards</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -4182,6 +4182,9 @@ fn natbib_bib_bibliography_prints_its_bibpreamble() {
 /// `~` in the expected markup stands for the tie's U+00A0.
 #[test]
 fn jurabib_citations_are_bibrefs() {
+  if !check_requirements(&["jurabib.bst"]) {
+    return;
+  }
   let (x, log) =
     convert_and_post_contrib_logging("tests/cluster_regressions/jurabib_citations_family.tex");
   assert_eq!(warnings(&log), 0, "{log}");
@@ -4225,6 +4228,9 @@ fn jurabib_citations_are_bibrefs() {
 /// postnote (jurabib.sty `\@citex`, :5719-5752). pdflatex: "1 Brox S. 5." / "2 Soergel/Leptien S. 7.".
 #[test]
 fn jurabib_order_swaps_two_optionals_only() {
+  if !check_requirements(&["jurabib.bst"]) {
+    return;
+  }
   let (x, log) =
     convert_and_post_contrib_logging("tests/cluster_regressions/jurabib_citations_order.tex");
   assert_eq!(warnings(&log), 0, "{log}");
@@ -4340,13 +4346,13 @@ fn bib_mathscinet_fields_without_preamble() {
     &x,
     "bibitem",
     &["key=\"arsenev\""],
-    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="arsenev" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Ivanov</tag><tag class="ltx_bib_year" role="year">1990</tag><tag class="ltx_bib_title" role="title">On a boundary problem</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ivan Ivanov</text><text class="ltx_bib_year"> (1990)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On a boundary problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Differ. Uravn.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=1234567">MathReview (Nguyễn Quôc Tháng)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
+    r#"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="arsenev" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Ivanov</tag><tag class="ltx_bib_year" role="year">1990</tag><tag class="ltx_bib_title" role="title">On a boundary problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Ivan Ivanov</text><text class="ltx_bib_year"> (1990)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On a boundary problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Differ. Uravn.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=1234567">MathReview (Nguyễn Quôc Tháng)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"second\""],
-    r#"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="second" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Petrov</tag><tag class="ltx_bib_year" role="year">1991</tag><tag class="ltx_bib_title" role="title">Another problem</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Petr Petrov</text><text class="ltx_bib_year"> (1991)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Another problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Mat. Sb.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=7654321">MathReview (A. A. Arsenʹev)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
+    r#"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="second" type="article" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Petrov</tag><tag class="ltx_bib_year" role="year">1991</tag><tag class="ltx_bib_title" role="title">Another problem</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Petr Petrov</text><text class="ltx_bib_year"> (1991)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Another problem</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">Mat. Sb.</text></bibblock><bibblock xml:space="preserve">External Links: <text class="ltx_bib_links"><ref class="mr ltx_bib_external" href="https://www.ams.org/mathscinet-getitem?mr=7654321">MathReview (A. A. Arsenʹev)</ref></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"#,
   );
 }
 
@@ -5301,9 +5307,9 @@ fn natbib_labelnumber_field_is_no_label() {
   assert_eq!(
     bib_items(&x),
     items_of(&[("References", &[
-      ("1", "goossens"),
-      ("2", "knuth"),
-      ("3", "lamport")
+      ("[1]", "goossens"),
+      ("[2]", "knuth"),
+      ("[3]", "lamport")
     ])]),
     "{x}"
   );
@@ -5329,7 +5335,7 @@ fn natbib_shorthand_field_is_raw_data() {
   );
   assert_eq!(
     bib_items(&x),
-    items_of(&[("References", &[("Knuth (1984)", "knuth")])]),
+    items_of(&[("References", &[("Knuth [1984]", "knuth")])]),
     "{x}"
   );
   // The BibTeX reader without biblatex (the `.bib` converted on its own): the field is the bare `bib-data` of its
@@ -5379,7 +5385,7 @@ fn natbib_labelalpha_field_is_no_label() {
   );
   assert_eq!(
     bib_items(&x),
-    items_of(&[("References", &[("1", "goossens"), ("2", "knuth")])]),
+    items_of(&[("References", &[("[1]", "goossens"), ("[2]", "knuth")])]),
     "{x}"
   );
 }
@@ -5570,19 +5576,19 @@ fn bib_field_display_dollars_are_an_empty_formula() {
     &x,
     "bibitem",
     &["key=\"o\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="o" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Kou</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">Sensitivity of \lambda  moments</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E Kou</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Sensitivity of <Math fragid="bib.bib1.m2" mode="inline" tex="\backslash" text="backslash" xml:id="bib.bib1.m2"><XMath><XMTok name="backslash" role="MULOP">\</XMTok></XMath></Math>lambda  moments</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">EPJC</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="o" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Kou</tag><tag class="ltx_bib_year" role="year">2025</tag><tag class="ltx_bib_title" role="title">Sensitivity of \lambda  moments</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">E Kou</text><text class="ltx_bib_year"> (2025)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Sensitivity of <Math fragid="bib.bib1.m2" mode="inline" tex="\backslash" text="backslash" xml:id="bib.bib1.m2"><XMath><XMTok name="backslash" role="MULOP">\</XMTok></XMath></Math>lambda  moments</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">EPJC</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"w\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="w" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Wu</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">Well x2 formed</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Q Wu</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Well <Math fragid="bib.bib2.m1" mode="inline" tex="x^{2}" text="x ^ 2" xml:id="bib.bib2.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math> formed</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="w" type="article" xml:id="bib.bib2"><tags><tag>[3]</tag><tag role="refnum">3</tag><tag class="ltx_bib_author" role="authors">Wu</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">Well x2 formed</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Q Wu</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Well <Math fragid="bib.bib2.m1" mode="inline" tex="x^{2}" text="x ^ 2" xml:id="bib.bib2.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math> formed</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"m\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="m" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Lee</tag><tag class="ltx_bib_year" role="year">2026</tag><tag class="ltx_bib_title" role="title">Bunches enabled by a \⁢alpha-magnet and photoinjector</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">M Lee</text><text class="ltx_bib_year"> (2026)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Bunches enabled by a \<Math fragid="bib.bib3.m2" mode="inline" tex="alpha" text="a * l * p * h * a" xml:id="bib.bib3.m2"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">l</XMTok><XMTok font="italic" role="UNKNOWN">p</XMTok><XMTok font="italic" role="UNKNOWN">h</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok></XMApp></XMath></Math>-magnet and photoinjector</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRAB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="m" type="article" xml:id="bib.bib3"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Lee</tag><tag class="ltx_bib_year" role="year">2026</tag><tag class="ltx_bib_title" role="title">Bunches enabled by a \⁢alpha-magnet and photoinjector</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">M Lee</text><text class="ltx_bib_year"> (2026)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Bunches enabled by a \<Math fragid="bib.bib3.m2" mode="inline" tex="alpha" text="a * l * p * h * a" xml:id="bib.bib3.m2"><XMath><XMApp><XMTok meaning="times" role="MULOP">⁢</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">l</XMTok><XMTok font="italic" role="UNKNOWN">p</XMTok><XMTok font="italic" role="UNKNOWN">h</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok></XMApp></XMath></Math>-magnet and photoinjector</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRAB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -5599,19 +5605,19 @@ fn bib_field_real_displays_stay_displays() {
     &x,
     "bibitem",
     &["key=\"a1\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="a1" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">On x2things</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Anna Smith</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On <inline-block><equation fragid="S0.Ex1" xml:id="S0.Ex1"><Math fragid="S0.Ex1.m1" mode="display" tex="x^{2}" text="x ^ 2" xml:id="S0.Ex1.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math></equation><p>things</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. One</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="a1" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2001</tag><tag class="ltx_bib_title" role="title">On x2things</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Anna Smith</text><text class="ltx_bib_year"> (2001)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">On <inline-block><equation fragid="S0.Ex1" xml:id="S0.Ex1"><Math fragid="S0.Ex1.m1" mode="display" tex="x^{2}" text="x ^ 2" xml:id="S0.Ex1.m1"><XMath><XMApp><XMTok role="SUPERSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">x</XMTok><XMTok fontsize="70%" meaning="2" role="NUMBER">2</XMTok></XMApp></XMath></Math></equation><p>things</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. One</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"a2\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="a2" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2002</tag><tag class="ltx_bib_title" role="title">The ℓ1norm andα-stable laws</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Bob Smith</text><text class="ltx_bib_year"> (2002)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The <inline-block><equation fragid="S0.Ex2" xml:id="S0.Ex2"><Math fragid="S0.Ex2.m1" mode="display" tex="\ell_{1}" text="ell _ 1" xml:id="S0.Ex2.m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok name="ell" role="UNKNOWN">ℓ</XMTok><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok></XMApp></XMath></Math></equation><p>norm and</p><equation fragid="S0.Ex3" xml:id="S0.Ex3"><Math fragid="S0.Ex3.m1" mode="display" tex="\alpha" text="alpha" xml:id="S0.Ex3.m1"><XMath><XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok></XMath></Math></equation><p>-stable laws</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Two</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="a2" type="article" xml:id="bib.bib2"><tags><tag>[2]</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2002</tag><tag class="ltx_bib_title" role="title">The ℓ1norm andα-stable laws</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Bob Smith</text><text class="ltx_bib_year"> (2002)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The <inline-block><equation fragid="S0.Ex2" xml:id="S0.Ex2"><Math fragid="S0.Ex2.m1" mode="display" tex="\ell_{1}" text="ell _ 1" xml:id="S0.Ex2.m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok name="ell" role="UNKNOWN">ℓ</XMTok><XMTok fontsize="70%" meaning="1" role="NUMBER">1</XMTok></XMApp></XMath></Math></equation><p>norm and</p><equation fragid="S0.Ex3" xml:id="S0.Ex3"><Math fragid="S0.Ex3.m1" mode="display" tex="\alpha" text="alpha" xml:id="S0.Ex3.m1"><XMath><XMTok font="italic" name="alpha" role="UNKNOWN">α</XMTok></XMath></Math></equation><p>-stable laws</p></inline-block></text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Two</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"a3\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="a3" type="article" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">Plain</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Cy Smith</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Plain</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Three</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Display <inline-block><equation fragid="S0.Ex4" xml:id="S0.Ex4"><Math fragid="S0.Ex4.m1" mode="display" tex="a+b=c" text="a + b = c" xml:id="S0.Ex4.m1"><XMath><XMApp><XMTok meaning="equals" role="RELOP">=</XMTok><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">c</XMTok></XMApp></XMath></Math></equation><p>in a note</p></inline-block></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib3" key="a3" type="article" xml:id="bib.bib3"><tags><tag>[3]</tag><tag role="refnum">3</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2003</tag><tag class="ltx_bib_title" role="title">Plain</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Cy Smith</text><text class="ltx_bib_year"> (2003)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Plain</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">J. Three</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note">Display <inline-block><equation fragid="S0.Ex4" xml:id="S0.Ex4"><Math fragid="S0.Ex4.m1" mode="display" tex="a+b=c" text="a + b = c" xml:id="S0.Ex4.m1"><XMath><XMApp><XMTok meaning="equals" role="RELOP">=</XMTok><XMApp><XMTok meaning="plus" role="ADDOP">+</XMTok><XMTok font="italic" role="UNKNOWN">a</XMTok><XMTok font="italic" role="UNKNOWN">b</XMTok></XMApp><XMTok font="italic" role="UNKNOWN">c</XMTok></XMApp></XMath></Math></equation><p>in a note</p></inline-block></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -5637,25 +5643,25 @@ fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
     &x,
     "bibitem",
     &["key=\"g\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="g" type="article" xml:id="bib.bib1"><tags><tag class="ltx_bib_number" role="number">1</tag><tag class="ltx_bib_author" role="authors">Dissertori</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">A title</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">1</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">G¨unther Dissertori</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib1" key="g" type="article" xml:id="bib.bib1"><tags><tag>[1]</tag><tag role="autoref">1</tag><tag role="refnum">1</tag><tag class="ltx_bib_author" role="authors">Dissertori</tag><tag class="ltx_bib_year" role="year">2024</tag><tag class="ltx_bib_title" role="title">A title</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">G¨unther Dissertori</text><text class="ltx_bib_year"> (2024)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A title</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">JHEP</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"e\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="e" type="article" xml:id="bib.bib2"><tags><tag class="ltx_bib_number" role="number">4</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2023</tag><tag class="ltx_bib_title" role="title">Hot ´electrons</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">4</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A Smith</text><text class="ltx_bib_year"> (2023)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Hot ´electrons</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRL</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib2" key="e" type="article" xml:id="bib.bib2"><tags><tag>[4]</tag><tag role="autoref">4</tag><tag role="refnum">4</tag><tag class="ltx_bib_author" role="authors">Smith</tag><tag class="ltx_bib_year" role="year">2023</tag><tag class="ltx_bib_title" role="title">Hot ´electrons</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">A Smith</text><text class="ltx_bib_year"> (2023)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">Hot ´electrons</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRL</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"h\""],
-    r##"<bibitem class="ltx_bib_misc" fragid="bib.bib3" key="h" type="misc" xml:id="bib.bib3"><tags><tag class="ltx_bib_number" role="number">3</tag><tag class="ltx_bib_author" role="authors">Roe</tag><tag class="ltx_bib_year" role="year">2022</tag><tag class="ltx_bib_title" role="title">A page</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">3</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R Roe</text><text class="ltx_bib_year"> (2022)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A page</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref class="ltx_href" href="http://example.org/a"/></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_misc" fragid="bib.bib3" key="h" type="misc" xml:id="bib.bib3"><tags><tag>[3]</tag><tag role="autoref">3</tag><tag role="refnum">3</tag><tag class="ltx_bib_author" role="authors">Roe</tag><tag class="ltx_bib_year" role="year">2022</tag><tag class="ltx_bib_title" role="title">A page</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">R Roe</text><text class="ltx_bib_year"> (2022)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">A page</text>.</bibblock><bibblock xml:space="preserve">Note: <text class="ltx_bib_note"><ref class="ltx_href" href="http://example.org/a"/></text></bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
   latexml::util::test::assert_element(
     &x,
     "bibitem",
     &["key=\"n\""],
-    r##"<bibitem class="ltx_bib_article" fragid="bib.bib4" key="n" type="article" xml:id="bib.bib4"><tags><tag class="ltx_bib_number" role="number">2</tag><tag class="ltx_bib_author" role="authors">Günther</tag><tag class="ltx_bib_year" role="year">2021</tag><tag class="ltx_bib_title" role="title">The next entry stays whole</tag><tag class="ltx_bib_key" close="]" open="[" role="refnum">2</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Z Günther</text><text class="ltx_bib_year"> (2021)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The next entry stays whole</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
+    r##"<bibitem class="ltx_bib_article" fragid="bib.bib4" key="n" type="article" xml:id="bib.bib4"><tags><tag>[2]</tag><tag role="autoref">2</tag><tag role="refnum">2</tag><tag class="ltx_bib_author" role="authors">Günther</tag><tag class="ltx_bib_year" role="year">2021</tag><tag class="ltx_bib_title" role="title">The next entry stays whole</tag></tags><bibblock xml:space="preserve"><text class="ltx_bib_author">Z Günther</text><text class="ltx_bib_year"> (2021)</text></bibblock><bibblock xml:space="preserve"><text class="ltx_bib_title">The next entry stays whole</text>.</bibblock><bibblock xml:space="preserve"><text class="ltx_bib_journal">PRB</text>.</bibblock><bibblock class="ltx_bib_cited">Cited by: <ref idref="p1" show="typerefnum">p1</ref>.</bibblock></bibitem>"##,
   );
 }
 
@@ -5728,3 +5734,104 @@ fn bib_field_shapes_in_thebibliography_keep_their_errors() {
 fn bib_field_shapes_in_a_biber_bbl_keep_their_errors() {
   convert_and_post_contrib_expecting("tests/cluster_regressions/bib_field_data_biber_bbl.tex", 4);
 }
+
+/// The bibliography a `.bib` becomes is the list the document's BibTeX style makes: `tools/perfect_kernel/repros/index-bib/
+/// bst_*.tex`, each with the list and the citations pdflatex and bibtex print in its header (`% list:`, `% cites:`).
+/// Where BibTeX makes no list, one Warning and our own list. Tests share the files by their first letters, to run side by
+/// side. OXIDIZED_DESIGN_DIVERGENCES #116.
+fn lists_follow_their_style(initials: std::ops::RangeInclusive<char>) {
+  // (harvard.sty has no binding; multibib's citations share one list unit)
+  const OPEN: [&str; 2] = ["bst_harvard_package", "bst_multibib_two_styles"];
+  // (about an entry's text, in `perfect_kernel_batch78i`)
+  const NO_LIST: [&str; 1] = ["bst_declared_biblatex_field_is_printed"];
+  let dir = "../tools/perfect_kernel/repros/index-bib";
+  let mut names: Vec<String> = std::fs::read_dir(dir)
+    .expect("the repros")
+    .filter_map(|file| file.ok()?.file_name().into_string().ok())
+    .filter_map(|file| file.strip_suffix(".tex").map(str::to_string))
+    .filter(|name| {
+      let initial = name
+        .strip_prefix("bst_")
+        .and_then(|rest| rest.chars().next());
+      initial.is_some_and(|c| initials.contains(&c.to_ascii_lowercase()))
+        && !OPEN.contains(&name.as_str())
+        && !NO_LIST.contains(&name.as_str())
+    })
+    .collect();
+  names.sort();
+  let mut failures = Vec::new();
+  for name in names {
+    let path = format!("{dir}/{name}.tex");
+    let source = String::from_utf8_lossy(&std::fs::read(&path).expect("a repro")).into_owned();
+    let header = |field: &str| {
+      let line = source.lines().find_map(|line| line.strip_prefix(field));
+      line.map(|value| value.trim().to_string())
+    };
+    let (Some(list), Some(cites)) = (header("% list:"), header("% cites:")) else {
+      failures.push(format!("{name}: no `% list:` and `% cites:` lines"));
+      continue;
+    };
+    let requires = header("% requires:").unwrap_or_default();
+    let requires: Vec<&str> = requires.split_whitespace().collect();
+    if !Requirements::packages(&requires).check(&name) {
+      continue;
+    }
+    let (xml, log) = convert_and_post_contrib_logging(&path);
+    let keys = bibliography_keys(&xml).concat().join(" ");
+    let warnings = latexml::util::test::warning_count(&log);
+    if list.starts_with("(none") {
+      if warnings != 1 || keys.is_empty() || log.contains("Fatal:") || log.contains("Error:") {
+        failures.push(format!("{name}: {warnings} warnings, list {keys}\n{log}"));
+      }
+      continue;
+    }
+    let text = page_text(&xml);
+    // (a cited key without an entry is "?" in TeX, its name here)
+    let missing = cites.contains('?');
+    if keys != list || !(missing || text.contains(&cites)) || !(missing || warnings == 0) {
+      failures.push(format!(
+        "{name}: list {keys}, not {list}; text {text}, not {cites}; {warnings} warnings\n{log}"
+      ));
+    }
+  }
+  assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// natbib with a numeric style has no author and year to take from a `\bibitem{key}`: the citations are numbers, and
+/// `\citeauthor`, `\citeyear` and an entry's `crossref` phrase name the work by its `.bib` entry, not by its key or
+/// number (natbib prints "(author?)").
+#[test]
+fn numeric_labels_leave_the_names_to_the_bib() {
+  let (xml, log) =
+    convert_and_post_contrib_logging("tests/cluster_regressions/natbib_numeric_crossref.tex");
+  assert_eq!(latexml::util::test::warning_count(&log), 0, "{log}");
+  assert_eq!(
+    page_text(&xml),
+    "A [3], (3), Zed and Bo, 2001, parent [2] and [2]."
+  );
+  let see: Vec<String> = xml
+    .split("<bibblock")
+    .filter(|block| block.contains("ltx_bib_crossref"))
+    .map(|block| page_text(&format!("<bibblock{block}")))
+    .collect();
+  assert_eq!(see, ["See Proc of x, Ed,", "See Proc of x, Ed,"]);
+}
+
+/// The text before the bibliography, its white space single spaces.
+fn page_text(xml: &str) -> String {
+  let body = xml.split("<bibliography").next().unwrap_or_default();
+  let mut text = String::new();
+  for piece in body.split('<').skip(1) {
+    text.push_str(piece.split_once('>').map_or("", |(_, text)| text));
+  }
+  text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn lists_follow_their_style_a_to_m() { lists_follow_their_style('a'..='m'); }
+
+#[test]
+fn lists_follow_their_style_n() { lists_follow_their_style('n'..='n'); }
+
+#[test]
+fn lists_follow_their_style_o_to_z() { lists_follow_their_style('o'..='z'); }

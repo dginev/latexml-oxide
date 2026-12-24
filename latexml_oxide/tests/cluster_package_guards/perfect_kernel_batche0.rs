@@ -3591,6 +3591,12 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
   // braces BibTeX counts behind a `\\`; `read_markup` looks for the commands of `VERBATIM_ARG_COMMANDS`, the escaper's list)
   ("latexml_engine/src/bibtex.rs", 9),
+  // (BSTRUN1, 0 -> 12 in four files: the interpreter reads the bytes of a `.bst`, a `.bib` and a `.bbl`, as bibtex.web
+  // does; no token)
+  ("latexml_engine/src/bibtex/bst/database.rs", 1),
+  ("latexml_engine/src/bibtex/bst/heads.rs", 3),
+  ("latexml_engine/src/bibtex/bst/names.rs", 1),
+  ("latexml_engine/src/bibtex/bst/string.rs", 7),
   ("latexml_engine/src/bibtex/field_bounds.rs", 2),
   ("latexml_engine/src/bibtex/identifier.rs", 9),
   ("latexml_engine/src/etex.rs", 15),

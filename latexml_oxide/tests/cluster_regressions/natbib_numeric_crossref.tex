@@ -1,0 +1,12 @@
+\begin{filecontents*}[overwrite]{natbib_numeric_crossref.bib}
+@inproceedings{p1, author={Zed, Al and Bo, Carl}, title={T one}, crossref={par}, pages={1--2}}
+@inproceedings{p2, author={Ann, D}, title={T two}, crossref={par}, pages={3--4}}
+@proceedings{par, title={Proc Of X}, editor={Ed, Itor}, year=2001, publisher={Pub}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+A \citet{p1}, \citep{p1}, \citeauthor{p1}, \citeyear{p1}, parent \cite{par} and \citet{par}.\nocite{p2}
+\bibliographystyle{plain}
+\bibliography{natbib_numeric_crossref}
+\end{document}
