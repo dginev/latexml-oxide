@@ -25,9 +25,12 @@ use latexml_core::{
 // document Fatal — the failure is already reported as an error, and Perl's
 // convertBibliography likewise just returns empty-handed (L240-242).
 use latexml_post::{
-  Error, Info,
+  Error, Info, Warn,
   document::{PostDocument, PostDocumentOptions},
-  make_bibliography::{BibConversionRequest, RawBibSource, set_bib_converter},
+  make_bibliography::{
+    BibConversion, BibConversionRequest, BibListRequest, BibListing, RawBibSource,
+    set_bib_converter,
+  },
 };
 
 use crate::core_interface::{DigestionAPI, DigestionOptions};
@@ -211,8 +214,164 @@ fn provide_url_command() -> Result<()> {
   })
 }
 
+/// The list the document's BibTeX style makes of the `.bib`s, and the TeX of its heads. `None`, with one Warning, when
+/// there is no style to run or it passes a limit; without one where BibTeX makes no such list: biblatex's entries, and
+/// amsrefs', whose styles write `\bib`s.
+fn style_listing(list: &BibListRequest, sources: &[RawBibSource]) -> Option<(String, BibListing)> {
+  use latexml_core::state::package_loaded;
+  use latexml_engine::{aux_record, bibtex::bst};
+  let given = list.bibstyle.clone();
+  if given
+    .as_ref()
+    .is_some_and(|style| style.starts_with("biblatex"))
+    || package_loaded("biblatex")
+    || package_loaded("amsrefs")
+  {
+    return None;
+  }
+  let own = |style: String| {
+    Info!("bibliography", "bibstyle", "Bibliography style: {}", style);
+    style
+  };
+  // (a unit with an `.aux` of its own has its own style there, bibunits')
+  let noted = |unit: &str| {
+    let first = given.is_none() || unit != aux_record::MAIN_UNIT || aux_record::last_style_wins();
+    aux_record::style_of(unit).filter(|_| first)
+  };
+  let Some(name) = list
+    .lists
+    .split_whitespace()
+    .find_map(noted)
+    .or_else(|| given.clone())
+    .or_else(|| aux_record::style_of(aux_record::MAIN_UNIT))
+    .or_else(aux_record::implicit_style)
+    .map(own)
+  else {
+    Warn!(
+      "expected",
+      "\\bibliographystyle",
+      "No \\bibliographystyle names the BibTeX style of the bibliography; its order and labels are LaTeXML's own"
+    );
+    return None;
+  };
+  let Some(mut budget) = bst::Budget::of_document() else {
+    Info!(
+      "bibliography",
+      "bst_limit",
+      "No BibTeX style is run for this list, as one was given up before"
+    );
+    return None;
+  };
+  let Some(style) = bst::find_style(&name) else {
+    Warn!(
+      "missing_file",
+      format!("{name}.bst"),
+      "Couldn't find the bibliography style '{}'; the order and labels are LaTeXML's own",
+      name
+    );
+    return None;
+  };
+  let data: Vec<Vec<u8>> = sources
+    .iter()
+    .filter_map(|source| match source {
+      RawBibSource::Literal(data) => Some(data.clone().into_bytes()),
+      // (an unreadable file is reported by `payload`)
+      RawBibSource::Path(path) => std::fs::read(path).ok(),
+    })
+    .collect();
+  // The `.aux`'s order, then what only the XML knows (another document of the site cites it).
+  let mut cites = aux_record::citations(&list.lists);
+  let known: std::collections::HashSet<String> =
+    cites.iter().map(|key| key.to_lowercase()).collect();
+  cites.extend(
+    list
+      .cited
+      .iter()
+      .filter(|key| !known.contains(&key.to_lowercase()))
+      .cloned(),
+  );
+  let made = bst::listing(&style, &data, &cites, &mut budget);
+  budget.keep();
+  match made {
+    Ok(made) => made.map(|made| {
+      (made.tex, BibListing {
+        keys:   made.keys,
+        silent: made.silent,
+        heads:  None,
+      })
+    }),
+    Err(limit) => {
+      bst::Budget::give_up();
+      Warn!(
+        "bibliography",
+        "bst_limit",
+        "The bibliography style '{}' was given up ({:?} limit); the order and labels are LaTeXML's own, from this list on",
+        name,
+        limit
+      );
+      None
+    },
+  }
+}
+
+/// The heads of a style's list as `ltx:bibitem`s, read in a group and before the entries: a `@preamble`'s
+/// `\newcommand`s are run for them again. A label's text is a field's, under the same leniency
+/// (OXIDIZED_DESIGN_DIVERGENCES #1335).
+fn convert_heads(core: &mut Core, tex: &str, heads: usize) -> Option<PostDocument> {
+  use latexml_core::{
+    T_CS, gullet,
+    list::List,
+    mouth::Mouth,
+    state::{Scope, assign_meaning, assign_value, lookup_meaning},
+    stomach::{self, StomachMark},
+  };
+  use latexml_engine::bibtex::bst::Budget;
+  // (what a list sets for the whole document, `begin_bibliography_clean`)
+  let ids = [
+    T_CS!("\\thebibliography@ID"),
+    T_CS!("\\the@lx@bibliography@ID"),
+  ];
+  let outer = ids.map(|id| (id, lookup_meaning(&id)));
+  assign_value("n_bibliographies", 0, Some(Scope::Global));
+  let mut budget = Budget::of_document()?;
+  let (reads, before) = (budget.reads_for(heads), gullet::token_progress());
+  // (TeX that leaves groups and conditionals open leaves the session as it was)
+  let mark = StomachMark::take();
+  let document = stomach::run_dispensable(reads, || {
+    stomach::digest_in_own_group(|| {
+      assign_value(gullet::BIB_FIELD_DATA, "label", Some(Scope::Local));
+      let boxes = stomach::digest_bib_field(Mouth::new(tex, None)?, "label")?;
+      core.convert_document(List::new(boxes).into())
+    })?
+    .0
+  });
+  mark.restore();
+  budget.note_reads(gullet::token_progress().saturating_sub(before) as usize);
+  budget.keep();
+  for (id, meaning) in outer {
+    if let Some(meaning) = meaning {
+      assign_meaning(&id, meaning, Some(Scope::Global));
+    }
+  }
+  let document = document.ok().flatten();
+  if document.is_none() {
+    Budget::give_up();
+    Warn!(
+      "bibliography",
+      "labels",
+      "The labels the bibliography style wrote could not be read; the order and labels are LaTeXML's own, from this list on"
+    );
+  }
+  document.map(|document| {
+    PostDocument::new(document.document, PostDocumentOptions {
+      source_directory: Some(".".to_string()),
+      ..PostDocumentOptions::default()
+    })
+  })
+}
+
 /// Run the recursive session and hand back its document.
-fn convert(request: &BibConversionRequest) -> Option<PostDocument> {
+fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
   let source = payload(&request.sources)?;
   let stage = if source.starts_with("literal:") {
     s!("Recursive MakeBibliography Anonymous Bib String")
@@ -229,7 +388,7 @@ fn convert(request: &BibConversionRequest) -> Option<PostDocument> {
     preload: request.preloads.clone(),
   };
 
-  let result = (|| -> Result<PostDocument> {
+  let result = (|| -> Result<BibConversion> {
     ensure_session(request)?;
     // Perl builds a FRESH `catcodes => 'standard'` State per `.bib` (`Core.pm:39`),
     // where `@` is catcode OTHER. We REUSE the live document State (module docs),
@@ -289,8 +448,18 @@ fn convert(request: &BibConversionRequest) -> Option<PostDocument> {
       }
     }
     let outer_n_bibliographies = latexml_core::state::lookup_int("n_bibliographies");
-    latexml_engine::pre_bibtex::set_wanted_keys(request.wanted_keys.clone());
+    let _record = latexml_engine::aux_record::BibliographyRead::new();
     let _bib_guard = BibSessionGuard { outer_n_bibliographies };
+    let listing = request.list.as_ref().and_then(|list| {
+      let (tex, mut listing) = style_listing(list, &request.sources)?;
+      listing.heads = Some(convert_heads(&mut core, &tex, listing.keys.len())?);
+      Some(listing)
+    });
+    if let Some(listing) = &listing {
+      latexml_engine::pre_bibtex::set_listed_keys(listing.keys.clone());
+    } else {
+      latexml_engine::pre_bibtex::set_wanted_keys(request.wanted_keys.clone());
+    }
     latexml_core::state::assign_value(
       "n_bibliographies",
       0,
@@ -304,10 +473,13 @@ fn convert(request: &BibConversionRequest) -> Option<PostDocument> {
     drop(_bib_guard);
     let digested = digested?;
     let document = core.convert_document(digested)?;
-    Ok(PostDocument::new(document.document, PostDocumentOptions {
-      source_directory: Some(".".to_string()),
-      ..PostDocumentOptions::default()
-    }))
+    Ok(BibConversion {
+      entries: PostDocument::new(document.document, PostDocumentOptions {
+        source_directory: Some(".".to_string()),
+        ..PostDocumentOptions::default()
+      }),
+      listing,
+    })
   })();
 
   // Perl `MergeStatus` (L237) ADDS the inner session's tally to the outer
@@ -317,7 +489,7 @@ fn convert(request: &BibConversionRequest) -> Option<PostDocument> {
   note_end(&stage);
 
   match result {
-    Ok(bibdoc) => Some(bibdoc),
+    Ok(converted) => Some(converted),
     Err(e) => {
       Error!(
         "bibliography",

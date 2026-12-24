@@ -1428,7 +1428,7 @@ fn byte_mouth_bib_field_last_character() {
     latexml::util::test::xml_element(&html, "li", &["id=\"bib.bib1\""]).unwrap_or_default();
   assert_eq!(
     item,
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">Jane Doe</span><span class=\"ltx_text ltx_bib_year\"> (2020)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Disks</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">ApJ</span>.</span><span class=\"ltx_bibblock\">Note: <span class=\"ltx_text ltx_bib_note\">Deceased†</span></span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_tag_bibitem\">[1]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_author\">Jane Doe</span><span class=\"ltx_text ltx_bib_year\"> (2020)</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">Disks</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">ApJ</span>.</span><span class=\"ltx_bibblock\">Note: <span class=\"ltx_text ltx_bib_note\">Deceased†</span></span><span class=\"ltx_bibblock ltx_bib_cited\">Cited by: <a class=\"ltx_ref\" href=\"#p1.1\" title=\"\">p1.1</a>.</span></li>",
     "{html}"
   );
 }

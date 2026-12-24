@@ -1,0 +1,20 @@
+% an unescaped `%` in an author: in TeX the label's rest is a comment and the work is lost (one `!`); ours prints both works today and must keep them. The label is `.bib` data (OXIDIZED_DESIGN_DIVERGENCES #1335), so a `%` from a field is a character (a head read raw: `Paragraph ended before \@lbibitem`, the work lost); a `%` at a line's end is the style's own comment (ACM-Reference-Format writes `\bibitem[…]%`).
+% shape of: synthetic
+% list: pct dan
+% cites: See ?, Dan (2004). End.
+% oracle: pdflatex + bibtex (twice), 1 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list pct dan; cites See 100% Team (2005), Dan (2004). End.
+\begin{filecontents*}[overwrite]{bst_percent_in_label.bib}
+@misc{pct, author={{100% Team}}, title={P}, year={2005}}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{pct}, \citet{dan}. End.
+\bibliographystyle{plainnat}\bibliography{bst_percent_in_label}
+\end{document}

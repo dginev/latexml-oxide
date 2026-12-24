@@ -122,6 +122,7 @@ pub mod amstex; // Perl: AmSTeX.pool.ltxml
 // BibTeX format — LoadPool('BibTeX'), preloaded for `--type=BibTeX`
 // or via `LoadPool('BibTeX')` from amsrefs.sty.ltxml.
 // Skeleton: full bib defs port pending (see docs/POOL_PARITY_AUDIT.md).
+pub mod aux_record; // what LaTeX writes to the .aux for BibTeX (Rust-only)
 pub mod bibtex; // Perl: BibTeX.pool.ltxml
 pub mod pre_bibtex; // Perl: Pre/BibTeX.pm (+ Pre/BibTeX/Entry.pm) — low-level .bib parser
 

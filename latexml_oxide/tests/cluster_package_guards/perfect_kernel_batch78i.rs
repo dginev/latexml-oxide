@@ -61,8 +61,8 @@ fn natbib_biblatex_only_fields_are_raw_data() {
     &html,
     "li",
     &["id=\"bib.bib1\""],
-    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_author-year \
-     ltx_role_refnum ltx_tag_bibitem\">Able (2001)</span><span class=\"ltx_bibblock\"><span class=\"ltx_text \
+    "<li class=\"ltx_bibitem ltx_bib_article\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_role_refnum \
+     ltx_tag_bibitem\">Able [2001]</span><span class=\"ltx_bibblock\"><span class=\"ltx_text \
      ltx_bib_author\">Ann Able</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">\
      Paper</span>.</span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_journal\">J Real</span> <span \
      class=\"ltx_text ltx_bib_volume\">3</span>, <span class=\"ltx_text ltx_bib_pages\">pp.\u{a0}1–2</span>.</span><span \
@@ -115,6 +115,9 @@ fn biblatex_prints_its_own_fields() {
 /// 2607.28080 (sn-mathphys `urldate`). Repro index-bib/bst_declared_biblatex_field_is_printed.
 #[test]
 fn bst_declared_biblatex_field_is_printed() {
+  if !latexml::util::test::check_requirements(&["ACM-Reference-Format.bst"]) {
+    return;
+  }
   let html = html_of(
     repro!("index-bib/bst_declared_biblatex_field_is_printed.tex"),
     &[],
@@ -123,8 +126,8 @@ fn bst_declared_biblatex_field_is_printed() {
     &html,
     "li",
     &["id=\"bib.bib1\""],
-    "<li class=\"ltx_bibitem ltx_bib_inproceedings\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_bib_author-year \
-     ltx_role_refnum ltx_tag_bibitem\">Able (2001)</span><span class=\"ltx_bibblock\"><span class=\"ltx_text \
+    "<li class=\"ltx_bibitem ltx_bib_inproceedings\" id=\"bib.bib1\"><span class=\"ltx_tag ltx_role_refnum \
+     ltx_tag_bibitem\">Able (2001)</span><span class=\"ltx_bibblock\"><span class=\"ltx_text \
      ltx_bib_author\">Ann Able</span></span><span class=\"ltx_bibblock\"><span class=\"ltx_text ltx_bib_title\">\
      Paper</span>.</span><span class=\"ltx_bibblock\">In <span class=\"ltx_text ltx_bib_inbook\">Proc. of the \
      Conference</span>,</span><span class=\"ltx_bibblock\"> <span class=\"ltx_text ltx_bib_publisher\">ACM</span>, \

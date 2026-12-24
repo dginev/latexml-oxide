@@ -77,6 +77,8 @@ LoadDefinitions!({
   // journal): a citation's numbers sorted and compressed ("1–3"; natbib_sty.rs, KNOWN_PERL_ERRORS #1072). The
   // numeric styles are not passed: the binding's citations stay as before.
   RequirePackage!("natbib", options => vec![s!("sort&compress")]);
+  // achemso.cls:1423-1436: the class writes its style and ignores a document's `\bibliographystyle`.
+  latexml_engine::aux_record::note_style("achemso");
   // achemso uses setspace internally; user papers also call
   // \singlespacing / \doublespacing in preambles. Witness 2503.21357.
   RequirePackage!("setspace");

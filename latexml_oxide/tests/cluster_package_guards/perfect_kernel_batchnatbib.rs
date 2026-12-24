@@ -284,7 +284,7 @@ fn natexlab_bib_numbers_citeyear() {
     &html,
     "p",
     &["id=\"p1.1\""],
-    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. [<a href="#bib.bib1" title="First" class="ltx_ref">1</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="Second" class="ltx_ref">2025</a></cite>.</p>"##,
+    r##"<p id="p1.1" class="ltx_p">See <cite class="ltx_cite ltx_citemacro_citet">Ahmad et al. [<a href="#bib.bib1" title="First" class="ltx_ref">1</a>]</cite>, <cite class="ltx_cite ltx_citemacro_citeyear"><a href="#bib.bib2" title="Second" class="ltx_ref">2025</a></cite>.</p>"##,
   );
 }
 

@@ -69,7 +69,8 @@ LoadDefinitions!({
     // :1426-1429, 1474-1495: the compatibility passes natbib `numbers,sort&compress` (a document's own
     // `\usepackage{natbib}` gets them too) and at the end of the preamble loads it, unless the document loaded natbib or
     // biblatex itself, providing REVTeX's `\textcite` and `\onlinecite` on it (1705.03968). Its `plainnat` default for a
-    // `\bibliography` with no `\bibliographystyle` only names the `.bst` BibTeX runs.
+    // `\bibliography` with no `\bibliographystyle` (:1488) names the `.bst` BibTeX runs.
+    assign_value("lx@implicit@bibstyle", pin("plainnat"), Some(Scope::Global));
     pass_options("natbib", "sty", vec!["numbers".to_string(), "sort&compress".to_string()])?;
     DefPrimitive!("\\lx@quantumarticle@natbib", {
       if !package_loaded("natbib") && !package_loaded("biblatex") {

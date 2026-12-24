@@ -1,0 +1,18 @@
+% a `\cite` of a key the `.bib` lacks: BibTeX drops it, the others are numbered without a gap, the citation prints `?`.
+% shape of: 
+% list: dan bob
+% cites: See [1], [?], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex: Warning--I didn't find a database entry for "nokey" Warning--I didn't find a database entry for "nokey"
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list dan bob; cites See [1], [nokey], [2]. End.
+\begin{filecontents*}[overwrite]{bst_missing_key_takes_no_number.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{dan}, \cite{nokey}, \cite{bob}. End.
+\bibliographystyle{unsrt}\bibliography{bst_missing_key_takes_no_number}
+\end{document}

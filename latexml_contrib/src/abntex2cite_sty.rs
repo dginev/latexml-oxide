@@ -53,7 +53,7 @@ LoadDefinitions!({
   // The style reaches the bibliography: the kernel's `\bibliographystyle`, then the
   // package's flag (so its end-of-document default still yields to a user choice); the
   // package's default recorded now, which a later `\bibliographystyle` overrides.
-  RawTeX!(r"\def\bibliographystyle#1{\lx@abnt@kernel@bibliographystyle{#1}\setboolean{ABCIbibtexstyleused}{true}}\lx@abnt@kernel@bibliographystyle{abntex2-\AbntCitetype}");
+  RawTeX!(r"\def\bibliographystyle#1{\lx@abnt@kernel@bibliographystyle{#1}\setboolean{ABCIbibtexstyleused}{true}}\edef\@tempa{{abntex2-\AbntCitetype}}\expandafter\lx@default@bibstyle\@tempa\expandafter\lx@read@bibstyle\@tempa");
   // abntex2's fields, printed as the `.bst`s print them: credits, notes, the part cited,
   // illustrations, dimensions, the reprint's text — notes; the access date — a date.
   RawTeX!(concat!(

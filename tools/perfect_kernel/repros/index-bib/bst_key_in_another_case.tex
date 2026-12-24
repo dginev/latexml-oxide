@@ -1,0 +1,18 @@
+% a key cited in another case than the `.bib` writes it: found, and the `\bibitem` carries the key as cited.
+% shape of: 
+% list: DAN Bob ann
+% cites: See [1], [2], [3]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list DAN Bob ann; cites See [1], [2], [3]. End.
+\begin{filecontents*}[overwrite]{bst_key_in_another_case.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{DAN}, \cite{Bob}, \cite{ann}. End.
+\bibliographystyle{unsrt}\bibliography{bst_key_in_another_case}
+\end{document}

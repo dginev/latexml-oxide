@@ -146,7 +146,10 @@ pub fn convert_and_post_contrib_logging(source: &str) -> (String, String) {
 pub fn convert_and_post_contrib_expecting(source: &str, errors: usize) -> (String, String) {
   let (xml, core_log) = convert_to_xml_contrib_logging_expecting(source, errors);
   latexml_core::util::logger::bind_log();
-  let out = post_with(&xml, None);
+  let directory = source
+    .rsplit_once('/')
+    .map_or(".", |(directory, _)| directory);
+  let out = post_beside(&xml, directory, None);
   let log = latexml_core::util::logger::flush_log();
   let n = latexml::util::test::error_count(&log);
   assert_eq!(
@@ -282,6 +285,11 @@ pub fn convert_and_post_opts(source: &str, navigationtoc: Option<&str>) -> Strin
 
 /// Run post-processing over already-converted core XML.
 pub fn post_with(xml: &str, navigationtoc: Option<&str>) -> String {
+  post_beside(xml, "tests/cluster_regressions", navigationtoc)
+}
+
+/// [`post_with`] for a source in another directory: its `.bib` files are looked for there.
+fn post_beside(xml: &str, directory: &str, navigationtoc: Option<&str>) -> String {
   // No `stylesheet`: the assertions are about MakeBibliography, so stop at the
   // post-processed ltx XML rather than running XSLT into HTML.
   let opts = latexml::post::PostOptions {
@@ -290,7 +298,7 @@ pub fn post_with(xml: &str, navigationtoc: Option<&str>) -> String {
     keep_xmath: false,
     stylesheet: None,
     destination: None,
-    source_directory: Some("tests/cluster_regressions"),
+    source_directory: Some(directory),
     site_directory: None,
     search_paths: &[],
     default_resources: false,

@@ -1,0 +1,18 @@
+% names as bibtex.web splits them, seen in a label: an empty name between two `and`s, `others`, a lower-case second word.
+% shape of: 2604.25195 (`and  and`)
+% list: o l e
+% cites: See Krantz et al. (2019), Ann et al. (2018), de la Fontaine du Bois (2017). End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list o l e; cites See Krantz and Kjaer (2019), Ann and others (2018), de la Fontaine du Bois (2017). End.
+\begin{filecontents*}[overwrite]{bst_name_shapes.bib}
+@article{e, author={P. Krantz and  and M. Kjaer}, title={One}, journal={J}, year={2019}}
+@article{o, author={Ann, A. and others}, title={Two}, journal={J}, year={2018}}
+@article{l, author={Jean de la Fontaine du Bois}, title={Three}, journal={J}, year={2017}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{e}, \citet{o}, \citet{l}. End.
+\bibliographystyle{plainnat}\bibliography{bst_name_shapes}
+\end{document}

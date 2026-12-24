@@ -102,6 +102,10 @@ LoadDefinitions!({
   DeclareOption!("aip", {
     assign_value("revtex_society", pin("aip"), Some(Scope::Global));
   });
+  // Rev. Mod. Phys. has its own style (rmp.rtx:192, apsrmp4-2.rtx:217 `\def\@bibstyle{apsrmp\substyle@post}`).
+  DeclareOption!("rmp", {
+    assign_value("revtex_society", pin("rmp"), Some(Scope::Global));
+  });
   // Anything else is for article
   DeclareOption!(None, {
     Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;

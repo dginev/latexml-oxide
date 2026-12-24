@@ -1,0 +1,18 @@
+% an entry's note cites a third work: LaTeX writes its `\citation` from the `.bbl`, so the second bibtex run lists it.
+% shape of: 
+% list: ann bob
+% cites: See [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list ann bob; cites See [1]. End.
+\begin{filecontents*}[overwrite]{bst_note_cites_another.bib}
+@misc{ann, author={Ann, A.}, title={First}, note={See also \cite{bob}}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{ann}. End.
+\bibliographystyle{plain}\bibliography{bst_note_cites_another}
+\end{document}

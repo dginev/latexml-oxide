@@ -1,0 +1,17 @@
+% one child of a crossref: BibTeX (min.crossrefs 2) gives the child the parent's fields and does not list the parent.
+% shape of: 2511.10863 (22 parents listed that the PDF has not)
+% list: ann one
+% cites: See [2], [1]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list vol ann one; cites See [3], [2]. End.
+\begin{filecontents*}[overwrite]{bst_crossref_once_is_not_listed.bib}
+@inproceedings{one, author={Eck, F.}, title={Only}, pages={1--2}, crossref={vol}}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@proceedings{vol, editor={Aab, G.}, title={Handbook}, booktitle={Handbook}, year={1997}}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+See \cite{one}, \cite{ann}. End.
+\bibliographystyle{plain}\bibliography{bst_crossref_once_is_not_listed}
+\end{document}

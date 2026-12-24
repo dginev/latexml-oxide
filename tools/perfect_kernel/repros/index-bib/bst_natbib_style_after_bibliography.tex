@@ -1,0 +1,20 @@
+% under natbib a `\bibliographystyle` AFTER `\bibliography` is not recorded on the list today (`ltx:bibliography` has no `bibstyle`), so no style can be run.
+% shape of: 2602.05152, 2608.29179, 2609.33253, 2605.23756, 2605.22154, 2607.13729 (22 of 204 papers)
+% list: dan ann
+% cites: See [1], [2]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_natbib_style_after_bibliography.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliography{bst_natbib_style_after_bibliography}
+\bibliographystyle{unsrtnat}
+\end{document}

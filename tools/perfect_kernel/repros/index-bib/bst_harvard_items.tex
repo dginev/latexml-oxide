@@ -1,0 +1,20 @@
+% the harvard family writes `\harvarditem[short]{long}{year}{key}`, not `\bibitem`: agsm's order (the von part) and letters.
+% shape of: 2605.31345, 2605.25811
+% list: y x v
+% cites: See Li (2020b), Li (2020a), van Dam (2019). End.
+% requires: agsm.bst
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: CONTROL (green on MAIN1552): list y x v; cites See Li (2020b), Li (2020a), van Dam (2019). End.
+\begin{filecontents*}[overwrite]{bst_harvard_items.bib}
+@article{x, author={Li, Wei}, title={Zebra}, journal={J}, year={2020}}
+@article{y, author={Li, Wei}, title={Apple}, journal={J}, year={2020}}
+@article{v, author={van Dam, C.}, title={Bear}, journal={J}, year={2019}}
+@article{t, author={Tom, C.}, title={Bear}, journal={J}, year={2019}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{x}, \citet{y}, \citet{v}. End.
+\bibliographystyle{agsm}\bibliography{bst_harvard_items}
+\end{document}

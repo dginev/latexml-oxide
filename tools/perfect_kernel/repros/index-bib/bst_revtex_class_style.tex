@@ -1,0 +1,19 @@
+% no `\bibliographystyle`: REVTeX writes `\bibstyle{apsrev4-2}` itself; the list has no `bibstyle` today.
+% shape of: 2608.12412, 2609.05644, 2604.20584; the same in jmlr 2512.09665, achemso 2512.17659, amsrn 2609.14981
+% list: dan ann
+% cites: See [1], [2]. End.
+% requires: apsrev4-2.bst
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list ann dan; cites See [2], [1]. End.
+\begin{filecontents*}[overwrite]{bst_revtex_class_style.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass[aps,prl]{revtex4-2}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliography{bst_revtex_class_style}
+\end{document}

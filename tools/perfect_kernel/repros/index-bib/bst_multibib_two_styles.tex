@@ -1,0 +1,20 @@
+% multibib: each list has its own style and its own order.
+% shape of: 2606.20212, 2512.08713, 2603.05895
+% list: ann dan cat bob
+% cites: See [2], [1]. Too [3], [4]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: RED (MAIN1554 and BSTRUN1): list ann bob cat dan dan ann cat bob; cites See [1], [2]. Too [3], [4]. End.
+\begin{filecontents*}[overwrite]{bst_multibib_two_styles.bib}
+@misc{ann, author={Ann, A.}, title={First}, year={2001}}
+@misc{bob, author={Bob, B.}, title={Second}, year={2002}}
+@misc{cat, author={Cat, C.}, title={Third}, year={2003}}
+@misc{dan, author={Dan, D.}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{multibib}\newcites{sup}{More references}
+\begin{document}
+See \cite{dan}, \cite{ann}. Too \citesup{cat}, \citesup{bob}. End.
+\bibliographystyle{plain}\bibliography{bst_multibib_two_styles}
+\bibliographystylesup{unsrt}\bibliographysup{bst_multibib_two_styles}
+\end{document}

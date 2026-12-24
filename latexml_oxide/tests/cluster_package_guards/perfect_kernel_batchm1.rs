@@ -371,8 +371,7 @@ fn a_multibib_style_reaches_the_bst_fields() {
 }
 
 /// C9: each list reads its own style, keyed by the suffix `\newcites` declares: `\bibliographystyle{alpha}
-/// \bibliographystyleweb{plain}` before both lists, as pdflatex's `[1]` and `[Zet01]` (the alpha label prints `[ZET01]` here;
-/// that casing is apart). The shape of opticajnl.cls:288's full-reference list: 2607.03975, 2308.15957. The web list comes first
+/// \bibliographystyleweb{plain}` before both lists, as pdflatex's `[1]` and `[Zet01]`. The shape of opticajnl.cls:288's full-reference list: 2607.03975, 2308.15957. The web list comes first
 /// in this document, so swapped styles go red.
 #[test]
 fn each_multibib_list_reads_its_own_style() {
@@ -383,11 +382,9 @@ fn each_multibib_list_reads_its_own_style() {
       manual_repro!("index-bib/multibib_each_list_reads_its_own_style.bib"),
     )],
   );
-  let label = |kind: &str, text: &str| {
-    format!(r#"<span class="ltx_tag {kind} ltx_role_refnum ltx_tag_bibitem">{text}</span>"#)
-  };
-  let numbered = html.find(&label("ltx_bib_key", "[1]")).expect(&html);
-  let alpha = html.find(&label("ltx_bib_abbrv", "[ZET01]")).expect(&html);
+  let label = |text: &str| format!(r#"<span class="ltx_tag ltx_tag_bibitem">{text}</span>"#);
+  let numbered = html.find(&label("[1]")).expect(&html);
+  let alpha = html.find(&label("[Zet01]")).expect(&html);
   assert!(numbered < alpha, "{html}");
 }
 
@@ -402,8 +399,8 @@ fn the_main_list_keeps_its_style_beside_a_same_named_suffix() {
       manual_repro!("index-bib/multibib_each_list_reads_its_own_style.bib"),
     )],
   );
-  let numbered = html.find("ltx_bib_key").expect(&html);
-  let alpha = html.find("ltx_bib_abbrv").expect(&html);
+  let numbered = html.find("ltx_tag_bibitem\">[1]").expect(&html);
+  let alpha = html.find("ltx_tag_bibitem\">[Zet01]").expect(&html);
   assert!(numbered < alpha, "{html}");
 }
 

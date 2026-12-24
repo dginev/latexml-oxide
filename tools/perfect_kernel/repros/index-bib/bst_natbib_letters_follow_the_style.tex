@@ -1,0 +1,18 @@
+% plainnat: the letters a, b follow the style's sort (author, year, title without its article), not ours.
+% shape of: 10 of 37 author-year papers in the earlier control sample
+% list: x z y
+% cites: See Li et al. (2020a), Li et al. (2020c), Li et al. (2020b). End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: the `list` line is the References in order, `cites` the words of the body as the PDF prints them
+% status: GREEN since BSTRUN1 (RED on MAIN1554): list z x y; cites See Li et al. (2020b), Li et al. (2020c), Li et al. (2020a). End.
+\begin{filecontents*}[overwrite]{bst_natbib_letters_follow_the_style.bib}
+@article{x, author={Li, Wei and Ada, B. and Cat, C.}, title={The Apple}, journal={J}, year={2020}}
+@article{y, author={Li, Wei and Zoe, B. and Abe, D.}, title={Zebra}, journal={J}, year={2020}}
+@article{z, author={Li, Wei and Ada, B. and Cat, C.}, title={A Bear}, journal={J}, year={2020}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{x}, \citet{y}, \citet{z}. End.
+\bibliographystyle{plainnat}\bibliography{bst_natbib_letters_follow_the_style}
+\end{document}
