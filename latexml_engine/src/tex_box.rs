@@ -1113,9 +1113,11 @@ LoadDefinitions!({
     reversion => ""
   );
 
+  // (protected: first in a cell, the look-ahead for the cell's end took one branch without its `\fi`, 1209.6381)
   DefMacro!(
     "\\lx@nounicode {}",
-    r"\ifmmode\lx@math@nounicode#1\else\lx@text@nounicode#1\fi"
+    r"\ifmmode\lx@math@nounicode#1\else\lx@text@nounicode#1\fi",
+    protected => true
   );
 
   // Perl TeX_Box.pool.ltxml L61-90 (#2829): `\lx@framed` takes keyvals to

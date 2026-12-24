@@ -1,0 +1,19 @@
+% mechanism: as attack_captionsetup_key_without_a_value, for keys of the document's own: one with a default runs with it, one declared by
+%   `\DeclareCaptionOptionNoValue` takes none (caption3.sty:230-243), one without a default is reported and not run.
+% witness: synthetic (neighbour of 2309.08677, CSQUOTESKEY)
+% oracle:  pdflatex 1 `!` "No value specified for myb": "(dd)(n)"
+% engines: rust MAIN1521 0 errors, "(dd)(n)()": the key without a value run with an empty one
+% expect:  1 error; the two others run
+% status:  RED (MAIN1521) -> GREEN (TIMEBIND)
+% row:     errors 1
+% row:     has `<p>(dd)(n).</p>`
+\documentclass{article}
+\usepackage{caption}
+\DeclareCaptionOption{mine}[dd]{\def\mine{(#1)}}
+\DeclareCaptionOption{myb}{\def\myb{(#1)}}
+\DeclareCaptionOptionNoValue{myn}{\def\myn{(n)}}
+\def\myb{}
+\captionsetup{mine,myn,myb}
+\begin{document}
+\mine\myn\myb.
+\end{document}

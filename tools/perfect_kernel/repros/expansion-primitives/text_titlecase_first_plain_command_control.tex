@@ -1,0 +1,14 @@
+% mechanism: control of text_titlecase_first_with_an_optional_argument_command: the same command without an optional argument.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`
+% status:  GREEN (MAIN1455)
+% row:     errors 0
+% row:     has `The fact i.i.d. holds`
+\documentclass{article}
+\newcommand{\iid}{i.i.d.}
+\ExplSyntaxOn
+\cs_new:Npn\showit{\text_titlecase_first:n{the~fact~\iid{}~holds}}
+\ExplSyntaxOff
+\begin{document}
+\showit
+\end{document}

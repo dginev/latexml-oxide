@@ -1,0 +1,25 @@
+% mechanism: the whole chain of the witness's wrapfloat.sty (1991 wrapfig): lines left to wrap never fall, so `\everypar` still acts at
+%   the second figure with 0 lines: `\parshape 0 \z@\hsize` reads as `\parshape 0` and the assignment `\z@=\hsize`.
+% witness: hep-ph9702367 (WRAPFLOAT)
+% oracle:  pdflatex 0 `!`: Fig1 … Fig4 with five short paragraphs after each, "zero is 0.0pt."
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text (`\z@` is 345.0pt); perl not comparable (it does not read the filecontents package)
+% expect:  0 errors; the figures and texts once, `\z@` untouched
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 1 `Fig4`
+% row:     count 20 `Short.`
+% row:     has `zero is 0.0pt.`
+\begin{filecontents*}[overwrite]{linewrap.sty}
+\newcount\WL
+\def\setwrap{\@tempcnta\@ne\def\@tempc{}\@whilenum\@tempcnta<\WL\do{\edef\@tempc{\@tempc 2cm 9cm }\advance\@tempcnta\@ne}%
+  \parshape\WL\@tempc\z@\hsize}
+\def\wrapped#1{\global\WL\z@\noindent\hbox{#1}\global\WL=3 \everypar{\setwrap}\setwrap
+  \def\par{\@@par\global\advance\WL-\prevgraf\ifnum\WL<\tw@\everypar{}\let\par\@@par\fi}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{linewrap}
+\def\five{Short.\par Short.\par Short.\par Short.\par Short.\par}
+\begin{document}
+\wrapped{Fig1} \five \wrapped{Fig2} \five \wrapped{Fig3} \five \wrapped{Fig4} \five
+\makeatletter zero is \the\z@.
+\end{document}

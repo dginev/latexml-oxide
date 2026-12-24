@@ -559,7 +559,8 @@ LoadDefinitions!({
     let prefix_opt: Option<Tokens> = prefix_arg.owned_tokens();
     let keyset_opt: Option<Tokens> = keyset_arg.owned_tokens();
     let key_tks: Tokens = key_arg.owned_tokens().unwrap_or_default();
-    let default_opt: Option<Tokens> = default_arg.owned_tokens();
+    // (xkeyval.sty:95 `\@testopt{\define@key[#1]{#2}{#3}}{}`: an option without `[…]` has an empty default)
+    let default_opt: Option<Tokens> = default_arg.owned_tokens().or(Some(Tokens!()));
     let code: Tokens = code_arg.owned_tokens().unwrap_or_default();
 
     // defaults may be passed with an empty argument

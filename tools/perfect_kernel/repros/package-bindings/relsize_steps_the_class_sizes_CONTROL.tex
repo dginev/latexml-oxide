@@ -1,0 +1,15 @@
+% mechanism: `\relsize`, `\larger`, `\smaller` themselves, which arcs.sty loads.
+% witness: 1108.3676 (ARCS; no arc)
+% oracle:  pdflatex 0 `!`: "A big B small C"
+% engines: rust MAIN1453 120% and 83%
+% expect:  0 errors; one larger and one smaller text
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<p>A <text fontsize="1`
+% row:     has `>big</text> B <text fontsize="8`
+% row:     has `>small</text> C</p>`
+\documentclass[12pt]{article}
+\usepackage{relsize}
+\begin{document}
+A {\relsize{1}big} B {\smaller small} C
+\end{document}

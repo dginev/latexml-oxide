@@ -86,7 +86,7 @@ fn patchcmd_replacement_rescans_a_control_word() {
 
 /// A patch's search text ends a control word where `\meaning` does (`\foo ` never matches `\foobar`), a nested
 /// parameter is `##`, and a replacement before a letter keeps its control word (pdflatex 0 errors: "[aXFy]" and
-/// "αb" → "βb"; the nested patch etoolbox refuses for its `#`, our `\etb@ifpattern` stub accepts as before).
+/// "αb" → "βb"; the nested patch etoolbox refuses for its `#`, our `\etb@ifpattern` does not look for a `#` and accepts as before).
 #[test]
 fn patchcmd_matches_whole_control_words() {
   let (log, xml) = convert_with(

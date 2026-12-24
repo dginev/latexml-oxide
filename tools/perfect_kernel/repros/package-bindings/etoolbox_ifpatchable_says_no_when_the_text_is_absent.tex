@@ -1,0 +1,19 @@
+% mechanism: `\etb@ifpattern` is a stub that says yes (etoolbox_sty.rs:1474, as Perl's); etoolbox.sty:1238-1246 looks for the text in
+%   the macro's `\meaning`. No loop, no message: a document takes the wrong branch.
+% witness: synthetic (neighbour of 1906.08731, ETBPATTERN)
+% oracle:  pdflatex 0 `!`: "A yes no; B yes no; C no; D failed ok A Y C."
+% engines: rust MAIN1453 0 errors, "A yes yes; B yes yes; C yes; D failed ok A Y C."; perl the same answers
+% expect:  0 errors; TeX's answers for a plain macro and one with a parameter; `\section` is LaTeXML's own, its `\meaning` not
+%   LaTeX's: it keeps Perl's yes, so that no patch TeX accepts is refused (OXIDIZED_DESIGN_DIVERGENCES #NEW)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `A yes no; B yes no; C yes; D failed ok A Y C.`
+\documentclass{article}
+\usepackage{etoolbox}
+\def\foo{A B C}\def\bari#1{[#1 x]}
+\begin{document}
+A \ifpatchable\foo{B}{yes}{no} \ifpatchable\foo{Z}{yes}{no};
+B \ifpatchable\bari{x}{yes}{no} \ifpatchable\bari{y}{yes}{no};
+C \ifpatchable\section{NOTHERE}{yes}{no};
+D \patchcmd\foo{Z}{Y}{ok}{failed} \patchcmd\foo{B}{Y}{ok}{failed} \foo.
+\end{document}

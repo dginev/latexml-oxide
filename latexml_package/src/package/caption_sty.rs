@@ -94,59 +94,61 @@ LoadDefinitions!({
   // Basically all of this is ignorable (other than needing the macros defined).
   // In principle, we could make use of some of the fonts...
 
-  // Perl L24-59: DefKeyVal declarations for caption package
-  DefKeyVal!("caption", "format", "", "");
+  // Perl L24-59: DefKeyVal declarations for caption package. A key caption3.sty's
+  // `\DeclareCaptionOption` gives no default has none here, where Perl gives it an empty one (`\captionsetup{font}`).
+  DefKeyVal!("caption", "format", "");
   DefKeyVal!("caption", "indentation", "Dimension", "0pt");
-  DefKeyVal!("caption", "labelformat", "", "default");
-  DefKeyVal!("caption", "labelsep", "", "");
-  DefKeyVal!("caption", "textformat", "", "");
-  DefKeyVal!("caption", "justification", "", "");
+  DefKeyVal!("caption", "labelformat", "");
+  DefKeyVal!("caption", "labelsep", "");
+  DefKeyVal!("caption", "textformat", "");
+  DefKeyVal!("caption", "justification", "");
   DefKeyVal!("caption", "singlelinecheck", "", "");
-  DefKeyVal!("caption", "font", "", "");
-  DefKeyVal!("caption", "labelfont", "", "");
-  DefKeyVal!("caption", "textfont", "", "");
-  DefKeyVal!("caption", "font+", "", "");
-  DefKeyVal!("caption", "labelfont+", "", "");
-  DefKeyVal!("caption", "textfont+", "", "");
-  DefKeyVal!("caption", "margin", "Dimension", "0pt");
-  DefKeyVal!("caption", "margin*", "Dimension", "0pt");
-  DefKeyVal!("caption", "minmargin", "Dimension", "0pt");
-  DefKeyVal!("caption", "maxmargin", "Dimension", "0pt");
-  DefKeyVal!("caption", "parskip", "Dimension", "0pt");
-  DefKeyVal!("caption", "width", "Dimension", "0pt");
+  DefKeyVal!("caption", "font", "");
+  DefKeyVal!("caption", "labelfont", "");
+  DefKeyVal!("caption", "textfont", "");
+  DefKeyVal!("caption", "font+", "");
+  DefKeyVal!("caption", "labelfont+", "");
+  DefKeyVal!("caption", "textfont+", "");
+  DefKeyVal!("caption", "margin", "Dimension");
+  DefKeyVal!("caption", "margin*", "Dimension");
+  DefKeyVal!("caption", "minmargin", "Dimension");
+  DefKeyVal!("caption", "maxmargin", "Dimension");
+  DefKeyVal!("caption", "parskip", "Dimension");
+  DefKeyVal!("caption", "width", "Dimension");
   DefKeyVal!("caption", "oneside", "", "");
   DefKeyVal!("caption", "twoside", "", "");
-  DefKeyVal!("caption", "hangindent", "Dimension", "0pt");
-  DefKeyVal!("caption", "style", "", "");
-  DefKeyVal!("caption", "skip", "Dimension", "0pt");
-  DefKeyVal!("caption", "position", "", "");
-  DefKeyVal!("caption", "figureposition", "", "");
-  DefKeyVal!("caption", "tableposition", "", "");
+  DefKeyVal!("caption", "hangindent", "Dimension");
+  DefKeyVal!("caption", "style", "");
+  DefKeyVal!("caption", "skip", "Dimension");
+  DefKeyVal!("caption", "position", "");
+  DefKeyVal!("caption", "figureposition", "");
+  DefKeyVal!("caption", "tableposition", "");
   DefKeyVal!("caption", "list", "", "");
-  DefKeyVal!("caption", "listformat", "", "");
-  DefKeyVal!("caption", "name", "", "");
-  DefKeyVal!("caption", "type", "", "");
+  DefKeyVal!("caption", "listformat", "");
+  DefKeyVal!("caption", "name", "");
+  DefKeyVal!("caption", "type", "");
   // caption.sty:284: `type*` sets the type as `type` does, without the anchor.
-  DefKeyVal!("caption", "type*", "", "");
+  DefKeyVal!("caption", "type*", "");
   // Additional caption.sty options not in Perl's pre-registration list.
   // Rust-only divergence paired with `21e730e71e` Info→Warn promotion.
+  // The first list's keys have a default in caption3.sty and caption.sty (TL 2025), or are none of theirs; the second
+  // list's have none. `hypcap` warned in 3 papers of arXiv 2605 (2605.14865, the NeurIPS and ACL templates'
+  // `\usepackage[hypcap=true]{caption}`).
   for key in [
-    "compatibility", "calcmargin", "ignoreLTcapwidth",
-    "captionlinewidth", "subrefformat",
-    "subskip", "belowskip", "aboveskip",
-    "rule", "tableposition", "labelseparator",
-    "options", "ruled", "boxed",
-    "above", "below", "outside", "inside",
+    "compatibility", "ignoreLTcapwidth", "captionlinewidth", "subskip",
+    "rule", "ruled", "boxed", "above", "below", "outside", "inside",
     "centerlast", "centering", "raggedright", "raggedleft",
-    // caption.sty/caption3.sty (TL 2025) `\DeclareCaptionOption` keys missing
-    // above: `hypcap` warned in 3 papers of arXiv 2605 (2605.14865, the NeurIPS
-    // and ACL templates' `\usepackage[hypcap=true]{caption}`).
-    "box", "boxcolor", "boxsep", "calcwidth", "config", "debug", "figurename",
-    "figurewithin", "FPlist", "FPref", "hypcap", "hypcapspace", "indent",
-    "indention", "list-entry", "listfigurename", "listof", "listtablename",
-    "listtype", "listtype+", "lofdepth", "lotdepth", "parbox", "parindent",
-    "size", "slc", "strut", "tablename", "tablewithin", "within",
+    "config", "debug", "FPlist", "FPref", "hypcap", "indent",
+    "indention", "listof", "lofdepth", "lotdepth", "slc", "strut",
     "figurewithout", "tablewithout", "without",
+  ] {
+    DefKeyVal!("caption", key, "", "");
+  }
+  for key in [
+    "calcmargin", "subrefformat", "belowskip", "aboveskip", "labelseparator", "options",
+    "box", "boxcolor", "boxsep", "calcwidth", "figurename", "figurewithin", "hypcapspace",
+    "list-entry", "listfigurename", "listtablename", "listtype", "listtype+", "parbox",
+    "parindent", "size", "tablename", "tablewithin", "within",
   ] {
     DefKeyVal!("caption", key, "");
   }
@@ -194,6 +196,10 @@ LoadDefinitions!({
         None
       };
       for (key, value) in kv.get_pairs() {
+        if kv.lacks_a_value(key) {
+          Digest!(keyvals::no_value_report(key))?;
+          continue;
+        }
         // The value's tokens, and its text for the keyword values (`labelsep=period`, `font={small,it}`), read back
         // without welding (`untex`).
         let value_tokens = value.clone().owned_tokens().unwrap_or_default();
@@ -293,7 +299,7 @@ LoadDefinitions!({
       // (`\caption@setup@options`, :252-262): bicaption's `\captionsetup[bi-second]{bi-second}`
       // (sjtuthesis.cls:730-735, cquthesis.cls:341-350) must not rename every figure.
       let untyped = type_prefix.is_empty() && sub_prefix.is_empty();
-      for (key, value) in kv.get_pairs().filter(|_| untyped) {
+      for (key, value) in kv.get_pairs().filter(|(key, _)| untyped && !kv.lacks_a_value(key)) {
         if lookup_bool(&s!("CAPTION_DECLARED_{key}")) {
           let mut call = vec![T_CS!(s!("\\KV@caption@{key}")), T_BEGIN!()];
           call.extend(value.clone().owned_tokens().unwrap_or_default().unlist());
@@ -524,7 +530,7 @@ LoadDefinitions!({
     r"\def\DeclareCaptionOption{\@ifstar{\caption@decl@opt}{\caption@decl@opt}}%
 \def\caption@decl@opt#1{\lx@caption@declared{#1}\define@key{caption}{#1}}%
 \def\DeclareCaptionOptionNoValue{\@ifstar{\caption@decl@opt@noval}{\caption@decl@opt@noval}}%
-\def\caption@decl@opt@noval#1#2{\lx@caption@declared{#1}\define@key{caption}{#1}{#2}}%
+\def\caption@decl@opt@noval#1#2{\lx@caption@declared{#1}\define@key{caption}{#1}[]{#2}}%
 \providecommand*\bicaption@ifswap{\@secondoftwo}%
 \providecommand*\bicaption@ifslc{\@firstoftwo}"
   );

@@ -12366,7 +12366,9 @@ hep-lat9711012, math0102211, math0407427, math9806075, 2411.04274, 2609.03020; 2
 The `\multicolumn` cell of an eqnarray is text (its `$` is the template's): where more of the cell follows the
 `\lefteqn` (`\lefteqn{\widehat G}\hphantom{G}^{(r)} &=&`, 2411.17699), the rest is math in TeX, so there the
 `\lefteqn` is latex.ltx's `\rlap{$\displaystyle #1$}` inside the cell's math, still overprinting. An `array`'s or
-amsmath's span keeps the rest in math, so they keep the span.
+amsmath's span keeps the rest in math, so they keep the span. The in-cell form also serves the `\lefteqn` of a raw `\halign` whose first
+column's template assigns, or runs a macro of a file or the document (mhequ's `\MHr@mto@ne`, 2006.05284: a
+`\multicolumn` omitted it and the row's end counted for ever): the template runs, as in TeX.
 
 The decision rule (68z, sect07.rs `\lefteqn`, `LefteqnLookAhead`): the macro looks ahead without expanding the
 input, as TeX would read the rest of the cell, and the `\lefteqn` is the whole cell when, past what prints nothing the

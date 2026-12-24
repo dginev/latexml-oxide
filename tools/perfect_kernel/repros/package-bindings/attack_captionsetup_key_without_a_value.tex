@@ -1,0 +1,16 @@
+% mechanism: our caption binding gives keys an empty default that caption3.sty does not have (`font`, `labelfont`, `format`, `skip`,
+%   `justification`, `labelsep`, `width`, `parskip`): a report in `\setkeys` for keys without a default never fires for them.
+% shape of: synthetic (neighbour of 2309.08677, CSQUOTESKEY; the brief names `\captionsetup`)
+% oracle:  pdflatex 1 `!` for each line: "Package keyval Error: No value specified for font" / "skip"
+% engines: rust MAIN1502 0 errors
+% expect:  2 errors, as TeX, and the caption
+% status:  RED (MAIN1502) -> GREEN (TIMEBIND)
+% row:     errors 2
+% row:     has `Words.`
+\documentclass{article}
+\usepackage{caption}
+\captionsetup{font}
+\captionsetup{skip}
+\begin{document}
+\begin{figure}X\caption{Words.}\end{figure}
+\end{document}

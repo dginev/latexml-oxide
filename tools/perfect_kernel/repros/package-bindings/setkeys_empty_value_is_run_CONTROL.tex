@@ -1,0 +1,17 @@
+% mechanism: "one=" and "one={}" are values, empty: the key runs. A default is used only where "=" is missing.
+% witness: 2309.08677 (CSQUOTESKEY; every key has "=" or a default)
+% oracle:  pdflatex 0 `!`: "A TWO[dflt] ONE[1] ONE[] ONE[] TWO[] B"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; every key runs
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `A TWO[dflt] ONE[1] ONE[] ONE[] TWO[] B`
+\documentclass{article}
+\usepackage{keyval}
+\makeatletter
+\define@key{zz}{one}{ONE[#1] }
+\define@key{zz}{two}[dflt]{TWO[#1] }
+\makeatother
+\begin{document}
+A \setkeys{zz}{two,one=1,one={},one=,two=}B
+\end{document}

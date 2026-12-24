@@ -1,0 +1,16 @@
+% mechanism: our first-column `\lefteqn` is a `\multicolumn` (sect07.rs:735 on), which omits the column's template; latex.ltx:15800 is
+%   `\rlap{$\displaystyle #1$}` in the cell, so what the template does is done. No message.
+% witness: synthetic (neighbour of 2006.05284, LEFTEQN)
+% oracle:  pdflatex 0 `!`: "ab", "a+b", "=c", "n=3"
+% engines: rust MAIN1453 0 errors, "n=2"; perl 1 error "Extra alignment tab", "n=2"
+% expect:  0 errors; the template's count of three rows, the formula kept (the cell's markup is not pinned)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `n=3`
+% row:     count 1 `text="a + b"`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\halign{\global\advance\n1 $#$\hfil&$#$\cr a&b\cr \lefteqn{a+b}&\cr &=c\cr}
+n=\the\n
+\end{document}

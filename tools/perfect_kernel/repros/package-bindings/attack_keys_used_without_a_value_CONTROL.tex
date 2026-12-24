@@ -1,0 +1,24 @@
+% mechanism: these keys have a default in their packages ("true" mostly), but our bindings declare them without one (`\KV@Hyp@colorlinks@default`
+%   and about 45 more are undefined here). A rule "no value, no default: report and do not run" would report an error TeX does not have.
+% shape of: 1306.6744 2402.15329 2005.10360 2609.21911 (`\hypersetup{colorlinks}`, `{hidelinks}`), 2507.00771 (`bookmarks`,
+%   `bookmarksopen`), 2011.09929 (`\hypersetup{draft}`), 2308.02698 2212.00830 (`\geometry{heightrounded}`, `{showframe}`), 1808.05636
+% oracle:  pdflatex 0 `!`: the text
+% engines: rust MAIN1502 0 errors, 0 warnings
+% expect:  0 errors, 0 warnings
+% status:  CONTROL, GREEN (MAIN1502): must stay green (CSQUOTESKEY)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\usepackage[includeheadfoot]{geometry}
+\usepackage{graphicx,listings,caption}
+\usepackage{hyperref}
+\geometry{heightrounded,showframe}
+\hypersetup{colorlinks,breaklinks,bookmarks,bookmarksopen,bookmarksnumbered,plainpages,linktocpage}
+\hypersetup{hidelinks}
+\captionsetup{hypcap,strut}
+\setkeys{Gin}{draft,keepaspectratio}
+\lstset{breaklines,mathescape,showstringspaces}
+\begin{document}
+Text.
+\end{document}

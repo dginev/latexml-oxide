@@ -1,0 +1,15 @@
+% mechanism: the same symbols in text, in math and in a text cell.
+% witness: 1209.6381 (NOUNICODE; no math cell)
+% oracle:  pdflatex 0 `!`: octagon, hexagon, octagon, octagon
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; text symbols in text, a math token in math
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `<p>A <text class="ltx_nounicode">\octagon</text>`
+% row:     has `<XMTok class="ltx_nounicode" role="UNKNOWN">\octagon</XMTok>`
+% row:     has `<td align="left"><text class="ltx_nounicode">\octagon</text></td>`
+\documentclass{article}
+\usepackage{wasysym}
+\begin{document}
+A \octagon{} \hexagon{} $\octagon$ \begin{tabular}{l}\octagon\end{tabular}
+\end{document}

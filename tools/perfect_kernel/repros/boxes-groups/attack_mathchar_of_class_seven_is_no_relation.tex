@@ -1,0 +1,14 @@
+% mechanism: the class digit, not the glyph, says how a `\mathchar` is spaced (tex.web 1151): "7218 is an ordinary symbol, "3218 a
+%   relation. Ours takes the relation's space from the glyph's role, so the astronomers' `\simless` stays wrong when its width is right.
+% shape of: 1105.1960 astro-ph0501224 (`\simless`), 1510.07016 0812.1323 astro-ph9910482 (without the thin spaces)
+% oracle:  pdflatex 0 `!`: A7.7778pt B7.7778pt
+% engines: rust MAIN1502 A2.77771pt B0.0pt; with the glyph's size (emulated by `\mathchardef`) A10.55551pt B7.7778pt
+% expect:  0 errors; TeX's widths: `<` lapped over the ordinary tilde, the tilde alone
+% status:  RED (MAIN1502; MATHCHARWIDTH, and still red when only the width is fixed) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `A7.7778pt B7.7778pt`
+\documentclass{article}
+\begin{document}
+\def\W#1#2{\setbox0\hbox{#2}#1\the\wd0 }
+\W A{$\rlap{\raise 5pt\hbox{$\char'074$}}\mathchar"7218$} \W B{$\mathchar"7218$}
+\end{document}

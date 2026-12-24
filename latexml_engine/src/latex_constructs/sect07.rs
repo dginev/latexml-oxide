@@ -906,19 +906,17 @@ pub(crate) fn load() -> Result<()> {
     // Only where the first column's math is its template's `$` (eqnarray's `\hfil$\displaystyle##$`) does the
     // `\multicolumn` leave the rest of the cell in text: an `array`'s span re-inserts its `$` and an amsmath cell boxes
     // only the span's body (1409.4633's `array{ll}` keeps the span).
-    let template_dollar = lookup_alignment()
+    let before = lookup_alignment()
       .and_then(|alignment| {
-        alignment.alignment_cell().map(|cell| {
-          cell.borrow().get_template().get_columns().first().is_some_and(|column| {
-            column
-              .before
-              .as_ref()
-              .is_some_and(|before| before.unlist_ref().iter().any(|t| t.get_catcode() == Catcode::MATH))
-          })
+        alignment.alignment_cell().and_then(|cell| {
+          cell.borrow().get_template().get_columns().first().and_then(|column| column.before.clone())
         })
       })
-      .unwrap_or(false);
-    let whole_cell = !template_dollar || ends_cell;
+      .unwrap_or_default();
+    let template_dollar = before.unlist_ref().iter().any(|t| t.get_catcode() == Catcode::MATH);
+    // A template that does more than set the formula runs, as at latex.ltx:15800: a `\multicolumn` omits it, and
+    // mhequ's `\equs` counted its columns for ever (2006.05284).
+    let whole_cell = !template_dollar || (ends_cell && !template_acts(&before));
     if whole_cell {
       out.extend(TokenizeInternal!(r"\multicolumn{1}{l}{\lx@alignment@cell@overprint{ltx_eqn_lefteqn}").unlist());
       math(&mut out);
@@ -1254,6 +1252,15 @@ pub(super) fn define_negative_tmspaces() -> Result<()> {
       "width" => tmspace_width("\\thickmuskip", true, "0.2777em")?)) },
     enter_horizontal => true);
   Ok(())
+}
+
+/// Whether a column's template assigns or runs a file's or the document's own macro (mhequ's `\MHr@mto@ne`), beside
+/// setting the formula.
+fn template_acts(template: &Tokens) -> bool {
+  template.unlist_ref().iter().any(|t| {
+    matches!(lookup_definition(t), Ok(Some(defn))
+      if defn.is_prefix() || defn.is_register() || !defn.get_origin().is_latexml_owned())
+  })
 }
 
 /// `\if@in@firstcolumn`: read in the look-ahead before a cell starts, where the current column is the one before.

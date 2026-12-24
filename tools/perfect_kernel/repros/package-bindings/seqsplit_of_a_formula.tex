@@ -1,0 +1,18 @@
+% mechanism: seqsplit.sty walks its argument token by token up to `\SQSPL@end` with `\futurelet`; read raw, a `$` opens a formula whose
+%   reader passes the end, and the walk goes on over the rest of the document.
+% witness: 2609.30783 (SEQSPLIT)
+% oracle:  pdflatex 0 `!`: "A T B" (a calligraphic T), then "C x, y D"
+% engines: rust MAIN1453 Fatal (box-list runaway, then time out), no text; perl Fatal:too_many_errors
+% expect:  0 errors; the formulas, and the text after them once
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>A <Math mode="inline" `
+% row:     has `font="caligraphic"`
+% row:     has `</Math> B C `
+% row:     has `</Math> D</p>`
+\documentclass{article}
+\usepackage{seqsplit}
+\begin{document}
+A \seqsplit{$\mathcal{T}$} B
+C \seqsplit{$x,y$} D
+\end{document}

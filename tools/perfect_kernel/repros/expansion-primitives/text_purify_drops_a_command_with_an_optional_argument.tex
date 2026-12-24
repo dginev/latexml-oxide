@@ -1,0 +1,20 @@
+% mechanism: expl3's `\text_purify:n` expands a `\newcommand` with an optional argument once, sees `\@protected@testopt` and drops the
+%   command (expl3-code.tex:36321, :38777). Ours expands to itself (expandable.rs:373-398), so the walk does not end.
+% witness: 2405.08971 (TEXTOPT)
+% oracle:  pdflatex 0 `!`: "[a] [a[k] b]"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 0 errors, "[a(i)] [a(k) b]"
+% expect:  0 errors; the command dropped, its written argument kept
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>[a] [a[k] b]</p>`
+\documentclass{article}
+\newcommand*{\iidx}[1][i]{(#1)}
+\ExplSyntaxOn
+\tl_set:Ne \l_tmpa_tl {\text_purify:n{a\iidx}}
+\tl_set:Ne \l_tmpb_tl {\text_purify:n{a\iidx[k]~b}}
+\cs_new:Npn\showa{[\l_tmpa_tl]}
+\cs_new:Npn\showb{[\l_tmpb_tl]}
+\ExplSyntaxOff
+\begin{document}
+\showa{} \showb
+\end{document}

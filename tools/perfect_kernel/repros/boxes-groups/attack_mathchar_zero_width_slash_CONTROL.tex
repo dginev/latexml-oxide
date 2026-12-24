@@ -1,0 +1,14 @@
+% mechanism: some glyphs have no width in TeX: the slash of `\not` (cmsy "36) and `\mapstochar` (cmsy "37). `\mathchar` of them is 0pt
+%   wide today because every `\mathchar` is; sized by our glyph for them (the slash 5pt to 7.5pt) they would push the next symbol away.
+% shape of: synthetic (none of the 2,755 census papers with `\mathchar` types "236 or "237; the named `\not` is 7.5pt here already)
+% oracle:  pdflatex 0 `!`: A0.0pt B0.0pt
+% engines: rust MAIN1502 A0.0pt B0.0pt; with the glyph's size (emulated by `\mathchardef`) A5.00002pt B5.00002pt
+% expect:  0 errors; both stay 0.0pt
+% status:  CONTROL, GREEN (MAIN1502): must stay green (MATHCHARWIDTH)
+% row:     errors 0
+% row:     has `A0.0pt B0.0pt`
+\documentclass{article}
+\begin{document}
+\def\W#1#2{\setbox0\hbox{$#2$}#1\the\wd0 }
+\W A{\mathchar"3236} \W B{\mathchar"3237}
+\end{document}

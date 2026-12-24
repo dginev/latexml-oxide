@@ -342,6 +342,10 @@ pub trait Definition: Object {
   /// unexpandable token (`\begingroup`, `\let`, `\relax`) before it acts:
   /// etoolbox's `\newrobustcmd` and `\patchcmd`, amsthm's `\pushQED`.
   fn peeks_by_futurelet(&self) -> bool { false }
+  /// One step of a peeking macro where its peek must wait (`gullet::scan_stops_at_futurelet_peek`): the body latex.ltx
+  /// gives a `\newcommand` with an optional argument, `\@protected@testopt\cs\\cs{<default>}` (:1245-1257), whose head
+  /// expl3's `\text_expand:n` and `\text_purify:n` look for (expl3-code.tex:36321, :38777). `None`: it has no such body.
+  fn one_step_in_a_scan(&self) -> Option<Tokens> { None }
   fn is_register(&self) -> bool { false }
   fn is_prefix(&self) -> bool { false }
   fn is_readonly(&self) -> bool { false }

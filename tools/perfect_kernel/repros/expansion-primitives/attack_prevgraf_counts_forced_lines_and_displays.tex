@@ -1,0 +1,19 @@
+% mechanism: a paragraph's lines are not its natural width over `\hsize`: `\\` ends a line, and a display counts as three (tex.web 1200).
+%   A paragraph of three short lines is "no longer than \hsize" and would count 1.
+% shape of: synthetic for the numbers; what reads them: 1502.02267 (diagrams1.sty: `\ifcase\prevgraf` after a paragraph)
+% oracle:  pdflatex 0 `!`: "breaks 3, display 5, narrow 2."
+% engines: rust MAIN1502 0 for each
+% expect:  0 errors; TeX's numbers
+% status:  RED (MAIN1502; WRAPFLOAT) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `breaks 3, display 5, narrow 2.`
+\documentclass{article}
+\def\res{}
+\def\R#1{\xdef\res{\res #1 \the\prevgraf}}
+\begin{document}
+Text\\ line two\\ line three.\par\R{breaks}
+Before \[ a=b \] after.\par\R{, display}
+{\hsize2cm \noindent Short text that wraps here.\par}\R{, narrow}
+
+\res.
+\end{document}

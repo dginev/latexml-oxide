@@ -1,0 +1,17 @@
+% mechanism: as lefteqn_in_a_raw_halign_runs_the_template: mhequ's first column resets the counter that its row end steps until it is
+%   full; with the template omitted it starts from the last row's value and never meets its bound.
+% witness: 2006.05284 (LEFTEQN)
+% oracle:  pdflatex 0 `!`: "c", "a+b"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 2 errors "Extra alignment tab", both formulas
+% expect:  0 errors; both displays
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `text="c"`
+% row:     count 1 `text="a + b"`
+% row:     count 2 `<equation `
+\documentclass{article}
+\usepackage{mhequ}
+\begin{document}
+\begin{equs}c\end{equs}
+\begin{equs}\lefteqn{a+b}\end{equs}
+\end{document}

@@ -1,0 +1,14 @@
+% mechanism: `\patchcmd` on one of LaTeXML's own macros records "tried" for ever (etoolbox_sty.rs patch_tried_key, Scope::Global), so
+%   `\ifpatchable` says no after a patch whose replacement holds the text, and after one made in a group that has closed.
+% oracle:  pdflatex 0 `!`: "Ayes. Byes."
+% engines: rust MAIN1521 "Ayes. Byes."; TIMEBINDr0 "Ano. Bno."
+% expect:  0 errors; yes twice
+% status:  GREEN (af93b249379), RED (TIMEBINDr0), GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `Ayes. Byes.`
+\documentclass{article}
+\usepackage{etoolbox}
+\begin{document}
+\patchcmd\section{\Large}{\Large\itshape}{}{}A\ifpatchable\section{\Large}{yes}{no}.
+{\patchcmd\subsubsection{\normalsize}{\small}{}{}}B\ifpatchable\subsubsection{\normalsize}{yes}{no}.
+\end{document}

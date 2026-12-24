@@ -801,7 +801,7 @@ impl Register {
     }
     Ok(
       props
-        .into_box(self.reversion("\\mathchar", local)?, None)
+        .into_number_box(self.reversion("\\mathchar", local)?)
         .into_iter()
         .collect(),
     )

@@ -1,0 +1,15 @@
+% mechanism: `\mathchar` is sized by its number argument (tex_math.rs, `sizer => "#1"`), so its box is empty; Perl sizes the glyph
+%   (TeX_Math.pool.ltxml:576-580).
+% witness: 2610.37724 2611.14090 (MATHCHARWIDTH)
+% oracle:  pdflatex 0 `!`: A5.00002pt B4.44447pt C10.55559pt D2.77779pt E7.7778pt F5.00002pt G3.98613pt H14.57756pt
+% engines: rust MAIN1453 0 errors, A, B, C, D, E, F, G 0.0pt, H9.57755pt; perl as TeX
+% expect:  0 errors; TeX's widths: macron, the italic gamma, display sum, period, `\sim`, octal, script size, between two letters
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `A5.00002pt B4.44447pt C10.55559pt D2.77779pt E7.7778pt F5.00002pt G3.98613pt H14.57756pt`
+\documentclass{article}
+\begin{document}
+\def\W#1#2{\setbox0\hbox{$#2$}#1\the\wd0 }
+\W A{\mathchar"0016} \W B{\mathchar"7278} \W C{\mathchar"1350} \W D{\mathchar"2201}
+\W E{\mathchar"3218} \W F{\mathchar'26} \W G{\scriptstyle\mathchar"0016} \W H{a\mathchar"0016 b}
+\end{document}

@@ -1,0 +1,13 @@
+% mechanism: as prevgraf_of_a_paragraph_that_ends_with_a_table: a paragraph holding only a tabular counts no line, so the loop never ends.
+% oracle:  pdflatex 0 `!`: three times "a", then "end"
+% engines: rust MAIN1521 and TIMEBINDr0 Fatal:Stomach:Recursion "Infinite digestion loop", no text
+% expect:  0 errors; the text after the loop is there
+% status:  RED (af93b249379) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `end`
+\documentclass{article}
+\newcount\n
+\begin{document}
+\n=0 \loop\ifnum\n<3 \begin{tabular}{c}a\end{tabular}\par\advance\n\prevgraf\repeat
+end
+\end{document}

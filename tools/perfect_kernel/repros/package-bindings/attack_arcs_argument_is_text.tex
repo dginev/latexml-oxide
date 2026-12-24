@@ -1,0 +1,19 @@
+% mechanism: arcs.sty sets its argument in an `\hbox`: it is text, in a formula too, and may hold a formula of its own. An accent that
+%   reads it as mathematics ends its own formula at the `$`: the letters are lost and the words after become mathematics, without a message.
+% shape of: 1610.02881 (`\overarc[0.65]{$o_1o_3$}` in text), 2408.00453 (`\newcommand{\overarcmath}[1]{\overarc{$#1$}}` in formulas),
+%   1108.3676 (`\overarc{A}_l`), 2512.14434 (inside `\underset`)
+% oracle:  pdflatex 0 `!`: "A o1o3 B", "C H D", "P l E", an arc over each
+% engines: rust MAIN1502 no end (Fatal), no text; with `\overset{\frown}{#2}` for it (emulated by `\ensuremath`) 0 errors, `o_1o_3`, `H` lost and "B, C" set as
+%   a formula; with `\mbox` around the argument all of it is there
+% expect:  0 errors; the formulas read as formulas, the script on the arc's box
+% status:  RED (MAIN1502; ARCS) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     count 1 `o _ 1 * o _ 3`
+% row:     count 1 `>H</XMTok>`
+% row:     lacks `0.65`
+\documentclass[12pt]{article}
+\usepackage{amsmath,arcs}
+\newcommand{\overarcmath}[1]{\overarc{$#1$}}
+\begin{document}
+A \overarc[0.65]{$o_1o_3$} B, C $\overarcmath{H}\cup S$ D, $\overarc{P}_l$ E, $\underset{x}{\overarc{\text{Q}}}$.
+\end{document}

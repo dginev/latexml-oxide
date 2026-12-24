@@ -1,0 +1,18 @@
+% mechanism: as text_purify_drops_a_command_with_an_optional_argument, for expl3's `\text_expand:n`, which must leave such a command
+%   as it stands.
+% witness: synthetic (neighbour of 2405.08971, TEXTOPT)
+% oracle:  pdflatex 0 `!`: "[a(i)c] [a(k)c]"
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl 0 errors, as TeX
+% expect:  0 errors; the command kept and run
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>[a(i)c] [a(k)c]</p>`
+\documentclass{article}
+\newcommand*{\iidx}[1][i]{(#1)}
+\ExplSyntaxOn
+\cs_new:Npn\showa{[\text_expand:n{a\iidx{}c}]}
+\cs_new:Npn\showb{[\text_expand:n{a\iidx[k]c}]}
+\ExplSyntaxOff
+\begin{document}
+\showa{} \showb
+\end{document}

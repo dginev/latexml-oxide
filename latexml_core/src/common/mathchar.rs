@@ -3,8 +3,9 @@ use std::rc::Rc;
 use crate::{
   common::{
     arena::{self, SymHashMap},
+    dimension::Dimension,
     error::Result,
-    font::{Font, LettersClass, has_font_map},
+    font::{self, Font, LettersClass, delimiter, has_font_map},
     locator::Locator,
     store::Stored,
   },
@@ -31,6 +32,10 @@ pub struct MathCharProps {
   pub mathstyle:      Option<String>,
   pub reversion:      Option<Tokens>,
   pub font:           Option<Rc<Font>>,
+  /// The number's class (tex.web §1151).
+  pub class:          u16,
+  /// The family and slot the glyph is fetched from (tex.web §722); `None` where an alphabet in force replaces the font.
+  pub slot:           Option<(u16, u8)>,
   /// The once-per-font Warning of a letter its alphabet's font cannot decode (`document::absorb_warning`).
   pub absorb_warning: Option<Stored>,
 }
@@ -64,6 +69,11 @@ impl MathCharProps {
         properties.insert(key, Stored::String(arena::pin(value)));
       }
     }
+    if self.glyph.is_some()
+      && let Some(atom) = font::class_against_role(self.class, self.role.as_deref())
+    {
+      properties.insert(font::MATH_CLASS_PROPERTY, Stored::Int(atom));
+    }
     if let Some(warning) = self.absorb_warning.clone() {
       properties.insert(crate::document::ABSORB_WARNING_PROPERTY, warning);
     }
@@ -80,8 +90,57 @@ impl MathCharProps {
     )))
   }
 
+  /// The size of a character given by its number (`\mathchar`, `\mathchardef`, `\delimiter`), as TeX fetches it: the
+  /// slot of its family's font at the style in force (tex.web §722-723), a class-1 one centred on the axis (§749).
+  /// `None` for a font that is no Computer Modern one: the glyph is measured.
+  pub fn number_size(&self) -> Option<(Dimension, Dimension, Dimension)> {
+    let (family, slot) = self.slot?;
+    let font = self.font.as_ref()?;
+    if font.get_series().is_some_and(|series| series != "medium") {
+      return None;
+    }
+    let (w, h, d) = delimiter::math_number_dims(
+      u32::from(family),
+      u32::from(slot),
+      self.class == 1,
+      font.get_mathstyle().map_or("text", |style| style.as_ref()),
+      font.get_size().unwrap_or_else(font::defsize),
+    )?;
+    Some((Dimension(w), Dimension(h), Dimension(d)))
+  }
+
   /// The box that prints the character; `None` for a number of class 8, which has none.
   pub fn into_box(self, reversion: Tokens, locator: Option<Locator>) -> Option<Digested> {
+    let properties = self.properties();
+    self.box_with(properties, reversion, locator)
+  }
+
+  /// [`Self::into_box`] for a character given by its number, whose size is [`Self::number_size`].
+  pub fn into_number_box(self, reversion: Tokens) -> Option<Digested> {
+    let mut properties = self.properties();
+    self.add_size(&mut properties);
+    self.box_with(properties, reversion, None)
+  }
+
+  /// Adds [`Self::number_size`] as the memo a box's size is read from (`BoxOps::get_size`).
+  pub fn add_size(&self, properties: &mut SymHashMap<Stored>) {
+    if let Some((w, h, d)) = self.number_size() {
+      for (key, value) in [
+        ("cached_width", w),
+        ("cached_height", h),
+        ("cached_depth", d),
+      ] {
+        properties.insert(key, Stored::Dimension(value));
+      }
+    }
+  }
+
+  fn box_with(
+    self,
+    properties: SymHashMap<Stored>,
+    reversion: Tokens,
+    locator: Option<Locator>,
+  ) -> Option<Digested> {
     let glyph = self.glyph?;
     let font = self.glyph_font(glyph)?;
     let mut tbox = Tbox::new(
@@ -89,7 +148,7 @@ impl MathCharProps {
       Some(Rc::clone(&font)),
       locator,
       reversion,
-      self.properties(),
+      properties,
     );
     // (`Tbox::new` takes a letter of a math font for one of no known family)
     tbox.font = font;
@@ -733,6 +792,8 @@ pub fn unicode_math_properties(c: char) -> Option<MathCharProps> {
     mathstyle: None,
     reversion: None,
     font: None,
+    class: 0,
+    slot: None,
     absorb_warning: None,
   })
 }
@@ -967,7 +1028,7 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
       if let Some(sk) = shared_key {
         // shared_key is "fontinfo_<name>"; strip the "fontinfo_" prefix to get the font name
         if let Some(name) = sk.strip_prefix("fontinfo_")
-          && let Some(props) = crate::common::font::decode_fontname(name, None, None)
+          && let Some(props) = font::decode_fontname(name, None, None)
         {
           encoding_opt = props.encoding.as_ref().map(|s| s.to_string());
         }
@@ -980,12 +1041,12 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
   let mut absorb_warning = None;
   let glyph = match &encoding {
     // A letter or digit of a font whose layout is unknown (`U/BOONDOX-cal`) is taken for itself.
-    Some(encoding) => crate::common::font::decode_in_font(n as u8, encoding, &f, false)
+    Some(encoding) => font::decode_in_font(n as u8, encoding, &f, false)
       .or_else(|| Some(c).filter(|c| c.is_ascii_alphanumeric() && !has_font_map(encoding, &f))),
     // (a slot ASCII has no character for is OT1's: `\mathaccent` of a declared symbol font's `"16`, 1503.00176)
     None => Some(c)
       .filter(|c| !c.is_control())
-      .or_else(|| crate::common::font::decode_in_font(n as u8, "OT1", &f, false)),
+      .or_else(|| font::decode_in_font(n as u8, "OT1", &f, false)),
   }
   .unwrap_or_else(|| {
     // A slot without a character prints U+FFFD and says so once per encoding (kpfonts' `AMSb` and mathalpha's `U/msb`
@@ -1037,6 +1098,8 @@ pub fn decode_math_char(code: u16, reversion: Option<Tokens>) -> Result<MathChar
   }
 
   props.font = Some(f);
+  props.class = class;
+  props.slot = (!in_alphabet).then_some((fam, n as u8));
   props.absorb_warning = absorb_warning;
 
   Ok(props)
@@ -1150,6 +1213,8 @@ mod tests {
       reversion:      None,
       font:           None,
       glyph:          None,
+      class:          0,
+      slot:           None,
       absorb_warning: None,
     };
     let m = p.properties();

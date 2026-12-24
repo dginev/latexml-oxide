@@ -237,6 +237,11 @@ LoadDefinitions!({
           skipped.extend(invoked.unlist()); // Expand `xtok` ONCE ONLY!
         }
       },
+      // (2405.08971, 2608.04607: expl3's text functions step over such a macro in an `\exp:w` scan)
+      Some(defn) if let Some(body) = defn.one_step_in_a_scan() => {
+        retract_scanned_braces(&skipped);
+        skipped.extend(body.unlist());
+      },
       _ => {
         if undefined {
           retract_scanned_braces(&skipped);

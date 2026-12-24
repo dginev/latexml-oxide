@@ -1,0 +1,14 @@
+% mechanism: `\usepackage[english]{babel,csquotes}` runs `\setkeys{csq}{english}`; the key has no default (csquotes.sty:2092-2093), so
+%   keyval.sty:52-57 does not run it. Ours runs it with an empty value: `\DeclareQuoteAlias[]{english}{english}` calls itself.
+% witness: 2309.08677 2408.02136 2511.00251 (CSQUOTESKEY; all three are KOMA classes)
+% oracle:  pdflatex 0 `!`: "Hello “x” there." (KOMA's scrbase.sty makes `\KV@err` silent; under article the same line is one `!`)
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl 1 error (`\FamilyProcessOptions` in scrbase.sty), then "Hello “x” there."
+% expect:  0 errors; English quotes, as with no option on csquotes
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `Hello <text class="ltx_inline-quote ltx_outerquote">“x”</text> there.`
+\documentclass{scrartcl}
+\usepackage[english]{babel,csquotes}
+\begin{document}
+Hello \enquote{x} there.
+\end{document}

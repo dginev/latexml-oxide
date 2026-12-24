@@ -1,0 +1,18 @@
+% mechanism: a document's own `\eqalign`-like display is a raw `\halign` whose template only sets formulas: its `\lefteqn` is one cell over
+%   the row's columns today and reads well. As a plain `\rlap` it is a box of width 0 in a right-aligned cell.
+% shape of: synthetic (plain TeX's `\eqalign` with LaTeX's `\lefteqn`); 2006.05284 is the one paper whose template counts
+% oracle:  pdflatex 0 `!`: "f(x)+g(x)" over "=c+d"
+% engines: rust MAIN1502 `<td align="left" class="ltx_eqn_lefteqn ltx_nopad_r" colspan="2">`
+% expect:  0 errors; the spanning cell stays where the template does nothing but set the formula
+% status:  CONTROL, GREEN (MAIN1502): must stay green (LEFTEQN)
+% row:     errors 0
+% row:     has `class="ltx_eqn_lefteqn`
+% row:     has `text="f@(x) + g@(x)"`
+% row:     lacks `width="0.0pt"`
+\documentclass{article}
+\makeatletter
+\newcommand\ddisp[1]{\null\,\vcenter{\openup\jot\m@th\ialign{\strut\hfil$\displaystyle{##}$&$\displaystyle{{}##}$\hfil\crcr#1\crcr}}\,}
+\makeatother
+\begin{document}
+$$\ddisp{\lefteqn{f(x)+g(x)}&\cr &=c+d\cr}$$
+\end{document}

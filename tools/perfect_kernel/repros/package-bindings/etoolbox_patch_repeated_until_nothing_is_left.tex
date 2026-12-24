@@ -1,0 +1,15 @@
+% mechanism: as etoolbox_ifpatchable_says_no_when_the_text_is_absent: a macro that patches while `\ifpatchable` says yes does not end.
+% witness: 1906.08731 (ETBPATTERN)
+% oracle:  pdflatex 0 `!`: "done: a-b-c"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; both pluses replaced
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `<p>done: a-b-c</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\def\foo{a+b+c}
+\def\recursivepatch{\ifpatchable\foo{+}{\patchcmd\foo{+}{-}{}{}\recursivepatch}{done}}
+\begin{document}
+\recursivepatch: \foo
+\end{document}

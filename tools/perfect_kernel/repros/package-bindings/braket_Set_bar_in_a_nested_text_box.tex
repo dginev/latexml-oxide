@@ -1,0 +1,15 @@
+% mechanism: as braket_Set_bar_inside_a_nested_environment, where the bar is a letter of a text box in the set.
+% witness: synthetic (neighbour of 2205.07492, BRAKETBAR)
+% oracle:  pdflatex 0 `!`: "{ x p—q | i = 0 }" (OT1 prints the text bar as a dash)
+% engines: rust MAIN1453 1 error "Extra \middle.", the box cut at its bar and "i=0" lost; perl 0 errors, but `text="set@(x * [p], [q])"`: cut at the same bar, "i=0" lost
+% expect:  0 errors; the box whole, the bar before "i=0"
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `p—q`
+% row:     count 1 `<XMTok role="MIDDLE" role_side="middle" rpadding="2.8pt" stretchy="true">|</XMTok>`
+% row:     has `<XMTok meaning="equals" role="RELOP">=</XMTok> <XMTok font="italic" role="UNKNOWN">i</XMTok>`
+\documentclass{article}
+\usepackage{braket}
+\begin{document}
+\[ \Set{x\begin{minipage}{2cm}p|q\end{minipage} | i=0} \]
+\end{document}

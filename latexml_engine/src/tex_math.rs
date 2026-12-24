@@ -1191,36 +1191,16 @@ LoadDefinitions!({
   // Almost like a register (and \countdef), but different...
   // (including the preassignment to \relax!)
   //
-  // Perl TeX_Math.pool.ltxml L573 is DefPrimitive('\mathchar Number',
-  // sub { ... Box($glyph, $font, undef, reversion, %props) }) — a
-  // primitive whose body calls `Box(...)` with math-role props to
-  // produce an XMTok via Perl's Box-auto-XMTok dispatch.
-  //
-  // Rust ports as a DefConstructor with the XMTok template + an
-  // `after_digest` closure that runs `decode_math_char` and populates
-  // the glyph/role/meaning/name/scriptpos/mathstyle/stretchy
-  // properties that the template substitutes in. Observable XML is
-  // identical — same XMTok with the same role attribute. Kind-wise
-  // this is a DefPrimitive → DefConstructor flip (WISDOM #44) because
-  // Perl's Box-auto-XMTok promotion in math mode has no direct Rust
-  // Primitive-API equivalent; the template form is the idiomatic way
-  // to express "emit this XML with these computed properties".
-  DefConstructor!("\\mathchar Number",
-    "?#glyph(<ltx:XMTok role='#role' ?#meaning(meaning='#meaning') ?#name(name='#name')\
-     ?#scriptpos(scriptpos='#scriptpos') ?#mathstyle(mathstyle='#mathstyle')\
-     ?#stretchy(stretchy='#stretchy')>#glyph</ltx:XMTok>)",
-    sizer       => "#1",
-    after_digest => sub[whatsit] {
-      let n = whatsit.get_arg(1).unwrap().value_of();
-      set_math_char(whatsit, &decode_math_char(n as u16, None)?);
-      Ok(Vec::new())
-    }
-  );
+  // Perl TeX_Math.pool.ltxml:576-580: the box of the character, as a `\mathchardef` token's.
+  DefPrimitive!("\\mathchar Number", sub[(number)] {
+    let props = decode_math_char(number.value_of() as u16, None)?;
+    let reversion = Tokens!(T_CS!("\\mathchar"), number.revert()?, T_CS!("\\relax"));
+    Ok(props.into_number_box(reversion).into_iter().collect::<Vec<Digested>>())
+  });
 
   DefConstructor!("\\delimiter Number",
   "?#glyph(?#isMath(<ltx:XMTok role='#role' ?#name(name='#name')\
    ?#stretchy(stretchy='#stretchy')>#glyph</ltx:XMTok>)(#glyph))",
-  sizer       => "#glyph",
   after_digest => sub[whatsit] {
     let mut n = whatsit.get_arg(1).unwrap().value_of();
     n >>= 12;    // Ignore 3 rightmost digits and treat as \mathchar
@@ -2625,10 +2605,12 @@ fn scan_command(cs: &Token, nargs: usize, token: Token) -> DelimiterScan {
   }
 }
 
-/// What `\mathchar` and `\delimiter` print: the character of their number, in its family's font merged with the one in
-/// force (Perl TeX_Math.pool.ltxml:580, :592).
+/// What `\delimiter` prints: the character of its number, in its family's font merged with the one in force (Perl
+/// TeX_Math.pool.ltxml:592), and its size (:583, Perl's `sizer => '#glyph'`).
 fn set_math_char(whatsit: &mut Whatsit, props: &MathCharProps) {
-  whatsit.set_properties(props.properties());
+  let mut properties = props.properties();
+  props.add_size(&mut properties);
+  whatsit.set_properties(properties);
   if let Some(glyph) = props.glyph {
     whatsit.set_property("glyph", glyph);
     if let Some(font) = props.glyph_font(glyph) {

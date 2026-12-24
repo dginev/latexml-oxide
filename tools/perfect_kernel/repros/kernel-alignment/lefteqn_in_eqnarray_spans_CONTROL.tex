@@ -1,0 +1,13 @@
+% mechanism: `\lefteqn` in `eqnarray`, the use it was written for, where the first column's template does nothing else.
+% witness: 2006.05284 (LEFTEQN; LaTeX's own alignment)
+% oracle:  pdflatex 0 `!`: "a+b" over "= c"
+% engines: rust MAIN1453 one cell over the row's columns
+% expect:  0 errors; the spanning cell stays
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `class="ltx_eqn_lefteqn`
+% row:     has `text="a + b"`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray*}\lefteqn{a+b}\\ &=&c\end{eqnarray*}
+\end{document}

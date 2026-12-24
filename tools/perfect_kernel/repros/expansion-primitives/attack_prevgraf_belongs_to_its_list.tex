@@ -1,0 +1,22 @@
+% mechanism: `\prevgraf` is no register: it belongs to the list being built (tex.web 211-219, `pg_field`). A group does not restore it, the end
+%   of a box does; an empty paragraph leaves 0; an assignment lasts until the next paragraph starts (1091 sets it to 0).
+% shape of: 1202.1391 (truncate.sty reads it at the end of a `\vbox`), astro-ph0601168 (mtexsis), 1008.3218 (wrapfig `\prevgraf\z@`)
+% oracle:  pdflatex 0 `!`: "short 1, group 1, empty 0, box 0, inside 1, after 0, set 7, reset 1."
+% engines: rust MAIN1502 0 for all but "set 7, reset 7"
+% expect:  0 errors; TeX's numbers
+% status:  RED (MAIN1502; WRAPFLOAT) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `short 1, group 1, empty 0, box 0, inside 1, after 0, set 7, reset 1.`
+\documentclass{article}
+\def\res{}
+\def\R#1{\xdef\res{\res #1 \the\prevgraf}}
+\begin{document}
+Short.\par\R{short}
+{Short.\par}\R{, group}
+\noindent\par\R{, empty}
+\setbox0\vbox{\R{, box}Short.\par\R{, inside}}\R{, after}
+\prevgraf=7 \R{, set}
+Short.\par\R{, reset}
+
+\res.
+\end{document}

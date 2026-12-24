@@ -1,0 +1,20 @@
+% mechanism: `\prevgraf` is a register that no paragraph sets (tex_paragraph.rs:463, always 0); tex.web §890 (`prev_graf:=best_line-1`)
+%   sets it. A style that wraps text for a number of lines never stops. No message.
+% witness: synthetic (neighbour of hep-ph9702367, WRAPFLOAT; its cause)
+% oracle:  pdflatex 0 `!`: "one. several. none."
+% engines: rust MAIN1453 0 errors, "none. none. none."; perl 0 errors, "none. none."
+% expect:  0 errors; 1 for a short paragraph, more than 1 for a long one (the exact number depends on the fonts: not pinned)
+% status:  RED (MAIN1453) -> GREEN (TIMEBIND)
+% row:     errors 0
+% row:     has `one. several.`
+\documentclass{article}
+\newcount\n
+\def\six{one two three four five six seven eight nine ten eleven twelve }
+\def\tell{\ifcase\n none\or one\else several\fi. }
+\begin{document}
+Short text.\par\n=\prevgraf \edef\first{\tell}
+
+\six\six\six\six\six\par\n=\prevgraf \edef\second{\tell}
+
+\first\second
+\end{document}

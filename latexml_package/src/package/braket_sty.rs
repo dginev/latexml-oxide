@@ -105,6 +105,9 @@ LoadDefinitions!({
 /// never activates — it takes the character's `\delcode`. Perl splits there too (KNOWN_PERL_ERRORS #607; 2107.02628,
 /// whose `\Set{ω:\begin{array}{l}\left|…\right|…\end{array}}` became `\left\;\middle|` in an array cell). Guard
 /// `perfect_kernel_batch65d::braket_set_keeps_fence_bars`.
+///
+/// Nor is a bar in a nested environment or a `\tikz` path: in a text box or a path's options it is no separator in TeX
+/// either (2205.07492 `\Set{\begin{tikzpicture}\draw[|->]…}`); in a nested `{array}` TeX errs ("Extra \middle").
 fn split_braket_arg(
   arg: Tokens,
   mut maxbars: usize,
@@ -121,6 +124,14 @@ fn split_braket_arg(
   let mut fences: i32 = 0;
   let mut tokens: VecDeque<Token> = arg.unlist().into();
   while let Some(t) = tokens.pop_front() {
+    if depth == 0 {
+      let own = nested_construct_len(&t, &tokens);
+      if own > 0 {
+        current.push(t);
+        current.extend(tokens.drain(..own));
+        continue;
+      }
+    }
     if t.get_catcode() == Catcode::BEGIN {
       depth += 1;
     } else if t.get_catcode() == Catcode::END {
@@ -155,6 +166,48 @@ fn split_braket_arg(
   }
   parts.push(Tokens::new(current));
   (codes, parts)
+}
+
+/// How many of `rest` belong to the construct `head` begins: an environment through its `\end{…}`, a `\tikz` through
+/// its path's `;` (tikz.code.tex `\tikz`; one of a group needs no more than the group's braces). 0 for any other token.
+fn nested_construct_len(head: &Token, rest: &VecDeque<Token>) -> usize {
+  if head.get_catcode() != Catcode::CS {
+    return 0;
+  }
+  let environment = head.defined_as(&T_CS!("\\begin"));
+  if !environment
+    && (!is_defined("\\tikz")
+      || !head.defined_as(&T_CS!("\\tikz"))
+      || rest
+        .iter()
+        .find(|t| t.get_catcode() != Catcode::SPACE)
+        .is_none_or(|t| t.get_catcode() == Catcode::BEGIN))
+  {
+    return 0;
+  }
+  let (mut depth, mut open, mut ended) = (0_i32, 1_i32, false);
+  for (index, t) in rest.iter().enumerate() {
+    match t.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => {
+        depth -= 1;
+        if ended && depth == 0 {
+          return index + 1;
+        }
+      },
+      Catcode::CS if environment && !ended => {
+        if t.defined_as(head) {
+          open += 1;
+        } else if t.defined_as(&T_CS!("\\end")) {
+          open -= 1;
+          (ended, depth) = (open == 0, if open == 0 { 0 } else { depth });
+        }
+      },
+      Catcode::OTHER if !environment && depth == 0 && *t == T_OTHER!(";") => return index + 1,
+      _ => {},
+    }
+  }
+  0
 }
 
 /// Whether `token` reads a delimiter next: TeX's `\left`/`\middle`/`\right` and plain's `\big` sizes, by meaning.

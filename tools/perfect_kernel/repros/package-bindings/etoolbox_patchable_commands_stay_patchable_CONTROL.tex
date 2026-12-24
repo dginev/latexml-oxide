@@ -1,0 +1,16 @@
+% mechanism: patches TeX accepts, on commands that may be native here: the test of `\meaning` must not refuse them.
+% witness: 1906.08731 (ETBPATTERN; the text is there)
+% oracle:  pdflatex 0 `!`: "yes yes ok [q-x]"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; every patch accepted (`\patchcmd\section{\bfseries}` is refused here today, accepted by TeX: another cause)
+% status:  CONTROL, GREEN (MAIN1453): must stay green
+% row:     errors 0
+% row:     has `yes yes ok [q-x]`
+\documentclass{article}
+\usepackage{etoolbox}
+\makeatletter\def\bari#1{[#1 x]}
+\begin{document}
+\ifpatchable\section{startsection}{yes}{no}
+\ifpatchable\@maketitle{\@title}{yes}{no}
+\patchcmd\bari{#1 x}{#1-x}{ok}{failed} \bari{q}
+\end{document}
