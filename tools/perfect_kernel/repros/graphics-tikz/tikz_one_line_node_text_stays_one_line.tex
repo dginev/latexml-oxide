@@ -1,0 +1,59 @@
+% witness: 2310.18274, 2609.18805, 2104.09768, 2003.02320 (one-line labels in two lines; under ar5iv.css also 2201.11903, 1705.07115,
+%          2210.00108 Figs. 2); 2502.02508 (verbatims in tcolorboxes)
+% oracle:  pdflatex 0 errors, 2 pages: every "One …" text is one line (a node without `text width` is an \hbox,
+%          tikz.code.tex:3882-3884), every "Two …" text two lines or more; the \parbox's lines start at one x, the centred node
+%          around it notwithstanding (\@parboxrestore, latex.ltx:16282); each program keeps its lines and its indents;
+%          the lone picture of a centred minipage stands in its middle, two stand side by side
+% engines: rust=0; the XML is right, LaTeXML.css broke the lines in a browser (2026-12-24)
+% expect:  0 errors; in a browser as TeX sets it
+% status:  GREEN (guard cluster_cli::browser_render_pictures)
+\documentclass{article}
+\usepackage{pgfplots,tabularx,tcolorbox,fvextra,varwidth}
+\usetikzlibrary{matrix}
+\pgfplotsset{compat=1.17}
+\renewcommand\familydefault{\sfdefault}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw}]
+\node at (0,0) {One plain narrow label};
+\node at (6,0) {\ttfamily One typewriter label};
+\node[align=center] at (0,-1) {One aligned test and\\One validation line};
+\matrix[matrix of nodes] at (6,-1) {One matrix cell of text\\};
+\node at (0,-2) {\begin{tabular}{l}One tabular cell of text\end{tabular}};
+\node at (6,-2) {\shortstack{One stacked line of text\\One more}};
+\node at (0,-3) {\scalebox{.8}{One scaled line of text}};
+\node at (6,-3) {\resizebox{3cm}{!}{One resized line of text}};
+\node at (12,-2) {\rotatebox{90}{One turned text}};
+\node at (0,-5) {\fbox{One framed line of text}};
+\node[text width=2.5cm] at (6,-5) {Two or more lines of a paragraph};
+\node at (0,-7) {\begin{tabular}{p{2cm}}Two lines or more in a cell\end{tabular}};
+\node at (6,-7) {\begin{minipage}{2cm}Two lines or more in a minipage\end{minipage}};
+\node at (0,-9) {\parbox{2cm}{Two lines or more in a parbox}};
+\node at (6,-9) {\begin{tabular}{m{2cm}}Two lines or more in a middle cell\end{tabular}};
+\node at (0,-11) {\begin{tabularx}{3cm}{X}Two lines or more in a stretched cell\end{tabularx}};
+\node at (6,-11) {\scalebox{.8}{\parbox{2cm}{Two lines or more in a scaled parbox}}};
+\node at (0,-13) {\scalebox{.8}{\begin{minipage}{2cm}Two lines or more in a scaled minipage\end{minipage}}};
+\node at (6,-13) {\resizebox{3cm}{!}{\begin{minipage}{2cm}Two lines or more in a resized minipage\end{minipage}}};
+\node at (12,-13) {\rotatebox{10}{\begin{varwidth}{2cm}Two lines or more in a turned varwidth\end{varwidth}}};
+\node at (12,-9) {\vbox{\hsize=2cm\noindent Two lines or more in a vertical box\par}};
+\node[text width=5cm,align=center] at (12,-5) {a \parbox{2cm}{Two lines or more not centred} b};
+\end{tikzpicture}
+
+\begin{tikzpicture}\begin{axis}[xlabel=One number of samples,title=One loss of the model]
+\addplot coordinates{(0,0)(1,1)};\legend{One narrow legend text}\end{axis}\end{tikzpicture}
+
+\newcommand\T{\begin{tikzpicture}\draw (0,0) circle (.4);\end{tikzpicture}}
+\noindent\begin{minipage}{6cm}\centering \T\end{minipage}
+
+\noindent\begin{minipage}{6cm}\centering \T{} \T\end{minipage}
+
+\begin{tcolorbox}
+\begin{Verbatim}[breaklines]
+    Two lines or more of a program whose comment is far too long to fit into the box it is in
+        end
+\end{Verbatim}
+\begin{verbatim}
+Two lines
+    of a program
+\end{verbatim}
+\end{tcolorbox}
+\end{document}
