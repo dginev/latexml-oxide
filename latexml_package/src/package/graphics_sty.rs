@@ -868,9 +868,10 @@ LoadDefinitions!({
   Let!("\\Gin@req@sizes", "\\relax");
   DefMacro!("\\Gin@scalex", "1");
   Let!("\\Gin@scaley", "\\Gin@exclamation");
-  // These reference macros that may not exist yet, so define them
-  def_macro_noop("\\Gin@nat@height")?;
-  def_macro_noop("\\Gin@nat@width")?;
+  // graphics.sty:113-114 lets these to `\leftmarginv` and `\leftmarginvi`, 10pt outside an include in article; plain TeX
+  // lacks both (`\input epsfig.sty`), so they are registers of 0 here
+  DefRegister!("\\Gin@nat@width" => Dimension::new(0));
+  DefRegister!("\\Gin@nat@height" => Dimension::new(0));
   Let!("\\Gin@req@height", "\\Gin@nat@height");
   Let!("\\Gin@req@width", "\\Gin@nat@width");
   Let!("\\Gin@viewport@code", "\\relax");

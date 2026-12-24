@@ -1,0 +1,27 @@
+% witness: 2301.12530, 2305.13503, 2503.21486, 2006.13474, 2210.08975
+% shape of: 2301.12530 (\setkeys in the float, \subfloat{\includegraphics{..}}\hfill twice), 2503.21486 (bare images in a row), 2210.08975 (figure*)
+% oracle:  pdflatex 0 errors: each image 155.2pt (0.45 of the line), two on a line; 113.9pt (0.33) three on a line; 165.6pt in each minipage
+% engines: rust MAIN1502 = panelwidth="1.746" (the file's 602pt), one image per row
+% expect:  a default states its share as the explicit key does (the fourth figure is the twin, right today)
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `panelwidth="1.746"`
+% row:     count 4 `options="width=155.24895pt,keepaspectratio=true" panelwidth="0.45"`
+% row:     count 3 `options="width=113.85063pt,keepaspectratio=true" panelwidth="0.33"`
+% row:     count 1 `options="width=165.59853pt,keepaspectratio=true" panelwidth="0.48"`
+% row:     count 2 `panelcols="2" panelcolumn="34.5" panelfill="0.9" panelline="1"`
+\documentclass{article}
+\usepackage{graphicx,subfig}
+\begin{document}
+\begin{figure}\centering\setkeys{Gin}{width=0.45\linewidth}
+\subfloat{\includegraphics{wide_600x300.png}}\hfill
+\subfloat{\includegraphics{wide_600x300.png}}\caption{One}\end{figure}
+\begin{figure}\setkeys{Gin}{width=0.33\linewidth}
+\includegraphics{wide_600x300.png}\includegraphics{wide_600x300.png}\includegraphics{wide_600x300.png}\caption{Two}\end{figure}
+\begin{figure}\centering
+\begin{minipage}{0.48\linewidth}\setkeys{Gin}{width=\linewidth}\includegraphics{wide_600x300.png}\end{minipage}\caption{Three}\end{figure}
+\begin{figure}\centering
+\subfloat{\includegraphics[width=0.45\linewidth]{wide_600x300.png}}\hfill
+\subfloat{\includegraphics[width=0.45\linewidth]{wide_600x300.png}}\caption{Four}\end{figure}
+\end{document}

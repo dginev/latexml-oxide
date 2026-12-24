@@ -1,0 +1,38 @@
+% witness: 2210.15991, 1605.04078, 2006.13474, 2104.13464, 1506.05333, 2605.27097
+% shape of: 2210.15991 (Sweave's 0.8\textwidth), 1605.04078 (jss: [height=,keepaspectratio] logo, [scale=]), 2104.13464 (\hsize), 1506.05333 (a height)
+% oracle:  pdflatex 0 errors: A=276x138. B=142x71. C=171x85. D=276x85. E=276x138. F=602x301. G=276x138. H=104x52. I=159x80. J=171x85. K=85x43. L=142x71. M=142x142. N=602x301.
+% engines: rust MAIN1502 = A, E, G, H, I natural, D=171x85, F=0x0 with a warning, L=142x142
+% expect:  the default as if written in the call, evaluated at the include (H, \hsize in a narrower box), `!' clears it (F), it ends with its group (N)
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=276x138. B=142x71. C=171x85. D=276x85. E=276x138. F=602x301. G=276x138.`
+% row:     has `H=104x52.`
+% row:     has `I=159x80. J=171x85. K=85x43. L=142x71. M=142x142. N=602x301.`
+% row:     has `graphic="wide_600x300.png" options="width=276.00105pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+{\setkeys{Gin}{width=0.8\textwidth}
+\size{A}{\includegraphics{wide_600x300.png}}
+\size{B}{\includegraphics[width=5cm]{wide_600x300.png}}
+\size{C}{\includegraphics[height=3cm,keepaspectratio]{wide_600x300.png}}
+\size{D}{\includegraphics[height=3cm]{wide_600x300.png}}
+\size{E}{\includegraphics[scale=0.6]{wide_600x300.png}}
+\size{F}{\includegraphics[width=!]{wide_600x300.png}}
+\size{G}{\includegraphics*[]{wide_600x300.png}}
+
+\includegraphics{wide_600x300.png}
+
+\setkeys{Gin}{width=\hsize}
+\size{H}{\hsize=0.3\hsize\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{height=28mm,keepaspectratio}
+\size{I}{\includegraphics{wide_600x300.png}}
+\size{J}{\includegraphics[height=30mm]{wide_600x300.png}}
+\size{K}{\includegraphics[width=3cm]{wide_600x300.png}}}
+{\setkeys{Gin}{keepaspectratio}
+\size{L}{\includegraphics[width=5cm,height=5cm]{wide_600x300.png}}
+\size{M}{\includegraphics[width=5cm,height=5cm,keepaspectratio=false]{wide_600x300.png}}}
+\size{N}{\includegraphics{wide_600x300.png}}
+\end{document}

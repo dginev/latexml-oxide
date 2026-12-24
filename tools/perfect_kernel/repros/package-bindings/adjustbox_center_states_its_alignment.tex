@@ -1,0 +1,30 @@
+% witness: 2111.01192
+% shape of: 2111.01192 (Figure A1, an image in `adjustbox{center}')
+% oracle:  pdflatex 0 errors: A in the middle of the line; B in the middle of a frame as wide as the line; C and G in a frame of
+%          their own size, in the middle; D and H (the outer side of an odd page) right, E and I left; F, two images side by side, in the middle
+% engines: rust MAIN1542 = no box says where its content stands; GINNATWIDTHr0 = C's frame as wide as the line too
+% expect:  `align' on the box of the line's width, `ltx_centering' on its images, as `\centering' marks them
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A<text align="center" width="345.0pt"><graphics candidates="small_100x50.png" class="ltx_centering" `
+% row:     has `B<text align="center" cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle" width="345.0pt"><graphics candidates="small_100x50.png" class="ltx_centering" `
+% row:     has `C<text align="center" width="345.0pt"><text cssstyle="padding:0.0pt" framecolor="#000000" framed="rectangle"><graphics `
+% row:     has `D<text align="right" width="345.0pt"><graphics candidates="small_100x50.png" graphic`
+% row:     has `E<text align="left" width="56.9pt">x</text>`
+% row:     count 4 `class="ltx_centering"`
+% row:     has `G<text align="center" width="113.8pt"><text cssstyle="padding:3.0pt" framecolor="#000000" framed="rectangle">y</text></text>`
+% row:     has `H<text align="right" width="56.9pt">x</text> I<text align="left" width="56.9pt">x</text>`
+\documentclass{article}
+\usepackage{graphicx,adjustbox}
+\begin{document}
+A\begin{adjustbox}{center}\includegraphics[width=1cm]{small_100x50.png}\end{adjustbox}
+B\adjustbox{center,frame}{\includegraphics[width=1cm]{small_100x50.png}}
+C\adjustbox{frame,center}{\includegraphics[width=1cm]{small_100x50.png}}
+D\adjustbox{right}{\includegraphics[width=1cm]{small_100x50.png}}
+E\adjustbox{left=2cm}{x}
+F\centerbox{\includegraphics[width=1cm]{small_100x50.png} \includegraphics[width=1cm]{small_100x50.png}}
+G\makebox[4cm]{\fbox{y}}
+H\adjustbox{outer=2cm}{x}
+I\adjustbox{inner=2cm}{x}
+\end{document}

@@ -1,0 +1,17 @@
+% witness: 2605.23217, 1908.11728
+% shape of: 2605.23217 (an image in display math)
+% oracle:  pdflatex 0 errors
+% engines: rust MAIN1502 = tex="...\includegraphics[width=172.5pt]{...}" (the length read, as Perl's Dimension reverts)
+% expect:  width and height kept as raw tokens do not change the formula's `tex' (nor its text)
+% status:  CONTROL (green before GINNATWIDTH and after)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="a\includegraphics[width=172.5pt]{small_100x50.png}b"`
+% row:     has `\includegraphics[height=28.45274pt]{small_100x50.png}`
+% row:     lacks `\textwidth`
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+$a\includegraphics[width=0.5\textwidth]{small_100x50.png}b$ and
+\begin{equation} x=\includegraphics[height=\dimexpr1cm\relax]{small_100x50.png}+y \end{equation}
+\end{document}

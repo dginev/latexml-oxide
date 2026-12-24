@@ -8267,11 +8267,11 @@ this point") and consumes it, the rest staying in the input; it reads a parenthe
 so parentheses nest (Perl reads to the first `)`, calc.sty.ltxml:183-184: hexgame.sty:77
 `1.5\halfhexwidth*((\value{modulocounter})-1)` lost `-1)`, 4 "Illegal unit" warnings); and a braced
 group is spliced in, as `\calc@pre@scan`'s undelimited argument (calc.sty:88-89; mhchem.sty:1020
-`{2em}` in `\makebox[#7]`). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
+`{2em}` in `\makebox[#7]`), and after a term as `\calc@post@scan`'s (:144; `0.45\textwidth{}`, 1901.01328). calc's `!` sentinel, which pdflatex typesets after the error, is not. A
 package may take calc's error over — picture.sty:79-120 `\let`s `\calc@error` to a handler that accepts
 a `\unitlength` after a length (`\setlength\dimen@{#1\unitlength}`) and gobbles the rest to calc's `!`
 and passes any other token to calc's own (:88-107). That handler runs on calc.sty internals the
-binding lacks, so its decision is taken in `calc_post_scan`: while `\calc@error` is not calc's own
+binding lacks, so its decision is taken in `read_whole_expression`: while `\calc@error` is not calc's own
 (`\lx@calc@error`), a `\unitlength` ends the expression silently and anything else is reported
 (circledsteps under picture.sty, 2605.09094/2605.10684: 6 and 15 false errors in the first cut; its
 circles now sized by their lengths, where the `{Float}` read gave r=0).
