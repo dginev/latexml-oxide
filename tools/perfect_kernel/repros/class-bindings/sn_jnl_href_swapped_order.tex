@@ -1,14 +1,30 @@
-% witness: 2401.05832 (`\href{here.}{https://figshare.com/articles/dataset/Datasets_-_RMSC/24598278}`, written for the
-%          class's swap)
-% oracle:  pdflatex (with the shipped sn-jnl.cls) 0 errors: "Data is available here." linked to the figshare URL
-%          (sn-jnl.cls:1462-1467, breakurl.sty:50-51); with hyperref's `\href` (the `pdflatex` option) "Missing $ inserted"
-% engines: rust 68w r2 = 2 Error:unexpected:_ (hyperref's order: the URL is the link text, its `_` a script); Perl 0.8.8
-%          the same (no sn-jnl binding)
-% expect:  0 errors; "here." linked to the URL (needs a ruling: the class's swap inverts the 10 of 12 papers that write hyperref's
-%          order, OXIDIZED_DESIGN_DIVERGENCES #654)
-% status:  RED (68w r2)
+% witness: 2112.15439 (a Fatal), 2502.15856, 2203.09162, 2308.15559, 2401.05832 (`\href{here.}{https://…/Datasets_-_RMSC/…}`), 2309.09353
+%          (`\href{DOI:…}{https://doi.org/…}`): written for the class's swap; 2405.04967, 2207.12959, 2603.09685: for hyperref's order
+% oracle:  pdflatex (with 2401.05832's sn-jnl.cls): the first four links as below (sn-jnl.cls:1462-1467, breakurl.sty:50-51),
+%          though the accent prints its macro's code and `$x^2$` stands as typed; the last three, in hyperref's order, are
+%          swapped (the link is "the page") and `\nolinkurl` errs
+% engines: rust MAIN1552 Errors "Script _" (hyperref's order alone); Perl 0.8.8 the same (no sn-jnl binding)
+% expect:  0 errors; the argument that is an address is the link, a pair without a plain text first keeps hyperref's order
+%          (OXIDIZED_DESIGN_DIVERGENCES #654)
+% status:  GREEN (FATSMALL)
 % preload: ar5iv.sty
+% row:     has `available <ref class="ltx_href" href="https://figshare.com/articles/dataset/Datasets_-_RMSC/24598278">here.</ref>`
+% row:     has `<ref class="ltx_href" href="https://example.org/a_b.jsp?n=2&amp;m=3">EFSGNS &amp; co</ref>`
+% row:     has `<ref class="ltx_href" href="https://doi.org/10.1/x_y">DOI:10.1/x_y</ref>`
+% row:     has `<ref class="ltx_href" href="https://example.org/m">Müller’s <Math mode="inline" tex="x^{2}"`
+% row:     has `<ref class="ltx_href" href="https://example.org/first?a=1">the page</ref>`
+% row:     has `href="https://example.org/50%25">fifty`
+% row:     has `href="name@host"`
+% row:     errors 0
 \documentclass[sn-apa]{sn-jnl}
 \begin{document}
 Data is available \href{here.}{https://figshare.com/articles/dataset/Datasets_-_RMSC/24598278}
+\begin{tabular}{ll}
+1& \href{EFSGNS \& co}{https://example.org/a_b.jsp?n=2&m=3} \\
+\end{tabular}
+\href{DOI:10.1/x_y}{https://doi.org/10.1/x_y}
+\href{M\"uller's $x^2$}{https://example.org/m}
+\href{https://example.org/first?a=1}{the page}
+\href{https://example.org/50%25}{fifty}
+\href{name@host}{\nolinkurl{name@host}}
 \end{document}

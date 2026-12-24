@@ -1,0 +1,18 @@
+% `\color{red}{$^1$Dept. One}, Rome`: text after the group, and one group over both entries with `\fontsize`.
+% shape of: 1810.05697 2504.18905 (`\fontsize{10}{12}\selectfont` in each line)
+% oracle: 1 Dept. One, Rome / 2 Dept. Two, Oslo
+% status: GREEN (FATSMALL)
+% row: count 2 `role="affiliation"`
+% row: has `Dept. One, Rome</text></contact>`
+% row: has `Dept. Two, Oslo</text></contact>`
+% row: lacks `<Math`
+% row: errors 0
+\documentclass{article}
+\usepackage{authblk,color}
+\begin{document}
+\title{T}
+\author{A. Able$^{1}$, B. Bob$^{2}$}
+\affil{\color{red}{$^{1}$Dept. One}, Rome\\ \color{blue}{$^{2}$Dept. Two}, Oslo}
+\maketitle
+Body
+\end{document}

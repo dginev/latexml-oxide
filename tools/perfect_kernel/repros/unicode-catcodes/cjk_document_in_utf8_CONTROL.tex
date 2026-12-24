@@ -1,0 +1,18 @@
+% Control: a whole utf8 document inside `{CJK*}{UTF8}`: `\DeclareUnicodeCharacter`, an accented label: nothing may change
+% where inputenc's own UTF-8 readers are in force (no new definitions either: 45-68 environments in 1906.09694, 1710.10574).
+% shape of: 2209.02451 1801.06535
+% row: has `labels="LABEL:sec:é"`
+% row: has `Müller “q” 中文 naïve</title>`
+% row: has `5 Straße`
+% row: has `name="beta"`
+% row: errors 0
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{CJKutf8}
+\DeclareUnicodeCharacter{03B2}{\ensuremath{\beta}}
+\begin{document}
+\begin{CJK*}{UTF8}{gbsn}
+\section{Müller “q” 中文 naïve}\label{sec:é}
+See 5 Straße β \mbox{中}.
+\end{CJK*}
+\end{document}

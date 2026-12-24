@@ -265,9 +265,9 @@ fn quantumarticle_doi_is_the_class_link() {
   ]);
 }
 
-/// sn-jnl without its `pdflatex` option keeps hyperref's `\href{url}{text}` (OXIDIZED_DESIGN_DIVERGENCES #654: the
-/// class's `\let\href\burlalt`, sn-jnl.cls:1462-1467, is not made; 2405.04967, 2207.12959, 2603.09685): the text linked
-/// to the URL. The template's swapped order (2401.05832) stays RED (class-bindings/sn_jnl_href_swapped_order).
+/// sn-jnl without its `pdflatex` option keeps hyperref's `\href{url}{text}` (OXIDIZED_DESIGN_DIVERGENCES #654;
+/// sn-jnl.cls:1462-1467; 2405.04967, 2207.12959, 2603.09685): the text linked to the URL. The class's own order
+/// (2401.05832) is class-bindings/sn_jnl_href_swapped_order, `guard_rows::class_bindings`.
 #[test]
 fn sn_jnl_href_keeps_hyperref_order_without_pdflatex() {
   let xml = clean!("class-bindings/sn_jnl_href_keeps_hyperref_order.tex");

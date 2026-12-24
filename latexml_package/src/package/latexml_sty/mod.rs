@@ -871,7 +871,7 @@ LoadDefinitions!({
   // Perl latexml.sty.ltxml L244-248: \lxRequireResource[options]{name}, `RequireResource(ToString($path), $kv->getHash)`.
   // `content=` is the resource inline: 2606.12996's `\lxRequireResource[type=text/css,content={…}]{}` style rules.
   // The document asks, so `--nodefaultresources` drops even its remote ones (DG ruling 2026-12-05, OD #1249).
-  DefPrimitive!("\\lxRequireResource OptionalKeyVals {}", sub[(kv, path)] {
+  DefPrimitive!("\\lxRequireResource OptionalKeyValsWhole {}", sub[(kv, path)] {
     let options = kv.as_ref().map(KeyVals::get_hash).unwrap_or_default();
     require_resource_with(&path.to_string(), options, ResourceOrigin::Document)?;
     Ok(Vec::new())
@@ -936,7 +936,7 @@ LoadDefinitions!({
   // Perl: latexml.sty.ltxml lines 462-568
   // Creates <declare> elements and rewrite rules for math token annotation.
   // Complex patterns with \WildCard are NOT yet supported.
-  DefConstructor!("\\lxDeclare OptionalMatch:* OptionalKeyVals:Declare {}", "",
+  DefConstructor!("\\lxDeclare OptionalMatch:* OptionalKeyValsWhole:Declare {}", "",
   mode => "restricted_horizontal",
   reversion => "",
   before_digest => { neutralize_font(); },
@@ -1167,7 +1167,7 @@ LoadDefinitions!({
     }
   });
 
-  DefPrimitive!("\\lxDefMath {} [Number] [] {} OptionalKeyVals:XMath", sub[(cs, nargs, opt, presentation, params_opt)] {
+  DefPrimitive!("\\lxDefMath {} [Number] [] {} OptionalKeyValsWhole:XMath", sub[(cs, nargs, opt, presentation, params_opt)] {
     let cs_name = cs.to_string();
     let n = latex_arg_count(nargs.value_of())?;
     // Extract semantic properties from keyvals.

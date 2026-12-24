@@ -1,0 +1,17 @@
+% `{CJK}{UTF8}` under a later `[latin1]{inputenc}` where the bytes are not typed right after `\begin`: a macro's argument, a box, a section title,
+% an empty family, `\CJKenc{UTF8}` after an empty encoding (CJK.sty:1049-1058).
+% shape of: 2005.03361 2405.17822 (`\zh{…}`) 1706.08198 (`\mbox{…}`)
+% oracle: 1 可以 2 订单 5 我们 6 族 7 中文; the title is 标题
+% status: GREEN (FATSMALL)
+% row: has `1 可以 2 订单 5 我们 6 族 7 中文`
+% row: count 1 `标题`
+% row: errors 0
+\documentclass{article}
+\usepackage{CJK}
+\usepackage[latin1]{inputenc}
+\newcommand\zh[1]{\begin{CJK}{UTF8}{gbsn}#1\end{CJK}}
+\begin{document}
+\section{\protect\zh{标题}}
+1 \begin{CJK*}{UTF8}{gbsn}可以\end{CJK*} 2 \mbox{\begin{CJK}{UTF8}{gbsn}订单\end{CJK}}
+5 \zh{我们} 6 \begin{CJK}{UTF8}{}\CJKfamily{gbsn}族\end{CJK} 7 \begin{CJK}{}{}\CJKenc{UTF8}\CJKfamily{gbsn}中文\end{CJK}
+\end{document}

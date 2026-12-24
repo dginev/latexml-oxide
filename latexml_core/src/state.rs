@@ -7055,6 +7055,7 @@ pub const BRACED_ARGUMENT_TYPES: &[&str] = &[
   "RequiredKeyValsStar",
   "RequiredKeyValsPlus",
   "RequiredKeyValsStarPlus",
+  "RequiredKeyValsWhole",
   "DisplayStyle",
   "TextStyle",
   "ScriptStyle",

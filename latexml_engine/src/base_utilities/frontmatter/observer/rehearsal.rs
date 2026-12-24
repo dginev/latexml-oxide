@@ -364,7 +364,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // `\author` nested in a block, a call the class stores and prints no name of there: 2012.14750)
   // (its keyvals, read as the API reads them, for the Name it prints, which says them nowhere: `\speaker`'s `role=speaker`,
   // 0910.5686, 1007.2355, 1111.2428, 1111.6944 — written `role=author`; ams `\contrib`'s `name=`)
-  DefMacro!("\\lx@fm@obs@creator OptionalKeyVals:Frontmatter {}", sub[(keys, name)] {
+  DefMacro!("\\lx@fm@obs@creator OptionalKeyValsWhole:Frontmatter {}", sub[(keys, name)] {
     if let Some(keys) = &keys {
       note_creator_call(keys, &name)?;
     }

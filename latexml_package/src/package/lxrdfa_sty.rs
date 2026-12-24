@@ -178,7 +178,7 @@ LoadDefinitions!({
   });
 
   // \lxRDFa[xpath]{keyvals} — add RDFa attributes to current/specified node
-  DefConstructor!("\\lxRDFa OptionalSemiverbatim RequiredKeyVals:RDFa",
+  DefConstructor!("\\lxRDFa OptionalSemiverbatim RequiredKeyValsWhole:RDFa",
     sub[document, args, _props] {
       let xpath_str = args.first()
         .and_then(|a| a.as_ref())
@@ -211,7 +211,7 @@ LoadDefinitions!({
   );
 
   // \lxRDFAnnotate{keyvals}{text}
-  DefConstructor!("\\lxRDFAnnotate RequiredKeyVals:RDFa {}",
+  DefConstructor!("\\lxRDFAnnotate RequiredKeyValsWhole:RDFa {}",
     "<ltx:text>#2</ltx:text>",
     enter_horizontal => true,
     after_construct => sub[document, whatsit] {
@@ -231,7 +231,7 @@ LoadDefinitions!({
 
   // \lxRDF — preamble version: store as frontmatter entry
   // Perl L184-194: push(@{ LookupValue('frontmatter')->{'ltx:rdf'} }, ['ltx:rdf', {%attr}, undef])
-  DefPrimitive!("\\lxRDF@preamble[] RequiredKeyVals:RDFa", sub[args] {
+  DefPrimitive!("\\lxRDF@preamble[] RequiredKeyValsWhole:RDFa", sub[args] {
     if let Some(kv) = args.get(1) {
       let mut attrs = rdf_attributes_from_argwrap(kv);
       if !attrs.contains_key("about") && !attrs.contains_key("aboutlabelref")
@@ -263,7 +263,7 @@ LoadDefinitions!({
   // Perl lxRDFa.sty.ltxml L197-210 sets `alias => '\lxRDF'` so that a
   // \lxRDF{...} body-form invocation reverts to the user-facing `\lxRDF`
   // in the tex= attribute rather than the internal `\lxRDF@body` variant.
-  DefConstructor!("\\lxRDF@body[] RequiredKeyVals:RDFa",
+  DefConstructor!("\\lxRDF@body[] RequiredKeyValsWhole:RDFa",
     sub[document, args, _props] {
       let savenode = document.float_to_element("ltx:rdf", false);
       if let Ok(Some(ref save)) = savenode {
