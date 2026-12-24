@@ -532,8 +532,13 @@ fn every_row_has_a_runner() {
     .iter()
     .filter_map(|p| {
       let relative = p.strip_prefix(REPROS).ok()?;
-      let concern = relative.parent()?.to_str()?;
-      (!CONCERNS.contains(&concern)).then(|| relative.display().to_string())
+      // by component: a nested concern is written with `/`, and a path on Windows is not
+      let parts: Option<Vec<&str>> = relative
+        .parent()?
+        .components()
+        .map(|c| c.as_os_str().to_str())
+        .collect();
+      (!CONCERNS.contains(&parts?.join("/").as_str())).then(|| relative.display().to_string())
     })
     .collect();
   assert!(
