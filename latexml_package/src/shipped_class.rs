@@ -268,6 +268,12 @@ pub fn input_shipped_package() -> Result<bool> {
   Ok(shipped)
 }
 
+/// A stand-in binding whose paper's copy of `file` is not to be read says why, for the log
+/// (`own_file::BindingDefinitions::answers_copy`).
+pub fn leave_copy_unread(file: &str, why: &str) {
+  Info!("provide", file, s!("The paper's {file} is not read: {why}"));
+}
+
 /// A stand-in binding reads its paper's copy raw ([`input_shipped_package`]) and declares the title marks the copy's
 /// `\maketitle` sets ([`read_copy_title_marks`]).
 pub fn input_shipped_package_title_marks(lines: &'static [TitleMarkLine]) -> Result<bool> {

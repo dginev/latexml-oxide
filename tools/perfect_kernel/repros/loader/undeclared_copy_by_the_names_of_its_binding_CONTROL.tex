@@ -1,0 +1,26 @@
+% witness: 0902.2652, 1002.1807, 2205.14917 (nic-series.cls: 8 of the 501 names with OmniBus's, but the binding's own)
+% oracle:  pdflatex 0 errors: "Orbits", "Ann Bee, Eve Fox, and Cee Dee", "Short.", "Text."
+% expect:  0 errors; a copy, not a file of the paper's own: title, authors and abstract stay
+% status:  CONTROL (GREEN on MAIN1523)
+% row:      errors 0
+% row:      has `<title>Orbits</title>`
+% row:      count 3 `role="author"`
+% row:      has `<abstract`
+\begin{filecontents*}[overwrite]{nic-series.cls}
+\LoadClass{article}
+\newcommand{\AUTHORTOC}{}
+\newcommand{\authortoc}[1]{\renewcommand{\AUTHORTOC}{#1}}
+\newcommand{\TITLETOC}{}
+\newcommand{\titletoc}[1]{\renewcommand{\TITLETOC}{#1}}
+\newcommand\chapter{\clearpage\section}
+\newcommand{\tocchpnum}{}\newcommand{\tocsecnum}{}\newcommand{\tocparanum}{}
+\newenvironment{abstracts}{\par\small}{\par}
+\end{filecontents*}
+\documentclass{nic-series}
+\begin{document}
+\title{Orbits}\author{Ann Bee, Eve Fox, \and Cee Dee}
+\authortoc{A. Bee}\titletoc{Orbits}
+\maketitle
+\begin{abstracts}Short.\end{abstracts}
+Text.
+\end{document}

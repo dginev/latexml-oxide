@@ -1,0 +1,18 @@
+% witness: 2112.02863 (`\input{equations.sty}`)
+% oracle:  pdflatex 0 errors: "Systems and pre-equations, read 2 times."
+% expect:  0 errors; `\input` of a `.sty` reads it as content, then `\usepackage` as a package
+% status:  RED (MAIN1523: 3 errors) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `Systems and pre-equations, read 2 times.`
+\begin{filecontents*}[overwrite]{equations.sty}
+\providecommand{\inequation}{pre-equation}
+\providecommand{\system}{Systems}
+\providecommand{\timesread}{0}
+\edef\timesread{\number\numexpr\timesread+1\relax}
+\end{filecontents*}
+\documentclass{article}
+\input{equations.sty}
+\usepackage{equations}
+\begin{document}
+\system{} and \inequation s, read \timesread{} times.
+\end{document}

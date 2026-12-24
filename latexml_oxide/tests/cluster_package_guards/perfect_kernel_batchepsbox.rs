@@ -155,7 +155,7 @@ fn epsbox_shipped_copy_keeps_the_bindings_figures() {
   );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
-    log.contains("The paper's epsbox.sty defines 5 of the 5 public names its binding defines"),
+    log.contains("The paper's epsbox.sty defines 5 names, 5 of the binding's 5: read as the file"),
     "the copy is not read after the binding:\n{log}"
   );
   assert_eq!(

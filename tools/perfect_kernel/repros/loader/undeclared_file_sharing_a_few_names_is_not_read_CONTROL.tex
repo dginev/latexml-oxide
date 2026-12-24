@@ -1,0 +1,28 @@
+% witness: gr-qc0305073, gr-qc0401122 (revtex.sty 3.1: 6 of the binding's 139 names; its `\maketitle` sets the footnote
+%          marks back to numbers, the binding's does not run it)
+% oracle:  pdflatex 0 errors: the note's mark is "1"
+% expect:  0 errors; neither a copy nor clearly another file: the binding alone answers, as before OWNNAMED
+% status:  CONTROL (GREEN on MAIN1523; read after the binding the mark is "*")
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 1 `role="author"`
+% row:     has `<note mark="1" role="footnote"`
+\begin{filecontents*}[overwrite]{revtex.cls}
+\input{revtex.sty}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{revtex.sty}
+\LoadClass{article}
+\newif\ifpreprintsty \newif\ifsecnumbers \newif\ifsegabssty
+\def\bigglb{}\def\biggrb{}\def\biglb{}\def\bigrb{}\def\Bigglb{}\def\Biggrb{}\def\Biglb{}\def\Bigrb{}
+\def\alt{}\def\agt{}\def\case#1#2{}\def\corresponds{}\def\gtrsim{}\def\lesssim{}\def\lambdabar{}\def\loarrow#1{}
+\def\openone{}\def\overcirc#1{}\def\overdots#1{}\def\overlay#1#2{}\def\overstar#1{}\def\pmb#1{}\def\precsim{}
+\def\roarrow#1{}\def\slantfrac#1#2{}\def\succsim{}\def\tensor#1{}\def\vereq#1#2{}
+\def\thefootnote{\fnsymbol{footnote}}
+\def\maketitle{\begin{center}\@title\par\@author\par(\@date)\end{center}\def\thefootnote{\arabic{footnote}}}
+\end{filecontents*}
+\documentstyle[aps]{revtex}
+\begin{document}
+\title{Essay}\author{Ann Bee}\date{March 27, 2003}
+\maketitle
+Text\footnote{Note.}
+\end{document}

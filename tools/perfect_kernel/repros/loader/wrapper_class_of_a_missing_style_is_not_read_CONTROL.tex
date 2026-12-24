@@ -1,0 +1,20 @@
+% witness: astro-ph0308167 (mn.cls, a dozen lines and `\input mn.sty`, which the paper does not ship: 20 errors when read)
+% oracle:  pdflatex cannot run it (TeX Live has no mn.sty); judged against the source
+% expect:  0 errors; the binding stands in for both, title and author stay
+% status:  CONTROL (GREEN on MAIN1523)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<title>Lensing</title>`
+% row:     count 1 `role="author"`
+\begin{filecontents*}[overwrite]{mn.cls}
+\newdimen\footheight
+\newcommand{\gpnote}{GP}
+\typeout{mn.cls - GP}
+\input mn.sty
+\end{filecontents*}
+\documentclass{mn}
+\begin{document}
+\title{Lensing}\author{Ann Bee}
+\maketitle
+Text.
+\end{document}

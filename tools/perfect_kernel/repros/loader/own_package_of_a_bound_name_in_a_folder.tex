@@ -1,0 +1,14 @@
+% witness: 2405.18387 (`\usepackage{assets/equations}`)
+% oracle:  pdflatex 0 errors: "In a folder: Nucl. Phys. B"
+% expect:  0 errors; the file at that path is read, not the binding of its bare name
+% status:  RED (MAIN1523: 1 error) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `In a folder: Nucl. Phys. B`
+\begin{filecontents*}[overwrite]{./jabbrv.sty}
+\newcommand{\nphysb}{Nucl. Phys. B}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{./jabbrv}
+\begin{document}
+In a folder: \nphysb
+\end{document}

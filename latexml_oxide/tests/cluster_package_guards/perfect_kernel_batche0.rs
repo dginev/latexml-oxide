@@ -3540,7 +3540,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // finds the call's fifth group by catcode and reads the binding's meaning; the marker it writes is its own token)
   // (COVERCREATOR, 192 -> 191: `setter_as_copied` names one replay macro less)
   // (LABELCLASS, 191 -> 192: a copy's refused `\\newcommand\\appendix` is kept if its body holds no parameter token)
-  ("latexml_core/src/state.rs", 192),
+  ("latexml_core/src/state.rs", 191),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,

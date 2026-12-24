@@ -1,0 +1,23 @@
+% witness: 1703.05139 (jabbrv.sty: 61 journal names, none of its binding's)
+% oracle:  pdflatex 0 errors: "Nucl. Phys. B long; option on"
+% expect:  0 errors; a class's `\RequirePackage[full]` reaches the file's own `\DeclareOption`
+% status:  RED (MAIN1523: 2 errors) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `Nucl. Phys. B long; option on`
+\begin{filecontents*}[overwrite]{jabbrv.sty}
+\newcommand{\optstate}{off}
+\DeclareOption{full}{\renewcommand{\optstate}{on}}
+\ProcessOptions\relax
+\newcommand{\nphysb}{Nucl. Phys. B}
+\newcommand{\jhep}{JHEP}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{zownjrnl.cls}
+\ProvidesClass{zownjrnl}
+\LoadClass{article}
+\RequirePackage[full]{jabbrv}
+\newcommand{\longname}{\nphysb{} long}
+\end{filecontents*}
+\documentclass{zownjrnl}
+\begin{document}
+\longname; option \optstate
+\end{document}

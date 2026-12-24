@@ -75,7 +75,7 @@ LoadDefinitions!({
   {
     DefMacro!("\\abstract[]{}", sub[(heading, text)] {
       let text: Tokens = text;
-      // (a copy the loader did not read, `content::copy_is_the_stood_in_file`, defined none of the three)
+      // (a copy the loader did not read, `own_file::stood_in_file`, defined none of the three)
       let mut call = vec![T_CS!("\\lx@mrm@abssection"), T_CS!("\\lx@wiley@abstract"), T_BEGIN!()];
       call.extend(heading.map(Tokens::unlist).unwrap_or_default());
       call.extend([T_END!(), T_BEGIN!()]);

@@ -1,9 +1,10 @@
 % witness: 2411.02780 (equations.sty is annotate-equations.sty renamed: `\ProvidesPackage{annotate-equations}`, not the
 %          equations package the binding stands in for)
 % oracle:  pdflatex 0 errors ("READ": TeX reads the author's file)
-% engines: rust 72a r1 = the copy read in provides-mode over xkeyval's `\usevalue` (99 Errors); Perl never reads it
-% expect:  0 errors, 0 warnings; "NOT READ" (declared another package: base behaviour)
-% status:  RED (72a r1) -> GREEN (72a r2); reading it raw is an open row
+% engines: read after the binding it meets the binding's names (99 Errors); Perl never reads it
+% expect:  0 errors, 1 warning, LaTeX's own (latex.ltx:18471-18480: "You have requested package `equations', but the
+%          package provides `annotate-equations'"); "READ"
+% status:  RED (MAIN1523: NOT READ) -> GREEN (OWNNAMED)
 % preload: ar5iv.sty
 \documentclass{article}
 \usepackage{equations}

@@ -1530,6 +1530,28 @@ pub fn kpsewhich(candidates: &[&str]) -> Option<String> { kpsewhich_in(candidate
 #[cfg(feature = "kpathsea")]
 pub fn kpsewhich_tex_input(candidates: &[&str]) -> Option<String> { kpsewhich_in(candidates, true) }
 
+/// The TeX tree's `file` where the working directory's own hides it: kpathsea searches `.` first, and its library offers
+/// no search without it, so the `kpsewhich` program is asked from the root directory (1504.02970's appendix.sty,
+/// converted in its own directory).
+#[cfg(feature = "kpathsea")]
+pub fn kpsewhich_beside_cwd(file: &str) -> Option<String> {
+  let key = format!("\x1eroot\x1f{file}");
+  if let Some(cached) = KPSE_MEMO.with(|m| m.borrow().get(&key).cloned()) {
+    return cached;
+  }
+  let found = tex_tool_command("kpsewhich")
+    .arg("--")
+    .arg(file)
+    .current_dir("/")
+    .output()
+    .ok()
+    .and_then(|out| String::from_utf8(out.stdout).ok())
+    .and_then(|out| out.lines().next().map(str::to_string))
+    .filter(|found| is_absolute(found) && confinement::kpse_hit_allowed(file, found));
+  KPSE_MEMO.with(|m| m.borrow_mut().insert(key, found.clone()));
+  found
+}
+
 #[cfg(feature = "kpathsea")]
 fn kpsewhich_in(candidates: &[&str], tex_only: bool) -> Option<String> {
   // Confined: kpathsea is never asked for a `..` or out-of-root name, and a hit outside the roots (kpathsea's `.`, the
@@ -1631,6 +1653,10 @@ pub fn kpsewhich(_candidates: &[&str]) -> Option<String> { None }
 /// Without the `kpathsea` feature, as [`kpsewhich`]: `None`.
 #[cfg(not(feature = "kpathsea"))]
 pub fn kpsewhich_tex_input(_candidates: &[&str]) -> Option<String> { None }
+
+/// Without the `kpathsea` feature no TeX tree is searched.
+#[cfg(not(feature = "kpathsea"))]
+pub fn kpsewhich_beside_cwd(_file: &str) -> Option<String> { None }
 
 /// check if pathname contains dangerous pieces
 pub fn is_nasty(file: &str) -> bool { PATHNAME_IS_NASTY_RE.is_match(file) }

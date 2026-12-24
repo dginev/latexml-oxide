@@ -347,8 +347,7 @@ pub fn stand_in_base_class() -> bool { STAND_IN_BASE_CLASS.with(|c| c.get()) }
 /// `DefMacro!`s, its `Let!`s and `RawTeX`, the bindings it requires — so the paper's copy read after it only provides
 /// them (`state::note_copy_provides_assignment`). The names its own code assigns, not a file it loads
 /// ([`StandInLoadGuard::suspend`]: OmniBus, natbib, a nested stand-in's own), are also its command set
-/// (`state::State::stand_in_last_load`), which the copy must define to be the file the binding stands in for
-/// (`binding::content` `copy_is_the_stood_in_file`).
+/// (`state::State::stand_in_last_load`).
 pub struct StandInLoadGuard {
   own_code: bool,
   load:     bool,

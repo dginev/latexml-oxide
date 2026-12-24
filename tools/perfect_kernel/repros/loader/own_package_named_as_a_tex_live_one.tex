@@ -1,0 +1,20 @@
+% witness: 2308.06096 (import.sty, the paper's packages and macros: 101 errors and a Fatal), 1201.0008, 1504.02970
+% requires: import.sty
+% oracle:  pdflatex 0 errors: "kay"
+% expect:  0 errors; it declares nothing and shares no name with TeX Live's import.sty or our binding
+% status:  RED (MAIN1523: 1 error) -> GREEN (OWNNAMED)
+% row:     errors 0
+% row:     has `kay`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{import.sty}
+\usepackage{amsmath}
+\newcommand{\veck}{kay}
+\newcommand{\vecq}{queue}
+\newcommand{\vecp}{pea}
+\newcommand{\lcdm}{model}
+\newcommand{\ocdm}{other}
+\end{filecontents*}
+\usepackage{import}
+\begin{document}
+\veck
+\end{document}

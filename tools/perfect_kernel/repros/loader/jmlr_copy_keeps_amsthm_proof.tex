@@ -1,0 +1,25 @@
+% witness: 2305.16795 (undeclared jmlr2e.sty, amsthm loaded first by the paper: 11 `<proof>` and their end marks lost)
+% oracle:  pdflatex 0 errors: "Proof Because."
+% expect:  0 errors; the proof stays a `<proof>` element, as without the copy
+% status:  GREEN
+% row:     errors 0
+% row:     has `<proof`
+\begin{filecontents*}[overwrite]{jmlr2e.sty}
+\RequirePackage{natbib}
+\def\name{\bf}\def\addr{\it}\def\email{\hfill\sc}
+\def\firstpageno#1{\setcounter{page}{#1}}
+\def\ShortHeadings#1#2{\markboth{#2}{#1}}
+\newcommand{\xone}{}\newcommand{\xtwo}{}\newcommand{\xthree}{}\newcommand{\xfour}{}
+\newcommand{\BlackBox}{\rule{1.5ex}{1.5ex}}
+\ifdefined\proof
+  \renewenvironment{proof}{\par\noindent{\bf Proof\ }}{\hfill\BlackBox\\[2mm]}
+\else
+  \newenvironment{proof}{\par\noindent{\bf Proof\ }}{\hfill\BlackBox\\[2mm]}
+\fi
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage{jmlr2e}
+\begin{document}
+\begin{proof}Because.\end{proof}
+\end{document}

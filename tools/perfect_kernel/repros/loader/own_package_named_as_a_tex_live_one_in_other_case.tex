@@ -1,0 +1,16 @@
+% witness: none seen (probe); the binding registry matches a request in any case, a TeX tree only in its own
+% requires: import.sty
+% oracle:  pdflatex 0 errors: "alpha"
+% expect:  0 errors; the paper's Import.sty is compared with TeX Live's import.sty, the binding's own spelling
+% status:  RED (MAIN1523: 1 error) -> GREEN (OWNNAMED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `alpha`
+\begin{filecontents*}[overwrite]{Import.sty}
+\newcommand{\mya}{alpha}\newcommand{\myb}{beta}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{Import}
+\begin{document}
+\mya
+\end{document}
