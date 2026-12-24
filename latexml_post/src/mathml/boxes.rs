@@ -5,14 +5,11 @@ use libxml::tree::Node;
 use rustc_hash::FxHashMap as HashMap;
 
 use super::get_xm_hint_spacing;
-use crate::document::{NodeData, PostDocument};
+use crate::document::NodeData;
 
-/// Marks the `m:mtext` of a transformed box for the spacing walk.
-pub(super) const TRANSFORMED: &str = "_transformed";
 /// The class of a formula that is all a transformed box holds.
 const LONE_FORMULA: &str = "ltx_lone_formula";
-/// The space the walk wants before and after a transformed box, which has no `lspace` or `rspace`.
-pub(super) const SPACE_BEFORE: &str = "_space_before";
+/// The space the walk wants after an item, where no operator beside it has an `lspace` or `rspace` to carry it.
 pub(super) const SPACE_AFTER: &str = "_space_after";
 
 /// A `cssstyle`'s `font-size:N%`, as N, and the declarations beside it.
@@ -44,19 +41,6 @@ fn element(tag: &str, children: Vec<NodeData>) -> NodeData {
     attributes: None,
     children,
   }
-}
-
-/// Does the `ltx:inline-block` turn, mirror or scale its content?
-pub(super) fn is_transformed_box(doc: &PostDocument, node: &Node) -> bool {
-  doc.is_qname(node, "ltx:inline-block")
-    && [("angle", 0.0), ("xscale", 1.0), ("yscale", 1.0)]
-      .iter()
-      .any(|(name, none)| {
-        node
-          .get_attribute(name)
-          .and_then(|value| value.parse::<f64>().ok())
-          .is_some_and(|value| value != *none)
-      })
 }
 
 /// A graphic, or a box of a given width: the page draws it at its length in pt, where text, and a picture, grow with the
@@ -244,33 +228,23 @@ fn close_edge(node: &mut NodeData, side: &str) {
   }
 }
 
-/// Sets the spaces the walk noted beside transformed boxes, as `m:mspace`s in a row around them.
+/// Sets the spaces the walk noted, each as an `m:mspace` after its item, which stands in a row.
 pub(super) fn set_noted_spaces(node: &mut NodeData) {
-  let NodeData::Element { attributes, children, .. } = node else {
+  let NodeData::Element { children, .. } = node else {
     return;
   };
   children.iter_mut().for_each(set_noted_spaces);
-  let Some(attributes) = attributes else { return };
-  let (before, after) = (
-    attributes.remove(SPACE_BEFORE),
-    attributes.remove(SPACE_AFTER),
-  );
-  if before.is_none() && after.is_none() {
-    return;
+  for index in (0..children.len()).rev() {
+    if let NodeData::Element {
+      attributes: Some(attributes), ..
+    } = &mut children[index]
+      && let Some(width) = attributes.remove(SPACE_AFTER)
+    {
+      children.insert(index + 1, NodeData::Element {
+        tag:        "m:mspace".to_string(),
+        attributes: Some(HashMap::from_iter([("width".to_string(), width)])),
+        children:   vec![],
+      });
+    }
   }
-  let space = |width: String| NodeData::Element {
-    tag:        "m:mspace".to_string(),
-    attributes: Some(HashMap::from_iter([("width".to_string(), width)])),
-    children:   vec![],
-  };
-  let boxed = std::mem::replace(node, NodeData::Text(String::new()));
-  *node = element(
-    "m:mrow",
-    before
-      .map(space)
-      .into_iter()
-      .chain([boxed])
-      .chain(after.map(space))
-      .collect(),
-  );
 }

@@ -1,0 +1,31 @@
+% witness: hep-th0402149 (`AdS$_3\times S^2$`), 1807.09872 (`AdS$_5 \times$`), hep-th0304028 (`{}_{5}\times`), 2511.05393 (`\sum_t\!\!\left|`)
+% oracle: `\showbox`: the empty base of a script is an Ord, so the Bin after it keeps its 2.22pt on both sides, and none where it is
+%   the last item (`SU(2)$_L\times$SU(2)`); a `\!` after an operator with limits leaves less than its own space.
+% engines: Perl LaTeXML keeps the first script whole and misses `a={}_L\otimes V` (0 on both sides).
+% oracle: 1312.0020: no space between a norm's closing bar and its subscript (a bar is an Ord).
+% expect: no `rspace="0em"` on a `\times` or `\circ` between two items; `lim` with `\!\!` keeps no space of its own.
+% row: errors 0
+% row: warnings 6
+% status: guard perfect_kernel_batchmathspace::a_script_without_a_base_is_an_operand
+\documentclass{article}
+\begin{document}
+AdS$_5\times S^5$
+
+SU(2)$_L\times$SU(2)
+
+$^{-1}\circ f$
+
+$_5\,\times S$
+
+${}_5{}^6\times S$
+
+$a={}_L\otimes V$
+
+$a+\lim_x\!\!f$
+
+$x_i\!\!\!\!=y_i$
+
+$\|f\|_1\le c$
+
+$|a|_p+b$
+\end{document}

@@ -1,0 +1,24 @@
+% witness: 2603.08366 (2,785 spaces beside the units of a page in the first form of this rule)
+% oracle: pdflatex's box widths: siunitx sets `15\,m`, `m/s`, ` to ` and ` and ` without another space, a list's `, ` with 3mu
+%   after it; `2\times10^3` and `\mathbin{\text{and}}` have TeX's 4mu on both sides, `\mathrel{\text{is}}` 5mu.
+% engines: Perl LaTeXML sets no space beside an operator of text (`aandb`).
+% row: errors 0
+% row: warnings 0
+% status: guard perfect_kernel_batchmathspace::an_operator_of_text_has_its_class_space_unless_it_brings_its_own
+\documentclass{article}
+\usepackage{siunitx,amsmath}
+\begin{document}
+$\SI{15}{\metre}$
+
+$\SI[per-mode=symbol]{15}{\metre\per\second}$
+
+$\SIrange{10}{20}{\metre}$
+
+$\SIlist{1;2;3}{\metre}$
+
+$\num{2e3}$
+
+$a\mathbin{\text{and}}b$
+
+$a\mathrel{\text{is}}b$
+\end{document}

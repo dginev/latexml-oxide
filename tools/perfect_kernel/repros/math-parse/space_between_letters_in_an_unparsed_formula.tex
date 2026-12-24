@@ -1,0 +1,17 @@
+% witness: 1505.02579 (ar5iv issue 29: lhs2TeX code, "ifa==a′thensigAa′elsereturn"), 2210.00758 (ar5iv issue 372:
+%          Fig. 1 "unpackuas"), 1808.02010 (S8.F6 T-TyApp), 0802.3137 ("nota"), 2105.02156 (S4.Ex1 "casevof")
+% oracle:  pdflatex 0 errors; each formula prints its spaces: after a letter, a subscript, a fraction, an accent, a
+%          subscripted group, in a radicand and in a numerator
+% engines: rust 358575cd9db = no space (Info "No place to set spacing"); Perl 0.8.8 = none either (Post/MathML.pm:1278)
+% expect:  0 errors; an `<mspace>` where neither neighbour is an operator, after the scripts of the item before it
+% status:  RED (358575cd9db) -> GREEN (HINTSPACE)
+\documentclass{article}
+\begin{document}
+A $\{ \mathbf{unpack}~u~\mathbf{as} ) )$
+
+B $\{ x_1\;y^2\,z ) )$
+
+C $\{ \frac{a\;b}{c}\;\hat{d}\;e ) )$
+
+D $\{ {ab}_1\;\sqrt{x\;y} ) )$
+\end{document}

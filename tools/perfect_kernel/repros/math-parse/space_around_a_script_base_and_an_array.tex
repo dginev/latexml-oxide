@@ -1,0 +1,20 @@
+% witness: 2605.01755 (`l_i\!\Bigl(`), 1804.03499, 1506.07222 (`\nabla_\mu`), 2203.12679
+% oracle: `\showbox`: a `\!` moves what follows a script, never the script onto its base; `∇` with a script and an array
+%   (a `\vcenter`) are Ords and set no space of their own beside a letter, a delimiter or another Ord.
+% engines: Perl LaTeXML drops the `\!` after a script and spaces an array as an Inner atom.
+% expect: no `<mpadded>` around a script's base or a tall fence; no space after `∇_μ` or an array.
+% row: errors 0
+% row: warnings 1
+% status: guard perfect_kernel_batchmathspace::a_script_base_keeps_its_width
+\documentclass{article}
+\begin{document}
+$f_i\!\left(x\right)$
+$\left(\frac{a}{b}\right)^2\!c$
+$W_{\mu\nu}\!B$
+$\int_a^b\!\!f$
+$\nabla_\mu A^\mu$
+$\nabla^2 f$
+$\{ \begin{array}{c}a\end{array}b ) )$
+$\{ \begin{array}{c}a\end{array}\;b ) )$
+$(\mathrel{\mbox{o}}b)$
+\end{document}

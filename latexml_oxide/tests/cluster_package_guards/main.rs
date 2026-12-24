@@ -852,6 +852,8 @@ mod perfect_kernel_batchmathkludgehint;
 /// MATHSAMPLE: the deeper readings of a formula's bars judge the trees already sampled.
 mod perfect_kernel_batchmathsample;
 mod perfect_kernel_batchmathsize;
+/// HINTSPACE: an author's space in a formula stays beside items that are no operators, and after a script.
+mod perfect_kernel_batchmathspace;
 /// MB1: the one label rule of the Kind step's lines — a labelled line named after the class's name of the entry, a
 /// mailbox link line's as an e-mail label's; OD #992.
 mod perfect_kernel_batchmb1;

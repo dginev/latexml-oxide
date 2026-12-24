@@ -164,7 +164,7 @@ Arrays: <Math mode="inline" tex="\begin{array}[]{c}a\\&#10;b\end{array},x" text=
               <XMTok font="italic" role="UNKNOWN" xml:id="p1.m13.2">x</XMTok>
             </XMWrap>
           </XMDual>
-        </XMath><m:math alttext="\begin{array}[]{c}a\\&#10;b\end{array},x" display="inline"><m:mrow><m:mtable><m:mtr><m:mtd><m:mi>a</m:mi></m:mtd></m:mtr><m:mtr><m:mtd><m:mi>b</m:mi></m:mtd></m:mtr></m:mtable><m:mo lspace="0.167em">,</m:mo><m:mi>x</m:mi></m:mrow></m:math></Math> and limits <Math mode="inline" tex="\lim_{x\to 0}f" text="(limit _ (x to 0))@(f)" xml:id="p1.m14"><XMath>
+        </XMath><m:math alttext="\begin{array}[]{c}a\\&#10;b\end{array},x" display="inline"><m:mrow><m:mtable><m:mtr><m:mtd><m:mi>a</m:mi></m:mtd></m:mtr><m:mtr><m:mtd><m:mi>b</m:mi></m:mtd></m:mtr></m:mtable><m:mo>,</m:mo><m:mi>x</m:mi></m:mrow></m:math></Math> and limits <Math mode="inline" tex="\lim_{x\to 0}f" text="(limit _ (x to 0))@(f)" xml:id="p1.m14"><XMath>
           <XMApp>
             <XMApp>
               <XMTok role="SUBSCRIPTOP" scriptpos="post1"/>
@@ -177,7 +177,7 @@ Arrays: <Math mode="inline" tex="\begin{array}[]{c}a\\&#10;b\end{array},x" text=
             </XMApp>
             <XMTok font="italic" role="UNKNOWN">f</XMTok>
           </XMApp>
-        </XMath><m:math alttext="\lim_{x\to 0}f" display="inline"><m:mrow><m:msub><m:mo>lim</m:mo><m:mrow><m:mi>x</m:mi><m:mo stretchy="false">→</m:mo><m:mn>0</m:mn></m:mrow></m:msub><m:mi>f</m:mi></m:mrow></m:math></Math> and <Math mode="inline" tex="\sum_{i=1}^{n}x_{i}" text="((sum _ (i = 1)) ^ n)@(x _ i)" xml:id="p1.m15"><XMath>
+        </XMath><m:math alttext="\lim_{x\to 0}f" display="inline"><m:mrow><m:msub><m:mo rspace="0.167em">lim</m:mo><m:mrow><m:mi>x</m:mi><m:mo stretchy="false">→</m:mo><m:mn>0</m:mn></m:mrow></m:msub><m:mi>f</m:mi></m:mrow></m:math></Math> and <Math mode="inline" tex="\sum_{i=1}^{n}x_{i}" text="((sum _ (i = 1)) ^ n)@(x _ i)" xml:id="p1.m15"><XMath>
           <XMApp>
             <XMApp>
               <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
