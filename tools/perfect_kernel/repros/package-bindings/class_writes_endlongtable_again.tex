@@ -1,0 +1,55 @@
+% mechanism: nddiss2e.cls:704-736 writes `\longtable` and `\endlongtable` again with longtable's own steps (`\LT@echunk`,
+%   `\LT@start`, `\LT@get@widths`, `\LT@save@row`); our binding has none of them, so the table is never closed and the rest of
+%   the thesis is lost in it.
+% witness: 2304.12955 (about 44,600 of the PDF's 45,900 words), 1808.03897 (40,600 words), 1207.4418 (4 Errors)
+% oracle:  pdflatex 0 `!`: the caption, "a b" / "c d", then "After the table 1." and "Second." with its table 2
+% engines: rust MAIN1523 = 21 Errors, the text after the first table lost; NDDISSm1 = as pdflatex
+% expect:  0 errors; both tables, the text after them
+% status:  RED (main 4de84b37fc4) -> GREEN (NDDISS)
+% row:     errors 0
+% row:     count 2 `<table `
+% row:     has `After the table`
+% row:     has `<section inlist="toc" xml:id="S1">`
+% row:     has `Last words.`
+\documentclass{article}
+\usepackage{longtable}
+\makeatletter
+\newif\if@ltfirst
+\renewcommand\longtable{%
+  \begingroup\@ltfirsttrue
+  \@ifnextchar[\LT@array{\LT@array[x]}}
+\renewcommand\endlongtable{%
+  \crcr
+  \noalign{\let\LT@entry\LT@entry@chop\xdef\LT@save@row{\LT@save@row}}%
+  \LT@echunk
+  \LT@start
+  \unvbox\z@
+  \LT@get@widths
+  \if@filesw
+    {\let\LT@entry\LT@entry@write\immediate\write\@auxout{%
+      \gdef\expandafter\noexpand\csname LT@\romannumeral\c@LT@tables\endcsname{\LT@save@row}}}%
+  \fi
+  \ifx\LT@save@row\LT@@save@row\else
+    \LT@warn{Column \@width s have changed\MessageBreak in table \thetable}\LT@final@warn
+  \fi
+  \endgraf\penalty -\LT@end@pen
+  \endgroup
+  \global\@mparbottom\z@
+  \pagegoal\vsize
+  \endgraf\penalty\z@\addvspace\LTpost
+  \ifvoid\footins\else\insert\footins{}\fi}
+\makeatother
+\begin{document}
+\setbox0\hbox{A box of before.}
+\begin{longtable}{ll}
+\caption{First}\label{one}\\
+\hline a & b \\ \endfirsthead
+c & d \\
+\hline
+\end{longtable}
+After the table \ref{one}.
+\section{Second}
+\begin{longtable}[c]{l}
+\caption{Other}\\ e \\ \end{longtable}
+Last words.
+\end{document}
