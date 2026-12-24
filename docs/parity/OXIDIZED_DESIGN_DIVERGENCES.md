@@ -20532,14 +20532,14 @@ of plain CMYK under an Adobe APP14 marker; browsers read a CMYK JPEG as Adobe-in
 (Chrome, and dropping the marker does not help). pdftocairo writes the same image as an RGB PNG. So
 `Graphics::convert_image_svg` keeps mutool's SVG only when no base64 `data:image/jpeg` in it has a 4-component frame
 header (`svg_has_cmyk_jpeg`, the first SOFn reached by walking the JPEG's marker segments); otherwise pdftocairo's render
-replaces it, vectors kept, its root `width`/`height` in `pt` made bare numbers as mutool writes them, so the figure's
-`<object>` is an RGB figure's size (pdftocairo's `pt`, read 4/3 larger, gave a `scale=0.5` 120x80 bp figure 80x54
-where mutool's gives 60x40; SVGSIZE). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
+replaces it, vectors kept. Its root is sized in `pt`; mutool's, in bare bp, is given that unit
+(`Graphics::root_size_in_points`), so either tool's render is TeX's size at 96 px/in: 80x54 px for a `scale=0.5`
+120x80 bp figure (SVGSIZE; mutool's bare numbers were read as px, 60x40). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
 sends the figure to the PNG path with an `Info`, as an enlarged raster. `SVG_KEY_VERSION` changed so the mutool SVGs
 cached before miss. An RGB or gray JPEG keeps mutool's SVG byte for byte; a `.jpg` included directly is copied as Perl
 copies it (`Post/Graphics.pm` L68-71). **Guards**: `graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg`
 (`cmyk_jpeg_adobe.pdf`, `cmyk_jpeg_pdftex.tex`, the control `rgb_jpeg_pdftex.tex`; a failing pdftocairo on PATH),
-`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_keeps_mutools_size`.
+`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_has_texs_size`.
 
 **A sized render carries its display size** (SVGSCALE). Rule: a vector render that graphicx scales (`width`, `height`,
 `totalheight`, `scale`; Perl's parser also reads `xscale`/`yscale`, `Util/Image.pm` L166-167, which `\includegraphics`
@@ -25834,15 +25834,14 @@ KNOWN_PERL_ERRORS #1142).
 **Moves**: every hint of an explicitly sized graphic x 0.96 x 72.27/72 (`width=100pt`: 138 → 133 px); a densityless
 natural-size raster x 4/3 (200 → 267 px); a natural-size raster of stated density x 96/its dpi (a 300 dpi one 3x
 smaller); a PDF or EPS under another name (cond-mat0603250's `loop.pstex`, 446x202 bp) its render's pixels x 96/120,
-594x270 px (its box: 595x269) where the render's 743x337 px were the hint. Pre-existing, unchanged: a vector render's SVG keeps its
-converter's root, mutool's in bp read as CSS px, when the graphic is unsized or `scale=`d: `scale=0.5` of a 200x100 bp
-PDF is 100x50 px and no option 200x100 px, where its box at 96 px/in is 133x67 and 267x133 (`width=100pt` gives the
-right 133x67; row SVGSIZE).
+594x270 px (its box: 595x269) where the render's 743x337 px were the hint; an unsized or `scale=`d PDF drawn as an SVG
+x 4/3 (SVGSIZE: `scale=0.5` of a 200x100 bp PDF 100x50 → 134x67 px, no option 200x100 → 267x133), its options applied to
+its exact size, not to whole pixels.
 **Not changed**: `pxValue` (the `px` unit, pgf/xy/pstricks/`picture` coordinates in the engine) keeps `DPI` 100.
 **Guards** `latexml_post graphics::tests::{apply_graphicx_transforms_matrix, one_inch_is_96_px_whatever_the_source,
 a_drawn_source_is_read_at_its_render_density_whatever_its_name,
 a_sized_vector_render_carries_its_display_size, trim_and_viewport_crop_the_raster_into_its_own_file}`,
-`latexml_post::integration::test_svg_source_sized_and_aspect_classed`.
+`latexml_post::integration::test_svg_source_sized_and_aspect_classed`, `perfect_kernel_batchsvgsize`.
 **Upstream**: Rust-only.
 
 ### 1190. A sized float states its line, and its sized things their widths, only where wholly relative (FIGURE_MODEL.md batches 2a LINE-REL, 3a FRACTION-REL)

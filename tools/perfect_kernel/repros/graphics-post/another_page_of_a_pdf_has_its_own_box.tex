@@ -1,0 +1,18 @@
+% witness: 1802.07175 (page=2,scale=.9), 2209.07381 (\includegraphics[page=5]{cordon}), 1805.03313, 2109.01892, 2403.20315, 2401.05892, 2603.08537
+% oracle:  pdflatex 0 errors: W=80.29979pt, H=284.53703pt; W=80.3pt, H=200.75pt from \pdfximagebbox; 107x267 and 80x107 px at 96 per inch
+% engines: rust before SVGSIZE = the first page's 160.6pt and 120.45pt for \pdfximagebbox; the pictures 80x200 and 60x80 px
+% expect:  0 errors, 0 warnings; the box of the page asked for, in the text and on the page
+% status:  GREEN (guard perfect_kernel_batchsvgsize::another_page_of_a_pdf_has_its_own_box)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setbox0\hbox{\includegraphics[page=2]{page_sizes}}W=\the\wd0
+
+\setbox0\hbox{\includegraphics[page=2,width=4cm]{page_sizes}}H=\the\ht0
+
+\pdfximage page 2 {page_sizes.pdf}W=\pdfximagebbox\pdflastximage 3 \par H=\pdfximagebbox\pdflastximage 4
+
+\includegraphics[page=2]{page_sizes}
+
+\includegraphics[page=3,scale=.5]{page_sizes}
+\end{document}
