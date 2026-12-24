@@ -192,7 +192,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
     Ok(Tokens::new(out))
   });
   // Perl: DefPrimitive('\declaretheorem OptionalKeyVals {}', sub { ... }), one name.
-  DefPrimitive!("\\lx@thmt@declaretheorem OptionalKeyVals {}", sub[(kv, thmset)] {
+  DefPrimitive!("\\lx@thmt@declaretheorem OptionalKeyValsWhole {}", sub[(kv, thmset)] {
     let name = thmset.to_string();
 
     // Activate any requested style (thm-kv.sty:317-319); without the key the style in force stays, where Perl takes
@@ -309,7 +309,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
 
   // \declaretheoremstyle [keyvals] {name}
   // Perl: DefPrimitive('\declaretheoremstyle OptionalKeyVals {}', sub { ... })
-  DefPrimitive!("\\declaretheoremstyle OptionalKeyVals {}", sub[(kv, name)] {
+  DefPrimitive!("\\declaretheoremstyle OptionalKeyValsWhole {}", sub[(kv, name)] {
     let name_str = name.to_string();
     let given = style_parameters(&name_str, kv.as_ref())?;
     // What the keys leave out is thm-amsthm.sty:97-110's, never the style's before it.

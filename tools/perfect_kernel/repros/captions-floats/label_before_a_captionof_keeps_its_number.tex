@@ -1,0 +1,26 @@
+% witness: shape of: 2509.23109, 2602.21203
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1.1, 1, 1.1, 1."
+% engines: rust MAIN1541 = the same; the first round = "before" on the figure
+% status:  RED (FLOATCAPS round 0; green on MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:t"`
+% row:     has `labels="LABEL:before LABEL:s"`
+% row:     has `labels="LABEL:after"`
+\documentclass{article}
+\usepackage{graphicx,caption}
+\begin{document}
+\section{One}
+\subsection{Two}\label{s}
+See.
+
+\begin{minipage}{.4\textwidth}
+\captionof{table}{Tab.}\label{t}B
+\end{minipage}
+\begin{minipage}{.4\textwidth}\centering
+
+\label{before}\includegraphics[width=2cm]{eps_bounding_box_150bp.eps}
+\captionof{figure}{Fig.}\label{after}
+\end{minipage}
+See \ref{s}, \ref{t}, \ref{before}, \ref{after}.
+\end{document}

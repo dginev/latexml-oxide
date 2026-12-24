@@ -1,0 +1,19 @@
+% mechanism: `\NewCommandCopy` is a plain `\let` here (latex_constructs_rust_only.rs:830); latex.ltx also copies the inner
+%   `\foo code` of a `\NewDocumentCommand` (`\@declarecommandcopylisthook`), so a later redefinition must not reach the copy.
+% witness: 2610.06276
+% oracle:  pdflatex 0 `!`: "A [a] (b), B [c] (d)."
+% engines: rust MAIN1455 0 errors, "A (a) (b), B (c) (d)."; perl the same
+% expect:  0 errors; the copies print the first bodies
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>A [a] (b), B [c] (d).</p>`
+\documentclass{article}
+\NewDocumentCommand{\foo}{om}{[#2]}
+\NewCommandCopy{\oldfoo}{\foo}
+\RenewDocumentCommand{\foo}{om}{(#2)}
+\NewDocumentCommand{\baz}{m}{[#1]}
+\DeclareCommandCopy\oldbaz\baz
+\DeclareDocumentCommand\baz{m}{(#1)}
+\begin{document}
+A \oldfoo{a} \foo{b}, B \oldbaz{c} \baz{d}.
+\end{document}

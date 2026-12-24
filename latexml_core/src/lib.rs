@@ -283,6 +283,7 @@ pub fn reset_conversion_state() {
   document::reset_field_provenance();
   binding::content::reset_raw_read_paths();
   definition::origin::reset_copy_provides();
+  binding::additions::reset_code_read();
   // A planned `\lx@refstepcounter` step a panic unwound past (`take_pending_step` never ran) would type the next
   // paper's first step on that counter.
   binding::counter::dialect::reset_refstep_state();

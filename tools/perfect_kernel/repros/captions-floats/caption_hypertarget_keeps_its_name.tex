@@ -1,0 +1,14 @@
+% witness: 1607.05979 (23 links to `top` and `top2`, all dead: the captions hold `topa` and `top2a`)
+% shape of: 1607.05979 (`\protect\hypertarget{top2}{Symbols}` in a table's caption, `\hyperlink{top2}` in its cells)
+% oracle:  pdflatex 0 errors; the link "C" goes to the caption of figure 1
+% engines: rust names the caption's anchor "c1a" and gives "c1" to the copy for the list of figures, so the link goes nowhere; perl "c1"
+% row:     errors 0
+% row:     has `Cap <anchor xml:id="c1">here</anchor> rest</caption>`
+% row:     lacks `xml:id="c1a"`
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\begin{figure}Body.\caption{Cap \protect\hypertarget{c1}{here} rest}\end{figure}
+\hyperlink{c1}{C}
+\end{document}

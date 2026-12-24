@@ -6,8 +6,15 @@
 % oracle:  pdflatex (TL 2025, -no-shell-escape): "(a) SA (b) SB Table 1: T1 C (a) Sub (b) Mid Figure 1: F1 Refs 1a, 1b, 1, 1a, 1b, 1, 2."
 % engines: FIGNUM (e7927c2e9e0): the inner sub-table `S0.T1.st3` "(c)"; INT081AU: `S0.T2.st1` "(a)" (the next table then one too high)
 % expect:  the inner sub-float is Figure 1's first sub-figure, "(a)" (ref "1a"), the middle sub-figure "(b)" (ref "1b"); Table 2 is 2
-% status:  RED
+% status:  RED -> GREEN (FLOATCAPS)
 % moves:   post-merge (row R SUBTYPEAS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag role="refnum">1a</tag>`
+% row:     count 2 `<tag role="refnum">1b</tag>`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     has `xml:id="S0.F1.sf2"`
 \documentclass{article}
 \usepackage{subcaption}
 \begin{document}

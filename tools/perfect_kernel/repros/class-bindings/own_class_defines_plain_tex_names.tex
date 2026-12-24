@@ -1,0 +1,30 @@
+% witness: jetpl.cls:272 `\newcommand{\eqalign}` (1107.3411)
+% oracle:  pdflatex (0 `!`): X(PRa)Y [T:b] BSc, and a bold d: `\bf` is article's
+% engines: before this fix 4 Errors ("already defined") and our plain TeX pool's own forms
+% expect:  0 errors: a plain TeX name LaTeX lacks is free for the paper's own class and the packages it loads, too
+% status:  GREEN
+% row: errors 0
+% row: has `X(PRa)Y`
+% row: has `[T:b]`
+% row: has `BSc`
+% row: lacks `not bold`
+\begin{filecontents*}[overwrite]{ownplain.sty}
+\ProvidesPackage{ownplain}
+\newcommand{\beginsection}[1]{BS#1}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{ownplain.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{ownplain}
+\LoadClass{article}
+\RequirePackage{ownplain}
+\newcommand{\proclaim}[1]{(PR#1)}
+\newenvironment{midinsert}[1]{[#1:}{]}
+\providecommand{\bf}{not bold}
+\end{filecontents*}
+\documentclass{ownplain}
+\begin{document}
+X\proclaim{a}Y
+\begin{midinsert}{T}b\end{midinsert}
+\beginsection{c}
+{\bf d}
+\end{document}

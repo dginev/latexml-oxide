@@ -1,0 +1,17 @@
+% mechanism: control of documentstyle_article_has_no_chapter_for_a_style_test: `\documentstyle{report}` has `\chapter`.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Chapter 1 One", "Known yes."
+% engines: rust MAIN1455 0 errors, as TeX; perl the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<title><tag close=" ">Chapter 1</tag>One</title>`
+% row:     has `<p>Known yes.</p>`
+\documentstyle{report}
+\makeatletter
+\@ifundefined{chapter}{\def\x{no}}{\def\x{yes}}
+\makeatother
+\begin{document}
+\chapter{One}
+Known \x.
+\end{document}

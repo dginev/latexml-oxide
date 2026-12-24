@@ -592,27 +592,13 @@ pub(in crate::base_utilities) fn opening_declarations(inner: &Tokens) -> Vec<Tok
       // (a command over an optional argument is content too: `{\parbox[c]{\textwidth}{…}}`, 2504.03146)
       && v.get(i + 1) != Some(&T_OTHER!("["))
     {
-      out.push(t);
-      i += 1;
-      // its brace-group arguments
-      while i < v.len() && v[i].get_catcode() == Catcode::BEGIN {
-        let mut depth = 0usize;
-        while i < v.len() {
-          let a = v[i];
-          out.push(a);
-          i += 1;
-          match a.get_catcode() {
-            Catcode::BEGIN => depth += 1,
-            Catcode::END => {
-              depth -= 1;
-              if depth == 0 {
-                break;
-              }
-            },
-            _ => {},
-          }
-        }
-      }
+      // (with the arguments it takes, no more: the group after `\fontsize{9}{11}` is text; 1810.05697)
+      let end = match non_printing_end(v, i) {
+        Some((end, _)) if with_arguments => end,
+        _ => i + 1,
+      };
+      out.extend_from_slice(&v[i..end]);
+      i = end;
     } else {
       break;
     }

@@ -1,0 +1,28 @@
+% A class with its own copy of the kernel's `\newtheorem` (`\@othm`, `\@nthm`, `\@xnthm{env}{name}[within]`), then `\usepackage{amsthm}`:
+% amsthm.sty:77-92 replaces both. Our `\@xnthm` calls the engine's own definer: through the class's, which calls
+% `\@xnthm` itself, every `\newtheorem{…}{…}[section]` was lost.
+% shape of: 1503.01348 (ohm-ngc.sty `\def\newtheorem#1{`) 2202.00151 (asme2ej.cls)
+% oracle: Theorem 1.1. First. Lemma 1.2. Second. Remark. Third. Corollary 1. Fourth.
+% status: GREEN (FATSMALL)
+% row: count 4 `<theorem `
+% row: has `Theorem 1.1`
+% row: has `Lemma 1.2`
+% row: has `Corollary 1`
+% row: errors 0
+\documentclass{article}
+\makeatletter
+\def\newtheorem#1{\@ifnextchar[{\@othm{#1}}{\@nthm{#1}}}
+\def\@nthm#1#2{\@ifnextchar[{\@xnthm{#1}{#2}}{\@ynthm{#1}{#2}}}
+\def\@xnthm#1#2[#3]{\expandafter\@ifdefinable\csname #1\endcsname{\@definecounter{#1}\@newctr{#1}[#3]%
+  \expandafter\xdef\csname the#1\endcsname{\expandafter\noexpand\csname the#3\endcsname.\noexpand\arabic{#1}}%
+  \global\@namedef{#1}{\@thm{#1}{#2}}\global\@namedef{end#1}{\@endtheorem}}}
+\makeatother
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem*{rem}{Remark}
+\newtheorem{cor}{Corollary}
+\begin{document}
+\section{One}
+\begin{thm}First.\end{thm}\begin{lem}Second.\end{lem}\begin{rem}Third.\end{rem}\begin{cor}Fourth.\end{cor}
+\end{document}

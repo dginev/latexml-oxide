@@ -72,6 +72,9 @@ pub struct KeyVals {
   set_internals:        bool,
   /// Read by `\setkeys`: the values are for the keys' own codes.
   by_setkeys:           bool,
+  /// The reader keeps all after a key's first `=`, as `\kvsetkeys` does (kvsetkeys.sty:335); `\setkeys` ends the value
+  /// at a second one.
+  whole_values:         bool,
   skip_missing:         SkipMissing,
   was_digested:         bool,
   hook_missing:         Option<Token>,
@@ -94,6 +97,7 @@ impl Default for KeyVals {
       set_all:              false,
       set_internals:        false,
       by_setkeys:           false,
+      whole_values:         false,
       skip_missing:         SkipMissing::None,
       was_digested:         false,
       hook_missing:         None,
@@ -226,6 +230,7 @@ pub struct KeyvalsConfig {
   pub set_all:       bool,
   pub set_internals: bool,
   pub by_setkeys:    bool,
+  pub whole_values:  bool,
   pub skip:          Vec<String>,
   pub skip_missing:  SkipMissing,
   pub hook_missing:  Option<Token>,
@@ -248,6 +253,7 @@ impl KeyVals {
       set_all,
       set_internals,
       by_setkeys,
+      whole_values,
       skip,
       skip_missing,
       hook_missing,
@@ -271,6 +277,7 @@ impl KeyVals {
       set_all,
       set_internals,
       by_setkeys,
+      whole_values,
       skip_missing,
       hook_missing,
       ..KeyVals::default()
@@ -1201,6 +1208,7 @@ impl KeyVals {
           }
           // read until comma
           let mut toks = Vec::new();
+          let mut value_ended = false;
           loop {
             // TODO: The types are a bit unnatural here - we need the plural Tokens for read_match,
             //       but we expect the singular Token as a delimiter result, since we are matching
@@ -1210,6 +1218,9 @@ impl KeyVals {
               break; // only until we hit a delim.
             }
             if let Some(tok) = gullet::read_token()? {
+              // keyval.sty:35 `#1=#2=#3`: a second `=` ends the value, the rest is dropped (2201.08122, 1001.2188)
+              value_ended |= !self.whole_values && tok == T_OTHER!("=");
+              let first = toks.len();
               // Copy next token to args
               toks.push(tok);
               if tok.get_catcode() == Catcode::BEGIN {
@@ -1218,6 +1229,9 @@ impl KeyVals {
                   toks.extend(balanced_arg.unlist());
                 }
                 toks.push(T_END!());
+              }
+              if value_ended {
+                toks.truncate(first);
               }
             } else {
               break;

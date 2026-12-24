@@ -1,0 +1,18 @@
+% keyval.sty:33-47 and xkeyval.tex:467-470 read an entry as `#1=#2=#3`: the value ends at a second `=` outside braces, the
+% rest is dropped. Witness 2201.08122 (movie15's `label=fig1<newline>text={\small(…)}`: `\small` then stood in a `\csname`).
+% status: GREEN (FATSMALL)
+% row: has `K[fig1 text] X[3cm height] B[a=b]`
+% row: errors 0
+\documentclass{article}
+\usepackage{keyval,xkeyval}
+\makeatletter
+\define@key{K}{label}{K[#1]}
+\define@key[P]{F}{label}{X[#1]}
+\define@key{K}{braced}{B[#1]}
+\makeatother
+\begin{document}
+\setkeys{K}{label=fig1
+ text={\small(Click)}}
+\setkeys[P]{F}{label=3cm height=4cm}
+\setkeys{K}{braced={a=b}}
+\end{document}

@@ -5,8 +5,15 @@
 % engines: rust FIGNUM (INT081AU the same): the first panel a sub-table S0.T2.st1 "2a", the table's sub-figure steps the
 %          figure counter, so the second figure is S0.F3 "3" (3a); no Warning; perl 0.8.8 the same
 % expect:  0 errors, 2 warnings; the panel the sub-figure S0.F1.sf1 "1a", Table 2 S0.T2, Figure 2 S0.F2 (2a)
-% status:  RED
+% status:  RED -> GREEN (FLOATCAPS)
 % moves:   post-merge (a sub-float takes the float's sub-type and steps `\@captype`; proposed batch)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">2a</tag>`
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     count 2 `<tag role="refnum">2</tag>`
+% row:     has `xml:id="S0.F2.sf1"`
 \documentclass{article}
 \usepackage{subcaption}
 \begin{document}

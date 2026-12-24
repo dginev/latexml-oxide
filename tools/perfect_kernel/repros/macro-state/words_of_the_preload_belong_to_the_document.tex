@@ -1,0 +1,21 @@
+% mechanism: latexml.sty, loaded before the document (ar5iv, `--preload`), has `\URL`, `\XML`, `\HTML`, `\CSS` and others; the paper
+%   that writes `\newcommand\XML{…}` never asked for them, so TeX has the names free. What the paper leaves alone still works.
+% witness: synthetic
+% oracle:  pdflatex 0 `!` without the line of `\XSLT`: "my link, my xml, my html, my css, my mathml, A1, A2, A3."
+% expect:  the same, no redefinition ignored
+% status:  RED on MAIN1539 (each `\newcommand` ignored) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>my link, my xml, my html, my css, my mathml, A1, A2, A3.</p>`
+% row:     has `<p><text font="smallcaps">xslt</text></p>`
+\documentclass{article}
+\newcommand\URL{my link}
+\newcommand{\XML}{my xml}
+\providecommand\HTML{my html}
+\DeclareRobustCommand\CSS{my css}
+\NewDocumentCommand\MathML{}{my mathml}
+\newcommand\width{A1}\newcommand\shortauthor{A2}\newcommand\ROLE{A3}
+\begin{document}
+\URL, \XML, \HTML, \CSS, \MathML, \width, \shortauthor, \ROLE.
+
+\ifdefined\iflatexml\XSLT\fi
+\end{document}

@@ -238,7 +238,7 @@ fn a_preamble_chapter_errs_and_the_body_chapter_reads_the_stand_in() {
 /// r1 "Appendix 1.A") and under a raw class whose `\newcounter{chapter}[part]` makes no `\chapter` (as WileyNJDv5.cls:5728,
 /// MRM.cls:2160; probes rev72a/r6 retract, retract2: cimart, daj), `\appendix` and appendix.sty's `appendices` letter
 /// the sections, "Appendix A" — pdflatex "A AppSec", "CHAP:UNDEF." and "A Extra". A LaTeX 2.09 `\documentstyle`
-/// document stores its class's answer where the class load ends (`\chapter:stored`; 72b review r2 finding 1, probe
+/// document settles where the class load ends (OD #179; 72b review r2 finding 1, probe
 /// rev72b/r2/d209; r3 finding 1, probe rev72b/r3/d209u): `\documentstyle[appendix]{report}` letters its appendix
 /// chapters — pdflatex "Chapter 1 Intro 1.1 S Appendix A Extra A.1 T" (72b r2: "Chapter 2 Extra", "A T") — and
 /// `\documentstyle{article}` whose document makes its own `\newcounter{chapter}` + `\def\chapter` letters its appendix

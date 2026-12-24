@@ -496,12 +496,20 @@ fn the_walker_reads_what_real_bodies_hand_on() {
   assert!(dfrac.args.is_empty() && !dfrac.complete, "{dfrac:?}");
   let (diagnostics, tcolorbox) = real_views("tcolorbox", "");
   assert_eq!(diagnostics.errors, 0);
+  assert!(!tcolorbox.is_empty());
+  // A macro that hands its own argument back to itself grows with each level (tcolorbox's key handlers did, until their
+  // walk stopped at the kernel's `\__cmd_check_definable:nNT`): the bound stops it.
+  let (_, growing) = real_views(
+    "color",
+    r"\AddToHook{package/color/after}{\gdef\growing#1{\growing{#1#1#1}}\gdef\grows{\growing{xy}}}",
+  );
+  let grows = view(&growing, "\\grows");
   assert!(
-    tcolorbox.iter().any(|(_, view)| view
+    grows
       .notes
       .iter()
-      .any(|n| n.ends_with("expands past 20000 tokens"))),
-    "the bound stops at least one tcolorbox walk"
+      .any(|n| n.ends_with("expands past 20000 tokens")),
+    "the bound stops the walk: {grows:?}"
   );
 }
 

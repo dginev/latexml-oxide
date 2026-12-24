@@ -128,7 +128,7 @@ LoadDefinitions!({
   // (kept as `\lx@cref@release@<name>`; a paper's own edited copy fails the test, whatever its version label); any
   // other call runs the macro (OXIDIZED_DESIGN_DIVERGENCES #1243; 1811.08194).
   if cref_prefix_native_enabled() {
-    RawTeX!(CREF_PREFIX_RELEASE);
+    raw_tex_of_file(CREF_PREFIX_RELEASE)?;
   }
   if cref_prefix_native_enabled()
     && CREF_PREFIX_MACROS.iter().all(|name| x_equals(&T_CS!(&s!("\\{name}")), &cref_release_copy(name)))

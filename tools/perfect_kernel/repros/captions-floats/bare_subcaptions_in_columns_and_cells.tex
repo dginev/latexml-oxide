@@ -1,0 +1,35 @@
+% witness: shape of: 2104.10753, 2108.13066 (`multicols`)
+% oracle:  latex (TL 2025) 0 `!`; "See 1a, 1b, 1, 2a, 2b, 2."
+% engines: rust MAIN1541 = "1, 1, 1, 2, 2, 2"; the first round = right numbers, each caption alone in a panel
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:m" panelcols="2" panelcolumn="34.5" panelfill="0.972" panelline="1" xml:id="S0.F1"`
+% row:     has `labels="LABEL:a" panelwidth="0.486" xml:id="S0.F1.sf1"`
+% row:     has `labels="LABEL:b" panelwidth="0.486" xml:id="S0.F1.sf2"`
+% row:     has `xml:id="S0.F1.g1"/> <toccaption><tag close=" ">a</tag>One</toccaption> <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">One</text></caption> </figure>`
+% row:     has `xml:id="S0.F1.g2"/> <toccaption><tag close=" ">b</tag>Two</toccaption> <caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Two</text></caption> </figure>`
+% row:     has `labels="LABEL:c" xml:id="S0.F2.sf1"`
+% row:     has `labels="LABEL:d" xml:id="S0.F2.sf2"`
+% row:     has `xml:id="S0.F2.g1"/> <toccaption><tag close=" ">a</tag>Three</toccaption> <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Three</text></caption> </figure>`
+% row:     has `xml:id="S0.F2.g2"/> <toccaption><tag close=" ">b</tag>Four</toccaption> <caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Four</text></caption> </figure>`
+\documentclass{article}
+\usepackage{graphicx,multicol,subcaption}
+\newcommand\I[1][\linewidth]{\includegraphics[width=#1]{eps_bounding_box_150bp.eps}}
+\begin{document}
+\begin{figure}
+\begin{multicols}{2}
+\I\subcaption{One}\label{a}
+
+\I\subcaption{Two}\label{b}
+\end{multicols}
+\caption{Columns.}\label{m}
+\end{figure}
+\begin{figure}
+\begin{tabular}{p{.45\textwidth}p{.45\textwidth}}
+\I\subcaption{Three}\label{c}&\I\subcaption{Four}\label{d}
+\end{tabular}
+\caption{Cells.}\label{n}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}, \ref{c}, \ref{d}, \ref{n}.
+\end{document}

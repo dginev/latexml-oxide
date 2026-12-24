@@ -11,16 +11,20 @@ LoadDefinitions!({
   key_options_processed()?;
   // Should be loaded after hyperref.
   Let!("\\burl", "\\url");
-  // Note that the arguments seem backwards in the documentation!
-  // (at least, the way pdflatex processes it)
-  // Under pdfTeX's PDF output (breakurl.sty:50-51) `\burlalt` is `\hyper@linkurl{\Hurl{#1}}{#2}`, hyperref's link, not
-  // `\href`: a class's `\let\href\burlalt` (sn-jnl.cls:1466, not made by sn_jnl_cls.rs, OXIDIZED_DESIGN_DIVERGENCES
-  // #654) made an `\href` written as the link to `\href` an endless loop (2401.05832, a Fatal timeout). Without
-  // hyperref (no `\hyper@linkurl`), `\href` as before.
+  // `\burlalt{shown}{link}` under PDF output (breakurl.sty:50-51; 1906.04600), `\burlalt{link}{shown}` under DVI output
+  // (:179-222, its manual); Perl's has the first order in both. The link is hyperref's `\hyper@linkurl`, not `\href`:
+  // a class's `\let\href\burlalt` (sn-jnl.cls:1466) made an `\href` written as the link to `\href` an endless loop
+  // (2401.05832). Without hyperref (no `\hyper@linkurl`), `\href`.
   DefMacro!(
-    "\\burlalt HyperSemiverbatim HyperSemiverbatim",
+    "\\lx@burl@shown@link{}{}",
     "\\ifx\\hyper@linkurl\\@undefined\\href{#2}{#1}\\else\\hyper@linkurl{\\Hurl{#1}}{#2}\\fi"
   );
+  if if_condition(&T_CS!("\\ifpdf"))?.unwrap_or(true) {
+    DefMacro!("\\burlalt HyperSemiverbatim HyperSemiverbatim", "\\lx@burl@shown@link{#1}{#2}");
+  } else {
+    DefMacro!("\\burlalt HyperSemiverbatim HyperSemiverbatim", "\\lx@burl@shown@link{#2}{#1}");
+  }
+  // (:256, in DVI output only; under PDF output, where TeX leaves it undefined, kept as Perl has it)
   Let!("\\urlalt", "\\burlalt");
   // breakurl.sty:71-104, :186-187: the lists of characters a URL may break before and after, and the `\ifx` chain
   // built from them (`\burl@defifstructure`, run at the end of the package). `\burl` is `\url` here, which reads

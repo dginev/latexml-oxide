@@ -258,7 +258,8 @@ Text after.
   ] {
     assert!(xml.contains(caption), "{caption}\n{xml}");
   }
-  // In a minipage the caption is the figure's ("Figure 1: First"); in a {subfigure} a sub-caption ("(a) Second").
+  // In a minipage the caption is the figure's ("Figure 1: First"); in a {subfigure} a sub-caption ("(a) Second"),
+  // still of Figure 1 (pdflatex's `\ref` "1a": no step under a main caption, caption.sty:585-588).
   let xml = assert_elements_with(
     r"\documentclass{article}
 \usepackage{caption}
@@ -276,8 +277,8 @@ See \ref{f:a}. Text after.
     &[REFUSED, REFUSED],
     &[(
       "figure",
-      "S0.F2.sf1",
-      r#"<figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F2.sf1"><tags><tag><text fontsize="90%" xml:id="S0.F2.sf1.1">(a)</text></tag><tag role="refnum">2a</tag></tags><p xml:id="S0.F2.sf1.2">B</p><toccaption><tag close=" ">a</tag>Second</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F2.sf1.3">(a)</text></tag><text fontsize="90%" xml:id="S0.F2.sf1.4">Second</text></caption></figure>"#,
+      "S0.F1.sf1",
+      r#"<figure class="ltx_figure_panel" inlist="lof" xml:id="S0.F1.sf1"><tags><tag><text fontsize="90%" xml:id="S0.F1.sf1.1">(a)</text></tag><tag role="refnum">1a</tag></tags><p xml:id="S0.F1.sf1.2">B</p><toccaption><tag close=" ">a</tag>Second</toccaption><caption><tag close=" "><text fontsize="90%" xml:id="S0.F1.sf1.3">(a)</text></tag><text fontsize="90%" xml:id="S0.F1.sf1.4">Second</text></caption></figure>"#,
     )],
   );
   assert!(

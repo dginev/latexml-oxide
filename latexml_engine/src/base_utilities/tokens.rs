@@ -464,12 +464,17 @@ pub fn writable_tokens(tokens: &Tokens) -> String {
 // object. This can be achieved using comma-separated key values in
 //   RequiredKeyVals[*][+]: $prefix|$keysets|$skip
 //   OptionalKeyVals[*][+]: $prefix|$keysets|$skip
+//
+// A value ends at a second `=`, as `\setkeys` ends it. The reader of a command that passes on text an author wrote, or
+// that reads its keys with kvsetkeys' `\kvsetkeys`, keeps it: `RequiredKeyValsWhole`, `OptionalKeyValsWhole`.
 
 // function to handle all the
 #[derive(Default)]
 pub struct KVSpec {
   pub star:    bool,
   pub plus:    bool,
+  /// `KeyvalsConfig::whole_values`
+  pub whole:   bool,
   pub prefix:  Option<String>,
   pub keysets: Vec<String>,
   pub skip:    Vec<String>,
@@ -478,6 +483,7 @@ pub fn keyvals_aux(until: Option<Token>, spec: KVSpec) -> Result<KeyVals> {
   let KVSpec {
     mut star,
     plus,
+    whole,
     mut prefix,
     mut keysets,
     skip,
@@ -502,6 +508,7 @@ pub fn keyvals_aux(until: Option<Token>, spec: KVSpec) -> Result<KeyVals> {
     set_all: plus,
     set_internals: true,
     by_setkeys: false,
+    whole_values: whole,
     skip,
     skip_missing: if star {
       keyvals::SkipMissing::All

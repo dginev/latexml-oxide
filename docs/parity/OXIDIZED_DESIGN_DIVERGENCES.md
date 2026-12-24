@@ -4866,17 +4866,13 @@ under its `chapter` option (kluwer.cls:135-136, :2464-2508, :2704-2708: sections
 `\appendix`, :2780-2787, letters the chapters). A binding that needs the kernel's chapter during its own load reads
 `\lx@kernel@chapter` (amsart_cls.rs `\specialsection`, Perl `Let('\specialsection','\chapter')`). A document that calls
 `\chapter` in a class without chapters reads LaTeXML's chapter, the name still undefined (#734). The LaTeX 2.09
-`\documentstyle` path keeps the kernel's `\chapter` in every class (only a `\documentclass` retracts and settles,
-`\chapter:settles`); there the answer is stored where the class's load ends — the end-of-class hook, after
-latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the style options (tex_job.rs
-`\lx@latex@ix@store@chapters`, sect01.rs `store_chapter_after_latex_ix_class_load`, `\chapter:stored`, which
-`class_defines_chapter` reads as it reads a settled answer; the refusals recorded before the class load are cleared) —
-so `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A Extra
-A.1 T" (probe rev72b/r2/d209; 72b r2 read the unset stored answer: "Chapter 2 Extra", "A T"), and the lock's refusal of
-a document's own `\def\chapter` (with its `\newcounter{chapter}`) under `\documentstyle{article}` is no class's
-chapters, its appendix "A X" as pdflatex (probe rev72b/r3/d209u, repro
-sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter; 72b r3, testing on every read, "Appendix
-1.A"). Residual: a standalone raw class's own `\def`/`\newcommand` of
+`\documentstyle` path does the same: it clears `\chapter` before the class loads and settles where the class's load
+ends — the end-of-class hook, after latex209.def's `\@documentclasshook` and before `\compat@loadpackages` loads the
+style options (tex_job.rs `\lx@latex@ix@settle@chapters`) — so under `\documentstyle{article}` a style's
+`\@ifundefined{chapter}` is true (math30.sty:133: "Theorem 1-1", dg-ga9609001) and the document's own `\def\chapter`
+goes through, its appendix "A X" (repro sectioning-frontmatter/documentstyle_document_chapter_is_no_class_chapter),
+while `\documentstyle[appendix]{report}` letters its appendix chapters, pdflatex "Chapter 1 Intro 1.1 S Appendix A
+Extra A.1 T" (probe rev72b/r2/d209). Residual: a standalone raw class's own `\def`/`\newcommand` of
 `\chapter`, made before any `\LoadClass`, is replaced by LaTeXML's chapter, as the lock replaces every raw sectioning
 definition (Perl State.pm:502-517): `\providecommand\chapter{\par\noindent PROVIDEDCHAP }` is `<chapter>` "Chapter 1
 Hello" where pdflatex sets "PROVIDEDCHAP Hello" (probe rev72b/p/r1). Two cases keep the class's own body: a class that
@@ -9898,7 +9894,7 @@ outer float, which `RescueCaptionCounters` (latex_constructs.pool.ltxml:3203) nu
 `\ref` reads the last number, and the first figure's id (`S0.F1`) is missing (KNOWN_PERL_ERRORS #488).
 
 **Rust** (batch 62q): a box begun in a float sets the float's pending caption state aside (`begin_caption_box`,
-latex_constructs/mod.rs, as `set_aside_pending_caption` does for nested floats; a float unwinds boxes whose end an
+latex_constructs/float_captions.rs, as `begin_float_captions` does for nested floats; a float unwinds boxes whose end an
 error recovery skipped, `unwind_caption_boxes`) and at its end takes what a caption in it stepped (`end_caption_box`:
 `caption_tags/_id/_inlist/_type`), giving the float its state back. `insert_block_in_paragraph` (base_utilities/blocks.rs)
 lets the enclosing float of the caption's type hold the caption's id while the box is built, when no caption of its
@@ -13608,19 +13604,21 @@ Document.pm:1447-1456 recordID does, `biba`, and freed as :1460 unRecordID); a l
 Where the empty one stays (topical groups), the first group keeps that `biba` with entries `bib.bibN`, and the next
 group's `biba` is renamed `bibaa`. Guards `perfect_kernel_batch68w::heading_inside_thebibliography_*`.
 
-### 654. sn-jnl without its `pdflatex` option keeps hyperref's `\href`
+### 654. sn-jnl without its `pdflatex` option takes `\href` in either order
 
 sn-jnl.cls:1462-1467 (`\breakurldefns`, run when the `pdflatex` option is absent) loads breakurl and makes
 `\let\href\burlalt`: `\href{a}{b}` then shows `a` and links `b` (breakurl.sty:50-51 `\hyper@linkurl{\Hurl{#1}}{#2}`),
-the reverse of hyperref's `\href{url}{text}`. The authors write hyperref's order (10 of 12 sampled sn-jnl papers
+the reverse of hyperref's `\href{url}{text}`. Most authors write hyperref's order (10 of 12 sampled sn-jnl papers
 without the option: 2405.04967 lost 63 links to `href="mp-66"`-style targets, 2207.12959, 2603.09685), for which the
-class's PDF shows the URL linked to the text. sn_jnl_cls.rs loads breakurl and does not make the `\let` (main-session
-ruling 2026-10-16 by the user's priority order: author content, then semantic links, then PDF fidelity). The template's
-own swapped order (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832) is then hyperref's reading of it: the URL is
-the link text, its `_` a script error (2 Errors), as pdflatex errs with the `pdflatex` option. Repros
-class-bindings/sn_jnl_href_keeps_hyperref_order (guard
+class's PDF shows the URL linked to the text; others the class's (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832;
+2112.15439, 2502.15856, 2203.09162, 2308.15559, 2309.09353). So `sn_jnl_cls/href_order.rs` keeps hyperref's order (ruling 2026-10-16:
+author content, then semantic links, then PDF fidelity) unless the first argument is plainly no link and the second is one
+(`scheme://…`, `mailto:…`; DG 2026-12-23): then the first is shown, as in the class's PDF
+(an accent and a formula in it as the author means them, where the PDF prints their code). An empty first argument, a command, `#…`, `run:`, `file:`,
+`tel:`, `urn:` or `www.` may be a link and keeps hyperref's order. One Info per document. Neither breakurl's `\burlalt` nor
+hyperref's own `\href` guesses. Repros class-bindings/sn_jnl_href_keeps_hyperref_order (guard
 `perfect_kernel_batch68w::sn_jnl_href_keeps_hyperref_order_without_pdflatex`), class-bindings/sn_jnl_href_swapped_order
-(RED).
+(`guard_rows::class_bindings`).
 
 ### 655. apacite's `\cite` is parenthetical, with or without notes, in its classic citation mode
 
@@ -16778,15 +16776,15 @@ the minipage "1a", and a `\label` after it names that panel; caption's `\caption
 steps the float's counter ahead of the float's own caption. Perl's `\subcaption` (subcaption.sty.ltxml:43-56, with a
 TODO for exactly this) changes `\@captype` only: the sub-caption's number is made but no element carries it, and its
 label falls to the figure (KNOWN_PERL_ERRORS #1085). Ours (78o): `begin_caption_box`/`end_caption_box`
-(latex_constructs/mod.rs) take a box's caption of the float's sub-type as well as of its type (`caption_box_types`), so the
+(latex_constructs/float_captions.rs) take a box's caption of the float's sub-type as well as of its type (`box_caption_type`), so the
 minipage becomes the sub-caption's panel — its id, tags and list entry, the labels its content left, as a `{subfigure}`
 has them (#447), and the float's element (`ltx:table` in a `table`, as a `{subtable}` is; blocks.rs
-`adopt_box_caption`, 2502.10377); `\lx@subcaption@type` (subcaption_sty.rs) steps the float's counter ahead
-once per float as `{subfigure}`'s `before_float` does (`preincrement_float_counter`, not again under `\ContinuedFloat`).
+`adopt_box_caption`, 2502.10377); `\setcaptionsubtype` (caption_sty.rs) steps the float's counter ahead
+by caption's flags as `{subfigure}`'s `before_float` does (`enter_caption_subtype`, #1572; not again under `\ContinuedFloat`).
 A box holding two sub-captions (2008.05644: two `\includegraphics` + `\subcaption` pairs in one minipage) is not one
-sub-figure: it stays as before (`\@@add@caption@counters` counts the captions per type, `CAPTION_COUNT_PREFIX`).
+sub-figure: each caption makes its own sub-float (`makes_its_subfloat`, #1572).
 Witness 2011.13897 (PDF "2a"/"2b", before "2"/"2"; fidelity3 N4). Outside a float (`\captionsetup{type=figure}` in a
-`center`) nothing changes (the RED `captions-floats/subcaption_before_caption_numbers_its_figure` stays). Repros
+`center`) it steps the same way (`captions-floats/subcaption_before_caption_numbers_its_figure`, #1572). Repros
 captions-floats/subcaption_in_a_minipage_labels_its_panel (and, now green, subcaption_labels_in_scaled_panels_stay_on_their_panels,
 continuedfloat_minipage_subcaption_continues_the_letters); guards `perfect_kernel_batch78o::{subcaption_in_a_minipage_labels_its_panel,
 subcaption_in_a_minipage_of_a_table_is_a_subtable, subcaption_minipage_panels_in_boxes_and_continued_floats}`.
@@ -16800,10 +16798,8 @@ group, keeping what it typesets — a `{subfigure}`/`{subtable}` (after its mini
 `\subcaption` or `\phantomsubcaption` in a box (subcaption.sty:251-252), not again inside a sub-type (caption.sty:325-330,
 `\caption@ifsubtype`, here `\@captype` already `sub…`); `run_caption_subtype_hook` (caption_sty.rs). Not mirrored:
 `\subcaptionbox` runs it once where pdflatex runs it twice (caption.sty:465-489 `\caption@iiiibox`'s `#1*` trial in a
-group, then in the `\parbox`); and a second `\phantomsubcaption`, or a `\subcaption` after one, in the same group runs it
-again where pdflatex does not — `\setcaptionsubtype*` sets `\@subcaptype` for the group (caption.sty:305-327), which our
-gate (`\@captype`, never set by `\phantomsubcaption`) does not model (row R PHANTOM2; harmless for idempotent additions such
-as the first aid's `\let`). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
+group, then in the `\parbox`). A second `\phantomsubcaption`, or a `\subcaption` after one, in the same group does not run
+it again: the first sets the sub-type for the group (`\setcaptionsubtype*`, caption.sty:305-327; #1572). Guards `caption_subtype_hook::{first_aid_adds_to_the_subtype_hook,
 subtype_hook_runs_inside_the_sub_float, subtype_hook_runs_once_per_sub_type, subtype_hook_material_is_kept}`.
 
 ### 854. acmart makes its theorems at the end of the preamble, each only when undefined
@@ -20536,14 +20532,14 @@ of plain CMYK under an Adobe APP14 marker; browsers read a CMYK JPEG as Adobe-in
 (Chrome, and dropping the marker does not help). pdftocairo writes the same image as an RGB PNG. So
 `Graphics::convert_image_svg` keeps mutool's SVG only when no base64 `data:image/jpeg` in it has a 4-component frame
 header (`svg_has_cmyk_jpeg`, the first SOFn reached by walking the JPEG's marker segments); otherwise pdftocairo's render
-replaces it, vectors kept, its root `width`/`height` in `pt` made bare numbers as mutool writes them, so the figure's
-`<object>` is an RGB figure's size (pdftocairo's `pt`, read 4/3 larger, gave a `scale=0.5` 120x80 bp figure 80x54
-where mutool's gives 60x40; SVGSIZE). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
+replaces it, vectors kept. Its root is sized in `pt`; mutool's, in bare bp, is given that unit
+(`Graphics::root_size_in_points`), so either tool's render is TeX's size at 96 px/in: 80x54 px for a `scale=0.5`
+120x80 bp figure (SVGSIZE; mutool's bare numbers were read as px, 60x40). Where pdftocairo fails, and for an SVG from the graphics cache, the same test at the decision
 sends the figure to the PNG path with an `Info`, as an enlarged raster. `SVG_KEY_VERSION` changed so the mutool SVGs
 cached before miss. An RGB or gray JPEG keeps mutool's SVG byte for byte; a `.jpg` included directly is copied as Perl
 copies it (`Post/Graphics.pm` L68-71). **Guards**: `graphics::tests::cmyk_jpeg_pdf_svg_carries_no_cmyk_jpeg`
 (`cmyk_jpeg_adobe.pdf`, `cmyk_jpeg_pdftex.tex`, the control `rgb_jpeg_pdftex.tex`; a failing pdftocairo on PATH),
-`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_keeps_mutools_size`.
+`graphics::tests::jpeg_components_walks_the_marker_segments`, `graphics::tests::a_redrawn_cmyk_render_has_texs_size`.
 
 **A sized render carries its display size** (SVGSCALE). Rule: a vector render that graphicx scales (`width`, `height`,
 `totalheight`, `scale`; Perl's parser also reads `xscale`/`yscale`, `Util/Image.pm` L166-167, which `\includegraphics`
@@ -25838,15 +25834,14 @@ KNOWN_PERL_ERRORS #1142).
 **Moves**: every hint of an explicitly sized graphic x 0.96 x 72.27/72 (`width=100pt`: 138 → 133 px); a densityless
 natural-size raster x 4/3 (200 → 267 px); a natural-size raster of stated density x 96/its dpi (a 300 dpi one 3x
 smaller); a PDF or EPS under another name (cond-mat0603250's `loop.pstex`, 446x202 bp) its render's pixels x 96/120,
-594x270 px (its box: 595x269) where the render's 743x337 px were the hint. Pre-existing, unchanged: a vector render's SVG keeps its
-converter's root, mutool's in bp read as CSS px, when the graphic is unsized or `scale=`d: `scale=0.5` of a 200x100 bp
-PDF is 100x50 px and no option 200x100 px, where its box at 96 px/in is 133x67 and 267x133 (`width=100pt` gives the
-right 133x67; row SVGSIZE).
+594x270 px (its box: 595x269) where the render's 743x337 px were the hint; an unsized or `scale=`d PDF drawn as an SVG
+x 4/3 (SVGSIZE: `scale=0.5` of a 200x100 bp PDF 100x50 → 134x67 px, no option 200x100 → 267x133), its options applied to
+its exact size, not to whole pixels.
 **Not changed**: `pxValue` (the `px` unit, pgf/xy/pstricks/`picture` coordinates in the engine) keeps `DPI` 100.
 **Guards** `latexml_post graphics::tests::{apply_graphicx_transforms_matrix, one_inch_is_96_px_whatever_the_source,
 a_drawn_source_is_read_at_its_render_density_whatever_its_name,
 a_sized_vector_render_carries_its_display_size, trim_and_viewport_crop_the_raster_into_its_own_file}`,
-`latexml_post::integration::test_svg_source_sized_and_aspect_classed`.
+`latexml_post::integration::test_svg_source_sized_and_aspect_classed`, `perfect_kernel_batchsvgsize`.
 **Upstream**: Rust-only.
 
 ### 1190. A sized float states its line, and its sized things their widths, only where wholly relative (FIGURE_MODEL.md batches 2a LINE-REL, 3a FRACTION-REL)

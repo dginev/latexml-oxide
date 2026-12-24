@@ -49,8 +49,8 @@ const ROWS: &[Row] = &[
     0,
     "inline-block",
     &[
-      "<inline-block class=\"ltx_minipage\" vattach=\"top\" width=\"18.49em\" xml:id=\"p1.pic1.1\">\n                <p xml:id=\"p1.pic1.1.1\"/>\n                <p xml:id=\"p1.pic1.1.2\"><text class=\"ltx_phantom\" xml:id=\"p1.pic1.1.2.1\">Cpd</text></p>\n                <p xml:id=\"p1.pic1.1.3\"><text class=\"ltx_phantom\" xml:id=\"p1.pic1.1.3.1\">pt</text></p>\n              </inline-block>",
-      "<inline-block class=\"ltx_minipage\" vattach=\"top\" width=\"18.49em\" xml:id=\"p1.pic1.2\">\n                <p xml:id=\"p1.pic1.2.1\"/>\n                <p xml:id=\"p1.pic1.2.2\">Cpd</p>\n                <p xml:id=\"p1.pic1.2.3\">pt</p>\n              </inline-block>",
+      "<inline-block class=\"ltx_minipage\" vattach=\"top\" width=\"18.49em\" xml:id=\"p1.pic1.1\">\n                <p xml:id=\"p1.pic1.1.1\"/>\n                <p align=\"center\" xml:id=\"p1.pic1.1.2\"><text class=\"ltx_phantom\" xml:id=\"p1.pic1.1.2.1\">Cpd</text></p>\n                <p align=\"center\" xml:id=\"p1.pic1.1.3\"><text class=\"ltx_phantom\" xml:id=\"p1.pic1.1.3.1\">pt</text></p>\n              </inline-block>",
+      "<inline-block class=\"ltx_minipage\" vattach=\"top\" width=\"18.49em\" xml:id=\"p1.pic1.2\">\n                <p xml:id=\"p1.pic1.2.1\"/>\n                <p align=\"center\" xml:id=\"p1.pic1.2.2\">Cpd</p>\n                <p align=\"center\" xml:id=\"p1.pic1.2.3\">pt</p>\n              </inline-block>",
     ],
   ),
   // The safe side: a group's paragraph of nothing or a space adds no empty <p> (pdflatex and Perl the same), nor a

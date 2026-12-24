@@ -41,7 +41,6 @@ pub(crate) fn load() -> Result<()> {
   // (`\newtcbtheorem`), 2505.20088 (`\newtcolorbox[auto counter]`), 2402.06608, 2609.20563 (`\newtcblisting`).
   DefConstructor!("\\lx@label Semiverbatim", sub[document, _olabel, props] {
     let raw_step = raw_refstep_of(props);
-    let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
     let label = props.get("label").map(ToString::to_string);
     if matches!(props.get(WAITS_FOR_A_TAG), Some(Stored::Bool(true)))
       && let Some(label) = &label
@@ -49,9 +48,7 @@ pub(crate) fn load() -> Result<()> {
     {
       return Ok(());
     }
-    if let Some(savenode) =
-      document.float_to_label_scoped(raw_step.as_ref().map(|step| step.serial), after_undone_step)
-    {
+    if let Some(savenode) = float_to_labelled(document, props) {
       label_current_node(document, label)?;
       if let Some(step) = raw_step {
         document.take_raw_refstep_number(&step.tags, step.serial)?;
@@ -84,6 +81,9 @@ pub(crate) fn load() -> Result<()> {
     whatsit.set_property("label", label);
     if label_follows_an_undone_step() {
       whatsit.set_property("after_undone_step", true);
+    }
+    if let Some(step) = refstep_in_scope() {
+      whatsit.set_property(REFSTEP, Stored::Int(step));
     }
     if let Some(step) = current_raw_refstep() {
       whatsit.set_property("raw_refstep_tags", Stored::Digested(step.tags));
@@ -3664,10 +3664,30 @@ pub fn label_tags_properties(tags: Vec<Digested>) -> SymHashMap<Stored> {
   if label_follows_an_undone_step() {
     props.insert("after_undone_step", Stored::Bool(true));
   }
+  if let Some(step) = refstep_in_scope() {
+    props.insert(REFSTEP, Stored::Int(step));
+  }
   props
 }
 
-/// The object a label names (found as `\lx@label` finds it, `Document::float_to_label_scoped`) takes a reference
+/// Goes to the object a label with these properties names: the float its caption's step numbered (2411.17966), else the
+/// one `Document::float_to_label_scoped` climbs to. Returns the node it left.
+fn float_to_labelled(document: &mut Document, props: &SymHashMap<Stored>) -> Option<Node> {
+  if let Some(Stored::Int(step)) = props.get(REFSTEP)
+    && let Some(object) = document.refstep_object(*step)
+  {
+    let savenode = document.get_node().clone();
+    document.set_node(&object);
+    return Some(savenode);
+  }
+  let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
+  document.float_to_label_scoped(
+    raw_refstep_of(props).map(|step| step.serial),
+    after_undone_step,
+  )
+}
+
+/// The object a label names (found as `\lx@label` finds it, `float_to_labelled`) takes a reference
 /// package's tags (`label_tags`, one per role of `roles`), added to its `ltx:tags`; a tag of a role it has is replaced
 /// where `replace` (cleveref's `\label[<type>]`), kept otherwise (zref-clever: the object's first label names it).
 /// OXIDIZED_DESIGN_DIVERGENCES #1309.
@@ -3681,10 +3701,7 @@ pub fn label_tags_into_object(
     return Ok(());
   };
   let raw_step = raw_refstep_of(props);
-  let after_undone_step = matches!(props.get("after_undone_step"), Some(Stored::Bool(true)));
-  let Some(savenode) =
-    document.float_to_label_scoped(raw_step.as_ref().map(|step| step.serial), after_undone_step)
-  else {
+  let Some(savenode) = float_to_labelled(document, props) else {
     return Ok(());
   };
   // (numbered first, as `\lx@label` numbers it: cleveref's `\label` gives the type before the label;

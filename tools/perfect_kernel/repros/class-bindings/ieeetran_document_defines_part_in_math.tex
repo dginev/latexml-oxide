@@ -1,0 +1,17 @@
+% mechanism: IEEEtran.cls stands alone and defines no `\part`; our binding loads article (ieeetran_cls.rs `LoadClass!`),
+%   whose `\part` refuses the author's `\newcommand`, so the formula holds a part heading.
+% witness: 1702.03656, 1507.08751, 2007.15497, 1512.03077
+% oracle:  pdflatex 0 `!`: "A", the fraction dp/dt with partials, "b."
+% engines: rust MAIN1455 1 E (Missing $ inserted), "Part I p" as a heading; perl 3 E, the same heading
+% expect:  0 errors; the fraction of the twin named `\Part`, no `<part>`
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% requires: IEEEtran.cls
+% row:     errors 0
+% row:     has `<Math mode="inline" tex="\frac{\partial p}{\partial t}"`
+% row:     has `</Math> b.</p>`
+% row:     lacks `<part `
+\documentclass{IEEEtran}
+\newcommand{\part}[2]{\frac{\partial #1}{\partial #2}}
+\begin{document}
+A $\part{p}{t}$ b.
+\end{document}

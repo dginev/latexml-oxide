@@ -1,0 +1,22 @@
+% witness: 2001.10058, 1705.01641 (small figures, `scale=5` in a cell), 1906.06138 (trim, clip and scale), 2410.21246, 2309.15240 (overpic[scale=0.90])
+% oracle:  pdflatex 0 errors, its boxes at 96 px per inch: 107x80, 107x80, 54x40, 213x160 twice, 107x80, 107x80, 234x128 (35bp x 19.1bp, five times: 233.3 x 127.3)
+% engines: rust before SVGSIZE = 80x60, 80x60, 40x30, 160x120 twice, 80x60, 80x60, 175x95: mutool's bare bp read as px
+% expect:  0 errors, 0 warnings, each size pdflatex's (a part of a pixel rounded up, as Perl's `ceil` does)
+% status:  GREEN (guard perfect_kernel_batchsvgsize::a_scaled_pdf_is_drawn_at_texs_size)
+\documentclass{article}
+\usepackage{graphicx,overpic,subcaption}
+\begin{document}
+\includegraphics[scale=.5]{page_sizes}
+
+\begin{tabular}{cc} a & \includegraphics[scale=.5]{page_sizes} \end{tabular}
+
+\includegraphics[trim=40 30 40 30,clip,scale=.5]{page_sizes}
+
+\includegraphics{page_sizes} \includegraphics[scale=1]{page_sizes}
+
+\begin{overpic}[scale=.5]{page_sizes}\put(50,37){M}\end{overpic}
+
+\begin{figure}\begin{subfigure}{4cm}\includegraphics[scale=.5]{page_sizes}\caption{s}\end{subfigure}\end{figure}
+
+\includegraphics[page=4,scale=5]{page_sizes}
+\end{document}

@@ -1,0 +1,36 @@
+% Control: kvsetkeys (kvsetkeys.sty:335), which reads hyperref's and thmtools' keys (thm-kv.sty:301, 363, 390, 526), keeps a second `=`, as
+% a command of our own does, so the width of `{tabularx}` and `{tabulary}` may hold a test; braces keep it everywhere; pgfkeys ends the value there as
+% TeX does.
+% shape of: 2109.13372 (`filecolor=blue urlcolor=blue` in `\hypersetup`)
+% oracle: 3P(a) 9K(p=q) 7K(r=s); the PDF's title is E=mc2; The E = mc2 Law 1. One; Theorem (p = 2) 0.1. Two; Mis 1: x=y Three
+% row: has `3P(a) 9K(p=q) 7K(r=s)`
+% row: has `content="E=mc2"`
+% row: has `<tag>The <Math mode="inline" tex="E=mc^{2}"`
+% row: has `</Math> Law 1</tag>`
+% row: has `<tag>Theorem (<Math mode="inline" tex="p=2"`
+% row: has `: x=y</text></title>`
+% row: has `name="a=b"`
+% row: has `>four</p>`
+% row: has `>six</p>`
+% row: errors 0
+\documentclass{article}
+\usepackage{pgfkeys,keyval,amsthm,thmtools,tabularx,tabulary,latexml,hyperref}
+\hypersetup{pdftitle=E=mc2}
+\makeatletter
+\pgfkeys{/at/.cd,v/.code={P(#1)}}
+\define@key{K}{a}{K(#1)}
+\declaretheorem[name=The $E=mc^2$ Law]{law}
+\declaretheorem[title=Theorem ($p=2$),numberwithin=section]{thmp}
+\declaretheoremstyle[headpunct=: x=y]{sty}
+\declaretheorem[style=sty,name=Mis]{mis}
+\begin{document}
+3\pgfkeys{/at/v=a=b} 9\kvsetkeys{K}{a=p=q} 7\setkeys{K}{a={r=s}}
+\begin{law}One.\end{law}
+\begin{thmp}Two.\end{thmp}
+\begin{mis}Three.\end{mis}
+$\lxMathTweak{role=ID,name=a=b}{y}$
+
+\begin{tabularx}{\ifdim\linewidth=\textwidth 8cm\else 3cm\fi}{lX}three&four\\\end{tabularx}
+
+\begin{tabulary}{\ifnum\value{section}=1 8cm\else 3cm\fi}{lL}five&six\\\end{tabulary}
+\end{document}

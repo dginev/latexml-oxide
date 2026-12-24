@@ -132,7 +132,7 @@ LoadDefinitions!({
   // `perfect_kernel_batch78t::{subfigure_empty_optional_is_a_numbered_panel,
   // subfigure_caption_is_not_the_documents_caption}`.
   DefMacro!("\\subfigure[][]{}", sub[(short, caption, body)] {
-    Ok(subfloat_tokens("\\lx@subfigure@", short, caption, body))
+    Ok(subfloat_tokens(subfloat_builder("\\lx@subfigure@"), short, caption, body))
   });
   DefMacro!("\\lx@subfigure@{}{}",
     r"\begin{@subfigure}\iffiguretopcap\else\addtocounter{figure}{1}\fi\ifsubfiguretopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1#2}{#2#1}\iffiguretopcap\else\addtocounter{figure}{-1}\fi\end{@subfigure}\lx@subfloat@done");
@@ -156,7 +156,7 @@ LoadDefinitions!({
   // \subtable — Perl: subfigure.sty.ltxml L160-171; its caption as `\subfigure`'s (subfigure.sty:227 `\let\subtable
   // =\subfigure`).
   DefMacro!("\\subtable[][]{}", sub[(short, caption, body)] {
-    Ok(subfloat_tokens("\\lx@subtable@", short, caption, body))
+    Ok(subfloat_tokens(subfloat_builder("\\lx@subtable@"), short, caption, body))
   });
   DefMacro!("\\lx@subtable@{}{}",
     r"\begin{@subtable}\iftabletopcap\else\addtocounter{table}{1}\fi\ifsubtabletopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1#2}{#2#1}\iftabletopcap\else\addtocounter{table}{-1}\fi\end{@subtable}\lx@subfloat@done");
@@ -184,6 +184,19 @@ LoadDefinitions!({
   // Perl: DefMacro('\subref OptionalMatch:* Semiverbatim', '\ref{#2}');
   DefMacro!("\\subref OptionalMatch:* Semiverbatim", "\\ref{#2}");
 });
+
+/// `\subfigure` and `\subtable` are one command (subfigure.sty:221), whose sub-float is of the float's type (:217
+/// `sub\@captype`); `own` where that is neither a figure nor a table.
+fn subfloat_builder(own: &'static str) -> &'static str {
+  match do_expand(T_CS!("\\@captype"))
+    .map(|t| t.to_string())
+    .as_deref()
+  {
+    Ok("figure") => "\\lx@subfigure@",
+    Ok("table") => "\\lx@subtable@",
+    _ => own,
+  }
+}
 
 /// `<builder>{<caption>}{<body>}` for subfigure.sty's `\subfigure`/`\subtable` with its optional `[list]` and
 /// `[caption]` as read: `[list][caption]` is the kernel caption `\lx@caption[list]{caption}`, a lone `[caption]` (empty

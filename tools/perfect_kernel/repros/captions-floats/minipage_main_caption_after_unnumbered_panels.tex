@@ -1,0 +1,31 @@
+% witness: none for (1); (2) is the minipage in a minipage of the same box code
+% shape of: 1906.08365 (`\caption*` in the panels, a numbered caption after them, all in one box)
+% oracle:  pdflatex (TL 2025) 0 `!`; "One. Two. Figure 1: Main."; "Figure 2: Inner. Figure 3: Outer."; "See 1, 2, 3."
+% engines: rust MAIN1468 = 0 errors: "Figure 1" and label m are on sub-figure "One." (id S0.F1); the inner panel holds 2 and 3, "See 1, 3, 3"
+%          Perl 0.8.8 = 0 errors, "1, 3, 3"
+% expect:  0 errors; a panel with an unnumbered caption is not the box's caption either: "skip a float that has a number" is not enough
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:m" panelcols="2"`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     lacks `LABEL:i LABEL:o`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{\textwidth}
+\begin{subfigure}{.4\textwidth}x\caption*{One.}\end{subfigure}
+\begin{subfigure}{.4\textwidth}y\caption*{Two.}\end{subfigure}
+\caption{Main.}\label{m}
+\end{minipage}
+\end{figure}
+\begin{figure}
+\begin{minipage}{\textwidth}
+\begin{minipage}{.4\textwidth}x\caption{Inner.}\label{i}\end{minipage}
+y\caption{Outer.}\label{o}
+\end{minipage}
+\end{figure}
+See \ref{m}, \ref{i}, \ref{o}.
+\end{document}

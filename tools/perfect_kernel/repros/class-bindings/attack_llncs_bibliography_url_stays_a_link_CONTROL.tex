@@ -1,0 +1,19 @@
+% mechanism: BibTeX styles write `\providecommand{\url}[1]{\texttt{#1}}` at the head of the bibliography. llncs.cls has no `\url` of
+%   its own before `\begin{document}`; ours links. If `\url` yields to `\providecommand` or `\@ifundefined`, the links are lost.
+% shape of: 1708.03812 (4 links today, 0 when `\url` is undefined), 1606.03774 (41 of 690 llncs papers, no url or hyperref package)
+% witness: 1708.03812
+% oracle:  pdflatex 0 `!`: "[1] Author, http://a.org/x." (the address in the text; typewriter)
+% engines: rust MAIN1473 0 errors, a link; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% row:     errors 0
+% row:     has `href="http://a.org/x"`
+\documentclass{llncs}
+\begin{document}
+A \cite{a}.
+\begin{thebibliography}{1}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\bibitem{a} Author, \url{http://a.org/x}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,27 @@
+% shape of: 1906.05996, 2002.09366, 1103.6263
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1a, 1b, 2a, 2b, 2, 3."
+% engines: rust MAIN1468 = 0 errors, "See 1a, 1b, 1a, 1b, 2, 3"
+%          Perl 0.8.8 = 0 errors, the same
+% expect:  0 errors; cause G for subfig: `\subfloat` counts ahead by the caption's place (subfig.sty:333-345), not by an earlier caption
+%          (the first caption's own label is cause I, not asked here)
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">2a</tag>`
+% row:     count 1 `<tag role="refnum">2b</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{subfig}
+\begin{document}
+\begin{figure}
+\subfloat[A]{x\label{a}}\subfloat[B]{y\label{b}}
+\caption{Main.}
+
+\subfloat[C]{x\label{c}}\subfloat[D]{y\label{d}}
+\caption{Main two.}\label{m}
+\end{figure}
+\begin{figure}x\caption{Next.}\label{n}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}, \ref{m}, \ref{n}.
+\end{document}

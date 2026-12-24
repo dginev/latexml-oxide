@@ -469,7 +469,7 @@ LoadDefinitions!({
   // invocations, all emitting `expected:source` warnings before this
   // fix).
   DefConstructor!(
-    "\\lx@special@graphics OptionalKeyVals:SpecialPS Semiverbatim",
+    "\\lx@special@graphics OptionalKeyValsWhole:SpecialPS Semiverbatim",
     "<ltx:graphics graphic='#path' candidates='#candidates' options='#options'/>",
     properties => sub[args] {
       // arg 0: keyvals, arg 1: graphic path (Semiverbatim)

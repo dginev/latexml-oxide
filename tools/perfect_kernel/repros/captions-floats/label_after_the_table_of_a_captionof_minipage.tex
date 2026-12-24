@@ -1,0 +1,27 @@
+% witness: shape of: 2403.06741
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 2."
+% engines: rust MAIN1468 = 0 errors, "See 3, 3": the section; Perl the same
+% expect:  0 errors; no float is open: the minipage becomes the numbered table only when it closes. NOT covered by the six items
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `inlist="lot" labels="LABEL:a"`
+% row:     has `inlist="lot" labels="LABEL:b"`
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\section{One}
+\section{Two}
+\section{Three}
+\begin{minipage}{.4\textwidth}
+\centering\captionof{table}{A}
+\begin{small}\begin{tabular}{c}x\end{tabular}\label{a}\end{small}
+\end{minipage}
+\begin{minipage}{.4\textwidth}
+\captionof{table}{B}
+\begin{tabular}{c}y\end{tabular}
+\label{b}
+\end{minipage}
+
+See \ref{a}, \ref{b}.
+\end{document}

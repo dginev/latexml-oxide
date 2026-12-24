@@ -1,0 +1,18 @@
+% mechanism: titlesec needs `\subparagraph`, which IEEEtran.cls lacks, so authors write `\newcommand{\subparagraph}{}` before loading
+%   it. When the name yields, our titlesec and the class's four levels must still make headings.
+% shape of: 1803.05754, 1710.07993, 2008.03044, 1910.13795
+% witness: 1803.05754
+% oracle:  pdflatex 0 `!`: "I. One", "A. Two", "P More."
+% engines: rust MAIN1473 0 errors, as TeX
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% row:     errors 0
+% row:     count 1 `<section `
+% row:     count 1 `<subsection `
+% row:     count 1 `<paragraph `
+\documentclass{IEEEtran}
+\newcommand{\subparagraph}{}
+\usepackage[compact]{titlesec}
+\begin{document}
+\section{One} Text. \subsection{Two} Text. \paragraph{P} More.
+\end{document}

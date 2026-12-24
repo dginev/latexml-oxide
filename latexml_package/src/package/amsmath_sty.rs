@@ -1642,7 +1642,7 @@ LoadDefinitions!({
 
   // Perl: \@ams@multirow@bindings — sets up single-column alignment template for multline
   // Perl takes RequiredKeyVals:multirow + OptionalKeyVals (for before_row/after_row).
-  DefPrimitive!("\\@ams@multirow@bindings RequiredKeyVals:multirow OptionalKeyVals", sub[(kv, opt_kv)] {
+  DefPrimitive!("\\@ams@multirow@bindings RequiredKeyValsWhole:multirow OptionalKeyValsWhole", sub[(kv, opt_kv)] {
     use latexml_core::alignment::cell::Cell;
     use latexml_core::alignment::template::TemplateConfig;
     let mut attrs: HashMap<String, String> = HashMap::default();

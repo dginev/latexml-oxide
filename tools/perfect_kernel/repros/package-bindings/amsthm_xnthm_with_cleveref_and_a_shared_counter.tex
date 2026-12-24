@@ -1,0 +1,20 @@
+% `\@xnthm *` and `\@xnthm\relax` in a paper's own `\newtheorem`, before `[within]`, `[other]` and no counter, with hyperref and cleveref.
+% shape of: 2611.23214 0706.3729 (myart.cls) 0907.1858 (kepart2010.cls)
+% oracle: Theorem 1.1. First. Lemma 1.2. By theorem 1.1. Remark. Third.
+% status: GREEN (FATSMALL)
+% row: count 3 `<theorem `
+% row: has `Lemma 1.2`
+% row: has `Remark`
+% row: errors 0
+\documentclass{article}
+\usepackage{amsthm,hyperref,cleveref}
+\makeatletter
+\renewcommand{\newtheorem}{\@ifstar{\@xnthm *}{\@xnthm \relax}}
+\makeatother
+\newtheorem{thm}{Theorem}[section]
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem*{rem}{Remark}
+\begin{document}
+\section{One}
+\begin{thm}\label{t}First.\end{thm}\begin{lem}By \cref{t}.\end{lem}\begin{rem}Third.\end{rem}
+\end{document}

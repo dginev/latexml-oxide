@@ -1,0 +1,24 @@
+% witness: shape of: 2002.02531 Fig. 4, 1411.3637 Fig. 1
+% oracle:  latex (TL 2025) 0 `!`; "See 1a, 1b, 1c.": the sub-type lasts, the main caption is "(c)"
+% engines: rust MAIN1541 = "1c, 1c, 1c"; the first round = right numbers, each caption alone in a panel
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `inlist="lof" labels="LABEL:m" panelcols="1" panelcolumn="34.5" panelline="1" xml:id="S0.F1.sf3"`
+% row:     has `labels="LABEL:a" panelcols="2" panelfill="0.8" panelline="1" xml:id="S0.F1.sf1"`
+% row:     has `panelwidth="0.4" xml:id="S0.F1.sf3.g2"/> <toccaption><tag close=" ">a</tag>Two images.</toccaption> <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">Two images.</text></caption> </figure>`
+% row:     has `labels="LABEL:b" panelwidth="0.3" xml:id="S0.F1.sf2"`
+% row:     has `panelwidth="0.3" xml:id="S0.F1.sf3.g3"/> <toccaption><tag close=" ">b</tag>In a group.</toccaption> <caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">In a group.</text></caption> </figure>`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\I[1][\linewidth]{\includegraphics[width=#1]{eps_bounding_box_150bp.eps}}
+\begin{document}
+\begin{figure}
+\centering
+\I[.4\linewidth]\I[.4\linewidth]
+\subcaption{Two images.}\label{a}
+{\I[.3\linewidth]\subcaption{In a group.}\label{b}}
+\caption{Main.}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{m}.
+\end{document}

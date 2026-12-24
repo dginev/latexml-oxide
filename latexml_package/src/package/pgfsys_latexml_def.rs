@@ -1115,7 +1115,7 @@ LoadDefinitions!({
     "\\ifpgfpicture\\pgfsysprotocol@literal{\\lxSVG@begingroup@{#1}}\\fi");
 
   // Perl L387-395: \lxSVG@begingroup@ — opens svg:g with RequiredKeyVals
-  DefConstructor!("\\lxSVG@begingroup@ RequiredKeyVals",
+  DefConstructor!("\\lxSVG@begingroup@ RequiredKeyValsWhole",
     sub[document, args, _props] {
       ensure_svg_context(document)?;
       let mut attrs = string_map!("_autoclose" => "1".to_string());

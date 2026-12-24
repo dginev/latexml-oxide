@@ -13,10 +13,10 @@
 %          second copy's path is pgfpath2a and its use references #pgfpath2a; jing-valid.
 \documentclass{article}
 \usepackage{tikz}
-\newsavebox\b
+\newsavebox\picbox
 \begin{document}
 $a = \tikz\path[draw,clip] (0,0) circle (1);$
 
-\sbox\b{\begin{tikzpicture}\path[draw,clip] (0,0) circle (1);\end{tikzpicture}}
-\usebox\b\usebox\b
+\sbox\picbox{\begin{tikzpicture}\path[draw,clip] (0,0) circle (1);\end{tikzpicture}}
+\usebox\picbox\usebox\picbox
 \end{document}

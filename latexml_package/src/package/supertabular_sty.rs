@@ -123,7 +123,7 @@ LoadDefinitions!({
     let cap = lookup_value("SUPERTABULAR_CAPTION");
     let toccap = lookup_value("SUPERTABULAR_TOCCAPTION");
     if let Some(Stored::Tokens(ref c)) = cap {
-      let mut result: Vec<Token> = vec![T_CS!("\\@caption"), T_BEGIN!()];
+      let mut result: Vec<Token> = vec![T_CS!("\\lx@caption@step"), T_CS!("\\@caption"), T_BEGIN!()];
       result.extend(Explode!("table"));
       result.push(T_END!());
       // The short caption is the caption itself when none is given (supertabular.sty's

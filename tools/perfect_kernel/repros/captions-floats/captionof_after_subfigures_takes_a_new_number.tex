@@ -1,0 +1,28 @@
+% shape of: 2607.12114, 2201.11183, 2512.24162, 2604.24645
+% oracle:  pdflatex (TL 2025) 0 `!`; caption.sty:300-304 (`\caption@settype` clears the flags); "(a) A. (b) B. Figure 2: L. Figure 3: R. Figure 4: Next."; "See 1a, 1b, 2, 3, 4."
+% engines: rust MAIN1468 = 0 errors, "See 1a, 1b, 1, 2, 3": every later figure of the paper is one behind
+%          Perl 0.8.8 = 0 errors, the same, "1(a), 1(b), 1, 2, 3"
+% expect:  0 errors; `\captionof{figure}` always steps: the number its sub-figures stepped ahead is not its own
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tag role="refnum">1a</tag>`
+% row:     count 1 `<tag role="refnum">1b</tag>`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     count 1 `<tag role="refnum">3</tag>`
+% row:     count 1 `<tag role="refnum">4</tag>`
+% row:     lacks `<tag role="refnum">1</tag>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{minipage}{.45\textwidth}
+\begin{subfigure}{.4\textwidth}x\caption{A.}\label{a}\end{subfigure}
+\begin{subfigure}{.4\textwidth}x\caption{B.}\label{b}\end{subfigure}
+\captionof{figure}{L.}\label{l}
+\end{minipage}
+\begin{minipage}{.45\textwidth}x\captionof{figure}{R.}\label{r}\end{minipage}
+\end{figure}
+\begin{figure}x\caption{Next.}\label{n}\end{figure}
+See \ref{a}, \ref{b}, \ref{l}, \ref{r}, \ref{n}.
+\end{document}

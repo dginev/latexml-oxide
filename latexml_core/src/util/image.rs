@@ -816,7 +816,8 @@ pub fn apply_graphicx_ops(
   units_per_bp: f64,
   quantize: bool,
 ) -> (f64, f64) {
-  let round = |v: f64| if quantize { v.ceil() } else { v };
+  // (a hair over a whole pixel is that pixel, as in `graphicx_crop_rect`)
+  let round = |v: f64| if quantize { (v - 1e-6).ceil() } else { v };
   for op in ops {
     match *op {
       GraphicxOp::Page(_) | GraphicxOp::Reflect => {},
@@ -1897,17 +1898,17 @@ fn graphicx_box_pt(nw: f64, nh: f64, ops: &[GraphicxOp]) -> (Dimension, Dimensio
   (pt_to_dim(bw), pt_to_dim(bh))
 }
 
-/// Read a PDF's page box (width, height) in bp as pdfTeX sizes the image: the first page's CropBox within its MediaBox,
+/// Read the box (width, height) of a PDF's page `page` (from 1) in bp as pdfTeX sizes the image: its CropBox within its MediaBox,
 /// its sides exchanged where `/Rotate` lays the page on its side (pdftex.web:34476 `scale_image`; 2602.04609 Fig. 2).
 /// Pure Rust, no external tool. Shared with `LaTeXML::Post::Graphics`.
-pub fn read_pdf_page_box(path: &Path) -> Option<(f64, f64)> {
-  read_pdf_page(path, 1).map(PageBox::size)
+pub fn read_pdf_page_box(path: &Path, page: u32) -> Option<(f64, f64)> {
+  read_pdf_page(path, page).map(PageBox::size)
 }
 
 /// That page box as its corners `[llx, lly, urx, ury]` in bp — what pdfTeX's `\pdfximagebbox` reports for an image, of
 /// the page before it is rotated (pdftex.web:11416).
-pub fn read_pdf_page_box_corners(path: &Path) -> Option<[f64; 4]> {
-  read_pdf_page(path, 1).map(|page| page.corners)
+pub fn read_pdf_page_box_corners(path: &Path, page: u32) -> Option<[f64; 4]> {
+  read_pdf_page(path, page).map(|page| page.corners)
 }
 
 fn read_pdf_page(path: &Path, page: u32) -> Option<PageBox> {
@@ -2171,17 +2172,15 @@ fn read_svg_size_pt(path: &Path) -> Option<(f64, f64)> {
 /// (`Util/Image.pm:86-97`); `pdftocairo`/`mutool` are our own beyond-Perl
 /// PDF→SVG pipeline, absent from Perl.
 pub fn read_svg_viewport_px(path: &Path) -> Option<(u32, u32)> {
-  svg_tag_viewport_px(&read_svg_root_tag(path)?)
-}
-
-/// [`read_svg_viewport_px`] of an SVG's text (its head suffices) already in memory.
-pub fn svg_viewport_px(head: &str) -> Option<(u32, u32)> {
-  svg_tag_viewport_px(svg_root_tag(head)?)
-}
-
-fn svg_tag_viewport_px(tag: &str) -> Option<(u32, u32)> {
-  let (w, h) = svg_root_lengths_px(tag).or_else(|| svg_viewbox_extent(tag))?;
+  let (w, h) = svg_tag_size_px(&read_svg_root_tag(path)?)?;
   Some((w.round().max(1.0) as u32, h.round().max(1.0) as u32))
+}
+
+/// [`read_svg_viewport_px`] of an SVG's text (its head suffices) already in memory, not rounded.
+pub fn svg_size_px(head: &str) -> Option<(f64, f64)> { svg_tag_size_px(svg_root_tag(head)?) }
+
+fn svg_tag_size_px(tag: &str) -> Option<(f64, f64)> {
+  svg_root_lengths_px(tag).or_else(|| svg_viewbox_extent(tag))
 }
 
 /// `(width, height)` extent of the root `viewBox`, in user units (≈ CSS px).
@@ -2984,25 +2983,25 @@ mod sizing_characterization_tests {
   #[test]
   fn read_pdf_page_box_prefers_cropbox_and_reaches_into_object_streams() {
     let media = fixture("m.pdf", b"%PDF-1.4\n<< /MediaBox [0 0 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&media), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&media, 1), Some((200.0, 100.0)));
 
     let both = fixture(
       "b.pdf",
       b"%PDF-1.4\n<< /MediaBox [0 0 612 792] /CropBox [0 0 200 100] >>\n",
     );
     assert_eq!(
-      read_pdf_page_box(&both),
+      read_pdf_page_box(&both, 1),
       Some((200.0, 100.0)),
       "CropBox wins"
     );
 
     // Non-zero origin: the box is the extent, not the corner.
     let offset = fixture("o.pdf", b"%PDF-1.4\n<< /MediaBox [10 20 210 120] >>\n");
-    assert_eq!(read_pdf_page_box(&offset), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&offset, 1), Some((200.0, 100.0)));
     // Opposite corners in either order name the same rectangle: `\pdfximagebbox` reports lower left, upper right.
     let flipped = fixture("f.pdf", b"%PDF-1.4\n<< /MediaBox [210 120 10 20] >>\n");
     assert_eq!(
-      read_pdf_page_box_corners(&flipped),
+      read_pdf_page_box_corners(&flipped, 1),
       Some([10.0, 20.0, 210.0, 120.0])
     );
 
@@ -3011,14 +3010,14 @@ mod sizing_characterization_tests {
       "h.pdf",
       &objstm_pdf(b"5 0 << /Type /Page /MediaBox [0 0 200 100] >>"),
     );
-    assert_eq!(read_pdf_page_box(&objstm), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&objstm, 1), Some((200.0, 100.0)));
 
     // A CropBox inside the stream still wins over a MediaBox beside it.
     let cropped = fixture(
       "hc.pdf",
       &objstm_pdf(b"5 0 << /MediaBox [0 0 612 792] /CropBox [0 0 200 100] >>"),
     );
-    assert_eq!(read_pdf_page_box(&cropped), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&cropped, 1), Some((200.0, 100.0)));
 
     // The stream dictionary's keys in another order (`/Filter` before `/Type`, as Illustrator writes them).
     let filter_first = {
@@ -3036,7 +3035,7 @@ mod sizing_characterization_tests {
       fixture("hf.pdf", &pdf)
     };
     assert_eq!(
-      read_pdf_page_box_corners(&filter_first),
+      read_pdf_page_box_corners(&filter_first, 1),
       Some([0.0, 0.0, 108.056, 52.537])
     );
 
@@ -3045,7 +3044,7 @@ mod sizing_characterization_tests {
       "ho.pdf",
       b"%PDF-1.5\n<< /Type /ObjStm /N 12 /Filter /FlateDecode >>\nstream\nnot-zlib\nendstream\n",
     );
-    assert_eq!(read_pdf_page_box(&opaque), None);
+    assert_eq!(read_pdf_page_box(&opaque, 1), None);
   }
 
   /// The size and page-count probes search the PDF's bytes, which need not be
@@ -3066,7 +3065,7 @@ mod sizing_characterization_tests {
       "b8.pdf",
       b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n<< /Title (\xE9) /MediaBox [0\x0c0 200\t100] >>\n",
     );
-    assert_eq!(read_pdf_page_box(&boxed), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&boxed, 1), Some((200.0, 100.0)));
 
     // The same through an object stream, and a token that is not UTF-8 in the box.
     let streamed = fixture(
@@ -3075,15 +3074,15 @@ mod sizing_characterization_tests {
     );
     assert_eq!(read_pdf_page_count(&streamed), Some(4));
     let odd = fixture("o8.pdf", b"%PDF-1.4\n<< /MediaBox [0 0 \xFF 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&odd), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&odd, 1), Some((200.0, 100.0)));
     // NUL is PDF white space; a UTF-8 NBSP between digits is not.
     let nul = fixture("n8.pdf", b"%PDF-1.4\n<< /MediaBox [0\x000 200 100] >>\n");
-    assert_eq!(read_pdf_page_box(&nul), Some((200.0, 100.0)));
+    assert_eq!(read_pdf_page_box(&nul, 1), Some((200.0, 100.0)));
     let nbsp = fixture(
       "nb8.pdf",
       b"%PDF-1.4\n<< /MediaBox [0 0 200\xC2\xA0100 50] >>\n",
     );
-    assert_eq!(read_pdf_page_box(&nbsp), None);
+    assert_eq!(read_pdf_page_box(&nbsp, 1), None);
 
     // No `/Pages` dictionary: the `/Type /Page` objects are counted, not `/Pages`.
     let loose = fixture(

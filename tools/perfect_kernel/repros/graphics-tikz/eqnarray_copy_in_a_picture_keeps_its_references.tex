@@ -15,13 +15,13 @@
 %          so record_svg_ids renames the copy with its references.
 \documentclass{article}
 \usepackage{tikz}
-\newsavebox\b
-\sbox\b{\begin{tikzpicture}\path[draw,clip] (0,0) circle (1);\fill (0,0) circle (0.5);\end{tikzpicture}}
+\newsavebox\picbox
+\sbox\picbox{\begin{tikzpicture}\path[draw,clip] (0,0) circle (1);\fill (0,0) circle (0.5);\end{tikzpicture}}
 \begin{document}
-\usebox\b
+\usebox\picbox
 \begin{tikzpicture}
-\node{\begin{minipage}{5cm}\begin{eqnarray} a &=& \usebox\b \\ b &=& \tikz\path[draw,clip] (0,0) circle (1); \end{eqnarray}\end{minipage}};
-\node at (6,0) {$x = \usebox\b$};
+\node{\begin{minipage}{5cm}\begin{eqnarray} a &=& \usebox\picbox \\ b &=& \tikz\path[draw,clip] (0,0) circle (1); \end{eqnarray}\end{minipage}};
+\node at (6,0) {$x = \usebox\picbox$};
 \end{tikzpicture}
-\begin{eqnarray} a &=& \usebox\b \end{eqnarray}
+\begin{eqnarray} a &=& \usebox\picbox \end{eqnarray}
 \end{document}

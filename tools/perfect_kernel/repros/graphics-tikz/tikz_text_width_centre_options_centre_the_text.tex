@@ -1,0 +1,27 @@
+% witness: 2102.04360 Figs. 3-13 (`text width=…,align=center` table heads and row labels)
+% oracle:  pdflatex 0 errors, 1 page; every text sits in the middle of its 3cm node (tikz.code.tex:1142-1155 set
+%          \leftskip = \rightskip = stretch glue and \parfillskip = 0pt; `\\` is \@centercr)
+% engines: rust=0 perl=0, both a bare `<p>` for the five texts (2026-12-22, before TIKZNODETEXT; Perl-origin: nothing reads the skips)
+% expect:  0 errors; each text's `<p>` centred as `\centering` in the node gives it (the last one, whose \par
+%          comes before the group's end: without it TeX sets the paragraph after the group, at the left)
+% row:     errors 0
+% row:     has `<p align="center">aa</p>`
+% row:     has `<p align="center">bb</p>`
+% row:     has `<p align="center">cc</p>`
+% row:     has `<p align="center">dd</p>`
+% row:     has `<p align="center">ee</p>`
+% row:     has `<p align="center">ff</p>`
+% row:     has `<p align="center">twin</p>`
+% status:  GREEN (guard_rows)
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}[every node/.style={draw,text width=3cm,inner sep=0pt}]
+\node[align=center] at (0,0) {aa};
+\node[align=flush center] at (0,-1) {bb};
+\node[text centered] at (0,-2) {cc};
+\node[text badly centered] at (0,-3) {dd};
+\node[align=center] at (0,-4) {ee\\ff};
+\node at (0,-5) {\centering twin\par};
+\end{tikzpicture}
+\end{document}

@@ -3848,7 +3848,7 @@ mod anchor_in_a_link {
       // anchors outside links are unchanged
       r##"Intro <a name="s" id="s" class="ltx_anchor">Sec target</a> tail</h2>"##,
       r##"Body <a name="b" id="b" class="ltx_anchor">body target</a>;"##,
-      r##"Cap <a name="tga" id="tga" class="ltx_anchor">Tgt</a> end</figcaption>"##,
+      r##"Cap <a name="tg" id="tg" class="ltx_anchor">Tgt</a> end</figcaption>"##,
       r##"<a name="t1" id="t1" class="ltx_anchor">plain</a>"##,
     ]);
   }

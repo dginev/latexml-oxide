@@ -1,0 +1,19 @@
+% mechanism: the elsarticle binding loads hyperref, the class does not: its names are free until the document loads it, and
+%   taken from then on, though the package's own load does nothing any more.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "free, taken. A § mine."
+% expect:  the same; `\hypertarget` is TeX's hyperref's after its load (`\href` stays ours, additions.rs `KEPT`), `\note` the document's
+% status:  GREEN (FATNAMES)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     has `<p>free, taken. A § mine.</p>`
+\documentclass{elsarticle}
+\makeatletter
+\@ifundefined{hypertarget}{\def\before{free}}{\def\before{taken}}
+\usepackage{hyperref}
+\@ifundefined{hypertarget}{\def\after{free}}{\def\after{taken}}
+\makeatother
+\newcommand{\note}{\S\ mine}
+\begin{document}
+\before, \after. A \note.
+\end{document}

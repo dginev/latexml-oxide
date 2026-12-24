@@ -1,0 +1,29 @@
+% witness: shape of: 2103.14886 Fig. 1, 2108.13066 Fig. 7
+% oracle:  latex (TL 2025) 0 `!`; "See 1a, 1b, 1c, 1."
+% engines: rust MAIN1541 = "1, 1, 1c, 1"; the first round = right numbers, each caption alone in a panel beside its image (4 columns)
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `class="ltx_figure_panel" inlist="lof" labels="LABEL:a" xml:id="S0.F1.sf1"`
+% row:     has `class="ltx_figure_panel" inlist="lof" labels="LABEL:b" xml:id="S0.F1.sf2"`
+% row:     has `xml:id="S0.F1.g1"/> <toccaption><tag close=" ">a</tag>One</toccaption> <caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">One</text></caption> </figure>`
+% row:     has `xml:id="S0.F1.g2"/> <toccaption><tag close=" ">b</tag>Two</toccaption> <caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Two</text></caption> </figure>`
+% row:     has `xml:id="S0.F1.g3"/> <toccaption><tag close=" ">c</tag>Three</toccaption> <caption><tag close=" "><text fontsize="90%">(c)</text></tag><text fontsize="90%">Three</text></caption> </figure>`
+% row:     count 1 `panelcols="1"`
+% row:     count 1 `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\I[1][\linewidth]{\includegraphics[width=#1]{eps_bounding_box_150bp.eps}}
+\begin{document}
+\begin{figure}
+\centering
+\begin{minipage}{.25\textwidth}\I
+\subcaption{One}\label{a}
+\I
+\subcaption{Two}\label{b}
+\end{minipage}
+\begin{minipage}{.7\textwidth}\I\subcaption{Three}\label{c}\end{minipage}
+\caption{Main.}\label{m}
+\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{m}.
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: as documentstyle_article_has_no_chapter_for_a_style_test: the author's own `\chapter` under `\documentstyle{article}`
+%   is refused, and `\ifx\chapter\undefined` is false.
+% witness: synthetic (neighbour of dg-ga9609001)
+% oracle:  pdflatex 0 `!`: "Known no. We Chapter-a."
+% engines: rust MAIN1455 0 errors: "Known yes. We", then the heading "Chapter 1 a"; perl the same
+% expect:  0 errors; the sentence
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<p>Known no. We Chapter-a.</p>`
+% row:     lacks `<chapter `
+\documentstyle{article}
+\ifx\chapter\undefined \def\x{no}\else\def\x{yes}\fi
+\newcounter{chapter}
+\newcommand{\chapter}[1]{Chapter-#1}
+\begin{document}
+Known \x. We \chapter{a}.
+\end{document}

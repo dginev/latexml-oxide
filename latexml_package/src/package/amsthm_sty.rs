@@ -44,12 +44,18 @@ LoadDefinitions!({
   if !borrowing {
     AssignValue!(THEOREM_RELAX_NAMES_NO_COUNTER => true, Some(Scope::Global));
   }
-  // amsthm.sty:77 `\renewcommand{\newtheorem}`: the binding's theorem definer is whatever `\newtheorem` is in
-  // force when amsthm FIRST loads (the kernel's, unless a binding loaded before it had replaced it), saved as
-  // `\lx@amsthm@newtheorem`. When amsthm loads again — after a binding that borrows it and leaves it unloaded
-  // (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) — it takes that saved `\newtheorem` back from
-  // the borrower's. Witnesses (ifacconf.cls's theorem.sty, then the paper's amsthm): 2211.14033, 2512.06733.
-  RawTeX!(r"\@ifundefined{lx@amsthm@newtheorem}{\global\let\lx@amsthm@newtheorem\newtheorem}{\global\let\newtheorem\lx@amsthm@newtheorem}");
+  // amsthm.sty:77 `\renewcommand{\newtheorem}`: the definer, `\lx@amsthm@newtheorem`, is the engine's own, also after a
+  // borrower's (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) had replaced it (ifacconf.cls's
+  // theorem.sty, then the paper's amsthm: 2211.14033, 2512.06733). A borrow takes the one in force when it first loads.
+  if borrowing {
+    RawTeX!(r"\@ifundefined{lx@amsthm@newtheorem}{\global\let\lx@amsthm@newtheorem\newtheorem}{\global\let\newtheorem\lx@amsthm@newtheorem}");
+  } else {
+    // amsthm.sty:77-92 replaces a class's own `\newtheorem` (apris.cls, 2511.11682; ipsj.cls, 2510.17429) and gives
+    // `\@xnthm` its `*`/`\relax` form, which wrappers call (aomart.cls:676-679; 2611.23214).
+    RawTeX!(r"\global\let\newtheorem\lx@kernel@newtheorem\global\let\lx@amsthm@newtheorem\newtheorem
+\gdef\@xnthm#1{\ifx*#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+  {\lx@kernel@newtheorem*}{\lx@kernel@newtheorem}}");
+  }
   // amsthm.sty:153: the theorem number's upright wrapper, which a raw class's theorem head calls (econsocart.cls;
   // 2609.06865). Perl's binding lacks it too (KNOWN_PERL_ERRORS #509).
   RawTeX!(r"\providecommand\@upn{\textup}");

@@ -1743,7 +1743,7 @@ LoadDefinitions!({
 
   // \lx@generalized@over{reversion}{keyvals}{top}{bottom}
   // keyvals: role, meaning, left, right, thickness
-  DefConstructor!("\\lx@generalized@over Undigested RequiredKeyVals",
+  DefConstructor!("\\lx@generalized@over Undigested RequiredKeyValsWhole",
     "?#needXMDual(\
        <ltx:XMDual>\
          <ltx:XMApp>\

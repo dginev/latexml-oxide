@@ -1,0 +1,27 @@
+% The second `=` ends a value in every package that reads its options with keyval's `\setkeys` or a copy of its splitter, not only in a
+% document's own `\setkeys`: listings (listings.sty:403), enumitem (enumitem.sty:59 `\enitkv@split`), caption (caption3.sty:367).
+% shape of: 1001.2188 (`backgroundcolor==\color{…}`) 2502.14932 (`commentstyle=\color{red} columns=flexible`) 1412.1127 1908.05655 (a missing comma)
+% oracle: no coloured background; `( 3 ) one`; Listing 1: A; Figure 1. Cap
+% status: GREEN (FATSMALL)
+% row: lacks `#FFFF00`
+% row: lacks `=flexible`
+% row: lacks `A=B`
+% row: has `<tag>(3)</tag>`
+% row: has `Figure 1</tag>Cap</caption>`
+% row: has `close=". "`
+% row: errors 0
+\documentclass{article}
+\usepackage{listings,xcolor,caption,enumitem}
+\begin{document}
+\lstset{language=C,commentstyle=\color{red} columns=flexible,backgroundcolor==\color{yellow}}
+\begin{lstlisting}[caption=A=B]
+int x; /* one */
+\end{lstlisting}
+\begin{enumerate}[label=(\arabic*)=x,start=3=4]
+\item one
+\end{enumerate}
+\begin{figure}[h]
+\captionsetup{labelsep=period=quad}
+\caption{Cap}
+\end{figure}
+\end{document}

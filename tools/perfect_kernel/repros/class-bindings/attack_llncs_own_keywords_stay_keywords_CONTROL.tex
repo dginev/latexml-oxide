@@ -1,0 +1,21 @@
+% mechanism: the llncs template has authors paste `\newcommand{\keywords}[1]{\par…\keywordname…}`; llncs.cls:889-908 provides
+%   `\keywords` only at `\begin{document}`, so a "names the class lacks" list holds it. If it yields, the keywords element is lost
+%   (they become a paragraph of the abstract, and `\keywordname` prints no colon here).
+% shape of: 1301.2734, 1112.1489, 1504.01099, 1507.00925 (37 of 690 llncs papers; 560 ship a class copy with `\providecommand`)
+% witness: 1301.2734, 1112.1489
+% oracle:  pdflatex 0 `!`: "Keywords: graphs, trees" under the abstract
+% engines: rust MAIN1473 0 errors, a keywords element; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1473), a control
+% row:     errors 0
+% row:     has `<keywords name="Keywords: ">graphs, trees</keywords>`
+\documentclass{llncs}
+\newcommand{\keywords}[1]{\par\addvspace\baselineskip
+\noindent\keywordname\enspace\ignorespaces#1}
+\begin{document}
+\title{T}\author{A}\institute{I}\maketitle
+\begin{abstract}Abs.
+\keywords{graphs, trees}
+\end{abstract}
+\section{One} Text.
+\end{document}

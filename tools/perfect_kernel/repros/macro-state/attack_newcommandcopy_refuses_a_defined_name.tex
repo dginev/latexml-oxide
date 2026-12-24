@@ -1,0 +1,15 @@
+% mechanism: `\NewCommandCopy` onto a name the document has defined is an Error and changes nothing (latex.ltx:1541
+%   `\@firstoftwo\@notdefinable`); ours overwrites it, silently.
+% witness: synthetic
+% oracle:  pdflatex 1 `!` (Command \old already defined): "A keep, one."
+% engines: rust MAIN1473 0 errors, "A one, one."
+% expect:  the first definition kept and TeX's Error (`\newcommand`'s own message stays an Info, misc.rs:207)
+% status:  RED (MAIN1473) -> GREEN (FATNAMES)
+% row:     errors 1
+% row:     has `<p>A keep, one.</p>`
+\documentclass{article}
+\newcommand\foo{one}\newcommand\old{keep}
+\NewCommandCopy\old\foo
+\begin{document}
+A \old, \foo.
+\end{document}

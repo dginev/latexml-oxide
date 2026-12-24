@@ -264,6 +264,16 @@ pub fn requested_as<T>(name: &str, f: impl FnOnce() -> Option<T>) -> Option<T> {
   found
 }
 
+/// Run `f`, a lookup LaTeXML makes for itself, of a name the document's TeX did not ask for: a refusal is no message.
+pub fn unreported<T>(f: impl FnOnce() -> T) -> T {
+  struct Restore(Option<(String, bool)>);
+  impl Drop for Restore {
+    fn drop(&mut self) { REQUESTED.with(|r| *r.borrow_mut() = self.0.take()); }
+  }
+  let _restore = Restore(REQUESTED.with(|r| r.replace(Some(Default::default()))));
+  f()
+}
+
 /// Run `f`, a test of whether a file exists (`\IfFileExists`, `\openin`, `\pdffilesize`): a name refused on the way
 /// is a Warning and the document takes its not-found branch; a refused read stays an Error (DG 2026-11-26). The
 /// severity follows the construct, never whether the file exists.

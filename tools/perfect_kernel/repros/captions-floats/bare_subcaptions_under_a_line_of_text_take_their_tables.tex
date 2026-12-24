@@ -1,0 +1,27 @@
+% witness: none (a reviewer's shape): text or a rule stands over the first of several top sub-captions
+% oracle:  pdflatex (TL 2025) 0 `!`: each caption stands over its own table, the text and the rule over all
+% engines: this batch's first round: (a) held the text, (b) table A, and the last table stood in no panel
+% status:  RED (FLOATCAPSr1) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `labels="LABEL:a" xml:id="S0.T1.st1"`
+% row:     has `labels="LABEL:b" xml:id="S0.T1.st2"`
+% row:     has `labels="LABEL:c" xml:id="S0.T2.st1"`
+% row:     has `labels="LABEL:d" xml:id="S0.T2.st2"`
+% row:     has `labels="LABEL:e" xml:id="S0.F1.sf1"`
+% row:     has `labels="LABEL:f" xml:id="S0.F1.sf2"`
+% row:     has `>Introtext</p> <break class="ltx_break"/> <table class="ltx_figure_panel" inlist="lot" labels="LABEL:a"`
+% row:     has `<text fontsize="90%">Two</text></caption> <tabular`
+% row:     has `<text fontsize="90%">Four</text></caption> <tabular`
+% row:     has `>Text B</p> <toccaption><tag close=" ">b</tag>Six</toccaption>`
+\documentclass{article}
+\usepackage{caption,subcaption}
+\begin{document}
+\begin{table}Introtext\par
+\subcaption{One}\label{a}\begin{tabular}{l}CellA\end{tabular}\par
+\subcaption{Two}\label{b}\begin{tabular}{l}CellB\end{tabular}\caption{Main}\label{m}\end{table}
+\begin{table}\hrule\subcaption{Three}\label{c}\begin{tabular}{l}CellC\end{tabular}
+\subcaption{Four}\label{d}\begin{tabular}{l}CellD\end{tabular}\caption{Next}\label{n}\end{table}
+\begin{figure}Text A\subcaption{Five}\label{e}Text B\subcaption{Six}\label{f}Source: us.\caption{Fig}\label{o}\end{figure}
+See \ref{a}, \ref{b}, \ref{m}; \ref{c}, \ref{d}, \ref{n}; \ref{e}, \ref{f}, \ref{o}.
+\end{document}

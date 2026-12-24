@@ -55,9 +55,11 @@ pub(super) fn load() -> Result<()> {
   }
   assign_value("blx@page@notes", true, Some(Scope::Global));
   // `\printfield{postnote}` (biblatex.def:2708), and `\pnfmt` (biblatex.sty:4369). A citation begins with `\blx@blxinit`,
-  // where a style installs its own tests (biblatex-sbl.def 2.0:17-29 `\ifpaginationequalstr`).
+  // where a style installs its own tests (biblatex-sbl.def 2.0:17-29 `\ifpaginationequalstr`); biblatex itself sets its public names
+  // there from `\blx@imc@…` (biblatex.sty:1139), which a style may have patched by then (biblatex-sbl.def 2.0:1268 `\mkpageprefix`).
   RawTeX!(
-    r"\protected\long\def\lx@blx@printnote#1#2{\ifcsundef{abx@ffd@*@#1}{#2}{\begingroup\blx@blxinit\csuse{abx@ffd@*@#1}{#2}\endgroup}}
+    r"\protected\long\def\lx@blx@printnote#1#2{\ifcsundef{abx@ffd@*@#1}{#2}{\begingroup\lx@blx@page@macros\blx@blxinit\csuse{abx@ffd@*@#1}{#2}\endgroup}}
+\let\lx@blx@page@macros\relax
 \protected\def\pnfmt{\lx@blx@printnote{postnote}}
 \protected\def\ppspace{\unskip\nobreakspace}\let\sqspace\ppspace
 \protected\def\bibrangedash{\textendash}\protected\def\bibrangessep{,\space}
@@ -69,8 +71,9 @@ pub(super) fn load() -> Result<()> {
     raw_tex(&s!(
       r"\edef\lx@blx@restore{{\catcode`\noexpand\&=\the\catcode`\&\relax}}\catcode`\&=3
 {definitions}\lx@blx@restore
-\def\do#1{{\expandafter\let\csname#1\expandafter\endcsname\csname blx@imc@#1\endcsname}}%
-\docsvlist{{ifinteger,ifnumeral,ifnumerals,ifpages,mkpageprefix}}%
+\def\lx@blx@page@macros{{\let\ifinteger\blx@imc@ifinteger\let\ifnumeral\blx@imc@ifnumeral
+\let\ifnumerals\blx@imc@ifnumerals\let\ifpages\blx@imc@ifpages\let\mkpageprefix\blx@imc@mkpageprefix}}%
+\lx@blx@page@macros
 \def\blx@imc@thefield#1{{\csuse{{abx@field@#1}}}}%
 \let\blx@resetformat\@gobbletwo
 \providecommand*\mkautorange{{\mknormrange}}

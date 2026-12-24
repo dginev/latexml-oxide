@@ -1,0 +1,14 @@
+% mechanism: control: `\newcommand` and `\newenvironment` take a plain-TeX name already.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A [a] and [b:c]."
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<p>A [a] and [b:c].</p>`
+\documentclass{article}
+\newcommand{\eqalign}[1]{[#1]}
+\newenvironment{eqalignno}[1]{[#1:}{]}
+\begin{document}
+A \eqalign{a} and \begin{eqalignno}{b}c\end{eqalignno}.
+\end{document}

@@ -1,0 +1,35 @@
+% witness: none (a reviewer's shapes; lpor2014.cls:2421 has one)
+% oracle:  pdflatex (0 `!`): X(PRa)Y X(EQb)Y X(BSc)Y X(IId)Y (IIz) X(HLe)Y
+% engines: MAIN1539 right; the second round of this fix refused each: the class only mentions the name when it is loaded
+% expect:  0 errors: a class we have read has made its definitions; what it defines later, or only uses, is free
+% status:  GREEN
+% row: errors 0
+% row: has `X(PRa)Y`
+% row: has `X(EQb)Y`
+% row: has `X(BSc)Y`
+% row: has `X(IId)Y (IIz)`
+% row: has `X(HLe)Y`
+\begin{filecontents*}[overwrite]{deferplain.sty}
+\ProvidesPackage{deferplain}
+\AtBeginDocument{\newcommand{\headline}[1]{(HL#1)}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{deferplain.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{deferplain}
+\LoadClass{article}
+\RequirePackage{deferplain}
+\AtBeginDocument{\newcommand{\proclaim}[1]{(PR#1)}}
+\newcommand{\jstyle}{\providecommand{\eqalign}[1]{(EQ##1)}}
+\newenvironment{myproof}{\newcommand{\beginsection}[1]{(BS##1)}}{}
+\newcommand{\showit}{\itemitem{z}}
+\end{filecontents*}
+\documentclass{deferplain}
+\newcommand{\itemitem}[1]{(II#1)}
+\jstyle
+\begin{document}
+X\proclaim{a}Y
+X\eqalign{b}Y
+\begin{myproof}X\beginsection{c}Y\end{myproof}
+X\itemitem{d}Y \showit{}
+X\headline{e}Y
+\end{document}

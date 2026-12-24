@@ -1,0 +1,19 @@
+% witness: 2511.11682 (apris.cls:3810, 99 Errors), 2510.17429 (ipsj.cls:4209, 141 Errors)
+% oracle:  pdflatex 0 `!`: amsthm.sty:77 `\renewcommand{\newtheorem}`: "Theorem 1.", "Lemma." without a number
+% engines: rust MAIN1505 Errors (`\cref@{thm}`, `\@nthm`), the theorems trivlist items; Perl 0, two `<theorem>`s
+% status:  GREEN (FATSMALL)
+% row:     count 2 `<theorem `
+% row:     lacks `Lemma 1`
+\documentclass{article}
+\makeatletter
+\def\newtheorem{\@ifstar{\theo@new{\it}{\ }}{\theo@new{}{\relax}}}
+\def\theo@new#1#2#3{\@namedef{theo@it@#3}{#1}\@namedef{theo@sp@#3}{#2}%
+  \@ifnextchar[{\@othm{#3}}{\@nthm{#3}}}
+\makeatother
+\usepackage{amsthm}
+\usepackage[capitalize]{cleveref}
+\newtheorem{thm}{Theorem}
+\newtheorem*{lem}{Lemma}
+\begin{document}
+\begin{thm}\label{a} A \end{thm} \begin{lem} B \end{lem} \cref{a}
+\end{document}

@@ -1,0 +1,23 @@
+% mechanism: `\ack` without `\begin`: the environment's start code opens our mode frame, never closed, and `$$` in it is an empty
+%   formula. In TeX environ's `\ack` takes all up to `\end{document}` and sets it. neurips_2021.sty beside is a stand-in.
+% witness: 2202.10720
+% oracle:  pdflatex 0 `!`: the heading, "We thank all.", "1 Two", "We have", the display a^2 = b, "and c."
+% engines: rust MAIN1455 1 E (Script ^ can only appear in math mode) and a Warning, "We have a^2 = b and c."; perl 1 E, the same text
+% expect:  0 errors, 0 warnings; the display is one
+% status:  RED (MAIN1455) -> GREEN (FATNAMES)
+% row:     errors 0
+% row:     has `<title>Acknowledgments and Disclosure of Funding</title>`
+% row:     has `<p>We have</p> <equation xml:id="S1.Ex1"> <Math mode="display" tex="a^{2}=b"`
+\documentclass{article}
+\usepackage[final]{neurips_2021}
+\begin{document}
+Text.
+
+\ack
+We thank all.
+
+\section{Two}
+We have
+$$ a^2 = b $$
+and $c$.
+\end{document}

@@ -2,10 +2,14 @@
 % `type` key sets `\@captype`), inside a `figure` too: pdflatex prints "Table 1: F" and the next figure is
 % Figure 1. The caption is numbered as the enclosing figure's, and later figures shift by one.
 % witness: 57cp review 5 (capset.tex).
-% status:  RED (Perl alike: Figure 1, Figure 2)
+% status:  RED -> GREEN (FLOATCAPS) (Perl alike: Figure 1, Figure 2)
 % oracle:  pdflatex 0 errors; "Table 1: F", "Figure 1: K", "Refs F=1 K=1".
 % engines: rust 57cp5: Figure 1: F, Figure 2: K.
 % expect:  0 errors, 0 warnings; the pdflatex numbers.
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     lacks `<tag role="refnum">2</tag>`
 \documentclass{article}
 \usepackage{caption}
 \begin{document}

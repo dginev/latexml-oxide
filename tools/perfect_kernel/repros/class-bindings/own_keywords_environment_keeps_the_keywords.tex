@@ -1,0 +1,24 @@
+% witness: 2505.02980 (cas-common.sty:1612 declares `{keywords}` with the kernel's declarators)
+% oracle:  pdflatex (0 `!`): the class's `{keywords}` stays, "alpha beta" under "Keywords"
+% engines: MAIN1545 keeps the keywords; the first rounds of this fix freed the name for the document's `KW:`
+% expect:  0 errors, the keywords in the front matter
+% status:  GREEN
+% requires: cas-sc.cls
+% row: errors 0
+% row: has `<classification scheme="keywords">`
+% row: lacks `KW:`
+\documentclass[a4paper,fleqn]{cas-sc}
+\ProvideDocumentEnvironment{keywords}{O{}}{\par KW: }{\par}
+\begin{document}
+\title[mode=title]{T}
+\author[1]{A. Monaco}
+\affiliation[1]{organization={Univ}}
+\begin{abstract}
+Abs.
+\end{abstract}
+\begin{keywords}
+alpha \sep beta
+\end{keywords}
+\maketitle
+Text.
+\end{document}

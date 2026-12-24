@@ -1,0 +1,22 @@
+% oracle:  pdflatex (TL 2025) 0 `!`; "See 1, 1, 1, 2." (caption.sty:546-549)
+% engines: rust MAIN1541 = "1, 1, 2, 3"; the first round the same
+% status:  RED (MAIN1541) -> GREEN (FLOATCAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<tag role="refnum">1</tag>`
+% row:     has `labels="LABEL:b LABEL:c" panelcols="1" xml:id="S0.F1b"`
+% row:     count 1 `<tag role="refnum">2</tag>`
+% row:     lacks `<tag role="refnum">3</tag>`
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\begin{figure}A\caption{One.}\label{a}\end{figure}
+\begin{figure}
+\ContinuedFloat
+B\caption{Two.}\label{b}
+\nextfloat
+C\caption{Three.}\label{c}
+\end{figure}
+\begin{figure}D\caption{Four.}\label{d}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{d}.
+\end{document}
