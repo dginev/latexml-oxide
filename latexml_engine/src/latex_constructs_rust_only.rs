@@ -100,6 +100,8 @@ fn expl3_layer() -> bool {
 // ltcmd keep them quietly. Guard:
 // `perfect_kernel_batch56::tagpdf_base_redeclares_the_stubbed_api_cleanly`.
 LoadDefinitions!({
+  // The engine's theorem definer under a name no class redefines, for amsthm_sty.rs (amsthm.sty:77-92).
+  Let!("\\lx@kernel@newtheorem", "\\newtheorem");
   // Pushed by `begin_itemize` onto a list environment's `afterGroup` with the depth it saved:
   // restores `\@listdepth` at the list's end (the `\endlist` half of latex.ltx:15913). A restore,
   // not a decrement: a binding list closed by the kernel `\endlist` (nih/denselists'

@@ -1928,7 +1928,8 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // the selector's spelling read only as `\string` does, to name the accent; AUTHTABACC r1, 476 -> 477: the body
   // compared whole with each of the two, a table each — review revAUTHTABACC S1)
   // (FA5STAR r1, 477 -> 473: `icon_macro_options`'s catcode arms, one line where they were five; the same reads)
-  ("classify", 473),
+  // (FATSMALL, 473 -> 469: `opening_declarations` takes a declaration's arguments from `non_printing_end`)
+  ("classify", 469),
   // (E0h: the rest of `author_block/` Z18m moved unchanged to `classify/old_reader/`, split off from `classify`'s row;
   // P5a, 131 -> 113: `names_continue`, `names_list_continues`, `notes_only_line`, `hoist_wrapped_separators` deleted with
   // their last caller, IEEEtran's `name_memberships`; P6f2, 109 -> 107: `line_parts`' parenthesis span, the split's rule
@@ -3501,7 +3502,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // (NUMBERMATHSYM, 168 -> 169: `register_value_from` reads a math symbol's number by meaning, `math_code_meaning`)
   ("latexml_core/src/gullet.rs", 169),
   ("latexml_core/src/keyval.rs", 1),
-  ("latexml_core/src/keyvals.rs", 22),
+  // (FATSMALL, 22 -> 23: the second `=` that ends a value is a macro's delimiter, keyval.sty:35 `#1=#2=#3`, which TeX
+  // matches by character and catcode, not by meaning: tex.web §392)
+  ("latexml_core/src/keyvals.rs", 23),
   // (MEMA, 47 -> 46: `handle_escape` spells the name in a reused buffer instead of `s!("\\{}", ch)`, which counted)
   // (CRASH397B +1: `catcode_of` reads `BIB_DATA_LITERALS` by catcode, as the mouth's other catcode reads do)
   // (ENCURL +2: a C1 byte of a byte-decoded line under [utf8] reads as other, a catcode decision on the character, OD #481)

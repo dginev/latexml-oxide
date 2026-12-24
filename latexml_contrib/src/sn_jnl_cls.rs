@@ -61,6 +61,8 @@ use crate::shipped_class::{
   class_text_loads_at, shipped_class_text,
 };
 
+mod href_order;
+
 /// This binding's frontmatter conventions (OXIDIZED_DESIGN_DIVERGENCES #837): the kernel's, but a name's labels print
 /// after it (2412.01641's sn-jnl.cls:498-500), so a starred name's `*` no corresponding line explains shows on the name
 /// (`declare_unexplained_name_labels`, OD #1064, #1066; 2509.19318).
@@ -234,12 +236,13 @@ LoadDefinitions!({
   });
   ProcessOptions!();
   // sn-jnl.cls:1462-1467 `\breakurldefns`: without the `pdflatex` option the class loads breakurl and makes `\href`
-  // its `\burlalt` — the first argument shown, the second the link (breakurl.sty:50-51). That `\let` is not made
-  // (OXIDIZED_DESIGN_DIVERGENCES #654, a surpass): the authors write hyperref's `\href{url}{text}` (10 of 12 sampled
-  // papers: 2405.04967, 2207.12959, 2603.09685), which the swap turns into the URL shown and the text linked; the
-  // template's own swapped order (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832) is the exception. breakurl
-  // is still loaded, as the class does.
-  RawTeX!(r"\if@pdflatex\else\RequirePackage[hyphenbreaks]{breakurl}\fi");
+  // its `\burlalt` — the first argument shown, the second the link (breakurl.sty:50-51). The authors write hyperref's
+  // `\href{url}{text}` more often (2405.04967, 2207.12959, 2603.09685): `href_order` tells the two apart
+  // (OXIDIZED_DESIGN_DIVERGENCES #654, a surpass).
+  if !if_condition(&T_CS!("\\if@pdflatex"))?.unwrap_or(false) {
+    RequirePackage!("breakurl", options => vec![s!("hyphenbreaks")]);
+    href_order::define_href()?;
+  }
 
   // The numbers of the list levels (:1036-1039 of 2212.06022's copy): the labels are every copy's, the referred-to numbers
   // the paper's copy's (`1a` since late 2022, 2302.00316; `11a` before, 2103.04081). Article's label holds the number, so

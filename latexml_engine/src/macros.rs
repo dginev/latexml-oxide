@@ -201,7 +201,9 @@ macro_rules! parameter_rust_type {
   // For now return the raw Tokens for KeyVals, until we figure out how to
   // do TryInto with access to the current "state" object.
   (OptionalKeyVals) => {Option<KeyVals>};
+  (OptionalKeyValsWhole) => {Option<KeyVals>};
   (RequiredKeyVals) => {KeyVals};
+  (RequiredKeyValsWhole) => {KeyVals};
   (KeyVals) => {KeyVals};
   ($other:ident) => {$other};
 }

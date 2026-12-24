@@ -906,8 +906,8 @@ fn at_document_hook(
     // K7 (KERNEL_CAPABILITIES.md): latex.ltx keeps ONE FIFO `\@begindocumenthook`
     // (`\AtBeginDocument` = `\AddToHook{begindocument}`). A `#`-bearing chunk
     // cannot go through lthooks' cleanup here (K3), so it is stored under a
-    // fresh `\lx@bdhook@N` macro — a no-parameter body keeps its `#` tokens
-    // verbatim, exactly what the private store replayed — and THAT `#`-free
+    // fresh `\lx@bdhook@N` macro — its body unpacked, so `##` stays `##`,
+    // exactly what the private store replayed (2003.11645) — and THAT `#`-free
     // name is what lthooks receives, at the chunk's registration position:
     // alphabeta.sty:103-699's `#`-chunk before hep-math-font.sty:150-202's
     // `#`-free one (hep-paper-documentation; a separate first-fired store
@@ -921,7 +921,7 @@ fn at_document_hook(
       static BDHOOK_SEQ: AtomicUsize = AtomicUsize::new(0);
       let n = BDHOOK_SEQ.fetch_add(1, Ordering::Relaxed);
       let cs = T_CS!(s!("\\lx@bdhook@{n}"));
-      DefMacro!(cs, None, rules, scope => Some(Scope::Global));
+      sect05::store_code(cs, rules, Some(Scope::Global))?;
       let mut out = vec![T_CS!("\\AddToHook"), T_BEGIN!()];
       out.extend(ExplodeText!(hook));
       out.push(T_END!());

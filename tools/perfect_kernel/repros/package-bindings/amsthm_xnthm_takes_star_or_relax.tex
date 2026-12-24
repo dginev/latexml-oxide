@@ -1,0 +1,21 @@
+% amsthm.sty:77-92 defines `\newtheorem` as `\@ifstar{\@xnthm *}{\@xnthm\relax}`; classes and papers wrap `\@xnthm` in this
+% form (aomart.cls:676-679). Witness 2611.23214 (a runaway of 620 Errors).
+% status: GREEN (FATSMALL)
+% row: has `Theorem 1.1`
+% row: has `Remark`
+% row: count 2 `<theorem `
+% row: errors 0
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\renewcommand{\newtheorem}{\@ifstar{\my@star}{\my@plain}}
+\newcommand\my@star[1][]{\@xnthm *}
+\newcommand\my@plain[1][]{\@xnthm \relax}
+\makeatother
+\newtheorem[{}\it]{thm}{Theorem}[section]
+\newtheorem*{rem}{Remark}
+\begin{document}
+\section{One}
+\begin{thm}First.\end{thm}
+\begin{rem}Second.\end{rem}
+\end{document}

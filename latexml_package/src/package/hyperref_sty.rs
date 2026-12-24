@@ -2676,7 +2676,7 @@ pub fn define_hypersetup() -> Result<()> {
   // Digest & store the options
   // Perl: DefPrimitive('\hypersetup RequiredKeyVals:Hyp', sub {
   //   hyperref_setoption($key, Digest($value)); });
-  DefPrimitive!("\\hypersetup RequiredKeyVals:Hyp", sub[(kv)] {
+  DefPrimitive!("\\hypersetup RequiredKeyValsWhole:Hyp", sub[(kv)] {
     for (key, value) in kv.get_pairs() {
       let value_str = value.to_string();
       // A bare `colorlinks` is `colorlinks=true`: hyperref.sty:3204

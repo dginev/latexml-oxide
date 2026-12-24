@@ -1134,7 +1134,7 @@ LoadDefinitions!({
   DefKeyVal!("framed", "margin", "Dimension");
   DefKeyVal!("framed", "rule", "Dimension");
   DefConstructor!(
-    "\\lx@framed OptionalKeyVals:framed {}",
+    "\\lx@framed OptionalKeyValsWhole:framed {}",
     "<ltx:text framed='#framed' framecolor='#framecolor' cssstyle='#cssstyle' \
   _noautoclose='1'>#2</ltx:text>",
     enter_horizontal => true,

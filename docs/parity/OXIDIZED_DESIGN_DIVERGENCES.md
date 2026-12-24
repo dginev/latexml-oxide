@@ -13608,19 +13608,21 @@ Document.pm:1447-1456 recordID does, `biba`, and freed as :1460 unRecordID); a l
 Where the empty one stays (topical groups), the first group keeps that `biba` with entries `bib.bibN`, and the next
 group's `biba` is renamed `bibaa`. Guards `perfect_kernel_batch68w::heading_inside_thebibliography_*`.
 
-### 654. sn-jnl without its `pdflatex` option keeps hyperref's `\href`
+### 654. sn-jnl without its `pdflatex` option takes `\href` in either order
 
 sn-jnl.cls:1462-1467 (`\breakurldefns`, run when the `pdflatex` option is absent) loads breakurl and makes
 `\let\href\burlalt`: `\href{a}{b}` then shows `a` and links `b` (breakurl.sty:50-51 `\hyper@linkurl{\Hurl{#1}}{#2}`),
-the reverse of hyperref's `\href{url}{text}`. The authors write hyperref's order (10 of 12 sampled sn-jnl papers
+the reverse of hyperref's `\href{url}{text}`. Most authors write hyperref's order (10 of 12 sampled sn-jnl papers
 without the option: 2405.04967 lost 63 links to `href="mp-66"`-style targets, 2207.12959, 2603.09685), for which the
-class's PDF shows the URL linked to the text. sn_jnl_cls.rs loads breakurl and does not make the `\let` (main-session
-ruling 2026-10-16 by the user's priority order: author content, then semantic links, then PDF fidelity). The template's
-own swapped order (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832) is then hyperref's reading of it: the URL is
-the link text, its `_` a script error (2 Errors), as pdflatex errs with the `pdflatex` option. Repros
-class-bindings/sn_jnl_href_keeps_hyperref_order (guard
+class's PDF shows the URL linked to the text; others the class's (`\href{here.}{https://…/Datasets_-_RMSC/…}`, 2401.05832;
+2112.15439, 2502.15856, 2203.09162, 2308.15559, 2309.09353). So `sn_jnl_cls/href_order.rs` keeps hyperref's order (ruling 2026-10-16:
+author content, then semantic links, then PDF fidelity) unless the first argument is plainly no link and the second is one
+(`scheme://…`, `mailto:…`; DG 2026-12-23): then the first is shown, as in the class's PDF
+(an accent and a formula in it as the author means them, where the PDF prints their code). An empty first argument, a command, `#…`, `run:`, `file:`,
+`tel:`, `urn:` or `www.` may be a link and keeps hyperref's order. One Info per document. Neither breakurl's `\burlalt` nor
+hyperref's own `\href` guesses. Repros class-bindings/sn_jnl_href_keeps_hyperref_order (guard
 `perfect_kernel_batch68w::sn_jnl_href_keeps_hyperref_order_without_pdflatex`), class-bindings/sn_jnl_href_swapped_order
-(RED).
+(`guard_rows::class_bindings`).
 
 ### 655. apacite's `\cite` is parenthetical, with or without notes, in its classic citation mode
 

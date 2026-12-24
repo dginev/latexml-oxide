@@ -2066,10 +2066,16 @@ LoadDefinitions!({
   // object. This can be achieved using comma-separated key values in
   //   RequiredKeyVals[*][+]: $prefix|$keysets|$skip
   //   OptionalKeyVals[*][+]: $prefix|$keysets|$skip
+  //
+  // A value ends at a second `=`, as for `\setkeys`. A reader that keeps all after the first (`\kvsetkeys`, or a command
+  // of our own whose values may hold one) takes
+  //   RequiredKeyValsWhole: $keyset
+  //   OptionalKeyValsWhole: $keyset
 
   pub fn required_key_vals(
     star: bool,
     plus: bool,
+    whole: bool,
     _inner: Option<&Parameters>,
     extra: &[Tokens],
   ) -> Result<KeyVals> {
@@ -2091,6 +2097,7 @@ LoadDefinitions!({
       keyvals_aux(Some(T_END!()), KVSpec {
         star,
         plus,
+        whole,
         prefix,
         keysets,
         ..KVSpec::default()
@@ -2105,25 +2112,30 @@ LoadDefinitions!({
   }
 
   DefParameterType!(RequiredKeyVals, sub[inner, extra] {
-    required_key_vals(false, false, inner, extra)
+    required_key_vals(false, false, false, inner, extra)
   },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
   DefParameterType!(RequiredKeyValsStar, sub[inner, extra] {
-    required_key_vals(true, false, inner, extra)
+    required_key_vals(true, false, false, inner, extra)
   },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
   DefParameterType!(RequiredKeyValsPlus, sub[inner, extra] {
-    required_key_vals(false, true, inner, extra)
+    required_key_vals(false, true, false, inner, extra)
   },
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
   DefParameterType!(RequiredKeyValsStarPlus, sub[inner, extra] {
-    required_key_vals(true, true, inner, extra)
+    required_key_vals(true, true, false, inner, extra)
+  }, reversion => sub[arg, _inner, _extra] {
+    Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
+  });
+  DefParameterType!(RequiredKeyValsWhole, sub[inner, extra] {
+    required_key_vals(false, false, true, inner, extra)
   }, reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_BEGIN!(), Tokens::new(arg).revert(), T_END!()))
   });
@@ -2131,6 +2143,7 @@ LoadDefinitions!({
   pub fn optional_key_vals(
     star: bool,
     plus: bool,
+    whole: bool,
     _inner: Option<&Parameters>,
     extra: &[Tokens],
   ) -> Result<Option<KeyVals>> {
@@ -2143,6 +2156,7 @@ LoadDefinitions!({
       let kvs: KeyVals = keyvals_aux(Some(T_OTHER!("]")), KVSpec {
         star,
         plus,
+        whole,
         prefix,
         keysets,
         ..KVSpec::default()
@@ -2154,25 +2168,31 @@ LoadDefinitions!({
   }
 
   DefParameterType!(OptionalKeyVals, sub[inner, extra] {
-    optional_key_vals(false, false, inner, extra)
+    optional_key_vals(false, false, false, inner, extra)
   }, optional=>true,
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))
   });
   DefParameterType!(OptionalKeyValsStar, sub[inner, extra] {
-    optional_key_vals(true, false, inner, extra)
+    optional_key_vals(true, false, false, inner, extra)
   }, optional=>true,
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))
   });
   DefParameterType!(OptionalKeyValsPlus, sub[inner, extra] {
-    optional_key_vals(false, true, inner, extra)
+    optional_key_vals(false, true, false, inner, extra)
   }, optional=>true,
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))
   });
   DefParameterType!(OptionalKeyValsPlusStar, sub[inner, extra] {
-    optional_key_vals(true, true, inner, extra)
+    optional_key_vals(true, true, false, inner, extra)
+  }, optional=>true,
+  reversion => sub[arg, _inner, _extra] {
+    Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))
+  });
+  DefParameterType!(OptionalKeyValsWhole, sub[inner, extra] {
+    optional_key_vals(false, false, true, inner, extra)
   }, optional=>true,
   reversion => sub[arg, _inner, _extra] {
     Ok(Tokens!(T_OTHER!("["), Tokens::new(arg).revert(), T_OTHER!("]")))

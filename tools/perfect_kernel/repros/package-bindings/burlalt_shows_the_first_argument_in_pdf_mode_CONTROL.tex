@@ -1,0 +1,12 @@
+% breakurl's `\burlalt` under PDF output: the first argument is shown, the second is the link (breakurl.sty:50-51).
+% witness: 1906.04600, 1910.07464, 2411.02578
+% oracle:  pdflatex 0 `!`: "1808.07557" linked to the URL
+% status:  CONTROL (green on MAIN1552)
+% row:     has `href="https://arxiv.org/abs/1808.07557"`
+% row:     lacks `href="1808.07557"`
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{breakurl}
+\begin{document}
+See \burlalt{1808.07557}{https://arxiv.org/abs/1808.07557} here.
+\end{document}

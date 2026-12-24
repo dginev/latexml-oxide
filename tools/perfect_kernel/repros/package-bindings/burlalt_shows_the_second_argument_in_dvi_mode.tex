@@ -1,0 +1,12 @@
+% breakurl's `\burlalt` under DVI output: the first argument is the link, the second is shown (breakurl.sty:179-222, its manual).
+% oracle:  latex+dvips 0 `!`: "the paper" linked to the URL
+% status:  GREEN (FATSMALL); MAIN1552 linked to `the paper`
+% row:     has `href="https://arxiv.org/abs/1808.07557"`
+% row:     lacks `href="the`
+\documentclass{article}
+\pdfoutput=0
+\usepackage{hyperref}
+\usepackage{breakurl}
+\begin{document}
+See \burlalt{https://arxiv.org/abs/1808.07557}{the paper} here.
+\end{document}
