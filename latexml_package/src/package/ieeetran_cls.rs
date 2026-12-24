@@ -757,7 +757,7 @@ LoadDefinitions!({
   // IEEEtran's `\appendices` is its own code, not a call of `\appendix`, so it reaches the kernel's through a copy
   // taken here: a document's `\let\appendix\appendices` (2605.23316) then runs once instead of looping.
   // (not the class's `\appendix`, which would run the paper's IEEEtran copy's: this binding has its own)
-  DefMacro!("\\lx@IEEE@appendix", "\\@appendix");
+  DefMacro!("\\lx@IEEE@appendix", "\\lx@begin@appendix");
   // IEEEtran.cls:5597-5627: a theorem numbered within sections prints the section through
   // `\@IEEEthmcounterinsection`, `\arabic` (so "Theorem 2.1" where `\thesection` is "II"), "A" after `\appendix`, `\Alph`
   // after `\appendices` (`A\arabic` under `romanappendices`), :5737/:5768/:5773. Perl's binding prints `\thesection`,

@@ -1,0 +1,22 @@
+% mechanism: the mark is a caption's, `\protect`ed, and the text names it by `[\value{footnote}]`; a second pair
+%   follows under a section heading's mark.
+% witness:  2310.00924 (sections/appendix.tex, three figures)
+% oracle:  pdflatex 0 `!`: "Figure 1: Path1 here.", "1 World coordinates.", "1 Head2", "2 Title 2 note."
+% engines: rust MAIN1502 no end (time-out, no XML)
+% expect:  0 errors; each text once in the body of its caption or title, the inner marks marks
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `Path<note mark="1" role="footnote" `
+% row:     has `<note mark="1" role="footnotemark" `
+% row:     has `Head<note mark="2" role="footnote" `
+% row:     has `Title <note mark="2" role="footnotemark" `
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+\begin{figure}\begin{minipage}{\textwidth}
+X\caption{Path\protect\footnotemark\ here.}
+\footnotetext{\footnotemark[\value{footnote}]World coordinates.}
+\end{minipage}\end{figure}
+\section{Head\protect\footnotemark}
+\footnotetext{Title \footnotemark[2]note.}
+\end{document}

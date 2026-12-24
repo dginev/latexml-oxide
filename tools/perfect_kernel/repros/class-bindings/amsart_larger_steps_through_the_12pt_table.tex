@@ -1,0 +1,13 @@
+% mechanism: `\larger` steps through the table of the class's size option (amsart.cls:275-279), from the size here, not by one factor;
+%   past the ends it stays at the last entry.
+% witness: synthetic (neighbour of 1007.0902, AMSSIZEALIAS)
+% oracle:  pdflatex 0 `!`: `\f@size` 14.4, 17.28, 12 (after `\small`), 24.88, 7 for a `\normalsize` of 12
+% engines: rust e3c7689cda0 prints "[2]", "[9]"
+% expect:  0 errors; 120%, 144%, 100%, 207%, 58%
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A <text fontsize="120%">one</text> <text fontsize="144%">two</text> <text fontsize="90%">sm</text>all <text fontsize="207%">last</text> <text fontsize="58%">first</text> B</p>`
+\documentclass[12pt]{amsart}
+\begin{document}
+A {\larger one} {\larger[2]two} {\small sm\larger all} {\larger[9]last} {\smaller[9]first} B
+\end{document}

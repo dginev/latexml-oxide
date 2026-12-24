@@ -1,0 +1,16 @@
+% mechanism: `\let` saves the command itself, native or not; `\ldots`, `\Rightarrow` (a `\mathchardef`) under `\edef` end too.
+% witness: 2605.05840 (SELFNAME; no loop)
+% oracle:  pdflatex 0 `!`: "a |= b", "a, ..., b", "a => b"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the formulas
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<XMTok meaning="models" role="RELOP">⊧</XMTok>`
+% row:     has `tex="a\Rightarrow b"`
+\documentclass{article}
+\let\origmodels\models
+\renewcommand{\models}{\origmodels}
+\edef\origR{\Rightarrow}
+\begin{document}
+$a\models b$ $a\origR b$
+\end{document}

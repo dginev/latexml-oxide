@@ -1,0 +1,21 @@
+% mechanism: a rule "a mark inside a note never takes a text" would lose the usual note of a note,
+%   whose text follows its `\footnote` (numbers given); and a text no mark uses stays where it is, with its inner mark.
+% witness:  2309.16940 (`\footnotetext[2]{… \footnotemark[1]Corresponding author.}`, no text 1), synthetic for the nested pair
+% oracle:  pdflatex 0 `!`: "A1 .", notes "1 Outer 2 end.", "2 Inner.", "7 Alone 7 here."
+% engines: rust MAIN1502 as TeX
+% expect:  0 errors; the inner text in the mark of the outer note; "Alone" once
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `A<note mark="1" role="footnote" `
+% row:     has `Outer <note mark="2" role="footnote" `
+% row:     count 1 `Inner.`
+% row:     has `<note mark="7" role="footnotetext" `
+% row:     has `Alone <note mark="7" role="footnotemark" `
+\documentclass{article}
+\begin{document}
+A\footnote{Outer \footnotemark[2] end.}.
+\footnotetext[2]{Inner.}
+
+B.
+\footnotetext[7]{Alone \footnotemark[7]here.}
+\end{document}

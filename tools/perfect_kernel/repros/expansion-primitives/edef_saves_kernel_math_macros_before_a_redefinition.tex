@@ -1,0 +1,21 @@
+% mechanism: as edef_saves_models_before_a_redefinition, for other macros of fontmath.ltx that are native here: a repair of `\models`
+%   alone leaves them. Each alone is the same Fatal; so are `\ddots`, `\vdots`, `\dots`, `\Relbar`, `\surd`, `\Longrightarrow`, `\hookrightarrow`.
+% witness: synthetic (neighbour of 2605.05840, SELFNAME)
+% oracle:  pdflatex 0 `!`: the seven formulas, as without the `\W` line
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; the seven formulas of the same document without the `\W` line
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `text="a bowtie b"`
+% row:     has `text="Planck-constant-over-2-pi"`
+% row:     has `text="a approaches-limit b"`
+% row:     has `text="a not-equals b"`
+% row:     has `text="a * cdots * b"`
+% row:     has `text="a iff b"`
+% row:     has `text="a maps-to b"`
+\documentclass{article}
+\def\W#1#2{\edef#2{#1}\def#1{#2}}
+\W\bowtie\oldA \W\hbar\oldB \W\doteq\oldC \W\neq\oldD \W\cdots\oldE \W\iff\oldF \W\mapsto\oldG
+\begin{document}
+$a\bowtie b$ $\hbar$ $a\doteq b$ $a\neq b$ $a\cdots b$ $a\iff b$ $a\mapsto b$
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: `\bmdefine\bx{x}` written to a file and read back: our body names the private `\lx@bm`, bm.sty's `\bm@protect` writes `\bx `.
+% oracle:  pdflatex 0 `!`: the file holds `$\bx $`
+% engines: MAIN1532 GREEN (writes `\bm {x}`); the first LOOPSELF build undefined `\lx`
+% status:  GREEN (e3c7689cda0; RED while the private names were `\lx@native@…`, `\lx@bm`)
+% row:     errors 0
+% row:     lacks `\lx`
+\documentclass{article}
+\usepackage{bm}
+\makeatletter
+\newwrite\ans
+\newcommand\answer[1]{{\let\protect\@unexpandable@protect\immediate\write\ans{#1\par}}}
+\makeatother
+\bmdefine\bx{x}
+\newcommand\by{\bm{y}}
+\begin{document}
+\immediate\openout\ans=\jobname.ans
+\answer{If $\bx$ then.}
+\answer{If $\by$ then.}
+\immediate\closeout\ans
+\input{\jobname.ans}
+\section{Of $\bx$}
+\end{document}

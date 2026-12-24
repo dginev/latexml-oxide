@@ -5612,9 +5612,12 @@ fn maketitle_left_to_replay() -> bool {
 }
 
 /// Does the title-page deposit run the class's `\@maketitle` (ahead of the replay)? Not LaTeX's own (the kernel's
-/// marker alone: nothing to deposit, as `\@empty`), nor one left to the replay ([`maketitle_left_to_replay`]).
+/// marker alone: nothing to deposit, as `\@empty`), nor one left to the replay ([`maketitle_left_to_replay`]), nor one
+/// that would never end (`own_title_page_never_ends`).
 pub(crate) fn title_page_deposits() -> bool {
-  !maketitle_is_kernels() && !maketitle_left_to_replay()
+  !maketitle_is_kernels()
+    && !maketitle_left_to_replay()
+    && !crate::frontmatter_stores::own_title_page_never_ends()
 }
 
 /// Gives back the operand values set before the title-page deposit (`gullet::set_operand_values`).

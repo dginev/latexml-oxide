@@ -1,3 +1,5 @@
+use latexml_core::common::font::defsize;
+
 use crate::prelude::*;
 
 /// amsart.cls:350 — 10pt is the default size: `\@typesizes`, the sizes `\@xsetfontsize` picks from, unless a size
@@ -127,20 +129,36 @@ LoadDefinitions!({
   ProcessOptions!();
 
   //======================================================================
-  // Font size commands:
+  // Font size commands: amsart.cls:171-208's, each a size of its own (Perl's aliases, KNOWN_PERL_ERRORS #1614), unless the
+  // class amsaddr brings this binding over has its own: aims.cls:144 `\def\footnotesize{\Small}` ran itself (1007.0902
+  // 1311.5138 1702.00362 2004.10961 2211.16085 2403.04707 2501.07693 2603.07588 2207.01804).
 
-  DefPrimitive!("\\larger",  None, font => { scale => 1.2 });
-  // amsart.cls `\smaller` is relative (`\larger[-1]`), as `\larger`; Perl's absolute `size => 1/1.2`
-  // (ams_support.sty.ltxml:46, KNOWN_PERL_ERRORS #404) gave a 0.83pt font and, once size switches set
-  // the leading (58c), a 1pt `\baselineskip`.
-  DefPrimitive!("\\smaller", None, font => { scale => 0.8333333333333334 }); // 1/1.2
+  let unset = |cs: &str| !is_defined(cs);
+  // amsart.cls:171-181: steps through `\@typesizes`, from the entry nearest the size here, each relative to entry 6, the
+  // `\normalsize`, as ours are. Perl's `size => 1/1.2` is a 0.83pt font (ams_support.sty.ltxml:46, KNOWN_PERL_ERRORS #404).
+  if unset("\\larger") {
+    RawTeX!(r"\newcommand\larger[1][1]{{\def\or##1##2{##1 }\xdef\lx@ams@sizes{\@typesizes}}\lx@ams@larger{#1}{\lx@ams@sizes}}");
+    DefPrimitive!("\\lx@ams@larger{}{}", sub[(steps, sizes)] {
+      let (steps, sizes) = (Expand!(steps).to_string(), Expand!(sizes).to_string());
+      let steps = steps.trim().parse::<i32>().unwrap_or(1);
+      let sizes: Vec<f64> = sizes.split_whitespace().filter_map(|size| size.parse().ok()).collect();
+      if let (Some(normal), Some(now)) = (sizes.get(5), lookup_font().and_then(|font| font.size)) {
+        let away = |size: &f64| (size / normal - now / defsize()).abs();
+        let here = (0..sizes.len()).min_by(|&a, &b| away(&sizes[a]).total_cmp(&away(&sizes[b])));
+        let there = (here.unwrap_or(5) as i32 + steps).clamp(0, sizes.len() as i32 - 1);
+        merge_font(fontmap!(size => sizes[there as usize] / normal * defsize()));
+      }
+      Ok(Vec::new())
+    });
+  }
+  if unset("\\smaller") { RawTeX!(r"\newcommand\smaller[1][1]{\larger[-#1]}"); }
 
   // \@xsetfontize
-  DefPrimitive!("\\TINY", None, font => { size => 3 });
-  DefPrimitive!("\\Tiny", None, font => { size => 4 });
-  Let!("\\SMALL", "\\scriptsize");
-  Let!("\\Small", "\\footnotesize");
-  DefPrimitive!("\\HUGE", None, font => { size => 29.8 });
+  if unset("\\TINY")  { DefPrimitive!("\\TINY",  None, font => { size => 3 }); }
+  if unset("\\Tiny")  { DefPrimitive!("\\Tiny",  None, font => { size => 5 }); }
+  if unset("\\SMALL") { DefPrimitive!("\\SMALL", None, font => { size => 7 }); }
+  if unset("\\Small") { DefPrimitive!("\\Small", None, font => { size => 8 }); }
+  if unset("\\HUGE")  { DefPrimitive!("\\HUGE",  None, font => { size => 29.8 }); }
   Let!("\\upn", "\\textup");
 
   //======================================================================
@@ -182,24 +200,32 @@ LoadDefinitions!({
   //======================================================================
   // Sec. 4. Top Matter
   // FrontMatter:
-  DefMacro!("\\shorttitle{}", "\\lx@add@toctitle{#1}");
+  // (a class copied from amsart.cls has its stores of these names, `\let\addresses\@empty`, and runs
+  // `\addresses\endgroup` at the document's end: they stay its own, as its sizes above; aims.cls, 1007.0902, 2207.01804)
+  if unset("\\shorttitle") { DefMacro!("\\shorttitle{}", "\\lx@add@toctitle{#1}"); }
   // Author / address fields — preserve as ltx:note so the strings
   // reach the XML output instead of being gobbled (content-
   // preserving). These are typically the short-form variants
   // already covered by \author / \address from the main flow, but
   // when authors set them explicitly the values are still real
   // metadata.
-  DefMacro!("\\shortauthor{}",
-    "\\lx@add@frontmatter{ltx:note}[role=shortauthor]{#1}");
-  DefMacro!("\\authors{}",
-    "\\lx@add@frontmatter{ltx:note}[role=authors]{#1}");
+  if unset("\\shortauthor") {
+    DefMacro!("\\shortauthor{}",
+      "\\lx@add@frontmatter{ltx:note}[role=shortauthor]{#1}");
+  }
+  if unset("\\authors") {
+    DefMacro!("\\authors{}",
+      "\\lx@add@frontmatter{ltx:note}[role=authors]{#1}");
+  }
   // Perl `ams_support.sty.ltxml` L82: `DefMacro('\shortauthors{}', Tokens())`
   // — gobble (redundant running head). Match Perl; preserving it errored on a
   // literal `&` in the running head (catcode-4 `&` → stray-`&`). See 0709.4236
   // and aas_support_sty.rs.
-  def_macro_noop("\\shortauthors{}")?;
-  DefMacro!("\\addresses{}",
-    "\\lx@add@frontmatter{ltx:note}[role=addresses]{#1}");
+  if unset("\\shortauthors") { def_macro_noop("\\shortauthors{}")?; }
+  if unset("\\addresses") {
+    DefMacro!("\\addresses{}",
+      "\\lx@add@frontmatter{ltx:note}[role=addresses]{#1}");
+  }
   // The AMS classes replace these setters with amsart's storage (`amsart_author_storage`);
   // without an AMS class (the `\curraddr`/`\subjclass` autoloads) `\author` stores nothing.
   RawTeX!(r"\def\lx@ams@addto@authors#1#2{}");

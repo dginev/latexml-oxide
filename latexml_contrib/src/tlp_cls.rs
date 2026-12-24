@@ -16,7 +16,7 @@ LoadDefinitions!({
     r"\def\lx@tlp@eqsep{}"
   });
   RawTeX!(
-    r"\def\appendix{\par\@appendix\@addtoreset{equation}{section}\@addtoreset{figure}{section}%
+    r"\def\appendix{\par\lx@begin@appendix\@addtoreset{equation}{section}\@addtoreset{figure}{section}%
 \@addtoreset{table}{section}\setcounter{section}\z@
 \renewcommand\theequation{\@Alph\c@section\lx@tlp@eqsep\@arabic\c@equation}%
 \renewcommand\thefigure{\@Alph\c@section\,\@arabic\c@figure}%

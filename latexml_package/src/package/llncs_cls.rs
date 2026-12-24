@@ -451,7 +451,7 @@ LoadDefinitions!({
   // the class defines one (`begin_appendices`), "0.A" and ids `Pt0.A1`. Perl the same (latex_constructs.pool.ltxml:689-692
   // tests `\c@chapter`; "Appendix 0.A"; 2609.39362, 2303.08726): KNOWN_PERL_ERRORS #1099. The appendices' ids are
   // `A1`, `A2`, … as in article. Guard `perfect_kernel_batch78q::llncs_appendices_are_sections`.
-  DefPrimitive!("\\@appendix", { engine::latex_constructs::begin_appendices_within("section", false); });
+  DefPrimitive!("\\lx@begin@appendix", { engine::latex_constructs::begin_appendices_within("section", false); });
 
   // llncs.cls:923-932 (2208.12250; a captioned listing is "1.1", 2508.03947)
   sv_support_sty::numbering::number_the_contributions()?;

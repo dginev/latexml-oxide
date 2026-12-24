@@ -1,0 +1,21 @@
+% mechanism: `\@maketitle` calls itself behind a switch it sets, and ends: a call behind a conditional is not sure to run.
+% witness: synthetic (neighbour of 2506.09393, MAKETITLESELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust main as TeX
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{oncepage.cls}
+\ProvidesClass{oncepage}
+\LoadClass{article}
+\newif\ifpage@ready
+\def\@maketitle{\ifpage@ready \begin{center}\@title\par\@author\par Report 7\end{center}\else\page@readytrue\@maketitle\fi}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{oncepage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

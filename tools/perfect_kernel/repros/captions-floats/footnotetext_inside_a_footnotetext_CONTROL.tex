@@ -1,0 +1,17 @@
+% mechanism: a note of a note, set at the document's end (`relocate_inner_footnotes`): the inner text is its own footnote's, and a
+%   text that no mark takes gives its inner mark the text that stands beside it.
+% witness: synthetic (neighbour of 2302.13206, 2601.08727)
+% oracle:  pdflatex 0 `!`: "A1 B. C D." and the notes "1 Outer2 end.", "2 Inner.", "3 Loose4 tail.", "4 Later."
+% engines: rust e3c7689cda0 the same
+% expect:  0 errors; each inner text once, in the mark beside it
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `Outer<note mark="2" role="footnote" `
+% row:     has `Loose<note mark="4" role="footnote" `
+% row:     count 1 `Inner.`
+% row:     count 1 `Later.`
+\documentclass{article}
+\begin{document}
+A\footnotemark[1] B.\footnotetext[1]{Outer\footnotemark[2] end.\footnotetext[2]{Inner.}} C%
+\footnotetext[3]{Loose\footnotemark[4] tail.} D.\footnotetext[4]{Later.}
+\end{document}

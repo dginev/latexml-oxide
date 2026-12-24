@@ -1,0 +1,12 @@
+% oracle: pdflatex (TeX Live 2025), 0 errors: a bold a, then "M"
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">a</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\bmdefine\ba{a}
+\renewcommand\bm{M}
+\begin{document}
+$\ba + \bm$
+\end{document}

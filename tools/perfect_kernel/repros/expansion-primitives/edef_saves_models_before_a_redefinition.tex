@@ -1,0 +1,18 @@
+% mechanism: `\models` does not expand here (math_common.rs:698); in latex.ltx it is a robust macro, whose `\edef` keeps
+%   `\protect\models<space>`, a name the document does not redefine. Ours keeps `\models` itself.
+% witness: 2605.05840 (SELFNAME)
+% oracle:  pdflatex 0 `!`: "a |= b"
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "a window of 2 token(s)", no text; perl no end (stopped at 30 s)
+% expect:  0 errors; the formula with the kernel's `\models`
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `text="a models b"`
+% row:     has `<XMTok meaning="models" role="RELOP">⊧</XMTok>`
+\documentclass{article}
+\makeatletter
+\edef\orig@models{\models}
+\renewcommand{\models}{\orig@models}
+\makeatother
+\begin{document}
+$a\models b$
+\end{document}

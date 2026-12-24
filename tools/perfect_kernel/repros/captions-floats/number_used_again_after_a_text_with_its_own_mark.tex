@@ -1,0 +1,21 @@
+% mechanism: "unlink the note before it is copied" ends the loop, but leaves the inner mark open: a later
+%   `\footnotetext` of the same number is then copied into the FIRST note too. A mark in a text is answered, once it stands there.
+% witness:  2601.08727 2508.12977 (a text that names its own mark; numbers given by hand)
+% oracle:  pdflatex 0 `!`: "A1 .", "B1 .", notes "1 Run by 1 us." and "1 Second."
+% engines: rust MAIN1502 no end (time-out, no XML)
+% expect:  0 errors; two notes, each text once, the inner mark a mark
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `A<note mark="1" role="footnote" `
+% row:     has `Run by <note mark="1" role="footnotemark" `
+% row:     has `B<note mark="1" role="footnote" `
+% row:     count 1 `Second.`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+A\footnotemark[1].
+\footnotetext[1]{Run by \footnotemark[1]us.}
+
+B\footnotemark[1].
+\footnotetext[1]{Second.}
+\end{document}

@@ -924,7 +924,7 @@ pub(crate) fn define_section_numbers(post: &str) -> Result<()> {
 \def\fnum@section{\thesection.}\def\fnum@subsection{\thesubsection.}\def\fnum@subsubsection{\thesubsubsection.}%
 \def\fnum@paragraph{\theparagraph.}\def\fnum@subparagraph{\thesubparagraph.}%
 \def\theequation{\theequation@prefix\arabic{equation}}%
-\def\appendix{\par\@appendix\setcounter{subsection}\z@\setcounter{subsubsection}\z@
+\def\appendix{\par\lx@begin@appendix\setcounter{subsection}\z@\setcounter{subsubsection}\z@
  \def\thesubsection{\arabic{subsection}}\def\thesubsubsection{\alph{subsubsection}}%
  \@addtoreset{equation}{section}\def\theequation@prefix{\thesection}%
  \@ifstar{\def\thesection{\unskip}\def\theequation@prefix{A.}}{}}",

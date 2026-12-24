@@ -1,0 +1,19 @@
+% mechanism: as bibstyle_let_to_bibliographystyle, with natbib (which lets `\bibstyle` to `\@gobble`) and a `{thebibliography}`; the
+%   document's `\let` comes after the package and stands in the preamble, as the witness's.
+% witness: synthetic (neighbour of 1907.07592, SELFNAME)
+% oracle:  pdflatex 0 `!`: "Text ?." (first run), "References", "Ann. Item."
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 25 s)
+% expect:  0 errors; the document without the `\let` and with `\bibliographystyle{plainnat}`
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<bibitem key="a" xml:id="bib.bib1">`
+% row:     has `Ann. Item.`
+% row:     lacks `plainnat<`
+\documentclass{article}
+\usepackage{natbib}
+\let\bibstyle\bibliographystyle
+\bibstyle{plainnat}
+\begin{document}
+Text \cite{a}.
+\begin{thebibliography}{1}\bibitem[Ann(2000)]{a} Ann. Item.\end{thebibliography}
+\end{document}

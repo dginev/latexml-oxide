@@ -1,0 +1,18 @@
+% mechanism: `relocate_footnote_aux` copies a `\footnotetext` into its `\footnotemark` before it unlinks the text; the copied inner
+%   mark finds the text still there and copies it again, without end.
+% witness: 2302.13206 1805.05002 2207.08597 2310.00924 1704.00438 2508.12977 2601.08727 2210.14006 1608.07006 (FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "A1 b2 ." and one note "1 Univ. 1 These."
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; the text once, in the outer mark; the inner mark is printed as a mark, as `\footnotemark[2]` is there
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="1" role="footnotemark" `
+% row:     has ` b<note mark="2" role="footnotemark" `
+% row:     count 1 `These.`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+A\footnotemark[1] b\footnotemark[2].
+\footnotetext[1]{Univ. \footnotemark[1]These.}
+\end{document}

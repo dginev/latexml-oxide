@@ -1,0 +1,13 @@
+% oracle: pdflatex (TeX Live 2025), 0 errors: bold m, bold n (control for `\DeclareBoldMathCommand` and `\hmdefine`)
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">m</XMTok>`
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">n</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\DeclareBoldMathCommand\vecn{n}
+\DeclareBoldMathCommand[bold]\bm{m}
+\begin{document}
+$\bm \vecn$
+\end{document}

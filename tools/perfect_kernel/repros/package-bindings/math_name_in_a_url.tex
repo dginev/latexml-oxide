@@ -1,0 +1,14 @@
+% mechanism: hyperref's `\url` expands its text; a math command of the format stands over a private name (its own and two
+%   spaces), which an address must not show.
+% witness: synthetic (neighbour of 2605.05840, SELFNAME)
+% oracle:  pdflatex 0 `!`: the address holds no space
+% engines: rust e3c7689cda0 `http://a.b/\models/c`
+% expect:  0 errors; the address without a space
+% status:  GREEN (e3c7689cda0; RED while the address kept the name's spaces)
+% row:     errors 0
+% row:     has `<ref class="ltx_url" font="typewriter" href="http://a.b/\models/c">http://a.b/\models/c</ref>`
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\url{http://a.b/\models/c}
+\end{document}

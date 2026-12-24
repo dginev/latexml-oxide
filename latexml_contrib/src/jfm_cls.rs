@@ -256,7 +256,7 @@ LoadDefinitions!({
   // `perfect_kernel_batch78q::jfm_equations_within_sections`.
   RawTeX!(
     r"\renewcommand\theequation{\thesection.\@arabic\c@equation}\@addtoreset{equation}{section}
-\def\appendix{\@appendix\setcounter{section}\z@\setcounter{equation}\z@\@addtoreset{equation}{section}%
+\def\appendix{\lx@begin@appendix\setcounter{section}\z@\setcounter{equation}\z@\@addtoreset{equation}{section}%
 \renewcommand\theequation{\thesection\,\@arabic\c@equation}\global\appendixtrue}"
   );
   {

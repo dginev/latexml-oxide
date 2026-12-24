@@ -1,0 +1,21 @@
+% mechanism: our `\bibliographystyle` expands to `\bibstyle` (Perl latex_constructs.pool.ltxml:3997); latex.ltx's writes the name
+%   `\bibstyle` to the .aux, which the next run reads (latex.ltx:17779-17787).
+% witness: 1907.07592 (SELFNAME)
+% oracle:  pdflatex 0 `!`: "Text [?], [?]." and no list before BibTeX runs; `\bibstyle{unsrt}` is `\bibliographystyle{unsrt}`
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 30 s)
+% expect:  0 errors; the bibliography that `\bibliographystyle{unsrt}` gives
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<bibliography bibstyle="unsrt" citestyle="numbers" files="bstlet" inlist="toc" sort="false" xml:id="bib">`
+% row:     lacks `>unsrt`
+\begin{filecontents*}[overwrite]{bstlet.bib}
+@article{a, author={Zed, A.}, title={Zebra}, journal={J}, year={2001}}
+@article{b, author={Ann, B.}, title={Apple}, journal={J}, year={2002}}
+\end{filecontents*}
+\documentclass{article}
+\let\bibstyle\bibliographystyle
+\begin{document}
+Text \cite{a}, \cite{b}.
+\bibstyle{unsrt}
+\bibliography{bstlet}
+\end{document}

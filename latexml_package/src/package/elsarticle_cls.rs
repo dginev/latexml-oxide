@@ -453,7 +453,7 @@ LoadDefinitions!({
   // elsarticle.cls:1342-1353 (TL 2025 v3.4c; every v1.2 to v3.x copy papers ship alike): `\appendix` numbers the
   // sections "Appendix A" (`\thesection{\appendixname~\@Alph\c@section}`, the `\ref` text; its subsections "Appendix
   // A.1"), the equations within each appendix "A.1" (`\@addtoreset{equation}{section}`), the figures and tables "A.2"
-  // (the letter before the running figure number, not reset). The kernel's `\appendix` (article_cls.rs `\@appendix`)
+  // (the letter before the running figure number, not reset). The kernel's `\appendix` (article_cls.rs `\lx@begin@appendix`)
   // runs first for the `ltx:appendix` units, their tag the section number alone ("Appendix A", not the kernel's
   // `\appendixname` before it; as iopart's, iopart_support_sty.rs). A v1.0.1 copy (2008/05/22; 22 of 297 copies,
   // 0711.2399) has no `\appendix`, so the article's stands where the paper ships one. Perl's elsarticle.cls.ltxml leaves
@@ -463,7 +463,7 @@ LoadDefinitions!({
     .as_deref()
     .is_none_or(|text| crate::shipped_class::class_code_contains(text, "\\renewcommand\\appendix"))
   {
-    RawTeX!(r"\renewcommand\appendix{\@appendix\par
+    RawTeX!(r"\renewcommand\appendix{\lx@begin@appendix\par
   \setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
   \gdef\thefigure{\@Alph\c@section.\arabic{figure}}\gdef\thetable{\@Alph\c@section.\arabic{table}}%
   \gdef\thesection{\appendixname~\@Alph\c@section}\@addtoreset{equation}{section}%

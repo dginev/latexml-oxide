@@ -1,0 +1,20 @@
+% mechanism: a class's `\maketitle` whose own line errs with the title emptied; the replay is dropped and `\@maketitle` deposited
+%   after all, but the store it prints was already handed on as a `<pubnote>`: "Physics" stands twice.
+% oracle:  pdflatex 0 `!`: "Department of Physics" once
+% engines: MAIN1532 once; the first LOOPSELF build a `<pubnote>` and the line
+% status:  GREEN (e3c7689cda0; RED while `\@maketitle` ran inside the replay)
+% row:     errors 0
+% row:     count 1 `Physics`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{reverrs.cls}
+\LoadClass{article}
+\newcommand\dept[1]{\gdef\@dept{#1}}\def\@dept{}
+\def\@maketitle{\newpage\null\begin{center}{\LARGE\@title\par}{\@author\par}Department of \@dept\par Report 7\end{center}}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\endgroup\begin{center}\uppercase\@title\ Printed at Leiden\end{center}}
+\end{filecontents*}
+\documentclass{reverrs}
+\title{{On Nets}}\author{Ann Lee}\date{May 2020}\dept{Physics}
+\begin{document}
+\maketitle
+Text.
+\end{document}

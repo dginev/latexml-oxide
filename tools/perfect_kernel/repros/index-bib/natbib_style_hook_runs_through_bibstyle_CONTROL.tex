@@ -1,0 +1,21 @@
+% mechanism: latex.ltx's `\bibliographystyle` writes `\bibstyle{…}` to the .aux, and the next run READS it back with the
+%   meaning `\bibstyle` has then: natbib's runs `\bibstyle@<name>`, and an option or `\citestyle` lets it to `\@gobble`. A
+%   `\bibliographystyle` that calls a private name of ours stops that. Guard the re-entry instead; keep the public call.
+% witness:  1109.1956 (aipproc.cls:1032 `\newcommand\bibstyle@aipproc`), 1601.05101 (aastex6.cls:255), 1711.09640 (acmart.cls:290)
+% oracle:  pdflatex 0 `!`, second run: "Text [Ann 2000]*."
+% engines: rust MAIN1502 as TeX; with `\bibliographystyle` through a private name (simulated): natbib's default "(…)"
+% expect:  green today, stays green
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `Text <cite class="ltx_citemacro_citep">[*<bibref bibrefs="a" `
+% row:     has `</bibref>*]</cite>.`
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\newcommand\bibstyle@mine{\bibpunct{[*}{*]}{;}{a}{}{,}}
+\makeatother
+\bibliographystyle{mine}
+\begin{document}
+Text \citep{a}.
+\begin{thebibliography}{1}\bibitem[Ann(2000)]{a} Ann. Item.\end{thebibliography}
+\end{document}

@@ -1,0 +1,37 @@
+% mechanism: ams_support replaces a raw class's `\addresses` (its list of addresses) by a command that reads an argument, so the
+%   class's `\addresses\endgroup` at the end of the document reads `\endgroup`.
+% witness: 1007.0902 1311.5138 1702.00362 2004.10961 2211.16085 2403.04707 2501.07693 2603.07588 2207.01804 (AMSSIZEALIAS)
+% oracle:  pdflatex 0 `!`: title, "ANN LEE / Univ. A / BOB ROE / Univ. B", "Text.", "E-mail addresses: ann@a.org, bob@b.org."
+% engines: rust MAIN1453 1 error "\endgroup Attempt to close non-boxing group", 1 warning; perl 0 errors (reads no `filecontents` class: OmniBus)
+% expect:  0 errors, 0 warnings; each author, address and e-mail once, as under amsart
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Ann Lee`
+% row:     count 1 `Bob Roe`
+% row:     count 1 `Univ. A`
+% row:     count 1 `Univ. B`
+% row:     count 1 `ann@a.org`
+% row:     count 1 `bob@b.org`
+% row:     has `<p>Text.</p>`
+\begin{filecontents*}[overwrite]{amslikg.cls}
+\ProvidesClass{amslikg}
+\LoadClass{article}\RequirePackage{amsgen}\let\@nx\noexpand
+\let\authors\@empty \let\shortauthors\@empty \let\addresses\@empty \let\shorttitle\@empty
+\newcommand\address[2][]{\g@addto@macro\addresses{\address{#1}{#2}}}
+\newcommand\email[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\let\thankses\@empty \let\@subjclass\@empty \let\@keywords\@empty \let\@dedicatory\@empty \let\@date\@empty
+\def\@settitle{{\centering\bfseries\@title\par}}\def\@setauthors{{\centering\authors\par}}\let\@setabstract\relax
+\def\maketitle{\begingroup\@maketitle\endgroup}\def\@maketitle{\@settitle\@setauthors}
+\def\@setaddresses{\begingroup\def\author##1{}\def\address##1##2{\par ##2}\def\email##1##2{\par ##2}\addresses\endgroup}
+\def\enddoc@text{\ifx\@empty\addresses\else\@setaddresses\fi}\AtEndDocument{\enddoc@text}
+\end{filecontents*}
+\documentclass{amslikg}
+\usepackage{amsaddr}
+\title{On Nets}
+\author{Ann Lee}\address{Univ. A}\email{ann@a.org}
+\author{Bob Roe}\address{Univ. B}\email{bob@b.org}
+\begin{document}
+\maketitle
+Text.
+\end{document}

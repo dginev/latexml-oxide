@@ -679,11 +679,11 @@ LoadDefinitions!({
       set_panel_page_twocolumn(false)?;
     }
   });
-  DefMacro!("\\appendix", "\\lx@aas@appendix@columns\\@appendix");
+  DefMacro!("\\appendix", "\\lx@aas@appendix@columns\\lx@begin@appendix");
   // AASTeX 6 and later restart the equations once, at `\appendix`, and count them through the appendix sections: A1, A2,
   // B3 (aastex61.cls:1118-1124 `\setcounter{equation}{0}`, no `\@addtoreset`; 2102.01697, 2604.03390, 2202.11721).
   // AASTeX 5, as Perl's binding, in each section.
-  // `\@appendix` starts section-numbered appendices, then re-scopes the
+  // `\lx@begin@appendix` starts section-numbered appendices, then re-scopes the
   // equation counter to reset within each appendix section. Perl uses
   // `scope => 'global'` on the `\theequation` redefinition so the new
   // numbering format outlives the current group — in Rust we pass
@@ -691,12 +691,12 @@ LoadDefinitions!({
   // numbering is `\thesection\arabic{equation}` (no separator) — matches
   // AAS journal style, distinct from Rust's `\eqsecnum` macro L369 which
   // uses a dash separator.
-  DefPrimitive!("\\@appendix", {
+  DefPrimitive!("\\lx@begin@appendix", {
     start_appendices("section");
     if lookup_bool(AASTEX_6_PLUS) {
       set_counter("equation", Number::new(0))?;
       // (each further `\appendix` starts at A again, aastex631.cls:1336-1343)
-      RawTeX!(r"\gdef\@appendix{\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}}");
+      RawTeX!(r"\gdef\lx@begin@appendix{\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}}");
     } else {
       // Perl L248 passes `idprefix => 'E'` so appendix equations get
       // xml:ids like `S1.E2`. Without the prefix, Rust falls back to the

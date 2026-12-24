@@ -1,0 +1,21 @@
+% mechanism: our `\appendix` expands to the name `\@appendix` (article_cls.rs:154, as Perl), which article.cls leaves free; a document that
+%   saves `\appendix` under it calls itself.
+% witness: 1810.07488 (SELFNAME)
+% oracle:  pdflatex 0 `!`: "1 A", "A B"
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl no end (stopped at 30 s)
+% expect:  0 errors; the appendix as plain `\appendix` gives it
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<title><tag close=" ">1</tag>A</title> </section> <appendix inlist="toc" xml:id="A1">`
+% row:     has `<tag role="refnum">A</tag>`
+% row:     has `B</title>`
+\documentclass{article}
+\makeatletter
+\let\@appendix\appendix
+\def\appendix{\@appendix\renewcommand\appendixname{Annex}}
+\makeatother
+\begin{document}
+\section{A}
+\appendix
+\section{B}
+\end{document}

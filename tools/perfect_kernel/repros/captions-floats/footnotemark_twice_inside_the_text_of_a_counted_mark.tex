@@ -1,0 +1,22 @@
+% mechanism: as footnotemark_inside_its_own_footnotetext; the outer mark is numbered by the counter, the text holds its mark twice,
+%   and a second pair follows.
+% witness: synthetic (neighbour of 2302.13206, FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "A1 . B2 .", notes "1 Univ. 1 These. 1 Those." and "2 Plain."
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; two notes, the first with two inner marks
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="1" role="footnotemark" `
+% row:     has `These. <note mark="1" role="footnotemark" `
+% row:     count 1 `Those.`
+% row:     has `B<note mark="2" role="footnote" `
+% row:     count 1 `Plain.`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+A\footnotemark.
+\footnotetext[1]{Univ. \footnotemark[1]These. \footnotemark[1]Those.}
+B\footnotemark[2].
+\footnotetext[2]{Plain.}
+\end{document}

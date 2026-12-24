@@ -1,0 +1,23 @@
+% mechanism: the class's `\maketitle` reads a file that runs `\@maketitle`: the page is deposited, as no text of the class shows.
+% witness: synthetic (review of LOOPSELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust main as TeX; 7b9845a9d3c no "Report 7", 0 warnings
+% status:  RED (7b9845a9d3c) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{inppage.cls}
+\ProvidesClass{inppage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\def\maketitle{\InputIfFileExists{inppage.def}{}{}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{inppage.def}
+\csname @maketitle\endcsname
+\end{filecontents*}
+\documentclass{inppage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

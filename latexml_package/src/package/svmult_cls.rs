@@ -108,15 +108,15 @@ LoadDefinitions!({
       let has = |code: &str| crate::shipped_class::class_code_contains(&text, code);
       has("\\newcommand\\bppendix") && !has("\\renewcommand\\appendix{\\par}")
     }) {
-      Let!("\\lx@svmult@book@@appendix", "\\@appendix");
+      Let!("\\lx@svmult@book@@appendix", "\\lx@begin@appendix");
       DefPrimitive!("\\lx@svmult@article@appendix", {
         engine::latex_constructs::begin_appendices_within("section", false);
       });
-      DefMacro!("\\appendix", "\\par\\@appendix\\setcounter{section}{0}\\setcounter{subsection}{0}");
+      DefMacro!("\\appendix", "\\par\\lx@begin@appendix\\setcounter{section}{0}\\setcounter{subsection}{0}");
       DefPrimitive!("\\lx@svmult@end@appendices", { end_appendices(); });
-      RawTeX!(r"\AtBeginDocument{\let\@appendix\lx@svmult@article@appendix}
+      RawTeX!(r"\AtBeginDocument{\let\lx@begin@appendix\lx@svmult@article@appendix}
 \let\lx@svmult@chapter@appendix\lx@svmult@bppendix
-\def\lx@svmult@bppendix{\lx@svmult@end@appendices\let\@appendix\lx@svmult@book@@appendix\lx@svmult@chapter@appendix}");
+\def\lx@svmult@bppendix{\lx@svmult@end@appendices\let\lx@begin@appendix\lx@svmult@book@@appendix\lx@svmult@chapter@appendix}");
     }
   }
   theorems::define_theorem_set()?;

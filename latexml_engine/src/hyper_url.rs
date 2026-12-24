@@ -52,7 +52,13 @@ pub fn normalise_hyper_url(raw: Tokens) -> Result<Tokens> {
       .filter(|t| *t != T_CS!("\\protect"))
       .map(|t| {
         if matches!(t.get_catcode(), CS | ACTIVE) {
-          t.as_other()
+          // (without the spaces that end a private name, `private_name`: an address has none)
+          let name = t.to_string();
+          T_OTHER!(if name.len() > 2 {
+            name.trim_end()
+          } else {
+            &name
+          })
         } else {
           t
         }

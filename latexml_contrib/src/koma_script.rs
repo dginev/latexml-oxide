@@ -231,16 +231,17 @@ fn koma_counter_ids(class: KomaClass) -> Result<()> {
 /// `\appendixmore` stay as written, after `start_appendices` has put the section (scrartcl) or chapter
 /// (scrreprt/scrbook) level aside for the appendix. Before, a KOMA appendix was more sections (`ltx:section`, its
 /// ids colliding with the body's: `section1a`), in 26 of 27 ceurart/atlasdoc papers with one (2509.11496,
-/// 2506.00694). A second `\appendix` runs KOMA's alone (`\@appendix` is `\relax` after the first, as in the
+/// 2506.00694). A second `\appendix` runs KOMA's alone (`\lx@begin@appendix` is `\relax` after the first, as in the
 /// standard classes).
 fn koma_appendix(class: KomaClass) -> Result<()> {
   let level = match class {
     KomaClass::Article => "section",
     KomaClass::Chaptered => "chapter",
   };
-  DefPrimitive!("\\@appendix", {
+  DefMacro!("\\@appendix", "\\lx@begin@appendix"); // (as article_cls.rs)
+  DefPrimitive!("\\lx@begin@appendix", {
     start_appendices(level);
   });
-  RawTeX!(r"\let\lx@koma@appendix\appendix\def\appendix{\@appendix\lx@koma@appendix}");
+  RawTeX!(r"\let\lx@koma@appendix\appendix\def\appendix{\lx@begin@appendix\lx@koma@appendix}");
   Ok(())
 }

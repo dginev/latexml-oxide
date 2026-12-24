@@ -373,7 +373,7 @@ pub fn begin_appendices_within(counter: &str, within_chapter: bool) {
   let_i(&T_CS!("\\lx@save@appendix"), &cs_ctr, Some(Scope::Global));
   let_i(
     &T_CS!("\\lx@save@@appendix"),
-    &T_CS!("\\@appendix"),
+    &T_CS!("\\lx@begin@appendix"),
     Some(Scope::Global),
   );
   assign_mapping(
@@ -417,7 +417,7 @@ pub fn begin_appendices_within(counter: &str, within_chapter: bool) {
   assign_mapping("counter_for_type", "appendix", Some(counter.to_string()));
   let_i(&cs_ctr, &T_CS!("\\@@appendix"), Some(Scope::Global));
   let_i(
-    &T_CS!("\\@appendix"),
+    &T_CS!("\\lx@begin@appendix"),
     &T_CS!("\\relax"),
     Some(Scope::Global),
   );
@@ -445,7 +445,7 @@ pub fn end_appendices() {
       Some(Scope::Global),
     );
     let_i(
-      &T_CS!("\\@appendix"),
+      &T_CS!("\\lx@begin@appendix"),
       &T_CS!("\\lx@save@@appendix"),
       Some(Scope::Global),
     );
@@ -2074,94 +2074,127 @@ pub fn make_note_tags(
 /// `\fnsymbol`'s "∥" against `\@fnsymbol`'s "‖" for 6 (2002.11721). Either way a mark and a text on the two sides of
 /// a class's counter reset after `\maketitle` pair only as `same_count` admits. KNOWN_PERL_ERRORS #1060,
 /// OXIDIZED_DESIGN_DIVERGENCES #851.
+///
+/// A mark in a footnote's text looks for no text (latex.ltx:17632-17637), so a copied text's marks end: 2302.13206 1805.05002
+/// 2207.08597 2310.00924 1704.00438 2508.12977 2210.14006 1608.07006, and 2601.08727 (a mark of another text).
 pub fn relocate_footnote(document: &mut Document, node: &mut Node) -> Result<()> {
-  if let Some(caps) = NOTE_TEXT_END.captures(&node.get_attribute("role").unwrap_or_default()) {
+  let role = node.get_attribute("role").unwrap_or_default();
+  if let Some(caps) = NOTE_TEXT_END.captures(&role) {
     let notetype = caps.get(1).map_or("", |m| m.as_str());
-    let series = same_series(node);
-    let mut paired = false;
+    let mut marknotes = footnote_partners(
+      document,
+      node,
+      notetype,
+      "mark",
+      &outside_footnotes(notetype),
+    );
     // (the marks of one text in creators: one note, OD #1059 — `crate::base_utilities::one_note`)
-    let mut filled: Vec<Node> = Vec::new();
-    if let Some(mark) = node.get_attribute("mark") {
-      let key = mark.replace(' ', "");
-      // (a name's mark the frontmatter set after it, `_namemark`, or a request left, `_namekeys`, is no `\footnotemark`:
-      // a body `\footnotetext[2]` is not its text, 2208.09944; 1304.5040, 2210.05617, 1812.11634)
-      for mut marknote in document.findnodes(
-        &format!(
-          ".//ltx:note[@role='{notetype}mark'][translate(@mark,' ','')='{key}'][not(@_namemark)][not(@_namekeys)]{series}"
-        ),
-        None,
-      ) {
-        if is_descendant_or_self(&marknote, node) || !same_count(document, &marknote, node, BY_MARK)
-        {
-          continue;
-        }
-        relocate_footnote_aux(document, notetype, &mut marknote, node)?;
-        filled.push(marknote);
-        paired = true;
-      }
+    for marknote in &mut marknotes {
+      relocate_footnote_aux(document, notetype, marknote, node)?;
     }
-    if !paired && let Some(value) = node.get_attribute(FOOTNOTE_VALUE) {
-      let partner = title_block_partner(document, node);
-      for mut marknote in document.findnodes(
-        &format!(
-          ".//ltx:note[@role='{notetype}mark'][@{FOOTNOTE_VALUE}='{value}']{partner}{series}"
-        ),
-        None,
-      ) {
-        if is_descendant_or_self(&marknote, node)
-          || !same_count(document, &marknote, node, BY_VALUE)
-        {
-          continue;
-        }
-        relocate_footnote_aux(document, notetype, &mut marknote, node)?;
-        filled.push(marknote);
-      }
-    }
-    let in_creators: Vec<Node> = filled
+    let in_creators: Vec<Node> = marknotes
       .into_iter()
       .filter(|n| n.get_parent().is_some_and(|p| p.get_name() == "creator"))
       .collect();
     one_note(document, &in_creators)?;
-  } else if let Some(caps) = NOTE_MARK_END.captures(&node.get_attribute("role").unwrap_or_default())
+  } else if let Some(caps) = NOTE_MARK_END.captures(&role)
     // (nor is the mark a name's request leaves where it printed, `\lx@frontmatter@namemark`: a body `\footnotetext[1]`
     // is not its text — 1304.5040, 2210.05617, 1812.11634 lost theirs to the settle step, OD #1061)
     && node.get_attribute("_namekeys").is_none()
   {
     let notetype = caps.get(1).map_or("", |m| m.as_str());
-    let series = same_series(node);
-    let mut paired = false;
-    if let Some(mark) = node.get_attribute("mark") {
-      let key = mark.replace(' ', "");
-      for mut textnote in document.findnodes(
-        &format!(".//ltx:note[@role='{notetype}text'][translate(@mark,' ','')='{key}']{series}"),
-        None,
-      ) {
-        if is_descendant_or_self(node, &textnote) || !same_count(document, node, &textnote, BY_MARK)
-        {
-          continue;
-        }
-        relocate_footnote_aux(document, notetype, node, &mut textnote)?;
-        paired = true;
-      }
-    }
-    if !paired && let Some(value) = node.get_attribute(FOOTNOTE_VALUE) {
-      let partner = title_block_partner(document, node);
-      for mut textnote in document.findnodes(
-        &format!(
-          ".//ltx:note[@role='{notetype}text'][@{FOOTNOTE_VALUE}='{value}']{partner}{series}"
-        ),
-        None,
-      ) {
-        if is_descendant_or_self(node, &textnote)
-          || !same_count(document, node, &textnote, BY_VALUE)
-        {
-          continue;
-        }
+    if document
+      .findnode(
+        &s!("self::ltx:note{}", outside_footnotes(notetype)),
+        Some(node),
+      )
+      .is_some()
+    {
+      for mut textnote in footnote_partners(document, node, notetype, "text", "") {
         relocate_footnote_aux(document, notetype, node, &mut textnote)?;
       }
     }
   }
   Ok(())
+}
+
+/// At the document's end, each `\footnotetext` still without a mark goes to every mark of its number, wherever it stands: a
+/// title's too, not yet in the document when the text was built (astro-ph9608198). Not to one in a note of the same number,
+/// which prints it already; and a text inside a note only to marks inside that note.
+pub(crate) fn relocate_inner_footnotes(document: &mut Document) -> Result<()> {
+  for mut text in document.findnodes(
+    "//ltx:note[@role='footnotetext' or @role='endnotetext']",
+    None,
+  ) {
+    let role = text.get_attribute("role").unwrap_or_default();
+    let notetype = role.trim_end_matches("text");
+    let home = document.findnode("ancestor::ltx:note[1]", Some(&text));
+    let same_number = s!("ancestor::ltx:note[{}]", same_number(&text));
+    for mut marknote in footnote_partners(document, &text, notetype, "mark", "") {
+      let around = document.findnodes(&same_number, Some(&marknote));
+      if home
+        .as_ref()
+        .is_none_or(|home| is_descendant_or_self(&marknote, home))
+        && around
+          .iter()
+          .all(|note| *note != text && is_descendant_or_self(&text, note))
+      {
+        relocate_footnote_aux(document, notetype, &mut marknote, &mut text)?;
+      }
+    }
+  }
+  Ok(())
+}
+
+/// The XPath predicate of a note that stands in no footnote of its type.
+fn outside_footnotes(notetype: &str) -> String {
+  s!("[not(ancestor::ltx:note[@role='{notetype}' or @role='{notetype}text'])]")
+}
+
+/// The XPath test of a note printing `node`'s mark or standing for its counter value.
+fn same_number(node: &Node) -> String {
+  let mark = node
+    .get_attribute("mark")
+    .unwrap_or_default()
+    .replace(' ', "");
+  let value = node.get_attribute(FOOTNOTE_VALUE).unwrap_or_default();
+  s!("(@mark and translate(@mark,' ','')='{mark}') or @{FOOTNOTE_VALUE}='{value}'")
+}
+
+/// The notes of `notetype`'s `kind` ("mark" or "text") at `place` (an XPath predicate) that `node`, of the other kind, is
+/// one note with (`relocate_footnote`): those printing its mark, else those of its counter value.
+fn footnote_partners(
+  document: &mut Document,
+  node: &Node,
+  notetype: &str,
+  kind: &str,
+  place: &str,
+) -> Vec<Node> {
+  let candidates = s!(
+    ".//ltx:note[@role='{notetype}{kind}']{place}{}",
+    same_series(node)
+  );
+  let mut partners = Vec::new();
+  if let Some(mark) = node.get_attribute("mark") {
+    let key = mark.replace(' ', "");
+    // (a name's mark the frontmatter set after it, `_namemark`, or a request left, `_namekeys`, is no `\footnotemark`:
+    // a body `\footnotetext[2]` is not its text, 2208.09944; 1304.5040, 2210.05617, 1812.11634)
+    let by_mark =
+      s!("{candidates}[translate(@mark,' ','')='{key}'][not(@_namemark)][not(@_namekeys)]");
+    partners = document.findnodes(&by_mark, None);
+    partners.retain(|partner| same_count(document, node, partner, BY_MARK));
+  }
+  if partners.is_empty()
+    && let Some(value) = node.get_attribute(FOOTNOTE_VALUE)
+  {
+    let block = title_block_partner(document, node);
+    partners = document.findnodes(
+      &s!("{candidates}[@{FOOTNOTE_VALUE}='{value}']{block}"),
+      None,
+    );
+    partners.retain(|partner| same_count(document, node, partner, BY_VALUE));
+  }
+  partners
 }
 
 /// `relocate_footnote`'s partners of a note: those of its series (`NOTE_SERIES`), or of none — a manyfoot series' text
@@ -2255,8 +2288,9 @@ fn relocate_footnote_aux(
   marknote: &mut Node,
   textnote: &mut Node,
 ) -> Result<()> {
-  document.append_clone(marknote, textnote.get_child_nodes())?;
+  // (a footnote before the text's own marks are copied into it)
   document.set_attribute(marknote, "role", notetype)?;
+  document.append_clone(marknote, textnote.get_child_nodes())?;
   if let Some(labels) = textnote.get_attribute("labels") {
     document.generate_id(marknote, "")?;
     document.set_attribute(marknote, "labels", &labels)?;

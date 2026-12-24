@@ -1,0 +1,20 @@
+% mechanism: a document's own `\@appendix` that is not `\appendix`, and a wrapper of `\appendix` under another name.
+% witness: 1810.07488 (SELFNAME; no loop)
+% oracle:  pdflatex 0 `!`: "1 A", "A B"
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; one section and one appendix
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title><tag close=" ">1</tag>A</title> </section> <appendix inlist="toc" xml:id="A1">`
+% row:     lacks `UNUSED`
+\documentclass{article}
+\makeatletter
+\newcommand{\@appendix}{UNUSED}
+\let\oldappendix\appendix
+\def\appendix{\oldappendix\renewcommand\appendixname{Annex}}
+\makeatother
+\begin{document}
+\section{A}
+\appendix
+\section{B}
+\end{document}

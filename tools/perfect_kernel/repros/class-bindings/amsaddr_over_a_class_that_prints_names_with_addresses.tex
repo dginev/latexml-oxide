@@ -1,0 +1,35 @@
+% mechanism: "leave the class's address commands alone" is not what TeX does: amsaddr.sty replaces `\author`, `\email`,
+%   `\@setaddresses` and `\@maketitle` (:27-50, :84-100, :109). A class whose `\@setaddresses` prints each author's name again at the end
+%   of the document then prints it twice here (2207.01804 with amsaddr dropped: "Gabriela Jaramillo" once more after the references).
+% witness:  2207.01804 (birkjour_t2.cls:503-515)
+% oracle:  pdflatex 0 `!`: title, "ANN LEE / Univ. A", "Text.", the note "E-mail address: ann@a.org."; the name once
+% engines: rust MAIN1502 1 error "\endgroup Attempt to close non-boxing group"; without amsaddr 0 errors, the name twice
+% expect:  0 errors; name, address and e-mail once
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `Ann Lee`
+% row:     count 1 `Univ. A`
+% row:     count 1 `ann@a.org`
+% row:     has `<p>Text.</p>`
+\begin{filecontents*}[overwrite]{amsname.cls}
+\ProvidesClass{amsname}
+\LoadClass{article}\RequirePackage{amsgen}\let\@nx\noexpand
+\let\authors\@empty \let\shortauthors\@empty \let\addresses\@empty \let\shorttitle\@empty
+\renewcommand\author[2][]{\gdef\authors{#2}\g@addto@macro\addresses{\author{#2}}}
+\newcommand\address[2][]{\g@addto@macro\addresses{\address{#1}{#2}}}
+\newcommand\email[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\let\thankses\@empty \let\@subjclass\@empty \let\@keywords\@empty \let\@dedicatory\@empty \let\@date\@empty
+\def\@settitle{{\centering\bfseries\@title\par}}\def\@setauthors{{\centering\authors\par}}\let\@setabstract\relax
+\def\maketitle{\begingroup\@maketitle\endgroup}\def\@maketitle{\@settitle\@setauthors}
+\def\@setaddresses{\begingroup\def\author##1{\par ##1}\def\address##1##2{\par ##2}\def\email##1##2{\par ##2}\addresses\endgroup}
+\def\enddoc@text{\ifx\@empty\addresses\else\@setaddresses\fi}\AtEndDocument{\enddoc@text}
+\end{filecontents*}
+\documentclass{amsname}
+\usepackage{amsaddr}
+\title{On Nets}
+\author{Ann Lee}\address{Univ. A}\email{ann@a.org}
+\begin{document}
+\maketitle
+Text.
+\end{document}

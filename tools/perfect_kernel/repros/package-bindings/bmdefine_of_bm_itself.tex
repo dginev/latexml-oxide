@@ -1,0 +1,15 @@
+% witness: 1708.03093, 2203.13661, 2202.13312, 1402.0643, 2210.08589 (each a Fatal)
+% oracle: pdflatex (TeX Live 2025), 0 errors: "m = a", bold m and bold a; bm.sty:222-229 typesets the letter when the
+%   command is defined, so a later meaning of `\bm` does not reach it
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">m</XMTok>`
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">a</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\bmdefine\ba{a}
+\bmdefine\bm{m}
+\begin{document}
+$\bm = \ba$
+\end{document}

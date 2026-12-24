@@ -6995,6 +6995,10 @@ diagnostics are written as before, and a Fatal still propagates after a commit. 
 drop is noted as `Info:ignore:\maketitle`. The 10 deposit repros are unchanged.
 Guards `class_maketitle_replay_that_errors_is_dropped`, `error.rs`
 `diagnostics_hold_commits_or_discards_lines_and_counts_together`.
+An `\@maketitle` that would never end, as its text or that of the class's macros it runs calls `\@maketitle` or `\maketitle`
+(`own_title_page_never_ends`), is not deposited (2506.09393: no page before). A call behind a conditional or in braces, or the name
+as an argument (`\let`), does not count, and any other `\@maketitle` is deposited, also one the class's `\maketitle` never calls.
+This is read from the text: a name swallowed after a group, or redefined through `\csname` or in braces, still counts (synthetic).
 An `\@maketitle` that takes an argument, under a replayed class `\maketitle`, is left to the replay, which leaves it
 live instead of `\relax` (iaus.cls:824-868: `\maketitle` → `\m@ketitleone[n]` → `\@maketitle{n}`; iaus.cls is loaded
 by ~1,665 arXiv papers, 0801.1806). Deposited as `{…\@maketitle}`, it read the closing brace as its argument, so the

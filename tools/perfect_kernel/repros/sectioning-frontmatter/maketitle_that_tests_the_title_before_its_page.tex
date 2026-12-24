@@ -1,0 +1,22 @@
+% mechanism: a class's `\maketitle` that runs `\@maketitle` only when there is a title; the replay empties `\@title` first, so the test
+%   takes the other branch and the page's own lines are lost.
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Department of Physics", "Report 7", "Text."
+% engines: MAIN1532 as TeX; the first LOOPSELF build loses "Report 7", with no Warning
+% status:  GREEN (e3c7689cda0; RED while `\@maketitle` ran inside the replay)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{revcond.cls}
+\LoadClass{article}
+\newcommand\dept[1]{\gdef\@dept{#1}}\def\@dept{}
+
+\def\@maketitle{\newpage\null\begin{center}{\LARGE\@title\par}\vskip1em{\@author\par}Department of \@dept\par Report 7\end{center}}
+\def\maketitle{\par\begingroup\ifx\@title\@empty\else\@maketitle\fi\@thanks\endgroup}
+\end{filecontents*}
+\documentclass{revcond}
+\title{On Nets}\author{Ann Lee}\date{May 2020}\dept{Physics}
+\begin{document}
+\maketitle
+Text.
+\section{One}More.
+\end{document}

@@ -1,0 +1,22 @@
+% mechanism: `\@maketitle` names itself, yet ends: it gives itself back its older meaning first. The name after `\let` is no call.
+% witness: synthetic (neighbour of 2506.09393, MAKETITLESELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust main as TeX
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{restorepage.cls}
+\ProvidesClass{restorepage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\let\older@page\@maketitle
+\def\@maketitle{\begingroup\let\@maketitle\older@page\@maketitle\endgroup}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{restorepage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}
