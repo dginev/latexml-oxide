@@ -262,8 +262,8 @@ fn pdfximagebbox_reads_the_cropbox() {
   );
 }
 
-/// 63d: pinlabel.sty is read raw, so every `\pinlabel`'s text stays with its figure, and the picture with it: the
-/// pdfTeX branch's `\ps@begin` includes `<stem>.pdf` (math0412330, 1904.09721; 85 papers of run 336's first 265k had
+/// 63d: pinlabel.sty is read raw, and its image and labels are one picture (PINLABEL), each label where pinlabel puts it;
+/// the pdfTeX branch's image is `<stem>.pdf` (math0412330, 1904.09721; 85 papers of run 336's first 265k had
 /// `\labellist`/`\pinlabel` undefined). Repro graphics-tikz/pinlabel_labels_every_figure.
 #[test]
 fn pinlabel_labels_every_figure() {
@@ -286,9 +286,8 @@ fn pinlabel_labels_every_figure() {
     "figure",
     &[r#"xml:id="fig1""#],
     concat!(
-      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig1"><block vattach="bottom"><p vattach="bottom" width="144.5pt"/><p width="0.0pt"><graphics candidates="TEXMF/example-image-a.pdf" graphic="example-image-a.pdf" options="width=144.54pt,height=108.40498pt" panelwidth="0.419" xml:id="g1"/></p><p vattach="bottom" width="144.5pt"><text fontsize="90%">"#,
-      "\u{2003}\u{2003}\u{2003}\u{2003}\u{2003}\u{2009}",
-      r#"</text><text fontsize="90%" width="7.4pt"><Math mode="inline" tex="P_{A}" text="P _ A" xml:id="m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">P</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">A</XMTok></XMApp></XMath></Math></text></p></block></figure>"#
+      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig1"><picture fill="none" height="108.4pt" panelwidth="0.419" stroke="none" unitlength="0.0pt" width="144.5pt" xml:id="pic1"><g innerdepth="0.0pt" innerheight="108.4pt" innerwidth="144.5pt" transform="translate(0,0)"><graphics candidates="TEXMF/example-image-a.pdf" graphic="example-image-a.pdf" options="width=144.54pt,height=108.40498pt" xml:id="pic1.g1"/></g>"#,
+      r#"<g innerdepth="1.2pt" innerheight="6.2pt" innerwidth="13.5pt" transform="translate(65.27,59.08)"><text fontsize="90%"><Math mode="inline" tex="P_{A}" text="P _ A" xml:id="pic1.m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">P</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">A</XMTok></XMApp></XMath></Math></text></g></picture></figure>"#
     ),
   );
   assert_element(
@@ -296,9 +295,8 @@ fn pinlabel_labels_every_figure() {
     "figure",
     &[r#"xml:id="fig2""#],
     concat!(
-      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig2"><block vattach="bottom"><p vattach="bottom" width="144.5pt"/><p width="0.0pt"><graphics candidates="TEXMF/example-image-b.pdf" graphic="example-image-b.pdf" options="width=144.54pt,height=108.40498pt" panelwidth="0.419" xml:id="g2"/></p><p vattach="bottom" width="144.5pt">"#,
-      "\u{2003}\u{2003}\u{2005}",
-      r#"<Math mode="inline" tex="P_{B}" text="P _ B" xml:id="m2"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">P</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">B</XMTok></XMApp></XMath></Math></p></block></figure>"#
+      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig2"><picture fill="none" height="108.4pt" panelwidth="0.419" stroke="none" unitlength="0.0pt" width="144.5pt" xml:id="pic2"><g innerdepth="0.0pt" innerheight="108.4pt" innerwidth="144.5pt" transform="translate(0,0)"><graphics candidates="TEXMF/example-image-b.pdf" graphic="example-image-b.pdf" options="width=144.54pt,height=108.40498pt" xml:id="pic2.g1"/></g>"#,
+      r#"<g innerdepth="1.5pt" innerheight="6.8pt" innerwidth="14.7pt" transform="translate(21.09,27.56)"><Math mode="inline" tex="P_{B}" text="P _ B" xml:id="pic2.m1"><XMath><XMApp><XMTok role="SUBSCRIPTOP" scriptpos="post1"/><XMTok font="italic" role="UNKNOWN">P</XMTok><XMTok font="italic" fontsize="70%" role="UNKNOWN">B</XMTok></XMApp></XMath></Math></g></picture></figure>"#
     ),
   );
 }
@@ -342,9 +340,8 @@ fn pinlabel_dvi_figure_keeps_its_picture() {
     "figure",
     &[r#"xml:id="fig1""#],
     concat!(
-      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig1"><block vattach="bottom"><p vattach="bottom" width="144.5pt"/><p width="0.0pt"><graphics candidates="fig.eps" graphic="fig.eps" options="width=144.54pt,height=72.26999pt" panelwidth="0.419" xml:id="g1"/></p><p vattach="bottom" width="144.5pt">"#,
-      "\u{2003}",
-      r#"<Math mode="inline" tex="P" text="P" xml:id="m1"><XMath><XMTok font="italic" role="UNKNOWN">P</XMTok></XMath></Math></p></block></figure>"#
+      r#"<figure panelcolumn="34.5" panelline="1" xml:id="fig1"><picture fill="none" height="72.3pt" panelwidth="0.419" stroke="none" unitlength="0.0pt" width="144.5pt" xml:id="pic1"><g innerdepth="0.0pt" innerheight="72.3pt" innerwidth="144.5pt" transform="translate(0,0)"><graphics candidates="fig.eps" graphic="fig.eps" options="width=144.54pt,height=72.26999pt" xml:id="pic1.g1"/></g>"#,
+      r#"<g innerdepth="0.0pt" innerheight="6.8pt" innerwidth="7.8pt" transform="translate(8.49,9.16)"><Math mode="inline" tex="P" text="P" xml:id="pic1.m1"><XMath><XMTok font="italic" role="UNKNOWN">P</XMTok></XMath></Math></g></picture></figure>"#
     ),
   );
 }

@@ -1,0 +1,29 @@
+% witness: 1010.6236 (blank lines and `\vspace` in the list); pinlabdoc section 2.4: "any valid (la)tex code can be used"
+% oracle:  pdflatex 0 `!`: a side label's code runs twice, a centred one's once ("n2", "m3"); a label's own picture has the
+%          text's `\unitlength`; what the list sets ends with it; a blank line is nothing; a word that is no label prints.
+% engines: before PINLABEL: the labels under the image. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf
+% row: errors 0
+% row: count 1 `<picture fill="none" height="162.6pt"`
+% row: has `transform="translate(152.77,184.46)"> <text fontsize="90%">in 9 T 1.0pt 2.0pt</text>`
+% row: has `transform="translate(40.27,33.49)"> <text fontsize="90%">n2</text>`
+% row: has `transform="translate(28.97,64.21)"> <text fontsize="90%">m3</text>`
+% row: has `innerwidth="20.0pt" transform="translate(119.56,98.66)"`
+% row: has `transform="translate(0,0)"> <inline-block vattach="bottom" width="345.0pt"> <p><text fontsize="90%">over</text></p>`
+% row: has `</picture> <p>out 10 F 1.0pt 3.0pt</p>`
+\documentclass{article}\usepackage{graphicx,pinlabel}\newcounter{c}\newif\ifq\def\x{out}
+\makeatletter\newcommand\state{\x\ \f@size\ \ifq T\else F\fi\ \the\unitlength\ \the\hair}\makeatother
+\begin{document}
+\labellist\small\hair 2pt\def\x{in}\qtrue
+\pinlabel {lost} [l] over
+\pinlabel {\state} at 160 200
+
+\pinlabel {\stepcounter{c}n\arabic{c}} [l] at 40 40
+\vspace{12pt}
+\pinlabel {\stepcounter{c}m\arabic{c}} [t] at 40 80
+\pinlabel {\begin{picture}(20,20)\put(0,0){\line(1,1){20}}\end{picture}} [r] at 160 120
+\endlabellist
+\includegraphics[width=3in]{example-image-a}
+\state
+\end{document}

@@ -1,0 +1,26 @@
+% witness: 1009.2492, math0412330, 1010.6236 (`[l]`, `[r]`, `[tr]`: 243 of the 2,119 labels of 30 papers)
+% oracle:  pdflatex 0 `!`. pinlabel sets such a label in a box as wide as it is high (`\square@right`, pinlabel.sty:1086-1096):
+%          "long right" ends left of the point, "long left" begins right of it.
+% engines: before PINLABEL: one letter a line, under the image. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf
+% row: errors 0
+% row: has `<g innerdepth="1.8pt" innerheight="6.3pt" innerwidth="33.1pt" transform="translate(152.77,109.39)"`
+% row: has `<g innerdepth="1.8pt" innerheight="6.3pt" innerwidth="39.3pt" transform="translate(92.81,109.39)"`
+% row: has `transform="translate(239.63,155.5)"`
+% row: has `transform="translate(226.47,34.82)"`
+\documentclass{article}\usepackage{graphicx,pinlabel}
+\begin{document}
+\labellist\small\hair 2pt
+\pinlabel {long left} [l] at 160 120
+\pinlabel {long right} [r] at 160 120
+\pinlabel {top} [t] at 40 200
+\pinlabel {bottom} [b] at 40 200
+\pinlabel {corner tl} [tl] at 160 60
+\pinlabel {corner br} [br] at 160 60
+\pinlabel* {base} [Bl] at 260 200
+\pinlabel {moved} <10pt,-20pt> at 260 200
+\pinlabel $x$ by 3 0 at 260 40
+\endlabellist
+\includegraphics[width=3in]{example-image-a}
+\end{document}

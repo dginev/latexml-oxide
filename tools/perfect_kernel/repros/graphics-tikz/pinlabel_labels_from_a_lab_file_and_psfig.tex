@@ -1,0 +1,22 @@
+% witness: 1004.3158, math0507490 (`\psfig` after a list); pinlabdoc section 3.3
+% oracle:  pdflatex 0 `!`. The file's labels stand on the first image, the list's own label alone on the second (a list overrides
+%          the .lab file).
+% engines: before PINLABEL: no picture, the labels under the images. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf
+% row: errors 0
+% row: count 2 `<picture `
+% row: count 1 `tex="P_{1}"`
+% row: count 1 `tex="N"`
+% row: count 5 `<g innerdepth=`
+\begin{filecontents*}{example-image-a.lab}
+\small
+\setlabel{P_1}{40}{200}{0}{0}
+
+\pinlabel Q at 280 40 
+\end{filecontents*}
+\documentclass{article}\usepackage{graphicx,pinlabel}
+\begin{document}
+\psfig{file=example-image-a,width=100pt}
+\labellist\pinlabel $N$ at 160 120 \endlabellist\psfig{file=example-image-a,width=100pt}
+\end{document}

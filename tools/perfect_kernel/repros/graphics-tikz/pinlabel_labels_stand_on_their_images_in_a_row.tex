@@ -1,0 +1,20 @@
+% witness: 1901.08676, 1809.01779
+% oracle:  pdflatex 0 `!`. The labels are printed on the images, 5mm between the two.
+% engines: before PINLABEL: each image a 0pt-wide paragraph, its label under it. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf example-image-b.pdf
+% row: errors 0
+% row: count 2 `<picture class="ltx_centering ltx_figure_panel" fill="none" height="75.0pt" panelwidth="0.29"`
+% row: has `transform="translate(11.88,81.66)"`
+% row: lacks `width="0.0pt"`
+\documentclass{article}\usepackage{graphicx,pinlabel}
+\begin{document}
+\begin{figure}\centering
+\labellist\pinlabel $P$ at 40 200 \endlabellist
+\includegraphics[width=100pt]{example-image-a}\hspace{5mm}
+\labellist\pinlabel $Q$ at 40 200 \endlabellist
+\includegraphics[width=100pt]{example-image-b}
+\caption{Side by side.}
+\end{figure}
+Words \labellist\pinlabel $R$ at 40 200 \endlabellist\includegraphics[width=40pt]{example-image-a} go on.
+\end{document}

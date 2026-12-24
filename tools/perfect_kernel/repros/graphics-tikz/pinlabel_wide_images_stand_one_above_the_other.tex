@@ -1,0 +1,24 @@
+% witness: 1901.08676 Fig. 1
+% oracle:  pdflatex 0 `!`. A second image as wide as the column begins a line, as the same two images do without labels (second
+%          figure). A picture put in the text by `\box` lands in an `ltx:p` and loses that rule: `\unhbox`.
+% engines: before PINLABEL: no picture. Perl: no binding
+% status:  GREEN (PINLABEL)
+% requires: pinlabel.sty example-image-a.pdf example-image-b.pdf
+% row: errors 0
+% row: count 2 `<break class="ltx_break"/>`
+% row: count 2 `<picture class="ltx_centering ltx_figure_panel"`
+\documentclass{article}\usepackage{graphicx,pinlabel}
+\begin{document}
+\begin{figure}\centering
+\labellist\pinlabel $P$ at 40 200 \endlabellist
+\includegraphics[width=.7\columnwidth]{example-image-a}
+\labellist\pinlabel $Q$ at 40 200 \endlabellist
+\includegraphics[width=\columnwidth]{example-image-b}
+\caption{One above the other.}
+\end{figure}
+\begin{figure}\centering
+\includegraphics[width=.7\columnwidth]{example-image-a}
+\includegraphics[width=\columnwidth]{example-image-b}
+\caption{The same without labels.}
+\end{figure}
+\end{document}
