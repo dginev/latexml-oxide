@@ -585,6 +585,11 @@ LoadDefinitions!({
   DefRegister!("\\titlewidth", Dimension(0));
   DefRegister!("\\titlewidthlast", Dimension(0));
   DefRegister!("\\titlewidthfirst", Dimension(0));
+  // titlesec.sty:174-177: the units of a `*n` in `\titlespacing`, skips a document sets.
+  // Witness: 2009.10088 (`=10pt` stood in the text).
+  raw_tex(
+    r"\newskip\beforetitleunit \beforetitleunit=1ex plus.3ex minus.06ex \newskip\aftertitleunit \aftertitleunit=1ex plus.1ex\relax",
+  )?;
 
   // titlesec.sty:1088-1095 `\titleline*[align]{material}` (the star, then `[s]`); Perl's
   // `[]{}` (titlesec.sty.ltxml:70) took the star as the material and left `[c]` in the title

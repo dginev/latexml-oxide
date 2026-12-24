@@ -108,7 +108,42 @@ fn ragged_rows_get_default_column_keys() {
   );
 }
 
-/// Options and a second load of a name go to the raw `\DTLread`.
+/// The separator and the delimiter are the ones the package keeps (`\\DTLsetseparator`, `\\DTLsettabseparator`,
+/// `\\DTLsetdelimiter`); an option goes to the package's own `\\DTLloaddb`. The golden is pdflatex's.
+#[test]
+fn separator_and_delimiter_are_the_packages() {
+  if !check_requirements(loads::DATATOOL) {
+    return;
+  }
+  let xml = both_ways("separator");
+  latexml::util::test::assert_element(
+    &xml,
+    "p",
+    &[],
+    r##"<p>semi:2/3. [1,05—<emph font="italic">0.3</emph>—12][1.10—a; b—15] tab:2/3. [1.05—12][1.10—15] quote:1/2. [1,05—”x”] nohead:3/2. [ecm—cs][1—2][3—4] plain:2/2. [1—2][3—4]</p>"##,
+  );
+}
+
+/// A header switch or omitted lines set outside the call go to the package (version 3; 2.32 resets them itself).
+#[test]
+fn settings_outside_the_call_stay_raw() {
+  if !check_requirements(loads::DATATOOL) {
+    return;
+  }
+  if !latexml::util::test::kpse_text("datatool.sty").is_some_and(|t| t.contains("\\DTLread")) {
+    eprintln!("SKIP: datatool 3 reads its settings, this tree has an older one");
+    return;
+  }
+  let xml = both_ways("settings");
+  latexml::util::test::assert_element(
+    &xml,
+    "p",
+    &[],
+    r##"<p>nohead:3/2. [ecm—cs][1—2][3—4] omit:2/2. [1—2][3—4]</p>"##,
+  );
+}
+
+/// Options and a second load of a name go to the raw `\DTLloaddb`.
 #[test]
 fn options_and_reloads_stay_raw() {
   if !check_requirements(loads::DATATOOL) {

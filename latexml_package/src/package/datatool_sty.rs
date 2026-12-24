@@ -12,8 +12,10 @@
 //! `\dtl@ci@<name>@<key>` (a column index) — so a load that writes
 //! byte-identical register contents, the way datatool's own reload
 //! (`\@dtl@reconstruct@data`, :12073-12093) does, is transparent to every
-//! getter. Any option on the call, an existing database of that name, or a
-//! file the resolver cannot find hands the call to the raw `\DTLread`.
+//! getter. Any option on the call, an existing database of that name, a
+//! file the resolver cannot find, or omitted lines, a missing header or
+//! automatic keys (`reader_characters`) hand the call to the raw
+//! `\DTLloaddb`; `\DTLsetup{io={keys=…, headers=…, expand=…}}` is not seen.
 //!
 //! `LATEXML_DATATOOL_NATIVE=0` keeps the raw loader (the differential harness
 //! converts both ways and requires byte-identical core XML).
@@ -84,13 +86,46 @@ fn trim_spaces(v: &[Token]) -> &[Token] {
   &v[start..end.max(start)]
 }
 
+/// The separator and the delimiter in force: `\DTLsetseparator`, `\DTLsettabseparator` and `\DTLsetdelimiter` keep them
+/// in `\@dtl@separator` and `\@dtl@delimiter` (datatool.sty:58-110, v2.32:48-68). `None` when either is no single
+/// character, or when the reader is set to more than the native load does (:10841-10846, :11010).
+fn reader_characters() -> Result<Option<(char, char)>> {
+  let character = |cs: Token| -> Result<Option<char>> {
+    let Some(defn) = lookup_expandable(&cs, Some(true))? else {
+      return Ok(None);
+    };
+    let Some(ExpansionBody::Tokens(body)) = defn.get_expansion() else {
+      return Ok(None);
+    };
+    let text = body.to_string();
+    let mut chars = text.chars();
+    Ok(chars.next().filter(|c| *c != ' ' && chars.next().is_none()))
+  };
+  let omitted = lookup_register("\\dtl@omitlines", Vec::new())?.map_or(0, |n| n.value_of());
+  let is_set = |cs: Token, default: bool| -> Result<bool> {
+    Ok(if has_meaning(&cs) {
+      if_condition(&cs)?.unwrap_or(default)
+    } else {
+      default
+    })
+  };
+  if omitted != 0
+    || is_set(T_CS!("\\ifdtlnoheader"), false)?
+    || is_set(T_CS!("\\ifdtlautokeys"), false)?
+    || !is_set(T_CS!("\\ifDTLnewdbonload"), true)?
+  {
+    return Ok(None);
+  }
+  Ok(character(T_CS!("\\@dtl@separator"))?.zip(character(T_CS!("\\@dtl@delimiter"))?))
+}
+
 /// One line's tokens, read under the document's catcodes with the
 /// separator, the delimiter and `%` as OTHER (datatool.sty:12266-12268).
-fn line_tokens(line: &str) -> Result<Vec<Token>> {
+fn line_tokens(line: &str, separator: char, delimiter: char) -> Result<Vec<Token>> {
   push_frame();
-  assign_catcode(',', Catcode::OTHER, None);
-  assign_catcode('"', Catcode::OTHER, None);
-  assign_catcode('%', Catcode::OTHER, None);
+  for c in [separator, delimiter, '%'] {
+    assign_catcode(c, Catcode::OTHER, None);
+  }
   let toks = Mouth::new(line, None)?.read_tokens().unlist();
   pop_frame()?;
   Ok(toks)
@@ -98,13 +133,13 @@ fn line_tokens(line: &str) -> Result<Vec<Token>> {
 
 /// `\__datatool_split_line:` + `\__datatool_map_row_seq:` (:12730-12790):
 /// the line split at every brace-depth-0 separator (`\seq_set_split_keep_spaces`),
-/// then the pieces walked — a piece that is `\s*"…"\s*` is one item without
+/// then the pieces walked — with `"` the delimiter, a piece that is `\s*"…"\s*` is one item without
 /// its quotes; a piece that starts with `\s*"` opens an item that swallows
 /// the following separators until a piece ending in `"\s*`; every other
 /// piece is an item (doubled quotes are NOT collapsed under
 /// `csv-content=tex`, a closing quote alone stays literal, and an item still
 /// open at the end of the line is taken as is). Each item is then trimmed.
-fn split_fields(toks: &[Token]) -> Vec<Vec<Token>> {
+fn split_fields(toks: &[Token], separator: char, delimiter: char) -> Vec<Vec<Token>> {
   let mut pieces: Vec<Vec<Token>> = vec![Vec::new()];
   let mut depth = 0;
   for t in toks {
@@ -113,7 +148,7 @@ fn split_fields(toks: &[Token]) -> Vec<Vec<Token>> {
       Catcode::END => depth -= 1,
       _ => {},
     }
-    if depth == 0 && is_other(t, ',') {
+    if depth == 0 && is_other(t, separator) {
       pieces.push(Vec::new());
     } else {
       pieces.last_mut().unwrap().push(*t);
@@ -122,12 +157,12 @@ fn split_fields(toks: &[Token]) -> Vec<Vec<Token>> {
   let starts_quoted = |p: &[Token]| {
     p.iter()
       .position(|t| !is_space(t))
-      .is_some_and(|i| is_other(&p[i], '"'))
+      .is_some_and(|i| is_other(&p[i], delimiter))
   };
   let ends_quoted = |p: &[Token]| {
     p.iter()
       .rposition(|t| !is_space(t))
-      .is_some_and(|i| is_other(&p[i], '"'))
+      .is_some_and(|i| is_other(&p[i], delimiter))
   };
   let mut items: Vec<Vec<Token>> = Vec::new();
   let mut open: Option<Vec<Token>> = None;
@@ -147,7 +182,7 @@ fn split_fields(toks: &[Token]) -> Vec<Vec<Token>> {
         }
       },
       Some(mut acc) => {
-        acc.push(Token::new(",", Catcode::OTHER));
+        acc.push(Token::new(separator.to_string(), Catcode::OTHER));
         if ends_quoted(&piece) {
           let r = piece.iter().rposition(|t| !is_space(t)).unwrap();
           acc.extend_from_slice(&piece[..r]);
@@ -206,7 +241,7 @@ fn wrap(open: &str, body: &[Token], close: &str) -> Vec<Token> {
 }
 
 /// The whole default CSV load, natively. `None` = hand the call to the raw
-/// `\DTLread` (the reason traced when `LATEXML_DATATOOL_TRACE` is set).
+/// `\DTLloaddb` (the reason traced when `LATEXML_DATATOOL_TRACE` is set).
 fn load_csv(name: &str, file: &str) -> Result<Option<()>> {
   let fname = if std::path::Path::new(file).extension().is_some() {
     file.to_string()
@@ -222,18 +257,25 @@ fn load_csv(name: &str, file: &str) -> Result<Option<()>> {
   if has_meaning(&T_CS!(&s!("\\dtldb@{name}"))) {
     return Ok(None);
   }
+  let Some((separator, delimiter)) = reader_characters()? else {
+    return Ok(None);
+  };
   // Lines as TeX reads them: a trailing CR and trailing spaces dropped, a
-  // blank (empty or spaces-only) line skipped (:12380), the BOM kept.
+  // blank (empty or spaces-only) line skipped (:12380), the BOM and a line of separators kept.
   let mut rows: Vec<Vec<Vec<Token>>> = Vec::new();
   for raw_line in text.split('\n') {
     let line = raw_line
       .strip_suffix('\r')
       .unwrap_or(raw_line)
       .trim_end_matches(' ');
-    if line.trim().is_empty() {
+    if line.chars().all(|c| c.is_whitespace() && c != separator) {
       continue;
     }
-    rows.push(split_fields(&line_tokens(line)?));
+    rows.push(split_fields(
+      &line_tokens(line, separator, delimiter)?,
+      separator,
+      delimiter,
+    ));
   }
   let Some(header) = rows.first().cloned() else {
     return Ok(None);
@@ -460,7 +502,8 @@ LoadDefinitions!({
   InputDefinitions!("datatool", extension => Some(Cow::Borrowed("sty")), noltxml => true);
   if native_enabled() {
     // :12798 `\DTLloaddb[opts]{name}{file}`; anything beyond the default
-    // shape goes to the raw `\DTLread` exactly as the macro would.
+    // shape goes to the package's own macro, kept here.
+    Let!("\\lx@datatool@loaddb", "\\DTLloaddb");
     DefPrimitive!("\\DTLloaddb[]{}{}", sub[(opts, name, file)] {
       let name_s = name.to_string();
       let file_s = file.to_string();
@@ -474,15 +517,19 @@ LoadDefinitions!({
       });
       let native = default_options && load_csv(name_s.trim(), file_s.trim())?.is_some();
       if !native {
-        let mut toks = mouth::tokenize_internal("\\DTLread[name={").unlist();
-        toks.extend(name.unlist());
-        toks.extend(mouth::tokenize_internal("},format=csv,csv-content=tex,").unlist());
+        let mut toks = vec![T_CS!("\\lx@datatool@loaddb")];
         if let Some(o) = opts {
+          toks.push(T_OTHER!("["));
+          toks.push(T_BEGIN!());
           toks.extend(o.unlist());
+          toks.push(T_END!());
+          toks.push(T_OTHER!("]"));
         }
-        toks.extend(mouth::tokenize_internal("]{").unlist());
-        toks.extend(file.unlist());
-        toks.push(T_END!());
+        for argument in [name, file] {
+          toks.push(T_BEGIN!());
+          toks.extend(argument.unlist());
+          toks.push(T_END!());
+        }
         unread(Tokens::new(toks));
       }
     }, locked => true);
