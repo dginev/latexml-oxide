@@ -5371,7 +5371,13 @@ pub fn load_variant(variant: &str) -> Result<()> {
     }
     return Ok(());
   }
-  load_definitions()
+  // biblatex loaded already (sbl.cbx asks for biblatex-source-division while biblatex loads its style): its
+  // `\RequirePackage` does nothing, and a second run would undo what the style has set up.
+  if package_loaded("biblatex") {
+    Ok(())
+  } else {
+    load_definitions()
+  }
 }
 
 /// Is the biblatex binding being loaded on behalf of `biblatex-<x>.sty`

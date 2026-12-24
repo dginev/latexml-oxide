@@ -54,9 +54,10 @@ pub(super) fn load() -> Result<()> {
     return Ok(());
   }
   assign_value("blx@page@notes", true, Some(Scope::Global));
-  // `\printfield{postnote}` (biblatex.def:2708), and `\pnfmt` (biblatex.sty:4369).
+  // `\printfield{postnote}` (biblatex.def:2708), and `\pnfmt` (biblatex.sty:4369). A citation begins with `\blx@blxinit`,
+  // where a style installs its own tests (biblatex-sbl.def 2.0:17-29 `\ifpaginationequalstr`).
   RawTeX!(
-    r"\protected\long\def\lx@blx@printnote#1#2{\ifcsundef{abx@ffd@*@#1}{#2}{\csuse{abx@ffd@*@#1}{#2}}}
+    r"\protected\long\def\lx@blx@printnote#1#2{\ifcsundef{abx@ffd@*@#1}{#2}{\begingroup\blx@blxinit\csuse{abx@ffd@*@#1}{#2}\endgroup}}
 \protected\def\pnfmt{\lx@blx@printnote{postnote}}
 \protected\def\ppspace{\unskip\nobreakspace}\let\sqspace\ppspace
 \protected\def\bibrangedash{\textendash}\protected\def\bibrangessep{,\space}

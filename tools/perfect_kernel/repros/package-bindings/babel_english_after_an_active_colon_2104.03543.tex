@@ -2,22 +2,22 @@
 %          and :756 ends without `\ldf@finish`, so it stays so while babel loads (here a language file of the document's own)
 % oracle:  pdflatex 0 `!`: "Note: Figure."
 % engines: rust (MAIN1453) loops for ever in the English binding's `\@for\bbl@eng:=…`
-% expect:  0 errors; babel 25 and 26 say that `amharic` is ethiop's name for them (a notice, not counted: RELEASE_NOTICES)
+% expect:  0 errors, 0 warnings (the document's file for a language no babel redirects; [overwrite], or TeX keeps the installed one)
 % status:  RED (MAIN1453) -> GREEN (FATBIND1)
 % row:     errors 0
 % row:     has `<p>Note: Figure.</p>`
-\begin{filecontents*}{amharic.ldf}
-\ProvidesLanguage{amharic}
-\LdfInit{amharic}{captionsamharic}
-\chardef\l@amharic=0
-\let\captionsamharic\@empty \let\dateamharic\@empty
-\let\extrasamharic\@empty \let\noextrasamharic\@empty
+\begin{filecontents*}[overwrite]{esperanto.ldf}
+\ProvidesLanguage{esperanto}
+\LdfInit{esperanto}{captionsesperanto}
+\chardef\l@esperanto=0
+\let\captionsesperanto\@empty \let\dateesperanto\@empty
+\let\extrasesperanto\@empty \let\noextrasesperanto\@empty
 \initiate@active@char{:}
-\main@language{amharic}
+\main@language{esperanto}
 \catcode`\@=\atcatcode \let\atcatcode\relax \catcode`\==\eqcatcode
 \end{filecontents*}
 \documentclass{article}
-\usepackage[amharic,british,english]{babel}
+\usepackage[esperanto,british,english]{babel}
 \begin{document}
 Note: \figurename.
 \end{document}
