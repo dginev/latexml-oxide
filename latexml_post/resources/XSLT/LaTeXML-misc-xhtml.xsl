@@ -49,7 +49,9 @@
           <xsl:call-template name="add_attributes">
             <xsl:with-param name="extra_classes" select="'ltx_transformed_outer'"/>
           </xsl:call-template>
-          <xsl:element name="span" namespace="{$html_ns}">
+          <!-- a div where it holds a table, or a paragraph in a table's cell -->
+          <xsl:variable name="blocks" select="(parent::ltx:td and ltx:p) or (descendant::ltx:tabular and f:holds-table(.))"/>
+          <xsl:element name="{f:if($context != 'inline' and $blocks,'div','span')}" namespace="{$html_ns}">
             <xsl:attribute name="class">ltx_transformed_inner</xsl:attribute>
             <xsl:call-template name="add_transformable_attributes"/>
             <xsl:apply-templates select="." mode="begin">

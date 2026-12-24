@@ -1,0 +1,30 @@
+% witness: 2601.10229 (Table 3), 2511.23135 (Table 2), 1508.00510 (Table 1), 2303.17388
+% shape:   labels and heads in a boxed table, a table float in a frame, a paragraph after a run-in heading, words above a captioned table in a frame
+% oracle:  pdflatex 0 errors; "Answer A" on the first line of its paragraph, "LCModel" plain and "0.27" bold, the float centred in its frame, "We use" on the line of "Proof.", no space under "Above it."
+% page:    measured in a browser (`tests/browser/measure_box_tables.js`)
+% guard:   cluster_cli::browser_render_box_tables (LATEXML_BROWSER_TESTS=1)
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsthm,adjustbox,float,caption}
+\newcommand\T[1]{\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \hline #1 & 1 & 2 \\ \hline\end{tabular}}
+\setlength{\parindent}{0pt}
+\begin{document}
+\begin{table}\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lp{4cm}}\hline
+Answer A & Okay, let us see. So the problem is about saving money for a toy car which costs twelve, and she has four. \\ \hline
+\end{tabular}
+\end{adjustbox}
+\caption{Labels}
+\end{table}
+\begin{table}\centering
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lcc}\hline Method & Mid & Full \\ \hline Supervised & \textbf{0.27} & 0.55 \\ LCModel & 0.57 & 0.58 \\ \hline\end{tabular}
+\end{adjustbox}
+\caption{Lowest values in \textbf{bold}}
+\end{table}
+\fbox{\begin{minipage}{8cm}Text.
+\begin{table}[H]\centering\T{Row}\caption{Framed}\end{table}\end{minipage}}
+\fbox{\begin{minipage}{8cm}Above it.\par\centering\T{Row}\captionof{table}{Boxed}\end{minipage}}
+\begin{proof}We use \mbox{\T{Row}} here.\end{proof}
+\end{document}

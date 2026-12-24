@@ -238,6 +238,23 @@
     </xsl:choose>
   </func:function>
 
+  <!-- HTML allows a table in a div, not in a p or a span (OXIDIZED_DESIGN_DIVERGENCES #1568; LaTeXML-structure-xhtml.xsl
+       writes the div). f:holds-table: true where only elements that may stand in a div are between the node and a table in it,
+       not a heading, a link, an \emph or a note (a function call is dear: test descendant::ltx:tabular first). -->
+  <func:function name="f:holds-table">
+    <xsl:param name="node"/>
+    <func:result select="boolean($node/self::ltx:tabular
+      or $node[self::ltx:p or self::ltx:text or self::ltx:inline-block or self::ltx:inline-logical-block
+               or self::ltx:inline-sectional-block or self::ltx:para or self::ltx:block or self::ltx:logical-block
+               or self::ltx:quote or self::ltx:itemize or self::ltx:enumerate or self::ltx:description or self::ltx:item
+               or self::ltx:theorem or self::ltx:proof or self::ltx:listing or self::ltx:listingline
+               or self::ltx:equation or self::ltx:equationgroup
+               or self::ltx:section or self::ltx:subsection or self::ltx:subsubsection
+               or self::ltx:paragraph or self::ltx:subparagraph
+               or self::ltx:table or self::ltx:figure or self::ltx:float]
+              [ltx:tabular or *[descendant::ltx:tabular][f:holds-table(.)]])"/>
+  </func:function>
+
   <!-- ======================================================================
        Dimension utilities
        [hopefully only see units of px or pt?

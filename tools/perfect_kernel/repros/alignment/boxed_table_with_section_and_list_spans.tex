@@ -1,0 +1,18 @@
+% witness: 2410.00116
+% shape:   a raised tabular whose \parbox cell holds a heading and a list
+% oracle:  pdflatex 0 errors; heading, list and line one below the other
+% page:    a real `<table>`; no `<section>` in a `<p>`, which a browser closes there
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\setlength{\parindent}{0pt}
+\begin{document}
+\raisebox{2pt}{\begin{tabular}{l|}
+\parbox{8cm}{\section*{Affiliations}
+\begin{enumerate}
+\item Inria Saclay
+\item CMAP, CNRS
+\end{enumerate}
+KEY WORDS: Bayesian inference}
+\end{tabular}}
+\end{document}

@@ -1,0 +1,20 @@
+% witness: 2607.04939, 2010.16201
+% shape:   a tabular in a heading, an \emph, a link, a footnote and a \phantom
+% oracle:  pdflatex 0 errors; Head over two columns in each
+% page:    the span form stays: HTML allows no table in a heading or an `<em>`, and a note is part of its sentence; the phantom stays hidden
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  CONTROL
+\documentclass{article}
+\usepackage{hyperref}
+\newcommand\T{\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \hline Rr & 1 & 2 \\ \hline\end{tabular}}
+\setlength{\parindent}{0pt}
+\begin{document}
+\section{\texorpdfstring{Title \protect\mbox{\begin{tabular}{c}Up \\ Down\end{tabular}}}{Title}}
+\emph{see \T}
+
+\href{https://example.org}{\T}
+
+Words\footnote{See \T{} here.} after.
+
+A\phantom{\T}B
+\end{document}

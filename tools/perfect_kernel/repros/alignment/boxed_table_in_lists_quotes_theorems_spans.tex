@@ -1,0 +1,20 @@
+% witness: none (synthetic; 0 of 105 papers)
+% shape:   a tabular in an item, a quote, a theorem and a proof inside a framed minipage
+% oracle:  pdflatex 0 errors; every cell spans as TeX sets it: Head over two columns in all four
+% page:    four real `<table>`s, the heading of the theorem in no `<p>`
+% guard:   perfect_kernel_batchspantable (reads the HTML; the XML was right before)
+% status:  GREEN
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{thm}{Theorem}
+\newcommand\T{\begin{tabular}{l|cc}\hline & \multicolumn{2}{c}{Head} \\ \hline Rr & 1 & 2 \\ \hline\end{tabular}}
+\setlength{\parindent}{0pt}
+\begin{document}
+\fbox{\begin{minipage}{6cm}\begin{itemize}\item One \item \T\end{itemize}\end{minipage}}
+
+\fbox{\begin{minipage}{6cm}\begin{quote}\T\end{quote}\end{minipage}}
+
+\fbox{\begin{minipage}{6cm}\begin{thm}See \T\end{thm}\end{minipage}}
+
+\fbox{\begin{minipage}{6cm}\begin{proof}See \T\end{proof}\end{minipage}}
+\end{document}
