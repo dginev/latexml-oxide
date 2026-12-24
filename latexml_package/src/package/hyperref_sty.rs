@@ -2589,8 +2589,17 @@ pub fn define_hypersetup() -> Result<()> {
     "pdfua",
     "pdfsuffix",
   ] {
-    // Same surpass-Perl rationale as the main option loop above.
-    DefKeyVal!("Hyp", key, "Semiverbatim");
+    // Same surpass-Perl rationale as the main option loop above; the texts among them keep their shorthands.
+    let text = matches!(key, "pdfauthortitle" | "pdfcaptionwriter" | "pdfcopyright");
+    DefKeyVal!(
+      "Hyp",
+      key,
+      if text {
+        "Semiverbatim:typeset"
+      } else {
+        "Semiverbatim"
+      }
+    );
   }
   // `\lx@pdfstringdef\cs{<text>}`: hyperref's `\pdfstringdef` (hyperref.sty:386-560) in brief, OXIDIZED_DESIGN #824 —
   // `\protect` left as it is (:386-570; 0812.2921 1104.1704 1201.4321 1303.2471 1405.1922 1510.06427), the digit

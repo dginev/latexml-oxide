@@ -1,0 +1,24 @@
+% mechanism: as shorthand_in_a_key_in_an_argument_spanish, silent: French's active `:` put its space into the key, and a
+%   reference in a title, a caption, a note of a theorem, a proof or a citation, a font command or a cell pointed nowhere.
+% witness: 1912.07718 (147 references), 2301.09118, 1705.06114, 0902.2684, 0912.5413, 1509.00247, math/0003013
+% oracle:  pdflatex 0 `!`: every reference has its number
+% engines: rust MAIN1563 0 errors, keys "t_:x"; perl right
+% expect:  0 errors; ten references to the theorem, three citations, all by the key as written
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     lacks `_:`
+% row:     has `labels="LABEL:t:x"`
+% row:     count 10 `labelref="LABEL:t:x"`
+% row:     count 3 `bibrefs="k:b"`
+\documentclass{article}
+\usepackage[french]{babel}
+\usepackage{amsthm}
+\newtheorem{thm}{Th.}
+\begin{document}
+\section[Un \ref{t:x}]{Un}
+\begin{thm}[voir \ref{t:x}]\label{t:x}AAA \emph{\ref{t:x}}\end{thm}
+\begin{proof}[Preuve de \ref{t:x}]BBB \cite[th. \ref{t:x}]{k:b} \emph{\cite{k:b}}\end{proof}
+\begin{table}\caption[c \ref{t:x}]{d \ref{t:x} \cite{k:b}}\begin{tabular}{l}\ref{t:x}\end{tabular}\end{table}
+Et\footnote{Voir \textbf{\ref{t:x}}.} \fbox{\ref{t:x}}
+\begin{thebibliography}{1}\bibitem{k:b} A.\end{thebibliography}
+\end{document}

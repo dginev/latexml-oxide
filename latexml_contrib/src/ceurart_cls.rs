@@ -111,7 +111,7 @@ LoadDefinitions!({
   // or its URL when an option is given (`\@uad`). Perl
   // aas_support.sty.ltxml:122 `\lx@add@email` (witness arXiv 2511.11770).
   DefMacro!(
-    "\\ead[] Semiverbatim",
+    "\\ead[] Semiverbatim:typeset",
     "\\if\\relax\\detokenize{#1}\\relax\\lx@add@email{#2}\\else\\lx@add@url{#2}\\fi"
   );
   def_macro_noop("\\eadsep")?;

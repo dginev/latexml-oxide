@@ -215,7 +215,7 @@ LoadDefinitions!({
   // ("Script _ can only appear in math mode", 1803.03591; OXIDIZED_DESIGN #551). Guard
   // `perfect_kernel_batch65m::file_arguments_are_not_typeset`.
   DefMacro!(
-    "\\email Semiverbatim",
+    "\\email Semiverbatim:typeset",
     "\\lx@acs@contact{E-mail}{email}{\\lx@address@textfont{#1}}"
   );
   // achemso.cls:1115-1124: `suppinfo` is an environment that opens an unnumbered "Supporting Information Available"

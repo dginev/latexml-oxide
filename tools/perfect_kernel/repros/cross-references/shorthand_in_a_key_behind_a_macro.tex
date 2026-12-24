@@ -1,0 +1,20 @@
+% mechanism: a key held in a macro shows its active characters only when the argument is expanded (`Parameter::digest`), and the
+%   shorthand ran; babel expands the key under `\@safe@activestrue` (babel.sty:3629-3683), so the expansion must give the
+%   character (`gullet::InertShorthands`), in a conditional's branch and for the tie `~` as well.
+% witness: synthetic (no census paper of 204 has it)
+% oracle:  pdflatex 0 `!`: "Ver 1, 1, 1 y 1, [1]."
+% engines: rust MAIN1563 11 errors, then a Fatal, no document; perl errs on `\?` and does not end
+% expect:  0 errors; the key as its characters on both sides
+% status:  GREEN (ACTIVEKEY)
+% row:     errors 0
+% row:     has `labels="LABEL:a~b LABEL:eq&lt;&lt;0"`
+% row:     count 3 `<ref labelref="LABEL:eq&lt;&lt;0"/>`
+% row:     has `<ref labelref="LABEL:a~b"/>`
+% row:     has `bibrefs="eq&lt;&lt;0"`
+\documentclass{article}
+\usepackage[spanish]{babel}
+\begin{document}
+\newcommand\K{eq<<0}\newcommand\C{eq\ifnum1=1 <<0\else x\fi}\newcommand\T{a~b}
+\section{Uno}\label{\K}\label{\T} Ver \ref{eq<<0}, \ref{\K}, \ref{\C} y \ref{a~b}, \cite{\K}.
+\begin{thebibliography}{1}\bibitem{eq<<0} B.\end{thebibliography}
+\end{document}

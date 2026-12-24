@@ -209,7 +209,7 @@ LoadDefinitions!({
     "\\begingroup\\def\\email{\\lx@sv@institute@email{#1}}#2\\endgroup"
   );
   DefMacro!(
-    "\\lx@sv@institute@email{} Semiverbatim",
+    "\\lx@sv@institute@email{} Semiverbatim:typeset",
     "\\lx@add@email[label={fuzzy:#1},name={\\emailname: }]{\\lx@address@textfont{#2}}"
   );
   // A labelled piece's text, without the `\at` sentinel `\lx@sv@institute` appended (the `Until:\done` part keeps it):
@@ -264,7 +264,7 @@ LoadDefinitions!({
   // \email should be used within \institute, (but CAN be used anywhere; it only formats); svjour3 sets the address
   // in the current font (svjour3.cls:303 `\emailname: #1`), as svmult's prints (2101.02062, 1901.06371)
   DefMacro!(
-    "\\email Semiverbatim",
+    "\\email Semiverbatim:typeset",
     "\\lx@add@email[name={\\emailname: }]{\\lx@address@textfont{#1}}"
   );
 

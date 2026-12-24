@@ -195,7 +195,7 @@ LoadDefinitions!({
   DefMacro!("\\abstract{}", "\\lx@add@abstract[name={\\abstractname~}]{#1}");
   // JHEP.cls:806 `\newcommand\email[1]{{\tt\href{mailto:#1}{#1}}}` (no corpus `_` witness; JHEP3's
   // `E-mail: \email{…}` author lines, 0911.0568, 0911.0082)
-  DefMacro!("\\email Semiverbatim", "\\lx@add@email{\\lx@address@urlfont{#1}}");
+  DefMacro!("\\email Semiverbatim:typeset", "\\lx@add@email{\\lx@address@urlfont{#1}}");
   // Perl L50-52: each date macro ships `name={\<role>name}` so the localized
   // label is attached to the frontmatter date entry. Restored to match.
   DefMacro!("\\received{}", "\\lx@add@date[role=received,name={\\receivedname}]{#1}");
@@ -337,7 +337,7 @@ LoadDefinitions!({
   //   \beq … -2\ld\am\mgr
   //   M^2S, … \eeq
   // Rust=1, Perl=0 → 0/0 with this binding.
-  DefConstructor!("\\href Semiverbatim Semiverbatim",
+  DefConstructor!("\\href Semiverbatim Semiverbatim:typeset",
     "<ltx:ref href='#href'>#2</ltx:ref>",
     enter_horizontal => true,
     properties => sub[args] {

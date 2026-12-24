@@ -8096,6 +8096,9 @@ pub fn get_frame_depth() -> usize {
 /// `true` when the CURRENT (front) stack frame is the locked bottom frame —
 /// i.e. there is no openable group/mode frame to pop. Popping it would FATAL.
 pub fn current_frame_locked() -> bool { state!().undo.front().map(|f| f.locked).unwrap_or(true) }
+/// The characters a semiverbatim reading makes other when active: the shorthands. An active byte of an input encoding
+/// (0x80 up) keeps its meaning. Read as catcodes here, as tokens in [`Token::neutralize`].
+pub const SEMIVERBATIM_ACTIVES: std::ops::RangeInclusive<char> = '!'..='~';
 /// begins a semiverbatim frame, neutralizing the usual + requested characters
 pub fn begin_semiverbatim(extraspecials: Option<&[char]>) {
   // Is this a good/safe enough shorthand, or should we really be doing beginMode?
@@ -8126,8 +8129,7 @@ pub fn begin_semiverbatim(extraspecials: Option<&[char]>) {
   // `\futurelet` word scanner cannot assign and spun to PushbackLimit
   // (csbulletin `\nolinkurl{a-b}`; pdflatex/Perl clean). Guard:
   // `perfect_kernel_batch54::semiverbatim_inertizes_babel_shorthands`.
-  for code in 0x21u8..=0x7Eu8 {
-    let ch = code as char;
+  for ch in SEMIVERBATIM_ACTIVES {
     if lookup_catcode(ch) == Some(Catcode::ACTIVE) {
       assign_catcode(ch, Catcode::OTHER, Some(Scope::Local));
     }

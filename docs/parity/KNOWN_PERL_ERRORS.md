@@ -22527,7 +22527,7 @@ A\footnote{\href{http://x.org/a"o}{s}}
 
 pdflatex URI `http://x.org/a"o`; Perl 59 Errors on the repro below and href `http://x.org/a:b;c!d?e.#21o1o#1111#2#21`
 (ngerman: `http://x.org/ö\thinspace`); Rust INT7b 7 Errors and `…e.\setbox\z@\hbox8…`. Fixed in Rust (ENCURL): both
-readers call `url_safe_actives` (misc.rs), and `HyperVerbatim` stringifies an active character whose meaning is not
+readers expand under `InertShorthands` (`normalise_hyper_url`), and `HyperVerbatim` stringifies an active character whose meaning is not
 expandable (babel-german's native `"` dispatcher, babel_support_sty.rs), as `\url`'s reader does. Repros
 package-bindings/hyperref_url_babel_{spanish_shorthands,safe_actives}_in_footnote; guards
 `perfect_kernel_batchencurl::{url_readers_set_babel_safe_actives, href_german_shorthand_in_a_footnote_is_its_character}`.
