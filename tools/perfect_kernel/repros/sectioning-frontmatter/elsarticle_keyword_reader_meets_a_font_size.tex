@@ -1,0 +1,26 @@
+% mechanism: elsarticle's `{keyword}` is read with expansion (elsart_support_core_sty.rs `\@keyword XUntil:`) while
+%   `\protect` is `\relax`, so `\small` = `\@setfontsize\small…` runs its `\ifx\protect\@typeset@protect` branch
+%   (latex.ltx:14103), whose `\small` expands again. `ProtectedXUntil` reads as `\protected@edef` does.
+% witness: 2604.22328 (scrextend's `\small`; 2109.01744 is the babel twin)
+% oracle:  pdflatex 0 `!`: "Keywords: one, two"
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit "Pushback limit of 5000000 exceeded"; perl Fatal (timed out)
+% expect:  0 errors; both keywords, small, as with elsarticle's own `\small`
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     count 1 `<keywords `
+% row:     has `one, two`
+% row:     has `<p>Text</p>`
+\documentclass{elsarticle}
+\makeatletter
+\renewcommand\small{\@setfontsize\small{9}{11}}
+\makeatother
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A}
+\begin{keyword}
+\small one \sep two
+\end{keyword}
+\end{frontmatter}
+Text
+\end{document}

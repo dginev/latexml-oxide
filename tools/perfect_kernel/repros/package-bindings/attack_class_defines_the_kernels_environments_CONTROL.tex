@@ -1,0 +1,32 @@
+% mechanism: "`\begin{X}` runs `\X` when it was changed" is right for an ADDITION (`\preto\quote`, `\g@addto@macro\quote`), too wide
+%   for a class that writes `\def\itemize`, `\def\figure` or `\def\equation` over again in article.cls's own way (2,864 of 9,000
+%   papers ship such a file): their bodies are `\list`, `\@float`, `$$`, and the native environment has the better markup.
+% witness: 1304.4889 (sig-alternate.cls:424, 568), 0801.1806 (iaus.cls:426, 443)
+% shape of: 1304.4889 0801.1806
+% oracle:  pdflatex 0 `!`: "Said.", "1. A", "(1)", "Figure 1: Cap.", "See 1."
+% engines: rust MAIN1473 as TeX, with quote, enumerate, equation and figure
+% expect:  0 errors; the four elements
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `<quote> <p>Said.</p> </quote>`
+% row:     has `<enumerate `
+% row:     has `<equation labels="LABEL:e"`
+% row:     has `<figure inlist="lof"`
+\documentclass{article}
+\makeatletter
+\def\quote{\list{}{\rightmargin\leftmargin}\item[]}
+\let\endquote=\endlist
+\def\enumerate{\advance\@enumdepth\@ne\edef\@enumctr{enum\romannumeral\the\@enumdepth}%
+  \list{\csname label\@enumctr\endcsname}{\usecounter{\@enumctr}\def\makelabel##1{\hss\llap{##1}}}}
+\let\endenumerate=\endlist
+\def\figure{\@float{figure}}
+\let\endfigure\end@float
+\def\equation{$$\refstepcounter{equation}}
+\def\endequation{\eqno\hbox{\@eqnnum}$$\@ignoretrue}
+\makeatother
+\begin{document}
+\begin{quote}Said.\end{quote}
+\begin{enumerate}\item A\end{enumerate}
+\begin{equation}a=b\label{e}\end{equation} See \ref{e}.
+\begin{figure}[h]X\caption{Cap.}\end{figure}
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: caption.sty:258-269 `\caption@redefine` restores `\caption` at `\begin{document}`, so a preamble
+%   `\renewcommand{\caption}…` built on `\caption` itself never runs. caption_sty.rs keeps it, and it calls itself.
+% witness: 2305.19664, 2006.04315
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap one.", "Table 1: Cap two." (the `[Short]` read, as the redefinition is gone)
+% engines: rust MAIN1453 Fatal:Timeout:PushbackLimit "Pushback limit of 5000000 exceeded"; perl Fatal (timed out)
+% expect:  0 errors; both captions as without the redefinition
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap one.</caption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Short</toccaption> <caption><tag close=": ">Table 1</tag>Cap two.</caption>`
+\documentclass{article}
+\usepackage{caption}
+\renewcommand{\caption}[1]{\vspace{-3mm}\caption{#1}\vspace{-3mm}}
+\begin{document}
+\begin{figure}X\caption{Cap one.}\end{figure}
+\begin{table}X\caption[Short]{Cap two.}\end{table}
+\end{document}

@@ -676,7 +676,11 @@ impl Tokens {
         continue;
       }
       token_string.clear();
-      let _ = write!(token_string, "{token}");
+      if cc == Catcode::CS {
+        token.with_str(|name| token_string.push_str(crate::definition::native::written_name(name)));
+      } else {
+        let _ = write!(token_string, "{token}");
+      }
       // Note: \n only-used to fail alphanumeric test
       let first_char = token_string.chars().next().unwrap_or('\n');
       if cc == Catcode::LETTER {

@@ -1,0 +1,19 @@
+% mechanism: as elsarticle_keyword_end_in_a_macro, for an environment around `{keyword}`: `\endkeywords` holds `\end{keyword}`.
+% witness: synthetic (review of LOOPENG)
+% oracle:  pdflatex 0 `!`: "Keywords: a, b" / "Text one."
+% engines: rust MAIN1523 0 errors, as TeX; LOOPENGm1 6 errors
+% expect:  0 errors; two keywords, then the text
+% status:  FIXED (KNOWN_PERL_ERRORS #1603; review of LOOPENG)
+% row:     errors 0
+% row:     has `<keywords name="Keywords: ">a, b</keywords>`
+% row:     has `<p>Text one.</p>`
+\documentclass{elsarticle}
+\newenvironment{keywords}{\begin{keyword}}{\end{keyword}}
+\begin{document}
+\begin{frontmatter}
+\title{T}\author{A. B}
+\begin{abstract}Ab.\end{abstract}
+\begin{keywords}a \sep b\end{keywords}
+\end{frontmatter}
+Text one.
+\end{document}

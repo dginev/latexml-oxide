@@ -1,0 +1,22 @@
+% mechanism: `\preto{\quote}{\small}` (and `\g@addto@macro\itemize`): `\begin{quote}` runs `\quote`, the changed macro.
+%   Our `\begin{quote}` runs the native environment and the added code is dropped without a message.
+% witness: synthetic (the silent half of 2504.15665's mechanism)
+% oracle:  pdflatex 0 `!`: "Said." and "• Listed." in 9pt (CMR9), "Text." in 10pt
+% engines: rust MAIN1453 0 errors, 1 warning "\itemize is not an expandable control sequence", both in normal size; perl 0
+%   errors, the same text
+% expect:  0 errors; the quote as `\AtBeginEnvironment{quote}{\small}` gives it today, the item's text small too
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<quote> <p><text fontsize="90%">Said.</text></p> </quote>`
+% row:     has `<text fontsize="90%">Listed.</text>`
+\documentclass{article}
+\usepackage{etoolbox}
+\preto{\quote}{\small}
+\makeatletter
+\g@addto@macro\itemize{\small}
+\makeatother
+\begin{document}
+\begin{quote}Said.\end{quote}
+\begin{itemize}\item Listed.\end{itemize}
+Text.
+\end{document}

@@ -1,0 +1,19 @@
+% mechanism: as item_saved_before_the_list_makes_items, through enumitem's `before=\let\item\myItem` on a `\newlist`.
+% witness: 2312.03945 (xassoccnt's theorem list)
+% oracle:  pdflatex 0 `!`: "(a) A", "(b) B"
+% engines: rust MAIN1453 0 errors, one unlabelled `<item>` holding "A" and "B"; perl right (2 items)
+% expect:  0 errors; two items with their labels (today one item without a label, no message)
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<tag>(a)</tag>`
+% row:     has `<tag>(b)</tag>`
+% row:     count 2 `<item `
+\documentclass{article}
+\usepackage{enumitem}
+\let\realItem\item
+\newcommand\myItem{\realItem}
+\newlist{thmlist}{enumerate}{1}
+\setlist[thmlist]{before=\let\item\myItem,label=(\alph{thmlisti})}
+\begin{document}
+\begin{thmlist}\item A \item B\end{thmlist}
+\end{document}

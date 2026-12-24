@@ -1,0 +1,30 @@
+% mechanism: `\item` in a `p` cell, and in a minipage, of a list opened outside them. A minipage has its own `\@listdepth` 0
+%   (latex.ltx:16325), so "in a list" cannot be asked of `\@listdepth>0`: such a dispatcher calls the second item lonely, and
+%   its label goes to the item before.
+% witness: 2312.06540 (minipage), 2509.17902 (cells)
+% shape of: 2312.06540 2509.17902
+% oracle:  pdflatex 0 `!`: "1. First.", "2. Second.", "3. Third, after 2."; "(a) Left", "(b) Right"
+% engines: rust MAIN1473 as TeX
+% expect:  0 errors; every item with its own label
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `<tag>1.</tag>`
+% row:     has `<item labels="LABEL:b"`
+% row:     has `<tag>2.</tag>`
+% row:     has `<tag>3.</tag>`
+% row:     has `<tag>(a)</tag>`
+% row:     has `<tag>(b)</tag>`
+\documentclass{article}
+\begin{document}
+\begin{enumerate}
+\item\begin{minipage}[t]{5cm}First.
+\item\label{b} Second.
+\end{minipage}
+\item Third, after \ref{b}.
+\end{enumerate}
+\begin{itemize}
+\begin{tabular}{p{3cm}p{3cm}}
+\item[(a)] Left & \item[(b)] Right
+\end{tabular}
+\end{itemize}
+\end{document}

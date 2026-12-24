@@ -24,7 +24,7 @@ use crate::{
     number::Number,
     numeric_ops::NumericOps,
   },
-  definition::{Definition, ExpansionBody, expandable::ExpandableOptions},
+  definition::{Definition, ExpansionBody, expandable::ExpandableOptions, native::adds_to_native},
   list::List,
   mouth,
   state::*,
@@ -2041,8 +2041,24 @@ pub fn begin_itemize(
     run_trivlist_hook()?;
   }
   if !itype.is_empty() {
-    let itype_cs = T_CS!(s!("\\{itype}@item"));
-    let_i(&T_CS!("\\item"), &itype_cs, None);
+    let itype_cs = T_CS!(s!("\\lx@{itype}@item"));
+    // latex.ltx:15964: one `\item` for every list, which reads the list it stands in (`\lx@current@item`, sect06.rs). A
+    // document's own that still runs it stays (math9707202); another (1708.01912's triangle) would set no item here.
+    let_i(&T_CS!("\\lx@current@item"), &itype_cs, None);
+    let kernel = ["\\lx@current@item", "\\lx@item", "\\@item"].map(|name| T_CS!(name));
+    if !adds_to_native(&T_CS!("\\item"), &kernel.each_ref()) {
+      let_i(&T_CS!("\\item"), &T_CS!("\\lx@item"), None);
+    }
+    if itype != "list" {
+      // latex.ltx:16068-16113 (`\labelitemi`, `\labelenumi`), and `\label<counter>` of enumitem's `\newlist`
+      let label = T_CS!(s!("\\label{usecounter}"));
+      let label = if has_meaning(&label) {
+        Tokens!(label)
+      } else {
+        Tokens::default()
+      };
+      def_macro(T_CS!("\\@itemlabel"), None, label, None)?;
+    }
   }
   // In case within odd environment.
   let_i(&T_CS!("\\par"), &T_CS!("\\lx@normal@par"), None);

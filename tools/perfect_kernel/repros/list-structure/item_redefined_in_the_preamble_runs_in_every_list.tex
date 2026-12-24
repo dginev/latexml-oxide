@@ -1,0 +1,18 @@
+% mechanism: LaTeX's lists never define `\item`, so a document's redefinition runs in each of them. Our `{itemize}`
+%   and `{enumerate}` put their own `\item` over it and the author's text is lost without a message.
+% witness: synthetic (neighbour of math9707202; `{trivlist}` keeps the document's: trivlist_keeps_a_documents_own_item)
+% oracle:  pdflatex 0 `!`: "• NB A", "1. NB B" ("NB" bold)
+% engines: rust MAIN1453 0 errors, both "NB" lost; perl the same
+% expect:  0 errors; the item labels of the plain lists and the author's bold text in each item
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     count 2 `<text font="bold">NB</text>`
+% row:     has `<tag role="typerefnum">1st item</tag>`
+% row:     has `<tag role="typerefnum">item 1</tag>`
+\documentclass{article}
+\let\olditem\item
+\renewcommand\item{\olditem \textbf{NB} }
+\begin{document}
+\begin{itemize}\item A\end{itemize}
+\begin{enumerate}\item B\end{enumerate}
+\end{document}

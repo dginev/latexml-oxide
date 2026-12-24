@@ -390,6 +390,7 @@ pub fn writable_tokens(tokens: &Tokens) -> String {
     match t.code {
       Catcode::CS => {
         with(t.text, |s| {
+          let s = definition::native::written_name(s);
           let name = s.strip_prefix('\\').unwrap_or(s);
           out.push_str(&esc);
           out.push_str(name);

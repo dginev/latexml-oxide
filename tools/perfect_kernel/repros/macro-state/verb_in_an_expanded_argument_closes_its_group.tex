@@ -1,0 +1,20 @@
+% mechanism: elsarticle's `{keyword}` reads its body with expansion. `\verb@egroup` (sect06.rs) expands to `\global\let` and two names, of
+%   which `\verb@balance@group` and `\@empty` vanish, so `\lx@hidden@egroup` is redefined and no later `\verb` closes its group.
+% witness: 2509.12381
+% oracle:  pdflatex 0 `!`: "Keywords: A x_1, B", "B y_2 and z w." (only the verbatims in typewriter), the figure
+% engines: rust MAIN1455 0 errors, 1 Warning (open groups at \end{document}), all text after a `\verb` in typewriter; perl 0, as TeX
+% expect:  0 errors, 0 warnings; typewriter in the verbatims only
+% status:  GREEN (LOOPENG); RED on MAIN1528 -> GREEN
+% row:     errors 0
+% row:     has `A <verbatim font="typewriter">x_1</verbatim>, B`
+% row:     has `B <verbatim font="typewriter">y_2</verbatim> and <verbatim font="typewriter">z␣w</verbatim>.</p>`
+% row:     lacks `<text font="typewriter">`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}\title{T}
+\begin{keyword} A \verb+x_1+ \sep B \end{keyword}
+\end{frontmatter}
+\section{One}
+B \verb+y_2+ and \verb*+z w+.
+\begin{figure}\caption{c}\end{figure}
+\end{document}

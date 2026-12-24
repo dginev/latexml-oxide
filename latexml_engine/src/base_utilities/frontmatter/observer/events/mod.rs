@@ -1928,7 +1928,7 @@ impl Walker {
       return;
     }
     // (an enumerate `\item` stepping its counter, no tag of its own, where its item starts: [`item_led_pieces`])
-    if contents.is_empty() && cs == "\\enumerate@item@" {
+    if contents.is_empty() && cs == "\\lx@enumerate@item@" {
       let mut item = Event::new(EventKind::Layout);
       item.role = Some(
         if w.get_arg(1).is_none() {

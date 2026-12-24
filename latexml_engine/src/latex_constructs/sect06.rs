@@ -28,16 +28,19 @@ thread_local! {
 const OPEN_TRIVLISTS: &str = "open_trivlists";
 /// What `begin_itemize` binds: the values that decide where the next list nests, the meanings it lets (`\item`,
 /// `\par`, `\@listctr`) and the `\itemsep` it sets.
-const TRIVLIST_SAVED_VALUES: [&str; 5] = [
+const TRIVLIST_SAVED_VALUES: [&str; 4] = [
   "itemcounter",
   "itemization_level",
   "@itemlevel",
   "itemization_items",
-  TRIVLIST_OWN_ITEM_LEVEL,
 ];
-/// The `itemization_level` of the innermost `\trivlist` that kept the document's own `\item`.
-const TRIVLIST_OWN_ITEM_LEVEL: &str = "trivlist_own_item_level";
-const TRIVLIST_SAVED_MEANINGS: [&str; 3] = ["\\item", "\\par", "\\@listctr"];
+const TRIVLIST_SAVED_MEANINGS: [&str; 5] = [
+  "\\item",
+  "\\lx@current@item",
+  "\\@itemlabel",
+  "\\par",
+  "\\@listctr",
+];
 const TRIVLIST_SAVED_REGISTERS: [&str; 1] = ["\\itemsep"];
 
 /// The group level the innermost open `\trivlist` began at.
@@ -127,18 +130,6 @@ fn end_trivlists_of_group(level: usize) -> Result<()> {
     restore_list_state(saved)?;
   }
   Ok(())
-}
-
-/// The document's own `\item`, which a `\trivlist` keeps (latex.ltx:15903-15911 never rebinds it;
-/// `\def\item#1,#2{\olditem…}`, 0707.3313): one made under its own name, not the kernel's outside a list.
-fn documents_own_item() -> Option<Stored> {
-  let item = T_CS!("\\item");
-  match lookup_definition(&item) {
-    Ok(Some(defn)) if *defn.get_cs() == item && !x_equals(&item, &T_CS!("\\lx@nolist@item")) => {
-      lookup_meaning(&item)
-    },
-    _ => None,
-  }
 }
 
 fn prop_group_level(props: &SymHashMap<Stored>) -> usize {
@@ -345,24 +336,12 @@ pub(crate) fn load() -> Result<()> {
   // DefCon('\subsubitem[]',
   //   "<ltx:item>?&defined(#1)(<ltx:tags><ltx:tag>#1</ltx:tag></ltx:tags>)");
 
-  // Or maybe best just to do \par ?
-  // Perl's `\par`; but a copy of it (`\let\olditem\item`) called in a `\trivlist` that kept the document's own `\item`
-  // makes that list's items, as latex.ltx's one `\item` does (0707.3313). The copy below tells the two apart.
-  DefMacro!("\\item[]", sub[args] {
-    let label: Option<Tokens> = args.into_iter().next().unwrap().into();
-    let level = lookup_int("itemization_level");
-    if level == 0 || lookup_int(TRIVLIST_OWN_ITEM_LEVEL) != level {
-      return Ok(Tokens!(T_CS!("\\par")));
-    }
-    let mut item = vec![T_CS!("\\trivlist@item")];
-    if let Some(label) = label {
-      item.extend([T_OTHER!("["), T_BEGIN!()]);
-      item.extend(label.unlist());
-      item.extend([T_END!(), T_OTHER!("]")]);
-    }
-    Ok(Tokens::new(item))
-  });
-  Let!("\\lx@nolist@item", "\\item");
+  // latex.ltx:15964 `\item` is one command, which sets an item of the list it stands in: `\lx@current@item`, the current
+  // list's (`begin_itemize`), so a copy saved anywhere makes the items of any list (math9707202, 2312.03945, 0707.3313).
+  // Outside every list, Perl's `\par` ("Or maybe best just to do \par ?").
+  DefMacro!("\\lx@current@item[]", "\\par");
+  DefMacro!("\\lx@item", "\\lx@current@item");
+  Let!("\\item", "\\lx@item");
   DefMacro!("\\subitem[]", "\\par");
   DefMacro!("\\subsubitem[]", "\\par");
 
@@ -371,13 +350,9 @@ pub(crate) fn load() -> Result<()> {
   AssignValue!("@desclevel" => 0, Some(Scope::Global));
   // protection against lower-level code...
   DefConditional!("\\if@noitemarg");
-  // Perl pool:1297 `\item`; in a `\trivlist` that kept the document's own `\item`, which may call `\@item` (the
-  // kernel's body), the list's item, as latex.ltx:15979's `\@item` makes it, not that `\item` again.
-  DefMacro!("\\@item", sub[_args] {
-    let level = lookup_int("itemization_level");
-    let own = level != 0 && lookup_int(TRIVLIST_OWN_ITEM_LEVEL) == level;
-    Ok(Tokens!(T_CS!(if own { "\\lx@nolist@item" } else { "\\item" })))
-  });
+  // latex.ltx:15979 `\@item[<label>]`: the list's item, which steps its counter after `\@noitemargtrue` (:15966, 16021).
+  RawTeX!(r"\def\@item[#1]{\if@noitemarg\@noitemargfalse\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
+    \lx@current@item{\lx@current@item[{#1}]}}");
   def_macro_noop("\\@itemlabel")?; // Maybe needs to be same as \item will be using?
 
   // These counters are ONLY used for id's of ALL the various itemize, enumerate, etc elements
@@ -420,20 +395,20 @@ pub(crate) fn load() -> Result<()> {
   // id, but NO refnum (et.al) attributes on itemize \\item ...
   // unless the optional tag argument was given!
   // We"ll make the <ltx:tag> from either the optional arg, or from \\labelitemi..
-  DefMacro!("\\itemize@item", "\\preitem@par\\itemize@item@");
-  DefConstructor!("\\itemize@item@ OptionalUndigested",
+  DefMacro!("\\lx@itemize@item", "\\preitem@par\\lx@itemize@item@");
+  DefConstructor!("\\lx@itemize@item@ OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
       ref_step_item_counter(undigested) });
-  DefConstructor!("\\inline@itemize@item OptionalUndigested",
+  DefConstructor!("\\lx@inline@itemize@item OptionalUndigested",
     "<ltx:inline-item xml:id='#id'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
       ref_step_item_counter(undigested) });
 
-  DefMacro!("\\enumerate@item", "\\preitem@par\\enumerate@item@");
-  DefConstructor!("\\enumerate@item@ OptionalUndigested",
+  DefMacro!("\\lx@enumerate@item", "\\preitem@par\\lx@enumerate@item@");
+  DefConstructor!("\\lx@enumerate@item@ OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
@@ -445,19 +420,19 @@ pub(crate) fn load() -> Result<()> {
         props.insert("counter_value", Stored::Int(counter_value(&ctr)?.value_of()));
       }
       Ok(props) });
-  DefConstructor!("\\inline@enumerate@item OptionalUndigested",
+  DefConstructor!("\\lx@inline@enumerate@item OptionalUndigested",
     "<ltx:inline-item xml:id='#id'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
       ref_step_item_counter(undigested) });
 
-  DefMacro!("\\description@item", "\\preitem@par\\description@item@");
-  DefConstructor!("\\description@item@ OptionalUndigested",
+  DefMacro!("\\lx@description@item", "\\preitem@par\\lx@description@item@");
+  DefConstructor!("\\lx@description@item@ OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
       ref_step_item_counter(undigested) });
-  DefConstructor!("\\inline@description@item OptionalUndigested",
+  DefConstructor!("\\lx@inline@description@item OptionalUndigested",
     "<ltx:inline-item xml:id='#id'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
@@ -808,7 +783,7 @@ pub(crate) fn load() -> Result<()> {
     }
   });
 
-  DefConstructor!("\\list@item OptionalUndigested",
+  DefConstructor!("\\lx@list@item OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'>#tags",
     properties => sub[args] {
       let undigested = args[0].as_ref().map(|d| d.raw_tokens()).unwrap_or_default();
@@ -849,16 +824,7 @@ pub(crate) fn load() -> Result<()> {
     properties => {
       let level = get_frame_depth();
       save_list_state(level)?;
-      // Only outside every list or directly in a kept trivlist: elsewhere `\olditem` is a LaTeXML list's item.
-      let outer = lookup_int("itemization_level");
-      let own_item = (outer == 0 || lookup_int(TRIVLIST_OWN_ITEM_LEVEL) == outer)
-        .then(documents_own_item)
-        .flatten();
       let mut props = begin_itemize("trivlist", None, BeginItemizeOptions::default())?;
-      if let Some(item) = own_item {
-        assign_meaning(&T_CS!("\\item"), item, None);
-        assign_value(TRIVLIST_OWN_ITEM_LEVEL, lookup_int("itemization_level"), None);
-      }
       props.insert("group_level", Stored::from(level.to_string()));
       Ok(props)
     });
@@ -1044,8 +1010,8 @@ pub(crate) fn load() -> Result<()> {
     grouped.push(T_END!());
     net_label_labelsep(digest(Tokens::new(grouped))?.unlist())
   });
-  DefMacro!("\\trivlist@item", "\\preitem@par\\trivlist@item@");
-  DefConstructor!("\\trivlist@item@ OptionalUndigested",
+  DefMacro!("\\lx@trivlist@item", "\\preitem@par\\lx@trivlist@item@");
+  DefConstructor!("\\lx@trivlist@item@ OptionalUndigested",
     "<ltx:item xml:id='#id' itemsep='#itemsep'><ltx:tags><ltx:tag>#tag</ltx:tag></ltx:tags>",
     // At least an empty tag! ?
     // Each item is stepped as an unnumbered list item (its id, so a mark inside has an anchor; two items of one

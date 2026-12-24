@@ -1,0 +1,23 @@
+% mechanism: as elsarticle_keyword_reader_meets_a_font_size, without a loop: a robust command that assigns and then uses
+%   its own scratch macro is expanded ahead of the assignment, and the old value is printed.
+% witness: synthetic (neighbour of 2109.01744)
+% oracle:  pdflatex 0 `!`: "Keywords: one, two"
+% engines: rust MAIN1453 1 error "Missing control sequence inserted", "one, none"; perl 0 errors, "one , none"
+% expect:  0 errors; "two" in italics, not "none"
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `one, <text font="italic">two</text> </keywords>`
+% row:     lacks `none`
+\documentclass{elsarticle}
+\newcommand\scratch{none}
+\DeclareRobustCommand\kw[1]{\def\scratch{#1}\textit{\scratch}}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A}
+\begin{keyword}
+one \sep \kw{two}
+\end{keyword}
+\end{frontmatter}
+Text
+\end{document}

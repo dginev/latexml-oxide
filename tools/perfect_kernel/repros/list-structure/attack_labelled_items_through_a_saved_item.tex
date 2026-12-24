@@ -1,0 +1,20 @@
+% mechanism: item_saved_before_the_list_makes_items in a `{list}` whose items carry their labels: the saved `\item` (latex.ltx:15964)
+%   sets the label. Ours makes one item, and the labels are lost without a message.
+% witness: 1101.4098 (mystyle.cls:1725, `\let\bibitem\item`)
+% shape of: 1101.4098 1110.5807 1605.09288 2407.09772
+% oracle:  pdflatex 0 `!`: "A1 First." / "B2 Second."
+% engines: rust MAIN1473 0 errors: one item, "First." and "Second.", no A1, no B2
+% expect:  0 errors; two items with their labels
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<tag>A1</tag>`
+% row:     has `<tag>B2</tag>`
+% row:     has `<p>First.</p>`
+% row:     has `<p>Second.</p>`
+\documentclass{article}
+\let\entry\item
+\begin{document}
+\begin{list}{}{\setlength{\leftmargin}{1em}}
+\entry[A1] First. \entry[B2] Second.
+\end{list}
+\end{document}

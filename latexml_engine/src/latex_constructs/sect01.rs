@@ -3,6 +3,8 @@
 //! Split verbatim from the single `LoadDefinitions!` body (2026-09-03); the
 //! definitions run in the original order from `super::load_definitions`.
 
+use latexml_core::definition::native::adds_to_native;
+
 use super::*;
 
 /// The counters of the kernel's float environments (sect09.rs), made once the document class has loaded when it made
@@ -310,7 +312,16 @@ fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
       if name == "titlepage" && changed_from_declaration(&own_end, &Tokens::default(), &[&t]) {
         out_tokens.push(own_end);
       }
-      out_tokens.push(t);
+      // (the kernel abstract's `\endabstract` with text added, `\g@addto@macro\endabstract{…}`: 2604.01252)
+      let end = T_CS!("\\endabstract");
+      let native_end = T_CS!("\\lx@end@abstract");
+      out_tokens.push(
+        if kernel_abstract && adds_to_native(&end, &[&end, &native_end]) {
+          end
+        } else {
+          t
+        },
+      );
     }
     out_tokens.extend(use_hook("after"));
     if let Some(afterend_toks) = after {
@@ -770,9 +781,10 @@ pub(crate) fn load() -> Result<()> {
     // the declaration's own, running them is running the constructors, which `\begin{X}` keeps
     // ([`theorem_runs_its_macros`]). KNOWN_PERL_ERRORS #1187; guards
     // `perfect_kernel_batch80a::newtheorem_follows_a_redefined_start`, class-bindings `*theorem*_patched*`.
+    // So does any environment whose `\X` or `\endX` the document adds to ([`environment_added_to`]).
     if name != "document"
       && is_defined(&begin_name)
-      && theorem_runs_its_macros(&name, &T_CS!(begin_name.clone()))
+      && (theorem_runs_its_macros(&name, &T_CS!(begin_name.clone())) || environment_added_to(&name))
     {
       let mut tks = begin_environment_by_macro(&name, env.clone())?;
       let start = tks.pop();
@@ -1102,6 +1114,16 @@ fn theorem_runs_its_macros(name: &str, begin: &Token) -> bool {
     begin,
     &start_constructor,
   ]) || theorem_end_changed(name)
+}
+
+/// Does the document add to the native `\X` or `\endX` (`\preto\quote{\small}`, `\g@addto@macro\itemize{…}`)? LaTeX's
+/// `\begin{X}` runs `\X` and `\end{X}` runs `\endX` (latex.ltx:15346-15391), so the additions run; a class that writes the
+/// whole environment again in article.cls's way (1304.4889, 0801.1806) keeps the native one.
+fn environment_added_to(name: &str) -> bool {
+  [s!("\\{name}"), s!("\\end{name}")].iter().any(|cs| {
+    let cs = T_CS!(cs);
+    adds_to_native(&cs, &[&cs])
+  })
 }
 
 /// Is a theorem's `\endX` no longer its declaration's own (see [`theorem_runs_its_macros`])?

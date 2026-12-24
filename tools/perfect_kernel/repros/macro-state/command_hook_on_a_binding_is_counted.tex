@@ -1,5 +1,5 @@
 % mechanism: a command LaTeXML binds is no macro the kernel can patch: a constructor (`\emph`), a locked macro
-%   (`\section`, `\footnote`), one reading LaTeXML's argument types (`\item`), a Rust-bodied one (`\arabic`).
+%   (`\section`, `\footnote`), one reading LaTeXML's argument types, a Rust-bodied one (`\arabic`).
 %   `\__hook_patch_command:Nnn` (latex.ltx:6888) said "Generic hooks cannot be added to '\emph'" (a false Error, pdflatex is clean) or dropped
 %   the patch with `Info:ignore`; now one Warning per hook, and the hook code does not run: the printed "Before."
 %   is the one word lost, counted (the others print nothing). Text kept.
@@ -8,8 +8,8 @@
 % engines: rust int161a: hooks never applied, 0 errors 0 warnings, "Before." lost silently; the kernel list run
 %   without the override (QA46): a false Error on `\emph`; QA47A: 0 errors, 5 warnings; Perl: `\AddToHook` a no-op
 %   (latex_base.pool.ltxml:833).
-% expect:  0 errors, 5 warnings (`cmd/emph/before`, `cmd/section/before`, `cmd/footnote/before`, `cmd/item/before`,
-%   `cmd/arabic/before`)
+% expect:  0 errors, 4 warnings (`cmd/emph/before`, `cmd/section/before`, `cmd/footnote/before`, `cmd/arabic/before`);
+%   `cmd/item/before` runs (LOOPENG: `\item` is a macro)
 % status:  GREEN (QA47A; the lost word a counted loss until the macro faces, BM Q3.8)
 \documentclass{article}
 \AddToHook{cmd/emph/before}{\relax}

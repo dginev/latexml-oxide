@@ -77,12 +77,12 @@ const ROWS: &[Row] = &[
     tex:      include_str!(
       "../../../tools/perfect_kernel/repros/macro-state/command_hook_on_a_binding_is_counted.tex"
     ),
-    counts:   (0, 5),
+    // (`\item` is a macro, as in LaTeX: its hook is patched and runs, OXIDIZED_DESIGN_DIVERGENCES #1207)
+    counts:   (0, 4),
     messages: &[
       r"Warning:hook:cmd/emph/before LaTeXML's binding of \emph takes no generic hook; its code does not run",
       r"Warning:hook:cmd/section/before LaTeXML's binding of \section takes no generic hook; its code does not run",
       r"Warning:hook:cmd/footnote/before LaTeXML's binding of \footnote takes no generic hook; its code does not run",
-      r"Warning:hook:cmd/item/before LaTeXML's binding of \item takes no generic hook; its code does not run",
       r"Warning:hook:cmd/arabic/before LaTeXML's binding of \arabic takes no generic hook; its code does not run",
     ],
     absent:   &[],
@@ -108,12 +108,11 @@ const ROWS: &[Row] = &[
     tex:      include_str!(
       "../../../tools/perfect_kernel/repros/macro-state/command_hook_owner_sets_its_severity.tex"
     ),
-    counts:   (0, 4),
+    counts:   (0, 3),
     messages: &[
       r"Info:hook:cmd/section/before LaTeXML's binding of \section takes no generic hook; its code does not run",
       r"Warning:hook:cmd/emph/before LaTeXML's binding of \emph takes no generic hook; its code does not run",
       r"Warning:hook:cmd/arabic/before LaTeXML's binding of \arabic takes no generic hook; its code does not run",
-      r"Warning:hook:cmd/item/before LaTeXML's binding of \item takes no generic hook; its code does not run",
       r"Warning:hook:cmd/footnote/before LaTeXML's binding of \footnote takes no generic hook; its code does not run",
     ],
     absent:   &["Warning:hook:cmd/thm/"],

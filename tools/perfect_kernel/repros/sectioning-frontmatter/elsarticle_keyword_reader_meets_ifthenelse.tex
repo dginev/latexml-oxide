@@ -1,0 +1,23 @@
+% mechanism: elsarticle's `{keyword}` body is read with expansion (elsart_support_core_sty.rs:585-590 `\@keyword XUntil:`), so
+%   `\ifthenelse` is opened in the middle of the scan and its assignments are not made.
+% witness: 1211.3187 (KEYWORDEXPAND)
+% oracle:  pdflatex 0 `!`: "Keywords: a, word", "2000 MSC: none"
+% engines: rust MAIN1453 more than 20 errors, the first "Didn't expect a \or", the keywords lost, then Fatal:Timeout; perl Fatal:too_many_errors
+% expect:  0 errors; the keywords and the classification, as without `\ifthenelse`
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<keywords name="Keywords: "> <Math mode="inline" `
+% row:     has `</Math>, word </keywords>`
+% row:     has `<classification name="MSC: " scheme="MSC">none`
+\documentclass{elsarticle}
+\usepackage{ifthen}
+\newcommand{\grpsu}[1]{\ifthenelse{\equal{#1}{}}{none}{a}}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\begin{keyword}
+$\grpsu{3}$ \sep word \MSC \grpsu{}
+\end{keyword}
+\end{frontmatter}
+Text.
+\end{document}

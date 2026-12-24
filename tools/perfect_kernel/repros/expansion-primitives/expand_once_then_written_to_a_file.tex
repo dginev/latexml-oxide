@@ -1,0 +1,17 @@
+% mechanism: as expand_once_then_rescanned, through a file (`\immediate\write` and `\input`), as answer and solution packages do.
+% witness: synthetic (review of LOOPENG)
+% oracle:  pdflatex 0 `!`: "A it text LATEX text B."
+% engines: rust MAIN1523 0 errors, as TeX; LOOPENGm1 `\lx` undefined, "@native@it text"
+% expect:  0 errors; the text as TeX
+% status:  FIXED (OD #1567; review of LOOPENG)
+% row:     errors 0
+% row:     lacks `native@`
+\documentclass{article}
+\newwrite\out
+\newcommand\keep[1]{\immediate\write\out{\unexpanded\expandafter{#1}}}
+\begin{document}
+\immediate\openout\out=\jobname.ans
+\keep{\emph{it} text}\keep{\LaTeX{} text}
+\immediate\closeout\out
+A \input{\jobname.ans} B.
+\end{document}

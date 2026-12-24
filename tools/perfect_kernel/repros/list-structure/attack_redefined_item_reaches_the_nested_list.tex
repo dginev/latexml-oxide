@@ -1,0 +1,24 @@
+% mechanism: `\item` is one command for every list (latex.ltx:15964): redefined inside the outer list, it is the redefined one in
+%   the nested list too, and the saved copy numbers the nested list. A dispatcher that runs "the document's `\item`" loops
+%   here, since the copy is taken INSIDE a list: the saved copy must be the real item.
+% witness: 1607.03034 (mdpi.cls, `\let\olditem\item`)
+% shape of: 1607.03034 1503.09097
+% oracle:  pdflatex 0 `!`: "• NB A", "1. NB B", "2. C", "• NB D"
+% engines: rust MAIN1473 0 errors: B has no NB
+% expect:  0 errors; three NB, C without one and numbered 2
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     count 3 `NB`
+% row:     count 2 `<tag>•</tag>`
+% row:     has `<tag>1.</tag>`
+% row:     has `<tag>2.</tag>`
+\documentclass{article}
+\begin{document}
+\begin{itemize}
+\let\olditem\item
+\renewcommand\item{\olditem \textbf{NB} }
+\item A
+\begin{enumerate}\item B \olditem C\end{enumerate}
+\item D
+\end{itemize}
+\end{document}

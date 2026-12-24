@@ -1,0 +1,16 @@
+% mechanism: control of verb_in_an_expanded_argument_closes_its_group: `\verb` in text only, under the same class.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Keywords: A, B", "B y_2 and z w c." (c bold)
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `B <verbatim font="typewriter">y_2</verbatim> and <verbatim font="typewriter">z␣w</verbatim><text font="bold"> c</text>.</p>`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}\title{T}
+\begin{keyword} A \sep B \end{keyword}
+\end{frontmatter}
+B \verb+y_2+ and {\bfseries\verb*+z w+ c}.
+\begin{figure}\caption{c}\end{figure}
+\end{document}

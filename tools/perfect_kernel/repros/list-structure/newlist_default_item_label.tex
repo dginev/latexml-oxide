@@ -1,0 +1,18 @@
+% mechanism: `begin_itemize` sets `\@itemlabel` only for the names `itemize` and `enumerate`; in a list made by enumitem's `\newlist`
+%   it is empty, so `\item[\@itemlabel]` prints no label (`\label<counter>` exists: ask for it, not for the list's name).
+% witness: synthetic (review of LOOPENG)
+% oracle:  pdflatex 0 `!`: "Q0.! a" / "Q1. b"
+% engines: rust MAIN1523 and LOOPENGm1 0 errors, "!" alone
+% expect:  0 errors; the list's own label before the "!"
+% status:  FIXED (review of LOOPENG)
+% row:     errors 0
+% row:     has `Q0.!`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{ql}{enumerate}{2}\setlist[ql,1]{label=Q\arabic*.}
+\makeatletter
+\newcommand\my[1][\@itemlabel]{\item[#1!]}
+\makeatother
+\begin{document}
+\begin{ql}\my a \item b\end{ql}
+\end{document}

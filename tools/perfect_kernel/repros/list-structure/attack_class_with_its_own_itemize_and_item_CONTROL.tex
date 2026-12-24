@@ -1,0 +1,20 @@
+% mechanism: a class that writes `\itemize`, `\enumerate` AND `\item` itself. `\begin{itemize}` runs our native list here, so its
+%   `\item` must not run alone in it: the items lose their labels and a triangle becomes text. Run both of the
+%   document's commands or neither.
+% witness: 1708.01912 (ian.cls:320-375)
+% shape of: 1708.01912
+% oracle:  pdflatex 0 `!`: two lines with a triangle
+% engines: rust MAIN1473 two items with bullets
+% expect:  0 errors; two items, each with a mark of its own
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     count 2 `<item `
+% row:     count 2 `<tag>•</tag>`
+\documentclass{article}
+\def\itemize{\par\medskip\leftskip2em}
+\def\enditemize{\par\leftskip0pt\medskip}
+\def\item{\par\hskip-1em$\triangleright$\hskip.5em}
+\begin{document}
+\begin{itemize}\item One \item Two\end{itemize}
+After.
+\end{document}

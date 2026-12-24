@@ -1,0 +1,20 @@
+% mechanism: `\verb@egroup` made `\protected` (item 3) loses that when code appends to it: `\g@addto@macro` stores an ordinary macro
+%   (`\xdef#1{\the\toks@}`, latex.ltx), and the expansion hole is back. The clearing step must be one unexpandable command, not the macro protected.
+% witness: 2509.12381; shape of: 2606.00334 (accessibility.sty:1566-1577), newverbs.sty:58
+% oracle:  pdflatex 0 `!`: "Keywords: A x_1, B x_3", "C y_2 D z w E."
+% engines: rust MAIN1502 0 E, the text after x_1 in typewriter; the same with `\protected\def\verb@egroup`; right with a protected clearing step
+% expect:  0 errors, 0 warnings; typewriter in the verbatims only
+% status:  GREEN (LOOPENG); RED on MAIN1528 -> GREEN
+% row:     errors 0
+% row:     has `A <verbatim font="typewriter">x_1</verbatim>, B <verbatim font="typewriter">x_3</verbatim>`
+% row:     has `C <verbatim font="typewriter">y_2</verbatim> D <verbatim font="typewriter">z␣w</verbatim> E.`
+% row:     lacks `<text font="typewriter">`
+\documentclass{elsarticle}
+\usepackage{shortvrb}\MakeShortVerb{\|}
+\makeatletter\g@addto@macro\verb@egroup{\relax}\makeatother
+\begin{document}
+\begin{frontmatter}\title{T}
+\begin{keyword} A \verb+x_1+ \sep B |x_3| \end{keyword}
+\end{frontmatter}
+C |y_2| D \verb*+z w+ E.
+\end{document}

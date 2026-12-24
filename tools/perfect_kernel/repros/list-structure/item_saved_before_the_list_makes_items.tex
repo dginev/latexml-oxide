@@ -1,0 +1,22 @@
+% mechanism: LaTeX has one global `\item` (latex.ltx:15964) that reads the current list's state, so a copy saved in the
+%   preamble makes the items of any list. Ours gives each list its own `\item` (sect06.rs) and the copy is `\par`.
+% witness: math9707202, 2312.03945
+% oracle:  pdflatex 0 `!`: "• A • B", "1. A (x) B • C 2. D", "Key E"
+% engines: rust MAIN1453 0 errors, one unlabelled `<item>` per list ("[(x)]" and "[Key]" lost); perl the same
+% expect:  0 errors; the six items of the same lists written with `\item`, their numbers and labels
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     count 2 `<tag role="typerefnum">1st item</tag>`
+% row:     has `<tag role="typerefnum">2nd item</tag>`
+% row:     has `<tag>1.</tag> <tag role="refnum">1</tag> <tag role="typerefnum">item 1</tag>`
+% row:     has `<tag>(x)</tag>`
+% row:     has `<tag>2.</tag> <tag role="refnum">2</tag> <tag role="typerefnum">item 2</tag>`
+% row:     has `<tag><text font="bold">Key</text></tag>`
+\documentclass{article}
+\let\realItem\item
+\begin{document}
+\begin{itemize}\realItem A \realItem B\end{itemize}
+\begin{enumerate}\realItem A \realItem[(x)] B
+\begin{itemize}\realItem C\end{itemize}\item D\end{enumerate}
+\begin{description}\realItem[Key] E\end{description}
+\end{document}

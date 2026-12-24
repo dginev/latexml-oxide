@@ -1,0 +1,18 @@
+% mechanism: control of etoolbox_preto_quote_runs_its_code: `\AtBeginEnvironment` and a `\let` copy work today.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Said." in 9pt, "Proof. Because." + QED square
+% engines: rust MAIN1453 0 errors; perl 0
+% expect:  0 errors
+% status:  GREEN (MAIN1453), a control
+% row:     errors 0
+% row:     has `<quote> <p><text fontsize="90%">Said.</text></p> </quote>`
+% row:     has `<p>Because.∎</p> </para> </proof>`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\AtBeginEnvironment{quote}{\small}
+\let\realproof\proof
+\def\proof{\relax\realproof}
+\begin{document}
+\begin{quote}Said.\end{quote}
+\begin{proof}Because.\end{proof}
+\end{document}

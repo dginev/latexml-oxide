@@ -1,0 +1,21 @@
+% mechanism: `\g@addto@macro\endabstract{…}`: item 1's rule for the END command, where the addition is text. `\end{abstract}` runs
+%   the native end and the words are lost without a message. (achemso.cls, cup-journal.cls, 2604.01252's
+%   `\g@addto@macro{\endabstract}{\@setabstract}`.)
+% witness: 2604.01252
+% shape of: 2604.01252 2105.13553 2306.00161
+% oracle:  pdflatex 0 `!`: "Short." / "Keywords: one, two."
+% engines: rust MAIN1473 0 errors, "Keywords: one, two." is gone
+% expect:  0 errors; the added words, the abstract still an abstract
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `Keywords: one, two.`
+% row:     has `<abstract `
+% row:     has `<p>Short.</p>`
+\documentclass{article}
+\makeatletter
+\g@addto@macro\endabstract{\par Keywords: one, two.\par}
+\makeatother
+\begin{document}
+\begin{abstract}Short.\end{abstract}
+Text.
+\end{document}

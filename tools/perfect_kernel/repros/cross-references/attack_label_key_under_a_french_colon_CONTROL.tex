@@ -1,0 +1,22 @@
+% mechanism: `\label` must become a macro WITHOUT parameters (`\label` -> `\lx@label`, the constructor reads its own key). As
+%   `\label#1` -> `\lx@label{#1}` the key is tokenized with babel's active colon: `LABEL:sec_:a`, while `\ref{sec:a}` asks for
+%   `sec:a`, and every reference of a French paper dies without a message.
+% witness: math0607676 (a simulation: every label of the paper became `intro_:th1`)
+% shape of: math0607676
+% oracle:  pdflatex 0 `!`: "See 1 and (1)."
+% engines: rust MAIN1473 as TeX
+% expect:  0 errors; keys and references with the same name
+% status:  CONTROL, GREEN (MAIN1473): must stay green
+% row:     errors 0
+% row:     has `labels="LABEL:sec:a"`
+% row:     has `labels="LABEL:eq:b"`
+% row:     has `labelref="LABEL:sec:a"`
+% row:     has `labelref="LABEL:eq:b"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[french]{babel}
+\begin{document}
+\section{Un}\label{sec:a}
+\begin{equation}a=b\label{eq:b}\end{equation}
+See \ref{sec:a} and \eqref{eq:b}.
+\end{document}

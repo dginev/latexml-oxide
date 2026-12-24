@@ -146,7 +146,11 @@ fn begin_enum_itemize(
       llabel
     };
     def_macro(T_CS!(s!("\\the{usecounter}")), None, llabel.clone(), None)?;
-    def_macro(T_CS!(s!("\\label{usecounter}")), None, llabel, None)?;
+    let label_cs = T_CS!(s!("\\label{usecounter}"));
+    def_macro(label_cs, None, llabel, None)?;
+    if enit_type != 2 {
+      def_macro(T_CS!("\\@itemlabel"), None, Tokens!(label_cs), None)?; // enumitem.sty:520, in a `\newlist` too
+    }
     def_macro(
       T_CS!(s!("\\fnum@{usecounter}")),
       None,
@@ -689,12 +693,12 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
 
   // Hook up to item command
   let item_source = if is_inline {
-    s!("\\inline@{basetype}@item")
+    s!("\\lx@inline@{basetype}@item")
   } else {
-    s!("\\{basetype}@item")
+    s!("\\lx@{basetype}@item")
   };
   let_i(
-    &T_CS!(s!("\\{listname}@item")),
+    &T_CS!(s!("\\lx@{listname}@item")),
     &T_CS!(item_source),
     Some(Scope::Global),
   );

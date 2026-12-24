@@ -1,6 +1,8 @@
 //! elsart_support_core.sty — Elsevier journal article support (core)
 //! Perl: elsart_support_core.sty.ltxml — 191 lines
 //! Shared by elsart.cls and elsarticle.cls
+use latexml_core::definition::native;
+
 use super::elsarticle_cls::els_settle_note_labels;
 use crate::{engine::base_utilities::reading_author_fields, prelude::*};
 
@@ -740,15 +742,61 @@ pub fn define_keyword_markup() -> Result<()> {
   DefMacro!("\\JEL", "\\@keyword@cut\\@JEL");
   DefMacro!("\\UK", "\\@keyword@cut\\@UK");
 
-  // Perl L148-152: @keyword reads until @keyword@cut delimiter using XUntil.
-  // XUntil expands tokens while reading, so \end{keyword} → \@keyword@cut is found.
+  // Perl L148-152 reads each part to `\@keyword@cut` with expansion (XUntil); here unexpanded (`read_keyword_part`).
   DefConstructor!("\\@keyword@cut", "");
-  DefMacro!("\\@keyword XUntil:\\@keyword@cut", "\\lx@add@keywords{#1}");
-  DefMacro!("\\@PACS XUntil:\\@keyword@cut", "\\lx@add@classification[scheme=PACS,name={PACS:~}]{#1}");
-  DefMacro!("\\@MSC{} XUntil:\\@keyword@cut", "\\lx@add@classification[scheme={#1 MSC},name={MSC:~}]{#2}");
-  DefMacro!("\\@JEL XUntil:\\@keyword@cut", "\\lx@add@classification[scheme=JEL,name={JEL:~}]{#1}");
-  DefMacro!("\\@UK XUntil:\\@keyword@cut", "\\lx@add@classification[scheme=UK,name={UK:~}]{#1}");
+  DefMacro!("\\@keyword", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@keywords")) });
+  DefMacro!("\\@PACS", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@classification[scheme=PACS,name={PACS:~}]")) });
+  DefMacro!("\\@MSC{}", sub[(edition)] {
+    let mut setter = TokenizeInternal!(r"\lx@add@classification[scheme=").unlist();
+    setter.push(T_BEGIN!());
+    setter.extend(edition.unlist());
+    setter.push(T_SPACE!());
+    setter.extend(TokenizeInternal!(r"MSC},name={MSC:~}]").unlist());
+    keyword_part(Tokens::new(setter))
+  });
+  DefMacro!("\\@JEL", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@classification[scheme=JEL,name={JEL:~}]")) });
+  DefMacro!("\\@UK", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@classification[scheme=UK,name={UK:~}]")) });
   Ok(())
+}
+
+/// The frontmatter call `setter` with the keyword part that follows as its argument.
+fn keyword_part(setter: Tokens) -> Result<Tokens> {
+  let mut call = setter.unlist();
+  call.push(T_BEGIN!());
+  call.extend(read_keyword_part()?);
+  call.push(T_END!());
+  Ok(Tokens::new(call))
+}
+
+/// The text up to the next `\@keyword@cut`, unexpanded, as the class sets it in a box (elsarticle.cls:741-747): a size or
+/// a robust command in it runs when it is typeset (2604.22328, 2109.01744, 1211.3187, 2511.15592). What is expanded on
+/// the way is what may hold the cut: `\end`, a conditional, and a macro that runs a cut (1802.04963), as `\end{keyword}` does;
+/// and `\verb`, or a short form of it, which must read its text from the input itself (2509.12381).
+fn read_keyword_part() -> Result<Vec<Token>> {
+  let cut = T_CS!("\\@keyword@cut");
+  let end = T_CS!("\\end");
+  let verb = T_CS!("\\verb");
+  let runs_here = |token: &Token| {
+    token.get_catcode().is_active_or_cs()
+      && (*token == end
+        || token.defined_as(&verb)
+        || matches!(lookup_meaning(token), Some(Stored::Conditional(_)))
+        || native::runs(token, |_| true, |t| *t == cut || t.defined_as(&verb)))
+  };
+  let mut part = Vec::new();
+  while let Some(token) = read_token()? {
+    if token == cut {
+      break;
+    }
+    if token.get_catcode() == Catcode::BEGIN {
+      part.push(token);
+      part.extend(read_balanced(ExpansionLevel::Off, false, false)?.unlist());
+      part.push(T_END!());
+    } else if !(runs_here(&token) && expand_once_partial(token)?) {
+      part.push(token);
+    }
+  }
+  Ok(part)
 }
 
 /// The global values (one per key, [`record_els_keys`]) holding the keys `\author[…]` calls list.

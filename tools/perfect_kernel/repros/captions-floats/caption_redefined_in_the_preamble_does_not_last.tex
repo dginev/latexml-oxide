@@ -1,0 +1,17 @@
+% mechanism: the silent half of caption_redefined_in_the_preamble_calls_itself: a preamble redefinition over a saved
+%   copy is undone at `\begin{document}` too (caption.sty:258-269); here caption is loaded by subcaption.
+% witness: synthetic (neighbour of 2305.19664)
+% oracle:  pdflatex 0 `!`: "Figure 1: Cap one." (no brackets; the same with `\usepackage{caption}`)
+% engines: rust MAIN1453 0 errors, "[Cap one.]"; perl the same
+% expect:  0 errors; the caption without the author's brackets
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap one.</caption>`
+% row:     lacks `[Cap one.]`
+\documentclass{article}
+\usepackage{subcaption}
+\let\oldcaption\caption
+\renewcommand{\caption}[1]{\oldcaption{[#1]}}
+\begin{document}
+\begin{figure}X\caption{Cap one.}\end{figure}
+\end{document}

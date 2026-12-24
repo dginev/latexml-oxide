@@ -163,7 +163,7 @@ fn the_format_before_line_one_keeps_its_rows() {
       "a2",
       "\\let\\myitem\\item \\let\\myfootnote\\footnote \\let\\myline\\line \\edef\\fmt{\\fmtname}\n\\documentclass{article}\n\\begin{document}\nFormat \\fmt.\n\\begin{itemize}\\myitem one\\end{itemize}\nNote\\myfootnote{a note}. After.\n\\end{document}\n",
       "para",
-      r#"<para xml:id="p1"><p xml:id="p1.1">Format LaTeX2e.</p><itemize xml:id="S0.I1"><item xml:id="S0.I1.1"><para xml:id="S0.I1.p1"><p xml:id="S0.I1.p1.1">one</p></para></item></itemize><p xml:id="p1.2">Note<note mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags>a note</note>. After.</p></para>"#.to_string(),
+      r#"<para xml:id="p1"><p xml:id="p1.1">Format LaTeX2e.</p><itemize xml:id="S0.I1"><item xml:id="S0.I1.i1"><tags><tag>•</tag><tag role="typerefnum">1st item</tag></tags><para xml:id="S0.I1.i1.p1"><p xml:id="S0.I1.i1.p1.1">one</p></para></item></itemize><p xml:id="p1.2">Note<note mark="1" role="footnote" xml:id="footnote1"><tags><tag>1</tag><tag role="refnum">1</tag><tag role="typerefnum">footnote 1</tag></tags>a note</note>. After.</p></para>"#.to_string(),
     ),
     (
       "r04",

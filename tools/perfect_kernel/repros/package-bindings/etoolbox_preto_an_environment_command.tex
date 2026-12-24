@@ -1,0 +1,19 @@
+% mechanism: `\preto{\proof}{…}` is `\edef\proof{…\expandonce\proof}`. `\proof` is a macro in amsthm.sty:431; ours is
+%   native, so `\expandonce` gives `\proof` itself (etoolbox_sty.rs `\preto`, `\lx@etb@robustmacro`).
+% witness: 2504.15665
+% oracle:  pdflatex 0 `!`: "Proof. Because." / "Idea. Why." / "Text." (no QED square, `\let\qedsymbol\relax`: that half is
+%   the row QEDSYMBOL's, package-bindings/amsthm_redefined_qedsymbol_is_ignored_red.tex, and is not pinned here)
+% engines: rust MAIN1453 Fatal:Timeout:Recursion "Infinite expansion loop: a window of 4 token(s)"; perl Fatal (timed out)
+% expect:  0 errors; two proofs with their heads, as with `\let\realproof\proof` and a wrapper
+% status:  RED (MAIN1522) -> GREEN (LOOPENG)
+% row:     errors 0
+% row:     has `<proof> <title class="ltx_runin" font="italic">Proof.</title> <para xml:id="p1"> <p>Because.`
+% row:     has `<proof> <title class="ltx_runin" font="italic">Idea.</title> <para xml:id="p2"> <p>Why.`
+\documentclass{article}
+\usepackage{amsthm,etoolbox}
+\preto{\proof}{\let\qedsymbol\relax}
+\begin{document}
+\begin{proof}Because.\end{proof}
+\begin{proof}[Idea]Why.\end{proof}
+Text.
+\end{document}

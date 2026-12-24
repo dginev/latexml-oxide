@@ -45,8 +45,12 @@ pub(super) fn install(keys: &FxHashMap<String, ArgWrap>) -> Result<()> {
   define("\\enit@itemjoin", join)?;
   define("\\enit@itemjoin@s", last_join)?;
   define("\\enit@afterlabel", after_label)?;
-  let_i(&T_CS!("\\lx@enit@item"), &T_CS!("\\item"), None);
-  let_i(&T_CS!("\\item"), &T_CS!("\\lx@enit@joined@item"), None);
+  let_i(&T_CS!("\\lx@enit@item"), &T_CS!("\\lx@current@item"), None);
+  let_i(
+    &T_CS!("\\lx@current@item"),
+    &T_CS!("\\lx@enit@joined@item"),
+    None,
+  );
   Ok(())
 }
 
