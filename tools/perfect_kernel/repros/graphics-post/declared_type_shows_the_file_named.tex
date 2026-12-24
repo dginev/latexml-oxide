@@ -1,0 +1,25 @@
+% witness: synthetic (a file of an extension of its own, declared by \DeclareGraphicsRule, beside a png)
+% oracle:  pdflatex (0 `!`, the last three figures left out) reads `mp_fig.1` as MetaPost, 120.45pt wide, and `declared.foo` as a PDF, 60.22484pt
+% engines: rust before POSTIMG = the boxes are TeX's, the page shows `mp_fig.png` and `declared.png`
+% expect:  0 errors, 3 warnings; the file named, in its own box; a file that is no graphic (`no_graphic.tikz`; `comment_head.pgf` and
+%           `only_a_bb.bb`, which begin with a `%%` comment) gives way to its twin with a Warning
+% status:  GREEN (guard perfect_kernel_batchpostimg::a_declared_file_is_shown_not_its_twin)
+\documentclass{article}
+\usepackage{graphicx}
+\DeclareGraphicsRule{*}{mps}{*}{}
+\DeclareGraphicsRule{.foo}{pdf}{.foo}{}
+\begin{document}
+\setbox0\hbox{\includegraphics{mp_fig.1}}W=\the\wd0
+
+\setbox0\hbox{\includegraphics{declared.foo}}W=\the\wd0
+
+\includegraphics[width=3cm]{mp_fig.1}
+
+\includegraphics[width=3cm]{declared.foo}
+
+\includegraphics[width=3cm]{no_graphic.tikz}
+
+\includegraphics[width=3cm]{comment_head.pgf}
+
+\includegraphics[width=3cm]{only_a_bb.bb}
+\end{document}

@@ -1062,6 +1062,8 @@ mod perfect_kernel_batchpicsvg;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;
+/// POSTIMG: one picker of a graphic's file for the box, the window and the page (OD #1569, #1570).
+mod perfect_kernel_batchpostimg;
 /// PRESBXc: the fail-safes of the title's marks; the lock's refusal record follows a `\let` of `\maketitle` alone.
 mod perfect_kernel_batchpresbxc;
 mod perfect_kernel_batchpsf1;

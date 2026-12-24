@@ -1,0 +1,16 @@
+% witness: 2012.02570, 0907.3132 (`\pdfimageresolution=300`, rasters that state no resolution)
+% oracle:  pdflatex 0 errors: a 40x40 px png is 40 px / 300 dpi = 9.636pt wide
+% engines: rust before POSTIMG = the box right, the page's image at 72 dpi (53 px)
+% expect:  0 errors, 0 warnings; W=9.636pt and an image 13 px wide on every page of a split document
+% status:  GREEN (guard perfect_kernel_batchpostimg::the_page_shows_a_raster_at_the_documents_resolution)
+\documentclass{article}
+\usepackage{graphicx}
+\pdfimageresolution=300
+\begin{document}
+\section{A}
+\setbox0\hbox{\includegraphics{twin_square.png}}W=\the\wd0
+
+\includegraphics{twin_square.png}
+\section{B}
+\includegraphics[scale=2]{twin_square.png}
+\end{document}

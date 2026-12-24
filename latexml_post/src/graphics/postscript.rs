@@ -6,7 +6,7 @@ use latexml_core::util::image::{
   GraphicContent, GraphicxOp, crop_window, graphic_content, read_postscript_boxes,
 };
 
-use super::{Graphics, gs_program};
+use super::{Graphics, ext_from_path, gs_program};
 
 /// Mixed into the cache key of a PostScript raster: changed whenever cached ones must not be served again (a figure
 /// that sets its own page was cached blank).
@@ -72,48 +72,13 @@ impl Graphics {
     density: u32,
     window: Option<Window>,
   ) -> bool {
-    let dest_path = Path::new(dest);
-    let parent = dest_path.parent().unwrap_or_else(|| Path::new("."));
-    let stem = crate::writer::bounded_name(
-      dest_path
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or("image"),
-    );
-    // Ghostscript takes the format from the device, not from the name, so the name is ours; renamed at the end.
-    let tmp = parent.join(format!(".{}.{}.gs", stem, Self::unique_staging_tag()));
-    let _on_exit = latexml_core::watchdog::remove_on_exit(&tmp);
-    let dest_lc = dest.to_lowercase();
-    // `pngalpha`, as ImageMagick's delegate: the page's ground stays transparent (`png16m` would paint it white).
-    let device = if dest_lc.ends_with(".jpg") || dest_lc.ends_with(".jpeg") {
-      "jpeg"
-    } else {
-      "pngalpha"
-    };
-    let mut cmd = std::process::Command::new(gs_program());
-    // The file is untrusted: `-dSAFER`. The antialiasing, bitmap and grid settings are ImageMagick's delegate.xml's.
-    cmd.args([
-      "-q",
-      "-dNOPAUSE",
-      "-dBATCH",
-      "-dSAFER",
-      "-dTextAlphaBits=4",
-      "-dGraphicsAlphaBits=4",
-      "-dMaxBitmap=500000000",
-      "-dAlignToPixels=0",
-      "-dGridFitTT=2",
-    ]);
-    cmd
-      .arg(format!("-sDEVICE={device}"))
-      .arg(format!("-r{density}"))
-      .arg(format!("-sOutputFile={}", tmp.display()));
     let page = match window {
       Some([x0, y0, x1, y1]) => Some((x0, y0, x1 - x0, y1 - y0)),
       None => read_postscript_bounding_box_full(source)
         .filter(|(x0, y0, w, h)| x0.is_finite() && y0.is_finite() && *w > 0.0 && *h > 0.0)
         .map(|(x0, y0, w, h)| (x0, y0, w.max(1.0).ceil(), h.max(1.0).ceil())),
     };
-    match page {
+    Self::draw_via_gs(dest, density, |cmd| match page {
       Some((x0, y0, w, h)) => {
         cmd
           .args(["-dNOEPS", "-dFIXEDMEDIA"])
@@ -129,13 +94,57 @@ impl Graphics {
       _ => {
         cmd.arg(source);
       },
-    }
-    let gs_ok = Self::run_with_timeout(cmd, std::time::Duration::from_secs(30))
-      .is_some_and(|status| status.success())
-      && tmp.exists();
-    let installed = gs_ok && std::fs::rename(&tmp, dest).is_ok();
-    let _ = std::fs::remove_file(&tmp);
-    installed
+    })
+  }
+
+  /// Draw a page of a PDF, its first without `page`, by Ghostscript alone: the way left where neither mutool nor
+  /// pdftocairo is installed (a Windows host), on the page's crop box as they do.
+  pub(super) fn convert_pdf_via_gs(
+    source: &str,
+    dest: &str,
+    density: u32,
+    page: Option<u32>,
+  ) -> bool {
+    let page = page.unwrap_or(1).max(1);
+    Self::draw_via_gs(dest, density, |cmd| {
+      cmd
+        .arg("-dUseCropBox")
+        .arg(format!("-dFirstPage={page}"))
+        .arg(format!("-dLastPage={page}"))
+        .arg(source);
+    })
+  }
+
+  /// Run Ghostscript with the arguments `what` adds, its image installed at `dest`.
+  fn draw_via_gs(dest: &str, density: u32, what: impl FnOnce(&mut std::process::Command)) -> bool {
+    // `pngalpha`, as ImageMagick's delegate: the page's ground stays transparent (`png16m` would paint it white).
+    let device = if ext_from_path(dest) == "jpg" {
+      "jpeg"
+    } else {
+      "pngalpha"
+    };
+    Self::convert_via(dest, 30, |image| {
+      let mut cmd = std::process::Command::new(gs_program());
+      // The file is untrusted: `-dSAFER`. The antialiasing, bitmap and grid settings are ImageMagick's delegate.xml's.
+      cmd
+        .args([
+          "-q",
+          "-dNOPAUSE",
+          "-dBATCH",
+          "-dSAFER",
+          "-dTextAlphaBits=4",
+          "-dGraphicsAlphaBits=4",
+          "-dMaxBitmap=500000000",
+          "-dAlignToPixels=0",
+          "-dGridFitTT=2",
+        ])
+        .arg(format!("-sDEVICE={device}"))
+        .arg(format!("-r{density}"))
+        .arg(format!("-sOutputFile={}", image.display()));
+      what(&mut cmd);
+      cmd
+    })
+    .is_ok()
   }
 }
 
@@ -423,5 +432,31 @@ pub(super) mod tests {
     let (image, out) = included(tmp.path(), "four.eps", "bb=50 150 150 200,clip,angle=90");
     let size = imagesize::size(&image).unwrap();
     assert_eq!((size.width, size.height), (83, 167), "{out}");
+  }
+
+  /// A page of a PDF drawn by Ghostscript alone is the page that mutool or pdftocairo draws: its number, its size at the
+  /// density, its picture. (`red_tests/PLATFORM`: a host with neither showed no PDF figure.)
+  #[test]
+  fn a_pdf_page_is_drawn_by_ghostscript_alone() {
+    if !ghostscript_or_skip("a_pdf_page_is_drawn_by_ghostscript_alone") {
+      return;
+    }
+    let tmp = TempDir::new("pdf_by_gs");
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let corners = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
+    for (page, size, seen) in [
+      (None, (360, 180), ["red", "green", "blue", "yellow"]),
+      (Some(2), (180, 360), [
+        "another", "another", "black", "white",
+      ]),
+    ] {
+      let image = tmp.join("page.png");
+      let source = fixtures.join("trim_quadrants.pdf");
+      let (source, dest) = (source.to_string_lossy(), image.to_string_lossy());
+      assert!(Graphics::convert_pdf_via_gs(&source, &dest, 120, page));
+      let drawn = imagesize::size(&image).unwrap();
+      assert_eq!((drawn.width, drawn.height), size, "page {page:?}");
+      assert_eq!(colours(&image, &corners), seen, "page {page:?}");
+    }
   }
 }

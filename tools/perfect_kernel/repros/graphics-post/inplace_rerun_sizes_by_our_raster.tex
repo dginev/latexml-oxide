@@ -1,0 +1,18 @@
+% witness: synthetic (EPS-only figures converted in place twice: run 1 writes epsonly.png and epsodd.png beside them; the
+%          `-eps-converted-to.pdf` files stand in for epstopdf under -no-shell-escape)
+% oracle:  pdflatex 0 errors; the natural boxes 216.80946pt/108.40472pt and 35.13115pt/17.06369pt (epstopdf), on every run
+% engines: rust before POSTIMG = epsodd on run 2 34.9305pt/16.863pt: the sizer read our own epsodd.png, whole pixels
+% expect:  0 errors, 0 warnings; every run prints 216.81pt/108.405pt and 35.13126pt/17.06375pt
+% status:  GREEN (guard perfect_kernel_batchpostimg::a_box_is_not_measured_from_our_own_output)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setbox0\hbox{\includegraphics{epsonly}}\the\wd0/\the\ht0
+
+\setbox0\hbox{\includegraphics{epsodd}}\the\wd0/\the\ht0
+
+\includegraphics{epsonly}
+
+\includegraphics{epsodd}
+\end{document}

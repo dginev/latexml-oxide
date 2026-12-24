@@ -1,0 +1,17 @@
+% witness: 2212.03497 (eps + svg), 2306.05744, 2502.09513 (pdf + svg), 2004.03371, 2410.19800 (pdf + png); 1901.07422 (png + svg, right today)
+% shape of: 1901.07422 (\includegraphics[width=…]{imgs/agent-add}), 2212.03497 (…{Figures/overview}, eps and svg)
+% oracle:  pdflatex 0 errors with the epstopdf copy beside it (rows.py leaves PDFs out: 2 `!` there): the png and the eps, 3cm x 1.5cm each
+% engines: rust before POSTIMG = the png of the first, the svg of the second in the eps's box
+% expect:  0 errors, 0 warnings; the png and the eps, as TeX
+% status:  GREEN (guard perfect_kernel_batchpostimg::a_twin_is_not_shown_for_the_file_tex_takes)
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\setbox0\hbox{\includegraphics[width=3cm]{twin_png}}H=\the\ht0
+
+\setbox0\hbox{\includegraphics[width=3cm]{twin_eps}}H=\the\ht0
+
+\includegraphics[width=3cm]{twin_png}
+
+\includegraphics[width=3cm]{twin_eps}
+\end{document}

@@ -1,6 +1,6 @@
 % mechanism: graphicx's natural `cssstyle` (graphicx_sty.rs after_construct, `natural_display_size_pt_of_candidates`)
 %   and the box (`image_graphicx_sizer`) read one candidate, the first any reader sizes (latexml_core util/image.rs
-%   `first_natural_size`). An extensionless `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps`
+%   `shown_natural_size`). An extensionless `\includegraphics{q}` beside `q.png` (200 x 100 px) and `q.eps`
 %   (BoundingBox 40 x 20 bp) has candidates `q.png,q.eps`: the box is the png's, and so is the graphic post renders, so
 %   no `em` size (a raster has none); 78z's `cssstyle` was the eps's 4.015em, ~3.6x smaller than pdflatex's png. The
 %   control `m` (`m.pdf` 1cm square before `m.png`) keeps the pdf's `em` size.

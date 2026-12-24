@@ -1,0 +1,15 @@
+% witness: 2505.14566, 1310.7729 (mm), 1603.04467, 1009.2492
+% shape of: 2505.14566 (svg only, unitless), 1310.7729 (210mm x 297mm), 2508.06495 (a viewBox and no size), 2606.01230 (both: right today)
+% oracle:  svg.sty with Inkscape draws the whole picture, red spot included (run with --tex none: no shell escape)
+% engines: rust before POSTIMG = copies without a viewBox: the browser cuts them to the box, the red spot is lost
+% expect:  0 errors, 0 warnings; the copy gets `0 0 w h` in CSS px, its own size stays; a root with a viewBox is copied byte for byte
+% status:  GREEN (guard perfect_kernel_batchpostimg::a_copied_svg_gets_the_viewbox_its_size_implies)
+\documentclass{article}
+\usepackage{svg}
+\begin{document}
+\includesvg[width=3cm]{no_viewbox.svg}
+
+\includesvg[width=3cm]{no_viewbox_mm.svg}
+
+\includesvg[width=3cm]{no_size.svg}
+\end{document}

@@ -628,12 +628,12 @@ do not block the E/F rerun.
   - LANDED int74 (61039b657e + 140d474145)
 - Full row (verbatim): [`archive/SYNC_SESSIONS_2026-11.md`](../archive/SYNC_SESSIONS_2026-11.md#moved-from-sync_status-by-the-2026-11-09-compaction-sync1) "Panel grid markup".
 
-### The natural `cssstyle` is the size pdflatex prints a graphic at (`first_natural_size`, util/image.rs; 79a), but post renders the candidate it finds most desirable …
+### The natural `cssstyle` is the size pdflatex prints a graphic at (`shown_natural_size`, util/image.rs; 79a), but post renders the candidate it finds most desirable …
 
-- The natural `cssstyle` is the size pdflatex prints a graphic at (`first_natural_size`, util/image.rs; 79a), but post renders the candidate it finds most desirable (`latexml_post/src/graphics.rs:321-371`), which may be another file of another shape: 2107.02597's gnuplot figures (`\DeclareGraphicsExtensions{.pdf,.eps,.png,.jpg,.jpeg}`, a 640x480 png beside each eps) render the png (4:3) at the eps's `36.135em x 25.294em` (aspect 1.43), about 7 % out of proportion (int68a the same, `cssstyle` A = B).
+- The natural `cssstyle` is the size pdflatex prints a graphic at (`shown_natural_size`, util/image.rs; 79a), but post renders the candidate it finds most desirable (`latexml_post/src/graphics.rs:321-371`), which may be another file of another shape: 2107.02597's gnuplot figures (`\DeclareGraphicsExtensions{.pdf,.eps,.png,.jpg,.jpeg}`, a 640x480 png beside each eps) render the png (4:3) at the eps's `36.135em x 25.294em` (aspect 1.43), about 7 % out of proportion (int68a the same, `cssstyle` A = B).
 - Options: post renders the candidate the box is sized from when it can convert it (an eps through gs), or the `cssstyle` keeps the box's width and lets the height follow the rendered file.
 - Review rev79a finding 5
-- State: open
+- State: FIXED (POSTIMG, OD #1569: post shows the candidate the box is sized from)
 
 ### `\Gin@extensions` is seeded with pdftex.def's list (`graphics_sty.rs`, pdftex.def:597-600) under every driver option, though `\Gin@driver` names the option's driver …
 
@@ -641,7 +641,7 @@ do not block the E/F rerun.
 - likewise `[dvipdfmx]`/`[xetex]`.
 - Fix: seed by `graphics_driver()` from each driver file's list.
 - A corpus-wide shift for every `[dvips]` paper with a raster and a vector of one basename: its own A/B. Review rev79a2 finding 3, probe `/home/deyan/.claude/jobs/356a0c47/tmp/rev79a2/g/gh.tex`
-- State: open (ranked: after the panel grid payloads)
+- State: open (ranked: after the panel grid payloads); the list is the driver file's read last: color's pdftex.def after `[dvips]{graphics}` (1801.10243 takes its PDFs)
 
 ### graphicx's natural-size keys are not read by the sizer
 

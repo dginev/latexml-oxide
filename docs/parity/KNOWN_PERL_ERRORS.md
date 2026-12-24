@@ -18913,7 +18913,7 @@ setting", 4 errors in 1408.2843). Perl LaTeXML finds no file at either stage. At
 $$self{graphics_types}` greps the array *reference*, never matches, and always keeps `.eps`, so `recomb.pdf` is never tried
 and the image is missing from the HTML. Minimal trigger: `\includegraphics{a.eps}` with only `a.pdf` beside the source.
 Witnesses 1408.2843 Fig 1-2, 1503.04804 Fig 3. Rust: post already drops the extension (`latexml_post/src/graphics.rs`
-`find_graphic_file`), so the HTML keeps every image; since 78v the digestion-time lookup (`util/image.rs`
+`search_graphic_file`), so the HTML keeps every image; since 78v the digestion-time lookup (`util/image.rs`
 `image_candidates`) retries the base name too, so the box has its size (OXIDIZED_DESIGN_DIVERGENCES #882; guard
 `perfect_kernel_batch78v::includegraphics_eps_shipped_only_as_pdf_is_sized`).
 
