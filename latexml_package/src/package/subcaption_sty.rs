@@ -570,5 +570,6 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
   tokens.push(T_CS!("\\end"));
   tokens.extend(env.unlist());
   tokens.push(T_CS!("\\endgroup"));
+  tokens.push(T_CS!("\\lx@panel@ignorespaces"));
   Ok(Tokens::new(tokens))
 }

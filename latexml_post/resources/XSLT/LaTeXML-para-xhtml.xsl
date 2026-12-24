@@ -220,6 +220,25 @@
   <xsl:preserve-space elements="ltx:toccaption"/>
   <xsl:template match="ltx:toccaption"/>
 
+  <!-- (latexml-oxide) the content of a box: as a float's, in rows, where it owns the rows of its panels (`panelcols`).
+       A framed box and one in running text keep their images in line: no stylesheet sets a flex row there yet. -->
+  <xsl:template name="box_content">
+    <xsl:param name="context"/>
+    <xsl:choose>
+      <xsl:when test="@panelcols and not(@framed) and not($context = 'inline')">
+        <xsl:call-template name="build_subfigure">
+          <xsl:with-param name="context" select="$context"/>
+          <xsl:with-param name="from_figure" select="."/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:apply-templates>
+          <xsl:with-param name="context" select="$context"/>
+        </xsl:apply-templates>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
   <xsl:template name="build_subfigure">
     <xsl:param name="context"/>
     <xsl:param name="from_caption"/>
@@ -285,6 +304,13 @@
               <xsl:element name="div" namespace="{$html_ns}">
                 <xsl:attribute name="class">ltx_flex_break</xsl:attribute>
               </xsl:element>
+            </xsl:when>
+            <!-- (latexml-oxide) a box in a row of a box stands at its declared width; a cell would stretch it -->
+            <xsl:when test="contains(@class,'ltx_figure_panel') and (parent::ltx:block or parent::ltx:inline-block)
+                            and (contains(@class,'ltx_minipage') or contains(@class,'ltx_parbox'))">
+              <xsl:apply-templates select=".">
+                <xsl:with-param name="context" select="$context"/>
+              </xsl:apply-templates>
             </xsl:when>
             <xsl:when test="contains(@class,'ltx_figure_panel')">
               <xsl:variable name="break_prior_pos">

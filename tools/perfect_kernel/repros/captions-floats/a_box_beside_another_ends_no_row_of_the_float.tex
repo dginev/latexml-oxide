@@ -1,0 +1,28 @@
+% shape of: 1101.2977 Fig. 15 (two minipages side by side, the second with the images and the caption)
+% oracle:  pdflatex 0 errors; two columns, each a stack of two images
+% engines: rust FIGROWSr1: the second minipage's images on two rows of the figure, the last blown up to the line; MAIN1481: on one row
+% expect:  the line ends of a box set beside another part no panels of the float, whose row the box's images join
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty geometry.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="3"`
+% row:     count 1 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[a5paper]{geometry} % (no exact line: such a float states no `panelfill`, as in MAIN1481)
+\begin{document}
+\begin{figure}
+\begin{minipage}{0.48\textwidth}
+\includegraphics[width=30mm]{example-image-a}
+
+\includegraphics[width=30mm]{example-image-b}
+\end{minipage}
+\begin{minipage}{0.48\textwidth}
+\includegraphics[width=30mm]{example-image-b}
+
+\includegraphics[width=30mm]{example-image-a}
+\caption{Two columns.}
+\end{minipage}
+\end{figure}
+\end{document}

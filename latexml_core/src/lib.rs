@@ -48,6 +48,8 @@ pub mod keyval;
 pub mod keyvals;
 /// Rules for combining together characters and other text rules
 pub mod ligature;
+/// Where TeX can end a line between two boxes of a list
+pub mod line_breaks;
 /// A list of `Digested` objects
 pub mod list;
 /// The mouth is a thin interface over a file, responsible for reading characters and associating

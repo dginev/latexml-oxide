@@ -1,0 +1,56 @@
+% shape of: 2208.02428 Fig. 8 (`{subfigure}~{subfigure}`), 2105.15095 Fig. 6 (`\centering` again), random
+%          lines; a {subfigure} is a block here, so the glue and penalties between two are in no paragraph
+% oracle:  pdflatex 0 errors; lines of Figures 1-10: 1, 2, 1, 1, 2, 2, 1, 2, 2, 3 (tex.web §148, §866: a line ends
+%          at glue after a box or at a penalty below 10000, not at a tie, `\hspace*`'s glue or nothing)
+% engines: rust MAIN1501: Figures 1, 3, 4 and 7 have 2 lines, Figure 8 has 1;
+%          where a `\centering` takes back the one before it, Figure 10 has 2
+% expect:  the sub-figures share a row, centred too, where TeX has nothing between them a line can end at
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty subcaption.sty
+% row:     errors 0
+% row:     count 6 `panelcols="2"`
+% row:     count 7 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\extrafloats{20}
+\newcommand\Sf[1]{\begin{subfigure}{#1\linewidth}\rule{\linewidth}{9pt}\caption{x}\end{subfigure}}
+\begin{document}
+\begin{figure}[p]\centering
+\Sf{.6}~\Sf{.6}
+\caption{All: a tie}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6} ~\Sf{.6}
+\caption{All: a space and a tie}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}%
+\hspace*{1cm}\Sf{.6}
+\caption{All: a starred space}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}%
+\Sf{.6}
+\caption{All: nothing}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}
+\Sf{.6}
+\caption{All: a line end}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}\allowbreak\Sf{.6}
+\caption{All: a penalty}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}\nolinebreak\Sf{.6}
+\caption{All: no break}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.32}\quad\Sf{.32}\quad\Sf{.32}
+\caption{All: quads}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.5}~\Sf{.3}\hfill\Sf{.6}
+\caption{All: a tie, then a fill}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.6}
+~\centering
+\Sf{.6}
+~\centering
+\Sf{.6}
+\caption{All: centred again}\end{figure}
+\end{document}

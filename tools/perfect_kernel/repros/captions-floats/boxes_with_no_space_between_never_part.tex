@@ -1,0 +1,28 @@
+% shape of: 2008.06630 Fig. 6 (subfig; two `\subfloat`s on two source lines, 1.006 of the line: one row in its PDF)
+% oracle:  pdflatex 0 errors; one row in each figure, overfull: TeX breaks a line only at glue, and subfig.sty:424 (subcaption.sty:292) ends `\subfloat` with `\ignorespaces`
+% engines: rust MAIN1468: a computed `ltx:break` in both
+% expect:  a computed break needs a space, glue or a line end between the two boxes
+% status:  GREEN (FIGROWS)
+% page:    PDF 4; today at 1400 px Figure 1 is 3+1, both sheets
+% preload: ar5iv.sty
+% requires: graphicx.sty subfig.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     lacks `<break`
+% row:     count 1 `panelcols="4"`
+\documentclass{article}
+\usepackage{graphicx,subfig}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\centering \I{0.26}{a}%
+\I{0.26}{b}%
+\I{0.26}{c}%
+\I{0.26}{a}\caption{Images.}\end{figure}
+\begin{figure}\centering \subfloat[p]{
+\I{0.26}{a}
+\I{0.26}{b}
+}
+\subfloat[q]{
+\I{0.26}{a}
+\I{0.26}{b}
+}\caption{Sub-floats.}\end{figure}
+\end{document}

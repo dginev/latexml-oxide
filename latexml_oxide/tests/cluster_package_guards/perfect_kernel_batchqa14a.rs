@@ -154,9 +154,9 @@ fn parbox_sets_only_the_line_width() {
         (
           "figure",
           "S0.F1.sf1",
-          "<figure align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.24\" xml:id=\"S0.F1.sf1\"><tags><tag>(a)</tag>\
+          "<figure align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.5\" xml:id=\"S0.F1.sf1\"><tags><tag>(a)</tag>\
            <tag role=\"refnum\">1a</tag></tags>\
-           <graphics graphic=\"a.png\" options=\"width=82.79926pt,keepaspectratio=true\" panelwidth=\"0.24\" xml:id=\"S0.F1.sf1.g1\"/>\
+           <graphics graphic=\"a.png\" options=\"width=82.79926pt,keepaspectratio=true\" panelwidth=\"0.5\" xml:id=\"S0.F1.sf1.g1\"/>\
            <toccaption><tag close=\" \">a</tag>a</toccaption><caption><tag close=\" \">(a)</tag>a</caption></figure>",
         ),
         (
@@ -182,9 +182,9 @@ fn parbox_sets_only_the_line_width() {
         (
           "figure",
           "S0.F1.sf1",
-          "<figure align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.24\" xml:id=\"S0.F1.sf1\"><tags><tag>\
+          "<figure align=\"center\" class=\"ltx_figure_panel\" panelwidth=\"0.5\" xml:id=\"S0.F1.sf1\"><tags><tag>\
            <text fontsize=\"80%\" xml:id=\"S0.F1.sf1.1\">(a)</text></tag><tag role=\"refnum\">1(a)</tag></tags>\
-           <graphics graphic=\"a.png\" options=\"width=82.79926pt,keepaspectratio=true\" panelwidth=\"0.24\" xml:id=\"S0.F1.sf1.g1\"/>\
+           <graphics graphic=\"a.png\" options=\"width=82.79926pt,keepaspectratio=true\" panelwidth=\"0.5\" xml:id=\"S0.F1.sf1.g1\"/>\
            <toccaption><tag close=\" \">(a)</tag>a</toccaption><caption><tag close=\" \">\
            <text fontsize=\"80%\" xml:id=\"S0.F1.sf1.2\">(a)</text></tag>\
            <text fontsize=\"80%\" xml:id=\"S0.F1.sf1.3\">a</text></caption></figure>",

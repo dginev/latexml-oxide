@@ -218,9 +218,9 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@figure@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@figure@{}{}",
-    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}\\lx@panel@ignorespaces");
   DefMacro!("\\lx@subfloat@figure@phantom{}",
-    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@figure}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@figure}\\lx@subfig@unstep\\setcounter{subfigure@save}{\\value{subfigure}}\\lx@panel@ignorespaces");
   // Perl L58-60: beforeDigest=>{beforeFloat('subfigure')}, afterDigest=>
   // {afterFloat + SetCounter('subfigure@save', CounterValue('subfigure'))}.
   // beforeFloat sets \@captype='subfigure' so the nested \caption steps the
@@ -255,9 +255,9 @@ LoadDefinitions!({
     Ok(subfloat_tokens("\\lx@subfloat@table@", list, caption, body))
   });
   DefMacro!("\\lx@subfloat@table@{}{}",
-    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{#1}#2\\lx@subfig@pending{}#1\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}\\lx@panel@ignorespaces");
   DefMacro!("\\lx@subfloat@table@phantom{}",
-    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}");
+    "\\lx@subfig@step\\begin{lx@subfloat@@table}\\lx@subfig@pending{\\phantomcaption}#1\\lx@subfig@pending{}\\phantomcaption\\end{lx@subfloat@@table}\\lx@subfig@unstep\\setcounter{subtable@save}{\\value{subtable}}\\lx@panel@ignorespaces");
   DefEnvironment!("{lx@subfloat@@table}",
     "^ <ltx:table xml:id='#id'>#tags#body</ltx:table>",
     mode => "internal_vertical",
@@ -345,14 +345,14 @@ fn define_subfloat(name: &str) -> Result<()> {
     s!("\\lx@subfloat@{name}@"),
     "{}{}",
     s!(
-      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{#1}}#2\lx@subfig@pending{{}}#1\end{{lx@subfloat@@{name}}}{unstep}"
+      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{#1}}#2\lx@subfig@pending{{}}#1\end{{lx@subfloat@@{name}}}{unstep}\lx@panel@ignorespaces"
     ),
   )?;
   define(
     s!("\\lx@subfloat@{name}@phantom"),
     "{}",
     s!(
-      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{\phantomcaption}}#1\lx@subfig@pending{{}}\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}"
+      r"\lx@subfig@step\begin{{lx@subfloat@@{name}}}\lx@subfig@pending{{\phantomcaption}}#1\lx@subfig@pending{{}}\phantomcaption\end{{lx@subfloat@@{name}}}{unstep}\lx@panel@ignorespaces"
     ),
   )?;
   let element = if name.contains("figure") {

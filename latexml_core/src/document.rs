@@ -1,3 +1,4 @@
+mod float_lines;
 pub mod helpers;
 pub mod id_index;
 mod node_box_removal;
@@ -442,6 +443,28 @@ pub const NESTED_LINE_ATTRIBUTE: &str = "_nestedline";
 /// The whitespace that followed a piece of an aligning environment's line ([`ALIGNED_LINES_ATTRIBUTE`]), the space
 /// between it and the next piece once they are one paragraph.
 pub const SPACE_AFTER_ATTRIBUTE: &str = "_spaceafter";
+
+/// The bookkeeping attribute of a piece of a line in a float: TeX can end no line between it and the next
+/// (`line_breaks::Junction`), so `arrange_panels` ends no row there. Set only where the
+/// digested list says so.
+pub const JOINED_ATTRIBUTE: &str = "_joinednext";
+/// The bookkeeping attribute of a piece of a line in a float the next is moved back over: how far, in scaled points.
+pub const OVERLAID_ATTRIBUTE: &str = "_overlaidnext";
+/// The bookkeeping attribute of the first piece of a line in a float that negative space before it moves back.
+pub const OPENS_BACK_ATTRIBUTE: &str = "_opensback";
+/// The bookkeeping attribute of what stands in a paragraph `\centering`, `\raggedright`, `\raggedleft` or their
+/// environments set: its lines can be of any width (not a box's own, which is set in the paragraph around it).
+pub const RAGGED_ATTRIBUTE: &str = "_raggedline";
+/// The bookkeeping attribute of a piece of a line in a float: glue without limit is between it and the next (`1`), and
+/// stays where a line ends there, after a box that prints nothing or an `\hspace*`'s rule ([`KEPT_FILL`]).
+pub const FILL_ATTRIBUTE: &str = "_fillnext";
+/// The value of [`FILL_ATTRIBUTE`] for glue a line that begins there keeps.
+pub const KEPT_FILL: &str = "kept";
+/// The value of [`FILL_ATTRIBUTE`] for an `\hspace*{…}` a line that begins there keeps, no fill.
+pub const KEPT_SPACE: &str = "space";
+/// The bookkeeping attribute of the `ltx:break` a separator between a float's panels is until its rows are set (the
+/// engine's `note_panel_separator`): no content.
+pub const PANEL_SEPARATOR_ATTRIBUTE: &str = "_panelsep";
 
 /// The box property of a Warning that belongs to the box's print, not to its digestion ([`absorb_warning`]): raised
 /// when [`Document::absorb`] takes the box (a [`Tbox`] or a whatsit) into the document, once per key. A box digested and
@@ -1675,6 +1698,11 @@ impl Document {
       // increment.
       crate::stomach::check_timeout()?;
       match front_box.data() {
+        // (a line of a float: what stands between its boxes is stated on them)
+        List(list) if float_lines::sets_boxes(&list.borrow()) && self.in_float_line() => {
+          let line = list.borrow().clone();
+          self.absorb_float_line(&line)?;
+        },
         List(list) => {
           // Simply unwind Lists to avoid unneccessary recursion; This occurs quite frequently!
           for tbox in list.borrow().unlist().into_iter().rev() {
@@ -8330,9 +8358,15 @@ impl Document {
     };
     // Perl: start from lastChild of current node if it's an element
     let start = if self.node.get_type() == Some(NodeType::ElementNode) && !after_undone_step {
-      self
-        .node
-        .get_last_child()
+      // (not a separator of a float's panels, a mark after the object: 2607.12114)
+      let mut last = self.node.get_last_child();
+      while let Some(separator) = last
+        .as_ref()
+        .filter(|node| node.has_attribute(PANEL_SEPARATOR_ATTRIBUTE))
+      {
+        last = separator.get_prev_sibling();
+      }
+      last
         // (a closed sub-float with no number stepped nothing: `\caption*`, 2312.00252's Table 4; the float's label then)
         .filter(|last| !(is_unnumbered_sub_float(last) && may_label(&self.node)))
         .unwrap_or_else(|| self.node.clone())

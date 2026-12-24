@@ -1,0 +1,44 @@
+% shape of: 2607.12114 (`\captionof{figure}{…}`, a blank line, `\label` in a minipage of a figure: Figs 5, 6a, 6b)
+% oracle:  pdflatex 0 errors, prints "REFS 1 2 3 1 4 5." (figures 1-3, table 1, figures 4 and 5)
+% engines: rust FIGROWSr4: all six labels on the section; MAIN1501: the last two
+% expect:  the label is the figure's, also after the end of a paragraph or a line, in a box, `{center}` or the float itself
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: caption.sty
+% row:     errors 0
+% row:     has `<section inlist="toc" xml:id="S1">`
+% row:     has `<figure class="ltx_minipage" inlist="lof" labels="LABEL:minipage" vattach="middle" width="155.3pt" xml:id="S1.F1">`
+% row:     has `<figure class="ltx_parbox" inlist="lof" labels="LABEL:parbox" vattach="middle" width="155.3pt" xml:id="S1.F2">`
+% row:     has `<figure class="ltx_minipage" inlist="lof" labels="LABEL:lineend" vattach="middle" width="155.3pt" xml:id="S1.F3">`
+% row:     has `<table class="ltx_minipage" inlist="lot" labels="LABEL:table" vattach="middle" width="155.3pt" xml:id="S1.T1">`
+% row:     has `<figure inlist="lof" labels="LABEL:float" xml:id="S1.F4">`
+% row:     has `<figure align="center" inlist="lof" labels="LABEL:center" xml:id="S1.F5">`
+\documentclass{article}
+\usepackage{caption}
+\begin{document}
+\section{Sec}
+\begin{figure}\begin{minipage}{.45\linewidth}text\captionof{figure}{A}
+
+\label{minipage}
+\end{minipage}\end{figure}
+\begin{figure}\parbox{.45\linewidth}{text\captionof{figure}{B}
+
+\label{parbox}}\end{figure}
+\begin{figure}\begin{minipage}{.45\linewidth}text\captionof{figure}{C}\leavevmode\\
+
+\label{lineend}
+\end{minipage}\end{figure}
+\begin{table}\begin{minipage}{.45\linewidth}text\captionof{table}{D}
+
+\label{table}
+\end{minipage}\end{table}
+\begin{figure}text\captionof{figure}{E}
+
+\label{float}
+\end{figure}
+\begin{figure}\begin{center}text\captionof{figure}{F}
+
+\label{center}
+\end{center}\end{figure}
+REFS \ref{minipage} \ref{parbox} \ref{lineend} \ref{table} \ref{float} \ref{center}.
+\end{document}

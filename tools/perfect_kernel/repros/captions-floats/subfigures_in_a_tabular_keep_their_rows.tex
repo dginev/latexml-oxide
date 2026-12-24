@@ -1,0 +1,41 @@
+% shape of: 2007.09552 Figs 3, 12, 1610.06373 Fig. 14, 2210.13770, 2203.12360 Fig. 2, 2206.10013 Fig. 18 (sub-figures in the cells of a tabular)
+% oracle:  pdflatex 0 errors; two rows of two in Figure 1, one row of two in Figures 2 and 3, two rows of three in Figure 4, one of three in Figure 5, a row of three and one of one in Figure 6
+% engines: rust FIGROWSr1: a | b c | d and a | b; MAIN1481: the emptied tabular on a row of its own, then the sub-figures by their widths: six on one row in Figure 4
+% expect:  the rows are the tabular's, and the tabular the sub-figures left stands on a line of its own; rows of unequal length (Figure 6)
+%          stay grouped by the widths, as in MAIN1481, while the stylesheets blow a short row's image up to the whole line
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty subcaption.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 8 `<break class="ltx_break"/>`
+% row:     count 3 `panelcols="2"`
+% row:     count 2 `panelcols="3"`
+% row:     count 1 `panelcols="4"`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\F[1]{\begin{subfigure}{.4\linewidth}\includegraphics[width=\linewidth]{example-image-#1}\caption{one}\end{subfigure}}
+\begin{document}
+\begin{figure}\centering \begin{tabular}{cc}
+\F{a}&\F{b}\\
+\F{a}&\F{b}
+\end{tabular}\caption{Two rows.}\end{figure}
+\begin{figure}\centering \begin{tabular}{cc}
+\F{a}&\F{b}
+\end{tabular}\caption{One row.}\end{figure}
+\begin{figure}\centering \begin{tabular}{cc}
+\subfloat[one]{\includegraphics[width=.4\linewidth]{example-image-a}}&
+\subfloat[two]{\includegraphics[width=.4\linewidth]{example-image-b}}
+\end{tabular}\caption{Two \texttt{subfloat}s.}\end{figure}
+\renewcommand\F[2]{\begin{subfigure}{#1\linewidth}\includegraphics[width=\linewidth]{example-image-#2}\caption{one}\end{subfigure}}
+\begin{figure}\centering \begin{tabular}{ccc}
+\F{.15}{a}&\F{.15}{b}&\F{.15}{a}\\
+\F{.15}{b}&\F{.15}{a}&\F{.15}{b}
+\end{tabular}\caption{Two rows of three.}\end{figure}
+\begin{figure}\centering \begin{tabular}{ccc}
+\F{.4}{a}&\F{.4}{b}&\F{.4}{a}
+\end{tabular}\caption{One overfull row.}\end{figure}
+\begin{figure}\centering \begin{tabular}{ccc}
+\F{.2}{a}&\F{.2}{b}&\F{.2}{a}\\
+\F{.2}{b}
+\end{tabular}\caption{A short row.}\end{figure}
+\end{document}

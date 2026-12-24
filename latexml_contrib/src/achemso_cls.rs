@@ -59,6 +59,8 @@ use latexml_package::prelude::*;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // achemso.cls:1036-1039 (`latex_constructs::reset_float_box` reads it)
+  RawTeX!(r"\g@addto@macro\@floatboxreset\centering");
   // achemso.cls (TeX Live's) loads no amsmath: amsmath's commands for papers that use them unloaded, its "Old form"
   // error once the paper loads it; the paper's copy decides (`amsmath_sty::require_amsmath_beyond_original`,
   // KNOWN_PERL_ERRORS #993).

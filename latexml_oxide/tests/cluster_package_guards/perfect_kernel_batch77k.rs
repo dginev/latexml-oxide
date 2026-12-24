@@ -253,7 +253,7 @@ fn revtex_unprinted_preprint_splits_only_top_level_lines() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
     xml.contains(
-      r#"<rdf property="dcterms:identifier"><p align="right" class="ltx_minipage" vattach="top" width="216.8pt">FERMILAB–PUB–07–666–A</p></rdf>"#
+      r#"<rdf property="dcterms:identifier"> <p align="right" class="ltx_minipage" vattach="top" width="216.8pt">FERMILAB–PUB–07–666–A</p></rdf>"#
     ),
     "{xml}"
   );

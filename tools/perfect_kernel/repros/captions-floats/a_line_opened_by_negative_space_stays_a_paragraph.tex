@@ -1,0 +1,53 @@
+% Negative space before the first box of a line lets two images of .51 of the line stand side by side; a row, which would not count the space, would stack them: the paragraph stays as it is.
+% witness: 2503.02336 Fig. 13 (`\null\hskip-12mm\null`), 0909.5538 Fig. 3, 1409.1037 Fig. 2 (`\centerline{\hspace*{-…}A B}`: one box, a row); the other shapes synthetic (review of the figure rows, 2026-12-24)
+% oracle:  pdflatex 0 errors; the images of each figure stand side by side, of the last one below the other
+% engines: rust MAIN1501: six paragraphs, the last figure's too; FIGROWSr5: three pairs in two rows each; FIGROWSr7: the box a paragraph
+% expect:  only the last three figures are rows: two images in one box (twice), two images that do not fit the line
+% status:  GREEN (FIGROWS)
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     count 3 `ltx_panels_gallery`
+% row:     count 1 `<break class="ltx_break`
+% row:     errors 0
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\A{\includegraphics[width=.51\textwidth]{example-image-a}}
+\newcommand\B{\includegraphics[width=.51\textwidth]{example-image-b}}
+\begin{document}
+\begin{figure}\centering
+\null\hskip-12mm\null
+\A
+\B
+\caption{A box of no width, the space, a second one}
+\end{figure}
+\begin{figure}\centering
+\mbox{\hspace{-1cm}\A}
+\mbox{\B}
+\caption{The space in the first box}
+\end{figure}
+\begin{figure}\centering
+\null\hspace{-12mm}\mbox{\A}
+\mbox{\B}
+\caption{The space before two boxes}
+\end{figure}
+\clearpage
+\begin{figure}\centering
+\mbox{}\hspace*{-12mm}\A
+\B
+\caption{A starred space}
+\end{figure}
+\begin{figure}
+\centerline{\hspace*{-0.05\textwidth}\A
+\hspace*{-0.05\textwidth}\B}
+\caption{One box in a paragraph}
+\end{figure}
+\begin{figure}
+\hbox to\textwidth{\hss\hspace*{-0.05\textwidth}\A
+\hspace*{-0.05\textwidth}\B\hss}
+\caption{One box}
+\end{figure}
+\begin{figure}\centering
+\null\hspace{4mm}\mbox{\A}
+\mbox{\B}
+\caption{Two rows: the space is not negative}
+\end{figure}
+\end{document}

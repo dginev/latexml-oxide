@@ -1,0 +1,27 @@
+% shape of: hep-ph0509132 Fig. 1, 0903.2277 (a small `\raisebox`ed image between two large ones)
+% oracle:  pdflatex 0 errors; one line in each figure
+% engines: rust FIGROWSr1: `<text yoffset=…>` directly in the figure, which no schema allows; MAIN1481: a paragraph
+% expect:  a line is opened only where the float can hold every box of it
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 2 `<p class="ltx_align_center"`
+% row:     count 1 `panelcols="3"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1]{example-image-#2}}
+\begin{document}
+\begin{figure}
+\centerline{\I{3cm}{a}\hspace{1mm}\raisebox{13.5mm}{\I{3mm}{b}}\hspace{1mm}\I{3cm}{a}}
+\caption{A sum.}
+\end{figure}
+\begin{figure}
+\centerline{\I{4cm}{a}\raisebox{5mm}{\I{4cm}{b}}}
+\caption{A raised image.}
+\end{figure}
+\begin{figure}
+\centerline{\I{4cm}{a}\ \I{4cm}{b}\ \I{4cm}{a}}
+\caption{Three images.}
+\end{figure}
+\end{document}

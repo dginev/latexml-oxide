@@ -1,0 +1,43 @@
+% shape of: 2605.00442 Figs 13, 14, 2206.03625 Fig. 5, 2603.16405 Table 12, 2502.12872 Fig. 2 (`\vfill` between two rows of
+%          sub-figures); `\vfil`, `\vss`, in a minipage and after a `%` are the siblings
+% oracle:  pdflatex 0 errors; every figure has two rows of panels (the glue is vertical: it ends the paragraph, tex.web
+%          §1094, §1060)
+% engines: rust MAIN1556: Figures 4 and 5 are one row; FIGROWS before this file: Figure 1 is three rows, Figures 2 to 6 one
+% expect:  vertical fill between a float's panels ends their row, as a `\vskip` does
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty subcaption.sty
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 6 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\Sf[1]{\begin{subfigure}{#1\linewidth}\rule{\linewidth}{9pt}\caption{x}\end{subfigure}}
+\begin{document}
+\begin{figure}[p]\centering
+\Sf{.45}\hfill\Sf{.45}
+\vfill
+\Sf{.45}\hfill\Sf{.45}
+\caption{All: two rows of two}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{1}%
+\vfill
+\Sf{1}
+\caption{All: panels as wide as the line}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.7}\vfil\Sf{.7}
+\caption{All: vfil}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.4}\vfill\Sf{.4}
+\caption{All: panels that would fit on one line}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Sf{.4}\vss\Sf{.4}
+\caption{All: vss}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}{.9\linewidth}
+\Sf{1}%
+\vfill
+\Sf{1}
+\end{minipage}
+\caption{All: in a minipage}\end{figure}
+\end{document}

@@ -1,0 +1,29 @@
+% shape of: 2401.05388 Fig. 12 (amsart, three minipages, no `\centering`: 1 + 2 in the PDF)
+% oracle:  pdflatex 0 errors; lines of Figures 1-3: 2, 1, 2 (amsart.cls:1385 `\@floatboxreset` runs `\centering`; a
+%          minipage in the figure is not centred, `\@parboxrestore`; a sub-float neither)
+% engines: rust MAIN1501: Figures 1 and 3 have 1
+% expect:  a line of a float the class centres ends at the first breakpoint it needs
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 2 `<break class="ltx_break"/>`
+\documentclass{amsart}
+\usepackage{graphicx}
+\newcommand\Half{\begin{minipage}[b]{.5\linewidth}\includegraphics[width=\linewidth]{example-image-a}\end{minipage}}
+\begin{document}
+\begin{figure}[p]
+\Half\hspace{.2cm}\Half
+\caption{All: the class centres}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{minipage}{\linewidth}
+\Half\hspace{.2cm}\Half
+\end{minipage}
+\caption{All: a box in it is not centred}\end{figure}\clearpage
+\makeatletter\def\@floatboxreset{\reset@font\normalsize\@setminipage}
+\g@addto@macro\@floatboxreset\centering\makeatother
+\begin{figure}[p]
+\Half\hspace{.2cm}\Half
+\caption{All: the document's hook}\end{figure}
+\end{document}

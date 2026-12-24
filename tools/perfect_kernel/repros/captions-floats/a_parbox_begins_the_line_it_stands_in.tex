@@ -1,0 +1,31 @@
+% shape of: no paper (random lines of `\parbox`es, no glue between them); the box that begins the paragraph is in a group
+%          (`\lx@hidden@bgroup`), which hid it from the line
+% oracle:  pdflatex 0 errors; lines of Figures 1-4: 1, 2, 2, 1 (Figure 4's second paragraph)
+% engines: rust MAIN1501: Figure 1 has 2 lines, Figures 2 and 3 end the first after two boxes, not one
+% expect:  boxes with nothing between them move to the next line together, the first box of the paragraph too
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty
+% row:     errors 0
+% row:     count 1 `panelcols="3"`
+% row:     count 3 `panelcols="2"`
+% row:     count 3 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\Pb[1]{\parbox{#1\linewidth}{\rule{\linewidth}{9pt}}}
+\begin{document}
+\begin{figure}[p]\centering
+\Pb{.4}\Pb{.4}\Pb{.4}
+\caption{All: nothing}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Pb{.4} \Pb{.4}\Pb{.4}
+\caption{All: a space, then nothing}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Pb{.45}\quad\Pb{.45}\hspace*{.05\linewidth}\Pb{.45}
+\caption{All: a starred space}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\Pb{.4}
+
+\Pb{.4}\Pb{.4}
+\caption{All: two paragraphs}\end{figure}\clearpage
+\end{document}

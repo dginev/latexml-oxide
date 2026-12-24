@@ -95,6 +95,27 @@ pub(crate) fn revert_skip(command: Token, dimen: Dimension) -> Tokens {
   Tokens::new(out)
 }
 
+/// `\hss`, `\hfilneg`: nothing to print; glue in a paragraph of a float, where a line can end at it (`line_breaks`).
+fn fill_glue(cs: Token) -> Result<Vec<Digested>> {
+  enter_horizontal();
+  let props = stored_map!("isSpace" => true, "isFill" => true, "isSkip" => true);
+  Ok(vec![crate::tex_penalties::listed_in_float(
+    Tokens!(cs),
+    props,
+  )])
+}
+
+/// `\vfil`, `\vfill`, `\vss`, `\vfilneg`: a `\vskip` whose glue is `0pt` but for its stretch (tex.web §1060). Nothing to
+/// print; in a float it ends a row of panels as any `\vskip` does (2605.00442 Figs 13, 14; 2206.03625 Fig. 5).
+fn vertical_fill() -> Result<Vec<Digested>> {
+  if !lookup_bool("lx@in@float") {
+    return Ok(Vec::new());
+  }
+  Ok(vec![digest(Invocation!(T_CS!("\\vskip"), vec![Some(
+    Tokens!(Explode!("0pt"))
+  )]))?])
+}
+
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   // Glue Family of primitive control sequences
@@ -146,9 +167,8 @@ LoadDefinitions!({
         _ => None,
       };
       // Between a float's panels, the glue counts towards their row (the panel grid rule, `note_panel_separator`).
-      if length.value_of() != 0 {
-        crate::latex_constructs::note_panel_separator(document, "glue", Some(length.value_of()))?;
-      }
+      let fill = prop_bool!(props, line_breaks::FILL_GLUE);
+      crate::latex_constructs::note_panel_glue(document, false, length.value_of(), fill)?;
       let spaces = dimension_to_spaces(length, font.as_deref());
       document.absorb_string(&spaces, &SymHashMap::default())?;
     }
@@ -174,8 +194,9 @@ LoadDefinitions!({
     // Perl `attributeForm => sub { DimensionToSpaces($_[1]) }` (TeX_Glue.pool.ltxml:85): in an attribute value
     // the skip is its spaces (a caption tag's `close` from w-art.cls's `\captionlabeldelim{\enskip}`, 1012.0703).
     let spaces = dimension_to_spaces(width, None);
+    let fill = crate::latex_constructs::fills_a_line(length_digested);
     Ok(stored_map!(
-      "width" => width, "isSpace" => true, "isSkip" => true,
+      "width" => width, "isSpace" => true, "isSkip" => true, line_breaks::FILL_GLUE => fill,
       "attributeForm" => Stored::String(pin(&spaces))))
   });
 
@@ -257,8 +278,8 @@ LoadDefinitions!({
   // \hss              d  inserts infinitely stretchable and shrinkable horizontal glue in a
   // horizontal or math list.
   // Perl: all have enterHorizontal => 1
-  DefPrimitive!("\\hss", None, enter_horizontal => true);
-  DefPrimitive!("\\hfilneg", None, enter_horizontal => true);
+  DefPrimitive!("\\hss", { fill_glue(T_CS!("\\hss")) });
+  DefPrimitive!("\\hfilneg", { fill_glue(T_CS!("\\hfilneg")) });
   DefPrimitive!("\\hfil", {
     enter_horizontal();
     Tbox::new(
@@ -290,11 +311,11 @@ LoadDefinitions!({
   // \vss              d  insert infinitely stretchable and shrinkable vertical glue in a vertical
   // list.
 
-  // Perl: all have leaveHorizontal => 1
-  DefPrimitive!("\\vfil", None, leave_horizontal => true);
-  DefPrimitive!("\\vfill", None, leave_horizontal => true);
-  DefPrimitive!("\\vss", None, leave_horizontal => true);
-  DefPrimitive!("\\vfilneg", None, leave_horizontal => true);
+  // Perl: all have leaveHorizontal => 1 and make no box
+  DefPrimitive!("\\vfil", { vertical_fill() }, leave_horizontal => true);
+  DefPrimitive!("\\vfill", { vertical_fill() }, leave_horizontal => true);
+  DefPrimitive!("\\vss", { vertical_fill() }, leave_horizontal => true);
+  DefPrimitive!("\\vfilneg", { vertical_fill() }, leave_horizontal => true);
 
   //======================================================================
   // Lastskip

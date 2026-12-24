@@ -1,0 +1,29 @@
+% shape of: 1607.03522 (five images of `1.15\textwidth` in a 0.245 minipage, line ends only), 2106.02835, 2009.01856
+% oracle:  pdflatex 0 errors; Figure 1 one image per line, two and three lines
+% engines: rust MAIN1468: correct (the images are as wide as their box); a row owner that counts images would make them 3 and 2 columns
+% expect:  images that fill their box stay one per line, whatever stands between them
+% status:  GREEN control
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     lacks `panelcols="3"`
+% row:     has `panelwidth="0.3" vattach`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}
+\begin{minipage}{0.3\linewidth}
+\I{1.15}{a}
+\I{1.15}{b}
+\I{1.15}{c}
+\end{minipage}\quad
+\begin{minipage}{0.5\linewidth}
+\I{1}{a} \\
+\I{1}{b}
+\hspace{0.2cm}
+\end{minipage}
+\caption{Two stacks.}
+\end{figure}
+\end{document}

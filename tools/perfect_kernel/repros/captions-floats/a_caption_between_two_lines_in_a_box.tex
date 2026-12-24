@@ -1,0 +1,22 @@
+% shape of: 2405.15860 (`\captionof` in a `\parbox`), 1207.0099, 0906.2698 (the same directly in the float, right today: Figure 3)
+% oracle:  pdflatex 0 errors; two rows of two, the first caption between them
+% engines: rust MAIN1468: Figure 1's images carry neither row nor `panelcols` (one per line on the page); Figure 2 has the row
+% expect:  the caption ends the row; both lines are rows of the box that became the figure
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px Figure 1 is 1+1+1+1, Figure 2 2+2, both sheets
+% preload: ar5iv.sty
+% requires: graphicx.sty caption.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 2 `panelcols="2"`
+% row:     count 8 `class="ltx_centering ltx_figure_panel"`
+% row:     count 8 `keepaspectratio=true" panelwidth="0.3"`
+\documentclass{article}
+\usepackage{graphicx,caption}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\begin{minipage}{1\linewidth}\centering \I{0.3}{a}\I{0.3}{b}
+\captionof{figure}{First line.}
+\I{0.3}{a}\I{0.3}{b}\end{minipage}\caption{Both lines.}\end{figure}
+\begin{figure}\centering \I{0.3}{a}\I{0.3}{b}\caption{First line.}
+\I{0.3}{a}\I{0.3}{b}\caption{In the float (right today).}\end{figure}
+\end{document}

@@ -1,0 +1,25 @@
+% shape of: 1207.2455 Fig. 8 (three `\hbox{A\hfill B}\vspace{-3mm}`, one run today); 1108.2242, 1203.2358 (the same in a `\vbox`, right today)
+% oracle:  pdflatex 0 errors; two rows of two images in each figure (an `\hbox` in vertical mode is a line of its own, tex.web §1076)
+% engines: rust MAIN1468: Figures 1 and 2 one paragraph of four images, no line end; Figure 3 right; Perl 0.8.8 the same, 0 errors
+% expect:  each `\hbox` begun in vertical mode ends its row; twin: Figure 3, the same boxes in a {center}
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px 1+1+1+1 under ar5iv.css, Figures 1 and 2 four in a line under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphics.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 3 `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\hbox{\I{0.3}{a}\I{0.3}{b}}
+\hbox{\I{0.3}{a}\I{0.3}{b}}\caption{Two boxes.}\end{figure}
+\begin{figure}\hbox{\I{0.35}{a}\hfill\hspace{-5mm}
+\I{0.35}{b}}\vspace{-3mm}
+\hbox{\I{0.35}{a}\hfill\hspace{-5mm}
+\I{0.35}{b}}\vspace{-3mm}\caption{With skips.}\end{figure}
+\begin{figure}\begin{center}
+\hbox{\I{0.3}{a}\I{0.3}{b}}
+\hbox{\I{0.3}{a}\I{0.3}{b}}
+\end{center}\caption{In a center (right today).}\end{figure}
+\end{document}

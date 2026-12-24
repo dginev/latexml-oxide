@@ -252,6 +252,7 @@ for example being table rows or cells arising from an eqnarray.</a:documentation
     <ref name="ID.attributes"/>
     <ref name="Positionable.attributes"/>
     <ref name="Backgroundable.attributes"/>
+    <ref name="PanelGrid.attributes"/>
   </define>
   <define name="block_model">
     <a:documentation>Content model for \elementref{block}.</a:documentation>

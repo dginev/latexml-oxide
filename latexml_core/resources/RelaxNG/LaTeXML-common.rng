@@ -246,7 +246,7 @@ OXIDIZED_DESIGN_DIVERGENCES #887.</a:documentation>
     </optional>
   </define>
   <define name="PanelGrid.attributes">
-    <a:documentation>(latexml-oxide) Attributes of a float whose panels are set in rows, or of a sized float
+    <a:documentation>(latexml-oxide) Attributes of a float, or a box in one, whose panels are set in rows, or of a sized float
 (OXIDIZED_DESIGN_DIVERGENCES #887): the most columns a row takes.</a:documentation>
     <optional>
       <attribute name="panelcols">

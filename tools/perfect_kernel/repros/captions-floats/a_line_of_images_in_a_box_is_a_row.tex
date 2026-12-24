@@ -1,0 +1,34 @@
+% shape of: 1112.6053 (three images and `\rule` struts), 2411.09771, 2107.09731, 1607.03522
+% oracle:  pdflatex 0 errors; one row in Figures 1-4, a row of two in each box of Figure 5
+% engines: rust MAIN1468: the boxes own no row; in Figure 5 the images state 0.23 of the float, not 0.48 of their box
+% expect:  the box owns the row: `panelcols`, and its images state their share of the box's line (FIGURE_MODEL rule 2, I1)
+% status:  GREEN (FIGROWS)
+% page:    PDF 2, 2, 3, 2, 4; today at 1400 px one image per line under ar5iv.css (Figure 5: 2+2), right under LaTeXML.css but Figure 4 (1+1)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 6 `panelcols="2"`
+% row:     count 1 `panelcols="3"`
+% row:     has `panelwidth="0.3" xml:id="S0.F1.g1"/>`
+% row:     has `panelwidth="0.31" xml:id="S0.F3.g3"/>`
+% row:     has `panelwidth="0.48" xml:id="S0.F5.g1"/>`
+% row:     has `panelwidth="0.48" xml:id="S0.F5.g4"/>`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.3}{a}%
+\I{0.3}{b}\end{minipage}\caption{Nothing between.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.4}{a}~\I{0.4}{b}\end{minipage}\caption{A tie.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.31}{a}
+\rule{0.01\linewidth}{0cm}
+\I{0.31}{b}
+\rule{0.01\linewidth}{0cm}
+\I{0.31}{c}\end{minipage}\caption{Struts.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\centering \I{0.4}{a}\hfill
+\I{0.4}{b}\vspace{2mm}
+\end{minipage}\caption{A fill.}\end{figure}
+\begin{figure}\begin{minipage}{0.48\linewidth}\I{0.48}{a}\I{0.48}{b}\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}\I{0.48}{a}\I{0.48}{b}\end{minipage}\caption{Two boxes, a row in each.}\end{figure}
+\end{document}

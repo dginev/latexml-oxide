@@ -1,0 +1,23 @@
+% shape of: 2105.08612 (`1.65in` images), 2106.06015 (unsized), 1108.2242 (cm), 2104.00995 (`scale`)
+% oracle:  pdflatex 0 errors; two rows of two in each figure
+% engines: rust MAIN1468: no row, the `\\` lost
+% expect:  rows do not depend on how the width is stated
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px 1+1+1+1, both sheets
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 2 `<break`
+% row:     count 2 `panelcols="2"`
+% row:     has `panelwidth="0.412" xml:id="S0.F1.g1"/>`
+% row:     has `panelwidth="0.279" xml:id="S0.F2.g4"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\A[1]{\includegraphics[width=5cm]{example-image-#1}}
+\newcommand\B[1]{\includegraphics[scale=0.3]{example-image-#1}}
+\begin{document}
+\begin{figure}\begin{minipage}{1\linewidth}\centering \A{a}\A{b}\\
+\A{a}\A{b}\end{minipage}\caption{Centimetres.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\centering \B{a}\quad\B{b}\\
+\B{a}\quad\B{b}\end{minipage}\caption{A scale.}\end{figure}
+\end{document}

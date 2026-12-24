@@ -1,0 +1,22 @@
+% shape of: 2602.19755 Figs 3, 4 (`\resizebox{\hsize}{!}{A B C}`; there the class gives no exact line, the box does not fold and owns no row: row FIGSCALEDROW)
+% oracle:  pdflatex 0 errors; one row of three images, each a third of the line
+% engines: rust MAIN1468: an inline block of three images with the right shares, no row
+% expect:  the scaled box owns its row as an `\mbox` does
+% status:  GREEN (FIGROWS)
+% page:    PDF 3; today at 1400 px 1+1+1 under ar5iv.css, 3 under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="3"`
+% row:     count 3 `keepaspectratio=true" panelwidth="0.333"`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}
+\centering
+\resizebox{\linewidth}{!}{\I{0.4}{a}\I{0.4}{b}\I{0.4}{c}}
+\caption{Scaled.}
+\end{figure}
+\end{document}

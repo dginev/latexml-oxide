@@ -1,0 +1,27 @@
+% shape of: 2009.01856 (0.55 with a stack beside 0.35), 2107.09731 (three one-image minipages in a full-width one), 2105.08612
+% oracle:  pdflatex 0 errors; Figure 1: a stack of two beside one image; Figure 2: rows of three and of two
+% engines: rust MAIN1468: the outer boxes own no row; no `panelcols` but the float's 1
+% expect:  the outer box owns the row of its inner boxes, each of which states its share of the outer line; a box of one image owns none
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 2 `panelcols="2"`
+% row:     count 1 `panelcols="3"`
+% row:     has `panelwidth="0.55" vattach`
+% row:     has `panelwidth="0.35" vattach`
+% row:     count 2 `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\begin{minipage}[c]{1\linewidth}\centering \begin{minipage}[c]{0.55\linewidth}\I{0.9}{a}\\
+\I{0.9}{b}\end{minipage}%
+\begin{minipage}[c]{0.35\linewidth}\I{0.95}{c}\end{minipage}\end{minipage}\caption{A stack beside an image.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\centering \begin{minipage}{0.3\linewidth}\I{1}{a}\end{minipage}
+\begin{minipage}{0.3\linewidth}\I{1}{b}\end{minipage}
+\begin{minipage}{0.3\linewidth}\I{1}{c}\end{minipage}\end{minipage}
+
+\begin{minipage}{1\linewidth}\centering \begin{minipage}{0.3\linewidth}\I{1}{a}\end{minipage}
+\begin{minipage}{0.3\linewidth}\I{1}{b}\end{minipage}\end{minipage}\caption{Three and two.}\end{figure}
+\end{document}

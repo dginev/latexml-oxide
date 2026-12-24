@@ -2610,6 +2610,17 @@ pub fn leave_horizontal_internal() {
   }
 }
 
+/// Resume the bound vertical mode after a paragraph on a list that is not the current one: [`leave_horizontal_internal`]
+/// without its repacking.
+pub fn resume_bound_mode() {
+  let bound = lookup_string_sym_from_sym(crate::pin!("BOUND_MODE"));
+  if lookup_mode() == crate::pin!("horizontal")
+    && arena::with(bound, |bound| bound.ends_with("vertical"))
+  {
+    assign_value_inplace_sym(crate::pin!("MODE"), bound);
+  }
+}
+
 /// Repack recently digested horizontal items into single horizontal List.
 /// Note that TeX would have done paragraph line-breaking, resulting in essentially
 /// a vertical list.
@@ -2630,6 +2641,7 @@ pub fn repack_horizontal() { repack_paragraph(false) }
 pub fn end_graf() { repack_paragraph(true) }
 
 fn repack_paragraph(end_graf: bool) {
+  let in_float = lookup_bool_sym(crate::pin!("lx@in@float"));
   let mut stomach = stomach_mut!();
   let mut para: Vec<Digested> = Vec::new();
   let mut keep = false;
@@ -2654,14 +2666,24 @@ fn repack_paragraph(end_graf: bool) {
           (fam, plain)
         },
       };
-      // A box `\unhbox` put into this paragraph is an item of its line whatever its own mode (`in_hlist`, tex.web
-      // §1076; tex_box.rs `hlist_of`): tcolorbox's `sidebyside` halves, 2605.11712, 2605.31228. Only while it is in
-      // this paragraph: one `\lastbox` took and `\box` put on the vertical list is no item of the next.
+      // In its line whatever its own mode (`in_hlist`, tex.web §1076): a note, an inline minipage (`digest_to_whatsit`),
+      // what `\unhbox` put here (tex_box.rs `hlist_of`; 2605.11712, 2605.31228) — while in this paragraph: a box that
+      // `\lastbox` took is no item of the next. (Not every item: `\caption` lists its block without ending the paragraph.)
       let own_item = stomach
         .paragraph_start
         .is_some_and(|start| stomach.box_list.len() > start.index);
-      if is_horiz_family || (own_item && item.get_property_bool("in_hlist")) {
-        if !is_plain_horizontal || !item.get_property_bool("isSpace") {
+      // (and in a float a tabular in the paragraph another box began, whose lines are its rows)
+      let later_box = in_float
+        && stomach
+          .paragraph_start
+          .is_some_and(|start| stomach.box_list.len() > start.index + 1);
+      let in_line =
+        item.get_property_bool("in_hlist") || later_box && item.get_property_bool("in_paragraph");
+      if is_horiz_family || (own_item && in_line) {
+        // (nor does what TeX lists between two boxes of a float and prints nothing: 1503.07490, `~` under babel)
+        if !is_plain_horizontal
+          || !(item.get_property_bool("isSpace") || in_float && prints_nothing(item))
+        {
           keep = true;
         }
         true
@@ -2681,14 +2703,26 @@ fn repack_paragraph(end_graf: bool) {
 
   // Items were popped in reverse order, so reverse them back
   para.reverse();
+  // tex.web §816 `line_break`: a glue that ends the paragraph goes, so a note before it ends the line (elsewhere the
+  // paragraph's element drops it, or keeps it as Perl does: a `\bibitem`'s text).
+  if end_graf
+    && let [.., item, glue] = para.as_slice()
+    && item.get_property_bool("in_hlist")
+    && matches!(glue.data(), DigestedData::TBox(_))
+    && glue.get_property_bool("isSpace")
+  {
+    para.pop();
+  }
   // Run off the bottom of a text group's list: Perl's pop goes on to the group's open-brace box, which is no space, so
   // the paragraph is kept (`x{\phantom{Ca}\par Cb}`; 2410.06985 `\node{\phantom{Cpd}\\…}`) — unless the group added
   // only spaces, glue and kerns (1602.08755 `x\footnotesize{⏎`): no box, so nothing that gives x's line, the one line
-  // TeX makes, height or depth (§816 deletes a final glue; a kern stays, and `\penalty` lists nothing here).
+  // TeX makes, height or depth (§816 deletes a final glue; a kern stays, a float's penalty has no size).
   if !keep
     && stomach.box_list.is_empty()
     && stomach.paragraph_start.is_some_and(|start| start.in_group)
-    && !para.iter().all(adds_no_line_material)
+    && !para
+      .iter()
+      .all(|item| adds_no_line_material(item) || in_float && prints_nothing(item))
   {
     keep = true;
   }
@@ -2703,6 +2737,12 @@ fn repack_paragraph(end_graf: bool) {
         && stomach.box_list.len() <= start.index
         && (start.implicit_indent || !para.iter().all(is_list_tail_transparent))
     });
+  if in_float
+    && !keep
+    && let Some(before) = stomach.box_list.last()
+  {
+    crate::line_breaks::note_dropped_glue(before, &para);
+  }
   if keep || empty_line {
     let mut list = List::new(if keep { para } else { Vec::new() });
     list.mode = Some(TexMode::Text); // "horizontal" in Perl
@@ -2719,6 +2759,18 @@ fn repack_paragraph(end_graf: bool) {
     }
     if let Some(baseline) = lookup_dimension("\\baselineskip") {
       list.set_property("baseline", baseline);
+    }
+    // (the box that began it stands before it, its own mode vertical: a float's lines count from that box)
+    let own_box = match stomach.paragraph_start {
+      Some(start) => stomach.box_list.len() > start.index,
+      None => in_float,
+    };
+    if own_box
+      && stomach.box_list.last().is_some_and(|item| {
+        item.get_property_bool("in_paragraph") || in_float && ends_in_a_box_of_a_paragraph(item)
+      })
+    {
+      list.set_property(crate::line_breaks::AFTER_A_BOX, true);
     }
     stomach.box_list.push(Digested::from(list));
   }
@@ -3754,6 +3806,33 @@ fn adds_no_line_material(item: &Digested) -> bool {
     && (matches!(item.data(), DigestedData::TBox(_))
       || item.get_property_bool("isSkip")
       || item.get_property_bool("isKern"))
+}
+
+/// Whether an item is a group that shares its list (`\parbox`'s `\lx@hidden@bgroup`) and ends with a box that began or
+/// continued the paragraph.
+fn ends_in_a_box_of_a_paragraph(item: &Digested) -> bool {
+  let DigestedData::Whatsit(whatsit) = item.data() else {
+    return false;
+  };
+  let Ok(whatsit) = whatsit.try_borrow() else {
+    return false;
+  };
+  whatsit
+    .get_definition()
+    .declared_mode()
+    .is_none_or(|declared| declared.mode.is_none())
+    && matches!(whatsit.get_property("body").as_deref(), Some(Stored::Digested(body)) if body
+      .unlist()
+      .iter()
+      .rfind(|item| !prints_nothing(item))
+      .is_some_and(|item| item.get_property_bool("in_paragraph")))
+}
+
+/// A penalty, a discretionary (we do not hyphenate), a brace's marker: a box here for what is none in TeX.
+fn prints_nothing(item: &Digested) -> bool {
+  matches!(item.data(), DigestedData::TBox(_))
+    && (item.get_property_bool("isEmpty")
+      || item.get_property_bool(crate::line_breaks::DISCRETIONARY))
 }
 
 /// The lowest index of the current list the list-tail primitives may reach: in a paragraph, only what it added
@@ -5996,6 +6075,12 @@ fn invoke_token_simple(meaning: Token) -> Result<Option<Digested>> {
       if arena::with(lookup_mode(), |mode| {
         mode.ends_with("math") || mode.ends_with("vertical")
       }) {
+        // (after a sub-float, a block here, TeX has the space: a line can end at it)
+        if lookup_bool_sym(crate::pin!("lx@in@float"))
+          && let Some(before) = stomach!().box_list.last()
+        {
+          before.try_set_property(crate::line_breaks::MAY_END_AFTER, true);
+        }
         Ok(None)
       } else {
         enter_horizontal();

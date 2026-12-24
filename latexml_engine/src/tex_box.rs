@@ -1452,6 +1452,13 @@ LoadDefinitions!({
     }
     // (a TeX box: `mode => "restricted_horizontal"` marks this element for a frontmatter field's print, core
     // `document::FIELD_BOX_PROPERTY`, OXIDIZED_DESIGN #715)
+    // (a line of its own in a float: `PANEL_OWN_HBOX`; an empty one, `\null\hfill A B`, is no line to see)
+    let own_line = prop_bool!(props, crate::latex_constructs::PANEL_OWN_HBOX)
+      && contents_opt.is_some_and(|contents| !contents.unlist().is_empty())
+      && crate::latex_constructs::end_hbox_line(document)?;
+    if own_line {
+      attrs.insert(crate::latex_constructs::OWN_LINE.to_string(), "1".to_string());
+    }
     let node = document.open_element(newtag, Some(attrs), None)?;
     if let Some(contents) = contents_opt {
       document.absorb(contents, None)?;
@@ -1470,10 +1477,14 @@ LoadDefinitions!({
       document.maybe_close_element("svg:svg")?;
     }
     document.maybe_close_node(&node)?;
+    if own_line {
+      crate::latex_constructs::end_hbox_line(document)?;
+    }
   },
   mode => "restricted_horizontal",
   bounded => true,
   sizer => "#2",
+  properties => { Ok(crate::latex_constructs::hbox_line_property()) },
   // Perl TeX_Box.pool.ltxml L300-334: `\hbox` has NO beforeDigest. The
   // outer T_MATH binding (e.g. revtex3's `\lx@dollar@in@oldrevtex` set
   // by the {equation} env) MUST persist into the hbox body so that the
@@ -1799,7 +1810,9 @@ LoadDefinitions!({
         invoke_token(&xtoken)?
     } else { Vec::new() };
     let stuff = if !rest.is_empty() {
-      Stored::Digested(rest.remove(0))
+      let item = rest.remove(0);
+      crate::latex_constructs::as_stored(&item);
+      Stored::Digested(item)
     } else {
       Stored::None
     };
@@ -1913,7 +1926,7 @@ LoadDefinitions!({
   DefPrimitive!("\\box Number", sub[(number)] {
     let box_key = s!("box{}", number.value_of());
     match remove_value(&box_key) { Some(Stored::Digested(stuff)) => {
-      Ok(vec![stuff])
+      Ok(vec![crate::latex_constructs::as_listed(stuff, false)])
     } _ => {
       Ok(Vec::new())
     }}
@@ -1923,7 +1936,7 @@ LoadDefinitions!({
   DefPrimitive!("\\copy Number", sub[(number)] {
     let box_key = s!("box{}", number.value_of());
     match lookup_value(&box_key) { Some(Stored::Digested(stuff)) => {
-      Ok(vec![stuff])
+      Ok(vec![crate::latex_constructs::as_listed(stuff, true)])
     } _ => {
       Ok(Vec::new())
     }}

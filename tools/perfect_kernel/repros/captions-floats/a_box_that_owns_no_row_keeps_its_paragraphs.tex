@@ -1,0 +1,22 @@
+% shape of: review probe `ends.tex` F8 (no paper found)
+% oracle:  pdflatex 0 errors; lines of 2, 2, then the box: 2, 2, 1 and 1
+% engines: rust FIGROWSr1: the first two lines of the box opened, then no rows made of them: four images under each other; MAIN1481: a paragraph a line
+% expect:  the lines of a box are opened only if the box owns its rows
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 6 `<p class="ltx_align_`
+% row:     lacks `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\ia[1]{\includegraphics[width=#1\linewidth]{example-image-a}}
+\begin{document}
+\begin{figure}
+\centerline{\ia{.3} \ia{.3}}
+\centerline{\ia{.3} \ia{.3}}
+\begin{minipage}{.8\linewidth}\centerline{\ia{.3} \ia{.3}}
+\centerline{\ia{.3} \ia{.3}}
+\leftline{\ia{.3}}\rightline{\ia{.3}}\end{minipage}
+\caption{Unequal rows.}\end{figure}
+\end{document}

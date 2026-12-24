@@ -1,0 +1,27 @@
+% shape of: 2008.06630 (two `\subfloat`s of two 0.12 images), 2106.06015 (five unsized images and `\quad`s in each)
+% oracle:  pdflatex 0 errors; one row of four images in each figure
+% engines: rust MAIN1468: `panelcols` 1 and a break in both (a box of two images counts as full width)
+% expect:  the sub-floats' own widths decide; both on one line (PANELS, if the measure must change first)
+% status:  GREEN (FIGROWS)
+% page:    PDF 4; today at 1400 px 2+2, both sheets
+% preload: ar5iv.sty
+% requires: graphicx.sty subcaption.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     lacks `panelcols="1"`
+% row:     lacks `<break`
+% row:     count 6 `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\centering \subcaptionbox{p}{\I{0.24}{a}\I{0.24}{b}}
+\subcaptionbox{q}{\I{0.24}{a}\I{0.24}{b}}\caption{Boxes.}\end{figure}
+\begin{figure}\centering \subfloat[p]{
+\I{0.12}{a}
+\I{0.12}{b}
+}
+\subfloat[q]{
+\I{0.12}{a}
+\I{0.12}{b}
+}\caption{Sub-floats.}\end{figure}
+\end{document}

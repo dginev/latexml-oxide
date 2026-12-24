@@ -3100,6 +3100,17 @@ const FNSYMBOLS: &[&str] = &[
 /// a base-level binding from popping with a DIGESTION group instead.
 fn setup_aligning_context(doc: &mut Document) {
   if let Some(node) = doc.get_element() {
+    // (a second `\centering` in a paragraph takes the first one's place: what the first covers is still in a ragged
+    // line; 2105.15095 Fig. 6)
+    if with_value(
+      "ALIGNING_NODE",
+      |v| matches!(v, Some(Stored::Node(outer)) if *outer == node),
+    ) {
+      let previous = aligning_previous_child();
+      for mut child in children_after(&node, previous.as_ref()) {
+        child.set_attribute(document::RAGGED_ATTRIBUTE, "1").ok();
+      }
+    }
     // Save node and its current last child so we only apply to NEW children later
     assign_value("ALIGNING_NODE", Stored::Node(node.clone()), None);
     match node.get_last_child() {
@@ -3112,6 +3123,29 @@ fn setup_aligning_context(doc: &mut Document) {
     }
   }
 }
+
+/// The last child the node of the aligning context had when it began.
+fn aligning_previous_child() -> Option<Node> {
+  with_value("ALIGNING_PREV_CHILD", |v| match v {
+    Some(Stored::Node(previous)) => Some(previous.clone()),
+    _ => None,
+  })
+}
+
+/// The elements in `node` after its child `previous`, or all.
+fn children_after(node: &Node, previous: Option<&Node>) -> Vec<Node> {
+  let mut children = node.get_child_nodes();
+  if let Some(previous) = previous {
+    let after = children
+      .iter()
+      .position(|child| child == previous)
+      .map_or(children.len(), |at| at + 1);
+    children.drain(..after);
+  }
+  children.retain(|child| child.get_type() == Some(NodeType::ElementNode));
+  children
+}
+
 /// Perl: applyAligningContext — applies align/class to children added AFTER \centering.
 fn apply_aligning_context(document: &mut Document, align: &str, class: &str) -> Result<()> {
   // with_value avoids two Stored envelope clones; Node is Rc-backed so we
@@ -3138,24 +3172,9 @@ fn apply_aligning_context(document: &mut Document, align: &str, class: &str) -> 
     };
     set_align_or_class(document, &mut node, align, class)?;
   } else if let Some(node) = node_opt {
-    let previous_opt = with_value("ALIGNING_PREV_CHILD", |v| match v {
-      Some(Stored::Node(prev)) => Some(prev.clone()),
-      _ => None,
-    });
-    let children = node.get_child_nodes();
-    let mut past_previous = previous_opt.is_none(); // if no previous, apply to all
-    for mut child in children {
-      if !past_previous {
-        if let Some(ref prev) = previous_opt
-          && child == *prev
-        {
-          past_previous = true;
-        }
-        continue;
-      }
-      if child.get_type() == Some(NodeType::ElementNode) {
-        set_align_or_class(document, &mut child, align, class)?;
-      }
+    for mut child in children_after(&node, aligning_previous_child().as_ref()) {
+      set_align_or_class(document, &mut child, align, class)?;
+      child.set_attribute(document::RAGGED_ATTRIBUTE, "1")?;
     }
   }
   // Release the saved node handles: every `assign_value` here PUSHES onto the
@@ -5541,6 +5560,17 @@ pub fn reset_float_box() -> Result<()> {
     assign_value("lx@float@keepsize", false, Some(Scope::Global));
     return Ok(());
   }
+  // (the hook of amsart.cls:1385 and of `\g@addto@macro\@floatboxreset\centering`; ours runs the kernel's part;
+  // 2401.05388 Fig. 12)
+  if let Ok(Some(reset)) = lookup_definition(&T_CS!("\\@floatboxreset"))
+    && let Some(ExpansionBody::Tokens(body)) = reset.get_expansion()
+    && body
+      .unlist_ref()
+      .iter()
+      .any(|token| x_equals(token, &T_CS!("\\centering")))
+  {
+    assign_value(FLOAT_BOX_CENTRED, true, Some(Scope::Local));
+  }
   // (`\\@xfloat`'s `\\@parboxrestore` before it, latex.ltx:17482: a float's paragraphs do not run the enclosing `\\everypar`)
   digest(TokenizeInternal!(r"\everypar{}"))?;
   if !x_equals(&T_CS!("\\normalsize"), &T_CS!("\\lx@kernel@normalsize")) {
@@ -5635,7 +5665,16 @@ pub fn before_xfloat(float_type: &str, double: bool) -> Result<()> {
   begin_float(float_type, None, double, true, true)?;
   // `\@next\@currbox\@freelist` (latex.ltx:17443): a box of the float's own, not the last `\newinsert`'s.
   Let!("\\@currbox", "\\lx@currbox");
+  if double && lookup_bool(DOUBLE_FLOATS_CENTRED) {
+    assign_value(FLOAT_BOX_CENTRED, true, Some(Scope::Local));
+  }
   reset_float_box()
+}
+/// A class binding declares that its two-column floats, and they alone, run `\centering`: MNRAS's `figure*` and
+/// `table*` (mnras.cls:1554, :1570, mn2e.cls:1290, :1306). It decides where their lines end (`RowLine::can_end`); the
+/// markup is not changed. 1504.01710 Fig. 2, 1808.10513 Fig. 4.
+pub fn declare_double_floats_centred() {
+  assign_value(DOUBLE_FLOATS_CENTRED, true, Some(Scope::Global));
 }
 /// A float box's line (latex.ltx:17482-17483 `\@xfloat`; wrapfig.sty:58-59): `\hsize` its width, then
 /// `\@parboxrestore`'s `\linewidth\hsize`, `\@totalleftmargin\z@`, `\parskip\z@` (:16276-16281) — a float in a list
@@ -5659,6 +5698,9 @@ fn begin_float(
   xfloat: bool,
 ) -> Result<()> {
   begin_float_captions(float_type);
+  if float_type.starts_with("sub") {
+    panel_rows::note_what_stands_before();
+  }
   // A sub-float opened in a sub-float leaves the sub-type as it is and steps no counter (caption.sty:325-331
   // `\@setcaptionsubtype`, the hook's `\caption@stepcounter` at :642 not run); read before `\@captype` is set.
   let in_subtype = preincrement.is_some() && in_caption_subtype();
@@ -5689,14 +5731,19 @@ fn begin_float(
   Let!("\\\\", "\\lx@newline");
   assign_value(IS_XFLOAT, xfloat, Some(Scope::Local));
   // Between a float's panels (the panel grid rule), while each has the kernel's meaning — an author's or a package's
-  // own stands (review rev78x finding 11): a forced `\linebreak` ends their row as `\\` does (`\lx@panel@linebreak`,
+  // own stands (review rev78x finding 11): a forced `\linebreak` ends their row as `\\` does (`\lx@float@linebreak`,
   // sect09.rs); a `\vspace` does not (its `\lx@vspace@mark`, sect12.rs), a `\vskip` does; the glue an `\hspace` states
   // counts towards their row (`\lx@panel@hspace`, sect12.rs).
   for (name, kernel, panel) in [
     (
       "\\linebreak",
       "\\lx@kernel@linebreak",
-      "\\lx@panel@linebreak",
+      "\\lx@float@linebreak",
+    ),
+    (
+      "\\allowbreak",
+      "\\lx@kernel@allowbreak",
+      "\\lx@float@allowbreak",
     ),
     ("\\hspace", "\\lx@kernel@hspace", "\\lx@panel@hspace"),
   ] {
@@ -5782,6 +5829,12 @@ const PANEL_PAGE_COLUMN: &str = "lx@panel@page@column";
 /// The whatsit property of a float whose panels' widths are the real ones though it has no real line of its own
 /// (`after_float`): the registers are the real geometry where it is set.
 const PANEL_REGISTERS_REAL: &str = "panel_registers_real";
+/// The whatsit property of a float whose `\leftskip` or `\rightskip` stretches without limit at its end (`after_float`).
+const PANEL_RAGGED: &str = "panel_ragged";
+/// The state value of a float whose `\@floatboxreset` centres it (`reset_float_box`).
+const FLOAT_BOX_CENTRED: &str = "lx@float@box@centred";
+/// The state value of a class whose two-column floats are centred (`declare_double_floats_centred`).
+const DOUBLE_FLOATS_CENTRED: &str = "lx@double@floats@centred";
 /// The whatsit property a panel's box carries once its stated width is evaluated (`note_stated_widths`): what the
 /// real geometry adds to it (scaled points, a `Dimension`), for `arrange_panels` alone.
 const PANEL_WIDTH_DELTA: &str = "panel_width_delta";
@@ -7943,6 +7996,7 @@ pub fn after_float(whatsit: &mut Whatsit) {
     set_paragraph_count(count as u64);
   }
   let _ = unwind_caption_boxes();
+  panel_rows::note_tabular_row(whatsit);
   let captype = ending_float_type();
   remove_value(&s!("lx@float@pinned@id@{captype}"));
   // What a package adds to the float's end (`\end@float`, latex.ltx:17500; subfig.sty:601-612).
@@ -8073,6 +8127,16 @@ pub fn after_float(whatsit: &mut Whatsit) {
   let is_sub_float = captype
     .strip_prefix("sub")
     .is_some_and(|main| has_meaning(&T_CS!(s!("\\ext@{main}"))));
+  let ragged = |skip: &str| match lookup_register(skip, Vec::new()) {
+    Ok(Some(RegisterValue::Glue(glue))) => glue.pfill.is_some(),
+    _ => false,
+  };
+  if ragged("\\leftskip")
+    || ragged("\\rightskip")
+    || !is_sub_float && lookup_bool(FLOAT_BOX_CENTRED)
+  {
+    whatsit.set_property(PANEL_RAGGED, true);
+  }
   if is_sub_float && lookup_value(&s!("{captype}_tags")).is_some() {
     whatsit.set_property("panel_number", Stored::Bool(true));
   }
@@ -8410,9 +8474,15 @@ fn box_panel_width(node: &Node) -> Option<f64> {
   {
     return None;
   }
+  // (its `width` attribute has one decimal, which cannot tell a full line from an overfull one: 2606.24649 Tables 2-3)
   node
-    .get_attribute("width")
-    .and_then(|w| Dimension::spec_to_f64(&w).ok())
+    .get_attribute(PANEL_WIDTH_ATTRIBUTE)
+    .and_then(|w| w.parse::<f64>().ok())
+    .or_else(|| {
+      node
+        .get_attribute("width")
+        .and_then(|w| Dimension::spec_to_f64(&w).ok())
+    })
     .filter(|w| *w > 0.0)
 }
 
@@ -8552,12 +8622,24 @@ fn panel_width_delta(document: &Document, node: &Node) -> f64 {
 /// (`PANEL_WIDTH_DELTA`), which survives its fold into its lone child (`insert_block_as`: a `{minipage}{0.83\linewidth}`
 /// holding one `\scalebox`, 2007.15568 Tables 2-3).
 const PANEL_DELTA_ATTRIBUTE: &str = "_panelwidthdelta";
+/// The internal attribute of its declared width in scaled points, wherever its `width` goes (`box_panel_width`).
+const PANEL_WIDTH_ATTRIBUTE: &str = "_widthsp";
 
-/// Put a box's `PANEL_WIDTH_DELTA` (`props`) on the attributes of the element it makes (`PANEL_DELTA_ATTRIBUTE`).
-pub(crate) fn note_panel_width_delta(
-  props: &SymHashMap<Stored>,
-  attr: &mut HashMap<String, String>,
-) {
+/// Put a box's declared width and its `PANEL_WIDTH_DELTA` (`props`) on the attributes of the element it makes
+/// (`PANEL_WIDTH_ATTRIBUTE`, `PANEL_DELTA_ATTRIBUTE`).
+pub(crate) fn note_panel_width(props: &SymHashMap<Stored>, attr: &mut HashMap<String, String>) {
+  if let Some(Stored::Dimension(width)) = props.get("width") {
+    attr.insert(
+      PANEL_WIDTH_ATTRIBUTE.to_string(),
+      width.value_of().to_string(),
+    );
+  }
+  if let Some(Stored::Font(font)) = props.get("font") {
+    attr.insert(
+      panel_rows::BOX_EM.to_string(),
+      panel_rows::real_em(font).to_string(),
+    );
+  }
   if let Some(Stored::Dimension(delta)) = props.get(PANEL_WIDTH_DELTA) {
     attr.insert(
       PANEL_DELTA_ATTRIBUTE.to_string(),
@@ -8606,9 +8688,9 @@ fn aligning_captures() -> i64 {
 /// `par` (a blank line or `\par`), `env` (a `{center}`/`{flushleft}`/`{flushright}` boundary), `vskip`, `cr` (a `\\`
 /// in such an environment: `\@centercr`, which ends the paragraph), `break` (a `\linebreak`, which ends a line of it),
 /// `glue` (`\hskip`, `\hspace`, `\quad`; its natural width in `PANEL_GLUE`; `glue*` an `\hspace*`'s, which a line break
-/// keeps).
+/// keeps; with ` fill` one that stretches without limit, `note_panel_glue`).
 /// `arrange_panels` turns a break between two panels into the row's `ltx:break` and drops the rest.
-pub(crate) const PANEL_SEPARATOR: &str = "_panelsep";
+pub(crate) const PANEL_SEPARATOR: &str = document::PANEL_SEPARATOR_ATTRIBUTE;
 const PANEL_GLUE: &str = "_panelglue";
 
 /// A row separator `note_panel_separator` recorded: a mark for the float's `arrange_panels`, not content.
@@ -8631,11 +8713,11 @@ const PANEL_NORMALCR: &str = "_normalcr";
 /// Witnesses 1110.0084 Figs 12-16, 27, 29 (a blank line between sub-figures), 0706.4410 Figs 3, 5 (`\hspace{1in}`
 /// between two 0.45\textwidth panels: two rows in the PDF). OXIDIZED_DESIGN_DIVERGENCES #885.
 pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i64>) -> Result<()> {
-  let Some(context) = document.get_element() else {
+  let Some(mut context) = document.get_element() else {
     return Ok(());
   };
   // The float's own list, or the capture of a `{center}`-like environment directly in it (its lines are the float's
-  // rows; `aligning_environment`), never a box's: a separator in a minipage's capture changed how the capture settles.
+  // rows; `aligning_environment`); a box's are its own lines' (`settle_box_lines`).
   let qname = document::get_node_qname(&context);
   let at_float = with(qname, |q| PANEL_FLOATS.contains(&q))
     || (aligning_captures() > 0
@@ -8645,9 +8727,14 @@ pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i6
           PANEL_FLOATS.contains(&q)
         })
       }));
-  if !at_float {
+  let aligned = context
+    .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
+    .is_some();
+  if !at_float && (aligned || !panel_rows::in_a_floats_box(&context)) {
     if matches!(kind, "par" | "cr" | "env") {
       note_aligned_line_end(document, kind)?;
+    } else if glue.is_some_and(|width| width < 0) {
+      panel_rows::note_opens_back(&mut context)?;
     }
     return Ok(());
   }
@@ -8657,6 +8744,34 @@ pub fn note_panel_separator(document: &mut Document, kind: &str, glue: Option<i6
   }
   document.insert_element("ltx:break", Vec::new(), Some(attributes))?;
   Ok(())
+}
+
+/// Record the glue between two panels (`note_panel_separator`): `\hspace*`'s (`starred`), `width` sp wide, one that
+/// stretches without limit (`fill`) at any width.
+pub(crate) fn note_panel_glue(
+  document: &mut Document,
+  starred: bool,
+  width: i64,
+  fill: bool,
+) -> Result<()> {
+  let kind = match (starred, fill) {
+    (false, false) => "glue",
+    (true, false) => "glue*",
+    (false, true) => "glue fill",
+    (true, true) => "glue* fill",
+  };
+  if width != 0 || fill {
+    note_panel_separator(document, kind, Some(width))?;
+  }
+  Ok(())
+}
+
+/// Whether the argument of a `\hskip` or `\hspace` stretches without limit (`plus 1fil`, `\fill`).
+pub(crate) fn fills_a_line(glue: &Digested) -> bool {
+  match glue.data() {
+    DigestedData::RegisterValue(RegisterValue::Glue(glue)) => glue.pfill.is_some(),
+    _ => false,
+  }
 }
 
 /// Record a line end of an aligning environment outside a float (OD #1200): a `\\` (`cr`, `\@centercr`), a paragraph
@@ -8908,15 +9023,97 @@ fn arrange_panels(
   } else {
     float_width
   };
+  // The widths are the real ones where the float's line is (`install_panel_line`, `note_stated_widths`), or where the
+  // registers are the real geometry already (`PANEL_REGISTERS_REAL`); a float arranged at the registers' line or the
+  // geometry's fallback (a width it could not evaluate) states none for its markup.
+  let evaluated =
+    real_line.is_some() || whatsit.is_some_and(|w| w.get_property_bool(PANEL_REGISTERS_REAL));
+  // (a box that became a float, `insert_block_as`, sets its rows against its own width)
+  let boxed = box_panel_width(node)
+    .filter(|_| real_line.is_none() && panel_dimension_of(whatsit, "floatwidth").is_none());
+  let float_width = boxed.unwrap_or(float_width);
+  let line = panel_rows::RowLine {
+    width: float_width,
+    hsize: boxed.unwrap_or(hsize),
+    real: real_line.is_some(),
+    evaluated,
+    one_row: whatsit.is_some_and(|w| w.get_property_bool(PANEL_HBOX_BODY)),
+    centred: whatsit.is_some() && lookup_bool(PANEL_FLOATS_CENTRED),
+    ragged: whatsit.is_some_and(|w| w.get_property_bool(PANEL_RAGGED))
+      || whatsit.is_some() && lookup_bool(PANEL_FLOATS_CENTRED),
+    emergency: panel_rows::emergency_stretch(whatsit),
+  };
+  panel_rows::settle_tabular_rows(document, node)?;
+  panel_rows::open_line_boxes(document, node, &line)?;
+  panel_rows::arrange_boxes(document, node, &line)?;
+  let widths = arrange_rows(document, node, &line)?;
+  let property = |key: &str| whatsit.is_some_and(|w| w.get_property_bool(key));
+  Ok(PanelLayout {
+    widths,
+    line: float_width,
+    column: panel_dimension_of(whatsit, PANEL_COLUMN).filter(|_| evaluated),
+    evaluated,
+    real: real_line.is_some(),
+    relative: property(PANEL_RELATIVE),
+    page_column: panel_dimension_of(whatsit, PANEL_PAGE_COLUMN),
+    absolute: property(PANEL_PAGE_ABSOLUTE),
+    margin: property(PANEL_MARGIN),
+    own_line: property(PANEL_OWN_LINE),
+  })
+}
+
+/// The width a panel is set at in the rows of `line`, and whether the source states it (`panel_width_is_stated`).
+fn row_width(document: &Document, child: &Node, line: &panel_rows::RowLine) -> (f64, bool) {
+  let mut child_width = if child.has_attribute(OWN_PARAGRAPH) {
+    line.hsize
+  } else {
+    panel_width(document, child)
+  };
+  if child_width >= line.hsize
+    && let Some(natural) = panel_rows::natural_width(document, child).filter(|w| *w < child_width)
+  {
+    return (natural, true);
+  }
+  // #6903: a subcaptionbox / subfig \subfloat panel is sized to the full float
+  // \hsize (it has no explicit `{width}`), so it would take its own row. When
+  // it wraps a single narrower graphic, size it to that graphic so sibling
+  // panels share a row — an explicit-width `{subfigure}{W}` already does.
+  let mut sole_graphic = false;
+  if let Some(inner) = sole_graphic_width(document, child) {
+    if child_width >= line.hsize && inner < child_width {
+      child_width = inner;
+      sole_graphic = true;
+    } else {
+      // (a sub-float measured by its body, `panel_body_width` — subfig's and subfigure.sty's — that holds one graphic
+      // states its width as the one the full-`\hsize` box did above, its body's in the row: 1903.10543 S4.F7,
+      // `\subfloat[…]{\begin{tabular}{c}\includegraphics[width=5.6cm]{…}\end{tabular}}`, 79f)
+      sole_graphic = panel_body_width_of(document, child).is_some();
+    }
+  }
+  let child_stated =
+    sole_graphic || panel_width_is_stated(document, child, child_width, line.hsize);
+  if line.real {
+    child_width = (child_width + panel_width_delta(document, child)).max(0.0);
+  }
+  (child_width, child_stated)
+}
+
+/// Set the panels of a float, or of a box in one (`panel_rows::arrange_boxes`), in rows against `line`; returns the
+/// width each was set at and whether the source states it, for the grid's markup (`annotate_panel_grid`).
+fn arrange_rows(
+  document: &mut Document,
+  node: &mut Node,
+  line: &panel_rows::RowLine,
+) -> Result<Vec<(Node, f64, bool)>> {
+  let float_width = line.width;
   // Perl L3233: 0.03125x min width => at most 32 panels per row.
   let min_panel_width = 0.03125 * float_width;
-  let hbox_body = whatsit.is_some_and(|w| w.get_property_bool(PANEL_HBOX_BODY));
-
   let note_qname = pin!("ltx:note");
   let caption_qname = pin!("ltx:caption");
   let block_qname = pin!("ltx:block");
 
   let mut current_width: f64 = 0.0;
+  let mut widest_row: f64 = 0.0;
   let mut all_panels: Vec<Node> = Vec::new();
   // Bookkeeping triples for the current row: (node, qname, width).
   let mut row: Vec<(Node, SymStr, f64)> = Vec::new();
@@ -8926,8 +9123,8 @@ fn arrange_panels(
   let mut pending_break: Option<Node> = None;
   // A row that begins a paragraph (the float's first, one after a `\par`, a `{center}` boundary, a `\vskip`, a
   // caption, or a centred `\\`) keeps the glue stated before its first panel, as TeX keeps glue at a paragraph's start;
-  // a row after a justified `\\` or a `\linebreak` keeps only an `\hspace*`'s (`glue*`: latex.ltx's `\vrule
-  // width\z@\nobreak\hskip`, which a line break does not discard) and a computed break none (2212.03198 Figs 6, 10-12,
+  // a row after a justified `\\`, a `\linebreak` or a computed break keeps only an `\hspace*`'s (`glue*`: latex.ltx's
+  // `\vrule width\z@\nobreak\hskip`, which a line break does not discard; 2512.10669 Fig. 10, 2212.03198 Figs 6, 10-12,
   // 15: `\hspace*{-0.5cm}` before three sub-figures, one row in the PDF; `\\\hspace*{-1.1cm}` before a second row of
   // four). Under `\centering`, `\raggedright`, `\raggedleft` and in a `{center}`, `{flushleft}` or `{flushright}`, `\\`
   // is `\@centercr` (latex.ltx `\let\\\@centercr`), whose `\par` ends the paragraph, so an `\hspace` after it starts
@@ -8936,7 +9133,7 @@ fn arrange_panels(
   // A `\newline` is `\@normalcr` in every context (latex.ltx:9256), a justified break, whatever alignment class its
   // break took (`PANEL_NORMALCR`; review rev78x4 finding 1: n3 F4 `\centering`, n7 F1 `{center}`,
   // `\newline\hspace{0.15\columnwidth}` before three 0.3\columnwidth panels, two lines in the PDF).
-  let floats_centred = whatsit.is_some() && lookup_bool(PANEL_FLOATS_CENTRED);
+  let floats_centred = line.centred;
   let centred_break = |node: &Node| {
     node.get_attribute(PANEL_NORMALCR).is_none()
       && (floats_centred
@@ -8948,6 +9145,13 @@ fn arrange_panels(
   };
   let mut paragraph_start = true;
   let mut leading_glue: f64 = 0.0;
+  // What tells whether TeX could end the row's line before the next panel (`RowLine::can_end`), and whether glue
+  // without limit is stated since the row's last panel or before its first.
+  let mut line_state = panel_rows::LineState::default();
+  let (mut pending_fill, mut leading_fill) = (false, false);
+  // The glue since the row's last panel that a line which begins there keeps, an `\hspace*`'s and what follows it, and
+  // whether it is without limit.
+  let mut kept_glue: Option<(f64, bool)> = None;
   // The open `{multicols}`s (between their column markers), each whether its panels share its columns' row
   // (`columns_hold_their_panels`); whether the next panel begins a row after a marker, and the breaks the markers
   // made, which stand only where the float is a grid of panels.
@@ -8975,7 +9179,19 @@ fn arrange_panels(
       None => widths.push((node.clone(), width, stated)),
     };
 
-  for mut child in node.get_child_elements() {
+  // (whether TeX can end no line before each, whether glue without limit is there, and how wide the glue is that is no
+  // separator, read before the separators go)
+  let children: Vec<(Node, bool, panel_rows::Fill, f64)> = node
+    .get_child_elements()
+    .into_iter()
+    .map(|child| {
+      let joined = panel_rows::joined(document, &child);
+      let filled = panel_rows::filled(document, &child);
+      let glue = panel_rows::glue_after_the_one_before(document, &child);
+      (child, joined, filled, glue)
+    })
+    .collect();
+  for (mut child, joined, filled, glue_after) in children {
     let child_name = document::get_node_qname(&child);
 
     // Perl L3260-3267: move a top-level ltx:note to the nearest caption sibling.
@@ -9029,17 +9245,22 @@ fn arrange_panels(
     // before the next panel; one before the row's first panel or after its last is dropped. In a `{multicols}` whose
     // panels share a row a paragraph's break is a column's.
     if let Some(kind) = child.get_attribute(PANEL_SEPARATOR) {
-      if columns.last() == Some(&true) && kind != "glue" && kind != "glue*" {
+      let glue = panel_rows::is_panel_glue(&child);
+      if columns.last() == Some(&true) && !glue {
         document.remove_node(child);
-      } else if kind == "glue" || kind == "glue*" {
-        let width = child
-          .get_attribute(PANEL_GLUE)
-          .and_then(|w| w.parse::<f64>().ok())
-          .unwrap_or(0.0);
+      } else if glue {
+        let fill = kind.ends_with(" fill");
+        let width = panel_rows::panel_glue(&child);
         if !row.is_empty() && pending_break.is_none() {
           pending_glue += width;
-        } else if paragraph_start || kind == "glue*" {
+          pending_fill |= fill;
+          if kept_glue.is_some() || kind.starts_with("glue*") {
+            let (kept, kept_fill) = kept_glue.unwrap_or_default();
+            kept_glue = Some((kept + width, kept_fill || fill));
+          }
+        } else if paragraph_start || kind.starts_with("glue*") {
           leading_glue += width;
+          leading_fill |= fill;
         }
         document.remove_node(child);
       } else if row.is_empty() || pending_break.is_some() {
@@ -9116,53 +9337,50 @@ fn arrange_panels(
       row.clear();
     }
 
-    let mut child_width = if own_paragraph {
-      hsize
-    } else {
-      panel_width(document, &child)
-    };
-    // #6903: a subcaptionbox / subfig \subfloat panel is sized to the full float
-    // \hsize (it has no explicit `{width}`), so it would take its own row. When
-    // it wraps a single narrower graphic, size it to that graphic so sibling
-    // panels share a row — an explicit-width `{subfigure}{W}` already does.
-    let mut sole_graphic = false;
-    if let Some(inner) = sole_graphic_width(document, &child) {
-      if child_width >= hsize && inner < child_width {
-        child_width = inner;
-        sole_graphic = true;
-      } else {
-        // (a sub-float measured by its body, `panel_body_width` — subfig's and subfigure.sty's — that holds one graphic
-        // states its width as the one the full-`\hsize` box did above, its body's in the row: 1903.10543 S4.F7,
-        // `\subfloat[…]{\begin{tabular}{c}\includegraphics[width=5.6cm]{…}\end{tabular}}`, 79f)
-        sole_graphic = panel_body_width_of(document, &child).is_some();
-      }
-    }
-    let child_stated = sole_graphic || panel_width_is_stated(document, &child, child_width, hsize);
-    if real_line.is_some() {
-      child_width = (child_width + panel_width_delta(document, &child)).max(0.0);
-    }
+    let (child_width, child_stated) = row_width(document, &child, line);
     // The glue the source states between this panel and the row's previous one.
-    let glue = std::mem::take(&mut pending_glue);
+    let glue = std::mem::take(&mut pending_glue) + glue_after;
+    let fill = std::mem::take(&mut pending_fill) || filled.within();
+    let kept_glue = kept_glue.take();
+    let led_by_fill = std::mem::take(&mut leading_fill)
+      || filled == panel_rows::Fill::Kept
+      || filled.within() && paragraph_start;
+    let known = panel_rows::width_is_known(document, &child, child_stated);
 
     // A row a binding fixed (AASTeX's `\gridline`, a `\hbox to\hsize` of panels: `_gridrow`) stays one row however
     // wide its panels add up (2609.09897's two 0.53\textwidth panels and a third, beside negative `\hspace`s).
     // So does a row TeX sets in one `\hbox` (`note_panel_hbox`): a sub-float's body, the sub-floats of one box.
-    let same_fixed_row = hbox_body
+    // And panels TeX can end no line between move together (tex.web §866; 2008.06630 Fig. 6), so the row ends before the
+    // first of them where they do not all fit.
+    let same_fixed_row = line.one_row
+      || joined
       || row.last().is_some_and(|(prev, ..)| {
         prev
           .get_attribute("_gridrow")
           .is_some_and(|r| child.get_attribute("_gridrow").as_ref() == Some(&r))
           || hbox_row(document, prev).is_some_and(|r| hbox_row(document, &child) == Some(r))
       });
-    if !row.is_empty() && !same_fixed_row && (current_width + glue + child_width > float_width) {
+    let unit_width = child_width + panel_rows::joined_width(document, &child, line);
+    line_state.width = current_width as i64;
+    if !row.is_empty()
+      && !same_fixed_row
+      && (current_width + glue + unit_width) as i64 > float_width as i64
+      && (!known || line.can_end(line_state, &child))
+    {
       // Perl L3287-3295: row overflow — break before this child, start a new row.
-      insert_break_before(document, &mut child)?;
+      insert_break_before(document, &mut child)?.set_attribute(panel_rows::COMPUTED_BREAK, "1")?;
       document.add_class(&mut child, "ltx_figure_panel")?;
       all_panels.push(child.clone());
       record(&mut widths, &child, child_width, child_stated);
       row = vec![(child, child_name, child_width)];
-      current_width = child_width;
+      current_width = kept_glue.map_or(0.0, |(width, _)| width) + child_width;
       paragraph_start = false;
+      line_state = filled.begins();
+      if let Some((_, fills)) = kept_glue {
+        line_state.fills |= fills;
+        line_state.unknown = false;
+      }
+      line_state.unknown |= !known;
     } else if let Some((mut prev_node, prev_name, prev_width0)) = row.pop() {
       // Perl L3296-3330: try to merge into the previous panel, else append.
       let prev_width = if prev_width0 > 0.0 {
@@ -9250,9 +9468,16 @@ fn arrange_panels(
         row.push((child, child_name, child_width));
       }
       current_width += glue + child_width;
+      line_state.fills |= fill;
+      line_state.unknown |= !known;
     } else {
       // Perl L3331-3333: no previous panel in the row — just add this child.
       paragraph_start = false;
+      line_state = panel_rows::LineState {
+        fills:   led_by_fill,
+        unknown: !known,
+        width:   0,
+      };
       record(&mut widths, &child, child_width, child_stated);
       if child_width > 0.0 {
         all_panels.push(child.clone());
@@ -9275,6 +9500,7 @@ fn arrange_panels(
         current_width += child_width + std::mem::take(&mut leading_glue);
       }
     }
+    widest_row = widest_row.max(current_width);
   }
 
   if let Some(stated) = pending_break {
@@ -9292,24 +9518,10 @@ fn arrange_panels(
       document.add_class(panel, "ltx_figure_panel")?;
     }
   }
-  // The widths are the real ones where the float's line is (`install_panel_line`, `note_stated_widths`), or where the
-  // registers are the real geometry already (`PANEL_REGISTERS_REAL`); a float arranged at the registers' line or the
-  // geometry's fallback (a width it could not evaluate) states none for its markup.
-  let evaluated =
-    real_line.is_some() || whatsit.is_some_and(|w| w.get_property_bool(PANEL_REGISTERS_REAL));
-  let property = |key: &str| whatsit.is_some_and(|w| w.get_property_bool(key));
-  Ok(PanelLayout {
-    widths,
-    line: float_width,
-    column: panel_dimension_of(whatsit, PANEL_COLUMN).filter(|_| evaluated),
-    evaluated,
-    real: real_line.is_some(),
-    relative: property(PANEL_RELATIVE),
-    page_column: panel_dimension_of(whatsit, PANEL_PAGE_COLUMN),
-    absolute: property(PANEL_PAGE_ABSOLUTE),
-    margin: property(PANEL_MARGIN),
-    own_line: property(PANEL_OWN_LINE),
-  })
+  if widest_row > 0.0 && widths.iter().all(|(.., stated)| *stated) {
+    node.set_attribute(panel_rows::ROW_WIDTH, &widest_row.to_string())?;
+  }
+  Ok(widths)
 }
 /// What `arrange_panels` decided a float's panels are set at, for its grid's markup (`annotate_panel_grid`): each
 /// panel's width (scaled points; a merged block's its parts'), the line its rows were set against, the real
@@ -9494,7 +9706,7 @@ fn annotate_float_line(
   let outer = document.findnodes(ancestors, Some(node)).is_empty();
   if layout.margin || !wrap && node.get_attribute("float").is_some() {
     if outer {
-      withhold_panel_fractions(node);
+      withhold_panel_fractions(document, node)?;
     }
     return Ok(());
   }
@@ -9503,8 +9715,8 @@ fn annotate_float_line(
     // (a float of text or tabulars alone is not sized: today's row widths, FIGURE_MODEL.md §3.3, rule 7)
     return Ok(());
   }
-  // (an absolute width on TeX's page is exact where every sized thing's box is TeX's: no `\epsfbox`, a picture where
-  // `picture_measured`)
+  // (an absolute width on TeX's page is exact where every sized thing's box is TeX's: an image that is not
+  // `graphic_unsized`, a picture where `picture_measured`)
   let exact = (layout.relative && sized.all_stated || layout.absolute && sized.measured)
     && (!wrap || layout.own_line);
   if let Some(column) = layout.column.filter(|c| *c > 0.0)
@@ -9535,7 +9747,7 @@ fn annotate_float_line(
     absolute: layout.absolute && sized.measured,
   });
   if line_box.is_none() {
-    withhold_panel_fractions(node);
+    withhold_panel_fractions(document, node)?;
     // (counted: a sized float left without a line, never an exact one)
     let count = lookup_int(PANEL_INEXACT_COUNT);
     assign_value(
@@ -9566,15 +9778,18 @@ const PANEL_FRACTIONS: [&str; 4] = ["panelline", "panelfill", "panelwidth", "pan
 const PANEL_WITHHELD_COUNT: &str = "lx@panel@withheld@count";
 
 /// Remove every fraction (`PANEL_FRACTIONS`) from an outermost float and all it holds: none of them is exact (FIGURE_MODEL.md
-/// rule 14). Its classes and `panelcols` stay: they describe its rows, not their sizes.
-fn withhold_panel_fractions(node: &Node) {
+/// rule 14). Its classes and `panelcols` stay: they describe its rows, not their sizes. A box in it owns no row then
+/// (`panel_rows::disown_rows`).
+fn withhold_panel_fractions(document: &mut Document, node: &Node) -> Result<()> {
   let mut elements = vec![node.clone()];
   while let Some(mut element) = elements.pop() {
     for name in PANEL_FRACTIONS {
       element.remove_attribute(name).ok();
     }
+    panel_rows::disown_rows(document, &mut element)?;
     elements.extend(element.get_child_elements());
   }
+  Ok(())
 }
 
 /// The line box a sized thing's `panelwidth` is a fraction of (FIGURE_MODEL.md rule 2): its line (scaled points),
@@ -9630,6 +9845,8 @@ fn annotate_sized_things(
     if transformed && !sized_things(document, &child).any {
       continue;
     }
+    let several =
+      transformed && ScaledBox::of(document, &child).is_some_and(|scaled| scaled.things.len() > 1);
     let folded = transformed
       && folds
       && match line_box {
@@ -9637,10 +9854,14 @@ fn annotate_sized_things(
         None => false,
       };
     if folded && !boxed {
+      // (a scaled box is one line, as an `\hbox` is: 2602.19755)
+      if several && let Some(line_box) = line_box {
+        panel_rows::own_folded_row(document, &mut child, line_box)?;
+      }
       continue;
     }
     if transformed && !folded && !boxed {
-      withhold_panel_fractions(&child);
+      withhold_panel_fractions(document, &child)?;
       // (a `\resizebox` of graphics and pictures states its width whatever they measure: its share stands alone)
       let stated = line_box
         .filter(|b| b.line > 0.0 && !in_running_text(&child))
@@ -9663,7 +9884,7 @@ fn annotate_sized_things(
     // its declared width whatever it holds, so it states that; only what the transform holds is withheld)
     if transformed && !folded {
       for inner in child.get_child_elements() {
-        withhold_panel_fractions(&inner);
+        withhold_panel_fractions(document, &inner)?;
       }
     }
     let thing = match kind {
@@ -9690,11 +9911,19 @@ fn annotate_sized_things(
     if folded || matches!(kind, Kind::Tabular | Kind::Picture) {
       continue;
     }
-    let owner = kind == Kind::Float && owns_a_flex_row(&child);
+    let row_box = kind == Kind::Other && owns_a_flex_row(&child);
+    let owner = row_box || kind == Kind::Float && owns_a_flex_row(&child);
     let (inner, inner_hsize) = if transformed {
       (None, hsize)
+    } else if row_box {
+      (
+        line_box.and_then(|b| panel_rows::box_line(document, &child, b)),
+        hsize,
+      )
     } else if kind == Kind::Float {
-      let inner = if owner {
+      let inner = if owner && boxed {
+        line_box.and_then(|b| panel_rows::box_line(document, &child, b))
+      } else if owner {
         line_box.and_then(|b| sub_float_line(document, &child, b))
       } else {
         line_box
@@ -10033,6 +10262,7 @@ fn fold_scaled_box(document: &mut Document, node: &Node, b: &LineBox) -> Result<
         continue;
       }
       thing.remove_attribute("width").ok();
+      thing.remove_attribute(PANEL_WIDTH_ATTRIBUTE).ok();
       boxes.push(thing.clone());
     } else {
       scale_thing(document, &mut thing, scale)?;
@@ -10359,8 +10589,8 @@ fn sized_things(document: &Document, node: &Node) -> SizedThings {
   )
 }
 
-/// Whether no image sizer measured a graphic's box (`IMAGE_SIZED`): `\epsfbox`'s box is the size of its arguments
-/// (epsf.sty.ltxml:47-48), not TeX's 142.26pt (panel_width_withheld_and_counted.tex F4, F6).
+/// Whether no image sizer measured a graphic's box (`IMAGE_SIZED`): then the box is the size of the command's
+/// arguments, not the image's (panel_width_withheld_and_counted.tex F4, F6).
 fn graphic_unsized(document: &Document, panel: &Node) -> bool {
   document::get_node_qname(panel) == pin!("ltx:graphics")
     && document
@@ -10790,6 +11020,12 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
       && !is_panel_break_name(qname)
       && !with(qname, |q| matches!(q, "ltx:note" | "ltx:indexmark"))
   });
+  // A box of a declared width that holds two or more panels, beside another, is a column of the float's row with lines
+  // of its own: its panels are no panels of that row (2007.15568; Perl dissolves it, latex_constructs.pool.ltxml:3444).
+  let boxed = box_panel_width(&inner).is_some();
+  if beside_content && boxed && !inner_is_the_number && owns_a_flex_row(&inner) {
+    return Ok(());
+  }
   // Copy inner's attributes to outer (except xml:id); the labels and classes of both are kept.
   let attrs = inner.get_attributes();
   for (name, value) in &attrs {
@@ -10801,10 +11037,19 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
     }
     // (nor its panel grid's markup, `annotate_panel_grid`: the float's own is made of its panels, the inner's among
     // them; a lone inner's grid is the float's)
-    if beside_content && matches!(name.as_str(), "width" | "height" | "depth" | "vattach") {
+    if beside_content
+      && matches!(
+        name.as_str(),
+        "width" | PANEL_WIDTH_ATTRIBUTE | "height" | "depth" | "vattach"
+      )
+    {
       continue;
     }
     if (beside_content && PANEL_GRID_ATTRIBUTES.contains(&name.as_str())) || name == "panelwidth" {
+      continue;
+    }
+    // (a fill of the box's line, not the float's)
+    if boxed && name == "panelfill" {
       continue;
     }
     if name == "class" {
@@ -10873,10 +11118,15 @@ fn merge_float(document: &mut Document, float: &mut Node, mut inner: Node) -> Re
       !is_panel_break_name(qname) && !with(qname, |q| matches!(q, "ltx:note" | "ltx:indexmark"))
     };
     child.unlink_node();
+    // (a box beside another ends its own lines, no row of the float: 1101.2977 Fig. 15)
+    if beside_content && boxed && document::get_node_qname(&child) == pin!("ltx:break") {
+      continue;
+    }
     // (a panel's width there was a fraction of the inner's line, not the float's: dropped beside other content, the
     // inner a panel of the float or not — beside content of no width it was the float's only panel, its children then
-    // the float's, review rev79c finding 3; a lone inner's grid, its widths with it, is the float's)
-    if beside_content && child.is_element_node() {
+    // the float's, review rev79c finding 3; a lone inner's grid, its widths with it, is the float's, unless a box of a
+    // declared width set them)
+    if (beside_content || boxed) && child.is_element_node() {
       child.remove_attribute("panelwidth").ok();
     }
     // The number an inner float brings to a float without one (a captioned minipage beside other content,
@@ -12564,6 +12814,11 @@ pub(crate) use sect05::{
 pub use sect05::{
   declare_titlepage_keeps_columns, note_title_page_part, replay_class_environment_begin,
   replay_class_environment_end,
+};
+mod panel_rows;
+pub(crate) use panel_rows::{
+  OWN_LINE, PANEL_OWN_HBOX, as_listed, as_stored, carry_line_end, end_hbox_line,
+  hbox_line_property, settle_box_lines,
 };
 mod reference_math_slots;
 mod sect06;

@@ -1,0 +1,23 @@
+% shape of: 2111.05508 (`(RMSP)` before each row), 1912.02175, 2210.07016 (`\rotatebox{90}{…}` before each row)
+% oracle:  pdflatex 0 errors; two rows of a turned label and two images
+% engines: rust MAIN1468: label, two images, label, two images in one run; the `\\` is lost
+% expect:  the line end is kept although the box holds words too (twin: the same content in the float)
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px 1+1+1+1 under ar5iv.css, 3+1 under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphics.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     has `xml:id="S0.F1.g2"/> <break`
+% row:     count 1 `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}
+\begin{minipage}{1\linewidth}
+\rotatebox{90}{Input}\I{0.3}{a}\I{0.3}{b}\\
+\rotatebox{90}{Output}\I{0.3}{a}\I{0.3}{b}
+\end{minipage}
+\caption{Labelled rows.}
+\end{figure}
+\end{document}

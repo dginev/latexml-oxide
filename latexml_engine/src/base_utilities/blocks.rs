@@ -247,6 +247,9 @@ pub(super) fn absorb_figure_material(
     }
     let mut leaves = Vec::new();
     figure_material_leaves(node, &mut leaves);
+    if let Some(first) = leaves.first_mut() {
+      crate::latex_constructs::carry_line_end(node, first)?;
+    }
     for mut leaf in leaves {
       leaf.unlink();
       if i < *at {

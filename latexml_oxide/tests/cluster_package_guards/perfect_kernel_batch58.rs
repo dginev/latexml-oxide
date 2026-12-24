@@ -146,12 +146,9 @@ fn notes_measure_as_their_mark() {
     (
       "para",
       "p3",
-      // 18.83pt, not pdflatex's 6.83pt: since 66l the note's text is an inline block's
-      // (`inline_internal_vertical`, as `\footnote`'s), and the parameter digester's mode
-      // repair repacks the line around such a note (KNOWN_PERL_ERRORS #663, shared with
-      // Perl's `\footnote`; open). The note itself still adds nothing; pdflatex loses a
-      // margin note set in a box ("Float(s) lost").
-      r##"<para xml:id="p3"><p>[3 marginpar: 18.83331pt+0.0pt]</p></para>"##,
+      // One line, as pdflatex measures it: the note is an item of its line though its text is an inline block's
+      // (KNOWN_PERL_ERRORS #663). pdflatex loses a margin note set in a box ("Float(s) lost").
+      r##"<para xml:id="p3"><p>[3 marginpar: 6.83331pt+0.0pt]</p></para>"##,
     ),
     (
       "para",
@@ -844,7 +841,7 @@ fn floatrow_drops_an_empty_object() {
     (
       "figure",
       "S0.F3",
-      r##"<figure inlist="lof" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure vattach="top" xml:id="S0.F3.fig1"><rule align="center" framed="rectangle" height="28.5pt" vattach="bottom" width="28.5pt"/><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">3</tag>CapC</toccaption><caption><tag close=": ">Figure 3</tag>CapC</caption></figure></inline-logical-block></p></figure>"##,
+      r##"<figure inlist="lof" xml:id="S0.F3"><tags><tag>Figure 3</tag><tag role="refnum">3</tag><tag role="typerefnum">Figure 3</tag></tags><p vattach="bottom" width="345.0pt"><inline-logical-block><figure vattach="top" xml:id="S0.F3.fig1"><rule align="center" framed="rectangle" height="28.5pt" vattach="bottom" width="28.5pt"/><break class="ltx_break"/><rule depth="0.0pt" height="0.0pt" width="100%"/><toccaption><tag close=" ">3</tag>CapC</toccaption><caption><tag close=": ">Figure 3</tag>CapC</caption></figure></inline-logical-block></p></figure>"##,
     ),
   ]);
 }

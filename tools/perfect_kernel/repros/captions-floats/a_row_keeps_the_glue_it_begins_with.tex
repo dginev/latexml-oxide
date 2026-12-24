@@ -1,0 +1,72 @@
+% shape of: 2512.10669 Fig. 10 (an empty minipage and `\hfill` before the images, between full-width rules)
+% oracle:  pdflatex 0 errors; lines of the paragraphs (`\prevgraf`): 3, 3, 3, 3, 3, 3, 3, 2, 2 (latex.ltx:9427 `\@hspacer`, tex.web §879)
+% engines: rust FIGROWSr4: 2 in each; MAIN1501: 3, 3, 3, 3, 3, no rows, no rows, 3, 3
+% expect:  glue after an empty box, or an `\hspace*`'s, stays where a line begins, and fills it: the row ends before the next box
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 15 `<break class="ltx_break"/>`
+% row:     count 4 `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}
+\extrafloats{20}
+\newcommand\I[1]{\includegraphics[width=#1\textwidth]{example-image-a}}
+\newcommand\M[1]{\begin{minipage}{#1\textwidth}\I{.1}\end{minipage}}
+\newcommand\N{\begin{minipage}{.5\textwidth}\end{minipage}}
+\newcommand\LINES{\par\count255\prevgraf\typeout{LINES \the\count255}}
+\begin{document}
+\begin{figure}[p]
+\rule{\textwidth}{.4pt}
+\N\hfill
+\M{.45}
+\rule{\textwidth}{.4pt}
+\LINES\caption{All: an empty minipage}\end{figure}\clearpage
+\begin{figure}[p]
+\I{.95}
+\hspace*{\fill}\I{.45}
+\I{.95}
+\LINES\caption{All: a starred fill}\end{figure}\clearpage
+\begin{figure}[p]
+\I{.95}
+\hspace*{.5\textwidth}\I{.45}
+\I{.95}
+\LINES\caption{All: a starred length}\end{figure}\clearpage
+\begin{figure}[p]
+\rule{\textwidth}{.4pt}
+\N\N\hfill
+\M{.45}
+\rule{\textwidth}{.4pt}
+\LINES\caption{All: two empty minipages}\end{figure}\clearpage
+\begin{figure}[p]
+\M{.3}\\
+\N\hfill
+\M{.45}
+\rule{\textwidth}{.4pt}
+\LINES\caption{All: an empty minipage after a line's end}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{minipage}{\textwidth}
+\M{.48} \M{.48}
+\N\hfill
+\M{.45}
+\M{.95}
+\LINES\end{minipage}
+\caption{All: an empty minipage in a box}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{minipage}{\textwidth}
+\M{.48} \M{.48}
+\hspace*{.5\textwidth}\M{.45}
+\M{.95}
+\LINES\end{minipage}
+\caption{All: a starred length in a box}\end{figure}\clearpage
+\begin{figure}[p]
+\I{.95}
+\hfill\I{.45}
+\I{.95}
+\LINES\caption{Control: the line drops its first glue}\end{figure}\clearpage
+\begin{figure}[p]
+\I{.95}
+\hspace*{.1\textwidth}\I{.45}
+\I{.95}
+\LINES\caption{Control: a starred length that leaves the line too short}\end{figure}
+\end{document}

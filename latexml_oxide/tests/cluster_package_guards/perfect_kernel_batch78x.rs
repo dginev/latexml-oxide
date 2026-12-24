@@ -839,8 +839,8 @@ fn an_unevaluable_width_keeps_the_geometry_line() {
 
 /// Under `\centering`, `\raggedright` and in a `{center}`, `\\` is `\@centercr`, whose `\par` ends the paragraph: the
 /// `\hspace{-0.05\columnwidth}` after it begins the next, and its row keeps the glue — three `0.34\columnwidth` graphics
-/// fit the second row (pdflatex 1 | 3); after a justified `\\` the glue is discarded and the three do not fit (TeX's
-/// overfull line, ours 2+1 as base). Red (78x r3: 1 | 2 | 1 each). Review rev78x3 finding 3 (`p7.tex` F1). Repro
+/// fit the second row (pdflatex 1 | 3); after a justified `\\` the glue is discarded and the three, no glue
+/// between them, are TeX's overfull line (FIGROWS; 2+1 before). Red (78x r3: 1 | 2 | 1 each). Review rev78x3 finding 3 (`p7.tex` F1). Repro
 /// captions-floats/an_hspace_after_a_centred_newline_begins_its_row.
 #[test]
 fn an_hspace_after_a_centred_newline_begins_its_row() {
@@ -855,8 +855,8 @@ fn an_hspace_after_a_centred_newline_begins_its_row() {
     assert_eq!(float_breaks(&xml, &id).len(), 1, "{id}: {xml}");
     assert_eq!(last_row_panels(&xml, &id), 3, "{id}: {xml}");
   }
-  assert_eq!(float_breaks(&xml, "S0.F2").len(), 2, "{xml}");
-  assert_eq!(last_row_panels(&xml, "S0.F2"), 1, "{xml}");
+  assert_eq!(float_breaks(&xml, "S0.F2").len(), 1, "{xml}");
+  assert_eq!(last_row_panels(&xml, "S0.F2"), 3, "{xml}");
 }
 
 /// REVTeX's floats are centred (`\appdef\@xfloat@prep{\appdef\@parboxrestore{\centering}}`), so a `\\` in one is
@@ -1003,7 +1003,7 @@ fn an_hspace_star_opens_the_row_paragraph() {
   ] {
     let panel = |m: u32, label: char| {
       format!(
-        "<block class=\"ltx_parbox\" vattach=\"middle\" width=\"151.8pt\" xml:id=\"S0.F{n}.1.{m}\">\
+        "<block class=\"ltx_figure_panel ltx_parbox\" panelwidth=\"0.44\" vattach=\"middle\" width=\"151.8pt\" xml:id=\"S0.F{n}.1.{m}\">\
          <rule height=\"10.0pt\" width=\"{width}\"/><p align=\"center\" xml:id=\"S0.F{n}.1.{m}.1\">\
          <text fontsize=\"80%\" xml:id=\"S0.F{n}.1.{m}.1.1\">({label})</text></p></block>"
       )
@@ -1015,7 +1015,8 @@ fn an_hspace_star_opens_the_row_paragraph() {
       "figure",
       &[&format!("xml:id=\"S0.F{n}\"")],
       &format!(
-        "<figure inlist=\"lof\"{labels} placement=\"t\" xml:id=\"S0.F{n}\">{}<block xml:id=\"S0.F{n}.1\">{}{}</block>{}\
+        "<figure inlist=\"lof\"{labels} placement=\"t\" xml:id=\"S0.F{n}\">{}<block class=\"ltx_panels_gallery\" panelcols=\"2\" \
+         xml:id=\"S0.F{n}.1\">{}{}</block>{}\
          </figure>",
         figure_tags(n),
         panel(1, first),

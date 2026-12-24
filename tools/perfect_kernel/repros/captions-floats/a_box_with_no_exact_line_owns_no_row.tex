@@ -1,0 +1,20 @@
+% shape of: 1606.03774 Fig. 6 (llncs, whose page the engine does not declare; 3 x 2 images of `height=1.5cm` in each sub-figure)
+% oracle:  pdflatex 0 errors; three rows of two in each sub-figure
+% engines: rust FIGROWSr1: rows with no `panelwidth`, the images 1.6 of their size and over the next sub-figure (ar5iv.css); MAIN1481: the images in line
+% expect:  a box whose images' share of its line is not known owns no row
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: llncs.cls graphicx.sty subfigure.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     lacks `<break`
+\documentclass{llncs}
+\usepackage{graphicx,subfigure}
+\newcommand\I[1]{\includegraphics[height=1.4cm]{example-image-#1}}
+\begin{document}
+\begin{figure}[t]\centering
+\subfigure[p]{\begin{minipage}{.4\linewidth}\I{a} \I{a} \I{a} \I{a} \I{a} \I{a}\end{minipage}}
+\subfigure[q]{\begin{minipage}{.4\linewidth}\I{a} \I{a} \I{a} \I{a} \I{a} \I{a}\end{minipage}}
+\caption{Boxes.}
+\end{figure}
+\end{document}

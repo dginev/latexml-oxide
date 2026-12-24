@@ -1,0 +1,32 @@
+% shape of: 2007.09077 Figs 5, 6, 1903.07011 Figs 1, 2, 2205.02859, 2606.16903 (stackengine's `\stackunder`, an `\sbox`)
+% oracle:  pdflatex 0 errors; Figure 1: one line of three; Figure 2: one line `A A word`; Figure 3: the two `\box`es are lines, two rows
+% engines: rust FIGROWSr1: the first box of Figures 1 and 2 on a line of its own; MAIN1481: right in 1 and 2, no line end in 3
+% expect:  an `\hbox` is a line where it is put on the vertical list (tex.web §1076 `box_end`), not where `\setbox` makes it
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty stackengine.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 1 `<break class="ltx_break"/>`
+% row:     count 1 `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx,stackengine}
+\newcommand\ia{\includegraphics[width=.2\linewidth]{example-image-a}}
+\newsavebox\bx
+\begin{document}
+\begin{figure}\centering
+\stackunder[3pt]{\ia}{S}
+\stackunder[3pt]{\ia}{P}
+\stackunder[3pt]{\ia}{Q}
+\caption{stack}
+\end{figure}
+\begin{figure}\centering
+\sbox\bx{\ia}\usebox\bx\ \usebox\bx\ word
+\caption{use}
+\end{figure}
+\begin{figure}
+\setbox0\hbox{\ia\ \ia}\setbox1\copy0
+\copy0
+\box1
+\caption{box}
+\end{figure}
+\end{document}

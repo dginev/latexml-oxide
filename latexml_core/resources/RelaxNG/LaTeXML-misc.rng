@@ -44,6 +44,7 @@ typesets its contents as a block.</a:documentation>
     <ref name="Positionable.attributes"/>
     <ref name="Transformable.attributes"/>
     <ref name="Backgroundable.attributes"/>
+    <ref name="PanelGrid.attributes"/>
   </define>
   <define name="inline-block_model">
     <a:documentation>Content model for \elementref{inline-block}.</a:documentation>

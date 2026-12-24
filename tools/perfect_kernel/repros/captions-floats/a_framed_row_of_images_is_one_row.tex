@@ -1,0 +1,23 @@
+% shape of: 1907.04898 (`\subfigure[…]{\fbox{A B}}`)
+% oracle:  pdflatex 0 errors; one row in each figure
+% engines: rust MAIN1468: the images in `ltx:text`, no row owner
+% expect:  one element owns the row; the frame stays
+% status:  GREEN (FIGROWS)
+% page:    PDF 3, 2; today at 1400 px one image per line under ar5iv.css; right under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphicx.sty subfigure.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="3"`
+% row:     count 1 `panelcols="2"`
+% row:     count 2 `framed="rectangle"`
+% row:     lacks `<break`
+\documentclass{article}
+\usepackage{graphicx,subfigure}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\centering \subfigure[Three]{\fbox{
+\I{0.31}{a}
+\I{0.31}{b}
+\I{0.31}{c}}}\caption{A frame in a sub-figure.}\end{figure}
+\begin{figure}\centering \fbox{\I{0.3}{a}\I{0.3}{b}}\caption{A frame.}\end{figure}
+\end{document}

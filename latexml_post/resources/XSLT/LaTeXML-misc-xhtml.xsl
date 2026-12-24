@@ -68,16 +68,18 @@
         </xsl:element>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:element name="span" namespace="{$html_ns}">
-          <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
+        <!-- (latexml-oxide) a box that owns rows is no span: they are divs -->
+        <xsl:variable name="rows" select="@panelcols and not(@framed) and not($context = 'inline')"/>
+        <xsl:element name="{f:if($rows,'div','span')}" namespace="{$html_ns}">
+          <xsl:variable name="innercontext" select="f:if($rows,$context,'inline')"/><!-- override -->
           <xsl:call-template name="add_id"/>
           <xsl:call-template name="add_attributes"/>
           <xsl:apply-templates select="." mode="begin">
             <xsl:with-param name="context" select="$innercontext"/>
           </xsl:apply-templates>
-          <xsl:apply-templates>
+          <xsl:call-template name="box_content">
             <xsl:with-param name="context" select="$innercontext"/>
-          </xsl:apply-templates>
+          </xsl:call-template>
           <xsl:apply-templates select="." mode="end">
             <xsl:with-param name="context" select="$innercontext"/>
           </xsl:apply-templates>
@@ -121,6 +123,16 @@
         </xsl:element>
       </xsl:otherwise>
     </xsl:choose>
+  </xsl:template>
+
+  <!-- (latexml-oxide) a line end between two pieces of a box in a float ends the line and adds no blank one: a br
+       after an image a stylesheet sets as a block (ar5iv.css) would -->
+  <xsl:template match="ltx:block/ltx:break[@class='ltx_break']" priority="1">
+    <xsl:param name="context"/>
+    <xsl:text>&#x0A;</xsl:text>
+    <xsl:element name="{f:if($context = 'inline','br','div')}" namespace="{$html_ns}">
+      <xsl:attribute name="class">ltx_break</xsl:attribute>
+    </xsl:element>
   </xsl:template>
 
   <xsl:template match="ltx:break">
