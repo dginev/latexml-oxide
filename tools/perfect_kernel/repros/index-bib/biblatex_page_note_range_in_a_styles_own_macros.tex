@@ -1,0 +1,23 @@
+% mechanism: a style reads biblatex's internal `\blx@imc@…` tests (biblatex-sbl.def calls `\blx@imc@ifinteger` for a range), so the binding keeps their names
+% witness: synthetic; abnt.bbx, mla-strict.bbx and gost-inline.cbx use such names too
+% oracle:  pdflatex + biber 0 `!`: "3-5" (en dash), "7", "xii"
+% engines: rust LISTCITEr0 13 Errors; MAIN1535 the range as typed
+% expect:  the same words
+% status:  RED (LISTCITEr0) -> GREEN (LISTCITE)
+% requires: sbl.cbx sbl.bbx biblatex-sbl.def
+% row:     errors 0
+% row:     warnings 0
+% row:     has `/>, 3–5]`
+% row:     has `/>, 7]`
+% row:     has `/>, xii]`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+@book{knuth, author={Knuth, Donald}, title={The Book}, year=1984, publisher={AW}}
+\end{filecontents*}
+\usepackage[style=sbl]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \autocite[3--5]{toth}. B \autocite[7]{knuth}. C \autocite[xii]{knuth}.
+\printbibliography
+\end{document}

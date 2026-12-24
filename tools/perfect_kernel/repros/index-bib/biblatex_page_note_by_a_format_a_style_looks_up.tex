@@ -1,0 +1,26 @@
+% mechanism: a style's postnote format asks for another format by biblatex's own `\blx@getformat` (biblatex.sty:4511), defined after the
+%   aliases in the installed file.
+% witness: jura2.cbx:198, 201 (biblatex-jura2)
+% oracle:  pdflatex + bibtex 0 `!`: "[1, <3>]"
+% engines: rust LISTCITE r1 1 Error, "\blx@getformat" printed; MAIN1535 "[1, 3]"
+% expect:  the same words
+% status:  RED (LISTCITE r1) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, &lt;3&gt;]`
+% row:     lacks `getformat`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[T1]{fontenc}
+\usepackage[backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\makeatletter
+\DeclareFieldFormat{postnote:stem}{<#1>}
+\DeclareFieldFormat{postnote}{\blx@getformat\stem@format{ffd}{}{postnote:stem}\stem@format{#1}}
+\makeatother
+\begin{document}
+A \cite[3]{toth}.
+\printbibliography
+\end{document}

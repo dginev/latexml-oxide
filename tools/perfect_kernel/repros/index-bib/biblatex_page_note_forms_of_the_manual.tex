@@ -1,0 +1,29 @@
+% mechanism: the forms of biblatex's manual §3.15.3 and §4.6.4 in a page note: `\pno`, `\ppno`, `\pnfmt`, `\psq`, `\psqq`, `\DeclareNumChars*`, and the
+%   range commands a document's own format uses (biblatex.sty:3490-3945): `\mkcomprange`, `\mkfirstpage` with `\mkpageprefix`.
+% witness: synthetic (the manual's examples)
+% oracle:  pdflatex + bibtex 0 `!`: the rows below
+% engines: rust MAIN1535 the bare notes, "123-129"; perl 2 Errors, no binding
+% expect:  the same words
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, VII, p. 3, pp. 40–45]`
+% row:     has `, pp. 37–46, in particular p. 40]`
+% row:     has `, pp. 27 sq.]`
+% row:     has `, pp. 55 sqq.]`
+% row:     has `, p. S4]`
+% row:     has `, pp. 123–9]`
+% row:     has `, p. 323]`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \cite[VII, \pno~3, \ppno~40--45]{toth}, B \cite[\pnfmt{37-46}, in particular \pnfmt{40}]{toth}, C \cite[27\psq]{toth},
+D \cite[55\psqq]{toth}, {\DeclareNumChars*{S}E \cite[S4]{toth}},
+{\DeclareFieldFormat{postnote}{\mkcomprange[{\mkpageprefix[pagination]}]{#1}}F \cite[123-129]{toth}},
+{\DeclareFieldFormat{postnote}{\mkfirstpage[{\mkpageprefix[pagination]}]{#1}}H \cite[323-329]{toth}}.
+\printbibliography
+\end{document}

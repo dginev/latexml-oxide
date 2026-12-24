@@ -1,0 +1,35 @@
+% mechanism: every citation command that prints a note prints it by the `postnote` format (biblatex.def:482 `\mkpageprefix`): the group notes and
+%   the list's own note (`multipostnote`, an alias, :490) of a multicite, `\textcite`, `\footcite`, `\citeauthor`, natbib's `\citep`, `\pnfmt`,
+%   a note in a table's cell (biblatex.sty:122 `&` is no alignment tab); a prenote never.
+% witness: 1910.12966 (ar5iv issue 296), 2609.04243, 2506.20530 (in a table), 2504.04267
+% oracle:  pdflatex + bibtex 0 `!`: "[see 1, p. 183]", "[see 1, p. 12, 1, Thm. 2, p. 99]", "Toth [1, p. 653]", footnote "1, p. 7.", "Toth, p. 8",
+%          "[1, p. 9]", "[10 1]", "[1, p. 5 and p. 6]"
+% engines: rust MAIN1535 the bare numbers; perl 2 Errors, no binding
+% expect:  the same, one prefix each
+% status:  RED (MAIN1535) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, p. 183]`
+% row:     has `, p. 12, `
+% row:     has `, Thm. 2, p. 99]`
+% row:     has `, p. 653]`
+% row:     has `, p. 7`
+% row:     has `, p. 8`
+% row:     has `, p. 9]`
+% row:     has `[10 `
+% row:     has `, p. 5 and p. 6]`
+% row:     has `, p. 3]</cite></td>`
+% row:     lacks `p. p.`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+\end{filecontents*}
+\usepackage[backend=bibtex,natbib=true]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \parencite[see][183]{toth}, B \cites(see)(99)[12]{toth}[Thm. 2]{toth}, C \textcite[653]{toth}, D\footcite[7]{toth}, E \citeauthor[8]{toth},
+F \citep[9]{toth}, G \citep[10][]{toth}, H \cite[\pnfmt{5} and \pnfmt{6}]{toth}.
+
+\begin{tabular}{ll}\cite[3]{toth} & \cite[p. 4]{toth}\end{tabular}
+\printbibliography
+\end{document}

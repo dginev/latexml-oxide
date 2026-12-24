@@ -1,0 +1,48 @@
+% mechanism: the copied one-shot `\nonl` (`\let\nl\oldnl` run by the line's own `\everypar`) takes the number of its line alone, also when the
+%   line opens a block or begins with a font command: LaTeX's `\textbf` starts the paragraph before its group (latex.ltx:9914 `\hmode@bgroup`).
+% witness: 1811.04919 ("Go to 2"), 2503.10232, 2503.13751 ("Return" is 6), 2006.07041; 40 of 1,813 census papers copy the macro
+% oracle:  pdflatex 0 `!`: numbers A 1, B 2, "if y" 3, C 4, D 5, E 6, F 7, G 8, "else" 9, S 10, T 11; none on "if x", "bold", "Return", "Foo", "if a", R;
+%   then U 1, W 2, none on the empty line and on "hyper" (`\hfill` of `\;`, algorithm2e.sty:1702, and `\hspace` begin a line)
+% engines: rust MAIN1535 no number on A, F, T; perl right (its lines run `\everypar` at their start, outside any group)
+% expect:  the same
+% status:  RED (MAIN1535, LISTCITEr0) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 13 `<tag><text font="bold">`
+% row:     has `<listingline><text font="bold">if</text> <emph font="italic">x</emph>`
+% row:     has `<tag><text font="bold">1</text></tag> </tags> <rule height="100%" width="1px"/> A;`
+% row:     has `<tag><text font="bold">3</text></tag> </tags><text font="bold">if</text> <emph font="italic">y</emph>`
+% row:     has `<tag><text font="bold">6</text></tag> </tags>E;`
+% row:     has `<listingline><text font="bold">bold</text> t;`
+% row:     has `<tag><text font="bold">7</text></tag> </tags>F;`
+% row:     has `<tag><text font="bold">8</text></tag> </tags>G;`
+% row:     has `<listingline><text font="typewriter">Foo(`
+% row:     has `<listingline> <rule height="100%" width="1px"/> R;`
+% row:     has `<tag><text font="bold">9</text></tag> </tags><text font="bold">else</text>`
+% row:     has `<tag><text font="bold">11</text></tag> </tags>T;`
+% row:     has `<tag><text font="bold">1</text></tag> </tags>U</listingline>`
+% row:     has `</text> v</listingline>`
+% row:     has `<tag><text font="bold">2</text></tag> </tags>W</listingline>`
+\documentclass{article}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\let\oldnl\nl\newcommand{\nonl}{\renewcommand{\nl}{\let\nl\oldnl}}
+\SetKwFunction{Foo}{Foo}
+\begin{document}
+\begin{algorithm}[H]
+\nonl\If{x}{A\; B\;}
+\If{y}{C\; D\;}
+E\;
+\nonl\textbf{bold} t\; F\;
+\nonl\Return 1\; G\;
+\nonl\Foo{1}\;
+\nonl\eIf{a}{\nonl R\;}{S\;}
+T\;
+\end{algorithm}
+\begin{algorithm}[H]
+\DontPrintSemicolon
+\nonl\;
+U\;
+\nonl\hspace{0pt}{\textbf{hyper}} v\;
+W\;
+\end{algorithm}
+\end{document}

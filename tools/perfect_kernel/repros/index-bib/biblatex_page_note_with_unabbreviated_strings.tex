@@ -1,0 +1,22 @@
+% mechanism: `abbreviate=false` (biblatex.sty:15369) prints the long bibliography strings (english.lbx, `{<long>}{<short>}`)
+% witness: trad-standard.bbx:16 sets it: 10 census papers, and 7 set it themselves
+% oracle:  pdflatex + bibtex 0 `!`: "[1, page 3]", "[1, pages 3-5]" (en dash), "[1, pages 2 and x]"
+% engines: rust LISTCITEr0 "p. 3"; MAIN1535 "3"
+% expect:  the same words
+% status:  RED (LISTCITEr0) -> GREEN (LISTCITE)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `, page 3]`
+% row:     has `, pages 3–5]`
+% row:     has `, pages 2 and x]`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bib}
+@book{toth, author={Fejes T\'oth, L\'aszl\'o}, title={Regular Figures}, year=1964, publisher={Pergamon}}
+@book{knuth, author={Knuth, Donald}, title={The Book}, year=1984, publisher={AW}}
+\end{filecontents*}
+\usepackage[backend=bibtex,abbreviate=false]{biblatex}
+\addbibresource{\jobname.bib}
+\begin{document}
+A \cite[3]{toth}, B \cite[3--5]{toth}, C \cite[\ppno~2 and x]{toth}, \cite{knuth}.
+\printbibliography
+\end{document}
