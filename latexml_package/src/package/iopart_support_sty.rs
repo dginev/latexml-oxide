@@ -368,12 +368,12 @@ LoadDefinitions!({
   // iopart.cls:489-510 (0712.1190's copy; :498-519 in 1509.00381's): `\appendix` numbers the equations within
   // the appendix section (`\eqnobysec`; `\appendix*` does not, and, `\@ifnextchar`, leaves its `*`), resets the counters,
   // and prints "Appendix A" as the section number, equations "A.1" ("A1" unnumbered by section), tables and figures "A1"
-  // (reset by each appendix section when numbered by section). The kernel's `\appendix` (article_cls.rs `\@appendix`)
+  // (reset by each appendix section when numbered by section). The kernel's `\appendix` (article_cls.rs `\lx@begin@appendix`)
   // runs first for the `ltx:appendix` units, their tag the section number alone ("Appendix A", not the kernel's
   // `\appendixname` before it). Perl's binding leaves `\appendix` the kernel's (equations 70, 72 where the
   // PDF prints A.1, A.3): KNOWN_PERL_ERRORS #1078. Guard `perfect_kernel_batch78n::iopart_appendix_numbers`.
   DefMacro!("\\appendix", "\\@ifnextchar*{\\lx@iopart@appendix@star}{\\eqnobysec\\lx@iopart@appendix@star}");
-  RawTeX!(r"\def\lx@iopart@appendix@star{\@appendix\par
+  RawTeX!(r"\def\lx@iopart@appendix@star{\lx@begin@appendix\par
  \ifnumbysec\@addtoreset{table}{section}\@addtoreset{figure}{section}\fi
  \setcounter{section}{0}\setcounter{subsection}{0}\setcounter{subsubsection}{0}%
  \setcounter{equation}{0}\setcounter{figure}{0}\setcounter{table}{0}%

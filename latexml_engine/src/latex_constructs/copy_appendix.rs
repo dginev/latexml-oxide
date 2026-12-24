@@ -25,17 +25,17 @@ fn reads_an_argument(meaning: &Stored) -> bool {
 /// `\section` (IEEEtran.cls:5695, apxproof.sty) starts a section.
 pub(super) fn copy_starts_appendices(unit: &str) -> bool {
   is_defined("\\lx@copy@appendix")
-    && x_equals(&T_CS!("\\@appendix"), &T_CS!("\\relax"))
+    && x_equals(&T_CS!("\\lx@begin@appendix"), &T_CS!("\\relax"))
     && lookup_mapping("BACKMATTER_ELEMENT", "ltx:appendix") == Some(Stored::from(s!("ltx:{unit}")))
     && !x_equals(&T_CS!(s!("\\{unit}")), &T_CS!("\\@@appendix"))
 }
 
 pub(crate) fn load() -> Result<()> {
-  // `\lx@class@appendix{<unit>}{<TeX code after \@appendix>}`: the body of article's, report's and book's `\appendix`.
+  // `\lx@class@appendix{<unit>}{<TeX code after \lx@begin@appendix>}`: the body of article's, report's and book's `\appendix`.
   DefMacro!("\\lx@class@appendix{}{}", sub[(unit, own)] {
     let unit = unit.to_string();
     let code = |tex: String| TokenizeInternal!(TeXString::assembled(tex)).unlist();
-    if x_equals(&T_CS!("\\@appendix"), &T_CS!("\\relax")) {
+    if x_equals(&T_CS!("\\lx@begin@appendix"), &T_CS!("\\relax")) {
       // The appendices are open: a second `\appendix`, or the class's under the copy's (`\let\oldapp\appendix`), starts
       // the letters again (article.cls:439-442).
       let below = if unit == "chapter" { "section" } else { "subsection" };
@@ -46,7 +46,7 @@ pub(crate) fn load() -> Result<()> {
       return Ok(Tokens::new(tokens));
     }
     let Some(copys) = copy_own_appendix() else {
-      let mut tokens = vec![T_CS!("\\@appendix")];
+      let mut tokens = vec![T_CS!("\\lx@begin@appendix")];
       tokens.extend(own.unlist());
       return Ok(Tokens::new(tokens));
     };
@@ -74,7 +74,7 @@ pub(crate) fn load() -> Result<()> {
   DefMacro!(
     "\\lx@open@appendix{}",
     r"\xdef\lx@open@appendix@count{\the\csname c@#1\endcsname}%
-\global\expandafter\let\expandafter\lx@open@appendix@the\csname the#1\endcsname\@appendix
+\global\expandafter\let\expandafter\lx@open@appendix@the\csname the#1\endcsname\lx@begin@appendix
 \global\csname c@#1\endcsname\lx@open@appendix@count\relax
 \global\expandafter\let\csname the#1\endcsname\lx@open@appendix@the
 \@ifundefined{fnum@appendix}{\gdef\fnum@appendix{\lx@open@appendix@number{#1}\lx@@fnum@@}}{}%

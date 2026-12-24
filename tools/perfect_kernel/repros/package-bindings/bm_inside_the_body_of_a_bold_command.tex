@@ -1,0 +1,19 @@
+% mechanism: `\bm` stands in the body too, which bm.sty reads as nothing (bm.sty:164 `\let\bm\@firstofone`); the
+%   private name in front of the body leaves this one public, and the later `\bmdefine\bm{m}` then puts an m there.
+% witness:  2607.21828 1307.4422 (bodies with their own font commands), synthetic for the nested `\bm`
+% oracle:  pdflatex 0 `!`: bold "v + w", bold "m"
+% engines: rust MAIN1502 3 errors "\bm expands into itself"
+% expect:  0 errors; v, w, m, each once and bold
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMTok font="bold italic" role="UNKNOWN">v</XMTok>`
+% row:     count 1 `<XMTok font="bold italic" role="UNKNOWN">w</XMTok>`
+% row:     count 1 `<XMTok font="bold italic" role="UNKNOWN">m</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\bmdefine\bv{\bm{v}+w}
+\bmdefine\bm{m}
+\begin{document}
+$\bv$ $\bm$
+\end{document}

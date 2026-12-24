@@ -208,7 +208,7 @@ LoadDefinitions!({
   DefMacro!("\\email[]{}", "\\lx@add@email{\\lx@address@textfont{#2}}");
   DefMacro!("\\homepage[Default:\\lx@contact@url@name] Semiverbatim", "\\lx@add@url[name={#1}]{\\lx@address@textfont{#2}}");
   // emulateapj.cls's `{appendix}` (TL 2025, :744-797; its begin code is the `\appendix` a paper calls): the
-  // sections "A", the equations "A1" (aastex's `\@appendix`, aas_support_sty.rs), and with `[appendixfloats]` (:128-131)
+  // sections "A", the equations "A1" (aastex's `\lx@begin@appendix`, aas_support_sty.rs), and with `[appendixfloats]` (:128-131)
   // the figures and tables numbered within each appendix, "A1" (zeroed by each appendix section, :785), the running
   // numbers restored at the environment's end (:791-795). The copies without the option number them as their own
   // appendix code does, so the paper's copy decides: those that zero the counters (an uncommented
@@ -236,7 +236,7 @@ LoadDefinitions!({
 \def\endreferences{\lx@eapj@endreferences\iflx@page@twocolumn\lx@column@untracked\fi}");
   // (a two-column page turns to one here unless `twocolappendix`, emulateapj.cls:751-754; ours stays: no column known)
   RawTeX!(r"\@ifclasswith{emulateapj}{twocolappendix}{\let\lx@eapj@appendix@column\relax}{\let\lx@eapj@appendix@column\lx@column@untracked}
-\def\appendix{\iflx@page@twocolumn\lx@eapj@appendix@column\fi\@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
+\def\appendix{\iflx@page@twocolumn\lx@eapj@appendix@column\fi\lx@begin@appendix\setcounter{section}{0}\setcounter{subsection}{0}\setcounter{equation}{0}%
   \setcounter{remember@figure@num}{\c@figure}\setcounter{remember@table@num}{\c@table}\def\thesection{\Alph{section}}%
   \if@number@appendix@floats\setcounter{figure}{0}\setcounter{table}{0}%
   \def\thefigure{\thesection\@arabic\c@figure}\def\thetable{\thesection\@arabic\c@table}%

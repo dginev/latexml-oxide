@@ -1,0 +1,20 @@
+% mechanism: the class's `\maketitle` names `\@maketitle` with expl3's `\use:c`.
+% witness: synthetic (review of LOOPSELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust main as TeX; 7b9845a9d3c no "Report 7", 0 warnings
+% status:  RED (7b9845a9d3c) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{hookpage.cls}
+\ProvidesClass{hookpage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\ExplSyntaxOn \cs_set:Npn \maketitle { \use:c { @maketitle } } \ExplSyntaxOff
+\end{filecontents*}
+\documentclass{hookpage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

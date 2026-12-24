@@ -1,0 +1,17 @@
+% mechanism: `\title{…\footnotemark[1]}` and `\footnotetext[1]{…}` before the title is placed: the text, built first, finds no mark; at the document's end it goes to the mark in the title.
+% witness: astro-ph9608198
+% oracle:  pdflatex 0 `!`: "A Spectrum*" with the foot notes "*Based on data."
+% engines: rust e3c7689cda0 an empty note in the title and the text a note of its own in the body
+% expect:  0 errors; one note, in the title
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     count 1 `<note `
+% row:     count 1 `Based on data.</note></title>`
+\documentclass{article}
+\title{A Spectrum\footnotemark[1]}
+\author{Ann Lee}
+\begin{document}
+\footnotetext[1]{Based on data.}
+\maketitle
+Text.
+\end{document}

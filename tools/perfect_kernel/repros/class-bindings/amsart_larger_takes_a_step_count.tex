@@ -1,0 +1,14 @@
+% mechanism: "sizes as amsart.cls": `\larger` and `\smaller` take `[<steps>]` there (amsart.cls:171-180); ours take
+%   no argument and print it, and amsaddr brings ours over a raw class's own.
+% witness:  2209.14855 (`\larger[-3]`, relsize's), synthetic for amsart
+% oracle:  pdflatex 0 `!`: "A one big little B", no brackets; `\f@size` 10.95, 12 and 8
+% engines: rust MAIN1502 0 errors, prints "[2]big" and "[2]little"
+% expect:  0 errors; no "[2]"; the steps are entries of `\@typesizes` (110%, 120%, 80%)
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     lacks `[2]`
+% row:     has `<p>A <text fontsize="110%">one</text> <text fontsize="120%">big</text> <text fontsize="80%">little</text> B</p>`
+\documentclass{amsart}
+\begin{document}
+A {\larger one} {\larger[2]big} {\smaller[2]little} B
+\end{document}

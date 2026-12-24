@@ -1,0 +1,22 @@
+% mechanism: amsart itself with amsaddr. At 12pt `\Small` is entry 4 of the class's own table, 10pt (amsart.cls:290): 83% of the text's
+%   12pt, never its full size.
+% witness: 1007.0902 (AMSSIZEALIAS; the class amsaddr is written for)
+% oracle:  pdflatex 0 `!`: title, "ANN LEE / Univ. A / BOB ROE / Univ. B", "small Text." ("small" at 10pt of 12), both e-mails
+% engines: rust MAIN1453 as TeX, `\Small` 80%
+% expect:  0 errors; each author, address and e-mail once; `\Small` smaller than the text (80% or 83%)
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<personname>Ann Lee</personname> <contact name="Address: " role="address">Univ. A</contact>`
+% row:     has `<personname>Bob Roe</personname> <contact name="Address: " role="address">Univ. B</contact>`
+% row:     count 1 `ann@a.org`
+% row:     count 1 `bob@b.org`
+% row:     has `<p><text fontsize="8`
+\documentclass[12pt]{amsart}
+\usepackage{amsaddr}
+\title{On Nets}
+\author{Ann Lee}\address{Univ. A}\email{ann@a.org}
+\author{Bob Roe}\address{Univ. B}\email{bob@b.org}
+\begin{document}
+\maketitle
+{\Small small} Text.
+\end{document}

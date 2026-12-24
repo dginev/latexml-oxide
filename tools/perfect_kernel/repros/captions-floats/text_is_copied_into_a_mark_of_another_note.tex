@@ -1,0 +1,19 @@
+% mechanism: what 2601.08727 shows once its loop is cured: text 1 lists the marks of three authors, text 2 follows
+%   and is copied into the "2" INSIDE note 1 as well as into the author's own mark; its words stand twice, the first time in front of
+%   another author's affiliation. No loop, no message. A mark inside another note takes a text only when no mark outside notes does.
+% witness:  2601.08727 (`\footnotetext[1]{[1]Univ. [2]Univ. [3]Univ.}\footnotetext[2]{[2]Corresponding author}`), 2207.08597
+% oracle:  pdflatex 0 `!`: "A1 b2 .", notes "1 Maryland 2 Columbia" and "2 Corresponding."
+% engines: rust MAIN1502 0 errors, "Corresponding." twice, once before "Columbia"
+% expect:  0 errors; each text once; the mark inside note 1 stays a mark
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `A<note mark="1" role="footnote" `
+% row:     has `Maryland <note mark="2" role="footnotemark" `
+% row:     has ` b<note mark="2" role="footnote" `
+% row:     count 1 `Corresponding.`
+\documentclass{article}
+\begin{document}
+A\footnotemark[1] b\footnotemark[2].
+\footnotetext[1]{Maryland \footnotemark[2]Columbia}
+\footnotetext[2]{Corresponding.}
+\end{document}

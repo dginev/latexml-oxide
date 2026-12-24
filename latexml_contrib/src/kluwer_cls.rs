@@ -66,8 +66,11 @@ LoadDefinitions!({
     NewCounter!("chapter", "document", idprefix => "Ch", nested => vec!["section"]);
     NewCounter!("section", "chapter", idprefix => "S", nested => vec!["subsection"]);
     RawTeX!(r"\def\thesection{\thechapter.\arabic{section}}\def\@chapapp{\chaptername}");
-    DefMacro!("\\appendix", "\\@appendix\\gdef\\@chapapp{\\appendixname}");
-    DefPrimitive!("\\@appendix", {
+    DefMacro!(
+      "\\appendix",
+      "\\lx@begin@appendix\\gdef\\@chapapp{\\appendixname}"
+    );
+    DefPrimitive!("\\lx@begin@appendix", {
       start_appendices("chapter");
     });
   }

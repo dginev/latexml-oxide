@@ -1,0 +1,21 @@
+% mechanism: amsaddr_sty.rs loads ams_support, which lets `\Small` to `\footnotesize` (ams_support_sty.rs:142); amsart.cls and the
+%   classes copied from it define `\footnotesize` as `\Small`. amsaddr.sty itself sets no size command.
+% witness: 1007.0902 1311.5138 1702.00362 2004.10961 2211.16085 2403.04707 2501.07693 2603.07588 (AMSSIZEALIAS; aims.cls:144)
+% oracle:  pdflatex 0 `!`: "Small words. Text.", the first two at 8pt
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 0 errors (reads no `filecontents` class: OmniBus)
+% expect:  0 errors; the document without amsaddr
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p><text fontsize="80%">Small words.</text> Text.</p>`
+\begin{filecontents*}[overwrite]{amslike.cls}
+\ProvidesClass{amslike}
+\LoadClass{article}\RequirePackage{amsgen}
+\newcommand\Small{\@setfontsize\Small{8}{10}}\def\footnotesize{\Small}
+\let\authors\@empty \let\shortauthors\@empty \let\addresses\@empty
+\newcommand\email[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\end{filecontents*}
+\documentclass{amslike}
+\usepackage[foot]{amsaddr}
+\begin{document}
+{\footnotesize Small words.} Text.
+\end{document}

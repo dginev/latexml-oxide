@@ -1,0 +1,11 @@
+% oracle: pdflatex (TeX Live 2025), 0 errors: bold v (control, green before the fix)
+% status:  GREEN (no-regression control)
+% row: errors 0
+% row: warnings 0
+% row: count 1 `<XMTok font="bold italic" role="UNKNOWN">v</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\bmdefine\bv{v}
+\begin{document}
+$\bv$
+\end{document}

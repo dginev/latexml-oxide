@@ -1,0 +1,21 @@
+% mechanism: a robust math command written to a file of the document's own and read back (exam and answer packages do this):
+%   its text is the public name, as LaTeX's `\protected@write` leaves it.
+% oracle:  pdflatex 0 `!`
+% engines: MAIN1532 as TeX; the first LOOPSELF build writes `\lx@native@models`, which reads back as undefined `\lx` and the letters @native@models
+% status:  GREEN (e3c7689cda0; RED while the private names were `\lx@native@…`, `\lx@bm`)
+% row:     errors 0
+% row:     lacks `native`
+% row:     has `tex="M\models T"`
+\documentclass{article}
+\makeatletter
+\newwrite\ans
+\immediate\openout\ans=\jobname.ans
+\newcommand\answer[1]{{\let\protect\@unexpandable@protect\immediate\write\ans{#1\par}}}
+\makeatother
+\begin{document}
+\answer{If $M \models T$ then $a \iff b$, Planck $\hbar\omega$.}
+Body.
+
+\immediate\closeout\ans
+\input{\jobname.ans}
+\end{document}

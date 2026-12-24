@@ -1,0 +1,21 @@
+% mechanism: the class adds `\@maketitle` to its `\maketitle` with `\g@addto@macro`, which the lock refuses: the text it kept does
+%   not show the call, and the page's own lines were lost.
+% witness: synthetic (review of LOOPSELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust main as TeX; 7b9845a9d3c no "Report 7", 0 warnings
+% status:  RED (7b9845a9d3c) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\begin{filecontents*}[overwrite]{gaddpage.cls}
+\ProvidesClass{gaddpage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\def\maketitle{\thispagestyle{plain}}\g@addto@macro\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{gaddpage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

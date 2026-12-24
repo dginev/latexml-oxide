@@ -61,7 +61,7 @@ LoadDefinitions!({
   // elsart.cls:239-255 (0706.3521's copy; 71 copies papers ship alike) `\appendix`: the appendix sections "A", the
   // equations, figures and tables numbered within each appendix, "A.1" (`\app@number`: zeroed, reset by each appendix
   // section); `\appendix*` the same with the heading "Appendix" alone (`\lb@section{\appendixname}`). The kernel's
-  // `\appendix` (article_cls.rs `\@appendix`) runs first for the `ltx:appendix` units. Perl's elsart.cls.ltxml leaves
+  // `\appendix` (article_cls.rs `\lx@begin@appendix`) runs first for the `ltx:appendix` units. Perl's elsart.cls.ltxml leaves
   // the kernel's (equation 4, figure 2): KNOWN_PERL_ERRORS #1098. Guard
   // `perfect_kernel_batch78q::appendix_counters_interact_elsart`.
   elsart_support_core_sty::define_appendix_numbering()?;

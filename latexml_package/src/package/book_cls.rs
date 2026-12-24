@@ -215,14 +215,15 @@ LoadDefinitions!({
   Tag!("ltx:appendix", auto_close => true);
   // book.cls:520-524 `\appendix` also `\setcounter{section}{0}` (Perl's book.cls.ltxml leaves it): a back-matter
   // chapter steps no chapter, so its sections' count ran on into the appendix (".3" for pdflatex's ".1"), and each
-  // `\appendix` resets it, a second one too (`\@appendix` is `\relax` once the appendices start). svmult's main-matter
+  // `\appendix` resets it, a second one too (`\lx@begin@appendix` is `\relax` once the appendices start). svmult's main-matter
   // `\appendix` is a `\par` that resets nothing (svmult_cls.rs). Guards `perfect_kernel_batch78a::{
   // book_appendix_after_backmatter_restarts_sections, book_second_appendix_restarts_sections}`.
   DefMacro!(
     "\\appendix",
     "\\lx@class@appendix{chapter}{\\global\\c@section\\z@\\gdef\\@chapapp{\\appendixname}}"
   );
-  DefPrimitive!("\\@appendix", {
+  DefMacro!("\\@appendix", "\\lx@begin@appendix"); // (as article_cls.rs)
+  DefPrimitive!("\\lx@begin@appendix", {
     start_appendices("chapter");
   });
   // book.cls:283 `\newcommand\@chapapp{\chaptername}` (`\appendix` re-points it to

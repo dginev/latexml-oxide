@@ -158,7 +158,11 @@ LoadDefinitions!( {
   DefMacro!("\\appendix", "\\lx@class@appendix{section}{}");
 
   // Actually we should be using section counter
-  DefPrimitive!("\\@appendix", { start_appendices("section"); });
+  // (Perl's `\@appendix`, a name article.cls leaves free: `\let\@appendix\appendix` before a new `\appendix`,
+  // 1810.07488, made our `\appendix` run itself. It stays defined, so a class's `\newcommand\@appendix`, 2409.10396's
+  // ouparticle.cls, keeps the `<appendix>`.)
+  DefMacro!("\\@appendix", "\\lx@begin@appendix");
+  DefPrimitive!("\\lx@begin@appendix", { start_appendices("section"); });
 
   DefPrimitive!("\\tiny",         None, font => {size => 5 });
   DefPrimitive!("\\scriptsize",   None, font => {size => 7 });

@@ -1,0 +1,18 @@
+% mechanism: article's `\maketitle` runs the document's `\@maketitle`: the deposit is right.
+% witness: 2506.09393 (MAKETITLESELF; the page is used)
+% oracle:  pdflatex 0 `!`: "On Nets", "Report 7", "Text."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; the title and "Report 7" once
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+\documentclass{article}
+\makeatletter
+\def\@maketitle{\begin{center}\@title\par Report 7\end{center}}
+\makeatother
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+Text.
+\end{document}

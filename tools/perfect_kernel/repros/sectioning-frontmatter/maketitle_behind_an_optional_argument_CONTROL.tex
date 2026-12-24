@@ -1,0 +1,27 @@
+% mechanism: a `\maketitle` whose text does not name `\@maketitle`: `\@ifnextchar[` picks a helper, which typesets the page
+%   in a box. A test of what `\maketitle`'s body mentions drops "Report 7". (Of 1,118 shipped files with both macros, 54 never name it.)
+% witness:  1712.00836 (jfm.cls) 2406.10979 (jpp.cls) 1305.2803 (iau.cls) 1711.06128 (tlp.cls, new_tlp.cls)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust MAIN1502 as TeX
+% expect:  green today, stays green
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     has `<personname>Ann Lee</personname>`
+% row:     count 1 `Report 7`
+% row:     has `<title><tag close=" ">1</tag>A</title>`
+\begin{filecontents*}[overwrite]{optpage.cls}
+\ProvidesClass{optpage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\newbox\titlebox
+\def\maketitle{\@ifnextchar[{\m@ketitleone}{\m@ketitletwo}}
+\def\m@ketitletwo{\m@ketitleone[n]}
+\def\m@ketitleone[#1]{\begingroup\setbox\titlebox\vbox{\@maketitle}\unvbox\titlebox\endgroup}
+\end{filecontents*}
+\documentclass{optpage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

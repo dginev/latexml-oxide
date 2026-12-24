@@ -1,0 +1,19 @@
+% mechanism: as footnotemark_inside_its_own_footnotetext, in a ring of two: text 1 holds mark 2 and text 2 holds mark 1. A guard
+%   against a mark in ITS OWN text only does not end it.
+% witness: synthetic (neighbour of 2302.13206, FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "A1 b2 .", notes "1 Univ. 2 These." and "2 Other 1 text."
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); with the marks before the texts 0 errors; perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; both marks of the body hold their text
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `A<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="2" role="footnote`
+% row:     has ` b<note mark="2" role="footnote" `
+% row:     has `Other <note mark="1" role="footnote`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+\footnotetext[1]{Univ. \footnotemark[2]These.}
+\footnotetext[2]{Other \footnotemark[1]text.}
+A\footnotemark[1] b\footnotemark[2].
+\end{document}

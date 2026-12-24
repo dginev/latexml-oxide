@@ -1,0 +1,20 @@
+% mechanism: a private `\bm` in the body is not the whole of it. bm.sty expands the BODY when the command is defined
+%   (bm.sty:162-217, :307-316 `\xdef`), so a later meaning of a letter in it does not reach the command either.
+% witness:  2203.13661 2202.13312 (79 `\bmdefine\bphi{\phi}` …), synthetic for the redefinition (0 of 13 papers redefine such a letter)
+% oracle:  pdflatex 0 `!`: a bold straight phi, then "x + alpha" with a bold alpha
+% engines: rust MAIN1502 Fatal:Stomach:Recursion at `\alpha`; without that line 0 errors and a bold varphi
+% expect:  0 errors; the letters of the moment of definition
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<XMTok font="bold italic" name="phi" role="UNKNOWN">`
+% row:     count 1 `<XMTok font="bold italic" name="alpha" role="UNKNOWN">α</XMTok>`
+\documentclass{article}
+\usepackage{bm}
+\bmdefine\bphi{\phi}
+\renewcommand\phi{\varphi}
+\bmdefine\balpha{\alpha}
+\renewcommand\alpha{\balpha}
+\begin{document}
+$\bphi$, $x+\alpha$
+\end{document}

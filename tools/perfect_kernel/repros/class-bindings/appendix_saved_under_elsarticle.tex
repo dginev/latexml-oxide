@@ -1,0 +1,22 @@
+% mechanism: the brief names article_cls.rs:154 only; twelve more bindings define `\appendix` through the public
+%   `\@appendix` (elsarticle, elsart, aa, iopart, mn2e, svjour3, svmult, emulateapj, aastex, revtex4, report, book). TL's elsarticle.cls
+%   leaves the name free, so the witness's line ends in the same Fatal there.
+% witness:  1810.07488 (style.sty:17-18)
+% oracle:  pdflatex 0 `!`: "1. A", "Annex A. B"
+% engines: rust MAIN1502 Fatal:Timeout:PushbackLimit, no text
+% expect:  0 errors; the appendix as plain `\appendix` gives it
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `</section> <appendix inlist="toc" `
+% row:     has `<tag role="refnum">Annex A</tag>`
+% row:     has `B</title>`
+\documentclass{elsarticle}
+\makeatletter
+\let\@appendix\appendix
+\def\appendix{\@appendix\renewcommand\appendixname{Annex}}
+\makeatother
+\begin{document}
+\section{A}
+\appendix
+\section{B}
+\end{document}

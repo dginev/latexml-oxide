@@ -1,0 +1,21 @@
+% mechanism: as footnotemark_inside_its_own_footnotetext, for a table's note and for a text with two marks in the body.
+% witness: synthetic (neighbour of 2302.13206, FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "A1 b1 .", "a2" in the table, the note "1 Univ. 1 These." (TeX drops a `\footnotetext` inside a float; we keep it)
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML), for each half alone too; perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; every mark of the body holds its text (two marks of one text hold it twice today, as Perl: not pinned)
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A<note mark="1" role="footnote" `
+% row:     has ` b<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="1" role="footnotemark" `
+% row:     has `<td align="left">a<note mark="2" role="footnote" `
+% row:     has `Table <note mark="2" role="footnotemark" `
+% row:     count 1 `note.</note>`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+A\footnotemark[1] b\footnotemark[1].
+\footnotetext[1]{Univ. \footnotemark[1]These.}
+\begin{table}\begin{tabular}{l}a\footnotemark[2]\end{tabular}
+\footnotetext[2]{Table \footnotemark[2]note.}\end{table}
+\end{document}

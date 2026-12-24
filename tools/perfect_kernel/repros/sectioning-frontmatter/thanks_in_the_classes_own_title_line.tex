@@ -1,0 +1,22 @@
+% mechanism: a class's `\@maketitle` prints a store of its own whose text holds a `\thanks` (qjmam.cls:158-160 `\let\footnote\thanks`,
+%   `\extraauthor`); the replay lets `\thanks` to `\@gobble`, which the deposit of `\@maketitle` never did: the note is lost.
+% witness: 1712.07561 (three e-mails lost)
+% oracle:  pdflatex 0 `!`: "Bob Roe*" with the foot note "bob@x.org"
+% engines: MAIN1532 as TeX; the first LOOPSELF build loses "bob@x.org"
+% status:  GREEN (e3c7689cda0; RED while `\@maketitle` ran inside the replay)
+% row:     errors 0
+% row:     count 1 `bob@x.org`
+\begin{filecontents*}[overwrite]{revextra.cls}
+\LoadClass{article}
+\def\@extraline{}
+\newcommand\extraline[1]{\def\@extraline{#1}}
+\def\@maketitle{\begin{center}\let\footnote\thanks{\Large\@title\par}{\@author\par}With \@extraline\par\end{center}}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\endgroup\global\let\maketitle\relax}
+\end{filecontents*}
+\documentclass{revextra}
+\title{On Nets}\author{Ann Lee}
+\extraline{BOB ROE\footnote{bob@x.org}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

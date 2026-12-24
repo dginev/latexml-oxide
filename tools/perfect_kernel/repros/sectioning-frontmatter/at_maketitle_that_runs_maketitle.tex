@@ -1,0 +1,24 @@
+% mechanism: a ring of two: `\@maketitle` runs `\maketitle`, which does not use it. A guard against an `\@maketitle` that names
+%   ITSELF leaves this one: the deposit calls the deposit.
+% witness:  2506.09393 (a leftover `\@maketitle` beside a class's own `\maketitle`), synthetic for the ring
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 8", "1 A"; no "UNUSED"
+% engines: rust MAIN1502 Fatal:Stomach:Recursion, title and author only
+% expect:  0 errors; what `\maketitle` prints
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     lacks `UNUSED`
+% row:     count 1 `Report 8`
+% row:     has `<title><tag close=" ">1</tag>A</title>`
+\begin{filecontents*}[overwrite]{ringpage.cls}
+\ProvidesClass{ringpage}
+\LoadClass{article}
+\def\maketitle{\begin{center}\@title\par\@author\par Report 8\end{center}}
+\def\@maketitle{\maketitle\begin{center}UNUSED\end{center}}
+\end{filecontents*}
+\documentclass{ringpage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

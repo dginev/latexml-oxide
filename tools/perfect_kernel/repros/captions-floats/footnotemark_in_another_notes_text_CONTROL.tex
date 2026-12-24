@@ -1,0 +1,22 @@
+% mechanism: marks inside notes that name another note, or stand in `\footnote` and `\thanks`: no copy meets its own source.
+% witness: 2302.13206 (FOOTNOTESELF; no mark in its own text)
+% oracle:  pdflatex 0 `!`: "Ann*", "A1 b2 .", "C1", notes "* Thanks ¶ all.", "1 Univ. 2 These.", "1 Foot 1 here."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; each inner mark stays a mark
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `role="thanks">Thanks <note mark="5" role="footnotemark" `
+% row:     has `<p>A<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="2" role="footnotemark" `
+% row:     has ` b<note mark="2" role="footnotemark" `
+% row:     has `Foot <note mark="1" role="footnotemark" `
+% row:     count 1 `These.`
+\documentclass{article}
+\title{T}\author{Ann\thanks{Thanks \protect\footnotemark[5]all.}}
+\begin{document}
+\maketitle
+A\footnotemark[1] b\footnotemark[2].
+\footnotetext[1]{Univ. \footnotemark[2]These.}
+
+C\footnote{Foot \footnotemark[1]here.}
+\end{document}

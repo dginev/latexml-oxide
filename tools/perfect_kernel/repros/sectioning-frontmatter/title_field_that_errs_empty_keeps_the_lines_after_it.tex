@@ -1,0 +1,24 @@
+% mechanism: ismir.sty:133-172 `\@maketitle` prints `\uppercase \@title`, which errs with the title emptied; the class's `\maketitle`
+%   then prints its licence block. Run inside the replay, the error drops the block with it.
+% witness: 2307.15913, 2409.04702
+% oracle:  pdflatex 0 `!`: page 1 ends with the block
+% engines: MAIN1532 as TeX; the first LOOPSELF build loses the block
+% status:  GREEN (e3c7689cda0; RED while `\@maketitle` ran inside the replay)
+% row:     errors 0
+% row:     count 1 `Licensed under a Creative Commons licence.`
+\begin{filecontents*}[overwrite]{revismir.sty}
+\newcommand\permission{\begin{figure}[b]\footnotesize Licensed under a Creative Commons licence.\end{figure}}
+\def\maketitle{\par\begingroup\twocolumn[\@maketitle]\permission\@thanks\endgroup
+  \let\maketitle\relax\let\@maketitle\relax}
+\def\@maketitle{\newpage\null
+  \begin{center}{\Large\bf\uppercase\@title\par}\vskip2em
+  {\large\begin{tabular}[t]{c}\@author\\\end{tabular}\par}\end{center}\par\vskip2em}
+\end{filecontents*}
+\documentclass[twocolumn]{article}
+\usepackage{revismir}
+\title{{A Dataset}}
+\author{Ann Bell}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

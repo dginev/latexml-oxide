@@ -1,0 +1,21 @@
+% mechanism: "make them robust as latex.ltx does" (`\hbar` -> `\protect\hbar<space>`) empties every root and accent whose
+%   unbraced argument is the symbol: `\sqrt{}\hbar`, silent (simulated with `\DeclareRobustCommand`). A plain macro over ONE private
+%   name (`\def\hbar{\lx@hbar}`) keeps them right and cures the `\edef` too; or wait for ROBUSTCS's reader.
+% witness:  1309.2356 2508.04341 hep-th9112028 (53 `\sqrt\hbar`) chao-dyn9812011 (20) 2306.10078 (`\tilde \hbar`) 2605.31331 1710.02022
+% oracle:  pdflatex 0 `!`: root of hbar, third root of hbar, tilde, bar and hat on hbar, hbar/2, "a not-models b"
+% engines: rust MAIN1502 as TeX
+% expect:  green today, stays green
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\sqrt{\hbar}\omega" text="square-root@(Planck-constant-over-2-pi) * omega"`
+% row:     has `tex="\sqrt[3]{\hbar}"`
+% row:     has `tex="\tilde{\hbar}"`
+% row:     has `tex="\bar{\hbar}"`
+% row:     has `tex="\frac{\hbar}{2}"`
+% row:     has `text="a not-models b"`
+% row:     lacks `meaning="absent"`
+\documentclass{article}
+\begin{document}
+$\sqrt\hbar\omega$, $\sqrt[3]\hbar$, $\tilde \hbar$, $\bar\hbar$, $\hat\hbar$, $\frac\hbar2$, $a\not\models b$.
+\end{document}

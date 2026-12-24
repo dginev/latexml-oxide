@@ -1,0 +1,12 @@
+% mechanism: amsart.cls:350, :354 `\Tiny` is entry 1 of `\@typesizes`, 5pt; ams_support_sty.rs:140 fixes 4pt, as Perl. No loop, no message.
+% witness: synthetic (neighbour of 1007.0902, AMSSIZEALIAS: the sizes amsart.cls's `\@xsetfontsize` gives)
+% oracle:  pdflatex 0 `!`: `\f@size` is 8, 7, 5 in the three groups
+% engines: rust MAIN1453 0 errors, 80%, 70%, 40%; perl the same (40%)
+% expect:  0 errors; 80%, 70%, 50%
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A <text fontsize="80%">small</text> <text fontsize="70%">smaller</text> <text fontsize="50%">tiny</text> B</p>`
+\documentclass{amsart}
+\begin{document}
+A {\Small small} {\SMALL smaller} {\Tiny tiny} B
+\end{document}

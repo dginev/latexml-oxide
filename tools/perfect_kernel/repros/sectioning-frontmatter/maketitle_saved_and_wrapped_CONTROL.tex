@@ -1,0 +1,25 @@
+% mechanism: the class saves LaTeX's `\maketitle` and wraps it: its own body names neither `\@maketitle` nor any macro whose
+%   text here does (ours is native). LaTeX's runs the class's page.
+% witness:  1710.03078 (mdpi.cls `\org@maketitle`) 2008.11229 (sbc-template.sty `\maketitleOLD`) 2208.02321 (vgtc.cls `\vgtc@origmaketitle`)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust MAIN1502 as TeX
+% expect:  green today, stays green
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     has `<personname>Ann Lee</personname>`
+% row:     count 1 `Report 7`
+% row:     has `<title><tag close=" ">1</tag>A</title>`
+\begin{filecontents*}[overwrite]{wrappage.cls}
+\ProvidesClass{wrappage}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\let\org@maketitle\maketitle
+\def\maketitle{\org@maketitle\thispagestyle{empty}}
+\end{filecontents*}
+\documentclass{wrappage}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

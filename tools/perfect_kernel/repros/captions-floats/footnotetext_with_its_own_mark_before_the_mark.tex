@@ -1,0 +1,16 @@
+% mechanism: as footnotemark_inside_its_own_footnotetext, from the other caller: the text comes first and the mark looks for it.
+% witness: synthetic (neighbour of 2302.13206, FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "A1 b." and one note "1 Univ. 1 These."
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; the text once, in the outer mark, with its inner mark
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `A<note mark="1" role="footnote" `
+% row:     has `Univ. <note mark="1" role="footnotemark" `
+% row:     count 1 `These.`
+% row:     lacks `role="footnotetext"`
+\documentclass{article}
+\begin{document}
+\footnotetext[1]{Univ. \footnotemark[1]These.}
+A\footnotemark[1] b.
+\end{document}

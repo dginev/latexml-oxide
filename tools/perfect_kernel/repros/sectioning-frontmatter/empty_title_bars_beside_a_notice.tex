@@ -1,0 +1,26 @@
+% mechanism: `\@maketitle` of the NeurIPS styles draws a 4pt and a 1pt bar round the title; run inside the replay, which is kept for the
+%   notice after it, the emptied page is kept too: two bars and an empty table under the abstract.
+% witness: 2606.02915, 2309.14502, 1506.04304, 1712.01169, 2409.11430, 1910.04998, 1705.05427, 2105.02964, 2107.07455
+% oracle:  pdflatex 0 `!`: the bars stand round the title only
+% engines: MAIN1532 keeps the notice alone; the first LOOPSELF build adds the bars and an empty table
+% status:  GREEN (e3c7689cda0; RED while `\@maketitle` ran inside the replay)
+% row:     errors 0
+% row:     count 1 `Preprint. Under review.`
+% row:     lacks `<rule `
+% row:     lacks `<tabular`
+\begin{filecontents*}[overwrite]{revbars.sty}
+\newcommand\@toptitlebar{\hrule height4pt\vskip.25in}
+\newcommand\@bottomtitlebar{\vskip.29in\hrule height1pt\vskip.09in}
+\def\@maketitle{\vbox{\hsize\textwidth\@toptitlebar\centering{\LARGE\bf\@title\par}\@bottomtitlebar
+  \begin{tabular}[t]{c}\bf\rule{0pt}{24pt}\@author\end{tabular}\vskip.3in}}
+\def\maketitle{\par\begingroup\@maketitle\@thanks\@notice\endgroup\let\maketitle\relax}
+\def\@notice{\begin{figure}[b]Preprint. Under review.\end{figure}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{revbars}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\begin{abstract}An abstract.\end{abstract}
+\section{One}Text.
+\end{document}

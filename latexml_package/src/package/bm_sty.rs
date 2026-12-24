@@ -4,12 +4,9 @@ use crate::prelude::*;
 
 mod formulas;
 
-/// bm.sty's `\bm@define` (:307-316) `\xdef`s `\<name>` from its body, so a body that names
-/// `\<name>` itself (`\DeclareBoldMathCommand{\nabla}{\nabla}`) makes it bold over its meaning
-/// at that moment. Our body stays unexpanded, so that meaning is saved globally under a name of
-/// its own, `\lx@bm@saved@<n>@<name>` (a new `<n>` per definition, as each `\xdef` sees the
-/// meaning just before it: a second self-referential definition must not save the first's
-/// wrapper under the same name), and the body refers to that; a plain `\gdef` would recurse.
+/// bm.sty's `\bm@define` (:307-316) `\xdef`s `\<name>` from its body, so a later meaning of `\bm` or of a command in it
+/// does not reach it (1708.03093, 2203.13661, 2202.13312, 1402.0643, 2210.08589): each command of ours is saved
+/// ([`private_name`]). `\bm@protect` (:317-322) writes `\<name>` itself to a file.
 fn bm_define(cs: Tokens, body: Tokens) -> Result<Tokens> {
   let Some(target) = cs
     .unlist()
@@ -20,29 +17,23 @@ fn bm_define(cs: Tokens, body: Tokens) -> Result<Tokens> {
     return Ok(Tokens::new(Vec::new()));
   };
   let mut body = body.unlist();
-  let mut out = Vec::new();
-  if body.contains(&target) {
-    let n = lookup_int("lx@bm@saved@count") + 1;
-    assign_value("lx@bm@saved@count", n, Some(Scope::Global));
-    let saved = T_CS!(
-      &target.with_cs_name(|name| { s!("\\lx@bm@saved@{n}@{}", name.trim_start_matches('\\')) })
-    );
-    out.extend([T_CS!("\\global"), T_CS!("\\let"), saved, target]);
-    for token in body.iter_mut() {
-      if *token == target {
-        *token = saved;
-      }
+  for token in body.iter_mut() {
+    if matches!(token.get_catcode(), Catcode::CS | Catcode::ACTIVE) && has_meaning(token) {
+      *token = private_name(token)?;
     }
   }
-  out.extend([
+  let mut out = vec![
     T_CS!("\\gdef"),
     target,
     T_BEGIN!(),
-    T_CS!("\\bm"),
+    T_CS!("\\bm@protect"),
+    target,
     T_BEGIN!(),
-  ]);
+    T_CS!("\\bm  "),
+    T_BEGIN!(),
+  ];
   out.extend(body);
-  out.extend([T_END!(), T_END!()]);
+  out.extend([T_END!(), T_END!(), T_END!()]);
   Ok(Tokens::new(out))
 }
 
@@ -541,6 +532,9 @@ LoadDefinitions!({
   DefMacro!("\\bm{}", sub[(arg)] {
     bold_math("\\bm", T_CS!("\\lx@bm@bold"), arg, BoldArgument::Scanned)
   }, protected => true);
+  // `\bmdefine`'s own `\bm`, by the name `private_name` gives it.
+  Let!("\\bm  ", "\\bm");
+  RawTeX!(r"\def\bm@protect#1{\ifx\protect\@typeset@protect\expandafter\@firstofone\else\protect#1\expandafter\@gobble\fi}");
   define_bold_delimiter()?;
   // `\boldmath` in what `\bm` makes of text (`formulas.rs`), not shown in a formula's `tex=` (`$a\text{\bm{x}}$`).
   DefPrimitive!("\\lx@bm@boldmath", sub[()] {

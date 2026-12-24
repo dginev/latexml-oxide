@@ -371,10 +371,15 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@record@bibstyle{}", sub[(style)] {
     record_bibstyle(&Expand!(style).to_string(), Some(Scope::Global));
   });
+  // `\bibliographystyle` only writes `\bibstyle{…}` to the .aux (latex.ltx:17779-17787), which the next run reads with
+  // the meaning `\bibstyle` has then (natbib's `\bibstyle@<name>` hooks). So a `\bibstyle` let to `\bibliographystyle`
+  // (1907.07592) writes the line once more and ends.
   DefMacro!(
     "\\bibliographystyle Semiverbatim",
-    "\\lx@record@bibstyle{#1}\\bibstyle{#1}"
+    "\\lx@record@bibstyle{#1}\\lx@read@bibstyle{#1}"
   );
+  RawTeX!(r"\protected\def\lx@read@bibstyle#1{\let\lx@read@bibstyle\@gobble\bibstyle{#1}\let\lx@read@bibstyle\lx@reads@bibstyle}
+\let\lx@reads@bibstyle\lx@read@bibstyle");
 
   DefConditional!("\\if@lx@inbibliography");
   // What a package typesets between the bibliography's heading and its list: natbib's

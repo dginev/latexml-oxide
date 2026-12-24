@@ -1,0 +1,20 @@
+% mechanism: as amsaddr_over_a_class_whose_footnotesize_is_Small, the other alias: ams_support_sty.rs:141 lets `\SMALL` to `\scriptsize`.
+% witness: synthetic (neighbour of 1007.0902, AMSSIZEALIAS; aims.cls:145)
+% oracle:  pdflatex 0 `!`: "A smaller B", "smaller" at 7pt
+% engines: rust MAIN1453 Fatal:Timeout:Convert "Conversion timed out!", no text; perl 0 errors (reads no `filecontents` class: OmniBus)
+% expect:  0 errors; the document without amsaddr
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<p>A <text fontsize="70%">smaller</text> B</p>`
+\begin{filecontents*}[overwrite]{amslikf.cls}
+\ProvidesClass{amslikf}
+\LoadClass{article}\RequirePackage{amsgen}
+\newcommand\SMALL{\@setfontsize\SMALL{7}{8}}\def\scriptsize{\SMALL}
+\let\authors\@empty \let\shortauthors\@empty \let\addresses\@empty
+\newcommand\email[2][]{\g@addto@macro\addresses{\email{#1}{#2}}}
+\end{filecontents*}
+\documentclass{amslikf}
+\usepackage{amsaddr}
+\begin{document}
+A {\scriptsize smaller} B
+\end{document}

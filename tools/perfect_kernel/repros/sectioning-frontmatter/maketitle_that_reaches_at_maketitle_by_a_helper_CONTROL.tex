@@ -1,0 +1,22 @@
+% mechanism: a `\maketitle` that runs `\@maketitle` through a helper and `\csname`: reading its text for `\@maketitle` finds none.
+% witness: 2506.09393 (MAKETITLESELF; the page is used)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "Text."
+% engines: rust MAIN1453 as TeX
+% expect:  0 errors; "Report 7", which only `\@maketitle` prints, is kept once
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     has `<personname>Ann Lee</personname>`
+% row:     count 1 `Report 7`
+% row:     has `<p>Text.</p>`
+\documentclass{article}
+\makeatletter
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\def\printtitle{\csname @maketitle\endcsname}
+\def\maketitle{\begingroup\printtitle\endgroup}
+\makeatother
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+Text.
+\end{document}

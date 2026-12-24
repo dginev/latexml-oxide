@@ -1,0 +1,24 @@
+% mechanism: the class's `\maketitle` builds the name `\@maketitle` from parts, which no reading of its text shows: the page is
+%   deposited, as where the text names it.
+% witness: synthetic (neighbour of 2506.09393, MAKETITLESELF)
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Report 7", "1 A"
+% engines: rust e3c7689cda0 as TeX
+% expect:  0 errors; "Report 7", which only `\@maketitle` prints, once
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     count 1 `Report 7`
+% row:     has `<title><tag close=" ">1</tag>A</title>`
+\begin{filecontents*}[overwrite]{builtname.cls}
+\ProvidesClass{builtname}
+\LoadClass{article}
+\def\@maketitle{\begin{center}\@title\par\@author\par Report 7\end{center}}
+\def\page@name{maketitle}
+\def\maketitle{\begingroup\csname @\page@name\endcsname\endgroup}
+\end{filecontents*}
+\documentclass{builtname}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+\maketitle
+\section{A}
+\end{document}

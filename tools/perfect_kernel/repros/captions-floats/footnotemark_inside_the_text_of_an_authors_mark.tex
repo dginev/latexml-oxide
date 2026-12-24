@@ -1,0 +1,18 @@
+% mechanism: as footnotemark_inside_its_own_footnotetext, for the title block's mark, paired by value (`_fnvalue`) since it prints "*".
+% witness: synthetic (neighbour of 2302.13206, FOOTNOTESELF)
+% oracle:  pdflatex 0 `!`: "T / Ann*" and the note "1 Univ. 1 These." after "Body."
+% engines: rust MAIN1453 no end (Fatal:timeout:wallclock, no XML); perl Fatal:perl:deep_recursion (appendClone_aux)
+% expect:  0 errors; the author's note, as without the inner mark
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<personname>Ann</personname> <note mark="*" role="footnote" `
+% row:     has `Univ. <note mark="1" role="footnotemark" `
+% row:     count 1 `These.`
+% row:     has `<p>Body.</p>`
+\documentclass{article}
+\title{T}\author{Ann\footnotemark[1]}
+\begin{document}
+\maketitle
+\footnotetext[1]{Univ. \footnotemark[1]These.}
+Body.
+\end{document}

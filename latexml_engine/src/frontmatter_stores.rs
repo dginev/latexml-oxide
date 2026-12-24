@@ -8896,6 +8896,48 @@ fn own_title_page() -> Option<Tokens> {
     .or_else(|| own(&T_CS!("\\@maketitle")).filter(|_| crate::latex_constructs::own_maketitle()))
 }
 
+/// Would running the class's or the document's own `\@maketitle` never end, its text calling itself or `\maketitle`
+/// (2506.09393, style.cls:195)?
+pub(crate) fn own_title_page_never_ends() -> bool {
+  let page = T_CS!("\\@maketitle");
+  let names = &[page, T_CS!("\\maketitle")];
+  surely_calls(&page, names, &mut FxHashSet::default()) == Some(true)
+}
+
+/// Does running `cs`, a raw file's or the document's macro, call one of `names`? `Some(false)` where its text does not
+/// settle it: at a conditional, or where a name first stands in braces or as an argument (`\let`, `\def`).
+fn surely_calls(cs: &Token, names: &[Token], seen: &mut FxHashSet<SymStr>) -> Option<bool> {
+  let body = body_from(cs, &[DefinitionOrigin::File, DefinitionOrigin::Document])?;
+  if !seen.insert(cs.get_cs_name()) {
+    return None;
+  }
+  let mut rest = body.unlist_ref().as_slice();
+  // (a command that takes arguments came before, with no group since)
+  let mut argument = false;
+  while let Some((t, after)) = rest.split_first() {
+    if let Some(past) = tokens_group_end(rest, 0) {
+      if rest[..past].iter().any(|t| names.contains(t)) {
+        return Some(false);
+      }
+      (rest, argument) = (&rest[past..], false);
+      continue;
+    }
+    rest = after;
+    if names.contains(t) {
+      return Some(!argument);
+    }
+    if opens_a_conditional(t) {
+      return Some(false);
+    }
+    if !argument && let Some(answer) = surely_calls(t, names, seen) {
+      return Some(answer);
+    }
+    let definition = lookup_definition(t).ok().flatten();
+    argument |= definition.is_some_and(|d| d.get_num_args() > 0);
+  }
+  None
+}
+
 /// Does the title page `root` read `target` in its live code (`reads_of_branches`, the switches as they are), or in a
 /// macro of a raw file's or the document's own it reaches? `reached` answers for a name none of them defined, where
 /// it knows (`Some`); else the walk goes on past it.

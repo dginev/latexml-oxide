@@ -472,6 +472,7 @@ pub(crate) fn load() -> Result<()> {
     relocate_footnote(doc, node)?;
     address_note_contacts(doc, node)?;
   });
+  Tag!("ltx:document", after_close => sub[doc, _node] { relocate_inner_footnotes(doc)?; });
 
   // Style parameters
   // \footnotesep register lives in `latex_constructs_rust_only.rs` section 8.

@@ -212,7 +212,8 @@ LoadDefinitions!({
     "\\appendix",
     "\\lx@class@appendix{chapter}{\\gdef\\@chapapp{\\appendixname}}"
   );
-  DefPrimitive!("\\@appendix", {
+  DefMacro!("\\@appendix", "\\lx@begin@appendix"); // (as article_cls.rs)
+  DefPrimitive!("\\lx@begin@appendix", {
     start_appendices("chapter");
   });
   // report.cls:277 `\newcommand\@chapapp{\chaptername}` (`\appendix` re-points it to

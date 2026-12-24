@@ -8,6 +8,9 @@
 // by latex_constructs.pool.ltxml. These definitions are always available.
 use crate::{prelude::*, text_box_args::holds_formula};
 
+mod robust;
+pub use robust::private_name;
+
 /// DEP-17d helper for the dominant 3-arg `DefMath!("\\cs", None, "char"…)`
 /// shape (195+ entries here). `paramlist = None` matches the macro's
 /// `(text, paramlist, present)` arm exactly — distinct from
@@ -263,6 +266,7 @@ fn vphantom_size(whatsit: &mut Whatsit) -> Result<()> {
 
 #[rustfmt::skip]
 LoadDefinitions!({
+  let format_macros = begin_meaning_recorder();
   //----------------------------------------------------------------------
   //  Actually from LaTeX; Table 3.3, Greek, p.41
   //----------------------------------------------------------------------
@@ -1432,4 +1436,6 @@ LoadDefinitions!({
   DefMacro!("\\brack",
     "\\lx@generalized@over{\\brack}{thickness=0pt,left=\\lx@left[,right=\\lx@right]}",
     protected => true);
+
+  robust::keep_format_macros(format_macros)?;
 });

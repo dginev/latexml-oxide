@@ -1,0 +1,24 @@
+% mechanism: a class's `\newcommand\@appendix` keeps our definition today (the name exists here, not in article.cls), so
+%   its `\appendix` still gives an `<appendix>`. Should the public name go away with the private one, the class's own runs and the
+%   appendix becomes a second `<section>` "A" (simulated with another name). Keep `\@appendix`, let to the private name.
+% witness:  2409.10396 (ouparticle.cls:190-206)
+% oracle:  pdflatex 0 `!`: "1 A", "A B"
+% engines: rust MAIN1502 an `<appendix>`
+% expect:  green today, stays green
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     has `</section> <appendix inlist="toc" xml:id="A1">`
+% row:     has `<tag role="refnum">A</tag>`
+\begin{filecontents*}[overwrite]{ownappendix.cls}
+\ProvidesClass{ownappendix}
+\LoadClass{article}
+\renewcommand\appendix{\@ifstar\@starappendix\@appendix}
+\newcommand\@starappendix{\par\setcounter{section}{0}\gdef\thesection{\appendixname}}
+\newcommand\@appendix{\par\setcounter{section}{0}\gdef\thesection{\@Alph\c@section}}
+\end{filecontents*}
+\documentclass{ownappendix}
+\begin{document}
+\section{A}
+\appendix
+\section{B}
+\end{document}

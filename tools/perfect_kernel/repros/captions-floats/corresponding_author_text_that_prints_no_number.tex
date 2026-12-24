@@ -1,0 +1,26 @@
+% mechanism: two of its nine papers loop by this shape, not by the brief's: the class's `\footnotetext` has no number,
+%   prints none (`\fnsymbol` of 0), and its text begins with the author's mark; mark and text meet by the counter's value.
+% witness:  2302.13206 1805.05002 (anzsauth.cls:217-220 `\corrauth`)
+% oracle:  pdflatex 0 `!`: "Ann Lee*", the note "* Author to whom correspondence should be addressed."
+% engines: rust MAIN1502 no end (time-out, no XML)
+% expect:  0 errors; the author's name once, the text once
+% status:  RED (e3c7689cda0) -> GREEN (LOOPSELF)
+% row:     errors 0
+% row:     has `<personname>Ann Lee</personname>`
+% row:     count 1 `Author to whom correspondence should be addressed.`
+% row:     has `<p>Text.</p>`
+\begin{filecontents*}[overwrite]{corrauth.cls}
+\ProvidesClass{corrauth}
+\LoadClass{article}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\let\@corraddr\@empty
+\def\corrauth{\footnotemark[1]\gdef\@corraddr{%
+ \footnotetext{\footnotemark[1]Author to whom correspondence should be addressed.\stepcounter{footnote}}}}
+\renewcommand\maketitle{\par\begingroup\begin{center}\@title\par\@author\end{center}\@corraddr\endgroup}
+\end{filecontents*}
+\documentclass{corrauth}
+\title{On Nets}\author{Ann Lee\corrauth}
+\begin{document}
+\maketitle
+Text.
+\end{document}
