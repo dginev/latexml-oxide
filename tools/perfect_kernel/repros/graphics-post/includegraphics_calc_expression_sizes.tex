@@ -1,0 +1,34 @@
+% witness: 2209.13997, 2207.11290, 2002.05279, 2608.30014, 1908.11728, 1901.11515, 2501.04820
+% shape of: 2209.13997 (\textwidth/2; calc comes with scalerel there, mathtools in 2207.11290, a TikZ library in 2501.04820), 2002.05279 (\linewidth*3/5), 2608.30014 (height=.13\linewidth*\real{2}),
+%          1908.11728 (0.24\linewidth-0.5em), 1901.11515 (height=\tempheight-0.12in), 2501.04820 (0.8\linewidth-.8cm)
+% oracle:  pdflatex 0 errors: A=173x86. B=207x104. C=179x90. D=78x39. E=125x62. F=253x127. G=138x69. H=144x288. I=144x72. J=168x84. K=74x147.
+% engines: rust MAIN1502 = the first length alone (A=345x173 B=345x173 C=90x45 D=83x41 E=142x71 F=276x138), 0 errors, 0 warnings; J right
+% expect:  calc's \setlength reads width, height, totalheight and a default alike, whichever package loaded calc
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=173x86. B=207x104. C=179x90. D=78x39. E=125x62. F=253x127. G=138x69. H=144x288. I=144x72. J=168x84. K=74x147.`
+% row:     has `options="width=172.5pt,keepaspectratio=true"`
+% row:     has `options="width=144.04726pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{mathtools}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\newlength\tempheight\settoheight\tempheight{\includegraphics[width=5cm]{wide_600x300.png}}%
+\size{A}{\includegraphics[width=\textwidth/2]{wide_600x300.png}}
+\size{B}{\includegraphics[ width=\linewidth*3/5]{wide_600x300.png}}
+\size{C}{\includegraphics[height=.13\linewidth*\real{2}]{wide_600x300.png}}
+\size{D}{\includegraphics[width=0.24\linewidth-0.5em]{wide_600x300.png}}
+\size{E}{\includegraphics[height=\tempheight-0.12in]{wide_600x300.png}}
+\size{F}{\includegraphics[width=0.8\linewidth-.8cm]{wide_600x300.png}}
+\size{G}{\includegraphics[width=5cm-4pt,totalheight=5cm-4pt,keepaspectratio]{wide_600x300.png}}
+\size{H}{\includegraphics[angle=90,width=0.5\textwidth-1cm]{wide_600x300.png}}
+\size{I}{\setkeys{Gin}{width=0.5\textwidth-1cm}\includegraphics{wide_600x300.png}}
+\size{J}{\includegraphics[width=(\linewidth-\columnsep)/2]{wide_600x300.png}}
+\size{K}{\includegraphics[width=\dimexpr0.5\textwidth-1cm\relax + 3pt,angle=90]{wide_600x300.png}}
+
+\includegraphics[width=\textwidth/2]{wide_600x300.png}
+
+\includegraphics[width=0.5\textwidth-1cm]{wide_600x300.png}
+\end{document}

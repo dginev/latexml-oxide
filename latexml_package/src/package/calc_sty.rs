@@ -1,6 +1,7 @@
 use latexml_core::{
-  common::numeric_ops::{NumericOps, UNITY, kround},
+  common::numeric_ops::{MAX_DIMEN, MAX_INTEGER, NumericOps, UNITY, kround, report_arith_overflow},
   definition::register::RegisterValue,
+  gullet::dimension_too_large,
 };
 
 use crate::prelude::*;
@@ -81,27 +82,69 @@ fn runs_before_the_value(head: &Token) -> bool {
 /// Evaluate the calc expression `tokens` as `expr_type` — calc.sty:51-53
 /// `\calc@open(#4!`, the whole argument — and return the value with whatever
 /// followed the expression. A token that is not an operator, `)`, `\relax` or
-/// the end is reported by [`calc_post_scan`] and consumed; the rest is the
+/// the end is reported by [`read_whole_expression`] and consumed; the rest is the
 /// returned tail, which calc leaves in the input (OXIDIZED_DESIGN #317).
 fn evaluate(expr_type: &str, tokens: Tokens) -> Result<(RegisterValue, Vec<Token>)> {
-  read_braced(tokens, || {
-    let value = read_expression_body(expr_type)?;
-    calc_post_scan()?;
-    Ok(value)
-  })
+  read_braced(tokens, || read_whole_expression(expr_type))
 }
 
 /// A nested calc expression (`\ratio`, `\minof`/`\maxof` operands, a
-/// parenthesized group): its unparsable rest was reported by [`calc_post_scan`]
+/// parenthesized group): its unparsable rest was reported by [`read_whole_expression`]
 /// and has no input to return to.
 fn read_expression(expr_type: &str, tokens: Tokens) -> Result<RegisterValue> {
   Ok(evaluate(expr_type, tokens)?.0)
 }
 
-/// calc.sty:144-160 `\calc@post@scan`: after a term calc expects `+ - * / )`,
-/// `\relax` (skipped) or the expression's end; anything else goes to
-/// calc.sty:281-284 `\calc@error`, which reports "`x' invalid at this point"
-/// and consumes it (its `#1`). `A\hspace{1em\foo}B` with `\def\foo{x}` and
+/// calc.sty:144-160 `\calc@post@scan`: the token after a term, where calc expects `+ - * / )` or the expression's end
+/// (`None`); `\relax` is skipped. It is an undelimited argument, so a group there stands for its content:
+/// `0.45\textwidth{}` (1901.01328), `4cm{+1cm}`.
+fn calc_post_scan() -> Result<Option<Token>> {
+  loop {
+    unbrace_next()?;
+    let mut token = read_x_token(None, false, None)?;
+    // `\@calc@post@scan` takes an argument of its own: an empty one there leaves calc's end mark `!`, an error
+    if let Some(open) = token.filter(|t| t.get_catcode() == Catcode::BEGIN) {
+      unread_one(open);
+      unbrace_next()?;
+      token = read_token()?.or(Some(T_OTHER!("!")));
+    }
+    // An undefined control sequence was reported and stubbed as it was
+    // expanded; TeX discards it (tex.web §370) and calc never sees it:
+    // `\hspace{6\@p@t}` with USG.cls's `\@p@t` missing (2605.25073, 10 → 242
+    // errors in the first cut), `\setlength{\itemsep}{\bibitemsep}` (2605.08378).
+    match token {
+      Some(t)
+        if t.get_catcode() == Catcode::SPACE || t.defined_as(&TOKEN_RELAX) || is_error_stub(&t) => {
+      },
+      next => return Ok(next),
+    }
+  }
+}
+
+/// What a term may be followed by: [`calc_post_scan`] in an argument calc has to itself, [`live_operator`] where the
+/// document's text follows.
+type AfterTerm = fn() -> Result<Option<Token>>;
+
+/// The operator after a term read off the live input; anything else (`\vspace`'s `\relax`, the group after it) stays.
+fn live_operator() -> Result<Option<Token>> {
+  Ok(read_keyword(&["*", "/", "+", "-"])?.map(|op| T_OTHER!(&op)))
+}
+
+/// A group that comes next loses its braces, as an undelimited argument does.
+fn unbrace_next() -> Result<()> {
+  if let Some(token) = read_non_space()? {
+    if token.get_catcode() == Catcode::BEGIN {
+      let group = read_balanced(ExpansionLevel::Off, false, false)?;
+      unread(group);
+    } else {
+      unread_one(token);
+    }
+  }
+  Ok(())
+}
+
+/// An expression and its end; what stands there instead goes to calc.sty:281-284 `\calc@error`, which reports
+/// "`x' invalid at this point" and consumes it (its `#1`). `A\hspace{1em\foo}B` with `\def\foo{x}` and
 /// calc: pdflatex reports the `x`.
 ///
 /// A package may take calc's error over: picture.sty:79-120 `\let`s
@@ -113,27 +156,17 @@ fn read_expression(expr_type: &str, tokens: Tokens) -> Result<RegisterValue> {
 /// taken here: under a redefined `\calc@error` a `\unitlength` ends the
 /// expression silently (circledsteps' `\oval(\csteps@XLength,…)` under
 /// picture.sty: 2605.09094, 2605.10684); anything else is reported.
-fn calc_post_scan() -> Result<()> {
-  while let Some(token) = read_x_token(None, false, None)? {
-    // An undefined control sequence was reported and stubbed as it was
-    // expanded; TeX discards it (tex.web §370) and calc never sees it:
-    // `\hspace{6\@p@t}` with USG.cls's `\@p@t` missing (2605.25073, 10 → 242
-    // errors in the first cut), `\setlength{\itemsep}{\bibitemsep}` (2605.08378).
-    if token.get_catcode() == Catcode::SPACE
-      || token.defined_as(&TOKEN_RELAX)
-      || is_error_stub(&token)
-    {
-      continue;
-    }
+fn read_whole_expression(expr_type: &str) -> Result<RegisterValue> {
+  let (value, next) = read_expression_body(expr_type, calc_post_scan)?;
+  if let Some(token) = next {
     let own = x_equals(&T_CS!("\\calc@error"), &T_CS!("\\lx@calc@error"));
     if !own && x_equals(&token, &T_CS!("\\unitlength")) {
       take_rest_of_mouth();
     } else {
       report_invalid(&token)?;
     }
-    break;
   }
-  Ok(())
+  Ok(value)
 }
 
 /// calc.sty:281-284 `\calc@error`'s report.
@@ -148,26 +181,35 @@ fn report_invalid(token: &Token) -> Result<()> {
 }
 
 /// The calc `<expression> -> <term> ((+|-) <term>)*` loop, reading from the
-/// CURRENT gullet context. [`read_expression`] wraps it with a mouth over a
+/// CURRENT gullet context, with the token that ended it. [`read_whole_expression`] wraps it with a mouth over a
 /// captured token list; the base-dimension seam (installed below) calls it
 /// directly on the live stream to evaluate an inline `( … ) * \real{…}` width.
-fn read_expression_body(expr_type: &str) -> Result<RegisterValue> {
-  let mut result = read_term(expr_type)?;
-  while let Some(op) = read_keyword(&["+", "-"])? {
-    let term2 = read_term(expr_type)?;
-    result = if op == "+" {
-      result.add(term2)
+fn read_expression_body(
+  expr_type: &str,
+  after_term: AfterTerm,
+) -> Result<(RegisterValue, Option<Token>)> {
+  let (mut result, mut next) = read_term(expr_type, after_term)?;
+  while let Some(op) = next.filter(|op| *op == T_OTHER!("+") || *op == T_OTHER!("-")) {
+    let (term, after) = read_term(expr_type, after_term)?;
+    result = if op == T_OTHER!("+") {
+      result.add(term)
     } else {
-      result.subtract(term2)
+      result.subtract(term)
     };
+    next = after;
   }
-  Ok(result)
+  Ok((result, next))
 }
 
-fn read_term(expr_type: &str) -> Result<RegisterValue> {
+fn read_term(expr_type: &str, after_term: AfterTerm) -> Result<(RegisterValue, Option<Token>)> {
   skip_spaces()?;
   let mut factor = read_value(expr_type)?.into_regval(expr_type);
-  while let Some(op) = read_keyword(&["*", "/"])? {
+  loop {
+    let op = match after_term()? {
+      Some(op) if op == T_OTHER!("*") => "*",
+      Some(op) if op == T_OTHER!("/") => "/",
+      next => return Ok((factor, next)),
+    };
     // calc.sty:174-187 tests the token after `*`/`/` unexpanded and by name (`\calc@real@x`), so a `\real` the
     // document or physics.sty defined still reads as calc's.
     skip_spaces()?;
@@ -181,17 +223,42 @@ fn read_term(expr_type: &str) -> Result<RegisterValue> {
       },
     };
     factor = match factor2 {
-      CalcValue::Flt(f) => apply_float_op(&factor, op, f),
-      CalcValue::Reg(rv) => {
-        if op == "*" {
-          factor.multiply(rv)
+      CalcValue::Flt(f) => {
+        let product = apply_float_op(&factor, op, f);
+        // calc.sty:235 `\calc@multiply@by@real` scans it as a dimension
+        let size = product.clone().value_of();
+        let scanned = dimension_too_large(Ok(size), f < 0.0)?;
+        if scanned == size {
+          product
         } else {
-          factor.divide(rv)
+          CalcValue::Flt(scanned as f64).into_regval(expr_type)
         }
+      },
+      CalcValue::Reg(by) => {
+        let result = match op {
+          "*" => Some(factor.clone().multiply(by)),
+          _ if by.clone().value_of() == 0 => None,
+          _ => Some(factor.clone().divide(by)),
+        };
+        result.filter(in_range).unwrap_or_else(|| {
+          report_arith_overflow("the value stays as it was (tex.web §1240)");
+          factor
+        })
       },
     };
   }
-  Ok(factor)
+}
+
+/// Whether TeX's `\multiply` can store `value` (tex.web §105, §1240).
+fn in_range(value: &RegisterValue) -> bool {
+  match value {
+    RegisterValue::Number(n) => n.value_of().abs() <= MAX_INTEGER,
+    RegisterValue::Glue(g) => [Some(g.skip), g.plus, g.minus]
+      .iter()
+      .flatten()
+      .all(|part| part.abs() <= MAX_DIMEN),
+    other => other.clone().value_of().abs() <= MAX_DIMEN,
+  }
 }
 
 /// Apply a float multiply/divide to a RegisterValue, preserving Glue components
@@ -520,13 +587,10 @@ fn read_value(expr_type: &str) -> Result<CalcValue> {
   // `1.5\halfhexwidth*((\value{modulocounter})-1)` lost its `-1)`, silently while
   // an argument's rest was dropped.
   if peek == T_OTHER!("(") {
-    let value = read_expression_body(expr_type)?;
-    skip_spaces()?;
-    match read_x_token(None, false, None)? {
-      Some(close) if close == T_OTHER!(")") => {},
-      // Not a `)`: `calc_post_scan` reports it where the expression ends.
-      Some(other) => unread_one(other),
-      None => {},
+    let (value, next) = read_expression_body(expr_type, calc_post_scan)?;
+    // Not a `)`: it is reported where the expression ends.
+    if let Some(other) = next.filter(|close| *close != T_OTHER!(")")) {
+      unread_one(other);
     }
     return Ok(CalcValue::Reg(value));
   }
@@ -600,7 +664,7 @@ LoadDefinitions!({
   // calc.sty:170-171 (Perl calc.sty.ltxml:23-28 defines them, so a later `\newcommand\real` was refused;
   // 1805.06061, 2501.13830; KNOWN_PERL_ERRORS #1225).
   RawTeX!(r"\ifx\real\@undefined\let\real\relax\fi \ifx\ratio\@undefined\let\ratio\relax\fi");
-  // calc.sty:281-284; `\lx@calc@error` keeps calc's own for `calc_post_scan`
+  // calc.sty:281-284; `\lx@calc@error` keeps calc's own for `read_whole_expression`
   // to tell a package's redefinition (picture.sty:82) from it.
   DefPrimitive!("\\calc@error{}", sub[(token)] {
     let token: Tokens = token;
@@ -628,11 +692,7 @@ LoadDefinitions!({
   // :51-53): `\makebox[\widthof{ab}+\widthof{cdefgh}]{M}` is 38.6pt wide in
   // pdflatex, where the base reader stopped after the first term (10.6pt) and
   // dropped the rest. OXIDIZED_DESIGN #317; guard `braced_quantity_tail`.
-  set_braced_length_fn(Rc::new(|_kind| {
-    let value = read_expression_body("Glue")?;
-    calc_post_scan()?;
-    Ok(value)
-  }));
+  set_braced_length_fn(Rc::new(|_kind| read_whole_expression("Glue")));
 
   set_internal_dimension_fn(Rc::new(|tok: &Token| {
     // calc infix expression opening with `(` — the base dimension reader
@@ -650,7 +710,7 @@ LoadDefinitions!({
     // the width eagerly here. We evaluate with calc's OWN parser (`read_value` ->
     // `read_expression_body`, the same grammar `\setlength` uses), so the result
     // matches calc — only the invocation point differs. The parser reads the whole
-    // expression off the LIVE stream and stops at the first non-(+|-|*|/) token, so
+    // expression off the LIVE stream and stops before the first non-(+|-|*|/) token (`live_operator`), so
     // it never over-consumes; scoped to a leading `(` (the exact Pandoc idiom), so
     // nothing that parsed before is disturbed. `read_dimension` has already peeled
     // any leading sign, so `-(…)` negates the evaluated result correctly.
@@ -662,8 +722,8 @@ LoadDefinitions!({
       // "Glue" mirrors calc's `\setlength`; the cell width is a pure `<dimen>`, so
       // coerce down (dropping any stretch/shrink) exactly as `read_internal_dimension`
       // does for a register value.
-      let value: Dimension = read_expression_body("Glue")?.into();
-      return Ok(Some(RegisterValue::Dimension(value)));
+      let (value, _) = read_expression_body("Glue", live_operator)?;
+      return Ok(Some(RegisterValue::Dimension(value.into())));
     }
     let kind = if *tok == T_CS!("\\widthof") {
       BoxDim::Width

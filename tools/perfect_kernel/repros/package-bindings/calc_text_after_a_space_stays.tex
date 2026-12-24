@@ -1,0 +1,19 @@
+% witness: none (a reviewer's shape): `\vspace{(…)/2}` before a group or a sign
+% oracle:  pdflatex (0 `!`): the length ends with \vspace's argument; "Title" is bold, "plain words" is not
+% engines: Perl right; this branch's first round read on over \vspace's \relax: "- 2 cm" lost, "plain words" bold
+% expect:  0 errors, all words, one bold word
+% row: errors 0
+% row: has `- 2 cm is the gap.`
+% row: has `>Title</text> plain words.`
+% row: has `>45.52435pt 156.49014pt<`
+% status:  GREEN
+\documentclass{article}
+\usepackage{calc}
+\newlength\Q
+\begin{document}
+One.\par\vspace{(1cm+2cm)/2}- 2 cm is the gap.
+
+\vspace{(1cm+2cm)*2}{\bfseries Title} plain words.
+
+\setlength\Q{(1cm+2.2cm)/2{}}\the\Q{} \setlength\Q{(1cm+4.5cm){}}\the\Q
+\end{document}

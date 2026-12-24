@@ -2,12 +2,12 @@
 % oracle:  pdflatex 0 errors: each box stands in its line, in a paragraph, an item, a `\parbox` and nested (adjustbox.sty:94-126, collectbox.sty:205-216: no `\par`), and two images side by side
 % engines: rust base (236dd09c2a3) 0 errors, breaks the paragraph before every box and stacks the images; perl the same
 % expect:  no `\par` in text either
-% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW)
+% status:  RED (236dd09c2a3) -> GREEN (FTMFOLLOW); no box round an unsized one since GINNATWIDTH (adjustbox.sty:263)
 % row:     errors 0
-% row:     has `<p>x <inline-block`
-% row:     has `<p>item <inline-block`
-% row:     has `<p>box <inline-block`
-% row:     has `<p>out <inline-block`
+% row:     has `<p>x <text `
+% row:     has `<p>item <text `
+% row:     has `<p>box <text `
+% row:     has `<p>out <text `
 % row:     lacks `<p>x</p>`
 % row:     has `panelcols="2"`
 \documentclass{article}

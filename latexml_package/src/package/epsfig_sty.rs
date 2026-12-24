@@ -6,10 +6,10 @@ use crate::prelude::*;
 LoadDefinitions!({
   RequirePackage!("graphicx");
   assign_value("epsfclip", Stored::from(0), None);
-  DefKeyVal!("epsGin", "width",           "Dimension");
-  DefKeyVal!("epsGin", "height",          "Dimension");
+  DefKeyVal!("epsGin", "width",           "SetlengthDimension");
+  DefKeyVal!("epsGin", "height",          "SetlengthDimension");
   // (a length, as graphicx's `Gin` key: its tokens kept for the relative chain, `declare_panel_width` below)
-  DefKeyVal!("epsGin", "totalheight",     "Dimension");
+  DefKeyVal!("epsGin", "totalheight",     "SetlengthDimension");
   DefKeyVal!("epsGin", "keepaspectratio", "", "true");
   DefKeyVal!("epsGin", "clip",            "", "true");
   DefKeyVal!("epsGin", "figure", "Semiverbatim");
@@ -38,6 +38,8 @@ LoadDefinitions!({
   DefConstructor!("\\psfig RequiredKeyVals:epsGin",
     "<ltx:graphics graphic='#graphic' candidates='#candidates' options='#options'/>",
     enter_horizontal => true,
+    // epsfig.sty:29, outside its group: the defaults of `\setkeys{Gin}` end here
+    before_digest => { Digest!(T_CS!("\\Gin@esetsize"))?; },
     properties => sub[args] {
       use DigestedData::*;
       let file = if let Some(kv_arg) = args[0].as_ref() {
@@ -130,10 +132,6 @@ LoadDefinitions!({
   def_primitive_noop("\\epsfverbosefalse")?;
   DefRegister!("\\epsfxsize" => Dimension::new(0));
   DefRegister!("\\epsfysize" => Dimension::new(0));
-  // (graphics.sty:113-114 lets `\Gin@nat@width`/`\Gin@nat@height` to `\leftmarginv`/`\leftmarginvi`, which plain TeX
-  // lacks: `\input epsfig.sty` works there too)
-  DefRegister!("\\lx@epsf@nat@width" => Dimension::new(0));
-  DefRegister!("\\lx@epsf@nat@height" => Dimension::new(0));
   // epsfig.sty:60 `\def\epsfsize#1#2{\epsfxsize}`, as epsf.sty:648 (epsf_sty.rs; Perl epsfig.sty.ltxml:80 a no-op, which
   // printed "=0.6" for `\epsfsize=0.6\textwidth`, nucl-th0009090; KNOWN_PERL_ERRORS #1117).
   DefMacro!("\\epsfsize{}{}", "\\epsfxsize");
@@ -162,8 +160,7 @@ fn epsfig_set_size(bb: &str, candidates: &str) -> Result<Digested> {
     s!("\\Gin@nat@width={width}\\Gin@nat@height={height}")
   };
   Digest!(TokenizeInternal!(TeXString::assembled(s!(
-    "\\let\\Gin@nat@width\\lx@epsf@nat@width\\let\\Gin@nat@height\\lx@epsf@nat@height{natural}\\epsfxsize\
-     \\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}{}\\fi",
+    "{natural}\\epsfxsize\\epsfsize{{\\Gin@nat@width}}{{\\Gin@nat@height}}{}\\fi",
     epsf_sty::HOOK_SIZE_TESTS
   ))))
 }

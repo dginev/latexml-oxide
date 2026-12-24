@@ -1,0 +1,15 @@
+% shape of: 1901.01328 (its group, with text in it)
+% oracle:  pdflatex 1 error at each: "`x' invalid at this point", "`!' invalid at this point" (the end mark, after the empty argument)
+% engines: rust GINNATWIDTHr0 = 2 errors at each, naming `{' and `}'
+% expect:  one Error each; the length read before the group stands
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH); keeps its errors, as pdflatex
+% row:     errors 2
+% row:     has `P=113.81102pt.`
+% row:     has `R=113.81102pt.`
+\documentclass{article}
+\usepackage{calc}
+\newlength\Q
+\begin{document}
+\setlength\Q{4cm{x}}P=\the\Q.
+\setlength\Q{4cm{}{}}R=\the\Q.
+\end{document}

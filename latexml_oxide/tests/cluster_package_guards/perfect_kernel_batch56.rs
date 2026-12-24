@@ -10172,7 +10172,7 @@ fn environment_arguments_revert_in_their_slots() {
     &xml,
     "para",
     &["xml:id=\"p1\""],
-    r##"<para xml:id="p1"><inline-block depth="0.0pt" height="6.9pt" width="85.4pt" xscale="1" xtranslate="0.0pt" yscale="1" ytranslate="0.0pt" xml:id="p1.1"><p xml:id="p1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1.1"><p xml:id="p1.1.1.1.1.1">second mini</p></inline-block></text></p></inline-block></para>"##,
+    r##"<para xml:id="p1"><p xml:id="p1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1"><inline-block class="ltx_minipage" vattach="middle" width="85.4pt" xml:id="p1.1.1.1"><p xml:id="p1.1.1.1.1">second mini</p></inline-block></text></p></para>"##,
   );
   let tex = r"\documentclass{article}
 \usepackage{amsmath}

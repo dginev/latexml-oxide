@@ -1,0 +1,31 @@
+% shape of: `width=0.45*\textwidth' with calc (0.45pt times \textwidth in sp)
+% oracle:  pdflatex "Arithmetic overflow" at A-F, "Dimension too large" at G, one each ("Illegal unit" too at A):
+%          A=0.45pt. B=113.81102pt. C=28.45274pt plus 113.81102pt. D=113.81102pt. E=50000. F=7. G=16383.99998pt. H=2000000000.
+% engines: rust MAIN1542 = 0 errors, A=10174395.0pt, D=954716028.40231pt, E=2500000000
+% expect:  tex.web §1240: past TeX's range, or divided by 0, the register keeps its value; one Error each
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH); keeps its errors, as pdflatex
+% row:     errors 7
+% row:     warnings 1
+% row:     has `A=0.45pt.`
+% row:     has `B=113.81102pt.`
+% row:     has `C=28.45274pt plus 113.81102pt.`
+% row:     has `D=113.81102pt.`
+% row:     has `E=50000.`
+% row:     has `F=7.`
+% row:     has `G=16383.99998pt.`
+% row:     has `H=2000000000.`
+\documentclass{article}
+\usepackage{calc}
+\newlength\Q\newcounter{n}
+\newcommand\length[2]{\setlength\Q{#2}#1=\the\Q.\par}
+\newcommand\integer[2]{\setcounter{n}{#2}#1=\then.\par}
+\begin{document}
+\length{A}{0.45*\textwidth}
+\length{B}{4cm*(1000*2)}
+\length{C}{1cm plus 4cm*200}
+\length{D}{4cm/0}
+\integer{E}{50000*50000}
+\integer{F}{7/0}
+\length{G}{4cm*\real{1000}}
+\integer{H}{50000*40000}
+\end{document}

@@ -1,0 +1,25 @@
+% witness: 1706.01938, 2209.10905, 2201.09609
+% shape of: 1706.01938 (15 of [angle=..,scale=0.8,trim=..,clip] under a default 0.48\textwidth), 2209.10905 ([scale,angle,origin])
+% oracle:  pdflatex 0 errors: A=25x50. B=50x25. C=50x50. D=83x166. E=43x85. F=28x57. G=166x83. H=57x114. I=83x166.
+% engines: rust MAIN1502 = the default is dropped (A=90x181), E, F and H right
+% expect:  \KV@Gin@angle applies the width so far and resets it (graphicx.sty:51-54, :139-187): a scale after an angle scales
+%          the default width (A B C); a height or width after it takes its place (E F H, right today), a scale before it is lost (I)
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=25x50. B=50x25. C=50x50. D=83x166. E=43x85. F=28x57. G=166x83. H=57x114. I=83x166.`
+\documentclass{article}
+\usepackage{graphicx}
+\setkeys{Gin}{width=0.48\textwidth}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[angle=-90,scale=0.3]{wide_600x300.png}}
+\size{B}{\includegraphics[angle=0,scale=0.3]{wide_600x300.png}}
+\size{C}{\includegraphics[angle=-90,scale=0.3,trim=0 0 300 0,clip]{wide_600x300.png}}
+\size{D}{\includegraphics[angle=90]{wide_600x300.png}}
+\size{E}{\includegraphics[angle=90,height=3cm]{wide_600x300.png}}
+\size{F}{\includegraphics[angle=90,origin=c,width=1cm]{wide_600x300.png}}
+\size{G}{\includegraphics[scale=0.3]{wide_600x300.png}}
+\size{H}{\includegraphics[angle=90,width=2cm]{wide_600x300.png}}
+\size{I}{\includegraphics[scale=0.3,angle=90,origin=c]{wide_600x300.png}}
+\end{document}

@@ -1,0 +1,35 @@
+% witness: 2104.08634, 1904.12765, 1901.02775, 1007.5406
+% shape of: 2104.08634 (acmart with pandoc's defaults: 21 of [width=..]; 7 images and 5 figures state their share today), 1904.12765 (\maxwidth)
+% oracle:  pdflatex 0 errors: the wide image fills the line (One, Two, Three), 0.3 of it twice; 0.4 of it (Four), 0.4 twice (Five)
+% engines: rust MAIN1502 = One and Two without a share ("Missing number" warnings, no width); Three, Four, Five right
+% expect:  (a) the kept tokens are the branch \maxwidth took at the include, `\linewidth': read again at the float's end, without
+%          \Gin@nat@width, it gives another value and the WHOLE figure states no line; (b) a default height that does not bind
+%          (\maxheight, an absolute length here) must not make Four and Five lose the line they state today. elsarticle, acmart, llncs,
+%          revtex, svjour3, mnras: classes whose line is evaluated twice (`note_stated_widths_in'); article never shows it
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `options="width=345.0pt,keepaspectratio=true" panelwidth="1"`
+% row:     count 4 `panelwidth="0.3"`
+% row:     count 3 `panelwidth="0.4"`
+% row:     count 5 `panelline="1"`
+\documentclass[preprint]{elsarticle}
+\usepackage{graphicx}
+\makeatletter
+\def\maxwidth{\ifdim\Gin@nat@width>\linewidth\linewidth\else\Gin@nat@width\fi}
+\def\maxheight{\ifdim\Gin@nat@height>\textheight\textheight\else\Gin@nat@height\fi}
+\makeatother
+\newcommand\pair[1]{\includegraphics[width=#1\linewidth]{wide_600x300.png}\includegraphics[width=#1\linewidth]{wide_600x300.png}}
+\begin{document}
+\begin{figure}\centering\includegraphics[width=\maxwidth]{wide_600x300.png}
+
+\pair{0.3}\caption{One}\end{figure}
+\begin{figure}\centering\setkeys{Gin}{width=\maxwidth}\includegraphics{wide_600x300.png}\caption{Two}\end{figure}
+\begin{figure}\centering\includegraphics[width=\linewidth]{wide_600x300.png}
+
+\pair{0.3}\caption{Three}\end{figure}
+\setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
+\begin{figure}\centering\includegraphics[width=0.4\linewidth]{wide_600x300.png}\caption{Four}\end{figure}
+\begin{figure}\centering\pair{0.4}\caption{Five}\end{figure}
+\end{document}

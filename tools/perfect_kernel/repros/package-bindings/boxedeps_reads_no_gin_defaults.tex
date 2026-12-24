@@ -1,0 +1,21 @@
+% oracle:  none here (boxedeps.tex is not in TeX Live); its code scales the `\special' itself and names no `Gin' key (:605-627)
+% engines: rust GINNATWIDTHr0 = `width=85.35826pt' beside each scale
+% expect:  `\setkeys{Gin}' sizes the `\includegraphics' alone
+% status:  RED (GINNATWIDTHr0) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<graphics graphic="f.eps" options="scale=0.45" xml:id="p1.g1"/>`
+% row:     has `<graphics graphic="g.eps" xml:id="p2.g1"/>`
+% row:     has `<graphics graphic="h.eps" options="width=85.35826pt,keepaspectratio=true" xml:id="p3.g1"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\input boxedeps
+\SetepsfEPSFSpecial
+\setkeys{Gin}{width=3cm}
+\begin{document}
+\BoxedEPSF{f.eps scaled 450}
+
+\BoxedEPSF{g.eps scaled 1000}
+
+\includegraphics{h.eps}
+\end{document}

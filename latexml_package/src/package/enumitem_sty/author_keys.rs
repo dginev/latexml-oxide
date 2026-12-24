@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use crate::prelude::*;
+use crate::{key_lists::split_outside_braces, prelude::*};
 
 /// Set once a document names a key or a value: without one a key list stays as written.
 const NAMED: &str = "enumitem_author_keys";
@@ -98,23 +98,4 @@ fn trimmed(tokens: &[Token]) -> Tokens {
     (Some(from), Some(to)) => Tokens::new(tokens[from..=to].to_vec()),
     _ => Tokens!(),
   }
-}
-
-/// `tokens` cut at the `separator`s outside braces, into at most `most` pieces.
-fn split_outside_braces<'a>(tokens: &'a [Token], separator: &str, most: usize) -> Vec<&'a [Token]> {
-  let separator = T_OTHER!(separator);
-  let (mut pieces, mut start, mut depth) = (Vec::new(), 0, 0i32);
-  for (i, token) in tokens.iter().enumerate() {
-    match token.get_catcode() {
-      Catcode::BEGIN => depth += 1,
-      Catcode::END => depth -= 1,
-      _ if depth == 0 && *token == separator && pieces.len() + 1 < most => {
-        pieces.push(&tokens[start..i]);
-        start = i + 1;
-      },
-      _ => {},
-    }
-  }
-  pieces.push(&tokens[start..]);
-  pieces
 }

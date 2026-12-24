@@ -1,0 +1,37 @@
+% witness: 1706.01938, 2209.10905 (their keys, stated instead of defaults)
+% oracle:  pdflatex 0 errors, and the sizes of the rows: `angle' applies the sizes before it and forgets them (graphicx.sty:51-54,
+%          :139-187), so a size after it sizes the turned image and a `scale' after it scales what was applied; a size after a `scale'
+%          replaces it; a later `!' takes a size back; \epsfig ends the defaults of \setkeys{Gin} (epsfig.sty:29)
+% engines: rust MAIN1542 = A 71x142, B 85x142, E 171x85, F 0x0, H 142x0, I 142x142, K 71x142, L 71x142, M 43x85, 2 warnings (`!');
+%          perl applies one size and one turn, as MAIN1542
+% expect:  the sizes of the rows
+% status:  RED (MAIN1542) -> GREEN (GINNATWIDTH)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=36x71. B=43x85. C=142x71. D=142x71. E=341x171. F=602x301. G=114x57. H=142x71. I=71x71. J=142x285. K=36x71. L=18x36. M=85x171.`
+% row:     has `O=142x71. P=57x28. <graphics`
+% row:     has `Q=602x301.`
+\documentclass{article}
+\usepackage{graphicx,epsfig}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[width=5cm,angle=90,scale=0.5]{wide_600x300.png}}
+\size{B}{\includegraphics[width=5cm,angle=90,height=3cm]{wide_600x300.png}}
+\size{C}{\includegraphics[width=5cm,scale=0.5]{wide_600x300.png}}
+\size{D}{\includegraphics[scale=0.5,width=5cm]{wide_600x300.png}}
+\size{E}{\includegraphics[height=3cm,angle=0,scale=2]{wide_600x300.png}}
+\size{F}{\includegraphics[width=5cm,width=!]{wide_600x300.png}}
+\size{G}{\includegraphics[width=5cm,width=4cm]{wide_600x300.png}}
+\size{H}{\includegraphics[width=5cm,height=!]{wide_600x300.png}}
+\size{I}{\includegraphics[width=5cm,height=5cm,angle=90,scale=0.5]{wide_600x300.png}}
+\size{J}{\includegraphics[angle=90,scale=0.5,width=5cm]{wide_600x300.png}}
+\size{K}{\includegraphics[width=5cm,angle=90,scale=-0.5]{wide_600x300.png}}
+\size{L}{\includegraphics[width=5cm,angle=90,scale=0.5,scale=0.5]{wide_600x300.png}}
+\size{M}{\includegraphics[width=5cm,angle=90,scale=0.5,width=3cm]{wide_600x300.png}}
+
+{\setkeys{Gin}{width=5cm}%
+\size{O}{\includegraphics{wide_600x300.png}}
+\size{P}{\epsfig{file=wide_600x300.png,height=1cm}}
+\epsfig{file=wide_600x300.png,height=1cm}
+\size{Q}{\includegraphics{wide_600x300.png}}}
+\end{document}

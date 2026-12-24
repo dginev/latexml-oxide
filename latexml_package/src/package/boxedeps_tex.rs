@@ -113,7 +113,8 @@ LoadDefinitions!({
     let mut file = trim_spaces(directory);
     file.extend(trim_spaces(name.unlist()));
     let forced = is_true("\\ifForcedDim@").then(|| (is_true("\\ifForcedHeight@"), dimen("\\ForcedDim@@")));
-    let mut options = Vec::new();
+    // (boxedeps.tex reads no `\setkeys{Gin}`)
+    let mut options = vec!["width=!".to_string(), "height=!".to_string()];
     // The scale a forced size implies, when the window leaves the source on the forced axis
     let mut forced_scale = None;
     let mut trims = ["\\LT@", "\\BT@", "\\RT@", "\\TT@"].map(dimen);
@@ -172,13 +173,9 @@ LoadDefinitions!({
       }
     }
     // (graphicx's body, `\Gin@i`'s: `\includegraphics` reads its `[`s by `\@ifnextchar`, which plain TeX lacks)
-    let mut out = vec![T_CS!("\\lx@Gin@include")];
-    if !options.is_empty() {
-      out.push(T_OTHER!("["));
-      out.extend(ExplodeText!(options.join(",")));
-      out.push(T_OTHER!("]"));
-    }
-    out.push(T_BEGIN!());
+    let mut out = vec![T_CS!("\\lx@Gin@include"), T_OTHER!("[")];
+    out.extend(ExplodeText!(options.join(",")));
+    out.extend([T_OTHER!("]"), T_BEGIN!()]);
     out.extend(file);
     out.push(T_END!());
     out.extend(TokenizeInternal!("\\lx@boxedeps@clean").unlist());

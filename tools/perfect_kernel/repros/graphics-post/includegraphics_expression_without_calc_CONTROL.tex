@@ -1,0 +1,25 @@
+% witness: 2605.11363, 2605.27858, 2608.26103, 2609.36967
+% shape of: 2605.27858 (\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax), 2608.26103 (height=\dimexpr\textheight-25pt\relax with a width)
+% oracle:  pdflatex 0 errors: A=338x169. B=388x194. C=88x525. D=167x83; no calc is loaded.
+% engines: rust MAIN1502 = the same
+% expect:  \dimexpr needs no calc and is right today; `\textwidth/2' without calc is an image of \textwidth (options 345.0pt), TeX typesets
+%          the rest, "/2/2", before it: no sampled paper does this (each of the 11 sampled has calc through another package)
+% status:  CONTROL (green before GINNATWIDTH and after)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=338x169. B=388x194. C=88x525. D=167x83.`
+% row:     has `options="width=338.20001pt,keepaspectratio=true"`
+% row:     has `options="width=345.0pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[ width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax ]{wide_600x300.png}}
+\size{B}{\includegraphics[width=\dimexpr\textwidth+1.5cm\relax]{wide_600x300.png}}
+\size{C}{\includegraphics[width=\linewidth,height=\dimexpr\textheight-25pt\relax,keepaspectratio]{tall_200x1200.png}}
+\size{D}{\includegraphics[width=\dimexpr.5\linewidth-2\fboxsep]{wide_600x300.png}}
+
+\includegraphics[width=\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax]{wide_600x300.png}
+
+\includegraphics[width=\textwidth/2]{wide_600x300.png}
+\end{document}

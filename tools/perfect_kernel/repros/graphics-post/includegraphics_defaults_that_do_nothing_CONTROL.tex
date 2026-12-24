@@ -1,0 +1,23 @@
+% witness: 1010.4150, 2408.11032, 2103.05990, 2008.08551
+% shape of: 1010.4150 (\setkeys{Gin}{draft=false}, the commonest use of \setkeys{Gin}), 2408.11032 (in a class)
+% oracle:  pdflatex 0 errors: A=602x301. B=602x301. C=602x301. D=602x301. E=602x301. F=602x301. G=114x57. H=602x301.
+% engines: rust MAIN1502 = the same
+% expect:  \Gin@i starts \Gin@req@sizes and \toks@ afresh, so a default scale (A) or angle (B) is lost, and an angle after a width
+%          resets the width (C); \includegraphics clears clip (D); \epsfig clears both defaults first (F G, epsfig.sty:28)
+% status:  CONTROL (green before GINNATWIDTH and after)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=602x301. B=602x301. C=602x301. D=602x301. E=602x301. F=602x301. G=114x57. H=602x301.`
+\documentclass{article}
+\usepackage{graphicx,epsfig}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+{\setkeys{Gin}{scale=0.5}\size{A}{\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{angle=90}\size{B}{\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{width=5cm,angle=90}\size{C}{\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{clip=true}\size{D}{\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{draft=false}\size{E}{\includegraphics{wide_600x300.png}}}
+{\setkeys{Gin}{width=5cm}\size{F}{\epsfig{file=wide_600x300.png}}
+\size{G}{\epsfig{file=wide_600x300.png,height=2cm}}}
+{\setkeys{Gin}{width=5cm}}\size{H}{\includegraphics{wide_600x300.png}}
+\end{document}
