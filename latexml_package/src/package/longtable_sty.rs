@@ -58,12 +58,18 @@ LoadDefinitions!({
       \global\vsize\@colroom\copy\LT@head\nobreak\fi}");
   DefMacro!("\\LT@array[]{}",
     r"\lx@longtable@bindings{#2}\@@longtable[#1]{#2}\lx@begin@alignment");
-  DefMacro!("\\endlongtable",
-    r"\lx@end@alignment\@end@tabular\endgroup\lx@longtable@labeltype");
+  // The table ends in `\LT@echunk`, as longtable.sty's last chunk does (:251-283), so that a class that writes
+  // `\endlongtable` again with longtable's own steps closes it (nddiss2e.cls:711-736; 2304.12955 lost 44,600 words).
+  // The column widths those steps save and compare do not exist here.
+  DefMacro!("\\LT@echunk", r"\lx@end@alignment\@end@tabular\aftergroup\lx@longtable@labeltype");
+  RawTeX!(r"\let\LT@save@row\@empty\let\LT@@save@row\@empty
+\let\LT@entry\@gobbletwo\let\LT@entry@chop\@gobbletwo\let\LT@entry@write\@gobbletwo
+\def\LT@start{\setbox\z@\box\voidb@x}\let\LT@get@widths\relax
+\def\LT@warn{\PackageWarning{longtable}}\let\LT@final@warn\relax\mathchardef\LT@end@pen30000");
+  DefMacro!("\\endlongtable", r"\LT@echunk\endgroup");
   // {longtable*} is defined in revtex4-1 to be able to span a two column document
   DefMacro!("\\csname longtable*\\endcsname", r"\begingroup\LT@array");
-  DefMacro!("\\csname endlongtable*\\endcsname",
-    r"\lx@end@alignment\@end@tabular\endgroup\lx@longtable@labeltype");
+  DefMacro!("\\csname endlongtable*\\endcsname", r"\LT@echunk\endgroup");
   // acro.sty's `patch/longtable` (default true) `\patchcmd`s longtable.sty's `\endlongtable` at
   // begindocument/before to switch acronyms off in repeated table heads, which a table here never
   // has; this `\endlongtable` is not longtable.sty's, so the patch failed with "Patching `longtable'
