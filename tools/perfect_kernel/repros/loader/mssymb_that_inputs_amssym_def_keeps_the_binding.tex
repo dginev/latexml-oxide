@@ -1,0 +1,26 @@
+% mechanism: a paper's `mssymb.tex` of ten lines that inputs plain TeX's amssym.def and amssym.tex, read as the paper's own: its letters and symbols
+%   lost their TeX source and their meaning; the binding of mssymb.tex answers for it, with `\goth`
+% witness: math9408215, math9201245, math9311211, math9301204, math9406229 (`\goth`)
+% oracle:  pdflatex 0 errors: "p ⊩ φ and a ∤ b in P, g, h, abc" (P blackboard, g and h Fraktur)
+% expect:  0 errors; `\Vdash`, `\Bbb`, `\frak`, `\goth` as from amsfonts and amssymb
+% status:  GREEN (MAIN1523: 1 error, `\goth` undefined)
+% row:     errors 0
+% row:     has `meaning="forces"`
+% row:     has `mathbb{P}`
+% row:     count 2 `font="fraktur"`
+% row:     has `tex="p\Vdash\varphi"`
+% row:     has `tex="\widehat{abc}"`
+\begin{filecontents*}[overwrite]{mssymb.tex}
+\message{Not using the real mssymb file}
+ {\catcode`\@11 \global\def\setboxz@h{\setbox0\hbox}
+	\global\def\wdz@{\wd0 }
+ }
+\input amssym.def
+\input amssym.tex
+\def\napprox{\not\approx}
+\end{filecontents*}
+\documentclass{article}
+\input mssymb
+\begin{document}
+$p\Vdash\varphi$ and $a\nmid b$ in ${\Bbb P}$, $\frak g$, ${\goth h}$, $\widehat{abc}$
+\end{document}

@@ -1,0 +1,22 @@
+% witness: cond-mat9712192 (diagrams.tex inputs three files and defines nothing itself), 2412.19893, math9406229
+% oracle:  pdflatex 0 errors: "A drawing one, drawing two."
+% expect:  0 errors; the names of the files it loads count as the file's; `\input`'s own binding route
+% status:  RED (MAIN1523: 2 errors) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `A drawing one, drawing two.`
+% row:      lacks `ERROR`
+\begin{filecontents*}[overwrite]{diagramsx.tex}
+\newcommand{\figPTaj}{drawing one}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{diagramsy.tex}
+\newcommand{\figPTbj}{drawing two}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{diagrams.tex}
+\input{diagramsx}
+\input{diagramsy}
+\end{filecontents*}
+\documentclass{article}
+\input{diagrams}
+\begin{document}
+A \figPTaj, \figPTbj.
+\end{document}

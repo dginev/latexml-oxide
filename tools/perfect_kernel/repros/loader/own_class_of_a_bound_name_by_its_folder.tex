@@ -1,0 +1,15 @@
+% mechanism: the folder route of `load_class` took the binding of the bare name before the paper's class was looked at
+% witness: none seen (probe); shape of 2105.02087 (`\documentclass{misc/ieeetran}`)
+% oracle:  pdflatex 0 errors: "ONE TWO"
+% expect:  0 errors; the paper's own class asked for by its folder is read, as without the folder
+% status:  GREEN (MAIN1523: 2 errors)
+% row:     errors 0
+% row:     has `ONE TWO`
+\begin{filecontents*}[overwrite]{./llncs.cls}
+\LoadClass{article}
+\newcommand{\aaone}{ONE}\newcommand{\aatwo}{TWO}\newcommand{\aathree}{THREE}
+\end{filecontents*}
+\documentclass{./llncs}
+\begin{document}
+\aaone{} \aatwo
+\end{document}

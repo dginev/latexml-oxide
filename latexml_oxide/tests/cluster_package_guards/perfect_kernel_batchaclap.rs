@@ -108,8 +108,7 @@ fn aclap_shipped_copy_yields_to_binding() {
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   assert!(
     log.contains(
-      "The paper's aclap.sty defines 2 of the 8 public names its binding defines (3 names of its own): read as the \
-       file its binding stands in for"
+      "The paper's aclap.sty defines 3 names, 2 of the binding's 8: read as the file its binding stands in for"
     ),
     "{log}"
   );

@@ -1,0 +1,34 @@
+% mechanism: the binding of mssymb.tex loads amsfonts and amssymb and answers for the paper's file, which is not read
+% witness: cond-mat0004141, math-ph0005008, math0602575, 1004.0744, 1104.2392, 2010.04334 (the real MSSYMB.TeX of 1987)
+% oracle:  pdflatex 0 errors: "p ⊩ φ, P"
+% expect:  0 errors; the symbols keep their names, meanings and TeX source, as without the copy
+% status:  GREEN
+% row:     errors 0
+% row:     has `meaning="forces"`
+% row:     lacks `\mathchar`
+% row:     has `mathbb{P}`
+\begin{filecontents*}[overwrite]{mssymb.tex}
+\catcode`\@=11
+\font\tenmsx=msam10
+\font\sevenmsx=msam7
+\font\tenmsy=msbm10
+\font\sevenmsy=msbm7
+\newfam\msxfam
+\newfam\msyfam
+\textfont\msxfam=\tenmsx  \scriptfont\msxfam=\sevenmsx
+\textfont\msyfam=\tenmsy  \scriptfont\msyfam=\sevenmsy
+\def\hexnumber@#1{\ifcase#1 0\or1\or2\or3\or4\or5\or6\or7\or8\or9\or A\or B\or C\or D\or E\or F\fi }
+\edef\msx@{\hexnumber@\msxfam}
+\edef\msy@{\hexnumber@\msyfam}
+\mathchardef\Vdash="3\msx@0D
+\mathchardef\nmid="3\msy@2D
+\def\Bbb{\ifmmode\let\next\Bbb@\else\def\next{\errmessage{Use \string\Bbb\space only in math mode}}\fi\next}
+\def\Bbb@#1{{\Bbb@@{#1}}}
+\def\Bbb@@#1{\fam\msyfam#1}
+\catcode`\@=12
+\end{filecontents*}
+\documentclass{article}
+\input mssymb
+\begin{document}
+$p\Vdash\varphi$ and $a\nmid b$ in ${\Bbb P}$
+\end{document}

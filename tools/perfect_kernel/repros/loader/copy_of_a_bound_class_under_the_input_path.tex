@@ -1,0 +1,21 @@
+% The paper keeps its copy of a journal's class in a folder that only `\input@path` names, as the IMS does for
+% Statistical Science (`\csdef{input@path}{{style/}{graphics/}{}}`): the copy is found there, and what it adds is read.
+% witness: 1112.0840
+% oracle:  pdflatex 0 errors with the folder `style/` present: "ADDED BY THE COPY", caption "Fig. 1."
+% engines: rust=1 before (undefined \addedbycopy: the copy was looked for beside the document only)
+% expect:  0 errors, the copy's command runs
+% status:  RED (OWNNAMED r1: 1 error) -> GREEN
+% row:      errors 0
+% row:      has `ADDED BY THE COPY`
+\begin{filecontents*}{style/arxstspdf.cls}
+\ProvidesClass{arxstspdf}
+\LoadClass{article}
+\newcommand\addedbycopy{ADDED BY THE COPY}
+\end{filecontents*}
+\makeatletter
+\def\input@path{{style/}}
+\makeatother
+\documentclass{arxstspdf}
+\begin{document}
+\addedbycopy
+\end{document}

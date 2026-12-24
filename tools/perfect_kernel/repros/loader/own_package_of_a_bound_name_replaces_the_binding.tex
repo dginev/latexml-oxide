@@ -1,0 +1,18 @@
+% witness: hep-ph9609379 (diagrams.sty, PostScript macros; one name in common with the diagrams package its binding is for),
+%          2504.12908, 1703.05139, 2411.02780
+% oracle:  pdflatex 0 errors: "Bullet [at 1 2]; direct [x]."
+% expect:  0 errors; the paper's file is read instead of the binding, whose `\diagram` would answer after it
+% status:  RED (MAIN1523: 4 errors) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `Bullet [at 1 2]; direct [x].`
+\begin{filecontents*}[overwrite]{diagrams.sty}
+\newcommand{\Init}{at}
+\newcommand{\diagram}[1]{[#1]}
+\newcommand{\Bullet}[2]{\diagram{\Init{} #1 #2}}
+\newcommand{\Gluon}[2]{\diagram{\Init{} #1 to #2}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{diagrams}
+\begin{document}
+Bullet \Bullet{1}{2}; direct \diagram{x}.
+\end{document}

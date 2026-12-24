@@ -7,6 +7,8 @@
 
 #[path = "cluster_cli/deep_xml.rs"]
 mod deep_xml;
+#[path = "cluster_cli/own_file_cwd.rs"]
+mod own_file_cwd;
 #[path = "cluster_cli/site.rs"]
 mod site;
 

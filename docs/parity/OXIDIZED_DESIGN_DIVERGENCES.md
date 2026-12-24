@@ -13928,7 +13928,7 @@ latex.ltx's "`\usepackage` before `\documentclass`" (`\@fileswithoptions`) that 
 **The one rule.** After a stand-in binding has loaded, the copy of its file the paper ships is read raw at the same point
 and provides only what the binding lacks: a name the binding owns keeps the binding's meaning for the document (the
 copy's own code sees its own), a locked name is refused, a counter, a text default or a saved meaning the binding's
-load did not make is the copy's (`binding/content.rs:2518 read_stand_in_copy`, `:2945 copy_is_the_stood_in_file`;
+load did not make is the copy's (`binding/content.rs read_stand_in_copy`, `binding/own_file.rs stood_in_file`;
 `state.rs:2178 note_copy_provides_assignment`, `:2805 leave_copy_provides_frame`, `:2258 copy_provides_refuses_locked`).
 Rules 0-15 below are its sub-rules; the members after them are #732, #733, #736 and #744.
 
@@ -13948,36 +13948,20 @@ document or under `--path`, the chain's first tier) is no stand-in: it is the fi
 found is, and the stand-in's copy is not read after it (`stands_in_for_an_author_file` asks `state::local_binding_file`;
 a renamed copy that `\ProvidesClass` the same name is still read on the provides route, row R; #947, guards
 `cluster_cli::user_binding_precedence`). The rules:
-0. *Identity.* The copy is read only when it is the file the binding stands in for (content.rs
-   `copy_is_the_stood_in_file`; 72a r3 rule): (a) its `\Provides(Expl)?(Class|Package|File)` names the binding that
-   answered (the file itself when the binding is of its name; #744), or a file the binding is built on — one its own code loads, or a binding whose definitions it makes as code
-   (never requested, so that file's own copy is not read: REGFIXH2, hep-ph0608235; `state::note_stand_in_file`,
-   `stand_in_built_on`) —, a declared macro read as its definition in the copy says, as `\ProvidesClass` expands its
-   argument (r4: cimart.cls:13-14 `\def\ClassName@CiM{cimart}\ProvidesClass{\ClassName@CiM}`, 2412.00032), whatever
-   the version (1609.03892's fcs.cls of 2016, older than the `\fcssetup` the binding
-   models; 2308.11432's `\ProvidesExplClass{fcs}`; 2011.13564's IEEEtai.cls, IEEE's own, `\ProvidesClass{IEEEtran}`, the
-   class the binding loads; apjfonts.sty, 1202.3442); else (b) it defines at least a quarter of the binding's public
-   command set, the letters-only names its own code assigned with those of a stand-in its own code loads
-   (`state::stand_in_public_names`, `State::stand_in_last_load`, merged at `end_stand_in_load`: the diagrams binding's
-   diagrams.tex; not a file it loads otherwise, `StandInLoadGuard::suspend`, nor a stand-in such a file loads —
-   `StandInLoadGuard::loaded_by`, r4: OmniBus's `RequirePackage!("aas_macros")`, omnibus_cls.rs:71, swelled asme2ej's
-   set from 22 names to 87 and nature-pre's from 3 to 68, so 2309.12017, 2102.01782 and 2111.09589 went unread). A binding with no public name of its own
-   reads no undeclared copy (aipcheck.tex, mssymb.tex, citesort.sty, revtex.sty: 45 of the simulation's copies). The quarter is the
-   gap of a bimodal distribution: over the reviewer's simulation of the census's 4,346 distinct copies
-   (`scratch_356a0c47/rev72a/ident_sim2.json`; approximate: the binding's `.rs` names, no nested stand-ins), the
-   undeclared copies' shares fall 124 under a tenth, 28 between a tenth and four tenths, 1,028 above; the quarter
-   admits the 1,047 the r2 rule read by names, and its absolute (20 names) and copy-side (a quarter of the copy's
-   names) clauses admitted none beyond it, so they are gone. Per clause on the simulation under the r4 rule
-   (`scratch_72a/r4/tools/ident_r4.py`): declaration 3,071 (2,987, and 84 of a binding whose public set is empty),
-   names 1,046 (cimart's one copy now by declaration), empty set and no matching declaration 45 not read, 133
-   rejected (107 arxiv/PRIMEarxiv/icml2019 copies their binding reads raw itself, rule 4), 51 whose binding file the
-   simulation could not map; the one copy near the quarter (0.225-0.275) was cimart's. The simulation's public sets
-   approximate the runtime's (nature-pre: 5 there, 3 here, so its two copies read at 1 of 3). An author's own
-   file that only shares the name is not read (base behaviour): hep-ph9609379's diagrams.sty, fifteen `\special`
-   PostScript macros sharing one name (`\diagram`) of the diagrams binding's 270 (r1: its `\Bullet` called the
-   binding's `\diagram`, 1 → 101 Errors and a Fatal); 2411.02780's equations.sty, which is annotate-equations.sty
-   renamed (`\ProvidesPackage{annotate-equations}`; r1: 2 → 99 Errors over xkeyval's `\usevalue`). Logged at Info.
-   Reading such a file raw, as TeX does, is an open row. A file that loads the very file it declares is that file's
+0. *Identity* (`own_file.rs stood_in_file`, decided from the text before the binding loads). The paper's file is
+   (a) *the file itself*, read after the binding, when it, or a shipped file it loads, declares (`\Provides(Expl)?…`, a
+   declared macro read as its definition: cimart.cls:13-14, 2412.00032) the binding that answered or one that is built
+   on (1609.03892, 2308.11432, 2011.13564, 1202.3442, hep-ph0608235; 2608.05601's ptephy_v1.cls inputs the class), or
+   when its names make it a copy by #1560's test (2107.02579) or are a quarter of those the binding itself defines
+   (0902.2652); (b) *the paper's own*, read instead of the binding as TeX reads it, when it defines names and at most
+   one is the binding's: read after it, hep-ph9609379's `\Bullet` calls the binding's `\diagram` (101 Errors, a Fatal)
+   and 2411.02780's equations.sty meets its names (99 Errors); 2112.02863, 2504.12908, 1703.05139, cond-mat9712192,
+   2412.19893, 2405.18387; (c) else *not read*, the binding alone answers: a few shared names (gr-qc0305073's
+   revtex.sty, 6 of 139), no name defined (citesort.sty, 0905.2392), a wrapper of the bound style the paper lacks
+   (astro-ph0308167's mn.cls), or a binding that answers for the file itself (`shipped_class::leave_copy_unread`:
+   aipcheck.tex checks the author's TeX and stops the run, 1101.0669). A binding with no names of its own is compared by those of the TeX
+   Live files it loads (lanlmac.tex: harvmac, 1207.4878). A TeX Live file's name is decided the same way against TeX Live's file (#1560).
+   Logged at Info. A file that loads the very file it declares is that file's
    extension, not its copy (rule 12, AALONGEXT): it is read raw as itself, so rules 0-11 do not apply to it. A text
    test of the file decides (content.rs `loads_itself`), so it misses a load TeX makes from a name a macro holds
    (`\RequirePackage{\x}`), and takes for one a load in code TeX skips (`\iffalse\RequirePackage{X}\fi`); such a
@@ -27270,7 +27254,7 @@ the heading names the abstract, as the Wiley NJD family's (`\lx@wiley@abstract`,
 the paper's copy's own, read after the binding; with no copy (2202.01479 ships `mrm.cls`, which `\documentclass{MRM}`
 does not find) the binding defines `\abssection`, `\@abssection` and `\@@abssection` as the class does, and with a copy
 the loader does not read (declaring another class and defining too few of the binding's names,
-`copy_is_the_stood_in_file`) it defines them when `\abstract` runs. Each is defined globally (the class's are
+`own_file::stood_in_file`) it defines them when `\abstract` runs. Each is defined globally (the class's are
 document-wide, so a grouped `\abstract` keeps them) and only while undefined (a paper's own `\@abssection` stays). The
 copy's `\let` counts in the spellings TeX reads as it on its code lines (`\let \section = \@abssection`, at most
 one line end after `\let`, after the name and after `=`; `class_code_lets` on the comment-stripped text), not

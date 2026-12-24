@@ -14,21 +14,20 @@ use regex::Regex;
 
 fn regex(pattern: &str) -> Regex { Regex::new(pattern).expect("a valid pattern") }
 
-/// A `BINDINGS` row: `("aa", "cls", package::aa_cls::load_definitions)`.
-static ROW: LazyLock<Regex> = LazyLock::new(|| {
-  regex(r#"\(\s*"([^"]+)",\s*"([^"]+)",\s*(?:\w+::)*(\w+)::load_definitions,?\s*\)"#)
-});
+/// A `BINDINGS` row: `("aa", "cls", package::aa_cls::load_definitions)`, its file, type and module path
+/// (`ws_procl_sty::sprocl_sty::load_definitions`, `package::icml_support_sty::load_icml_style`).
+static ROW: LazyLock<Regex> =
+  LazyLock::new(|| regex(r#"\(\s*"([^"]+)",\s*"([^"]+)",\s*((?:\w+::)+)\w+,?\s*\)"#));
 /// A definer's first argument, a control sequence or an environment: `DefMacro!("\\foo…"`, `DefEnvironment!("{foo}`.
 static DEFINER: LazyLock<Regex> = LazyLock::new(|| {
   regex(
     r##"\b(?:Def|New|Let|Alias|Renew|Provide|Raw)\w*!\s*\(\s*r?#*"(?:\\\\?([A-Za-z]+)|\{([A-Za-z]+)\*?\})"##,
   )
 });
-/// The same names given to the functions behind the definers.
+/// The same names given to the functions behind the definers, and to a binding's own (`def_macro_noop("\\foo")`,
+/// amssymb_sty.rs `def_math_sym("\\Vdash", …)`).
 static FUNCTION: LazyLock<Regex> = LazyLock::new(|| {
-  regex(
-    r#"\b(?:def_macro|let_i|def_primitive|def_constructor|assign_meaning)\(\s*&?T_CS!\("\\\\([A-Za-z]+)""#,
-  )
+  regex(r#"\b(?:def_\w+|let_i|assign_meaning)\(\s*(?:&?T_CS!\(\s*)?"\\\\([A-Za-z]+)"#)
 });
 /// A definition in TeX code inside a string, plain or raw.
 static TEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -38,9 +37,11 @@ static TEX: LazyLock<Regex> = LazyLock::new(|| {
 });
 static TEX_ENVIRONMENT: LazyLock<Regex> =
   LazyLock::new(|| regex(r"\\\\?(?:(?:re)?newenvironment\*?|newtheorem\*?)\s*\{([A-Za-z]+)\}"));
-/// The bindings it is built on: `LoadClass!("x")`, `RequirePackage!("x")`, `InputDefinitions!("x", … "tex")`.
-static LOADS: LazyLock<Regex> =
-  LazyLock::new(|| regex(r#"\b(LoadClass|RequirePackage)!\s*\(\s*"([^"]+)""#));
+/// The bindings it is built on: `LoadClass!("x")`, `RequirePackage!("x")`, `require_package_with_options("x")`,
+/// `InputDefinitions!("x", … "tex")`, and a class whose definitions it makes as code: `note_stand_in_file("x")`.
+static LOADS: LazyLock<Regex> = LazyLock::new(|| {
+  regex(r#"\b(LoadClass!|RequirePackage!|require_package\w*|note_stand_in_file)\s*\(\s*"([^"]+)""#)
+});
 static INPUTS: LazyLock<Regex> = LazyLock::new(|| {
   regex(
     r#"\bInputDefinitions!\s*\(\s*"([^"]+)"[^;]*?extension\s*=>\s*Some\(Cow::Borrowed\("(\w+)"\)\)"#,
@@ -49,6 +50,14 @@ static INPUTS: LazyLock<Regex> = LazyLock::new(|| {
 /// It reads the paper's file under the name asked for (`shipped_class::{requested_shipped_class, RawRead}`).
 static READS_REQUEST: LazyLock<Regex> =
   LazyLock::new(|| regex(r"\brequested_shipped_class\(|\bshipped:\s*true"));
+/// It answers for the paper's file of its name (`shipped_class::{input_shipped_package, read_raw, stand_in_request, leave_copy_unread}`, or
+/// [`READS_RAW`] of its own name, which finds the paper's file first).
+static ANSWERS_COPY: LazyLock<Regex> = LazyLock::new(|| {
+  regex(r"\b(?:input_shipped_package\w*|read_raw|stand_in_request|leave_copy_unread)\(")
+});
+/// A raw read: `InputDefinitions!("babel", noltxml => true, …)`.
+static READS_RAW: LazyLock<Regex> =
+  LazyLock::new(|| regex(r#"\bInputDefinitions!\s*\(\s*"([^"]+)"[^;]*?\bnoltxml\s*=>\s*true"#));
 /// A call into another module.
 static CALLS: LazyLock<Regex> = LazyLock::new(|| regex(r"\b(\w+)::[a-z_]"));
 /// The names of the modules of another binding crate.
@@ -80,13 +89,6 @@ pub fn table(directory: &str) -> TokenStream {
   let root = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR");
   let root = Path::new(&root);
   let registry = std::fs::read_to_string(root.join("src/lib.rs")).expect("the crate's lib.rs");
-  let mut files: BTreeMap<String, Vec<String>> = BTreeMap::new();
-  for row in ROW.captures_iter(&registry) {
-    files
-      .entry(row[3].to_string())
-      .or_default()
-      .push(format!("{}.{}", &row[1], &row[2]));
-  }
   let base = root.join(directory);
   let mut modules: BTreeMap<String, Vec<String>> = BTreeMap::new();
   let mut found = Vec::new();
@@ -98,11 +100,26 @@ pub fn table(directory: &str) -> TokenStream {
       modules.entry(module).or_default().push(file);
     }
   }
+  let mut files: BTreeMap<String, Vec<String>> = BTreeMap::new();
+  for row in ROW.captures_iter(&registry) {
+    // (a file's inner module is the file's)
+    if let Some(module) = row[3]
+      .split("::")
+      .filter(|segment| modules.contains_key(*segment))
+      .last()
+    {
+      files
+        .entry(module.to_string())
+        .or_default()
+        .push(format!("{}.{}", &row[1], &row[2]));
+    }
+  }
   let mut rows: Vec<TokenStream2> = Vec::new();
   let mut tracked: Vec<TokenStream2> = Vec::new();
   for (module, sources) in &modules {
     let (mut names, mut built_on) = (BTreeSet::new(), BTreeSet::new());
-    let mut reads_request = false;
+    let files = files.get(module).cloned().unwrap_or_default();
+    let (mut reads_request, mut answers_copy) = (false, false);
     for file in sources {
       let Ok(text) = std::fs::read_to_string(base.join(file)) else {
         continue;
@@ -113,6 +130,14 @@ pub fn table(directory: &str) -> TokenStream {
         .flat_map(|line| [line, "\n"])
         .collect();
       reads_request |= READS_REQUEST.is_match(&code);
+      answers_copy |= ANSWERS_COPY.is_match(&code)
+        || READS_RAW.captures_iter(&code).any(|read| {
+          files.iter().any(|file| {
+            file
+              .rsplit_once('.')
+              .is_some_and(|(stem, _)| stem == &read[1])
+          })
+        });
       for found in DEFINER.captures_iter(&code) {
         if let Some(name) = found.get(1) {
           names.insert(name.as_str().to_string());
@@ -133,7 +158,7 @@ pub fn table(directory: &str) -> TokenStream {
         names.insert(format!("end{}", &found[1]));
       }
       for found in LOADS.captures_iter(&code) {
-        let ext = if &found[1] == "LoadClass" {
+        let ext = if matches!(&found[1], "LoadClass!" | "note_stand_in_file") {
           "cls"
         } else {
           "sty"
@@ -158,7 +183,6 @@ pub fn table(directory: &str) -> TokenStream {
       ));
     }
     built_on.remove(module);
-    let files = files.get(module).cloned().unwrap_or_default();
     if names.is_empty() && built_on.is_empty() && files.is_empty() {
       continue;
     }
@@ -167,7 +191,7 @@ pub fn table(directory: &str) -> TokenStream {
     rows.push(
       quote!(::latexml_core::binding::own_file::BindingDefinitions {
         module: #module, files: &[#(#files),*], names: #names, built_on: #built_on,
-        reads_request: #reads_request
+        reads_request: #reads_request, answers_copy: #answers_copy
       }),
     );
   }

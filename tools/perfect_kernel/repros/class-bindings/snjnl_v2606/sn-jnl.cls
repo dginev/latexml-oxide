@@ -12,6 +12,9 @@
 %% only the lines named below.
 %%
 % The lines of two sn-jnl.cls copies that the sn-jnl binding reads (an excerpt, not a working class):
+% their declaration, as every copy's, and what those lines need to stand alone,
+\ProvidesClass{sn-jnl}
+\newcount\aucount \newcount\corraucount \newcount\emailcnt
 % 2504.21788's :613-617, a `\equalcont` whose text is optional, the class's default in its place,
 \newif\ifequalcont%
 \def\@equalconttxt{}% 
@@ -34,6 +37,8 @@
     \def\authorsep{\au@and~}%%%
     \global\let\sep\@empty\global\let\@corref\@empty%
 }}%
+\def\@excerptprint{%
 	\ifnum\emailcnt>0\relax%
            \ifx\corrauthemail\@empty\else{\ifnum\aucount>1*\fi}%
 	   Corresponding author(s). E-mail(s): \corrauthemail\par\fi%
+}%

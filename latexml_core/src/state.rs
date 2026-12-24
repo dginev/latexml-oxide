@@ -474,15 +474,8 @@ pub struct State {
   pub stand_in_base_defaults:  rustc_hash::FxHashSet<SymStr>,
   /// The names each stand-in binding loading now has assigned in its own code, innermost last ([`begin_stand_in_load`]).
   pub stand_in_loads:          Vec<Vec<SymStr>>,
-  /// The names the stand-in binding loaded last assigned in its own code ([`end_stand_in_load`]): the public ones are
-  /// the command set the paper's copy must define to be that binding's file (`binding::content` `read_stand_in_copy`).
+  /// The names the stand-in binding loaded last assigned in its own code ([`end_stand_in_load`]).
   pub stand_in_last_load:      Vec<SymStr>,
-  /// The files each stand-in binding loading now loads from its own code (its `LoadClass!`/`RequirePackage!`), or
-  /// whose binding's definitions it makes as code, innermost last ([`note_stand_in_file`]).
-  pub stand_in_load_files:     Vec<Vec<String>>,
-  /// The files the stand-in binding loaded last loaded from its own code ([`end_stand_in_load`]): the files it is
-  /// built on, which the paper's copy may declare itself (`binding::content` `copy_is_the_stood_in_file`).
-  pub stand_in_last_files:     Vec<String>,
   /// The names LaTeXML's own code (`Unknown`, `Pool`, `Binding` origins) `\let`, recorded as it makes them
   /// ([`let_i`]): a `\let` copies another name's definition, so the name a binding gave it is no longer on the object
   /// (`owned_by_the_semantic_layer`; aas_support_sty.rs's `\let\subjectheadings\keywords`).
@@ -649,8 +642,6 @@ impl State {
       stand_in_base_defaults:  rustc_hash::FxHashSet::default(),
       stand_in_loads:          Vec::new(),
       stand_in_last_load:      Vec::new(),
-      stand_in_load_files:     Vec::new(),
-      stand_in_last_files:     Vec::new(),
       binding_lets:            rustc_hash::FxHashSet::default(),
       refused_names:           rustc_hash::FxHashSet::default(),
       watched_setters:         rustc_hash::FxHashSet::default(),
@@ -4255,7 +4246,7 @@ pub fn copy_own_appendix() -> Option<Stored> {
 /// copy's redefinition of a package's macro stands as in TeX) gave the copy the class bindings' frontmatter and layout
 /// macros (`\title`, `\author`, `\thanks`, `\@makecaption`, `\the<counter>`, the NFSS size commands; aastex7's three
 /// Fatals again, 2504.00922, 2605.15371, 2607.03848); the case it was for, 2411.02780's equations.sty, is another file
-/// of that name (`binding::content` `copy_is_the_stood_in_file`).
+/// of that name (`binding::own_file` `stood_in_file`).
 fn owned_by_the_semantic_layer(token: &Token) -> bool {
   use crate::definition::origin::DefinitionOrigin;
   let claimed = !is_fallback_meaning(token);
@@ -4407,27 +4398,18 @@ pub fn swap_copy_provides_hook_seam(on: bool) {
 pub fn begin_stand_in_load() {
   let mut state = state_mut!();
   state.stand_in_loads.push(Vec::new());
-  state.stand_in_load_files.push(Vec::new());
 }
 
-/// A stand-in binding's own code loads `file`, or makes `file`'s binding's definitions as code without loading it
-/// (svjour3_cls.rs over svjour's, jhep_cls.rs `jhep_definitions`): a file it is built on
-/// ([`State::stand_in_load_files`]), not marked loaded.
-pub fn note_stand_in_file(file: &str) {
-  if let Some(files) = state_mut!().stand_in_load_files.last_mut() {
-    files.push(file.to_string());
-  }
-}
-
-/// The files the stand-in binding loaded last loaded from its own code ([`State::stand_in_last_files`]).
-pub fn stand_in_built_on() -> Vec<String> { state!().stand_in_last_files.clone() }
+/// A stand-in binding's code makes the definitions of `_file`'s binding without loading it (svjour3_cls.rs over
+/// svjour's, jhep_cls.rs `jhep_definitions`): a file it is built on. Read at build time, as `LoadClass!` is
+/// (`latexml_codegen` binding_names.rs); at run time there is nothing to do.
+pub fn note_stand_in_file(_file: &str) {}
 
 /// End the stand-in binding's load [`begin_stand_in_load`] began: its names are the last load's
 /// ([`State::stand_in_last_load`]), and, when the stand-in binding loading it requested it in its own code
 /// (`into_outer`, `StandInLoadGuard::loaded_by`), that binding's too.
 pub fn end_stand_in_load(into_outer: bool) {
   let mut state = state_mut!();
-  let files = state.stand_in_load_files.pop().unwrap_or_default();
   if let Some(load) = state.stand_in_loads.pop() {
     // (a stand-in its own code loads is part of its command set: the diagrams binding's `diagrams.tex`, whose names
     // are Paul Taylor's package's, hep-ph9609379; not one a file it loads requests — OmniBus's aas_macros under
@@ -4436,27 +4418,12 @@ pub fn end_stand_in_load(into_outer: bool) {
       outer.extend(load.iter().copied());
     }
     state.stand_in_last_load = load;
-    state.stand_in_last_files = files;
   }
 }
 
 /// Every name the latest stand-in binding's own code assigned ([`State::stand_in_last_load`]).
 pub fn stand_in_last_load_names() -> rustc_hash::FxHashSet<SymStr> {
   state!().stand_in_last_load.iter().copied().collect()
-}
-
-/// The public names (letters only: no `@`) the latest stand-in binding's own code assigned ([`State::stand_in_last_load`]).
-pub fn stand_in_public_names() -> rustc_hash::FxHashSet<String> {
-  state!()
-    .stand_in_last_load
-    .iter()
-    .map(|key| arena::to_string(*key))
-    .filter(|name| {
-      name.strip_prefix('\\').is_some_and(|letters| {
-        !letters.is_empty() && letters.chars().all(|c| c.is_ascii_alphabetic())
-      })
-    })
-    .collect()
 }
 
 /// Begin a provide-only load: no name assigned in it yet.
@@ -4648,16 +4615,17 @@ pub fn fallback_meaning_origin(
 /// `\newskip\theorempreskipamount` (theorem.sty:122-123) likewise. A name whose meaning is not borrowed is left
 /// alone.
 pub fn claim_borrowed_meanings(names: &[&str]) {
-  use crate::definition::origin::DefinitionOrigin;
-  if state!().fallback_meanings.is_empty() {
-    return;
-  }
+  use crate::definition::origin::{DefinitionOrigin, stand_in_loading};
   let keys: Vec<SymStr> = names
     .iter()
     .map(|name| meaning_key(&crate::T_CS!(*name)))
     .collect();
   let mut state = state_mut!();
   for key in keys {
+    // (its own too where the paper loaded the package first, so nothing was borrowed: jmlr2e after amsthm, 2305.16795)
+    if stand_in_loading() {
+      state.stand_in_meanings.insert(key);
+    }
     if state.fallback_meanings.get(&key) == Some(&DefinitionOrigin::Borrowed) {
       state.fallback_meanings.remove(&key);
     }

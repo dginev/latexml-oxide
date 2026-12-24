@@ -321,12 +321,6 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
     .then(|| crate::definition::origin::CopyProvidesGuard::new(0));
   // A file a stand-in binding loads is not part of the binding's command set (`StandInLoadGuard::suspend`); a
   // stand-in it loads records its own (`input_definitions_impl`).
-  // (the files a stand-in binding's own code loads are the files it is built on, which the paper's copy may declare
-  // itself: `copy_is_the_stood_in_file`)
-  if crate::definition::origin::stand_in_loading() && crate::definition::origin::stand_in_own_code()
-  {
-    note_stand_in_file(raw_file);
-  }
   // (a class it loads is its base class, whose text defaults are not its own: `StandInLoadGuard::suspend_for`)
   let _nested = crate::definition::origin::stand_in_loading()
     .then(|| crate::definition::origin::StandInLoadGuard::suspend_for(class));
@@ -355,6 +349,15 @@ pub fn reading_author_file() -> bool {
   }
   let canonical = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| Path::new(p).to_path_buf());
   canonical(&source).starts_with(canonical(&dir))
+}
+
+/// May no raw file of this type be read here (`--noincludestyles`, `[norawclasses]latexml.sty`)?
+fn raw_reads_are_off(as_type: &str) -> bool {
+  !lookup_bool(if as_type == "cls" {
+    "INCLUDE_CLASSES"
+  } else {
+    "INCLUDE_STYLES"
+  })
 }
 
 fn input_definitions_impl(
@@ -1172,15 +1175,38 @@ fn input_definitions_impl(
   let reads_papers_copy = crate::binding::author_files::reads_the_papers_copy(&filename);
   // (a binding of an author file that answers only in its absence, and only to the class option asking for it: the file
   // found is read, as TeX reads it, `author_files::BOUND_WHERE_ABSENT`)
+  // (and a file of the paper's own that shares only the name with the binding's is read instead of it; a binding's own
+  // request is for the binding. Asked before the load, which could not be undone; where no raw class or package may be
+  // read, `--noincludestyles`, the binding answers: 1805.03728's own cecs.cls was a missing file)
+  let routed = loading_for_a_provides_route(name);
+  let raw_is_refused = options.notex && raw_reads_are_off(&as_type);
+  let asks_for_its_own = !options.noltxml && !requested_by_binding && !routed && !raw_is_refused;
+  // (`load_class` has told already that the class is the paper's own)
+  let mut own_file = match &options.shipped_route {
+    Some(ShippedRoute {
+      file: Some(DeclaredFile::Extension(why)),
+      ..
+    }) if asks_for_its_own => Some(why.clone()),
+    _ => None,
+  };
+  let stood_in = (reads_papers_copy && !options.noltxml && !routed && own_file.is_none())
+    .then(|| super::own_file::stood_in_file(&stand_in_copy_request(name), name, &as_type))
+    .flatten();
+  if own_file.is_none() && asks_for_its_own {
+    own_file = super::own_file::own_file_beside(stood_in.as_ref(), name, &as_type);
+  }
   load_once::take_repeat();
-  let loaded = if options.noltxml || crate::binding::author_files::binding_stands_aside(&filename) {
+  let loaded = if options.noltxml
+    || own_file.is_some()
+    || crate::binding::author_files::binding_stands_aside(&filename)
+  {
     None
   } else {
     // (what a binding standing in for an author's file defines is its own, which the paper's copy read after it only
     // provides: `read_stand_in_copy`)
     // (and so does the binding a shipped copy's declaration routed its request to, `provided_binding`, or a binding on
     // `PAPER_COPIES_READ` whose file the paper ships; where it ships none, the load is the binding's alone)
-    let stands_in = reads_papers_copy || loading_for_a_provides_route(name);
+    let stands_in = reads_papers_copy || routed;
     let _stand_in = stands_in.then(|| {
       crate::definition::origin::StandInLoadGuard::loaded_by(
         crate::definition::origin::stand_in_loader_own_code(),
@@ -1317,12 +1343,14 @@ fn input_definitions_impl(
     // (OXIDIZED_DESIGN_DIVERGENCES #731): inside this load, so the copy's `\AtEndOfClass`/`\AtEndOfPackage` code runs
     // at its end with the binding's. So is the binding a shipped copy's declaration routed its request to
     // (`provided_binding`), and a TeX Live file's binding whose paper ships its own copy (`PAPER_COPIES_READ`).
-    if reads_papers_copy || loading_for_a_provides_route(name) {
+    if reads_papers_copy || routed {
       read_stand_in_copy(
         &stand_in_copy_request(name),
         name,
         &as_type,
         grandparent_in_expl3,
+        stood_in,
+        options.handleoptions || requested_by_binding,
       )?;
     }
   } else {
@@ -1383,23 +1411,18 @@ fn input_definitions_impl(
             .file
             .filter(|_| route.by_declaration || !by_declaration_only),
           None if by_declaration_only => provided_binding(name, &as_type),
-          None => shipped_file_route(name, &as_type).file,
+          None => {
+            let own = || super::own_file::own_file_of_a_bound_name(name, &as_type);
+            shipped_file_route(name, &as_type, own).file
+          },
         }
       })
       .flatten()
+      .or_else(|| own_file.take().map(DeclaredFile::Extension))
     {
       Some(DeclaredFile::Copy(binding, why)) => (Some((binding, why)), false),
       // (where no raw file may be read, `INCLUDE_STYLES` unset, the binding still answers)
-      Some(DeclaredFile::Extension(_))
-        if options.notex
-          && !lookup_bool(if as_type == "cls" {
-            "INCLUDE_CLASSES"
-          } else {
-            "INCLUDE_STYLES"
-          }) =>
-      {
-        (None, false)
-      },
+      Some(DeclaredFile::Extension(_)) if raw_is_refused => (None, false),
       Some(DeclaredFile::Extension(why)) => {
         Info!("provide", name, s!("The paper's {filename} {why}"));
         (None, true)
@@ -1435,8 +1458,7 @@ fn input_definitions_impl(
     //     `\startdata`; the engine's alignment-aware binding still wins, matching Perl).
     //   - BasenameOnly: only directory prefix removed. Rust-specific extension keyed to our
     //     contrib-binding registry. Drivers: 2105.02087 (misc/ieeetran → IEEEtran binding);
-    //     2405.18387 (assets/equations → equations binding, because we ship a tuned binding for
-    //     this name).
+    //     2405.18387's assets/equations is its own file (`own_file::own_file_of_a_bound_name`).
     let found_raw = if found_raw.is_some() {
       found_raw
     } else if extension && options.notex {
@@ -1520,7 +1542,14 @@ fn input_definitions_impl(
         // whole, as TeX reads it: 2304.14243's packages/pictures.sty `\ProvidesPackage{packages/graphics}` after
         // graphicx, its commands lost silently; a copy the binding's load read is not read again)
         if provides.is_some() && fb_result.is_ok() {
-          read_stand_in_copy(name, &fallback_name, &as_type, grandparent_in_expl3)?;
+          read_stand_in_copy(
+            name,
+            &fallback_name,
+            &as_type,
+            grandparent_in_expl3,
+            None,
+            options.handleoptions || requested_by_binding,
+          )?;
         }
         assign_value("fallback_request", outer_request, Some(Scope::Global));
         assign_value("fallback_target", outer_target, Some(Scope::Global));
@@ -2656,7 +2685,14 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
         };
         let stand_in = crate::binding::author_files::stands_in_for_an_author_file(&tex_name);
         let stem = tex_name.strip_suffix(".tex").unwrap_or(&tex_name);
-        let loaded = {
+        let stood_in = stand_in
+          .then(|| super::own_file::stood_in_file(stem, stem, "tex"))
+          .flatten();
+        let own_file = super::own_file::own_file_beside(stood_in.as_ref(), stem, "tex");
+        if let Some(why) = &own_file {
+          Info!("provide", &tex_name, s!("The paper's {tex_name} {why}"));
+        }
+        let loaded = own_file.is_none() && {
           let _stand_in = stand_in.then(crate::definition::origin::StandInLoadGuard::new);
           // (its name, for the packages its load loads first, as a package or class stand-in's: mssymb.tex's
           // amsfonts and amssymb, `<file>:loaded_by_stand_in`; guard
@@ -2665,7 +2701,7 @@ pub fn input(request: &str, options: InputOptions) -> Result<()> {
           load_binding(&tex_name)?.is_some() || load_external_binding(&tex_name)?.is_some()
         };
         if loaded && stand_in {
-          read_stand_in_copy(stem, stem, "tex", false)?;
+          read_stand_in_copy(stem, stem, "tex", false, stood_in, false)?;
         }
         loaded
       } else if takes_the_binding_route(
@@ -2948,7 +2984,16 @@ fn stand_in_copy_request(name: &str) -> String {
 /// document's directory, or a `{filecontents}` virtual file), never one of TeX Live's; one read raw already (by its
 /// binding: arxiv.sty, cvpr.sty, pasj00.cls, … `InputDefinitions!`) is not read again. Perl never reads it: `FindFile`
 /// prefers the `.ltxml` (Package.pm:2113-2133).
-fn read_stand_in_copy(request: &str, binding: &str, ext: &str, in_expl3: bool) -> Result<()> {
+/// `stood_in`: what the copy is ([`super::own_file::stood_in_file`], asked before the binding was loaded).
+/// `own_request`: a `\usepackage` or class load asked for it, not an `\input`, which leaves `\@currname` (2608.05601).
+fn read_stand_in_copy(
+  request: &str,
+  binding: &str,
+  ext: &str,
+  in_expl3: bool,
+  stood_in: Option<super::own_file::StoodIn>,
+  own_request: bool,
+) -> Result<()> {
   if request.is_empty() || ext.is_empty() {
     return Ok(());
   }
@@ -2957,30 +3002,34 @@ fn read_stand_in_copy(request: &str, binding: &str, ext: &str, in_expl3: bool) -
   } else {
     s!("{request}.{ext}")
   };
-  let found = if crate::binding::author_files::is_a_paper_copy_read(&file) {
-    papers_own_copy(&file)
-  } else {
-    find_file(
-      &file,
-      Some(FindFileOptions {
-        forbid_ltxml: true,
-        ..Default::default()
-      }),
-    )
-  };
-  let Some(path) = found else {
+  let Some(path) = papers_copy_requested(&file) else {
     return Ok(());
   };
-  if !shipped_with_paper(&path) || read_raw_already(&path) || lookup_bool(&s!("{file}_raw_loaded"))
-  {
+  if read_raw_already(&path) || lookup_bool(&s!("{file}_raw_loaded")) {
     return Ok(());
   }
   // (a copy whose declaration routed its request here is the file by that declaration: [`provided_binding`]; the
   // text names its binding declares are its own, as the real class's: `state::routed_copy_text_name_yields`,
   // OXIDIZED_DESIGN_DIVERGENCES #731 rule 14, 1402.7103)
   let routed = loading_for_a_provides_route(binding);
-  if !routed && !copy_is_the_stood_in_file(&file, binding, &path) {
-    return Ok(());
+  if !routed {
+    use super::own_file::StoodIn;
+    match stood_in {
+      Some(StoodIn::Copy(why)) => Info!(
+        "provide",
+        &file,
+        s!("The paper's {file} {why}: read as the file its binding stands in for")
+      ),
+      Some(StoodIn::Unread(why) | StoodIn::Own(why)) => {
+        Info!(
+          "provide",
+          &file,
+          s!("The paper's {file} {why}: not the file its binding stands in for, not read")
+        );
+        return Ok(());
+      },
+      None => return Ok(()),
+    }
   }
   if routed && ext == "cls" && is_latex_base_class(binding) {
     return read_standard_class_derivative(&file, &path, in_expl3);
@@ -3011,7 +3060,7 @@ fn read_stand_in_copy(request: &str, binding: &str, ext: &str, in_expl3: bool) -
     ext != "tex",
     in_expl3,
     ext != "tex",
-    true,
+    own_request,
   )
 }
 
@@ -3149,6 +3198,19 @@ pub fn papers_own_copy(file: &str) -> Option<String> {
     ..PathnameFindOptions::default()
   })
   .filter(|path| shipped_with_paper(path))
+}
+
+/// The paper's copy a request for `file` takes: an author's file wherever TeX finds it, under `\input@path` too
+/// (1112.0840's `style/arxstspdf.cls`), TeX Live's own only as [`papers_own_copy`].
+pub(super) fn papers_copy_requested(file: &str) -> Option<String> {
+  if crate::binding::author_files::is_a_paper_copy_read(file) {
+    return papers_own_copy(file);
+  }
+  let options = FindFileOptions {
+    forbid_ltxml: true,
+    ..FindFileOptions::default()
+  };
+  find_file(file, Some(options)).filter(|path| shipped_with_paper(path))
 }
 
 /// Is the file at `path` one the paper ships: a `{filecontents}` virtual file, or one under the document's own source
@@ -3321,12 +3383,14 @@ pub fn registered_binding(name: &str, ext: &str) -> Option<String> {
 }
 
 /// What the shipped file behind a request with no binding of its own is: by its declaration ([`provided_binding`]),
-/// else by its text ([`super::own_file`]).
-fn shipped_file_route(name: &str, ext: &str) -> ShippedRoute {
+/// else by its text ([`super::own_file`]); `own`: is it the paper's own, sharing only the name?
+fn shipped_file_route(name: &str, ext: &str, own: impl FnOnce() -> Option<String>) -> ShippedRoute {
   let declared = provided_binding(name, ext);
   ShippedRoute {
     by_declaration: declared.is_some(),
-    file:           declared.or_else(|| super::own_file::undeclared_route(name, ext)),
+    file:           declared
+      .or_else(|| super::own_file::undeclared_route(name, ext))
+      .or_else(|| own().map(DeclaredFile::Extension)),
   }
 }
 
@@ -3693,7 +3757,7 @@ pub fn provides_request() -> Option<(String, String)> {
 }
 
 /// `name` without its directory and its `.cls`/`.sty`/`.tex`/`.clo`/`.def` extension.
-fn file_stem(name: &str) -> &str {
+pub(super) fn file_stem(name: &str) -> &str {
   let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
   base
     .rsplit_once('.')
@@ -3807,7 +3871,7 @@ fn conditional_steps(code: &str) -> impl Iterator<Item = i64> + '_ {
 }
 
 /// The names the TeX source `text` defines, read as text: a `\def`, `\let`, `\newcommand`, `\newif`, register or
-/// environment, theorem or counter declaration of a name of letters ([`copy_is_the_stood_in_file`]).
+/// environment, theorem or counter declaration of a name of letters ([`super::own_file`]).
 pub(super) fn defined_names(text: &str) -> HashSet<String> {
   static DEFINED: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -3843,74 +3907,6 @@ pub(super) fn defined_names(text: &str) -> HashSet<String> {
     }
   }
   defined
-}
-
-/// Is the paper's file at `path`, of the name a stand-in binding answers (`file`), the file the binding `binding`
-/// stands in for (OXIDIZED_DESIGN_DIVERGENCES #731 rule 0)? Two tests, in order:
-/// 1. **Its declaration.** A `\ProvidesClass`/`\ProvidesPackage`/`\ProvidesFile` (or the `\ProvidesExpl…` form) naming
-///    the binding that answered (the file's own name only when the binding is of that name: a fallback answers a renamed
-///    file too, 1705.03989's aaart.cls under `aa`), or a file the binding is built on (its own `LoadClass!`/`RequirePackage!`,
-///    or a binding whose definitions it makes as code: `state::stand_in_built_on`) is that file, whatever its version:
-///    1609.03892's fcs.cls of 2016, older than the `\fcssetup` the binding models; 2308.11432's fcs.cls
-///    `\ProvidesExplClass{fcs}`; apjfonts.sty (1202.3442, 1009.4702); 2011.13564's IEEEtai.cls, IEEE's own file, which
-///    declares itself `IEEEtran`, the class the binding loads; hep-ph0608235's svjour2.cls, Springer's svjour code
-///    renamed, declaring `svjour`. The test is of the copy of the file the paper requested: a file the binding is built
-///    on without loading it is never requested, so the paper's copy of it is not read (the older svjour.cls beside
-///    svjour3.cls: 2101.09497, 2110.05134, 2408.12532).
-/// 2. **Its command set**, for a copy that declares another file or none (2.09-era files declare nothing): the copy
-///    defines at least a quarter of the public names (letters only) the binding's own code assigned, a stand-in it loads
-///    included (`state::stand_in_public_names`; the diagrams binding's diagrams.tex). Over the reviewer's simulation of
-///    the census's 4,346 distinct copies (`rev72a/ident_sim2.json`), the undeclared copies' shares are bimodal — 124
-///    under a tenth, 28 between a tenth and four tenths, 1,028 above — and a quarter admits the 1,047 that read as the
-///    file (aas_macros.sty's journal names, an icml or neurips style's `\icmltitle`, `\AND`); the earlier absolute (20
-///    names) and copy-side (a quarter of the copy's names) clauses admitted no copy the quarter did not.
-///
-/// A binding with no public name of its own and a copy with no matching declaration: not read (the copy cannot be told
-/// from an author's own file of that name: aipcheck.tex, mssymb.tex, citesort.sty, revtex.sty). An author's own file
-/// that only shares the name is not read either: hep-ph9609379's diagrams.sty (fifteen `\special` PostScript macros,
-/// one of them `\diagram`), 2411.02780's equations.sty (`\ProvidesPackage{annotate-equations}`). Logged at Info.
-fn copy_is_the_stood_in_file(file: &str, binding: &str, path: &str) -> bool {
-  let Some(text) = source_text(path) else {
-    return false;
-  };
-  let stem = |name: &str| file_stem(name).to_ascii_lowercase();
-  let declared = file_declaration(&text).map(|(_, name)| stem(&name));
-  let built_on = stand_in_built_on();
-  // (the binding that answered, not the name asked for: a fallback answers a renamed file too — 1705.03989's aaart.cls,
-  // amsart renamed and declaring itself `aaart`, which the `aa` binding answers — so a copy declaring the requested
-  // name is that binding's file only when the binding is of that name; else the command set below decides)
-  if let Some(declared) = &declared
-    && (*declared == stem(binding) || built_on.iter().any(|base| stem(base) == *declared))
-  {
-    Info!(
-      "provide",
-      file,
-      s!(
-        "The paper's {file} declares itself {declared}: read as the file its binding stands in for"
-      )
-    );
-    return true;
-  }
-  let public = stand_in_public_names();
-  let defined = defined_names(&text);
-  let shared = public.iter().filter(|name| defined.contains(*name)).count();
-  let the_file = !public.is_empty() && shared * 4 >= public.len();
-  Info!(
-    "provide",
-    file,
-    s!(
-      "The paper's {file} defines {shared} of the {} public names its binding defines ({} names of its own{}): {}",
-      public.len(),
-      defined.len(),
-      declared.map_or(String::new(), |name| s!(", declared {name}")),
-      if the_file {
-        "read as the file its binding stands in for"
-      } else {
-        "not the file its binding stands in for, not read"
-      }
-    )
-  );
-  the_file
 }
 
 /// Read the file at `pathname`, requested as `request`, raw as definitions. `own_request`: the loader reads it as a
@@ -6021,7 +6017,12 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
   // basename (`\@currname` = `acmart`; latex.ltx:18740-18748 `\@onefilewithoptions`, whose `\@currpath` =
   // `lib-acm/` is not set here), so `\@ifclassloaded{acmart}` holds (OXIDIZED_DESIGN #444); `fallback_request` keeps the path for a family binding that reads the shipped
   // copy (`shipped_class::requested_shipped_class`: JINST, 1504.01965).
-  if let Some(binding) = class_binding_for_path(name) {
+  // (not where the paper's file there is a class of its own, which only shares the name: [`super::own_file`])
+  let notex_default = !lookup_bool("INCLUDE_CLASSES");
+  let own = (!notex_default)
+    .then(|| super::own_file::own_file_of_a_bound_name(name, "cls"))
+    .flatten();
+  if let Some(binding) = class_binding_for_path(name).filter(|_| own.is_none()) {
     let outer_request = lookup_string("fallback_request");
     let outer_target = lookup_string("fallback_target");
     assign_value("fallback_request", name.to_string(), Some(Scope::Global));
@@ -6040,7 +6041,6 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
     assign_value("fallback_target", outer_target, Some(Scope::Global));
     return loaded;
   }
-  let notex_default = !lookup_bool("INCLUDE_CLASSES");
   // Perl Package.pm:2705-2707: LoadClass can be limited to local SEARCHPATHS when
   // `localrawclasses` option sets `INCLUDE_CLASSES => 'searchpaths'`.
   let searchpaths_only = !notex_default && lookup_string("INCLUDE_CLASSES") == "searchpaths";
@@ -6063,8 +6063,9 @@ pub fn load_class(name: &str, options: Vec<String>, after: Tokens) -> Result<()>
   // too (Package.pm:2700-2716: the prefix scan is the no-file branch).
   // A class the paper ships that only shares the binding's name, or loads the class it extends, is read as itself
   // ([`super::own_file`]).
-  let shipped_route = (!notex_default && registered_binding(name, "cls").is_none())
-    .then(|| shipped_file_route(name, "cls"));
+  let shipped_route = (!notex_default
+    && (registered_binding(name, "cls").is_none() || own.is_some()))
+  .then(|| shipped_file_route(name, "cls", || own));
   let its_own = shipped_route
     .as_ref()
     .is_some_and(|route| matches!(route.file, Some(DeclaredFile::Extension(_))));
@@ -6400,8 +6401,8 @@ pub fn version_stripped_name(name: &str) -> Option<String> {
 /// matching the binding registry by leaf name. This is a Rust-specific
 /// extension on top of Perl's FindFile_fallback that exists because
 /// our contrib-binding registry is keyed by basename. Drivers:
-/// 2105.02087 (misc/ieeetran → IEEEtran binding); 2405.18387
-/// (assets/equations → equations binding).
+/// 2105.02087 (misc/ieeetran → IEEEtran binding); 2405.18387's
+/// assets/equations is the paper's own file ([`super::own_file`]).
 ///
 /// Both kinds win over local raw `.sty`/`.cls` files at the call site (see
 /// `input_definitions` Step 3), which asks first whether the shipped file is

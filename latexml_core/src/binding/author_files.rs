@@ -457,7 +457,8 @@ pub fn is_a_paper_copy_read(file: &str) -> bool {
 /// Is the paper's copy of `file` read after its binding: a stand-in's ([`stands_in_for_an_author_file`]), or the copy
 /// the paper ships of a TeX Live file on [`PAPER_COPIES_READ`] (`papers_own_copy`, found in the paper's source only)?
 pub fn reads_the_papers_copy(file: &str) -> bool {
-  stands_in_for_an_author_file(file)
+  // (a request with a folder too, whose binding answers by the bare name: 2405.18387's `assets/equations`)
+  stands_in_for_an_author_file(file.rsplit(['/', '\\']).next().unwrap_or(file))
     || (is_a_paper_copy_read(file) && crate::binding::content::papers_own_copy(file).is_some())
 }
 

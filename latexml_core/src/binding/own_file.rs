@@ -8,7 +8,7 @@ use rustc_hash::FxHashSet as HashSet;
 
 use crate::{
   binding::{
-    author_files::{LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
+    author_files::{FORMER_TEX_LIVE, LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
     content::*,
   },
   definition::origin::DefinitionOrigin,
@@ -29,6 +29,18 @@ pub struct BindingDefinitions {
   pub built_on:      &'static str,
   /// It reads the paper's file raw itself, under the name asked for (`shipped_class::requested_shipped_class`).
   pub reads_request: bool,
+  /// It answers for the paper's file of its name: reads it raw itself (`shipped_class::input_shipped_package`) or says
+  /// it is not to be read (`shipped_class::leave_copy_unread`).
+  pub answers_copy:  bool,
+}
+
+impl BindingDefinitions {
+  fn answers(&self, file: &str) -> bool {
+    self
+      .files
+      .iter()
+      .any(|answers| answers.eq_ignore_ascii_case(file))
+  }
 }
 
 static DEFINITIONS: RwLock<Vec<&'static [BindingDefinitions]>> = RwLock::new(Vec::new());
@@ -42,29 +54,32 @@ pub fn add_binding_definitions(table: &'static [BindingDefinitions]) {
   }
 }
 
-/// The names the binding of `file` defines, with those of the LaTeXML and author-file bindings it is built on: not a
-/// TeX Live file's it loads.
-fn binding_names_of(file: &str) -> HashSet<&'static str> {
-  let mut names = HashSet::default();
+/// The modules behind the binding of `file`: its own, and those of the LaTeXML, author-file and former TeX Live bindings
+/// it is built on (emulateapj.sty's names come through aastex.sty: astro-ph9605026), not a TeX Live file's it loads.
+fn binding_modules_of(file: &str) -> Vec<&'static BindingDefinitions> {
+  modules_behind(file, false)
+}
+
+/// [`binding_modules_of`], and with `tree` those of the TeX Live files it loads too.
+fn modules_behind(file: &str, tree: bool) -> Vec<&'static BindingDefinitions> {
   let Ok(tables) = DEFINITIONS.read() else {
-    return names;
+    return Vec::new();
   };
   let modules = || tables.iter().flat_map(|table| table.iter());
   let ours = |file: &str| {
-    LATEXML_OWN.iter().any(|own| own.eq_ignore_ascii_case(file))
+    tree
+      || LATEXML_OWN.iter().any(|own| own.eq_ignore_ascii_case(file))
+      || FORMER_TEX_LIVE
+        .iter()
+        .any(|(former, _)| former.eq_ignore_ascii_case(file))
       || stands_in_for_an_author_file(file)
   };
-  let mut waiting: Vec<&BindingDefinitions> = modules()
-    .filter(|module| {
-      module
-        .files
-        .iter()
-        .any(|answers| answers.eq_ignore_ascii_case(file))
-    })
-    .collect();
+  let mut found = Vec::new();
+  let mut waiting: Vec<&'static BindingDefinitions> =
+    modules().filter(|module| module.answers(file)).collect();
   let mut seen: HashSet<&str> = waiting.iter().map(|module| module.module).collect();
   while let Some(module) = waiting.pop() {
-    names.extend(module.names.split_ascii_whitespace());
+    found.push(module);
     for base in module.built_on.split_ascii_whitespace() {
       waiting.extend(modules().filter(|other| {
         let named = if base.contains('.') {
@@ -81,21 +96,182 @@ fn binding_names_of(file: &str) -> HashSet<&'static str> {
       }));
     }
   }
-  names
+  found
+}
+
+/// The names the binding of `file` defines ([`binding_modules_of`]).
+fn binding_names_of(file: &str) -> HashSet<&'static str> {
+  names_of(&binding_modules_of(file)).collect()
+}
+
+fn names_of(modules: &[&'static BindingDefinitions]) -> impl Iterator<Item = &'static str> {
+  modules
+    .iter()
+    .flat_map(|module| module.names.split_ascii_whitespace())
+}
+
+/// Is `test` true of a module that answers `file`?
+fn binding_module_is(file: &str, test: impl Fn(&BindingDefinitions) -> bool) -> bool {
+  DEFINITIONS.read().is_ok_and(|tables| {
+    tables
+      .iter()
+      .flat_map(|table| table.iter())
+      .any(|module| test(module) && module.answers(file))
+  })
 }
 
 /// Does the binding of `file` read the file asked for itself, whatever its name (iucr_cls.rs, iucrjournals.cls:
 /// 2608.11466, 2609.21618, 2607.09916, 2503.09183, 2507.03170, 2511.12314, 2509.01370)?
-fn reads_the_request(file: &str) -> bool {
-  DEFINITIONS.read().is_ok_and(|tables| {
-    tables.iter().flat_map(|table| table.iter()).any(|module| {
-      module.reads_request
-        && module
-          .files
-          .iter()
-          .any(|answers| answers.eq_ignore_ascii_case(file))
-    })
+fn reads_the_request(file: &str) -> bool { binding_module_is(file, |module| module.reads_request) }
+
+/// What the paper's file of the very name of a stand-in is ([`stood_in_file`]), and why, for the log.
+#[derive(Debug)]
+pub(super) enum StoodIn {
+  /// The file the binding stands in for: read after it, providing what it lacks (OXIDIZED_DESIGN_DIVERGENCES #731).
+  Copy(String),
+  /// The binding alone answers.
+  Unread(String),
+  /// A file of the paper's own that shares only the name: read as TeX reads it, the binding not loaded.
+  Own(String),
+}
+
+/// What the paper's file `request`.`ext`, which the binding `binding` of an author's file answers, is; `None` where the
+/// paper ships none. Asked before the binding is loaded, which could not be undone (OXIDIZED_DESIGN_DIVERGENCES #731
+/// rule 0).
+pub(super) fn stood_in_file(request: &str, binding: &str, ext: &str) -> Option<StoodIn> {
+  let bound = s!("{}.{ext}", file_stem(binding));
+  let request = request
+    .strip_suffix(ext)
+    .and_then(|stem| stem.strip_suffix('.'))
+    .unwrap_or(request);
+  let text = papers_copy_requested(&s!("{request}.{ext}")).and_then(|path| source_text(&path))?;
+  let loaded = shipped_files_loaded(&text);
+  let texts = || std::iter::once(&text).chain(loaded.iter().map(|file| &file.text));
+  let modules = binding_modules_of(&bound);
+  let bases = |module: &'static BindingDefinitions| {
+    let built_on = module.built_on.split_ascii_whitespace();
+    module
+      .files
+      .iter()
+      .copied()
+      .chain(built_on.filter(|base| base.contains('.')))
+  };
+  let declared = texts()
+    .filter_map(|text| file_declaration(text))
+    .map(|(_, declared)| file_stem(&declared).to_string())
+    .find(|declared| {
+      std::iter::once(bound.as_str())
+        .chain(modules.iter().copied().flat_map(bases))
+        .any(|file| file_stem(file).eq_ignore_ascii_case(declared))
+    });
+  // (or a file it loads does: 2608.05601's ptephy_v1.cls inputs the class)
+  if let Some(declared) = declared {
+    return Some(StoodIn::Copy(s!("declares itself {declared}")));
+  }
+  let standard = standard_names();
+  let mut theirs = compared_names(&bound, &standard);
+  if theirs.is_empty() {
+    // (a binding that only loads TeX Live's files stands in for what those define: lanlmac.tex is harvmac, 1207.4878)
+    theirs = names_of(&modules_behind(&bound, true))
+      .filter(|name| !is_latex_name(name, &standard))
+      .collect();
+  }
+  let own: HashSet<String> = texts()
+    .flat_map(|text| own_names(text, &standard))
+    .collect();
+  let shared = shared_names(&own, &theirs);
+  let why = s!(
+    "defines {} names, {shared} of the binding's {}",
+    own.len(),
+    theirs.len()
+  );
+  // (the binding's own names, LaTeX's among them: nic-series.cls's binding defines `\chapter` alone)
+  let its_own: HashSet<&str> = modules
+    .iter()
+    .filter(|module| module.answers(&bound))
+    .flat_map(|module| module.names.split_ascii_whitespace())
+    .collect();
+  let defined = defined_names(&text);
+  let defined = defined
+    .iter()
+    .filter(|name| its_own.contains(name.trim_start_matches('\\')))
+    .count();
+  // (2107.02579; a quarter of the names the binding itself defines, 0902.2652)
+  let is_a_copy = (shared > 0 && shares_names(&own, &theirs, "its").0)
+    || (defined > 0 && defined * 4 >= its_own.len());
+  Some(if is_a_copy {
+    StoodIn::Copy(why)
+  // (no verdict, the binding alone answers: revtex.sty, 6 of 139, gr-qc0305073)
+  } else if shared > 1
+    || binding_module_is(&bound, |module| module.answers_copy)
+    || loads_its_other_type(&text, file_stem(binding), ext)
+    || (own.is_empty() && texts().all(|text| theorem_names(text).is_empty()))
+    || !file_stem(request).eq_ignore_ascii_case(file_stem(binding))
+  {
+    StoodIn::Unread(why)
+  } else {
+    // (hep-ph9609379, 2411.02780, 2112.02863, 2504.12908, 1703.05139, cond-mat9712192, 2412.19893, 2405.18387)
+    StoodIn::Own(why)
   })
+}
+
+/// Is the file `name`.`ext` the paper ships one of its own, which shares only the name with the file its binding is for
+/// (an author's, [`stood_in_file`], or TeX Live's, [`is_not_the_trees_file`])? The reason, for the log; `None` for the
+/// file itself, a file the binding answers for, and where the paper ships none or a user's binding answers.
+pub(super) fn own_file_of_a_bound_name(name: &str, ext: &str) -> Option<String> {
+  if !matches!(ext, "sty" | "cls" | "tex") {
+    return None;
+  }
+  let file = s!("{}.{ext}", file_stem(name));
+  if stands_in_for_an_author_file(&file) {
+    return stood_in_file(name, name, ext)
+      .and_then(|stood_in| own_file_beside(Some(&stood_in), name, ext));
+  }
+  // (the binding's own spelling: a request matches in any case, a tree's file in its own)
+  let bound = registered_binding(file_stem(name), ext)
+    .filter(|_| local_binding_file(&file).is_none())
+    .map(|bound| s!("{bound}.{ext}"))?;
+  papers_own_copy(&s!("{name}.{ext}"))
+    .and_then(|path| source_text(&path))
+    .and_then(|text| is_not_the_trees_file(&text, &bound))
+    .map(|why| s!("{IS_ITS_OWN}: {why}"))
+}
+
+/// [`own_file_of_a_bound_name`], where `stood_in`, the verdict on a stand-in's file, may be known already.
+pub(super) fn own_file_beside(stood_in: Option<&StoodIn>, name: &str, ext: &str) -> Option<String> {
+  match stood_in {
+    Some(StoodIn::Own(why)) => Some(s!("{IS_ITS_OWN}: {why}")),
+    Some(_) => None,
+    None => own_file_of_a_bound_name(name, ext),
+  }
+}
+
+const IS_ITS_OWN: &str = "is not the file of that name its binding is for, read as itself";
+
+/// Is `text`, the paper's file of the name `file`, another than TeX Live's of that name, and why? It does not declare
+/// itself `file` (an old biblatex.sty shares none of the names: 1405.2249), half its lines are not the original's, and it
+/// has too few of the names the original and the binding define for a copy ([`shares_names`]): 2308.06096's import.sty.
+/// No verdict where the original defines no name (pgfmath.sty, expl3.sty).
+fn is_not_the_trees_file(text: &str, file: &str) -> Option<String> {
+  if file_declaration(text)
+    .is_some_and(|(_, declared)| file_stem(&declared).eq_ignore_ascii_case(file_stem(file)))
+    || binding_module_is(file, |module| module.answers_copy)
+  {
+    return None;
+  }
+  let original = tree_file(file).and_then(|tree| source_text(&tree))?;
+  if shares_its_lines(text, &original) {
+    return None;
+  }
+  let standard = standard_names();
+  let (own, originals) = (own_names(text, &standard), own_names(&original, &standard));
+  if own.is_empty() || originals.is_empty() {
+    return None;
+  }
+  let mut theirs = compared_names(file, &standard);
+  theirs.extend(originals.iter().map(String::as_str));
+  let (copy, why) = shares_names(&own, &theirs, "its");
+  (!copy).then_some(why)
 }
 
 /// Is `name` one LaTeX or its standard classes define, which any class or package may define again?
@@ -184,7 +360,12 @@ fn route(name: &str, ext: &str, binding: &str, binding_ext: &str) -> Option<Decl
 
 /// TeX Live's file of the name `file`, not one of the paper's.
 fn tree_file(file: &str) -> Option<String> {
-  pathname::kpsewhich(&[file]).filter(|tree| !shipped_with_paper(tree))
+  let found = pathname::kpsewhich(&[file])?;
+  if shipped_with_paper(&found) {
+    pathname::kpsewhich_beside_cwd(file).filter(|tree| !shipped_with_paper(tree))
+  } else {
+    Some(found)
+  }
 }
 
 /// Is `text`, the file `name`, a copy of `binding`.`binding_ext`, and why? In this order: it loads the bound file (no
@@ -205,14 +386,8 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
   if is_of_a_year(pathname::file_name(name).as_str(), binding) {
     return (true, "a year of it".to_string());
   }
-  let standard: HashSet<&str> = STANDARD_CLASSES
-    .iter()
-    .flat_map(|class| binding_names_of(class))
-    .collect();
-  let theirs: HashSet<&str> = binding_names_of(&bound)
-    .into_iter()
-    .filter(|name| !is_latex_name(name, &standard))
-    .collect();
+  let standard = standard_names();
+  let theirs = compared_names(&bound, &standard);
   let own = own_names(text, &standard);
   if !own.is_empty() || theirs.is_empty() {
     return shares_names(&own, &theirs, "its");
@@ -241,14 +416,35 @@ fn is_a_copy(name: &str, text: &str, binding: &str, binding_ext: &str) -> (bool,
   (copy, why)
 }
 
+/// The names of LaTeX's standard classes, which any class may define again.
+fn standard_names() -> HashSet<&'static str> {
+  STANDARD_CLASSES
+    .iter()
+    .flat_map(|class| binding_names_of(class))
+    .collect()
+}
+
+/// The names of the binding of `bound` a file is compared with: LaTeX's own aside.
+fn compared_names<'a>(bound: &str, standard: &HashSet<&str>) -> HashSet<&'a str> {
+  binding_names_of(bound)
+    .into_iter()
+    .filter(|name| !is_latex_name(name, standard))
+    .collect()
+}
+
+/// How many of the names `own` are among `theirs`.
+fn shared_names(own: &HashSet<String>, theirs: &HashSet<&str>) -> usize {
+  own
+    .iter()
+    .filter(|name| theirs.contains(name.as_str()))
+    .count()
+}
+
 /// Do the names `own` make their file a copy of the binding that defines `theirs`: a quarter of the binding's are among
 /// them, half of them are the binding's, or two at least that are an eighth of the binding's or a fifth of `own`? Also
 /// where the binding has none to compare (tacl2021v1.sty: 2208.01376, 2407.20083).
 fn shares_names(own: &HashSet<String>, theirs: &HashSet<&str>, whose: &str) -> (bool, String) {
-  let shared = own
-    .iter()
-    .filter(|name| theirs.contains(name.as_str()))
-    .count();
+  let shared = shared_names(own, theirs);
   let copy = theirs.is_empty()
     || shared * 4 >= theirs.len()
     || shared * 2 >= own.len()
@@ -432,6 +628,18 @@ fn code_lines(text: &str) -> impl Iterator<Item = &str> {
   source_code_lines(text)
     .map(str::trim)
     .filter(|line| !line.is_empty())
+}
+
+/// Does `text`, a file of the name `stem`.`ext`, load the paper's missing `stem` of another type, which the binding is for
+/// too: astro-ph0308167's mn.cls, a dozen lines and `\input mn.sty`?
+fn loads_its_other_type(text: &str, stem: &str, ext: &str) -> bool {
+  ["sty", "cls", "tex"]
+    .into_iter()
+    .filter(|other| *other != ext)
+    .any(|other| {
+      let file = s!("{stem}.{other}");
+      (inputs(text, &file) || loads_itself(text, stem, other)) && papers_own_copy(&file).is_none()
+    })
 }
 
 /// Does `text` `\input` the file `file`?

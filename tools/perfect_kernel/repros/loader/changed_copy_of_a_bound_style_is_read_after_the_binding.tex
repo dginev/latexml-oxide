@@ -1,0 +1,27 @@
+% witness: 2107.02579, 2601.06173, 2608.08101, 2105.04240 (jmlr2e.sty with additions; 5 of the binding's 32 names)
+% oracle:  pdflatex 0 errors: "Two Books / Ann Bee a@b.c / Univ / ... / Theorem 1 Text."
+% expect:  0 errors; read after the binding: its theorem exists, the binding's author and headings stay
+% status:  RED (MAIN1523: 1 error) -> GREEN (OWNNAMED)
+% row:      errors 0
+% row:      has `Theorem 1`
+% row:      count 1 `role="author"`
+% row:      has `role="shortheadings"`
+% row:      has `scheme="keywords"`
+\begin{filecontents*}[overwrite]{jmlr2e.sty}
+\RequirePackage{natbib,graphicx}
+\newenvironment{keywords}{\bgroup{\bf Keywords:} }{\egroup}
+\def\name{\bf}\def\addr{\it}\def\email{\hfill\sc}
+\def\firstpageno#1{\setcounter{page}{#1}}
+\def\ShortHeadings#1#2{\markboth{#2}{#1}}
+\newcommand\kernelmachines{(for kernels)}
+\newtheorem{theoremHigh}{Theorem}
+\end{filecontents*}
+\documentclass{book}
+\usepackage{jmlr2e}
+\ShortHeadings{Two}{Bee}\firstpageno{1}
+\title{Two Books}\author{\name Ann Bee \email a@b.c \\ \addr Univ}
+\begin{document}
+\maketitle
+\begin{keywords}matrix\end{keywords}
+\begin{theoremHigh}Text.\end{theoremHigh}
+\end{document}

@@ -1,0 +1,31 @@
+% witness: 2608.05601 (ptephy_v1.cls = `\input{ptep.cls}`, which declares `ptephy_v1`)
+% oracle:  pdflatex 0 errors, no "You have requested" warning: `\input` leaves `\@currname` (latex.ltx:18471-18486)
+% expect:  0 errors, 0 warnings; read after the binding, whose two authors stay
+% status:  RED (MAIN1523: 1 error) -> GREEN (OWNNAMED)
+% preload:  ar5iv.sty
+% row:      errors 0
+% row:      count 2 `role="author"`
+% row:      lacks `\shortauthorlist`
+\begin{filecontents*}[overwrite]{ptepx.cls}
+\ProvidesClass{ptephy_v1}
+\LoadClass{article}
+\def\author#1{\gdef\@author{#1}}\author{}
+\let\AB@list\@empty
+\renewcommand\author[2][]{\g@addto@macro\AB@list{#2$^{#1}$ }\gdef\@author{\AB@list}}
+\newcommand\affil[2][]{\g@addto@macro\AB@list{\par$^{#1}$#2\par}}
+\def\shortauthorlist#1{\gdef\@shortauthorlist{\uppercase{#1}}}
+\def\subjectindex#1{\gdef\@subjectindex{#1}}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{ptephy_v1.cls}
+\input{ptepx.cls}
+\end{filecontents*}
+\documentclass{ptephy_v1}
+\begin{document}
+\title{Decay}
+\author[1,*]{Ann Bee}
+\shortauthorlist{Bee et al.}
+\author[2]{Cee Dee}
+\affil[1]{Univ One}\affil[2]{Univ Two}
+\maketitle
+Text.
+\end{document}

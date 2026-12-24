@@ -252,39 +252,41 @@ fn copy_document_hooks_keep_the_bindings() {
   }
 }
 
-/// A file of the stood-in name that is another file is not read: hep-ph9609379's diagrams.sty (`\special` PostScript
-/// macros, no declaration, none of the diagrams binding's command set) and 2411.02780's equations.sty
-/// (`\ProvidesPackage{annotate-equations}`). pdflatex reads them ("READ"); the binding stands in for another package,
-/// so the base behaviour stands ("NOT READ"; reading them raw is an open row).
+/// A file of the stood-in name that is another file is read instead of the binding, as TeX reads it (batch OWNNAMED):
+/// hep-ph9609379's diagrams.sty (`\special` PostScript macros, no declaration) and 2411.02780's equations.sty
+/// (`\ProvidesPackage{annotate-equations}`, LaTeX's one warning). pdflatex: "READ".
 #[test]
-fn copy_of_another_file_is_not_read() {
-  for (tex, file, copy) in [
+fn another_file_of_a_stand_ins_name_is_read_instead() {
+  for (tex, file, copy, warnings) in [
     (
-      repro!("identity/same_name_other_file_is_not_read.tex"),
+      repro!("identity/same_name_other_file_is_read.tex"),
       "diagrams.sty",
       repro!("identity/diagrams.sty"),
+      0,
     ),
     (
-      repro!("identity/renamed_package_is_not_read.tex"),
+      repro!("identity/renamed_package_is_read.tex"),
       "equations.sty",
       repro!("identity/equations.sty"),
+      1,
     ),
   ] {
     let (log, xml) = convert_files_with(tex, &[(file, copy)], Some("ar5iv.sty"));
     assert_eq!(
       (error_count(&log), warning_count(&log)),
-      (0, 0),
+      (0, warnings),
       "{file}: {log}"
     );
     assert_element(
       &xml,
       "p",
       &["xml:id=\"p1.1\""],
-      "<p xml:id=\"p1.1\">NOT READ</p>",
+      "<p xml:id=\"p1.1\">READ</p>",
     );
     assert!(
-      log.contains(&format!("Info:provide:{file} The paper's {file} defines "))
-        && log.contains("not the file its binding stands in for, not read"),
+      log.contains(&format!(
+        "The paper's {file} is not the file of that name its binding is for, read as itself"
+      )),
       "{file}: {log}"
     );
   }
@@ -665,9 +667,8 @@ fn copy_numbers_the_kernel_counters() {
 /// The copy's identity (OXIDIZED_DESIGN_DIVERGENCES #731 rule 0): its `\ProvidesExplClass` declaration (2308.11432's
 /// fcs.cls, whose expl3 syntax ends with its load as a real class load's does: spaces and `$a_1$` after it, 2606.16349),
 /// a declaration of the class its binding is built on (2011.13564's IEEEtai.cls, `\ProvidesClass{IEEEtran}`)
-/// read it; a binding with no command set of its own and no declaration read none (citesort.sty; aipcheck.tex,
-/// mssymb.tex, revtex.sty in the census). pdflatex: "EXTRA and spaced text a1.", "EXTRA", "READ" (the last one the
-/// binding's: base behaviour).
+/// read it; an author's file beside a binding that defines nothing is read too (citesort.sty; cond-mat0411523's jpc.sty).
+/// pdflatex: "EXTRA and spaced text a1.", "EXTRA", "READ".
 #[test]
 fn copy_identity_by_declaration_and_command_set() {
   // (IEEEtai.cls's `\ProvidesClass{IEEEtran}` is LaTeX's "You have requested document class `IEEEtai', but …" warning)
@@ -690,10 +691,10 @@ fn copy_identity_by_declaration_and_command_set() {
       1,
     ),
     (
-      repro!("identity/empty_command_set_is_not_read.tex"),
+      repro!("identity/own_file_of_an_empty_binding_is_read.tex"),
       "citesort.sty",
       repro!("identity/citesort.sty"),
-      "NOT READ",
+      "READ",
       0,
     ),
   ] {

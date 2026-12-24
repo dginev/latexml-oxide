@@ -1,0 +1,11 @@
+% witness: cond-mat0411523 (jpc.sty: `\thesection` and two names, its binding none; the PDF numbers "1. INTRODUCTION")
+% oracle:  pdflatex 0 errors ("READ": TeX reads the author's file)
+% expect:  0 errors, 0 warnings; "READ" (citesort.sty's binding defines nothing, so nothing of it is lost; the genuine
+%          copies define no name of letters and stay unread: 0905.2392)
+% status:  RED (MAIN1523: NOT READ) -> GREEN (OWNNAMED)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{citesort}
+\begin{document}
+\ifx\citesortextra\undefined NOT READ\else READ\fi
+\end{document}

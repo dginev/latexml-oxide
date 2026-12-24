@@ -11,6 +11,9 @@
 %% (tools/perfect_kernel/repros/class-bindings/snjnl_v2501/), not the original work: it keeps only the lines named below.
 %%
 % The lines of 2501.01157's sn-jnl.cls that the sn-jnl binding reads (an excerpt, not a working class):
+% its declaration, as every copy's, and what those lines need to stand alone,
+\ProvidesClass{sn-jnl}
+\newcount\aucount \newcount\corraucount \newif\ifequalcont
 % :505-515, a starred name's superscript with `*` after its labels (`{*}`),
 \newcommand{\@@corrauthor}[2][]{\def\@authfrstarg{#1}\@corauemailtrue\advance\corraucount by 1%
 \g@addto@macro\artauthors{%
@@ -28,8 +31,10 @@
 \def\equalcontxt#1{\gdef\@equalconttxt{#1}}\equalcontxt{}%
 \newcommand{\equalcont}[1]{\gdef\@equalconttext{#1}\g@addto@macro\artauthors{$^{*}$}\global\equalconttrue}%
 % and :766-770 its print, after the corresponding line.
+\def\@excerptprint{%
            \ifx\corrauthemail\@empty\else{\ifnum\aucount>1*\fi}%
 	   Corresponding author(s). E-mail(s): \corrauthemail\par\fi%
 	   \ifx\authemail\@empty\else Contributing authors:\ \authemail\fi%
         \fi%
         \ifequalcont{\par$^{*}$\@equalconttext\par}\fi%
+}%
