@@ -655,6 +655,10 @@ span.ltx_framed       { display:inline-block; text-indent:0; } /* avoid padding/
                         border-right-style:solid; border-right-width:1px; }
 
 .ltx_rule { vertical-align: bottom; height: 0.4pt; width: 0.4pt; }
+/* latexml-oxide local delta: a line is at least a pixel thick. Firefox rounds a thinner one to nothing, half of TeX's
+   0.4pt rules (1807.08117 Fig. 1). A rule without width or height is a strut and shows nothing. */
+.ltx_rule:not([style*="width:0pt"], [style*="width:0.0pt"], [style*="height:0pt"], [style*="height:0.0pt"]) {
+  min-width: 1px; min-height: 1px; }
 
 .ltx_underline { text-decoration: underline; }
 .ltx_overline  { text-decoration: overline; }
@@ -1012,8 +1016,11 @@ cite                 { font-style: normal; }
    and let its child (an SVG/picture/rule) fill it, so a picture-based inline icon
    (e.g. \orcidicon) renders as a text-height glyph instead of its unscaled size. */
 .ltx_scalerel { display:inline-block; height:1em; vertical-align:-0.1em; }
-.ltx_scalerel .ltx_inline-block { height:100%; }
-.ltx_scalerel svg, .ltx_scalerel img { height:100%; width:auto; }
+/* (inherited, not 100%: Firefox gives a table column the full width of an image with a percent height, 2311.17005 Table 7;
+   not 1em: a drawing states its own font size, 2101.04106; !important: an image states its size in its style. Not the
+   inside of the scaled drawing itself; an icon may stand in a drawing, 2401.11605) */
+.ltx_scalerel :is(.ltx_inline-block, svg, img, object, :has(svg, img, object)):not(.ltx_scalerel svg *) { height:inherit !important; }
+.ltx_scalerel :is(svg, img, object):not(.ltx_scalerel svg *) { width:auto !important; }
 
 /* The ORCID iD logo (a `\lx@orcidlogo` SVG, shared by \lx@add@orcid and
    \orcidlink) renders as a text-height inline glyph. It used to be an oversized

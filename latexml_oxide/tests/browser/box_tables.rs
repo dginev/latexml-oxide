@@ -53,3 +53,68 @@ fn a_lined_formula_has_its_line_and_a_centred_drawing_its_place() {
   let off_centre = page["drawing_off_centre"].as_f64().expect("a drawing");
   assert!(off_centre.abs() < 2.0, "{stdout}");
 }
+
+const DRAWINGS: &str =
+  include_str!("../../../tools/perfect_kernel/repros/alignment/table_in_a_drawing_in_a_cell.tex");
+
+/// The section after a table with drawings stands beside it, also as Firefox parses the page (LATEXML_FIREFOX).
+#[test]
+fn a_table_in_a_drawing_leaves_the_rest_of_the_page_outside() {
+  let measured = super::browser_harness::render_and_measure(
+    "FFTABLE",
+    DRAWINGS,
+    "measure_tables_in_drawings.js",
+  );
+  let Some(stdout) = measured else { return };
+  let engines: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse the measures");
+  for (engine, page) in engines.as_object().expect("an object") {
+    assert_eq!(page["section_in_table"], false, "{engine}: {stdout}");
+    assert_eq!(page["rows"], 3, "{engine}: {stdout}");
+  }
+}
+
+const ICONS: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/graphics-tikz/scalerel_icons_are_as_high_as_their_text.tex"
+);
+
+/// A `\scalerel` icon is one em of the text it stands in, not of the drawing's own font size (2101.04106), also in a
+/// node of a drawing (2401.11605).
+#[test]
+fn a_scaled_icon_is_as_high_as_its_text() {
+  let measured =
+    super::browser_harness::render_and_measure("FFTABLE", ICONS, "measure_tables_in_drawings.js");
+  let Some(stdout) = measured else { return };
+  let engines: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse the measures");
+  for (engine, page) in engines.as_object().expect("an object") {
+    let icons = page["icons"].as_array().expect("icons");
+    assert_eq!(icons.len(), 6, "{engine}: {stdout}");
+    for icon in icons {
+      let height = icon.as_f64().expect("a height");
+      assert!((height - 1.0).abs() < 0.02, "{engine}: {stdout}");
+    }
+  }
+}
+
+const RULES: &str = include_str!(
+  "../../../tools/perfect_kernel/repros/boxes-groups/thin_rules_are_lines_and_struts_are_not.tex"
+);
+
+/// Firefox draws a line of less than a pixel only where a pixel's middle falls on it: half of TeX's 0.4pt rules
+/// (1807.08117 Fig. 1). A strut has no area.
+#[test]
+fn a_thin_rule_is_drawn_and_a_strut_is_not() {
+  let measured =
+    super::browser_harness::render_and_measure("FFTABLE", RULES, "measure_tables_in_drawings.js");
+  let Some(stdout) = measured else { return };
+  let engines: serde_json::Value = serde_json::from_str(stdout.trim()).expect("parse the measures");
+  for (engine, page) in engines.as_object().expect("an object") {
+    let rules: Vec<(f64, f64)> = serde_json::from_value(page["rules"].clone()).expect("sizes");
+    assert_eq!(rules.len(), 7, "{engine}: {stdout}");
+    for (width, height) in &rules[..5] {
+      assert!(*width >= 0.99 && *height >= 0.99, "{engine}: {stdout}");
+    }
+    for (width, height) in &rules[5..] {
+      assert!(width * height < 0.01, "{engine}: {stdout}");
+    }
+  }
+}
