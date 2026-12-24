@@ -235,6 +235,7 @@ pub mod gen_m_l_cls;
 pub mod gen_p_l_cls;
 pub mod gensymb_sty;
 pub mod geometry_sty;
+pub(crate) mod german_shorthands;
 pub mod german_sty;
 pub mod gettitlestring_sty;
 pub mod glossaries_sty;

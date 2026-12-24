@@ -1,0 +1,19 @@
+% mechanism: babel's active `"` expands to the plain character where a number is read (`\char"41`, `\mathchar"3121`), and to a printed quote
+%   after `\selectlanguage{english}`; ours prints the digits and, after english, drops the quote.
+% shape of: 1706.08429, 2503.17572 (ngerman beside english), 2511.10863, 1212.6515 (`\mathchar"002D`, `\char"19` in the text)
+% oracle:  pdflatex 0 `!`: 'A "a. B (a umlaut) A (omega) B. C "a "s C.'
+% engines: rust 4 W (Missing number), '`"41', '`"42', "C a s `43."
+% expect:  the rows
+% status:  GREEN (FATENG2)
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     warnings 0
+% row:     has `B ä A<Math`
+% row:     lacks `41`
+% row:     lacks `3121 `
+% row:     has `C "a "s C.</p>`
+\documentclass{article}\usepackage[T1]{fontenc}\usepackage[ngerman,english]{babel}
+\begin{document}
+A "a. \selectlanguage{ngerman}B "a \char"41 $\mathchar"3121$ \symbol{"42}.
+\selectlanguage{english}C "a "s \char"43.
+\end{document}

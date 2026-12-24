@@ -1,0 +1,18 @@
+% mechanism: as eqnarray_cell_brace_closes_after_a_label: the `}` is the cell's first token, in the second and third columns.
+% witness: 1511.00193
+% oracle:  pdflatex 0 `!`: "x = -c_2 d (1)", "z = y_3 (2)", "x = y_1", "z = y_3", "After."
+% engines: rust MAIN1455 11 E (Script _ can only appear in math mode), the rest as text; perl 6 E for the first
+% expect:  0 errors; the rows' formulas
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `text="z = y _ 3" xml:id="S0.E2.`
+% row:     has `text="x = y _ 1" xml:id="S0.Ex1.`
+% row:     has `text="z = y _ 3" xml:id="S0.Ex2.`
+% row:     has `<p>After.</p>`
+% row:     lacks `c_2`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray} x &=&}-c_2 {d\\ z &=& y_3 \end{eqnarray}
+\begin{eqnarray*} x &}={& }y_1{ \\ z &=& y_3 \end{eqnarray*}
+After.
+\end{document}

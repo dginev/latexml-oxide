@@ -65,6 +65,19 @@ fn calc_assign(variable: ArgWrap, expression: Tokens, kind: &str) -> Result<()> 
   Ok(())
 }
 
+/// `\setlength{#1}{…}` runs `#1\calc@B` (calc.sty:51-53): `head`, the first token of `#1`, is a command that reads the
+/// value, neither a register nor a prefix before one, nor undefined.
+fn runs_before_the_value(head: &Token) -> bool {
+  head.get_catcode().is_active_or_cs()
+    && lookup_register_definition(head).is_none()
+    && lookup_definition(head)
+      .ok()
+      .flatten()
+      .is_some_and(|defn| !defn.is_prefix())
+    && !is_error_stub(head)
+    && (!head.defined_as(&TOKEN_RELAX) || *head == T_CS!("\\protect"))
+}
+
 /// Evaluate the calc expression `tokens` as `expr_type` — calc.sty:51-53
 /// `\calc@open(#4!`, the whole argument — and return the value with whatever
 /// followed the expression. A token that is not an operator, `)`, `\relax` or
@@ -706,9 +719,27 @@ LoadDefinitions!({
 
   // \setlength{Variable}{} — Perl parity: silently no-op on undefined variable
   // (Perl: `return unless $defn && ($defn ne 'missing');`).
-  DefPrimitive!("\\setlength{Variable}{}", sub[(variable, arg)] {
-    calc_assign(variable, arg, "Glue")?;
+  // The first argument may be a command, not a register: `\setlength{\hspace*}{0.4cm*2}` is a space (2111.02706).
+  DefPrimitive!("\\setlength{}{}", sub[(target, arg)] {
+    let (head, rest) = read_braced(target, || {
+      skip_spaces()?;
+      read_x_token(None, false, None)
+    })?;
+    let mut target: Vec<Token> = head.into_iter().chain(rest).collect();
+    if head.is_some_and(|t| runs_before_the_value(&t)) {
+      let (value, tail) = evaluate("Glue", arg)?;
+      assign_register("\\calc@Bskip", value, None, Vec::new())?;
+      target.push(T_CS!("\\calc@Bskip"));
+      target.extend(tail);
+      unread_vec(target);
+    } else {
+      unread(build_invocation(T_CS!("\\lx@calc@setlength"), vec![Some(Tokens::new(target)), Some(arg)])?);
+    }
   });
+  DefRegister!("\\calc@Bskip", Glue::new(0));
+  DefPrimitive!("\\lx@calc@setlength{Variable}{}", sub[(variable, arg)] {
+    calc_assign(variable, arg, "Glue")?;
+  }, alias => "\\setlength");
 
   // calc.sty:54-56 `\calc@assign@count`/`@dimen`/`@skip<register>{<expression>}`,
   // the assignments behind `\setcounter`/`\setlength`, which packages call

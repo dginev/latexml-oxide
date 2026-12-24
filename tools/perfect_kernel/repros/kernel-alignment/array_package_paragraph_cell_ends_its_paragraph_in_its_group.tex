@@ -1,0 +1,14 @@
+% mechanism: array.sty's `\@endpbox` ends the paragraph before the cell's group (`\par \color@endgroup`, array.sty:197,
+%   latex.ltx:16136), so the lines of a `\small` cell have `\small`'s distance (alignment/template.rs `group_cell`).
+% witness: 2201.01415
+% oracle:  pdflatex 0 `!`: "same"
+% engines: rust MAIN1528 "same"; FATENG2 r0 "other" (the lines at the document size's distance)
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<p>same</p>`
+\documentclass{article}\usepackage{array}
+\newcommand\T{\small This note sums up the seven datasets used here, and the two that are kept for a later comparison.}
+\begin{document}
+\setbox0\hbox{\begin{tabular}{p{3cm}}\T\end{tabular}}\setbox2\hbox{\begin{tabular}{p{3cm}}\T\par\end{tabular}}%
+\ifdim\ht0=\ht2 same\else other\fi
+\end{document}

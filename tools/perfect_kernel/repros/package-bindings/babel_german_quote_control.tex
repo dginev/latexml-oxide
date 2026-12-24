@@ -1,0 +1,14 @@
+% mechanism: control of the German quote files: ngerman as the main language, and shorthands the document defines under english.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: a-umlaut, sharp s, x in German quotes, o-umlaut
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% requires: ngerman.ldf
+% row:     errors 0
+% row:     has `<p>A ä ß „x“ ö.</p>`
+\documentclass{article}
+\usepackage[ngerman]{babel}
+\begin{document}
+A "a "s "`x"' \selectlanguage{ngerman}"o.
+\end{document}

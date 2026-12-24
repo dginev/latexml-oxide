@@ -1,0 +1,16 @@
+% mechanism: ngerman.sty's `"` in a formula's text reverts as what it prints, as babel's (ngerman.sty:425-458; german_shorthands.rs).
+%   Its table has no `"/` (pdflatex: "The command "/ is undefined").
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: "x für größer a-b cd ef gh i-j"
+% engines: rust MAIN1535 as here; FATENG2 r1 `\mbox{fü\hskip 0.0ptr}`
+% status:  GREEN (FATENG2)
+% requires: ngerman.sty
+% row:     errors 0
+% row:     has ` tex="x\ \mbox{für}" `
+% row:     has ` tex="x\ \mbox{größ er}" `
+% row:     has ` tex="x\ \mbox{a-b cd ef gh i-j}" `
+\documentclass{article}
+\usepackage{ngerman}
+\begin{document}
+$x\ \mbox{f"ur}$ $x\ \mbox{gr"o"s er}$ $x\ \mbox{a"=b c"-d e""f g"|h i"~j}$
+\end{document}

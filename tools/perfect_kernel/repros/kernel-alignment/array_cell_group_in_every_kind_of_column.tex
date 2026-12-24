@@ -1,0 +1,30 @@
+% mechanism: the cell group of the array package is in every column kind: `m`, `w`, a column with only a `<{...}` hook, a `\multicolumn` of
+%   `c` and of `p`, a longtable (array.sty:146-152, :464-474; the hook stands inside the group, so `!` is bold with its cell).
+% shape of: 2412.05244 (`\bftable`), 2309.17381 (`m` columns with hooks), 2512.13961
+% oracle:  pdflatex 0 `!`: rows "a b c!", "d e f!", "g h!", "i k!"; "l m", "n o"; bold a, c!, e, g, i, l, o
+% engines: rust 20 E (Attempt to close boxing group), the document empty
+% expect:  the rows
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p><text font="bold">a</text></p>`
+% row:     has `<text font="bold">c!</text></td>`
+% row:     has `<text font="bold">e</text></td>`
+% row:     has `>f!</td>`
+% row:     has `<text font="bold">g</text></td>`
+% row:     has `<p><text font="bold">i</text></p>`
+% row:     has `>n</td> <td align="center"><text font="bold">o</text></td>`
+% row:     has `<p>After.</p>`
+\documentclass{article}\usepackage{array,longtable}
+\DeclareRobustCommand{\bftable}{\begingroup\bfseries\aftergroup\endgroup}
+\begin{document}
+\begin{tabular}{m{2cm}w{c}{2cm}c<{!}}
+\bftable a & b & \bftable c \\
+d & \bftable e & f \\
+\multicolumn{2}{c}{\bftable g} & h \\
+\multicolumn{2}{p{3cm}}{\bftable i} & k \\
+\end{tabular}
+
+\begin{longtable}{lc} \bftable l & m \\ n & \bftable o \end{longtable}
+After.
+\end{document}

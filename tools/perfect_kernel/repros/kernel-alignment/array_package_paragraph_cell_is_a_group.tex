@@ -1,0 +1,18 @@
+% mechanism: as array_package_cell_is_a_group, in a `p` column (its cell is a `\vtop`, a group too).
+% witness: synthetic (neighbour of 2412.05244)
+% oracle:  pdflatex 0 `!`: "a", bold "b"; "c", "d" (not bold)
+% engines: rust MAIN1455 8 E (Attempt to close boxing group), one cell left; perl not run
+% expect:  0 errors, 0 warnings; four cells
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<text font="bold">b</text>`
+% row:     has `>c</td>`
+% row:     has `<p>d</p>`
+\documentclass{article}\usepackage{array}
+\newcommand{\bftable}{\begingroup\bfseries\aftergroup\endgroup}
+\begin{document}
+\begin{tabular}{lp{3cm}}
+a & \bftable b \\
+c & d \\
+\end{tabular}
+\end{document}

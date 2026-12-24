@@ -1,0 +1,20 @@
+% mechanism: naustrian.ldf and nswissgerman.ldf read ngermanb.ldf under their own `\CurrentOption`: their `\extras…` switch
+%   the German `"` on, and their captions and date are their own (ngermanb.ldf:94-127).
+% witness: synthetic (FATENG2 user-layer check of babel-german's manual)
+% oracle:  pdflatex 0 `!`: "2. Januar 2020 äß „q“ Beilage(n)" and "2. Jänner 2020 äß „q“ Beilage(n)"
+% engines: rust MAIN1528 0 errors, the Swiss quotes printed as they are; perl not run
+% expect:  0 errors; both sentences
+% status:  GREEN (FATENG2)
+% requires: naustrian.ldf
+% row:     errors 0
+% row:     has `2. Januar 2020 äß „q“ Beilage(n)`
+% row:     has `2. Jänner 2020 äß „q“ Beilage(n)`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[naustrian,nswissgerman]{babel}
+\month=1 \day=2 \year=2020
+\begin{document}
+\today{} "a"s "`q"' \enclname
+
+\selectlanguage{naustrian}\today{} "a"s "`q"' \enclname
+\end{document}

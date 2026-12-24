@@ -1,0 +1,17 @@
+% witness: 2610.12728 (fibres.sty:88 adds a command to `\CT@everycr`; the first tikz node with `align=left` and `\\` then never ends; 0 Errors in 28 s without `\the\everycr`)
+% oracle:  pdflatex 0 `!`, 1 page: "Counted 3."
+% engines: rust MAIN1502 never ends (Fatal:timeout): `\CT@everycr` is `\let` to `\everycr` (colortbl_sty.rs:222) without colortbl.sty:117's `\newtoks\everycr`, so the list names itself; perl 2 Errors (`\CT@everycr` undefined)
+% expect:  0 errors; the list runs after the preamble and after each row
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `Counted 3.`
+\documentclass{article}
+\usepackage{colortbl}
+\makeatletter
+\newcount\rows
+\CT@everycr{\noalign{\global\advance\rows1 \global\let\CT@row@color\relax}\the\everycr}
+\makeatother
+\begin{document}
+\vbox{\halign{#&\quad#\cr a&b\cr c&d\cr}}
+Counted \the\rows.
+\end{document}

@@ -1117,9 +1117,16 @@ pub fn push_stack_frame(nobox: bool) {
     crate::pin!("lx@frame@id"),
     Stored::Number(crate::common::number::Number(serial as i64)),
   );
-  assign_frame_value("beforeAfterGroup", Stored::VecDequeStored(VecDeque::new())); // ALWAYS bind this!
-  assign_frame_value("afterGroup", Stored::VecDequeStored(VecDeque::new())); // ALWAYS bind this!
-  assign_frame_value("afterAssignment", Stored::None); // ALWAYS bind this!
+  // ALWAYS bind these!
+  assign_frame_value_sym(
+    crate::pin!("beforeAfterGroup"),
+    Stored::VecDequeStored(VecDeque::new()),
+  );
+  assign_frame_value_sym(
+    crate::pin!("afterGroup"),
+    Stored::VecDequeStored(VecDeque::new()),
+  );
+  assign_frame_value_sym(crate::pin!("afterAssignment"), Stored::None);
   assign_frame_value_sym(crate::pin!("groupNonBoxing"), nobox); // ALWAYS bind this!
   assign_frame_value_sym(crate::pin!("groupInitiator"), current_token);
   assign_frame_value_sym(crate::pin!("groupInitiatorLocator"), gullet::get_locator());
@@ -1131,7 +1138,7 @@ pub fn push_stack_frame(nobox: bool) {
 /// Execute tokens stored on beforeAfterGroup (if any); done before popping a stack frame.
 /// Perl: sub executeBeforeAfterGroup (Stomach.pm lines 286-295)
 pub fn execute_before_after_group() -> Result<()> {
-  match remove_value("beforeAfterGroup") {
+  match remove_value_sym(crate::pin!("beforeAfterGroup")) {
     Some(Stored::VecDequeStored(beforeafter)) => digest_before_after_group(beforeafter),
     _ => Ok(()),
   }
@@ -1220,7 +1227,7 @@ fn pop_stack_frame_with(nobox: bool, run_after_group: bool) -> Result<()> {
       lookup_string_from_sym(crate::pin!("BOUND_MODE"))
     );
   }
-  let mut after = remove_value("afterGroup");
+  let mut after = remove_value_sym(crate::pin!("afterGroup"));
   let depth_before = get_frame_depth();
   execute_before_after_group()?;
   if *TRACE_FRAMES && get_frame_depth() != depth_before {
@@ -1237,7 +1244,7 @@ fn pop_stack_frame_with(nobox: bool, run_after_group: bool) -> Result<()> {
   // the list was taken by value, and a hook's push re-created the frame's slot,
   // which the pop then discarded: append what the hooks queued on this frame.
   if get_frame_depth() == depth_before
-    && let Some(Stored::VecDequeStored(queued)) = remove_value("afterGroup")
+    && let Some(Stored::VecDequeStored(queued)) = remove_value_sym(crate::pin!("afterGroup"))
     && !queued.is_empty()
   {
     match after {
@@ -1246,7 +1253,11 @@ fn pop_stack_frame_with(nobox: bool, run_after_group: bool) -> Result<()> {
     }
   }
   // The closers this frame still owes move to the frame now innermost ([`OWED_BRACES`]).
-  let owed = [OWED_BRACES, OWED_ENDGROUPS].map(owed_closers);
+  let owed = if closers_owed() {
+    [OWED_BRACES, OWED_ENDGROUPS].map(owed_closers)
+  } else {
+    [0, 0]
+  };
   pop_frame()?;
   for (key, debt) in [OWED_BRACES, OWED_ENDGROUPS].into_iter().zip(owed) {
     if debt > 0 {
@@ -1851,7 +1862,10 @@ pub fn endgroup() -> Result<()> {
   if get_current_token().is_some_and(|t| is_endgroup(&t)) {
     // The author's `\endgroup` whose place an inserted one took ([`OWED_ENDGROUPS`]), met where it cannot close a
     // group: deleted, as tex.web deletes an extra closer ("Extra \endgroup."), a Warning (65d review r3, b3).
-    if owed_closers(OWED_ENDGROUPS) > 0 && !lookup_bool_sym(crate::pin!("groupNonBoxing")) {
+    if closers_owed()
+      && owed_closers(OWED_ENDGROUPS) > 0
+      && !lookup_bool_sym(crate::pin!("groupNonBoxing"))
+    {
       assign_frame_value(
         OWED_ENDGROUPS,
         Stored::Int(owed_closers(OWED_ENDGROUPS) - 1),
@@ -4305,10 +4319,17 @@ pub fn owed_closers(key: &str) -> i64 {
   }
 }
 
+/// Whether any frame open here owes a closer: without one, [`owed_closers`] is 0 on the innermost.
+fn closers_owed() -> bool {
+  lookup_int_sym(crate::pin!("lx@owed@braces")) != 0
+    || lookup_int_sym(crate::pin!("lx@owed@endgroups")) != 0
+}
+
 /// Whether the innermost group is the `math_left_group` a `\left` opened (its group code, latexml_engine tex_math.rs
 /// `\lx@math@left@group`).
 pub fn in_left_group() -> bool {
-  is_value_bound("lx@group@code", Some(0)) && lookup_token("lx@group@code") == Some(T_CS!("\\left"))
+  lookup_token_sym(crate::pin!("lx@group@code")) == Some(T_CS!("\\left"))
+    && is_value_bound("lx@group@code", Some(0))
 }
 
 /// Whether the innermost group is the formula's own math shift (a frame that switched to math mode).

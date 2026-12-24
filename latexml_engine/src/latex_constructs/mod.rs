@@ -12836,6 +12836,7 @@ fn makebox_alignment(key: &str) -> &'static str {
 mod bibcite_store;
 pub(crate) mod copy_appendix;
 mod heading_number;
+mod picture_lets;
 pub use bibcite_store::bibcite_defines;
 mod sect01;
 pub(crate) use sect01::make_missing_float_counters;

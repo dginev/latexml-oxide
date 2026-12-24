@@ -1,0 +1,13 @@
+% mechanism: colortbl's `\everycr` holds a `\noalign`; its end was written into the alignment's source as one more `\cr`, though it ends no
+%   row (tex.web §1133; tex_tables.rs `digest_alignment_body`).
+% witness: 2506.17451, 2109.00445, 2608.09506
+% oracle:  pdflatex 0 `!`: x over y; the source has one `\cr` after each row
+% engines: rust MAIN1528 `\halign{#\cr$x$\cr$y$\cr}`; FATENG2 r0 `\halign{#\cr\cr$x$\cr\cr$y$\cr\cr}`
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<Math mode="inline" tex="a\mathrel{\vtop{\halign{#\cr$x$\cr$y$\cr}}}b"`
+\documentclass{article}
+\usepackage{colortbl}
+\begin{document}
+$a\mathrel{\ooalign{$x$\cr$y$\cr}}b$
+\end{document}

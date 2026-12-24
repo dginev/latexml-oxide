@@ -2204,8 +2204,8 @@ fn secdef_part_and_chapter_workers_exist() {
 /// The German `"` shorthands belong to babel's German, not only to
 /// `\usepackage{german}`: `\usepackage[ngerman]{babel}` (80 TL manuals)
 /// rendered `Sch"one` as `Sch”one`, and `\mdqon` errored `T_ACTIVE["]`.
-/// Non-shorthand follow-characters print the quote itself
-/// (pdflatex `A "x" B "1"` → `A "x" B "1"`), `"ck`/`"ff` the letter.
+/// Non-shorthand follow-characters print the quote itself, the space after it read as its argument, and `"x` is
+/// ngermanb.ldf:256's gender mark; `"ck`/`"ff` are german's alone (pdflatex TL 2025: `A *”B ”1”C ”ck D ”ff E ”y” ä`).
 #[test]
 fn babel_ngerman_umlaut_shorthands() {
   let tex = r#"\documentclass{article}
@@ -2217,7 +2217,7 @@ Sch"one Gr"u"se "`Zitat"' A "x" B "1" C "ck D "ff E {\mdqoff "y"} \mdqon "a
   let (stderr, xml) = convert(tex, false);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
   assert!(
-    xml.contains("Schöne Grüße „Zitat“ A \"x\" B \"1\" C ck D ff E ”y” ä"),
+    xml.contains("Schöne Grüße „Zitat“ A *”B ”1”C ”ck D ”ff E ”y” ä"),
     "{xml}"
   );
 }

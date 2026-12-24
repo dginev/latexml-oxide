@@ -1,0 +1,26 @@
+% mechanism: the `}` that closes the eqnarray template's brace after `\label`: on the next line, after two labels, after
+%   `\nonumber\label`, in the first row and in a later one. A `}` at the head of a cell or after `\nonumber` is right since #1492.
+% shape of: 1511.00193 (`\label{**}}{Y`, still a Fatal)
+% oracle:  pdflatex 0 `!`: "y^n_1 = z_2 . (1)", "x_1 = y_2 (2)", "x_3 = y_4", "After."
+% engines: rust 13 E (Script ^ can only appear in math mode), the formulas as text
+% expect:  the rows
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:**" xml:id="S0.E1">`
+% row:     has `text="(y ^ n) _ 1 = z _ 2" xml:id="S0.E1.`
+% row:     has `<equation labels="LABEL:a LABEL:b" xml:id="S0.E2">`
+% row:     has `text="x _ 1 = y _ 2" xml:id="S0.E2.`
+% row:     has `text="x _ 3 = y _ 4"`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}
+\label{**}}{y^n_1=z_2.
+\end{eqnarray}
+\begin{eqnarray}\label{a}\label{b}
+}{x_1 &=& y_2 \\
+\nonumber\label{c}}{x_3 &=& y_4
+\end{eqnarray}
+After.
+\end{document}

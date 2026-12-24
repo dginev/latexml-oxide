@@ -1,0 +1,17 @@
+% mechanism: calc's `\setlength#1#2` runs `#1` before the computed value (calc.sty `\calc@assign@skip`), so `\setlength{\hspace*}{L}`
+%   is a space of L and `\setlength{\hskip}{L}` too; ours wants a register.
+% witness: 2111.02706
+% oracle:  pdflatex 0 `!`: "A B C D" (gaps of 0.8 cm, 1 cm + 2 pt, 1 cm)
+% engines: rust MAIN1455 3 E (A <variable> was supposed to be here), "A*BCD"; perl 2 E, "ABCD"
+% expect:  0 errors; the text of the same gaps written `\hspace*{0.8cm}`, `\hskip 30.45pt`, `\hskip 1cm`
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     lacks `A*`
+% row:     lacks `AB`
+% row:     lacks `BC`
+% row:     lacks `CD`
+\documentclass{article}
+\usepackage{calc}
+\begin{document}
+A\setlength{\hspace*}{0.4cm * 2}B\setlength{\hskip}{1cm+2pt}C\setlength{\hskip}{1cm}D
+\end{document}

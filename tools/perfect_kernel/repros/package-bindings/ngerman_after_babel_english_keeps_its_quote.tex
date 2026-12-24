@@ -1,0 +1,15 @@
+% mechanism: as german_after_babel_english_keeps_its_quote, with ngerman.sty (ngerman_sty.rs).
+% witness: synthetic (neighbour of 1110.0423)
+% oracle:  pdflatex 0 `!`: a-umlaut, sharp s, x in German quotes, u-umlaut
+% engines: rust MAIN1455 0 errors, "A a s 'x' u." (the letters unaccented); perl not run
+% expect:  0 errors; the text of ngerman.sty alone
+% status:  GREEN (FATENG2)
+% requires: ngerman.sty
+% row:     errors 0
+% row:     has `<p>A ä ß „x“ ü.</p>`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{ngerman}
+\begin{document}
+A "a "s "`x"' "u.
+\end{document}

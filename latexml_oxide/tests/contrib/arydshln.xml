@@ -92,7 +92,7 @@
     <title><tag close=" ">4</tag>Math array</title>
     <para xml:id="S4.p1">
       <equation xml:id="S4.Ex1">
-        <Math mode="display" tex="\left[\begin{array}[]{cc:c}1&amp;2&amp;3\\&#10;\hdashline\cr 4&amp;5&amp;6\end{array}\right]" text="delimited-[]@(Array[[1, 2, 3], [, , ], [4, 5, 6]])" xml:id="S4.Ex1.m1">
+        <Math mode="display" tex="\left[\begin{array}[]{cc:c}1&amp;2&amp;3\\&#10;\hdashline 4&amp;5&amp;6\end{array}\right]" text="delimited-[]@(Array[[1, 2, 3], [, , ], [4, 5, 6]])" xml:id="S4.Ex1.m1">
           <XMath>
             <XMDual>
               <XMApp>

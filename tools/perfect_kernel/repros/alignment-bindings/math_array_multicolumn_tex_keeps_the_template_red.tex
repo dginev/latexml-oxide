@@ -3,7 +3,7 @@
 % witness: synthetic (the review of fix/arrayrulecolor 7942f6bb7a: the `\multicolumn` sibling of probe arr)
 % oracle:  pdflatex 0 errors
 % engines: rust int171b and fix/arrayrulecolor = 0 errors, `tex="…x&\vrule\lx@intercol\hfil y\hfil\lx@intercol\vrule\lx@intercol\\…"`
-% expect:  0 errors; `tex="\begin{array}[]{|c|c|}\hline\cr x&\multicolumn{1}{|c|}{y}\\ \hline\cr\end{array}"`
+% expect:  0 errors; `tex="\begin{array}[]{|c|c|}\hline x&\multicolumn{1}{|c|}{y}\\ \hline\end{array}"`
 % status:  RED
 % moves:   post-merge (kernel alignment reversion; not colortbl's: the same without it)
 \documentclass{article}

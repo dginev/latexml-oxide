@@ -1889,13 +1889,13 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@refstepcounter@label{}", sub[(ctype)] {
     let ctype = Expand!(ctype).to_string();
     let ctr = counter_of_raw_step(&ctype);
-    let props = label_stepped_counter(&ctype, &ctr)?;
+    let props = label_stepped_counter(&ctype, &ctr, true)?;
     note_raw_refstep(&ctr, &props);
   });
   DefPrimitive!("\\lx@refstepcounter@label@planned{}", sub[(ctype)] {
     let ctype = Expand!(ctype).to_string();
     let ctr = counter_for_type(&ctype);
-    let props = label_stepped_counter(&ctype, &ctr)?;
+    let props = label_stepped_counter(&ctype, &ctr, false)?;
     record_refstep_props(&ctr, &props);
   });
   // caption.sty:557-568 `\caption@@refcounter`: a continued float's step skips its counter's own

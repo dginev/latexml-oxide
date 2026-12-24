@@ -1,0 +1,16 @@
+% mechanism: ngerman.sty after babel's ngerman: the `.sty` table stands (as ngerman_sty_keeps_the_consonant_shorthands), in english too.
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: "Müller Zucker Schifffahrt Rollladen „q“ l", twice
+% engines: rust FATENG2 r0 a quote before each consonant, and before each letter after english
+% status:  GREEN (FATENG2)
+% requires: ngerman.sty ngerman.ldf
+% row:     errors 0
+% row:     count 2 `Müller Zucker Schifffahrt Rollladen „q“ <Math mode="inline" tex="l"`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[english,ngerman]{babel}\usepackage{ngerman}
+\begin{document}
+M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+
+\selectlanguage{english}M"uller Zu"cker Schi"ffahrt Ro"lladen "`q"' $"l$
+\end{document}

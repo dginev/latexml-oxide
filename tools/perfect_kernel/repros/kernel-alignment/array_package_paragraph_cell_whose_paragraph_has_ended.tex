@@ -1,0 +1,17 @@
+% mechanism: `\@endpbox`'s `\par` does nothing where the cell's paragraph has already ended (tex.web §1096 `end_graf`), so
+%   the lines a group of the cell ended keep that group's distance (alignment/template.rs `group_cell`).
+% witness: synthetic (review of FATENG2)
+% oracle:  pdflatex 0 `!`: 56.0pt 112.0pt 50.0pt 72.0pt, the scaled table 51.3pt above the line
+% engines: rust MAIN1535 as here; FATENG2 r1 54.14996pt 108.29993pt 47.9555pt 70.34439pt, 49.7pt
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<p>56.0pt 112.0pt 50.0pt 72.0pt</p>`
+% row:     has ` height="51.3pt" width="85.4pt" `
+\documentclass{article}\usepackage{array,graphicx}
+\newcommand\T{This note sums up the seven datasets used here, and the two that are kept for a later comparison.}
+\newcommand\HT[1]{\setbox0\hbox{\begin{tabular}{p{3cm}}#1\end{tabular}}\the\dimexpr\ht0+\dp0\relax}
+\begin{document}
+\HT{{\small\T\par}} \HT{{\small\T\par}\\{\small\T\par}} \HT{{\footnotesize\T\par}} \HT{{\T\par}}
+
+\resizebox{3cm}{!}{\begin{tabular}{p{3cm}}{\centering\small\T\par}\\{\centering\small\T\par}\end{tabular}}
+\end{document}

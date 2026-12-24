@@ -1,0 +1,15 @@
+% mechanism: control of calc_setlength_on_a_skip_command: registers, and the skip commands themselves.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "A B C 22.76184pt 30.45274pt"
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `22.76184pt 30.45274pt`
+% row:     lacks `AB`
+\documentclass{article}
+\usepackage{calc}
+\newlength{\x}\newlength{\y}
+\begin{document}
+\setlength{\x}{0.4cm * 2}\setlength\y{1cm+2pt}A\hspace*{\x}B\hskip\y C \the\x{} \the\y
+\end{document}

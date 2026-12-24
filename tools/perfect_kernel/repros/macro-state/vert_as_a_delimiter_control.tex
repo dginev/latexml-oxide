@@ -1,0 +1,19 @@
+% mechanism: control of `\vert` as a macro: it stays a delimiter after `\left`, `\right`, `\bigl`, a bar in P(A|B) and in a set, and `tex=`
+%   keeps `|`.
+% shape of: 2410.08677, 2404.04133 (`\vert` inside `\braket`)
+% oracle:  pdflatex 0 `!`: "|c| |d| P(A|B) {x|x>0} f|_{x=0} ||v||"
+% engines: rust 0 errors
+% expect:  the rows
+% status:  GREEN (MAIN1502), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\left|c\right|" text="absolute-value@(c)"`
+% row:     has `tex="\bigl|d\bigr|" text="absolute-value@(d)"`
+% row:     has `text="P@(conditional@(A, B))"`
+% row:     has `text="conditional-set@(x, x &gt; 0)"`
+% row:     has `text="evaluated-at@(f, x = 0)"`
+% row:     has `text="norm@(v)"`
+\documentclass{article}\usepackage{amsmath}
+\begin{document}
+$\left\vert c\right\vert$ $\bigl\vert d\bigr\vert$ $P(A\vert B)$ $\{x\vert x>0\}$ $\left.f\right\vert_{x=0}$ $\vert\vert v\vert\vert$
+\end{document}

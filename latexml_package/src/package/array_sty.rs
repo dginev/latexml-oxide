@@ -117,6 +117,12 @@ LoadDefinitions!({
     // Define \NC@rewrite@<char> as a macro with the replacement
     let cs_name = s!("\\NC@rewrite@{ch_str}");
     let cs_args = convert_latex_args(nargs_val, opt_clone)?;
+    // array.sty:339's primitive columns: a braced letter still names them (`{c}`, 2401.06008)
+    let primitive = alignment::primitive_column_name(&ch_str);
+    if matches!(ch_str.as_str(), "<" | ">" | "c" | "l" | "r" | "m" | "b" | "p" | "@" | "!" | "|")
+      && !is_defined_token(&primitive) {
+      let_i(&primitive, &T_CS!(cs_name.clone()), None);
+    }
     def_macro(T_CS!(cs_name), cs_args, Some(ExpansionBody::from(replacement_toks.clone())), None)?;
     // AddToPreamble: record as <?latexml preamble="\newcolumntype{C}[nargs][opt]{...}"?>
     // Perl L71 passes $nargs and $opt through verbatim — we must preserve

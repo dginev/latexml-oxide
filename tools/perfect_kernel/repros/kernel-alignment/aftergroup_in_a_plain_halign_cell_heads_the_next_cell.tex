@@ -1,0 +1,26 @@
+% mechanism: where a cell's `\aftergroup` tokens go: a plain \halign cell has no group but the align group, whose unsave (tex.web fin_col,
+%   sec. 791) puts them at the head of the NEXT cell; LaTeX's own tabular braces the cell, so there they end their cell.
+% shape of: synthetic (no paper found with an \aftergroup in a plain \halign; 0906.2477, pst-node.tex, has \halign with groups in its cells)
+% oracle:  pdflatex 0 `!`: "a", "(X) b", "c" / "(X)d", "e", "(X) f"; tabular "g(X)", "h" / "i", "j(X) k"
+% engines: rust 0 errors, "(X)(X)(X)" before the \halign and "(X)" before the tabular
+% expect:  the rows
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     lacks `(X)(X)`
+% row:     has `>(X)d</td>`
+% row:     has `>g(X)</td>`
+% row:     has `<text font="bold">j</text>(X) k</td>`
+% row:     lacks `(X)<tabular`
+\documentclass{article}
+\def\X{(X)}
+\begin{document}
+Z
+\halign{#&\vrule\quad#&\vrule\quad#\cr
+a\aftergroup\X & b & c\aftergroup\X \cr
+d & e\aftergroup\X & f\cr}
+
+\begin{tabular}{l|l}
+g\aftergroup\X & h \\
+i & {\bfseries j\aftergroup\X} k \\
+\end{tabular}
+\end{document}

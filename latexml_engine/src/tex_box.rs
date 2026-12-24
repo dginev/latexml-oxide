@@ -1210,6 +1210,7 @@ LoadDefinitions!({
   // ======================================================================
 
   DefParameterType!(BoxSpecification, sub[_inner, _extra] {
+    crate::tex_tables::give_the_box_a_row_ends_brace()?;
     if let Some(key) = read_keyword(&["to", "spread"])? {
       Ok(Tokens!(T_OTHER!(key)))
     } else {
@@ -2316,6 +2317,7 @@ LoadDefinitions!({
 ///
 /// In a formula a font command may stand there (`\hbox \mathrm{for}`, [`font_command_as_box`]).
 pub fn read_box_contents(everybox_opt: Option<Tokens>) -> Result<Tokens> {
+  crate::tex_tables::give_the_box_a_row_ends_brace()?;
   match read_non_blank_non_relax()? {
     Some(token) if is_left_brace(&token) => {},
     found => {

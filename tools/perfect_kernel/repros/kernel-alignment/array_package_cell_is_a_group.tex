@@ -1,0 +1,17 @@
+% mechanism: with the array package a cell's text stands in `\begingroup...\endgroup` (array.sty `\d@llarbegin`), so a macro that
+%   ends its own group by `\aftergroup\endgroup` works in a cell; ours has no such group.
+% witness: 2412.05244
+% oracle:  pdflatex 0 `!`: two rows, "Agg" and "1.0" bold, "0.6" and "a" not
+% engines: rust MAIN1455 8 E (Attempt to close boxing group), all four cells bold; perl 8 E, the same
+% expect:  0 errors, 0 warnings; bold in two cells
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `<text font="bold">Agg</text></td> <td align="center">0.6</td>`
+% row:     has `>a</td> <td align="center"><text font="bold">1.0</text></td>`
+\documentclass{article}\usepackage{array}
+\DeclareRobustCommand{\bftable}{\begingroup\bfseries\aftergroup\endgroup}
+\begin{document}
+\begin{tabular}{lc}
+\bftable Agg & 0.6 \\ a & \bftable 1.0 \\
+\end{tabular}
+\end{document}

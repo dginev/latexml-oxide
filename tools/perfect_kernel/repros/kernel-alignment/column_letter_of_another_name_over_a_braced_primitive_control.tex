@@ -1,0 +1,14 @@
+% witness: 2401.06008 (the same type under a new letter; twin of column_letter_redefined_through_its_own_primitive)
+% oracle:  pdflatex 0 `!`, 1 page
+% engines: rust MAIN1502 0 errors
+% expect:  0 errors; the column is centred and its cells bold
+% status:  GREEN (MAIN1502)
+% row:     errors 0
+% row:     count 2 `<td align="center"`
+% row:     has `<text font="bold">a</text>`
+\documentclass{article}
+\usepackage{array}
+\newcolumntype{C}{>{\bfseries}{c}}
+\begin{document}
+\begin{tabular}{@{}Cl}a&b\\c&d\end{tabular}
+\end{document}

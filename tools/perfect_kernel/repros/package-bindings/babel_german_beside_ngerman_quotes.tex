@@ -1,0 +1,16 @@
+% mechanism: germanb.ldf and ngermanb.ldf each set their own `\extras…` hook to their own shorthand table: `"ck` is the old
+%   orthography's alone (germanb.ldf:204-229). The binding of `german` (`austrian.ldf` reads it) gave `ngerman` its hook.
+% witness: synthetic (FATENG2 user-layer check of babel-german's manual)
+% oracle:  pdflatex 0 `!`: "ä "ck ö ck" (the first quote upright)
+% engines: rust MAIN1528 0 errors, "ä ck ö ck"; perl not run
+% expect:  0 errors, 1 warning (babel's own, about the name `austrian`); the new orthography prints the quote
+% status:  GREEN (FATENG2)
+% requires: austrian.ldf
+% row:     errors 0
+% row:     warnings 1
+% row:     has `ä ”ck <text xml:lang="de-AT">ö ck</text>`
+\documentclass{article}
+\usepackage[austrian,ngerman]{babel}
+\begin{document}
+"a "ck \selectlanguage{austrian}"o "ck
+\end{document}

@@ -1,0 +1,29 @@
+% mechanism: control of the array cell groups: hooks that open a box or a formula and close it in `<{...}`, collcell, a `\gdef` and a counter
+%   step that outlive their cell, a local font, a cell's `\hfill`, `\over` and size switches in a math array.
+% shape of: 2209.03954, 1810.10854, 1801.03314 (the hidden `H` column), 2309.17381, 2311.09542 (collcell)
+% oracle:  pdflatex 0 `!`: "a x_1 [b] 1", "c y [d] 2", "K z [e] f"
+% engines: rust 0 errors, as TeX
+% expect:  the rows
+% status:  GREEN (MAIN1502), a control
+% requires: collcell.sty
+% row:     errors 0
+% row:     has `<td align="left"><text font="bold">a</text></td> <td class="ltx_nopad_r"/> <td align="center" class="ltx_nopad_l"><Math mode="inline" tex="x_{1}"`
+% row:     has `<td align="center">[b]</td> <td align="right">1</td>`
+% row:     has `<td align="left">c</td>`
+% row:     has `<td align="center">[d]</td> <td align="right">2</td>`
+% row:     has `<td align="left">K</td>`
+% row:     lacks `hidden`
+% row:     has `text="Array[[a / b, c], [d, e]]"`
+\documentclass{article}\usepackage{array,collcell}
+\newcolumntype{H}{>{\setbox0=\hbox\bgroup}c<{\egroup}@{}}
+\newcommand\wrapit[1]{[#1]}
+\newcolumntype{R}{>{\collectcell\wrapit}c<{\endcollectcell}}
+\newcounter{r}\newcommand\best{\bfseries}
+\begin{document}
+\begin{tabular}{lH>{$}c<{$}Rr}
+\best a & hidden & x_1 & b & \stepcounter{r}\ther \\
+c\hfill & hidden & y & d & \stepcounter{r}\gdef\kept{K}\ther \\
+\kept & hidden & z & e & \itshape f \\
+\end{tabular}
+$\begin{array}{lc} a\over b & \bf c \\ d & \scriptstyle e \end{array}$
+\end{document}

@@ -1,0 +1,14 @@
+% mechanism: `\refstepcounter` stores `\theCONST` unexpanded (latex.ltx:14963-14967) and only `\ref`, in math here, typesets it. Ours
+%   digests it as text at the step; in math it no longer does (refstepcounter_in_math_sets_a_math_label, OXIDIZED_DESIGN #748).
+% witness: 1004.0035
+% oracle:  pdflatex 0 `!`: "There are constants c_1 and x_2." (c_1 a formula)
+% engines: rust MAIN1455 3 E (Script _ can only appear in math mode); perl 4 E
+% expect:  0 errors; the reference in the sentence
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `labelref="LABEL:a"/> and <Math mode="inline" tex="x_{2}"`
+\documentclass{article}
+\newcounter{CONST}\renewcommand{\theCONST}{c_{\arabic{CONST}}}
+\begin{document}
+\refstepcounter{CONST}\label{a}There are constants $\ref{a}$ and $x_2$.
+\end{document}

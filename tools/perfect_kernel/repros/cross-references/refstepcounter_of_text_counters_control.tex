@@ -1,0 +1,16 @@
+% mechanism: control: a counter printed with its own `$...$`, and one stepped and printed in math.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Constant c_1. Let alpha_1 + alpha_2 and alpha_2."
+% engines: rust MAIN1455 0 errors, as TeX; perl 8 E (the second)
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<p>Constant <ref labelref="LABEL:c"/>. Let <Math mode="inline" tex="\alpha_{1}+\alpha_{2}"`
+% row:     has `labelref="LABEL:b"/>.</p>`
+\documentclass{article}
+\newcounter{B}\renewcommand{\theB}{$c_{\arabic{B}}$}
+\newcounter{C}\renewcommand{\theC}{\alpha_{\arabic{C}}}
+\newcommand{\nc}[1]{\refstepcounter{C}\theC\label{#1}}
+\begin{document}
+\refstepcounter{B}\label{c}Constant \ref{c}. Let $\nc{a} + \nc{b}$ and $\ref{b}$.
+\end{document}

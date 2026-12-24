@@ -1,0 +1,18 @@
+% mechanism: `{eqnarray}`'s template braces each cell, `{##}` (latex.ltx:15760-15763), so a cell may close it and open another.
+%   Ours emulates that (mod.rs `eqnarray_columns`), but not when the `}` comes right after `\label{a}`.
+% witness: 1402.1565
+% oracle:  pdflatex 0 `!`: "Y_1 = b_2 (1)", "z = y_3 (2)", "x = y_2 (3)", "z_1 = y_3 (4)", "See 1 and 4."
+% engines: rust MAIN1455 11 E (Script _ can only appear in math mode), the rows as text; perl 9 E for the first
+% expect:  0 errors; the rows' formulas, four numbers
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `text="Y _ 1 = b _ 2" xml:id="S0.E1.`
+% row:     has `text="z = y _ 3" xml:id="S0.E2.`
+% row:     has `text="z _ 1 = y _ 3" xml:id="S0.E4.`
+% row:     has `<equation labels="LABEL:b" xml:id="S0.E4">`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray}\label{a}}{Y_1 &=& b_2 \\ z &=& y_3 \end{eqnarray}
+\begin{eqnarray} x &=& y_2 \\ \label{b}}{z_1 &=& y_3 \end{eqnarray}
+See \ref{a} and \ref{b}.
+\end{document}

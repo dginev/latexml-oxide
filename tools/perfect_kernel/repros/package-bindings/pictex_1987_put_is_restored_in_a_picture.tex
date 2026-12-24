@@ -1,0 +1,24 @@
+% mechanism: PiCTeX of 1987 (postpict.tex) leaves its own `\put` in force and gives LaTeX's back inside `\@picture`, which
+%   `\begin{picture}` runs (latex.ltx); ours does not run it (sect13.rs `{picture}`). TeX Live's postpictex.tex gives `\put` back.
+% witness: 1805.09284, 1310.8338
+% oracle:  pdflatex 0 `!`: a and b in the picture, then "(c at 3,4)d"
+% engines: rust MAIN1455 2 E (Missing argument Until), the text of the file in the picture; perl 2 E, alike
+% expect:  0 errors; the picture of a document without the two redefinitions
+% status:  GREEN (FATENG2)
+% row:     errors 0
+% row:     has `transform="translate(0,0)"> <text>a</text> </g>`
+% row:     has `transform="translate(1.38,2.77)"> <g class="makebox"`
+% row:     has `<p>(c at 3,4)d</p>`
+\documentclass{article}
+\makeatletter
+\let\latexput\put \let\latex@picture\@picture
+\def\@picture(#1,#2)(#3,#4){\latex@picture(#1,#2)(#3,#4)\let\put\latexput\ignorespaces}
+\makeatother
+\def\put#1 at #2 #3 {(#1 at #2,#3)}
+\begin{document}
+\begin{picture}(10,10)
+\put(0,0){a}
+\put(1,2){\makebox(0,0)[lb]{b}}
+\end{picture}
+\put {c} at 3 4 d
+\end{document}

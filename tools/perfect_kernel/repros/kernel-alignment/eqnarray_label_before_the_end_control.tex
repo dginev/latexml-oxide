@@ -1,0 +1,22 @@
+% mechanism: control of the brace after `\label`: a `}` after `\nonumber`, after `&=&\label{d}`, at the head of a later cell, and a
+%   `\label` that ends the last row or stands alone after the last `\\` (nothing may take the alignment's end for a cell).
+% shape of: 1206.1393 (a label after the last row end; repro eqnarray_star_label_after_the_last_row); the braces are synthetic
+% oracle:  pdflatex 0 `!`: x_1..x_5 with the numbers (1), (2), none, (3), (4), (5), and an empty row (6)
+% engines: rust 0 errors
+% expect:  the rows
+% status:  GREEN (MAIN1502), a control
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:c" xml:id="S0.E2">`
+% row:     has `text="x _ 3 = y _ 3" xml:id="S0.Ex1.`
+% row:     has `<equation labels="LABEL:d" xml:id="S0.E3">`
+% row:     has `text="x _ 4 = y _ 4" xml:id="S0.E3.`
+% row:     has `<p>After.</p>`
+\documentclass{article}
+\begin{document}
+\begin{eqnarray} x_1 &=& y_1 \\ x_2 &=& y_2 \label{c}\end{eqnarray}
+\begin{eqnarray}\nonumber}{x_3 &=& y_3 \end{eqnarray}
+\begin{eqnarray} x_4 &=& \label{d}}{y_4 \end{eqnarray}
+\begin{eqnarray}\lefteqn{x_5}\\ &=&}\left(y_5\right){ \\ \label{e}\end{eqnarray}
+After.
+\end{document}

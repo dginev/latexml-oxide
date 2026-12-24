@@ -1,0 +1,18 @@
+% mechanism: control of the array cell groups: a plain font switch, a braced one, a balanced `\begingroup`, a `>{...}` hook.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: bold "Agg", "b" and "h"; italic "f"; the rest upright
+% engines: rust MAIN1455 0 errors, as TeX; perl not run
+% expect:  green today, stays green
+% status:  GREEN (MAIN1455), a control
+% row:     errors 0
+% row:     has `<text font="bold">Agg</text></td>`
+% row:     has `<text font="bold">b</text> c</td>`
+% row:     has `<text font="italic">f</text> g`
+% row:     has `<text font="bold">h</text>`
+\documentclass{article}\usepackage{array}
+\begin{document}
+\begin{tabular}{lc>{\bfseries}c}
+\bfseries Agg & {\bfseries b} c & h \\
+d & \begingroup\itshape f\endgroup{} g & k \\
+\end{tabular}
+\end{document}

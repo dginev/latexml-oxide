@@ -1180,7 +1180,9 @@ LoadDefinitions!({
   DefConstructor!("\\Biggr TeXDelimiter", "#1", bounded => true, font => sub[_f] { Ok(symbolic_font_size("Bigg")) },
     after_construct => sub[document, _whatsit] { augment_delimiter_properties(document, "CLOSE")?; });
 
-  Let!(&T_CS!("\\vert"), T_OTHER!("|"));
+  // A macro in LaTeX (fontmath.ltx:469), so no `\ifx|` finds it: tikz's matrix library reads a cell that opens with a `|`
+  // as `|options|` (2410.08677). Perl lets it to the character (math_common.pool.ltxml:628).
+  DefMacro!(T_CS!("\\vert"), None, T_OTHER!("|"), protected => true);
   Let!("\\Vert", "\\|");
   //======================================================================
   // TeX Book, Appendix B. p. 360

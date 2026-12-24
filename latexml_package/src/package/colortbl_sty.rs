@@ -220,8 +220,12 @@ LoadDefinitions!({
   // srdp-mathematik (`\multiplechoice` → raw tabu). Guard:
   // `perfect_kernel_batch54::colortbl_internal_surface_is_defined`.
   Let!("\\CT@everycr", "\\everycr");
+  // colortbl.sty:117-118: `\everycr` is then a register of its own, which the one the alignment runs names; without it a
+  // `\CT@everycr{…\the\everycr}` (fibres.sty:88, 2610.12728) names itself and the next `\halign` never ends.
   RawTeX!(
-    r"\let\CT@arc@\relax \let\CT@drsc@\relax \let\CT@do@color\relax
+    r"\newtoks\everycr
+\CT@everycr{\noalign{\global\let\CT@row@color\relax}\the\everycr}
+\let\CT@arc@\relax \let\CT@drsc@\relax \let\CT@do@color\relax
 \let\CT@@do@color\relax \let\CT@column@color\@empty \let\CT@row@color\relax
 \let\CT@cell@color\relax \let\CT@color\relax \let\CT@setup\relax
 \let\CT@LT@sep\relax

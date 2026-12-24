@@ -10,8 +10,9 @@ use std::{
 
 use latexml_core::{
   alignment::{
-    AlignmentSteps, EndedRow, MULTICOLUMN_OMITS, RowGlue, RowsFrame, holds_preserved_box,
-    is_column_rule_token, read_alignment_template, template::TemplateConfig,
+    AlignmentSteps, EndedRow, HALIGN_CELLS, MULTICOLUMN_OMITS, RowGlue, RowsFrame,
+    holds_preserved_box, is_column_rule_token, is_fill, read_alignment_template,
+    template::TemplateConfig,
   },
   common::font::{self, delimiter, vlist::InterlineSkips},
 };
@@ -235,30 +236,11 @@ LoadDefinitions!({
   // Perl: l/c/r column types do NOT set `align` explicitly.
   // Alignment is derived from \hfil fills during extractAlignmentColumn:
   //   \hfil after  → left,  \hfil before+after → center,  \hfil before → right
-  // Under a `>{…}` prefix the cell is array.sty's `\d@llarbegin\insert@column\d@llarend` (array.sty:146-152, a group in a
-  // tabular, :279), so the prefix and the `<{…}` suffix run inside it: the hidden-column idiom
-  // `>{\lrbox0}l<{\endlrbox}` closes that group first (latex.ltx `\lrbox`'s `\endgroup`) and reopens it in the box
-  // (2106.01404's `H` column; pdflatex 0 errors). Perl's columns have no such group: "\endgroup Attempt to close
-  // non-boxing group", the table lost.
   fn text_column(template: &mut Template, fill_before: bool, fill_after: bool) {
-    let grouped = template.has_pending_prefix();
-    let mut before = Vec::new();
-    if fill_before {
-      before.push(T_CS!("\\hfil"));
-    }
-    if grouped {
-      before.push(T_CS!("\\begingroup"));
-    }
-    let mut after = Vec::new();
-    if grouped {
-      after.push(T_CS!("\\endgroup"));
-    }
-    if fill_after {
-      after.push(T_CS!("\\hfil"));
-    }
+    let fill = |wanted: bool| wanted.then(|| Tokens!(T_CS!("\\hfil")));
     template.add_column(Cell {
-      before: (!before.is_empty()).then(|| Tokens::new(before)),
-      after: (!after.is_empty()).then(|| Tokens::new(after)),
+      before: fill(fill_before),
+      after: fill(fill_after),
       ..Cell::default()
     })
   }
@@ -735,7 +717,7 @@ LoadDefinitions!({
         note_rule_width(whatsit, &mut alignment);
       }
     },
-    properties =>  { Ok(stored_map!("isHorizontalRule" => true))},
+    properties =>  { Ok(stored_map!("isHorizontalRule" => true, NOALIGN_MACRO => true))},
     sizer      => sub[whatsit] { rule_size(whatsit) }, alias => "\\hline");
 
   // Perl: DefMacroI('\lx@alignment@begin@heading', undef, sub { ... in_tabular_head = 1 })
@@ -906,10 +888,24 @@ LoadDefinitions!({
   });
 
   // Where array.sty closes the group around a `\multicolumn` cell (array.sty:146-148 `\d@llarend`, after the column's
-  // `<{…}` part and before `\do@row@strut\hfil`): nothing in itself, it is where a declaration that lasts to the
-  // group's end ends (ulem's `\ul`; 2312.12023). A column with no `<{…}` keeps the old place, after
+  // `<{…}` part and before `\do@row@strut\hfil`): the cell's `\aftergroup` tokens are read there, and a declaration
+  // that lasts to the group's end ends (ulem's `\ul`; 2312.12023). A column with no `<{…}` keeps the old place, after
   // `\lx@column@trimright` only (latex.ltx:16664-16676, whose `{…}` also holds the fills).
-  DefPrimitive!("\\lx@alignment@multicolumn@end", {});
+  DefPrimitive!("\\lx@alignment@multicolumn@end", {
+    if unsave_current_cell()? {
+      Let!("\\lx@multicolumn@cr", "\\\\"); // the row's own again
+    }
+  });
+  // The same end of a template's own cell (core `Alignment::get_column_after`).
+  DefPrimitive!("\\lx@alignment@cell@unsave", {
+    unsave_current_cell()?;
+  });
+
+  // The end of a paragraph cell's open paragraph (tex.web §1096 `end_graf`: nothing in vertical mode), where the cell's
+  // `\baselineskip` still holds; its box (§1085) would end it after the group (core `group_cell`).
+  DefPrimitive!("\\lx@alignment@cell@endgraf", {
+    leave_horizontal_internal();
+  });
 
   DefConditional!("\\if@in@lx@alignment", { lookup_alignment().is_some() });
 
@@ -1390,6 +1386,30 @@ fn insert_everycr() {
   }
 }
 
+/// Property of a command that only a macro opening its own `\noalign` calls, and that reverts as that macro (`\hline`).
+pub const NOALIGN_MACRO: &str = "noalignMacro";
+
+/// The source of a `\noalign`'s `material`, which reverts as `source`: nothing where it set nothing (colortbl's
+/// `\everycr`), the command itself for a [`NOALIGN_MACRO`], else `\noalign{…}`.
+fn revert_noalign(material: &Digested, source: Tokens) -> Vec<Token> {
+  let mut tokens = source.unlist();
+  let own_noalign = material.get_property_bool(NOALIGN_MACRO)
+    || (material.unlist_ref().iter()).any(|part| part.get_property_bool(NOALIGN_MACRO));
+  if !tokens.is_empty() && !own_noalign {
+    tokens.splice(0..0, [T_CS!("\\noalign"), T_BEGIN!()]);
+    tokens.push(T_END!());
+  }
+  tokens
+}
+
+/// Ends the group of the cell being read (`AlignmentSteps::unsave_cell`).
+fn unsave_current_cell() -> Result<bool> {
+  match lookup_alignment().as_ref().and_then(|a| a.alignment_cell()) {
+    Some(cell) => cell.unsave_cell(),
+    None => Ok(false),
+  }
+}
+
 /// Digest an alignment's body, row by row. `runs_everycr`: the alignment is the `\halign` primitive's (tex.web
 /// §768-812), which inserts `\everycr` (`insert_everycr`) after its preamble and after every row. An alignment a
 /// binding builds (`\lx@begin@alignment`) stands for a LaTeX/plain macro that starts its `\halign` with an `\everycr`
@@ -1419,6 +1439,9 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
   local_reading_alignment(&alignment_stored);
   whatsit.set_property("alignment", Stored::Digested(alignment_stored.clone()));
   if runs_everycr {
+    if let Some(cell) = alignment_stored.alignment_cell() {
+      cell.borrow_mut().set_property(HALIGN_CELLS, true);
+    }
     insert_everycr(); // tex.web §774: the preamble's `\cr`
   }
 
@@ -1477,13 +1500,18 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
     //         . "[" . $alignment->currentRowNumber . "," . $alignment->currentColumnNumber . "]"
     //         . ToString($cell) . " ended at " . Stringify($next)) if $LaTeXML::DEBUG{halign};
 
+    let noalign = vtype.as_deref() == Some("noalign");
     if let Some(cell) = cell_opt {
       let source = trim_column_template(alignment_cell.borrow_mut(), p_revert(cell.clone())?);
       blank_row = blank_row && source.is_empty() && !holds_preserved_box(&cell);
-      reversion.extend(source.unlist());
-      creversion.extend(
-        trim_column_template(alignment_cell.borrow_mut(), c_revert(cell.clone())?).unlist(),
-      );
+      let csource = trim_column_template(alignment_cell.borrow_mut(), c_revert(cell.clone())?);
+      if noalign {
+        reversion.extend(revert_noalign(&cell, source));
+        creversion.extend(revert_noalign(&cell, csource));
+      } else {
+        reversion.extend(source.unlist());
+        creversion.extend(csource.unlist());
+      }
       extract_alignment_column(alignment_cell.borrow_mut(), cell, false)?;
     } else {
       // Debug("Halign $alignment: BODY DONE!") if $LaTeXML::DEBUG{halign};
@@ -1508,22 +1536,29 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
     } else if vtype.as_deref() == Some("insert") {
       alignment_cell.end_column()?;
     } else if matches!(vtype.as_deref(), Some("cr" | "crcr" | "noalign")) {
+      // (read before the row ends: an `\halign` cell's `\aftergroup` tokens then stand in front of the next one)
+      let row_end = if hidden && vtype.as_deref() == Some("cr") {
+        Some(read_arg(ExpansionLevel::Off)?)
+      } else {
+        None
+      };
       alignment_cell.end_row()?;
       // A binding's request for the row just ended (`RowDisposition`: longtable's `\kill` and caption row, witness
       // 2010.09763), taken after the row end has closed its column boxes (no locked-frame Fatal).
       alignment_cell.borrow_mut().dispose_ended_row();
-      if vtype.as_deref() != Some("noalign") {
+      if !noalign {
         alignment_cell.borrow_mut().ended_row = EndedRow {
           raw_cr: !hidden,
           blank:  blank_row,
         };
       }
       blank_row = true;
-      if !hidden {
+      if noalign {
+        // (the `\cr` is ours: the material ends no row, tex.web §1133)
+      } else if !hidden {
         reversion.push(next.unwrap());
         creversion.push(next.unwrap());
-      } else if vtype.as_deref() == Some("cr") {
-        let arg_toks = read_arg(ExpansionLevel::Off)?;
+      } else if let Some(arg_toks) = row_end {
         let arg = digest(arg_toks)?;
         // the row's end marker is the alignment's, never absorbed: a field value's `\\` (`\author{A \\ B}` set in a
         // `tabular`) is taken by the print's structure once the alignment is shown (core
@@ -1531,10 +1566,9 @@ pub fn digest_alignment_body(whatsit: &mut Whatsit, runs_everycr: bool) -> Resul
         document::field_ink_taken_serials(&arg, &mut field_taken);
         reversion.extend(p_revert(arg.clone())?.unlist());
         creversion.extend(c_revert(arg)?.unlist());
-      } else if vtype.as_deref() == Some("crcr") {
       }
       // tex.web §799 `fin_row`: a `\cr` or nonredundant `\crcr` ended the row; a `\noalign`'s material ends none.
-      if runs_everycr && vtype.as_deref() != Some("noalign") {
+      if runs_everycr && !noalign {
         insert_everycr();
       }
       lastwascr = true;
@@ -1654,6 +1688,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
     // loop (`peek_mode`'s Drop, ended before any row/cell group opens). Guard:
     // `perfect_kernel_batch56::alignment_cell_head_peeks_in_internal_vertical_mode`.
     let mut peek_mode = Some(AlignPeekMode::enter());
+    let mut label_first = false;
     loop {
       // Between rows a command's argument tail has no place: handed back it
       // would open the next row (`dropping_argument_tails`).
@@ -1747,11 +1782,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
             other => break other,
           }
         };
-        let tabularcr = T_CS!("\\@tabularcr");
-        let kernel_tabularcr = raw.as_ref().is_some_and(|t| x_equals(t, &tabularcr))
-          && !package_loaded("array")
-          && matches!(alignment.borrow().get_property("row_end").as_deref(),
-            Some(Stored::Token(t)) if *t == tabularcr);
+        let kernel_tabularcr = raw.as_ref().is_some_and(opens_a_brace);
         if let Some(t) = raw {
           unread_one(t);
         }
@@ -1823,6 +1854,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
         // \puts something in vertical list. Perl L389 uses `defined_as`.
         //         Debug("Halign $alignment: COLUMN invisible noalign") if $LaTeXML::DEBUG{halign};
         let invoked = invoke_token(token)?;
+        label_first |= invoked.iter().any(holds_preserved_box);
         extend_box_list(invoked);
       } else {
         break;
@@ -1838,7 +1870,9 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
     // …where a row begins (tex.web §785 `align_peek`). After an `&` the cell begins untested (§791, §788): the brace closes
     // a group of the u-part (1306.3000, tap.tex's `\begincell#\endcell`), or the alignment if that left none open.
     let head_is_brace = last_token.as_ref().is_some_and(is_right_brace);
-    let brace_heads_a_later_cell = head_is_brace && alignment.borrow().is_in_row();
+    // A `\label`, which the peek takes for the row, is a cell's first command in TeX (`\label{a}}{Y`, 1402.1565,
+    // 1511.00193).
+    let brace_heads_a_later_cell = head_is_brace && (label_first || alignment.borrow().is_in_row());
     let last_is_end = (head_is_brace && !brace_heads_a_later_cell)
       || last_token == Some(T_CS!("\\lx@close@alignment"));
     if last_token.is_none() || last_is_end {
@@ -1927,6 +1961,7 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
             .borrow_mut()
             .get_properties_mut()
             .remove(MULTICOLUMN_OMITS);
+          alignment.finish_cell_group()?;
           let current_list = expire_local_box_list();
           let mut out_list = List::new(current_list);
           out_list.mode = Some(if ismath { TexMode::Math } else { TexMode::Text });
@@ -2428,6 +2463,41 @@ fn inside_cell_group() -> bool {
   c > 0 && c < 500_000
 }
 
+/// `token` is the `\\` of the kernel's text tabular, whose `\@tabularcr` opens with `{\ifnum0=`}\fi` (latex.ltx:16590):
+/// it gives the brace a `\noalign` or a box before it looks for. array.sty's (array.sty:247) gives none.
+fn opens_a_brace(token: &Token) -> bool {
+  let tabularcr = T_CS!("\\@tabularcr");
+  x_equals(token, &tabularcr)
+    && !package_loaded("array")
+    && lookup_alignment()
+      .and_then(|alignment| {
+        alignment.alignment_cell().map(|cell| {
+          matches!(cell.borrow().get_property("row_end").as_deref(),
+          Some(Stored::Token(t)) if *t == tabularcr)
+        })
+      })
+      .unwrap_or(false)
+}
+
+/// A box's brace is looked for (tex.web §645) and the row's `\\` is next (past spaces and `\relax`): the brace it opens
+/// is the box's, closed before the `\cr`, so the box is empty and the row ends (1712.06366).
+pub fn give_the_box_a_row_ends_brace() -> Result<()> {
+  let mut skipped = Vec::new();
+  while let Some(token) = read_token()? {
+    if token.get_catcode() == Catcode::SPACE || token.defined_as(&TOKEN_RELAX) {
+      skipped.push(token);
+      continue;
+    }
+    unread_one(token);
+    if opens_a_brace(&token) {
+      unread(Tokens!(T_BEGIN!(), T_END!()));
+    }
+    break;
+  }
+  unread_vec(skipped);
+  Ok(())
+}
+
 /// The row end `\\[<dim>]` expands to: `\lx@hidden@cr{<marker>}`. The optional
 /// length is read here, a `\dimen` as `\@xtabularcr`'s `\ifdim #1>\z@`
 /// (latex.ltx:16590-16602) reads it, and what follows it in the brackets is
@@ -2766,10 +2836,6 @@ pub fn parse_halign_template(whatsit: &mut Whatsit) -> Result<Template> {
   };
   Ok(template)
 }
-
-/// A template's fill glue by meaning (a `\let\myhfil\hfil` copy too), as Perl's `defined_as(T_hfil)`
-/// (TeX_Tables.pool.ltxml:762).
-fn is_fill(t: &Token) -> bool { t.defined_as(&T_CS!("\\hfil")) || t.defined_as(&T_CS!("\\hfill")) }
 
 // Perl TeX_Tables L735-745: beforeCellUnlist
 // Reorder `$ \hfil` → `\hfil $` in template tokens; both by meaning, as Perl's `defined_as` (:762, :774)

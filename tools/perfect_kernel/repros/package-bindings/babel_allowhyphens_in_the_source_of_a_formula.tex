@@ -1,0 +1,14 @@
+% mechanism: babel's `\bbl@allowhyphens` (babel.sty:1692 `\nobreak\hskip\z@skip`), which a language's `.ldf` puts around its
+%   shorthands, only says where a line may break; a formula's `tex=` does not have it (babel_support_sty.rs).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "x zeeëgel a-b"
+% engines: rust MAIN1535 `\mbox{zee\hskip 0.0ptë\hskip 0.0ptgel}`
+% status:  GREEN (FATENG2)
+% requires: dutch.ldf
+% row:     errors 0
+% row:     has ` tex="x\ \mbox{zeeëgel a-b}" `
+\documentclass{article}
+\usepackage[dutch]{babel}
+\begin{document}
+$x\ \mbox{zee"egel a"-b}$
+\end{document}
