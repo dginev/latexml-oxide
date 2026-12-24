@@ -1,0 +1,25 @@
+% mechanism: `\eads{$^1$\mailto{…} $^2$\mailto{…}}` is one address line (iopart.cls:362): each `\mailto` is an `\ead` of
+%          its own; the separators and the marks between them are the line's
+% witness: 0805.4320, 0704.2522, 0809.2263, 1106.3964, 1105.1742 (separators), 1304.2225, 2103.00839, 2311.06744 (marks),
+%          quant-ph0405026 (`{\mailto{…}}, {\mailto{…}}`), cond-mat0210487, hep-th0512236, quant-ph0309118 (a mark inside `\mailto`)
+% oracle:  pdflatex 0 `!`: "E-mail: 1 able@x.edu 2 baker@y.edu", "E-mail: cole@x.edu1 and *dunn@y.edu"
+% engines: Perl and rust MAIN1560: a paragraph "1 2 and *"
+% expect:  four addresses, each on its author, no paragraph before the section
+% status:  RED (MAIN1560; FMBINDr0 put "1able@x.edu") -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     count 4 `role="email"`
+% row:     has `<text font="typewriter">able@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">baker@y.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">cole@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">dunn@y.edu</text></contact> </creator> <section `
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able$^1$, Bob Baker$^2$, Cat Cole$^{1*}$ and Dan Dunn$^2$}
+\address{$^1$ Univ X}\address{$^2$ Univ Y}
+\eads{$^1$\mailto{able@x.edu} $^2$\mailto{baker@y.edu}}
+\eads{{\mailto{cole@x.edu$^1$}} and *\mailto{dunn@y.edu}}
+\section{One}Body.
+\end{document}

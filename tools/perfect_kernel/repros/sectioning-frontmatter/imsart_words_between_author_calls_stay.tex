@@ -1,0 +1,36 @@
+% mechanism: text other than separators between two `\author` calls is printed by TeX and stays, its own separators too
+% witness: 1106.4983 (a `\centerline` with the institution), 2101.11179 (`\footnote{Equal contribution},`)
+% oracle:  pdflatex 0 `!` (with 1106.4983's class; here a minimal stand-in of it): "Ann Able, (deputy for Dan Dunn) Bob Baker1 , Cat Cole and others"
+% engines: rust MAIN1560: the same words
+% expect:  every word stays, the note too
+% status:  GREEN (MAIN1560 and FMBIND: a no-regression guard)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     count 1 `, (deputy for Dan Dunn)`
+% row:     count 1 `Equal contribution`
+% row:     count 1 `and others`
+\begin{filecontents*}{imsart.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{imsart}
+\LoadClass{article}
+\RequirePackage{imsart}
+\end{filecontents*}
+\begin{filecontents*}{imsart.sty}
+\NeedsTeXFormat{LaTeX2e}\ProvidesPackage{imsart}
+\newenvironment{frontmatter}{}{}\newenvironment{aug}{}{}
+\def\and{\unskip~and~}\let\fnms\@firstofone\let\snm\@firstofone
+\renewcommand\author[2][]{#2}\newcommand\address[2][]{\par#2\par}
+\newcommand\thanksref[1]{*}\newcommand\thankstext[2]{\footnotetext{#2}}\newcommand\ead[2][]{ #2}
+\end{filecontents*}
+\documentclass{imsart}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\begin{aug}
+\author{\fnms{Ann} \snm{Able}}, (deputy for Dan Dunn)
+\author{\fnms{Bob} \snm{Baker}}\footnote{Equal contribution},
+\author{\fnms{Cat} \snm{Cole}} and others
+\end{aug}
+\end{frontmatter}
+\section{One}Body.
+\end{document}

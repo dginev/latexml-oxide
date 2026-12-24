@@ -1,0 +1,19 @@
+% mechanism: `\ead` prints its whole argument as an address (iopart.cls:363): what stands between two `\mailto`s of it is no body text
+% witness: cond-mat0606147 (`\ead{\mbox{\mailto{…}, \mailto{…},} \mailto{…}}` gained a paragraph ", ,")
+% oracle:  pdflatex 0 `!`: "E-mail: able@x.edu, baker@y.edu, cole@z.edu"
+% engines: rust MAIN1560: the same as now; FMBINDr0: a paragraph ", ,"
+% expect:  an address on each author, no paragraph before the section
+% status:  GREEN (MAIN1560), RED (FMBINDr0) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `Ann Able</personname> <contact name="Email: " role="email">able@x.edu</contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Email: " role="email">baker@y.edu</contact> </creator>`
+% row:     has `Cat Cole</personname> <contact name="Email: " role="email">cole@z.edu</contact> </creator> <section `
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able, Bob Baker and Cat Cole}
+\ead{\mbox{\mailto{able@x.edu}, \mailto{baker@y.edu},} \mailto{cole@z.edu}}
+\section{One}Body.
+\end{document}

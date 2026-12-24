@@ -51,12 +51,160 @@ pub fn iop_address_and_email() -> Result<()> {
   // (`\def\mailto#1{{\tt #1}}`: `\ead{\mailto{edvard@physto.se}, \mailto{chris.clarkson@uct.ac.za}}`, 0811.0981,
   // where the `\let\mailto\ead` below made each a contact nested in the first).
   DefMacro!("\\ead Semiverbatim", "\\lx@add@contact@list{\\lx@iop@ead}{#1}");
-  DefMacro!("\\lx@iop@ead{}",
-    "\\lx@add@contact@placed[role=email,owner=sequence,mark=address]{}{\\lx@address@urlfont{\\let\\mailto\\@firstofone#1}}");
+  // The mark typed on an address (`\ead{$^1$a@x, b@y$^{2}$}`) is its address block's number, which several authors may
+  // bear (2103.16428): it leaves the address and places nothing.
+  DefMacro!("\\lx@iop@ead{}", sub[(address)] {
+    let address = address_without_marks(&address);
+    // (a formula left inside it prints its glyphs, `b$\_$baker@y`)
+    let formula = address.contains(&T_OTHER!("$"));
+    Ok(Tokens::new([
+      mouth::tokenize_internal(
+        "\\lx@add@contact@placed[role=email,owner=sequence,mark=address]{}",
+      ).unlist(),
+      vec![T_BEGIN!(), T_CS!("\\lx@address@urlfont"), T_BEGIN!()],
+      mouth::tokenize_internal("\\let\\mailto\\@firstofone").unlist(),
+      if formula { vec![T_CS!("\\lx@address@printed"), T_BEGIN!()] } else { vec![] },
+      address,
+      if formula { vec![T_END!()] } else { vec![] },
+      vec![T_END!(), T_END!()],
+    ].concat()))
+  });
   // Contact — Perl L57-59
   Let!("\\mailto", "\\ead");
-  DefMacro!("\\eads{}", "#1");
+  // iopart.cls:362 `\def\eads#1{\vspace*{5pt}\address{E-mail: #1}}`: one line, an `\ead` for each address its `\mailto{…}`s
+  // hold. What parts them is the line's (0805.4320, 1106.3964; a tie, cond-mat0407201; a space alone, cond-mat0506659); any
+  // other text prints where it stands (hep-th0506142's "URL: …"). A line without a `\mailto` is a bare list (2301.02398).
+  DefMacro!("\\eads{}", sub[(line)] {
+    let line: Tokens = line;
+    let v = line.unlist_ref();
+    // (inside `\author{…}` the author block's own reader places the addresses of the line as typed, 1204.4651)
+    if v.iter().any(|t| t.prov != 0) {
+      return Ok(line);
+    }
+    let mailto = T_CS!("\\mailto");
+    let an_ead_each = |list: Vec<Token>| -> Result<Tokens> {
+      let args = vec![Some(Tokens!(T_CS!("\\ead"))), Some(Tokens::new(list))];
+      Ok(Invocation!(T_CS!("\\lx@split@addresses"), args))
+    };
+    if !v.contains(&mailto) {
+      // (a tie is a blank: `a@x~and b@y`)
+      let blank = |t: &Token| if *t == T_ACTIVE!('~') { T_SPACE!() } else { *t };
+      return an_ead_each(v.iter().map(blank).collect());
+    }
+    // (or a group of the line's own holding one, `{\mailto{a@x}}`, quant-ph0405026: no argument of a command before it)
+    let addresses_at = |at: usize| {
+      v[at] == mailto
+        || v[at].get_catcode() == Catcode::BEGIN
+          && (at == 0 || v[at - 1].get_catcode() != Catcode::CS)
+          && v[at..tokens_unit_end(v, at)].contains(&mailto)
+    };
+    let mut out: Vec<Token> = Vec::new();
+    let mut from = 0;
+    while from < v.len() {
+      let mut at = from;
+      while at < v.len() && !addresses_at(at) {
+        at = tokens_unit_end(v, at);
+      }
+      let between = Tokens::new(v[from..at].to_vec());
+      if !separators_and_marks_only(&between)? {
+        out.extend(between.unlist());
+      }
+      from = at;
+      if v.get(at) == Some(&mailto) {
+        let (list, end) = tokens_read_argument(v, at + 1);
+        out.extend(an_ead_each(list)?.unlist());
+        from = end;
+      } else if at < v.len() {
+        from = tokens_unit_end(v, at);
+        out.extend_from_slice(&v[at..from]);
+      }
+    }
+    Ok(Tokens::new(out))
+  });
   Ok(())
+}
+
+/// The marks LaTeX prints for a footnote (latex.ltx `\@fnsymbol`), and their text commands.
+const FOOTNOTE_SYMBOLS: &[&str] = &[
+  "*",
+  "\\ast",
+  "\\dag",
+  "\\dagger",
+  "\\ddag",
+  "\\ddagger",
+  "\\S",
+  "\\mathsection",
+  "\\P",
+  "\\mathparagraph",
+  "\\|",
+];
+
+/// The tokens of one e-mail address without the mark that leads or ends it, a superscript (`$^1$`, `${}^{1}$`,
+/// `\textsuperscript{1}`; [`leading_line_label`]) or a footnote symbol (`*`, `$\dagger$`), nor the dollars round the whole
+/// of it (nlin0606006's `$kp_{\_}hk2002@yahoo.co.in$`). The argument is Semiverbatim: its `$`, `^` and `_` are characters.
+fn address_without_marks(address: &Tokens) -> Vec<Token> {
+  let shift = T_OTHER!("$");
+  let symbol = |t: &Token| t.with_str(|s| FOOTNOTE_SYMBOLS.contains(&s));
+  // the index after a mark starting at `at`
+  let mark_end = |v: &[Token], at: usize| -> Option<usize> {
+    let as_math: Vec<Token> = v[at..]
+      .iter()
+      .map(|t| match *t {
+        t if t == shift => T_MATH!(),
+        t if t == T_OTHER!("^") => T_SUPER!(),
+        t => t,
+      })
+      .collect();
+    if let Some((_, false, rest)) = leading_line_label(&Tokens::new(as_math.clone()))
+      && as_math.ends_with(rest.unlist_ref())
+    {
+      return Some(v.len() - rest.unlist_ref().len());
+    }
+    let symbols = |from: usize| v[from..].iter().take_while(|t| symbol(t)).count();
+    match v.get(at) {
+      Some(t) if symbol(t) => Some(at + symbols(at)),
+      Some(t) if *t == shift && symbols(at + 1) > 0 => {
+        let close = at + 1 + symbols(at + 1);
+        (v.get(close) == Some(&shift)).then_some(close + 1)
+      },
+      _ => None,
+    }
+  };
+  let blank = |t: &Token| {
+    *t == T_SPACE!()
+      || t.with_str(|s| matches!(s, "~" | "\\ " | "\\," | "\\;" | "\\quad" | "\\qquad"))
+  };
+  let after_blanks = |v: &[Token], at: usize| at + v[at..].iter().take_while(|t| blank(t)).count();
+  let mut v = address.unlist_ref().as_slice();
+  v = &v[after_blanks(v, 0)..];
+  while let Some(end) = mark_end(v, 0) {
+    v = &v[after_blanks(v, end)..];
+  }
+  // (the first place from which only marks and spaces are left)
+  let tail = (0..v.len()).find(|&at| {
+    let mut end = after_blanks(v, at);
+    while let Some(next) = mark_end(v, end) {
+      end = after_blanks(v, next);
+    }
+    end == v.len()
+  });
+  v = &v[..tail.unwrap_or(v.len())];
+  match v {
+    [open, inner @ .., close] if *open == shift && *close == shift && !inner.contains(&shift) => {
+      // (`_{\_}` prints an underscore)
+      let mut out: Vec<Token> = Vec::with_capacity(inner.len());
+      for (at, t) in inner.iter().enumerate() {
+        let written = inner[at + 1..]
+          .iter()
+          .find(|t| t.get_catcode() != Catcode::BEGIN);
+        if *t != T_OTHER!("_") || written != Some(&T_CS!("\\_")) {
+          out.push(*t);
+        }
+      }
+      out
+    },
+    _ => v.to_vec(),
+  }
 }
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load

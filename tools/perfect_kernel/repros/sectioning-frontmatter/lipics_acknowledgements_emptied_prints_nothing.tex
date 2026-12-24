@@ -1,0 +1,19 @@
+% mechanism: the class prints nothing for an empty text (lipics-v2021.cls:459 `\ifx\@acknowledgements\@empty`), also when the
+%          empty call follows a full one
+% witness: 1610.07530, 2002.08086, 2004.05018, 2111.00282, 2401.14737, 2409.10235, 2604.21795 (the template's line kept)
+% oracle:  pdflatex 0 `!` (with the class): no "Acknowledgements"
+% engines: Perl has no lipics binding; rust MAIN1560: two elements above the title, one empty
+% expect:  no element
+% status:  RED (MAIN1560) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `<acknowledgements`
+% row:     lacks `Carl`
+\documentclass[a4paper,UKenglish]{lipics-v2021}
+\title{T}\author{Ann Able}{Univ X}{a@x.edu}{}{Grant 1}\Copyright{Ann Able}\ccsdesc{Theory}\keywords{k}
+\acknowledgements{We thank Carl.}\acknowledgements{}
+\begin{document}
+\maketitle
+\begin{abstract}Text.\end{abstract}
+\section{One}Body.
+\end{document}

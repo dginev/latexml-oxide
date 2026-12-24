@@ -1,0 +1,46 @@
+% mechanism: imsart.sty prints each `\author` where it stands (`\and` is "~and~", imsart.sty:1333-1337 of 1106.4983's copy),
+%          so the ",", "and" and `\and` typed after an `\author`, `\address`, `\ead` or `\thankstext` are the author line's; the
+%          creators carry the separators, as autart's (`names_line.rs`)
+% witness: 1112.0152, 1209.3628, 1602.01187, 2204.02726 (after `\address`), 2204.00651 (`, <blank line> \and\\`), 1504.04814
+% oracle:  pdflatex 0 `!`, here a minimal stand-in: "Ann Able*, and Bob Baker* b@y.edu, Dan Dunn*, … and Cat Cole,"; with 1106.4983's
+%          imsart.cls and .sty the same names line, its marks "??" on the first run
+% engines: Perl prints the separators as paragraphs too; rust MAIN1560: paragraphs ",", "and" after the creators
+% expect:  four names with their addresses, no paragraph before the section
+% status:  RED (MAIN1560) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     count 1 `Univ X`
+% row:     count 1 `Univ Y`
+% row:     has `</creator> <section `
+\begin{filecontents*}{imsart.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{imsart}
+\LoadClass{article}
+\RequirePackage{imsart}
+\end{filecontents*}
+\begin{filecontents*}{imsart.sty}
+\NeedsTeXFormat{LaTeX2e}\ProvidesPackage{imsart}
+\newenvironment{frontmatter}{}{}\newenvironment{aug}{}{}
+\def\and{\unskip~and~}\let\fnms\@firstofone\let\snm\@firstofone
+\renewcommand\author[2][]{#2}\newcommand\address[2][]{\par#2\par}
+\newcommand\thanksref[1]{*}\newcommand\thankstext[2]{\footnotetext{#2}}\newcommand\ead[2][]{ #2}
+\end{filecontents*}
+\documentclass{imsart}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\begin{aug}
+\author{\fnms{Ann} \snm{Able}\thanksref{a1}},
+
+\and\\[2mm]
+\author{\fnms{Bob} \snm{Baker}\thanksref{a2}}\ead[label=e1]{b@y.edu},
+\author{\fnms{Dan} \snm{Dunn}\thanksref{t1}}
+\thankstext{t1}{A grant.},
+\address[a1]{Univ X}
+\address[a2]{Univ Y}
+\and
+\author{\fnms{Cat} \snm{Cole}},
+\end{aug}
+\end{frontmatter}
+\section{One}Body.
+\end{document}

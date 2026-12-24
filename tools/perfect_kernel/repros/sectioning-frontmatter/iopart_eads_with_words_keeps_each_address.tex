@@ -1,0 +1,18 @@
+% mechanism: text beside the addresses of `\eads` (iopart.cls:362) prints where it stands and enters no contact
+% witness: hep-th0506142 (`…, URL: http:/…`), physics0510234 (a URL after `\\`)
+% oracle:  pdflatex 0 `!`: "E-mail: able@x.edu URL: http://x.edu/able, baker@y.edu"
+% engines: rust MAIN1560: the same as now; FMBINDr0: "able@x.edu URL: http://x.edu/able" the contact
+% expect:  the two addresses clean, the words in a paragraph
+% status:  GREEN (MAIN1560), RED (FMBINDr0) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `Ann Able</personname> <contact name="Email: " role="email"><text font="typewriter">able@x.edu</text></contact> </creator>`
+% row:     has `Bob Baker</personname> <contact name="Email: " role="email"><text font="typewriter">baker@y.edu</text></contact> </creator> <para xml:id="p1"> <p>URL: http://x.edu/able,</p> </para> <section `
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able and Bob Baker}
+\eads{\mailto{able@x.edu}\\ URL: http://x.edu/able, \mailto{baker@y.edu}}
+\section{One}Body.
+\end{document}

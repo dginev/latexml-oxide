@@ -1,0 +1,19 @@
+% mechanism: `\eads` inside `\author{…}` is a line of the author block, whose own reader places its addresses: taken apart
+%          there, the last author got every address again
+% witness: 1204.4651
+% oracle:  pdflatex 0 `!`: "E-mail: able@x.edu, baker@y.edu", each once
+% engines: rust MAIN1560: right; FMBINDr1: Bob Baker bears both, and a Warning
+% expect:  one address on each author
+% status:  GREEN (MAIN1560), RED (FMBINDr1) -> GREEN (FMBIND)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 2 `role="email"`
+% row:     has `<text font="typewriter">able@x.edu</text></contact> </creator>`
+% row:     has `<text font="typewriter">baker@y.edu</text></contact> </creator>`
+\documentclass{iopart}
+\begin{document}
+\title{T}
+\author{Ann Able and Bob Baker\\ Univ X\\ \eads{\mailto{able@x.edu}, \mailto{baker@y.edu}}}
+\section{One}Body.
+\end{document}

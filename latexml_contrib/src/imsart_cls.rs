@@ -8,9 +8,21 @@
 //! `\address[A]`, `\thanksref`, `\arxiv`; Perl loses or garbles them. witnesses, guards and detail:
 //! `docs/archive/OD_FRONTMATTER_RECORDS_2026-11-15.md`, #466. (OD #466)
 use latexml_package::{
+  names_line::take_names_separator,
   package::ims_support_sty::{self, vtex_keyword_markup},
   prelude::*,
 };
+
+/// The calls of imsart's author line, and what ends it: what follows a separator run there (`\lx@imsart@names@sep`).
+const NAMES_LIST_ENDS: &[&str] = &[
+  "\\author",
+  "\\address",
+  "\\ead",
+  "\\thankstext",
+  "\\runauthor",
+  "\\begin",
+  "\\end",
+];
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -193,11 +205,13 @@ pub fn imsart_sty_markup() -> Result<()> {
     // (stored under its label for a `\printead{e1}` in an address printed in place, below)
     let url = record_ead(keys.as_ref(), &address);
     let address = Invocation!(T_CS!("\\lx@address@urlfont"), vec![Some(address)]);
-    Ok(if url {
+    let contact = if url {
       Invocation!(T_CS!("\\lx@add@url"), vec![None, Some(address)])
     } else {
       Invocation!(T_CS!("\\lx@add@email"), vec![None, Some(address)])
-    })
+    };
+    // (in an author's name it is no call of the names line)
+    Ok(if reading_author_fields() { contact } else { then_names_separator(contact) })
   }, locked => true);
   // In an address printed in place (below), no author's contact, `\printead{e1,u1}` prints what imsart.sty's
   // `\@@printead` (:506-519 of 1301.1466's copy) prints: each labelled address `\ead` stored, "e-mail: " or "url: " before
@@ -237,14 +251,23 @@ pub fn imsart_sty_markup() -> Result<()> {
   // the next run, wherever it stands: an address printed in place before the frontmatter's flush digests the author)
   DefMacro!("\\author OptionalSemiverbatim {}", sub[(annotations, name)] {
     record_eads(&name);
-    Ok(Invocation!(T_CS!("\\lx@add@authors@append"), vec![
+    Ok(then_names_separator(Invocation!(T_CS!("\\lx@add@authors@append"), vec![
       Some(Tokens::new(
         [mouth::tokenize_internal("annotations=").unlist(), vec![T_BEGIN!()],
          annotations.map(Tokens::unlist).unwrap_or_default(), vec![T_END!()]].concat()
       )),
       Some(name)
-    ]))
+    ])))
   }, locked => true);
+  // imsart.sty:1333-1348 (1106.4983's copy): `{aug}` prints each `\author` where it stands, `\and` as "~and~"; the
+  // creators carry the separators, so a run of them after a call is dropped (names_line.rs; 1112.0152, 1209.3628,
+  // 1602.01187, 2204.00651, 2204.02726), not after `\end{frontmatter}`, where an `\address` prints in place.
+  DefMacro!("\\lx@imsart@names@sep", sub[_args] {
+    if !lookup_bool("lx_imsart_frontmatter_closed") {
+      take_names_separator(NAMES_LIST_ENDS)?;
+    }
+    Ok(Tokens!())
+  });
   // An unlabelled `\address` after `\end{frontmatter}` is no author's: under the journal options that set
   // `\@addressatendtrue` (`aap`, imsart.sty:150 of 1301.1466's copy) `\address` stores each block (:1242-1252) and the
   // end of the document prints them all (`\printaddresses`, :1269-1290), each tied to no author; the API's default
@@ -275,7 +298,7 @@ pub fn imsart_sty_markup() -> Result<()> {
   });
   DefMacro!("\\address OptionalSemiverbatim {}", sub[(label, address)] {
     let label = label.unwrap_or_default();
-    Ok(if label.is_empty() && lookup_bool("lx_imsart_frontmatter_closed") {
+    Ok(then_names_separator(if label.is_empty() && lookup_bool("lx_imsart_frontmatter_closed") {
       Invocation!(T_CS!("\\lx@imsart@address@inplace"), vec![Some(label), Some(address)])
     } else if label.is_empty() {
       // (the authors whose `\ead` labels its `\printead{e1,e2}` cites, each its owner — `author:N`, the N-th author's
@@ -298,7 +321,7 @@ pub fn imsart_sty_markup() -> Result<()> {
       }
     } else {
       Invocation!(T_CS!("\\lx@imsart@address@contact"), vec![Some(label), Some(address)])
-    })
+    }))
   }, locked => true);
   // `\thanksref[mark]{addr1,t1}` (imsart.sty:746) marks the author with the addresses and notes those labels name, and
   // `\thankstext{t1}{text}` (:789) is such a note: as elsarticle's `\thanksref`/`\thanks` (elsart_support_core_sty.rs).
@@ -312,7 +335,7 @@ pub fn imsart_sty_markup() -> Result<()> {
   );
   DefMacro!(
     "\\thankstext[]{}{}",
-    "\\lx@add@contact[label={thanks:#2},role=thanks]{#3}",
+    "\\lx@add@contact[label={thanks:#2},role=thanks]{#3}\\lx@imsart@names@sep",
     locked => true
   );
   // `\thanksmark[mark]{m1}` (imsart.sty:640-645) prints, in an `\affiliation`, the mark the authors' `\thanksref{m1}`
@@ -355,6 +378,13 @@ pub fn imsart_sty_markup() -> Result<()> {
 \@namedef{keyword@MSC2020}{MSC2020 subject classifications:}"
   );
   Ok(())
+}
+
+/// A call of the author line, then the separators after it (`\lx@imsart@names@sep`).
+fn then_names_separator(call: Tokens) -> Tokens {
+  let mut out = call.unlist();
+  out.push(T_CS!("\\lx@imsart@names@sep"));
+  Tokens::new(out)
 }
 
 /// Records imsart.sty's `\ead[keys]{address}` under its label, as its `\safelabel` writes the aux file (`\ead` :493-498 of
