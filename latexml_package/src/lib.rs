@@ -841,6 +841,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     package::pstricks_support_sty::load_definitions,
   ),
   ("pst-node", "sty", package::pst_node_sty::load_definitions),
+  ("pst-node", "tex", package::pst_node_tex::load_definitions),
   ("turing", "sty", package::turing_sty::load_definitions),
   ("amsppt", "sty", package::amsppt_sty::load_definitions),
   // \documentstyle{amsppt} (sandbox math0004154 + \Cal/\Refs/

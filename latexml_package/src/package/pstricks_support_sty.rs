@@ -348,16 +348,16 @@ fn pspicture_properties(
     Some(b) => (a, b),
     None => ((0.0, 0.0), a),
   };
-  let (w, h) = (c1.0 - c0.0, c1.1 - c0.1);
-  let (ox, oy) = c0;
+  // The corners in any order, as pst-code-pspicture.tex:151-160 orders them (0901.4824: `(15,3)(0,-4)`).
+  let (w, h) = ((c1.0 - c0.0).abs(), (c1.1 - c0.1).abs());
+  let (ox, oy) = (c0.0.min(c1.0), c0.1.min(c1.1));
   // The box's size, typed: the size code reads only typed sizes (`Whatsit::compute_size`'s cached
   // dimensions), so the string attributes alone made a `pspicture` measure 0pt — and floatrow
   // gobbles a 0pt floatbox object (floatrow.sty:366-369; frsample10's pstricks figures). Perl
   // measures it 0pt too (pstricks_support.sty.ltxml:532-535 sets only `pxwidth`/`pxheight`;
   // DIVERGENCES #397). `{picture}` is typed the same way (sect13.rs). Guard
   // `perfect_kernel_batch58::floatrow_keeps_an_object_it_measures_empty`.
-  // Corners in any order give a positive box, as pstricks orders them (pst-code-pspicture.tex:151-160).
-  let pt = |v: f64| Stored::Dimension(Dimension((v.abs() * 65536.0).round() as i64));
+  let pt = |v: f64| Stored::Dimension(Dimension((v * 65536.0).round() as i64));
   let mut map = stored_map!(
     "width"      => Stored::String(pin(ps_fmt_pt(w))),
     "height"     => Stored::String(pin(ps_fmt_pt(h))),
@@ -1065,12 +1065,14 @@ fn ps_default_parameters(
 /// draws nothing, as before this port drew any (ffslides.cls:138-152, the
 /// header and footer rules; DIVERGENCES #301 row 14).
 fn ps_in_picture() -> bool {
-  lookup_bool("lx_in_pspicture")
-    || with_stacked_values("current_environment", |envs| {
+  match lookup_value("lx_in_pspicture") {
+    Some(Stored::Bool(placed)) => placed,
+    _ => with_stacked_values("current_environment", |envs| {
       envs
         .iter()
         .any(|v| matches!(&**v, Stored::String(s) if with(*s, |e| e == "picture")))
-    })
+    }),
+  }
 }
 
 /// Run an object's `geometry`, which sets its coordinate properties and
@@ -1132,7 +1134,7 @@ fn def_ps_object_macro(cmd: &str) -> Result<()> {
   let params = parse_parameters("OptionalMatch:* []", &token, true)?;
   let constructor = s!("{cmd}@");
   let body = ExpansionBody::Closure(Rc::new(move |args: Vec<ArgWrap>| {
-    let mut expansion = vec![T_CS!("\\begingroup")];
+    let mut expansion = vec![T_CS!("\\begingroup"), T_CS!("\\lx@ps@object")];
     if let Some(keys) = args.get(1).filter(|a| !a.is_none()) {
       expansion.push(T_CS!("\\psset"));
       expansion.push(T_BEGIN!());
@@ -1163,6 +1165,8 @@ LoadDefinitions!({
   if lookup_meaning(&T_CS!("\\ifpsmathbox")).is_none() {
     RawTeX!(r"\newif\ifpsmathbox \psmathboxtrue");
   }
+  // What the raw file defines by `\pst@object` runs this in its group: with a pictures file, pst-pdf counts a page there.
+  RawTeX!(r"\def\lx@ps@object{}");
   RawTeX!(r"\def\lx@ps@mathflag{\edef\lx@ps@mathmode{\ifpsmathbox\ifmmode\ifinner 1\else 2\fi\else 0\fi\else 0\fi}}
 \long\def\lx@ps@mathbox#1{\ifcase\lx@ps@mathmode\or$\m@th\textstyle\or$\m@th\displaystyle\fi{#1}\ifnum\lx@ps@mathmode>0 $\fi}
 \def\lx@ps@mathmode{0}");
@@ -1291,7 +1295,8 @@ LoadDefinitions!({
       ?#transform(<ltx:g transform='#transform'>#body</ltx:g>)(#body)\
     </ltx:picture>",
     mode => "inline_internal_vertical",
-    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    // pst-code-pspicture.tex:163: LaTeX's `\multiput` steps in `\psunit` (0901.4824).
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }
@@ -1302,7 +1307,7 @@ LoadDefinitions!({
       ?#transform(<ltx:g transform='#transform'>#body</ltx:g>)(#body)\
     </ltx:picture>",
     mode => "inline_internal_vertical",
-    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
+    before_digest => { begin_length_reads(); Let!("\\par", "\\relax"); Let!("\\unitlength", "\\psunit"); assign_value("lx_in_pspicture", Stored::Bool(true), None); },
     properties => sub[args] { pspicture_properties(args[2].as_ref(), args[3].as_ref()) },
     // The begin code opens a TeX group of its own: pst-code-pspicture.tex:111, :161 `\begingroup`, `\setbox\pst@hbox=\hbox\bgroup`.
     tex_group => { TexGroup::Box }
@@ -1592,7 +1597,8 @@ LoadDefinitions!({
   // as Perl's `\psdotsize`/`\pstbarsize` `ptValue` (:809-810). `dotangle`
   // is not a `dots` attribute in the schema (dropped, as in Perl).
   def_ps_object_macro("\\psdot")?;
-  DefConstructor!("\\psdot@ OptionalMatch:* PSCoord",
+  // (without a coordinate it stands at the origin, pstricks-dots.tex:60: a legend's `\ncput{\psdot[…]}`, 1501.02483)
+  DefConstructor!("\\psdot@ OptionalMatch:* OptionalPSCoord",
     "?#draw(<ltx:dots dotstyle='#dotstyle' dotsize='#sz' dotscale='#dotscale'\
       showpoints='#showpoints' points='#points' fill='#myfill'/>)",
     alias => "\\psdot",
@@ -1650,11 +1656,11 @@ LoadDefinitions!({
     reversion => "{#1}",
     mode  => "restricted_horizontal"
   );
-  // \Rput[refpoint](x,y){body} — placement at coords (real pstricks
-  // defines this in pstricks.tex / pst-code-put.tex, raw-loaded by Perl's
-  // `InputDefinitions('pstricks', noltxml=>1)`): the body, placement dropped.
-  // Witness: 0905.1885 (`\Rput[t](0,0){$H_1$}`).
-  DefMacro!("\\Rput OptionalMatch:* [] Pair {}", "#4");
+  // What the raw files place, circle and dot by these internals, as `\psaxes` (pst-plot.tex:2082) and the nodes `\cnode`,
+  // `\Cnode`, `\dotnode` (pst-node.tex:196, :440) do: pst-code-put.tex:11, pst-code-circle_ellipse.tex:6, pstricks-dots.tex:61.
+  RawTeX!(r"\def\psput@cartesian#1{\lx@ps@put(\the\pst@dimg,\the\pst@dimh)\lx@ps@put@end{}{\box#1}}
+\def\pscircle@do(#1)#2{\if@star\use@par\qdisk(#1){#2}\else\begingroup\use@par\pscircle@(#1){#2}\fi\ignorespaces}
+\def\psdot@ii(#1){\begingroup\use@par\psdot@(#1)}");
   // Runaway-safe placement reader shared by \rput/\cput. Reads the optional
   // [refpoint], optional {angle}, optional (coords), and the mandatory
   // {body}. A former def used a *delimited* `(#1)` parameter
@@ -1675,6 +1681,11 @@ LoadDefinitions!({
   RawTeX!("\\def\\lx@put@opt[#1]{\\def\\lx@ps@refpoint{[#1]}\\lx@put@s}"); // [refpoint] -> continue
   RawTeX!("\\def\\lx@put@start{\\def\\lx@ps@refpoint{}\\@ifnextchar[\\lx@put@opt\\lx@put@s}");
   RawTeX!("\\def\\rput{\\@ifstar\\lx@put@start\\lx@put@start}");
+  // `\Rput*{sep}[ref]{rot}(x,y){stuff}` (pst-code-put.tex:236-241), the `{sep}` optional before a mandatory `[ref]`:
+  // 0905.1885 (`\Rput[t](0,0){$H_1$}`).
+  RawTeX!(r"\def\Rput{\@ifstar\lx@Rput\lx@Rput}
+\def\lx@Rput{\@ifnextchar[\lx@put@opt\lx@Rput@sep}
+\def\lx@Rput@sep#1[#2]{\lx@put@opt[#2]}");
   RawTeX!("\\def\\lx@uput@parens#1(#2)#3{\\lx@ps@put(#2)\\put@end{#3}}"); // {dist}(coord){text} → placed text
   RawTeX!("\\def\\lx@uput@bracket[#1]{\\lx@uput@parens}");
   RawTeX!("\\def\\uput{\\@ifstar\\lx@uput@i\\lx@uput@i}");
@@ -1726,15 +1737,19 @@ LoadDefinitions!({
 
   // Custom object and clip — Perl L1000-1057
   def_macro_noop("\\pscustom[]")?;
-  // Perl pstricks_support.sty.ltxml L996:
-  //   DefEnvironment('{psclip} {}',
-  //     '<ltx:clip> <ltx:clippath> #1 </ltx:clippath> #body </ltx:clip>');
-  // Prior Rust stubbed both \psclip and \endpsclip to empty DefMacro,
-  // losing the <ltx:clip>/<ltx:clippath> wrapping structure entirely.
-  // Port as DefEnvironment matching Perl's signature and template.
-  // (ltx:clip + ltx:clippath are declared in picture.rnc schema.)
-  DefEnvironment!("{psclip}{}",
-    "<ltx:clip><ltx:clippath>#1</ltx:clippath>#body</ltx:clip>");
+  // `\psclip[par]{path} … \endpsclip` (pst-code-box.tex:121-155), which `{psclip}` runs too: the path's objects are drawn,
+  // and what follows them up to `\endpsclip` is clipped to them. Perl's `{psclip}` (pstricks_support.sty.ltxml:995) puts
+  // the body into the `ltx:clip`, whose model holds `ltx:clippath` alone; here a group holds both, and svg.rs clips the
+  // rest of the group (0901.4824, astro-ph0208533, 1010.2311). Outside a picture the body stands unclipped, as an
+  // object draws nothing there (`ps_in_picture`).
+  DefConstructor!("\\lx@ps@clip {}", "?#inpicture(<ltx:g><ltx:clip><ltx:clippath>#1</ltx:clippath></ltx:clip>)(#1)",
+    reversion => "\\psclip{#1}", mode => "restricted_horizontal",
+    properties => sub[_args] { Ok(stored_map!("inpicture" => Stored::Bool(ps_in_picture()))) });
+  DefConstructor!("\\lx@ps@endclip", "?#inpicture(</ltx:g>)()", reversion => "\\endpsclip",
+    properties => sub[_args] { Ok(stored_map!("inpicture" => Stored::Bool(ps_in_picture()))) });
+  RawTeX!(r"\def\psclip{\@ifnextchar[\lx@psclip{\lx@psclip[]}}
+\long\def\lx@psclip[#1]#2{\begingroup\lx@ps@set{#1}\lx@ps@clip{#2}\def\endpsclip{\lx@ps@endclip\endgroup}\ignorespaces}
+\def\lx@ps@set#1{\if\relax\detokenize{#1}\relax\else\psset{#1}\fi}");
 
   // No `\clipbox[]{}` of ours (Perl L995 defines one, KNOWN_PERL_ERRORS #1582): the raw pstricks.tex has its own until
   // TeX Live 2024 (:2605), and from 2025 the name is trimclip's or the document's (2512.19790), `\psclipbox`

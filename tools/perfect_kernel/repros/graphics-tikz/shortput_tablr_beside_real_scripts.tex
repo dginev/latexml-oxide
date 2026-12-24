@@ -1,0 +1,19 @@
+% mechanism: `^` after a connection is a label only under `shortput`: raw pst-node sets `shortput=tablr` inside each `psmatrix` (`^ _ < >` are
+%   labels there without a key), `none` outside, where the script belongs to the formula.
+% witness: math0106185, 1712.01407
+% oracle:  latex+dvips 0 errors; f over and g under the first arrow, h beside the second; "x^2 (y)_3 < z"
+% engines: rust MAIN1502 (pst-all, the raw file) 0 E, as TeX in words
+% expect:  green today, stays green
+% status:  GREEN before and after (PSTNODE), a control: RED with the raw file alone
+% requires: pst-node.sty
+% row:     errors 0
+% row:     has `text="f"`
+% row:     has `text="g"`
+% row:     has `text="h"`
+% row:     has `text="x ^ 2 * y _ 3 &lt; z"`
+\documentclass{article}
+\usepackage{pst-all}
+\begin{document}
+\[ \begin{psmatrix} A & B \\ C & D \ncline{->}{1,1}{1,2}^{f}_{g} \ncline{->}{1,1}{2,1}>{h} \end{psmatrix} \]
+$\rnode{a}{x}\ncline{a}{a}^{2}\ncline{a}{a} (y)_{3} < z$
+\end{document}

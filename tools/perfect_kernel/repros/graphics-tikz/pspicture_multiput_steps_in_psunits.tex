@@ -1,0 +1,14 @@
+% mechanism: `{pspicture}` lets `\unitlength` to `\psunit` (pst-code-pspicture.tex:163), so LaTeX's `\multiput` steps in the picture's unit
+% witness: 0901.4824 (every vertex of its lattices)
+% oracle:  latex+dvips 0 errors: three circles 1cm apart
+% expect:  0 errors; the second circle 1cm = 39.37px from the first
+% status:  RED (MAIN1523: 1.38px) -> GREEN (PSTNODE)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     count 1 `transform="translate(39.37,0)"`
+% row:     count 1 `transform="translate(78.74,0)"`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\begin{pspicture}(3,1)\multiput(0,0)(1,0){3}{\pscircle(0,0){.1}}\end{pspicture}
+\end{document}

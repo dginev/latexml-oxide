@@ -1,0 +1,21 @@
+% mechanism: pst_node_sty.rs reads no `{arrows}` (pst-node.tex:597-601, `\check@arrow`) before a connection's two nodes, and gives `\pcline` and
+%   its kin node names where they take coordinates
+% witness: 1212.5853, cs0702114
+% oracle:  latex+dvips 0 errors; the words "P", "Q" and "B end", the rest lines and arrows
+% engines: rust MAIN1453 = 0 errors, "P Qzqb…zqb.4cmzqb", "B 0,0)(1,1),0)(1,1)0,0)(1,1),0)(1,1) end"; with pst-all right; perl = 0 errors
+% expect:  0 errors; no node name, radius or coordinate printed
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     lacks `zq`
+% row:     lacks `.4cm`
+% row:     lacks `1,1)`
+% row:     has `B end`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\rnode{zqa}{P}\qquad\rnode{zqb}{Q}\ncline{->}{zqa}{zqb}\ncarc[arcangle=30]{<->}{zqa}{zqb}\nccurve{-}{zqa}{zqb}%
+\ncbar[angle=90]{->}{zqa}{zqb}\ncdiag{->}{zqa}{zqb}\nccircle{->}{zqa}{.4cm}\ncangle{<-}{zqa}{zqb}
+
+B \pcline{->}(0,0)(1,1)\pcarc(0,0)(1,1)\pccurve[linewidth=1pt]{<-}(0,0)(1,1)\pcline(0,0)(1,1)end
+\end{document}

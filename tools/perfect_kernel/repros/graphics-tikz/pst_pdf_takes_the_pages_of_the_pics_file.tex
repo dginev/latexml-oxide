@@ -1,0 +1,18 @@
+% pst-pdf.sty in pdfTeX mode replaces each `\pst@object` (a `\pstree`, `\psline`, ...) by the next page of `\jobname-pics.pdf`
+% (:243-275 `\pr@endbox`, `\PreviewMacro{\pst@object}`; :430-445): its arguments are dropped. Witnesses 1601.06104 1510.06998.
+% (`\ppf@container@max` stands for a pics file found at load; the Warning is pst-pdf's own, for the missing `\jobname-pics.pdf`.)
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: auto-pst-pdf.sty pst-tree.sty example-image-a4-numbered.pdf
+% row: count 2 `<graphics `
+% row: has `page=2`
+% row: lacks `ERROR`
+% row: warnings 1
+% row: errors 0
+\documentclass{article}
+\usepackage[off]{auto-pst-pdf}
+\usepackage{pst-node,pst-tree}
+\renewcommand\PDFcontainer{example-image-a4-numbered.pdf}
+\makeatletter\def\ppf@container@max{2}\makeatother
+\begin{document}
+A $\pstree{\Tr{$\bullet$}}{\Tr{$\bullet$} \Tr{$\bullet$}}$ B $\pstree{\Tr{$\bullet$}}{\Tr{$\bullet$}}$ C
+\end{document}

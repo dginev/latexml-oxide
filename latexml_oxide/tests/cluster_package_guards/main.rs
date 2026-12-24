@@ -1069,6 +1069,8 @@ mod perfect_kernel_batchpsf1;
 mod perfect_kernel_batchpsfilehsize;
 /// PSFILELAST: a `\special{psfile=…}`'s last value is read (a name last is a graphic, a key last kept); OD #1282.
 mod perfect_kernel_batchpsfilelast;
+/// PSTNODE: a `\psclip` clips and dots are filled in the page (svg.rs); the pst-node and pst-pdf rows are `graphics-tikz/`.
+mod perfect_kernel_batchpstnode;
 /// PURE: a personname holds the name alone; every mark on it is its note's `mark`, consumed by the contact it labels, or
 /// a mark-only note after it (DG 2026-11-16).
 mod perfect_kernel_batchpure;

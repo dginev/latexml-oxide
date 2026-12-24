@@ -1,0 +1,31 @@
+% mechanism: the shapes of real papers beside `\ncline{A}{B}\naput{…}`: options and arrows on separate lines, a space before the label, `\lput*{:U}`,
+%   `\mput*`, `\tbput`, `\taput`, a `\newcommand` around the connection, `\newpsobject` over `\ncline`, node names with spaces, `\cnode*` drawn.
+% witness: cs0702114 (`\lput*{U}{2}`), 0910.0281 (`\mput*`), math0106185 (`\tbput`), 1111.3279 (names with spaces), 1505.04019 (wrapper)
+% oracle:  latex+dvips 0 errors; "P Q" and each of the seven labels once (crowded round the one pair of nodes)
+% engines: rust MAIN1502 2 E (\taput, \tbput undefined), AAA, BBB, CCC lost, `:U`, `npos` and node names printed; GREEN with the raw file
+% expect:  0 errors, 0 warnings; each label once, no option or name
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     count 1 `AAA`
+% row:     count 1 `BBB`
+% row:     count 1 `CCC`
+% row:     count 1 `DDD`
+% row:     count 1 `EEE`
+% row:     count 1 `FFF`
+% row:     count 1 `GGG`
+% row:     lacks `:U`
+% row:     lacks `zq`
+% row:     lacks `npos`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\newcommand{\EdgeL}[4][.5]{\ncarc{#2}{#3} \naput[npos=#1]{\textbf{#4}}}
+\newpsobject{ncdash}{ncline}{linestyle=dashed}
+\begin{document}
+\rnode{zq a}{P}\qquad\rnode{zqb}{Q}
+\ncline[]{-}    {   zq a  }   {   zqb } \lput*{:U}{AAA}
+\ncarc[arrows=->]{zqb}{zq a}\mput*{BBB {\bf b}}
+\EdgeL[.2]{zq a}{zqb}{CCC}\ncdash{->}{zqb}{zq a}\taput{DDD}\tbput{EEE}
+\nccurve[angleA=45,angleB=90,nodesepA=2pt]{zqb}{zq a}\aput{:U}(.3){FFF}
+\ncbar[angleA=90,arm=1mm,nodesep=2pt]{-}{zq a}{zqb} \Bput[2pt]{GGG}
+\end{document}

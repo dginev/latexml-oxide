@@ -1,0 +1,22 @@
+% mechanism: raw pst-3dplot.tex calls pst-plot's own macros (pst-3dplot.tex:1104 `beginplot@\psplotstyle`, `\psk@plotpoints`),
+% which our pst-plot binding replaces (0810.5303: a Fatal; 1607.01688: 2 Errors). latex: 0 `!`, the text and LAB.
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-3dplot.sty
+% row: errors 0
+% row: has `Before the picture.`
+% row: count 1 `LAB`
+% row: has `After the picture.`
+% row: lacks `t cos`
+% row: lacks `ERROR`
+\documentclass{article}
+\usepackage{pst-3dplot}
+\begin{document}
+Before the picture.
+\begin{pspicture}(-3,-3)(3,3)
+\parametricplotThreeD[plotstyle=curve,linecolor=cyan](135,315)(-2,2){t cos t sin u}
+\pstThreeDCircle(0,0,0)(1,0,0)(0,1,0)
+\psplotThreeD[plotstyle=line](-1,1)(-1,1){x y add}
+\rput(1,1){LAB}
+\end{pspicture}
+After the picture.
+\end{document}

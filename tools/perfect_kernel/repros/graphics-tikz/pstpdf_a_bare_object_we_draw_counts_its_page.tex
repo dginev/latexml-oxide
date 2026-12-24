@@ -1,0 +1,25 @@
+% mechanism: with a pictures file pst-pdf has a page for every outermost `\pst@object`, `postscript` and EPS graphic (pst-pdf.sty:154-210). The
+%   objects our pstricks/pst-node bindings define themselves never reach `\pst@object`: they step the counter by `\lx@ps@object`,
+%   once, whatever stands in them
+% oracle:  latex+dvips+ps2pdf, then pdflatex: 0 `!`; pages 1 to 9 in turn (`<use …-pics.pdf, page 3>` after "Three")
+% expect:  the `postscript` after the box is page 3, that after `\circlenode` page 5, the last page 9
+% status:  RED (PSTNODEr0: pages 1, 2, 3, 4; MAIN1523 shows no picture) -> GREEN (PSTNODEr1)
+%   (the Warning is pst-pdf's own, as in pdflatex: `\ppf@container@max` stands for a pictures file found at load)
+% requires: auto-pst-pdf.sty pst-node.sty example-image-a4-numbered.pdf example-image-a.eps
+% row:     errors 0
+% row:     warnings 1
+% row:     has `page=3"`
+% row:     has `page=5"`
+% row:     has `page=9"`
+% row:     count 5 `<graphics `
+\documentclass{article}
+\usepackage[off]{auto-pst-pdf}
+\usepackage{pst-node}
+\renewcommand\PDFcontainer{example-image-a4-numbered.pdf}
+\makeatletter\def\ppf@container@max{9}\makeatother
+\begin{document}
+One \begin{postscript}first\end{postscript}. Two \psframebox{boxed two}. Three \begin{postscript}third\end{postscript}.
+Four \circlenode{A}{circ}. Five \begin{postscript}fifth\end{postscript}.
+Six \psline(0,0)(1,1). Seven \Rnode{B}{\psframebox{in a node}\psline(0,0)(1,1)}. Eight \includegraphics{example-image-a.eps}.
+Nine \begin{postscript}ninth\end{postscript}.
+\end{document}

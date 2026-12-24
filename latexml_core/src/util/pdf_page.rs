@@ -1,4 +1,4 @@
-//! The box of a PDF's first page, as pdfTeX's `\pdfximage` reads it: the page tree is followed from the catalog
+//! The box of a PDF's page, as pdfTeX's `\pdfximage` reads it: the page tree is followed from the catalog
 //! (ISO 32000-1 §7.7.3), not to the first box the file holds. No xref table is read: the objects are found by their
 //! `N G obj` headers and in the object streams, a later definition replacing an earlier one, so a file whose last xref
 //! section goes back to an older definition is read wrong.
@@ -25,9 +25,22 @@ pub struct PageBox {
   pub sideways: bool,
 }
 
-/// Page 1's CropBox within its MediaBox, both inheritable, with its `/Rotate`; `None` where the page cannot be reached
-/// (no `/Root`, an encrypted object stream, a loop), which leaves the caller its own reading.
-pub fn first_page_box(bytes: &[u8]) -> Option<PageBox> {
+impl PageBox {
+  /// Its width and height as pdfTeX sets them, the sides exchanged where the page lies on its side.
+  pub fn size(self) -> (f64, f64) {
+    let [x0, y0, x1, y1] = self.corners;
+    if self.sideways {
+      (y1 - y0, x1 - x0)
+    } else {
+      (x1 - x0, y1 - y0)
+    }
+  }
+}
+
+/// The CropBox of page `page` (from 1) within its MediaBox, both inheritable, with its `/Rotate`; `None` where the page
+/// cannot be reached (no `/Root`, an encrypted object stream, a loop, no such page), which leaves the caller its own reading.
+pub fn page_box(bytes: &[u8], page: u32) -> Option<PageBox> {
+  let mut before = page.saturating_sub(1);
   let objects = PdfObjects::index(bytes)?;
   let catalog = objects.resolve(objects.root)?;
   let mut node = pdf_dict_get(&catalog, b"/Pages")?.to_vec();
@@ -53,8 +66,26 @@ pub fn first_page_box(bytes: &[u8]) -> Option<PageBox> {
         .unwrap_or(rotate);
     }
     if let Some(kids) = stated(b"/Kids")? {
-      node = pdf_value(&kids, &mut pdf_open(&kids, b"[")?)?.to_vec();
+      let mut at = pdf_open(&kids, b"[")?;
+      let mut next = pdf_value(&kids, &mut at)?;
+      // The kid that holds the page: those before it hold `/Count` pages, a leaf one (§7.7.3.2).
+      while before > 0 {
+        let kid = objects.resolve(next)?;
+        let pages = match pdf_dict_get(&kid, b"/Count") {
+          Some(count) => pdf_token(&objects.resolve(count)?, &mut 0).and_then(number_of)?,
+          None => 1,
+        };
+        if before < pages {
+          break;
+        }
+        before -= pages;
+        next = pdf_value(&kids, &mut at)?;
+      }
+      node = next.to_vec();
       continue;
+    }
+    if before > 0 {
+      return None;
     }
     let crop = crop.unwrap_or(media);
     let (x0, y0) = (crop[0].max(media[0]), crop[1].max(media[1]));
@@ -355,7 +386,7 @@ mod tests {
   }
 
   fn read(bytes: &[u8]) -> Option<([f64; 4], bool)> {
-    first_page_box(bytes).map(|page| (page.corners, page.sideways))
+    page_box(bytes, 1).map(|page| (page.corners, page.sideways))
   }
 
   const UPRIGHT: Option<([f64; 4], bool)> = Some(([0.0, 0.0, 200.0, 400.0], false));

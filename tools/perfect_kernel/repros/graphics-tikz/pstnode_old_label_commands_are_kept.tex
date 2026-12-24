@@ -1,0 +1,27 @@
+% mechanism: as pstnode_labels_are_kept, the older label commands (pst-node.tex:1053-1090, pst-code-put.tex:237-241 `\Rput`), whose arguments are
+%   `*{sep}[ref]{rotation}(position){label}`, each but the label optional
+% witness: 1212.5853, 0906.2477
+% oracle:  latex+dvips 0 errors; T, U with ONE, TWO, SIX, TEN on their arrow; V, W with UPA, DNB, MMP, LLP, RRP, LTT
+% engines: rust MAIN1453 = 0 errors, "UzqbONE0.7)TWO*00.3)TEN", "WzqdUPADNBl]MMP(.3)LLP01,1)RRP:U", SIX and LTT lost; with pst-all
+%   only `\Rput` is wrong ("01,1)RRP"); perl = 2 errors, one a Fatal
+% expect:  0 errors; each label once, no position, reference or star printed
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     count 1 `SIX`
+% row:     count 1 `LTT`
+% row:     count 1 `RRP`
+% row:     count 1 `TEN`
+% row:     lacks `0.7)`
+% row:     lacks `0.3)`
+% row:     lacks `l]`
+% row:     lacks `(.3)`
+% row:     lacks `1,1)`
+% row:     lacks `zq`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\rnode{zqa}{T}\qquad\rnode{zqb}{U}\ncline{->}{zqa}{zqb}\aput{:U}{ONE}\bput(0.7){TWO}\mput*{SIX}\lput{0}(0.3){TEN}
+
+\rnode{zqc}{V}\qquad\rnode{zqd}{W}\ncline{->}{zqc}{zqd}\Aput{UPA}\Bput[1pt]{DNB}\Mput[l]{MMP}\Lput[l](0.3){LLP}\Rput[l]{0}(1,1){RRP}\lput*{:U}{LTT}
+\end{document}

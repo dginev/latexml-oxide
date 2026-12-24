@@ -1,0 +1,25 @@
+% mechanism: `\psset{shortput=nab}` (pst-node.tex:980-1050) makes `^` and `_` after a connection `\naput` and `\nbput`; the binding has neither
+%   the key nor `\pst@shortput`
+% witness: 1608.07260, 1708.02675, 2008.08410
+% oracle:  latex+dvips 0 errors; P, Q, R, S with UPP and LOW on the first arrow, SPC on the second; T, U with ARC; x^2_3
+% engines: rust MAIN1453 = 4 errors ("Script ^ can only appear in math mode"), 1 Warning (unknown key shortput); with pst-all right;
+%   perl = 7 errors (no `{psmatrix}`; the scripts)
+% expect:  0 errors, 0 warnings; the four labels, no `^` or `_` before them, the formula's scripts untouched
+% requires: pst-node.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     count 1 `UPP`
+% row:     count 1 `LOW`
+% row:     count 1 `SPC`
+% row:     count 1 `ARC`
+% row:     lacks `^UPP`
+% row:     lacks `_LOW`
+% row:     has `tex="x^{2}_{3}"`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\psset{shortput=nab,arrows=->}
+\begin{psmatrix} P & Q \\ R & S \ncline{1,1}{1,2}^{UPP}_{LOW} \ncline{2,1}{2,2} ^{SPC} \end{psmatrix}
+\rnode{a}{T}\qquad\rnode{b}{U}\ncarc{a}{b}^{ARC}
+$x^{2}_{3}$
+\end{document}

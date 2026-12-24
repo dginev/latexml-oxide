@@ -10,7 +10,7 @@
 //! The top-level picture gets `transform="translate(0,h) scale(s,-s)"`: the `svg` is sized at the page's DPI (96, the
 //! CSS inch) and drawn in the engine's pixels (100 dpi), `s` their ratio (OXIDIZED_DESIGN_DIVERGENCES #1332).
 
-use std::f64::consts::PI;
+use std::{cell::Cell, f64::consts::PI};
 
 use libxml::tree::{Node, NodeType};
 use rustc_hash::FxHashMap as HashMap;
@@ -37,6 +37,8 @@ pub struct SVG {
   /// The pixels per inch the engine wrote the drawing's coordinates at: the same `dpi=`, rounded (Perl
   /// latexml.sty.ltxml:89 assigns `DPI`, which `pxValue` reads), else [`ENGINE_DPI`].
   engine_dpi: f64,
+  /// How many clip paths are written, for their ids.
+  clips:      Cell<usize>,
 }
 
 impl Default for SVG {
@@ -49,6 +51,7 @@ impl SVG {
       name:       "SVG".to_string(),
       dpi:        DPI,
       engine_dpi: ENGINE_DPI,
+      clips:      Cell::new(0),
     }
   }
 
@@ -635,7 +638,7 @@ impl SVG {
 
     Some(NodeData::Element {
       tag:        "svg:g".to_string(),
-      attributes: None,
+      attributes: Some(self.copy_valid_attrs(node)), // the dots' `fill`: the picture's own is `none`
       children:   circles,
     })
   }
@@ -784,18 +787,67 @@ impl SVG {
   /// are one `svg:text` of `tspan`s; Perl (`convertNode` per child) draws each at the group's origin, over each
   /// other (2201.05989 Fig. 3).
   fn convert_children(&self, doc: &PostDocument, node: &Node) -> Vec<NodeData> {
+    self.convert_siblings(doc, &mut drawn_children(doc, node))
+  }
+
+  fn convert_siblings(
+    &self,
+    doc: &PostDocument,
+    siblings: &mut dyn Iterator<Item = Node>,
+  ) -> Vec<NodeData> {
     let mut converted = Vec::new();
     let mut run: Vec<Node> = Vec::new();
-    for child in drawn_children(doc, node) {
+    while let Some(child) = siblings.next() {
       if is_font_run(doc, &child) {
         run.push(child);
         continue;
       }
       self.flush_run(doc, &mut run, &mut converted);
+      if doc.get_qname(&child).as_deref() == Some("ltx:clip") {
+        let rest = self.convert_siblings(doc, siblings);
+        converted.extend(self.clip_to(doc, &child, rest));
+        break;
+      }
       converted.extend(self.convert_node(doc, &child));
     }
     self.flush_run(doc, &mut run, &mut converted);
     converted
+  }
+
+  /// An `ltx:clip` (pstricks' `\psclip`) clips what follows it in its group, `rest`: each object of its paths is drawn,
+  /// then clips the next object and `rest`, as each runs `clip` in PostScript (pst-code-box.tex:121-155). An object that
+  /// draws no shape (an empty `\pscustom`, math0508349) clips nothing: an empty `clipPath` would hide everything.
+  /// In TeX the end of an inner `\psclip` ends the outer clip too: `\end@psclip` runs PostScript's `initclip`. Here the outer
+  /// clip holds to its own end.
+  fn clip_to(&self, doc: &PostDocument, clip: &Node, rest: Vec<NodeData>) -> Vec<NodeData> {
+    let objects: Vec<Node> = element_children_iter(clip)
+      .flat_map(|path| element_children_iter(&path).collect::<Vec<_>>())
+      .collect();
+    objects.iter().rev().fold(rest, |inside, object| {
+      let mut drawn: Vec<NodeData> = self.convert_node(doc, object).into_iter().collect();
+      let mut shapes = Vec::new();
+      for outline in &drawn {
+        clip_shapes(outline, "", &mut shapes);
+      }
+      if shapes.is_empty() || inside.is_empty() {
+        drawn.extend(inside);
+        return drawn;
+      }
+      self.clips.set(self.clips.get() + 1);
+      let id = format!("ltx_clip{}", self.clips.get());
+      let reference = format!("url(#{id})");
+      drawn.push(NodeData::Element {
+        tag:        "svg:clipPath".to_string(),
+        attributes: Some(HashMap::from_iter([("id".to_string(), id)])),
+        children:   shapes,
+      });
+      drawn.push(NodeData::Element {
+        tag:        "svg:g".to_string(),
+        attributes: Some(HashMap::from_iter([("clip-path".to_string(), reference)])),
+        children:   inside,
+      });
+      drawn
+    })
   }
 
   /// One flowing run of sibling texts: a single text as itself, several as one `svg:text` (black, as
@@ -911,6 +963,41 @@ impl Processor for SVG {
 
 // ======================================================================
 // Utility functions
+
+/// The shapes a drawn object clips to, without the groups around them, which a `clipPath` does not admit (SVG 1.1
+/// §14.3.5): each shape has its geometry and the groups' transforms, `outer` those outside `drawn`.
+fn clip_shapes(drawn: &NodeData, outer: &str, shapes: &mut Vec<NodeData>) {
+  let NodeData::Element { tag, attributes, children } = drawn else {
+    return;
+  };
+  let mut attributes = attributes.clone().unwrap_or_default();
+  let own = attributes.remove("transform").unwrap_or_default();
+  let transform = format!("{outer} {own}").trim().to_string();
+  match tag.as_str() {
+    "svg:g" => {
+      for child in children {
+        clip_shapes(child, &transform, shapes);
+      }
+    },
+    "svg:path" | "svg:rect" | "svg:circle" | "svg:ellipse" => {
+      attributes.retain(|name, _| {
+        matches!(
+          name.as_str(),
+          "d" | "x" | "y" | "width" | "height" | "cx" | "cy" | "r" | "rx" | "ry"
+        )
+      });
+      if !transform.is_empty() {
+        attributes.insert("transform".to_string(), transform);
+      }
+      shapes.push(NodeData::Element {
+        tag:        tag.clone(),
+        attributes: Some(attributes),
+        children:   Vec::new(),
+      });
+    },
+    _ => {},
+  }
+}
 
 /// An svg `viewBox`'s four fields, `min-x min-y width height`, separated by whitespace and/or a comma (SVG 1.1 §7.7).
 pub(crate) fn view_box(value: &str) -> Option<[&str; 4]> {

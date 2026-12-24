@@ -1,0 +1,24 @@
+% mechanism: `\psdot[…]` without coordinates stands at (0,0) (pstricks-dots.tex:60): plot legends made by fig2texPS put one on each line,
+%   `\ncline{a}{b}\ncput{\psdot[…]}`. Our `\psdot@` demands the coordinate and raises an Error for each; loading raw pst-node does not help.
+% witness: 1501.02483 (main file version_14.tex: 16 Errors), 2212.04324 (6 Errors): both load the raw pst-node.tex already, by pst-circ
+% oracle:  latex+dvips 0 errors; two legend lines with a square and a dot at their middle, "one", "two"
+% engines: rust MAIN1502 the labels lost, with no message; with the raw pst-node.tex 2 E (Missing argument PSCoord)
+% expect:  0 errors, the two labels; the dots belong on the legend's lines, a place we do not know (row PSTLABELPLACE), so they are not drawn
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     lacks `<dots `
+% row:     has `one`
+% row:     has `two`
+\documentclass{article}
+\usepackage{pstricks,pst-node}
+\begin{document}
+\begin{pspicture}(4,2)
+\rput(2,1){\begin{tabular}{l}
+\Rnode{a1}{\hspace*{0.0ex}} \hspace*{0.7cm} \Rnode{a2}{one}\\
+\Rnode{a3}{\hspace*{0.0ex}} \hspace*{0.7cm} \Rnode{a4}{two}
+\end{tabular}}
+\ncline[linestyle=solid]{a1}{a2} \ncput{\psdot[dotstyle=square*,dotsize=4pt]}
+\ncline[linestyle=solid]{a3}{a4} \ncput{\psdot[dotsize=4pt]}
+\end{pspicture}
+\end{document}

@@ -330,7 +330,9 @@ pub mod primearxiv_sty;
 pub mod program_sty;
 pub mod projlib_author_sty;
 pub mod pst_all_sty;
+pub mod pst_pdf_sty;
 pub mod pst_plot_sty;
+pub mod pst_plot_tex;
 pub mod ptephy_cls;
 pub mod quotchap_sty;
 pub mod ragslab_sty;
@@ -695,7 +697,9 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("refstyle", "sty", refstyle_sty::load_definitions),
   ("envmath", "sty", envmath_sty::load_definitions),
   ("pst-all", "sty", pst_all_sty::load_definitions),
+  ("pst-pdf", "sty", pst_pdf_sty::load_definitions),
   ("pst-plot", "sty", pst_plot_sty::load_definitions),
+  ("pst-plot", "tex", pst_plot_tex::load_definitions),
   ("savetrees", "sty", savetrees_sty::load_definitions),
   ("scicite", "sty", scicite_sty::load_definitions),
   ("setstack", "sty", setstack_sty::load_definitions),

@@ -1750,8 +1750,11 @@ LoadDefinitions!({
 \def\@@ifxempty#1#2\XC@@
  {\ifx#1\@@ifxempty
   \expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}
-\def\XC@getcolor#1#2{\XC@getc@lor#1\XC@@#2}
-\def\XC@getc@lor#1#2\XC@@#3{\ifx#1\xcolor@\def#3{#1#2}\else\ifx#1[\XC@getcolor@lxmodel#1#2\XC@@#3\else\extractcolorspec{#1#2}\XC@@lxtmp\expandafter\XC@getcolor@lx\XC@@lxtmp#3\fi\fi}
+\def\XC@getcolor#1#2{\XC@getcolor@#1\XC@@#2}
+\def\XC@getcolor@#1#2\XC@@{\@ifxempty{#2}{\expandafter\XC@getc@l@r#1\XC@@{#1}}{\XC@getc@lor#1#2\XC@@}}
+\def\XC@getc@l@r#1#2\XC@@#3#4{\ifx#1\xcolor@\def#4{#1#2}\else\XC@getcolor@name{#3}#4\fi}
+\def\XC@getcolor@name#1{\extractcolorspec{#1}\XC@@lxtmp\expandafter\XC@getcolor@lx\XC@@lxtmp}
+\def\XC@getc@lor#1#2\XC@@#3{\ifx#1\xcolor@\def#3{#1#2}\else\ifx#1[\XC@getcolor@lxmodel#1#2\XC@@#3\else\XC@getcolor@name{#1#2}#3\fi\fi}
 \def\XC@getcolor@lxmodel[#1]#2\XC@@#3{\edef#3{\noexpand\xcolor@{}{#2}{#1}{#2}}}
 \def\XC@getcolor@lx#1#2#3{\edef#3{\noexpand\xcolor@{}{#2}{#1}{#2}}}
 \def\XC@undeclaredcolor#1#2{\color[#1]{#2}}
@@ -1761,7 +1764,8 @@ LoadDefinitions!({
 "##);
 
   // xcolor's internal colour API, with THIS binding's colour model behind it
-  // xcolor.sty:1373-1390 dispatches on the FIRST token of the argument: an
+  // xcolor.sty:1373-1390 expands an argument of one token once, to see whether it is a spec `\pst@getcolor` stored
+  // (pst-plot.tex:2385 `linecolor=\psk@xsubtickcolor`), else takes the token for a name, and dispatches on the FIRST token of the argument: an
   // `\xcolor@` token is a resolved spec (kept), a leading `[` is a
   // model-prefixed `[model]{spec}` (parsed directly, `\@undeclaredcolor`), and
   // only a bare name goes through the declared-colour lookup. Batch 56al: the

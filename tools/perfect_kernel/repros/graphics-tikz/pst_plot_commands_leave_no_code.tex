@@ -1,0 +1,30 @@
+% mechanism: pst-plot.tex's commands are the raw file's, none gobbled by name: they read their arguments and leave no expression, coordinate
+%   or data in the text; `{psgraph}` has its axis labels, its titles and its legend. The curves are PostScript and are not drawn.
+% oracle:  latex 0 `!`; "LAB" in the first picture, the axes 0 to 3 with "xx", "yy" and "legend" in the second
+% status:  RED (MAIN1523: 2 Errors; PSTNODEr0: no axes, `\psaxes` gobbled) -> GREEN (PSTNODEr1)
+% requires: pst-plot.sty
+% row: errors 0
+% row: warnings 0
+% row: count 1 `LAB`
+% row: has `xx`
+% row: has `yy`
+% row: has `legend`
+% row: count 8 `<line `
+% row: lacks `2 div`
+% row: lacks `4,1`
+% row: lacks `algebraic`
+% row: has `After the picture.`
+\documentclass{article}
+\usepackage{pst-plot}
+\savedata{\sdata}[{{0,0},{4,1}}]
+\begin{document}
+Before the picture.
+\begin{pspicture}(-1,-1)(4,3)
+\psaxes[labels=all]{->}(0,0)(4,3)
+\psplot[plotstyle=curve,plotpoints=50]{0}{4}{x 2 div}\psplot*[algebraic]{0}{3}{x^2/3}
+\parametricplot{0}{3}{t t}\listplot[showpoints=true]{\sdata}\dataplot[plotstyle=dots]{\sdata}
+\rput(1,1){LAB}
+\end{pspicture}
+\pslegend[lt]{legend}\begin{psgraph}[xAxisLabel=xx,yAxisLabel=yy]{->}(0,0)(3,3){3cm}{3cm}\listplot{\sdata}\end{psgraph}
+After the picture.
+\end{document}

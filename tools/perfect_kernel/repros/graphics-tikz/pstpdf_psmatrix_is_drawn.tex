@@ -1,0 +1,21 @@
+% mechanism: pst-pdf in pdfTeX mode (its `\ifcase\ppf@TeX@mode`) lets `\psmatrix` to `\postscript`, whose body goes to `\@gobble`, and
+%   expects `<jobname>-pics.pdf`; we draw PSTricks ourselves, so its `inactive` mode is ours
+% witness: 2503.06763 Figure 13
+% oracle:  latex+dvips 0 errors; one, two, three, four, five (pst-pdf's DVI run ships the drawings alone, one a page)
+% engines: rust MAIN1453 = 0 errors, no Warning, "A B C"; perl = 4 errors
+% expect:  0 errors; the four cells and the box's word
+% requires: pst-node.sty pst-pdf.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     has `>one<`
+% row:     has `>two<`
+% row:     has `>three<`
+% row:     has `>four<`
+% row:     has `>five<`
+\documentclass{article}
+\usepackage{pst-node}
+\usepackage{pst-pdf}
+\begin{document}
+A \begin{psmatrix} one & two \\ three & four \end{psmatrix} B
+\begin{postscript} \psframebox{five} \end{postscript} C
+\end{document}

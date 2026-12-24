@@ -1,0 +1,20 @@
+% mechanism: xcolor.sty:1373-1390 `\XC@getcolor` expands a one-token argument only to see whether it is a stored colour (`\xcolor@`); else the token
+%   itself is looked up as a name, so a macro holding `[model]{spec}` is no colour, while one holding a name or a mix is
+% oracle:  latex 1 `!`: "Package xcolor Error: Undefined color `[rgb]{0,1,0}'" (the last line); the lines before it red, half red, green
+% expect:  1 error for the last line, black; the three before it in their colours
+% status:  RED (PSTNODEr1: the last line green, no error) -> GREEN (MAIN1523, PSTNODEr2)
+% requires: pstricks.sty
+% row:     errors 1
+% row:     count 1 `stroke="#FF0000"`
+% row:     count 1 `stroke="#FF8080"`
+% row:     count 1 `stroke="#00FF00"`
+% row:     count 1 `stroke="#000000"`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\def\nm{red}\def\mx{red!50}\def\md{[rgb]{0,1,0}}
+\begin{pspicture}(3,3)
+\psline[linecolor=\nm](0,0)(1,1)\psline[linecolor=\mx](0,0)(1,2)\psline[linecolor={[rgb]{0,1,0}}](0,0)(1,2)
+\psline[linecolor=\md](0,0)(1,3)
+\end{pspicture}
+\end{document}

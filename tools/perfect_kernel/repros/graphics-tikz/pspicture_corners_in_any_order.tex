@@ -1,0 +1,16 @@
+% mechanism: `{pspicture}(x,y)(x',y')` takes two opposite corners in any order (pst-code-pspicture.tex:151-160)
+% witness: 0901.4824 (`(15,3)(0,-4)`; seven figures, drawn over each other)
+% oracle:  latex+dvips 0 errors: the circle in the middle of a 2cm square, "After." below it
+% engines: rust MAIN1523 width and height -56.91pt, the origin at the upper right corner
+% expect:  0 errors; a 2cm square whose origin is its lower left corner
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     has `height="56.91pt" origin-x="0.0pt" origin-y="-28.45pt" stroke="none" unitlength="28.45pt" width="56.91pt"`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\begin{pspicture}(2,1)(0,-1)\pscircle(1,0){.5}\end{pspicture}
+
+After.
+\end{document}

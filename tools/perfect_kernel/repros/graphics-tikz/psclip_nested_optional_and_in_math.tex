@@ -1,0 +1,31 @@
+% mechanism: `\psclip` takes options (`\psclip[…]{…}`, pstricks.tex `\psclip@i`), nests, stands in braces, in a formula's picture, and its path may be
+%   several objects (`\pscustom{…}`) or a wedge; both forms are one command (`\begin{psclip}` runs `\psclip`).
+% witness: 1010.2311 (nested, in braces), math0508349 (`\[…\]`, `\pscustom`; 7 Errors today), 2208.14500 (wedge), 0901.4824 (a visible polygon)
+% oracle:  latex+dvips 0 errors; the lower half of a red ellipse with IN1, two frames with IN2 and IN3, the upper half of a circle with IN4, OUT; the visible paths are drawn
+% engines: rust MAIN1502 3 E (`ltx:g` in `ltx:clip`), the command form without its path
+% expect:  0 errors; five clip paths, the `\pscustom` one empty (we do not draw `\pscustom`; an empty path does not clip), every word, no option printed
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     count 4 `<clippath>`
+% row:     count 1 `<clippath/>`
+% row:     lacks `linestyle`
+% row:     lacks `linecolor`
+% row:     has `IN1`
+% row:     has `IN2`
+% row:     has `IN3`
+% row:     has `IN4`
+% row:     has `OUT`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\[ \begin{pspicture}(6,3)
+{\psclip{\pspolygon[linestyle=none](0,0)(2,0)(2,1)(0,1)}
+{\psclip[linecolor=red]{\psellipse(1,1)(.8,.5)}\psline(0,0)(2,2)\rput(1,.8){IN1}\endpsclip}\endpsclip}
+\begin{psclip}{\pscustom{\psline(3,0)(3,2)\psline(3,2)(4,2)\psline(4,2)(4,0)}}
+\rput(3.5,1){IN2}\begin{psclip}{\psframe(3,0)(4,1)}\rput(3.5,.5){IN3}\end{psclip}
+\end{psclip}
+\psclip{\pswedge[linestyle=none](5,2){1}{0}{180}}\pscircle(5,2){.5}\rput(5,2.2){IN4}\endpsclip
+\rput(5,1){OUT}
+\end{pspicture} \]
+\end{document}

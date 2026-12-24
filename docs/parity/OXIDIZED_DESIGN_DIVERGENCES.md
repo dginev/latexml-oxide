@@ -7710,7 +7710,7 @@ parameters from the raw `\psset` state. It departs from Perl where Perl disagree
 | 11 | object group `\begingroup`…`\endgroup` | `{`…`Digest(T_END)` (:479, :500) unbalances the alignment brace ledger (dspTricksManual 0 → 17 errors + Fatal) | no brace in the ledger |
 | 12 | `angle1="0"` emitted | `trunc2` (:425-427) drops 0 | 0 is an angle |
 | 13 | polar `(r;a)` and mixed `(A|B)` resolved; node, `(!…)`, `(*…)`, `(+…)` objects not drawn, `\rput` at the origin | `ReadPair` cartesian only (:103-105): a node reads past `)`, `(!…)` errors, `(1;45)` leaks as text | places every form |
-| 14 | objects outside any picture not drawn | an auto-opened picture sized 0×0 (latex_constructs.pool.ltxml:4943-4950) that the SVG post draws overflow-visible (Post/SVG.pm:110), swallowing the paragraph | draws at the current point |
+| 14 | objects outside any picture, or in a node's label (whose place on the arrow is not known), not drawn | an auto-opened picture sized 0×0 (latex_constructs.pool.ltxml:4943-4950) that the SVG post draws overflow-visible (Post/SVG.pm:110), swallowing the paragraph | draws at the current point |
 | 15 | `\degrees` without argument = 360 | stores undef (:653); angles ×360 | resets to 360 (pstricks.tex:763) |
 | 16 | `\psarcn{->}` → `<-` | the `reverseArrow` regex (:452-459) gives `-<` | head at the clockwise end |
 | 17 | any xcolor model parsed; bare names to hex (except black/white) | `setGraphParams` (:336-338) looks `[HTML]FF8000` up as a name: Error, black | the colour |
@@ -7718,9 +7718,8 @@ parameters from the raw `\psset` state. It departs from Perl where Perl disagree
 
 Residuals: an object outside any picture could draw at the current point through an auto-opened
 picture sized from its box, as Perl does; that size is Perl's (batch 56iy, W12; the node box is
-#319). `\multirput` is a no-op
-and drops its text bodies; pstricks_sty.rs's `\psclip{}` no-op overrides the support file's
-`{psclip}` on the LaTeX path. The SVG post draws no `|`, `*`, `o` or `[` terminator
+#319). `\multirput` is a no-op of the wrong
+signature, which prints part of its arguments (row MULTIRPUT). `\psclip` clips what follows it up to `\endpsclip`, in both forms (svg.rs `clip_to`). The SVG post draws no `|`, `*`, `o` or `[` terminator
 (latexml_post svg.rs). Colours pstricks defines itself (plain `\input pstricks`,
 pstricks-color.tex:23-27 `\@newcolor`) are read from its own storage: `green` is #00FF00.
 
@@ -27234,10 +27233,9 @@ XML; 2207.02118 (amssymbol.tex:850, `\def\split{{\mathrm{split}}}`) gave 43 Erro
 
 ### 1256. pst-node's `\psspan` counts on `\@multicnt`, as pst-node.tex:1161 lets `\mscount` in LaTeX (PSSPANLOOP)
 
-**Rule**: the pst-node binding (`pst_node_sty.rs`) lets `\mscount` to `\@multicnt` and defines `\psspan` and
-`\pstloop` as pst-node.tex:1235-1238 does, so `a \psspan 2 &` spans two columns of a `tabular`, an `array` or a
-`psmatrix`. Under pst-all the binding loads before pstricks-add.tex:27 raw-inputs pst-node.tex, whose `\psspan` then
-replaces the binding's with the same text and the same register.
+**Rule**: the binding of pst-node.tex (`pst_node_tex.rs`, met by pst-node.sty, pst-all, pst-tree, pst-circ and a document's
+own `\input`) reads the file raw and then lets `\mscount` to `\@multicnt`, so the raw `\psspan` (:1235-1238), `a \psspan 2 &`,
+spans two columns of a `tabular`, an `array` or a `psmatrix`.
 **TeX**: in LaTeX `\mscount` is undefined (latex.ltx has none; plain.tex:593 `\newcount\mscount`), so
 pst-node.tex:1161 `\ifx\mscount\@undefined\let\mscount\@multicnt\fi` makes `\psspan`'s `\global\mscount#1` set the
 register latex.ltx:16753 `\sp@n` steps.
@@ -27252,7 +27250,7 @@ tab"): a LaTeX 2.09 document (`\documentstyle[pst-node]`, latex209.def:236 `\new
 `\if@compatibility` guard (true in our `\documentstyle` preamble) would make the 2.09 shape loop too; it is not taken,
 so as not to turn a paper into a Fatal.
 **Kernel** (MSCOUNTLATEX): latex.rs retracts plain's `\mscount` (our `\count25`, also expl3's `\l_tmpa_int`) at the
-LaTeX format seam, as it does `\+`, so pst-node.tex raw-input without the binding (pst-circ.tex:25) spans as in
+LaTeX format seam, as it does `\+`, so pst-node.tex read before the binding's `\let` spans as in
 pdflatex; Perl keeps it (KNOWN_PERL_ERRORS #1413). The seam runs where the LaTeX pool loads (a preload, a LaTeX trigger,
 a braced `\input{…}`), never in `--init` (dumps unchanged), and not for a plain TeX document (AutoTeX's test,
 `state::plain_tex_document`), whose `\mscount` and `\+` stay; `\mscount` goes only when `\ifx`-equal to `\count25` and

@@ -103,28 +103,6 @@ LoadDefinitions!({
   // bodies were digested in batch 56ao; Perl's own `\newpsstyle` binding stores
   // the style for its own `setGraphParams`). Batch 56as.
 
-  // PSCoordList-emulator for objects that are not drawn (`\psaxes`,
-  // pst_plot_sty.rs); the pstricks objects themselves read Perl's
-  // `PSCoordList` (pstricks_support_sty.rs). Without it the `(x,y)(x,y)...`
-  // tuples leak as raw text into the document — opening an `<ltx:p>` that
-  // doesn't auto-close before subsequent block content (witness:
-  // hep-ph0102192 minipage-in-figure failure). Recursive `\@ifnextchar`
-  // idiom: peek for `(`; consume one tuple; recurse.
-  RawTeX!("\\def\\lx@psgobble@parens{\\@ifnextchar({\\lx@psgobble@one}{}}");
-  RawTeX!("\\def\\lx@psgobble@one(#1){\\lx@psgobble@parens}");
-  // `\lx@psgobble@shape`: consume an OPTIONAL leading `{<arrows>}` brace group
-  // (e.g. `\psline{->}…`), THEN the trailing `(x,y)(x,y)…` coordinate tuples.
-  // The pstricks open-curve commands take an OPTIONAL arrow spec before the
-  // coordinates; the previous signatures declared it as a MANDATORY `{}` arg,
-  // so when arrows were absent (`\pscurve[opts](x,y)…`) the `{}` swallowed the
-  // first `(` and `\lx@psgobble@parens` then saw a digit, stopped, and left the
-  // remaining coordinates as stray picture text. Following an open `\put{…}`
-  // `<ltx:text>`, that stray text trapped every later block in an un-closeable
-  // `<ltx:text>` (witness 1112.2096). Peeking for the leading brace makes the
-  // arrow spec optional without over-gobbling any trailing document braces.
-  RawTeX!("\\def\\lx@psgobble@shape{\\@ifnextchar\\bgroup{\\lx@psgobble@arrows}{\\lx@psgobble@parens}}");
-  RawTeX!("\\def\\lx@psgobble@arrows#1{\\lx@psgobble@parens}");
-
   // Box commands
   // Framed boxes (Perl pstricks_support.sty.ltxml:955-980, `DefPSConstructor`):
   // the `[<params>]` are set locally (only when given, Perl :501) and the BODY
@@ -137,12 +115,11 @@ LoadDefinitions!({
   // overprints it (DIVERGENCES #297). Fill and stroke colours are not modelled
   // (no PS parameter state), hence no `fillframe` (its SVG filter is not ported).
   // Guard: `perfect_kernel_batch56::psframebox_keeps_its_body`.
-  RawTeX!(r"\def\lx@ps@set#1{\if\relax\detokenize{#1}\relax\else\psset{#1}\fi}");
-  DefMacro!("\\psframebox OptionalMatch:* []{}", "{\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@framebox{#3}{\\lx@ps@mathbox{#3}}}");
-  DefMacro!("\\psdblframebox OptionalMatch:* []{}", "{\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@dblframebox{#3}{\\lx@ps@mathbox{#3}}}");
-  DefMacro!("\\psshadowbox OptionalMatch:* []{}", "{\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@shadowbox{#3}{\\lx@ps@mathbox{#3}}}");
-  DefMacro!("\\pscirclebox OptionalMatch:* []{}", "{\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@circlebox{#3}{\\lx@ps@mathbox{#3}}}");
-  DefMacro!("\\psovalbox OptionalMatch:* []{}", "{\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@ovalbox{#3}{\\lx@ps@mathbox{#3}}}");
+  DefMacro!("\\psframebox OptionalMatch:* []{}", "{\\lx@ps@object\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@framebox{#3}{\\lx@ps@mathbox{#3}}}");
+  DefMacro!("\\psdblframebox OptionalMatch:* []{}", "{\\lx@ps@object\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@dblframebox{#3}{\\lx@ps@mathbox{#3}}}");
+  DefMacro!("\\psshadowbox OptionalMatch:* []{}", "{\\lx@ps@object\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@shadowbox{#3}{\\lx@ps@mathbox{#3}}}");
+  DefMacro!("\\pscirclebox OptionalMatch:* []{}", "{\\lx@ps@object\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@circlebox{#3}{\\lx@ps@mathbox{#3}}}");
+  DefMacro!("\\psovalbox OptionalMatch:* []{}", "{\\lx@ps@object\\lx@ps@set{#2}\\lx@ps@mathflag\\lx@ps@ovalbox{#3}{\\lx@ps@mathbox{#3}}}");
   DefConstructor!("\\lx@ps@framebox Undigested {}",
     "?#inpicture(<ltx:g framed='true'>#2</ltx:g>)(<ltx:text framed='rectangle'>#2</ltx:text>)",
     reversion => "\\psframebox{#1}", mode => "restricted_horizontal",
@@ -165,9 +142,7 @@ LoadDefinitions!({
     properties => sub[_args] { ps_frame_properties() });
 
   // Misc
-  def_macro_noop("\\pscustom OptionalMatch:* []{}")?;
-  def_macro_noop("\\psclip{}")?;
-  def_macro_noop("\\endpsclip")?;
+  DefMacro!("\\pscustom OptionalMatch:* []{}", "\\begingroup\\lx@ps@object\\endgroup");
 
   // \multips(rotation)(translation){n}{stuff} — pstricks "multiple put"
   // for drawing N copies of an object along a translated step. Rust port

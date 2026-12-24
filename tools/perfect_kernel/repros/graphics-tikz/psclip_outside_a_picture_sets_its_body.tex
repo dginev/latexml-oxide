@@ -1,0 +1,13 @@
+% mechanism: `\psclip` works in running text too (pst-code-box.tex:122); there is no picture to clip in, so its body is set as it is
+% oracle:  latex+dvips 0 errors: A, BODY, B
+% expect:  0 errors; the body, no `clip` element outside a picture
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pstricks.sty
+% row:     errors 0
+% row:     has `BODY`
+% row:     lacks `<clip`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+A \begin{psclip}{\psframe[linestyle=none](0,0)(2,1)}BODY\end{psclip} B.
+\end{document}

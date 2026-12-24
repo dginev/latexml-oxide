@@ -1,0 +1,17 @@
+% mechanism: `\rnode` in a formula is read by our binding as its content, so `tex` is the author's formula; the raw `\rnode` puts
+%   `\hbox{\hbox{$\textstyle{X}$}}` into it (the text a reader hears or copies).
+% witness: synthetic (none of the sampled papers sets `\rnode` straight in an inline formula)
+% oracle:  latex+dvips 0 errors; "X -> Y_2 and x^2"
+% engines: rust MAIN1502 as TeX; with the raw pst-node.tex `tex="\hbox{\hbox{$\textstyle{X}$}}\to…"`
+% expect:  0 errors; the formula's source without the node's boxes
+% status:  GREEN before and after (PSTNODE), a control: RED with the raw file alone
+% requires: pst-node.sty
+% row:     errors 0
+% row:     lacks `\hbox`
+% row:     has `text="X to Y _ 2"`
+% row:     has `tex="x^{2}"`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+$\rnode{a}{X} \to \Rnode{b}{Y_2}\ncline{a}{b}$ and \rnode{c}{$x^{2}$}\ncarc{b}{c}.
+\end{document}

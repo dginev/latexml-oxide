@@ -1,7 +1,7 @@
 // Perl: `use LaTeXML::Util::Image;` (graphicx.sty.ltxml L17).
 // image_candidates / image_graphicx_sizer now live in latexml_core::util::image.
 pub use latexml_core::util::image::{
-  image_candidates, image_graphicx_sizer, natural_display_size_pt_of_candidates,
+  image_candidates, image_graphicx_sizer, natural_display_size_pt_under,
 };
 
 use crate::{
@@ -356,7 +356,7 @@ LoadDefinitions!({
       // physical length in TeX pt — a PDF page box, an EPS/PS BoundingBox, or an
       // SVG's lengths/viewBox, all bp→pt (`natural_display_size_pt`), of the
       // candidate the sizer sizes the box from (the first one any reader sizes:
-      // `natural_display_size_pt_of_candidates`), and `None` when that one is a
+      // `natural_display_size_pt_under`, the page `page=` names: 1510.06998's pictures file), and `None` when that one is a
       // raster, so the em path is gated to vector figures and never sizes a
       // `q.png` by a `q.eps` after it (review rev78z finding 1). CSS `em` is the element's font-size exactly, so `em = size_pt /
       // font_pt` against the LOCAL font. Emitted as `cssstyle`, copied verbatim
@@ -383,7 +383,7 @@ LoadDefinitions!({
           .unwrap_or_default();
         let source_dir = lookup_string("SOURCEDIRECTORY");
         if let Some((w_pt, h_pt)) =
-          natural_display_size_pt_of_candidates(&candidates, &source_dir)
+          natural_display_size_pt_under(&candidates, &source_dir, &options)
         {
           // Its box is the natural size cut and turned as the post-processor does it (`crop_svg`,
           // `convert_eps_via_gs`). A window past the page keeps its size, as in TeX (2605.06510's colorbars,

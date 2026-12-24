@@ -1,0 +1,21 @@
+% mechanism: `\psclip{…} … \endpsclip`, the form more papers use, drops its clip path without a message; the environment (its twin) keeps it
+% witness: astro-ph0208533, 0901.4824
+% oracle:  latex+dvips 0 errors; a circle, in it a piece of the diagonal and INS; OUT beside it
+% engines: rust MAIN1453 = 0 errors, no `clippath` and no circle, the whole diagonal; perl = 2 errors, the environment's two
+% expect:  0 errors; one `clip` holding its `clippath` alone, the words and the line kept
+% requires: pstricks.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     count 1 `<clippath>`
+% row:     has `</clippath> </clip>`
+% row:     has `<line fill="none" points="0,0 118.11,118.11"`
+% row:     has `INS`
+% row:     has `OUT`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\begin{pspicture}(5,3)
+\psclip{\pscircle(1,1){1}}\psline(0,0)(3,3)\rput(1,1){INS}\endpsclip
+\rput(3,1){OUT}
+\end{pspicture}
+\end{document}

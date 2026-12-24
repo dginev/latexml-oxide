@@ -1,0 +1,24 @@
+% mechanism: `{psclip}` writes its body into `<ltx:clip>` (pstricks_support_sty.rs:1733; Perl pstricks_support.sty.ltxml:995), whose model admits
+%   only a `clippath`
+% witness: astro-ph0208533, 0901.4824
+% oracle:  latex+dvips 0 errors; a square frame, in it a piece of the diagonal and INS; OUT beside it
+% engines: rust MAIN1453 = 4 errors ("<ltx:g> isn't allowed in <ltx:clip>", the same for ltx:line); perl = 5 errors, the same
+% expect:  0 errors; the `clip` holds its `clippath` alone; the line, the three dots and the word are in the picture
+% requires: pstricks.sty
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% row:     errors 0
+% row:     has `</clippath> </clip>`
+% row:     has `<line fill="none" points="0,0 118.11,118.11"`
+% row:     count 3 `<dots `
+% row:     has `INS`
+% row:     has `OUT`
+\documentclass{article}
+\usepackage{pstricks}
+\begin{document}
+\begin{pspicture}(5,3)
+\begin{psclip}{\psframe(1,1)(2,2)}
+\psline(0,0)(3,3)\multiput(0,0)(1,0){3}{\psdot(0,0)}\rput(1.5,1.2){INS}
+\end{psclip}
+\rput(3,1){OUT}
+\end{pspicture}
+\end{document}

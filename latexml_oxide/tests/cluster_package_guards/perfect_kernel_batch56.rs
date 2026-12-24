@@ -7720,7 +7720,16 @@ fn pstricks_coordinates_take_units_nodes_and_optional_pairs() {
   let tex = "\\documentclass{article}\n\\usepackage{pstricks,pst-node,pgffor}\n\\begin{document}\nA\\begin{pspicture}(4,3)\\foreach \\x in {1,2}{\\rput(\\x,1){P\\x}}\\end{pspicture}B\n\\begin{pspicture}(3cm,2cm)\\pnode(1,1){N}\\cnode{3pt}{n2}\\cnode(2,2){3pt}{n3}\\rput(N){at N}\\rput([nodesep=2pt]N){near N}\\uput[ur](N){$A_1$}\\rput(1cm,2mm){dims}\\end{pspicture}C\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");
-  assert_eq!(xml.matches("<picture").count(), 2, "{xml}");
+  // The `{pspicture}`s; each `\cnode` draws its circle in a box of its own.
+  assert_eq!(xml.matches("<picture fill=").count(), 2, "{xml}");
+  for center in [r#"x="0" y="0""#, r#"x="78.74" y="78.74""#] {
+    assert!(
+      xml.contains(&format!(
+        r#"<circle fill="none" r="4.15" stroke="black" stroke-width="0.8" {center}/>"#
+      )),
+      "{xml}"
+    );
+  }
   assert!(
     xml.contains("<g transform=\"translate(39.37,39.37)\">"),
     "P1: {xml}"
@@ -7829,8 +7838,10 @@ fn pst_plot_and_pst_all_consume_their_arguments() {
       xml.contains("Before.") && xml.contains("After.") && xml.contains(">R<"),
       "{xml}"
     );
+    // (in the text: the axes stand in a `<g transform="translate(0,0)">`)
+    let text = super::perfect_kernel_batch84b::text(&xml);
     for leak in ["x 2 div", "t cos", "(0,0)", "(4,3)", "->"] {
-      assert!(!xml.contains(leak), "leaked {leak}: {xml}");
+      assert!(!text.contains(leak), "leaked {leak}: {xml}");
     }
   }
 }

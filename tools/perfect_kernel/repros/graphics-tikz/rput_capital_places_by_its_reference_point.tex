@@ -1,0 +1,24 @@
+% mechanism: `\Rput*{<sep>}[<reference point>]{<rotation>}(x,y){…}`: the separation may be left out, and so may the rotation
+%            (pst-code-put.tex:237-241); ours took no rotation.
+% witness: 0905.1885
+% oracle:  latex+dvips 0 errors: BB upright, LL turned, PP upright, each at its place
+% engines: rust MAIN1523 "90" printed, none of the three in the picture's frame
+% expect:  0 errors; three words, each placed; no reference point or angle printed
+% status:  RED (MAIN1523) -> GREEN (PSTNODE)
+% requires: pst-node.sty
+% row:     errors 0
+% row:     has `BB`
+% row:     has `LL`
+% row:     has `PP`
+% row:     lacks `90`
+% row:     lacks `[b]`
+% row:     has `<g pos="b" transform="translate(39.37,39.37)">`
+% row:     has `<g pos="l" transform="translate(78.74,78.74)">`
+% row:     has `<g pos="r" transform="translate(118.11,118.11)">`
+\documentclass{article}
+\usepackage{pst-node}
+\begin{document}
+\begin{pspicture}(4,4)
+\Rput[b](1,1){BB}\Rput{4pt}[l]{90}(2,2){LL}\Rput{2pt}[r](3,3){PP}
+\end{pspicture}
+\end{document}

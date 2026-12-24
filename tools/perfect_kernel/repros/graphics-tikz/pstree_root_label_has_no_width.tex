@@ -1,0 +1,17 @@
+% mechanism: pst-tree measures its root node and refuses one wider than 0 ("Extraneous space in root node", pst-tree.tex:297), so a label
+%            `\trput` beside the root's `\TR` keeps TeX's width 0 there, where elsewhere it has its own width
+% witness: 2503.06763
+% oracle:  latex+dvips 0 errors: root, LAB beside the edge, leaf
+% engines: rust MAIN1523 0 errors (pst-all reads the raw file); the label with its own width 1 error
+% expect:  0 errors; every word
+% status:  GREEN before and after (PSTNODE), a control: RED with labels as wide as their text
+% requires: pst-tree.sty
+% row:     errors 0
+% row:     has `root`
+% row:     has `LAB`
+% row:     has `leaf`
+\documentclass{article}
+\usepackage{pst-node,pst-tree}
+\begin{document}
+\pstree{\TR{root} \trput{LAB}}{\TR{leaf}}
+\end{document}
