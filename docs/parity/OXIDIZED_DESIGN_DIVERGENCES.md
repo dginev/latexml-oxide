@@ -2094,8 +2094,8 @@ achicago, harvard and fixbib all `\def\cite`, and the replacement records no
 citation — so `MakeBibliography` selects nothing and the document renders an
 empty References section under bold `?` markers: *"N bibentries, **0 cited**"*.
 
-`\cite` now carries `locked => true`, exactly as natbib locks its own variants
-(`natbib.sty.ltxml` L151, L191, L225). Raw `.sty`/`.cls` and document-source
+`\cite` now carries `locked => true`, as Perl's natbib binding locks its own variants
+(`natbib.sty.ltxml` L151, L191, L225); in a document with natbib the lock ends (#1577). Raw `.sty`/`.cls` and document-source
 redefinitions are ignored — except a document's parameterless value, which is
 the meaning for every use without an argument while the calls keep the binding
 (#500; the robust `\cite` is judged by its inner `\cite␣`, 67n: eplain's
@@ -11029,8 +11029,8 @@ Scope of the rule:
   and the `\maketitle` deposit run under File origin. So do `\newcommand` (LaTeX refuses a defined name too), `\font`,
   `\newenvironment`, and `\let`, which bypasses the lock as in Perl.
 
-The derived classes under article+amsmath,amssymb,natbib,url,hyperref are pinned in `locked_names_derived_classes`: 25
-owners, 110 absolute.
+The derived classes under article+amsmath,amssymb,natbib,url,hyperref are pinned in `locked_names_derived_classes`: 21
+owners, 107 absolute.
 - **Machinery without `@` owns its calls too.** `\newcounter`, `\DeclareTextAccentDefault`,
   `\Declare{Lower,Upper,Titlecase}Mapping` and `\multicolumn` follow ruling 3 and the `@`-only exclusion; there is no
   name list. Their braced calls are unchanged. Only a parameterless document redefinition used without braces runs the
@@ -26569,8 +26569,8 @@ prints them, whatever `sorted` or `\bibliographystyle`; unmarked ones (a `.bib`,
 
 **Rule**: the binding's `\cite[note]{keys}` is "[A, Y; B, Y]", one author's run of years "[A, Y; Y]", the note after
 ", "; `\shortcite` "[Y; Y]" (ijcai21.sty:286-314; ijcai.sty and ijcai19..25 alike), the borrowed natbib's forms in
-IJCAI's punctuation for that citation alone. It lifts natbib's locks on `\citet`/`\citep`, which no IJCAI style
-defines, unless natbib was loaded first. **Perl behavior**: ijcai.sty.ltxml:21 loads natbib, so `\cite` is textual
+IJCAI's punctuation for that citation alone. natbib's `\citet`/`\citep`, which no IJCAI style defines, are the
+document's to define (#1577). **Perl behavior**: ijcai.sty.ltxml:21 loads natbib, so `\cite` is textual
 "A (Y)", `\shortcite` the same, and a document's `\newcommand{\citet}` is refused (KPE #1379's root). **Why**: TeX
 decides; 2107.13646, 2505.14566, 2002.10610; guards `ijcai_cite_shortcite_*`, `ijcai_document_citet_citep_*` rows.
 

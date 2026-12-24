@@ -1,0 +1,18 @@
+% bibunits.sty:252 \bibunit makes \cite its own \bu@cite, over the \cite of its load time (:60), and \endbibunit that \cite again:
+% a document's \cite made after bibunits holds until the first unit.
+% requires: bibunits.sty
+% oracle:  pdflatex 0 errors: "0 (?). A ?. B ?.", the brackets on 0 alone (with \putbib and bibtex, "A Knuth (1984)" in a unit)
+% before:  0 textual (its \renewcommand refused)
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `0 <cite class="ltx_citemacro_citep">(`
+% row:     has `A <cite class="ltx_citemacro_cite">`
+% row:     has `B <cite class="ltx_citemacro_cite">`
+% row:     count 3 `<bibref `
+\documentclass{article}
+\usepackage{natbib}\usepackage{bibunits}\renewcommand\cite{\citep}
+\begin{document}
+0 \cite{k}. \begin{bibunit}A \cite{k}.\end{bibunit} B \cite{k}.
+\begin{thebibliography}{9}\bibitem[Knuth(1984)]{k} Knuth book.\bibitem[Lamport(1994)]{l} Lamport book.\end{thebibliography}
+\end{document}

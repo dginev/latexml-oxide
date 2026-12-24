@@ -1,3 +1,4 @@
+use latexml_core::definition::origin::{DefinitionOrigin, current_origin, with_origin};
 use latexml_engine::bibtex::warn_dropped_control;
 
 use crate::{package::utf8_def::is_undeclared_error_char, prelude::*};
@@ -347,6 +348,21 @@ fn balance_math_shifts(piece: Option<Tokens>) -> Option<Tokens> {
   })
 }
 
+/// natbib's citation commands without parameters, each a call of its code `\lx@natbib@<name>`.
+const CITATION_COMMANDS: [&str; 11] = [
+  "cite",
+  "citet",
+  "citep",
+  "citealt",
+  "citealp",
+  "citenum",
+  "citeauthor",
+  "citeyear",
+  "citeyearpar",
+  "citetalias",
+  "citepalias",
+];
+
 /// The binding's command for the citation form natbib's flags select (natbib.sty:685-749): `\NAT@ctype` 0 a
 /// citation, 1 the author, 2 the year, 3 the alias; `\ifNAT@par` parenthesised, `\ifNAT@swa` the citation's
 /// bracketed (`p`) form, `\ifNAT@full` the starred one. The saved `\lx@natbib@…` copies are used, so a document's
@@ -357,6 +373,12 @@ fn cite_by_flags(
   post: Option<Tokens>,
   keys: Option<Tokens>,
 ) -> Result<Tokens> {
+  // (called with no flags set, by a `\cite` written for the kernel's `\@citex`: a class whose binding loads natbib where
+  // the class does not; that caller opened no group)
+  if lookup_meaning(&T_CS!("\\NAT@ctype")).is_none() {
+    let keys = keys.unwrap_or_default();
+    return Ok(natbib_invocation("\\lx@natbib@cite", None, pre, post, keys));
+  }
   let same = |cs: &str, other: &str| {
     let meaning = lookup_meaning(&T_CS!(cs));
     meaning.is_some() && meaning == lookup_meaning(&T_CS!(other))
@@ -778,7 +800,12 @@ LoadDefinitions!({
   // (:346-347), after each later `\setcitestyle`/`\bibpunct`/`\citestyle`; the citation macros it also lets are this
   // binding's own. Perl keeps the letter in every mode (natbib.sty.ltxml:672; KNOWN_PERL_ERRORS #1445). Witnesses
   // 2511.18538, 2405.19536 (multibib's `\AtBeginDocument` fires `\NAT@set@cites`).
-  RawTeX!(r"\def\NAT@set@cites{\ifNAT@numbers\def\natexlab##1{}\else\def\natexlab##1{##1}\fi}");
+  // It also gives the document natbib's `\@citex[pre][post]{keys}`, which commands of its own call (repro
+  // index-bib/natbib_citex_called_by_a_documents_own_command; copernicus.cls:1969 lets it to `\NAT@citex` itself).
+  RawTeX!(
+    r"\def\NAT@set@cites{\ifNAT@numbers\let\@citex\NAT@citexnum\def\natexlab##1{}\else
+\let\@citex\NAT@citex\def\natexlab##1{##1}\fi}"
+  );
   def_macro_noop("\\NAT@@setcites")?;
   // natbib.sty:344-345: split a `key=value` option word (acmart-tagged calls it;
   // class census 2026-09-24).
@@ -788,8 +815,9 @@ LoadDefinitions!({
 
   //======================================================================
   // 2.3 Basic Citation Commands
-  // Override \cite from LaTeX.pool with natbib version
-  DefMacro!("\\cite OptionalMatch:* [][] Semiverbatim", sub[args] {
+  // natbib.sty:677-749 makes each citation command a macro without parameters over its own code: here the code is
+  // `\lx@natbib@<name>`, and `\<name>` a macro that calls it (`CITATION_COMMANDS`, below).
+  DefMacro!("\\lx@natbib@cite OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
@@ -797,7 +825,7 @@ LoadDefinitions!({
     let keys: Tokens = it.next().unwrap().into();
     let parenthetical = pre_raw.is_some() || post_raw.is_some();
     natbib_cite(star, pre_raw, post_raw, keys, parenthetical)
-  }, locked => true);
+  });
   // `\cite`'s parenthetical form whatever its arguments, for a package whose `\cite` has no textual form (apacite.sty:259-267
   // `\def\@BBOP{\BBOP}`); the `cite` class is kept, the macro the author wrote.
   DefMacro!("\\lx@natbib@cite@parenthetical OptionalMatch:* [][] Semiverbatim", sub[args] {
@@ -811,7 +839,7 @@ LoadDefinitions!({
 
   //======================================================================
   // \citet
-  DefMacro!("\\citet OptionalMatch:* [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citet OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
@@ -871,11 +899,11 @@ LoadDefinitions!({
       Ok(Invocation!(T_CS!("\\lx@@cite"),
         vec![Tokens::new(Explode!("citet")), bibref]))
     }
-  }, locked => true);
+  });
 
   //======================================================================
   // \citep
-  DefMacro!("\\citep OptionalMatch:* [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citep OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
@@ -944,7 +972,7 @@ LoadDefinitions!({
       Ok(Invocation!(T_CS!("\\lx@@cite"),
         vec![Tokens::new(Explode!("citep")), Tokens::new(body)]))
     }
-  }, locked => true);
+  });
 
   //======================================================================
   // 2.4 Extended Citation Commands
@@ -958,13 +986,11 @@ LoadDefinitions!({
 
   // natbib.sty:702-730: `\citealt`, `\citealp` and the capitalised forms are their own code over `\NAT@citetp`;
   // none calls `\citet`/`\citep` by name. Ours build on those bindings through private copies, so a document's
-  // redefinition of a user-level name (`\let\oldcitep\citep \renewcommand{\citep}{\oldcitep*}`, which since D1
-  // owns the name's non-call uses) does not reach them (2606.16139, 2606.30583: keys lost, mode stack broken).
-  Let!("\\lx@natbib@citet", "\\citet");
-  Let!("\\lx@natbib@citep", "\\citep");
+  // redefinition of a user-level name (`\let\oldcitep\citep \renewcommand{\citep}{\oldcitep*}`) does not reach them
+  // (2606.16139, 2606.30583: keys lost, mode stack broken).
 
   // \citealt = \bgroup \@@cite@noparens \citet ... \egroup
-  DefMacro!("\\citealt OptionalMatch:* [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citealt OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre: Option<Tokens> = it.next().unwrap().into();
@@ -977,7 +1003,7 @@ LoadDefinitions!({
   });
 
   // \citealp = \bgroup \@@cite@noparens \citep ... \egroup
-  DefMacro!("\\citealp OptionalMatch:* [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citealp OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre: Option<Tokens> = it.next().unwrap().into();
@@ -990,7 +1016,7 @@ LoadDefinitions!({
   });
 
   // \citenum
-  DefMacro!("\\citenum Semiverbatim", sub[(keys)] {
+  DefMacro!("\\lx@natbib@citenum Semiverbatim", sub[(keys)] {
     let bibref = Invocation!(T_CS!("\\@@bibref"),
       vec![Tokens::new(Explode!("Number")), keys, Tokens!(), Tokens!()]);
     Ok(Invocation!(T_CS!("\\lx@@cite"),
@@ -1005,7 +1031,7 @@ LoadDefinitions!({
   DefMacro!("\\citetext{}", "\\lx@@cite{\\NAT@open #1\\NAT@close}");
 
   // \citeauthor
-  DefMacro!("\\citeauthor OptionalMatch:* [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citeauthor OptionalMatch:* [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let star: Option<Tokens> = it.next().unwrap().into();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
@@ -1031,7 +1057,7 @@ LoadDefinitions!({
   DefMacro!("\\citefullauthor", "\\citeauthor*", protected => true);
 
   // \citeyear
-  DefMacro!("\\citeyear [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citeyear [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
     let post_raw: Option<Tokens> = it.next().unwrap().into();
@@ -1051,7 +1077,7 @@ LoadDefinitions!({
   });
 
   // \citeyearpar
-  DefMacro!("\\citeyearpar [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citeyearpar [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
     let post_raw: Option<Tokens> = it.next().unwrap().into();
@@ -1077,8 +1103,6 @@ LoadDefinitions!({
 
   //======================================================================
   // 2.5 Forcing Upper Cased Name (SUPPOSED to capitalize first letter)
-  Let!("\\lx@natbib@citealt", "\\citealt");
-  Let!("\\lx@natbib@citealp", "\\citealp");
   DefMacro!("\\Citet", "\\lx@natbib@citet");
   DefMacro!("\\Citep", "\\lx@natbib@citep");
   DefMacro!("\\Citealt", "\\lx@natbib@citealt");
@@ -1096,7 +1120,7 @@ LoadDefinitions!({
     def_macro(T_CS!(s!("\\al@{key_str}")), None, text, None)?;
   });
 
-  DefMacro!("\\citetalias [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citetalias [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
     let post_raw: Option<Tokens> = it.next().unwrap().into();
@@ -1118,7 +1142,7 @@ LoadDefinitions!({
       vec![Tokens::new(Explode!("citealias")), Tokens::new(body)]))
   });
 
-  DefMacro!("\\citepalias [][] Semiverbatim", sub[args] {
+  DefMacro!("\\lx@natbib@citepalias [][] Semiverbatim", sub[args] {
     let mut it = args.into_iter();
     let pre_raw: Option<Tokens> = it.next().unwrap().into();
     let post_raw: Option<Tokens> = it.next().unwrap().into();
@@ -1145,11 +1169,19 @@ LoadDefinitions!({
     Ok(Invocation!(T_CS!("\\lx@@cite"),
       vec![Tokens::new(Explode!("citepalias")), Tokens::new(body)]))
   });
-  Let!("\\lx@natbib@citeauthor", "\\citeauthor");
-  Let!("\\lx@natbib@citeyear", "\\citeyear");
-  Let!("\\lx@natbib@citeyearpar", "\\citeyearpar");
-  Let!("\\lx@natbib@citetalias", "\\citetalias");
-  Let!("\\lx@natbib@citepalias", "\\citepalias");
+
+  // Each a macro of the paper's to redefine, wrap or patch (`\let\cite\citep`, `\pretocmd{\citet}{…}`), unlocked where
+  // Perl's three are locked (natbib.sty.ltxml:151, :191, :225; OXIDIZED_DESIGN_DIVERGENCES #1577); the kernel's `\cite`
+  // lock (#88) ends here as natbib.sty:694 redefines `\cite`, but not for a style that only borrows this binding.
+  for name in CITATION_COMMANDS {
+    let code = T_CS!(s!("\\lx@natbib@{name}"));
+    def_macro(T_CS!(s!("\\{name}")), None, Tokens!(code), None)?;
+  }
+  if current_origin() != DefinitionOrigin::Borrowed {
+    Let!("\\cite ", "\\cite");
+    AssignValue!("\\cite:locked" => false, Some(Scope::Global));
+    AssignValue!("\\cite :locked@files" => false, Some(Scope::Global));
+  }
 
   // natbib's citation internals, which documents build their own citation commands on: the caller opens a group and
   // sets the flags `cite_by_flags` reads, then `\NAT@citetp` reads the notes and keys (natbib.sty:688-690) and
@@ -1165,6 +1197,7 @@ LoadDefinitions!({
     cite_by_flags(pre, post, keys)
   });
   Let!("\\NAT@citexnum", "\\NAT@citetp");
+  Let!("\\NAT@citex", "\\NAT@citetp");
   // natbib.sty:690, :697-701: `\cite`'s own, behind the copy of `\cite` the tufte recipe for a cite with its entry in the
   // margin keeps (`\natcite`, 1203.4558: undefined, its `\begingroup` stayed open and the margin notes after it were lost).
   Let!("\\NAT@@citetp", "\\NAT@citetp");
@@ -1930,9 +1963,17 @@ LoadDefinitions!({
     }
   );
 
-  Let!("\\citeN", "\\cite");
-  Let!("\\shortcite", "\\cite");
-  Let!("\\citeasnoun", "\\cite");
+  // natbib.sty:1077-1078 lets these three to `\cite` inside `{thebibliography}` alone: elsewhere the name is the paper's,
+  // whose `\newcommand\shortcite{\citeyearpar}` (acl.sty:195) stands, before natbib or after it.
+  with_origin(DefinitionOrigin::Stub, || -> Result<()> {
+    for name in ["\\citeN", "\\shortcite", "\\citeasnoun"] {
+      let cs = T_CS!(name);
+      if !IsDefined!(&cs) {
+        def_macro(cs, None, Tokens!(T_CS!("\\lx@natbib@cite")), None)?;
+      }
+    }
+    Ok(())
+  })?;
 
   // (natbib.sty defines it only at begin document, by the mode: `\NAT@set@cites` above)
   DefMacro!("\\natexlab{}", "#1");

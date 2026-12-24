@@ -256,8 +256,8 @@ LoadDefinitions!({
 
   // `\lx@etb@unlock` / `\lx@etb@relock` — a matched push/pop of the
   // "assign through the CS lock" flag (`state_is_unlocked()`, consumed by
-  // `install_definition`). The core `\cite` family is `locked => true`
-  // (divergence #88, commit 6f0e29477d) so a raw conference style's
+  // `install_definition`). The core `\cite` is `locked => true` without natbib
+  // (divergences #88, #1577; commit 6f0e29477d) so a raw conference style's
   // `\def\cite` / `\renewcommand\cite` cannot clobber our binding. etoolbox's
   // `\pretocmd` / `\apptocmd` are the opposite case: they re-`\edef` / `\let`
   // the target but PRESERVE the original via `\expandonce#2`, so they only WRAP
