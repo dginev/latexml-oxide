@@ -51,6 +51,9 @@ pub fn aligning_environment(
         continue;
       }
       set_align_or_class(document, &mut node, align, class)?;
+      if node.get_type() == Some(NodeType::ElementNode) {
+        node.set_attribute(document::RAGGED_ATTRIBUTE, "1")?;
+      }
       if nested && node.get_type() == Some(NodeType::ElementNode) {
         node.set_attribute(document::NESTED_LINE_ATTRIBUTE, "1")?;
       }

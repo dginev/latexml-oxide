@@ -15,13 +15,13 @@
   <resource src="LaTeXML.css" type="text/css"/>
   <resource src="ltx-article.css" type="text/css"/>
   <resource src="ltx-listings.css" type="text/css"/>
-  <table class="ltx_panels_gallery" inlist="lot" panelcols="1" placement="t" xml:id="S0.T1">
+  <table class="ltx_panels_gallery" inlist="lot" panelcols="2" placement="t" xml:id="S0.T1">
     <tags>
       <tag>Table 1</tag>
       <tag role="refnum">1</tag>
       <tag role="typerefnum">Table 1</tag>
     </tags>
-    <inline-block class="ltx_figure_panel" depth="11.8pt" height="15.4pt" panelwidth="0.36" width="124.2pt" xscale="0.900015259021897" xtranslate="-6.9pt" yscale="0.900015259021897" ytranslate="1.5pt">
+    <inline-block class="ltx_figure_panel" depth="11.5pt" height="15.1pt" panelwidth="0.36" width="124.2pt" xscale="0.882953166817666" xtranslate="-8.2pt" yscale="0.882953166817666" ytranslate="1.8pt">
       <tabular class="ltx_minipage" vattach="middle" width="138.0pt">
         <tbody>
           <tr>
@@ -35,8 +35,7 @@
         </tbody>
       </tabular>
     </inline-block>
-    <break class="ltx_break"/>
-    <inline-block class="ltx_figure_panel" depth="11.8pt" height="15.4pt" panelwidth="0.36" width="124.2pt" xscale="0.900015259021897" xtranslate="-6.9pt" yscale="0.900015259021897" ytranslate="1.5pt">
+    <inline-block class="ltx_figure_panel" depth="11.5pt" height="15.1pt" panelwidth="0.36" width="124.2pt" xscale="0.882953166817666" xtranslate="-8.2pt" yscale="0.882953166817666" ytranslate="1.8pt">
       <tabular class="ltx_minipage" vattach="middle" width="138.0pt">
         <tbody>
           <tr>
@@ -453,7 +452,7 @@
       <caption><tag close=": ">Figure 9</tag>trailing caption</caption>
     </figure>
     <pagination role="newpage"/>
-    <figure class="ltx_panels_gallery" panelcols="1" placement="tb" xml:id="S0.SS0.SSS0.Px1.fig3">
+    <figure class="ltx_panels_gallery" panelcols="2" placement="tb" xml:id="S0.SS0.SSS0.Px1.fig3">
       <float class="ltx_figure_panel ltx_float_algorithm ltx_minipage" framed="top" inlist="loa" labels="LABEL:alg:main" panelwidth="0.56" placement="H" vattach="middle" width="193.2pt" xml:id="alg2">
         <tags>
           <tag><text font="bold">Algorithm 2</text></tag>
@@ -670,8 +669,7 @@
 </listingline>
         </listing>
       </float>
-      <break class="ltx_break"/>
-      <figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" panelcols="2" panelwidth="0.42" vattach="middle" width="144.9pt" xml:id="S0.SS0.SSS0.Px1.fig2">
+      <figure class="ltx_figure_panel ltx_minipage ltx_panels_gallery" panelcols="1" panelwidth="0.42" vattach="middle" width="144.9pt" xml:id="S0.SS0.SSS0.Px1.fig2">
         <float class="ltx_figure_panel ltx_float_algorithm" framed="top" inlist="loa" labels="LABEL:alg:rpc" placement="H" xml:id="alg3">
           <tags>
             <tag><text font="bold">Algorithm 3</text></tag>
@@ -760,6 +758,7 @@
               </tags> <text font="bold">end</text> <text font="bold">while</text></listingline>
           </listing>
         </float>
+        <break class="ltx_break"/>
         <float class="ltx_figure_panel ltx_float_algorithm" framed="top" inlist="loa" labels="LABEL:alg:replace" placement="H" xml:id="alg4">
           <tags>
             <tag><text font="bold">Algorithm 4</text></tag>

@@ -713,6 +713,37 @@
     <xsl:if test="number(@panelwidth) = number(@panelwidth)">
       <xsl:value-of select="concat('--ltx-panel-width:',number(@panelwidth),';')"/>
     </xsl:if>
+    <!-- (latexml-oxide) until the stylesheets read these fractions, a box that owns rows of images fills the line it nearly
+         fills in print; its images shrink to 0.8 of their size at least, under a sheet's own `min-width` (ar5iv.css: 7rem to
+         20rem); a sub-float's margins are what its row leaves (a browser's are 40px). -->
+    <xsl:if test="number(@panelwidth) = number(@panelwidth)">
+      <xsl:variable name="panelwidth" select="number(@panelwidth)"/>
+      <xsl:choose>
+        <xsl:when test="self::ltx:graphics">
+          <xsl:for-each select="(parent::ltx:block | parent::ltx:inline-block
+                                 | parent::*[contains(@class,'ltx_figure_panel')]/parent::*)
+                                [@panelcols and contains(@width,'pt') and not(@framed)][last()]">
+            <xsl:value-of select="concat('min-width:',format-number(0.8 * $panelwidth
+                                         * number(substring-before(@width,'pt')),'0.#'),'pt;')"/>
+          </xsl:for-each>
+        </xsl:when>
+        <xsl:when test="self::ltx:block or self::ltx:inline-block">
+          <xsl:if test="@panelcols and contains(@width,'pt') and not(@framed) and $panelwidth &gt;= 0.8
+                        and ltx:graphics[contains(@class,'ltx_figure_panel')]">
+            <xsl:text>width:100%;</xsl:text>
+          </xsl:if>
+        </xsl:when>
+        <xsl:when test="contains(@class,'ltx_figure_panel')
+                        and (self::ltx:figure or self::ltx:table or self::ltx:float)">
+          <xsl:for-each select="parent::*[@panelcols and contains(@width,'pt') and not(@framed)]
+                                [ancestor::ltx:figure or ancestor::ltx:table or ancestor::ltx:float]">
+            <xsl:variable name="gap" select="(0.95 - @panelfill) * number(substring-before(@width,'pt'))
+                                             div (2 * @panelcols)"/>
+            <xsl:value-of select="concat('margin-inline:',format-number(f:if($gap &gt; 0,$gap,0),'0.#'),'pt;')"/>
+          </xsl:for-each>
+        </xsl:when>
+      </xsl:choose>
+    </xsl:if>
     <xsl:if test="number(@panelfill) = number(@panelfill)">
       <xsl:value-of select="concat('--ltx-panel-fill:',number(@panelfill),';')"/>
     </xsl:if>

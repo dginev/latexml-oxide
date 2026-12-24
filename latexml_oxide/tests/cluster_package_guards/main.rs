@@ -1386,3 +1386,4 @@ mod regress_2605_clusters;
 /// every TL class in a hello-world document, raw-loaded. Each guard is the
 /// minimal repro of one failure cluster among the usable classes.
 mod class_census;
+mod perfect_kernel_batchfigrows;

@@ -486,6 +486,8 @@ LoadDefinitions!({
   DefRegister!("\\abovecaptionskip" => Glue!("12pt"));
   DefRegister!("\\belowcaptionskip" => Glue!("12pt"));
   DefRegister!("\\captionindent"    => Glue!("3pc"));
+  // amsart.cls:1385, amsbook.cls:1281, amsproc.cls:1321 (read by `reset_float_box`)
+  RawTeX!(r"\def\@floatboxreset{\global\@minipagefalse \centering}");
   DefPrimitive!("\\nonbreakingspace", "\u{00A0}");
   DefMacro!("\\fullwidthdisplay", None, "");
   DefRegister!("\\listisep" => Glue::new(0));

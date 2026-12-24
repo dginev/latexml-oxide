@@ -23,6 +23,7 @@ pub const FRONTMATTER_CONVENTIONS: FmConventions = FmConventions {
 LoadDefinitions!({
   // (this binding's frontmatter conventions, first: OXIDIZED_DESIGN_DIVERGENCES #837)
   declare_frontmatter_conventions(&FRONTMATTER_CONVENTIONS);
+  engine::latex_constructs::declare_double_floats_centred();
   // Dependencies — Perl mn2e_support.sty.ltxml L18-23 conditionally loads
   // only dcolumn/natbib/graphicx based on the matching option flags.
   // NOTE: Perl does NOT load amsmath even when @useAMS is set — the

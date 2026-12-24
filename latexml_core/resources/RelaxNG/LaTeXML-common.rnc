@@ -186,7 +186,7 @@ Panel.attributes =
   ## the panel's width as a fraction of the line its row is set against (the width the source states for it).
   attribute panelwidth { xsd:decimal }?
 
-## (latexml-oxide) Attributes of a float whose panels are set in rows, or of a sized float
+## (latexml-oxide) Attributes of a float, or a box in one, whose panels are set in rows, or of a sized float
 ## (OXIDIZED_DESIGN_DIVERGENCES #887): the most columns a row takes.
 PanelGrid.attributes =
   attribute panelcols { xsd:nonNegativeInteger }?,

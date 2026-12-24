@@ -14286,12 +14286,10 @@ the argument's own list is already closed by then: what it repacks is the list a
 read in the middle of a paragraph (`\lx@note`, `mode => 'inline_internal_vertical'`) whose argument began a paragraph
 of its own, that is the paragraph around the note, repacked as if it had ended there, so a measured box counts the text
 before and after the note as separate lines. tex.web §1100 ends the box's own paragraph (`end_graf` before `package`).
-Minimal trigger: `\setbox0\vbox{\hsize=5cm Text\footnote{F one.} more.\par}\the\ht0` (Perl and Rust: 30.83pt;
-pdflatex 6.83pt). Open in Rust: since 66l `\marginpar`'s text is an inline block too, so a margin note measured in a box
-counts the same way (`perfect_kernel_batch58::notes_measure_as_their_mark` case 3, 18.83pt; pdflatex loses such a
-float). Undoing only the leaked mode when the open paragraph began before the argument, and keeping the note an item of
-its line, measures both as one line but changes the notes' trailing-space trimming in `50_structure::{enum,fancyhdr}`:
-a design of its own.
+Minimal trigger: `\setbox0\vbox{\hsize=5cm Text\footnote{F one.} more.\par}\the\ht0` (Perl: 30.83pt;
+pdflatex 6.83pt). Fixed in Rust: the repair resumes the mode alone (`stomach::resume_bound_mode`), and a command that is
+inline by its declaration (`mode => 'inline_internal_vertical'`: a note, a margin note, an inline minipage) is an item of
+its paragraph's line (`in_hlist`, `repack_paragraph`). Guard `perfect_kernel_batch58::notes_measure_as_their_mark`.
 
 ## 664. IEEEtran's `\keywords` refuses the document's
 

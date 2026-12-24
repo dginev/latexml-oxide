@@ -745,9 +745,11 @@ impl Parameter {
       end_semiverbatim()?;
     }
 
-    // Perl Parameter.pm lines 139-141: avoid mode change leaking out of parameter digestion
+    // Perl Parameter.pm lines 139-141: avoid mode change leaking out of parameter digestion. The list being built is not
+    // repacked: the argument's boxes are in a list of their own, so a paragraph on it is the enclosing one, which lost the
+    // space before `\begin{minipage}[c]` (1705.06399 Fig. 3; in Perl an empty list happens to stand after it).
     if mode != lookup_mode() && mode != crate::pin!("horizontal") {
-      crate::stomach::leave_horizontal_internal();
+      crate::stomach::resume_bound_mode();
     }
 
     Ok(digested_value)

@@ -31,7 +31,8 @@ text_attributes =
   Positionable.attributes,
   Fontable.attributes,
   Colorable.attributes,
-  Backgroundable.attributes
+  Backgroundable.attributes,
+  PanelGrid.attributes
 
 ## Content model for \elementref{text}.
 text_model = Inline.model

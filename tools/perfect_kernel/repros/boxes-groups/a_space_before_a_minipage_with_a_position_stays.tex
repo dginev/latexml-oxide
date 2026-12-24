@@ -1,0 +1,30 @@
+% shape of: 1705.06399 Fig. 3 (two `\begin{minipage}[c]{0.98\textwidth}` on two source lines: two lines in its PDF)
+% oracle:  pdflatex 0 errors; the space and the `\hspace` stand between the boxes, Figure 1 has two lines and Figure 2 one
+% engines: rust MAIN1481: `</inline-block><inline-block` in both paragraphs; Perl 0.8.8 keeps the spaces (Parameter.pm:141 repacks too, but an empty list stands after the space there)
+% expect:  a position argument is only tested (latex.ltx:16305), never typeset: what stands before the box stays, a tie and a space after a `tabular` too
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     lacks `</inline-block><inline-block`
+% row:     lacks `</tabular><inline-block`
+% row:     count 1 `panelcols="1"`
+% row:     count 1 `panelcols="2"`
+\documentclass{article}
+\newcommand\M[2]{\begin{minipage}#1{#2}w\end{minipage}}
+\begin{document}
+A \M{}{1cm} \M{[c]}{1cm} B
+
+A \M{}{1cm}\hspace{1cm}\M{[t][1cm][b]}{1cm} B
+
+A \begin{tabular}{l}w\end{tabular} \M{[c]}{1cm} B \M{}{1cm}~\M{[c]}{1cm} C
+
+\begin{figure}
+\M{[c]}{.98\textwidth}
+\M{[c]}{.98\textwidth}
+\caption{Two lines}
+\end{figure}
+\begin{figure}
+\M{[t]}{.6\textwidth}\M{[t]}{.6\textwidth}
+\caption{One line}
+\end{figure}
+\end{document}

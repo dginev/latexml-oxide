@@ -33,7 +33,8 @@ inline-block_attributes =
   ID.attributes,
   Positionable.attributes,
   Transformable.attributes,
-  Backgroundable.attributes
+  Backgroundable.attributes,
+  PanelGrid.attributes
 
 ## Content model for \elementref{inline-block}.
 inline-block_model = Block.model

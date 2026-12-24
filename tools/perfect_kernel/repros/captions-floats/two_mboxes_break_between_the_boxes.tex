@@ -1,0 +1,21 @@
+% shape of: astro-ph0307049 (three `\mbox{A\quad B}` in one paragraph), 1903.03129
+% oracle:  pdflatex 0 errors; two rows of two images in each figure (the second box does not fit beside the first)
+% engines: rust MAIN1468: one paragraph of four images, no line end in Figure 1
+% expect:  the line ends between the two boxes, not after the third image as the images' own widths (3 x 0.3) would set it
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px 1+1+1+1 under ar5iv.css, Figure 1 four in a line under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 2 `<break`
+% row:     lacks `xml:id="S0.F1.g3"/><break`
+% row:     lacks `xml:id="S0.F1.g3"/> <break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\centering \mbox{\I{0.3}{a}\I{0.3}{b}}
+\mbox{\I{0.3}{a}\I{0.3}{b}}\caption{A space between.}\end{figure}
+\begin{figure}\centering \mbox{\I{0.3}{a}\I{0.3}{b}}\\
+\mbox{\I{0.3}{a}\I{0.3}{b}}\caption{A line end between (right today).}\end{figure}
+\end{document}

@@ -1,0 +1,22 @@
+% shape of: 2105.00361 in a 12pt class
+% oracle:  pdflatex 0 errors; lines of Figures 1-3: 1, 2, 2 (`\emergencystretch` is 3em of cmr12, 35.25pt: a line falls
+%          short by at most 153pt of 390pt)
+% engines: rust MAIN1501: Figure 1 has 2 lines; at the bindings' 10pt em Figures 2 and 3 have 1
+% expect:  the em is the class's body size's, which the bindings' \normalsize (10pt) is not
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty
+% row:     errors 0
+% row:     count 1 `panelcols="2"`
+% row:     count 2 `<break class="ltx_break"/>`
+\documentclass[12pt]{article}
+\usepackage{graphicx}
+\newcommand\Pb[1]{\begin{minipage}{#1\linewidth}\rule{\linewidth}{9pt}\end{minipage}}
+\begin{document}
+\begin{figure}[p]\Pb{.60} \Pb{.9}
+\caption{All: one line}\end{figure}\clearpage
+\begin{figure}[p]\Pb{.62} \Pb{.9}
+\caption{All: two lines}\end{figure}\clearpage
+\begin{figure}[p]\Pb{.66} \Pb{.9}
+\caption{All: two lines}\end{figure}\clearpage
+\end{document}

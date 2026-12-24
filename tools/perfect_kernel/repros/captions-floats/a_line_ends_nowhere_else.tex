@@ -1,0 +1,26 @@
+% shape of: 2008.06630 Fig. 6 (images TeX cannot part)
+% oracle:  pdflatex 0 errors; one overfull line in each figure: a penalty of 10000 forbids the break at the glue after it, a kern before a box is no breakpoint, `\hspace*` is `\nobreak\hskip` (latex.ltx:9427), `\unskip` takes the glue away
+% engines: rust MAIN1481: two rows in each; FIGROWSr1: one row in Figures 1, 3, 4 and 6-8
+% expect:  TeX's list decides, not what the glue leaves in the document
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     lacks `<break`
+% row:     count 8 `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[1]{\includegraphics[width=.6\linewidth]{example-image-#1}}
+\begin{document}
+\begin{figure}[p]\centering \I{a}%
+\I{b}\caption{A}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\nobreak
+\I{b}\caption{B}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}~\I{b}\caption{C}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\kern2pt\I{b}\caption{D}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a} \nolinebreak \I{b}\caption{E}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}
+\unskip\I{b}\caption{F}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\,\I{b}\caption{G}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\hspace*{1mm}\I{b}\caption{H}\end{figure}
+\end{document}

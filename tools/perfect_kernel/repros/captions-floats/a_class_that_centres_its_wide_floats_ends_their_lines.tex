@@ -1,0 +1,25 @@
+% shape of: 1808.10513 Fig. 4, 1504.01710 Fig. 2 (`{figure*}` of images 0.55\textwidth wide, no `\centering`)
+% oracle:  pdflatex 0 errors; lines of Figures 1 and 2: 3, 1 (mnras.cls:1570 `\@dblfloat{figure}\centering`; its
+%          `{figure}` is not centred)
+% engines: rust MAIN1501: 3, 2; with no reading of the class's `\centering`, Figure 1 has 2
+% expect:  the lines of a wide float of MNRAS end at the first breakpoint they need, those of a narrow one do not
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: mnras.cls graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="1"`
+% row:     count 1 `panelcols="2"`
+% row:     count 2 `<break class="ltx_break"/>`
+\documentclass{mnras}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure*}
+\includegraphics[width=0.55\textwidth]{example-image-a}
+\includegraphics[width=0.55\textwidth]{example-image-a}
+\includegraphics[width=0.55\textwidth]{example-image-a}
+\caption{All: wide}\end{figure*}
+\begin{figure}
+\includegraphics[width=0.4\linewidth]{example-image-a}
+\includegraphics[width=0.7\linewidth]{example-image-a}
+\caption{All: narrow}\end{figure}
+\end{document}

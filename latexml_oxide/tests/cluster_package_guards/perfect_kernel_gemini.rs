@@ -2310,14 +2310,14 @@ fn bare_subfloat_has_a_phantom_caption() {
   let body = "\\documentclass{article}\n\\usepackage{graphicx}\n\\usepackage{PKG}\n\\begin{document}\n\\begin{figure}\n\\subfloat{\\rule{1cm}{1cm}}\n\\subfloat[]{\\rule{1cm}{1cm}}\n\\subfloat[Cap C]{\\rule{1cm}{1cm}}\n\\caption{Main}\n\\end{figure}\n\\end{document}\n";
   // subcaption sets its sub-captions small and lists them; subfig does neither. subfig measures the body
   // (subfig.sty:375-376 `\sbox\@tempboxa{#2}`), so its panels state their 1cm (`note_sub_float_body_width`), three on
-  // a line as pdflatex sets them; subcaption's `\subfloat` sizes its box of its own accord and states none.
+  // a line as pdflatex sets them; subcaption's `\subfloat` boxes its body at its natural width (FIGROWS), the same.
   let rule = r#"<rule height="28.5pt" width="28.5pt"/>"#;
   for (pkg, small, inlist, panel) in [
     (
       "subcaption",
       (r#"<text fontsize="90%">"#, "</text>"),
       r#" inlist="lof""#,
-      "",
+      r#" panelwidth="0.082""#,
     ),
     ("subfig", ("", ""), "", r#" panelwidth="0.082""#),
   ] {

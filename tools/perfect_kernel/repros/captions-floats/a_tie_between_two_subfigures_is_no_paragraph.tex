@@ -1,0 +1,77 @@
+% shape of: 1503.07490, 2412.15287, 1912.05341, 2111.00282 and 2411.03240 (babel, `~ %add desired spacing` between sub-figures)
+% oracle:  pdflatex 0 errors; one line in each figure but the last, whose `\linebreak` ends its first
+% engines: rust FIGROWSr3: an empty `<p>` on a row of its own in Figures 1, 2, 6, 7 and 8; MAIN1501: the lines of the PDF
+% expect:  a paragraph that prints nothing (a penalty, a discretionary, glue) between two panels is no panel, and ends no row
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: subcaption.sty english.ldf example-image-a.pdf
+% row:     errors 0
+% row:     count 7 `panelcols="3"`
+% row:     count 1 `panelcols="2"`
+% row:     count 1 `<break class="ltx_break"/>`
+% row:     lacks `<p class="ltx_figure_panel"/>`
+% row:     lacks `<p/>`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\usepackage[english]{babel}
+\extrafloats{20}
+\newcommand\X[1]{\includegraphics[width=1in]{example-image-a}\caption{#1}}
+\begin{document}
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+~ %add desired spacing
+ %(or a blank line)
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+~ %add desired spacing
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: a tie}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+\leavevmode\nobreak\ %
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+\nobreakspace
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: a penalty and a space}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+\allowbreak
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+\leavevmode\penalty0
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: a penalty}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+\linebreak[1]
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+\nolinebreak
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: optional line ends}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+\-
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+\hfil
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: a discretionary}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{minipage}[b]{0.31\textwidth}\X{One}\end{minipage}
+~
+\begin{minipage}[b]{0.31\textwidth}\X{Two}\end{minipage}
+\leavevmode\nobreak\ %
+\begin{minipage}[b]{0.31\textwidth}\X{Three}\end{minipage}
+\end{figure}\clearpage
+\begin{figure}[p]
+\subcaptionbox{One}{\includegraphics[width=1in]{example-image-a}}
+~
+\subcaptionbox{Two}{\includegraphics[width=1in]{example-image-a}}
+~
+\subcaptionbox{Three}{\includegraphics[width=1in]{example-image-a}}
+\caption{All: boxes}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{subfigure}[b]{0.31\textwidth}\X{One}\end{subfigure}
+~
+\begin{subfigure}[b]{0.31\textwidth}\X{Two}\end{subfigure}
+\linebreak
+\begin{subfigure}[b]{0.31\textwidth}\X{Three}\end{subfigure}
+\caption{All: a forced line end}\end{figure}
+\end{document}

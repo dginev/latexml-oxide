@@ -284,6 +284,7 @@ fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
       failed.push(format!("{class} lines: expected {expected}, found {found}"));
     }
   }
+  failed.extend(super::perfect_kernel_batchfigrows::row_owner_misses(&xml));
   let mut fragment_failed = false;
   for check in &row.checks {
     let miss = match check {

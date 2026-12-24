@@ -1,0 +1,36 @@
+% shape of: cond-mat0510741 (`\\[0.3cm]`), 2609.17911 (`\parbox`, `\\[2pt]`), 1312.5886 (`\\[-5.5ex]`), 2105.08612 (`\\` then a blank line)
+% oracle:  pdflatex 0 errors; every figure two rows of two images
+% engines: rust MAIN1468: four images in one run, no `ltx:break` ; Perl 0.8.8 the same, 0 errors
+% expect:  the line ends the source states in a box are rows, as they are directly in a float (twin: the same content in the float)
+% status:  GREEN (FIGROWS)
+% page:    PDF 2+2; today at 1400 px 1+1+1+1 under ar5iv.css, 3+1 under LaTeXML.css; with flex rows put into the box by hand 2+2 at 1400, 800 and 390 px, both sheets
+% preload: ar5iv.sty
+% requires: graphics.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     has `xml:id="S0.F1.g2"/> <break`
+% row:     has `xml:id="S0.F2.g2"/> <break`
+% row:     has `xml:id="S0.F3.g2"/> <break`
+% row:     has `xml:id="S0.F4.g2"/> <break`
+% row:     has `xml:id="S0.F5.g2"/> <break`
+% row:     has `xml:id="S0.F6.g2"/> <break`
+% row:     count 6 `<break`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.3}{a}\I{0.3}{b}\\
+\I{0.3}{a}\I{0.3}{b}\end{minipage}\caption{A line end.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.3}{a}\I{0.3}{b}\\[3mm]
+\I{0.3}{a}\I{0.3}{b}\end{minipage}\caption{A line end with a skip.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.3}{a}\I{0.3}{b}
+
+\I{0.3}{a}\I{0.3}{b}\end{minipage}\caption{A blank line.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\I{0.3}{a}\I{0.3}{b}\par\vspace{2mm}
+\I{0.3}{a}\I{0.3}{b}\end{minipage}\caption{A paragraph and a skip.}\end{figure}
+\begin{figure}\parbox{0.9\linewidth}{\I{0.3}{a}\I{0.3}{b}\\[-1ex]
+\I{0.3}{a}\I{0.3}{b}}\caption{A parbox.}\end{figure}
+\begin{figure}\begin{minipage}{1\linewidth}\begin{center}
+\I{0.3}{a}\I{0.3}{b}\\
+\I{0.3}{a}\I{0.3}{b}
+\end{center}\end{minipage}\caption{A center in the box.}\end{figure}
+\end{document}

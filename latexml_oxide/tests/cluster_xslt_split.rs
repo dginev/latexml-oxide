@@ -3256,10 +3256,10 @@ mod picture_svg_on_the_live_dom {
       format!(r#"</div><div class="ltx_logical-block"><div id="p2" class="ltx_para">{ca}{ca}</div></div>"#),
       format!(r#"<div class="ltx_logical-block"><div id="p3" class="ltx_para">{cz}{ca}</div></div>"#),
       format!(
-        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}{ca}</div></figure>"#
+        r#"<figure id="S0.F1" class="ltx_figure"><div class="ltx_block ltx_minipage ltx_align_center ltx_align_middle" style="--ltx-box-width:138.0pt;">{cz}<div class="ltx_break"></div>{ca}</div></figure>"#
       ),
       format!(
-        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.8;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}{shared}</div></div><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}{shared}</div></div></div></figure>"#
+        r#"<figure id="S0.F2" class="ltx_figure ltx_panels_gallery" style="--ltx-panel-cols:2;--ltx-panel-line:1;--ltx-panel-column:34.5;--ltx-panel-fill:0.8;"><div class="ltx_flex_figure"><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}<div class="ltx_break"></div>{shared}</div></div><div class="ltx_flex_cell ltx_flex_size_2" style="--ltx-panel-width:0.4;">{mini}{shared}<div class="ltx_break"></div>{shared}</div></div></div></figure>"#
       ),
       format!(
         r#"<div id="p4" class="ltx_para"><p class="ltx_p">In text <span class="ltx_picture_line">{a}{z}{a}</span> end.</p></div>"#

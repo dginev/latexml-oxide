@@ -1,0 +1,49 @@
+% shape of: 2606.24649 Tables 2 and 3 (.47 + .04 + .49 of the line), 2608.07955 Fig. 5 (.715 + .005 + .28)
+% oracle:  pdflatex 0 errors; one line in Figures 1-6, two in 7-8, which exceed the line by 345sp (tex.web §§103-107: a factor
+%          is rounded to 2^-16)
+% engines: rust FIGROWSr3: two rows in each but Figure 6; MAIN1501: two rows in Figures 4 and 5, one in 7 and 8
+% expect:  a row's widths are added up in scaled points, not as the one-decimal `width` states them
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty subcaption.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 6 `panelcols="2"`
+% row:     count 2 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx,subcaption}
+\extrafloats{20}
+\newcommand\I{\centering\includegraphics[width=1in]{example-image-a}}
+\begin{document}
+\begin{figure}[p]\centering
+\begin{minipage}[t]{.47\linewidth}\I\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}[t]{.49\linewidth}\I\end{minipage}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}[t]{.45\linewidth}\I\end{minipage}\hspace{0.1\linewidth}%
+\begin{minipage}[t]{.45\linewidth}\I\end{minipage}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}[t]{.715\linewidth}\I\end{minipage}\hspace{0.005\linewidth}%
+\begin{minipage}[t]{.28\linewidth}\I\end{minipage}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}{.47\linewidth}\I\end{minipage}\hspace{0.04\linewidth}%
+\begin{minipage}{.49\linewidth}\I\end{minipage}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\parbox{.45\linewidth}{Words, and more of them}\hspace{0.1\linewidth}%
+\parbox{.45\linewidth}{Words, and more of them}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{subfigure}[t]{.47\linewidth}\I\caption{A}\end{subfigure}\hspace{0.04\linewidth}%
+\begin{subfigure}[t]{.49\linewidth}\I\caption{B}\end{subfigure}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}[t]{.49\linewidth}\I\end{minipage}\hspace{0.02\linewidth}%
+\begin{minipage}[t]{.49\linewidth}\I\end{minipage}
+\caption{All}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\begin{minipage}[t]{.32\linewidth}\centering Pa\end{minipage}\hspace{0.36\linewidth}%
+\begin{minipage}[t]{.32\linewidth}\centering Pb\end{minipage}
+\caption{All}\end{figure}
+\end{document}

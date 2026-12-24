@@ -157,7 +157,8 @@ block_attributes =
   Common.attributes,
   ID.attributes,
   Positionable.attributes,
-  Backgroundable.attributes
+  Backgroundable.attributes,
+  PanelGrid.attributes
 
 ## Content model for \elementref{block}.
 block_model = Block.model

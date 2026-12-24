@@ -401,6 +401,12 @@ impl Constructor {
       mode == crate::pin!("horizontal")
         || crate::common::arena::with(mode, |mode| mode.ends_with("vertical"))
     };
+    // An inline block (a note, a minipage, a `\vbox`) set in a paragraph is an item of its line (`repack_paragraph`).
+    let in_hlist = lookup_mode() == crate::pin!("horizontal")
+      && self
+        .declared_mode
+        .and_then(|declared| declared.mode)
+        .is_some_and(|mode| mode == crate::pin!("inline_internal_vertical"));
     // (where the box lists of its arguments and body open: a Fatal inside one closes it as this whatsit, OD #251)
     let mark = crate::stomach::pending_list_mark();
     // (the frame depth it starts at, where its `after_digest_body` runs, and the one its begin code leaves, where its
@@ -493,6 +499,9 @@ impl Constructor {
         self.declared_mode.is_some_and(|mode| mode.restricted_box),
       )
       .inspect_err(|_| crate::stomach::clear_pending_list_closers(mark))?;
+    if in_hlist {
+      whatsit.set_property("in_hlist", true);
+    }
 
     // Call any 'After' code.
     let mut post = match self.execute_after_digest(&mut whatsit) {

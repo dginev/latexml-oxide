@@ -45,6 +45,7 @@ Attributes cover a variety of styling and position shifting properties.</a:docum
     <ref name="Fontable.attributes"/>
     <ref name="Colorable.attributes"/>
     <ref name="Backgroundable.attributes"/>
+    <ref name="PanelGrid.attributes"/>
   </define>
   <define name="text_model">
     <a:documentation>Content model for \elementref{text}.</a:documentation>

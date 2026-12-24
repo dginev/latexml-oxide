@@ -1,0 +1,18 @@
+% shape of: an `\mbox` that paints: `\colorbox{…}{image image}`
+% oracle:  pdflatex 0 errors; the two images on one line, on yellow
+% engines: rust FIGROWSr1: the `ltx:text` that paints directly in the figure, which the schema does not allow; MAIN1481: a paragraph
+% expect:  the line stays a paragraph: the float cannot hold what carries the background
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty xcolor.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     lacks `ltx_figure_panel`
+% row:     count 1 `<text backgroundcolor="#FFFF00"`
+\documentclass{article}
+\usepackage{graphicx,xcolor}
+\begin{document}
+\begin{figure}
+\colorbox{yellow}{\includegraphics[width=.6\linewidth]{example-image-a.pdf} \includegraphics[width=.6\linewidth]{example-image-b.pdf}}
+\caption{One line, overfull}
+\end{figure}
+\end{document}

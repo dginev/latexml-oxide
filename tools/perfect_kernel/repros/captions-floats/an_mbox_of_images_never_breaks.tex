@@ -1,0 +1,29 @@
+% shape of: 0710.0118, 2407.16115 (three of 0.33 and two spaces), 1506.06594 (two of 0.5 and a space), 1903.03129
+% oracle:  pdflatex 0 errors; one row in each figure (TeX breaks no line in an `\hbox`; the last is overfull)
+% engines: rust MAIN1468: a paragraph of images, no row (the page stacks them under ar5iv.css)
+% expect:  an `\mbox` or `\hbox` of images is one row however wide they add up
+% status:  GREEN (FIGROWS)
+% page:    PDF 3, 2, 2; today at 1400 px one image per line under ar5iv.css; right under LaTeXML.css
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 1 `panelcols="3"`
+% row:     count 2 `panelcols="2"`
+% row:     lacks `<break`
+% row:     has `panelwidth="0.33" xml:id="S0.F1.g3"/>`
+% row:     has `panelwidth="0.6" xml:id="S0.F3.g2"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}\mbox{
+\I{0.33}{a}
+\I{0.33}{b}
+\I{0.33}{c}
+}\caption{Three thirds.}\end{figure}
+\begin{figure}\begin{center}
+\mbox{\I{0.5}{a}
+\I{0.5}{b}}
+\end{center}\caption{Two halves.}\end{figure}
+\begin{figure}\centering\mbox{\I{0.6}{a}\I{0.6}{b}}\caption{Overfull.}\end{figure}
+\end{document}

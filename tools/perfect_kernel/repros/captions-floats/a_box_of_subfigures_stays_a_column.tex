@@ -1,0 +1,30 @@
+% shape of: 2209.01559 (two `\subfigure`s in a 0.5 minipage beside a minipage; there the second holds a sub-figure too)
+% oracle:  pdflatex 0 errors; two columns: two images one under another, and one beside them
+% engines: rust MAIN1468: the first minipage is dissolved, its sub-figures and the second box are one row of three, 1.39 of the line
+%          (`collapse_float`, latex_constructs/mod.rs:11020); Perl 0.8.8 dissolves it too (latex_constructs.pool.ltxml:3444-3471), 0 errors
+% expect:  the box stays a panel of the float's row of two, with its own lines
+% status:  GREEN (FIGROWS)
+% page:    PDF two columns; today at 1400 px three images in a line, both sheets
+% preload: ar5iv.sty
+% requires: graphicx.sty subfigure.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     lacks `panelcols="3"`
+% row:     count 1 `panelcols="2"`
+% row:     has `panelwidth="0.4"`
+\documentclass{article}
+\usepackage{graphicx,subfigure}
+\newcommand\I[2]{\includegraphics[width=#1\linewidth]{example-image-#2}}
+\begin{document}
+\begin{figure}
+\begin{minipage}{0.5\linewidth}
+\centering
+\subfigure[M]{\I{0.99}{a}}\vspace{1pt}
+\subfigure[S]{\I{0.99}{b}}
+\end{minipage}
+\begin{minipage}{0.4\linewidth}
+\centering
+\I{0.9}{c}
+\end{minipage}
+\caption{A stack beside an image.}
+\end{figure}
+\end{document}

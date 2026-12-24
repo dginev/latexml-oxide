@@ -1,0 +1,32 @@
+% shape of: 2111.15616 Table 1 (`\rule{\textwidth}{.5pt}\vspace{2ex}` before a tabular), 1103.4170, 1910.05281 (`\vspace` between images)
+% oracle:  pdflatex 0 errors; two lines in each figure: glue after the `\vspace`, a penalty below 10000, a kern before glue, a discretionary (tex.web §866-§869)
+% engines: rust FIGROWSr1: one row in Figures 1-9 and 11; MAIN1481: two in each
+% expect:  boxes share an overfull line only where the engine knows that TeX can end none between them
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf example-image-b.pdf
+% row:     errors 0
+% row:     count 11 `<break class="ltx_break"/>`
+% row:     lacks `panelcols="2"`
+\documentclass{article}
+\usepackage{graphicx}
+\extrafloats{20}
+\newcommand\I[1]{\includegraphics[width=.6\linewidth]{example-image-#1}}
+\begin{document}
+\begin{figure}[p]\centering \I{a}\vspace{2ex}
+\I{b}\caption{A}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a} \vspace{2ex}
+\I{b}\caption{B}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\allowbreak\I{b}\caption{C}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\penalty0\I{b}\caption{D}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\linebreak[0]\I{b}\caption{E}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\kern2pt{} %
+\I{b}\caption{F}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\-\I{b}\caption{G}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\hfil\I{b}\caption{H}\end{figure}\clearpage
+\begin{figure}[p]\centering \rule{\textwidth}{.5pt}\vspace{2ex}
+\begin{tabular}{cc}Run & x\end{tabular}\caption{I}\end{figure}\clearpage
+\begin{figure}[p]\centering \begin{minipage}{.6\linewidth}\I{a}\end{minipage} \vspace{1ex}
+\begin{minipage}{.6\linewidth}\I{b}\end{minipage}\caption{J}\end{figure}\clearpage
+\begin{figure}[p]\centering \I{a}\hspace{1pt}\I{b}\caption{K}\end{figure}
+\end{document}

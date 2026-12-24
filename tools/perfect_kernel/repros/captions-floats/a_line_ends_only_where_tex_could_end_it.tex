@@ -1,0 +1,62 @@
+% shape of: 2105.00361, 1703.01689 Figs 2 and 3, 1103.1816 Fig. 10 (two `[b]{0.5\linewidth}` halves, `\hspace{0.2cm}` between)
+% oracle:  pdflatex 0 errors; lines of Figures 1-8: 1, 1, 2, 2, 2, 2, 2, 1 (tex.web §108: the first box alone is too short a
+%          line where the paragraph has no glue without limit, `\tolerance` 9999, `\emergencystretch` 3em)
+% engines: rust FIGROWSr3: Figures 1, 2, 7 and 8 have 2, 2, 3 and 2; MAIN1501: Figure 2 has 2, Figures 3-5 have 1
+% expect:  a row ends before the panel that overflows only where TeX could end the line
+% status:  GREEN (FIGROWS)
+% preload: ar5iv.sty
+% requires: graphicx.sty example-image-a.pdf
+% row:     errors 0
+% row:     count 4 `panelcols="2"`
+% row:     count 5 `<break class="ltx_break"/>`
+\documentclass{article}
+\usepackage{graphicx}
+\extrafloats{20}
+\newcommand\I[1]{\includegraphics[width=#1\linewidth]{example-image-a}}
+\newcommand\M[1]{\begin{minipage}[b]{#1\linewidth}\centering\I{.8}\end{minipage}}
+\begin{document}
+\begin{figure}[p]
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\caption{All: justified}\end{figure}\clearpage
+\begin{figure}[p]
+\I{.6}\allowbreak\I{.6}
+\caption{All: justified, a penalty}\end{figure}\clearpage
+\begin{figure}[p]\centering
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\caption{All: centred}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{center}
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\end{center}
+\caption{All: a centred environment}\end{figure}\clearpage
+\begin{figure}[p]\rightskip=0pt plus 1fil
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\caption{All: a skip}\end{figure}\clearpage
+\begin{figure}[p]
+\M{0.7}
+\hspace{0.2cm}
+\M{0.5}
+\caption{All: justified, a shorter rest}\end{figure}\clearpage
+\begin{figure}[p]
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\caption{All: three halves}\end{figure}\clearpage
+\begin{figure}[p]
+\begin{minipage}{\linewidth}
+\M{0.5}
+\hspace{0.2cm}
+\M{0.5}
+\end{minipage}
+\caption{All: in a box}\end{figure}
+\end{document}

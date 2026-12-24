@@ -1,6 +1,7 @@
 //! `insert_block_as` (Perl `insertBlock`, TeX_Box.pool.ltxml), one function.
 
 use super::*;
+use crate::latex_constructs::settle_box_lines;
 
 /// This attempts to be a generalize vbox construction;
 ///
@@ -111,8 +112,8 @@ pub(super) fn insert_block_as(
 
   // The row separators the panel grid rule records in a float's `{center}`-like capture (`note_panel_separator`) are
   // marks for the float's `arrange_panels`, not the box's content: they choose no container, are hoisted nowhere and
-  // stay where they are — reaching the float where the capture unwraps into it, and leaving with a capture that stays
-  // a container (`drop_panel_separators`), in which they separate none of the float's panels. As content, a leading
+  // stay where they are — reaching the float where the capture unwraps into it, and ending the lines of a capture that
+  // stays a container (`settle_box_lines`), in which they separate none of the float's panels. As content, a leading
   // `\hspace*{5pt}`'s (or `\hskip`'s) `ltx:break` chose the inline candidate that holds it: the `\parbox` panels
   // after it were hoisted out as `logical-block`s and the caption kept in the capture's `ltx:block` (1710.06503 Fig 1,
   // the ws-procs961x669 binding net; repro captions-floats/an_hspace_star_opens_the_row_paragraph).
@@ -187,6 +188,8 @@ pub(super) fn insert_block_as(
   // 57g); whether it then stands as that float or sits in a paragraph is settled when the
   // paragraph closes (`settle_float_paragraph`, latex_constructs).
   if let Some(float) = absorb_figure_material(document, &nodes)? {
+    // (its line ends with it)
+    settle_box_lines(document, &float, Some(document::get_node_qname(&float)))?;
     node_tags = vec![document::get_node_qname(&float)];
     nodes = vec![float];
   }
@@ -453,6 +456,9 @@ pub(super) fn insert_block_as(
       .all(|tag| document::can_contain_qsym(context_tag, *tag))
   {
     // No attributes, contents allowed in context?
+    if boxed {
+      settle_box_lines(document, &container, Some(context_tag))?;
+    }
     // (into an aligning environment's lines, what this capture held stays apart: a line end between each two, #1200)
     if context
       .get_attribute(document::ALIGNED_LINES_ATTRIBUTE)
@@ -489,6 +495,12 @@ pub(super) fn insert_block_as(
           document.set_attribute(&mut nodes[0], k, v)?;
         }
       }
+      if boxed {
+        // (the box's own `\centering` says nothing of the paragraph it stands in)
+        nodes[0].remove_attribute(document::RAGGED_ATTRIBUTE).ok();
+        // (a line end beside a box's only piece separates nothing)
+        settle_box_lines(document, &container, None)?;
+      }
       // the lone child takes the box's attributes, and so its mark (OXIDIZED_DESIGN #715)
       if container.has_attribute(document::FIELD_BOX_ATTRIBUTE) {
         document.mark_field_box(&mut nodes[0]);
@@ -512,7 +524,7 @@ pub(super) fn insert_block_as(
       && !with(nc, |s| s.starts_with("svg:"))
     {
       // rename the capture to that container
-      drop_panel_separators(document, &container);
+      settle_box_lines(document, &container, Some(nc))?;
       document.rename_node_qsym(container, nc, true)?;
       return Ok(nodes);
     }
@@ -521,7 +533,6 @@ pub(super) fn insert_block_as(
   // the in-conditional-assignments from Perl.
 
   // Otherwise, rename the capture
-  drop_panel_separators(document, &container);
   // MAY need foreignObject wrapper
   if is_svg
     && node_tags
@@ -565,6 +576,8 @@ pub(super) fn insert_block_as(
     .filter(|candidate| document::can_contain_qsym(context_tag, **candidate))
     .copied()
     .collect::<Vec<_>>();
+  let home = allowed_candidates.first().or(filtered_candidates.first());
+  settle_box_lines(document, &container, home.copied())?;
   // TODO: There is an arena code smell here. The `Model` interface needs to become lock-free
   // where Symbol tickets and &str are equally intuitive to use without runtime panics from
   // arena mutability exceptions.
@@ -863,16 +876,6 @@ fn clear_aligned_line_marks(document: &mut Document, capture: &Node) {
       for mut piece in child.get_child_elements() {
         let _ = piece.remove_attribute(document::SPACE_AFTER_ATTRIBUTE);
       }
-    }
-  }
-}
-
-/// The row separators a capture that stays a container holds (`insert_block_as`): inside it they separate none of the
-/// float's panels, and a container the model chose without them may not hold an `ltx:break`.
-fn drop_panel_separators(document: &mut Document, container: &Node) {
-  for child in container.get_child_elements() {
-    if crate::latex_constructs::is_panel_separator(&child) {
-      document.remove_node(child);
     }
   }
 }

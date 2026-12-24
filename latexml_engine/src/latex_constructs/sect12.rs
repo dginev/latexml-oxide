@@ -10,6 +10,7 @@ use latexml_core::{
 };
 
 use super::*;
+use crate::tex_penalties::{line_penalty, listed_in_float, penalty_props, stated_priority};
 
 /// The type TeX scans for an assignment to a register of `register` type
 /// (`\setlength#1#2{#1 #2\relax}`, latex.ltx:10253): its own, a `\chardef`'s
@@ -242,10 +243,34 @@ pub(crate) fn load() -> Result<()> {
       Ok(Tokens!())
     }
   });
-  DefPrimitive!("\\linebreak[]");
+  DefPrimitive!("\\linebreak[Number]", sub[args] {
+    let priority = stated_priority(&args);
+    Ok(line_penalty(T_CS!("\\linebreak"), -1, priority))
+  });
   Let!("\\lx@kernel@linebreak", "\\linebreak");
-  DefPrimitive!("\\nolinebreak[]");
-  DefPrimitive!("\\-"); // We don't do hyphenation.
+  DefPrimitive!("\\nolinebreak[Number]", sub[args] {
+    let priority = stated_priority(&args);
+    Ok(line_penalty(T_CS!("\\nolinebreak"), 1, priority))
+  });
+  // A float's `\linebreak` and `\allowbreak`, let to these by its begin: the penalty, and the row end a forced
+  // `\linebreak` is (`\lx@panel@linebreak`, sect09.rs).
+  DefPrimitive!("\\lx@float@linebreak[Number]", sub[args] {
+    let priority = stated_priority(&args);
+    let mut row_end = vec![T_CS!("\\lx@panel@linebreak"), T_OTHER!("[")];
+    row_end.extend(ExplodeText!(&priority.unwrap_or(4).to_string()));
+    row_end.push(T_OTHER!("]"));
+    unread_vec(row_end);
+    Ok(line_penalty(T_CS!("\\linebreak"), -1, priority))
+  });
+  Let!("\\lx@kernel@allowbreak", "\\allowbreak");
+  DefPrimitive!("\\lx@float@allowbreak", {
+    Ok(vec![listed_in_float(Tokens!(T_CS!("\\allowbreak")), penalty_props(0))])
+  });
+  // We don't do hyphenation; in a float a line can end at it (`line_breaks`).
+  DefPrimitive!("\\-", {
+    let props = stored_map!(line_breaks::DISCRETIONARY => true);
+    Ok(vec![listed_in_float(Tokens!(T_CS!("\\-")), props)])
+  });
   // \hyphenation in TeX.pool
   DefPrimitive!("\\sloppy");
   DefPrimitive!("\\fussy");
@@ -362,7 +387,8 @@ pub(crate) fn load() -> Result<()> {
     // before its glue and `\z@skip` after it (latex.ltx:9427-9428), so `\unskip` takes the `\z@skip`.
     // (`glue`: the skip stated, stretch and shrink too — a zero one prints no gap, `util_text::is_blank_item`)
     Tbox::new(pin(&s), None, None, tokens,
-      stored_map!("width" => length, "glue" => skip, "isSpace" => true, "isSkip" => star.is_none()))
+      stored_map!("width" => length, "glue" => skip, "isSpace" => true, "isSkip" => star.is_none(),
+        line_breaks::TIED_GLUE => star.is_some()))
   });
 
   Let!("\\lx@kernel@hspace", "\\hspace");
@@ -401,15 +427,12 @@ pub(crate) fn load() -> Result<()> {
       Some(DigestedData::RegisterValue(v)) => Dimension::new(v.clone().value_of()),
       _ => Dimension::default(),
     };
-    if length.value_of() != 0 {
-      let delta = match props.get(PANEL_GLUE_DELTA) {
-        Some(Stored::Dimension(d)) => d.value_of(),
-        _ => 0,
-      };
-      // (`\hspace*`'s glue, which a line break does not discard: `glue*`)
-      let kind = if args.first().is_some_and(|a| a.is_some()) { "glue*" } else { "glue" };
-      note_panel_separator(document, kind, Some(length.value_of() + delta))?;
-    }
+    let delta = match props.get(PANEL_GLUE_DELTA) {
+      Some(Stored::Dimension(d)) => d.value_of(),
+      _ => 0,
+    };
+    let starred = args.first().is_some_and(|a| a.is_some());
+    note_panel_glue(document, starred, length.value_of() + delta, prop_bool!(props, line_breaks::FILL_GLUE))?;
     // The spaces of the font it was digested in, as the kernel's box has them (`dimension_to_spaces` at digestion; a
     // construction-time read took the document's last font: 2011.13396's svjour3 listing lines).
     let font = match props.get("font") {
@@ -447,6 +470,8 @@ pub(crate) fn load() -> Result<()> {
       _ => Dimension::default(),
     };
     Ok(stored_map!("width" => length, "isSpace" => true, "isSkip" => args.first().is_none_or(|a| a.is_none()),
+      line_breaks::TIED_GLUE => args.first().is_some_and(|a| a.is_some()),
+      line_breaks::FILL_GLUE => args.get(1).and_then(|a| a.as_ref()).is_some_and(fills_a_line),
       PANEL_GLUE_DELTA => Stored::Dimension(Dimension::default())))
   });
   declare_panel_width("\\lx@panel@hskip", 2, &[], &[]);
@@ -466,6 +491,8 @@ pub(crate) fn load() -> Result<()> {
     assign_value(KEEP_STATED_LENGTHS, lookup_bool("lx@keep@stated@saved"), Some(Scope::Local));
     assign_value(WITHHOLD_STATED_LENGTHS, false, Some(Scope::Local));
   });
+  // The end of a sub-float command that ends in `\ignorespaces`.
+  DefPrimitive!("\\lx@panel@ignorespaces", { panel_rows::note_ignored_spaces()?; });
   // A class's one- and two-column regions (REVTeX's and AASTeX's `\onecolumngrid`, `\twocolumngrid`,
   // `\restorecolumngrid`, revtex4_support_sty.rs): the page a float's panels are set in rows against
   // (`declare_panel_page`) is in one or two columns from here on.
@@ -874,7 +901,7 @@ pub(crate) fn load() -> Result<()> {
       if let Some(w) = props.get("width") { attr.insert("width".to_string(), w.to_attribute()); }
       if let Some(v) = props.get("vattach") { attr.insert("vattach".to_string(), v.to_string()); }
       note_stated_height(document, props, &mut attr);
-      note_panel_width_delta(props, &mut attr);
+      note_panel_width(props, &mut attr);
       // Between paragraphs the parbox starts one (`enter_horizontal` below).
       insert_block_in_paragraph(document, body, attr, props)?;
     },
@@ -1006,7 +1033,7 @@ pub(crate) fn load() -> Result<()> {
       }
       attr.insert("vattach".to_string(), vattach.to_string());
       note_stated_height(document, props, &mut attr);
-      note_panel_width_delta(props, &mut attr);
+      note_panel_width(props, &mut attr);
       if let Some(Stored::Digested(body)) = props.get("body") {
         // Between paragraphs the minipage starts one (`enter_horizontal` below).
         insert_block_in_paragraph(document, body, attr, props)?;

@@ -9483,8 +9483,9 @@ is the above.
 
 tex.web makes a penalty a node in every list (§1103); Perl's undef primitive makes an empty box in every mode
 (TeX_Penalties.pool.ltxml:29), `\lastpenalty` is the constant 0 (:31), and its `\vsplit` returns the whole box
-(KNOWN_PERL_ERRORS #402). Rust (59v) keeps the box only in vertical mode (horizontal and math lists and `\unskip` are unchanged; a vertical
-list inside math carries it in its `tex=`, as the source and Perl do), reads it with `\lastpenalty` (§424; so 0 in horizontal mode, where TeX gives the
+(KNOWN_PERL_ERRORS #402). Rust (59v) keeps the box only in vertical mode and in a paragraph of a float, whose rows its line breaks set (#1562; other horizontal
+lists, math lists and `\unskip` are unchanged; a vertical
+list inside math carries it in its `tex=`, as the source and Perl do), reads it with `\lastpenalty` (§424; so 0 in horizontal mode outside a float, where TeX gives the
 value), leaves it to `\unpenalty` and not `\lastbox` (§1080 — Perl's box was taken by `\lastbox`, an unbounded
 caesar_book loop); in a paragraph, `\lastpenalty`, `\lastkern` and `\lastskip` read only the paragraph's own items
 (`with_own_box_list`), what `\unpenalty`/`\unkern`/`\unskip` can remove (diagram.sty's `\ifnum\lastpenalty…\unpenalty`
