@@ -1,0 +1,31 @@
+% witness: 1911.05953 Fig. 8 (three plots in one scaled row); 2109.07204 Fig. 6 (a scaled plot per panel);
+%          2011.09855 Fig. 11 (an image as a node, frames on it)
+% oracle:  pdflatex (0 `!`): no plot covers its neighbour, a scaled plot has half its width, the image fills its
+%          node, a text beside it stands on its baseline
+% engines: LaTeXML.css before this fix: each plot wider than its panel; the image 4 px above its place
+% expect:  0 errors; in a browser no natural picture is wider than its panel, a scaled one keeps its width, and the image
+%          stands in its node with the text at its side
+% status:  GREEN (guard cluster_cli::browser_render_pictures)
+\documentclass{article}
+\usepackage{tikz,subfig}
+\newcommand\plot{\begin{tikzpicture}\draw (0,0) rectangle (10,4);\node at (5,2) {A label};\end{tikzpicture}}
+\begin{document}
+\begin{figure}
+\resizebox{\textwidth}{!}{\subfloat[One]{\plot}\subfloat[Two]{\plot}\subfloat[Three]{\plot}}
+\caption{Three plots}
+\end{figure}
+
+\begin{figure}
+\subfloat[Four]{\scalebox{.5}{\plot}}\hfill\subfloat[Five]{\scalebox{.5}{\plot}}
+\caption{Two scaled plots}
+\end{figure}
+
+\begin{tikzpicture}
+\node[inner sep=0pt] at (0,0) {\includegraphics[width=2cm,height=2cm]{trimquad.png}};
+\draw[red] (-1,-1) rectangle (1,1);
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\node[inner sep=0pt] at (0,0) {\includegraphics[width=1cm,height=1cm]{trimquad.png}~Robot};
+\end{tikzpicture}
+\end{document}

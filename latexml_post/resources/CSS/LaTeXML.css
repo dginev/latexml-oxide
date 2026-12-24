@@ -213,6 +213,13 @@ a.ltx_LaTeXML_logo { text-decoration: none; }
    ratio govern, so the capped width scales the height with it. */
 .ltx_flex_figure .ltx_graphics { height: auto; }
 
+/* latexml-oxide local delta: a panel's picture is never wider than the panel, where it covered its neighbour (1911.05953
+   Fig. 8); its wrapper would grow to it. Not in a table cell, where it shrinks a picture that fits, nor in a \resizebox,
+   whose transform would shrink a capped one again (2109.07204 Fig. 6). */
+.ltx_flex_cell .ltx_inline-block:has(> svg.ltx_picture:only-child):not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *),
+.ltx_flex_cell svg.ltx_picture:not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *) { max-width:100%; }
+.ltx_flex_cell svg.ltx_picture:not(:where(.ltx_td, .ltx_th, foreignObject, .ltx_transformed_inner) *) { height:auto; }
+
 /* flex row breaks */
 .ltx_flex_figure .ltx_flex_break {
   flex-basis: 100%;
@@ -739,6 +746,11 @@ foreignObject {
     height:100%;
     width:var(--ltx-fo-width);
 }
+/* latexml-oxide local delta (not in vanilla LaTeXML.css; 2011.09855 Fig. 11): an image that is a whole node is as high as
+   its place, so it takes neither the shift nor the height of a line. A text beside it (:only-child sees none) stays on that
+   one line, on the image's baseline. */
+foreignObject:has(> .ltx_foreignobject_container > .ltx_foreignobject_content > .ltx_graphics:only-child:not(.ltx_missing)) { translate:none; }
+.ltx_foreignobject_content:has(> .ltx_graphics:only-child:not(.ltx_missing)) { line-height:0; white-space:nowrap; }
 /* Also horizontally for single math, since Chrome adds a lot of left/right spacing. */
 .ltx_foreignobject_container:has( > .ltx_foreignobject_content > math:only-child) {
     justify-content:center;
