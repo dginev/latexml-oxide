@@ -3,11 +3,10 @@
 % witness: synthetic (review of FATENG2)
 % oracle:  pdflatex 0 `!`: `a:b a*b a_b a*b ckl` and `a:b a*b a_b a*b "ck"l`
 % engines: rust FATENG2 r0 the marks with a quote under german; MAIN1528 without the marks
-% expect:  the 1 warning is babel's about its `german`
+% expect:  0 errors (babel 25's notice about the name `german` is not counted: RELEASE_NOTICES)
 % status:  GREEN (FATENG2)
 % requires: german.ldf ngerman.ldf
 % row:     errors 0
-% row:     warnings 1
 % row:     has `<p>a:b a*b a_b a*b ckl</p>`
 % row:     has `<p>a:b a*b a_b a*b "ck"l</p>`
 \documentclass{article}

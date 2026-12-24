@@ -1,8 +1,9 @@
 use latexml_package::prelude::*;
 
 LoadDefinitions!({
-  // memoir marks chngpage loaded (memoir.cls:12218 `\EmulatedPackage{chngpage}`) without defining
-  // its commands — memoir's own `\checkoddpage` stands in — so nothing is loaded under memoir; its
+  // memoir up to 3.9.1 marks chngpage loaded (memoir.cls:12218 `\EmulatedPackage{chngpage}`) without
+  // defining its commands — memoir's own `\checkoddpage` stands in — so nothing is loaded under memoir
+  // (3.9.2 requires changepage instead, whose names chngpage clashes with: pdflatex stops there); its
   // list `{adjustwidth}` is replaced below either way (changepage_sty.rs).
   if !class_loaded("memoir") {
     // chngpage is changepage's predecessor with its own macros, not an alias: `[strict]` (:21),

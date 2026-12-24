@@ -23353,7 +23353,7 @@ comment, each body ending with its `(OD #N)`.
 | forest.sty | `forest_sty.rs` | the raw package, its option `external` switched off (no second TeX run): a tree is a TikZ picture (Perl: no binding) | — |
 | chemnum.sty | `chemnum_sty.rs` | the first use of a compound carries its id (Perl: no binding) | #302 |
 | splitidx.sty, showidx.sty | `splitidx_sty.rs`, `showidx_sty.rs` | `\sindex[<shortcut>]{…}` is a mark in that index and `\printindex[<shortcut>]` prints it; showidx's margin words stay index marks, seen only in a printed index (Perl with the raw packages: lost, or words in the text) | — |
-| changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow (Perl with the raw package: a one-item `<itemize>`) | #341 |
+| changepage.sty | `changepage_sty.rs` | changepage's `{adjustwidth}` keeps its body in the flow, under memoir 3.9.2 too, which requires the package (Perl with the raw package: a one-item `<itemize>`) | #341 |
 | apacite.sty | `apacite_sty.rs` | apacite's reference-list layer runs verbatim, less three layout-only details | #342 |
 | tabularray.sty | `tabularray_sty.rs` | tabularray tables are reduced to the kernel's `tabular`/`array` | #384 |
 | tcolorbox.sty | `tcolorbox_sty.rs` | A tcolorbox listing box is a listings environment that reads its own begin line (Perl: raw tcblistings through a temp file) | #410 |

@@ -448,7 +448,8 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   0812.2309's cover copy (article.tex:120-143, `\calccentering` + `{adjustwidth*}`): its title shows on both
   covers plus the structured `<h1>`. Fix in the binding: the transparent body of
   `latexml_contrib/src/changepage_sty.rs` (`{adjustwidth}`/`{adjustwidth*}`, OXIDIZED_DESIGN_DIVERGENCES #341), today
-  defined only when changepage is loaded. RED `class-bindings/memoir_adjustwidth_star_is_not_a_list`.
+  defined only when changepage is loaded (memoir 3.9.2 loads it). For older memoirs after row MEMOIRPANELS: tried 2026-12-24,
+  1312.5351's `\subbottom` references lost their letter. RED `class-bindings/memoir_adjustwidth_star_is_not_a_list`.
 - **sn-jnl's swapped `\href{text}{url}` without the `pdflatex` option** (RUST-ONLY by OXIDIZED_DESIGN_DIVERGENCES #654,
   68w r2): sn-jnl.cls:1462-1467 makes `\href` breakurl's `\burlalt` (first argument shown, second linked); the binding
   keeps hyperref's order, which 10 of 12 sampled papers write (2405.04967, 2207.12959, 2603.09685), so the template's

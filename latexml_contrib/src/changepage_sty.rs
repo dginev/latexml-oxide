@@ -8,9 +8,10 @@
 //! the end, as the list's `\endtrivlist` does (latex.ltx:15915-15926). Its arguments are the list's margins, not text:
 //! they set the list's registers (`adjustwidth_list`, OD #29), so `\linewidth` inside is the text's less both margins,
 //! MDPI's `{-\extralength}{0cm}` (mdpi.cls:1486-1487, 4.61cm, `mdpi_cls.rs`) widening it, and the panels of a float set
-//! in it are a row of that line (`list_sets_the_panel_line`; 2405.20768, 2408.06972). Under memoir, which provides
-//! changepage's commands (memoir.cls:12216) and whose `{adjustwidth}` is the same list (memoir.cls:11267-11297), the
-//! binding loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. `\ch@ngetext`, which
+//! in it are a row of that line (`list_sets_the_panel_line`; 2405.20768, 2408.06972). memoir up to 3.9.1 provides
+//! changepage's commands (memoir.cls:12216) and the same list `{adjustwidth}` (memoir.cls:11267-11297): the binding
+//! loads nothing and its environment replaces memoir's; memoir's `\checkoddpage` stays. From 3.9.2 (2026-12-21) memoir
+//! requires changepage (memoir.cls:11024), which is then read as in any class. `\ch@ngetext`, which
 //! `\changetext`/`\changepage` end with (changepage.sty:80-88, chngpage.sty:79-88, memoir.cls:11237-11245), halves
 //! `\columnwidth` under `\if@twocolumn`; one shared override (`ONE_COLUMN_CH_NGETEXT`, installed by the changepage,
 //! chngpage and memoir bindings) sets the line registers by the kernel's page rule (`\lx@column@registers`, OD #1329),
@@ -32,12 +33,10 @@ pub const ONE_COLUMN_CH_NGETEXT: &str = r"\DeclareRobustCommand{\ch@ngetext}{%
   \setlength{\vsize}{\textheight}\lx@column@registers}";
 
 LoadDefinitions!({
-  // memoir provides changepage's commands itself (memoir.cls:12216 `\EmulatedPackage{changepage}`,
-  // which a later `\RequirePackage` then skips), and changepage.sty stops under memoir
-  // (changepage.sty:8-11): memoir's `\checkoddpage` and page macros stay. Its `{adjustwidth}`
-  // (memoir.cls:11267-11297) is the same list as changepage's, so the environments below are
-  // defined either way.
-  if !class_loaded("memoir") {
+  // memoir up to 3.9.1 has changepage's commands itself (`\EmulatedPackage{changepage}`, which a later `\RequirePackage`
+  // then skips): its `\checkoddpage` and page macros stay. Its `{adjustwidth}` is the same list, so the environments
+  // below are defined either way.
+  if !(class_loaded("memoir") && is_defined("\\checkoddpage")) {
     // The page-check and page-layout macros are the package's own TeX: `[strict]` (:22),
     // `\ifoddpage`, the `cp@cntr` counter and `\cp@tempcnt` (:29-31; the dgruyter.sty that arXiv
     // 2605.13539 and 2605.16066 ship reads it), `\cplabel` (:32), `\checkoddpage` (:59-67; odd, on

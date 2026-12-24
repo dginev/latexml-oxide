@@ -7743,6 +7743,9 @@ fn bibliography_in_a_drawing_floats_to_the_document() {
 /// pair), pst-eucl/egpeirce (`\rput(N){…}` derailing the picture).
 #[test]
 fn pstricks_coordinates_take_units_nodes_and_optional_pairs() {
+  if !check_requirements(&["pstricks.sty", "pst-node.sty"]) {
+    return;
+  }
   let tex = "\\documentclass{article}\n\\usepackage{pstricks,pst-node,pgffor}\n\\begin{document}\nA\\begin{pspicture}(4,3)\\foreach \\x in {1,2}{\\rput(\\x,1){P\\x}}\\end{pspicture}B\n\\begin{pspicture}(3cm,2cm)\\pnode(1,1){N}\\cnode{3pt}{n2}\\cnode(2,2){3pt}{n3}\\rput(N){at N}\\rput([nodesep=2pt]N){near N}\\uput[ur](N){$A_1$}\\rput(1cm,2mm){dims}\\end{pspicture}C\n\\end{document}\n";
   let (stderr, xml) = convert(tex, true);
   assert_eq!(error_count(&stderr), 0, "{stderr}");

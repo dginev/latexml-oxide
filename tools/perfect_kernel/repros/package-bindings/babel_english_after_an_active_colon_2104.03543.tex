@@ -2,23 +2,22 @@
 %          and :756 ends without `\ldf@finish`, so it stays so while babel loads (here a language file of the document's own)
 % oracle:  pdflatex 0 `!`: "Note: Figure."
 % engines: rust (MAIN1453) loops for ever in the English binding's `\@for\bbl@eng:=…`
-% expect:  0 errors, babel's own 1 warning (no babel-colonish.ini)
+% expect:  0 errors, 0 warnings (the document's file for a language no babel redirects; [overwrite], or TeX keeps the installed one)
 % status:  RED (MAIN1453) -> GREEN (FATBIND1)
 % row:     errors 0
-% row:     warnings 1
 % row:     has `<p>Note: Figure.</p>`
-\begin{filecontents*}{colonish.ldf}
-\ProvidesLanguage{colonish}
-\LdfInit{colonish}{captionscolonish}
-\chardef\l@colonish=0
-\let\captionscolonish\@empty \let\datecolonish\@empty
-\let\extrascolonish\@empty \let\noextrascolonish\@empty
+\begin{filecontents*}[overwrite]{esperanto.ldf}
+\ProvidesLanguage{esperanto}
+\LdfInit{esperanto}{captionsesperanto}
+\chardef\l@esperanto=0
+\let\captionsesperanto\@empty \let\dateesperanto\@empty
+\let\extrasesperanto\@empty \let\noextrasesperanto\@empty
 \initiate@active@char{:}
-\main@language{colonish}
+\main@language{esperanto}
 \catcode`\@=\atcatcode \let\atcatcode\relax \catcode`\==\eqcatcode
 \end{filecontents*}
 \documentclass{article}
-\usepackage[colonish,british,english]{babel}
+\usepackage[esperanto,british,english]{babel}
 \begin{document}
 Note: \figurename.
 \end{document}

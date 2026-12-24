@@ -3,12 +3,11 @@
 % witness: synthetic (found beside 1110.0423)
 % oracle:  pdflatex 0 `!`, no babel: a-umlaut, sharp s, then "B" and `"a` with a plain quote
 % engines: rust MAIN1455 0 errors, 1 Warning, "B a."; perl 0 errors, as TeX
-% expect:  0 errors; the plain quote kept. The 1 warning is babel's about its own `german`, which this binding loads: real
-%          german.sty gives none
+% expect:  0 errors; the plain quote kept (babel 25's notice about its own `german`, which this binding loads and real
+%          german.sty does not give, is not counted: RELEASE_NOTICES)
 % status:  GREEN (FATENG2)
 % requires: german.sty
 % row:     errors 0
-% row:     warnings 1
 % row:     has `<p>A ä ß B ”a.</p>`
 \documentclass{article}
 \usepackage{german}
