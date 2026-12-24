@@ -1,0 +1,14 @@
+% oracle:  pdflatex 0 `!`, "DOI 10.1007/BFb0075584 (http://a.b/c)."
+% engines: rust main links the whole value
+% expect:  the identifier is the DOI, not the address after it
+% row:     errors 0
+% row:     lacks `id="http://a.b/c"`
+% row:     has `10.1007/BFb0075584`
+\documentclass{amsart}
+\usepackage{hyperref}
+\usepackage{amsrefs}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={Doe, A.}, title={T}, doi={10.1007/BFb0075584 (\url{http://a.b/c})}, date={2012}}
+\end{biblist}\end{bibdiv}
+\end{document}

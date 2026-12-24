@@ -1,0 +1,36 @@
+% An amsrefs identifier or address written with the command that prints it, also behind the author's own macro: the
+% address is read off it, and a DOI's address is the DOI. doi.sty's `\doi` run by our reader looped under babel.
+% witness: 1608.05394, 1711.09878, 1805.12540 (\doi), 1504.03674 (79 fields), 1605.09748 (\DOI), 1902.02674,
+%          1604.03172 (\href), 2012.09127 (\url), 2606.14559 (\mbox)
+% oracle:  pdflatex 0 `!`: "DOI doi:10.1007/s00526-011-0431-x." "DOI 10.1007/BFb0075584." "DOI link."
+%          "DOI https://doi.org/10.1093/imrn/rnx163." "DOI 10.1093/imrn/rnx164."
+% engines: rust MAIN1519 Fatal:Timeout:PushbackLimit after 2 Errors, no XML; without \doi, id="\hrefhttp://dx.doi.org/…";
+%          perl times out too
+% expect:  0 errors; what the plain fields give
+% status:  GREEN (BIBFIELD)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1007/s00526-011-0431-x" id="10.1007/s00526-011-0431-x" scheme="doi">Document</bib-identifier>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1007/BFb0075584" id="10.1007/BFb0075584" scheme="doi">Document</bib-identifier>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1093/imrn/rnx162" id="10.1093/imrn/rnx162" scheme="doi">Document</bib-identifier>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1093/imrn/rnx163" id="10.1093/imrn/rnx163" scheme="doi">Document</bib-identifier>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1093/imrn/rnx164" id="10.1093/imrn/rnx164" scheme="doi">Document</bib-identifier>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1093/imrn/rnx165" id="10.1093/imrn/rnx165" scheme="doi">Document</bib-identifier>`
+% row:     count 6 `<bib-identifier `
+% row:     has `<bib-url href="http://a.b/c_d">Link</bib-url>`
+\documentclass{amsart}
+\usepackage{doi}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\newcommand*{\DOI}[1]{\href{http://dx.doi.org/#1}{\nolinkurl{#1}}}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={Doe, A.}, title={T}, doi={\doi{10.1007/s00526-011-0431-x}}, date={2012}}
+\bib{B}{article}{author={Doe, B.}, title={U}, doi={\DOI{10.1007/BFb0075584}}, date={2012}}
+\bib{C}{article}{author={Doe, C.}, title={V}, doi={\href{https://doi.org/10.1093/imrn/rnx162}{link}}, date={2012}}
+\bib{D}{article}{author={Doe, D.}, title={W}, doi={\url{https://doi.org/10.1093/imrn/rnx163}}, date={2012}}
+\bib{E}{article}{author={Doe, E.}, title={X}, doi={\texttt{10.1093/imrn/rnx164}}, date={2012}}
+\bib{G}{article}{author={Doe, G.}, title={Z}, doi={\mbox{https://doi.org/10.1093/imrn/rnx165}}, date={2012}}
+\bib{F}{article}{author={Doe, F.}, title={Y}, url={\url{http://a.b/c_d}}, date={2012}}
+\end{biblist}\end{bibdiv}
+\end{document}

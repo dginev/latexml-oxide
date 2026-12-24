@@ -5659,6 +5659,57 @@ fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
   );
 }
 
+/// A broken `.bib` field stays in its own entry (OXIDIZED_DESIGN_DIVERGENCES #1335): each repro's
+/// `% html:` rows give the Error and Warning counts and every entry's whole text, in the order of the list. One repro
+/// per mechanism: an argument cut by the field's `}`, braces BibTeX counts and TeX does not, a group left open, an undefined
+/// name, `\verb`.
+#[test]
+fn broken_bib_fields_stay_in_their_entries() {
+  let mut failed = Vec::new();
+  for name in [
+    "bib_field_cuts_an_argument",
+    "bib_field_braces_count_for_bibtex",
+    "bib_field_leaves_a_group_open",
+    "bib_field_undefined_name",
+    "bib_field_verbatim_arguments",
+  ] {
+    let path = format!("../tools/perfect_kernel/repros/index-bib/{name}.tex");
+    let source = std::fs::read_to_string(&path).expect("the repro");
+    let (xml, log) = convert_and_post_logging(&path);
+    let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
+      .iter()
+      .map(|entry| {
+        let body = entry.split_once("</tags>").map_or("", |(_, body)| body);
+        latexml::util::test::markup_text(body)
+      })
+      .collect();
+    let rows: Vec<&str> = source
+      .lines()
+      .filter_map(|line| line.strip_prefix("% html:").map(str::trim))
+      .collect();
+    let stated = |row: &str| rows.contains(&row);
+    let texts: Vec<&str> = rows
+      .iter()
+      .filter(|row| row.starts_with("item "))
+      .filter_map(|row| row.split('`').nth(1))
+      .collect();
+    let errors = format!("errors {}", latexml::util::test::error_count(&log));
+    let warnings = format!("warnings {}", latexml::util::test::warning_count(&log));
+    let counts =
+      stated(&errors) && (stated(&warnings) || !rows.iter().any(|row| row.starts_with("warnings")));
+    // (post's blocks stand on lines of their own, so white space is not compared, nor the word joiner)
+    let solid = |text: &str| text.replace(|c: char| c.is_whitespace() || c == '\u{2060}', "");
+    let same = entries
+      .iter()
+      .map(|e| solid(e))
+      .eq(texts.iter().map(|t| solid(t)));
+    if !counts || !same {
+      failed.push(format!("{name}: {errors}, {warnings}\n{entries:#?}\n{log}"));
+    }
+  }
+  assert!(failed.is_empty(), "{}", failed.join("\n"));
+}
+
 /// No-regression guard: a shipped `.bbl` is document text in arXiv's build, and pdflatex errs on its content (8 `!`
 /// lines on this `{thebibliography}`, a `.bbl`'s), so its errors stay: 2 for the `$$` display, 2 for `G{\"}unther`
 /// (tex.web §395 and the inserted `\par`). The field rule (OXIDIZED_DESIGN_DIVERGENCES #1335) is the `.bib`'s alone.

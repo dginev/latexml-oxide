@@ -1,0 +1,18 @@
+% oracle:  pdflatex 0 `!`, "DOI doi:10.1007/s00526-011-0431-x."
+% engines: rust main links the whole value
+% expect:  the address is read off the author's macro and its conditional is closed again
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `id="10.1007/s00526-011-0431-x"`
+\documentclass{amsart}
+\usepackage{hyperref}
+\usepackage{amsrefs}
+\newcommand{\mydoi}[1]{\ifx&#1&\else\href{https://doi.org/#1}{doi:#1}\fi}
+\begin{document}
+Text \cite{A}, \cite{B}.
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={Doe, A.}, title={T}, doi={\mydoi{10.1007/s00526-011-0431-x}}, date={2012}}
+\bib{B}{article}{author={Doe, B.}, title={U}, doi={10.1007/BFb0075584}, date={2012}}
+\end{biblist}\end{bibdiv}
+After \iffalse no\else yes\fi. Last words.
+\end{document}

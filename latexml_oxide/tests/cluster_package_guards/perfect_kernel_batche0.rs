@@ -3568,7 +3568,11 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/base_parameter_types.rs", 64),
   ("latexml_engine/src/base_xmath.rs", 13),
   // (BIBLENIENT, 9 -> 10: `display_closes` reads a `.bib` field's characters for a `\\` pair before any token exists)
-  ("latexml_engine/src/bibtex.rs", 10),
+  // (BIBFIELD, 10 -> 9, and its two modules: a `.bib` value's characters are read before any token exists, for the
+  // braces BibTeX counts behind a `\\`; `read_markup` looks for the commands of `VERBATIM_ARG_COMMANDS`, the escaper's list)
+  ("latexml_engine/src/bibtex.rs", 9),
+  ("latexml_engine/src/bibtex/field_bounds.rs", 2),
+  ("latexml_engine/src/bibtex/identifier.rs", 9),
   ("latexml_engine/src/etex.rs", 15),
   ("latexml_engine/src/hyper_url.rs", 7),
   ("latexml_engine/src/l3fp_native/mod.rs", 17),

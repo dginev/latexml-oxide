@@ -26526,7 +26526,7 @@ parameters too; one it leaves — robust (no parameters, body opening with `\pro
 `\caption\textbf{…}` — takes `\lx@empty\unskip` (2605.24621). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
 `\color@endgroup`; a `\listoftables` reading such a copy) the text is kept, no error (row BOX395). In a `.bib` field
-the `}` is taken as the argument with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
+the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 
 ### 1220. A table of its own environment name nested in a collcell-collected cell keeps the cell (COLLCELLEND)
 
@@ -29836,23 +29836,29 @@ Scholar title's `$$$\backslash$Lambda $$` or `$$\backslash$alpha $-magnet` keeps
 swallowed the rest of the field ("Missing $ closing display math", "Extra }, or forgotten $": 2 to 3 Errors per field).
 A field's `$$x^2$$`, `$$\ell_1$$ … $$\alpha$$` or `\[a+b=c\]` is a display, as pdflatex sets it (`{bib@entry}` looks
 through to the vertical mode it was begun in, OD #1284). While `{bibtex@bibliography}` is digested, `lx@bib@field@data`
-is bound, to each `{bib@entry}`'s key (gullet.rs `BIB_FIELD_DATA`), and an argument scan meeting a `}` takes it as the
-argument, as Perl's readArg does (Gullet.pm:732), with `Warning:malformed:}` naming the macro and the entry. It does not
-raise tex.web §395's Error and insert a `\par` (OD #1219), which split the entry and, in a math field, let the `\par`
-escape it (2606.09704: 32 Errors and broken `ltx:bibentry` structure → 0, 46 entries sorted whole). `G{\"}unther` prints
-"G¨unther", as in Perl. The same text as document text, in a `{thebibliography}`, a shipped `.bbl` or a biber `.bbl`
-(whose entries reach `{bib@entry}` through biblatex_sty.rs's `\ProcessBibTeXEntry` outside `{bibtex@bibliography}`)
-keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them. A natbib `\bibitem` label's full-author
-part (natbib.sty:776 `\NAT@all@names`), which pdflatex sets only in a starred or `longnamesfirst` citation (:390-394),
-is digested for its tag the same way (natbib_sty.rs `\lx@NAT@fullauthors`); a starred citation of it, which
-pdflatex errs on, gets no Error either (row NATFULLSTAR). A `}` met while a DELIMITED argument is
-read in a field (gullet.rs, the delimited scans) is kept in the argument, as Perl's readUntil keeps it: it may close the
-field's group early (row BIBDELIMBRACE). A `\bibitem` label under a class whose `\@lbibitem` never typesets it is data
-too: the PASJ classes parse it for the `.aux` and call `\item[]` (pasj01.cls:1620-1645), so their binding sets
-`lx@bibitem@label@untypeset` and `\lx@bibitem` digests the entry's tags with its key bound (2311.01721: 2 Errors → 0,
-pdflatex 0), unless hyperref replaced that `\@lbibitem` by its typesetting one (hyperref.sty:7439-7473); a `\cite`'s
-form of the label and the kernel's typeset label (`\item[\@biblabel{#1}\hfill]`, latex.ltx:17746) keep TeX's errors.
-The leniency ends with the label even when it leaves a group open (stomach.rs `digest_bib_field_data`).
+is bound, to each `{bib@entry}`'s key (gullet.rs `BIB_FIELD_DATA`), and an argument scan, delimited or not, meeting a
+`}` ends before it, the argument empty or what was read, with `Warning:malformed:}` naming the macro and the entry.
+A macro cut a second time at the same `}` calls itself without end and is abandoned as in TeX (2608.21316).
+Perl's readArg takes the `}` (Gullet.pm:732) and the field's group then holds every later field (2604.15902
+`\killpunct}`). It does not raise tex.web §395's Error and insert a `\par` (OD #1219), which split the entry and, in a
+math field, let the `\par` escape it (2606.09704: 32 Errors and broken `ltx:bibentry` structure → 0, 46 entries sorted
+whole). `G{\"}unther` prints "G¨unther", as in Perl. Each field is digested in bounds of its own (stomach/bib_field.rs
+`digest_bib_field`; bibtex/field_bounds.rs): a value whose braces do not balance for TeX is balanced first (BibTeX
+counts a brace behind `\`: 2601.12181 `{\\\}`, 2606.23909 `S\{o}ren`), the braces of `\url` and `\verb` as they read
+them; a group, formula or conditional open at the field's end is closed there with `Warning:expected:}` (2611.38344,
+2607.28909), and the Errors of a field cut or closed so are Warnings; an undefined name is a Warning, its text kept
+(2511.05248), and any other Error stays one. The same text as document text, in a `{thebibliography}`, a shipped `.bbl`
+or a biber `.bbl` (whose entries reach `{bib@entry}` through biblatex_sty.rs's `\ProcessBibTeXEntry` outside
+`{bibtex@bibliography}`) keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them. A natbib
+`\bibitem` label's full-author part (natbib.sty:776 `\NAT@all@names`), which pdflatex sets only in a starred or
+`longnamesfirst` citation (:390-394), is digested for its tag the same way (natbib_sty.rs `\lx@NAT@fullauthors`); a
+starred citation of it, which pdflatex errs on, gets no Error either (row NATFULLSTAR). A `\bibitem` label under a class
+whose `\@lbibitem` never typesets it is data too: the PASJ classes parse it for the `.aux` and call `\item[]`
+(pasj01.cls:1620-1645), so their binding sets `lx@bibitem@label@untypeset` and `\lx@bibitem` digests the entry's tags
+with its key bound (2311.01721: 2 Errors → 0, pdflatex 0), unless hyperref replaced that `\@lbibitem` by its typesetting
+one (hyperref.sty:7439-7473); a `\cite`'s form of the label and the kernel's typeset label
+(`\item[\@biblabel{#1}\hfill]`, latex.ltx:17746) keep TeX's errors. The leniency ends with the label even when it leaves
+a group open (stomach/bib_field.rs `digest_bib_field_data`).
 **Perl**: 0 errors on these fields (its default environment mode and readArg); with bibtex, pdflatex errs on the `.bbl`
 (`! Display math should end with $$.`, `! Argument of \OT1\" has an extra }.`).
 **Witnesses**: `$$`: 2605.03831, 2605.03918, 2605.05634, 2605.30297, 2605.00125, 2605.11698, 2605.11858, 2605.18090,

@@ -757,6 +757,30 @@ impl DiagnosticsHold {
   /// Keep the scope's diagnostics: write the held records.
   pub fn commit(mut self) { self.commit_records(); }
 
+  /// Keep the scope's diagnostics, each Error as a Warning, for work on data no build of the document reads (a `.bib`
+  /// field that does not nest, `stomach::digest_bib_field`). A Fatal stays Fatal.
+  pub fn commit_errors_as_warnings(mut self) {
+    if !self.fatal_raised()
+      && let Some(records) = HELD.borrow_mut().as_mut()
+    {
+      let errors = records
+        .iter_mut()
+        .filter(|(level, _)| *level == Level::Error);
+      let mut count = 0;
+      for (level, message) in errors {
+        *level = Level::Warn;
+        *message = message
+          .replacen("Error:", "Warning:", 1)
+          .replacen(ANSI_RED, ANSI_YELLOW, 1);
+        count += 1;
+      }
+      let mut report = crate::common::error::REPORT.borrow_mut();
+      report.error = report.error.saturating_sub(count);
+      report.warning += count;
+    }
+    self.commit_records();
+  }
+
   /// Set the scope's diagnostics aside until their use ([`DeferredDiagnostics`]): records and counts are taken back as
   /// [`discard`](Self::discard) takes them — the error stubs too, so a later use of the command raises its own error
   /// — and kept to be replayed ([`replay_shown_deferred`]). A Fatal is never deferred: it is committed (`None`).
